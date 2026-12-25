@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros_local.h"
 #include "base/rand_util.h"
 #include "base/task/sequenced_task_runner.h"
 #include "net/nqe/network_quality_estimator.h"
@@ -98,7 +97,6 @@ void NetworkQualitiesPrefsManager::ShutdownOnPrefSequence() {
 void NetworkQualitiesPrefsManager::ClearPrefs() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  LOCAL_HISTOGRAM_COUNTS_100("NQE.PrefsSizeOnClearing", prefs_.size());
   prefs_.clear();
   DCHECK_EQ(0u, prefs_.size());
   pref_delegate_->SetDictionaryValue(prefs_);

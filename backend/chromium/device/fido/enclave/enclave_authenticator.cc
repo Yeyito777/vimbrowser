@@ -12,7 +12,6 @@
 #include "base/base64url.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "components/cbor/values.h"
@@ -35,36 +34,10 @@ namespace device::enclave {
 
 namespace {
 
-constexpr std::string_view kMetricPrefix =
-    "WebAuthentication.EnclaveRequestResult.";
 constexpr std::string_view kExtensionsKey = "extensions";
 constexpr std::string_view kLargeBlobKey = "largeBlob";
 constexpr std::string_view kLargeBlobWriteKey = "write";
 constexpr std::string_view kLargeBlobSizeKey = "largeBlobSize";
-
-// This is used for metrics and must be kept in sync with the corresponding
-// entry in tools/metrics/histograms/metadata/webauthn/enums.xml.
-// Entries should not be renumbered or reused.
-enum class EnclaveRequestResult {
-  kSuccess = 0,
-  kNoSupportedAlgorithm = 1,
-  kDuplicate = 2,
-  kIncorrectPIN = 3,
-  kPINLocked = 4,
-  kPINOutdated = 5,
-  kRecoveryKeyStoreDowngrade = 6,
-  kFailedTransaction = 7,
-  kOtherError = 8,
-  kCohortNotYetDeprecated = 9,
-
-  kMaxValue = kCohortNotYetDeprecated,
-};
-
-void RecordRequestResult(std::string_view request_type,
-                         EnclaveRequestResult result) {
-  base::UmaHistogramEnumeration(base::StrCat({kMetricPrefix, request_type}),
-                                result);
-}
 
 AuthenticatorSupportedOptions EnclaveAuthenticatorOptions() {
   AuthenticatorSupportedOptions options;
@@ -82,27 +55,6 @@ std::array<uint8_t, 8> RandomId() {
   std::array<uint8_t, 8> ret;
   crypto::RandBytes(ret);
   return ret;
-}
-
-EnclaveRequestResult EnclaveErrorToEnclaveRequestResult(int enclave_code) {
-  switch (GetRequestError(enclave_code)) {
-    case RequestError::kNoSupportedAlgorithm:
-      return EnclaveRequestResult::kNoSupportedAlgorithm;
-    case RequestError::kIncorrectPIN:
-      return EnclaveRequestResult::kIncorrectPIN;
-    case RequestError::kPINLocked:
-      return EnclaveRequestResult::kPINLocked;
-    case RequestError::kPINOutdated:
-      return EnclaveRequestResult::kPINOutdated;
-    case RequestError::kDuplicate:
-      return EnclaveRequestResult::kDuplicate;
-    case RequestError::kRecoveryKeyStoreDowngrade:
-      return EnclaveRequestResult::kRecoveryKeyStoreDowngrade;
-    case RequestError::kCohortNotYetDeprecated:
-      return EnclaveRequestResult::kCohortNotYetDeprecated;
-    case RequestError::kUnknown:
-      return EnclaveRequestResult::kOtherError;
-  }
 }
 
 GetAssertionStatus EnclaveErrorToGetAssertionStatus(int enclave_code) {
@@ -381,10 +333,6 @@ void EnclaveAuthenticator::DispatchGetAssertionWithNewUVKey(
 void EnclaveAuthenticator::ProcessMakeCredentialResponse(
     base::expected<cbor::Value, TransactError> maybe_response) {
   if (!maybe_response.has_value()) {
-    if (includes_new_uv_key_) {
-      RecordRequestResult("DeferredUvKeySubmission",
-                          EnclaveRequestResult::kFailedTransaction);
-    }
     TransactError error = maybe_response.error();
     // Failure to submit a new UV key, or learning that this is unrecognized, is
     // an unrecoverable state for the current registration. This client needs to
@@ -397,8 +345,6 @@ void EnclaveAuthenticator::ProcessMakeCredentialResponse(
     if (error == TransactError::kSigningFailed) {
       return_status = MakeCredentialStatus::kEnclaveCancel;
     }
-    RecordRequestResult("MakeCredential",
-                        EnclaveRequestResult::kFailedTransaction);
     CompleteRequestWithError(return_status);
     return;
   }
@@ -425,7 +371,6 @@ void EnclaveAuthenticator::ProcessMakeCredentialResponse(
                          sync_pb::WebauthnCredentialSpecifics>>(parse_result);
   std::move(ui_request_->save_passkey_callback)
       .Run(std::move(success_result.second));
-  RecordRequestResult("MakeCredential", EnclaveRequestResult::kSuccess);
   CompleteMakeCredentialRequest(MakeCredentialStatus::kSuccess,
                                 std::move(success_result.first));
 }
@@ -433,10 +378,6 @@ void EnclaveAuthenticator::ProcessMakeCredentialResponse(
 void EnclaveAuthenticator::ProcessGetAssertionResponse(
     base::expected<cbor::Value, TransactError> maybe_response) {
   if (!maybe_response.has_value()) {
-    if (includes_new_uv_key_) {
-      RecordRequestResult("DeferredUvKeySubmission",
-                          EnclaveRequestResult::kFailedTransaction);
-    }
     TransactError error = maybe_response.error();
     // Failure to submit a new UV key, or learning that this is unrecognized, is
     // an unrecoverable state for the current registration. This client needs to
@@ -449,8 +390,6 @@ void EnclaveAuthenticator::ProcessGetAssertionResponse(
     if (error == TransactError::kSigningFailed) {
       return_status = GetAssertionStatus::kEnclaveCancel;
     }
-    RecordRequestResult("GetAssertion",
-                        EnclaveRequestResult::kFailedTransaction);
     CompleteRequestWithError(return_status);
     return;
   }
@@ -498,19 +437,8 @@ void EnclaveAuthenticator::ProcessGetAssertionResponse(
 
 void EnclaveAuthenticator::ReturnGetAssertionSuccess(
     AuthenticatorGetAssertionResponse resp) {
-  if (pending_get_assertion_request_->options.large_blob_read) {
-    base::UmaHistogramBoolean(
-        "WebAuthentication.GPM.GetAssertion.LargeBlobSucceeded.Read",
-        resp.large_blob.has_value());
-  } else if (pending_get_assertion_request_->options.large_blob_write
-                 .has_value()) {
-    base::UmaHistogramBoolean(
-        "WebAuthentication.GPM.GetAssertion.LargeBlobSucceeded.Write",
-        resp.large_blob_written);
-  }
   std::vector<AuthenticatorGetAssertionResponse> response;
   response.emplace_back(std::move(resp));
-  RecordRequestResult("GetAssertion", EnclaveRequestResult::kSuccess);
   CompleteGetAssertionRequest(GetAssertionStatus::kSuccess,
                               std::move(response));
 }
@@ -573,12 +501,8 @@ void EnclaveAuthenticator::ProcessErrorResponse(const ErrorResponse& error) {
              "server: "
           << *error.error_string;
       if (pending_get_assertion_request_) {
-        RecordRequestResult("DeferredUvKeySubmission",
-                            EnclaveRequestResult::kOtherError);
         CompleteRequestWithError(GetAssertionStatus::kEnclaveError);
       } else {
-        RecordRequestResult("DeferredUvKeySubmission",
-                            EnclaveRequestResult::kOtherError);
         CompleteRequestWithError(MakeCredentialStatus::kEnclaveError);
       }
     } else {
@@ -588,15 +512,9 @@ void EnclaveAuthenticator::ProcessErrorResponse(const ErrorResponse& error) {
              "enclave: "
           << *error.error_code;
       if (pending_get_assertion_request_) {
-        RecordRequestResult(
-            "DeferredUvKeySubmission",
-            EnclaveErrorToEnclaveRequestResult(*error.error_code));
         CompleteRequestWithError(
             EnclaveErrorToGetAssertionStatus(*error.error_code));
       } else {
-        RecordRequestResult(
-            "DeferredUvKeySubmission",
-            EnclaveErrorToEnclaveRequestResult(*error.error_code));
         CompleteRequestWithError(
             EnclaveErrorToMakeCredentialStatus(*error.error_code));
       }
@@ -607,10 +525,8 @@ void EnclaveAuthenticator::ProcessErrorResponse(const ErrorResponse& error) {
     FIDO_LOG(ERROR) << base::StrCat(
         {"Error in registration response from server: ", *error.error_string});
     if (pending_get_assertion_request_) {
-      RecordRequestResult("GetAssertion", EnclaveRequestResult::kOtherError);
       CompleteRequestWithError(GetAssertionStatus::kEnclaveError);
     } else {
-      RecordRequestResult("MakeCredential", EnclaveRequestResult::kOtherError);
       CompleteRequestWithError(MakeCredentialStatus::kEnclaveError);
     }
     return;
@@ -630,12 +546,8 @@ void EnclaveAuthenticator::ProcessErrorResponse(const ErrorResponse& error) {
       {"Received an error response from the enclave: ",
        base::NumberToString(code)});
   if (pending_get_assertion_request_) {
-    RecordRequestResult("GetAssertion",
-                        EnclaveErrorToEnclaveRequestResult(code));
     CompleteRequestWithError(EnclaveErrorToGetAssertionStatus(code));
   } else {
-    RecordRequestResult("MakeCredential",
-                        EnclaveErrorToEnclaveRequestResult(code));
     CompleteRequestWithError(EnclaveErrorToMakeCredentialStatus(code));
   }
 }

@@ -212,7 +212,6 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
   void ScanAndPreload(HTMLPreloadScanner*);
   void ProcessPreloadData(std::unique_ptr<PendingPreloadData> preload_data);
   void MaybeFetchQueuedPreloads();
-  std::string GetPreloadHistogramSuffix();
   void FinishAppend();
   // Returns true if the data should be processed (tokenizer pumped) now. If
   // this returns false, SchedulePumpTokenizer() should be called. This is

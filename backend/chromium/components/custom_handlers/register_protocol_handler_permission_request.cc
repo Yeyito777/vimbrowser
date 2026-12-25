@@ -8,7 +8,6 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/user_metrics.h"
 #include "base/strings/utf_string_conversions.h"
 #include "components/custom_handlers/protocol_handler_registry.h"
 #include "components/permissions/permission_decision.h"
@@ -75,12 +74,8 @@ void RegisterProtocolHandlerPermissionRequest::PermissionDecided(
   CHECK(std::holds_alternative<std::monostate>(decision.prompt_options));
   DCHECK(decision.is_final);
   if (decision.overall_decision == PermissionDecision::kAllow) {
-    base::RecordAction(
-        base::UserMetricsAction("RegisterProtocolHandler.Infobar_Accept"));
     registry_->OnAcceptRegisterProtocolHandler(handler_);
   } else {
-    base::RecordAction(
-        base::UserMetricsAction("RegisterProtocolHandler.InfoBar_Deny"));
     registry_->OnIgnoreRegisterProtocolHandler(handler_);
   }
 }

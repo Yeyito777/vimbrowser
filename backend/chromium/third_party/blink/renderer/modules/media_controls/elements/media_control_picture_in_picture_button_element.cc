@@ -71,12 +71,6 @@ bool MediaControlPictureInPictureButtonElement::IsControlPanelButton() const {
   return true;
 }
 
-const char* MediaControlPictureInPictureButtonElement::GetNameForHistograms()
-    const {
-  return IsOverflowElement() ? "PictureInPictureOverflowButton"
-                             : "PictureInPictureButton";
-}
-
 void MediaControlPictureInPictureButtonElement::DefaultEventHandler(
     Event& event) {
   if (event.type() == event_type_names::kClick ||

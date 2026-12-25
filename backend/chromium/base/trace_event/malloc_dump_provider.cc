@@ -12,7 +12,6 @@
 #include "base/compiler_specific.h"
 #include "base/debug/profiler.h"
 #include "base/format_macros.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "base/trace_event/process_memory_dump.h"

@@ -12,9 +12,7 @@
 
 #include "base/debug/crash_logging.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/common/task_annotator.h"
-#include "base/timer/elapsed_timer.h"
 #include "build/build_config.h"
 #include "content/public/renderer/render_thread.h"
 #include "content/renderer/accessibility/ax_action_target_factory.h"
@@ -136,11 +134,6 @@ void RenderAccessibilityImpl::NotifyAccessibilityModeChange(
 
   DCHECK(ax_context_);
   DCHECK_EQ(accessibility_mode_, ax_context_->GetAXMode());
-
-  // Log individual mode flags transitioning to the set state, as well as usage
-  // of named bundles of node flags.
-  ui::RecordAccessibilityModeHistograms(ui::AXHistogramPrefix::kBlink,
-                                        accessibility_mode_, old_mode);
 
   // Build (or rebuild) the accessibility tree with the new mode.
   if (was_on) {
@@ -434,7 +427,6 @@ bool RenderAccessibilityImpl::SendAccessibilitySerialization(
       loading_stage_ == LoadingStage::kPostLoad
           ? "RenderAccessibilityImpl::SendPendingAccessibilityEvents"
           : "RenderAccessibilityImpl::SendPendingAccessibilityEventsLoading");
-  base::ElapsedTimer timer;
 
   DCHECK(!accessibility_mode_.is_mode_off());
   DCHECK(ax_context_);
@@ -494,20 +486,6 @@ bool RenderAccessibilityImpl::SendAccessibilitySerialization(
       updates_and_events, location_and_scroll_updates, *reset_token_,
       base::BindOnce(&RenderAccessibilityImpl::OnSerializationReceived,
                      weak_factory_for_pending_events_.GetWeakPtr()));
-
-  // Track local serialization latency.
-  base::TimeDelta elapsed_time_ms = timer.Elapsed();
-  UMA_HISTOGRAM_CUSTOM_TIMES(
-      "Accessibility.Performance.SendPendingAccessibilityEvents2",
-      elapsed_time_ms, base::Microseconds(1), base::Seconds(1), 50);
-
-  if (loading_stage_ == LoadingStage::kPostLoad) {
-    // Track serialization after document load in order to measure the
-    // contribution of serialization to interaction latency.
-    UMA_HISTOGRAM_CUSTOM_TIMES(
-        "Accessibility.Performance.SendPendingAccessibilityEvents.PostLoad2",
-        elapsed_time_ms, base::Microseconds(1), base::Seconds(1), 50);
-  }
 
   if (loading_stage_ == LoadingStage::kLoadCompleted) {
     loading_stage_ = LoadingStage::kPostLoad;

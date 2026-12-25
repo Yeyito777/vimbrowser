@@ -119,7 +119,6 @@ void FastInitiationScanner::OnSessionStarted(
   } else {
     CD_LOG(VERBOSE, Feature::NS) << __func__ << ": Success";
   }
-  RecordNearbyShareBackgroundScanningSessionStarted(/*success=*/!error_code);
 }
 
 void FastInitiationScanner::OnDeviceFound(
@@ -132,8 +131,6 @@ void FastInitiationScanner::OnDeviceFound(
   // Invoke the callback when we go from zero devices to more than zero.
   if (device_count_prev == 0) {
     devices_detected_callback_.Run();
-    RecordNearbyShareBackgroundScanningDevicesDetected();
-    devices_detected_timestamp_ = base::TimeTicks::Now();
   }
 }
 
@@ -150,8 +147,6 @@ void FastInitiationScanner::OnDeviceLost(
   // Invoke the callback when we go from more than zero devices to zero.
   if (device_count_prev > 0 && detected_devices_.empty()) {
     devices_not_detected_callback_.Run();
-    RecordNearbyShareBackgroundScanningDevicesDetectedDuration(
-        base::TimeTicks::Now() - devices_detected_timestamp_);
   }
 }
 

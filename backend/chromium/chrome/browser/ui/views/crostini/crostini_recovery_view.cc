@@ -4,7 +4,6 @@
 
 #include "chrome/browser/ui/views/crostini/crostini_recovery_view.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "chrome/browser/ash/crostini/crostini_features.h"
@@ -28,8 +27,6 @@ namespace {
 
 CrostiniRecoveryView* g_crostini_recovery_view = nullptr;
 
-constexpr char kCrostiniRecoverySourceHistogram[] = "Crostini.RecoverySource";
-
 }  // namespace
 
 void crostini::ShowCrostiniRecoveryView(
@@ -41,8 +38,6 @@ void crostini::ShowCrostiniRecoveryView(
     crostini::CrostiniSuccessCallback callback) {
   CrostiniRecoveryView::Show(profile, app_id, display_id, args,
                              std::move(callback));
-  base::UmaHistogramEnumeration(kCrostiniRecoverySourceHistogram, ui_surface,
-                                crostini::CrostiniUISurface::kCount);
 }
 
 void CrostiniRecoveryView::Show(Profile* profile,

@@ -6,21 +6,6 @@
 
 namespace browsing_data {
 
-// A helper enum to report the deletion of cookies and/or cache. Do not
-// reorder the entries, as this enum is passed to UMA.
-//
-// A Java counterpart will be generated for this enum so that it can be
-// logged on Android.
-// GENERATED_JAVA_ENUM_PACKAGE: org.chromium.chrome.browser.browsing_data
-//
-// LINT.IfChange(CookieOrCacheDeletionChoice)
-enum class CookieOrCacheDeletionChoice {
-  kNeitherCookiesNorCache = 0,
-  kOnlyCookies = 1,
-  kOnlyCache = 2,
-  kBothCookiesAndCache = 3,
-  kMaxValue = kBothCookiesAndCache,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/history/enums.xml:CookieOrCacheDeletion)
 
 }  // namespace browsing_data

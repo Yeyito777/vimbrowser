@@ -11,14 +11,6 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class DumpWithoutCrashingStatus {
-  kThrottled,
-  kUploaded,
-  kMaxValue = kUploaded
-};
-
 namespace base {
 
 namespace debug {

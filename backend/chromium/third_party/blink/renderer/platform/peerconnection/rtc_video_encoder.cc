@@ -18,8 +18,6 @@
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/unsafe_shared_memory_region.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
@@ -516,44 +514,6 @@ webrtc::VideoCodecType ProfileToWebRtcVideoCodecType(
     default:
       NOTREACHED() << "Invalid profile " << GetProfileName(profile);
   }
-}
-
-void RecordInitEncodeUMA(int32_t init_retval,
-                         media::VideoCodecProfile profile) {
-  base::UmaHistogramBoolean("Media.RTCVideoEncoderInitEncodeSuccess",
-                            init_retval == WEBRTC_VIDEO_CODEC_OK);
-  if (init_retval != WEBRTC_VIDEO_CODEC_OK)
-    return;
-  UMA_HISTOGRAM_ENUMERATION("Media.RTCVideoEncoderProfile", profile,
-                            media::VIDEO_CODEC_PROFILE_MAX + 1);
-}
-
-void RecordEncoderStatusUMA(const media::EncoderStatus& status,
-                            webrtc::VideoCodecType type) {
-  std::string histogram_name = "Media.RTCVideoEncoderStatus.";
-  switch (type) {
-    case webrtc::VideoCodecType::kVideoCodecH264:
-      histogram_name += "H264";
-      break;
-    case webrtc::VideoCodecType::kVideoCodecVP8:
-      histogram_name += "VP8";
-      break;
-    case webrtc::VideoCodecType::kVideoCodecVP9:
-      histogram_name += "VP9";
-      break;
-    case webrtc::VideoCodecType::kVideoCodecAV1:
-      histogram_name += "AV1";
-      break;
-#if BUILDFLAG(RTC_USE_H265)
-    case webrtc::VideoCodecType::kVideoCodecH265:
-      histogram_name += "H265";
-      break;
-#endif  // BUILDFLAG(RTC_USE_H265)
-    default:
-      histogram_name += "Other";
-      break;
-  }
-  base::UmaHistogramEnumeration(histogram_name, status.code());
 }
 
 bool IsZeroCopyEnabled(webrtc::VideoContentType content_type) {
@@ -1781,10 +1741,6 @@ void RTCVideoEncoder::Impl::NotifyErrorStatus(
   LOG(ERROR) << "NotifyErrorStatus is called with code="
              << static_cast<int>(status.code())
              << ", message=" << status.message();
-  // Don't count the error multiple times.
-  if (status_ != WEBRTC_VIDEO_CODEC_FALLBACK_SOFTWARE) {
-    RecordEncoderStatusUMA(status, video_codec_type_);
-  }
 
   input_visible_size_ = gfx::Size();
 
@@ -1802,7 +1758,6 @@ RTCVideoEncoder::Impl::~Impl() {
   if (video_encoder_) {
     video_encoder_.reset();
     status_ = WEBRTC_VIDEO_CODEC_UNINITIALIZED;
-    RecordEncoderStatusUMA(media::EncoderStatus::Codes::kOk, video_codec_type_);
   }
 
   async_init_event_.reset();
@@ -2400,7 +2355,6 @@ int32_t RTCVideoEncoder::InitializeEncoder(
   TRACE_EVENT1("webrtc", "RTCVideoEncoder::InitEncode", "config",
                vea_config.AsHumanReadableString());
   DVLOG(1) << __func__ << ": config=" << vea_config.AsHumanReadableString();
-  auto init_start = base::TimeTicks::Now();
   // This wait is necessary because this task is completed in GPU process
   // asynchronously but WebRTC API is synchronous.
   base::ScopedAllowBaseSyncPrimitivesOutsideBlockingScope allow_wait;
@@ -2420,11 +2374,8 @@ int32_t RTCVideoEncoder::InitializeEncoder(
     // webrtc::VideoEncoder expects this call to be synchronous.
     initialization_waiter.Wait();
     if (initialization_retval == WEBRTC_VIDEO_CODEC_OK) {
-      UMA_HISTOGRAM_TIMES("WebRTC.RTCVideoEncoder.Initialize",
-                          base::TimeTicks::Now() - init_start);
       impl_initialized_ = true;
     }
-    RecordInitEncodeUMA(initialization_retval, profile_);
   } else {
     DCHECK(frame_size_change_supported_);
     webrtc::VideoEncoder::RateControlParameters params(

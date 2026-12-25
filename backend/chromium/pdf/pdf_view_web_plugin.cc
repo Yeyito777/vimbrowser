@@ -33,7 +33,6 @@
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/escape.h"
-#include "base/strings/strcat.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/thread_annotations.h"
@@ -53,7 +52,6 @@
 #include "pdf/loader/result_codes.h"
 #include "pdf/loader/url_loader.h"
 #include "pdf/message_util.h"
-#include "pdf/metrics_handler.h"
 #include "pdf/mojom/pdf.mojom.h"
 #include "pdf/paint_manager.h"
 #include "pdf/paint_ready_rect.h"
@@ -322,8 +320,6 @@ bool PdfViewWebPlugin::InitializeCommon() {
                                           weak_factory_.GetWeakPtr()));
   url_ = params->original_url;
 
-  metrics_handler_ = std::make_unique<MetricsHandler>();
-  metrics_handler_->RecordUrlSchemeIsFile(GURL(url_).SchemeIsFile());
   return true;
 }
 
@@ -945,12 +941,8 @@ void PdfViewWebPlugin::DocumentLoadComplete() {
   DCHECK_EQ(DocumentLoadState::kLoading, document_load_state_);
   document_load_state_ = DocumentLoadState::kComplete;
 
-  client_->RecordComputedAction("PDF.LoadSuccess");
-
   // Clear the focus state for on-screen keyboards.
   FormFieldFocusChange(PDFiumEngineClient::FocusFieldType::kNoFocus);
-
-  RecordDocumentMetrics();
 
   SendBookmarks();
   SendMetadata();
@@ -974,8 +966,6 @@ void PdfViewWebPlugin::DocumentLoadFailed() {
   DCHECK_EQ(DocumentLoadState::kLoading, document_load_state_);
   document_load_state_ = DocumentLoadState::kFailed;
 
-  client_->RecordComputedAction("PDF.LoadFailure");
-
   // Send a progress value of -1 to indicate a failure.
   SendLoadingProgress(-1);
 
@@ -985,10 +975,6 @@ void PdfViewWebPlugin::DocumentLoadFailed() {
 void PdfViewWebPlugin::DocumentHasUnsupportedFeature(
     const std::string& feature) {
   DCHECK(!feature.empty());
-  std::string metric = base::StrCat({"PDF_Unsupported_", feature});
-  if (unsupported_features_reported_.insert(metric).second) {
-    client_->RecordComputedAction(metric);
-  }
 }
 
 void PdfViewWebPlugin::DocumentLoadProgress(uint32_t available,
@@ -2122,15 +2108,6 @@ void PdfViewWebPlugin::ResetRecentlySentFindUpdate() {
   recently_sent_find_update_ = false;
 }
 
-void PdfViewWebPlugin::RecordDocumentMetrics() {
-  if (!metrics_handler_) {
-    return;
-  }
-
-  metrics_handler_->RecordDocumentMetrics(engine_->GetDocumentMetadata());
-
-}
-
 void PdfViewWebPlugin::SendBookmarks() {
   base::ListValue bookmarks = engine_->GetBookmarks();
   if (bookmarks.empty()) {
@@ -2305,11 +2282,6 @@ void PdfViewWebPlugin::LoadAccessibility() {
   next_accessibility_page_index_ = 0;
   pdf_accessibility_data_handler_->SetAccessibilityDocInfo(
       GetAccessibilityDocInfo());
-
-  // Record whether the PDF is tagged when opened by an accessibility user.
-  if (metrics_handler_) {
-    metrics_handler_->RecordAccessibilityIsDocTagged(engine_->IsPDFDocTagged());
-  }
 
   // If the document contents isn't accessible, don't send anything more.
   if (!(engine_->HasPermission(DocumentPermission::kCopy) ||

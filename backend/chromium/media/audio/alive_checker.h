@@ -78,9 +78,6 @@ class MEDIA_EXPORT AliveChecker {
   void Start();
   void Stop();
 
-  // Returns whether dead was detected. Reset when Start() is called.
-  bool DetectedDead();
-
   // Called regularly by the client to inform that it's alive. Can be called on
   // any thread.
   void NotifyAlive();
@@ -120,10 +117,6 @@ class MEDIA_EXPORT AliveChecker {
   // The time interval since |last_alive_notification_time_| after which we
   // decide the client is dead and run |dead_callback_|.
   const base::TimeDelta timeout_;
-
-  // Flags that dead was detected. Set in CheckIfAlive() if we have decided that
-  // the client is dead. Cleared in Start().
-  bool detected_dead_ = false;
 
   // The task runner on which this object lives.
   scoped_refptr<base::SequencedTaskRunner> task_runner_;

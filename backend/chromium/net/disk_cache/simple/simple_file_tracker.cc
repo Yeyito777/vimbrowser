@@ -12,7 +12,6 @@
 
 #include "base/files/file.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/synchronization/lock.h"
 #include "net/disk_cache/disk_cache.h"
 #include "net/disk_cache/simple/simple_histogram_enums.h"
@@ -21,12 +20,6 @@
 namespace disk_cache {
 
 namespace {
-
-void RecordFileDescripterLimiterOp(FileDescriptorLimiterOp op) {
-  UMA_HISTOGRAM_ENUMERATION("SimpleCache.FileDescriptorLimiterAction", op,
-                            FD_LIMIT_OP_MAX);
-}
-
 }  // namespace
 
 bool SimpleFileTracker::TrackedFiles::InLRUList() const {
@@ -277,7 +270,6 @@ void SimpleFileTracker::CloseFilesIfTooManyOpen(
           node->files[j] != nullptr) {
         files_to_close->push_back(std::move(node->files[j]));
         --open_files_;
-        RecordFileDescripterLimiterOp(FD_LIMIT_CLOSE_FILE);
       }
     }
 
@@ -304,12 +296,9 @@ void SimpleFileTracker::ReopenFile(BackendFileOperations* file_operations,
       owners_files->owner->GetFilenameForSubfile(subfile);
   owners_files->files[file_index] = file_operations->OpenFile(file_path, flags);
   if (owners_files->files[file_index]->IsValid()) {
-    RecordFileDescripterLimiterOp(FD_LIMIT_REOPEN_FILE);
-
     ++open_files_;
   } else {
     owners_files->files[file_index] = nullptr;
-    RecordFileDescripterLimiterOp(FD_LIMIT_FAIL_REOPEN_FILE);
   }
 }
 

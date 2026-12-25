@@ -4,8 +4,6 @@
 
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.h"
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
@@ -57,25 +55,6 @@ CanvasRenderingContextHost::~CanvasRenderingContextHost() {
 void CanvasRenderingContextHost::Trace(Visitor* visitor) const {
   visitor->Trace(plain_text_painter_);
   visitor->Trace(unique_font_selector_);
-}
-
-void CanvasRenderingContextHost::RecordCanvasSizeToUMA() {
-  if (did_record_canvas_size_to_uma_)
-    return;
-  did_record_canvas_size_to_uma_ = true;
-
-  switch (host_type_) {
-    case HostType::kNone:
-      NOTREACHED();
-    case HostType::kCanvasHost:
-      UMA_HISTOGRAM_CUSTOM_COUNTS("Blink.Canvas.SqrtNumberOfPixels",
-                                  std::sqrt(Size().Area64()), 1, 5000, 100);
-      break;
-    case HostType::kOffscreenCanvasHost:
-      UMA_HISTOGRAM_CUSTOM_COUNTS("Blink.OffscreenCanvas.SqrtNumberOfPixels",
-                                  std::sqrt(Size().Area64()), 1, 5000, 100);
-      break;
-  }
 }
 
 void CanvasRenderingContextHost::NotifyCachesOfSwitchingFrame() {

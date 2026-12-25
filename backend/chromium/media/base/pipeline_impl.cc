@@ -15,8 +15,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/sequence_checker.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/synchronization/lock.h"
@@ -55,10 +53,6 @@ void OnCallbackTimeout(const std::string& uma_name,
                        bool called_on_destruction) {
   DVLOG(1) << "Callback Timeout: " << uma_name
            << ", called_on_destruction=" << called_on_destruction;
-  base::UmaHistogramEnumeration(
-      uma_name, called_on_destruction
-                    ? CallbackTimeoutStatus::kDestructedBeforeTimeout
-                    : CallbackTimeoutStatus::kTimeout);
 }
 
 }  // namespace
@@ -393,12 +387,6 @@ void PipelineImpl::RendererWrapper::Stop() {
   DCHECK(state_ != State::kStopping && state_ != State::kStopped);
 
   SetState(State::kStopping);
-
-  if (shared_state_.media().statistics.video_frames_decoded > 0) {
-    UMA_HISTOGRAM_COUNTS_1M(
-        "Media.DroppedFrameCount",
-        shared_state_.media().statistics.video_frames_dropped);
-  }
 
   // If we stop during starting/seeking/suspending/resuming we don't want to
   // leave outstanding callbacks around. The callbacks also do not get run if
@@ -1114,7 +1102,6 @@ void PipelineImpl::RendererWrapper::InitializeRenderer(
 
   // Initialize Renderer and report timeout UMA.
   std::string uma_name = "Media.InitializeRendererTimeout";
-  base::UmaHistogramEnumeration(uma_name, CallbackTimeoutStatus::kCreate);
   shared_state_.media().renderer->Initialize(
       demuxer_, this,
       WrapCallbackWithTimeoutHandler(

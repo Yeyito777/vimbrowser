@@ -29,8 +29,6 @@
 #include "net/base/net_errors.h"
 #include "ui/base/page_transition_types.h"
 
-using security_interstitials::https_only_mode::Event;
-
 namespace {
 
 // Time that the throttle will wait before canceling the upgraded navigation and
@@ -109,9 +107,6 @@ HttpsUpgradesNavigationThrottle::WillStartRequest() {
        tab_helper->has_failed_upgrade(handle->GetURL())) &&
       !handle->GetURL().SchemeIsCryptographic()) {
     if (IsInterstitialEnabled(interstitial_state_)) {
-      security_interstitials::https_only_mode::RecordInterstitialReason(
-          interstitial_state_);
-
       // Mark this as a fallback HTTP navigation and trigger the interstitial.
       tab_helper->set_is_navigation_fallback(true);
 
@@ -173,9 +168,6 @@ HttpsUpgradesNavigationThrottle::WillRedirectRequest() {
   if (tab_helper->is_navigation_fallback() &&
       !handle->GetURL().SchemeIsCryptographic() &&
       IsInterstitialEnabled(interstitial_state_)) {
-    security_interstitials::https_only_mode::RecordInterstitialReason(
-        interstitial_state_);
-
     std::unique_ptr<security_interstitials::HttpsOnlyModeBlockingPage>
         blocking_page = blocking_page_factory_->CreateHttpsOnlyModeBlockingPage(
             contents, handle->GetURL(), interstitial_state_,
@@ -217,12 +209,7 @@ HttpsUpgradesNavigationThrottle::WillRedirectRequest() {
   if (tab_helper->is_navigation_upgraded()) {
     // Check if the timer is already started, as there may be additional
     // redirects on the navigation after the artificial upgrade redirect.
-    bool timer_started =
-        navigation_handle()->SetNavigationTimeout(g_fallback_delay);
-    if (timer_started) {
-      RecordHttpsFirstModeNavigation(Event::kUpgradeAttempted,
-                                     interstitial_state_);
-    }
+    navigation_handle()->SetNavigationTimeout(g_fallback_delay);
   }
 
   return content::NavigationThrottle::PROCEED;
@@ -234,8 +221,6 @@ HttpsUpgradesNavigationThrottle::WillProcessResponse() {
   auto* tab_helper = HttpsOnlyModeTabHelper::FromWebContents(
       navigation_handle()->GetWebContents());
   if (tab_helper->is_navigation_upgraded()) {
-    RecordHttpsFirstModeNavigation(Event::kUpgradeSucceeded,
-                                   interstitial_state_);
     tab_helper->set_is_navigation_upgraded(false);
   }
 

@@ -6,7 +6,6 @@
 
 #include "base/feature_list.h"
 #include "chrome/browser/browsing_data/browsing_data_file_system_util.h"
-#include "chrome/browser/content_settings/chrome_content_settings_utils.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
 #include "chrome/browser/media/webrtc/media_stream_capture_indicator.h"
@@ -162,10 +161,6 @@ content::WebContents* PageSpecificContentSettingsDelegate::
 
 void PageSpecificContentSettingsDelegate::OnContentBlocked(
     ContentSettingsType type) {
-  if (type == ContentSettingsType::POPUPS) {
-    content_settings::RecordPopupsAction(
-        content_settings::POPUPS_ACTION_DISPLAYED_BLOCKED_ICON_IN_OMNIBOX);
-  }
 }
 
 bool PageSpecificContentSettingsDelegate::IsBlockedOnSystemLevel(

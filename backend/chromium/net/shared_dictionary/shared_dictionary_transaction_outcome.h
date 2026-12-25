@@ -7,17 +7,6 @@
 
 namespace net {
 
-// Used for UMA. Logged to "Net.SharedDictionary.Transaction.Outcome".
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(SharedDictionaryTransactionOutcome)
-enum class SharedDictionaryTransactionOutcome {
-  kDictionaryUsedBrotli = 0,
-  kDictionaryUsedZstandard = 1,
-  kDictionaryNotUsed = 2,
-  kMaxValue = kDictionaryNotUsed,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:SharedDictionaryTransactionOutcome)
 
 }  // namespace net

@@ -5,7 +5,6 @@
 #include "content/browser/loader/navigation_early_hints_manager.h"
 
 #include "base/memory/raw_ref.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/global_request_id.h"
@@ -249,8 +248,6 @@ class NavigationEarlyHintsManager::PreloadURLLoaderClient
     NOTREACHED();
   }
   void OnTransferSizeUpdated(int32_t transfer_size_diff) override {
-    network::RecordOnTransferSizeUpdatedUMA(
-        network::OnTransferSizeUpdatedFrom::kPreloadURLLoaderClient);
   }
   void OnComplete(const network::URLLoaderCompletionStatus& status) override {
     if (result_.was_canceled || result_.error_code.has_value()) {

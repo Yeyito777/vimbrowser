@@ -33,8 +33,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/numerics/byte_conversions.h"
@@ -1235,19 +1233,12 @@ Status BackingStore::Initialize(bool clean_active_journal) {
   s = db_->Write(write_batch.get());
   write_batch.reset();
   if (!s.ok()) {
-    ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_FAILED_METADATA_SETUP,
-                     bucket_locator_);
     INTERNAL_WRITE_ERROR(SET_UP_METADATA);
     return s;
   }
 
   if (clean_active_journal) {
     s = CleanUpBlobJournal(ActiveBlobJournalKey::Encode());
-    if (!s.ok()) {
-      ReportOpenStatus(
-          INDEXED_DB_BACKING_STORE_OPEN_FAILED_CLEANUP_JOURNAL_ERROR,
-          bucket_locator_);
-    }
   }
   return s;
 }
@@ -1480,10 +1471,6 @@ BackingStore::DoOpenAndVerify(BucketContext& bucket_context,
     if (!corruption_message.empty()) [[unlikely]] {
       LOG(ERROR) << "IndexedDB recovering from a corrupted (and deleted) "
                     "database.";
-      if (is_first_attempt) {
-        ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_FAILED_PRIOR_CORRUPTION,
-                         bucket_locator);
-      }
       data_loss_info.status = blink::mojom::IDBDataLoss::Total;
       data_loss_info.message = base::StrCat(
           {"IndexedDB (database was corrupt): ", corruption_message});
@@ -1508,9 +1495,6 @@ BackingStore::DoOpenAndVerify(BucketContext& bucket_context,
         base::StringPrintf("indexedDB-bucket-%" PRId64,
                            bucket_context.bucket_info().id.GetUnsafeValue()));
     if (!ldb_status.ok()) [[unlikely]] {
-      if (!ldb_status.IsNotFound()) {
-        ReportLevelDBError("WebCore.IndexedDB.LevelDBOpenErrors", ldb_status);
-      }
       return {nullptr, std::move(ldb_status), std::move(data_loss_info),
               is_disk_full};
     }
@@ -1550,16 +1534,11 @@ BackingStore::DoOpenAndVerify(BucketContext& bucket_context,
     LOG(ERROR) << "IndexedDB had an error checking schema, treating it as "
                   "failure to open: "
                << status.ToString();
-    ReportOpenStatus(
-        INDEXED_DB_BACKING_STORE_OPEN_FAILED_IO_ERROR_CHECKING_SCHEMA,
-        bucket_locator);
     return {nullptr, status, std::move(data_loss_info), /*is_disk_full=*/false};
   }
   if (!are_schemas_known) [[unlikely]] {
     LOG(ERROR) << "IndexedDB backing store had unknown schema, treating it as "
                   "failure to open.";
-    ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_FAILED_UNKNOWN_SCHEMA,
-                     bucket_locator);
     return {nullptr, Status::Corruption("Unknown IndexedDB schema"),
             std::move(data_loss_info), /*is_disk_full=*/false};
   }

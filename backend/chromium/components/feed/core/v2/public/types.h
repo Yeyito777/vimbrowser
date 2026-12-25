@@ -88,7 +88,6 @@ struct NetworkResponseInfo {
   std::string bless_nonce;
   GURL base_request_url;
   size_t response_body_bytes = 0;
-  size_t encoded_size_bytes = 0;
   // If it was a signed-in request, this is the associated account info.
   AccountInfo account_info;
   AccountTokenFetchStatus account_token_fetch_status =

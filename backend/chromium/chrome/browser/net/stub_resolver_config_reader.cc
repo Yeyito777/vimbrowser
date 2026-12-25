@@ -15,7 +15,6 @@
 #include "base/functional/callback.h"
 #include "base/location.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/values.h"
 #include "build/build_config.h"
@@ -147,7 +146,6 @@ SecureDnsConfig StubResolverConfigReader::GetAndUpdateConfiguration(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   net::SecureDnsMode secure_dns_mode;
-  SecureDnsModeDetailsForHistogram mode_details;
   SecureDnsConfig::ManagementMode forced_management_mode =
       SecureDnsConfig::ManagementMode::kNoOverride;
   bool is_managed = GetDnsOverHttpsConfigSource()->IsConfigManaged();
@@ -162,20 +160,11 @@ SecureDnsConfig StubResolverConfigReader::GetAndUpdateConfiguration(
 
   bool check_parental_controls = false;
   if (secure_dns_mode == net::SecureDnsMode::kSecure) {
-    mode_details =
-        is_managed ? SecureDnsModeDetailsForHistogram::kSecureByEnterprisePolicy
-                   : SecureDnsModeDetailsForHistogram::kSecureByUser;
-
     // SECURE mode must always check for parental controls immediately (unless
     // enabled through policy, which takes precedence over parental controls)
     // because the mode allows sending DoH requests immediately.
     check_parental_controls = !is_managed;
   } else if (secure_dns_mode == net::SecureDnsMode::kAutomatic) {
-    mode_details =
-        is_managed
-            ? SecureDnsModeDetailsForHistogram::kAutomaticByEnterprisePolicy
-            : SecureDnsModeDetailsForHistogram::kAutomaticByUser;
-
     // To avoid impacting startup performance, AUTOMATIC mode should defer
     // checking parental for a short period. This delay should have no practical
     // effect on DoH queries because DoH enabling probes do not start until a
@@ -185,23 +174,6 @@ SecureDnsConfig StubResolverConfigReader::GetAndUpdateConfiguration(
         parental_controls_checked_;
     check_parental_controls = !is_managed && allow_check_parental_controls;
   } else {
-    switch (forced_management_mode) {
-      case SecureDnsConfig::ManagementMode::kNoOverride:
-        mode_details =
-            is_managed
-                ? SecureDnsModeDetailsForHistogram::kOffByEnterprisePolicy
-                : SecureDnsModeDetailsForHistogram::kOffByUser;
-        break;
-      case SecureDnsConfig::ManagementMode::kDisabledManaged:
-        mode_details =
-            SecureDnsModeDetailsForHistogram::kOffByDetectedManagedEnvironment;
-        break;
-      case SecureDnsConfig::ManagementMode::kDisabledParentalControls:
-        NOTREACHED();
-      default:
-        NOTREACHED();
-    }
-
     // No need to check for parental controls if DoH is already disabled.
     check_parental_controls = false;
   }
@@ -213,8 +185,6 @@ SecureDnsConfig StubResolverConfigReader::GetAndUpdateConfiguration(
       forced_management_mode =
           SecureDnsConfig::ManagementMode::kDisabledParentalControls;
       secure_dns_mode = net::SecureDnsMode::kOff;
-      mode_details =
-          SecureDnsModeDetailsForHistogram::kOffByDetectedParentalControls;
 
       // If parental controls had not previously been checked, need to update
       // network service.
@@ -232,14 +202,6 @@ SecureDnsConfig StubResolverConfigReader::GetAndUpdateConfiguration(
   if (secure_dns_mode != net::SecureDnsMode::kOff) {
     doh_config = net::DnsOverHttpsConfig::FromStringLax(
         GetDnsOverHttpsConfigSource()->GetDnsOverHttpsTemplates());
-  }
-
-  if (record_metrics) {
-    UMA_HISTOGRAM_ENUMERATION("Net.DNS.DnsConfig.SecureDnsMode", mode_details);
-    if (!additional_dns_query_types_enabled || ShouldDisableDohForManaged()) {
-      UMA_HISTOGRAM_BOOLEAN("Net.DNS.DnsConfig.AdditionalDnsQueryTypesEnabled",
-                            additional_dns_query_types_enabled);
-    }
   }
 
   if (update_network_service) {

@@ -12,7 +12,6 @@
 #include "base/check_op.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/sequence_checker.h"
 #include "base/types/expected.h"
 #include "components/os_crypt/async/browser/key_provider.h"
@@ -100,7 +99,6 @@ void OSCryptAsync::HandleKey(
   } else {
     switch (key.error()) {
       case KeyProvider::KeyError::kPermanentlyUnavailable:
-        ++number_of_failing_key_providers_;
         DVLOG(1) << "Provider " << tag << " failed to return a key.";
         break;
       case KeyProvider::KeyError::kTemporarilyUnavailable:
@@ -128,25 +126,6 @@ void OSCryptAsync::SetEncryptorInstance(Encryptor encryptor) {
   CHECK(!is_initialized_);
   is_initialized_ = true;
   encryptor_instance_ = std::make_unique<Encryptor>(std::move(encryptor));
-  size_t available_keys = 0;
-  size_t unavailable_keys = 0;
-  for (const auto& key : encryptor_instance_->keys_) {
-    if (key.second) {
-      ++available_keys;
-    } else {
-      ++unavailable_keys;
-    }
-  }
-  base::UmaHistogramCounts100(
-      "OSCrypt.EncryptorKeyCount",
-      number_of_failing_key_providers_ + available_keys + unavailable_keys);
-  base::UmaHistogramCounts100("OSCrypt.EncryptorKeyCount.Available",
-                              available_keys);
-  base::UmaHistogramCounts100(
-      "OSCrypt.EncryptorKeyCount.TemporarilyUnavailable", unavailable_keys);
-  base::UmaHistogramCounts100(
-      "OSCrypt.EncryptorKeyCount.PermanentlyUnavailable",
-      number_of_failing_key_providers_);
 }
 
 void OSCryptAsync::GetInstance(InitCallback callback) {

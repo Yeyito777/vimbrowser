@@ -216,11 +216,6 @@ class MEDIA_EXPORT CdmAdapter final : public ContentDecryptionModule,
                                          uint32_t link_mask,
                                          uint32_t protection_mask);
 
-  // Helper methods to report output protection UMAs.
-  void ReportOutputProtectionQuery();
-  void ReportOutputProtectionQueryResult(uint32_t link_mask,
-                                         uint32_t protection_mask);
-
   // Callback to report |file_size_bytes| of the file successfully read by
   // cdm::FileIO.
   void OnFileRead(int file_size_bytes);
@@ -266,17 +261,10 @@ class MEDIA_EXPORT CdmAdapter final : public ContentDecryptionModule,
   // Whether the current video config is encrypted.
   bool is_video_encrypted_ = false;
 
-  // Tracks whether an output protection query and a positive query result (no
-  // unprotected external link) have been reported to UMA.
-  bool uma_for_output_protection_query_reported_ = false;
-  bool uma_for_output_protection_positive_result_reported_ = false;
-
   // Track number of frames processed since last call to
   // InitializeVideoDecoder().
   uint64_t frames_processed_ = 0;
 
-  // Tracks CDM file IO related states.
-  int last_read_file_size_kb_ = 0;
   bool file_size_uma_reported_ = false;
 
   // Used to keep track of promises while the CDM is processing the request.

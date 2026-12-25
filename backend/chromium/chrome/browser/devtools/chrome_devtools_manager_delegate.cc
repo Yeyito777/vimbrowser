@@ -9,7 +9,6 @@
 
 #include "base/command_line.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"
 #include "chrome/browser/browser_features.h"
@@ -50,14 +49,6 @@ const char ChromeDevToolsManagerDelegate::kTypeBackgroundPage[] =
 const char ChromeDevToolsManagerDelegate::kTypePage[] = "page";
 
 namespace {
-
-// This enum is used for UMA histograms and should not be renumbered.
-enum class DevToolsRemoteDebuggingConnectionPermission {
-  kAllowed = 0,
-  kDenied = 1,
-  kMaxValue = kDenied,
-};
-
 ChromeDevToolsManagerDelegate* g_instance;
 
 }  // namespace
@@ -243,9 +234,6 @@ bool ChromeDevToolsManagerDelegate::HasBundledFrontendResources() {
 void ChromeDevToolsManagerDelegate::AcceptDebugging(AcceptCallback callback) {
   // vimbrowser: there is no window to ask in, so a connection that needs the
   // user's approval is denied.
-  base::UmaHistogramEnumeration(
-      "DevTools.RemoteDebugging.ConnectionPermission",
-      DevToolsRemoteDebuggingConnectionPermission::kDenied);
   std::move(callback).Run(AcceptConnectionResult::kDeny);
 }
 

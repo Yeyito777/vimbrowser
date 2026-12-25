@@ -11,7 +11,6 @@
 #include "base/location.h"
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/trace_event/trace_event.h"
@@ -277,8 +276,6 @@ void MojoVideoDecoder::OnVideoFrameDecoded(
                       perfetto::Track(timestamp), decode_start_time);
     TRACE_EVENT_END("media", perfetto::Track(timestamp), decode_end_time,
                     "timestamp", timestamp);
-    UMA_HISTOGRAM_TIMES("Media.MojoVideoDecoder.Decode",
-                        decode_end_time - decode_start_time);
   }
 
   output_cb_.Run(frame);

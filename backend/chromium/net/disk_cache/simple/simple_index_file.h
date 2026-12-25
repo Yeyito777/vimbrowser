@@ -181,14 +181,6 @@ class NET_EXPORT_PRIVATE SimpleIndexFile {
                                   const base::FilePath& index_file_path,
                                   SimpleIndexLoadResult* out_result);
 
-  // Determines if an index file is stale relative to the time of last
-  // modification of the cache directory. Obsolete, used only for a histogram to
-  // compare with the new method.
-  // TODO(pasko): remove this method after getting enough data.
-  static bool LegacyIsIndexFileStale(BackendFileOperations* file_operations,
-                                     base::Time cache_last_modified,
-                                     const base::FilePath& index_file_path);
-
   const scoped_refptr<base::SequencedTaskRunner> cache_runner_;
   const scoped_refptr<BackendFileOperationsFactory> file_operations_factory_;
   const net::CacheType cache_type_;

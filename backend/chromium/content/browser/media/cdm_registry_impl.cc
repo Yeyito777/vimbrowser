@@ -5,22 +5,12 @@
 #include "content/browser/media/cdm_registry_impl.h"
 
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "content/public/common/content_client.h"
 #include "media/base/key_systems.h"
 
 namespace content {
 
 namespace {
-
-// Reports whether the CDM is available.
-void ReportSoftwareSecureCdmAvailableUMA(const std::string& key_system) {
-  base::UmaHistogramBoolean("Media.EME." +
-                                media::GetKeySystemNameForUMA(key_system) +
-                                ".LibraryCdmAvailable",
-                            true);
-}
-
 }  // namespace
 
 // static
@@ -114,10 +104,7 @@ KeySystemCapabilities CdmRegistryImpl::GetKeySystemCapabilities() const {
   KeySystemCapabilities key_system_capabilities;
   for (const auto& cdm : cdms_) {
     // The first registered CDM of a key system is the one that is used.
-    if (key_system_capabilities.emplace(cdm.key_system, cdm.capability)
-            .second) {
-      ReportSoftwareSecureCdmAvailableUMA(cdm.key_system);
-    }
+    key_system_capabilities.emplace(cdm.key_system, cdm.capability);
   }
   return key_system_capabilities;
 }

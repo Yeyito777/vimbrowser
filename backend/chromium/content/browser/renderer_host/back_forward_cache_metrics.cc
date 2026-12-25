@@ -6,9 +6,6 @@
 
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/sparse_histogram.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
 #include "content/browser/renderer_host/back_forward_cache_impl.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
@@ -224,16 +221,8 @@ void BackForwardCacheMetrics::DidCommitNavigation(
   page_store_result_ =
       std::make_unique<BackForwardCacheCanStoreDocumentResult>();
   page_store_tree_result_ = nullptr;
-  navigated_away_from_main_document_timestamp_ = std::nullopt;
   renderer_killed_timestamp_ = std::nullopt;
   browsing_instance_swap_result_ = std::nullopt;
-}
-
-void BackForwardCacheMetrics::MainFrameDidNavigateAwayFromDocument() {
-  // MainFrameDidNavigateAwayFromDocument is called when we commit a navigation
-  // to another main frame document and the current document loses its "last
-  // committed" status.
-  navigated_away_from_main_document_timestamp_ = Now();
 }
 
 void BackForwardCacheMetrics::AddNotRestoredFlattenedReasonsToExistingResult(
@@ -310,154 +299,22 @@ void BackForwardCacheMetrics::UpdateNotRestoredReasonsForNavigation(
 void BackForwardCacheMetrics::RecordHistoryNavigationUMA(
     NavigationRequest* navigation,
     bool back_forward_cache_allowed) const {
-  HistoryNavigationOutcome outcome = HistoryNavigationOutcome::kNotRestored;
-  if (navigation->IsServedFromBackForwardCache()) {
-    outcome = HistoryNavigationOutcome::kRestored;
-
-    if (back_forward_cache_allowed) {
-      UMA_HISTOGRAM_ENUMERATION(
-          "BackForwardCache.EvictedAfterDocumentRestoredReason",
-          EvictedAfterDocumentRestoredReason::kRestored);
-    }
-    UMA_HISTOGRAM_ENUMERATION(
-        "BackForwardCache.AllSites.EvictedAfterDocumentRestoredReason",
-        EvictedAfterDocumentRestoredReason::kRestored);
-  }
-
-  if (back_forward_cache_allowed) {
-    UMA_HISTOGRAM_ENUMERATION("BackForwardCache.HistoryNavigationOutcome",
-                              outcome);
-    int nav_offset = navigation->GetNavigationEntryOffset();
-    HistoryNavigationDirection direction =
-        nav_offset == 0
-            ? HistoryNavigationDirection::kSameEntry
-            : (nav_offset < 0 ? HistoryNavigationDirection::kBack
-                              : HistoryNavigationDirection::kForward);
-    if (navigation->IsServedFromBackForwardCache()) {
-      base::UmaHistogramEnumeration(
-          "BackForwardCache.RestoredNavigationDirection", direction);
-    } else {
-      base::UmaHistogramEnumeration(
-          "BackForwardCache.NonRestoredNavigationDirection", direction);
-    }
-  }
-
-  UMA_HISTOGRAM_ENUMERATION(
-      "BackForwardCache.AllSites.HistoryNavigationOutcome", outcome);
-
-  if (had_form_data_associated()) {
-    UMA_HISTOGRAM_ENUMERATION("BackForwardCache.PageWithForm.RestoreResult",
-                              outcome);
-  }
-
   for (NotRestoredReason reason : page_store_result_->not_restored_reasons()) {
     DCHECK(!navigation->IsServedFromBackForwardCache());
-    if (back_forward_cache_allowed) {
-      UMA_HISTOGRAM_ENUMERATION(
-          "BackForwardCache.HistoryNavigationOutcome.NotRestoredReason",
-          reason);
-    }
-    UMA_HISTOGRAM_ENUMERATION(
-        "BackForwardCache.AllSites.HistoryNavigationOutcome.NotRestoredReason",
-        reason);
     if (reason == NotRestoredReason::kRendererProcessKilled) {
       CHECK(renderer_killed_timestamp_);
-      // It's possible (https://crbug.com/427426299) for the renderer to be
-      // killed before we record this timestamp. In that case, record 0.
-      base::TimeDelta time =
-          navigated_away_from_main_document_timestamp_
-              ? (renderer_killed_timestamp_.value() -
-                 navigated_away_from_main_document_timestamp_.value())
-              : base::Seconds(0);
-      UMA_HISTOGRAM_LONG_TIMES(
-          "BackForwardCache.Eviction.TimeUntilProcessKilled", time);
-    }
-  }
-
-  for (blink::scheduler::WebSchedulerTrackedFeature feature :
-       page_store_result_->blocklisted_features()) {
-    if (back_forward_cache_allowed) {
-      UMA_HISTOGRAM_ENUMERATION(
-          "BackForwardCache.HistoryNavigationOutcome.BlocklistedFeature",
-          feature);
-    }
-    UMA_HISTOGRAM_ENUMERATION(
-        "BackForwardCache.AllSites.HistoryNavigationOutcome."
-        "BlocklistedFeature",
-        feature);
-  }
-
-  if (back_forward_cache_allowed) {
-    for (const auto& reason : page_store_result_->disabled_reasons()) {
-      // Use SparseHistogram instead of other simple macros for metrics. The
-      // reasons cannot be represented as a unified enum because they come from
-      // multiple sources. At first they were represented as strings but that
-      // makes it hard to track new additions. Now they are represented by
-      // a combination of source and source-specific enum.
-      base::UmaHistogramSparse(
-          "BackForwardCache.HistoryNavigationOutcome."
-          "DisabledForRenderFrameHostReason2",
-          MetricValue(reason));
-    }
-
-    for (const uint64_t reason :
-         page_store_result_->disallow_activation_reasons()) {
-      base::UmaHistogramSparse(
-          "BackForwardCache.HistoryNavigationOutcome."
-          "DisallowActivationReason",
-          reason);
     }
   }
 
   if (!DidSwapBrowsingInstance()) {
     DCHECK(!navigation->IsServedFromBackForwardCache());
 
-    if (back_forward_cache_allowed) {
-      UMA_HISTOGRAM_ENUMERATION(
-          "BackForwardCache.HistoryNavigationOutcome."
-          "BrowsingInstanceNotSwappedReason",
-          browsing_instance_swap_result_.value());
-    }
-    UMA_HISTOGRAM_ENUMERATION(
-        "BackForwardCache.AllSites.HistoryNavigationOutcome."
-        "BrowsingInstanceNotSwappedReason",
-        browsing_instance_swap_result_.value());
-
     if (back_forward_cache_allowed &&
         browsing_instance_swap_result_ ==
             ShouldSwapBrowsingInstance::kNo_HasRelatedActiveContents) {
       CHECK_GT(related_active_contents_count_, 1);
-      // If a page was not restored from the back/forward cache because there
-      // are related active contents, log the details of the related active
-      // contents. Note that this also logs in cases where there are other
-      // reasons causing the page to not get restored from the back/forward
-      // cache (e.g. use of blocking features).
-      base::UmaHistogramCounts100(
-          "BackForwardCache.HistoryNavigationOutcome."
-          "RelatedActiveContents.Count2",
-          related_active_contents_count_);
-      base::UmaHistogramEnumeration(
-          "BackForwardCache.HistoryNavigationOutcome."
-          "RelatedActiveContents.IsPotentiallySyncAccessible2",
-          related_active_contents_sync_access_info_);
     }
   }
-}
-
-void BackForwardCacheMetrics::RecordEvictedAfterDocumentRestored(
-    EvictedAfterDocumentRestoredReason reason) {
-  UMA_HISTOGRAM_ENUMERATION(
-      "BackForwardCache.EvictedAfterDocumentRestoredReason", reason);
-  UMA_HISTOGRAM_ENUMERATION(
-      "BackForwardCache.AllSites.EvictedAfterDocumentRestoredReason", reason);
-}
-
-// static
-uint64_t BackForwardCacheMetrics::MetricValue(
-    BackForwardCache::DisabledReason reason) {
-  return static_cast<BackForwardCache::DisabledReasonType>(reason.source)
-             << BackForwardCache::kDisabledReasonTypeBits |
-         reason.id;
 }
 
 void BackForwardCacheMetrics::SetBrowsingInstanceSwapResult(

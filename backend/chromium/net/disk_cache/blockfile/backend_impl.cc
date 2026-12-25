@@ -24,8 +24,6 @@
 #include "base/logging.h"
 #include "base/message_loop/message_pump_type.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/rand_util.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -989,7 +987,6 @@ void BackendImpl::ReportError(int error) {
         has_considered_dumping = true;
       }
     }
-    base::UmaHistogramExactLinear("DiskCache.0.Error", error * -1, 50);
   }
 }
 
@@ -1529,10 +1526,6 @@ scoped_refptr<EntryImpl> BackendImpl::MatchEntry(const std::string& key,
         (hash & mask_) == (cache_entry->entry()->Data()->hash & mask_);
     if (!hash_ok) {
       data_->header.corruption_detected = 1;
-    }
-
-    if (base::ShouldRecordSubsampledMetric(0.01)) {
-      UMA_HISTOGRAM_BOOLEAN("DiskCache.HashBucketOK.Sampled", hash_ok);
     }
 
     if (cache_entry->IsSameEntry(key, hash)) {

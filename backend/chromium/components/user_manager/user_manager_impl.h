@@ -44,49 +44,6 @@ BASE_DECLARE_FEATURE(kRemoveDeprecatedArcKioskUsersOnStartup);
 // Base implementation of the UserManager interface.
 class USER_MANAGER_EXPORT UserManagerImpl : public UserManager {
  public:
-  // These enum values represent a legacy supervised user's (LSU) status on the
-  // sign in screen.
-  // TODO(crbug.com/40735554): Remove once all LSUs deleted in the wild. LSUs
-  // were first hidden on the login screen in M74. Assuming a five year AUE, we
-  // should stop supporting devices with LSUs by 2024.
-  // These values are logged to UMA. Entries should not be renumbered and
-  // numeric values should never be reused. Please keep in sync with
-  // "LegacySupervisedUserStatus" in
-  // src/tools/metrics/histograms/metadata/families/enums.xml.
-  enum class LegacySupervisedUserStatus {
-    // Non-LSU Gaia user displayed on login screen.
-    kGaiaUserDisplayed = 0,
-    // LSU hidden on login screen. Expect this count to decline to zero over
-    // time as we delete LSUs.
-    kLSUHidden = 1,
-    // LSU attempted to delete cryptohome. Expect this count to decline to zero
-    // over time as we delete LSUs.
-    kLSUDeleted = 2,
-    // Add future entries above this comment, in sync with
-    // "LegacySupervisedUserStatus" in
-    // src/tools/metrics/histograms/metadata/families/enums.xml.
-    // Update kMaxValue to the last value.
-    kMaxValue = kLSUDeleted
-  };
-
-  // These enum values represent a deprecated ARC kiosk user's status on the
-  // sign in screen.
-  // TODO(b/355590943): Remove once all ARC kiosk users are deleted in the wild.
-  // ARC Kiosk has been deprecated and removed in m126. However, the accounts
-  // still exist on the devices if configured prior to m126, but hidden. These
-  // values are logged to UMA. Entries should not be renumbered and numeric
-  // values should never be reused. Please keep in sync with
-  // "DeprecatedArcKioskUserStatus" in src/tools/metrics/histograms/enums.xml.
-  enum class DeprecatedArcKioskUserStatus {
-    // ARC kiosk hidden on login screen. Expect this count to decline to zero
-    // over
-    // time.
-    kHidden = 0,
-    // Attempted to delete cryptohome. Expect this count to decline to zero
-    // over time.
-    kDeleted = 1,
-    kMaxValue = kDeleted
-  };
 
   // Delegate interface to inject //chrome/* dependency.
   // In case you need to extend this, please consider to minimize the
@@ -126,15 +83,6 @@ class USER_MANAGER_EXPORT UserManagerImpl : public UserManager {
   UserManagerImpl& operator=(const UserManagerImpl&) = delete;
 
   ~UserManagerImpl() override;
-
-  // Histogram for tracking the number of deprecated legacy supervised user
-  // cryptohomes remaining in the wild.
-  static const char kLegacySupervisedUsersHistogramName[];
-
-  // Histogram for tracking the number of deprecated ARC kiosk user
-  // cryptohomes remaining in the wild.
-  // TODO(b/355590943): clean up once there is no ARC kiosk records.
-  static const char kDeprecatedArcKioskUsersHistogramName[];
 
   // UserManager implementation:
   void Shutdown() override;
@@ -435,9 +383,6 @@ class USER_MANAGER_EXPORT UserManagerImpl : public UserManager {
   // Updates "session-type" crash key.
   static void UpdateSessionTypeCrashKey(UserType active_user_type);
 
-  // Sends metrics in response to a user with gaia account (regular) logging in.
-  void SendGaiaUserLoginMetrics(const AccountId& account_id);
-
   // Updates user account after locale was resolved.
   void DoUpdateAccountLocale(const AccountId& account_id,
                              const std::string& resolved_locale);
@@ -491,9 +436,6 @@ class USER_MANAGER_EXPORT UserManagerImpl : public UserManager {
   // TODO(nkostylev): Merge with session state refactoring CL.
   base::ObserverList<UserManager::UserSessionStateObserver>
       session_state_observer_list_;
-
-  // Time at which this object was created.
-  base::TimeTicks manager_creation_time_ = base::TimeTicks::Now();
 
   // ID of the user that was active in the previous session.
   // Preference value is stored here before first user signs in

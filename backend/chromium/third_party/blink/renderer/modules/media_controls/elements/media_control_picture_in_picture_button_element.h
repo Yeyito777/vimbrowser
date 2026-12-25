@@ -27,7 +27,6 @@ class MediaControlPictureInPictureButtonElement final
   void OnMediaKeyboardEvent(Event* event) { DefaultEventHandler(*event); }
 
  protected:
-  const char* GetNameForHistograms() const override;
 
  private:
   void DefaultEventHandler(Event&) override;

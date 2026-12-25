@@ -16,9 +16,6 @@
 #include "base/containers/adapters.h"
 #include "base/logging.h"
 #include "base/memory/safety_checks.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/user_metrics.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/trace_event/trace_event.h"
@@ -332,9 +329,6 @@ bool BrowserAccessibilityManager::OnAccessibilityEvents(
       is_post_load_
           ? "BrowserAccessibilityManager::OnAccessibilityEvents"
           : "BrowserAccessibilityManager::OnAccessibilityEventsLoading");
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-      "Accessibility.Performance.BrowserAccessibilityManager::"
-      "OnAccessibilityEvents2");
 
   // This function is known to be heap allocation heavy and performance
   // critical. Extra memory safety checks can introduce regression
@@ -597,9 +591,6 @@ void BrowserAccessibilityManager::OnLocationChanges(
                is_post_load_
                    ? "BrowserAccessibilityManager::OnLocationChanges"
                    : "BrowserAccessibilityManager::OnLocationChangesLoading");
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-      "Accessibility.Performance.BrowserAccessibilityManager::"
-      "OnLocationChanges");
 
   // Track as both a location change and a deserialization, so that we 'get
   // credit' for the performance moving location-only changes to this
@@ -609,9 +600,6 @@ void BrowserAccessibilityManager::OnLocationChanges(
       is_post_load_
           ? "BrowserAccessibilityManager::OnAccessibilityEvents"
           : "BrowserAccessibilityManager::OnAccessibilityEventsLoading");
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-      "Accessibility.Performance.BrowserAccessibilityManager::"
-      "OnAccessibilityEvents2");
 
   bool can_fire_events = CanFireEvents();
   for (auto& change : changes.scroll_changes) {
@@ -815,9 +803,6 @@ void BrowserAccessibilityManager::SetFocus(const BrowserAccessibility& node) {
   if (!delegate_)
     return;
 
-  base::RecordAction(
-      base::UserMetricsAction("Accessibility.NativeApi.SetFocus"));
-
   AXActionData action_data;
   action_data.action = ax::mojom::Action::kFocus;
   action_data.target_node_id = node.GetId();
@@ -863,9 +848,6 @@ void BrowserAccessibilityManager::DoDefaultAction(
   if (!delegate_) {
     return;
   }
-
-  base::RecordAction(
-      base::UserMetricsAction("Accessibility.NativeApi.DoDefault"));
 
   AXActionData action_data;
   action_data.action = ax::mojom::Action::kDoDefault;
@@ -978,12 +960,6 @@ void BrowserAccessibilityManager::ScrollToMakeVisible(
     ax::mojom::ScrollBehavior scroll_behavior) {
   if (!delegate_)
     return;
-
-  base::RecordAction(
-      base::UserMetricsAction("Accessibility.NativeApi.ScrollToMakeVisible"));
-
-  base::UmaHistogramBoolean("Accessibility.ScreenReader.ScrollToImage",
-                            node.GetRole() == ax::mojom::Role::kImage);
 
   AXActionData action_data;
   action_data.target_node_id = node.GetId();

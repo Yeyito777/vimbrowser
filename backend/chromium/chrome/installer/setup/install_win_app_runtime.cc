@@ -16,8 +16,6 @@
 
 #include "base/files/file_path.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/time/time.h"
 #include "base/win/core_winrt_util.h"
@@ -60,12 +58,6 @@ std::string_view ToString(Operation operation) {
     case Operation::kWaitForStartInstall:
       return "WaitForStartInstall";
   }
-}
-
-void RecordResult(Operation operation, HRESULT result) {
-  base::UmaHistogramSparse(base::StrCat({"Setup.Install.WinAppRuntime.",
-                                         ToString(operation), ".Result"}),
-                           result);
 }
 
 // Gets the result of the async operation.
@@ -140,7 +132,6 @@ class AppInstallCompletedHandlerImpl
     }
 
     HRESULT result = GetResult(async_op, status);
-    RecordResult(Operation::kWaitForStartInstall, result);
 
     if (result == S_OK) {
       // Create a package dependency for the version folder without verifying
@@ -181,7 +172,6 @@ void TriggerInstallation(bool system_install,
           RuntimeClass_Windows_ApplicationModel_Store_Preview_InstallControl_AppInstallManager)
           .Get(),
       &app_install_manager);
-  RecordResult(Operation::kActivateManager, hr);
   if (FAILED(hr)) {
     LOG(ERROR) << "Failed to activate IAppInstallManager instance. Error: "
                << logging::SystemErrorCodeToString(hr);
@@ -198,7 +188,6 @@ void TriggerInstallation(bool system_install,
           RuntimeClass_Windows_ApplicationModel_Store_Preview_InstallControl_AppInstallOptions)
           .Get(),
       &install_options);
-  RecordResult(Operation::kActivateOptions, hr);
   if (FAILED(hr)) {
     LOG(ERROR) << "Failed to activate IAppInstallOptions instance. Error: "
                << logging::SystemErrorCodeToString(hr);
@@ -218,7 +207,6 @@ void TriggerInstallation(bool system_install,
       base::win::HStringReference(webnn::kWinAppRuntimeProductId.c_str()).Get(),
       /*flightId=*/nullptr, /*clientId=*/nullptr,
       /*correlationVector=*/nullptr, install_options.Get(), &async_op);
-  RecordResult(Operation::kStartInstall, hr);
   if (FAILED(hr)) {
     LOG(ERROR) << "Failed to start Windows App Runtime installation. Error: "
                << logging::SystemErrorCodeToString(hr);
@@ -232,8 +220,6 @@ void TriggerInstallation(bool system_install,
   if (!::DuplicateHandle(::GetCurrentProcess(), completion_event.handle(),
                          ::GetCurrentProcess(), &completion_handle, 0, FALSE,
                          DUPLICATE_SAME_ACCESS)) {
-    RecordResult(Operation::kWaitForStartInstall,
-                 HRESULT_FROM_WIN32(::GetLastError()));
     PLOG(ERROR) << "Failed to duplicate the handle.";
     return;
   }
@@ -249,20 +235,14 @@ void TriggerInstallation(bool system_install,
           base::win::ScopedHandle(std::exchange(completion_handle, nullptr)))
           .Get());
   if (FAILED(hr)) {
-    RecordResult(Operation::kWaitForStartInstall, hr);
     LOG(ERROR) << "Failed to post the completed handler. Error: "
                << logging::SystemErrorCodeToString(hr);
     return;
   }
 
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Setup.Install.WinAppRuntime.WaitForStartInstall.TimingMs");
-
   // Block the main thread to wait for the completed handler to execute.
   // This ensures the package is added to the installation queue.
   if (!completion_event.TimedWait(base::Seconds(10))) {
-    RecordResult(Operation::kWaitForStartInstall,
-                 HRESULT_FROM_WIN32(WAIT_TIMEOUT));
     LOG(ERROR) << "Timed out when waiting for the completed handler.";
   }
 }

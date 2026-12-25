@@ -5,8 +5,6 @@
 #include "third_party/blink/renderer/core/fragment_directive/text_fragment_anchor_metrics.h"
 
 #include "base/check.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "base/time/default_tick_clock.h"
 #include "base/trace_event/trace_event.h"
 #include "components/shared_highlighting/core/common/shared_highlighting_metrics.h"
@@ -58,18 +56,12 @@ void TextFragmentAnchorMetrics::ReportMetrics() {
     UseCounter::Count(document_, WebFeature::kTextFragmentAnchorMatchFound);
   }
 
-  const std::string uma_prefix = "TextFragmentAnchor.Unknown.";
-
   const int match_rate_percent =
       base::ClampFloor((100.0 * matches_count_) / selector_count_);
-  base::UmaHistogramPercentage(base::StrCat({uma_prefix, "MatchRate"}),
-                               match_rate_percent);
   TRACE_EVENT_INSTANT1("blink", "TextFragmentAnchorMetrics::ReportMetrics",
                        TRACE_EVENT_SCOPE_THREAD, "match_rate",
                        match_rate_percent);
 
-  base::UmaHistogramBoolean(base::StrCat({uma_prefix, "AmbiguousMatch"}),
-                            ambiguous_match_);
   TRACE_EVENT_INSTANT1("blink", "TextFragmentAnchorMetrics::ReportMetrics",
                        TRACE_EVENT_SCOPE_THREAD, "ambiguous_match",
                        ambiguous_match_);
@@ -79,8 +71,6 @@ void TextFragmentAnchorMetrics::ReportMetrics() {
 
     base::TimeDelta time_to_scroll_into_view(first_scroll_into_view_time_ -
                                              search_start_time_);
-    base::UmaHistogramTimes(base::StrCat({uma_prefix, "TimeToScrollIntoView"}),
-                            time_to_scroll_into_view);
     TRACE_EVENT_INSTANT1("blink", "TextFragmentAnchorMetrics::ReportMetrics",
                          TRACE_EVENT_SCOPE_THREAD, "time_to_scroll_into_view",
                          time_to_scroll_into_view.InMilliseconds());

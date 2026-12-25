@@ -24,7 +24,6 @@ class ChromePDFDocumentHelperClient : public pdf::PDFDocumentHelperClient {
       content::RenderFrameHost* render_frame_host) override;
   void UpdateContentRestrictions(content::RenderFrameHost* render_frame_host,
                                  int content_restrictions) override;
-  void OnSaveURL() override;
   void SetPluginCanSave(content::RenderFrameHost* render_frame_host,
                         bool can_save) override;
 };

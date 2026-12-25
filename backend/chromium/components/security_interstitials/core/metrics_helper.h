@@ -78,9 +78,6 @@ class MetricsHelper {
     ReportDetails(const ReportDetails& other);
     ~ReportDetails();
     std::string metric_prefix;
-    std::string extra_suffix;
-    std::string extra_extra_suffix;
-    std::optional<base::TimeTicks> blocked_page_shown_timestamp;
   };
 
   // Args:
@@ -99,26 +96,17 @@ class MetricsHelper {
 
   virtual ~MetricsHelper();
 
-  // Records a user decision or interaction to the appropriate UMA metrics
-  // histogram.
-  void RecordUserDecision(Decision decision);
-  void RecordUserInteraction(Interaction interaction);
   void RecordShutdownMetrics();
-  void RecordInterstitialShowDelay();
 
  protected:
-  virtual void RecordExtraShutdownMetrics();
 
  private:
   // Used to query the HistoryService to see if the URL is in history.  It will
   // only be invoked if the constructor received |history_service|.
   void OnGotHistoryCount(history::VisibleVisitCountToHostResult result);
 
-  void RecordUserDecisionToMetrics(Decision decision,
-                                   const std::string& histogram_name);
   const GURL request_url_;
   const ReportDetails settings_;
-  int num_visits_;
   base::CancelableTaskTracker request_tracker_;
 };
 

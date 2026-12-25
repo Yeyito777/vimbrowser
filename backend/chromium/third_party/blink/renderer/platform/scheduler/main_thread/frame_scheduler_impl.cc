@@ -9,7 +9,6 @@
 #include "base/feature_list.h"
 #include "base/memory/ptr_util.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/common/lazy_now.h"
 #include "base/task/common/scoped_defer_task_posting.h"
 #include "base/task/common/task_annotator.h"
@@ -1067,18 +1066,6 @@ void FrameSchedulerImpl::OnIPCTaskPostedWhileInBackForwardCache(
   }
 
   DCHECK(parent_page_scheduler_->IsInBackForwardCache());
-  base::UmaHistogramSparse(
-      "BackForwardCache.Experimental.UnexpectedIPCMessagePostedToCachedFrame."
-      "MethodHash",
-      static_cast<int32_t>(ipc_hash));
-
-  base::TimeDelta duration =
-      main_thread_scheduler_->NowTicks() -
-      parent_page_scheduler_->GetStoredInBackForwardCacheTimestamp();
-  base::UmaHistogramCustomTimes(
-      "BackForwardCache.Experimental.UnexpectedIPCMessagePostedToCachedFrame."
-      "TimeUntilIPCReceived",
-      duration, base::TimeDelta(), base::Minutes(5), 100);
 }
 
 HashSet<SchedulingPolicy::Feature>

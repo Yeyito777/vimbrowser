@@ -173,9 +173,6 @@ class SharesheetService : public KeyedService {
   void RecordUserActionMetrics(
       const std::optional<ShareActionType>& share_action_type,
       const std::optional<std::u16string>& app_name);
-  void RecordTargetCountMetrics(const std::vector<TargetInfo>& targets);
-  // Makes |intent| related UMA recordings.
-  void RecordShareDataMetrics(const apps::IntentPtr& intent);
 
   raw_ptr<Profile> profile_;
 

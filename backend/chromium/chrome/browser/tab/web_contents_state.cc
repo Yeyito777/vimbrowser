@@ -19,8 +19,6 @@
 #include "base/compiler_specific.h"
 #include "base/containers/span.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/pickle.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/sessions/content/content_serialized_navigation_builder.h"
@@ -471,8 +469,6 @@ ScopedJavaLocalRef<jobject> WebContentsState::AppendPendingNavigation(
       &navigations);
 
   bool safeToAppend = success && is_context_off_the_record == is_off_the_record;
-  base::UmaHistogramBoolean(
-      "Tabs.DeserializationResultForAppendPendingNavigation", safeToAppend);
   if (!safeToAppend) {
     LOG(WARNING) << "Failed to deserialize navigation entries, clobbering "
                     "previous navigation state.";

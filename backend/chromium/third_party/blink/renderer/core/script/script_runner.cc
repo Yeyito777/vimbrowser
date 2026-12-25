@@ -28,8 +28,6 @@
 #include <algorithm>
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/typed_macros.h"
 #include "third_party/blink/public/common/features.h"
@@ -54,15 +52,6 @@ enum class RaceTaskPriority {
   kMaxValue = kNormalPriority,
 };
 
-const char* RaceTaskPriorityToString(RaceTaskPriority task_priority) {
-  switch (task_priority) {
-    case RaceTaskPriority::kLowerPriority:
-      return "LowerPriority";
-    case RaceTaskPriority::kNormalPriority:
-      return "NormalPriority";
-  }
-}
-
 void PostTaskWithLowPriorityUntilTimeout(
     const base::Location& from_here,
     base::OnceClosure task,
@@ -82,18 +71,7 @@ void PostTaskWithLowPriorityUntilTimeout(
                           RaceTaskPriority task_priority,
                           base::TimeTicks post_task_time) {
     if (!ref_counted_task->data.is_null()) {
-      auto duration = base::TimeTicks::Now() - post_task_time;
       std::move(ref_counted_task->data).Run();
-      base::UmaHistogramEnumeration(
-          "Blink.Script.PostTaskWithLowPriorityUntilTimeout.RaceTaskPriority",
-          task_priority);
-      base::UmaHistogramMediumTimes(
-          "Blink.Script.PostTaskWithLowPriorityUntilTimeout.Time", duration);
-      base::UmaHistogramMediumTimes(
-          base::StrCat(
-              {"Blink.Script.PostTaskWithLowPriorityUntilTimeout.Time.",
-               RaceTaskPriorityToString(task_priority)}),
-          duration);
     }
   };
 
@@ -147,9 +125,6 @@ void ScriptRunner::QueueScriptForExecution(PendingScript* pending_script) {
 void ScriptRunner::ExecuteAsyncPendingScript(
     PendingScript* pending_script,
     base::TimeTicks ready_to_evaluate_time) {
-  base::UmaHistogramMediumTimes(
-      "Blink.Script.AsyncScript.FromReadyToStartExecution.Time",
-      base::TimeTicks::Now() - ready_to_evaluate_time);
   ExecutePendingScript(pending_script);
 }
 

@@ -33,13 +33,6 @@ class FedCmModalDialogView : public content::WebContentsObserver {
   // may add new values at the end.
   // LINT.IfChange(ShowPopupWindowResult)
 
-  enum class ShowPopupWindowResult {
-    kSuccess = 0,
-    kFailedByInvalidUrl = 1,
-    kFailedForOtherReasons = 2,
-    kMaxValue = kFailedForOtherReasons
-  };
-
   // LINT.ThenChange(//tools/metrics/histograms/metadata/blink/enums.xml:FedCmShowPopupWindowResult)
 
   // This enum describes the reason for closing the pop-up window and is used
@@ -47,26 +40,12 @@ class FedCmModalDialogView : public content::WebContentsObserver {
   // new values at the end.
   // LINT.IfChange(ClosePopupWindowReason)
 
-  enum class ClosePopupWindowReason {
-    kIdpInitiatedClose = 0,
-    kPopupWindowDestroyed = 1,
-    kMaxValue = kPopupWindowDestroyed
-  };
-
   // LINT.ThenChange(//tools/metrics/histograms/metadata/blink/enums.xml:FedCmClosePopupWindowReason)
 
   // This enum describes the reason for closing the pop-up window and is used
   // for histograms. Do not remove or modify existing values, but you may add
   // new values at the end.
   // LINT.IfChange(PopupInteraction)
-
-  enum class PopupInteraction {
-    kLosesFocusAndIdpInitiatedClose = 0,
-    kLosesFocusAndPopupWindowDestroyed = 1,
-    kNeverLosesFocusAndIdpInitiatedClose = 2,
-    kNeverLosesFocusAndPopupWindowDestroyed = 3,
-    kMaxValue = kNeverLosesFocusAndPopupWindowDestroyed
-  };
 
   // LINT.ThenChange(//tools/metrics/histograms/metadata/blink/enums.xml:FedCmPopupInteraction)
 
@@ -121,13 +100,6 @@ class FedCmModalDialogView : public content::WebContentsObserver {
   // The sheet type of the active mode dialog which opened this pop-up.
   // `std::nullopt` for non-active mode cases.
   std::optional<webid::SheetType> active_mode_sheet_type_;
-
-  // Number of times the user lost focus of the pop-up. i.e. number of times
-  // `OnWebContentsLostFocus` is called. This is an int because when the user
-  // closes the pop-up, the web contents loses focus before it gets destroyed so
-  // there is one lost focus event that is not from the user losing focus while
-  // the pop-up is open.
-  int num_lost_focus_{0};
 
   // Whether the user closing the popup should cancel the entire fedcm flow.
   bool user_close_cancels_flow_ = false;

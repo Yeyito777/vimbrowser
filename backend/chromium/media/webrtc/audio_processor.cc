@@ -40,8 +40,6 @@
 
 namespace media {
 namespace {
-constexpr int kBuffersPerSecond = 100;  // 10 ms per buffer.
-
 int GetCaptureBufferSize(bool need_webrtc_processing,
                          const AudioParameters device_format) {
   const int buffer_size_10_ms = device_format.sample_rate() / 100;
@@ -263,7 +261,6 @@ AudioProcessor::AudioProcessor(
       output_format_(output_format),
       deliver_processed_audio_callback_(
           std::move(deliver_processed_audio_callback)),
-      audio_delay_stats_reporter_(kBuffersPerSecond),
       playout_fifo_(
           // Unretained is safe, since the callback is always called
           // synchronously within the AudioProcessor.
@@ -478,8 +475,6 @@ std::optional<double> AudioProcessor::ProcessData(
                  << "ms";
     ++large_delay_log_count_;
   }
-
-  audio_delay_stats_reporter_.ReportDelay(capture_delay, playout_delay);
 
   webrtc::AudioProcessing* ap = webrtc_audio_processing_.get();
   DCHECK_LE(total_delay_ms, std::numeric_limits<int>::max());

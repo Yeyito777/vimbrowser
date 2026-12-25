@@ -40,7 +40,6 @@
 #include "content/browser/cache_storage/cache_storage.pb.h"
 #include "content/browser/cache_storage/cache_storage_cache.h"
 #include "content/browser/cache_storage/cache_storage_cache_handle.h"
-#include "content/browser/cache_storage/cache_storage_histogram_utils.h"
 #include "content/browser/cache_storage/cache_storage_index.h"
 #include "content/browser/cache_storage/cache_storage_manager.h"
 #include "content/browser/cache_storage/cache_storage_quota_client.h"
@@ -333,7 +332,7 @@ class CacheStorage::SimpleCacheLoader : public CacheStorage::CacheLoader {
       CacheStorageError status =
           error == base::File::FILE_ERROR_NO_SPACE
               ? CacheStorageError::kErrorQuotaExceeded
-              : MakeErrorStorage(ErrorStorageType::kDidCreateNullCache);
+              : blink::mojom::CacheStorageError::kErrorStorage;
       return std::make_tuple(status, cache_dir);
     }
   }
@@ -670,8 +669,7 @@ CacheStorage::CacheStorage(
     : bucket_locator_(bucket_locator),
       memory_only_(memory_only),
       scheduler_(
-          new CacheStorageScheduler(CacheStorageSchedulerClient::kStorage,
-                                    scheduler_task_runner)),
+          new CacheStorageScheduler(scheduler_task_runner)),
       directory_path_(path),
       cache_task_runner_(cache_task_runner),
       quota_manager_proxy_(std::move(quota_manager_proxy)),
@@ -1183,7 +1181,7 @@ void CacheStorage::DeleteCacheDidWriteIndex(
     cache_index_->RestoreDoomedCache();
     impl->SetObserver(this);
     std::move(callback).Run(
-        MakeErrorStorage(ErrorStorageType::kDeleteCacheFailed));
+        blink::mojom::CacheStorageError::kErrorStorage);
     return;
   }
 

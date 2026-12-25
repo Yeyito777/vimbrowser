@@ -109,13 +109,6 @@ class PLATFORM_EXPORT WEBPImageDecoder final : public ImageDecoder {
   bool have_parsed_current_data_ = false;
   int repetition_count_ = kAnimationLoopOnce;
   int decoded_height_ = 0;
-  // Used to call UpdateBppHistogram<"WebP">() at most once to record the
-  // bits-per-pixel value of the image when the image is successfully decoded.
-  // Note that void(gfx::Size, size_t) is the function call signature of
-  // UpdateBppHistogram<"WebP">().
-  CrossThreadOnceFunction<void(gfx::Size, size_t)>
-      update_bpp_histogram_callback_;
-
   typedef void (*AlphaBlendFunction)(ImageFrame&, ImageFrame&, int, int, int);
   AlphaBlendFunction blend_function_;
 

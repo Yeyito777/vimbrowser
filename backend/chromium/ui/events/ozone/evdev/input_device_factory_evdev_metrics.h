@@ -26,15 +26,6 @@ const char kGamepadAttachmentTypeHistogramName[] =
 const char kKeyboardAttachmentTypeHistogramName[] =
     "ChromeOS.Inputs.AttachmentType.Keyboard";
 
-const char kInternalAttachmentFormHistogramName[] =
-    "ChromeOS.Inputs.AttachmentForm.Internal";
-const char kUsbAttachmentFormHistogramName[] =
-    "ChromeOS.Inputs.AttachmentForm.Usb";
-const char kBluetoothAttachmentFormHistogramName[] =
-    "ChromeOS.Inputs.AttachmentForm.Bluetooth";
-const char kUnknownAttachmentFormHistogramName[] =
-    "ChromeOS.Inputs.AttachmentForm.Unknown";
-
 enum class AttachmentType {
   kInternal = 0,
   kUsb = 1,
@@ -62,12 +53,6 @@ class COMPONENT_EXPORT(EVDEV) InputDeviceFactoryEvdevMetrics {
   void OnDeviceAttach(const EventConverterEvdev* converter);
 
  private:
-  void RecordAttachmentType(const std::string& histogram_name,
-                            AttachmentType type);
-  void RecordAttachmentForm(const std::string& histogram_name,
-                            AttachmentForm type);
-  AttachmentType ConvertInputTypeToAttachmentType(InputDeviceType type);
-  std::string ConvertInputTypeToHistogramName(InputDeviceType type);
 };
 
 }  // namespace ui

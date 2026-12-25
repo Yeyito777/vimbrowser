@@ -74,9 +74,6 @@ class HttpsOnlyModeEnforcelist {
   void SetClockForTesting(base::Clock* clock);
 
  private:
-  // Records metrics about the host list.
-  void RecordMetrics(bool is_nondefault_storage);
-
   raw_ptr<HostContentSettingsMap> host_content_settings_map_;
   raw_ptr<base::Clock> clock_;
 

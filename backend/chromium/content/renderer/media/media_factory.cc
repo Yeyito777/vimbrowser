@@ -16,7 +16,6 @@
 #include "base/functional/callback.h"
 #include "base/memory/raw_ref.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/task/bind_post_task.h"
@@ -151,32 +150,6 @@ void LogRoughness(
   media_log->SetProperty<media::MediaLogProperty::kVideoPlaybackFreezing>(
       measurement.freezing);
   media_log->SetProperty<media::MediaLogProperty::kFramerate>(fps);
-
-  // TODO(eugene@chromium.org) All of this needs to be moved away from
-  // media_factory.cc once a proper channel to report roughness is found.
-  static constexpr char kRoughnessHistogramName[] = "Media.Video.Roughness";
-  const char* suffix = nullptr;
-  static std::tuple<double, const char*> fps_buckets[] = {
-      {24, "24fps"}, {25, "25fps"}, {30, "30fps"}, {50, "50fps"}, {60, "60fps"},
-  };
-  for (auto& bucket : fps_buckets) {
-    if (fps == std::get<0>(bucket)) {
-      suffix = std::get<1>(bucket);
-      break;
-    }
-  }
-
-  // Only report known FPS buckets, on 60Hz displays and at least HD quality.
-  if (suffix != nullptr && measurement.refresh_rate_hz == 60 &&
-      measurement.frame_size.height() > 700) {
-    base::UmaHistogramCustomTimes(
-        base::JoinString({kRoughnessHistogramName, suffix}, "."),
-        base::Milliseconds(measurement.roughness), base::Milliseconds(1),
-        base::Milliseconds(99), 100);
-    // TODO(liberato): Record freezing, once we're sure that we're computing the
-    // score we want.  For now, don't record anything so we don't have a mis-
-    // match of UMA values.
-  }
 }
 
 enum class MediaPlayerType {

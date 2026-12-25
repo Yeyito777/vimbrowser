@@ -88,8 +88,6 @@ void NavigationPreloadRequest::OnUploadProgress(
 
 void NavigationPreloadRequest::OnTransferSizeUpdated(
     int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kNavigationPreloadRequest);
 }
 
 void NavigationPreloadRequest::OnComplete(

@@ -8,7 +8,6 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/time/time.h"
 #include "components/web_package/web_bundle_utils.h"
 #include "mojo/public/cpp/bindings/remote.h"
@@ -204,9 +203,6 @@ void WebBundleManager::ReleaseMemoryForProcess(int32_t process_id,
   memory_usage_per_process_[process_id] -= num_bytes;
   if (memory_usage_per_process_[process_id] == 0) {
     memory_usage_per_process_.erase(process_id);
-    base::UmaHistogramCustomCounts(
-        "SubresourceWebBundles.MaxMemoryUsagePerProcess",
-        max_memory_usage_per_process_[process_id], 1, 50000000, 50);
     max_memory_usage_per_process_.erase(process_id);
   }
 }

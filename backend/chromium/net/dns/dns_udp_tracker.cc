@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <utility>
 
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/time/tick_clock.h"
 #include "net/base/net_errors.h"
@@ -15,20 +14,6 @@
 namespace net {
 
 namespace {
-// Used in UMA (DNS.UdpLowEntropyReason). Do not renumber or remove values.
-enum class LowEntropyReason {
-  kPortReuse = 0,
-  kRecognizedIdMismatch = 1,
-  kUnrecognizedIdMismatch = 2,
-  kSocketLimitExhaustion = 3,
-  kMaxValue = kSocketLimitExhaustion,
-};
-
-void RecordLowEntropyUma(LowEntropyReason reason) {
-  UMA_HISTOGRAM_ENUMERATION("Net.DNS.DnsTransaction.UDP.LowEntropyReason",
-                            reason);
-}
-
 }  // namespace
 
 // static
@@ -68,7 +53,6 @@ void DnsUdpTracker::RecordQuery(uint16_t port, uint16_t query_id) {
 
   if (reused_port_count >= kPortReuseThreshold && !low_entropy_) {
     low_entropy_ = true;
-    RecordLowEntropyUma(LowEntropyReason::kPortReuse);
   }
 
   SaveQuery({port, query_id, tick_clock_->NowTicks()});
@@ -88,7 +72,6 @@ void DnsUdpTracker::RecordConnectionError(int connection_error) {
     // unreasonably large number of UDP sockets, potentially a deliberate
     // attack to reduce DNS port entropy.
     low_entropy_ = true;
-    RecordLowEntropyUma(LowEntropyReason::kSocketLimitExhaustion);
   }
 }
 
@@ -136,7 +119,6 @@ void DnsUdpTracker::SaveIdMismatch(uint16_t id) {
     if (recent_recognized_id_hits_.size() ==
         kRecognizedIdMismatchThreshold - 1) {
       low_entropy_ = true;
-      RecordLowEntropyUma(LowEntropyReason::kRecognizedIdMismatch);
       return;
     }
 
@@ -149,7 +131,6 @@ void DnsUdpTracker::SaveIdMismatch(uint16_t id) {
     if (recent_unrecognized_id_hits_.size() ==
         kUnrecognizedIdMismatchThreshold - 1) {
       low_entropy_ = true;
-      RecordLowEntropyUma(LowEntropyReason::kUnrecognizedIdMismatch);
       return;
     }
 

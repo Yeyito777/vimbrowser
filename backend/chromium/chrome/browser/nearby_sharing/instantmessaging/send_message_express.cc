@@ -8,7 +8,6 @@
 #include <sstream>
 #include <string>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/stringprintf.h"
 #include "chrome/browser/nearby_sharing/instantmessaging/constants.h"
 #include "chrome/browser/nearby_sharing/instantmessaging/proto/instantmessaging.pb.h"
@@ -63,26 +62,6 @@ const net::NetworkTrafficAnnotationTag kTrafficAnnotation =
             }
           })");
 
-void LogSendResult(bool success,
-                   const ash::nearby::NearbyHttpStatus& http_status,
-                   const std::string& request_id) {
-  std::stringstream ss;
-  ss << "Instant messaging send express " << (success ? "succeeded" : "failed")
-     << " for request " << request_id << ". HTTP status: " << http_status;
-  if (success) {
-    CD_LOG(VERBOSE, Feature::NS) << ss.str();
-  } else {
-    CD_LOG(ERROR, Feature::NS) << ss.str();
-  }
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.InstantMessaging.SendExpress.Result", success);
-  if (!success) {
-    base::UmaHistogramSparse(
-        "Nearby.Connections.InstantMessaging.SendExpress.Result.FailureReason",
-        http_status.GetResultCodeForMetrics());
-  }
-}
-
 }  // namespace
 
 SendMessageExpress::SendMessageExpress(
@@ -107,9 +86,6 @@ void SendMessageExpress::DoSendMessage(
         SendMessageExpressRequest& request,
     SuccessCallback callback,
     const std::string& oauth_token) {
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.InstantMessaging.SendExpress.OAuthTokenFetchResult",
-      !oauth_token.empty());
   if (oauth_token.empty()) {
     CD_LOG(ERROR, Feature::NS) << __func__ << ": Failed to fetch OAuth token.";
     std::move(callback).Run(false);
@@ -152,7 +128,6 @@ void SendMessageExpress::OnSendMessageResponse(
                                             url_loader->ResponseInfo());
   bool success =
       http_status.IsSuccess() && response_body && !response_body->empty();
-  LogSendResult(success, http_status, request_id);
   std::move(callback).Run(success);
   // NOTE: |this| might be destroyed here after running the callback
 }

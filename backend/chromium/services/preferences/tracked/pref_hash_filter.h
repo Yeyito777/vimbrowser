@@ -168,11 +168,6 @@ class PrefHashFilter final : public InterceptablePrefFilter {
       base::DictValue pref_store_contents_at_load,
       const std::set<std::string>& already_reset_paths);
 
-  // Logs the metric of the number of preferences that were reset. Ensures this
-  // metric is only logged once per filter instance.
-  void MaybeRecordTrackedPreferenceResetCount(
-      const base::DictValue& pref_store_contents);
-
   // Applies resets found during any validation pass to the live PrefService.
   // This is posted as a task to run after PrefService initialization is
   // complete.
@@ -210,9 +205,6 @@ class PrefHashFilter final : public InterceptablePrefFilter {
 
   // The total number of reporting IDs.
   const size_t reporting_ids_count_;
-
-  // A flag that recordes if the reset pref has been recorded.
-  bool reset_metric_recorded_ = false;
 
   // A deferred task runner to defer and start the async encryptor related
   // validation task.

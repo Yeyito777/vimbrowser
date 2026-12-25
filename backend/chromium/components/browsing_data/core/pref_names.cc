@@ -4,7 +4,6 @@
 
 #include "components/browsing_data/core/pref_names.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "base/values.h"
 #include "components/browsing_data/core/browsing_data_utils.h"
 #include "components/pref_registry/pref_registry_syncable.h"

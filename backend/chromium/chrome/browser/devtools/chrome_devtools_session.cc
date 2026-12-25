@@ -10,8 +10,6 @@
 
 #include "base/command_line.h"
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/metrics_hashes.h"
 #include "base/strings/string_number_conversions.h"
 #include "build/build_config.h"
 #include "chrome/browser/browser_features.h"
@@ -90,11 +88,6 @@ ChromeDevToolsSession::ChromeDevToolsSession(
 
 ChromeDevToolsSession::~ChromeDevToolsSession() = default;
 
-base::HistogramBase::Sample32 GetCommandUmaId(std::string_view command_name) {
-  return static_cast<base::HistogramBase::Sample32>(
-      base::HashMetricName(command_name));
-}
-
 void ChromeDevToolsSession::HandleCommand(
     base::span<const uint8_t> message,
     content::DevToolsManagerDelegate::NotHandledCallback callback) {
@@ -103,14 +96,9 @@ void ChromeDevToolsSession::HandleCommand(
   crdtp::UberDispatcher::DispatchResult dispatched =
       dispatcher_.Dispatch(dispatchable);
 
-  auto command_uma_id = GetCommandUmaId(std::string_view(
-      reinterpret_cast<const char*>(dispatchable.Method().data()),
-      dispatchable.Method().size()));
   std::string client_type = client_channel_->GetClient()->GetTypeForMetrics();
   DCHECK(client_type == "DevTools" || client_type == "Extension" ||
          client_type == "RemoteDebugger" || client_type == "Other");
-  base::UmaHistogramSparse("DevTools.CDPCommandFrom" + client_type,
-                           command_uma_id);
 
   if (!dispatched.MethodFound()) {
     std::move(callback).Run(message);

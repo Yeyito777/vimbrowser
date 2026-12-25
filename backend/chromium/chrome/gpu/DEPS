@@ -3,7 +3,6 @@ include_rules = [
   "+chromeos/ash/experiences/arc/video_accelerator",
   "+chromeos/components/cdm_factory_daemon",
   "+components/heap_profiling/in_process/heap_profiler_controller.h",
-  "+components/metrics",
   "+components/viz/service",
   "+content/public/child",
   "+content/public/gpu",

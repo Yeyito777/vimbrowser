@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/modules/webcodecs/image_decoder_external.h"
 
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/thread_pool.h"
 #include "third_party/blink/public/common/mime_util/mime_util.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.h"
@@ -207,8 +206,6 @@ ImageDecoderExternal::ImageDecoderExternal(ScriptState* script_state,
     consumer_ = MakeGarbageCollected<ReadableStreamBytesConsumer>(
         script_state, init->data()->GetAsReadableStream());
 
-    construction_succeeded_ = true;
-
     // We need one initial call to OnStateChange() to start reading, but
     // thereafter calls will be driven by the ReadableStreamBytesConsumer.
     consumer_->SetClient(this);
@@ -263,7 +260,6 @@ ImageDecoderExternal::ImageDecoderExternal(ScriptState* script_state,
     return;
   }
 
-  construction_succeeded_ = true;
   data_complete_ = true;
   completed_property_->ResolveWithUndefined();
   decoder_ = std::make_unique<SequenceBound<ImageDecoderCore>>(
@@ -275,9 +271,6 @@ ImageDecoderExternal::ImageDecoderExternal(ScriptState* script_state,
 
 ImageDecoderExternal::~ImageDecoderExternal() {
   DVLOG(1) << __func__;
-
-  if (construction_succeeded_)
-    base::UmaHistogramBoolean("Blink.WebCodecs.ImageDecoder.Success", !failed_);
 
   DCHECK_EQ(pending_metadata_requests_, 0);
 }

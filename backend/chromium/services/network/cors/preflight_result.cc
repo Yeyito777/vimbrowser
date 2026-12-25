@@ -10,7 +10,6 @@
 
 #include "base/feature_list.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
@@ -168,12 +167,6 @@ std::optional<CorsErrorStatus> PreflightResult::EnsureAllowedCrossOriginMethod(
     kBothAllowed = 3,
     kMaxValue = kBothAllowed
   };
-
-  UMA_HISTOGRAM_ENUMERATION(
-      "NetworkService.CorsPreflightMethodAllowed",
-      normalized_method_allowed
-          ? (method_allowed ? kBothAllowed : kNormalizedMethodAllowed)
-          : (method_allowed ? kMethodAllowed : kBothDisallowed));
 
   const bool allowed = acam_preflight_spec_conformant
                            ? method_allowed

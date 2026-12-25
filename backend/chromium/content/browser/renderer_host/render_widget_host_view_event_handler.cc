@@ -5,8 +5,6 @@
 #include "content/browser/renderer_host/render_widget_host_view_event_handler.h"
 
 #include "base/command_line.h"
-#include "base/metrics/user_metrics.h"
-#include "base/metrics/user_metrics_action.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
@@ -404,7 +402,6 @@ void RenderWidgetHostViewEventHandler::OnScrollEvent(ui::ScrollEvent* event) {
       host_->ForwardGestureEvent(gesture_event);
     }
     if (event->type() == ui::EventType::kScrollFlingStart) {
-      RecordAction(base::UserMetricsAction("TrackpadScrollFling"));
       // The user has lifted their fingers.
       mouse_wheel_phase_handler_.ResetTouchpadScrollSequence();
     } else if (event->type() == ui::EventType::kScrollFlingCancel) {
@@ -518,8 +515,6 @@ void RenderWidgetHostViewEventHandler::OnGestureEvent(ui::GestureEvent* event) {
       mouse_wheel_phase_handler_.DispatchPendingWheelEndEvent();
       mouse_wheel_phase_handler_.SendWheelEndForTouchpadScrollingIfNeeded(
           ShouldRouteEvents());
-    } else if (event->type() == ui::EventType::kScrollFlingStart) {
-      RecordAction(base::UserMetricsAction("TouchscreenScrollFling"));
     }
 
     if (event->type() == ui::EventType::kGestureScrollEnd ||

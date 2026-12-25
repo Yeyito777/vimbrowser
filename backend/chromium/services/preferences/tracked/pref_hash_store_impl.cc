@@ -12,8 +12,6 @@
 
 #include "base/check.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "services/preferences/tracked/device_id.h"
@@ -55,18 +53,6 @@ std::string GenerateDeviceId() {
   }
 
   return std::string();
-}
-
-void MaybeReportWeakHash(ValidationResult validation_result,
-                         std::optional<size_t> reporting_id) {
-  if (!reporting_id.has_value()) {
-    return;
-  }
-  if (validation_result != ValidationResult::WEAK_HASH_ENCRYPTED) {
-    return;
-  }
-  base::UmaHistogramExactLinear("Settings.TrackedPreferences.WeakAlgorithm",
-                                reporting_id.value(), /*exclusive_max=*/101);
 }
 
 }  // namespace
@@ -340,7 +326,6 @@ ValueState PrefHashStoreImpl::PrefHashStoreTransactionImpl::CheckValueInternal(
       if (result == ValidationResult::VALID_ENCRYPTED) {
         return ValueState::UNCHANGED_ENCRYPTED;
       }
-      MaybeReportWeakHash(result, reporting_id);
       return value ? ValueState::CHANGED_ENCRYPTED
                    : ValueState::CLEARED_ENCRYPTED;
     }
@@ -477,7 +462,6 @@ PrefHashStoreImpl::PrefHashStoreTransactionImpl::CheckSplitValueInternal(
                   outer_->pref_hash_calculator_.ValidateEncrypted(
                       keyed_path, &item.second, it->second, encryptor_);
               if (validation_result != ValidationResult::VALID_ENCRYPTED) {
-                MaybeReportWeakHash(validation_result, reporting_id);
                 invalid_keys->push_back(item.first);
               }
               current_encrypted.erase(it);

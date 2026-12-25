@@ -127,8 +127,6 @@ class CONTENT_EXPORT CdmStorageManager : public media::mojom::CdmStorage,
                   const std::string& operation,
                   std::optional<uint64_t> size);
 
-  void ReportDatabaseOpenError(CdmStorageOpenError error);
-
   const base::FilePath path_;
 
   // Track CdmStorageDatabase size.

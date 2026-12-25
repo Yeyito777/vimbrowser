@@ -185,10 +185,8 @@ StatusOr<int64_t> Database::DeleteDatabase(std::vector<PartitionedLock> locks,
   }
 
   const int64_t old_version = version();
-  Status s = LogStatus(backing_store_db_->DeleteDatabase(
-                           std::move(locks), std::move(on_complete)),
-                       "IndexedDB.BackingStore.DeleteDatabase",
-                       bucket_context_->GetHistogramSuffix());
+  Status s = backing_store_db_->DeleteDatabase(
+                           std::move(locks), std::move(on_complete));
   backing_store_db_.reset();
   if (!s.ok()) {
     return base::unexpected(s);
@@ -321,14 +319,6 @@ Status Database::RunTasks() {
     }
   }
   return Status::OK();
-}
-
-size_t Database::GetNumTransactionsAcrossAllConnections() const {
-  size_t num_transactions = 0;
-  for (auto& connection : connections_) {
-    num_transactions += connection->transactions().size();
-  }
-  return num_transactions;
 }
 
 void Database::ForceCloseConnectionsAndCancelRequests(
@@ -967,9 +957,7 @@ static_assert(
     "kIDBMaxMessageSize is bigger than IPC::mojom::kChannelMaximumMessageSize");
 
 Status Database::OpenInternal() {
-  auto result = LOG_RESULT(backing_store()->CreateOrOpenDatabase(name_),
-                           "IndexedDB.BackingStore.CreateOrOpenDatabase",
-                           bucket_context_->GetHistogramSuffix());
+  auto result = backing_store()->CreateOrOpenDatabase(name_);
   if (result.has_value()) {
     backing_store_db_ = std::move(result.value());
     return Status::OK();

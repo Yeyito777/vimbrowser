@@ -21,11 +21,6 @@
 
 namespace lookalikes {
 
-// Name of the histograms recorded by the interstitial for lookalike match
-// types.
-extern const char kInterstitialHistogramName[];
-extern const char kIncognitoInterstitialHistogramName[];
-
 // Register applicable preferences with the provided registry.
 void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
@@ -206,10 +201,6 @@ bool IsLikelyCharacterSwapFalsePositive(const DomainInfo& navigated_domain,
 // registry). We do this to be consistent with url_formatter's top domain list
 // which doesn't have a notion of private registries.
 std::string GetETLDPlusOne(const std::string& hostname);
-
-// Records an interstitial histogram entry for the given match type.
-void RecordUMAFromMatchType(LookalikeUrlMatchType match_type,
-                            bool is_incognito);
 
 using LookalikeTargetAllowlistChecker =
     base::RepeatingCallback<bool(const std::string&)>;

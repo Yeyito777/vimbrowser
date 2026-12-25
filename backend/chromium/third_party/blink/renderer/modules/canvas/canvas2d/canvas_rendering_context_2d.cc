@@ -46,8 +46,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/values_equivalent.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/trace_event/trace_event.h"
 #include "cc/layers/texture_layer.h"  // IWYU pragma: keep (https://github.com/clangd/clangd/issues/2044)
 #include "cc/paint/paint_canvas.h"
@@ -77,7 +75,6 @@
 #include "third_party/blink/renderer/core/geometry/dom_rect_read_only.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_context_creation_attributes_core.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_font_cache.h"
-#include "third_party/blink/renderer/core/html/canvas/canvas_performance_monitor.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.h"
 #include "third_party/blink/renderer/core/layout/geometry/physical_rect.h"
@@ -127,11 +124,6 @@
 #include "ui/gfx/geometry/rect_f.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/geometry/skia_conversions.h"
-
-// UMA Histogram macros trigger a bug in IWYU.
-// https://github.com/include-what-you-use/include-what-you-use/issues/1546
-// IWYU pragma: no_include <atomic>
-// IWYU pragma: no_include "base/metrics/histogram_base.h"
 
 namespace base {
 struct PendingTask;
@@ -467,13 +459,12 @@ MemoryManagedPaintRecorder* CanvasRenderingContext2D::Recorder() {
 }
 
 void CanvasRenderingContext2D::WillDraw(
-    const SkIRect& dirty_rect,
-    CanvasPerformanceMonitor::DrawType draw_type) {
+    const SkIRect& dirty_rect) {
   if (ShouldAntialias()) {
     SkIRect inflated_dirty_rect = dirty_rect.makeOutset(1, 1);
-    CanvasRenderingContext::DidDraw(inflated_dirty_rect, draw_type);
+    CanvasRenderingContext::DidDraw(inflated_dirty_rect);
   } else {
-    CanvasRenderingContext::DidDraw(dirty_rect, draw_type);
+    CanvasRenderingContext::DidDraw(dirty_rect);
   }
 
   if (!canvas()) {
@@ -709,10 +700,6 @@ ImageData* CanvasRenderingContext2D::getImageDataInternal(
     int sh,
     ImageDataSettings* image_data_settings,
     ExceptionState& exception_state) {
-  UMA_HISTOGRAM_BOOLEAN(
-      "Blink.Canvas.GetImageData.WillReadFrequently",
-      CreationAttributes().will_read_frequently ==
-          CanvasContextCreationAttributesCore::WillReadFrequently::kTrue);
   TRACE_EVENT0("blink", "GetImageData");
   return BaseRenderingContext2D::getImageDataInternal(
       sx, sy, sw, sh, image_data_settings, exception_state);
@@ -873,7 +860,7 @@ void CanvasRenderingContext2D::DrawFocusRing(const Path& path,
   if (!ComputeDirtyRect(path.StrokeBoundingRect(stroke_data), &dirty_rect))
     return;
 
-  DidDraw(dirty_rect, CanvasPerformanceMonitor::DrawType::kPath);
+  DidDraw(dirty_rect);
 }
 
 void CanvasRenderingContext2D::UpdateElementAccessibility(const Path& path,
@@ -1146,10 +1133,6 @@ void CanvasRenderingContext2D::RecreateResourceProvider() {
   }
 
   CHECK(resource_provider_->IsValid());
-  base::UmaHistogramBoolean("Blink.Canvas.ResourceProviderIsAccelerated",
-                            resource_provider_->IsAccelerated());
-  base::UmaHistogramEnumeration("Blink.Canvas.ResourceProviderType",
-                                resource_provider_->GetType());
 }
 
 }  // namespace blink

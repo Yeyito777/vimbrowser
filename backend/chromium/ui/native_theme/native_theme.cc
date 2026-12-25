@@ -22,7 +22,6 @@
 #include "base/observer_list.h"
 #include "base/sequence_checker.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/types/pass_key.h"
 #include "build/build_config.h"
 #include "cc/paint/paint_canvas.h"
@@ -30,7 +29,6 @@
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/base/ui_base_switches.h"
 #include "ui/color/color_id.h"
-#include "ui/color/color_metrics.h"
 #include "ui/color/color_provider.h"
 #include "ui/color/color_provider_key.h"
 #include "ui/color/color_provider_manager.h"
@@ -257,10 +255,7 @@ void NativeTheme::NotifyOnNativeThemeUpdated() {
     update_delay_subscription_ = {};
   }
 
-  base::ElapsedTimer timer;
   auto& color_provider_manager = ColorProviderManager::Get();
-  const size_t initial_providers_initialized =
-      color_provider_manager.num_providers_initialized();
 
   // Reset the ColorProviderManager's cache so that ColorProviders requested
   // from this point onwards incorporate the changes to the system theme.
@@ -269,11 +264,6 @@ void NativeTheme::NotifyOnNativeThemeUpdated() {
   NotifyOnNativeThemeUpdatedImpl();
 
   color_provider_manager.AfterNativeThemeUpdated();
-
-  RecordNumColorProvidersInitializedDuringOnNativeThemeUpdated(
-      color_provider_manager.num_providers_initialized() -
-      initial_providers_initialized);
-  RecordTimeSpentProcessingOnNativeThemeUpdatedEvent(timer.Elapsed());
 }
 
 void NativeTheme::NotifyOnCaptionStyleUpdated() {

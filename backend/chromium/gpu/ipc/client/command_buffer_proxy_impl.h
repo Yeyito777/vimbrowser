@@ -45,10 +45,6 @@
 
 class GURL;
 
-namespace base {
-class HistogramBase;
-}
-
 namespace gpu {
 struct SyncToken;
 }

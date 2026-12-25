@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/modules/broadcastchannel/broadcast_channel.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"
@@ -170,9 +169,6 @@ void BroadcastChannel::OnMessage(BlinkCloneableMessage message) {
     LocalDOMWindow* window = DynamicTo<LocalDOMWindow>(context);
     CHECK(window);
     if (LocalFrame* frame = window->GetFrame()) {
-      base::UmaHistogramEnumeration(
-          "BackForwardCache.Eviction.Renderer",
-          mojom::blink::RendererEvictionReason::kBroadcastChannelOnMessage);
       // We don't need to report the source location of a broadcast channel.
       frame->GetBackForwardCacheControllerHostRemote()
           .EvictFromBackForwardCache(

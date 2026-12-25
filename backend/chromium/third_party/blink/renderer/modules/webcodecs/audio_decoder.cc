@@ -7,7 +7,6 @@
 #include <memory>
 #include <vector>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/types/to_address.h"
 #include "media/base/audio_codecs.h"
 #include "media/base/audio_decoder.h"
@@ -154,8 +153,6 @@ void AudioDecoderTraits::UpdateDecoderLog(const MediaDecoderType& decoder,
       std::vector<MediaConfigType>{media_config});
   MEDIA_LOG(INFO, media_log)
       << "Initialized AudioDecoder: " << media_config.AsHumanReadableString();
-  base::UmaHistogramEnumeration("Blink.WebCodecs.AudioDecoder.Codec",
-                                media_config.codec());
 }
 
 // static

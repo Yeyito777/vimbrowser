@@ -13,8 +13,6 @@
 #include "base/dcheck_is_on.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_split.h"
 #include "base/types/optional_util.h"
 #include "net/base/load_flags.h"
@@ -258,18 +256,6 @@ std::optional<CorsErrorStatus> CheckRedirectLocation(
     return CorsErrorStatus(mojom::CorsError::kRedirectContainsCredentials);
 
   return std::nullopt;
-}
-
-void RecordNetworkLoaderCompletionTime(const char* source,
-                                       net::RequestPriority priority,
-                                       base::TimeDelta elapsed) {
-  base::UmaHistogramTimes(
-      base::StrCat({"NetworkService.NetworkLoaderCompletionTime2.", source}),
-      elapsed);
-  base::UmaHistogramTimes(
-      base::StrCat({"NetworkService.NetworkLoaderCompletionTime2.", source, ".",
-                    net::RequestPriorityToString(priority)}),
-      elapsed);
 }
 
 constexpr const char kTimingAllowOrigin[] = "Timing-Allow-Origin";
@@ -784,8 +770,6 @@ void CorsURLLoader::OnTransferSizeUpdated(int32_t transfer_size_diff) {
   DCHECK(network_loader_);
   DCHECK(forwarding_client_);
   DCHECK(!deferred_redirect_url_);
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kCorsURLLoader);
   forwarding_client_->OnTransferSizeUpdated(transfer_size_diff);
 }
 
@@ -1054,14 +1038,6 @@ void CorsURLLoader::HandleComplete(URLLoaderCompletionStatus status) {
 
   if (status.error_code == net::OK) {
     DCHECK_GE(status.completion_time, network_loader_start_time_);
-    base::TimeDelta elapsed =
-        status.completion_time - network_loader_start_time_;
-    if (status.exists_in_cache) {
-      RecordNetworkLoaderCompletionTime("DiskCache", request_.priority,
-                                        elapsed);
-    } else {
-      RecordNetworkLoaderCompletionTime("Network", request_.priority, elapsed);
-    }
   }
 
   if (devtools_observer_ && status.cors_error_status) {

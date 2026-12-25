@@ -7,8 +7,6 @@ source_set("content") {
     "engagement_type.h",
     "site_engagement_helper.cc",
     "site_engagement_helper.h",
-    "site_engagement_metrics.cc",
-    "site_engagement_metrics.h",
     "site_engagement_observer.cc",
     "site_engagement_observer.h",
     "site_engagement_score.cc",

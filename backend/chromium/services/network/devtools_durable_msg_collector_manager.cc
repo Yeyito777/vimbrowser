@@ -4,7 +4,6 @@
 
 #include "services/network/devtools_durable_msg_collector_manager.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "base/trace_event/memory_dump_manager.h"

@@ -5,8 +5,6 @@
 #include "third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.h"
 
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/task_type.h"
@@ -73,59 +71,6 @@ bool IsEncodeRowDeadlineNearOrPassed(base::TimeTicks deadline,
       base::Microseconds(row_encode_time_us);
   return base::TimeTicks::Now() >=
          deadline - row_encode_time_delta - kEncodeRowSlackBeforeDeadline;
-}
-
-void RecordIdleTaskStatusHistogram(
-    CanvasAsyncBlobCreator::IdleTaskStatus status) {
-  UMA_HISTOGRAM_ENUMERATION("Blink.Canvas.ToBlob.IdleTaskStatus", status);
-}
-
-void RecordInitiateEncodingTimeHistogram(ImageEncodingMimeType mime_type,
-                                         base::TimeDelta elapsed_time) {
-  if (mime_type == kMimeTypePng) {
-    UmaHistogramMicrosecondsTimes(
-        "Blink.Canvas.ToBlob.InitialEncodingDelay.PNG", elapsed_time);
-  } else if (mime_type == kMimeTypeJpeg) {
-    UmaHistogramMicrosecondsTimes(
-        "Blink.Canvas.ToBlob.InitialEncodingDelay.JPEG", elapsed_time);
-  }
-}
-
-void RecordCompleteEncodingTimeHistogram(ImageEncodingMimeType mime_type,
-                                         base::TimeDelta elapsed_time) {
-  if (mime_type == kMimeTypePng) {
-    UmaHistogramMicrosecondsTimes("Blink.Canvas.ToBlob.TotalEncodingDelay.PNG",
-                                  elapsed_time);
-  } else if (mime_type == kMimeTypeJpeg) {
-    UmaHistogramMicrosecondsTimes("Blink.Canvas.ToBlob.TotalEncodingDelay.JPEG",
-                                  elapsed_time);
-  }
-}
-
-void RecordScaledDurationHistogram(ImageEncodingMimeType mime_type,
-                                   base::TimeDelta elapsed_time,
-                                   float width,
-                                   float height) {
-  float sqrt_pixels = std::sqrt(width) * std::sqrt(height);
-  float scaled_time_float =
-      elapsed_time.InMicrosecondsF() / (sqrt_pixels == 0 ? 1.0f : sqrt_pixels);
-
-  // If scaled_time_float overflows as integer, CheckedNumeric will store it
-  // as invalid, then ValueOrDefault will return the maximum int.
-  base::CheckedNumeric<int> checked_scaled_time = scaled_time_float;
-  int scaled_time_int =
-      checked_scaled_time.ValueOrDefault(std::numeric_limits<int>::max());
-
-  if (mime_type == kMimeTypePng) {
-    UMA_HISTOGRAM_COUNTS_100000("Blink.Canvas.ToBlob.ScaledDuration.PNG",
-                                scaled_time_int);
-  } else if (mime_type == kMimeTypeJpeg) {
-    UMA_HISTOGRAM_COUNTS_100000("Blink.Canvas.ToBlob.ScaledDuration.JPEG",
-                                scaled_time_int);
-  } else if (mime_type == kMimeTypeWebp) {
-    UMA_HISTOGRAM_COUNTS_100000("Blink.Canvas.ToBlob.ScaledDuration.WEBP",
-                                scaled_time_int);
-  }
 }
 
 }  // anonymous namespace
@@ -322,7 +267,6 @@ void CanvasAsyncBlobCreator::ScheduleAsyncBlobCreation(const double& quality) {
 }
 
 void CanvasAsyncBlobCreator::ScheduleInitiateEncoding(double quality) {
-  schedule_idle_task_start_time_ = base::TimeTicks::Now();
   ThreadScheduler::Current()->PostIdleTask(
       FROM_HERE, blink::BindOnce(&CanvasAsyncBlobCreator::InitiateEncoding,
                                  WrapPersistent(this), quality));
@@ -333,8 +277,6 @@ void CanvasAsyncBlobCreator::InitiateEncoding(double quality,
   if (idle_task_status_ == kIdleTaskSwitchedToImmediateTask) {
     return;
   }
-  RecordInitiateEncodingTimeHistogram(
-      mime_type_, base::TimeTicks::Now() - schedule_idle_task_start_time_);
 
   DCHECK(idle_task_status_ == kIdleTaskNotStarted);
   idle_task_status_ = kIdleTaskStarted;
@@ -344,8 +286,6 @@ void CanvasAsyncBlobCreator::InitiateEncoding(double quality,
     return;
   }
 
-  // Re-use this time variable to collect data on complete encoding delay
-  schedule_idle_task_start_time_ = base::TimeTicks::Now();
   IdleEncodeRows(deadline);
 }
 
@@ -372,9 +312,6 @@ void CanvasAsyncBlobCreator::IdleEncodeRows(base::TimeTicks deadline) {
   num_rows_completed_ = src_data_.height();
 
   idle_task_status_ = kIdleTaskCompleted;
-  base::TimeDelta elapsed_time =
-      base::TimeTicks::Now() - schedule_idle_task_start_time_;
-  RecordCompleteEncodingTimeHistogram(mime_type_, elapsed_time);
   if (IsCreateBlobDeadlineNearOrPassed(deadline)) {
     context_->GetTaskRunner(TaskType::kCanvasBlobSerialization)
         ->PostTask(
@@ -409,8 +346,6 @@ void CanvasAsyncBlobCreator::ForceEncodeRows() {
 
 void CanvasAsyncBlobCreator::CreateBlobAndReturnResult(
     Vector<unsigned char> encoded_image) {
-  RecordIdleTaskStatusHistogram(idle_task_status_);
-
   Blob* result_blob =
       Blob::Create(encoded_image, ImageEncoderUtils::MimeTypeName(mime_type_));
   if (function_type_ == kHTMLCanvasToBlobCallback) {
@@ -427,18 +362,12 @@ void CanvasAsyncBlobCreator::CreateBlobAndReturnResult(
                             WrapPersistent(result_blob)));
   }
 
-  RecordScaledDurationHistogram(mime_type_,
-                                base::TimeTicks::Now() - start_time_,
-                                image_->width(), image_->height());
-
   Dispose();
 }
 
 void CanvasAsyncBlobCreator::CreateNullAndReturnResult() {
-  RecordIdleTaskStatusHistogram(idle_task_status_);
   if (function_type_ == kHTMLCanvasToBlobCallback) {
     DCHECK(IsMainThread());
-    RecordIdleTaskStatusHistogram(idle_task_status_);
     context_->GetTaskRunner(TaskType::kCanvasBlobSerialization)
         ->PostTask(FROM_HERE,
                    BindOnce(&V8BlobCallback::InvokeAndReportException,

@@ -114,9 +114,6 @@ class MEDIA_EXPORT AudioThreadHangMonitor final {
   // its value to a histogram.
   void CheckIfAudioThreadIsAlive();
 
-  // LogHistogramThreadStatus logs |thread_status_| to a histogram.
-  void LogHistogramThreadStatus();
-
   // For tests. See below functions.
   void SetHangActionCallbacksForTesting(
       base::RepeatingClosure dump_callback,

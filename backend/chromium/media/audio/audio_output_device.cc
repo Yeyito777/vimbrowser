@@ -13,7 +13,6 @@
 
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/sequenced_task_runner.h"
@@ -281,8 +280,6 @@ void AudioOutputDevice::ShutDownOnIOThread() {
   // Destoy the timer on the thread it's used on.
   auth_timeout_action_.reset();
 
-  UMA_HISTOGRAM_ENUMERATION("Media.Audio.Render.StreamCallbackError2",
-                            had_error_);
   had_error_ = kNoError;
 
   // We can run into an issue where ShutDownOnIOThread is called right after
@@ -336,8 +333,6 @@ void AudioOutputDevice::OnDeviceAuthorized(
   if (!ipc_)
     return;
 
-  UMA_HISTOGRAM_BOOLEAN("Media.Audio.Render.OutputDeviceAuthorizationTimedOut",
-                        device_status == OUTPUT_DEVICE_STATUS_ERROR_TIMED_OUT);
   LOG_IF(WARNING, device_status == OUTPUT_DEVICE_STATUS_ERROR_TIMED_OUT)
       << "Output device authorization timed out";
 
@@ -351,8 +346,6 @@ void AudioOutputDevice::OnDeviceAuthorized(
   // do. This is preferable to holding a lock.
   if (!did_receive_auth_.IsSignaled()) {
     device_status_ = device_status;
-    UMA_HISTOGRAM_ENUMERATION("Media.Audio.Render.OutputDeviceStatus",
-                              device_status, OUTPUT_DEVICE_STATUS_MAX + 1);
   }
 
   if (device_status == OUTPUT_DEVICE_STATUS_OK) {

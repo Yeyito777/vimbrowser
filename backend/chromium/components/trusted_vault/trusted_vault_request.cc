@@ -6,7 +6,6 @@
 
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/stringprintf.h"
 #include "base/time/time.h"
 #include "components/signin/public/identity_manager/access_token_info.h"
@@ -157,11 +156,6 @@ void TrustedVaultRequest::FetchAccessTokenAndSendRequest(
 void TrustedVaultRequest::OnAccessTokenFetched(
     TrustedVaultAccessTokenFetcher::AccessTokenInfoOrError
         access_token_info_or_error) {
-  base::UmaHistogramBoolean(
-      "TrustedVault.AccessTokenFetchSuccess." +
-          GetSecurityDomainNameForUma(security_domain_id_),
-      access_token_info_or_error.has_value());
-
   if (!access_token_info_or_error.has_value()) {
     backoff_entry_.InformOfRequest(/*succeeded=*/false);
     if (access_token_info_or_error.error() ==

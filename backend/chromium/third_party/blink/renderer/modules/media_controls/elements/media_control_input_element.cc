@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_input_element.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "third_party/blink/renderer/core/css/css_property_names.h"
 #include "third_party/blink/renderer/core/css_value_keywords.h"
@@ -182,7 +181,6 @@ void MediaControlInputElement::MaybeRecordDisplayed() {
   if (display_recorded_)
     return;
 
-  RecordCTREvent(CTREvent::kDisplayed);
   display_recorded_ = true;
 }
 
@@ -223,30 +221,12 @@ void MediaControlInputElement::UpdateShownState() {
 }
 
 void MediaControlInputElement::DefaultEventHandler(Event& event) {
-  if (!IsDisabled() && (event.type() == event_type_names::kClick ||
-                        event.type() == event_type_names::kGesturetap)) {
-    MaybeRecordInteracted();
-  }
-
   // Unhover the element if the hover is triggered by a tap on
   // a touch screen device to avoid showing hover circle indefinitely.
   if (IsA<GestureEvent>(event) && IsHovered())
     SetHovered(false);
 
   HTMLInputElement::DefaultEventHandler(event);
-}
-
-void MediaControlInputElement::MaybeRecordInteracted() {
-  if (interaction_recorded_)
-    return;
-
-  if (!display_recorded_) {
-    RecordCTREvent(CTREvent::kDisplayed);
-    display_recorded_ = true;
-  }
-
-  RecordCTREvent(CTREvent::kInteracted);
-  interaction_recorded_ = true;
 }
 
 bool MediaControlInputElement::IsOverflowElement() const {
@@ -263,11 +243,6 @@ String MediaControlInputElement::GetOverflowMenuString() const {
 
 String MediaControlInputElement::GetOverflowMenuSubtitleString() const {
   return String();
-}
-
-void MediaControlInputElement::RecordCTREvent(CTREvent event) {
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Media.Controls.CTR.", GetNameForHistograms()}), event);
 }
 
 void MediaControlInputElement::SetClass(const String& class_name,

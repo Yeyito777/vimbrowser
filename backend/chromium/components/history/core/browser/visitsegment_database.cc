@@ -17,7 +17,6 @@
 #include "base/check_op.h"
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_util.h"
 #include "sql/statement.h"
 #include "sql/transaction.h"

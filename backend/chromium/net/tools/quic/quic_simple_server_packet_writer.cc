@@ -9,7 +9,6 @@
 #include "base/check_op.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
 #include "net/base/io_buffer.h"
 #include "net/base/net_errors.h"
 #include "net/quic/address_utils.h"
@@ -68,7 +67,6 @@ quic::WriteResult QuicSimpleServerPacketWriter::WritePacket(
   quic::WriteStatus status = quic::WRITE_STATUS_OK;
   if (rv < 0) {
     if (rv != ERR_IO_PENDING) {
-      base::UmaHistogramSparse("Net.quic::QuicSession.WriteError", -rv);
       status = quic::WRITE_STATUS_ERROR;
     } else {
       status = quic::WRITE_STATUS_BLOCKED_DATA_BUFFERED;

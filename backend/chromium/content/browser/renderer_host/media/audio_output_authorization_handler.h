@@ -69,9 +69,6 @@ class CONTENT_EXPORT AudioOutputAuthorizationHandler {
       const std::string& device_id,
       AuthorizationCompletedCallback cb) const;
 
-
-  static void UMALogDeviceAuthorizationTime(base::TimeTicks auth_start_time);
-
  private:
   // Helper class for recording traces.
   class TraceScope;

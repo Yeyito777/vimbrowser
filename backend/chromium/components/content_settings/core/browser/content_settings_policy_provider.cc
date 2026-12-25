@@ -15,7 +15,6 @@
 #include "base/functional/bind.h"
 #include "base/json/json_reader.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/trace_event/trace_event.h"
 #include "base/values.h"
 #include "components/content_settings/core/browser/content_settings_info.h"
@@ -286,54 +285,6 @@ constexpr const char* kManagedDefaultPrefs[] = {
     prefs::kManagedDefaultControlledFrameSetting,
 };
 
-void ReportCookiesAllowedForUrlsUsage(
-    content_settings::OriginValueMap& value_map) {
-  bool has_pattern_with_wildcard_primary = false;
-  bool has_pattern_with_wildcard_secondary = false;
-  bool has_pattern_with_no_wildcard = false;
-
-  auto it = value_map.GetRuleIterator(ContentSettingsType::COOKIES);
-  if (!it) {
-    return;
-  }
-  while (it->HasNext()) {
-    auto rule = it->Next();
-    if (static_cast<ContentSetting>(rule->value.GetIfInt().value()) !=
-        CONTENT_SETTING_ALLOW) {
-      continue;
-    }
-    if (rule->primary_pattern == ContentSettingsPattern::Wildcard()) {
-      has_pattern_with_wildcard_primary = true;
-    } else if (rule->secondary_pattern == ContentSettingsPattern::Wildcard()) {
-      has_pattern_with_wildcard_secondary = true;
-    } else {
-      has_pattern_with_no_wildcard = true;
-    }
-  }
-
-  if (!has_pattern_with_wildcard_primary &&
-      !has_pattern_with_wildcard_secondary && !has_pattern_with_no_wildcard) {
-    return;
-  }
-  constexpr auto usage_map =
-      base::MakeFixedFlatMap<size_t, net::CookiesAllowedForUrlsUsage>({
-          {0b001, net::CookiesAllowedForUrlsUsage::kWildcardPrimaryOnly},
-          {0b010, net::CookiesAllowedForUrlsUsage::kWildcardSecondaryOnly},
-          {0b011, net::CookiesAllowedForUrlsUsage::kWildcardOnly},
-          {0b100, net::CookiesAllowedForUrlsUsage::kExplicitOnly},
-          {0b101, net::CookiesAllowedForUrlsUsage::kExplicitAndPrimaryWildcard},
-          {0b110,
-           net::CookiesAllowedForUrlsUsage::kExplicitAndSecondaryWildcard},
-          {0b111, net::CookiesAllowedForUrlsUsage::kAllPresent},
-      });
-  base::UmaHistogramEnumeration(
-      "Cookie.Experimental.CookiesAllowedForUrlsUsage",
-      usage_map.at(
-          static_cast<size_t>(has_pattern_with_wildcard_primary) +
-          2 * static_cast<size_t>(has_pattern_with_wildcard_secondary) +
-          4 * static_cast<size_t>(has_pattern_with_no_wildcard)));
-}
-
 }  // namespace
 
 namespace content_settings {
@@ -427,7 +378,6 @@ PolicyProvider::PolicyProvider(PrefService* prefs) : prefs_(prefs) {
   for (const char* pref : kManagedDefaultPrefs)
     pref_change_registrar_.Add(pref, callback);
 
-  ReportCookiesAllowedForUrlsUsage(value_map_);
   TRACE_EVENT_END("startup");
 }
 

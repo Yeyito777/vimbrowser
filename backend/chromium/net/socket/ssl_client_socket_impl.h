@@ -191,10 +191,6 @@ class NET_EXPORT_PRIVATE SSLClientSocketImpl
 
   void LogConnectEndEvent(int rv);
 
-  // Record whether ALPN was used, and if so, the negotiated protocol,
-  // in a UMA histogram.
-  void RecordNegotiatedProtocol() const;
-
   // Returns the net error corresponding to the most recent OpenSSL
   // error. ssl_error is the output of SSL_get_error.
   int MapLastOpenSSLError(int ssl_error,

@@ -4,7 +4,6 @@
 
 #include "components/error_page/common/net_error_info.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 
 namespace error_page {
@@ -37,8 +36,6 @@ bool DnsProbeStatusIsFinished(DnsProbeStatus status) {
 }
 
 void RecordEvent(NetworkErrorPageEvent event) {
-  UMA_HISTOGRAM_ENUMERATION("Net.ErrorPageCounts", event,
-                            NETWORK_ERROR_PAGE_EVENT_MAX);
 }
 
 }  // namespace error_page

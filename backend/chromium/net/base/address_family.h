@@ -47,9 +47,6 @@ NET_EXPORT int ConvertAddressFamily(AddressFamily address_family);
 // (or any other value) passed in results in NOTREACHED().
 NET_EXPORT AddressFamily ToAddressFamily(int family);
 
-// Returns a string representation of `address_family`. Used for histograms.
-NET_EXPORT std::string_view AddressFamilyToString(AddressFamily address_family);
-
 }  // namespace net
 
 #endif  // NET_BASE_ADDRESS_FAMILY_H_

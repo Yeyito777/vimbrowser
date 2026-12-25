@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/platform/mediastream/webrtc_uma_histograms.h"
 
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom-blink.h"
 
 namespace blink {
@@ -13,8 +12,6 @@ namespace blink {
 void UpdateWebRTCMethodCount(RTCAPIName api_name) {
   DVLOG(3) << "Incrementing WebRTC.webkitApiCount for "
            << static_cast<int>(api_name);
-  UMA_HISTOGRAM_ENUMERATION("WebRTC.webkitApiCount", api_name,
-                            RTCAPIName::kInvalidName);
   PerSessionWebRTCAPIMetrics::GetInstance()->LogUsageOnlyOnce(api_name);
 }
 
@@ -39,8 +36,6 @@ PerSessionWebRTCAPIMetrics::PerSessionWebRTCAPIMetrics() : num_streams_(0) {
 void PerSessionWebRTCAPIMetrics::LogUsage(RTCAPIName api_name) {
   DVLOG(3) << "Incrementing WebRTC.webkitApiCountPerSession for "
            << static_cast<int>(api_name);
-  UMA_HISTOGRAM_ENUMERATION("WebRTC.webkitApiCountPerSession", api_name,
-                            RTCAPIName::kInvalidName);
 }
 
 void PerSessionWebRTCAPIMetrics::LogUsageOnlyOnce(RTCAPIName api_name) {

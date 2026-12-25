@@ -13,8 +13,6 @@
 #include "base/compiler_specific.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
@@ -348,8 +346,6 @@ void SpdyStream::OnHeadersReceived(
         session_->ResetStream(stream_id_, ERR_HTTP2_PROTOCOL_ERROR, error);
         return;
       }
-
-      base::UmaHistogramSparse("Net.SpdyResponseCode", status);
 
       // Include informational responses (1xx) in the TTFB as per the resource
       // timing spec for responseStart.

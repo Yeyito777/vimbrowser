@@ -21,7 +21,6 @@
 #include "media/base/audio_parameters.h"
 #include "media/base/audio_processing.h"
 #include "media/base/audio_push_fifo.h"
-#include "media/webrtc/audio_delay_stats_reporter.h"
 #include "third_party/webrtc/api/task_queue/task_queue_base.h"
 #include "third_party/webrtc/modules/audio_processing/include/audio_processing.h"
 #include "third_party/webrtc/modules/audio_processing/include/audio_processing_statistics.h"
@@ -258,9 +257,6 @@ class COMPONENT_EXPORT(MEDIA_WEBRTC) AudioProcessor {
   // Module (APM) will output max_num_preferred_output_channels_ channels as
   // long as it does not exceed the number of channels of the output format.
   int max_num_preferred_output_channels_ = 1;
-
-  // For reporting audio delay stats.
-  media::AudioDelayStatsReporter audio_delay_stats_reporter_;
 
   // Members accessed only on the playout thread:
 

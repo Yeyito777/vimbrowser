@@ -9,7 +9,6 @@
 #include "base/containers/map_util.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/task/sequenced_task_runner.h"
@@ -24,9 +23,6 @@ namespace {
 const char kTypeKey[] = "type";
 const char kPayloadKey[] = "payload";
 const char kIssueTimestampMsKey[] = "issue_timestamp_ms";
-
-constexpr char RegistrationMetricName[] =
-    "FCMInvalidations.DirectInvalidation.RegistrationTokenRetrievalStatus";
 
 // After the first failure, retry after 1 minute, then after 2, 4 etc up to a
 // maximum of 1 day.
@@ -244,8 +240,6 @@ void InvalidationListenerImpl::OnRegistrationTokenReceived(
     instance_id::InstanceID::Result result) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   CHECK(registration_token_handler_);
-
-  base::UmaHistogramEnumeration(RegistrationMetricName, result);
 
   const bool succeeded = result == instance_id::InstanceID::SUCCESS;
 

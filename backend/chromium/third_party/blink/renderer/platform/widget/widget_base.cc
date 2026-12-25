@@ -10,7 +10,6 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/common/task_annotator.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
@@ -244,13 +243,6 @@ void WidgetBase::InitializeNonCompositing() {
   // WidgetBase users implicitly expect one default ScreenInfo to exist.
   screen_infos_ = display::ScreenInfos(display::ScreenInfo());
   initialized_ = true;
-}
-
-void WidgetBase::OnFirstContentfulPaint(
-    const base::TimeTicks& first_paint_time) {
-  if (widget_input_handler_manager_) {
-    widget_input_handler_manager_->OnFirstContentfulPaint(first_paint_time);
-  }
 }
 
 void WidgetBase::Shutdown(bool delay_release) {

@@ -192,10 +192,6 @@ class NearbyNotificationManager : public TransferUpdateCallback,
   // is in progress.
   std::optional<TransferMetadata::Status> last_transfer_status_;
 
-  // The last time that 'Nearby device is trying to share' notification was
-  // shown.
-  base::TimeTicks last_device_nearby_sharing_notification_shown_timestamp_;
-
   base::OnceCallback<void(SuccessNotificationAction)>
       success_action_test_callback_;
 

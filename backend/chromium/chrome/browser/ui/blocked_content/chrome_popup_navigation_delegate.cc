@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/blocked_content/chrome_popup_navigation_delegate.h"
 
 #include "build/build_config.h"
-#include "chrome/browser/content_settings/chrome_content_settings_utils.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "components/blocked_content/popup_navigation_delegate.h"
 #include "content/public/browser/web_contents.h"
@@ -69,15 +68,7 @@ void ChromePopupNavigationDelegate::OnPopupBlocked(
     is_created = popup_blocked_message_delegate->ShowMessage(
         total_popups_blocked_on_page,
         HostContentSettingsMapFactory::GetForProfile(
-            web_contents->GetBrowserContext()),
-        base::BindOnce(
-            &content_settings::RecordPopupsAction,
-            content_settings::POPUPS_ACTION_CLICKED_ALWAYS_SHOW_ON_MOBILE));
-  }
-
-  if (is_created) {
-    content_settings::RecordPopupsAction(
-        content_settings::POPUPS_ACTION_DISPLAYED_INFOBAR_ON_MOBILE);
+            web_contents->GetBrowserContext()), base::DoNothing());
   }
 #endif
 }

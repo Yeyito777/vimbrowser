@@ -17,7 +17,6 @@
 #include "base/functional/callback.h"
 #include "base/location.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
 #include "chrome/browser/lookalikes/lookalike_url_blocking_page.h"
@@ -55,23 +54,6 @@ bool IsInterstitialReload(const GURL& current_url,
                           const std::vector<GURL>& stored_redirect_chain) {
   return stored_redirect_chain.size() > 1 &&
          stored_redirect_chain[stored_redirect_chain.size() - 1] == current_url;
-}
-
-// Records latency histograms for an invocation of PerformChecks() just before
-// it will return a value of PROCEED.
-void RecordPerformCheckLatenciesForAllowedNavigation(
-    base::TimeTicks check_start_time,
-    base::TimeDelta is_lookalike_url_duration,
-    base::TimeDelta get_domain_info_duration) {
-  UMA_HISTOGRAM_TIMES(
-      "NavigationSuggestion.PerformChecksDelayBeforeAllowingNavigation",
-      base::TimeTicks::Now() - check_start_time);
-  UMA_HISTOGRAM_TIMES(
-      "NavigationSuggestion.IsLookalikeUrlDelayBeforeAllowingNavigation",
-      is_lookalike_url_duration);
-  UMA_HISTOGRAM_TIMES(
-      "NavigationSuggestion.GetDomainInfoDelayBeforeAllowingNavigation",
-      get_domain_info_duration);
 }
 
 // Returns true if the given `url` is a lookalike URL. If the url is allowlisted
@@ -320,9 +302,6 @@ LookalikeUrlNavigationThrottle::CheckAndMaybeShowInterstitial(
     return content::NavigationThrottle::CANCEL;
   }
 
-  lookalikes::RecordUMAFromMatchType(match_type,
-                                     profile_->IsIncognitoProfile());
-
   // Punycode interstitial doesn't have a target site, so safe_domain isn't
   // valid.
   return ShowInterstitial(safe_domain, lookalike_domain);
@@ -331,8 +310,6 @@ LookalikeUrlNavigationThrottle::CheckAndMaybeShowInterstitial(
 void LookalikeUrlNavigationThrottle::PerformChecksDeferred(
     base::TimeTicks start,
     const std::vector<DomainInfo>& engaged_sites) {
-  UMA_HISTOGRAM_TIMES("NavigationSuggestion.UpdateEngagedSitesDeferTime",
-                      base::TimeTicks::Now() - start);
   ThrottleCheckResult result = PerformChecks(engaged_sites);
   if (result.action() == NavigationThrottle::DEFER) {
     // Already deferred by PerformChecks(), don't defer again. PerformChecks()
@@ -350,7 +327,6 @@ void LookalikeUrlNavigationThrottle::PerformChecksDeferred(
 ThrottleCheckResult LookalikeUrlNavigationThrottle::PerformChecks(
     const std::vector<DomainInfo>& engaged_sites) {
   lookup_timer_.Stop();
-  base::TimeTicks perform_checks_start = base::TimeTicks::Now();
 
   // The last URL in the redirect chain must be the same as the commit URL,
   // or the navigation is a loadData navigation (where the base URL is saved in
@@ -365,8 +341,6 @@ ThrottleCheckResult LookalikeUrlNavigationThrottle::PerformChecks(
   // Check for two lookalikes -- at the beginning and end of the redirect chain.
   const GURL& first_url = navigation_handle()->GetRedirectChain()[0];
   const GURL& last_url = navigation_handle()->GetURL();
-
-  base::TimeTicks is_lookalike_url_start = base::TimeTicks::Now();
 
   // If first_url and last_url share a hostname, then only check last_url.
   // This saves time, and avoids clouding metrics.
@@ -408,12 +382,6 @@ ThrottleCheckResult LookalikeUrlNavigationThrottle::PerformChecks(
                        &last_suggested_url, &last_url_get_domain_info_duration);
   }
 
-  base::TimeDelta is_lookalike_url_duration =
-      base::TimeTicks::Now() - is_lookalike_url_start;
-  base::TimeDelta total_get_domain_info_duration =
-      first_url_get_domain_info_duration;
-  total_get_domain_info_duration += last_url_get_domain_info_duration;
-
   // If the first URL is a lookalike, but we ended up on the suggested site
   // anyway, don't warn.
   if (first_is_lookalike &&
@@ -445,9 +413,6 @@ ThrottleCheckResult LookalikeUrlNavigationThrottle::PerformChecks(
   }
 
   if (!first_is_lookalike && !last_is_lookalike) {
-    RecordPerformCheckLatenciesForAllowedNavigation(
-        perform_checks_start, is_lookalike_url_duration,
-        total_get_domain_info_duration);
     return NavigationThrottle::PROCEED;
   }
   // IMPORTANT: Do not modify first_is_lookalike or last_is_lookalike beyond
@@ -484,11 +449,6 @@ ThrottleCheckResult LookalikeUrlNavigationThrottle::PerformChecks(
   DCHECK_NE(LookalikeUrlMatchType::kNone, match_type);
   DCHECK(action_type == LookalikeActionType::kRecordMetrics ||
          action_type == LookalikeActionType::kShowSafetyTip);
-  lookalikes::RecordUMAFromMatchType(match_type,
-                                     profile_->IsIncognitoProfile());
-  RecordPerformCheckLatenciesForAllowedNavigation(
-      perform_checks_start, is_lookalike_url_duration,
-      total_get_domain_info_duration);
 
   return NavigationThrottle::PROCEED;
 }

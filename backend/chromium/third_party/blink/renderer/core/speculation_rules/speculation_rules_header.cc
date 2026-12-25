@@ -76,8 +76,6 @@ void SpeculationRulesHeader::ParseSpeculationRulesHeader(
 
   if (parsed_header->empty()) {
     // This is valid, but unlikely to be intentional. Let's make a note of it.
-    CountSpeculationRulesLoadOutcome(
-        SpeculationRulesLoadOutcome::kEmptySpeculationRulesHeader);
     return;
   }
 
@@ -117,8 +115,6 @@ void SpeculationRulesHeader::ParseSpeculationRulesHeader(
 
 void SpeculationRulesHeader::ReportErrors(LocalDOMWindow& window) {
   for (const auto& [outcome, error] : errors_) {
-    CountSpeculationRulesLoadOutcome(outcome);
-
     if (error) {
       window.AddConsoleMessage(mojom::blink::ConsoleMessageSource::kOther,
                                mojom::blink::ConsoleMessageLevel::kWarning,

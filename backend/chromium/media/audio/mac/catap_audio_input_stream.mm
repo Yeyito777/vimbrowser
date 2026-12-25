@@ -14,16 +14,15 @@
 
 #include <string_view>
 
+#include "base/compiler_specific.h"
+#include "base/containers/span.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/process/process.h"
-#include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/strings/sys_string_conversions.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "media/audio/application_loopback_device_helper.h"
 #include "media/audio/mac/audio_loopback_input_mac.h"
@@ -35,9 +34,6 @@
 
 namespace media {
 namespace {
-const char kCatapAudioInputStreamUmaBaseName[] =
-    "Media.Audio.Mac.CatapAudioInputStream";
-
 const AudioObjectPropertyAddress kDeviceIsAliveAddress = {
     kAudioDevicePropertyDeviceIsAlive, kAudioObjectPropertyScopeGlobal,
     kAudioObjectPropertyElementMain};
@@ -66,22 +62,6 @@ const AudioObjectPropertyAddress kAudioTapPropertyDescriptionAddress = {
     kAudioTapPropertyDescription, kAudioObjectPropertyScopeGlobal,
     kAudioObjectPropertyElementMain};
 
-const char kHistogramPartsSeparator[] = ".";
-const char kHistogramStatusPrefix[] = "Status";
-const char kHistogramOperationDurationPrefix[] = "OperationDuration";
-const char kHistogramOpenSuffix[] = "Open";
-const char kHistogramStartSuffix[] = "Start";
-const char kHistogramStopSuffix[] = "Stop";
-const char kHistogramCloseSuffix[] = "Close";
-const char kHistogramGetProcessAudioDeviceIdsSuffix[] =
-    "GetProcessAudioDeviceIds";
-const char kHistogramSuccessSuffix[] = "Success";
-const char kHistogramFailureSuffix[] = "Failure";
-const char kHostTimeStatusName[] = "HostTimeStatus";
-const char kHistogramDeviceIsAliveName[] = "IsAlive";
-const char kHistogramChannelCountMismatchName[] = "ChannelCountMismatch";
-const char kHistogramFramesMismatchName[] = "FramesMismatch";
-
 API_AVAILABLE(macos(14.2))
 OSStatus DeviceIoProc(AudioDeviceID,
                       const AudioTimeStamp*,
@@ -105,126 +85,6 @@ OSStatus DeviceIoProc(AudioDeviceID,
     catap_input_stream->OnCatapSample(input_data->mBuffers, input_time);
   }
   return noErr;
-}
-
-// Helper functions to generate histogram names.
-std::string GetHistogramName(std::string_view status_prefix,
-                             std::string_view operation_suffix,
-                             std::string_view extra_suffix) {
-  return base::JoinString({kCatapAudioInputStreamUmaBaseName, status_prefix,
-                           operation_suffix, extra_suffix},
-                          kHistogramPartsSeparator);
-}
-
-std::string GetHistogramName(std::string_view status_prefix,
-                             std::string_view operation_suffix) {
-  return base::JoinString(
-      {kCatapAudioInputStreamUmaBaseName, status_prefix, operation_suffix},
-      kHistogramPartsSeparator);
-}
-
-API_AVAILABLE(macos(14.2))
-void ReportOpenStatus(CatapAudioInputStreamSource::OpenStatus status,
-                      base::TimeDelta duration) {
-  base::UmaHistogramEnumeration(
-      GetHistogramName(kHistogramStatusPrefix, kHistogramOpenSuffix), status);
-  base::UmaHistogramTimes(
-      GetHistogramName(kHistogramOperationDurationPrefix, kHistogramOpenSuffix,
-                       status == CatapAudioInputStreamSource::OpenStatus::kOk
-                           ? kHistogramSuccessSuffix
-                           : kHistogramFailureSuffix),
-      duration);
-}
-
-void ReportStartStatus(bool success, base::TimeDelta duration) {
-  base::UmaHistogramBoolean(
-      GetHistogramName(kHistogramStatusPrefix, kHistogramStartSuffix), success);
-  base::UmaHistogramTimes(
-      GetHistogramName(
-          kHistogramOperationDurationPrefix, kHistogramStartSuffix,
-          success ? kHistogramSuccessSuffix : kHistogramFailureSuffix),
-      duration);
-}
-
-void ReportStopStatus(bool success, base::TimeDelta duration) {
-  base::UmaHistogramBoolean(
-      GetHistogramName(kHistogramStatusPrefix, kHistogramStopSuffix), success);
-  base::UmaHistogramTimes(
-      GetHistogramName(
-          kHistogramOperationDurationPrefix, kHistogramStopSuffix,
-          success ? kHistogramSuccessSuffix : kHistogramFailureSuffix),
-      duration);
-}
-
-API_AVAILABLE(macos(14.2))
-void ReportCloseStatus(CatapAudioInputStreamSource::CloseStatus status,
-                       base::TimeDelta duration) {
-  base::UmaHistogramEnumeration(
-      GetHistogramName(kHistogramStatusPrefix, kHistogramCloseSuffix), status);
-  base::UmaHistogramTimes(
-      GetHistogramName(kHistogramOperationDurationPrefix, kHistogramCloseSuffix,
-                       status == CatapAudioInputStreamSource::CloseStatus::kOk
-                           ? kHistogramSuccessSuffix
-                           : kHistogramFailureSuffix),
-      duration);
-}
-
-void ReportGetProcessAudioDeviceIdsDuration(bool success,
-                                            base::TimeDelta duration) {
-  base::UmaHistogramTimes(
-      GetHistogramName(
-          kHistogramOperationDurationPrefix,
-          kHistogramGetProcessAudioDeviceIdsSuffix,
-          success ? kHistogramSuccessSuffix : kHistogramFailureSuffix),
-      duration);
-}
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class HostTimeStatus {
-  kNoMissingHostTime = 0,
-  kSometimesMissingHostTimeNoRecover = 1,
-  kSometimesMissingHostTimeRecovered = 2,
-  kAlwaysMissingHostTime = 3,
-  kMaxValue = kAlwaysMissingHostTime
-};
-
-HostTimeStatus GetHostTimeStatus(int total_callbacks,
-                                 int callbacks_with_missing_host_time,
-                                 bool has_recovered) {
-  if (callbacks_with_missing_host_time == 0) {
-    return HostTimeStatus::kNoMissingHostTime;
-  }
-  if (callbacks_with_missing_host_time == total_callbacks) {
-    return HostTimeStatus::kAlwaysMissingHostTime;
-  }
-
-  return has_recovered ? HostTimeStatus::kSometimesMissingHostTimeRecovered
-                       : HostTimeStatus::kSometimesMissingHostTimeNoRecover;
-}
-
-void ReportHostTimeStatus(int total_callbacks,
-                          int callbacks_with_missing_host_time,
-                          bool has_recovered) {
-  base::UmaHistogramEnumeration(
-      base::JoinString({kCatapAudioInputStreamUmaBaseName, kHostTimeStatusName},
-                       kHistogramPartsSeparator),
-      GetHostTimeStatus(total_callbacks, callbacks_with_missing_host_time,
-                        has_recovered));
-}
-
-void ReportMismatchStatus(int total_callbacks_with_channel_count_mismatch,
-                          int total_callbacks_with_frames_mismatch) {
-  base::UmaHistogramCounts1000(
-      base::JoinString({kCatapAudioInputStreamUmaBaseName,
-                        kHistogramChannelCountMismatchName},
-                       kHistogramPartsSeparator),
-      total_callbacks_with_channel_count_mismatch);
-  base::UmaHistogramCounts1000(
-      base::JoinString(
-          {kCatapAudioInputStreamUmaBaseName, kHistogramFramesMismatchName},
-          kHistogramPartsSeparator),
-      total_callbacks_with_frames_mismatch);
 }
 
 bool IsLoopbackDevice(const std::string& device_id) {
@@ -472,12 +332,10 @@ AudioInputStream::OpenOutcome CatapAudioInputStreamSource::Open(
     std::optional<std::string> default_output_device_uid) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT0("audio", "CatapAudioInputStreamSource::Open");
-  base::ElapsedTimer timer;
 
   SendLogMessage("%s", __func__);
 
   if (is_device_open_) {
-    ReportOpenStatus(OpenStatus::kErrorDeviceAlreadyOpen, timer.Elapsed());
     SendLogMessage("%s => Device is already open.", __func__);
     return AudioInputStream::OpenOutcome::kAlreadyOpen;
   }
@@ -506,8 +364,6 @@ AudioInputStream::OpenOutcome CatapAudioInputStreamSource::Open(
       process_audio_device_ids_to_exclude =
           GetProcessAudioDeviceIds(chrome_audio_service_pid);
       if (![process_audio_device_ids_to_exclude count]) {
-        ReportOpenStatus(OpenStatus::kGetProcessAudioDeviceIdsReturnedEmpty,
-                         timer.Elapsed());
         SendLogMessage("%s => Could not determine audio objects that belong to "
                        "the audio service.",
                        __func__);
@@ -523,14 +379,12 @@ AudioInputStream::OpenOutcome CatapAudioInputStreamSource::Open(
   }
 
   if (tap_description_ == nil) {
-    ReportOpenStatus(OpenStatus::kErrorCreatingTapDescription, timer.Elapsed());
     SendLogMessage("%s => CATapDescription initialization failed.", __func__);
     return AudioInputStream::OpenOutcome::kFailed;
   }
 
   if (config_.capture_default_device) {
     if (!default_output_device_uid) {
-      ReportOpenStatus(OpenStatus::kGetDefaultDeviceUidEmpty, timer.Elapsed());
       SendLogMessage("%s => Error getting UID for default output device",
                      __func__);
       return AudioInputStream::OpenOutcome::kFailed;
@@ -557,7 +411,6 @@ AudioInputStream::OpenOutcome CatapAudioInputStreamSource::Open(
   if (status != noErr || tap_ == kAudioObjectUnknown) {
     // `kAudioObjectUnknown` is returned if the specified output device doesn't
     // exist.
-    ReportOpenStatus(OpenStatus::kErrorCreatingProcessTap, timer.Elapsed());
     SendLogMessage("%s => Error creating process tap. Status: %d", __func__,
                    status);
     return AudioInputStream::OpenOutcome::kFailed;
@@ -589,8 +442,6 @@ AudioInputStream::OpenOutcome CatapAudioInputStreamSource::Open(
       (__bridge CFDictionaryRef)aggregate_device_properties_,
       &aggregate_device_id_);
   if (status != noErr) {
-    ReportOpenStatus(OpenStatus::kErrorCreatingAggregateDevice,
-                     timer.Elapsed());
     SendLogMessage("%s => Error creating aggregate device. Status: %d",
                    __func__, status);
     return AudioInputStream::OpenOutcome::kFailed;
@@ -598,15 +449,12 @@ AudioInputStream::OpenOutcome CatapAudioInputStreamSource::Open(
 
   // Configure the aggregate device.
   if (!ConfigureSampleRateOfAggregateDevice()) {
-    ReportOpenStatus(OpenStatus::kErrorConfiguringSampleRate, timer.Elapsed());
     SendLogMessage(
         "%s => Could not configure the aggregate device with sample rate.",
         __func__);
     return AudioInputStream::OpenOutcome::kFailed;
   }
   if (!ConfigureFramesPerBufferOfAggregateDevice()) {
-    ReportOpenStatus(OpenStatus::kErrorConfiguringFramesPerBuffer,
-                     timer.Elapsed());
     SendLogMessage("%s => Could not configure the aggregate device with frame "
                    "buffer size.",
                    __func__);
@@ -623,7 +471,6 @@ AudioInputStream::OpenOutcome CatapAudioInputStreamSource::Open(
       aggregate_device_id_, DeviceIoProc, this, &tap_io_proc_id_);
 
   if (status != noErr) {
-    ReportOpenStatus(OpenStatus::kErrorCreatingIOProcID, timer.Elapsed());
     SendLogMessage("%s => Error calling AudioDeviceCreateIOProcID. Status: %d",
                    __func__, status);
     return AudioInputStream::OpenOutcome::kFailed;
@@ -632,8 +479,6 @@ AudioInputStream::OpenOutcome CatapAudioInputStreamSource::Open(
   // Try to explicitly set a property, if this fails this is a sign that we
   // don't have audio capture permission.
   if (!ProbeAudioTapPermissions()) {
-    ReportOpenStatus(OpenStatus::kErrorMissingAudioTapPermission,
-                     timer.Elapsed());
     SendLogMessage("%s => Error when probing audio tap permissions.", __func__);
     return AudioInputStream::OpenOutcome::kFailedSystemPermissions;
   }
@@ -646,7 +491,6 @@ AudioInputStream::OpenOutcome CatapAudioInputStreamSource::Open(
       catap_api_);
 
   is_device_open_ = true;
-  ReportOpenStatus(OpenStatus::kOk, timer.Elapsed());
   return AudioInputStream::OpenOutcome::kSuccess;
 }
 
@@ -655,7 +499,6 @@ void CatapAudioInputStreamSource::Start(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT0("audio", "CatapAudioInputStreamSource::Start");
   SendLogMessage("%s", __func__);
-  base::ElapsedTimer timer;
   CHECK(callback);
   CHECK(is_device_open_);
 
@@ -665,19 +508,16 @@ void CatapAudioInputStreamSource::Start(
   OSStatus status =
       catap_api_->AudioDeviceStart(aggregate_device_id_, tap_io_proc_id_);
   if (status != noErr) {
-    ReportStartStatus(false, timer.Elapsed());
     SendLogMessage("%s => Error starting the device. Status: %d", __func__,
                    status);
     sink_->OnError();
   }
-  ReportStartStatus(true, timer.Elapsed());
 }
 
 void CatapAudioInputStreamSource::Stop() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT0("audio", "CatapAudioInputStreamSource::Stop");
   SendLogMessage("%s", __func__);
-  base::ElapsedTimer timer;
 
   property_listener_.reset();
 
@@ -695,15 +535,10 @@ void CatapAudioInputStreamSource::Stop() {
   OSStatus status =
       catap_api_->AudioDeviceStop(aggregate_device_id_, tap_io_proc_id_);
   if (status != noErr) {
-    ReportStopStatus(false, timer.Elapsed());
     SendLogMessage("%s => Error stopping the device. Status: %d", __func__,
                    status);
   }
 
-  ReportHostTimeStatus(total_callbacks_, callbacks_with_missing_host_time_,
-                       recovered_from_missing_host_time_);
-  ReportMismatchStatus(total_callbacks_with_channel_count_mismatch_,
-                       total_callbacks_with_frames_mismatch_);
   if (total_callbacks_with_channel_count_mismatch_ > 0) {
     SendLogMessage("%s => total_callbacks_with_channel_count_mismatch_: %d",
                    __func__, total_callbacks_with_channel_count_mismatch_);
@@ -714,7 +549,6 @@ void CatapAudioInputStreamSource::Stop() {
   }
 
   sink_ = nullptr;
-  ReportStopStatus(true, timer.Elapsed());
   ReportAndResetStats();
 }
 
@@ -724,7 +558,6 @@ void CatapAudioInputStreamSource::Close() {
   SendLogMessage("%s", __func__);
   // Check if stopped.
   CHECK(!sink_);
-  base::ElapsedTimer timer;
 
   is_device_open_ = false;
 
@@ -734,7 +567,6 @@ void CatapAudioInputStreamSource::Close() {
     OSStatus status = catap_api_->AudioDeviceDestroyIOProcID(
         aggregate_device_id_, tap_io_proc_id_);
     if (status != noErr) {
-      ReportCloseStatus(CloseStatus::kErrorDestroyingIOProcID, timer.Elapsed());
       SendLogMessage("%s => Error destroying device IO process ID. Status: %d",
                      __func__, status);
     }
@@ -746,8 +578,6 @@ void CatapAudioInputStreamSource::Close() {
     OSStatus status =
         catap_api_->AudioHardwareDestroyAggregateDevice(aggregate_device_id_);
     if (status != noErr) {
-      ReportCloseStatus(CloseStatus::kErrorDestroyingAggregateDevice,
-                        timer.Elapsed());
       SendLogMessage("%s => Error destroying aggregate device. Status: %d",
                      __func__, status);
     }
@@ -758,8 +588,6 @@ void CatapAudioInputStreamSource::Close() {
     // Reversing Step 1.
     OSStatus status = catap_api_->AudioHardwareDestroyProcessTap(tap_);
     if (status != noErr) {
-      ReportCloseStatus(CloseStatus::kErrorDestroyingProcessTap,
-                        timer.Elapsed());
       SendLogMessage("%s => Error destroying process tap. Status: %d", __func__,
                      status);
     }
@@ -769,8 +597,6 @@ void CatapAudioInputStreamSource::Close() {
   if (tap_description_ != nil) {
     tap_description_ = nil;
   }
-
-  ReportCloseStatus(CloseStatus::kOk, timer.Elapsed());
 }
 
 void CatapAudioInputStreamSource::OnCatapSample(
@@ -784,12 +610,9 @@ void CatapAudioInputStreamSource::OnCatapSample(
     // ever happens, so this is just in case.
     capture_time = next_expected_capture_time_ ? *next_expected_capture_time_
                                                : base::TimeTicks::Now();
-    ++callbacks_with_missing_host_time_;
   } else {
     capture_time = base::TimeTicks::FromMachAbsoluteTime(input_time->mHostTime);
-    recovered_from_missing_host_time_ = callbacks_with_missing_host_time_ > 0;
   }
-  ++total_callbacks_;
   TRACE_EVENT1("audio", "CatapAudioInputStreamSource::OnCatapSample",
                "capture_time", capture_time);
 
@@ -865,7 +688,6 @@ NSArray<NSNumber*>* CatapAudioInputStreamSource::GetProcessAudioDeviceIds(
     pid_t chrome_process_id) {
   // Returns all CoreAudio process audio device IDs that belong to the specified
   // process ID.
-  base::ElapsedTimer timer;
   UInt32 property_size;
 
   // Get all CoreAudio process audio device IDs (which are UInt32).
@@ -874,7 +696,6 @@ NSArray<NSNumber*>* CatapAudioInputStreamSource::GetProcessAudioDeviceIds(
       /*in_qualifier_data_size=*/0,
       /*in_qualifier_data=*/nullptr, &property_size);
   if (result != noErr) {
-    ReportGetProcessAudioDeviceIdsDuration(false, timer.Elapsed());
     SendLogMessage(
         "%s => Could not get number of process audio device IDs. Status: %d",
         __func__, result);
@@ -888,7 +709,6 @@ NSArray<NSNumber*>* CatapAudioInputStreamSource::GetProcessAudioDeviceIds(
       /*in_qualifier_data_size=*/0,
       /*in_qualifier_data=*/nullptr, &property_size, device_ids.data());
   if (result != noErr) {
-    ReportGetProcessAudioDeviceIdsDuration(false, timer.Elapsed());
     SendLogMessage("%s => Could not get process audio device IDs. Status: %d",
                    __func__, result);
     return @[];
@@ -916,7 +736,6 @@ NSArray<NSNumber*>* CatapAudioInputStreamSource::GetProcessAudioDeviceIds(
     }
   }
 
-  ReportGetProcessAudioDeviceIdsDuration(true, timer.Elapsed());
   return process_audio_device_ids_array;
 }
 
@@ -1021,11 +840,6 @@ void CatapAudioInputStreamSource::ProcessPropertyChange(
       if (status != noErr) {
         continue;
       }
-      base::UmaHistogramBoolean(
-          base::JoinString(
-              {kCatapAudioInputStreamUmaBaseName, kHistogramDeviceIsAliveName},
-              kHistogramPartsSeparator),
-          is_alive);
       SendLogMessage("%s => Device is alive property changed: %d", __func__,
                      is_alive);
       if (!is_alive) {

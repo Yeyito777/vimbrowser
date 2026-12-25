@@ -33,8 +33,6 @@
 #include "base/compiler_specific.h"
 #include "base/feature_list.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/numerics/checked_math.h"
 #include "base/synchronization/lock.h"
@@ -183,46 +181,6 @@ unsigned WebGLRenderingContextBase::max_active_webgl_contexts_ = 0;
 unsigned WebGLRenderingContextBase::max_active_webgl_contexts_on_worker_ = 0;
 
 namespace {
-
-enum class WebGLANGLEImplementation {
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-
-  // vWebGL = 0 (for WebGL1) or 2 (for WebGL2).
-  // vWebGLANGLEImplementation = vWebGL * 10 + vANGLEImplementation
-  // where vANGLEImplementation is aligned with ANGLEImplementation enum
-  // values defined in ui/gl/gl_implementation.h.
-
-  kWebGL1_None = 0,
-  kWebGL1_D3D9 = 1,
-  kWebGL1_D3D11 = 2,
-  kWebGL1_OpenGL = 3,
-  kWebGL1_OpenGLES = 4,
-  kWebGL1_Null = 5,
-  kWebGL1_Vulkan = 6,
-  kWebGL1_SwiftShader = 7,
-  kWebGL1_Metal = 8,
-  kWebGL1_Default = 9,
-  kWebGL1_D3D11Warp = 10,
-
-  // Leave some space between WebGL1 and WebGL2 enums in case ANGLE has
-  // new implementations, say ANGLE/Dawn.
-
-  kWebGL2_None = 20,
-  kWebGL2_D3D9 = 21,  // Should never happen
-  kWebGL2_D3D11 = 22,
-  kWebGL2_OpenGL = 23,
-  kWebGL2_OpenGLES = 24,
-  kWebGL2_Null = 25,
-  kWebGL2_Vulkan = 26,
-  kWebGL2_SwiftShader = 27,
-  kWebGL2_Metal = 28,
-  kWebGL2_Default = 29,
-  kWebGL2_D3D11Warp = 30,
-
-  kMaxValue = kWebGL2_D3D11Warp,
-};
-
 constexpr base::TimeDelta kDurationBetweenRestoreAttempts = base::Seconds(1);
 const int kMaxGLErrorsAllowedToConsole = 256;
 
@@ -1382,8 +1340,7 @@ void WebGLRenderingContextBase::DestroyContext() {
 }
 
 void WebGLRenderingContextBase::MarkContextChanged(
-    ContentChangeType change_type,
-    CanvasPerformanceMonitor::DrawType draw_type) {
+    ContentChangeType change_type) {
   if (isContextLost())
     return;
 
@@ -1402,7 +1359,7 @@ void WebGLRenderingContextBase::MarkContextChanged(
 
   if (Host()->IsOffscreenCanvas()) {
     marked_canvas_dirty_ = true;
-    DidDraw(draw_type);
+    DidDraw();
     return;
   }
 
@@ -1413,7 +1370,7 @@ void WebGLRenderingContextBase::MarkContextChanged(
     marked_canvas_dirty_ = true;
     if (auto* cc_layer = CcLayer())
       cc_layer->SetNeedsDisplay();
-    DidDraw(draw_type);
+    DidDraw();
   }
 }
 
@@ -1766,13 +1723,6 @@ WebGLRenderingContextBase::GetSharedImageResourceProvider() {
   if (!resource_provider_) {
     did_fail_to_create_resource_provider_ = true;
     return nullptr;
-  }
-
-  if (resource_provider_->IsValid()) {
-    base::UmaHistogramBoolean("Blink.Canvas.ResourceProviderIsAccelerated",
-                              resource_provider_->IsAccelerated());
-    base::UmaHistogramEnumeration("Blink.Canvas.ResourceProviderType",
-                                  resource_provider_->GetType());
   }
 
   return resource_provider_.get();
@@ -2478,8 +2428,7 @@ void WebGLRenderingContextBase::clear(GLbitfield mask) {
     }
     ContextGL()->Clear(mask);
   }
-  MarkContextChanged(kCanvasChanged,
-                     CanvasPerformanceMonitor::DrawType::kOther);
+  MarkContextChanged(kCanvasChanged);
 }
 
 void WebGLRenderingContextBase::clearColor(GLfloat r,
@@ -2985,7 +2934,7 @@ void WebGLRenderingContextBase::drawArrays(GLenum mode,
   if (!ValidateDrawArrays("drawArrays"))
     return;
 
-  DrawWrapper("drawArrays", CanvasPerformanceMonitor::DrawType::kDrawArrays,
+  DrawWrapper("drawArrays",
               [&]() { ContextGL()->DrawArrays(mode, first, count); });
 }
 
@@ -2996,7 +2945,7 @@ void WebGLRenderingContextBase::drawElements(GLenum mode,
   if (!ValidateDrawElements("drawElements", type, offset))
     return;
 
-  DrawWrapper("drawElements", CanvasPerformanceMonitor::DrawType::kDrawElements,
+  DrawWrapper("drawElements",
               [&]() {
                 ContextGL()->DrawElements(
                     mode, count, type,
@@ -3011,8 +2960,7 @@ void WebGLRenderingContextBase::DrawArraysInstancedANGLE(GLenum mode,
   if (!ValidateDrawArrays("drawArraysInstancedANGLE"))
     return;
 
-  DrawWrapper("drawArraysInstancedANGLE",
-              CanvasPerformanceMonitor::DrawType::kDrawArrays, [&]() {
+  DrawWrapper("drawArraysInstancedANGLE", [&]() {
                 ContextGL()->DrawArraysInstancedANGLE(mode, first, count,
                                                       primcount);
               });
@@ -3026,8 +2974,7 @@ void WebGLRenderingContextBase::DrawElementsInstancedANGLE(GLenum mode,
   if (!ValidateDrawElements("drawElementsInstancedANGLE", type, offset))
     return;
 
-  DrawWrapper("drawElementsInstancedANGLE",
-              CanvasPerformanceMonitor::DrawType::kDrawElements, [&]() {
+  DrawWrapper("drawElementsInstancedANGLE", [&]() {
                 ContextGL()->DrawElementsInstancedANGLE(
                     mode, count, type,
                     reinterpret_cast<void*>(static_cast<intptr_t>(offset)),
@@ -3468,21 +3415,6 @@ ScriptValue WebGLRenderingContextBase::getFramebufferAttachmentParameter(
   }
   SynthesizeGLError(GL_INVALID_ENUM, kFunctionName, "invalid parameter name");
   return ScriptValue::CreateNull(script_state->GetIsolate());
-}
-
-void WebGLRenderingContextBase::RecordANGLEImplementation() {
-  DCHECK(drawing_buffer_.get());
-  const Platform::WebGLContextInfo& context_info =
-      drawing_buffer_->ContextInfo();
-  // For mapping mathematics, see WebGLANGLEImplementation definition above.
-  int webgl_version_multiplier =
-      (context_type_ == Platform::kWebGL2ContextType ? 2 : 0);
-  WebGLANGLEImplementation webgl_angle_implementation =
-      static_cast<WebGLANGLEImplementation>(
-          webgl_version_multiplier * 10 +
-          static_cast<int>(context_info.angle_implementation));
-  UMA_HISTOGRAM_ENUMERATION("Blink.Canvas.WebGLANGLEImplementation",
-                            webgl_angle_implementation);
 }
 
 ScriptValue WebGLRenderingContextBase::getParameter(ScriptState* script_state,
@@ -8171,10 +8103,9 @@ bool WebGLRenderingContextBase::ValidateDrawElements(const char* function_name,
   return true;
 }
 
-void WebGLRenderingContextBase::OnBeforeDrawCall(
-    CanvasPerformanceMonitor::DrawType draw_type) {
+void WebGLRenderingContextBase::OnBeforeDrawCall() {
   ClearIfComposited(kClearCallerDrawOrClear);
-  MarkContextChanged(kCanvasChanged, draw_type);
+  MarkContextChanged(kCanvasChanged);
 }
 
 void WebGLRenderingContextBase::DispatchContextLostEvent(TimerBase*) {
@@ -8271,8 +8202,7 @@ void WebGLRenderingContextBase::MaybeRestoreContext(TimerBase*) {
 
   SetupFlags();
   InitializeNewContext();
-  MarkContextChanged(kCanvasContextChanged,
-                     CanvasPerformanceMonitor::DrawType::kOther);
+  MarkContextChanged(kCanvasContextChanged);
   if (canvas()) {
     // The cc::Layer associated with this WebGL rendering context has
     // changed, so tell the canvas that a compositing update is

@@ -7,7 +7,6 @@
 #include <string_view>
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "net/base/features.h"
 
 namespace net {
@@ -42,11 +41,6 @@ AlpsDecoder::~AlpsDecoder() = default;
 
 AlpsDecoder::Error AlpsDecoder::Decode(base::span<const char> data) {
   decoder_adapter_.ProcessInput(data.data(), data.size());
-
-  // Log if any errors were bypassed.
-  base::UmaHistogramEnumeration(
-      "Net.SpdySession.AlpsDecoderStatus.Bypassed",
-      accept_ch_parser_.error_bypass());
 
   if (decoder_adapter_.HasError()) {
     return Error::kFramingError;

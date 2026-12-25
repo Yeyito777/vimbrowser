@@ -66,7 +66,6 @@ class SiteForCookies;
 
 namespace chrome_pdf {
 
-class MetricsHandler;
 class PDFiumEngine;
 class PdfAccessibilityDataHandler;
 class Thumbnail;
@@ -188,11 +187,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
 
     // Returns whether the plugin container's frame exists.
     virtual bool HasFrame() const = 0;
-
-    // Sends over a string to be recorded by user metrics as a computed action.
-    // When you use this, you need to also update the rules for extracting known
-    // actions in tools/metrics/actions/extract_actions.py.
-    virtual void RecordComputedAction(const std::string& action) {}
 
     // Creates an implementation of `PdfAccessibilityDataHandler` catered to the
     // client. The return value must be non-null.
@@ -586,9 +580,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
 
   void ResetRecentlySentFindUpdate();
 
-  // Records metrics about the document metadata.
-  void RecordDocumentMetrics();
-
   // Sends the bookmarks data to the frontend.
   void SendBookmarks();
 
@@ -785,12 +776,6 @@ class PdfViewWebPlugin final : public PDFiumEngineClient,
 
   // Whether the document is in edit mode.
   bool edit_mode_ = false;
-
-  std::unique_ptr<MetricsHandler> metrics_handler_;
-
-  // Keeps track of which unsupported features have been reported to avoid
-  // spamming the metrics if a feature shows up many times per document.
-  base::flat_set<std::string> unsupported_features_reported_;
 
   // Buffer for saving data by Web UI.
   // `SaveBlockToBuffer` allocates this variable when WebUI requests saving the

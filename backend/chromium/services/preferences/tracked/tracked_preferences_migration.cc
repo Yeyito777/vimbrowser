@@ -10,7 +10,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/memory/ref_counted.h"
-#include "base/metrics/histogram.h"
 #include "base/values.h"
 #include "components/prefs/pref_name_set.h"
 #include "services/preferences/tracked/dictionary_hash_store_contents.h"

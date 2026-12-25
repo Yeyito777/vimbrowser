@@ -60,27 +60,10 @@ class CONTENT_EXPORT NavigationThrottleRunner
   // The time a throttle started deferring the navigation.
   base::Time defer_start_time_;
 
-  // The total duration time that throttles deferred the navigation.
-  base::TimeDelta total_defer_duration_time_;
-  base::TimeDelta total_defer_duration_time_for_request_;
-
-  // The time this runner started ProcessInternal() for the current_event_.
-  // Should be reset when the processing is done.
-  std::optional<base::Time> event_process_start_time_;
-
-  // The accumulated time duration this runner took to execute throttles for the
-  // current_event_.
-  base::TimeDelta event_process_execution_time_;
-
-  // The total count to know how many times a throttle defer the navigation.
-  size_t defer_count_ = 0;
-  size_t defer_count_for_request_ = 0;
 
   // The event currently being processed.
   NavigationThrottleEvent current_event_ = NavigationThrottleEvent::kNoEvent;
 
-  // A timer to detect throttles blocking the navigation for extra long time.
-  std::unique_ptr<base::OneShotTimer> report_stuck_throttle_timer_;
 
   base::WeakPtrFactory<NavigationThrottleRunner> weak_factory_{this};
 };

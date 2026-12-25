@@ -27,8 +27,6 @@
 #include "base/location.h"
 #include "base/logging.h"
 #include "base/memory/ref_counted.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
 #include "base/process/process.h"
 #include "base/sequence_checker.h"
@@ -62,23 +60,6 @@
 using base::Time;
 
 namespace history {
-
-void EmitVisitedLinksAdditionCausedBy404Uma(bool was_addition_caused_by_404) {
-  UMA_HISTOGRAM_BOOLEAN("History.VisitedLinks.AdditionCausedBy404",
-                        was_addition_caused_by_404);
-}
-
-// These values are logged to UMA. Entries should not be renumbered and
-// numeric values should never be reused. Please keep in sync with
-// "PageTransitionForVisitedLinks" in tools/metrics/histograms/enums.xml.
-enum class PageTransitionForVisitedLinks {
-  kOther = 0,           // the catch-all bucket for other transitions.
-  kLink = 1,            // corresponds to PAGE_TRANSITION_LINK.
-  kTyped = 2,           // corresponds to PAGE_TRANSITION_TYPED.
-  kManualSubframe = 3,  // corresponds to PAGE_TRANSITION_MANUAL_SUBFRAME.
-  kMaxValue = kManualSubframe,
-};
-
 // Sends messages from the backend to us on the main thread. This must be a
 // separate class from the history service so that it can hold a reference to
 // the history service (otherwise we would have to manually AddRef and
@@ -292,12 +273,6 @@ void HistoryService::AddPage(HistoryAddPageArgs add_page_args) {
   std::erase_if(add_page_args.redirects,
                 [this](const GURL& url) { return !CanAddURL(url); });
 
-  // The `visit_delegate_` is informed of partitioned links and redirects via
-  // HistoryBackend::AddPage.
-  if (visit_delegate_) {
-    LogTransitionMetricsForVisit(add_page_args.transition);
-  }
-
   // In extremely rare cases an in-flight clear history task posted to the UI
   // thread could cause this last used time to be dropped.
   if (add_page_args.bookmark_id.has_value()) {
@@ -347,22 +322,11 @@ void HistoryService::AddPartitionedVisitedLinks(
       VisitedLink link = {redirect, net::SchemefulSite(*args.top_level_url),
                           url::Origin::Create(*args.frame_url)};
       visit_delegate_->AddVisitedLink(link);
-      // Redirects for chains ending in a 404 are only saved to History if
-      // `history::kVisitedLinksOn404` is enabled, because the final visit is
-      // only saved to History if the flag is enabled. Therefore, VisitedLink
-      // hashtable entries for redirects in chains ending in a 404 are caused by
-      // the 404 visit.
-      EmitVisitedLinksAdditionCausedBy404Uma(
-          /*was_addition_caused_by_404=*/args.response_code_category ==
-          VisitResponseCodeCategory::k404);
     }
   } else {
     VisitedLink link = {args.url, net::SchemefulSite(*args.top_level_url),
                         url::Origin::Create(*args.frame_url)};
     visit_delegate_->AddVisitedLink(link);
-    EmitVisitedLinksAdditionCausedBy404Uma(
-        /*was_addition_caused_by_404=*/args.response_code_category ==
-        VisitResponseCodeCategory::k404);
   }
 }
 
@@ -895,38 +859,6 @@ bool HistoryService::CanAddURL(const GURL& url) {
     return url.is_valid();
   }
   return history_client_->GetThreadSafeCanAddURLCallback().Run(url);
-}
-
-void HistoryService::LogTransitionMetricsForVisit(
-    ui::PageTransition transition) {
-  // A generic measure of whether the visits are coming from the main frame or a
-  // subframe.
-  base::UmaHistogramBoolean("History.VisitedLinks.VisitLoggedFromMainFrame",
-                            ui::PageTransitionIsMainFrame(transition));
-  // A metric which records whether a visit matches one of the
-  // ui::PageTransition types of interest: link, typed, or manual subframe.
-  // Otherwise, it is recorded as "other".
-  switch (ui::PageTransitionStripQualifier(transition)) {
-    case ui::PageTransition::PAGE_TRANSITION_LINK:
-      base::UmaHistogramEnumeration(
-          "History.VisitedLinks.VisitLoggedFromTransition",
-          PageTransitionForVisitedLinks::kLink);
-      break;
-    case ui::PageTransition::PAGE_TRANSITION_TYPED:
-      base::UmaHistogramEnumeration(
-          "History.VisitedLinks.VisitLoggedFromTransition",
-          PageTransitionForVisitedLinks::kTyped);
-      break;
-    case ui::PageTransition::PAGE_TRANSITION_MANUAL_SUBFRAME:
-      base::UmaHistogramEnumeration(
-          "History.VisitedLinks.VisitLoggedFromTransition",
-          PageTransitionForVisitedLinks::kManualSubframe);
-      break;
-    default:
-      base::UmaHistogramEnumeration(
-          "History.VisitedLinks.VisitLoggedFromTransition",
-          PageTransitionForVisitedLinks::kOther);
-  }
 }
 
 }  // namespace history

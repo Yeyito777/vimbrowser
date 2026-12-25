@@ -16,10 +16,7 @@
 #include <vector>
 
 #include "base/component_export.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/win/atl.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/iaccessible2/ia2_api_all.h"
@@ -308,28 +305,6 @@ enum {
   UMA_API_MAX
 };
 // LINT.ThenChange(/tools/metrics/histograms/metadata/accessibility/enums.xml:AccessibilityWinAPIEnum)
-
-#define WIN_ACCESSIBILITY_API_HISTOGRAM(enum_value) \
-  UMA_HISTOGRAM_ENUMERATION("Accessibility.WinAPIs", enum_value, UMA_API_MAX)
-
-#define WIN_ACCESSIBILITY_API_PERF_HISTOGRAM(enum_value) \
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS(                     \
-      "Accessibility.Performance.WinAPIs." #enum_value)
-
-// Macro to record performance metrics for Windows Accessibility APIs.
-#define WIN_ACCESSIBILITY_SOURCE_API_PERF_HISTOGRAM(enum_value)          \
-  DCHECK(GetDelegate());                                                 \
-  absl::Cleanup record_metric =                                          \
-      [node = (GetDelegate() ? GetDelegate()->node() : nullptr),         \
-       timer = base::ElapsedTimer()] {                                   \
-        base::UmaHistogramMicrosecondsTimes(                             \
-            node && !node->IsView()                                      \
-                ? std::string_view("Accessibility.Performance.WinAPIs2." \
-                                   "WebContents." #enum_value)           \
-                : std::string_view("Accessibility.Performance.WinAPIs2." \
-                                   "View." #enum_value),                 \
-            timer.Elapsed());                                            \
-      }
 
 //
 // Macros to use at the top of any AXPlatformNodeWin (or derived class) method

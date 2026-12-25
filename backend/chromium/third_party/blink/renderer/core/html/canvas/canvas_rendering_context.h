@@ -36,7 +36,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/active_script_wrappable.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_context_creation_attributes_core.h"
-#include "third_party/blink/renderer/core/html/canvas/canvas_performance_monitor.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.h"
 #include "third_party/blink/renderer/platform/graphics/canvas_resource_provider.h"
 #include "third_party/blink/renderer/platform/graphics/flush_reason.h"
@@ -180,13 +179,12 @@ class CORE_EXPORT CanvasRenderingContext
     NOTREACHED();
   }
   virtual bool IsPaintable() const = 0;
-  void DidDraw(CanvasPerformanceMonitor::DrawType draw_type) {
+  void DidDraw() {
     const CanvasRenderingContextHost* const host = Host();
     return DidDraw(host ? SkIRect::MakeWH(host->width(), host->height())
-                        : SkIRect::MakeEmpty(),
-                   draw_type);
+                        : SkIRect::MakeEmpty());
   }
-  void DidDraw(const SkIRect& dirty_rect, CanvasPerformanceMonitor::DrawType);
+  void DidDraw(const SkIRect& dirty_rect);
 
   // Returns a StaticBitmapImage containing the current content, or nullptr if
   // it was not possible to obtain that content.
@@ -291,8 +289,6 @@ class CORE_EXPORT CanvasRenderingContext
 
   void Trace(Visitor*) const override;
   virtual void Stop() = 0;
-
-  static CanvasPerformanceMonitor& GetCanvasPerformanceMonitor();
 
  protected:
   CanvasRenderingContext(CanvasRenderingContextHost*,

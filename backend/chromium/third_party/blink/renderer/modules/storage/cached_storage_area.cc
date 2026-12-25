@@ -13,8 +13,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/rand_util.h"
 #include "base/time/time.h"
@@ -625,26 +623,7 @@ void CachedStorageArea::EnsureLoaded() {
   }
 
   base::TimeDelta time_to_prime = base::TimeTicks::Now() - before;
-  UMA_HISTOGRAM_TIMES("LocalStorage.MojoTimeToPrime", time_to_prime);
 
-  size_t local_storage_size_kb = map_->quota_used() / 1024;
-  // Track localStorage size, from 0-6MB. Note that the maximum size should be
-  // 10MB, but we add some slop since we want to make sure the max size is
-  // always above what we see in practice, since histograms can't change.
-  UMA_HISTOGRAM_CUSTOM_COUNTS(
-      "LocalStorage.MojoSizeInKB",
-      base::saturated_cast<base::Histogram::Sample32>(local_storage_size_kb), 1,
-      6 * 1024, 50);
-  if (local_storage_size_kb < 100) {
-    UMA_HISTOGRAM_TIMES("LocalStorage.MojoTimeToPrimeForUnder100KB",
-                        time_to_prime);
-  } else if (local_storage_size_kb < 1000) {
-    UMA_HISTOGRAM_TIMES("LocalStorage.MojoTimeToPrimeFor100KBTo1MB",
-                        time_to_prime);
-  } else {
-    UMA_HISTOGRAM_TIMES("LocalStorage.MojoTimeToPrimeFor1MBTo5MB",
-                        time_to_prime);
-  }
 }
 
 CachedStorageArea::FormatOption CachedStorageArea::GetKeyFormat() const {
@@ -740,7 +719,6 @@ String CachedStorageArea::Uint8VectorToString(const Vector<uint8_t>& input,
   if (corrupt) {
     // TODO(mek): Better error recovery when corrupt (or otherwise invalid) data
     // is detected.
-    LOCAL_HISTOGRAM_BOOLEAN("LocalStorageCachedArea.CorruptData", true);
     LOG(ERROR) << "Corrupt data in domstorage";
     return g_empty_string;
   }

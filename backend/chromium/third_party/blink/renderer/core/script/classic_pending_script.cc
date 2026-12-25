@@ -26,7 +26,6 @@
 #include "third_party/blink/renderer/core/script/document_write_intervention.h"
 #include "third_party/blink/renderer/core/script/script_loader.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
-#include "third_party/blink/renderer/platform/instrumentation/histogram.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/loader/allowed_by_nosniff.h"
 #include "third_party/blink/renderer/platform/loader/fetch/cached_metadata.h"
@@ -419,10 +418,6 @@ ClassicScript* ClassicPendingScript::GetSource() const {
   TRACE_EVENT0("blink", "ClassicPendingScript::GetSource");
   if (!is_external_) {
     DCHECK(!GetResource());
-    ScriptStreamer::RecordStreamingHistogram(
-        GetSchedulingType(), /*can_use_streamer=*/false,
-        ScriptStreamer::NotStreamingReason::kInlineScript);
-
     return ClassicScript::Create(
         source_text_for_inline_script_,
         ClassicScript::StripFragmentIdentifier(source_url_for_inline_script_),
@@ -437,10 +432,6 @@ ClassicScript* ClassicPendingScript::GetSource() const {
   // might be unavailable yet at the time of `NotifyFinished()`.
   DCHECK(GetResource()->IsLoaded());
   RecordThirdPartyRequestWithCookieIfNeeded(GetResource()->GetResponse());
-
-  ScriptStreamer::RecordStreamingHistogram(
-      GetSchedulingType(), classic_script_->Streamer(),
-      classic_script_->NotStreamingReason());
 
   TRACE_EVENT(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
               "ClassicPendingScript::GetSource",

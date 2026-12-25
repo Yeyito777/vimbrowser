@@ -15,8 +15,6 @@
 #include "base/functional/bind.h"
 #include "base/lazy_instance.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -380,25 +378,15 @@ void BrowserChildProcessHostImpl::OnChildDisconnected() {
         delegate_->OnProcessCrashed(info.exit_code);
         for (auto& observer : g_browser_child_process_observers.Get())
           observer.BrowserChildProcessCrashed(data_, info);
-        UMA_HISTOGRAM_ENUMERATION("ChildProcess.Crashed2",
-                                  static_cast<ProcessType>(data_.process_type),
-                                  PROCESS_TYPE_MAX);
         break;
       }
       case base::TERMINATION_STATUS_PROCESS_WAS_KILLED: {
         exited_abnormally_ = true;
         delegate_->OnProcessCrashed(info.exit_code);
         NotifyProcessKilled(data_, info);
-        // Report that this child process was killed.
-        UMA_HISTOGRAM_ENUMERATION("ChildProcess.Killed2",
-                                  static_cast<ProcessType>(data_.process_type),
-                                  PROCESS_TYPE_MAX);
         break;
       }
       case base::TERMINATION_STATUS_STILL_RUNNING: {
-        UMA_HISTOGRAM_ENUMERATION("ChildProcess.DisconnectedAlive2",
-                                  static_cast<ProcessType>(data_.process_type),
-                                  PROCESS_TYPE_MAX);
         break;
       }
       case base::TERMINATION_STATUS_LAUNCH_FAILED: {

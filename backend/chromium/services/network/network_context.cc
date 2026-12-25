@@ -31,7 +31,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/memory/ref_counted.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/sequence_checker.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
@@ -432,25 +431,7 @@ bool GetFullDataFilePath(
   return true;
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(HSTSRedirectUpgradeReason)
-enum class HSTSRedirectUpgradeReason {
-  kNotUpgradedNotHTTP = 0,
-  kNotUpgradedHSTSUnavailable = 1,
-  kNotUpgradedNoHSTSPin = 2,
-  kUpgraded = 3,
-  kMaxValue = kUpgraded,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:HSTSRedirectUpgradeReason)
-
-void RecordHSTSPreconnectUpgradeReason(HSTSRedirectUpgradeReason reason) {
-  if (!base::FeatureList::IsEnabled(
-          net::features::kHstsTopLevelNavigationsOnly)) {
-    base::UmaHistogramEnumeration("Net.PreconnectHSTSUpgradesUrl", reason);
-  }
-}
 
 }  // namespace
 
@@ -2193,14 +2174,10 @@ GURL NetworkContext::GetHSTSRedirectForPreconnect(const GURL& original_url) {
   // construction with a URLRequestContext is no longer supported.
 
   if (!url_request_context_->transport_security_state()) {
-    RecordHSTSPreconnectUpgradeReason(
-        HSTSRedirectUpgradeReason::kNotUpgradedHSTSUnavailable);
     return original_url;
   }
 
   if (!original_url.SchemeIs(url::kHttpScheme)) {
-    RecordHSTSPreconnectUpgradeReason(
-        HSTSRedirectUpgradeReason::kNotUpgradedNotHTTP);
     return original_url;
   }
 
@@ -2215,12 +2192,8 @@ GURL NetworkContext::GetHSTSRedirectForPreconnect(const GURL& original_url) {
   // preconnect.
   if (!url_request_context_->transport_security_state()->ShouldUpgradeToSSL(
           original_url.GetHost(), /*is_top_level_nav=*/false)) {
-    RecordHSTSPreconnectUpgradeReason(
-        HSTSRedirectUpgradeReason::kNotUpgradedNoHSTSPin);
     return original_url;
   }
-
-  RecordHSTSPreconnectUpgradeReason(HSTSRedirectUpgradeReason::kUpgraded);
 
   GURL::Replacements replacements;
   replacements.SetSchemeStr("https");

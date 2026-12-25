@@ -5,7 +5,6 @@
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 
 #include "base/check_op.h"
-#include "base/metrics/histogram_functions.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profiles_state.h"
@@ -58,17 +57,6 @@ CookieSettingsFactory::BuildServiceInstanceFor(
     content::BrowserContext* context) const {
   Profile* profile = Profile::FromBrowserContext(context);
   PrefService* prefs = profile->GetPrefs();
-
-  if (profiles::IsRegularUserProfile(profile)) {
-    // Record cookie setting histograms.
-    auto cookie_controls_mode = static_cast<CookieControlsMode>(
-        prefs->GetInteger(prefs::kCookieControlsMode));
-    base::UmaHistogramBoolean(
-        "Privacy.ThirdPartyCookieBlockingSetting.RegularProfile",
-        cookie_controls_mode == CookieControlsMode::kBlockThirdParty);
-    base::UmaHistogramEnumeration(
-        "Privacy.CookieControlsSetting.RegularProfile", cookie_controls_mode);
-  }
 
   const char* extension_scheme =
       content_settings::kDummyExtensionScheme;

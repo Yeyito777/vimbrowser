@@ -7,8 +7,6 @@
 #include <optional>
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/trace_id_helper.h"
 #include "base/trace_event/typed_macros.h"
@@ -337,8 +335,6 @@ void DedicatedWorker::OnWorkerHostCreated(
         dedicated_worker_host,
     const WebSecurityOrigin& origin) {
   TRACE_EVENT("blink.worker", "DedicatedWorker::OnWorkerHostCreated");
-  base::UmaHistogramTimes("Worker.TopLevelScript.WorkerHostCreatedTime",
-                          base::TimeTicks::Now() - start_time_);
   DCHECK(!browser_interface_broker_);
   browser_interface_broker_ = std::move(browser_interface_broker);
   pending_dedicated_worker_host_ = std::move(dedicated_worker_host);
@@ -453,8 +449,6 @@ void DedicatedWorker::ContinueStart(
         coep_reporting_observer,
     mojo::PendingReceiver<mojom::blink::ReportingObserver>
         dip_reporting_observer) {
-  UMA_HISTOGRAM_TIMES("Worker.TopLevelScript.LoadStartedTime",
-                      base::TimeTicks::Now() - start_time_);
   TRACE_EVENT("blink.worker", "DedicatedWorker::ContinueStart");
   ContinueStartInternal(
       script_url, std::move(worker_main_script_load_params),

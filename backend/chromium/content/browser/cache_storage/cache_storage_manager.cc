@@ -24,7 +24,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/sequence_checker.h"
 #include "base/strings/string_number_conversions.h"
@@ -110,11 +109,6 @@ IndexResult ValidateIndex(proto::CacheStorageIndex index) {
   return IndexResult::kOk;
 }
 
-void RecordIndexValidationResult(IndexResult value) {
-  base::UmaHistogramEnumeration("ServiceWorkerCache.ListOriginsIndexValidity",
-                                value);
-}
-
 base::FilePath ConstructOriginPath(const base::FilePath& profile_path,
                                    const url::Origin& origin,
                                    storage::mojom::CacheStorageOwner owner) {
@@ -146,13 +140,11 @@ void ValidateAndAddBucketFromPath(
 
   proto::CacheStorageIndex index;
   if (!index.ParseFromString(protobuf)) {
-    RecordIndexValidationResult(IndexResult::kFailedToParse);
     return;
   }
 
   IndexResult rv = ValidateIndex(index);
   if (rv != IndexResult::kOk) {
-    RecordIndexValidationResult(rv);
     return;
   }
 
@@ -161,7 +153,6 @@ void ValidateAndAddBucketFromPath(
     std::optional<blink::StorageKey> result =
         blink::StorageKey::Deserialize(index.storage_key());
     if (!result) {
-      RecordIndexValidationResult(IndexResult::kInvalidStorageKey);
       return;
     }
     storage_key = result.value();
@@ -225,12 +216,10 @@ void ValidateAndAddBucketFromPath(
         return;
       }
     }
-    RecordIndexValidationResult(IndexResult::kPathMismatch);
     return;
   }
 
   buckets.emplace_back(bucket_locator);
-  RecordIndexValidationResult(IndexResult::kOk);
 }
 
 // Open the various cache directories' index files and extract their bucket

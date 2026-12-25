@@ -8,7 +8,6 @@
 
 #include "base/check.h"
 #include "base/containers/to_vector.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/string_util.h"
@@ -23,17 +22,12 @@
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/renderer/platform/media/cdm_result_promise.h"
 #include "third_party/blink/renderer/platform/media/cdm_session_adapter.h"
-#include "third_party/blink/renderer/platform/media/create_cdm_uma_helper.h"
 #include "third_party/blink/renderer/platform/media/web_content_decryption_module_session_impl.h"
 #include "url/origin.h"
 
 namespace blink {
 
 namespace {
-
-const char kCreateSessionSessionTypeUMAName[] = "CreateSession.SessionType";
-const char kSetServerCertificateUMAName[] = "SetServerCertificate";
-const char kGetStatusForPolicyUMAName[] = "GetStatusForPolicy";
 
 }  // namespace
 
@@ -48,8 +42,6 @@ void WebContentDecryptionModuleImpl::Create(
   const auto key_system = cdm_config.key_system;
   DCHECK(!key_system.empty());
 
-  auto key_system_uma_prefix = GetUMAPrefixForCdm(cdm_config);
-
   // TODO(ddorwin): Guard against this in supported types check and remove this.
   // Chromium only supports ASCII key systems.
   if (!base::IsStringASCII(key_system)) {
@@ -60,8 +52,6 @@ void WebContentDecryptionModuleImpl::Create(
   if (!key_systems->IsSupportedKeySystem(key_system)) {
     DVLOG(1) << __func__ << "Keysystem '" << key_system
              << "' is not supported.";
-    ReportCreateCdmStatusUMA(key_system_uma_prefix, false,
-                             media::CreateCdmStatus::kUnsupportedKeySystem);
     std::move(web_cdm_created_cb)
         .Run(nullptr, media::CreateCdmStatus::kUnsupportedKeySystem);
     return;
@@ -69,8 +59,6 @@ void WebContentDecryptionModuleImpl::Create(
 
   // If opaque security origin, don't try to create the CDM.
   if (security_origin.IsOpaque() || security_origin.ToString() == "null") {
-    ReportCreateCdmStatusUMA(key_system_uma_prefix, false,
-                             media::CreateCdmStatus::kNotAllowedOnUniqueOrigin);
     std::move(web_cdm_created_cb)
         .Run(nullptr, media::CreateCdmStatus::kNotAllowedOnUniqueOrigin);
     return;
@@ -95,9 +83,6 @@ WebContentDecryptionModuleImpl::~WebContentDecryptionModuleImpl() = default;
 std::unique_ptr<WebContentDecryptionModuleSession>
 WebContentDecryptionModuleImpl::CreateSession(
     WebEncryptedMediaSessionType session_type) {
-  base::UmaHistogramEnumeration(
-      adapter_->GetKeySystemUMAPrefix() + kCreateSessionSessionTypeUMAName,
-      session_type);
   return adapter_->CreateSession(session_type);
 }
 
@@ -107,8 +92,7 @@ void WebContentDecryptionModuleImpl::SetServerCertificate(
   DCHECK(server_certificate.data());
   adapter_->SetServerCertificate(base::ToVector(server_certificate),
                                  std::make_unique<CdmResultPromise<>>(
-                                     result, adapter_->GetKeySystemUMAPrefix(),
-                                     kSetServerCertificateUMAName));
+                                     result));
 }
 
 void WebContentDecryptionModuleImpl::GetStatusForPolicy(
@@ -129,8 +113,7 @@ void WebContentDecryptionModuleImpl::GetStatusForPolicy(
   adapter_->GetStatusForPolicy(
       min_hdcp_version.value(),
       std::make_unique<CdmResultPromise<media::CdmKeyInformation::KeyStatus>>(
-          result, adapter_->GetKeySystemUMAPrefix(),
-          kGetStatusForPolicyUMAName));
+          result));
 }
 
 std::unique_ptr<media::CdmContextRef>

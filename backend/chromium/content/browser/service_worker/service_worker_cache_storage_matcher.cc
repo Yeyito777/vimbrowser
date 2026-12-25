@@ -5,7 +5,6 @@
 #include "content/browser/service_worker/service_worker_cache_storage_matcher.h"
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/trace_event/trace_event.h"
 #include "components/services/storage/public/cpp/buckets/bucket_locator.h"
@@ -112,15 +111,9 @@ void ServiceWorkerCacheStorageMatcher::DidMatch(
   TRACE_EVENT("ServiceWorker", "ServiceWorkerCacheStorageMatcher::DidMatch",
               perfetto::Flow::FromPointer(this));
   cache_lookup_duration_ = base::TimeTicks::Now() - cache_lookup_start_;
-  base::UmaHistogramTimes(
-      "ServiceWorker.StaticRouter.MainResource.CacheLookupDuration",
-      cache_lookup_duration_);
 
   auto timing = blink::mojom::ServiceWorkerFetchEventTiming::New();
   if (!result.has_value()) {
-    base::UmaHistogramEnumeration(
-        "ServiceWorker.StaticRouter.MainResource.CacheStorageError",
-        result.error());
     RunCallback(blink::ServiceWorkerStatusCode::kOk,
                 ServiceWorkerFetchDispatcher::FetchEventResult::kShouldFallback,
                 blink::mojom::FetchAPIResponse::New(), nullptr,

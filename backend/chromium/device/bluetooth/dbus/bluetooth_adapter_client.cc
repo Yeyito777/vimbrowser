@@ -587,7 +587,6 @@ class BluetoothAdapterClientImpl : public BluetoothAdapterClient,
                                dbus::Response* response,
                                dbus::ErrorResponse* error_response) {
     if (!response) {
-      RecordFailure(kConnectDeviceMethod, error_response);
       OnError(std::move(error_callback), error_response);
       return;
     }
@@ -599,7 +598,6 @@ class BluetoothAdapterClientImpl : public BluetoothAdapterClient,
       LOG(ERROR) << "Invalid response from ConnectDevice.";
     }
 
-    RecordSuccess(kConnectDeviceMethod, start_time);
     std::move(callback).Run(device_path);
   }
 

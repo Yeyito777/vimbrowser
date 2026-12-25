@@ -17,7 +17,6 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/not_fatal_until.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/single_thread_task_runner.h"
@@ -98,66 +97,8 @@ class OnMoreDataConverter
 };
 
 namespace {
-
-// Record UMA statistics for hardware output configuration.
-static void RecordStats(const AudioParameters& output_params) {
-  base::UmaHistogramEnumeration(
-      "Media.HardwareAudioChannelLayout", output_params.channel_layout(),
-      static_cast<ChannelLayout>(CHANNEL_LAYOUT_MAX + 1));
-  base::UmaHistogramExactLinear("Media.HardwareAudioChannelCount",
-                                output_params.channels(),
-                                static_cast<int>(limits::kMaxChannels));
-
-  AudioSampleRate asr;
-  if (!ToAudioSampleRate(output_params.sample_rate(), &asr))
-    return;
-
-  base::UmaHistogramEnumeration(
-      "Media.HardwareAudioSamplesPerSecond", asr,
-      static_cast<AudioSampleRate>(kAudioSampleRateMax + 1));
-}
-
 // Only Windows has a high latency output driver that is not the same as the low
 // latency path.
-
-// This enum must match the numbering for
-// AudioOutputResamplerOpenLowLatencyStreamResult in enums.xml. Do not reorder
-// or remove items, only add new items before OPEN_STREAM_MAX.
-enum class OpenStreamResult {
-  kFail = 0,
-  kFallbackToFake = 1,
-  kFallbackToLinear = 2,
-  kSuccess = 3,
-  kFallbackToFakeFail = 4,
-  kFallbackToFakeSuccess = 5,
-  kFallbackToLinearFail = 6,
-  kFallbackToLinearSuccess = 7,
-  kSubsequentFail = 8,
-  kSubsequentSuccess = 9,
-  kFallbackToLowLatencySuccess = 10,
-  kOffloadSuccess = 11,
-  kMaxValue = kOffloadSuccess,
-};
-
-OpenStreamResult GetSubsequentStreamCreationResultBucket(
-    const AudioParameters& current_params,
-    bool success) {
-  switch (current_params.format()) {
-    case AudioParameters::AUDIO_PCM_LOW_LATENCY:
-      return success ? (current_params.RequireOffload()
-                            ? OpenStreamResult::kOffloadSuccess
-                            : OpenStreamResult::kSubsequentSuccess)
-                     : OpenStreamResult::kSubsequentFail;
-    case AudioParameters::AUDIO_PCM_LINEAR:
-      return success ? OpenStreamResult::kFallbackToLinearSuccess
-                     : OpenStreamResult::kFallbackToLinearFail;
-    case AudioParameters::AUDIO_FAKE:
-      return success ? OpenStreamResult::kFallbackToFakeSuccess
-                     : OpenStreamResult::kFallbackToFakeFail;
-    default:
-      NOTREACHED();
-  }
-}
 
 }  // namespace
 
@@ -188,9 +129,6 @@ AudioOutputResampler::AudioOutputResampler(
   DCHECK(output_params_.format() == AudioParameters::AUDIO_PCM_LOW_LATENCY ||
          output_params_.format() == AudioParameters::AUDIO_PCM_LINEAR);
   DCHECK(register_debug_recording_source_callback_);
-
-  // Record UMA statistics for the hardware configuration.
-  RecordStats(output_params);
 }
 
 AudioOutputResampler::~AudioOutputResampler() {
@@ -244,29 +182,7 @@ bool AudioOutputResampler::OpenStream() {
     dispatcher_ = MakeDispatcher(device_id_, output_params_);
   }
 
-  constexpr char kFallbackHistogramName[] =
-      "Media.FallbackToHighLatencyAudioPath2";
-  constexpr char kOpenLowLatencyHistogramName[] =
-      "Media.AudioOutputResampler.OpenLowLatencyStream2";
-  constexpr char kOpenLowLatencyOffloadHistogramName[] =
-      "Media.AudioOutputResampler.OpenLowLatencyStream2.Offload";
-
   if (dispatcher_->OpenStream()) {
-    // Only record the UMA statistic if we didn't fallback during construction
-    // and only for the first stream we open.
-    if (original_output_params_.format() ==
-        AudioParameters::AUDIO_PCM_LOW_LATENCY) {
-      if (first_stream)
-        base::UmaHistogramBoolean(kFallbackHistogramName, false);
-
-      base::UmaHistogramEnumeration(
-          kOpenLowLatencyHistogramName,
-          first_stream
-              ? (original_output_params_.RequireOffload()
-                     ? OpenStreamResult::kOffloadSuccess
-                     : OpenStreamResult::kSuccess)
-              : GetSubsequentStreamCreationResultBucket(output_params_, true));
-    }
     return true;
   }
 
@@ -280,14 +196,8 @@ bool AudioOutputResampler::OpenStream() {
   // be done.
   if (!first_stream) {
     if (original_output_params_.RequireOffload()) {
-      base::UmaHistogramEnumeration(
-          kOpenLowLatencyOffloadHistogramName,
-          GetSubsequentStreamCreationResultBucket(output_params_, false));
       return false;
     }
-    base::UmaHistogramEnumeration(
-        kOpenLowLatencyHistogramName,
-        GetSubsequentStreamCreationResultBucket(output_params_, false));
     return false;
   }
 
@@ -303,16 +213,12 @@ bool AudioOutputResampler::OpenStream() {
   output_params_.set_format(AudioParameters::AUDIO_FAKE);
   dispatcher_ = MakeDispatcher(device_id_, output_params_);
   if (dispatcher_->OpenStream()) {
-    base::UmaHistogramEnumeration(kOpenLowLatencyHistogramName,
-                                  OpenStreamResult::kFallbackToFake);
     return true;
   }
 
   // Resetting the malfunctioning dispatcher.
   Reinitialize();
 
-  base::UmaHistogramEnumeration(kOpenLowLatencyHistogramName,
-                                OpenStreamResult::kFail);
   return false;
 }
 

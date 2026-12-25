@@ -16,19 +16,10 @@ import("//pdf/features.gni")
 import("//rlz/buildflags/buildflags.gni")
 import("//services/screen_ai/buildflags/features.gni")
 import("//third_party/protobuf/proto_library.gni")
-import("//tools/metrics/generate_allowlist_from_histograms_file.gni")
 import("//ui/base/ui_features.gni")
 import("//ui/views/features.gni")
 
 assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
-
-generate_allowlist_from_histograms_file("webui_name_variants") {
-  namespace = "views_metrics"
-  input_xml_file = "//tools/metrics/histograms/metadata/page/histograms.xml"
-  tag = "variant"
-  output_file = "webui_name_variants.h"
-  allow_list_name = "WebUIName"
-}
 
 # Use a static library here because many test binaries depend on this but don't
 # require many files from it. This makes linking more efficient.
@@ -81,8 +72,6 @@ static_library("ui") {
     "webui/version/version_handler.h",
     "webui/version/version_ui.cc",
     "webui/version/version_ui.h",
-    "webui/webui_load_timer.cc",
-    "webui/webui_load_timer.h",
   ]
 
   if (enable_session_service) {
@@ -143,8 +132,6 @@ static_library("ui") {
     "//chrome/browser/content_settings",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/content_settings:content_settings_factory_impl",
-    "//chrome/browser/content_settings:content_settings_util",
-    "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/devtools",
     "//chrome/browser/enterprise/browser_management:management_identity",
     "//chrome/browser/favicon",
@@ -386,7 +373,6 @@ static_library("ui") {
     # TODO(crbug.com/366272539): It includes //c/b/ui/browser_dialogs.h.
     "//chrome/browser/ui/file_system_access:impl",
 
-    "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/prefs:impl",
 
     # TODO(crbug.com/364667551): includes //c/b/about_flags.h and other sources
@@ -451,7 +437,6 @@ static_library("ui") {
     "//chrome/browser/ui/tab_sharing:impl",
 
     # No reason for this dependencies be out of alphabetical order.
-    "//chrome/browser/download",
     "//chrome/browser/feedback:feedback_enum",
     "//chrome/browser/image_editor",
     "//chrome/browser/image_editor:image_editor_component_util",
@@ -828,8 +813,6 @@ static_library("ui") {
         "views/desktop_capture/screen_capture_permission_checker.cc",
       ]
     }
-
-    sources += get_target_outputs(":webui_name_variants")
 
     public_deps += [
       # TODO(crbug.com/419210492): Remove this dependency with chrome/browser/ui/sharing_hub

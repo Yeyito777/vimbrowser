@@ -34,7 +34,6 @@
 #include "base/logging.h"
 #include "base/memory/shared_memory_hooks.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_base.h"
 #include "base/path_service.h"
 #include "base/power_monitor/power_monitor.h"
 #include "base/power_monitor/power_monitor_source.h"

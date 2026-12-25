@@ -4,9 +4,7 @@
 
 #include "components/permissions/notifications_engagement_service.h"
 
-#include "base/metrics/histogram.h"
 #include "base/numerics/safe_conversions.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/values.h"
 #include "components/permissions/permissions_client.h"
@@ -61,42 +59,6 @@ int ExtractNotificationCount(const base::DictValue& engagement,
     return 0;
   }
   return bucket->FindInt(kDisplayedKey).value_or(0);
-}
-
-void ReportNotificationEngagement(std::string_view type,
-                                  int daily_notification_count,
-                                  double site_engagement_score,
-                                  int count) {
-  if (count <= 0) {
-    return;
-  }
-
-  std::string_view volume;
-  if (daily_notification_count < 0) {
-    return;
-  } else if (daily_notification_count == 0) {
-    volume = "Volume0";
-  } else if (daily_notification_count == 1) {
-    volume = "Volume1";
-  } else if (daily_notification_count <= 5) {
-    volume = "Volume5";
-  } else if (daily_notification_count <= 10) {
-    volume = "Volume10";
-  } else if (daily_notification_count <= 20) {
-    volume = "Volume20";
-  } else {
-    volume = "VolumeAbove20";
-  }
-
-  // `site_engagement_score` is a double between 0 and 100, and starts being
-  // interested when greater than 0.5. We record `site_engagement_score * 2` in
-  // order to be able to distinguish positive values from zero.
-  int site_engagement_score_to_report =
-      base::saturated_cast<int>(site_engagement_score * 2);
-  base::HistogramBase* histogram = base::Histogram::FactoryGet(
-      base::StrCat({"Notifications.Engagement.", type, ".", volume}), 1, 201,
-      50, base::HistogramBase::kUmaTargetedHistogramFlag);
-  histogram->AddCount(site_engagement_score_to_report, count);
 }
 
 }  // namespace
@@ -240,12 +202,6 @@ void NotificationsEngagementService::IncrementCounts(
   int daily_notification_count = GetDailyAverageNotificationCount(engagement);
   double site_engagement_score =
       PermissionsClient::Get()->GetSiteEngagementScore(browser_context_, url);
-  ReportNotificationEngagement("Displayed", daily_notification_count,
-                               site_engagement_score, display_count_delta);
-  ReportNotificationEngagement("Clicked", daily_notification_count,
-                               site_engagement_score, click_count_delta);
-  ReportNotificationEngagement("Suspicious", daily_notification_count,
-                               site_engagement_score, suspicious_count_delta);
 
   // Set the website setting of this origin with the updated |engagement|.
   settings_map_->SetWebsiteSettingDefaultScope(

@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_play_button_element.h"
 
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/public/platform/user_metrics_action.h"
 #include "third_party/blink/public/strings/grit/blink_strings.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
 #include "third_party/blink/renderer/core/html/media/html_media_element.h"
@@ -52,21 +51,9 @@ bool MediaControlPlayButtonElement::IsControlPanelButton() const {
   return true;
 }
 
-const char* MediaControlPlayButtonElement::GetNameForHistograms() const {
-  return IsOverflowElement() ? "PlayPauseOverflowButton" : "PlayPauseButton";
-}
-
 void MediaControlPlayButtonElement::DefaultEventHandler(Event& event) {
   if (!IsDisabled() && (event.type() == event_type_names::kClick ||
                         event.type() == event_type_names::kGesturetap)) {
-    if (MediaElement().paused()) {
-      Platform::Current()->RecordAction(
-          UserMetricsAction("Media.Controls.Play"));
-    } else {
-      Platform::Current()->RecordAction(
-          UserMetricsAction("Media.Controls.Pause"));
-    }
-
     // Allow play attempts for plain src= media to force a reload in the error
     // state. This allows potential recovery for transient network and decoder
     // resource issues.

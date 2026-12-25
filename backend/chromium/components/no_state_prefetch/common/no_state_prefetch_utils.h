@@ -23,9 +23,6 @@ bool DoesSubresourceURLHaveValidScheme(const GURL& url);
 // Returns true iff the method given is valid for NoStatePrefetch.
 bool IsValidHttpMethod(const std::string& method);
 
-std::string ComposeHistogramName(const std::string& prefix_type,
-                                 const std::string& name);
-
 }  // namespace prerender
 
 #endif  // COMPONENTS_NO_STATE_PREFETCH_COMMON_NO_STATE_PREFETCH_UTILS_H_

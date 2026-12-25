@@ -223,7 +223,6 @@ class FreedesktopSecretKeyProvider : public KeyProvider {
   void DeriveKeyFromSecret(base::span<const uint8_t> secret);
   void FinalizeSuccess(Encryptor::Key key);
   void FinalizeFailure(InitStatus status, ErrorDetail detail);
-  void RecordInitStatus(InitStatus status, ErrorDetail detail);
   void CloseSession();
 
   raw_ptr<dbus::ObjectProxy> default_collection_proxy_ = nullptr;

@@ -12,8 +12,6 @@
 #include "base/feature_list.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/path_service.h"
 #include "base/stl_util.h"
 #include "base/strings/string_number_conversions.h"
@@ -115,18 +113,9 @@ bool IsTypeSupportedInternal(
     const std::string& key_system,
     bool is_hw_secure,
     const std::string& content_type) {
-  const base::TimeTicks start_time = base::TimeTicks::Now();
   bool supported =
       cdm_factory->IsTypeSupported(base::UTF8ToWide(key_system).c_str(),
                                    base::UTF8ToWide(content_type).c_str());
-  // The above function may take seconds to run. Report UMA to understand the
-  // actual performance impact. Report UMA only for success cases.
-  if (supported) {
-    auto uma_name = "Media.EME.MediaFoundationService." +
-                    GetKeySystemNameForUMA(key_system, is_hw_secure) +
-                    ".IsTypeSupported";
-    base::UmaHistogramTimes(uma_name, base::TimeTicks::Now() - start_time);
-  }
 
   DVLOG(3) << __func__ << " " << (supported ? "[yes]" : "[no]") << ": "
            << key_system << ", " << content_type;
@@ -138,19 +127,10 @@ bool IsTypeSupportedByOsCdm(ComPtr<IMFExtendedDRMTypeSupport> mf_type_support,
                             const std::string& key_system,
                             bool is_hw_secure,
                             const std::string& content_type) {
-  const base::TimeTicks start_time = base::TimeTicks::Now();
   // Force the use of the hardware based PlayReady key system.
   auto is_supported_or_error = IsMediaFoundationContentTypeSupported(
       mf_type_support, kPlayReadyKeySystemRecommendationHwSecure, content_type);
   bool supported = is_supported_or_error.value_or(false);
-  // The above function may take seconds to run. Report UMA to understand the
-  // actual performance impact. Report UMA only for success cases.
-  if (supported) {
-    auto uma_name = "Media.EME.MediaFoundationService." +
-                    GetKeySystemNameForUMA(key_system, is_hw_secure) +
-                    ".IsTypeSupportedEx";
-    base::UmaHistogramTimes(uma_name, base::TimeTicks::Now() - start_time);
-  }
 
   DVLOG(3) << __func__ << " " << (supported ? "[yes]" : "[no]") << ": "
            << key_system << ", " << content_type;
@@ -336,16 +316,6 @@ HRESULT CreateDummyMediaFoundationCdm(
   return hr;
 }
 
-// Reports the HRESULT of the CDM capability query status.
-void ReportCapabilityQueryStatusHresultUMA(const std::string& key_system,
-                                           const std::string& uma_name_postfix,
-                                           HRESULT hresult) {
-  auto uma_prefix =
-      "Media.EME." + media::GetKeySystemNameForUMA(key_system, std::nullopt);
-  base::UmaHistogramSparse(
-      uma_prefix + ".CdmCapabilityQueryStatus." + uma_name_postfix, hresult);
-}
-
 CdmCapabilityOrStatus GetCdmCapability(
     ComPtr<IMFContentDecryptionModuleFactory> cdm_factory,
     const std::string& key_system,
@@ -354,8 +324,6 @@ CdmCapabilityOrStatus GetCdmCapability(
     IsTypeSupportedCallback is_type_supported_cb) {
   DVLOG(2) << __func__ << ": key_system=" << key_system
            << ", is_hw_secure=" << is_hw_secure;
-
-  const auto start_time = base::TimeTicks::Now();
 
   // For hardware secure decryption, even when IsTypeSupportedInternal() says
   // it's supported, CDM creation could fail immediately. Therefore, create a
@@ -366,8 +334,6 @@ CdmCapabilityOrStatus GetCdmCapability(
     DVLOG(1) << __func__
              << ": CreateDummyMediaFoundationCdm() failed with hresult="
              << hresult;
-    ReportCapabilityQueryStatusHresultUMA(
-        key_system, kCreateDummyMediaFoundationCdmHresultUmaPostfix, hresult);
     return base::unexpected(
         CdmCapabilityQueryStatus::kCreateDummyMediaFoundationCdmFailed);
   }
@@ -538,11 +504,6 @@ CdmCapabilityOrStatus GetCdmCapability(
   // session which is required by EME spec.
   capability.session_types.insert(CdmSessionType::kTemporary);
 
-  auto uma_name = "Media.EME.MediaFoundationService." +
-                  GetKeySystemNameForUMA(key_system, is_hw_secure) +
-                  ".GetCdmCapability";
-  base::UmaHistogramTimes(uma_name, base::TimeTicks::Now() - start_time);
-
   return std::move(capability);
 }
 
@@ -565,9 +526,6 @@ void MediaFoundationService::IsKeySystemSupported(
     IsKeySystemSupportedCallback callback) {
   DVLOG(1) << __func__ << ": key_system=" << key_system;
 
-  SCOPED_UMA_HISTOGRAM_TIMER(
-      "Media.EME.MediaFoundationService.IsKeySystemSupported");
-
   ComPtr<IMFContentDecryptionModuleFactory> cdm_factory;
   HRESULT hresult = MediaFoundationCdmModule::GetInstance()->GetCdmFactory(
       key_system, cdm_factory);
@@ -575,8 +533,6 @@ void MediaFoundationService::IsKeySystemSupported(
   if (FAILED(hresult)) {
     DLOG(ERROR) << __func__
                 << ": Failed to GetCdmFactory with hresult=" << hresult;
-    ReportCapabilityQueryStatusHresultUMA(
-        key_system, kMediaFoundationGetCdmFactoryHresultUmaPostfix, hresult);
     std::move(callback).Run(
         false,
         KeySystemCapability(

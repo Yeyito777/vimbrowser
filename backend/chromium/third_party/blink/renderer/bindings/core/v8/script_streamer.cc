@@ -16,7 +16,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/sequence_checker.h"
@@ -48,7 +47,6 @@
 #include "third_party/blink/renderer/platform/bindings/v8_per_isolate_data.h"
 #include "third_party/blink/renderer/platform/heap/cross_thread_handle.h"
 #include "third_party/blink/renderer/platform/heap/cross_thread_persistent.h"
-#include "third_party/blink/renderer/platform/instrumentation/histogram.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/loader/fetch/cached_metadata.h"
 #include "third_party/blink/renderer/platform/loader/fetch/resource.h"
@@ -376,81 +374,7 @@ ScriptStreamer::TakeFrom(ScriptResource* script_resource,
 }
 
 namespace {
-
-enum class StreamedBoolean {
-  // Must match BooleanStreamed in enums.xml.
-  kNotStreamed = 0,
-  kStreamed = 1,
-  kMaxValue = kStreamed
-};
-
-void RecordStartedStreamingHistogram(ScriptSchedulingType type,
-                                     bool did_use_streamer) {
-  StreamedBoolean streamed = did_use_streamer ? StreamedBoolean::kStreamed
-                                              : StreamedBoolean::kNotStreamed;
-  switch (type) {
-    case ScriptSchedulingType::kParserBlocking: {
-      UMA_HISTOGRAM_ENUMERATION(
-          "WebCore.Scripts.ParsingBlocking.StartedStreaming", streamed);
-      break;
-    }
-    case ScriptSchedulingType::kDefer: {
-      UMA_HISTOGRAM_ENUMERATION("WebCore.Scripts.Deferred.StartedStreaming",
-                                streamed);
-      break;
-    }
-    case ScriptSchedulingType::kAsync: {
-      UMA_HISTOGRAM_ENUMERATION("WebCore.Scripts.Async.StartedStreaming",
-                                streamed);
-      break;
-    }
-    default: {
-      UMA_HISTOGRAM_ENUMERATION("WebCore.Scripts.Other.StartedStreaming",
-                                streamed);
-      break;
-    }
-  }
-}
-
-void RecordNotStreamingReasonHistogram(
-    ScriptSchedulingType type,
-    ScriptStreamer::NotStreamingReason reason) {
-  switch (type) {
-    case ScriptSchedulingType::kParserBlocking: {
-      UMA_HISTOGRAM_ENUMERATION(
-          "WebCore.Scripts.ParsingBlocking.NotStreamingReason", reason);
-      break;
-    }
-    case ScriptSchedulingType::kDefer: {
-      UMA_HISTOGRAM_ENUMERATION("WebCore.Scripts.Deferred.NotStreamingReason",
-                                reason);
-      break;
-    }
-    case ScriptSchedulingType::kAsync: {
-      UMA_HISTOGRAM_ENUMERATION("WebCore.Scripts.Async.NotStreamingReason",
-                                reason);
-      break;
-    }
-    default: {
-      UMA_HISTOGRAM_ENUMERATION("WebCore.Scripts.Other.NotStreamingReason",
-                                reason);
-      break;
-    }
-  }
-}
-
 }  // namespace
-
-void ScriptStreamer::RecordStreamingHistogram(
-    ScriptSchedulingType type,
-    bool can_use_streamer,
-    ScriptStreamer::NotStreamingReason reason) {
-  RecordStartedStreamingHistogram(type, can_use_streamer);
-  if (!can_use_streamer) {
-    DCHECK_NE(ScriptStreamer::NotStreamingReason::kInvalid, reason);
-    RecordNotStreamingReasonHistogram(type, reason);
-  }
-}
 
 bool ScriptStreamer::ConvertEncoding(
     const AtomicString& encoding_name,
@@ -654,11 +578,6 @@ bool ResourceScriptStreamer::TryStartStreamingTask() {
       SuppressStreaming(NotStreamingReason::kEncodingNotSupported);
       return false;
     }
-  }
-
-  if (script_resource_->CacheHandler()) {
-    // Exclude scripts for which we're not going to generate metadata.
-    V8CodeCache::RecordCacheGetStatistics(script_resource_->CacheHandler());
   }
 
   // Here we can't call Check on the cache handler because it requires the
@@ -1023,7 +942,6 @@ BuildCompileHintsForStreaming(
       big_buffer ? CachedMetadata::CreateFromSerializedData(*big_buffer)
                  : nullptr;
 
-  V8CodeCache::RecordCacheGetStatistics(metadata.get(), encoding);
   std::unique_ptr<v8_compile_hints::CompileHintsForStreaming> result =
       std::move(*builder).Build(
           (metadata && V8CodeCache::HasHotCompileHints(*metadata, encoding))
@@ -1434,8 +1352,6 @@ bool BackgroundJSStreamManager::TryStartStreaming() {
                       std::move(context), details_->script_resource_identifier,
                       details_->script_url_string);
                 });
-    V8CodeCache::RecordCacheGetStatistics(
-        V8CodeCache::GetMetadataType::kCodeCache);
     SetState(BackgroundStreamingState::
                  kWaitingForConsumeCodeCacheResultAndDecodedScript);
     data_pipe_script_decoder_ = DataPipeScriptDecoder::Create(

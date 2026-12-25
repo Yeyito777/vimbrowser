@@ -16,7 +16,6 @@
 #include "base/compiler_specific.h"
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
 #include "base/numerics/checked_math.h"
@@ -98,23 +97,11 @@ AXMediaAppUntrustedService::AXMediaAppUntrustedService(
 }
 
 AXMediaAppUntrustedService::~AXMediaAppUntrustedService() {
-  if (!start_reading_time_.is_null() && !latest_reading_time_.is_null() &&
-      start_reading_time_ < latest_reading_time_) {
-    // Record time difference between `start_reading_time_` and
-    // `latest_reading_time_`. This is considered as active time.
-    base::TimeDelta active_time = latest_reading_time_ - start_reading_time_;
-    base::UmaHistogramLongTimes100("Accessibility.PdfOcr.MediaApp.ActiveTime",
-                                   active_time);
-  }
-
   if (page_metadata_.size()) {
     const float reading_progression_in_ratio =
         static_cast<float>(greatest_visited_page_number_) /
         page_metadata_.size();
     DCHECK_LE(reading_progression_in_ratio, 1.0f);
-    base::UmaHistogramPercentage(
-        "Accessibility.PdfOcr.MediaApp.PercentageReadingProgression",
-        reading_progression_in_ratio * 100);
   }
 
   RemoveAllAXTreesFromAccessibilityService();
@@ -264,10 +251,6 @@ void AXMediaAppUntrustedService::PerformAction(
       // recent time that the user navigates it as well.
       if (start_reading_time_.is_null()) {
         start_reading_time_ = base::TimeTicks::Now();
-        latest_reading_time_ = start_reading_time_;
-      } else {
-        // Keep tracking of most recent time that the user navigates content.
-        latest_reading_time_ = base::TimeTicks::Now();
       }
 
       // Some pages might not be in the document yet, because of page
@@ -543,7 +526,6 @@ void AXMediaAppUntrustedService::PageMetadataUpdated(
   const bool is_first_load = page_metadata_.empty();
 
   if (is_first_load) {
-    base::UmaHistogramBoolean("Accessibility.PdfOcr.MediaApp.PdfLoaded", true);
     for (size_t i = 0; i < num_pages; ++i) {
       if (page_metadata_.contains(page_metadata.at(i)->id)) {
         mojo::ReportBadMessage(

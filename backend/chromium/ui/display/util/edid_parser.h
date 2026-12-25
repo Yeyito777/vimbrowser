@@ -81,9 +81,6 @@ class DISPLAY_UTIL_EXPORT EdidParser {
   // Parses |edid_blob|, filling up as many as possible fields below.
   void ParseEdid(const std::vector<uint8_t>& edid);
 
-  // We collect optional fields UMAs for external external displays only.
-  void ReportEdidOptionalsForExternalDisplay() const;
-
   // DisplayID in this context refers to the VESA standard for display metadata,
   // not the identifier used throughout ash/ozone.
   void ParseDisplayIdExtension(const std::vector<uint8_t>& edid,
@@ -94,9 +91,6 @@ class DISPLAY_UTIL_EXPORT EdidParser {
                               size_t block_offset);
 
   std::vector<uint8_t> edid_blob_;
-
-  // Whether or not this EDID belongs to an external display.
-  bool is_external_display_;
 
   uint16_t manufacturer_id_;
   uint16_t product_id_;

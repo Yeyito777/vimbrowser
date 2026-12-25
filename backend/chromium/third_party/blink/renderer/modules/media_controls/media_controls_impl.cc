@@ -32,7 +32,6 @@
 #include "media/base/media_switches.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/task_type.h"
-#include "third_party/blink/public/platform/user_metrics_action.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_mutation_observer_init.h"
 #include "third_party/blink/renderer/core/css/css_property_names.h"
 #include "third_party/blink/renderer/core/css/css_property_value_set.h"
@@ -1556,13 +1555,9 @@ void MediaControlsImpl::TapTimerFired(TimerBase*) {
     // and there's nothing to do), or the user is playing by click (in which
     // case we need to start playing).
     if (is_paused_for_double_tap_) {
-      Platform::Current()->RecordAction(
-          UserMetricsAction("Media.Controls.ClickAnywhereToPause"));
       // TODO(https://crbug.com/896252): Show overlay pause animation.
       is_paused_for_double_tap_ = false;
     } else {
-      Platform::Current()->RecordAction(
-          UserMetricsAction("Media.Controls.ClickAnywhereToPlay"));
       // TODO(https://crbug.com/896252): Show overlay play animation.
       MediaElement().Play();
     }

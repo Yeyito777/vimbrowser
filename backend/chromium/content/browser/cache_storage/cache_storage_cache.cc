@@ -20,8 +20,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/checked_math.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
@@ -37,7 +35,6 @@
 #include "content/browser/cache_storage/cache_storage_cache_entry_handler.h"
 #include "content/browser/cache_storage/cache_storage_cache_handle.h"
 #include "content/browser/cache_storage/cache_storage_cache_observer.h"
-#include "content/browser/cache_storage/cache_storage_histogram_utils.h"
 #include "content/browser/cache_storage/cache_storage_manager.h"
 #include "content/browser/cache_storage/cache_storage_quota_client.h"
 #include "content/browser/cache_storage/cache_storage_scheduler.h"
@@ -687,7 +684,7 @@ void CacheStorageCache::Match(blink::mojom::FetchAPIRequestPtr request,
                               ResponseCallback callback) {
   if (backend_state_ == BACKEND_CLOSED) {
     std::move(callback).Run(
-        MakeErrorStorage(ErrorStorageType::kMatchBackendClosed), nullptr);
+        blink::mojom::CacheStorageError::kErrorStorage, nullptr);
     return;
   }
 
@@ -708,7 +705,7 @@ void CacheStorageCache::MatchAll(
     ResponsesCallback callback) {
   if (backend_state_ == BACKEND_CLOSED) {
     std::move(callback).Run(
-        MakeErrorStorage(ErrorStorageType::kMatchAllBackendClosed),
+        blink::mojom::CacheStorageError::kErrorStorage,
         std::vector<blink::mojom::FetchAPIResponsePtr>());
     return;
   }
@@ -736,7 +733,7 @@ void CacheStorageCache::WriteSideData(ErrorCallback callback,
         FROM_HERE,
         base::BindOnce(
             std::move(callback),
-            MakeErrorStorage(ErrorStorageType::kWriteSideDataBackendClosed)));
+            blink::mojom::CacheStorageError::kErrorStorage));
     return;
   }
 
@@ -766,7 +763,7 @@ void CacheStorageCache::BatchOperation(
         base::BindOnce(
             std::move(callback),
             CacheStorageVerboseError::New(
-                MakeErrorStorage(ErrorStorageType::kBatchBackendClosed),
+                blink::mojom::CacheStorageError::kErrorStorage,
                 std::move(message))));
     return;
   }
@@ -820,7 +817,7 @@ void CacheStorageCache::BatchOperation(
         base::BindOnce(
             std::move(callback),
             CacheStorageVerboseError::New(
-                MakeErrorStorage(ErrorStorageType::kBatchInvalidSpace),
+                blink::mojom::CacheStorageError::kErrorStorage,
                 std::move(message))));
     return;
   }
@@ -869,8 +866,7 @@ void CacheStorageCache::BatchDidGetBucketSpaceRemaining(
         base::BindOnce(
             std::move(callback),
             CacheStorageVerboseError::New(
-                MakeErrorStorage(
-                    ErrorStorageType::kBatchDidGetUsageAndQuotaInvalidSpace),
+                blink::mojom::CacheStorageError::kErrorStorage,
                 std::move(message))));
     return;
   }
@@ -949,7 +945,7 @@ void CacheStorageCache::Keys(blink::mojom::FetchAPIRequestPtr request,
                              RequestsCallback callback) {
   if (backend_state_ == BACKEND_CLOSED) {
     std::move(callback).Run(
-        MakeErrorStorage(ErrorStorageType::kKeysBackendClosed), nullptr);
+        blink::mojom::CacheStorageError::kErrorStorage, nullptr);
     return;
   }
 
@@ -1052,8 +1048,7 @@ CacheStorageCache::CacheStorageCache(
       cache_storage_(cache_storage),
       scheduler_task_runner_(std::move(scheduler_task_runner)),
       quota_manager_proxy_(std::move(quota_manager_proxy)),
-      scheduler_(new CacheStorageScheduler(CacheStorageSchedulerClient::kCache,
-                                           scheduler_task_runner_)),
+      scheduler_(new CacheStorageScheduler(scheduler_task_runner_)),
       cache_size_(cache_size),
       cache_padding_(cache_padding),
       max_query_size_bytes_(kMaxQueryCacheResultBytes),
@@ -1082,7 +1077,7 @@ void CacheStorageCache::QueryCache(blink::mojom::FetchAPIRequestPtr request,
       query_types & (QUERY_CACHE_ENTRIES | QUERY_CACHE_RESPONSES_WITH_BODIES));
   if (backend_state_ == BACKEND_CLOSED) {
     std::move(callback).Run(
-        MakeErrorStorage(ErrorStorageType::kQueryCacheBackendClosed), nullptr);
+        blink::mojom::CacheStorageError::kErrorStorage, nullptr);
     return;
   }
 
@@ -1200,7 +1195,7 @@ void CacheStorageCache::QueryCacheFilterEntry(
 
   if (result.net_error() < 0) {
     std::move(query_cache_context->callback)
-        .Run(MakeErrorStorage(ErrorStorageType::kQueryCacheFilterEntryFailed),
+        .Run(blink::mojom::CacheStorageError::kErrorStorage,
              std::move(query_cache_context->matches));
     return;
   }
@@ -1461,7 +1456,7 @@ void CacheStorageCache::MatchAllImpl(blink::mojom::FetchAPIRequestPtr request,
               CacheStorageTracedValue(options));
   if (backend_state_ != BACKEND_OPEN) {
     std::move(callback).Run(
-        MakeErrorStorage(ErrorStorageType::kStorageMatchAllBackendClosed),
+        blink::mojom::CacheStorageError::kErrorStorage,
         std::vector<blink::mojom::FetchAPIResponsePtr>());
     return;
   }
@@ -1573,7 +1568,7 @@ void CacheStorageCache::WriteSideDataImpl(ErrorCallback callback,
               perfetto::Flow::Global(trace_id), "url", url.spec());
   if (backend_state_ != BACKEND_OPEN) {
     std::move(callback).Run(
-        MakeErrorStorage(ErrorStorageType::kWriteSideDataImplBackendClosed));
+        blink::mojom::CacheStorageError::kErrorStorage);
     return;
   }
 
@@ -1712,8 +1707,7 @@ void CacheStorageCache::WriteSideDataDidWriteMetadata(ErrorCallback callback,
                                                       int rv) {
   auto result = blink::mojom::CacheStorageError::kSuccess;
   if (rv != expected_bytes) {
-    result = MakeErrorStorage(
-        ErrorStorageType::kWriteSideDataDidWriteMetadataWrongBytes);
+    result = blink::mojom::CacheStorageError::kErrorStorage;
   }
   WriteSideDataComplete(std::move(callback), std::move(entry), padding,
                         side_data_padding, result);
@@ -1782,7 +1776,7 @@ void CacheStorageCache::PutImpl(std::unique_ptr<PutContext> put_context) {
               CacheStorageTracedValue(put_context->response));
   if (backend_state_ != BACKEND_OPEN) {
     PutComplete(std::move(put_context),
-                MakeErrorStorage(ErrorStorageType::kPutImplBackendClosed));
+                blink::mojom::CacheStorageError::kErrorStorage);
     return;
   }
 
@@ -1821,7 +1815,7 @@ void CacheStorageCache::PutDidDeleteEntry(
   if (backend_state_ != BACKEND_OPEN) {
     PutComplete(
         std::move(put_context),
-        MakeErrorStorage(ErrorStorageType::kPutDidDeleteEntryBackendClosed));
+        blink::mojom::CacheStorageError::kErrorStorage);
     return;
   }
 
@@ -1961,7 +1955,7 @@ void CacheStorageCache::PutDidWriteHeaders(
     quota_manager_proxy_->OnClientWriteFailed(bucket_locator_.storage_key);
     PutComplete(
         std::move(put_context),
-        MakeErrorStorage(ErrorStorageType::kPutDidWriteHeadersWrongBytes));
+        blink::mojom::CacheStorageError::kErrorStorage);
     return;
   }
 
@@ -2079,7 +2073,7 @@ void CacheStorageCache::PutWriteBlobToCacheComplete(
   if (rv != net::OK) {
     PutComplete(
         std::move(put_context),
-        MakeErrorStorage(ErrorStorageType::kPutDidWriteBlobToCacheFailed));
+        blink::mojom::CacheStorageError::kErrorStorage);
     return;
   }
 
@@ -2246,7 +2240,7 @@ void CacheStorageCache::DeleteImpl(
   DCHECK_NE(BACKEND_UNINITIALIZED, backend_state_);
   if (backend_state_ != BACKEND_OPEN) {
     std::move(callback).Run(
-        MakeErrorStorage(ErrorStorageType::kDeleteImplBackendClosed));
+        blink::mojom::CacheStorageError::kErrorStorage);
     return;
   }
 
@@ -2304,7 +2298,7 @@ void CacheStorageCache::KeysImpl(blink::mojom::FetchAPIRequestPtr request,
 
   if (backend_state_ != BACKEND_OPEN) {
     std::move(callback).Run(
-        MakeErrorStorage(ErrorStorageType::kKeysImplBackendClosed), nullptr);
+        blink::mojom::CacheStorageError::kErrorStorage, nullptr);
     return;
   }
 
@@ -2408,7 +2402,7 @@ void CacheStorageCache::CreateBackendDidCreate(
     disk_cache::BackendResult result) {
   if (result.net_error != net::OK) {
     std::move(callback).Run(
-        MakeErrorStorage(ErrorStorageType::kCreateBackendDidCreateFailed));
+        blink::mojom::CacheStorageError::kErrorStorage);
     return;
   }
 

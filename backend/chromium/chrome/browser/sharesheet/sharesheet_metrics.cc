@@ -4,7 +4,6 @@
 
 #include "chrome/browser/sharesheet/sharesheet_metrics.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_split.h"
 #include "components/services/app_service/public/cpp/intent_util.h"
 
@@ -14,59 +13,7 @@ const char kMimeTypeSeparator[] = "/";
 
 namespace sharesheet {
 
-const char kSharesheetUserActionResultHistogram[] =
-    "ChromeOS.Sharesheet.UserAction";
-const char kSharesheetAppCountAllResultHistogram[] =
-    "ChromeOS.Sharesheet.AppCount2.All";
-const char kSharesheetAppCountArcResultHistogram[] =
-    "ChromeOS.Sharesheet.AppCount2.Arc";
-const char kSharesheetAppCountWebResultHistogram[] =
-    "ChromeOS.Sharesheet.AppCount2.Web";
-const char kSharesheetLaunchSourceResultHistogram[] =
-    "ChromeOS.Sharesheet.LaunchSource";
-const char kSharesheetFileCountResultHistogram[] =
-    "ChromeOS.Sharesheet.FileCount";
-const char kSharesheetMimeTypeResultHistogram[] =
-    "ChromeOS.Sharesheet.Invocation.MimeType";
-const char kSharesheetCopyToClipboardMimeTypeResultHistogram[] =
-    "ChromeOS.Sharesheet.CopyToClipboard.MimeType";
-
 SharesheetMetrics::SharesheetMetrics() = default;
-
-void SharesheetMetrics::RecordSharesheetActionMetrics(const UserAction action) {
-  base::UmaHistogramEnumeration(kSharesheetUserActionResultHistogram, action);
-}
-
-void SharesheetMetrics::RecordSharesheetAppCount(const int app_count) {
-  base::UmaHistogramCounts100(kSharesheetAppCountAllResultHistogram, app_count);
-}
-
-void SharesheetMetrics::RecordSharesheetArcAppCount(const int app_count) {
-  base::UmaHistogramCounts100(kSharesheetAppCountArcResultHistogram, app_count);
-}
-
-void SharesheetMetrics::RecordSharesheetWebAppCount(const int app_count) {
-  base::UmaHistogramCounts100(kSharesheetAppCountWebResultHistogram, app_count);
-}
-
-void SharesheetMetrics::RecordSharesheetLaunchSource(
-    const LaunchSource source) {
-  base::UmaHistogramEnumeration(kSharesheetLaunchSourceResultHistogram, source);
-}
-
-void SharesheetMetrics::RecordSharesheetFilesSharedCount(const int file_count) {
-  base::UmaHistogramCounts100(kSharesheetFileCountResultHistogram, file_count);
-}
-
-void SharesheetMetrics::RecordSharesheetMimeType(const MimeType mime_type) {
-  base::UmaHistogramEnumeration(kSharesheetMimeTypeResultHistogram, mime_type);
-}
-
-void SharesheetMetrics::RecordCopyToClipboardShareActionMimeType(
-    const MimeType mime_type) {
-  base::UmaHistogramEnumeration(
-      kSharesheetCopyToClipboardMimeTypeResultHistogram, mime_type);
-}
 
 SharesheetMetrics::MimeType SharesheetMetrics::ConvertMimeTypeForMetrics(
     std::string mime_type) {

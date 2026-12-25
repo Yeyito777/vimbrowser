@@ -53,8 +53,6 @@ class PLATFORM_EXPORT WebFontTypefaceFactory {
     kSuccessColrV1Font = 7,
     kMaxValue = kSuccessColrV1Font
   };
-
-  static void ReportInstantiationResult(InstantiationResult);
 };
 
 }  // namespace blink

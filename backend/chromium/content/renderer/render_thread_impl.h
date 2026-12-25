@@ -23,8 +23,6 @@
 #include "base/memory/discardable_memory_allocator.h"
 #include "base/memory/memory_pressure_listener.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/memory/structured_shared_memory.h"
-#include "base/metrics/user_metrics_action.h"
 #include "base/observer_list.h"
 #include "base/process/process.h"
 #include "base/task/sequenced_task_runner.h"
@@ -259,62 +257,6 @@ class CONTENT_EXPORT RenderThreadImpl
   scoped_refptr<viz::ContextProviderCommandBuffer>
   SharedMainThreadContextProvider();
 
-  // For producing custom V8 histograms. Custom histograms are produced if all
-  // `blink::WebView`s share the same host, and the host is in the pre-specified
-  // set of hosts we want to produce custom diagrams for. The name for a custom
-  // diagram is the name of the corresponding generic diagram plus a
-  // host-specific suffix.
-  class CONTENT_EXPORT HistogramCustomizer {
-   public:
-    HistogramCustomizer();
-
-    HistogramCustomizer(const HistogramCustomizer&) = delete;
-    HistogramCustomizer& operator=(const HistogramCustomizer&) = delete;
-
-    ~HistogramCustomizer();
-
-    // Called when a top frame of a `blink::WebView` navigates. This function
-    // updates RenderThreadImpl's information about whether all
-    // `blink::WebView`s are displaying a page from the same host. |host| is the
-    // host where a `blink::WebView` navigated, and |view_count| is the number
-    // of `blink::WebView`s in this process.
-    void RenderViewNavigatedToHost(const std::string& host, size_t view_count);
-
-    // Used for customizing some histograms if all `blink::WebView`s share the
-    // same host. Returns the current custom histogram name to use for
-    // |histogram_name|, or |histogram_name| if it shouldn't be customized.
-    std::string ConvertToCustomHistogramName(const char* histogram_name) const;
-
-   private:
-    FRIEND_TEST_ALL_PREFIXES(RenderThreadImplUnittest,
-                             IdentifyAlexaTop10NonGoogleSite);
-    friend class RenderThreadImplUnittest;
-
-    // Converts a host name to a suffix for histograms
-    std::string HostToCustomHistogramSuffix(const std::string& host);
-
-    // Helper function to identify a certain set of top pages
-    bool IsAlexaTop10NonGoogleSite(const std::string& host);
-
-    // Used for updating the information on which is the common host which all
-    // `blink::WebView`'s share (if any). If there is no common host, this
-    // function is called with an empty string.
-    void SetCommonHost(const std::string& host);
-
-    // The current common host of the `blink::WebView`s; empty string if there
-    // is no common host.
-    std::string common_host_;
-    // The corresponding suffix.
-    std::string common_host_histogram_suffix_;
-    // Set of histograms for which we want to produce a custom histogram if
-    // possible.
-    std::set<std::string> custom_histograms_;
-  };
-
-  HistogramCustomizer* histogram_customizer() {
-    return &histogram_customizer_;
-  }
-
   mojom::RendererHost* GetRendererHost();
 
   // Sets the current pipeline rendering color space.
@@ -323,18 +265,12 @@ class CONTENT_EXPORT RenderThreadImpl
   gfx::ColorSpace GetRenderingColorSpace();
 
  private:
-  FRIEND_TEST_ALL_PREFIXES(RenderThreadImplBrowserTest,
-                           TransferSharedLastForegroundTime);
   friend class RenderThreadImplBrowserTest;
   friend class AgentSchedulingGroup;
 
   void OnProcessFinalRelease() override;
   // IPC::Listener
   void OnChannelError() override;
-
-  // ChildThread
-  void RecordAction(const base::UserMetricsAction& action) override;
-  void RecordComputedAction(const std::string& action) override;
 
   bool IsMainThread();
 
@@ -346,8 +282,6 @@ class CONTENT_EXPORT RenderThreadImpl
   void CreateAssociatedAgentSchedulingGroup(
       mojo::PendingAssociatedReceiver<mojom::AgentSchedulingGroup>
           agent_scheduling_group) override;
-  void TransferSharedLastForegroundTime(
-      base::ReadOnlySharedMemoryRegion last_foreground_time_region) override;
   void OnNetworkConnectionChanged(
       net::NetworkChangeNotifier::ConnectionType type,
       double max_bandwidth_mbps) override;
@@ -425,14 +359,6 @@ class CONTENT_EXPORT RenderThreadImpl
   std::optional<base::Process::Priority> process_priority_;
   std::optional<mojom::RenderProcessVisibleState> visible_state_;
 
-  // A read-only mapping of a std::atomic<base::TimeTicks> set to
-  // TimeTicks::Now() by RenderProcessHostImpl when this process is foregrounded
-  // and back to a null TimeTicks when it's backgrounded. Used to track the
-  // exact state of this process without relying on IPC (which can itself be
-  // delayed) for use cases that require that precision.
-  std::optional<base::AtomicSharedMemory<base::TimeTicks>::ReadOnlyMapping>
-      last_foreground_time_mapping_;
-
   blink::WebString user_agent_;
   blink::UserAgentMetadata user_agent_metadata_;
 
@@ -469,8 +395,6 @@ class CONTENT_EXPORT RenderThreadImpl
   scoped_refptr<viz::RasterContextProvider> shared_worker_context_provider_;
 
   scoped_refptr<gpu::SharedImageInterface> shared_image_interface_;
-
-  HistogramCustomizer histogram_customizer_;
 
   std::unique_ptr<base::MemoryPressureListenerRegistration>
       memory_pressure_listener_registration_;

@@ -12,7 +12,6 @@
 #include "base/functional/bind.h"
 #include "base/memory/post_delayed_memory_reduction_task.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/time/time.h"
@@ -254,12 +253,9 @@ void PageSchedulerImpl::SetPageBackForwardCached(
   if (!is_stored_in_back_forward_cache_) {
     TRACE_EVENT_INSTANT("navigation",
                         "PageSchedulerImpl::SetPageBackForwardCached_Restore");
-    stored_in_back_forward_cache_timestamp_ = base::TimeTicks();
   } else {
     TRACE_EVENT_INSTANT("navigation",
                         "PageSchedulerImpl::SetPageBackForwardCached_Store");
-    stored_in_back_forward_cache_timestamp_ =
-        main_thread_scheduler_->NowTicks();
 
     // Incorporate a delay of 15 seconds to allow for caching operations to
     // complete before tasks are logged.

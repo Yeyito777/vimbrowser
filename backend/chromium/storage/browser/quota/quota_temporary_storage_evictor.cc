@@ -12,7 +12,6 @@
 #include "base/byte_count.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "storage/browser/quota/quota_manager_impl.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/blink/public/mojom/quota/quota_types.mojom.h"
@@ -21,13 +20,7 @@
 namespace {
 constexpr double kUsageRatioToStartEviction = 0.7;
 constexpr int kThresholdOfErrorsToStopEviction = 5;
-constexpr base::TimeDelta kHistogramReportInterval = base::Minutes(60);
 constexpr double kDiskSpaceShortageAllowanceRatio = 0.5;
-
-void UmaHistogramMbytes(const std::string& name, base::ByteCount sample) {
-  base::UmaHistogramCustomCounts(name, sample.InMiB(), 1, base::TiB(10).InMiB(),
-                                 100);
-}
 
 }  // namespace
 
@@ -44,43 +37,11 @@ QuotaTemporaryStorageEvictor::~QuotaTemporaryStorageEvictor() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 }
 
-void QuotaTemporaryStorageEvictor::ReportPerRoundHistogram() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(round_statistics_.in_round, base::NotFatalUntil::M148);
-  CHECK(round_statistics_.is_initialized, base::NotFatalUntil::M148);
-
-  base::Time now = base::Time::Now();
-  base::UmaHistogramTimes("Quota.TimeSpentToAEvictionRound",
-                          now - round_statistics_.start_time);
-  UmaHistogramMbytes(
-      "Quota.DiskspaceShortage",
-      base::ByteCount(round_statistics_.diskspace_shortage_at_round));
-  UmaHistogramMbytes(
-      "Quota.EvictedBytesPerRound",
-      base::ByteCount(round_statistics_.usage_on_beginning_of_round -
-                      round_statistics_.usage_on_end_of_round));
-  base::UmaHistogramCounts1M("Quota.NumberOfEvictedBucketsPerRound",
-                             round_statistics_.num_evicted_buckets);
-}
-
-void QuotaTemporaryStorageEvictor::ReportPerHourHistogram() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  Statistics stats_in_hour(statistics_);
-  stats_in_hour.subtract_assign(previous_statistics_);
-  previous_statistics_ = statistics_;
-
-  base::UmaHistogramCounts1M("Quota.EvictedBucketsPerHour",
-                             stats_in_hour.num_evicted_buckets);
-  base::UmaHistogramCounts1M("Quota.EvictionRoundsPerHour",
-                             stats_in_hour.num_eviction_rounds);
-}
-
 void QuotaTemporaryStorageEvictor::OnEvictionRoundStarted() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (round_statistics_.in_round)
     return;
   round_statistics_.in_round = true;
-  round_statistics_.start_time = base::Time::Now();
   ++statistics_.num_eviction_rounds;
 }
 
@@ -89,7 +50,6 @@ void QuotaTemporaryStorageEvictor::OnEvictionRoundFinished() {
 
   // Check if skipped round
   if (round_statistics_.num_evicted_buckets) {
-    ReportPerRoundHistogram();
     time_of_end_of_last_nonskipped_round_ = base::Time::Now();
   } else {
     ++statistics_.num_skipped_eviction_rounds;
@@ -119,12 +79,6 @@ void QuotaTemporaryStorageEvictor::Start() {
 
   base::AutoReset<bool> auto_reset(&timer_disabled_for_testing_, false);
   StartEvictionTimerWithDelay(base::TimeDelta());
-
-  if (histogram_timer_.IsRunning())
-    return;
-
-  histogram_timer_.Start(FROM_HERE, kHistogramReportInterval, this,
-                         &QuotaTemporaryStorageEvictor::ReportPerHourHistogram);
 }
 
 void QuotaTemporaryStorageEvictor::StartEvictionTimerWithDelay(
@@ -183,13 +137,6 @@ void QuotaTemporaryStorageEvictor::OnGotEvictionRoundInfo(
                                            kDiskSpaceShortageAllowanceRatio)) {
     diskspace_shortage = 0;
   }
-
-  if (!round_statistics_.is_initialized) {
-    round_statistics_.diskspace_shortage_at_round = diskspace_shortage;
-    round_statistics_.usage_on_beginning_of_round = current_usage;
-    round_statistics_.is_initialized = true;
-  }
-  round_statistics_.usage_on_end_of_round = current_usage;
 
   int64_t amount_to_evict = std::max(usage_overage, diskspace_shortage);
   if (status == blink::mojom::QuotaStatusCode::kOk && amount_to_evict > 0) {

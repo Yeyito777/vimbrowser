@@ -10,7 +10,6 @@
 #include "base/functional/bind.h"
 #include "base/location.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/task_runner.h"
@@ -132,10 +131,6 @@ void NetworkLocationProvider::OnLocationResponse(LocationResponseResult result,
     // `start_time_` to ensure that we don't record it when a location calblack
     // is fired after when the provider is stopped.
     if (!position_received_ && start_time_) {
-      base::UmaHistogramCustomTimes(
-          "Geolocation.NetworkLocationProvider.TimeToFirstPosition",
-          base::TimeTicks::Now() - *start_time_, base::Milliseconds(1),
-          base::Seconds(10), 100);
       position_received_ = true;
     }
   }
@@ -173,16 +168,6 @@ void NetworkLocationProvider::StopProvider() {
   GEOLOCATION_LOG(DEBUG) << "Stop provider";
   DCHECK(thread_checker_.CalledOnValidThread());
   DCHECK(start_time_);
-  // Record the session result if either:
-  // 1. An error occurred (first_session_error_ is set).
-  // 2. At least one valid position update was received (position_received_ is
-  // true). This excludes short-lived sessions that start and stop immediately
-  // without obtaining any position updates.
-  if (first_session_error_ || position_received_) {
-    base::UmaHistogramEnumeration(
-        "Geolocation.NetworkLocationProvider.SessionResult",
-        first_session_error_.value_or(NetworkLocationRequestResult::kSuccess));
-  }
   position_received_ = false;
   first_session_error_.reset();
   wifi_data_provider_handle_ = nullptr;

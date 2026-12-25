@@ -7,7 +7,7 @@
 #include <cmath>
 
 #include "base/auto_reset.h"
-#include "base/metrics/user_metrics.h"
+#include "base/check.h"
 #include "base/strings/sys_string_conversions.h"
 #include "chrome/browser/profiles/profile.h"
 #import "chrome/browser/renderer_host/chrome_render_widget_host_view_mac_history_swiper.h"
@@ -180,12 +180,10 @@
 
   content::NavigationController& controller = webContents->GetController();
   if (direction == history_swiper::kForwards) {
-    base::RecordAction(base::UserMetricsAction("Forward"));
     if (controller.CanGoForward()) {
       controller.GoForward();
     }
   } else {
-    base::RecordAction(base::UserMetricsAction("Back"));
     if (controller.CanGoBack()) {
       controller.GoBack();
     }

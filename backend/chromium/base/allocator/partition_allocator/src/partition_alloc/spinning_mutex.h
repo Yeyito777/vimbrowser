@@ -36,8 +36,6 @@
 
 namespace partition_alloc::internal {
 
-class LockMetricsRecorderInterface;
-
 // The behavior of this class depends on platform support:
 // 1. When platform supports is available:
 //
@@ -81,14 +79,6 @@ class PA_LOCKABLE PA_COMPONENT_EXPORT(PARTITION_ALLOC) SpinningMutex {
   static void EnableUsePriorityInheritance();
   inline bool HasWaitersForTesting() const;
 #endif  // PA_BUILDFLAG(ENABLE_PARTITION_LOCK_PRIORITY_INHERITANCE)
-
-  // Sets the global lock metrics recorder object. Must be called only once.
-  static void SetLockMetricsRecorder(LockMetricsRecorderInterface* recorder);
-
-  // Same as `SetLockMetricsRecorder` but can be called multiple times for
-  // testing.
-  static void SetLockMetricsRecorderForTesting(
-      LockMetricsRecorderInterface* recorder);
 
   static void SetSpinCount(int spin_count);
 
@@ -270,15 +260,6 @@ PA_ALWAYS_INLINE void SpinningMutex::Release() {
 }
 
 #endif
-
-// Class for bridging from partition alloc internals to
-// `::base::LockMetricsRecorder`
-class LockMetricsRecorderInterface {
- public:
-  virtual bool ShouldRecordLockAcquisitionTime() const = 0;
-  virtual void RecordLockAcquisitionTime(base::TimeDelta sample) = 0;
-  virtual ~LockMetricsRecorderInterface() = default;
-};
 
 }  // namespace partition_alloc::internal
 

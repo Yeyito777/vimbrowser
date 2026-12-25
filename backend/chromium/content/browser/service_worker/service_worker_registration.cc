@@ -10,9 +10,7 @@
 #include "base/check_is_test.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/observer_list.h"
-#include "base/strings/strcat.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
 #include "content/browser/service_worker/service_worker_client.h"
@@ -720,39 +718,6 @@ void ServiceWorkerRegistration::OnActivateEventFinished(
 void ServiceWorkerRegistration::OnDeleteFinished(
     DeleteInitiator initiator,
     blink::ServiceWorkerStatusCode status) {
-  base::UmaHistogramEnumeration("ServiceWorker.Registration.Delete.Initiator",
-                                initiator);
-
-  const char* initiator_string = nullptr;
-  switch (initiator) {
-    case DeleteInitiator::kUnregister:
-      initiator_string = ".ByUnregister";
-      break;
-    case DeleteInitiator::kDeleteForStorageKey:
-      initiator_string = ".ByDeleteForStorageKey";
-      break;
-    case DeleteInitiator::kForceDelete:
-      initiator_string = ".ByForceDelete";
-      break;
-    case DeleteInitiator::kRegistrationFailure:
-      initiator_string = ".ByRegistrationFailure";
-      break;
-    case DeleteInitiator::kContentPublicApi:
-      initiator_string = ".ByContentPublicApi";
-      break;
-    case DeleteInitiator::kWebUI:
-      initiator_string = ".ByWebUI";
-      break;
-    case DeleteInitiator::kTest:
-      initiator_string = ".ByTest";
-      CHECK_IS_TEST();
-      break;
-  }
-  base::UmaHistogramEnumeration(
-      base::StrCat(
-          {"ServiceWorker.Registration.Delete.Result", initiator_string}),
-      status);
-
   for (auto& listener : listeners_)
     listener.OnRegistrationDeleted(this);
 }

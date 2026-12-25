@@ -5,7 +5,6 @@
 #include "content/common/service_worker/service_worker_resource_loader.h"
 
 #include "base/check_op.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/trace_event/trace_event.h"
 #include "services/network/public/mojom/service_worker_router_info.mojom-shared.h"
@@ -50,20 +49,6 @@ void ServiceWorkerResourceLoader::SetCommitResponsibility(
       break;
   }
   commit_responsibility_ = fetch_response_from;
-}
-
-void ServiceWorkerResourceLoader::RecordFetchResponseFrom() {
-  CHECK(commit_responsibility_ == FetchResponseFrom::kServiceWorker ||
-        commit_responsibility_ == FetchResponseFrom::kWithoutServiceWorker);
-  if (IsMainResourceLoader()) {
-    UMA_HISTOGRAM_ENUMERATION(
-        "ServiceWorker.FetchEvent.MainResource.FetchResponseFrom",
-        commit_responsibility_);
-  } else {
-    UMA_HISTOGRAM_ENUMERATION(
-        "ServiceWorker.FetchEvent.Subresource.FetchResponseFrom",
-        commit_responsibility_);
-  }
 }
 
 void ServiceWorkerResourceLoader::SetDispatchedPreloadType(

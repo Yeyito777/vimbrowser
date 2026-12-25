@@ -512,7 +512,6 @@ void ClipboardOzone::OnReadAsync(ClipboardFormatMetric metric,
                                  Callback callback,
                                  ProcessCallback process_cb,
                                  const PlatformClipboard::Data& data) const {
-  RecordRead(metric);
   std::move(process_cb)(std::move(callback), data);
 }
 

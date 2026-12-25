@@ -31,7 +31,6 @@
 #include <utility>
 
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "cc/paint/paint_flags.h"
 #include "cc/paint/paint_image.h"
 #include "third_party/blink/renderer/platform/graphics/bitmap_image_metrics.h"
@@ -182,18 +181,6 @@ bool BitmapImage::GetHotSpot(gfx::Point& hot_spot) const {
   return decoder_ && decoder_->HotSpot(hot_spot);
 }
 
-// We likely don't need to confirm that this is the first time all data has
-// been received as a way to avoid reporting the UMA multiple times for the
-// same image. However, we err on the side of caution.
-bool BitmapImage::ShouldReportByteSizeUMAs(bool data_now_completely_received) {
-  if (!decoder_)
-    return false;
-  return !all_data_received_ && data_now_completely_received &&
-         decoder_->ByteSize() != 0 && IsSizeAvailable() &&
-         decoder_->RepetitionCount() == kAnimationNone &&
-         !decoder_->ImageIsHighBitDepth();
-}
-
 Image::SizeAvailability BitmapImage::SetData(scoped_refptr<SharedBuffer> data,
                                              bool all_data_received) {
   if (!data)
@@ -219,15 +206,6 @@ Image::SizeAvailability BitmapImage::SetData(scoped_refptr<SharedBuffer> data,
   return DataChanged(all_data_received);
 }
 
-// Return the image density in 0.01 "bits per pixel" rounded to the nearest
-// integer.
-static inline uint64_t ImageDensityInCentiBpp(gfx::Size size,
-                                              size_t image_size_bytes) {
-  uint64_t image_area = size.Area64();
-  return (static_cast<uint64_t>(image_size_bytes) * 100 * 8 + image_area / 2) /
-         image_area;
-}
-
 Image::SizeAvailability BitmapImage::DataChanged(bool all_data_received) {
   TRACE_EVENT0("blink", "BitmapImage::dataChanged");
 
@@ -235,17 +213,6 @@ Image::SizeAvailability BitmapImage::DataChanged(bool all_data_received) {
   // compositor thread. It's necessary to clear the frames since more data
   // requires a new PaintImageGenerator instance.
   cached_frame_ = PaintImage();
-
-  // Report the image density metric right after we received all the data. The
-  // SetData() call on the decoder_ (if there is one) should have decoded the
-  // images and we should know the image size at this point.
-  if (ShouldReportByteSizeUMAs(all_data_received)) {
-    BitmapImageMetrics::CountDecodedImageDensity(
-        decoder_->FilenameExtension(),
-        std::min(Size().width(), Size().height()),
-        ImageDensityInCentiBpp(Size(), decoder_->ByteSize()),
-        decoder_->ByteSize());
-  }
 
   // Feed all the data we've seen so far to the image decoder.
   all_data_received_ = all_data_received;
@@ -350,17 +317,11 @@ size_t BitmapImage::FrameCount() {
   return frame_count_;
 }
 
-static inline bool HasVisibleImageSize(gfx::Size size) {
-  return (size.width() > 1 || size.height() > 1);
-}
-
 bool BitmapImage::IsSizeAvailable() {
   if (size_available_)
     return true;
 
   size_available_ = decoder_ && decoder_->IsSizeAvailable();
-  if (size_available_ && HasVisibleImageSize(Size()))
-    BitmapImageMetrics::CountDecodedImageType(decoder_->FilenameExtension());
 
   return size_available_;
 }

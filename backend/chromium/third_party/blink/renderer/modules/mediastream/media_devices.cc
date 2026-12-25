@@ -8,7 +8,6 @@
 #include <utility>
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
 #include "base/strings/stringprintf.h"
@@ -233,78 +232,6 @@ void PromiseResolverCallbacks<MediaStream>::OnSuccessImpl<MediaStream>(
   }
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class DisplayCapturePolicyResult {
-  kDisallowed = 0,
-  kAllowed = 1,
-  kMaxValue = kAllowed
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class ProduceTargetFunctionResult {
-  kPromiseProduced = 0,
-  kGenericError = 1,
-  kInvalidContext = 2,
-  kDuplicateCallBeforePromiseResolution = 3,
-  kDuplicateCallAfterPromiseResolution = 4,
-  kElementAndMediaDevicesNotInSameExecutionContext = 5,
-  kMaxValue = kElementAndMediaDevicesNotInSameExecutionContext
-};
-
-void RecordUma(SubCaptureTarget::Type type,
-               ProduceTargetFunctionResult result) {
-  if (type == SubCaptureTarget::Type::kCropTarget) {
-    base::UmaHistogramEnumeration(
-        "Media.RegionCapture.ProduceCropTarget.Function.Result", result);
-  } else if (type == SubCaptureTarget::Type::kRestrictionTarget) {
-    base::UmaHistogramEnumeration(
-        "Media.ElementCapture.ProduceTarget.Function.Result", result);
-  } else {
-    NOTREACHED();
-  }
-}
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class ProduceTargetPromiseResult {
-  kPromiseResolved = 0,
-  kPromiseRejected = 1,
-  kMaxValue = kPromiseRejected
-};
-
-void RecordUma(SubCaptureTarget::Type type, ProduceTargetPromiseResult result) {
-  if (type == SubCaptureTarget::Type::kCropTarget) {
-    base::UmaHistogramEnumeration(
-        "Media.RegionCapture.ProduceCropTarget.Promise.Result", result);
-  } else if (type == SubCaptureTarget::Type::kRestrictionTarget) {
-    base::UmaHistogramEnumeration(
-        "Media.ElementCapture.ProduceTarget.Promise.Result", result);
-  } else {
-    NOTREACHED();
-  }
-}
-
-// When `blink::features::kGetDisplayMediaRequiresUserActivation` is enabled,
-// calls to `getDisplayMedia()` will require a transient user activation. This
-// can be bypassed with the `ScreenCaptureWithoutGestureAllowedForOrigins`
-// policy though.
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class GetDisplayMediaTransientActivation {
-  kPresent = 0,
-  kMissing = 1,
-  kMissingButFeatureDisabled = 2,
-  kMissingButPolicyOverrides = 3,
-  kMaxValue = kMissingButPolicyOverrides
-};
-
-void RecordUma(GetDisplayMediaTransientActivation activation) {
-  base::UmaHistogramEnumeration(
-      "Media.GetDisplayMedia.RequiresUserActivationResult", activation);
-}
-
 bool TransientActivationRequirementSatisfied(LocalDOMWindow* window) {
   DCHECK(window);
 
@@ -319,11 +246,9 @@ bool TransientActivationRequirementSatisfied(LocalDOMWindow* window) {
   }
 
   if (LocalFrame::HasTransientUserActivation(frame)) {
-    RecordUma(GetDisplayMediaTransientActivation::kPresent);
     return true;
   }
 
-  RecordUma(GetDisplayMediaTransientActivation::kMissingButFeatureDisabled);
   return true;
 }
 
@@ -435,17 +360,6 @@ media::MediaPermission::Type ToMediaPermissionType(
     case mojom::blink::MediaDeviceType::kNumMediaDeviceTypes:
       NOTREACHED();
   }
-}
-
-void RecordUma(EnumerateDevicesGetUserMediaInteraction value) {
-  base::UmaHistogramEnumeration(
-      "Media.MediaDevices.EnumerateDevices.GetUserMediaInteraction", value);
-}
-
-void RecordUma(EnumerateDevicesFirstStateOnContextDestroyed value) {
-  base::UmaHistogramEnumeration(
-      "Media.MediaDevices.EnumerateDevices.FirstStateOnContextDestroyed",
-      value);
 }
 
 }  // namespace
@@ -676,12 +590,6 @@ ScriptPromise<MediaStream> MediaDevices::getDisplayMedia(
       network::mojom::PermissionsPolicyFeature::kDisplayCapture,
       ReportOptions::kReportOnFailure);
 
-  base::UmaHistogramEnumeration(
-      "Media.Ui.GetDisplayMedia.DisplayCapturePolicyResult",
-      capture_allowed_by_permissions_policy
-          ? DisplayCapturePolicyResult::kAllowed
-          : DisplayCapturePolicyResult::kDisallowed);
-
   if (!capture_allowed_by_permissions_policy) {
     resolver->RecordAndThrowDOMException(
         exception_state, DOMExceptionCode::kNotAllowedError,
@@ -868,9 +776,6 @@ ScriptPromise<CropTarget> MediaDevices::ProduceCropTarget(
     const ScriptPromise<CropTarget> promise = resolver->Promise();
     const String token_str(blink::TokenToGUID(token).AsLowercaseString());
     resolver->Resolve(MakeGarbageCollected<CropTarget>(token_str));
-    RecordUma(
-        SubCaptureTarget::Type::kCropTarget,
-        ProduceTargetFunctionResult::kDuplicateCallAfterPromiseResolution);
     return promise;
   }
 
@@ -880,9 +785,6 @@ ScriptPromise<CropTarget> MediaDevices::ProduceCropTarget(
     // but the production of one has already been kicked off, and a response
     // will soon arrive from the browser process.
     // The Promise we return here will be resolved along with the original one.
-    RecordUma(
-        SubCaptureTarget::Type::kCropTarget,
-        ProduceTargetFunctionResult::kDuplicateCallBeforePromiseResolution);
     return it->value->Promise();
   }
 
@@ -902,8 +804,6 @@ ScriptPromise<CropTarget> MediaDevices::ProduceCropTarget(
   GetDispatcherHost(window->GetFrame())
       .ProduceSubCaptureTargetId(SubCaptureTarget::Type::kCropTarget,
                                  std::move(callback));
-  RecordUma(SubCaptureTarget::Type::kCropTarget,
-            ProduceTargetFunctionResult::kPromiseProduced);
   return promise;
 }
 
@@ -927,9 +827,6 @@ ScriptPromise<RestrictionTarget> MediaDevices::ProduceRestrictionTarget(
     const ScriptPromise<RestrictionTarget> promise = resolver->Promise();
     const String token_str(blink::TokenToGUID(token).AsLowercaseString());
     resolver->Resolve(MakeGarbageCollected<RestrictionTarget>(token_str));
-    RecordUma(
-        SubCaptureTarget::Type::kRestrictionTarget,
-        ProduceTargetFunctionResult::kDuplicateCallAfterPromiseResolution);
     return promise;
   }
 
@@ -939,9 +836,6 @@ ScriptPromise<RestrictionTarget> MediaDevices::ProduceRestrictionTarget(
     // but the production of one has already been kicked off, and a response
     // will soon arrive from the browser process.
     // The Promise we return here will be resolved along with the original one.
-    RecordUma(
-        SubCaptureTarget::Type::kRestrictionTarget,
-        ProduceTargetFunctionResult::kDuplicateCallBeforePromiseResolution);
     return it->value->Promise();
   }
 
@@ -962,8 +856,6 @@ ScriptPromise<RestrictionTarget> MediaDevices::ProduceRestrictionTarget(
   GetDispatcherHost(window->GetFrame())
       .ProduceSubCaptureTargetId(SubCaptureTarget::Type::kRestrictionTarget,
                                  std::move(callback));
-  RecordUma(SubCaptureTarget::Type::kRestrictionTarget,
-            ProduceTargetFunctionResult::kPromiseProduced);
   return promise;
 }
 
@@ -1021,30 +913,6 @@ void MediaDevices::ContextDestroyed() {
   is_execution_context_active_ = false;
   enumerate_device_requests_.clear();
   StopObserving();
-
-  switch (first_ed_state_) {
-    case FirstEnumerateDevicesState::kNoEnumeration:
-      break;
-    case FirstEnumerateDevicesState::kFailed:
-      RecordUma(EnumerateDevicesFirstStateOnContextDestroyed::kFailed);
-      break;
-    case FirstEnumerateDevicesState::kSuccessful:
-      switch (first_gum_state_) {
-        case FirstGetUserMediaState::kNoGetUserMedia:
-          RecordUma(EnumerateDevicesFirstStateOnContextDestroyed::
-                        kSuccessfulNeverGetUserMedia);
-          break;
-        case FirstGetUserMediaState::kBeforeEnumerateDevices:
-          RecordUma(EnumerateDevicesFirstStateOnContextDestroyed::
-                        kSuccessfulAfterGetUserMedia);
-          break;
-        case FirstGetUserMediaState::kAfterEnumerateDevices:
-          RecordUma(EnumerateDevicesFirstStateOnContextDestroyed::
-                        kSuccessfulFollowedByGetUserMedia);
-          break;
-      }
-      break;
-  }
 }
 
 void MediaDevices::OnDevicesChanged(
@@ -1408,15 +1276,11 @@ void MediaDevices::ResolveRestrictionTargetPromise(Element* element,
   const base::Token token = SubCaptureTargetIdToToken(id);
   if (token.is_zero()) {
     resolver->Reject();
-    RecordUma(SubCaptureTarget::Type::kRestrictionTarget,
-              ProduceTargetPromiseResult::kPromiseRejected);
     return;
   }
 
   element->SetRestrictionTargetId(std::make_unique<RestrictionTargetId>(token));
   resolver->Resolve(MakeGarbageCollected<RestrictionTarget>(id));
-  RecordUma(SubCaptureTarget::Type::kRestrictionTarget,
-            ProduceTargetPromiseResult::kPromiseResolved);
 }
 
 // Checks whether the production of a SubCaptureTarget of the given type is
@@ -1431,13 +1295,11 @@ bool MediaDevices::MayProduceSubCaptureTarget(ScriptState* script_state,
   if (!script_state->ContextIsValid()) {
     exception_state.ThrowDOMException(DOMExceptionCode::kNotSupportedError,
                                       "Current frame is detached.");
-    RecordUma(type, ProduceTargetFunctionResult::kInvalidContext);
     return false;
   }
 
   LocalDOMWindow* const window = To<LocalDOMWindow>(GetExecutionContext());
   if (!window) {
-    RecordUma(type, ProduceTargetFunctionResult::kGenericError);
     exception_state.ThrowDOMException(DOMExceptionCode::kNotSupportedError,
                                       "Missing execution context.");
     return false;
@@ -1450,8 +1312,6 @@ bool MediaDevices::MayProduceSubCaptureTarget(ScriptState* script_state,
   }
 
   if (GetExecutionContext() != element->GetExecutionContext()) {
-    RecordUma(type, ProduceTargetFunctionResult::
-                        kElementAndMediaDevicesNotInSameExecutionContext);
     exception_state.ThrowDOMException(
         DOMExceptionCode::kNotSupportedError,
         "The Element and the MediaDevices object must be same-window.");
@@ -1474,15 +1334,11 @@ void MediaDevices::ResolveCropTargetPromise(Element* element,
   const base::Token token = SubCaptureTargetIdToToken(id);
   if (token.is_zero()) {
     resolver->Reject();
-    RecordUma(SubCaptureTarget::Type::kCropTarget,
-              ProduceTargetPromiseResult::kPromiseRejected);
     return;
   }
 
   element->SetRegionCaptureCropId(std::make_unique<RegionCaptureCropId>(token));
   resolver->Resolve(MakeGarbageCollected<CropTarget>(id));
-  RecordUma(SubCaptureTarget::Type::kCropTarget,
-            ProduceTargetPromiseResult::kPromiseResolved);
 }
 
 void MediaDevices::ReportSuccessfulGetUserMedia() {
@@ -1494,17 +1350,12 @@ void MediaDevices::ReportSuccessfulGetUserMedia() {
   switch (first_ed_state_) {
     case FirstEnumerateDevicesState::kNoEnumeration:
       first_gum_state_ = FirstGetUserMediaState::kBeforeEnumerateDevices;
-      RecordUma(EnumerateDevicesGetUserMediaInteraction::kGetUserMediaFirst);
       break;
     case FirstEnumerateDevicesState::kFailed:
       first_gum_state_ = FirstGetUserMediaState::kAfterEnumerateDevices;
-      RecordUma(EnumerateDevicesGetUserMediaInteraction::
-                    kFailedEnumerateDevicesThenGetUserMedia);
       break;
     case FirstEnumerateDevicesState::kSuccessful:
       first_gum_state_ = FirstGetUserMediaState::kAfterEnumerateDevices;
-      RecordUma(EnumerateDevicesGetUserMediaInteraction::
-                    kSuccessfulEnumerateDevicesThenGetUserMedia);
       break;
   }
 }
@@ -1517,32 +1368,8 @@ void MediaDevices::ReportCompletedEnumerateDevices(bool is_successful) {
 
   if (is_successful) {
     first_ed_state_ = FirstEnumerateDevicesState::kSuccessful;
-    switch (first_gum_state_) {
-      case FirstGetUserMediaState::kNoGetUserMedia:
-        RecordUma(EnumerateDevicesGetUserMediaInteraction::
-                      kSuccessfulEnumerateDevicesFirst);
-        break;
-      case FirstGetUserMediaState::kBeforeEnumerateDevices:
-        RecordUma(EnumerateDevicesGetUserMediaInteraction::
-                      kGetUserMediaThenSuccessfulEnumerateDevices);
-        break;
-      case FirstGetUserMediaState::kAfterEnumerateDevices:
-        NOTREACHED();
-    }
   } else {
     first_ed_state_ = FirstEnumerateDevicesState::kFailed;
-    switch (first_gum_state_) {
-      case FirstGetUserMediaState::kNoGetUserMedia:
-        RecordUma(EnumerateDevicesGetUserMediaInteraction::
-                      kFailedEnumerateDevicesFirst);
-        break;
-      case FirstGetUserMediaState::kBeforeEnumerateDevices:
-        RecordUma(EnumerateDevicesGetUserMediaInteraction::
-                      kGetUserMediaThenFailedEnumerateDevices);
-        break;
-      case FirstGetUserMediaState::kAfterEnumerateDevices:
-        NOTREACHED();
-    }
   }
 }
 

@@ -25,16 +25,6 @@ class PLATFORM_EXPORT ScopedRasterTimer {
                     bool always_measure_for_testing);
   ~ScopedRasterTimer();
 
-  // Histogram names.
-  static constexpr const char* const kRasterDurationUnacceleratedHistogram =
-      "Blink.Canvas.RasterDuration.Unaccelerated";
-  static constexpr const char* const kRasterDurationAcceleratedCpuHistogram =
-      "Blink.Canvas.RasterDuration.Accelerated.CPU";
-  static constexpr const char* const kRasterDurationAcceleratedGpuHistogram =
-      "Blink.Canvas.RasterDuration.Accelerated.GPU";
-  static constexpr const char* const kRasterDurationAcceleratedTotalHistogram =
-      "Blink.Canvas.RasterDuration.Accelerated.Total";
-
  private:
   class AsyncGpuRasterTimer {
    public:
@@ -57,7 +47,6 @@ class PLATFORM_EXPORT ScopedRasterTimer {
    private:
     GLuint done_ = 0;
     GLuint gl_query_id_ = 0u;
-    base::TimeDelta cpu_raster_duration_;
   };
 
  public:

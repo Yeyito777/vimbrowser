@@ -21,9 +21,6 @@
 #include "base/json/json_reader.h"
 #include "base/json/string_escape.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/user_metrics.h"
 #include "base/no_destructor.h"
 #include "base/notimplemented.h"
 #include "base/strings/escape.h"
@@ -1529,98 +1526,6 @@ void DevToolsUIBindings::DispatchProtocolMessageFromDevToolsFrontend(
   agent_host_->DispatchProtocolMessage(this, base::as_byte_span(message));
 }
 
-void DevToolsUIBindings::RecordCountHistogram(const std::string& name,
-                                              int sample,
-                                              int min,
-                                              int exclusive_max,
-                                              int buckets) {
-  if (!frontend_host_) {
-    return;
-  }
-
-  // DevTools previously would crash if histogram counts didn't make sense.
-  // We've changed this to a DCHECK and instead clamp the value for counts,
-  // because it doesn't really make sense to crash if the histogram is out
-  // of range.
-  DCHECK_GE(sample, min);
-  DCHECK_LT(sample, exclusive_max);
-
-  if (sample < min) {
-    sample = 0;
-  } else if (sample >= exclusive_max) {
-    sample = exclusive_max - 1;
-  }
-
-  base::UmaHistogramCustomCounts(name, sample, min, exclusive_max, buckets);
-}
-
-void DevToolsUIBindings::RecordEnumeratedHistogram(const std::string& name,
-                                                   int sample,
-                                                   int boundary_value) {
-  if (!frontend_host_) {
-    return;
-  }
-
-  DCHECK_GE(boundary_value, 0);
-  DCHECK_LT(boundary_value, 1000);
-  DCHECK_GE(sample, 0);
-  DCHECK_LT(sample, boundary_value);
-  if (!(boundary_value >= 0 && boundary_value <= 1000 && sample >= 0 &&
-        sample < boundary_value)) {
-    // We should have DCHECK'd in debug builds; for release builds, if we're
-    // out of range, just omit the histogram
-    return;
-  }
-
-  const std::string kDevToolsHistogramPrefix = "DevTools.";
-  DCHECK_EQ(name.compare(0, kDevToolsHistogramPrefix.size(),
-                         kDevToolsHistogramPrefix),
-            0);
-  base::UmaHistogramExactLinear(name, sample, boundary_value);
-}
-
-void DevToolsUIBindings::RecordPerformanceHistogram(const std::string& name,
-                                                    double duration) {
-  if (!frontend_host_) {
-    return;
-  }
-  if (duration < 0) {
-    return;
-  }
-  // Use histogram_functions.h instead of macros as the name comes from the
-  // DevTools frontend javascript and so will always have the same call site.
-  base::TimeDelta delta = base::Milliseconds(duration);
-  base::UmaHistogramTimes(name, delta);
-}
-
-void DevToolsUIBindings::RecordPerformanceHistogramMedium(
-    const std::string& name,
-    double duration) {
-  if (!frontend_host_) {
-    return;
-  }
-  if (duration < 0) {
-    return;
-  }
-  // Use histogram_functions.h instead of macros as the name comes from the
-  // DevTools frontend javascript and so will always have the same call site.
-  base::TimeDelta delta = base::Milliseconds(duration);
-  base::UmaHistogramMediumTimes(name, delta);
-}
-
-void DevToolsUIBindings::RecordUserMetricsAction(const std::string& name) {
-  if (!frontend_host_) {
-    return;
-  }
-  // Use RecordComputedAction instead of RecordAction as the name comes from
-  // DevTools frontend javascript and so will always have the same call site.
-  base::RecordComputedAction(name);
-}
-
-void DevToolsUIBindings::RecordNewBadgeUsage(const std::string& feature_name) {
-  // vimbrowser: no "new" badges (user_education is gone).
-}
-
 void DevToolsUIBindings::SetChromeFlag(const std::string& flag_name,
                                        bool value) {
   if (!std::ranges::contains(kHostExperiments, flag_name)) {
@@ -1641,16 +1546,6 @@ void DevToolsUIBindings::SetChromeFlag(const std::string& flag_name,
 void DevToolsUIBindings::RequestRestart() {
   chrome::AttemptRestart();
 }
-
-void DevToolsUIBindings::RecordImpression(const ImpressionEvent& event) {}
-void DevToolsUIBindings::RecordResize(const ResizeEvent& event) {}
-void DevToolsUIBindings::RecordClick(const ClickEvent& event) {}
-void DevToolsUIBindings::RecordHover(const HoverEvent& event) {}
-void DevToolsUIBindings::RecordDrag(const DragEvent& event) {}
-void DevToolsUIBindings::RecordChange(const ChangeEvent& event) {}
-void DevToolsUIBindings::RecordKeyDown(const KeyDownEvent& event) {}
-void DevToolsUIBindings::RecordSettingAccess(const SettingAccessEvent& event) {}
-void DevToolsUIBindings::RecordFunctionCall(const FunctionCallEvent& event) {}
 
 void DevToolsUIBindings::FileSavedAs(const std::string& url,
                                      const std::string& file_system_path) {

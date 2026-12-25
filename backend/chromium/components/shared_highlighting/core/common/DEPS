@@ -1,5 +1,4 @@
 include_rules = [
-  "+base/metrics/histogram_functions.h",
   "+net/base",
   "+url",
 ]

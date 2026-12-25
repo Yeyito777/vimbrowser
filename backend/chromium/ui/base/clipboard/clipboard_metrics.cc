@@ -4,19 +4,8 @@
 
 #include "ui/base/clipboard/clipboard_metrics.h"
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 
 
 namespace ui {
-
-void RecordRead(ClipboardFormatMetric metric) {
-  base::UmaHistogramEnumeration("Clipboard.Read", metric);
-}
-
-void RecordWrite(ClipboardFormatMetric metric) {
-  base::UmaHistogramEnumeration("Clipboard.Write", metric);
-}
-
 
 }  // namespace ui

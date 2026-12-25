@@ -4,7 +4,6 @@
 
 #include "content/browser/devtools/protocol/background_service_handler.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_number_conversions.h"
 #include "content/browser/renderer_host/frame_tree.h"
 #include "content/browser/service_worker/service_worker_version.h"

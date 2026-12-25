@@ -14,7 +14,6 @@
 
 #include "base/check.h"
 #include "base/compiler_specific.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "net/base/mime_util.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
@@ -155,8 +154,6 @@ bool IsDefaultManifest(const mojom::blink::Manifest& manifest,
   return manifest == *default_manifest;
 }
 
-static const char kUMAIdParseResult[] = "Manifest.ParseIdResult";
-
 // Record that the Manifest was successfully parsed. If it is a default
 // Manifest, it will recorded as so and nothing will happen. Otherwise, the
 // presence of each properties will be recorded.
@@ -165,32 +162,6 @@ void ParseSucceeded(const mojom::blink::ManifestPtr& manifest,
   if (IsDefaultManifest(*manifest, document_url)) {
     return;
   }
-
-  base::UmaHistogramBoolean("Manifest.HasProperty.name",
-                            !manifest->name.empty());
-  base::UmaHistogramBoolean("Manifest.HasProperty.short_name",
-                            !manifest->short_name.empty());
-  base::UmaHistogramBoolean("Manifest.HasProperty.description",
-                            !manifest->description.empty());
-  base::UmaHistogramBoolean("Manifest.HasProperty.start_url",
-                            !manifest->start_url.IsEmpty());
-  base::UmaHistogramBoolean(
-      "Manifest.HasProperty.display",
-      manifest->display != blink::mojom::DisplayMode::kUndefined);
-  base::UmaHistogramBoolean(
-      "Manifest.HasProperty.orientation",
-      manifest->orientation !=
-          device::mojom::blink::ScreenOrientationLockType::DEFAULT);
-  base::UmaHistogramBoolean("Manifest.HasProperty.icons",
-                            !manifest->icons.empty());
-  base::UmaHistogramBoolean("Manifest.HasProperty.screenshots",
-                            !manifest->screenshots.empty());
-  base::UmaHistogramBoolean("Manifest.HasProperty.share_target",
-                            manifest->share_target.get());
-  base::UmaHistogramBoolean("Manifest.HasProperty.protocol_handlers",
-                            !manifest->protocol_handlers.empty());
-  base::UmaHistogramBoolean("Manifest.HasProperty.gcm_sender_id",
-                            !manifest->gcm_sender_id.empty());
 }
 
 // Returns a liburlpattern::Part list obtained from running
@@ -477,7 +448,6 @@ bool ManifestParser::Parse() {
   }
 
   ParseSucceeded(manifest_, document_url_);
-  base::UmaHistogramEnumeration(kUMAIdParseResult, id_parse_result);
 
   return has_comments;
 }

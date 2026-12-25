@@ -33,8 +33,6 @@
 #include <memory>
 
 #include "base/check_is_test.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/trace_event/trace_id_helper.h"
 #include "base/trace_event/typed_macros.h"
 #include "base/types/pass_key.h"
@@ -300,7 +298,6 @@ void DedicatedWorkerGlobalScope::FetchAndRunClassicScript(
               "script_url", script_url);
   TRACE_EVENT_BEGIN("blink.worker", "DedicatedWorkerGlobalScope Fetch",
                     perfetto::Track::FromPointer(this));
-  fetch_classic_script_start_time_ = base::TimeTicks::Now();
 
   // TODO(crbug.com/1177199): SetPolicyContainer once we passed down policy
   // container from DedicatedWorkerHost
@@ -446,9 +443,6 @@ void DedicatedWorkerGlobalScope::DidFetchClassicScript(
   TRACE_EVENT("blink.worker",
               "DedicatedWorkerGlobalScope::DidFetchClassicScript");
   TRACE_EVENT_END("blink.worker", perfetto::Track::FromPointer(this));
-  base::UmaHistogramTimes(
-      "Worker.TopLevelScript.FetchClassicScriptTime",
-      base::TimeTicks::Now() - fetch_classic_script_start_time_);
 
   // Step 12. "If the algorithm asynchronously completes with null, then:"
   if (classic_script_loader->Failed()) {
@@ -561,7 +555,6 @@ void DedicatedWorkerGlobalScope::EvictFromBackForwardCache(
     // for the document?
     return;
   }
-  UMA_HISTOGRAM_ENUMERATION("BackForwardCache.Eviction.Renderer", reason);
   // This implementation shouldn't be called for JavaScript execution. Since we
   // capture source location only when the eviction reason is JavaScript
   // execution, `source_location` should always be null here.
@@ -599,9 +592,6 @@ void DedicatedWorkerGlobalScope::WorkerScriptFetchFinished(
     Script& worker_script,
     std::optional<v8_inspector::V8StackTraceId> stack_id) {
   CHECK(!dedicated_worker_start_time_.is_null());
-  base::UmaHistogramTimes(
-      "Worker.TopLevelScript.StartToWorkerScriptFetchFinishedTime",
-      base::TimeTicks::Now() - dedicated_worker_start_time_);
   WorkerGlobalScope::WorkerScriptFetchFinished(worker_script, stack_id);
 }
 

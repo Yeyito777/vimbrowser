@@ -13,8 +13,6 @@
 #include "base/logging.h"
 #include "base/memory/shared_memory_mapping.h"
 #include "base/memory/unsafe_shared_memory_region.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/sequence_checker.h"
 #include "base/task/bind_post_task.h"
@@ -147,9 +145,7 @@ void VaapiJpegEncodeAccelerator::Encoder::Initialize(
 
   vaapi_wrapper_ =
       VaapiWrapper::Create(
-          VaapiWrapper::kEncodeConstantBitrate, VAProfileJPEGBaseline,
-          base::BindRepeating(&ReportVaapiErrorToUMA,
-                              "Media.VaapiJpegEncodeAccelerator.VAAPIError"))
+          VaapiWrapper::kEncodeConstantBitrate, VAProfileJPEGBaseline)
           .value_or(nullptr);
   if (!vaapi_wrapper_) {
     VLOGF(1) << "Failed initializing VAAPI";
@@ -159,10 +155,7 @@ void VaapiJpegEncodeAccelerator::Encoder::Initialize(
 
   vpp_vaapi_wrapper_ =
       VaapiWrapper::Create(
-          VaapiWrapper::kVideoProcess, VAProfileNone,
-          base::BindRepeating(
-              &ReportVaapiErrorToUMA,
-              "Media.VaapiJpegEncodeAccelerator.Vpp.VAAPIError"))
+          VaapiWrapper::kVideoProcess, VAProfileNone)
           .value_or(nullptr);
   if (!vpp_vaapi_wrapper_) {
     VLOGF(1) << "Failed initializing VAAPI wrapper for VPP";

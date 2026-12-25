@@ -10,7 +10,6 @@
 
 #include "base/location.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/thread_checker.h"
@@ -54,10 +53,6 @@ constexpr base::TimeDelta kPowerMeasurementTimeConstant =
 
 // Time in seconds between two successive measurements of audio power levels.
 constexpr base::TimeDelta kPowerMonitorLogInterval = base::Seconds(15);
-
-// Used for UMA histograms.
-const int kRenderTimeHistogramMinMicroseconds = 100;
-const int kRenderTimeHistogramMaxMicroseconds = 1 * 1000 * 1000;  // 1 second
 
 const char* OutputDeviceStatusToString(media::OutputDeviceStatus status) {
   switch (status) {
@@ -319,8 +314,6 @@ bool WebRtcAudioRenderer::Initialize(WebRtcAudioRendererSource* source) {
 
   media::OutputDeviceStatus sink_status =
       sink_->GetOutputDeviceInfo().device_status();
-  UMA_HISTOGRAM_ENUMERATION("Media.Audio.WebRTCAudioRenderer.DeviceStatus",
-                            sink_status, media::OUTPUT_DEVICE_STATUS_MAX + 1);
   SendLogMessage(
       UNSAFE_TODO(String::Format("%s => (sink device_status=%s)", __func__,
                                  OutputDeviceStatusToString(sink_status))));
@@ -471,11 +464,6 @@ void WebRtcAudioRenderer::Stop() {
   // not before this function has returned.
   // If |max_render_time_| is zero, no render call has been made.
   if (!max_render_time_.is_zero()) {
-    UMA_HISTOGRAM_CUSTOM_COUNTS(
-        "Media.Audio.Render.GetSourceDataTimeMax.WebRTC",
-        static_cast<int>(max_render_time_.InMicroseconds()),
-        kRenderTimeHistogramMinMicroseconds,
-        kRenderTimeHistogramMaxMicroseconds, 50);
     SendLogMessage(String::Format("%s => (max_render_time=%.3f ms)", __func__,
                                   max_render_time_.InMillisecondsF()));
     max_render_time_ = base::TimeDelta();
@@ -540,9 +528,6 @@ void WebRtcAudioRenderer::SwitchOutputDevice(
           WebAudioDeviceSourceType::kWebRtc, web_frame, sink_params);
   media::OutputDeviceStatus status =
       new_sink->GetOutputDeviceInfo().device_status();
-  UMA_HISTOGRAM_ENUMERATION(
-      "Media.Audio.WebRTCAudioRenderer.SwitchDeviceStatus", status,
-      media::OUTPUT_DEVICE_STATUS_MAX + 1);
   SendLogMessage(
       UNSAFE_TODO(String::Format("%s => (sink device_status=%s)", __func__,
                                  OutputDeviceStatusToString(status))));
@@ -647,10 +632,6 @@ void WebRtcAudioRenderer::SourceCallback(int fifo_frame_delay,
   // value. Don't do this for low resolution clocks to not skew data.
   if (base::TimeTicks::IsHighResolution()) {
     base::TimeDelta elapsed = base::TimeTicks::Now() - start_time;
-    UMA_HISTOGRAM_CUSTOM_COUNTS("Media.Audio.Render.GetSourceDataTime.WebRTC",
-                                static_cast<int>(elapsed.InMicroseconds()),
-                                kRenderTimeHistogramMinMicroseconds,
-                                kRenderTimeHistogramMaxMicroseconds, 50);
 
     if (elapsed > max_render_time_)
       max_render_time_ = elapsed;
@@ -815,15 +796,6 @@ void WebRtcAudioRenderer::PrepareSink() {
     sample_rate = 48000;
   }
   DVLOG(1) << "WebRtcAudioRenderer::PrepareSink sample_rate " << sample_rate;
-
-  media::AudioSampleRate asr;
-  if (media::ToAudioSampleRate(sample_rate, &asr)) {
-    UMA_HISTOGRAM_ENUMERATION("WebRTC.AudioOutputSampleRate", asr,
-                              media::kAudioSampleRateMax + 1);
-  } else {
-    UMA_HISTOGRAM_COUNTS_1M("WebRTC.AudioOutputSampleRateUnexpected",
-                            sample_rate);
-  }
 
   // Calculate the frames per buffer for the source, i.e. the WebRTC client. We
   // use 10 ms of data since the WebRTC client only supports multiples of 10 ms

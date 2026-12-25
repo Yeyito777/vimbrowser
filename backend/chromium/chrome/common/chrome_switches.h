@@ -110,7 +110,6 @@ extern const char kHelpShort[];
 #endif
 
 #if BUILDFLAG(IS_MAC)
-extern const char kMetricsClientID[];
 extern const char kRelauncherProcess[];
 #endif  // BUILDFLAG(IS_MAC)
 

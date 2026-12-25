@@ -655,8 +655,6 @@ std::string RedactionTool::RedactAndKeepSelected(
   base::AssertLongCPUWorkAllowed();
 
   RedactionToolCaller caller = GetCaller(location);
-  metrics_recorder_->RecordRedactionToolCallerHistogram(caller);
-  const base::TimeTicks redaction_start = base::TimeTicks::Now();
 
   // Copy |input| so we can modify it.
   std::string redacted = input;
@@ -691,9 +689,6 @@ std::string RedactionTool::RedactAndKeepSelected(
   if (pii_types_to_keep.find(PIIType::kIBAN) == pii_types_to_keep.end()) {
     redacted = RedactIbans(std::move(redacted), nullptr);
   }
-
-  metrics_recorder_->RecordTimeSpentRedactingHistogram(base::TimeTicks::Now() -
-                                                       redaction_start);
 
   return redacted;
 }
@@ -761,7 +756,6 @@ std::string RedactionTool::RedactMACAddresses(
     }
     result.append(skipped);
     result += replacement_mac;
-    metrics_recorder_->RecordPIIRedactedHistogram(PIIType::kMACAddress);
   }
 
   result.append(text);
@@ -818,8 +812,6 @@ std::string RedactionTool::RedactHashes(
     }
 
     result += replacement_hash;
-
-    metrics_recorder_->RecordPIIRedactedHistogram(PIIType::kStableIdentifier);
   }
 
   result.append(text);
@@ -862,23 +854,17 @@ std::string RedactionTool::RedactCreditCardNumbers(
   while (FindAndConsumeAndGetSkipped(&text, *cc_re, &skipped, &sequence,
                                      &post_sequence)) {
     result.append(skipped);
-    metrics_recorder_->RecordCreditCardRedactionHistogram(
-        CreditCardDetection::kRegexMatch);
 
     // Timestamps in ms have a surprisingly high number of false positives.
     // Also log entries but those usually only match if there are several spaces
     // tying unrelated numbers together.
     if (post_sequence.find("ms") != std::string_view::npos) {
-      metrics_recorder_->RecordCreditCardRedactionHistogram(
-          CreditCardDetection::kTimestamp);
       result.append(sequence);
       result.append(post_sequence);
       continue;
     }
 
     if (HasRepeatedChar(sequence, ' ') || HasRepeatedChar(sequence, '-')) {
-      metrics_recorder_->RecordCreditCardRedactionHistogram(
-          CreditCardDetection::kRepeatedChars);
       result.append(sequence);
       result.append(post_sequence);
       continue;
@@ -892,23 +878,17 @@ std::string RedactionTool::RedactCreditCardNumbers(
     if (cc_it != credit_cards_.cend()) {
       result += cc_it->second;
       result.append(post_sequence);
-      metrics_recorder_->RecordCreditCardRedactionHistogram(
-          CreditCardDetection::kValidated);
-      metrics_recorder_->RecordPIIRedactedHistogram(PIIType::kCreditCard);
       continue;
     }
 
     const bool only_zeros =
         stripped_number.find_first_not_of(u'0', 0) == std::u16string::npos;
     if (!only_zeros && IsValidCreditCardNumber(stripped_number)) {
-      metrics_recorder_->RecordCreditCardRedactionHistogram(
-          CreditCardDetection::kValidated);
       const auto& [it, success] = credit_cards_.emplace(
           u8number,
           base::StrCat({"(CREDITCARD: ",
                         base::NumberToString(credit_cards_.size() + 1), ")"}));
       if (redact_credit_cards_) {
-        metrics_recorder_->RecordPIIRedactedHistogram(PIIType::kCreditCard);
         result += it->second;
       } else {
         result.append(sequence);
@@ -917,8 +897,6 @@ std::string RedactionTool::RedactCreditCardNumbers(
         (*detected)[PIIType::kCreditCard].insert(it->first);
       }
     } else {
-      metrics_recorder_->RecordCreditCardRedactionHistogram(
-          CreditCardDetection::kDoesntValidate);
       result.append(sequence);
     }
     result.append(post_sequence);
@@ -966,7 +944,6 @@ std::string RedactionTool::RedactIbans(
         previous_iban != ibans_.end()) {
       result += previous_iban->second;
       result.append(post_separating_char);
-      metrics_recorder_->RecordPIIRedactedHistogram(PIIType::kIBAN);
       continue;
     }
 
@@ -1032,8 +1009,6 @@ std::string RedactionTool::RedactIbans(
     if (detected != nullptr) {
       (*detected)[PIIType::kIBAN].insert(it->first);
     }
-
-    metrics_recorder_->RecordPIIRedactedHistogram(PIIType::kIBAN);
   }
 
   result.append(text);
@@ -1184,7 +1159,6 @@ std::string RedactionTool::RedactCustomPatternWithContext(
     result.append(pre_matched_id);
     result += replacement_id;
     result.append(post_matched_id);
-    metrics_recorder_->RecordPIIRedactedHistogram(pattern.pii_type);
   }
   result.append(text);
 
@@ -1273,7 +1247,6 @@ std::string RedactionTool::RedactCustomPatternWithoutContext(
     if (const auto previous_replacement =
             identifier_space->find(matched_id_as_string);
         previous_replacement != identifier_space->end()) {
-      metrics_recorder_->RecordPIIRedactedHistogram(pattern.pii_type);
       result.append(previous_replacement->second);
       continue;
     }
@@ -1298,7 +1271,6 @@ std::string RedactionTool::RedactCustomPatternWithoutContext(
     }
 
     result += redacted_pair->second;
-    metrics_recorder_->RecordPIIRedactedHistogram(pattern.pii_type);
   }
   result.append(text);
 

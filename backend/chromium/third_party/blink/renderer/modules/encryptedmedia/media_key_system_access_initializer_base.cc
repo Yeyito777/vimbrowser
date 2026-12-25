@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/modules/encryptedmedia/media_key_system_access_initializer_base.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "media/base/eme_constants.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_media_key_system_media_capability.h"
@@ -168,12 +167,10 @@ void MediaKeySystemAccessInitializerBase::GenerateWarningAndReportMetrics()
   if (KeySystem() != kWidevineKeySystem)
     return;
 
-  bool has_video_capabilities = false;
   bool has_empty_robustness = false;
 
   for (const auto& config : supported_configurations_) {
     for (const auto& capability : config.video_capabilities) {
-      has_video_capabilities = true;
       if (capability.robustness.IsEmpty()) {
         has_empty_robustness = true;
       }
@@ -184,12 +181,6 @@ void MediaKeySystemAccessInitializerBase::GenerateWarningAndReportMetrics()
 
     if (has_empty_robustness)
       break;
-  }
-
-  if (has_video_capabilities) {
-    base::UmaHistogramBoolean(
-        "Media.EME.Widevine.VideoCapability.HasEmptyRobustness",
-        has_empty_robustness);
   }
 
   if (has_empty_robustness) {

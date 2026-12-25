@@ -10,7 +10,6 @@
 
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "chrome/browser/ui/views/mahi/mahi_menu_constants.h"
 #include "chromeos/components/mahi/public/cpp/mahi_util.h"
 #include "chromeos/components/mahi/public/cpp/mahi_web_contents_manager.h"
@@ -85,9 +84,6 @@ class MahiCondensedMenuButton : public views::LabelButton {
         /*question=*/std::u16string(),
         /*mahi_menu_bounds=*/
         parent() ? parent()->GetBoundsInScreen() : gfx::Rect());
-
-    base::UmaHistogramEnumeration(kMahiContextMenuButtonClickHistogram,
-                                  MahiMenuButton::kCondensedMenuButton);
   }
 
   void SetBackgroundHighlighted(bool background_highlighted) {

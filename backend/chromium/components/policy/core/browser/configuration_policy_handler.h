@@ -505,10 +505,6 @@ class POLICY_EXPORT SimpleJsonStringSchemaValidatingPolicyHandler
                           PolicyErrorMap* errors,
                           int index);
 
-  // Record to UMA that this policy failed validation due to an error in one or
-  // more embedded JSON strings - either unparsable, or didn't match the schema.
-  void RecordJsonError();
-
   // Returns true if the schema root is a list.
   bool IsListSchema() const;
 

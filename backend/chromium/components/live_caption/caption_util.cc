@@ -8,7 +8,6 @@
 
 #include "base/command_line.h"
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
@@ -20,16 +19,6 @@
 #include "ui/native_theme/caption_style.h"
 
 namespace {
-
-// Returns whether the style is default or not. If the user has changed any of
-// the captions settings from the default value, that is an interesting metric
-// to observe.
-bool IsDefaultStyle(std::optional<ui::CaptionStyle> style) {
-  return (style.has_value() && style->text_size.empty() &&
-          style->font_family.empty() && style->text_color.empty() &&
-          style->background_color.empty() && style->text_shadow.empty());
-}
-
 // Adds !important to all captions styles. They should always override any
 // styles added by the video author or by a user stylesheet. This is because in
 // Chrome, there is an option to turn off captions styles, so any time the
@@ -97,20 +86,11 @@ std::optional<ui::CaptionStyle> GetCaptionStyleFromUserSettings(
   // Apply system caption style.
   if (!style) {
     style = ui::CaptionStyle::FromSystemSettings();
-    if (record_metrics && style.has_value()) {
-      base::UmaHistogramBoolean(
-          "Accessibility.CaptionSettingsLoadedFromSystemSettings",
-          !IsDefaultStyle(style));
-    }
   }
 
   // Apply caption style from preferences if system caption style is undefined.
   if (!style) {
     style = GetCaptionStyleFromPrefs(prefs);
-    if (record_metrics && style.has_value()) {
-      base::UmaHistogramBoolean("Accessibility.CaptionSettingsLoadedFromPrefs",
-                                !IsDefaultStyle(style));
-    }
   }
 
   return style;

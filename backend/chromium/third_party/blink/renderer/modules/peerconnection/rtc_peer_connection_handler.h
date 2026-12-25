@@ -292,9 +292,6 @@ class MODULES_EXPORT RTCPeerConnectionHandler {
     bool rtcp_mux = false;
   };
 
-  void ReportFirstSessionDescriptions(const FirstSessionDescription& local,
-                                      const FirstSessionDescription& remote);
-
   void AddTransceiverWithTrackOnSignalingThread(
       webrtc::MediaStreamTrackInterface* webrtc_track,
       webrtc::RtpTransceiverInit init,

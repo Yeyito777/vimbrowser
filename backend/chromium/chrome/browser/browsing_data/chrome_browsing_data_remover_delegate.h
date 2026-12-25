@@ -124,10 +124,6 @@ class ChromeBrowsingDataRemoverDelegate
   };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/history/enums.xml:ChromeBrowsingDataRemoverTasks)
 
-  // Returns the suffix for the
-  // History.ClearBrowsingData.Duration.ChromeTask.{Task} histogram
-  const char* GetHistogramSuffix(TracingDataType task);
-
   // Called by CreateTaskCompletionClosure().
   void OnTaskStarted(TracingDataType data_type);
 
@@ -155,9 +151,6 @@ class ChromeBrowsingDataRemoverDelegate
   base::OnceClosure CreateTaskCompletionClosureForMojo(
       TracingDataType data_type);
 
-  // Records unfinished tasks from |pending_sub_tasks_| after a delay.
-  void RecordUnfinishedSubTasks();
-
   // A helper method that checks if time period is for "all time".
   bool IsForAllTime() const;
 
@@ -183,9 +176,6 @@ class ChromeBrowsingDataRemoverDelegate
 
   uint64_t failed_data_types_ = 0;
 
-  // Fires after some time to track slow tasks. Cancelled when all tasks
-  // are finished.
-  base::CancelableOnceClosure slow_pending_tasks_closure_;
 
   // Used if we need to clear history.
   base::CancelableTaskTracker history_task_tracker_;

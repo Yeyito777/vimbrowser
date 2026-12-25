@@ -8,7 +8,6 @@
 #include <cinttypes>
 #include <limits>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/to_string.h"
 #include "base/trace_event/common/trace_event_common.h"
 #include "base/trace_event/trace_event.h"
@@ -494,9 +493,6 @@ void AudioEncoder::ProcessConfigure(Request* request) {
     if (!status.is_ok()) {
       self->HandleError(
           self->MakeOperationError("Encoding error.", std::move(status)));
-    } else {
-      base::UmaHistogramEnumeration("Blink.WebCodecs.AudioEncoder.Codec",
-                                    codec);
     }
 
     req->EndTracing();

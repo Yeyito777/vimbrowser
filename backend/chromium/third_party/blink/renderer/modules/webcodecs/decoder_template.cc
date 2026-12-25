@@ -11,7 +11,6 @@
 #include "base/atomic_sequence_num.h"
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/trace_event/trace_event.h"
 #include "media/base/decoder_status.h"
 #include "media/base/media_switches.h"
@@ -98,12 +97,6 @@ DecoderTemplate<Traits>::DecoderTemplate(ScriptState* script_state,
 template <typename Traits>
 DecoderTemplate<Traits>::~DecoderTemplate() {
   DVLOG(1) << __func__;
-  base::UmaHistogramSparse(
-      UNSAFE_TODO(
-          String::Format("Blink.WebCodecs.%s.FinalStatus", Traits::GetName()))
-          .Ascii()
-          .c_str(),
-      static_cast<int>(logger_->status_code()));
 }
 
 template <typename Traits>

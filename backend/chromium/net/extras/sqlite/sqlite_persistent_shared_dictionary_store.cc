@@ -10,9 +10,7 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/files/file_path.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/pickle.h"
-#include "base/strings/strcat.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/types/expected_macros.h"
 #include "net/base/network_isolation_key.h"
@@ -27,8 +25,6 @@ namespace net {
 namespace {
 
 constexpr char kHistogramTag[] = "SharedDictionary";
-
-constexpr char kHistogramPrefix[] = "Net.SharedDictionaryStore.";
 
 constexpr char kTableName[] = "dictionaries";
 
@@ -160,23 +156,6 @@ base::OnceCallback<void(ResultType)> WrapCallbackWithWeakPtrCheck(
       std::move(weak_ptr), std::move(callback));
 }
 
-void RecordErrorHistogram(const char* method_name,
-                          SQLitePersistentSharedDictionaryStore::Error error) {
-  base::UmaHistogramEnumeration(
-      base::StrCat({kHistogramPrefix, method_name, ".Error"}), error);
-}
-
-template <typename ResultType>
-void RecordErrorHistogram(
-    const char* method_name,
-    base::expected<ResultType, SQLitePersistentSharedDictionaryStore::Error>
-        result) {
-  RecordErrorHistogram(method_name,
-                       result.has_value()
-                           ? SQLitePersistentSharedDictionaryStore::Error::kOk
-                           : result.error());
-}
-
 }  // namespace
 
 SQLitePersistentSharedDictionaryStore::RegisterDictionaryResult::
@@ -237,7 +216,6 @@ class SQLitePersistentSharedDictionaryStore::Backend
                base::OnceCallback<void(ResultType)> callback,                 \
                Args&&... args) {                                              \
               auto result = backend->Name##Impl(std::forward<Args>(args)...); \
-              RecordErrorHistogram(#Name, result);                            \
               backend->PostClientTask(                                        \
                   FROM_HERE,                                                  \
                   base::BindOnce(std::move(callback), std::move(result)));    \
@@ -667,13 +645,6 @@ SQLitePersistentSharedDictionaryStore::Backend::
                    GetDictionarySizePerSite(top_frame_site));
   ASSIGN_OR_RETURN(uint64_t count_per_site,
                    GetDictionaryCountPerSite(top_frame_site));
-
-  base::UmaHistogramMemoryKB(
-      base::StrCat({kHistogramPrefix, "DictionarySizeKBPerSiteWhenAdded"}),
-      size_per_site);
-  base::UmaHistogramCounts1000(
-      base::StrCat({kHistogramPrefix, "DictionaryCountPerSiteWhenAdded"}),
-      count_per_site);
 
   if ((max_size_per_site == 0 || size_per_site <= max_size_per_site) &&
       count_per_site <= max_count_per_site) {

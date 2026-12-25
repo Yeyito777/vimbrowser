@@ -119,12 +119,6 @@ class PLATFORM_EXPORT ImageFrameGenerator final
       SkYUVAPixmapInfo* info);
 
  private:
-  // Used in UMA histogram, please do not remove or re-order entries.
-  enum class DecodeTimesType {
-    kRequestByAtLeastOneClient = 0,
-    kRequestByMoreThanOneClient = 1,
-    kMaxValue = kRequestByMoreThanOneClient,
-  };
 
   class ClientAutoLock {
     STACK_ALLOCATED();

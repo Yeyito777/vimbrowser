@@ -24,7 +24,6 @@ specific_include_rules = {
     "+components/content_settings",
     "+components/dom_distiller",
     "+components/language",
-    "+components/metrics",
     "+components/ntp_tiles",
     "+components/omnibox",
     "+components/password_manager",

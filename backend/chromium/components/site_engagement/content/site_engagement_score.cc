@@ -20,7 +20,7 @@
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
 #include "components/site_engagement/content/engagement_type.h"
-#include "components/site_engagement/content/site_engagement_metrics.h"
+#include "components/site_engagement/core/mojom/site_engagement_details.mojom.h"
 #include "third_party/blink/public/mojom/site_engagement/site_engagement.mojom.h"
 
 namespace site_engagement {
@@ -217,8 +217,6 @@ void SiteEngagementScore::AddPoints(double points) {
   if (points_added_today_ == 0) {
     // Award bonus engagement for the first engagement of the day for a site.
     points += GetFirstDailyEngagementPoints();
-    SiteEngagementMetrics::RecordEngagement(
-        EngagementType::kFirstDailyEngagement);
   }
 
   double to_add = std::min(kMaxPoints - raw_score_,

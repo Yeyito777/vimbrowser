@@ -794,10 +794,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
 
   std::unique_ptr<DownloadJob> job_;
 
-  // Value of |received_bytes_| at the time the download was interrupted with
-  // CONTENT_LENGTH_MISMATCH.
-  int64_t received_bytes_at_length_mismatch_ = -1;
-
   // Check whether the download item is updating its observers.
   bool is_updating_observers_;
 

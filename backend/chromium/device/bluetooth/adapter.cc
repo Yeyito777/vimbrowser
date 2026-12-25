@@ -12,7 +12,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "build/build_config.h"
 #include "device/bluetooth/advertisement.h"
 #include "device/bluetooth/bluetooth_local_gatt_service.h"
@@ -38,9 +37,6 @@ namespace {
 
 const char kMojoReceivingPipeError[] = "Failed to create receiving DataPipe.";
 const char kMojoSendingPipeError[] = "Failed to create sending DataPipe.";
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
-const char kCannotConnectToDeviceError[] = "Cannot connect to device.";
-#endif
 
 }  // namespace
 
@@ -65,17 +61,6 @@ Adapter::Adapter(scoped_refptr<device::BluetoothAdapter> adapter)
 }
 
 Adapter::~Adapter() {
-  for (auto& entry : connect_to_service_request_map_) {
-    base::UmaHistogramMediumTimes(
-        "Bluetooth.Mojo.PendingConnectAtShutdown."
-        "DurationWaiting",
-        base::Time::Now() - entry.second->time_requested);
-  }
-  base::UmaHistogramCounts100(
-      "Bluetooth.Mojo.PendingConnectAtShutdown."
-      "NumberOfServiceDiscoveriesInProgress",
-      connect_to_service_requests_pending_discovery_.size());
-
   adapter_->RemoveObserver(this);
   adapter_ = nullptr;
 }
@@ -563,11 +548,6 @@ void Adapter::OnConnectToService(
   connect_to_service_result->send_stream = std::move(send_pipe_producer_handle);
   ExecuteConnectToServiceCallback(request_id,
                                   std::move(connect_to_service_result));
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
-  RecordConnectToServiceInsecurelyResult(
-      ConnectToServiceInsecurelyResult::kSuccess);
-#endif
 }
 
 void Adapter::OnConnectToServiceError(int request_id,
@@ -578,21 +558,6 @@ void Adapter::OnConnectToServiceError(int request_id,
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
   std::optional<ConnectToServiceInsecurelyResult> result =
       ExtractResultFromErrorString(message);
-  if (result) {
-    RecordConnectToServiceInsecurelyResult(*result);
-  } else if (message == kMojoSendingPipeError) {
-    RecordConnectToServiceInsecurelyResult(
-        ConnectToServiceInsecurelyResult::kMojoSendingPipeError);
-  } else if (message == kMojoReceivingPipeError) {
-    RecordConnectToServiceInsecurelyResult(
-        ConnectToServiceInsecurelyResult::kMojoReceivingPipeError);
-  } else if (message == kCannotConnectToDeviceError) {
-    RecordConnectToServiceInsecurelyResult(
-        ConnectToServiceInsecurelyResult::kCouldNotConnectError);
-  } else {
-    RecordConnectToServiceInsecurelyResult(
-        ConnectToServiceInsecurelyResult::kUnknownError);
-  }
 #endif
 }
 
@@ -603,10 +568,6 @@ void Adapter::OnConnectToServiceInsecurelyError(
   auto it = connect_to_service_request_map_.find(request_id);
   if (it == connect_to_service_request_map_.end()) {
     DLOG(WARNING) << "Request ID not found, possibly already removed?";
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
-    RecordConnectToServiceInsecurelyResult(
-        ConnectToServiceInsecurelyResult::kDoesNotExistError);
-#endif
     return;
   }
 

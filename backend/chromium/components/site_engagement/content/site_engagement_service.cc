@@ -30,7 +30,6 @@
 #include "components/prefs/pref_service.h"
 #include "components/security_interstitials/content/security_interstitial_tab_helper.h"
 #include "components/site_engagement/content/engagement_type.h"
-#include "components/site_engagement/content/site_engagement_metrics.h"
 #include "components/site_engagement/content/site_engagement_observer.h"
 #include "components/site_engagement/content/site_engagement_score.h"
 #include "components/site_engagement/core/pref_names.h"
@@ -57,7 +56,7 @@ bool g_updated_from_variations = false;
 SiteEngagementService::ServiceProvider* g_service_provider = nullptr;
 
 // Length of time between metrics logging.
-const int kMetricsIntervalInMinutes = 60;
+const int kStaleCheckIntervalInMinutes = 60;
 
 // A clock that keeps showing the time it was constructed with.
 class StoppedClock : public base::Clock {
@@ -429,66 +428,18 @@ void SiteEngagementService::CleanupEngagementScores(
     SetLastEngagementTime(new_last_engagement_time);
 }
 
-void SiteEngagementService::MaybeRecordMetrics() {
+void SiteEngagementService::MaybeCleanupStaleScores() {
   base::Time now = clock_->Now();
   if (browser_context_->IsOffTheRecord() ||
-      (!last_metrics_time_.is_null() &&
-       (now - last_metrics_time_).InMinutes() < kMetricsIntervalInMinutes)) {
+      (!last_stale_check_time_.is_null() &&
+       (now - last_stale_check_time_).InMinutes() < kStaleCheckIntervalInMinutes)) {
     return;
   }
 
-  // Clean up engagement first before retrieving scores.
   if (IsLastEngagementStale())
     CleanupEngagementScores(true);
 
-  last_metrics_time_ = now;
-
-  // Retrieve details on a background thread as this is expensive. We may end up
-  // with minor data inconsistency but this doesn't really matter for metrics
-  // purposes.
-  //
-  // The BrowserContext and its KeyedServices are normally destroyed before the
-  // ThreadPool shuts down background threads, so the task needs to hold a
-  // strong reference to HostContentSettingsMap (which supports outliving the
-  // browser context), and needs to avoid using any members of
-  // SiteEngagementService (which does not). See https://crbug.com/900022.
-  base::ThreadPool::PostTaskAndReplyWithResult(
-      FROM_HERE,
-      {base::TaskPriority::BEST_EFFORT,
-       base::TaskShutdownBehavior::SKIP_ON_SHUTDOWN},
-      base::BindOnce(&GetAllDetailsInBackground, now,
-                     base::WrapRefCounted(
-                         permissions::PermissionsClient::Get()->GetSettingsMap(
-                             browser_context_)),
-                     URLSets::HTTP, blink::mojom::EngagementLevel::NONE),
-      base::BindOnce(&SiteEngagementService::RecordMetrics,
-                     weak_factory_.GetWeakPtr()));
-}
-
-void SiteEngagementService::RecordMetrics(
-    std::vector<mojom::SiteEngagementDetails> details) {
-  TRACE_EVENT0("navigation", "SiteEngagementService::RecordMetrics");
-  std::sort(details.begin(), details.end(),
-            [](const mojom::SiteEngagementDetails& lhs,
-               const mojom::SiteEngagementDetails& rhs) {
-              return lhs.total_score < rhs.total_score;
-            });
-
-  int total_origins = details.size();
-
-  double total_engagement = 0;
-  for (const auto& detail : details) {
-    total_engagement += detail.total_score;
-  }
-
-  double mean_engagement =
-      (total_origins == 0 ? 0 : total_engagement / total_origins);
-
-  SiteEngagementMetrics::RecordTotalOriginsEngaged(total_origins);
-  SiteEngagementMetrics::RecordMeanEngagement(mean_engagement);
-  SiteEngagementMetrics::RecordMedianEngagement(
-      GetMedianEngagementFromSortedDetails(details));
-  SiteEngagementMetrics::RecordEngagementScores(details);
+  last_stale_check_time_ = now;
 }
 
 bool SiteEngagementService::ShouldRecordEngagement(const GURL& url) const {
@@ -525,21 +476,6 @@ base::TimeDelta SiteEngagementService::GetStalePeriod() const {
              SiteEngagementScore::GetLastEngagementGracePeriodInHours());
 }
 
-double SiteEngagementService::GetMedianEngagementFromSortedDetails(
-    const std::vector<mojom::SiteEngagementDetails>& details) const {
-  if (details.empty())
-    return 0;
-
-  // Calculate the median as the middle value of the sorted engagement scores
-  // if there are an odd number of scores, or the average of the two middle
-  // scores otherwise.
-  size_t mid = details.size() / 2;
-  if (details.size() % 2 == 1)
-    return details[mid].total_score;
-  else
-    return (details[mid - 1].total_score + details[mid].total_score) / 2;
-}
-
 void SiteEngagementService::HandleMediaPlaying(
     content::WebContents* web_contents,
     bool is_hidden) {
@@ -551,7 +487,7 @@ void SiteEngagementService::HandleMediaPlaying(
   AddPoints(url, is_hidden ? SiteEngagementScore::GetHiddenMediaPoints()
                            : SiteEngagementScore::GetVisibleMediaPoints());
 
-  MaybeRecordMetrics();
+  MaybeCleanupStaleScores();
   OnEngagementEvent(
       web_contents, url,
       is_hidden ? EngagementType::kMediaHidden : EngagementType::kMediaVisible,
@@ -567,7 +503,7 @@ void SiteEngagementService::HandleNavigation(content::WebContents* web_contents,
   double old_score = GetScore(url);
   AddPoints(url, SiteEngagementScore::GetNavigationPoints());
 
-  MaybeRecordMetrics();
+  MaybeCleanupStaleScores();
   OnEngagementEvent(web_contents, url, EngagementType::kNavigation, old_score);
 }
 
@@ -587,7 +523,7 @@ void SiteEngagementService::HandleUserInput(content::WebContents* web_contents,
   double old_score = GetScore(url);
   AddPoints(url, SiteEngagementScore::GetUserInputPoints());
 
-  MaybeRecordMetrics();
+  MaybeCleanupStaleScores();
   OnEngagementEvent(web_contents, url, type, old_score);
 }
 
@@ -597,8 +533,6 @@ void SiteEngagementService::OnEngagementEvent(
     EngagementType type,
     double old_score,
     const std::optional<webapps::AppId>& app_id_override) {
-  SiteEngagementMetrics::RecordEngagement(type);
-
   double score = GetScore(url);
   for (SiteEngagementObserver& observer : observer_list_)
     observer.OnEngagementEvent(web_contents, url, score, old_score, type,

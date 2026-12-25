@@ -27,7 +27,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_span.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/token.h"
@@ -771,7 +770,6 @@ void VideoCaptureImpl::OnStateChanged(
     for (const auto& client : clients_)
       client.second.state_update_cb.Run(state_);
     clients_.clear();
-    RecordStartOutcomeUMA(result->get_error_code());
     return;
   }
 
@@ -787,7 +785,6 @@ void VideoCaptureImpl::OnStateChanged(
       // a frame refresh to start the video call with.
       // Capture device will make a decision if it should refresh a frame.
       RequestRefreshFrame();
-      RecordStartOutcomeUMA(media::VideoCaptureError::kNone);
       break;
     case media::mojom::VideoCaptureState::STOPPED:
       OnLog("VideoCaptureImpl changing state to VIDEO_CAPTURE_STATE_STOPPED");
@@ -1046,8 +1043,6 @@ void VideoCaptureImpl::StartCaptureInternal() {
   startup_timeout_.Start(FROM_HERE, kCaptureStartTimeout,
                          base::BindOnce(&VideoCaptureImpl::OnStartTimedout,
                                         base::Unretained(this)));
-  start_outcome_reported_ = false;
-  base::UmaHistogramBoolean("Media.VideoCapture.Start", true);
 
   GetVideoCaptureHost()->Start(device_id_, session_id_, params_,
                                observer_receiver_.BindNewPipeAndPassRemote());
@@ -1092,30 +1087,6 @@ media::mojom::blink::VideoCaptureHost* VideoCaptureImpl::GetVideoCaptureHost() {
   if (!video_capture_host_.is_bound())
     video_capture_host_.Bind(std::move(pending_video_capture_host_));
   return video_capture_host_.get();
-}
-
-void VideoCaptureImpl::RecordStartOutcomeUMA(
-    media::VideoCaptureError error_code) {
-  // Record the success or failure of starting only the first time we transition
-  // into such a state, not eg when resuming after pausing.
-  if (!start_outcome_reported_) {
-    VideoCaptureStartOutcome outcome;
-    switch (error_code) {
-      case media::VideoCaptureError::kNone:
-        outcome = VideoCaptureStartOutcome::kStarted;
-        break;
-      case media::VideoCaptureError::kVideoCaptureImplTimedOutOnStart:
-        outcome = VideoCaptureStartOutcome::kTimedout;
-        break;
-      default:
-        outcome = VideoCaptureStartOutcome::kFailed;
-        break;
-    }
-    base::UmaHistogramEnumeration("Media.VideoCapture.StartOutcome", outcome);
-    base::UmaHistogramEnumeration("Media.VideoCapture.StartErrorCode",
-                                  error_code);
-    start_outcome_reported_ = true;
-  }
 }
 
 // static

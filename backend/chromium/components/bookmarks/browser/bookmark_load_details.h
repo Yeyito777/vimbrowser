@@ -132,11 +132,7 @@ class BookmarkLoadDetails {
   const scoped_refptr<UrlIndex>& url_index() { return url_index_; }
   const UrlIndex* url_index() const { return url_index_.get(); }
 
-  base::TimeTicks load_start() { return load_start_; }
-
   const BookmarkNode* RootNodeForTest() const;
-
-  UserFolderLoadStats ComputeUserFolderStats() const;
 
  private:
   // Adds node to the various indices, recursing through all children as well.
@@ -165,7 +161,6 @@ class BookmarkLoadDetails {
   // circumstances, only one of them may be non-empty.
   std::string local_or_syncable_sync_metadata_str_;
   std::string account_sync_metadata_str_;
-  base::TimeTicks load_start_;
 };
 
 }  // namespace bookmarks

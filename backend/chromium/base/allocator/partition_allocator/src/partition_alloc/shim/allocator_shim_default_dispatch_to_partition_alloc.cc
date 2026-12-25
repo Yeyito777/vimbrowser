@@ -1039,16 +1039,6 @@ void ConfigurePartitions(
   PA_CHECK(!g_roots_finalized.exchange(true));  // Ensure configured once.
 }
 
-// No synchronization provided: `PartitionRoot.flags` is only written
-// to in `PartitionRoot::Init()`.
-uint32_t GetMainPartitionRootExtrasSize() {
-#if PA_CONFIG(EXTRAS_REQUIRED)
-  return PA_UNSAFE_TODO(g_roots[0]).Get()->settings_.extras_size;
-#else
-  return 0;
-#endif  // PA_CONFIG(EXTRAS_REQUIRED)
-}
-
 const AllocatorDispatch AllocatorDispatch::default_dispatch = {
     .alloc_function = &DelegatedAllocFn,
     .alloc_unchecked_function = &DelegatedAllocUncheckedFn,

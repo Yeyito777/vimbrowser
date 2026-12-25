@@ -5,40 +5,12 @@
 #include "chrome/services/sharing/nearby/platform/input_stream_impl.h"
 
 #include "base/containers/span.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "mojo/public/c/system/data_pipe.h"
 
 namespace nearby::chrome {
 
 namespace {
-
-void LogReadResult(connections::mojom::Medium medium, bool success) {
-  switch (medium) {
-    case connections::mojom::Medium::kBluetooth:
-      base::UmaHistogramBoolean(
-          "Nearby.Connections.Bluetooth.Socket.Read.Result", success);
-      break;
-    case connections::mojom::Medium::kWifiLan:
-      base::UmaHistogramBoolean("Nearby.Connections.WifiLan.Socket.Read.Result",
-                                success);
-      break;
-    case connections::mojom::Medium::kUnknown:
-    case connections::mojom::Medium::kMdns:
-    case connections::mojom::Medium::kWifiHotspot:
-    case connections::mojom::Medium::kBle:
-    case connections::mojom::Medium::kWifiAware:
-    case connections::mojom::Medium::kNfc:
-    case connections::mojom::Medium::kWifiDirect:
-    case connections::mojom::Medium::kWebRtc:
-    case connections::mojom::Medium::kBleL2Cap:
-    case connections::mojom::Medium::kUsb:
-    case connections::mojom::Medium::kWebRtcNonCellular:
-    case connections::mojom::Medium::kAwdl:
-      break;
-  }
-}
-
 }  // namespace
 
 InputStreamImpl::InputStreamImpl(
@@ -71,11 +43,6 @@ ExceptionOr<ByteArray> InputStreamImpl::Read(std::int64_t size) {
 
   bool invalid_size = size <= 0 || size > std::numeric_limits<uint32_t>::max();
   if (invalid_size) {
-    // Only log it as a read failure when |size| is out of range as in
-    // reality a null |receive_stream_| is an expected state after Close()
-    // was called normally.
-    LogReadResult(medium_, false);
-
     return {Exception::kIo};
   }
 
@@ -100,7 +67,6 @@ ExceptionOr<ByteArray> InputStreamImpl::Read(std::int64_t size) {
   if (IsClosed())
     return {Exception::kIo};
 
-  LogReadResult(medium_, exception_or_received_byte_array_.ok());
   return exception_or_received_byte_array_;
 }
 

@@ -12,7 +12,6 @@
 #include "base/base64url.h"
 #include "base/json/values_util.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
 #include "base/values.h"
@@ -28,71 +27,7 @@
 
 namespace {
 
-// Compare to leveldb_proto::Enums::InitStatus. Using a separate enum so that
-// the values don't change.
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused. Keep in sync with the
-// NearbyShareCertificateStorageInitializationResult UMA enum defined in
-// //tools/metrics/histograms/metadata/nearby/enums.xml.
-//
-// LINT.IfChange(NearbyShareCertificateStorageInitializationResult)
-enum InitStatusMetric {
-  kOK = 0,
-  kNotInitialized = 1,
-  kError = 2,
-  kCorrupt = 3,
-  kInvalidOperation = 4,
-  kMaxValue = kInvalidOperation
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/nearby/enums.xml:NearbyShareCertificateStorageInitializationResult)
-
-void RecordInitializationSuccessRateMetric(bool success, size_t num_attempts) {
-  base::UmaHistogramBoolean(
-      "Nearby.Share.Certificates.Storage.InitializeSuccessRate", success);
-  if (success) {
-    base::UmaHistogramExactLinear(
-        "Nearby.Share.Certificates.Storage.InitializeAttemptCount",
-        num_attempts,
-        kNearbyShareCertificateStorageMaxNumInitializeAttempts + 1);
-  }
-}
-
-void RecordInitializationAttemptResultMetric(
-    leveldb_proto::Enums::InitStatus init_status) {
-  InitStatusMetric metric;
-  switch (init_status) {
-    case leveldb_proto::Enums::InitStatus::kOK:
-      metric = InitStatusMetric::kOK;
-      break;
-    case leveldb_proto::Enums::InitStatus::kNotInitialized:
-      metric = InitStatusMetric::kNotInitialized;
-      break;
-    case leveldb_proto::Enums::InitStatus::kError:
-      metric = InitStatusMetric::kError;
-      break;
-    case leveldb_proto::Enums::InitStatus::kCorrupt:
-      metric = InitStatusMetric::kCorrupt;
-      break;
-    case leveldb_proto::Enums::InitStatus::kInvalidOperation:
-      metric = InitStatusMetric::kInvalidOperation;
-      break;
-  }
-  base::UmaHistogramEnumeration(
-      "Nearby.Share.Certificates.Storage.InitializeAttemptResult", metric);
-}
-
-void RecordAddPublicCertificatesSuccessRateMetric(bool success) {
-  base::UmaHistogramBoolean(
-      "Nearby.Share.Certificates.Storage.AddPublicCertificatesSuccessRate",
-      success);
-}
-
-void RecordRemoveExpiredPublicCertificatesSuccessMetric(bool success) {
-  base::UmaHistogramBoolean(
-      "Nearby.Share.Certificates.Storage."
-      "RemoveExpiredPublicCertificatesSuccessRate",
-      success);
-}
 
 const base::FilePath::CharType kPublicCertificateDatabaseName[] =
     FILE_PATH_LITERAL("NearbySharePublicCertificateDatabase");
@@ -230,9 +165,6 @@ void NearbyShareCertificateStorageImpl::OnDatabaseInitialized(
     leveldb_proto::Enums::InitStatus status) {
   switch (status) {
     case leveldb_proto::Enums::InitStatus::kOK:
-      base::UmaHistogramLongTimes(
-          "Nearby.Share.Certificates.Storage.InitializeSuccessDuration",
-          base::TimeTicks::Now() - initialize_start_time);
       FinishInitialization(true);
       break;
     case leveldb_proto::Enums::InitStatus::kError:
@@ -246,7 +178,6 @@ void NearbyShareCertificateStorageImpl::OnDatabaseInitialized(
       FinishInitialization(false);
       break;
   }
-  RecordInitializationAttemptResultMetric(status);
 }
 
 void NearbyShareCertificateStorageImpl::FinishInitialization(bool success) {
@@ -258,7 +189,6 @@ void NearbyShareCertificateStorageImpl::FinishInitialization(bool success) {
     CD_LOG(ERROR, Feature::NS)
         << __func__ << "Public certificate database initialization failed.";
   }
-  RecordInitializationSuccessRateMetric(success, num_initialize_attempts_);
 
   // We run deferred callbacks even if initialization failed not to cause
   // possible client-side blocks of next calls to the database.
@@ -288,7 +218,6 @@ void NearbyShareCertificateStorageImpl::AddPublicCertificatesCallback(
     std::unique_ptr<ExpirationList> new_expirations,
     ResultCallback callback,
     bool proceed) {
-  RecordAddPublicCertificatesSuccessRateMetric(proceed);
   if (!proceed) {
     CD_LOG(ERROR, Feature::NS)
         << __func__ << ": Failed to add public certificates.";
@@ -308,7 +237,6 @@ void NearbyShareCertificateStorageImpl::RemoveExpiredPublicCertificatesCallback(
     std::unique_ptr<base::flat_set<std::string>> ids_to_remove,
     ResultCallback callback,
     bool proceed) {
-  RecordRemoveExpiredPublicCertificatesSuccessMetric(proceed);
   if (!proceed) {
     CD_LOG(ERROR, Feature::NS)
         << __func__ << ": Failed to remove expired public certificates.";

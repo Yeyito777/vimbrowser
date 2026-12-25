@@ -34,8 +34,6 @@
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/not_fatal_until.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/stringprintf.h"
@@ -684,11 +682,6 @@ void MappableSharedImageVideoFramePool::PoolImpl::CreateHardwareFrame(
     return;
   }
 
-  bool is_software_backed_video_frame = !video_frame->HasSharedImage();
-#if BUILDFLAG(IS_LINUX)
-  is_software_backed_video_frame &= !video_frame->HasDmaBufs();
-#endif
-
   bool passthrough = false;
 #if BUILDFLAG(IS_APPLE)
   if (!IOSurfaceCanSetColorSpace(video_frame->ColorSpace())) {
@@ -750,11 +743,6 @@ void MappableSharedImageVideoFramePool::PoolImpl::CreateHardwareFrame(
     case PIXEL_FORMAT_YUV422AP10:
     case PIXEL_FORMAT_YUV444AP10:
     case PIXEL_FORMAT_UNKNOWN:
-      if (is_software_backed_video_frame) {
-        UMA_HISTOGRAM_ENUMERATION(
-            "Media.MappableSharedImageVideoFramePool.UnsupportedFormat",
-            pixel_format, PIXEL_FORMAT_MAX + 1);
-      }
       passthrough = true;
   }
 
@@ -1078,13 +1066,6 @@ scoped_refptr<VideoFrame> MappableSharedImageVideoFramePool::PoolImpl::
   CHECK(frame_resource->shared_image);
 
   auto handle = frame_resource->shared_image->CloneGpuMemoryBufferHandle();
-
-  // Log software/hardware backed MappableSI's
-  // `output_format_` used to create the shared image.
-  auto name = (handle.type == gfx::GpuMemoryBufferType::SHARED_MEMORY_BUFFER)
-                  ? std::string("Media.GPU.OutputFormatSoftwareGmb")
-                  : std::string("Media.GPU.OutputFormatHardwareGmb");
-  base::UmaHistogramEnumeration(name, output_format_);
 
 #if BUILDFLAG(IS_MAC)
   // Shared image uses iosurface as native resource which is compatible to

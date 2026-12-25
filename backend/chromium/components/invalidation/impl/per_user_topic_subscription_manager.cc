@@ -15,7 +15,6 @@
 
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/observer_list.h"
 #include "base/rand_util.h"
 #include "base/strings/strcat.h"
@@ -94,21 +93,6 @@ class PerProjectDictionaryPrefUpdate {
   ScopedDictPrefUpdate update_;
   raw_ptr<base::DictValue> per_sender_pref_;
 };
-
-// State of the instance ID token when subscription is requested.
-// Used by UMA histogram, so entries shouldn't be reordered or removed.
-enum class TokenStateOnSubscriptionRequest {
-  kTokenWasEmpty = 0,
-  kTokenUnchanged = 1,
-  kTokenChanged = 2,
-  kTokenCleared = 3,
-  kMaxValue = kTokenCleared,
-};
-
-void ReportTokenState(TokenStateOnSubscriptionRequest token_state) {
-  base::UmaHistogramEnumeration(
-      "FCMInvalidations.TokenStateOnRegistrationRequest2", token_state);
-}
 
 }  // namespace
 
@@ -246,7 +230,6 @@ void PerUserTopicSubscriptionManager::UpdateSubscribedTopics(
     const TopicMap& topics,
     const std::string& new_instance_id_token) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ReportNewInstanceIdTokenState(new_instance_id_token);
   DropAllSavedSubscriptionsOnTokenChange(new_instance_id_token);
   StoreNewToken(new_instance_id_token);
   UpdateSubscribedTopics(topics);
@@ -536,19 +519,6 @@ void PerUserTopicSubscriptionManager::OnAccessTokenRequestFailed(
       FROM_HERE, request_access_token_backoff_.GetTimeUntilRelease(),
       base::BindOnce(&PerUserTopicSubscriptionManager::RequestAccessToken,
                      base::Unretained(this)));
-}
-
-void PerUserTopicSubscriptionManager::ReportNewInstanceIdTokenState(
-    const std::string& new_instance_id_token) const {
-  if (instance_id_token_ == new_instance_id_token) {
-    ReportTokenState(TokenStateOnSubscriptionRequest::kTokenUnchanged);
-  } else if (instance_id_token_.empty()) {
-    ReportTokenState(TokenStateOnSubscriptionRequest::kTokenWasEmpty);
-  } else if (new_instance_id_token.empty()) {
-    ReportTokenState(TokenStateOnSubscriptionRequest::kTokenCleared);
-  } else {
-    ReportTokenState(TokenStateOnSubscriptionRequest::kTokenChanged);
-  }
 }
 
 void PerUserTopicSubscriptionManager::StoreNewToken(

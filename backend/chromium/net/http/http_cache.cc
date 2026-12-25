@@ -23,8 +23,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/histogram_macros_local.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/pickle.h"
 #include "base/strings/strcat.h"
@@ -1659,8 +1657,6 @@ void HttpCache::OnBackendCreated(int result, PendingOp* pending_op) {
     backend_factory_.reset();  // Reclaim memory.
     if (result == OK) {
       disk_cache_ = std::move(pending_op->backend);
-      UMA_HISTOGRAM_MEMORY_KB("HttpCache.MaxFileSizeOnInit",
-                              disk_cache_->MaxFileSize() / 1024);
       MaybeLoadNoVarySearchCacheFromDisk();
     }
   }
@@ -1695,9 +1691,6 @@ void HttpCache::OnNoVarySearchCacheLoadComplete(
     // Failure. Nothing to do here.
     return;
   }
-  base::UmaHistogramCounts100(
-      "HttpCache.NoVarySearch.EntriesAddedDuringLoading",
-      no_vary_search_cache_->size());
   auto provisional_no_vary_search_cache = std::move(no_vary_search_cache_);
   no_vary_search_cache_ = std::move(result.value());
   no_vary_search_cache_->MergeFrom(*provisional_no_vary_search_cache);

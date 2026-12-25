@@ -49,7 +49,6 @@ source_set("impl") {
   deps = [
     ":content_settings",
     ":content_settings_factory",
-    ":content_settings_util",
     "//chrome/browser:browser_process",
     "//chrome/browser/media/webrtc",
     "//chrome/browser/permissions",
@@ -109,23 +108,3 @@ source_set("content_settings_factory_impl") {
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 }
 
-# Fixes circular deps with different components. For example -
-# //c/b/permissions, //c/b/media/webrtc, etc.
-source_set("content_settings_util") {
-  sources = [ "chrome_content_settings_utils.h" ]
-}
-
-source_set("content_settings_util_impl") {
-  sources = [ "chrome_content_settings_utils.cc" ]
-
-  deps = [
-    ":content_settings_util",
-    "//base",
-    "//content/public/browser",
-  ]
-
-  public_deps = [ "//chrome/browser:browser_public_dependencies" ]
-
-  deps += [
-  ]
-}

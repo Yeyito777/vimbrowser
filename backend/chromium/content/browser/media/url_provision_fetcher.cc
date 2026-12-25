@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "content/public/browser/provision_fetcher_factory.h"
 #include "media/base/media_switches.h"
 #include "net/base/load_flags.h"
@@ -127,8 +126,6 @@ void URLProvisionFetcher::OnSimpleLoaderComplete(
   }
 
   simple_url_loader_.reset();
-  base::UmaHistogramSparse("Media.EME.UrlProvisionFetcher.ResponseCode",
-                           response_code);
   std::move(response_cb_).Run(success, response);
 }
 

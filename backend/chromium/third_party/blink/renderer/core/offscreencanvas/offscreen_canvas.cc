@@ -7,7 +7,6 @@
 #include <memory>
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "third_party/blink/public/platform/platform.h"
@@ -43,7 +42,6 @@
 #include "third_party/blink/renderer/platform/graphics/unaccelerated_static_bitmap_image.h"
 #include "third_party/blink/renderer/platform/heap/thread_state.h"
 #include "third_party/blink/renderer/platform/image-encoders/image_encoder_utils.h"
-#include "third_party/blink/renderer/platform/instrumentation/histogram.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/wtf/math_extras.h"
@@ -89,7 +87,6 @@ OffscreenCanvas::OffscreenCanvas(ExecutionContext* context, gfx::Size size)
 OffscreenCanvas* OffscreenCanvas::Create(ScriptState* script_state,
                                          unsigned width,
                                          unsigned height) {
-  UMA_HISTOGRAM_BOOLEAN("Blink.OffscreenCanvas.NewOffscreenCanvas", true);
   return MakeGarbageCollected<OffscreenCanvas>(
       ExecutionContext::From(script_state),
       gfx::Size(ClampTo<int>(width), ClampTo<int>(height)));
@@ -173,12 +170,8 @@ void OffscreenCanvas::SetSize(gfx::Size size) {
       context_->Reset();
       origin_clean_ = true;
     }
-    context_->DidDraw(CanvasPerformanceMonitor::DrawType::kOther);
+    context_->DidDraw();
   }
-}
-
-void OffscreenCanvas::RecordTransfer() {
-  UMA_HISTOGRAM_BOOLEAN("Blink.OffscreenCanvas.Transferred", true);
 }
 
 void OffscreenCanvas::SetNeutered() {

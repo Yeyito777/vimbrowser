@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/platform/widget/input/input_event_prediction.h"
 
-#include "base/metrics/histogram_functions.h"
 
 namespace blink {
 

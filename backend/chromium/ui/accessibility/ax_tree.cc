@@ -23,13 +23,10 @@
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ref.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/observer_list.h"
 #include "base/strings/strcat.h"
-#include "base/timer/elapsed_timer.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
@@ -43,10 +40,6 @@
 #include "ui/accessibility/ax_table_info.h"
 #include "ui/accessibility/ax_tree_observer.h"
 #include "ui/gfx/geometry/transform.h"
-
-#define ACCESSIBILITY_TREE_UNSERIALIZE_ERROR_HISTOGRAM(enum_value) \
-  base::UmaHistogramEnumeration(                                   \
-      "Accessibility.Reliability.Tree.UnserializeError", enum_value)
 
 namespace ui {
 
@@ -884,7 +877,6 @@ AXNode* AXTree::GetFromId(AXNodeID id) const {
 }
 
 void AXTree::Destroy() {
-  base::ElapsedThreadTimer timer;
   table_info_map_.clear();
   if (!root_)
     return;
@@ -905,10 +897,6 @@ void AXTree::Destroy() {
     // raw_ptr instance that is allowed to dangle.
     DestroyNodeAndSubtree(root_.ExtractAsDangling(), nullptr);
   }  // tree_update_in_progress.
-
-  UMA_HISTOGRAM_CUSTOM_TIMES("Accessibility.Performance.AXTree.Destroy2",
-                             timer.Elapsed(), base::Microseconds(1),
-                             base::Seconds(1), 50);
 }
 
 gfx::RectF AXTree::RelativeToTreeBoundsInternal(const AXNode* node,
@@ -1166,10 +1154,6 @@ bool AXTree::Unserialize(const AXTreeUpdate& update) {
   if (!ComputePendingChanges(update, &update_state))
     return false;
 
-  // Log unserialize perf after early returns.
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-      "Accessibility.Performance.Tree.Unserialize2");
-
   // Notify observers of subtrees and nodes that are about to be destroyed or
   // reparented, this must be done before applying any updates to the tree.
   for (const auto& [node_id, data] : update_state.node_id_to_pending_data) {
@@ -1284,8 +1268,6 @@ bool AXTree::Unserialize(const AXTreeUpdate& update) {
     }
 
     if (!root_) {
-      ACCESSIBILITY_TREE_UNSERIALIZE_ERROR_HISTOGRAM(
-          AXTreeUnserializeError::kNoRoot);
       RecordError(update_state, "Tree has no root.", false);
       return false;
     }
@@ -1625,7 +1607,6 @@ bool AXTree::ComputePendingChanges(const AXTreeUpdate& update,
 
   // Populate |update_state| with all of the changes that will be performed
   // on the tree during the update.
-  int number_of_inline_textboxes = 0;
   for (const AXNodeData& new_data : update_state->pending_tree_update->nodes) {
     if (new_data.id == kInvalidAXNodeID)
       continue;
@@ -1636,18 +1617,6 @@ bool AXTree::ComputePendingChanges(const AXTreeUpdate& update,
           AXTreePendingStructureStatus::kFailed;
       return false;
     }
-    if (new_data.role == ax::mojom::Role::kInlineTextBox) {
-      number_of_inline_textboxes++;
-    }
-  }
-
-  // Track the number of inline text boxes for each AXTreeUpdate.
-  base::UmaHistogramBoolean("Accessibility.InlineTextBoxes.PresentInUpdate",
-                            number_of_inline_textboxes > 0);
-
-  if (number_of_inline_textboxes > 0) {
-    base::UmaHistogramCounts1000("Accessibility.InlineTextBoxes.Count",
-                                 number_of_inline_textboxes);
   }
 
   update_state->pending_update_status = AXTreePendingStructureStatus::kComplete;
@@ -1673,8 +1642,6 @@ bool AXTree::ComputePendingChangesToNode(const AXNodeData& new_data,
   // is the new root and it can be created.
   if (!update_state->ShouldPendingNodeExistInTree(new_data.id)) {
     if (!is_new_root) {
-      ACCESSIBILITY_TREE_UNSERIALIZE_ERROR_HISTOGRAM(
-          AXTreeUnserializeError::kNotInTree);
       RecordError(
           *update_state,
           base::StrCat({base::NumberToString(new_data.id),
@@ -1686,8 +1653,6 @@ bool AXTree::ComputePendingChangesToNode(const AXNodeData& new_data,
     // pending for creation, then it must be a duplicate entry in the tree.
     if (!update_state->IncrementPendingCreateNodeCount(new_data.id,
                                                        std::nullopt)) {
-      ACCESSIBILITY_TREE_UNSERIALIZE_ERROR_HISTOGRAM(
-          AXTreeUnserializeError::kCreationPending);
       RecordError(
           *update_state,
           base::StrCat(
@@ -1705,8 +1670,6 @@ bool AXTree::ComputePendingChangesToNode(const AXNodeData& new_data,
   // have been added and removed. Returns false if a duplicate is found.
   base::flat_set<AXNodeID> new_child_id_set(new_data.child_ids);
   if (new_child_id_set.size() != new_data.child_ids.size()) {
-    ACCESSIBILITY_TREE_UNSERIALIZE_ERROR_HISTOGRAM(
-        AXTreeUnserializeError::kDuplicateChild);
     RecordError(
         *update_state,
         base::StrCat({"Node ", base::NumberToString(new_data.id), " has ",
@@ -1747,8 +1710,6 @@ bool AXTree::ComputePendingChangesToNode(const AXNodeData& new_data,
       update_state->invalidate_unignored_cached_values_ids.insert(child_id);
       if (!update_state->IncrementPendingCreateNodeCount(child_id,
                                                          new_data.id)) {
-        ACCESSIBILITY_TREE_UNSERIALIZE_ERROR_HISTOGRAM(
-            AXTreeUnserializeError::kCreationPendingForChild);
         RecordError(
             *update_state,
             base::StrCat(
@@ -1826,8 +1787,6 @@ bool AXTree::ComputePendingChangesToNode(const AXNodeData& new_data,
       // then adding it to a new parent would mean stealing the node from its
       // old parent which hadn't been updated to reflect the change.
       if (update_state->ShouldPendingNodeExistInTree(child_id)) {
-        ACCESSIBILITY_TREE_UNSERIALIZE_ERROR_HISTOGRAM(
-            AXTreeUnserializeError::kReparent);
         RecordError(*update_state,
                     base::StrCat({"Node ", base::NumberToString(child_id),
                                   " is not marked for destruction, "
@@ -1841,8 +1800,6 @@ bool AXTree::ComputePendingChangesToNode(const AXNodeData& new_data,
       update_state->invalidate_unignored_cached_values_ids.insert(child_id);
       if (!update_state->IncrementPendingCreateNodeCount(child_id,
                                                          new_data.id)) {
-        ACCESSIBILITY_TREE_UNSERIALIZE_ERROR_HISTOGRAM(
-            AXTreeUnserializeError::kCreationPendingForChild);
         RecordError(*update_state,
                     base::StrCat({"Node ", base::NumberToString(child_id),
                                   " is already pending for creation, "
@@ -1884,8 +1841,6 @@ bool AXTree::UpdateNode(const AXNodeData& src,
   } else {
     // Node is created.
     if (!is_new_root) {
-      ACCESSIBILITY_TREE_UNSERIALIZE_ERROR_HISTOGRAM(
-          AXTreeUnserializeError::kNotInTree);
       RecordError(*update_state,
                   base::StrCat({base::NumberToString(src.id),
                                 " is not in the tree and not the new root"}));
@@ -2200,8 +2155,6 @@ void AXTree::UpdateReverseRelations(AXNode* node,
 bool AXTree::ValidatePendingChangesComplete(
     const AXTreeUpdateState& update_state) {
   if (!update_state.pending_node_ids.empty()) {
-    ACCESSIBILITY_TREE_UNSERIALIZE_ERROR_HISTOGRAM(
-        AXTreeUnserializeError::kPendingNodes);
     std::string error = "Nodes left pending by the update:";
     for (const AXNodeID pending_id : update_state.pending_node_ids) {
       base::StrAppend(&error, {" ", base::NumberToString(pending_id)});
@@ -2235,8 +2188,6 @@ bool AXTree::ValidatePendingChangesComplete(
       }
     }
     if (has_pending_changes) {
-      ACCESSIBILITY_TREE_UNSERIALIZE_ERROR_HISTOGRAM(
-          AXTreeUnserializeError::kPendingChanges);
       RecordError(update_state,
                   base::StrCat({"Changes left pending by the update; "
                                 "destroy subtrees: ",

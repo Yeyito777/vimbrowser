@@ -11,24 +11,6 @@ class PrefRegistrySimple;
 
 namespace confirm_quit {
 
-// These numeric values are used in UMA logs; do not change them.  New values
-// should be added at the end, above kSampleCount.
-enum ConfirmQuitMetric {
-  // The user quit without having the feature enabled.
-  kNoConfirm = 0,
-  // The user held the accelerator for the entire duration.
-  kHoldDuration = 1,
-  // The user hit the accelerator twice for the accelerated path.
-  kDoubleTap = 2,
-  // The user tapped the accelerator once and then held it.
-  kTapHold = 3,
-
-  kSampleCount
-};
-
-// Records the histogram value for the above metric.
-void RecordHistogram(ConfirmQuitMetric sample);
-
 // Registers the preference in app-wide local state.
 void RegisterLocalState(PrefRegistrySimple* registry);
 

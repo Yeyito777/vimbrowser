@@ -12,13 +12,9 @@
 #include "base/debug/crash_logging.h"
 #include "base/lazy_instance.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/observer_list.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
-#include "base/timer/elapsed_timer.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
 #include "content/browser/network/cross_origin_embedder_policy_reporter.h"
 #include "content/browser/renderer_host/frame_tree.h"
@@ -470,7 +466,6 @@ void FrameTreeNode::DidStartLoading(
   TRACE_EVENT2("navigation", "FrameTreeNode::DidStartLoading",
                "frame_tree_node", frame_tree_node_id(), "loading_state",
                GetLoadingState());
-  base::ElapsedTimer timer;
 
   frame_tree().LoadingTree()->NodeLoadingStateChanged(
       *this, previous_frame_tree_loading_state);
@@ -478,10 +473,6 @@ void FrameTreeNode::DidStartLoading(
   // Notify the proxies of the event.
   current_frame_host()->browsing_context_state()->OnDidStartLoading();
   devtools_instrumentation::DidChangeFrameLoadingState(*this);
-  base::UmaHistogramTimes(
-      base::StrCat({"Navigation.DidStartLoading.",
-                    IsOutermostMainFrame() ? "MainFrame" : "Subframe"}),
-      timer.Elapsed());
 }
 
 void FrameTreeNode::DidStopLoading() {

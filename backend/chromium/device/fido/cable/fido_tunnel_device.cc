@@ -6,7 +6,6 @@
 
 #include <variant>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
@@ -61,7 +60,6 @@ enum class CableV2TunnelEvent {
 };
 
 void RecordEvent(CableV2TunnelEvent event) {
-  base::UmaHistogramEnumeration("WebAuthentication.CableV2.TunnelEvent", event);
 }
 
 std::array<uint8_t, 8> RandomId() {

@@ -61,7 +61,6 @@ class NET_EXPORT_PRIVATE HttpssvcMetrics {
                     base::TimeDelta https_resolve_time);
 
  private:
-  std::string BuildMetricName(std::string_view leaf_name) const;
 
   // Records all the aggregated metrics to UMA.
   void RecordMetrics();

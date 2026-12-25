@@ -30,8 +30,6 @@
 
 #include "third_party/blink/renderer/core/frame/frame_serializer.h"
 
-#include "base/metrics/histogram_functions.h"
-#include "base/timer/elapsed_timer.h"
 #include "third_party/blink/public/web/web_frame_serializer.h"
 #include "third_party/blink/renderer/core/css/css_font_face_rule.h"
 #include "third_party/blink/renderer/core/css/css_font_face_src_value.h"
@@ -208,13 +206,10 @@ class MultiResourcePacker : public GarbageCollected<MultiResourcePacker> {
 
   void Finish(base::OnceCallback<void(Deque<SerializedResource>)>
                   resources_ready_callback) {
-    base::UmaHistogramTimes("PageSerialization.Mhtml.FrameSerializerTime",
-                            timer_.Elapsed());
     std::move(resources_ready_callback).Run(std::move(resources_));
   }
 
  private:
-  base::ElapsedTimer timer_;
   // This hashset is only used for de-duplicating resources to be serialized.
   HashSet<KURL> resource_urls_;
   Deque<SerializedResource> resources_;

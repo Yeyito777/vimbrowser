@@ -7,7 +7,6 @@
 #include <utility>
 
 #include "base/i18n/rtl.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/values.h"
 #include "components/grit/components_resources.h"
 #include "components/prefs/pref_service.h"
@@ -38,12 +37,6 @@ content::WebContents* SecurityInterstitialPage::web_contents() const {
 
 GURL SecurityInterstitialPage::request_url() const {
   return request_url_;
-}
-
-void SecurityInterstitialPage::OnInterstitialShown() {
-  if (controller_->metrics_helper()) {
-    controller_->metrics_helper()->RecordInterstitialShowDelay();
-  }
 }
 
 bool SecurityInterstitialPage::ShouldDisplayURL() const {

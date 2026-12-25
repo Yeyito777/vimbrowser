@@ -9,7 +9,6 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/time/time.h"
 #include "base/timer/elapsed_timer.h"
 #include "mojo/public/cpp/bindings/remote.h"
@@ -31,17 +30,6 @@ void OnDecodeImage(mojo::Remote<mojom::ImageDecoder> decoder,
                    base::ElapsedTimer timer,
                    base::TimeDelta image_decoding_time,
                    const SkBitmap& bitmap) {
-  base::UmaHistogramMediumTimes("Security.DataDecoder.Image.DecodingTime",
-                                image_decoding_time);
-
-  base::TimeDelta end_to_end_time = timer.Elapsed();
-  base::UmaHistogramMediumTimes(uma_name_prefix + ".EndToEndTime",
-                                end_to_end_time);
-
-  base::TimeDelta process_overhead = end_to_end_time - image_decoding_time;
-  base::UmaHistogramMediumTimes(uma_name_prefix + ".ProcessOverhead",
-                                process_overhead);
-
   std::move(callback).Run(bitmap);
 }
 

@@ -59,8 +59,6 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
 
     virtual RequestPriority priority() const = 0;
 
-    virtual void AddTransactionTimeQueued(base::TimeDelta time_queued) = 0;
-
    protected:
     Delegate() = default;
     virtual ~Delegate() = default;
@@ -197,10 +195,6 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
   // individual entries should not be modified or removed until completion or
   // cancellation of the transaction.
   std::set<TransactionInfo> transactions_in_progress_;
-
-  // For histograms.
-  base::TimeTicks a_record_end_time_;
-  base::TimeTicks aaaa_record_end_time_;
 
   Results saved_results_;
 

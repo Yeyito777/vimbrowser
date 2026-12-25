@@ -12,7 +12,6 @@
 #include "base/values.h"
 #include "chrome/browser/devtools/devtools_dispatch_http_request_params.h"
 #include "chrome/browser/devtools/devtools_settings.h"
-#include "chrome/browser/devtools/visual_logging.h"
 
 namespace {
 
@@ -43,10 +42,6 @@ bool GetValue(const base::Value& value, std::string& result) {
 
 bool GetValue(const base::Value& value, int& result) {
   return base::OptionalUnwrapTo(value.GetIfInt(), result);
-}
-
-bool GetValue(const base::Value& value, double& result) {
-  return base::OptionalUnwrapTo(value.GetIfDouble(), result);
 }
 
 bool GetValue(const base::Value& value, bool& result) {
@@ -80,147 +75,6 @@ bool GetValue(const base::Value& value, RegisterOptions& options) {
   const bool synced = dict->FindBool("synced").value_or(false);
   options.sync_mode = synced ? RegisterOptions::SyncMode::kSync
                              : RegisterOptions::SyncMode::kDontSync;
-  return true;
-}
-
-bool GetValue(const base::Value& value, ImpressionEvent& event) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict) {
-    return false;
-  }
-
-  const base::ListValue* impressions = dict->FindList("impressions");
-  if (!impressions) {
-    return false;
-  }
-  for (const auto& impression : *impressions) {
-    const base::DictValue* impression_dict = impression.GetIfDict();
-    if (!impression_dict) {
-      return false;
-    }
-    std::optional<double> id = impression_dict->FindDouble("id");
-    std::optional<int> type = impression_dict->FindInt("type");
-    if (!id || !type) {
-      return false;
-    }
-
-    auto& back = event.impressions.emplace_back(
-        VisualElementImpression{static_cast<int64_t>(*id), *type});
-
-    base::OptionalUnwrapTo(impression_dict->FindDouble("parent"), back.parent);
-    base::OptionalUnwrapTo(impression_dict->FindInt("context"), back.context);
-    base::OptionalUnwrapTo(impression_dict->FindInt("width"), back.width);
-    base::OptionalUnwrapTo(impression_dict->FindInt("height"), back.height);
-  }
-  return true;
-}
-
-bool GetValue(const base::Value& value, ResizeEvent& event) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict) {
-    return false;
-  }
-
-  if (!base::OptionalUnwrapTo(dict->FindDouble("veid"), event.veid)) {
-    return false;
-  }
-
-  base::OptionalUnwrapTo(dict->FindInt("width"), event.width);
-  base::OptionalUnwrapTo(dict->FindInt("height"), event.height);
-  return true;
-}
-
-bool GetValue(const base::Value& value, ClickEvent& event) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict) {
-    return false;
-  }
-
-  if (!base::OptionalUnwrapTo(dict->FindDouble("veid"), event.veid)) {
-    return false;
-  }
-
-  base::OptionalUnwrapTo(dict->FindInt("mouseButton"), event.mouse_button);
-  base::OptionalUnwrapTo(dict->FindInt("doubleClick"), event.double_click);
-  base::OptionalUnwrapTo(dict->FindInt("context"), event.context);
-  return true;
-}
-
-bool GetValue(const base::Value& value, HoverEvent& event) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict) {
-    return false;
-  }
-
-  if (!base::OptionalUnwrapTo(dict->FindDouble("veid"), event.veid)) {
-    return false;
-  }
-
-  base::OptionalUnwrapTo(dict->FindInt("time"), event.time);
-  base::OptionalUnwrapTo(dict->FindInt("context"), event.context);
-  return true;
-}
-
-bool GetValue(const base::Value& value, DragEvent& event) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict) {
-    return false;
-  }
-
-  if (!base::OptionalUnwrapTo(dict->FindDouble("veid"), event.veid)) {
-    return false;
-  }
-
-  base::OptionalUnwrapTo(dict->FindInt("distance"), event.distance);
-  base::OptionalUnwrapTo(dict->FindInt("context"), event.context);
-  return true;
-}
-
-bool GetValue(const base::Value& value, ChangeEvent& event) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict) {
-    return false;
-  }
-
-  if (!base::OptionalUnwrapTo(dict->FindDouble("veid"), event.veid)) {
-    return false;
-  }
-
-  base::OptionalUnwrapTo(dict->FindInt("context"), event.context);
-  return true;
-}
-
-bool GetValue(const base::Value& value, KeyDownEvent& event) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict) {
-    return false;
-  }
-
-  base::OptionalUnwrapTo(dict->FindDouble("veid"), event.veid);
-  base::OptionalUnwrapTo(dict->FindInt("context"), event.context);
-  return true;
-}
-
-bool GetValue(const base::Value& value, SettingAccessEvent& event) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict) {
-    return false;
-  }
-
-  base::OptionalUnwrapTo(dict->FindInt("name"), event.name);
-  base::OptionalUnwrapTo(dict->FindInt("numeric_value"), event.numeric_value);
-  base::OptionalUnwrapTo(dict->FindInt("string_value"), event.string_value);
-  return true;
-}
-
-bool GetValue(const base::Value& value, FunctionCallEvent& event) {
-  const base::DictValue* dict = value.GetIfDict();
-  if (!dict) {
-    return false;
-  }
-
-  base::OptionalUnwrapTo(dict->FindInt("name"), event.name);
-  base::OptionalUnwrapTo(dict->FindInt("context"), event.context);
   return true;
 }
 
@@ -394,30 +248,7 @@ DevToolsEmbedderMessageDispatcher::CreateForDevToolsFrontend(
   d->RegisterHandler("dispatchProtocolMessage",
                      &Delegate::DispatchProtocolMessageFromDevToolsFrontend,
                      delegate);
-  d->RegisterHandler("recordCountHistogram", &Delegate::RecordCountHistogram,
-                     delegate);
-  d->RegisterHandler("recordEnumeratedHistogram",
-                     &Delegate::RecordEnumeratedHistogram, delegate);
-  d->RegisterHandler("recordPerformanceHistogram",
-                     &Delegate::RecordPerformanceHistogram, delegate);
-  d->RegisterHandler("recordPerformanceHistogramMedium",
-                     &Delegate::RecordPerformanceHistogramMedium, delegate);
-  d->RegisterHandler("recordUserMetricsAction",
-                     &Delegate::RecordUserMetricsAction, delegate);
-  d->RegisterHandler("recordNewBadgeUsage", &Delegate::RecordNewBadgeUsage,
-                     delegate);
   d->RegisterHandler("setChromeFlag", &Delegate::SetChromeFlag, delegate);
-  d->RegisterHandler("recordImpression", &Delegate::RecordImpression, delegate);
-  d->RegisterHandler("recordResize", &Delegate::RecordResize, delegate);
-  d->RegisterHandler("recordClick", &Delegate::RecordClick, delegate);
-  d->RegisterHandler("recordHover", &Delegate::RecordHover, delegate);
-  d->RegisterHandler("recordDrag", &Delegate::RecordDrag, delegate);
-  d->RegisterHandler("recordChange", &Delegate::RecordChange, delegate);
-  d->RegisterHandler("recordKeyDown", &Delegate::RecordKeyDown, delegate);
-  d->RegisterHandler("recordSettingAccess", &Delegate::RecordSettingAccess,
-                     delegate);
-  d->RegisterHandler("recordFunctionCall", &Delegate::RecordFunctionCall,
-                     delegate);
   d->RegisterHandler("registerPreference", &Delegate::RegisterPreference,
                      delegate);
   d->RegisterHandlerWithCallback("getPreferences",

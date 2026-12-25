@@ -23,11 +23,7 @@
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/user_metrics.h"
 #include "base/notimplemented.h"
-#include "base/strings/strcat.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/thread_pool.h"
 #include "base/time/time.h"
@@ -104,7 +100,6 @@
 
 
 
-using base::UserMetricsAction;
 using content::BrowserContext;
 using content::BrowserThread;
 using content::BrowsingDataFilterBuilder;
@@ -112,9 +107,6 @@ using content::BrowsingDataFilterBuilder;
 namespace constants = chrome_browsing_data_remover;
 
 namespace {
-
-// Timeout after which the histogram for slow tasks is recorded.
-const base::TimeDelta kSlowTaskTimeout = base::Seconds(180);
 
 // Returned by ChromeBrowsingDataRemoverDelegate::GetOriginTypeMatcher().
 bool DoesOriginMatchEmbedderMask(uint64_t origin_type_mask,
@@ -171,14 +163,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
   TRACE_EVENT0("browsing_data",
                "ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData");
 
-  // To detect tasks that are causing slow deletions, record running sub tasks
-  // after a delay.
-  slow_pending_tasks_closure_.Reset(base::BindOnce(
-      &ChromeBrowsingDataRemoverDelegate::RecordUnfinishedSubTasks,
-      weak_ptr_factory_.GetWeakPtr()));
-  content::GetUIThreadTaskRunner({})->PostDelayedTask(
-      FROM_HERE, slow_pending_tasks_closure_.callback(), kSlowTaskTimeout);
-
   // Embedder-defined DOM-accessible storage currently contains only
   // one datatype, which is the persistent storage permission.
   if (remove_mask &
@@ -186,16 +170,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
     remove_mask |= constants::DATA_TYPE_PERSISTENT_PERMISSION;
   }
 
-  if (origin_type_mask &
-      content::BrowsingDataRemover::ORIGIN_TYPE_UNPROTECTED_WEB) {
-    base::RecordAction(
-        UserMetricsAction("ClearBrowsingData_MaskContainsUnprotectedWeb"));
-  }
-  if (origin_type_mask &
-      content::BrowsingDataRemover::ORIGIN_TYPE_PROTECTED_WEB) {
-    base::RecordAction(
-        UserMetricsAction("ClearBrowsingData_MaskContainsProtectedWeb"));
-  }
   // If this fires, we added a new BrowsingDataHelper::OriginTypeMask without
   // updating the user metrics above.
   static_assert(
@@ -252,7 +226,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
             profile_, ServiceAccessType::EXPLICIT_ACCESS);
     if (history_service) {
       // TODO(dmurph): Support all backends with filter (crbug.com/40152186).
-      base::RecordAction(UserMetricsAction("ClearBrowsingData_History"));
       history_service->ExpireHistoryBetween(
           /*restrict_urls=*/{}, history::kNoAppIdFilter, delete_begin_,
           delete_end_, /*user_initiated=*/true,
@@ -380,8 +353,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
   if ((remove_mask & content::BrowsingDataRemover::DATA_TYPE_COOKIES) &&
       (origin_type_mask &
        content::BrowsingDataRemover::ORIGIN_TYPE_UNPROTECTED_WEB)) {
-    base::RecordAction(UserMetricsAction("ClearBrowsingData_Cookies"));
-
     network::mojom::NetworkContext* safe_browsing_context = nullptr;
 
     // Cleared for DATA_TYPE_HISTORY, DATA_TYPE_COOKIES and DATA_TYPE_PASSWORDS.
@@ -415,8 +386,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
   //////////////////////////////////////////////////////////////////////////////
   // DATA_TYPE_CONTENT_SETTINGS
   if (remove_mask & constants::DATA_TYPE_CONTENT_SETTINGS) {
-    base::RecordAction(UserMetricsAction("ClearBrowsingData_ContentSettings"));
-
     browsing_data::RemoveSiteSettingsData(delete_begin, delete_end,
                                           host_content_settings_map_);
 
@@ -479,8 +448,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
   //////////////////////////////////////////////////////////////////////////////
   // DATA_TYPE_SITE_USAGE_DATA
   if (remove_mask & constants::DATA_TYPE_SITE_USAGE_DATA) {
-    base::RecordAction(UserMetricsAction("ClearBrowsingData_SiteUsageData"));
-
     host_content_settings_map_->ClearSettingsForOneTypeWithPredicate(
         ContentSettingsType::SITE_ENGAGEMENT, base::Time(), base::Time::Max(),
         website_settings_filter);
@@ -557,7 +524,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
     CHECK(nullable_filter.is_null());
     // vimbrowser: there is no password store; only HTTP auth and federated
     // sign-in state remain to clear.
-    base::RecordAction(UserMetricsAction("ClearBrowsingData_Passwords"));
     profile_->GetDefaultStoragePartition()
         ->GetNetworkContext()
         ->ClearHttpAuthCache(
@@ -576,7 +542,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
   //////////////////////////////////////////////////////////////////////////////
   // DATA_TYPE_FORM_DATA
   if (remove_mask & constants::DATA_TYPE_FORM_DATA) {
-    base::RecordAction(UserMetricsAction("ClearBrowsingData_Autofill"));
     // vimbrowser: there is no autofill data. Older builds could leave a
     // database of dismissed autofill offers; what they kept of it in the
     // shared database is removed there as an obsolete client.
@@ -646,17 +611,6 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
             &history_task_tracker_);
       }
     }
-
-  }
-
-  //////////////////////////////////////////////////////////////////////////////
-  // DATA_TYPE_MEDIA_LICENSES
-  if (remove_mask & content::BrowsingDataRemover::DATA_TYPE_MEDIA_LICENSES) {
-    // TODO(jrummell): This UMA should be renamed to indicate it is for Media
-    // Licenses.
-    base::RecordAction(UserMetricsAction("ClearBrowsingData_ContentLicenses"));
-
-
 
   }
 
@@ -797,84 +751,16 @@ void ChromeBrowsingDataRemoverDelegate::OnTaskComplete(
                   perfetto::NamedTrack("ChromeBrowsingDataRemoverDelegate",
                                        static_cast<int>(data_type)),
                   "data_type", static_cast<int>(data_type));
-  base::UmaHistogramMediumTimes(
-      base::StrCat({"History.ClearBrowsingData.Duration.ChromeTask.",
-                    GetHistogramSuffix(data_type)}),
-      base::TimeTicks::Now() - started);
 
   if (!success) {
-    base::UmaHistogramEnumeration("History.ClearBrowsingData.FailedTasksChrome",
-                                  data_type);
     failed_data_types_ |= data_type_mask;
   }
 
   if (!pending_sub_tasks_.empty())
     return;
 
-  slow_pending_tasks_closure_.Cancel();
-
   DCHECK(!callback_.is_null());
   std::move(callback_).Run(failed_data_types_);
-}
-
-const char* ChromeBrowsingDataRemoverDelegate::GetHistogramSuffix(
-    TracingDataType task) {
-  switch (task) {
-    case TracingDataType::kSynchronous:
-      return "Synchronous";
-    case TracingDataType::kHistory:
-      return "History";
-    case TracingDataType::kAutofillData:
-      return "AutofillData";
-    case TracingDataType::kAutofillOrigins:
-      return "AutofillOrigins";
-    case TracingDataType::kWebrtcLogs:
-      return "WebrtcLogs";
-    case TracingDataType::kVideoDecodeHistory:
-      return "VideoDecodeHistory";
-    case TracingDataType::kCookies:
-      return "Cookies";
-    case TracingDataType::kPasswords:
-      return "Passwords";
-    case TracingDataType::kHttpAuthCache:
-      return "HttpAuthCache";
-    case TracingDataType::kDisableAutoSigninForProfilePasswords:
-      return "DisableAutoSigninForProfilePasswords";
-    case TracingDataType::kDisableAutoSigninForAccountPasswords:
-      return "DisableAutoSigninForAccountPasswords";
-    case TracingDataType::kPasswordsStatistics:
-      return "PasswordsStatistics";
-    case TracingDataType::kReportingCache:
-      return "ReportingCache";
-    case TracingDataType::kNetworkErrorLogging:
-      return "NetworkErrorLogging";
-    case TracingDataType::kOfflinePages:
-      return "OfflinePages";
-    case TracingDataType::kWebrtcEventLogs:
-      return "WebrtcEventLogs";
-    case TracingDataType::kCdmLicenses:
-      return "CdmLicenses";
-    case TracingDataType::kHostCache:
-      return "HostCache";
-    case TracingDataType::kTpmAttestationKeys:
-      return "TpmAttestationKeys";
-    case TracingDataType::kUserDataSnapshot:
-      return "UserDataSnapshot";
-    case TracingDataType::kAccountPasswords:
-      return "AccountPasswords";
-    case TracingDataType::kAccountPasswordsSynced:
-      return "AccountPasswordsSynced";
-    case TracingDataType::kFaviconCacheExpiration:
-      return "FaviconCacheExpiration";
-    case TracingDataType::kSecurePaymentConfirmationCredentials:
-      return "SecurePaymentConfirmationCredentials";
-    case TracingDataType::kWebAuthnCredentials:
-      return "WebAuthnCredentials";
-    case TracingDataType::kWebrtcVideoPerfHistory:
-      return "WebrtcVideoPerfHistory";
-    case TracingDataType::kMediaDeviceSalts:
-      return "MediaDeviceSalts";
-  }
 }
 
 void ChromeBrowsingDataRemoverDelegate::OnStartRemoving() {
@@ -919,14 +805,6 @@ ChromeBrowsingDataRemoverDelegate::CreateTaskCompletionClosureForMojo(
                      weak_ptr_factory_.GetWeakPtr(), data_type,
                      /*data_type_mask=*/0, base::TimeTicks::Now(),
                      /*success=*/true));
-}
-
-void ChromeBrowsingDataRemoverDelegate::RecordUnfinishedSubTasks() {
-  DCHECK(!pending_sub_tasks_.empty());
-  for (TracingDataType task : pending_sub_tasks_) {
-    UMA_HISTOGRAM_ENUMERATION(
-        "History.ClearBrowsingData.Duration.SlowTasks180sChrome", task);
-  }
 }
 
 

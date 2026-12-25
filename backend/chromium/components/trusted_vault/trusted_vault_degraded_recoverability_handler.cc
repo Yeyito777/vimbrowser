@@ -9,7 +9,6 @@
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "components/trusted_vault/proto/local_trusted_vault.pb.h"
@@ -83,8 +82,6 @@ void TrustedVaultDegradedRecoverabilityHandler::
     HintDegradedRecoverabilityChanged(
         TrustedVaultHintDegradedRecoverabilityChangedReasonForUMA reason) {
   if (next_refresh_timer_.IsRunning()) {
-    trusted_vault::RecordTrustedVaultHintDegradedRecoverabilityChangedReason(
-        reason);
     next_refresh_timer_.FireNow();
   }
 }
@@ -112,10 +109,6 @@ void TrustedVaultDegradedRecoverabilityHandler::UpdateCurrentRefreshPeriod() {
 }
 
 void TrustedVaultDegradedRecoverabilityHandler::Start() {
-  base::UmaHistogramExactLinear(
-      "TrustedVault.TrustedVaultDegradedRecoverabilityValue",
-      degraded_recoverability_value_,
-      trusted_vault_pb::DegradedRecoverabilityValue_ARRAYSIZE);
   next_refresh_timer_.Start(
       FROM_HERE,
       ComputeTimeUntilNextRefresh(current_refresh_period_, last_refresh_time_),
@@ -136,8 +129,6 @@ void TrustedVaultDegradedRecoverabilityHandler::Refresh() {
 void TrustedVaultDegradedRecoverabilityHandler::
     OnRecoverabilityIsDegradedDownloaded(
         TrustedVaultRecoverabilityStatus status) {
-  base::UmaHistogramEnumeration(
-      "TrustedVault.RecoverabilityStatusOnRequestCompletion", status);
   trusted_vault_pb::DegradedRecoverabilityValue
       old_degraded_recoverability_value = degraded_recoverability_value_;
   switch (status) {

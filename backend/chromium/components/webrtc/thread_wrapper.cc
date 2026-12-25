@@ -29,63 +29,9 @@
 namespace webrtc {
 namespace {
 
-constexpr base::TimeDelta kTaskLatencySampleDuration = base::Seconds(3);
-
 constinit thread_local ThreadWrapper* jingle_thread_wrapper = nullptr;
 
 }  // namespace
-
-// Class intended to conditionally live for the duration of ThreadWrapper
-// that periodically captures task latencies (definition in docs for
-// SetLatencyAndTaskDurationCallbacks).
-class ThreadWrapper::PostTaskLatencySampler {
- public:
-  PostTaskLatencySampler(
-      ::scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-      SampledDurationCallback task_latency_callback)
-      : task_runner_(task_runner),
-        task_latency_callback_(std::move(task_latency_callback)) {
-    ScheduleDelayedSample();
-  }
-
-  bool ShouldSampleNextTaskDuration() {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(current_);
-    bool time_to_sample = should_sample_next_task_duration_;
-    should_sample_next_task_duration_ = false;
-    return time_to_sample;
-  }
-
- private:
-  void ScheduleDelayedSample() {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(current_);
-    task_runner_->PostDelayedTask(
-        FROM_HERE,
-        base::BindOnce(&PostTaskLatencySampler::TakeSample,
-                       base::Unretained(this)),
-        kTaskLatencySampleDuration);
-  }
-
-  void TakeSample() {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(current_);
-    task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&PostTaskLatencySampler::FinishSample,
-                       base::Unretained(this), base::TimeTicks::Now()));
-  }
-
-  void FinishSample(base::TimeTicks post_timestamp) {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(current_);
-    task_latency_callback_.Run(base::TimeTicks::Now() - post_timestamp);
-    ScheduleDelayedSample();
-    should_sample_next_task_duration_ = true;
-  }
-
-  SEQUENCE_CHECKER(current_);
-  ::scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
-  base::RepeatingCallback<void(base::TimeDelta)> task_latency_callback_
-      GUARDED_BY_CONTEXT(current_);
-  bool should_sample_next_task_duration_ GUARDED_BY_CONTEXT(current_) = false;
-};
 
 struct ThreadWrapper::PendingSend {
   explicit PendingSend(webrtc::FunctionView<void()> functor)
@@ -117,13 +63,6 @@ std::unique_ptr<ThreadWrapper> ThreadWrapper::WrapTaskRunner(
 // static
 ThreadWrapper* ThreadWrapper::current() {
   return jingle_thread_wrapper;
-}
-
-void ThreadWrapper::SetLatencyAndTaskDurationCallbacks(
-    SampledDurationCallback task_latency_callback,
-    SampledDurationCallback task_duration_callback) {
-  task_latency_callback_ = std::move(task_latency_callback);
-  task_duration_callback_ = std::move(task_duration_callback);
 }
 
 ThreadWrapper::ThreadWrapper(
@@ -252,43 +191,13 @@ void ThreadWrapper::PostDelayedTaskImpl(absl::AnyInvocable<void() &&> task,
   }
 }
 
-std::optional<base::TimeTicks> ThreadWrapper::PrepareRunTask() {
-  if (!latency_sampler_ && task_latency_callback_) {
-    latency_sampler_ = std::make_unique<PostTaskLatencySampler>(
-        task_runner_, std::move(task_latency_callback_));
-  }
-  std::optional<base::TimeTicks> task_start_timestamp;
-  if (!task_duration_callback_.is_null() && latency_sampler_ &&
-      latency_sampler_->ShouldSampleNextTaskDuration()) {
-    task_start_timestamp = base::TimeTicks::Now();
-  }
-  return task_start_timestamp;
-}
-
 void ThreadWrapper::RunTaskQueueTask(absl::AnyInvocable<void() &&> task) {
-  std::optional<base::TimeTicks> task_start_timestamp = PrepareRunTask();
-
   std::move(task)();
   task = nullptr;
-
-  FinalizeRunTask(std::move(task_start_timestamp));
 }
 
 void ThreadWrapper::RunCoalescedTaskQueueTasks(base::TimeTicks scheduled_time) {
-  // base::Unretained(this) is safe here because these callbacks are only used
-  // for the duration of the RunScheduledTasks() call.
-  coalesced_tasks_.RunScheduledTasks(
-      scheduled_time,
-      base::BindRepeating(&ThreadWrapper::PrepareRunTask,
-                          base::Unretained(this)),
-      base::BindRepeating(&ThreadWrapper::FinalizeRunTask,
-                          base::Unretained(this)));
-}
-
-void ThreadWrapper::FinalizeRunTask(
-    std::optional<base::TimeTicks> task_start_timestamp) {
-  if (task_start_timestamp.has_value())
-    task_duration_callback_.Run(base::TimeTicks::Now() - *task_start_timestamp);
+  coalesced_tasks_.RunScheduledTasks(scheduled_time);
 }
 
 }  // namespace webrtc

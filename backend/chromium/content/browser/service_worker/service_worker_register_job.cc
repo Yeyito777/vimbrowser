@@ -12,8 +12,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -393,10 +391,7 @@ void ServiceWorkerRegisterJob::OnUpdateCheckFinished(
       // for the completion.
       context_->registry().UpdateResourceSha256Checksums(
           registration()->id(), key_, updated_checksum_map,
-          base::BindOnce([](blink::ServiceWorkerStatusCode status) {
-            UMA_HISTOGRAM_ENUMERATION(
-                "ServiceWorker.UpdateResourceSha256ChecksumsResult", status);
-          }));
+          base::DoNothing());
     }
     ResolvePromise(blink::ServiceWorkerStatusCode::kOk, std::string(),
                    registration());
@@ -539,13 +534,6 @@ void ServiceWorkerRegisterJob::OnScriptFetchCompleted(
         version->DeduceStartWorkerFailureReason(
             blink::ServiceWorkerStatusCode::kErrorFailed);
     Complete(script_fetch_status_code, message);
-    if (script_fetch_status_code ==
-            blink::ServiceWorkerStatusCode::kErrorNetwork &&
-        version->scope().SchemeIs("chrome-extension")) {
-      base::UmaHistogramSparse(
-          "Extensions.ServiceWorkerBackground.WorkerScriptFetchNetError",
-          (int)version->GetMainScriptNetError());
-    }
     return;
   }
 

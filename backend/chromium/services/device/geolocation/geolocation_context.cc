@@ -28,10 +28,9 @@ void GeolocationContext::Create(
 void GeolocationContext::BindGeolocation(
     mojo::PendingReceiver<mojom::Geolocation> receiver,
     const GURL& requesting_url,
-    mojom::GeolocationClientId client_id,
     bool has_precise_permission) {
   GeolocationImpl* impl =
-      new GeolocationImpl(std::move(receiver), requesting_url, client_id, this,
+      new GeolocationImpl(std::move(receiver), requesting_url, this,
                           has_precise_permission);
   impls_.push_back(base::WrapUnique<GeolocationImpl>(impl));
   if (geoposition_override_) {

@@ -5,7 +5,6 @@
 #include "chrome/browser/ssl/https_upgrades_interceptor.h"
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "build/build_config.h"
@@ -20,7 +19,6 @@
 #include "chrome/browser/ssl/https_upgrades_util.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/pref_names.h"
-#include "components/captive_portal/core/buildflags.h"
 #include "components/content_settings/core/browser/content_settings_registry.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/prefs/pref_service.h"
@@ -49,14 +47,6 @@
 #include "ui/base/page_transition_types.h"
 #include "url/gurl.h"
 #include "url/url_constants.h"
-
-#if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
-#include "components/captive_portal/content/captive_portal_tab_helper.h"
-#endif
-
-using security_interstitials::https_only_mode::RecordHttpsFirstModeNavigation;
-using security_interstitials::https_only_mode::
-    RecordNavigationRequestSecurityLevel;
 
 namespace {
 
@@ -174,8 +164,6 @@ bool IsHttpsFirstModeExemptedError(int error) {
 }  // namespace
 
 using RequestHandler = HttpsUpgradesInterceptor::RequestHandler;
-using security_interstitials::https_only_mode::Event;
-using security_interstitials::https_only_mode::NavigationRequestSecurityLevel;
 
 // static
 std::unique_ptr<HttpsUpgradesInterceptor>
@@ -215,8 +203,7 @@ HttpsUpgradesInterceptor::HttpsUpgradesInterceptor(
 HttpsUpgradesInterceptor::~HttpsUpgradesInterceptor() = default;
 
 bool ShouldExcludeNavigationFromUpgrades(
-    content::NavigationUIData* navigation_ui_data,
-    content::WebContents* contents) {
+    content::NavigationUIData* navigation_ui_data) {
   // If the URL was typed with an explicit http:// URL or is captive portal
   // login URL, it is opted-out from upgrades.
   ChromeNavigationUIData* chrome_navigation_ui_data =
@@ -227,18 +214,6 @@ bool ShouldExcludeNavigationFromUpgrades(
   if (!chrome_navigation_ui_data->force_no_https_upgrade()) {
     return false;
   }
-  NavigationRequestSecurityLevel level =
-      NavigationRequestSecurityLevel::kExplicitHttpScheme;
-#if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
-  captive_portal::CaptivePortalTabHelper* captive_portal_tab_helper =
-      captive_portal::CaptivePortalTabHelper::FromWebContents(contents);
-  if (captive_portal_tab_helper->is_captive_portal_tab() ||
-      captive_portal_tab_helper->is_captive_portal_window()) {
-    level = NavigationRequestSecurityLevel::kCaptivePortalLogin;
-  }
-#endif
-
-  RecordNavigationRequestSecurityLevel(level);
   return true;
 }
 
@@ -303,16 +278,12 @@ void HttpsUpgradesInterceptor::MaybeCreateLoader(
 
   // Exclude HTTPS URLs.
   if (tentative_resource_request.url.SchemeIs(url::kHttpsScheme)) {
-    RecordNavigationRequestSecurityLevel(
-        NavigationRequestSecurityLevel::kSecure);
     std::move(callback).Run({});
     return;
   }
 
   // Exclude all other schemes other than HTTP.
   if (!tentative_resource_request.url.SchemeIs(url::kHttpScheme)) {
-    RecordNavigationRequestSecurityLevel(
-        NavigationRequestSecurityLevel::kOtherScheme);
     std::move(callback).Run({});
     return;
   }
@@ -320,8 +291,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoader(
   // Exclude "localhost" (and loopback addresses) as they do not expose traffic
   // over the network.
   if (net::IsLocalhost(tentative_resource_request.url)) {
-    RecordNavigationRequestSecurityLevel(
-        NavigationRequestSecurityLevel::kLocalhost);
     std::move(callback).Run({});
     return;
   }
@@ -334,8 +303,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoader(
   // these could fast-fail instead and skip directly to the interstitial.
   if (net::IsHostnameNonUnique(tentative_resource_request.url.GetHost())) {
     if (ShouldExemptNonUniqueHostnames(*interstitial_state_)) {
-      RecordNavigationRequestSecurityLevel(
-          NavigationRequestSecurityLevel::kNonUniqueHostname);
       std::move(callback).Run({});
       return;
     }
@@ -349,8 +316,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoader(
   // HTTP interstitial before navigation to them.
   if (net::GetSuperdomain(tentative_resource_request.url.GetHost()).empty()) {
     if (ShouldExemptNonUniqueHostnames(*interstitial_state_)) {
-      RecordNavigationRequestSecurityLevel(
-          NavigationRequestSecurityLevel::kSingleLabelHostname);
       std::move(callback).Run({});
       return;
     }
@@ -362,7 +327,7 @@ void HttpsUpgradesInterceptor::MaybeCreateLoader(
   // TODO(crbug.com/363205521): Consider whether we want to allowlist captive
   // portal hostnames.
   if (!IsStrictInterstitialEnabled(*interstitial_state_) &&
-      ShouldExcludeNavigationFromUpgrades(navigation_ui_data_, web_contents)) {
+      ShouldExcludeNavigationFromUpgrades(navigation_ui_data_)) {
     if (state) {
       state->AllowHttpForHost(tentative_resource_request.url.GetHost(),
                               storage_partition);
@@ -427,16 +392,12 @@ void HttpsUpgradesInterceptor::MaybeCreateLoaderOnHstsQueryCompleted(
 
   // Don't upgrade this request if HSTS is active for this host.
   if (is_hsts_active_for_host) {
-    RecordNavigationRequestSecurityLevel(
-        NavigationRequestSecurityLevel::kHstsUpgraded);
     std::move(callback).Run({});
     return;
   }
 
   // Only serve upgrade redirects for main frame, GET requests.
   if (!is_outermost_main_frame || method != "GET") {
-    RecordNavigationRequestSecurityLevel(
-        NavigationRequestSecurityLevel::kInsecure);
     std::move(callback).Run({});
     return;
   }
@@ -462,9 +423,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoaderOnHstsQueryCompleted(
   if (url.has_port() && url.IntPort() != GetHttpPortForTesting()) {
     // Strict is true for HFM+SE if it applies to the hostname.
     if (!IsStrictInterstitialEnabled(*interstitial_state_)) {
-      // All feature variations should record the navigation metric.
-      RecordNavigationRequestSecurityLevel(
-          NavigationRequestSecurityLevel::kNonDefaultPorts);
       std::move(callback).Run({});
       return;
     }
@@ -474,8 +432,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoaderOnHstsQueryCompleted(
   // First, check the enterprise policy HTTP allowlist.
   PrefService* prefs = profile->GetPrefs();
   if (IsHostnameInHttpAllowlist(url, profile->GetPrefs())) {
-    RecordNavigationRequestSecurityLevel(
-        NavigationRequestSecurityLevel::kAllowlisted);
     std::move(callback).Run({});
     return;
   }
@@ -485,8 +441,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoaderOnHstsQueryCompleted(
   // `OverrideSecurityRestrictionsOnInsecureOrigin` policy.
   if (network::SecureOriginAllowlist::GetInstance().IsOriginAllowlisted(
           url::Origin::Create(url))) {
-    RecordNavigationRequestSecurityLevel(
-        NavigationRequestSecurityLevel::kAllowlisted);
     std::move(callback).Run({});
     return;
   }
@@ -498,8 +452,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoaderOnHstsQueryCompleted(
   // setting.
   if (!interstitial_state_->enabled_by_pref &&
       DoesInsecureContentSettingDisableUpgrading(url, profile)) {
-    RecordNavigationRequestSecurityLevel(
-        NavigationRequestSecurityLevel::kAllowlisted);
     std::move(callback).Run({});
     return;
   }
@@ -523,8 +475,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoaderOnHstsQueryCompleted(
     // expiration period (one week).
     state->AllowHttpForHost(url.GetHost(), storage_partition);
 
-    RecordNavigationRequestSecurityLevel(
-        NavigationRequestSecurityLevel::kInsecure);
     std::move(callback).Run({});
     return;
   }
@@ -549,8 +499,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoaderOnHstsQueryCompleted(
   auto* entry = web_contents->GetController().GetPendingEntry();
   if (entry && entry->GetTransitionType() & ui::PAGE_TRANSITION_FORWARD_BACK &&
       tab_helper->has_failed_upgrade(url)) {
-    RecordNavigationRequestSecurityLevel(
-        NavigationRequestSecurityLevel::kInsecure);
     std::move(callback).Run({});
     return;
   }
@@ -560,29 +508,14 @@ void HttpsUpgradesInterceptor::MaybeCreateLoaderOnHstsQueryCompleted(
   // enterprise policy is set.
   if (!prefs->GetBoolean(prefs::kHttpsUpgradesEnabled) &&
       !IsInterstitialEnabled(*interstitial_state_)) {
-    RecordHttpsFirstModeNavigation(Event::kUpgradeNotAttempted,
-                                   *interstitial_state_);
-    RecordNavigationRequestSecurityLevel(
-        NavigationRequestSecurityLevel::kAllowlisted);
     std::move(callback).Run({});
     return;
-  }
-
-  if (state && state->IsHttpsEnforcedForUrl(url, storage_partition) &&
-      !MustDisableSiteEngagementHeuristic(profile)) {
-    RecordNavigationRequestSecurityLevel(
-        NavigationRequestSecurityLevel::kHttpsEnforcedOnHostname);
   }
 
   // If the request URL is in the set of URLs that HttpsUpgradesInterceptor has
   // already processed, skip upgrading and trigger fallback to HTTP to avoid a
   // redirect loop.
   if (urls_seen_.contains(url)) {
-    // Record failure type metrics for upgraded navigations.
-    RecordHttpsFirstModeNavigation(Event::kUpgradeFailed, *interstitial_state_);
-    RecordHttpsFirstModeNavigation(Event::kUpgradeRedirectLoop,
-                                   *interstitial_state_);
-
     // If HTTPS-First Mode is not enabled (so no interstitial will be shown),
     // add the fallback hostname to the allowlist now before triggering
     // fallback. HTTPS-First Mode handles this on the user proceeding through
@@ -617,9 +550,6 @@ void HttpsUpgradesInterceptor::MaybeCreateLoaderOnHstsQueryCompleted(
   }
   // Not a redirect loop. Add the current request URL to the set of URLs seen.
   urls_seen_.insert(url);
-
-  RecordNavigationRequestSecurityLevel(
-      NavigationRequestSecurityLevel::kUpgraded);
 
   // Mark navigation as upgraded.
   tab_helper->set_is_navigation_upgraded(true);
@@ -704,19 +634,6 @@ bool HttpsUpgradesInterceptor::MaybeCreateLoaderForResponse(
   StatefulSSLHostStateDelegate* state =
       static_cast<StatefulSSLHostStateDelegate*>(
           profile->GetSSLHostStateDelegate());
-
-  // Record failure type metrics for upgraded navigations.
-  RecordHttpsFirstModeNavigation(Event::kUpgradeFailed, *interstitial_state_);
-  if (net::IsCertificateError(status.error_code)) {
-    RecordHttpsFirstModeNavigation(Event::kUpgradeCertError,
-                                   *interstitial_state_);
-  } else if (status.error_code == net::ERR_TIMED_OUT) {
-    RecordHttpsFirstModeNavigation(Event::kUpgradeTimedOut,
-                                   *interstitial_state_);
-  } else {
-    RecordHttpsFirstModeNavigation(Event::kUpgradeNetError,
-                                   *interstitial_state_);
-  }
 
   // If no interstitial will be shown, add the fallback hostname to the
   // allowlist now before triggering fallback. The interstitial handles this on

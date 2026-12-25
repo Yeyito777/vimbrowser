@@ -55,11 +55,6 @@ class UrlLanguageHistogram : public KeyedService {
   // Registers profile prefs for the histogram.
   static void RegisterProfilePrefs(PrefRegistrySimple* registry);
 
-  // Returns a list of the languages currently tracked by the histogram, sorted
-  // by frequency in decreasing order. The list is empty, if the histogram has
-  // not enough data points.
-  std::vector<LanguageInfo> GetTopLanguages() const;
-
   // Reflect in the histogram that history from |begin| to |end| gets cleared.
   void ClearHistory(base::Time begin, base::Time end);
 

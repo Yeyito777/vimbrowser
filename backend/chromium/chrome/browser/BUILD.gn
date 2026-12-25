@@ -284,11 +284,8 @@ static_library("browser") {
     "memory/enterprise_memory_limit_pref_observer.h",
     "memory_details.cc",
     "memory_details.h",
-    "metrics/cached_metrics_profile.cc",
     "metrics/chrome_feature_list_creator.cc",
     "metrics/chrome_feature_list_creator.h",
-    "metrics/metrics_memory_details.cc",
-    "metrics/metrics_memory_details.h",
     "metrics/shutdown_watcher_helper.cc",
     "metrics/shutdown_watcher_helper.h",
     "metrics/thread_watcher_report_hang.cc",
@@ -494,7 +491,6 @@ static_library("browser") {
     # c/b/policy/profile_policy_connector.h
     "//chrome/browser/bookmarks:impl",
     "//chrome/browser/content_settings:content_settings_factory_impl",
-    "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/content_settings:impl",
 
     # TODO(crbug.com/353332589): Remove this circular dependency once the
@@ -682,12 +678,9 @@ static_library("browser") {
     "//chrome/browser/content_settings",
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/content_settings:content_settings_factory_impl",
-    "//chrome/browser/content_settings:content_settings_util",
-    "//chrome/browser/content_settings:content_settings_util_impl",
     "//chrome/browser/content_settings:impl",
     "//chrome/browser/custom_handlers",
     "//chrome/browser/devtools",
-    "//chrome/browser/download",
     "//chrome/browser/engagement",
     "//chrome/browser/enterprise/browser_management:management_identity",
     "//chrome/browser/enterprise/browser_management:management_identity_impl",
@@ -712,7 +705,6 @@ static_library("browser") {
     "//chrome/browser/media:access_handler_impl",
     "//chrome/browser/media/prefs",
     "//chrome/browser/media/webrtc",
-    "//chrome/browser/metrics",
     "//chrome/browser/navigation_predictor",
     "//chrome/browser/navigation_predictor:impl",
     "//chrome/browser/permissions",
@@ -1352,7 +1344,6 @@ static_library("browser") {
     ]
     deps += [
       "//components/device_signals/core/browser",
-      "//components/metrics",
       "//components/power_metrics",
       "//components/webapps/isolated_web_apps:scheme",
       "//services/data_decoder/public/cpp",
@@ -1726,7 +1717,6 @@ static_library("browser_generated_files") {
   ]
 
   public_deps += [
-    "//chrome/browser/ui:webui_name_variants",
     "//chrome/browser/ui/webui/downloads:mojo_bindings",
   ]
 

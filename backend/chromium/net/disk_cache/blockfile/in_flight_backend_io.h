@@ -149,9 +149,6 @@ class BackendIO : public BackgroundIO {
   // Returns true if this operation returns an entry.
   bool ReturnsEntry();
 
-  // Returns the time that has passed since the operation was created.
-  base::TimeDelta ElapsedTime() const;
-
   void ExecuteBackendOperation();
   void ExecuteEntryOperation();
 

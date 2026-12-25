@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/core/css/remote_font_face_source.h"
 
 #include "base/debug/crash_logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/typed_macros.h"
 #include "third_party/blink/public/common/features.h"
@@ -289,7 +288,6 @@ bool RemoteFontFaceSource::UpdatePeriod() {
       font_selector_->FontFaceInvalidated(
           FontInvalidationReason::kGeneralInvalidation);
     }
-    histograms_.RecordFallbackTime();
   }
   period_ = new_period;
   return changed;
@@ -324,8 +322,6 @@ const SimpleFontData* RemoteFontFaceSource::CreateFontData(
     return CreateLoadingFallbackFontData(font_description);
   }
   DCHECK(custom_font_data_);
-
-  histograms_.RecordFallbackTime();
 
   return MakeGarbageCollected<SimpleFontData>(
       custom_font_data_->GetFontPlatformData(
@@ -430,7 +426,6 @@ void RemoteFontFaceSource::FontLoadHistograms::FallbackFontPainted(
     DisplayPeriod period) {
   if (period == kBlockPeriod && blank_paint_time_.is_null()) {
     blank_paint_time_ = base::TimeTicks::Now();
-    blank_paint_time_recorded_ = false;
   }
 }
 
@@ -449,26 +444,12 @@ void RemoteFontFaceSource::PaintRequested() {
   histograms_.FallbackFontPainted(period_);
 }
 
-void RemoteFontFaceSource::FontLoadHistograms::RecordFallbackTime() {
-  if (blank_paint_time_.is_null() || blank_paint_time_recorded_) {
-    return;
-  }
-  // TODO(https://crbug.com/1049257): This time should be recorded using a more
-  // appropriate UMA helper, since >1% of samples are in the overflow bucket.
-  base::TimeDelta duration = base::TimeTicks::Now() - blank_paint_time_;
-  base::UmaHistogramTimes("WebFont.BlankTextShownTime", duration);
-  blank_paint_time_recorded_ = true;
-}
-
 void RemoteFontFaceSource::FontLoadHistograms::RecordRemoteFont(
     const FontResource* font) {
   MaySetDataSource(DataSourceForLoadFinish(font));
 
-  base::UmaHistogramEnumeration("WebFont.CacheHit", DataSourceMetricsValue());
-
   if (data_source_ == kFromDiskCache || data_source_ == kFromNetwork) {
     DCHECK(!load_start_time_.is_null());
-    RecordLoadTimeHistogram(font, base::TimeTicks::Now() - load_start_time_);
   }
 }
 
@@ -485,37 +466,6 @@ void RemoteFontFaceSource::FontLoadHistograms::MaySetDataSource(
   } else {
     data_source_ = data_source;
   }
-}
-
-void RemoteFontFaceSource::FontLoadHistograms::RecordLoadTimeHistogram(
-    const FontResource* font,
-    base::TimeDelta delta) {
-  CHECK_NE(kFromUnknown, data_source_);
-
-  // TODO(https://crbug.com/1049257): These times should be recorded using a
-  // more appropriate UMA helper, since >1% of samples are in the overflow
-  // bucket.
-  if (font->ErrorOccurred()) {
-    base::UmaHistogramTimes("WebFont.DownloadTime.LoadError", delta);
-    return;
-  }
-}
-
-RemoteFontFaceSource::FontLoadHistograms::CacheHitMetrics
-RemoteFontFaceSource::FontLoadHistograms::DataSourceMetricsValue() {
-  switch (data_source_) {
-    case kFromDataURL:
-      return CacheHitMetrics::kDataUrl;
-    case kFromMemoryCache:
-      return CacheHitMetrics::kMemoryHit;
-    case kFromDiskCache:
-      return CacheHitMetrics::kDiskHit;
-    case kFromNetwork:
-      return CacheHitMetrics::kMiss;
-    case kFromUnknown:
-      return CacheHitMetrics::kMiss;
-  }
-  NOTREACHED();
 }
 
 }  // namespace blink

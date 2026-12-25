@@ -313,9 +313,6 @@ ContentStats StreamModel::GetContentStats() const {
     }
   }
 
-  for (auto& entry : shared_states_) {
-    stats.shared_state_size += entry.second.data.size();
-  }
   return stats;
 }
 

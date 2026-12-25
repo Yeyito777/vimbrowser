@@ -17,7 +17,6 @@
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/memory/ref_counted_memory.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/rand_util.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -259,19 +258,6 @@ sql::InitStatus FaviconDatabase::Init(const base::FilePath& db_name) {
     db_.Close();
   }
   return status;
-}
-
-void FaviconDatabase::ComputeDatabaseMetrics() {
-  // Calculate the size of the favicon database.
-  sql::Statement page_count(
-      db_.GetCachedStatement(SQL_FROM_HERE, "PRAGMA page_count"));
-  int64_t page_count_bytes = page_count.Step() ? page_count.ColumnInt64(0) : 0;
-  sql::Statement page_size(
-      db_.GetCachedStatement(SQL_FROM_HERE, "PRAGMA page_size"));
-  int64_t page_size_bytes = page_size.Step() ? page_size.ColumnInt64(0) : 0;
-  int size_mb =
-      static_cast<int>((page_count_bytes * page_size_bytes) / (1024 * 1024));
-  UMA_HISTOGRAM_MEMORY_MB("History.FaviconDatabaseSizeMB", size_mb);
 }
 
 void FaviconDatabase::BeginTransaction() {

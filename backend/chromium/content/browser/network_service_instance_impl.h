@@ -27,17 +27,6 @@ namespace content {
 inline constexpr base::FilePath::CharType kCacheDataDirectoryName[] =
     FILE_PATH_LITERAL("Cache_Data");
 
-constexpr char kSSLKeyLogFileHistogram[] = "Net.SSLKeyLogFileUse";
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class SSLKeyLogFileAction {
-  kLogFileEnabled = 0,
-  kSwitchFound = 1,
-  kEnvVarFound = 2,
-  kMaxValue = kEnvVarFound,
-};
-
 // Shuts down the in-process network service or disconnects from the out-of-
 // process one, allowing it to shut down.
 CONTENT_EXPORT void ShutDownNetworkService();

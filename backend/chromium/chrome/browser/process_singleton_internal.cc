@@ -4,7 +4,6 @@
 
 #include "chrome/browser/process_singleton_internal.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/trace_event/trace_event.h"
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
@@ -62,10 +61,6 @@ void SendRemoteProcessInteractionResultHistogram(
         process_singleton->set_remote_process_interaction_result(
             ToProtoEnum(result));
       });
-
-  UMA_HISTOGRAM_ENUMERATION(
-      "Chrome.ProcessSingleton.RemoteProcessInteractionResult", result,
-      ProcessSingleton::REMOTE_PROCESS_INTERACTION_RESULT_COUNT);
 }
 
 void SendRemoteHungProcessTerminateReasonHistogram(
@@ -79,10 +74,6 @@ void SendRemoteHungProcessTerminateReasonHistogram(
         process_singleton->set_remote_process_terminate_reason(
             ToProtoEnum(reason));
       });
-
-  UMA_HISTOGRAM_ENUMERATION(
-      "Chrome.ProcessSingleton.RemoteHungProcessTerminateReason", reason,
-      ProcessSingleton::REMOTE_HUNG_PROCESS_TERMINATE_REASON_COUNT);
 }
 
 }  // namespace internal

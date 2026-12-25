@@ -24,8 +24,6 @@ enum class SpeculationRulesLoadOutcome {
   kMaxValue = kAutoSpeculationRulesOptedOut,
 };
 
-void CountSpeculationRulesLoadOutcome(SpeculationRulesLoadOutcome);
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_CORE_SPECULATION_RULES_SPECULATION_RULES_METRICS_H_

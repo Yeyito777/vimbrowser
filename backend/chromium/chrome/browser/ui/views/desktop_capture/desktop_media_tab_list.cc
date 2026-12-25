@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/views/desktop_capture/desktop_media_tab_list.h"
 
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "chrome/browser/media/webrtc/desktop_media_list_layout_config.h"
@@ -38,16 +37,6 @@ using content::RenderFrameHost;
 using content::WebContents;
 
 namespace {
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class HighlightedTabDiscardStatus {
-  kNoTabsHighlighted = 0,
-  kAllHighlightedTabsNonDiscarded = 1,
-  kDiscardedTabHighlightedAtLeastOnce = 2,
-  kMaxValue = kDiscardedTabHighlightedAtLeastOnce
-};
-
 // Max stored length for the title of a previewed tab. The actual displayed
 // length is likely shorter than this, as the Label will elide it to fit the UI.
 constexpr const int kMaxPreviewTitleLength = 500;
@@ -309,18 +298,6 @@ std::unique_ptr<views::View> DesktopMediaTabList::BuildUI(
 DesktopMediaTabList::~DesktopMediaTabList() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-  const HighlightedTabDiscardStatus highlighted_tabs =
-      discarded_tab_highlighted_
-          ? HighlightedTabDiscardStatus::kDiscardedTabHighlightedAtLeastOnce
-      : non_discarded_tab_highlighted_
-          ? HighlightedTabDiscardStatus::kAllHighlightedTabsNonDiscarded
-          : HighlightedTabDiscardStatus::kNoTabsHighlighted;
-  // Note: For simplicty's sake, we count all invocations of the picker,
-  // regardless of whether getDisplayMedia() or extension-based.
-  base::UmaHistogramEnumeration(
-      "Media.Ui.GetDisplayMedia.BasicFlow.HighlightedTabDiscardStatus",
-      highlighted_tabs);
-
   table_->SetModel(nullptr);
   table_->set_observer(nullptr);
 }
@@ -450,12 +427,6 @@ void DesktopMediaTabList::RecordSourceDiscardedStatus(
   WebContents* const wc = WebContents::FromRenderFrameHost(rfh);
   if (!wc) {
     return;
-  }
-
-  if (wc->WasDiscarded()) {
-    discarded_tab_highlighted_ = true;
-  } else {
-    non_discarded_tab_highlighted_ = true;
   }
 }
 

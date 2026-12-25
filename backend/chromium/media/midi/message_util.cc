@@ -4,7 +4,6 @@
 
 #include "media/midi/message_util.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 
 namespace midi {
@@ -62,7 +61,6 @@ bool IsSystemMessage(uint8_t data) {
 
 bool IsValidWebMIDIData(const std::vector<uint8_t>& data) {
   bool in_sysex = false;
-  size_t sysex_start_offset = 0;
   size_t waiting_data_length = 0;
   for (size_t i = 0; i < data.size(); ++i) {
     const uint8_t current = data[i];
@@ -77,9 +75,6 @@ bool IsValidWebMIDIData(const std::vector<uint8_t>& data) {
     if (in_sysex) {
       if (data[i] == kEndOfSysExByte) {
         in_sysex = false;
-        UMA_HISTOGRAM_COUNTS_1M("Media.Midi.SysExMessageSizeUpTo1MB",
-                                static_cast<base::HistogramBase::Sample32>(
-                                    i - sysex_start_offset + 1));
       } else if (!IsDataByte(current)) {
         return false;  // Error: |current| should have been data byte.
       }
@@ -87,7 +82,6 @@ bool IsValidWebMIDIData(const std::vector<uint8_t>& data) {
     }
     if (current == kSysExByte) {
       in_sysex = true;
-      sysex_start_offset = i;
       continue;  // Found SysEX
     }
     waiting_data_length = GetMessageLength(current);

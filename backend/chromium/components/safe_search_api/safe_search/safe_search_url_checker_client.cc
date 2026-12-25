@@ -10,7 +10,6 @@
 
 #include "base/functional/callback.h"
 #include "base/json/json_reader.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/escape.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -146,9 +145,6 @@ void SafeSearchURLCheckerClient::OnSimpleLoaderComplete(
     classification = is_porn ? ClientClassification::kRestricted
                              : ClientClassification::kAllowed;
   }
-
-  base::UmaHistogramTimes("Enterprise.SafeSites.Latency",
-                          base::TimeTicks::Now() - check->start_time);
 
   std::move(check->callback).Run(check->url, classification);
 }

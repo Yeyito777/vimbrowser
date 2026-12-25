@@ -53,20 +53,6 @@ enum class CookieSameSite {
   kMaxValue = STRICT_MODE
 };
 
-// The same as CookieSameSite except that the enums start at 0 to support
-// standard (non-sparse) enum histograms. Standard enum histograms do not
-// support negative numbers and while sparse histograms do they have
-// performance penalties that we want to avoid.
-enum class CookieSameSiteForMetrics {
-  UNSPECIFIED = 0,
-  NO_RESTRICTION = 1,
-  LAX_MODE = 2,
-  STRICT_MODE = 3,
-
-  // Keep last, used for histograms.
-  kMaxValue = STRICT_MODE
-};
-
 // These are the enforcement modes that may be applied to a cookie when deciding
 // inclusion/exclusion. They mostly correspond to CookieSameSite values.
 // Keep in sync with enums.xml.
@@ -150,124 +136,6 @@ enum class CookieSourceScheme {
   kMaxValue = kSecure  // Keep as the last value.
 };
 
-enum class CookiePort {
-  // DO NOT REORDER OR RENUMBER. These are used for histograms.
-
-  // Potentially interesting port values for cookies for use with histograms.
-
-  // Not a port explicitly listed below, including invalid ports (-1, 65536,
-  // etc).
-  kOther = 0,
-  // HTTP
-  k80 = 1,
-  k81 = 2,
-  k82 = 3,
-  k83 = 4,
-  k84 = 5,
-  k85 = 6,
-  // HTTPS
-  k443 = 7,
-  k444 = 8,
-  k445 = 9,
-  k446 = 10,
-  k447 = 11,
-  k448 = 12,
-  // JS Framework
-  k3000 = 13,
-  k3001 = 14,
-  k3002 = 15,
-  k3003 = 16,
-  k3004 = 17,
-  k3005 = 18,
-  // JS Framework
-  k4200 = 19,
-  k4201 = 20,
-  k4202 = 21,
-  k4203 = 22,
-  k4204 = 23,
-  k4205 = 24,
-  // JS Framework
-  k5000 = 25,
-  k5001 = 26,
-  k5002 = 27,
-  k5003 = 28,
-  k5004 = 29,
-  k5005 = 30,
-  // Common Dev Ports
-  k7000 = 31,
-  k7001 = 32,
-  k7002 = 33,
-  k7003 = 34,
-  k7004 = 35,
-  k7005 = 36,
-  // HTTP
-  k8000 = 37,
-  k8001 = 38,
-  k8002 = 39,
-  k8003 = 40,
-  k8004 = 41,
-  k8005 = 42,
-  // HTTP
-  k8080 = 43,
-  k8081 = 44,
-  k8082 = 45,
-  k8083 = 46,
-  k8084 = 47,
-  k8085 = 48,
-  // HTTP
-  k8090 = 49,
-  k8091 = 50,
-  k8092 = 51,
-  k8093 = 52,
-  k8094 = 53,
-  k8095 = 54,
-  // JS Framework
-  k8100 = 55,
-  k8101 = 56,
-  k8102 = 57,
-  k8103 = 58,
-  k8104 = 59,
-  k8105 = 60,
-  // JS Framework
-  k8200 = 61,
-  k8201 = 62,
-  k8202 = 63,
-  k8203 = 64,
-  k8204 = 65,
-  k8205 = 66,
-  // HTTP(S)
-  k8443 = 67,
-  k8444 = 68,
-  k8445 = 69,
-  k8446 = 70,
-  k8447 = 71,
-  k8448 = 72,
-  // HTTP
-  k8888 = 73,
-  k8889 = 74,
-  k8890 = 75,
-  k8891 = 76,
-  k8892 = 77,
-  k8893 = 78,
-  // Common Dev Ports
-  k9000 = 79,
-  k9001 = 80,
-  k9002 = 81,
-  k9003 = 82,
-  k9004 = 83,
-  k9005 = 84,
-  // HTTP
-  k9090 = 85,
-  k9091 = 86,
-  k9092 = 87,
-  k9093 = 88,
-  k9094 = 89,
-  k9095 = 90,
-
-  // Keep as last value.
-  kMaxValue = k9095
-};
-
 // Scheme or trustworthiness used to access or set a cookie.
 // "potentially trustworthy" here refers to the notion from
 // https://www.w3.org/TR/powerful-features/#is-origin-trustworthy
@@ -284,38 +152,6 @@ enum class CookieAccessScheme {
   kTrustworthy = 2,
 
   kMaxValue = kTrustworthy  // Keep as the last value.
-};
-
-// Used to populate a histogram that measures which schemes are used to set
-// cookies and how frequently. Many of these probably won't/can't be used,
-// but we know about them and there's no harm in including them.
-//
-// Do not reorder or renumber. Used for metrics.
-enum class CookieSourceSchemeName {
-  kOther = 0,  // Catch all for any other schemes that may be used.
-  kAboutBlankURL = 1,
-  kAboutSrcdocURL = 2,
-  kAboutBlankPath = 3,
-  kAboutSrcdocPath = 4,
-  kAboutScheme = 5,
-  kBlobScheme = 6,
-  kContentScheme = 7,
-  kContentIDScheme = 8,
-  kDataScheme = 9,
-  kFileScheme = 10,
-  kFileSystemScheme = 11,
-  kFtpScheme = 12,
-  kHttpScheme = 13,
-  kHttpsScheme = 14,
-  kJavaScriptScheme = 15,
-  kMailToScheme = 16,
-  kQuicTransportScheme_Obsoleted = 17,
-  kTelScheme = 18,
-  kUrnScheme = 19,
-  kWsScheme = 20,
-  kWssScheme = 21,
-  kChromeExtensionScheme = 22,
-  kMaxValue = kChromeExtensionScheme
 };
 
 // Returns the Set-Cookie header priority token corresponding to |priority|.
@@ -336,41 +172,12 @@ NET_EXPORT std::string CookieSameSiteToString(CookieSameSite same_site);
 NET_EXPORT std::pair<CookieSameSite, CookieSameSiteString>
 StringToCookieSameSite(std::string_view same_site);
 
-NET_EXPORT void RecordCookieSameSiteAttributeValueHistogram(
-    CookieSameSiteString value);
-
-// This function reduces the 65535 available TCP port values down to a <100
-// potentially interesting values that cookies could be set by or sent to. This
-// is because UMA cannot handle the full range.
-NET_EXPORT CookiePort ReducePortRangeForCookieHistogram(const int port);
-
-// Returns the appropriate enum value for the scheme of the given GURL.
-CookieSourceSchemeName GetSchemeNameEnum(const GURL& url);
-
 // This string is used to as a placeholder for the partition_key column in
 // the SQLite database. All cookies except those set with Partitioned will
 // have this value in their column.
 //
 // Empty string was chosen because it is the smallest, non-null value.
 NET_EXPORT extern const char kEmptyCookiePartitionKey[];
-
-// Enum for measuring usage patterns of CookiesAllowedForUrls.
-// The policy supports wildcards in the primary or secondary content setting
-// pattern, and explicit patterns for both. Each variant of this enum represents
-// policies set with each possible combination of rule types. These values are
-// persisted to logs. Entries should not be renumbered and numeric values should
-// never be reused.
-enum class CookiesAllowedForUrlsUsage {
-  kExplicitOnly = 0,
-  kWildcardPrimaryOnly = 1,
-  kWildcardSecondaryOnly = 2,
-  kExplicitAndPrimaryWildcard = 3,
-  kExplicitAndSecondaryWildcard = 4,
-  kWildcardOnly = 5,
-  kAllPresent = 6,
-
-  kMaxValue = kAllPresent,
-};
 
 // Possible values for the 'source_type' column.
 //

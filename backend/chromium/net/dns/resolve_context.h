@@ -12,7 +12,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/safe_ref.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/sample_vector.h"
 #include "base/observer_list.h"
 #include "base/observer_list_types.h"
 #include "base/time/time.h"
@@ -33,19 +32,6 @@ class DohDnsServerIterator;
 class HostCache;
 class URLRequestContext;
 
-// Represents various states of the DoH auto-upgrade process.
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused. Update the corresponding enums.xml
-// entry when making changes here.
-enum class DohServerAutoupgradeStatus {
-  kSuccessWithNoPriorFailures = 0,
-  kSuccessWithSomePriorFailures = 1,
-  kFailureWithSomePriorSuccesses = 2,
-  kFailureWithNoPriorSuccesses = 3,
-
-  kMaxValue = kFailureWithNoPriorSuccesses
-};
-
 // Per-URLRequestContext data used by HostResolver. Expected to be owned by the
 // ContextHostResolver, and all usage/references are expected to be cleaned up
 // or cancelled before the URLRequestContext goes out of service.
@@ -59,12 +45,6 @@ class NET_EXPORT_PRIVATE ResolveContext : public base::CheckedObserver {
   // resolver bypass in multiple ways: NXDOMAIN responses are never counted as
   // failures, and the outcome of fallback queries is not taken into account.
   static const int kAutomaticModeFailureLimit = 10;
-
-  // The amount of time to wait after `StartDohAutoupgradeSuccessTimer()` is
-  // called before `EmitDohAutoupgradeSuccessMetrics()` will be called to
-  // possibly record the state of the DoH auto-upgrade process.
-  static constexpr base::TimeDelta kDohAutoupgradeSuccessMetricTimeout =
-      base::Minutes(1);
 
   class DohStatusObserver : public base::CheckedObserver {
    public:
@@ -139,14 +119,6 @@ class NET_EXPORT_PRIVATE ResolveContext : public base::CheckedObserver {
                  int rv,
                  const DnsSession* session);
 
-  // Record the session source and connection info for a DoH attempt. Noop if
-  // `session` is not the current session.
-  void RecordDohSessionStatus(size_t server_index,
-                              const DnsHTTPAttempt::DnsHttpAttemptInfo& info,
-                              base::TimeDelta rtt,
-                              int rv,
-                              const DnsSession* session);
-
   // Return the period the next query should run before fallback to next
   // attempt. (Not actually a "timeout" because queries are not typically
   // cancelled as additional attempts are made.) |attempt| counts from 0 and is
@@ -201,12 +173,6 @@ class NET_EXPORT_PRIVATE ResolveContext : public base::CheckedObserver {
     return current_session_.get();
   }
 
-  void StartDohAutoupgradeSuccessTimer(const DnsSession* session);
-
-  bool doh_autoupgrade_metrics_timer_is_running_for_testing() {
-    return doh_autoupgrade_success_metric_timer_.IsRunning();
-  }
-
   // Returns IsolationInfo that should be used for DoH requests. Using a single
   // transient IsolationInfo ensures that DNS requests aren't pooled with normal
   // web requests, but still allows them to be pooled with each other, to allow
@@ -229,7 +195,7 @@ class NET_EXPORT_PRIVATE ResolveContext : public base::CheckedObserver {
   friend ClassicDnsServerIterator;
   // Runtime statistics of DNS server.
   struct ServerStats {
-    explicit ServerStats(std::unique_ptr<base::SampleVector> rtt_histogram);
+    explicit ServerStats(base::TimeDelta rtt_estimate);
 
     ServerStats(ServerStats&&);
 
@@ -245,14 +211,12 @@ class NET_EXPORT_PRIVATE ResolveContext : public base::CheckedObserver {
     // Last time when server returned failure or exceeded fallback period. Reset
     // each time that a server returned success.
     base::TimeTicks last_failure;
-    // Last time when server returned success.
-    base::TimeTicks last_success;
     // Whether the server has ever returned failure. Used for per-provider
     // health metrics.
     bool has_failed_previously = false;
 
-    // A histogram of observed RTT .
-    std::unique_ptr<base::SampleVector> rtt_histogram;
+    // How many observed RTTs fell in each bucket.
+    std::vector<int> rtt_counts;
   };
 
   // Return the (potentially rotating) index of the first configured server (to
@@ -274,28 +238,14 @@ class NET_EXPORT_PRIVATE ResolveContext : public base::CheckedObserver {
   base::TimeDelta TransactionTimeoutHelper(Iterator server_stats_begin,
                                            Iterator server_stats_end);
 
-  // Record the time to perform a query.
-  void RecordRttForUma(size_t server_index,
-                       bool is_doh_server,
-                       base::TimeDelta rtt,
-                       int rv,
-                       base::TimeDelta base_fallback_period,
-                       const DnsSession* session);
   std::string GetQueryTypeForUma(size_t server_index,
                                  bool is_doh_server,
                                  const DnsSession* session);
-  std::string GetDohProviderIdForUma(size_t server_index,
-                                     bool is_doh_server,
-                                     const DnsSession* session);
 
   void NotifyDohStatusObserversOfSessionChanged();
   void NotifyDohStatusObserversOfUnavailable(bool network_change);
 
   static bool ServerStatsToDohAvailability(const ServerStats& stats);
-
-  // Emit histograms indicating the current state of all configured DoH
-  // providers (for use in determining whether DoH auto-upgrade was successful).
-  void EmitDohAutoupgradeSuccessMetrics();
 
   raw_ptr<URLRequestContext> url_request_context_;
 
@@ -327,8 +277,6 @@ class NET_EXPORT_PRIVATE ResolveContext : public base::CheckedObserver {
   std::vector<ServerStats> doh_server_stats_;
 
   const IsolationInfo isolation_info_;
-
-  base::OneShotTimer doh_autoupgrade_success_metric_timer_;
 
   base::WeakPtrFactory<ResolveContext> weak_ptr_factory_{this};
 };

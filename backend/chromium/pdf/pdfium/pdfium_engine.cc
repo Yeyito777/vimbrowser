@@ -24,7 +24,6 @@
 #include "base/functional/bind.h"
 #include "base/i18n/rtl.h"
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
@@ -548,8 +547,7 @@ PDFiumEngine::PDFiumEngine(PDFiumEngineClient* client,
     : client_(client),
       form_filler_(this, script_option),
       mouse_down_state_(PDFiumPage::NONSELECTABLE_AREA,
-                        PDFiumPage::LinkTarget()),
-      engine_creation_time_(base::TimeTicks::Now()) {
+                        PDFiumPage::LinkTarget()) {
   if (script_option != PDFiumFormFiller::ScriptOption::kNoJavaScript) {
     DCHECK(IsV8Initialized());
   }
@@ -560,9 +558,6 @@ PDFiumEngine::PDFiumEngine(PDFiumEngineClient* client,
 }
 
 PDFiumEngine::~PDFiumEngine() {
-  base::UmaHistogramLongTimes("PDF.EngineLifetime",
-                              base::TimeTicks::Now() - engine_creation_time_);
-
   // Clear all the containers that can prevent unloading.
   find_results_.clear();
   selection_.clear();
@@ -660,14 +655,8 @@ void PDFiumEngine::Paint(const gfx::Rect& rect,
                          std::vector<gfx::Rect>& pending) {
   gfx::Rect leftover = rect;
 
-  // Set a timer here to check how long it takes to finish rendering and
-  // painting the visible pages.
-  base::TimeTicks begin_time = base::TimeTicks::Now();
-
   if (!first_paint_metric_reported_) {
     first_paint_metric_reported_ = true;
-    base::UmaHistogramMediumTimes("PDF.FirstPaintTime",
-                                  begin_time - engine_creation_time_);
   }
 
   for (size_t i = 0; i < visible_pages_.size(); ++i) {
@@ -731,9 +720,6 @@ void PDFiumEngine::Paint(const gfx::Rect& rect,
       pending.push_back(dirty_in_screen);
     }
   }
-
-  base::UmaHistogramMediumTimes("PDF.RenderAndPaintVisiblePagesTime",
-                                base::TimeTicks::Now() - begin_time);
 }
 
 void PDFiumEngine::PostPaint() {

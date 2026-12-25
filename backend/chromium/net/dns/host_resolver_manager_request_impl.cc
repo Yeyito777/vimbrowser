@@ -14,7 +14,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/safe_ref.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/sequence_checker.h"
 #include "base/time/tick_clock.h"
 #include "net/base/address_list.h"
@@ -374,14 +373,6 @@ void HostResolverManager::RequestImpl::LogFinishRequest(int net_error,
 
   if (!parameters_.is_speculative) {
     DCHECK(!request_time_.is_null());
-    base::TimeDelta duration = tick_clock_->NowTicks() - request_time_;
-
-    DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES("Net.DNS.Request.TotalTime",
-                                          duration);
-    if (async_completion) {
-      DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES("Net.DNS.Request.TotalTimeAsync",
-                                            duration);
-    }
   }
 }
 

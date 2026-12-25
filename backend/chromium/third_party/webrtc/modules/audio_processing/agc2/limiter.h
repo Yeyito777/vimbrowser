@@ -27,8 +27,7 @@ class Limiter {
  public:
   // See `SetSamplesPerChannel()` for valid values for `samples_per_channel`.
   Limiter(ApmDataDumper* apm_data_dumper,
-          size_t samples_per_channel,
-          absl::string_view histogram_name_prefix);
+          size_t samples_per_channel);
 
   Limiter(const Limiter& limiter) = delete;
   Limiter& operator=(const Limiter& limiter) = delete;

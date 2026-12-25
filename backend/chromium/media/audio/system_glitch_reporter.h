@@ -52,10 +52,6 @@ class MEDIA_EXPORT SystemGlitchReporter {
 
   // Stats that only reset on GetLongTermStatsAndReset().
   Stats long_term_stats_;
-
-  // Long-term metric reported in ReportLongTermStatsAndReset().
-  // Records whether any glitch occurred during the first 1000 callbacks.
-  bool early_glitch_detected_ = false;
 };
 
 }  // namespace media

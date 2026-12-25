@@ -21,10 +21,8 @@
 #include "base/feature_list.h"
 #include "base/functional/callback.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/not_fatal_until.h"
 #include "base/stl_util.h"
-#include "base/strings/strcat.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "base/unguessable_token.h"
@@ -111,15 +109,6 @@ void IncrementNumConnections() {
       g_num_connections.fetch_add(1, std::memory_order_relaxed) + 1;
 
   UpdateCrashKey(new_connection_count);
-
-  // Report the number of connections when it's high. This will be used to
-  // determine the proportion of clients with elevated number of connections and
-  // as a trace trigger to understand how clients get into that state.
-  constexpr int64_t kHighPendingConnectionCount = 10000;
-  if (new_connection_count > kHighPendingConnectionCount) {
-    base::UmaHistogramCounts100000("IndexedDB.NumConnections.OnCreateAbove10k",
-                                   new_connection_count);
-  }
 }
 
 void DecrementNumConnections() {
@@ -189,8 +178,6 @@ Transaction* Connection::CreateVersionChangeTransaction(
     std::unique_ptr<BackingStore::Transaction> backing_store_transaction) {
   CHECK_EQ(GetTransaction(id), nullptr) << "Duplicate transaction id." << id;
 
-  RecordCreateTransactionHistograms(
-      blink::mojom::IDBTransactionMode::VersionChange);
   return (transactions_[id] = std::make_unique<Transaction>(
               id, this, scope, blink::mojom::IDBTransactionMode::VersionChange,
               blink::mojom::IDBTransactionDurability::Strict,
@@ -224,15 +211,6 @@ void Connection::DisallowInactiveClient(
       id_, reason,
       client_keep_active_remotes_[reason_index].BindNewPipeAndPassReceiver(),
       std::move(callback));
-
-  // TODO(381086791): Remove this histogram when the regression is fixed.
-  static constexpr char kClientKeepActiveRemotesCount[] =
-      "IndexedDB.ClientKeepActiveRemotesCount";
-  size_t remotes_count = 0u;
-  for (const auto& remote : client_keep_active_remotes_) {
-    remotes_count += remote.is_bound() ? 1u : 0u;
-  }
-  base::UmaHistogramCounts1M(kClientKeepActiveRemotesCount, remotes_count);
 }
 
 void Connection::RemoveTransaction(int64_t id) {
@@ -241,7 +219,6 @@ void Connection::RemoveTransaction(int64_t id) {
     return;
   }
 
-  base::TimeTicks start = base::TimeTicks::Now();
   bool can_go_inactive = true;
 
   // If this client is still blocking other clients, leave the keep-actives
@@ -252,15 +229,6 @@ void Connection::RemoveTransaction(int64_t id) {
       can_go_inactive = false;
       break;
     }
-  }
-  base::TimeDelta duration = base::TimeTicks::Now() - start;
-  if (duration > base::Milliseconds(2)) {
-    base::UmaHistogramTimes("IndexedDB.RemoveTransactionLongTimes", duration);
-    base::UmaHistogramCounts100000(
-        "IndexedDB.RemoveTransactionRequestQueueSize",
-        bucket_context_handle_->lock_manager().RequestsWaitingForMetrics());
-    base::UmaHistogramCounts100000(
-        "IndexedDB.RemoveTransactionConnectionTxnCount", transactions_.size());
   }
 
   // Safe to make this client inactive.
@@ -348,7 +316,6 @@ void Connection::CreateTransaction(
     }
   }
 
-  RecordCreateTransactionHistograms(mode);
   std::set<int64_t> scope(object_store_ids.begin(), object_store_ids.end());
   Transaction* transaction =
       (transactions_[transaction_id] = std::make_unique<Transaction>(
@@ -862,39 +829,6 @@ bool Connection::IsHoldingLocks(
                     lock_ids, existing_transaction.second->lock_ids())
                     .empty();
       });
-}
-
-void Connection::RecordCreateTransactionHistograms(
-    blink::mojom::IDBTransactionMode mode) {
-  const bool db_exists = database_.get() != nullptr;
-  CHECK(db_exists, base::NotFatalUntil::M145);
-
-  // Histograms to diagnose memory leak crbug.com/381086791.
-  // TODO(crbug.com/381086791): Remove after the leak is fixed.
-
-  std::string_view mode_name;
-  switch (mode) {
-    case blink::mojom::IDBTransactionMode::ReadOnly:
-      mode_name = "ReadOnly";
-      break;
-    case blink::mojom::IDBTransactionMode::ReadWrite:
-      mode_name = "ReadWrite";
-      break;
-    case blink::mojom::IDBTransactionMode::VersionChange:
-      mode_name = "VersionChange";
-      break;
-  }
-
-  base::UmaHistogramCounts10000(
-      base::StrCat({"IndexedDB.Create", mode_name,
-                    "Transaction.NumTransactionsInConnection"}),
-      transactions_.size());
-  if (db_exists) {
-    base::UmaHistogramCounts10000(
-        base::StrCat({"IndexedDB.Create", mode_name,
-                      "Transaction.NumTransactionsInDatabase"}),
-        database_->GetNumTransactionsAcrossAllConnections());
-  }
 }
 
 }  // namespace content::indexed_db

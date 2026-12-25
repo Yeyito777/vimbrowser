@@ -91,8 +91,6 @@ struct ProcessAllocationContext {
       int64_t navigation_id,
       bool is_outermost_main_frame);
 
-  bool IsForNavigation() const;
-
   ProcessAllocationSource source;
   // The navigation_context will be only available when source is
   // kNavigationRequest.

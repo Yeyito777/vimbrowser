@@ -28,8 +28,6 @@ MITMSoftwareUI::MITMSoftwareUI(const GURL& request_url,
       mitm_software_name_(mitm_software_name),
       is_enterprise_managed_(is_enterprise_managed),
       controller_(controller) {
-  controller_->metrics_helper()->RecordUserInteraction(
-      security_interstitials::MetricsHelper::TOTAL_VISITS);
 }
 
 MITMSoftwareUI::~MITMSoftwareUI() {
@@ -72,8 +70,6 @@ void MITMSoftwareUI::HandleCommand(SecurityInterstitialCommand command) {
       controller_->SetReportingPreference(false);
       break;
     case CMD_SHOW_MORE_SECTION:
-      controller_->metrics_helper()->RecordUserInteraction(
-          security_interstitials::MetricsHelper::SHOW_ADVANCED);
       break;
     case CMD_OPEN_REPORTING_PRIVACY:
       controller_->OpenExtendedReportingPrivacyPolicy(true);

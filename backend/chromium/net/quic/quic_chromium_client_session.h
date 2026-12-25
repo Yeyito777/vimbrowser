@@ -85,43 +85,6 @@ enum MigrationCause {
   ON_SERVER_PREFERRED_ADDRESS_AVAILABLE,  // With probing.
 };
 
-// All possible combinations of observed ECN codepoints in a session. Several of
-// these should not be sent by a well-behaved sender.
-// These values are persisted to logs. Entries should not be renumbered
-// and numeric values should never be reused.
-enum class EcnPermutations {
-  kUnknown = 0,
-  kNotEct = 1,
-  kEct1 = 2,
-  kNotEctEct1 = 3,
-  kEct0 = 4,
-  kNotEctEct0 = 5,
-  kEct1Ect0 = 6,
-  kNotEctEct1Ect0 = 7,
-  kCe = 8,
-  kNotEctCe = 9,
-  kEct1Ce = 10,
-  kNotEctEct1Ce = 11,
-  kEct0Ce = 12,
-  kNotEctEct0Ce = 13,
-  kEct1Ect0Ce = 14,
-  kNotEctEct1Ect0Ce = 15,
-  kMaxValue = kNotEctEct1Ect0Ce,
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(MTCResult)
-enum class MTCResult {
-  kValidMTC = 0,
-  kInvalidMTC = 1,
-  kClassicalCertExpectedMTC = 2,
-  kClassicalCertOldClient = 3,
-  kClassicalCertUnknownLandmarkDelta = 4,
-  kResumption = 5,
-  kMaxValue = kResumption,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:MTCResult)
 
 class NET_EXPORT_PRIVATE QuicChromiumClientSession
@@ -312,8 +275,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
     const bool requires_confirmation_;
     CompletionOnceCallback callback_;
     std::unique_ptr<QuicChromiumClientStream::Handle> stream_;
-    // For tracking how much time pending stream requests wait.
-    base::TimeTicks pending_start_time_;
     State next_state_;
 
     const NetworkTrafficAnnotationTag traffic_annotation_;
@@ -451,7 +412,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
       int cert_verify_flags,
       const quic::QuicConfig& config,
       std::unique_ptr<QuicCryptoClientConfigHandle> crypto_config,
-      const char* const connection_description,
       base::TimeTicks dns_resolution_start_time,
       base::TimeTicks dns_resolution_end_time,
       const base::TickClock* tick_clock,
@@ -767,8 +727,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
   // packet.
   bool send_packet_after_migration_ = false;
   bool attempted_zero_rtt_ = false;
-
-  size_t num_migrations_ = 0;
 
   // The reason for the last 1-RTT key update on the connection. Will be
   // kInvalid if no key updates have occurred.

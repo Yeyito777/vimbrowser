@@ -359,32 +359,8 @@ class NET_EXPORT HostCache {
  private:
   FRIEND_TEST_ALL_PREFIXES(HostCacheTest, NoCache);
 
-  // The result of cache lookup.
-  //
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  //
-  // LINT.IfChange(LookupOutcome)
-  enum class LookupOutcome {
-    kLookupMissAbsent = 0,
-    kLookupMissStale = 1,
-    kLookupHitValid = 2,
-    kMaxValue = kLookupHitValid
-  };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:LookupOutcome)
 
-  // The reason why an entry was erased.
-  //
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  //
-  // LINT.IfChange(EraseReason)
-  enum class EraseReason {
-    kEraseEvict = 0,
-    kEraseClear = 1,
-    kEraseDestruct = 2,
-    kMaxValue = kEraseDestruct
-  };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:EraseReason)
 
   // Returns the result that is least stale, based on the number of network
@@ -407,18 +383,6 @@ class NET_EXPORT HostCache {
   // Returns matching key and entry from cache and nullptr if no match. An exact
   // match for |key| is required.
   std::pair<const Key, Entry>* LookupInternal(const Key& key);
-
-  // Record cache lookup metrics.
-  void RecordLookup(LookupOutcome outcome, const Key& key);
-
-  // Record cache erase metrics for the `entry`.
-  void RecordErase(EraseReason reason,
-                   base::TimeTicks now,
-                   const Key& key,
-                   const Entry& entry);
-
-  // Record cache erase metrics for all entries.
-  void RecordEraseAll(EraseReason reason, base::TimeTicks now);
 
   // Returns true if this HostCache can contain no entries.
   bool caching_is_disabled() const { return max_entries_ == 0; }

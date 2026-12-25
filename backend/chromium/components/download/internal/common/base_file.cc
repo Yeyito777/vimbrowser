@@ -14,7 +14,6 @@
 #include "base/format_macros.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/numerics/checked_math.h"
 #include "base/numerics/safe_conversions.h"
@@ -25,7 +24,6 @@
 #include "build/build_config.h"
 #include "components/download/public/common/download_interrupt_reasons_utils.h"
 #include "components/download/public/common/download_item.h"
-#include "components/download/public/common/download_stats.h"
 #include "components/services/quarantine/quarantine.h"
 #include "crypto/hash.h"
 #include "crypto/secure_hash.h"
@@ -148,11 +146,6 @@ DownloadInterruptReason BaseFile::AppendDataToFile(
 DownloadInterruptReason BaseFile::WriteDataToFile(
     int64_t offset,
     base::span<const uint8_t> data) {
-  // NOTE(benwells): The above DCHECK won't be present in release builds,
-  // so we log any occurences to see how common this error is in the wild.
-  if (detached_)
-    RecordDownloadCount(APPEND_TO_DETACHED_FILE_COUNT);
-
   if (!file_.IsValid()) {
     return LogInterruptReason("No file stream on append", 0,
                               DOWNLOAD_INTERRUPT_REASON_FILE_FAILED);

@@ -318,10 +318,6 @@ class BookmarkModel : public BookmarkUndoProvider,
   // entry is added not matter the titles are same or not.
   [[nodiscard]] std::vector<UrlAndTitle> GetUniqueUrls() const;
 
-  // Returns the type of `folder` as represented in metrics.
-  metrics::BookmarkFolderTypeForUMA GetFolderType(
-      const BookmarkNode* folder) const;
-
   // Adds a new folder node at the specified position with the given
   // `creation_time`, `uuid` and `meta_info`. If no UUID is provided (i.e.
   // nullopt), then a random one will be generated. If a UUID is provided, it
@@ -580,11 +576,6 @@ class BookmarkModel : public BookmarkUndoProvider,
   // The returned value will be either `local_or_syncable_store_` or
   // `account_store_`. It may return null in tests.
   BookmarkStorage* GetStorageForNode(const BookmarkNode* node);
-
-  // Returns an enum representing how metrics associated to `node` should be
-  // suffixed with for the purpose of metric breakdowns.
-  metrics::StorageStateForUma GetStorageStateForUma(
-      const BookmarkNode* node) const;
 
   // Returns true if the given `node` should be visible in UI surfaces.
   // This method is used during transient states (eg. just before or just after

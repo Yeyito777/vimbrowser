@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_fullscreen_button_element.h"
 
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/public/platform/user_metrics_action.h"
 #include "third_party/blink/public/strings/grit/blink_strings.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
@@ -57,14 +56,9 @@ bool MediaControlFullscreenButtonElement::IsControlPanelButton() const {
   return true;
 }
 
-const char* MediaControlFullscreenButtonElement::GetNameForHistograms() const {
-  return IsOverflowElement() ? "FullscreenOverflowButton" : "FullscreenButton";
-}
-
 void MediaControlFullscreenButtonElement::DefaultEventHandler(Event& event) {
   if (!IsDisabled() && (event.type() == event_type_names::kClick ||
                         event.type() == event_type_names::kGesturetap)) {
-    RecordClickMetrics();
     if (MediaElement().IsFullscreen())
       GetMediaControls().ExitFullscreen();
     else
@@ -74,16 +68,6 @@ void MediaControlFullscreenButtonElement::DefaultEventHandler(Event& event) {
       event.SetDefaultHandled();
   }
   MediaControlInputElement::DefaultEventHandler(event);
-}
-
-void MediaControlFullscreenButtonElement::RecordClickMetrics() {
-  if (MediaElement().IsFullscreen()) {
-    Platform::Current()->RecordAction(
-        UserMetricsAction("Media.Controls.ExitFullscreen"));
-  } else {
-    Platform::Current()->RecordAction(
-        UserMetricsAction("Media.Controls.EnterFullscreen"));
-  }
 }
 
 }  // namespace blink

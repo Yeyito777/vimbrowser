@@ -386,9 +386,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   network::mojom::ReferrerPolicy GetReferrerPolicy() const;
 
-  bool DocumentPolicyFeatureObserved(
-      mojom::blink::DocumentPolicyFeature feature);
-
   bool CanContainRangeEndPoint() const override { return true; }
 
   SelectorQueryCache& GetSelectorQueryCache();
@@ -819,17 +816,6 @@ class CORE_EXPORT Document : public ContainerNode,
   void Abort();
 
   void CheckCompleted();
-
-  enum class BeforeUnloadUse {
-    kNoDialogNoText,
-    kNoDialogNoUserGesture,
-    kNoDialogMultipleConfirmationForNavigation,
-    kNoDialogSandboxedIframe,
-    kShowDialog,
-    kNoDialogAutoCancelTrue,
-    kNotSupportedInDocumentPictureInPicture,
-    kMaxValue = kNotSupportedInDocumentPictureInPicture,
-  };
 
   // Dispatches beforeunload into this document. Returns true if the
   // beforeunload handler indicates that it is safe to proceed with an unload,
@@ -1708,10 +1694,6 @@ class CORE_EXPORT Document : public ContainerNode,
   void releaseEvents() {}
 
   FontFaceSet* fonts();
-
-  void MaybeRecordSvgImageProcessingTime(
-      int data_change_count,
-      base::TimeDelta data_change_elapsed_time) const;
 
   scoped_refptr<base::SingleThreadTaskRunner> GetTaskRunner(TaskType);
 

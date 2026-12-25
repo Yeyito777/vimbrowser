@@ -9,7 +9,6 @@
 
 #include "base/containers/span.h"
 #include "base/containers/span_rust.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_util.h"
 #include "device/bluetooth/bluez/ble_scan_parser/cxx.rs.h"
 
@@ -22,8 +21,6 @@ std::optional<ScanRecord> ParseBleScan(base::span<const uint8_t> bytes) {
   if (!result) {
     return std::nullopt;
   }
-  base::UmaHistogramBoolean("Bluetooth.LocalNameIsUtf8",
-                            base::IsStringUTF8(record.advertisement_name));
   return std::move(record);
 }
 

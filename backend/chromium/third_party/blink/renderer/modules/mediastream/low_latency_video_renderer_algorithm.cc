@@ -6,7 +6,6 @@
 
 #include <algorithm>
 
-#include "base/metrics/histogram_functions.h"
 #include "media/base/media_log.h"
 
 namespace blink {
@@ -40,7 +39,6 @@ scoped_refptr<media::VideoFrame> LowLatencyVideoRendererAlgorithm::Render(
     *frames_dropped = 0;
   }
 
-  stats_.accumulated_queue_length += frame_queue_.size();
   ++stats_.accumulated_queue_length_count;
   stats_.max_queue_length =
       std::max<int>(frame_queue_.size(), stats_.max_queue_length);
@@ -85,8 +83,6 @@ scoped_refptr<media::VideoFrame> LowLatencyVideoRendererAlgorithm::Render(
     // Render twice as many frames in drain mode.
     fractional_frames_to_render *= 2.0;
     adjusted_fractional_frames_to_render *= 2.0;
-    stats_.drained_frames +=
-        (fractional_frames_to_render - number_of_frames_to_render);
     // Recalculate the complete frame durations for the drain mode to render
     // twice as many frames.
     number_of_frames_to_render = adjusted_fractional_frames_to_render;
@@ -94,7 +90,6 @@ scoped_refptr<media::VideoFrame> LowLatencyVideoRendererAlgorithm::Render(
     // Increment counters to drop one extra frame.
     ++fractional_frames_to_render;
     ++number_of_frames_to_render;
-    ++stats_.reduce_steady_state;
   }
 
   // Limit |number_of_frames_to_render| to a valid number. +1 in the min
@@ -174,7 +169,6 @@ size_t LowLatencyVideoRendererAlgorithm::DetermineModeAndNumberOfFramesToRender(
       // Clear all but the last enqueued frame and enter normal mode.
       number_of_frames_to_render = frame_queue_.size();
       mode_ = Mode::kNormal;
-      ++stats_.max_size_drop_queue;
     } else {
       // There are several frames in the queue, determine if we should enter
       // drain mode based on queue length and the maximum composition delay that
@@ -194,7 +188,6 @@ size_t LowLatencyVideoRendererAlgorithm::DetermineModeAndNumberOfFramesToRender(
           static_cast<int>(frame_queue_.size() - number_of_frames_to_render +
                            1)) {
         mode_ = Mode::kDrain;
-        ++stats_.enter_drain_mode;
       }
     }
   } else if (mode_ == Mode::kDrain) {
@@ -232,7 +225,6 @@ void LowLatencyVideoRendererAlgorithm::
     // No frame to render, reset |last_render_deadline_min_| so that the next
     // available frame is rendered immediately.
     last_render_deadline_min_.reset();
-    ++stats_.no_new_frame_to_render;
   } else {
     // Select the first frame in the queue to be rendered.
     current_frame_.swap(frame_queue_.front());
@@ -242,49 +234,9 @@ void LowLatencyVideoRendererAlgorithm::
 }
 
 void LowLatencyVideoRendererAlgorithm::RecordAndResetStats() {
-  // Record UMA stats for sanity check and tuning of the algorithm if needed.
-  std::string uma_prefix = "Media.RtcLowLatencyVideoRenderer";
-  // Total frames count.
-  base::UmaHistogramCounts10000(uma_prefix + ".TotalFrames",
-                                stats_.total_frames);
-  if (stats_.total_frames > 0) {
-    // Dropped frames per mille (=percentage scaled by 10 to get an integer
-    // between 0-1000).
-    base::UmaHistogramCounts1000(
-        uma_prefix + ".DroppedFramesPermille",
-        1000 * stats_.dropped_frames / stats_.total_frames);
-    // Drained frames per mille.
-    base::UmaHistogramCounts1000(
-        uma_prefix + ".DrainedFramesPermille",
-        1000 * stats_.drained_frames / stats_.total_frames);
-  }
-
-  // Render frame count.
-  base::UmaHistogramCounts10000(uma_prefix + ".TryToRenderFrameCount",
-                                stats_.render_frame);
-  if (stats_.render_frame > 0) {
-    // No new frame to render per mille.
-    base::UmaHistogramCounts1000(
-        uma_prefix + ".NoNewFrameToRenderPermille",
-        1000 * stats_.no_new_frame_to_render / stats_.render_frame);
-  }
   // Average queue length x 10 since this is expected to be in the range 1-3
   // frames.
   CHECK_GT(stats_.accumulated_queue_length_count, 0);
-  base::UmaHistogramCounts1000(uma_prefix + ".AverageQueueLengthX10",
-                               10 * stats_.accumulated_queue_length /
-                                   stats_.accumulated_queue_length_count);
-  base::UmaHistogramCounts100(uma_prefix + ".MaxQueueLength",
-                              stats_.max_queue_length);
-  // Enter drain mode count.
-  base::UmaHistogramCounts10000(uma_prefix + ".EnterDrainModeCount",
-                                stats_.enter_drain_mode);
-  // Reduce steady state count.
-  base::UmaHistogramCounts1000(uma_prefix + ".ReduceSteadyStateCount",
-                               stats_.reduce_steady_state);
-  // Max size drop queue count.
-  base::UmaHistogramCounts1000(uma_prefix + ".MaxSizeDropQueueCount",
-                               stats_.max_size_drop_queue);
   // Clear all stats.
   stats_ = {};
 }

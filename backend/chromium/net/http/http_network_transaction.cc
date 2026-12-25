@@ -16,11 +16,7 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/sparse_histogram.h"
 #include "base/notreached.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/time/time.h"
@@ -126,50 +122,6 @@ bool EarlyHintsAreAllowedOn(HttpConnectionInfo connection_info) {
   }
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class WebSocketFallbackResult {
-  kSuccessHttp11 = 0,
-  kSuccessHttp2,
-  kSuccessHttp11AfterFallback,
-  kFailure,
-  kFailureAfterFallback,
-  kMaxValue = kFailureAfterFallback,
-};
-
-WebSocketFallbackResult CalculateWebSocketFallbackResult(
-    int result,
-    bool http_1_1_was_required,
-    HttpConnectionInfoCoarse connection_info) {
-  if (result == OK) {
-    if (connection_info == HttpConnectionInfoCoarse::kHTTP2) {
-      return WebSocketFallbackResult::kSuccessHttp2;
-    }
-    return http_1_1_was_required
-               ? WebSocketFallbackResult::kSuccessHttp11AfterFallback
-               : WebSocketFallbackResult::kSuccessHttp11;
-  }
-
-  return http_1_1_was_required ? WebSocketFallbackResult::kFailureAfterFallback
-                               : WebSocketFallbackResult::kFailure;
-}
-
-void RecordWebSocketFallbackResult(int result,
-                                   bool http_1_1_was_required,
-                                   HttpConnectionInfoCoarse connection_info) {
-  CHECK_NE(connection_info, HttpConnectionInfoCoarse::kQUIC);
-
-  // `connection_info` could be kOTHER in tests.
-  if (connection_info == HttpConnectionInfoCoarse::kOTHER) {
-    return;
-  }
-
-  base::UmaHistogramEnumeration(
-      "Net.WebSocket.FallbackResult",
-      CalculateWebSocketFallbackResult(result, http_1_1_was_required,
-                                       connection_info));
-}
-
 }  // namespace
 
 const int HttpNetworkTransaction::kDrainBodyBufferSize;
@@ -194,7 +146,6 @@ HttpNetworkTransaction::~HttpNetworkTransaction() {
   if (stream_request_ && !create_stream_start_time_.is_null() &&
       create_stream_end_time_.is_null()) {
     create_stream_end_time_ = base::TimeTicks::Now();
-    RecordStreamRequestResult(ERR_ABORTED);
   }
 
   if (stream_.get()) {
@@ -652,9 +603,6 @@ void HttpNetworkTransaction::ResumeAfterConnected(int result) {
   connected_callback_end_time_ = base::TimeTicks::Now();
   CHECK(!connected_callback_start_time_.is_null());
   CHECK_LE(connected_callback_start_time_, connected_callback_end_time_);
-  base::UmaHistogramTimes(
-      "Net.NetworkTransaction.ConnectedCallbackDelay",
-      connected_callback_end_time_ - connected_callback_start_time_);
 
   OnIOComplete(result);
 }
@@ -944,11 +892,6 @@ int HttpNetworkTransaction::DoCreateStream() {
             enable_ip_based_pooling_for_h2_, enable_alternative_services_,
             net_log_);
   } else {
-    // TODO(crbug.com/414173943): Remove this histogram timer once we confirm
-    // that time consumed by this method is different or the same for the HEv3
-    // and non-HEv3 paths.
-    base::ScopedUmaHistogramTimer histogram_timer(
-        "Net.NetworkTransaction.RequestStreamCpuTime");
     stream_request_ = session_->http_stream_factory()->RequestStream(
         *request_, priority_, /*allowed_bad_certs=*/observed_bad_certs_, this,
         enable_ip_based_pooling_for_h2_, enable_alternative_services_,
@@ -968,7 +911,6 @@ int HttpNetworkTransaction::DoCreateStreamComplete(int result) {
 
   create_stream_end_time_ = base::TimeTicks::Now();
   stream_request_completion_details_ = stream_request_->completion_details();
-  RecordStreamRequestResult(result);
   CopyConnectionAttemptsFromStreamRequest();
   if (result == OK) {
     next_state_ = STATE_CONNECTED_CALLBACK;
@@ -1061,43 +1003,15 @@ int HttpNetworkTransaction::DoInitStream() {
               NetLogWithSourceToFlow(net_log_));
   next_state_ = STATE_INIT_STREAM_COMPLETE;
 
-  initialize_stream_start_time_ = base::TimeTicks::Now();
-  // Reset `initialize_stream_end_time_` to prevent an inconsistent state in
-  // case that `DoInitStream()` is called multiple times.
-  initialize_stream_end_time_ = base::TimeTicks();
-
   int rv = stream_->InitializeStream(can_send_early_data_, priority_, net_log_,
                                      io_callback_);
 
-  // TODO(crbug.com/359404121): Remove this histogram after the investigation
-  // completes.
-  bool blocked = rv == ERR_IO_PENDING;
-  if (blocked) {
-    blocked_initialize_stream_start_time_ = initialize_stream_start_time_;
-  }
-  base::UmaHistogramBoolean(
-      base::StrCat({"Net.NetworkTransaction.InitializeStreamBlocked",
-                    IsGoogleHostWithAlpnH3(url_.host()) ? "GoogleHost." : ".",
-                    NegotiatedProtocolToHistogramSuffix(negotiated_protocol_)}),
-      blocked);
   return rv;
 }
 
 int HttpNetworkTransaction::DoInitStreamComplete(int result) {
   TRACE_EVENT("net", "HttpNetworkTransaction::InitStreamComplete",
               NetLogWithSourceToFlow(net_log_), "result", result);
-  initialize_stream_end_time_ = base::TimeTicks::Now();
-
-  // TODO(crbug.com/359404121): Remove this histogram after the investigation
-  // completes.
-  if (!blocked_initialize_stream_start_time_.is_null()) {
-    base::UmaHistogramTimes(
-        base::StrCat(
-            {"Net.NetworkTransaction.InitializeStreamBlockTime",
-             IsGoogleHostWithAlpnH3(url_.host()) ? "GoogleHost." : ".",
-             NegotiatedProtocolToHistogramSuffix(negotiated_protocol_)}),
-        initialize_stream_end_time_ - blocked_initialize_stream_start_time_);
-  }
 
   if (result != OK) {
     if (result < 0) {
@@ -1337,12 +1251,6 @@ int HttpNetworkTransaction::DoReadHeadersComplete(int result) {
   if (result == ERR_CONNECTION_CLOSED && response_.headers.get())
     result = OK;
 
-  if (ForWebSocketHandshake()) {
-    RecordWebSocketFallbackResult(
-        result, http_1_1_was_required_,
-        HttpConnectionInfoToCoarse(response_.connection_info));
-  }
-
   if (result < 0)
     return HandleIOError(result);
 
@@ -1559,8 +1467,6 @@ int HttpNetworkTransaction::DoReadBodyComplete(int result) {
     // error with an alternative service, mark that alternative service broken.
     if (!enable_alternative_services_ &&
         retried_alternative_service_.protocol != NextProto::kProtoUnknown) {
-      HistogramBrokenAlternateProtocolLocation(
-          BROKEN_ALTERNATE_PROTOCOL_LOCATION_HTTP_NETWORK_TRANSACTION);
       session_->http_server_properties()->MarkAlternativeServiceBroken(
           retried_alternative_service_, network_anonymization_key_);
     }
@@ -1751,8 +1657,6 @@ int HttpNetworkTransaction::HandleHttp11Required(int error) {
   DCHECK(error == ERR_HTTP_1_1_REQUIRED ||
          error == ERR_PROXY_HTTP_1_1_REQUIRED);
 
-  http_1_1_was_required_ = true;
-
   // HttpServerProperties should have been updated, so when the request is sent
   // again, it will automatically use HTTP/1.1.
   ResetConnectionAndRequestForResend(RetryReason::kHttp11Required);
@@ -1896,8 +1800,6 @@ int HttpNetworkTransaction::HandleIOError(int error) {
       if (ShouldResendRequest()) {
         if (retry_attempts_on_connection_errors_ >=
             kMaxRetryAttemptsOnConnectionErrors) {
-          base::UmaHistogramBoolean(
-              "Net.NetworkTransaction.TooManyRetriesOnConnectionErrors", true);
           return ERR_TOO_MANY_RETRIES;
         }
         retry_attempts_on_connection_errors_++;
@@ -2038,11 +1940,6 @@ void HttpNetworkTransaction::ResetConnectionAndRequestForResend(
 
   // TODO:(crbug.com/1495705): Remove this CHECK after fixing the bug.
   CHECK(request_);
-  base::UmaHistogramEnumeration(
-      IsGoogleHostWithAlpnH3(url_.host())
-          ? "Net.NetworkTransactionH3SupportedGoogleHost.RetryReason"
-          : "Net.NetworkTransaction.RetryReason",
-      retry_reason);
 
   if (stream_.get()) {
     stream_->Close(true);
@@ -2191,93 +2088,6 @@ bool HttpNetworkTransaction::ContentEncodingsValid() const {
   }
 
   return result;
-}
-
-void HttpNetworkTransaction::RecordStreamRequestResult(int result) {
-  // Only record the first time the stream request completes.
-  if (num_restarts_ > 0) {
-    return;
-  }
-
-  base::TimeDelta elapsed = base::TimeTicks::Now() - start_timeticks_;
-  base::UmaHistogramTimes(
-      base::StrCat({"Net.NetworkTransaction.StreamRequestCompleteTime3.",
-                    IsGoogleHostWithAlpnH3(url_.host()) ? "GoogleHost." : "",
-                    result == OK ? "Success" : "Failure"}),
-      elapsed);
-
-  if (result == OK) {
-    CHECK(stream_);
-    base::UmaHistogramEnumeration(
-        base::StrCat({
-            "Net.NetworkTransaction.NegotiatedProtocol2",
-            IsGoogleHostWithAlpnH3(url_.host()) ? ".GoogleHost" : "",
-        }),
-        negotiated_protocol_);
-
-    IPEndPoint endpoint;
-    int get_endpoint_result = stream_->GetRemoteEndpoint(&endpoint);
-    if (get_endpoint_result == OK) {
-      base::UmaHistogramEnumeration(
-          "Net.NetworkTransaction.StreamAddressFamily2", endpoint.GetFamily(),
-          static_cast<AddressFamily>(ADDRESS_FAMILY_LAST + 1));
-    }
-
-    CHECK(!create_stream_start_time_.is_null());
-    CHECK_LE(create_stream_start_time_, create_stream_end_time_);
-    base::TimeDelta create_time =
-        create_stream_end_time_ - create_stream_start_time_;
-
-    const std::string_view histogram_base_name =
-        ForWebSocketHandshake() ? "CreateWebSocketStreamTime3"
-                                : "CreateHttpStreamTime3";
-    const std::string_view host_suffix =
-        IsGoogleHostWithAlpnH3(url_.host()) ? ".GoogleHost" : "";
-    const std::string_view protocol_suffix =
-        NegotiatedProtocolToHistogramSuffixCoalesced(negotiated_protocol_);
-    std::string histogram_name =
-        base::StrCat({"Net.NetworkTransaction.", histogram_base_name,
-                      host_suffix, ".", protocol_suffix});
-    base::UmaHistogramTimes(histogram_name, create_time);
-
-    const std::string_view address_suffix =
-        AddressFamilyToString(endpoint.GetFamily());
-    base::UmaHistogramTimes(base::StrCat({histogram_name, ".", address_suffix}),
-                            create_time);
-
-    CHECK(stream_request_completion_details_.has_value());
-    if (stream_request_completion_details_->session_source.has_value()) {
-      base::UmaHistogramEnumeration(
-          base::StrCat(
-              {"Net.NetworkTransaction.SessionSource3.", protocol_suffix}),
-          *stream_request_completion_details_->session_source);
-    }
-
-    // Record HttpStream creation time per new/existing stream/session.
-    // TODO(crbug.com/414173943): Remove these histograms after we confirm
-    // there is no difference between the HEv3 and the non-HEv3 paths.
-    if (!ForWebSocketHandshake()) {
-      auto is_existing = [&]() {
-        if (negotiated_protocol_ == NextProto::kProtoUnknown ||
-            negotiated_protocol_ == NextProto::kProtoHTTP11) {
-          // For HTTP/1.1 streams, `IsConnectionReused()` actually means whether
-          // the underlying socket is idle (existing) or fresh (new).
-          return stream_->IsConnectionReused();
-        }
-        CHECK(stream_request_completion_details_->session_source.has_value());
-        return *stream_request_completion_details_->session_source ==
-               SessionSource::kExisting;
-      };
-      base::UmaHistogramTimes(
-          base::StrCat({"Net.NetworkTransaction.", protocol_suffix,
-                        "StreamCreationTime2.",
-                        is_existing() ? "Existing" : "New"}),
-          create_time);
-    }
-  } else {
-    base::UmaHistogramSparse("Net.NetworkTransaction.StreamRequestErrorCode3",
-                             -result);
-  }
 }
 
 void HttpNetworkTransaction::ProcessAltSvcHeader() {

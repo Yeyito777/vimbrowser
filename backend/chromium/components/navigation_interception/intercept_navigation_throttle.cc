@@ -6,7 +6,6 @@
 
 #include "base/debug/dump_without_crashing.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "content/public/browser/navigation_handle.h"
 #include "url/gurl.h"
@@ -75,7 +74,6 @@ const char* InterceptNavigationThrottle::GetNameForLogging() {
 content::NavigationThrottle::ThrottleCheckResult
 InterceptNavigationThrottle::Defer() {
   deferring_ = true;
-  defer_start_ = base::TimeTicks::Now();
   return content::NavigationThrottle::DEFER;
 }
 
@@ -136,8 +134,6 @@ void InterceptNavigationThrottle::OnCheckComplete(bool should_ignore) {
   }
   deferring_redirect_ = false;
   if (deferring_) {
-    UMA_HISTOGRAM_TIMES("Android.Intent.InterceptNavigationDeferDuration",
-                        base::TimeTicks::Now() - defer_start_);
     deferring_ = false;
     if (should_ignore_) {
       CancelDeferredNavigation(content::NavigationThrottle::CANCEL_AND_IGNORE);

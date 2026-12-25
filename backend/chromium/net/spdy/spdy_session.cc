@@ -20,8 +20,6 @@
 #include "base/location.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/rand_util.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
@@ -107,16 +105,6 @@ const uint32_t kDefaultInitialEnablePush = 1;
 const uint32_t kDefaultInitialInitialWindowSize = 65535;
 const uint32_t kDefaultInitialMaxFrameSize = 16384;
 
-// These values are persisted to logs. Entries should not be renumbered, and
-// numeric values should never be reused.
-enum class SpdyAcceptChEntries {
-  kNoEntries = 0,
-  kOnlyValidEntries = 1,
-  kOnlyInvalidEntries = 2,
-  kBothValidAndInvalidEntries = 3,
-  kMaxValue = kBothValidAndInvalidEntries,
-};
-
 bool IsSpdySettingAtDefaultInitialValue(spdy::SpdySettingsId setting_id,
                                         uint32_t value) {
   switch (setting_id) {
@@ -140,20 +128,6 @@ bool IsSpdySettingAtDefaultInitialValue(spdy::SpdySettingsId setting_id,
       // Undefined parameters have no initial value.
       return false;
   }
-}
-
-void LogSpdyAcceptChForOriginHistogram(bool value) {
-  base::UmaHistogramBoolean("Net.SpdySession.AcceptChForOrigin", value);
-}
-
-void LogSessionCreationInitiatorToHistogram(
-    MultiplexedSessionCreationInitiator session_creation,
-    bool is_used) {
-  std::string histogram_name =
-      base::StrCat({"Net.SpdySession.GoogleSearch.SessionCreationInitiator",
-                    is_used ? ".Used" : ".Unused"});
-
-  base::UmaHistogramEnumeration(histogram_name, session_creation);
 }
 
 base::DictValue NetLogSpdyHeadersSentParams(
@@ -340,77 +314,6 @@ const size_t kMaxConcurrentStreamLimit = 256;
 
 }  // namespace
 
-SpdyProtocolErrorDetails MapFramerErrorToProtocolError(
-    http2::Http2DecoderAdapter::SpdyFramerError err) {
-  switch (err) {
-    case http2::Http2DecoderAdapter::SPDY_NO_ERROR:
-      return SPDY_ERROR_NO_ERROR;
-    case http2::Http2DecoderAdapter::SPDY_INVALID_STREAM_ID:
-      return SPDY_ERROR_INVALID_STREAM_ID;
-    case http2::Http2DecoderAdapter::SPDY_INVALID_CONTROL_FRAME:
-      return SPDY_ERROR_INVALID_CONTROL_FRAME;
-    case http2::Http2DecoderAdapter::SPDY_CONTROL_PAYLOAD_TOO_LARGE:
-      return SPDY_ERROR_CONTROL_PAYLOAD_TOO_LARGE;
-    case http2::Http2DecoderAdapter::SPDY_DECOMPRESS_FAILURE:
-      return SPDY_ERROR_DECOMPRESS_FAILURE;
-    case http2::Http2DecoderAdapter::SPDY_INVALID_PADDING:
-      return SPDY_ERROR_INVALID_PADDING;
-    case http2::Http2DecoderAdapter::SPDY_INVALID_DATA_FRAME_FLAGS:
-      return SPDY_ERROR_INVALID_DATA_FRAME_FLAGS;
-    case http2::Http2DecoderAdapter::SPDY_UNEXPECTED_FRAME:
-      return SPDY_ERROR_UNEXPECTED_FRAME;
-    case http2::Http2DecoderAdapter::SPDY_INTERNAL_FRAMER_ERROR:
-      return SPDY_ERROR_INTERNAL_FRAMER_ERROR;
-    case http2::Http2DecoderAdapter::SPDY_INVALID_CONTROL_FRAME_SIZE:
-      return SPDY_ERROR_INVALID_CONTROL_FRAME_SIZE;
-    case http2::Http2DecoderAdapter::SPDY_OVERSIZED_PAYLOAD:
-      return SPDY_ERROR_OVERSIZED_PAYLOAD;
-    case http2::Http2DecoderAdapter::SPDY_HPACK_INDEX_VARINT_ERROR:
-      return SPDY_ERROR_HPACK_INDEX_VARINT_ERROR;
-    case http2::Http2DecoderAdapter::SPDY_HPACK_NAME_LENGTH_VARINT_ERROR:
-      return SPDY_ERROR_HPACK_NAME_LENGTH_VARINT_ERROR;
-    case http2::Http2DecoderAdapter::SPDY_HPACK_VALUE_LENGTH_VARINT_ERROR:
-      return SPDY_ERROR_HPACK_VALUE_LENGTH_VARINT_ERROR;
-    case http2::Http2DecoderAdapter::SPDY_HPACK_NAME_TOO_LONG:
-      return SPDY_ERROR_HPACK_NAME_TOO_LONG;
-    case http2::Http2DecoderAdapter::SPDY_HPACK_VALUE_TOO_LONG:
-      return SPDY_ERROR_HPACK_VALUE_TOO_LONG;
-    case http2::Http2DecoderAdapter::SPDY_HPACK_NAME_HUFFMAN_ERROR:
-      return SPDY_ERROR_HPACK_NAME_HUFFMAN_ERROR;
-    case http2::Http2DecoderAdapter::SPDY_HPACK_VALUE_HUFFMAN_ERROR:
-      return SPDY_ERROR_HPACK_VALUE_HUFFMAN_ERROR;
-    case http2::Http2DecoderAdapter::
-        SPDY_HPACK_MISSING_DYNAMIC_TABLE_SIZE_UPDATE:
-      return SPDY_ERROR_HPACK_MISSING_DYNAMIC_TABLE_SIZE_UPDATE;
-    case http2::Http2DecoderAdapter::SPDY_HPACK_INVALID_INDEX:
-      return SPDY_ERROR_HPACK_INVALID_INDEX;
-    case http2::Http2DecoderAdapter::SPDY_HPACK_INVALID_NAME_INDEX:
-      return SPDY_ERROR_HPACK_INVALID_NAME_INDEX;
-    case http2::Http2DecoderAdapter::
-        SPDY_HPACK_DYNAMIC_TABLE_SIZE_UPDATE_NOT_ALLOWED:
-      return SPDY_ERROR_HPACK_DYNAMIC_TABLE_SIZE_UPDATE_NOT_ALLOWED;
-    case http2::Http2DecoderAdapter::
-        SPDY_HPACK_INITIAL_DYNAMIC_TABLE_SIZE_UPDATE_IS_ABOVE_LOW_WATER_MARK:
-      return SPDY_ERROR_HPACK_INITIAL_DYNAMIC_TABLE_SIZE_UPDATE_IS_ABOVE_LOW_WATER_MARK;
-    case http2::Http2DecoderAdapter::
-        SPDY_HPACK_DYNAMIC_TABLE_SIZE_UPDATE_IS_ABOVE_ACKNOWLEDGED_SETTING:
-      return SPDY_ERROR_HPACK_DYNAMIC_TABLE_SIZE_UPDATE_IS_ABOVE_ACKNOWLEDGED_SETTING;
-    case http2::Http2DecoderAdapter::SPDY_HPACK_TRUNCATED_BLOCK:
-      return SPDY_ERROR_HPACK_TRUNCATED_BLOCK;
-    case http2::Http2DecoderAdapter::SPDY_HPACK_FRAGMENT_TOO_LONG:
-      return SPDY_ERROR_HPACK_FRAGMENT_TOO_LONG;
-    case http2::Http2DecoderAdapter::
-        SPDY_HPACK_COMPRESSED_HEADER_SIZE_EXCEEDS_LIMIT:
-      return SPDY_ERROR_HPACK_COMPRESSED_HEADER_SIZE_EXCEEDS_LIMIT;
-    case http2::Http2DecoderAdapter::SPDY_STOP_PROCESSING:
-      return SPDY_ERROR_STOP_PROCESSING;
-
-    case http2::Http2DecoderAdapter::LAST_ERROR:
-      NOTREACHED();
-  }
-  NOTREACHED();
-}
-
 Error MapFramerErrorToNetError(
     http2::Http2DecoderAdapter::SpdyFramerError err) {
   switch (err) {
@@ -461,41 +364,6 @@ Error MapFramerErrorToNetError(
       return ERR_HTTP2_FRAME_SIZE_ERROR;
     case http2::Http2DecoderAdapter::LAST_ERROR:
       NOTREACHED();
-  }
-  NOTREACHED();
-}
-
-SpdyProtocolErrorDetails MapRstStreamStatusToProtocolError(
-    spdy::SpdyErrorCode error_code) {
-  switch (error_code) {
-    case spdy::ERROR_CODE_NO_ERROR:
-      return STATUS_CODE_NO_ERROR;
-    case spdy::ERROR_CODE_PROTOCOL_ERROR:
-      return STATUS_CODE_PROTOCOL_ERROR;
-    case spdy::ERROR_CODE_INTERNAL_ERROR:
-      return STATUS_CODE_INTERNAL_ERROR;
-    case spdy::ERROR_CODE_FLOW_CONTROL_ERROR:
-      return STATUS_CODE_FLOW_CONTROL_ERROR;
-    case spdy::ERROR_CODE_SETTINGS_TIMEOUT:
-      return STATUS_CODE_SETTINGS_TIMEOUT;
-    case spdy::ERROR_CODE_STREAM_CLOSED:
-      return STATUS_CODE_STREAM_CLOSED;
-    case spdy::ERROR_CODE_FRAME_SIZE_ERROR:
-      return STATUS_CODE_FRAME_SIZE_ERROR;
-    case spdy::ERROR_CODE_REFUSED_STREAM:
-      return STATUS_CODE_REFUSED_STREAM;
-    case spdy::ERROR_CODE_CANCEL:
-      return STATUS_CODE_CANCEL;
-    case spdy::ERROR_CODE_COMPRESSION_ERROR:
-      return STATUS_CODE_COMPRESSION_ERROR;
-    case spdy::ERROR_CODE_CONNECT_ERROR:
-      return STATUS_CODE_CONNECT_ERROR;
-    case spdy::ERROR_CODE_ENHANCE_YOUR_CALM:
-      return STATUS_CODE_ENHANCE_YOUR_CALM;
-    case spdy::ERROR_CODE_INADEQUATE_SECURITY:
-      return STATUS_CODE_INADEQUATE_SECURITY;
-    case spdy::ERROR_CODE_HTTP_1_1_REQUIRED:
-      return STATUS_CODE_HTTP_1_1_REQUIRED;
   }
   NOTREACHED();
 }
@@ -795,8 +663,6 @@ SpdySession::~SpdySession() {
   // With SPDY we can't recycle sockets.
   socket_->Disconnect();
 
-  RecordHistograms();
-
   net_log_.EndEvent(NetLogEventType::HTTP2_SESSION);
 }
 
@@ -844,7 +710,6 @@ int SpdySession::ParseAlps() {
 
   AlpsDecoder alps_decoder;
   AlpsDecoder::Error error = alps_decoder.Decode(alps_data.value());
-  base::UmaHistogramEnumeration("Net.SpdySession.AlpsDecoderStatus", error);
   if (error != AlpsDecoder::Error::kNoError) {
     DoDrainSession(
         ERR_HTTP2_PROTOCOL_ERROR,
@@ -853,8 +718,6 @@ int SpdySession::ParseAlps() {
     return ERR_HTTP2_PROTOCOL_ERROR;
   }
 
-  base::UmaHistogramCounts100("Net.SpdySession.AlpsSettingParameterCount",
-                              alps_decoder.GetSettings().size());
   for (const auto& setting : alps_decoder.GetSettings()) {
     spdy::SpdySettingsId identifier = setting.first;
     uint32_t value = setting.second;
@@ -864,39 +727,19 @@ int SpdySession::ParseAlps() {
     HandleSetting(identifier, value);
   }
 
-  bool has_valid_entry = false;
-  bool has_invalid_entry = false;
   for (const auto& entry : alps_decoder.GetAcceptCh()) {
     const url::SchemeHostPort scheme_host_port(GURL(entry.origin));
     // |entry.origin| must be a valid SchemeHostPort.
     std::string serialized = scheme_host_port.Serialize();
     if (serialized.empty() || entry.origin != serialized) {
-      has_invalid_entry = true;
       continue;
     }
-    has_valid_entry = true;
     accept_ch_entries_received_via_alps_.emplace(std::move(scheme_host_port),
                                                  entry.value);
 
     net_log_.AddEvent(NetLogEventType::HTTP2_SESSION_RECV_ACCEPT_CH,
                       [&] { return NetLogSpdyRecvAcceptChParams(entry); });
   }
-
-  SpdyAcceptChEntries value;
-  if (has_valid_entry) {
-    if (has_invalid_entry) {
-      value = SpdyAcceptChEntries::kBothValidAndInvalidEntries;
-    } else {
-      value = SpdyAcceptChEntries::kOnlyValidEntries;
-    }
-  } else {
-    if (has_invalid_entry) {
-      value = SpdyAcceptChEntries::kOnlyInvalidEntries;
-    } else {
-      value = SpdyAcceptChEntries::kNoEntries;
-    }
-  }
-  base::UmaHistogramEnumeration("Net.SpdySession.AlpsAcceptChEntries", value);
 
   return OK;
 }
@@ -1020,21 +863,6 @@ std::unique_ptr<SpdyBuffer> SpdySession::CreateDataBuffer(
     SEND_STALLED_BY_SESSION,
     SEND_STALLED_BY_STREAM_AND_SESSION,
   };
-
-  SpdyFrameFlowControlState frame_flow_control_state = SEND_NOT_STALLED;
-  if (send_stalled_by_stream) {
-    if (send_stalled_by_session) {
-      frame_flow_control_state = SEND_STALLED_BY_STREAM_AND_SESSION;
-    } else {
-      frame_flow_control_state = SEND_STALLED_BY_STREAM;
-    }
-  } else if (send_stalled_by_session) {
-    frame_flow_control_state = SEND_STALLED_BY_SESSION;
-  }
-
-  UMA_HISTOGRAM_ENUMERATION("Net.SpdyFrameStreamAndSessionFlowControlState",
-                            frame_flow_control_state,
-                            SEND_STALLED_BY_STREAM_AND_SESSION + 1);
 
   // Obey send window size of the stream.
   if (send_stalled_by_stream) {
@@ -1185,11 +1013,9 @@ std::string_view SpdySession::GetAcceptChViaAlps(
     const url::SchemeHostPort& scheme_host_port) const {
   auto it = accept_ch_entries_received_via_alps_.find(scheme_host_port);
   if (it == accept_ch_entries_received_via_alps_.end()) {
-    LogSpdyAcceptChForOriginHistogram(false);
     return {};
   }
 
-  LogSpdyAcceptChForOriginHistogram(true);
   return it->second;
 }
 
@@ -1533,8 +1359,6 @@ int SpdySession::CreateStream(const SpdyStreamRequest& request,
     return ERR_CONNECTION_CLOSED;
 
   DCHECK(socket_);
-  UMA_HISTOGRAM_BOOLEAN("Net.SpdySession.CreateStreamWithSocketConnected",
-                        socket_->IsConnected());
   if (!socket_->IsConnected()) {
     // Since there may be a consumer of the session on the stack, can't call
     // DoDrainSession() synchronously, as it may result in reentrancy.
@@ -1708,7 +1532,6 @@ void SpdySession::EnqueueResetStreamFrame(spdy::SpdyStreamId stream_id,
 
   EnqueueSessionWrite(priority, spdy::SpdyFrameType::RST_STREAM,
                       std::move(rst_frame));
-  RecordProtocolErrorHistogram(MapRstStreamStatusToProtocolError(error_code));
 }
 
 void SpdySession::EnqueuePriorityFrame(spdy::SpdyStreamId stream_id,
@@ -2393,30 +2216,6 @@ void SpdySession::DeleteStream(std::unique_ptr<SpdyStream> stream, int status) {
   }
 }
 
-void SpdySession::RecordHistograms() {
-  UMA_HISTOGRAM_CUSTOM_COUNTS("Net.SpdyStreamsPerSession",
-                              streams_initiated_count_, 1, 300, 50);
-  UMA_HISTOGRAM_CUSTOM_COUNTS("Net.SpdyStreamsAbandonedPerSession",
-                              streams_abandoned_count_, 1, 300, 50);
-  UMA_HISTOGRAM_BOOLEAN("Net.SpdySession.ServerSupportsWebSocket",
-                        support_websocket_);
-  if (IsGoogleHostWithAlpnH3(spdy_session_key_.host_port_pair().host())) {
-    LogSessionCreationInitiatorToHistogram(session_creation_initiator_,
-                                           streams_initiated_count_ > 0);
-  }
-}
-
-void SpdySession::RecordProtocolErrorHistogram(
-    SpdyProtocolErrorDetails details) {
-  UMA_HISTOGRAM_ENUMERATION("Net.SpdySessionErrorDetails2", details,
-                            NUM_SPDY_PROTOCOL_ERROR_DETAILS);
-  if (base::EndsWith(host_port_pair().host(), "google.com",
-                     base::CompareCase::INSENSITIVE_ASCII)) {
-    UMA_HISTOGRAM_ENUMERATION("Net.SpdySessionErrorDetails_Google2", details,
-                              NUM_SPDY_PROTOCOL_ERROR_DETAILS);
-  }
-}
-
 void SpdySession::DcheckGoingAway() const {
 #if DCHECK_IS_ON()
   DCHECK_GE(availability_state_, STATE_GOING_AWAY);
@@ -2478,8 +2277,6 @@ void SpdySession::DoDrainSession(Error err,
   net_log_.AddEvent(NetLogEventType::HTTP2_SESSION_CLOSE, [&] {
     return NetLogSpdySessionCloseParams(err, description);
   });
-
-  base::UmaHistogramSparse("Net.SpdySession.ClosedOnError", -err);
 
   if (err == OK) {
     // We ought to be going away already, as this is a graceful close.
@@ -2549,8 +2346,6 @@ void SpdySession::OnError(
     http2::Http2DecoderAdapter::SpdyFramerError spdy_framer_error) {
   CHECK(in_io_loop_);
 
-  RecordProtocolErrorHistogram(
-      MapFramerErrorToProtocolError(spdy_framer_error));
   std::string description = base::StringPrintf(
       "Framer error: %d (%s).", spdy_framer_error,
       http2::Http2DecoderAdapter::SpdyFramerErrorToString(spdy_framer_error));
@@ -2587,7 +2382,6 @@ void SpdySession::OnPing(spdy::SpdyPingId unique_id, bool is_ack) {
   }
 
   if (!ping_in_flight_) {
-    RecordProtocolErrorHistogram(PROTOCOL_ERROR_UNEXPECTED_PING);
     DoDrainSession(ERR_HTTP2_PROTOCOL_ERROR, "Unexpected PING ACK.");
     return;
   }
@@ -2605,10 +2399,6 @@ void SpdySession::OnPing(spdy::SpdyPingId unique_id, bool is_ack) {
 void SpdySession::OnRstStream(spdy::SpdyStreamId stream_id,
                               spdy::SpdyErrorCode error_code) {
   CHECK(in_io_loop_);
-
-  // Use sparse histogram to record the unlikely case that a server sends
-  // an unknown error code.
-  base::UmaHistogramSparse("Net.SpdySession.RstStreamReceived", error_code);
 
   net_log_.AddEvent(NetLogEventType::HTTP2_SESSION_RECV_RST_STREAM, [&] {
     return NetLogSpdyRecvRstStreamParams(stream_id, error_code);
@@ -2635,8 +2425,6 @@ void SpdySession::OnRstStream(spdy::SpdyStreamId stream_id,
                                "with ERR_HTTP_1_1_REQUIRED.");
     DoDrainSession(ERR_HTTP_1_1_REQUIRED, "HTTP_1_1_REQUIRED for stream.");
   } else {
-    RecordProtocolErrorHistogram(
-        PROTOCOL_ERROR_RST_STREAM_FOR_NON_ACTIVE_STREAM);
     it->second->LogStreamError(ERR_HTTP2_PROTOCOL_ERROR,
                                "Server reset stream.");
     // TODO(mbelshe): Map from Spdy-protocol errors to something sensical.
@@ -2649,10 +2437,6 @@ void SpdySession::OnGoAway(spdy::SpdyStreamId last_accepted_stream_id,
                            spdy::SpdyErrorCode error_code,
                            std::string_view debug_data) {
   CHECK(in_io_loop_);
-
-  // Use sparse histogram to record the unlikely case that a server sends
-  // an unknown error code.
-  base::UmaHistogramSparse("Net.SpdySession.GoAwayReceived", error_code);
 
   net_log_.AddEvent(NetLogEventType::HTTP2_SESSION_RECV_GOAWAY,
                     [&](NetLogCaptureMode capture_mode) {
@@ -2782,21 +2566,6 @@ void SpdySession::OnSettings() {
   net_log_.AddEvent(NetLogEventType::HTTP2_SESSION_RECV_SETTINGS);
   net_log_.AddEvent(NetLogEventType::HTTP2_SESSION_SEND_SETTINGS_ACK);
 
-  if (!settings_frame_received_) {
-    base::UmaHistogramCounts1000(
-        "Net.SpdySession.OnSettings.CreatedStreamCount2",
-        created_streams_.size());
-    base::UmaHistogramCounts1000(
-        "Net.SpdySession.OnSettings.ActiveStreamCount2",
-        active_streams_.size());
-    base::UmaHistogramCounts1000(
-        "Net.SpdySession.OnSettings.CreatedAndActiveStreamCount2",
-        created_streams_.size() + active_streams_.size());
-    base::UmaHistogramCounts1000(
-        "Net.SpdySession.OnSettings.PendingStreamCount2",
-        GetTotalSize(pending_create_stream_queues_));
-  }
-
   // Send an acknowledgment of the setting.
   spdy::SpdySettingsIR settings_ir;
   settings_ir.set_is_ack(true);
@@ -2836,7 +2605,6 @@ void SpdySession::OnWindowUpdate(spdy::SpdyStreamId stream_id,
   if (stream_id == spdy::kSessionFlowControlStreamId) {
     // WINDOW_UPDATE for the session.
     if (delta_window_size < 1) {
-      RecordProtocolErrorHistogram(PROTOCOL_ERROR_INVALID_WINDOW_UPDATE_SIZE);
       DoDrainSession(
           ERR_HTTP2_PROTOCOL_ERROR,
           "Received WINDOW_UPDATE with an invalid delta_window_size " +
@@ -2971,14 +2739,6 @@ void SpdySession::OnSendCompressedFrame(spdy::SpdyStreamId stream_id,
   }
 
   DCHECK(buffered_spdy_framer_.get());
-  size_t compressed_len = frame_len - spdy::kFrameMinimumSize;
-
-  if (payload_len) {
-    // Make sure we avoid early decimal truncation.
-    int compression_pct = 100 - (100 * compressed_len) / payload_len;
-    UMA_HISTOGRAM_PERCENTAGE("Net.SpdyHeadersCompressionPercentage",
-                             compression_pct);
-  }
 }
 
 void SpdySession::OnReceiveCompressedFrame(spdy::SpdyStreamId stream_id,
@@ -3015,7 +2775,6 @@ void SpdySession::IncreaseSendWindowSize(int delta_window_size) {
   int32_t max_delta_window_size =
       std::numeric_limits<int32_t>::max() - session_send_window_size_;
   if (delta_window_size > max_delta_window_size) {
-    RecordProtocolErrorHistogram(PROTOCOL_ERROR_INVALID_WINDOW_UPDATE_SIZE);
     DoDrainSession(
         ERR_HTTP2_PROTOCOL_ERROR,
         "Received WINDOW_UPDATE [delta: " +
@@ -3107,7 +2866,6 @@ void SpdySession::DecreaseRecvWindowSize(int32_t delta_window_size) {
   int32_t receiving_window_size =
       session_recv_window_size_ - session_unacked_recv_window_bytes_;
   if (delta_window_size > receiving_window_size) {
-    RecordProtocolErrorHistogram(PROTOCOL_ERROR_RECEIVE_WINDOW_VIOLATION);
     DoDrainSession(
         ERR_HTTP2_FLOW_CONTROL_ERROR,
         "delta_window_size is " + base::NumberToString(delta_window_size) +

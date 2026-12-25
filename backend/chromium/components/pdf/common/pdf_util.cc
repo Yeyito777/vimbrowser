@@ -6,7 +6,6 @@
 
 #include <algorithm>
 
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "components/pdf/common/constants.h"
 #include "url/gurl.h"
@@ -21,11 +20,6 @@ constexpr SkColor kPdfExtensionBackgroundColor = SkColorSetRGB(40, 40, 40);
 // clang-format on
 
 }  // namespace
-
-void ReportPDFLoadStatus(PDFLoadStatus status) {
-  UMA_HISTOGRAM_ENUMERATION("PDF.LoadStatus2", status,
-                            PDFLoadStatus::kPdfLoadStatusCount);
-}
 
 bool IsPdfExtensionOrigin(const url::Origin& origin) {
   static const base::NoDestructor<url::Origin> viewer(

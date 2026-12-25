@@ -5,7 +5,6 @@
 #include "content/browser/file_system_access/file_system_access_observer_quota_manager.h"
 
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "content/browser/file_system_access/file_system_access_watcher_manager.h"
 
 namespace content {
@@ -43,18 +42,6 @@ FileSystemAccessObserverQuotaManager::FileSystemAccessObserverQuotaManager(
 
 FileSystemAccessObserverQuotaManager::~FileSystemAccessObserverQuotaManager() {
   CHECK(FileSystemAccessChangeSource::quota_limit() > 0);
-  if (high_water_mark_usage_ > 0) {
-    base::UmaHistogramCounts100000("Storage.FileSystemAccess.ObserverUsage",
-                                   high_water_mark_usage_);
-    base::UmaHistogramPercentage(
-        "Storage.FileSystemAccess.ObserverUsageRate",
-        100 * high_water_mark_usage_ /
-            FileSystemAccessChangeSource::quota_limit());
-  }
-  base::UmaHistogramBoolean(
-      "Storage.FileSystemAccess.ObserverUsageQuotaExceeded",
-      reached_quota_limit_);
-
   watcher_manager_->RemoveQuotaManager(storage_key_);
 }
 
@@ -74,13 +61,9 @@ FileSystemAccessObserverQuotaManager::OnUsageChange(size_t old_usage,
   size_t updated_total_usage = total_usage_ + new_usage - old_usage;
   if (updated_total_usage > FileSystemAccessChangeSource::quota_limit()) {
     total_usage_ -= old_usage;
-    reached_quota_limit_ = true;
     return UsageChangeResult::kQuotaUnavailable;
   }
 
-  if (updated_total_usage > high_water_mark_usage_) {
-    high_water_mark_usage_ = updated_total_usage;
-  }
   total_usage_ = updated_total_usage;
   return UsageChangeResult::kOk;
 }

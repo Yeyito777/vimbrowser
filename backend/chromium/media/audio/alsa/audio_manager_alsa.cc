@@ -12,7 +12,6 @@
 #include "base/command_line.h"
 #include "base/logging.h"
 #include "base/memory/free_deleter.h"
-#include "base/metrics/histogram.h"
 #include "base/strings/string_view_util.h"
 #include "media/audio/alsa/alsa_input.h"
 #include "media/audio/alsa/alsa_output.h"

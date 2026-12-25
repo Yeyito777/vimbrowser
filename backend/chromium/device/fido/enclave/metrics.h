@@ -29,8 +29,6 @@ enum class Event {
   kMaxValue = kLoadingTimeout,
 };
 
-COMPONENT_EXPORT(DEVICE_FIDO) void RecordEvent(Event event);
-
 }  // namespace device::enclave
 
 #endif  // DEVICE_FIDO_ENCLAVE_METRICS_H_

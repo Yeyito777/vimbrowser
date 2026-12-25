@@ -30,7 +30,6 @@
 #include <array>
 #include <iterator>
 
-#include "base/metrics/histogram_functions.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/core/css/css_property_names.h"
 #include "third_party/blink/renderer/core/css/css_property_value_set.h"
@@ -563,7 +562,6 @@ static bool ExecuteDeleteToBeginningOfLine(LocalFrame& frame,
                                            Event*,
                                            EditorCommandSource,
                                            const String&) {
-
   DeleteWithDirection(frame, DeleteDirection::kBackward,
                       TextGranularity::kLineBoundary, true, false);
   return true;
@@ -2123,8 +2121,6 @@ bool EditorCommand::Execute(const String& parameter,
 
   GetFrame().GetDocument()->UpdateStyleAndLayout(
       DocumentUpdateReason::kEditing);
-  base::UmaHistogramSparse("WebCore.Editing.Commands",
-                           static_cast<int>(command_->command_type));
   return command_->execute(*frame_, triggering_event, source_, parameter);
 }
 
@@ -2180,10 +2176,6 @@ bool EditorCommand::IsTextInsertion() const {
 bool EditorCommand::IsValueInterpretedAsHTML() const {
   return IsSupported() &&
          command_->command_type == EditingCommandType::kInsertHTML;
-}
-
-int EditorCommand::IdForHistogram() const {
-  return IsSupported() ? static_cast<int>(command_->command_type) : 0;
 }
 
 const GCedStaticRangeVector* EditorCommand::GetTargetRanges() const {

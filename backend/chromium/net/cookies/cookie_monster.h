@@ -256,10 +256,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
   static bool CookieSorter(const CanonicalCookie* cc1,
                            const CanonicalCookie* cc2);
 
-  // Triggers immediate recording of stats that are typically reported
-  // periodically.
-  bool DoRecordPeriodicStatsForTesting() { return DoRecordPeriodicStats(); }
-
  private:
   // For garbage collection constants.
   FRIEND_TEST_ALL_PREFIXES(CookieMonsterTest, TestHostGarbageCollection);
@@ -428,9 +424,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
     // value is not changed.
     kWebObservableWithoutValueChange = 2
   };
-
-  // Record statistics every kRecordStatisticsIntervalSeconds of uptime.
-  static const int kRecordStatisticsIntervalSeconds = 10 * 60;
 
   // Sets a canonical cookie, deletes equivalents and performs garbage
   // collection.  |source_url| indicates what URL the cookie is being set
@@ -764,21 +757,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
 
   // Statistics support
 
-  // This function should be called repeatedly, and will record
-  // statistics if a sufficient time period has passed.
-  void RecordPeriodicStats(base::Time current_time);
-
-  // Records the aforementioned stats if we have already finished loading all
-  // cookies. Returns whether stats were recorded.
-  bool DoRecordPeriodicStats();
-
-  // Records periodic stats related to First-Party Sets usage. Note that since
-  // First-Party Sets presents a potentially asynchronous interface, these stats
-  // may be collected asynchronously w.r.t. the rest of the stats collected by
-  // `RecordPeriodicStats`.
-  void RecordPeriodicFirstPartySetsStats(
-      base::flat_map<SchemefulSite, FirstPartySetEntry> sets) const;
-
   // Defers the callback until the full coookie database has been loaded. If
   // it's already been loaded, runs the callback synchronously.
   void DoCookieCallback(base::OnceClosure callback);
@@ -827,11 +805,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
   // Number of partitioned cookies whose partition key has a nonce.
   size_t num_nonced_partitioned_cookies_ = 0u;
 
-  // Number of bytes used by the partitioned cookie jar.
-  size_t num_partitioned_cookies_bytes_ = 0u;
-  // Number of bytes used by partitioned cookies whose partition key has a
-  // nonce.
-  size_t num_nonced_partitioned_cookie_bytes_ = 0u;
   // Cookie jar sizes per partition.
   std::map<CookiePartitionKey, size_t> bytes_per_cookie_partition_;
 
@@ -866,10 +839,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
   // for typical use.
   bool seen_global_task_ = false;
 
-  // If a global cookie operation is seen during the loading, record when it
-  // happens, to help measure how much extra blocking it introduced.
-  std::optional<base::TimeTicks> time_start_block_load_all_;
-
   NetLogWithSource net_log_;
 
   std::unique_ptr<PrefDelegate> pref_delegate_;
@@ -895,8 +864,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
   base::Time earliest_access_time_;
 
   std::vector<std::string> cookieable_schemes_;
-
-  base::Time last_statistic_record_time_;
 
   bool persist_session_cookies_ = false;
 

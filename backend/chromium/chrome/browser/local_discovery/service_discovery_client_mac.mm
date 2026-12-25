@@ -15,10 +15,10 @@
 #include <memory>
 
 #include "base/apple/foundation_util.h"
+#include "base/check.h"
 #include "base/functional/bind.h"
 #include "base/mac/mac_util.h"
 #include "base/message_loop/message_pump_type.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/task/single_thread_task_runner.h"
@@ -351,9 +351,6 @@ void ServiceWatcherImplMac::RecordPermissionState(bool permission_granted) {
   if (permission_state_recorded_) {
     return;
   }
-  base::UmaHistogramBoolean(
-      "MediaRouter.Discovery.LocalNetworkAccessPermissionGranted",
-      permission_granted);
   permission_state_recorded_ = true;
 }
 

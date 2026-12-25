@@ -709,7 +709,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   // can happen.
   template <typename Func>
   void DrawWrapper(const char* func_name,
-                   CanvasPerformanceMonitor::DrawType draw_type,
                    Func draw_func) {
     if (!bound_vertex_array_object_->IsAllEnabledAttribBufferBound()) {
       SynthesizeGLError(GL_INVALID_OPERATION, func_name,
@@ -719,17 +718,15 @@ class MODULES_EXPORT WebGLRenderingContextBase
 
     ScopedRGBEmulationColorMask emulation_color_mask(this, color_mask_.data(),
                                                      drawing_buffer_.get());
-    OnBeforeDrawCall(draw_type);
+    OnBeforeDrawCall();
     draw_func();
     if (!has_been_drawn_to_) {
       has_been_drawn_to_ = true;
-      RecordANGLEImplementation();
     }
   }
 
   virtual void DestroyContext();
-  void MarkContextChanged(ContentChangeType,
-                          CanvasPerformanceMonitor::DrawType);
+  void MarkContextChanged(ContentChangeType);
 
   void OnErrorMessage(const char*, int32_t id);
 
@@ -1716,7 +1713,7 @@ class MODULES_EXPORT WebGLRenderingContextBase
   }
 
   // State updates and operations necessary before or at draw call time.
-  virtual void OnBeforeDrawCall(CanvasPerformanceMonitor::DrawType);
+  virtual void OnBeforeDrawCall();
 
   // Helper functions to bufferData() and bufferSubData().
   bool ValidateBufferDataBufferSize(const char* function_name, int64_t size);
@@ -1841,8 +1838,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
                         GLenum type,
                         DOMArrayBufferView* pixels,
                         int64_t offset);
-
-  void RecordANGLEImplementation();
 
  private:
   WebGLRenderingContextBase(CanvasRenderingContextHost*,

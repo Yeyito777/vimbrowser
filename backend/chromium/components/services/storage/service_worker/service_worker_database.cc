@@ -11,8 +11,6 @@
 #include "base/debug/crash_logging.h"
 #include "base/location.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/stl_util.h"
@@ -140,17 +138,6 @@ const int64_t kCurrentSchemaVersion = 2;
 
 const int kRouterRuleVersion = 1;
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(ServiceWorkerIPAddressSpace)
-enum class ServiceWorkerIPAddressSpaceHistogram {
-  kLoopback = 0,
-  kLocal = 1,
-  kPublic = 2,
-  kUnknown = 3,
-  kMaxValue = kUnknown,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/service/enums.xml:ServiceWorkerIPAddressSpace)
 
 }  // namespace service_worker_internals
@@ -2378,9 +2365,6 @@ ServiceWorkerDatabase::Status ServiceWorkerDatabase::DestroyDatabase() {
   Status status = LevelDBStatusToServiceWorkerDBStatus(
       leveldb_chrome::DeleteDB(path_, leveldb_env::Options()));
 
-  UMA_HISTOGRAM_ENUMERATION("ServiceWorker.Database.DestroyDatabaseResult",
-                            status);
-
   return status;
 }
 
@@ -2785,30 +2769,6 @@ ServiceWorkerDatabase::Status ServiceWorkerDatabase::ParseRegistrationData(
     if (is_chrome_extension_scope) {
       if ((*out)->policy_container_policies->ip_address_space !=
           network::mojom::IPAddressSpace::kLoopback) {
-        service_worker_internals::ServiceWorkerIPAddressSpaceHistogram
-            histogram_value;
-        switch ((*out)->policy_container_policies->ip_address_space) {
-          case network::mojom::IPAddressSpace::kLoopback:
-            histogram_value = service_worker_internals::
-                ServiceWorkerIPAddressSpaceHistogram::kLoopback;
-            break;
-          case network::mojom::IPAddressSpace::kLocal:
-            histogram_value = service_worker_internals::
-                ServiceWorkerIPAddressSpaceHistogram::kLocal;
-            break;
-          case network::mojom::IPAddressSpace::kPublic:
-            histogram_value = service_worker_internals::
-                ServiceWorkerIPAddressSpaceHistogram::kPublic;
-            break;
-          case network::mojom::IPAddressSpace::kUnknown:
-            histogram_value = service_worker_internals::
-                ServiceWorkerIPAddressSpaceHistogram::kUnknown;
-            break;
-        }
-
-        base::UmaHistogramEnumeration(
-            "ServiceWorker.ChromeExtensionUpdateIPAddressSpace",
-            histogram_value);
         (*out)->policy_container_policies->ip_address_space =
             network::mojom::IPAddressSpace::kLoopback;
       }
@@ -3491,8 +3451,6 @@ void ServiceWorkerDatabase::HandleOpenResult(const base::Location& from_here,
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (status != Status::kOk)
     Disable(from_here, status);
-
-  UMA_HISTOGRAM_ENUMERATION("ServiceWorker.Database.OpenResult", status);
 }
 
 void ServiceWorkerDatabase::HandleReadResult(const base::Location& from_here,
@@ -3500,8 +3458,6 @@ void ServiceWorkerDatabase::HandleReadResult(const base::Location& from_here,
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (status != Status::kOk)
     Disable(from_here, status);
-
-  UMA_HISTOGRAM_ENUMERATION("ServiceWorker.Database.ReadResult", status);
 }
 
 void ServiceWorkerDatabase::HandleWriteResult(const base::Location& from_here,
@@ -3509,8 +3465,6 @@ void ServiceWorkerDatabase::HandleWriteResult(const base::Location& from_here,
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (status != Status::kOk)
     Disable(from_here, status);
-
-  UMA_HISTOGRAM_ENUMERATION("ServiceWorker.Database.WriteResult", status);
 }
 
 bool ServiceWorkerDatabase::IsDatabaseInMemory() const {

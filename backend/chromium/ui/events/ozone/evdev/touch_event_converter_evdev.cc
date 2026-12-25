@@ -25,7 +25,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
@@ -54,10 +53,8 @@ namespace {
 
 const int kMaxTrackingId = 0xffff;  // TRKID_MAX in kernel.
 const int kMaxTouchSessionGapInSeconds = 5;
-const int kMaxTouchStylusGapInSeconds = 10;
 const int kMaxRepeatedTouchGapInSeconds = 2;
 const float kRepeatedTouchThresholdInSquareMillimeter = 7.0 * 7.0;
-const int kMaxTouchStylusGapInMs = 500;
 
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused. Needs to match TouchType in enums.xml.
@@ -765,7 +762,6 @@ void TouchEventConverterEvdev::ReportEvents(base::TimeTicks timestamp) {
     }
   }
   {
-    SCOPED_UMA_HISTOGRAM_TIMER(kPalmFilterTimerEventName);
     palm_detection_filter_->Filter(events_, timestamp, &hold, &suppress);
   }
   for (size_t i = 0; i < events_.size(); i++) {
@@ -819,12 +815,9 @@ void TouchEventConverterEvdev::ReportEvents(base::TimeTicks timestamp) {
       auto empty_q =
           std::queue<std::pair<InProgressTouchEvdev, base::TimeTicks>>();
       held_events_[i].swap(empty_q);
-      UMA_HISTOGRAM_COUNTS_100(kHoldCountAtCancelEventName, empty_q.size());
     }
 
     if (!held_events_[i].empty()) {
-      UMA_HISTOGRAM_COUNTS_100(kHoldCountAtReleaseEventName,
-                               held_events_[i].size());
       while (!held_events_[i].empty()) {
         auto held_event = held_events_[i].front();
         held_events_[i].pop();
@@ -863,10 +856,8 @@ void TouchEventConverterEvdev::UpdateSharedPalmState(
     }
   }
 
-  shared_palm_state_->has_palm = false;
   for (const auto& event : events_) {
     if (event.touching && event.cancelled) {
-      shared_palm_state_->has_palm = true;
       break;
     }
   }
@@ -896,7 +887,6 @@ void TouchEventConverterEvdev::DetectRepeatedTouch(base::TimeTicks timestamp) {
       float dist_sqr = pow(float(event.x - touch.start_x) / x_res_, 2) +
                        pow(float(event.y - touch.start_y) / y_res_, 2);
       if (dist_sqr < kRepeatedTouchThresholdInSquareMillimeter) {
-        UMA_HISTOGRAM_BOOLEAN(kRepeatedTouchCountEventName, true);
         cancelled_touches_.erase(it);
         break;
       }
@@ -935,7 +925,6 @@ void TouchEventConverterEvdev::RecordMetrics(base::TimeTicks timestamp) {
 
   if (!session_start_time_) {
     session_start_time_ = timestamp;
-    last_touch_is_palm_ = false;
   }
   record_session_timer_.Start(
       FROM_HERE, base::Seconds(kMaxTouchSessionGapInSeconds),
@@ -947,36 +936,16 @@ void TouchEventConverterEvdev::RecordMetrics(base::TimeTicks timestamp) {
     if (events_[0].touching && !events_[0].was_touching) {
       base::TimeDelta gap =
           timestamp - shared_palm_state_->latest_finger_touch_time;
-      UMA_HISTOGRAM_TIMES(kTouchGapBeforeStylusEventName, gap);
-      UMA_HISTOGRAM_ENUMERATION(
-          kTouchTypeBeforeStylusEventName,
-          gap.InMilliseconds() >= kMaxTouchStylusGapInMs
-              ? TouchType::kNone
-              : (shared_palm_state_->has_palm ? TouchType::kPalm
-                                              : TouchType::kFinger));
 
       if (shared_palm_state_->need_to_record_after_stylus_metrics) {
         shared_palm_state_->need_to_record_after_stylus_metrics = false;
-        UMA_HISTOGRAM_TIMES(kTouchGapAfterStylusEventName,
-                            base::Seconds(kMaxTouchStylusGapInSeconds));
-        UMA_HISTOGRAM_ENUMERATION(kTouchTypeAfterStylusEventName,
-                                  TouchType::kNone);
       }
     }
   } else {
-    if (shared_palm_state_->has_palm && !last_touch_is_palm_) {
-      UMA_HISTOGRAM_BOOLEAN(kPalmTouchCountEventName, true);
-    }
-    last_touch_is_palm_ = shared_palm_state_->has_palm;
-
     if (shared_palm_state_->need_to_record_after_stylus_metrics) {
       shared_palm_state_->need_to_record_after_stylus_metrics = false;
       base::TimeDelta gap =
           timestamp - shared_palm_state_->latest_stylus_touch_time;
-      UMA_HISTOGRAM_TIMES(kTouchGapAfterStylusEventName, gap);
-      UMA_HISTOGRAM_ENUMERATION(
-          kTouchTypeAfterStylusEventName,
-          shared_palm_state_->has_palm ? TouchType::kPalm : TouchType::kFinger);
     }
   }
 }
@@ -985,13 +954,6 @@ void TouchEventConverterEvdev::RecordSession(base::TimeDelta session_length) {
   session_start_time_ = std::nullopt;
   if (session_length.InMilliseconds() <= 0) {
     return;
-  }
-  if (has_pen_) {
-    UMA_HISTOGRAM_TIMES(kStylusSessionLengthEventName, session_length);
-    UMA_HISTOGRAM_BOOLEAN(kStylusSessionCountEventName, true);
-  } else {
-    UMA_HISTOGRAM_TIMES(kTouchSessionLengthEventName, session_length);
-    UMA_HISTOGRAM_BOOLEAN(kTouchSessionCountEventName, true);
   }
 }
 
@@ -1119,30 +1081,4 @@ std::ostream& TouchEventConverterEvdev::DescribeForLog(std::ostream& os) const {
   return EventConverterEvdev::DescribeForLog(os);
 }
 
-const char TouchEventConverterEvdev::kHoldCountAtReleaseEventName[] =
-    "Ozone.TouchEventConverterEvdev.HoldCountAtRelease";
-const char TouchEventConverterEvdev::kHoldCountAtCancelEventName[] =
-    "Ozone.TouchEventConverterEvdev.HoldCountAtCancel";
-const char TouchEventConverterEvdev::kPalmFilterTimerEventName[] =
-    "Ozone.TouchEventConverterEvdev.PalmDetectionFilterTime";
-const char TouchEventConverterEvdev::kPalmTouchCountEventName[] =
-    "Ozone.TouchEventConverterEvdev.PalmTouchCount";
-const char TouchEventConverterEvdev::kRepeatedTouchCountEventName[] =
-    "Ozone.TouchEventConverterEvdev.RepeatedTouchCount";
-const char TouchEventConverterEvdev::kTouchGapAfterStylusEventName[] =
-    "Ozone.TouchEventConverterEvdev.TouchGapAfterStylus";
-const char TouchEventConverterEvdev::kTouchGapBeforeStylusEventName[] =
-    "Ozone.TouchEventConverterEvdev.TouchGapBeforeStylus";
-const char TouchEventConverterEvdev::kTouchTypeAfterStylusEventName[] =
-    "Ozone.TouchEventConverterEvdev.TouchTypeAfterStylus";
-const char TouchEventConverterEvdev::kTouchTypeBeforeStylusEventName[] =
-    "Ozone.TouchEventConverterEvdev.TouchTypeBeforeStylus";
-const char TouchEventConverterEvdev::kTouchSessionCountEventName[] =
-    "Ozone.TouchEventConverterEvdev.TouchSessionCount";
-const char TouchEventConverterEvdev::kTouchSessionLengthEventName[] =
-    "Ozone.TouchEventConverterEvdev.TouchSessionLength";
-const char TouchEventConverterEvdev::kStylusSessionCountEventName[] =
-    "Ozone.TouchEventConverterEvdev.StylusSessionCount";
-const char TouchEventConverterEvdev::kStylusSessionLengthEventName[] =
-    "Ozone.TouchEventConverterEvdev.StylusSessionLength";
 }  // namespace ui

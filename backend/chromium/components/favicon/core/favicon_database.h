@@ -40,10 +40,6 @@ class FaviconDatabase {
   // When not INIT_OK, no other functions should be called.
   sql::InitStatus Init(const base::FilePath& db_name);
 
-  // Computes and records various metrics for the database. Should only be
-  // called once and only upon successful Init.
-  void ComputeDatabaseMetrics();
-
   // Transactions on the database.
   void BeginTransaction();
   void CommitTransaction();

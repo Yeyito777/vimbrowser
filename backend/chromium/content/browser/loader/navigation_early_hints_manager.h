@@ -116,10 +116,6 @@ class CONTENT_EXPORT NavigationEarlyHintsManager {
 
   std::vector<GURL> TakePreloadedResourceURLs();
 
-  std::optional<base::TimeTicks> first_early_hints_receive_time() const {
-    return first_early_hints_receive_time_;
-  }
-
   void SetNetworkContextForTesting(
       network::mojom::NetworkContext* network_context);
 

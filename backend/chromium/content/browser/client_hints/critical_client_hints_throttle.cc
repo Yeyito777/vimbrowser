@@ -5,7 +5,6 @@
 #include "content/browser/client_hints/critical_client_hints_throttle.h"
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "content/browser/client_hints/client_hints.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/navigation_request.h"
@@ -29,10 +28,6 @@ namespace {
 
 using ::network::mojom::WebClientHintsType;
 
-void LogCriticalCHStatus(CriticalCHRestart status) {
-  base::UmaHistogramEnumeration("ClientHints.CriticalCHRestart", status);
-}
-
 }  // namespace
 
 namespace content {
@@ -44,7 +39,6 @@ CriticalClientHintsThrottle::CriticalClientHintsThrottle(
     : context_(context),
       client_hint_delegate_(client_hint_delegate),
       frame_tree_node_id_(frame_tree_node_id) {
-  LogCriticalCHStatus(CriticalCHRestart::kNavigationStarted);
 }
 
 CriticalClientHintsThrottle::~CriticalClientHintsThrottle() = default;
@@ -112,8 +106,6 @@ void CriticalClientHintsThrottle::MaybeRestartWithHints(
   if (critical_hints.empty())
     return;
 
-  LogCriticalCHStatus(CriticalCHRestart::kHeaderPresent);
-
   if (GetCriticalHintsMissingStatus(response_origin, frame_tree_node,
                                     client_hint_delegate_, critical_hints) !=
       CriticalHintsMissingStatus::kMissing) {
@@ -150,7 +142,6 @@ void CriticalClientHintsThrottle::MaybeRestartWithHints(
   // restart the request.
   for (auto modified_header : modified_headers.GetHeaderVector()) {
     if (!initial_request_headers_.HasHeader(modified_header.key)) {
-      LogCriticalCHStatus(CriticalCHRestart::kNavigationRestarted);
       delegate_->DidRestartForCriticalClientHint();
       *restart_with_url_reset = RestartWithURLReset(true);
       return;

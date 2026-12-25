@@ -10,7 +10,6 @@
 
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "content/browser/preloading/prefetch/prefetch_features.h"
 #include "content/browser/renderer_host/navigation_request.h"
 #include "content/browser/renderer_host/navigation_request_info.h"
@@ -157,8 +156,6 @@ ServiceWorkerMainResourceLoaderInterceptor::CreateForWorker(
   // TODO(crbug.com/324939068): remove this UMA after the launch.
   if (resource_request.destination ==
       network::mojom::RequestDestination::kSharedWorker) {
-    base::UmaHistogramBoolean("ServiceWorker.SharedWorkerScript.IsBlob",
-                              resource_request.url.SchemeIsBlob());
     if (resource_request.url.SchemeIsBlob() &&
         navigation_handle->service_worker_client() &&
         navigation_handle->service_worker_client()->controller()) {

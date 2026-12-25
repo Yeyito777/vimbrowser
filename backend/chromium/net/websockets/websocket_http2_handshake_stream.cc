@@ -62,7 +62,6 @@ WebSocketHttp2HandshakeStream::WebSocketHttp2HandshakeStream(
 
 WebSocketHttp2HandshakeStream::~WebSocketHttp2HandshakeStream() {
   spdy_stream_request_.reset();
-  RecordHandshakeResult(result_);
 }
 
 void WebSocketHttp2HandshakeStream::RegisterRequest(

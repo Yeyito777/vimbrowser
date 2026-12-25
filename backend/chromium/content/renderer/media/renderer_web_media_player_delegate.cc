@@ -8,7 +8,6 @@
 
 #include "base/functional/bind.h"
 #include "base/logging.h"
-#include "base/metrics/user_metrics_action.h"
 #include "base/system/sys_info.h"
 #include "base/task/single_thread_task_runner.h"
 #include "content/public/common/content_client.h"
@@ -24,11 +23,6 @@
 #include "ui/gfx/geometry/size.h"
 
 namespace {
-
-void RecordAction(const base::UserMetricsAction& action) {
-  content::RenderThread::Get()->RecordAction(action);
-}
-
 }  // namespace
 
 namespace media {
@@ -218,15 +212,11 @@ void RendererWebMediaPlayerDelegate::OnPageVisibilityChanged(
   is_shown_ = is_shown;
 
   if (is_shown) {
-    RecordAction(base::UserMetricsAction("Media.Shown"));
-
     for (base::IDMap<Observer*>::iterator it(&id_map_); !it.IsAtEnd();
          it.Advance()) {
       it.GetCurrentValue()->OnPageShown();
     }
   } else {
-    RecordAction(base::UserMetricsAction("Media.Hidden"));
-
     for (base::IDMap<Observer*>::iterator it(&id_map_); !it.IsAtEnd();
          it.Advance()) {
       it.GetCurrentValue()->OnPageHidden();

@@ -6,20 +6,16 @@
 
 #import <Security/Security.h>
 
-#include <atomic>
-
 #include "base/apple/osstatus_logging.h"
 #include "base/apple/scoped_cftyperef.h"
 #include "base/base64.h"
 #include "base/containers/span.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/rand_util.h"
 #include "base/strings/string_view_util.h"
 #include "base/types/expected.h"
 #include "build/branding_buildflags.h"
 #include "crypto/apple/keychain_v2.h"
-#include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 
 using crypto::apple::KeychainV2;
 
@@ -41,19 +37,6 @@ const char kDefaultAccountName[] = "Chrome";
 const char kDefaultServiceName[] = "Chromium Safe Storage";
 const char kDefaultAccountName[] = "Chromium";
 #endif
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class FindGenericPasswordResult {
-  kPasswordFound = 0,
-  kPasswordNotFound = 1,
-  kErrorOccurred = 2,
-  kMaxValue = kErrorOccurred,
-};
-
-// Tracks the most recent OSStatus from GetPasswordImpl to log successes that
-// recover from previous failures.
-std::atomic<OSStatus> g_last_keychain_error{noErr};
 
 // Generates a random password and adds it to the Keychain.  The added password
 // is returned from the function.  If an error occurs, the OSStatus is
@@ -81,28 +64,17 @@ base::expected<std::string, OSStatus> GetPasswordImpl(
     KeychainV2& keychain,
     const std::string& service_name,
     const std::string& account_name) {
-  FindGenericPasswordResult uma_result;
-  absl::Cleanup log_uma_result = [&uma_result] {
-    base::UmaHistogramEnumeration("OSCrypt.Mac.FindGenericPasswordResult",
-                                  uma_result);
-  };
-
   auto password = keychain.FindGenericPassword(service_name, account_name);
 
   if (password.has_value()) {
-    uma_result = FindGenericPasswordResult::kPasswordFound;
     return std::string(base::as_string_view(*password));
   }
 
   if (password.error() == errSecItemNotFound) {
-    uma_result = FindGenericPasswordResult::kPasswordNotFound;
     return AddRandomPasswordToKeychain(keychain, service_name, account_name);
   }
 
   OSSTATUS_LOG(ERROR, password.error()) << "Keychain lookup failed";
-  uma_result = FindGenericPasswordResult::kErrorOccurred;
-  base::UmaHistogramSparse("OSCrypt.Mac.FindGenericPasswordError",
-                           password.error());
   return base::unexpected(password.error());
 }
 
@@ -128,15 +100,6 @@ KeychainPassword::~KeychainPassword() = default;
 std::string KeychainPassword::GetPassword() const {
   auto password =
       GetPasswordImpl(*keychain_, GetServiceName(), GetAccountName());
-
-  OSStatus current_status = password.has_value() ? noErr : password.error();
-  OSStatus previous_error =
-      g_last_keychain_error.exchange(current_status, std::memory_order_relaxed);
-
-  if (current_status == noErr && previous_error != noErr) {
-    base::UmaHistogramSparse("OSCrypt.Mac.SuccessAfterPreviousError",
-                             previous_error);
-  }
 
   return password.value_or(std::string());
 }

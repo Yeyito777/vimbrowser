@@ -14,7 +14,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "base/task/single_thread_task_runner.h"
 #include "net/base/io_buffer.h"
@@ -97,8 +96,6 @@ void QuicChromiumClientStream::Handle::OnTrailingHeadersAvailable() {
   if (!stream_->DeliverTrailingHeaders(read_headers_buffer_, &rv))
     rv = ERR_QUIC_PROTOCOL_ERROR;
 
-  base::UmaHistogramBoolean(
-      "Net.QuicChromiumClientStream.TrailingHeadersProcessSuccess", rv >= 0);
   ResetAndRun(std::move(read_headers_callback_), rv);
 }
 
@@ -135,13 +132,6 @@ void QuicChromiumClientStream::Handle::OnClose() {
       net_error_ = ERR_QUIC_PROTOCOL_ERROR;
     }
   }
-  base::UmaHistogramSparse("Net.QuicChromiumClientStream.HandleOnCloseNetError",
-                           -net_error_);
-  base::UmaHistogramSparse(
-      "Net.QuicChromiumClientStream.HandleOnCloseStreamError", stream_error());
-  base::UmaHistogramSparse(
-      "Net.QuicChromiumClientStream.HandleOnCloseConnectionError",
-      connection_error());
   OnError(net_error_);
 }
 
@@ -478,18 +468,6 @@ void QuicChromiumClientStream::OnInitialHeadersComplete(
     const quic::QuicHeaderList& header_list) {
   DCHECK(!initial_headers_arrived_);
   quic::QuicSpdyStream::OnInitialHeadersComplete(fin, frame_len, header_list);
-
-  if (header_decoding_delay().has_value()) {
-    const int64_t delay_in_milliseconds =
-        header_decoding_delay()->ToMilliseconds();
-    base::UmaHistogramTimes("Net.QuicChromiumClientStream.HeaderDecodingDelay",
-                            base::Milliseconds(delay_in_milliseconds));
-    if (IsGoogleHost(server_id_.host())) {
-      base::UmaHistogramTimes(
-          "Net.QuicChromiumClientStream.HeaderDecodingDelayGoogle",
-          base::Milliseconds(delay_in_milliseconds));
-    }
-  }
 
   quiche::HttpHeaderBlock header_block;
   int64_t length = -1;

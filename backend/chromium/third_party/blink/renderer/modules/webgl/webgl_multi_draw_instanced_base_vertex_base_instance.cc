@@ -87,8 +87,7 @@ void WebGLMultiDrawInstancedBaseVertexBaseInstance::
   }
 
   scoped.Context()->DrawWrapper(
-      "multiDrawArraysInstancedBaseInstanceWEBGL",
-      CanvasPerformanceMonitor::DrawType::kDrawArrays, [&]() {
+      "multiDrawArraysInstancedBaseInstanceWEBGL", [&]() {
         scoped.Context()
             ->ContextGL()
             ->MultiDrawArraysInstancedBaseInstanceWEBGL(
@@ -142,8 +141,7 @@ void WebGLMultiDrawInstancedBaseVertexBaseInstance::
   }
 
   scoped.Context()->DrawWrapper(
-      "multiDrawElementsInstancedBaseVertexBaseInstanceWEBGL",
-      CanvasPerformanceMonitor::DrawType::kDrawElements, [&]() {
+      "multiDrawElementsInstancedBaseVertexBaseInstanceWEBGL", [&]() {
         scoped.Context()
             ->ContextGL()
             ->MultiDrawElementsInstancedBaseVertexBaseInstanceWEBGL(

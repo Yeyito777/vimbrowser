@@ -26,8 +26,6 @@
 #include "base/files/memory_mapped_file.h"
 #include "base/lazy_instance.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/path_service.h"
 #include "base/rand_util.h"
@@ -224,8 +222,6 @@ void V8Initializer::Initialize(IsolateHolder::ScriptMode mode,
   // do it is that there are no Isolates available yet, which are required
   // for recording histograms in V8.
 
-  base::UmaHistogramEnumeration("V8.SandboxMode", v8::V8::GetSandboxMode());
-
   // Record the size of the address space reservation backing the sandbox.
   // The size will always be one of a handful of values, so use a sparse
   // histogram to capture it.
@@ -233,7 +229,6 @@ void V8Initializer::Initialize(IsolateHolder::ScriptMode mode,
   DCHECK_GT(size, 0U);
   const size_t sizeInGB = size >> 30;
   DCHECK_EQ(sizeInGB << 30, size);
-  base::UmaHistogramSparse("V8.SandboxReservationSizeGB", sizeInGB);
 
   // When the sandbox is enabled, ArrayBuffers must be allocated inside of
   // it. To achieve that, PA's ConfigurablePool is created inside the sandbox

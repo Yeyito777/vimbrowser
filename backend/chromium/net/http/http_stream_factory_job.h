@@ -339,11 +339,6 @@ class HttpStreamFactory::Job
 
   bool disable_cert_verification_network_fetches() const;
 
-  void RecordPreconnectHistograms(int result);
-
-  // Records histograms required at the end of the execution.
-  void RecordCompletionHistograms(int result);
-
   const StreamRequestInfo request_info_;
   RequestPriority priority_;
   const ProxyInfo proxy_info_;

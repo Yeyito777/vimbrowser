@@ -75,10 +75,6 @@ void MimeSniffingThrottle::WillProcessResponse(
   }
 }
 
-const char* MimeSniffingThrottle::NameForLoggingWillProcessResponse() {
-  return "MimeSniffingThrottle";
-}
-
 void MimeSniffingThrottle::ResumeWithNewResponseHead(
     network::mojom::URLResponseHeadPtr new_response_head,
     mojo::ScopedDataPipeConsumerHandle body) {

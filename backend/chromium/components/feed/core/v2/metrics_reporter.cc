@@ -13,9 +13,6 @@
 #include "base/compiler_specific.h"
 #include "base/feature_list.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/user_metrics.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -46,7 +43,6 @@ StreamKind kStreamKinds[] = {StreamKind::kForYou, StreamKind::kFollowing,
 // below
 using feed::FeedEngagementType;
 using feed::FeedUserActionType;
-const int kMaxSuggestionsTotal = 50;
 // Maximum time to wait before declaring a load operation failed.
 // For both ContentSuggestions.Feed.UserJourney.OpenFeed
 // and ContentSuggestions.Feed.UserJourney.GetMore.
@@ -78,60 +74,6 @@ constexpr base::TimeDelta kMinStableContentSliceVisibilityTime =
 constexpr base::TimeDelta kMaxStableContentSliceVisibilityTime =
     base::Seconds(30);
 
-std::string_view HistogramReplacement(const StreamType& stream_type) {
-  switch (stream_type.GetKind()) {
-    case StreamKind::kForYou:
-      return "Feed.";
-    case StreamKind::kFollowing:
-      return "Feed.WebFeed.";
-    case StreamKind::kSingleWebFeed:
-      return "Feed.SingleWebFeed.";
-    case StreamKind::kUnknown:
-      DCHECK(false) << "unknown feed kind";
-      return "Feed.";
-  }
-}
-
-void ReportEngagementTypeHistogram(const StreamType& stream_type,
-                                   FeedEngagementType engagement_type) {
-  base::UmaHistogramEnumeration(
-      base::StrCat({"ContentSuggestions.", HistogramReplacement(stream_type),
-                    "EngagementType"}),
-      engagement_type);
-}
-
-void ReportCombinedEngagementTypeHistogram(FeedEngagementType engagement_type) {
-  base::UmaHistogramEnumeration(
-      "ContentSuggestions.Feed.AllFeeds.EngagementType", engagement_type);
-}
-
-void ReportContentSuggestionsOpened(const StreamType& stream_type,
-                                    int index_in_stream) {
-  switch (stream_type.GetKind()) {
-    case StreamKind::kForYou:
-      base::UmaHistogramExactLinear("NewTabPage.ContentSuggestions.Opened",
-                                    index_in_stream, kMaxSuggestionsTotal);
-      break;
-    case StreamKind::kFollowing:
-      base::UmaHistogramExactLinear("ContentSuggestions.Feed.WebFeed.Opened",
-                                    index_in_stream, kMaxSuggestionsTotal);
-      break;
-    case StreamKind::kSingleWebFeed:
-      base::UmaHistogramExactLinear(
-          "ContentSuggestions.Feed.SingleWebFeed.Opened", index_in_stream,
-          kMaxSuggestionsTotal);
-      break;
-    case StreamKind::kUnknown:
-      DCHECK(false) << "unknown feed kind";
-      break;
-  }
-}
-
-void ReportUserActionHistogram(FeedUserActionType action_type) {
-  base::UmaHistogramEnumeration("ContentSuggestions.Feed.UserActions",
-                                action_type);
-}
-
 std::string LoadLatencyStepName(LoadLatencyTimes::StepKind kind) {
   switch (kind) {
     case LoadLatencyTimes::kTaskExecution:
@@ -145,104 +87,6 @@ std::string LoadLatencyStepName(LoadLatencyTimes::StepKind kind) {
     case LoadLatencyTimes::kStreamViewed:
       return "StreamView";
   }
-}
-
-std::string_view ContentOrderToString(ContentOrder content_order) {
-  switch (content_order) {
-    case ContentOrder::kUnspecified:
-      NOTREACHED();
-    case ContentOrder::kGrouped:
-      return "Grouped";
-    case ContentOrder::kReverseChron:
-      return "ReverseChron";
-  }
-}
-
-FeedSortType GetSortTypeFromContentOrder(ContentOrder content_order) {
-  switch (content_order) {
-    case ContentOrder::kUnspecified:
-      return FeedSortType::kUnspecifiedSortType;
-    case ContentOrder::kGrouped:
-      return FeedSortType::kGroupedByPublisher;
-    case ContentOrder::kReverseChron:
-      return FeedSortType::kSortedByLatest;
-  }
-}
-
-void ReportLoadLatencies(std::unique_ptr<LoadLatencyTimes> latencies) {
-  for (const LoadLatencyTimes::Step& step : latencies->steps()) {
-    // TODO(crbug.com/40158714): Add a WebFeed-specific histogram for this.
-    base::UmaHistogramCustomTimes("ContentSuggestions.Feed.LoadStepLatency." +
-                                      LoadLatencyStepName(step.kind),
-                                  step.latency, base::Milliseconds(50),
-                                  kLoadTimeout, 50);
-  }
-}
-
-void ReportContentLifetimeStaleAge(base::TimeDelta content_lifetime_stale_age) {
-  if (content_lifetime_stale_age.is_zero()) {
-    base::UmaHistogramBoolean(
-        "ContentSuggestions.Feed.ContentLifetime.StaleAgeIsPresent", false);
-    return;
-  }
-  base::UmaHistogramBoolean(
-      "ContentSuggestions.Feed.ContentLifetime.StaleAgeIsPresent", true);
-  base::UmaHistogramCustomTimes(
-      "ContentSuggestions.Feed.ContentLifetime.StaleAge",
-      content_lifetime_stale_age, base::Minutes(1), base::Days(7),
-      /*buckets=*/50);
-}
-
-void ReportContentLifetimeInvalidAge(
-    base::TimeDelta content_lifetime_invalid_age) {
-  if (content_lifetime_invalid_age.is_zero()) {
-    base::UmaHistogramBoolean(
-        "ContentSuggestions.Feed.ContentLifetime.InvalidAgeIsPresent", false);
-    return;
-  }
-  base::UmaHistogramBoolean(
-      "ContentSuggestions.Feed.ContentLifetime.InvalidAgeIsPresent", true);
-  base::UmaHistogramCustomTimes(
-      "ContentSuggestions.Feed.ContentLifetime.InvalidAge",
-      content_lifetime_invalid_age, base::Minutes(1), base::Days(7),
-      /*buckets=*/50);
-}
-
-std::string_view NetworkRequestTypeUmaName(NetworkRequestType type) {
-  switch (type) {
-    case NetworkRequestType::kFeedQuery:
-      return "FeedQuery";
-    case NetworkRequestType::kUploadActions:
-      return "UploadActions";
-    case NetworkRequestType::kNextPage:
-      return "NextPage";
-    case NetworkRequestType::kListWebFeeds:
-      return "ListFollowedWebFeeds";
-    case NetworkRequestType::kUnfollowWebFeed:
-      return "UnfollowWebFeed";
-    case NetworkRequestType::kFollowWebFeed:
-      return "FollowWebFeed";
-    case NetworkRequestType::kListRecommendedWebFeeds:
-      return "ListRecommendedWebFeeds";
-    case NetworkRequestType::kWebFeedListContents:
-      return "WebFeedListContents";
-    case NetworkRequestType::kSingleWebFeedListContents:
-      return "SingleWebFeedListContents";
-    case NetworkRequestType::kQueryInteractiveFeed:
-      return "QueryInteractiveFeed";
-    case NetworkRequestType::kQueryBackgroundFeed:
-      return "QueryBackgroundFeed";
-    case NetworkRequestType::kQueryNextPage:
-      return "QueryNextPage";
-    case NetworkRequestType::kQueryWebFeed:
-      return "QueryWebFeed";
-  }
-}
-
-std::string InfoCardActionUmaName(const StreamType& stream_type,
-                                  std::string_view action_name) {
-  return base::StrCat({"ContentSuggestions.", HistogramReplacement(stream_type),
-                       "InfoCard.", action_name});
 }
 
 UserSettingsOnStart GetUserSettingsOnStart(
@@ -289,16 +133,6 @@ UserSettingsOnStart GetUserSettingsOnStart(
 
 void ReportSubscriptionCountAtEngagementTime(const StreamType& stream_type,
                                              int subscription_count) {
-  base::UmaHistogramSparse(
-      base::StrCat({"ContentSuggestions.", HistogramReplacement(stream_type),
-                    "FollowCount.Engaged2"}),
-      subscription_count);
-}
-
-void ReportCombinedSubscriptionCountAtEngagementTime(int subscription_count) {
-  base::UmaHistogramSparse(
-      "ContentSuggestions.Feed.AllFeeds.FollowCount.Engaged2",
-      subscription_count);
 }
 
 bool IsGoodExplicitInteraction(FeedUserActionType action) {
@@ -360,8 +194,6 @@ void MetricsReporter::OnMetadataInitialized(
       GetUserSettingsOnStart(isEnabledByEnterprisePolicy, isFeedVisible,
                              isSignedIn, isEnabled, metadata);
   delegate_->RegisterFeedUserSettingsFieldTrial(ToString(settings));
-  base::UmaHistogramEnumeration("ContentSuggestions.Feed.UserSettingsOnStart",
-                                settings);
 }
 
 void MetricsReporter::OnEnterBackground() {
@@ -372,26 +204,6 @@ void MetricsReporter::OnEnterBackground() {
 
 void MetricsReporter::RecordInteraction(const StreamType& stream_type) {
   RecordEngagement(stream_type, /*scroll_distance_dp=*/0, /*interacted=*/true);
-  ReportEngagementTypeHistogram(stream_type,
-                                FeedEngagementType::kFeedInteracted);
-  ReportCombinedEngagementTypeHistogram(FeedEngagementType::kFeedInteracted);
-}
-
-void MetricsReporter::LogContentStats(const StreamType& stream_type,
-                                      const ContentStats& content_stats) {
-  // Don't report anything if there's no content.
-  if (content_stats.card_count == 0)
-    return;
-
-  base::UmaHistogramCounts10000(
-      base::StrCat({"ContentSuggestions.", HistogramReplacement(stream_type),
-                    "StreamContentSizeKB"}),
-      content_stats.total_content_frame_size_bytes / 1024);
-
-  base::UmaHistogramCounts10000(
-      base::StrCat({"ContentSuggestions.", HistogramReplacement(stream_type),
-                    "SharedStateSizeKB"}),
-      content_stats.shared_state_size / 1024);
 }
 
 void MetricsReporter::TrackTimeSpentInFeed(bool interacted_or_scrolled) {
@@ -445,12 +257,8 @@ void MetricsReporter::RecordEngagement(const StreamType& stream_type,
   // interacted with the card, and we have not already reported it for this
   // chrome run.
   if (!data.engaged_simple_reported && (scroll_distance_dp > 0 || interacted)) {
-    ReportEngagementTypeHistogram(stream_type,
-                                  FeedEngagementType::kFeedEngagedSimple);
     data.engaged_simple_reported = true;
     if (!combined_stats_.engaged_simple_reported) {
-      ReportCombinedEngagementTypeHistogram(
-          FeedEngagementType::kFeedEngagedSimple);
       combined_stats_.engaged_simple_reported = true;
     }
   }
@@ -461,18 +269,13 @@ void MetricsReporter::RecordEngagement(const StreamType& stream_type,
   const int kMinScrollThresholdDp = 160;  // 1 inch.
   if (!data.engaged_reported &&
       (scroll_distance_dp > kMinScrollThresholdDp || interacted)) {
-    ReportEngagementTypeHistogram(stream_type,
-                                  FeedEngagementType::kFeedEngaged);
-
     data.engaged_reported = true;
     if (!combined_stats_.engaged_reported) {
-      ReportCombinedEngagementTypeHistogram(FeedEngagementType::kFeedEngaged);
       // Reports subscription count for the specific feed and for the combined
       // histogram.
       delegate_->SubscribedWebFeedCount(base::BindOnce(
           [](const StreamType& st, int sc) {
             ReportSubscriptionCountAtEngagementTime(st, sc);
-            ReportCombinedSubscriptionCountAtEngagementTime(sc);
           },
           stream_type));
 
@@ -481,14 +284,6 @@ void MetricsReporter::RecordEngagement(const StreamType& stream_type,
       // Reports subscription count for the specific feed only.
       delegate_->SubscribedWebFeedCount(base::BindOnce(
           &ReportSubscriptionCountAtEngagementTime, stream_type));
-    }
-
-    // Record sorting order for web feed when engaged.
-    if (stream_type.IsWebFeed()) {
-      FeedSortType sort_type =
-          GetSortTypeFromContentOrder(delegate_->GetContentOrder(stream_type));
-      base::UmaHistogramEnumeration(
-          "ContentSuggestions.Feed.WebFeed.SortTypeWhenEngaged", sort_type);
     }
   }
 }
@@ -506,11 +301,8 @@ void MetricsReporter::StreamScrolled(const StreamType& stream_type,
 
   StreamStats& data = ForStream(stream_type);
   if (!data.scrolled_reported) {
-    ReportEngagementTypeHistogram(stream_type,
-                                  FeedEngagementType::kFeedScrolled);
     data.scrolled_reported = true;
     if (!combined_stats_.scrolled_reported) {
-      ReportCombinedEngagementTypeHistogram(FeedEngagementType::kFeedScrolled);
       combined_stats_.scrolled_reported = true;
     }
   }
@@ -523,28 +315,14 @@ void MetricsReporter::ContentSliceViewed(const StreamType& stream_type,
                                          int stream_slice_count) {
   switch (stream_type.GetKind()) {
     case StreamKind::kForYou:
-      base::UmaHistogramExactLinear("NewTabPage.ContentSuggestions.Shown",
-                                    index_in_stream, kMaxSuggestionsTotal);
       break;
     case StreamKind::kFollowing:
-      base::UmaHistogramExactLinear("ContentSuggestions.Feed.WebFeed.Shown",
-                                    index_in_stream, kMaxSuggestionsTotal);
       break;
     case StreamKind::kSingleWebFeed:
-      base::UmaHistogramExactLinear(
-          "ContentSuggestions.Feed.SingleWebFeed.Shown", index_in_stream,
-          kMaxSuggestionsTotal);
       break;
     case StreamKind::kUnknown:
       DCHECK(false) << "unknown feed kind";
       break;
-  }
-
-  if (index_in_stream == stream_slice_count - 1) {
-    base::UmaHistogramExactLinear(
-        base::StrCat({"ContentSuggestions.", HistogramReplacement(stream_type),
-                      "ReachedEndOfFeed"}),
-        stream_slice_count, kMaxSuggestionsTotal);
   }
 }
 
@@ -566,7 +344,6 @@ void MetricsReporter::FeedViewed(SurfaceId surface_id) {
       // cold, a network request is more likely to be required, and Chrome
       // may be working on initializing other systems.
       load_latencies_recorded_ = true;
-      ReportLoadLatencies(std::move(load_latencies_));
     }
     load_latencies_ = nullptr;
   }
@@ -578,32 +355,11 @@ void MetricsReporter::OpenAction(const StreamType& stream_type,
                                  int index_in_stream,
                                  OpenActionType action_type) {
   CardOpenBegin(stream_type);
-  switch (action_type) {
-    case OpenActionType::kDefault:
-      ReportUserActionHistogram(FeedUserActionType::kTappedOnCard);
-      base::RecordAction(
-          base::UserMetricsAction("ContentSuggestions.Feed.CardAction.Open"));
-      break;
-    case OpenActionType::kNewTab:
-      ReportUserActionHistogram(FeedUserActionType::kTappedOpenInNewTab);
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.OpenInNewTab"));
-      break;
-    case OpenActionType::kNewTabInGroup:
-      ReportUserActionHistogram(FeedUserActionType::kTappedOpenInNewTabInGroup);
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.OpenInNewTabInGroup"));
-      break;
-  }
-  ReportContentSuggestionsOpened(stream_type, index_in_stream);
   RecordInteraction(stream_type);
   good_visit_state_.ExtendOrStartNewVisit();
 }
 
 void MetricsReporter::OpenVisitComplete(base::TimeDelta visit_time) {
-  base::UmaHistogramLongTimes("ContentSuggestions.Feed.VisitDuration",
-                              visit_time);
-
   good_visit_state_.OnOpenComplete(visit_time);
 }
 
@@ -619,7 +375,6 @@ void MetricsReporter::OtherUserAction(const StreamType& stream_type,
     good_visit_state_.OnGoodExplicitInteraction();
   }
 
-  ReportUserActionHistogram(action_type);
   switch (action_type) {
     case FeedUserActionType::kTappedOnCard:
     case FeedUserActionType::kTappedOpenInNewTab:
@@ -633,81 +388,51 @@ void MetricsReporter::OtherUserAction(const StreamType& stream_type,
       DCHECK(false) << "This should be reported with SurfaceOpened() instead";
       break;
     case FeedUserActionType::kTappedSendFeedback:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.SendFeedback"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kTappedLearnMore:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.LearnMore"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kTappedHideStory:
       // TODO(crbug.com/40708979): This action is not visible to client code, so
       // not yet used.
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.HideStory"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kTappedNotInterestedIn:
       // TODO(crbug.com/40708979): This action is not visible to client code, so
       // not yet used.
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.NotInterestedIn"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kTappedManageInterests:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.ManageInterests"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kTappedDownload:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.Download"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kTappedAddToReadingList:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.ReadLater"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kOpenedContextMenu:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.ContextMenu"));
       break;
     case FeedUserActionType::kTappedOpenInNewIncognitoTab:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.OpenInNewIncognitoTab"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kTappedManageActivity:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.ManageActivity"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kTappedManageReactions:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.ManageReactions"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kShare:
-      base::RecordAction(
-          base::UserMetricsAction("ContentSuggestions.Feed.CardAction.Share"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kTappedManage:
-      base::RecordAction(
-          base::UserMetricsAction("ContentSuggestions.Feed.CardAction.Manage"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kTappedManageHidden:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.ManageHidden"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kTappedManageFollowing:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.ManageFollowing"));
       RecordInteraction(stream_type);
       break;
     case FeedUserActionType::kAddedToReadLater:
@@ -755,32 +480,6 @@ void MetricsReporter::OtherUserAction(FeedUserActionType action_type) {
   if (IsGoodExplicitInteraction(action_type)) {
     good_visit_state_.OnGoodExplicitInteraction();
   }
-
-  ReportUserActionHistogram(action_type);
-  switch (action_type) {
-    case FeedUserActionType::kTappedManageInterests:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.ManageInterests"));
-      break;
-    case FeedUserActionType::kTappedManageActivity:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.ManageActivity"));
-      break;
-    case FeedUserActionType::kTappedManageHidden:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.ManageHidden"));
-      break;
-    case FeedUserActionType::kTappedManageFollowing:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.ManageFollowing"));
-      break;
-    case FeedUserActionType::kTappedLearnMore:
-      base::RecordAction(base::UserMetricsAction(
-          "ContentSuggestions.Feed.CardAction.LearnMore"));
-      break;
-    default:
-      break;
-  }
 }
 
 void MetricsReporter::ReportStableContentSliceVisibilityTimeForGoodVisits(
@@ -796,11 +495,6 @@ void MetricsReporter::SurfaceOpened(
   ReportPersistentDataIfDayIsDone();
   surfaces_waiting_for_content_.emplace(
       surface_id, SurfaceWaiting{stream_type, base::TimeTicks::Now()});
-  ReportUserActionHistogram(FeedUserActionType::kOpenedFeedSurface);
-  if (stream_type.IsSingleWebFeed()) {
-    base::UmaHistogramEnumeration("ContentSuggestions.SingleWebFeed.EntryPoint",
-                                  single_web_feed_entry_point);
-  }
   base::SingleThreadTaskRunner::GetCurrentDefault()->PostDelayedTask(
       FROM_HERE,
       base::BindOnce(&MetricsReporter::ReportOpenFeedIfNeeded, GetWeakPtr(),
@@ -835,13 +529,6 @@ void MetricsReporter::ReportOpenFeedIfNeeded(SurfaceId surface_id,
     return;
   SurfaceWaiting surface_waiting = std::move(iter->second);
   surfaces_waiting_for_content_.erase(iter);
-
-  base::UmaHistogramCustomTimes(
-      base::StrCat({"ContentSuggestions.Feed.UserJourney.Open",
-                    HistogramReplacement(surface_waiting.stream_type),
-                    success ? "SuccessDuration" : "FailureDuration"}),
-      base::TimeTicks::Now() - surface_waiting.wait_start,
-      base::Milliseconds(50), kLoadTimeout, 50);
 }
 
 void MetricsReporter::ReportGetMoreIfNeeded(SurfaceId surface_id,
@@ -851,12 +538,6 @@ void MetricsReporter::ReportGetMoreIfNeeded(SurfaceId surface_id,
     return;
   SurfaceWaiting surface_waiting = std::move(iter->second);
   surfaces_waiting_for_more_content_.erase(iter);
-
-  base::UmaHistogramCustomTimes(
-      base::StrCat({"ContentSuggestions.Feed.UserJourney.GetMore.",
-                    success ? "SuccessDuration" : "FailureDuration"}),
-      base::TimeTicks::Now() - surface_waiting.wait_start,
-      base::Milliseconds(50), kLoadTimeout, 50);
 }
 
 void MetricsReporter::CardOpenBegin(const StreamType& stream_type) {
@@ -877,54 +558,8 @@ void MetricsReporter::CardOpenTimeout(base::TimeTicks start_ticks) {
 void MetricsReporter::ReportCardOpenEndIfNeeded(bool success) {
   if (!pending_open_)
     return;
-  base::TimeDelta latency = base::TimeTicks::Now() - pending_open_.wait_start;
-
-  std::string histogram_name =
-      base::StrCat({"ContentSuggestions.Feed.UserJourney.OpenCard",
-                    pending_open_.stream_type.IsWebFeed() ? ".WebFeed" : "",
-                    success ? ".SuccessDuration" : ".Failure"});
-
-  if (success) {
-    base::UmaHistogramCustomTimes(histogram_name, latency,
-                                  base::Milliseconds(100), kOpenTimeout, 50);
-  } else {
-    base::UmaHistogramBoolean(histogram_name, true);
-  }
 
   pending_open_ = {};
-}
-
-void MetricsReporter::NetworkRefreshRequestStarted(
-    const StreamType& stream_type,
-    ContentOrder content_order) {
-  if (stream_type.IsWebFeed()) {
-    base::UmaHistogramEnumeration(
-        "ContentSuggestions.Feed.WebFeed.RefreshContentOrder", content_order);
-  }
-}
-
-void MetricsReporter::NetworkRequestComplete(
-    NetworkRequestType type,
-    const NetworkResponseInfo& response_info) {
-  VVLOG << "Network Request Complete type=" << NetworkRequestTypeUmaName(type)
-        << " status=" << response_info.status_code
-        << " url=" << response_info.base_request_url
-        << " account_info=" << response_info.account_info
-        << " response_size=" << response_info.encoded_size_bytes
-        << " duration=" << response_info.fetch_duration;
-
-  std::string_view request_name = NetworkRequestTypeUmaName(type);
-  base::UmaHistogramSparse(
-      base::StrCat(
-          {"ContentSuggestions.Feed.Network.ResponseStatus.", request_name}),
-      response_info.status_code);
-  base::UmaHistogramMediumTimes(
-      base::StrCat({"ContentSuggestions.Feed.Network.Duration.", request_name}),
-      response_info.fetch_duration);
-  base::UmaHistogramCounts10000(
-      base::StrCat({"ContentSuggestions.Feed.Network.CompressedResponseSizeKB.",
-                    request_name}),
-      response_info.encoded_size_bytes / 1024);
 }
 
 void MetricsReporter::OnLoadStream(
@@ -946,78 +581,24 @@ void MetricsReporter::OnLoadStream(
         << " final_status=" << final_status;
   load_latencies_ = std::move(load_latencies);
 
-  std::string load_type_name = is_initial_load ? "Initial" : "ManualRefresh";
-  base::UmaHistogramEnumeration(
-      base::StrCat({"ContentSuggestions.", HistogramReplacement(stream_type),
-                    "LoadStreamStatus.", load_type_name}),
-      final_status);
-
   if (stream_metadata.has_value()) {
     feedstore::Metadata::StreamMetadata::ContentLifetime content_lifetime =
         stream_metadata->content_lifetime();
     base::TimeDelta content_lifetime_stale_age_delta =
         base::Milliseconds(content_lifetime.stale_age_ms());
-    ReportContentLifetimeStaleAge(content_lifetime_stale_age_delta);
 
     base::TimeDelta content_lifetime_invalid_age_delta =
         base::Milliseconds(content_lifetime.invalid_age_ms());
-    ReportContentLifetimeInvalidAge(content_lifetime_invalid_age_delta);
   }
 
   if (!is_initial_load)
     return;
 
-  if (load_from_store_status != LoadStreamStatus::kNoStatus) {
-    base::UmaHistogramEnumeration(
-        base::StrCat({"ContentSuggestions.", HistogramReplacement(stream_type),
-                      "LoadStreamStatus.InitialFromStore"}),
-        load_from_store_status);
-  }
-
-  // For stored_content_age, the zero-value means there was no content loaded
-  // from the store. A negative value means there was content loaded, but it had
-  // a timestamp from the future. In either case, we'll avoid recording the
-  // content age.
-  if (stored_content_age.is_positive()) {
-    if (loaded_new_content_from_network) {
-      base::UmaHistogramCustomTimes(
-          "ContentSuggestions.Feed.ContentAgeOnLoad.BlockingRefresh",
-          stored_content_age, base::Minutes(5), base::Days(7),
-          /*buckets=*/50);
-    } else {
-      base::UmaHistogramCustomTimes(
-          "ContentSuggestions.Feed.ContentAgeOnLoad.NotRefreshed",
-          stored_content_age, base::Seconds(5), base::Days(7),
-          /*buckets=*/50);
-    }
-  }
-
-  if (IsLoadingSuccessfulAndFresh(final_status)) {
-    base::UmaHistogramSparse(
-        base::StrCat({"ContentSuggestions.", HistogramReplacement(stream_type),
-                      "LoadedCardCount"}),
-        content_stats.card_count);
-    if (stream_type.IsWebFeed()) {
-      base::UmaHistogramSparse(
-          base::StrCat({"ContentSuggestions.Feed.WebFeed.LoadedCardCount.",
-                        ContentOrderToString(content_order)}),
-          content_stats.card_count);
-    }
-  }
   if (stream_type.IsWebFeed()) {
     delegate_->SubscribedWebFeedCount(base::BindOnce(
         &MetricsReporter::ReportFollowCountOnLoad, base::Unretained(this),
         /*content_shown=*/content_stats.card_count != 0));
   }
-  LogContentStats(stream_type, content_stats);
-}
-
-void MetricsReporter::OnBackgroundRefresh(const StreamType& stream_type,
-                                          LoadStreamStatus final_status) {
-  base::UmaHistogramEnumeration(
-      base::StrCat({"ContentSuggestions.", HistogramReplacement(stream_type),
-                    "LoadStreamStatus.BackgroundRefresh"}),
-      final_status);
 }
 
 void MetricsReporter::OnManualRefresh(const StreamType& stream_type,
@@ -1030,12 +611,6 @@ void MetricsReporter::OnManualRefresh(const StreamType& stream_type,
   if (stream_metadata == nullptr)
     return;
 
-  base::UmaHistogramCustomTimes(
-      "ContentSuggestions.Feed.ManualRefreshInterval",
-      base::Time::Now() - feedstore::FromTimestampMillis(
-                              stream_metadata->last_fetch_time_millis()),
-      base::Minutes(1), base::Days(1), /*buckets=*/50);
-
   int viewed_count = 0;
   int viewed_percentage = 0;
   if (content_hashes.original_hashes().size() > 0) {
@@ -1043,13 +618,6 @@ void MetricsReporter::OnManualRefresh(const StreamType& stream_type,
     viewed_percentage =
         100 * viewed_count / content_hashes.original_hashes().size();
   }
-
-  base::UmaHistogramCounts100(
-      "ContentSuggestions.Feed.ViewedCardCountAtManualRefresh", viewed_count);
-
-  base::UmaHistogramCounts100(
-      "ContentSuggestions.Feed.ViewedCardPercentageAtManualRefresh",
-      viewed_percentage);
 }
 
 void MetricsReporter::OnLoadMoreBegin(const StreamType& stream_type,
@@ -1063,56 +631,6 @@ void MetricsReporter::OnLoadMoreBegin(const StreamType& stream_type,
       base::BindOnce(&MetricsReporter::ReportGetMoreIfNeeded, GetWeakPtr(),
                      surface_id, false),
       kLoadTimeout);
-}
-
-void MetricsReporter::OnLoadMore(const StreamType& stream_type,
-                                 LoadStreamStatus status,
-                                 const ContentStats& content_stats) {
-  VVLOG << "OnLoadMore status=" << status;
-  base::UmaHistogramEnumeration(
-      "ContentSuggestions.Feed.LoadStreamStatus.LoadMore", status);
-  LogContentStats(stream_type, content_stats);
-}
-
-void MetricsReporter::OnImageFetched(const GURL& url,
-                                     int net_error_or_http_status) {
-  VVLOG << "OnImageFetched status=" << net_error_or_http_status << " " << url;
-  base::UmaHistogramSparse("ContentSuggestions.Feed.ImageFetchStatus",
-                           net_error_or_http_status);
-}
-
-void MetricsReporter::OnResourceFetched(int net_error_or_http_status) {
-  base::UmaHistogramSparse("ContentSuggestions.Feed.ResourceFetchStatus",
-                           net_error_or_http_status);
-}
-
-void MetricsReporter::OnUploadActionsBatch(UploadActionsBatchStatus status) {
-  VVLOG << "UploadActionsBatchStatus: " << status;
-  base::UmaHistogramEnumeration(
-      "ContentSuggestions.Feed.UploadActionsBatchStatus", status);
-}
-
-void MetricsReporter::OnUploadActions(UploadActionsStatus status) {
-  VVLOG << "UploadActionsTask finished with status " << status;
-  base::UmaHistogramEnumeration("ContentSuggestions.Feed.UploadActionsStatus",
-                                status);
-}
-
-void MetricsReporter::ActivityLoggingEnabled(
-    bool response_has_logging_enabled) {
-  base::UmaHistogramBoolean("ContentSuggestions.Feed.ActivityLoggingEnabled",
-                            response_has_logging_enabled);
-}
-
-void MetricsReporter::NoticeCardFulfilled(bool response_has_notice_card) {
-  base::UmaHistogramBoolean("ContentSuggestions.Feed.NoticeCardFulfilled2",
-                            response_has_notice_card);
-}
-
-void MetricsReporter::NoticeCardFulfilledObsolete(
-    bool response_has_notice_card) {
-  base::UmaHistogramBoolean("ContentSuggestions.Feed.NoticeCardFulfilled",
-                            response_has_notice_card);
 }
 
 void MetricsReporter::SurfaceReceivedContent(SurfaceId surface_id) {
@@ -1132,12 +650,6 @@ void MetricsReporter::ReportPersistentDataIfDayIsDone() {
     if (since_day_start > base::Days(1)
         // Allow up to 1 hour of negative delta, for expected clock changes.
         || since_day_start < -base::Hours(1)) {
-      if (persistent_data_.accumulated_time_spent_in_feed.is_positive()) {
-        base::UmaHistogramLongTimes(
-            "ContentSuggestions.Feed.TimeSpentInFeed",
-            persistent_data_.accumulated_time_spent_in_feed);
-      }
-
       reset_data = true;
     }
   }
@@ -1163,121 +675,8 @@ MetricsReporter::StreamStats& MetricsReporter::ForStream(
   }
 }
 
-void MetricsReporter::OnFollowAttempt(
-    bool followed_with_id,
-    const WebFeedSubscriptions::FollowWebFeedResult& result) {
-  VVLOG << "OnFollowAttempt web_feed_id="
-        << result.web_feed_metadata.web_feed_id
-        << " status=" << result.request_status;
-
-  if (followed_with_id) {
-    base::UmaHistogramEnumeration(
-        "ContentSuggestions.Feed.WebFeed.FollowByIdResult",
-        result.request_status);
-  } else {
-    base::UmaHistogramEnumeration(
-        "ContentSuggestions.Feed.WebFeed.FollowUriResult",
-        result.request_status);
-  }
-  if (result.request_status == WebFeedSubscriptionRequestStatus::kSuccess) {
-    base::UmaHistogramSparse(
-        "ContentSuggestions.Feed.WebFeed.FollowCount.AfterFollow",
-        result.subscription_count);
-    base::UmaHistogramBoolean(
-        "ContentSuggestions.Feed.WebFeed.NewFollow.IsRecommended",
-        result.web_feed_metadata.is_recommended);
-    if (result.change_reason) {
-      // Because WebFeedChangeReason_MAX is not an enum value, we can't use
-      // UmaHistogramEnumeration, but UmaHistogramExactLinear is equivalent.
-      base::UmaHistogramExactLinear(
-          "ContentSuggestions.Feed.WebFeed.NewFollow.ChangeReason",
-          static_cast<int>(result.change_reason),
-          feedwire::webfeed::WebFeedChangeReason_MAX + 1);
-    }
-  }
-}
-
-void MetricsReporter::OnUnfollowAttempt(
-    const WebFeedSubscriptions::UnfollowWebFeedResult& result) {
-  VVLOG << "OnUnfollowAttempt status=" << result.request_status;
-  base::UmaHistogramEnumeration(
-      "ContentSuggestions.Feed.WebFeed.UnfollowResult", result.request_status);
-
-  if (result.request_status == WebFeedSubscriptionRequestStatus::kSuccess) {
-    base::UmaHistogramSparse(
-        "ContentSuggestions.Feed.WebFeed.FollowCount.AfterUnfollow",
-        result.subscription_count);
-  }
-}
-
-void MetricsReporter::OnQueryAttempt(
-    const WebFeedSubscriptions::QueryWebFeedResult& result) {
-  VVLOG << "OnQueryAttempt status=" << result.request_status;
-  base::UmaHistogramEnumeration("ContentSuggestions.Feed.WebFeed.QueryResult",
-                                result.request_status);
-}
-
-void MetricsReporter::RefreshRecommendedWebFeedsAttempted(
-    WebFeedRefreshStatus status,
-    int recommended_web_feed_count) {
-  VVLOG << "RefreshRecommendedWebFeedsAttempted status=" << status
-        << " count=" << recommended_web_feed_count;
-  base::UmaHistogramEnumeration(
-      "ContentSuggestions.Feed.WebFeed.RefreshRecommendedFeeds", status);
-}
-
-void MetricsReporter::RefreshSubscribedWebFeedsAttempted(
-    bool subscriptions_were_stale,
-    WebFeedRefreshStatus status,
-    int subscribed_web_feed_count) {
-  VVLOG << "RefreshSubscribedWebFeedsAttempted status=" << status
-        << " count=" << subscribed_web_feed_count;
-  if (subscriptions_were_stale) {
-    base::UmaHistogramEnumeration(
-        "ContentSuggestions.Feed.WebFeed.RefreshSubscribedFeeds.Stale", status);
-  } else {
-    base::UmaHistogramEnumeration(
-        "ContentSuggestions.Feed.WebFeed.RefreshSubscribedFeeds.Force", status);
-  }
-}
-
 void MetricsReporter::ReportFollowCountOnLoad(bool content_shown,
                                               int subscription_count) {
-  base::UmaHistogramSparse(
-      base::StrCat({"ContentSuggestions.Feed.WebFeed.FollowCount.",
-                    content_shown ? "ContentShown" : "NoContentShown"}),
-      subscription_count);
-}
-
-void MetricsReporter::OnInfoCardTrackViewStarted(const StreamType& stream_type,
-                                                 int info_card_type) {
-  base::UmaHistogramSparse(InfoCardActionUmaName(stream_type, "Started"),
-                           info_card_type);
-}
-
-void MetricsReporter::OnInfoCardViewed(const StreamType& stream_type,
-                                       int info_card_type) {
-  base::UmaHistogramSparse(InfoCardActionUmaName(stream_type, "Viewed"),
-                           info_card_type);
-}
-
-void MetricsReporter::OnInfoCardClicked(const StreamType& stream_type,
-                                        int info_card_type) {
-  base::UmaHistogramSparse(InfoCardActionUmaName(stream_type, "Clicked"),
-                           info_card_type);
-}
-
-void MetricsReporter::OnInfoCardDismissedExplicitly(
-    const StreamType& stream_type,
-    int info_card_type) {
-  base::UmaHistogramSparse(InfoCardActionUmaName(stream_type, "Dismissed"),
-                           info_card_type);
-}
-
-void MetricsReporter::OnInfoCardStateReset(const StreamType& stream_type,
-                                           int info_card_type) {
-  base::UmaHistogramSparse(InfoCardActionUmaName(stream_type, "Reset"),
-                           info_card_type);
 }
 
 MetricsReporter::GoodVisitState::GoodVisitState(PersistentMetricsData& data)
@@ -1339,7 +738,6 @@ void MetricsReporter::GoodVisitState::MaybeReportGoodVisit() {
   if (data_->did_report_good_visit) {
     return;
   }
-  ReportCombinedEngagementTypeHistogram(FeedEngagementType::kGoodVisit);
   data_->did_report_good_visit = true;
 }
 
@@ -1349,29 +747,6 @@ void MetricsReporter::GoodVisitState::Reset() {
   data_->did_report_good_visit = false;
   data_->time_in_feed_for_good_visit = base::Seconds(0);
   data_->did_scroll_in_visit = false;
-}
-
-void MetricsReporter::ReportContentDuplication(
-    bool is_duplicated_at_pos_1,
-    bool is_duplicated_at_pos_2,
-    bool is_duplicated_at_pos_3,
-    int duplicate_percentage_for_first_10,
-    int duplicate_percentage_for_all) {
-  base::UmaHistogramBoolean(
-      "ContentSuggestions.Feed.ContentDuplication2.Position1",
-      is_duplicated_at_pos_1);
-  base::UmaHistogramBoolean(
-      "ContentSuggestions.Feed.ContentDuplication2.Position2",
-      is_duplicated_at_pos_2);
-  base::UmaHistogramBoolean(
-      "ContentSuggestions.Feed.ContentDuplication2.Position3",
-      is_duplicated_at_pos_3);
-  base::UmaHistogramPercentage(
-      "ContentSuggestions.Feed.ContentDuplication2.First10",
-      duplicate_percentage_for_first_10);
-  base::UmaHistogramPercentage(
-      "ContentSuggestions.Feed.ContentDuplication2.All",
-      duplicate_percentage_for_all);
 }
 
 }  // namespace feed

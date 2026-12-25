@@ -618,8 +618,6 @@ class CORE_EXPORT WebFrameWidgetImpl
 
   bool IsScrollGestureActive() const;
 
-  void OnFirstContentfulPaint(const base::TimeTicks& first_paint_time) override;
-
  protected:
   // WidgetBaseClient overrides:
   void ScheduleAnimation(bool urgent) override;

@@ -169,8 +169,6 @@ include_rules = [
   "+components/media_effects",
   "+components/memory_pressure",
   "+components/messages/android",
-  "+components/metrics",
-  "+components/metrics/ui",
   "+components/mirroring/browser",
   "+components/mirroring/mojom",
   "+components/mirroring/service",

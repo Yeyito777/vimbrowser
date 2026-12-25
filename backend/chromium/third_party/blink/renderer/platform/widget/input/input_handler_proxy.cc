@@ -13,7 +13,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/single_thread_task_runner.h"
@@ -163,9 +162,6 @@ cc::ScrollBeginThreadState RecordScrollingThread(
     bool blocked_on_main_at_begin,
     WebGestureDevice device,
     bool raster_inducing) {
-  const char* kWheelHistogramName = "Renderer4.ScrollingThread.Wheel";
-  const char* kTouchHistogramName = "Renderer4.ScrollingThread.Touch";
-
   auto status = cc::ScrollBeginThreadState::kScrollingOnMain;
   if (raster_inducing) {
     DCHECK(scrolling_on_compositor_thread);
@@ -180,16 +176,6 @@ cc::ScrollBeginThreadState RecordScrollingThread(
             : cc::ScrollBeginThreadState::kScrollingOnCompositor;
   }
 
-  if (device == WebGestureDevice::kTouchscreen) {
-    UMA_HISTOGRAM_ENUMERATION(kTouchHistogramName, status);
-  } else if (device == WebGestureDevice::kTouchpad) {
-    UMA_HISTOGRAM_ENUMERATION(kWheelHistogramName, status);
-  } else if (device == WebGestureDevice::kScrollbar) {
-    // TODO(crbug.com/1101502): Add support for
-    // Renderer4.ScrollingThread.Scrollbar
-  } else {
-    NOTREACHED();
-  }
   return status;
 }
 
@@ -1124,12 +1110,6 @@ InputHandlerProxy::HandleGestureScrollUpdate(
   cc::InputHandlerScrollResult scroll_result =
       input_handler_->ScrollUpdate(cc::ScrollState(scroll_state_data), delay);
 
-  if (is_only_empty_gsu_in_queue_) {
-    UMA_HISTOGRAM_BOOLEAN("Event.ScrollJank.EmptyGestureScrollUpdateFrame",
-                          scroll_result.did_scroll);
-  }
-  is_only_empty_gsu_in_queue_ = false;
-
   TRACE_EVENT(
       "input,input.scrolling",
       "InputHandlerProxy::HandleGestureScrollUpdate_Result",
@@ -1507,13 +1487,6 @@ void InputHandlerProxy::DeliverInputForBeginFrame(
     DispatchQueuedInputEvents(true /* frame_aligned */);
   }
 
-  if (compositor_event_queue_->size() == 1) {
-    const WebInputEvent* event = compositor_event_queue_->FirstOriginalEvent();
-    is_only_empty_gsu_in_queue_ = static_cast<const WebGestureEvent*>(event)
-                                          ->data.scroll_update.delta_x == 0 &&
-                                  static_cast<const WebGestureEvent*>(event)
-                                          ->data.scroll_update.delta_y == 0;
-  }
   ProcessQueuedEventsUpToSampleTime(args, base::TimeTicks::Max());
 
   compositor_event_queue_->DidFinishDispatch();

@@ -14,7 +14,6 @@
 #include "base/containers/fixed_flat_set.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/observer_list.h"
 #include "base/strings/string_util.h"
 #include "base/task/single_thread_task_runner.h"
@@ -46,43 +45,6 @@ namespace {
 // the original TTL.
 const double kListenerRefreshRatio1 = 0.85;
 const double kListenerRefreshRatio2 = 0.95;
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class mdnsQueryType {
-  kInitial = 0,  // Initial mDNS query sent.
-  kRefresh = 1,  // Refresh mDNS query sent.
-  kMaxValue = kRefresh,
-};
-
-void RecordQueryMetric(mdnsQueryType query_type, std::string_view host) {
-  constexpr auto kPrintScanServices = base::MakeFixedFlatSet<std::string_view>({
-      "_ipps._tcp.local",
-      "_ipp._tcp.local",
-      "_pdl-datastream._tcp.local",
-      "_printer._tcp.local",
-      "_print._sub._ipps._tcp.local",
-      "_print._sub._ipp._tcp.local",
-      "_scanner._tcp.local",
-      "_uscans._tcp.local",
-      "_uscan._tcp.local",
-  });
-
-  if (host.ends_with("_googlecast._tcp.local")) {
-    base::UmaHistogramEnumeration("Network.Mdns.Googlecast", query_type);
-  } else if (std::ranges::any_of(kPrintScanServices,
-                                 [&host](std::string_view service) {
-                                   return host.ends_with(service);
-                                 })) {
-    base::UmaHistogramEnumeration("Network.Mdns.PrintScan", query_type);
-  } else if (RE2::FullMatch(host,
-                            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
-                            "[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.local$")) {
-    base::UmaHistogramEnumeration("Network.Mdns.UUID", query_type);
-  } else {
-    base::UmaHistogramEnumeration("Network.Mdns.Other", query_type);
-  }
-}
 
 }  // namespace
 
@@ -653,7 +615,6 @@ void MDnsListenerImpl::ScheduleNextRefresh() {
 }
 
 void MDnsListenerImpl::DoRefresh() {
-  RecordQueryMetric(mdnsQueryType::kRefresh, name_);
   client_->core()->SendQuery(rrtype_, name_);
 }
 
@@ -780,7 +741,6 @@ bool MDnsTransactionImpl::QueryAndListen() {
     return false;
 
   DCHECK(client_->core());
-  RecordQueryMetric(mdnsQueryType::kInitial, name_);
   if (!client_->core()->SendQuery(rrtype_, name_))
     return false;
 

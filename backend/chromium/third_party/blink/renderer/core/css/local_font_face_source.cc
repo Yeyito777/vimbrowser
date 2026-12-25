@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/core/css/local_font_face_source.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "build/build_config.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/platform/fonts/bitmap_glyphs_block_list.h"
@@ -119,7 +118,6 @@ void LocalFontFaceSource::LocalFontHistograms::Record(bool load_success) {
     return;
   }
   reported_ = true;
-  base::UmaHistogramBoolean("WebFont.LocalFontUsed", load_success);
 }
 
 void LocalFontFaceSource::Trace(Visitor* visitor) const {

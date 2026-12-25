@@ -8,7 +8,6 @@
 #include <utility>
 
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "base/trace_event/trace_event.h"
@@ -576,8 +575,6 @@ bool LcppDataMap::LearnLcpp(const std::optional<url::Origin>& initiator_origin,
   if (lcpp_stat) {
     if (!IsValidLcppStat(*lcpp_stat)) {
       lcpp_stat->Clear();
-      base::UmaHistogramBoolean("LoadingPredictor.LcppStatCorruptedAtLearnTime",
-                                true);
     }
     data_updated |= RecordLcpElementLocator(lcp_element_locator, *lcpp_stat);
     DCHECK(IsValidLcppStat(*lcpp_stat));

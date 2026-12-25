@@ -152,7 +152,6 @@ component("browser") {
     "quota/quota_database_migrations.h",
     "quota/quota_device_info_helper.cc",
     "quota/quota_device_info_helper.h",
-    "quota/quota_macros.h",
     "quota/quota_manager.cc",
     "quota/quota_manager.h",
     "quota/quota_manager_impl.cc",

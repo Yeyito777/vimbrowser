@@ -25,8 +25,6 @@
 #include "base/containers/span.h"
 #include "base/memory/raw_ref.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "cc/paint/paint_canvas.h"
@@ -62,7 +60,6 @@
 #include "third_party/blink/renderer/core/geometry/dom_matrix_read_only.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_font_cache.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_image_source.h"
-#include "third_party/blink/renderer/core/html/canvas/canvas_performance_monitor.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.h"
 #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
@@ -140,12 +137,6 @@
 #include "ui/gfx/geometry/skia_conversions.h"
 #include "ui/gfx/geometry/vector2d_f.h"
 #include "v8/include/v8-local-handle.h"
-
-// UMA Histogram macros trigger a bug in IWYU.
-// https://github.com/include-what-you-use/include-what-you-use/issues/1546
-// IWYU pragma: no_include <atomic>
-// IWYU pragma: no_include <string_view>
-// IWYU pragma: no_include "base/metrics/histogram_base.h"
 
 // `base::HashingLRUCache` uses a std::list internally and a bug in IWYU leaks
 // that implementation detail.
@@ -374,8 +365,6 @@ Canvas2DRecorderContext::Canvas2DRecorderContext(float effective_zoom)
 }
 
 Canvas2DRecorderContext::~Canvas2DRecorderContext() {
-  UMA_HISTOGRAM_CUSTOM_COUNTS("Blink.Canvas.MaximumStateStackDepth",
-                              max_state_stack_depth_, 1, 33, 32);
 }
 
 void Canvas2DRecorderContext::save() {
@@ -503,8 +492,7 @@ void Canvas2DRecorderContext::ResetInternal() {
   if (cc::PaintCanvas* c = GetPaintCanvas()) {
     int width = Width();  // Keeping results to avoid repetitive virtual calls.
     int height = Height();
-    WillDraw(SkIRect::MakeXYWH(0, 0, width, height),
-             CanvasPerformanceMonitor::DrawType::kOther);
+    WillDraw(SkIRect::MakeXYWH(0, 0, width, height));
     c->drawRect(SkRect::MakeXYWH(0.0f, 0.0f, width, height), GetClearFlags());
   }
 
@@ -1230,8 +1218,7 @@ void Canvas2DRecorderContext::DrawPathInternal(
         NoOverdraw, bounds, paint_type,
         GetState().HasPattern(paint_type)
             ? CanvasRenderingContext2DState::kNonOpaqueImage
-            : CanvasRenderingContext2DState::kNoImage,
-        CanvasPerformanceMonitor::DrawType::kPath);
+            : CanvasRenderingContext2DState::kNoImage);
     return;
   }
 
@@ -1256,8 +1243,7 @@ void Canvas2DRecorderContext::DrawPathInternal(
         NoOverdraw, bounds, paint_type,
         GetState().HasPattern(paint_type)
             ? CanvasRenderingContext2DState::kNonOpaqueImage
-            : CanvasRenderingContext2DState::kNoImage,
-        CanvasPerformanceMonitor::DrawType::kPath);
+            : CanvasRenderingContext2DState::kNoImage);
     return;
   }
 
@@ -1273,8 +1259,7 @@ void Canvas2DRecorderContext::DrawPathInternal(
       NoOverdraw, bounds, paint_type,
       GetState().HasPattern(paint_type)
           ? CanvasRenderingContext2DState::kNonOpaqueImage
-          : CanvasRenderingContext2DState::kNoImage,
-      CanvasPerformanceMonitor::DrawType::kPath);
+          : CanvasRenderingContext2DState::kNoImage);
 }
 
 static SkPathFillType CanvasFillRuleToSkiaFillType(
@@ -1351,9 +1336,6 @@ void Canvas2DRecorderContext::fillRect(double x,
       !state.PatternIsAccelerated(
           CanvasRenderingContext2DState::kFillPaintType)) {
     DisableAcceleration();
-    base::UmaHistogramEnumeration(
-        "Blink.Canvas.GPUFallbackToCPU",
-        GPUFallbackToCPUScenario::kLargePatternDrawnToGPU);
   }
 
   // clamp to float to avoid float cast overflow when used as SkScalar
@@ -1368,8 +1350,7 @@ void Canvas2DRecorderContext::fillRect(double x,
       NoOverdraw, /*bounds=*/rect,
       CanvasRenderingContext2DState::kFillPaintType,
       has_pattern ? CanvasRenderingContext2DState::kNonOpaqueImage
-                  : CanvasRenderingContext2DState::kNoImage,
-      CanvasPerformanceMonitor::DrawType::kRectangle);
+                  : CanvasRenderingContext2DState::kNoImage);
 }
 
 static void StrokeRectOnCanvas(const gfx::RectF& rect,
@@ -1425,8 +1406,7 @@ void Canvas2DRecorderContext::strokeRect(double x,
       NoOverdraw, bounds, CanvasRenderingContext2DState::kStrokePaintType,
       GetState().HasPattern(CanvasRenderingContext2DState::kStrokePaintType)
           ? CanvasRenderingContext2DState::kNonOpaqueImage
-          : CanvasRenderingContext2DState::kNoImage,
-      CanvasPerformanceMonitor::DrawType::kRectangle);
+          : CanvasRenderingContext2DState::kNoImage);
 }
 
 void Canvas2DRecorderContext::ClipInternal(const Path& path,
@@ -1581,12 +1561,12 @@ void Canvas2DRecorderContext::clearRect(double x,
   if (RectContainsTransformedRect(rect, clip_bounds)) {
     CheckOverdraw(&clear_flags, CanvasRenderingContext2DState::kNoImage,
                   OverdrawOp::kClearRect);
-    WillDraw(clip_bounds, CanvasPerformanceMonitor::DrawType::kOther);
+    WillDraw(clip_bounds);
     c->drawRect(gfx::RectFToSkRect(rect), clear_flags);
   } else {
     SkIRect dirty_rect;
     if (ComputeDirtyRect(rect, clip_bounds, &dirty_rect)) {
-      WillDraw(clip_bounds, CanvasPerformanceMonitor::DrawType::kOther);
+      WillDraw(clip_bounds);
       c->drawRect(gfx::RectFToSkRect(rect), clear_flags);
     }
   }
@@ -1938,8 +1918,7 @@ void Canvas2DRecorderContext::drawImage(CanvasImageSource* image_source,
       },
       /*bounds=*/dst_rect, CanvasRenderingContext2DState::kImagePaintType,
       image_source->IsOpaque() ? CanvasRenderingContext2DState::kOpaqueImage
-                               : CanvasRenderingContext2DState::kNonOpaqueImage,
-      CanvasPerformanceMonitor::DrawType::kImage);
+                               : CanvasRenderingContext2DState::kNonOpaqueImage);
 }
 
 bool Canvas2DRecorderContext::RectContainsTransformedRect(
@@ -2225,8 +2204,7 @@ void Canvas2DRecorderContext::drawMesh(
       gfx::RectF(bounds.x(), bounds.y(), bounds.width(), bounds.height()),
       CanvasRenderingContext2DState::PaintType::kFillPaintType,
       image_source->IsOpaque() ? CanvasRenderingContext2DState::kOpaqueImage
-                               : CanvasRenderingContext2DState::kNonOpaqueImage,
-      CanvasPerformanceMonitor::DrawType::kOther);
+                               : CanvasRenderingContext2DState::kNonOpaqueImage);
 }
 
 bool Canvas2DRecorderContext::ComputeDirtyRect(const gfx::RectF& local_rect,
@@ -2313,11 +2291,6 @@ Canvas2DRecorderContext::UsageCounters::UsageCounters()
       num_frames_since_reset(0) {}
 
 namespace {
-
-void CanvasOverdrawHistogram(Canvas2DRecorderContext::OverdrawOp op) {
-  UMA_HISTOGRAM_ENUMERATION("Blink.Canvas.OverdrawOp", op);
-}
-
 }  // unnamed namespace
 
 void Canvas2DRecorderContext::WillOverwriteCanvas(
@@ -2326,26 +2299,9 @@ void Canvas2DRecorderContext::WillOverwriteCanvas(
   if (host) {  // CSS paint use cases not counted.
     UseCounter::Count(GetTopExecutionContext(),
                       WebFeature::kCanvasRenderingContext2DHasOverdraw);
-    CanvasOverdrawHistogram(op);
-    CanvasOverdrawHistogram(OverdrawOp::kTotal);
   }
 
   // We only hit the kHasTransform bucket if the op is affected by transforms.
-  if (op == OverdrawOp::kClearRect || op == OverdrawOp::kDrawImage) {
-    const CanvasRenderingContext2DState& state = GetState();
-    bool has_clip = state.HasClip();
-    bool has_transform = !state.GetTransform().IsIdentity();
-    if (has_clip && has_transform) {
-      CanvasOverdrawHistogram(OverdrawOp::kHasClipAndTransform);
-    }
-    if (has_clip) {
-      CanvasOverdrawHistogram(OverdrawOp::kHasClip);
-    }
-    if (has_transform) {
-      CanvasOverdrawHistogram(OverdrawOp::kHasTransform);
-    }
-  }
-
   if (MemoryManagedPaintRecorder* recorder = Recorder(); recorder != nullptr) {
     recorder->DropDrawOps();
   }

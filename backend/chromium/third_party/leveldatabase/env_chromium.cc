@@ -19,7 +19,6 @@
 #include "base/files/file_util.h"
 #include "base/format_macros.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
@@ -400,8 +399,6 @@ Status ChromiumWritableFile::Sync() {
                          kWritableFileSync, error);
   }
 
-  base::UmaHistogramExactLinear("LevelDBEnv.SyncResult", -error,
-                                -base::File::FILE_ERROR_MAX);
   return status;
 }
 
@@ -775,10 +772,6 @@ const char* ChromiumEnv::FileErrorString(base::File::Error error) {
 // TODO(cmumford): Delete this function once found backup files drop below some
 //                 very small (TBD) number.
 void ChromiumEnv::RemoveBackupFiles(const FilePath& dir) {
-  base::HistogramBase* histogram = base::BooleanHistogram::FactoryGet(
-      "LevelDBEnv.DeleteTableBackupFile",
-      base::Histogram::kUmaTargetedHistogramFlag);
-
   ASSIGN_OR_RETURN(
       std::vector<base::FilePath> result,
       filesystem_->GetDirectoryEntries(
@@ -787,7 +780,7 @@ void ChromiumEnv::RemoveBackupFiles(const FilePath& dir) {
 
   for (const auto& path : result) {
     if (path.Extension() == FILE_PATH_LITERAL(".bak"))
-      histogram->AddBoolean(filesystem_->DeleteFile(path));
+      filesystem_->DeleteFile(path);
   }
 }
 

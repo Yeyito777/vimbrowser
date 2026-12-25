@@ -258,9 +258,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadFileImpl : public DownloadFile {
   // Used to trigger progress updates.
   std::unique_ptr<base::RepeatingTimer> update_timer_;
 
-  // Statistics
-  size_t bytes_seen_;
-  base::TimeTicks download_start_;
   RateEstimator rate_estimator_;
 
   // Used to track whether the download is paused or not. This value is ignored

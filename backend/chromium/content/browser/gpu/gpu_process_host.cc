@@ -24,8 +24,6 @@
 #include "base/logging.h"
 #include "base/memory/ref_counted.h"
 #include "base/message_loop/message_pump_type.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/stringprintf.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/single_thread_task_runner.h"
@@ -123,34 +121,6 @@ static_assert(RESULT_CODE_HUNG == static_cast<int>(gpu::RESULT_CODE_HUNG),
               "Please use the same enum value in both header files.");
 
 namespace {
-
-// UMA histogram names.
-constexpr char kFallbackEventCause[] = "GPU.FallbackEventCause";
-constexpr char kProcessLifetimeEventsHardwareAccelerated[] =
-    "GPU.ProcessLifetimeEvents.HardwareAccelerated";
-constexpr char kProcessLifetimeEventsSwiftShader[] =
-    "GPU.ProcessLifetimeEvents.SwiftShader";
-
-// Returns the UMA histogram name for the given GPU mode.
-const char* GetProcessLifetimeUmaName(gpu::GpuMode gpu_mode) {
-  switch (gpu_mode) {
-    // TODO(rivr): Add separate histograms for the different hardware modes.
-    case gpu::GpuMode::UNKNOWN:
-      NOTREACHED();
-    case gpu::GpuMode::HARDWARE_GL:
-    case gpu::GpuMode::HARDWARE_GRAPHITE:
-    case gpu::GpuMode::HARDWARE_VULKAN:
-      return kProcessLifetimeEventsHardwareAccelerated;
-    case gpu::GpuMode::SOFTWARE_GL:
-      // All software modes currently share the SwiftShader metric because we
-      // cant differentiate different software backends at this level (and
-      // probably don't want to).
-      return kProcessLifetimeEventsSwiftShader;
-    case gpu::GpuMode::DISPLAY_COMPOSITOR:
-      return nullptr;
-  }
-}
-
 // Forgive one GPU process crash after this many minutes.
 // This value should not be too small because then Chrome could end up in an
 // endless loop where it hangs and gets killed by GPU watchdog and hangs again.
@@ -164,49 +134,6 @@ int GetForgiveMinutes(gpu::GpuMode gpu_mode) {
   return gpu_mode == gpu::GpuMode::DISPLAY_COMPOSITOR
              ? kForgiveDisplayCompositorCrashMinutes
              : kForgiveGpuCrashMinutes;
-}
-
-// This matches base::TerminationStatus.
-// These values are persisted to logs. Entries (except MAX_ENUM) should not be
-// renumbered and numeric values should never be reused. Should also avoid
-// OS-defines in this enum to keep the values consistent on all platforms.
-enum class GpuTerminationStatus {
-  NORMAL_TERMINATION = 0,
-  ABNORMAL_TERMINATION = 1,
-  PROCESS_WAS_KILLED = 2,
-  PROCESS_CRASHED = 3,
-  STILL_RUNNING = 4,
-  PROCESS_WAS_KILLED_BY_OOM = 5,
-  OOM_PROTECTED = 6,
-  LAUNCH_FAILED = 7,
-  OOM = 8,
-  MAX_ENUM = 9,
-};
-
-GpuTerminationStatus ConvertToGpuTerminationStatus(
-    base::TerminationStatus status) {
-  switch (status) {
-    case base::TERMINATION_STATUS_NORMAL_TERMINATION:
-      return GpuTerminationStatus::NORMAL_TERMINATION;
-    case base::TERMINATION_STATUS_ABNORMAL_TERMINATION:
-      return GpuTerminationStatus::ABNORMAL_TERMINATION;
-    case base::TERMINATION_STATUS_PROCESS_WAS_KILLED:
-      return GpuTerminationStatus::PROCESS_WAS_KILLED;
-    case base::TERMINATION_STATUS_PROCESS_CRASHED:
-      return GpuTerminationStatus::PROCESS_CRASHED;
-    case base::TERMINATION_STATUS_STILL_RUNNING:
-      return GpuTerminationStatus::STILL_RUNNING;
-    case base::TERMINATION_STATUS_LAUNCH_FAILED:
-      return GpuTerminationStatus::LAUNCH_FAILED;
-    case base::TERMINATION_STATUS_OOM:
-      return GpuTerminationStatus::OOM;
-    case base::TERMINATION_STATUS_EVICTED_FOR_MEMORY:
-      return GpuTerminationStatus::OOM;
-    case base::TERMINATION_STATUS_MAX_ENUM:
-      NOTREACHED();
-      // Do not add default.
-  }
-  NOTREACHED();
 }
 
 // Command-line switches to propagate to the GPU process.
@@ -229,7 +156,6 @@ static const char* const kSwitchNames[] = {
     switches::kDisableMipmapGeneration,
     switches::kDisableSkiaRuntimeOpts,
     switches::kDRMVirtualConnectorIsExternal,
-    switches::kEnableGpuMainTimeKeeperMetrics,
     switches::kEnableGpuRasterization,
     switches::kEnableSkiaGraphite,
     switches::kDoubleBufferCompositing,
@@ -267,14 +193,6 @@ static const char* const kSwitchNames[] = {
 #if BUILDFLAG(USE_VAAPI)
     switches::kHardwareVideoDevicePath,
 #endif
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class GPUFallbackEventCauseType {
-  kFailureToInit = 0,
-  kCrashLimit = 1,
-  kMaxValue = kCrashLimit,
 };
 
 // These values are persisted to logs. Entries should not be renumbered and
@@ -526,21 +444,6 @@ GpuProcessHost::~GpuProcessHost() {
   if (in_process_gpu_thread_)
     DCHECK(process_);
 
-  if (!process_start_time_.is_null()) {
-    base::TimeDelta process_lifetime =
-        base::TimeTicks::Now() - process_start_time_;
-
-    // Use 2 weeks as the max bucket for GPU process lifetime since Chrome is
-    // updated roughly once a week and it's unlikely to run for more than 2
-    // weeks without restart. This histogram isn't using
-    // UmaHistogramCustomTimes() because that records in milliseconds which are
-    // too small when max is in weeks.
-    constexpr int kLifetimeMax = 60 * 60 * 24 * 14;
-    base::UmaHistogramCustomCounts("GPU.ProcessLifetime2",
-                                   process_lifetime.InSeconds(), 1,
-                                   kLifetimeMax, 50);
-  }
-
   SendOutstandingReplies();
 
 #if BUILDFLAG(IS_MAC)
@@ -561,17 +464,6 @@ GpuProcessHost::~GpuProcessHost() {
     ChildProcessTerminationInfo info =
         process_->GetTerminationInfo(/*known_dead=*/false);
     std::string message;
-    UMA_HISTOGRAM_ENUMERATION("GPU.GPUProcessTerminationStatus2",
-                              ConvertToGpuTerminationStatus(info.status),
-                              GpuTerminationStatus::MAX_ENUM);
-    int exit_code = std::clamp(info.exit_code, 0, 100);
-    if (info.status == base::TERMINATION_STATUS_NORMAL_TERMINATION ||
-        info.status == base::TERMINATION_STATUS_ABNORMAL_TERMINATION ||
-        info.status == base::TERMINATION_STATUS_PROCESS_CRASHED) {
-      // Windows always returns PROCESS_CRASHED on abnormal termination, as it
-      // doesn't have a way to distinguish the two.
-      base::UmaHistogramSparse("GPU.GPUProcessExitCode", exit_code);
-    }
 
     message = "The GPU process ";
 
@@ -590,9 +482,6 @@ GpuProcessHost::~GpuProcessHost() {
         unexpected_exit = true;
         break;
       case base::TERMINATION_STATUS_PROCESS_WAS_KILLED:
-        UMA_HISTOGRAM_ENUMERATION("GPU.GPUProcessTerminationOrigin",
-                                  termination_origin_,
-                                  GpuTerminationOrigin::kMax);
         message += "was killed by you! Why?";
         break;
       case base::TERMINATION_STATUS_PROCESS_CRASHED:
@@ -695,8 +584,6 @@ bool GpuProcessHost::Init() {
 
 void GpuProcessHost::OnProcessLaunched() {
   process_start_time_ = base::TimeTicks::Now();
-  UMA_HISTOGRAM_TIMES("GPU.GPUProcessLaunchTime",
-                      process_start_time_ - init_start_time_);
   DCHECK(gpu_host_);
   if (in_process_) {
     // Don't set |process_id_| as it is publicly available through process_id().
@@ -752,8 +639,6 @@ void GpuProcessHost::DidInitialize(
 
 void GpuProcessHost::DidFailInitialize() {
   did_fail_initialize_ = true;
-  base::UmaHistogramEnumeration(kFallbackEventCause,
-                                GPUFallbackEventCauseType::kFailureToInit);
   GpuDataManagerImpl::GetInstance()->FallBackToNextGpuMode();
 }
 
@@ -998,12 +883,6 @@ bool GpuProcessHost::LaunchGpuProcess() {
       std::make_unique<ChildProcessLauncherFileData>());
   process_launched_ = true;
 
-  auto* const histogram = GetProcessLifetimeUmaName(mode_);
-  if (histogram) {
-    base::UmaHistogramEnumeration(histogram, LAUNCHED,
-                                  GPU_PROCESS_LIFETIME_EVENT_MAX);
-  }
-
   return true;
 }
 
@@ -1036,12 +915,6 @@ void GpuProcessHost::RecordProcessCrash() {
   // It's possible GPU mode fallback has already happened. In this case, |mode_|
   // will still be the mode of the failed process.
   IncrementCrashCount(mode_);
-  auto* const histogram = GetProcessLifetimeUmaName(mode_);
-  if (histogram) {
-    base::UmaHistogramExactLinear(
-        histogram, DIED_FIRST_TIME + recent_crash_count_ - 1,
-        static_cast<int>(GPU_PROCESS_LIFETIME_EVENT_MAX));
-  }
   // GPU process initialization failed and fallback already happened.
   if (did_fail_initialize_)
     return;
@@ -1052,8 +925,6 @@ void GpuProcessHost::RecordProcessCrash() {
   // GPU process crashed too many times, fallback on a different GPU process
   // mode.
   if (recent_crash_count_ >= GetFallbackCrashLimit() && !disable_crash_limit) {
-    base::UmaHistogramEnumeration(kFallbackEventCause,
-                                  GPUFallbackEventCauseType::kCrashLimit);
     GpuDataManagerImpl::GetInstance()->FallBackToNextGpuModeDueToCrash();
   }
 }

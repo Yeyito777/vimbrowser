@@ -95,10 +95,6 @@ class CORE_EXPORT ScriptStreamer : public GarbageCollected<ScriptStreamer> {
   virtual v8::ScriptType GetScriptType() const = 0;
   virtual void Trace(Visitor*) const {}
 
-  static void RecordStreamingHistogram(ScriptSchedulingType type,
-                                       bool can_use_streamer,
-                                       ScriptStreamer::NotStreamingReason);
-
   // Returns false if we cannot stream the given encoding.
   static bool ConvertEncoding(const AtomicString& encoding_name,
                               v8::ScriptCompiler::StreamedSource::Encoding*);

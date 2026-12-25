@@ -17,7 +17,6 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/stringprintf.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/time/time.h"
@@ -71,7 +70,6 @@ class AudioInputDevice::AudioThreadCallback
   AudioThreadCallback(const AudioParameters& audio_parameters,
                       base::UnsafeSharedMemoryRegion shared_memory_region,
                       uint32_t total_segments,
-                      bool enable_uma,
                       CaptureCallback* capture_callback,
                       base::RepeatingClosure got_data_callback);
 
@@ -90,7 +88,6 @@ class AudioInputDevice::AudioThreadCallback
   bool WillConfirmReadsViaShmem() const override;
 
  private:
-  const bool enable_uma_;
   base::UnsafeSharedMemoryRegion shared_memory_region_;
   base::WritableSharedMemoryMapping shared_memory_mapping_;
   const base::TimeTicks start_time_;
@@ -112,7 +109,6 @@ AudioInputDevice::AudioInputDevice(std::unique_ptr<AudioInputIPC> ipc,
                                    Purpose purpose,
                                    DeadStreamDetection detect_dead_stream)
     : thread_type_(ThreadTypeFromPurpose(purpose)),
-      enable_uma_(purpose == AudioInputDevice::Purpose::kUserInput),
       callback_(nullptr),
       ipc_(std::move(ipc)),
       state_(IDLE),
@@ -154,15 +150,6 @@ void AudioInputDevice::Stop() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT0("audio", "AudioInputDevice::Stop");
 
-  if (enable_uma_) {
-    if (detect_dead_stream_ == DeadStreamDetection::kEnabled) {
-      UMA_HISTOGRAM_BOOLEAN("Media.Audio.Capture.DetectedMissingCallbacks",
-                            alive_checker_ && alive_checker_->DetectedDead());
-    }
-
-    UMA_HISTOGRAM_ENUMERATION("Media.Audio.Capture.StreamCallbackError2",
-                              had_error_);
-  }
   had_error_ = kNoError;
 
   // Close the stream, if we haven't already.
@@ -285,7 +272,7 @@ void AudioInputDevice::OnStreamCreated(
 
   audio_callback_ = std::make_unique<AudioInputDevice::AudioThreadCallback>(
       audio_parameters_, std::move(shared_memory_region),
-      kRequestedSharedMemoryCount, enable_uma_, callback_,
+      kRequestedSharedMemoryCount, callback_,
       notify_alive_closure);
   audio_thread_ = std::make_unique<AudioDeviceThread>(
       audio_callback_.get(), std::move(socket_handle), "AudioInputDevice",
@@ -371,14 +358,12 @@ AudioInputDevice::AudioThreadCallback::AudioThreadCallback(
     const AudioParameters& audio_parameters,
     base::UnsafeSharedMemoryRegion shared_memory_region,
     uint32_t total_segments,
-    bool enable_uma,
     CaptureCallback* capture_callback,
     base::RepeatingClosure got_data_callback_)
     : AudioDeviceThread::Callback(
           audio_parameters,
           ComputeAudioInputBufferSize(audio_parameters, 1u),
           total_segments),
-      enable_uma_(enable_uma),
       shared_memory_region_(std::move(shared_memory_region)),
       start_time_(base::TimeTicks::Now()),
       current_segment_id_(0u),
@@ -394,10 +379,6 @@ AudioInputDevice::AudioThreadCallback::AudioThreadCallback(
 }
 
 AudioInputDevice::AudioThreadCallback::~AudioThreadCallback() {
-  if (enable_uma_) {
-    UMA_HISTOGRAM_LONG_TIMES("Media.Audio.Capture.InputStreamDuration",
-                             base::TimeTicks::Now() - start_time_);
-  }
 }
 
 void AudioInputDevice::AudioThreadCallback::MapSharedMemory() {

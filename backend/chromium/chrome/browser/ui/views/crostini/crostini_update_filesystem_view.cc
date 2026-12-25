@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/views/crostini/crostini_update_filesystem_view.h"
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "chrome/browser/ash/crostini/crostini_features.h"
 #include "chrome/browser/profiles/profile.h"
@@ -29,9 +28,6 @@ bool g_crostini_update_filesystem_should_show = false;
 // flashiness).
 constexpr base::TimeDelta kDelayBeforeUpgradeContainerDialog =
     base::Milliseconds(400);
-
-constexpr char kCrostiniUpgradeContainerSourceHistogram[] =
-    "Crostini.UpgradeContainerSource";
 
 }  // namespace
 
@@ -59,9 +55,6 @@ void PrepareShowCrostiniUpdateFilesystemView(
 void ShowCrostiniUpdateFilesystemView(Profile* profile,
                                       crostini::CrostiniUISurface ui_surface) {
   if (g_crostini_update_filesystem_should_show) {
-    base::UmaHistogramEnumeration(kCrostiniUpgradeContainerSourceHistogram,
-                                  ui_surface,
-                                  crostini::CrostiniUISurface::kCount);
     CrostiniUpdateFilesystemView::Show(profile);
   }
 }

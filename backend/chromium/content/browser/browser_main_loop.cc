@@ -23,9 +23,6 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/user_metrics.h"
 #include "base/path_service.h"
 #include "base/pending_task.h"
 #include "base/power_monitor/power_monitor.h"
@@ -542,12 +539,6 @@ void BrowserMainLoop::CreateMainMessageLoop() {
 
 void BrowserMainLoop::PostCreateMainMessageLoop() {
   TRACE_EVENT0("startup", "BrowserMainLoop::PostCreateMainMessageLoop");
-  mojo::InterfaceEndpointClient::SetThreadNameSuffixForMetrics("BrowserMain");
-  GetIOThreadTaskRunner({})->PostTask(
-      FROM_HERE, base::BindOnce([]() {
-        mojo::InterfaceEndpointClient::SetThreadNameSuffixForMetrics(
-            "BrowserIO");
-      }));
   {
     TRACE_EVENT0("startup", "BrowserMainLoop::Subsystem:SystemMonitor");
     system_monitor_ = std::make_unique<base::SystemMonitor>();
@@ -676,9 +667,6 @@ int BrowserMainLoop::PreCreateThreads() {
   // CommandLine::ForCurrentProcess object after threads are created.
   GpuDataManagerImpl::GetInstance();
   DCHECK(GpuDataManagerImpl::Initialized());
-  // We report Uma metrics on a periodic basis when running the full browser,
-  // while avoiding doing so in unit tests by making it explicitly enabled here.
-  GpuDataManagerImpl::GetInstance()->StartUmaTimer();
 
 #if !BUILDFLAG(GOOGLE_CHROME_BRANDING) || BUILDFLAG(IS_IOS)
   // Single-process is an unsupported and not fully tested mode, so
@@ -691,11 +679,6 @@ int BrowserMainLoop::PreCreateThreads() {
   // after base::FeatureList is initialized, but before any navigations can
   // happen.
   SiteIsolationPolicy::ApplyGlobalIsolatedOrigins();
-
-  // Record whether the current site isolation configuration is "Site Per
-  // Process" or a stricter mode, such as "Strict Origin Isolation."
-  base::UmaHistogramBoolean("SiteIsolation.IsSitePerProcessOrStricter",
-                            SiteIsolationPolicy::IsSitePerProcessOrStricter());
 
 
   // Generate the browser process salt. This is then accessible by calls to
@@ -833,21 +816,6 @@ int BrowserMainLoop::PreMainMessageLoopRun() {
                     if (self->parts_) {
                       self->parts_->OnFirstIdle();
                     }
-
-                    // Enable MessagePumpPhases metrics/tracing on-first-idle,
-                    // not before as queuing time is not relevant before first
-                    // idle.
-                    // TODO(crbug.com/40226913): Consider supporting the initial
-                    // run (until first idle) as well.
-                    auto enable_message_pump_metrics =
-                        base::BindRepeating([](const char* thread_name) {
-                          base::CurrentThread::Get()
-                              ->EnableMessagePumpTimeKeeperMetrics(thread_name);
-                        });
-                    enable_message_pump_metrics.Run("BrowserUI");
-                    GetIOThreadTaskRunner({})->PostTask(
-                        FROM_HERE,
-                        BindOnce(enable_message_pump_metrics, "BrowserIO"));
                   },
                   base::Unretained(this)));
 

@@ -6,7 +6,6 @@
 
 #include <algorithm>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/single_thread_task_runner.h"
@@ -45,10 +44,6 @@ WebServiceWorkerFetchContext::Create(
         pending_subresource_loader_updater,
     const std::vector<WebString>& web_cors_exempt_header_list,
     const bool is_third_party_context) {
-  base::UmaHistogramCounts100(
-      "ServiceWorker.CorsExemptHeaderListSize",
-      base::saturated_cast<int>(web_cors_exempt_header_list.size()));
-
   Vector<String> cors_exempt_header_list(
       base::checked_cast<wtf_size_t>(web_cors_exempt_header_list.size()));
   std::ranges::transform(web_cors_exempt_header_list,

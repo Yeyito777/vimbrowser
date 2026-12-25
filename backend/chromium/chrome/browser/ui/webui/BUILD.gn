@@ -6,23 +6,6 @@ import("//chrome/common/features.gni")
 import("//components/enterprise/buildflags/buildflags.gni")
 import("//components/safe_browsing/buildflags.gni")
 import("//components/signin/features.gni")
-import("//tools/metrics/generate_allowlist_from_histograms_file.gni")
-
-generate_allowlist_from_histograms_file("webui_url_hashes") {
-  namespace = "webui_metrics"
-  input_xml_file = "//tools/metrics/histograms/metadata/ui/enums.xml"
-  tag = "enum"
-  output_file = "webui_url_hashes.h"
-  allow_list_name = "WebUIUrlHashes"
-}
-
-generate_allowlist_from_histograms_file("webui_hosts") {
-  namespace = "webui_metrics"
-  input_xml_file = "//tools/metrics/histograms/metadata/page/histograms.xml"
-  output_file = "webui_hosts.h"
-  tag = "variant"
-  allow_list_name = "WebUIHost"
-}
 
 source_set("configs") {
   sources = [
@@ -58,14 +41,9 @@ source_set("webui") {
     "current_channel_logo.h",
   ]
 
-  sources += get_target_outputs(":webui_hosts")
-  sources += get_target_outputs(":webui_url_hashes")
-
   public_deps = [ "//content/public/browser" ]
 
   deps = [
-    ":webui_hosts",
-    ":webui_url_hashes",
     "//chrome/common",
   ]
 

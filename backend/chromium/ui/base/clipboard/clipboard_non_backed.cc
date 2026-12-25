@@ -585,7 +585,6 @@ void ClipboardNonBacked::ReadText(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  RecordRead(ClipboardFormatMetric::kText);
   std::u16string result;
   clipboard_internal.ReadText(&result);
   std::move(callback).Run(std::move(result));
@@ -600,7 +599,6 @@ void ClipboardNonBacked::ReadAsciiText(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  RecordRead(ClipboardFormatMetric::kText);
   std::string result;
   clipboard_internal.ReadAsciiText(&result);
   std::move(callback).Run(std::move(result));
@@ -615,7 +613,6 @@ void ClipboardNonBacked::ReadHTML(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  RecordRead(ClipboardFormatMetric::kHtml);
   std::u16string markup;
   std::string src_url;
   uint32_t fragment_start;
@@ -635,7 +632,6 @@ void ClipboardNonBacked::ReadSvg(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  RecordRead(ClipboardFormatMetric::kSvg);
   std::u16string result;
   clipboard_internal.ReadSvg(&result);
   std::move(callback).Run(std::move(result));
@@ -650,7 +646,6 @@ void ClipboardNonBacked::ReadRTF(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  RecordRead(ClipboardFormatMetric::kRtf);
   std::string result;
   clipboard_internal.ReadRTF(&result);
   std::move(callback).Run(std::move(result));
@@ -665,7 +660,6 @@ void ClipboardNonBacked::ReadPng(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  RecordRead(ClipboardFormatMetric::kPng);
   clipboard_internal.ReadPng(std::move(callback));
 
 }
@@ -679,7 +673,6 @@ void ClipboardNonBacked::ReadDataTransferCustomData(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  RecordRead(ClipboardFormatMetric::kCustomData);
   std::u16string result;
   clipboard_internal.ReadDataTransferCustomData(type, &result);
   std::move(callback).Run(std::move(result));
@@ -694,7 +687,6 @@ void ClipboardNonBacked::ReadFilenames(
 
   const ClipboardInternal& clipboard_internal = GetInternalClipboard(buffer);
 
-  RecordRead(ClipboardFormatMetric::kFilenames);
   std::move(callback).Run(clipboard_internal.ReadFilenames());
 
 }
@@ -707,7 +699,6 @@ void ClipboardNonBacked::ReadBookmark(
   const ClipboardInternal& clipboard_internal =
       GetInternalClipboard(ClipboardBuffer::kCopyPaste);
 
-  RecordRead(ClipboardFormatMetric::kBookmark);
   std::u16string title;
   std::string url;
   clipboard_internal.ReadBookmark(&title, &url);
@@ -724,7 +715,6 @@ void ClipboardNonBacked::ReadData(
   const ClipboardInternal& clipboard_internal =
       GetInternalClipboard(ClipboardBuffer::kCopyPaste);
 
-  RecordRead(ClipboardFormatMetric::kData);
   std::string result;
   clipboard_internal.ReadData(format, &result);
   std::move(callback).Run(std::move(result));

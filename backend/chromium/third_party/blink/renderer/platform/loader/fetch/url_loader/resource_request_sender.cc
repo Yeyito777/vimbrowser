@@ -19,8 +19,6 @@
 #include "base/memory/ref_counted.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_util.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/single_thread_task_runner.h"
@@ -234,7 +232,6 @@ int ResourceRequestSender::SendAsync(
       *request, code_cache_host, loading_task_runner_,
       blink::BindOnce(&ResourceRequestSender::DidReceiveCachedCode,
                       weak_factory_.GetWeakPtr()));
-  used_code_cache_fetcher_ = !!code_cache_fetcher_;
 
   // Compute a unique request_id for this renderer process.
   int request_id = GenerateRequestId();
@@ -293,7 +290,6 @@ void ResourceRequestSender::Freeze(LoaderFreezeMode mode) {
     return;
   }
   if (mode != LoaderFreezeMode::kNone) {
-    request_info_->ignore_for_histogram = true;
     request_info_->freeze_mode = mode;
     request_info_->url_loader_client->Freeze(mode);
   } else if (request_info_->freeze_mode != LoaderFreezeMode::kNone) {
@@ -425,7 +421,6 @@ void ResourceRequestSender::OnReceivedResponse(
   }
 
   if (ShouldDeferTask()) {
-    latency_critical_operation_deferred_ = true;
     pending_tasks_.push_back(blink::BindOnce(
         &ResourceRequestSender::OnReceivedResponse, weak_factory_.GetWeakPtr(),
         std::move(response_head), std::move(body), std::move(cached_metadata),
@@ -436,18 +431,8 @@ void ResourceRequestSender::OnReceivedResponse(
   if (!request_info_) {
     return;
   }
-  request_info_->local_response_start = response_ipc_arrival_time;
   request_info_->remote_request_start =
       response_head->load_timing.request_start;
-  // Now that response_start has been set, we can properly set the TimeTicks in
-  // the URLResponseHead.
-  base::TimeTicks remote_response_start =
-      ToLocalURLResponseHead(*request_info_, *response_head);
-  if (!request_info_->ignore_for_histogram &&
-      !remote_response_start.is_null()) {
-    base::UmaHistogramTimes("Blink.ResourceRequest.ResponseDelay2",
-                            response_ipc_arrival_time - remote_response_start);
-  }
   request_info_->load_timing_info = response_head->load_timing;
 
   if (code_cache_fetcher_) {
@@ -481,7 +466,6 @@ void ResourceRequestSender::OnReceivedRedirect(
     network::mojom::URLResponseHeadPtr response_head,
     base::TimeTicks redirect_ipc_arrival_time) {
   if (ShouldDeferTask()) {
-    latency_critical_operation_deferred_ = true;
     pending_tasks_.emplace_back(blink::BindOnce(
         &ResourceRequestSender::OnReceivedRedirect, weak_factory_.GetWeakPtr(),
         redirect_info, std::move(response_head), redirect_ipc_arrival_time));
@@ -497,21 +481,11 @@ void ResourceRequestSender::OnReceivedRedirect(
     code_cache_fetcher_->OnReceivedRedirect(KURL(redirect_info.new_url));
   }
 
-  request_info_->local_response_start = redirect_ipc_arrival_time;
   request_info_->remote_request_start =
       response_head->load_timing.request_start;
   request_info_->redirect_requires_loader_restart =
       RedirectRequiresLoaderRestart(GURL(request_info_->response_url),
                                     redirect_info.new_url);
-
-  base::TimeTicks remote_response_start =
-      ToLocalURLResponseHead(*request_info_, *response_head);
-  if (!request_info_->ignore_for_histogram &&
-      !remote_response_start.is_null()) {
-    UmaHistogramTimes(
-        "Blink.ResourceRequest.RedirectDelay2",
-        request_info_->local_response_start - remote_response_start);
-  }
 
   auto callback = blink::BindOnce(
       &ResourceRequestSender::OnFollowRedirectCallback,
@@ -550,7 +524,6 @@ void ResourceRequestSender::OnRequestComplete(
     const network::URLLoaderCompletionStatus& status,
     base::TimeTicks complete_ipc_arrival_time) {
   if (ShouldDeferTask()) {
-    latency_critical_operation_deferred_ = true;
     pending_tasks_.emplace_back(blink::BindOnce(
         &ResourceRequestSender::OnRequestComplete, weak_factory_.GetWeakPtr(),
         status, complete_ipc_arrival_time));
@@ -580,9 +553,6 @@ void ResourceRequestSender::OnRequestComplete(
         !renderer_status.completion_time.is_null() &&
         (renderer_status.completion_time < request_info_->local_request_start ||
          renderer_status.completion_time > complete_ipc_arrival_time);
-
-    base::UmaHistogramBoolean("Blink.ResourceRequest.CompletionTimeOutOfRange",
-                              completion_time_out_of_range);
   }
 
   if (completion_time_out_of_range) {
@@ -609,25 +579,6 @@ void ResourceRequestSender::OnRequestComplete(
     }
   }
 
-  if (!request_info_->ignore_for_histogram) {
-    const net::LoadTimingInfo& timing_info = request_info_->load_timing_info;
-    if (!timing_info.request_start.is_null()) {
-      UmaHistogramTimes(
-          "Blink.ResourceRequest.StartDelay2",
-          timing_info.request_start - request_info_->local_request_start);
-    }
-    if (!renderer_status.completion_time.is_null()) {
-      UmaHistogramTimes(
-          "Blink.ResourceRequest.CompletionDelay3",
-          complete_ipc_arrival_time - renderer_status.completion_time);
-    }
-  }
-
-  if (used_code_cache_fetcher_) {
-    base::UmaHistogramBoolean(
-        "Blink.ResourceRequest.DeferedRequestWaitingOnCodeCache",
-        latency_critical_operation_deferred_);
-  }
   // The request ID will be removed from our pending list in the destructor.
   // Normally, dispatching this message causes the reference-counted request to
   // die immediately.
@@ -635,22 +586,6 @@ void ResourceRequestSender::OnRequestComplete(
   // request_info_->client but the past attempt to change it seems to have
   // caused crashes. (crbug.com/547047)
   client->OnCompletedRequest(renderer_status);
-}
-
-base::TimeTicks ResourceRequestSender::ToLocalURLResponseHead(
-    const PendingRequestInfo& request_info,
-    network::mojom::URLResponseHead& response_head) const {
-  base::TimeTicks remote_response_start = response_head.response_start;
-  if (base::TimeTicks::IsConsistentAcrossProcesses() ||
-      request_info.local_request_start.is_null() ||
-      request_info.local_response_start.is_null() ||
-      response_head.request_start.is_null() ||
-      remote_response_start.is_null() ||
-      response_head.load_timing.request_start.is_null()) {
-    return remote_response_start;
-  }
-
-  return remote_response_start;
 }
 
 void ResourceRequestSender::DidReceiveCachedCode() {

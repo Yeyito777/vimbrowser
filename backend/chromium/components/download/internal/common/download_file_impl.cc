@@ -22,7 +22,6 @@
 #include "components/download/public/common/download_create_info.h"
 #include "components/download/public/common/download_destination_observer.h"
 #include "components/download/public/common/download_interrupt_reasons_utils.h"
-#include "components/download/public/common/download_stats.h"
 #include "crypto/secure_hash.h"
 #include "crypto/sha2.h"
 #include "mojo/public/c/system/types.h"
@@ -135,7 +134,6 @@ DownloadFileImpl::DownloadFileImpl(
     : file_(download_id),
       save_info_(std::move(save_info)),
       default_download_directory_(default_download_directory),
-      bytes_seen_(0),
       is_paused_(false),
       download_id_(download_id),
       main_task_runner_(base::SingleThreadTaskRunner::GetCurrentDefault()),
@@ -178,7 +176,6 @@ void DownloadFileImpl::Initialize(InitializeCallback initialize_callback) {
         base::BindOnce(std::move(initialize_callback), reason, bytes_wasted));
     return;
   }
-  download_start_ = base::TimeTicks::Now();
 
   // Primarily to make reset to zero in restart visible to owner.
   SendUpdate();
@@ -413,7 +410,6 @@ void DownloadFileImpl::StreamActive(MojoResult result) {
             source_stream_->offset() + source_stream_->bytes_read(),
             incoming_data->span().first(bytes_to_validate),
             incoming_data->span().subspan(bytes_to_validate, bytes_to_write));
-        bytes_seen_ += bytes_to_write;
         total_incoming_data_size += incoming_data_size;
         if (reason == DOWNLOAD_INTERRUPT_REASON_NONE) {
           source_stream_->OnBytesConsumed(incoming_data_size);
@@ -474,7 +470,6 @@ void DownloadFileImpl::OnStreamCompleted() {
 }
 
 void DownloadFileImpl::OnDownloadCompleted() {
-  RecordFileBandwidth(bytes_seen_, base::TimeTicks::Now() - download_start_);
   weak_factory_.InvalidateWeakPtrs();
 
   std::unique_ptr<crypto::SecureHash> hash_state = file_.Finish();

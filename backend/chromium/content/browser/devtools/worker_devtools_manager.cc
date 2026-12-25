@@ -4,7 +4,6 @@
 
 #include "content/browser/devtools/worker_devtools_manager.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "content/browser/devtools/dedicated_worker_devtools_agent_host.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
 #include "content/browser/worker_host/dedicated_worker_host.h"
@@ -55,7 +54,6 @@ void WorkerDevToolsManager::WorkerCreated(
       process_id,
       /*url=*/GURL(), /*name=*/"", host->GetToken().value(), /*parent_id=*/"",
       /*destroyed_callback=*/base::DoNothing());
-  base::UmaHistogramCounts1000("Worker.DevTools.AgentHost.Size", hosts_.size());
 
   devtools_instrumentation::ThrottleWorkerMainScriptFetch(
       host->GetToken().value(), ancestor_render_frame_host_id,

@@ -4,8 +4,6 @@
 
 #include "chrome/browser/bookmarks/chrome_bookmark_client.h"
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/user_metrics.h"
 #include "base/notreached.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
@@ -33,9 +31,6 @@ ChromeBookmarkClient::ChromeBookmarkClient(
     : profile_(profile),
       managed_bookmark_service_(managed_bookmark_service) {
   CHECK(profile_);
-  base::UmaHistogramBoolean(
-      "Bookmarks.BookmarkBar.Shown",
-      profile_->GetPrefs()->GetBoolean(bookmarks::prefs::kShowBookmarkBar));
 }
 
 ChromeBookmarkClient::~ChromeBookmarkClient() {

@@ -502,13 +502,6 @@ int SSLConnectJob::DoSSLConnectComplete(int result) {
     }
   }
 
-  SSLClientSocket::RecordSSLConnectResult(
-      ssl_socket_.get(), result, is_ech_capable, ech_enabled,
-      ech_retry_configs_,
-      endpoint_result_ && !endpoint_result_->metadata.trust_anchor_ids.empty(),
-      trust_anchor_ids_for_retry_.has_value(),
-      trust_anchor_retry_used_mtc_fallback_, connect_timing_);
-
   if (result == OK || IsCertificateError(result)) {
     SetSocket(std::move(ssl_socket_), std::move(dns_aliases_));
   } else if (result == ERR_SSL_CLIENT_AUTH_CERT_NEEDED) {

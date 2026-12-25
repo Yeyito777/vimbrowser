@@ -5,8 +5,6 @@
 #ifndef SERVICES_NETWORK_PUBLIC_CPP_RECORD_ONTRANSFERSIZEUPDATE_UTILS_H_
 #define SERVICES_NETWORK_PUBLIC_CPP_RECORD_ONTRANSFERSIZEUPDATE_UTILS_H_
 
-#include "base/metrics/histogram_macros.h"
-
 namespace network {
 
 enum class OnTransferSizeUpdatedFrom {
@@ -50,17 +48,6 @@ enum class OnTransferSizeUpdatedFrom {
   kServiceWorkerRaceNetworkRequest = 37,
   kMaxValue = kServiceWorkerRaceNetworkRequest,
 };
-
-COMPONENT_EXPORT(NETWORK_CPP)
-inline void RecordOnTransferSizeUpdatedUMA(
-    OnTransferSizeUpdatedFrom class_name) {
-// Disabled due to performance reasons but kept around as a diagnostic metric
-// to monitor number of OnTransferSizeUpdated IPCs in the future.
-#if 0
-  UMA_HISTOGRAM_ENUMERATION(
-      "Net.OnTransferSizeUpdated.Experimental.OverridenBy", class_name);
-#endif
-}
 
 }  // namespace network
 

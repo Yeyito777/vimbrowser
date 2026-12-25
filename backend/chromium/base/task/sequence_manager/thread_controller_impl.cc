@@ -178,7 +178,7 @@ void ThreadControllerImpl::DoWork(WorkType work_type) {
     // it's covered in tracing and hang reports. This is particularly
     // important when SelectNextTask() finds no work immediately after a
     // wakeup, otherwise the power-inefficient wakeup is invisible in
-    // tracing. OnApplicationTaskSelected() assumes this ordering as well.
+    // tracing.
     DCHECK_GT(run_level_tracker_.num_run_levels(), 0U);
     run_level_tracker_.OnWorkStarted(lazy_now_select_task);
     int run_depth = static_cast<int>(run_level_tracker_.num_run_levels());
@@ -186,11 +186,6 @@ void ThreadControllerImpl::DoWork(WorkType work_type) {
     std::optional<SequencedTaskSource::SelectedTask> selected_task =
         sequence_->SelectNextTask(lazy_now_select_task);
     LazyNow lazy_now_task_selected(time_source_);
-    run_level_tracker_.OnApplicationTaskSelected(
-        (selected_task && selected_task->task.delayed_run_time.is_null())
-            ? selected_task->task.queue_time
-            : TimeTicks(),
-        lazy_now_task_selected);
     if (!selected_task) {
       run_level_tracker_.OnWorkEnded(lazy_now_task_selected, run_depth);
       break;

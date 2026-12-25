@@ -19,8 +19,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/path_service.h"
 #include "base/rand_util.h"
 #include "base/strings/string_number_conversions.h"
@@ -38,7 +36,6 @@
 #include "chrome/browser/download/download_history.h"
 #include "chrome/browser/download/download_prefs.h"
 #include "chrome/browser/download/download_request_limiter.h"
-#include "chrome/browser/download/download_stats.h"
 #include "chrome/browser/download/download_target_determiner.h"
 #include "chrome/browser/download/insecure_download_blocking.h"
 #include "chrome/browser/platform_util.h"
@@ -53,7 +50,6 @@
 #include "components/download/public/common/download_danger_type.h"
 #include "components/download/public/common/download_interrupt_reasons.h"
 #include "components/download/public/common/download_item.h"
-#include "components/download/public/common/download_stats.h"
 #include "components/pdf/common/constants.h"
 #include "components/pdf/common/pdf_util.h"
 #include "components/policy/core/browser/url_list/policy_blocklist_service.h"
@@ -296,7 +292,6 @@ void ChromeDownloadManagerDelegate::SetNextId(uint32_t next_id) {
   // |download::DownloadItem::kInvalidId| will be returned only when history
   // database failed to initialize.
   bool history_db_available = (next_id != download::DownloadItem::kInvalidId);
-  RecordDatabaseAvailability(history_db_available);
   if (history_db_available)
     next_download_id_ = next_id;
   next_id_retrieved_ = true;
@@ -335,12 +330,6 @@ void ChromeDownloadManagerDelegate::ReturnNextId(
 bool ChromeDownloadManagerDelegate::DetermineDownloadTarget(
     DownloadItem* download,
     download::DownloadTargetCallback* callback) {
-  if (download->GetTargetFilePath().empty() &&
-      download->GetMimeType() == pdf::kPDFMimeType &&
-      !download->HasUserGesture()) {
-    ReportPDFLoadStatus(PDFLoadStatus::kTriggeredNoGestureDriveByDownload);
-  }
-
   if (cef_delegate_->DetermineDownloadTarget(download, callback)) {
     return true;
   }
@@ -487,8 +476,6 @@ void ChromeDownloadManagerDelegate::OpenDownload(DownloadItem* download) {
     return;
   }
 
-  RecordDownloadOpen(DOWNLOAD_OPEN_METHOD_DEFAULT_PLATFORM,
-                     download->GetMimeType());
   base::FilePath platform_path(
       GetPlatformDownloadPath(download, PLATFORM_CURRENT_PATH));
   DCHECK(!platform_path.empty());
@@ -813,10 +800,6 @@ void ChromeDownloadManagerDelegate::OnCheckDownloadAllowedComplete(
     bool storage_permission_granted,
     bool allow) {
   if (!storage_permission_granted) {
-  } else if (allow) {
-    // Presumes all downloads initiated by navigation use this throttle and
-    // nothing else does.
-    RecordDownloadSource(DOWNLOAD_INITIATED_BY_NAVIGATION);
   }
 
   std::move(check_download_allowed_cb).Run(allow);

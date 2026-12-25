@@ -139,10 +139,6 @@ class PLATFORM_EXPORT BitmapImage final : public Image {
 
   int RepetitionCount();
 
-  // Whether we are ready to record UMAs related to the number of bytes in
-  // images.
-  bool ShouldReportByteSizeUMAs(bool data_now_completely_received);
-
   std::unique_ptr<DeferredImageDecoder> decoder_;
   mutable gfx::Size size_;  // The size to use for the overall image (will just
                             // be the size of the first image).

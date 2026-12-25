@@ -138,8 +138,6 @@ static_library("devtools") {
       "devtools_ui_bindings.h",
       "url_constants.cc",
       "url_constants.h",
-      "visual_logging.cc",
-      "visual_logging.h",
     ]
     deps += [
       "//build:branding_buildflags",

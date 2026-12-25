@@ -85,7 +85,6 @@ std::unique_ptr<PopupNavigationDelegate> MaybeBlockPopup(
   DCHECK(web_contents);
   DCHECK(!open_url_params ||
          open_url_params->user_gesture == delegate->GetOriginalUserGesture());
-  PopupBlockerTabHelper::LogAction(PopupBlockerTabHelper::Action::kInitiated);
 
   // Check |popup_blocker| first since it is cheaper than ShouldBlockPopup().
   auto* popup_blocker = PopupBlockerTabHelper::FromWebContents(web_contents);

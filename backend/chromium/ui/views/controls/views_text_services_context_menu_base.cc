@@ -6,7 +6,6 @@
 
 #include <memory>
 
-#include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
 #include "ui/base/accelerators/accelerator.h"
 #include "ui/base/emoji/emoji_panel_helper.h"
@@ -21,10 +20,6 @@
 namespace views {
 
 namespace {
-
-const char kViewsTextServicesContextMenuEmoji[] =
-    "ContextMenu.ViewsTextServices.Emoji";
-
 }  // namespace
 
 ViewsTextServicesContextMenuBase::ViewsTextServicesContextMenuBase(
@@ -73,7 +68,6 @@ void ViewsTextServicesContextMenuBase::ExecuteCommand(int command_id,
                                                       int event_flags) {
   if (command_id == IDS_CONTENT_CONTEXT_EMOJI) {
     client_->GetWidget()->ShowEmojiPanel();
-    UMA_HISTOGRAM_BOOLEAN(kViewsTextServicesContextMenuEmoji, true);
   }
 }
 

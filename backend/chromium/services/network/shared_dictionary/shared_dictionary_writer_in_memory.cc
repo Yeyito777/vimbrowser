@@ -7,7 +7,6 @@
 #include <limits>
 
 #include "base/containers/span_writer.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/checked_math.h"
 #include "base/strings/string_view_util.h"
 #include "net/base/hash_value.h"
@@ -68,10 +67,6 @@ void SharedDictionaryWriterInMemory::Finish() {
   for (const auto& item : data_) {
     writer.Write(base::as_byte_span(item));
   }
-
-  base::UmaHistogramCustomCounts(
-      "Net.SharedDictionaryWriterInMemory.DictionarySize", total_size_, 1,
-      100000000, 50);
 
   std::move(finish_callback_)
       .Run(Result::kSuccess, buffer, total_size_, sha256);

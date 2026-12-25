@@ -8,7 +8,6 @@
 #include "base/dcheck_is_on.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
@@ -78,8 +77,6 @@ class OutputDeviceMixerImpl::MixTrack final
 
   ~MixTrack() final {
     DCHECK(!audio_source_callback_);
-    base::UmaHistogramEnumeration(
-        "Media.Audio.OutputDeviceMixer.StreamStatus", error_);
   }
 
   void SetSource(
@@ -744,9 +741,6 @@ void OutputDeviceMixerImpl::StopMixingGraphPlayback(MixingError error) {
     for (MixTrack* mix_track : active_tracks_)
       mix_track->ReportError(track_error);
   }
-
-  base::UmaHistogramEnumeration(
-      "Media.Audio.OutputDeviceMixer.MixedPlaybackStatus", error);
 }
 
 void OutputDeviceMixerImpl::SwitchToUnmixedPlaybackTimerHelper() {

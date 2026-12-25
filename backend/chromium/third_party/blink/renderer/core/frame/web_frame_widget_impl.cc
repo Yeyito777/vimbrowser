@@ -39,8 +39,6 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/functional/callback_helpers.h"
 #include "base/functional/function_ref.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -69,7 +67,6 @@
 #include "third_party/blink/public/web/web_settings.h"
 #include "third_party/blink/public/web/web_view_client.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_focus_options.h"
-#include "third_party/blink/renderer/core/accessibility/histogram_macros.h"
 #include "third_party/blink/renderer/core/clipboard/data_transfer_access_policy.h"
 #include "third_party/blink/renderer/core/core_initializer.h"
 #include "third_party/blink/renderer/core/css/media_value_change.h"
@@ -301,8 +298,6 @@ void WebFrameWidgetImpl::BindLocalRoot(WebLocalFrame& local_root) {
 
 void WebFrameWidgetImpl::Close(DetachReason detach_reason) {
   TRACE_EVENT0("navigation", "WebFrameWidgetImpl::Close");
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.WebFrameWidgetImpl.Close");
   // TODO(bokan): This seems wrong since the page may have other still-active
   // frame widgets. See also: https://crbug.com/1344531.
   GetPage()->WillStopCompositing();
@@ -4381,11 +4376,6 @@ bool WebFrameWidgetImpl::WillBeDestroyed() const {
 void WebFrameWidgetImpl::SetBrowserControlsTopHeightOverride(
     std::optional<float> height) {
   browser_controls_top_height_override_ = height;
-}
-
-void WebFrameWidgetImpl::OnFirstContentfulPaint(
-    const base::TimeTicks& first_paint_time) {
-  widget_base_->OnFirstContentfulPaint(first_paint_time);
 }
 
 }  // namespace blink

@@ -206,15 +206,6 @@ class TextRunList {
   // Get the run index applicable to |position| (at or preceeding |position|).
   size_t GetRunIndexAt(size_t position) const;
 
-  // Returns the count of all missing glyphs across all runs.
-  size_t MissingGlyphCount() const {
-    size_t count = 0;
-    for (auto& run : runs_) {
-      count += run->shape.missing_glyph_count;
-    }
-    return count;
-  }
-
  private:
   // Text runs in logical order.
   std::vector<std::unique_ptr<TextRunHarfBuzz>> runs_;
@@ -341,11 +332,6 @@ class COMPONENT_EXPORT(GFX) RenderTextHarfBuzz : public RenderText {
 
   // Store the fallback font mechanism used for shaping (see ShapeRuns(...)).
   void RecordShapeRunsFallback(internal::ShapeRunFallback fallback);
-
-  // Record the fallback font mechanism used for shaping to UMA (see
-  // ShapeRuns(...)). This is done separately from RecordShapeRunsFallback, as
-  // multiple passes may be involved and we only want to log the final pass.
-  void EmitShapeRunsFallback();
 
   // RenderText:
   internal::TextRunList* GetRunList() override;

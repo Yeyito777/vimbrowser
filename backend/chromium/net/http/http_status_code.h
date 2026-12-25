@@ -43,12 +43,6 @@ inline std::string_view GetHttpReasonPhrase(
   return GetHttpReasonPhrase(static_cast<HttpStatusCode>(code), default_value);
 }
 
-// Returns the corresponding HTTP status code enum value for a given
-// |response_code|. Returns std::nullopt if the status code is not in the IANA
-// HTTP Status Code Registry.
-NET_EXPORT const std::optional<HttpStatusCode> TryToGetHttpStatusCode(
-    int response_code);
-
 }  // namespace net
 
 #endif  // NET_HTTP_HTTP_STATUS_CODE_H_

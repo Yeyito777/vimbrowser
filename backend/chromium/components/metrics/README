@@ -1,4 +1,0 @@
-This component supports local histogram diagnostics and browser preferences.
-Subprocess histograms are merged by the content target. Renderer and browser
-histograms remain available to local tools. There is no UMA log store, metrics
-report scheduler, or network upload service.

@@ -4,7 +4,6 @@
 
 #include "content/browser/network/network_quality_observer_impl.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "content/common/renderer.mojom.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/network_quality_observer_factory.h"
@@ -120,9 +119,6 @@ void NetworkQualityObserverImpl::OnRTTOrThroughputEstimatesComputed(
 
   bool network_quality_meaningfully_changed =
       http_rtt_changed || transport_rtt_changed || kbps_changed;
-  LOCAL_HISTOGRAM_BOOLEAN(
-      "NQE.ContentObserver.NetworkQualityMeaningfullyChanged",
-      network_quality_meaningfully_changed);
 
   if (!network_quality_meaningfully_changed) {
     // Return since none of the metrics changed meaningfully. This reduces

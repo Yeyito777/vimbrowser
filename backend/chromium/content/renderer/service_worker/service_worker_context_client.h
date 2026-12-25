@@ -305,8 +305,6 @@ class ServiceWorkerContextClient
 
   std::vector<std::string> cors_exempt_header_list_;
 
-  base::TimeTicks top_level_script_loading_start_time_ = base::TimeTicks::Now();
-
   blink::StorageKey storage_key_;
 
   blink::ServiceWorkerToken service_worker_token_;

@@ -12,7 +12,6 @@
 #include "base/location.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_util.h"
 #include "base/task/single_thread_task_runner.h"
 #include "net/base/data_url.h"
@@ -363,9 +362,6 @@ void PacFileFetcherImpl::FetchCompleted() {
     // Calculate duration of time for PAC file fetch to complete.
     DCHECK(!fetch_start_time_.is_null());
     DCHECK(!fetch_time_to_first_byte_.is_null());
-    DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-        "Net.ProxyScriptFetcher.FirstByteDuration",
-        fetch_time_to_first_byte_ - fetch_start_time_);
 
     // The caller expects the response to be encoded as UTF16.
     std::string charset;

@@ -7,7 +7,6 @@
 #include <optional>
 
 #include "base/containers/span_reader.h"
-#include "base/metrics/histogram_functions.h"
 #include "build/build_config.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/loader/code_cache_util.h"
@@ -21,7 +20,6 @@
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/script/classic_script.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
-#include "third_party/blink/renderer/platform/instrumentation/histogram.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/loader/fetch/cached_metadata.h"
 #include "third_party/blink/renderer/platform/loader/fetch/code_cache_host.h"
@@ -73,76 +71,6 @@ enum class DetailFlags : uint64_t {
   kNone = 0,
   kFull = 1,
 };
-
-V8CodeCache::GetMetadataType ReadGetMetadataType(
-    const CachedMetadataHandler* cache_handler) {
-  // Check the metadata types in the same preference order they're checked in
-  // the code: code cache, local compile hints, timestamp. That way we get the
-  // right sample in case several metadata types are set.
-  uint32_t code_cache_tag = V8CodeCache::TagForCodeCache(cache_handler);
-  if (cache_handler
-          ->GetCachedMetadata(code_cache_tag,
-                              CachedMetadataHandler::kAllowUnchecked)
-          .get()) {
-    return V8CodeCache::GetMetadataType::kCodeCache;
-  }
-  scoped_refptr<CachedMetadata> cached_metadata =
-      cache_handler->GetCachedMetadata(
-          V8CodeCache::TagForCompileHints(cache_handler),
-          CachedMetadataHandler::kAllowUnchecked);
-  if (cached_metadata) {
-    return TimestampIsRecent(cached_metadata.get())
-               ? V8CodeCache::GetMetadataType::
-                     kLocalCompileHintsWithHotTimestamp
-               : V8CodeCache::GetMetadataType::
-                     kLocalCompileHintsWithColdTimestamp;
-  }
-  cached_metadata = cache_handler->GetCachedMetadata(
-      V8CodeCache::TagForTimeStamp(cache_handler),
-      CachedMetadataHandler::kAllowUnchecked);
-  if (cached_metadata) {
-    return TimestampIsRecent(cached_metadata.get())
-               ? V8CodeCache::GetMetadataType::kHotTimestamp
-               : V8CodeCache::GetMetadataType::kColdTimestamp;
-  }
-  return V8CodeCache::GetMetadataType::kNone;
-}
-
-V8CodeCache::GetMetadataType ReadGetMetadataType(
-    const CachedMetadata* cached_metadata,
-    const String& encoding) {
-  if (!cached_metadata) {
-    return V8CodeCache::GetMetadataType::kNone;
-  }
-
-  // Check the metadata types in the same preference order they're checked in
-  // the code: code cache, local compile hints, timestamp. That way we get the
-  // right sample in case several metadata types are set.
-  if (cached_metadata->DataTypeID() == CacheTag(kCacheTagCode, encoding)) {
-    return V8CodeCache::GetMetadataType::kCodeCache;
-  }
-
-  if (cached_metadata->DataTypeID() ==
-      CacheTag(kCacheTagCompileHints, encoding)) {
-    return TimestampIsRecent(cached_metadata)
-               ? V8CodeCache::GetMetadataType::
-                     kLocalCompileHintsWithHotTimestamp
-               : V8CodeCache::GetMetadataType::
-                     kLocalCompileHintsWithColdTimestamp;
-  }
-
-  if (cached_metadata->DataTypeID() == CacheTag(kCacheTagTimeStamp, encoding)) {
-    return TimestampIsRecent(cached_metadata)
-               ? V8CodeCache::GetMetadataType::kHotTimestamp
-               : V8CodeCache::GetMetadataType::kColdTimestamp;
-  }
-  return V8CodeCache::GetMetadataType::kNone;
-}
-
-constexpr const char* kCacheGetHistogram =
-    "WebCore.Scripts.V8CodeCacheMetadata.Get";
-constexpr const char* kCacheSetHistogram =
-    "WebCore.Scripts.V8CodeCacheMetadata.Set";
 
 }  // namespace
 
@@ -388,10 +316,6 @@ V8CodeCache::GetCompileOptionsInternal(
                            no_cache_reason);
   }
 
-  // By recording statistics at this point we exclude scripts for which we're
-  // not going to generate metadata.
-  RecordCacheGetStatistics(cache_handler);
-
   if (HasCodeCache(cache_handler) &&
       (no_code_cache_compile_options &
        v8::ScriptCompiler::kProduceCompileHints) == 0) {
@@ -490,19 +414,14 @@ static void ProduceCacheInternal(
       TRACE_EVENT_BEGIN1(kTraceEventCategoryGroup, trace_name, "fileName",
                          source_url.GetString().Utf8());
 
-      base::ElapsedTimer timer;
       std::unique_ptr<v8::ScriptCompiler::CachedData> cached_data(
           v8::ScriptCompiler::CreateCodeCache(unbound_script));
       if (cached_data) {
-        V8CodeCache::RecordCacheSetStatistics(
-            V8CodeCache::SetMetadataType::kCodeCache);
         cache_handler->ClearCachedMetadata(
             code_cache_host, CachedMetadataHandler::kClearLocally);
         cache_handler->SetCachedMetadata(
             code_cache_host, V8CodeCache::TagForCodeCache(cache_handler),
             ToSpan(*cached_data));
-        base::UmaHistogramMicrosecondsTimes("V8.ProduceCodeCacheMicroseconds",
-                                            timer.Elapsed());
       }
 
       TRACE_EVENT_END1(kTraceEventCategoryGroup, trace_name, "data",
@@ -564,7 +483,6 @@ uint32_t V8CodeCache::TagForCompileHints(
 // Store a timestamp to the cache as hint.
 void V8CodeCache::SetCacheTimeStamp(CodeCacheHost* code_cache_host,
                                     CachedMetadataHandler* cache_handler) {
-  RecordCacheSetStatistics(V8CodeCache::SetMetadataType::kTimestamp);
   uint64_t now_ms = GetTimestamp();
   cache_handler->ClearCachedMetadata(code_cache_host,
                                      CachedMetadataHandler::kClearLocally);
@@ -653,29 +571,6 @@ scoped_refptr<CachedMetadata> V8CodeCache::GenerateFullCodeCache(
   }
 
   return cached_metadata;
-}
-
-void V8CodeCache::RecordCacheGetStatistics(
-    const CachedMetadataHandler* cache_handler) {
-  base::UmaHistogramEnumeration(kCacheGetHistogram,
-                                ReadGetMetadataType(cache_handler));
-}
-
-void V8CodeCache::RecordCacheGetStatistics(
-    const CachedMetadata* cached_metadata,
-    const String& encoding) {
-  base::UmaHistogramEnumeration(kCacheGetHistogram,
-                                ReadGetMetadataType(cached_metadata, encoding));
-}
-
-void V8CodeCache::RecordCacheGetStatistics(
-    V8CodeCache::GetMetadataType metadata_type) {
-  base::UmaHistogramEnumeration(kCacheGetHistogram, metadata_type);
-}
-
-void V8CodeCache::RecordCacheSetStatistics(
-    V8CodeCache::SetMetadataType metadata_type) {
-  base::UmaHistogramEnumeration(kCacheSetHistogram, metadata_type);
 }
 
 }  // namespace blink

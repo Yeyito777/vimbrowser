@@ -82,8 +82,6 @@ class COMPONENT_EXPORT(OS_CRYPT_ASYNC) OSCryptAsync {
   std::list<base::OnceClosure> callbacks_ GUARDED_BY_CONTEXT(sequence_checker_);
   Encryptor::KeyRing key_ring_ GUARDED_BY_CONTEXT(sequence_checker_);
   std::string provider_for_encryption_ GUARDED_BY_CONTEXT(sequence_checker_);
-  size_t number_of_failing_key_providers_
-      GUARDED_BY_CONTEXT(sequence_checker_) = 0;
 
   SEQUENCE_CHECKER(sequence_checker_);
 

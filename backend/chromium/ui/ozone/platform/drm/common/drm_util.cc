@@ -25,7 +25,6 @@
 #include "base/compiler_specific.h"
 #include "base/containers/flat_map.h"
 #include "base/files/file_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
@@ -949,8 +948,6 @@ std::unique_ptr<display::DisplaySnapshot> CreateDisplaySnapshot(
   gfx::Size active_pixel_size;
 
   const std::optional<display::EdidParser>& edid_parser = info->edid_parser();
-  base::UmaHistogramBoolean("DrmUtil.CreateDisplaySnapshot.HasEdidBlob",
-                            edid_parser.has_value());
   const std::vector<uint8_t>& edid = edid_parser.has_value()
                                          ? edid_parser->edid_blob()
                                          : std::vector<uint8_t>();
@@ -975,11 +972,7 @@ std::unique_ptr<display::DisplaySnapshot> CreateDisplaySnapshot(
           skia::GetD65PrimariesFromToXYZD50Matrix(to_xyzd50);
       color_info.edid_gamma = fn.g;
     }
-    base::UmaHistogramBoolean("DrmUtil.CreateDisplaySnapshot.IsHDR",
-                              color_info.color_space.IsHDR());
     color_info.bits_per_channel = std::max(edid_parser->bits_per_channel(), 0);
-    base::UmaHistogramCounts100("DrmUtil.CreateDisplaySnapshot.BitsPerChannel",
-                                color_info.bits_per_channel);
     color_info.hdr_static_metadata = edid_parser->hdr_static_metadata();
   }
 

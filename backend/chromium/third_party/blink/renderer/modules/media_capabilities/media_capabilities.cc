@@ -10,7 +10,6 @@
 #include <utility>
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "media/base/media_util.h"
@@ -1317,21 +1316,6 @@ void MediaCapabilities::ResolveCallbackIfReady(int callback_id) {
 
   info->setSmooth(*pending_cb->db_is_smooth);
 
-  const base::TimeDelta process_time =
-      base::TimeTicks::Now() - pending_cb->request_time;
-  UMA_HISTOGRAM_TIMES("Media.Capabilities.DecodingInfo.Time.Video",
-                      process_time);
-
-  // Record another time in the appropriate subset, either clear or encrypted
-  // content.
-  if (pending_cb->key_system_access) {
-    UMA_HISTOGRAM_TIMES("Media.Capabilities.DecodingInfo.Time.Video.Encrypted",
-                        process_time);
-  } else {
-    UMA_HISTOGRAM_TIMES("Media.Capabilities.DecodingInfo.Time.Video.Clear",
-                        process_time);
-  }
-
   pending_cb->resolver->DowncastTo<MediaCapabilitiesDecodingInfo>()->Resolve(
       std::move(info));
   pending_cb_map_.erase(callback_id);
@@ -1430,11 +1414,6 @@ void MediaCapabilities::OnWebrtcPerfHistoryInfo(int callback_id,
   info->setSupported(*pending_cb->is_supported);
   info->setPowerEfficient(*pending_cb->is_gpu_factories_supported);
   info->setSmooth(is_smooth);
-
-  const base::TimeDelta process_time =
-      base::TimeTicks::Now() - pending_cb->request_time;
-  UMA_HISTOGRAM_TIMES("Media.Capabilities.DecodingInfo.Time.Webrtc",
-                      process_time);
 
   if (type == OperationType::kEncoding) {
     pending_cb->resolver->DowncastTo<MediaCapabilitiesInfo>()->Resolve(info);

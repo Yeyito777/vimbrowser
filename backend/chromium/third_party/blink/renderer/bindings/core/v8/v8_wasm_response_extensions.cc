@@ -6,8 +6,6 @@
 
 #include "base/debug/dump_without_crashing.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -95,9 +93,6 @@ class WasmCodeCachingCallback {
                          "url", response_url_.Utf8());
     v8::OwnedBuffer serialized_module;
     {
-      // Use a standard milliseconds based timer (up to 10 seconds, 50 buckets),
-      // similar to "V8.WasmDeserializationTimeMilliSeconds" defined in V8.
-      SCOPED_UMA_HISTOGRAM_TIMER("V8.WasmSerializationTimeMilliSeconds");
       serialized_module = compiled_module.Serialize();
     }
     // V8 might not be able to serialize the module.
@@ -157,17 +152,6 @@ class WasmCodeCachingCallback {
 // received bytes get forwarded to the V8 API class |WasmStreaming|.
 class FetchDataLoaderForWasmStreaming final : public FetchDataLoader,
                                               public BytesConsumer::Client {
-  // The enum values need to match "WasmCodeCaching" in
-  // tools/metrics/histograms/enums.xml.
-  enum class WasmCodeCaching {
-    kMiss = 0,
-    kHit = 1,
-    kInvalidCacheEntry = 2,
-    kNoCacheHandler = 3,
-
-    kMaxValue = kNoCacheHandler
-  };
-
  public:
   FetchDataLoaderForWasmStreaming(
       const String& url,
@@ -276,9 +260,6 @@ class FetchDataLoaderForWasmStreaming final : public FetchDataLoader,
                       digest_matches ? "v8.wasm.moduleCacheInvalid"
                                      : "v8.wasm.moduleCacheInvalidDigest",
                       TRACE_EVENT_SCOPE_THREAD);
-                  base::UmaHistogramEnumeration(
-                      "V8.WasmCodeCaching",
-                      WasmCodeCaching::kInvalidCacheEntry);
                   // TODO(mythria): Also support using context specific code
                   // cache host here. When we pass nullptr for CodeCacheHost
                   // we use per-process interface. Currently this code is
@@ -375,8 +356,6 @@ class FetchDataLoaderForWasmStreaming final : public FetchDataLoader,
 
   CodeCacheState MaybeConsumeCodeCache() {
     if (!cache_handler_) {
-      base::UmaHistogramEnumeration("V8.WasmCodeCaching",
-                                    WasmCodeCaching::kNoCacheHandler);
       return CodeCacheState::kNoCodeCache;
     }
 
@@ -387,8 +366,6 @@ class FetchDataLoaderForWasmStreaming final : public FetchDataLoader,
     scoped_refptr<CachedMetadata> cached_module =
         cache_handler_->GetCachedMetadata(kWasmModuleTag);
     if (!cached_module) {
-      base::UmaHistogramEnumeration("V8.WasmCodeCaching",
-                                    WasmCodeCaching::kMiss);
       return CodeCacheState::kNoCodeCache;
     }
     base::span<const uint8_t> metadata_with_digest = cached_module->Data();
@@ -400,7 +377,6 @@ class FetchDataLoaderForWasmStreaming final : public FetchDataLoader,
 
     streaming_->SetHasCompiledModuleBytes();
 
-    base::UmaHistogramEnumeration("V8.WasmCodeCaching", WasmCodeCaching::kHit);
     return CodeCacheState::kUseCodeCache;
   }
 
@@ -523,8 +499,6 @@ void StreamFromResponseCallback(
 
   Response* response = V8Response::ToWrappable(args.GetIsolate(), args[0]);
   if (!response) {
-    base::UmaHistogramEnumeration("V8.WasmStreamingInputType",
-                                  WasmStreamingInputType::kNoResponse);
     auto exception = V8ThrowException::CreateTypeError(
         args.GetIsolate(),
         "An argument must be provided, which must be a "
@@ -534,8 +508,6 @@ void StreamFromResponseCallback(
   }
 
   if (!response->ok()) {
-    base::UmaHistogramEnumeration("V8.WasmStreamingInputType",
-                                  WasmStreamingInputType::kResponseNotOK);
     auto exception = V8ThrowException::CreateTypeError(
         args.GetIsolate(), "HTTP status code is not ok");
     PropagateExceptionToWasmStreaming(script_state, exception, streaming);
@@ -546,8 +518,6 @@ void StreamFromResponseCallback(
   // so we check against ContentType() rather than MimeType(), which
   // implicitly strips extras.
   if (!EqualIgnoringAsciiCase(response->ContentType(), "application/wasm")) {
-    base::UmaHistogramEnumeration("V8.WasmStreamingInputType",
-                                  WasmStreamingInputType::kWrongMimeType);
     auto exception = V8ThrowException::CreateTypeError(
         args.GetIsolate(),
         "Incorrect response MIME type. Expected 'application/wasm'.");
@@ -556,8 +526,6 @@ void StreamFromResponseCallback(
   }
 
   if (response->IsBodyLocked() || response->IsBodyUsed()) {
-    base::UmaHistogramEnumeration("V8.WasmStreamingInputType",
-                                  WasmStreamingInputType::kReponseLocked);
     auto exception = V8ThrowException::CreateTypeError(
         args.GetIsolate(),
         "Cannot compile WebAssembly.Module from an already read Response");
@@ -566,8 +534,6 @@ void StreamFromResponseCallback(
   }
 
   if (!response->BodyBuffer()) {
-    base::UmaHistogramEnumeration("V8.WasmStreamingInputType",
-                                  WasmStreamingInputType::kReponseEmpty);
     // Since the status is 2xx (ok), this must be status 204 (No Content),
     // status 205 (Reset Content) or a malformed status 200 (OK).
     auto exception = V8ThrowException::CreateWasmCompileError(
@@ -575,23 +541,6 @@ void StreamFromResponseCallback(
     PropagateExceptionToWasmStreaming(script_state, exception, streaming);
     return;
   }
-
-  auto protocol_type = WasmStreamingInputType::kNoURL;
-  if (const KURL* kurl = response->GetResponse()->Url()) {
-    String protocol = kurl->Protocol();
-    // Http and https can be cached; also track other protocols we expect in
-    // Wasm streaming. If {kValidOtherProtocol} spikes, we should add more enum
-    // values.
-    protocol_type = protocol == "http"    ? WasmStreamingInputType::kValidHttp
-                    : protocol == "https" ? WasmStreamingInputType::kValidHttps
-                    : protocol == "data" ? WasmStreamingInputType::kValidDataURL
-                    : protocol == "file" ? WasmStreamingInputType::kValidFileURL
-                    : protocol == "blob" ? WasmStreamingInputType::kValidBlob
-                    : protocol == "chrome-extension"
-                        ? WasmStreamingInputType::kValidChromeExtension
-                        : WasmStreamingInputType::kValidOtherProtocol;
-  }
-  base::UmaHistogramEnumeration("V8.WasmStreamingInputType", protocol_type);
 
   String url = response->url();
   const std::string& url_utf8 = url.Utf8();

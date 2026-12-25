@@ -10,8 +10,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/memory/post_delayed_memory_reduction_task.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "base/trace_event/memory_allocator_dump.h"
@@ -205,15 +203,6 @@ scoped_refptr<ParkableStringImpl> ParkableStringManager::Add(
       unparked_strings_.insert(new_parkable->digest(), new_parkable.get());
   DCHECK(insert_result.is_new_entry);
 
-  if (!has_posted_unparking_time_accounting_task_) {
-    task_runner_->PostDelayedTask(
-        FROM_HERE,
-        blink::BindOnce(&ParkableStringManager::RecordStatisticsAfter5Minutes,
-                        blink::Unretained(this)),
-        base::Minutes(5));
-    has_posted_unparking_time_accounting_task_ = true;
-  }
-
   return new_parkable;
 }
 
@@ -273,7 +262,6 @@ void ParkableStringManager::CompleteUnparkOnMainThread(
     base::TimeDelta disk_elapsed) {
   DCHECK(IsMainThread());
   bool was_on_disk = !disk_elapsed.is_min();
-  RecordUnparkingTime(elapsed);
   OnUnparked(string, was_on_disk);
   if (was_on_disk) {
     RecordDiskReadTime(disk_elapsed);
@@ -344,28 +332,6 @@ size_t ParkableStringManager::Size() const {
   DCHECK(IsMainThread());
 
   return parked_strings_.size() + unparked_strings_.size();
-}
-
-void ParkableStringManager::RecordStatisticsAfter5Minutes() const {
-  if (!CompressionEnabled()) {
-    return;
-  }
-
-  base::UmaHistogramTimes("Memory.ParkableString.TotalParkingThreadTime.5min",
-                          total_parking_thread_time_);
-  base::UmaHistogramTimes("Memory.ParkableString.TotalUnparkingTime.5min",
-                          total_unparking_time_);
-
-  // These metrics only make sense if the disk allocator is used.
-  if (data_allocator().may_write()) {
-    Statistics stats = ComputeStatistics();
-    base::UmaHistogramTimes("Memory.ParkableString.DiskWriteTime.5min",
-                            total_disk_write_time_);
-    base::UmaHistogramTimes("Memory.ParkableString.DiskReadTime.5min",
-                            total_disk_read_time_);
-    base::UmaHistogramCounts100000("Memory.ParkableString.OnDiskSizeKb.5min",
-                                   static_cast<int>(stats.on_disk_size / 1000));
-  }
 }
 
 void ParkableStringManager::AgeStringsAndPark(
@@ -535,11 +501,8 @@ void ParkableStringManager::AssertRemoved(ParkableStringImpl* string) {
 
 void ParkableStringManager::ResetForTesting() {
   has_pending_aging_task_ = false;
-  has_posted_unparking_time_accounting_task_ = false;
   memory_pressure_listener_registration_.emplace(
       FROM_HERE, base::MemoryPressureListenerTag::kParkableStringManager, this);
-  total_unparking_time_ = base::TimeDelta();
-  total_parking_thread_time_ = base::TimeDelta();
   total_disk_read_time_ = base::TimeDelta();
   total_disk_write_time_ = base::TimeDelta();
   unparked_strings_.clear();

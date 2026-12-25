@@ -13,7 +13,6 @@
 #include <string>
 
 #include "base/debug/crash_logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/thread_pool.h"
 #include "content/browser/accessibility/browser_accessibility_state_impl.h"
 #include "content/public/browser/scoped_accessibility_mode.h"
@@ -155,7 +154,6 @@ void BrowserAccessibilityStateImplAuralinux::OnDiscoveredOrca(
     return;
   }
 
-  UMA_HISTOGRAM_BOOLEAN("Accessibility.Linux.Orca", is_orca_active);
   static auto* ax_orca_crash_key = base::debug::AllocateCrashKeyString(
       "ax_orca", base::debug::CrashKeySize::Size32);
   // Save the current assistive tech before toggling AXModes, so

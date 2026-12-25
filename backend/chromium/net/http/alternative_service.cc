@@ -5,8 +5,6 @@
 #include "net/http/alternative_service.h"
 
 #include "base/check_op.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/histogram_macros_local.h"
 #include "base/notreached.h"
 #include "base/strings/stringprintf.h"
 #include "net/base/port_util.h"
@@ -14,23 +12,6 @@
 #include "net/third_party/quiche/src/quiche/quic/core/quic_versions.h"
 
 namespace net {
-
-void HistogramAlternateProtocolUsage(AlternateProtocolUsage usage,
-                                     bool is_google_host) {
-  UMA_HISTOGRAM_ENUMERATION("Net.AlternateProtocolUsage", usage,
-                            ALTERNATE_PROTOCOL_USAGE_MAX);
-  if (is_google_host) {
-    UMA_HISTOGRAM_ENUMERATION("Net.AlternateProtocolUsageGoogle", usage,
-                              ALTERNATE_PROTOCOL_USAGE_MAX);
-  }
-}
-
-void HistogramBrokenAlternateProtocolLocation(
-    BrokenAlternateProtocolLocation location) {
-  UMA_HISTOGRAM_ENUMERATION("Net.AlternateProtocolBrokenLocation", location,
-                            BROKEN_ALTERNATE_PROTOCOL_LOCATION_MAX);
-}
-
 bool IsAlternateProtocolValid(NextProto protocol) {
   switch (protocol) {
     case NextProto::kProtoUnknown:

@@ -15,10 +15,8 @@
 #include "base/functional/callback_helpers.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/sequence_checker.h"
 #include "base/stl_util.h"
-#include "base/strings/strcat.h"
 #include "base/task/sequenced_task_runner.h"
 #include "components/signin/public/identity_manager/account_info.h"
 #include "components/signin/public/identity_manager/accounts_in_cookie_jar_info.h"
@@ -660,15 +658,6 @@ void StandaloneTrustedVaultBackend::MaybeRegisterLocalRecoveryFactors() {
 
     if (registration_state.has_value() && should_record_metrics) {
       recovery_factor_registration_state_recorded_to_uma_ = true;
-      base::UmaHistogramBoolean(
-          base::StrCat({"TrustedVault.RecoveryFactorRegistered.",
-                        GetLocalRecoveryFactorNameForUma(
-                            factor->GetRecoveryFactorType()),
-                        ".", GetSecurityDomainNameForUma(security_domain_id_)}),
-          factor->IsRegistered());
-      RecordTrustedVaultRecoveryFactorRegistrationState(
-          factor->GetRecoveryFactorType(), security_domain_id_,
-          *registration_state);
     }
   }
 }
@@ -832,10 +821,6 @@ void StandaloneTrustedVaultBackend::FulfillFetchKeys(
     std::optional<TrustedVaultRecoverKeysOutcomeForUMA> status_for_uma) {
   const trusted_vault_pb::LocalTrustedVaultPerUser* per_user_vault =
       storage_->FindUserVault(gaia_id);
-
-  if (status_for_uma.has_value()) {
-    RecordTrustedVaultRecoverKeysOutcome(security_domain_id_, *status_for_uma);
-  }
 
   std::vector<std::vector<uint8_t>> vault_keys;
   if (per_user_vault) {

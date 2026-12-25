@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/modules/credentialmanagement/identity_credential.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_credential_request_options.h"
@@ -23,17 +22,6 @@ using mojom::blink::RequestTokenStatus;
 
 constexpr char kIdentityCredentialType[] = "identity";
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(FedCmCspStatus)
-enum class FedCmCspStatus {
-  kSuccess = 0,
-  kFailedPathButPassedOrigin = 1,
-  kFailedOrigin = 2,
-
-  kMaxValue = kFailedOrigin
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/blink/enums.xml:FedCmCspStatus)
 
 void OnDisconnect(ScriptPromiseResolver<IDLUndefined>* resolver,
@@ -62,23 +50,7 @@ bool IdentityCredential::IsRejectingPromiseDueToCSP(
   if (policy->AllowConnectToSource(provider_url, provider_url,
                                    RedirectStatus::kNoRedirect,
                                    ReportingDisposition::kSuppressReporting)) {
-    UMA_HISTOGRAM_ENUMERATION("Blink.FedCm.Status.Csp",
-                              FedCmCspStatus::kSuccess);
     return false;
-  }
-
-  // kFollowedRedirect ignores paths.
-  if (policy->AllowConnectToSource(provider_url, provider_url,
-                                   RedirectStatus::kFollowedRedirect)) {
-    // Log how frequently FedCM is attempted from RPs:
-    // (1) With specific paths in their connect-src policy
-    // AND
-    // (2) Whose connect-src policy does not whitelist FedCM endpoints
-    UMA_HISTOGRAM_ENUMERATION("Blink.FedCm.Status.Csp",
-                              FedCmCspStatus::kFailedPathButPassedOrigin);
-  } else {
-    UMA_HISTOGRAM_ENUMERATION("Blink.FedCm.Status.Csp",
-                              FedCmCspStatus::kFailedOrigin);
   }
 
   String error =

@@ -22,9 +22,6 @@ class CaptivePortalMetricsRecorder {
       bool overridable);
   ~CaptivePortalMetricsRecorder();
 
-  // Should be called when the interstitial is closing.
-  void RecordCaptivePortalUMAStatistics() const;
-
  private:
   typedef std::vector<std::string> Tokens;
 
@@ -32,8 +29,6 @@ class CaptivePortalMetricsRecorder {
 
   bool overridable_;
   bool captive_portal_detection_enabled_;
-  // Did the probe complete before the interstitial was closed?
-  bool captive_portal_probe_completed_;
   // Did the captive portal probe receive an error or get a non-HTTP response?
   bool captive_portal_no_response_;
   bool captive_portal_detected_;

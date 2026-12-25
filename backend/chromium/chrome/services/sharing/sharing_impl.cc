@@ -7,7 +7,6 @@
 #include <utility>
 
 #include "base/functional/callback.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "chrome/services/sharing/nearby/decoder/nearby_decoder.h"
 #include "chrome/services/sharing/nearby/nearby_connections.h"
@@ -92,10 +91,6 @@ void SharingImpl::OnDisconnect(MojoDependencyName mojo_dependency_name) {
   LOG(WARNING) << "The utility process has detected that the browser process "
                   "has disconnected from a mojo pipe: ["
                << GetMojoDependencyName(mojo_dependency_name) << "]";
-  base::UmaHistogramEnumeration(
-      "Nearby.Connections.UtilityProcessShutdownReason."
-      "DisconnectedMojoDependency",
-      mojo_dependency_name);
 
   LOG(ERROR) << "A Sharing process dependency has unexpectedly disconnected.";
   DoShutDown(/*is_expected=*/false);

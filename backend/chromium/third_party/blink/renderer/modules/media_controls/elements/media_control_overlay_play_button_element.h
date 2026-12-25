@@ -31,7 +31,6 @@ class MODULES_EXPORT MediaControlOverlayPlayButtonElement final
   void Trace(Visitor*) const override;
 
  protected:
-  const char* GetNameForHistograms() const override;
 
  private:
   void DefaultEventHandler(Event&) override;

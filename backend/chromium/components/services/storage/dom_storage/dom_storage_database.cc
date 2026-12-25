@@ -5,7 +5,6 @@
 #include "components/services/storage/dom_storage/dom_storage_database.h"
 
 #include "base/check.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -228,19 +227,6 @@ DbStatus PurgeOrigins(DomStorageDatabase& database,
 
   for (const DomStorageDatabase::MapMetadata& metadata :
        all_metadata.map_metadata) {
-    // Ideally we would be recording last_accessed instead, but there is no
-    // historical data on that. Instead, we will use last_modified as a sanity
-    // check against other data as we try to understand how many 'old' storage
-    // buckets are still in use. This is split into two buckets for greater
-    // resolution on near and far term ages.
-    if (metadata.last_modified && *metadata.last_modified < base::Time::Now()) {
-      const int days_since_last_modified =
-          (base::Time::Now() - *metadata.last_modified).InDays();
-      base::UmaHistogramCustomCounts("LocalStorage.DaysSinceLastModified",
-                                     days_since_last_modified, 1,
-                                     kLocalStorageStaleBucketCutoffInDays, 100);
-    }
-
     const blink::StorageKey& storage_key = metadata.map_locator.storage_key();
 
     for (const url::Origin& origin : origins) {

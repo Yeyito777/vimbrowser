@@ -12,8 +12,6 @@
 #include <vector>
 
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/trace_event/trace_event.h"
 #include "components/services/font/public/cpp/font_loader.h"
 #include "components/services/font/public/mojom/font_service.mojom.h"
@@ -69,9 +67,6 @@ bool WebSandboxSupportLinux::GetFallbackFontForCharacter(
     }
   }
 
-  UMA_HISTOGRAM_BOOLEAN(
-      "Renderer.WebSandboxSupportLinux.GetFallbackFontForCharacter", success);
-
   return success;
 }
 
@@ -85,19 +80,12 @@ bool WebSandboxSupportLinux::MatchFontByPostscriptNameOrFullFontName(
   font_service::mojom::FontIdentityPtr font_identity;
   if (!font_loader_->MatchFontByPostscriptNameOrFullFontName(font_unique_name,
                                                              &font_identity)) {
-    base::UmaHistogramBoolean(
-        "Renderer.WebSandboxSupportLinux."
-        "MatchFontByPostscriptNameOrFullFontName",
-        false);
     return false;
   }
 
   fallback_font->fontconfig_interface_id = font_identity->id;
   fallback_font->filepath = font_identity->filepath;
   fallback_font->ttc_index = font_identity->ttc_index;
-  base::UmaHistogramBoolean(
-      "Renderer.WebSandboxSupportLinux.MatchFontByPostscriptNameOrFullFontName",
-      true);
   return true;
 }
 
@@ -114,9 +102,6 @@ void WebSandboxSupportLinux::GetWebFontRenderStyleForStrike(
   *out = blink::WebFontRenderStyle();
 
   if (size < 0 || size > std::numeric_limits<uint16_t>::max()) {
-    base::UmaHistogramBoolean(
-        "Renderer.WebSandboxSupportLinux.GetWebFontRenderStyleForStrike",
-        false);
     return;
   }
 
@@ -128,9 +113,6 @@ void WebSandboxSupportLinux::GetWebFontRenderStyleForStrike(
     LOG(ERROR) << "GetRenderStyleForStrike did not receive a response for "
                   "family and size: "
                << (family ? family : "<empty>") << ", " << size;
-    base::UmaHistogramBoolean(
-        "Renderer.WebSandboxSupportLinux.GetWebFontRenderStyleForStrike",
-        false);
     return;
   }
 
@@ -143,8 +125,6 @@ void WebSandboxSupportLinux::GetWebFontRenderStyleForStrike(
       static_cast<char>(font_render_style->use_subpixel_rendering);
   out->use_subpixel_positioning =
       static_cast<char>(font_render_style->use_subpixel_positioning);
-  base::UmaHistogramBoolean(
-      "Renderer.WebSandboxSupportLinux.GetWebFontRenderStyleForStrike", true);
 }
 
 }  // namespace content

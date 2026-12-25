@@ -21,7 +21,6 @@
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
@@ -449,9 +448,6 @@ class ChildProcessSecurityPolicyImpl::SecurityState {
          iter != filesystem_permissions_.end(); ++iter) {
       isolated_context->RemoveReference(iter->first);
     }
-    UMA_HISTOGRAM_COUNTS_10000(
-        "SiteIsolation.BrowsingInstance.MaxCountPerProcess",
-        max_browsing_instance_count_);
   }
 
   // Grant permission to request and commit URLs with the specified origin.

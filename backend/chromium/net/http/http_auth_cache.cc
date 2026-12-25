@@ -10,7 +10,6 @@
 #include "base/containers/flat_set.h"
 #include "base/logging.h"
 #include "base/memory/raw_ref.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_util.h"
 #include "url/gurl.h"
 #include "url/scheme_host_port.h"

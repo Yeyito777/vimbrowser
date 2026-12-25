@@ -37,7 +37,6 @@ namespace {
 base::expected<std::string, metrics::BookmarksFileLoadResult> ReadFile(
     const base::FilePath& file_path,
     metrics::StorageFileForUma storage_file_for_uma) {
-  const base::TimeTicks start_time = base::TimeTicks::Now();
   if (!base::PathExists(file_path)) {
     return base::unexpected(metrics::BookmarksFileLoadResult::kFileMissing);
   }
@@ -47,8 +46,6 @@ base::expected<std::string, metrics::BookmarksFileLoadResult> ReadFile(
         metrics::BookmarksFileLoadResult::kContentLoadingFailed);
   }
 
-  metrics::RecordTimeToReadFile(storage_file_for_uma,
-                                base::TimeTicks::Now() - start_time);
   return json_string;
 }
 
@@ -105,8 +102,6 @@ std::unique_ptr<BookmarkLoadDetails> LoadBookmarks(
         root_dict = json_string.and_then(DeserializeStringToDict);
     BookmarkCodec codec;
     if (!root_dict.has_value()) {
-      metrics::RecordBookmarksFileLoadResult(
-          metrics::StorageFileForUma::kAccount, root_dict.error());
     } else if (codec.Decode(*root_dict, /*already_assigned_ids=*/{},
                             account_bb_node.get(),
                             account_other_folder_node.get(),
@@ -129,22 +124,11 @@ std::unique_ptr<BookmarkLoadDetails> LoadBookmarks(
                                   codec.ids_reassigned());
       details->set_required_recovery(details->required_recovery() ||
                                      codec.required_recovery());
-
-      // Record metrics that indicate whether or not IDs were reassigned for
-      // account bookmarks.
-      metrics::RecordIdsReassignedOnProfileLoad(
-          metrics::StorageFileForUma::kAccount, codec.ids_reassigned());
-      metrics::RecordBookmarksFileLoadResult(
-          metrics::StorageFileForUma::kAccount,
-          metrics::BookmarksFileLoadResult::kSuccess);
     } else {
       // In the failure case, it is still possible that sync metadata was
       // decoded, which includes legit scenarios like sync metadata indicating
       // that there were too many bookmarks in sync, server-side.
       details->set_account_sync_metadata_str(std::move(sync_metadata_str));
-      metrics::RecordBookmarksFileLoadResult(
-          metrics::StorageFileForUma::kAccount,
-          metrics::BookmarksFileLoadResult::kBookmarkCodecDecodingFailed);
     }
   }
 
@@ -159,8 +143,6 @@ std::unique_ptr<BookmarkLoadDetails> LoadBookmarks(
         root_dict = json_string.and_then(DeserializeStringToDict);
     BookmarkCodec codec;
     if (!root_dict.has_value()) {
-      metrics::RecordBookmarksFileLoadResult(
-          metrics::StorageFileForUma::kLocalOrSyncable, root_dict.error());
     } else if (codec.Decode(*root_dict,
                             std::move(ids_assigned_to_account_nodes),
                             details->bb_node(), details->other_folder_node(),
@@ -175,18 +157,6 @@ std::unique_ptr<BookmarkLoadDetails> LoadBookmarks(
                                      codec.required_recovery());
       details->set_local_or_syncable_reassigned_ids_per_old_id(
           codec.release_reassigned_ids_per_old_id());
-
-      // Record metrics that indicate whether or not IDs were reassigned for
-      // local-or-syncable bookmarks.
-      metrics::RecordIdsReassignedOnProfileLoad(
-          metrics::StorageFileForUma::kLocalOrSyncable, codec.ids_reassigned());
-      metrics::RecordBookmarksFileLoadResult(
-          metrics::StorageFileForUma::kLocalOrSyncable,
-          metrics::BookmarksFileLoadResult::kSuccess);
-    } else {
-      metrics::RecordBookmarksFileLoadResult(
-          metrics::StorageFileForUma::kLocalOrSyncable,
-          metrics::BookmarksFileLoadResult::kBookmarkCodecDecodingFailed);
     }
   }
 
@@ -205,42 +175,6 @@ void LoadManagedNode(LoadManagedNodeCallback load_managed_node_callback,
   if (managed_node) {
     details.AddManagedNode(std::move(managed_node));
     details.set_max_id(std::max(max_node_id, details.max_id()));
-  }
-}
-
-uint64_t GetFileSizeOrZero(const base::FilePath& file_path) {
-  return base::GetFileSize(file_path).value_or(0);
-}
-
-void RecordLoadMetrics(BookmarkLoadDetails* details,
-                       const base::FilePath& local_or_syncable_file_path,
-                       const base::FilePath& account_file_path) {
-  UrlLoadStats url_stats = details->url_index()->ComputeStats();
-  metrics::RecordUrlLoadStatsOnProfileLoad(url_stats);
-
-  UserFolderLoadStats user_folder_stats = details->ComputeUserFolderStats();
-  metrics::RecordUserFolderLoadStatsOnProfileLoad(user_folder_stats);
-
-  const uint64_t local_or_syncable_file_size =
-      GetFileSizeOrZero(local_or_syncable_file_path);
-  const uint64_t account_file_size =
-      account_file_path.empty() ? 0U : GetFileSizeOrZero(account_file_path);
-
-  if (local_or_syncable_file_size != 0) {
-    metrics::RecordFileSizeAtStartup(local_or_syncable_file_size);
-  }
-
-  if (account_file_size != 0) {
-    metrics::RecordFileSizeAtStartup(account_file_size);
-  }
-
-  const uint64_t sum_file_size =
-      local_or_syncable_file_size + account_file_size;
-  if (sum_file_size > 0) {
-    metrics::RecordAverageNodeSizeAtStartup(
-        url_stats.total_url_bookmark_count == 0
-            ? 0
-            : sum_file_size / url_stats.total_url_bookmark_count);
   }
 }
 
@@ -294,9 +228,6 @@ std::unique_ptr<BookmarkLoadDetails> ModelLoader::DoLoadOnBackgroundThread(
   // Building the indices can take a while so it's done on the background
   // thread.
   details->CreateIndices();
-
-  RecordLoadMetrics(details.get(), local_or_syncable_file_path,
-                    account_file_path);
 
   history_bookmark_model_ = details->url_index();
   loaded_signal_.Signal();

@@ -100,7 +100,6 @@ void NearbyShareTransferProfiler::OnConnectionEstablished(
     // significantly for each connection.
     base::TimeDelta discovery_delta = ComputeDelta(
         *sender_data.discovered_time, *sender_data.connection_established_time);
-    RecordNearbyShareDiscoveredToConnectionEstablishedDuration(discovery_delta);
     CD_LOG(INFO, Feature::NS)
         << "Endpoint [" << endpoint_id
         << "] discovery to first connection established: " << discovery_delta;
@@ -149,7 +148,6 @@ void NearbyShareTransferProfiler::OnIntroductionFrameSent(
   base::TimeDelta selection_delta =
       ComputeDelta(*sender_data.share_target_selected_time,
                    *sender_data.introduction_sent_time);
-  RecordNearbyShareInitiatedToSentIntroductionFrameDuration(selection_delta);
   CD_LOG(INFO, Feature::NS)
       << "Endpoint [" << endpoint_id
       << "] share target selected to introduction sent: " << selection_delta;
@@ -207,8 +205,6 @@ void NearbyShareTransferProfiler::OnSendComplete(
       // long the transfer takes to complete for a given transfer medium.
       base::TimeDelta upgrade_delta =
           ComputeDelta(*sender_data.bandwidth_upgrade_time, now);
-      RecordNearbyShareBandwidthUpgradeToAllFilesSentDuration(
-          *sender_data.upgraded_medium, upgrade_delta);
       CD_LOG(INFO, Feature::NS)
           << "Endpoint [" << endpoint_id << "] bandwidth upgrade ("
           << *sender_data.upgraded_medium
@@ -220,7 +216,6 @@ void NearbyShareTransferProfiler::OnSendComplete(
     // transfer takes to complete.
     base::TimeDelta completion_delta =
         ComputeDelta(*sender_data.send_start_time, now);
-    RecordNearbyShareStartSendFilesToAllFilesSentDuration(completion_delta);
     CD_LOG(INFO, Feature::NS)
         << "Endpoint [" << endpoint_id
         << "] file sent to transfer complete: " << completion_delta;
@@ -232,7 +227,6 @@ void NearbyShareTransferProfiler::OnSendComplete(
     // accept the transfer), so it may vary significantly for each transfer.
     base::TimeDelta total_delta =
         ComputeDelta(*sender_data.share_target_selected_time, now);
-    RecordNearbyShareInitiatedToAllFilesSentDuration(total_delta);
     CD_LOG(INFO, Feature::NS)
         << "Endpoint [" << endpoint_id
         << "] share target selected to transfer complete: " << total_delta;
@@ -307,8 +301,6 @@ void NearbyShareTransferProfiler::OnIntroductionFrameReceived(
   base::TimeDelta introduction_delta =
       ComputeDelta(*receiver_data.endpoint_decoded_time,
                    *receiver_data.introduction_received_time);
-  RecordNearbyShareEndpointDecodedToReceivedIntroductionFrameDuration(
-      introduction_delta);
   CD_LOG(INFO, Feature::NS)
       << "Endpoint [" << endpoint_id
       << "] decode to introduction received: " << introduction_delta;
@@ -360,8 +352,6 @@ void NearbyShareTransferProfiler::OnReceiveComplete(
       // how long the transfer takes to complete for a given transfer medium.
       base::TimeDelta upgrade_delta =
           ComputeDelta(*receiver_data.bandwidth_upgrade_time, now);
-      RecordNearbyShareBandwidthUpgradeToAllFilesReceivedDuration(
-          *receiver_data.upgraded_medium, upgrade_delta);
       CD_LOG(INFO, Feature::NS)
           << "Endpoint [" << endpoint_id << "] bandwidth upgrade ("
           << *receiver_data.upgraded_medium
@@ -373,8 +363,6 @@ void NearbyShareTransferProfiler::OnReceiveComplete(
     // transfer takes to complete.
     base::TimeDelta completion_delta =
         ComputeDelta(*receiver_data.accept_transfer_time, now);
-    RecordNearbyShareAcceptedTransferToAllFilesReceivedDuration(
-        completion_delta);
     CD_LOG(INFO, Feature::NS)
         << "Endpoint [" << endpoint_id
         << "] transfer accepted to transfer complete: " << completion_delta;
@@ -385,8 +373,6 @@ void NearbyShareTransferProfiler::OnReceiveComplete(
     // the receiver.
     base::TimeDelta total_delta =
         ComputeDelta(*receiver_data.introduction_received_time, now);
-    RecordNearbyShareReceivedIntroductionFrameToAllFilesReceivedDuration(
-        total_delta);
     CD_LOG(INFO, Feature::NS)
         << "Endpoint [" << endpoint_id
         << "] introduction to transfer complete: " << total_delta;
@@ -444,8 +430,6 @@ void NearbyShareTransferProfiler::OnBandwidthUpgrade(
       base::TimeDelta upgrade_delta =
           ComputeDelta(*sender_it->second.connection_established_time,
                        *sender_it->second.bandwidth_upgrade_time);
-      RecordNearbyShareConnectionEstablishedToBandwidthUpgradeDuration(
-          medium, upgrade_delta);
       CD_LOG(INFO, Feature::NS) << "Endpoint [" << endpoint_id
                                 << "] connection to bandwidth upgrade ("
                                 << medium << "): " << upgrade_delta;
@@ -480,8 +464,6 @@ void NearbyShareTransferProfiler::OnBandwidthUpgrade(
         base::TimeDelta upgrade_delta =
             ComputeDelta(*receiver_it->second.endpoint_decoded_time,
                          *receiver_it->second.bandwidth_upgrade_time);
-        RecordNearbyShareHighVisibilityEndpointDecodedToBandwidthUpgradeDuration(
-            medium, upgrade_delta);
         CD_LOG(INFO, Feature::NS)
             << "Endpoint [" << endpoint_id << "] decode to bandwidth upgrade ("
             << medium << "): " << upgrade_delta;
@@ -498,8 +480,6 @@ void NearbyShareTransferProfiler::OnBandwidthUpgrade(
         base::TimeDelta handshake_delta = ComputeDelta(
             *receiver_it->second.paired_key_handshake_time,
             *receiver_it->second.bandwidth_upgrade_time);
-        RecordNearbyShareNonHighVisibilityPairedKeyCompleteToBandwidthUpgradeDuration(
-            medium, handshake_delta);
         CD_LOG(INFO, Feature::NS)
             << "Endpoint [" << endpoint_id
             << "] handshake complete to bandwidth upgrade (" << medium

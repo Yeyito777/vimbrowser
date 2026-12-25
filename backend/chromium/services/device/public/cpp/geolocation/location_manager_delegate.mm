@@ -5,7 +5,7 @@
 #include "services/device/public/cpp/geolocation/location_manager_delegate.h"
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
+#include "base/time/time.h"
 #include "components/device_event_log/device_event_log.h"
 #include "services/device/public/cpp/device_features.h"
 #include "services/device/public/cpp/geolocation/system_geolocation_source_apple.h"
@@ -66,19 +66,11 @@
   position.speed = location.speed;
   position.heading = location.course;
 
-  // Records the accuracy value (in meters) of a valid Geoposition.
-  // Values above 10000 meters are considered very inaccurate and are
-  // categorized into the overflow bucket. This cap prioritizes accuracy
-  // resolution in the lower range.
-  base::UmaHistogramCounts10000("Geolocation.CoreLocationProvider.Accuracy",
-                                static_cast<int>(position.accuracy));
   _manager->PositionUpdated(position);
 }
 
 - (void)locationManager:(CLLocationManager*)manager
        didFailWithError:(NSError*)error {
-  base::UmaHistogramSparse("Geolocation.CoreLocationProvider.ErrorCode",
-                           static_cast<int>(error.code));
   GEOLOCATION_LOG(ERROR)
       << "CLLocationManager::didFailWithError invoked with error code: "
       << static_cast<int>(error.code);

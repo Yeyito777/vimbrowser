@@ -37,7 +37,6 @@
 #include "base/auto_reset.h"
 #include "base/containers/span.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "mojo/public/cpp/system/wait.h"
@@ -139,8 +138,6 @@ void FileReaderLoader::Failed(FileErrorCode error_code, FailureType type) {
   if (error_code_ != FileErrorCode::kOK)
     return;
   error_code_ = error_code;
-  base::UmaHistogramEnumeration("Storage.Blob.FileReaderLoader.FailureType2",
-                                type);
   Cleanup();
   client_->DidFail(error_code_);
 }
@@ -178,8 +175,6 @@ void FileReaderLoader::OnCalculatedSize(uint64_t total_size,
 void FileReaderLoader::OnComplete(int32_t status, uint64_t data_length) {
   if (status != net::OK) {
     net_error_ = status;
-    base::UmaHistogramSparse("Storage.Blob.FileReaderLoader.ReadError2",
-                             std::max(0, -net_error_));
     Failed(status == net::ERR_FILE_NOT_FOUND ? FileErrorCode::kNotFoundErr
                                              : FileErrorCode::kNotReadableErr,
            FailureType::kBackendReadError);
@@ -202,9 +197,6 @@ void FileReaderLoader::OnDataPipeReadable(MojoResult result) {
       // `BlobDataHandle` from writing to the pipe, so we expect a call to
       // `OnComplete()` soon with a more specific error that we will then pass
       // to the client.
-      base::UmaHistogramExactLinear(
-          "Storage.Blob.FileReaderLoader.DataPipeNotReadableMojoError", result,
-          MOJO_RESULT_SHOULD_WAIT + 1);
       Failed(FileErrorCode::kNotReadableErr,
              FailureType::kDataPipeNotReadableWithBytesLeft);
     }

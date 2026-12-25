@@ -4,12 +4,5 @@
 
 #include "third_party/blink/renderer/core/speculation_rules/speculation_rules_metrics.h"
 
-#include "base/metrics/histogram_macros.h"
-
 namespace blink {
-
-void CountSpeculationRulesLoadOutcome(SpeculationRulesLoadOutcome outcome) {
-  UMA_HISTOGRAM_ENUMERATION("Blink.SpeculationRules.LoadOutcome", outcome);
-}
-
 }  // namespace blink

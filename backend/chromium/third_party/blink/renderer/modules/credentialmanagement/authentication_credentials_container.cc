@@ -8,7 +8,6 @@
 #include <optional>
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "build/build_config.h"
 #include "mojo/public/mojom/base/values.mojom-blink.h"
@@ -654,7 +653,6 @@ void AuthenticationCredentialsContainer::GetForIdentity(
     rp_context =
         mojo::ConvertTo<mojom::blink::RpContext>(identity_options.context());
   }
-  base::UmaHistogramEnumeration("Blink.FedCm.RpContext", rp_context);
 
   CredentialMediationRequirement mediation_requirement;
   switch (options.mediation().AsEnum()) {

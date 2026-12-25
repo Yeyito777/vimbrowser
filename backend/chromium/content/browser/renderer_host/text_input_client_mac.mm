@@ -9,9 +9,8 @@
 #include "base/check.h"
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
+#include "base/synchronization/lock.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/time/time.h"
 #include "content/browser/renderer_host/frame_tree.h"
@@ -126,8 +125,6 @@ uint32_t TextInputClientMac::GetCharacterIndexAtPoint(
     return 0;
   }
 
-  base::UmaHistogramBoolean("TextInputClient.InSyncRequest.CharacterIndex",
-                            in_sync_request_);
   if (in_sync_request_) {
     return 0;
   }
@@ -149,10 +146,6 @@ uint32_t TextInputClientMac::GetCharacterIndexAtPoint(
   uint32_t index = character_index_.value_or(UINT32_MAX);
   AfterRequest();
 
-  base::TimeDelta delta(base::TimeTicks::Now() - start);
-  UMA_HISTOGRAM_LONG_TIMES("TextInputClient.CharacterIndex",
-                           delta * base::Time::kMicrosecondsPerMillisecond);
-
   return index;
 }
 
@@ -169,8 +162,6 @@ gfx::Rect TextInputClientMac::GetFirstRectForRange(
     return gfx::Rect();
   }
 
-  base::UmaHistogramBoolean("TextInputClient.InSyncRequest.FirstRect",
-                            in_sync_request_);
   if (in_sync_request_) {
     return gfx::Rect();
   }
@@ -198,10 +189,6 @@ gfx::Rect TextInputClientMac::GetFirstRectForRange(
                       first_rect_->size())
           : gfx::Rect();
   AfterRequest();
-
-  base::TimeDelta delta(base::TimeTicks::Now() - start);
-  UMA_HISTOGRAM_LONG_TIMES("TextInputClient.FirstRect",
-                           delta * base::Time::kMicrosecondsPerMillisecond);
 
   return rect;
 }
@@ -240,13 +227,7 @@ void TextInputClientMac::BeforeRequest() {
   CHECK(!in_sync_request_);
   in_sync_request_ = true;
 
-  base::TimeTicks start = base::TimeTicks::Now();
-
   lock_.Acquire();
-
-  base::TimeDelta delta(base::TimeTicks::Now() - start);
-  UMA_HISTOGRAM_LONG_TIMES("TextInputClient.LockWait",
-                           delta * base::Time::kMicrosecondsPerMillisecond);
 
   CHECK(!current_request_.has_value());
   current_request_ = RequestToken();

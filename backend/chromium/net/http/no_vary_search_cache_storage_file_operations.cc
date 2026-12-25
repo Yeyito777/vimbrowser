@@ -17,7 +17,6 @@
 #include "base/files/file.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_math.h"
 #include "base/pickle.h"
 #include "base/sequence_checker.h"
@@ -60,52 +59,11 @@ bool IsAcceptableFilename(std::string_view filename) {
          filename != "." && filename != "..";
 }
 
-// Logs `error` to histogram `name`.
-void UmaHistogramFileError(std::string_view name, base::File::Error error) {
-  base::UmaHistogramExactLinear(name, -error, -FILE_ERROR_MAX);
-}
-
 // Creates the directory `path` and all non-existent parent directories if
 // possible. Reports the results to histograms using `histogram_suffix`.
 bool CreateDirectoryIfNotExists(const base::FilePath& path,
                                 std::string_view histogram_suffix) {
-  // The result of trying to create the directory.
-  //
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  //
-  // LINT.IfChange(CreateDirectoryResult)
-  enum class CreateDirectoryResult {
-    kAlreadyExisted = 0,
-    kCreated = 1,
-    kCreateFailed = 2,
-    kMaxValue = kCreateFailed,
-  };
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:NoVarySearchDirectoryCreateResult)
-
-  const CreateDirectoryResult result = [&] {
-    if (base::DirectoryExists(path)) {
-      return CreateDirectoryResult::kAlreadyExisted;
-    }
-
-    base::File::Error error;
-    if (!base::CreateDirectoryAndGetError(path, &error)) {
-      UmaHistogramFileError(
-          base::StrCat({"HttpCache.NoVarySearch.DirectoryCreateError.",
-                        histogram_suffix}),
-          error);
-      return CreateDirectoryResult::kCreateFailed;
-    }
-
-    return CreateDirectoryResult::kCreated;
-  }();
-
-  base::UmaHistogramEnumeration(
-      base::StrCat(
-          {"HttpCache.NoVarySearch.DirectoryCreateResult.", histogram_suffix}),
-      result);
-
-  return result != CreateDirectoryResult::kCreateFailed;
+  return base::DirectoryExists(path) || base::CreateDirectory(path);
 }
 
 // Deletes `path`. Returns true on success. Logs the error code to the histogram
@@ -118,9 +76,6 @@ bool DeleteLoggingErrors(
     return true;
   }
 
-  UmaHistogramFileError(base::StrCat(histogram_name_parts),
-                        base::File::GetLastFileError());
-
   return false;
 }
 
@@ -130,55 +85,17 @@ bool DeleteLoggingErrors(
 void RenameOrDeleteIfExists(const base::FilePath& old_path,
                             const base::FilePath& new_path,
                             std::string_view histogram_suffix) {
-  // The result of the attempted rename or delete operation.
-  //
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  //
-  // LINT.IfChange(RenameResult)
-  enum class RenameResult {
-    kSourceDidNotExist = 0,
-    kSourceDeleted = 1,
-    kDeletionFailed = 2,
-    kRenamed = 3,
-    kRenameFailed = 4,
-    kMaxValue = kRenameFailed,
-  };
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:NoVarySearchRenameOrDeleteResult)
-
-  const RenameResult result = [&] {
-    if (!base::PathExists(old_path)) {
-      return RenameResult::kSourceDidNotExist;
-    }
-
-    if (base::PathExists(new_path)) {
-      return DeleteLoggingErrors(
-                 old_path,
-                 {"HttpCache.NoVarySearch.InitDeleteError.", histogram_suffix})
-                 ? RenameResult::kSourceDeleted
-                 : RenameResult::kDeletionFailed;
-    }
-
-    base::File::Error error;
-    if (!base::ReplaceFile(old_path, new_path, &error)) {
-      // We don't attempt retries on Windows. If something has the file open we
-      // just give up. This rename functionality is purely best-effort and it's
-      // not critical if it fails, as the NoVarySearchCache will just be
-      // recreated.
-      UmaHistogramFileError(
-          base::StrCat(
-              {"HttpCache.NoVarySearch.InitRenameError.", histogram_suffix}),
-          error);
-      return RenameResult::kRenameFailed;
-    }
-
-    return RenameResult::kRenamed;
-  }();
-
-  base::UmaHistogramEnumeration(
-      base::StrCat(
-          {"HttpCache.NoVarySearch.RenameOrDeleteResult.", histogram_suffix}),
-      result);
+  if (!base::PathExists(old_path)) {
+    return;
+  }
+  if (base::PathExists(new_path)) {
+    base::DeleteFile(old_path);
+    return;
+  }
+  // We don't attempt retries on Windows. If something has the file open we just
+  // give up. This rename functionality is purely best-effort and it's not
+  // critical if it fails, as the NoVarySearchCache will just be recreated.
+  base::ReplaceFile(old_path, new_path, nullptr);
 }
 
 void DeleteIfExists(const base::FilePath& path,
@@ -226,11 +143,7 @@ void MoveOldFilesIfNeeded(const base::FilePath& legacy_path,
     // We should do a two-step move to ensure nothing is left behind.
     MoveOldFilesIfNeededBetween(legacy_path, legacy_subdirectory, "Parent");
     MoveOldFilesIfNeededBetween(legacy_subdirectory, path, "NoVarySearch");
-    if (!base::DeleteFile(legacy_subdirectory)) {
-      UmaHistogramFileError(
-          "HttpCache.NoVarySearch.LegacySubdirectoryDeleteError",
-          base::File::GetLastFileError());
-    }
+    base::DeleteFile(legacy_subdirectory);
   } else {
     // A one-step move is sufficient.
     MoveOldFilesIfNeededBetween(legacy_path, path, "Parent");
@@ -366,8 +279,6 @@ class RealFileOperations : public FileOperations {
     base::File::Error replace_error = FILE_OK;
 
     if (!replace_file_func(temp_path, path, &replace_error)) {
-      UmaHistogramFileError("HttpCache.NoVarySearch.ReplaceFileError",
-                            replace_error);
       return base::unexpected(replace_error);
     }
 

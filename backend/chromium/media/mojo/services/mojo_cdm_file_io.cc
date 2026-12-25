@@ -9,7 +9,6 @@
 #include "base/compiler_specific.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/trace_event.h"
 #include "media/cdm/cdm_helpers.h"
@@ -23,13 +22,6 @@ namespace {
 using ClientStatus = cdm::FileIOClient::Status;
 using FileStatus = media::mojom::CdmFile::Status;
 using StorageStatus = media::mojom::CdmStorage::Status;
-
-// Constants for UMA reporting of file size (in KB) via
-// UMA_HISTOGRAM_CUSTOM_COUNTS. Note that the histogram is log-scaled (rather
-// than linear).
-constexpr int kSizeKBMin = 1;
-const int64_t kMaxFileSizeKB = 512;
-constexpr int kSizeKBBuckets = 100;
 
 const char* ConvertStorageStatus(StorageStatus status) {
   switch (status) {
@@ -98,8 +90,6 @@ void MojoCdmFileIO::OnFileOpened(
     StorageStatus status,
     mojo::PendingAssociatedRemote<mojom::CdmFile> cdm_file) {
   DVLOG(3) << __func__ << " file: " << file_name_ << ", status: " << status;
-
-  UMA_HISTOGRAM_ENUMERATION("Media.EME.CdmFileIO::OpenFile", status);
 
   // This logs the end of the async Open() request, and separately logs
   // how long the client takes in OnOpenComplete().
@@ -209,10 +199,6 @@ void MojoCdmFileIO::Write(const uint8_t* data, uint32_t data_size) {
     OnError(ErrorType::kWriteError);
     return;
   }
-
-  UMA_HISTOGRAM_CUSTOM_COUNTS("Media.EME.CdmFileIO.WriteFile.DataSizeKB",
-                              data_size / 1024, kSizeKBMin, kMaxFileSizeKB,
-                              kSizeKBBuckets);
 
   TRACE_EVENT_BEGIN("media", "MojoCdmFileIO::Write",
                     perfetto::Track::FromPointer(this), "file_name", file_name_,

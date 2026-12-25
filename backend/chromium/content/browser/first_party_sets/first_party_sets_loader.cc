@@ -9,7 +9,6 @@
 
 #include "base/containers/flat_map.h"
 #include "base/files/file_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/sequence_checker.h"
 #include "base/task/task_traits.h"
 #include "base/task/thread_pool.h"
@@ -46,9 +45,6 @@ void FirstPartySetsLoader::SetManuallySpecifiedSet(
     return;
   }
   manually_specified_set_ = local_set;
-  UmaHistogramTimes(
-      "Cookie.FirstPartySets.InitializationDuration.ReadCommandLineSet2",
-      construction_timer_.Elapsed());
 
   MaybeFinishLoading();
 }
@@ -108,9 +104,6 @@ void FirstPartySetsLoader::OnReadSetsFile(base::Version version,
                                                    /*emit_metrics=*/true);
 
   component_sets_parse_progress_ = Progress::kFinished;
-  UmaHistogramTimes(
-      "Cookie.FirstPartySets.InitializationDuration.ReadComponentSets2",
-      construction_timer_.Elapsed());
   MaybeFinishLoading();
 }
 

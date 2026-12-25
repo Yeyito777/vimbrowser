@@ -44,9 +44,6 @@ class CONTENT_EXPORT Status {
   bool IsIOError() const;
   bool IsInvalidArgument() const;
 
-  // Logs the `Type` of `this` to `histogram_name`.
-  void Log(std::string_view histogram_name) const;
-
   // Return a string representation of this status suitable for printing.
   // Returns the string "OK" for success.
   std::string ToString() const;
@@ -56,7 +53,6 @@ class CONTENT_EXPORT Status {
   }
 
   bool IndicatesDiskFull() const;
-  void LogLevelDbStatus(std::string_view histogram_name) const;
 
  private:
   // These values are persisted to logs. Entries should not be renumbered and

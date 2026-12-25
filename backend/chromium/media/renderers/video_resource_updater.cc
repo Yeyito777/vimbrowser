@@ -19,7 +19,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/shared_memory_mapping.h"
 #include "base/memory/unsafe_shared_memory_region.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
@@ -502,9 +501,6 @@ VideoResourceUpdater::~VideoResourceUpdater() {
 
 void VideoResourceUpdater::ObtainFrameResource(
     scoped_refptr<VideoFrame> video_frame) {
-  UMA_HISTOGRAM_ENUMERATION("Media.VideoResourceUpdater.FrameFormat",
-                            video_frame->format(), PIXEL_FORMAT_MAX + 1);
-
   if (video_frame->storage_type() == VideoFrame::STORAGE_OPAQUE &&
       video_frame->format() == VideoPixelFormat::PIXEL_FORMAT_UNKNOWN &&
       video_frame->metadata().tracking_token.has_value()) {

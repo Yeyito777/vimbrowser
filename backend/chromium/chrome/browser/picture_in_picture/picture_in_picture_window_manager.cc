@@ -24,7 +24,6 @@
 #include "components/webapps/isolated_web_apps/scheme.h"
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/checked_math.h"
 #include "base/task/sequenced_task_runner.h"
 #include "chrome/browser/picture_in_picture/picture_in_picture_occlusion_tracker.h"
@@ -123,8 +122,6 @@ PictureInPictureWindowManager::EnterVideoPictureInPicture(
     CreateWindowInternal(web_contents);
   }
 
-  MaybeRecordPictureInPictureChanged(true);
-
   return content::PictureInPictureResult::kSuccess;
 }
 
@@ -146,8 +143,6 @@ bool PictureInPictureWindowManager::ExitPictureInPictureViaWindowUi(
       break;
   }
 
-  MaybeRecordPictureInPictureChanged(false);
-
   return true;
 }
 
@@ -156,8 +151,6 @@ bool PictureInPictureWindowManager::ExitPictureInPicture() {
     CloseWindowInternal();
     return true;
   }
-
-  MaybeRecordPictureInPictureChanged(false);
 
   return false;
 }
@@ -339,12 +332,6 @@ gfx::Rect PictureInPictureWindowManager::CalculateOuterWindowBounds(
     gfx::Size window_size =
         AdjustRequestedSizeIfNecessary(requested_window_size, opener_display);
 
-    if (is_calculating_initial_document_pip_size_) {
-      base::UmaHistogramBoolean(
-          "Media.DocumentPictureInPicture.RequestedLargeInitialSize",
-          requested_window_size != window_size);
-    }
-
     // The pip options are the desired inner size, so we add any non-client size
     // we need to convert to outer size by adding back the margin around the
     // inner area.
@@ -401,8 +388,6 @@ PictureInPictureWindowManager::CalculateInitialPictureInPictureWindowBounds(
     const display::Display& display) {
   opener_display_ = display;
 
-  RecordDocumentPictureInPictureRequestedSizeMetrics(pip_options,
-                                                     opener_display_.value());
   base::AutoReset<bool> auto_reset(&is_calculating_initial_document_pip_size_,
                                    true);
 
@@ -470,8 +455,6 @@ void PictureInPictureWindowManager::CloseWindowInternal() {
   }
 
   opener_display_.reset();
-
-  MaybeRecordPictureInPictureChanged(false);
 }
 
 #if BUILDFLAG(IS_MAC)
@@ -510,7 +493,6 @@ void PictureInPictureWindowManager::OnPictureInPictureWindowShown(
   picture_in_picture_window_ = window;
   if (IsPictureInPictureForceTucked()) {
     picture_in_picture_window_->SetForcedTucking(true);
-    RecordPictureInPictureTucked(PictureInPictureTuckedType::kNewWindowTucked);
   }
 }
 
@@ -542,8 +524,6 @@ void PictureInPictureWindowManager::OnScopedTuckPictureInPictureCreated(
   number_of_existing_scoped_tuck_picture_in_pictures_++;
   if (picture_in_picture_window_) {
     picture_in_picture_window_->SetForcedTucking(true);
-    RecordPictureInPictureTucked(
-        PictureInPictureTuckedType::kExistingWindowTucked);
   }
 }
 
@@ -558,68 +538,6 @@ void PictureInPictureWindowManager::OnScopedTuckPictureInPictureDestroyed(
 
 bool PictureInPictureWindowManager::IsPictureInPictureForceTucked() const {
   return number_of_existing_scoped_tuck_picture_in_pictures_ > 0;
-}
-
-void PictureInPictureWindowManager::
-    RecordDocumentPictureInPictureRequestedSizeMetrics(
-        const blink::mojom::PictureInPictureWindowOptions& pip_options,
-        const display::Display& display) {
-  // Directly record the requested width and height.
-  base::UmaHistogramCounts1000(
-      "Media.DocumentPictureInPicture.RequestedInitialWidth",
-      pip_options.width);
-  base::UmaHistogramCounts1000(
-      "Media.DocumentPictureInPicture.RequestedInitialHeight",
-      pip_options.height);
-
-  // Calculate and record the ratio of requested picture-in-picture size to the
-  // total screen size.
-  gfx::Size requested_size(pip_options.width, pip_options.height);
-  base::CheckedNumeric<int> requested_area = requested_size.GetCheckedArea();
-  base::CheckedNumeric<int> screen_area =
-      display.GetSizeInPixel().GetCheckedArea();
-  if (requested_area.IsValid() && screen_area.IsValid()) {
-    int recorded_percent;
-
-    // We already know `screen_area` is valid, so `ValueOrDie()` should never
-    // die.
-    if (screen_area.ValueOrDie() == base::MakeStrictNum(0)) {
-      // If we have an empty screen area (which should generally not happen in
-      // practice), then record the requested size as 100 percent of the screen
-      // size.
-      recorded_percent = 100;
-    } else {
-      // Otherwise, calculate the actual percentage, and clamp to a value
-      // between 1 and 100 percent.
-      base::CheckedNumeric<int> percent_screen_coverage_requested =
-          (requested_area * 100) / screen_area;
-      recorded_percent = std::min(
-          std::max(percent_screen_coverage_requested.ValueOrDefault(100),
-                   base::MakeStrictNum(1)),
-          base::MakeStrictNum(100));
-    }
-    base::UmaHistogramPercentage(
-        "Media.DocumentPictureInPicture.RequestedSizeToScreenRatio",
-        recorded_percent);
-  }
-}
-
-void PictureInPictureWindowManager::RecordPictureInPictureTucked(
-    PictureInPictureTuckedType type) {
-  base::UmaHistogramEnumeration("Media.PictureInPicture.Tucked", type);
-}
-
-void PictureInPictureWindowManager::MaybeRecordPictureInPictureChanged(
-    bool is_picture_in_picture) {
-  if (!uma_helper_) {
-    uma_helper_ = std::make_unique<PictureInPictureWindowManagerUmaHelper>();
-  }
-
-  uma_helper_->MaybeRecordPictureInPictureChanged(is_picture_in_picture);
-
-  if (!is_picture_in_picture) {
-    uma_helper_.reset();
-  }
 }
 
 PictureInPictureWindowManager::PictureInPictureWindowManager() = default;

@@ -204,8 +204,6 @@ class MIDI_EXPORT MidiManager {
   std::vector<mojom::PortInfo> input_ports_ GUARDED_BY(lock_);
   std::vector<mojom::PortInfo> output_ports_ GUARDED_BY(lock_);
 
-  // Tracks if actual data transmission happens.
-  bool data_sent_ GUARDED_BY(lock_) = false;
   bool data_received_ GUARDED_BY(lock_) = false;
 
   // Protects members above.

@@ -4,9 +4,6 @@
 
 #include "components/no_state_prefetch/common/no_state_prefetch_utils.h"
 
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "url/gurl.h"
@@ -45,14 +42,6 @@ bool IsValidHttpMethod(const std::string& method) {
     }
   }
   return false;
-}
-
-std::string ComposeHistogramName(const std::string& prefix_type,
-                                 const std::string& name) {
-  if (prefix_type.empty()) {
-    return std::string("Prerender.") + name;
-  }
-  return std::string("Prerender.") + prefix_type + std::string("_") + name;
 }
 
 }  // namespace prerender

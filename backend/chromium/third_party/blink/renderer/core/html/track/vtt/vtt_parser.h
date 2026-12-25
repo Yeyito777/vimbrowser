@@ -140,9 +140,6 @@ class VTTParser final : public GarbageCollected<VTTParser> {
   Member<VTTParserClient> client_;
   HeapVector<Member<CSSStyleSheet>> style_sheets_;
   HeapVector<Member<TextTrackCue>> cue_list_;
-
-  // Used for histogram metric logging only.
-  bool contains_style_block_;
 };
 
 }  // namespace blink

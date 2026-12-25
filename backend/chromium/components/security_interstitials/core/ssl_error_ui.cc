@@ -48,20 +48,11 @@ SSLErrorUI::SSLErrorUI(const GURL& request_url,
           !IsMasked(display_options, HARD_OVERRIDE_DISABLED)),
       controller_(controller),
       user_made_decision_(false) {
-  controller_->metrics_helper()->RecordUserDecision(MetricsHelper::SHOW);
-  controller_->metrics_helper()->RecordUserInteraction(
-      MetricsHelper::TOTAL_VISITS);
   ssl_errors::RecordUMAStatistics(soft_override_enabled_, time_triggered_,
                                   request_url, cert_error_, *ssl_info_.cert);
 }
 
 SSLErrorUI::~SSLErrorUI() {
-  // If the page is closing without an explicit decision, record it as not
-  // proceeding.
-  if (!user_made_decision_) {
-    controller_->metrics_helper()->RecordUserDecision(
-        MetricsHelper::DONT_PROCEED);
-  }
   controller_->metrics_helper()->RecordShutdownMetrics();
 }
 
@@ -179,16 +170,12 @@ void SSLErrorUI::PopulateNonOverridableStrings(
 void SSLErrorUI::HandleCommand(SecurityInterstitialCommand command) {
   switch (command) {
     case CMD_DONT_PROCEED: {
-      controller_->metrics_helper()->RecordUserDecision(
-          MetricsHelper::DONT_PROCEED);
       user_made_decision_ = true;
       controller_->GoBack();
       break;
     }
     case CMD_PROCEED: {
       if (hard_override_enabled_) {
-        controller_->metrics_helper()->RecordUserDecision(
-            MetricsHelper::PROCEED);
         controller_->Proceed();
         user_made_decision_ = true;
       }
@@ -203,15 +190,10 @@ void SSLErrorUI::HandleCommand(SecurityInterstitialCommand command) {
       break;
     }
     case CMD_SHOW_MORE_SECTION: {
-      controller_->metrics_helper()->RecordUserInteraction(
-          security_interstitials::MetricsHelper::SHOW_ADVANCED);
       break;
     }
     case CMD_OPEN_HELP_CENTER:
     case CMD_OPEN_HELP_CENTER_IN_NEW_TAB: {
-      controller_->metrics_helper()->RecordUserInteraction(
-          security_interstitials::MetricsHelper::SHOW_LEARN_MORE);
-
       // Add cert error code as a ref to support URL, this is used to expand the
       // right section if the user is redirected to chrome://connection-help.
       GURL::Replacements replacements;
@@ -228,8 +210,6 @@ void SSLErrorUI::HandleCommand(SecurityInterstitialCommand command) {
       break;
     }
     case CMD_RELOAD: {
-      controller_->metrics_helper()->RecordUserInteraction(
-          security_interstitials::MetricsHelper::RELOAD);
       controller_->Reload();
       break;
     }
@@ -245,8 +225,6 @@ void SSLErrorUI::HandleCommand(SecurityInterstitialCommand command) {
     }
     case CMD_SHOW_CERTIFICATE_VIEWER: {
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-      controller_->metrics_helper()->RecordUserInteraction(
-          security_interstitials::MetricsHelper::VIEW_CERTIFICATE);
       controller_->ShowCertificateViewer();
       break;
 #else

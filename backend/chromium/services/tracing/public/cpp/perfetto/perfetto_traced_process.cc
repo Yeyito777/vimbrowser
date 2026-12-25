@@ -6,7 +6,6 @@
 
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/sequenced_task_runner.h"
@@ -159,10 +158,7 @@ void PerfettoTracedProcess::SetupClientLibrary(
   // not reliable.
   init_args.log_message_callback = &OnPerfettoLogMessage;
 
-  base::TimeTicks initialize_start = base::TimeTicks::Now();
   perfetto::Tracing::Initialize(init_args);
-  base::UmaHistogramTimes("Tracing.Init.Perfetto.Initialize",
-                          base::TimeTicks::Now() - initialize_start);
 
   base::TrackEvent::Register();
   // SystemMetricsSampler will be started when enabling

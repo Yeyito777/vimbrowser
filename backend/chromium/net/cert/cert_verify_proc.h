@@ -177,16 +177,6 @@ class NET_EXPORT CertVerifyProc
     scoped_refptr<const RequireCTDelegate> require_ct_delegate;
   };
 
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  enum class NameNormalizationResult {
-    kError = 0,
-    kByteEqual = 1,
-    kNormalized = 2,
-    kChainLengthOne = 3,
-    kMaxValue = kChainLengthOne
-  };
-
 #if !(BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(CHROME_ROOT_STORE_ONLY))
   // Creates and returns a CertVerifyProc that uses the system verifier.
   // |cert_net_fetcher| may not be used, depending on the implementation.
@@ -268,17 +258,6 @@ class NET_EXPORT CertVerifyProc
   virtual ~CertVerifyProc();
 
   CRLSet* crl_set() const { return crl_set_.get(); }
-
-  // Record a histogram of whether Name normalization was used in verifying the
-  // chain. This should only be called for successfully validated chains.
-  static void LogNameNormalizationResult(const std::string& histogram_suffix,
-                                         NameNormalizationResult result);
-
-  // Record a histogram of whether Name normalization was used in verifying the
-  // chain. This should only be called for successfully validated chains.
-  static void LogNameNormalizationMetrics(const std::string& histogram_suffix,
-                                          X509Certificate* verified_cert,
-                                          bool is_issued_by_known_root);
 
  private:
   friend class base::RefCountedThreadSafe<CertVerifyProc>;

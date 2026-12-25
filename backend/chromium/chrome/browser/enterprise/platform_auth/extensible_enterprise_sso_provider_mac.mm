@@ -11,7 +11,6 @@
 #import <vector>
 
 #import "base/functional/callback.h"
-#import "base/metrics/histogram_functions.h"
 #import "base/strings/strcat.h"
 #import "base/strings/sys_string_conversions.h"
 #import "base/task/bind_post_task.h"
@@ -20,6 +19,8 @@
 #import "chrome/browser/enterprise/platform_auth/extensible_enterprise_sso_policy_handler.h"
 #import "chrome/common/pref_names.h"
 #import "base/logging.h"
+#include "base/time/time.h"
+#include "base/values.h"
 #import "components/prefs/pref_service.h"
 #import "net/base/apple/http_response_headers_util.h"
 #import "net/base/apple/url_conversions.h"
@@ -44,25 +45,6 @@ void OnDataFetched(SSOServiceEntraAuthControllerDelegate*) {
                                     "SSOServiceEntraAuthControllerDelegate";
 }
 
-void RecordMetrics(
-    std::unique_ptr<ExtensibleEnterpriseSSOProvider::Metrics> metrics) {
-  // TODO(crbug.com/340868357) Check for known hosts.
-  if (metrics->url_is_supported) {
-    base::UmaHistogramBoolean(
-        "Enterprise.ExtensibleEnterpriseSSO.Supported.Result",
-        metrics->success);
-    base::UmaHistogramTimes(
-        metrics->success
-            ? "Enterprise.ExtensibleEnterpriseSSO.Supported.Success.Duration"
-            : "Enterprise.ExtensibleEnterpriseSSO.Supported.Failure.Duration",
-        metrics->end_time - metrics->start_time);
-  } else {
-    base::UmaHistogramTimes(
-        "Enterprise.ExtensibleEnterpriseSSO.NotSupported.Duration",
-        metrics->end_time - metrics->start_time);
-  }
-}
-
 // Function that takes all the possible idp handlers' results and records
 // metrics about duration, success and returns the headers of the handler that
 // was able to authenticate the request.
@@ -76,7 +58,6 @@ void OnAuthorizationDone(
     headers = result->headers;
   }
   metrics->end_time = base::Time::Now();
-  RecordMetrics(std::move(metrics));
   std::move(callback).Run(std::move(headers));
 }
 
@@ -116,8 +97,6 @@ void ExtensibleEnterpriseSSOProvider::GetData(
   ASAuthorizationSingleSignOnProvider* auth_provider =
       [ASAuthorizationSingleSignOnProvider
           authorizationProviderWithIdentityProviderURL:nativeUrl];
-
-  metrics->url_is_supported = auth_provider.canPerformAuthorization;
 
   if (!auth_provider.canPerformAuthorization) {
     OnAuthorizationDone(std::move(callback), std::move(metrics), nullptr);

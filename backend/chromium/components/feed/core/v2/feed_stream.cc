@@ -17,7 +17,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -685,9 +684,6 @@ void FeedStream::LoadMoreComplete(LoadMoreTask::Result result) {
   if (result.request_schedule)
     SetRequestSchedule(stream.type, *result.request_schedule);
 
-  metrics_reporter_->OnLoadMore(
-      result.stream_type, result.final_status,
-      stream.model ? stream.model->GetContentStats() : ContentStats());
   stream.surface_updater->SetLoadingMore(false);
   std::vector<base::OnceCallback<void(bool)>> moved_callbacks =
       std::move(stream.load_more_complete_callbacks);
@@ -759,7 +755,6 @@ void FeedStream::FetchResource(
 void FeedStream::FetchResourceComplete(
     base::OnceCallback<void(NetworkResponse)> callback,
     FeedNetwork::RawResponse response) {
-  MetricsReporter::OnResourceFetched(response.response_info.status_code);
   NetworkResponse network_response;
   network_response.status_code = response.response_info.status_code;
   network_response.response_bytes = std::move(response.response_bytes);
@@ -1330,9 +1325,6 @@ void FeedStream::ExecuteRefreshTask(RefreshTaskId task_id) {
 }
 
 void FeedStream::BackgroundRefreshComplete(LoadStreamTask::Result result) {
-  metrics_reporter_->OnBackgroundRefresh(result.stream_type,
-                                         result.final_status);
-
   LoadTaskComplete(result);
 
   // Add prefetch images to task queue without waiting to finish
@@ -1658,16 +1650,6 @@ void FeedStream::ReportOtherUserAction(FeedUserActionType action_type) {
   metrics_reporter_->OtherUserAction(action_type);
 }
 
-void FeedStream::ReportInfoCardTrackViewStarted(SurfaceId surface_id,
-                                                int info_card_type) {
-  FeedStreamSurface* surface = FindSurface(surface_id);
-  if (!surface) {
-    return;
-  }
-  metrics_reporter_->OnInfoCardTrackViewStarted(surface->GetStreamType(),
-                                                info_card_type);
-}
-
 void FeedStream::ReportInfoCardViewed(SurfaceId surface_id,
                                       int info_card_type,
                                       int minimum_view_interval_seconds) {
@@ -1675,7 +1657,6 @@ void FeedStream::ReportInfoCardViewed(SurfaceId surface_id,
   if (!surface) {
     return;
   }
-  metrics_reporter_->OnInfoCardViewed(surface->GetStreamType(), info_card_type);
   info_card_tracker_.OnViewed(info_card_type, minimum_view_interval_seconds);
 }
 
@@ -1685,8 +1666,6 @@ void FeedStream::ReportInfoCardClicked(SurfaceId surface_id,
   if (!surface) {
     return;
   }
-  metrics_reporter_->OnInfoCardClicked(surface->GetStreamType(),
-                                       info_card_type);
   info_card_tracker_.OnClicked(info_card_type);
 }
 
@@ -1696,8 +1675,6 @@ void FeedStream::ReportInfoCardDismissedExplicitly(SurfaceId surface_id,
   if (!surface) {
     return;
   }
-  metrics_reporter_->OnInfoCardDismissedExplicitly(surface->GetStreamType(),
-                                                   info_card_type);
   info_card_tracker_.OnDismissed(info_card_type);
 }
 
@@ -1706,8 +1683,6 @@ void FeedStream::ResetInfoCardStates(SurfaceId surface_id, int info_card_type) {
   if (!surface) {
     return;
   }
-  metrics_reporter_->OnInfoCardStateReset(surface->GetStreamType(),
-                                          info_card_type);
   info_card_tracker_.ResetState(info_card_type);
 }
 
@@ -1810,53 +1785,10 @@ void FeedStream::CheckDuplicatedContentsOnRefresh() {
 
   // Check and report the content duplication.
   if (!stream.content_ids.IsEmpty()) {
-    base::flat_set<uint32_t> most_recent_content_hashes(
-        most_recent_viewed_content_hashes.begin(),
-        most_recent_viewed_content_hashes.end());
-    bool is_duplicated_at_pos_1 = false;
-    bool is_duplicated_at_pos_2 = false;
-    bool is_duplicated_at_pos_3 = false;
-    int duplicate_count_for_top_10 = 0;
-    int duplicate_count_for_all = 0;
-    int total_count = 0;
-    int pos = 0;
     for (const feedstore::StreamContentHashList& hash_list :
          stream.content_ids.original_hashes()) {
       if (hash_list.hashes_size() == 0)
         continue;
-
-      // For position specific metrics, only the first item is checked for
-      // duplication if there are more than one items in a row, like carousel,
-      // collection or 2-column.
-      if (pos < 10 &&
-          most_recent_content_hashes.contains(hash_list.hashes(0))) {
-        duplicate_count_for_top_10++;
-        if (pos == 0) {
-          is_duplicated_at_pos_1 = true;
-        } else if (pos == 1) {
-          is_duplicated_at_pos_2 = true;
-        } else if (pos == 2) {
-          is_duplicated_at_pos_3 = true;
-        }
-      }
-
-      for (uint32_t hash : hash_list.hashes()) {
-        total_count++;
-        if (most_recent_content_hashes.contains(hash)) {
-          duplicate_count_for_all++;
-        }
-      }
-
-      pos++;
-    }
-
-    // Don't report the duplication metrics for the first time.
-    if (most_recent_viewed_content_hashes.size() > 0 && total_count > 0) {
-      metrics_reporter_->ReportContentDuplication(
-          is_duplicated_at_pos_1, is_duplicated_at_pos_2,
-          is_duplicated_at_pos_3,
-          static_cast<int>(duplicate_count_for_top_10 * 10),
-          static_cast<int>(100 * duplicate_count_for_all / total_count));
     }
   }
 

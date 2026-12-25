@@ -138,15 +138,6 @@ class NET_EXPORT ProxyChain {
 
   std::string ToDebugString() const;
 
-  // Returns a string suffix for histogram names.
-  //
-  // The format is "Direct" for direct connections, or the scheme of the proxy
-  // for proxy connections. For example, "HTTPS" or "SOCKS5".
-  //
-  // This format should not be changed without updating the metrics that use
-  // this.
-  std::string GetHistogramSuffix() const;
-
  private:
   // Returns true if this chain is direct or a single valid proxy server.
   bool IsValidInternal() const;

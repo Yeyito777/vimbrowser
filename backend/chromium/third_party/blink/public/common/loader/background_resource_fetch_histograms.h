@@ -6,12 +6,6 @@
 #define THIRD_PARTY_BLINK_PUBLIC_COMMON_LOADER_BACKGROUND_RESOURCE_FETCH_HISTOGRAMS_H_
 
 namespace blink {
-
-// Following histogram name and the values are in the blink/public because
-// they are used in the browser tests under content/.
-static constexpr char kBackgroundResourceFetchSupportStatusHistogramName[] =
-    "Blink.ResourceRequest.BackgroundResourceFetchSupportStatus";
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 enum class BackgroundResourceFetchSupportStatus {

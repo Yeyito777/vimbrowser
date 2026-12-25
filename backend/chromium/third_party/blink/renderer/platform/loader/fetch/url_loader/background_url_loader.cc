@@ -11,7 +11,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/checked_math.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
@@ -650,8 +649,6 @@ bool BackgroundURLLoader::CanHandleRequest(
   CHECK(IsMainThread());
   auto result =
       CanHandleRequestInternal(request, options, is_prefech_only_document);
-  base::UmaHistogramEnumeration(
-      kBackgroundResourceFetchSupportStatusHistogramName, result);
   return result == BackgroundResourceFetchSupportStatus::kSupported;
 }
 

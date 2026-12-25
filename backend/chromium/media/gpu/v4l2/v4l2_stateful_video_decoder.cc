@@ -19,7 +19,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/posix/eintr_wrapper.h"
 #include "base/task/bind_post_task.h"
@@ -929,9 +928,6 @@ void V4L2StatefulVideoDecoder::TryAndDequeueCAPTUREQueueBuffers() {
     const int64_t flat_timespec =
         TimeValToTimeDelta(dequeued_buffer->GetTimeStamp()).InMilliseconds();
     if (encoding_timestamps_.contains(flat_timespec)) {
-      UMA_HISTOGRAM_TIMES(
-          "Media.PlatformVideoDecoding.Decode",
-          base::TimeTicks::Now() - encoding_timestamps_[flat_timespec]);
       encoding_timestamps_.erase(flat_timespec);
     }
 

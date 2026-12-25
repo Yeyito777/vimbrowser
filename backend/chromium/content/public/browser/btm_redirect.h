@@ -58,10 +58,6 @@ struct CONTENT_EXPORT BtmRedirectChain {
   // trimmed from the front of the in-progress redirect chain.
   const bool is_partial_chain;
   const bool are_3pcs_generally_enabled;
-
-  // These properties aren't known at the time of creation, and are filled in
-  // later:
-  std::optional<BtmCookieMode> cookie_mode;
 };
 
 // Properties of one URL within a redirect chain.

@@ -94,8 +94,6 @@ class DnsHTTPAttempt : public DnsAttempt, public URLRequest::Delegate {
   base::WeakPtr<ResolveContext> resolve_context_;
   scoped_refptr<DnsSession> session_;
 
-  const bool is_probe_;
-
   scoped_refptr<GrowableIOBuffer> buffer_;
   std::unique_ptr<DnsQuery> query_;
   CompletionOnceCallback callback_;

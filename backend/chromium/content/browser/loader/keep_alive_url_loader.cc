@@ -11,11 +11,7 @@
 #include "base/check_is_test.h"
 #include "base/functional/bind.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_base.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
-#include "base/strings/strcat.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/typed_macros.h"
 #include "base/unguessable_token.h"
@@ -56,18 +52,6 @@ constexpr size_t kMaxRetryCount = 10;
 constexpr base::TimeDelta kMinRetryDelta = base::Milliseconds(500);
 constexpr double kMinRetryBackoffFactor = 1.0;
 constexpr base::TimeDelta kMaxRetryAge = base::Days(1);
-
-// Very simple ThreadChecker to use as a static variable. Used because using
-// `base::ThreadChecker` directly is not permitted and the static keyword cannot
-// be applied to THREAD_CHECKER. When not under DCHECK this class will be empty
-// and do nothing.
-class WrappedThreadChecker {
- public:
-  void Check() { DCHECK_CALLED_ON_VALID_THREAD(thread_checker); }
-
- private:
-  THREAD_CHECKER(thread_checker);
-};
 
 constexpr net::NetworkTrafficAnnotationTag kKeepAliveRetryAnnotationTag =
     net::DefineNetworkTrafficAnnotation("keepalive_fetch_retry", R"(
@@ -131,24 +115,6 @@ constexpr net::NetworkTrafficAnnotationTag kKeepAliveRetryAnnotationTag =
 // Defaults to 30s, the same as pre-migration's timeout.
 constexpr base::TimeDelta kDisconnectedKeepAliveURLLoaderTimeout =
     base::Seconds(30);
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// Must remain in sync with FetchLaterBrowserMetricType in
-// tools/metrics/histograms/enums.xml.
-enum class FetchLaterBrowserMetricType {
-  kAbortedByInitiator = 0,
-  kStartedAfterInitiatorDisconnected = 1,
-  kStartedByInitiator = 2,
-  kCancelledAfterTimeLimit = 3,
-  kStartedWhenShutdown = 4,
-  kMaxValue = kStartedWhenShutdown,
-};
-
-void LogFetchLaterMetric(const FetchLaterBrowserMetricType& type) {
-  base::UmaHistogramEnumeration("FetchLater.Browser.Metrics", type);
-}
 
 // A ContentSecurityPolicy context for KeepAliveURLLoader.
 class KeepAliveURLLoaderCSPContext final : public network::CSPContext {
@@ -428,11 +394,6 @@ KeepAliveURLLoader::KeepAliveURLLoader(
                     perfetto::Track(request_id_), "url", last_url_);
 
   original_resource_request_ = resource_request_;
-
-  LogFetchKeepAliveRequestMetric("Total");
-  if (IsFetchLater()) {
-    base::UmaHistogramBoolean("FetchLater.Browser.Total", true);
-  }
 }
 
 void KeepAliveURLLoader::Start() {
@@ -448,13 +409,7 @@ void KeepAliveURLLoader::StartInternal(bool is_retry) {
     first_request_start_time_ = base::TimeTicks::Now();
   }
 
-  LogFetchKeepAliveRequestMetric(is_retry ? "Retried" : "Started");
   if (IsFetchLater()) {
-    if (is_retry) {
-      base::UmaHistogramBoolean("FetchLater.Browser.Total.Retried", true);
-    } else {
-      base::UmaHistogramBoolean("FetchLater.Browser.Total.Started", true);
-    }
     // Logs to DevTools only if the initiator is still alive.
     if (RenderFrameHostImpl* rfh = GetInitiator(); rfh) {
       devtools_instrumentation::OnFetchKeepAliveRequestWillBeSent(
@@ -647,7 +602,6 @@ void KeepAliveURLLoader::OnReceiveResponse(
   TRACE_EVENT("loading", "KeepAliveURLLoader::OnReceiveResponse", "request_id",
               request_id_, "url", last_url_);
 
-  LogFetchKeepAliveRequestMetric("Succeeded");
   if (IsFetchLater()) {
     // Logs to DevTools only if the initiator is still alive.
     if (auto* rfh = GetInitiator(); rfh) {
@@ -718,9 +672,6 @@ void KeepAliveURLLoader::OnComplete(
   }
 
   if (completion_status.error_code != net::OK) {
-    // If the request succeeds, it should've been logged in `OnReceiveResponse`.
-    LogFetchKeepAliveRequestMetric("Failed");
-
     if (RetryOrDelayErrorIfNeeded(
             completion_status,
             base::BindOnce(&KeepAliveURLLoader::OnCompleteInternal,
@@ -1136,11 +1087,6 @@ void KeepAliveURLLoader::CancelWithStatus(
     retry_state_ = RetryState::kRetryFailed;
   }
 
-  if (!stored_url_load_->completion_status.has_value()) {
-    // Only logs if there is no error logged by `OnComplete()` yet.
-    LogFetchKeepAliveRequestMetric("Failed");
-  }
-
   if (RetryOrDelayErrorIfNeeded(
           status, base::BindOnce(&KeepAliveURLLoader::CancelWithStatusInternal,
                                  // `this` owns `max_age_handler_timer_`.
@@ -1210,8 +1156,6 @@ void KeepAliveURLLoader::OnURLLoaderDisconnected() {
 
   if (!IsStarted()) {
     // May be the last chance to start a deferred loader.
-    LogFetchLaterMetric(
-        FetchLaterBrowserMetricType::kStartedAfterInitiatorDisconnected);
     Start();
   }
   // For other types of keepalive requests, this loader does not care about
@@ -1240,18 +1184,12 @@ void KeepAliveURLLoader::OnDisconnectedLoaderTimerFired() {
     return;
   }
 
-  if (IsFetchLater()) {
-    LogFetchLaterMetric(FetchLaterBrowserMetricType::kCancelledAfterTimeLimit);
-  }
   DeleteSelf();
 }
 
 void KeepAliveURLLoader::Shutdown() {
-  base::UmaHistogramBoolean(
-      "FetchKeepAlive.Requests2.Shutdown.IsStarted.Browser", IsStarted());
   if (!IsStarted()) {
     CHECK(IsFetchLater());
-    LogFetchLaterMetric(FetchLaterBrowserMetricType::kStartedWhenShutdown);
     // At this point, browser is shutting down, and renderer termination has not
     // reached browser. It is the last chance to start loading the request from
     // here.
@@ -1268,7 +1206,6 @@ void KeepAliveURLLoader::SendNow() {
     mojo::ReportBadMessage("Unexpected call to KeepAliveURLLoader::SendNow()");
     return;
   }
-  LogFetchLaterMetric(FetchLaterBrowserMetricType::kStartedByInitiator);
   if (!IsStarted()) {
     Start();
   }
@@ -1279,104 +1216,12 @@ void KeepAliveURLLoader::Cancel() {
     mojo::ReportBadMessage("Unexpected call to KeepAliveURLLoader::Cancel()");
     return;
   }
-  LogFetchLaterMetric(FetchLaterBrowserMetricType::kAbortedByInitiator);
   DeleteSelf();
 }
 
 void KeepAliveURLLoader::DeleteSelf() {
   CHECK(on_delete_callback_);
   std::move(on_delete_callback_).Run();
-}
-
-void KeepAliveURLLoader::LogFetchKeepAliveRequestMetric(
-    std::string_view request_state_name) {
-  if (IsFetchLater()) {
-    return;
-  }
-
-  auto resource_type =
-      static_cast<blink::mojom::ResourceType>(resource_request_.resource_type);
-  FetchKeepAliveRequestMetricType sample_type;
-  // See also blink::PopulateResourceRequest().
-  switch (resource_type) {
-    case blink::mojom::ResourceType::kXhr:
-      sample_type = FetchKeepAliveRequestMetricType::kFetch;
-      break;
-    // Includes BEACON/PING/ATTRIBUTION_SRC types
-    case blink::mojom::ResourceType::kPing:
-      sample_type = FetchKeepAliveRequestMetricType::kPing;
-      break;
-    case blink::mojom::ResourceType::kCspReport:
-      sample_type = FetchKeepAliveRequestMetricType::kReporting;
-      break;
-    case blink::mojom::ResourceType::kImage:
-      sample_type = FetchKeepAliveRequestMetricType::kBackgroundFetchIcon;
-      break;
-    case blink::mojom::ResourceType::kMainFrame:
-    case blink::mojom::ResourceType::kSubFrame:
-    case blink::mojom::ResourceType::kStylesheet:
-    case blink::mojom::ResourceType::kScript:
-    case blink::mojom::ResourceType::kFontResource:
-    case blink::mojom::ResourceType::kSubResource:
-    case blink::mojom::ResourceType::kObject:
-    case blink::mojom::ResourceType::kMedia:
-    case blink::mojom::ResourceType::kWorker:
-    case blink::mojom::ResourceType::kSharedWorker:
-    case blink::mojom::ResourceType::kPrefetch:
-    case blink::mojom::ResourceType::kFavicon:
-    case blink::mojom::ResourceType::kServiceWorker:
-    case blink::mojom::ResourceType::kPluginResource:
-    case blink::mojom::ResourceType::kNavigationPreloadMainFrame:
-    case blink::mojom::ResourceType::kNavigationPreloadSubFrame:
-    case blink::mojom::ResourceType::kJson:
-      NOTREACHED();
-  }
-
-  CHECK(request_state_name == "Total" || request_state_name == "Started" ||
-        request_state_name == "Retried" || request_state_name == "Succeeded" ||
-        request_state_name == "Failed");
-
-  const std::string histogram_name = base::StrCat(
-      {"FetchKeepAlive.Requests2.", request_state_name, ".Browser"});
-
-  // Keep a local cache of resolved histograms to
-  // avoid contention on the global lock that is taken by histogram functions.
-  static base::NoDestructor<
-      absl::flat_hash_map<std::string, base::HistogramBase*>>
-      histograms;
-
-  // Verify that `histograms` is not read/modified by more than one thread.
-  // Since it's static it will be used by any code that calls into the
-  // function.
-  static WrappedThreadChecker* thread_checker = new WrappedThreadChecker;
-  thread_checker->Check();
-
-  auto it = histograms->find(histogram_name);
-  if (it != histograms->end()) {
-    it->second->Add(static_cast<int32_t>(sample_type));
-  } else {
-    // TODO(crbug.com/424432184): This is messy and leaks information from
-    // LinearHistogram. If the experiment succeeds implement
-    // GetUmaHistogramEnumerationFactory before cleaning up the flag.
-    int32_t max_value =
-        static_cast<int32_t>(FetchKeepAliveRequestMetricType::kMaxValue);
-    base::HistogramBase* histo = base::LinearHistogram::FactoryGet(
-        histogram_name, /*minimum=*/1,
-        /*maximum=*/max_value + 1,
-        /*bucket_count=*/max_value + 2,
-        base::HistogramBase::kUmaTargetedHistogramFlag);
-    histo->Add(static_cast<int32_t>(sample_type));
-
-    (*histograms)[histogram_name] = histo;
-  }
-
-  if (bool is_context_detached = !GetInitiator();
-      request_state_name == "Started" || request_state_name == "Succeeded") {
-    base::UmaHistogramBoolean(
-        base::StrCat({"FetchKeepAlive.Requests2.", request_state_name,
-                      ".IsContextDetached.Browser"}),
-        is_context_detached);
-  }
 }
 
 }  // namespace content

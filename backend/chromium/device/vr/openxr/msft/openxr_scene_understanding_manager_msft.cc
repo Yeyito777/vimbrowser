@@ -12,7 +12,6 @@
 #include <vector>
 
 #include "base/containers/flat_set.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/numerics/math_constants.h"
 #include "device/vr/openxr/openxr_api_wrapper.h"
@@ -99,8 +98,6 @@ void OpenXrSceneUnderstandingManagerMsftFactory::CheckAndUpdateEnabledState(
   }
 
   bool enabled = !supported_features_.empty();
-  UMA_HISTOGRAM_BOOLEAN("XR.OpenXR.SceneUnderstandingMSFTAvailability",
-                        enabled);
   SetEnabled(enabled);
 }
 

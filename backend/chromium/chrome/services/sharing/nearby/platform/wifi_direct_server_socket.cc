@@ -4,7 +4,6 @@
 
 #include "chrome/services/sharing/nearby/platform/wifi_direct_server_socket.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/threading/thread_restrictions.h"
 #include "chrome/services/sharing/nearby/platform/wifi_direct_socket.h"
 #include "net/socket/tcp_client_socket.h"
@@ -49,11 +48,6 @@ int WifiDirectServerSocket::GetPort() const {
 std::unique_ptr<api::WifiDirectSocket> WifiDirectServerSocket::Accept() {
   // Ensure that the socket has not been closed.
   if (!tcp_server_socket_) {
-    base::UmaHistogramBoolean(
-        "Nearby.Connections.WifiDirect.ServerSocket.Accept.Result", false);
-    base::UmaHistogramEnumeration(
-        "Nearby.Connections.WifiDirect.ServerSocket.Accept.Error",
-        WifiDirectServerSocketError::kSocketClosed);
     return nullptr;
   }
 
@@ -67,8 +61,6 @@ std::unique_ptr<api::WifiDirectSocket> WifiDirectServerSocket::Accept() {
                      &accepted_address, &accepted_socket, &success));
   pending_accept_event_.Wait();
 
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.WifiDirect.ServerSocket.Accept.Result", success);
   if (!success) {
     return nullptr;
   }
@@ -119,18 +111,12 @@ void WifiDirectServerSocket::DoAccept(
     // turn trigger this callback. It is important to check the firewall hole
     // availability before checking the socket availability, otherwise this
     // error state will never trigger.
-    base::UmaHistogramEnumeration(
-        "Nearby.Connections.WifiDirect.ServerSocket.Accept.Error",
-        WifiDirectServerSocketError::kFirewallHoleDisconnected);
     pending_accept_event_.Signal();
     return;
   }
 
   // Ensure that the socket has not been closed.
   if (!tcp_server_socket_) {
-    base::UmaHistogramEnumeration(
-        "Nearby.Connections.WifiDirect.ServerSocket.Accept.Error",
-        WifiDirectServerSocketError::kSocketClosed);
     pending_accept_event_.Signal();
     return;
   }
@@ -156,11 +142,6 @@ void WifiDirectServerSocket::OnAccept(bool* did_succeed, int result) {
   }
 
   *did_succeed = (result == net::OK);
-  if (!did_succeed) {
-    base::UmaHistogramEnumeration(
-        "Nearby.Connections.WifiDirect.ServerSocket.Accept.Error",
-        WifiDirectServerSocketError::kSocketFailure);
-  }
   pending_accept_event_.Signal();
 }
 

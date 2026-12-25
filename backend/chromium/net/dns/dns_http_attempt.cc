@@ -60,7 +60,6 @@ DnsHTTPAttempt::DnsHTTPAttempt(base::WeakPtr<ResolveContext> resolve_context,
                                RequestPriority request_priority_,
                                bool is_probe)
     : DnsAttempt(doh_server_index),
-      is_probe_(is_probe),
       query_(std::move(query)),
       net_log_(NetLogWithSource::Make(NetLog::Get(),
                                       NetLogSourceType::DNS_OVER_HTTPS)) {
@@ -329,17 +328,6 @@ void DnsHTTPAttempt::ResponseCompleted(int net_error) {
   request_.reset();
 
   int rv = CompleteResponse(net_error);
-  // Skip DoH probe requests here since those are most likely to incur the cost
-  // of establishing the encrypted tunnel to the DoH server and also don't have
-  // an impact on page load time. Also ignore requests that aren't made in
-  // automatic secure DNS mode because for this metric we want to measure
-  // performance for users with the default setting.
-  if (!is_probe_ && resolve_context_ && session_ &&
-      session_->config().secure_dns_mode == SecureDnsMode::kAutomatic) {
-    resolve_context_->RecordDohSessionStatus(
-        server_index(), attempt_info, base::TimeTicks::Now() - start_time_, rv,
-        session_.get());
-  }
   session_.reset();
   std::move(callback_).Run(rv);
 }

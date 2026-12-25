@@ -911,8 +911,6 @@ void FilePathWatcherImpl::CancelAndRunCallbackOnExceededLimit(
 
   // Fires the error callback. `this` may be deleted as a result of this call.
   callback.Run(FilePathWatcher::ChangeInfo(), target_, /*error=*/true);
-
-  RecordCallbackErrorUma(WatchWithChangeInfoResult::kInotifyWatchLimitExceeded);
 }
 
 bool FilePathWatcherImpl::WouldExceedWatchLimit() const {
@@ -988,14 +986,10 @@ bool FilePathWatcherImpl::WatchWithChangeInfo(
   UpdateInotifyCountHighWaterMark();
 
   if (!UpdateWatches()) {
-    RecordWatchWithChangeInfoResultUma(
-        WatchWithChangeInfoResult::kInotifyWatchLimitExceeded);
     CancelImpl();
     // Note `callback` is not invoked since false is returned.
     return false;
   }
-
-  RecordWatchWithChangeInfoResultUma(WatchWithChangeInfoResult::kSuccess);
 
   return true;
 }
@@ -1036,8 +1030,6 @@ void FilePathWatcherImpl::CancelImpl() {
   watches_.clear();
   target_.clear();
   RemoveRecursiveWatches();
-
-  RecordInotifyWatchCountUma(inotify_count_high_water_mark_);
 }
 
 bool FilePathWatcherImpl::UpdateWatches() {

@@ -112,10 +112,6 @@ void NoStatePrefetchURLLoaderThrottle::WillStartRequest(
       this, &NoStatePrefetchURLLoaderThrottle::OnTimedOut);
 }
 
-const char* NoStatePrefetchURLLoaderThrottle::NameForLoggingWillStartRequest() {
-  return "NoStatePrefetchThrottle";
-}
-
 void NoStatePrefetchURLLoaderThrottle::WillRedirectRequest(
     net::RedirectInfo* redirect_info,
     const network::mojom::URLResponseHead& response_head,

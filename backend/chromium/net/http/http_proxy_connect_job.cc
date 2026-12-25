@@ -12,8 +12,6 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "base/values.h"
@@ -314,7 +312,6 @@ int HttpProxyConnectJob::DoLoop(int result) {
 }
 
 int HttpProxyConnectJob::DoBeginConnect() {
-  connect_start_time_ = base::TimeTicks::Now();
   ResetTimer(
       AlternateNestedConnectionTimeout(*params_, network_quality_estimator()));
   next_state_ = STATE_TRANSPORT_CONNECT;
@@ -353,11 +350,6 @@ int HttpProxyConnectJob::DoTransportConnectComplete(int result) {
   resolve_error_info_ = nested_connect_job_->GetResolveErrorInfo();
   ProxyServer::Scheme scheme = GetProxyServerScheme();
   if (result != OK) {
-    EmitConnectLatency(NextProto::kProtoUnknown,
-                       params_->proxy_server().scheme(),
-                       HttpConnectResult::kError,
-                       base::TimeTicks::Now() - connect_start_time_);
-
     if (IsCertificateError(result)) {
       DCHECK_EQ(ProxyServer::SCHEME_HTTPS, scheme);
       // TODO(rch): allow the user to deal with proxy cert errors in the
@@ -377,9 +369,6 @@ int HttpProxyConnectJob::DoTransportConnectComplete(int result) {
   }
 
   NextProto next_proto = nested_connect_job_->socket()->GetNegotiatedProtocol();
-  EmitConnectLatency(next_proto, params_->proxy_server().scheme(),
-                     HttpConnectResult::kSuccess,
-                     base::TimeTicks::Now() - connect_start_time_);
   has_established_connection_ = true;
 
   if (!params_->tunnel()) {
@@ -586,15 +575,6 @@ void HttpProxyConnectJob::ChangePriorityInternal(RequestPriority priority) {
   }
 }
 
-void HttpProxyConnectJob::OnTimedOutInternal() {
-  if (next_state_ == STATE_TRANSPORT_CONNECT_COMPLETE) {
-    EmitConnectLatency(NextProto::kProtoUnknown,
-                       params_->proxy_server().scheme(),
-                       HttpConnectResult::kTimedOut,
-                       base::TimeTicks::Now() - connect_start_time_);
-  }
-}
-
 void HttpProxyConnectJob::OnAuthChallenge() {
   // Stop timer while potentially waiting for user input.
   ResetTimer(base::TimeDelta());
@@ -623,61 +603,6 @@ SpdySessionKey HttpProxyConnectJob::CreateSpdySessionKey() const {
       ProxyChain::Direct(), SessionUsage::kProxy,
       params_->network_anonymization_key(), params_->secure_dns_policy(),
       /*disable_cert_verification_network_fetches=*/true);
-}
-
-// static
-void HttpProxyConnectJob::EmitConnectLatency(NextProto http_version,
-                                             ProxyServer::Scheme scheme,
-                                             HttpConnectResult result,
-                                             base::TimeDelta latency) {
-  std::string_view http_version_piece;
-  switch (http_version) {
-    case NextProto::kProtoUnknown:
-    // fall through to assume Http1
-    case NextProto::kProtoHTTP11:
-      http_version_piece = "Http1";
-      break;
-    case NextProto::kProtoHTTP2:
-      http_version_piece = "Http2";
-      break;
-    default:
-      NOTREACHED();
-  }
-
-  std::string_view scheme_piece;
-  switch (scheme) {
-    case ProxyServer::SCHEME_HTTP:
-      scheme_piece = "Http";
-      break;
-    case ProxyServer::SCHEME_HTTPS:
-      scheme_piece = "Https";
-      break;
-    case ProxyServer::SCHEME_INVALID:
-    case ProxyServer::SCHEME_SOCKS4:
-    case ProxyServer::SCHEME_SOCKS5:
-    default:
-      NOTREACHED();
-  }
-
-  std::string_view result_piece;
-  switch (result) {
-    case HttpConnectResult::kSuccess:
-      result_piece = "Success";
-      break;
-    case HttpConnectResult::kError:
-      result_piece = "Error";
-      break;
-    case HttpConnectResult::kTimedOut:
-      result_piece = "TimedOut";
-      break;
-    default:
-      NOTREACHED();
-  }
-
-  std::string histogram =
-      base::StrCat({"Net.HttpProxy.ConnectLatency.", http_version_piece, ".",
-                    scheme_piece, ".", result_piece});
-  base::UmaHistogramMediumTimes(histogram, latency);
 }
 
 }  // namespace net

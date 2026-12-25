@@ -30,7 +30,6 @@ class MediaControlDownloadButtonElement final
   void Trace(Visitor*) const override;
 
  protected:
-  const char* GetNameForHistograms() const final;
 
  private:
   void DefaultEventHandler(Event&) final;

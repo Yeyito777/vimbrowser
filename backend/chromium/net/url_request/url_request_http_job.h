@@ -87,24 +87,6 @@ class NET_EXPORT_PRIVATE URLRequestHttpJob : public URLRequestJob {
 
   enum CompletionCause { ABORTED, FINISHED };
 
-  // Used to indicate which kind of cookies are sent on which kind of requests,
-  // for use in histograms. A (non)secure set cookie means that the cookie was
-  // originally set by a (non)secure url. A (non)secure request means that the
-  // request url is (non)secure. An unset cookie scheme means that the cookie's
-  // source scheme was marked as "Unset" and thus cannot be compared  with the
-  // request.
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  enum class CookieRequestScheme {
-    kUnsetCookieScheme = 0,
-    kNonsecureSetNonsecureRequest,
-    kSecureSetSecureRequest,
-    kNonsecureSetSecureRequest,
-    kSecureSetNonsecureRequest,
-
-    kMaxValue = kSecureSetNonsecureRequest  // Keep as the last value.
-  };
-
   typedef base::RefCountedData<bool> SharedBoolean;
 
   // Shadows URLRequestJob's version of this method so we can grab cookies.
@@ -191,7 +173,6 @@ class NET_EXPORT_PRIVATE URLRequestHttpJob : public URLRequestJob {
   void MaybeStartTransactionInternal(int result);
   void StartTransactionInternal();
 
-  void RecordCompletionHistograms(CompletionCause reason);
   void DoneWithRequest(CompletionCause reason);
 
   // Callback functions for Cookie Monster
@@ -229,10 +210,6 @@ class NET_EXPORT_PRIVATE URLRequestHttpJob : public URLRequestJob {
   // even if this method returns true.
   bool ShouldAddCookieHeader() const;
 
-  // Returns true if we should log how many partitioned cookies are included
-  // in a request.
-  bool ShouldRecordPartitionedCookieUsage() const;
-
   RequestPriority priority_ = DEFAULT_PRIORITY;
 
   HttpRequestInfo request_info_;
@@ -263,7 +240,6 @@ class NET_EXPORT_PRIVATE URLRequestHttpJob : public URLRequestJob {
   bool done_ = false;
 
   // The start time for the job, ignoring re-starts.
-  base::TimeTicks start_time_;
 
   // When the transaction finished reading the request headers.
   base::TimeTicks receive_headers_end_;

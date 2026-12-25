@@ -5,7 +5,6 @@
 #include "content/browser/media/cdm_storage_manager.h"
 
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/task/thread_pool.h"
 #include "base/types/pass_key.h"
@@ -18,22 +17,9 @@ namespace content {
 
 namespace {
 
-const char kUmaPrefix[] = "Media.EME.CdmStorageManager.";
-
 const char kGetSizeForFileError[] = "GetSizeForFileError.";
 const char kGetSizeForStorageKeyError[] = "GetSizeForStorageKeyError.";
 const char kGetSizeForTimeFrameError[] = "GetSizeForTimeFrameError.";
-const char kWriteFileError[] = "WriteFileError.";
-const char kReadFileError[] = "ReadFileError.";
-const char kDatabaseOpenErrorNoPeriod[] = "DatabaseOpenError";
-const char kDatabaseOpenError[] = "DatabaseOpenError.";
-const char kDatabaseSizeName[] = "CurrentDatabaseUsageKB.";
-
-constexpr uint64_t kBytesPerKB = 1024;
-constexpr int kMinDatabaseSizeKB = 0;
-// Used for histogram reporting, the max size of the database we expect in KB.
-constexpr uint64_t kMaxDatabaseSizeKB = 512000 * 10;
-constexpr int kSizeKBBuckets = 1000;
 
 // Creates a task runner suitable for running SQLite database operations.
 scoped_refptr<base::SequencedTaskRunner> CreateDatabaseTaskRunner() {
@@ -68,14 +54,12 @@ void CdmStorageManager::Open(const std::string& file_name,
 
   if (file_name.empty()) {
     DVLOG(1) << "No file specified.";
-    ReportDatabaseOpenError(CdmStorageOpenError::kNoFileSpecified);
     std::move(callback).Run(Status::kFailure, mojo::NullAssociatedRemote());
     return;
   }
 
   if (!CdmFileImpl::IsValidName(file_name)) {
     DVLOG(1) << "Invalid name of file.";
-    ReportDatabaseOpenError(CdmStorageOpenError::kInvalidFileName);
     std::move(callback).Run(Status::kFailure, mojo::NullAssociatedRemote());
     return;
   }
@@ -226,7 +210,6 @@ void CdmStorageManager::DidOpenFile(const blink::StorageKey& storage_key,
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   if (error != CdmStorageOpenError::kOk) {
-    ReportDatabaseOpenError(error);
     std::move(callback).Run(Status::kFailure, mojo::NullAssociatedRemote());
     return;
   }
@@ -253,10 +236,6 @@ void CdmStorageManager::DidReadFile(
     std::optional<std::vector<uint8_t>> data) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  base::UmaHistogramBoolean(
-      GetCdmStorageManagerHistogramName(kReadFileError, in_memory()),
-      !data.has_value());
-
   if (!database_size_reported_) {
     db_.AsyncCall(&CdmStorageDatabase::GetDatabaseSize)
         .Then(base::BindOnce(&CdmStorageManager::DidGetDatabaseSize,
@@ -271,10 +250,6 @@ void CdmStorageManager::DidWriteFile(base::OnceCallback<void(bool)> callback,
                                      bool success) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  base::UmaHistogramBoolean(
-      GetCdmStorageManagerHistogramName(kWriteFileError, in_memory()),
-      !success);
-
   std::move(callback).Run(success);
 }
 
@@ -283,30 +258,10 @@ void CdmStorageManager::DidGetSize(base::OnceCallback<void(uint64_t)> callback,
                                    std::optional<uint64_t> size) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  base::UmaHistogramBoolean(
-      GetCdmStorageManagerHistogramName(operation, in_memory()),
-      !size.has_value());
-
   std::move(callback).Run(size.value_or(0));
 }
 
 void CdmStorageManager::DidGetDatabaseSize(const uint64_t size) {
-  // One time report DatabaseSize.
-  base::UmaHistogramCustomCounts(
-      GetCdmStorageManagerHistogramName(kDatabaseSizeName, in_memory()),
-      size / kBytesPerKB, kMinDatabaseSizeKB, kMaxDatabaseSizeKB,
-      kSizeKBBuckets);
-}
-
-void CdmStorageManager::ReportDatabaseOpenError(CdmStorageOpenError error) {
-  // General Errors without distinguishing incognito or not.
-  base::UmaHistogramEnumeration(
-      std::string{kUmaPrefix} + std::string{kDatabaseOpenErrorNoPeriod}, error);
-
-  // Histogram split by incognito and non-incognito.
-  base::UmaHistogramEnumeration(
-      GetCdmStorageManagerHistogramName(kDatabaseOpenError, in_memory()),
-      error);
 }
 
 }  // namespace content

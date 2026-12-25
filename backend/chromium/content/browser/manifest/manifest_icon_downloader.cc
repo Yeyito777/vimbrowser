@@ -11,7 +11,6 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -28,12 +27,6 @@ namespace {
 const SkBitmap& MeasureMetrics(const GURL& icon_url,
                                const SkBitmap& bitmap,
                                ManifestIconDownloader::Result icon_result) {
-  base::UmaHistogramEnumeration("WebApp.ManifestIconDownloader.Result",
-                                icon_result);
-  if (icon_url.SchemeIs(content::kChromeUIScheme)) {
-    base::UmaHistogramEnumeration(
-        "WebApp.ManifestIconDownloader.ChromeUrl.Result", icon_result);
-  }
   return bitmap;
 }
 

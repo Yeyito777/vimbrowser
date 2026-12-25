@@ -69,8 +69,6 @@ class PLATFORM_EXPORT ParkableImageManager
 
   Statistics ComputeStatistics() const EXCLUSIVE_LOCKS_REQUIRED(lock_);
 
-  void RecordStatisticsAfter5Minutes() const LOCKS_EXCLUDED(lock_);
-
   void MoveImage(ParkableImageImpl* image,
                  HashSet<ParkableImageImpl*>* from,
                  HashSet<ParkableImageImpl*>* to)
@@ -118,7 +116,6 @@ class PLATFORM_EXPORT ParkableImageManager
   HashSet<ParkableImageImpl*> on_disk_images_ GUARDED_BY(lock_);
 
   bool has_pending_parking_task_ GUARDED_BY(lock_) = false;
-  bool has_posted_accounting_task_ GUARDED_BY(lock_) = false;
 
   base::TimeDelta total_disk_read_time_ GUARDED_BY(lock_) = base::TimeDelta();
   base::TimeDelta total_disk_write_time_ GUARDED_BY(lock_) = base::TimeDelta();

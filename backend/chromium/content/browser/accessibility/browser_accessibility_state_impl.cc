@@ -15,8 +15,6 @@
 #include "base/debug/crash_logging.h"
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"
@@ -229,9 +227,6 @@ BrowserAccessibilityStateImpl::BrowserAccessibilityStateImpl()
   // checks elsewhere, thereby simplifying other logic.
   forced_accessibility_mode_ = CreateScopedModeForProcess(initial_mode);
 
-  UMA_HISTOGRAM_BOOLEAN("Accessibility.ManuallyEnabled",
-                        !initial_mode.is_mode_off());
-
   SetAXModeChangeAllowed(!disallow_changes);
 }
 
@@ -331,7 +326,6 @@ void BrowserAccessibilityStateImpl::OnActionFromAssistiveTech() {
 }
 
 void BrowserAccessibilityStateImpl::OnPageNavigationComplete() {
-  ++num_page_navs_before_first_use_;
   has_recently_checked_for_screen_reader_ = false;
 }
 
@@ -416,18 +410,11 @@ void BrowserAccessibilityStateImpl::ApplyAccessibilityModeToWebContents(
 // scopers targeting the process changes.
 void BrowserAccessibilityStateImpl::OnModeChanged(ui::AXMode old_mode,
                                                   ui::AXMode new_mode) {
-  ui::RecordAccessibilityModeHistograms(ui::AXHistogramPrefix::kNone, new_mode,
-                                        old_mode);
-
   // Track the time since start-up before the kWebContents mode was enabled,
   // ensuring we record this value only one time.
   if (!has_enabled_accessibility_in_session_ &&
       new_mode.has_mode(ui::AXMode::kWebContents)) {
     has_enabled_accessibility_in_session_ = true;
-    UMA_HISTOGRAM_LONG_TIMES_100("Accessibility.EngineUse.TimeUntilStart",
-                                 first_use_timer_.Elapsed());
-    UMA_HISTOGRAM_COUNTS_10000("Accessibility.EngineUse.PageNavsUntilStart",
-                               num_page_navs_before_first_use_);
   }
 
   RefreshAssistiveTechIfNecessary(new_mode);

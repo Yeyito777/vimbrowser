@@ -4,16 +4,10 @@
 
 #include "chrome/browser/ui/cocoa/confirm_quit.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "chrome/common/pref_names.h"
 #include "components/prefs/pref_registry_simple.h"
 
 namespace confirm_quit {
-
-void RecordHistogram(ConfirmQuitMetric sample) {
-  UMA_HISTOGRAM_ENUMERATION("OSX.ConfirmToQuit", sample, kSampleCount);
-}
-
 void RegisterLocalState(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(prefs::kConfirmToQuitEnabled, true);
 }

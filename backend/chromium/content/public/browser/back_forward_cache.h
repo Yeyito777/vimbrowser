@@ -143,7 +143,6 @@ class CONTENT_EXPORT BackForwardCache {
     kEmbedder = 3,
   };
   typedef uint16_t DisabledReasonType;
-  static const uint16_t kDisabledReasonTypeBits = 16;
 
   // Represents a reason to disable back-forward cache, given by a |source|.
   // |context| is arbitrary context that will be preserved and passed through,

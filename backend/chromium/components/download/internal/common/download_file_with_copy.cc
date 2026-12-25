@@ -11,7 +11,6 @@
 #include "components/download/database/download_db_conversions.h"
 #include "components/download/database/download_db_entry.h"
 #include "components/download/public/common/download_destination_observer.h"
-#include "components/download/public/common/download_stats.h"
 #include "components/download/public/common/download_utils.h"
 #include "crypto/secure_hash.h"
 

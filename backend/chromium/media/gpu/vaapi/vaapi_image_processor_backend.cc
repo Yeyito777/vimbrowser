@@ -11,7 +11,6 @@
 #include "base/functional/callback.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/stl_util.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
@@ -166,9 +165,7 @@ void VaapiImageProcessorBackend::ProcessFrame(
   if (!vaapi_wrapper_) {
     auto vaapi_wrapper =
         VaapiWrapper::Create(
-            VaapiWrapper::kVideoProcess, VAProfileNone,
-            base::BindRepeating(&ReportVaapiErrorToUMA,
-                                "Media.VaapiImageProcessorBackend.VAAPIError"))
+            VaapiWrapper::kVideoProcess, VAProfileNone)
             .value_or(nullptr);
     if (!vaapi_wrapper) {
       VLOGF(1) << "Failed to create VaapiWrapper";

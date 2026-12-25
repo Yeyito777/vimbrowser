@@ -9,7 +9,6 @@
 
 #include "base/check.h"
 #include "base/debug/crash_logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/synchronization/lock.h"
 #include "base/trace_event/trace_event.h"
@@ -72,12 +71,8 @@ bool DumpWithoutCrashing(const base::Location& location,
                             location.line_number());
 
     (*dump_without_crashing_function_)();
-    base::UmaHistogramEnumeration("Stability.DumpWithoutCrashingStatus",
-                                  DumpWithoutCrashingStatus::kUploaded);
     return true;
   }
-  base::UmaHistogramEnumeration("Stability.DumpWithoutCrashingStatus",
-                                DumpWithoutCrashingStatus::kThrottled);
   return false;
 }
 

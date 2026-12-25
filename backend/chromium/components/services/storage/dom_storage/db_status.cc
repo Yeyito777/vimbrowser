@@ -6,9 +6,6 @@
 
 #include <string>
 
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
-
 namespace storage {
 
 DbStatus::DbStatus() : type_(Type::kOk), msg_("OK") {}
@@ -75,9 +72,6 @@ std::string DbStatus::ToString() const {
 }
 
 void DbStatus::Log(std::string_view histogram_base, bool in_memory) const {
-  base::UmaHistogramEnumeration(
-      base::StrCat({histogram_base, in_memory ? ".InMemory" : ".OnDisk"}),
-      type_);
 }
 
 }  // namespace storage

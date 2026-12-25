@@ -7,13 +7,11 @@
 #include "base/files/file_util.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/not_fatal_until.h"
 #include "base/notreached.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "load_cdm_uma_helper.h"
 
 
 #if BUILDFLAG(ENABLE_CDM_HOST_VERIFICATION)
@@ -34,8 +32,6 @@ namespace {
 
 static CdmModule* g_cdm_module = nullptr;
 
-// UMA report prefix
-const char kUmaPrefix[] = "Media.EME.Cdm";
 
 #if BUILDFLAG(ENABLE_CDM_HOST_VERIFICATION)
 void InitCdmHostVerification(
@@ -48,9 +44,6 @@ void InitCdmHostVerification(
   cdm_host_files.Initialize(cdm_path, cdm_host_file_paths);
 
   auto status = cdm_host_files.InitVerification(cdm_library);
-
-  UMA_HISTOGRAM_ENUMERATION("Media.EME.CdmHostVerificationStatus", status,
-                            CdmHostFiles::Status::kStatusCount);
 }
 #endif  // BUILDFLAG(ENABLE_CDM_HOST_VERIFICATION)
 
@@ -108,21 +101,12 @@ bool CdmModule::Initialize(const base::FilePath& cdm_path) {
   cdm_path_ = cdm_path;
 
   // Load the CDM.
-  base::TimeTicks start = base::TimeTicks::Now();
   library_ = base::ScopedNativeLibrary(cdm_path);
-  base::TimeDelta load_time = base::TimeTicks::Now() - start;
   if (!library_.is_valid()) {
     LOG(ERROR) << "CDM at " << cdm_path.value() << " could not be loaded.";
     LOG(ERROR) << "Error: " << library_.GetError()->ToString();
-    ReportLoadResult(kUmaPrefix, base::PathExists(cdm_path)
-                                     ? CdmLoadResult::kLoadFailed
-                                     : CdmLoadResult::kFileMissing);
-    ReportLoadErrorCode(kUmaPrefix, library_.GetError());
     return false;
   }
-
-  // Only report load time for success loads.
-  ReportLoadTime(kUmaPrefix, load_time);
 
   // Get function pointers.
   // TODO(xhwang): Define function names in macros to avoid typo errors.
@@ -143,7 +127,6 @@ bool CdmModule::Initialize(const base::FilePath& cdm_path) {
     create_cdm_func_ = nullptr;
     get_cdm_version_func_ = nullptr;
     library_.reset();
-    ReportLoadResult(kUmaPrefix, CdmLoadResult::kEntryPointMissing);
     return false;
   }
 
@@ -156,7 +139,6 @@ bool CdmModule::Initialize(const base::FilePath& cdm_path) {
   InitCdmHostVerification(library_.get(), cdm_path_, cdm_host_file_paths);
 #endif  // BUILDFLAG(ENABLE_CDM_HOST_VERIFICATION)
 
-  ReportLoadResult(kUmaPrefix, CdmLoadResult::kLoadSuccess);
   return true;
 }
 

@@ -139,10 +139,6 @@ void SessionEnding() {
   // Write important data first.
   g_browser_process->EndSession();
 
-  // Emit the shutdown metric for the end-session case. The process will exit
-  // after this point.
-  browser_shutdown::RecordShutdownMetrics();
-
 
   // On Windows 7 and later, the system will consider the process ripe for
   // termination as soon as it hides or destroys its windows. Since any

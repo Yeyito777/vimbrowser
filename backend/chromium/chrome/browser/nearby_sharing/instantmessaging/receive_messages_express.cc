@@ -9,7 +9,6 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "base/strings/stringprintf.h"
 #include "chrome/browser/nearby_sharing/instantmessaging/constants.h"
@@ -78,32 +77,6 @@ std::optional<ash::nearby::NearbyHttpStatus> HttpStatusFromUrlLoader(
 
   return ash::nearby::NearbyHttpStatus(loader->NetError(),
                                        loader->ResponseInfo());
-}
-
-void LogReceiveResult(
-    bool success,
-    const std::optional<ash::nearby::NearbyHttpStatus>& http_status,
-    const std::string& request_id) {
-  std::stringstream ss;
-  ss << "Instant messaging receive express "
-     << (success ? "succeeded" : "failed") << " for request " << request_id;
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.InstantMessaging.ReceiveExpress.Result", success);
-  if (http_status) {
-    ss << " HTTP status: " << *http_status;
-    if (!success) {
-      base::UmaHistogramSparse(
-          "Nearby.Connections.InstantMessaging.ReceiveExpress.Result."
-          "FailureReason",
-          http_status->GetResultCodeForMetrics());
-    }
-  }
-
-  if (success) {
-    CD_LOG(INFO, Feature::NS) << ss.str();
-  } else {
-    CD_LOG(ERROR, Feature::NS) << ss.str();
-  }
 }
 
 }  // namespace
@@ -194,10 +167,6 @@ void ReceiveMessagesExpress::DoStartReceivingMessages(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(url_loader_ == nullptr);
 
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.InstantMessaging.ReceiveExpress."
-      "OAuthTokenFetchResult",
-      !oauth_token.empty());
   if (oauth_token.empty()) {
     FailSessionAndDestruct("Auth token fetch failed");
     // |this| may be destroyed here.
@@ -310,7 +279,6 @@ void ReceiveMessagesExpress::OnComplete(bool success) {
       << url_loader_->NetError();
 
   if (start_receiving_messages_callback_) {
-    LogReceiveResult(success, http_status, request_id_);
     // If we have not called start_receiving_messages_callback_ yet, we
     // consider that a failure and need to complete the mojo call with a
     // failure.
@@ -334,8 +302,6 @@ void ReceiveMessagesExpress::OnFastPathReady() {
   CD_LOG(VERBOSE, Feature::NS) << __func__;
   fast_path_ready_timeout_timer_.Stop();
   if (start_receiving_messages_callback_) {
-    LogReceiveResult(/*success=*/true, /*http_status=*/std::nullopt,
-                     request_id_);
     std::move(start_receiving_messages_callback_)
         .Run(true, std::move(self_pending_remote_));
   }

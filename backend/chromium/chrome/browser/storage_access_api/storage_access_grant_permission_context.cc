@@ -12,7 +12,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/time/time.h"
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
@@ -137,12 +136,6 @@ RequestOutcome RequestOutcomeFromPrompt(PermissionDecision decision,
   }
 }
 
-void RecordOutcomeSample(RequestOutcome outcome,
-                         const net::SchemefulSite& requesting_site) {
-  base::UmaHistogramEnumeration("API.StorageAccess.RequestOutcome", outcome);
-
-}
-
 content_settings::ContentSettingConstraints ComputeConstraints(
     RequestOutcome outcome,
     base::Time now) {
@@ -221,7 +214,6 @@ FederatedIdentityPermissionContext* IsAutograntViaFedCmAllowed(
     return nullptr;
   }
 
-  RecordOutcomeSample(RequestOutcome::kAllowedByFedCM, requesting_site);
   return fedcm_context;
 }
 
@@ -286,11 +278,6 @@ void StorageAccessGrantPermissionContext::DecidePermission(
       rfh->IsSandboxed(
           network::mojom::WebSandboxFlags::kStorageAccessByUserActivation) ||
       rfh->GetStorageKey().ForbidsUnpartitionedStorageAccess()) {
-    // No need to log anything here, since well-behaved renderers have already
-    // done these checks and have logged to the console. This block is to handle
-    // compromised renderers.
-    RecordOutcomeSample(RequestOutcome::kDeniedByPrerequisites,
-                        requesting_site);
     mojo::ReportBadMessage(
         "requestStorageAccess: Must not be called by an iframe "
         "with an opaque origin, credentialless iframe, or sandboxed iframe");
@@ -310,8 +297,6 @@ void StorageAccessGrantPermissionContext::DecidePermission(
       ContentSettingsType::COOKIES);
 
   if (setting == CONTENT_SETTING_BLOCK) {
-    RecordOutcomeSample(RequestOutcome::kDeniedByCookieSettings,
-                        requesting_site);
     std::move(callback).Run(content::PermissionResult(
         blink::mojom::PermissionStatus::DENIED,
         content::PermissionStatusSource::UNSPECIFIED));
@@ -327,8 +312,6 @@ void StorageAccessGrantPermissionContext::DecidePermission(
   if (overrides.Has(net::CookieSettingOverride::kStorageAccessGrantEligible) ||
       overrides.Has(
           net::CookieSettingOverride::kStorageAccessGrantEligibleViaHeader)) {
-    RecordOutcomeSample(RequestOutcome::kReusedPreviousDecision,
-                        requesting_site);
     // The caller already has the `kStorageAccessGrantEligible` or
     // `kStorageAccessGrantEligibleViaHeader` override, which suggests they've
     // already requested permission. This code is reachable in same-site or
@@ -345,8 +328,6 @@ void StorageAccessGrantPermissionContext::DecidePermission(
           request_data->requesting_origin, net::SiteForCookies(),
           embedding_origin, overrides,
           rfh->GetStorageKey().ToCookiePartitionKey())) {
-    RecordOutcomeSample(RequestOutcome::kAllowedByCookieSettings,
-                        requesting_site);
     std::move(callback).Run(content::PermissionResult(
         blink::mojom::PermissionStatus::GRANTED,
         content::PermissionStatusSource::UNSPECIFIED));
@@ -358,7 +339,6 @@ void StorageAccessGrantPermissionContext::DecidePermission(
   // Return early without prompting users if the requesting frame is same-site
   // with the top-level frame.
   if (requesting_site == embedding_site) {
-    RecordOutcomeSample(RequestOutcome::kAllowedBySameSite, requesting_site);
     std::move(callback).Run(content::PermissionResult(
         blink::mojom::PermissionStatus::GRANTED,
         content::PermissionStatusSource::UNSPECIFIED));
@@ -408,8 +388,6 @@ void StorageAccessGrantPermissionContext::DecidePermission(
     rfh->AddMessageToConsole(
         blink::mojom::ConsoleMessageLevel::kError,
         "requestStorageAccess: Must be handling a user gesture to use.");
-    RecordOutcomeSample(RequestOutcome::kDeniedByPrerequisites,
-                        requesting_site);
     std::move(callback).Run(content::PermissionResult(
         blink::mojom::PermissionStatus::DENIED,
         content::PermissionStatusSource::UNSPECIFIED));
@@ -505,8 +483,6 @@ void StorageAccessGrantPermissionContext::OnCheckedUserInteractionHeuristic(
   if (!rfh) {
     // After async steps, the RenderFrameHost is not guaranteed to still be
     // alive.
-    RecordOutcomeSample(RequestOutcome::kDeniedAborted,
-                        net::SchemefulSite(request_data->requesting_origin));
     std::move(callback).Run(content::PermissionResult(
         blink::mojom::PermissionStatus::DENIED,
         content::PermissionStatusSource::UNSPECIFIED));
@@ -621,9 +597,6 @@ void StorageAccessGrantPermissionContext::NotifyPermissionSetInternal(
     RequestOutcome outcome) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
 
-  RecordOutcomeSample(outcome,
-                      net::SchemefulSite(request_data.requesting_origin));
-
   const bool permission_allowed = (decision == PermissionDecision::kAllow);
   UpdateTabContext(request_data, permission_allowed);
 
@@ -691,10 +664,6 @@ void StorageAccessGrantPermissionContext::NotifyPermissionSetInternal(
   // results return early, in practice this means that an implicit result at
   // this point means a grant was generated.
   CHECK(IsUserDecidedPersistableOutcome(outcome) || permission_allowed);
-  if (permission_allowed) {
-    base::UmaHistogramBoolean("API.StorageAccess.GrantIsImplicit",
-                              !IsUserDecidedPersistableOutcome(outcome));
-  }
   HostContentSettingsMap* settings_map =
       HostContentSettingsMapFactory::GetForProfile(browser_context());
   CHECK(settings_map);

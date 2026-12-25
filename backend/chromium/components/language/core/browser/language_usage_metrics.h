@@ -20,20 +20,6 @@ class LanguageUsageMetrics {
   LanguageUsageMetrics(const LanguageUsageMetrics&) = delete;
   LanguageUsageMetrics& operator=(const LanguageUsageMetrics&) = delete;
 
-  // Records accept languages as a UMA histogram. |accept_languages| is a
-  // case-insensitive comma-separated list of languages/locales of either xx,
-  // xx-YY, or xx_YY format where xx is iso-639 language code and YY is iso-3166
-  // country code. Country code is ignored. That is, xx and XX-YY are considered
-  // identical and recorded once.
-  static void RecordAcceptLanguages(std::string_view accept_languages);
-
-  // Records detected page language history as a UMA histogram.
-  // |UrlLanguageHistogram| is a mapping of page language to frequency. Country
-  // codes are ignored for page language. Each language is counted once
-  // regardless of frequency. Languages with a frequency below 0.05 are ignored.
-  static void RecordPageLanguages(
-      const language::UrlLanguageHistogram& language_counts);
-
   // Maps |locale| to a hash value in the "LanguageName" enum.
   // Deprecated - please use the enum "LocaleCodeBCP47" which maps the full
   // locale including country variant to a base::HashMetricName value.

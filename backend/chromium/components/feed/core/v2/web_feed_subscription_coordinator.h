@@ -264,7 +264,6 @@ class WebFeedSubscriptionCoordinator : public WebFeedSubscriptions {
       on_refresh_recommended_feeds_;
   bool fetching_recommended_web_feeds_ = false;
   bool fetching_subscribed_web_feeds_ = false;
-  bool fetching_subscribed_web_feeds_because_stale_ = false;
 
   raw_ptr<HooksForTesting> hooks_for_testing_ = nullptr;
 

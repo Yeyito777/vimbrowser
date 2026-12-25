@@ -9,7 +9,6 @@
 
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "components/apdu/apdu_response.h"
@@ -23,11 +22,6 @@
 #include "device/fido/u2f_command_constructor.h"
 
 namespace device {
-
-void LogU2fSignOperationResult(U2fSignOperationResult result) {
-  base::UmaHistogramEnumeration("WebAuthentication.U2fSignOperation", result);
-}
-
 U2fSignOperation::U2fSignOperation(FidoDevice* device,
                                    const CtapGetAssertionRequest& request,
                                    DeviceResponseCallback callback)
@@ -52,9 +46,6 @@ void U2fSignOperation::Start() {
 }
 
 void U2fSignOperation::Cancel() {
-  LogU2fSignOperationResult(
-      failed_and_retried_ ? U2fSignOperationResult::kLowLevelErrorThenCancelled
-                          : U2fSignOperationResult::kCancelled);
   canceled_ = true;
 }
 
@@ -91,7 +82,6 @@ void U2fSignOperation::OnSignResponseReceived(
     }
   } else {
     FIDO_LOG(ERROR) << "U2F device responded with empty response";
-    failed_and_retried_ = true;
     base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
         FROM_HERE,
         base::BindOnce(&U2fSignOperation::WinkAndTrySign,
@@ -120,10 +110,6 @@ void U2fSignOperation::OnSignResponseReceived(
               key_handle(), device()->DeviceTransport());
       if (!sign_response) {
         FIDO_LOG(ERROR) << "Failed to generate valid U2F signature";
-        LogU2fSignOperationResult(
-            failed_and_retried_
-                ? U2fSignOperationResult::kLowLevelErrorThenFatalError
-                : U2fSignOperationResult::kFatalError);
         std::move(callback())
             .Run(CtapDeviceResponseCode::kCtap2ErrOther, std::nullopt);
         return;
@@ -132,10 +118,6 @@ void U2fSignOperation::OnSignResponseReceived(
       FIDO_LOG(DEBUG)
           << "Received successful U2F sign response from authenticator: "
           << base::HexEncode(apdu_response->data());
-      LogU2fSignOperationResult(
-          failed_and_retried_
-              ? U2fSignOperationResult::kLowLevelErrorThenSuccess
-              : U2fSignOperationResult::kSuccess);
       std::move(callback())
           .Run(CtapDeviceResponseCode::kSuccess, std::move(sign_response));
       break;
@@ -173,10 +155,6 @@ void U2fSignOperation::OnSignResponseReceived(
     default:
       // Some sort of failure occurred. Abandon this device and move on.
       FIDO_LOG(ERROR) << "U2F device has unknown failure. Dropping device.";
-      LogU2fSignOperationResult(
-          failed_and_retried_
-              ? U2fSignOperationResult::kLowLevelErrorThenFatalError
-              : U2fSignOperationResult::kFatalError);
       std::move(callback())
           .Run(CtapDeviceResponseCode::kCtap2ErrOther, std::nullopt);
       return;
@@ -212,10 +190,6 @@ void U2fSignOperation::OnEnrollmentResponseReceived(
 
   switch (result) {
     case apdu::ApduResponse::Status::SW_NO_ERROR:
-      LogU2fSignOperationResult(
-          failed_and_retried_
-              ? U2fSignOperationResult::kLowLevelErrorThenNoCredentials
-              : U2fSignOperationResult::kNoCredentials);
       std::move(callback())
           .Run(CtapDeviceResponseCode::kCtap2ErrNoCredentials, std::nullopt);
       break;
@@ -231,10 +205,6 @@ void U2fSignOperation::OnEnrollmentResponseReceived(
 
     default:
       // Some sort of failure occurred. Abandon this device and move on.
-      LogU2fSignOperationResult(
-          failed_and_retried_
-              ? U2fSignOperationResult::kLowLevelErrorThenFatalError
-              : U2fSignOperationResult::kFatalError);
       std::move(callback())
           .Run(CtapDeviceResponseCode::kCtap2ErrOther, std::nullopt);
       return;

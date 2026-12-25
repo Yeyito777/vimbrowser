@@ -6,7 +6,6 @@
 
 #include <utility>
 
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/time/time.h"
@@ -33,20 +32,6 @@ AudioGlitchInfo AudioGlitchInfo::SingleBoundedSystemGlitch(
     const base::TimeDelta duration,
     const Direction direction) {
   CHECK(duration.is_positive());
-  switch (direction) {
-    case Direction::kRender:
-      UMA_HISTOGRAM_LONG_TIMES("Media.Audio.Render.SystemGlitchDuration",
-                               duration);
-      break;
-    case Direction::kCapture:
-      UMA_HISTOGRAM_LONG_TIMES("Media.Audio.Capture.SystemGlitchDuration",
-                               duration);
-      break;
-    case Direction::kLoopback:
-      UMA_HISTOGRAM_LONG_TIMES("Media.Audio.Loopback.SystemGlitchDuration",
-                               duration);
-      break;
-  }
   return AudioGlitchInfo{
       .duration = std::clamp(duration, base::Seconds(0), base::Seconds(1)),
       .count = 1};

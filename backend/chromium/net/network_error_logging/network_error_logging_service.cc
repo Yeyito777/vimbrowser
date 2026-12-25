@@ -15,8 +15,6 @@
 #include "base/json/json_reader.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/rand_util.h"
 #include "base/time/clock.h"
@@ -154,13 +152,6 @@ bool IsHttpError(const NetworkErrorLoggingService::RequestDetails& request) {
   return request.status_code >= 400 && request.status_code < 600;
 }
 
-void RecordSignedExchangeRequestOutcome(
-    NetworkErrorLoggingService::RequestOutcome outcome) {
-  UMA_HISTOGRAM_ENUMERATION(
-      NetworkErrorLoggingService::kSignedExchangeRequestOutcomeHistogram,
-      outcome);
-}
-
 class NetworkErrorLoggingServiceImpl : public NetworkErrorLoggingService {
  public:
   explicit NetworkErrorLoggingServiceImpl(PersistentNelStore* store)
@@ -215,13 +206,9 @@ class NetworkErrorLoggingServiceImpl : public NetworkErrorLoggingService {
 
   void QueueSignedExchangeReport(SignedExchangeReportDetails details) override {
     if (!reporting_service_) {
-      RecordSignedExchangeRequestOutcome(
-          RequestOutcome::kDiscardedNoReportingService);
       return;
     }
     if (!details.outer_url.SchemeIsCryptographic()) {
-      RecordSignedExchangeRequestOutcome(
-          RequestOutcome::kDiscardedInsecureOrigin);
       return;
     }
 
@@ -364,13 +351,6 @@ class NetworkErrorLoggingServiceImpl : public NetworkErrorLoggingService {
 
     if (!initialized_) {
       task_backlog_.push_back(std::move(task));
-      // TODO(crbug.com/450428442): Remove this UMA after we investigate OOM.
-      // Sample with a 0.001 probability to reduce metrics overhead.
-      if (sampler_.ShouldSample(0.001)) {
-        base::UmaHistogramCounts1000(
-            "Net.NetworkErrorLoggingService.TaskBacklogSize",
-            task_backlog_.size());
-      }
       return;
     }
 
@@ -524,16 +504,12 @@ class NetworkErrorLoggingServiceImpl : public NetworkErrorLoggingService {
     const NelPolicy* policy =
         FindPolicyForReport(details.network_anonymization_key, report_origin);
     if (!policy) {
-      RecordSignedExchangeRequestOutcome(
-          RequestOutcome::kDiscardedNoOriginPolicy);
       return;
     }
 
     MarkPolicyUsed(policy, request_received_time);
 
     if (IsMismatchingSubdomainReport(*policy, report_origin)) {
-      RecordSignedExchangeRequestOutcome(
-          RequestOutcome::kDiscardedNonDNSSubdomainReport);
       return;
     }
     // Don't send the report when the IP addresses of the server and the policy
@@ -543,16 +519,11 @@ class NetworkErrorLoggingServiceImpl : public NetworkErrorLoggingService {
     // set the NEL policy for the signed exchange response, and the IP address
     // has changed due to DNS round robin.
     if (details.server_ip_address != policy->received_ip_address) {
-      RecordSignedExchangeRequestOutcome(
-          RequestOutcome::kDiscardedIPAddressMismatch);
       return;
     }
     const std::optional<double> sampling_fraction =
         SampleAndReturnFraction(*policy, details.success);
     if (!sampling_fraction.has_value()) {
-      RecordSignedExchangeRequestOutcome(
-          details.success ? RequestOutcome::kDiscardedUnsampledSuccess
-                          : RequestOutcome::kDiscardedUnsampledFailure);
       return;
     }
 
@@ -563,7 +534,6 @@ class NetworkErrorLoggingServiceImpl : public NetworkErrorLoggingService {
         details.user_agent, policy->report_to, kReportType,
         CreateSignedExchangeReportBody(details, sampling_fraction.value()),
         0 /* depth */, ReportingTargetType::kDeveloper);
-    RecordSignedExchangeRequestOutcome(RequestOutcome::kQueued);
   }
 
   void DoRemoveBrowsingData(
@@ -989,10 +959,6 @@ NetworkErrorLoggingService::SignedExchangeReportDetails::
 const char NetworkErrorLoggingService::kHeaderName[] = "NEL";
 
 const char NetworkErrorLoggingService::kReportType[] = "network-error";
-
-const char
-    NetworkErrorLoggingService::kSignedExchangeRequestOutcomeHistogram[] =
-        "Net.NetworkErrorLogging.SignedExchangeRequestOutcome";
 
 // Allow NEL reports on regular requests, plus NEL reports on Reporting uploads
 // containing only regular requests, but do not allow NEL reports on Reporting

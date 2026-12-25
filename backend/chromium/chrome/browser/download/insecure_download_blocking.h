@@ -10,55 +10,6 @@
 #include "chrome/browser/profiles/profile.h"
 #include "components/download/public/common/download_item.h"
 
-// Each download is recorded with two histograms.
-// This histogram always summarizes the type of download. See
-// InsecureDownloadSecurityStatus.
-inline constexpr char kInsecureDownloadHistogramName[] =
-    "Download.InsecureBlocking.Totals";
-// Base name (prefix) for histogram recording the file extension of the
-// download. One histogram is recorded per download. See
-// InsecureDownloadExtensions for file extensions recorded.
-inline constexpr char kInsecureDownloadExtensionHistogramBase[] =
-    "Download.InsecureBlocking.Extensions";
-// Interfixes for histogram names.
-inline constexpr char kInsecureDownloadExtensionInitiatorUnknown[] =
-    "InitiatorUnknown";
-inline constexpr char kInsecureDownloadExtensionInitiatorSecure[] =
-    "InitiatorKnownSecure";
-inline constexpr char kInsecureDownloadExtensionInitiatorInsecure[] =
-    "InitiatorKnownInsecure";
-inline constexpr char kInsecureDownloadExtensionInitiatorInferredSecure[] =
-    "InitiatorInferredSecure";
-inline constexpr char kInsecureDownloadExtensionInitiatorInferredInsecure[] =
-    "InitiatorInferredInsecure";
-inline constexpr char kInsecureDownloadExtensionInitiatorInsecureNonUnique[] =
-    "InitiatorInsecureNonUnique";
-// Suffixes for histogram names.
-inline constexpr char kInsecureDownloadHistogramTargetSecure[] =
-    "DownloadSecure";
-inline constexpr char kInsecureDownloadHistogramTargetInsecure[] =
-    "DownloadInsecure";
-
-// These values are logged to UMA. Entries should not be renumbered and numeric
-// values should never be reused.  Please keep in sync with
-// "InsecureDownloadSecurityStatus" in src/tools/metrics/histograms/enums.xml.
-enum class InsecureDownloadSecurityStatus {
-  kInitiatorUnknownFileSecure = 0,
-  kInitiatorUnknownFileInsecure = 1,
-  kInitiatorSecureFileSecure = 2,
-  kInitiatorSecureFileInsecure = 3,
-  kInitiatorInsecureFileSecure = 4,
-  kInitiatorInsecureFileInsecure = 5,
-  kInitiatorInferredSecureFileSecure = 6,
-  kInitiatorInferredSecureFileInsecure = 7,
-  kInitiatorInferredInsecureFileSecure = 8,
-  kInitiatorInferredInsecureFileInsecure = 9,
-  kDownloadIgnored = 10,
-  kInitiatorInsecureNonUniqueFileSecure = 11,
-  kInitiatorInsecureNonUniqueFileInsecure = 12,
-  kMaxValue = kInitiatorInsecureNonUniqueFileInsecure,
-};
-
 // These values are logged to UMA. Entries should not be renumbered and numeric
 // values should never be reused.  Please keep in sync with
 // "InsecureDownloadExtensions" in src/tools/metrics/histograms/enums.xml.
@@ -198,18 +149,6 @@ static const ExtensionMapping kExtensionsToEnum[] = {
     {"warn_for_testing", InsecureDownloadExtensions::kTest},
     {"dont_warn_for_testing", InsecureDownloadExtensions::kTest},
 };
-
-// Convenience function to assemble a histogram name for download blocking.
-// |initiator| is one of kInsecureDownloadExtensionInitiator* above.
-// |download| is one of kInsecureDownloadHistogramTarget* above.
-inline std::string GetDLBlockingHistogramName(const std::string& initiator,
-                                              const std::string& download) {
-  return std::string(kInsecureDownloadExtensionHistogramBase)
-      .append(".")
-      .append(initiator)
-      .append(".")
-      .append(download);
-}
 
 // Returns the correct insecure download blocking behavior for the given
 // |item| saved to |path|.  Controlled by kTreatUnsafeDownloadsAsActive.

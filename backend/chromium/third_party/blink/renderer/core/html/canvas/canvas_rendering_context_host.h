@@ -54,8 +54,6 @@ class CORE_EXPORT CanvasRenderingContextHost
   CanvasRenderingContextHost(HostType host_type, const gfx::Size& size);
   void Trace(Visitor* visitor) const override;
 
-  void RecordCanvasSizeToUMA();
-
   virtual void DetachContext() = 0;
 
   virtual void DidDraw(const SkIRect& rect) = 0;
@@ -157,7 +155,6 @@ class CORE_EXPORT CanvasRenderingContextHost
 
  private:
 
-  bool did_record_canvas_size_to_uma_ = false;
   HostType host_type_ = HostType::kNone;
   RasterModeHint preferred_2d_raster_mode_ = RasterModeHint::kPreferCPU;
 

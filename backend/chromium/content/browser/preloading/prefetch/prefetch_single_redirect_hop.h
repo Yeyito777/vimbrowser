@@ -131,7 +131,6 @@ class CONTENT_EXPORT PrefetchSingleRedirectHop final {
   // when the cookies are read from the isolated network context and are about
   // to be written to the default network context.
   std::optional<base::TimeTicks> cookie_copy_start_time_;
-  std::optional<base::TimeTicks> cookie_read_end_and_write_start_time_;
 
   // A callback that runs once |cookie_copy_status_| is set to |kCompleted|.
   base::OnceClosure on_cookie_copy_complete_callback_;

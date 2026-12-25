@@ -32,15 +32,11 @@
 #include "base/logging.h"
 #include "base/memory/post_delayed_memory_reduction_task.h"
 #include "base/memory/raw_ptr_asan_service.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/pending_task.h"
-#include "base/rand_util.h"
 #include "base/strings/string_split.h"
 #include "base/strings/stringprintf.h"
 #include "base/synchronization/lock_impl.h"
-#include "base/synchronization/lock_metrics_recorder.h"
 #include "base/system/sys_info.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/single_thread_task_runner.h"
@@ -115,36 +111,8 @@ constexpr char kZygoteProcess[] = "zygote";
   return command_line->GetSwitchValueASCII(switches::kProcessType);
 }
 
-class LockMetricsRecorderSupport
-    : public partition_alloc::internal::LockMetricsRecorderInterface {
- public:
-  LockMetricsRecorderSupport() : recorder_(base::LockMetricsRecorder::Get()) {}
-
-  static LockMetricsRecorderSupport* Instance() {
-    static LockMetricsRecorderSupport instance;
-    return &instance;
-  }
-
-  bool ShouldRecordLockAcquisitionTime() const override {
-    return recorder_->ShouldRecordLockAcquisitionTime();
-  }
-
-  void RecordLockAcquisitionTime(
-      partition_alloc::internal::base::TimeDelta sample) override {
-    recorder_->RecordLockAcquisitionTime(
-        Microseconds(sample.InMicroseconds()),
-        base::LockMetricsRecorder::LockType::kPartitionAllocLock);
-  }
-
- private:
-  base::LockMetricsRecorder* recorder_;
-};
-
 void RunThreadCachePeriodicPurge() {
   // Micros, since periodic purge should typically take at most a few ms.
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS_SUBSAMPLED(
-      "Memory.PartitionAlloc.PeriodicPurge.Subsampled",
-      base::ShouldRecordSubsampledMetric(0.01));
   TRACE_EVENT0("memory", "PeriodicPurge");
   auto& instance = ::partition_alloc::ThreadCacheRegistry::Instance();
   instance.RunPeriodicPurge();
@@ -942,8 +910,6 @@ void PartitionAllocSupport::ReconfigureEarlyish(std::string_view process_type) {
   allocator_shim::EnablePartitionAllocMemoryReclaimer();
 #endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
 
-  partition_alloc::internal::SpinningMutex::SetLockMetricsRecorder(
-      LockMetricsRecorderSupport::Instance());
 }
 
 void PartitionAllocSupport::ReconfigureAfterZygoteFork(
@@ -1140,13 +1106,6 @@ void PartitionAllocSupport::ReconfigureAfterFeatureListInit(
       allocator_shim::EventuallyZeroFreedMemory(eventually_zero_freed_memory),
       allocator_shim::EnableFreeWithSize(enable_free_with_size),
       allocator_shim::EnableStrictFreeSizeCheck(enable_strict_free_size_check));
-
-  const uint32_t extras_size = allocator_shim::GetMainPartitionRootExtrasSize();
-  // As per description, extras are optional and are expected not to
-  // exceed (cookie + max(BRP ref-count)) == 16 + 16 == 32 bytes.
-  // 100 is a reasonable cap for this value.
-  UmaHistogramCounts100("Memory.PartitionAlloc.PartitionRoot.ExtrasSize",
-                        int(extras_size));
 
   partition_alloc::internal::StackTopRegistry::Get().NotifyThreadCreated(
       partition_alloc::internal::GetStackTop());

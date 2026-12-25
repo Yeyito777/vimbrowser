@@ -6,24 +6,13 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/user_metrics.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/common/pref_names.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/gpu_data_manager.h"
 
-using base::UserMetricsAction;
-
 namespace {
-
-bool GetPreviousGpuModePref() {
-  PrefService* service = g_browser_process->local_state();
-  DCHECK(service);
-  return service->GetBoolean(prefs::kHardwareAccelerationModePrevious);
-}
-
 void SetPreviousGpuModePref(bool enabled) {
   PrefService* service = g_browser_process->local_state();
   DCHECK(service);
@@ -50,15 +39,7 @@ GpuModeManager::GpuModeManager()
                         base::DoNothingAs<void()>());
 
     initial_gpu_mode_pref_ = IsGpuModePrefEnabled();
-    bool previous_gpu_mode_pref = GetPreviousGpuModePref();
     SetPreviousGpuModePref(initial_gpu_mode_pref_);
-
-    UMA_HISTOGRAM_BOOLEAN("GPU.HardwareAccelerationModeEnabled",
-                          initial_gpu_mode_pref_);
-    if (previous_gpu_mode_pref && !initial_gpu_mode_pref_)
-      base::RecordAction(UserMetricsAction("GpuAccelerationDisabled"));
-    if (!previous_gpu_mode_pref && initial_gpu_mode_pref_)
-      base::RecordAction(UserMetricsAction("GpuAccelerationEnabled"));
 
     if (!initial_gpu_mode_pref_) {
       content::GpuDataManager* gpu_data_manager =

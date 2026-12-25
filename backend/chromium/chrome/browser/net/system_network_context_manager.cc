@@ -17,7 +17,6 @@
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/process/process_handle.h"
 #include "base/sequence_checker.h"
@@ -365,13 +364,6 @@ class SystemNetworkContextManager::NetworkProcessLaunchWatcher
       const content::ChildProcessTerminationInfo& info) override {
     CHECK(data.sandbox_type.has_value());
     if (data.sandbox_type == sandbox::mojom::Sandbox::kNetwork) {
-      // This histogram duplicates data recorded in
-      // ChildProcess.LaunchFailed.UtilityProcessErrorCode but is specific to
-      // the network service to make analysis easier.
-      base::UmaHistogramSparse(
-          "Chrome.SystemNetworkContextManager.NetworkSandboxLaunchFailed."
-          "ErrorCode",
-          info.exit_code);
       RecordLaunchFailure();
     }
   }
@@ -380,9 +372,6 @@ class SystemNetworkContextManager::NetworkProcessLaunchWatcher
       const content::ServiceProcessInfo& info) override {
     if (info.IsService<network::mojom::NetworkService>() &&
         *info.crashed_pre_ipc()) {
-      base::UmaHistogramBoolean(
-          "Chrome.SystemNetworkContextManager.NetworkSandboxEarlyLaunchCrashed",
-          true);
       RecordLaunchFailure();
     }
   }
@@ -920,9 +909,6 @@ void SystemNetworkContextManager::UpdateTrustAnchorIDs(
 // static
 bool SystemNetworkContextManager::IsNetworkSandboxEnabled() {
   NetworkSandboxState state = IsNetworkSandboxEnabledInternal();
-
-  base::UmaHistogramEnumeration(
-      "Chrome.SystemNetworkContextManager.NetworkSandboxState", state);
 
   bool enabled = true;
   switch (state) {

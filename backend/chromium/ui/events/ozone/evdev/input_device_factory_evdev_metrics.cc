@@ -4,54 +4,7 @@
 
 #include "ui/events/ozone/evdev/input_device_factory_evdev_metrics.h"
 
-#include "base/metrics/histogram_functions.h"
-
 namespace ui {
-
-void InputDeviceFactoryEvdevMetrics::RecordAttachmentType(
-    const std::string& histogram_name,
-    AttachmentType type) {
-  base::UmaHistogramEnumeration(histogram_name, type);
-}
-
-void InputDeviceFactoryEvdevMetrics::RecordAttachmentForm(
-    const std::string& histogram_name,
-    AttachmentForm type) {
-  base::UmaHistogramEnumeration(histogram_name, type);
-}
-
-AttachmentType InputDeviceFactoryEvdevMetrics::ConvertInputTypeToAttachmentType(
-    InputDeviceType type) {
-  switch (type) {
-    case InputDeviceType::INPUT_DEVICE_INTERNAL:
-      return AttachmentType::kInternal;
-    case InputDeviceType::INPUT_DEVICE_USB:
-      return AttachmentType::kUsb;
-    case InputDeviceType::INPUT_DEVICE_BLUETOOTH:
-      return AttachmentType::kBluetooth;
-    case InputDeviceType::INPUT_DEVICE_UNKNOWN:
-      return AttachmentType::kUnknown;
-    default:
-      return AttachmentType::kUnknown;
-  }
-}
-
-std::string InputDeviceFactoryEvdevMetrics::ConvertInputTypeToHistogramName(
-    InputDeviceType type) {
-  switch (type) {
-    case InputDeviceType::INPUT_DEVICE_INTERNAL:
-      return kInternalAttachmentFormHistogramName;
-    case InputDeviceType::INPUT_DEVICE_USB:
-      return kUsbAttachmentFormHistogramName;
-    case InputDeviceType::INPUT_DEVICE_BLUETOOTH:
-      return kBluetoothAttachmentFormHistogramName;
-    case InputDeviceType::INPUT_DEVICE_UNKNOWN:
-      return kUnknownAttachmentFormHistogramName;
-    default:
-      return kUnknownAttachmentFormHistogramName;
-  }
-}
-
 void InputDeviceFactoryEvdevMetrics::OnDeviceAttach(
     const EventConverterEvdev* converter) {
   std::tuple<bool, std::string, AttachmentForm> vals[] = {
@@ -80,12 +33,6 @@ void InputDeviceFactoryEvdevMetrics::OnDeviceAttach(
   // generate multiple metric entries.
   for (auto& val : vals) {
     const auto& [has_form, histogram_name, attachment_form] = val;
-    if (has_form) {
-      RecordAttachmentType(histogram_name,
-                           ConvertInputTypeToAttachmentType(converter->type()));
-      RecordAttachmentForm(ConvertInputTypeToHistogramName(converter->type()),
-                           attachment_form);
-    }
   }
 }
 

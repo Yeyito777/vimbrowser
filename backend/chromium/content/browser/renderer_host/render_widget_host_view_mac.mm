@@ -22,7 +22,6 @@
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/mac/mac_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/strings/string_util.h"
 #include "base/strings/sys_string_conversions.h"
@@ -1233,8 +1232,6 @@ bool RenderWidgetHostViewMac::GetCachedFirstRectForCharacterRange(
     gfx::Rect* rect,
     gfx::Range* actual_range) {
   auto log_result = [](GetCachedFirstRectResult result) -> bool {
-    base::UmaHistogramEnumeration("TextInputClient.GetCachedFirstRectResult",
-                                  result);
     return result == GetCachedFirstRectResult::kFound;
   };
 

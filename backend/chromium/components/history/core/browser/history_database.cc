@@ -14,8 +14,6 @@
 
 #include "base/files/file_util.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/rand_util.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "components/history/core/browser/history_types.h"
@@ -49,15 +47,12 @@ const char kDeleteForeignVisitsUntilId[] = "delete_foreign_visits_until_id";
 // what to return from ::Init (to simplify the call sites). Migration failures
 // are almost always fatal since the database can be in an inconsistent state.
 sql::InitStatus LogMigrationFailure(int from_version) {
-  base::UmaHistogramSparse("History.MigrateFailureFromVersion", from_version);
   LOG(ERROR) << "History failed to migrate from version " << from_version
              << ". History will be disabled.";
   return sql::INIT_FAILURE;
 }
 
 sql::InitStatus LogInitFailure(HistoryDatabase::InitStep what) {
-  base::UmaHistogramSparse("History.InitializationFailureStep",
-                           static_cast<int>(what));
   return sql::INIT_FAILURE;
 }
 
@@ -99,7 +94,6 @@ bool HistoryDatabase::RazeDbIfTooOld() {
   }
 
   const int db_version = sql::InitializedMetaTable(db_).GetVersionNumber();
-  base::UmaHistogramSparse("History.DatabaseVersion", db_version);
 
   // `db_version` will be 0 if it could not be read, in which case we should
   // raze the table just as if it was too old.
@@ -107,7 +101,6 @@ bool HistoryDatabase::RazeDbIfTooOld() {
     return true;
   }
 
-  base::UmaHistogramSparse("History.DatabaseTooOld", db_version);
   return true;
 }
 
@@ -116,16 +109,6 @@ sql::InitStatus HistoryDatabase::Init(const base::FilePath& history_name) {
 
   if (!db_.Open(history_name))
     return LogInitFailure(InitStep::OPEN);
-
-  if (database_exists) {
-    // TODO(crbug.com/40777743): The history database should always have a meta
-    // table. If it's missing, we either have a corrupted or a very very old
-    // database. The code currently doesn't handle this case. Log an histogram
-    // to know if this represents a problem in the real world. The histogram
-    // can be removed once the bug is fixed.
-    base::UmaHistogramBoolean("History.MetaTableExists",
-                              sql::MetaTable::DoesTableExist(&db_));
-  }
 
   if (database_exists && !RazeDbIfTooOld()) {
     return LogInitFailure(InitStep::RAZE_OLD_DB);
@@ -165,144 +148,6 @@ sql::InitStatus HistoryDatabase::Init(const base::FilePath& history_name) {
   if (!committer.Commit())
     return LogInitFailure(InitStep::COMMIT);
   return sql::INIT_OK;
-}
-
-void HistoryDatabase::ComputeDatabaseMetrics(
-    const base::FilePath& history_name) {
-  std::optional<int64_t> file_size = base::GetFileSize(history_name);
-  if (!file_size.has_value()) {
-    return;
-  }
-  int file_mb = static_cast<int>(file_size.value() / (1024 * 1024));
-  base::UmaHistogramMemoryMB("History.DatabaseFileMB", file_mb);
-
-  sql::Statement url_count(db_.GetUniqueStatement("SELECT count(*) FROM urls"));
-  if (!url_count.Step()) {
-    return;
-  }
-  base::UmaHistogramCounts1M("History.URLTableCount", url_count.ColumnInt(0));
-
-  sql::Statement visit_count(db_.GetUniqueStatement(
-      "SELECT count(*) FROM visits"));
-  if (!visit_count.Step()) {
-    return;
-  }
-  base::UmaHistogramCounts1M("History.VisitTableCount",
-                             visit_count.ColumnInt(0));
-
-  sql::Statement visited_link_count(
-      db_.GetUniqueStatement("SELECT count(*) FROM visited_links"));
-  if (!visited_link_count.Step()) {
-    return;
-  }
-  base::UmaHistogramCounts1M("History.VisitedLinkTableCount",
-                             visited_link_count.ColumnInt(0));
-
-  // Compute metrics about foreign visits (i.e. visits coming from other
-  // devices) in the DB.
-  sql::Statement foreign_visits_sql(db_.GetUniqueStatement(
-      "SELECT from_visit, opener_visit, originator_cache_guid, "
-      "originator_visit_id, originator_from_visit, originator_opener_visit "
-      "FROM visits WHERE originator_cache_guid IS NOT NULL AND "
-      "originator_cache_guid != ''"));
-
-  size_t total_foreign_visits = 0;
-  size_t legacy_foreign_visits = 0;
-  size_t unmapped_foreign_visits = 0;
-  size_t mappable_from_visits = 0;
-  size_t mappable_opener_visits = 0;
-  while (foreign_visits_sql.Step()) {
-    ++total_foreign_visits;
-
-    VisitID from_visit = foreign_visits_sql.ColumnInt64(0);
-    VisitID opener_visit = foreign_visits_sql.ColumnInt64(1);
-    std::string originator_cache_guid = foreign_visits_sql.ColumnString(2);
-    VisitID originator_visit = foreign_visits_sql.ColumnInt64(3);
-    VisitID originator_from_visit = foreign_visits_sql.ColumnInt64(4);
-    VisitID originator_opener_visit = foreign_visits_sql.ColumnInt64(5);
-
-    // Foreign visits that don't have an originator_visit_id must have come
-    // from a "legacy" client, i.e. one that's using the Sessions integration
-    // to sync history.
-    if (originator_visit == 0) {
-      ++legacy_foreign_visits;
-    }
-
-    bool missing_from_visit = (from_visit == 0 && originator_from_visit != 0);
-    bool missing_opener_visit =
-        (opener_visit == 0 && originator_opener_visit != 0);
-    if (missing_from_visit || missing_opener_visit) {
-      // Found a visit that's missing the local from/opener_visit values.
-      ++unmapped_foreign_visits;
-      // Check if a matching referrer/opener visits actually exist in the DB.
-      sql::Statement matching_visit(db_.GetCachedStatement(
-          SQL_FROM_HERE,
-          "SELECT id FROM visits WHERE originator_cache_guid=? AND "
-          "originator_visit_id=?"));
-      if (missing_from_visit) {
-        matching_visit.BindString(0, originator_cache_guid);
-        matching_visit.BindInt64(1, originator_from_visit);
-        if (matching_visit.Step()) {
-          ++mappable_from_visits;
-        }
-        matching_visit.Reset(/*clear_bound_vars=*/true);
-      }
-      if (missing_opener_visit) {
-        matching_visit.BindString(0, originator_cache_guid);
-        matching_visit.BindInt64(1, originator_opener_visit);
-        if (matching_visit.Step()) {
-          ++mappable_opener_visits;
-        }
-      }
-    }
-  }
-  // Only record these metrics if there are any foreign visits in the DB.
-  if (total_foreign_visits > 0) {
-    base::UmaHistogramCounts1M("History.ForeignVisitsTotal",
-                               total_foreign_visits);
-    base::UmaHistogramCounts1M("History.ForeignVisitsLegacy",
-                               legacy_foreign_visits);
-    base::UmaHistogramCounts1M("History.ForeignVisitsNotRemapped",
-                               unmapped_foreign_visits);
-    base::UmaHistogramCounts1M("History.ForeignVisitsRemappableFrom",
-                               mappable_from_visits);
-    base::UmaHistogramCounts1M("History.ForeignVisitsRemappableOpener",
-                               mappable_opener_visits);
-  }
-
-  // Compute the advanced metrics even less often, pending timing data showing
-  // that's not necessary.
-  if (base::RandIntInclusive(1, 3) == 3) {
-    // Collect all URLs visited within the last month.
-    base::Time one_month_ago = base::Time::Now() - base::Days(30);
-    sql::Statement url_sql(db_.GetUniqueStatement(
-        "SELECT url, last_visit_time FROM urls WHERE last_visit_time > ?"));
-    url_sql.BindTime(0, one_month_ago);
-
-    // Count URLs (which will always be unique) and unique hosts within the last
-    // week and last month.
-    int week_url_count = 0;
-    int month_url_count = 0;
-    absl::flat_hash_set<std::string> week_hosts;
-    absl::flat_hash_set<std::string> month_hosts;
-    base::Time one_week_ago = base::Time::Now() - base::Days(7);
-    while (url_sql.Step()) {
-      GURL url(url_sql.ColumnStringView(0));
-      base::Time visit_time = url_sql.ColumnTime(1);
-      ++month_url_count;
-      month_hosts.insert(url.GetHost());
-      if (visit_time > one_week_ago) {
-        ++week_url_count;
-        week_hosts.insert(url.GetHost());
-      }
-    }
-    base::UmaHistogramCounts1M("History.WeeklyURLCount", week_url_count);
-    base::UmaHistogramCounts10000("History.WeeklyHostCount",
-                                  static_cast<int>(week_hosts.size()));
-    base::UmaHistogramCounts1M("History.MonthlyURLCount", month_url_count);
-    base::UmaHistogramCounts10000("History.MonthlyHostCount",
-                                  static_cast<int>(month_hosts.size()));
-  }
 }
 
 void HistoryDatabase::BeginExclusiveMode() {

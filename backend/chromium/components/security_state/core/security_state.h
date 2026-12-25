@@ -226,10 +226,6 @@ bool IsSchemeCryptographic(const GURL& url);
 // considered valid.
 bool IsSslCertificateValid(security_state::SecurityLevel security_level);
 
-// Returns the given prefix suffixed with a dot and the given Safety Tip status.
-std::string GetSafetyTipHistogramName(const std::string& prefix,
-                                      SafetyTipStatus safety_tip_status);
-
 bool IsSHA1InChain(const VisibleSecurityState& visible_security_state);
 
 }  // namespace security_state

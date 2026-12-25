@@ -60,10 +60,6 @@ class CORE_EXPORT ScriptWebBundle final
   class ReleaseResourceTask;
 
  private:
-  // Returns true if the bundle's URL and |element_document_|'s frame have the
-  // same origin. Note: Since a redirect is not supported yet, this check is
-  // done by checking the bundle's URL specified in ScriptWebBundleRule.
-  bool IsSameOriginBundle() const;
 
   bool will_be_released_ = false;
   // We store both |element_| and |element_document_| here,

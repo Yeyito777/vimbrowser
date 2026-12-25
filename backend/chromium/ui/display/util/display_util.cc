@@ -12,7 +12,6 @@
 #include "base/compiler_specific.h"
 #include "base/containers/span.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "components/device_event_log/device_event_log.h"
@@ -41,13 +40,6 @@ constexpr auto kInvalidDisplaySizeList =
         {160, 90},
         {160, 100},
     });
-
-// Used in the GetColorSpaceFromEdid function to collect data on whether the
-// color space extracted from an EDID blob passed the sanity checks.
-void EmitEdidColorSpaceChecksOutcomeUma(EdidColorSpaceChecksOutcome outcome) {
-  base::UmaHistogramEnumeration("DrmUtil.GetColorSpaceFromEdid.ChecksOutcome",
-                                outcome);
-}
 
 // Returns true if each and all matrix values are within |epsilon| distance.
 bool NearlyEqual(const skcms_Matrix3x3& lhs,
@@ -101,8 +93,6 @@ gfx::ColorSpace GetColorSpaceFromEdid(const display::EdidParser& edid_parser) {
   // Rx, to guarantee that the R, G and B colors are each in the correct region.
   if (!(primaries.fBX <= primaries.fRX && primaries.fGX <= primaries.fRX &&
         primaries.fBY <= primaries.fRY && primaries.fRY <= primaries.fGY)) {
-    EmitEdidColorSpaceChecksOutcomeUma(
-        EdidColorSpaceChecksOutcome::kErrorBadCoordinates);
     return gfx::ColorSpace();
   }
 
@@ -114,8 +104,6 @@ gfx::ColorSpace GetColorSpaceFromEdid(const display::EdidParser& edid_parser) {
       (primaries.fGX * primaries.fBY) - (primaries.fBX * primaries.fGY) -
       (primaries.fGX * primaries.fRY) - (primaries.fRX * primaries.fBY);
   if (primaries_area_twice < kBT709PrimariesArea) {
-    EmitEdidColorSpaceChecksOutcomeUma(
-        EdidColorSpaceChecksOutcome::kErrorPrimariesAreaTooSmall);
     return gfx::ColorSpace();
   }
 
@@ -130,15 +118,11 @@ gfx::ColorSpace GetColorSpaceFromEdid(const display::EdidParser& edid_parser) {
       (std::abs(primaries.fBX - kExpectedBluePrimaryX) > kBluePrimaryXDelta) ||
       (std::abs(primaries.fBY - kExpectedBluePrimaryY) > kBluePrimaryYDelta);
   if (is_blue_primary_broken) {
-    EmitEdidColorSpaceChecksOutcomeUma(
-        EdidColorSpaceChecksOutcome::kErrorBluePrimaryIsBroken);
     return gfx::ColorSpace();
   }
 
   skcms_Matrix3x3 primaries_matrix;
   if (!primaries.toXYZD50(&primaries_matrix)) {
-    EmitEdidColorSpaceChecksOutcomeUma(
-        EdidColorSpaceChecksOutcome::kErrorCannotExtractToXYZD50);
     return gfx::ColorSpace();
   }
 
@@ -156,11 +140,8 @@ gfx::ColorSpace GetColorSpaceFromEdid(const display::EdidParser& edid_parser) {
 
   const float gamma = edid_parser.gamma();
   if (gamma < 1.0f) {
-    EmitEdidColorSpaceChecksOutcomeUma(
-        EdidColorSpaceChecksOutcome::kErrorBadGamma);
     return gfx::ColorSpace();
   }
-  EmitEdidColorSpaceChecksOutcomeUma(EdidColorSpaceChecksOutcome::kSuccess);
 
   auto transfer_id = gfx::ColorSpace::TransferID::INVALID;
   if (edid_parser.supported_color_primary_matrix_ids().contains(

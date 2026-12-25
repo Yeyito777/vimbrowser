@@ -41,7 +41,6 @@ import("//build_overrides/build.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
 import("//testing/test.gni")
 import("//third_party/protobuf/proto_library.gni")
-import("//tools/metrics/generate_allowlist_from_histograms_file.gni")
 
 declare_args() {
   # Unsafe developer build. Has developer-friendly features that may weaken or
@@ -96,14 +95,6 @@ buildflag_header("ios_cronet_buildflags") {
 }
 
 use_epoll = is_linux || is_chromeos
-
-generate_allowlist_from_histograms_file("memory_dump_provider_name_variants") {
-  namespace = "trace_event_metrics"
-  input_xml_file = "//tools/metrics/histograms/metadata/memory/histograms.xml"
-  output_file = "trace_event/memory_dump_provider_name_variants.h"
-  tag = "variant"
-  allow_list_name = "MemoryDumpProviderName"
-}
 
 # Base and everything it depends on should be a static library rather than
 # a source set. Base is more of a "library" in the classic sense in that many
@@ -378,12 +369,8 @@ component("base") {
     "message_loop/message_pump_type.h",
     "message_loop/work_id_provider.cc",
     "message_loop/work_id_provider.h",
-    "metrics/bucket_ranges.cc",
-    "metrics/bucket_ranges.h",
     "metrics/crc32.cc",
     "metrics/crc32.h",
-    "metrics/dummy_histogram.cc",
-    "metrics/dummy_histogram.h",
     "metrics/field_trial.cc",
     "metrics/field_trial.h",
     "metrics/field_trial_list_including_low_anonymity.cc",
@@ -392,33 +379,8 @@ component("base") {
     "metrics/field_trial_param_associator.h",
     "metrics/field_trial_params.cc",
     "metrics/field_trial_params.h",
-    "metrics/histogram.cc",
-    "metrics/histogram.h",
-    "metrics/histogram_base.cc",
-    "metrics/histogram_base.h",
-    "metrics/histogram_functions.h",
-    "metrics/histogram_macros.h",
-    "metrics/histogram_macros_internal.h",
-    "metrics/histogram_macros_local.h",
-    "metrics/histogram_samples.cc",
-    "metrics/histogram_samples.h",
     "metrics/metrics_hashes.cc",
     "metrics/metrics_hashes.h",
-    "metrics/puma_histogram_functions.cc",
-    "metrics/puma_histogram_functions.h",
-    "metrics/ranges_manager.cc",
-    "metrics/ranges_manager.h",
-    "metrics/sample_map.cc",
-    "metrics/sample_map.h",
-    "metrics/sample_map_iterator.h",
-    "metrics/sample_vector.cc",
-    "metrics/sample_vector.h",
-    "metrics/sparse_histogram.cc",
-    "metrics/sparse_histogram.h",
-    "metrics/statistics_recorder.cc",
-    "metrics/statistics_recorder.h",
-    "metrics/user_metrics.h",
-    "metrics/user_metrics_action.h",
     "no_destructor.h",
     "not_fatal_until.h",
     "notimplemented.h",
@@ -542,8 +504,6 @@ component("base") {
     "synchronization/lock.cc",
     "synchronization/lock.h",
     "synchronization/lock_impl.h",
-    "synchronization/lock_metrics_recorder.cc",
-    "synchronization/lock_metrics_recorder.h",
     "synchronization/lock_subtle.h",
     "synchronization/waitable_event.cc",
     "synchronization/waitable_event.h",
@@ -766,8 +726,6 @@ component("base") {
     "trace_event/heap_profiler_allocation_context.h",
     "trace_event/heap_profiler_allocation_context_tracker.cc",
     "trace_event/heap_profiler_allocation_context_tracker.h",
-    "trace_event/histogram_scope.cc",
-    "trace_event/histogram_scope.h",
     "trace_event/memory_allocator_dump_guid.cc",
     "trace_event/memory_allocator_dump_guid.h",
     "trace_event/trace_id_helper.cc",
@@ -1517,8 +1475,6 @@ component("base") {
     "trace_event/interned_args_helper.h",
     "trace_event/malloc_dump_provider.cc",
     "trace_event/malloc_dump_provider.h",
-    "trace_event/measured_memory_dump_provider_info.cc",
-    "trace_event/measured_memory_dump_provider_info.h",
     "trace_event/memory_allocator_dump.cc",
     "trace_event/memory_allocator_dump.h",
     "trace_event/memory_dump_manager.cc",
@@ -1571,7 +1527,6 @@ component("base") {
 
   public_deps += [
     ":compiler_specific",
-    ":memory_dump_provider_name_variants",
     "//base/tracing/protos:chrome_track_event_zero",
     "//third_party/perfetto:libperfetto",
   ]
@@ -1975,9 +1930,6 @@ if (is_apple) {
   bundle_data("base_unittests_bundle_data") {
     testonly = true
     sources = [
-      "//tools/metrics/actions/actions.xml",
-      "//tools/metrics/histograms/enums.xml",
-      "//tools/metrics/histograms/test_data/histograms.xml",
       "test/data/file_util/binary_file.bin",
       "test/data/file_util/binary_file_diff.bin",
       "test/data/file_util/binary_file_same.bin",
@@ -2099,7 +2051,6 @@ if (enable_nocompile_tests) {
       "memory/structured_shared_memory_nocompile.nc",
       "memory/weak_ptr_nocompile.nc",
       "metrics/field_trial_params_nocompile.nc",
-      "metrics/histogram_nocompile.nc",
       "no_destructor_nocompile.nc",
       "observer_list_nocompile.nc",
       "run_loop_nocompile.nc",

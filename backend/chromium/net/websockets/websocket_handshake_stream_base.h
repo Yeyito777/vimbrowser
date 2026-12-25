@@ -159,8 +159,6 @@ class NET_EXPORT WebSocketHandshakeStreamBase : public HttpStream {
                                  std::string* accepted_extensions_descriptor,
                                  std::string* failure_message,
                                  WebSocketExtensionParams* params);
-
-  void RecordHandshakeResult(HandshakeResult result);
 };
 
 }  // namespace net

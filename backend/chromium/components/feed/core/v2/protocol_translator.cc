@@ -367,11 +367,6 @@ RefreshResponseData TranslateWireResponse(
   std::optional<Experiments> experiments =
       TranslateExperiments(chrome_response_metadata.experiments());
 
-  MetricsReporter::ActivityLoggingEnabled(
-      chrome_response_metadata.logging_enabled());
-  MetricsReporter::NoticeCardFulfilledObsolete(
-      chrome_response_metadata.privacy_notice_fulfilled());
-
   RefreshResponseData response_data;
   response_data.model_update_request = std::move(result);
   response_data.request_schedule = std::move(global_data.request_schedule);

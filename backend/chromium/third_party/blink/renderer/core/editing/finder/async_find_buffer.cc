@@ -4,7 +4,6 @@
 #include "third_party/blink/renderer/core/editing/finder/async_find_buffer.h"
 
 #include "base/auto_reset.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "third_party/blink/renderer/core/editing/ephemeral_range.h"
 #include "third_party/blink/renderer/core/editing/finder/find_buffer.h"
@@ -59,12 +58,6 @@ void AsyncFindBuffer::Run(RangeInFlatTree* search_range,
                   std::move(completeCallback));
     return;
   }
-
-  // Search finished, return the result
-  UMA_HISTOGRAM_COUNTS_100("SharedHighlights.AsyncTask.Iterations",
-                           iterations_);
-  UMA_HISTOGRAM_TIMES("SharedHighlights.AsyncTask.SearchDuration",
-                      base::TimeTicks::Now() - search_start_time_);
 
   std::move(completeCallback).Run(range);
 }

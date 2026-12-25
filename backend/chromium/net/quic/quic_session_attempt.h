@@ -133,8 +133,6 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
   HttpConnectionInfo connection_info_ = HttpConnectionInfo::kUNKNOWN;
   quic::QuicErrorCode quic_connection_error_ = quic::QUIC_NO_ERROR;
 
-  base::TimeTicks quic_connection_start_time_;
-
   CompletionOnceCallback callback_;
 
   base::WeakPtrFactory<QuicSessionAttempt> weak_ptr_factory_{this};

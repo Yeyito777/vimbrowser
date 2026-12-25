@@ -72,9 +72,6 @@ class ChildThreadImpl : public IPC::Listener, virtual public ChildThread {
   // Returns true if the thread should be destroyed.
   virtual bool ShouldBeDestroyed();
 
-  // ChildThread implementation:
-  void RecordAction(const base::UserMetricsAction& action) override;
-  void RecordComputedAction(const std::string& action) override;
   void BindHostReceiver(mojo::GenericPendingReceiver receiver) override;
   scoped_refptr<base::SingleThreadTaskRunner> GetIOTaskRunner() override;
 

@@ -6,10 +6,8 @@
 
 #include "base/feature_list.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/rand_util.h"
-#include "base/strings/strcat.h"
 #include "base/task/sequence_manager/sequence_manager.h"
 #include "base/trace_event/trace_event.h"
 #include "net/base/request_priority.h"
@@ -103,19 +101,6 @@ class NetworkServiceTaskObserver : public base::TaskObserver {
         TRACE_COUNTER(TRACE_DISABLED_BY_DEFAULT("network"),
                       "NumberOfPendingTasksHighestQueue", pending_tasks);
         break;
-    }
-
-    // Sample with a 0.001 probability to reduce metrics overhead.
-    if (sampler_.ShouldSample(0.001)) {
-      base::UmaHistogramCounts1000(
-          base::StrCat(
-              {"NetworkService.Scheduler.IOThread.NumberOfPendingTasks.",
-               queue_name_, "Queue"}),
-          pending_tasks);
-      base::UmaHistogramTimes(
-          base::StrCat({"NetworkService.Scheduler.IOThread.QueuingTime.",
-                        queue_name_, "Queue"}),
-          base::TimeTicks::Now() - pending_task.queue_time);
     }
   }
   void DidProcessTask(const base::PendingTask& pending_task) override {}

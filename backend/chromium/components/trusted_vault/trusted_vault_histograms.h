@@ -39,10 +39,6 @@ enum class TrustedVaultRecoveryFactorRegistrationStateForUMA {
   kRegistrationWithConstantKeyNotSupported = 7,
   kMaxValue = kRegistrationWithConstantKeyNotSupported,
 };
-// TODO(crbug.com/369980730): this is used in internals, replace usages with the
-// version above and delete this alias.
-using TrustedVaultDeviceRegistrationStateForUMA =
-    TrustedVaultRecoveryFactorRegistrationStateForUMA;
 // LINT.ThenChange(/tools/metrics/histograms/metadata/trusted_vault/enums.xml:TrustedVaultRecoveryFactorRegistrationState)
 
 // These values are persisted to logs. Entries should not be renumbered and
@@ -80,15 +76,6 @@ enum class RecoveryKeyStoreURLFetchReasonForUMA {
   kListRecoveryKeyStores,
 };
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// LINT.IfChange(RecoveryKeyStoreCertificatesFetchStatus)
-enum class RecoveryKeyStoreCertificatesFetchStatusForUMA {
-  kSuccess = 0,
-  kNetworkError = 1,
-  kParseError = 2,
-  kMaxValue = kParseError,
-};
 // LINT.ThenChange(/tools/metrics/histograms/metadata/trusted_vault/enums.xml:RecoveryKeyStoreCertificatesFetchStatus)
 
 // These values are persisted to logs. Entries should not be renumbered and
@@ -130,45 +117,9 @@ enum class TrustedVaultRecoverKeysOutcomeForUMA {
 };
 // LINT.ThenChange(/tools/metrics/histograms/metadata/trusted_vault/enums.xml:TrustedVaultRecoverKeysOutcome)
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// LINT.IfChange(TrustedVaultFileReadStatus)
-enum class TrustedVaultFileReadStatusForUMA {
-  kSuccess = 0,
-  kNotFound = 1,
-  kFileReadFailed = 2,
-  kMD5DigestMismatch = 3,
-  kFileProtoDeserializationFailed = 4,
-  kDataProtoDeserializationFailed = 5,
-  kSHA256DigestMismatch = 6,
-  kMaxValue = kSHA256DigestMismatch
-};
 // LINT.ThenChange(/tools/metrics/histograms/metadata/trusted_vault/enums.xml:TrustedVaultFileReadStatus)
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// LINT.IfChange(TrustedVaultListSecurityDomainMembersPinStatus)
-enum class TrustedVaultListSecurityDomainMembersPinStatus {
-  kPinPresentAndUsableForRecovery = 0,
-  kPinPresentButUnusableForRecovery = 1,
-  kNoPinPresent = 2,
-  kMaxValue = kNoPinPresent
-};
 // LINT.ThenChange(/tools/metrics/histograms/metadata/trusted_vault/enums.xml:TrustedVaultListSecurityDomainMembersPinStatus)
-
-void RecordTrustedVaultHintDegradedRecoverabilityChangedReason(
-    TrustedVaultHintDegradedRecoverabilityChangedReasonForUMA
-        hint_degraded_recoverability_changed_reason);
-
-// TODO(crbug.com/369980730): this is used in internals, replace usages with the
-// version below and delete this one.
-void RecordTrustedVaultDeviceRegistrationState(
-    TrustedVaultDeviceRegistrationStateForUMA registration_state);
-
-void RecordTrustedVaultRecoveryFactorRegistrationState(
-    LocalRecoveryFactorType local_recovery_factor_type,
-    SecurityDomainId security_domain_id,
-    TrustedVaultRecoveryFactorRegistrationStateForUMA registration_state);
 
 void RecordTrustedVaultRecoveryFactorRegistrationOutcome(
     LocalRecoveryFactorType local_recovery_factor_type,
@@ -193,10 +144,6 @@ void RecordRecoveryKeyStoreURLFetchResponse(
     int http_response_code,
     int net_error);
 
-// Records the result of fetching recovery key store certificates.
-void RecordRecoveryKeyStoreFetchCertificatesStatus(
-    RecoveryKeyStoreCertificatesFetchStatusForUMA status);
-
 // Records the outcome of trying to download keys from the server.
 void RecordTrustedVaultDownloadKeysStatus(
     LocalRecoveryFactorType local_recovery_factor_type,
@@ -208,63 +155,7 @@ void RecordTrustedVaultDownloadKeysStatus(
 void RecordTrustedVaultDownloadKeysStatus(
     TrustedVaultDownloadKeysStatusForUMA status);
 
-void RecordTrustedVaultRecoverKeysOutcome(
-    SecurityDomainId security_domain_id,
-    TrustedVaultRecoverKeysOutcomeForUMA status);
-
-void RecordTrustedVaultFileReadStatus(SecurityDomainId security_domain_id,
-                                      TrustedVaultFileReadStatusForUMA status);
-
 enum class IsOffTheRecord { kNo, kYes };
-
-// Records a call to set security domain encryption keys in the browser.
-// `std::nullopt` indicates the caller attempted to set keys for a security
-// domain with a name that was not understood by this client.
-void RecordTrustedVaultSetEncryptionKeysForSecurityDomain(
-    std::optional<SecurityDomainId> security_domain,
-    IsOffTheRecord is_off_the_record);
-
-// Records a call to chrome.setClientEncryptionKeys() for the given security
-// domain in the renderer. `std::nullopt` indicates the caller attempted to set
-// keys for a security domain with a name that was not understood by this
-// client.
-void RecordCallToJsSetClientEncryptionKeysWithSecurityDomainToUma(
-    std::optional<SecurityDomainId> security_domain);
-
-void RecordTrustedVaultListSecurityDomainMembersPinStatus(
-    SecurityDomainId security_domain_id,
-    TrustedVaultListSecurityDomainMembersPinStatus status);
-
-// Returns a recovery factor name suitable for using in histograms. When
-// including this in a histogram, its name in the XML should have
-// "{LocalRecoveryFactorType}" where the returned string will be inserted (which
-// will include a leading period). For example:
-//   name="TrustedVault.Foo{LocalRecoveryFactorType}"
-// Will match a histogram name like:
-//   TrustedVault.Foo.PhysicalDevice
-//
-// Then there needs to be a <token> element in the XML entry like:
-//   <token key="LocalRecoveryFactorType" variants="LocalRecoveryFactorType"/>
-//
-// See
-// https://chromium.googlesource.com/chromium/src.git/+/HEAD/tools/metrics/histograms/README.md#patterned-histograms
-std::string GetLocalRecoveryFactorNameForUma(
-    LocalRecoveryFactorType local_recovery_factor_type);
-
-// Returns a security domain name suitable for using in histograms. When
-// including this in a histogram, its name in the XML should have
-// "{SecurityDomainId}" where the returned string will be inserted (which
-// will include a leading period). For example:
-//   name="TrustedVault.Foo{SecurityDomainId}"
-// Will match a histogram name like:
-//   TrustedVault.Foo.ChromeSync
-//
-// Then there needs to be a <token> element in the XML entry like:
-//   <token key="SecurityDomainId" variants="SecurityDomainId"/>
-//
-// See
-// https://chromium.googlesource.com/chromium/src.git/+/HEAD/tools/metrics/histograms/README.md#patterned-histograms
-std::string GetSecurityDomainNameForUma(SecurityDomainId domain);
 
 }  // namespace trusted_vault
 

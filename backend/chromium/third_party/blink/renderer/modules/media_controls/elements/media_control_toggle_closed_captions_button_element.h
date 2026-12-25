@@ -26,7 +26,6 @@ class MODULES_EXPORT MediaControlToggleClosedCaptionsButtonElement final
   String GetOverflowMenuSubtitleString() const override;
 
  protected:
-  const char* GetNameForHistograms() const override;
 
  private:
   void DefaultEventHandler(Event&) override;

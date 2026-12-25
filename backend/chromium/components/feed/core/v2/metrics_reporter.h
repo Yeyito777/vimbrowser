@@ -98,11 +98,6 @@ class MetricsReporter {
 
   // Network metrics.
 
-  void NetworkRefreshRequestStarted(const StreamType& stream_type,
-                                    ContentOrder content_order);
-  static void NetworkRequestComplete(NetworkRequestType type,
-                                     const NetworkResponseInfo& response_info);
-
   // Stream events.
 
   struct LoadStreamResultSummary {
@@ -121,58 +116,15 @@ class MetricsReporter {
                             const LoadStreamResultSummary& result_summary,
                             const ContentStats& content_stats,
                             std::unique_ptr<LoadLatencyTimes> load_latencies);
-  virtual void OnBackgroundRefresh(const StreamType& stream_type,
-                                   LoadStreamStatus final_status);
   void OnManualRefresh(const StreamType& stream_type,
                        const feedstore::Metadata& metadata,
                        const ContentHashSet& content_hashes);
   virtual void OnLoadMoreBegin(const StreamType& stream_type,
                                SurfaceId surface_id);
-  virtual void OnLoadMore(const StreamType& stream_type,
-                          LoadStreamStatus final_status,
-                          const ContentStats& content_stats);
   // Called each time the surface receives new content.
   void SurfaceReceivedContent(SurfaceId surface_id);
   // Called when Chrome is entering the background.
   void OnEnterBackground();
-
-  static void OnImageFetched(const GURL& url, int net_error_or_http_status);
-  static void OnResourceFetched(int net_error_or_http_status);
-
-  // Actions upload.
-  static void OnUploadActionsBatch(UploadActionsBatchStatus status);
-  virtual void OnUploadActions(UploadActionsStatus status);
-
-  static void ActivityLoggingEnabled(bool response_has_logging_enabled);
-  static void NoticeCardFulfilled(bool response_has_notice_card);
-  static void NoticeCardFulfilledObsolete(bool response_has_notice_card);
-
-  // Web Feed events.
-  void OnFollowAttempt(bool followed_with_id,
-                       const WebFeedSubscriptions::FollowWebFeedResult& result);
-  void OnUnfollowAttempt(
-      const WebFeedSubscriptions::UnfollowWebFeedResult& status);
-  void RefreshRecommendedWebFeedsAttempted(WebFeedRefreshStatus status,
-                                           int recommended_web_feed_count);
-  void RefreshSubscribedWebFeedsAttempted(bool subscriptions_were_stale,
-                                          WebFeedRefreshStatus status,
-                                          int subscribed_web_feed_count);
-  void OnQueryAttempt(const WebFeedSubscriptions::QueryWebFeedResult& result);
-
-  // Info card events.
-  void OnInfoCardTrackViewStarted(const StreamType& stream_type,
-                                  int info_card_type);
-  void OnInfoCardViewed(const StreamType& stream_type, int info_card_type);
-  void OnInfoCardClicked(const StreamType& stream_type, int info_card_type);
-  void OnInfoCardDismissedExplicitly(const StreamType& stream_type,
-                                     int info_card_type);
-  void OnInfoCardStateReset(const StreamType& stream_type, int info_card_type);
-
-  void ReportContentDuplication(bool is_duplicated_at_pos_1,
-                                bool is_duplicated_at_pos_2,
-                                bool is_duplicated_at_pos_3,
-                                int duplicate_percentage_for_first_10,
-                                int duplicate_percentaget_for_all);
 
  private:
   // State replicated for reporting per-stream-type metrics.
@@ -207,8 +159,6 @@ class MetricsReporter {
   void RecordEngagement(const StreamType& stream_type,
                         int scroll_distance_dp,
                         bool interacted);
-  void LogContentStats(const StreamType& stream_type,
-                       const ContentStats& content_stats);
   void TrackTimeSpentInFeed(bool interacted_or_scrolled);
   void RecordInteraction(const StreamType& stream_type);
   void ReportOpenFeedIfNeeded(SurfaceId surface_id, bool success);

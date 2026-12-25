@@ -7,7 +7,6 @@
 #include <memory>
 #include <vector>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/time/time.h"
 #include "components/feed/core/proto/v2/store.pb.h"
 #include "components/feed/core/proto/v2/wire/action_surface.pb.h"
@@ -364,8 +363,6 @@ void UploadActionsTask::OnUploadedActionsRemoved(bool remove_ok) {
 }
 
 void UploadActionsTask::BatchComplete(UploadActionsBatchStatus status) {
-  MetricsReporter::OnUploadActionsBatch(status);
-
   if (pending_actions_.empty() ||
       status == UploadActionsBatchStatus::kExhaustedUploadQuota ||
       status == UploadActionsBatchStatus::kAllActionsWereStale) {
@@ -384,7 +381,6 @@ void UploadActionsTask::UpdateTokenAndFinish() {
 }
 
 void UploadActionsTask::Done(UploadActionsStatus status) {
-  stream_->GetMetricsReporter().OnUploadActions(status);
   Result result;
   result.status = status;
   result.upload_attempt_count = upload_attempt_count_;

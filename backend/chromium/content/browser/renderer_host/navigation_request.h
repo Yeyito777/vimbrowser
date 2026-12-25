@@ -991,12 +991,6 @@ class CONTENT_EXPORT NavigationRequest
     resume_commit_closure_ = std::move(closure);
   }
 
-  // Records metrics for `GetFrameHostForNavigation()` attempts that failed due
-  // to this `NavigationRequest` being in the pending commit state.
-  // `commit_attempt` should be true if `GetFrameHostForNavigation()` failed
-  // when trying to get a RenderFrameHost when committing a navigation.
-  void RecordMetricsForBlockedGetFrameHostAttempt(bool commit_attempt);
-
   // Creates a WebUI object for this navigation and saves it in `web_ui_`. Later
   // on, the WebUI created will be moved to `frame_host` (if `frame_host` is
   // null, it means a RenderFrameHost has not been picked for the navigation).
@@ -1914,10 +1908,6 @@ class CONTENT_EXPORT NavigationRequest
   // data pipe.
   void OnResponseBodyReady(MojoResult result);
 
-  // Helper to record early RenderFrameHost swap metrics at the end of a
-  // navigation.
-  void RecordEarlyRenderFrameHostSwapMetrics();
-
   // Helpers for GetTentativeOriginAtRequestTime and GetOriginToCommit.
   url::Origin GetOriginForURLLoaderFactoryUnchecked();
 
@@ -2227,16 +2217,10 @@ class CONTENT_EXPORT NavigationRequest
   // received.
   base::TimeTicks final_receive_headers_end_time_;
 
-  // The time WillStartRequest() was called.
-  base::TimeTicks will_start_request_time_;
-
   // For bfcache and prerender page activations, this is the time that the
   // activation commits (after ReadyToCommitNavigation), since no commit IPC is
   // sent to the renderer process.
   base::TimeTicks page_activation_commit_time_;
-
-  // Set in ReadyToCommitNavigation.
-  bool is_same_process_ = true;
 
   // Unique id that identifies the navigation for which this NavigationRequest
   // is created.
@@ -2377,15 +2361,6 @@ class CONTENT_EXPORT NavigationRequest
   // response. This is set only for a main frame navigation.
   bool was_resource_hints_received_ = false;
 
-  // Set to true when this navigation has created parameters for
-  // NavigationEarlyHintsManager. Used to check whether cross origin redirects
-  // happened after Early Hints responses are received.
-  bool did_create_early_hints_manager_params_ = false;
-
-  // Set to true when an Early Hints response was received before cross origin
-  // redirects during navigation.
-  bool did_receive_early_hints_before_cross_origin_redirect_ = false;
-
   // Observers listening to cookie access notifications for the network requests
   // made by this navigation. unique_ptr so it can be replaced in tests.
   std::unique_ptr<CookieAccessObservers> cookie_observers_;
@@ -2482,9 +2457,6 @@ class CONTENT_EXPORT NavigationRequest
     base::TimeTicks start_time;
     // How many `GetFrameHostForNavigation()` calls failed in total.
     int blocked_count = 0;
-    // How many `GetFrameHostForNavigation()` calls failed when trying to assign
-    // a final `RenderFrameHost` for commit.
-    int blocked_commit_count = 0;
   };
   PendingCommitMetrics pending_commit_metrics_;
 

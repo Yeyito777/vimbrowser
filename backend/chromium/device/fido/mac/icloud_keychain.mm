@@ -12,10 +12,11 @@
 #include <utility>
 
 #include "base/apple/foundation_util.h"
+#include "base/check_op.h"
+#include "base/containers/span.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/strings/string_number_conversions.h"
@@ -85,20 +86,6 @@ AuthenticatorSupportedOptions AuthenticatorOptions() {
   return options;
 }
 
-// This enum is used in a histogram. Never change assigned values and only add
-// new entries at the end.
-enum class PasskeyPermissionMetric {
-  kRequestedDuringCreate = 0,
-  kApprovedDuringCreate = 1,
-  kDeniedDuringCreate = 2,
-
-  kRequestedDuringGet = 3,
-  kApprovedDuringGet = 4,
-  kDeniedDuringGet = 5,
-
-  kMaxValue = 5,
-};
-
 template <typename T>
 API_AVAILABLE(macos(15.0))
 std::optional<std::vector<uint8_t>> PrfOutputToBytes(T* output) {
@@ -128,8 +115,6 @@ static bool LargeBlobSupportedFromRegistration(
   }
   return reg.largeBlob.isSupported;
 }
-
-constexpr char kMetricName[] = "WebAuthentication.MacOS.PasskeyPermission";
 
 class API_AVAILABLE(macos(13.3)) Authenticator : public FidoAuthenticator {
  public:
@@ -162,8 +147,6 @@ class API_AVAILABLE(macos(13.3)) Authenticator : public FidoAuthenticator {
     switch (sys_interface->GetAuthState()) {
       case SystemInterface::kAuthNotAuthorized:
         FIDO_LOG(DEBUG) << "iCKC: requesting permission";
-        base::UmaHistogramEnumeration(
-            kMetricName, PasskeyPermissionMetric::kRequestedDuringCreate);
         sys_interface->AuthorizeAndContinue(
             base::BindOnce(&Authenticator::MakeCredentialAfterPermissionRequest,
                            weak_factory_.GetWeakPtr(), std::move(request),
@@ -187,13 +170,6 @@ class API_AVAILABLE(macos(13.3)) Authenticator : public FidoAuthenticator {
       base::OnceCallback<void(ASAuthorization* authorization, NSError* error)>
           continuation) {
     scoped_refptr<SystemInterface> sys_interface = GetSystemInterface();
-    if (sys_interface->GetAuthState() != SystemInterface::kAuthAuthorized) {
-      base::UmaHistogramEnumeration(
-          kMetricName, PasskeyPermissionMetric::kDeniedDuringCreate);
-    } else {
-      base::UmaHistogramEnumeration(
-          kMetricName, PasskeyPermissionMetric::kApprovedDuringCreate);
-    }
 
     sys_interface->MakeCredential(window_, std::move(request),
                                   std::move(options), std::move(continuation));
@@ -210,8 +186,6 @@ class API_AVAILABLE(macos(13.3)) Authenticator : public FidoAuthenticator {
     switch (sys_interface->GetAuthState()) {
       case SystemInterface::kAuthNotAuthorized:
         FIDO_LOG(DEBUG) << "iCKC: requesting permission";
-        base::UmaHistogramEnumeration(
-            kMetricName, PasskeyPermissionMetric::kRequestedDuringGet);
         sys_interface->AuthorizeAndContinue(
             base::BindOnce(&Authenticator::GetAssertionAfterPermissionRequest,
                            weak_factory_.GetWeakPtr(), std::move(request),
@@ -237,14 +211,6 @@ class API_AVAILABLE(macos(13.3)) Authenticator : public FidoAuthenticator {
                                           CtapGetAssertionOptions options,
                                           GetAssertionCallback callback) {
     scoped_refptr<SystemInterface> sys_interface = GetSystemInterface();
-    if (sys_interface->GetAuthState() != SystemInterface::kAuthAuthorized) {
-      base::UmaHistogramEnumeration("WebAuthentication.MacOS.PasskeyPermission",
-                                    PasskeyPermissionMetric::kDeniedDuringGet);
-    } else {
-      base::UmaHistogramEnumeration(
-          "WebAuthentication.MacOS.PasskeyPermission",
-          PasskeyPermissionMetric::kApprovedDuringGet);
-    }
 
     auto continuation = base::BindOnce(
         &Authenticator::OnGetAssertionComplete, weak_factory_.GetWeakPtr(),
@@ -459,11 +425,6 @@ class API_AVAILABLE(macos(13.3)) Authenticator : public FidoAuthenticator {
                 : std::nullopt;
       }
     }
-    if (large_blob_requested) {
-      base::UmaHistogramBoolean(
-          "WebAuthentication.MacOS.MakeCredentialLargeBlobResult",
-          response.large_blob_type.has_value());
-    }
     std::move(callback).Run(MakeCredentialStatus::kSuccess,
                             std::move(response));
   }
@@ -565,15 +526,6 @@ class API_AVAILABLE(macos(13.3)) Authenticator : public FidoAuthenticator {
           response.large_blob_written = large_blob_out.didWrite;
         }
       }
-    }
-    if (large_blob_read_requested) {
-      base::UmaHistogramBoolean(
-          "WebAuthentication.MacOS.GetAssertion.LargeBlobSucceeded.Read",
-          response.large_blob.has_value());
-    } else if (large_blob_write_requested) {
-      base::UmaHistogramBoolean(
-          "WebAuthentication.MacOS.GetAssertion.LargeBlobSucceeded.Write",
-          response.large_blob_written);
     }
     std::vector<AuthenticatorGetAssertionResponse> responses;
     responses.emplace_back(std::move(response));

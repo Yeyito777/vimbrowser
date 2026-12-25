@@ -10,12 +10,9 @@
 
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "net/http/http_response_headers.h"
 #include "net/http/http_status_code.h"
@@ -95,29 +92,6 @@ void CheckThrottleWillNotCauseCorsPreflight(
   }
 }
 #endif
-
-void RecordHistogram(const std::string& stage,
-                     base::Time start,
-                     const std::string& metric_type) {
-  base::TimeDelta delta = base::Time::Now() - start;
-  base::UmaHistogramTimes(
-      base::StrCat({"Net.URLLoaderThrottle", metric_type, ".", stage}), delta);
-}
-
-void RecordDeferTimeHistogram(const std::string& stage,
-                              base::Time start,
-                              const char* throttle_name) {
-  constexpr char kMetricType[] = "DeferTime";
-  RecordHistogram(stage, start, kMetricType);
-  if (throttle_name != nullptr) {
-    RecordHistogram(base::StrCat({stage, ".", throttle_name}), start,
-                    kMetricType);
-  }
-}
-
-void RecordExecutionTimeHistogram(const std::string& stage, base::Time start) {
-  RecordHistogram(stage, start, "ExecutionTime");
-}
 
 }  // namespace
 
@@ -443,14 +417,11 @@ void ThrottlingURLLoader::Start(
       }
 #endif
 
-      base::Time start = base::Time::Now();
       auto weak_ptr = weak_factory_.GetWeakPtr();
       throttle->WillStartRequest(url_request, &throttle_deferred);
       if (!weak_ptr) {
         return;
       }
-      RecordExecutionTimeHistogram(GetStageNameForHistogram(DEFERRED_START),
-                                   start);
 
 #if DCHECK_IS_ON()
       if (cors_exempt_header_list) {
@@ -546,9 +517,6 @@ void ThrottlingURLLoader::StartNow() {
     return;
   }
 
-  if (start_info_->url_request.keepalive) {
-    base::UmaHistogramBoolean("FetchKeepAlive.Renderer.Total.Started", true);
-  }
   DCHECK(start_info_->url_loader_factory);
   start_info_->url_loader_factory->CreateLoaderAndStart(
       url_loader_.BindNewPipeAndPassReceiver(start_info_->task_runner),
@@ -598,16 +566,6 @@ void ThrottlingURLLoader::StopDeferringForThrottle(
   if (iter == deferring_throttles_.end())
     return;
 
-  if (deferred_stage_ != DEFERRED_NONE) {
-    const char* name = nullptr;
-    if (deferred_stage_ == DEFERRED_START) {
-      name = throttle->NameForLoggingWillStartRequest();
-    } else if (deferred_stage_ == DEFERRED_RESPONSE) {
-      name = throttle->NameForLoggingWillProcessResponse();
-    }
-    RecordDeferTimeHistogram(GetStageNameForHistogram(deferred_stage_),
-                             iter->second, name);
-  }
   deferring_throttles_.erase(iter);
   if (deferring_throttles_.empty() && !loader_completed_)
     Resume();
@@ -637,11 +595,6 @@ void ThrottlingURLLoader::OnReceiveResponse(
     return;
   }
 
-  if (start_info_ && start_info_->url_request.keepalive) {
-    base::UmaHistogramBoolean("FetchKeepAlive.Renderer.Total.ReceivedResponse",
-                              true);
-  }
-  base::ElapsedTimer timer;
   body_ = std::move(body);
   cached_metadata_ = std::move(cached_metadata);
 
@@ -650,14 +603,12 @@ void ThrottlingURLLoader::OnReceiveResponse(
     URLLoaderThrottle::RestartWithURLReset has_pending_restart(false);
     for (auto& entry : throttles_) {
       auto* throttle = entry.throttle.get();
-      base::Time start = base::Time::Now();
       auto weak_ptr = weak_factory_.GetWeakPtr();
       throttle->BeforeWillProcessResponse(response_url_, *response_head,
                                           &has_pending_restart);
       if (!weak_ptr) {
         return;
       }
-      RecordExecutionTimeHistogram("BeforeWillProcessResponse", start);
       if (!HandleThrottleResult(throttle)) {
         return;
       }
@@ -675,15 +626,12 @@ void ThrottlingURLLoader::OnReceiveResponse(
     for (auto& entry : throttles_) {
       auto* throttle = entry.throttle.get();
       bool throttle_deferred = false;
-      base::Time start = base::Time::Now();
       auto weak_ptr = weak_factory_.GetWeakPtr();
       throttle->WillProcessResponse(response_url_, response_head.get(),
                                     &throttle_deferred);
       if (!weak_ptr) {
         return;
       }
-      RecordExecutionTimeHistogram(GetStageNameForHistogram(DEFERRED_RESPONSE),
-                                   start);
       if (!HandleThrottleResult(throttle, throttle_deferred, &deferred))
         return;
     }
@@ -698,8 +646,6 @@ void ThrottlingURLLoader::OnReceiveResponse(
 
   ForwardResponseToClient(std::move(response_head), std::move(body_),
                           std::move(cached_metadata_));
-  base::UmaHistogramTimes("Net.URLLoaderThrottle.OnReceiveResponseTime",
-                          timer.Elapsed());
 }
 
 void ThrottlingURLLoader::OnReceiveRedirect(
@@ -708,9 +654,6 @@ void ThrottlingURLLoader::OnReceiveRedirect(
   DCHECK_EQ(DEFERRED_NONE, deferred_stage_);
   DCHECK(!loader_completed_);
   DCHECK(deferring_throttles_.empty());
-  if (start_info_ && start_info_->url_request.keepalive) {
-    base::UmaHistogramBoolean("FetchKeepAlive.Renderer.Total.Redirected", true);
-  }
 
   if (!throttles_.empty()) {
     URLLoaderThrottle::RestartWithURLReset has_pending_restart(false);
@@ -743,7 +686,6 @@ void ThrottlingURLLoader::OnReceiveRedirect(
       net::HttpRequestHeaders modified_headers;
       net::HttpRequestHeaders modified_cors_exempt_headers;
       net::RedirectInfo redirect_info_copy = redirect_info;
-      base::Time start = base::Time::Now();
       throttle->WillRedirectRequest(
           &redirect_info_copy, *response_head, &throttle_deferred,
           &removed_headers, &modified_headers, &modified_cors_exempt_headers);
@@ -751,8 +693,6 @@ void ThrottlingURLLoader::OnReceiveRedirect(
       if (!weak_ptr)
         return;
 
-      RecordExecutionTimeHistogram(GetStageNameForHistogram(DEFERRED_REDIRECT),
-                                   start);
 #if DCHECK_IS_ON()
       if (start_info_->cors_exempt_header_list) {
         CheckThrottleWillNotCauseCorsPreflight(
@@ -821,8 +761,6 @@ void ThrottlingURLLoader::OnUploadProgress(
 void ThrottlingURLLoader::OnTransferSizeUpdated(int32_t transfer_size_diff) {
   DCHECK_EQ(DEFERRED_NONE, deferred_stage_);
   DCHECK(!loader_completed_);
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kThrottlingURLLoader);
 
   forwarding_client_->OnTransferSizeUpdated(transfer_size_diff);
 }
@@ -840,13 +778,11 @@ void ThrottlingURLLoader::OnComplete(
   if (!throttles_.empty() && status.error_code != net::OK) {
     for (auto& entry : throttles_) {
       auto* throttle = entry.throttle.get();
-      base::Time start = base::Time::Now();
       auto weak_ptr = weak_factory_.GetWeakPtr();
       throttle->WillOnCompleteWithError(status);
       if (!weak_ptr) {
         return;
       }
-      RecordExecutionTimeHistogram("WillOnCompleteWithError", start);
       if (!HandleThrottleResult(throttle)) {
         return;
       }
@@ -1000,19 +936,6 @@ void ThrottlingURLLoader::ForwardResponseToClient(
   has_forwarded_response_ = true;
   forwarding_client_->OnReceiveResponse(std::move(head), std::move(body),
                                         std::move(cached_metadata));
-}
-
-const char* ThrottlingURLLoader::GetStageNameForHistogram(DeferredStage stage) {
-  switch (stage) {
-    case DEFERRED_START:
-      return "WillStartRequest";
-    case DEFERRED_REDIRECT:
-      return "WillRedirectRequest";
-    case DEFERRED_RESPONSE:
-      return "WillProcessResponse";
-    case DEFERRED_NONE:
-      NOTREACHED();
-  }
 }
 
 ThrottlingURLLoader::ThrottleEntry::ThrottleEntry(

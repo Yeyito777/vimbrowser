@@ -499,8 +499,6 @@ class MODULES_EXPORT AudioContext final
 
   // The timestamp when the audio context most recently became audible.
   base::TimeTicks audible_start_timestamp_;
-  // Total accumulated time this audio context has been audible.
-  base::TimeDelta total_audible_duration_;
 
   // Set to true when the DidClose() method is called. Used to detect if the
   // context is destroyed without being properly closed.

@@ -11,8 +11,6 @@
 
 #include "base/compiler_specific.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "base/trace_event/typed_macros.h"
@@ -46,21 +44,6 @@ enum class StreamStartResult {
   kCallbackStartAddingStreamFailed = 4,
   kMaxValue = kCallbackStartAddingStreamFailed
 };
-
-void ReportStreamOpenResult(StreamOpenResult result) {
-  base::UmaHistogramEnumeration("Media.Audio.CrasUnifiedStreamOpenSuccess",
-                                result);
-}
-
-void ReportStreamStartResult(StreamStartResult result) {
-  base::UmaHistogramEnumeration("Media.Audio.CrasUnifiedStreamStartSuccess",
-                                result);
-}
-
-void ReportNotifyStreamErrors(int err) {
-  base::UmaHistogramSparse("Media.Audio.CrasUnifiedStreamNotifyStreamError",
-                           err);
-}
 
 int GetDevicePin(AudioManagerCrasBase* manager, const std::string& device_id) {
   if (!manager->IsDefault(device_id, false)) {
@@ -135,8 +118,6 @@ bool CrasUnifiedStream::Open() {
   // Sanity check input values.
   if (params_.sample_rate() <= 0) {
     LOG(WARNING) << "Unsupported audio frequency.";
-    ReportStreamOpenResult(
-        StreamOpenResult::kCallbackOpenUnsupportedAudioFrequency);
     return false;
   }
 
@@ -144,16 +125,12 @@ bool CrasUnifiedStream::Open() {
   client_ = libcras_client_create();
   if (!client_) {
     LOG(WARNING) << "Couldn't create CRAS client.\n";
-    ReportStreamOpenResult(
-        StreamOpenResult::kCallbackOpenCannotCreateCrasClient);
     client_ = nullptr;
     return false;
   }
 
   if (libcras_client_connect_timeout(client_, kCrasConnectTimeoutMs)) {
     LOG(WARNING) << "Couldn't connect CRAS client.\n";
-    ReportStreamOpenResult(
-        StreamOpenResult::kCallbackOpenCannotConnectToCrasClient);
     libcras_client_destroy(client_.ExtractAsDangling());
     client_ = nullptr;
     return false;
@@ -162,12 +139,10 @@ bool CrasUnifiedStream::Open() {
   // Then start running the client.
   if (libcras_client_run_thread(client_)) {
     LOG(WARNING) << "Couldn't run CRAS client.\n";
-    ReportStreamOpenResult(StreamOpenResult::kCallbackOpenCannotRunCrasClient);
     libcras_client_destroy(client_.ExtractAsDangling());
     client_ = nullptr;
     return false;
   }
-  ReportStreamOpenResult(StreamOpenResult::kCallbackOpenSuccess);
 
   return true;
 }
@@ -207,8 +182,6 @@ void CrasUnifiedStream::Start(AudioSourceCallback* callback) {
   struct libcras_stream_params* stream_params = libcras_stream_params_create();
   if (!stream_params) {
     DLOG(ERROR) << "Error creating stream params.";
-    ReportStreamStartResult(
-        StreamStartResult::kCallbackStartCreatingStreamParamsFailed);
     callback->OnError(AudioSourceCallback::ErrorType::kUnknown);
   }
 
@@ -222,8 +195,6 @@ void CrasUnifiedStream::Start(AudioSourceCallback* callback) {
 
   if (rc) {
     LOG(WARNING) << "Error setting up stream parameters.";
-    ReportStreamStartResult(
-        StreamStartResult::kCallbackStartSettingUpStreamParamsFailed);
     callback->OnError(AudioSourceCallback::ErrorType::kUnknown);
     libcras_stream_params_destroy(stream_params);
     return;
@@ -245,8 +216,6 @@ void CrasUnifiedStream::Start(AudioSourceCallback* callback) {
                                                 layout.data());
   if (rc) {
     DLOG(WARNING) << "Error setting up the channel layout.";
-    ReportStreamStartResult(
-        StreamStartResult::kCallbackStartSettingUpChannelLayoutFailed);
     callback->OnError(AudioSourceCallback::ErrorType::kUnknown);
     libcras_stream_params_destroy(stream_params);
     return;
@@ -262,8 +231,6 @@ void CrasUnifiedStream::Start(AudioSourceCallback* callback) {
   if (libcras_client_add_pinned_stream(client_, pin_device_, &stream_id_,
                                        stream_params)) {
     LOG(WARNING) << "Failed to add the stream.";
-    ReportStreamStartResult(
-        StreamStartResult::kCallbackStartAddingStreamFailed);
     callback->OnError(AudioSourceCallback::ErrorType::kUnknown);
     libcras_stream_params_destroy(stream_params);
     return;
@@ -276,8 +243,6 @@ void CrasUnifiedStream::Start(AudioSourceCallback* callback) {
   libcras_stream_params_destroy(stream_params);
 
   is_playing_ = true;
-
-  ReportStreamStartResult(StreamStartResult::kCallbackStartSuccess);
 }
 
 void CrasUnifiedStream::Stop() {
@@ -367,8 +332,6 @@ uint32_t CrasUnifiedStream::WriteAudio(size_t frames,
   const base::TimeDelta delay = std::max(latency, base::TimeDelta());
   const AudioGlitchInfo glitch_info = glitch_info_accumulator_.GetAndReset();
 
-  UMA_HISTOGRAM_COUNTS_1000("Media.Audio.Render.SystemDelay",
-                            delay.InMilliseconds());
   int frames_filled =
       source_callback_->OnMoreData(BoundedDelay(delay), base::TimeTicks::Now(),
                                    glitch_info, output_bus_.get());
@@ -386,7 +349,6 @@ uint32_t CrasUnifiedStream::WriteAudio(size_t frames,
 void CrasUnifiedStream::NotifyStreamError(int err) {
   // This will remove the stream from the client.
   // TODO(dalecurtis): Consider sending a translated |err| code.
-  ReportNotifyStreamErrors(err);
   if (source_callback_) {
     source_callback_->OnError(AudioSourceCallback::ErrorType::kUnknown);
   }

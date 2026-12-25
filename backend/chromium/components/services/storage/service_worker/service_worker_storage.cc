@@ -15,7 +15,6 @@
 #include "base/files/file_util.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/run_loop.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
@@ -52,19 +51,6 @@ size_t GetMaxServiceWorkerScopeUrlCountPerStorageKey() {
     return *g_override_max_service_worker_scope_url_count_for_testing;
   }
   return kMaxServiceWorkerScopeUrlCountPerStorageKey;
-}
-
-// Used for UMA. Append-only.
-enum class DeleteAndStartOverResult {
-  kDeleteOk = 0,
-  kDeleteDatabaseError = 1,
-  kDeleteDiskCacheError = 2,
-  kMaxValue = kDeleteDiskCacheError,
-};
-
-void RecordDeleteAndStartOverResult(DeleteAndStartOverResult result) {
-  base::UmaHistogramEnumeration(
-      "ServiceWorker.Storage.DeleteAndStartOverResult", result);
 }
 
 }  // namespace
@@ -1376,8 +1362,6 @@ void ServiceWorkerStorage::DidReadInitialData(
     next_resource_id_ = data->next_resource_id;
     registered_keys_.swap(data->keys);
     state_ = STORAGE_STATE_INITIALIZED;
-    base::UmaHistogramCounts1M("ServiceWorker.RegisteredStorageKeyCount",
-                               registered_keys_.size());
   } else {
     DVLOG(2) << "Failed to initialize: "
              << ServiceWorkerDatabase::StatusToString(status);
@@ -1474,8 +1458,6 @@ void ServiceWorkerStorage::OnDiskCacheInitialized(int rv) {
                << net::ErrorToString(rv);
     Disable();
   }
-  base::UmaHistogramBoolean("ServiceWorker.DiskCache.InitResult",
-                            rv == net::OK);
 }
 
 void ServiceWorkerStorage::StartPurgingResources(
@@ -1520,9 +1502,6 @@ void ServiceWorkerStorage::PurgeResource(int64_t id) {
 void ServiceWorkerStorage::OnResourcePurged(int64_t id, int rv) {
   DCHECK(is_purge_pending_);
   is_purge_pending_ = false;
-
-  base::UmaHistogramSparse("ServiceWorker.Storage.PurgeResourceResult",
-                           std::abs(rv));
 
   // TODO(falken): Is it always OK to ClearPurgeableResourceIds if |rv| is
   // failure? The disk cache entry might still remain and once we remove its
@@ -1600,7 +1579,6 @@ void ServiceWorkerStorage::CollectStaleResourcesFromDB() {
 
 void ServiceWorkerStorage::ReadInitialDataFromDB() {
   TRACE_EVENT("ServiceWorker", "ServiceWorkerStorage::ReadInitialDataFromDB");
-  base::TimeTicks now = base::TimeTicks::Now();
 
   CHECK(database_);
   std::unique_ptr<ServiceWorkerStorage::InitialData> data(
@@ -1621,10 +1599,6 @@ void ServiceWorkerStorage::ReadInitialDataFromDB() {
   }
 
   DidReadInitialData(std::move(data), status);
-
-  base::UmaHistogramMediumTimes(
-      "ServiceWorker.Storage.ReadInitialDataFromDB.Time",
-      base::TimeTicks::Now() - now);
 }
 
 void ServiceWorkerStorage::DeleteRegistrationFromDB(
@@ -1663,7 +1637,6 @@ void ServiceWorkerStorage::FindForClientUrlInDB(
     const GURL& client_url,
     const blink::StorageKey& key,
     FindRegistrationForClientUrlDataCallback callback) {
-  base::TimeTicks now = base::TimeTicks::Now();
   TRACE_EVENT1("ServiceWorker", "ServiceWorkerStorage::FindForClientUrlInDB",
                "url", client_url);
 
@@ -1681,10 +1654,6 @@ void ServiceWorkerStorage::FindForClientUrlInDB(
   mojom::ServiceWorkerRegistrationDataPtr data;
   auto resources = std::make_unique<ResourceList>();
   status = ServiceWorkerDatabase::Status::kErrorNotFound;
-
-  base::UmaHistogramCounts1000(
-      "ServiceWorker.Storage.FindForClientUrlInDB.ScopeCountForStorageKey",
-      registration_data_list.size());
 
   // Find one with a scope match.
   blink::ServiceWorkerLongestScopeMatcher matcher(client_url);
@@ -1723,10 +1692,6 @@ void ServiceWorkerStorage::FindForClientUrlInDB(
 
   std::move(callback).Run(std::move(data), std::move(resources), scopes,
                           status);
-
-  base::UmaHistogramMediumTimes(
-      "ServiceWorker.Storage.FindForClientUrlInDB.Time",
-      base::TimeTicks::Now() - now);
 }
 
 void ServiceWorkerStorage::FindForScopeInDB(
@@ -1766,8 +1731,6 @@ void ServiceWorkerStorage::DidDeleteDatabase(
     // Give up the corruption recovery until the browser restarts.
     LOG(ERROR) << "Failed to delete the database: "
                << ServiceWorkerDatabase::StatusToString(status);
-    RecordDeleteAndStartOverResult(
-        DeleteAndStartOverResult::kDeleteDatabaseError);
     std::move(callback).Run(status);
     return;
   }
@@ -1796,13 +1759,10 @@ void ServiceWorkerStorage::DidDeleteDiskCache(DatabaseStatusCallback callback,
   if (!result) {
     // Give up the corruption recovery until the browser restarts.
     LOG(ERROR) << "Failed to delete the diskcache.";
-    RecordDeleteAndStartOverResult(
-        DeleteAndStartOverResult::kDeleteDiskCacheError);
     std::move(callback).Run(ServiceWorkerDatabase::Status::kErrorFailed);
     return;
   }
   DVLOG(1) << "Deleted ServiceWorkerDiskCache successfully.";
-  RecordDeleteAndStartOverResult(DeleteAndStartOverResult::kDeleteOk);
   std::move(callback).Run(ServiceWorkerDatabase::Status::kOk);
 }
 

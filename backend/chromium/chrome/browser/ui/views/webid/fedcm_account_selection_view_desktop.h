@@ -340,13 +340,6 @@ class FedCmAccountSelectionView : public AccountSelectionView,
   // values at the end.
   // LINT.IfChange(MismatchDialogResult)
 
-  enum class MismatchDialogResult {
-    kContinued = 0,
-    kDismissedByCloseIcon = 1,
-    kDismissedForOtherReasons = 2,
-    kMaxValue = kDismissedForOtherReasons
-  };
-
   // LINT.ThenChange(//tools/metrics/histograms/metadata/blink/enums.xml:FedCmMismatchDialogResult)
 
   // This enum describes the outcome of the pop-up window and is used for

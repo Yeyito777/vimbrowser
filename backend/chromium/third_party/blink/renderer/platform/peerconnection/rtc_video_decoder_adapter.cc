@@ -16,8 +16,6 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/threading/thread_restrictions.h"
@@ -72,16 +70,6 @@ void FinishWait(base::WaitableEvent* waiter, bool* result_out, bool result) {
   DVLOG(3) << __func__ << "(" << result << ")";
   *result_out = result;
   waiter->Signal();
-}
-
-void RecordInitializationLatency(base::TimeDelta latency) {
-  base::UmaHistogramTimes("Media.RTCVideoDecoderInitializationLatencyMs",
-                          latency);
-}
-
-void RecordReinitializationLatency(base::TimeDelta latency) {
-  base::UmaHistogramTimes("Media.RTCVideoDecoderReinitializationLatencyMs",
-                          latency);
 }
 
 bool HasSoftwareFallback(media::VideoCodec video_codec) {
@@ -295,9 +283,7 @@ void RTCVideoDecoderAdapter::Impl::Decode(
                buffer->AsHumanReadableString());
 
   auto enque_result = EnqueueBuffer(std::move(buffer));
-  if (const auto* fallback_reason =
-          std::get_if<RTCVideoDecoderFallbackReason>(&enque_result)) {
-    RecordRTCVideoDecoderFallbackReason(video_codec_, *fallback_reason);
+  if (std::holds_alternative<RTCVideoDecoderFallbackReason>(enque_result)) {
     if (waiter) {
       *result = std::nullopt;
       waiter->Signal();
@@ -439,8 +425,6 @@ void RTCVideoDecoderAdapter::Impl::OnDecodeDone(media::DecoderStatus status) {
   if (!status.is_ok() &&
       status.code() != media::DecoderStatus::Codes::kAborted) {
     DVLOG(2) << "Entering permanent error state";
-    base::UmaHistogramSparse("Media.RTCVideoDecoderError",
-                             static_cast<int>(status.code()));
 
     change_status_callback_.Run(Status::kError);
     pending_buffers_.clear();
@@ -470,9 +454,6 @@ void RTCVideoDecoderAdapter::Impl::OnOutput(
 
   // Record time to first frame if we haven't yet.
   if (start_time_) {
-    // We haven't recorded the first frame time yet, so do so now.
-    base::UmaHistogramTimes("Media.RTCVideoDecoderFirstFrameLatencyMs",
-                            base::TimeTicks::Now() - *start_time_);
     start_time_.reset();
   }
 
@@ -534,10 +515,6 @@ std::unique_ptr<RTCVideoDecoderAdapter> RTCVideoDecoderAdapter::Create(
     }
     rtc_video_decoder_adapter.reset();
   }
-
-  // To mirror what RTCVideoDecoderStreamAdapter does a little more closely,
-  // record an init failure here.  Otherwise, we only ever record successes.
-  base::UmaHistogramBoolean("Media.RTCVideoDecoderInitDecodeSuccess", false);
 
   return nullptr;
 }
@@ -609,11 +586,8 @@ bool RTCVideoDecoderAdapter::InitializeSync(
                               CrossThreadUnretained(&decoder_type_)))) {
     // TODO(crbug.com/1076817) Remove if a root cause is found.
     if (!async_init_waiter_->TimedWait(base::Seconds(10))) {
-      RecordInitializationLatency(base::TimeTicks::Now() - start_time);
       return false;
     }
-
-    RecordInitializationLatency(base::TimeTicks::Now() - start_time);
   }
 
   decoder_info_.implementation_name =
@@ -637,13 +611,7 @@ bool RTCVideoDecoderAdapter::Configure(const Settings& settings) {
   }
 
   const bool init_success = status_ != Status::kError;
-  base::UmaHistogramBoolean("Media.RTCVideoDecoderInitDecodeSuccess",
-                            init_success);
 
-  if (init_success) {
-    UMA_HISTOGRAM_ENUMERATION("Media.RTCVideoDecoderProfile", config_.profile(),
-                              media::VIDEO_CODEC_PROFILE_MAX + 1);
-  }
   return init_success;
 }
 
@@ -700,9 +668,6 @@ RTCVideoDecoderAdapter::DecodeInternal(const webrtc::EncodedImage& input_image,
     config_.set_color_space_info(media::VideoColorSpace::FromGfxColorSpace(
         blink::WebRtcToGfxColorSpace(*input_image.ColorSpace())));
     if (!ReinitializeSync(config_)) {
-      RecordRTCVideoDecoderFallbackReason(
-          config_.codec(),
-          RTCVideoDecoderFallbackReason::kReinitializationFailed);
       return std::nullopt;
     }
     if (!input_image.IsKey()) {
@@ -716,9 +681,7 @@ RTCVideoDecoderAdapter::DecodeInternal(const webrtc::EncodedImage& input_image,
       !CheckResolutionAndNumInstances(*buffer)) {
     return std::nullopt;
   }
-  if (auto fallback_reason =
-          NeedSoftwareFallback(config_.codec(), *buffer, decoder_type_)) {
-    RecordRTCVideoDecoderFallbackReason(config_.codec(), *fallback_reason);
+  if (NeedSoftwareFallback(config_.codec(), *buffer, decoder_type_)) {
     return std::nullopt;
   }
 
@@ -751,9 +714,6 @@ bool RTCVideoDecoderAdapter::CheckResolutionAndNumInstances(
       resolution_monitor_->GetResolution(buffer);
   if (!resolution) {
     DVLOG(1) << "Stream parse error";
-    RecordRTCVideoDecoderFallbackReason(
-        config_.codec(),
-        RTCVideoDecoderFallbackReason::kParseErrorOnResolutionCheck);
     return false;
   }
 
@@ -761,9 +721,6 @@ bool RTCVideoDecoderAdapter::CheckResolutionAndNumInstances(
     config_.set_coded_size(*resolution);
     if (!impl_->IsDecoderConfigSupported(config_)) {
       DVLOG(1) << "Unsupported resolution";
-      RecordRTCVideoDecoderFallbackReason(
-          config_.codec(),
-          RTCVideoDecoderFallbackReason::kUnsupportedResolution);
       return false;
     }
   }
@@ -786,9 +743,6 @@ bool RTCVideoDecoderAdapter::CheckResolutionAndNumInstances(
     CHECK_GE(g_num_decoders_, 0);
     have_started_decoding_ = false;
     DVLOG(1) << "Too many decoder instances";
-    RecordRTCVideoDecoderFallbackReason(
-        config_.codec(),
-        RTCVideoDecoderFallbackReason::kTooManyInstancesAndSmallResolution);
     return false;
   }
 
@@ -816,9 +770,6 @@ int32_t RTCVideoDecoderAdapter::RegisterDecodeCompleteCallback(
   }
 
   if (status_ == Status::kError) {
-    RecordRTCVideoDecoderFallbackReason(
-        config_.codec(),
-        RTCVideoDecoderFallbackReason::kPreviousErrorOnRegisterCallback);
     return WEBRTC_VIDEO_CODEC_FALLBACK_SOFTWARE;
   }
   return WEBRTC_VIDEO_CODEC_OK;
@@ -880,7 +831,6 @@ bool RTCVideoDecoderAdapter::ReinitializeSync(
     const media::VideoDecoderConfig& config) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(decoding_sequence_checker_);
 
-  base::TimeTicks start_time = base::TimeTicks::Now();
   base::ScopedAllowBaseSyncPrimitivesOutsideBlockingScope allow_wait;
   bool result = false;
   base::WaitableEvent waiter(base::WaitableEvent::ResetPolicy::MANUAL,
@@ -901,7 +851,6 @@ bool RTCVideoDecoderAdapter::ReinitializeSync(
                               std::move(flush_success_cb),
                               std::move(flush_fail_cb)))) {
     waiter.Wait();
-    RecordReinitializationLatency(base::TimeTicks::Now() - start_time);
   }
   return result;
 }

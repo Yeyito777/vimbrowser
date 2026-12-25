@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/modules/webgpu/gpu_canvas_context.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "gpu/command_buffer/client/raster_interface.h"
 #include "gpu/command_buffer/client/webgpu_shared_image_access.h"
@@ -229,11 +228,6 @@ GPUCanvasContext::GetOrCreateCanvasResourceProvider() {
     }
     if (!provider) {
       did_fail_to_create_resource_provider_ = true;
-    } else if (provider->IsValid()) {
-      base::UmaHistogramBoolean("Blink.Canvas.ResourceProviderIsAccelerated",
-                                provider->IsAccelerated());
-      base::UmaHistogramEnumeration("Blink.Canvas.ResourceProviderType",
-                                    provider->GetType());
     }
   }
   return provider;
@@ -704,7 +698,7 @@ GPUTexture* GPUCanvasContext::getCurrentTexture(
 
   // Simply requesting a new canvas texture with WebGPU is enough to mark it as
   // "dirty", so always call DidDraw() when a new texture is created.
-  DidDraw(CanvasPerformanceMonitor::DrawType::kOther);
+  DidDraw();
 
   SkAlphaType alpha_type = GetAlphaType();
   scoped_refptr<WebGPUMailboxTexture> mailbox_texture =

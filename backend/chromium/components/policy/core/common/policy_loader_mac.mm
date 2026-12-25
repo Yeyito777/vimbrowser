@@ -16,9 +16,9 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
+#include "base/time/time.h"
 #include "base/values.h"
 #include "build/build_config.h"
 #include "components/policy/core/common/chrome_schema.h"
@@ -77,30 +77,6 @@ void PolicyLoaderMac::InitOnBackgroundThread() {
                    base::BindRepeating(&PolicyLoaderMac::OnFileUpdated,
                                        base::Unretained(this)));
   }
-
-  base::File::Info file_info;
-  bool managed_policy_file_exists = false;
-  if (base::GetFileInfo(managed_policy_path_, &file_info) &&
-      !file_info.is_directory) {
-    managed_policy_file_exists = true;
-  }
-
-  base::UmaHistogramBoolean("EnterpriseCheck.IsManagedOrEnterpriseDevice",
-                            base::IsManagedOrEnterpriseDevice());
-
-  base::UmaHistogramBoolean("EnterpriseCheck.IsManaged2",
-                            managed_policy_file_exists);
-  base::UmaHistogramBoolean("EnterpriseCheck.IsEnterpriseUser",
-                            base::IsEnterpriseDevice());
-
-  base::UmaHistogramEnumeration("EnterpriseCheck.Mac.IsDeviceMDMEnrolledNew",
-                                base::IsDeviceRegisteredWithManagement());
-  base::DeviceUserDomainJoinState state =
-      base::AreDeviceAndUserJoinedToDomain();
-  base::UmaHistogramBoolean("EnterpriseCheck.Mac.IsDeviceDomainJoined",
-                            state.device_joined);
-  base::UmaHistogramBoolean("EnterpriseCheck.Mac.IsCurrentUserDomainUser",
-                            state.user_joined);
 }
 
 PolicyBundle PolicyLoaderMac::Load() {

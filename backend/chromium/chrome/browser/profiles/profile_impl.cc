@@ -26,7 +26,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/path_service.h"
 #include "base/strings/string_number_conversions.h"
@@ -290,9 +289,6 @@ ProfileImpl::ProfileImpl(
   if (IsGuestSession()) {
     PrefService* local_state = g_browser_process->local_state();
     DCHECK(local_state);
-    base::UmaHistogramBoolean(
-        "Profile.Guest.ForcedByPolicy",
-        local_state->GetBoolean(prefs::kBrowserGuestModeEnforced));
   }
 }
 

@@ -307,11 +307,6 @@ void NoStatePrefetchManager::ClearData(int clear_flags) {
   }
 }
 
-void NoStatePrefetchManager::RecordFinalStatus(Origin origin,
-                                               FinalStatus final_status) const {
-  histograms_->RecordFinalStatus(origin, final_status);
-}
-
 void NoStatePrefetchManager::RecordNavigation(const GURL& url) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
@@ -818,7 +813,6 @@ void NoStatePrefetchManager::SkipNoStatePrefetchContentsAndMaybePreconnect(
   NoStatePrefetchHistory::Entry entry(url, final_status, origin,
                                       base::Time::Now());
   prefetch_history_->AddEntry(entry);
-  histograms_->RecordFinalStatus(origin, final_status);
 
   if (origin == ORIGIN_LINK_REL_NEXT) {
     return;

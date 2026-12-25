@@ -14,7 +14,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/json/json_writer.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/timer/elapsed_timer.h"
 #include "build/build_config.h"
@@ -162,22 +161,6 @@ bool ResponseValid(
   }
 
   return true;
-}
-
-void ReportGetAssertionRequestTransport(FidoAuthenticator* authenticator) {
-  if (authenticator->AuthenticatorTransport()) {
-    base::UmaHistogramEnumeration(
-        "WebAuthentication.GetAssertionRequestTransport",
-        *authenticator->AuthenticatorTransport());
-  }
-}
-
-void ReportGetAssertionResponseTransport(FidoAuthenticator* authenticator) {
-  if (authenticator->AuthenticatorTransport()) {
-    base::UmaHistogramEnumeration(
-        "WebAuthentication.GetAssertionResponseTransport",
-        *authenticator->AuthenticatorTransport());
-  }
 }
 
 UserVerificationRequirement AtLeastUVPreferred(UserVerificationRequirement uv) {
@@ -440,8 +423,6 @@ void GetAssertionRequestHandler::DispatchRequest(
       return;
   }
 
-  ReportGetAssertionRequestTransport(authenticator);
-
   CtapGetAssertionRequest request_copy(request);
   authenticator->GetAssertion(
       std::move(request_copy), std::move(options),
@@ -691,7 +672,6 @@ void GetAssertionRequestHandler::HandleResponse(
     }
   }
 
-  ReportGetAssertionResponseTransport(authenticator);
   std::move(completion_callback_)
       .Run(GetAssertionStatus::kSuccess, std::move(responses), authenticator);
 }
@@ -720,9 +700,6 @@ void GetAssertionRequestHandler::DispatchRequestWithToken(
       preselected_credential_);
   CtapGetAssertionOptions options = SpecializeOptionsForAuthenticator(
       options_, *selected_authenticator_for_pin_uv_auth_token_);
-
-  ReportGetAssertionRequestTransport(
-      selected_authenticator_for_pin_uv_auth_token_);
 
   auto request_copy(request);
   selected_authenticator_for_pin_uv_auth_token_->GetAssertion(

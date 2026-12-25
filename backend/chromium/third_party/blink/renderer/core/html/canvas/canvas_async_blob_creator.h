@@ -103,7 +103,6 @@ class CORE_EXPORT CanvasAsyncBlobCreator
 
   // Chrome metrics use
   base::TimeTicks start_time_;
-  base::TimeTicks schedule_idle_task_start_time_;
   bool static_bitmap_image_loaded_;
 
   // Used when CanvasAsyncBlobCreator runs on main thread only

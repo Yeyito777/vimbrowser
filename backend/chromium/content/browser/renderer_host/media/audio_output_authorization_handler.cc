@@ -5,7 +5,6 @@
 #include "content/browser/renderer_host/media/audio_output_authorization_handler.h"
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/bind_post_task.h"
 #include "base/trace_event/trace_event.h"
 #include "content/browser/media/media_devices_permission_checker.h"
@@ -218,14 +217,6 @@ void AudioOutputAuthorizationHandler::RequestDeviceAuthorization(
                          &AudioOutputAuthorizationHandler::AccessChecked,
                          weak_factory_.GetWeakPtr(), std::move(trace_scope),
                          std::move(cb), device_id))));
-}
-
-void AudioOutputAuthorizationHandler::UMALogDeviceAuthorizationTime(
-    base::TimeTicks auth_start_time) {
-  UMA_HISTOGRAM_CUSTOM_TIMES("Media.Audio.OutputDeviceAuthorizationTime",
-                             base::TimeTicks::Now() - auth_start_time,
-                             base::Milliseconds(1), base::Milliseconds(5000),
-                             50);
 }
 
 void AudioOutputAuthorizationHandler::HashDeviceId(

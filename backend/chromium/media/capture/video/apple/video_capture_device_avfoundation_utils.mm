@@ -4,8 +4,9 @@
 
 #include "media/capture/video/apple/video_capture_device_avfoundation_utils.h"
 
+#include "base/check.h"
+#include "base/check_op.h"
 #include "base/mac/mac_util.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_util.h"
 #include "base/strings/sys_string_conversions.h"
 #include "media/base/mac/video_capture_device_avfoundation_helpers.h"

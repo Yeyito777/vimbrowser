@@ -25,8 +25,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/not_fatal_until.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/sequence_checker.h"
@@ -773,13 +771,6 @@ int URLLoader::ProcessAcceptCHFrameOnConnected(
   TRACE_EVENT("loading", "URLLoader::ProcessAcceptCHFrameOnConnected",
               net::NetLogWithSourceToFlow(url_request_->net_log()), "url",
               url_request_->url());
-  if (info.negotiated_protocol == net::NextProto::kProtoHTTP2) {
-    base::UmaHistogramBoolean("Net.URLLoader.AcceptCHFrameReceivedOnHttp2",
-                              !info.accept_ch_frame.empty());
-  } else if (info.negotiated_protocol == net::NextProto::kProtoQUIC) {
-    base::UmaHistogramBoolean("Net.URLLoader.AcceptCHFrameReceivedOnHttp3",
-                              !info.accept_ch_frame.empty());
-  }
   if (!accept_ch_frame_interceptor_) {
     return net::OK;
   }
@@ -951,12 +942,6 @@ void URLLoader::OnSSLCertificateError(net::URLRequest* request,
 void URLLoader::OnResponseStarted(net::URLRequest* url_request, int net_error) {
   DCHECK(url_request == url_request_.get());
   has_received_response_ = true;
-
-  if (keepalive_) {
-    base::UmaHistogramEnumeration(
-        "FetchKeepAlive.Requests2.Network",
-        internal::FetchKeepAliveRequestNetworkMetricType::kOnResponse);
-  }
 
   // Wait to report for main frame navigations. This is because handling the
   // cookie notification contends with ReadyToCommitNavigation, which is in the
@@ -1312,7 +1297,6 @@ int URLLoader::OnBeforeStartTransaction(
     net::cookie_util::ParseRequestCookieLine(cookie_header, &request_cookies_);
   }
 
-  base::UmaHistogramBoolean("Net.URLLoader.HasHeaderClient", !!header_client_);
   if (header_client_) {
     on_before_send_headers_start_time_ = base::TimeTicks::Now();
     header_client_->OnBeforeSendHeaders(
@@ -1454,21 +1438,6 @@ void URLLoader::NotifyCompleted(int error_code) {
     upload_progress_tracker_->OnUploadCompleted();
     upload_progress_tracker_ = nullptr;
   }
-
-  auto total_received = url_request_->GetTotalReceivedBytes();
-  auto total_sent = url_request_->GetTotalSentBytes();
-  if (total_received > 0) {
-    base::UmaHistogramCustomCounts("DataUse.BytesReceived3.Delegate",
-                                   total_received, 50, 10 * 1000 * 1000, 50);
-  }
-
-  if (total_sent > 0) {
-    UMA_HISTOGRAM_COUNTS_1M("DataUse.BytesSent3.Delegate", total_sent);
-  }
-
-  url_loader_util::MaybeRecordSharedDictionaryUsedResponseMetrics(
-      error_code, request_destination_, url_request_->response_info(),
-      shared_dictionary_allowed_check_passed_);
 
   if (url_loader_client_.Get()) {
     if (consumer_handle_.is_valid())
@@ -1806,9 +1775,6 @@ void URLLoader::OnBeforeSendHeadersComplete(
     int result,
     const std::optional<net::HttpRequestHeaders>& headers) {
   CHECK(!on_before_send_headers_start_time_.is_null());
-  base::UmaHistogramTimes(
-      "Net.URLLoader.OnBeforeSendHeadersDuration",
-      base::TimeTicks::Now() - on_before_send_headers_start_time_);
   if (include_request_cookies_with_response_ && headers) {
     request_cookies_.clear();
     std::string cookie_header =
@@ -2105,8 +2071,6 @@ bool URLLoader::ShouldSetLoadWithStorageAccess() const {
   };
 
   auto outcome = determine_storage_access_load_outcome();
-  base::UmaHistogramEnumeration(
-      "API.StorageAccessHeader.ActivateStorageAccessLoadOutcome", outcome);
   return outcome ==
          net::cookie_util::ActivateStorageAccessLoadOutcome::kSuccess;
 }

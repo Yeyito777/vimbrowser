@@ -7,7 +7,6 @@
 #include "base/command_line.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/strings/string_util.h"
 #include "base/task/single_thread_task_runner.h"
@@ -267,30 +266,17 @@ class SharedDictionaryManagerOnDisk::MismatchingEntryDeletionTask
     if (!token) {
       // 6) If the disk cache entry key is not a valid token, deletes the entry.
       entry->Doom();
-      ++invalid_disk_cache_entry_count_;
     } else if (disk_cache_key_tokens_.erase(*token) != 1) {
       if (!writing_disk_cache_key_tokens_.contains(*token)) {
         // 7) If the disk cache key token is not in the metadata, and is not in
         //    the set of tokens currently being written by the manager, deletes
         //    the entry.
         entry->Doom();
-        ++metadata_missing_dictionary_count_;
       }
     }
     OpenNextEntry();
   }
   void CleanupDatabase() {
-    base::UmaHistogramCounts100(
-        "Net.SharedDictionaryManagerOnDisk.InvalidDiskCacheEntryCount",
-        invalid_disk_cache_entry_count_);
-    base::UmaHistogramCounts100(
-        "Net.SharedDictionaryManagerOnDisk.MetadataMissingDictionaryCount",
-        metadata_missing_dictionary_count_);
-    base::UmaHistogramCounts100(
-        "Net.SharedDictionaryManagerOnDisk."
-        "DiskCacheEntryMissingDictionaryCount",
-        disk_cache_key_tokens_.size());
-
     if (disk_cache_key_tokens_.empty()) {
       manager_->OnFinishSerializedTask();
       return;
@@ -318,8 +304,6 @@ class SharedDictionaryManagerOnDisk::MismatchingEntryDeletionTask
   std::set<base::UnguessableToken> disk_cache_key_tokens_;
   std::set<base::UnguessableToken> writing_disk_cache_key_tokens_;
   std::unique_ptr<disk_cache::Backend::Iterator> disk_cache_iterator_;
-  uint32_t invalid_disk_cache_entry_count_ = 0;
-  uint32_t metadata_missing_dictionary_count_ = 0;
   base::WeakPtrFactory<MismatchingEntryDeletionTask> weak_factory_{this};
 };
 
@@ -495,9 +479,6 @@ SharedDictionaryManagerOnDisk::SharedDictionaryManagerOnDisk(
                          std::move(file_operations_factory));
   MaybePostExpiredDictionaryDeletionTask();
   if (cache_max_size_ != 0u) {
-    base::UmaHistogramMemoryMB(
-        "Net.SharedDictionaryManagerOnDisk.PolicySpecifiedCacheMaxSize",
-        cache_max_size_ / (1000 * 1000));
     MaybePostCacheEvictionTask();
   }
 }
@@ -517,8 +498,6 @@ SharedDictionaryManagerOnDisk::CreateStorage(
 }
 
 void SharedDictionaryManagerOnDisk::SetCacheMaxSize(uint64_t cache_max_size) {
-  base::UmaHistogramMemoryMB("Net.SharedDictionaryManagerOnDisk.CacheMaxSize2",
-                             cache_max_size / (1000 * 1000));
   cache_max_size_ = cache_max_size;
   MaybePostExpiredDictionaryDeletionTask();
   MaybePostCacheEvictionTask();
@@ -661,24 +640,11 @@ void SharedDictionaryManagerOnDisk::OnDictionaryWrittenInDatabase(
         result) {
   CHECK(writing_disk_cache_key_tokens_.erase(info.disk_cache_key_token()) == 1);
   if (!result.has_value()) {
-    base::UmaHistogramEnumeration(
-        "Net.SharedDictionaryOnDisk.StorageResult",
-        SharedDictionaryStorageResult::kErrorDatabaseWriteFailed);
     disk_cache_.DoomEntry(info.disk_cache_key_token().ToString(),
                           base::DoNothing());
     return;
   }
 
-  base::UmaHistogramEnumeration("Net.SharedDictionaryOnDisk.StorageResult",
-                                SharedDictionaryStorageResult::kSuccess);
-  base::UmaHistogramMemoryKB("Net.SharedDictionaryManagerOnDisk.DictionarySize",
-                             info.size());
-  base::UmaHistogramMemoryMB(
-      "Net.SharedDictionaryManagerOnDisk.TotalDictionarySizeWhenAdded",
-      result.value().total_dictionary_size() / (1000 * 1000));
-  base::UmaHistogramCounts1000(
-      "Net.SharedDictionaryManagerOnDisk.TotalDictionaryCountWhenAdded",
-      result.value().total_dictionary_count());
   info.set_primary_key_in_database(result.value().primary_key_in_database());
 
   if (result.value().replaced_disk_cache_key_token()) {

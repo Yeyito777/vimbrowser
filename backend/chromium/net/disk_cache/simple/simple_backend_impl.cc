@@ -17,8 +17,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/metrics/field_trial.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/system/sys_info.h"
 #include "base/task/sequenced_task_runner.h"
@@ -35,7 +33,6 @@
 #include "net/disk_cache/simple/simple_entry_format.h"
 #include "net/disk_cache/simple/simple_entry_impl.h"
 #include "net/disk_cache/simple/simple_file_tracker.h"
-#include "net/disk_cache/simple/simple_histogram_macros.h"
 #include "net/disk_cache/simple/simple_index.h"
 #include "net/disk_cache/simple/simple_index_file.h"
 #include "net/disk_cache/simple/simple_synchronous_entry.h"
@@ -157,19 +154,6 @@ void RunEntryResultOperationAndCallback(
   }
 }
 
-void RecordIndexLoad(net::CacheType cache_type,
-                     base::TimeTicks constructed_since,
-                     int result) {
-  const base::TimeDelta creation_to_index = base::TimeTicks::Now() -
-                                            constructed_since;
-  if (result == net::OK) {
-    SIMPLE_CACHE_UMA(TIMES, "CreationToIndex", cache_type, creation_to_index);
-  } else {
-    SIMPLE_CACHE_UMA(TIMES,
-                     "CreationToIndexFail", cache_type, creation_to_index);
-  }
-}
-
 SimpleEntryImpl::OperationsMode CacheTypeToOperationsMode(net::CacheType type) {
   return (type == net::DISK_CACHE || type == net::GENERATED_BYTE_CODE_CACHE ||
           type == net::GENERATED_NATIVE_CODE_CACHE ||
@@ -266,8 +250,6 @@ void SimpleBackendImpl::Init(CompletionOnceCallback completion_callback) {
       this, GetCacheType(),
       std::make_unique<SimpleIndexFile>(
           index_task_runner, file_operations_factory_, GetCacheType(), path_));
-  index_->ExecuteWhenReady(
-      base::BindOnce(&RecordIndexLoad, GetCacheType(), base::TimeTicks::Now()));
 
   auto file_operations = file_operations_factory_->Create(index_task_runner);
   index_task_runner->PostTaskAndReplyWithResult(
@@ -709,7 +691,6 @@ SimpleBackendImpl::DiskStatResult SimpleBackendImpl::InitCacheStructureOnDisk(
   result.net_error = net::OK;
   SimpleCacheConsistencyResult consistency =
       FileStructureConsistent(file_operations.get(), path);
-  SIMPLE_CACHE_UMA(ENUMERATION, "ConsistencyResult", cache_type, consistency);
 
   // If the cache structure is inconsistent make a single attempt at
   // recovering it.  Previously there were bugs that could cause a partially
@@ -718,23 +699,9 @@ SimpleBackendImpl::DiskStatResult SimpleBackendImpl::InitCacheStructureOnDisk(
   // consistency failures may leave an empty directory directly and we can
   // retry those cases as well.
   if (consistency != SimpleCacheConsistencyResult::kOK) {
-    bool deleted_files = disk_cache::DeleteIndexFilesIfCacheIsEmpty(path);
-    SIMPLE_CACHE_UMA(BOOLEAN, "DidDeleteIndexFilesAfterFailedConsistency",
-                     cache_type, deleted_files);
+    disk_cache::DeleteIndexFilesIfCacheIsEmpty(path);
     if (base::IsDirectoryEmpty(path)) {
-      SimpleCacheConsistencyResult orig_consistency = consistency;
       consistency = FileStructureConsistent(file_operations.get(), path);
-      SIMPLE_CACHE_UMA(ENUMERATION, "RetryConsistencyResult", cache_type,
-                       consistency);
-      if (consistency == SimpleCacheConsistencyResult::kOK) {
-        SIMPLE_CACHE_UMA(ENUMERATION,
-                         "OriginalConsistencyResultBeforeSuccessfulRetry",
-                         cache_type, orig_consistency);
-      }
-    }
-    if (deleted_files) {
-      SIMPLE_CACHE_UMA(ENUMERATION, "ConsistencyResultAfterIndexFilesDeleted",
-                       cache_type, consistency);
     }
   }
 

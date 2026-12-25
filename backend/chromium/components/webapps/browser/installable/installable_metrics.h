@@ -268,24 +268,6 @@ class InstallableMetrics {
   InstallableMetrics() = delete;
   InstallableMetrics(const InstallableMetrics&) = delete;
   InstallableMetrics& operator=(const InstallableMetrics&) = delete;
-
-  // Records |source| in the Webapp.Install.InstallEvent histogram.
-  // IsReportableInstallSource(|source|) must be true.
-  static void TrackInstallEvent(WebappInstallSource source);
-
-  // Returns whether |source| is a value that may be passed to
-  // TrackInstallEvent.
-  static bool IsReportableInstallSource(WebappInstallSource source);
-
-  // Records |source| in the Webapp.Install.UninstallEvent histogram. This is
-  // recorded like the TrackInstallEvent() function, whenever an uninstall
-  // is triggered, without waiting for it to complete.
-  static void TrackUninstallEvent(WebappUninstallSource source);
-
-  // Records the result for WebApp.Install.Result,
-  // WebApp.Install.Source.Success and WebApp.Install.Source.Failure
-  // histograms.
-  static void TrackInstallResult(bool result, WebappInstallSource source);
 };
 
 }  // namespace webapps

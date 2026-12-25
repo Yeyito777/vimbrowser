@@ -6,7 +6,6 @@
 
 #include "base/functional/bind.h"
 #include "base/location.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "net/base/features.h"
 #include "net/base/net_errors.h"
@@ -55,7 +54,6 @@ void QuicChromiumPacketReader::StartReading() {
         socket_->Read(read_buffer_.get(), read_buffer_->size(),
                       base::BindOnce(&QuicChromiumPacketReader::OnReadComplete,
                                      weak_factory_.GetWeakPtr()));
-    UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.AsyncRead", rv == ERR_IO_PENDING);
     if (rv == ERR_IO_PENDING) {
       num_packets_read_ = 0;
       return;

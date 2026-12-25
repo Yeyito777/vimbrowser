@@ -10,7 +10,6 @@
 
 #include "base/functional/bind.h"
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
 #include "google_apis/credentials_mode.h"
@@ -84,8 +83,6 @@ std::string GetCheckinRequestStatusString(CheckinRequestStatus status) {
 void RecordCheckinStatusAndReportUMA(CheckinRequestStatus status,
                                      GCMStatsRecorder* recorder,
                                      bool will_retry) {
-  base::UmaHistogramEnumeration("GCM.CheckinRequestStatus", status);
-
   if (status == CheckinRequestStatus::kSuccess)
     recorder->RecordCheckinSuccess();
   else {

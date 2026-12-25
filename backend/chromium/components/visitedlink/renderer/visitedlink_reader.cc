@@ -10,7 +10,6 @@
 #include "base/check.h"
 #include "base/compiler_specific.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "third_party/blink/public/web/web_view.h"
 
 using blink::WebView;
@@ -86,8 +85,6 @@ void VisitedLinkReader::UpdateVisitedLinks(
           static_cast<const PartitionedSharedHeader*>(table_mapping_.memory()) +
           1)));
   table_length_ = table_len;
-  base::UmaHistogramCounts10M(
-      "History.VisitedLinks.HashTableLengthOnReaderInit", table_length_);
 }
 
 void VisitedLinkReader::AddVisitedLinks(
@@ -103,8 +100,6 @@ void VisitedLinkReader::ResetVisitedLinks(bool invalidate_hashes) {
 void VisitedLinkReader::UpdateOriginSalts(
     const base::flat_map<url::Origin, uint64_t>& origin_salts) {
   for (const auto& [origin, salt] : origin_salts) {
-    base::UmaHistogramBoolean(
-        "Blink.History.VisitedLinks.IsSaltFromNavigationThrottle", false);
     AddOrUpdateSalt(origin, salt);
   }
 }

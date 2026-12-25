@@ -121,9 +121,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadResponseHandler
 
   // Mojo interface remote to send the completion status to the download sink.
   mojo::Remote<mojom::DownloadStreamClient> client_remote_;
-
-  // Whether the download is running in background mode.
-  bool is_background_mode_;
 };
 
 }  // namespace download

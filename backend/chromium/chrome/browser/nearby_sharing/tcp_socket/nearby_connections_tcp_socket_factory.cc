@@ -5,7 +5,6 @@
 #include "chrome/browser/nearby_sharing/tcp_socket/nearby_connections_tcp_socket_factory.h"
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "chromeos/ash/services/nearby/public/cpp/tcp_server_socket_port.h"
 #include "net/base/ip_address.h"
 #include "net/base/net_errors.h"
@@ -50,10 +49,6 @@ void NearbyConnectionsTcpSocketFactory::ConnectTask::OnFinished(
     mojo::ScopedDataPipeProducerHandle send_stream) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   timer_.Stop();
-  if (result == net::OK) {
-    base::UmaHistogramTimes("Nearby.Connections.WifiLan.TimeToConnect",
-                            base::TimeTicks::Now() - start_time_);
-  }
 
   // Just to be safe, protect against finish/timeout race conditions.
   if (!callback_)

@@ -16,7 +16,6 @@
 #include "base/files/file_util.h"
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/native_library.h"
 #include "base/values.h"
 #include "base/version.h"
@@ -122,9 +121,6 @@ void MediaFoundationWidevineCdmComponentInstallerPolicy::ComponentReady(
           IsHardwareSecureDecryptionDisabledByPref()) {
     VLOG(1) << "Media Foundation Widevine CDM disabled due to previous errors";
     cdm_info.status = content::CdmInfo::Status::kDisabledByPref;
-    base::UmaHistogramBoolean("Media.EME.Widevine.HardwareSecure.Pref", false);
-  } else {
-    base::UmaHistogramBoolean("Media.EME.Widevine.HardwareSecure.Pref", true);
   }
 
   content::CdmRegistry::GetInstance()->RegisterCdm(cdm_info);

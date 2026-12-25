@@ -13,8 +13,6 @@
 #include "base/files/important_file_writer.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_base.h"
 #include "base/strings/string_util.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
@@ -27,9 +25,6 @@ namespace {
 
 // The minimum duration, in minutes, between download attempts.
 constexpr int kMinRetryDelayMins = 3;
-
-// Suffixes for the various histograms produced by the backend.
-const char kModelStatusHistogram[] = ".Model.Status2";
 
 std::string LoadFromFile(const base::FilePath& model_path) {
   DCHECK(!model_path.empty());
@@ -249,13 +244,6 @@ std::unique_ptr<RankerModel> RankerModelLoaderImpl::CreateAndValidateModel(
 RankerModelStatus RankerModelLoaderImpl::ReportModelStatus(
     RankerModelStatus model_status) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::HistogramBase* histogram = base::LinearHistogram::FactoryGet(
-      uma_prefix_ + kModelStatusHistogram, 1,
-      static_cast<int>(RankerModelStatus::kMaxValue) + 1,
-      static_cast<int>(RankerModelStatus::kMaxValue) + 2,
-      base::HistogramBase::kUmaTargetedHistogramFlag);
-  if (histogram)
-    histogram->Add(static_cast<int>(model_status));
   return model_status;
 }
 

@@ -16,8 +16,6 @@
 #include "base/logging.h"
 #include "base/metrics/field_trial.h"
 #include "base/metrics/field_trial_param_associator.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/metrics_hashes.h"
 #include "base/strings/escape.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
@@ -63,9 +61,6 @@ void LogInvalidValue(const Feature& feature,
                      const std::string& param_name,
                      const std::string& value_as_string,
                      const std::string& default_value_as_string) {
-  UmaHistogramSparse("Variations.FieldTriamParamsLogInvalidValue",
-                     static_cast<int>(base::HashFieldTrialName(
-                         FeatureList::GetFieldTrial(feature)->trial_name())));
   // To anyone noticing these crash dumps in the wild, these parameters come
   // from server-side experiment configuration. If you're seeing an increase it
   // is likely due to a bad experiment rollout rather than changes in the client

@@ -9,7 +9,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_util.h"
 #include "content/browser/media/cdm_storage_manager.h"
 #include "media/cdm/cdm_helpers.h"
@@ -30,11 +29,6 @@ const char kTemporaryFilePrefix = '_';
 
 // Maximum length of a file name.
 const size_t kFileNameMaxLength = 256;
-
-// UMA suffices for CDM File IO operations.
-const char kReadFile[] = "ReadFile";
-const char kWriteFile[] = "WriteFile";
-const char kDeleteFile[] = "DeleteFile";
 
 }  // namespace
 
@@ -116,7 +110,6 @@ void CdmFileImpl::DidRead(std::optional<std::vector<uint8_t>> data) {
   DCHECK(cdm_storage_manager_);
 
   bool success = data.has_value();
-  ReportFileOperationUMA(success, kReadFile);
 
   if (!success) {
     // Unable to read the contents of the file.
@@ -164,44 +157,11 @@ void CdmFileImpl::Write(const std::vector<uint8_t>& data,
       base::BindOnce(&CdmFileImpl::DidWrite, weak_factory_.GetWeakPtr()));
 }
 
-void CdmFileImpl::ReportFileOperationUMA(bool success,
-                                         const std::string& operation) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  DCHECK(cdm_storage_manager_);
-
-  // Strings for UMA names.
-  static const char kUmaPrefix[] = "Media.EME.CdmFileIO";
-  static const char kTimeTo[] = "TimeTo";
-
-  const std::string mode_suffix =
-      cdm_storage_manager_->in_memory() ? "Incognito" : "Normal";
-
-  // Records the result to the base histogram as well as splitting it out by
-  // incognito or normal mode.
-  auto result_uma_name = base::JoinString({kUmaPrefix, operation}, ".");
-  base::UmaHistogramBoolean(result_uma_name, success);
-  base::UmaHistogramBoolean(
-      base::JoinString({result_uma_name, mode_suffix}, "."), success);
-
-  // Records the time taken to the base histogram as well as splitting it out by
-  // incognito or normal mode. Only reported for successful operation.
-  if (success) {
-    auto time_taken = base::TimeTicks::Now() - start_time_;
-    auto time_taken_uma_name =
-        base::JoinString({kUmaPrefix, kTimeTo, operation}, ".");
-    base::UmaHistogramTimes(time_taken_uma_name, time_taken);
-    base::UmaHistogramTimes(
-        base::JoinString({time_taken_uma_name, mode_suffix}, "."), time_taken);
-  }
-}
-
 void CdmFileImpl::DidWrite(bool success) {
   DVLOG(3) << __func__ << " file: " << file_name_;
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   DCHECK(write_callback_);
   DCHECK(cdm_storage_manager_);
-
-  ReportFileOperationUMA(success, kWriteFile);
 
   if (!success) {
     DLOG(WARNING) << "Unable to write to file " << file_name_;
@@ -230,8 +190,6 @@ void CdmFileImpl::DidDeleteFile(bool success) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   DCHECK(write_callback_);
   DCHECK(cdm_storage_manager_);
-
-  ReportFileOperationUMA(success, kDeleteFile);
 
   if (!success) {
     DLOG(WARNING) << "Unable to delete file " << file_name_;

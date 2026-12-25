@@ -5,7 +5,6 @@
 #include "chrome/services/sharing/nearby/platform/bluetooth_adapter.h"
 
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "components/cross_device/nearby/nearby_features.h"
 
@@ -56,8 +55,6 @@ bool BluetoothAdapter::SetScanMode(BluetoothAdapter::ScanMode scan_mode) {
                                 &set_discoverable_success);
 
   bool success = call_success && set_discoverable_success;
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.Bluetooth.Adapter.SetScanMode.Result", success);
 
   return success;
 }
@@ -92,8 +89,6 @@ bool BluetoothAdapter::SetName(std::string_view name, bool persist) {
   bool call_success = adapter_->SetName(name.data(), &set_name_success);
 
   bool success = call_success && set_name_success;
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.Bluetooth.Adapter.SetName.Result", success);
 
   return success;
 }

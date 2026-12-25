@@ -11,7 +11,6 @@
 #include "base/functional/callback.h"
 #include "base/json/json_reader.h"
 #include "base/memory/ref_counted.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
@@ -187,8 +186,6 @@ void DataDecoder::ParseJson(const std::string& json,
   callback = base::BindOnce(
       [](base::ElapsedTimer timer, ValueParseCallback callback,
          base::expected<base::Value, std::string> result) {
-        base::UmaHistogramTimes("Security.DataDecoder.Json.DecodingTime",
-                                timer.Elapsed());
         std::move(callback).Run(std::move(result));
       },
       base::ElapsedTimer(), std::move(callback));

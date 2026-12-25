@@ -18,7 +18,6 @@
 
 #if !BUILDFLAG(IS_ANDROID)
 #include "base/types/pass_key.h"
-#include "chrome/browser/picture_in_picture/picture_in_picture_window_manager_uma_helper.h"
 #include "ui/views/bubble/bubble_border.h"
 #endif  // !BUILDFLAG(IS_ANDROID)
 
@@ -203,25 +202,6 @@ class PictureInPictureWindowManager {
   class VideoWebContentsObserver;
   class DocumentWebContentsObserver;
 
-#if !BUILDFLAG(IS_ANDROID)
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  //
-  // LINT.IfChange(PictureInPictureTuckedType)
-  enum class PictureInPictureTuckedType {
-    // An existing picture-in-picture window was tucked because we started
-    // force-tucking picture-in-picture windows.
-    kExistingWindowTucked = 0,
-
-    // A new picture-in-picture window was tucked because it was created while
-    // we were already force-tucking picture-in-picture windows.
-    kNewWindowTucked = 1,
-
-    kMaxValue = kNewWindowTucked,
-  };
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/media/enums.xml:PictureInPictureTuckedTypeEnum)
-#endif  // !BUILDFLAG(IS_ANDROID)
-
   // Create a Picture-in-Picture window and register it in order to be closed
   // when needed.
   // This is suffixed with "Internal" because `CreateWindow` is part of the
@@ -241,25 +221,6 @@ class PictureInPictureWindowManager {
   // exist.
   void CreateOcclusionTrackerIfNecessary();
 
-  // Records metrics about the requested size of a document picture-in-picture
-  // window.
-  void RecordDocumentPictureInPictureRequestedSizeMetrics(
-      const blink::mojom::PictureInPictureWindowOptions& pip_options,
-      const display::Display& display);
-
-  // Records whether a new or existing picture-in-picture window was tucked due
-  // to an existing ScopedTuckPictureInPicture.
-  void RecordPictureInPictureTucked(PictureInPictureTuckedType type);
-#endif  // !BUILDFLAG(IS_ANDROID)
-
-#if !BUILDFLAG(IS_ANDROID)
-  // Records the total time spent on a picture in picture window, regardless of
-  // the Picture-in-Picture window type (document vs video) and the reason for
-  // closing the window (UI interaction, returning back to opener tab, etc.).
-  //
-  // The metric is recorded using the `PictureInPictureWindowManagerUmaHelper`,
-  // which this method will create if one does not already exist.
-  void MaybeRecordPictureInPictureChanged(bool is_picture_in_picture);
 #endif  // !BUILDFLAG(IS_ANDROID)
 
   PictureInPictureWindowManager();
@@ -285,7 +246,6 @@ class PictureInPictureWindowManager {
   // Pointer to the currently shown picture-in-picture window, if any.
   raw_ptr<PictureInPictureWindow> picture_in_picture_window_ = nullptr;
 
-  std::unique_ptr<PictureInPictureWindowManagerUmaHelper> uma_helper_;
 #endif  //! BUILDFLAG(IS_ANDROID)
 
   // The display of the opener window, cached during

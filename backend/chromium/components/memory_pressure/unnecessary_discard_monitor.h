@@ -60,8 +60,6 @@ class UnnecessaryDiscardMonitor {
                  base::TimeTicks discard_complete_time);
 
  private:
-  // Directly reports a metric with |count| unnecessary discards.
-  void ReportUnnecessaryDiscards(size_t count);
 
   SEQUENCE_CHECKER(sequence_checker_);
 

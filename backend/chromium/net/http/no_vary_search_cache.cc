@@ -15,8 +15,6 @@
 #include "base/check_op.h"
 #include "base/containers/map_util.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/pickle.h"
@@ -33,68 +31,7 @@ namespace net {
 
 namespace {
 
-// We need to use a separate enum for the
-// HttpCache.NoVarySearch.HeaderParseResult than
-// HttpNoVarySearchData::ParseErrorEnum, as that enum does not have a value for
-// a successful parse.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(NoVarySearchHeaderParseResult)
-enum class NoVarySearchHeaderParseResult {
-  kSuccess = 0,
-  kNoHeader = 1,
-  kDefaultValue = 2,
-  kNotDictionary = 3,
-  kNonBooleanKeyOrder = 4,
-  kParamsNotStringList = 5,
-  kExceptNotStringList = 6,
-  kExceptWithoutTrueParams = 7,
-  kMaxValue = kExceptWithoutTrueParams,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:NoVarySearchHeaderParseResult)
-
-NoVarySearchHeaderParseResult MapParseErrorEnum(
-    HttpNoVarySearchData::ParseErrorEnum error) {
-  using enum HttpNoVarySearchData::ParseErrorEnum;
-  switch (error) {
-    case kOk:
-      return NoVarySearchHeaderParseResult::kNoHeader;
-
-    case kDefaultValue:
-      return NoVarySearchHeaderParseResult::kDefaultValue;
-
-    case kNotDictionary:
-      return NoVarySearchHeaderParseResult::kNotDictionary;
-
-    case kUnknownDictionaryKey:
-      NOTREACHED();  // No longer used.
-
-    case kNonBooleanKeyOrder:
-      return NoVarySearchHeaderParseResult::kNonBooleanKeyOrder;
-
-    case kParamsNotStringList:
-      return NoVarySearchHeaderParseResult::kParamsNotStringList;
-
-    case kExceptNotStringList:
-      return NoVarySearchHeaderParseResult::kExceptNotStringList;
-
-    case kExceptWithoutTrueParams:
-      return NoVarySearchHeaderParseResult::kExceptWithoutTrueParams;
-  }
-  NOTREACHED();
-}
-
-void EmitNoVarySearchHeaderParseResultHistogram(
-    const base::expected<HttpNoVarySearchData,
-                         HttpNoVarySearchData::ParseErrorEnum>& result) {
-  auto value = NoVarySearchHeaderParseResult::kSuccess;
-  if (!result.has_value()) {
-    value = MapParseErrorEnum(result.error());
-  }
-  UMA_HISTOGRAM_ENUMERATION("HttpCache.NoVarySearch.HeaderParseResult", value);
-}
 
 // Stripping the URL of its query and fragment (ref) needs to be done for every
 // request, so we want to avoid allocating memory for a GURL in the case of a
@@ -380,7 +317,6 @@ void NoVarySearchCache::MaybeInsert(const HttpRequestInfo& request,
     return;
   }
   auto maybe_nvs_data = HttpNoVarySearchData::ParseFromHeaders(headers);
-  EmitNoVarySearchHeaderParseResultHistogram(maybe_nvs_data);
   if (!maybe_nvs_data.has_value()) {
     return;
   }

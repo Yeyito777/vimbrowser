@@ -28,11 +28,6 @@ void UpdateUserFolderStatsRecursively(const BookmarkNode& node,
     return;
   }
 
-  stats.total_folders++;
-  if (top_level) {
-    stats.total_top_level_folders++;
-  }
-
   for (auto& child : node.children()) {
     UpdateUserFolderStatsRecursively(*child, /*top_level=*/false, stats);
   }
@@ -41,8 +36,7 @@ void UpdateUserFolderStatsRecursively(const BookmarkNode& node,
 }  // namespace
 
 BookmarkLoadDetails::BookmarkLoadDetails()
-    : titled_url_index_(std::make_unique<TitledUrlIndex>()),
-      load_start_(base::TimeTicks::Now()) {
+    : titled_url_index_(std::make_unique<TitledUrlIndex>()) {
   // WARNING: do NOT add `client` as a member. Much of this code runs on another
   // thread, and `client_` is not thread safe, and/or may be destroyed before
   // this.
@@ -166,31 +160,6 @@ void BookmarkLoadDetails::ResetPermanentNodePointers() {
 
 const BookmarkNode* BookmarkLoadDetails::RootNodeForTest() const {
   return GetRootNode();
-}
-
-UserFolderLoadStats BookmarkLoadDetails::ComputeUserFolderStats() const {
-  UserFolderLoadStats stats;
-  const BookmarkNode* root = GetRootNode();
-
-  for (const auto& root_child : root->children()) {
-    // Look for user-generated folders under permanent nodes.
-    if (!root_child->is_permanent_node()) {
-      continue;
-    }
-
-    // We want to track the number of bookmarks at the top level of the
-    // Bookmark Bar.
-    if (root_child->is_folder() &&
-        root_child->type() == BookmarkNode::BOOKMARK_BAR) {
-      stats.bookmark_bar_top_level_items = root_child->children().size();
-    }
-
-    for (const auto& child : root_child->children()) {
-      UpdateUserFolderStatsRecursively(*child, /*top_level=*/true, stats);
-    }
-  }
-
-  return stats;
 }
 
 void BookmarkLoadDetails::AddNodeToIndexRecursive(BookmarkNode* node,

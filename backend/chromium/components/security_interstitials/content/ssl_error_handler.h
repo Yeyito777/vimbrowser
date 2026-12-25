@@ -83,28 +83,6 @@ class SSLErrorHandler : public content::WebContentsUserData<SSLErrorHandler>,
 
   ~SSLErrorHandler() override;
 
-  // Events for UMA. Do not rename or remove values, add new values to the end.
-  // Public for testing.
-  // If you change this, change the values in CaptivePortalTest.java as well.
-  enum UMAEvent {
-    HANDLE_ALL = 0,
-    SHOW_CAPTIVE_PORTAL_INTERSTITIAL_NONOVERRIDABLE = 1,
-    SHOW_CAPTIVE_PORTAL_INTERSTITIAL_OVERRIDABLE = 2,
-    SHOW_SSL_INTERSTITIAL_NONOVERRIDABLE = 3,
-    SHOW_SSL_INTERSTITIAL_OVERRIDABLE = 4,
-    WWW_MISMATCH_FOUND = 5,  // Deprecated in M59 by WWW_MISMATCH_FOUND_IN_SAN.
-    WWW_MISMATCH_URL_AVAILABLE = 6,
-    WWW_MISMATCH_URL_NOT_AVAILABLE = 7,
-    SHOW_BAD_CLOCK = 8,
-    CAPTIVE_PORTAL_CERT_FOUND = 9,
-    WWW_MISMATCH_FOUND_IN_SAN = 10,
-    SHOW_MITM_SOFTWARE_INTERSTITIAL = 11,
-    OS_REPORTS_CAPTIVE_PORTAL = 12,
-    SHOW_BLOCKED_INTERCEPTION_INTERSTITIAL = 13,
-    SHOW_LEGACY_TLS_INTERSTITIAL = 14,  // Deprecated in M98.
-    SSL_ERROR_HANDLER_EVENT_COUNT
-  };
-
   // This delegate allows unit tests to provide their own Chrome specific
   // actions.
   class Delegate {

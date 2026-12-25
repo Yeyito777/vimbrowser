@@ -33,7 +33,6 @@
 
 #include <type_traits>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/stringprintf.h"
 #include "media/base/media_switches.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
@@ -64,50 +63,6 @@ using mojom::blink::MediaStreamType;
 using Result = mojom::blink::MediaStreamRequestResult;
 
 namespace {
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class GetDisplayMediaIncludeExcludeConstraint {
-  kNotSpecified = 0,
-  kInclude = 1,
-  kExclude = 2,
-  kMaxValue = kExclude
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class GetDisplayMediaSystemWindowOrExcludeConstraint {
-  kNotSpecified = 0,
-  kSystem = 1,
-  kWindow = 2,
-  kExclude = 3,
-  kMaxValue = kExclude
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class GetDisplayMediaConstraintsDisplaySurface {
-  kNotSpecified = 0,
-  kTab = 1,
-  kWindow = 2,
-  kMonitor = 3,
-  kMaxValue = kMonitor
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class GetDisplayMediaBooleanConstraint {
-  kNotSpecified = 0,
-  kTrue = 1,
-  kFalse = 2,
-  kMaxValue = kFalse
-};
-
-void RecordUma(GetDisplayMediaConstraintsDisplaySurface value) {
-  base::UmaHistogramEnumeration(
-      "Media.GetDisplayMedia.Constraints.DisplaySurface", value);
-}
-
 template <typename NumericConstraint>
 bool SetUsesNumericConstraint(
     const MediaTrackConstraintSetPlatform& set,
@@ -294,68 +249,6 @@ void CountVideoConstraintUses(ExecutionContext* context,
   }
 }
 
-void RecordGetDisplayMediaIncludeExcludeConstraintUma(
-    std::optional<V8DisplayMediaIncludeOrExclude::Enum> include_or_exclude,
-    const std::string& histogram_name) {
-  const GetDisplayMediaIncludeExcludeConstraint value =
-      (!include_or_exclude.has_value()
-           ? GetDisplayMediaIncludeExcludeConstraint::kNotSpecified
-       : include_or_exclude == V8DisplayMediaIncludeOrExclude::Enum::kInclude
-           ? GetDisplayMediaIncludeExcludeConstraint::kInclude
-           : GetDisplayMediaIncludeExcludeConstraint::kExclude);
-  base::UmaHistogramEnumeration(histogram_name, value);
-}
-
-void RecordGetDisplayMediaSystemWindowOrExcludeConstraintUma(
-    std::optional<V8DisplayMediaSystemWindowOrExclude::Enum>
-        system_window_or_exclude,
-    const std::string& histogram_name) {
-  GetDisplayMediaSystemWindowOrExcludeConstraint value =
-      GetDisplayMediaSystemWindowOrExcludeConstraint::kNotSpecified;
-  if (system_window_or_exclude.has_value()) {
-    switch (system_window_or_exclude.value()) {
-      case V8DisplayMediaSystemWindowOrExclude::Enum::kExclude:
-        value = GetDisplayMediaSystemWindowOrExcludeConstraint::kExclude;
-        break;
-      case V8DisplayMediaSystemWindowOrExclude::Enum::kWindow:
-        value = GetDisplayMediaSystemWindowOrExcludeConstraint::kWindow;
-        break;
-      case V8DisplayMediaSystemWindowOrExclude::Enum::kSystem:
-        value = GetDisplayMediaSystemWindowOrExcludeConstraint::kSystem;
-        break;
-    }
-  }
-  base::UmaHistogramEnumeration(histogram_name, value);
-}
-
-void RecordPreferredDisplaySurfaceConstraintUma(
-    const mojom::blink::PreferredDisplaySurface preferred_display_surface) {
-  switch (preferred_display_surface) {
-    case mojom::blink::PreferredDisplaySurface::NO_PREFERENCE:
-      RecordUma(GetDisplayMediaConstraintsDisplaySurface::kNotSpecified);
-      return;
-    case mojom::blink::PreferredDisplaySurface::MONITOR:
-      RecordUma(GetDisplayMediaConstraintsDisplaySurface::kMonitor);
-      return;
-    case mojom::blink::PreferredDisplaySurface::WINDOW:
-      RecordUma(GetDisplayMediaConstraintsDisplaySurface::kWindow);
-      return;
-    case mojom::blink::PreferredDisplaySurface::BROWSER:
-      RecordUma(GetDisplayMediaConstraintsDisplaySurface::kTab);
-      return;
-  }
-  NOTREACHED();
-}
-
-void RecordBooleanConstraintUma(std::optional<bool> boolean,
-                                const std::string& histogram_name) {
-  const GetDisplayMediaBooleanConstraint value =
-      (!boolean.has_value() ? GetDisplayMediaBooleanConstraint::kNotSpecified
-       : boolean.value()    ? GetDisplayMediaBooleanConstraint::kTrue
-                            : GetDisplayMediaBooleanConstraint::kFalse);
-  base::UmaHistogramEnumeration(histogram_name, value);
-}
-
 MediaConstraints ParseOptions(
     ExecutionContext* execution_context,
     const V8UnionBooleanOrMediaTrackConstraints* options,
@@ -529,17 +422,12 @@ UserMediaRequest* UserMediaRequest::Create(
     if (options->hasWindowAudio()) {
       window_audio_preference = options->windowAudio().AsEnum();
     }
-    RecordGetDisplayMediaSystemWindowOrExcludeConstraintUma(
-        window_audio_preference,
-        "Media.GetDisplayMedia.Constraints.WindowAudio");
   }
   if (media_type == UserMediaRequestType::kDisplayMedia) {
     std::optional<V8DisplayMediaIncludeOrExclude::Enum> include_or_exclude;
     if (options->hasSystemAudio()) {
       include_or_exclude = options->systemAudio().AsEnum();
     }
-    RecordGetDisplayMediaIncludeExcludeConstraintUma(
-        include_or_exclude, "Media.GetDisplayMedia.Constraints.SystemAudio");
   }
 
   // The default is to include.
@@ -559,9 +447,6 @@ UserMediaRequest* UserMediaRequest::Create(
     if (options->hasSelfBrowserSurface()) {
       include_or_exclude = options->selfBrowserSurface().AsEnum();
     }
-    RecordGetDisplayMediaIncludeExcludeConstraintUma(
-        include_or_exclude,
-        "Media.GetDisplayMedia.Constraints.SelfBrowserSurface");
   }
 
   mojom::blink::PreferredDisplaySurface preferred_display_surface =
@@ -574,8 +459,6 @@ UserMediaRequest* UserMediaRequest::Create(
     preferred_display_surface = mojom::blink::PreferredDisplaySurface::BROWSER;
   }
   result->set_preferred_display_surface(preferred_display_surface);
-  if (media_type == UserMediaRequestType::kDisplayMedia)
-    RecordPreferredDisplaySurfaceConstraintUma(preferred_display_surface);
 
   // The default is to request dynamic surface switching.
   result->set_dynamic_surface_switching_requested(
@@ -587,9 +470,6 @@ UserMediaRequest* UserMediaRequest::Create(
     if (options->hasSurfaceSwitching()) {
       include_or_exclude = options->surfaceSwitching().AsEnum();
     }
-    RecordGetDisplayMediaIncludeExcludeConstraintUma(
-        include_or_exclude,
-        "Media.GetDisplayMedia.Constraints.SurfaceSwitching");
   }
 
   // The default is to include.
@@ -610,24 +490,11 @@ UserMediaRequest* UserMediaRequest::Create(
     if (options->hasMonitorTypeSurfaces()) {
       include_or_exclude = options->monitorTypeSurfaces().AsEnum();
     }
-    RecordGetDisplayMediaIncludeExcludeConstraintUma(
-        include_or_exclude,
-        "Media.GetDisplayMedia.Constraints.MonitorTypeSurfaces");
   }
 
   result->set_suppress_local_audio_playback(
       suppress_local_audio_playback.value_or(false));
-  if (media_type == UserMediaRequestType::kDisplayMedia) {
-    RecordBooleanConstraintUma(
-        suppress_local_audio_playback,
-        "Media.GetDisplayMedia.Constraints.SuppressLocalAudioPlayback");
-  }
   result->set_restrict_own_audio(restrict_own_audio.value_or(false));
-  if (media_type == UserMediaRequestType::kDisplayMedia) {
-    RecordBooleanConstraintUma(
-        restrict_own_audio,
-        "Media.GetDisplayMedia.Constraints.RestrictOwnAudio");
-  }
 
   return result;
 }

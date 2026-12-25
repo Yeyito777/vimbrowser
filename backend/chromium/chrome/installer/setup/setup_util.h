@@ -34,18 +34,6 @@ namespace installer {
 class InstallerState;
 class InitialPreferences;
 
-extern const char kUnPackStatusMetricsName[];
-
-// The name of consumers of UnPackArchive which is used to publish metrics.
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum UnPackConsumer {
-  // CHROME_ARCHIVE_PATCH = 0,
-  COMPRESSED_CHROME_ARCHIVE = 1,
-  // SETUP_EXE_PATCH = 2,
-  UNCOMPRESSED_CHROME_ARCHIVE = 3,
-};
-
 // Find the version of Chrome from an install source directory.
 // Chrome_path should contain at least one version folder.
 // Returns the maximum version found or nullptr if no version is found.
@@ -89,9 +77,6 @@ bool IsDowngradeAllowed(const InitialPreferences& prefs);
 // Returns the age (in days) of the installation based on the creation time of
 // its installation directory, or -1 in case of error.
 int GetInstallAge(const InstallerState& installer_state);
-
-// Records UMA metrics for unpack result.
-void RecordUnPackMetrics(UnPackStatus unpack_status, UnPackConsumer consumer);
 
 // Register Chrome's EventLog message provider dll.
 void RegisterEventLogProvider(const base::FilePath& install_directory,

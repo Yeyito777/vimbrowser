@@ -16,7 +16,6 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
 #include "base/strings/string_util.h"
 #include "base/strings/sys_string_conversions.h"
@@ -32,7 +31,6 @@
 #include "components/download/public/common/download_interrupt_reasons.h"
 #include "components/download/public/common/download_item_factory.h"
 #include "components/download/public/common/download_item_impl.h"
-#include "components/download/public/common/download_stats.h"
 #include "components/download/public/common/download_target_info.h"
 #include "components/download/public/common/download_task_runner.h"
 #include "components/download/public/common/download_url_parameters.h"
@@ -231,32 +229,6 @@ CreatePendingSharedURLLoaderFactory(StoragePartitionImpl* storage_partition,
   return std::make_unique<network::PendingSharedURLLoaderFactoryWithBuilder>(
       std::move(factory_builder),
       storage_partition->GetURLLoaderFactoryForBrowserProcessIOThread());
-}
-
-void RecordDownloadOpenerType(RenderFrameHost* current,
-                              RenderFrameHost* opener) {
-  DCHECK(current);
-  DCHECK(opener);
-  if (!opener->GetLastCommittedURL().SchemeIsHTTPOrHTTPS() ||
-      !current->GetLastCommittedURL().SchemeIsHTTPOrHTTPS()) {
-    UMA_HISTOGRAM_ENUMERATION("Download.InitiatedByWindowOpener",
-                              InitiatedByWindowOpenerType::kNonHTTPOrHTTPS);
-    return;
-  }
-  if (opener->GetLastCommittedOrigin() == current->GetLastCommittedOrigin()) {
-    UMA_HISTOGRAM_ENUMERATION("Download.InitiatedByWindowOpener",
-                              InitiatedByWindowOpenerType::kSameOrigin);
-    return;
-  }
-  if (net::registry_controlled_domains::SameDomainOrHost(
-          opener->GetLastCommittedOrigin(), current->GetLastCommittedOrigin(),
-          net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES)) {
-    UMA_HISTOGRAM_ENUMERATION("Download.InitiatedByWindowOpener",
-                              InitiatedByWindowOpenerType::kSameSite);
-    return;
-  }
-  UMA_HISTOGRAM_ENUMERATION("Download.InitiatedByWindowOpener",
-                            InitiatedByWindowOpenerType::kCrossOrigin);
 }
 
 }  // namespace
@@ -607,7 +579,6 @@ bool DownloadManagerImpl::InterceptDownload(
           info.url(), user_agent, info.content_disposition, info.mime_type,
           info.request_origin, info.total_bytes, info.transient,
           info.is_content_initiated, web_contents)) {
-    DropDownload();
     return true;
   }
   return false;
@@ -874,16 +845,6 @@ void DownloadManagerImpl::DownloadRemoved(
   downloads_.erase(download->GetId());
 }
 
-void DownloadManagerImpl::DownloadInterrupted(
-    download::DownloadItemImpl* download) {
-  WebContents* web_contents = DownloadItemUtils::GetWebContents(download);
-  if (!web_contents) {
-    download::RecordDownloadCountWithSource(
-        download::INTERRUPTED_WITHOUT_WEBCONTENTS,
-        download->GetDownloadSource());
-  }
-}
-
 bool DownloadManagerImpl::IsOffTheRecord() const {
   return browser_context_->IsOffTheRecord();
 }
@@ -904,7 +865,6 @@ void DownloadManagerImpl::InterceptNavigation(
     bool from_download_cross_origin_redirect) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   if (!delegate_) {
-    DropDownload();
     return;
   }
 
@@ -978,9 +938,6 @@ void DownloadManagerImpl::DownloadUrl(
   if (delegate_)
     delegate_->SanitizeDownloadParameters(params.get());
 
-  download::RecordDownloadCountWithSource(
-      download::DownloadCountTypes::DOWNLOAD_TRIGGERED_COUNT,
-      params->download_source());
   BeginDownloadInternal(std::move(params), std::move(blob_url_loader_factory),
                         /*is_new_download=*/true,
                         /*serialized_embedder_download_data=*/std::string());
@@ -1208,10 +1165,6 @@ void DownloadManagerImpl::ShowDownloadInShell(
     delegate_->ShowDownloadInShell(download);
 }
 
-void DownloadManagerImpl::DropDownload() {
-  download::RecordDownloadCount(download::DOWNLOAD_DROPPED_COUNT);
-}
-
 void DownloadManagerImpl::InterceptNavigationOnChecksComplete(
     FrameTreeNodeId frame_tree_node_id,
     std::unique_ptr<network::ResourceRequest> resource_request,
@@ -1222,7 +1175,6 @@ void DownloadManagerImpl::InterceptNavigationOnChecksComplete(
     network::mojom::URLLoaderClientEndpointsPtr url_loader_client_endpoints,
     bool is_download_allowed) {
   if (!is_download_allowed) {
-    DropDownload();
     return;
   }
 
@@ -1248,10 +1200,6 @@ void DownloadManagerImpl::InterceptNavigationOnChecksComplete(
     if (entry) {
       tab_url = entry->GetURL();
       tab_referrer_url = entry->GetReferrer().url;
-    }
-    RenderFrameHost* opener = web_contents->GetOpener();
-    if (opener) {
-      RecordDownloadOpenerType(render_frame_host, opener);
     }
   }
 
@@ -1284,7 +1232,6 @@ void DownloadManagerImpl::BeginResourceDownloadOnChecksComplete(
     const StoragePartitionConfig& storage_partition_config,
     bool is_download_allowed) {
   if (!is_download_allowed) {
-    DropDownload();
     return;
   }
 
@@ -1410,7 +1357,6 @@ void DownloadManagerImpl::BeginDownloadInternal(
     // Cancel downloads from non-active documents (e.g prerendered, bfcached).
     if (rfh->IsInactiveAndDisallowActivation(
             DisallowActivationReasonId::kBeginDownload)) {
-      DropDownload();
       return;
     }
 

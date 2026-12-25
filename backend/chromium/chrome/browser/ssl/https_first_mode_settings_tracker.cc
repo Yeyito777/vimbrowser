@@ -9,7 +9,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/json/values_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/task/thread_pool.h"
 #include "base/time/default_clock.h"
@@ -107,10 +106,6 @@ HttpsFirstModeService::HttpsFirstModeService(Profile* profile,
       prefs::kHttpsFirstBalancedMode,
       base::BindRepeating(&HttpsFirstModeService::OnHttpsFirstModePrefChanged,
                           base::Unretained(this)));
-
-  HttpsFirstModeSetting setting = GetCurrentSetting();
-  base::UmaHistogramEnumeration(
-      "Security.HttpsFirstMode.SettingEnabledAtStartup2", setting);
 
   content::GetUIThreadTaskRunner({base::TaskPriority::BEST_EFFORT})
       ->PostTask(FROM_HERE, base::BindOnce(&HttpsFirstModeService::AfterStartup,
@@ -238,17 +233,6 @@ void HttpsFirstModeService::ProcessEngagedSitesList(
   if (!done_callback.is_null()) {
     std::move(done_callback).Run();
   }
-}
-
-HttpsFirstModeSetting HttpsFirstModeService::GetCurrentSetting() const {
-
-  if (profile_->GetPrefs()->GetBoolean(prefs::kHttpsOnlyModeEnabled)) {
-    return HttpsFirstModeSetting::kEnabledFull;
-  }
-  if (IsBalancedModeEnabled(profile_->GetPrefs())) {
-    return HttpsFirstModeSetting::kEnabledBalanced;
-  }
-  return HttpsFirstModeSetting::kDisabled;
 }
 
 void HttpsFirstModeService::SetClockForTesting(base::Clock* clock) {

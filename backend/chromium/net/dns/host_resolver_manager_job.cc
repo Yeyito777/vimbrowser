@@ -16,9 +16,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/safe_ref.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/strings/strcat.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
 #include "net/base/address_family.h"
@@ -511,9 +508,6 @@ void HostResolverManager::Job::AddRequestCommon(
       NetLogEventType::HOST_RESOLVER_MANAGER_JOB_REQUEST_ATTACH, [&] {
         return NetLogJobAttachParams(request_net_log.source(), priority());
       });
-  if (!is_speculative) {
-    had_non_speculative_request_ = true;
-  }
 }
 
 void HostResolverManager::Job::CancelRequestCommon(
@@ -580,18 +574,10 @@ void HostResolverManager::Job::OnSystemTaskComplete(
     int net_error) {
   DCHECK(system_task_);
 
-  base::TimeDelta duration = tick_clock_->NowTicks() - start_time;
-  if (net_error == OK) {
-    UMA_HISTOGRAM_LONG_TIMES_100("Net.DNS.SystemTask.SuccessTime", duration);
-  } else {
-    UMA_HISTOGRAM_LONG_TIMES_100("Net.DNS.SystemTask.FailureTime", duration);
-  }
-
   if (dns_task_error_ != OK && net_error == OK) {
     // This HostResolverSystemTask was a fallback resolution after a failed
     // insecure DnsTask.
     resolver_->OnFallbackResolve(dns_task_error_);
-    fallback_to_system_task_after_dns_task_ = true;
   }
 
   if (ContainsIcannNameCollisionIp(addr_list.endpoints())) {
@@ -641,7 +627,6 @@ void HostResolverManager::Job::StartDnsTask(bool secure) {
       resolver_->dns_client_.get(), key_.host, key_.query_types,
       &*key_.resolve_context, secure, key_.secure_dns_mode, this, net_log_,
       tick_clock_, !tasks_.empty() /* fallback_available */);
-  dns_task_executed_ = true;
   dns_task_->StartNextTransaction();
   // Schedule a second transaction, if needed. DoH queries can bypass the
   // dispatcher and start all of their transactions immediately.
@@ -672,17 +657,9 @@ void HostResolverManager::Job::OnDnsTaskFailure(
     bool secure) {
   DCHECK_NE(OK, failure_results.error());
 
-  base::UmaHistogramLongTimes100(
-      base::StrCat(
-          {"Net.DNS.DnsTask.", secure ? "Secure" : "Insecure", ".FailureTime"}),
-      duration);
-
   if (!dns_task) {
     return;
   }
-
-  base::UmaHistogramLongTimes100("Net.DNS.JobQueueTime.Failure",
-                                 total_transaction_time_queued_);
 
   // If one of the fallback tasks doesn't complete the request, store a result
   // to use during request completion.
@@ -728,14 +705,6 @@ void HostResolverManager::Job::OnDnsTaskComplete(
   }
 
   dns_task_https_disabled_ = dns_task_->https_disabled();
-
-  base::UmaHistogramLongTimes100(
-      base::StrCat(
-          {"Net.DNS.DnsTask.", secure ? "Secure" : "Insecure", ".SuccessTime"}),
-      duration);
-
-  base::UmaHistogramLongTimes100("Net.DNS.JobQueueTime.Success",
-                                 total_transaction_time_queued_);
 
   // Reset the insecure DNS failure counter if an insecure DnsTask completed
   // successfully.
@@ -785,11 +754,6 @@ void HostResolverManager::Job::OnIntermediateTransactionsComplete() {
   } else if (dns_task_->num_additional_transactions_needed() >= 1) {
     dns_task_->StartNextTransaction();
   }
-}
-
-void HostResolverManager::Job::AddTransactionTimeQueued(
-    base::TimeDelta time_queued) {
-  total_transaction_time_queued_ += time_queued;
 }
 
 void HostResolverManager::Job::StartMdnsTask() {
@@ -865,85 +829,6 @@ void HostResolverManager::Job::OnNat64TaskComplete(
   CompleteRequestsWithoutCache(legacy_results, TaskType::NAT64);
 }
 
-void HostResolverManager::Job::RecordJobHistograms(
-    const HostCache::Entry& results,
-    std::optional<TaskType> task_type) {
-  int error = results.error();
-  // Used in UMA_HISTOGRAM_ENUMERATION. Do not renumber entries or reuse
-  // deprecated values.
-  enum Category {
-    RESOLVE_SUCCESS = 0,
-    RESOLVE_FAIL = 1,
-    RESOLVE_SPECULATIVE_SUCCESS = 2,
-    RESOLVE_SPECULATIVE_FAIL = 3,
-    RESOLVE_ABORT = 4,
-    RESOLVE_SPECULATIVE_ABORT = 5,
-    RESOLVE_MAX,  // Bounding value.
-  };
-  Category category = RESOLVE_MAX;  // Illegal value for later DCHECK only.
-
-  base::TimeDelta duration = tick_clock_->NowTicks() - start_time_;
-  if (error == OK) {
-    if (had_non_speculative_request_) {
-      category = RESOLVE_SUCCESS;
-      UMA_HISTOGRAM_LONG_TIMES_100("Net.DNS.ResolveSuccessTime", duration);
-    } else {
-      category = RESOLVE_SPECULATIVE_SUCCESS;
-    }
-  } else if (error == ERR_NETWORK_CHANGED ||
-             error == ERR_HOST_RESOLVER_QUEUE_TOO_LARGE) {
-    category = had_non_speculative_request_ ? RESOLVE_ABORT
-                                            : RESOLVE_SPECULATIVE_ABORT;
-  } else {
-    if (had_non_speculative_request_) {
-      category = RESOLVE_FAIL;
-      UMA_HISTOGRAM_LONG_TIMES_100("Net.DNS.ResolveFailureTime", duration);
-    } else {
-      category = RESOLVE_SPECULATIVE_FAIL;
-    }
-  }
-  DCHECK_LT(static_cast<int>(category),
-            static_cast<int>(RESOLVE_MAX));  // Be sure it was set.
-  UMA_HISTOGRAM_ENUMERATION("Net.DNS.ResolveCategory", category, RESOLVE_MAX);
-
-  if (category == RESOLVE_FAIL ||
-      (start_time_ != base::TimeTicks() && category == RESOLVE_ABORT)) {
-    if (duration < base::Milliseconds(10)) {
-      base::UmaHistogramSparse("Net.DNS.ResolveError.Fast", std::abs(error));
-    } else {
-      base::UmaHistogramSparse("Net.DNS.ResolveError.Slow", std::abs(error));
-    }
-  }
-}
-
-void HostResolverManager::Job::RecordJobHttpsHistograms() {
-  const bool https_attempted = key_.query_types.Has(DnsQueryType::HTTPS) &&
-                               dns_task_executed_ && !dns_task_https_disabled_;
-  base::UmaHistogramBoolean("Net.DNS.JobAttemptedHttps", https_attempted);
-
-  if (!https_attempted) {
-    auto calculate_reason = [&]() {
-      if (!resolver_->dns_client_) {
-        return HttpsNotAttemptedReason::kNoDnsClient;
-      }
-      if (resolver_->dns_client_->FallbackFromInsecureTransactionPreferred()) {
-        return HttpsNotAttemptedReason::
-            kFallbackFromInsecureTransactionPreferred;
-      }
-      if (dns_task_https_disabled_) {
-        return HttpsNotAttemptedReason::kInsecureDnsTaskDisabled;
-      }
-      if (fallback_to_system_task_after_dns_task_) {
-        return HttpsNotAttemptedReason::kFallbackToSystemTaskAfterDnsTask;
-      }
-      return HttpsNotAttemptedReason::kUnknown;
-    };
-
-    base::UmaHistogramEnumeration("Net.DNS.JobHttpsNotAttemptedReason",
-                                  calculate_reason());
-  }
-}
-
 void HostResolverManager::Job::MaybeCacheResult(const HostCache::Entry& results,
                                                 base::TimeDelta ttl,
                                                 bool secure) {
@@ -986,12 +871,6 @@ void HostResolverManager::Job::CompleteRequests(
   // start new requests that rely on cached results.
   if (allow_cache) {
     MaybeCacheResult(results, ttl, secure);
-  }
-
-  RecordJobHistograms(results, task_type);
-  if (results.error() == OK && had_non_speculative_request_ &&
-      key_.source == HostResolverSource::ANY) {
-    RecordJobHttpsHistograms();
   }
 
   // Complete all of the requests that were attached to the job and

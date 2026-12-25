@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/platform/fonts/web_font_typeface_factory.h"
 
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
 #include "skia/ext/font_utils.h"
 #include "third_party/blink/renderer/platform/fonts/font_cache.h"
@@ -116,8 +115,6 @@ bool WebFontTypefaceFactory::CreateTypeface(
       !format_check.IsCff2OutlineFont()) {
     typeface = instantiator.make_system(data);
     if (typeface) {
-      ReportInstantiationResult(
-          InstantiationResult::kSuccessConventionalWebFont);
       return true;
     }
     // Not UMA reporting general decoding errors as these are already recorded
@@ -135,48 +132,28 @@ bool WebFontTypefaceFactory::CreateTypeface(
   struct {
     CheckFunction check_function;
     InstantionFunctionWithInstantiator instantiation_function;
-    std::optional<InstantiationResult> reportSuccess;
-    std::optional<InstantiationResult> reportFailure;
   } instantiation_rules[] = {
       // We don't expect variable CBDT/CBLC or Sbix variable fonts for now.
-      {&FontFormatCheck::IsCbdtCblcColorFont, &MakeFontationsFallbackPreferred,
-       InstantiationResult::kSuccessCbdtCblcColorFont, std::nullopt},
+      {&FontFormatCheck::IsCbdtCblcColorFont, &MakeFontationsFallbackPreferred},
       {&FontFormatCheck::IsColrCpalColorFontV1,
-       &MakeFontationsFallbackPreferred,
-       InstantiationResult::kSuccessColrV1Font, std::nullopt},
-      {&FontFormatCheck::IsSbixColorFont, &MakeSbixTypeface,
-       InstantiationResult::kSuccessSbixFont, std::nullopt},
-      {&FontFormatCheck::IsCff2OutlineFont, &MakeFontationsFallbackPreferred,
-       InstantiationResult::kSuccessCff2Font, std::nullopt},
+       &MakeFontationsFallbackPreferred},
+      {&FontFormatCheck::IsSbixColorFont, &MakeSbixTypeface},
+      {&FontFormatCheck::IsCff2OutlineFont, &MakeFontationsFallbackPreferred},
       // We need to special case variable COLRv0 for backend instantiation as
       // certain Mac and Windows versions supported COLRv0 only without
       // variations.
-      {&FontFormatCheck::IsVariableColrV0Font, &MakeColrV0VariationsTypeface,
-       InstantiationResult::kSuccessColrCpalFont, std::nullopt},
-      {&FontFormatCheck::IsVariableFont, &MakeVariationsTypeface,
-       InstantiationResult::kSuccessVariableWebFont,
-       InstantiationResult::kErrorInstantiatingVariableFont},
-      {&FontFormatCheck::IsColrCpalColorFontV0, &MakeColrV0Typeface,
-       InstantiationResult::kSuccessColrCpalFont, std::nullopt}};
+      {&FontFormatCheck::IsVariableColrV0Font, &MakeColrV0VariationsTypeface},
+      {&FontFormatCheck::IsVariableFont, &MakeVariationsTypeface},
+      {&FontFormatCheck::IsColrCpalColorFontV0, &MakeColrV0Typeface}};
 
   for (auto& rule : instantiation_rules) {
     if (std::invoke(rule.check_function, format_check)) {
       typeface = rule.instantiation_function(data, instantiator);
-      if (typeface && rule.reportSuccess.has_value()) {
-        ReportInstantiationResult(*rule.reportSuccess);
-      } else if (!typeface && rule.reportFailure.has_value()) {
-        ReportInstantiationResult(*rule.reportFailure);
-      }
       return typeface.get();
     }
   }
 
   return false;
-}
-
-void WebFontTypefaceFactory::ReportInstantiationResult(
-    InstantiationResult result) {
-  UMA_HISTOGRAM_ENUMERATION("Blink.Fonts.VariableFontsRatio", result);
 }
 
 }  // namespace blink

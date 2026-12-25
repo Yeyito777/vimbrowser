@@ -32,8 +32,6 @@ class ShareThisTabDialogView : public views::DialogDelegateView {
   ShareThisTabDialogView& operator=(const ShareThisTabDialogView&) = delete;
   ~ShareThisTabDialogView() override;
 
-  void RecordUmaDismissal() const;
-
   // Called by parent (ShareThisTabMediaPicker) when it's destroyed.
   void DetachParent();
 

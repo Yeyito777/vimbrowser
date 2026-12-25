@@ -152,7 +152,6 @@ int QuicSessionPool::DirectJob::DoResolveHostComplete(int rv) {
     if (pool_->HasMatchingIpSession(
             key_, endpoint.ip_endpoints,
             resolve_host_request_->GetDnsAliasResults())) {
-      LogConnectionIpPooling(true);
       return OK;
     }
   }

@@ -18,12 +18,6 @@ class InprocessMetricsRecorder : public RedactionToolMetricsRecorder {
   InprocessMetricsRecorder(const InprocessMetricsRecorder&) = delete;
   InprocessMetricsRecorder& operator=(const InprocessMetricsRecorder&) = delete;
   ~InprocessMetricsRecorder() override = default;
-
-  // redaction::RedactionToolMetricsRecorder:
-  void RecordPIIRedactedHistogram(PIIType pii_type) override;
-  void RecordCreditCardRedactionHistogram(CreditCardDetection step) override;
-  void RecordRedactionToolCallerHistogram(RedactionToolCaller step) override;
-  void RecordTimeSpentRedactingHistogram(base::TimeDelta time_spent) override;
 };
 
 }  // namespace redaction

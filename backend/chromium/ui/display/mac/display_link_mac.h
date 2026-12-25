@@ -96,9 +96,6 @@ class DISPLAY_EXPORT DisplayLinkMac : public base::RefCounted<DisplayLinkMac> {
   friend class CVDisplayLinkMac;
 
   virtual ~DisplayLinkMac() = default;
-
-  // This histogram tracks the creation status of CVDisplayLink.
-  static void RecordDisplayLinkCreation(bool success);
 };
 
 }  // namespace ui

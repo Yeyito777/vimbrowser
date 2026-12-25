@@ -136,9 +136,6 @@ const char* DnsProbeStatusToString(int status);
 // Returns true if |status| is one of the DNS_PROBE_FINISHED_* statuses.
 bool DnsProbeStatusIsFinished(DnsProbeStatus status);
 
-// Record specific error page events.
-void RecordEvent(NetworkErrorPageEvent event);
-
 }  // namespace error_page
 
 #endif  // COMPONENTS_ERROR_PAGE_COMMON_NET_ERROR_INFO_H_

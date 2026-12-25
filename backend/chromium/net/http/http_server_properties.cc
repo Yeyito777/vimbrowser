@@ -8,7 +8,6 @@
 #include "base/containers/adapters.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
@@ -684,20 +683,7 @@ void HttpServerProperties::SetAlternativeServicesInternal(
     }
   }
 
-  const bool previously_no_alternative_services =
-      (GetIteratorWithAlternativeServiceInfo(
-           origin, network_anonymization_key) == server_info_map_.end());
-
   it->second.alternative_services = alternative_service_info_vector;
-
-  if (previously_no_alternative_services &&
-      !GetAlternativeServiceInfos(origin, network_anonymization_key).empty()) {
-    // TODO(rch): Consider the case where multiple requests are started
-    // before the first completes. In this case, only one of the jobs
-    // would reach this code, whereas all of them should should have.
-    HistogramAlternateProtocolUsage(ALTERNATE_PROTOCOL_USAGE_MAPPING_MISSING,
-                                    IsGoogleHost(origin.host()));
-  }
 
   // If this host ends with a canonical suffix, then set it as the
   // canonical host.

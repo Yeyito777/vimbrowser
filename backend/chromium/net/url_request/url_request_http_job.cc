@@ -23,15 +23,11 @@
 #include "base/location.h"
 #include "base/memory/ptr_util.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
-#include "base/rand_util.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
-#include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
@@ -55,7 +51,6 @@
 #include "net/base/url_util.h"
 #include "net/cert/cert_status_flags.h"
 #include "net/cert/ct_policy_status.h"
-#include "net/cert/known_roots.h"
 #include "net/cookies/canonical_cookie.h"
 #include "net/cookies/cookie_access_delegate.h"
 #include "net/cookies/cookie_constants.h"
@@ -171,28 +166,6 @@ base::DictValue CookieInclusionStatusNetLogParams(
   return dict;
 }
 
-// Records details about the most-specific trust anchor in |spki_hashes|,
-// which is expected to be ordered with the leaf cert first and the root cert
-// last. This complements the per-verification histogram
-// Net.Certificate.TrustAnchor.Verify
-void LogTrustAnchor(const std::vector<SHA256HashValue>& spki_hashes) {
-  // Don't record metrics if there are no hashes; this is true if the HTTP
-  // load did not come from an active network connection, such as the disk
-  // cache or a synthesized response.
-  if (spki_hashes.empty()) {
-    return;
-  }
-
-  int32_t id = 0;
-  for (const auto& hash : spki_hashes) {
-    id = GetNetTrustAnchorHistogramIdForSPKI(hash);
-    if (id != 0) {
-      break;
-    }
-  }
-  base::UmaHistogramSparse("Net.Certificate.TrustAnchor.Request", id);
-}
-
 CookieOptions CreateCookieOptions(
     CookieOptions::SameSiteCookieContext same_site_context) {
   CookieOptions options;
@@ -200,14 +173,6 @@ CookieOptions CreateCookieOptions(
   options.set_include_httponly();
   options.set_same_site_cookie_context(same_site_context);
   return options;
-}
-
-bool IsTLS13OverTCP(const HttpResponseInfo& response_info) {
-  // Although IETF QUIC also uses TLS 1.3, our QUIC connections report
-  // SSL_CONNECTION_VERSION_QUIC.
-  return SSLConnectionStatusToVersion(
-             response_info.ssl_info.connection_status) ==
-         SSL_CONNECTION_VERSION_TLS1_3;
 }
 
 GURL UpgradeSchemeToCryptographic(const GURL& insecure_url) {
@@ -237,99 +202,7 @@ enum class ContentEncodingType {
   kMaxValue = kZstd,
 };
 
-ContentEncodingType ToContentEncodingType(SourceStreamType type) {
-  switch (type) {
-    case SourceStreamType::kBrotli:
-      return ContentEncodingType::kBrotli;
-    case SourceStreamType::kDeflate:
-      return ContentEncodingType::kDeflate;
-    case SourceStreamType::kGzip:
-      return ContentEncodingType::kGZip;
-    case SourceStreamType::kZstd:
-      return ContentEncodingType::kZstd;
-    case SourceStreamType::kUnknown:
-      return ContentEncodingType::kUnknown;
-    case SourceStreamType::kNone:
-      return ContentEncodingType::kUnknown;
-  }
-}
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class HttpRequestStsState {
-  kUnknown = 0,
-  kUnprotectedHttps = 1,
-  kProtectedHttps = 2,
-  kUnprotectedHttp = 3,
-  kProtectedHttp = 4,
-  kMaxValue = kProtectedHttp,
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// LINT.IfChange(HttpRequestSSLUpgradeDecision)
-enum class HttpRequestSSLUpgradeDecision {
-  // The request was insecure and was not upgraded to use SSL.
-  kInsecureNoUpgrade = 0,
-  // The request used SSL. It would not have been upgraded if it was insecure.
-  kSSLNoUpgrade = 1,
-  // The request was insecure but upgraded to use SSL using static data.
-  kInsecureStaticUpgrade = 2,
-  // The request used SSL. If was insecure, it would have been upgraded using
-  // static data.
-  kSSLStaticUpgrade = 3,
-  // The request was insecure but upgraded to use SSL using dynamic data. It
-  // would not have been upgraded using only static data.
-  kInsecureDynamicUpgrade = 4,
-  // The request used SSL. If it was insecure, it would have been upgraded using
-  // dynamic data but not with only static data.
-  kSSLDynamicUpgrade = 5,
-  kMaxValue = kSSLDynamicUpgrade,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/enums.xml:HttpRequestSSLUpgradeDecision)
-
-HttpRequestSSLUpgradeDecision GetMetricForSSLUpgradeDecision(
-    SSLUpgradeDecision upgrade_decision,
-    bool is_secure) {
-  switch (upgrade_decision) {
-    case SSLUpgradeDecision::kNoUpgrade:
-      return is_secure ? HttpRequestSSLUpgradeDecision::kSSLNoUpgrade
-                       : HttpRequestSSLUpgradeDecision::kInsecureNoUpgrade;
-    case SSLUpgradeDecision::kStaticUpgrade:
-      return is_secure ? HttpRequestSSLUpgradeDecision::kSSLStaticUpgrade
-                       : HttpRequestSSLUpgradeDecision::kInsecureStaticUpgrade;
-    case SSLUpgradeDecision::kDynamicUpgrade:
-      return is_secure ? HttpRequestSSLUpgradeDecision::kSSLDynamicUpgrade
-                       : HttpRequestSSLUpgradeDecision::kInsecureDynamicUpgrade;
-  }
-  NOTREACHED();
-}
-
-void RecordSTSHistograms(SSLUpgradeDecision upgrade_decision,
-                         bool is_secure,
-                         int load_flags) {
-  // Embrace the layering violation and only record the histogram for main frame
-  // navigations. It's possible to record this outside of net/, but the code is
-  // a lot more complicated, and while this flag is deprecated, there are no
-  // current plans to remove it. See crbug.com/516499 .
-  if (!(load_flags & LOAD_MAIN_FRAME_DEPRECATED)) {
-    return;
-  }
-  const bool sts_enabled = upgrade_decision != SSLUpgradeDecision::kNoUpgrade;
-  HttpRequestStsState sts_state = HttpRequestStsState::kUnknown;
-  if (is_secure) {
-    sts_state = (sts_enabled ? HttpRequestStsState::kProtectedHttps
-                             : HttpRequestStsState::kUnprotectedHttps);
-  } else {
-    sts_state = (sts_enabled ? HttpRequestStsState::kProtectedHttp
-                             : HttpRequestStsState::kUnprotectedHttp);
-  }
-  UMA_HISTOGRAM_ENUMERATION("Net.HttpRequestStsState", sts_state);
-
-  UMA_HISTOGRAM_ENUMERATION(
-      "Net.HttpRequestSSLUpgradeDecision",
-      GetMetricForSSLUpgradeDecision(upgrade_decision, is_secure));
-}
 
 bool ClearSiteDataHeaderContainsCookiesOrWildcard(
     const HttpResponseHeaders* headers) {
@@ -380,8 +253,6 @@ std::unique_ptr<URLRequestJob> URLRequestHttpJob::Create(URLRequest* request) {
     } else {
       // Check for HSTS upgrade.
       if (upgrade_decision != SSLUpgradeDecision::kNoUpgrade) {
-        RecordSTSHistograms(upgrade_decision,
-                            /*is_secure=*/false, request->load_flags());
         return std::make_unique<URLRequestRedirectJob>(
             request, UpgradeSchemeToCryptographic(url),
             // Use status code 307 to preserve the method, so POST requests
@@ -393,8 +264,6 @@ std::unique_ptr<URLRequestJob> URLRequestHttpJob::Create(URLRequest* request) {
 
   }
 
-  RecordSTSHistograms(upgrade_decision, url.SchemeIsCryptographic(),
-                      request->load_flags());
   return base::WrapUnique<URLRequestJob>(new URLRequestHttpJob(
       request, request->context()->http_user_agent_settings()));
 }
@@ -756,7 +625,6 @@ void URLRequestHttpJob::StartTransactionInternal() {
           base::BindOnce(&URLRequestHttpJob::OnStartCompleted,
                          base::Unretained(this)),
           request_->net_log());
-      start_time_ = base::TimeTicks::Now();
     }
   }
 
@@ -860,47 +728,6 @@ void URLRequestHttpJob::SetCookieHeaderAndStart(
         CanonicalCookie::BuildCookieLine(maybe_included_cookies);
     request_info_.extra_headers.SetHeader(HttpRequestHeaders::kCookie,
                                           cookie_line);
-
-    size_t n_partitioned_cookies = 0;
-
-    // TODO(crbug.com/40110557): Reduce the number of times the cookie list
-    // is iterated over. Get metrics for every cookie which is included.
-    for (const auto& c : maybe_included_cookies) {
-      bool request_is_secure = request_->url().SchemeIsCryptographic();
-      CookieSourceScheme cookie_scheme = c.cookie.SourceScheme();
-      CookieRequestScheme cookie_request_schemes;
-
-      switch (cookie_scheme) {
-        case CookieSourceScheme::kSecure:
-          cookie_request_schemes =
-              request_is_secure
-                  ? CookieRequestScheme::kSecureSetSecureRequest
-                  : CookieRequestScheme::kSecureSetNonsecureRequest;
-          break;
-
-        case CookieSourceScheme::kNonSecure:
-          cookie_request_schemes =
-              request_is_secure
-                  ? CookieRequestScheme::kNonsecureSetSecureRequest
-                  : CookieRequestScheme::kNonsecureSetNonsecureRequest;
-          break;
-
-        case CookieSourceScheme::kUnset:
-          cookie_request_schemes = CookieRequestScheme::kUnsetCookieScheme;
-          break;
-      }
-
-      UMA_HISTOGRAM_ENUMERATION("Cookie.CookieSchemeRequestScheme",
-                                cookie_request_schemes);
-      if (c.cookie.IsPartitioned()) {
-        ++n_partitioned_cookies;
-      }
-    }
-
-    if (ShouldRecordPartitionedCookieUsage()) {
-      base::UmaHistogramCounts100("Cookie.PartitionedCookiesInRequest",
-                                  n_partitioned_cookies);
-    }
   }
 
   CookieAccessResultList maybe_sent_cookies = std::move(excluded_cookies);
@@ -1029,12 +856,6 @@ void URLRequestHttpJob::SaveCookiesAndNotifyHeadersComplete(int result) {
         request_->cookie_partition_key(), CookieSourceType::kHTTP,
         &returned_status);
 
-    // Log if the resulting cookie is partitioned, if a cookie was created.
-    if (cookie) {
-      base::UmaHistogramBoolean("Cookie.SetCookieContainsPartitioned",
-                                cookie->IsPartitioned());
-    }
-
     std::optional<CanonicalCookie> cookie_to_return = std::nullopt;
     if (returned_status.IsInclude()) {
       DCHECK(cookie);
@@ -1162,13 +983,6 @@ void URLRequestHttpJob::OnStartCompleted(int result) {
   receive_headers_end_ = base::TimeTicks::Now();
 
   const URLRequestContext* context = request_->context();
-
-  if (transaction_ && transaction_->GetResponseInfo()) {
-    const SSLInfo& ssl_info = transaction_->GetResponseInfo()->ssl_info;
-    if (!IsCertificateError(result)) {
-      LogTrustAnchor(ssl_info.public_key_hashes);
-    }
-  }
 
   if (transaction_ && transaction_->GetResponseInfo()) {
     SetProxyChain(transaction_->GetResponseInfo()->proxy_chain);
@@ -1446,12 +1260,6 @@ std::unique_ptr<SourceStream> URLRequestHttpJob::SetUpSourceStream() {
       FilterSourceStream::GetContentEncodingTypes(
           request_->accepted_stream_types(), *headers);
 
-  // Note: If multiple encoding types were specified, this only records the last
-  // encoding type.
-  UMA_HISTOGRAM_ENUMERATION(
-      "Net.ContentEncodingType2",
-      ToContentEncodingType(types.empty() ? SourceStreamType::kNone
-                                          : types[0]));
   return FilterSourceStream::CreateDecodingSourceStream(std::move(upstream),
                                                         types);
 }
@@ -1544,8 +1352,6 @@ bool URLRequestHttpJob::NeedsRetryWithStorageAccess() {
 
   auto outcome = determine_storage_access_retry_outcome();
 
-  base::UmaHistogramEnumeration(
-      "API.StorageAccessHeader.ActivateStorageAccessRetryOutcome", outcome);
   return outcome == cookie_util::ActivateStorageAccessRetryOutcome::kSuccess;
 }
 
@@ -1775,26 +1581,7 @@ void URLRequestHttpJob::RecordTimer() {
         << "The same transaction shouldn't start twice without new timing.";
   }
 
-  base::TimeDelta to_start = base::Time::Now() - request_creation_time_;
   request_creation_time_ = base::Time();
-
-  DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES("Net.HttpTimeToFirstByte", to_start);
-
-  // Record additional metrics for TLS 1.3 servers for Google hosts. Most
-  // Google hosts are known to implement 0-RTT, so this gives more targeted
-  // metrics as we initially roll out client support. This is to help measure
-  // the impact of enabling 0-RTT. The effects of 0-RTT will be muted because
-  // not all TLS 1.3 servers enable 0-RTT, and only the first round-trip on a
-  // connection makes use of 0-RTT. However, 0-RTT can affect how requests are
-  // bound to connections and which connections offer resumption. We look at
-  // all TLS 1.3 responses for an apples-to-apples comparison.
-  // TODO(crbug.com/41272059): Remove these metrics after launching 0-RTT.
-  if (transaction_ && transaction_->GetResponseInfo() &&
-      IsTLS13OverTCP(*transaction_->GetResponseInfo()) &&
-      HasGoogleHost(request()->url())) {
-    base::UmaHistogramMediumTimes("Net.HttpTimeToFirstByte.TLS13.Google",
-                                  to_start);
-  }
 }
 
 void URLRequestHttpJob::ResetTimer() {
@@ -1832,95 +1619,6 @@ void URLRequestHttpJob::SetResponseHeadersCallback(
   response_headers_callback_ = std::move(callback);
 }
 
-void URLRequestHttpJob::RecordCompletionHistograms(CompletionCause reason) {
-  if (start_time_.is_null()) {
-    return;
-  }
-
-  base::TimeDelta total_time = base::TimeTicks::Now() - start_time_;
-  base::UmaHistogramTimes("Net.HttpJob.TotalTime", total_time);
-
-  if (reason == FINISHED) {
-    base::UmaHistogramTimes(
-        base::StringPrintf("Net.HttpJob.TotalTimeSuccess.Priority%d",
-                           request()->priority()),
-        total_time);
-    base::UmaHistogramTimes("Net.HttpJob.TotalTimeSuccess", total_time);
-  } else {
-    base::UmaHistogramTimes("Net.HttpJob.TotalTimeCancel", total_time);
-  }
-
-  // These metrics are intended to replace some of the later IP
-  // Protection-focused metrics below which require response_info_. These
-  // metrics are only concerned with data that actually hits or perhaps should
-  // have hit the network.
-  //
-  // We count towards these metrics even if the job has been aborted. Jobs
-  // aborted before an end-to-end connection is established will have both
-  // sent and received equal to zero.
-  //
-  // In addition, we don't want to ignore jobs where response_info_->was_cached
-  // is true but the network was used to trigger cache usage as part of a 304
-  // Not Modified response. However, cache hits which bypass the network
-  // entirely should not be counted.
-  //
-  // GetTotalReceivedBytes measures HTTP stream bytes, which is more
-  // comprehensive than PrefilterBytesRead, which measures (possibly compressed)
-  // content's length only.
-  const bool bypassedNetwork = response_info_ && response_info_->was_cached &&
-                               !response_info_->network_accessed &&
-                               GetTotalSentBytes() == 0 &&
-                               GetTotalReceivedBytes() == 0;
-  if (!bypassedNetwork) {
-    base::UmaHistogramCustomCounts("Net.HttpJob.BytesSent2",
-                                   GetTotalSentBytes(), 1, 50000000, 50);
-    base::UmaHistogramCustomCounts("Net.HttpJob.BytesReceived2",
-                                   GetTotalReceivedBytes(), 1, 50000000, 50);
-  }
-
-  if (response_info_) {
-    // QUIC (by default) supports https scheme only, thus track https URLs only
-    // for QUIC.
-    bool is_https_google = request() && request()->url().SchemeIs("https") &&
-                           HasGoogleHost(request()->url());
-    bool used_quic = response_info_->DidUseQuic();
-    if (is_https_google) {
-      if (used_quic) {
-        base::UmaHistogramMediumTimes("Net.HttpJob.TotalTime.Secure.Quic",
-                                      total_time);
-      }
-    }
-
-    // Record metrics for TLS 1.3 to measure the impact of 0-RTT. See comment in
-    // RecordTimer().
-    //
-    // TODO(crbug.com/41272059): Remove these metrics after launching
-    // 0-RTT.
-    if (IsTLS13OverTCP(*response_info_) && is_https_google) {
-      base::UmaHistogramTimes("Net.HttpJob.TotalTime.TLS13.Google", total_time);
-    }
-
-    base::UmaHistogramCustomCounts("Net.HttpJob.PrefilterBytesRead",
-                                   prefilter_bytes_read(), 1, 50000000, 50);
-    if (response_info_->was_cached) {
-      base::UmaHistogramTimes("Net.HttpJob.TotalTimeCached", total_time);
-      base::UmaHistogramCustomCounts("Net.HttpJob.PrefilterBytesRead.Cache",
-                                     prefilter_bytes_read(), 1, 50000000, 50);
-    } else {
-      base::UmaHistogramTimes("Net.HttpJob.TotalTimeNotCached", total_time);
-      base::UmaHistogramCustomCounts("Net.HttpJob.PrefilterBytesRead.Net",
-                                     prefilter_bytes_read(), 1, 50000000, 50);
-
-      if (is_https_google && used_quic) {
-        base::UmaHistogramMediumTimes(
-            "Net.HttpJob.TotalTimeNotCached.Secure.Quic", total_time);
-      }
-    }
-  }
-
-  start_time_ = base::TimeTicks();
-}
-
 void URLRequestHttpJob::DoneWithRequest(CompletionCause reason) {
   if (done_) {
     return;
@@ -1934,7 +1632,6 @@ void URLRequestHttpJob::DoneWithRequest(CompletionCause reason) {
     network_quality_estimator->NotifyRequestCompleted(*request());
   }
 
-  RecordCompletionHistograms(reason);
   request()->set_received_response_content_length(prefilter_bytes_read());
 }
 
@@ -1969,10 +1666,6 @@ bool URLRequestHttpJob::ShouldAddCookieHeader() const {
   // blocked cookies still need to be logged in that case.
   return request_->context()->cookie_store() && request_->allow_credentials() &&
          !(request_info_.load_flags & LOAD_DO_NOT_SEND_COOKIES);
-}
-
-bool URLRequestHttpJob::ShouldRecordPartitionedCookieUsage() const {
-  return request_->cookie_partition_key().has_value();
 }
 
 }  // namespace net

@@ -14,109 +14,40 @@
 
 #include "util/misc/metrics.h"
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/numerics/safe_conversions.h"
 #include "build/build_config.h"
-
-#if BUILDFLAG(IS_APPLE)
-#define METRICS_OS_NAME "Mac"
-#elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-#define METRICS_OS_NAME "Linux"
-#endif
 
 namespace crashpad {
 
-namespace {
-
-//! \brief Metrics values used to track the start and completion of a crash
-//!     handling. These are used as metrics values directly, so
-//!     enumeration values so new values should always be added at the end,
-//!     before kMaxValue.
-enum class ExceptionProcessingState {
-  //! \brief Logged when exception processing is started.
-  kStarted = 0,
-
-  //! \brief Logged when exception processing completes.
-  kFinished = 1,
-
-  //! \brief An invalid value.
-  kMaxValue,
-};
-
-void ExceptionProcessing(ExceptionProcessingState state) {
-  UMA_HISTOGRAM_ENUMERATION("Crashpad.ExceptionEncountered",
-                            state,
-                            ExceptionProcessingState::kMaxValue);
-}
-
-}  // namespace
+// static
+void Metrics::CrashReportPending(PendingReportReason reason) {}
 
 // static
-void Metrics::CrashReportPending(PendingReportReason reason) {
-  UMA_HISTOGRAM_ENUMERATION(
-      "Crashpad.CrashReportPending", reason, PendingReportReason::kMaxValue);
-}
+void Metrics::CrashReportSize(FileOffset size) {}
 
 // static
-void Metrics::CrashReportSize(FileOffset size) {
-  UMA_HISTOGRAM_CUSTOM_COUNTS("Crashpad.CrashReportSize",
-                              base::saturated_cast<uint32_t>(size),
-                              0,
-                              20 * 1024 * 1024,
-                              50);
-}
-
-// static
-void Metrics::CrashUploadAttempted(bool successful) {
-  UMA_HISTOGRAM_BOOLEAN("Crashpad.CrashUpload.AttemptSuccessful", successful);
-}
+void Metrics::CrashUploadAttempted(bool successful) {}
 
 #if BUILDFLAG(IS_APPLE)
 // static
-void Metrics::CrashUploadErrorCode(int error_code) {
-  base::UmaHistogramSparse("Crashpad.CrashUpload.ErrorCode", error_code);
-}
+void Metrics::CrashUploadErrorCode(int error_code) {}
 #endif
 
 // static
-void Metrics::CrashUploadSkipped(CrashSkippedReason reason) {
-  UMA_HISTOGRAM_ENUMERATION(
-      "Crashpad.CrashUpload.Skipped", reason, CrashSkippedReason::kMaxValue);
-}
+void Metrics::CrashUploadSkipped(CrashSkippedReason reason) {}
 
 // static
-void Metrics::ExceptionCaptureResult(CaptureResult result) {
-  ExceptionProcessing(ExceptionProcessingState::kFinished);
-  UMA_HISTOGRAM_ENUMERATION(
-      "Crashpad.ExceptionCaptureResult", result, CaptureResult::kMaxValue);
-}
+void Metrics::ExceptionCaptureResult(CaptureResult result) {}
 
 // static
-void Metrics::ExceptionCode(uint32_t exception_code) {
-  base::UmaHistogramSparse("Crashpad.ExceptionCode." METRICS_OS_NAME,
-                           exception_code);
-}
+void Metrics::ExceptionCode(uint32_t exception_code) {}
 
 // static
-void Metrics::ExceptionEncountered() {
-  ExceptionProcessing(ExceptionProcessingState::kStarted);
-}
+void Metrics::ExceptionEncountered() {}
 
 // static
-void Metrics::HandlerLifetimeMilestone(LifetimeMilestone milestone) {
-  UMA_HISTOGRAM_ENUMERATION("Crashpad.HandlerLifetimeMilestone",
-                            milestone,
-                            LifetimeMilestone::kMaxValue);
-}
+void Metrics::HandlerLifetimeMilestone(LifetimeMilestone milestone) {}
 
 // static
-void Metrics::HandlerCrashed(uint32_t exception_code) {
-  base::UmaHistogramSparse(
-      "Crashpad.HandlerCrash.ExceptionCode." METRICS_OS_NAME, exception_code);
-}
-
-
-// static
+void Metrics::HandlerCrashed(uint32_t exception_code) {}
 
 }  // namespace crashpad

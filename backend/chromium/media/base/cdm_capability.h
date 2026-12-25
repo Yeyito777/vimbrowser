@@ -19,12 +19,6 @@
 #include "media/base/video_codecs.h"
 
 namespace media {
-
-static constexpr char kMediaFoundationGetCdmFactoryHresultUmaPostfix[] =
-    "MediaFoundationGetCdmFactoryHresult";
-static constexpr char kCreateDummyMediaFoundationCdmHresultUmaPostfix[] =
-    "CreateDummyMediaFoundationCdmHresult";
-
 struct MEDIA_EXPORT VideoCodecInfo {
   VideoCodecInfo();
   explicit VideoCodecInfo(base::flat_set<VideoCodecProfile> supported_profiles);

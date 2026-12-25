@@ -393,10 +393,6 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
   // scrolling, with an empty `compositor_event_queue_`, until frame production
   // has started, or completed.
   bool enqueue_scroll_events_ = true;
-
-  // Is true when an empty (0 delta) GestureScrollUpdate is the only input in
-  // the current frame.
-  bool is_only_empty_gsu_in_queue_{false};
 };
 
 }  // namespace blink

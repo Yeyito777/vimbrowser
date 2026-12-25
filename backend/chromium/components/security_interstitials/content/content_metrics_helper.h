@@ -43,8 +43,6 @@ class ContentMetricsHelper : public security_interstitials::MetricsHelper {
 #endif
 
  protected:
-  // security_interstitials::MetricsHelper methods:
-  void RecordExtraShutdownMetrics() override;
 
  private:
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)

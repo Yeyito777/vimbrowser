@@ -6,7 +6,6 @@
 
 #include "base/functional/bind.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
@@ -124,9 +123,6 @@ void WifiLanServerSocket::OnAccepted(
     mojo::ScopedDataPipeConsumerHandle receive_stream,
     mojo::ScopedDataPipeProducerHandle send_stream) {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
-
-  base::UmaHistogramSparse("Nearby.Connections.WifiLan.Socket.AcceptResult",
-                           -net_error);
 
   if (net_error == net::OK) {
     DCHECK(remote_addr);

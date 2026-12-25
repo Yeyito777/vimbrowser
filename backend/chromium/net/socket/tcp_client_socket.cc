@@ -11,7 +11,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/time/time.h"
 #include "net/base/features.h"
@@ -257,7 +256,6 @@ int TCPClientSocket::DoConnect() {
 
 int TCPClientSocket::DoConnectComplete(int result) {
   if (start_connect_attempt_) {
-    EmitConnectAttemptHistograms(result);
     start_connect_attempt_ = std::nullopt;
   }
 
@@ -306,7 +304,6 @@ void TCPClientSocket::Disconnect() {
 
 void TCPClientSocket::DoDisconnect() {
   if (start_connect_attempt_) {
-    EmitConnectAttemptHistograms(ERR_ABORTED);
     start_connect_attempt_ = std::nullopt;
   }
 
@@ -509,25 +506,6 @@ int TCPClientSocket::OpenSocket(AddressFamily family) {
   socket_->SetDefaultOptionsForClient();
 
   return OK;
-}
-
-void TCPClientSocket::EmitConnectAttemptHistograms(int result) {
-  // This should only be called in response to completing a connect attempt.
-  DCHECK(start_connect_attempt_);
-
-  base::TimeDelta duration =
-      base::TimeTicks::Now() - start_connect_attempt_.value();
-
-  // Histogram the total time the connect attempt took, grouped by success and
-  // failure. Note that failures also include cases when the connect attempt
-  // was cancelled by the client before the handshake completed.
-  if (result == OK) {
-    DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-        "Net.TcpConnectAttempt.Latency.Success", duration);
-  } else {
-    DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES("Net.TcpConnectAttempt.Latency.Error",
-                                          duration);
-  }
 }
 
 }  // namespace net

@@ -13,7 +13,6 @@
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
 #include "build/build_config.h"
@@ -41,10 +40,6 @@ std::string ReadNsswitch() {
   std::string file;
   bool result = base::ReadFileToStringWithMaxSize(base::FilePath(kNsswitchPath),
                                                   &file, kMaxFileSize);
-  UMA_HISTOGRAM_BOOLEAN("Net.DNS.DnsConfig.Nsswitch.Read",
-                        result || file.size() == kMaxFileSize);
-  UMA_HISTOGRAM_BOOLEAN("Net.DNS.DnsConfig.Nsswitch.TooLarge",
-                        !result && file.size() == kMaxFileSize);
 
   if (result)
     return file;

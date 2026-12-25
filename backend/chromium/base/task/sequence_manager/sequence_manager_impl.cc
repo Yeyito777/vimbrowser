@@ -974,13 +974,6 @@ bool SequenceManagerImpl::IsIdleForTesting() {
   return !main_thread_only().selector.GetHighestPendingPriority().has_value();
 }
 
-void SequenceManagerImpl::EnableMessagePumpTimeKeeperMetrics(
-    const char* thread_name,
-    bool wall_time_based_metrics_enabled_for_testing) {
-  controller_->EnableMessagePumpTimeKeeperMetrics(
-      thread_name, wall_time_based_metrics_enabled_for_testing);
-}
-
 TaskQueue::Handle SequenceManagerImpl::CreateTaskQueue(
     const TaskQueue::Spec& spec) {
   return TaskQueue::Handle(CreateTaskQueueImpl(spec));

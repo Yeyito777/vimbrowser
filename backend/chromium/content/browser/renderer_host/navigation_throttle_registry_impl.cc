@@ -8,7 +8,6 @@
 
 #include "base/check_deref.h"
 #include "base/debug/dump_without_crashing.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
@@ -106,8 +105,6 @@ void NavigationThrottleRegistryImpl::RegisterNavigationThrottles() {
   throttles_.insert(throttles_.end(),
                     std::make_move_iterator(testing_throttles.begin()),
                     std::make_move_iterator(testing_throttles.end()));
-
-  base::UmaHistogramCounts100("Navigation.ThrottleCount", throttles_.size());
 }
 
 void NavigationThrottleRegistryImpl::

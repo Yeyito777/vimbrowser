@@ -48,8 +48,6 @@ const char kChromeUIScheme[] = "chrome";
 const char kExtensionScheme[] = "chrome-extension";
 const char kChromeUIUntrustedScheme[] = "chrome-untrusted";
 
-std::string ContentSettingToString(ContentSetting setting);
-
 PatternPair ParsePatternString(const std::string& pattern_str);
 
 std::string CreatePatternString(

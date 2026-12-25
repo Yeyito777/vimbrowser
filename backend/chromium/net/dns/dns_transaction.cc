@@ -28,8 +28,6 @@
 #include "base/memory/ref_counted.h"
 #include "base/memory/safe_ref.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/byte_conversions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/rand_util.h"
@@ -345,13 +343,6 @@ class DnsOverHttpsProbeRunner : public DnsProbeRunner {
       }
       break;
     }
-
-    base::UmaHistogramLongTimes(
-        base::JoinString({"Net.DNS.ProbeSequence",
-                          network_change ? "NetworkChange" : "ConfigChange",
-                          success ? "Success" : "Failure", "AttemptTime"},
-                         "."),
-        base::TimeTicks::Now() - sequence_start_time);
   }
 
   base::WeakPtr<DnsSession> session_;
@@ -468,15 +459,6 @@ class DnsTransactionImpl final : public DnsTransaction {
     raw_ptr<const DnsAttempt, AcrossTasksDanglingUntriaged> attempt;
   };
 
-  // Used in UMA (DNS.AttemptType). Do not renumber or remove values.
-  enum class DnsAttemptType {
-    kUdp = 0,
-    kTcpLowEntropy = 1,
-    kTcpTruncationRetry = 2,
-    kHttp = 3,
-    kMaxValue = kHttp,
-  };
-
   // Prepares |qnames_| according to the DnsConfig.
   int PrepareSearch() {
     const DnsConfig& config = session_->config();
@@ -551,11 +533,6 @@ class DnsTransactionImpl final : public DnsTransaction {
     std::move(callback_).Run(result.rv, response);
   }
 
-  void RecordAttemptUma(DnsAttemptType attempt_type) {
-    UMA_HISTOGRAM_ENUMERATION("Net.DNS.DnsTransaction.AttemptType",
-                              attempt_type);
-  }
-
   AttemptResult MakeAttempt() {
     DCHECK(MoreAttemptsAllowed());
 
@@ -563,7 +540,6 @@ class DnsTransactionImpl final : public DnsTransaction {
     switch (attempt_mode_) {
       case DnsTransactionFactory::AttemptMode::kHttp:
         DCHECK(!config.doh_config.servers().empty());
-        RecordAttemptUma(DnsAttemptType::kHttp);
         return MakeHTTPAttempt();
       case DnsTransactionFactory::AttemptMode::kClassic:
         DCHECK_GT(config.nameservers.size(), 0u);
@@ -589,10 +565,8 @@ class DnsTransactionImpl final : public DnsTransaction {
     AttemptResult result;
     if (session_->udp_tracker()->low_entropy()) {
       result = MakeTcpAttempt(server_index, std::move(query));
-      RecordAttemptUma(DnsAttemptType::kTcpLowEntropy);
     } else {
       result = MakeUdpAttempt(server_index, std::move(query));
-      RecordAttemptUma(DnsAttemptType::kUdp);
     }
 
     if (result.rv == ERR_IO_PENDING) {
@@ -690,7 +664,6 @@ class DnsTransactionImpl final : public DnsTransaction {
     ClearAttempts(nullptr);
 
     AttemptResult result = MakeTcpAttempt(server_index, std::move(query));
-    RecordAttemptUma(DnsAttemptType::kTcpTruncationRetry);
 
     if (result.rv == ERR_IO_PENDING) {
       // On TCP upgrade, use 2x the upgraded fallback period.
@@ -1041,10 +1014,6 @@ class DnsTransactionFactoryImpl : public DnsTransactionFactory {
 
   std::unique_ptr<DnsProbeRunner> CreateDohProbeRunner(
       ResolveContext* resolve_context) override {
-    // Start a timer that will emit metrics after a timeout to indicate whether
-    // DoH auto-upgrade was successful for this session.
-    resolve_context->StartDohAutoupgradeSuccessTimer(session_.get());
-
     return std::make_unique<DnsOverHttpsProbeRunner>(
         session_->GetWeakPtr(), resolve_context->GetWeakPtr());
   }

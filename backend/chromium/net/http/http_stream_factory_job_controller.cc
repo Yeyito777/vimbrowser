@@ -8,8 +8,6 @@
 #include <utility>
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/task/single_thread_task_runner.h"
@@ -81,24 +79,6 @@ void ConvertWsToHttp(url::SchemeHostPort& input) {
 
   DCHECK(base::EqualsCaseInsensitiveASCII(input.scheme(), url::kWssScheme));
   input = url::SchemeHostPort(url::kHttpsScheme, input.host(), input.port());
-}
-
-void HistogramProxyUsed(const ProxyInfo& proxy_info, bool success) {
-  // One past SCHEME_HTTPS, and the bound this histogram has always had.
-  constexpr int max_scheme = 1 << 6;
-  ProxyServer::Scheme proxy_scheme = ProxyServer::Scheme::SCHEME_INVALID;
-  if (!proxy_info.is_empty() && !proxy_info.is_direct()) {
-    proxy_scheme = proxy_info.proxy_chain().is_direct()
-                       ? static_cast<ProxyServer::Scheme>(1)
-                       : proxy_info.proxy_chain().First().scheme();
-  }
-  if (success) {
-    UMA_HISTOGRAM_ENUMERATION("Net.HttpJob.ProxyTypeSuccess", proxy_scheme,
-                              max_scheme);
-  } else {
-    UMA_HISTOGRAM_ENUMERATION("Net.HttpJob.ProxyTypeFailed", proxy_scheme,
-                              max_scheme);
-  }
 }
 
 // Generate a AlternativeService for DNS alt job. Note: Chrome does not yet
@@ -322,7 +302,6 @@ void HttpStreamFactory::JobController::OnStreamReady(Job* job) {
 
   DCHECK(request_->completed());
 
-  HistogramProxyUsed(job->proxy_info(), /*success=*/true);
   delegate_->OnStreamReady(job->proxy_info(), std::move(stream));
 }
 
@@ -425,7 +404,6 @@ void HttpStreamFactory::JobController::OnStreamFailed(Job* job, int status) {
     return;
   }
 
-  HistogramProxyUsed(job->proxy_info(), /*success=*/false);
   delegate_->OnStreamFailed(status, *job->net_error_details(),
                             job->proxy_info(), job->resolve_error_info());
 }
@@ -659,14 +637,6 @@ void HttpStreamFactory::JobController::MaybeSetWaitTimeForMainJob(
     } else {
       main_job_wait_time_ =
           std::min(delay, base::Seconds(kMaxDelayTimeForMainJobSecs));
-    }
-    if (has_available_spdy_session) {
-      UMA_HISTOGRAM_TIMES("Net.HttpJob.MainJobWaitTimeWithAvailableSpdySession",
-                          main_job_wait_time_);
-    } else {
-      UMA_HISTOGRAM_TIMES(
-          "Net.HttpJob.MainJobWaitTimeWithoutAvailableSpdySession",
-          main_job_wait_time_);
     }
   }
 }
@@ -1050,8 +1020,6 @@ void HttpStreamFactory::JobController::MarkRequestComplete(Job* job) {
     request_->Complete({.negotiated_protocol = job->negotiated_protocol(),
                         .alternate_protocol_usage = alternate_protocol_usage,
                         .session_source = session_source});
-    ReportAlternateProtocolUsage(alternate_protocol_usage,
-                                 HasGoogleHost(request_info_.url));
   }
 }
 
@@ -1082,11 +1050,6 @@ void HttpStreamFactory::JobController::MaybeReportBrokenAlternativeService(
     return;
   }
 
-  // Report brokenness if alternative job failed.
-  base::UmaHistogramSparse(histogram_name_for_failure, -alt_job_net_error);
-
-  HistogramBrokenAlternateProtocolLocation(
-      BROKEN_ALTERNATE_PROTOCOL_LOCATION_HTTP_STREAM_FACTORY_JOB_ALT);
   session_->http_server_properties()->MarkAlternativeServiceBroken(
       alt_service, request_info_.network_anonymization_key);
 }
@@ -1135,27 +1098,6 @@ HttpStreamFactory::JobController::GetAdvertisedAltSvcFor(
 
   AlternativeServiceInfo alternative_service_info =
       GetAdvertisedAltSvcInternal(request_info, delegate);
-  AlternativeServiceType type;
-  if (alternative_service_info.protocol() == NextProto::kProtoUnknown) {
-    type = NO_ALTERNATIVE_SERVICE;
-  } else if (alternative_service_info.protocol() ==
-             NextProto::kProtoQUIC) {
-    if (request_info.url.host() ==
-        alternative_service_info.alternative_service().host) {
-      type = QUIC_SAME_DESTINATION;
-    } else {
-      type = QUIC_DIFFERENT_DESTINATION;
-    }
-  } else {
-    if (request_info.url.host() ==
-        alternative_service_info.alternative_service().host) {
-      type = NOT_QUIC_SAME_DESTINATION;
-    } else {
-      type = NOT_QUIC_DIFFERENT_DESTINATION;
-    }
-  }
-  UMA_HISTOGRAM_ENUMERATION("Net.AlternativeServiceTypeForRequest", type,
-                            MAX_ALTERNATIVE_SERVICE_TYPE);
   return alternative_service_info;
 }
 
@@ -1202,8 +1144,6 @@ HttpStreamFactory::JobController::GetAdvertisedAltSvcInternal(
       if (!is_any_broken) {
         // Only log the broken alternative service once per request.
         is_any_broken = true;
-        HistogramAlternateProtocolUsage(ALTERNATE_PROTOCOL_USAGE_BROKEN,
-                                        HasGoogleHost(request_info.url));
       }
       continue;
     }
@@ -1286,13 +1226,6 @@ quic::ParsedQuicVersion HttpStreamFactory::JobController::SelectQuicVersion(
     const quic::ParsedQuicVersionVector& advertised_versions) {
   return session_->context().quic_context->SelectQuicVersion(
       advertised_versions);
-}
-
-void HttpStreamFactory::JobController::ReportAlternateProtocolUsage(
-    AlternateProtocolUsage alternate_protocol_usage,
-    bool is_google_host) const {
-  DCHECK_LT(alternate_protocol_usage, ALTERNATE_PROTOCOL_USAGE_MAX);
-  HistogramAlternateProtocolUsage(alternate_protocol_usage, is_google_host);
 }
 
 bool HttpStreamFactory::JobController::IsJobOrphaned(Job* job) const {

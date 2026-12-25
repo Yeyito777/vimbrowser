@@ -7,7 +7,6 @@
 #include <array>
 
 #include "base/compiler_specific.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/synchronization/lock.h"
 #include "third_party/blink/renderer/modules/webaudio/audio_listener.h"
 #include "third_party/blink/renderer/modules/webaudio/audio_node_input.h"
@@ -370,8 +369,6 @@ void PannerHandler::SetPanningModel(V8PanningModelType::Enum model) {
 
 // This method should only be called from setPanningModel(const String&)!
 bool PannerHandler::SetPanningModel(Panner::PanningModel model) {
-  base::UmaHistogramEnumeration("WebAudio.PannerNode.PanningModel", model);
-
   if (model == Panner::PanningModel::kHRTF) {
     // Load the HRTF database asynchronously so we don't block the
     // Javascript thread while creating the HRTF database. It's ok to call

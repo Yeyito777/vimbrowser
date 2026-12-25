@@ -1085,8 +1085,6 @@ class MODULES_EXPORT AXObjectCacheImpl : public AXObjectCacheBase {
                                    Document& document);
   void FireTreeUpdatedEventForNode(TreeUpdateParams* update);
 
-  void UpdateNumTreeUpdatesQueuedBeforeLayoutHistogram();
-
   // Invalidates the bounding boxes of fixed or sticky positioned objects which
   // should be updated when the scroll offset is changed. Like
   // InvalidateBoundingBox, it can be later retrieved by

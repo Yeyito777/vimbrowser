@@ -10,7 +10,6 @@
 #include "base/auto_reset.h"
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/trace_event/trace_event.h"
 #include "base/values.h"
 #include "build/blink_buildflags.h"
@@ -173,9 +172,6 @@ DefaultProvider::DefaultProvider(PrefService* prefs,
   MigrateGeolocationDefaultValue();
   MigrateLocalNetworkAccessDefaultValue();
   MigrateSensorsDefaultValue();
-
-  if (should_record_metrics)
-    RecordHistogramMetrics();
 
   pref_change_registrar_.Init(prefs_);
   PrefChangeRegistrar::NamedChangeCallback callback = base::BindRepeating(
@@ -466,126 +462,6 @@ void DefaultProvider::MigrateSensorsDefaultValue() {
     ChangeSetting(ContentSettingsType::SENSORS,
                   ContentSettingToValue(CONTENT_SETTING_BLOCK));
   }
-}
-
-void DefaultProvider::RecordHistogramMetrics() {
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultCookiesSetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::COOKIES))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultPopupsSetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::POPUPS))),
-      CONTENT_SETTING_NUM_SETTINGS);
-
-#if BUILDFLAG(USE_BLINK)
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultSubresourceFilterSetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::ADS))),
-      CONTENT_SETTING_NUM_SETTINGS);
-#endif
-
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultImagesSetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::IMAGES))),
-      CONTENT_SETTING_NUM_SETTINGS);
-
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultJavaScriptSetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::JAVASCRIPT))),
-      CONTENT_SETTING_NUM_SETTINGS);
-
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultLocationSetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::GEOLOCATION))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultNotificationsSetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::NOTIFICATIONS))),
-      CONTENT_SETTING_NUM_SETTINGS);
-
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultMediaStreamMicSetting",
-      IntToContentSetting(prefs_->GetInteger(
-          GetPrefName(ContentSettingsType::MEDIASTREAM_MIC))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultMediaStreamCameraSetting",
-      IntToContentSetting(prefs_->GetInteger(
-          GetPrefName(ContentSettingsType::MEDIASTREAM_CAMERA))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultMIDISysExSetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::MIDI_SYSEX))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultWebBluetoothGuardSetting",
-      IntToContentSetting(prefs_->GetInteger(
-          GetPrefName(ContentSettingsType::BLUETOOTH_GUARD))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultBackgroundSyncSetting",
-      IntToContentSetting(prefs_->GetInteger(
-          GetPrefName(ContentSettingsType::BACKGROUND_SYNC))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultAutoplaySetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::AUTOPLAY))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultSoundSetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::SOUND))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultUsbGuardSetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::USB_GUARD))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultIdleDetectionSetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::IDLE_DETECTION))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultStorageAccessSetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::STORAGE_ACCESS))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultAutoVerifySetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::ANTI_ABUSE))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultJavaScriptOptimizationSetting",
-      IntToContentSetting(prefs_->GetInteger(
-          GetPrefName(ContentSettingsType::JAVASCRIPT_OPTIMIZER))),
-      CONTENT_SETTING_NUM_SETTINGS);
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultSensorsSetting",
-      IntToContentSetting(
-          prefs_->GetInteger(GetPrefName(ContentSettingsType::SENSORS))),
-      CONTENT_SETTING_NUM_SETTINGS);
-
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  base::UmaHistogramEnumeration(
-      "ContentSettings.RegularProfile.DefaultRequestDesktopSiteSetting",
-      IntToContentSetting(prefs_->GetInteger(
-          GetPrefName(ContentSettingsType::REQUEST_DESKTOP_SITE))),
-      CONTENT_SETTING_NUM_SETTINGS);
-
-#endif
 }
 
 }  // namespace content_settings

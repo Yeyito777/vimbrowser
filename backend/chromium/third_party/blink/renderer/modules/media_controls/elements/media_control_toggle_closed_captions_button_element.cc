@@ -101,12 +101,6 @@ MediaControlToggleClosedCaptionsButtonElement::GetOverflowMenuSubtitleString()
   return GetMediaControls().GetTextTrackManager().GetTextTrackLabel(nullptr);
 }
 
-const char*
-MediaControlToggleClosedCaptionsButtonElement::GetNameForHistograms() const {
-  return IsOverflowElement() ? "ClosedCaptionOverflowButton"
-                             : "ClosedCaptionButton";
-}
-
 void MediaControlToggleClosedCaptionsButtonElement::DefaultEventHandler(
     Event& event) {
   if (event.type() == event_type_names::kClick ||

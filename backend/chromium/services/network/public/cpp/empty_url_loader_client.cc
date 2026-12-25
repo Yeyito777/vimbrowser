@@ -88,8 +88,6 @@ void EmptyURLLoaderClient::OnUploadProgress(int64_t current_position,
 }
 
 void EmptyURLLoaderClient::OnTransferSizeUpdated(int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kEmptyURLLoaderClient);
 }
 
 void EmptyURLLoaderClient::OnComplete(const URLLoaderCompletionStatus& status) {

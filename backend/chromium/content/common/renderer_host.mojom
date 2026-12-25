@@ -11,9 +11,6 @@ interface RendererHost {
   // cover frame-level disablers.
   SuddenTerminationAllowedChanged(bool allowed);
 
-  // Sends a string to be recorded by UserMetrics.
-  RecordUserMetricsAction(string action);
-
   // Provides this render process' private memory footprint to the browser.
   // Used by the UserLevelMemoryPressureSignalGenerator.
   //

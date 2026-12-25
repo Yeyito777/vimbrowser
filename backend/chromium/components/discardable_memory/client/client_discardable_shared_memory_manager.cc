@@ -13,8 +13,6 @@
 #include "base/memory/discardable_memory.h"
 #include "base/memory/discardable_shared_memory.h"
 #include "base/memory/page_size.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/process/memory.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/system/sys_info.h"
@@ -105,7 +103,6 @@ bool ClientDiscardableSharedMemoryManager::DiscardableMemoryImpl::Lock() {
     last_locked_ = base::TimeTicks();
 
   bool locked = is_locked();
-  UMA_HISTOGRAM_BOOLEAN("Memory.Discardable.LockingSuccess", locked);
 
   return locked;
 }
@@ -251,13 +248,6 @@ ClientDiscardableSharedMemoryManager::AllocateLockedDiscardableMemory(
 
   DCHECK_NE(size, 0u);
 
-  auto size_in_kb = static_cast<base::HistogramBase::Sample32>(size / 1024);
-  UMA_HISTOGRAM_CUSTOM_COUNTS("Memory.DiscardableAllocationSize",
-                              size_in_kb,  // In KiB
-                              1,
-                              4 * 1024 * 1024,  // 4 GiB
-                              50);
-
   // Round up to multiple of page size.
   size_t pages =
       std::max((size + base::GetPageSize() - 1) / base::GetPageSize(),
@@ -298,11 +288,6 @@ ClientDiscardableSharedMemoryManager::AllocateLockedDiscardableMemory(
     }
 
     free_span->set_is_locked(true);
-
-    if (pages >= allocation_pages) {
-      UMA_HISTOGRAM_BOOLEAN("Memory.Discardable.LargeAllocationFromFreelist",
-                            true);
-    }
 
     auto discardable_memory =
         std::make_unique<DiscardableMemoryImpl>(this, std::move(free_span));
@@ -360,11 +345,6 @@ ClientDiscardableSharedMemoryManager::AllocateLockedDiscardableMemory(
     heap_->MergeIntoFreeListsClean(std::move(leftover));
   }
 
-  if (pages >= allocation_pages) {
-    UMA_HISTOGRAM_BOOLEAN("Memory.Discardable.LargeAllocationFromFreelist",
-                          false);
-  }
-
   auto discardable_memory =
       std::make_unique<DiscardableMemoryImpl>(this, std::move(new_span));
   allocated_memory_.insert(discardable_memory.get());
@@ -376,17 +356,6 @@ bool ClientDiscardableSharedMemoryManager::OnMemoryDump(
     base::trace_event::ProcessMemoryDump* pmd) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   base::AutoLock lock(lock_);
-  if (foregrounded_) {
-    const size_t total_size = heap_->GetSize() / 1024;                // in KiB
-    const size_t freelist_size = heap_->GetFreelistSize() / 1024;     // in KiB
-
-    base::UmaHistogramCounts1M("Memory.Discardable.FreelistSize.Foreground",
-                               freelist_size);
-    base::UmaHistogramCounts1M("Memory.Discardable.VirtualSize.Foreground",
-                               total_size);
-    base::UmaHistogramCounts1M("Memory.Discardable.Size.Foreground",
-                               total_size - freelist_size);
-  }
 
   return heap_->OnMemoryDump(args, pmd);
 }

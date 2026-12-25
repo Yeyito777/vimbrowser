@@ -18,10 +18,8 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_math.h"
 #include "base/process/current_process.h"
-#include "base/rand_util.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "base/trace_event/typed_macros.h"
@@ -127,10 +125,6 @@ struct TrivialMessage final : public Channel::Message {
 
 static_assert(sizeof(TrivialMessage) == TrivialMessage::kIntendedMessageSize,
               "The TrivialMessage is of wrong size");
-
-bool ShouldRecordSubsampledHistograms() {
-  return base::ShouldRecordSubsampledMetric(0.001);
-}
 
 }  // namespace
 
@@ -360,9 +354,6 @@ bool Channel::OnReadComplete(size_t bytes_read, size_t* next_read_size_hint) {
                                read_buffer_->num_occupied_bytes())),
         next_read_size_hint);
     if (result == DispatchResult::kOK) {
-      if (ShouldRecordSubsampledHistograms()) {
-        RecordReceivedMessageProcessType();
-      }
       read_buffer_->Discard(*next_read_size_hint);
       *next_read_size_hint = 0;
     } else if (result == DispatchResult::kNotEnoughData) {
@@ -417,16 +408,6 @@ Channel::DispatchResult Channel::TryDispatchMessage(
       }
     }
 
-    if (ShouldRecordSubsampledHistograms() && Message::IsAtLeastV2(header)) {
-      base::TimeTicks creation_time =
-          base::TimeTicks() +
-          base::Microseconds(header.v2.creation_timeticks_us);
-      UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-          "Mojo.Channel.WriteToReadLatencyUs",
-          base::TimeTicks::Now() - creation_time, base::Microseconds(1),
-          base::Seconds(1), 100);
-    }
-
     auto data = buffer.first(num_bytes).subspan(header_size);
 
     delegate_->OnChannelMessage(data.data(), data.size(), std::move(handles),
@@ -471,27 +452,6 @@ void Channel::OnError(Error error) {
   if (delegate_) {
     delegate_->OnChannelError(error);
   }
-}
-
-void Channel::RecordSentMessageMetrics(size_t payload_size) {
-  if (ShouldRecordSubsampledHistograms()) {
-    UMA_HISTOGRAM_COUNTS_100000("Mojo.Channel.WriteMessageSize", payload_size);
-    RecordSentMessageProcessType();
-  }
-}
-
-// static
-void Channel::RecordReceivedMessageProcessType() {
-  UMA_HISTOGRAM_ENUMERATION(
-      "Mojo.Channel.WriteReceiveMessageProcessType",
-      base::CurrentProcess::GetInstance().GetShortType({}));
-}
-
-// static
-void Channel::RecordSentMessageProcessType() {
-  UMA_HISTOGRAM_ENUMERATION(
-      "Mojo.Channel.WriteSendMessageProcessType",
-      base::CurrentProcess::GetInstance().GetShortType({}));
 }
 
 }  // namespace mojo::core

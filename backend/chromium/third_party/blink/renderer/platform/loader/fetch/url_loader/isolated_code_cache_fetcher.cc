@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/platform/loader/fetch/url_loader/isolated_code_cache_fetcher.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/web_url.h"
@@ -134,8 +133,6 @@ void IsolatedCodeCacheFetcher::Start() {
 void IsolatedCodeCacheFetcher::DidReceiveCachedCode(base::Time response_time,
                                                     mojo_base::BigBuffer data) {
   if (!time_of_last_fetch_start_.is_null()) {
-    base::UmaHistogramTimes("Blink.ResourceRequest.CodeFetchLatency",
-                            base::TimeTicks::Now() - time_of_last_fetch_start_);
     time_of_last_fetch_start_ = base::TimeTicks();
   }
 

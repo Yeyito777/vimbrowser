@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/modules/webaudio/iir_filter_node.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_iir_filter_options.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
@@ -76,12 +75,6 @@ IIRFilterNode::IIRFilterNode(BaseAudioContext& context,
   SetHandler(IIRFilterHandler::Create(*this, context.sampleRate(),
                                       feedforward_coef, feedback_coef,
                                       is_filter_stable));
-
-  // Histogram of the IIRFilter order.  createIIRFilter ensures that the length
-  // of `feedback_coef` is in the range [1, IIRFilter::kMaxOrder + 1].  The
-  // order is one less than the length of this vector.
-  base::UmaHistogramSparse("WebAudio.IIRFilterNode.Order",
-                           feedback_coef.size() - 1);
 }
 
 IIRFilterNode* IIRFilterNode::Create(BaseAudioContext& context,

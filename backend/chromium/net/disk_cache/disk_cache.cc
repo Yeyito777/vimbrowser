@@ -13,7 +13,6 @@
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
@@ -36,11 +35,6 @@
 #include "net/disk_cache/trivial_cache_entry_hasher.h"
 
 namespace {
-
-void RecordDiskCacheInitTime(base::TimeDelta time) {
-  base::UmaHistogramTimes("HttpCache.TimeToInitDiskCache", time);
-}
-
 using FileEnumerator = disk_cache::BackendFileOperations::FileEnumerator;
 using ApplicationStatusListenerGetter =
     disk_cache::ApplicationStatusListenerGetter;
@@ -229,9 +223,6 @@ void CacheCreator::DoCallback(int net_error) {
   DCHECK_NE(net::ERR_IO_PENDING, net_error);
   disk_cache::BackendResult result;
   if (net_error == net::OK) {
-    if (created_cache_->GetCacheType() == net::DISK_CACHE) {
-      RecordDiskCacheInitTime(base::TimeTicks::Now() - init_start_time_);
-    }
     result = disk_cache::BackendResult::Make(std::move(created_cache_));
   } else {
     LOG(ERROR) << "Unable to create cache";

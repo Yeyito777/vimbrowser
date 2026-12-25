@@ -57,15 +57,6 @@ class TrackedPreferenceHelper {
   // Returns true if the preference value may contain personal information.
   bool IsPersonal() const;
 
-  // Reports |value_state| via UMA under |reporting_id_|.
-  // |validation_type_suffix| is appended to the reported histogram's name.
-  void ReportValidationResult(
-      prefs::mojom::TrackedPreferenceValidationDelegate::ValueState value_state,
-      std::string_view validation_type_suffix) const;
-
-  // Reports |reset_action| via UMA under |reporting_id_|.
-  void ReportAction(ResetAction reset_action) const;
-
   // Returns the reporting ID for this tracked preference.
   size_t GetReportingId() const;
 

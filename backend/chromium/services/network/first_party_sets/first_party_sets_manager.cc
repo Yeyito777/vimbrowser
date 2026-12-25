@@ -14,7 +14,6 @@
 #include "base/containers/circular_deque.h"
 #include "base/containers/flat_map.h"
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/sequence_checker.h"
 #include "base/time/time.h"
 #include "base/timer/elapsed_timer.h"
@@ -131,10 +130,6 @@ FirstPartySetsManager::EntriesResult FirstPartySetsManager::FindEntriesInternal(
 void FirstPartySetsManager::InvokePendingQueries() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   CHECK(sets_.has_value());
-
-  UmaHistogramTimes(
-      "Cookie.FirstPartySets.InitializationDuration.ReadyToServeQueries2",
-      construction_timer_.Elapsed());
 
   if (!pending_queries_) {
     return;

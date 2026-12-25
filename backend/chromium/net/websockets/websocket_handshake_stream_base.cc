@@ -6,8 +6,6 @@
 
 #include <stddef.h>
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "net/http/http_request_headers.h"
@@ -20,16 +18,13 @@ namespace net {
 
 namespace {
 
-size_t AddVectorHeaderIfNonEmpty(std::string_view name,
-                                 const std::vector<std::string>& value,
-                                 HttpRequestHeaders* headers) {
+void AddVectorHeaderIfNonEmpty(std::string_view name,
+                               const std::vector<std::string>& value,
+                               HttpRequestHeaders* headers) {
   if (value.empty()) {
-    return 0u;
+    return;
   }
-  std::string joined = base::JoinString(value, ", ");
-  const size_t size = joined.size();
-  headers->SetHeader(name, std::move(joined));
-  return size;
+  headers->SetHeader(name, base::JoinString(value, ", "));
 }
 
 }  // namespace
@@ -49,10 +44,8 @@ void WebSocketHandshakeStreamBase::AddVectorHeaders(
     HttpRequestHeaders* headers) {
   AddVectorHeaderIfNonEmpty(websockets::kSecWebSocketExtensions, extensions,
                             headers);
-  const size_t protocol_header_size = AddVectorHeaderIfNonEmpty(
-      websockets::kSecWebSocketProtocol, protocols, headers);
-  base::UmaHistogramCounts10000("Net.WebSocket.ProtocolHeaderSize",
-                                protocol_header_size);
+  AddVectorHeaderIfNonEmpty(websockets::kSecWebSocketProtocol, protocols,
+                            headers);
 }
 
 // static
@@ -155,12 +148,6 @@ bool WebSocketHandshakeStreamBase::ValidateExtensions(
   *accepted_extensions_descriptor = base::JoinString(header_values, ", ");
   params->deflate_enabled = seen_permessage_deflate;
   return true;
-}
-
-void WebSocketHandshakeStreamBase::RecordHandshakeResult(
-    HandshakeResult result) {
-  UMA_HISTOGRAM_ENUMERATION("Net.WebSocket.HandshakeResult2", result,
-                            HandshakeResult::NUM_HANDSHAKE_RESULT_TYPES);
 }
 
 }  // namespace net

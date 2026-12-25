@@ -8,7 +8,6 @@
 #include <utility>
 
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "mojo/public/cpp/base/big_buffer.h"
@@ -358,8 +357,6 @@ void ClipboardPromise::ResolveRead() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(GetExecutionContext());
 
-  base::UmaHistogramCounts100("Blink.Clipboard.Read.NumberOfFormats",
-                              clipboard_item_data_.size());
   ScriptState* script_state = GetScriptState();
   if (!script_state->ContextIsValid()) {
     return;

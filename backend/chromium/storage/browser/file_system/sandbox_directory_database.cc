@@ -18,7 +18,6 @@
 #include "base/files/file_util.h"
 #include "base/location.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/pickle.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -72,19 +71,6 @@ const char kChildLookupPrefix[] = "CHILD_OF:";
 const char kChildLookupSeparator[] = ":";
 const char kSandboxDirectoryLastFileIdKey[] = "LAST_FILE_ID";
 const char kSandboxDirectoryLastIntegerKey[] = "LAST_INTEGER";
-const int64_t kSandboxDirectoryMinimumReportIntervalHours = 1;
-const char kSandboxDirectoryInitStatusHistogramLabel[] =
-    "FileSystem.DirectoryDatabaseInit";
-
-// These values are recorded in UMA. Changing existing values will invalidate
-// results for older Chrome releases. Only add new values.
-enum class SandboxDirectoryInitStatus {
-  INIT_STATUS_OK = 0,
-  INIT_STATUS_CORRUPTION,
-  INIT_STATUS_IO_ERROR,
-  INIT_STATUS_UNKNOWN_ERROR,
-  INIT_STATUS_MAX
-};
 
 std::string GetChildLookupKey(SandboxDirectoryDatabase::FileId parent_id,
                               const base::FilePath::StringType& child_name) {
@@ -707,7 +693,6 @@ bool SandboxDirectoryDatabase::Init(RecoveryOption recovery_option) {
   if (env_override_)
     options.env = env_override_;
   leveldb::Status status = leveldb_env::OpenDB(options, path, &db_);
-  ReportInitStatus(status);
   if (status.ok()) {
     return true;
   }
@@ -775,35 +760,6 @@ bool SandboxDirectoryDatabase::IsFileSystemConsistent() {
     return false;
   DatabaseCheckHelper helper(this, db_.get(), filesystem_data_directory_);
   return helper.IsFileSystemConsistent();
-}
-
-void SandboxDirectoryDatabase::ReportInitStatus(const leveldb::Status& status) {
-  base::Time now = base::Time::Now();
-  const base::TimeDelta minimum_interval =
-      base::Hours(kSandboxDirectoryMinimumReportIntervalHours);
-  if (last_reported_time_ + minimum_interval >= now)
-    return;
-  last_reported_time_ = now;
-
-  if (status.ok()) {
-    UMA_HISTOGRAM_ENUMERATION(kSandboxDirectoryInitStatusHistogramLabel,
-                              SandboxDirectoryInitStatus::INIT_STATUS_OK,
-                              SandboxDirectoryInitStatus::INIT_STATUS_MAX);
-  } else if (status.IsCorruption()) {
-    UMA_HISTOGRAM_ENUMERATION(
-        kSandboxDirectoryInitStatusHistogramLabel,
-        SandboxDirectoryInitStatus::INIT_STATUS_CORRUPTION,
-        SandboxDirectoryInitStatus::INIT_STATUS_MAX);
-  } else if (status.IsIOError()) {
-    UMA_HISTOGRAM_ENUMERATION(kSandboxDirectoryInitStatusHistogramLabel,
-                              SandboxDirectoryInitStatus::INIT_STATUS_IO_ERROR,
-                              SandboxDirectoryInitStatus::INIT_STATUS_MAX);
-  } else {
-    UMA_HISTOGRAM_ENUMERATION(
-        kSandboxDirectoryInitStatusHistogramLabel,
-        SandboxDirectoryInitStatus::INIT_STATUS_UNKNOWN_ERROR,
-        SandboxDirectoryInitStatus::INIT_STATUS_MAX);
-  }
 }
 
 bool SandboxDirectoryDatabase::StoreDefaultValues() {

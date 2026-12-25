@@ -124,7 +124,6 @@ class MediaInspectorContext;
 class MainThread;
 class ThreadSafeBrowserInterfaceBrokerProxy;
 class URLLoaderThrottle;
-class UserMetricsAction;
 class WebAudioBus;
 class WebAudioLatencyHint;
 class WebAudioSinkDescriptor;
@@ -417,12 +416,6 @@ class BLINK_PLATFORM_EXPORT Platform {
   }
   // Testing -------------------------------------------------------------
 
-  // Record a UMA sequence action.  The UserMetricsAction construction must
-  // be on a single line for extract_actions.py to find it.  Please see
-  // that script for more details.  Intended use is:
-  // RecordAction(UserMetricsAction("MyAction"))
-  virtual void RecordAction(const UserMetricsAction&) {}
-
   typedef uint64_t WebMemoryAllocatorDumpGuid;
 
   // GPU ----------------------------------------------------------------
@@ -702,8 +695,6 @@ class BLINK_PLATFORM_EXPORT Platform {
   virtual void SetRenderingColorSpace(const gfx::ColorSpace& color_space) {}
 
   virtual gfx::ColorSpace GetRenderingColorSpace() const;
-
-  // V8 Metrics -----------------------------------------------------------
 
   // V8 Context Snapshot --------------------------------------------------
 

@@ -174,16 +174,6 @@ class MediaKeysListenerManagerImpl
   // Returns true if |delegate| is an ActiveMediaSessionController for a dPWA.
   bool IsDelegateForWebAppSession(ui::MediaKeysListener::Delegate* delegate);
 
-#if USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
-  // Given a SystemMediaControls |sender| and an |event|, if the |sender|
-  // is a web app, will fire WebApp.Media.SystemMediaControls histogram with
-  // the associated |event|. If the |sender| is the browser, this function
-  // does nothing.
-  void MaybeSendWebAppControlsEvent(
-      WebAppSystemMediaControlsEvent event,
-      system_media_controls::SystemMediaControls* sender);
-#endif  // USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
-
   // Gets the ActiveMediaSessionController associated with |smc_sender|
   ActiveMediaSessionController* GetControllerForSystemMediaControls(
       system_media_controls::SystemMediaControls* system_media_controls);

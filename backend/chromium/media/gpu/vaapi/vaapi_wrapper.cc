@@ -32,7 +32,6 @@
 #include "base/files/scoped_file.h"
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/numerics/checked_math.h"
 #include "base/numerics/safe_conversions.h"
@@ -152,7 +151,6 @@ enum class VaapiFunctions {
 
 void ReportVaapiErrorToUMA(const std::string& histogram_name,
                            VaapiFunctions value) {
-  UMA_HISTOGRAM_ENUMERATION(histogram_name, value);
 }
 
 constexpr std::array<const char*,
@@ -307,7 +305,6 @@ class VADisplayStateSingleton {
   do {                                                           \
     LOG(ERROR) << VaapiFunctionName(function)                    \
                << " failed, VA error: " << vaErrorStr(va_error); \
-    report_error_to_uma_cb_.Run(function);                       \
   } while (0)
 
 #define VA_LOG_ON_ERROR(va_res, function)                        \
@@ -822,8 +819,6 @@ class VASupportedProfiles {
   static_assert(std::extent<decltype(supported_profiles_)>() ==
                     VaapiWrapper::kCodecModeMax,
                 "|supported_profiles_| size is incorrect.");
-
-  const ReportErrorToUMACB report_error_to_uma_cb_;
 };
 
 // static
@@ -843,8 +838,7 @@ const VASupportedProfiles::ProfileInfo* VASupportedProfiles::IsProfileSupported(
   return nullptr;
 }
 
-VASupportedProfiles::VASupportedProfiles()
-    : report_error_to_uma_cb_(base::DoNothing()) {
+VASupportedProfiles::VASupportedProfiles() {
   VADisplayStateHandle display_state = VADisplayStateSingleton::GetHandle();
   if (!display_state) {
     return;
@@ -1138,8 +1132,6 @@ VADisplayStateHandle VADisplayStateSingleton::GetHandle() {
       "Requires VA-API >= 1.1.0");
 
   const bool success = va_display_state.Initialize();
-  UMA_HISTOGRAM_BOOLEAN("Media.VaapiWrapper.VADisplayStateInitializeSuccess",
-                        success);
   return success ? VADisplayStateHandle(&va_display_state) : VADisplayStateHandle();
 }
 
@@ -1260,8 +1252,7 @@ int VaapiWrapper::GetMaxNumDecoderInstances() {
 // static
 base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus> VaapiWrapper::Create(
     CodecMode mode,
-    VAProfile va_profile,
-    const ReportErrorToUMACB& report_error_to_uma_cb) {
+    VAProfile va_profile) {
   if (!VASupportedProfiles::Get().IsProfileSupported(mode, va_profile)) {
     DVLOG(1) << "Unsupported va_profile: " << vaProfileStr(va_profile);
     return base::unexpected(DecoderStatus::Codes::kUnsupportedProfile);
@@ -1285,7 +1276,6 @@ base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus> VaapiWrapper::Create(
 
   auto vaapi_wrapper = base::MakeRefCounted<VaapiWrapper>(
       base::PassKey<VaapiWrapper>(), std::move(va_display_state_handle), mode);
-  vaapi_wrapper->VaInitialize(report_error_to_uma_cb);
   if (vaapi_wrapper->Initialize(va_profile)) {
     return vaapi_wrapper;
   }
@@ -1302,10 +1292,9 @@ base::AtomicRefCount VaapiWrapper::num_decoder_instances_(0);
 base::expected<scoped_refptr<VaapiWrapper>, DecoderStatus>
 VaapiWrapper::CreateForVideoCodec(
     CodecMode mode,
-    VideoCodecProfile profile,
-    const ReportErrorToUMACB& report_error_to_uma_cb) {
+    VideoCodecProfile profile) {
   const VAProfile va_profile = ProfileToVAProfile(profile);
-  return Create(mode, va_profile, report_error_to_uma_cb);
+  return Create(mode, va_profile);
 }
 
 // static
@@ -1914,12 +1903,6 @@ void VaapiWrapper::Deinitialize() {
   }
 }
 
-void VaapiWrapper::VaInitialize(
-    const ReportErrorToUMACB& report_error_to_uma_cb) {
-  VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  report_error_to_uma_cb_ = report_error_to_uma_cb;
-}
-
 void VaapiWrapper::DestroyContext() {
   VAAPI_CHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   base::AutoLockMaybe auto_lock(va_lock_.get());
@@ -2005,7 +1988,6 @@ bool VaapiWrapper::Execute_Locked(VASurfaceID va_surface_id,
 
   DVLOG(4) << "Pending VA bufs to commit: " << pending_va_buffers_.size();
   DVLOG(4) << "Target VA surface " << va_surface_id;
-  const auto decode_start_time = base::TimeTicks::Now();
 
   // Get ready to execute for given surface.
   VAStatus va_res = vaBeginPicture(va_display_, va_context_id_, va_surface_id);
@@ -2025,11 +2007,6 @@ bool VaapiWrapper::Execute_Locked(VASurfaceID va_surface_id,
   // evidence points to it actually waiting for the job to be done.
   va_res = vaEndPicture(va_display_, va_context_id_);
   VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVAEndPicture, false);
-
-  if (IsModeDecoding(mode_) && va_profile_ != VAProfileNone) {
-    UMA_HISTOGRAM_TIMES("Media.PlatformVideoDecoding.Decode",
-                        base::TimeTicks::Now() - decode_start_time);
-  }
 
   return true;
 }

@@ -10,7 +10,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "base/metrics/histogram_macros.h"
 #include "components/web_package/web_bundle_utils.h"
 #include "content/browser/web_package/prefetched_signed_exchange_cache_entry.h"
 #include "content/browser/web_package/signed_exchange_cert_fetcher_factory.h"
@@ -41,10 +40,6 @@
 namespace content {
 
 namespace {
-
-constexpr char kPrefetchLoadResultHistogram[] =
-    "SignedExchange.Prefetch.LoadResult2";
-
 net::IsolationInfo CreateIsolationInfoForCertFetch(
     const network::ResourceRequest& outer_request) {
   if (!outer_request.trusted_params ||
@@ -164,10 +159,6 @@ void SignedExchangeLoader::OnUploadProgress(
 }
 
 void SignedExchangeLoader::OnTransferSizeUpdated(int32_t transfer_size_diff) {
-  // TODO(crbug.com/40558902): Implement this to progressively update the
-  // encoded data length in DevTools.
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kSignedExchangeLoader);
 }
 
 void SignedExchangeLoader::OnComplete(
@@ -340,11 +331,6 @@ void SignedExchangeLoader::NotifyClientOnCompleteIfReady() {
 }
 
 void SignedExchangeLoader::ReportLoadResult(SignedExchangeLoadResult result) {
-  signed_exchange_utils::RecordLoadResultHistogram(result);
-  if (outer_request_.load_flags & net::LOAD_PREFETCH) {
-    UMA_HISTOGRAM_ENUMERATION(kPrefetchLoadResultHistogram, result);
-  }
-
   if (reporter_)
     reporter_->ReportLoadResultAndFinish(result);
 }

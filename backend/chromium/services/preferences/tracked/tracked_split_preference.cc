@@ -7,7 +7,6 @@
 #include <vector>
 
 #include "base/check.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/values.h"
 #include "services/preferences/public/cpp/tracked/pref_names.h"
@@ -82,8 +81,6 @@ bool TrackedSplitPreference::EnforceAndReport(
   ValueState value_state = transaction->CheckSplitValue(
       pref_path_, dict_value, &invalid_keys, GetReportingId());
 
-  helper_.ReportValidationResult(value_state, transaction->GetStoreUMASuffix());
-
   ValueState external_validation_value_state = ValueState::UNSUPPORTED;
   std::vector<std::string> external_validation_invalid_keys;
   if (external_validation_transaction) {
@@ -91,9 +88,6 @@ bool TrackedSplitPreference::EnforceAndReport(
         external_validation_transaction->CheckSplitValue(
             pref_path_, dict_value, &external_validation_invalid_keys,
             GetReportingId());
-    helper_.ReportValidationResult(
-        external_validation_value_state,
-        external_validation_transaction->GetStoreUMASuffix());
   }
 
   if (delegate_) {
@@ -103,7 +97,6 @@ bool TrackedSplitPreference::EnforceAndReport(
   }
   TrackedPreferenceHelper::ResetAction reset_action =
       helper_.GetAction(value_state);
-  helper_.ReportAction(reset_action);
 
   if (reset_action == TrackedPreferenceHelper::DO_RESET ||
       reset_action == TrackedPreferenceHelper::DO_RESET_LEGACY ||

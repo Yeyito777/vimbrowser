@@ -200,7 +200,6 @@ void PdfNavigationThrottle::LoadPlaceholderHTML() {
     return;
   }
 
-  ReportPDFLoadStatus(PDFLoadStatus::kLoadedIframePdfWithNoPdfViewer);
   content::NavigationController::LoadURLParams params(
       content::OpenURLParams::FromNavigationHandle(navigation_handle()));
   const std::string html = GetPDFPlaceholderHTML(navigation_handle()->GetURL());

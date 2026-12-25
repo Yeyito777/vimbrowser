@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/views/desktop_capture/share_this_tab_dialog_views.h"
 
 #include "base/command_line.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/time/time.h"
 #include "base/types/expected.h"
 #include "build/build_config.h"
@@ -57,41 +56,6 @@ using ::content::DesktopMediaID;
 constexpr int kTitleTopMargin = 16;
 constexpr gfx::Insets kAudioToggleInsets = gfx::Insets::VH(8, 16);
 constexpr int kAudioToggleChildSpacing = 8;
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class GDMPreferCurrentTabResult {
-  kDialogDismissed = 0,                  // Tab/window closed, navigation, etc.
-  kUserCancelled = 1,                    // User explicitly cancelled.
-  kUserSelectedScreen = 2,               // Screen selected.
-  kUserSelectedWindow = 3,               // Window selected.
-  kUserSelectedOtherTab = 4,             // Other tab selected from tab-list.
-  kUserSelectedThisTabAsGenericTab = 5,  // Current tab selected from tab-list.
-  kUserSelectedThisTab = 6,  // Current tab selected from current-tab menu.
-  kMaxValue = kUserSelectedThisTab
-};
-
-void RecordUma(GDMPreferCurrentTabResult result,
-               base::TimeTicks dialog_open_time) {
-  base::UmaHistogramEnumeration(
-      "Media.Ui.GetDisplayMedia.PreferCurrentTabFlow.UserInteraction", result);
-
-  const base::TimeDelta elapsed = base::TimeTicks::Now() - dialog_open_time;
-  base::HistogramBase* histogram = base::LinearHistogram::FactoryTimeGet(
-      "Media.Ui.GetDisplayMedia.PreferCurrentTabFlow.DialogDuration",
-      /*minimum=*/base::Milliseconds(500), /*maximum=*/base::Seconds(45),
-      /*bucket_count=*/91, base::HistogramBase::kUmaTargetedHistogramFlag);
-  histogram->AddTime(elapsed);
-}
-
-void RecordUmaCancellation(base::TimeTicks dialog_open_time) {
-  RecordUma(GDMPreferCurrentTabResult::kUserCancelled, dialog_open_time);
-}
-
-void RecordUmaSelection(base::TimeTicks dialog_open_time) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  RecordUma(GDMPreferCurrentTabResult::kUserSelectedThisTab, dialog_open_time);
-}
 
 bool ShouldAutoAcceptThisTabCapture() {
 #if BUILDFLAG(PLATFORM_CFM)
@@ -210,10 +174,6 @@ ShareThisTabDialogView::ShareThisTabDialogView(
 
 ShareThisTabDialogView::~ShareThisTabDialogView() = default;
 
-void ShareThisTabDialogView::RecordUmaDismissal() const {
-  RecordUma(GDMPreferCurrentTabResult::kDialogDismissed, dialog_open_time_);
-}
-
 void ShareThisTabDialogView::DetachParent() {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   parent_ = nullptr;
@@ -249,7 +209,6 @@ bool ShareThisTabDialogView::Accept() {
     desktop_media_id.audio_share =
         audio_toggle_button_ && audio_toggle_button_->GetIsOn();
     parent_->NotifyDialogResult(desktop_media_id);
-    RecordUmaSelection(dialog_open_time_);
   }
 
   // Return true to close the window.
@@ -260,7 +219,6 @@ bool ShareThisTabDialogView::Cancel() {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   source_view_->StopRefreshing();
   activation_timer_.Stop();
-  RecordUmaCancellation(dialog_open_time_);
   return views::DialogDelegateView::Cancel();
 }
 
@@ -375,7 +333,6 @@ ShareThisTabMediaPicker::ShareThisTabMediaPicker() : dialog_(nullptr) {
 ShareThisTabMediaPicker::~ShareThisTabMediaPicker() {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
   if (dialog_) {
-    dialog_->RecordUmaDismissal();
     dialog_->DetachParent();
     dialog_->GetWidget()->Close();
   }

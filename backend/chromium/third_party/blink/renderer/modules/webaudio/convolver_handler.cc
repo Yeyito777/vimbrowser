@@ -6,7 +6,6 @@
 
 #include <memory>
 
-#include "base/metrics/histogram_macros.h"
 #include "base/synchronization/lock.h"
 #include "media/base/audio_bus.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_convolver_options.h"
@@ -128,12 +127,6 @@ void ConvolverHandler::SetBuffer(AudioBuffer* buffer,
         StrCat({"The buffer must have 1, 2, or 4 channels, not ",
                 String::Number(number_of_channels)}));
     return;
-  }
-
-  {
-    // Get some statistics on the size of the impulse response.
-    UMA_HISTOGRAM_LONG_TIMES("WebAudio.ConvolverNode.ImpulseResponseLength",
-                             base::Seconds(buffer->duration()));
   }
 
   // Wrap the AudioBuffer by an AudioBus. It's an efficient pointer set and not

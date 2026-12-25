@@ -7,8 +7,6 @@
 #include <memory>
 
 #include "base/byte_size.h"
-#include "base/metrics/histogram_functions.h"
-#include "components/download/public/common/download_stats.h"
 #include "components/download/public/common/download_url_parameters.h"
 #include "components/download/public/common/download_utils.h"
 #include "net/http/http_status_code.h"
@@ -50,14 +48,6 @@ mojom::NetworkRequestStatus ConvertInterruptReasonToMojoNetworkRequestStatus(
   }
 }
 
-base::ByteSize ComputeUrlChainByteSize(const std::vector<GURL>& url_chain) {
-  base::ByteSize size;
-  for (const GURL& url : url_chain) {
-    size += base::ByteSize(url.EstimateMemoryUsage());
-  }
-  return size;
-}
-
 }  // namespace
 
 DownloadResponseHandler::DownloadResponseHandler(
@@ -93,23 +83,12 @@ DownloadResponseHandler::DownloadResponseHandler(
       is_partial_request_(save_info_->offset > 0),
       completed_(false),
       require_safety_checks_(require_safety_checks),
-      abort_reason_(DOWNLOAD_INTERRUPT_REASON_NONE),
-      is_background_mode_(is_background_mode) {
-  if (!is_parallel_request) {
-    RecordDownloadCountWithSource(UNTHROTTLED_COUNT, download_source);
-  }
+      abort_reason_(DOWNLOAD_INTERRUPT_REASON_NONE) {
   if (resource_request->request_initiator.has_value())
     request_initiator_ = resource_request->request_initiator;
 
   if (resource_request->trusted_params)
     isolation_info_ = resource_request->trusted_params->isolation_info;
-
-  base::UmaHistogramCounts1000(
-      "Download.Memory.UrlChainLength.CreateResponseHandler",
-      url_chain_.size());
-  base::UmaHistogramMemoryKB(
-      "Download.Memory.UrlChainSizeKb.CreateResponseHandler",
-      ComputeUrlChainByteSize(url_chain_));
 }
 
 DownloadResponseHandler::~DownloadResponseHandler() = default;
@@ -127,8 +106,6 @@ void DownloadResponseHandler::OnReceiveResponse(
   // TODO(xingliu): Do not use http cache.
   if (head->headers) {
     has_strong_validators_ = head->headers->HasStrongValidators();
-    RecordDownloadHttpResponseCode(head->headers->response_code(),
-                                   is_background_mode_);
   }
 
   // Blink verifies that the requester of this download is allowed to set a
@@ -173,13 +150,6 @@ DownloadResponseHandler::CreateDownloadCreateInfo(
           ? HandleSuccessfulServerResponse(
                 *head.headers, create_info->save_info.get(), fetch_error_body_)
           : DOWNLOAD_INTERRUPT_REASON_NONE;
-
-  base::UmaHistogramCounts1000(
-      "Download.Memory.UrlChainLength.CreateDownloadCreateInfo",
-      url_chain_.size());
-  base::UmaHistogramMemoryKB(
-      "Download.Memory.UrlChainSizeKb.CreateDownloadCreateInfo",
-      ComputeUrlChainByteSize(url_chain_));
 
   create_info->total_bytes = head.content_length > 0 ? head.content_length : 0;
   create_info->result = result;
@@ -264,8 +234,6 @@ void DownloadResponseHandler::OnUploadProgress(
 
 void DownloadResponseHandler::OnTransferSizeUpdated(
     int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kDownloadResponseHandler);
 }
 
 void DownloadResponseHandler::OnComplete(

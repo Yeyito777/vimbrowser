@@ -8,8 +8,6 @@
 #include <utility>
 
 #include "base/logging.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/to_string.h"
 #include "base/trace_event/trace_event.h"
 #include "base/types/pass_key.h"
@@ -18,7 +16,6 @@
 #include "media/base/cdm_promise.h"
 #include "media/base/key_systems.h"
 #include "media/cdm/cdm_context_ref_impl.h"
-#include "third_party/blink/renderer/platform/media/create_cdm_uma_helper.h"
 #include "third_party/blink/renderer/platform/media/web_content_decryption_module_session_impl.h"
 #include "third_party/blink/renderer/platform/wtf/functional.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
@@ -146,11 +143,6 @@ const std::string& CdmSessionAdapter::GetKeySystem() const {
   return cdm_config_.key_system;
 }
 
-const std::string& CdmSessionAdapter::GetKeySystemUMAPrefix() const {
-  DCHECK(!key_system_uma_prefix_.empty());
-  return key_system_uma_prefix_;
-}
-
 const media::CdmConfig& CdmSessionAdapter::GetCdmConfig() const {
   DCHECK(cdm_);
   return cdm_config_;
@@ -168,19 +160,10 @@ void CdmSessionAdapter::OnCdmCreated(
   TRACE_EVENT_END("media", perfetto::Track(trace_id_), "success",
                   base::ToString(cdm), "status", status);
 
-  auto key_system_uma_prefix = GetUMAPrefixForCdm(cdm_config);
-  ReportCreateCdmStatusUMA(key_system_uma_prefix, cdm != nullptr, status);
-
   if (!cdm) {
     std::move(web_cdm_created_cb_).Run(nullptr, status);
     return;
   }
-
-  key_system_uma_prefix_ = std::move(key_system_uma_prefix);
-
-  // Only report time for successful CDM creation.
-  ReportCreateCdmTimeUMA(key_system_uma_prefix_,
-                         base::TimeTicks::Now() - start_time);
 
   cdm_config_ = cdm_config;
 

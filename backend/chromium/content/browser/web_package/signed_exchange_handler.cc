@@ -9,8 +9,6 @@
 #include <utility>
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_util.h"
 #include "base/strings/string_view_util.h"
 #include "base/strings/stringprintf.h"
@@ -65,16 +63,6 @@ namespace content {
 namespace {
 
 constexpr char kDigestHeader[] = "digest";
-constexpr char kHistogramSignatureVerificationResult[] =
-    "SignedExchange.SignatureVerificationResult";
-constexpr char kHistogramCertVerificationResult[] =
-    "SignedExchange.CertVerificationResult";
-constexpr char kHistogramCTVerificationResult[] =
-    "SignedExchange.CTVerificationResult";
-constexpr char kHistogramOCSPResponseStatus[] =
-    "SignedExchange.OCSPResponseStatus";
-constexpr char kHistogramOCSPRevocationStatus[] =
-    "SignedExchange.OCSPRevocationStatus";
 constexpr char kSXGFromNonHTTPSErrorMessage[] =
     "Signed exchange response from non secure origin is not supported.";
 constexpr char kSXGWithoutNoSniffErrorMessage[] =
@@ -431,7 +419,6 @@ SignedExchangeHandler::ParseHeadersAndFetchCertificate() {
 
   const bool force_fetch = load_flags_ & net::LOAD_BYPASS_CACHE;
 
-  cert_fetch_start_time_ = base::TimeTicks::Now();
   cert_fetcher_ = std::move(cert_fetcher_factory_)
                       ->CreateFetcherAndStart(
                           cert_url, force_fetch,
@@ -466,16 +453,11 @@ void SignedExchangeHandler::OnCertReceived(
                "SignedExchangeHandler::OnCertReceived");
   DCHECK_EQ(state_, State::kFetchingCertificate);
 
-  base::TimeDelta cert_fetch_duration =
-      base::TimeTicks::Now() - cert_fetch_start_time_;
   cert_server_ip_address_ = cert_server_ip_address;
   if (reporter_)
     reporter_->set_cert_server_ip_address(cert_server_ip_address_);
 
   if (result != SignedExchangeLoadResult::kSuccess) {
-    DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-        "SignedExchange.Time.CertificateFetch.Failure", cert_fetch_duration);
-
     signed_exchange_utils::ReportErrorAndTraceEvent(
         devtools_proxy_.get(), "Failed to fetch the certificate.",
         std::make_pair(0 /* signature_index */,
@@ -484,8 +466,6 @@ void SignedExchangeHandler::OnCertReceived(
     return;
   }
 
-  DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-      "SignedExchange.Time.CertificateFetch.Success", cert_fetch_duration);
   unverified_cert_chain_ = std::move(cert_chain);
 
   DCHECK(version_.has_value());
@@ -493,8 +473,6 @@ void SignedExchangeHandler::OnCertReceived(
       SignedExchangeSignatureVerifier::Verify(
           *version_, *envelope_, unverified_cert_chain_.get(),
           signed_exchange_utils::GetVerificationTime(), devtools_proxy_.get());
-  UMA_HISTOGRAM_ENUMERATION(kHistogramSignatureVerificationResult,
-                            verify_result);
   if (verify_result != SignedExchangeSignatureVerifier::Result::kSuccess) {
     std::optional<SignedExchangeError::Field> error_field =
         SignedExchangeError::GetFieldFromSignatureVerifierResult(verify_result);
@@ -567,24 +545,7 @@ SignedExchangeLoadResult SignedExchangeHandler::CheckCertRequirements(
 
 bool SignedExchangeHandler::CheckOCSPStatus(
     const bssl::OCSPVerifyResult& ocsp_result) {
-  // https://wicg.github.io/webpackage/draft-yasskin-http-origin-signed-responses.html#cross-origin-trust
-  // Step 6.3 Validate that main-certificate has an ocsp property (Section 3.3)
-  // with a valid OCSP response whose lifetime (nextUpdate - thisUpdate) is less
-  // than 7 days ([RFC6960]). [spec text]
-  //
-  // OCSP verification is done in CertVerifier::Verify(), so we just check the
-  // result here.
-  UMA_HISTOGRAM_ENUMERATION(kHistogramOCSPResponseStatus,
-                            ocsp_result.response_status,
-                            static_cast<base::HistogramBase::Sample32>(
-                                bssl::OCSPVerifyResult::RESPONSE_STATUS_MAX) +
-                                1);
   if (ocsp_result.response_status == bssl::OCSPVerifyResult::PROVIDED) {
-    UMA_HISTOGRAM_ENUMERATION(kHistogramOCSPRevocationStatus,
-                              ocsp_result.revocation_status,
-                              static_cast<base::HistogramBase::Sample32>(
-                                  bssl::OCSPRevocationStatus::MAX_VALUE) +
-                                  1);
     if (ocsp_result.revocation_status == bssl::OCSPRevocationStatus::GOOD) {
       return true;
     }
@@ -597,11 +558,6 @@ void SignedExchangeHandler::OnVerifyCert(int32_t error_code,
                                          bool pkp_bypassed) {
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("loading"),
                "SignedExchangeHandler::OnCertVerifyComplete");
-  // net::Error codes are negative, so we put - in front of it.
-  base::UmaHistogramSparse(kHistogramCertVerificationResult, -error_code);
-  UMA_HISTOGRAM_ENUMERATION(kHistogramCTVerificationResult,
-                            cv_result.policy_compliance,
-                            net::ct::CTPolicyCompliance::CT_POLICY_COUNT);
 
   if (error_code != net::OK) {
     SignedExchangeLoadResult result;

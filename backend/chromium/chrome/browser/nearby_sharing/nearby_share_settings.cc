@@ -4,7 +4,6 @@
 
 #include "chrome/browser/nearby_sharing/nearby_share_settings.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/values.h"
 #include "chrome/browser/nearby_sharing/common/nearby_share_features.h"
 #include "chrome/browser/nearby_sharing/common/nearby_share_prefs.h"
@@ -47,11 +46,6 @@ NearbyShareSettings::NearbyShareSettings(
           base::Unretained(this)));
 
   local_device_data_manager_->AddObserver(this);
-
-  if (GetEnabled()) {
-    base::UmaHistogramEnumeration("Nearby.Share.VisibilityChoice",
-                                  GetVisibility());
-  }
 
   // In Quick Share v2, the 'Selected contacts' visibility is deprecated. Set
   // user visibility, if in 'Selected contacts', to 'Your devices'.

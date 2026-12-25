@@ -30,13 +30,13 @@ VaapiImageDecoder::~VaapiImageDecoder() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(decoder_sequence_checker_);
 }
 
-bool VaapiImageDecoder::Initialize(const ReportErrorToUMACB& error_uma_cb) {
+bool VaapiImageDecoder::Initialize() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(decoder_sequence_checker_);
   if (vaapi_wrapper_) {
     return true;
   }
   vaapi_wrapper_ =
-      VaapiWrapper::Create(VaapiWrapper::kDecode, va_profile_, error_uma_cb)
+      VaapiWrapper::Create(VaapiWrapper::kDecode, va_profile_)
           .value_or(nullptr);
   return !!vaapi_wrapper_;
 }

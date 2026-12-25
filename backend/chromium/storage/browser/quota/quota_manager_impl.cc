@@ -27,8 +27,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/not_fatal_until.h"
 #include "base/numerics/clamped_math.h"
 #include "base/numerics/safe_conversions.h"
@@ -58,7 +56,6 @@
 #include "storage/browser/quota/quota_availability.h"
 #include "storage/browser/quota/quota_callbacks.h"
 #include "storage/browser/quota/quota_client_type.h"
-#include "storage/browser/quota/quota_macros.h"
 #include "storage/browser/quota/quota_manager_observer.mojom.h"
 #include "storage/browser/quota/quota_manager_proxy.h"
 #include "storage/browser/quota/quota_override_handle.h"
@@ -78,24 +75,10 @@ namespace storage {
 
 namespace {
 
-// These values are used in UMA, so the list should be append-only.
-enum class DatabaseDisabledReason {
-  kRegisterStorageKeyFailed = 0,
-  kSetIsBootstrappedFailed = 1,
-  kRazeFailed = 2,
-  kMaxValue = kRazeFailed,
-};
-
-constexpr int64_t kReportHistogramInterval = 60 * 60 * 1000;  // 1 hour
-
 // The path where media license data is persisted on disk, relative to the path
 // for the respective storage bucket.
 constexpr base::FilePath::CharType kMediaLicenseDirectory[] =
     FILE_PATH_LITERAL("Media Licenses");
-
-void ReportDatabaseDisabledReason(DatabaseDisabledReason reason) {
-  base::UmaHistogramEnumeration("Quota.QuotaDatabaseDisabled", reason);
-}
 
 void DidGetUsageAndQuotaStripBreakdown(
     QuotaManagerImpl::UsageAndQuotaCallback callback,
@@ -160,8 +143,7 @@ class QuotaManagerImpl::UsageAndQuotaInfoGatherer : public QuotaTask {
       : QuotaTask(manager),
         storage_key_(storage_key),
         callback_(std::move(callback)),
-        is_unlimited_(manager->IsStorageUnlimited(storage_key_)),
-        is_incognito_(is_incognito) {
+        is_unlimited_(manager->IsStorageUnlimited(storage_key_)) {
     CHECK(manager, base::NotFatalUntil::M148);
     CHECK(callback_, base::NotFatalUntil::M148);
   }
@@ -260,15 +242,6 @@ class QuotaManagerImpl::UsageAndQuotaInfoGatherer : public QuotaTask {
                                  : blink::mojom::QuotaStatusCode::kUnknown,
                              usage_, quota, quota_override_size.has_value(),
                              std::move(usage_breakdown_));
-    if (!is_incognito_ && !is_unlimited_ && !bucket_info_) {
-      UMA_HISTOGRAM_MBYTES("Quota.QuotaForOrigin", quota);
-      UMA_HISTOGRAM_MBYTES("Quota.UsageByOrigin", usage_);
-      if (quota > 0) {
-        UMA_HISTOGRAM_PERCENTAGE(
-            "Quota.PercentUsedByOrigin",
-            std::min(100, static_cast<int>((usage_ * 100) / quota)));
-      }
-    }
     DeleteSoon();
   }
 
@@ -335,7 +308,6 @@ class QuotaManagerImpl::UsageAndQuotaInfoGatherer : public QuotaTask {
   std::optional<BucketInfo> bucket_info_;
   QuotaManagerImpl::UsageAndQuotaWithBreakdownAndOverrideFlagCallback callback_;
   const bool is_unlimited_;
-  const bool is_incognito_;
 
   // Fields retrieved while running.
   int64_t available_space_ = 0;
@@ -1745,12 +1717,6 @@ void QuotaManagerImpl::EnsureDatabaseOpened() {
   usage_tracker_ = std::make_unique<UsageTracker>(
       this, client_types_, special_storage_policy_.get());
 
-  if (!is_incognito_) {
-    histogram_timer_.Start(FROM_HERE,
-                           base::Milliseconds(kReportHistogramInterval), this,
-                           &QuotaManagerImpl::ReportHistogram);
-  }
-
   if (bootstrap_disabled_for_testing_) {
     return;
   }
@@ -1852,8 +1818,6 @@ void QuotaManagerImpl::DidBootstrapDatabase(QuotaError error) {
     // If we got an error during bootstrapping there is no point in
     // trying again. Disable the database instead.
     db_disabled_ = true;
-    ReportDatabaseDisabledReason(
-        DatabaseDisabledReason::kRegisterStorageKeyFailed);
   }
 
   PostTaskAndReplyWithResultForDBThread(
@@ -1875,8 +1839,6 @@ void QuotaManagerImpl::DidSetDatabaseBootstrapped(QuotaError error) {
     // If we got an error during bootstrapping there is no point in
     // trying again. Disable the database instead.
     db_disabled_ = true;
-    ReportDatabaseDisabledReason(
-        DatabaseDisabledReason::kSetIsBootstrappedFailed);
   }
 
   RunDatabaseCallbacks();
@@ -2135,13 +2097,6 @@ void QuotaManagerImpl::DidEvictBucketData(
 
   if (entry.has_value()) {
     CHECK(entry.value(), base::NotFatalUntil::M148);
-    base::Time now = QuotaDatabase::GetNow();
-    base::UmaHistogramCounts1M(
-        QuotaManagerImpl::kEvictedBucketAccessedCountHistogram,
-        entry.value()->use_count);
-    base::UmaHistogramCounts1000(
-        QuotaManagerImpl::kEvictedBucketDaysSinceAccessHistogram,
-        (now - entry.value()->last_accessed).InDays());
     barrier.Run(true);
   } else {
     // We only try to evict buckets that are not in use, so basically deletion
@@ -2253,81 +2208,6 @@ std::optional<int64_t> QuotaManagerImpl::GetQuotaOverrideForStorageKey(
     return std::nullopt;
   }
   return devtools_overrides_[storage_key].quota_size;
-}
-
-void QuotaManagerImpl::ReportHistogram() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(!is_incognito_, base::NotFatalUntil::M148);
-
-  GetGlobalUsage(
-      base::BindOnce(&QuotaManagerImpl::DidGetGlobalUsageForHistogram,
-                     weak_factory_.GetWeakPtr()));
-}
-
-void QuotaManagerImpl::DidGetGlobalUsageForHistogram(int64_t usage,
-                                                     int64_t unlimited_usage) {
-  CHECK_GE(usage, -1, base::NotFatalUntil::M148);
-  CHECK_GE(unlimited_usage, -1, base::NotFatalUntil::M148);
-
-  GetStorageCapacity(
-      base::BindOnce(&QuotaManagerImpl::DidGetStorageCapacityForHistogram,
-                     weak_factory_.GetWeakPtr(), usage));
-}
-
-void QuotaManagerImpl::DidGetStorageCapacityForHistogram(
-    int64_t usage,
-    int64_t total_space,
-    int64_t available_space) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK_GE(usage, -1, base::NotFatalUntil::M148);
-  CHECK_GE(total_space, 0, base::NotFatalUntil::M148);
-  CHECK_GE(available_space, 0, base::NotFatalUntil::M148);
-
-  UMA_HISTOGRAM_MBYTES("Quota.GlobalUsageOfTemporaryStorage", usage);
-  if (total_space > 0) {
-    UMA_HISTOGRAM_PERCENTAGE("Quota.PercentUsedForTemporaryStorage2",
-                             static_cast<int>((usage * 100) / total_space));
-    UMA_HISTOGRAM_MBYTES("Quota.AvailableDiskSpace2", available_space);
-    UMA_HISTOGRAM_PERCENTAGE(
-        "Quota.PercentDiskAvailable2",
-        std::min(100, static_cast<int>((available_space * 100 / total_space))));
-  }
-
-  // We DumpBucketTable last to ensure the trackers caches are loaded.
-  DumpBucketTable(
-      base::BindOnce(&QuotaManagerImpl::DidDumpBucketTableForHistogram,
-                     weak_factory_.GetWeakPtr()));
-}
-
-void QuotaManagerImpl::DidDumpBucketTableForHistogram(
-    BucketTableEntries entries) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  base::UmaHistogramCounts100000("Quota.TotalBucketCount", entries.size());
-
-  std::map<StorageKey, int64_t> usage_map =
-      GetUsageTracker()->GetCachedStorageKeysUsage();
-  base::Time now = QuotaDatabase::GetNow();
-  for (const auto& info : entries) {
-    std::optional<StorageKey> storage_key =
-        StorageKey::Deserialize(info->storage_key);
-    if (!storage_key.has_value()) {
-      continue;
-    }
-    auto it = usage_map.find(*storage_key);
-    if (it == usage_map.end() || it->second == 0) {
-      continue;
-    }
-
-    base::TimeDelta age =
-        now - std::max(info->last_accessed, info->last_modified);
-    base::UmaHistogramCounts1000("Quota.AgeOfOriginInDays", age.InDays());
-
-    int64_t kilobytes = std::max(it->second / int64_t{1024}, int64_t{1});
-    base::Histogram::FactoryGet("Quota.AgeOfDataInDays", 1, 1000, 50,
-                                base::HistogramBase::kUmaTargetedHistogramFlag)
-        ->AddCount(age.InDays(), base::saturated_cast<int>(kilobytes));
-  }
 }
 
 std::set<BucketId> QuotaManagerImpl::GetEvictionBucketExceptions() {
@@ -2528,7 +2408,6 @@ void QuotaManagerImpl::DidGetSettings(std::optional<QuotaSettings> settings) {
   }
   SetQuotaSettings(*settings);
   settings_callbacks_.Run(*settings);
-  UMA_HISTOGRAM_MBYTES("Quota.GlobalTemporaryPoolSize", settings->pool_size);
   LOG_IF(WARNING, settings->pool_size == 0)
       << "No storage quota provided in QuotaSettings.";
 }
@@ -2591,7 +2470,6 @@ void QuotaManagerImpl::DidRecoverOrRazeForReBootstrap(bool success) {
   // Deleting the database failed. Disable the database and hope we'll recover
   // after Chrome restarts instead.
   db_disabled_ = true;
-  ReportDatabaseDisabledReason(DatabaseDisabledReason::kRazeFailed);
   is_bootstrapping_database_ = false;
   RunDatabaseCallbacks();
   // No reason to restart eviction here. Without a working database there is
@@ -2855,13 +2733,6 @@ QuotaAvailability QuotaManagerImpl::CallGetVolumeInfo(
   CHECK_GE(total, 0, base::NotFatalUntil::M148);
   CHECK_GE(available, 0, base::NotFatalUntil::M148);
 
-  UMA_HISTOGRAM_MBYTES("Quota.TotalDiskSpace", total);
-  UMA_HISTOGRAM_MBYTES("Quota.AvailableDiskSpace", available);
-  if (total > 0) {
-    UMA_HISTOGRAM_PERCENTAGE(
-        "Quota.PercentDiskAvailable",
-        std::min(100, static_cast<int>((available * 100) / total)));
-  }
   return QuotaAvailability(total, available);
 }
 

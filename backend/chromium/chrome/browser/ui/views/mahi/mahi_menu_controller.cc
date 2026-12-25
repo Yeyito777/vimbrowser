@@ -10,7 +10,6 @@
 #include "base/command_line.h"
 #include "base/i18n/break_iterator.h"
 #include "base/memory/raw_ref.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "chrome/browser/ui/ash/read_write_cards/read_write_cards_ui_controller.h"
 #include "chrome/browser/ui/views/mahi/mahi_condensed_menu_view.h"
@@ -222,13 +221,6 @@ bool MahiMenuController::IsFocusedPageDistillable() {
   return chromeos::MahiWebContentsManager::Get()->IsFocusedPageDistillable() ||
          base::CommandLine::ForCurrentProcess()->HasSwitch(
              chromeos::switches::kUseFakeMahiManager);
-}
-
-void MahiMenuController::RecordPageDistillable() {
-  // Records metric of whether the page is distillable when Mahi menu is
-  // requested to show.
-  base::UmaHistogramBoolean(kMahiContextMenuDistillableHistogram,
-                            IsFocusedPageDistillable());
 }
 
 base::WeakPtr<MahiMenuController> MahiMenuController::GetWeakPtr() {

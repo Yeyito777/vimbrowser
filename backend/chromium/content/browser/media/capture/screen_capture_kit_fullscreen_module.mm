@@ -6,9 +6,11 @@
 
 #include <array>
 
-#include "base/metrics/histogram_functions.h"
+#include "base/check.h"
+#include "base/check_op.h"
 #include "base/task/bind_post_task.h"
 #import "base/task/single_thread_task_runner.h"
+#include "base/time/time.h"
 #include "content/public/common/content_features.h"
 
 namespace content {
@@ -77,12 +79,6 @@ bool API_AVAILABLE(macos(12.3))
   return false;
 }
 
-void API_AVAILABLE(macos(12.3))
-    LogModeToUma(ScreenCaptureKitFullscreenModule::Mode mode) {
-  base::UmaHistogramEnumeration("Media.ScreenCaptureKit.FullscreenModuleMode",
-                                mode);
-}
-
 }  // namespace
 
 std::unique_ptr<ScreenCaptureKitFullscreenModule>
@@ -117,10 +113,8 @@ MaybeCreateScreenCaptureKitFullscreenModule(
   if ([kApplicationNameLibreOffice
           isEqualToString:original_window.owningApplication.applicationName]) {
     // TODO(crbug.com/40233195): Implement support for LibreOffice.
-    LogModeToUma(ScreenCaptureKitFullscreenModule::Mode::kLibreOffice);
     return nullptr;
   }
-  LogModeToUma(ScreenCaptureKitFullscreenModule::Mode::kUnsupported);
   return nullptr;
 }
 
@@ -136,7 +130,6 @@ ScreenCaptureKitFullscreenModule::ScreenCaptureKitFullscreenModule(
       original_window_pid_(original_window_pid),
       mode_(mode) {
   CHECK_NE(mode, Mode::kUnsupported);
-  LogModeToUma(mode);
 }
 
 ScreenCaptureKitFullscreenModule::~ScreenCaptureKitFullscreenModule() = default;

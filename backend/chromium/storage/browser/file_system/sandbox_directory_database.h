@@ -113,7 +113,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) SandboxDirectoryDatabase {
 
   bool Init(RecoveryOption recovery_option);
   bool RepairDatabase(const std::string& db_path);
-  void ReportInitStatus(const leveldb::Status& status);
   bool StoreDefaultValues();
   bool GetLastFileId(FileId* file_id);
   bool AddFileInfoHelper(const FileInfo& info,

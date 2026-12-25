@@ -32,14 +32,10 @@ MetricsHelper* ControllerClient::metrics_helper() const {
 void ControllerClient::SetReportingPreference(bool report) {
   DCHECK(GetPrefService());
   GetPrefService()->SetBoolean(GetExtendedReportingPrefName(), report);
-  metrics_helper_->RecordUserInteraction(
-      report ? MetricsHelper::SET_EXTENDED_REPORTING_ENABLED
-             : MetricsHelper::SET_EXTENDED_REPORTING_DISABLED);
 }
 
 void ControllerClient::OpenExtendedReportingPrivacyPolicy(
     bool open_links_in_new_tab) {
-  metrics_helper_->RecordUserInteraction(MetricsHelper::SHOW_PRIVACY_POLICY);
   GURL privacy_url(kSafeBrowsingPrivacyPolicyUrl);
   privacy_url =
       google_util::AppendGoogleLocaleParam(privacy_url, GetApplicationLocale());
@@ -48,7 +44,6 @@ void ControllerClient::OpenExtendedReportingPrivacyPolicy(
 
 void ControllerClient::OpenExtendedReportingWhitepaper(
     bool open_links_in_new_tab) {
-  metrics_helper_->RecordUserInteraction(MetricsHelper::SHOW_WHITEPAPER);
   GURL whitepaper_url(kSafeBrowsingWhitePaperUrl);
   whitepaper_url = google_util::AppendGoogleLocaleParam(whitepaper_url,
                                                         GetApplicationLocale());

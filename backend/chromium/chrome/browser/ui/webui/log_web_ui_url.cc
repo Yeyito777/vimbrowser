@@ -8,8 +8,6 @@
 
 #include <variant>
 
-#include "base/hash/hash.h"
-#include "base/metrics/histogram_functions.h"
 #include "build/build_config.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/site_instance.h"
@@ -36,17 +34,11 @@ bool ShouldLogUrl(const GURL& web_ui_url) {
 
 namespace webui {
 
-const char kWebUICreatedForUrl[] = "WebUI.CreatedForUrl";
-const char kWebUIShownUrl[] = "WebUI.ShownUrl";
-
 bool LogWebUICreated(const GURL& web_ui_url) {
   if (!ShouldLogUrl(web_ui_url)) {
     return false;
   }
 
-  uint32_t hash = base::Hash(web_ui_url.DeprecatedGetOriginAsURL().spec());
-  base::UmaHistogramSparse(kWebUICreatedForUrl,
-                           static_cast<base::HistogramBase::Sample32>(hash));
   return true;
 }
 
@@ -55,9 +47,6 @@ bool LogWebUIShown(const GURL& web_ui_url) {
     return false;
   }
 
-  uint32_t hash = base::Hash(web_ui_url.DeprecatedGetOriginAsURL().spec());
-  base::UmaHistogramSparse(kWebUIShownUrl,
-                           static_cast<base::HistogramBase::Sample32>(hash));
   return true;
 }
 

@@ -41,9 +41,6 @@ HttpsOnlyModeBlockingPage::HttpsOnlyModeBlockingPage(
                                std::move(controller_client)),
       interstitial_state_(interstitial_state),
       metrics_callback_(std::move(metrics_callback)) {
-  controller()->metrics_helper()->RecordUserDecision(MetricsHelper::SHOW);
-  controller()->metrics_helper()->RecordUserInteraction(
-      MetricsHelper::TOTAL_VISITS);
 }
 
 HttpsOnlyModeBlockingPage::~HttpsOnlyModeBlockingPage() = default;
@@ -57,8 +54,6 @@ void HttpsOnlyModeBlockingPage::OnInterstitialClosing() {
           .Run(https_only_mode::BlockingResult::kInterstitialDontProceed);
       ukm_recorded_ = true;
     }
-    controller()->metrics_helper()->RecordUserDecision(
-        MetricsHelper::DONT_PROCEED);
   }
 }
 
@@ -84,8 +79,6 @@ void HttpsOnlyModeBlockingPage::CommandReceived(const std::string& command) {
         ukm_recorded_ = true;
       }
       user_made_decision_ = true;
-      controller()->metrics_helper()->RecordUserDecision(
-          MetricsHelper::DONT_PROCEED);
       controller()->GoBack();
       break;
     case security_interstitials::CMD_PROCEED:
@@ -95,21 +88,14 @@ void HttpsOnlyModeBlockingPage::CommandReceived(const std::string& command) {
         ukm_recorded_ = true;
       }
       user_made_decision_ = true;
-      controller()->metrics_helper()->RecordUserDecision(
-          MetricsHelper::PROCEED);
       controller()->Proceed();
       break;
     case security_interstitials::CMD_OPEN_HELP_CENTER: {
-      controller()->metrics_helper()->RecordUserInteraction(
-          security_interstitials::MetricsHelper::SHOW_LEARN_MORE);
       controller()->OpenUrlInNewForegroundTab(GURL(kLearnMoreLink));
       break;
     }
     case security_interstitials::CMD_OPEN_ANDROID_ADVANCED_PROTECTION_SETTINGS:
 #if BUILDFLAG(IS_ANDROID)
-      controller()->metrics_helper()->RecordUserInteraction(
-          security_interstitials::MetricsHelper::
-              OPEN_ADVANCED_PROTECTION_SETTINGS);
       controller()->OpenAdvancedProtectionSettings();
 #endif  // BUILDFLAG(IS_ANDROID)
       break;

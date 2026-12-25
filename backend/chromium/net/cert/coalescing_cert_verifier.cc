@@ -11,7 +11,6 @@
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/time/time.h"
 #include "net/base/net_errors.h"
@@ -122,12 +121,9 @@ class CoalescingCertVerifier::Job {
  private:
   void OnVerifyComplete(int result);
 
-  void LogMetrics();
-
   raw_ptr<CoalescingCertVerifier> parent_verifier_;
   const CertVerifier::RequestParams params_;
   const NetLogWithSource net_log_;
-  bool is_first_job_ = false;
   CertVerifyResult verify_result_;
 
   base::TimeTicks start_time_;
@@ -188,8 +184,7 @@ CoalescingCertVerifier::Job::Job(CoalescingCertVerifier* parent,
     : parent_verifier_(parent),
       params_(params),
       net_log_(
-          NetLogWithSource::Make(net_log, NetLogSourceType::CERT_VERIFIER_JOB)),
-      is_first_job_(is_first_job) {}
+          NetLogWithSource::Make(net_log, NetLogSourceType::CERT_VERIFIER_JOB)) {}
 
 CoalescingCertVerifier::Job::~Job() {
   // If there was at least one outstanding Request still pending, then this
@@ -262,7 +257,6 @@ int CoalescingCertVerifier::Job::Start(CertVerifier* underlying_verifier) {
                      base::Unretained(this)),
       &pending_request_, net_log_);
   if (result != ERR_IO_PENDING) {
-    LogMetrics();
     net_log_.EndEvent(NetLogEventType::CERT_VERIFIER_JOB,
                       [&] { return verify_result_.NetLogParams(result); });
   }
@@ -271,8 +265,6 @@ int CoalescingCertVerifier::Job::Start(CertVerifier* underlying_verifier) {
 }
 
 void CoalescingCertVerifier::Job::OnVerifyComplete(int result) {
-  LogMetrics();
-
   pending_request_.reset();  // Reset to signal clean completion.
   net_log_.EndEvent(NetLogEventType::CERT_VERIFIER_JOB,
                     [&] { return verify_result_.NetLogParams(result); });
@@ -315,16 +307,6 @@ void CoalescingCertVerifier::Job::OnVerifyComplete(int result) {
 
   // DANGER: |this| will be invalidated (deleted) after this point.
   return parent_verifier_->RemoveJob(this);
-}
-
-void CoalescingCertVerifier::Job::LogMetrics() {
-  base::TimeDelta latency = base::TimeTicks::Now() - start_time_;
-  UMA_HISTOGRAM_CUSTOM_TIMES("Net.CertVerifier_Job_Latency", latency,
-                             base::Milliseconds(1), base::Minutes(10), 100);
-  if (is_first_job_) {
-    UMA_HISTOGRAM_CUSTOM_TIMES("Net.CertVerifier_First_Job_Latency", latency,
-                               base::Milliseconds(1), base::Minutes(10), 100);
-  }
 }
 
 CoalescingCertVerifier::Request::Request(CoalescingCertVerifier::Job* job,

@@ -11,9 +11,7 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
-#include "base/strings/strcat.h"
 #include "base/task/single_thread_task_runner_thread_mode.h"
 #include "base/task/task_traits.h"
 #include "base/types/expected.h"
@@ -32,27 +30,7 @@ namespace unexportable_keys {
 
 namespace {
 
-constexpr std::string_view kBaseTaskResultHistogramName =
-    "Crypto.UnexportableKeys.BackgroundTaskResult";
-constexpr std::string_view kBaseTaskRetriesHistogramName =
-    "Crypto.UnexportableKeys.BackgroundTaskRetries";
 constexpr size_t kSignTaskMaxRetries = 3;
-
-std::string_view GetBackgroundTaskOriginSuffixForHistograms(
-    BackgroundTaskOrigin origin) {
-  // LINT.IfChange(BackgroundTaskOriginSuffixForHistograms)
-  switch (origin) {
-    case BackgroundTaskOrigin::kRefreshTokenBinding:
-      return ".RefreshTokenBinding";
-    case BackgroundTaskOrigin::kDeviceBoundSessionCredentials:
-      return ".DeviceBoundSessions";
-    case BackgroundTaskOrigin::kDeviceBoundSessionCredentialsPrototype:
-      return ".BoundSessionCredentials";
-    case BackgroundTaskOrigin::kOrphanedKeyGarbageCollection:
-      return ".OrphanedKeyGarbageCollection";
-  }
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/net/histograms.xml:UnexportableKeysBackgroundTaskOrigin)
-}
 
 template <class CallbackReturnType>
 ServiceErrorOr<CallbackReturnType> ReportResultMetrics(
@@ -60,26 +38,6 @@ ServiceErrorOr<CallbackReturnType> ReportResultMetrics(
     BackgroundTaskOrigin task_origin,
     ServiceErrorOr<CallbackReturnType> result,
     size_t retry_count) {
-  ServiceError error_for_metrics =
-      result.has_value() ? kNoServiceErrorForMetrics : result.error();
-  std::string_view task_type_suffix =
-      GetBackgroundTaskTypeSuffixForHistograms(task_type);
-  std::string_view success_suffix =
-      result.has_value() ? ".Success" : ".Failure";
-
-  base::UmaHistogramEnumeration(
-      base::StrCat({kBaseTaskResultHistogramName, task_type_suffix}),
-      error_for_metrics);
-  base::UmaHistogramEnumeration(
-      base::StrCat({kBaseTaskResultHistogramName,
-                    GetBackgroundTaskOriginSuffixForHistograms(task_origin),
-                    task_type_suffix}),
-      error_for_metrics);
-  base::UmaHistogramExactLinear(
-      base::StrCat(
-          {kBaseTaskRetriesHistogramName, task_type_suffix, success_suffix}),
-      retry_count, /*exclusive_max=*/10);
-
   return result;
 }
 

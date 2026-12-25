@@ -36,7 +36,6 @@
 #include "base/auto_reset.h"
 #include "base/check.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
@@ -2142,13 +2141,6 @@ void AXObjectCacheImpl::RemoveReferencesToAXID(AXID obj_id) {
   }
 }
 
-void AXObjectCacheImpl::UpdateNumTreeUpdatesQueuedBeforeLayoutHistogram() {
-  UMA_HISTOGRAM_COUNTS_100000(
-      "Blink.Accessibility.NumTreeUpdatesQueuedBeforeLayout",
-      tree_update_callback_queue_main_.size() +
-          tree_update_callback_queue_popup_.size());
-}
-
 void AXObjectCacheImpl::InvalidateBoundingBoxForFixedOrStickyPosition() {
   for (AXID id : fixed_or_sticky_node_ids_)
     InvalidateBoundingBox(id);
@@ -2195,7 +2187,6 @@ bool AXObjectCacheImpl::PauseTreeUpdatesIfQueueFull() {
   // updates. In the case of a web page having too many updates, we need to
   // clear all queues, including the popup's.
   if (tree_update_callback_queue_main_.size() >= max_pending_updates_) {
-    UpdateNumTreeUpdatesQueuedBeforeLayoutHistogram();
     tree_updates_paused_ = true;
     LOG(INFO) << "Accessibility tree update queue is too big, updates have "
                  "been paused";
@@ -3383,8 +3374,6 @@ bool AXObjectCacheImpl::CommitAXUpdates(Document& document, bool force) {
   // ------------ Process deferred events and update tree  --------------------
   {
     {
-      SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-          "Accessibility.Performance.ProcessDeferredUpdatesLifecycleStage");
       TRACE_EVENT0("accessibility",
                    load_sent_ ? "ProcessDeferredUpdatesLifecycleStage"
                               : "ProcessDeferredUpdatesLifecycleStageLoading");
@@ -3468,8 +3457,6 @@ bool AXObjectCacheImpl::CommitAXUpdates(Document& document, bool force) {
 
       {
         lifecycle_.AdvanceTo(AXObjectCacheLifecycle::kFinalizingTree);
-        SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-            "Accessibility.Performance.FinalizingTreeLifecycleStage");
         TRACE_EVENT0("accessibility",
                      load_sent_ ? "FinalizingTreeLifecycleStage"
                                 : "FinalizingTreeLifecycleStageLoading");
@@ -3527,8 +3514,6 @@ void AXObjectCacheImpl::SerializeAXUpdatesIfNeeded(Document& document) {
 
   SCOPED_DISALLOW_LIFECYCLE_TRANSITION();
 
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-      "Accessibility.Performance.SerializeLifecycleStage");
   TRACE_EVENT0("accessibility", load_sent_ ? "SerializeLifecycleStage"
                                            : "SerializeLifecycleStageLoading");
 
@@ -3873,8 +3858,6 @@ HeapVector<Member<AXObject>> AXObjectCacheImpl::GetRadioButtonGroupMembers(
 
 void AXObjectCacheImpl::ProcessCleanLayoutCallbacks(Document& document) {
   SCOPED_DISALLOW_LIFECYCLE_TRANSITION();
-
-  UpdateNumTreeUpdatesQueuedBeforeLayoutHistogram();
 
   CHECK(!IsFrozen());
 
@@ -5744,8 +5727,6 @@ AXObjectCacheImpl::TakeLocationChangsForSerialization() {
   TRACE_EVENT0("accessibility",
                load_sent_ ? "TakeLocationChangsForSerialization"
                           : "TakeLocationChangsForSerializationLoading");
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-      "Accessibility.Performance.TakeLocationChangsForSerialization");
 
   ui::AXLocationAndScrollUpdates changes;
 
@@ -5803,8 +5784,6 @@ void AXObjectCacheImpl::SerializeLocationChanges() {
   CHECK(GetDocument().IsActive());
   TRACE_EVENT0("accessibility", load_sent_ ? "SerializeLocationChanges"
                                            : "SerializeLocationChangesLoading");
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-      "Accessibility.Performance.SerializeLocationChanges");
 
   // Ensure enough time has passed since last locations serialization.
   Document& document = GetDocument();

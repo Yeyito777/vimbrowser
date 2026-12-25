@@ -6,7 +6,6 @@
 
 #include <utility>
 
-#include "base/metrics/histogram_macros.h"
 #include "base/time/default_tick_clock.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/public/browser/render_frame_host.h"
@@ -36,9 +35,6 @@ AudioContextManagerImpl::AudioContextManagerImpl(
     : DocumentService(render_frame_host, std::move(receiver)) {}
 
 AudioContextManagerImpl::~AudioContextManagerImpl() {
-  UMA_HISTOGRAM_EXACT_LINEAR("WebAudio.AudioContext.ConcurrentAudioContexts",
-                             max_concurrent_audio_contexts_,
-                             /*exclusive_max=*/101);
 }
 
 void AudioContextManagerImpl::AudioContextAudiblePlaybackStarted(

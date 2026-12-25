@@ -19,12 +19,8 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
-#include "base/strings/strcat.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/typed_macros.h"
 #include "base/types/expected.h"
 #include "base/unguessable_token.h"
@@ -102,10 +98,6 @@ using LifecycleStateImpl = RenderFrameHostImpl::LifecycleStateImpl;
 using perfetto::protos::pbzero::ChromeTrackEvent;
 
 namespace {
-
-const char kBackForwardCachePageWithFormStorableHistogramName[] =
-    "BackForwardCache.PageWithForm.Storable";
-
 bool IsAbout(const GURL& url) {
   return url.IsAboutSrcdoc() || url.IsAboutBlank();
 }
@@ -350,27 +342,7 @@ void ReuseDefaultProcessOfOutermostMainFrameIfPossible(
   }
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(MainFrameProcessReuseBlockReason)
-enum class MainFrameProcessReuseBlockReason {
-  kNotBlocked = 0,
-  kDisableProcessResuse = 1,
-  kDevToolsWasEverAttached = 2,
-  kDoesNotRequireDedicatedProcess = 3,
-  kIsIpAddressOrLocalHost = 4,
-  kSchemeIsNotHttpOrHttps = 5,
-  kEmbedderDisallowedReuseForUrl = 6,
-  kMaxValue = kEmbedderDisallowedReuseForUrl,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/security/enums.xml:MainFrameProcessReuseBlockReason)
-
-void RecordMainFrameProcessReuseBlockReason(
-    MainFrameProcessReuseBlockReason reason) {
-  base::UmaHistogramEnumeration(
-      "SiteIsolation.MainFrameProcessReuse.BlockReason", reason);
-}
 
 // If `site_instance` is for a main frame, try to reuse an existing process
 // when the process-per-site-up-to-main-frame-threshold feature is enabled. It
@@ -395,13 +367,9 @@ void UpdateProcessReusePolicyForMainFrame(SiteInstanceImpl* site_instance,
     return;
   }
   if (RenderFrameDevToolsAgentHost::WasEverAttachedToAnyFrame()) {
-    RecordMainFrameProcessReuseBlockReason(
-        MainFrameProcessReuseBlockReason::kDevToolsWasEverAttached);
     return;
   }
   if (!site_instance->RequiresDedicatedProcess()) {
-    RecordMainFrameProcessReuseBlockReason(
-        MainFrameProcessReuseBlockReason::kDoesNotRequireDedicatedProcess);
     return;
   }
 
@@ -413,15 +381,11 @@ void UpdateProcessReusePolicyForMainFrame(SiteInstanceImpl* site_instance,
   const GURL& site_url = site_instance->GetSiteURL();
   if (site_url.HostIsIPAddress() ||
       net::IsLocalHostname(site_url.GetHost())) {
-    RecordMainFrameProcessReuseBlockReason(
-        MainFrameProcessReuseBlockReason::kIsIpAddressOrLocalHost);
     return;
   }
 
   // Disallow process reuse when scheme is not HTTP(S).
   if (!site_url.SchemeIsHTTPOrHTTPS()) {
-    RecordMainFrameProcessReuseBlockReason(
-        MainFrameProcessReuseBlockReason::kSchemeIsNotHttpOrHttps);
     return;
   }
 
@@ -435,13 +399,8 @@ void UpdateProcessReusePolicyForMainFrame(SiteInstanceImpl* site_instance,
           ->ShouldReuseAnyExistingProcessForNewMainFrameSiteInstance(
               site_instance->GetBrowserContext(),
               site_instance->original_url())) {
-    RecordMainFrameProcessReuseBlockReason(
-        MainFrameProcessReuseBlockReason::kNotBlocked);
     site_instance->set_process_reuse_policy(
         ProcessReusePolicy::kReusePendingOrCommittedSiteWithMainFrameThreshold);
-  } else {
-    RecordMainFrameProcessReuseBlockReason(
-        MainFrameProcessReuseBlockReason::kEmbedderDisallowedReuseForUrl);
   }
 }
 
@@ -490,26 +449,6 @@ bool NavigationRequestUsesWebUI(NavigationRequest* request,
          (WebUIControllerFactoryRegistry::GetInstance()->UseWebUIForURL(
               browser_context, request->common_params().url) &&
           request->state() < NavigationRequest::CANCELING);
-}
-
-enum class ProcessReuseOnCOOPType {
-  kDifferentSiteInstance = 0,
-  kSameSiteNavigationInSingleWebContents = 1,
-  kNone = 2,
-  kMaxValue = kNone,
-};
-
-constexpr std::array<const char*,
-                     static_cast<size_t>(ProcessReuseOnCOOPType::kMaxValue) + 1>
-    kProcessReuseOnCOOPTypeStrings = {"DifferentSiteInstance",
-                                      "SameSiteNavigationInSingleWebContents",
-                                      "None"};
-
-void RecordProcessReuseOnCoopResult(ProcessReuseOnCOOPType type, bool success) {
-  base::UmaHistogramBoolean(
-      base::StrCat({"Navigation.ProcessReuseOnCOOP.",
-                    kProcessReuseOnCOOPTypeStrings[static_cast<int>(type)]}),
-      success);
 }
 
 }  // namespace
@@ -811,23 +750,6 @@ void RenderFrameHostManager::CommitPendingIfNecessary(
               rwhi->GetWeakPtr()));
     }
   }
-
-  // If we are navigating away from a Page that has a form data associated with
-  // it, record the metrics indicating that the Page was navigated away but
-  // wasn't eligible for BFCache. Note that the metrics recording for the
-  // cross-RFH case happens in RenderFrameHostManager::UnloadOldFrame().
-  // We only care about main frame cross-document navigation since those are
-  // the ones that can trigger BFCache.
-  if (!render_frame_host->GetParentOrOuterDocument() &&
-      !is_same_document_navigation) {
-    BackForwardCacheMetrics* metrics =
-        render_frame_host->GetBackForwardCacheMetrics();
-    if (metrics && metrics->had_form_data_associated()) {
-      UMA_HISTOGRAM_ENUMERATION(
-          kBackForwardCachePageWithFormStorableHistogramName,
-          BackForwardCacheMetrics::PageWithFormStorable::kPageSeen);
-    }
-  }
 }
 
 void RenderFrameHostManager::DidChangeOpener(
@@ -1003,37 +925,14 @@ void RenderFrameHostManager::UnloadOldFrame(
         back_forward_cache.GetCurrentBackForwardCacheEligibility(
             old_render_frame_host.get());
     bool can_store = bfcache_eligibility.CanStore();
-    if (old_page_back_forward_cache_metrics &&
-        old_page_back_forward_cache_metrics->had_form_data_associated()) {
-      UMA_HISTOGRAM_ENUMERATION(
-          kBackForwardCachePageWithFormStorableHistogramName,
-          BackForwardCacheMetrics::PageWithFormStorable::kPageSeen);
-      if (can_store) {
-        UMA_HISTOGRAM_ENUMERATION(
-            kBackForwardCachePageWithFormStorableHistogramName,
-            BackForwardCacheMetrics::PageWithFormStorable::kPageStored);
-      }
-    }
     TRACE_EVENT("navigation", "BackForwardCache_MaybeStorePage",
                 "old_render_frame_host", old_render_frame_host,
                 "bfcache_eligibility",
                 bfcache_eligibility.flattened_reasons.ToString());
-    if (view_transition_commit_info.HasViewTransitionResources()) {
-      base::UmaHistogramBoolean("Navigation.ViewTransition.PerformsUnload",
-                                !can_store);
-    }
     if (can_store) {
       bool is_same_process =
           (old_render_frame_host->GetProcess() ==
            frame_tree_node_->current_frame_host()->GetProcess());
-      if (old_render_frame_host->GetSiteInstance()->IsSameSiteWithURL(
-              frame_tree_node_->current_url())) {
-        base::UmaHistogramBoolean("BackForwardCache.ProcessReuse.SameSite",
-                                  is_same_process);
-      } else {
-        base::UmaHistogramBoolean("BackForwardCache.ProcessReuse.CrossSite",
-                                  is_same_process);
-      }
       if (old_render_frame_host->GetSiteInstance()
               ->GetRelatedActiveContentsCount() > 0) {
         SCOPED_CRASH_KEY_NUMBER("rvh-double", "related_active_contents",
@@ -1257,7 +1156,6 @@ void RenderFrameHostManager::DidCreateNavigationRequest(
     // anymore.
     DiscardSpeculativeRFHIfUnused(request->GetTypeForNavigationDiscardReason());
   } else {
-    base::ElapsedTimer timer;
     BrowsingContextGroupSwap ignored_bcg_swap_info =
         BrowsingContextGroupSwap::CreateDefault();
     auto result = GetFrameHostForNavigation(
@@ -1267,18 +1165,6 @@ void RenderFrameHostManager::DidCreateNavigationRequest(
             request->GetNavigationId(), request->IsInOutermostMainFrame()));
     if (result.has_value()) {
       DCHECK(result.value());
-    } else if (result.error() ==
-               GetFrameHostForNavigationFailed::kBlockedByPendingCommit) {
-      frame_tree_node_->render_manager()
-          ->speculative_frame_host()
-          ->RecordMetricsForBlockedGetFrameHostAttempt(
-              /* commit_attempt=*/false);
-    }
-    if (request->GetURL().SchemeIsHTTPOrHTTPS()) {
-      base::UmaHistogramMicrosecondsTimes(
-          "Navigation.GetFrameHostForNavigationTime"
-          ".InDidCreateNavigationRequest.IsHTTPOrHTTPS",
-          timer.Elapsed());
     }
   }
 }
@@ -1413,8 +1299,6 @@ RenderFrameHostManager::GetFrameHostForNavigation(
   // renderer).
   TRACE_EVENT("navigation", "RenderFrameHostManager::GetFrameHostForNavigation",
               ChromeTrackEvent::kFrameTreeNodeInfo, *frame_tree_node_);
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.GetFrameHostForNavigation");
 
   DCHECK(!request->common_params().url.SchemeIs(url::kJavaScriptScheme))
       << "Don't call this method for JavaScript URLs as those create a "
@@ -2035,10 +1919,6 @@ RenderFrameHostManager::SiteInstanceDescriptor::SiteInstanceDescriptor(
 void RenderFrameHostManager::CleanupSpeculativeRfhForRenderProcessGone() {
   // The speculative RFH will be always cleaned up.
   if (frame_tree_node_->navigation_request()) {
-    bool may_resume = frame_tree_node_->navigation_request()->state() <
-                      NavigationRequest::NavigationState::WILL_PROCESS_RESPONSE;
-    base::UmaHistogramBoolean("Navigation.SpeculativeRFHProcessGone.MayResume",
-                              may_resume);
     // TODO(crbug.com/41268960): This might cancel an unrelated
     // NavigationRequest. Maybe check if the navigation request uses the
     // speculative RFH first?
@@ -2236,11 +2116,6 @@ RenderFrameHostManager::ShouldSwapBrowsingInstancesForNavigation(
   // completes faster than normal.
   // https://crbug.com/1439246
   if (destination_url_info.is_prefetch_with_cross_site_contamination) {
-    UMA_HISTOGRAM_EXACT_LINEAR(
-        "Preloading.PrefetchBCGSwap.RelatedActiveContents",
-        base::saturated_cast<base::HistogramBase::Sample32>(
-            current_instance->GetRelatedActiveContentsCount()),
-        51);
     return BrowsingContextGroupSwap::CreateSecuritySwap();
   }
 
@@ -2540,26 +2415,13 @@ RenderFrameHostManager::GetSiteInstanceForNavigation(
   // the first navigation in a new SiteInstance.
   bool is_new_site_instance = true;
 
-  bool renderer_initialization_delayed = false;
   if (new_instance == current_instance) {
     is_new_site_instance = false;
-    // Keep track of how often we warm up a spare process before the current
-    // destination process has been initialized.
-    // TODO(crbug.com/418667086): Fix this so that the current process starts
-    // first.
-    if ((!new_instance->HasProcess() ||
-         !new_instance->GetProcess()->IsReady()) &&
-        !SpareRenderProcessHostManagerImpl::Get().HasSpareRenderer()) {
-      renderer_initialization_delayed = true;
-    }
     // If we're navigating to the same site instance, we won't need to use the
     // current spare RenderProcessHost.
     RenderProcessHostImpl::NotifySpareManagerAboutRecentlyUsedSiteInstance(
         new_instance.get());
   }
-  base::UmaHistogramBoolean(
-      "Navigation.DelayedCurrentProcessInitByLaunchingSpareFirst",
-      renderer_initialization_delayed);
 
   // Double-check that the new SiteInstance is associated with the right
   // BrowserContext.
@@ -2631,42 +2493,12 @@ RenderFrameHostManager::GetSiteInstanceForNavigation(
     process_to_reuse = current_instance->GetProcess();
   }
 
-  // 3) When we're swapping BrowsingInstances due to a COOP mismatch, and we
-  // have an existing process that's suitable for the new SiteInstance. This
-  // has two cases:
-  //
-  //   - If there's a candidate SiteInstance that differs from the target
-  //     SiteInstance, try to reuse the candidate SiteInstance's
-  //     process. This typically happens on cross-site navigations when we've
-  //     created a speculative RenderFrameHost and learned about the COOP
-  //     mismatch at response time. While we will have to recreate a
-  //     speculative RenderFrameHost in a new SiteInstance and
-  //     BrowsingInstance, we can try to reuse the (already warmed up) process
-  //     from the old speculative RenderFrameHost if its SiteInstance is
-  //     compatible with the new one.
-  //
-  //   - If the navigation is same-site, we can try to reuse the
-  //     current SiteInstance's process, but only if there is just one
-  //     WebContents in the current BrowsingInstance.  In this case, we can be
-  //     reasonably sure that the old page will be replaced by the new page in
-  //     the current process, and there's less of a need for clean slate.
-  //     Having more than one WebContents indicates that a page may be opening
-  //     a COOP popup, which should use a fresh process to get a clean slate
-  //     similarly to noopener popups.
-  //
-  // TODO(alexmos): Study if this kind of reuse might be useful in other cases
-  // beyond COOP.
-  ProcessReuseOnCOOPType coop_process_reuse_type =
-      ProcessReuseOnCOOPType::kNone;
   if (should_swap_result->type() == BrowsingContextGroupSwapType::kCoopSwap) {
     if (candidate_instance && candidate_instance != new_instance &&
         candidate_instance->GetSiteInfo() == new_instance->GetSiteInfo()) {
-      coop_process_reuse_type = ProcessReuseOnCOOPType::kDifferentSiteInstance;
       process_to_reuse = candidate_instance->GetProcess();
     } else if (is_same_site.Get(*render_frame_host_, dest_url_info) &&
                current_instance->GetRelatedActiveContentsCount() == 1) {
-      coop_process_reuse_type =
-          ProcessReuseOnCOOPType::kSameSiteNavigationInSingleWebContents;
       process_to_reuse = current_instance->GetProcess();
     }
   }
@@ -2676,10 +2508,7 @@ RenderFrameHostManager::GetSiteInstanceForNavigation(
     new_instance->ReuseExistingProcessIfPossible(process_to_reuse);
   }
   if (should_swap_result->type() == BrowsingContextGroupSwapType::kCoopSwap) {
-    if (new_instance->HasProcess()) {
-      RecordProcessReuseOnCoopResult(coop_process_reuse_type, true);
-    } else {
-      RecordProcessReuseOnCoopResult(coop_process_reuse_type, false);
+    if (!new_instance->HasProcess()) {
       // Mark the coop_reuse_process_failed_ field in SiteInstance.
       // This may happen in the navigation between non-COOP and COOP
       // sites.
@@ -3506,8 +3335,6 @@ bool RenderFrameHostManager::CreateSpeculativeRenderFrameHost(
               ChromeTrackEvent::kFrameTreeNodeInfo, *frame_tree_node_,
               ChromeTrackEvent::kSiteInstance, old_instance,
               ChromeTrackEvent::kSiteInstance, new_instance);
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.CreateSpeculativeRFH");
   CHECK(new_instance);
   // This DCHECK is going to be fully removed as part of RenderDocument [1].
   //
@@ -4650,8 +4477,6 @@ void RenderFrameHostManager::CreateOpenerProxies(
     SiteInstanceGroup* group,
     FrameTreeNode* skip_this_node,
     const scoped_refptr<BrowsingContextState>& browsing_context_state) {
-  base::ElapsedTimer timer;
-
   // TODO(crbug.com/40205442): Add a DCHECK verifying that |instance
   // is a related site instance to the site instance in |render_frame_host_|. At
   // the moment, this DCHECK fails due to a bug in choosing SiteInstance in
@@ -4692,9 +4517,6 @@ void RenderFrameHostManager::CreateOpenerProxies(
     DCHECK(opener_frame_token);
     proxy->GetAssociatedRemoteFrame()->UpdateOpener(opener_frame_token);
   }
-
-  base::UmaHistogramMicrosecondsTimes("SiteIsolation.CreateOpenerProxiesTime",
-                                      timer.Elapsed());
 }
 
 void RenderFrameHostManager::CreateOpenerProxiesForFrameTree(

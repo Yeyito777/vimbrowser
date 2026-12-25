@@ -27,7 +27,6 @@
 
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
 #include "build/build_config.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"

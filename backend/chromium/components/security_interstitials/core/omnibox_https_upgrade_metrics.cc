@@ -6,6 +6,4 @@
 
 namespace security_interstitials::omnibox_https_upgrades {
 
-const char kEventHistogram[] = "TypedNavigationUpgradeThrottle.Event";
-
 }

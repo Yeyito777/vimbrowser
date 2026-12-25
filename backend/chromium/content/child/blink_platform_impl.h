@@ -35,7 +35,6 @@ class CONTENT_EXPORT BlinkPlatformImpl : public blink::Platform {
   // blink::Platform implementation.
   size_t MaxDecodedImageBytes() override;
   bool IsLowEndDevice() override;
-  void RecordAction(const blink::UserMetricsAction&) override;
   bool HasDataResource(int resource_id) const override;
   blink::WebData GetDataResource(int resource_id,
                                  ui::ResourceScaleFactor scale_factor) override;

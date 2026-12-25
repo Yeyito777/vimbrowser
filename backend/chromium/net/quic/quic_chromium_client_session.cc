@@ -18,16 +18,12 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/sparse_histogram.h"
 #include "base/no_destructor.h"
 #include "base/numerics/checked_math.h"
 #include "base/observer_list.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_view_util.h"
-#include "base/strings/stringprintf.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/tick_clock.h"
@@ -90,163 +86,6 @@ const size_t kAdditionalOverheadForIPv6 = 20;
 // port migration or migration to a server preferred address.
 const size_t kMaxReadersPerQuicSession = 5;
 
-// These values are persisted to logs. Entries should not be renumbered,
-// and numeric values should never be reused.
-enum class AcceptChEntries {
-  kNoEntries = 0,
-  kOnlyValidEntries = 1,
-  kOnlyInvalidEntries = 2,
-  kBothValidAndInvalidEntries = 3,
-  kMaxValue = kBothValidAndInvalidEntries,
-};
-
-void LogAcceptChFrameReceivedHistogram(bool has_valid_entry,
-                                       bool has_invalid_entry) {
-  AcceptChEntries value;
-  if (has_valid_entry) {
-    if (has_invalid_entry) {
-      value = AcceptChEntries::kBothValidAndInvalidEntries;
-    } else {
-      value = AcceptChEntries::kOnlyValidEntries;
-    }
-  } else {
-    if (has_invalid_entry) {
-      value = AcceptChEntries::kOnlyInvalidEntries;
-    } else {
-      value = AcceptChEntries::kNoEntries;
-    }
-  }
-  base::UmaHistogramEnumeration("Net.QuicSession.AcceptChFrameReceivedViaAlps",
-                                value);
-}
-
-void LogAcceptChForOriginHistogram(bool value) {
-  base::UmaHistogramBoolean("Net.QuicSession.AcceptChForOrigin", value);
-}
-
-void RecordConnectionCloseErrorCodeImpl(const std::string& histogram,
-                                        uint64_t error,
-                                        bool is_google_host,
-                                        bool handshake_confirmed,
-                                        bool has_ech_config_list) {
-  base::UmaHistogramSparse(histogram, error);
-
-  if (handshake_confirmed) {
-    base::UmaHistogramSparse(histogram + ".HandshakeConfirmed", error);
-  } else {
-    base::UmaHistogramSparse(histogram + ".HandshakeNotConfirmed", error);
-  }
-
-  if (is_google_host) {
-    base::UmaHistogramSparse(histogram + "Google", error);
-
-    if (handshake_confirmed) {
-      base::UmaHistogramSparse(histogram + "Google.HandshakeConfirmed", error);
-    } else {
-      base::UmaHistogramSparse(histogram + "Google.HandshakeNotConfirmed",
-                               error);
-    }
-  }
-
-  // Record a set of metrics based on whether ECH was advertised in DNS. The ECH
-  // experiment does not change DNS behavior, so this measures the same servers
-  // in both experiment and control groups.
-  if (has_ech_config_list) {
-    base::UmaHistogramSparse(histogram + "ECH", error);
-
-    if (handshake_confirmed) {
-      base::UmaHistogramSparse(histogram + "ECH.HandshakeConfirmed", error);
-    } else {
-      base::UmaHistogramSparse(histogram + "ECH.HandshakeNotConfirmed", error);
-    }
-  }
-}
-
-void LogMigrateToSocketStatus(bool success) {
-  UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.MigrateToSocketSuccess", success);
-}
-
-void RecordConnectionCloseErrorCode(const quic::QuicConnectionCloseFrame& frame,
-                                    quic::ConnectionCloseSource source,
-                                    std::string_view hostname,
-                                    bool handshake_confirmed,
-                                    bool has_ech_config_list) {
-  bool is_google_host = IsGoogleHost(hostname);
-  std::string histogram = "Net.QuicSession.ConnectionCloseErrorCode";
-
-  if (source == quic::ConnectionCloseSource::FROM_SELF) {
-    // When sending a CONNECTION_CLOSE frame, it is sufficient to record
-    // |quic_error_code|.
-    histogram += "Client";
-    RecordConnectionCloseErrorCodeImpl(histogram, frame.quic_error_code,
-                                       is_google_host, handshake_confirmed,
-                                       has_ech_config_list);
-    return;
-  }
-
-  histogram += "Server";
-
-  // Record |quic_error_code|.  Note that when using IETF QUIC, this is
-  // extracted from the CONNECTION_CLOSE frame reason phrase, and might be
-  // QUIC_IETF_GQUIC_ERROR_MISSING.
-  RecordConnectionCloseErrorCodeImpl(histogram, frame.quic_error_code,
-                                     is_google_host, handshake_confirmed,
-                                     has_ech_config_list);
-
-  // For IETF QUIC frames, also record the error code received on the wire.
-  if (frame.close_type == quic::IETF_QUIC_TRANSPORT_CONNECTION_CLOSE) {
-    histogram += "IetfTransport";
-    RecordConnectionCloseErrorCodeImpl(histogram, frame.wire_error_code,
-                                       is_google_host, handshake_confirmed,
-                                       has_ech_config_list);
-    if (frame.quic_error_code == quic::QUIC_IETF_GQUIC_ERROR_MISSING) {
-      histogram += "GQuicErrorMissing";
-      RecordConnectionCloseErrorCodeImpl(histogram, frame.wire_error_code,
-                                         is_google_host, handshake_confirmed,
-                                         has_ech_config_list);
-    }
-  } else if (frame.close_type == quic::IETF_QUIC_APPLICATION_CONNECTION_CLOSE) {
-    histogram += "IetfApplication";
-    RecordConnectionCloseErrorCodeImpl(histogram, frame.wire_error_code,
-                                       is_google_host, handshake_confirmed,
-                                       has_ech_config_list);
-    if (frame.quic_error_code == quic::QUIC_IETF_GQUIC_ERROR_MISSING) {
-      histogram += "GQuicErrorMissing";
-      RecordConnectionCloseErrorCodeImpl(histogram, frame.wire_error_code,
-                                         is_google_host, handshake_confirmed,
-                                         has_ech_config_list);
-    }
-  }
-}
-
-void LogConnectionDurationMetrics(
-    base::TimeDelta duration,
-    bool is_google_with_alpn_h3,
-    const MultiplexedSessionCreationInitiator session_creation_initiator) {
-  std::string_view base_name = "Net.QuicSession.ConnectionDuration";
-  std::string total_suffix = "";
-
-  base::UmaHistogramLongTimes100(base_name, duration);
-
-  if (is_google_with_alpn_h3) {
-    std::string_view host_suffix = ".GoogleWithAlpnH3";
-    base::UmaHistogramLongTimes100(base::StrCat({base_name, host_suffix}),
-                                   duration);
-    total_suffix += host_suffix;
-  }
-
-  if (session_creation_initiator ==
-      MultiplexedSessionCreationInitiator::kPreconnect) {
-    std::string_view initiator_suffix = ".Preconnect";
-    base::UmaHistogramLongTimes100(base::StrCat({base_name, initiator_suffix}),
-                                   duration);
-    if (!total_suffix.empty()) {
-      base::UmaHistogramLongTimes100(
-          base::StrCat({base_name, total_suffix, initiator_suffix}), duration);
-    }
-  }
-}
-
 base::DictValue NetLogQuicMigrationFailureParams(
     quic::QuicConnectionId connection_id,
     std::string_view reason) {
@@ -293,12 +132,6 @@ enum HandshakeFailureReason {
   NUM_HANDSHAKE_FAILURE_REASONS = 3,
 };
 
-void RecordHandshakeFailureReason(HandshakeFailureReason reason) {
-  UMA_HISTOGRAM_ENUMERATION(
-      "Net.QuicSession.ConnectionClose.HandshakeNotConfirmed.Reason", reason,
-      NUM_HANDSHAKE_FAILURE_REASONS);
-}
-
 // Note: these values must be kept in sync with the corresponding values in:
 // tools/metrics/histograms/metadata/net/histograms.xml
 enum HandshakeState {
@@ -325,11 +158,6 @@ std::string_view ZeroRttStateToString(ZeroRttState state) {
     case ZeroRttState::kNotAttempted:
       return "NotAttempted";
   }
-}
-
-void RecordHandshakeState(HandshakeState state) {
-  UMA_HISTOGRAM_ENUMERATION("Net.QuicHandshakeState", state,
-                            NUM_HANDSHAKE_STATES);
 }
 
 base::DictValue NetLogQuicClientSessionParams(
@@ -381,16 +209,6 @@ base::DictValue NetLogQuicClientSessionParams(
   }
   net_log.source().AddToEventParameters(dict);
   return dict;
-}
-
-void LogSessionCreationInitiatorToHistogram(
-    MultiplexedSessionCreationInitiator session_creation,
-    bool is_used) {
-  std::string histogram_name =
-      base::StrCat({"Net.QuicSession.GoogleSearch.SessionCreationInitiator",
-                    is_used ? ".Used" : ".Unused"});
-
-  base::UmaHistogramEnumeration(histogram_name, session_creation);
 }
 
 }  // namespace
@@ -834,7 +652,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
     int cert_verify_flags,
     const quic::QuicConfig& config,
     std::unique_ptr<QuicCryptoClientConfigHandle> crypto_config,
-    const char* const connection_description,
     base::TimeTicks dns_resolution_start_time,
     base::TimeTicks dns_resolution_end_time,
     const base::TickClock* tick_clock,
@@ -862,7 +679,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
                                       NetLogSourceType::QUIC_SESSION)),
       logger_(std::make_unique<QuicConnectionLogger>(
           this,
-          connection_description,
           std::move(socket_performance_watcher),
           net_log_)),
       http3_logger_(std::make_unique<QuicHttp3Logger>(net_log_)),
@@ -923,60 +739,15 @@ QuicChromiumClientSession::~QuicChromiumClientSession() {
                                   quic::ConnectionCloseBehavior::SILENT_CLOSE);
   }
 
-  if (IsEncryptionEstablished()) {
-    RecordHandshakeState(STATE_ENCRYPTION_ESTABLISHED);
-  }
-  if (OneRttKeysAvailable()) {
-    RecordHandshakeState(STATE_HANDSHAKE_CONFIRMED);
-  } else {
-    RecordHandshakeState(STATE_FAILED);
-  }
-
-  UMA_HISTOGRAM_COUNTS_1M("Net.QuicSession.NumTotalStreams",
-                          num_total_streams_);
-
-  if (IsGoogleHostWithAlpnH3(session_key_.host())) {
-    LogSessionCreationInitiatorToHistogram(session_creation_initiator_,
-                                           num_total_streams_ > 0);
-  }
-
   if (!OneRttKeysAvailable()) {
     return;
   }
 
   const quic::QuicConnectionStats stats = connection()->GetStats();
 
-  // The MTU used by QUIC is limited to a fairly small set of predefined values
-  // (initial values and MTU discovery values), but does not fare well when
-  // bucketed.  Because of that, a sparse histogram is used here.
-  base::UmaHistogramSparse("Net.QuicSession.ClientSideMtu", stats.egress_mtu);
-  base::UmaHistogramSparse("Net.QuicSession.ServerSideMtu", stats.ingress_mtu);
-
-  if (stats.packets_sent >= 100) {
-    // Used to monitor for regressions that effect large uploads.
-    UMA_HISTOGRAM_COUNTS_1000(
-        "Net.QuicSession.PacketRetransmitsPerMille",
-        1000 * stats.packets_retransmitted / stats.packets_sent);
-  }
-
   if (stats.max_sequence_reordering == 0) {
     return;
   }
-  const base::HistogramBase::Sample32 kMaxReordering = 100;
-  base::HistogramBase::Sample32 reordering = kMaxReordering;
-  if (stats.min_rtt_us > 0) {
-    reordering = static_cast<base::HistogramBase::Sample32>(
-        100 * stats.max_time_reordering_us / stats.min_rtt_us);
-  }
-  UMA_HISTOGRAM_CUSTOM_COUNTS("Net.QuicSession.MaxReorderingTime", reordering,
-                              1, kMaxReordering, 50);
-  if (stats.min_rtt_us > 100 * 1000) {
-    UMA_HISTOGRAM_CUSTOM_COUNTS("Net.QuicSession.MaxReorderingTimeLongRtt",
-                                reordering, 1, kMaxReordering, 50);
-  }
-  UMA_HISTOGRAM_COUNTS_1M("Net.QuicSession.MaxReordering",
-                          static_cast<base::HistogramBase::Sample32>(
-                              stats.max_sequence_reordering));
 }
 
 void QuicChromiumClientSession::Initialize() {
@@ -999,24 +770,19 @@ void QuicChromiumClientSession::OnHttp3GoAway(uint64_t id) {
 
 void QuicChromiumClientSession::OnAcceptChFrameReceivedViaAlps(
     const quic::AcceptChFrame& frame) {
-  bool has_valid_entry = false;
-  bool has_invalid_entry = false;
   for (const auto& entry : frame.entries) {
     const url::SchemeHostPort scheme_host_port(GURL(entry.origin));
     // |entry.origin| must be a valid SchemeHostPort.
     std::string serialized = scheme_host_port.Serialize();
     if (serialized.empty() || entry.origin != serialized) {
-      has_invalid_entry = true;
       continue;
     }
-    has_valid_entry = true;
     accept_ch_entries_received_via_alps_.emplace(std::move(scheme_host_port),
                                                  entry.value);
 
     net_log_.AddEvent(NetLogEventType::QUIC_ACCEPT_CH_FRAME_RECEIVED,
                       [&] { return NetLogAcceptChFrameReceivedParams(entry); });
   }
-  LogAcceptChFrameReceivedHistogram(has_valid_entry, has_invalid_entry);
 }
 
 void QuicChromiumClientSession::OnOriginFrame(const quic::OriginFrame& frame) {
@@ -1039,8 +805,6 @@ void QuicChromiumClientSession::OnOriginFrame(const quic::OriginFrame& frame) {
   }
   net_log_.AddEvent(NetLogEventType::QUIC_SESSION_ORIGIN_FRAME_RECEIVED,
                     [&] { return NetLogReceivedOrigins(received_origins_); });
-  base::UmaHistogramCounts100("Net.QuicSession.NumReceivedOrigins",
-                              received_origins_.size());
 }
 
 void QuicChromiumClientSession::AddHandle(Handle* handle) {
@@ -1103,10 +867,7 @@ int QuicChromiumClientSession::TryCreateStream(StreamRequest* request) {
     return ERR_CONNECTION_CLOSED;
   }
 
-  request->pending_start_time_ = tick_clock_->NowTicks();
   stream_requests_.push_back(request);
-  UMA_HISTOGRAM_COUNTS_1000("Net.QuicSession.NumPendingStreamRequests",
-                            stream_requests_.size());
   return ERR_IO_PENDING;
 }
 
@@ -1159,12 +920,6 @@ QuicChromiumClientSession::CreateOutgoingReliableStreamImpl(
       quic::BIDIRECTIONAL, net_log_, traffic_annotation);
   ActivateStream(base::WrapUnique(stream));
   ++num_total_streams_;
-  UMA_HISTOGRAM_COUNTS_1M("Net.QuicSession.NumOpenStreams",
-                          GetNumActiveStreams());
-  // The previous histogram puts 100 in a bucket betweeen 86-113 which does
-  // not shed light on if chrome ever things it has more than 100 streams open.
-  UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.TooManyOpenStreams",
-                        GetNumActiveStreams() > 100);
   return stream;
 }
 
@@ -1226,17 +981,14 @@ std::string_view QuicChromiumClientSession::GetAcceptChViaAlps(
     const url::SchemeHostPort& scheme_host_port) const {
   auto it = accept_ch_entries_received_via_alps_.find(scheme_host_port);
   if (it == accept_ch_entries_received_via_alps_.end()) {
-    LogAcceptChForOriginHistogram(false);
     return {};
   } else {
-    LogAcceptChForOriginHistogram(true);
     return it->second;
   }
 }
 
 int QuicChromiumClientSession::CryptoConnect(CompletionOnceCallback callback) {
   connect_timing_.connect_start = tick_clock_->NowTicks();
-  RecordHandshakeState(STATE_STARTED);
   DCHECK(flow_controller());
 
   if (!crypto_stream_->CryptoConnect()) {
@@ -1403,10 +1155,6 @@ void QuicChromiumClientSession::OnCanCreateNewOutgoingStream(
          crypto_stream_->encryption_established() && !goaway_received() &&
          !going_away_ && connection()->connected()) {
     StreamRequest* request = stream_requests_.front();
-    // TODO(ckrasic) - analyze data and then add logic to mark QUIC
-    // broken if wait times are excessive.
-    UMA_HISTOGRAM_TIMES("Net.QuicSession.PendingStreamsWaitTime",
-                        tick_clock_->NowTicks() - request->pending_start_time_);
     stream_requests_.pop_front();
 
     request->OnRequestCompleteSuccess(
@@ -1478,8 +1226,6 @@ void QuicChromiumClientSession::OnNewEncryptionKeyAvailable(
                                level == quic::ENCRYPTION_FORWARD_SECURE)) {
     base::TimeTicks now = tick_clock_->NowTicks();
     DCHECK_LE(connect_timing_.connect_start, now);
-    UMA_HISTOGRAM_TIMES("Net.QuicSession.EncryptionEstablishedTime",
-                        now - connect_timing_.connect_start);
   }
   if (level == quic::ENCRYPTION_ZERO_RTT) {
     attempted_zero_rtt_ = true;
@@ -1511,27 +1257,6 @@ void QuicChromiumClientSession::LogZeroRttStats() {
   } else {
     state = ZeroRttState::kNotAttempted;
   }
-  UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.ZeroRttState", state);
-  UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.ZeroRttReason", early_data_reason,
-                            ssl_early_data_reason_max_value + 1);
-  if (IsGoogleHost(session_key_.host())) {
-    if (IsGoogleHostWithAlpnH3(session_key_.host())) {
-      UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.ZeroRttState.GoogleWithAlpnH3",
-                                state);
-      UMA_HISTOGRAM_ENUMERATION(
-          "Net.QuicSession.ZeroRttReason.GoogleWithAlpnH3", early_data_reason,
-          ssl_early_data_reason_max_value + 1);
-    }
-    UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.ZeroRttState.Google", state);
-    UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.ZeroRttReason.Google",
-                              early_data_reason,
-                              ssl_early_data_reason_max_value + 1);
-  } else {
-    UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.ZeroRttState.NonGoogle", state);
-    UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.ZeroRttReason.NonGoogle",
-                              early_data_reason,
-                              ssl_early_data_reason_max_value + 1);
-  }
 
   net_log_.AddEvent(NetLogEventType::QUIC_SESSION_ZERO_RTT_STATE, [&] {
     return base::DictValue().Set("state", ZeroRttStateToString(state));
@@ -1545,197 +1270,9 @@ void QuicChromiumClientSession::OnConnectionClosed(
   logger_->OnConnectionClosed(frame, source);
   source_ = source;
 
-  UMA_HISTOGRAM_COUNTS_1000("Net.QuicSession.NumDefaultPathDegrading",
-                            connection()->GetStats().num_path_degrading);
-  if (connection()->GetStats().num_path_degrading > 0) {
-    UMA_HISTOGRAM_COUNTS_1000(
-        "Net.QuicSession.NumForwardProgressMadeAfterPathDegrading",
-        connection()->GetStats().num_forward_progress_after_path_degrading);
-  }
-
-  RecordConnectionCloseErrorCode(frame, source, session_key_.host(),
-                                 OneRttKeysAvailable(),
-                                 !ech_config_list_.empty());
-
-  const quic::QuicErrorCode error = frame.quic_error_code;
-  const std::string& error_details = frame.error_details;
-
-  if (source == quic::ConnectionCloseSource::FROM_SELF &&
-      error == quic::QUIC_NETWORK_IDLE_TIMEOUT && ShouldKeepConnectionAlive()) {
-    quic::QuicStreamCount streams_waiting_to_write = 0;
-    PerformActionOnActiveStreams(
-        [&streams_waiting_to_write](quic::QuicStream* stream) {
-          if (stream->HasBufferedData()) {
-            ++streams_waiting_to_write;
-          }
-          return true;
-        });
-
-    UMA_HISTOGRAM_COUNTS_100(
-        "Net.QuicSession.NumStreamsWaitingToWriteOnIdleTimeout",
-        streams_waiting_to_write);
-    UMA_HISTOGRAM_COUNTS_100("Net.QuicSession.NumActiveStreamsOnIdleTimeout",
-                             GetNumActiveStreams());
-    if (IsGoogleHostWithAlpnH3(session_key_.host())) {
-      UMA_HISTOGRAM_COUNTS_100(
-          "Net.QuicSession.NumStreamsWaitingToWriteOnIdleTimeout."
-          "GoogleWithAlpnH3",
-          streams_waiting_to_write);
-      UMA_HISTOGRAM_COUNTS_100(
-          "Net.QuicSession.NumActiveStreamsOnIdleTimeout.GoogleHost."
-          "GoogleWithAlpnH3",
-          GetNumActiveStreams());
-    }
-  }
-
-  if (source == quic::ConnectionCloseSource::FROM_PEER) {
-    if (error == quic::QUIC_PUBLIC_RESET) {
-      // is_from_google_server will be true if the received EPID is
-      // kEPIDGoogleFrontEnd or kEPIDGoogleFrontEnd0.
-      const bool is_from_google_server =
-          error_details.find(base::StringPrintf(
-              "From %s", quic::kEPIDGoogleFrontEnd)) != std::string::npos;
-
-      if (OneRttKeysAvailable()) {
-        UMA_HISTOGRAM_BOOLEAN(
-            "Net.QuicSession.ClosedByPublicReset.HandshakeConfirmed",
-            is_from_google_server);
-      } else {
-        UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.ClosedByPublicReset",
-                              is_from_google_server);
-      }
-
-      if (is_from_google_server) {
-        UMA_HISTOGRAM_COUNTS_100(
-            "Net.QuicSession.NumMigrationsExercisedBeforePublicReset",
-            packet_readers_.size() - 1);
-      }
-
-      base::UmaHistogramSparse(
-          "Net.QuicSession.LastSentPacketContentBeforePublicReset",
-          connection()
-              ->sent_packet_manager()
-              .unacked_packets()
-              .GetLastPacketContent());
-
-      const quic::QuicTime last_in_flight_packet_sent_time =
-          connection()
-              ->sent_packet_manager()
-              .unacked_packets()
-              .GetLastInFlightPacketSentTime(quic::APPLICATION_DATA);
-      const quic::QuicTime handshake_completion_time =
-          connection()->GetStats().handshake_completion_time;
-      if (last_in_flight_packet_sent_time.IsInitialized() &&
-          handshake_completion_time.IsInitialized() &&
-          last_in_flight_packet_sent_time >= handshake_completion_time) {
-        const quic::QuicTime::Delta delay =
-            last_in_flight_packet_sent_time - handshake_completion_time;
-        UMA_HISTOGRAM_LONG_TIMES_100(
-            "Net.QuicSession."
-            "LastInFlightPacketSentTimeFromHandshakeCompletionWithPublicReset",
-            base::Milliseconds(delay.ToMilliseconds()));
-      }
-
-      UMA_HISTOGRAM_LONG_TIMES_100(
-          "Net.QuicSession.ConnectionDurationWithPublicReset",
-          tick_clock_->NowTicks() - connect_timing_.connect_end);
-    }
-    if (OneRttKeysAvailable()) {
-      base::HistogramBase* histogram = base::SparseHistogram::FactoryGet(
-          "Net.QuicSession.StreamCloseErrorCodeServer.HandshakeConfirmed",
-          base::HistogramBase::kUmaTargetedHistogramFlag);
-      size_t num_streams = GetNumActiveStreams();
-      if (num_streams > 0) {
-        histogram->AddCount(error, num_streams);
-      }
-    }
-  } else {
-    if (OneRttKeysAvailable()) {
-      base::HistogramBase* histogram = base::SparseHistogram::FactoryGet(
-          "Net.QuicSession.StreamCloseErrorCodeClient.HandshakeConfirmed",
-          base::HistogramBase::kUmaTargetedHistogramFlag);
-      size_t num_streams = GetNumActiveStreams();
-      if (num_streams > 0) {
-        histogram->AddCount(error, num_streams);
-      }
-    } else {
-      if (error == quic::QUIC_HANDSHAKE_TIMEOUT) {
-        UMA_HISTOGRAM_BOOLEAN(
-            "Net.QuicSession.HandshakeTimeout.PathDegradingDetected",
-            connection()->IsPathDegrading());
-      }
-    }
-    if (error == quic::QUIC_TOO_MANY_RTOS) {
-      UMA_HISTOGRAM_COUNTS_1000(
-          "Net.QuicSession.ClosedByRtoAtClient.ReceivedPacketCount",
-          connection()->GetStats().packets_received);
-      UMA_HISTOGRAM_COUNTS_1000(
-          "Net.QuicSession.ClosedByRtoAtClient.SentPacketCount",
-          connection()->GetStats().packets_sent);
-      UMA_HISTOGRAM_COUNTS_100(
-          "Net.QuicSession."
-          "MaxConsecutiveRtoWithForwardProgressAndBlackholeDetected",
-          connection()->GetStats().max_consecutive_rto_with_forward_progress);
-    }
-  }
-
-  if (error == quic::QUIC_NETWORK_IDLE_TIMEOUT) {
-    UMA_HISTOGRAM_COUNTS_1M(
-        "Net.QuicSession.ConnectionClose.NumOpenStreams.TimedOut",
-        GetNumActiveStreams());
-    if (OneRttKeysAvailable()) {
-      if (GetNumActiveStreams() > 0) {
-        UMA_HISTOGRAM_BOOLEAN(
-            "Net.QuicSession.TimedOutWithOpenStreams.HasUnackedPackets",
-            connection()->sent_packet_manager().HasInFlightPackets());
-        UMA_HISTOGRAM_COUNTS_1M(
-            "Net.QuicSession.TimedOutWithOpenStreams.ConsecutivePTOCount",
-            connection()->sent_packet_manager().GetConsecutivePtoCount());
-        base::UmaHistogramSparse(
-            "Net.QuicSession.TimedOutWithOpenStreams.LocalPort",
-            connection()->self_address().port());
-      }
-    } else {
-      UMA_HISTOGRAM_COUNTS_1M(
-          "Net.QuicSession.ConnectionClose.NumOpenStreams.HandshakeTimedOut",
-          GetNumActiveStreams());
-      UMA_HISTOGRAM_COUNTS_1M(
-          "Net.QuicSession.ConnectionClose.NumTotalStreams.HandshakeTimedOut",
-          num_total_streams_);
-    }
-  }
-
   if (OneRttKeysAvailable()) {
-    UMA_HISTOGRAM_COUNTS_100(
-        "Net.QuicSession.CryptoRetransmitCount.HandshakeConfirmed",
-        connection()->GetStats().crypto_retransmit_count);
-    UMA_HISTOGRAM_COUNTS_100(
-        "Net.QuicSession.MaxConsecutiveRtoWithForwardProgress",
-        connection()->GetStats().max_consecutive_rto_with_forward_progress);
-    UMA_HISTOGRAM_COUNTS_1000("Net.QuicSession.NumPingsSent",
-                              connection()->GetStats().ping_frames_sent);
-
-    UMA_HISTOGRAM_COUNTS_100("Net.QuicSession.NumMigrations", num_migrations_);
-    if (IsGoogleHostWithAlpnH3(session_key_.host())) {
-      UMA_HISTOGRAM_COUNTS_1000("Net.QuicSession.NumPingsSent.GoogleWithAlpnH3",
-                                connection()->GetStats().ping_frames_sent);
-    }
-
-    LogConnectionDurationMetrics(
-        tick_clock_->NowTicks() - connect_timing_.connect_end,
-        IsGoogleHostWithAlpnH3(session_key_.host()),
-        session_creation_initiator_);
-
     // KeyUpdates are used in TLS, but we no longer support pre-TLS QUIC.
-    base::UmaHistogramCounts100("Net.QuicSession.KeyUpdate.PerConnection2",
-                                connection()->GetStats().key_update_count);
-    base::UmaHistogramCounts100(
-        "Net.QuicSession.KeyUpdate.PotentialPeerKeyUpdateAttemptCount",
-        connection()->PotentialPeerKeyUpdateAttemptCount());
     if (last_key_update_reason_ != quic::KeyUpdateReason::kInvalid) {
-      std::string suffix =
-          last_key_update_reason_ == quic::KeyUpdateReason::kRemote ? "Remote"
-                                                                    : "Local";
       // These values are persisted to logs. Entries should not be renumbered
       // and numeric values should never be reused.
       enum class KeyUpdateSuccess {
@@ -1745,43 +1282,9 @@ void QuicChromiumClientSession::OnConnectionClosed(
         kFailedNonInitial = 3,
         kMaxValue = kFailedNonInitial,
       };
-      KeyUpdateSuccess value = KeyUpdateSuccess::kInvalid;
-      if (connection()->HaveSentPacketsInCurrentKeyPhaseButNoneAcked()) {
-        if (connection()->GetStats().key_update_count >= 2) {
-          value = KeyUpdateSuccess::kFailedNonInitial;
-        } else {
-          value = KeyUpdateSuccess::kFailedInitial;
-        }
-      } else {
-        value = KeyUpdateSuccess::kSuccess;
-      }
-      base::UmaHistogramEnumeration(
-          "Net.QuicSession.KeyUpdate.Success." + suffix, value);
     }
-  } else {
-    if (error == quic::QUIC_PUBLIC_RESET) {
-      RecordHandshakeFailureReason(HANDSHAKE_FAILURE_PUBLIC_RESET);
-    } else if (connection()->GetStats().packets_received == 0) {
-      RecordHandshakeFailureReason(HANDSHAKE_FAILURE_BLACK_HOLE);
-      base::UmaHistogramSparse(
-          "Net.QuicSession.ConnectionClose.HandshakeFailureBlackHole.QuicError",
-          error);
-    } else {
-      RecordHandshakeFailureReason(HANDSHAKE_FAILURE_UNKNOWN);
-      base::UmaHistogramSparse(
-          "Net.QuicSession.ConnectionClose.HandshakeFailureUnknown.QuicError",
-          error);
-    }
-    UMA_HISTOGRAM_COUNTS_100(
-        "Net.QuicSession.CryptoRetransmitCount.HandshakeNotConfirmed",
-        connection()->GetStats().crypto_retransmit_count);
   }
 
-  base::UmaHistogramCounts1M(
-      "Net.QuicSession.UndecryptablePacketsReceivedWithDecrypter",
-      connection()->GetStats().num_failed_authentication_packets_received);
-  base::UmaHistogramSparse("Net.QuicSession.QuicVersion",
-                           connection()->transport_version());
   NotifyFactoryOfSessionGoingAway();
   quic::QuicSession::OnConnectionClosed(frame, source);
 
@@ -1820,12 +1323,6 @@ int QuicChromiumClientSession::HandleWriteError(
     scoped_refptr<QuicChromiumPacketWriter::ReusableIOBuffer> packet) {
   current_migration_cause_ = ON_WRITE_ERROR;
 
-  base::UmaHistogramSparse("Net.QuicSession.WriteError", -error_code);
-  if (OneRttKeysAvailable()) {
-    base::UmaHistogramSparse("Net.QuicSession.WriteError.HandshakeConfirmed",
-                             -error_code);
-  }
-
   return error_code;
 }
 
@@ -1860,8 +1357,6 @@ void QuicChromiumClientSession::OnPortMigrationProbeSucceeded(
                                                        /*is_success=*/true);
                     });
 
-  UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.PathValidationSuccess", true);
-
   // Remove |this| as the old packet writer's delegate. Write error on old
   // writers will be ignored.
   // Set |this| to listen on socket write events on the packet writer
@@ -1883,15 +1378,11 @@ void QuicChromiumClientSession::OnPortMigrationProbeSucceeded(
   // be acquired by connection and used as default on success.
   if (!MigrateToSocket(self_address, peer_address, std::move(reader),
                        std::move(writer_moved))) {
-    LogMigrateToSocketStatus(false);
     net_log_.AddEvent(
         NetLogEventType::QUIC_CONNECTION_MIGRATION_FAILURE_AFTER_PROBING);
     return;
   }
 
-  LogMigrateToSocketStatus(true);
-
-  num_migrations_++;
   LogMigrationSuccess(connection_id());
 }
 
@@ -1911,7 +1402,6 @@ void QuicChromiumClientSession::OnServerPreferredAddressProbeSucceeded(
                                                        /*is_success=*/true);
                     });
 
-  UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.PathValidationSuccess", true);
   connection()->mutable_stats().server_preferred_address_validated = true;
 
   // Remove |this| as the old packet writer's delegate. Write error on old
@@ -1926,15 +1416,11 @@ void QuicChromiumClientSession::OnServerPreferredAddressProbeSucceeded(
   // be acquired by connection and used as default on success.
   if (!MigrateToSocket(self_address, peer_address, std::move(reader),
                        std::move(writer_moved))) {
-    LogMigrateToSocketStatus(false);
     net_log_.AddEvent(
         NetLogEventType::QUIC_CONNECTION_MIGRATION_FAILURE_AFTER_PROBING);
     return;
   }
 
-  LogMigrateToSocketStatus(true);
-
-  num_migrations_++;
   LogMigrationSuccess(connection_id());
 }
 
@@ -1945,8 +1431,6 @@ void QuicChromiumClientSession::OnProbeFailed(
                       return NetLogProbingResultParams(&peer_address,
                                                        /*is_success=*/false);
                     });
-
-  UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.PathValidationSuccess", false);
 
   auto* context = static_cast<QuicChromiumPathValidationContext*>(
       connection()->GetPathValidationContext());
@@ -2000,8 +1484,6 @@ void QuicChromiumClientSession::OnKeyUpdate(quic::KeyUpdateReason reason) {
                                     "reason",
                                     quic::KeyUpdateReasonString(reason));
 
-  base::UmaHistogramEnumeration("Net.QuicSession.KeyUpdate.Reason", reason);
-
   last_key_update_reason_ = reason;
 }
 
@@ -2019,121 +1501,6 @@ static std::vector<std::vector<uint8_t>> ServerTrustAnchorIDs(SSL* ssl) {
 }
 
 constexpr uint8_t kMtcExperimentBaseId[] = {0x82, 0xda, 0x4b, 0x30, 0x07};
-
-// Generates histogram names for histograms that have variants split by
-// session resumption.
-static std::string HistogramNameForResumptionVariant(std::string_view prefix,
-                                                     bool is_resumption) {
-  return base::StrCat(
-      {prefix, is_resumption ? ".Resumption" : ".NewConnection"});
-}
-
-// Logs the Net.QuicSession.MTCResult and Net.QuicSession.MTCLandmarkDelta
-// histograms.
-static void LogMTCCertVerifyMetrics(
-    const std::vector<std::vector<uint8_t>>& client_mtc_tais,
-    const std::vector<std::vector<uint8_t>>& server_tais,
-    const ProofVerifyDetailsChromium* verify_details,
-    bool is_resumption,
-    int64_t mtc_update_time_seconds) {
-  std::optional<uint64_t> client_landmark;
-  std::optional<uint64_t> server_landmark;
-  for (const auto& id : client_mtc_tais) {
-    auto landmark =
-        x509_util::LastOidComponentFromBase(id, kMtcExperimentBaseId);
-    if (landmark.has_value()) {
-      client_landmark = landmark;
-      break;
-    }
-  }
-  for (const auto& id : server_tais) {
-    auto landmark =
-        x509_util::LastOidComponentFromBase(id, kMtcExperimentBaseId);
-    if (landmark.has_value()) {
-      server_landmark = landmark;
-      break;
-    }
-  }
-  bool have_landmark_delta = false;
-  bool old_client = false;
-  if (client_landmark.has_value() && server_landmark.has_value()) {
-    have_landmark_delta = true;
-    if (*server_landmark > *client_landmark) {
-      old_client = true;
-      UMA_HISTOGRAM_COUNTS_1000("Net.QuicSession.MTCLandmarkDelta.OldClient",
-                                *server_landmark - *client_landmark);
-      base::UmaHistogramCounts1000(
-          HistogramNameForResumptionVariant(
-              "Net.QuicSession.MTCLandmarkDelta.OldClient", is_resumption),
-          *server_landmark - *client_landmark);
-    } else {
-      UMA_HISTOGRAM_COUNTS_1000(
-          "Net.QuicSession.MTCLandmarkDelta.CurrentClient",
-          *client_landmark - *server_landmark);
-      base::UmaHistogramCounts1000(
-          HistogramNameForResumptionVariant(
-              "Net.QuicSession.MTCLandmarkDelta.CurrentClient", is_resumption),
-          *client_landmark - *server_landmark);
-    }
-  }
-  if (mtc_update_time_seconds != 0) {
-    base::TimeDelta landmark_age =
-        base::Time::Now() -
-        base::Time::FromSecondsSinceUnixEpoch(mtc_update_time_seconds);
-    // The MTCMetadata is only useful for a max of 7 days. The histogram logs
-    // thru 10 days so that if clients are out of date, we have somewhat of an
-    // idea of how out of date they are.
-    UMA_HISTOGRAM_CUSTOM_TIMES("Net.QuicSession.MTCMetadataAge", landmark_age,
-                               base::Seconds(1), base::Days(10), 100);
-    UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.HasMTCMetadata", true);
-  } else {
-    UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.HasMTCMetadata", false);
-  }
-
-  bool cert_is_mtc =
-      verify_details->cert_verify_result.verified_cert->signature_algorithm() ==
-      bssl::SignatureAlgorithm::kMtcProofDraftDavidben08;
-
-  MTCResult result;
-  if (is_resumption) {
-    result = MTCResult::kResumption;
-  } else if (cert_is_mtc) {
-    if (!IsCertStatusError(verify_details->cert_verify_result.cert_status)) {
-      result = MTCResult::kValidMTC;
-    } else {
-      result = MTCResult::kInvalidMTC;
-    }
-  } else {
-    // Classical cert
-    if (!have_landmark_delta) {
-      result = MTCResult::kClassicalCertUnknownLandmarkDelta;
-    } else if (old_client) {
-      result = MTCResult::kClassicalCertOldClient;
-    } else {
-      result = MTCResult::kClassicalCertExpectedMTC;
-    }
-  }
-  UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.MTCResult", result);
-
-  base::UmaHistogramSparse(
-      "Net.QuicSession.CertVerificationResult.MTCAdvertised",
-      -verify_details->cert_verify_net_error_for_metrics_only);
-  base::UmaHistogramSparse(
-      HistogramNameForResumptionVariant(
-          "Net.QuicSession.CertVerificationResult.MTCAdvertised",
-          is_resumption),
-      -verify_details->cert_verify_net_error_for_metrics_only);
-  if (cert_is_mtc) {
-    base::UmaHistogramSparse(
-        "Net.QuicSession.CertVerificationResult.MTCReceived",
-        -verify_details->cert_verify_net_error_for_metrics_only);
-    base::UmaHistogramSparse(
-        HistogramNameForResumptionVariant(
-            "Net.QuicSession.CertVerificationResult.MTCReceived",
-            is_resumption),
-        -verify_details->cert_verify_net_error_for_metrics_only);
-  }
-}
 
 void QuicChromiumClientSession::OnProofVerifyDetailsAvailable(
     const quic::ProofVerifyDetails& verify_details) {
@@ -2168,12 +1535,6 @@ void QuicChromiumClientSession::OnProofVerifyDetailsAvailable(
   if (server_supports_mtc_tai_ && verify_mtcs_enabled) {
     auto client_mtc_tais =
         ssl_config_service_->GetSSLContextConfig().mtc_trust_anchor_ids;
-    int64_t mtc_update_time_seconds =
-        ssl_config_service_->GetSSLContextConfig().mtc_update_time_seconds;
-    bool is_resumption = SSL_session_reused(crypto_stream_->GetSsl());
-    LogMTCCertVerifyMetrics(client_mtc_tais, server_tais,
-                            verify_details_chromium, is_resumption,
-                            mtc_update_time_seconds);
   }
 }
 
@@ -2187,8 +1548,6 @@ void QuicChromiumClientSession::CloseSessionOnError(
     int net_error,
     quic::QuicErrorCode quic_error,
     quic::ConnectionCloseBehavior behavior) {
-  base::UmaHistogramSparse("Net.QuicSession.CloseSessionOnError", -net_error);
-
   if (!callback_.is_null()) {
     std::move(callback_).Run(net_error);
   }
@@ -2211,8 +1570,6 @@ void QuicChromiumClientSession::CloseSessionOnErrorLater(
     int net_error,
     quic::QuicErrorCode quic_error,
     quic::ConnectionCloseBehavior behavior) {
-  base::UmaHistogramSparse("Net.QuicSession.CloseSessionOnError", -net_error);
-
   if (!callback_.is_null()) {
     std::move(callback_).Run(net_error);
   }
@@ -2247,9 +1604,6 @@ void QuicChromiumClientSession::CloseAllHandles(int net_error) {
 }
 
 void QuicChromiumClientSession::CancelAllRequests(int net_error) {
-  UMA_HISTOGRAM_COUNTS_1000("Net.QuicSession.AbortedPendingStreamRequests",
-                            stream_requests_.size());
-
   while (!stream_requests_.empty()) {
     StreamRequest* request = stream_requests_.front();
     stream_requests_.pop_front();
@@ -2450,22 +1804,13 @@ bool QuicChromiumClientSession::OnReadError(
     int result,
     const DatagramClientSocket* socket) {
   DCHECK(socket != nullptr);
-  base::UmaHistogramSparse("Net.QuicSession.ReadError.AnyNetwork", -result);
   if (socket != GetDefaultSocket()) {
     DVLOG(1) << "Ignoring read error " << ErrorToString(result)
              << " on old socket";
-    base::UmaHistogramSparse("Net.QuicSession.ReadError.OtherNetworks",
-                             -result);
     // Ignore read errors from sockets that are not affecting the current
     // network, i.e., sockets that are no longer active and probing socket.
     // TODO(jri): Maybe clean up old sockets on error.
     return false;
-  }
-
-  base::UmaHistogramSparse("Net.QuicSession.ReadError.CurrentNetwork", -result);
-  if (OneRttKeysAvailable()) {
-    base::UmaHistogramSparse(
-        "Net.QuicSession.ReadError.CurrentNetwork.HandshakeConfirmed", -result);
   }
 
   DVLOG(1) << "Closing session on read error " << ErrorToString(result);
@@ -2522,59 +1867,6 @@ void QuicChromiumClientSession::OnCryptoHandshakeComplete() {
   // take care of any failed 0-RTT request.
   connect_timing_.connect_end = tick_clock_->NowTicks();
   DCHECK_LE(connect_timing_.connect_start, connect_timing_.connect_end);
-  base::TimeDelta handshake_confirmed_time =
-      connect_timing_.connect_end - connect_timing_.connect_start;
-  UMA_HISTOGRAM_TIMES("Net.QuicSession.HandshakeConfirmedTime",
-                      handshake_confirmed_time);
-  const bool is_resumption = SSL_session_reused(crypto_stream_->GetSsl());
-  if (server_supports_mtc_tai_) {
-    UMA_HISTOGRAM_TIMES("Net.QuicSession.HandshakeConfirmedTime.MTC",
-                        handshake_confirmed_time);
-    base::UmaHistogramTimes(
-        HistogramNameForResumptionVariant(
-            "Net.QuicSession.HandshakeConfirmedTime.MTC", is_resumption),
-        handshake_confirmed_time);
-
-    size_t handshake_bytes = crypto_stream_->crypto_bytes_read() +
-                             crypto_stream_->crypto_bytes_written();
-    base::UmaHistogramCustomCounts("Net.QuicSession.TLSHandshakeBytes.MTC2",
-                                   handshake_bytes, /*min=*/1,
-                                   /*exclusive_max=*/8000, /*buckets=*/100);
-    base::UmaHistogramCustomCounts(
-        HistogramNameForResumptionVariant(
-            "Net.QuicSession.TLSHandshakeBytes.MTC2", is_resumption),
-        handshake_bytes, /*min=*/1, /*exclusive_max=*/8000, /*buckets=*/100);
-  }
-
-  // Also record the handshake time when ECH was advertised in DNS. The ECH
-  // experiment does not change DNS behavior, so this measures the same servers
-  // in both experiment and control groups.
-  if (!ech_config_list_.empty()) {
-    UMA_HISTOGRAM_TIMES("Net.QuicSession.HandshakeConfirmedTime.ECH",
-                        handshake_confirmed_time);
-  }
-
-  // Also record the handshake time when Trust Anchor IDs was advertised in DNS.
-  // The Trust Anchor IDs experiment does not change DNS behavior, so this
-  // measures the same servers in both experiment and control groups.
-  if (!trust_anchor_ids_.empty()) {
-    base::UmaHistogramTimes(
-        "Net.QuicSession.HandshakeConfirmedTime.TrustAnchorIDs",
-        handshake_confirmed_time);
-    base::UmaHistogramTimes(
-        HistogramNameForResumptionVariant(
-            "Net.QuicSession.HandshakeConfirmedTime.TrustAnchorIDs",
-            is_resumption),
-        handshake_confirmed_time);
-  }
-
-  // Track how long it has taken to finish handshake after we have finished
-  // DNS host resolution.
-  if (!connect_timing_.domain_lookup_end.is_null()) {
-    UMA_HISTOGRAM_TIMES(
-        "Net.QuicSession.HostResolution.HandshakeConfirmedTime",
-        tick_clock_->NowTicks() - connect_timing_.domain_lookup_end);
-  }
 
   auto it = handles_.begin();
   while (it != handles_.end()) {

@@ -5,7 +5,6 @@
 #include "chrome/services/sharing/nearby/platform/bluetooth_classic_medium.h"
 
 #include "base/command_line.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "chrome/services/sharing/nearby/platform/bluetooth_server_socket.h"
 #include "chrome/services/sharing/nearby/platform/bluetooth_socket.h"
@@ -22,36 +21,6 @@ constexpr char kScanClientName[] = "Nearby Connections";
 // Duration of time after which inactive Bluetooth devices may be removed from
 // the discovered devices map.
 const base::TimeDelta kStaleBluetoothDeviceTimeout = base::Seconds(20);
-
-void LogStartDiscoveryResult(bool success) {
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.Bluetooth.ClassicMedium.StartDiscovery.Result",
-      success);
-}
-
-void LogStopDiscoveryResult(bool success) {
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.Bluetooth.ClassicMedium.StopDiscovery.Result",
-      success);
-}
-
-void LogConnectToServiceResult(bool success) {
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.Bluetooth.ClassicMedium.ConnectToService.Result",
-      success);
-}
-
-void LogConnectToServiceDuration(base::TimeDelta duration) {
-  base::UmaHistogramTimes(
-      "Nearby.Connections.Bluetooth.ClassicMedium.ConnectToService.Duration",
-      duration);
-}
-
-void LogListenForServiceResult(bool success) {
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.Bluetooth.ClassicMedium.ListenForService.Result",
-      success);
-}
 
 }  // namespace
 
@@ -79,7 +48,6 @@ bool BluetoothClassicMedium::StartDiscovery(
 
   if (adapter_observer_.is_bound() && discovery_callback_ &&
       discovery_session_.is_bound()) {
-    LogStartDiscoveryResult(true);
     return true;
   }
 
@@ -90,7 +58,6 @@ bool BluetoothClassicMedium::StartDiscovery(
       adapter_->AddObserver(adapter_observer_.BindNewPipeAndPassRemote());
   if (!success) {
     adapter_observer_.reset();
-    LogStartDiscoveryResult(false);
     return false;
   }
 
@@ -100,7 +67,6 @@ bool BluetoothClassicMedium::StartDiscovery(
 
   if (!success || !discovery_session.is_valid()) {
     adapter_observer_.reset();
-    LogStartDiscoveryResult(false);
     return false;
   }
 
@@ -111,7 +77,6 @@ bool BluetoothClassicMedium::StartDiscovery(
 
   discovery_callback_ = std::move(discovery_callback);
   stale_bluetooth_device_timer_.Reset();
-  LogStartDiscoveryResult(true);
   return true;
 }
 
@@ -131,7 +96,6 @@ bool BluetoothClassicMedium::StopDiscovery() {
   discovery_session_.reset();
   stale_bluetooth_device_timer_.Stop();
 
-  LogStopDiscoveryResult(stop_discovery_success);
   return stop_discovery_success;
 }
 
@@ -145,21 +109,17 @@ std::unique_ptr<api::BluetoothSocket> BluetoothClassicMedium::ConnectToService(
 
   const std::string& address = remote_device.GetMacAddress();
 
-  auto start_time = base::TimeTicks::Now();
   bluetooth::mojom::ConnectToServiceResultPtr result;
   bool success = adapter_->ConnectToServiceInsecurely(
       address, device::BluetoothUUID(service_uuid),
       /*should_unbond_on_error=*/true, &result);
 
   if (success && result) {
-    LogConnectToServiceDuration(base::TimeTicks::Now() - start_time);
-    LogConnectToServiceResult(true);
     return std::make_unique<chrome::BluetoothSocket>(
         remote_device, std::move(result->socket),
         std::move(result->receive_stream), std::move(result->send_stream));
   }
 
-  LogConnectToServiceResult(false);
   return nullptr;
 }
 
@@ -171,12 +131,10 @@ BluetoothClassicMedium::ListenForService(const std::string& service_name,
       service_name, device::BluetoothUUID(service_uuid), &server_socket);
 
   if (success && server_socket) {
-    LogListenForServiceResult(true);
     return std::make_unique<chrome::BluetoothServerSocket>(
         std::move(server_socket));
   }
 
-  LogListenForServiceResult(false);
   return nullptr;
 }
 

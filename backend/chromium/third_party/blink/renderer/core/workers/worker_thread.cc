@@ -32,7 +32,6 @@
 #include <thread>
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/synchronization/lock.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/task/single_thread_task_runner.h"
@@ -633,7 +632,6 @@ void WorkerThread::InitializeOnWorkerThread(
       worker_task_runners_.at(TaskType::kInternalInspector));
   worker_task_runners_initialized_.store(true, std::memory_order_release);
 
-  base::ElapsedTimer timer;
   DCHECK(IsCurrentThread());
   backing_thread_weak_factory_.emplace(this);
   {
@@ -656,12 +654,6 @@ void WorkerThread::InitializeOnWorkerThread(
     const KURL url_for_debugger = global_scope_creation_params->script_url;
 
     console_message_storage_ = MakeGarbageCollected<ConsoleMessageStorage>();
-    // Record this only for the DedicatedWorker.
-    if (global_scope_creation_params->dedicated_worker_start_time.has_value()) {
-      base::UmaHistogramTimes(
-          "Worker.TopLevelScript.Initialization2GlobalScopeCreation",
-          timer.Elapsed());
-    }
     global_scope_ =
         CreateWorkerGlobalScope(std::move(global_scope_creation_params));
     worker_scheduler_->InitializeOnWorkerThread(global_scope_);

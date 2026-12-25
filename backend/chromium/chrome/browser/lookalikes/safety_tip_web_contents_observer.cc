@@ -9,8 +9,6 @@
 #include <utility>
 
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
 #include "chrome/browser/lookalikes/lookalike_url_service.h"
 #include "chrome/browser/lookalikes/lookalike_url_service_factory.h"
@@ -24,59 +22,6 @@
 #include "url/gurl.h"
 
 namespace {
-
-// Safety Tips does not use starts_active (since flagged sites are so rare to
-// begin with), so this function records the same metric as "SafetyTipShown",
-// but does so after the flag check, which may impact flag recording.
-void RecordPostFlagCheckHistogram(security_state::SafetyTipStatus status) {
-  UMA_HISTOGRAM_ENUMERATION("Security.SafetyTips.SafetyTipShown_AfterFlag",
-                            status);
-}
-
-// Records a histogram that embeds the safety tip status along with whether the
-// navigation was initiated cross- or same-origin.
-void RecordSafetyTipStatusWithInitiatorOriginInfo(
-    const std::optional<url::Origin>& committed_initiator_origin,
-    const GURL& committed_url,
-    const GURL& current_url,
-    security_state::SafetyTipStatus status) {
-  std::string suffix;
-  if (committed_url != current_url) {
-    // So long as we only record this metric following DidFinishNavigation, not
-    // OnVisibilityChanged, this should rarely happen. It would mean that a new
-    // navigation committed in this web contents before the safety tip check
-    // completed. This is possible only when engaged_sites is out of date
-    // (forcing an async update). In that scenario, there may be a race
-    // condition between the async safety tip check completing and the next call
-    // to DidFinishNavigation.
-    suffix = "UnexpectedUrl";
-  } else if (!committed_initiator_origin.has_value()) {
-    // The initiator origin has no value in cases like omnibox-initiated, or
-    // outside-of-Chrome-initiated, navigations.
-    suffix = "Unknown";
-  } else if (committed_initiator_origin.value().CanBeDerivedFrom(current_url)) {
-    // This is assumed to mean that the user has clicked on a same-origin link
-    // on a lookalike page, resulting in another lookalike navigation.
-    suffix = "SameOrigin";
-  } else if (lookalikes::GetETLDPlusOne(
-                 committed_initiator_origin.value().host()) ==
-             lookalikes::GetETLDPlusOne(current_url.GetHost())) {
-    // The user has clicked on a link on a page, and it's bumped to another
-    // page on the same eTLD+1. If that happens and this is a non-none and
-    // non-ignored status, that implies that the first eTLD+1 load didn't
-    // trigger the warning, this subsequent page load did, implying that it was
-    // triggered by a different subdomain.
-    suffix = "SameRegDomain";
-  } else {
-    // This is assumed to mean that the user has clicked on a link from a
-    // non-lookalike page, newly triggering the safety tip.
-    suffix = "CrossOrigin";
-  }
-
-  base::UmaHistogramEnumeration(
-      "Security.SafetyTips.StatusWithInitiator." + suffix, status);
-}
-
 }  // namespace
 
 SafetyTipWebContentsObserver::~SafetyTipWebContentsObserver() = default;
@@ -165,19 +110,6 @@ void SafetyTipWebContentsObserver::MaybeShowSafetyTip(
 void SafetyTipWebContentsObserver::HandleSafetyTipCheckResult(
     bool called_from_visibility_check,
     SafetyTipCheckResult result) {
-  UMA_HISTOGRAM_ENUMERATION("Security.SafetyTips.SafetyTipShown",
-                            result.safety_tip_status);
-  base::UmaHistogramEnumeration(
-      called_from_visibility_check
-          ? "Security.SafetyTips.ReputationCheckComplete.VisibilityChanged"
-          : "Security.SafetyTips.ReputationCheckComplete.DidFinishNavigation",
-      result.safety_tip_status);
-  if (!called_from_visibility_check) {
-    RecordSafetyTipStatusWithInitiatorOriginInfo(
-        last_committed_initiator_origin_, last_committed_url_, result.url,
-        result.safety_tip_status);
-  }
-
   // Set this field independent of whether the feature to show the UI is
   // enabled/disabled. Metrics code uses this field and we want to record
   // metrics regardless of the feature being enabled/disabled.
@@ -202,8 +134,6 @@ void SafetyTipWebContentsObserver::HandleSafetyTipCheckResult(
 
   if (result.safety_tip_status ==
       security_state::SafetyTipStatus::kLookalikeIgnored) {
-    UMA_HISTOGRAM_ENUMERATION("Security.SafetyTips.SafetyTipIgnoredPageLoad",
-                              result.safety_tip_status);
     MaybeCallSafetyTipCheckCallback(true);
     return;
   }
@@ -217,15 +147,9 @@ void SafetyTipWebContentsObserver::HandleSafetyTipCheckResult(
                                       /*is_new_heuristic=*/false));
   }
 
-  RecordPostFlagCheckHistogram(result.safety_tip_status);
-
   // The shell has no Chrome location bar to anchor a Safety Tip. The
   // security state and console warning above still apply. In particular,
   // don't persist a dismissal when no bubble was displayed.
-  base::UmaHistogramEnumeration(
-      security_state::GetSafetyTipHistogramName(
-          "Security.SafetyTips.Interaction", result.safety_tip_status),
-      SafetyTipInteraction::kNotShown);
   MaybeCallSafetyTipCheckCallback(true);
 }
 

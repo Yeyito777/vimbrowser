@@ -180,8 +180,6 @@ class CONTENT_EXPORT ServiceWorkerRaceNetworkRequestURLLoaderClient
 
   void Abort();
 
-  void RecordDataTransferCompletionResult();
-
   void CloneResponse();
   void CloneResponseForFetchHandler();
   void OnCloneCompleted();
@@ -209,17 +207,10 @@ class CONTENT_EXPORT ServiceWorkerRaceNetworkRequestURLLoaderClient
       write_buffer_manager_for_race_network_request_;
   RaceNetworkRequestWriteBufferManager write_buffer_manager_for_fetch_handler_;
   std::optional<network::URLLoaderCompletionStatus> completion_status_;
-  bool redirected_ = false;
   std::unique_ptr<mojo::DataPipeDrainer> data_drainer_;
   DataConsumePolicy data_consume_policy_ = DataConsumePolicy::kTeeResponse;
-  bool is_main_resource_;
-  bool clone_response_for_network_completed_ = false;
   bool clone_response_for_fetch_handler_completed_ = false;
   bool connection_to_fetch_handler_closed_ = false;
-
-  // TODO(crbug.com/340949948): Remove this after fixing the bug. This is set
-  // only when the data cloning to the fetch handler is excplitly cancelled.
-  bool clone_response_for_fetch_handler_cancelled_ = false;
 
   // Whether URLLoaderClient's OnReceiveResponse() has been called. It must be
   // called at most once. It is added to debug crbug.com/463388771.

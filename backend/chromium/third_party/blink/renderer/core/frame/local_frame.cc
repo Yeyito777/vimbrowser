@@ -39,7 +39,6 @@
 #include "base/check_deref.h"
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/strcat.h"
@@ -619,10 +618,6 @@ bool LocalFrame::NavigationShouldReplaceCurrentHistoryEntry(
 bool LocalFrame::DetachImpl(FrameDetachType type) {
   TRACE_EVENT1("navigation", "LocalFrame::DetachImpl", "detach_type",
                static_cast<int>(type));
-  std::string_view histogram_suffix =
-      (type == FrameDetachType::kRemove) ? "Remove" : "Swap";
-  base::ScopedUmaHistogramTimer histogram_timer(
-      base::StrCat({"Navigation.LocalFrame.DetachImpl.", histogram_suffix}));
   absl::Cleanup check_post_condition = [this] {
     // This method must shutdown objects associated with it (such as
     // the `PerformanceMonitor` for local roots).
@@ -865,10 +860,6 @@ void LocalFrame::OnFirstContentfulPaint(
   if (IsOutermostMainFrame()) {
     GetPage()->GetChromeClient().OnFirstContentfulPaint(paint_time -
                                                         navigation_time);
-  }
-  auto* widget = GetWidgetForLocalRoot();
-  if (widget) {
-    widget->OnFirstContentfulPaint(paint_time);
   }
 }
 
@@ -2324,7 +2315,6 @@ void LocalFrame::SetContextPaused(bool is_paused) {
 
 bool LocalFrame::SwapIn() {
   TRACE_EVENT0("navigation", "LocalFrame::SwapIn");
-  base::ScopedUmaHistogramTimer histogram_timer("Navigation.LocalFrame.SwapIn");
   DCHECK(IsProvisional());
   WebLocalFrameClient* client = Client()->GetWebFrame()->Client();
   // Swap in `this`, which is a provisional frame to an existing frame.
@@ -2617,7 +2607,6 @@ void LocalFrame::EvictFromBackForwardCache(
     SourceLocation* source_location) {
   if (!GetPage()->GetPageScheduler()->IsInBackForwardCache())
     return;
-  UMA_HISTOGRAM_ENUMERATION("BackForwardCache.Eviction.Renderer", reason);
   mojom::blink::ScriptSourceLocationPtr source = nullptr;
   if (source_location) {
     source = mojom::blink::ScriptSourceLocation::New(

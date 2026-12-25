@@ -38,7 +38,6 @@
 
 #include "base/auto_reset.h"
 #include "base/containers/fixed_flat_set.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/input/web_keyboard_event.h"
@@ -4584,8 +4583,6 @@ static bool IsInSameBlockFlow(LayoutObject* r1, LayoutObject* r2) {
 //
 
 bool AXNodeObject::OnNativeSetValueAction(const String& string) {
-  base::UmaHistogramEnumeration("Accessibility.SetValue.Role", RoleValue());
-
   if (!GetNode() || !GetNode()->IsElementNode()) {
     return false;
   }

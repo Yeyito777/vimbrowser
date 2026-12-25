@@ -4,6 +4,7 @@
 
 #include "components/services/font_data/font_data_service_impl.h"
 
+
 #include <algorithm>
 #include <utility>
 
@@ -11,8 +12,6 @@
 #include "base/containers/heap_array.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/task/thread_pool.h"
@@ -26,25 +25,6 @@
 namespace font_data_service {
 
 namespace {
-
-// Recorded in Chrome.FontDataService.CreateResult, don't modify/reorder without
-// also changing FontDataServiceCreateResult in
-// tools/metrics/histograms/metadata/chrome/enums.xml
-enum class CreateResult {
-  kNoTypeface = 0,
-  kSuccessSharingFileHandle = 3,
-  kMaxValue = 5,
-};
-
-// Recorded in Chrome.FontDataService.InvokedIPC, don't modify or re-order
-// without also changing FontDataServiceIPC.
-enum class FontDataServiceIPC {
-  kMatchFamilyName = 0,
-  kMatchFamilyNameCharacter = 1,
-  kGetAllFamilyNames = 2,
-  kLegacyMakeTypeface = 3,
-  kMaxValue = kLegacyMakeTypeface,
-};
 
 base::SequencedTaskRunner* GetFontDataServiceTaskRunner() {
   static base::NoDestructor<scoped_refptr<base::SequencedTaskRunner>>
@@ -176,9 +156,6 @@ void FontDataServiceImpl::MatchFamilyName(const std::string& family_name,
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT("fonts", "FontDataServiceImpl::MatchFamilyName", "family_name",
               family_name);
-  base::UmaHistogramEnumeration("Chrome.FontDataService.InvokedIPC",
-                                FontDataServiceIPC::kMatchFamilyName);
-
   // Call the font manager of the browser process to process the proxied match
   // family request.
   SkFontStyle sk_font_style(style->weight, style->width,
@@ -199,9 +176,6 @@ void FontDataServiceImpl::MatchFamilyNameCharacter(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT("fonts", "FontDataServiceImpl::MatchFamilyNameCharacter",
               "family_name", family_name);
-  base::UmaHistogramEnumeration("Chrome.FontDataService.InvokedIPC",
-                                FontDataServiceIPC::kMatchFamilyNameCharacter);
-
   // Call the font manager of the browser process to process the proxied match
   // family request.
   SkFontStyle sk_font_style(style->weight, style->width,
@@ -228,9 +202,6 @@ void FontDataServiceImpl::GetAllFamilyNames(
     GetAllFamilyNamesCallback callback) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT("fonts", "FontDataServiceImpl::GetAllFamilyNames");
-  base::UmaHistogramEnumeration("Chrome.FontDataService.InvokedIPC",
-                                FontDataServiceIPC::kGetAllFamilyNames);
-
   int family_count = font_manager_->countFamilies();
   std::vector<std::string> result;
   result.reserve(family_count);
@@ -248,8 +219,6 @@ void FontDataServiceImpl::LegacyMakeTypeface(
     const std::optional<std::string>& family_name,
     mojom::TypefaceStylePtr style,
     LegacyMakeTypefaceCallback callback) {
-  base::UmaHistogramEnumeration("Chrome.FontDataService.InvokedIPC",
-                                FontDataServiceIPC::kLegacyMakeTypeface);
   SkFontStyle sk_font_style(style->weight, style->width,
                             ConvertToFontStyle(style->slant));
 
@@ -270,8 +239,6 @@ FontDataServiceImpl::CreateMatchFamilyNameResult(
     const SkFontStyle& requested_style) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  CreateResult result_status = CreateResult::kNoTypeface;
-
   auto result = mojom::MatchFamilyNameResult::New();
 
   if (typeface) {
@@ -286,13 +253,9 @@ FontDataServiceImpl::CreateMatchFamilyNameResult(
         result->ttc_index = source->ttc_index;
         result->font_file = mojom::TypefaceFile::New(std::move(font_file),
                                                      source->file_index);
-        result_status = CreateResult::kSuccessSharingFileHandle;
       }
     }
   }
-
-  UMA_HISTOGRAM_ENUMERATION("Chrome.FontDataService.CreateResult",
-                            result_status);
 
   if (!result->font_file) {
     return nullptr;

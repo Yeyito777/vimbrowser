@@ -230,11 +230,8 @@ class SiteEngagementService : public KeyedService,
   // left it once they return.
   void CleanupEngagementScores(bool update_last_engagement_time) const;
 
-  // Possibly records UMA metrics if we haven't recorded them lately.
-  void MaybeRecordMetrics();
-
-  // Actually records metrics for the engagement in |details|.
-  void RecordMetrics(std::vector<mojom::SiteEngagementDetails>);
+  // Cleans up stale scores, at most once per interval.
+  void MaybeCleanupStaleScores();
 
   // Returns true if we should record engagement for this URL. Currently,
   // engagement is only earned for HTTP and HTTPS.
@@ -247,11 +244,6 @@ class SiteEngagementService : public KeyedService,
   // times.
   base::TimeDelta GetMaxDecayPeriod() const;
   base::TimeDelta GetStalePeriod() const;
-
-  // Returns the median engagement score of all recorded origins. |details| must
-  // be sorted in ascending order of score.
-  double GetMedianEngagementFromSortedDetails(
-      const std::vector<mojom::SiteEngagementDetails>& details) const;
 
   // Update the engagement score of the origin loaded in |web_contents| for
   // media playing. The points awarded are discounted if the media is being
@@ -303,7 +295,7 @@ class SiteEngagementService : public KeyedService,
   // metrics were previously uploaded: the first event which affects any
   // origin's engagement score after an hour has elapsed triggers the next
   // upload.
-  base::Time last_metrics_time_;
+  base::Time last_stale_check_time_;
 
   // A list of observers. When any origin registers an engagement-increasing
   // event, each observer's OnEngagementEvent method will be called.

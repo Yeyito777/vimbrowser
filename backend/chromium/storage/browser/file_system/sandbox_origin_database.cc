@@ -16,7 +16,6 @@
 #include "base/format_macros.h"
 #include "base/location.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -31,25 +30,6 @@ const base::FilePath::CharType kOriginDatabaseName[] =
     FILE_PATH_LITERAL("Origins");
 const char kOriginKeyPrefix[] = "ORIGIN:";
 const char kSandboxOriginLastPathKey[] = "LAST_PATH";
-const int64_t kSandboxOriginMinimumReportIntervalHours = 1;
-const char kSandboxOriginInitStatusHistogramLabel[] =
-    "FileSystem.OriginDatabaseInit";
-const char kSandboxOriginDatabaseRepairHistogramLabel[] =
-    "FileSystem.OriginDatabaseRepair";
-
-enum class InitSandboxOriginStatus {
-  INIT_STATUS_OK = 0,
-  INIT_STATUS_CORRUPTION,
-  INIT_STATUS_IO_ERROR,
-  INIT_STATUS_UNKNOWN_ERROR,
-  INIT_STATUS_MAX
-};
-
-enum class SandboxOriginRepairResult {
-  DB_REPAIR_SUCCEEDED = 0,
-  DB_REPAIR_FAILED,
-  DB_REPAIR_MAX
-};
 
 std::string OriginToOriginKey(const std::string& origin) {
   std::string key(kOriginKeyPrefix);
@@ -88,7 +68,6 @@ bool SandboxOriginDatabase::Init(InitOption init_option,
   if (env_override_)
     options.env = env_override_;
   leveldb::Status status = leveldb_env::OpenDB(options, path, &db_);
-  ReportInitStatus(status);
   if (status.ok()) {
     return true;
   }
@@ -107,17 +86,10 @@ bool SandboxOriginDatabase::Init(InitOption init_option,
       LOG(WARNING) << "Attempting to repair SandboxOriginDatabase.";
 
       if (RepairDatabase(path)) {
-        UMA_HISTOGRAM_ENUMERATION(
-            kSandboxOriginDatabaseRepairHistogramLabel,
-            SandboxOriginRepairResult::DB_REPAIR_SUCCEEDED,
-            SandboxOriginRepairResult::DB_REPAIR_MAX);
         LOG(WARNING) << "Repairing SandboxOriginDatabase completed.";
         return true;
       }
       DropDatabase();
-      UMA_HISTOGRAM_ENUMERATION(kSandboxOriginDatabaseRepairHistogramLabel,
-                                SandboxOriginRepairResult::DB_REPAIR_FAILED,
-                                SandboxOriginRepairResult::DB_REPAIR_MAX);
       [[fallthrough]];
     case DELETE_ON_CORRUPTION:
       if (!base::DeletePathRecursively(file_system_directory_))
@@ -197,34 +169,6 @@ void SandboxOriginDatabase::HandleError(const base::Location& from_here,
   db_.reset();
   LOG(ERROR) << "SandboxOriginDatabase failed at: " << from_here.ToString()
              << " with error: " << status.ToString();
-}
-
-void SandboxOriginDatabase::ReportInitStatus(const leveldb::Status& status) {
-  base::Time now = base::Time::Now();
-  base::TimeDelta minimum_interval =
-      base::Hours(kSandboxOriginMinimumReportIntervalHours);
-  if (last_reported_time_ + minimum_interval >= now)
-    return;
-  last_reported_time_ = now;
-
-  if (status.ok()) {
-    UMA_HISTOGRAM_ENUMERATION(kSandboxOriginInitStatusHistogramLabel,
-                              InitSandboxOriginStatus::INIT_STATUS_OK,
-                              InitSandboxOriginStatus::INIT_STATUS_MAX);
-  } else if (status.IsCorruption()) {
-    UMA_HISTOGRAM_ENUMERATION(kSandboxOriginInitStatusHistogramLabel,
-                              InitSandboxOriginStatus::INIT_STATUS_CORRUPTION,
-                              InitSandboxOriginStatus::INIT_STATUS_MAX);
-  } else if (status.IsIOError()) {
-    UMA_HISTOGRAM_ENUMERATION(kSandboxOriginInitStatusHistogramLabel,
-                              InitSandboxOriginStatus::INIT_STATUS_IO_ERROR,
-                              InitSandboxOriginStatus::INIT_STATUS_MAX);
-  } else {
-    UMA_HISTOGRAM_ENUMERATION(
-        kSandboxOriginInitStatusHistogramLabel,
-        InitSandboxOriginStatus::INIT_STATUS_UNKNOWN_ERROR,
-        InitSandboxOriginStatus::INIT_STATUS_MAX);
-  }
 }
 
 bool SandboxOriginDatabase::HasOriginPath(const std::string& origin) {

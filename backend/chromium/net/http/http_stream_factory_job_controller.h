@@ -229,12 +229,6 @@ class HttpStreamFactory::JobController
   quic::ParsedQuicVersion SelectQuicVersion(
       const quic::ParsedQuicVersionVector& advertised_versions);
 
-  // Records histogram metrics for the usage of alternative protocol. Must be
-  // called when |job| has succeeded and the other job will be orphaned.
-  void ReportAlternateProtocolUsage(
-      AlternateProtocolUsage alternate_protocol_usage,
-      bool is_google_host) const;
-
   // Returns whether |job| is an orphaned job.
   bool IsJobOrphaned(Job* job) const;
 

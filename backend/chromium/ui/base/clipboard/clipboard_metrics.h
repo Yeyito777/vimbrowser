@@ -28,9 +28,6 @@ enum class ClipboardFormatMetric {
   kMaxValue = kPng,
 };
 
-void RecordRead(ClipboardFormatMetric metric);
-void RecordWrite(ClipboardFormatMetric metric);
-
 
 }  // namespace ui
 

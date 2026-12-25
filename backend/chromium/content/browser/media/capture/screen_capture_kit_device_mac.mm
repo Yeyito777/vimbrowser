@@ -628,11 +628,6 @@ std::unique_ptr<media::VideoCaptureDevice> CreateScreenCaptureKitDevice(
       return nullptr;
   }
 
-  IncrementDesktopCaptureCounter(SCREEN_CAPTURER_CREATED);
-  IncrementDesktopCaptureCounter(source.audio_share
-                                     ? SCREEN_CAPTURER_CREATED_WITH_AUDIO
-                                     : SCREEN_CAPTURER_CREATED_WITHOUT_AUDIO);
-
   return std::make_unique<ScreenCaptureKitDeviceMac>(source);
 }
 

@@ -10,11 +10,8 @@
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "sql/error_delegate_util.h"
 
 
@@ -73,8 +70,6 @@ bool SQLitePersistentStoreBackendBase::InitializeDatabase() {
     return db_ != nullptr;
   }
 
-  base::ElapsedTimer timer;
-
   const base::FilePath dir = path_.DirName();
   if (!base::PathExists(dir) && !base::CreateDirectory(dir)) {
     return false;
@@ -94,7 +89,6 @@ bool SQLitePersistentStoreBackendBase::InitializeDatabase() {
 
   if (!db_->Open(path_)) {
     DLOG(ERROR) << "Unable to open " << histogram_tag_.value << " DB.";
-    RecordOpenDBProblem();
     Reset();
     return false;
   }
@@ -102,20 +96,14 @@ bool SQLitePersistentStoreBackendBase::InitializeDatabase() {
   if (!MigrateDatabaseSchema() || !CreateDatabaseSchema()) {
     DLOG(ERROR) << "Unable to update or initialize " << histogram_tag_.value
                 << " DB tables.";
-    RecordDBMigrationProblem();
     Reset();
     return false;
   }
-
-  base::UmaHistogramCustomTimes(
-      base::StrCat({histogram_tag_.value, ".TimeInitializeDB"}),
-      timer.Elapsed(), base::Milliseconds(1), base::Minutes(1), 50);
 
   initialized_ = DoInitializeDatabase();
 
   if (!initialized_) {
     DLOG(ERROR) << "Unable to initialize " << histogram_tag_.value << " DB.";
-    RecordOpenDBProblem();
     Reset();
     return false;
   }
@@ -183,9 +171,6 @@ bool SQLitePersistentStoreBackendBase::MigrateDatabaseSchema() {
     bool recovered = sql::Database::Delete(path_) && db()->Open(path_) &&
                      meta_table_.Init(db(), current_version_number_,
                                       compatible_version_number_);
-    base::UmaHistogramBoolean(
-        base::StrCat({histogram_tag_.value, ".CorruptMetaTableRecovered"}),
-        recovered);
     if (!recovered) {
       DLOG(ERROR) << "Unable to recover the " << histogram_tag_.value << " DB.";
       meta_table_.Reset();

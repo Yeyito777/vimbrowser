@@ -16,7 +16,6 @@
 #include "base/functional/bind.h"
 #include "base/location.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
@@ -215,7 +214,6 @@ bool MediaRecorderHandler::CanSupportMimeType(const String& type,
   media::SplitCodecs(web_codecs.Utf8(), &codecs_list);
 
   for (const auto& codec : codecs_list) {
-    const auto profile = VideoStringToCodecProfile(String(codec));
     const bool can_support = CanSupportMimeTypeForCodec(type, codec);
 
     Vector<String> uma_key_vector;
@@ -225,9 +223,6 @@ bool MediaRecorderHandler::CanSupportMimeType(const String& type,
     StringBuilder builder;
     builder.AppendRange(uma_key_vector, ".");
     String uma_handle = builder.ReleaseString();
-    base::UmaHistogramEnumeration(
-        uma_handle.Ascii().c_str(),
-        VideoTrackRecorder::CodecHistogramFromCodec(profile.codec));
 
     if (!can_support) {
       return false;
@@ -381,12 +376,6 @@ bool MediaRecorderHandler::CanSupportMimeTypeForCodec(const String& type,
       // If the profile does not match the AV1 main profile, reject it.
       if (profile != media::VideoCodecProfile::AV1PROFILE_PROFILE_MAIN) {
         match = false;
-      }
-
-      if (match) {
-        base::UmaHistogramBoolean(
-            "Media.MediaRecorder.HasCorrectAV1CodecString",
-            codec_string.StartsWithIgnoringAsciiCase("av01"));
       }
 
       // If the profile is not supported by either the HW or the SW encoder,

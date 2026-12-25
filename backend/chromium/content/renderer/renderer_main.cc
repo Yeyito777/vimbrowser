@@ -16,12 +16,9 @@
 #include "base/i18n/rtl.h"
 #include "base/message_loop/message_pump.h"
 #include "base/message_loop/message_pump_type.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/pending_task.h"
 #include "base/process/current_process.h"
 #include "base/run_loop.h"
-#include "base/strings/string_number_conversions.h"
 #include "base/system/sys_info.h"
 #include "base/task/sequence_manager/sequence_manager.h"
 #include "base/task/thread_pool.h"
@@ -96,26 +93,6 @@ std::unique_ptr<base::MessagePump> CreateMainThreadMessagePump() {
   return message_pump;
 }
 
-void LogTimeToStartRunLoop(const base::CommandLine& command_line,
-                           base::TimeTicks run_loop_start_time) {
-
-  if (!command_line.HasSwitch(switches::kRendererProcessLaunchTimeTicks)) {
-    return;
-  }
-
-  const std::string launch_time_delta_micro_as_string =
-      command_line.GetSwitchValueASCII(
-          switches::kRendererProcessLaunchTimeTicks);
-  int64_t launch_time_delta_micro;
-  if (!base::StringToInt64(launch_time_delta_micro_as_string,
-                           &launch_time_delta_micro)) {
-    return;
-  }
-  const base::TimeDelta delta = run_loop_start_time.since_origin() -
-                                base::Microseconds(launch_time_delta_micro);
-  base::UmaHistogramTimes("Renderer.BrowserLaunchToRunLoopStart", delta);
-}
-
 }  // namespace
 
 // mainline routine for running as the Renderer process
@@ -161,7 +138,6 @@ int RendererMain(MainFunctionParams parameters) {
   RendererMainPlatformDelegate platform(parameters);
 
   base::PlatformThread::SetName("CrRendererMain");
-  mojo::InterfaceEndpointClient::SetThreadNameSuffixForMetrics("RendererMain");
 
   // Force main thread initialization. When the implementation is based on a
   // better means of determining which is the main thread, remove.
@@ -241,8 +217,6 @@ int RendererMain(MainFunctionParams parameters) {
 #endif
       TRACE_EVENT_INSTANT0("toplevel", "RendererMain.START_MSG_LOOP",
                            TRACE_EVENT_SCOPE_THREAD);
-      const base::TimeTicks run_loop_start_time = base::TimeTicks::Now();
-      LogTimeToStartRunLoop(command_line, run_loop_start_time);
       run_loop.Run();
     }
 

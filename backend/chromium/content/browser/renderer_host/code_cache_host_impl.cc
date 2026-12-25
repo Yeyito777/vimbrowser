@@ -11,7 +11,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/thread_annotations.h"
 #include "base/threading/thread.h"
@@ -395,17 +394,6 @@ class LocalCodeCacheHost : public CodeCacheHostImpl {
                            const base::Time& response_time,
                            mojo_base::BigBuffer data) {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-    if (cache_type == blink::mojom::CodeCacheType::kJavascript &&
-        data.size() > 0) {
-      base::UmaHistogramTimes("SiteIsolatedCodeCache.JS.FetchCodeCache",
-                              base::TimeTicks::Now() - start_time);
-    }
-
-    if (data.size() > 0) {
-      base::UmaHistogramCustomCounts("SiteIsolatedCodeCache.DataSize",
-                                     data.size(), 1, 10000000, 100);
-    }
 
     std::move(callback).Run(response_time, std::move(data));
   }

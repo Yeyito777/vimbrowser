@@ -19,29 +19,12 @@
 #include "modules/audio_processing/agc2/agc2_common.h"
 #include "modules/audio_processing/logging/apm_data_dumper.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/strings/string_builder.h"
-#include "system_wrappers/include/metrics.h"
 
 namespace webrtc {
 
 InterpolatedGainCurve::InterpolatedGainCurve(
-    ApmDataDumper* apm_data_dumper,
-    absl::string_view histogram_name_prefix)
-    : region_logger_(
-          (StringBuilder("WebRTC.Audio.")
-           << histogram_name_prefix << ".FixedDigitalGainCurveRegion.Identity")
-              .str(),
-          (StringBuilder("WebRTC.Audio.")
-           << histogram_name_prefix << ".FixedDigitalGainCurveRegion.Knee")
-              .str(),
-          (StringBuilder("WebRTC.Audio.")
-           << histogram_name_prefix << ".FixedDigitalGainCurveRegion.Limiter")
-              .str(),
-          (StringBuilder("WebRTC.Audio.")
-           << histogram_name_prefix
-           << ".FixedDigitalGainCurveRegion.Saturation")
-              .str()),
-      apm_data_dumper_(apm_data_dumper) {}
+    ApmDataDumper* apm_data_dumper)
+    : apm_data_dumper_(apm_data_dumper) {}
 
 InterpolatedGainCurve::~InterpolatedGainCurve() {
   if (stats_.available) {
@@ -54,71 +37,6 @@ InterpolatedGainCurve::~InterpolatedGainCurve() {
                               stats_.look_ups_limiter_region);
     apm_data_dumper_->DumpRaw("agc2_interp_gain_curve_lookups_saturation",
                               stats_.look_ups_saturation_region);
-    region_logger_.LogRegionStats(stats_);
-  }
-}
-
-InterpolatedGainCurve::RegionLogger::RegionLogger(
-    absl::string_view identity_histogram_name,
-    absl::string_view knee_histogram_name,
-    absl::string_view limiter_histogram_name,
-    absl::string_view saturation_histogram_name)
-    : identity_histogram(
-          metrics::HistogramFactoryGetCounts(identity_histogram_name,
-                                             1,
-                                             10000,
-                                             50)),
-      knee_histogram(metrics::HistogramFactoryGetCounts(knee_histogram_name,
-                                                        1,
-                                                        10000,
-                                                        50)),
-      limiter_histogram(
-          metrics::HistogramFactoryGetCounts(limiter_histogram_name,
-                                             1,
-                                             10000,
-                                             50)),
-      saturation_histogram(
-          metrics::HistogramFactoryGetCounts(saturation_histogram_name,
-                                             1,
-                                             10000,
-                                             50)) {}
-
-InterpolatedGainCurve::RegionLogger::~RegionLogger() = default;
-
-void InterpolatedGainCurve::RegionLogger::LogRegionStats(
-    const InterpolatedGainCurve::Stats& stats) const {
-  using Region = InterpolatedGainCurve::GainCurveRegion;
-  const int duration_s =
-      stats.region_duration_frames / (1000 / kFrameDurationMs);
-
-  switch (stats.region) {
-    case Region::kIdentity: {
-      if (identity_histogram) {
-        metrics::HistogramAdd(identity_histogram, duration_s);
-      }
-      break;
-    }
-    case Region::kKnee: {
-      if (knee_histogram) {
-        metrics::HistogramAdd(knee_histogram, duration_s);
-      }
-      break;
-    }
-    case Region::kLimiter: {
-      if (limiter_histogram) {
-        metrics::HistogramAdd(limiter_histogram, duration_s);
-      }
-      break;
-    }
-    case Region::kSaturation: {
-      if (saturation_histogram) {
-        metrics::HistogramAdd(saturation_histogram, duration_s);
-      }
-      break;
-    }
-    default: {
-      RTC_DCHECK_NOTREACHED();
-    }
   }
 }
 
@@ -145,8 +63,6 @@ void InterpolatedGainCurve::UpdateStats(float input_level) const {
   if (region == stats_.region) {
     ++stats_.region_duration_frames;
   } else {
-    region_logger_.LogRegionStats(stats_);
-
     stats_.region_duration_frames = 0;
     stats_.region = region;
   }

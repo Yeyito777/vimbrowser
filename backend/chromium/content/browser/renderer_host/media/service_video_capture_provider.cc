@@ -8,7 +8,6 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "content/browser/child_process_host_impl.h"
@@ -30,32 +29,6 @@ namespace {
 
 using GetSourceInfosResult =
     video_capture::mojom::VideoSourceProvider::GetSourceInfosResult;
-
-
-// Do not reorder, used for UMA Media.VideoCapture.GetDeviceInfosResult
-enum class GetDeviceInfosResult {
-  kSucessNoRetry = 0,
-  kFailureNoRetry = 1,
-  kSucessAfterRetry = 2,
-  kFailureAfterRetry = 3,
-  kMaxValue = kFailureAfterRetry,
-};
-
-void LogGetDeviceInfosResult(
-    std::optional<GetSourceInfosResult> get_source_infos_result,
-    bool get_device_infos_retried) {
-  GetDeviceInfosResult result;
-  if (get_source_infos_result &&
-      *get_source_infos_result == GetSourceInfosResult::kSuccess) {
-    result = get_device_infos_retried ? GetDeviceInfosResult::kSucessAfterRetry
-                                      : GetDeviceInfosResult::kSucessNoRetry;
-  } else {
-    result = get_device_infos_retried ? GetDeviceInfosResult::kFailureAfterRetry
-                                      : GetDeviceInfosResult::kFailureNoRetry;
-  }
-  base::UmaHistogramEnumeration("Media.VideoCapture.GetDeviceInfosResult",
-                                result);
-}
 
 }  // anonymous namespace
 
@@ -219,7 +192,6 @@ void ServiceVideoCaptureProvider::OnDeviceInfosReceived(
     GetSourceInfosResult result,
     const std::vector<media::VideoCaptureDeviceInfo>& infos) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::IO);
-  LogGetDeviceInfosResult(result, get_device_infos_retried_);
   for (GetDeviceInfosCallback& callback : get_device_infos_pending_callbacks_) {
     media::mojom::DeviceEnumerationResult callback_result;
     switch (result) {
@@ -254,9 +226,6 @@ void ServiceVideoCaptureProvider::OnDeviceInfosRequestDropped(
         "ServiceVideoCaptureProvider::OnDeviceInfosRequestDropped: Too many "
         "retries");
   }
-
-  LogGetDeviceInfosResult(/*get_source_infos_result=*/std::nullopt,
-                          get_device_infos_retried_);
 
   // After too many retries, we just return an empty list
   for (GetDeviceInfosCallback& callback : get_device_infos_pending_callbacks_) {

@@ -15,7 +15,6 @@
 #include "base/dcheck_is_on.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/sequence_checker.h"
 #include "base/time/clock.h"
 #include "components/services/storage/public/cpp/buckets/constants.h"
@@ -73,10 +72,6 @@ const char kMediaLicenseDatabaseRemoved[] = "IsMediaLicenseDatabaseRemoved";
 const int kCommitIntervalMs = 30000;
 
 const base::Clock* g_clock_for_testing = nullptr;
-
-void RecordDatabaseResetHistogram(const DatabaseResetReason reason) {
-  base::UmaHistogramEnumeration("Quota.QuotaDatabaseReset", reason);
-}
 
 // SQL statement fragment for inserting fields into the buckets table.
 #define BUCKETS_FIELDS_INSERTER                                         \
@@ -431,20 +426,7 @@ QuotaError QuotaDatabase::SetStorageKeyLastAccessTime(
   statement_read.BindString(0, storage_key.Serialize());
   statement_read.BindString(1, kDefaultBucketName);
 
-  if (statement_read.Step()) {
-    base::Time earlier_last_accessed = statement_read.ColumnTime(0);
-    // We want to record the delta in days between the last_accessed field value
-    // and the new value so we better understand how often old quota buckets are
-    // loaded for new use.
-    if (!earlier_last_accessed.is_null() &&
-        last_accessed > earlier_last_accessed) {
-      int days_since_last_accessed =
-          (last_accessed - earlier_last_accessed).InDays();
-      base::UmaHistogramCustomCounts("Quota.DaysSinceLastAccessed",
-                                     days_since_last_accessed, 1,
-                                     kStaleBucketCutoffInDays, 100);
-    }
-  }
+  statement_read.Step();
 
   // clang-format off
   static constexpr char kSqlSetLastAccessed[] =
@@ -755,8 +737,6 @@ QuotaErrorOr<std::set<BucketInfo>> QuotaDatabase::GetExpiredBuckets(
   // Filter and count returned buckets.
   QuotaErrorOr<BucketInfo> bucket;
   std::set<BucketInfo> expired_buckets;
-  uint64_t stale_buckets_found = 0;
-  uint64_t orphan_buckets_found = 0;
   while ((bucket = BucketInfoFromSqlStatement(statement)).has_value()) {
     // Only the default bucket is persisted by `navigator.storage.persist()`.
     const GURL read_gurl = bucket->storage_key.origin().GetURL();
@@ -765,18 +745,8 @@ QuotaErrorOr<std::set<BucketInfo>> QuotaDatabase::GetExpiredBuckets(
          special_storage_policy->IsStorageUnlimited(read_gurl))) {
       continue;
     }
-    if (bucket->storage_key.nonce() ||
-        bucket->storage_key.top_level_site().opaque()) {
-      orphan_buckets_found++;
-    } else if (bucket->expiration.is_null() ||
-               bucket->expiration > expiration_cutoff) {
-      stale_buckets_found++;
-    }
     expired_buckets.insert(*bucket);
   }
-  base::UmaHistogramCounts100000("Quota.StaleBucketCount", stale_buckets_found);
-  base::UmaHistogramCounts100000("Quota.OrphanBucketCount",
-                                 orphan_buckets_found);
   return expired_buckets;
 }
 
@@ -980,17 +950,14 @@ bool QuotaDatabase::OpenDatabase() {
     if (db_->OpenInMemory()) {
       return true;
     }
-    RecordDatabaseResetHistogram(DatabaseResetReason::kOpenInMemoryDatabase);
     return false;
   }
 
   if (!base::CreateDirectory(db_file_path_.DirName())) {
-    RecordDatabaseResetHistogram(DatabaseResetReason::kCreateDirectory);
     return false;
   }
 
   if (!db_->Open(db_file_path_)) {
-    RecordDatabaseResetHistogram(DatabaseResetReason::kOpenDatabase);
     return false;
   }
 
@@ -1003,26 +970,22 @@ bool QuotaDatabase::EnsureDatabaseVersion() {
     if (CreateSchema()) {
       return true;
     }
-    RecordDatabaseResetHistogram(DatabaseResetReason::kCreateSchema);
     return false;
   }
 
   if (!meta_table_->Init(db_.get(), kQuotaDatabaseCurrentSchemaVersion,
                          kQuotaDatabaseCompatibleVersion)) {
-    RecordDatabaseResetHistogram(DatabaseResetReason::kInitMetaTable);
     return false;
   }
 
   if (meta_table_->GetCompatibleVersionNumber() >
       kQuotaDatabaseCurrentSchemaVersion) {
-    RecordDatabaseResetHistogram(DatabaseResetReason::kDatabaseVersionTooNew);
     LOG(WARNING) << "Quota database is too new.";
     return false;
   }
 
   if (meta_table_->GetVersionNumber() < kQuotaDatabaseCurrentSchemaVersion) {
     if (!QuotaDatabaseMigrations::UpgradeSchema(*this)) {
-      RecordDatabaseResetHistogram(DatabaseResetReason::kDatabaseMigration);
       return false;
     }
   }
@@ -1194,9 +1157,6 @@ QuotaErrorOr<BucketInfo> QuotaDatabase::CreateBucketInternal(
     if (current_bucket_count >= max_bucket_count) {
       return base::unexpected(QuotaError::kQuotaExceeded);
     }
-
-    base::UmaHistogramCounts100000("Storage.Buckets.BucketCount",
-                                   current_bucket_count + 1);
   }
 
   static constexpr char kSql[] =

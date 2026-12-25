@@ -15,7 +15,6 @@
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
 #include "base/memory/page_size.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "partition_alloc/thread_isolation/alignment.h"
 
@@ -85,7 +84,6 @@ namespace gin {
 
 void ThreadIsolationData::InitializeBeforeThreadCreation() {
   bool page_size_mismatch = PA_THREAD_ISOLATED_ALIGN_SZ < base::GetPageSize();
-  base::UmaHistogramBoolean("V8.CFIPageSizeMismatch", page_size_mismatch);
   if (page_size_mismatch) {
     // We write-protect global variables and need to align and pad them to (a
     // multiple of) the OS page size. But since page size is not a compile time

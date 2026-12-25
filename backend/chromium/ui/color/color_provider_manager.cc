@@ -10,10 +10,7 @@
 
 #include "base/check.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
-#include "base/timer/elapsed_timer.h"
-#include "ui/color/color_metrics.h"
 #include "ui/color/color_mixers.h"
 #include "ui/color/color_provider.h"
 #include "ui/color/color_provider_key.h"
@@ -108,19 +105,13 @@ void ColorProviderManager::AppendColorProviderInitializer(
 ColorProvider* ColorProviderManager::GetColorProviderFor(ColorProviderKey key) {
   auto iter = color_providers_.find(key);
   if (iter == color_providers_.end()) {
-    base::ElapsedTimer timer;
-
     auto provider = std::make_unique<ColorProvider>();
     DCHECK(initializer_list_);
     if (!initializer_list_->empty()) {
       initializer_list_->Notify(provider.get(), key);
     }
 
-    RecordTimeSpentInitializingColorProvider(timer.Elapsed());
-    ++num_providers_initialized_;
-
     iter = color_providers_.emplace(key, std::move(provider)).first;
-    RecordColorProviderCacheSize(static_cast<int>(color_providers_.size()));
   }
   ColorProvider* provider = iter->second.get();
   DCHECK(provider);

@@ -7,7 +7,6 @@
 #include "base/debug/alias.h"
 #include "base/debug/crash_logging.h"
 #include "base/location.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/not_fatal_until.h"
 #include "base/strings/string_number_conversions.h"
 #include "third_party/blink/public/mojom/frame/lifecycle.mojom-shared.h"

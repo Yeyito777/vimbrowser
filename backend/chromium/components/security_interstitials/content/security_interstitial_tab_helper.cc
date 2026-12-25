@@ -4,7 +4,6 @@
 
 #include "components/security_interstitials/content/security_interstitial_tab_helper.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_number_conversions.h"
 #include "components/security_interstitials/content/security_interstitial_page.h"
 #include "components/security_interstitials/core/controller_client.h"
@@ -41,8 +40,6 @@ void SecurityInterstitialTabHelper::DidFinishNavigation(
   if (navigation_handle->HasCommitted()) {
     // Prepare any existing interstitial in this frame for removal.
     if (IsInterstitialCommittedForFrame(frame_tree_node_id)) {
-      base::UmaHistogramEnumeration("interstitial.CloseReason",
-                                    InterstitialCloseReason::NAVIGATE_AWAY);
       blocking_documents_for_committed_navigations_.find(frame_tree_node_id)
           ->second->OnInterstitialClosing();
     }
@@ -54,11 +51,6 @@ void SecurityInterstitialTabHelper::DidFinishNavigation(
               blocking_documents_for_pending_navigations_[navigation_id]));
       // The navigation has been committed, update interstitial state to
       // reflect the interstitial is being shown.
-      base::UmaHistogramEnumeration(
-          "interstitial.CloseReason",
-          InterstitialCloseReason::INTERSTITIAL_SHOWN);
-      blocking_documents_for_committed_navigations_.find(frame_tree_node_id)
-          ->second->OnInterstitialShown();
       blocking_documents_for_pending_navigations_.erase(navigation_id);
     } else {
       // There is no new interstitial for navigation_id, so clear any previously
@@ -79,8 +71,6 @@ void SecurityInterstitialTabHelper::WebContentsDestroyed() {
       web_contents()->GetPrimaryMainFrame()->GetFrameTreeNodeId();
   // Record a tab closing event if the main frame is displaying an interstitial.
   if (IsInterstitialCommittedForFrame(main_frame_tree_node_id)) {
-    base::UmaHistogramEnumeration("interstitial.CloseReason",
-                                  InterstitialCloseReason::CLOSE_TAB);
     blocking_documents_for_committed_navigations_.find(main_frame_tree_node_id)
         ->second->OnInterstitialClosing();
   }

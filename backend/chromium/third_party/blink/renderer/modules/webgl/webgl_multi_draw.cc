@@ -61,7 +61,7 @@ void WebGLMultiDraw::multiDrawArraysWEBGL(GLenum mode,
   }
 
   scoped.Context()->DrawWrapper(
-      "multiDrawArraysWEBGL", CanvasPerformanceMonitor::DrawType::kDrawArrays,
+      "multiDrawArraysWEBGL",
       [&]() {
         scoped.Context()->ContextGL()->MultiDrawArraysWEBGL(
             mode, &firsts[firstsOffset], &counts[countsOffset], drawcount);
@@ -88,8 +88,7 @@ void WebGLMultiDraw::multiDrawElementsWEBGL(GLenum mode,
   }
 
   scoped.Context()->DrawWrapper(
-      "multiDrawElementsWEBGL",
-      CanvasPerformanceMonitor::DrawType::kDrawElements, [&]() {
+      "multiDrawElementsWEBGL", [&]() {
         scoped.Context()->ContextGL()->MultiDrawElementsWEBGL(
             mode, &counts[countsOffset], type, &offsets[offsetsOffset],
             drawcount);
@@ -121,8 +120,7 @@ void WebGLMultiDraw::multiDrawArraysInstancedWEBGL(
   }
 
   scoped.Context()->DrawWrapper(
-      "multiDrawArraysInstancedWEBGL",
-      CanvasPerformanceMonitor::DrawType::kDrawArrays, [&]() {
+      "multiDrawArraysInstancedWEBGL", [&]() {
         scoped.Context()->ContextGL()->MultiDrawArraysInstancedWEBGL(
             mode, &firsts[firstsOffset], &counts[countsOffset],
             &instanceCounts[instanceCountsOffset], drawcount);
@@ -156,8 +154,7 @@ void WebGLMultiDraw::multiDrawElementsInstancedWEBGL(
   }
 
   scoped.Context()->DrawWrapper(
-      "multiDrawElementsInstancedWEBGL",
-      CanvasPerformanceMonitor::DrawType::kDrawElements, [&]() {
+      "multiDrawElementsInstancedWEBGL", [&]() {
         scoped.Context()->ContextGL()->MultiDrawElementsInstancedWEBGL(
             mode, &counts[countsOffset], type, &offsets[offsetsOffset],
             &instanceCounts[instanceCountsOffset], drawcount);

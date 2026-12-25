@@ -208,7 +208,6 @@ class CONTENT_EXPORT SignedExchangeHandler {
 
   const FrameTreeNodeId frame_tree_node_id_;
 
-  base::TimeTicks cert_fetch_start_time_;
   net::IPAddress cert_server_ip_address_;
 
   base::WeakPtrFactory<SignedExchangeHandler> weak_factory_{this};

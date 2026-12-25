@@ -312,9 +312,6 @@ void ServiceWorkerSingleScriptUpdateChecker::OnUploadProgress(
 
 void ServiceWorkerSingleScriptUpdateChecker::OnTransferSizeUpdated(
     int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::
-          kServiceWorkerSingleScriptUpdateChecker);
 }
 
 void ServiceWorkerSingleScriptUpdateChecker::OnComplete(

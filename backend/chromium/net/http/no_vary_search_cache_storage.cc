@@ -15,8 +15,6 @@
 #include "base/check_op.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/byte_conversions.h"
 #include "base/pickle.h"
 #include "base/sequence_checker.h"
@@ -53,8 +51,6 @@ bool PersistPickleAsSnapshot(FileOperations* operations, base::Pickle pickle) {
   auto result = operations->AtomicSave(
       NoVarySearchCacheStorage::kSnapshotFilename, {magic, pickle});
   if (!result.has_value()) {
-    base::UmaHistogramExactLinear("HttpCache.NoVarySearch.SnapshotSaveError",
-                                  -result.error(), -base::File::FILE_ERROR_MAX);
     return false;
   }
 
@@ -143,16 +139,11 @@ class NoVarySearchCacheStorage::Journaller final {
     CHECK(!failed_);
     auto maybe_writer = operations_->CreateWriter(kJournalFilename);
     if (!maybe_writer.has_value()) {
-      base::UmaHistogramExactLinear("HttpCache.NoVarySearch.JournalCreateError",
-                                    -maybe_writer.error(),
-                                    -base::File::FILE_ERROR_MAX);
       return CreateResult::kCouldntCreateJournal;
     }
     writer_ = std::move(maybe_writer.value());
     size_ = 0u;
     if (!writer_->Write(base::U32ToBigEndian(kJournalMagicNumber))) {
-      base::UmaHistogramBoolean("HttpCache.NoVarySearch.JournalStartError",
-                                true);
       return CreateResult::kCouldntStartJournal;
     }
     size_ += sizeof(kJournalMagicNumber);
@@ -184,8 +175,6 @@ class NoVarySearchCacheStorage::Journaller final {
     assembled.insert(assembled.end(), pickle.begin(), pickle.end());
 
     if (!writer_->Write(assembled)) {
-      base::UmaHistogramBoolean("HttpCache.NoVarySearch.JournalAppendError",
-                                true);
       JournallingFailed();
       return;
     }
@@ -297,8 +286,6 @@ class NoVarySearchCacheStorage::Loader final {
       scoped_refptr<base::SequencedTaskRunner> parent_sequence,
       size_t default_max_size) {
     TRACE_EVENT("net", "NoVarySearchCacheStorage::Loader::CreateAndLoad");
-    SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-        "HttpCache.NoVarySearch.CacheStorage.CreateAndLoadTime");
     // As this whole process is synchronous, the Loader object can be allocated
     // on the stack.
     Loader loader(std::move(operations), std::move(storage_ptr),
@@ -362,9 +349,6 @@ class NoVarySearchCacheStorage::Loader final {
 
     auto maybe_load_result = operations_->Load(kSnapshotFilename, kMaxFileSize);
     if (!maybe_load_result.has_value()) {
-      base::UmaHistogramExactLinear("HttpCache.NoVarySearch.SnapshotLoadError",
-                                    -maybe_load_result.error(),
-                                    -base::File::FILE_ERROR_MAX);
       return StartFromScratch(Result::kSnapshotLoadFailed);
     }
     auto [snapshot_contents, snapshot_last_modified] =
@@ -392,9 +376,6 @@ class NoVarySearchCacheStorage::Loader final {
     auto journal_load_result =
         operations_->Load(kJournalFilename, kMaxFileSize);
     if (!journal_load_result.has_value()) {
-      base::UmaHistogramExactLinear("HttpCache.NoVarySearch.JournalLoadError",
-                                    -journal_load_result.error(),
-                                    -base::File::FILE_ERROR_MAX);
       return StartJournal(Result::kJournalLoadFailed);
     }
     auto [journal_contents, journal_last_modified] =
@@ -500,9 +481,6 @@ class NoVarySearchCacheStorage::Loader final {
         }
       }
     }
-    base::UmaHistogramCounts100000(
-        "HttpCache.NoVarySearch.ReplayedJournalEntries",
-        replayed_journal_entries);
 
     return {replayed_journal_entries, had_error};
   }
@@ -521,7 +499,6 @@ class NoVarySearchCacheStorage::Loader final {
   // Logs a histogram with `result` and then returns a LoadFailed value which
   // will be posted back to the main thread.
   [[nodiscard]] ResultType GiveUp(Result result) {
-    LogResult(result);
     return base::unexpected(LoadFailed::kCannotJournal);
   }
 
@@ -539,18 +516,12 @@ class NoVarySearchCacheStorage::Loader final {
                         ? Result::kCouldntCreateJournal
                         : Result::kCouldntStartJournal);
     }
-    LogResult(result);
     CHECK(cache_);
     return CacheAndJournalPointers(
         std::move(cache_),
         JournallerPtr(journal.release(),
                       base::OnTaskRunnerDeleter(
                           base::SequencedTaskRunner::GetCurrentDefault())));
-  }
-
-  // Logs a histogram with the final result of loading.
-  void LogResult(Result result) {
-    base::UmaHistogramEnumeration("HttpCache.NoVarySearch.LoadResult", result);
   }
 
   // The FileOperations implementation used by this object and passed to the
@@ -670,22 +641,17 @@ void NoVarySearchCacheStorage::AppendToJournal(base::Pickle pickle) {
 void NoVarySearchCacheStorage::OnLoadComplete(
     LoadCallback callback,
     base::expected<CacheAndJournalPointers, LoadFailed> result) {
-  const base::TimeDelta elapsed = base::Time::Now() - start_time_;
   if (!result.has_value()) {
-    base::UmaHistogramTimes("HttpCache.NoVarySearch.LoadTime.Failure", elapsed);
     background_task_runner_ = nullptr;
     // Continue without persistence.
     std::move(callback).Run(base::unexpected(result.error()));
     return;
   }
-  base::UmaHistogramTimes("HttpCache.NoVarySearch.LoadTime.Success", elapsed);
   auto [cache, journal] = std::move(result.value());
   CHECK(journal);
   CHECK(!journal_);
   journal_ = std::move(journal);
   CHECK(cache);
-  base::UmaHistogramCounts10000("HttpCache.NoVarySearch.EntriesLoaded",
-                                cache->size());
   CHECK(!cache_);
   cache_ = cache.get();
   cache_->SetJournal(this);

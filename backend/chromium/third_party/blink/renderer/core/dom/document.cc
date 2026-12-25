@@ -38,7 +38,6 @@
 #include "base/containers/adapters.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/i18n/time_formatting.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -345,7 +344,6 @@
 #include "third_party/blink/renderer/platform/geometry/length_functions.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/heap/thread_state.h"
-#include "third_party/blink/renderer/platform/instrumentation/histogram.h"
 #include "third_party/blink/renderer/platform/instrumentation/instance_counters.h"
 #include "third_party/blink/renderer/platform/instrumentation/resource_coordinator/document_resource_coordinator.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
@@ -978,21 +976,6 @@ Location* Document::location() const {
     return nullptr;
 
   return domWindow()->location();
-}
-
-bool Document::DocumentPolicyFeatureObserved(
-    mojom::blink::DocumentPolicyFeature feature) {
-  wtf_size_t feature_index = static_cast<wtf_size_t>(feature);
-  if (parsed_document_policies_.size() == 0) {
-    parsed_document_policies_.resize(
-        static_cast<wtf_size_t>(
-            mojom::blink::DocumentPolicyFeature::kMaxValue) +
-        1);
-  } else if (parsed_document_policies_[feature_index]) {
-    return true;
-  }
-  parsed_document_policies_[feature_index] = true;
-  return false;
 }
 
 void Document::ChildrenChanged(const ChildrenChange& change) {
@@ -2176,7 +2159,6 @@ void Document::UpdateStyleInvalidationIfNeeded() {
   }
   TRACE_EVENT("blink", "Document::updateStyleInvalidationIfNeeded",
               perfetto::Flow::FromPointer(this));
-  SCOPED_BLINK_UMA_HISTOGRAM_TIMER_HIGHRES("Style.InvalidationTime");
   style_engine.InvalidateStyle();
 }
 
@@ -2905,9 +2887,6 @@ void Document::Shutdown() {
   // Allowing script execution when the Document is shutting down can make it
   // easy to accidentally violate this condition, and the ordering of the
   // scopers above is subtle due to legacy interactions with plugins.
-
-  if (num_canvases_ > 0)
-    UMA_HISTOGRAM_COUNTS_100("Blink.Canvas.NumCanvasesPerPage", num_canvases_);
 
   // Hint candidates retain elements and geometry from this Document. Tear the
   // session down while its LocalFrameView is still usable, before replacing the
@@ -3931,11 +3910,6 @@ bool Document::CheckCompletedInternal() {
 }
 
 namespace {
-
-void RecordBeforeUnloadUse(Document::BeforeUnloadUse metric) {
-  base::UmaHistogramEnumeration("Document.BeforeUnloadDialog", metric);
-}
-
 }  // namespace
 
 bool Document::DispatchBeforeUnloadEvent(
@@ -3962,8 +3936,6 @@ bool Document::DispatchBeforeUnloadEvent(
     return false;
 
   if (dom_window_->IsPictureInPictureWindow()) {
-    RecordBeforeUnloadUse(
-        BeforeUnloadUse::kNotSupportedInDocumentPictureInPicture);
     return true;
   }
 
@@ -3989,16 +3961,11 @@ bool Document::DispatchBeforeUnloadEvent(
   bool cancelled_by_script = !before_unload_event.returnValue().empty() ||
                              before_unload_event.defaultPrevented();
 
-  if (cancelled_by_script) {
-    RecordBeforeUnloadUse(BeforeUnloadUse::kNoDialogNoText);
-  }
-
   if (!GetFrame() || !cancelled_by_script) {
     return true;
   }
 
   if (!GetFrame()->HasStickyUserActivation()) {
-    RecordBeforeUnloadUse(BeforeUnloadUse::kNoDialogNoUserGesture);
     String message =
         "Blocked attempt to show a 'beforeunload' confirmation panel for a "
         "frame that never had a user gesture since its load. "
@@ -4008,8 +3975,6 @@ bool Document::DispatchBeforeUnloadEvent(
   }
 
   if (did_allow_navigation) {
-    RecordBeforeUnloadUse(
-        BeforeUnloadUse::kNoDialogMultipleConfirmationForNavigation);
     String message =
         "Blocked attempt to show multiple 'beforeunload' confirmation panels "
         "for a single navigation.";
@@ -4020,30 +3985,21 @@ bool Document::DispatchBeforeUnloadEvent(
   // If |chrome_client| is null simply indicate that the navigation should
   // not proceed.
   if (!chrome_client) {
-    RecordBeforeUnloadUse(BeforeUnloadUse::kNoDialogAutoCancelTrue);
     did_allow_navigation = false;
     return false;
   }
 
   if (dom_window_->IsSandboxed(
           network::mojom::blink::WebSandboxFlags::kModals)) {
-    RecordBeforeUnloadUse(BeforeUnloadUse::kNoDialogSandboxedIframe);
     return true;
   }
 
   String text = before_unload_event.returnValue();
-  RecordBeforeUnloadUse(BeforeUnloadUse::kShowDialog);
   out_before_unload_dialog_opened_time = base::TimeTicks::Now();
   did_allow_navigation =
       chrome_client->OpenBeforeUnloadConfirmPanel(text, GetFrame(), is_reload);
   out_before_unload_dialog_closed_time = base::TimeTicks::Now();
   if (did_allow_navigation) {
-    // Only record when a navigation occurs, since we want to understand
-    // the impact of the before unload dialog on overall input to navigation.
-    DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-        "DocumentEventTiming.BeforeUnloadDialogDuration.ByNavigation",
-        out_before_unload_dialog_closed_time -
-            out_before_unload_dialog_opened_time);
     return true;
   }
 
@@ -4053,8 +4009,6 @@ bool Document::DispatchBeforeUnloadEvent(
 void Document::DispatchUnloadEvents(UnloadEventTimingInfo* unload_timing_info) {
   TRACE_EVENT("blink", "Document::DispatchUnloadEvents",
               perfetto::Flow::FromPointer(this));
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.Document.DispatchUnloadEvents");
   PageDismissalScope in_page_dismissal;
   if (parser_) {
     parser_->StopParsing();
@@ -7060,17 +7014,6 @@ void Document::FinishedParsing() {
 
   // Parser should have picked up all preloads by now
   fetcher_->ClearPreloads(ResourceFetcher::kClearSpeculativeMarkupPreloads);
-
-  if (IsInOutermostMainFrame() && !IsInitialEmptyDocument() &&
-      Url().ProtocolIsInHttpFamily()) {
-    // Record histograms of SVGImage.
-    base::UmaHistogramCounts100(
-        "Blink.Layout.SVGImage.Count.InOutermostMainFrame",
-        data_->svg_image_processed_count_);
-    base::UmaHistogramMicrosecondsTimes(
-        "Blink.Layout.SVGImage.TotalTime.InOutermostMainFrame",
-        data_->accumulated_svg_image_elapsed_time_);
-  }
 }
 
 void Document::ElementDataCacheClearTimerFired(TimerBase*) {
@@ -7303,13 +7246,6 @@ HTMLLinkElement* Document::LinkManifest() const {
   return GetLinkElement(this, [](HTMLLinkElement& link_element) {
     return link_element.RelAttribute().IsManifest();
   });
-}
-
-void Document::MaybeRecordSvgImageProcessingTime(
-    int data_change_count,
-    base::TimeDelta data_change_elapsed_time) const {
-  data_->svg_image_processed_count_ += data_change_count;
-  data_->accumulated_svg_image_elapsed_time_ += data_change_elapsed_time;
 }
 
 bool Document::AllowInlineEventHandler(Node* node,
@@ -8662,8 +8598,6 @@ void Document::UpdateRenderFrameRate() {
     return;
   }
   bool allowed_by_security = CanThrottleFrameRate();
-  base::UmaHistogramBoolean("Blink.ThrottleFrameRate.AllowedBySecurity.API",
-                            allowed_by_security);
   if (allowed_by_security) {
     GetFrame()->GetPage()->GetChromeClient().SetShouldThrottleFrameRate(
         has_frame_rate_blocking_expect_link_elements_, *GetFrame());

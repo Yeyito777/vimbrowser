@@ -13,11 +13,8 @@
 #include "base/check_op.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/observer_list.h"
-#include "base/strings/strcat.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/default_tick_clock.h"
 #include "base/trace_event/trace_event.h"
@@ -60,19 +57,6 @@ bool RequestSchemeIsHTTPOrHTTPS(const URLRequest& request) {
 // type, as a performance optimization.
 constexpr base::TimeDelta kEffectiveConnectionTypeRecomputationInterval =
     base::Seconds(10);
-
-const char* CategoryToString(nqe::internal::ObservationCategory category) {
-  switch (category) {
-    case nqe::internal::OBSERVATION_CATEGORY_HTTP:
-      return "HTTP";
-    case nqe::internal::OBSERVATION_CATEGORY_TRANSPORT:
-      return "Transport";
-    case nqe::internal::OBSERVATION_CATEGORY_END_TO_END:
-      return "EndToEnd";
-    case nqe::internal::OBSERVATION_CATEGORY_COUNT:
-      NOTREACHED();
-  }
-}
 
 }  // namespace
 
@@ -178,7 +162,6 @@ void NetworkQualityEstimator::NotifyStartTransactionInternal(
     const base::TimeTicks& time) {
   TRACE_EVENT(NetTracingCategory(),
               "NetworkQualityEstimator::NotifyStartTransaction");
-  SCOPED_UMA_HISTOGRAM_TIMER("NQE.Duration.NotifyStartTransaction");
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   if (!RequestSchemeIsHTTPOrHTTPS(request))
@@ -243,7 +226,6 @@ void NetworkQualityEstimator::NotifyHeadersReceivedInternal(
     const base::TimeTicks& time) {
   TRACE_EVENT(NetTracingCategory(),
               "NetworkQualityEstimator::NotifyHeadersReceived");
-  SCOPED_UMA_HISTOGRAM_TIMER("NQE.Duration.NotifyHeadersReceived");
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   if (!RequestSchemeIsHTTPOrHTTPS(request) ||
@@ -277,25 +259,6 @@ void NetworkQualityEstimator::NotifyHeadersReceivedInternal(
   if (IsHangingRequest(observed_http_rtt))
     return;
 
-  // Metrics on estimation errors.
-  const auto& estimated_rtt = GetHttpRTT();
-  if (estimated_rtt) {
-    const base::TimeDelta estimation_error = observed_http_rtt - *estimated_rtt;
-    if (estimation_error.is_zero()) {
-      base::UmaHistogramBoolean("NQE.RTT.Error.IsZero", true);
-      base::UmaHistogramTimes("NQE.RTT.Error.Absolute", estimation_error);
-    } else {
-      base::UmaHistogramBoolean("NQE.RTT.Error.IsZero", false);
-      if (estimation_error.is_positive()) {
-        base::UmaHistogramTimes("NQE.RTT.Error.Positive", estimation_error);
-        base::UmaHistogramTimes("NQE.RTT.Error.Absolute", estimation_error);
-      } else {  // Negative.
-        base::UmaHistogramTimes("NQE.RTT.Error.Negative", -estimation_error);
-        base::UmaHistogramTimes("NQE.RTT.Error.Absolute", -estimation_error);
-      }
-    }
-  }
-
   Observation http_rtt_observation(observed_http_rtt.InMilliseconds(), time,
                                    NETWORK_QUALITY_OBSERVATION_SOURCE_HTTP);
   AddAndNotifyObserversOfRTT(http_rtt_observation);
@@ -304,7 +267,6 @@ void NetworkQualityEstimator::NotifyHeadersReceivedInternal(
 
 void NetworkQualityEstimator::NotifyBytesRead(const URLRequest& request) {
   TRACE_EVENT(NetTracingCategory(), "NetworkQualityEstimator::NotifyBytesRead");
-  SCOPED_UMA_HISTOGRAM_TIMER("NQE.Duration.NotifyBytesRead");
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   throughput_analyzer_->NotifyBytesRead(request, tick_clock_->NowTicks());
@@ -314,7 +276,6 @@ void NetworkQualityEstimator::NotifyRequestCompleted(
     const URLRequest& request) {
   TRACE_EVENT(NetTracingCategory(),
               "NetworkQualityEstimator::NotifyRequestCompleted");
-  SCOPED_UMA_HISTOGRAM_TIMER("NQE.Duration.NotifyRequestCompleted");
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   if (!RequestSchemeIsHTTPOrHTTPS(request))
@@ -328,7 +289,6 @@ void NetworkQualityEstimator::NotifyURLRequestDestroyed(
   TRACE_EVENT(NetTracingCategory(),
               "NetworkQualityEstimator::NotifyURLRequestDestroyed");
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  SCOPED_UMA_HISTOGRAM_TIMER("NQE.Duration.NotifyURLRequestDestroyed");
 
   if (!RequestSchemeIsHTTPOrHTTPS(request))
     return;
@@ -429,14 +389,6 @@ void NetworkQualityEstimator::ComputeEffectiveConnectionType() {
   network_quality_ = nqe::internal::NetworkQuality(http_rtt, transport_rtt,
                                                    downstream_throughput_kbps);
   ClampKbpsBasedOnEct();
-  if (network_quality_.http_rtt() != nqe::internal::InvalidRTT()) {
-    UMA_HISTOGRAM_TIMES("NQE.RTT.OnECTComputation",
-                        network_quality_.http_rtt());
-  }
-  if (network_quality_.transport_rtt() != nqe::internal::InvalidRTT()) {
-    base::UmaHistogramTimes("NQE.TransportRTT.OnECTComputation",
-                            network_quality_.transport_rtt());
-  }
 
   end_to_end_rtt_ = std::nullopt;
   if (end_to_end_rtt != nqe::internal::InvalidRTT()) {
@@ -773,24 +725,12 @@ void NetworkQualityEstimator::AddAndNotifyObserversOfRTT(
        observation_categories) {
     auto evicted =
         rtt_ms_observations_[observation_category].AddObservation(observation);
-    if (evicted) {
-      auto delta = base::TimeTicks::Now() - evicted->timestamp();
-      base::UmaHistogramLongTimes100(
-          base::StrCat({"NQE.RTT.ObservationBufferLifeTime2.",
-                        CategoryToString(observation_category)}),
-          delta);
-      base::UmaHistogramLongTimes100("NQE.RTT.ObservationBufferLifeTime2.All",
-                                     delta);
-    }
   }
 
   if (observation.source() == NETWORK_QUALITY_OBSERVATION_SOURCE_TCP ||
       observation.source() == NETWORK_QUALITY_OBSERVATION_SOURCE_QUIC) {
     last_socket_watcher_rtt_notification_ = tick_clock_->NowTicks();
   }
-
-  UMA_HISTOGRAM_ENUMERATION("NQE.RTT.ObservationSource", observation.source(),
-                            NETWORK_QUALITY_OBSERVATION_SOURCE_MAX);
 
   // Maybe recompute the effective connection type since a new RTT observation
   // is available.

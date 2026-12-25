@@ -65,7 +65,6 @@ BrowserUIThreadScheduler::BrowserUIThreadScheduler()
                       internal::CreateBrowserTaskPrioritySettings())
                   .SetIsMainThread(true)
                   .SetShouldSampleCPUTime(true)
-                  .SetShouldReportLockMetrics(true)
                   .Build())),
       task_queues_(BrowserThread::UI, owned_sequence_manager_.get()),
       handle_(task_queues_.GetHandle()) {
@@ -102,7 +101,6 @@ void BrowserUIThreadScheduler::OnTaskCompleted(
   // |kTaskSamplingRateForRecordingCPUTime|. So browser main can piggy back on
   // that subsampling to record histograms without fear of oversampling.
   task_timing->RecordTaskEnd(lazy_now);
-  task_timing->RecordUmaOnCpuMetrics("BrowserScheduler.UIThread");
 }
 
 void BrowserUIThreadScheduler::

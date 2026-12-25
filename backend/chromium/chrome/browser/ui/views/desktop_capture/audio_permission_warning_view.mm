@@ -89,9 +89,6 @@ void AudioPermissionWarningView::SetWarningVisible(bool visible) {
 
 void AudioPermissionWarningView::OpenSystemSettings() {
   if (!system_settings_opened_logged_) {
-    RecordUmaAudioCapturePermissionCheckerInteractions(
-        AudioCapturePermissionCheckerInteractions::
-            kSystemSettingsOpenedAfterDenial);
     system_settings_opened_logged_ = true;
   }
   base::ThreadPool::PostTask(

@@ -22,7 +22,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ptr_exclusion.h"
 #include "base/memory/safe_ref.h"
-#include "base/memory/structured_shared_memory.h"
 #include "base/memory/unsafe_shared_memory_region.h"
 #include "base/observer_list.h"
 #include "base/scoped_observation_traits.h"
@@ -489,49 +488,7 @@ class CONTENT_EXPORT RenderProcessHostImpl
   };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/browser/histograms.xml:SpareProcessMaybeTakeAction)
 
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  //
-  // LINT.IfChange(RenderProcessHostDelayShutdownReason)
-  enum class DelayShutdownReason {
-    kNoDelay = 0,
-    // There are active or pending views other than the ones shutting down.
-    kOtherActiveOrPendingViews = 1,
-    // Single process mode never shuts down the renderer.
-    kSingleProcess = 2,
-    // There is unload handler.
-    // kUnload = 4, // no longer used, replaced with values 12-16
-    // Render process hasn't started or is probably crashed.
-    kNoProcess = 3,
     // kFetchKeepAlive = 5, no longer used
-    // There is worker.
-    kWorker = 6,
-    // The process is pending to reuse.
-    kPendingReuse = 7,
-    // The process is requested to delay shutdown.
-    kShutdownDelay = 8,
-    // Has listeners.
-    kListener = 9,
-    // Delays until all observer callbacks completed.
-    kObserver = 10,
-    // There are NavigationStateKeepAlive objects in this process.
-    kNavigationStateKeepAlive = 11,
-    // Fast shutdown disallowed at the process level (as of Aug 2025, this was
-    // only done by blink::BlobBytesProvider).
-    kFastShutdownDisallowedProcessLevel = 12,
-    // Has a beforeunload handler
-    kBeforeUnloadHandler = 13,
-    // Has an unload handler
-    kUnloadHandler = 14,
-    // Has a pagehide handler
-    kPageHideHandler = 15,
-    // Has a visibilitychange handler
-    kVisibilityChangeHandler = 16,
-
-    kMaxValue = kVisibilityChangeHandler,
-  };
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/browser/histograms.xml:RenderProcessHostDelayShutdownReason)
-
   // Gets the platform-specific limit. Used by GetMaxRendererProcessCount().
   static size_t GetPlatformMaxRendererProcessCount();
 
@@ -815,11 +772,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // connected to the next child process launched for this host, if any.
   void InitializeChannelProxy();
 
-  // Initializes shared memory regions between this host and its renderer.
-  // Called at the end of each call to InitializeChannelProxy() so the shared
-  // memory regions can be sent to the (new) renderer.
-  void InitializeSharedMemoryRegionsOnceChannelIsUp();
-
   // Resets |channel_|, removing it from the attachment broker if necessary.
   // Always call this in lieu of directly resetting |channel_|.
   void ResetChannelProxy();
@@ -839,7 +791,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
 
   // mojom::RendererHost
   void SuddenTerminationAllowedChanged(bool enabled) override;
-  void RecordUserMetricsAction(const std::string& action) override;
 
   void CreateEmbeddedFrameSinkProvider(
       mojo::PendingReceiver<blink::mojom::EmbeddedFrameSinkProvider> receiver);
@@ -1090,11 +1041,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // Stores the time at which the last successful call to Init happened.
   base::TimeTicks last_init_time_;
 
-  // Stores the last time Pause() was called on the IPC channel when the channel
-  // was initialized / renderer process launch was requested, respectively.
-  base::TimeTicks pause_channel_on_init_time_;
-  base::TimeTicks pause_channel_on_process_launch_time_;
-
   // Used to launch and terminate the process without blocking the UI thread.
   std::unique_ptr<ChildProcessLauncher> child_process_launcher_;
 
@@ -1211,14 +1157,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   mojo::AssociatedReceiver<mojom::RendererHost> renderer_host_receiver_{this};
   mojo::Receiver<memory_instrumentation::mojom::CoordinatorConnector>
       coordinator_connector_receiver_{this};
-
-  // A shared memory mapping of a std::atomic<TimeTicks> used to atomically
-  // communicate the last time the hosted renderer was foregrounded. This is
-  // preferable to IPC as it ensures the timing is visible immediately after
-  // recovering from a jank (e.g. important for metrics).
-  // TODO(pmonette): Update this to support all process priority levels.
-  std::optional<base::AtomicSharedMemory<base::TimeTicks>>
-      last_foreground_time_region_;
 
   // Tracks active audio and video streams within the render process; used to
   // determine if if a process should be backgrounded.

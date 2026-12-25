@@ -10,7 +10,6 @@
 #include <vector>
 
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"
@@ -895,8 +894,6 @@ void KeySystemConfigSelector::SelectConfig(
   static bool has_reported_encrypted_media_enabled_uma = false;
   if (!has_reported_encrypted_media_enabled_uma) {
     has_reported_encrypted_media_enabled_uma = true;
-    UMA_HISTOGRAM_BOOLEAN("Media.EME.EncryptedMediaEnabled",
-                          is_encrypted_media_enabled);
   }
 
   // According to Section 9 "Common Key Systems": All user agents MUST support

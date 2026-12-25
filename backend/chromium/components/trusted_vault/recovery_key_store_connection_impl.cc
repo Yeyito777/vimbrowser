@@ -277,21 +277,6 @@ class FetchRecoveryKeyStoreCertificatesRequest
   void FinishRequestAndMaybeDestroySelf(
       base::expected<RecoveryKeyStoreCertificate,
                      RecoveryKeyStoreCertificateFetchStatus> result) {
-    RecoveryKeyStoreCertificatesFetchStatusForUMA status =
-        RecoveryKeyStoreCertificatesFetchStatusForUMA::kSuccess;
-    if (!result.has_value()) {
-      switch (result.error()) {
-        case RecoveryKeyStoreCertificateFetchStatus::kNetworkError:
-          status = RecoveryKeyStoreCertificatesFetchStatusForUMA::kNetworkError;
-          break;
-        case RecoveryKeyStoreCertificateFetchStatus::kParseError:
-          status = RecoveryKeyStoreCertificatesFetchStatusForUMA::kParseError;
-          break;
-        case RecoveryKeyStoreCertificateFetchStatus::kSuccess:
-          NOTREACHED();
-      }
-    }
-    RecordRecoveryKeyStoreFetchCertificatesStatus(status);
     std::move(callback_).Run(std::move(result));
   }
 

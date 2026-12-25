@@ -11,8 +11,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/types/optional_util.h"
 #include "build/build_config.h"
@@ -30,20 +28,10 @@
 namespace media {
 
 namespace {
-
-void RecordConnectionError(bool connection_error_happened) {
-  UMA_HISTOGRAM_BOOLEAN("Media.EME.MojoCdm.ConnectionError",
-                        connection_error_happened);
-}
-
 void OnCallbackTimeout(const std::string& uma_name,
                        bool called_on_destruction) {
   DVLOG(1) << "Callback Timeout: " << uma_name
            << ", called_on_destruction=" << called_on_destruction;
-  base::UmaHistogramEnumeration(
-      uma_name, called_on_destruction
-                    ? CallbackTimeoutStatus::kDestructedBeforeTimeout
-                    : CallbackTimeoutStatus::kTimeout);
 }
 
 constexpr auto kMojoCdmTimeout = base::Seconds(20);
@@ -75,9 +63,6 @@ MojoCdm::MojoCdm(mojo::Remote<mojom::ContentDecryptionModule> remote_cdm,
   DCHECK(session_expiration_update_cb_);
 
   remote_cdm_->SetClient(client_receiver_.BindNewEndpointAndPassRemote());
-
-  // Report a false event here as a baseline.
-  RecordConnectionError(false);
 
   // Otherwise, set an error handler to catch the connection error.
   remote_cdm_.set_disconnect_with_reason_handler(
@@ -113,8 +98,6 @@ void MojoCdm::OnConnectionError(uint32_t custom_reason,
   LOG(ERROR) << "Remote CDM connection error: custom_reason=" << custom_reason
              << ", description=\"" << description << "\"";
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  RecordConnectionError(true);
 
   remote_cdm_.reset();
 
@@ -181,8 +164,6 @@ void MojoCdm::CreateSessionAndGenerateRequest(
                          GetKeySystemNameForUMA(cdm_config_.key_system,
                                                 /*with_robustness=*/true) +
                          ".GenerateRequest.MojoCdmTimeout";
-  // Report "kCreate" as a baseline.
-  base::UmaHistogramEnumeration(uma_name, CallbackTimeoutStatus::kCreate);
 
   remote_cdm_->CreateSessionAndGenerateRequest(
       session_type, init_data_type, init_data,

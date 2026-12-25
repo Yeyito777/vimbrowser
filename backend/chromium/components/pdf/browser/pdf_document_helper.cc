@@ -342,8 +342,6 @@ void PDFDocumentHelper::OnDocumentLoadComplete() {
 
 void PDFDocumentHelper::SaveUrlAs(const GURL& url,
                                   network::mojom::ReferrerPolicy policy) {
-  client_->OnSaveURL();
-
   // Save using the PDF embedder host.
   content::RenderFrameHost* rfh =
       pdf_frame_util::GetEmbedderHost(&render_frame_host());

@@ -18,7 +18,6 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/not_fatal_until.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/posix/eintr_wrapper.h"
@@ -541,10 +540,6 @@ void V4L2StatelessVideoDecoderBackend::PumpOutputSurfaces() {
           // TODO(b/190615065) |flat_timestamp| might be repeated with H.264
           // bitstreams, investigate why, and change the if() to DCHECK().
           if (enqueuing_timestamps_.contains(flat_timestamp)) {
-            const auto decoding_begin = enqueuing_timestamps_[flat_timestamp];
-            const auto decoding_end = base::TimeTicks::Now();
-            UMA_HISTOGRAM_TIMES("Media.PlatformVideoDecoding.Decode",
-                                decoding_end - decoding_begin);
             enqueuing_timestamps_.erase(flat_timestamp);
           }
 

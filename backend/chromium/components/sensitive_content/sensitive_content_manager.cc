@@ -5,8 +5,6 @@
 #include "components/sensitive_content/sensitive_content_manager.h"
 
 #include "base/check_deref.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/strings/strcat.h"
 #include "components/autofill/content/browser/content_autofill_client.h"
 #include "components/autofill/core/browser/autofill_field.h"
 #include "components/autofill/core/browser/field_types.h"
@@ -63,16 +61,9 @@ bool SensitiveContentManager::UpdateContentSensitivity() {
     client_->SetContentSensitivity(!sensitive_fields_.empty());
     last_content_was_sensitive_ = content_is_sensitive;
 
-    base::UmaHistogramBoolean(
-        base::StrCat({client_->GetHistogramPrefix(), "SensitivityChanged"}),
-        content_is_sensitive);
-
     if (content_is_sensitive) {
       content_became_sensitive_timestamp_ = base::TimeTicks::Now();
     } else if (content_became_sensitive_timestamp_.has_value()) {
-      base::UmaHistogramLongTimes(
-          base::StrCat({client_->GetHistogramPrefix(), "SensitiveTime"}),
-          base::TimeTicks::Now() - content_became_sensitive_timestamp_.value());
       content_became_sensitive_timestamp_.reset();
     }
     return true;
@@ -110,14 +101,7 @@ void SensitiveContentManager::OnFieldTypesDetermined(
       }
     }
 
-    if (UpdateContentSensitivity() && last_content_was_sensitive_) {
-      const auto& element = latency_until_sensitive_timer_.find(form_id);
-      if (element != latency_until_sensitive_timer_.end()) {
-        base::UmaHistogramLongTimes(base::StrCat({client_->GetHistogramPrefix(),
-                                                  "LatencyUntilSensitive"}),
-                                    base::TimeTicks::Now() - element->second);
-      }
-    }
+    UpdateContentSensitivity();
   }
 }
 

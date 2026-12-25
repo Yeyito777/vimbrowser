@@ -5,7 +5,7 @@
 #include "chrome/browser/ui/views/desktop_capture/screen_capture_permission_checker_mac.h"
 
 #include "base/mac/mac_util.h"
-#include "base/metrics/histogram_functions.h"
+#include "base/time/time.h"
 #include "chrome/browser/media/webrtc/system_media_capture_permissions_mac.h"
 #include "content/public/browser/browser_thread.h"
 #include "ui/base/cocoa/permissions_utils.h"
@@ -75,9 +75,6 @@ void ScreenCapturePermissionCheckerMac::OnPermissionUpdate(
   has_pending_task_ = false;
 
   if (!has_recorded_uma_) {
-    base::UmaHistogramBoolean(
-        "Media.Ui.GetDisplayMedia.HasScreenRecordingPermission",
-        has_permission);
     has_recorded_uma_ = true;
   }
 

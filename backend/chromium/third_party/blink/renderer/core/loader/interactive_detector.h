@@ -114,9 +114,6 @@ class CORE_EXPORT InteractiveDetector
   // The caller owns the |clock| which must outlive the InteractiveDetector.
   void SetTickClockForTesting(const base::TickClock* clock);
 
-  void RecordInputEventTimingUMA(base::TimeDelta processing_time,
-                                 base::TimeDelta time_to_next_paint);
-
   void DidObserveFirstScrollDelay(base::TimeDelta first_scroll_delay,
                                   base::TimeTicks first_scroll_timestamp);
 

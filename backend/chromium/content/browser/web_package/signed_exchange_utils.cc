@@ -8,7 +8,6 @@
 
 #include "base/command_line.h"
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/time/time.h"
@@ -32,12 +31,7 @@ namespace content {
 namespace signed_exchange_utils {
 
 namespace {
-constexpr char kLoadResultHistogram[] = "SignedExchange.LoadResult2";
 }  // namespace
-
-void RecordLoadResultHistogram(SignedExchangeLoadResult result) {
-  base::UmaHistogramEnumeration(kLoadResultHistogram, result);
-}
 
 void ReportErrorAndTraceEvent(
     SignedExchangeDevToolsProxy* devtools_proxy,

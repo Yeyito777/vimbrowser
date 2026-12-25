@@ -172,9 +172,6 @@ class SharedDictionaryStorageOnDisk : public SharedDictionaryStorage,
 
   std::vector<base::OnceClosure> pending_get_dictionary_tasks_;
 
-  SharedDictionaryStorageEvictionReason previous_eviction_reason_ =
-      SharedDictionaryStorageEvictionReason::kNotEvicted;
-
   base::WeakPtrFactory<SharedDictionaryStorageOnDisk> weak_factory_{this};
 };
 }  // namespace network

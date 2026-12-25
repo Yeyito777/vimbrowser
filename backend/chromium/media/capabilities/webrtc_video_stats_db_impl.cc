@@ -13,8 +13,6 @@
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/sequence_checker.h"
 #include "base/strings/string_util.h"
 #include "base/time/default_clock.h"
@@ -61,8 +59,6 @@ void WebrtcVideoStatsDBImpl::OnInit(PendingOperations::Id op_id,
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DVLOG(2) << __func__ << (success ? " succeeded" : " FAILED!");
   pending_operations_.Complete(op_id);
-  UMA_HISTOGRAM_BOOLEAN("Media.WebrtcVideoStatsDB.OpSuccess.Initialize",
-                        success);
 
   db_init_ = true;
 
@@ -152,8 +148,6 @@ bool WebrtcVideoStatsDBImpl::AreStatsValid(
     previous_timestamp = stats_entry.timestamp();
   }
 
-  UMA_HISTOGRAM_BOOLEAN("Media.WebrtcVideoStatsDB.OpSuccess.Validate",
-                        are_stats_valid);
   return are_stats_valid;
 }
 
@@ -168,10 +162,6 @@ void WebrtcVideoStatsDBImpl::WriteUpdatedEntry(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(IsInitialized());
   pending_operations_.Complete(op_id);
-
-  // Note: outcome of "Write" operation logged in OnEntryUpdated().
-  UMA_HISTOGRAM_BOOLEAN("Media.WebrtcVideoStatsDB.OpSuccess.Read",
-                        read_success);
 
   if (!read_success) {
     DVLOG(2) << __func__ << " FAILED DB read for " << key.ToLogStringForDebug()
@@ -248,7 +238,6 @@ void WebrtcVideoStatsDBImpl::OnEntryUpdated(PendingOperations::Id op_id,
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DVLOG(3) << __func__ << " update " << (success ? "succeeded" : "FAILED!");
   pending_operations_.Complete(op_id);
-  UMA_HISTOGRAM_BOOLEAN("Media.WebrtcVideoStatsDB.OpSuccess.Write", success);
   std::move(append_done_cb).Run(success);
 }
 
@@ -260,7 +249,6 @@ void WebrtcVideoStatsDBImpl::OnGotVideoStats(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DVLOG(3) << __func__ << " get " << (success ? "succeeded" : "FAILED!");
   pending_operations_.Complete(op_id);
-  UMA_HISTOGRAM_BOOLEAN("Media.WebrtcVideoStatsDB.OpSuccess.Read", success);
 
   // Convert from WebrtcVideoStatsEntryProto to VideoStatsEntry.
   std::optional<VideoStatsEntry> entry;
@@ -296,7 +284,6 @@ void WebrtcVideoStatsDBImpl::OnGotVideoStatsCollection(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DVLOG(3) << __func__ << " get " << (success ? "succeeded" : "FAILED!");
   pending_operations_.Complete(op_id);
-  UMA_HISTOGRAM_BOOLEAN("Media.WebrtcVideoStatsDB.OpSuccess.Read", success);
   // Convert from map of WebrtcVideoStatsEntryProto to VideoStatsCollection.
   std::optional<VideoStatsCollection> collection;
   if (stats_proto_collection) {
@@ -350,8 +337,6 @@ void WebrtcVideoStatsDBImpl::OnStatsCleared(PendingOperations::Id op_id,
   DVLOG(2) << __func__ << (success ? " succeeded" : " FAILED!");
 
   pending_operations_.Complete(op_id);
-
-  UMA_HISTOGRAM_BOOLEAN("Media.WebrtcVideoStatsDB.OpSuccess.Clear", success);
 
   // We don't pass success to `clear_done_cb`. Clearing is best effort and
   // there is no additional action for callers to take in case of failure.

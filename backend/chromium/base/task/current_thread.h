@@ -198,15 +198,6 @@ class BASE_EXPORT CurrentThread {
   // deferred non-nestable tasks remaining if currently in a nested run level.
   bool IsIdleForTesting();
 
-  // Enables ThreadControllerWithMessagePumpImpl's TimeKeeper metrics.
-  // `thread_name` will be used as a suffix.
-  // Setting `wall_time_based_metrics_enabled_for_testing` adds wall-time
-  // based metrics for this thread. This is only for test environments as it
-  // disables subsampling.
-  void EnableMessagePumpTimeKeeperMetrics(
-      const char* thread_name,
-      bool wall_time_based_metrics_enabled_for_testing = false);
-
   // Returns the IOWatcher instance exposed by this thread, if any.
   IOWatcher* GetIOWatcher();
 

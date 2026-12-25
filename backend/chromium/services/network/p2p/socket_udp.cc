@@ -8,8 +8,6 @@
 
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/stringprintf.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
@@ -30,27 +28,6 @@
 #include "third_party/webrtc/rtc_base/time_utils.h"
 
 namespace {
-
-// Frequently used type of service (ToS) values. We're using this enum to log
-// failures of commonly used SetTos() arguments.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class SetTosArguments {
-  OTHER = 0,
-  DSCP_OTHER_ECN_NOT_ECT = 1,
-  DSCP_OTHER_ECN_ECT1 = 2,
-  DSCP_CS0_ECN_NOT_ECT = 3,
-  DSCP_CS0_ECN_ECT1 = 4,
-  DSCP_CS1_ECN_NOT_ECT = 5,
-  DSCP_CS1_ECN_ECT1 = 6,
-  DSCP_AF41_ECN_NOT_ECT = 7,
-  DSCP_AF41_ECN_ECT1 = 8,
-  DSCP_AF42_ECN_NOT_ECT = 9,
-  DSCP_AF42_ECN_ECT1 = 10,
-  kMaxValue = DSCP_AF42_ECN_ECT1,
-};
-
 // UDP packets cannot be bigger than 64k.
 const int kUdpReadBufferSize = 65536;
 // Socket receive buffer size.
@@ -128,39 +105,6 @@ webrtc::EcnMarking GetEcnMarking(net::DscpAndEcn tos) {
     case net::ECN_CE:
       return webrtc::EcnMarking::kCe;
   }
-}
-
-SetTosArguments GetSetTosEnumForLogging(net::DiffServCodePoint dscp,
-                                        net::EcnCodePoint ecn) {
-  if (ecn == net::ECN_NOT_ECT) {
-    switch (dscp) {
-      case net::DSCP_CS0:
-        return SetTosArguments::DSCP_CS0_ECN_NOT_ECT;
-      case net::DSCP_CS1:
-        return SetTosArguments::DSCP_CS1_ECN_NOT_ECT;
-      case net::DSCP_AF41:
-        return SetTosArguments::DSCP_AF41_ECN_NOT_ECT;
-      case net::DSCP_AF42:
-        return SetTosArguments::DSCP_AF42_ECN_NOT_ECT;
-      default:
-        return SetTosArguments::DSCP_OTHER_ECN_NOT_ECT;
-    }
-  } else if (ecn == net::ECN_ECT1) {
-    switch (dscp) {
-      case net::DSCP_CS0:
-        return SetTosArguments::DSCP_CS0_ECN_ECT1;
-      case net::DSCP_CS1:
-        return SetTosArguments::DSCP_CS1_ECN_ECT1;
-      case net::DSCP_AF41:
-        return SetTosArguments::DSCP_AF41_ECN_ECT1;
-      case net::DSCP_AF42:
-        return SetTosArguments::DSCP_AF42_ECN_ECT1;
-      default:
-        return SetTosArguments::DSCP_OTHER_ECN_ECT1;
-    }
-  }
-
-  return SetTosArguments::OTHER;
 }
 
 }  // namespace
@@ -341,10 +285,6 @@ void P2PSocketUdp::MaybeDrainReceivedPackets(bool force) {
 
   std::vector<mojom::P2PReceivedPacketPtr> received_packets;
   received_packets.swap(pending_received_packets_);
-
-  UMA_HISTOGRAM_CUSTOM_COUNTS(
-      "WebRTC.P2P.UDP.BatchingNumberOfReceivedPackets", received_packets.size(),
-      1, kUdpMaxBatchingRecvPackets, kUdpMaxBatchingRecvPackets);
 
   TRACE_EVENT1("p2p", __func__, "number_of_packets", received_packets.size());
   client_->DataReceived(std::move(received_packets));
@@ -533,12 +473,6 @@ void P2PSocketUdp::StartSendRetryTimer(P2PPendingPacket packet,
                                        int64_t send_time_ms) {
   CHECK_LT(send_retry_count_, kMaxSendRetries);
 
-  if (send_retry_count_ == 0) {
-    // Record the timestamp of the first retry attempt to measure the total
-    // delay for this packet's retries.
-    send_retry_start_time_ = base::Time::Now();
-  }
-
   // Double the `delay` interval for each retry.
   base::TimeDelta delay = base::Milliseconds(UINT64_C(1) << send_retry_count_);
   ++send_retry_count_;
@@ -574,19 +508,8 @@ bool P2PSocketUdp::HandleSendResult(uint64_t packet_id,
                                     int result) {
   CHECK(!send_pending_);
 
-  int result_to_record = std::min(result, static_cast<int>(net::OK));
-  UMA_HISTOGRAM_SPARSE("WebRTC.P2P.UDP.SendResult", result_to_record);
-
   if (send_retry_count_ > 0) {
     send_retry_count_ = 0;
-
-    // Record the final outcome of the retry to determine effectiveness.
-    base::UmaHistogramSparse("WebRTC.P2P.UDP.SendRetryResult",
-                             result_to_record);
-
-    // Also record how long the retry stalled.
-    base::TimeDelta delay_time_ms = base::Time::Now() - send_retry_start_time_;
-    base::UmaHistogramTimes("WebRTC.P2P.UDP.SendRetryDelay", delay_time_ms);
   }
 
   // End the in-process "UdpAsyncSendTo" event.
@@ -730,8 +653,6 @@ void P2PSocketUdp::MaybeUpdateTos(net::DiffServCodePoint dscp,
     // A non-transient error may mean that the OS does not support setting
     // the ToS byte we want. To avoid frequent costly retries, we throttle the
     // next attempt to call SetTos.
-    base::UmaHistogramEnumeration("WebRTC.P2P.UDP.SetTosErrorCountByArgument",
-                              GetSetTosEnumForLogging(dscp, ecn));
     set_tos_backoff_.InformOfRequest(false);
   }
 }

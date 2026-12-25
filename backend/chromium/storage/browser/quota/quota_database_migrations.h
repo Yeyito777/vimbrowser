@@ -23,9 +23,6 @@ class QuotaDatabaseMigrations {
   static bool UpgradeSchema(QuotaDatabase& quota_database);
 
  private:
-  static void RecordMigrationHistogram(int old_version,
-                                       int new_version,
-                                       bool success);
 
   static bool MigrateFromVersion10ToVersion11(QuotaDatabase& quota_database);
 };

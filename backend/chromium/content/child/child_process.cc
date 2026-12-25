@@ -48,11 +48,6 @@ class ChildIOThread : public base::Thread {
   ChildIOThread& operator=(const ChildIOThread&) = delete;
   ChildIOThread& operator=(ChildIOThread&&) = delete;
 
-  void Run(base::RunLoop* run_loop) override {
-    mojo::InterfaceEndpointClient::SetThreadNameSuffixForMetrics(
-        "ChildIOThread");
-    base::Thread::Run(run_loop);
-  }
 };
 
 }  // namespace

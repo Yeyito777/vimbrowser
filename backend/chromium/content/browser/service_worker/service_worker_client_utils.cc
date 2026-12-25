@@ -14,7 +14,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -276,14 +275,6 @@ void AddNonWindowClient(
       blink::mojom::ServiceWorkerClientLifecycleState::kActive,
       base::TimeTicks(), service_worker_client.create_time());
   out_clients->push_back(std::move(client_info));
-
-  if (service_worker_client.GetClientType() ==
-      blink::mojom::ServiceWorkerClientType::kSharedWorker) {
-    // This is recorded per the SharedWorker client.
-    base::UmaHistogramBoolean(
-        "ServiceWorker.AddNonWindowClient.SharedWorkerScript.IsBlob",
-        url.SchemeIsBlob());
-  }
 }
 
 struct ServiceWorkerClientInfoSort {
@@ -341,11 +332,6 @@ void GetNonWindowClients(
       AddNonWindowClient(*controllee.second, options->client_type, &clients);
     }
   }
-  if (controller->script_url().SchemeIs("chrome-extension")) {
-    base::UmaHistogramCounts1000(
-        "ServiceWorker.GetClients.ExtensionController.AllClients",
-        clients.size());
-  }
   DidGetClients(std::move(callback), std::move(clients));
 }
 
@@ -359,11 +345,6 @@ void DidGetWindowClients(
     GetNonWindowClients(controller, std::move(options), std::move(callback),
                         std::move(clients));
     return;
-  }
-  if (controller->script_url().SchemeIs("chrome-extension")) {
-    base::UmaHistogramCounts1000(
-        "ServiceWorker.GetClients.ExtensionController.WindowClients",
-        clients.size());
   }
   DidGetClients(std::move(callback), std::move(clients));
 }
@@ -574,11 +555,6 @@ void NavigateClient(
     return;
   }
 
-  base::UmaHistogramBoolean(
-      "ServiceWorker.WindowClientNavigationIPAddressSpaceMismatch",
-      rfhi->BuildClientSecurityState()->ip_address_space !=
-          worker_client_security_state->ip_address_space);
-
   FrameTreeNodeId frame_tree_node_id =
       rfhi->frame_tree_node()->frame_tree_node_id();
   Navigator& navigator = rfhi->frame_tree_node()->navigator();
@@ -632,12 +608,6 @@ void GetClient(ServiceWorkerClient* service_worker_client,
         base::TimeTicks(), service_worker_client->create_time());
     base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
         FROM_HERE, base::BindOnce(std::move(callback), std::move(client_info)));
-    if (service_worker_client->GetClientType() ==
-        blink::mojom::ServiceWorkerClientType::kSharedWorker) {
-      base::UmaHistogramBoolean(
-          "ServiceWorker.GetClient.SharedWorkerScript.IsBlob",
-          url.SchemeIsBlob());
-    }
   }
 }
 

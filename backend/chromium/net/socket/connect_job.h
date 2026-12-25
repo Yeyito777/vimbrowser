@@ -320,9 +320,6 @@ class NET_EXPORT_PRIVATE ConnectJob {
   // Alerts the delegate that the ConnectJob has timed out.
   void OnTimeout();
 
-  // Invoked to notify subclasses that the has request timed out.
-  virtual void OnTimedOutInternal();
-
   const base::TimeDelta timeout_duration_;
   RequestPriority priority_;
   raw_ptr<const CommonConnectJobParams> common_connect_job_params_;

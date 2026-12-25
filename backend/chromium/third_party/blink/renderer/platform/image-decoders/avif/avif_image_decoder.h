@@ -138,10 +138,6 @@ class PLATFORM_EXPORT AVIFImageDecoder final : public ImageDecoder {
       crabbyavif::AVIF_PIXEL_FORMAT_NONE;
   wtf_size_t decoded_frame_count_ = 0;
   SkYUVColorSpace yuv_color_space_ = SkYUVColorSpace::kIdentity_SkYUVColorSpace;
-  // Used to call UpdateBppHistogram<"Avif">() at most once to record the
-  // bits-per-pixel value of the image when the image is successfully decoded.
-  CrossThreadOnceFunction<void(gfx::Size, size_t)>
-      update_bpp_histogram_callback_;
   // Whether the 'clap' (clean aperture) property should be ignored, e.g.
   // because the 'clap' property is invalid or unsupported.
   bool ignore_clap_ = false;

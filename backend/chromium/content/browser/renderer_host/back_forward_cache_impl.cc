@@ -16,9 +16,7 @@
 #include "base/containers/enum_set.h"
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/rand_util.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
@@ -309,22 +307,6 @@ void BackForwardCacheImpl::UpdateCanStoreToIncludeCacheControlNoStore(
   // exclusive.
   const RenderFrameHostImpl::CookieChangeListener::CookieChangeInfo&
       cookie_change_info = render_frame_host->GetCookieChangeInfo();
-  const std::string kCookieCHangeInfoMetricName =
-      "BackForwardCache.CCNS.CookieChangeInfo.";
-  base::UmaHistogramCounts1000(
-      base::StrCat({kCookieCHangeInfoMetricName, "AllCookies"}),
-      cookie_change_info.cookie_modification_count);
-  base::UmaHistogramCounts1000(
-      base::StrCat(
-          {kCookieCHangeInfoMetricName, "AllCookiesFromMainFrameNavigation"}),
-      cookie_change_info.cookie_modification_removing_count);
-  base::UmaHistogramCounts1000(
-      base::StrCat({kCookieCHangeInfoMetricName, "HttpOnlyCookies"}),
-      cookie_change_info.http_only_cookie_modification_count);
-  base::UmaHistogramCounts1000(
-      base::StrCat({kCookieCHangeInfoMetricName,
-                    "HttpOnlyCookiesFromMainFrameNavigation"}),
-      cookie_change_info.http_only_cookie_modification_removing_count);
 
   if (cookie_change_info.http_only_cookie_modification_count >
       cookie_change_info.http_only_cookie_modification_removing_count) {
@@ -613,15 +595,6 @@ void BackForwardCacheImpl::NotRestoredReasonBuilder::
                     GetDisallowedForCacheControlNoStoreFeatures())
            .empty()) {
     banned_features.Put(
-        WebSchedulerTrackedFeature::kMainResourceHasCacheControlNoStore);
-    // Record the feature usage in `rfh`. This is needed because all
-    // `banned_features` have to be recorded in `rfh` so that the blocking
-    // details are also recorded.
-    // Call `RecordBackForwardCacheDisablingReason()` instead of
-    // `OnBackForwardCacheDisablingStickyFeatureUsed()` so that it won't
-    // accidentally trigger eviction of rfh, which would otherwise be a
-    // confusing side effect of this function.
-    rfh->RecordBackForwardCacheDisablingReason(
         WebSchedulerTrackedFeature::kMainResourceHasCacheControlNoStore);
   }
   if (!banned_features.empty()) {
@@ -1071,93 +1044,12 @@ BackForwardCacheImpl::GetOrEvictEntry(int navigation_entry_id) {
   return (*matching_entry).get();
 }
 
-bool BackForwardCacheImpl::HasPotentiallyMatchingEntry(
-    const RenderFrameHostImpl& commiting_rfh,
-    const std::optional<url::Origin>& initiator_origin,
-    bool require_no_subframes) const {
-  if (commiting_rfh.GetSiteInstance()->GetRelatedActiveContentsCount() > 1) {
-    // If the committing RFH has relation to other pages/WebContents, it can't
-    // possibly restore BFCached pages, as BFCached pages use a separate
-    // BrowsingInstance (and thus will sever relation to other pages).
-    return false;
-  }
-  for (auto& entry : entries_) {
-    auto* bfcached_rfh = entry->render_frame_host();
-    if (require_no_subframes && bfcached_rfh->child_count() > 0) {
-      continue;
-    }
-    // If the URL, origin, and security properties match, the navigation is
-    // targeting the same page as `bfcached_rfh`, so theoretically it could
-    // just use `bfcached_rfh` instead of creating a new RenderFrameHost to
-    // commit in. We don't currently do that, but track these cases in metrics.
-    if (commiting_rfh.GetLastCommittedURL() ==
-            bfcached_rfh->GetLastCommittedURL() &&
-        commiting_rfh.GetLastCommittedOrigin() ==
-            bfcached_rfh->GetLastCommittedOrigin() &&
-        bfcached_rfh->last_committed_frame_entry()->initiator_origin() ==
-            initiator_origin &&
-        commiting_rfh.policy_container_host()->policies() ==
-            bfcached_rfh->policy_container_host()->policies()) {
-      return true;
-    }
-  }
-  return false;
-}
-
 bool BackForwardCacheImpl::IsForwardEntry(const std::unique_ptr<Entry>& entry,
                                           NavigationControllerImpl& controller,
                                           int current_nav_entry_index) {
   int entry_index = controller.GetEntryIndexWithUniqueID(
       entry->render_frame_host()->nav_entry_id());
   return entry_index != -1 && entry_index > current_nav_entry_index;
-}
-
-void BackForwardCacheImpl::RecordForwardEntriesCount(
-    int current_nav_entry_index) {
-  int count = 0;
-  if (!entries_.empty()) {
-    auto& controller = GetNavigationController();
-    count = std::ranges::count_if(entries_, [&](const auto& entry) {
-      return IsForwardEntry(entry, controller, current_nav_entry_index);
-    });
-  }
-  base::UmaHistogramExactLinear("BackForwardCache.History.ForwardEntriesCount",
-                                count, 10);
-}
-
-void BackForwardCacheImpl::RecordEntryMatch(const GURL& new_url,
-                                            int target_nav_entry_index) {
-  if (entries_.empty()) {
-    base::UmaHistogramEnumeration("BackForwardCache.History.EntryMatch",
-                                  BackForwardCacheEntryMatchResult::kNoEntries);
-    return;
-  }
-  auto& controller = GetNavigationController();
-  bool match_found = false;
-  bool index_match_found = false;
-
-  // TODO(crbug.com/432396241): Support No-Vary-Search for URL matching.
-  for (const auto& entry : entries_) {
-    if (entry->render_frame_host()->GetLastCommittedURL() == new_url) {
-      match_found = true;
-      int entry_index = controller.GetEntryIndexWithUniqueID(
-          entry->render_frame_host()->nav_entry_id());
-      if (entry_index == target_nav_entry_index) {
-        index_match_found = true;
-        break;
-      }
-    }
-  }
-
-  BackForwardCacheEntryMatchResult result;
-  if (index_match_found) {
-    result = BackForwardCacheEntryMatchResult::kMatchIndex;
-  } else if (match_found) {
-    result = BackForwardCacheEntryMatchResult::kMatchNoIndex;
-  } else {
-    result = BackForwardCacheEntryMatchResult::kNoMatch;
-  }
-  base::UmaHistogramEnumeration("BackForwardCache.History.EntryMatch", result);
 }
 
 void BackForwardCacheImpl::OnMemoryPressure(
@@ -1202,22 +1094,9 @@ void BackForwardCacheImpl::OnMemoryPressure(
   // it or removing it the metric.
   auto& navigation_controller =
       rfh->frame_tree_node()->navigator().controller();
-  size_t number_of_tabs = 0;
-  size_t number_of_cached_entries = 0;
   if (!navigation_controller.GetPendingEntry()) {
-    size_t count = Prune(cache_size, reason);
-    if (count > 0) {
-      number_of_tabs++;
-      number_of_cached_entries += count;
-    }
+    Prune(cache_size, reason);
   }
-
-  base::UmaHistogramCounts1000(
-      "BackForwardCache.Pruning.NumberOfTabsWithBackForwardCache",
-      number_of_tabs);
-  base::UmaHistogramCounts1000(
-      "BackForwardCache.Pruning.NumberOfBackForwardCacheEntries",
-      number_of_cached_entries);
 }
 
 void BackForwardCacheImpl::DestroyEvictedFrames() {

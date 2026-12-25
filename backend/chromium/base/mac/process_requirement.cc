@@ -25,7 +25,6 @@
 #include "base/mac/code_signature_spi.h"
 #include "base/mac/info_plist_data.h"
 #include "base/mac/mac_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
@@ -538,11 +537,8 @@ bool ProcessRequirement::ValidateProcess(
     base::span<const uint8_t> info_plist_data) const {
   if (!RequiresSignatureValidation()) {
     // No signature validation required. Return success.
-    base::UmaHistogramBoolean("Mac.ProcessRequirement.ValidationRequired",
-                              false);
     return true;
   }
-  base::UmaHistogramBoolean("Mac.ProcessRequirement.ValidationRequired", true);
 
   // If the requirement specifies we are checking only the validity of the
   // dynamic code then we must have Info.plist data.
@@ -557,109 +553,10 @@ bool ProcessRequirement::ValidateProcess(
                                  : SignatureValidationType::DynamicAndStatic,
           base::as_string_view(info_plist_data))) {
     OSSTATUS_LOG(ERROR, status) << "ProcessIsSignedAndFulfillsRequirement";
-    base::UmaHistogramSparse("Mac.ProcessRequirement.ValidationResult", status);
     return false;
   }
 
-  base::UmaHistogramSparse("Mac.ProcessRequirement.ValidationResult",
-                           errSecSuccess);
   return true;
-}
-
-// static
-void ProcessRequirement::MaybeGatherMetrics() {
-  base::ThreadPool::PostTask(
-      FROM_HERE,
-      {base::MayBlock(), base::TaskPriority::BEST_EFFORT,
-       base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN},
-      base::BindOnce(&ProcessRequirement::GatherMetrics));
-}
-
-namespace {
-
-template <typename T>
-void RecordResultHistogram(const std::string& field_name,
-                           const base::expected<T, int>& value) {
-  base::UmaHistogramSparse("Mac.ProcessRequirement." + field_name + ".Result",
-                           value.error_or(0));
-}
-
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-void RecordHasExpectedValueHistogram(const std::string& field_name,
-                                     bool has_expected_value) {
-  base::UmaHistogramBoolean(
-      "Mac.ProcessRequirement." + field_name + ".HasExpectedValue",
-      has_expected_value);
-}
-#endif
-
-template <typename T>
-std::string StringForCrashKey(const base::expected<T, int>& value) {
-  if (value.has_value()) {
-    if constexpr (std::is_same_v<T, std::string>) {
-      return value.value();
-    } else {
-      return NumberToString(static_cast<uint64_t>(value.value()));
-    }
-  }
-  return "error: " + NumberToString(value.error());
-}
-
-}  // namespace
-
-// static
-void ProcessRequirement::GatherMetrics() {
-  auto team_id = TeamIdentifierOfCurrentProcess();
-  auto validation_category = ValidationCategoryOfCurrentProcess();
-  auto fallback_validation_category =
-      FallbackValidationCategoryOfCurrentProcess();
-
-  RecordResultHistogram("TeamIdentifier", team_id);
-
-  RecordResultHistogram("ValidationCategory", validation_category);
-
-  RecordResultHistogram("FallbackValidationCategory",
-                        fallback_validation_category);
-
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  bool team_id_has_expected_value = team_id == std::string("EQHXZ8M8AV");
-  if (team_id.has_value()) {
-    RecordHasExpectedValueHistogram("TeamIdentifier",
-                                    team_id_has_expected_value);
-  }
-
-  bool validation_category_has_expected_value =
-      validation_category == ValidationCategory::DeveloperId;
-  if (validation_category.has_value()) {
-    RecordHasExpectedValueHistogram("ValidationCategory",
-                                    validation_category_has_expected_value);
-  }
-
-  bool fallback_validation_category_has_expected_value =
-      fallback_validation_category == ValidationCategory::DeveloperId;
-  if (fallback_validation_category.has_value()) {
-    RecordHasExpectedValueHistogram(
-        "FallbackValidationCategory",
-        fallback_validation_category_has_expected_value);
-  }
-#endif
-
-  std::optional<ProcessRequirement> requirement;
-  {
-    ScopedUmaHistogramTimer timer(
-        "Mac.ProcessRequirement.Timing.BuildSameIdentityRequirement");
-    requirement =
-        Builder().SignedWithSameIdentity().CheckDynamicValidityOnly().Build();
-  }
-
-  if (requirement) {
-    ScopedUmaHistogramTimer timer(
-        "Mac.ProcessRequirement.Timing.ValidateSameIdentity");
-    bool result = requirement->ValidateProcess(
-        AuditTokenForCurrentProcess(), OuterBundleCachedInfoPlistData());
-    base::UmaHistogramBoolean("Mac.ProcessRequirement.CurrentProcessValid",
-                              result);
-  }
 }
 
 }  // namespace base::mac

@@ -12,10 +12,8 @@
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
-#include "content/browser/cache_storage/cache_storage_histogram_utils.h"
 #include "content/browser/cache_storage/cache_storage_operation.h"
 
 namespace content {
@@ -49,9 +47,8 @@ bool OpPointerLessThan(const std::unique_ptr<CacheStorageOperation>& left,
 }  // namespace
 
 CacheStorageScheduler::CacheStorageScheduler(
-    CacheStorageSchedulerClient client_type,
     scoped_refptr<base::SequencedTaskRunner> task_runner)
-    : task_runner_(std::move(task_runner)), client_type_(client_type) {
+    : task_runner_(std::move(task_runner)) {
   std::make_heap(pending_operations_.begin(), pending_operations_.end(),
                  &OpPointerLessThan);
 }
@@ -72,12 +69,9 @@ void CacheStorageScheduler::ScheduleOperation(
     CacheStorageSchedulerPriority priority,
     base::OnceClosure closure) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  RecordCacheStorageSchedulerUMA(CacheStorageSchedulerUMA::kQueueLength,
-                                 client_type_, op_type,
-                                 pending_operations_.size());
 
   pending_operations_.push_back(std::make_unique<CacheStorageOperation>(
-      std::move(closure), id, client_type_, mode, op_type, priority,
+      std::move(closure), id, mode, op_type, priority,
       task_runner_));
   std::push_heap(pending_operations_.begin(), pending_operations_.end(),
                  &OpPointerLessThan);
@@ -166,11 +160,6 @@ void CacheStorageScheduler::MaybeRunOperation() {
     std::pop_heap(pending_operations_.begin(), pending_operations_.end(),
                   &OpPointerLessThan);
     pending_operations_.pop_back();
-
-    RecordCacheStorageSchedulerUMA(
-        CacheStorageSchedulerUMA::kQueueDuration, client_type_,
-        next_operation->op_type(),
-        base::TimeTicks::Now() - next_operation->creation_ticks());
 
     if (is_shared_op) {
       CHECK_EQ(num_running_exclusive_, 0);

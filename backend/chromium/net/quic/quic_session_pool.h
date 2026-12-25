@@ -416,10 +416,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       std::map<QuicCryptoClientConfigKey,
                std::unique_ptr<QuicCryptoClientConfigOwner>>;
 
-  // Records whether an active session already exists for a given IP address
-  // during connection.
-  static void LogConnectionIpPooling(bool pooled);
-
   QuicChromiumClientSession* HasMatchingIpSession(
       const QuicSessionAliasKey& key,
       const std::vector<IPEndPoint>& ip_endpoints,
@@ -432,18 +428,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
                      int rv);
   bool HasActiveSession(const QuicSessionKey& session_key) const;
   bool HasActiveJob(const QuicSessionKey& session_key) const;
-
-  // Returns whether we have an existing session to the same server id as
-  // `session_key`. This is used to determine whether we have an existing
-  // session to the host but with different `QuicSessionKey`.
-  std::optional<QuicSessionKey> GetActiveSessionToServerId(
-      const QuicSessionKey& session_key) const;
-
-  // Returns whether we have an active job to the same server id as
-  // `session_key`. This is used to determine whether we have an in-flight
-  // attempt to the host but with different `QuicSessionKey`
-  std::optional<QuicSessionKey> GetActiveJobToServerId(
-      const QuicSessionKey& session_key) const;
 
   int CreateSessionSync(
       QuicSessionAliasKey key,
@@ -539,9 +523,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   const quic::ParsedQuicVersionVector& supported_versions() const {
     return params_.supported_versions;
   }
-
-  void CheckQuicSessionKeyMismatch(const QuicSessionKey& session_key,
-                                   url::SchemeHostPort destination) const;
 
   // Whether QUIC is known to have ever worked on current network. This is true
   // when QUIC is expected to work in general, rather than whether QUIC was

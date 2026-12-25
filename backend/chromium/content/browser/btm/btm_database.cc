@@ -15,8 +15,6 @@
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -215,8 +213,6 @@ bool BtmDatabase::InitTables() {
 sql::InitStatus BtmDatabase::InitImpl() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  SCOPED_UMA_HISTOGRAM_TIMER("Privacy.DIPS.Database.Operation.InitTime");
-
   sql::InitStatus status = OpenDatabase();
   if (status != sql::INIT_OK) {
     return status;
@@ -262,7 +258,6 @@ sql::InitStatus BtmDatabase::Init() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   sql::InitStatus status = InitImpl();
-  int attempts = 1;
 
   if (status != sql::INIT_OK) {
     db_->Close();
@@ -270,37 +265,13 @@ sql::InitStatus BtmDatabase::Init() {
     // Try to initialize the database once more in case it failed once and was
     // razed.
     status = InitImpl();
-    attempts++;
-
-    if (status != sql::INIT_OK) {
-      attempts = 0;
-    }
   }
 
   db_init_ = (status == sql::INIT_OK);
-  base::UmaHistogramExactLinear("Privacy.DIPS.DatabaseInit", attempts, 3);
 
   last_health_metrics_time_ = clock_->Now();
-  LogDatabaseMetrics();
 
   return status;
-}
-
-void BtmDatabase::LogDatabaseMetrics() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::TimeTicks start_time = base::TimeTicks::Now();
-
-  std::optional<int64_t> db_size = base::GetFileSize(db_path_);
-  if (db_size.has_value()) {
-    base::UmaHistogramMemoryKB("Privacy.DIPS.DatabaseSize",
-                               db_size.value() / 1024);
-  }
-
-  base::UmaHistogramCounts10000("Privacy.DIPS.DatabaseEntryCount",
-                                GetEntryCount(BtmDatabaseTable::kBounces));
-
-  base::UmaHistogramTimes("Privacy.DIPS.DatabaseHealthMetricsTime",
-                          base::TimeTicks::Now() - start_time);
 }
 
 bool BtmDatabase::CheckDBInit() {
@@ -314,7 +285,6 @@ bool BtmDatabase::CheckDBInit() {
   base::Time now = clock_->Now();
   if (now > last_health_metrics_time_ + kMetricsInterval) {
     last_health_metrics_time_ = now;
-    LogDatabaseMetrics();
   }
 
   return true;
@@ -330,8 +300,6 @@ bool BtmDatabase::Write(const std::string& site,
   }
 
   if (site.empty()) {
-    base::UmaHistogramEnumeration("Privacy.DIPS.DIPSErrorCodes",
-                                  BtmErrorCode::kWrite_EmptySite);
     return false;
   }
 
@@ -348,8 +316,6 @@ bool BtmDatabase::Write(const std::string& site,
   // clang-format on
   DCHECK(db_->IsSQLValid(kWriteSql));
 
-  SCOPED_UMA_HISTOGRAM_TIMER("Privacy.DIPS.Database.Operation.WriteTime");
-
   sql::Statement statement(db_->GetCachedStatement(SQL_FROM_HERE, kWriteSql));
   statement.BindString(0, site);
   BindTimesOrNull(statement, user_activation_times, 1, 2);
@@ -360,8 +326,6 @@ bool BtmDatabase::Write(const std::string& site,
     return false;
   }
 
-  base::UmaHistogramEnumeration("Privacy.DIPS.DIPSErrorCodes",
-                                BtmErrorCode::kWrite_None);
   return true;
 }
 
@@ -385,16 +349,10 @@ std::optional<StateValue> BtmDatabase::Read(const std::string& site) {
   )SQL";
   DCHECK(db_->IsSQLValid(kReadSql));
 
-  SCOPED_UMA_HISTOGRAM_TIMER("Privacy.DIPS.Database.Operation.ReadTime");
-
   sql::Statement statement(db_->GetCachedStatement(SQL_FROM_HERE, kReadSql));
   statement.BindString(0, site);
 
   if (!statement.Step()) {
-    if (statement.Succeeded() && site.empty()) {
-      base::UmaHistogramEnumeration("Privacy.DIPS.DIPSErrorCodes",
-                                    BtmErrorCode::kRead_EmptySite_NotInDb);
-    }
     return std::nullopt;
   }
 
@@ -426,9 +384,6 @@ std::optional<StateValue> BtmDatabase::Read(const std::string& site) {
   if (errors.empty()) {
     errors.push_back(BtmErrorCode::kRead_None);
   }
-  for (const BtmErrorCode& error : errors) {
-    base::UmaHistogramEnumeration("Privacy.DIPS.DIPSErrorCodes", error);
-  }
 
   // If `site` is an empty string, treat the entry as not in the database and
   // remove it. See crbug.com/1447035 for context.
@@ -447,9 +402,6 @@ std::vector<std::string> BtmDatabase::GetSitesThatBounced(
   if (!CheckDBInit()) {
     return {};
   }
-
-  SCOPED_UMA_HISTOGRAM_TIMER(
-      "Privacy.DIPS.Database.Operation.GetSitesThatBouncedTime");
 
   ClearExpiredRows();
 
@@ -495,24 +447,6 @@ std::set<std::string> BtmDatabase::FilterSites(
       kReadSqlFmt,
       base::JoinString(std::vector<std::string_view>(sites.size(), "?"), ","));
   DCHECK(db_->IsSQLValid(kReadSql));
-
-  std::string histogram_name;
-  switch (filter) {
-    case BounceFilterType::kProtectiveEvent:
-      histogram_name =
-          "Privacy.DIPS.Database.Operation.FilterSitesWithProtectiveEventTime";
-      break;
-    case BounceFilterType::kUserActivation:
-      histogram_name =
-          "Privacy.DIPS.Database.Operation.FilterSitesWithUserActivationTime";
-      break;
-    case BounceFilterType::kWebAuthnAssertion:
-      histogram_name =
-          "Privacy.DIPS.Database.Operation."
-          "FilterSitesWithWebAuthnAssertionTime";
-      break;
-  }
-  base::ScopedUmaHistogramTimer histogram_timer(histogram_name);
 
   ClearExpiredRows();
 
@@ -637,8 +571,6 @@ bool BtmDatabase::RemoveRows(const BtmDatabaseTable table,
     return true;
   }
 
-  SCOPED_UMA_HISTOGRAM_TIMER("Privacy.DIPS.Database.Operation.RemoveRowsTime");
-
   const std::string site_list =
       base::JoinString(std::vector<std::string_view>(sites.size(), "?"), ",");
 
@@ -717,9 +649,6 @@ bool BtmDatabase::ClearTimestamps(const base::Time& delete_begin,
   if (!CheckDBInit()) {
     return false;
   }
-
-  SCOPED_UMA_HISTOGRAM_TIMER(
-      "Privacy.DIPS.Database.Operation.ClearTimestampsTime");
 
   ClearExpiredRows();
 

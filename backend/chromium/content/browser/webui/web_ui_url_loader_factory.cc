@@ -15,7 +15,6 @@
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/memory/ref_counted_memory.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/string_view_util.h"
 #include "base/task/single_thread_task_runner.h"
@@ -89,9 +88,6 @@ void ReadData(
                        std::move(requested_range), bytes)) {
     return;
   }
-
-  UMA_HISTOGRAM_TIMES("WebUI.WebUIURLLoaderFactory.URLRequestLoadTime",
-                      url_request_elapsed_timer.Elapsed());
 }
 
 void DataAvailable(

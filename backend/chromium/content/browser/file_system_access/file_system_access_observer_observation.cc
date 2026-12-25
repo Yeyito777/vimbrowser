@@ -11,7 +11,6 @@
 
 #include "base/files/file_path.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "build/buildflag.h"
 #include "content/browser/file_system_access/file_system_access_change_source.h"
 #include "content/browser/file_system_access/file_system_access_directory_handle_impl.h"
@@ -466,8 +465,6 @@ void FileSystemAccessObserverObservation::OnPermissionStatusChanged() {
 
 void FileSystemAccessObserverObservation::RecordCallbackCountUMA() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::UmaHistogramCounts1000(
-      "Storage.FileSystemAccess.ObservationCallbackRate", callback_count_);
   callback_count_ = 0;
 }
 

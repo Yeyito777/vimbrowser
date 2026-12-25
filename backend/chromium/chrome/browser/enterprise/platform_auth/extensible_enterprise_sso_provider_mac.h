@@ -31,7 +31,6 @@ class ExtensibleEnterpriseSSOProvider : public PlatformAuthProvider {
     std::string host;
     base::Time start_time;
     base::Time end_time;
-    bool url_is_supported = false;
     bool success = false;
   };
 

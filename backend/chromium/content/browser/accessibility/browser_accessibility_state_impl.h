@@ -10,7 +10,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "content/browser/accessibility/scoped_mode_collection.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/browser_accessibility_state.h"
@@ -153,13 +152,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // True if activation of accessibility from interactions with the platform's
   // accessibility integration is enabled.
   bool activation_from_platform_enabled_ = true;
-
-  // Timer used to track the time between start-up and engine first-use.
-  base::ElapsedTimer first_use_timer_;
-
-  // Counter used to track the number of page navigations between start-up
-  // and engine first-use.
-  uint32_t num_page_navs_before_first_use_ = 0;
 
   base::RepeatingCallbackList<void(const FocusedNodeDetails&)>
       focus_changed_callbacks_;

@@ -17,8 +17,6 @@
 #include "base/i18n/case_conversion.h"
 #include "base/i18n/string_search.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/user_metrics.h"
-#include "base/metrics/user_metrics_action.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
@@ -180,8 +178,6 @@ void CloneBookmarkNode(BookmarkModel* model,
     CloneBookmarkNodeImpl(model, elements[i], parent, index_to_add_at + i,
                           reset_node_times);
   }
-
-  metrics::RecordCloneBookmarkNode(elements.size());
 }
 
 std::vector<const BookmarkNode*> GetMostRecentlyModifiedUserFolders(
@@ -492,8 +488,6 @@ const BookmarkNode* AddIfNotBookmarked(BookmarkModel* model,
   if (IsBookmarkedByUser(model, url)) {
     return nullptr;
   }
-
-  base::RecordAction(base::UserMetricsAction("BookmarkAdded"));
 
   const BookmarkNode* parent_to_use = GetParentForNewNodes(model, url);
   return model->AddNewURL(parent_to_use, parent_to_use->children().size(),

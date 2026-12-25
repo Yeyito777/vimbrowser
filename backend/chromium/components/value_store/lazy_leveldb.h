@@ -11,7 +11,6 @@
 
 #include "base/files/file_path.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_base.h"
 #include "base/values.h"
 #include "components/value_store/value_store.h"
 #include "third_party/leveldatabase/env_chromium.h"
@@ -70,7 +69,7 @@ class LazyLevelDb {
   ValueStore::Status EnsureDbIsOpen();
 
   std::string_view open_histogram_name() const {
-    return open_histogram_->histogram_name();
+    return dump_name_;
   }
 
   leveldb::DB* db() { return db_.get(); }
@@ -94,7 +93,7 @@ class LazyLevelDb {
   // unbounded attempts to open a bad/unrecoverable database.
   bool db_unrecoverable_ = false;
   // Used for UMA logging.
-  raw_ptr<base::HistogramBase> open_histogram_ = nullptr;
+  const std::string dump_name_;
 };
 
 }  // namespace value_store

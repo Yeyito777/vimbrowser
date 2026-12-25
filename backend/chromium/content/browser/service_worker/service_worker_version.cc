@@ -20,10 +20,7 @@
 #include "base/location.h"
 #include "base/memory/ref_counted.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_view_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/single_thread_task_runner.h"
@@ -171,18 +168,6 @@ void DidNavigateClient(
     error_msg.emplace("Cannot navigate to URL: " + url.spec());
   }
   std::move(callback).Run(success, std::move(client), error_msg);
-}
-
-const char* FetchHandlerTypeToSuffix(
-    ServiceWorkerVersion::FetchHandlerType type) {
-  switch (type) {
-    case ServiceWorkerVersion::FetchHandlerType::kNoHandler:
-      return "_NO_HANDLER";
-    case ServiceWorkerVersion::FetchHandlerType::kNotSkippable:
-      return "_NOT_SKIPPABLE";
-    case ServiceWorkerVersion::FetchHandlerType::kEmptyFetchHandler:
-      return "_EMPTY_FETCH_HANDLER";
-  }
 }
 
 storage::mojom::CacheStorageControl* GetCacheStorageControl(
@@ -1310,14 +1295,6 @@ void ServiceWorkerVersion::OnStarted(
           // Ignore errors; bumping the update fetch handler type is
           // just best-effort.
           base::DoNothing());
-      base::UmaHistogramEnumeration(
-          "ServiceWorker.OnStarted.UpdatedFetchHandlerType",
-          new_fetch_handler_type);
-      base::UmaHistogramEnumeration(
-          base::StrCat(
-              {"ServiceWorker.OnStarted.UpdatedFetchHandlerTypeBySourceType",
-               FetchHandlerTypeToSuffix(*fetch_handler_type_)}),
-          new_fetch_handler_type);
     }
     if (!fetch_handler_type_) {
       // When the new service worker starts, the fetch handler type is unknown
@@ -2478,8 +2455,6 @@ void ServiceWorkerVersion::RecordStartWorkerResult(
   message.append(".");
   OnReportException(base::UTF8ToUTF16(message), -1, -1, GURL());
   DVLOG(1) << message;
-  UMA_HISTOGRAM_ENUMERATION("ServiceWorker.StartWorker.TimeoutPhase", phase,
-                            EmbeddedWorkerInstance::STARTING_PHASE_MAX_VALUE);
 }
 
 bool ServiceWorkerVersion::MaybeTimeoutRequest(
@@ -2556,10 +2531,6 @@ ServiceWorkerVersion::DeduceStartWorkerFailureReason(
   }
 
   return default_code;
-}
-
-net::Error ServiceWorkerVersion::GetMainScriptNetError() {
-  return net::Error(script_cache_map()->main_script_net_error());
 }
 
 void ServiceWorkerVersion::MarkIfStale() {

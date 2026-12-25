@@ -251,7 +251,6 @@ class BLINK_COMMON_EXPORT ThrottlingURLLoader
     DEFERRED_REDIRECT,
     DEFERRED_RESPONSE,
   };
-  const char* GetStageNameForHistogram(DeferredStage stage);
 
   DeferredStage deferred_stage_ = DEFERRED_NONE;
   bool loader_completed_ = false;

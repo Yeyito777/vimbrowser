@@ -15,7 +15,6 @@
 #include "base/feature_list.h"
 #include "base/logging.h"
 #include "base/mac/mac_util.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/resources/shared_image_format.h"
 #include "ui/gfx/color_space.h"
@@ -186,7 +185,6 @@ ScopedIOSurface CreateIOSurface(const gfx::Size& size,
                                 bool should_clear,
                                 bool override_rgba_to_bgra) {
   TRACE_EVENT0("ui", "CreateIOSurface");
-  base::TimeTicks start_time = base::TimeTicks::Now();
 
   base::apple::ScopedCFTypeRef<CFMutableDictionaryRef> properties(
       CFDictionaryCreateMutable(kCFAllocatorDefault, 0,
@@ -280,10 +278,6 @@ ScopedIOSurface CreateIOSurface(const gfx::Size& size,
   // Ensure that all IOSurfaces start as sRGB.
   IOSurfaceSetValue(io_surface.get(), CFSTR("IOSurfaceColorSpace"),
                     kCGColorSpaceSRGB);
-
-  UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-      "GPU.IOSurface.CreationTimeUs", base::TimeTicks::Now() - start_time,
-      base::Microseconds(1), base::Milliseconds(50), /*bucket_count=*/100);
 
   return io_surface;
 }

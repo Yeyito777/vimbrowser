@@ -14,9 +14,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/observer_list.h"
@@ -686,11 +683,6 @@ void MainThreadSchedulerImpl::OnIPCTaskPostedWhileInAllPagesBackForwardCache(
         base::TaskAnnotator::ScopedSetIpcHash::MD5HashMetricName(
             ipc_interface_name));
   }
-
-  base::UmaHistogramSparse(
-      "BackForwardCache.Experimental.UnexpectedIPCMessagePostedToCachedFrame."
-      "MethodHash",
-      static_cast<int32_t>(ipc_hash));
 }
 
 void MainThreadSchedulerImpl::
@@ -1291,13 +1283,6 @@ void MainThreadSchedulerImpl::UpdatePolicyLocked(UpdateType update_type) {
                  UseCase::kDiscreteInputResponse &&
              previous_use_case == UseCase::kDiscreteInputResponse) {
     CHECK(!main_thread_only().discrete_input_response_start_time.is_null());
-    // When this UseCase changes due to rendering (common case), it's changed at
-    // the end of the rendering task, so only count the time up to the start of
-    // the task to exclude rendering time.
-    UMA_HISTOGRAM_TIMES(
-        "RendererScheduler.DiscreteInputResponseDuration",
-        main_thread_only().current_task_start_time -
-            main_thread_only().discrete_input_response_start_time);
     main_thread_only().discrete_input_response_start_time = base::TimeTicks();
   }
 
@@ -2021,11 +2006,6 @@ void MainThreadSchedulerImpl::OnTaskCompleted(
   DCHECK(!queue ||
          main_thread_only().running_queues.top().get() == queue.get());
   main_thread_only().running_queues.pop();
-
-  // Note: Thread time is already subsampled in sequence manager by a factor of
-  // |kTaskSamplingRateForRecordingCPUTime|. So renderer main can piggy back on
-  // that subsampling to record histograms without fear of oversampling.
-  task_timing->RecordUmaOnCpuMetrics("RendererScheduler.RendererMain");
 
   if (helper_.IsInNestedRunloop())
     return;

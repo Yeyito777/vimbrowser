@@ -11,9 +11,6 @@
 #include "base/compiler_specific.h"
 #include "base/files/file_path.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/user_metrics.h"
-#include "base/metrics/user_metrics_action.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/task/sequenced_task_runner.h"
@@ -154,9 +151,6 @@ void OffTheRecordProfileImpl::Init() {
   key_->SetProtoDatabaseProvider(
       GetDefaultStoragePartition()->GetProtoDatabaseProvider());
 
-  if (IsIncognitoProfile())
-    base::RecordAction(base::UserMetricsAction("IncognitoMode_Started"));
-
 }
 
 OffTheRecordProfileImpl::~OffTheRecordProfileImpl() {
@@ -177,16 +171,6 @@ OffTheRecordProfileImpl::~OffTheRecordProfileImpl() {
   // This must be called before ProfileIOData::ShutdownOnUIThread but after
   // other profile-related destroy notifications are dispatched.
   ShutdownStoragePartitions();
-
-  // Store incognito lifetime and navigations count histogram.
-  if (IsIncognitoProfile()) {
-    auto duration = base::Time::Now() - start_time_;
-    base::UmaHistogramCustomCounts("Profile.Incognito.Lifetime",
-                                   duration.InMinutes(), 1,
-                                   base::Days(28).InMinutes(), 100);
-
-    base::RecordAction(base::UserMetricsAction("IncognitoMode_Ended"));
-  }
 }
 
 void OffTheRecordProfileImpl::TrackZoomLevelsFromParent() {

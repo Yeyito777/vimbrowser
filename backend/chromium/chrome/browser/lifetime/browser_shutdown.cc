@@ -14,7 +14,6 @@
 #include "base/clang_profiling_buildflags.h"
 #include "base/command_line.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "base/task/thread_pool.h"
 #include "base/threading/scoped_blocking_call.h"
@@ -125,43 +124,6 @@ bool ShutdownPreThreadsStop() {
   g_browser_process->local_state()->CommitPendingWrite();
 
   return restart_last_session;
-}
-
-void RecordShutdownMetrics() {
-  base::UmaHistogramEnumeration("Shutdown.ShutdownType2", g_shutdown_type);
-
-  const char* time_metric_name = nullptr;
-  switch (g_shutdown_type) {
-    case ShutdownType::kNotValid:
-      time_metric_name = "Shutdown.NotValid.Time2";
-      break;
-
-    case ShutdownType::kSilentExit:
-      time_metric_name = "Shutdown.SilentExit.Time2";
-      break;
-
-    case ShutdownType::kWindowClose:
-      time_metric_name = "Shutdown.WindowClose.Time2";
-      break;
-
-    case ShutdownType::kBrowserExit:
-      time_metric_name = "Shutdown.BrowserExit.Time2";
-      break;
-
-    case ShutdownType::kEndSession:
-      time_metric_name = "Shutdown.EndSession.Time2";
-      break;
-
-    case ShutdownType::kOtherExit:
-      time_metric_name = "Shutdown.OtherExit.Time2";
-      break;
-  }
-  DCHECK(time_metric_name);
-
-  if (g_shutdown_started) {
-    base::TimeDelta shutdown_delta = base::Time::Now() - *g_shutdown_started;
-    base::UmaHistogramMediumTimes(time_metric_name, shutdown_delta);
-  }
 }
 
 bool RecordShutdownInfoPrefs() {

@@ -107,8 +107,6 @@ void SignedExchangePrefetchHandler::OnUploadProgress(
 
 void SignedExchangePrefetchHandler::OnTransferSizeUpdated(
     int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kSignedExchangePrefetchHandler);
   NOTREACHED();
 }
 

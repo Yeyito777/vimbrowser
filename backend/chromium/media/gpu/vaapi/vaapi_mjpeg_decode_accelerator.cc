@@ -21,7 +21,6 @@
 #include "base/memory/page_size.h"
 #include "base/memory/shared_memory_mapping.h"
 #include "base/memory/unsafe_shared_memory_region.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/checked_math.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/bind_post_task.h"
@@ -46,14 +45,6 @@
 namespace media {
 
 namespace {
-
-void ReportToVAJDAResponseToClientUMA(
-    chromeos_camera::MjpegDecodeAccelerator::Error response) {
-  UMA_HISTOGRAM_ENUMERATION(
-      "Media.VAJDA.ResponseToClient", response,
-      chromeos_camera::MjpegDecodeAccelerator::Error::MJDA_ERROR_CODE_MAX + 1);
-}
-
 chromeos_camera::MjpegDecodeAccelerator::Error VaapiJpegDecodeStatusToError(
     VaapiImageDecodeStatus status) {
   switch (status) {
@@ -167,9 +158,7 @@ void VaapiMjpegDecodeAccelerator::Decoder::Initialize(
     chromeos_camera::MjpegDecodeAccelerator::InitCB init_cb) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(decoder_sequence_checker_);
   decoder_ = std::make_unique<media::VaapiJpegDecoder>();
-  if (!decoder_->Initialize(base::BindRepeating(
-          &ReportVaapiErrorToUMA,
-          "Media.VaapiMjpegDecodeAccelerator.VAAPIError"))) {
+  if (!decoder_->Initialize()) {
     VLOGF(1) << "Failed initializing |decoder_|";
     std::move(init_cb).Run(false);
     return;
@@ -177,10 +166,7 @@ void VaapiMjpegDecodeAccelerator::Decoder::Initialize(
 
   vpp_vaapi_wrapper_ =
       VaapiWrapper::Create(
-          VaapiWrapper::kVideoProcess, VAProfileNone,
-          base::BindRepeating(
-              &ReportVaapiErrorToUMA,
-              "Media.VaapiMjpegDecodeAccelerator.Vpp.VAAPIError"))
+          VaapiWrapper::kVideoProcess, VAProfileNone)
           .value_or(nullptr);
   if (!vpp_vaapi_wrapper_) {
     VLOGF(1) << "Failed initializing VAAPI for VPP";
@@ -534,15 +520,12 @@ void VaapiMjpegDecodeAccelerator::NotifyError(int32_t task_id, Error error) {
   // |error| shouldn't be NO_ERRORS because successful decodes should be handled
   // by VideoFrameReady().
   DCHECK_NE(chromeos_camera::MjpegDecodeAccelerator::Error::NO_ERRORS, error);
-  ReportToVAJDAResponseToClientUMA(error);
   DCHECK(client_);
   client_->NotifyError(task_id, error);
 }
 
 void VaapiMjpegDecodeAccelerator::VideoFrameReady(int32_t task_id) {
   DCHECK(io_task_runner_->BelongsToCurrentThread());
-  ReportToVAJDAResponseToClientUMA(
-      chromeos_camera::MjpegDecodeAccelerator::Error::NO_ERRORS);
   client_->VideoFrameReady(task_id);
 }
 

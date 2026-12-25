@@ -23,7 +23,6 @@ CompositorThread::~CompositorThread() {
 void CompositorThread::InitializeThreadName() {
   DCHECK(GetTaskRunner()->RunsTasksInCurrentSequence());
 
-  mojo::InterfaceEndpointClient::SetThreadNameSuffixForMetrics("Compositor");
 }
 
 std::unique_ptr<NonMainThreadSchedulerBase>

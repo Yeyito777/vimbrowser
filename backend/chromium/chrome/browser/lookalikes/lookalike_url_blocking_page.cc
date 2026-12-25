@@ -39,9 +39,6 @@ LookalikeUrlBlockingPage::LookalikeUrlBlockingPage(
           std::move(controller_client)),
       safe_url_(safe_url),
       is_signed_exchange_(is_signed_exchange) {
-  controller()->metrics_helper()->RecordUserDecision(MetricsHelper::SHOW);
-  controller()->metrics_helper()->RecordUserInteraction(
-      MetricsHelper::TOTAL_VISITS);
 }
 
 LookalikeUrlBlockingPage::~LookalikeUrlBlockingPage() = default;
@@ -78,8 +75,6 @@ void LookalikeUrlBlockingPage::CommandReceived(const std::string& command) {
 
   switch (cmd) {
     case security_interstitials::CMD_DONT_PROCEED:
-      controller()->metrics_helper()->RecordUserDecision(
-          MetricsHelper::DONT_PROCEED);
       // If the interstitial doesn't have a suggested URL (e.g. punycode
       // interstitial), simply open the new tab page.
       if (!safe_url_.is_valid()) {
@@ -89,8 +84,6 @@ void LookalikeUrlBlockingPage::CommandReceived(const std::string& command) {
       }
       break;
     case security_interstitials::CMD_PROCEED:
-      controller()->metrics_helper()->RecordUserDecision(
-          MetricsHelper::PROCEED);
       controller()->Proceed();
       break;
     case security_interstitials::CMD_DO_REPORT:

@@ -7,7 +7,6 @@
 #include <algorithm>
 
 #include "base/compiler_specific.h"
-#include "base/metrics/histogram_functions.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/renderer/core/dom/dom_exception.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
@@ -95,7 +94,6 @@ void IDBRequestLoader::StartNextValue() {
 #endif  // DCHECK_IS_ON()
   loader_ = MakeGarbageCollected<FileReaderLoader>(
       this, execution_context_->GetTaskRunner(TaskType::kDatabaseAccess));
-  start_loading_time_ = base::TimeTicks::Now();
   loader_->Start(unwrapper.WrapperBlobHandle());
 }
 
@@ -122,8 +120,6 @@ void IDBRequestLoader::DidFinishLoading() {
   file_reader_loading_ = false;
 #endif  // DCHECK_IS_ON()
 
-  base::UmaHistogramTimes("IndexedDB.WrappedBlobLoadTime",
-                          base::TimeTicks::Now() - start_loading_time_);
   IDBValueUnwrapper::Unwrap(std::move(wrapped_data_), **current_value_);
   UNSAFE_TODO(++current_value_);
 
@@ -148,7 +144,6 @@ void IDBRequestLoader::OnLoadComplete(FileErrorCode error_code) {
   DCHECK(started_);
   DCHECK(!canceled_);
 #endif  // DCHECK_IS_ON()
-  base::UmaHistogramEnumeration("IndexedDB.LargeValueReadResult", error_code);
   DOMException* exception = nullptr;
   // Translate the error code from the internal file read operation to an
   // appropriate `DOMException` for the IndexedDB operation.

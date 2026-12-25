@@ -10,7 +10,6 @@
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
@@ -416,21 +415,7 @@ void HlsManifestDemuxerEngine::InitAction(PipelineStatusCallback status_cb) {
 void HlsManifestDemuxerEngine::FinishInitialization(PipelineStatusCallback cb,
                                                     HlsDemuxerStatus status) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(media_sequence_checker_);
-  if (!status.is_ok()) {
-    base::UmaHistogramEnumeration("Media.HLS.InitializationError",
-                                  status.code());
-  }
   std::move(cb).Run(ConvertToPiplineStatus(std::move(status)));
-}
-
-void HlsManifestDemuxerEngine::RecordMidStreamError(HlsDemuxerStatus::Codes c) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(media_sequence_checker_);
-  base::UmaHistogramEnumeration("Media.HLS.PlaybackError", c);
-}
-
-void HlsManifestDemuxerEngine::RecordParserFailure(hls::ParseStatus::Codes c) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(media_sequence_checker_);
-  base::UmaHistogramSparse("Media.HLS.ParserError", static_cast<int>(c));
 }
 
 void HlsManifestDemuxerEngine::ForwardErrorToHost(PipelineStatus status) {
@@ -444,7 +429,6 @@ void HlsManifestDemuxerEngine::ForwardErrorToHost(PipelineStatus status) {
 void HlsManifestDemuxerEngine::Quit(HlsDemuxerStatus status) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(media_sequence_checker_);
   CHECK(!status.is_ok());
-  RecordMidStreamError(status.code());
   ForwardErrorToHost(ConvertToPiplineStatus(std::move(status)));
 }
 
@@ -561,7 +545,6 @@ void HlsManifestDemuxerEngine::UpdateMediaPlaylistForRole(
   auto maybe_info = hls::Playlist::IdentifyPlaylist(stream->AsString());
   if (!maybe_info.has_value()) {
     auto error = std::move(maybe_info).error();
-    RecordParserFailure(error.code());
     std::move(cb).Run({HlsDemuxerStatus::Codes::kInvalidManifest,
                        std::move(error).AddHere()});
     return;
@@ -576,7 +559,6 @@ void HlsManifestDemuxerEngine::UpdateMediaPlaylistForRole(
       stream->AsString(), std::move(uri), (*maybe_info).version);
   if (!maybe_playlist.has_value()) {
     auto error = std::move(maybe_playlist).error();
-    RecordParserFailure(error.code());
     std::move(cb).Run({HlsDemuxerStatus::Codes::kInvalidManifest,
                        std::move(error).AddHere()});
     return;
@@ -693,7 +675,6 @@ void HlsManifestDemuxerEngine::ParsePlaylist(
   auto m_info = hls::Playlist::IdentifyPlaylist(stream->AsString());
   if (!m_info.has_value()) {
     auto error = std::move(m_info).error();
-    RecordParserFailure(error.code());
     std::move(parse_complete_cb)
         .Run({HlsDemuxerStatus::Codes::kInvalidManifest,
               std::move(error).AddHere()});
@@ -711,7 +692,6 @@ void HlsManifestDemuxerEngine::ParsePlaylist(
           stream->AsString(), parse_info.uri, (*m_info).version);
       if (!playlist.has_value()) {
         auto error = std::move(playlist).error();
-        RecordParserFailure(error.code());
         std::move(parse_complete_cb)
             .Run({HlsDemuxerStatus::Codes::kInvalidManifest,
                   std::move(error).AddHere()});
@@ -730,7 +710,6 @@ void HlsManifestDemuxerEngine::ParsePlaylist(
           stream->AsString(), parse_info.uri, (*m_info).version);
       if (!playlist.has_value()) {
         auto error = std::move(playlist).error();
-        RecordParserFailure(error.code());
         std::move(parse_complete_cb)
             .Run({HlsDemuxerStatus::Codes::kInvalidManifest,
                   std::move(error).AddHere()});

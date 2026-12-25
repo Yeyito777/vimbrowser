@@ -7,7 +7,6 @@
 #include "base/check_op.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "net/disk_cache/simple/simple_histogram_macros.h"
 
 namespace disk_cache {
 

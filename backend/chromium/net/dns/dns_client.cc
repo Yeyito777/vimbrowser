@@ -14,8 +14,6 @@
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/rand_util.h"
 #include "base/values.h"
@@ -41,33 +39,7 @@ namespace net {
 
 namespace {
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// LINT.IfChange(FallbackFromSecureTransactionPreferredReason)
-enum class FallbackFromSecureTransactionPreferredReason {
-  kFallbackNotPreferred = 0,
-  kFallbackPreferredCannotUseSecureDns = 1,
-  kFallbackPreferredCanaryDomainCheckPending = 2,
-  kFallbackPreferredCanaryDomainCheckNegative = 3,
-  kFallbackPreferredNoAvailableDohServers = 4,
-  kMaxValue = kFallbackPreferredNoAvailableDohServers,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:FallbackFromSecureTransactionPreferredReason)
-
-DnsConfigLocalNameserverState GetDnsConfigLocalNameserverState(
-    bool has_loopback_nameserver,
-    bool has_local_non_loopback_nameserver) {
-  if (has_loopback_nameserver && has_local_non_loopback_nameserver) {
-    return DnsConfigLocalNameserverState::kLoopbackAndNonLoopback;
-  }
-  if (has_loopback_nameserver) {
-    return DnsConfigLocalNameserverState::kOnlyLoopback;
-  }
-  if (has_local_non_loopback_nameserver) {
-    return DnsConfigLocalNameserverState::kOnlyNonLoopbackLocal;
-  }
-  return DnsConfigLocalNameserverState::kNoLocal;
-}
 
 bool IsEqual(const std::optional<DnsConfig>& c1, const DnsConfig* c2) {
   if (!c1.has_value() && c2 == nullptr)
@@ -86,41 +58,14 @@ void UpdateConfigForDohUpgrade(DnsConfig* config) {
   if (!config->unhandled_options && !has_doh_servers &&
       config->allow_dns_over_https_upgrade &&
       config->secure_dns_mode == SecureDnsMode::kAutomatic) {
-    bool all_local = true;
     for (const auto& server : config->nameservers) {
       if (server.address().IsPubliclyRoutable()) {
-        all_local = false;
         break;
       }
     }
-    UMA_HISTOGRAM_BOOLEAN("Net.DNS.UpgradeConfig.HasPublicInsecureNameserver",
-                          !all_local);
     config->doh_config = DnsOverHttpsConfig(
         GetDohUpgradeServersFromNameservers(config->nameservers));
     has_doh_servers = !config->doh_config.servers().empty();
-    if (!has_doh_servers) {
-      bool has_loopback_nameserver = false;
-      bool has_local_non_loopback_nameserver = false;
-      for (const auto& server : config->nameservers) {
-        if (server.address().IsLoopback()) {
-          has_loopback_nameserver = true;
-        } else if (!server.address().IsPubliclyRoutable()) {
-          has_local_non_loopback_nameserver = true;
-        }
-      }
-
-      UMA_HISTOGRAM_ENUMERATION(
-          "Net.DNS.UpgradeConfigFailed.LocalNameserverState",
-          GetDnsConfigLocalNameserverState(
-              has_loopback_nameserver, has_local_non_loopback_nameserver));
-    }
-    UMA_HISTOGRAM_BOOLEAN("Net.DNS.UpgradeConfig.InsecureUpgradeSucceeded",
-                          has_doh_servers);
-  } else {
-    UMA_HISTOGRAM_BOOLEAN("Net.DNS.UpgradeConfig.Ineligible.DohSpecified",
-                          has_doh_servers);
-    UMA_HISTOGRAM_BOOLEAN("Net.DNS.UpgradeConfig.Ineligible.UnhandledOptions",
-                          config->unhandled_options);
   }
 }
 
@@ -159,18 +104,9 @@ class DnsClientImpl : public DnsClient {
     can_query_additional_types_via_insecure_ = additional_types_enabled;
   }
 
-  void RecordFallbackFromSecureTransactionPreferred(
-      FallbackFromSecureTransactionPreferredReason reason) const {
-    base::UmaHistogramEnumeration(
-        "Net.DNS.FallbackFromSecureTransactionPreferred", reason);
-  }
-
   bool FallbackFromSecureTransactionPreferred(
       ResolveContext* context) const override {
     if (!CanUseSecureDnsTransactions()) {
-      RecordFallbackFromSecureTransactionPreferred(
-          FallbackFromSecureTransactionPreferredReason::
-              kFallbackPreferredCannotUseSecureDns);
       return true;
     }
 
@@ -179,14 +115,9 @@ class DnsClientImpl : public DnsClient {
     // Fall back to insecure DNS if there are no available DoH
     // servers.
     if (context->NumAvailableDohServers(session_.get()) == 0) {
-      RecordFallbackFromSecureTransactionPreferred(
-          FallbackFromSecureTransactionPreferredReason::
-              kFallbackPreferredNoAvailableDohServers);
       return true;
     }
 
-    RecordFallbackFromSecureTransactionPreferred(
-        FallbackFromSecureTransactionPreferredReason::kFallbackNotPreferred);
     return false;
   }
 

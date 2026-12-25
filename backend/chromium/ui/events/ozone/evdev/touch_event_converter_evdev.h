@@ -95,20 +95,6 @@ class COMPONENT_EXPORT(EVDEV) TouchEventConverterEvdev
 
   std::ostream& DescribeForLog(std::ostream& os) const override;
 
-  static const char kHoldCountAtReleaseEventName[];
-  static const char kHoldCountAtCancelEventName[];
-  static const char kPalmFilterTimerEventName[];
-  static const char kPalmTouchCountEventName[];
-  static const char kRepeatedTouchCountEventName[];
-  static const char kTouchGapAfterStylusEventName[];
-  static const char kTouchGapBeforeStylusEventName[];
-  static const char kTouchTypeAfterStylusEventName[];
-  static const char kTouchTypeBeforeStylusEventName[];
-  static const char kTouchSessionCountEventName[];
-  static const char kTouchSessionLengthEventName[];
-  static const char kStylusSessionCountEventName[];
-  static const char kStylusSessionLengthEventName[];
-
  private:
   struct CancelledTouch {
     const base::TimeTicks cancel_timestamp;
@@ -302,9 +288,6 @@ class COMPONENT_EXPORT(EVDEV) TouchEventConverterEvdev
 
   // The start time of a touch session.
   std::optional<base::TimeTicks> session_start_time_;
-
-  // Whether the last touch was detected as palm.
-  bool last_touch_is_palm_ = false;
 
   // Stores recently-canceled touches, which are used to detect repeated
   // touches.

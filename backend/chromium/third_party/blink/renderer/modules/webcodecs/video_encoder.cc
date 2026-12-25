@@ -12,7 +12,6 @@
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "base/numerics/clamped_math.h"
 #include "base/task/single_thread_task_runner.h"
@@ -828,9 +827,6 @@ void VideoEncoder::ContinueConfigureWithGpuFactories(
       self->ReportError(
           error_message.c_str(), std::move(status),
           /*is_error_message_from_software_codec=*/!is_platform_encoder);
-    } else {
-      base::UmaHistogramEnumeration("Blink.WebCodecs.VideoEncoder.Codec",
-                                    codec);
     }
     req->EndTracing();
 

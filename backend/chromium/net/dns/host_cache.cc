@@ -22,10 +22,7 @@
 #include "base/check_op.h"
 #include "base/functional/bind.h"
 #include "base/metrics/field_trial.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/time/default_tick_clock.h"
 #include "base/trace_event/trace_event.h"
@@ -125,15 +122,6 @@ const std::string& GetHostname(
 
   DCHECK(IsValidHostname(*hostname));
   return *hostname;
-}
-
-const std::string GetHistogramName(std::string_view histogram_name,
-                                   const HostCache::Key& key) {
-  constexpr std::string_view kHistogramPrefix = "Net.DNS.HostCache.";
-
-  return base::StrCat(
-      {kHistogramPrefix, histogram_name,
-       IsGoogleHostWithAlpnH3(GetHostname(key.host)) ? ".GoogleHost" : ""});
 }
 
 }  // namespace
@@ -562,7 +550,6 @@ HostCache::HostCache(size_t max_entries)
 
 HostCache::~HostCache() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  RecordEraseAll(EraseReason::kEraseDestruct, tick_clock_->NowTicks());
 }
 
 const std::pair<const HostCache::Key, HostCache::Entry>*
@@ -573,16 +560,13 @@ HostCache::Lookup(const Key& key, base::TimeTicks now, bool ignore_secure) {
 
   auto* result = LookupInternalIgnoringFields(key, now, ignore_secure);
   if (!result) {
-    RecordLookup(LookupOutcome::kLookupMissAbsent, key);
     return nullptr;
   }
 
   if (result->second.IsStale(now, network_changes_)) {
-    RecordLookup(LookupOutcome::kLookupMissStale, result->first);
     return nullptr;
   }
 
-  RecordLookup(LookupOutcome::kLookupHitValid, result->first);
   return result;
 }
 
@@ -673,7 +657,6 @@ void HostCache::Invalidate() {
 
 void HostCache::clear() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  RecordEraseAll(EraseReason::kEraseClear, tick_clock_->NowTicks());
 
   entries_.clear();
 }
@@ -687,12 +670,10 @@ void HostCache::ClearForHosts(
     return;
   }
 
-  base::TimeTicks now = tick_clock_->NowTicks();
   for (auto it = entries_.begin(); it != entries_.end();) {
     auto next_it = std::next(it);
 
     if (host_filter.Run(GetHostname(it->first.host))) {
-      RecordErase(EraseReason::kEraseClear, now, it->first, it->second);
       entries_.erase(it);
     }
 
@@ -755,38 +736,7 @@ void HostCache::EvictOneEntry(base::TimeTicks now) {
     }
   }
 
-  RecordErase(EraseReason::kEraseEvict, now, oldest_it->first,
-              oldest_it->second);
   entries_.erase(oldest_it);
-}
-
-void HostCache::RecordLookup(LookupOutcome outcome, const Key& key) {
-  base::UmaHistogramEnumeration(GetHistogramName("Lookup", key), outcome);
-}
-
-void HostCache::RecordErase(EraseReason reason,
-                            base::TimeTicks now,
-                            const Key& key,
-                            const Entry& entry) {
-  HostCache::EntryStaleness stale;
-  entry.GetStaleness(now, network_changes_, &stale);
-  base::UmaHistogramEnumeration(GetHistogramName("Erase", key), reason);
-  if (stale.is_stale()) {
-    base::UmaHistogramLongTimes(GetHistogramName("EraseStale.ExpiredBy", key),
-                                stale.expired_by);
-    base::UmaHistogramCounts1000(
-        GetHistogramName("EraseStale.NetworkChanges", key),
-        stale.network_changes);
-  } else {
-    base::UmaHistogramLongTimes(GetHistogramName("EraseValid.ValidFor", key),
-                                -stale.expired_by);
-  }
-}
-
-void HostCache::RecordEraseAll(EraseReason reason, base::TimeTicks now) {
-  for (const auto& it : entries_) {
-    RecordErase(reason, now, it.first, it.second);
-  }
 }
 
 }  // namespace net

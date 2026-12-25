@@ -6,7 +6,6 @@
 
 #include <utility>
 
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "media/audio/audio_device_description.h"
 #include "media/mojo/mojom/audio_output_stream.mojom-blink.h"
@@ -213,12 +212,6 @@ void MojoAudioOutputIPC::ReceivedDeviceAuthorization(
     const String& device_id) const {
   DCHECK(io_task_runner_->RunsTasksInCurrentSequence());
   DCHECK(delegate_);
-
-  // Times over 15 s should be very rare, so we don't lose interesting data by
-  // making it the upper limit.
-  UMA_HISTOGRAM_CUSTOM_TIMES("Media.Audio.Render.OutputDeviceAuthorizationTime",
-                             base::TimeTicks::Now() - auth_start_time,
-                             base::Milliseconds(1), base::Seconds(15), 100);
 
   delegate_->OnDeviceAuthorized(static_cast<media::OutputDeviceStatus>(status),
                                 params, device_id.Utf8());

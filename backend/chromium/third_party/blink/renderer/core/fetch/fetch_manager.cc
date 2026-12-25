@@ -13,7 +13,6 @@
 #include <utility>
 
 #include "base/check.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/strcat.h"
 #include "base/task/single_thread_task_runner.h"
@@ -169,15 +168,6 @@ enum class FetchLaterRendererMetricType {
   kActivatedOnEnteredBackForwardCache = 3,
   kMaxValue = kActivatedOnEnteredBackForwardCache,
 };
-
-void LogFetchLaterMetric(const FetchLaterRendererMetricType& type) {
-  base::UmaHistogramEnumeration("FetchLater.Renderer.Metrics", type);
-}
-
-void RecordBlobFetchNetErrorCode(int net_error_code) {
-  base::UmaHistogramSparse("Net.BlobFetch.ResponseNetErrorCode",
-                           net_error_code);
-}
 
 bool HasNonEmptyLocationHeader(const FetchHeaderList* headers) {
   String value;
@@ -646,12 +636,6 @@ bool FetchManager::Loader::WillFollowRedirect(
 void FetchManager::Loader::DidReceiveResponse(
     uint64_t,
     const ResourceResponse& response) {
-  // Record the blob fetch request status.
-  if (GetFetchRequestData() &&
-      GetFetchRequestData()->Url().ProtocolIs("blob")) {
-    RecordBlobFetchNetErrorCode(net::OK);
-  }
-
   // Verify that we're dealing with the URL we expect (which could be an
   // HTTPS-upgraded variant of `url_list_.back()`.
   DCHECK(
@@ -792,12 +776,6 @@ void FetchManager::Loader::DidFinishLoading(uint64_t) {
 
 void FetchManager::Loader::DidFail(uint64_t identifier,
                                    const ResourceError& error) {
-  // Record the failures for blob fetch request.
-  if (GetFetchRequestData() &&
-      GetFetchRequestData()->Url().ProtocolIs("blob")) {
-    RecordBlobFetchNetErrorCode(-error.ErrorCode());
-  }
-
   std::optional<base::UnguessableToken> issue_id;
   std::optional<String> issue_summary;
   if (const auto& cors_error_status = error.CorsErrorStatus()) {
@@ -1140,11 +1118,6 @@ void FetchLoaderBase::PerformHTTPFetch(ExceptionState& exception_state) {
             std::move(factory_clone));
   }
 
-  if (fetch_request_data_->Keepalive() && !request.IsFetchLaterAPI()) {
-    FetchUtils::LogFetchKeepAliveRequestMetric(
-        request.GetRequestContext(),
-        FetchUtils::FetchKeepAliveRequestState::kTotal);
-  }
   CreateLoader(std::move(request), resource_loader_options);
 }
 
@@ -1284,7 +1257,6 @@ class FetchLaterManager::DeferredLoader final
                this,
                &DeferredLoader::TimerFired),
         loader_(ec) {
-    base::UmaHistogramBoolean("FetchLater.Renderer.Total", true);
     // `timer_` is started in `CreateLoader()` so that it won't end before a
     // request is created.
   }
@@ -1313,7 +1285,6 @@ class FetchLaterManager::DeferredLoader final
     SetInvokeState(InvokeState::SENT);
     // 3. Fetch deferredRecord’s request.
     if (loader_) {
-      LogFetchLaterMetric(metric_type);
       loader_->SendNow();
     }
     // 4. Queue a global task on the deferred fetch task source with
@@ -1393,7 +1364,6 @@ class FetchLaterManager::DeferredLoader final
     // 10-2. Remove deferredRecord from request’s client’s fetch group’s
     // deferred fetch records.
     if (loader_) {
-      LogFetchLaterMetric(FetchLaterRendererMetricType::kAbortedByUser);
       loader_->Cancel();
     }
     NotifyFinished();

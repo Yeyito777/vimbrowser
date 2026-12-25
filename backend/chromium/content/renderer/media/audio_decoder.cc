@@ -12,7 +12,6 @@
 #include "base/containers/span_writer.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/to_string.h"
 #include "base/time/time.h"
@@ -36,13 +35,10 @@ namespace content {
 std::unique_ptr<blink::WebAudioBus> DecodeAudioFileData(
     base::span<const char> data) {
 #if BUILDFLAG(ENABLE_FFMPEG)
-  const base::TimeTicks start_time = base::TimeTicks::Now();
 
   InMemoryUrlProtocol url_protocol(base::as_byte_span(data), false);
   auto reader = std::make_unique<AudioFileReader>(&url_protocol);
   bool open_success = reader->Open();
-  base::UmaHistogramBoolean("Media.ContentAudioDecoder.CreateReaderSuccess",
-                            open_success);
   if (!open_success) {
     return nullptr;
   }
@@ -96,14 +92,6 @@ std::unique_ptr<blink::WebAudioBus> DecodeAudioFileData(
            << (reader->HasKnownDuration() ? reader->GetNumberOfFrames() : 0)
            << ", sample rate: " << sample_rate
            << ", number of channels: " << number_of_channels;
-
-  // NOTE: using the "medium timings" function to get better visibility into
-  // behavior in the [0, 3] minute range (although the distribution tail is
-  // likely to be cut off in this histogram scheme).
-  base::UmaHistogramMediumTimes("Media.ContentAudioDecoder.Duration", duration);
-  base::UmaHistogramTimes(
-      "Media.ContentAudioDecoder.DecodeTimePerFrame",
-      (base::TimeTicks::Now() - start_time) / number_of_frames);
 
   if (number_of_frames > 0) {
     return out;

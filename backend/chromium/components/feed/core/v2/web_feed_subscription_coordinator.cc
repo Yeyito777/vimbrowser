@@ -303,8 +303,6 @@ void WebFeedSubscriptionCoordinator::FollowWebFeedComplete(
   callback_result.request_status = result.request_status;
   callback_result.subscription_count = index_.SubscriptionCount();
   callback_result.change_reason = result.change_reason;
-  feed_stream_->GetMetricsReporter().OnFollowAttempt(followed_with_id,
-                                                     callback_result);
   std::move(callback).Run(std::move(callback_result));
 }
 
@@ -382,7 +380,6 @@ void WebFeedSubscriptionCoordinator::UnfollowWebFeedComplete(
   UnfollowWebFeedResult callback_result;
   callback_result.request_status = result.request_status;
   callback_result.subscription_count = index_.SubscriptionCount();
-  feed_stream_->GetMetricsReporter().OnUnfollowAttempt(callback_result);
   std::move(callback).Run(callback_result);
 }
 
@@ -724,8 +721,6 @@ void WebFeedSubscriptionCoordinator::FetchRecommendedWebFeedsComplete(
   feed::WebFeedSubscriptions::RefreshResult refresh_result;
   refresh_result.success = false;
   fetching_recommended_web_feeds_ = false;
-  feed_stream_->GetMetricsReporter().RefreshRecommendedWebFeedsAttempted(
-      result.status, result.recommended_web_feeds.size());
   if (result.status == WebFeedRefreshStatus::kSuccess) {
     refresh_result.success = true;
     model_->UpdateRecommendedFeeds(std::move(result.recommended_web_feeds));
@@ -760,7 +755,6 @@ void WebFeedSubscriptionCoordinator::FetchSubscribedWebFeedsIfStale(
       base::Time::Now() - index_.GetSubscribedFeedsUpdateTime();
   if (staleness > GetFeedConfig().subscribed_feeds_staleness_threshold ||
       staleness < -base::Hours(1)) {
-    fetching_subscribed_web_feeds_because_stale_ = true;
     auto callback_adaptor = [](base::OnceClosure callback, RefreshResult) {
       std::move(callback).Run();
     };
@@ -804,12 +798,7 @@ void WebFeedSubscriptionCoordinator::FetchSubscribedWebFeedsComplete(
     return;
   }
 
-  feed_stream_->GetMetricsReporter().RefreshSubscribedWebFeedsAttempted(
-      fetching_subscribed_web_feeds_because_stale_, result.status,
-      result.subscribed_web_feeds.size());
-
   DCHECK(model_);
-  fetching_subscribed_web_feeds_because_stale_ = false;
   fetching_subscribed_web_feeds_ = false;
 
   if (result.status == WebFeedRefreshStatus::kSuccess)
@@ -1009,7 +998,6 @@ void WebFeedSubscriptionCoordinator::QueryWebFeedComplete(
   callback_result.url = result.url;
   callback_result.title = result.title;
   callback_result.request_status = result.request_status;
-  feed_stream_->GetMetricsReporter().OnQueryAttempt(callback_result);
   std::move(callback).Run(std::move(callback_result));
 }
 

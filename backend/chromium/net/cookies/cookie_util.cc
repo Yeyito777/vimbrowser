@@ -18,8 +18,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_tokenizer.h"
@@ -347,13 +345,6 @@ constexpr CookiePrefixData kPrefixes[] = {
 };
 
 }  // namespace
-
-void FireStorageAccessHistogram(StorageAccessResult result) {
-  if (base::ShouldRecordSubsampledMetric(0.01)) {
-    UMA_HISTOGRAM_ENUMERATION("API.StorageAccess.AllowedRequests4.Subsampled",
-                              result);
-  }
-}
 
 bool DomainIsHostOnly(std::string_view domain_string) {
   return (domain_string.empty() || domain_string[0] != '.');

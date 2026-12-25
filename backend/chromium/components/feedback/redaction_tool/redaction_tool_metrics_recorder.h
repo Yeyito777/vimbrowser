@@ -12,19 +12,6 @@
 #include "components/feedback/redaction_tool/pii_types.h"
 
 namespace redaction {
-
-// These values are logged to UMA. Entries should not be renumbered and
-// numeric values should never be reused. Please keep in sync with
-// "CreditCardDetection" in //tools/metrics/histograms/enums.xml.
-enum class CreditCardDetection {
-  kRegexMatch = 1,
-  kTimestamp = 2,
-  kRepeatedChars = 3,
-  kDoesntValidate = 4,
-  kValidated = 5,
-  kMaxValue = kValidated,
-};
-
 // These values are logged to UMA. Entries should not be renumbered and
 // numeric values should never be reused. Please keep in sync with
 // "RedactionToolCaller" in //tools/metrics/histograms/enums.xml.
@@ -49,12 +36,6 @@ enum class RedactionToolCaller {
   kMaxValue = kFeedbackToolLogs,
 };
 
-inline constexpr char kPIIRedactedHistogram[] = "Feedback.RedactionTool";
-inline constexpr char kCreditCardRedactionHistogram[] =
-    "Feedback.RedactionTool.CreditCardMatch";
-inline constexpr char kRedactionToolCallerHistogram[] =
-    "Feedback.RedactionTool.Caller";
-
 // This class is the platform independent interface to record histograms using
 // the platform specific libraries.
 class RedactionToolMetricsRecorder {
@@ -67,21 +48,6 @@ class RedactionToolMetricsRecorder {
   RedactionToolMetricsRecorder& operator=(const RedactionToolMetricsRecorder&) =
       delete;
   virtual ~RedactionToolMetricsRecorder() = default;
-
-  // Record when a bit of PII of the type `pii_type` was redacted by the
-  // redaction tool.
-  virtual void RecordPIIRedactedHistogram(PIIType pii_type) = 0;
-
-  // Records the `step` that was reached when validating a series of numbers
-  // against credit card checks.
-  virtual void RecordCreditCardRedactionHistogram(CreditCardDetection step) = 0;
-
-  // Records the caller who initiated the call to the Redaction Tool.
-  virtual void RecordRedactionToolCallerHistogram(RedactionToolCaller step) = 0;
-
-  // Records the `time_spent` in milliseconds for redacting an input text.
-  virtual void RecordTimeSpentRedactingHistogram(
-      base::TimeDelta time_spent) = 0;
 
   // Returns the platform specific metric name used to measure how long it took
   // to redact the input.

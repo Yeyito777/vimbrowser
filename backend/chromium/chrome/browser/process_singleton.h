@@ -74,8 +74,6 @@ class ProcessSingleton {
     LAST_VALUE = LOCK_ERROR
   };
 
-  static constexpr int kNumNotifyResults = LAST_VALUE + 1;
-
   // Implement this callback to handle notifications from other processes. The
   // callback will receive the command line and directory with which the other
   // Chrome process was launched. Return true if the command line will be

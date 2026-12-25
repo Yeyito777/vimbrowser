@@ -9,8 +9,6 @@
 #include "base/containers/span.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "base/trace_event/process_memory_dump.h"
@@ -659,9 +657,6 @@ base::TimeDelta StorageAreaImpl::ComputeCommitDelay() const {
       std::max(default_commit_delay_,
                std::max(commit_rate_limiter_.ComputeDelayNeeded(elapsed_time),
                         data_rate_limiter_.ComputeDelayNeeded(elapsed_time)));
-  // TODO(mek): Rename histogram to match class name, or eliminate histogram
-  // entirely.
-  UMA_HISTOGRAM_LONG_TIMES("LevelDBWrapper.CommitDelay", delay);
   return delay;
 }
 

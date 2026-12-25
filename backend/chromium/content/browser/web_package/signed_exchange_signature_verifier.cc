@@ -11,7 +11,6 @@
 
 #include "base/containers/span.h"
 #include "base/format_macros.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/byte_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -52,7 +51,6 @@ constexpr uint8_t kMessageHeader[] =
     "HTTP Exchange 1 b3";
 
 constexpr base::TimeDelta kOneWeek = base::Days(7);
-constexpr base::TimeDelta kFourWeeks = base::Days(4 * 7);
 
 std::optional<crypto::SignatureVerifier::SignatureAlgorithm>
 GetSignatureAlgorithm(scoped_refptr<net::X509Certificate> cert,
@@ -219,23 +217,12 @@ SignedExchangeSignatureVerifier::Result VerifyTimestamps(
   // 4. "If the current time is before date or after expires, return
   // "invalid"."
   if (verification_time < creation_time) {
-    UMA_HISTOGRAM_CUSTOM_COUNTS(
-        "SignedExchange.SignatureVerificationError.NotYetValid",
-        (creation_time - verification_time).InSeconds(), 1,
-        kFourWeeks.InSeconds(), 50);
     return SignedExchangeSignatureVerifier::Result::kErrFutureDate;
   }
   if (expires_time < verification_time) {
-    UMA_HISTOGRAM_CUSTOM_COUNTS(
-        "SignedExchange.SignatureVerificationError.Expired",
-        (verification_time - expires_time).InSeconds(), 1,
-        kFourWeeks.InSeconds(), 50);
     return SignedExchangeSignatureVerifier::Result::kErrExpired;
   }
 
-  UMA_HISTOGRAM_CUSTOM_COUNTS("SignedExchange.TimeUntilExpiration",
-                              (expires_time - verification_time).InSeconds(), 1,
-                              kOneWeek.InSeconds(), 50);
   return SignedExchangeSignatureVerifier::Result::kSuccess;
 }
 
@@ -247,7 +234,6 @@ SignedExchangeSignatureVerifier::Result SignedExchangeSignatureVerifier::Verify(
     const SignedExchangeCertificateChain* cert_chain,
     const base::Time& verification_time,
     SignedExchangeDevToolsProxy* devtools_proxy) {
-  SCOPED_UMA_HISTOGRAM_TIMER("SignedExchange.Time.SignatureVerify");
   TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("loading"),
                "SignedExchangeSignatureVerifier::Verify");
   scoped_refptr<net::X509Certificate> certificate = cert_chain->cert();

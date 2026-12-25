@@ -48,7 +48,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
 
   virtual ~GpuDataManagerImplPrivate();
 
-  void StartUmaTimer();
   gpu::GPUInfo GetGPUInfo() const;
   gpu::GPUInfo GetGPUInfoForHardwareGpu() const;
   bool GpuAccessAllowed(std::string* reason) const;
@@ -207,8 +206,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   // Notify all observers whenever there is a GPU info update.
   void NotifyGpuInfoUpdate();
 
-  void RecordCompositingMode();
-
   const raw_ptr<GpuDataManagerImpl> owner_;
 
   gpu::GpuFeatureInfo gpu_feature_info_;
@@ -226,9 +223,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   gfx::GpuExtraInfo gpu_extra_info_;
 
   const scoped_refptr<GpuDataManagerObserverList> observer_list_;
-
-  // Periodically calls RecordCompositingMode() for compositing mode UMA.
-  base::RepeatingTimer compositing_mode_timer_;
 
   // Contains the 1000 most recent log messages.
   std::vector<LogMessage> log_messages_;

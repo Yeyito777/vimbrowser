@@ -18,7 +18,6 @@
 #include "base/functional/callback.h"
 #include "base/location.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
@@ -251,10 +250,6 @@ void PaintManager::DoPaint() {
 
   PaintAggregator::PaintUpdate update = aggregator_.GetPendingUpdate();
 
-  // Set a timer here to check how long it takes to do all the paint operations
-  // below, except for the flush.
-  const base::TimeTicks begin_time = base::TimeTicks::Now();
-
   std::vector<PaintReadyRect> ready_rects;
   std::vector<gfx::Rect> pending_rects;
   client_->OnPaint(update.paint_rects, ready_rects, pending_rects);
@@ -334,13 +329,7 @@ void PaintManager::DoPaint() {
     }
   }
 
-  base::UmaHistogramMediumTimes("PDF.RenderAndPaintTime",
-                                base::TimeTicks::Now() - begin_time);
-
   Flush();
-
-  base::UmaHistogramMediumTimes("PDF.RenderPaintAndFlushTime",
-                                base::TimeTicks::Now() - begin_time);
 
   first_paint_ = false;
 }

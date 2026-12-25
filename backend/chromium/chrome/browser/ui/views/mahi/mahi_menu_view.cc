@@ -13,7 +13,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ref.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "chrome/browser/ui/ash/editor_menu/utils/pre_target_handler.h"
 #include "chrome/browser/ui/ash/editor_menu/utils/pre_target_handler_view.h"
@@ -333,9 +332,6 @@ MahiMenuView::MahiMenuView(
   GetViewAccessibility().SetRole(ax::mojom::Role::kDialog);
   GetViewAccessibility().SetName(
       l10n_util::GetStringUTF16(IDS_ASH_MAHI_MENU_TITLE));
-
-  base::UmaHistogramEnumeration(kMahiContextMenuElucidationState,
-                                button_status.elucidation_eligiblity);
 }
 
 MahiMenuView::~MahiMenuView() {
@@ -419,25 +415,19 @@ void MahiMenuView::OnButtonPressed(ButtonType button_type) {
 #endif
   }
 
-  MahiMenuButton histogram_button_type;
   switch (button_type) {
     case ButtonType::kSummary:
-      histogram_button_type = MahiMenuButton::kSummaryButton;
       break;
     case ButtonType::kSummaryOfSelection:
-      histogram_button_type = MahiMenuButton::kSummaryOfSelectionButton;
       break;
     case ButtonType::kElucidation:
-      histogram_button_type = MahiMenuButton::kElucidationButton;
       break;
     case ButtonType::kOutline:
       // TODO(b/330643995): Remove CHECK_IS_TEST when outlines are
       // ready.
       CHECK_IS_TEST();
-      histogram_button_type = MahiMenuButton::kOutlineButton;
       break;
     case ButtonType::kSettings:
-      histogram_button_type = MahiMenuButton::kSettingsButton;
       break;
     default:
       // This function only handles clicks of type 'kSummary',
@@ -445,8 +435,6 @@ void MahiMenuView::OnButtonPressed(ButtonType button_type) {
       // here.
       NOTREACHED();
   }
-  base::UmaHistogramEnumeration(kMahiContextMenuButtonClickHistogram,
-                                histogram_button_type);
 }
 
 void MahiMenuView::OnQuestionSubmitted() {
@@ -465,9 +453,6 @@ void MahiMenuView::OnQuestionSubmitted() {
         GetBoundsInScreen());
 #endif
   }
-
-  base::UmaHistogramEnumeration(kMahiContextMenuButtonClickHistogram,
-                                MahiMenuButton::kSubmitQuestionButton);
 }
 
 std::unique_ptr<views::FlexLayoutView> MahiMenuView::CreateInputContainer() {

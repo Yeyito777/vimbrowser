@@ -104,8 +104,6 @@ void PairedKeyVerificationRunner::OnReadPairedKeyEncryptionFrame(
   if (!frame) {
     CD_LOG(WARNING, Feature::NS)
         << __func__ << ": Failed to read remote paired key encrpytion";
-    RecordNearbySharePairedKeyVerificationError(
-        NearbySharePairedKeyVerificationError::kFailedToReadEncryptionFrame);
     std::move(callback_).Run(PairedKeyVerificationResult::kFail);
     return;
   }
@@ -128,9 +126,6 @@ void PairedKeyVerificationRunner::OnReadPairedKeyEncryptionFrame(
         << ": we are only allowing connections with contacts. "
            "Rejecting connection from unknown ShareTarget - "
         << share_target_.id;
-    RecordNearbySharePairedKeyVerificationError(
-        NearbySharePairedKeyVerificationError::
-            kUnableToVerifyRemotePublicCertificateWhileRestrictedToContacts);
     std::move(callback_).Run(PairedKeyVerificationResult::kFail);
     return;
   }
@@ -158,8 +153,6 @@ void PairedKeyVerificationRunner::OnReadPairedKeyResultFrame(
   if (!frame) {
     CD_LOG(WARNING, Feature::NS)
         << __func__ << ": Failed to read remote paired key result";
-    RecordNearbySharePairedKeyVerificationError(
-        NearbySharePairedKeyVerificationError::kFailedToReadResultFrame);
     std::move(callback_).Run(PairedKeyVerificationResult::kFail);
     return;
   }
@@ -323,8 +316,6 @@ PairedKeyVerificationRunner::VerifyPairedKeyEncryptionFrame(
     if (!frame->get_paired_key_encryption()->optional_signed_data) {
       CD_LOG(VERBOSE, Feature::NS)
           << __func__ << ": No fallback signature to verify.";
-      RecordNearbySharePairedKeyVerificationError(
-          NearbySharePairedKeyVerificationError::kMissingOptionalSignature);
       return PairedKeyVerificationResult::kFail;
     }
 
@@ -338,9 +329,6 @@ PairedKeyVerificationRunner::VerifyPairedKeyEncryptionFrame(
           << __func__
           << ": Unable to verify remote paired key encryption frame. "
              "Fallback signature verification failed.";
-      RecordNearbySharePairedKeyVerificationError(
-          NearbySharePairedKeyVerificationError::
-              kUnableToVerifyOptionalSignature);
       return PairedKeyVerificationResult::kFail;
     }
   }

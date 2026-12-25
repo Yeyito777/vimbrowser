@@ -33,8 +33,8 @@ class CONTENT_EXPORT CacheStorageScheduler {
   // TODO(estade): remove `task_runner` which is invariably the same one that
   // `CacheStorageScheduler` is constructed and operated on (i.e. the "current
   // default").
-  CacheStorageScheduler(CacheStorageSchedulerClient client_type,
-                        scoped_refptr<base::SequencedTaskRunner> task_runner);
+  explicit CacheStorageScheduler(
+      scoped_refptr<base::SequencedTaskRunner> task_runner);
 
   CacheStorageScheduler(const CacheStorageScheduler&) = delete;
   CacheStorageScheduler& operator=(const CacheStorageScheduler&) = delete;
@@ -110,7 +110,6 @@ class CONTENT_EXPORT CacheStorageScheduler {
 
   std::map<CacheStorageSchedulerId, std::unique_ptr<CacheStorageOperation>>
       running_operations_;
-  const CacheStorageSchedulerClient client_type_;
   CacheStorageSchedulerId next_id_ = 0;
 
   // Number of shared/exclusive operations currently running.

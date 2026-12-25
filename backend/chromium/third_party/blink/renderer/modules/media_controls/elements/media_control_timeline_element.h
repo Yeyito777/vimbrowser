@@ -45,7 +45,6 @@ class MediaControlTimelineElement : public MediaControlSliderElement {
   void Trace(Visitor*) const override;
 
  protected:
-  const char* GetNameForHistograms() const override;
 
  private:
   // Struct used to track the current live time.

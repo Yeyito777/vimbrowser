@@ -7,7 +7,6 @@
 #include <memory>
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
 #include "third_party/blink/public/common/permissions/permission_utils.h"
 #include "third_party/blink/public/mojom/page/page.mojom-blink.h"
 #include "third_party/blink/public/platform/platform.h"
@@ -31,11 +30,6 @@
 
 namespace blink {
 namespace {
-void RecordTopLevelStorageAccessQueryMetrics(bool is_top_level_storage_access) {
-  base::UmaHistogramBoolean("Permissions.Query.TopLevelStorageAccess",
-                            is_top_level_storage_access);
-}
-
 bool ArePermissionDescriptorsEquivalent(
     const mojom::blink::PermissionDescriptor& left,
     const mojom::blink::PermissionDescriptor& right) {
@@ -103,9 +97,6 @@ ScriptPromise<PermissionStatus> Permissions::query(
       ParsePermissionDescriptor(script_state, raw_permission, exception_state);
   if (exception_state.HadException())
     return EmptyPromise();
-
-  RecordTopLevelStorageAccessQueryMetrics(
-      descriptor->name == PermissionName::TOP_LEVEL_STORAGE_ACCESS);
 
   auto* resolver =
       MakeGarbageCollected<ScriptPromiseResolver<PermissionStatus>>(

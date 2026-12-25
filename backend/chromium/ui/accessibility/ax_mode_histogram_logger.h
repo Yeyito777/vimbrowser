@@ -9,13 +9,6 @@
 #include "ui/accessibility/ax_mode.h"
 
 namespace ui {
-
-enum class AXHistogramPrefix { kNone = 0, kBlink = 1 };
-
-AX_BASE_EXPORT void RecordAccessibilityModeHistograms(AXHistogramPrefix context,
-                                                      AXMode mode,
-                                                      AXMode previous_mode);
-
 }  // namespace ui
 
 #endif  // UI_ACCESSIBILITY_AX_MODE_HISTOGRAM_LOGGER_H_

@@ -9,7 +9,6 @@
 
 #include "base/compiler_specific.h"
 #include "base/feature_list.h"
-#include "base/metrics/histogram_macros.h"
 #include "net/http/structured_headers.h"
 #include "services/network/public/cpp/permissions_policy/origin_with_possible_wildcards.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"

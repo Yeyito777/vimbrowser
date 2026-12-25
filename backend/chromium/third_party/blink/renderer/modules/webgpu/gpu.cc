@@ -7,7 +7,6 @@
 #include <utility>
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/synchronization/waitable_event.h"
 #include "gpu/command_buffer/client/webgpu_interface.h"
@@ -202,12 +201,6 @@ void GPU::OnRequestAdapterCallback(
     wgpu::Adapter adapter,
     wgpu::StringView error_message) {
   GPUAdapter* gpu_adapter = nullptr;
-
-  // wgpu::RequestAdapterStatus is part of the stable API, so is safe to log to histograms.
-  // The macro + `to_underlying` converts the enum to an int to calculate the max range.
-  UMA_HISTOGRAM_ENUMERATION(
-      "GPU.RequestAdapterStatus.WebGPU", status,
-      std::to_underlying(wgpu::RequestAdapterStatus::Error) + 1);
 
   switch (status) {
     case wgpu::RequestAdapterStatus::Success:

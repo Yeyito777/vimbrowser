@@ -178,7 +178,6 @@ class BLINK_PLATFORM_EXPORT ResourceRequestSender {
     KURL response_url;
     bool has_pending_redirect = false;
     base::TimeTicks local_request_start;
-    base::TimeTicks local_response_start;
     base::TimeTicks remote_request_start;
     net::LoadTimingInfo load_timing_info;
     bool redirect_requires_loader_restart = false;
@@ -205,12 +204,6 @@ class BLINK_PLATFORM_EXPORT ResourceRequestSender {
     // Used to notify the loading stats.
     std::unique_ptr<ResourceLoadInfoNotifierWrapper>
         resource_load_info_notifier_wrapper;
-
-    // Set to true when the request was frozen. This is used not to record
-    // histograms for frozen requests. Note: Even if the request was unfreezed,
-    // we don't resume recording histograms because tasks are deferred in
-    // MojoURLLoaderClient.
-    bool ignore_for_histogram = false;
   };
 
   // Called as a callback for ResourceRequestClient::OnReceivedRedirect().
@@ -223,12 +216,6 @@ class BLINK_PLATFORM_EXPORT ResourceRequestSender {
   // Follows redirect, if any, for the given request.
   void FollowPendingRedirect(PendingRequestInfo* request_info);
 
-  // Converts remote times in the response head to local times. Returns the
-  // converted response start time.
-  base::TimeTicks ToLocalURLResponseHead(
-      const PendingRequestInfo& request_info,
-      network::mojom::URLResponseHead& response_head) const;
-
   void DidReceiveCachedCode();
 
   bool ShouldDeferTask() const;
@@ -238,11 +225,6 @@ class BLINK_PLATFORM_EXPORT ResourceRequestSender {
   // The instance is created on StartAsync() or StartSync(), and it's deleted
   // when the response has finished, or when the request is canceled.
   std::unique_ptr<PendingRequestInfo> request_info_;
-
-  // Set to true when an operation integral to resource loading latency is
-  // delayed waiting on a response from the code cache.
-  bool latency_critical_operation_deferred_ = false;
-  bool used_code_cache_fetcher_ = false;
 
   // Set to true when OnReceivedResponse of the client is called.
   // This is used to prevent OnReceivedResponse from being called twice.

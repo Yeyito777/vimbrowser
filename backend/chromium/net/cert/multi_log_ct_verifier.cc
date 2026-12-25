@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/values.h"
 #include "net/base/net_errors.h"
 #include "net/cert/ct_log_verifier.h"
@@ -24,30 +23,9 @@
 namespace net {
 
 namespace {
-
-// Record SCT verification status. This metric would help detecting presence
-// of unknown CT logs as well as bad deployments (invalid SCTs).
-void LogSCTStatusToUMA(ct::SCTVerifyStatus status) {
-  // Note SCT_STATUS_MAX + 1 is passed to the UMA_HISTOGRAM_ENUMERATION as that
-  // macro requires the values to be strictly less than the boundary value,
-  // and SCT_STATUS_MAX is the last valid value of the SCTVerifyStatus enum
-  // (since that enum is used for IPC as well).
-  UMA_HISTOGRAM_ENUMERATION("Net.CertificateTransparency.SCTStatus", status,
-                            ct::SCT_STATUS_MAX + 1);
-}
-
-// Record SCT origin enum. This metric measure the popularity
-// of the various channels of providing SCTs for a certificate.
-void LogSCTOriginToUMA(ct::SignedCertificateTimestamp::Origin origin) {
-  UMA_HISTOGRAM_ENUMERATION("Net.CertificateTransparency.SCTOrigin",
-                            origin,
-                            ct::SignedCertificateTimestamp::SCT_ORIGIN_MAX);
-}
-
 void AddSCTAndLogStatus(scoped_refptr<ct::SignedCertificateTimestamp> sct,
                         ct::SCTVerifyStatus status,
                         SignedCertificateTimestampAndStatusList* sct_list) {
-  LogSCTStatusToUMA(status);
   sct_list->push_back(SignedCertificateTimestampAndStatus(sct, status));
 }
 
@@ -143,11 +121,9 @@ void MultiLogCTVerifier::VerifySCTs(
   for (std::vector<std::string_view>::const_iterator it = sct_list.begin();
        it != sct_list.end(); ++it) {
     std::string_view encoded_sct(*it);
-    LogSCTOriginToUMA(origin);
 
     scoped_refptr<ct::SignedCertificateTimestamp> decoded_sct;
     if (!DecodeSignedCertificateTimestamp(&encoded_sct, &decoded_sct)) {
-      LogSCTStatusToUMA(ct::SCT_STATUS_NONE);
       continue;
     }
     decoded_sct->origin = origin;

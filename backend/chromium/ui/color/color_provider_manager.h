@@ -66,10 +66,6 @@ class COMPONENT_EXPORT(COLOR) ColorProviderManager {
   // Returns a color provider for |key|, creating one if necessary.
   ColorProvider* GetColorProviderFor(ColorProviderKey key);
 
-  size_t num_providers_initialized() const {
-    return num_providers_initialized_;
-  }
-
   // Add or remove observers.
   void AddObserver(ColorProviderManagerObserver* observer);
   void RemoveObserver(ColorProviderManagerObserver* observer);
@@ -87,10 +83,6 @@ class COMPONENT_EXPORT(COLOR) ColorProviderManager {
 
   base::flat_map<ColorProviderKey, std::unique_ptr<ColorProvider>>
       color_providers_;
-
-  // Tracks the number of ColorProviders constructed and initialized by the
-  // manager for metrics purposes.
-  size_t num_providers_initialized_ = 0;
 
   base::ObserverList<ColorProviderManagerObserver>::UncheckedAndDanglingUntriaged
       observers_;

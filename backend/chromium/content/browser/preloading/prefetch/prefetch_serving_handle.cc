@@ -4,7 +4,6 @@
 
 #include "content/browser/preloading/prefetch/prefetch_serving_handle.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/time/time.h"
 #include "content/browser/preloading/prefetch/prefetch_container.h"
@@ -28,13 +27,6 @@
 
 namespace content {
 namespace {
-
-void RecordCookieWaitTime(base::TimeDelta wait_time) {
-  UMA_HISTOGRAM_CUSTOM_TIMES(
-      "PrefetchProxy.AfterClick.Mainframe.CookieWaitTime", wait_time,
-      base::TimeDelta(), base::Seconds(5), 50);
-}
-
 // Helper for `base::BindOnce()` + rvalue ref-qualified member method.
 // TODO(crbug.com/40254119): Remove this helper when the issue is fixed.
 template <typename... UnboundArgs,
@@ -248,7 +240,6 @@ void PrefetchServingHandle::ContinueOnGotPrefetchToServe(
       }
     }
 
-    RecordCookieWaitTime(base::TimeDelta());
     state->cookie_copy_complete_if_required = true;
   }
 
@@ -282,7 +273,6 @@ void PrefetchServingHandle::OnCookieCopyComplete(
     base::TimeTicks cookie_copy_start_time) && {
   base::TimeDelta wait_time = base::TimeTicks::Now() - cookie_copy_start_time;
   CHECK_GE(wait_time, base::TimeDelta());
-  RecordCookieWaitTime(wait_time);
   state->cookie_copy_complete_if_required = true;
   std::move(*this).ContinueOnGotPrefetchToServe(std::move(state));
 }

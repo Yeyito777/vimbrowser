@@ -203,10 +203,8 @@ class BluetoothProfileManagerClientImpl : public BluetoothProfileManagerClient {
                          dbus::Response* response,
                          dbus::ErrorResponse* error_response) {
     if (response) {
-      RecordSuccess(kRegisterProfileMethod, start_time);
       std::move(callback).Run();
     } else {
-      RecordFailure(kRegisterProfileMethod, error_response);
       OnError(std::move(error_callback), error_response);
     }
   }
@@ -217,10 +215,8 @@ class BluetoothProfileManagerClientImpl : public BluetoothProfileManagerClient {
                            dbus::Response* response,
                            dbus::ErrorResponse* error_response) {
     if (response) {
-      RecordSuccess(kUnregisterProfileMethod, start_time);
       std::move(callback).Run();
     } else {
-      RecordFailure(kUnregisterProfileMethod, error_response);
       OnError(std::move(error_callback), error_response);
     }
   }

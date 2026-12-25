@@ -12,7 +12,6 @@
 #include "base/command_line.h"
 #include "base/dcheck_is_on.h"
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/rand_util.h"
 #include "base/strings/string_number_conversions.h"
@@ -489,12 +488,7 @@ struct ClientHintsExtendedData {
           main_frame->GetPermissionsPolicy());
     }
 
-    const base::TimeTicks start_time = base::TimeTicks::Now();
     delegate->GetAllowedClientHintsFromSource(main_frame_origin, &hints);
-    // Record the time spent getting the client hints.
-    const base::TimeTicks end_time = base::TimeTicks::Now();
-    base::UmaHistogramMicrosecondsTimes("ClientHints.FetchLatency_Total",
-                                        end_time - start_time);
   }
 
   blink::EnabledClientHints hints;

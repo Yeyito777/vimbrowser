@@ -10,7 +10,6 @@
 #include "base/check.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/synchronization/lock.h"
 #include "build/build_config.h"
 #include "components/content_settings/core/browser/content_settings_info.h"

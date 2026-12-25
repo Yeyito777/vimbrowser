@@ -25,7 +25,6 @@ struct BrowsingInstanceInfo {
   ~BrowsingInstanceInfo();
 
   std::set<raw_ptr<content::SiteInstance, SetExperimental>> site_instances;
-  int proxy_count = 0;
 };
 using BrowsingInstanceMap =
     std::map<content::SiteInstance*, BrowsingInstanceInfo>;
@@ -42,14 +41,6 @@ struct SiteData {
   // 'primary' SiteInstance, and becomes the key of this map.
   BrowsingInstanceMap browsing_instances;
 
-  // A count of all RenderFrameHosts, which are in a different SiteInstance from
-  // their parents. This does not include guestviews or fencedframes.
-  int out_of_process_frames = 0;
-
-  // A count of all inner frame trees which are in a different RenderProcessHost
-  // from their parents.
-  int out_of_process_inner_frame_trees = 0;
-
   // Estimated increase in process count due to OriginAgentCluster (OAC)
   // SiteInstances over all elements in |browsing_instances|.
   int oac_overhead;
@@ -62,10 +53,6 @@ class SiteDetails {
  public:
   SiteDetails(const SiteDetails&) = delete;
   SiteDetails& operator=(const SiteDetails&) = delete;
-
-  // Collect information about all committed sites in the given Page
-  // on the UI thread.
-  static void CollectSiteInfo(content::Page& page, SiteData* site_data);
 
   // Collect count of OriginAgentCluster SiteInstances, and compare to what we
   // would expect with OAC off (and no coalescing different BrowsingInstances

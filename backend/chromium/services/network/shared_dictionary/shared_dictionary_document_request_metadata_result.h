@@ -7,17 +7,6 @@
 
 namespace network {
 
-// Used for UMA. Logged to
-// "Network.SharedDictionary.DocumentRequestMetadataResult". These values are
-// persisted to logs. Entries should not be renumbered and numeric values should
-// never be reused.
-//
-// LINT.IfChange(SharedDictionaryDocumentRequestMetadataResult)
-enum class SharedDictionaryDocumentRequestMetadataResult {
-  kMetadataReady = 0,
-  kMetadataPending = 1,
-  kMaxValue = kMetadataPending,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/network/enums.xml:SharedDictionaryDocumentRequestMetadataResult)
 
 }  // namespace network

@@ -8,7 +8,6 @@
 #include <utility>
 #include <vector>
 
-#include "base/metrics/histogram_macros.h"
 #include "base/unguessable_token.h"
 #include "content/browser/browser_main_loop.h"
 #include "content/browser/media/media_keys_listener_manager_impl.h"
@@ -183,24 +182,18 @@ void ActiveMediaSessionController::PerformAction(MediaSessionAction action) {
   switch (action) {
     case MediaSessionAction::kPreviousTrack:
       media_controller_remote_->PreviousTrack();
-      ui::RecordMediaHardwareKeyAction(
-          ui::MediaHardwareKeyAction::kPreviousTrack);
       return;
     case MediaSessionAction::kPlay:
       media_controller_remote_->Resume();
-      ui::RecordMediaHardwareKeyAction(ui::MediaHardwareKeyAction::kPlay);
       return;
     case MediaSessionAction::kPause:
       media_controller_remote_->Suspend();
-      ui::RecordMediaHardwareKeyAction(ui::MediaHardwareKeyAction::kPause);
       return;
     case MediaSessionAction::kNextTrack:
       media_controller_remote_->NextTrack();
-      ui::RecordMediaHardwareKeyAction(ui::MediaHardwareKeyAction::kNextTrack);
       return;
     case MediaSessionAction::kStop:
       media_controller_remote_->Stop();
-      ui::RecordMediaHardwareKeyAction(ui::MediaHardwareKeyAction::kStop);
       return;
     case MediaSessionAction::kSeekBackward:
     case MediaSessionAction::kSeekForward:

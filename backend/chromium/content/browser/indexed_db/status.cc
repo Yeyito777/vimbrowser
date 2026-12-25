@@ -7,7 +7,6 @@
 #include <string>
 
 #include "base/check.h"
-#include "base/metrics/histogram_functions.h"
 #include "third_party/leveldatabase/env_chromium.h"
 
 namespace content::indexed_db {
@@ -81,10 +80,6 @@ bool Status::IsInvalidArgument() const {
   return type_ == Type::kInvalidArgument;
 }
 
-void Status::Log(std::string_view histogram_name) const {
-  base::UmaHistogramEnumeration(histogram_name, type_);
-}
-
 std::string Status::ToString() const {
   if (leveldb_status_) {
     return leveldb_status_->ToString();
@@ -94,32 +89,6 @@ std::string Status::ToString() const {
 
 bool Status::IndicatesDiskFull() const {
   return leveldb_status_ && leveldb_env::IndicatesDiskFull(*leveldb_status_);
-}
-
-void Status::LogLevelDbStatus(std::string_view histogram_name) const {
-  leveldb_env::LevelDBStatusValue value;
-  switch (type_) {
-    case Type::kOk:
-      value = leveldb_env::LEVELDB_STATUS_OK;
-      break;
-    case Type::kNotFound:
-      value = leveldb_env::LEVELDB_STATUS_NOT_FOUND;
-      break;
-    case Type::kCorruption:
-      value = leveldb_env::LEVELDB_STATUS_CORRUPTION;
-      break;
-    case Type::kInvalidArgument:
-      value = leveldb_env::LEVELDB_STATUS_INVALID_ARGUMENT;
-      break;
-    case Type::kIoError:
-      value = leveldb_env::LEVELDB_STATUS_IO_ERROR;
-      break;
-    case Type::kDatabaseEngine:
-      value = leveldb_env::GetLevelDBStatusUMAValue(*leveldb_status_);
-      break;
-  }
-  base::UmaHistogramEnumeration(histogram_name, value,
-                                leveldb_env::LEVELDB_STATUS_MAX);
 }
 
 }  // namespace content::indexed_db

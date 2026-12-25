@@ -17,17 +17,6 @@
 
 namespace blink {
 class Document;
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(FirstCookieRequest)
-enum class FirstCookieRequest {
-  kFirstOperationWasSet = 0,
-  kFirstOperationWasGet = 1,
-  kFirstOperationWasCookiesEnabled = 2,
-  kMaxValue = kFirstOperationWasCookiesEnabled,
-};
-// LINT.ThenChange(//tools/metrics/histograms/metadata/blink/enums.xml:FirstCookieRequest)
 
 class CORE_EXPORT CookieJar : public GarbageCollected<CookieJar> {
  public:
@@ -52,49 +41,12 @@ class CORE_EXPORT CookieJar : public GarbageCollected<CookieJar> {
   void InvalidateCache();
 
  private:
-  // The state of the CookieManager Mojo pipe when
-  // RequestRestrictedCookieManagerIfNeeded() was called.
-  //
-  // TODO(crbug.com/414748254): These were added specifically to help
-  // investigate a specific renderer hang. Remove once the investigation is
-  // done.
-  enum class RequestCookieManagerPipeState {
-    // There was no preexisting Mojo pipe, so a new one was created.
-    kNoOldPipe = 0,
-    // There was a connected preexisting Mojo pipe, but it was no longer
-    // connected, so a new one was created.
-    kDisconnectedOldPipe = 1,
-    // There was a connected preexisting Mojo pipe that was still connected, so
-    // it was reused.
-    kConnectedOldPipe = 2,
-  };
-
-  RequestCookieManagerPipeState RequestRestrictedCookieManagerIfNeeded();
+  void RequestRestrictedCookieManagerIfNeeded();
   void OnBackendDisconnect();
 
   // Returns true if last_cookies_ is not guaranteed to be up to date and an IPC
   // is needed to get the current cookie string.
   bool IPCNeeded(bool should_apply_devtools_overrides);
-
-  // Updates the fake cookie cache after a
-  // RestrictedCookieManager::GetCookiesString request returns.
-  //
-  // We want to evaluate the possible performance gain from having a cookie
-  // cache. There is no real cache right now and this class just stores a hash
-  // to determine if the current request could have been served from a real
-  // cache.
-  void UpdateCacheAfterGetRequest(const KURL& cookie_url,
-                                  const String& cookie_string,
-                                  uint64_t new_version);
-
-  // This mechanism is designed to capture and isolate only the very first
-  // request to cookie. We specifically focus on whether this initial action is
-  // a GET or a SET operation or check to CookiesEnabled.
-
-  // We want to evaluate the possible performance gain of returning the local
-  // cache version and/or cookie string on SET. Especially, if SET is the first
-  // request.
-  void LogFirstCookieRequest(FirstCookieRequest first_cookie_request);
 
   // Checks with probe function if devtools is active. If so, devtools overrides
   // are applied to the cookie operation.
@@ -102,22 +54,6 @@ class CORE_EXPORT CookieJar : public GarbageCollected<CookieJar> {
 
   HeapMojoRemote<network::mojom::blink::RestrictedCookieManager> backend_;
   Member<blink::Document> document_;
-
-  // Hash used to determine if the value returned by a call to
-  // RestrictedCookieManager::GetCookiesString is the same as a previous one.
-  // Used to answer the question: "had we keep the last cookie_string around
-  // would it have been possible to return that instead of making a new IPC?".
-  // Combines hashes for the `cookie_string` returned by the call and the
-  // `cookie_url` used as a parameter to the call.
-  //
-  // ATTENTION: Just use hashes for now to keep space overhead low, but more
-  // importantly, because keeping cookies around is tricky from a security
-  // perspective.
-  std::optional<unsigned> last_cookies_hash_;
-  // Whether the last operation performed on this jar was a set or get. Used
-  // along with `last_cookies_hash_` when updating the histogram that tracks
-  // cookie access results.
-  bool last_operation_was_set_{false};
 
   std::optional<mojo::SharedMemoryVersionClient> shared_memory_version_client_;
   uint64_t last_version_ = mojo::shared_memory_version::kInvalidVersion;
@@ -129,7 +65,6 @@ class CORE_EXPORT CookieJar : public GarbageCollected<CookieJar> {
   // Last received cookie string. Null if there is no last cached-version. Can
   // be empty since that is a valid cookie string.
   String last_cookies_;
-  bool is_first_operation_ = true;
 
   // The number of required writes (via SetCookieFomString) that should be
   // observed by the network service in order to skip an IPC in Cookies().

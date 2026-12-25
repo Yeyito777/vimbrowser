@@ -260,10 +260,6 @@ class TouchSelectionControllerImpl::EditingHandleView : public View {
         is_dragging_ = false;
         GetWidget()->ReleaseCapture();
         controller_->OnDragEnd();
-        ui::RecordTouchSelectionDrag(
-            is_cursor_handle_
-                ? ui::TouchSelectionDragType::kCursorHandleDrag
-                : ui::TouchSelectionDragType::kSelectionHandleDrag);
         break;
       }
       default:

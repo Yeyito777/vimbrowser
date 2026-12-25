@@ -204,9 +204,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   bool IsInstalling() const { return is_installing_; }
   void SetIsInstalling(bool is_installing);
 
-  void CountCacheStorageInstalledScript(uint64_t script_size,
-                                        uint64_t script_metadata_size);
-
   void DidHandleInstallEvent(int install_event_id,
                              mojom::ServiceWorkerEventStatus);
   void DidHandleActivateEvent(int event_id, mojom::ServiceWorkerEventStatus);
@@ -450,10 +447,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   void StartCookieChangeEvent(network::mojom::blink::CookieChangeInfoPtr change,
                               int event_id);
 
-  // Records the time that a fetch event was queued in the
-  // ServiceWorker.FetchEvent.QueuingTime histogram.
-  void RecordQueuingTime(base::TimeTicks created_time);
-
   void InsertNewItemToRaceNetworkRequests(
       int fetch_event_id,
       const base::UnguessableToken& token,
@@ -477,9 +470,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
       service_worker_objects_;
   bool did_evaluate_script_ = false;
   bool is_installing_ = false;
-  size_t cache_storage_installed_script_count_ = 0;
-  uint64_t cache_storage_installed_script_total_size_ = 0;
-  uint64_t cache_storage_installed_script_metadata_total_size_ = 0;
 
   // Non-null only when this service worker is already installed.
   std::unique_ptr<ServiceWorkerInstalledScriptsManager>

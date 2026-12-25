@@ -84,11 +84,6 @@ class SQLitePersistentStoreBackendBase
   // before loading data from it.
   bool InitializeDatabase();
 
-  // Record metrics on various errors/events that may occur during
-  // initialization.
-  virtual void RecordOpenDBProblem() {}
-  virtual void RecordDBMigrationProblem() {}
-
   // Embedder-specific database upgrade statements. Returns the version number
   // that the database ends up at, or returns nullopt on error. This is called
   // during MigrateDatabaseSchema() which is called during InitializeDatabase(),

@@ -153,11 +153,6 @@ void GpuDataManagerImpl::AppendGpuCommandLine(base::CommandLine* command_line) {
   private_->AppendGpuCommandLine(command_line);
 }
 
-void GpuDataManagerImpl::StartUmaTimer() {
-  base::AutoLock auto_lock(lock_);
-  private_->StartUmaTimer();
-}
-
 void GpuDataManagerImpl::UpdateGpuInfo(
     const gpu::GPUInfo& gpu_info,
     const std::optional<gpu::GPUInfo>& gpu_info_for_hardware_gpu) {

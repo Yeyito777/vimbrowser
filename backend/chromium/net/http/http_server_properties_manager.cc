@@ -11,7 +11,6 @@
 #include "base/containers/adapters.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
@@ -287,11 +286,6 @@ void HttpServerPropertiesManager::ReadPrefs(
 
   if (*recently_broken_alternative_services) {
     DCHECK(*broken_alternative_service_list);
-
-    UMA_HISTOGRAM_COUNTS_1000("Net.CountOfBrokenAlternativeServices",
-                              (*broken_alternative_service_list)->size());
-    UMA_HISTOGRAM_COUNTS_1000("Net.CountOfRecentlyBrokenAlternativeServices",
-                              (*recently_broken_alternative_services)->size());
   }
 }
 

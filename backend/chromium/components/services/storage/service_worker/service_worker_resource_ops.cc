@@ -6,7 +6,6 @@
 
 #include "base/compiler_specific.h"
 #include "base/containers/span.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/checked_math.h"
 #include "base/pickle.h"
 #include "base/strings/string_util.h"
@@ -619,8 +618,6 @@ void ServiceWorkerResourceReaderImpl::DidReadDataComplete(int status) {
       bytes_read_so_far_ == expected_total_size_) {
     net::SHA256HashValue calculated_checksum;
     hasher_.Finish(calculated_checksum);
-    base::UmaHistogramBoolean("ServiceWorker.ResourceChecksumMatch",
-                              *sha256_checksum_ == calculated_checksum);
   }
 
   data_reader_.reset();

@@ -7,7 +7,6 @@
 
 #include <string_view>
 
-#include "base/test/metrics/histogram_tester.h"
 #include "components/feedback/redaction_tool/metrics_tester.h"
 
 namespace redaction {

@@ -33,8 +33,6 @@
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/numerics/checked_math.h"
 #include "base/strings/string_util.h"
@@ -136,17 +134,6 @@ struct GetBucketSpaceRequestWrapper {
       return;
     }
 
-    static const char kDroppedRequest[] =
-        "IndexedDB.QuotaCheckTime2.DroppedRequest";
-    static const char kSuccess[] = "IndexedDB.QuotaCheckTime2.Success";
-    static const char kQuotaError[] = "IndexedDB.QuotaCheckTime2.QuotaError";
-    const char* histogram =
-        result_value ? result_value->has_value() ? kSuccess : kQuotaError
-                     : kDroppedRequest;
-    base::UmaHistogramCustomTimes(
-        histogram, base::TimeTicks::Now() - start_time, base::Milliseconds(1),
-        kTimeoutDuration * 2, /*buckets=*/50U);
-
     std::move(wrapped_callback)
         .Run(result_value.value_or(
             base::unexpected(storage::QuotaError::kUnknownError)));
@@ -163,10 +150,6 @@ DatabaseError CreateDefaultError() {
   return DatabaseError(
       blink::mojom::IDBException::kUnknownError,
       u"Internal error opening backing store for indexedDB.open.");
-}
-
-std::string_view DetermineHistogramSuffix(const base::FilePath& data_path) {
-  return data_path.empty() ? ".InMemory" : ".OnDisk";
 }
 
 }  // namespace
@@ -430,11 +413,6 @@ void BucketContext::CreateAllExternalObjects(
   }
 }
 
-std::string_view BucketContext::GetHistogramSuffix() const {
-  CHECK(backing_store_);
-  return std::get<std::string_view>(*backing_store_);
-}
-
 void BucketContext::QueueRunTasks() {
   TRACE_EVENT0("IndexedDB", "BucketContext::QueueRunTasks");
 
@@ -516,9 +494,7 @@ void BucketContext::GetDatabaseInfo(GetDatabaseInfoCallback callback) {
   }
 
   auto names_and_versions =
-      LOG_RESULT(backing_store()->GetDatabaseNamesAndVersions(),
-                 "IndexedDB.BackingStore.GetDatabaseNamesAndVersions",
-                 GetHistogramSuffix());
+      backing_store()->GetDatabaseNamesAndVersions();
   if (!names_and_versions.has_value()) {
     std::move(callback).Run({}, blink::mojom::IDBError::New(
                                     blink::mojom::IDBException::kUnknownError,
@@ -526,8 +502,6 @@ void BucketContext::GetDatabaseInfo(GetDatabaseInfoCallback callback) {
                                     "indexedDB.databases()."));
     return;
   }
-  LogDuration(timer.Elapsed(), "IndexedDB.BackendDuration.GetDatabaseInfo",
-              GetHistogramSuffix());
   std::move(callback).Run(
       std::move(*names_and_versions),
       blink::mojom::IDBError::New(blink::mojom::IDBException::kNoError,
@@ -560,14 +534,10 @@ void BucketContext::Open(
 
   IndexedDBDataLossInfo data_loss_info;
   if (!backing_store_) {
-    std::string_view suffix_if_init_fails =
-        DetermineHistogramSuffix(data_path_);
     Status s;
     DatabaseError error;
     std::tie(s, error, data_loss_info) =
         InitBackingStore(/*create_if_missing=*/true);
-    LogStatus(s, "IndexedDB.BackingStore.CreateIfMissing",
-              s.ok() ? GetHistogramSuffix() : suffix_if_init_fails);
     if (!s.ok()) {
       std::move(factory_client)->Error(error.code(), error.message());
       if (s.IsCorruption()) {
@@ -776,8 +746,7 @@ void BucketContext::BindBlobReader(
         blob_info,
         base::BindOnce(&BucketContext::RemoveBoundReaders,
                        base::Unretained(this), path),
-        base::BindRepeating(&LogNetError, "IndexedDB.BackingStore.ReadBlob",
-                            GetHistogramSuffix()));
+        base::DoNothing());
     itr =
         file_reader_map_
             .insert({path, std::make_tuple(std::move(reader),
@@ -865,8 +834,6 @@ bool BucketContext::OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
 std::tuple<Status, DatabaseError, IndexedDBDataLossInfo>
 BucketContext::InitBackingStore(bool create_if_missing) {
   CHECK(!backing_store_);
-  std::string_view histogram_suffix = DetermineHistogramSuffix(data_path_);
-
   // Construct paths and create required directories.
   base::FilePath blob_path;
   base::FilePath database_path;
@@ -874,8 +841,6 @@ BucketContext::InitBackingStore(bool create_if_missing) {
     // Creates the base directory if necessary, e.g.
     // <user-data-dir>/<profile-name>/IndexedDB/
     if (!base::CreateDirectory(data_path_)) {
-      ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_FAILED_DIRECTORY,
-                       bucket_locator());
       return {Status::IOError("Unable to create IndexedDB data path"),
               CreateDefaultError(), IndexedDBDataLossInfo()};
     }
@@ -884,8 +849,6 @@ BucketContext::InitBackingStore(bool create_if_missing) {
     blob_path = data_path_.Append(GetBlobStoreFileName(bucket_locator()));
 
     if (IsPathTooLong(database_path)) {
-      ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_ORIGIN_TOO_LONG,
-                       bucket_locator());
       return {Status::IOError("File path too long"), CreateDefaultError(),
               IndexedDBDataLossInfo()};
     }
@@ -921,18 +884,8 @@ BucketContext::InitBackingStore(bool create_if_missing) {
     }
   }
 
-  // Record this here because the !create_if_missing && not_found case
-  // shouldn't count as either a success or failure.
-  base::UmaHistogramEnumeration(kBackingStoreActionUmaName,
-                                IndexedDBAction::kBackingStoreOpenAttempt);
-
-  first_try_status.LogLevelDbStatus(
-      "WebCore.IndexedDB.BackingStore.OpenFirstTryResult");
-
   if (!status.ok()) [[unlikely]] {
     if (disk_full) {
-      ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_DISK_FULL,
-                       bucket_locator());
       quota_manager()->OnClientWriteFailed(bucket_locator().storage_key);
       return {status,
               DatabaseError(blink::mojom::IDBException::kQuotaError,
@@ -940,16 +893,10 @@ BucketContext::InitBackingStore(bool create_if_missing) {
                             "backing store for indexedDB.open."),
               data_loss_info};
     }
-    ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_NO_RECOVERY,
-                     bucket_locator());
     return {status, CreateDefaultError(), data_loss_info};
   }
 
-  backing_store_.emplace(std::move(backing_store), histogram_suffix);
-
-  if (!in_memory()) {
-    ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_SUCCESS, bucket_locator());
-  }
+  backing_store_ = std::move(backing_store);
 
   lock_manager_ = std::move(lock_manager);
   delegate().on_files_written.Run(/*flushed=*/true);

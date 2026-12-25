@@ -10,7 +10,6 @@
 #include "base/feature_list.h"
 #include "base/format_macros.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/string_view_util.h"
 #include "base/strings/stringprintf.h"
@@ -287,9 +286,6 @@ void SignedExchangeCertFetcher::OnReceiveResponse(
     body_string_.reserve(head->content_length);
   }
 
-  UMA_HISTOGRAM_BOOLEAN("SignedExchange.CertificateFetch.CacheHit",
-                        head->was_fetched_via_cache);
-
   if (!body)
     return;
 
@@ -322,9 +318,6 @@ void SignedExchangeCertFetcher::OnUploadProgress(
 
 void SignedExchangeCertFetcher::OnTransferSizeUpdated(
     int32_t transfer_size_diff) {
-  // Do nothing.
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kSignedExchangeCertFetcher);
 }
 
 void SignedExchangeCertFetcher::OnComplete(

@@ -47,7 +47,6 @@ MediaStreamVideoTrackUnderlyingSource::MediaStreamVideoTrackUnderlyingSource(
       media_stream_track_processor_(media_stream_track_processor),
       track_(track) {
   DCHECK(track_);
-  RecordBreakoutBoxUsage(BreakoutBoxUsage::kReadableVideo);
 }
 
 void MediaStreamVideoTrackUnderlyingSource::Trace(Visitor* visitor) const {
@@ -74,7 +73,6 @@ void MediaStreamVideoTrackUnderlyingSource::OnSourceTransferStarted(
     CrossThreadPersistent<TransferredVideoFrameQueueUnderlyingSource> source) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TransferSource(std::move(source));
-  RecordBreakoutBoxUsage(BreakoutBoxUsage::kReadableVideoWorker);
 }
 
 void MediaStreamVideoTrackUnderlyingSource::OnFrameFromTrack(

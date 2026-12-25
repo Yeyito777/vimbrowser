@@ -14,7 +14,6 @@
 #include "base/check_op.h"
 #include "base/debug/alias.h"
 #include "base/debug/dump_without_crashing.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/safe_conversions.h"
 #include "net/base/io_buffer.h"
 #include "net/filter/source_stream_type.h"
@@ -79,26 +78,6 @@ class ZstdSourceStream : public FilterSourceStream {
   ZstdSourceStream& operator=(const ZstdSourceStream&) = delete;
 
   ~ZstdSourceStream() override {
-    if (ZSTD_isError(decoding_result_)) {
-      ZSTD_ErrorCode error_code = ZSTD_getErrorCode(decoding_result_);
-      UMA_HISTOGRAM_ENUMERATION(
-          "Net.ZstdFilter.ErrorCode", static_cast<int>(error_code),
-          static_cast<int>(ZSTD_ErrorCode::ZSTD_error_maxCode));
-    }
-
-    UMA_HISTOGRAM_ENUMERATION("Net.ZstdFilter.Status", decoding_status_);
-
-    if (decoding_status_ == ZstdDecodingStatus::kEndOfFrame) {
-      // CompressionRatio is undefined when there is no output produced.
-      if (produced_bytes_ != 0) {
-        UMA_HISTOGRAM_PERCENTAGE(
-            "Net.ZstdFilter.CompressionRatio",
-            static_cast<int>((consumed_bytes_ * 100) / produced_bytes_));
-      }
-    }
-
-    UMA_HISTOGRAM_MEMORY_KB("Net.ZstdFilter.MaxMemoryUsage",
-                            (max_allocated_ / 1024));
   }
 
  private:
@@ -161,8 +140,6 @@ class ZstdSourceStream : public FilterSourceStream {
 
     const size_t result = ZSTD_decompressStream(dctx_.get(), &output, &input);
 
-    decoding_result_ = result;
-
     produced_bytes_ += output.pos;
     consumed_bytes_ += input.pos;
 
@@ -213,7 +190,6 @@ class ZstdSourceStream : public FilterSourceStream {
 
   ZstdDecodingStatus decoding_status_ = ZstdDecodingStatus::kDecodingInProgress;
 
-  size_t decoding_result_ = 0;
   size_t consumed_bytes_ = 0;
   size_t produced_bytes_ = 0;
 };

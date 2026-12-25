@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "base/check_op.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/string_util.h"
@@ -34,15 +33,6 @@
 namespace blink {
 
 namespace {
-
-const char kCloseSessionUMAName[] = "CloseSession";
-const char kGenerateRequestUMAName[] = "GenerateRequest";
-const char kLoadSessionUMAName[] = "LoadSession";
-const char kRemoveSessionUMAName[] = "RemoveSession";
-const char kUpdateSessionUMAName[] = "UpdateSession";
-const char kKeyStatusSystemCodeUMAName[] = "KeyStatusSystemCode";
-const char kInitialKeyStatusMixUMAName[] = "InitialKeyStatusMix";
-const char kLastKeyStatusMixUMAName[] = "LastKeyStatusMix";
 
 media::CdmSessionType ConvertSessionType(
     WebEncryptedMediaSessionType session_type) {
@@ -179,65 +169,6 @@ bool SanitizeResponse(const std::string& key_system,
   return true;
 }
 
-// Reported to UMA. Do NOT change or reuse existing values.
-enum class KeyStatusMixForUma {
-  kAllUsable = 0,
-  kAllInternalError = 1,
-  kAllExpired = 2,
-  kAllOutputRestricted = 3,
-  kAllOutputDownscaled = 4,
-  kAllKeyStatusPending = 5,
-  kAllReleased = 6,
-  kEmpty = 7,
-  kMixedWithUsable = 8,
-  kMixedWithoutUsable = 9,
-  kAllUsableInFuture = 10,
-  kMaxValue = kAllUsableInFuture
-};
-
-KeyStatusMixForUma GetKeyStatusMixForUma(const media::CdmKeysInfo& keys_info) {
-  if (keys_info.empty()) {
-    return KeyStatusMixForUma::kEmpty;
-  }
-
-  bool has_usable = false;
-  bool is_mixed = false;
-  auto key_status = keys_info[0]->status;
-
-  for (const auto& key_info : keys_info) {
-    if (key_info->status == media::CdmKeyInformation::KeyStatus::USABLE) {
-      has_usable = true;
-    }
-    if (key_info->status != key_status) {
-      is_mixed = true;
-    }
-  }
-
-  if (!is_mixed) {
-    switch (key_status) {
-      case media::CdmKeyInformation::KeyStatus::USABLE:
-        return KeyStatusMixForUma::kAllUsable;
-      case media::CdmKeyInformation::KeyStatus::INTERNAL_ERROR:
-        return KeyStatusMixForUma::kAllInternalError;
-      case media::CdmKeyInformation::KeyStatus::EXPIRED:
-        return KeyStatusMixForUma::kAllExpired;
-      case media::CdmKeyInformation::KeyStatus::OUTPUT_RESTRICTED:
-        return KeyStatusMixForUma::kAllOutputRestricted;
-      case media::CdmKeyInformation::KeyStatus::OUTPUT_DOWNSCALED:
-        return KeyStatusMixForUma::kAllOutputDownscaled;
-      case media::CdmKeyInformation::KeyStatus::KEY_STATUS_PENDING:
-        return KeyStatusMixForUma::kAllKeyStatusPending;
-      case media::CdmKeyInformation::KeyStatus::RELEASED:
-        return KeyStatusMixForUma::kAllReleased;
-      case media::CdmKeyInformation::KeyStatus::USABLE_IN_FUTURE:
-        return KeyStatusMixForUma::kAllUsableInFuture;
-    }
-  } else {
-    return has_usable ? KeyStatusMixForUma::kMixedWithUsable
-                      : KeyStatusMixForUma::kMixedWithoutUsable;
-  }
-}
-
 }  // namespace
 
 WebContentDecryptionModuleSessionImpl::WebContentDecryptionModuleSessionImpl(
@@ -257,14 +188,6 @@ WebContentDecryptionModuleSessionImpl::
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
   if (!session_id_.empty()) {
-    if (last_keys_info_.has_value()) {
-      auto key_status_mix_for_uma =
-          GetKeyStatusMixForUma(last_keys_info_.value());
-      base::UmaHistogramEnumeration(
-          adapter_->GetKeySystemUMAPrefix() + kLastKeyStatusMixUMAName,
-          key_status_mix_for_uma);
-    }
-
     adapter_->UnregisterSession(session_id_);
 
     // From http://w3c.github.io/encrypted-media/#mediakeysession-interface
@@ -362,7 +285,7 @@ void WebContentDecryptionModuleSessionImpl::InitializeNewSession(
   adapter_->InitializeNewSession(
       eme_init_data_type, sanitized_init_data, session_type_,
       std::make_unique<NewSessionCdmResultPromise>(
-          result, adapter_->GetKeySystemUMAPrefix(), kGenerateRequestUMAName,
+          result,
           blink::BindOnce(
               &WebContentDecryptionModuleSessionImpl::OnSessionInitialized,
               weak_ptr_factory_.GetWeakPtr()),
@@ -394,7 +317,7 @@ void WebContentDecryptionModuleSessionImpl::Load(
   adapter_->LoadSession(
       session_type_, sanitized_session_id,
       std::make_unique<NewSessionCdmResultPromise>(
-          result, adapter_->GetKeySystemUMAPrefix(), kLoadSessionUMAName,
+          result,
           blink::BindOnce(
               &WebContentDecryptionModuleSessionImpl::OnSessionInitialized,
               weak_ptr_factory_.GetWeakPtr()),
@@ -430,7 +353,7 @@ void WebContentDecryptionModuleSessionImpl::Update(
   adapter_->UpdateSession(
       session_id_, sanitized_response,
       std::make_unique<CdmResultPromise<>>(
-          result, adapter_->GetKeySystemUMAPrefix(), kUpdateSessionUMAName));
+          result));
 }
 
 void WebContentDecryptionModuleSessionImpl::Close(
@@ -452,7 +375,7 @@ void WebContentDecryptionModuleSessionImpl::Close(
   adapter_->CloseSession(
       session_id_,
       std::make_unique<CdmResultPromise<>>(
-          result, adapter_->GetKeySystemUMAPrefix(), kCloseSessionUMAName));
+          result));
 }
 
 void WebContentDecryptionModuleSessionImpl::Remove(
@@ -463,7 +386,7 @@ void WebContentDecryptionModuleSessionImpl::Remove(
   adapter_->RemoveSession(
       session_id_,
       std::make_unique<CdmResultPromise<>>(
-          result, adapter_->GetKeySystemUMAPrefix(), kRemoveSessionUMAName));
+          result));
 }
 
 void WebContentDecryptionModuleSessionImpl::OnSessionMessage(
@@ -484,19 +407,11 @@ void WebContentDecryptionModuleSessionImpl::OnSessionKeysChange(
     keys[i].SetId(WebData(key_info->key_id));
     keys[i].SetStatus(ConvertCdmKeyStatus(key_info->status));
     keys[i].SetSystemCode(key_info->system_code);
-
-    base::UmaHistogramSparse(
-        adapter_->GetKeySystemUMAPrefix() + kKeyStatusSystemCodeUMAName,
-        key_info->system_code);
   }
 
   // Only report the UMA on the first keys change event per session.
   if (!has_key_status_uma_reported_) {
     has_key_status_uma_reported_ = true;
-    auto key_status_mix_for_uma = GetKeyStatusMixForUma(keys_info);
-    base::UmaHistogramEnumeration(
-        adapter_->GetKeySystemUMAPrefix() + kInitialKeyStatusMixUMAName,
-        key_status_mix_for_uma);
   }
 
   // Update the last key status information.

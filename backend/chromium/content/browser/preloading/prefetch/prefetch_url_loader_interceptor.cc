@@ -6,7 +6,6 @@
 
 #include "base/debug/dump_without_crashing.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "content/browser/loader/navigation_loader_interceptor.h"
 #include "content/browser/loader/url_loader_factory_utils.h"
 #include "content/browser/preloading/prefetch/prefetch_features.h"
@@ -33,12 +32,6 @@ BrowserContext* BrowserContextFromFrameTreeNodeId(
     return nullptr;
   }
   return web_content->GetBrowserContext();
-}
-
-void RecordWasFullRedirectChainServedHistogram(
-    bool was_full_redirect_chain_served) {
-  UMA_HISTOGRAM_BOOLEAN("PrefetchProxy.AfterClick.WasFullRedirectChainServed",
-                        was_full_redirect_chain_served);
 }
 
 PrefetchCompleteCallbackForTesting& GetPrefetchCompleteCallbackForTesting() {
@@ -156,7 +149,6 @@ void PrefetchURLLoaderInterceptor::MaybeCreateLoader(
   }
 
   if (redirect_serving_handle_) {
-    RecordWasFullRedirectChainServedHistogram(false);
     redirect_serving_handle_ = PrefetchServingHandle();
   }
 
@@ -277,9 +269,6 @@ void PrefetchURLLoaderInterceptor::OnGetPrefetchComplete(
   // |redirect_serving_handle_|, but otherwise cache it in
   // |redirect_serving_handle_|.
   if (serving_handle.IsEnd()) {
-    if (redirect_serving_handle_) {
-      RecordWasFullRedirectChainServedHistogram(true);
-    }
     redirect_serving_handle_ = PrefetchServingHandle();
   } else {
     CHECK_EQ(expected_service_worker_state_,

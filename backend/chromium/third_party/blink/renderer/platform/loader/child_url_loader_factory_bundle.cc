@@ -89,9 +89,6 @@ class URLLoaderRelay : public network::mojom::URLLoaderClient,
   }
 
   void OnTransferSizeUpdated(int32_t transfer_size_diff) override {
-    network::RecordOnTransferSizeUpdatedUMA(
-        network::OnTransferSizeUpdatedFrom::kURLLoaderRelay);
-
     client_sink_->OnTransferSizeUpdated(transfer_size_diff);
   }
 
@@ -237,9 +234,6 @@ void ChildURLLoaderFactoryBundle::CreateLoaderAndStart(
   // Use |keep_alive_loader_factory_| to send the keepalive requests to the
   // KeepAliveURLLoaderService in the browser process and trigger the special
   // keepalive request handling.
-  if (request.keepalive) {
-    FetchUtils::LogFetchKeepAliveRequestSentToServiceMetric(request);
-  }
   if (request.keepalive && keep_alive_loader_factory_) {
     keep_alive_loader_factory_->CreateLoaderAndStart(
         std::move(loader), request_id, options, request, std::move(client),

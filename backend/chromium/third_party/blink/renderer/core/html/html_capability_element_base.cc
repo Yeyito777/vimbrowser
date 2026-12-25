@@ -587,30 +587,6 @@ String HTMLCapabilityElementBase::DisableReasonToString(DisableReason reason) {
 }
 
 // static
-UserInteractionDeniedReason
-HTMLCapabilityElementBase::DisableReasonToUserInteractionDeniedReason(
-    DisableReason reason) {
-  switch (reason) {
-    case DisableReason::kRecentlyAttachedToLayoutTree:
-      return UserInteractionDeniedReason::kRecentlyAttachedToLayoutTree;
-    case DisableReason::kIntersectionWithViewportChanged:
-      return UserInteractionDeniedReason::kIntersectionWithViewportChanged;
-    case DisableReason::kIntersectionVisibilityOutOfViewPortOrClipped:
-      return UserInteractionDeniedReason::
-          kIntersectionVisibilityOutOfViewPortOrClipped;
-    case DisableReason::kIntersectionVisibilityOccludedOrDistorted:
-      return UserInteractionDeniedReason::
-          kIntersectionVisibilityOccludedOrDistorted;
-    case DisableReason::kInvalidStyle:
-      return UserInteractionDeniedReason::kInvalidStyle;
-    case DisableReason::kAttributeChanged:
-      return UserInteractionDeniedReason::kAttributeChanged;
-    case DisableReason::kUnknown:
-      NOTREACHED();
-  }
-}
-
-// static
 AtomicString HTMLCapabilityElementBase::DisableReasonToInvalidReasonString(
     DisableReason reason) {
   switch (reason) {
@@ -1001,13 +977,10 @@ void HTMLCapabilityElementBase::HandleActivation(Event& event,
           GetExecutionContext(), GetDomNodeId(),
           protocol::Audits::PermissionElementIssueTypeEnum::RequestInProgress,
           GetType(), /*is_warning=*/false);
-      RecordPermissionElementUserInteractionAccepted(TagQName(), false);
       return;
     }
 
     bool is_user_interaction_enabled = IsClickingEnabled();
-    RecordPermissionElementUserInteractionAccepted(TagQName(),
-                                                   is_user_interaction_enabled);
     if (is_user_interaction_enabled) {
       std::move(on_success).Run();
     }
@@ -1016,10 +989,6 @@ void HTMLCapabilityElementBase::HandleActivation(Event& event,
         GetExecutionContext(), GetDomNodeId(),
         protocol::Audits::PermissionElementIssueTypeEnum::UntrustedEvent,
         GetType(), /*is_warning=*/false);
-    RecordPermissionElementUserInteractionAccepted(TagQName(), false);
-
-    RecordPermissionElementUserInteractionDeniedReason(
-        TagQName(), UserInteractionDeniedReason::kUntrustedEvent);
   }
 }
 
@@ -1091,7 +1060,6 @@ void HTMLCapabilityElementBase::OnEmbeddedPermissionControlRegistered(
 
   UpdatePermissionStatusAndAppearance();
   MaybeDispatchValidationChangeEvent();
-  RecordPermissionElementUseCounter(GetDocument(), TagQName());
 }
 
 void HTMLCapabilityElementBase::OnEmbeddedPermissionsDecided(
@@ -1154,8 +1122,6 @@ bool HTMLCapabilityElementBase::IsClickingEnabled() {
         protocol::Audits::PermissionElementIssueTypeEnum::InvalidTypeActivation,
         GetType(), /*is_warning=*/false);
 
-    RecordPermissionElementUserInteractionDeniedReason(
-        TagQName(), UserInteractionDeniedReason::kInvalidType);
     return false;
   }
 
@@ -1165,8 +1131,6 @@ bool HTMLCapabilityElementBase::IsClickingEnabled() {
         protocol::Audits::PermissionElementIssueTypeEnum::SecurityChecksFailed,
         GetType(), /*is_warning=*/false);
 
-    RecordPermissionElementUserInteractionDeniedReason(
-        TagQName(), UserInteractionDeniedReason::kFailedOrHasNotBeenRegistered);
     return false;
   }
 
@@ -1178,9 +1142,6 @@ bool HTMLCapabilityElementBase::IsClickingEnabled() {
 
   for (const auto& it : clicking_disabled_reasons_) {
     ReportActivationDisabledAuditsIssue(it.key);
-
-    RecordPermissionElementUserInteractionDeniedReason(
-        TagQName(), DisableReasonToUserInteractionDeniedReason(it.key));
   }
 
   return clicking_disabled_reasons_.empty();
@@ -1386,8 +1347,6 @@ bool HTMLCapabilityElementBase::IsStyleValid() {
 
   // No computed style when using `display: none`.
   if (!style) {
-    RecordPermissionElementInvalidStyleReason(
-        TagQName(), InvalidStyleReason::kNoComputedStyle);
     return false;
   }
 
@@ -1398,8 +1357,6 @@ bool HTMLCapabilityElementBase::IsStyleValid() {
         GetExecutionContext(), GetDomNodeId(),
         protocol::Audits::PermissionElementIssueTypeEnum::InvalidDisplayStyle,
         GetType(), /*is_warning=*/true);
-    RecordPermissionElementInvalidStyleReason(
-        TagQName(), InvalidStyleReason::kInvalidDisplayProperty);
     return false;
   }
 
@@ -1408,8 +1365,6 @@ bool HTMLCapabilityElementBase::IsStyleValid() {
         GetExecutionContext(), GetDomNodeId(),
         protocol::Audits::PermissionElementIssueTypeEnum::NonOpaqueColor,
         GetType(), /*is_warning=*/true);
-    RecordPermissionElementInvalidStyleReason(
-        TagQName(), InvalidStyleReason::kNonOpaqueColorOrBackgroundColor);
     return false;
   }
 
@@ -1418,8 +1373,6 @@ bool HTMLCapabilityElementBase::IsStyleValid() {
         GetExecutionContext(), GetDomNodeId(),
         protocol::Audits::PermissionElementIssueTypeEnum::LowContrast,
         GetType(), /*is_warning=*/true);
-    RecordPermissionElementInvalidStyleReason(
-        TagQName(), InvalidStyleReason::kLowConstrastColorAndBackgroundColor);
     return false;
   }
 
@@ -1450,8 +1403,6 @@ bool HTMLCapabilityElementBase::IsStyleValid() {
         GetExecutionContext(), GetDomNodeId(),
         protocol::Audits::PermissionElementIssueTypeEnum::FontSizeTooSmall,
         GetType(), /*is_warning=*/true);
-    RecordPermissionElementInvalidStyleReason(
-        TagQName(), InvalidStyleReason::kTooSmallFontSize);
     return false;
   }
 
@@ -1466,8 +1417,6 @@ bool HTMLCapabilityElementBase::IsStyleValid() {
         GetExecutionContext(), GetDomNodeId(),
         protocol::Audits::PermissionElementIssueTypeEnum::FontSizeTooLarge,
         GetType(), /*is_warning=*/true);
-    RecordPermissionElementInvalidStyleReason(
-        TagQName(), InvalidStyleReason::kTooLargeFontSize);
     return false;
   }
 

@@ -4,8 +4,6 @@
 
 #include "third_party/blink/renderer/core/fragment_directive/text_fragment_selector_generator.h"
 
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/time/default_tick_clock.h"
 #include "third_party/abseil-cpp/absl/base/macros.h"
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
@@ -118,7 +116,6 @@ constexpr int kExactTextMaxChars = 300;
 constexpr int kNoContextMinChars = 20;
 constexpr int kMaxContextWords = 10;
 constexpr int kMaxRangeWords = 10;
-constexpr int kMaxIterationCountToRecord = 10;
 constexpr int kMinWordCount = 3;
 
 std::optional<int> g_exactTextMaxCharsOverride;
@@ -144,7 +141,6 @@ void TextFragmentSelectorGenerator::Reset() {
     finder_.Clear();
   }
 
-  generation_start_time_ = base::DefaultTickClock::GetInstance()->NowTicks();
   state_ = kNotStarted;
   error_ = LinkGenerationError::kNone;
   step_ = kExact;
@@ -622,26 +618,9 @@ void TextFragmentSelectorGenerator::ExtendContext() {
 
 void TextFragmentSelectorGenerator::RecordAllMetrics(
     const TextFragmentSelector& selector) {
-  LinkGenerationStatus status =
-      selector.Type() == TextFragmentSelector::SelectorType::kInvalid
-          ? LinkGenerationStatus::kFailure
-          : LinkGenerationStatus::kSuccess;
-  shared_highlighting::LogLinkGenerationStatus(status);
-
-  if (selector.Type() != TextFragmentSelector::SelectorType::kInvalid) {
-    UMA_HISTOGRAM_TIMES("SharedHighlights.LinkGenerated.TimeToGenerate",
-                        base::DefaultTickClock::GetInstance()->NowTicks() -
-                            generation_start_time_);
-  } else {
-    UMA_HISTOGRAM_EXACT_LINEAR(
-        "SharedHighlights.LinkGenerated.Error.Iterations", iteration_,
-        kMaxIterationCountToRecord);
-    UMA_HISTOGRAM_TIMES("SharedHighlights.LinkGenerated.Error.TimeToGenerate",
-                        base::DefaultTickClock::GetInstance()->NowTicks() -
-                            generation_start_time_);
+  if (selector.Type() == TextFragmentSelector::SelectorType::kInvalid) {
     if (error_ == LinkGenerationError::kNone)
       error_ = LinkGenerationError::kUnknown;
-    shared_highlighting::LogLinkGenerationErrorReason(error_);
   }
 }
 

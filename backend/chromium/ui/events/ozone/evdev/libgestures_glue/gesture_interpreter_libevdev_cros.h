@@ -96,7 +96,6 @@ class COMPONENT_EXPORT(EVDEV) GestureInterpreterLibevdevCros
   void OnGestureFourFingerSwipeLift(const Gesture* gesture,
                                     const GestureFourFingerSwipeLift* swipe);
   void OnGesturePinch(const Gesture* gesture, const GesturePinch* pinch);
-  void OnGestureMetrics(const Gesture* gesture, const GestureMetrics* metrics);
 
   void DispatchChangedMouseButtons(unsigned int changed_buttons,
                                    bool down,
@@ -110,7 +109,6 @@ class COMPONENT_EXPORT(EVDEV) GestureInterpreterLibevdevCros
   void ReleaseKeys(stime_t timestamp);
   bool SetMouseButtonState(unsigned int button, bool down);
   void ReleaseMouseButtons(stime_t timestamp);
-  void RecordClickMetric(stime_t duration, float movement);
 
   // The unique device id.
   int id_;

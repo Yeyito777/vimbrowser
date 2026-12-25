@@ -92,8 +92,7 @@ GainController2::GainController2(
           /*hard_clip_samples=*/false,
           /*initial_gain_factor=*/DbToRatio(config.fixed_digital.gain_db)),
       limiter_(&data_dumper_,
-               SampleRateToDefaultChannelSize(sample_rate_hz),
-               /*histogram_name_prefix=*/"Agc2"),
+               SampleRateToDefaultChannelSize(sample_rate_hz)),
       calls_since_last_limiter_log_(0) {
   RTC_DCHECK(Validate(config));
 

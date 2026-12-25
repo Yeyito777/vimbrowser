@@ -24,7 +24,6 @@
 
 #include "third_party/blink/renderer/core/html/html_iframe_element.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
@@ -351,13 +350,6 @@ DocumentPolicyFeatureState HTMLIFrameElement::ConstructRequiredPolicy() const {
         "Iframe policy attribute cannot specify reporting endpoint."));
   }
 
-  for (const auto& policy_entry : new_required_policy.feature_state) {
-    mojom::blink::DocumentPolicyFeature feature = policy_entry.first;
-    if (!GetDocument().DocumentPolicyFeatureObserved(feature)) {
-      UMA_HISTOGRAM_ENUMERATION(
-          "Blink.UseCounter.DocumentPolicy.PolicyAttribute", feature);
-    }
-  }
   return new_required_policy.feature_state;
 }
 

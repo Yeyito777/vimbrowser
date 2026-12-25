@@ -19,8 +19,6 @@
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -55,9 +53,6 @@ using base::Time;
 
 namespace {
 
-static constexpr int kHoursInOneWeek = 24 * 7;
-static constexpr int kHoursInOneYear = 24 * 365;
-
 base::DictValue CookieKeyedLoadNetLogParams(
     const std::string& key,
     net::NetLogCaptureMode capture_mode) {
@@ -66,105 +61,6 @@ base::DictValue CookieKeyedLoadNetLogParams(
   base::DictValue dict;
   dict.Set("key", key);
   return dict;
-}
-
-// Used to populate a histogram for problems when loading cookies.
-//
-// Please do not reorder or remove entries. New entries must be added to the
-// end of the list, just before kMaxValue.
-enum class CookieLoadProblem {
-  // Entry decryption failed.
-  kDecryptFailed = 0,
-  // Deprecated 03/2021.
-  // COOKIE_LOAD_PROBLEM_DECRYPT_TIMEOUT = 1,
-  // Cookie canonical form check failed.
-  kNotCanonical = 2,
-  // Could not open or initialize database.
-  kOpenDb = 3,
-  // Attempt to delete broken (and related) rows failed.
-  KRecoveryFailed = 4,
-  // Attempt to delete cookies with matching top_frame_site_keys failed. Added
-  // in https://crrev.com/3153340 (M96).
-  kDeleteCookiePartitionFailed = 5,
-  // Hash verification of encrypted value failed. Added in
-  // https://crrev.com/5875192 (M131).
-  kHashFailed = 6,
-  // Cookie was encrypted but no crypto delegate was passed. Added in
-  // https://crrev.com/5875192 (M131).
-  kNoCrypto = 7,
-  // Cookie had values in both the plaintext and encrypted fields of the
-  // database. Added in https://crrev.com/5875190 (M131).
-  kValuesExistInBothEncryptedAndPlaintext = 8,
-  kMaxValue = kValuesExistInBothEncryptedAndPlaintext,
-};
-
-// Used to populate a histogram for problems when committing cookies.
-//
-// Please do not reorder or remove entries. New entries must be added to the
-// end of the list, just before kMaxValue.
-enum class CookieCommitProblem {
-  // Entry encryption failed.
-  kEncryptFailed = 0,
-  // Adding cookie to DB failed.
-  kAdd = 1,
-  // Updating access time of cookie failed.
-  kUpdateAccess = 2,
-  // Deleting cookie failed.
-  kDelete = 3,
-  // Committing the transaction failed.
-  kTransactionCommit = 4,
-  kMaxValue = kTransactionCommit,
-};
-
-void RecordCookieLoadProblem(CookieLoadProblem event) {
-  UMA_HISTOGRAM_ENUMERATION("Cookie.LoadProblem", event);
-}
-
-void RecordCookieCommitProblem(CookieCommitProblem event) {
-  UMA_HISTOGRAM_ENUMERATION("Cookie.CommitProblem", event);
-}
-
-// Records metrics around the age in hours of a cookie loaded from the store via
-// MakeCookiesFromSQLStatement for use by some browser context.
-void HistogramCookieAge(const net::CanonicalCookie& cookie) {
-  if (cookie.IsPersistent()) {
-    // We are studying the age of script cookies in active use. This record is
-    // split into two histograms to improve resolution.
-    if (!cookie.LastUpdateDate().is_null() &&
-        cookie.SourceType() == net::CookieSourceType::kScript) {
-      const int script_cookie_age_since_last_update_in_hours =
-          (Time::Now() - cookie.LastUpdateDate()).InHours();
-      if (script_cookie_age_since_last_update_in_hours > kHoursInOneWeek) {
-        UMA_HISTOGRAM_CUSTOM_COUNTS(
-            "Cookie.ScriptAgeSinceLastUpdateInHoursGTOneWeek",
-            script_cookie_age_since_last_update_in_hours, kHoursInOneWeek + 1,
-            kHoursInOneYear, 100);
-      } else {
-        UMA_HISTOGRAM_CUSTOM_COUNTS(
-            "Cookie.ScriptAgeSinceLastUpdateInHoursLTEOneWeek",
-            script_cookie_age_since_last_update_in_hours, 1,
-            kHoursInOneWeek + 1, 100);
-      }
-    }
-  } else {
-    // Similar to the above, except this metric tracks time since the cookie was
-    // last updated and not just initial creation.
-    if (!cookie.LastUpdateDate().is_null()) {
-      const int session_cookie_age_since_last_update_in_hours =
-          (Time::Now() - cookie.LastUpdateDate()).InHours();
-      if (session_cookie_age_since_last_update_in_hours > kHoursInOneWeek) {
-        UMA_HISTOGRAM_CUSTOM_COUNTS(
-            "Cookie.SessionAgeSinceLastUpdateInHoursGTOneWeek",
-            session_cookie_age_since_last_update_in_hours, kHoursInOneWeek + 1,
-            kHoursInOneYear, 100);
-      } else {
-        UMA_HISTOGRAM_CUSTOM_COUNTS(
-            "Cookie.SessionAgeSinceLastUpdateInHoursLTEOneWeek",
-            session_cookie_age_since_last_update_in_hours, 1,
-            kHoursInOneWeek + 1, 100);
-      }
-    }
-  }
 }
 
 }  // namespace
@@ -468,14 +364,6 @@ class SQLitePersistentCookieStore::Backend
   // cookies have been loaded.
   void FinishedLoadingCookies(LoadedCallback loaded_callback, bool success);
 
-  void RecordOpenDBProblem() override {
-    RecordCookieLoadProblem(CookieLoadProblem::kOpenDb);
-  }
-
-  void RecordDBMigrationProblem() override {
-    RecordCookieLoadProblem(CookieLoadProblem::kOpenDb);
-  }
-
   typedef std::list<std::unique_ptr<PendingOperation>> PendingOperationsForKey;
   typedef std::map<UniqueCookieKey, PendingOperationsForKey>
       PendingOperationsMap;
@@ -733,14 +621,7 @@ void SQLitePersistentCookieStore::Backend::LoadAndNotifyInBackground(
 
 void SQLitePersistentCookieStore::Backend::
     RecordLoadAndNotifyInBackgroundMetrics(base::TimeDelta elapsed) {
-  base::UmaHistogramTimes(
-      "Cookie.SQLitePersistentCookieStore.Backend.LoadAndNotifyInBackground2",
-      elapsed);
   if (first_load_and_notify_in_background_) {
-    base::UmaHistogramTimes(
-        "Cookie.SQLitePersistentCookieStore.Backend."
-        "LoadAndNotifyInBackground.First",
-        elapsed);
     first_load_and_notify_in_background_ = false;
   }
 }
@@ -890,10 +771,7 @@ bool SQLitePersistentCookieStore::Backend::LoadCookiesForDomains(
     // For data consistency, we drop the entire eTLD group.
     for (const std::string& domain : domains) {
       delete_statement.BindString(0, domain);
-      if (!delete_statement.Run()) {
-        // TODO(morlovich): Is something more drastic called for here?
-        RecordCookieLoadProblem(CookieLoadProblem::KRecoveryFailed);
-      }
+      delete_statement.Run();
       delete_statement.Reset(true);
     }
   }
@@ -913,8 +791,7 @@ void SQLitePersistentCookieStore::Backend::DeleteTopFrameSiteKeys(
 
   for (const std::string& key : top_frame_site_keys) {
     delete_statement.BindString(0, key);
-    if (!delete_statement.Run())
-      RecordCookieLoadProblem(CookieLoadProblem::kDeleteCookiePartitionFailed);
+    delete_statement.Run();
     delete_statement.Reset(true);
   }
 }
@@ -931,32 +808,25 @@ bool SQLitePersistentCookieStore::Backend::MakeCookiesFromSQLStatement(
     std::string encrypted_value = statement.ColumnString(13);
     const bool encrypted_and_plaintext_values =
         !value.empty() && !encrypted_value.empty();
-    UMA_HISTOGRAM_BOOLEAN("Cookie.EncryptedAndPlaintextValues",
-                          encrypted_and_plaintext_values);
 
     if (encrypted_and_plaintext_values) {
-      RecordCookieLoadProblem(
-          CookieLoadProblem::kValuesExistInBothEncryptedAndPlaintext);
       ok = false;
       continue;
     }
 
     if (!encrypted_value.empty()) {
       if (!crypto_) {
-        RecordCookieLoadProblem(CookieLoadProblem::kNoCrypto);
         ok = false;
         continue;
       }
       bool decrypt_ok = crypto_->DecryptString(encrypted_value, &value);
       if (!decrypt_ok) {
-        RecordCookieLoadProblem(CookieLoadProblem::kDecryptFailed);
         ok = false;
         continue;
       }
       std::string correct_hash = crypto::SHA256HashString(domain);
       if (!base::StartsWith(value, correct_hash,
                             base::CompareCase::SENSITIVE)) {
-        RecordCookieLoadProblem(CookieLoadProblem::kHashFailed);
         ok = false;
         continue;
       }
@@ -1003,19 +873,9 @@ bool SQLitePersistentCookieStore::Backend::MakeCookiesFromSQLStatement(
       if (!cc->LastUpdateDate().is_null()) {
         DLOG_IF(WARNING, cc->LastUpdateDate() > Time::Now())
             << "LastUpdateDate too recent";
-        // In order to anticipate the potential effects of the expiry limit in
-        // rfc6265bis, we need to check how long it's been since the cookie was
-        // refreshed (if LastUpdateDate is populated). We use 100 buckets for
-        // the highest reasonable granularity, set 1 day as the minimum and
-        // don't track over a 400 max (since these cookies will expire anyway).
-        UMA_HISTOGRAM_CUSTOM_COUNTS(
-            "Cookie.DaysSinceRefreshForRetrieval",
-            (base::Time::Now() - cc->LastUpdateDate()).InDays(), 1, 400, 100);
       }
-      HistogramCookieAge(*cc);
       cookies.push_back(std::move(cc));
     } else {
-      RecordCookieLoadProblem(CookieLoadProblem::kNotCanonical);
       ok = false;
     }
   }
@@ -1028,7 +888,6 @@ SQLitePersistentCookieStore::Backend::DoMigrateDatabaseSchema() {
   int cur_version = meta_table()->GetVersionNumber();
 
   if (cur_version == 22) {
-    SCOPED_UMA_HISTOGRAM_TIMER("Cookie.TimeDatabaseMigrationToV23");
     sql::Transaction transaction(db());
     if (!transaction.Begin()) {
       return std::nullopt;
@@ -1097,7 +956,6 @@ SQLitePersistentCookieStore::Backend::DoMigrateDatabaseSchema() {
   }
 
   if (cur_version == 23) {
-    SCOPED_UMA_HISTOGRAM_TIMER("Cookie.TimeDatabaseMigrationToV24");
     sql::Transaction transaction(db());
     if (!transaction.Begin()) {
       return std::nullopt;
@@ -1137,7 +995,6 @@ SQLitePersistentCookieStore::Backend::DoMigrateDatabaseSchema() {
           decrypted_value = value;
         } else {
           if (!crypto_->DecryptString(encrypted_value, &decrypted_value)) {
-            RecordCookieLoadProblem(CookieLoadProblem::kDecryptFailed);
             continue;
           }
         }
@@ -1147,7 +1004,6 @@ SQLitePersistentCookieStore::Backend::DoMigrateDatabaseSchema() {
                 base::StrCat(
                     {crypto::SHA256HashString(domain), decrypted_value}),
                 &new_encrypted_value)) {
-          RecordCookieCommitProblem(CookieCommitProblem::kEncryptFailed);
           continue;
         }
         encrypted_values[rowid] = new_encrypted_value;
@@ -1327,7 +1183,6 @@ void SQLitePersistentCookieStore::Backend::DoCommit() {
                                   po->cc().Value()}),
                     &encrypted_value)) {
               DLOG(WARNING) << "Could not encrypt a cookie, skipping add.";
-              RecordCookieCommitProblem(CookieCommitProblem::kEncryptFailed);
               continue;
             }
             add_statement.BindCString(4, "");  // value
@@ -1359,7 +1214,6 @@ void SQLitePersistentCookieStore::Backend::DoCommit() {
 
           if (!add_statement.Run()) {
             DLOG(WARNING) << "Could not add a cookie to the DB.";
-            RecordCookieCommitProblem(CookieCommitProblem::kAdd);
           }
           break;
 
@@ -1379,7 +1233,6 @@ void SQLitePersistentCookieStore::Backend::DoCommit() {
           if (!update_access_statement.Run()) {
             DLOG(WARNING)
                 << "Could not update cookie last access time in the DB.";
-            RecordCookieCommitProblem(CookieCommitProblem::kUpdateAccess);
           }
           break;
 
@@ -1397,7 +1250,6 @@ void SQLitePersistentCookieStore::Backend::DoCommit() {
               6, serialized_partition_key->has_cross_site_ancestor());
           if (!delete_statement.Run()) {
             DLOG(WARNING) << "Could not delete a cookie from the DB.";
-            RecordCookieCommitProblem(CookieCommitProblem::kDelete);
           }
           break;
 
@@ -1406,10 +1258,7 @@ void SQLitePersistentCookieStore::Backend::DoCommit() {
       }
     }
   }
-  bool commit_ok = transaction.Commit();
-  if (!commit_ok) {
-    RecordCookieCommitProblem(CookieCommitProblem::kTransactionCommit);
-  }
+  transaction.Commit();
 }
 
 size_t SQLitePersistentCookieStore::Backend::GetQueueLengthForTesting() {

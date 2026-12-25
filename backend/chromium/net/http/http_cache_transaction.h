@@ -192,9 +192,6 @@ class NET_EXPORT_PRIVATE HttpCache::Transaction : public HttpTransaction {
   // entry has finished writing.
   void WriteModeTransactionAboutToBecomeReader();
 
-  // Add time spent writing data in the disk cache. Used for histograms.
-  void AddDiskCacheWriteTime(base::TimeDelta elapsed);
-
  private:
   struct NetworkTransactionInfo {
     NetworkTransactionInfo();
@@ -299,8 +296,6 @@ class NET_EXPORT_PRIVATE HttpCache::Transaction : public HttpTransaction {
     kReadOnlyNeedsValidation = 6,  // Validation required but write not allowed.
     kIncompleteBody = 7,           // Cached response body was incomplete.
     kCouldntConditionalize = 8,    // Couldn't send conditional request.
-    kValidated = 9,                // Original URL response was revalidated.
-    kUpdated = 10,                 // Original URL response was updated.
     kCacheLockTimeout = 11,        // Failed to get cache lock; cache not used.
     kMaxValue = kCacheLockTimeout,
   };
@@ -600,11 +595,6 @@ class NET_EXPORT_PRIVATE HttpCache::Transaction : public HttpTransaction {
   // Sets the response.cache_entry_status to the current cache_entry_status_.
   void SyncCacheEntryStatusToResponse();
 
-  // Logs histograms for this transaction. It is invoked when the transaction is
-  // either complete or is done writing to entry and will continue in
-  // network-only mode.
-  void RecordHistograms();
-
   // Returns true if this transaction is a member of entry_->writers.
   bool InWriters() const;
 
@@ -645,8 +635,6 @@ class NET_EXPORT_PRIVATE HttpCache::Transaction : public HttpTransaction {
   };
   void BeginDiskCacheAccessTimeCount();
   void EndDiskCacheAccessTimeCount(DiskCacheAccessType type);
-
-  void RecordEntrySizeHistograms(const disk_cache::Entry& entry);
 
   // Returns true if the current transaction is in-scope for No-Vary-Search
   // treatment.
@@ -781,12 +769,7 @@ class NET_EXPORT_PRIVATE HttpCache::Transaction : public HttpTransaction {
   base::TimeTicks send_request_since_;
   base::TimeTicks read_headers_since_;
   base::TimeTicks last_disk_cache_access_start_time_;
-  base::TimeDelta total_disk_cache_read_time_;
-  base::TimeDelta total_disk_cache_write_time_;
   base::TimeTicks first_nvs_cache_lookup_end_time_;
-  bool recorded_histograms_ = false;
-  bool has_opened_or_created_entry_ = false;
-  bool record_entry_open_or_creation_time_ = false;
   bool recorded_response_freshness_is_zero_ = false;
 
   NetworkTransactionInfo network_transaction_info_;
@@ -809,10 +792,6 @@ class NET_EXPORT_PRIVATE HttpCache::Transaction : public HttpTransaction {
   // The result of applying the No-Vary-Search to the request. For UMA.
   NoVarySearchUseResult no_vary_search_use_result_ =
       NoVarySearchUseResult::kNotApplied;
-
-  // The first reason why `cache_entry_status_` ended up set to ENTRY_OTHER.
-  // Logged to UMA on destruction when `cache_entry_status_` is ENTRY_OTHER.
-  OtherStatusReason other_status_reason_ = OtherStatusReason::kNoReason;
 
   // If an entry in the NoVarySearchCache was found to be unhelpful, this
   // handle can be used to erase it. Only set if an entry was found in the

@@ -29,7 +29,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
 #include "base/mac/scoped_ioobject.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/sequenced_task_runner.h"
 #include "device/gamepad/gamepad_uma.h"
 
@@ -314,10 +313,6 @@ std::string GetDeviceName(io_service_t service) {
   return std::string(device_name);
 }
 
-void RecordUsbDeviceOpenMac(XboxControllerMac::OpenDeviceResult result) {
-  UMA_HISTOGRAM_ENUMERATION("Gamepad.UsbDeviceOpenMacResult", result);
-}
-
 }  // namespace
 
 XboxControllerMac::XboxControllerMac(Delegate* delegate)
@@ -398,7 +393,6 @@ XboxControllerMac::OpenDeviceResult XboxControllerMac::OpenDevice(
   DCHECK_NE(xinput_type_, kXInputTypeNone);
   gamepad_id_ = GamepadIdList::Get().GetGamepadId(std::string_view(),
                                                   vendor_id_, product_id_);
-  RecordConnectedGamepad(gamepad_id_);
 
   // Get the product name. Use hard-coded strings for older devices to avoid
   // breaking applications that expect these strings. New devices should use
@@ -453,13 +447,9 @@ XboxControllerMac::OpenDeviceResult XboxControllerMac::OpenDevice(
     // already been opened by another process. Usually this is temporary and
     // the device will soon become available. Signal to the data fetcher that
     // it should retry.
-    RecordUsbDeviceOpenMac(OpenDeviceResult::kOpenFailedExclusiveAccess);
     return OpenDeviceResult::kOpenFailedExclusiveAccess;
   } else if (kr != KERN_SUCCESS) {
-    RecordUsbDeviceOpenMac(OpenDeviceResult::kOpenFailed);
     return OpenDeviceResult::kOpenFailed;
-  } else {
-    RecordUsbDeviceOpenMac(OpenDeviceResult::kOpenSucceeded);
   }
 
   device_is_open_ = true;

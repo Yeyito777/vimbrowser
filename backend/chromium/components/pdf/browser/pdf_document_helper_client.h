@@ -29,8 +29,6 @@ class PDFDocumentHelperClient {
       content::RenderFrameHost* render_frame_host,
       int content_restrictions) {}
 
-  virtual void OnSaveURL() {}
-
   // Sets whether the PDF plugin can handle file saving internally.
   virtual void SetPluginCanSave(content::RenderFrameHost* render_frame_host,
                                 bool can_save) {}

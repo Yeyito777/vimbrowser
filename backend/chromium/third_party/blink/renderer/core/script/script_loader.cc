@@ -26,7 +26,6 @@
 
 #include <variant>
 
-#include "base/metrics/histogram_functions.h"
 #include "services/network/public/mojom/fetch_api.mojom-shared.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
@@ -1031,12 +1030,6 @@ void ScriptLoader::FetchModuleScriptTree(
 PendingScript* ScriptLoader::TakePendingScript(
     ScriptSchedulingType scheduling_type) {
   CHECK(prepared_pending_script_);
-
-  // Record usage histograms per script tag.
-  if (element_->GetDocument().Url().ProtocolIsInHttpFamily()) {
-    base::UmaHistogramEnumeration("Blink.Script.SchedulingType",
-                                  scheduling_type);
-  }
 
   // Record usage histograms per page.
   switch (scheduling_type) {

@@ -34,7 +34,6 @@
 #include "third_party/blink/renderer/platform/graphics/image_decoder_wrapper.h"
 #include "third_party/blink/renderer/platform/graphics/image_decoding_store.h"
 #include "third_party/blink/renderer/platform/image-decoders/image_decoder.h"
-#include "third_party/blink/renderer/platform/instrumentation/histogram.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/skia/include/core/SkData.h"
 
@@ -244,14 +243,8 @@ void ImageFrameGenerator::RecordWhetherMultiDecoded(
   if (last_client_id_ == cc::PaintImage::kDefaultGeneratorClientId) {
     DCHECK(!has_logged_multi_clients_);
     last_client_id_ = client_id;
-    UMA_HISTOGRAM_ENUMERATION(
-        "Blink.ImageDecoders.ImageHasMultipleGeneratorClientIds",
-        DecodeTimesType::kRequestByAtLeastOneClient);
   } else if (last_client_id_ != client_id && !has_logged_multi_clients_) {
     has_logged_multi_clients_ = true;
-    UMA_HISTOGRAM_ENUMERATION(
-        "Blink.ImageDecoders.ImageHasMultipleGeneratorClientIds",
-        DecodeTimesType::kRequestByMoreThanOneClient);
   }
 }
 

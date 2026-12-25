@@ -16,7 +16,6 @@
 #include "base/containers/span.h"
 #include "base/hash/hash.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/byte_conversions.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
@@ -35,82 +34,11 @@ std::string Md5AsHexForEdid(std::string_view data) {
 
 namespace {
 
-constexpr char kParseEdidFailureMetric[] = "Display.ParseEdidFailure";
-constexpr char kParseExternalDisplayEdidOptionalsMetric[] =
-    "Display.External.ParseEdidOptionals";
-constexpr char kBlockZeroSerialNumberTypeMetric[] =
-    "Display.External.BlockZeroSerialNumberType";
-constexpr char kNumOfSerialNumbersProvidedByExternalDisplay[] =
-    "Display.External.NumOfSerialNumbersProvided";
-constexpr uint8_t kMaxSerialNumberCount = 2;
 constexpr uint8_t kDisplayIdExtensionTag = 0x70;
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class ParseEdidFailure {
-  kNoError = 0,
-  kManufacturerId = 1,
-  kProductId = 2,
-  kYearOfManufacture = 3,
-  kBitsPerChannel = 4,
-  kGamma = 5,
-  kChromaticityCoordinates = 6,
-  kDisplayName = 7,
-  kExtensions = 8,
-  kSerialNumber = 9,
-  kWeekOfManufacture = 10,
-  kPhysicalSize = 11,
-  kMaxValue = kPhysicalSize,
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused. This enum is used to track the
-// availability (or lack thereof) of optional fields during EDID parsing.
-enum class ParseEdidOptionals {
-  kAllAvailable = 0,
-  kBlockZeroSerialNumber = 1,
-  kDescriptorBlockSerialNumber = 2,
-  kWeekOfManufacture = 3,
-  kPhysicalSize = 4,
-  kMaxValue = kPhysicalSize,
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused. This enum is used to track the
-// serial number types that can be retrieved from an EDID's block zero.
-enum class BlockZeroSerialNumberType {
-  kNormal = 0,
-  kRepeatingPattern = 1,
-  kNoSerialNumber = 2,
-  kMaxValue = kNoSerialNumber,
-};
-
-BlockZeroSerialNumberType GetSerialNumberType(
-    base::span<const uint8_t, 4u> serial_number) {
-  uint32_t sum = serial_number[0u];
-  bool all_equal = true;
-  for (size_t i = 1u; i < serial_number.size(); ++i) {
-    sum += serial_number[i];
-    if (serial_number[i - 1u] != serial_number[i]) {
-      all_equal = false;
-    }
-  }
-
-  if (sum == 0u) {
-    return BlockZeroSerialNumberType::kNoSerialNumber;
-  }
-
-  if (all_equal) {
-    return BlockZeroSerialNumberType::kRepeatingPattern;
-  }
-
-  return BlockZeroSerialNumberType::kNormal;
-}
 }  // namespace
 
 EdidParser::EdidParser(std::vector<uint8_t> edid_blob, bool is_external)
     : edid_blob_(std::move(edid_blob)),
-      is_external_display_(is_external),
       manufacturer_id_(0),
       product_id_(0),
       year_of_manufacture_(display::kInvalidYearOfManufacture),
@@ -145,8 +73,6 @@ void EdidParser::ParseEdid(const std::vector<uint8_t>& edid) {
   constexpr size_t kProductIdLength = 2;
 
   if (edid.size() < kManufacturerOffset + kManufacturerLength) {
-    base::UmaHistogramEnumeration(kParseEdidFailureMetric,
-                                  ParseEdidFailure::kManufacturerId);
     return;  // Any other fields below are beyond this edid offset.
   }
   // ICC filename is generated based on these ids. We always read this as big
@@ -155,8 +81,6 @@ void EdidParser::ParseEdid(const std::vector<uint8_t>& edid) {
       base::span(edid).subspan<kManufacturerOffset, kManufacturerLength>());
 
   if (edid.size() < kProductIdOffset + kProductIdLength) {
-    base::UmaHistogramEnumeration(kParseEdidFailureMetric,
-                                  ParseEdidFailure::kProductId);
     return;  // Any other fields below are beyond this edid offset.
   }
   // TODO: crbug.com/332745398 - The comment above says this data is in little
@@ -176,21 +100,11 @@ void EdidParser::ParseEdid(const std::vector<uint8_t>& edid) {
   constexpr size_t kSerialNumberLength = 4;
 
   if (edid.size() < kSerialNumberOffset + kSerialNumberLength) {
-    base::UmaHistogramEnumeration(kParseEdidFailureMetric,
-                                  ParseEdidFailure::kSerialNumber);
     return;  // Any other fields below are beyond this edid offset.
   }
 
   auto serial_number_bytes =
       base::span(edid).subspan<kSerialNumberOffset, kSerialNumberLength>();
-
-  // Report the type of serial number encountered in block zero of external
-  // displays: empty (==0), repeating pattern (e.g. 01010101 or 0F0F0F0F),
-  // or normal.
-  if (is_external_display_) {
-    base::UmaHistogramEnumeration(kBlockZeroSerialNumberTypeMetric,
-                                  GetSerialNumberType(serial_number_bytes));
-  }
 
   const uint32_t serial_number = base::U32FromLittleEndian(serial_number_bytes);
   if (serial_number) {
@@ -206,8 +120,6 @@ void EdidParser::ParseEdid(const std::vector<uint8_t>& edid) {
   constexpr uint32_t kModelYearMarker = 0xFF;
 
   if (edid.size() < kWeekOfManufactureOffset + 1) {
-    base::UmaHistogramEnumeration(kParseEdidFailureMetric,
-                                  ParseEdidFailure::kWeekOfManufacture);
     return;  // Any other fields below are beyond this edid offset.
   }
   {
@@ -224,8 +136,6 @@ void EdidParser::ParseEdid(const std::vector<uint8_t>& edid) {
   constexpr int32_t kYearOffset = 1990;
 
   if (edid.size() < kYearOfManufactureOffset + 1) {
-    base::UmaHistogramEnumeration(kParseEdidFailureMetric,
-                                  ParseEdidFailure::kYearOfManufacture);
     return;  // Any other fields below are beyond this edid offset.
   }
   {
@@ -249,8 +159,6 @@ void EdidParser::ParseEdid(const std::vector<uint8_t>& edid) {
   constexpr uint8_t kColorBitDepthOffset = 4;
 
   if (edid.size() < kVideoInputDefinitionOffset + 1) {
-    base::UmaHistogramEnumeration(kParseEdidFailureMetric,
-                                  ParseEdidFailure::kBitsPerChannel);
     return;  // Any other fields below are beyond this edid offset.
   }
   if (edid[kEDIDRevisionNumberOffset] >= kEDIDRevision4Value &&
@@ -266,8 +174,6 @@ void EdidParser::ParseEdid(const std::vector<uint8_t>& edid) {
   constexpr size_t kEDIDMaxVerticalImageSizeOffset = 22;
 
   if (edid.size() < kEDIDMaxVerticalImageSizeOffset + 1) {
-    base::UmaHistogramEnumeration(kParseEdidFailureMetric,
-                                  ParseEdidFailure::kPhysicalSize);
     return;  // Any other fields below are beyond this edid offset.
   }
   const gfx::Size max_image_size(edid[kEDIDMaxHorizontalImageSizeOffset],
@@ -283,8 +189,6 @@ void EdidParser::ParseEdid(const std::vector<uint8_t>& edid) {
   constexpr double kGammaBias = 100.0;
 
   if (edid.size() < kGammaOffset + 1) {
-    base::UmaHistogramEnumeration(kParseEdidFailureMetric,
-                                  ParseEdidFailure::kGamma);
     return;  // Any other fields below are beyond this edid offset.
   }
   if (edid[kGammaOffset] != 0xFF) {
@@ -328,8 +232,6 @@ void EdidParser::ParseEdid(const std::vector<uint8_t>& edid) {
       "EDID Parameter section length error");
 
   if (edid.size() < kChromaticityOffset + kChromaticityLength) {
-    base::UmaHistogramEnumeration(kParseEdidFailureMetric,
-                                  ParseEdidFailure::kChromaticityCoordinates);
     return;  // Any other fields below are beyond this edid offset.
   }
 
@@ -569,8 +471,6 @@ void EdidParser::ParseEdid(const std::vector<uint8_t>& edid) {
   constexpr uint8_t kHDRStaticMetadataDataBlockLengthMask = 0x1F;
 
   if (edid.size() < kNumExtensionsOffset + 1) {
-    base::UmaHistogramEnumeration(kParseEdidFailureMetric,
-                                  ParseEdidFailure::kExtensions);
     return;  // Any other fields below are beyond this edid offset.
   }
   const uint8_t num_extensions = edid[kNumExtensionsOffset];
@@ -735,9 +635,6 @@ void EdidParser::ParseEdid(const std::vector<uint8_t>& edid) {
       data_offset += payload_length + 1;
     }
   }
-  base::UmaHistogramEnumeration(kParseEdidFailureMetric,
-                                ParseEdidFailure::kNoError);
-  ReportEdidOptionalsForExternalDisplay();
 }
 
 // TODO(b/316356595): Move DisplayID parsing into its own class.
@@ -836,46 +733,6 @@ void EdidParser::ParseTiledDisplayBlock(const std::vector<uint8_t>& edid,
   tile_can_scale_to_fit_ =
       (edid[block_offset + kTileCapabilitiesOffset] &
        kSingleTileBehaviorBitmask) == kSingleTileStretchToFit;
-}
-
-void EdidParser::ReportEdidOptionalsForExternalDisplay() const {
-  if (!is_external_display_) {
-    return;
-  }
-
-  bool all_optionals_available = true;
-
-  if (!week_of_manufacture_.has_value()) {
-    all_optionals_available = false;
-    base::UmaHistogramEnumeration(kParseExternalDisplayEdidOptionalsMetric,
-                                  ParseEdidOptionals::kWeekOfManufacture);
-  }
-  if (!max_image_size_.has_value()) {
-    all_optionals_available = false;
-    base::UmaHistogramEnumeration(kParseExternalDisplayEdidOptionalsMetric,
-                                  ParseEdidOptionals::kPhysicalSize);
-  }
-  uint8_t serial_number_count = kMaxSerialNumberCount;
-  if (!block_zero_serial_number_hash_.has_value()) {
-    all_optionals_available = false;
-    serial_number_count--;
-    base::UmaHistogramEnumeration(kParseExternalDisplayEdidOptionalsMetric,
-                                  ParseEdidOptionals::kBlockZeroSerialNumber);
-  }
-  if (!descriptor_block_serial_number_hash_.has_value()) {
-    all_optionals_available = false;
-    serial_number_count--;
-    base::UmaHistogramEnumeration(
-        kParseExternalDisplayEdidOptionalsMetric,
-        ParseEdidOptionals::kDescriptorBlockSerialNumber);
-  }
-  base::UmaHistogramExactLinear(kNumOfSerialNumbersProvidedByExternalDisplay,
-                                serial_number_count, kMaxSerialNumberCount);
-
-  if (all_optionals_available) {
-    base::UmaHistogramEnumeration(kParseExternalDisplayEdidOptionalsMetric,
-                                  ParseEdidOptionals::kAllAvailable);
-  }
 }
 
 }  // namespace display

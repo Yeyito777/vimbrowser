@@ -7,9 +7,7 @@
 #include <utility>
 
 #include "base/functional/bind.h"
-#include "base/metrics/histogram.h"
 #include "base/notreached.h"
-#include "base/strings/stringprintf.h"
 #include "base/task/lazy_thread_pool_task_runner.h"
 #include "base/task/task_traits.h"
 #include "base/threading/scoped_blocking_call.h"
@@ -93,7 +91,7 @@ void DefaultWebClientWorker::StartSetAsDefault(
 // DefaultWebClientWorker, protected:
 
 DefaultWebClientWorker::DefaultWebClientWorker(const char* worker_name)
-    : worker_name_(worker_name) {}
+     {}
 
 DefaultWebClientWorker::~DefaultWebClientWorker() = default;
 
@@ -103,9 +101,6 @@ void DefaultWebClientWorker::OnCheckIsDefaultComplete(
     DefaultWebClientWorkerCallback callback) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   RunCallback(std::move(callback), state);
-
-  if (is_following_set_as_default)
-    ReportSetDefaultResult(state);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -132,16 +127,6 @@ void DefaultWebClientWorker::SetAsDefault(
   // SetAsDefaultImpl will make sure the callback is executed exactly once.
   SetAsDefaultImpl(base::BindOnce(&DefaultWebClientWorker::CheckIsDefault, this,
                                   true, std::move(callback)));
-}
-
-void DefaultWebClientWorker::ReportSetDefaultResult(
-    DefaultWebClientState state) {
-  base::LinearHistogram::FactoryGet(
-      base::StringPrintf("%s.SetDefaultResult2", worker_name_), 1,
-      DefaultWebClientState::NUM_DEFAULT_STATES,
-      DefaultWebClientState::NUM_DEFAULT_STATES + 1,
-      base::HistogramBase::kUmaTargetedHistogramFlag)
-      ->Add(state);
 }
 
 ///////////////////////////////////////////////////////////////////////////////

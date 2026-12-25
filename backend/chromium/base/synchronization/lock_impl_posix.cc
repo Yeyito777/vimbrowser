@@ -14,7 +14,6 @@
 #include "base/check_op.h"
 #include "base/posix/safe_strerror.h"
 #include "base/synchronization/lock.h"
-#include "base/synchronization/lock_metrics_recorder.h"
 #include "base/synchronization/synchronization_buildflags.h"
 #include "base/system/sys_info.h"
 #include "build/build_config.h"
@@ -99,7 +98,6 @@ LockImpl::~LockImpl() {
 }
 
 void LockImpl::LockInternal() {
-  LockMetricsRecorder::ScopedLockAcquisitionTimer timer;
   int rv = pthread_mutex_lock(&native_handle_);
   DCHECK_EQ(rv, 0) << ". " << SystemErrorCodeToString(rv);
 }

@@ -5,7 +5,6 @@ include_rules = [
   "-components",
   "+components/compression",
   "+components/keyed_service",
-  "+components/metrics",
   "+components/prefs",
   "+components/variations",
   "+components/version_info",

@@ -11,8 +11,6 @@
 #include "base/functional/callback.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
@@ -36,16 +34,6 @@ constexpr float kSmoothDecisionRatioThreshold = 0.5f;
 
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
-enum class SmoothVolatility {
-  kNotSmooth2NotSmooth = 0,
-  kSmooth2NotSmooth = 1,
-  kNotSmooth2Smooth = 2,
-  kSmooth2Smooth = 3,
-  kMaxValue = kSmooth2Smooth,
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
 enum class SmoothPrediction {
   kSmoothByDefault = 0,
   kSmoothFromData = 1,
@@ -55,73 +43,6 @@ enum class SmoothPrediction {
   kImplicitlyNotSmooth = 5,
   kMaxValue = kImplicitlyNotSmooth,
 };
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class LimitedCodecProfile {
-  kOther = 0,
-  kH264 = 1,
-  kVP8 = 2,
-  kVP9Profile0 = 3,
-  kVP9Profile2 = 4,
-  kAv1 = 5,
-  kMaxValue = kAv1,
-};
-
-LimitedCodecProfile LimitedCodecProfileFromCodecProfile(
-    VideoCodecProfile codec_profile) {
-  if (codec_profile >= H264PROFILE_MIN && codec_profile <= H264PROFILE_MAX) {
-    return LimitedCodecProfile::kH264;
-  }
-  if (codec_profile >= VP8PROFILE_MIN && codec_profile <= VP8PROFILE_MAX) {
-    return LimitedCodecProfile::kVP8;
-  }
-  if (codec_profile == VP9PROFILE_PROFILE0) {
-    return LimitedCodecProfile::kVP9Profile0;
-  }
-  if (codec_profile == VP9PROFILE_PROFILE2) {
-    return LimitedCodecProfile::kVP9Profile2;
-  }
-  if (codec_profile >= AV1PROFILE_MIN && codec_profile <= AV1PROFILE_MAX) {
-    return LimitedCodecProfile::kAv1;
-  }
-  return LimitedCodecProfile::kOther;
-}
-
-constexpr SmoothVolatility SmoothVolatilityFromBool(bool smooth_before,
-                                                    bool smooth_after) {
-  if (smooth_before && smooth_after)
-    return SmoothVolatility::kSmooth2Smooth;
-  if (smooth_before && !smooth_after)
-    return SmoothVolatility::kSmooth2NotSmooth;
-  if (!smooth_before && smooth_after)
-    return SmoothVolatility::kNotSmooth2Smooth;
-  return SmoothVolatility::kNotSmooth2NotSmooth;
-}
-
-// Returns a UMA index for logging. The index corresponds to the key and the
-// outcome of the smoothness prediction. Each bit in the index has the
-// following meaning:
-// bit | 12   11   10  |  9    8    7    6  |  5  |  4  |  3    2    1    0  |
-//     |   pixels ix   |    codec profile   | res |is_hw| smooth prediction  |
-int UmaSmoothPredictionData(const WebrtcVideoStatsDB::VideoDescKey& key,
-                            SmoothPrediction prediction) {
-  static_assert(static_cast<int>(SmoothPrediction::kMaxValue) < (1 << 4));
-  static_assert(static_cast<int>(LimitedCodecProfile::kMaxValue) < (1 << 4));
-  return GetWebrtcPixelsBucketIndex(key.pixels) << 10 |
-         static_cast<int>(
-             LimitedCodecProfileFromCodecProfile(key.codec_profile))
-             << 6 |
-         key.hardware_accelerated << 4 | static_cast<int>(prediction);
-}
-
-void ReportUmaSmoothPredictionData(const WebrtcVideoStatsDB::VideoDescKey& key,
-                                   SmoothPrediction prediction) {
-  std::string uma_name =
-      base::StringPrintf("Media.WebrtcVideoPerfHistory.SmoothPrediction.%s",
-                         (key.is_decode_stats ? "Decode" : "Encode"));
-  base::UmaHistogramSparse(uma_name, UmaSmoothPredictionData(key, prediction));
-}
 
 bool PredictSmoothFromStats(const WebrtcVideoStatsDB::VideoStats& stats,
                             int frames_per_second,
@@ -258,12 +179,6 @@ void WebrtcVideoPerfHistory::GetPerfInfo(
     return;
   }
 
-  // Log the requested codec profile. Useful in determining if the number of
-  // tracked profiles should be changed.
-  UMA_HISTOGRAM_ENUMERATION(
-      "Media.WebrtcVideoPerfHistory.GetPerfInfoCodecProfile", features->profile,
-      media::VIDEO_CODEC_PROFILE_MAX + 1);
-
   WebrtcVideoStatsDB::VideoDescKey video_key =
       WebrtcVideoStatsDB::VideoDescKey::MakeBucketedKey(
           features->is_decode_stats, features->profile,
@@ -374,8 +289,6 @@ void WebrtcVideoPerfHistory::OnGotStatsCollectionForRequest(
     }
   }
 
-  ReportUmaSmoothPredictionData(video_key, prediction);
-
   DVLOG(3) << __func__
            << base::StringPrintf(
                   " is_decode:%d profile:%s pixels:%d hw:%d --> ",
@@ -440,12 +353,6 @@ void WebrtcVideoPerfHistory::SavePerfRecord(
     return;
   }
 
-  // Log the codec profile. Useful in determining if the number of tracked
-  // profiles should be changed.
-  UMA_HISTOGRAM_ENUMERATION(
-      "Media.WebrtcVideoPerfHistory.SavePerfRecordCodecProfile",
-      features.profile, media::VIDEO_CODEC_PROFILE_MAX + 1);
-
   WebrtcVideoStatsDB::VideoDescKey video_key =
       WebrtcVideoStatsDB::VideoDescKey::MakeBucketedKey(
           features.is_decode_stats, features.profile,
@@ -485,7 +392,6 @@ void WebrtcVideoPerfHistory::OnGotStatsForSave(
   }
 
   if (past_stats && !past_stats->empty()) {
-    ReportUmaMetricsOnSave(video_key.is_decode_stats, new_stats, *past_stats);
   }
 
   db_->AppendVideoStats(
@@ -578,51 +484,6 @@ bool WebrtcVideoPerfHistory::PredictSmooth(
         PredictSmoothFromStats(stats, frames_per_second, kSmoothnessThreshold);
   }
   return smooth_count / stats_entry.size() >= kSmoothDecisionRatioThreshold;
-}
-
-// static
-bool WebrtcVideoPerfHistory::PredictSmoothAfterUpdate(
-    bool is_decode,
-    const WebrtcVideoStatsDB::VideoStats& new_stats,
-    const WebrtcVideoStatsDB::VideoStatsEntry& past_stats_entry,
-    int frames_per_second) {
-  const int kMaxEntriesPerConfig = WebrtcVideoStatsDB::GetMaxEntriesPerConfig();
-  // Start with the new stats.
-  float smooth_count = PredictSmoothFromStats(new_stats, frames_per_second,
-                                              kSmoothnessThreshold);
-  int total_count = 1;
-  // Continue with existing stats up to the max count.
-  for (auto const& stats : past_stats_entry) {
-    smooth_count +=
-        PredictSmoothFromStats(stats, frames_per_second, kSmoothnessThreshold);
-    ++total_count;
-    if (total_count >= kMaxEntriesPerConfig) {
-      break;
-    }
-  }
-
-  return smooth_count / total_count >= kSmoothDecisionRatioThreshold;
-}
-
-// static
-void WebrtcVideoPerfHistory::ReportUmaMetricsOnSave(
-    bool is_decode_stats,
-    const WebrtcVideoStatsDB::VideoStats& new_stats,
-    const WebrtcVideoStatsDB::VideoStatsEntry& past_stats_entry) {
-  constexpr int kFramesPerSecondToTest[] = {30, 60};
-
-  for (auto& frames_per_second : kFramesPerSecondToTest) {
-    bool smooth_before_save =
-        PredictSmooth(is_decode_stats, past_stats_entry, frames_per_second);
-    bool smooth_after_save = PredictSmoothAfterUpdate(
-        is_decode_stats, new_stats, past_stats_entry, frames_per_second);
-    std::string uma_name = base::StringPrintf(
-        "Media.WebrtcVideoPerfHistory.SmoothVolatility.%s.%dfps",
-        (is_decode_stats ? "Decode" : "Encode"), frames_per_second);
-    base::UmaHistogramEnumeration(
-        uma_name,
-        SmoothVolatilityFromBool(smooth_before_save, smooth_after_save));
-  }
 }
 
 }  // namespace media

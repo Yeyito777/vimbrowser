@@ -14,7 +14,6 @@
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
@@ -60,8 +59,6 @@ namespace {
 //   a captive portal interstitial is displayed.
 // - Otherwise, an SSL interstitial is displayed.
 const int64_t kInterstitialDelayInMilliseconds = 3000;
-
-const char kHistogram[] = "interstitial.ssl_error_handler";
 
 // Adds a message to console after navigation commits and then, deletes itself.
 // Also deletes itself if the navigation is stopped.
@@ -128,11 +125,6 @@ class CommonNameMismatchRedirectObserver
 };
 
 WEB_CONTENTS_USER_DATA_KEY_IMPL(CommonNameMismatchRedirectObserver);
-
-void RecordUMA(SSLErrorHandler::UMAEvent event) {
-  UMA_HISTOGRAM_ENUMERATION(kHistogram, event,
-                            SSLErrorHandler::SSL_ERROR_HANDLER_EVENT_COUNT);
-}
 
 // Configuration for SSLErrorHandler.
 class ConfigSingleton {
@@ -599,8 +591,6 @@ SSLErrorHandler::SSLErrorHandler(
 SSLErrorHandler::~SSLErrorHandler() = default;
 
 void SSLErrorHandler::StartHandlingError() {
-  RecordUMA(HANDLE_ALL);
-
   if (delegate_->HasBlockedInterception()) {
     return ShowBlockedInterceptionInterstitial();
   }
@@ -640,7 +630,6 @@ void SSLErrorHandler::StartHandlingError() {
        does_os_report_captive_portal)) {
     delegate_->ReportNetworkConnectivity(
         GetConfig().report_network_connectivity_callback());
-    RecordUMA(OS_REPORTS_CAPTIVE_PORTAL);
     if (!is_captive_portal_login_tab) {
       ShowCaptivePortalInterstitial(GURL());
       return;
@@ -681,8 +670,6 @@ void SSLErrorHandler::StartHandlingError() {
     GURL suggested_url;
     if (!dns_names.empty() &&
         delegate_->GetSuggestedUrl(dns_names, &suggested_url)) {
-      RecordUMA(WWW_MISMATCH_FOUND_IN_SAN);
-
       // Show the SSL interstitial if |CERT_STATUS_COMMON_NAME_INVALID| is not
       // the only error. Need not check for captive portal in this case (See
       // the comment below). Also show the SSL interstitial if we're already
@@ -733,9 +720,6 @@ void SSLErrorHandler::StartHandlingError() {
 
 void SSLErrorHandler::ShowCaptivePortalInterstitial(const GURL& landing_url) {
   // Show captive portal blocking page. The interstitial owns the blocking page.
-  RecordUMA(delegate_->IsErrorOverridable()
-                ? SHOW_CAPTIVE_PORTAL_INTERSTITIAL_OVERRIDABLE
-                : SHOW_CAPTIVE_PORTAL_INTERSTITIAL_NONOVERRIDABLE);
   delegate_->ShowCaptivePortalInterstitial(landing_url);
 
   // Once an interstitial is displayed, no need to keep the handler around.
@@ -746,7 +730,6 @@ void SSLErrorHandler::ShowCaptivePortalInterstitial(const GURL& landing_url) {
 void SSLErrorHandler::ShowMITMSoftwareInterstitial(
     const std::string& mitm_software_name) {
   // Show SSL blocking page. The interstitial owns the blocking page.
-  RecordUMA(SHOW_MITM_SOFTWARE_INTERSTITIAL);
   delegate_->ShowMITMSoftwareInterstitial(mitm_software_name);
   // Once an interstitial is displayed, no need to keep the handler around.
   // This is the equivalent of "delete this".
@@ -755,9 +738,6 @@ void SSLErrorHandler::ShowMITMSoftwareInterstitial(
 
 void SSLErrorHandler::ShowSSLInterstitial() {
   // Show SSL blocking page. The interstitial owns the blocking page.
-  RecordUMA(delegate_->IsErrorOverridable()
-                ? SHOW_SSL_INTERSTITIAL_OVERRIDABLE
-                : SHOW_SSL_INTERSTITIAL_NONOVERRIDABLE);
   delegate_->ShowSSLInterstitial(/*support_url=*/GURL());
   // Once an interstitial is displayed, no need to keep the handler around.
   // This is the equivalent of "delete this".
@@ -767,7 +747,6 @@ void SSLErrorHandler::ShowSSLInterstitial() {
 void SSLErrorHandler::ShowBadClockInterstitial(
     const base::Time& now,
     ssl_errors::ClockState clock_state) {
-  RecordUMA(SHOW_BAD_CLOCK);
   delegate_->ShowBadClockInterstitial(now, clock_state);
   // Once an interstitial is displayed, no need to keep the handler around.
   // This is the equivalent of "delete this".
@@ -797,7 +776,6 @@ void SSLErrorHandler::ShowDynamicInterstitial(
 
 void SSLErrorHandler::ShowBlockedInterceptionInterstitial() {
   // Show a blocking page. The interstitial owns the blocking page.
-  RecordUMA(SHOW_BLOCKED_INTERCEPTION_INTERSTITIAL);
   delegate_->ShowBlockedInterceptionInterstitial();
   // Once an interstitial is displayed, no need to keep the handler around.
   // This is the equivalent of "delete this".
@@ -810,12 +788,10 @@ void SSLErrorHandler::CommonNameMismatchHandlerCallback(
   timer_.Stop();
   if (result == CommonNameMismatchHandler::SuggestedUrlCheckResult::
                     SUGGESTED_URL_AVAILABLE) {
-    RecordUMA(WWW_MISMATCH_URL_AVAILABLE);
     CommonNameMismatchRedirectObserver::AddToConsoleAfterNavigation(
         web_contents(), request_url_.GetHost(), suggested_url.GetHost());
     delegate_->NavigateToSuggestedURL(suggested_url);
   } else {
-    RecordUMA(WWW_MISMATCH_URL_NOT_AVAILABLE);
     ShowSSLInterstitial();
   }
 }

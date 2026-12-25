@@ -30,7 +30,6 @@
 
 #include "third_party/blink/renderer/core/css/font_face.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_font_face_descriptors.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_font_face_load_status.h"

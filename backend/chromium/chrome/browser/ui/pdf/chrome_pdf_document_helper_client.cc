@@ -5,8 +5,6 @@
 #include "chrome/browser/ui/pdf/chrome_pdf_document_helper_client.h"
 
 #include "base/files/file_path.h"
-#include "base/metrics/histogram_functions.h"
-#include "chrome/browser/download/download_stats.h"
 #include "chrome/browser/pdf/pdf_extension_util.h"
 #include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
 #include "chrome/browser/profiles/profile.h"
@@ -32,10 +30,6 @@ void ChromePDFDocumentHelperClient::UpdateContentRestrictions(
     int content_restrictions) {
   PageContentRestrictions::Set(render_frame_host->GetPage(),
                                content_restrictions);
-}
-
-void ChromePDFDocumentHelperClient::OnSaveURL() {
-  RecordDownloadSource(DOWNLOAD_INITIATED_BY_PDF_SAVE);
 }
 
 void ChromePDFDocumentHelperClient::SetPluginCanSave(

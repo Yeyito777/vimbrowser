@@ -11,7 +11,6 @@
 #include "base/functional/bind.h"
 #include "base/json/json_writer.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/stringprintf.h"
 #include "base/values.h"
 #include "net/http/http_response_headers.h"
@@ -65,32 +64,13 @@ void RecordRequestStatus(SubscriptionStatus status,
                          const std::string& topic,
                          int net_error = net::OK,
                          int response_code = 200) {
-  switch (type) {
-    case PerUserTopicSubscriptionRequest::RequestType::kSubscribe: {
-      base::UmaHistogramEnumeration(
-          "FCMInvalidations.SubscriptionRequestStatus", status);
-      break;
-    }
-    case PerUserTopicSubscriptionRequest::RequestType::kUnsubscribe: {
-      base::UmaHistogramEnumeration(
-          "FCMInvalidations.UnsubscriptionRequestStatus", status);
-      break;
-    }
-  }
   if (type != PerUserTopicSubscriptionRequest::RequestType::kSubscribe) {
     return;
   }
 
   if (IsNetworkError(net_error)) {
-    // Tracks the cases, when request fails due to network error.
-    base::UmaHistogramSparse("FCMInvalidations.FailedSubscriptionsErrorCode",
-                             -net_error);
     DVLOG(1) << "Subscription request failed with error: " << net_error << ": "
              << net::ErrorToString(net_error);
-  } else {
-    // Log a histogram to track response success vs. failure rates.
-    base::UmaHistogramSparse("FCMInvalidations.SubscriptionResponseCode",
-                             response_code);
   }
 }
 

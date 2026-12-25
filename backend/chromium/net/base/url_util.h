@@ -272,14 +272,6 @@ NET_EXPORT_PRIVATE void GetIdentityFromURL(const GURL& url,
                                            std::u16string* username,
                                            std::u16string* password);
 
-// Returns true if the url's host is a Google server. This should only be used
-// for histograms and shouldn't be used to affect behavior.
-NET_EXPORT_PRIVATE bool HasGoogleHost(const GURL& url);
-
-// Returns true if |host| is the hostname of a Google server. This should only
-// be used for histograms and shouldn't be used to affect behavior.
-NET_EXPORT_PRIVATE bool IsGoogleHost(std::string_view host);
-
 // Returns true if |host| is the hostname of a Google server and HTTPS DNS
 // record of |host| is expected to indicate H3 support. This should only be used
 // for histograms and shouldn't be used to affect behavior.

@@ -17,8 +17,6 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/user_metrics_action.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/process/current_process.h"
@@ -137,7 +135,6 @@
 #endif
 
 using base::ASCIIToUTF16;
-using base::UserMetricsAction;
 using blink::WebCache;
 using blink::WebConsoleMessage;
 using blink::WebDocument;
@@ -382,8 +379,6 @@ bool ChromeContentRendererClient::OverrideCreatePlugin(
   } else if (orig_mime_type == pdf::kPDFMimeType) {
     // Enabled PDFs are handled as frame navigations above. Preserve the
     // explicit download affordance when the viewer is disabled.
-    ReportPDFLoadStatus(
-        PDFLoadStatus::kShowedDisabledPluginPlaceholderForEmbeddedPdf);
     *plugin = PDFPluginPlaceholder::CreatePDFPlaceholder(render_frame, params)
                   ->plugin();
   } else if (orig_mime_type == "application/x-shockwave-flash" ||
@@ -487,8 +482,6 @@ bool ChromeContentRendererClient::IsLinkVisited(uint64_t link_hash) {
 void ChromeContentRendererClient::AddOrUpdateVisitedLinkSalt(
     const url::Origin& origin,
     uint64_t salt) {
-  base::UmaHistogramBoolean(
-      "Blink.History.VisitedLinks.IsSaltFromNavigationThrottle", true);
   return chrome_observer_->visited_link_reader()->AddOrUpdateSalt(origin, salt);
 }
 

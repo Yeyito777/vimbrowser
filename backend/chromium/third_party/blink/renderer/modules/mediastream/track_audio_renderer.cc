@@ -9,7 +9,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/synchronization/lock.h"
 #include "base/trace_event/trace_event.h"
 #include "media/audio/audio_sink_parameters.h"
@@ -310,9 +309,6 @@ void TrackAudioRenderer::SwitchOutputDevice(
 
   media::OutputDeviceStatus new_sink_status =
       new_sink->GetOutputDeviceInfo().device_status();
-  UMA_HISTOGRAM_ENUMERATION("Media.Audio.TrackAudioRenderer.SwitchDeviceStatus",
-                            new_sink_status,
-                            media::OUTPUT_DEVICE_STATUS_MAX + 1);
   if (new_sink_status != media::OUTPUT_DEVICE_STATUS_OK) {
     new_sink->Stop();
     std::move(callback).Run(new_sink_status);
@@ -350,9 +346,6 @@ void TrackAudioRenderer::MaybeStartSink(bool reconfiguring) {
     return;
 
   const media::OutputDeviceInfo& device_info = sink_->GetOutputDeviceInfo();
-  UMA_HISTOGRAM_ENUMERATION("Media.Audio.TrackAudioRenderer.DeviceStatus",
-                            device_info.device_status(),
-                            media::OUTPUT_DEVICE_STATUS_MAX + 1);
   if (device_info.device_status() != media::OUTPUT_DEVICE_STATUS_OK)
     return;
 

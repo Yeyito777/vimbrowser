@@ -37,10 +37,6 @@ class MODULES_EXPORT MediaControlInputElement : public HTMLInputElement,
  protected:
   MediaControlInputElement(MediaControlsImpl&);
 
-  // Returns a string that represents the button for metrics purposes. This
-  // will be used as a suffix for histograms.
-  virtual const char* GetNameForHistograms() const = 0;
-
   // Returns a string resource id of the media control element.
   // Subclasses should override this method to return the string resource id
   // of the overflow button.
@@ -54,10 +50,6 @@ class MODULES_EXPORT MediaControlInputElement : public HTMLInputElement,
 
   // Updates the value of the Text string shown in the overflow menu.
   void UpdateOverflowString();
-
-  // Record interaction if it wasn't recorded yet. It is used internally for
-  // click events but also by some elements that have complex interaction logic.
-  void MaybeRecordInteracted();
 
   // Returns whether this element is used for the overflow menu.
   bool IsOverflowElement() const;
@@ -94,16 +86,6 @@ class MODULES_EXPORT MediaControlInputElement : public HTMLInputElement,
   // Updates aria label on overflow_label_element_.
   void UpdateOverflowLabelAriaLabel(String);
 
-  // Used for histograms, do not reorder.
-  enum class CTREvent {
-    kDisplayed = 0,
-    kInteracted,
-    kMaxValue = kInteracted,
-  };
-
-  // Records the CTR event.
-  void RecordCTREvent(CTREvent);
-
   // The copy of this element used for the overflow menu in the media controls.
   // Setting this pointer is optional so it may be null.
   Member<MediaControlInputElement> overflow_element_;
@@ -129,7 +111,6 @@ class MODULES_EXPORT MediaControlInputElement : public HTMLInputElement,
   // Keeps track of whether the display/interaction have been recorded for the
   // CTR metrics.
   bool display_recorded_ = false;
-  bool interaction_recorded_ = false;
 };
 
 }  // namespace blink

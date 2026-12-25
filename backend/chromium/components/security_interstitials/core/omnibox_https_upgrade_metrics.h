@@ -7,8 +7,6 @@
 
 namespace security_interstitials::omnibox_https_upgrades {
 
-extern const char kEventHistogram[];
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 enum class Event {

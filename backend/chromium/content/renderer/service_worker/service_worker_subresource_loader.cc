@@ -12,8 +12,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
 #include "base/task/sequenced_task_runner.h"
@@ -135,8 +133,6 @@ class HeaderRewritingURLLoaderClient : public network::mojom::URLLoaderClient {
 
   void OnTransferSizeUpdated(int32_t transfer_size_diff) override {
     DCHECK(url_loader_client_.is_bound());
-    network::RecordOnTransferSizeUpdatedUMA(
-        network::OnTransferSizeUpdatedFrom::kHeaderRewritingURLLoaderClient);
     url_loader_client_->OnTransferSizeUpdated(transfer_size_diff);
   }
 
@@ -169,16 +165,13 @@ void RestoreRequestBody(network::ResourceRequestBody* body,
 blink::mojom::ServiceWorkerFetchEventTimingPtr AdjustTimingIfNeededCrBug1342408(
     blink::mojom::ServiceWorkerFetchEventTimingPtr timing) {
   base::TimeTicks now = base::TimeTicks::Now();
-  const char* kMetricsName = "ServiceWorker.WorkaroundForCrBug1342408Applied";
   if (base::TimeTicks::IsConsistentAcrossProcesses() ||
       timing->respond_with_settled_time <= now) {
-    base::UmaHistogramBoolean(kMetricsName, false);
     return timing;
   }
   auto diff = timing->respond_with_settled_time - now;
   timing->dispatch_event_time -= diff;
   timing->respond_with_settled_time -= diff;
-  base::UmaHistogramBoolean(kMetricsName, true);
   return timing;
 }
 
@@ -610,12 +603,6 @@ void ServiceWorkerSubresourceLoader::SettleFetchEventDispatch(
     return;
   }
   controller_connector_observation_.Reset();
-
-  if (status) {
-    blink::ServiceWorkerStatusCode value = status.value();
-    UMA_HISTOGRAM_ENUMERATION("ServiceWorker.FetchEvent.Subresource.Status",
-                              value);
-  }
 }
 
 void ServiceWorkerSubresourceLoader::OnResponse(
@@ -814,7 +801,6 @@ void ServiceWorkerSubresourceLoader::StartResponse(
     race_network_request_loader_client_->CancelWriteData(
         commit_responsibility());
   }
-  RecordFetchResponseFrom();
 
   // A response with status code 0 is Blink telling us to respond with network
   // error.
@@ -1271,13 +1257,7 @@ void ServiceWorkerSubresourceLoader::DidCacheStorageMatch(
       event_dispatch_time;
   response_head_->service_worker_router_info->cache_lookup_time =
       cache_lookup_time;
-  base::UmaHistogramTimes(
-      "ServiceWorker.StaticRouter.Subresource.CacheLookupDuration",
-      cache_lookup_time);
   if (!result.has_value()) {
-    base::UmaHistogramEnumeration(
-        "ServiceWorker.StaticRouter.Subresource.CacheStorageError",
-        result.error());
     OnFallback(std::nullopt, std::move(timing));
     return;
   }

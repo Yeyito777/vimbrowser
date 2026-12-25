@@ -38,12 +38,6 @@ enum class ContextType {
 
 std::string ContextTypeToString(ContextType type);
 
-void UmaRecordContextInitFailed(ContextType type);
-
-void UmaRecordContextLost(ContextType type,
-                          gpu::error::Error error,
-                          gpu::error::ContextLostReason reason);
-
 }  // namespace command_buffer_metrics
 }  // namespace viz
 

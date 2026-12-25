@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/modules/media_controls/elements/media_control_mute_button_element.h"
 
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/public/platform/user_metrics_action.h"
 #include "third_party/blink/public/strings/grit/blink_strings.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
 #include "third_party/blink/renderer/core/html/media/html_media_element.h"
@@ -56,21 +55,9 @@ bool MediaControlMuteButtonElement::IsControlPanelButton() const {
   return true;
 }
 
-const char* MediaControlMuteButtonElement::GetNameForHistograms() const {
-  return IsOverflowElement() ? "MuteOverflowButton" : "MuteButton";
-}
-
 void MediaControlMuteButtonElement::DefaultEventHandler(Event& event) {
   if (!IsDisabled() && (event.type() == event_type_names::kClick ||
                         event.type() == event_type_names::kGesturetap)) {
-    if (MediaElement().muted()) {
-      Platform::Current()->RecordAction(
-          UserMetricsAction("Media.Controls.Unmute"));
-    } else {
-      Platform::Current()->RecordAction(
-          UserMetricsAction("Media.Controls.Mute"));
-    }
-
     MediaElement().setMuted(!MediaElement().muted());
 
     if (!IsOverflowElement())

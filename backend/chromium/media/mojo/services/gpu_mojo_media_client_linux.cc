@@ -6,7 +6,6 @@
 
 #include <algorithm>
 
-#include "base/metrics/histogram_functions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "components/viz/common/resources/shared_image_format.h"
 #include "gpu/config/gpu_feature_info.h"
@@ -131,8 +130,6 @@ class GpuMojoMediaClientLinux final : public GpuMojoMediaClient {
   GetPlatformSupportedVideoDecoderConfigs() final {
     VideoDecoderType decoder_implementation =
         GetActualPlatformDecoderImplementation(gpu_preferences_, gpu_info_);
-    base::UmaHistogramEnumeration("Media.VaapiLinux.SupportedVideoDecoder",
-                                  decoder_implementation);
     switch (decoder_implementation) {
       case VideoDecoderType::kVaapi:
       case VideoDecoderType::kV4L2:

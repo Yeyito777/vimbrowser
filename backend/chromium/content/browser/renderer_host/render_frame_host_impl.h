@@ -977,13 +977,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // all the RenderFrameHosts for that FrameTreeNode.
   bool HasPendingCommitForCrossDocumentNavigation() const;
 
-  // Helper for recording metrics when another NavigationRequest is blocked by
-  // navigation queueing, i.e. because this NavigationRequest is in the process
-  // of committing a navigation in a kPendingCommit RenderFrameHost.
-  // `commit_attempt` should be true if the other NavigationRequest was also
-  // trying to commit a navigation.
-  void RecordMetricsForBlockedGetFrameHostAttempt(bool commit_attempt);
-
   // Return true if Unload() was called on the frame or one of its ancestors.
   // If true, this corresponds either to unload handlers running for this
   // RenderFrameHost (LifecycleStateImpl::kRunningUnloadHandlers) or when this
@@ -2362,10 +2355,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // last committed document.
   CookieChangeListener::CookieChangeInfo GetCookieChangeInfo();
 
-  // Records metrics on sudden termination handlers found in this frame and
-  // subframes.
-  void RecordNavigationSuddenTerminationHandlers();
-
   // Returns the devtools_navigation_token (see
   // NavigationRequest::devtools_navigation_token()) associated with the last
   // cross-document navigation in this RenderFrameHost. This is the same value
@@ -2390,14 +2379,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void BindFileBackedBlobFactory(
       mojo::PendingAssociatedReceiver<blink::mojom::FileBackedBlobFactory>
           receiver);
-
-  // Record back/forward cache disabling reason. When adding a disabling
-  // feature, you should normally call
-  // `OnBackForwardCacheDisablingFeatureUsed()` or
-  // `OnBackForwardCacheDisablingStickyFeatureUsed()`. Call this only when you
-  // don't want eviction to happen.
-  void RecordBackForwardCacheDisablingReason(
-      BackForwardCacheDisablingFeature feature);
 
   // If this RenderFrameHost is a local root (i.e., either the main frame or a
   // subframe in a different process than its parent), this returns the
@@ -3126,25 +3107,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void MaybeGenerateCrashReport(base::TerminationStatus status, int exit_code);
   base::DictValue ReadCrashReportAPIBody();
 
-  // Bitfield values for recording navigation frame-type (main or subframe)
-  // combined with whether a sudden termination disabler is present. Currently
-  // it only covers unload.
-  enum NavigationSuddenTerminationDisablerType : uint32_t {
-    kMainFrame = 1 << 0,
-    kUnload = 1 << 1,
-    kInitialEmptyDocument = 1 << 2,
-    kNotHttp = 1 << 3,
-    kMaxValue = kNotHttp,
-  };
-  // Returns information to be recoreded in UMA about sudden termination
-  // disablers presence.
-  // The return value is ORed values from
-  // `NavigationSuddenTerminationDisablerType`.
-  // If `same_origin` is true, the tree traversal will only recurse into frames
-  // that are the same origin as `this`. E.g. a(b(a)) will not find the second
-  // a.
-  uint32_t FindSuddenTerminationHandlers(bool same_origin);
-
   // The reason for calling StartPendingDeletionOnSubtree() / what is causing
   // the RenderFrameHost to enter the "pending deletion" stage.
   enum class PendingDeletionReason {
@@ -3779,12 +3741,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // `is_first_accessibility_request_` is true, this includes the time to bind
   // to the renderer's `RenderAccessibility` interface.
   base::TimeTicks accessibility_reset_start_;
-
-  // True when the first set of accessibility mode flags are sent to the
-  // renderer. This is used to split timing-related accessibility metrics into
-  // two groups: one for the initial request when accessibility is first enabled
-  // for a WebContents' frames, and one for all subsequent requests.
-  bool is_first_accessibility_request_ = true;
 
   // The last AXTreeData for this frame received from the RenderFrame.
   ui::AXTreeData ax_tree_data_;

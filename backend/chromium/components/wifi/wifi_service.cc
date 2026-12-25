@@ -8,7 +8,6 @@ namespace wifi {
 
 const char WiFiService::kErrorAssociateToNetwork[] = "Error.AssociateToNetwork";
 const char WiFiService::kErrorInvalidData[] = "Error.InvalidData";
-const char WiFiService::kErrorNotConfigured[] ="Error.NotConfigured";
 const char WiFiService::kErrorNotConnected[] = "Error.NotConnected";
 const char WiFiService::kErrorNotFound[] = "Error.NotFound";
 const char WiFiService::kErrorNotImplemented[] = "Error.NotImplemented";

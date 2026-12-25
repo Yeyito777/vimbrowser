@@ -18,7 +18,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -199,10 +198,6 @@ WebSocketBasicHandshakeStream::~WebSocketBasicHandshakeStream() {
   // Some members are "stolen" by RenewStreamForAuth() and should not be touched
   // here. Particularly |connect_delegate_|, |stream_request_|, and
   // |websocket_endpoint_lock_manager_|.
-
-  // TODO(ricea): What's the right thing to do here if we renewed the stream for
-  // auth? Currently we record it as INCOMPLETE.
-  RecordHandshakeResult(result_);
 }
 
 void WebSocketBasicHandshakeStream::RegisterRequest(
@@ -453,7 +448,6 @@ int WebSocketBasicHandshakeStream::ValidateResponse(int rv) {
   if (rv >= 0) {
     const HttpResponseHeaders* headers = http_response_info_->headers.get();
     const int response_code = headers->response_code();
-    base::UmaHistogramSparse("Net.WebSocket.ResponseCode", response_code);
     switch (response_code) {
       case HTTP_SWITCHING_PROTOCOLS:
         return ValidateUpgradeResponse(headers);

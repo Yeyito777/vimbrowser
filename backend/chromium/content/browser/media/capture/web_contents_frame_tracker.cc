@@ -13,7 +13,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/strcat.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/trace_event/trace_event.h"
@@ -173,8 +172,6 @@ void WebContentsFrameTracker::DidStopCapturingWebContents() {
     is_capturing_ = false;
 
     if (auto_scaler_) {
-      UMA_HISTOGRAM_COUNTS_1000("Media.VideoCapture.ScaleOverrideChangeCount",
-                                auto_scaler_->GetScaleOverrideChangeCount());
       context_->SetCaptureScaleOverride(1.0f);
       auto_scaler_.reset();
     }

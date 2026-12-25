@@ -10,7 +10,6 @@
 #include "base/command_line.h"
 #include "base/metrics/field_trial.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_macros.h"
 #include "build/build_config.h"
 #include "net/ssl/ssl_cipher_suite_names.h"
 #include "net/ssl/ssl_connection_status_flags.h"
@@ -19,22 +18,6 @@
 namespace security_state {
 
 namespace {
-
-std::string GetHistogramSuffixForSafetyTipStatus(
-    security_state::SafetyTipStatus safety_tip_status) {
-  switch (safety_tip_status) {
-    case security_state::SafetyTipStatus::kUnknown:
-      return "SafetyTip_Unknown";
-    case security_state::SafetyTipStatus::kNone:
-      return "SafetyTip_None";
-    case security_state::SafetyTipStatus::kLookalike:
-      return "SafetyTip_Lookalike";
-    case security_state::SafetyTipStatus::kLookalikeIgnored:
-      return "SafetyTip_LookalikeIgnored";
-  }
-  NOTREACHED();
-}
-
 }  // namespace
 
 SecurityLevel GetSecurityLevel(
@@ -198,11 +181,6 @@ bool IsSchemeCryptographic(const GURL& url) {
 
 bool IsSslCertificateValid(SecurityLevel security_level) {
   return security_level == SECURE;
-}
-
-std::string GetSafetyTipHistogramName(const std::string& prefix,
-                                      SafetyTipStatus safety_tip_status) {
-  return prefix + "." + GetHistogramSuffixForSafetyTipStatus(safety_tip_status);
 }
 
 bool IsSHA1InChain(const VisibleSecurityState& visible_security_state) {

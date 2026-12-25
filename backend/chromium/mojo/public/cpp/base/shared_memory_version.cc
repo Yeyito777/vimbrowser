@@ -10,7 +10,6 @@
 #include "base/logging.h"
 #include "base/memory/read_only_shared_memory_region.h"
 #include "base/memory/structured_shared_memory.h"
-#include "base/metrics/histogram_functions.h"
 
 namespace mojo {
 
@@ -26,9 +25,6 @@ SharedMemoryVersionController::SharedMemoryVersionController()
     mapped_region_->WritableRef().version.store(
         shared_memory_version::kInitialVersion, std::memory_order_relaxed);
   }
-  base::UmaHistogramBoolean(
-      "Mojo.SharedMemoryVersion.SharedMemoryAllocationSucceeded",
-      mapped_region_.has_value());
 }
 
 SharedMemoryVersionController::~SharedMemoryVersionController() = default;

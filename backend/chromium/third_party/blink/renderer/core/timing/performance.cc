@@ -35,8 +35,6 @@
 #include <optional>
 
 #include "base/check_op.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/default_clock.h"
 #include "base/time/default_tick_clock.h"
@@ -101,10 +99,6 @@
 namespace blink {
 
 namespace {
-
-const char kSwapsPerInsertionHistogram[] =
-    "Renderer.Core.Timing.Performance.SwapsPerPerformanceEntryInsertion";
-
 bool IsMeasureOptionsEmpty(const PerformanceMeasureOptions& options) {
   return !options.hasDetail() && !options.hasEnd() && !options.hasStart() &&
          !options.hasDuration();
@@ -1124,8 +1118,6 @@ void Performance::InsertEntryIntoSortedBuffer(PerformanceEntryVector& entries,
                                               Metrics record) {
   entries.push_back(&entry);
 
-  int number_of_swaps = 0;
-
   if (entries.size() > 1) {
     // Bubble Sort from tail.
     int left = entries.size() - 2;
@@ -1135,13 +1127,10 @@ void Performance::InsertEntryIntoSortedBuffer(PerformanceEntryVector& entries,
         UseCounter::Count(GetExecutionContext(),
                           WebFeature::kPerformanceEntryBufferSwaps);
       }
-      number_of_swaps++;
       SwapEntries(entries, left, left + 1);
       left--;
     }
   }
-
-  UMA_HISTOGRAM_COUNTS_1000(kSwapsPerInsertionHistogram, number_of_swaps);
 
   return;
 }

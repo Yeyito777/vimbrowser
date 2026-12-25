@@ -13,7 +13,6 @@
 #include "base/location.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "components/embedder_support/user_agent_utils.h"
 #include "content/browser/browser_context_impl.h"
 #include "content/browser/devtools/render_frame_devtools_agent_host.h"
@@ -93,35 +92,6 @@ BrowserContext* BrowserContextFromFrameTreeNodeId(
     return nullptr;
   }
   return web_content->GetBrowserContext();
-}
-
-void RecordRedirectResult(PrefetchRedirectResult result) {
-  UMA_HISTOGRAM_ENUMERATION("PrefetchProxy.Redirect.Result", result);
-}
-
-void RecordRedirectNetworkContextTransition(
-    bool previous_requires_isolated_network_context,
-    bool redirect_requires_isolated_network_context) {
-  PrefetchRedirectNetworkContextTransition transition;
-  if (!previous_requires_isolated_network_context &&
-      !redirect_requires_isolated_network_context) {
-    transition = PrefetchRedirectNetworkContextTransition::kDefaultToDefault;
-  }
-  if (!previous_requires_isolated_network_context &&
-      redirect_requires_isolated_network_context) {
-    transition = PrefetchRedirectNetworkContextTransition::kDefaultToIsolated;
-  }
-  if (previous_requires_isolated_network_context &&
-      !redirect_requires_isolated_network_context) {
-    transition = PrefetchRedirectNetworkContextTransition::kIsolatedToDefault;
-  }
-  if (previous_requires_isolated_network_context &&
-      redirect_requires_isolated_network_context) {
-    transition = PrefetchRedirectNetworkContextTransition::kIsolatedToIsolated;
-  }
-
-  UMA_HISTOGRAM_ENUMERATION(
-      "PrefetchProxy.Redirect.NetworkContextStateTransition", transition);
 }
 
 bool IsReferrerPolicySufficientlyStrict(
@@ -765,9 +735,6 @@ void PrefetchService::OnGotEligibilityForRedirect(
   }
 
   const bool eligible = eligibility == PreloadingEligibility::kEligible;
-  RecordRedirectResult(eligible
-                           ? PrefetchRedirectResult::kSuccessRedirectFollowed
-                           : PrefetchRedirectResult::kFailedIneligible);
 
   // Inform the prefetch container of the result of the eligibility check
   prefetch_container->OnEligibilityCheckComplete(eligibility);
@@ -1072,7 +1039,6 @@ void PrefetchService::OnPrefetchRedirect(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   if (!prefetch_container) {
-    RecordRedirectResult(PrefetchRedirectResult::kFailedNullPrefetch);
     return;
   }
 
@@ -1097,8 +1063,6 @@ void PrefetchService::OnPrefetchRedirect(
 
   if (failure) {
     CHECK(scheduler_->IsInActiveSet(*prefetch_container));
-
-    RecordRedirectResult(*failure);
 
     prefetch_container->SetPrefetchStatus(
         PrefetchStatus::kPrefetchFailedInvalidRedirect);
@@ -1127,12 +1091,6 @@ void PrefetchService::OnPrefetchRedirect(
        .callback = base::BindOnce(&PrefetchService::OnGotEligibilityForRedirect,
                                   weak_method_factory_.GetWeakPtr(),
                                   redirect_info, std::move(redirect_head))});
-
-  RecordRedirectNetworkContextTransition(
-      prefetch_container
-          ->IsIsolatedNetworkContextRequiredForPreviousRedirectHop(),
-      prefetch_container->request().IsIsolatedNetworkContextRequired(
-          redirect_info.new_url));
 
   CheckEligibilityOfPrefetch(std::move(params));
 }

@@ -19,14 +19,10 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/task/common/task_annotator.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "components/download/public/common/download_stats.h"
 #include "content/browser/about_url_loader_factory.h"
 #include "content/browser/blob_storage/chrome_blob_storage_context.h"
 #include "content/browser/client_hints/client_hints.h"
@@ -109,7 +105,6 @@
 #include "services/network/public/mojom/network_service.mojom.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/loader/mime_sniffing_throttle.h"
-#include "third_party/blink/public/common/loader/record_load_histograms.h"
 #include "third_party/blink/public/common/loader/throttling_url_loader.h"
 #include "third_party/blink/public/common/mime_util/mime_util.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
@@ -173,24 +168,6 @@ class NavigationLoaderInterceptorBrowserContainer
 
  private:
   std::unique_ptr<URLLoaderRequestInterceptor> browser_interceptor_;
-};
-
-class NavigationTimingThrottle : public blink::URLLoaderThrottle {
- public:
-  NavigationTimingThrottle(bool is_outermost_main_frame, base::TimeTicks start)
-      : is_outermost_main_frame_(is_outermost_main_frame), start_(start) {}
-
-  void WillStartRequest(network::ResourceRequest* request,
-                        bool* defer) override {
-    base::UmaHistogramTimes(
-        base::StrCat({"Navigation.LoaderCreateToRequestStart.",
-                      is_outermost_main_frame_ ? "MainFrame" : "Subframe"}),
-        base::TimeTicks::Now() - start_);
-  }
-
- private:
-  bool is_outermost_main_frame_;
-  base::TimeTicks start_;
 };
 
 const net::NetworkTrafficAnnotationTag kNavigationUrlLoaderTrafficAnnotation =
@@ -305,10 +282,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequest(
   new_request->skip_service_worker =
       request_info.begin_params->skip_service_worker;
 
-  base::UmaHistogramBoolean(
-      "Navigation.URLLoader.HasClientHintsControllerDelegate",
-      client_hints_controller_delegate != nullptr);
-
   return new_request;
 }
 
@@ -321,25 +294,6 @@ void UnknownSchemeCallback(
   mojo::Remote<network::mojom::URLLoaderClient>(std::move(client))
       ->OnComplete(network::URLLoaderCompletionStatus(
           handled_externally ? net::ERR_ABORTED : net::ERR_UNKNOWN_URL_SCHEME));
-}
-
-void LogQueueTimeHistogram(std::string_view name,
-                           bool is_outermost_main_frame) {
-  auto* task = base::TaskAnnotator::CurrentTaskForThread();
-  // Only log for non-delayed tasks with a valid queue_time.
-  if (!task || task->queue_time.is_null() ||
-      !task->delayed_run_time.is_null()) {
-    return;
-  }
-
-  base::UmaHistogramTimes(
-      base::StrCat(
-          {name, is_outermost_main_frame ? ".MainFrame" : ".Subframe"}),
-      base::TimeTicks::Now() - task->queue_time);
-}
-
-void LogAcceptCHFrameStatus(AcceptCHFrameRestart status) {
-  base::UmaHistogramEnumeration("ClientHints.AcceptCHFrame", status);
 }
 
 bool IsSameOriginRedirect(const std::vector<GURL>& url_chain) {
@@ -518,18 +472,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequestForNavigation(
 NavigationURLLoaderImpl::~NavigationURLLoaderImpl() {
   TRACE_EVENT("navigation", "NavigationURLLoaderImpl::~NavigationURLLoaderImpl",
               perfetto::TerminatingFlow::FromPointer(this));
-  // If neither OnCompleted nor OnReceivedResponse has been invoked, the
-  // request was canceled before receiving a response, so log a cancellation.
-  // Results after receiving a non-error response are logged in the renderer,
-  // if the request is passed to one. If it's a download, or not passed to a
-  // renderer for some other reason, results will not be logged for the
-  // request. The net::OK check may not be necessary - the case where OK is
-  // received without receiving any headers looks broken, anyways.
-  if (!received_response_ && (!status_ || status_->error_code != net::OK)) {
-    blink::RecordLoadHistograms(
-        url::Origin::Create(url_), resource_request_->destination,
-        status_ ? status_->error_code : net::ERR_ABORTED);
-  }
 }
 
 void NavigationURLLoaderImpl::Start() {
@@ -1292,8 +1234,6 @@ void NavigationURLLoaderImpl::OnReceiveResponse(
   DCHECK(!cached_metadata);
   // TODO(https://crbug.com/434182226): Remove DUMP_WILL_BE_.
   DUMP_WILL_BE_CHECK(!loader_holder_.HasExclusiveTask());
-  LogQueueTimeHistogram("Navigation.QueueTime.OnReceiveResponse",
-                        resource_request_->is_outermost_main_frame);
 
   // Early Hints preloads should not be committed for PDF.
   // See https://github.com/whatwg/html/issues/7823
@@ -1419,17 +1359,12 @@ void NavigationURLLoaderImpl::OnReceiveRedirect(
     network::mojom::URLResponseHeadPtr head) {
   // TODO(https://crbug.com/434182226): Remove DUMP_WILL_BE_.
   DUMP_WILL_BE_CHECK(!loader_holder_.HasExclusiveTask());
-  LogQueueTimeHistogram("Navigation.QueueTime.OnReceiveRedirect",
-                        resource_request_->is_outermost_main_frame);
   net::Error error = net::OK;
 
   if (!IsSafeRedirectTarget(url_, redirect_info.new_url)) {
     error = net::ERR_UNSAFE_REDIRECT;
   } else if (--redirect_limit_ == 0) {
     error = net::ERR_TOO_MANY_REDIRECTS;
-    if (redirect_info.is_signed_exchange_fallback_redirect) {
-      UMA_HISTOGRAM_BOOLEAN("SignedExchange.FallbackRedirectLoop", true);
-    }
   }
   if (error != net::OK) {
     if (loader_holder_.url_loader()) {
@@ -1483,8 +1418,6 @@ void NavigationURLLoaderImpl::OnUploadProgress(
 
 void NavigationURLLoaderImpl::OnTransferSizeUpdated(
     int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kNavigationURLLoaderImpl);
 }
 
 void NavigationURLLoaderImpl::OnComplete(
@@ -1532,40 +1465,7 @@ void NavigationURLLoaderImpl::PostRequestFailed(
 
 namespace {
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// LINT.IfChange(OnAcceptCHFrameReceivedReturnLocation)
-enum class OnAcceptCHFrameReceivedReturnLocation {
-  kUnknown = 0,
-  kNotEnabled = 1,
-  kNoClientHintDelegate = 2,
-  kNoCriticalHintsMissing = 3,
-  kNoRestart = 4,
-  kTooManyRestart = 5,
-  kSendingErrorAborted = 6,
-  kDuringExclusiveTask = 7,
-  kMaxValue = kDuringExclusiveTask,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/navigation/enums.xml:OnAcceptCHFrameReceivedReturnLocation)
-
-void RecordOnAcceptCHFrameReceivedReturnLocation(
-    OnAcceptCHFrameReceivedReturnLocation location,
-    bool is_off_the_record) {
-  base::UmaHistogramEnumeration(
-      "Navigation.URLLoader.OnAcceptCHFrameReceived.ReturnLocation", location);
-  if (is_off_the_record) {
-    base::UmaHistogramEnumeration(
-        "Navigation.URLLoader.OnAcceptCHFrameReceived.ReturnLocation."
-        "OffTheRecord",
-        location);
-  }
-}
-
-void RecordCriticalHintsMissingStatus(CriticalHintsMissingStatus status) {
-  base::UmaHistogramEnumeration(
-      "Navigation.URLLoader.OnAcceptCHFrameReceived.CriticalHintsMissingStatus",
-      status);
-}
 
 }  // namespace
 
@@ -1573,15 +1473,7 @@ void NavigationURLLoaderImpl::OnAcceptCHFrameReceived(
     const url::Origin& origin,
     const std::vector<network::mojom::WebClientHintsType>& accept_ch_frame,
     OnAcceptCHFrameReceivedCallback callback) {
-  LogQueueTimeHistogram("Navigation.QueueTime.OnAcceptCHFrameReceived",
-                        resource_request_->is_outermost_main_frame);
-  base::ScopedUmaHistogramTimer timer(
-      "Navigation.URLLoader.OnAcceptCHFrameReceived.ExecutionTime",
-      base::ScopedUmaHistogramTimer::ScopedHistogramTiming::kMicrosecondTimes);
   TRACE_EVENT("navigation", "NavigationURLLoaderImpl::OnAcceptCHFrameReceived");
-  const bool is_off_the_record = browser_context_->IsOffTheRecord();
-
-  LogAcceptCHFrameStatus(AcceptCHFrameRestart::kFramePresent);
 
   // Given that this is happening in the middle of navigation, there should
   // always be an owning frame tree node
@@ -1593,9 +1485,6 @@ void NavigationURLLoaderImpl::OnAcceptCHFrameReceived(
 
   if (!client_hint_delegate) {
     std::move(callback).Run(net::OK);
-    RecordOnAcceptCHFrameReceivedReturnLocation(
-        OnAcceptCHFrameReceivedReturnLocation::kNoClientHintDelegate,
-        is_off_the_record);
     return;
   }
 
@@ -1609,16 +1498,12 @@ void NavigationURLLoaderImpl::OnAcceptCHFrameReceived(
 
   CriticalHintsMissingStatus status = GetCriticalHintsMissingStatus(
       origin, frame_tree_node, client_hint_delegate, filtered_hints);
-  RecordCriticalHintsMissingStatus(status);
 
   if (status != CriticalHintsMissingStatus::kMissing) {
     std::move(callback).Run(net::OK);
     // This block is entered if GetCriticalHintsMissingStatus returns that
     // hints are not missing, meaning either all critical hints were already
     // present, or some were not allowed by the permissions policy.
-    RecordOnAcceptCHFrameReceivedReturnLocation(
-        OnAcceptCHFrameReceivedReturnLocation::kNoCriticalHintsMissing,
-        is_off_the_record);
     return;
   }
 
@@ -1632,8 +1517,6 @@ void NavigationURLLoaderImpl::OnAcceptCHFrameReceived(
           ->commit_params()
           .frame_policy.container_policy);
   client_hint_delegate->ClearAdditionalClientHints();
-
-  LogAcceptCHFrameStatus(AcceptCHFrameRestart::kNavigationRestarted);
 
   // Only restart if new headers are actually added. Given that header values
   // can be changed via the navigation interceptors or previous restarts, the
@@ -1650,8 +1533,6 @@ void NavigationURLLoaderImpl::OnAcceptCHFrameReceived(
 
   if (!restart) {
     std::move(callback).Run(net::OK);
-    RecordOnAcceptCHFrameReceivedReturnLocation(
-        OnAcceptCHFrameReceivedReturnLocation::kNoRestart, is_off_the_record);
     return;
   }
 
@@ -1659,13 +1540,9 @@ void NavigationURLLoaderImpl::OnAcceptCHFrameReceived(
   // closing the socket and presenting a different ALPS setting with each new
   // handshake.
   if (--accept_ch_restart_limit_ == 0) {
-    LogAcceptCHFrameStatus(AcceptCHFrameRestart::kRedirectOverflow);
     OnComplete(network::URLLoaderCompletionStatus(
         net::ERR_TOO_MANY_ACCEPT_CH_RESTARTS));
     std::move(callback).Run(net::ERR_TOO_MANY_ACCEPT_CH_RESTARTS);
-    RecordOnAcceptCHFrameReceivedReturnLocation(
-        OnAcceptCHFrameReceivedReturnLocation::kTooManyRestart,
-        is_off_the_record);
     return;
   }
 
@@ -1676,16 +1553,10 @@ void NavigationURLLoaderImpl::OnAcceptCHFrameReceived(
     // TODO(https://crbug.com/436046316): Investigate why and fix this.
     OnComplete(network::URLLoaderCompletionStatus(net::ERR_ABORTED));
     std::move(callback).Run(net::ERR_ABORTED);
-    RecordOnAcceptCHFrameReceivedReturnLocation(
-        OnAcceptCHFrameReceivedReturnLocation::kDuringExclusiveTask,
-        is_off_the_record);
     return;
   }
 
   std::move(callback).Run(net::ERR_ABORTED);
-  RecordOnAcceptCHFrameReceivedReturnLocation(
-      OnAcceptCHFrameReceivedReturnLocation::kSendingErrorAborted,
-      is_off_the_record);
 
   // If the request is restarted, all of the client hints should be replaced
   // the "original"/non-edited values.
@@ -1780,8 +1651,6 @@ NavigationURLLoaderImpl::CreateURLLoaderThrottles() {
       *resource_request_, browser_context_, web_contents_getter_,
       navigation_ui_data_.get(), frame_tree_node_id_,
       request_info_->navigation_id);
-  throttles.push_back(std::make_unique<NavigationTimingThrottle>(
-      resource_request_->is_outermost_main_frame, loader_creation_time_));
   return throttles;
 }
 
@@ -1817,10 +1686,6 @@ void NavigationURLLoaderImpl::ParseHeaders(
 
   // If the network service is running in process, skip unnecessary thread hops.
   if (IsInProcessNetworkService() && !head->parsed_headers) {
-    base::ScopedUmaHistogramTimer in_process(
-        "Navigation.URLLoader.ParseHeaders.InProcessTime",
-        base::ScopedUmaHistogramTimer::ScopedHistogramTiming::
-            kMicrosecondTimes);
     head->parsed_headers =
         network::PopulateParsedHeaders(head->headers.get(), url);
   }
@@ -1838,8 +1703,6 @@ void NavigationURLLoaderImpl::ParseHeaders(
   // - Network
   // - ServiceWorker
   // - WebUI
-  base::UmaHistogramBoolean("Navigation.URLLoader.InMainPath",
-                            static_cast<bool>(head->parsed_headers));
   if (head->parsed_headers) {
 #ifndef NDEBUG
     // In debug mode, force reparsing the headers and check that they match.
@@ -1848,9 +1711,6 @@ void NavigationURLLoaderImpl::ParseHeaders(
                     network::mojom::URLResponseHeadPtr head, GURL url,
                     base::TimeTicks call_time,
                     network::mojom::ParsedHeadersPtr parsed_headers) {
-      base::UmaHistogramMicrosecondsTimes(
-          "Navigation.URLLoader.ParseHeaders.RoundTripTimeForVerify",
-          base::TimeTicks::Now() - call_time);
       CheckParsedHeadersEquals(parsed_headers, head->parsed_headers, url);
       std::move(continuation).Run(std::move(head));
     };
@@ -1870,9 +1730,6 @@ void NavigationURLLoaderImpl::ParseHeaders(
                    network::mojom::URLResponseHeadPtr head,
                    base::TimeTicks call_time,
                    network::mojom::ParsedHeadersPtr parsed_headers) {
-    base::UmaHistogramMicrosecondsTimes(
-        "Navigation.URLLoader.ParseHeaders.RoundTripTimeForNonNetworkResponse",
-        base::TimeTicks::Now() - call_time);
     head->parsed_headers = std::move(parsed_headers);
     std::move(continuation).Run(std::move(head));
   };

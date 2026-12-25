@@ -11,7 +11,6 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
 #include "content/browser/service_worker/service_worker_client.h"
@@ -729,7 +728,6 @@ bool ServiceWorkerContainerHostForClient::AllowServiceWorker(
   if (!browser_context) {
     return false;
   }
-  auto start_time = base::TimeTicks::Now();
   AllowServiceWorkerResult allowed =
       GetContentClient()->browser()->AllowServiceWorker(
           scope,
@@ -737,9 +735,6 @@ bool ServiceWorkerContainerHostForClient::AllowServiceWorker(
               service_worker_client().key()),
           service_worker_client().top_frame_origin(),
           service_worker_client().key(), script_url, browser_context);
-  base::UmaHistogramMicrosecondsTimes(
-      "ServiceWorker.ContainerHostForClient.AllowServiceWorkerCallTime",
-      base::TimeTicks::Now() - start_time);
   if (service_worker_client().IsContainerForWindowClient()) {
     auto* rfh = RenderFrameHostImpl::FromID(
         service_worker_client().GetRenderFrameHostId());

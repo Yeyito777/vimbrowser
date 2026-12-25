@@ -48,25 +48,6 @@ const int kVlogPerCookieMonster = 1;
 const int kVlogSetCookies = 7;
 const int kVlogGarbageCollection = 5;
 
-// This enum must match the numbering for StorageAccessResult in
-// histograms/metadata/storage/enums.xml. Do not reorder or remove items, only
-// add new items at the end.
-enum class StorageAccessResult {
-  ACCESS_BLOCKED = 0,
-  ACCESS_ALLOWED = 1,
-  ACCESS_ALLOWED_STORAGE_ACCESS_GRANT = 2,
-  // OBSOLETE_ACCESS_ALLOWED_FORCED = 3 /*(DEPRECATED)*/,
-  ACCESS_ALLOWED_TOP_LEVEL_STORAGE_ACCESS_GRANT = 4,
-  ACCESS_ALLOWED_3PCD_TRIAL = 5,
-  ACCESS_ALLOWED_3PCD_METADATA_GRANT = 6,
-  ACCESS_ALLOWED_3PCD_HEURISTICS_GRANT = 7,
-  // ACCESS_ALLOWED_CORS_EXCEPTION = 8,  // Deprecated
-  ACCESS_ALLOWED_TOP_LEVEL_3PCD_TRIAL = 9,
-  ACCESS_ALLOWED_SCHEME = 10,
-  ACCESS_ALLOWED_SANDBOX_VALUE = 11,
-  kMaxValue = ACCESS_ALLOWED_SANDBOX_VALUE,
-};
-
 // This enum's values correspond to the values of the HTTP request header
 // `Sec-Fetch-Storage-Access`, which is applied to cross-site requests.
 enum class StorageAccessStatus {
@@ -81,26 +62,6 @@ enum class StorageAccessStatus {
   kActive = 2
 };
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// The values of this enum correspond to possible reasons a request's
-// StorageAccessStatus may be absent (nullopt), as well as the possible values
-// when it is non-nullopt.
-//
-// LINT.IfChange(StorageAccessStatusOutcome)
-enum class StorageAccessStatusOutcome {
-  // The feature is disabled.
-  // kOmittedFeatureDisabled = 0, // Deprecated (feature is always enabled).
-  // The request is same-site.
-  kOmittedSameSite = 1,
-  // The storage access status is `none`.
-  kValueNone = 2,
-  // The storage access status is `inactive`.
-  kValueInactive = 3,
-  // The storage access status is `active`.
-  kValueActive = 4,
-  kMaxValue = kValueActive
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/storage/enums.xml:StorageAccessStatusOutcome)
 
 // These values are persisted to logs. Entries should not be renumbered and
@@ -145,10 +106,6 @@ enum class ActivateStorageAccessRetryOutcome {
   kMaxValue = kSuccess
 };
 // LINT.ThenChange(//tools/metrics/histograms/metadata/storage/enums.xml:ActivateStorageAccessRetryOutcome)
-
-// Helper to fire telemetry indicating if a given request for storage was
-// allowed or not by the provided |result|.
-NET_EXPORT void FireStorageAccessHistogram(StorageAccessResult result);
 
 // Returns the effective TLD+1 for a given host. This only makes sense for http
 // and https schemes. For other schemes, the host will be returned unchanged

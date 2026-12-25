@@ -110,9 +110,6 @@ class IDBRequestLoader : public GarbageCollected<IDBRequestLoader>,
   // call to DidFinishLoading() or to DidFail().
   bool file_reader_loading_ = false;
 #endif  // DCHECK_IS_ON()
-
-  // The last time that this object started loading a wrapped blob.
-  base::TimeTicks start_loading_time_;
 };
 
 }  // namespace blink

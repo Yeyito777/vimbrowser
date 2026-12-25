@@ -4,7 +4,6 @@
 
 #include "ui/display/mac/display_link_mac.h"
 
-#include "base/metrics/histogram_macros.h"
 #include "base/task/bind_post_task.h"
 #include "ui/display/mac/cv_display_link_mac.h"
 #include "ui/display/types/display_constants.h"
@@ -25,11 +24,6 @@ scoped_refptr<DisplayLinkMac> DisplayLinkMac::GetForDisplay(
       base::checked_cast<CGDirectDisplayID>(vsync_display_id);
 
   return CVDisplayLinkMac::GetForDisplay(display_id);
-}
-
-void DisplayLinkMac::RecordDisplayLinkCreation(bool success) {
-  UMA_HISTOGRAM_BOOLEAN("Viz.ExternalBeginFrameSourceMac.DisplayLink.Create",
-                        success);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

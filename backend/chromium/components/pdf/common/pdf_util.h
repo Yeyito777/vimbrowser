@@ -9,20 +9,6 @@
 #include "third_party/skia/include/core/SkColor.h"
 #include "url/origin.h"
 
-// Must be kept in sync with PDFLoadStatus enum in histograms.xml.
-// This enum should be treated as append-only.
-enum class PDFLoadStatus {
-  kLoadedFullPagePdfWithPdfium = 0,
-  kLoadedEmbeddedPdfWithPdfium = 1,
-  kShowedDisabledPluginPlaceholderForEmbeddedPdf = 2,
-  kTriggeredNoGestureDriveByDownload = 3,
-  kLoadedIframePdfWithNoPdfViewer = 4,
-  kViewPdfClickedInPdfPluginPlaceholder = 5,
-  kPdfLoadStatusCount
-};
-
-void ReportPDFLoadStatus(PDFLoadStatus status);
-
 // Returns whether `origin` is for the built-in PDF extension.
 bool IsPdfExtensionOrigin(const url::Origin& origin);
 

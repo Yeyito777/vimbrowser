@@ -4,14 +4,5 @@
 
 #include "third_party/blink/renderer/modules/notifications/notification_metrics.h"
 
-#include "base/metrics/histogram_functions.h"
-
 namespace blink {
-
-void RecordPersistentNotificationDisplayResult(
-    PersistentNotificationDisplayResult reason) {
-  base::UmaHistogramEnumeration(
-      "Notifications.PersistentNotificationDisplayResult", reason);
-}
-
 }  // namespace blink

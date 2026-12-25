@@ -13,7 +13,6 @@
 
 #include "base/debug/alias.h"
 #include "base/files/file_path.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/rand_util.h"
 #include "base/strings/strcat.h"
 #include "base/strings/stringprintf.h"
@@ -555,7 +554,6 @@ void DownloadDatabase::QueryDownloads(std::vector<DownloadRow>* results) {
   for (auto it = info_map.begin(); it != info_map.end(); ++it) {
     DownloadRow* row = it->second;
     bool empty_url_chain = row->url_chain.empty();
-    UMA_HISTOGRAM_BOOLEAN("Download.DatabaseEmptyUrlChain", empty_url_chain);
     if (empty_url_chain) {
       RemoveDownload(row->id);
     } else {
@@ -702,8 +700,6 @@ bool DownloadDatabase::CreateDownload(const DownloadRow& info) {
       // memory, take the general code, of which there are fewer than 50. See
       // also sql/connection.cc
       // http://www.sqlite.org/c3ref/c_abort_rollback.html
-      UMA_HISTOGRAM_ENUMERATION("Download.DatabaseMainInsertError",
-                                GetDB().GetErrorCode() & 0xff, 50);
       return false;
     }
   }
@@ -733,8 +729,6 @@ bool DownloadDatabase::CreateDownload(const DownloadRow& info) {
     statement_insert_chain.BindInt(1, static_cast<int>(i));
     statement_insert_chain.BindString(2, info.url_chain[i].spec());
     if (!statement_insert_chain.Run()) {
-      UMA_HISTOGRAM_ENUMERATION("Download.DatabaseURLChainInsertError",
-                                GetDB().GetErrorCode() & 0xff, 50);
       RemoveDownload(info.id);
       return false;
     }
@@ -751,8 +745,6 @@ void DownloadDatabase::RemoveDownload(DownloadId id) {
       SQL_FROM_HERE, "DELETE FROM " DOWNLOADS_TABLE " WHERE id=?"));
   downloads_statement.BindInt64(0, id);
   if (!downloads_statement.Run()) {
-    UMA_HISTOGRAM_ENUMERATION("Download.DatabaseMainDeleteError",
-                              GetDB().GetErrorCode() & 0xff, 50);
     return;
   }
   RemoveDownloadURLs(id);
@@ -762,10 +754,7 @@ void DownloadDatabase::RemoveDownloadURLs(DownloadId id) {
   sql::Statement urlchain_statement(GetDB().GetCachedStatement(
       SQL_FROM_HERE, "DELETE FROM downloads_url_chains WHERE id=?"));
   urlchain_statement.BindInt64(0, id);
-  if (!urlchain_statement.Run()) {
-    UMA_HISTOGRAM_ENUMERATION("Download.DatabaseURLChainDeleteError",
-                              GetDB().GetErrorCode() & 0xff, 50);
-  }
+  urlchain_statement.Run();
 }
 
 size_t DownloadDatabase::CountDownloads() {

@@ -49,12 +49,6 @@ class BLINK_PLATFORM_EXPORT WebEncryptedMediaClientImpl
                  std::unique_ptr<WebContentDecryptionModuleResult> result);
 
  private:
-  // Report usage of key system to UMA. There are 2 different counts logged:
-  // 1. The key system is requested.
-  // 2. The requested key system and options are supported.
-  // Each stat is only reported once per renderer frame per key system.
-  class Reporter;
-
   // Callback for media::KeySystems initialization.
   void OnKeySystemsUpdated();
 
@@ -71,13 +65,6 @@ class BLINK_PLATFORM_EXPORT WebEncryptedMediaClientImpl
       KeySystemConfigSelector::Status status,
       WebMediaKeySystemConfiguration* accumulated_configuration,
       media::CdmConfig* cdm_config);
-
-  // Gets the Reporter for |key_system|. If it doesn't already exist,
-  // create one.
-  Reporter* GetReporter(const WebString& key_system);
-
-  // Reporter singletons.
-  std::unordered_map<std::string, std::unique_ptr<Reporter>> reporters_;
 
   const raw_ptr<media::KeySystems> key_systems_;
   const raw_ptr<media::CdmFactory> cdm_factory_;

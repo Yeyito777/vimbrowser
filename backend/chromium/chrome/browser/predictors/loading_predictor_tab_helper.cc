@@ -7,8 +7,6 @@
 #include <string>
 #include <utility>
 
-#include "base/metrics/histogram_functions.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "chrome/browser/predictors/lcp_critical_path_predictor/lcp_critical_path_predictor_util.h"
 #include "chrome/browser/predictors/loading_predictor.h"
@@ -94,16 +92,6 @@ bool IsHandledNavigation(content::NavigationHandle* navigation_handle) {
          navigation_handle->GetURL().SchemeIsHTTPOrHTTPS();
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class LcppHintStatus {
-  kSucceedToSet = 0,
-  kNoLcppData = 1,
-  kInvalidLcppStat = 2,
-  kConversionFailure = 3,
-  kMaxValue = kConversionFailure,
-};
-
 std::optional<blink::mojom::LCPCriticalPathPredictorNavigationTimeHint>
 GetLCPPHint(content::NavigationHandle& navigation_handle,
             LoadingPredictor& predictor) {
@@ -111,15 +99,9 @@ GetLCPPHint(content::NavigationHandle& navigation_handle,
       predictor.resource_prefetch_predictor()->GetLcppStat(
           navigation_handle.GetInitiatorOrigin(), navigation_handle.GetURL());
   if (!lcpp_stat) {
-    base::UmaHistogramEnumeration(
-        "LoadingPredictor.SetLCPPNavigationHint.Status",
-        LcppHintStatus::kNoLcppData);
     return std::nullopt;
   }
   if (!IsValidLcppStat(*lcpp_stat)) {
-    base::UmaHistogramEnumeration(
-        "LoadingPredictor.SetLCPPNavigationHint.Status",
-        LcppHintStatus::kInvalidLcppStat);
     return std::nullopt;
   }
 
@@ -131,7 +113,6 @@ GetLCPPHint(content::NavigationHandle& navigation_handle,
 void MaybeSetLCPPNavigationHint(content::NavigationHandle& navigation_handle,
                                 LoadingPredictor& predictor) {
   TRACE_EVENT("navigation", "MaybeSetLCPPNavigationHint");
-  base::ElapsedTimer timer;
   if (!navigation_handle.IsInOutermostMainFrame() ||
       navigation_handle.IsSameDocument()) {
     return;
@@ -145,15 +126,6 @@ void MaybeSetLCPPNavigationHint(content::NavigationHandle& navigation_handle,
       GetLCPPHint(navigation_handle, predictor);
   if (hint) {
     navigation_handle.SetLCPPNavigationHint(*hint);
-    base::UmaHistogramEnumeration(
-        "LoadingPredictor.SetLCPPNavigationHint.Status",
-        LcppHintStatus::kSucceedToSet);
-    base::UmaHistogramTimes("LoadingPredictor.SetLCPPNavigationHint.Time",
-                            timer.Elapsed());
-  } else {
-    base::UmaHistogramEnumeration(
-        "LoadingPredictor.SetLCPPNavigationHint.Status",
-        LcppHintStatus::kConversionFailure);
   }
 }
 

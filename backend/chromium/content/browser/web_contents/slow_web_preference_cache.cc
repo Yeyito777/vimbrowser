@@ -5,7 +5,6 @@
 #include "content/browser/web_contents/slow_web_preference_cache.h"
 
 #include "base/command_line.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/trace_event/optional_trace_event.h"
 #include "build/blink_buildflags.h"
@@ -22,17 +21,6 @@
 namespace content {
 
 namespace {
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class AllPointerTypes {
-  kNone = 0,
-  kCoarse = 1,
-  kFine = 2,
-  kBoth = 3,
-  kMaxValue = kBoth
-};
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 enum class PrimaryPointerType {
@@ -146,25 +134,6 @@ bool SlowWebPreferenceCache::Update() {
       static_cast<blink::mojom::HoverType>(ui::GetPrimaryHoverType());
 
   pointer_events_max_touch_points_ = ui::MaxTouchPoints();
-
-  AllPointerTypes all_pointer_types = AllPointerTypes::kNone;
-  if (available_pointer_types_ & ui::POINTER_TYPE_COARSE &&
-      available_pointer_types_ & ui::POINTER_TYPE_FINE) {
-    all_pointer_types = AllPointerTypes::kBoth;
-  } else if (available_pointer_types_ & ui::POINTER_TYPE_COARSE) {
-    all_pointer_types = AllPointerTypes::kCoarse;
-  } else if (available_pointer_types_ & ui::POINTER_TYPE_FINE) {
-    all_pointer_types = AllPointerTypes::kFine;
-  }
-  PrimaryPointerType primary_pointer = PrimaryPointerType::kNone;
-  if (primary_pointer_type_ == blink::mojom::PointerType::kPointerCoarseType) {
-    primary_pointer = PrimaryPointerType::kCoarse;
-  } else if (primary_pointer_type_ ==
-             blink::mojom::PointerType::kPointerFineType) {
-    primary_pointer = PrimaryPointerType::kFine;
-  }
-  base::UmaHistogramEnumeration("Input.PointerTypesAll", all_pointer_types);
-  base::UmaHistogramEnumeration("Input.PointerTypePrimary", primary_pointer);
 
   return touch_event_feature_detection_enabled_ !=
              prev_touch_event_feature_detection_enabled ||

@@ -12,8 +12,6 @@
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
@@ -323,11 +321,6 @@ void GCMDriverDesktop::IOWorker::Start(
     const base::WeakPtr<GCMDriverDesktop>& service,
     base::TimeTicks time_task_posted) {
   DCHECK(io_thread_->RunsTasksInCurrentSequence());
-
-  // Record for how long current task has been delayed. This is important during
-  // the browser startup when some best effort tasks are postponed.
-  base::UmaHistogramMediumTimes("GCM.ClientStartDelay",
-                                base::TimeTicks::Now() - time_task_posted);
 
   service_ = service;
   if (gcm_client_) {

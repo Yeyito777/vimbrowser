@@ -56,9 +56,6 @@ class CdmFileImpl final : public media::mojom::CdmFile {
   void DeleteFile();
   void DidDeleteFile(bool success);
 
-  // Report file operation result and time to UMA.
-  void ReportFileOperationUMA(bool success, const std::string& operation);
-
   void OnReceiverDisconnect();
 
   // This receiver is associated with the CdmStorageManager which creates it.

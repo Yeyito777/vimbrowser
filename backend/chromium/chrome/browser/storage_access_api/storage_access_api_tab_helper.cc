@@ -4,7 +4,6 @@
 
 #include "chrome/browser/storage_access_api/storage_access_api_tab_helper.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "chrome/browser/storage_access_api/storage_access_api_service.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents_observer.h"

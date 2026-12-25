@@ -7,10 +7,7 @@
 #include "base/dcheck_is_on.h"
 #include "base/files/file_util.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
-#include "base/strings/strcat.h"
 #include "base/task/thread_pool.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
@@ -204,47 +201,6 @@ bool MaybeGrantAccessToDataPath(const SandboxParameters& sandbox_params,
   return true;
 }
 
-// Logs the system error code to UMA. The name of the histogram will be
-// `histogram_base_name` suffixed with either ".Windows" or ".Posix" depending
-// on the platform (Fuchsia counts as "Posix" here because it uses `errno`).
-// Both variants must be added to "histograms.xml":
-//
-// ```
-// <histogram name="NetworkService.****Error.Posix"
-//     enum="PopularOSErrno" expires_after="">
-//   <owner></owner>
-//   <owner></owner>
-//   <summary>
-//     The system error code ...
-//
-//     Logged when ...
-//
-//     Only logged for non-Windows platforms.
-//   </summary>
-// </histogram>
-//
-// <histogram name="NetworkService.****Error.Windows"
-//     enum="WinGetLastError" expires_after="">
-//   <owner></owner>
-//   <owner></owner>
-//   <summary>
-//     The system error code ...
-//
-//     Logged when ...
-//
-//     Only logged on Windows.
-//   </summary>
-// </histogram>
-// ```
-void LogSystemErrorCode(std::string_view histogram_base_name) {
-  std::string_view suffix = ".Posix";
-  if constexpr (BUILDFLAG(IS_WIN)) {
-    suffix = ".Windows";
-  }
-  base::UmaHistogramSparse(base::StrCat({histogram_base_name, suffix}),
-                           logging::GetLastSystemErrorCode());
-}
-
 // Creates the directory `path`, which must not be std::nullopt, and then grants
 // sandbox access in line with `sandbox_params`. If an error occurs it is logged
 // using `directory_name_for_logging` as the name to use to describe the
@@ -258,9 +214,6 @@ void CreateAndGrantAccessLoggingError(
     if (!MaybeGrantAccessToDataPath(sandbox_params, path)) {
       PLOG(ERROR) << "Failed to grant sandbox access to "
                   << directory_name_for_histogram << " directory " << path;
-      LogSystemErrorCode(
-          base::StrCat({"NetworkService.GrantAccessToDataPathError.",
-                        directory_name_for_histogram}));
     }
   }
 }
@@ -312,7 +265,6 @@ SandboxGrantResult MaybeGrantSandboxAccessToNetworkContextData(
       // because by setting the ACL on the directory earlier rather than
       // later, it ensures that any new files created by the cache subsystem
       // get the inherited ACE rather than having to set them manually later.
-      SCOPED_UMA_HISTOGRAM_TIMER("NetworkService.TimeToGrantCacheAccess");
       TRACE_EVENT("startup", "NetworkSandbox.MaybeGrantAccessToDataPath");
       if (!MaybeGrantAccessToDataPath(
               sandbox_params, *params->file_paths->http_cache_directory)) {
@@ -323,8 +275,6 @@ SandboxGrantResult MaybeGrantSandboxAccessToNetworkContextData(
 
     // This is only used if disk caching is enabled.
     if (params->file_paths->no_vary_search_directory) {
-      SCOPED_UMA_HISTOGRAM_TIMER(
-          "NetworkService.TimeToGrantNoVarySearchAccess");
       CreateAndGrantAccessLoggingError(
           sandbox_params, params->file_paths->no_vary_search_directory.value(),
           "NoVarySearch");
@@ -332,8 +282,6 @@ SandboxGrantResult MaybeGrantSandboxAccessToNetworkContextData(
   }
   if (params->file_paths->shared_dictionary_directory &&
       params->shared_dictionary_enabled) {
-    SCOPED_UMA_HISTOGRAM_TIMER(
-        "NetworkService.TimeToGrantSharedDictionaryAccess");
     CreateAndGrantAccessLoggingError(
         sandbox_params, params->file_paths->shared_dictionary_directory.value(),
         "SharedDictionary");
@@ -409,7 +357,6 @@ SandboxGrantResult MaybeGrantSandboxAccessToNetworkContextData(
   }
 
   {
-    SCOPED_UMA_HISTOGRAM_TIMER("NetworkService.TimeToGrantDataAccess");
     // This must be done on each load of the network context for two
     // platform-specific reasons:
     //
@@ -470,7 +417,6 @@ SandboxGrantResult MaybeGrantSandboxAccessToNetworkContextData(
   {
     // Stage 1: Copy the data files. Note: This might copy files over the top of
     // existing files if it was partially successful in an earlier attempt.
-    SCOPED_UMA_HISTOGRAM_TIMER("NetworkService.TimeToMigrateData");
     result = MaybeCopyData(*params->file_paths->unsandboxed_data_path,
                            params->file_paths->data_directory,
                            params->file_paths->cookie_database_name,

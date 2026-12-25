@@ -23,11 +23,8 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
-#include "base/rand_util.h"
 #include "base/strings/escape.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
@@ -732,9 +729,6 @@ void HistoryBackend::InitImpl(
       if (kill_db)
         KillHistoryDatabase();
 
-      // The frequency of this UMA will indicate how often history
-      // initialization fails.
-      UMA_HISTOGRAM_BOOLEAN("History.AttemptedToFixProfileError", kill_db);
       [[fallthrough]];
     }
     case sql::INIT_TOO_NEW: {
@@ -762,13 +756,6 @@ void HistoryBackend::InitImpl(
   // be created. Generally, this shouldn't happen since the favicon and main
   // database versions should be in sync. We'll just continue without favicons
   // in this case or any other error.
-
-  // Generate the history and favicon database metrics only after performing
-  // any migration work.
-  if (base::RandIntInclusive(1, 100) == 50) {
-    // Only do this computation sometimes since it can be expensive.
-    db_->ComputeDatabaseMetrics(history_name);
-  }
 
   favicon::FaviconDatabase* favicon_db_ptr =
       favicon_backend_ ? favicon_backend_->db() : nullptr;
@@ -858,7 +845,6 @@ std::pair<URLID, VisitID> HistoryBackend::AddPageVisit(
       DLOG(ERROR) << "AddPageVisit: Adding URL failed: " << url_info.url();
       return std::make_pair(0, 0);
     }
-    UMA_HISTOGRAM_BOOLEAN("History.URLRowAddedAsHidden", url_info.hidden());
     url_info.set_id(url_id);
   }
 
@@ -926,9 +912,6 @@ std::pair<URLID, VisitID> HistoryBackend::AddPageVisit(
     // disabled, the entire chain would be ineligible for History
     // (`NavigationHandle::ShouldUpdateHistory()` would be false). Here, the
     // `response_code_category` is always for the final navigation in the chain.
-    bool is_saved_due_to_404 =
-        response_code_category == VisitResponseCodeCategory::k404;
-    UMA_HISTOGRAM_BOOLEAN("History.VisitAddedDueTo404", is_saved_due_to_404);
     // Broadcast a notification of the visit.
     NotifyURLVisited(VisitedURLInfo(
         url_info, visit_info, response_code_category, local_navigation_id));

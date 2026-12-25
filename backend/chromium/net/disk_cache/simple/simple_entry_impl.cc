@@ -30,7 +30,6 @@
 #include "net/disk_cache/net_log_parameters.h"
 #include "net/disk_cache/simple/simple_backend_impl.h"
 #include "net/disk_cache/simple/simple_histogram_enums.h"
-#include "net/disk_cache/simple/simple_histogram_macros.h"
 #include "net/disk_cache/simple/simple_index.h"
 #include "net/disk_cache/simple/simple_net_log_parameters.h"
 #include "net/disk_cache/simple/simple_synchronous_entry.h"
@@ -77,16 +76,6 @@ OpenEntryIndexEnum ComputeIndexState(SimpleBackendImpl* backend,
   if (backend->index()->Has(entry_hash))
     return INDEX_HIT;
   return INDEX_MISS;
-}
-
-void RecordOpenEntryIndexState(net::CacheType cache_type,
-                               OpenEntryIndexEnum state) {
-  SIMPLE_CACHE_UMA(ENUMERATION, "OpenEntryIndexState", cache_type, state,
-                   INDEX_MAX);
-}
-
-void RecordHeaderSize(net::CacheType cache_type, int size) {
-  SIMPLE_CACHE_UMA(COUNTS_10000, "HeaderSize", cache_type, size);
 }
 
 void InvokeCallbackIfBackendIsAlive(
@@ -201,7 +190,6 @@ EntryResult SimpleEntryImpl::OpenEntry(EntryResultCallback callback) {
 
   OpenEntryIndexEnum index_state =
       ComputeIndexState(backend_.get(), entry_hash_);
-  RecordOpenEntryIndexState(cache_type_, index_state);
 
   // If entry is not known to the index, initiate fast failover to the network.
   if (index_state == INDEX_MISS) {
@@ -264,7 +252,6 @@ EntryResult SimpleEntryImpl::OpenOrCreateEntry(EntryResultCallback callback) {
 
   OpenEntryIndexEnum index_state =
       ComputeIndexState(backend_.get(), entry_hash_);
-  RecordOpenEntryIndexState(cache_type_, index_state);
   TRACE_EVENT("disk_cache", "SimpleEntryImpl::OpenOrCreateEntry", "index_state",
               index_state);
 
@@ -1513,9 +1500,6 @@ void SimpleEntryImpl::CreationOperationComplete(
     backend_->index()->SetTrailerPrefetchSize(
         entry_hash_, in_results->computed_trailer_prefetch_size);
   }
-  SIMPLE_CACHE_UMA(TIMES,
-                   "EntryCreationTime", cache_type_,
-                   (base::TimeTicks::Now() - start_time));
 
   net_log_.AddEvent(end_event_type);
 
@@ -1786,7 +1770,6 @@ void SimpleEntryImpl::SetStream0Data(net::IOBuffer* buf,
     }
     data_size_[0] = buffer_size;
   }
-  RecordHeaderSize(cache_type_, data_size_[0]);
   base::Time modification_time = base::Time::Now();
 
   // Reset checksum; SimpleSynchronousEntry::Close will compute it for us,

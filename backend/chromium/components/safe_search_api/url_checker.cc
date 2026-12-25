@@ -12,8 +12,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/time/time.h"
 #include "base/values.h"
 
@@ -22,7 +20,6 @@ namespace safe_search_api {
 namespace {
 const size_t kDefaultCacheSize = 1000;
 const size_t kDefaultCacheTimeoutSeconds = 3600;
-constexpr std::string_view kCacheHitMetricKey{"Net.SafeSearch.CacheHit"};
 }  // namespace
 
 struct URLChecker::Check {
@@ -86,20 +83,14 @@ bool URLChecker::CheckURL(const GURL& url, CheckCallback callback) {
           ClassificationDetails{
               .reason = ClassificationDetails::Reason::kCachedResponse});
 
-      base::UmaHistogramEnumeration(kCacheHitMetricKey,
-                                    CacheAccessStatus::kHit);
       return true;
     }
     DVLOG(1) << "Outdated cache entry for " << url.spec() << ", purging";
     cache_.Erase(cache_it);
-    base::UmaHistogramEnumeration(kCacheHitMetricKey,
-                                  CacheAccessStatus::kOutdated);
     MaybeScheduleAsyncCheck(url, std::move(callback));
     return false;
   }
 
-  base::UmaHistogramEnumeration(kCacheHitMetricKey,
-                                CacheAccessStatus::kNotFound);
   MaybeScheduleAsyncCheck(url, std::move(callback));
   return false;
 }
