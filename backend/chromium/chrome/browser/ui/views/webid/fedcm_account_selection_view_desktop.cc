@@ -28,8 +28,6 @@
 #include "content/public/browser/page_navigator.h"
 #include "content/public/browser/visibility.h"
 #include "content/public/browser/web_contents.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/mojom/webid/federated_auth_request.mojom.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/page_transition_types.h"
@@ -1219,21 +1217,10 @@ void FedCmAccountSelectionView::LogDialogDismissal(
     popup_window_state_ = std::nullopt;
   }
 
-  ukm::SourceId source_id =
-      (web_contents() && web_contents()->GetPrimaryMainFrame())
-          ? web_contents()->GetPrimaryMainFrame()->GetPageUkmSourceId()
-          : ukm::kInvalidSourceId;
-
   // If a modal account chooser was open, record the outcome.
   if (modal_account_chooser_state_) {
     UMA_HISTOGRAM_ENUMERATION("Blink.FedCm.Button.AccountChooserResult",
                               *modal_account_chooser_state_);
-    if (source_id != ukm::kInvalidSourceId) {
-      ukm::builders::Blink_FedCm(source_id)
-          .SetButton_AccountChooserResult(
-              static_cast<int>(*modal_account_chooser_state_))
-          .Record(ukm::UkmRecorder::Get());
-    }
     modal_account_chooser_state_ = std::nullopt;
   }
 
@@ -1241,12 +1228,6 @@ void FedCmAccountSelectionView::LogDialogDismissal(
   if (modal_loading_dialog_state_) {
     UMA_HISTOGRAM_ENUMERATION("Blink.FedCm.Button.LoadingDialogResult",
                               *modal_loading_dialog_state_);
-    if (source_id != ukm::kInvalidSourceId) {
-      ukm::builders::Blink_FedCm(source_id)
-          .SetButton_LoadingDialogResult(
-              static_cast<int>(*modal_loading_dialog_state_))
-          .Record(ukm::UkmRecorder::Get());
-    }
     modal_loading_dialog_state_ = std::nullopt;
   }
 
@@ -1254,12 +1235,6 @@ void FedCmAccountSelectionView::LogDialogDismissal(
   if (modal_disclosure_dialog_state_) {
     UMA_HISTOGRAM_ENUMERATION("Blink.FedCm.Button.DisclosureDialogResult",
                               *modal_disclosure_dialog_state_);
-    if (source_id != ukm::kInvalidSourceId) {
-      ukm::builders::Blink_FedCm(source_id)
-          .SetButton_DisclosureDialogResult(
-              static_cast<int>(*modal_disclosure_dialog_state_))
-          .Record(ukm::UkmRecorder::Get());
-    }
     modal_disclosure_dialog_state_ = std::nullopt;
   }
 }

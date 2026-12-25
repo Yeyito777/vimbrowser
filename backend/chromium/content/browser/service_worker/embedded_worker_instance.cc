@@ -51,7 +51,6 @@
 #include "net/base/isolation_info.h"
 #include "net/base/network_isolation_key.h"
 #include "net/cookies/site_for_cookies.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/client_security_state.mojom.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/service_worker/embedded_worker_status.h"
@@ -823,7 +822,7 @@ EmbeddedWorkerInstance::CreateFactoryBundle(
       url_loader_factory::ContentClientParams(
           rph->GetBrowserContext(), nullptr /* frame_host */,
           rph->GetDeprecatedID(), origin, isolation_info,
-          ukm::kInvalidSourceIdObj, &bypass_redirect_checks),
+          &bypass_redirect_checks),
       devtools_instrumentation::WillCreateURLLoaderFactoryParams::
           ForServiceWorker(*rph, routing_id));
 

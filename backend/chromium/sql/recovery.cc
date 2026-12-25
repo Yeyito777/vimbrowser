@@ -12,7 +12,6 @@
 #include "base/check.h"
 #include "base/check_op.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/strings/strcat.h"
 #include "build/build_config.h"
@@ -84,9 +83,6 @@ Recovery::Recovery(Database* database, Strategy strategy)
   // Corruption recovery for in-memory databases is not supported.
   CHECK(!db_path.empty());
 
-  // Cache the database's histogram tag while the database is open.
-  database_uma_name_ = db_->histogram_tag();
-
   recovery_database_path_ = db_path.AddExtensionASCII(".recovery");
 
   // Break any outstanding transactions on the original database, since the
@@ -98,18 +94,6 @@ Recovery::Recovery(Database* database, Strategy strategy)
 Recovery::~Recovery() {
   // Recovery result must be set before we reach this point.
   CHECK_NE(result_, Result::kUnknown);
-
-  base::UmaHistogramEnumeration("Sql.Recovery.Result", result_);
-  UmaHistogramSqliteResult("Sql.Recovery.ResultCode",
-                           static_cast<int>(sqlite_result_code_));
-
-  if (!database_uma_name_.empty()) {
-    base::UmaHistogramEnumeration(
-        base::StrCat({"Sql.Recovery.Result.", database_uma_name_}), result_);
-    UmaHistogramSqliteResult(
-        base::StrCat({"Sql.Recovery.ResultCode.", database_uma_name_}),
-        static_cast<int>(sqlite_result_code_));
-  }
 
   if (db_) {
     if (result_ == Result::kSuccess) {
@@ -138,8 +122,7 @@ void Recovery::SetRecoverySucceeded() {
   result_ = Result::kSuccess;
 }
 
-void Recovery::SetRecoveryFailed(Result failure_result,
-                                 SqliteResultCode result_code) {
+void Recovery::SetRecoveryFailed(Result failure_result) {
   // Recovery result must only be set once.
   CHECK_EQ(result_, Result::kUnknown);
 
@@ -159,7 +142,6 @@ void Recovery::SetRecoveryFailed(Result failure_result,
   }
 
   result_ = failure_result;
-  sqlite_result_code_ = result_code;
 }
 
 SqliteResultCode Recovery::RecoverAndReplaceDatabase() {
@@ -175,8 +157,7 @@ SqliteResultCode Recovery::RecoverAndReplaceDatabase() {
     // TODO(crbug.com/40061775): It's unfortunate to give up now, after
     // we've successfully recovered the database to a backup. Consider falling
     // back to base::Move().
-    SetRecoveryFailed(Result::kFailedToOpenRecoveredDatabase,
-                      ToSqliteResultCode(recover_db_.GetErrorCode()));
+    SetRecoveryFailed(Result::kFailedToOpenRecoveredDatabase);
     return SqliteResultCode::kError;
   }
 
@@ -231,7 +212,7 @@ SqliteResultCode Recovery::AttemptToRecoverDatabaseToBackup() {
     // TODO(crbug.com/40061775): This is likely a transient issue, so we
     // could consider keeping the database intact in case the caller wants to
     // try again later. For now, we'll always raze.
-    SetRecoveryFailed(Result::kFailedRecoveryInit, sqlite_result_code);
+    SetRecoveryFailed(Result::kFailedRecoveryInit);
 
     DVLOG(1) << "recovery config error: " << sqlite_result_code
              << sqlite3_recover_errcode(recover);
@@ -252,7 +233,7 @@ SqliteResultCode Recovery::AttemptToRecoverDatabaseToBackup() {
 
   if (sqlite_result_code != SqliteResultCode::kOk) {
     // Could not recover the database.
-    SetRecoveryFailed(Result::kFailedRecoveryRun, sqlite_result_code);
+    SetRecoveryFailed(Result::kFailedRecoveryRun);
 
     DVLOG(1) << "recovery error: " << sqlite_result_code
              << sqlite3_recover_errmsg(recover);
@@ -281,7 +262,7 @@ SqliteResultCode Recovery::ReplaceOriginalWithRecoveredDb() {
     // TODO(crbug.com/40061775): It's unfortunate to give up now, after
     // we've successfully recovered the database. Consider falling back to
     // base::Move().
-    SetRecoveryFailed(Result::kFailedBackupInit, result_code);
+    SetRecoveryFailed(Result::kFailedBackupInit);
     return result_code;
   }
 
@@ -318,7 +299,7 @@ SqliteResultCode Recovery::ReplaceOriginalWithRecoveredDb() {
 
     DVLOG(1) << "sqlite3_backup_step() failed: "
              << sqlite3_errmsg(db_->db(InternalApiToken()));
-    SetRecoveryFailed(Result::kFailedBackupRun, sqlite_result_code);
+    SetRecoveryFailed(Result::kFailedBackupRun);
     return sqlite_result_code;
   }
 
@@ -334,8 +315,7 @@ bool Recovery::RecoveredDbHasValidMetaTable() {
 
   if (!MetaTable::DoesTableExist(&recover_db_)) {
     DVLOG(1) << "Meta table does not exist in recovery database.";
-    SetRecoveryFailed(Result::kFailedMetaTableDoesNotExist,
-                      ToSqliteResultCode(recover_db_.GetErrorCode()));
+    SetRecoveryFailed(Result::kFailedMetaTableDoesNotExist);
     return false;
   }
 
@@ -343,15 +323,13 @@ bool Recovery::RecoveredDbHasValidMetaTable() {
   sql::MetaTable meta_table;
   if (!meta_table.Init(&recover_db_, /*version=*/1,
                        /*compatible_version=*/1)) {
-    SetRecoveryFailed(Result::kFailedMetaTableInit,
-                      ToSqliteResultCode(recover_db_.GetErrorCode()));
+    SetRecoveryFailed(Result::kFailedMetaTableInit);
     return false;
   }
 
   // Confirm that we can read a valid version number from the recovered table.
   if (meta_table.GetVersionNumber() <= 0) {
-    SetRecoveryFailed(Result::kFailedMetaTableVersionWasInvalid,
-                      ToSqliteResultCode(recover_db_.GetErrorCode()));
+    SetRecoveryFailed(Result::kFailedMetaTableVersionWasInvalid);
     return false;
   }
 

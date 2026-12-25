@@ -168,7 +168,6 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
   bool HasAvailableVideoFrame() const override;
   bool HasReadableVideoFrame() const override;
 
-  void SetVolumeMultiplier(double multiplier) override;
   void SuspendForFrameClosed() override;
 
   void SetShouldPauseWhenFrameIsHidden(
@@ -206,10 +205,6 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
 
   void RegisterFrameSinkHierarchy() override;
   void UnregisterFrameSinkHierarchy() override;
-
-  void RecordAutoPictureInPictureInfo(
-      const media::PictureInPictureEventsInfo::AutoPipInfo&
-          auto_picture_in_picture_info) override {}
 
  private:
   friend class WebMediaPlayerMSTest;
@@ -316,14 +311,9 @@ class BLINK_MODULES_EXPORT WebMediaPlayerMS
 
   const WebString initial_audio_output_device_id_;
 
-  // The last volume received by setVolume() and the last volume multiplier from
-  // SetVolumeMultiplier().  The multiplier is typical 1.0, but may be less
-  // if the WebMediaPlayerDelegate has requested a volume reduction
-  // (ducking) for a transient sound.  Playout volume is derived by volume *
-  // multiplier.
+  // The last volume received by SetVolume().
   double volume_;
   double volume_before_muted_;
-  double volume_multiplier_;
   bool enabled_ = true;
 
   // True if playback should be started upon the next call to OnShown(). Only

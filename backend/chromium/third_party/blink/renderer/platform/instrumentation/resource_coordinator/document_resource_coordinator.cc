@@ -34,10 +34,6 @@ DocumentResourceCoordinator::DocumentResourceCoordinator(
 
 DocumentResourceCoordinator::~DocumentResourceCoordinator() = default;
 
-void DocumentResourceCoordinator::SetNetworkAlmostIdle() {
-  service_->SetNetworkAlmostIdle();
-}
-
 void DocumentResourceCoordinator::SetIsAdFrame(bool is_ad_frame) {
   service_->SetIsAdFrame(is_ad_frame);
 }

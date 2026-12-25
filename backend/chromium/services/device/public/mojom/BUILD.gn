@@ -7,25 +7,18 @@ import("//mojo/public/tools/bindings/mojom.gni")
 
 mojom("mojom") {
   sources = [
-    "fingerprint.mojom",
     "geolocation.mojom",
     "geolocation_client_id.mojom",
     "geolocation_context.mojom",
     "geolocation_control.mojom",
     "hid.mojom",
-    "input_service.mojom",
-    "nfc.mojom",
-    "nfc_provider.mojom",
     "power_monitor.mojom",
     "pressure_manager.mojom",
     "pressure_update.mojom",
     "screen_orientation.mojom",
     "screen_orientation_lock_types.mojom",
-    "serial.mojom",
-    "smart_card.mojom",
     "time_zone_monitor.mojom",
     "wake_lock.mojom",
-    "wake_lock_context.mojom",
     "wake_lock_provider.mojom",
   ]
 
@@ -75,11 +68,6 @@ mojom("device_service") {
   # The interfaces defined here are privileged, and not vended to a renderer, so
   # they are not fuzzable by javascript-based fuzzers.
   enable_js_fuzzing = false
-
-  enabled_features = []
-  if ((is_linux || is_chromeos) && use_udev) {
-    enabled_features += [ "enable_input_device_manager" ]
-  }
 
   public_deps = [
     ":generic_sensor",

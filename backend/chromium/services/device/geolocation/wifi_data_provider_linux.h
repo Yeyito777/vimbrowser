@@ -30,9 +30,6 @@ class WifiDataProviderLinux : public WifiDataProviderCommon {
   // WifiDataProviderCommon implementation
   std::unique_ptr<WlanApiInterface> CreateWlanApi() override;
   std::unique_ptr<WifiPollingPolicy> CreatePollingPolicy() override;
-
-  std::unique_ptr<WlanApiInterface> CreateWlanApiForTesting(
-      scoped_refptr<dbus::Bus> bus);
 };
 
 }  // namespace device

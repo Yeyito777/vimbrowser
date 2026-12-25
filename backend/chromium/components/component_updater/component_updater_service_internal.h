@@ -131,11 +131,6 @@ class CrxUpdateService : public ComponentUpdateService,
   using ComponentStates = std::map<std::string, CrxUpdateItem>;
   ComponentStates component_states_;
 
-  // Contains a map of media types to the component that implements a handler
-  // for that media type. Only the most recently-registered component is
-  // tracked. May include the IDs of un-registered components.
-  std::map<std::string, std::string> component_ids_by_mime_type_;
-
   base::WeakPtrFactory<CrxUpdateService> weak_ptr_factory_{this};
 };
 

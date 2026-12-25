@@ -26,16 +26,12 @@ const char kAudioFocusFunction[] = "media.onReceiveAudioFocusState";
 const char kAudioFocusIdKey[] = "id";
 const char kAudioFocusSessionsKey[] = "sessions";
 
-const char kAudioFocusForceDuck[] = "ForceDuck";
-const char kAudioFocusPreferStop[] = "PreferStop";
-
 const char kAudioFocusTypeGain[] = "Gain";
 const char kAudioFocusTypeGainTransient[] = "GainTransient";
 const char kAudioFocusTypeGainTransientMayDuck[] = "GainTransientMayDuck";
 const char kAudioFocusTypeAmbient[] = "Ambient";
 
 const char kMediaSessionStateActive[] = "Active";
-const char kMediaSessionStateDucking[] = "Ducking";
 const char kMediaSessionStateSuspended[] = "Suspended";
 const char kMediaSessionStateInactive[] = "Inactive";
 
@@ -268,9 +264,6 @@ std::string MediaInternalsAudioFocusHelper::BuildStateString(
     case media_session::mojom::MediaSessionInfo::SessionState::kActive:
       result.append(kMediaSessionStateActive);
       break;
-    case media_session::mojom::MediaSessionInfo::SessionState::kDucking:
-      result.append(kMediaSessionStateDucking);
-      break;
     case media_session::mojom::MediaSessionInfo::SessionState::kSuspended:
       result.append(kMediaSessionStateSuspended);
       break;
@@ -306,20 +299,10 @@ std::string MediaInternalsAudioFocusHelper::BuildStateString(
             case media_session::mojom::MediaAudioVideoState::kAudioVideo:
               result.append(kMediaSessionHasAudioVideo);
               break;
-            case media_session::mojom::MediaAudioVideoState::kDeprecatedUnknown:
-              NOTREACHED();
           }
         });
     result.append(" }");
   }
-
-  // Convert the |force_duck| boolean into a string.
-  if (state->session_info->force_duck)
-    base::StrAppend(&result, {" ", kAudioFocusForceDuck});
-
-  // Convert the |prefer_stop_for_gain_focus_loss| boolean into a string.
-  if (state->session_info->prefer_stop_for_gain_focus_loss)
-    base::StrAppend(&result, {" ", kAudioFocusPreferStop});
 
   // Convert the |is_controllable| boolean into a string.
   if (state->session_info->is_controllable)

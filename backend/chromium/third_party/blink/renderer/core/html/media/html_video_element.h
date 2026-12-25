@@ -132,17 +132,13 @@ class CORE_EXPORT HTMLVideoElement final
   void StyleDidChange(const ComputedStyle* old_style,
                       const ComputedStyle& new_style);
 
-  bool IsPersistent() const;
-
   bool SupportsPictureInPicture() const final;
   WebMediaPlayer::DisplayType GetDisplayType() const final;
-  bool IsInAutoPIP() const final;
   void DidPlayerMediaPositionStateChange(double playback_rate,
                                          base::TimeDelta duration,
                                          base::TimeDelta position,
                                          bool end_of_media) final;
   void OnPictureInPictureStateChange() final;
-  void SetPersistentState(bool persistent) final;
 
   // Used by the PictureInPictureController as callback when the video element
   // enters or exits Picture-in-Picture state.
@@ -163,8 +159,6 @@ class CORE_EXPORT HTMLVideoElement final
 
   void OnWebMediaPlayerCreated() final;
   void OnWebMediaPlayerCleared() final;
-
-  void AttributeChanged(const AttributeModificationParams& params) override;
 
  private:
   friend class MediaCustomControlsFullscreenDetectorTest;
@@ -189,17 +183,9 @@ class CORE_EXPORT HTMLVideoElement final
   bool IsURLAttribute(const Attribute&) const override;
   const AtomicString ImageSourceURL() const override;
 
-  void OnPlay() final;
   void OnLoadStarted() final;
   void OnLoadFinished() final;
-
-  // Video-specific overrides for part of the media::mojom::MediaPlayer
-  // interface, fully implemented in the parent class HTMLMediaElement.
-  void RequestEnterPictureInPicture() final;
-
   void DidMoveToNewDocument(Document& old_document) override;
-
-  void UpdatePictureInPictureAvailability();
 
   void OnIntersectionChangedForLazyLoad(
       const HeapVector<Member<IntersectionObserverEntry>>& entries);
@@ -213,14 +199,6 @@ class CORE_EXPORT HTMLVideoElement final
 
   Member<PictureInPictureInterstitial> picture_in_picture_interstitial_;
 
-  // Represents whether the video is 'persistent'. It is used for videos with
-  // custom controls that are in auto-pip (Android). This boolean is used by a
-  // CSS rule.
-  bool is_persistent_ : 1 = false;
-
-  // Whether the video is currently in auto-pip (Android). It is not similar to
-  // a video being in regular Picture-in-Picture mode.
-  bool is_auto_picture_in_picture_ : 1 = false;
 
   // Whether this element is in overlay fullscreen mode.
   bool in_overlay_fullscreen_video_ : 1 = false;
@@ -229,8 +207,6 @@ class CORE_EXPORT HTMLVideoElement final
   // to display type and other UI features. This does not mean the DOM element
   // is fullscreen.
   bool is_effectively_fullscreen_ : 1 = false;
-
-  bool video_has_played_ : 1 = false;
 
   // True, if the video element occupies most of the viewport.
   bool mostly_filling_viewport_ : 1 = false;

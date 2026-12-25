@@ -19,10 +19,7 @@ namespace {
 
 const char kUrlLanguageHistogramCounters[] = "language_model_counters";
 
-const int kMaxCountersSum = 1000;
 const int kMinCountersSum = 10;
-const float kCutoffRatio = 0.005f;
-const float kDiscountFactor = 0.75f;
 
 // Gets the sum of the counter for all languages in the histogram.
 int GetCountersSum(const base::DictValue& dict) {
@@ -32,26 +29,6 @@ int GetCountersSum(const base::DictValue& dict) {
       sum += itr.second.GetInt();
   }
   return sum;
-}
-
-// Removes languages with small counter values and discount remaining counters.
-void DiscountAndCleanCounters(base::DictValue& dict) {
-  std::set<std::string> remove_keys;
-
-  for (const auto itr : dict) {
-    // Remove languages with invalid or small values.
-    if (!itr.second.is_int() ||
-        itr.second.GetInt() < (kCutoffRatio * kMaxCountersSum)) {
-      remove_keys.insert(itr.first);
-      continue;
-    }
-
-    // Discount the value.
-    dict.Set(itr.first, int(itr.second.GetInt() * kDiscountFactor));
-  }
-
-  for (const std::string& lang_to_remove : remove_keys)
-    dict.Remove(lang_to_remove);
 }
 
 // Transforms the counters from prefs into a list of LanguageInfo structs.
@@ -98,32 +75,6 @@ UrlLanguageHistogram::GetTopLanguages() const {
             });
 
   return top_languages;
-}
-
-float UrlLanguageHistogram::GetLanguageFrequency(
-    const std::string& language_code) const {
-  const base::DictValue& dict =
-      pref_service_->GetDict(kUrlLanguageHistogramCounters);
-  int counters_sum = GetCountersSum(dict);
-  // If the sample is not large enough yet, pretend there are no top languages.
-  if (counters_sum < kMinCountersSum)
-    return 0;
-
-  // If the key |language_code| does not exist, |counter_value| stays 0.
-  int counter_value = dict.FindInt(language_code).value_or(0);
-
-  return static_cast<float>(counter_value) / counters_sum;
-}
-
-void UrlLanguageHistogram::OnPageVisited(const std::string& language_code) {
-  ScopedDictPrefUpdate update(pref_service_, kUrlLanguageHistogramCounters);
-  base::DictValue& dict = update.Get();
-  // If the key |language_code| does not exist, |counter_value| stays 0.
-  int counter_value = dict.FindInt(language_code).value_or(0);
-  dict.Set(language_code, counter_value + 1);
-
-  if (GetCountersSum(dict) > kMaxCountersSum)
-    DiscountAndCleanCounters(dict);
 }
 
 void UrlLanguageHistogram::ClearHistory(base::Time begin, base::Time end) {

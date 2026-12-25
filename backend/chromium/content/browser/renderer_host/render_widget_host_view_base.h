@@ -463,7 +463,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   virtual void LockOrientation(
       device::mojom::ScreenOrientationLockType orientation) {}
   virtual void UnlockOrientation() {}
-  virtual void SetHasPersistentVideo(bool has_persistent_video) {}
 
   void SetIsFrameSinkIdOwner(bool is_owner);
 

@@ -147,12 +147,6 @@ int ManagementService::GetManagementAuthorities() {
   return result;
 }
 
-void ManagementService::SetManagementStatusProviderForTesting(
-    std::vector<std::unique_ptr<ManagementStatusProvider>> providers) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  SetManagementStatusProvider(std::move(providers));
-}
-
 void ManagementService::SetManagementAuthoritiesForTesting(
     int management_authorities) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -176,27 +170,6 @@ bool ManagementService::IsManaged() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return GetManagementAuthorityTrustworthiness() >
          ManagementAuthorityTrustworthiness::NONE;
-}
-
-bool ManagementService::IsAccountManaged() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return HasManagementAuthority(policy::EnterpriseManagementAuthority::CLOUD);
-}
-
-bool ManagementService::IsBrowserManaged() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return HasManagementAuthority(
-             policy::EnterpriseManagementAuthority::CLOUD_DOMAIN) ||
-         HasManagementAuthority(
-             policy::EnterpriseManagementAuthority::DOMAIN_LOCAL) ||
-         HasManagementAuthority(
-             policy::EnterpriseManagementAuthority::COMPUTER_LOCAL);
-}
-
-void ManagementService::SetManagementStatusProvider(
-    std::vector<std::unique_ptr<ManagementStatusProvider>> providers) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  management_status_providers_ = std::move(providers);
 }
 
 void ManagementService::AddManagementStatusProvider(

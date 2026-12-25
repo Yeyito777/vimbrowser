@@ -31,9 +31,6 @@ enum class ScriptWebBundleOriginType {
 // and the subresouce loading from the web bundle will fail on the page.
 constexpr uint64_t kDefaultMaxMemoryPerProcess = 10ull * 1024 * 1024;
 
-network::mojom::URLResponseHeadPtr CreateResourceResponse(
-    const web_package::mojom::BundleResponsePtr& response);
-
 std::string CreateHeaderString(
     const web_package::mojom::BundleResponsePtr& response);
 

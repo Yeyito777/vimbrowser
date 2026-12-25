@@ -15,7 +15,6 @@
 #include "chrome/browser/first_party_sets/first_party_sets_policy_service.h"
 #include "chrome/browser/first_party_sets/first_party_sets_policy_service_factory.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/tpcd/metadata/manager_factory.h"
 #include "content/public/browser/btm_service.h"
 #include "content/public/browser/web_contents.h"
 #include "net/first_party_sets/first_party_set_entry.h"
@@ -123,22 +122,7 @@ protocol::Response StorageHandler::GetAffectedUrlsForThirdPartyCookieMetadata(
         "Invalid first-party URL provided.");
   }
 
-  tpcd::metadata::Manager* tpcd_metadata_manager =
-      tpcd::metadata::ManagerFactory::GetForProfile(
-          Profile::FromBrowserContext(web_contents_->GetBrowserContext()));
-  if (!tpcd_metadata_manager) {
-    return protocol::Response::InternalError();
-  }
-
   *matched_urls = std::make_unique<protocol::Array<protocol::String>>();
-
-  // If the first-party URL has a first-party pattern without a third-party
-  // pattern defined, all URLs will be matched. Instead just return the first-
-  // party URL.
-  if (tpcd_metadata_manager->IsAllowed(GURL(), first_party_gurl, nullptr)) {
-    (*matched_urls)->push_back(std::move(first_party_url));
-    return protocol::Response::Success();
-  }
 
   CHECK(third_party_urls);
   for (const auto& url : *third_party_urls) {
@@ -146,10 +130,6 @@ protocol::Response StorageHandler::GetAffectedUrlsForThirdPartyCookieMetadata(
     if (!gurl.is_valid()) {
       return protocol::Response::InvalidParams(
           "Invalid third-party URL provided.");
-    }
-
-    if (tpcd_metadata_manager->IsAllowed(gurl, first_party_gurl, nullptr)) {
-      (*matched_urls)->push_back(std::move(url));
     }
   }
 

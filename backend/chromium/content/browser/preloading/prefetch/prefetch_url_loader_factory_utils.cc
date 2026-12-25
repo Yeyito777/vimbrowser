@@ -22,19 +22,15 @@ scoped_refptr<network::SharedURLLoaderFactory> CreatePrefetchURLLoaderFactory(
 
   RenderFrameHost* referring_render_frame_host;
   int referring_render_process_id;
-  ukm::SourceIdObj ukm_source_id;
   if (auto* renderer_initiator_info =
           prefetch_request.GetRendererInitiatorInfo()) {
     referring_render_frame_host = renderer_initiator_info->GetRenderFrameHost();
     CHECK(referring_render_frame_host);
     referring_render_process_id =
         referring_render_frame_host->GetProcess()->GetDeprecatedID();
-    ukm_source_id =
-        ukm::SourceIdObj::FromInt64(renderer_initiator_info->ukm_source_id());
   } else {
     referring_render_frame_host = nullptr;
     referring_render_process_id = content::ChildProcessHost::kInvalidUniqueID;
-    ukm_source_id = ukm::kInvalidSourceIdObj;
   }
 
   bool bypass_redirect_checks = false;
@@ -51,7 +47,7 @@ scoped_refptr<network::SharedURLLoaderFactory> CreatePrefetchURLLoaderFactory(
           prefetch_request.browser_context(), referring_render_frame_host,
           referring_render_process_id,
           prefetch_request.referring_origin().value_or(url::Origin()),
-          net::IsolationInfo(), ukm_source_id, &bypass_redirect_checks));
+          net::IsolationInfo(), &bypass_redirect_checks));
 }
 
 }  // namespace content

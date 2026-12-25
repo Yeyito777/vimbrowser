@@ -26,20 +26,16 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "chrome/common/renderer_configuration.mojom.h"
-#include "components/safe_browsing/buildflags.h"
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/web_contents.h"
-#include "content/public/common/alternative_error_page_override_info.mojom-forward.h"
-#include "media/base/picture_in_picture_events_info.h"
 #include "media/media_buildflags.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "net/cookies/cookie_setting_override.h"
 #include "pdf/buildflags.h"
 #include "services/device/public/cpp/geolocation/buildflags.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
@@ -81,16 +77,6 @@ namespace net {
 class IsolationInfo;
 class SiteForCookies;
 }  // namespace net
-
-namespace safe_browsing {
-class AsyncCheckTracker;
-class RealTimeUrlLookupServiceBase;
-class UrlCheckerDelegate;
-
-namespace hash_realtime_utils {
-enum class HashRealTimeSelection;
-}
-}  // namespace safe_browsing
 
 namespace url {
 class Origin;
@@ -397,12 +383,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::BrowserContext* browser_context) override;
   std::optional<base::TimeDelta> GetSpareRendererDelayForSiteURL(
       const GURL& site_url) override;
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
-  void GetAdditionalMappedFilesForChildProcess(
-      const base::CommandLine& command_line,
-      int child_process_id,
-      content::PosixFileDescriptorInfo* mappings) override;
-#endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
   void ExposeInterfacesToRenderer(
       service_manager::BinderRegistry* registry,
       blink::AssociatedInterfaceRegistry* associated_registry,
@@ -440,9 +420,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   // Router is not built); content's defaults report no displays.
   void CreateThrottlesForNavigation(
       content::NavigationThrottleRegistry& registry) override;
-  std::vector<std::unique_ptr<content::ProcessSelectionDeferringCondition>>
-  CreateProcessSelectionDeferringConditionsForNavigation(
-      content::NavigationHandle& navigation_handle) override;
   std::unique_ptr<content::NavigationUIData> GetNavigationUIData(
       content::NavigationHandle* navigation_handle) override;
   std::unique_ptr<media::ScreenEnumerator> CreateScreenEnumerator()
@@ -484,7 +461,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       const url::Origin& request_initiator,
       const net::IsolationInfo& isolation_info,
       std::optional<int64_t> navigation_id,
-      ukm::SourceIdObj ukm_source_id,
       network::URLLoaderFactoryBuilder& factory_builder,
       mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>*
           header_client,
@@ -537,8 +513,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       content::VideoPictureInPictureWindowController* controller) override;
   base::ScopedClosureRunner MaybeGetScopedPictureInPictureTucker(
       content::WebContents* web_contents) override;
-  media::PictureInPictureEventsInfo::AutoPipInfo GetAutoPipInfo(
-      const content::WebContents& web_contents) const override;
   void RegisterRendererPreferenceWatcher(
       content::BrowserContext* browser_context,
       mojo::PendingRemote<blink::mojom::RendererPreferenceWatcher> watcher)
@@ -612,8 +586,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
                             const GURL& site_url) override;
   bool AreV8OptimizationsEnabledForSite(
       content::BrowserContext* browser_context,
-      const std::optional<base::SafeRef<content::ProcessSelectionUserData>>&
-          process_selection_user_data,
       const GURL& site_url) override;
 
   blink::mojom::OriginTrialsSettingsPtr GetOriginTrialsSettings() override;
@@ -761,9 +733,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   // Vector of additional ChromeContentBrowserClientParts.
   // Parts are deleted in the reverse order they are added.
   std::vector<std::unique_ptr<ChromeContentBrowserClientParts>> extra_parts_;
-
-  scoped_refptr<safe_browsing::UrlCheckerDelegate>
-      safe_browsing_url_checker_delegate_;
 
   // Returned from GetNetworkContextsParentDirectory() but created on the UI
   // thread because it needs to access the Local State prefs.

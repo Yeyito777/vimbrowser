@@ -76,9 +76,6 @@ class WorkerNode : public TypedNode<WorkerNode> {
   // Returns the worker type. Note that this is different from the NodeTypeEnum.
   virtual WorkerType GetWorkerType() const = 0;
 
-  // Returns the unique ID of the browser context that this worker belongs to.
-  virtual const std::string& GetBrowserContextID() const = 0;
-
   // Returns the process node to which this worker belongs. This is a constant
   // over the lifetime of the frame, except that it will always be null during
   // the OnBeforeWorkerNodeAdded() and OnWorkerNodeRemoved() notifications.

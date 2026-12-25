@@ -12,7 +12,6 @@
 #include "chrome/common/pref_names.h"
 #include "components/language/core/browser/pref_names.h"
 #include "components/live_caption/pref_names.h"
-#include "components/performance_manager/public/user_tuning/prefs.h"
 #include "components/sync_preferences/syncable_prefs_database.h"
 
 namespace browser_sync {
@@ -28,10 +27,6 @@ constexpr auto kChromeSyncablePrefsAllowlist = base::MakeFixedFlatMap<
     {prefs::kHomePageIsNewTabPage, {AccountPrefAccess::kStandard}},
     {prefs::kLiveCaptionLanguageCode, {AccountPrefAccess::kStandard}},
     {prefs::kShowHomeButton, {AccountPrefAccess::kStandard}},
-#if BUILDFLAG(IS_MAC)
-#endif
-    {performance_manager::user_tuning::prefs::kTabDiscardingExceptionsWithTime,
-     {AccountPrefAccess::kRequiresHistory}},
     {prefs::kAccessibilityAXTreeFixingEnabled, {AccountPrefAccess::kStandard}},
     {prefs::kDefaultCharset, {AccountPrefAccess::kStandard}},
     {prefs::kDevToolsSyncPreferences, {AccountPrefAccess::kStandard}},

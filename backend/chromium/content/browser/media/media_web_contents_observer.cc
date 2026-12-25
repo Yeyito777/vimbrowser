@@ -21,11 +21,12 @@
 #include "content/browser/renderer_host/media/preferred_audio_output_device_manager.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/web_contents/web_contents_impl.h"
+#include "content/public/browser/device_service.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "mojo/public/cpp/bindings/message.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
-#include "services/device/public/mojom/wake_lock_context.mojom.h"
+#include "services/device/public/mojom/wake_lock_provider.mojom.h"
 #include "services/media_session/public/cpp/media_position.h"
 #include "third_party/blink/public/common/mediastream/media_devices.h"
 #include "third_party/blink/public/platform/web_fullscreen_video_status.h"
@@ -306,15 +307,6 @@ void MediaWebContentsObserver::BindMediaPlayerObserverClient(
   receivers_.Add(this, std::move(pending_receiver));
 }
 
-void MediaWebContentsObserver::RequestPersistentVideo(bool value) {
-  if (!fullscreen_player_)
-    return;
-
-  // The message is sent to the renderer even though the video is already the
-  // fullscreen element itself. It will eventually be handled by Blink.
-  GetMediaPlayerRemote(*fullscreen_player_)->SetPersistentState(value);
-}
-
 int MediaWebContentsObserver::GetCurrentlyPlayingVideoCount() const {
   return std::ranges::count_if(
       player_info_map_, [](const PlayerInfoMap::value_type& id_and_info) {
@@ -385,9 +377,6 @@ void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
     OnMutedStatusChanged(bool muted) {
   media_web_contents_observer_->web_contents_impl()->MediaMutedStatusChanged(
       media_player_id_, muted);
-
-  media_web_contents_observer_->session_controllers_manager()
-      ->OnMediaMutedStatusChanged(media_player_id_, muted);
 }
 
 void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
@@ -416,41 +405,6 @@ void MediaWebContentsObserver::MediaPlayerObserverHostImpl::OnMediaSizeChanged(
     const ::gfx::Size& size) {
   media_web_contents_observer_->web_contents_impl()->MediaResized(
       size, media_player_id_);
-}
-
-void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
-    OnPictureInPictureAvailabilityChanged(bool available) {
-  media_web_contents_observer_->session_controllers_manager()
-      ->OnPictureInPictureAvailabilityChanged(media_player_id_, available);
-}
-
-void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
-    OnAudioOutputSinkChanged(const std::string& hashed_device_id) {
-  auto* render_frame_host =
-      RenderFrameHost::FromID(media_player_id_.frame_routing_id);
-  DCHECK(render_frame_host);
-
-  content::GetRawDeviceIdFromHMAC(
-      render_frame_host->GetGlobalId(), hashed_device_id,
-      blink::mojom::MediaDeviceType::kMediaAudioOutput,
-      base::BindOnce(&MediaPlayerObserverHostImpl::OnReceivedTranslatedDeviceId,
-                     weak_factory_.GetWeakPtr()));
-}
-
-void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
-    OnReceivedTranslatedDeviceId(
-        const std::optional<std::string>& translated_id) {
-  if (!translated_id)
-    return;
-
-  media_web_contents_observer_->OnAudioOutputSinkChangedWithRawDeviceId(
-      media_player_id_, *translated_id);
-}
-
-void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
-    OnAudioOutputSinkChangingDisabled() {
-  media_web_contents_observer_->session_controllers_manager()
-      ->OnAudioOutputSinkChangingDisabled(media_player_id_);
 }
 
 void MediaWebContentsObserver::MediaPlayerObserverHostImpl::OnMediaPlaying() {
@@ -548,24 +502,6 @@ void MediaWebContentsObserver::OnMediaPlaying() {
   has_played_before_ = true;
 }
 
-void MediaWebContentsObserver::OnAudioOutputSinkChangedWithRawDeviceId(
-    const MediaPlayerId& player_id,
-    const std::string& raw_device_id) {
-  session_controllers_manager_->OnAudioOutputSinkChanged(player_id,
-                                                         raw_device_id);
-}
-
-void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
-    OnVideoVisibilityChanged(bool meets_visibility_threshold) {
-  media_web_contents_observer_->session_controllers_manager()
-      ->OnVideoVisibilityChanged(media_player_id_, meets_visibility_threshold);
-}
-
-bool MediaWebContentsObserver::IsMediaPlayerRemoteAvailable(
-    const MediaPlayerId& player_id) {
-  return media_player_remotes_.contains(player_id);
-}
-
 mojo::AssociatedRemote<media::mojom::MediaPlayer>&
 MediaWebContentsObserver::GetMediaPlayerRemote(const MediaPlayerId& player_id) {
   return media_player_remotes_.at(player_id);
@@ -580,16 +516,13 @@ void MediaWebContentsObserver::OnMediaPlayerObserverDisconnected(
 device::mojom::WakeLock* MediaWebContentsObserver::GetAudioWakeLock() {
   // Here is a lazy binding, and will not reconnect after connection error.
   if (!audio_wake_lock_) {
-    mojo::PendingReceiver<device::mojom::WakeLock> receiver =
-        audio_wake_lock_.BindNewPipeAndPassReceiver();
-    device::mojom::WakeLockContext* wake_lock_context =
-        web_contents()->GetWakeLockContext();
-    if (wake_lock_context) {
-      wake_lock_context->GetWakeLock(
-          device::mojom::WakeLockType::kPreventAppSuspension,
-          device::mojom::WakeLockReason::kAudioPlayback, "Playing audio",
-          std::move(receiver));
-    }
+    mojo::Remote<device::mojom::WakeLockProvider> wake_lock_provider;
+    GetDeviceService().BindWakeLockProvider(
+        wake_lock_provider.BindNewPipeAndPassReceiver());
+    wake_lock_provider->GetWakeLock(
+        device::mojom::WakeLockType::kPreventAppSuspension,
+        device::mojom::WakeLockReason::kAudioPlayback, "Playing audio",
+        audio_wake_lock_.BindNewPipeAndPassReceiver());
   }
   return audio_wake_lock_.get();
 }

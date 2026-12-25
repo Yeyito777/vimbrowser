@@ -28,7 +28,6 @@
 #include "net/url_request/url_request_context.h"
 #include "services/network/cookie_access_delegate_impl.h"
 #include "services/network/session_cleanup_cookie_store.h"
-#include "services/network/tpcd/metadata/manager.h"
 #include "url/gurl.h"
 
 using CookieDeletionInfo = net::CookieDeletionInfo;
@@ -58,8 +57,7 @@ CookieManager::CookieManager(
     net::URLRequestContext* url_request_context,
     FirstPartySetsAccessDelegate* const first_party_sets_access_delegate,
     scoped_refptr<SessionCleanupCookieStore> session_cleanup_cookie_store,
-    mojom::CookieManagerParamsPtr params,
-    network::tpcd::metadata::Manager* tpcd_metadata_manager)
+    mojom::CookieManagerParamsPtr params)
     : cookie_store_(url_request_context->cookie_store()),
       session_cleanup_cookie_store_(std::move(session_cleanup_cookie_store)) {
   mojom::CookieAccessDelegateType cookie_access_delegate_type =
@@ -75,7 +73,6 @@ CookieManager::CookieManager(
       cookie_store_->RemoveCookieableSchemes({url::kFileScheme},
                                              base::DoNothing());
     }
-    cookie_settings_.set_tpcd_metadata_manager(tpcd_metadata_manager);
   }
   cookie_store_->SetCookieAccessDelegate(
       std::make_unique<CookieAccessDelegateImpl>(
@@ -339,11 +336,6 @@ void CookieManager::BlockThirdPartyCookies(bool block) {
   cookie_settings_.set_block_third_party_cookies(block);
 }
 
-void CookieManager::SetMitigationsEnabledFor3pcd(bool enable) {
-  OnSettingsWillChange();
-  cookie_settings_.set_mitigations_enabled_for_3pcd(enable);
-}
-
 void CookieManager::OnSettingsWillChange() {
   if (settings_will_change_callback_) {
     settings_will_change_callback_.Run();
@@ -355,9 +347,6 @@ void CookieManager::ConfigureCookieSettings(
     const network::mojom::CookieManagerParams& params,
     CookieSettings* out) {
   out->set_block_third_party_cookies(params.block_third_party_cookies);
-  out->set_mitigations_enabled_for_3pcd(params.mitigations_enabled_for_3pcd);
-  out->set_tracking_protection_enabled_for_3pcd(
-      params.tracking_protection_enabled_for_3pcd);
   out->set_secure_origin_cookies_allowed_schemes(
       params.secure_origin_cookies_allowed_schemes);
   out->set_matching_scheme_cookies_allowed_schemes(

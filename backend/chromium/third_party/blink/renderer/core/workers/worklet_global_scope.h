@@ -67,7 +67,6 @@ class CORE_EXPORT WorkletGlobalScope : public WorkerOrWorkletGlobalScope {
   FrameOrWorkerScheduler* GetScheduler() final;
   bool CrossOriginIsolatedCapability() const final;
   bool IsIsolatedContext() const final;
-  ukm::SourceId UkmSourceID() const final;
 
   // WorkerOrWorkletGlobalScope
   void Dispose() override;

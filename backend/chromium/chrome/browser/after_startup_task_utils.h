@@ -10,12 +10,12 @@
 #include "base/location.h"
 #include "base/memory/scoped_refptr.h"
 
-namespace android {
-class AfterStartupTaskUtilsJNI;
-}
-
 namespace base {
 class SequencedTaskRunner;
+}
+
+namespace content {
+class WebContents;
 }
 
 class AfterStartupTaskUtils {
@@ -26,6 +26,10 @@ class AfterStartupTaskUtils {
 
   // Observes startup and when complete runs tasks that have accrued.
   static void StartMonitoringStartup();
+
+  // Startup is complete once a visible page has loaded. Called for every new
+  // WebContents.
+  static void ObserveWebContents(content::WebContents* web_contents);
 
   // Queues `task` to run on `destination_runner` after startup is complete.
   // Note: prefer to simply post a task with BEST_EFFORT priority. This will
@@ -47,14 +51,6 @@ class AfterStartupTaskUtils {
   static void SetBrowserStartupIsCompleteForTesting();
 
   static void UnsafeResetForTesting();
-
- private:
-  // TODO(wkorman): Look into why Android calls
-  // SetBrowserStartupIsComplete() directly. Ideally it would use
-  // StartMonitoringStartup() as the normal approach.
-  friend class android::AfterStartupTaskUtilsJNI;
-
-  static void SetBrowserStartupIsComplete();
 };
 
 #endif  // CHROME_BROWSER_AFTER_STARTUP_TASK_UTILS_H_

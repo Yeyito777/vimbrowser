@@ -204,30 +204,13 @@ class NetworkTimeTracker {
   bool AreTimeFetchesEnabled() const;
   FetchBehavior GetFetchBehavior() const;
 
-  // Blocks until the the next time query completes.
-  void WaitForFetch();
-
   void AddObserver(NetworkTimeObserver* obs);
 
   void RemoveObserver(NetworkTimeObserver* obs);
 
   bool GetTrackerState(TimeTracker::TimeTrackerState* state) const;
 
-  void SetMaxResponseSizeForTesting(size_t limit);
-
-  void SetTimeServerURLForTesting(const GURL& url);
-
-  GURL GetTimeServerURLForTesting() const;
-
-  bool QueryTimeServiceForTesting();
-
-  void WaitForFetchForTesting(uint32_t nonce);
-
   void OverrideNonceForTesting(uint32_t nonce);
-
-  base::TimeDelta GetTimerDelayForTesting() const;
-
-  void ClearNetworkTimeForTesting();
 
  private:
   // Checks whether a network time query should be issued, and issues one if so.

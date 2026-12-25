@@ -306,8 +306,6 @@ int GpuMain(MainFunctionParams parameters) {
                                         /*will_trace_thread_restart=*/false);
   }
 
-  GetContentClient()->SetGpuInfo(gpu_init->gpu_info());
-
   base::ThreadType io_thread_type = base::ThreadType::kPresentation;
   // ChildProcess will start the ThreadPoolInstance now that the sandbox is
   // initialized.

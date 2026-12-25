@@ -34,7 +34,6 @@
 #include "url/url_constants.h"
 #include "url/url_util.h"
 
-
 namespace policy {
 
 using url_matcher::URLMatcher;
@@ -62,7 +61,6 @@ constexpr const char* kBypassBlocklistWildcardForSchemes[] = {
 // TODO(crbug.com/487922969): Move this to the list above once the feature is
 // launched.
 constexpr char kChromeScheme[] = "chrome";
-
 
 // Returns a blocklist based on the given |block| and |allow| pattern lists.
 std::unique_ptr<URLBlocklist> BuildBlocklist(const base::ListValue* block,
@@ -309,12 +307,8 @@ void URLBlocklistManager::Update() {
   // The URLBlocklist is built in the background. Once it's ready, it is passed
   // to the URLBlocklistManager back on ui_task_runner_.
 
-  const BlocklistSource* current_source = override_blocklist_source_
-                                              ? override_blocklist_source_.get()
-                                              : default_blocklist_source_.get();
-
-  const base::ListValue* block = current_source->GetBlocklistSpec();
-  const base::ListValue* allow = current_source->GetAllowlistSpec();
+  const base::ListValue* block = default_blocklist_source_->GetBlocklistSpec();
+  const base::ListValue* allow = default_blocklist_source_->GetAllowlistSpec();
 
   background_task_runner_->PostTaskAndReplyWithResult(
       FROM_HERE,
@@ -363,18 +357,6 @@ void URLBlocklistManager::RegisterProfilePrefs(
   registry->RegisterIntegerPref(
       policy_prefs::kSafeSitesFilterBehavior,
       static_cast<int>(SafeSitesFilterBehavior::kSafeSitesFilterDisabled));
-}
-
-void URLBlocklistManager::SetOverrideBlockListSource(
-    std::unique_ptr<BlocklistSource> blocklist_source) {
-  if (blocklist_source) {
-    override_blocklist_source_ = std::move(blocklist_source);
-    override_blocklist_source_->SetBlocklistObserver(base::BindRepeating(
-        &URLBlocklistManager::ScheduleUpdate, base::Unretained(this)));
-  } else {
-    override_blocklist_source_.reset();
-  }
-  ScheduleUpdate();
 }
 
 }  // namespace policy

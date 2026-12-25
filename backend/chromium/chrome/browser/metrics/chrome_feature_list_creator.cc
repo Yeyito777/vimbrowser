@@ -32,7 +32,6 @@
 #include "components/prefs/json_pref_store.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/variations/field_trial_config/field_trial_util.h"
-#include "components/variations/variations_crash_keys.h"
 #include "components/variations/variations_switches.h"
 #include "content/public/common/content_switch_dependent_feature_overrides.h"
 #include "content/public/common/content_switches.h"
@@ -173,7 +172,6 @@ void ChromeFeatureListCreator::InstallFeatureList() {
   }
 #endif
   base::FeatureList::SetInstance(std::move(feature_list));
-  variations::InitCrashKeys();
 }
 
 void ChromeFeatureListCreator::SetupInitialPrefs() {

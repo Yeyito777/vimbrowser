@@ -114,11 +114,6 @@ class SiteEngagementScore {
   static double GetHighEngagementBoundary();
   static double GetMaxDecaysPerScore();
   static double GetLastEngagementGracePeriodInHours();
-  static double GetNotificationInteractionPoints();
-
-  // Sets fixed parameter values for testing site engagement. Ensure that any
-  // newly added parameters receive a fixed value here.
-  static void SetParamValuesForTesting();
 
   // Update the default engagement settings via variations.
   static void UpdateFromVariations(const char* param_name);
@@ -157,9 +152,6 @@ class SiteEngagementScore {
 
   // Returns the discrete engagement level for this score.
   blink::mojom::EngagementLevel GetEngagementLevel() const;
-
-  // Returns true if the maximum number of points today has been added.
-  bool MaxPointsPerDayAdded() const;
 
   // Resets the score to |points| and resets the daily point limit. If
   // |updated_time| is non-null, sets the last engagement time to that value.

@@ -10,7 +10,6 @@
 #include "services/viz/public/cpp/compositing/compositor_frame_transition_directive_mojom_traits.h"
 #include "services/viz/public/cpp/compositing/selection_mojom_traits.h"
 #include "services/viz/public/cpp/compositing/surface_id_mojom_traits.h"
-#include "services/viz/public/cpp/crash_keys.h"
 #include "skia/public/mojom/skcolor4f_mojom_traits.h"
 #include "third_party/blink/public/common/tokens/tokens_mojom_traits.h"
 #include "ui/gfx/geometry/mojom/geometry_mojom_traits.h"
@@ -26,7 +25,6 @@ bool StructTraits<viz::mojom::CompositorFrameMetadataDataView,
     Read(viz::mojom::CompositorFrameMetadataDataView data,
          viz::CompositorFrameMetadata* out) {
   if (data.device_scale_factor() <= 0) {
-    viz::SetDeserializationCrashKeyString("Invalid device scale factor");
     return false;
   }
   out->device_scale_factor = data.device_scale_factor();

@@ -93,14 +93,10 @@ void BindDeviceServiceReceiver(
   params->file_task_runner = base::ThreadPool::CreateSingleThreadTaskRunner(
       {base::MayBlock(), base::TaskPriority::BEST_EFFORT});
 
-  params->io_task_runner = GetIOThreadTaskRunner({});
   params->url_loader_factory =
       base::MakeRefCounted<DeviceServiceURLLoaderFactory>();
   params->geolocation_api_key =
       GetContentClient()->browser()->GetGeolocationApiKey();
-  params->custom_location_provider_callback =
-      base::BindRepeating(&ContentBrowserClient::OverrideSystemLocationProvider,
-                          base::Unretained(GetContentClient()->browser()));
   params->geolocation_system_permission_manager =
       GetContentClient()->browser()->GetGeolocationSystemPermissionManager();
 

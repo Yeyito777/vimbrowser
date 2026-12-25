@@ -28,67 +28,15 @@ static_assert(FILTERING_BEHAVIOR_MAX * kHistogramFilteringBehaviorSpacing +
                   kSupervisedUserURLFilteringResultHistogramMax,
               "Invalid kSupervisedUserURLFilteringResultHistogramMax value");
 
-std::string WebFilterTypeToDisplayString(WebFilterType web_filter_type) {
-  switch (web_filter_type) {
-    case WebFilterType::kAllowAllSites:
-      return "allow_all_sites";
-    case WebFilterType::kCertainSites:
-      return "allow_certain_sites";
-    case WebFilterType::kTryToBlockMatureSites:
-      return "block_mature_sites";
-    case WebFilterType::kDisabled:
-      return "disabled";
-    case WebFilterType::kMixed:
-      NOTREACHED();
-  }
-}
-
-// LINT.IfChange(top_level_filtering_context)
-std::string GetFilteringContextName(FilteringContext context) {
-  switch (context) {
-    case FilteringContext::kDefault:
-      return ".Default";
-    case FilteringContext::kNavigationThrottle:
-      return ".NavigationThrottle";
-    case FilteringContext::kNavigationObserver:
-      return ".NavigationObserver";
-    case FilteringContext::kFamilyLinkSettingsUpdated:
-      return ".FamilyLinkSettingsUpdated";
-    default:
-      NOTREACHED();
-  }
-}
 // LINT.ThenChange(//tools/metrics/histograms/metadata/families/histograms.xml:top_level_filtering_context)
 
-int GetHistogramValueForTransitionType(ui::PageTransition transition_type) {
-  int value =
-      static_cast<int>(ui::PageTransitionStripQualifier(transition_type));
-  if (0 <= value && value <= kHistogramPageTransitionMaxKnownValue) {
-    return value;
-  }
-  NOTREACHED();
-}
-
 const char kAuthorizationHeader[] = "Bearer";
-const char kCameraMicDisabled[] = "CameraMicDisabled";
-const char kContentPackDefaultFilteringBehavior[] =
-    "ContentPackDefaultFilteringBehavior";
-const char kContentPackManualBehaviorHosts[] = "ContentPackManualBehaviorHosts";
-const char kContentPackManualBehaviorURLs[] = "ContentPackManualBehaviorURLs";
-const char kCookiesAlwaysAllowed[] = "CookiesAlwaysAllowed";
-const char kGeolocationDisabled[] = "GeolocationDisabled";
-const char kSafeSitesEnabled[] = "SafeSites";
 const char kSigninAllowed[] = "SigninAllowed";
 const char kSigninAllowedOnNextStartup[] = "kSigninAllowedOnNextStartup";
 const char kSkipParentApprovalToInstallExtensions[] =
     "SkipParentApprovalToInstallExtensions";
 
 const char kChildAccountSUID[] = "ChildAccountSUID";
-
-const char kChromeAvatarIndex[] = "chrome-avatar-index";
-const char kChromeOSAvatarIndex[] = "chromeos-avatar-index";
-
-const char kChromeOSPasswordData[] = "chromeos-password-data";
 
 const char* const kCustodianInfoPrefs[] = {
     prefs::kSupervisedUserCustodianName,
@@ -102,58 +50,5 @@ const char* const kCustodianInfoPrefs[] = {
     prefs::kSupervisedUserSecondCustodianProfileURL,
     prefs::kSupervisedUserSecondCustodianProfileImageURL,
 };
-
-const base::FilePath::CharType kSupervisedUserSettingsFilename[] =
-    FILE_PATH_LITERAL("Managed Mode Settings");
-
-const char kFamilyLinkUserLogSegmentHistogramName[] =
-    "FamilyLinkUser.LogSegment";
-
-const char kFamilyLinkUserLogSegmentWebFilterHistogramName[] =
-    "FamilyUser.WebFilterType.PerRecord";
-
-extern const char kSitesMayRequestCameraMicLocationHistogramName[] =
-    "SupervisedUsers.SitesMayRequestCameraMicLocation.PerRecord";
-
-const char kSkipParentApprovalToInstallExtensionsHistogramName[] =
-    "SupervisedUsers.SkipParentApprovalToInstallExtensions.PerRecord";
-
-const char kSupervisedUserURLFilteringResultHistogramName[] =
-    "ManagedUsers.FilteringResult";
-
-const char kSupervisedUserTopLevelURLFilteringResult2HistogramName[] =
-    "ManagedUsers.TopLevelFilteringResult2";
-
-const char kLocalWebApprovalResultHistogramName[] =
-    "FamilyLinkUser.LocalWebApprovalResult";
-
-const char kManagedByParentUiMoreInfoUrl[] =
-    "https://familylink.google.com/setting/resource/94";
-
-const char kFamilyManagementUrl[] =
-    "https://myaccount.google.com/family/details";
-
-const char kDefaultEmptyFamilyMemberRole[] = "not_in_family";
-
-// LINT.IfChange
-const char kFamilyMemberRoleFeedbackTag[] = "Family_Member_Role";
-// LINT.ThenChange(//chrome/browser/feedback/android/java/src/org/chromium/chrome/browser/feedback/FamilyInfoFeedbackSource.java)
-
-const char kClassifiedEarlierThanContentResponseHistogramName[] =
-    "SupervisedUsers.ClassifyUrlThrottle.EarlierThanContentResponse";
-const char kClassifiedLaterThanContentResponseHistogramName[] =
-    "SupervisedUsers.ClassifyUrlThrottle.LaterThanContentResponse";
-extern const char kClassifyUrlThrottleFinalStatusHistogramName[] =
-    "SupervisedUsers.ClassifyUrlThrottle.FinalStatus";
-
-const char kLocalWebApprovalDurationMillisecondsHistogramName[] =
-    "FamilyLinkUser.LocalWebApprovalCompleteRequestTotalDuration";
-const char kLocalWebApprovalErrorTypeHistogramName[] =
-    "FamilyLinkUser.LocalWebApprovalErrorType";
-
-const char kBrowserContentFiltersSettingName[] =
-    "browser_content_filters_enabled";
-const char kSearchContentFiltersSettingName[] =
-    "search_content_filters_enabled";
 
 }  // namespace supervised_user

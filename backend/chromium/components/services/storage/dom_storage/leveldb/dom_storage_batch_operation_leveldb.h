@@ -37,7 +37,6 @@ class DomStorageBatchOperationLevelDB {
   [[nodiscard]] DbStatus DeletePrefixed(KeyView prefix);
   [[nodiscard]] DbStatus CopyPrefixed(KeyView prefix, KeyView new_prefix);
   [[nodiscard]] DbStatus Commit();
-  size_t ApproximateSizeForMetrics() const;
 
   // Batch updates a map's key/value pairs by putting and deleting the entries
   // in `map_update`.

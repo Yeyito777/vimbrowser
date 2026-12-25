@@ -26,11 +26,8 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/common/buildflags.h"
 #include "components/keep_alive_registry/keep_alive_state_observer.h"
-#include "components/metrics/cloned_install_detector.h"
 #include "components/prefs/persistent_pref_store.h"
 #include "components/prefs/pref_change_registrar.h"
-#include "components/safe_browsing/buildflags.h"
-#include "components/variations/service/country_codes.h"
 #include "media/media_buildflags.h"
 #include "services/network/public/cpp/network_quality_tracker.h"
 #include "ui/base/unowned_user_data/unowned_user_data_host.h"
@@ -54,7 +51,6 @@ namespace extensions {
 }
 
 namespace os_crypt_async {
-class KeyProvider;
 class OSCryptAsync;
 }  // namespace os_crypt_async
 
@@ -110,9 +106,6 @@ class BrowserProcessImpl : public BrowserProcess,
 
   // BrowserProcess implementation.
   void EndSession() override;
-  metrics::ClonedInstallDetector& cloned_install_detector() override {
-    return cloned_install_detector_;
-  }
   // TODO(qinmin): Remove this method as callers can retrieve the global
   // instance from SystemNetworkContextManager directly.
   SystemNetworkContextManager* system_network_context_manager() override;
@@ -123,7 +116,6 @@ class BrowserProcessImpl : public BrowserProcess,
   GetOriginTrialsSettingsStorage() override;
   ProfileManager* profile_manager() override;
   PrefService* local_state() override;
-  const variations::CountryCodes* country_codes() override;
   BrowserProcessPlatformPart* platform_part() override;
   NotificationUIManager* notification_ui_manager() override;
   policy::ChromeBrowserPolicyConnector* browser_policy_connector() override;
@@ -184,9 +176,6 @@ class BrowserProcessImpl : public BrowserProcess,
   std::unique_ptr<ProfileManager> profile_manager_;
 
   const std::unique_ptr<PrefService> local_state_;
-  const variations::CountryCodes country_codes_;
-
-  metrics::ClonedInstallDetector cloned_install_detector_;
 
   std::unique_ptr<network::NetworkQualityTracker> network_quality_tracker_;
 

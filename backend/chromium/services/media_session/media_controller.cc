@@ -6,23 +6,16 @@
 
 #include <optional>
 #include <set>
-#include <variant>
 #include <vector>
 
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "services/media_session/audio_focus_request.h"
-#include "services/media_session/public/cpp/chapter_information.h"
 #include "services/media_session/public/cpp/media_image_manager.h"
 #include "services/media_session/public/mojom/media_session.mojom.h"
 
 namespace media_session {
-
-namespace {
-using ChapterMap = base::flat_map<int, std::vector<MediaImage>>;
-using ImagesVariant = std::variant<std::vector<MediaImage>, ChapterMap>;
-}  // namespace
 
 // ImageObserverHolder will hold each mojo image observer with the image
 // size and type preferences it specified when the observer was added.
@@ -34,7 +27,7 @@ class MediaController::ImageObserverHolder {
       int minimum_size_px,
       int desired_size_px,
       mojo::PendingRemote<mojom::MediaControllerImageObserver> observer,
-      const ImagesVariant& current_images)
+      const std::vector<MediaImage>& current_images)
       : manager_(minimum_size_px, desired_size_px),
         owner_(owner),
         type_(type),
@@ -47,17 +40,7 @@ class MediaController::ImageObserverHolder {
         &MediaController::CleanupImageObservers, base::Unretained(owner_)));
 
     // Flush the observer with the latest state.
-    if (type == mojom::MediaSessionImageType::kChapter) {
-      CHECK(std::holds_alternative<ChapterMap>(current_images));
-      UpdateChapterSize(std::get<ChapterMap>(current_images));
-      for (auto& chapter_images : std::get<ChapterMap>(current_images)) {
-        ImagesChanged(chapter_images.second, chapter_images.first);
-      }
-    } else {
-      CHECK(std::holds_alternative<std::vector<MediaImage>>(current_images));
-      ImagesChanged(std::get<std::vector<MediaImage>>(current_images),
-                    std::nullopt);
-    }
+    ImagesChanged(current_images);
   }
 
   ImageObserverHolder(const ImageObserverHolder&) = delete;
@@ -69,18 +52,13 @@ class MediaController::ImageObserverHolder {
 
   mojom::MediaSessionImageType type() const { return type_; }
 
-  void UpdateChapterSize(const ChapterMap& images) {
-    chapter_size_ = static_cast<int>(images.size());
-  }
-
-  void ImagesChanged(const std::vector<MediaImage>& images,
-                     const std::optional<int>& chapter_index) {
+  void ImagesChanged(const std::vector<MediaImage>& images) {
     std::optional<MediaImage> image = manager_.SelectImage(images);
 
     // If we could not find an image then we should call with an empty image to
     // flush the observer.
     if (!image) {
-      ClearImage(chapter_index);
+      ClearImage();
       return;
     }
 
@@ -88,53 +66,22 @@ class MediaController::ImageObserverHolder {
     owner_->session_->GetMediaImageBitmap(
         *image, minimum_size_px_, desired_size_px_,
         base::BindOnce(&MediaController::ImageObserverHolder::OnImage,
-                       weak_ptr_factory_.GetWeakPtr(), chapter_index));
+                       weak_ptr_factory_.GetWeakPtr()));
   }
 
-  void ClearImage(const std::optional<int>& chapter_index) {
+  void ClearImage() {
     // If the last thing we sent was a ClearImage, don't send another one. If we
     // haven't sent anything before, then send a ClearImage.
-    auto index = chapter_index.value_or(-1);
-    auto it = did_send_image_last_.find(index);
-    if (it != did_send_image_last_.end() && !it->second) {
+    if (did_send_image_last_ == false) {
       return;
     }
-    did_send_image_last_[index] = false;
-    if (type_ == mojom::MediaSessionImageType::kChapter) {
-      observer_->MediaControllerChapterImageChanged(chapter_index.value(),
-                                                    SkBitmap());
-      return;
-    }
+    did_send_image_last_ = false;
     observer_->MediaControllerImageChanged(type_, SkBitmap());
   }
 
-  void ClearAllChapterImage() {
-    if (type_ != mojom::MediaSessionImageType::kChapter) {
-      return;
-    }
-
-    for (int index = 0; index < chapter_size_; index++) {
-      // If the last thing we sent was a ClearImage for this index, don't send
-      // another one. If we haven't sent anything before, then send a
-      // ClearImage.
-      auto it = did_send_image_last_.find(index);
-      if (it != did_send_image_last_.end() && !it->second) {
-        continue;
-      }
-      did_send_image_last_[index] = false;
-      observer_->MediaControllerChapterImageChanged(index, SkBitmap());
-    }
-  }
-
  private:
-  void OnImage(const std::optional<int>& chapter_index, const SkBitmap& image) {
-    auto index = chapter_index.value_or(-1);
-    did_send_image_last_[index] = true;
-    if (type_ == mojom::MediaSessionImageType::kChapter) {
-      observer_->MediaControllerChapterImageChanged(chapter_index.value(),
-                                                    image);
-      return;
-    }
+  void OnImage(const SkBitmap& image) {
+    did_send_image_last_ = true;
     observer_->MediaControllerImageChanged(type_, image);
   }
 
@@ -150,14 +97,9 @@ class MediaController::ImageObserverHolder {
 
   mojo::Remote<mojom::MediaControllerImageObserver> observer_;
 
-  // Whether the last information sent to the observer was an image for the
-  // chapter index.  If the image type is not chapter, it will use the default
-  // index -1. Empty at the index if we have not yet sent anything.
-  base::flat_map<int, bool> did_send_image_last_;
-
-  // The size of the chapter list. This will be used to clear all the chapter
-  // images in this holder.
-  int chapter_size_ = 0;
+  // Whether the last information sent to the observer was an image. Empty if we
+  // have not yet sent anything.
+  std::optional<bool> did_send_image_last_;
 
   base::WeakPtrFactory<ImageObserverHolder> weak_ptr_factory_{this};
 };
@@ -187,22 +129,6 @@ void MediaController::Stop() {
 
   if (session_)
     session_->PerformUIAction(mojom::MediaSessionAction::kStop);
-}
-
-void MediaController::ToggleSuspendResume() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (session_info_.is_null())
-    return;
-
-  switch (session_info_->playback_state) {
-    case mojom::MediaPlaybackState::kPlaying:
-      Suspend();
-      break;
-    case mojom::MediaPlaybackState::kPaused:
-      Resume();
-      break;
-  }
 }
 
 void MediaController::AddObserver(
@@ -243,38 +169,6 @@ void MediaController::MediaSessionMetadataChanged(
     observer->MediaSessionMetadataChanged(metadata);
 
   session_metadata_ = metadata;
-
-  if (!metadata.has_value()) {
-    return;
-  }
-
-  // Removes the chapter image metadata from the last media and sets the new
-  // ones.
-  chapter_images_.clear();
-  for (int index = 0;
-       index < static_cast<int>(metadata.value().chapters.size()); index++) {
-    chapter_images_[index] = metadata.value().chapters[index].artwork();
-  }
-
-  for (auto& holder : image_observers_) {
-    if (holder->type() != mojom::MediaSessionImageType::kChapter) {
-      continue;
-    }
-
-    holder->UpdateChapterSize(chapter_images_);
-    for (int index = 0;
-         index < static_cast<int>(metadata.value().chapters.size()); index++) {
-      auto it = chapter_images_.find(index);
-
-      if (it == chapter_images_.end()) {
-        // No image of this chapter is available from the session so we should
-        // clear any image the observers might have.
-        holder->ClearImage(index);
-      } else {
-        holder->ImagesChanged(it->second, index);
-      }
-    }
-  }
 }
 
 void MediaController::MediaSessionActionsChanged(
@@ -315,17 +209,14 @@ void MediaController::MediaSessionImagesChanged(
   session_images_ = images;
 
   for (auto& holder : image_observers_) {
-    if (holder->type() == mojom::MediaSessionImageType::kChapter) {
-      continue;
-    }
     auto it = session_images_.find(holder->type());
 
     if (it == session_images_.end()) {
       // No image is available from the session so we should clear any image the
       // observers might have.
-      holder->ClearImage(std::nullopt);
+      holder->ClearImage();
     } else if (types_changed.contains(holder->type())) {
-      holder->ImagesChanged(it->second, std::nullopt);
+      holder->ImagesChanged(it->second);
     }
   }
 }
@@ -351,14 +242,6 @@ void MediaController::Seek(base::TimeDelta seek_time) {
     session_->ipc()->Seek(seek_time);
 }
 
-void MediaController::SkipAd() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (session_) {
-    session_->ipc()->SkipAd();
-  }
-}
-
 void MediaController::ObserveImages(
     mojom::MediaSessionImageType type,
     int minimum_size_px,
@@ -366,13 +249,6 @@ void MediaController::ObserveImages(
     mojo::PendingRemote<mojom::MediaControllerImageObserver> observer) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  if (type == mojom::MediaSessionImageType::kChapter) {
-    image_observers_.push_back(std::make_unique<ImageObserverHolder>(
-        this, type, minimum_size_px, desired_size_px, std::move(observer),
-        chapter_images_));
-
-    return;
-  }
   auto it = session_images_.find(type);
   auto images =
       it == session_images_.end() ? std::vector<MediaImage>() : it->second;
@@ -387,84 +263,6 @@ void MediaController::SeekTo(base::TimeDelta seek_time) {
 
   if (session_)
     session_->ipc()->SeekTo(seek_time);
-}
-
-void MediaController::ScrubTo(base::TimeDelta seek_time) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (session_)
-    session_->ipc()->ScrubTo(seek_time);
-}
-
-void MediaController::EnterPictureInPicture() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (session_)
-    session_->ipc()->EnterPictureInPicture();
-}
-
-void MediaController::ExitPictureInPicture() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (session_)
-    session_->ipc()->ExitPictureInPicture();
-}
-
-void MediaController::SetAudioSinkId(const std::optional<std::string>& id) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (session_)
-    session_->ipc()->SetAudioSinkId(id);
-}
-
-void MediaController::ToggleMicrophone() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (session_)
-    session_->ipc()->ToggleMicrophone();
-}
-
-void MediaController::ToggleCamera() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (session_)
-    session_->ipc()->ToggleCamera();
-}
-
-void MediaController::HangUp() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (session_)
-    session_->ipc()->HangUp();
-}
-
-void MediaController::Raise() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (session_)
-    session_->ipc()->Raise();
-}
-
-void MediaController::SetMute(bool mute) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (session_)
-    session_->ipc()->SetMute(mute);
-}
-
-void MediaController::RequestMediaRemoting() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (session_)
-    session_->ipc()->RequestMediaRemoting();
-}
-
-void MediaController::EnterAutoPictureInPicture() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (session_) {
-    session_->ipc()->EnterAutoPictureInPicture();
-  }
 }
 
 void MediaController::SetMediaSession(AudioFocusRequest* session) {
@@ -507,11 +305,7 @@ void MediaController::ClearMediaSession() {
   }
 
   for (auto& holder : image_observers_) {
-    if (holder->type() == mojom::MediaSessionImageType::kChapter) {
-      holder->ClearAllChapterImage();
-    } else {
-      holder->ClearImage(std::nullopt);
-    }
+    holder->ClearImage();
   }
 }
 
@@ -519,10 +313,6 @@ void MediaController::BindToInterface(
     mojo::PendingReceiver<mojom::MediaController> receiver) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   receivers_.Add(this, std::move(receiver));
-}
-
-void MediaController::FlushForTesting() {
-  receivers_.FlushForTesting();
 }
 
 void MediaController::CleanupImageObservers() {

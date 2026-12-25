@@ -20,7 +20,6 @@
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "mojo/public/cpp/bindings/receiver_set.h"
 #include "mojo/public/cpp/bindings/remote.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/document_isolation_policy.mojom.h"
 #include "third_party/blink/public/common/service_worker/service_worker_status_code.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
@@ -252,8 +251,7 @@ class CONTENT_EXPORT ServiceWorkerContainerHostForClient final
       mojo::PendingRemote<network::mojom::CrossOriginEmbedderPolicyReporter>
           coep_reporter,
       mojo::PendingRemote<network::mojom::DocumentIsolationPolicyReporter>
-          dip_reporter,
-      ukm::SourceId ukm_source_id);
+          dip_reporter);
 
   ~ServiceWorkerContainerHostForClient() override;
 
@@ -325,7 +323,6 @@ class CONTENT_EXPORT ServiceWorkerContainerHostForClient final
               blink::mojom::ServiceWorkerRegistrationObjectHost::UpdateCallback
                   callback) override;
 
-  ukm::SourceId ukm_source_id() const { return ukm_source_id_; }
   ServiceWorkerVersion* controller() const;
 
  private:
@@ -428,9 +425,6 @@ class CONTENT_EXPORT ServiceWorkerContainerHostForClient final
   // |container_| is the remote renderer-side ServiceWorkerContainer that |this|
   // is hosting.
   mojo::AssociatedRemote<blink::mojom::ServiceWorkerContainer> container_;
-
-  // The source id of the client's ExecutionContext.
-  const ukm::SourceId ukm_source_id_;
 
   // The policy container policies of the client.
   const PolicyContainerPolicies policy_container_policies_;

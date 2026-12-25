@@ -50,6 +50,5 @@ BASE_FEATURE(kSiteIsolationForOAuthSites,
 
 #endif  // BUILDFLAG(IS_ANDROID)
 
-
 }  // namespace features
 }  // namespace site_isolation

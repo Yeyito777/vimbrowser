@@ -73,8 +73,6 @@ component("config") {
     "gpu_config_export.h",
     "gpu_control_list.cc",
     "gpu_control_list.h",
-    "gpu_crash_keys.cc",
-    "gpu_crash_keys.h",
     "gpu_domain_guilt.h",
     "gpu_driver_bug_list.cc",
     "gpu_driver_bug_list.h",
@@ -116,7 +114,6 @@ component("config") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
   public_deps = [
-    "//components/crash/core/common:crash_key",
     "//third_party/dawn/include/dawn:cpp_headers",
   ]
 

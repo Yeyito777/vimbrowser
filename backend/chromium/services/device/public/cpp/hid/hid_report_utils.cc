@@ -58,16 +58,6 @@ bool IsAlwaysProtected(const mojom::HidUsageAndPage& hid_usage_and_page,
   return false;
 }
 
-bool CollectionHasUnprotectedReports(
-    const mojom::HidCollectionInfo& collection) {
-  const HidReportType report_types[] = {
-      HidReportType::kInput, HidReportType::kOutput, HidReportType::kFeature};
-  return std::ranges::any_of(report_types, [&collection](auto report_type) {
-    return !ReportsForType(collection, report_type).empty() &&
-           !IsAlwaysProtected(*collection.usage, report_type);
-  });
-}
-
 const mojom::HidCollectionInfo* FindCollectionWithReport(
     const mojom::HidDeviceInfo& device,
     uint8_t report_id,

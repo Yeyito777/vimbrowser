@@ -18,8 +18,6 @@ extern const char kEnableBenchmarkingApi[];
 COMPONENT_EXPORT(VARIATIONS)
 extern const char kForceFieldTrialParams[];
 COMPONENT_EXPORT(VARIATIONS)
-extern const char kVariationsOverrideCountry[];
-COMPONENT_EXPORT(VARIATIONS)
 extern const char kVariationsStateFile[];
 
 }  // namespace switches

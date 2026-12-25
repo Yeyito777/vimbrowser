@@ -497,8 +497,7 @@ SpareRenderProcessHostManagerImpl::DoesEmbedderAllowSpareUsage(
   // and spare renderers always have V8 optimizations enabled, so we can never
   // use them if they're supposed to be disabled for this site.
   if (!GetContentClient()->browser()->AreV8OptimizationsEnabledForSite(
-          browser_context, std::nullopt,
-          site_instance->GetSiteInfo().GetProcessLockURL())) {
+          browser_context, site_instance->GetSiteInfo().GetProcessLockURL())) {
     return ContentBrowserClient::SpareProcessRefusedByEmbedderReason::
         V8OptimizationsDisabled;
   }

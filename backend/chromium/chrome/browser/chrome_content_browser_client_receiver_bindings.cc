@@ -21,12 +21,8 @@
 #include "chrome/browser/predictors/loading_predictor_factory.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/chrome_features.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "chrome/browser/predictors/paint_observer.h"
 #include "chrome/common/predictor_paint.mojom.h"
-#include "components/safe_browsing/buildflags.h"
-#include "components/safe_browsing/content/browser/mojo_safe_browsing_impl.h"
-#include "components/safe_browsing/core/common/features.h"
 #include "components/security_interstitials/content/security_interstitial_tab_helper.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "content/public/browser/browser_child_process_host.h"
@@ -66,10 +62,6 @@
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/plugins/pdf_placeholder_host.h"
 #include "chrome/common/plugin.mojom.h"
-#endif
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-#include "chrome/browser/offline_pages/offline_page_tab_helper.h"
 #endif
 
 void ChromeContentBrowserClient::ExposeInterfacesToRenderer(
@@ -196,30 +188,10 @@ void ChromeContentBrowserClient::
                 std::move(receiver), render_frame_host);
           },
           &render_frame_host));
-  associated_registry.AddInterface<chrome::mojom::NetErrorPageSupport>(
-      base::BindRepeating(
-          [](content::RenderFrameHost* render_frame_host,
-             mojo::PendingAssociatedReceiver<chrome::mojom::NetErrorPageSupport>
-                 receiver) {
-            chrome_browser_net::NetErrorTabHelper::BindNetErrorPageSupport(
-                std::move(receiver), render_frame_host);
-          },
-          &render_frame_host));
 #if BUILDFLAG(ENABLE_PDF)
   associated_registry.AddInterface<chrome::mojom::PdfPlaceholderHost>(
       base::BindRepeating(&PdfPlaceholderHost::Bind, &render_frame_host));
 #endif
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  associated_registry.AddInterface<offline_pages::mojom::MhtmlPageNotifier>(
-      base::BindRepeating(
-          [](content::RenderFrameHost* render_frame_host,
-             mojo::PendingAssociatedReceiver<
-                 offline_pages::mojom::MhtmlPageNotifier> receiver) {
-            offline_pages::OfflinePageTabHelper::BindHtmlPageNotifier(
-                std::move(receiver), render_frame_host);
-          },
-          &render_frame_host));
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
   associated_registry.AddInterface<chrome::mojom::PredictorPaint>(
       base::BindRepeating(&predictors::BindPredictorPaint, &render_frame_host));
 #if BUILDFLAG(ENABLE_PDF)

@@ -61,9 +61,6 @@ class InstallableManager
   void GetPrimaryIcon(
       base::OnceCallback<void(const SkBitmap* primaryIcon)> callback);
 
-  void SetSequencedTaskRunnerForTesting(
-      scoped_refptr<base::SequencedTaskRunner> task_runner);
-
   void OnTaskFinished();
 
  protected:

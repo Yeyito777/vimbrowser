@@ -39,10 +39,6 @@ class Origin;
 
 namespace network {
 
-namespace tpcd::metadata {
-class Manager;
-}
-
 // Handles cookie access and deletion logic for the network service.
 class COMPONENT_EXPORT(NETWORK_SERVICE) CookieSettings
     : public content_settings::CookieSettingsBase {
@@ -84,18 +80,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CookieSettings
 
   void set_content_settings(ContentSettingsType type,
                             const ContentSettingsForOneType& settings);
-
-  void set_mitigations_enabled_for_3pcd(bool enable) {
-    mitigations_enabled_for_3pcd_ = enable;
-  }
-
-  void set_tracking_protection_enabled_for_3pcd(bool enable) {
-    tracking_protection_enabled_for_3pcd_ = enable;
-  }
-
-  void set_tpcd_metadata_manager(tpcd::metadata::Manager* manager) {
-    tpcd_metadata_manager_ = manager;
-  }
 
   // Returns a predicate that takes the domain of a cookie and a bool whether
   // the cookie is secure and returns true if the cookie should be deleted on
@@ -160,7 +144,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CookieSettings
   bool ShouldBlockThirdPartyCookies(
       base::optional_ref<const url::Origin> top_frame_origin,
       net::CookieSettingOverrides overrides) const override;
-  bool MitigationsEnabledFor3pcd() const override;
 
   // Returns true iff any of the ways of enabling third-party cookies
   // restrictions are enabled.
@@ -215,12 +198,8 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CookieSettings
   // Returns true if at least one content settings is session only.
   bool HasSessionOnlyOrigins() const;
 
-  // Returns true if user blocks 3PC or 3PCD is on.
-  bool block_third_party_cookies_ =
-      net::cookie_util::IsForceThirdPartyCookieBlockingEnabled();
-  bool mitigations_enabled_for_3pcd_ = false;
-  // This bool makes sure the correct cookie exclusion reasons are used.
-  bool tracking_protection_enabled_for_3pcd_ = false;
+  // Returns true if user blocks 3PC.
+  bool block_third_party_cookies_ = false;
   std::set<std::string, std::less<>> secure_origin_cookies_allowed_schemes_;
   std::set<std::string, std::less<>> matching_scheme_cookies_allowed_schemes_;
   std::set<std::string, std::less<>> third_party_cookies_allowed_schemes_;
@@ -233,8 +212,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CookieSettings
       EntryIndex;
 
   EntryIndex content_settings_;
-
-  raw_ptr<tpcd::metadata::Manager> tpcd_metadata_manager_;
 };
 
 }  // namespace network

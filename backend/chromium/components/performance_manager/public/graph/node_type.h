@@ -15,7 +15,6 @@ enum class NodeTypeEnum : uint8_t {
   kFrame,
   kPage,
   kProcess,
-  kSystem,
   kWorker,
   kMaxValue = kWorker
 };

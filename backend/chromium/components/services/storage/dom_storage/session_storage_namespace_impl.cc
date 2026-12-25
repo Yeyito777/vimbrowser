@@ -44,11 +44,6 @@ void SessionStorageNamespaceImpl::ClearChildNamespacesWaitingForClone() {
   child_namespaces_waiting_for_clone_call_.clear();
 }
 
-bool SessionStorageNamespaceImpl::HasAreaForStorageKeyForTesting(
-    const blink::StorageKey& storage_key) const {
-  return storage_key_areas_.find(storage_key) != storage_key_areas_.end();
-}
-
 void SessionStorageNamespaceImpl::PopulateFromMetadata(
     AsyncDomStorageDatabase* database,
     SessionStorageMetadata::NamespaceEntry namespace_metadata) {
@@ -265,11 +260,6 @@ void SessionStorageNamespaceImpl::CloneAllNamespacesWaitingForClone(
     }
   }
   child_namespaces_waiting_for_clone_call_.clear();
-}
-
-void SessionStorageNamespaceImpl::FlushAreasForTesting() {
-  for (auto& area : storage_key_areas_)
-    area.second->FlushForTesting();
 }
 
 void SessionStorageNamespaceImpl::FlushStorageKeyForTesting(

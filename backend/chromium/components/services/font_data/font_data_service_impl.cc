@@ -4,7 +4,6 @@
 
 #include "components/services/font_data/font_data_service_impl.h"
 
-
 #include <algorithm>
 #include <utility>
 

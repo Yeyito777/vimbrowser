@@ -337,7 +337,6 @@ class Profile : public content::BrowserContext {
   // Wipes all data for this profile.
   void Wipe();
 
-  virtual void RecordPrimaryMainFrameNavigation() = 0;
 
   base::WeakPtr<Profile> GetWeakPtr();
 

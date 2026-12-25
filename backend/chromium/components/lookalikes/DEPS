@@ -7,6 +7,5 @@ include_rules = [
   "+components/url_formatter",
   "+components/version_info/channel.h",
   "+net/base",
-  "+services/metrics/public/cpp",
   "+ui/base",
 ]

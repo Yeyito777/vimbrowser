@@ -53,7 +53,6 @@
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "gpu/command_buffer/service/skia_utils.h"
-#include "gpu/ipc/service/context_url.h"
 #include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "skia/ext/legacy_display_globals.h"
@@ -245,12 +244,6 @@ void CleanUpArray(void* fulfill_array) {
   base::HeapArray<FulfillForPlane>::DeleteLeakedData(fulfill_array);
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-
-gpu::ContextUrl& GetActiveUrl() {
-  static base::NoDestructor<gpu::ContextUrl> active_url(
-      GURL("chrome://gpu/SkiaRenderer"));
-  return *active_url;
-}
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 scoped_refptr<gpu::raster::GraphiteCacheController>
@@ -1352,7 +1345,6 @@ void SkiaOutputSurfaceImpl::FlushGpuTasksWithImpl(
          bool make_current, bool need_framebuffer) {
         if (sync_mode == SyncMode::kWaitForTasksStarted)
           event->Signal();
-        gpu::ContextUrl::SetActiveUrl(GetActiveUrl());
         if (make_current) {
           // MakeCurrent() will mark context lost in SkiaOutputSurfaceImplOnGpu,
           // if it fails.

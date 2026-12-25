@@ -398,7 +398,6 @@ struct SameSizeAsDocumentLoader
   mojom::blink::ResourceTimingInfoPtr resource_timing_info_for_parent;
   WebScopedVirtualTimePauser virtual_time_pauser;
   Member<PrefetchedSignedExchangeManager> prefetched_signed_exchange_manager;
-  ukm::SourceId ukm_source_id;
   const base::TickClock* clock;
   const Vector<mojom::blink::OriginTrialFeature>
       initiator_origin_trial_features;
@@ -570,7 +569,6 @@ DocumentLoader::DocumentLoader(
       loading_url_as_empty_document_(!params_->is_static_data &&
                                      WillLoadUrlAsEmpty(url_)),
       is_static_data_(params_->is_static_data),
-      ukm_source_id_(params_->document_ukm_source_id),
       clock_(params_->tick_clock ? params_->tick_clock.get()
                                  : base::DefaultTickClock::GetInstance()),
       initiator_origin_trial_features_(
@@ -719,7 +717,6 @@ DocumentLoader::CreateWebNavigationParamsToCloneDocument() {
       last_navigation_had_transient_user_activation_;
   params->is_browser_initiated = is_browser_initiated_;
   params->was_discarded = was_discarded_;
-  params->document_ukm_source_id = ukm_source_id_;
   params->is_cross_site_cross_browsing_context_group =
       is_cross_site_cross_browsing_context_group_;
   // Required for javascript: URL commits to propagate sticky user activation.
@@ -2735,7 +2732,6 @@ void DocumentLoader::CommitNavigation() {
           .WithSrcdocDocument(loading_srcdoc_)
           .WithJavascriptURL(commit_reason_ == CommitReason::kJavascriptUrl)
           .WithFallbackBaseURL(fallback_base_url_)
-          .WithUkmSourceId(ukm_source_id_)
           .WithBaseAuctionNonce(base_auction_nonce_));
 
   RecordConsoleMessagesForCommit();
@@ -3347,7 +3343,7 @@ CodeCacheHost* DocumentLoader::GetCodeCacheHost() {
     mojo::Remote<mojom::blink::CodeCacheHost> remote;
     frame_->GetBrowserInterfaceBroker().GetInterface(
         remote.BindNewPipeAndPassReceiver());
-    code_cache_host_ = CodeCacheHost::Create(std::move(remote));
+    code_cache_host_ = std::make_unique<CodeCacheHost>(std::move(remote));
   }
   return code_cache_host_.get();
 }
@@ -3384,7 +3380,7 @@ void DocumentLoader::SetCodeCacheHost(
   // can be a nullptr. When this feature is turned off the CodeCacheHost
   // interface is requested via BrowserBrokerInterface when required.
   if (code_cache_host) {
-    code_cache_host_ = CodeCacheHost::Create(
+    code_cache_host_ = std::make_unique<CodeCacheHost>(
         mojo::Remote<mojom::blink::CodeCacheHost>(std::move(code_cache_host)));
   }
 

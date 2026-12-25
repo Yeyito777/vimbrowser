@@ -40,7 +40,6 @@
 #include "third_party/blink/renderer/platform/scheduler/main_thread/deadline_task_runner.h"
 #include "third_party/blink/renderer/platform/scheduler/main_thread/find_in_page_budget_pool_controller.h"
 #include "third_party/blink/renderer/platform/scheduler/main_thread/idle_time_estimator.h"
-#include "third_party/blink/renderer/platform/scheduler/main_thread/main_thread_metrics_helper.h"
 #include "third_party/blink/renderer/platform/scheduler/main_thread/main_thread_scheduler_helper.h"
 #include "third_party/blink/renderer/platform/scheduler/main_thread/main_thread_task_queue.h"
 #include "third_party/blink/renderer/platform/scheduler/main_thread/memory_purge_manager.h"
@@ -426,9 +425,7 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
 
  private:
   friend class WebRenderWidgetSchedulingState;
-  friend class MainThreadMetricsHelper;
 
-  friend class MainThreadMetricsHelperTest;
   friend class frame_scheduler_impl_unittest::FrameSchedulerImplTest;
   friend class main_thread_scheduler_impl_unittest::
       MainThreadSchedulerImplForTest;
@@ -774,7 +771,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
     HashSet<PageSchedulerImpl*> page_schedulers;  // Not owned.
     base::ObserverList<RAILModeObserver>::Unchecked
         rail_mode_observers;  // Not owned.
-    MainThreadMetricsHelper metrics_helper;
     TraceableState<std::optional<TaskDescriptionForTracing>,
                    TRACE_DISABLED_BY_DEFAULT("renderer.scheduler")>
         task_description_for_tracing;  // Don't use except for tracing.

@@ -22,7 +22,7 @@ namespace base {
 namespace debug {
 
 // Crash keys name values to be sent along with a crash report. vimbrowser makes
-// no crash reports (vimbrowser_crashpad=false, use_crash_key_stubs=true), so
+// no crash reports (Crashpad is not in this tree's build), so
 // nothing stores or prints a key: the functions here do nothing, and the
 // SCOPED_CRASH_KEY_ macros check their key names and types but don't evaluate
 // the value.

@@ -90,7 +90,6 @@
 #include "content/browser/renderer_host/render_view_host_impl.h"
 #include "content/browser/renderer_host/scoped_view_transition_resources.h"
 #include "content/browser/renderer_host/subframe_history_navigation_throttle.h"
-#include "content/browser/scoped_active_url.h"
 #include "content/browser/security/coop/cross_origin_opener_policy_reporter.h"
 #include "content/browser/service_worker/service_worker_client.h"
 #include "content/browser/service_worker/service_worker_context_core.h"
@@ -146,7 +145,6 @@
 #include "net/http/http_status_code.h"
 #include "net/storage_access_api/status.h"
 #include "net/url_request/redirect_info.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/client_hints.h"
 #include "services/network/public/cpp/content_security_policy/content_security_policy.h"
 #include "services/network/public/cpp/cross_origin_embedder_policy.h"
@@ -749,13 +747,6 @@ bool IsOptedInFencedFrame(const net::HttpResponseHeaders& http_headers) {
                                network::mojom::LoadingMode::kFencedFrame);
 }
 
-ukm::SourceId GetPageUkmSourceId(FrameTreeNode* frame_tree_node) {
-  CHECK(frame_tree_node);
-  RenderFrameHost* render_frame_host = frame_tree_node->current_frame_host();
-  CHECK(render_frame_host);
-  return render_frame_host->GetPageUkmSourceId();
-}
-
 bool IsMhtmlMimeType(const std::string& mime_type) {
   return mime_type == "multipart/related" || mime_type == "message/rfc822";
 }
@@ -1111,7 +1102,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateRendererInitiated(
           std::vector<blink::mojom::PrefetchedSignedExchangeInfoPtr>(),
           /*is_browser_initiated=*/false,
           /*has_ua_visual_transition*/ false,
-          /*document_ukm_source_id=*/ukm::kInvalidSourceId,
           frame_tree_node->pending_frame_policy(),
           /*force_enabled_origin_trials=*/std::vector<std::string>(),
           blink::mojom::AgentClusterKey::NewSiteKey(GURL()),
@@ -1257,7 +1247,6 @@ NavigationRequest::CreateForSynchronousRendererCommit(
           std::vector<blink::mojom::PrefetchedSignedExchangeInfoPtr>(),
           /*is_browser_initiated=*/false,
           /*has_ua_visual_transition*/ false,
-          /*document_ukm_source_id=*/ukm::kInvalidSourceId,
           frame_tree_node->pending_frame_policy(),
           /*force_enabled_origin_trials=*/std::vector<std::string>(),
           blink::mojom::AgentClusterKey::NewSiteKey(GURL()),
@@ -1411,7 +1400,6 @@ NavigationRequest::NavigationRequest(
       is_credentialless_(
           IsDocumentToCommitAnonymous(frame_tree_node,
                                       is_synchronous_renderer_commit)),
-      previous_page_ukm_source_id_(GetPageUkmSourceId(frame_tree_node_)),
       cookie_observers_(std::make_unique<CookieAccessObservers>(
           base::BindRepeating(&NavigationRequest::NotifyCookiesAccessed,
                               base::Unretained(this)))),
@@ -1590,12 +1578,6 @@ NavigationRequest::NavigationRequest(
   // Add necessary headers that may not be present in the
   // blink::mojom::BeginNavigationParams.
   if (entry) {
-    if (frame_tree_node->IsOutermostMainFrame() &&
-        entry->back_forward_cache_metrics()) {
-      entry->back_forward_cache_metrics()
-          ->MainFrameDidStartNavigationToDocument();
-    }
-
     // If this NavigationRequest is for the current pending entry, make sure
     // that we will discard the pending entry if all of associated its requests
     // go away, by creating a ref to it.
@@ -2364,8 +2346,6 @@ void NavigationRequest::StartNavigation() {
   throttle_registry_ = std::make_unique<NavigationThrottleRegistryImpl>(this);
 
   commit_deferrer_ = CommitDeferringConditionRunner::Create(*this);
-  process_selection_deferrer_ =
-      ProcessSelectionDeferringConditionRunner::Create(*this);
 
   navigation_visible_to_embedder_ = true;
 
@@ -2597,10 +2577,6 @@ NavigationRequest::TakeDipReporter() {
   return std::move(dip_reporter_);
 }
 
-ukm::SourceId NavigationRequest::GetPreviousPageUkmSourceId() {
-  return previous_page_ukm_source_id_;
-}
-
 bool NavigationRequest::ShouldClearParsedHeadersOnTestReceiveRedirect() {
   // This method is only for testing and thus must do nothing and return `false`
   // here.
@@ -2805,11 +2781,6 @@ void NavigationRequest::OnRequestRedirected(
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
     return;
-  }
-
-  if (process_selection_deferrer_) {
-    // Start any process selection dependencies using the redirected URL.
-    process_selection_deferrer_->OnRequestRedirected();
   }
 
   // Compute the SiteInstance to use for the redirect and pass its
@@ -3426,9 +3397,6 @@ UrlInfo NavigationRequest::GetUrlInfo() {
     url_info_init.WithCrossSitePrefetchContamination(true);
   }
 
-  url_info_init.WithProcessSelectionUserData(
-      GetProcessSelectionUserData().GetSafeRef());
-
   return UrlInfo(url_info_init);
 }
 
@@ -3732,19 +3700,9 @@ void NavigationRequest::OnResponseStarted(
     return;
   }
 
-  if (process_selection_deferrer_) {
-    // When process selection deferral is enabled, give process selection
-    // dependencies the opportunity to defer before finalizing the selected
-    // process.
-    process_selection_deferrer_->WillSelectFinalProcess(base::BindOnce(
-        &NavigationRequest::SelectFrameHostForOnResponseStarted,
-        weak_factory_.GetWeakPtr(), std::move(url_loader_client_endpoints),
-        is_download, std::move(subresource_loader_params)));
-  } else {
-    SelectFrameHostForOnResponseStarted(std::move(url_loader_client_endpoints),
-                                        is_download,
-                                        std::move(subresource_loader_params));
-  }
+  SelectFrameHostForOnResponseStarted(std::move(url_loader_client_endpoints),
+                                      is_download,
+                                      std::move(subresource_loader_params));
 }
 
 void NavigationRequest::SelectFrameHostForOnResponseStarted(
@@ -5277,11 +5235,6 @@ void NavigationRequest::CommitNavigation() {
         frame_tree_node_->IsMainFrame() &&
         old_frame_host->GetLastCommittedOrigin() == origin_to_commit));
 
-  // Generate a UKM source and track it on NavigationRequest. This will be
-  // passed down to the blink::Document to be created, if any, and used for UKM
-  // source creation when navigation has successfully committed.
-  commit_params_->document_ukm_source_id = ukm::AssignNewSourceId();
-
   blink::mojom::ServiceWorkerContainerInfoForClientPtr
       service_worker_container_info;
   blink::mojom::ControllerServiceWorkerInfoPtr controller;
@@ -5306,8 +5259,8 @@ void NavigationRequest::CommitNavigation() {
             ->CommitResponseAndRelease(
                 GetRenderFrameHost()->GetGlobalId(),
                 policy_container_builder_->FinalPolicies(),
-                std::move(coep_reporter_remote), std::move(dip_reporter_remote),
-                commit_params_->document_ukm_source_id);
+                std::move(coep_reporter_remote),
+                std::move(dip_reporter_remote));
   }
 
   // Determine if top-level navigation is allowed without sticky user
@@ -7481,23 +7434,6 @@ int64_t NavigationRequest::GetNavigationId() const {
   return navigation_id_;
 }
 
-ukm::SourceId NavigationRequest::GetNextPageUkmSourceId() {
-  // If the navigation is restoring from back-forward cache, the UKM id
-  // will get restored, too.
-  if (IsServedFromBackForwardCache()) {
-    return GetRenderFrameHostRestoredFromBackForwardCache()
-        ->GetPageUkmSourceId();
-  }
-
-  // If this is the same document or a subframe navigation (i.e. iframe or
-  // fenced frame), the UKM id will not change from it.
-  if (IsSameDocument() || !IsInMainFrame() || IsInFencedFrameTree())
-    return previous_page_ukm_source_id_;
-
-  return ukm::ConvertToSourceId(navigation_id_,
-                                ukm::SourceIdObj::Type::NAVIGATION_ID);
-}
-
 const GURL& NavigationRequest::GetURL() {
   return common_params().url;
 }
@@ -9075,10 +9011,6 @@ bool NavigationRequest::IsDisabledEmbedderInitiatedFencedFrameNavigation() {
 const blink::RuntimeFeatureStateContext&
 NavigationRequest::GetRuntimeFeatureStateContext() const {
   return runtime_feature_state_context_;
-}
-
-ProcessSelectionUserData& NavigationRequest::GetProcessSelectionUserData() {
-  return process_selection_user_data_;
 }
 
 // The NavigationDownloadPolicy is currently computed by the renderer process.

@@ -17,8 +17,4 @@ uint32_t HashName(std::string_view name) {
   return base::HashFieldTrialName(name);
 }
 
-std::string HashNameAsHexString(std::string_view name) {
-  return base::StringPrintf("%x", HashName(name));
-}
-
 }  // namespace variations

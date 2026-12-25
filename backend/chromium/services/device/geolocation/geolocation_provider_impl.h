@@ -38,11 +38,6 @@ class SharedURLLoaderFactory;
 
 namespace device {
 
-// Callback that returns the embedder's custom location provider. This callback
-// is provided to the Device Service by its embedder.
-using CustomLocationProviderCallback =
-    base::RepeatingCallback<std::unique_ptr<LocationProvider>()>;
-
 // This class implements the GeolocationProvider interface, which is the main
 // API of the geolocation subsystem. Clients subscribe for location updates
 // with AddLocationUpdateCallback and cancel their subscription by destroying
@@ -79,7 +74,6 @@ class GeolocationProviderImpl
   base::CallbackListSubscription AddLocationUpdateCallback(
       const LocationUpdateCallback& callback,
       bool enable_high_accuracy) override;
-  void OverrideLocationForTesting(mojom::GeopositionResultPtr result) override;
 
   // Callback from the LocationProviderManager. Public for testing.
   void OnLocationUpdate(const LocationProvider* provider,
@@ -98,22 +92,14 @@ class GeolocationProviderImpl
   // before using Init() on the singleton GetInstance().
   // |url_loader_factory| : a factory to use for network geolocation requests.
   // |api_key| : a Google API key for network geolocation requests.
-  // |custom_location_provider_getter| : a callback which returns a custom
-  // location provider from embedder.
   // |geolocation_system_permission_manager| : An object that holds the macOS
   // CLLocationManager object in order to avoid multiple initializations. Should
-  // be a nullptr on all other platforms. |use_gms_core_location_provider| : For
-  // android only, a flag indicates whether using the GMS core location
-  // provider.
+  // be a nullptr on all other platforms.
   static void SetGeolocationConfiguration(
       scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
       const std::string& api_key,
-      const CustomLocationProviderCallback& custom_location_provider_getter,
-      GeolocationSystemPermissionManager* geolocation_system_permission_manager,
-      bool use_gms_core_location_provider);
-
-  static void SetGeolocationSystemPermissionManagerForTesting(
-      GeolocationSystemPermissionManager* instance_for_testing);
+      GeolocationSystemPermissionManager*
+          geolocation_system_permission_manager);
 
   void BindGeolocationControlReceiver(
       mojo::PendingReceiver<mojom::GeolocationControl> receiver);
@@ -121,22 +107,7 @@ class GeolocationProviderImpl
   // mojom::GeolocationControl implementation:
   void UserDidOptIntoLocationServices() override;
 
-  bool user_did_opt_into_location_services_for_testing() {
-    return user_did_opt_into_location_services_;
-  }
-
-  void clear_user_did_opt_into_location_services_for_testing() {
-    user_did_opt_into_location_services_ = false;
-  }
-
-  bool is_running_precise_for_testing() const { return is_running_precise_; }
-
   // GeolocationProvider implementation:
-
-  // Safe to call while there are no GeolocationProviderImpl clients
-  // registered.
-  void SetLocationProviderManagerForTesting(
-      std::unique_ptr<LocationProvider> location_provider_manager);
 
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
   // GeolocationSystemPermissionManager::PermissionObserver implementation.
@@ -196,9 +167,6 @@ class GeolocationProviderImpl
   bool user_did_opt_into_location_services_ = false;
   // The most recent result, shared by all clients.
   mojom::GeopositionResultPtr result_;
-
-  // True only in testing, where we want to use a custom position.
-  bool ignore_location_updates_ = false;
 
   // Used to PostTask()s from the geolocation thread to caller thread.
   const scoped_refptr<base::SingleThreadTaskRunner> main_task_runner_;

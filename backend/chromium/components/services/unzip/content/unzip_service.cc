@@ -34,8 +34,4 @@ mojo::PendingRemote<mojom::Unzipper> LaunchUnzipper() {
   return remote;
 }
 
-void SetUnzipperLaunchOverrideForTesting(LaunchCallback callback) {
-  GetLaunchOverride() = std::move(callback);
-}
-
 }  //  namespace unzip

@@ -109,10 +109,6 @@
 #include "chrome/browser/profiles/renderer_updater_factory.h"
 #include "chrome/browser/renderer_host/chrome_navigation_ui_data.h"
 #include "chrome/browser/renderer_preferences_util.h"
-#include "chrome/browser/safe_browsing/url_checker_delegate_impl.h"
-#include "chrome/browser/site_protection/site_familiarity_process_selection_deferring_condition.h"
-#include "chrome/browser/site_protection/site_familiarity_process_selection_user_data.h"
-#include "chrome/browser/site_protection/site_familiarity_utils.h"
 #include "chrome/browser/ssl/chrome_security_blocking_page_factory.h"
 #include "chrome/browser/ssl/chrome_security_state_tab_helper.h"
 #include "chrome/browser/ssl/https_upgrades_interceptor.h"
@@ -139,7 +135,6 @@
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_paths_internal.h"
 #include "chrome/common/chrome_switches.h"
-#include "chrome/common/crash_keys.h"
 #include "chrome/common/env_vars.h"
 #include "chrome/common/google_url_loader_throttle.h"
 #include "chrome/common/logging_chrome.h"
@@ -151,11 +146,9 @@
 #include "chrome/common/webui_url_constants.h"
 #include "chrome/common/webui_url_utils.h"
 #include "chrome/grit/generated_resources.h"
-#include "chrome/installer/util/google_update_settings.h"
 #include "components/blocked_content/popup_blocker.h"
 #include "components/captive_portal/core/buildflags.h"
 #include "components/content_settings/browser/page_specific_content_settings.h"
-#include "components/content_settings/browser/ui/javascript_optimizer_setting.h"
 #include "components/content_settings/core/browser/content_settings_utils.h"
 #include "components/content_settings/core/browser/cookie_settings.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
@@ -171,7 +164,6 @@
 #include "components/embedder_support/switches.h"
 #include "components/embedder_support/user_agent_utils.h"
 #include "components/enterprise/buildflags/buildflags.h"
-#include "components/enterprise/common/proto/connectors.pb.h"
 #include "components/enterprise/content/clipboard_restriction_service.h"
 #include "components/enterprise/content/pref_names.h"
 #include "components/error_page/common/error.h"
@@ -184,7 +176,6 @@
 #include "components/language/core/browser/pref_names.h"
 #include "components/live_caption/caption_util.h"
 #include "components/media_device_salt/media_device_salt_service.h"
-#include "components/metrics/client_info.h"
 #include "components/net_log/chrome_net_log.h"
 #include "components/network_session_configurator/common/network_switches.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"
@@ -199,16 +190,6 @@
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 #include "components/prefs/scoped_user_pref_update.h"
-#include "components/safe_browsing/content/browser/async_check_tracker.h"
-#include "components/safe_browsing/content/browser/browser_url_loader_throttle.h"
-#include "components/safe_browsing/core/browser/hashprefix_realtime/hash_realtime_service.h"
-#include "components/safe_browsing/core/browser/realtime/policy_engine.h"
-#include "components/safe_browsing/core/browser/realtime/url_lookup_service.h"
-#include "components/safe_browsing/core/browser/referring_app_info.h"
-#include "components/safe_browsing/core/browser/url_checker_delegate.h"
-#include "components/safe_browsing/core/common/features.h"
-#include "components/safe_browsing/core/common/hashprefix_realtime/hash_realtime_utils.h"
-#include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 #include "components/search_engines/default_search_engine.h"
 #include "components/security_state/core/security_state.h"
 #include "components/site_isolation/features.h"
@@ -276,7 +257,6 @@
 #include "sandbox/policy/mojom/sandbox.mojom.h"
 #include "sandbox/policy/switches.h"
 #include "services/cert_verifier/public/mojom/cert_verifier_service_factory.mojom.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/network/public/cpp/network_switches.h"
@@ -334,8 +314,6 @@
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom.h"
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-#include "components/crash/core/app/crash_switches.h"
-#include "components/crash/core/app/crashpad.h"
 #endif
 
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
@@ -349,11 +327,6 @@
 #include "chrome/browser/pdf/pdf_viewer_loader.h"
 #include "components/pdf/common/constants.h"
 #endif  // BUILDFLAG(ENABLE_PDF)
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-#include "chrome/browser/offline_pages/offline_page_tab_helper.h"
-#include "chrome/browser/offline_pages/offline_page_url_loader_request_interceptor.h"
-#endif
 
 #if BUILDFLAG(USE_MINIKIN_HYPHENATION)
 #include "chrome/browser/component_updater/hyphenation_component_installer.h"
@@ -375,7 +348,6 @@ using content::ChildProcessSecurityPolicy;
 using content::RenderFrameHost;
 using content::SiteInstance;
 using content::WebContents;
-using content_settings::JavascriptOptimizerSetting;
 
 using content::PosixFileDescriptorInfo;
 
@@ -509,13 +481,6 @@ blink::mojom::AutoplayPolicy GetAutoplayPolicyForWebContents(
 
   return DetermineWebContentsAutoplayPolicy(web_contents, result);
 }
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-int GetCrashSignalFD(const base::CommandLine& command_line) {
-  int fd;
-  return crash_reporter::GetHandlerSocket(&fd, nullptr) ? fd : -1;
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 void SetApplicationLocaleOnIOThread(const std::string& locale) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
@@ -1234,32 +1199,6 @@ bool ChromeContentBrowserClient::IsFileAccessAllowed(
 void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
     base::CommandLine* command_line,
     int child_process_id) {
-  crash_keys::AppendStringAnnotationsCommandLineSwitch(command_line);
-#if BUILDFLAG(IS_MAC)
-  std::unique_ptr<metrics::ClientInfo> client_info =
-      GoogleUpdateSettings::LoadMetricsClientInfo();
-  if (client_info) {
-    command_line->AppendSwitchASCII(switches::kMetricsClientID,
-                                    client_info->client_id);
-  }
-#else
-  pid_t pid;
-  if (crash_reporter::GetHandlerSocket(nullptr, &pid)) {
-    command_line->AppendSwitchASCII(
-        crash_reporter::switches::kCrashpadHandlerPid,
-        base::NumberToString(pid));
-  }
-  std::string switch_value;
-  std::unique_ptr<metrics::ClientInfo> client_info =
-      GoogleUpdateSettings::LoadMetricsClientInfo();
-  if (client_info) {
-    switch_value = client_info->client_id;
-  }
-  switch_value.push_back(',');
-  switch_value.append(chrome::GetChannelName(chrome::WithExtendedStable(true)));
-  command_line->AppendSwitchASCII(switches::kEnableCrashReporter, switch_value);
-#endif
-
   if (logging::DialogsAreSuppressed()) {
     command_line->AppendSwitch(switches::kNoErrorDialogs);
   }
@@ -1432,7 +1371,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
                                     switches::kChangeStackGuardOnForkEnabled);
   }
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-
 }
 
 std::string
@@ -2351,22 +2289,6 @@ void ChromeContentBrowserClient::GetSchemesBypassingSecureContextCheckAllowlist(
   *schemes = secure_origin_allowlist::GetSchemesBypassingSecureContextCheck();
 }
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
-void ChromeContentBrowserClient::GetAdditionalMappedFilesForChildProcess(
-    const base::CommandLine& command_line,
-    int child_process_id,
-    PosixFileDescriptorInfo* mappings) {
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-  int crash_signal_fd = GetCrashSignalFD(command_line);
-  if (crash_signal_fd >= 0) {
-    mappings->Share(kCrashDumpSignal, crash_signal_fd);
-  }
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
-}
-#endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
-
 void ChromeContentBrowserClient::OpenURL(
     content::SiteInstance* site_instance,
     const content::OpenURLParams& params,
@@ -2380,24 +2302,6 @@ void ChromeContentBrowserClient::OpenURL(
 void ChromeContentBrowserClient::CreateThrottlesForNavigation(
     content::NavigationThrottleRegistry& registry) {
   CreateAndAddChromeThrottlesForNavigation(registry);
-}
-
-std::vector<std::unique_ptr<content::ProcessSelectionDeferringCondition>>
-ChromeContentBrowserClient::
-    CreateProcessSelectionDeferringConditionsForNavigation(
-        content::NavigationHandle& navigation_handle) {
-  std::vector<std::unique_ptr<content::ProcessSelectionDeferringCondition>>
-      conditions;
-  Profile* profile = Profile::FromBrowserContext(
-      navigation_handle.GetWebContents()->GetBrowserContext());
-  if (site_protection::AreV8OptimizationsDisabledOnUnfamiliarSites(profile)) {
-    auto condition = std::unique_ptr<
-        content::ProcessSelectionDeferringCondition>(
-        new site_protection::SiteFamiliarityProcessSelectionDeferringCondition(
-            navigation_handle));
-    conditions.push_back(std::move(condition));
-  }
-  return conditions;
 }
 
 std::unique_ptr<content::NavigationUIData>
@@ -2695,7 +2599,6 @@ void ChromeContentBrowserClient::WillCreateURLLoaderFactory(
     const url::Origin& request_initiator,
     const net::IsolationInfo& isolation_info,
     std::optional<int64_t> navigation_id,
-    ukm::SourceIdObj ukm_source_id,
     network::URLLoaderFactoryBuilder& factory_builder,
     mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>*
         header_client,
@@ -2729,11 +2632,6 @@ ChromeContentBrowserClient::WillCreateURLLoaderRequestInterceptors(
     scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner) {
   std::vector<std::unique_ptr<content::URLLoaderRequestInterceptor>>
       interceptors;
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  interceptors.push_back(
-      std::make_unique<offline_pages::OfflinePageURLLoaderRequestInterceptor>(
-          navigation_ui_data, frame_tree_node_id));
-#endif
 
 #if BUILDFLAG(ENABLE_PDF)
   // The initial response is classified by HandlePdfResponse().
@@ -2814,19 +2712,7 @@ base::DictValue ChromeContentBrowserClient::GetNetLogConstants() {
 
 bool ChromeContentBrowserClient::AllowRenderingMhtmlOverHttp(
     content::NavigationUIData* navigation_ui_data) {
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  // It is OK to load the saved offline copy, in MHTML format.
-  ChromeNavigationUIData* chrome_navigation_ui_data =
-      static_cast<ChromeNavigationUIData*>(navigation_ui_data);
-  if (!chrome_navigation_ui_data) {
-    return false;
-  }
-  offline_pages::OfflinePageNavigationUIData* offline_page_data =
-      chrome_navigation_ui_data->GetOfflinePageNavigationUIData();
-  return offline_page_data && offline_page_data->is_offline_page();
-#else
   return false;
-#endif
 }
 
 bool ChromeContentBrowserClient::ShouldForceDownloadResource(
@@ -2889,12 +2775,6 @@ ChromeContentBrowserClient::MaybeGetScopedPictureInPictureTucker(
         base::DoNothingWithBoundArgs(std::move(tucker)));
   }
   return base::ScopedClosureRunner();
-}
-
-media::PictureInPictureEventsInfo::AutoPipInfo
-ChromeContentBrowserClient::GetAutoPipInfo(
-    const content::WebContents& web_contents) const {
-  return media::PictureInPictureEventsInfo::AutoPipInfo();
 }
 
 void ChromeContentBrowserClient::RegisterRendererPreferenceWatcher(
@@ -3181,8 +3061,6 @@ bool ChromeContentBrowserClient::IsJitDisabledForSite(
 
 bool ChromeContentBrowserClient::AreV8OptimizationsEnabledForSite(
     content::BrowserContext* browser_context,
-    const std::optional<base::SafeRef<content::ProcessSelectionUserData>>&
-        process_selection_user_data,
     const GURL& site_url) {
   // Only disable optimizations for schemes that might actually load web
   // content. This check enables v8-optimization for schemes such as chrome://
@@ -3201,79 +3079,17 @@ bool ChromeContentBrowserClient::AreV8OptimizationsEnabledForSite(
   if (site_url.is_empty()) {
     // An empty `site_url` is provided when creating unlocked
     // processes without site isolation (example: Android). In that case, allow
-    // V8 optimizations according to the default content setting. Site
-    // familiarity or site-specific settings cannot be considered here, because
-    // the process will be shared among many sites.
+    // V8 optimizations according to the default content setting. Site-specific
+    // settings cannot be considered here, because the process will be shared
+    // among many sites.
     return map->GetDefaultContentSetting(
                ContentSettingsType::JAVASCRIPT_OPTIMIZER, nullptr) !=
            CONTENT_SETTING_BLOCK;
   }
 
-  content_settings::SettingInfo content_setting_info;
-  ContentSetting site_content_setting = map->GetContentSetting(
-      site_url, site_url, ContentSettingsType::JAVASCRIPT_OPTIMIZER,
-      &content_setting_info);
-
-  // `default_javascript_optimizer_setting` is determined based on the user's
-  // selection in chrome://settings, whether the site-familiarity-feature is
-  // enabled, and enterprise policy. `default_javascript_optimizer_setting`
-  // ignores content setting exceptions. "Disable v8 optimizers for unfamiliar
-  // sites" cannot be applied via content-setting exceptions or enterprise
-  // policy; it can only be enabled globally via
-  // `default_javascript_optimizer_setting`.
-  JavascriptOptimizerSetting default_javascript_optimizer_setting =
-      site_protection::ComputeDefaultJavascriptOptimizerSetting(profile);
-  // Invariant guaranteed by ComputeDefaultJavascriptOptimizerSetting().
-  CHECK(default_javascript_optimizer_setting !=
-            JavascriptOptimizerSetting::kBlockedForUnfamiliarSites ||
-        content_setting_info.source == content_settings::SettingSource::kUser);
-
-  if (default_javascript_optimizer_setting !=
-      JavascriptOptimizerSetting::kBlockedForUnfamiliarSites) {
-    // If site familiarity is turned off, use content settings to set v8
-    // optimization. Use `site_content_setting` to honor exceptions for specific
-    // sites over a default policy that applies to all sites.
-    return site_content_setting == CONTENT_SETTING_ALLOW;
-  }
-
-  if (content_setting_info.primary_pattern !=
-          ContentSettingsPattern::Wildcard() ||
-      content_setting_info.secondary_pattern !=
-          ContentSettingsPattern::Wildcard()) {
-    // There is a site-specific rule. The rule has precedence over
-    // kBlockedForUnfamiliarSites.
-    return site_content_setting == CONTENT_SETTING_ALLOW;
-  }
-
-  // At this point, "block for unfamiliar sites" is turned on, and site-specific
-  // exceptions have been handled by the Wildcard() check above, so
-  // `site_content_setting` must reflect the default content setting. Enforce
-  // that "block for unfamiliar sites" can only be turned on when that default
-  // content setting is set to "Allow". If it was set to "Blocked",
-  // default_javascript_optimizer_setting would have also been "Blocked" rather
-  // than "Blocked for unfamiliar sites".
-  CHECK_EQ(site_content_setting, CONTENT_SETTING_ALLOW);
-
-  const site_protection::SiteFamiliarityProcessSelectionUserData*
-      site_familiarity_user_data = nullptr;
-  if (process_selection_user_data) {
-    site_familiarity_user_data =
-        site_protection::SiteFamiliarityProcessSelectionUserData::
-            FromProcessSelectionUserData(*process_selection_user_data);
-  }
-
-  // Lookup site-familiarity previously computed for this navigation by
-  // SiteFamiliarityProcessSelectionDeferringCondition.
-  // For now, enable v8 optimizations if there is no site_familiarity_user_data.
-  // This might be called when creating a SiteInstance and process for a new
-  // speculative RenderFrameHost, when the navigation is just starting and site
-  // familiarity hasn't been computed yet. When the navigation receives a
-  // response, this will be called a second time to determine the final
-  // SiteInstance and process, and site familiarity should be available then.
-  // TODO(https://issues.chromium.org/452130797): Determine desired behavior
-  // for speculative RenderFrameHosts.
-  return !site_familiarity_user_data ||
-         site_familiarity_user_data->is_site_familiar();
+  return map->GetContentSetting(site_url, site_url,
+                                ContentSettingsType::JAVASCRIPT_OPTIMIZER) ==
+         CONTENT_SETTING_ALLOW;
 }
 
 blink::mojom::OriginTrialsSettingsPtr

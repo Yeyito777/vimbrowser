@@ -96,7 +96,6 @@ static_library("devtools") {
     # proto header (which //chrome/browser:browser depends on) is not generated
     # yet causing devtools not to compile.  Adding this indirect dependency to
     # the proto to fix that.
-    "//components/enterprise/common/proto:connectors_proto",
 
     # Similar bandaid as the above. Since we cannot depend on
     # //chrome/browser:browser, we include indirect dependencies here.
@@ -104,12 +103,10 @@ static_library("devtools") {
     "//chrome/browser/profiles/keep_alive",
     "//chrome/browser/ui:browser_navigator_params_headers",
     "//components/enterprise/buildflags",
-    "//components/variations/service",
     "//components/vector_icons",
     "//components/webapps/common",
     "//content/public/browser",
     "//net",
-    "//services/metrics/public/cpp:ukm_builders",
     "//services/viz/privileged/mojom/compositing",
     "//third_party/blink/public:buildflags",
     "//ui/events:dom_keycode_converter",

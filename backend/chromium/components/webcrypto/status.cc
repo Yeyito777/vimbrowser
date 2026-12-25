@@ -79,11 +79,6 @@ Status Status::ErrorJwkUnrecognizedUse() {
                 "The JWK \"use\" member could not be parsed");
 }
 
-Status Status::ErrorJwkUnrecognizedKeyop() {
-  return Status(blink::kWebCryptoErrorTypeData,
-                "The JWK \"key_ops\" member could not be parsed");
-}
-
 Status Status::ErrorJwkUseInconsistent() {
   return Status(blink::kWebCryptoErrorTypeData,
                 "The JWK \"use\" member was inconsistent with that specified "
@@ -257,19 +252,10 @@ Status Status::ErrorGenerateKeyPublicExponent() {
                 "The \"publicExponent\" must be either 3 or 65537");
 }
 
-Status Status::ErrorImportRsaEmptyModulus() {
-  return Status(blink::kWebCryptoErrorTypeData, "The modulus is empty");
-}
-
 Status Status::ErrorGenerateRsaUnsupportedModulus() {
   return Status(blink::kWebCryptoErrorTypeOperation,
                 "The modulus length must be a multiple of 8 bits and >= 256 "
                 "and <= 8192");
-}
-
-Status Status::ErrorImportRsaEmptyExponent() {
-  return Status(blink::kWebCryptoErrorTypeData,
-                "No bytes for the exponent were provided");
 }
 
 Status Status::ErrorKeyNotExtractable() {

@@ -140,10 +140,8 @@ extern const char kUseSystemDefaultPrinter[];
 #if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
 #endif
 
-// debloat3 forms: moved from the removed password manager; they select the
-// Linux os_crypt backend.
+// Selects the Linux os_crypt backend.
 #if BUILDFLAG(IS_LINUX)
-extern const char kEnableEncryptionSelection[];
 extern const char kPasswordStore[];
 #endif
 

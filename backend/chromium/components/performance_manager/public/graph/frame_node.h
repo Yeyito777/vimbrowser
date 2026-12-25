@@ -100,11 +100,6 @@ class FrameNode : public TypedNode<FrameNode> {
   // RenderFrameHost::GetParentOrOuterDocumentOrEmbedder().
   virtual const FrameNode* GetParentOrOuterDocumentOrEmbedder() const = 0;
 
-  // Returns the page node to which this frame belongs. This is a constant over
-  // the lifetime of the frame, except that it will always be null during the
-  // OnBeforeFrameNodeAdded() and OnFrameNodeRemoved() notifications.
-  virtual const PageNode* GetPageNode() const = 0;
-
   // Returns the process node with which this frame belongs. This is a constant
   // over the lifetime of the frame, except that it will always be null during
   // the OnBeforeFrameNodeAdded() and OnFrameNodeRemoved() notifications.
@@ -133,14 +128,6 @@ class FrameNode : public TypedNode<FrameNode> {
   // Returns the set of child frames associated with this frame.
   virtual NodeSetView<const FrameNode*> GetChildFrameNodes() const = 0;
 
-  // Returns the set of opened pages associated with this frame. This can change
-  // over the lifetime of the frame.
-  virtual NodeSetView<const PageNode*> GetOpenedPageNodes() const = 0;
-
-  // Returns the set of embedded pages associated with this frame. This can
-  // change over the lifetime of the frame.
-  virtual NodeSetView<const PageNode*> GetEmbeddedPageNodes() const = 0;
-
   // Returns the last committed URL for this frame.
   // See FrameNodeObserver::OnURLChanged.
   virtual const GURL& GetURL() const = 0;
@@ -160,10 +147,6 @@ class FrameNode : public TypedNode<FrameNode> {
   // Returns the current priority of the frame, and the reason for the frame
   // having that particular priority.
   virtual const PriorityAndReason& GetPriorityAndReason() const = 0;
-
-  // Returns true if this frames use of the network is "almost idle", indicating
-  // that it is not doing any heavy loading work.
-  virtual bool GetNetworkAlmostIdle() const = 0;
 
   // Returns true if this frame is ad frame. This can change from false to true
   // over the lifetime of the frame, but once it is true it will always remain
@@ -279,18 +262,6 @@ class FrameNodeObserver : public base::CheckedObserver {
   // Invoked when the current frame changes. Both arguments can be nullptr.
   virtual void OnCurrentFrameChanged(const FrameNode* previous_frame_node,
                                      const FrameNode* current_frame_node) {}
-
-  // Invoked when the NetworkAlmostIdle property changes.
-  virtual void OnNetworkAlmostIdleChanged(const FrameNode* frame_node) {}
-
-  // Invoked when the URL property changes.
-  virtual void OnURLChanged(const FrameNode* frame_node,
-                            const GURL& previous_value) {}
-
-  // Invoked when the origin property changes.
-  virtual void OnOriginChanged(
-      const FrameNode* frame_node,
-      const std::optional<url::Origin>& previous_value) {}
 
   // Invoked when the IsAdFrame property changes.
   virtual void OnIsAdFrameChanged(const FrameNode* frame_node) {}

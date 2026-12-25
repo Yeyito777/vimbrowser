@@ -14,7 +14,6 @@
 #include "build/build_config.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/pref_font_webkit_names.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "components/signin/public/base/signin_buildflags.h"
 #include "content/public/common/buildflags.h"
 #include "pdf/buildflags.h"
@@ -905,14 +904,6 @@ inline constexpr char kBrowserGuestModeEnforced[] =
 inline constexpr char kForceBrowserSignin[] = "profile.force_browser_signin";
 
 inline constexpr char kAllowDinosaurEasterEgg[] = "allow_dinosaur_easter_egg";
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-
-// The following set of Prefs is used by OfflineMetricsCollectorImpl to
-// backup the current Chrome usage tracking state and accumulated counters
-// of days with specific Chrome usage.
-
-#endif
 
 // Stores the Media Engagement Index schema version. If the stored value
 // is lower than the value in MediaEngagementService then the MEI data

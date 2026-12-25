@@ -54,7 +54,6 @@
 #include "components/download/public/common/download_item_rename_handler.h"
 #include "components/download/public/common/download_stats.h"
 #include "components/download/public/common/download_task_runner.h"
-#include "components/download/public/common/download_ukm_helper.h"
 #include "components/download/public/common/download_url_parameters.h"
 #include "components/download/public/common/download_utils.h"
 #include "net/base/network_change_notifier.h"
@@ -62,7 +61,6 @@
 #include "net/http/http_status_code.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "net/url_request/referrer_policy.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 
 
@@ -410,10 +408,7 @@ DownloadItemImpl::DownloadItemImpl(
     download_source_ = download_entry->download_source;
     fetch_error_body_ = download_entry->fetch_error_body;
     request_headers_ = download_entry->request_headers;
-    ukm_download_id_ = download_entry->ukm_download_id;
     bytes_wasted_ = download_entry->bytes_wasted;
-  } else {
-    ukm_download_id_ = ukm::NoURLSourceId();
   }
   Init(false /* not actively downloading */, TYPE_HISTORY_IMPORT);
 }
@@ -1489,7 +1484,6 @@ void DownloadItemImpl::Init(bool active,
     TRACE_EVENT_BEGIN("download", "DownloadItemActive",
                       perfetto::NamedTrack("DownloadItemActive", download_id_),
                       "download_item", std::move(active_data));
-    ukm_download_id_ = ukm::NoURLSourceId();
   } else {
     TRACE_EVENT_INSTANT1("download", "DownloadItemActive",
                          TRACE_EVENT_SCOPE_THREAD, "download_item",
@@ -1957,14 +1951,6 @@ void DownloadItemImpl::Completed() {
     auto_opened_ = true;
   }
 
-  base::TimeDelta time_since_start = GetEndTime() - GetStartTime();
-
-  // If all data is saved, the number of received bytes is resulting file size.
-  int resulting_file_size = GetReceivedBytes();
-
-  DownloadUkmHelper::RecordDownloadCompleted(
-      ukm_download_id_, resulting_file_size, time_since_start, bytes_wasted_);
-
   // After all of the records are done, then update the observers.
   UpdateObservers();
 }
@@ -2090,16 +2076,6 @@ void DownloadItemImpl::InterruptWithPartialState(
   RecordDownloadInterrupted(reason, GetReceivedBytes(), total_bytes_,
                             download_source_);
 
-  base::TimeDelta time_since_start = base::Time::Now() - GetStartTime();
-  int resulting_file_size = GetReceivedBytes();
-  std::optional<int> change_in_file_size;
-  if (total_bytes_ >= 0) {
-    change_in_file_size = total_bytes_ - resulting_file_size;
-  }
-
-  DownloadUkmHelper::RecordDownloadInterrupted(
-      ukm_download_id_, change_in_file_size, reason, resulting_file_size,
-      time_since_start, bytes_wasted_);
   if (reason == DOWNLOAD_INTERRUPT_REASON_SERVER_CONTENT_LENGTH_MISMATCH) {
     received_bytes_at_length_mismatch_ = GetReceivedBytes();
   }
@@ -2464,10 +2440,6 @@ void DownloadItemImpl::ResumeInterruptedDownload(
                                     ? MANUAL_RESUMPTION_COUNT
                                     : AUTO_RESUMPTION_COUNT,
                                 download_source_);
-
-  base::TimeDelta time_since_start = base::Time::Now() - GetStartTime();
-  DownloadUkmHelper::RecordDownloadResumed(ukm_download_id_, GetResumeMode(),
-                                           time_since_start);
 
   delegate_->ResumeInterruptedDownload(
       std::move(download_params),

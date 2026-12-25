@@ -127,22 +127,6 @@ void DependencyManager::CreateContextServices(void* context,
   }
 }
 
-void DependencyManager::DestroyContextServices(void* context) {
-  const OrderedFactories destruction_order = GetDestructionOrder();
-
-  ShutdownFactoriesInOrder(context, destruction_order);
-  MarkContextDead(context);
-  DestroyFactoriesInOrder(context, destruction_order);
-
-  const size_t context_service_count =
-      KeyedServiceFactory::GetServicesCount(context) +
-      RefcountedKeyedServiceFactory::GetServicesCount(context);
-  // At this point all services for a specific context should be destroyed.
-  // If this is not the case, it means that a service was created but not
-  // destroyed properly, potentially due to a wrong dependency declaration
-  DCHECK_EQ(context_service_count, 0u);
-}
-
 // static
 void DependencyManager::PerformInterlockedTwoPhaseShutdown(
     DependencyManager* dependency_manager1,
@@ -233,10 +217,6 @@ void DependencyManager::MarkContextDead(void* context) {
   --context_created_count_;
 #endif
 #endif
-}
-
-DependencyGraph& DependencyManager::GetDependencyGraphForTesting() {
-  return dependency_graph_;
 }
 
 void DependencyManager::DisallowKeyedServiceFactoryRegistration(

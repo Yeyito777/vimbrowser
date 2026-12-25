@@ -74,16 +74,11 @@ PredictorDatabaseInternal::PredictorDatabaseInternal(
               // The tables hold only hints for faster page loads. With a
               // write-ahead log a commit needs no fsync: a power cut can lose
               // the last hints, but it cannot damage the file.
-              .set_wal_mode(true)
-              // TODO(pwnall): Add a meta table and remove this option.
-              .set_mmap_alt_status_discouraged(true)
-              .set_enable_views_discouraged(
-                  true),  // Required by mmap_alt_status.
+              .set_wal_mode(true),
           sql::Database::Tag("Predictor"))),
       db_task_runner_(db_task_runner),
       resource_prefetch_tables_(
-          new ResourcePrefetchPredictorTables(db_task_runner_)) {
-}
+          new ResourcePrefetchPredictorTables(db_task_runner_)) {}
 
 PredictorDatabaseInternal::~PredictorDatabaseInternal() {
   // The connection pointer needs to be deleted on the DB sequence since there

@@ -67,7 +67,6 @@ class COMPONENT_EXPORT(RESOURCE_COORDINATOR_PUBLIC_MEMORY_INSTRUMENTATION)
 
   // mojom::ClientProcess implementation. The Coordinator calls this.
   void RequestOSMemoryDump(mojom::MemoryMapOption mmap_option,
-                           const std::vector<mojom::MemDumpFlags>& flags,
                            const std::vector<base::ProcessId>& ids,
                            RequestOSMemoryDumpCallback callback) override;
 

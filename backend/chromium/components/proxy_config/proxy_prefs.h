@@ -78,7 +78,6 @@ PROXY_CONFIG_EXPORT bool StringToProxyMode(const std::string& in_value,
                                            ProxyMode* out_value);
 // Ownership of the return value is NOT passed to the caller.
 PROXY_CONFIG_EXPORT const char* ProxyModeToString(ProxyMode mode);
-PROXY_CONFIG_EXPORT std::string ConfigStateToDebugString(ConfigState state);
 
 }  // namespace ProxyPrefs
 

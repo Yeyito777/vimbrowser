@@ -110,7 +110,6 @@
 #include "content/browser/site_instance_impl.h"
 #include "content/browser/tpcd_heuristics/opener_heuristic_tab_helper.h"
 #include "content/browser/tpcd_heuristics/redirect_heuristic_tab_helper.h"
-#include "content/browser/wake_lock/wake_lock_context_host.h"
 #include "content/browser/web_contents/file_chooser_impl.h"
 #include "content/browser/web_contents/java_script_dialog_commit_deferring_condition.h"
 #include "content/browser/web_contents/slow_web_preference_cache.h"
@@ -163,7 +162,7 @@
 #include "net/http/http_util.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "partition_alloc/buildflags.h"
-#include "services/device/public/mojom/wake_lock.mojom.h"
+#include "services/device/public/mojom/wake_lock_provider.mojom.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/request_destination.h"
 #include "services/network/public/cpp/resource_request.h"
@@ -742,10 +741,6 @@ WebContentsImpl* WebContentsImpl::FromRenderWidgetHostImpl(
     return nullptr;
   }
   return static_cast<WebContentsImpl*>(rwh->delegate());
-}
-
-bool WebContentsImpl::IsPopup() const {
-  return is_popup_;
 }
 
 // WebContentsImpl::RenderWidgetHostDestructionObserver -----------------------
@@ -1808,13 +1803,13 @@ base::ScopedClosureRunner WebContentsImpl::IncrementCapturerCount(
   }
 
   if (!capture_wake_lock_ && stay_awake_capturer_count_) {
-    if (auto* wake_lock_context = GetWakeLockContext()) {
-      auto receiver = capture_wake_lock_.BindNewPipeAndPassReceiver();
-      wake_lock_context->GetWakeLock(
-          device::mojom::WakeLockType::kPreventDisplaySleepAllowDimming,
-          device::mojom::WakeLockReason::kOther, "Capturing",
-          std::move(receiver));
-    }
+    mojo::Remote<device::mojom::WakeLockProvider> wake_lock_provider;
+    GetDeviceService().BindWakeLockProvider(
+        wake_lock_provider.BindNewPipeAndPassReceiver());
+    wake_lock_provider->GetWakeLock(
+        device::mojom::WakeLockType::kPreventDisplaySleepAllowDimming,
+        device::mojom::WakeLockReason::kOther, "Capturing",
+        capture_wake_lock_.BindNewPipeAndPassReceiver());
   }
 
   if (capture_wake_lock_) {
@@ -2305,12 +2300,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
     prefs.hide_download_ui = true;
   }
 
-  // `media_controls_enabled` is `true` by default.
-  if (has_persistent_video_) {
-    prefs.media_controls_enabled = false;
-  }
-
-
   if (command_line.HasSwitch(switches::kHideScrollbars)) {
     prefs.hide_scrollbars = true;
   }
@@ -2456,8 +2445,6 @@ void WebContentsImpl::Init(const WebContents::CreateParams& params,
   visibility_ =
       params.initially_hidden ? Visibility::HIDDEN : Visibility::VISIBLE;
   GetController().SetActive(visibility_ == Visibility::VISIBLE);
-
-  enable_wake_locks_ = params.enable_wake_locks;
 
   if (!params.last_active_time_ticks.is_null()) {
     last_active_time_ticks_ = params.last_active_time_ticks;
@@ -3438,8 +3425,6 @@ FrameTree* WebContentsImpl::CreateNewWindow(
       partition_config, session_storage_namespace);
 
   auto* new_contents_impl = new_contents.get();
-  new_contents_impl->is_popup_ =
-      params.disposition == WindowOpenDisposition::NEW_POPUP;
 
   // Sets the newly created WebContents WindowOpenDisposition.
   new_contents_impl->original_window_open_disposition_ = params.disposition;
@@ -3951,16 +3936,6 @@ device::mojom::GeolocationContext* WebContentsImpl::GetGeolocationContext() {
         geolocation_context_.BindNewPipeAndPassReceiver());
   }
   return geolocation_context_.get();
-}
-
-device::mojom::WakeLockContext* WebContentsImpl::GetWakeLockContext() {
-  if (!enable_wake_locks_) {
-    return nullptr;
-  }
-  if (!wake_lock_context_host_) {
-    wake_lock_context_host_ = std::make_unique<WakeLockContextHost>(this);
-  }
-  return wake_lock_context_host_->GetWakeLockContext();
 }
 
 void WebContentsImpl::SendScreenRects() {
@@ -5168,11 +5143,6 @@ void WebContentsImpl::OnFirstContentfulPaintInPrimaryMainFrame() {
 
 gfx::NativeWindow WebContentsImpl::GetOwnerNativeWindow() {
   return GetTopLevelNativeWindow();
-}
-
-media::PictureInPictureEventsInfo::AutoPipInfo WebContentsImpl::GetAutoPipInfo()
-    const {
-  return GetContentClient()->browser()->GetAutoPipInfo(*this);
 }
 
 void WebContentsImpl::OnKeepAliveRequestCreated(
@@ -7483,25 +7453,6 @@ void WebContentsImpl::NotifyFindReply(int request_id,
       !GetPrimaryMainFrame()->GetProcess()->FastShutdownStarted()) {
     delegate_->FindReply(this, request_id, number_of_matches, selection_rect,
                          active_match_ordinal, final_update);
-  }
-}
-
-void WebContentsImpl::SetHasPersistentVideo(bool has_persistent_video) {
-  OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::SetHasPersistentVideo",
-                        "has_persistent_video", has_persistent_video,
-                        "had_persistent_value", has_persistent_video_);
-  if (has_persistent_video_ == has_persistent_video) {
-    return;
-  }
-
-  has_persistent_video_ = has_persistent_video;
-  NotifyPreferencesChanged();
-  media_web_contents_observer()->RequestPersistentVideo(has_persistent_video);
-
-  // This is Picture-in-Picture on Android S+.
-  if (auto* view = GetRenderWidgetHostView()) {
-    static_cast<RenderWidgetHostViewBase*>(view)->SetHasPersistentVideo(
-        has_persistent_video);
   }
 }
 

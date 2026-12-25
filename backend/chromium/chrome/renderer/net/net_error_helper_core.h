@@ -13,13 +13,8 @@
 #include "components/error_page/common/error.h"
 #include "components/error_page/common/localized_error.h"
 #include "components/error_page/common/net_error_info.h"
-#include "content/public/common/alternative_error_page_override_info.mojom.h"
 #include "net/base/net_errors.h"
 #include "url/gurl.h"
-
-#if BUILDFLAG(IS_ANDROID)
-#include "chrome/renderer/net/page_auto_fetcher_helper_android.h"
-#endif
 
 namespace content {
 class RenderFrame;
@@ -47,8 +42,6 @@ class NetErrorHelperCore {
     MORE_BUTTON,
     EASTER_EGG,
     DIAGNOSE_ERROR,
-    PORTAL_SIGNIN,
-    DOWNLOAD_BUTTON,  // "Download page later" experiment.
   };
 
   // The Delegate handles all interaction with the RenderView, WebFrame, and
@@ -60,8 +53,6 @@ class NetErrorHelperCore {
         const error_page::Error& error,
         bool is_failed_post,
         bool can_show_network_diagnostics_dialog,
-        content::mojom::AlternativeErrorPageOverrideInfoPtr
-            alternative_error_page_info,
         std::string* html) = 0;
 
     // Create extra Javascript bindings in the error page. Will only be invoked
@@ -93,24 +84,8 @@ class NetErrorHelperCore {
     // Run the platform diagnostics too for the specified URL.
     virtual void DiagnoseError(const GURL& page_url) = 0;
 
-    // Show the captive portal signin page.
-    virtual void PortalSignin() = 0;
-
-    // Schedule to download the page at a later time.
-    virtual void DownloadPageLater() = 0;
-
-    // Inform that download button is being shown in the error page.
-    virtual void SetIsShowingDownloadButton(bool show) = 0;
-
     // Returns the render frame associated with NetErrorHelper.
     virtual content::RenderFrame* GetRenderFrame() = 0;
-
-#if BUILDFLAG(IS_ANDROID)
-    // Called after an attempt to automatically schedule a background fetch for
-    // a page with a network error.
-    virtual void SetAutoFetchState(
-        chrome::mojom::OfflinePageAutoFetcherScheduleResult result) = 0;
-#endif
 
    protected:
     virtual ~Delegate() = default;
@@ -126,8 +101,6 @@ class NetErrorHelperCore {
   void PrepareErrorPage(FrameType frame_type,
                         const error_page::Error& error,
                         bool is_failed_post,
-                        content::mojom::AlternativeErrorPageOverrideInfoPtr
-                            alternative_error_page_info,
                         std::string* error_html);
 
   // These methods handle tracking the actual state of the page.
@@ -147,14 +120,10 @@ class NetErrorHelperCore {
   // synced preferences.
   void OnEasterEggHighScoreReceived(int high_score);
 
-
   // Execute the effect of pressing the specified button.
   // Note that the visual effects of the 'MORE' button are taken
   // care of in JavaScript.
   void ExecuteButtonPress(Button button);
-
-  void CancelSavePage();
-  void SavePageForLater();
 
  private:
   struct ErrorPageInfo;
@@ -164,11 +133,8 @@ class NetErrorHelperCore {
   // page HTML, and sets error_html to it. Depending on
   // |pending_error_page_info|, may show a DNS probe error page.  May modify
   // |pending_error_page_info|.
-  void PrepareErrorPageForMainFrame(
-      ErrorPageInfo* pending_error_page_info,
-      content::mojom::AlternativeErrorPageOverrideInfoPtr
-          alternative_error_page_info,
-      std::string* error_html);
+  void PrepareErrorPageForMainFrame(ErrorPageInfo* pending_error_page_info,
+                                    std::string* error_html);
 
   // Updates the currently displayed error page with a new error based on the
   // most recently received DNS probe result.  The page must have finished
@@ -202,10 +168,6 @@ class NetErrorHelperCore {
   // the error page.  It is used to detect when such navigations result
   // in errors.
   Button navigation_from_button_;
-
-#if BUILDFLAG(IS_ANDROID)
-  std::unique_ptr<PageAutoFetcherHelper> page_auto_fetcher_helper_;
-#endif
 };
 
 #endif  // CHROME_RENDERER_NET_NET_ERROR_HELPER_CORE_H_

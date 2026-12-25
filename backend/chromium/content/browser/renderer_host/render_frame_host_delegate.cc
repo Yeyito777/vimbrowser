@@ -68,12 +68,6 @@ RenderFrameHostDelegate::GetGeolocationContext() {
   return nullptr;
 }
 
-#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
-void RenderFrameHostDelegate::GetNFC(
-    RenderFrameHostImpl* render_frame_host,
-    mojo::PendingReceiver<device::mojom::NFC> receiver) {}
-#endif
-
 bool RenderFrameHostDelegate::CanEnterFullscreenMode(
     RenderFrameHostImpl* requesting_frame) {
   return true;
@@ -170,17 +164,8 @@ bool RenderFrameHostDelegate::ShouldIgnoreUnresponsiveRenderer() {
   return false;
 }
 
-bool RenderFrameHostDelegate::IsPopup() const {
-  return false;
-}
-
 gfx::NativeWindow RenderFrameHostDelegate::GetOwnerNativeWindow() {
   return gfx::NativeWindow();
-}
-
-media::PictureInPictureEventsInfo::AutoPipInfo
-RenderFrameHostDelegate::GetAutoPipInfo() const {
-  return media::PictureInPictureEventsInfo::AutoPipInfo();
 }
 
 }  // namespace content

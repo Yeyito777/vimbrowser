@@ -8,7 +8,6 @@
 #include <string_view>
 #include <utility>
 
-#include "base/check_is_test.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/weak_ptr.h"
@@ -19,7 +18,6 @@
 #include "base/trace_event/trace_event.h"
 #include "base/types/expected_macros.h"
 #include "build/build_config.h"
-#include "components/persistent_cache/pending_backend.h"
 #include "components/services/storage/public/cpp/buckets/bucket_locator.h"
 #include "components/services/storage/public/mojom/cache_storage_control.mojom.h"
 #include "content/browser/child_process_security_policy_impl.h"
@@ -27,7 +25,6 @@
 #include "content/browser/code_cache/generated_code_cache_context.h"
 #include "content/browser/process_lock.h"
 #include "content/browser/renderer_host/render_process_host_impl.h"
-#include "content/public/browser/site_isolation_policy.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/url_constants.h"
@@ -36,7 +33,6 @@
 #include "net/base/features.h"
 #include "net/base/io_buffer.h"
 #include "third_party/blink/public/common/cache_storage/cache_storage_utils.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/scheme_registry.h"
 #include "third_party/blink/public/mojom/loader/code_cache.mojom-shared.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
@@ -114,21 +110,14 @@ bool CheckSecurityForAccessingCodeCacheData(const GURL& resource_url,
 // resource as secondary key. This function returns the origin lock of the
 // renderer that will be used as the secondary key for the code cache.
 // The secondary key is:
-// Case 1. std::nullopt if the render process is locked to a WebUI page and the
-// WebUICodeCache feature is not enabled.
+// Case 1. std::nullopt if the render process is locked to a WebUI page.
 // Case 2. an empty GURL if the render process is not locked to an origin. In
-// this case:
-// - local code cache: |resource_url| is used as the key.
-// - code cache with PersistentCache: caching is disabled if full site isolation
-//   (site-per-process) is enabled; otherwise, one of two fixed keys is used so
-//   that there is effectively one cache shared by all renderers for the open
-//   web and one for WebUI.
+// this case |resource_url| is used as the key.
 // Case 3. a std::nullopt, if the origin lock is opaque (for ex: browser
 // initiated navigation to a data: URL). In these cases, the code should not be
 // cached since the serialized value of opaque origins should not be used as a
 // key.
-// Case 4. origin_lock if the scheme of origin_lock is
-// Http/Https/chrome/chrome-untrusted.
+// Case 4. origin_lock if the scheme of origin_lock is Http/Https.
 // Case 5. std::nullopt otherwise.
 std::optional<GURL> GetOriginLock(int render_process_id) {
   ProcessLock process_lock =
@@ -137,7 +126,7 @@ std::optional<GURL> GetOriginLock(int render_process_id) {
 
   if (process_lock.MatchesScheme(content::kChromeUIScheme) ||
       process_lock.MatchesScheme(content::kChromeUIUntrustedScheme)) {
-    // Case 1: No caching for WebUI when WebUICodeCache is disabled.
+    // Case 1: No caching for WebUI.
     return std::nullopt;
   }
 
@@ -158,18 +147,16 @@ std::optional<GURL> GetOriginLock(int render_process_id) {
   }
 
   // Case 4: process_lock_url is used to enforce site-isolation in code caches.
-  // Http/https/chrome schemes are safe to be used as a secondary key. Other
+  // Http/https schemes are safe to be used as a secondary key. Other
   // schemes could be enabled if they are known to be safe and if it is
   // required to cache code from those origins.
   //
   // file:// URLs will have a "file:" process lock and would thus share a
   // cache across all file:// URLs. That would likely be ok for security, but
   // since this case is not performance sensitive we will keep things simple and
-  // limit the cache to http/https/chrome/chrome-untrusted processes.
+  // limit the cache to http/https processes.
   if (process_lock.MatchesScheme(url::kHttpScheme) ||
       process_lock.MatchesScheme(url::kHttpsScheme) ||
-      process_lock.MatchesScheme(content::kChromeUIScheme) ||
-      process_lock.MatchesScheme(content::kChromeUIUntrustedScheme) ||
       blink::CommonSchemeRegistry::IsExtensionScheme(
           process_lock.GetProcessLockURL().GetScheme())) {
     return process_lock.GetProcessLockURL();
@@ -279,11 +266,6 @@ class NoopCodeCacheHost : public CodeCacheHostImpl {
                           storage_key) {}
 
   // CodeCacheHostImpl:
-  void GetPendingBackend(blink::mojom::CodeCacheType cache_type,
-                         GetPendingBackendCallback callback) override {
-    std::move(callback).Run({});
-  }
-
   void DidGenerateCacheableMetadata(blink::mojom::CodeCacheType cache_type,
                                     const GURL& url,
                                     base::Time expected_response_time,
@@ -318,11 +300,6 @@ class LocalCodeCacheHost : public CodeCacheHostImpl {
   }
 
   // CodeCacheHostImpl:
-  void GetPendingBackend(blink::mojom::CodeCacheType cache_type,
-                         GetPendingBackendCallback callback) override {
-    mojo::ReportBadMessage("Not using PersistentCache");
-  }
-
   void DidGenerateCacheableMetadata(blink::mojom::CodeCacheType cache_type,
                                     const GURL& url,
                                     base::Time expected_response_time,
@@ -379,23 +356,6 @@ class LocalCodeCacheHost : public CodeCacheHostImpl {
  private:
   GeneratedCodeCache* GetCodeCache(blink::mojom::CodeCacheType cache_type)
       VALID_CONTEXT_REQUIRED(sequence_checker_) {
-    ProcessLock process_lock =
-        ChildProcessSecurityPolicyImpl::GetInstance()->GetProcessLock(
-            render_process_id());
-
-    // To minimize the chance of any cache bug resulting in privilege escalation
-    // from an ordinary web page to trusted WebUI, we use a completely separate
-    // GeneratedCodeCache instance for WebUI pages.
-    if (process_lock.MatchesScheme(content::kChromeUIScheme) ||
-        process_lock.MatchesScheme(content::kChromeUIUntrustedScheme)) {
-      if (cache_type == blink::mojom::CodeCacheType::kJavascript) {
-        return generated_code_cache_context()->generated_webui_js_code_cache();
-      }
-
-      // WebAssembly in WebUI pages is not supported due to no current usage.
-      return nullptr;
-    }
-
     if (cache_type == blink::mojom::CodeCacheType::kJavascript) {
       return generated_code_cache_context()->generated_js_code_cache();
     }
@@ -418,8 +378,7 @@ class LocalCodeCacheHost : public CodeCacheHostImpl {
   // initiated navigation to a data: URL). In these cases, the code should not
   // be cached since the serialized value of opaque origins should not be used
   // as a key.
-  // Case 3: origin_lock if the scheme of origin_lock is
-  // Http/Https/chrome/chrome-untrusted.
+  // Case 3: origin_lock if the scheme of origin_lock is Http/Https.
   // Case 4. std::nullopt otherwise.
   static std::optional<GURL> GetSecondaryKeyForCodeCache(
       const GURL& resource_url,
@@ -456,183 +415,6 @@ class LocalCodeCacheHost : public CodeCacheHostImpl {
   }
 
   base::WeakPtrFactory<LocalCodeCacheHost> weak_ptr_factory_{this};
-};
-
-// CodeCacheWithPersistentCacheHost --------------------------------------------
-
-// An implementation of CodeCacheHostImpl that uses PersistentCache. Inserts
-// take place here in the browser process, while lookups take place in the
-// renderer by way of read-only view of the cache.
-class CodeCacheWithPersistentCacheHost : public CodeCacheHostImpl {
- public:
-  CodeCacheWithPersistentCacheHost(
-      int render_process_id,
-      scoped_refptr<GeneratedCodeCacheContext> generated_code_cache_context,
-      const net::NetworkIsolationKey& nik,
-      const blink::StorageKey& storage_key)
-      : CodeCacheHostImpl(render_process_id,
-                          std::move(generated_code_cache_context),
-                          nik,
-                          storage_key) {
-    CHECK(this->generated_code_cache_context());
-  }
-
-  // CodeCacheHostImpl:
-  void GetPendingBackend(blink::mojom::CodeCacheType cache_type,
-                         GetPendingBackendCallback callback) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-    ASSIGN_OR_RETURN(std::string cache_id, GetCacheId(cache_type),
-                     [&callback] { std::move(callback).Run(std::nullopt); });
-
-    std::move(callback).Run(
-        generated_code_cache_context()->ShareReadOnlyConnection(cache_id));
-  }
-
-  void DidGenerateCacheableMetadata(blink::mojom::CodeCacheType cache_type,
-                                    const GURL& url,
-                                    base::Time expected_response_time,
-                                    mojo_base::BigBuffer data) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-    // Ignore insert attempts for invalid URLs.
-    if (!CheckSecurityForAccessingCodeCacheData(url, render_process_id(),
-                                                Operation::kWrite)) {
-      return;
-    }
-
-    ASSIGN_OR_RETURN(std::string cache_id, GetCacheId(cache_type), [] {});
-
-    std::string resource_key = GeneratedCodeCache::GetResourceKey(
-        url, MojoCacheTypeToCodeCacheType(cache_type));
-
-    generated_code_cache_context()->InsertIntoPersistentCacheCollection(
-        cache_id, base::as_byte_span(resource_key), std::move(data),
-        persistent_cache::EntryMetadata{
-            .input_signature = expected_response_time.ToDeltaSinceWindowsEpoch()
-                                   .InMicroseconds()});
-  }
-
-  // Note: In an operational browser, `FetchCachedCode` is implemented in
-  // renderers in `CodeCacheWithPersistentCacheHostImpl`. Ideally, this
-  // implementation would be nothing more than `NOTREACHED()`. In light of the
-  // fact that many tests expect to be able to use this to validate inserts into
-  // the cache, it is implemented here. `CHECK_IS_TEST()` is used to prevent
-  // accidental use in the product.
-  void FetchCachedCode(blink::mojom::CodeCacheType cache_type,
-                       const GURL& url,
-                       FetchCachedCodeCallback callback) override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-    CHECK_IS_TEST();  // Fetch is handled directly in the client in blink.
-
-    // For simplicity's sake, the implementation here is used for tests; see
-    // comment above.
-    ASSIGN_OR_RETURN(std::string cache_id, GetCacheId(cache_type),
-                     [&callback] { std::move(callback).Run({}, {}); });
-
-    std::string resource_key = GeneratedCodeCache::GetResourceKey(
-        url, MojoCacheTypeToCodeCacheType(cache_type));
-
-    if (auto metadata_and_content =
-            generated_code_cache_context()->FindInPersistentCacheCollection(
-                cache_id, base::as_byte_span(resource_key));
-        metadata_and_content.has_value() &&
-        metadata_and_content->content.size() > 0) {
-      // Cache hit with content.
-      std::move(callback).Run(
-          base::Time::FromDeltaSinceWindowsEpoch(base::Microseconds(
-              metadata_and_content->metadata.input_signature)),
-          std::move(metadata_and_content->content));
-    } else {
-      // Cache miss or error.
-      std::move(callback).Run(base::Time(), mojo_base::BigBuffer());
-    }
-  }
-
-  void ClearCodeCacheEntry(blink::mojom::CodeCacheType cache_type,
-                           const GURL& url) override {
-    // `PersistentCache` does not expose the ability to delete specific entries.
-    // This will lead to entries that are known to be unusable by renderers
-    // remaining in the cache. This does not lead to keys being unusable forever
-    // since the entries can get overwritten by valid entries. Additionally this
-    // does not lead to invalid values being used by renderers since the fact
-    // that they are unusable was detected by the clients themselves.
-    // User-driven requests to clear browsing data will clear caches wholesale
-    // rather than delete individual entries.
-  }
-
- private:
-  // Returns the identifier by which this host's storage for data of type
-  // `cache_type` is known by the PersistentCacheCollection; or no value in case
-  // no data should be cached.
-  std::optional<std::string> GetCacheId(blink::mojom::CodeCacheType cache_type)
-      VALID_CONTEXT_REQUIRED(sequence_checker_) {
-    ASSIGN_OR_RETURN(
-        GURL origin_lock, GetOriginLock(render_process_id()),
-        []() -> std::optional<std::string> { return std::nullopt; });
-
-    if (!origin_lock.is_empty()) {
-      return GeneratedCodeCache::GetContextKey(
-          origin_lock, network_isolation_key(),
-          MojoCacheTypeToCodeCacheType(cache_type));
-    }
-
-    // `origin_lock` will be empty if the renderer is not locked to an origin.
-
-    // Do not cache if site isolation is enabled and is at least as strict as
-    // site-per-process.
-    if (content::SiteIsolationPolicy::IsSitePerProcessOrStricter()) {
-      return std::nullopt;
-    }
-
-    // Alternatively, Android uses partial Site Isolation (i.e., some sites
-    // require dedicated processes and others do not).
-    //
-    // An empty string is not a valid context key for PersistentCacheCollection
-    // so a shared context key is used instead. This lets all unlocked processes
-    // share a context (and thus a cache) like is achieved when using
-    // GeneratedCodeCache through the implementation of `GetCacheKey()` which
-    // will construct the full cache key using only the resource URL for
-    // requests from unlocked processes.
-    //
-    // The context key returned by this function needs to enfcorce the "jail"
-    // and "citadel" concepts (see:
-    // https://chromium.googlesource.com/chromium/src/+/main/docs/process_model_and_site_isolation.md)
-    //
-    // 1) Locked processes are "jailed" since they cannot access shared context
-    // with their non-empty context key which will never equal
-    // `kSharedContextKeyForRelaxedIsolation'.
-    // 2) The "citadel" concept is upheld because unlocked processes do not have
-    // access to data from locked processes because locked processed store their
-    // data using their specific keys and not the shared context key.
-    //
-    // Use distinct cache IDs for WebUI vs. the open web to minimize the chance
-    // of any cache bug resulting in privilege escalation from an ordinary web
-    // page to trusted WebUI.
-    ProcessLock process_lock =
-        ChildProcessSecurityPolicyImpl::GetInstance()->GetProcessLock(
-            render_process_id());
-    static constexpr char kSharedContextKeyForRelaxedIsolation[] =
-        "_shared_context_for_relaxed_isolation";
-    static constexpr char kSharedContextKeyForRelaxedIsolationWebUi[] =
-        "_shared_context_for_relaxed_isolation_webui";
-
-    return process_lock.MatchesScheme(content::kChromeUIScheme) ||
-                   process_lock.MatchesScheme(content::kChromeUIUntrustedScheme)
-               ? kSharedContextKeyForRelaxedIsolationWebUi
-               : kSharedContextKeyForRelaxedIsolation;
-  }
-
-  static GeneratedCodeCache::CodeCacheType MojoCacheTypeToCodeCacheType(
-      blink::mojom::CodeCacheType type) {
-    switch (type) {
-      case blink::mojom::CodeCacheType::kJavascript:
-        return GeneratedCodeCache::CodeCacheType::kJavaScript;
-      case blink::mojom::CodeCacheType::kWebAssembly:
-        return GeneratedCodeCache::CodeCacheType::kWebAssembly;
-    }
-  }
 };
 
 }  // namespace
@@ -691,11 +473,6 @@ std::unique_ptr<CodeCacheHostImpl> CodeCacheHostImpl::Create(
   if (!generated_code_cache_context) {
     // Without context, there's nothing to be done.
     return std::make_unique<NoopCodeCacheHost>(
-        render_process_id, std::move(generated_code_cache_context), nik,
-        storage_key);
-  }
-  if (blink::features::IsPersistentCacheForCodeCacheEnabled()) {
-    return std::make_unique<CodeCacheWithPersistentCacheHost>(
         render_process_id, std::move(generated_code_cache_context), nik,
         storage_key);
   }

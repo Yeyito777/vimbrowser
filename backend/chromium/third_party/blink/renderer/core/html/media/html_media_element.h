@@ -354,8 +354,6 @@ class CORE_EXPORT HTMLMediaElement
 
   bool HasMediaSource() const { return media_source_attachment_.get(); }
 
-  void DidAudioOutputSinkChanged(const String& hashed_device_id);
-
   void SetCcLayerForTesting(cc::Layer* layer) { SetCcLayer(layer); }
   void AddTrackForTesting(const media::MediaTrack& t) { AddTrack(t); }
   void SetTrackStateForTesting(const media::MediaTrack& t,
@@ -497,7 +495,6 @@ class CORE_EXPORT HTMLMediaElement
   void ContextLifecycleStateChanged(mojom::blink::FrameLifecycleState) override;
   void ContextDestroyed() override;
 
-  virtual void OnPlay() {}
   virtual void OnLoadStarted() {}
   virtual void OnLoadFinished() {}
 
@@ -532,7 +529,6 @@ class CORE_EXPORT HTMLMediaElement
   bool IsAudioElement() final;
   WebMediaPlayer::DisplayType GetDisplayType() const override;
   gfx::ColorSpace TargetColorSpace() override;
-  bool IsInAutoPIP() const override { return false; }
   void ResumePlayback() final;
   void PausePlayback(WebMediaPlayer::PauseReason) final;
   void DidPlayerStartPlaying() override;
@@ -546,7 +542,6 @@ class CORE_EXPORT HTMLMediaElement
                                          base::TimeDelta duration,
                                          base::TimeDelta position,
                                          bool end_of_media) override;
-  void DidDisableAudioOutputSinkChanges() override;
   void DidPlayerSizeChange(const gfx::Size& size) override;
 
   // Returns a reference to the mojo remote for the MediaPlayerHost interface,
@@ -560,20 +555,7 @@ class CORE_EXPORT HTMLMediaElement
   void RequestSeekForward(base::TimeDelta seek_time) override;
   void RequestSeekBackward(base::TimeDelta seek_time) override;
   void RequestSeekTo(base::TimeDelta seek_time) override;
-  void RequestEnterPictureInPicture() override {}
-  void RequestMute(bool mute) override;
-  void SetVolumeMultiplier(double multiplier) override;
-  void SetPersistentState(bool persistent) override {}
-  void SetAudioSinkId(const String&) override;
   void SuspendForFrameClosed() override;
-  void RequestVisibility(
-      RequestVisibilityCallback request_visibility_cb) override {
-    // Visibility isn't tracked.
-    std::move(request_visibility_cb).Run(false);
-  }
-  void RecordAutoPictureInPictureInfo(
-      const media::PictureInPictureEventsInfo::AutoPipInfo&
-          auto_picture_in_picture_info) override;
 
   void LoadTimerFired(TimerBase*);
   void ProgressEventTimerFired();

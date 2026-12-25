@@ -74,11 +74,6 @@ bool SafeSearchService::CheckSafeSearchURL(const GURL& url,
       base::BindOnce(&OnCheckURLDone, std::move(callback)));
 }
 
-void SafeSearchService::SetSafeSearchURLCheckerForTest(
-    std::unique_ptr<safe_search_api::URLChecker> safe_search_url_checker) {
-  safe_search_url_checker_ = std::move(safe_search_url_checker);
-}
-
 // static
 SafeSearchFactory* SafeSearchFactory::GetInstance() {
   return base::Singleton<SafeSearchFactory>::get();

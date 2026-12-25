@@ -71,8 +71,6 @@ class PlatformSensorProvider {
   void NotifySensorCreated(mojom::SensorType type,
                            scoped_refptr<PlatformSensor> sensor);
 
-  std::vector<mojom::SensorType> GetPendingRequestTypes();
-
   bool CreateSharedBufferIfNeeded();
 
   // Determines if the ISensor or Windows.Devices.Sensors implementation

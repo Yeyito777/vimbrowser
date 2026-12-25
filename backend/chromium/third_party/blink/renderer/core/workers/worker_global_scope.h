@@ -249,8 +249,6 @@ class CORE_EXPORT WorkerGlobalScope
   std::unique_ptr<WorkerMainScriptLoadParameters>
   TakeWorkerMainScriptLoadingParametersForModules();
 
-  ukm::SourceId UkmSourceID() const override { return ukm_source_id_; }
-
   // Returns the token uniquely identifying this worker. The token type will
   // match the actual worker type.
   virtual WorkerToken GetWorkerToken() const = 0;
@@ -381,8 +379,6 @@ class CORE_EXPORT WorkerGlobalScope
   // This is the interface that handles generated code cache
   // requests both to fetch code cache when loading resources.
   std::unique_ptr<CodeCacheHost> code_cache_host_;
-
-  const ukm::SourceId ukm_source_id_;
 
   // Pauses virtual time from the time the thread has initialized (including
   // DevTools agents being configured while waiting for debugger) till the main

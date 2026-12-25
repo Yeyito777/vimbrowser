@@ -281,11 +281,6 @@ struct BLINK_COMMON_EXPORT
 };
 
 template <>
-struct StructTraits<blink::mojom::V8ContextTokenDataView, blink::V8ContextToken>
-    : public blink::TokenMojomTraitsHelper<blink::mojom::V8ContextTokenDataView,
-                                           blink::V8ContextToken> {};
-
-template <>
 struct StructTraits<blink::mojom::ViewTransitionTokenDataView,
                     blink::ViewTransitionToken>
     : public blink::TokenMojomTraitsHelper<

@@ -11,20 +11,19 @@
 #include "base/process/process.h"
 #include "base/synchronization/atomic_flag.h"
 #include "base/task/sequenced_task_runner.h"
+#include "base/timer/timer.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "components/performance_manager/public/graph/graph.h"
-#include "components/performance_manager/public/graph/page_node.h"
-#include "components/performance_manager/public/performance_manager.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
-
+#include "content/public/browser/visibility.h"
+#include "content/public/browser/web_contents.h"
+#include "content/public/browser/web_contents_observer.h"
+#include "content/public/browser/web_contents_user_data.h"
 
 using content::BrowserThread;
 
 namespace {
-
-using performance_manager::PerformanceManager;
 
 struct AfterStartupTask {
   AfterStartupTask(const base::Location& from_here,
@@ -123,80 +122,61 @@ void SetBrowserStartupIsComplete() {
   GetAfterStartupTasks().shrink_to_fit();
 }
 
-// Observes the first visible page load and sets the startup complete
-// flag accordingly. Ownership is passed to the Performance Manager
-// after creation.
-class StartupObserver : public performance_manager::GraphOwned,
-                        public performance_manager::PageNodeObserver {
+// Sets the startup complete flag when the first visible page has loaded and had
+// a moment to settle, or when its server takes long to answer.
+class StartupObserver : public content::WebContentsObserver,
+                        public content::WebContentsUserData<StartupObserver> {
  public:
   StartupObserver(const StartupObserver&) = delete;
   StartupObserver& operator=(const StartupObserver&) = delete;
-
   ~StartupObserver() override = default;
 
-  static void Start();
-
  private:
-  using LoadingState = performance_manager::PageNode::LoadingState;
+  friend class content::WebContentsUserData<StartupObserver>;
 
-  StartupObserver() = default;
+  static constexpr base::TimeDelta kWaitingForNavigationTimeout =
+      base::Seconds(5);
+  static constexpr base::TimeDelta kSettleTime = base::Seconds(2);
 
-  void OnStartupComplete() {
-    CHECK(PerformanceManager::IsAvailable());
+  explicit StartupObserver(content::WebContents* web_contents)
+      : content::WebContentsObserver(web_contents),
+        content::WebContentsUserData<StartupObserver>(*web_contents) {}
 
-    SetBrowserStartupIsComplete();
-    // This will result in delete getting called.
-    TakeFromGraph();
-  }
+  // content::WebContentsObserver:
+  void DidStartLoading() override { Start(kWaitingForNavigationTimeout); }
+  void PrimaryPageChanged(content::Page& page) override { timer_.Stop(); }
+  void DidStopLoading() override { Start(kSettleTime); }
 
-  // GraphOwned overrides
-  void OnPassedToGraph(performance_manager::Graph* graph) override {
-    graph->AddPageNodeObserver(this);
-  }
-
-  void OnTakenFromGraph(performance_manager::Graph* graph) override {
-    graph->RemovePageNodeObserver(this);
-  }
-
-  // PageNodeObserver overrides
-  void OnLoadingStateChanged(const performance_manager::PageNode* page_node,
-                             LoadingState previous_state) override {
-    // Only interested in visible PageNodes
-    if (page_node->IsVisible()) {
-      if (page_node->GetLoadingState() == LoadingState::kLoadedIdle ||
-          page_node->GetLoadingState() == LoadingState::kLoadingTimedOut) {
-        OnStartupComplete();
-      }
+  void Start(base::TimeDelta delay) {
+    if (!IsBrowserStartupComplete()) {
+      timer_.Start(FROM_HERE, delay, this, &StartupObserver::OnTimer);
     }
   }
 
-  void TakeFromGraph() {
-    // Remove this object from the performance manager.  This will
-    // cause the object to be deleted.
-    CHECK(PerformanceManager::IsAvailable());
-    PerformanceManager::GetGraph()->TakeFromGraph(this);
+  void OnTimer() {
+    if (web_contents()->GetVisibility() == content::Visibility::VISIBLE) {
+      SetBrowserStartupIsComplete();
+    }
   }
+
+  base::OneShotTimer timer_;
+
+  WEB_CONTENTS_USER_DATA_KEY_DECL();
 };
 
-// static
-void StartupObserver::Start() {
-  CHECK(PerformanceManager::IsAvailable());
-
-  // Pass a new StartupObserver to the performance manager so we can get
-  // notified when loading completes. The performance manager takes ownership.
-  PerformanceManager::GetGraph()->PassToGraph(
-      base::WrapUnique(new StartupObserver()));
-}
+WEB_CONTENTS_USER_DATA_KEY_IMPL(StartupObserver);
 
 }  // namespace
 
+void AfterStartupTaskUtils::ObserveWebContents(
+    content::WebContents* web_contents) {
+  if (!IsBrowserStartupComplete()) {
+    StartupObserver::CreateForWebContents(web_contents);
+  }
+}
+
 void AfterStartupTaskUtils::StartMonitoringStartup() {
-
-  // For Android, startup completion is signaled via
-  // AfterStartupTaskUtils.java. We do not use the StartupObserver.
-  StartupObserver::Start();
-
-  // Add failsafe timeout
+  // Startup is also complete without any page.
   content::GetUIThreadTaskRunner({})->PostDelayedTask(
       FROM_HERE, base::BindOnce(&SetBrowserStartupIsComplete),
       base::Minutes(3));
@@ -217,10 +197,6 @@ void AfterStartupTaskUtils::PostTask(
 }
 
 void AfterStartupTaskUtils::SetBrowserStartupIsCompleteForTesting() {
-  ::SetBrowserStartupIsComplete();
-}
-
-void AfterStartupTaskUtils::SetBrowserStartupIsComplete() {
   ::SetBrowserStartupIsComplete();
 }
 

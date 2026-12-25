@@ -45,9 +45,6 @@ class ChromeMainDelegateCef : public ChromeMainDelegate,
   std::variant<int, content::MainFunctionParams> RunProcess(
       const std::string& process_type,
       content::MainFunctionParams main_function_params) override;
-#if BUILDFLAG(IS_LINUX)
-  void ZygoteForked() override;
-#endif
   content::ContentClient* CreateContentClient() override;
   content::ContentBrowserClient* CreateContentBrowserClient() override;
   content::ContentRendererClient* CreateContentRendererClient() override;

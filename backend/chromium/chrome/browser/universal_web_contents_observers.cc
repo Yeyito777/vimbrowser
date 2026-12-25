@@ -4,6 +4,7 @@
 
 #include "chrome/browser/universal_web_contents_observers.h"
 
+#include "chrome/browser/after_startup_task_utils.h"
 #include "components/performance_manager/embedder/performance_manager_registry.h"
 #include "content/public/browser/web_contents.h"
 
@@ -22,4 +23,6 @@ void AttachUniversalWebContentsObservers(content::WebContents* web_contents) {
           performance_manager::PerformanceManagerRegistry::GetInstance()) {
     pm_registry->MaybeCreatePageNodeForWebContents(web_contents);
   }
+
+  AfterStartupTaskUtils::ObserveWebContents(web_contents);
 }

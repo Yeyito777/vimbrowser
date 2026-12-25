@@ -1,6 +1,5 @@
 include_rules = [
   "+cc/paint",
-  "+components/crash/core/common/crash_key.h",
   "+components/viz/common/features.h",
   "+components/viz/common/gpu/vulkan_context_provider.h",
   "+components/viz/common/resources/shared_image_format.h",

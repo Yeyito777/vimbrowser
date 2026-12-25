@@ -25,7 +25,6 @@
 #include "content/public/browser/visibility.h"
 #include "content/public/browser/window_created_callback.h"
 #include "content/public/common/javascript_dialog_type.h"
-#include "media/base/picture_in_picture_events_info.h"
 #include "media/mojo/mojom/media_player.mojom.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"
@@ -35,7 +34,6 @@
 #include "net/http/http_response_headers.h"
 #include "services/device/public/mojom/geolocation_context.mojom.h"
 #include "services/device/public/mojom/wake_lock.mojom.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "third_party/blink/public/common/mediastream/media_stream_request.h"
 #include "third_party/blink/public/mojom/choosers/popup_menu.mojom.h"
@@ -50,12 +48,6 @@
 #include "ui/accessibility/ax_mode.h"
 #include "ui/base/clipboard/clipboard_metadata.h"
 #include "ui/base/window_open_disposition.h"
-
-
-
-#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
-#include "services/device/public/mojom/nfc.mojom.h"
-#endif
 
 class GURL;
 
@@ -300,12 +292,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
 
   // Gets the GeolocationContext associated with this delegate.
   virtual device::mojom::GeolocationContext* GetGeolocationContext();
-
-#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
-  // Gets an NFC implementation within the context of this delegate.
-  virtual void GetNFC(RenderFrameHostImpl* render_frame_host,
-                      mojo::PendingReceiver<device::mojom::NFC> receiver);
-#endif
 
   // Returns whether entering fullscreen with EnterFullscreenMode() is allowed.
   virtual bool CanEnterFullscreenMode(RenderFrameHostImpl* requesting_frame);
@@ -616,17 +602,11 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
   virtual void DraggableRegionsChanged(
       const std::vector<blink::mojom::DraggableRegionPtr>& regions) {}
 
-  // Whether the containing window was initially opened as a new popup.
-  virtual bool IsPopup() const;
-
   // Called when a first contentful paint happened in the primary main frame.
   virtual void OnFirstContentfulPaintInPrimaryMainFrame() {}
 
   // Returns the top-level native window for the associated WebContents.
   virtual gfx::NativeWindow GetOwnerNativeWindow();
-
-  // Gets the delegate auto picture in picture information.
-  virtual media::PictureInPictureEventsInfo::AutoPipInfo GetAutoPipInfo() const;
 
   // Invoked when a fetch keepalive request is created in a RenderFrameHost.
   //

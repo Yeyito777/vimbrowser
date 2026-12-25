@@ -20,13 +20,6 @@ const char kEnableBenchmarkingApi[] = "enable-benchmarking-api";
 // escaped for all non-alphanumeric characters.
 const char kForceFieldTrialParams[] = "force-fieldtrial-params";
 
-// Allows overriding the country used for evaluating variations. This is similar
-// to the "Override Variations Country" entry on chrome://translate-internals,
-// but is exposed as a command-line flag to allow testing First Run scenarios.
-// Additionally, unlike chrome://translate-internals, the value isn't persisted
-// across sessions.
-const char kVariationsOverrideCountry[] = "variations-override-country";
-
 // Use features defined in the value. Use this flag to reproduce experiments
 // related issues.
 // Copy 'Command-line Variations' value from chrome://version page. Save it

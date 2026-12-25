@@ -44,10 +44,6 @@ void NetErrorPageController::Install(content::RenderFrame* render_frame,
       .ToChecked();
 }
 
-bool NetErrorPageController::DownloadButtonClick() {
-  return ButtonClick(NetErrorHelperCore::DOWNLOAD_BUTTON);
-}
-
 bool NetErrorPageController::ReloadButtonClick() {
   return ButtonClick(NetErrorHelperCore::RELOAD_BUTTON);
 }
@@ -76,25 +72,11 @@ bool NetErrorPageController::DiagnoseErrorsButtonClick() {
   return ButtonClick(NetErrorHelperCore::DIAGNOSE_ERROR);
 }
 
-bool NetErrorPageController::PortalSigninButtonClick() {
-  return ButtonClick(NetErrorHelperCore::PORTAL_SIGNIN);
-}
-
 bool NetErrorPageController::ButtonClick(NetErrorHelperCore::Button button) {
   if (delegate_)
     delegate_->ButtonPressed(button);
 
   return true;
-}
-
-void NetErrorPageController::SavePageForLater() {
-  if (delegate_)
-    delegate_->SavePageForLater();
-}
-
-void NetErrorPageController::CancelSavePage() {
-  if (delegate_)
-    delegate_->CancelSavePage();
 }
 
 NetErrorPageController::NetErrorPageController(base::WeakPtr<Delegate> delegate)
@@ -105,24 +87,19 @@ NetErrorPageController::~NetErrorPageController() = default;
 
 gin::ObjectTemplateBuilder NetErrorPageController::GetObjectTemplateBuilder(
     v8::Isolate* isolate) {
-  return gin::Wrappable<NetErrorPageController>::GetObjectTemplateBuilder(isolate)
-      .SetMethod("downloadButtonClick",
-                 &NetErrorPageController::DownloadButtonClick)
+  return gin::Wrappable<NetErrorPageController>::GetObjectTemplateBuilder(
+             isolate)
       .SetMethod("reloadButtonClick",
                  &NetErrorPageController::ReloadButtonClick)
       .SetMethod("detailsButtonClick",
                  &NetErrorPageController::DetailsButtonClick)
       .SetMethod("diagnoseErrorsButtonClick",
                  &NetErrorPageController::DiagnoseErrorsButtonClick)
-      .SetMethod("portalSigninButtonClick",
-                 &NetErrorPageController::PortalSigninButtonClick)
       .SetMethod("trackEasterEgg", &NetErrorPageController::TrackEasterEgg)
       .SetMethod("updateEasterEggHighScore",
                  &NetErrorPageController::UpdateEasterEggHighScore)
       .SetMethod("resetEasterEggHighScore",
-                 &NetErrorPageController::ResetEasterEggHighScore)
-      .SetMethod("savePageForLater", &NetErrorPageController::SavePageForLater)
-      .SetMethod("cancelSavePage", &NetErrorPageController::CancelSavePage);
+                 &NetErrorPageController::ResetEasterEggHighScore);
 }
 
 const gin::WrapperInfo* NetErrorPageController::wrapper_info() const {

@@ -7,7 +7,6 @@
 
 #include "components/performance_manager/public/graph/frame_node.h"
 #include "components/performance_manager/public/graph/worker_node.h"
-#include "third_party/blink/public/common/tokens/tokens.h"
 
 namespace performance_manager {
 
@@ -43,26 +42,8 @@ class ExecutionContextRegistry {
   // the registry is torn down.
   virtual void AddObserver(ExecutionContextObserver* observer) = 0;
 
-  // Determines if an observer is in the registry.
-  virtual bool HasObserver(ExecutionContextObserver* observer) const = 0;
-
   // Removes an observer from the registry.
   virtual void RemoveObserver(ExecutionContextObserver* observer) = 0;
-
-  // Looks up an ExecutionContext by token. Returns nullptr if no such context
-  // exists.
-  virtual const ExecutionContext* GetExecutionContextByToken(
-      const blink::ExecutionContextToken& token) = 0;
-
-  // Does a typed lookup of a FrameNode ExecutionContext by FrameToken, returns
-  // nullptr if no such FrameNode exists.
-  virtual const FrameNode* GetFrameNodeByFrameToken(
-      const blink::LocalFrameToken& token) = 0;
-
-  // Does a typed lookup of a WorkerNode ExecutionContext by its DevToolsToken,
-  // returns nullptr if no such WorkerNode exists.
-  virtual const WorkerNode* GetWorkerNodeByWorkerToken(
-      const blink::WorkerToken& token) = 0;
 
   // Returns the ExecutionContext associated with a node. These provide
   // implementations for the static functions above, which should be preferred.

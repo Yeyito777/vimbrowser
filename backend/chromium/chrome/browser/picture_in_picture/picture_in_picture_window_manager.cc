@@ -456,15 +456,8 @@ void PictureInPictureWindowManager::CreateWindowInternal(
     content::WebContents* web_contents) {
   video_web_contents_observer_ =
       std::make_unique<VideoWebContentsObserver>(this, web_contents);
-  auto* video_pip_window_controller =
-      content::PictureInPictureWindowController::
-          GetOrCreateVideoPictureInPictureController(web_contents);
-
-  video_pip_window_controller->SetOnWindowCreatedNotifyObserversCallback(
-      base::BindOnce(&PictureInPictureWindowManager::
-                         NotifyObserversOnEnterPictureInPicture,
-                     base::Unretained(this)));
-  pip_window_controller_ = video_pip_window_controller;
+  pip_window_controller_ = content::PictureInPictureWindowController::
+      GetOrCreateVideoPictureInPictureController(web_contents);
 }
 
 void PictureInPictureWindowManager::CloseWindowInternal() {
@@ -626,13 +619,6 @@ void PictureInPictureWindowManager::MaybeRecordPictureInPictureChanged(
 
   if (!is_picture_in_picture) {
     uma_helper_.reset();
-  }
-}
-
-
-void PictureInPictureWindowManager::NotifyObserversOnEnterPictureInPicture() {
-  for (Observer& observer : observers_) {
-    observer.OnEnterPictureInPicture();
   }
 }
 

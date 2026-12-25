@@ -52,9 +52,6 @@ FORWARD_DECLARE_TEST(ServiceWorkerStorageTest, DisabledStorage);
 // The maximum scope URL count for cache per the storage key.
 inline constexpr size_t kMaxServiceWorkerScopeUrlCountPerStorageKey = 100;
 
-void OverrideMaxServiceWorkerScopeUrlCountForTesting(
-    std::optional<size_t> max_count);
-
 // This class provides an interface to store and retrieve ServiceWorker
 // registration data. The lifetime is equal to ServiceWorkerRegistry that is
 // an owner of this class. When a storage operation fails, this is marked as
@@ -151,9 +148,6 @@ class ServiceWorkerStorage {
       int64_t deleted_version_id,
       uint64_t deleted_resources_size,
       const std::vector<int64_t>& newly_purgeable_resources)>;
-  using ResourceIdsCallback =
-      base::OnceCallback<void(ServiceWorkerDatabase::Status status,
-                              const std::vector<int64_t>& resource_ids)>;
 
   using DatabaseStatusCallback =
       base::OnceCallback<void(ServiceWorkerDatabase::Status status)>;
@@ -365,13 +359,6 @@ class ServiceWorkerStorage {
       const std::vector<mojom::StoragePolicyUpdatePtr>& policy_updates,
       DatabaseStatusCallback callback);
 
-  void LazyInitializeForTest();
-
-  void SetPurgingCompleteCallbackForTest(base::OnceClosure callback);
-
-  void GetPurgingResourceIdsForTest(ResourceIdsCallback callback);
-  void GetPurgeableResourceIdsForTest(ResourceIdsCallback callback);
-  void GetUncommittedResourceIdsForTest(ResourceIdsCallback callback);
   StorageSharedBuffer& storage_shared_buffer() {
     // storage_shared_buffer_  always exists.
     return *storage_shared_buffer_;
@@ -530,7 +517,6 @@ class ServiceWorkerStorage {
   base::circular_deque<int64_t> purgeable_resource_ids_;
   bool is_purge_pending_;
   bool has_checked_for_stale_resources_;
-  base::OnceClosure purging_complete_callback_for_test_;
 
   uint64_t next_resource_operation_id_ = 0;
   base::flat_map<uint64_t, std::unique_ptr<ServiceWorkerResourceReaderImpl>>

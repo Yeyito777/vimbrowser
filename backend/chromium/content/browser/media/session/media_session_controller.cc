@@ -4,13 +4,11 @@
 
 #include "content/browser/media/session/media_session_controller.h"
 
-#include "content/browser/media/media_devices_util.h"
 #include "content/browser/media/media_web_contents_observer.h"
 #include "content/browser/media/session/media_session_impl.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/web_contents/web_contents_impl.h"
 #include "content/public/browser/browser_thread.h"
-#include "content/public/browser/media_device_id.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
 #include "media/base/media_content_type.h"
@@ -87,73 +85,6 @@ void MediaSessionController::OnSeekTo(int player_id,
       ->RequestSeekTo(seek_time);
 }
 
-void MediaSessionController::OnSetVolumeMultiplier(int player_id,
-                                                   double volume_multiplier) {
-  DCHECK_EQ(player_id_, player_id);
-
-  auto* observer = web_contents_->media_web_contents_observer();
-  // The MediaPlayer mojo interface may not be available in tests.
-  if (!observer->IsMediaPlayerRemoteAvailable(id_))
-    return;
-  observer->GetMediaPlayerRemote(id_)->SetVolumeMultiplier(volume_multiplier);
-}
-
-void MediaSessionController::OnEnterPictureInPicture(int player_id) {
-  DCHECK_EQ(player_id_, player_id);
-
-  web_contents_->media_web_contents_observer()
-      ->GetMediaPlayerRemote(id_)
-      ->RequestEnterPictureInPicture();
-}
-
-void MediaSessionController::OnSetAudioSinkId(
-    int player_id,
-    const std::string& raw_device_id) {
-  DCHECK_EQ(player_id_, player_id);
-
-  auto* render_frame_host = RenderFrameHost::FromID(id_.frame_routing_id);
-  if (!render_frame_host)
-    return;
-
-  GetHMACFromRawDeviceId(
-      render_frame_host->GetGlobalId(), raw_device_id,
-      base::BindOnce(&MediaSessionController::OnHashedSinkIdReceived,
-                     weak_factory_.GetWeakPtr()));
-}
-
-void MediaSessionController::OnHashedSinkIdReceived(
-    const std::string& hashed_sink_id) {
-  // Grant the renderer the permission to use this audio output device.
-  auto* render_frame_host_impl =
-      RenderFrameHostImpl::FromID(id_.frame_routing_id);
-  if (!render_frame_host_impl) {
-    return;
-  }
-  render_frame_host_impl->SetAudioOutputDeviceIdForGlobalMediaControls(
-      hashed_sink_id);
-
-  web_contents_->media_web_contents_observer()
-      ->GetMediaPlayerRemote(id_)
-      ->SetAudioSinkId(hashed_sink_id);
-}
-
-void MediaSessionController::OnSetMute(int player_id, bool mute) {
-  DCHECK_EQ(player_id_, player_id);
-
-  web_contents_->media_web_contents_observer()
-      ->GetMediaPlayerRemote(id_)
-      ->RequestMute(mute);
-}
-
-void MediaSessionController::OnRequestVisibility(
-    int player_id,
-    RequestVisibilityCallback request_visibility_callback) {
-  DCHECK_EQ(player_id_, player_id);
-  web_contents_->media_web_contents_observer()
-      ->GetMediaPlayerRemote(id_)
-      ->RequestVisibility(std::move(request_visibility_callback));
-}
-
 RenderFrameHost* MediaSessionController::render_frame_host() const {
   return RenderFrameHost::FromID(id_.frame_routing_id);
 }
@@ -162,16 +93,6 @@ std::optional<media_session::MediaPosition> MediaSessionController::GetPosition(
     int player_id) const {
   DCHECK_EQ(player_id_, player_id);
   return position_;
-}
-
-bool MediaSessionController::IsPictureInPictureAvailable(int player_id) const {
-  DCHECK_EQ(player_id_, player_id);
-  return is_picture_in_picture_available_;
-}
-
-bool MediaSessionController::HasSufficientlyVisibleVideo(int player_id) const {
-  DCHECK_EQ(player_id_, player_id);
-  return has_sufficiently_visible_video_;
 }
 
 void MediaSessionController::OnPlaybackPaused(bool reached_end_of_stream) {
@@ -201,33 +122,6 @@ void MediaSessionController::OnMediaPositionStateChanged(
     const media_session::MediaPosition& position) {
   position_ = position;
   media_session_->RebuildAndNotifyMediaPositionChanged();
-}
-
-void MediaSessionController::OnMediaMutedStatusChanged(bool mute) {
-  media_session_->OnMediaMutedStatusChanged(mute);
-}
-
-void MediaSessionController::OnPictureInPictureAvailabilityChanged(
-    bool available) {
-  is_picture_in_picture_available_ = available;
-  media_session_->OnPictureInPictureAvailabilityChanged();
-}
-
-void MediaSessionController::OnAudioOutputSinkChanged(
-    const std::string& raw_device_id) {
-  audio_output_sink_id_ = raw_device_id;
-  media_session_->OnAudioOutputSinkIdChanged();
-}
-
-void MediaSessionController::OnAudioOutputSinkChangingDisabled() {
-  supports_audio_output_device_switching_ = false;
-  media_session_->OnAudioOutputSinkChangingDisabled();
-}
-
-void MediaSessionController::OnVideoVisibilityChanged(
-    bool meets_visibility_threshold) {
-  has_sufficiently_visible_video_ = meets_visibility_threshold;
-  media_session_->OnVideoVisibilityChanged();
 }
 
 bool MediaSessionController::IsMediaSessionNeeded() const {
@@ -282,34 +176,8 @@ bool MediaSessionController::IsPaused(int player_id) const {
   return is_paused_;
 }
 
-std::string MediaSessionController::GetAudioOutputSinkId(int player_id) const {
-  DCHECK_EQ(player_id_, player_id);
-  return audio_output_sink_id_;
-}
-
-bool MediaSessionController::SupportsAudioOutputDeviceSwitching(
-    int player_id) const {
-  DCHECK_EQ(player_id_, player_id);
-  return supports_audio_output_device_switching_;
-}
-
 media::MediaContentType MediaSessionController::GetMediaContentType() const {
   return media_content_type_;
-}
-
-void MediaSessionController::OnAutoPictureInPictureInfoChanged(
-    int player_id,
-    const media::PictureInPictureEventsInfo::AutoPipInfo&
-        auto_picture_in_picture_info) {
-  DCHECK_EQ(player_id_, player_id);
-
-  auto* observer = web_contents_->media_web_contents_observer();
-  if (!observer->IsMediaPlayerRemoteAvailable(id_)) {
-    return;
-  }
-
-  observer->GetMediaPlayerRemote(id_)->RecordAutoPictureInPictureInfo(
-      auto_picture_in_picture_info);
 }
 
 }  // namespace content

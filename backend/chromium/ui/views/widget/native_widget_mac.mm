@@ -20,7 +20,6 @@
 #include "base/no_destructor.h"
 #include "base/notimplemented.h"
 #include "base/strings/sys_string_conversions.h"
-#include "components/crash/core/common/crash_key.h"
 #import "components/remote_cocoa/app_shim/bridged_content_view.h"
 #import "components/remote_cocoa/app_shim/native_widget_mac_nswindow.h"
 #import "components/remote_cocoa/app_shim/native_widget_ns_window_bridge.h"
@@ -1241,17 +1240,6 @@ void Widget::CloseAllWidgets() {
     if (![window isKindOfClass:[NativeWidgetMacNSWindow class]]) {
       continue;
     }
-
-    // Record a crash key to detect when client code may destroy a
-    // WidgetObserver without removing it (possibly leaking the Widget).
-    // A crash can occur in generic Widget teardown paths when trying to notify.
-    // See http://crbug.com/808318.
-    static crash_reporter::CrashKeyString<256> window_info_key("windowInfo");
-    std::string value = base::SysNSStringToUTF8(
-        [NSString stringWithFormat:@"Closing %@ (%@)", [window title],
-                                   [window className]]);
-    crash_reporter::ScopedCrashKeyString scopedWindowKey(&window_info_key,
-                                                         value);
 
     // It is necessary to call `GetNativeWidgetForNativeWindow()` below as the
     // views::Widget may be destroyed independently from its NativeWidget (see

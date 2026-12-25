@@ -23,18 +23,6 @@ namespace {
 
 const char kAudioFocusSourceName[] = "web";
 
-base::UnguessableToken GetAudioFocusGroupId(MediaSessionImpl* session) {
-  // Allow the media session to override the group id.
-  if (session->audio_focus_group_id() != base::UnguessableToken::Null())
-    return session->audio_focus_group_id();
-
-  // Use a shared audio focus group id for the whole browser. This will means
-  // that tabs will share audio focus if the enforcement mode is set to
-  // kSingleGroup.
-  static const base::UnguessableToken token(base::UnguessableToken::Create());
-  return token;
-}
-
 // AudioFocusDelegateDefault is the default implementation of
 // AudioFocusDelegate which only handles audio focus between WebContents.
 class AudioFocusDelegateDefault : public AudioFocusDelegate {
@@ -110,10 +98,9 @@ AudioFocusDelegateDefault::RequestAudioFocus(AudioFocusType audio_focus_type) {
     mojo::PendingRemote<media_session::mojom::MediaSession> media_session =
         media_session_->AddRemote();
 
-    audio_focus_->RequestGroupedAudioFocus(
+    audio_focus_->RequestAudioFocus(
         request_id_, request_client_remote_.BindNewPipeAndPassReceiver(),
         std::move(media_session), session_info_.Clone(), audio_focus_type,
-        GetAudioFocusGroupId(media_session_),
         base::BindOnce(&AudioFocusDelegateDefault::FinishAudioFocusRequest,
                        base::Unretained(this), audio_focus_type));
   }

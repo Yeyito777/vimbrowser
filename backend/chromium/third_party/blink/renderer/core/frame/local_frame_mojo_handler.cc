@@ -437,33 +437,6 @@ class JavaScriptExecuteRequestForTestsHandler
 
 }  // namespace
 
-ActiveURLMessageFilter::~ActiveURLMessageFilter() {
-  if (debug_url_set_) {
-    Platform::Current()->SetActiveURL(WebURL(), WebString());
-  }
-}
-
-bool ActiveURLMessageFilter::WillDispatch(mojo::Message* message) {
-  // We expect local_frame_ always to be set because this MessageFilter
-  // is owned by the LocalFrame. We do not want to introduce a Persistent
-  // reference so we don't cause a cycle. If you hit this CHECK then you
-  // likely didn't reset your mojo receiver in Detach.
-  CHECK(local_frame_);
-  debug_url_set_ = true;
-  Platform::Current()->SetActiveURL(local_frame_->GetDocument()->Url(),
-                                    local_frame_->Top()
-                                        ->GetSecurityContext()
-                                        ->GetSecurityOrigin()
-                                        ->ToString());
-  return true;
-}
-
-void ActiveURLMessageFilter::DidDispatchOrReject(mojo::Message* message,
-                                                 bool accepted) {
-  Platform::Current()->SetActiveURL(WebURL(), WebString());
-  debug_url_set_ = false;
-}
-
 namespace {
 
 // A remote whose other end is closed, for all frames without a host.
@@ -639,8 +612,6 @@ void LocalFrameMojoHandler::BindToLocalFrameReceiver(
 
   local_frame_receiver_.Bind(std::move(receiver),
                              frame_->GetTaskRunner(TaskType::kInternalDefault));
-  local_frame_receiver_.SetFilter(
-      std::make_unique<ActiveURLMessageFilter>(frame_));
 }
 
 void LocalFrameMojoHandler::BindToMainFrameReceiver(
@@ -650,8 +621,6 @@ void LocalFrameMojoHandler::BindToMainFrameReceiver(
 
   main_frame_receiver_.Bind(std::move(receiver),
                             frame_->GetTaskRunner(TaskType::kInternalDefault));
-  main_frame_receiver_.SetFilter(
-      std::make_unique<ActiveURLMessageFilter>(frame_));
 }
 
 void LocalFrameMojoHandler::SendInterventionReport(

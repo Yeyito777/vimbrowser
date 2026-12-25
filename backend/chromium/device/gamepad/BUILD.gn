@@ -45,7 +45,6 @@ component("gamepad") {
     "hid_haptic_gamepad.cc",
     "hid_haptic_gamepad.h",
     "hid_writer.h",
-    "normalization.h",
     "xbox_hid_controller.cc",
     "xbox_hid_controller.h",
   ]

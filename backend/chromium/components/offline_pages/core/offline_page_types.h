@@ -74,15 +74,6 @@ enum class DeletePageResult {
   kMaxValue = DEPRECATED_NOT_FOUND,
 };
 
-// The result when trying to share offline page to other apps.
-enum class ShareResult {
-  // Successfully shared.
-  kSuccess,
-
-  // Failed due to no file access permission.
-  kFileAccessPermissionDenied,
-};
-
 struct VisualsAvailability {
   bool has_thumbnail;
   bool has_favicon;

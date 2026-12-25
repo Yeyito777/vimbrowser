@@ -78,7 +78,6 @@ class TransactionalLevelDBDatabase
       leveldb::ReadOptions options);
 
   void Compact(std::string_view start, std::string_view stop);
-  void CompactAll();
 
   leveldb::ReadOptions DefaultReadOptions();
 

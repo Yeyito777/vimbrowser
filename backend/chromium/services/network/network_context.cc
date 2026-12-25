@@ -46,7 +46,6 @@
 #include "base/types/optional_util.h"
 #include "build/build_config.h"
 #include "build/chromecast_buildflags.h"
-#include "components/cookie_config/cookie_store_util.h"
 #include "components/enterprise/buildflags/buildflags.h"
 #include "components/network_session_configurator/browser/network_session_configurator.h"
 #include "components/network_session_configurator/common/network_switches.h"
@@ -556,8 +555,7 @@ NetworkContext::NetworkContext(
   cookie_manager_ = std::make_unique<CookieManager>(
       url_request_context_, &first_party_sets_access_delegate_,
       std::move(session_cleanup_cookie_store),
-      std::move(params_->cookie_manager_params),
-      network_service_->tpcd_metadata_manager());
+      std::move(params_->cookie_manager_params));
 
   cookie_manager_->AddSettingsWillChangeCallback(
       base::BindRepeating(&NetworkContext::OnCookieManagerSettingsChanged,
@@ -612,8 +610,7 @@ NetworkContext::NetworkContext(
           url_request_context,
           nullptr,
           /*first_party_sets_access_delegate=*/nullptr,
-          /*params=*/nullptr,
-          /*tpcd_metadata_manager=*/nullptr)),
+          /*params=*/nullptr)),
       cors_preflight_controller_(network_service),
       http_auth_merged_preferences_(network_service) {
   // May be nullptr in tests.
@@ -2146,13 +2143,10 @@ NetworkContext::MakeSessionCleanupCookieStore() const {
     }
   }
 
-  const bool enable_exclusive_access = false;
-
   scoped_refptr<net::SQLitePersistentCookieStore> sqlite_store(
       new net::SQLitePersistentCookieStore(
           cookie_path, client_task_runner, background_task_runner,
-          params_->restore_old_session_cookies, std::move(crypto_delegate),
-          enable_exclusive_access));
+          params_->restore_old_session_cookies, std::move(crypto_delegate)));
 
   return base::MakeRefCounted<SessionCleanupCookieStore>(sqlite_store);
 }

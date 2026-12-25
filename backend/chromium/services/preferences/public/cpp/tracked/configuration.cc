@@ -13,13 +13,4 @@ mojom::TrackedPreferenceMetadataPtr ConstructTrackedMetadata(
       metadata.strategy, metadata.value_type);
 }
 
-std::vector<mojom::TrackedPreferenceMetadataPtr> CloneTrackedConfiguration(
-    const std::vector<mojom::TrackedPreferenceMetadataPtr>& configuration) {
-  std::vector<mojom::TrackedPreferenceMetadataPtr> result;
-  for (const auto& metadata : configuration) {
-    result.push_back(metadata.Clone());
-  }
-  return result;
-}
-
 }  // namespace prefs

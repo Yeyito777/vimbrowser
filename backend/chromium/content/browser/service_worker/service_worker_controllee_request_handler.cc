@@ -15,7 +15,6 @@
 #include "base/strings/string_split.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "content/browser/loader/navigation_url_loader_impl.h"
 #include "content/browser/navigation_subresource_loader_params.h"
 #include "content/browser/service_worker/service_worker_client.h"
@@ -39,35 +38,9 @@
 #include "third_party/blink/public/common/loader/resource_type_util.h"
 #include "third_party/blink/public/common/service_worker/service_worker_loader_helpers.h"
 
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-#include "components/offline_pages/core/request_header/offline_page_header.h"
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
-
 namespace content {
 
 namespace {
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-// A web page, regardless of whether the service worker is used or not, could
-// be downloaded with the offline snapshot captured. The user can then open
-// the downloaded page which is identified by the presence of a specific
-// offline header in the network request. In this case, we want to fall back
-// in order for the subsequent offline page interceptor to bring up the
-// offline snapshot of the page.
-bool ShouldFallbackToLoadOfflinePage(
-    const net::HttpRequestHeaders& extra_request_headers) {
-  std::optional<std::string> offline_header_value =
-      extra_request_headers.GetHeader(offline_pages::kOfflinePageHeader);
-  if (!offline_header_value) {
-    return false;
-  }
-  offline_pages::OfflinePageHeader offline_header(*offline_header_value);
-  return offline_header.reason !=
-             offline_pages::OfflinePageHeader::Reason::NONE &&
-         offline_header.reason !=
-             offline_pages::OfflinePageHeader::Reason::RELOAD;
-}
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
 
 void RecordSkipReason(
     ServiceWorkerControlleeRequestHandler::FetchHandlerSkipReason skip_reason) {
@@ -164,21 +137,6 @@ void ServiceWorkerControlleeRequestHandler::MaybeCreateLoader(
     CompleteWithoutLoader();
     return;
   }
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  // Fall back for the subsequent offline page interceptor to load the offline
-  // snapshot of the page if required.
-  //
-  // TODO(crbug.com/40590410): Figure out how offline page interception should
-  // interact with URLLoaderThrottles. It might be incorrect to use
-  // |tentative_resource_request.headers| here, since throttles can rewrite
-  // headers between now and when the request handler passed to
-  // |loader_callback_| is invoked.
-  if (ShouldFallbackToLoadOfflinePage(tentative_resource_request.headers)) {
-    CompleteWithoutLoader();
-    return;
-  }
-#endif  // BUILDFLAG(ENABLE_OFFLINE_PAGES)
 
   // TODO(bashi): Consider using a global navigation ID instead of using |this|.
   // Using a global ID gives us a convenient way to analyze event flows across

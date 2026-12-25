@@ -18,7 +18,6 @@
 #include "chrome/browser/permissions/system/platform_handle.h"
 #include "chrome/browser/profiles/profile_manager.h"
 #include "components/application_locale_storage/application_locale_storage.h"
-#include "components/safe_browsing/core/common/features.h"
 #include "media/base/media_switches.h"
 #include "net/net_buildflags.h"
 
@@ -29,14 +28,6 @@
 // This causes a gn error on Android builds, because gn does not understand
 // buildflags, so we include it only on platforms where it is used.
 #endif
-
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-#include "chrome/browser/metrics/chrome_metrics_service_accessor.h"
-#include "chrome/browser/win/installer_downloader/installer_downloader_controller.h"
-#include "chrome/browser/win/installer_downloader/installer_downloader_feature.h"
-#include "chrome/browser/win/installer_downloader/installer_downloader_infobar_delegate.h"
-#endif
-
 
 namespace {
 
@@ -77,19 +68,6 @@ void GlobalFeatures::PostBrowserProcessInitCore() {
   system_permissions_platform_handle_ = CreateSystemPermissionsPlatformHandle();
 
   application_locale_storage_ = std::make_unique<ApplicationLocaleStorage>();
-
-
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  if (base::FeatureList::IsEnabled(
-          installer_downloader::kInstallerDownloader)) {
-    installer_downloader_controller_ = std::make_unique<
-        installer_downloader::InstallerDownloaderController>(
-        base::BindRepeating(
-            &installer_downloader::InstallerDownloaderInfoBarDelegate::Show),
-        base::BindRepeating(static_cast<bool (*)()>(
-            &ChromeMetricsServiceAccessor::IsMetricsAndCrashReportingEnabled)));
-  }
-#endif
 }
 
 void GlobalFeatures::PostDestroyThreads() {

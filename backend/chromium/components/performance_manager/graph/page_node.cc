@@ -8,36 +8,6 @@
 
 namespace performance_manager {
 
-// static
-const char* PageNode::ToString(PageType type) {
-  switch (type) {
-    case PageType::kTab:
-      return "kTab";
-    case PageType::kExtension:
-      return "kExtension";
-    case PageType::kUnknown:
-      return "kUnknown";
-  }
-  NOTREACHED();
-}
-
-// static
-const char* PageNode::ToString(PageNode::LoadingState loading_state) {
-  switch (loading_state) {
-    case LoadingState::kLoadingNotStarted:
-      return "kLoadingNotStarted";
-    case LoadingState::kLoading:
-      return "kLoading";
-    case LoadingState::kLoadingTimedOut:
-      return "kLoadingTimedOut";
-    case LoadingState::kLoadedBusy:
-      return "kLoadedBusy";
-    case LoadingState::kLoadedIdle:
-      return "kLoadedIdle";
-  }
-  NOTREACHED();
-}
-
 PageNode::PageNode() = default;
 PageNode::~PageNode() = default;
 

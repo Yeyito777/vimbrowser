@@ -64,9 +64,6 @@ class POLICY_EXPORT BrowserPolicyConnector {
   static void SetPolicyProviderForTesting(
       ConfigurationPolicyProvider* provider);
 
-  // Sets the policy service to be returned by |GetPolicyService| during tests.
-  static void SetPolicyServiceForTesting(PolicyService* policy_service);
-
   // Adds a callback that is notified the the ResourceBundle is loaded.
   void NotifyWhenResourceBundleReady(base::OnceClosure closure);
 

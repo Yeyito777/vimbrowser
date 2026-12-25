@@ -31,7 +31,6 @@ static_library("utility") {
     "//chrome:strings",
     "//chrome/common",
     "//chrome/common:mojo_bindings",
-    "//components/safe_browsing:buildflags",
     "//components/search_engines",
     "//components/services/unzip:lib",
     "//components/strings",

@@ -7,18 +7,8 @@
 
 namespace permissions {
 
-const char kChooserBluetoothOverviewURL[] =
-    "https://support.google.com/chrome?p=bluetooth";
-
-const char kEmbeddedContentHelpCenterURL[] =
-    "https://support.google.com/chrome/?p=embedded_content";
-
 // TODO(crbug.com/40254381): Remove the code related to unused site permissions
 // from Android builds.
-
-const char kRevokedKey[] = "revoked";
-
-const char kRevokedChooserPermissionsKey[] = "revoked-chooser-permissions";
 
 const base::TimeDelta kStorageAccessAPIExplicitPermissionLifetime =
     base::Days(30);

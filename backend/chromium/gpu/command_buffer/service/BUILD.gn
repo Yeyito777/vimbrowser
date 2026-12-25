@@ -279,7 +279,6 @@ target(link_target_type, "gles2_sources") {
     ":service",
     "//base",
     "//build:chromecast_buildflags",
-    "//components/crash/core/common",
     "//components/viz/common/resources:shared_image_format",
     "//gpu/command_buffer/client",
     "//gpu/command_buffer/common:gles2_utils",

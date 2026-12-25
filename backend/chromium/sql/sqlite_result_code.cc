@@ -16,11 +16,12 @@
 #include "base/check_op.h"
 #include "base/dcheck_is_on.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "sql/sqlite_result_code_values.h"
 #include "third_party/sqlite/sqlite3.h"
 
 namespace sql {
+
+#if DCHECK_IS_ON()
 
 namespace {
 
@@ -362,8 +363,6 @@ SqliteResultCodeMappingEntry FindResultCode(int sqlite_result_code) {
 
 }  // namespace
 
-#if DCHECK_IS_ON()
-
 SqliteResultCode ToSqliteResultCode(int sqlite_result_code) {
   SqliteLoggedResultCode logged_code = static_cast<SqliteLoggedResultCode>(
       FindResultCode(sqlite_result_code).logged_code);
@@ -422,24 +421,6 @@ bool IsSqliteSuccessCode(SqliteResultCode sqlite_result_code) {
   return is_success;
 }
 
-SqliteLoggedResultCode ToSqliteLoggedResultCode(int sqlite_result_code) {
-  SqliteLoggedResultCode logged_code = static_cast<SqliteLoggedResultCode>(
-      FindResultCode(sqlite_result_code).logged_code);
-
-  DCHECK_NE(logged_code, SqliteLoggedResultCode::kUnusedSqlite)
-      << "SQLite reported code marked for internal use: " << sqlite_result_code;
-  DCHECK_NE(logged_code, SqliteLoggedResultCode::kUnusedChrome)
-      << "SQLite reported code that should never show up in Chrome: "
-      << sqlite_result_code;
-  return logged_code;
-}
-
-void UmaHistogramSqliteResult(const std::string& histogram_name,
-                              int sqlite_result_code) {
-  auto logged_code = ToSqliteLoggedResultCode(sqlite_result_code);
-  base::UmaHistogramEnumeration(histogram_name, logged_code);
-}
-
 std::ostream& operator<<(std::ostream& os,
                          SqliteResultCode sqlite_result_code) {
   return os << static_cast<int>(sqlite_result_code);
@@ -447,42 +428,6 @@ std::ostream& operator<<(std::ostream& os,
 
 std::ostream& operator<<(std::ostream& os, SqliteErrorCode sqlite_error_code) {
   return os << static_cast<SqliteResultCode>(sqlite_error_code);
-}
-
-void CheckSqliteLoggedResultCodeForTesting() {
-  // Ensure that error codes are alphabetical.
-  const auto* unordered_it = std::ranges::adjacent_find(
-      kResultCodeMapping,
-      [](SqliteResultCodeMappingEntry lhs, SqliteResultCodeMappingEntry rhs) {
-        return lhs.result_code >= rhs.result_code;
-      });
-  DCHECK_EQ(unordered_it, std::ranges::end(kResultCodeMapping))
-      << "Mapping ordering broken at {" << unordered_it->result_code << ", "
-      << static_cast<int>(unordered_it->logged_code) << "}";
-
-  std::set<int> sqlite_result_codes;
-  for (auto& mapping_entry : kResultCodeMapping) {
-    sqlite_result_codes.insert(mapping_entry.result_code);
-  }
-
-  // SQLite doesn't have special messages for extended errors.
-  // At the time of this writing, sqlite3_errstr() has a string table for
-  // primary result codes, and uses it for extended error codes as well.
-  //
-  // So, we can only use sqlite3_errstr() to check for holes in the primary
-  // message table.
-  for (int result_code = 0; result_code <= 256; ++result_code) {
-    if (sqlite_result_codes.count(result_code) != 0) {
-      continue;
-    }
-
-    const char* error_message = sqlite3_errstr(result_code);
-
-    static constexpr std::string_view kUnknownErrorMessage("unknown error");
-    DCHECK_EQ(kUnknownErrorMessage.compare(error_message), 0)
-        << "Unmapped SQLite result code: " << result_code
-        << " SQLite message: " << error_message;
-  }
 }
 
 }  // namespace sql

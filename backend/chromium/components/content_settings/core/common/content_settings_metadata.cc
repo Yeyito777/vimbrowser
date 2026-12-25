@@ -25,9 +25,6 @@ RuleMetaData RuleMetaData::Clone() const {
   clone.expiration_ = expiration_;
   clone.session_model_ = session_model_;
   clone.lifetime_ = lifetime_;
-  clone.tpcd_metadata_rule_source_ = tpcd_metadata_rule_source_;
-  clone.tpcd_metadata_cohort_ = tpcd_metadata_cohort_;
-  clone.tpcd_metadata_elected_dtrp_ = tpcd_metadata_elected_dtrp_;
   clone.decided_by_related_website_sets_ = decided_by_related_website_sets_;
   clone.rule_options_ = rule_options_.Clone();
   return clone;

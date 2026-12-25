@@ -66,8 +66,6 @@ class PlatformNotificationServiceProxy {
   // Schedules a notification with |data|.
   void ScheduleNotification(const NotificationDatabaseData& data);
 
-  // Records a given notification to UKM. Must be called on the UI thread.
-  void RecordNotificationUkmEvent(const NotificationDatabaseData& data);
 
   // Returns if we should log a notification close event by calling LogClose.
   // Must be called on the UI thread.

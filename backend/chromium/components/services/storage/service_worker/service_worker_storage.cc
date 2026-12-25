@@ -167,12 +167,6 @@ ServiceWorkerStorage::StorageSharedBuffer::TakeFindRegistrationResult(
   return !result.empty() ? std::move(result.mapped()) : nullptr;
 }
 
-void OverrideMaxServiceWorkerScopeUrlCountForTesting(  // IN-TEST
-    std::optional<size_t> max_count) {
-  g_override_max_service_worker_scope_url_count_for_testing =
-      std::move(max_count);
-}
-
 ServiceWorkerStorage::InitialData::InitialData()
     : next_registration_id(blink::mojom::kInvalidServiceWorkerRegistrationId),
       next_version_id(blink::mojom::kInvalidServiceWorkerVersionId),
@@ -1356,45 +1350,6 @@ base::FilePath ServiceWorkerStorage::GetDiskCachePath() {
       .Append(kDiskCacheName);
 }
 
-void ServiceWorkerStorage::LazyInitializeForTest() {
-  DCHECK_NE(state_, STORAGE_STATE_DISABLED);
-
-  if (state_ == STORAGE_STATE_INITIALIZED)
-    return;
-  base::RunLoop loop;
-  LazyInitialize(loop.QuitClosure());
-  loop.Run();
-}
-
-void ServiceWorkerStorage::SetPurgingCompleteCallbackForTest(
-    base::OnceClosure callback) {
-  DCHECK(!purging_complete_callback_for_test_);
-  purging_complete_callback_for_test_ = std::move(callback);
-}
-
-void ServiceWorkerStorage::GetPurgingResourceIdsForTest(
-    ResourceIdsCallback callback) {
-  std::move(callback).Run(ServiceWorkerDatabase::Status::kOk,
-                          std::vector<int64_t>(purgeable_resource_ids_.begin(),
-                                               purgeable_resource_ids_.end()));
-}
-
-void ServiceWorkerStorage::GetPurgeableResourceIdsForTest(
-    ResourceIdsCallback callback) {
-  std::vector<int64_t> resource_ids;
-  ServiceWorkerDatabase::Status status =
-      database_->GetPurgeableResourceIds(&resource_ids);
-  std::move(callback).Run(status, std::move(resource_ids));
-}
-
-void ServiceWorkerStorage::GetUncommittedResourceIdsForTest(
-    ResourceIdsCallback callback) {
-  std::vector<int64_t> resource_ids;
-  ServiceWorkerDatabase::Status status =
-      database_->GetUncommittedResourceIds(&resource_ids);
-  std::move(callback).Run(status, std::move(resource_ids));
-}
-
 void ServiceWorkerStorage::LazyInitialize(base::OnceClosure callback) {
   TRACE_EVENT("ServiceWorker", "ServiceWorkerStorage::LazyInitialize");
   DCHECK(state_ == STORAGE_STATE_UNINITIALIZED ||
@@ -1543,8 +1498,6 @@ void ServiceWorkerStorage::ContinuePurgingResources() {
   if (is_purge_pending_)
     return;
   if (purgeable_resource_ids_.empty()) {
-    if (purging_complete_callback_for_test_)
-      std::move(purging_complete_callback_for_test_).Run();
     return;
   }
 

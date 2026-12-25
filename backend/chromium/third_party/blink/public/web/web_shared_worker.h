@@ -35,7 +35,6 @@
 #include <vector>
 
 #include "base/unguessable_token.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/content_security_policy.mojom-shared.h"
 #include "services/network/public/mojom/fetch_api.mojom-shared.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
@@ -96,7 +95,6 @@ class BLINK_EXPORT WebSharedWorker {
       scoped_refptr<WebWorkerFetchContext> web_worker_fetch_context,
       CrossVariantMojoRemote<mojom::SharedWorkerHostInterfaceBase>,
       WebSharedWorkerClient*,
-      ukm::SourceId ukm_source_id,
       bool require_cross_site_request_for_cookies,
       CrossVariantMojoReceiver<mojom::ReportingObserverInterfaceBase>
           coep_reporting_observer,

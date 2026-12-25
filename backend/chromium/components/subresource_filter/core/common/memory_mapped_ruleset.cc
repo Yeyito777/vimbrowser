@@ -29,11 +29,6 @@ scoped_refptr<MemoryMappedRuleset> MemoryMappedRuleset::CreateAndInitialize(
   return ruleset;
 }
 
-// static
-void MemoryMappedRuleset::SetMemoryMapFailuresForTesting(bool fail) {
-  g_fail_memory_map_initialization_for_testing = fail;
-}
-
 MemoryMappedRuleset::MemoryMappedRuleset() = default;
 MemoryMappedRuleset::~MemoryMappedRuleset() = default;
 

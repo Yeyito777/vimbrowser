@@ -10,14 +10,13 @@ UkmInfo::UkmInfo() = default;
 
 UkmInfo::UkmInfo(const UkmInfo& other) = default;
 
-UkmInfo::UkmInfo(DownloadSource download_source, int64_t ukm_download_id)
-    : download_source(download_source), ukm_download_id(ukm_download_id) {}
+UkmInfo::UkmInfo(DownloadSource download_source)
+    : download_source(download_source) {}
 
 UkmInfo::~UkmInfo() = default;
 
 bool UkmInfo::operator==(const UkmInfo& other) const {
-  return download_source == other.download_source &&
-         ukm_download_id == other.ukm_download_id;
+  return download_source == other.download_source;
 }
 
 }  // namespace download

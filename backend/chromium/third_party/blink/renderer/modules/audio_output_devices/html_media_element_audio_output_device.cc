@@ -108,10 +108,8 @@ void SetSinkIdResolver::DoSetSinkId() {
       BindOnce(&SetSinkIdResolver::OnSetSinkIdComplete, WrapPersistent(this));
   WebMediaPlayer* web_media_player = element_->GetWebMediaPlayer();
   if (web_media_player) {
-    if (web_media_player->SetSinkId(
-            sink_id_, std::move(set_sink_id_completion_callback))) {
-      element_->DidAudioOutputSinkChanged(sink_id_);
-    }
+    web_media_player->SetSinkId(sink_id_,
+                                std::move(set_sink_id_completion_callback));
     return;
   }
 
@@ -167,19 +165,23 @@ void SetSinkIdResolver::Trace(Visitor* visitor) const {
 
 }  // namespace
 
+// static
+const char HTMLMediaElementAudioOutputDevice::kSupplementName[] =
+    "HTMLMediaElementAudioOutputDevice";
+
 HTMLMediaElementAudioOutputDevice::HTMLMediaElementAudioOutputDevice(
     HTMLMediaElement& element)
-    : AudioOutputDeviceController(element) {}
+    : Supplement<HTMLMediaElement>(element) {}
 
 // static
 HTMLMediaElementAudioOutputDevice& HTMLMediaElementAudioOutputDevice::From(
     HTMLMediaElement& element) {
   HTMLMediaElementAudioOutputDevice* self =
-      static_cast<HTMLMediaElementAudioOutputDevice*>(
-          AudioOutputDeviceController::From(element));
+      Supplement<HTMLMediaElement>::From<HTMLMediaElementAudioOutputDevice>(
+          element);
   if (!self) {
     self = MakeGarbageCollected<HTMLMediaElementAudioOutputDevice>(element);
-    AudioOutputDeviceController::ProvideTo(element, self);
+    ProvideTo(element, self);
   }
   return *self;
 }
@@ -205,22 +207,8 @@ ScriptPromise<IDLUndefined> HTMLMediaElementAudioOutputDevice::setSinkId(
   return promise;
 }
 
-void HTMLMediaElementAudioOutputDevice::SetSinkId(const String& sink_id) {
-  // No need to call WebFrameClient::CheckIfAudioSinkExistsAndIsAuthorized as
-  // this call is not coming from content and should already be allowed.
-  HTMLMediaElement* html_media_element = GetSupplementable();
-  WebMediaPlayer* web_media_player = html_media_element->GetWebMediaPlayer();
-  if (!web_media_player)
-    return;
-
-  sink_id_ = sink_id;
-
-  if (web_media_player->SetSinkId(sink_id_, base::DoNothing()))
-    html_media_element->DidAudioOutputSinkChanged(sink_id_);
-}
-
 void HTMLMediaElementAudioOutputDevice::Trace(Visitor* visitor) const {
-  AudioOutputDeviceController::Trace(visitor);
+  Supplement<HTMLMediaElement>::Trace(visitor);
 }
 
 }  // namespace blink

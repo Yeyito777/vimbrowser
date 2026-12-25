@@ -60,11 +60,6 @@ void AppModalDialogManager::SetNativeDialogFactory(
   view_factory_ = std::move(factory);
 }
 
-void AppModalDialogManager::SetExtensionsClient(
-    std::unique_ptr<ExtensionsClient> extensions_client) {
-  extensions_client_ = std::move(extensions_client);
-}
-
 void AppModalDialogManager::SetDelegate(
     std::unique_ptr<AppModalDialogManagerDelegate> delegate) {
   delegate_ = std::move(delegate);

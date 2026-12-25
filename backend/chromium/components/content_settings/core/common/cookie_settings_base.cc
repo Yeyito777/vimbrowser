@@ -53,19 +53,6 @@ constexpr StorageAccessResult GetStorageAccessResult(
     case AllowMechanism::kAllowByGlobalSetting:
     case AllowMechanism::kAllowByEnterprisePolicyCookieAllowedForUrls:
       return StorageAccessResult::ACCESS_ALLOWED;
-    case AllowMechanism::kAllowBy3PCDMetadataSource1pDt:
-    case AllowMechanism::kAllowBy3PCDMetadataSource3pDt:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceUnspecified:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceTest:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceDogFood:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceCriticalSector:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceCuj:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceGovEduTld:
-      return StorageAccessResult::ACCESS_ALLOWED_3PCD_METADATA_GRANT;
-    case AllowMechanism::kAllowBy3PCD:
-      return StorageAccessResult::ACCESS_ALLOWED_3PCD_TRIAL;
-    case AllowMechanism::kAllowByTopLevel3PCD:
-      return StorageAccessResult::ACCESS_ALLOWED_TOP_LEVEL_3PCD_TRIAL;
     case AllowMechanism::kAllowBy3PCDHeuristics:
       return StorageAccessResult::ACCESS_ALLOWED_3PCD_HEURISTICS_GRANT;
     case AllowMechanism::kAllowByStorageAccess:
@@ -83,18 +70,7 @@ constexpr std::optional<SettingSource> GetSettingSource(
     ThirdPartyCookieAllowMechanism mechanism) {
   using AllowMechanism = ThirdPartyCookieAllowMechanism;
   switch (mechanism) {
-    // 3PCD-related mechanisms all map to `kTpcdGrant`.
-    case AllowMechanism::kAllowBy3PCDMetadataSource1pDt:
-    case AllowMechanism::kAllowBy3PCDMetadataSource3pDt:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceUnspecified:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceTest:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceDogFood:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceCriticalSector:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceCuj:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceGovEduTld:
-    case AllowMechanism::kAllowBy3PCD:
     case AllowMechanism::kAllowBy3PCDHeuristics:
-    case AllowMechanism::kAllowByTopLevel3PCD:
       return SettingSource::kTpcdGrant;
     // Other mechanisms do not map to a `SettingSource`.
     case AllowMechanism::kNone:
@@ -138,7 +114,6 @@ bool IsStorageAccessAllowedByPermissionsPolicy(
 }
 
 }  // namespace
-
 
 CookieSettingsBase::CookieSettingsBase() = default;
 
@@ -185,126 +160,6 @@ GURL CookieSettingsBase::GetFirstPartyURL(
     const url::Origin* top_frame_origin) {
   return top_frame_origin != nullptr ? top_frame_origin->GetURL()
                                      : site_for_cookies.RepresentativeUrl();
-}
-
-// static
-bool CookieSettingsBase::IsAnyTpcdMetadataAllowMechanism(
-    const ThirdPartyCookieAllowMechanism& mechanism) {
-  using AllowMechanism = ThirdPartyCookieAllowMechanism;
-  switch (mechanism) {
-    case AllowMechanism::kNone:
-    case AllowMechanism::kAllowByExplicitSetting:
-    case AllowMechanism::kAllowByGlobalSetting:
-    case AllowMechanism::kAllowBy3PCD:
-    case AllowMechanism::kAllowBy3PCDHeuristics:
-    case AllowMechanism::kAllowByStorageAccess:
-    case AllowMechanism::kAllowByTopLevelStorageAccess:
-    case AllowMechanism::kAllowByTopLevel3PCD:
-    case AllowMechanism::kAllowByEnterprisePolicyCookieAllowedForUrls:
-    case AllowMechanism::kAllowByScheme:
-    case AllowMechanism::kAllowBySandboxValue:
-      return false;
-    case AllowMechanism::kAllowBy3PCDMetadataSourceUnspecified:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceTest:
-    case AllowMechanism::kAllowBy3PCDMetadataSource1pDt:
-    case AllowMechanism::kAllowBy3PCDMetadataSource3pDt:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceDogFood:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceCriticalSector:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceCuj:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceGovEduTld:
-      return true;
-  }
-}
-
-// static
-bool CookieSettingsBase::Is1PDtRelatedAllowMechanism(
-    const ThirdPartyCookieAllowMechanism& mechanism) {
-  using AllowMechanism = ThirdPartyCookieAllowMechanism;
-  switch (mechanism) {
-    case AllowMechanism::kAllowByTopLevel3PCD:
-    case AllowMechanism::kAllowBy3PCDMetadataSource1pDt:
-      return true;
-    case AllowMechanism::kNone:
-    case AllowMechanism::kAllowByExplicitSetting:
-    case AllowMechanism::kAllowByGlobalSetting:
-    case AllowMechanism::kAllowBy3PCD:
-    case AllowMechanism::kAllowBy3PCDHeuristics:
-    case AllowMechanism::kAllowByStorageAccess:
-    case AllowMechanism::kAllowByTopLevelStorageAccess:
-    case AllowMechanism::kAllowByEnterprisePolicyCookieAllowedForUrls:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceUnspecified:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceTest:
-    case AllowMechanism::kAllowBy3PCDMetadataSource3pDt:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceDogFood:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceCriticalSector:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceCuj:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceGovEduTld:
-    case AllowMechanism::kAllowByScheme:
-    case AllowMechanism::kAllowBySandboxValue:
-      return false;
-  }
-}
-
-// static
-CookieSettingsBase::MetadataSourceType
-CookieSettingsBase::AllowMechanismToMetadataSourceType(
-    const ThirdPartyCookieAllowMechanism& allow_mechanism) {
-  using AllowMechanism = ThirdPartyCookieAllowMechanism;
-  switch (allow_mechanism) {
-    case AllowMechanism::kAllowByTopLevel3PCD:
-    case AllowMechanism::kAllowBy3PCDMetadataSource1pDt:
-      return MetadataSourceType::FirstPartyDt;
-    case AllowMechanism::kAllowBy3PCD:
-    case AllowMechanism::kAllowBy3PCDMetadataSource3pDt:
-      return MetadataSourceType::ThirdPartyDt;
-    case AllowMechanism::kAllowBy3PCDMetadataSourceCriticalSector:
-      return MetadataSourceType::CriticalSector;
-    case AllowMechanism::kAllowBy3PCDMetadataSourceGovEduTld:
-      return MetadataSourceType::CriticalSectorTld;
-    case AllowMechanism::kAllowBy3PCDMetadataSourceCuj:
-      return MetadataSourceType::Cuj;
-    case AllowMechanism::kAllowBy3PCDMetadataSourceUnspecified:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceTest:
-    case AllowMechanism::kAllowBy3PCDMetadataSourceDogFood:
-      return MetadataSourceType::OtherMetadata;
-    case AllowMechanism::kAllowBy3PCDHeuristics:
-      return MetadataSourceType::Heuristics;
-    case AllowMechanism::kNone:
-    case AllowMechanism::kAllowByExplicitSetting:
-    case AllowMechanism::kAllowByGlobalSetting:
-    case AllowMechanism::kAllowByStorageAccess:
-    case AllowMechanism::kAllowByTopLevelStorageAccess:
-    case AllowMechanism::kAllowByEnterprisePolicyCookieAllowedForUrls:
-    case AllowMechanism::kAllowByScheme:
-    case AllowMechanism::kAllowBySandboxValue:
-      return MetadataSourceType::None;
-  }
-}
-
-// static
-ThirdPartyCookieAllowMechanism
-CookieSettingsBase::TpcdMetadataSourceToAllowMechanism(
-    const mojom::TpcdMetadataRuleSource& source) {
-  using TpcdMetadataRuleSource = mojom::TpcdMetadataRuleSource;
-  using AllowMechanism = ThirdPartyCookieAllowMechanism;
-  switch (source) {
-    case TpcdMetadataRuleSource::SOURCE_1P_DT:
-      return AllowMechanism::kAllowBy3PCDMetadataSource1pDt;
-    case TpcdMetadataRuleSource::SOURCE_3P_DT:
-      return AllowMechanism::kAllowBy3PCDMetadataSource3pDt;
-    case TpcdMetadataRuleSource::SOURCE_UNSPECIFIED:
-      return AllowMechanism::kAllowBy3PCDMetadataSourceUnspecified;
-    case TpcdMetadataRuleSource::SOURCE_TEST:
-      return AllowMechanism::kAllowBy3PCDMetadataSourceTest;
-    case TpcdMetadataRuleSource::SOURCE_DOGFOOD:
-      return AllowMechanism::kAllowBy3PCDMetadataSourceDogFood;
-    case TpcdMetadataRuleSource::SOURCE_CRITICAL_SECTOR:
-      return AllowMechanism::kAllowBy3PCDMetadataSourceCriticalSector;
-    case TpcdMetadataRuleSource::SOURCE_CUJ:
-      return AllowMechanism::kAllowBy3PCDMetadataSourceCuj;
-    case TpcdMetadataRuleSource::SOURCE_GOV_EDU_TLD:
-      return AllowMechanism::kAllowBy3PCDMetadataSourceGovEduTld;
-  }
 }
 
 bool CookieSettingsBase::ShouldDeleteCookieOnExit(
@@ -448,15 +303,10 @@ net::CookieScopeSemantics CookieSettingsBase::GetCookieScopeSemanticsForDomain(
 
 bool CookieSettingsBase::ShouldConsiderMitigationsFor3pcd(
     net::CookieSettingOverrides overrides) const {
-  // Mitigations should take effect if they are enabled (through means such as
-  // 3PCD or forced 3PC phaseout) or if third-party cookies are not blocked
-  // globally and the origin trial for third-party cookie deprecation is enabled
-  // under `first_party_url` .
-  return overrides.Has(net::CookieSettingOverride::
-                           kForceEnableThirdPartyCookieMitigations) ||
-         MitigationsEnabledFor3pcd();
+  // Only DevTools' "limit third-party cookies" turns the mitigations on.
+  return overrides.Has(
+      net::CookieSettingOverride::kForceEnableThirdPartyCookieMitigations);
 }
-
 
 CookieSettingsBase::ModifierMode CookieSettingsBase::GetModifierMode(
     base::optional_ref<const url::Origin> top_frame_origin,
@@ -490,27 +340,6 @@ std::optional<bool> CookieSettingsBase::MaybeBlockThirdPartyCookiesPerModifiers(
     case ModifierMode::kUndefined:
       return std::nullopt;
   }
-}
-
-bool CookieSettingsBase::ShouldConsider3pcdMetadataGrantsSettings(
-    const GURL& first_party_url,
-    net::CookieSettingOverrides overrides) const {
-  return !overrides.Has(net::CookieSettingOverride::kSkipTPCDMetadataGrant) &&
-         ShouldConsiderMitigationsFor3pcd(overrides);
-}
-
-CookieSettingsBase::IsAllowedWithMetadata
-CookieSettingsBase::IsAllowedBy3pcdMetadataGrantsSettings(
-    const GURL& url,
-    const GURL& first_party_url,
-    net::CookieSettingOverrides overrides) const {
-  SettingInfo info;
-  bool allowed =
-      ShouldConsider3pcdMetadataGrantsSettings(first_party_url, overrides) &&
-      IsAllowed(GetContentSetting(url, first_party_url,
-                                  ContentSettingsType::TPCD_METADATA_GRANTS,
-                                  &info));
-  return {allowed, std::move(info)};
 }
 
 bool CookieSettingsBase::IsAllowedBy3pcdHeuristicsGrantsSettings(
@@ -609,15 +438,6 @@ CookieSettingsBase::DecideAccess(const GURL& url,
   if (is_explicit_setting && setting_info.source == SettingSource::kPolicy) {
     return AllowAllCookies{ThirdPartyCookieAllowMechanism::
                                kAllowByEnterprisePolicyCookieAllowedForUrls};
-  }
-
-  // Chrome controlled mechanisms (ex. 3PCD Metadata Grants):
-  if (IsAllowedWithMetadata tpcd_metadata_info =
-          IsAllowedBy3pcdMetadataGrantsSettings(url, first_party_url,
-                                                overrides);
-      tpcd_metadata_info.allowed) {
-    return AllowAllCookies{TpcdMetadataSourceToAllowMechanism(
-        tpcd_metadata_info.info.metadata.tpcd_metadata_rule_source())};
   }
 
   if (is_explicit_setting) {

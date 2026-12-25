@@ -17,7 +17,6 @@
 #include "build/build_config.h"
 #include "components/url_formatter/url_formatter.h"
 #include "content/browser/media/session/audio_focus_delegate.h"
-#include "content/browser/media/session/media_players_callback_aggregator.h"
 #include "content/browser/media/session/media_session_controller.h"
 #include "content/browser/media/session/media_session_player_observer.h"
 #include "content/browser/media/session/media_session_service_impl.h"
@@ -36,7 +35,6 @@
 #include "media/audio/audio_device_description.h"
 #include "media/base/media_content_type.h"
 #include "media/base/media_switches.h"
-#include "media/base/picture_in_picture_events_info.h"
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "services/media_session/public/cpp/media_image_manager.h"
 #include "services/media_session/public/mojom/audio_focus.mojom.h"
@@ -55,9 +53,6 @@ using media_session::mojom::MediaSessionImageType;
 using media_session::mojom::MediaSessionInfo;
 
 namespace {
-
-const double kUnduckedVolumeMultiplier = 1.0;
-const double kDefaultDuckingVolumeMultiplier = 0.2;
 
 const char kDebugInfoOwnerSeparator[] = " - ";
 
@@ -85,11 +80,6 @@ class MediaSessionData : public base::SupportsUserData::Data {
     }
 
     return data;
-  }
-
-  static MediaSessionData* Get(BrowserContext* context) {
-    return static_cast<MediaSessionData*>(
-        context->GetUserData(kMediaSessionDataName));
   }
 
   const base::UnguessableToken& source_id() const { return source_id_; }
@@ -148,10 +138,6 @@ std::u16string SanitizeMediaTitle(const std::u16string& title) {
 
 }  // anonymous namespace
 
-constexpr int MediaSessionImpl::kDurationUpdateMaxAllowance;
-constexpr base::TimeDelta
-    MediaSessionImpl::kDurationUpdateAllowanceIncreaseInterval;
-
 MediaSessionImpl::PlayerIdentifier::PlayerIdentifier(
     MediaSessionPlayerObserver* observer,
     int player_id)
@@ -168,12 +154,6 @@ MediaSession* MediaSession::GetIfExists(WebContents* contents) {
 }
 
 // static
-const base::UnguessableToken& MediaSession::GetSourceId(
-    BrowserContext* browser_context) {
-  return MediaSessionData::GetOrCreate(browser_context)->source_id();
-}
-
-// static
 WebContents* MediaSession::GetWebContentsFromRequestId(
     const base::UnguessableToken& request_id) {
   DCHECK_NE(base::UnguessableToken::Null(), request_id);
@@ -185,27 +165,6 @@ WebContents* MediaSession::GetWebContentsFromRequestId(
       return web_contents;
   }
   return nullptr;
-}
-
-// static
-WebContents* MediaSession::GetWebContentsFromRequestId(
-    const std::string& request_id) {
-  for (WebContentsImpl* web_contents : WebContentsImpl::GetAllWebContents()) {
-    MediaSessionImpl* session = MediaSessionImpl::FromWebContents(web_contents);
-    if (!session)
-      continue;
-    if (session->GetRequestId().ToString() == request_id)
-      return web_contents;
-  }
-  return nullptr;
-}
-
-// static
-const base::UnguessableToken& MediaSession::GetRequestIdFromWebContents(
-    WebContents* web_contents) {
-  DCHECK(web_contents);
-  MediaSessionImpl* session = MediaSessionImpl::FromWebContents(web_contents);
-  return session ? session->GetRequestId() : base::UnguessableToken::Null();
 }
 
 // static
@@ -250,22 +209,11 @@ void MediaSessionImpl::RenderFrameDeleted(RenderFrameHost* rfh) {
   }
 }
 
-void MediaSessionImpl::PrimaryPageChanged(content::Page& page) {
-  last_auto_picture_in_picture_info_.reset();
-}
-
 void MediaSessionImpl::DidFinishNavigation(
     NavigationHandle* navigation_handle) {
   if (!navigation_handle->HasCommitted() ||
       navigation_handle->IsSameDocument()) {
     return;
-  }
-
-  auto new_origin = url::Origin::Create(navigation_handle->GetURL());
-  if (navigation_handle->IsInPrimaryMainFrame() &&
-      !new_origin.IsSameOriginWith(origin_)) {
-    audio_device_id_for_origin_.reset();
-    origin_ = new_origin;
   }
 
   const auto rfh_id = navigation_handle->GetRenderFrameHost()->GetGlobalId();
@@ -277,8 +225,6 @@ void MediaSessionImpl::DidFinishNavigation(
 }
 
 void MediaSessionImpl::OnWebContentsFocused(RenderWidgetHost*) {
-  focused_ = true;
-
 #if !BUILDFLAG(IS_MAC)
   // If we have just gained focus and we have audio focus we should re-request
   // system audio focus. This will ensure this media session is towards the top
@@ -286,10 +232,6 @@ void MediaSessionImpl::OnWebContentsFocused(RenderWidgetHost*) {
   if (audio_focus_state_ == State::ACTIVE)
     RequestSystemAudioFocus(desired_audio_focus_type_);
 #endif
-}
-
-void MediaSessionImpl::OnWebContentsLostFocus(RenderWidgetHost*) {
-  focused_ = false;
 }
 
 void MediaSessionImpl::TitleWasSet(NavigationEntry* entry) {
@@ -410,10 +352,6 @@ bool MediaSessionImpl::AddPlayer(MediaSessionPlayerObserver* observer,
     return AddAmbientPlayer(observer, player_id);
   }
 
-  observer->OnSetVolumeMultiplier(player_id, GetVolumeMultiplier());
-  if (audio_device_id_for_origin_)
-    observer->OnSetAudioSinkId(player_id, audio_device_id_for_origin_.value());
-
   AudioFocusType required_audio_focus_type;
   if (media_content_type == media::MediaContentType::kPersistent)
     required_audio_focus_type = AudioFocusType::kGain;
@@ -434,7 +372,6 @@ bool MediaSessionImpl::AddPlayer(MediaSessionPlayerObserver* observer,
       auto iter = normal_players_.find(key);
       if (iter == normal_players_.end()) {
         normal_players_.emplace(std::move(key), required_audio_focus_type);
-        NotifyPlayerOfAutoPictureInPictureInfo(observer, player_id);
       } else {
         iter->second = required_audio_focus_type;
       }
@@ -477,7 +414,6 @@ bool MediaSessionImpl::AddPlayer(MediaSessionPlayerObserver* observer,
   auto iter = normal_players_.find(key);
   if (iter == normal_players_.end()) {
     normal_players_.emplace(std::move(key), required_audio_focus_type);
-    NotifyPlayerOfAutoPictureInPictureInfo(observer, player_id);
   } else {
     iter->second = required_audio_focus_type;
   }
@@ -497,9 +433,6 @@ void MediaSessionImpl::RemovePlayer(MediaSessionPlayerObserver* observer,
   one_shot_players_.erase(identifier);
   ambient_players_.erase(identifier);
   hidden_players_.erase(identifier);
-
-  if (guarding_player_id_ && *guarding_player_id_ == identifier)
-    ResetDurationUpdateGuard();
 
   AbandonSystemAudioFocusIfNeeded();
   UpdateRoutedService();
@@ -521,9 +454,6 @@ void MediaSessionImpl::RemovePlayers(MediaSessionPlayerObserver* observer) {
   base::EraseIf(ambient_players_, [observer](const auto& player) {
     return player.observer == observer;
   });
-
-  if (guarding_player_id_ && guarding_player_id_->observer == observer)
-    ResetDurationUpdateGuard();
 
   AbandonSystemAudioFocusIfNeeded();
   UpdateRoutedService();
@@ -585,11 +515,6 @@ void MediaSessionImpl::RebuildAndNotifyMediaPositionChanged() {
   // If there was a position specified from Blink then we should use that.
   if (routed_service_ && routed_service_->position()) {
     position = routed_service_->position();
-
-    // We do not throttle updates from media session API because there's
-    // no effective way to disdinguish updates from single player or
-    // different players.
-    ResetDurationUpdateGuard();
   }
 
   // Notify the VideoPictureInPictureWindowControllerImpl regardless of whether
@@ -609,15 +534,6 @@ void MediaSessionImpl::RebuildAndNotifyMediaPositionChanged() {
   if (!position && normal_players_.size() == 1 && one_shot_players_.empty()) {
     auto& first = normal_players_.begin()->first;
     position = first.observer->GetPosition(first.player_id);
-
-    if (should_throttle_duration_update_) {
-      if (!guarding_player_id_ || *guarding_player_id_ != first) {
-        ResetDurationUpdateGuard();
-        guarding_player_id_ = first;
-      }
-
-      position = MaybeGuardDurationUpdate(position);
-    }
   }
 
   if (position == position_)
@@ -774,43 +690,6 @@ RenderFrameHost* MediaSessionImpl::GetRoutedFrame() {
   return ComputeFrameForRouting(/*ensure_service=*/false);
 }
 
-void MediaSessionImpl::StartDucking() {
-  should_unduck_on_focus_gained_ = false;
-  if (is_ducking_)
-    return;
-  is_ducking_ = true;
-  UpdateVolumeMultiplier();
-  RebuildAndNotifyMediaSessionInfoChanged();
-}
-
-void MediaSessionImpl::StopDucking() {
-  should_unduck_on_focus_gained_ = true;
-  if (!is_ducking_)
-    return;
-  is_ducking_ = false;
-  UpdateVolumeMultiplier();
-  RebuildAndNotifyMediaSessionInfoChanged();
-}
-
-void MediaSessionImpl::UpdateVolumeMultiplier() {
-  for (const auto& it : normal_players_) {
-    it.first.observer->OnSetVolumeMultiplier(it.first.player_id,
-                                             GetVolumeMultiplier());
-  }
-
-  for (const auto& it : one_shot_players_) {
-    it.observer->OnSetVolumeMultiplier(it.player_id, GetVolumeMultiplier());
-  }
-
-  for (const auto& it : ambient_players_) {
-    it.observer->OnSetVolumeMultiplier(it.player_id, GetVolumeMultiplier());
-  }
-}
-
-double MediaSessionImpl::GetVolumeMultiplier() const {
-  return is_ducking_ ? ducking_volume_multiplier_ : kUnduckedVolumeMultiplier;
-}
-
 bool MediaSessionImpl::IsActive() const {
   return audio_focus_state_ == State::ACTIVE;
 }
@@ -821,18 +700,6 @@ bool MediaSessionImpl::IsSuspended() const {
 
 bool MediaSessionImpl::HasOnlyOneShotPlayers() const {
   return !one_shot_players_.empty() && normal_players_.empty();
-}
-
-void MediaSessionImpl::SetDelegateForTests(
-    std::unique_ptr<AudioFocusDelegate> delegate) {
-  delegate_ = std::move(delegate);
-}
-
-void MediaSessionImpl::RemoveAllPlayersForTest() {
-  normal_players_.clear();
-  one_shot_players_.clear();
-  ambient_players_.clear();
-  AbandonSystemAudioFocusIfNeeded();
 }
 
 void MediaSessionImpl::OnImageDownloadComplete(
@@ -878,12 +745,6 @@ void MediaSessionImpl::OnImageDownloadComplete(
   std::move(callback).Run(bitmap);
 }
 
-void MediaSessionImpl::OnSystemAudioFocusRequested(bool result) {
-  if (result && should_unduck_on_focus_gained_) {
-    StopDucking();
-  }
-}
-
 void MediaSessionImpl::OnSuspendInternal(SuspendType suspend_type,
                                          State new_state) {
   DCHECK(new_state == State::SUSPENDED || new_state == State::INACTIVE);
@@ -925,14 +786,7 @@ MediaSessionImpl::MediaSessionImpl(WebContents* web_contents)
       WebContentsUserData<MediaSessionImpl>(*web_contents),
       audio_focus_state_(State::INACTIVE),
       desired_audio_focus_type_(AudioFocusType::kGainTransientMayDuck),
-      is_ducking_(false),
-      ducking_volume_multiplier_(kDefaultDuckingVolumeMultiplier),
       routed_service_(nullptr) {
-  if (web_contents && web_contents->GetPrimaryMainFrame() &&
-      web_contents->GetPrimaryMainFrame()->GetView()) {
-    focused_ = web_contents->GetPrimaryMainFrame()->GetView()->HasFocus();
-  }
-
   RebuildAndNotifyMetadataChanged();
 }
 
@@ -951,8 +805,6 @@ AudioFocusDelegate::AudioFocusResult MediaSessionImpl::RequestSystemAudioFocus(
   DCHECK_NE(media_session::mojom::AudioFocusType::kGainTransient,
             audio_focus_type);
 
-  should_unduck_on_focus_gained_ = true;
-
   AudioFocusDelegate::AudioFocusResult result =
       delegate_->RequestAudioFocus(audio_focus_type);
   desired_audio_focus_type_ = audio_focus_type;
@@ -960,12 +812,6 @@ AudioFocusDelegate::AudioFocusResult MediaSessionImpl::RequestSystemAudioFocus(
   bool success = result != AudioFocusDelegate::AudioFocusResult::kFailed;
   SetAudioFocusState(success ? State::ACTIVE : State::INACTIVE);
 
-  // If we are delayed then we should return now and wait for the response from
-  // the audio focus delegate.
-  if (result == AudioFocusDelegate::AudioFocusResult::kDelayed)
-    return result;
-
-  OnSystemAudioFocusRequested(success);
   return result;
 }
 
@@ -1008,10 +854,6 @@ MediaSessionImpl::GetMediaSessionInfoSync() {
       break;
   }
 
-  // The state should always be kDucked if we are ducked.
-  if (is_ducking_)
-    info->state = MediaSessionInfo::SessionState::kDucking;
-
 #if BUILDFLAG(IS_MAC)
   // If this is a webapp, and instanced media controls are on, mark this session
   // as a pwa session so that the browser sessions can stay isolated. This is
@@ -1024,10 +866,6 @@ MediaSessionImpl::GetMediaSessionInfoSync() {
 #else
   info->ignore_for_active_session = false;
 #endif  // BUILDFLAG(IS_MAC)
-
-  if (always_ignore_for_active_session_for_testing_) {
-    info->ignore_for_active_session = true;
-  }
 
   // The playback state should use |IsActive| to determine whether we are
   // playing or not. However, if there is a |routed_service_| which is playing
@@ -1042,20 +880,6 @@ MediaSessionImpl::GetMediaSessionInfoSync() {
   info->audio_video_states = GetMediaAudioVideoStates();
   info->is_controllable = IsControllable();
 
-  info->picture_in_picture_state =
-      web_contents()->HasPictureInPictureVideo() ||
-              web_contents()->HasPictureInPictureDocument()
-          ? media_session::mojom::MediaPictureInPictureState::
-                kInPictureInPicture
-          : media_session::mojom::MediaPictureInPictureState::
-                kNotInPictureInPicture;
-
-  auto shared_audio_device_id = GetSharedAudioOutputDeviceId();
-  // When the default audio device is in use, or this session's players are
-  // using different devices, the |audio_sink_id| attribute should remain unset.
-  if (shared_audio_device_id != media::AudioDeviceDescription::kDefaultDeviceId)
-    info->audio_sink_id = shared_audio_device_id;
-
   if (routed_service_) {
     info->microphone_state = routed_service_->microphone_state();
     info->camera_state = routed_service_->camera_state();
@@ -1064,22 +888,13 @@ MediaSessionImpl::GetMediaSessionInfoSync() {
     info->camera_state = media_session::mojom::CameraState::kUnknown;
   }
 
-  info->muted = is_muted_;
-
   MediaSessionClient* media_session_client = MediaSessionClient::Get();
   info->hide_metadata = media_session_client
                             ? media_session_client->ShouldHideMetadata(
                                   web_contents()->GetBrowserContext())
                             : false;
 
-  info->meets_visibility_threshold = HasSufficientlyVisibleVideo();
-
   return info;
-}
-
-void MediaSessionImpl::GetMediaSessionInfo(
-    GetMediaSessionInfoCallback callback) {
-  std::move(callback).Run(GetMediaSessionInfoSync());
 }
 
 void MediaSessionImpl::AddObserver(
@@ -1107,8 +922,6 @@ void MediaSessionImpl::FinishSystemAudioFocusRequest(
     AbandonSystemAudioFocusIfNeeded();
     return;
   }
-
-  OnSystemAudioFocusRequested(result);
 
   if (!result) {
     switch (audio_focus_type) {
@@ -1170,71 +983,6 @@ void MediaSessionImpl::SeekTo(base::TimeDelta seek_time) {
     it.first.observer->OnSeekTo(it.first.player_id, seek_time);
 }
 
-void MediaSessionImpl::ScrubTo(base::TimeDelta seek_time) {
-  // If the site has registered an action handler for seek to then we
-  // should pass it to the site and let them handle it.
-  if (ShouldRouteAction(media_session::mojom::MediaSessionAction::kSeekTo)) {
-    DidReceiveAction(media_session::mojom::MediaSessionAction::kSeekTo,
-                     blink::mojom::MediaSessionActionDetails::NewSeekTo(
-                         blink::mojom::MediaSessionSeekToDetails::New(
-                             seek_time, /*fast_seek=*/true)));
-    return;
-  }
-
-  for (const auto& it : normal_players_)
-    it.first.observer->OnSeekTo(it.first.player_id, seek_time);
-}
-
-void MediaSessionImpl::EnterPictureInPicture() {
-  if (ShouldRouteAction(
-          media_session::mojom::MediaSessionAction::kEnterPictureInPicture)) {
-    DidReceiveAction(
-        media_session::mojom::MediaSessionAction::kEnterPictureInPicture,
-        blink::mojom::MediaSessionActionDetails::NewEnterPictureInPicture(
-            blink::mojom::MediaSessionEnterPictureInPictureDetails::New(
-                blink::mojom::MediaSessionEnterPictureInPictureReason::
-                    kUserAction)));
-    return;
-  }
-
-  if (normal_players_.size() != 1u) {
-    // There should be one and only one player when we enter picture-in-picture.
-    return;
-  }
-
-  normal_players_.begin()->first.observer->OnEnterPictureInPicture(
-      normal_players_.begin()->first.player_id);
-}
-
-void MediaSessionImpl::ExitPictureInPicture() {
-  static_cast<WebContentsImpl*>(web_contents())->ExitPictureInPicture();
-}
-
-void MediaSessionImpl::EnterAutoPictureInPicture() {
-  if (!ShouldRouteAction(
-          media_session::mojom::MediaSessionAction::kEnterPictureInPicture)) {
-    return;
-  }
-
-  DidReceiveAction(
-      media_session::mojom::MediaSessionAction::kEnterPictureInPicture,
-      blink::mojom::MediaSessionActionDetails::NewEnterPictureInPicture(
-          blink::mojom::MediaSessionEnterPictureInPictureDetails::New(
-              blink::mojom::MediaSessionEnterPictureInPictureReason::
-                  kContentOccluded)));
-  ReportAutoPictureInPictureInfoChanged();
-}
-
-void MediaSessionImpl::SetAudioSinkId(const std::optional<std::string>& id) {
-  audio_device_id_for_origin_ = id;
-
-  for (const auto& it : normal_players_) {
-    it.first.observer->OnSetAudioSinkId(
-        it.first.player_id,
-        id.value_or(media::AudioDeviceDescription::kDefaultDeviceId));
-  }
-}
-
 void MediaSessionImpl::ToggleMicrophone() {
   DidReceiveAction(media_session::mojom::MediaSessionAction::kToggleMicrophone);
 }
@@ -1246,29 +994,6 @@ void MediaSessionImpl::ToggleCamera() {
 void MediaSessionImpl::HangUp() {
   DidReceiveAction(media_session::mojom::MediaSessionAction::kHangUp);
 }
-
-void MediaSessionImpl::Raise() {
-  content::WebContentsDelegate* delegate = web_contents()->GetDelegate();
-  if (!delegate)
-    return;
-
-  delegate->ActivateContents(web_contents());
-}
-
-void MediaSessionImpl::SetMute(bool mute) {
-  // The SetMute action should only be available when there is one normal
-  // player, though due to the asynchronous nature of mojo, we may no longer
-  // have 1 normal player. In that case, just return.
-  if (normal_players_.size() != 1u) {
-    return;
-  }
-  normal_players_.begin()->first.observer->OnSetMute(
-      normal_players_.begin()->first.player_id, mute);
-}
-
-// Reserved by the stable media_session.mojom interface. There is no
-// remoting command on the renderer-facing MediaPlayer interface.
-void MediaSessionImpl::RequestMediaRemoting() {}
 
 void MediaSessionImpl::GetMediaImageBitmap(
     const media_session::MediaImage& image,
@@ -1289,16 +1014,6 @@ void MediaSessionImpl::GetMediaImageBitmap(
         source_icon = true;
       }
       break;
-    }
-  }
-
-  // Or the `image` is in chapters.
-  if (!found) {
-    for (auto& chapter : metadata_.chapters) {
-      if (std::ranges::contains(chapter.artwork(), image)) {
-        found = true;
-        break;
-      }
     }
   }
 
@@ -1327,35 +1042,12 @@ void MediaSessionImpl::GetMediaImageBitmap(
                      minimum_size_px, desired_size_px, source_icon));
 }
 
-void MediaSessionImpl::ReportAutoPictureInPictureInfoChanged() {
-  ContentClient* content_client = GetContentClient();
-  const auto auto_picture_in_picture_info =
-      media::PictureInPictureEventsInfo::AutoPipInfo{
-          content_client->browser()->GetAutoPipInfo(*web_contents())};
-
-  if (last_auto_picture_in_picture_info_ == auto_picture_in_picture_info) {
-    return;
-  }
-
-  last_auto_picture_in_picture_info_ = auto_picture_in_picture_info;
-
-  ForAllPlayers(base::BindRepeating(
-      [](const media::PictureInPictureEventsInfo::AutoPipInfo&
-             auto_picture_in_picture_info,
-         const PlayerIdentifier& player) {
-        player.observer->OnAutoPictureInPictureInfoChanged(
-            player.player_id, auto_picture_in_picture_info);
-      },
-      auto_picture_in_picture_info));
-}
-
 void MediaSessionImpl::AbandonSystemAudioFocusIfNeeded() {
   if (audio_focus_state_ == State::INACTIVE || !normal_players_.empty() ||
       !one_shot_players_.empty() || !ambient_players_.empty()) {
     return;
   }
   delegate_->AbandonAudioFocus();
-  is_ducking_ = false;
 
   SetAudioFocusState(State::INACTIVE);
   RebuildAndNotifyMediaSessionInfoChanged();
@@ -1368,10 +1060,6 @@ void MediaSessionImpl::SetAudioFocusState(State audio_focus_state) {
 
   audio_focus_state_ = audio_focus_state;
   RebuildAndNotifyMediaSessionInfoChanged();
-}
-
-void MediaSessionImpl::FlushForTesting() {
-  observers_.FlushForTesting();
 }
 
 void MediaSessionImpl::RebuildAndNotifyMediaSessionInfoChanged() {
@@ -1409,7 +1097,6 @@ bool MediaSessionImpl::AddOneShotPlayer(MediaSessionPlayerObserver* observer,
   const PlayerIdentifier identifier(observer, player_id);
   if (!one_shot_players_.contains(identifier)) {
     one_shot_players_.insert(identifier);
-    NotifyPlayerOfAutoPictureInPictureInfo(observer, player_id);
   }
 
   UpdateRoutedService();
@@ -1421,9 +1108,6 @@ bool MediaSessionImpl::AddOneShotPlayer(MediaSessionPlayerObserver* observer,
 
 bool MediaSessionImpl::AddAmbientPlayer(MediaSessionPlayerObserver* observer,
                                         int player_id) {
-  // If we're currently ducking, ensure the new player is also ducked.
-  observer->OnSetVolumeMultiplier(player_id, GetVolumeMultiplier());
-
   // Request audio focus only if we're entirely inactive (i.e. don't request to
   // un-suspend for an ambient player).
   if (audio_focus_state_ == State::INACTIVE) {
@@ -1607,38 +1291,6 @@ RenderFrameHost* MediaSessionImpl::ComputeFrameForRouting(bool ensure_service) {
   return best_frame;
 }
 
-void MediaSessionImpl::OnMediaMutedStatusChanged(bool mute) {
-  is_muted_ = mute;
-  RebuildAndNotifyMediaSessionInfoChanged();
-}
-
-void MediaSessionImpl::OnPictureInPictureAvailabilityChanged() {
-  if (normal_players_.size() != 1)
-    return;
-
-  RebuildAndNotifyActionsChanged();
-}
-
-void MediaSessionImpl::OnAudioOutputSinkIdChanged() {
-  if (audio_device_id_for_origin_ &&
-      audio_device_id_for_origin_ != GetSharedAudioOutputDeviceId()) {
-    audio_device_id_for_origin_.reset();
-  }
-
-  RebuildAndNotifyMediaSessionInfoChanged();
-}
-
-void MediaSessionImpl::OnAudioOutputSinkChangingDisabled() {
-  RebuildAndNotifyMediaSessionInfoChanged();
-}
-
-void MediaSessionImpl::OnVideoVisibilityChanged() {
-  if (normal_players_.size() == 0) {
-    return;
-  }
-  RebuildAndNotifyMediaSessionInfoChanged();
-}
-
 bool MediaSessionImpl::ShouldRouteAction(
     media_session::mojom::MediaSessionAction action) const {
   return routed_service_ && routed_service_->actions().contains(action);
@@ -1689,33 +1341,9 @@ void MediaSessionImpl::RebuildAndNotifyActionsChanged() {
     // Support seeking as long as this isn't live media.
     if (!is_considered_live_) {
       actions.insert(media_session::mojom::MediaSessionAction::kSeekTo);
-      actions.insert(media_session::mojom::MediaSessionAction::kScrubTo);
       actions.insert(media_session::mojom::MediaSessionAction::kSeekForward);
       actions.insert(media_session::mojom::MediaSessionAction::kSeekBackward);
     }
-  }
-
-  // If the website has specified an action handler for 'enterpictureinpicture',
-  // then we should expose EnterAutoPictureInPicture as an available action.
-  if (actions.contains(
-          media_session::mojom::MediaSessionAction::kEnterPictureInPicture)) {
-    actions.insert(
-        media_session::mojom::MediaSessionAction::kEnterAutoPictureInPicture);
-    actions.insert(
-        media_session::mojom::MediaSessionAction::kExitPictureInPicture);
-  }
-
-  if (IsPictureInPictureAvailable()) {
-    actions.insert(
-        media_session::mojom::MediaSessionAction::kEnterPictureInPicture);
-    actions.insert(
-        media_session::mojom::MediaSessionAction::kExitPictureInPicture);
-  } else if (web_contents()->HasPictureInPictureVideo() ||
-             web_contents()->HasPictureInPictureDocument()) {
-    // If the media is already in the picture-in-picture state, we allow the
-    // player to exit it.
-    actions.insert(
-        media_session::mojom::MediaSessionAction::kExitPictureInPicture);
   }
 
   if (actions_ == actions)
@@ -1840,70 +1468,6 @@ void MediaSessionImpl::BuildMetadata(
   metadata.source_title = source_title;
 }
 
-bool MediaSessionImpl::IsPictureInPictureAvailable() const {
-  if (normal_players_.size() != 1)
-    return false;
-
-  auto& first = normal_players_.begin()->first;
-  return first.observer->IsPictureInPictureAvailable(first.player_id);
-}
-
-bool MediaSessionImpl::HasSufficientlyVisibleVideo() const {
-  for (const auto& player : normal_players_) {
-    if (player.first.observer->HasSufficientlyVisibleVideo(
-            player.first.player_id)) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-void MediaSessionImpl::GetVisibility(
-    GetVisibilityCallback get_visibility_callback) {
-  if (normal_players_.empty()) {
-    std::move(get_visibility_callback).Run(false);
-    return;
-  }
-
-  scoped_refptr<MediaPlayersCallbackAggregator> aggregator =
-      MakeRefCounted<MediaPlayersCallbackAggregator>(
-          std::move(get_visibility_callback));
-  for (const auto& player : normal_players_) {
-    if (player.first.observer->IsPaused(player.first.player_id)) {
-      continue;
-    }
-    player.first.observer->OnRequestVisibility(
-        player.first.player_id, aggregator->CreateVisibilityCallback());
-  }
-}
-
-std::string MediaSessionImpl::GetSharedAudioOutputDeviceId() const {
-  if (normal_players_.empty())
-    return media::AudioDeviceDescription::kDefaultDeviceId;
-
-  auto& first = normal_players_.begin()->first;
-  const auto& first_id = first.observer->GetAudioOutputSinkId(first.player_id);
-  if (std::ranges::all_of(normal_players_, [&first_id](const auto& player) {
-        return player.first.observer->GetAudioOutputSinkId(
-                   player.first.player_id) == first_id;
-      })) {
-    return first_id;
-  }
-
-  return media::AudioDeviceDescription::kDefaultDeviceId;
-}
-
-bool MediaSessionImpl::IsAudioOutputDeviceSwitchingSupported() const {
-  if (normal_players_.empty())
-    return false;
-
-  return std::ranges::all_of(normal_players_, [](const auto& player) {
-    return player.first.observer->SupportsAudioOutputDeviceSwitching(
-        player.first.player_id);
-  });
-}
-
 std::vector<MediaAudioVideoState> MediaSessionImpl::GetMediaAudioVideoStates() {
   RenderFrameHost* routed_rfh =
       routed_service_ ? routed_service_->GetRenderFrameHost() : nullptr;
@@ -1939,82 +1503,6 @@ void MediaSessionImpl::ForAllPlayers(
 
   for (const auto& player : one_shot_players_)
     callback.Run(player);
-}
-
-std::optional<media_session::MediaPosition>
-MediaSessionImpl::MaybeGuardDurationUpdate(
-    std::optional<media_session::MediaPosition> position) {
-  if (!position) {
-    // |position| should never go back to unset state once it's
-    // set. Therefore it's safe to return it here when it's unset.
-    DCHECK(!is_throttling_);
-    return position;
-  }
-
-  if (position_ && position_->duration() == position->duration())
-    return position;
-
-  if (duration_update_allowance_ == 0) {
-    is_throttling_ = true;
-    DCHECK(duration_update_allowance_timer_.IsRunning());
-
-    // Reset the timer so that we can keep the media as livestream
-    // until the time difference between two updates is greater
-    // than |kDurationUpdateAllowanceIncreaseInterval|.
-    duration_update_allowance_timer_.Reset();
-
-    return media_session::MediaPosition(
-        position->playback_rate(), base::TimeDelta::Max(),
-        position->GetPosition(), position->end_of_media());
-  }
-
-  --duration_update_allowance_;
-  DCHECK_GE(duration_update_allowance_, 0);
-  if (!duration_update_allowance_timer_.IsRunning()) {
-    duration_update_allowance_timer_.Start(
-        FROM_HERE, kDurationUpdateAllowanceIncreaseInterval, this,
-        &MediaSessionImpl::IncreaseDurationUpdateAllowance);
-  }
-
-  return position;
-}
-
-void MediaSessionImpl::IncreaseDurationUpdateAllowance() {
-  ++duration_update_allowance_;
-
-  if (duration_update_allowance_ == kDurationUpdateMaxAllowance)
-    duration_update_allowance_timer_.Stop();
-
-  if (is_throttling_) {
-    is_throttling_ = false;
-    RebuildAndNotifyMediaPositionChanged();
-  }
-}
-
-void MediaSessionImpl::ResetDurationUpdateGuard() {
-  duration_update_allowance_timer_.Stop();
-  duration_update_allowance_ = kDurationUpdateMaxAllowance;
-  is_throttling_ = false;
-  guarding_player_id_.reset();
-}
-
-void MediaSessionImpl::SetShouldThrottleDurationUpdateForTest(
-    bool should_throttle) {
-  should_throttle_duration_update_ = should_throttle;
-}
-
-void MediaSessionImpl::NotifyPlayerOfAutoPictureInPictureInfo(
-    MediaSessionPlayerObserver* observer,
-    int player_id) {
-  if (!last_auto_picture_in_picture_info_) {
-    return;
-  }
-  observer->OnAutoPictureInPictureInfoChanged(
-      player_id, *last_auto_picture_in_picture_info_);
-}
-
-bool MediaSessionImpl::HasImageCacheForTest(const GURL& image_url) const {
-  return GetPageData(web_contents()->GetPrimaryPage()).GetImageCache(image_url);
 }
 
 MediaSessionImpl::PageData::PageData(content::Page& page)

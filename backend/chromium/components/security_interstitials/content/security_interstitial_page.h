@@ -43,9 +43,6 @@ class SecurityInterstitialPage {
   // Called when the interstitial is committed.
   void OnInterstitialShown();
 
-  // Prevents creating the actual interstitial view for testing.
-  void DontCreateViewForTesting();
-
   // Returns the HTML for the error page.
   virtual std::string GetHTMLContents();
 
@@ -88,18 +85,11 @@ class SecurityInterstitialPage {
   void UpdateMetricsAfterSecurityInterstitial();
 
  private:
-  void SetUpMetrics();
-
   // The WebContents with which this interstitial page is
   // associated. Not available in ~SecurityInterstitialPage, since it
   // can be destroyed before this class is destroyed.
   base::WeakPtr<content::WebContents> web_contents_;
   const GURL request_url_;
-  // Whether the interstitial should create a view.
-  bool create_view_;
-
-  // Store some data about the initial state of extended reporting opt-in.
-  bool on_show_extended_reporting_pref_value_;
 
   // For subclasses that don't have their own ControllerClients yet.
   std::unique_ptr<SecurityInterstitialControllerClient> controller_;

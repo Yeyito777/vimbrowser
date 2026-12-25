@@ -85,12 +85,10 @@ ServiceWorkerContainerHostForClient::ServiceWorkerContainerHostForClient(
     mojo::PendingRemote<network::mojom::CrossOriginEmbedderPolicyReporter>
         coep_reporter,
     mojo::PendingRemote<network::mojom::DocumentIsolationPolicyReporter>
-        dip_reporter,
-    ukm::SourceId ukm_source_id)
+        dip_reporter)
     : service_worker_client_(std::move(service_worker_client)),
       container_(
           container_info->client_receiver.InitWithNewEndpointAndPassRemote()),
-      ukm_source_id_(std::move(ukm_source_id)),
       policy_container_policies_(policy_container_policies.Clone()),
       coep_reporter_(std::move(coep_reporter)),
       dip_reporter_(std::move(dip_reporter)) {

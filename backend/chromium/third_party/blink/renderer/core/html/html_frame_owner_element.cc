@@ -276,10 +276,17 @@ void HTMLFrameOwnerElement::SetContentFrame(Frame& frame) {
          !lazy_load_frame_observer_->IsLazyLoadPending());
 
   DCHECK_NE(content_frame_, &frame);
-  auto* resource_coordinator = RendererResourceCoordinator::Get();
-  if (content_frame_)
-    resource_coordinator->OnBeforeContentFrameDetached(*content_frame_, *this);
-  resource_coordinator->OnBeforeContentFrameAttached(frame, *this);
+  if (auto* parent = DynamicTo<LocalFrame>(frame.Tree().Parent());
+      parent && OwnerType() == FrameOwnerElementType::kIframe &&
+      frame.IsRemoteFrame()) {
+    if (auto* coordinator = RendererResourceCoordinator::Get()) {
+      coordinator->OnRemoteIframeAttached(
+          parent->GetLocalFrameToken(),
+          frame.GetFrameToken().GetAs<RemoteFrameToken>(),
+          FastGetAttribute(html_names::kIdAttr),
+          FastGetAttribute(html_names::kSrcAttr));
+    }
+  }
 
   content_frame_ = &frame;
 
@@ -312,9 +319,6 @@ void HTMLFrameOwnerElement::ClearContentFrame() {
   CancelPendingLazyLoad();
 
   DCHECK_EQ(content_frame_->Owner(), this);
-  RendererResourceCoordinator::Get()->OnBeforeContentFrameDetached(
-      *content_frame_, *this);
-
   content_frame_ = nullptr;
 
   for (ContainerNode* node = this; node; node = node->ParentOrShadowHostNode())

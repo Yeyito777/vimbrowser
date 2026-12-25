@@ -79,8 +79,6 @@ class ProfileImpl : public Profile {
   GetFederatedIdentityAutoReauthnPermissionContext() override;
   content::FederatedIdentityPermissionContextDelegate*
   GetFederatedIdentityPermissionContext() override;
-  std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>
-  TakeDefaultProtoDatabaseProvider() override;
 
   // Profile implementation:
   scoped_refptr<base::SequencedTaskRunner> GetIOTaskRunner() override;
@@ -117,7 +115,6 @@ class ProfileImpl : public Profile {
 
   bool IsNewProfile() const override;
 
-  void RecordPrimaryMainFrameNavigation() override {}
 
  protected:
   // Profile implementation.

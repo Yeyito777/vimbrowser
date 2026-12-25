@@ -82,19 +82,12 @@ void GetNominalDynamicSettings(const base::FilePath& partition_path,
                                QuotaDeviceInfoHelper* deviceInfoHelper,
                                OptionalQuotaSettingsCallback callback);
 
-COMPONENT_EXPORT(STORAGE_BROWSER)
-
 // Returns settings that provide given `per_storage_key_quota` and a total
 // poolsize of five times that.
 inline QuotaSettings GetHardCodedSettings(int64_t per_storage_key_quota) {
   return QuotaSettings(per_storage_key_quota * 5, per_storage_key_quota,
                        per_storage_key_quota, per_storage_key_quota);
 }
-
-COMPONENT_EXPORT(STORAGE_BROWSER)
-double GetIncognitoQuotaRatioLowerBound_ForTesting();
-COMPONENT_EXPORT(STORAGE_BROWSER)
-double GetIncognitoQuotaRatioUpperBound_ForTesting();
 
 // Returns object that can fetch actual total disk space; instance lives
 // as long as the process is a live.

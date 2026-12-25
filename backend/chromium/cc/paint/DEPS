@@ -18,7 +18,6 @@ specific_include_rules = {
     "+gpu/command_buffer",
   ],
   "paint_op_reader.cc": [
-    "+components/crash/core/common",
   ],
   "transfer_cache_fuzzer.cc": [
     "+components/viz/test",

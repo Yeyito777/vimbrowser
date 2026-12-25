@@ -36,13 +36,11 @@
 #include "content/public/browser/overlay_window.h"
 #include "content/public/browser/page_navigator.h"
 #include "content/public/browser/prefetch_service_delegate.h"
-#include "content/public/browser/process_selection_deferring_condition.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/url_loader_request_interceptor.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_view_delegate.h"
 #include "content/public/browser/webid/identity_request_dialog_controller.h"
-#include "content/public/common/alternative_error_page_override_info.mojom.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/url_utils.h"
 #include "media/audio/audio_manager.h"
@@ -56,8 +54,6 @@
 #include "sandbox/policy/features.h"
 #include "sandbox/policy/mojom/sandbox.mojom.h"
 #include "services/cert_verifier/public/mojom/cert_verifier_service_factory.mojom.h"
-#include "services/device/public/cpp/geolocation/location_provider.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
@@ -550,11 +546,6 @@ base::OnceClosure ContentBrowserClient::SelectClientCertificate(
   return base::OnceClosure();
 }
 
-std::unique_ptr<device::LocationProvider>
-ContentBrowserClient::OverrideSystemLocationProvider() {
-  return nullptr;
-}
-
 scoped_refptr<network::SharedURLLoaderFactory>
 ContentBrowserClient::GetSystemSharedURLLoaderFactory() {
   return nullptr;
@@ -657,12 +648,6 @@ void ContentBrowserClient::OpenURL(
 void ContentBrowserClient::CreateThrottlesForNavigation(
     NavigationThrottleRegistry& registry) {}
 
-std::vector<std::unique_ptr<ProcessSelectionDeferringCondition>>
-ContentBrowserClient::CreateProcessSelectionDeferringConditionsForNavigation(
-    NavigationHandle& navigation_handle) {
-  return std::vector<std::unique_ptr<ProcessSelectionDeferringCondition>>();
-}
-
 std::unique_ptr<NavigationUIData> ContentBrowserClient::GetNavigationUIData(
     NavigationHandle* navigation_handle) {
   return nullptr;
@@ -718,7 +703,6 @@ void ContentBrowserClient::WillCreateURLLoaderFactory(
     const url::Origin& request_initiator,
     const net::IsolationInfo& isolation_info,
     std::optional<int64_t> navigation_id,
-    ukm::SourceIdObj ukm_source_id,
     network::URLLoaderFactoryBuilder& factory_builder,
     mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>*
         header_client,
@@ -824,11 +808,6 @@ base::ScopedClosureRunner
 ContentBrowserClient::MaybeGetScopedPictureInPictureTucker(
     WebContents* web_contents) {
   return base::ScopedClosureRunner();
-}
-
-media::PictureInPictureEventsInfo::AutoPipInfo
-ContentBrowserClient::GetAutoPipInfo(const WebContents& web_contents) const {
-  return media::PictureInPictureEventsInfo::AutoPipInfo();
 }
 
 void ContentBrowserClient::RegisterRendererPreferenceWatcher(
@@ -989,8 +968,6 @@ bool ContentBrowserClient::IsJitDisabledForSite(BrowserContext* browser_context,
 
 bool ContentBrowserClient::AreV8OptimizationsEnabledForSite(
     BrowserContext* browser_context,
-    const std::optional<base::SafeRef<ProcessSelectionUserData>>&
-        process_selection_user_data,
     const GURL& site_url) {
   return true;
 }
@@ -1065,15 +1042,6 @@ bool ContentBrowserClient::IsFirstPartySetsEnabled() {
 
 bool ContentBrowserClient::WillProvidePublicFirstPartySets() {
   return false;
-}
-
-mojom::AlternativeErrorPageOverrideInfoPtr
-ContentBrowserClient::GetAlternativeErrorPageOverrideInfo(
-    const GURL& url,
-    content::RenderFrameHost* render_frame_host,
-    content::BrowserContext* browser_context,
-    int32_t error_code) {
-  return nullptr;
 }
 
 bool ContentBrowserClient::IsFileSystemURLNavigationAllowed(

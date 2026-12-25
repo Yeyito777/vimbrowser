@@ -7,7 +7,6 @@
 
 #include <string>
 
-#include "components/safe_browsing/buildflags.h"
 #include "url/gurl.h"
 
 namespace content {

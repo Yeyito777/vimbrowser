@@ -56,15 +56,6 @@ class ErrorInfo {
                                net::X509Certificate* cert,
                                const GURL& request_url);
 
-  // Populates the specified |errors| vector with the errors contained in
-  // |cert_status| for |cert|.  Returns the number of errors found.
-  // Callers only interested in the error count can pass NULL for |errors|.
-  static void GetErrorsForCertStatus(
-      const scoped_refptr<net::X509Certificate>& cert,
-      net::CertStatus cert_status,
-      const GURL& url,
-      std::vector<ErrorInfo>* errors);
-
   // A description of the error.
   const std::u16string& details() const { return details_; }
 

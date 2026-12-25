@@ -53,7 +53,9 @@
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
 #include "third_party/blink/renderer/core/html/document_name_collection.h"
 #include "third_party/blink/renderer/core/html/html_document.h"
+#include "third_party/blink/renderer/core/html/html_frame_owner_element.h"
 #include "third_party/blink/renderer/core/html/html_iframe_element.h"
+#include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/inspector/inspector_task_runner.h"
 #include "third_party/blink/renderer/core/inspector/main_thread_debugger.h"
 #include "third_party/blink/renderer/core/loader/frame_loader.h"
@@ -69,6 +71,7 @@
 #include "third_party/blink/renderer/platform/bindings/v8_private_property.h"
 #include "third_party/blink/renderer/platform/bindings/v8_set_return_value.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
+#include "third_party/blink/renderer/platform/instrumentation/resource_coordinator/renderer_resource_coordinator.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/weborigin/reporting_disposition.h"
@@ -265,6 +268,18 @@ void LocalWindowProxy::CreateContext() {
 #endif
 
   script_state_ = ScriptState::Create(context, world_, GetFrame()->DomWindow());
+
+  // Memory measurements name an iframe by its attributes. This is for a frame
+  // with a local parent, HTMLFrameOwnerElement does it for remote frames.
+  if (world_->IsMainWorld() && IsA<LocalFrame>(GetFrame()->Parent())) {
+    if (auto* coordinator = RendererResourceCoordinator::Get()) {
+      auto* owner = To<HTMLFrameOwnerElement>(GetFrame()->Owner());
+      coordinator->SetIframeAttributionData(
+          GetFrame()->GetLocalFrameToken(),
+          owner->FastGetAttribute(html_names::kIdAttr),
+          owner->FastGetAttribute(html_names::kSrcAttr));
+    }
+  }
 
   DCHECK(lifecycle_ == Lifecycle::kContextIsUninitialized ||
          lifecycle_ == Lifecycle::kGlobalObjectIsDetached);

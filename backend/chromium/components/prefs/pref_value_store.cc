@@ -124,10 +124,6 @@ bool PrefValueStore::PrefValueInManagedStore(const std::string& name) const {
   return PrefValueInStore(name, MANAGED_STORE);
 }
 
-bool PrefValueStore::PrefValueInSupervisedStore(const std::string& name) const {
-  return PrefValueInStore(name, SUPERVISED_USER_STORE);
-}
-
 bool PrefValueStore::PrefValueInUserStore(const std::string& name) const {
   return PrefValueInStore(name, USER_STORE);
 }
@@ -173,22 +169,6 @@ bool PrefValueStore::PrefValueInStore(
   // ignoring the output value.
   const base::Value* tmp_value = nullptr;
   return GetValueFromStore(name, store, &tmp_value);
-}
-
-bool PrefValueStore::PrefValueInStoreRange(
-    const std::string& name,
-    PrefValueStore::PrefStoreType first_checked_store,
-    PrefValueStore::PrefStoreType last_checked_store) const {
-  if (first_checked_store > last_checked_store) {
-    NOTREACHED();
-  }
-
-  for (size_t i = first_checked_store;
-       i <= static_cast<size_t>(last_checked_store); ++i) {
-    if (PrefValueInStore(name, static_cast<PrefStoreType>(i)))
-      return true;
-  }
-  return false;
 }
 
 bool PrefValueStore::GetValueFromStore(std::string_view name,

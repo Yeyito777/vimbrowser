@@ -68,9 +68,6 @@ class PermissionManager : public KeyedService,
   void OnEmbargoStarted(const GURL& origin,
                         ContentSettingsType content_setting) override;
 
-  PermissionContextBase* GetPermissionContextForTesting(
-      ContentSettingsType type);
-
   PermissionContextMap& PermissionContextsForTesting() {
     return permission_contexts_;
   }

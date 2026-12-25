@@ -126,7 +126,6 @@
 #include "net/http/http_request_headers.h"
 #include "net/http/http_response_headers.h"
 #include "net/http/http_util.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/not_implemented_url_loader_factory.h"
 #include "services/network/public/cpp/weak_wrapper_shared_url_loader_factory.h"
@@ -513,8 +512,6 @@ void FillNavigationParamsRequest(
       common_params.initiator_origin_trial_features.end()};
 
   navigation_params->was_discarded = commit_params.was_discarded;
-  navigation_params->document_ukm_source_id =
-      commit_params.document_ukm_source_id;
 
   navigation_params->prefetched_signed_exchanges = base::ToVector(
       commit_params.prefetched_signed_exchanges, [](const auto& exchange) {
@@ -2614,7 +2611,6 @@ void RenderFrameImpl::CommitFailedNavigation(
     const blink::DocumentToken& document_token,
     const base::UnguessableToken& devtools_navigation_token,
     blink::mojom::PolicyContainerPtr policy_container,
-    mojom::AlternativeErrorPageOverrideInfoPtr alternative_error_page_info,
     mojom::NavigationClient::CommitFailedNavigationCallback callback) {
   TRACE_EVENT1("navigation,benchmark,rail",
                "RenderFrameImpl::CommitFailedNavigation", "frame_token",
@@ -2645,9 +2641,6 @@ void RenderFrameImpl::CommitFailedNavigation(
   // code is explicitly replacing it with a new navigation commit request.
   // The check for |kWillCommit| in |~MHTMLBodyLoaderClient| covers this case.
   mhtml_body_loader_client_.reset();
-
-  GetContentClient()->SetActiveURL(
-      common_params->url, frame_->Top()->GetSecurityOrigin().ToString().Utf8());
 
   // TODO(lukasza): https://crbug.com/936696: No need to postpone setting the
   // |new_loader_factories| once we start swapping RenderFrame^H^H^H
@@ -2706,8 +2699,7 @@ void RenderFrameImpl::CommitFailedNavigation(
     DCHECK_NE(commit_params->http_response_code, -1);
     GetContentClient()->renderer()->PrepareErrorPageForHttpStatusError(
         this, error, navigation_params->http_method.Ascii(),
-        commit_params->http_response_code,
-        std::move(alternative_error_page_info), error_html_ptr);
+        commit_params->http_response_code, error_html_ptr);
   } else {
     if (error_page_content) {
       error_html = error_page_content.value();
@@ -2717,8 +2709,7 @@ void RenderFrameImpl::CommitFailedNavigation(
     // null above, PrepareErrorPage might have other side effects e.g. setting
     // some error-related states, so we should still call it.
     GetContentClient()->renderer()->PrepareErrorPage(
-        this, error, navigation_params->http_method.Ascii(),
-        std::move(alternative_error_page_info), error_html_ptr);
+        this, error, navigation_params->http_method.Ascii(), error_html_ptr);
   }
 
   // Make sure we never show errors in view source mode.
@@ -3204,7 +3195,6 @@ blink::WebLocalFrame* RenderFrameImpl::CreateChildFrame(
     const blink::WebFrameOwnerProperties& frame_owner_properties,
     blink::FrameOwnerElementType frame_owner_element_type,
     blink::WebPolicyContainerBindParams policy_container_bind_params,
-    ukm::SourceId document_ukm_source_id,
     FinishChildFrameCreationFn finish_creation) {
   // Tracing analysis uses this to find main frames when this value is
   // IPC::mojom::kRoutingIdNone, and build the frame tree otherwise.
@@ -3265,7 +3255,7 @@ blink::WebLocalFrame* RenderFrameImpl::CreateChildFrame(
       associated_interface_provider.InitWithNewEndpointAndPassReceiver(), scope,
       name.Utf8(), frame_unique_name, is_created_by_script, frame_policy,
       blink::mojom::FrameOwnerProperties::From(frame_owner_properties),
-      frame_owner_element_type, document_ukm_source_id);
+      frame_owner_element_type);
 
   // Create the RenderFrame and WebLocalFrame, linking the two.
   RenderFrameImpl* child_render_frame = RenderFrameImpl::Create(
@@ -4543,8 +4533,6 @@ void RenderFrameImpl::PrepareFrameForCommit(
     const GURL& url,
     const blink::mojom::CommitNavigationParams& commit_params) {
   is_requesting_navigation_ = false;
-  GetContentClient()->SetActiveURL(
-      url, frame_->Top()->GetSecurityOrigin().ToString().Utf8());
 
   GetWebView()->SetHistoryListFromNavigation(
       commit_params.current_history_list_index,

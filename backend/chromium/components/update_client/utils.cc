@@ -44,13 +44,7 @@
 #include "crypto/hash.h"
 #include "url/gurl.h"
 
-
 namespace update_client {
-
-const char kArchAmd64[] = "x86_64";
-const char kArchIntel[] = "x86";
-const char kArchArm64[] = "arm64";
-
 
 bool IsHttpServerError(int status_code) {
   return 500 <= status_code && status_code < 600;
@@ -147,13 +141,6 @@ void RemoveUnsecureUrls(std::vector<GURL>* urls) {
                 [](const GURL& url) { return !url.SchemeIsCryptographic(); });
 }
 
-CrxInstaller::Result InstallFunctionWrapper(
-    base::OnceCallback<bool()> callback) {
-  return CrxInstaller::Result(std::move(callback).Run()
-                                  ? InstallError::NONE
-                                  : InstallError::GENERIC_ERROR);
-}
-
 std::optional<base::DictValue> ReadManifest(const base::FilePath& unpack_path) {
   base::FilePath manifest =
       unpack_path.Append(FILE_PATH_LITERAL("manifest.json"));
@@ -195,7 +182,6 @@ bool CreateTempDirectory(const base::FilePath::StringType& prefix,
 bool CreateScopedTempDirectory(base::ScopedTempDir& dir) {
   return dir.CreateUniqueTempDir();
 }
-
 
 void CleanupDirectoriesOlderThan(const base::FilePath& dir,
                                  const base::FilePath::StringType& matcher,

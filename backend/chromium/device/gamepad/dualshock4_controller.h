@@ -32,11 +32,6 @@ class DEVICE_GAMEPAD_EXPORT Dualshock4Controller final
   // Returns true if |gamepad_id| matches a Dualshock4 gamepad.
   static bool IsDualshock4(GamepadId gamepad_id);
 
-  // Detects the transport in use (USB or Bluetooth) given the bcdVersion value
-  // reported by the device. Used on Windows where the platform HID API does not
-  // expose the transport type.
-  static GamepadBusType BusTypeFromVersionNumber(uint32_t version_number);
-
   // Extracts gamepad inputs from an input report and updates the gamepad state
   // in |pad|. |report_id| is first byte of the report, |report| contains the
   // remaining bytes. When |ignore_button_axis| is true, only the touch data

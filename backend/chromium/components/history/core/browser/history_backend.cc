@@ -53,7 +53,6 @@
 #include "components/url_formatter/url_formatter.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "sql/error_delegate_util.h"
-#include "sql/sqlite_result_code.h"
 #include "sql/sqlite_result_code_values.h"
 #include "sql/transaction.h"
 #include "third_party/skia/include/core/SkBitmap.h"
@@ -89,7 +88,6 @@ using favicon::IconMapping;
 namespace history {
 
 namespace {
-
 
 #if DCHECK_IS_ON()
 // Use to keep track of paths used to host HistoryBackends. This class
@@ -148,15 +146,6 @@ const int kCommitIntervalSeconds = 10;
 // The maximum number of items we'll allow in the redirect list before
 // deleting some.
 const int kMaxRedirectCount = 32;
-
-// An offset that corrects possible error in date/time arithmetic caused by
-// fluctuation of day length due to Daylight Saving Time (DST). For example,
-// given midnight M, its next midnight can be computed as (M + 24 hour
-// + offset).LocalMidnight(). In most modern DST systems, the DST shift is
-// typically 1 hour. However, a larger value of 4 is chosen here to
-// accommodate larger DST shifts that have been used historically and to
-// avoid other potential issues.
-constexpr int kDSTRoundingOffsetHours = 4;
 
 // When batch-deleting foreign visits (i.e. visits coming from other devices),
 // this specifies how many visits to delete in a single HistoryDBTask. This
@@ -225,12 +214,6 @@ std::u16string FormatUrlForRedirectComparison(const GURL& url) {
           url_formatter::kFormatUrlOmitUsernamePassword |
           url_formatter::kFormatUrlOmitTrivialSubdomains,
       base::UnescapeRule::NONE, nullptr, nullptr, nullptr);
-}
-
-base::Time MidnightNDaysLater(base::Time time, int days) {
-  return (time.LocalMidnight() + base::Days(days) +
-          base::Hours(kDSTRoundingOffsetHours))
-      .LocalMidnight();
 }
 
 QueuedHistoryDBTask::QueuedHistoryDBTask(
@@ -351,7 +334,6 @@ void HistoryBackend::Closing() {
   queued_history_db_tasks_.clear();
   posted_history_db_task_.Cancel();
 }
-
 
 void HistoryBackend::ClearCachedDataForContextID(ContextID context_id) {
   TRACE_EVENT0("browser", "HistoryBackend::ClearCachedDataForContextID");
@@ -1595,9 +1577,6 @@ void HistoryBackend::DatabaseErrorCallback(int error, sql::Statement* stmt) {
     task_runner_->PostTask(
         FROM_HERE, base::BindOnce(&HistoryBackend::KillHistoryDatabase, this));
   }
-
-  // Record UMA at the end because we want to use PREEMPTIVE_TRACING_MODE.
-  sql::UmaHistogramSqliteResult("History.DatabaseSqliteError", error);
 }
 
 void HistoryBackend::KillHistoryDatabase() {

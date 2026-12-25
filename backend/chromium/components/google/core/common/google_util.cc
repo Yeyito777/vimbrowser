@@ -172,41 +172,6 @@ GURL AppendGoogleLocaleParam(const GURL& url,
                                    GetGoogleLocale(application_locale));
 }
 
-std::string GetGoogleCountryCode(const GURL& google_homepage_url) {
-  std::string_view google_hostname = google_homepage_url.host();
-  // TODO(igorcov): This needs a fix for case when the host has a trailing dot,
-  // like "google.com./". https://crbug.com/720295.
-  const size_t last_dot = google_hostname.find_last_of('.');
-  if (last_dot == std::string::npos) {
-    return std::string();
-  }
-  std::string_view country_code = google_hostname.substr(last_dot + 1);
-  // Assume the com TLD implies the US.
-  if (country_code == "com") {
-    return "us";
-  }
-  // Google uses the Unicode Common Locale Data Repository (CLDR), and the CLDR
-  // code for the UK is "gb".
-  if (country_code == "uk") {
-    return "gb";
-  }
-  // Catalonia does not have a CLDR country code, since it's a region in Spain,
-  // so use Spain instead.
-  if (country_code == "cat") {
-    return "es";
-  }
-  return std::string(country_code);
-}
-
-GURL GetGoogleSearchURL(const GURL& google_homepage_url) {
-  // To transform the homepage URL into the corresponding search URL, add the
-  // "search" and the "q=" query string.
-  GURL::Replacements replacements;
-  replacements.SetPathStr("search");
-  replacements.SetQueryStr("q=");
-  return google_homepage_url.ReplaceComponents(replacements);
-}
-
 const GURL& CommandLineGoogleBaseURL() {
   // Unit tests may add command-line flags after the first call to this
   // function, so we don't simply initialize a static |base_url| directly and
@@ -226,25 +191,11 @@ const GURL& CommandLineGoogleBaseURL() {
   return *base_url;
 }
 
-bool StartsWithCommandLineGoogleBaseURL(const GURL& url) {
-  const GURL& base_url(CommandLineGoogleBaseURL());
-  return base_url.is_valid() &&
-         base::StartsWith(url.possibly_invalid_spec(), base_url.spec(),
-                          base::CompareCase::SENSITIVE);
-}
-
 bool IsGoogleDomainUrl(const GURL& url,
                        SubdomainPermission subdomain_permission,
                        PortPermission port_permission) {
   return IsValidURL(url, port_permission) &&
          IsCanonicalHostGoogleHostname(url.host(), subdomain_permission);
-}
-
-bool IsGoogleHostname(std::string_view host,
-                      SubdomainPermission subdomain_permission) {
-  url::CanonHostInfo host_info;
-  return IsCanonicalHostGoogleHostname(net::CanonicalizeHost(host, &host_info),
-                                       subdomain_permission);
 }
 
 bool IsGoogleHomePageUrl(const GURL& url) {
@@ -336,117 +287,6 @@ bool IsGoogleAssociatedDomainUrl(const GURL& url) {
   }
 
   return false;
-}
-
-const std::vector<std::string>& GetGoogleRegistrableDomains() {
-  static base::NoDestructor<std::vector<std::string>>
-      kGoogleRegisterableDomains([]() {
-        std::vector<std::string> domains;
-
-        std::vector<std::string> tlds{GOOGLE_TLD_LIST};
-        for (const std::string& tld : tlds) {
-          std::string domain = "google." + tld;
-
-          // The Google TLD list might contain domains that are not considered
-          // to be registrable domains by net::registry_controlled_domains.
-          if (GetDomainAndRegistry(domain,
-                                   net::registry_controlled_domains::
-                                       INCLUDE_PRIVATE_REGISTRIES) != domain) {
-            continue;
-          }
-
-          domains.push_back(domain);
-        }
-
-        return domains;
-      }());
-
-  return *kGoogleRegisterableDomains;
-}
-
-GURL AppendToAsyncQueryParam(const GURL& url,
-                             const std::string& key,
-                             const std::string& value) {
-  const std::string param_name = "async";
-  const std::string key_value = key + ":" + value;
-  bool replaced = false;
-  const std::string_view input = url.query();
-  url::Component cursor(0, input.size());
-  std::string output;
-  url::Component key_range, value_range;
-  while (url::ExtractQueryKeyValue(input, &cursor, &key_range, &value_range)) {
-    const std::string_view input_key =
-        input.substr(key_range.begin, key_range.len);
-    std::string key_value_pair(
-        input.substr(key_range.begin, value_range.end() - key_range.begin));
-    if (!replaced && input_key == param_name) {
-      // Check |replaced| as only the first match should be replaced.
-      replaced = true;
-      key_value_pair += "," + key_value;
-    }
-    if (!output.empty()) {
-      output += "&";
-    }
-
-    output += key_value_pair;
-  }
-  if (!replaced) {
-    if (!output.empty()) {
-      output += "&";
-    }
-
-    output += (param_name + "=" + key_value);
-  }
-  GURL::Replacements replacements;
-  replacements.SetQueryStr(output);
-  return url.ReplaceComponents(replacements);
-}
-
-GoogleSearchMode GoogleSearchModeFromUrl(const GURL& url) {
-  static_assert(GoogleSearchMode::kMaxValue == GoogleSearchMode::kFlights,
-                "This function should be updated if new values are added to "
-                "GoogleSearchMode");
-
-  std::string_view query_str = url.query();
-  url::Component query(0, static_cast<int>(url.query().length()));
-  url::Component key, value;
-  GoogleSearchMode mode = GoogleSearchMode::kUnspecified;
-  while (url::ExtractQueryKeyValue(query_str, &query, &key, &value)) {
-    std::string_view key_str = query_str.substr(key.begin, key.len);
-    if (key_str != "tbm") {
-      continue;
-    }
-    if (mode != GoogleSearchMode::kUnspecified) {
-      // There is more than one tbm parameter, which is not expected. Return
-      // kUnknown to signify the result can't be trusted.
-      return GoogleSearchMode::kUnknown;
-    }
-    std::string_view value_str = query_str.substr(value.begin, value.len);
-    if (value_str == "isch") {
-      mode = GoogleSearchMode::kImages;
-    } else if (value_str == "web") {
-      mode = GoogleSearchMode::kWeb;
-    } else if (value_str == "nws") {
-      mode = GoogleSearchMode::kNews;
-    } else if (value_str == "shop") {
-      mode = GoogleSearchMode::kShopping;
-    } else if (value_str == "vid") {
-      mode = GoogleSearchMode::kVideos;
-    } else if (value_str == "bks") {
-      mode = GoogleSearchMode::kBooks;
-    } else if (value_str == "flm") {
-      mode = GoogleSearchMode::kFlights;
-    } else if (value_str == "lcl") {
-      mode = GoogleSearchMode::kLocal;
-    } else {
-      mode = GoogleSearchMode::kUnknown;
-    }
-  }
-  if (mode == GoogleSearchMode::kUnspecified) {
-    // No tbm query parameter means this is the Web mode.
-    mode = GoogleSearchMode::kWeb;
-  }
-  return mode;
 }
 
 }  // namespace google_util

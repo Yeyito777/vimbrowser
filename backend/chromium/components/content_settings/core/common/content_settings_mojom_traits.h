@@ -119,16 +119,6 @@ struct StructTraits<content_settings::mojom::RuleMetaDataDataView,
     return r.lifetime_;
   }
 
-  static const content_settings::mojom::TpcdMetadataRuleSource&
-  tpcd_metadata_rule_source(const content_settings::RuleMetaData& r) {
-    return r.tpcd_metadata_rule_source_;
-  }
-
-  static const content_settings::mojom::TpcdMetadataCohort&
-  tpcd_metadata_cohort(const content_settings::RuleMetaData& r) {
-    return r.tpcd_metadata_cohort_;
-  }
-
   static bool decided_by_related_website_sets(
       const content_settings::RuleMetaData& r) {
     return r.decided_by_related_website_sets_;

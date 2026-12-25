@@ -33,8 +33,6 @@ class PrefStore;
 // be called on the UI thread.
 class COMPONENTS_PREFS_EXPORT PrefValueStore {
  public:
-  using PrefChangedCallback = base::RepeatingCallback<void(const std::string&)>;
-
   // PrefStores must be listed here in order from highest to lowest priority.
   //   MANAGED contains all managed preferences that are provided by
   //      mandatory policies (e.g. Windows Group Policy or cloud policy).
@@ -120,7 +118,6 @@ class COMPONENTS_PREFS_EXPORT PrefValueStore {
   // indicated pref store, even if that value is currently being overridden by
   // a higher-priority source.
   bool PrefValueInManagedStore(const std::string& name) const;
-  bool PrefValueInSupervisedStore(const std::string& name) const;
   bool PrefValueInUserStore(const std::string& name) const;
 
   // These methods return true if a preference with the given name is actually
@@ -185,14 +182,6 @@ class COMPONENTS_PREFS_EXPORT PrefValueStore {
   // registered with.
   bool PrefValueInStore(const std::string& name, PrefStoreType store) const;
 
-  // Returns true if a preference has an explicit value in any of the
-  // stores in the range specified by |first_checked_store| and
-  // |last_checked_store|, even if that value is currently being
-  // overridden by a higher-priority store.
-  bool PrefValueInStoreRange(const std::string& name,
-                             PrefStoreType first_checked_store,
-                             PrefStoreType last_checked_store) const;
-
   // Get a value from the specified |store|.
   bool GetValueFromStore(std::string_view name,
                          PrefStoreType store,
@@ -246,9 +235,6 @@ class COMPONENTS_PREFS_EXPORT PrefValueStore {
   // Used for generating notifications. This is a weak reference,
   // since the notifier is owned by the corresponding PrefService.
   raw_ptr<PrefNotifier> pref_notifier_;
-
-  // A mapping of preference names to their registered types.
-  PrefTypeMap pref_types_;
 
   // True if not all of the PrefStores were initialized successfully.
   bool initialization_failed_;

@@ -52,9 +52,6 @@ class PDFDocumentHelper
       content::RenderFrameHost* rfh,
       std::unique_ptr<PDFDocumentHelperClient> client);
 
-  static PDFDocumentHelper* MaybeGetForWebContents(
-      content::WebContents* contents);
-
   // content::RenderWidgetHostObserver:
   void RenderWidgetHostDestroyed(
       content::RenderWidgetHost* widget_host) override;
@@ -112,16 +109,6 @@ class PDFDocumentHelper
   void GetMostVisiblePageIndex(
       pdf::mojom::PdfListener::GetMostVisiblePageIndexCallback callback);
 
-  // Registers `callback` to be run when document load completes successfully.
-  // When the PDF is already loaded, `callback` is invoked immediately. Will not
-  // be invoked when the load fails. This is useful to wait for document
-  // metadata to be loaded, before calls to `GetPdfBytes()`, and `GetPageText()`
-  // should be made.
-  //
-  // This `callback` will run before
-  // `PDFDocumentHelperClient::OnDocumentLoadComplete()`.
-  void RegisterForDocumentLoadComplete(base::OnceClosure callback);
-
  private:
   friend class content::DocumentUserData<PDFDocumentHelper>;
 
@@ -152,9 +139,6 @@ class PDFDocumentHelper
   bool has_selection_ = false;
 
   bool is_document_load_complete_ = false;
-
-  // Callbacks to invoke when document load is completed.
-  std::vector<base::OnceClosure> document_load_complete_callbacks_;
 
   mojo::Remote<mojom::PdfListener> remote_pdf_client_;
 

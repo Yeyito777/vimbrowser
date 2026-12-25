@@ -39,7 +39,6 @@ class LocationProvider {
 
   // Gets the current best position estimate, or nullptr if no position estimate
   // has been received.
-  virtual const mojom::GeopositionResult* GetPosition() = 0;
 
   // Called everytime permission is granted to a page for using geolocation.
   // This may either be through explicit user action (e.g. responding to the

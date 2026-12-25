@@ -36,7 +36,6 @@
 #include "chrome/installer/util/initial_preferences_constants.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
-#include "components/startup_metric_utils/browser/startup_metric_utils.h"
 #include "google_apis/gaia/gaia_auth_util.h"
 #include "url/gurl.h"
 
@@ -75,25 +74,13 @@ bool GetFirstRunSentinelFilePath(base::FilePath* path) {
   return true;
 }
 
-// Create the first run sentinel file; returns the status of the operation.
-startup_metric_utils::FirstRunSentinelCreationResult CreateSentinel() {
+// Creates the first run sentinel file unless it exists.
+void CreateSentinel() {
   base::FilePath first_run_sentinel;
-  if (!GetFirstRunSentinelFilePath(&first_run_sentinel)) {
-    return startup_metric_utils::FirstRunSentinelCreationResult::
-        kFailedToGetPath;
+  if (GetFirstRunSentinelFilePath(&first_run_sentinel) &&
+      !base::PathExists(first_run_sentinel)) {
+    base::WriteFile(first_run_sentinel, "");
   }
-
-  if (base::PathExists(first_run_sentinel)) {
-    return startup_metric_utils::FirstRunSentinelCreationResult::
-        kFilePathExists;
-  }
-
-  if (!base::WriteFile(first_run_sentinel, "")) {
-    return startup_metric_utils::FirstRunSentinelCreationResult::
-        kFileSystemError;
-  }
-
-  return startup_metric_utils::FirstRunSentinelCreationResult::kSuccess;
 }
 
 // Reads the creation time of the first run sentinel file. If the first run
@@ -145,9 +132,7 @@ bool IsChromeFirstRun() {
 
 void CreateSentinelIfNeeded() {
   if (IsChromeFirstRun()) {
-    auto sentinel_creation_result = CreateSentinel();
-    startup_metric_utils::GetBrowser().RecordFirstRunSentinelCreation(
-        sentinel_creation_result);
+    CreateSentinel();
   }
 
   // Causes the first run sentinel creation time to be read and cached, while

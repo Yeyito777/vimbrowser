@@ -49,32 +49,12 @@ MemoryInstrumentation::~MemoryInstrumentation() {
   g_instance = nullptr;
 }
 
-void MemoryInstrumentation::RequestGlobalDump(
-    const std::vector<std::string>& allocator_dump_names,
-    RequestGlobalDumpCallback callback) {
-  CHECK(is_browser_process_);
-  coordinator_->RequestGlobalMemoryDump(
-      MemoryDumpType::kSummaryOnly, MemoryDumpLevelOfDetail::kBackground,
-      MemoryDumpDeterminism::kNone, allocator_dump_names,
-      base::BindOnce(&WrapGlobalMemoryDump, std::move(callback)));
-}
-
 void MemoryInstrumentation::RequestPrivateMemoryFootprint(
     base::ProcessId pid,
     RequestGlobalDumpCallback callback) {
   CHECK(is_browser_process_);
   coordinator_->RequestPrivateMemoryFootprint(
       pid, base::BindOnce(&WrapGlobalMemoryDump, std::move(callback)));
-}
-
-void MemoryInstrumentation::RequestGlobalDumpForPid(
-    base::ProcessId pid,
-    const std::vector<std::string>& allocator_dump_names,
-    RequestGlobalDumpCallback callback) {
-  CHECK(is_browser_process_);
-  coordinator_->RequestGlobalMemoryDumpForPid(
-      pid, allocator_dump_names,
-      base::BindOnce(&WrapGlobalMemoryDump, std::move(callback)));
 }
 
 void MemoryInstrumentation::RequestGlobalDumpAndAppendToTrace(

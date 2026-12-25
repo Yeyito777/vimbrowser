@@ -105,10 +105,6 @@ union ExecutionContextToken {
   SharedStorageWorkletToken shared_storage_worklet_token;
 };
 
-struct V8ContextToken {
-  mojo_base.mojom.UnguessableToken value;
-};
-
 struct ViewTransitionToken {
   mojo_base.mojom.UnguessableToken value;
 };

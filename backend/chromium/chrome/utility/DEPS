@@ -30,7 +30,6 @@ include_rules = [
   "+chromeos/components/mahi/public/mojom",
   "+chromeos/components/quick_answers/public",
   "+chromeos/services/tts",
-  "+components/crash/core/common/crash_keys.h",
   "+components/device_signals/core/common/mojom",
   "+components/heap_profiling/in_process/heap_profiler_controller.h",
   "+components/mirroring/mojom",

@@ -33,11 +33,6 @@ class COMPONENTS_PREFS_EXPORT OverlayUserPrefStore
   OverlayUserPrefStore(const OverlayUserPrefStore&) = delete;
   OverlayUserPrefStore& operator=(const OverlayUserPrefStore&) = delete;
 
-  // Returns true if a value has been set for the |key| in this
-  // OverlayUserPrefStore, i.e. if it potentially overrides a value
-  // from the |persistent_user_pref_store_|.
-  virtual bool IsSetInOverlay(std::string_view key) const;
-
   // Methods of PrefStore.
   void AddObserver(PrefStore::Observer* observer) override;
   void RemoveObserver(PrefStore::Observer* observer) override;

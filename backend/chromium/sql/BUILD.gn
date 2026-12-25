@@ -3,15 +3,6 @@
 # found in the LICENSE file.
 
 import("//testing/test.gni")
-import("//tools/metrics/generate_allowlist_from_histograms_file.gni")
-
-generate_allowlist_from_histograms_file("sql_name_variants") {
-  namespace = "sql_metrics"
-  input_xml_file = "//tools/metrics/histograms/metadata/sql/histograms.xml"
-  output_file = "sql_name_variants.h"
-  tag = "variant"
-  allow_list_name = "DatabaseTag"
-}
 
 component("sql") {
   sources = [
@@ -29,10 +20,6 @@ component("sql") {
     "meta_table.h",
     "recovery.cc",
     "recovery.h",
-    "sandboxed_vfs.cc",
-    "sandboxed_vfs.h",
-    "sandboxed_vfs_file.cc",
-    "sandboxed_vfs_file.h",
     "sql_memory_dump_provider.cc",
     "sql_memory_dump_provider.h",
     "sqlite_result_code.cc",
@@ -42,15 +29,9 @@ component("sql") {
     "statement.cc",
     "statement.h",
     "statement_id.h",
-    "streaming_blob_handle.cc",
-    "streaming_blob_handle.h",
     "transaction.cc",
     "transaction.h",
-    "vfs_wrapper.cc",
-    "vfs_wrapper.h",
   ]
-
-  #sources += get_target_outputs(":sql_name_variants")
 
   defines = [ "IS_SQL_IMPL" ]
 
@@ -59,10 +40,12 @@ component("sql") {
     "//third_party/sqlite",
   ]
 
-  public_deps = [ ":sql_name_variants" ]
-
-  # For vfs_wrapper.cc time-machine exclusions.
+  # The wrapper only keeps rollback journals out of Time Machine backups.
   if (is_mac) {
+    sources += [
+      "vfs_wrapper.cc",
+      "vfs_wrapper.h",
+    ]
     frameworks = [
       "CoreFoundation.framework",
       "CoreServices.framework",

@@ -26,8 +26,6 @@ class ChromeContentClient : public content::ContentClient {
   ChromeContentClient();
   ~ChromeContentClient() override;
 
-  void SetActiveURL(const GURL& url, std::string top_origin) override;
-  void SetGpuInfo(const gpu::GPUInfo& gpu_info) override;
   void AddContentDecryptionModules(
       std::vector<content::CdmInfo>* cdms,
       std::vector<media::CdmHostFilePath>* cdm_host_file_paths) override;

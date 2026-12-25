@@ -86,20 +86,6 @@ ProtocolHandlerRegistry::ProtocolHandlerRegistry(
       is_loading_(false),
       is_loaded_(false) {}
 
-bool ProtocolHandlerRegistry::SilentlyHandleRegisterHandlerRequest(
-    const ProtocolHandler& handler) {
-  if (handler.IsEmpty() || !CanSchemeBeOverridden(handler.protocol()))
-    return true;
-
-  if (!enabled() || IsRegistered(handler) || HasIgnoredEquivalent(handler))
-    return true;
-
-  if (AttemptReplace(handler))
-    return true;
-
-  return false;
-}
-
 void ProtocolHandlerRegistry::OnAcceptRegisterProtocolHandler(
     const ProtocolHandler& handler) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -110,67 +96,12 @@ void ProtocolHandlerRegistry::OnAcceptRegisterProtocolHandler(
   NotifyChanged();
 }
 
-void ProtocolHandlerRegistry::OnDenyRegisterProtocolHandler(
-    const ProtocolHandler& handler) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  RegisterProtocolHandler(handler, USER);
-  Save();
-  NotifyChanged();
-}
-
 void ProtocolHandlerRegistry::OnIgnoreRegisterProtocolHandler(
     const ProtocolHandler& handler) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   IgnoreProtocolHandler(handler, USER);
   Save();
   NotifyChanged();
-}
-
-static bool CanReplaceHandler(const ProtocolHandler& handler1,
-                              const ProtocolHandler& handler2) {
-  if (!handler1.IsSameOrigin(handler2)) {
-    return false;
-  }
-
-  // Extension handlers must not override WebAPI or PWAs registrations.
-  if (handler1.IsExtensionHandler()) {
-    return handler2.IsExtensionHandler();
-  }
-
-  return true;
-}
-
-bool ProtocolHandlerRegistry::AttemptReplace(const ProtocolHandler& handler) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  ProtocolHandler old_default = GetHandlerFor(handler.protocol());
-  bool make_new_handler_default = CanReplaceHandler(handler, old_default);
-  ProtocolHandlerList to_replace(GetReplacedHandlers(handler));
-  if (to_replace.empty())
-    return false;
-  for (const auto& replaced_handler : to_replace) {
-    RemoveHandler(replaced_handler);
-  }
-  if (make_new_handler_default) {
-    OnAcceptRegisterProtocolHandler(handler);
-  } else {
-    InsertHandler(handler);
-    NotifyChanged();
-  }
-  return true;
-}
-
-ProtocolHandlerRegistry::ProtocolHandlerList
-ProtocolHandlerRegistry::GetReplacedHandlers(
-    const ProtocolHandler& handler) const {
-  ProtocolHandlerList replaced_handlers;
-  const ProtocolHandlerList* handlers = GetHandlerList(handler.protocol());
-  if (handlers) {
-    std::ranges::copy_if(*handlers, std::back_inserter(replaced_handlers),
-                         [&](const ProtocolHandler& old_handler) {
-                           return CanReplaceHandler(handler, old_handler);
-                         });
-  }
-  return replaced_handlers;
 }
 
 void ProtocolHandlerRegistry::ClearDefault(const std::string& scheme) {
@@ -234,34 +165,6 @@ void ProtocolHandlerRegistry::InitProtocolSettings() {
   }
 }
 
-int ProtocolHandlerRegistry::GetHandlerIndex(std::string_view scheme) const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  const ProtocolHandler& candidate = GetHandlerFor(scheme);
-  if (candidate.IsEmpty())
-    return -1;
-  const ProtocolHandlerList* handlers = GetHandlerList(scheme);
-  if (!handlers)
-    return -1;
-
-  int i = 0;
-  for (const auto& handler : *handlers) {
-    if (handler == candidate)
-      return i;
-    i++;
-  }
-  return -1;
-}
-
-ProtocolHandlerRegistry::ProtocolHandlerList
-ProtocolHandlerRegistry::GetHandlersFor(std::string_view scheme) const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  auto p = protocol_handlers_.find(scheme);
-  if (p == protocol_handlers_.end()) {
-    return ProtocolHandlerList();
-  }
-  return p->second;
-}
-
 ProtocolHandlerRegistry::ProtocolHandlerList
 ProtocolHandlerRegistry::GetUserDefinedHandlers(base::Time begin,
                                                 base::Time end) const {
@@ -288,21 +191,6 @@ ProtocolHandlerRegistry::GetUserIgnoredHandlers(base::Time begin,
   return result;
 }
 
-ProtocolHandlerRegistry::ProtocolHandlerList
-ProtocolHandlerRegistry::GetExtensionProtocolHandlers(
-    std::optional<std::string> extension_id) {
-  ProtocolHandlerRegistry::ProtocolHandlerList result;
-  for (const auto& [protocol, handlers_list] : user_protocol_handlers_) {
-    std::ranges::copy_if(
-        handlers_list, std::back_inserter(result),
-        [&](const ProtocolHandler& handler) {
-          return handler.extension_id() &&
-                 (!extension_id || handler.extension_id() == extension_id);
-        });
-  }
-  return result;
-}
-
 void ProtocolHandlerRegistry::ClearUserDefinedHandlers(base::Time begin,
                                                        base::Time end,
                                                        bool save) {
@@ -311,20 +199,6 @@ void ProtocolHandlerRegistry::ClearUserDefinedHandlers(base::Time begin,
 
   for (const ProtocolHandler& handler : GetUserIgnoredHandlers(begin, end))
     RemoveIgnoredHandler(handler, save);
-}
-
-ProtocolHandlerRegistry::ProtocolHandlerList
-ProtocolHandlerRegistry::GetIgnoredHandlers() {
-  return ignored_protocol_handlers_;
-}
-
-void ProtocolHandlerRegistry::GetRegisteredProtocols(
-    std::vector<std::string>* output) const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  for (const auto& [protocol, handlers_list] : protocol_handlers_) {
-    if (!handlers_list.empty())
-      output->push_back(protocol);
-  }
 }
 
 bool ProtocolHandlerRegistry::CanSchemeBeOverridden(
@@ -350,47 +224,10 @@ bool ProtocolHandlerRegistry::IsRegistered(
   return std::ranges::contains(*handlers, handler);
 }
 
-bool ProtocolHandlerRegistry::IsRegisteredByUser(
-    const ProtocolHandler& handler) {
-  return HandlerExists(handler, &user_protocol_handlers_);
-}
-
-bool ProtocolHandlerRegistry::HasPolicyRegisteredHandler(
-    std::string_view scheme) {
-  return (policy_protocol_handlers_.find(scheme) !=
-          policy_protocol_handlers_.end());
-}
-
 bool ProtocolHandlerRegistry::IsIgnored(const ProtocolHandler& handler) const {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   for (const auto& ignored_handler : ignored_protocol_handlers_) {
     if (ignored_handler == handler) {
-      return true;
-    }
-  }
-  return false;
-}
-
-bool ProtocolHandlerRegistry::HasRegisteredEquivalent(
-    const ProtocolHandler& handler) const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  const ProtocolHandlerList* handlers = GetHandlerList(handler.protocol());
-  if (!handlers) {
-    return false;
-  }
-  for (const auto& registered_handler : *handlers) {
-    if (handler.IsEquivalent(registered_handler)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-bool ProtocolHandlerRegistry::HasIgnoredEquivalent(
-    const ProtocolHandler& handler) const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  for (const auto& ignored_handler : ignored_protocol_handlers_) {
-    if (handler.IsEquivalent(ignored_handler)) {
       return true;
     }
   }
@@ -420,24 +257,6 @@ void ProtocolHandlerRegistry::RemoveIgnoredHandler(
 bool ProtocolHandlerRegistry::IsHandledProtocol(std::string_view scheme) const {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   return enabled_ && !GetHandlerFor(scheme).IsEmpty();
-}
-
-void ProtocolHandlerRegistry::ConfirmProtocolHandler(std::string_view scheme,
-                                                     bool save) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  ProtocolHandler handler = GetHandlerFor(scheme);
-  CHECK(handler.IsValid());
-  if (handler.is_confirmed()) {
-    return;
-  }
-  RemoveHandler(handler);
-  handler.Confirm();
-  RegisterProtocolHandler(handler, USER);
-  SetDefault(handler);
-  if (save) {
-    Save();
-  }
-  NotifyChanged();
 }
 
 bool ProtocolHandlerRegistry::IsProtocolHandlerConfirmed(
@@ -484,13 +303,6 @@ void ProtocolHandlerRegistry::RemoveHandler(const ProtocolHandler& handler,
   }
   if (erase_success)
     NotifyChanged();
-}
-
-void ProtocolHandlerRegistry::RemoveDefaultHandler(std::string_view scheme) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  ProtocolHandler current_default = GetHandlerFor(scheme);
-  if (!current_default.IsEmpty())
-    RemoveHandler(current_default);
 }
 
 const ProtocolHandler& ProtocolHandlerRegistry::GetHandlerFor(

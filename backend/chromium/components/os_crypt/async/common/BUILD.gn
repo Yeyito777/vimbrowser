@@ -59,7 +59,6 @@ component("common") {
 
   deps = [
     ":crypto_lib",
-    "//components/os_crypt/sync",
     "//crypto",
   ]
 

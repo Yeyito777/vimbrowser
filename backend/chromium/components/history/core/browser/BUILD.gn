@@ -64,7 +64,6 @@ static_library("browser") {
     "//base",
     "//base:i18n",
     "//build:ios_buildflags",
-    "//components/crash/core/common:crash_key",
     "//components/database_utils",
     "//components/favicon/core:database",
     "//components/favicon_base",

@@ -208,13 +208,6 @@ void PrefHashFilter::ClearResetTime(PrefService* user_prefs) {
   user_prefs->ClearPref(user_prefs::kPreferenceResetTime);
 }
 
-// static
-void PrefHashFilter::SetResetTimeForTesting(PrefService* user_prefs,
-                                            base::Time time) {
-  user_prefs->SetString(user_prefs::kPreferenceResetTime,
-                        base::NumberToString(time.ToInternalValue()));
-}
-
 void PrefHashFilter::Initialize(base::DictValue& pref_store_contents) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DictionaryHashStoreContents dictionary_contents(pref_store_contents);
@@ -612,12 +605,6 @@ PrefFilter::OnWriteCallbackPair PrefHashFilter::GetOnWriteSynchronousCallbacks(
                      std::move(changed_paths_macs)));
 }
 
-void PrefHashFilter::SetOnDeferredRevalidationCompleteForTesting(
-    base::OnceClosure callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  on_deferred_revalidation_complete_for_testing_ = std::move(callback);
-}
-
 void PrefHashFilter::MaybeRecordTrackedPreferenceResetCount(
     const base::DictValue& pref_store_contents) {
   if (reset_metric_recorded_) {
@@ -628,10 +615,4 @@ void PrefHashFilter::MaybeRecordTrackedPreferenceResetCount(
   UMA_HISTOGRAM_COUNTS_100("Settings.TrackedPreferenceResets.Count",
                            reset_list ? reset_list->size() : 0);
   reset_metric_recorded_ = true;
-}
-
-// static
-void PrefHashFilter::SetDeprecatedPrefsForTesting(
-    const std::vector<const char*>& deprecated_prefs) {
-  *GetDeprecatedPrefs() = deprecated_prefs;
 }

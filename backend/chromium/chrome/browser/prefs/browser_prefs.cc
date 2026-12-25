@@ -64,11 +64,9 @@
 #include "components/enterprise/buildflags/buildflags.h"
 #include "components/language/core/browser/language_prefs.h"
 #include "components/lookalikes/core/lookalike_url_util.h"
-#include "components/metrics/cloned_install_detector.h"
 #include "components/network_time/network_time_tracker.h"
 #include "components/ntp_tiles/enterprise/enterprise_shortcuts_store.h"
 #include "components/ntp_tiles/pref_names.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "components/omnibox/browser/omnibox_pref_names.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
@@ -80,24 +78,20 @@
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 #include "components/proxy_config/pref_proxy_config_tracker_impl.h"
-#include "components/safe_browsing/buildflags.h"
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 #include "components/saved_tab_groups/public/pref_names.h"
 #include "components/search_engines/default_search_manager.h"
 #include "components/security_interstitials/content/insecure_form_blocking_page.h"
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
 #include "components/sessions/core/session_id_generator.h"
-#include "components/send_tab_to_self/pref_names.h"
 #include "components/sharing_message/pref_names.h"
 #include "components/signin/public/base/signin_pref_names.h"
 #include "components/site_engagement/content/site_engagement_service.h"
 #include "components/supervised_user/core/browser/supervised_user_preferences.h"
 #include "components/supervised_user/core/common/pref_names.h"
 #include "components/sync/service/sync_prefs.h"
-#include "components/tpcd/metadata/browser/prefs.h"
 #include "components/unified_consent/pref_names.h"
 #include "components/update_client/update_client.h"
-#include "components/variations/service/country_codes.h"
 #include "components/webui/chrome_urls/pref_names.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/common/buildflags.h"
@@ -130,7 +124,6 @@
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 #include "chrome/browser/enterprise/platform_auth/platform_auth_policy_observer.h"
-#include "components/os_crypt/sync/os_crypt.h"  // nogncheck
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
@@ -654,16 +647,6 @@ void RegisterProfilePrefsForMigration(
 
 }  // namespace
 
-std::string GetCountry() {
-  if (!g_browser_process || !g_browser_process->country_codes()) {
-    // This should only happen in tests. Ideally this would be guarded by
-    // CHECK_IS_TEST, but that is not set on Android, so no specific guard.
-    return std::string();
-  }
-  return std::string(
-      g_browser_process->country_codes()->permanent);
-}
-
 void RegisterLocalState(PrefRegistrySimple* registry) {
   // Call outs to individual subsystems that register Local State (browser-wide)
   // prefs en masse. See RegisterProfilePrefs for per-profile prefs. Please
@@ -672,7 +655,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   BrowserProcessImpl::RegisterPrefs(registry);
   ChromeContentBrowserClient::RegisterLocalStatePrefs(registry);
   chrome_urls::RegisterPrefs(registry);
-  metrics::ClonedInstallDetector::RegisterPrefs(registry);
   enterprise_util::RegisterLocalStatePrefs(registry);
   component_updater::RegisterPrefs(registry);
   embedder_support::OriginTrialPrefs::RegisterPrefs(registry);
@@ -688,9 +670,7 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   sessions::SessionIdGenerator::RegisterPrefs(registry);
   SSLConfigServiceManager::RegisterPrefs(registry);
   SystemNetworkContextManager::RegisterPrefs(registry);
-  tpcd::metadata::RegisterLocalStatePrefs(registry);
   update_client::RegisterPrefs(registry);
-  variations::CountryCodes::RegisterPrefs(registry);
 
   // Individual preferences. If you have multiple preferences that should
   // clearly be grouped together, please group them together into a helper
@@ -777,7 +757,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   MediaEngagementService::RegisterProfilePrefs(registry);
   MediaStorageIdSalt::RegisterProfilePrefs(registry);
   PageColorsController::RegisterProfilePrefs(registry);
-  performance_manager::user_tuning::prefs::RegisterProfilePrefs(registry);
   PermissionBubbleMediaAccessHandler::RegisterProfilePrefs(registry);
   PlatformNotificationServiceImpl::RegisterProfilePrefs(registry);
   policy::URLBlocklistManager::RegisterProfilePrefs(registry);

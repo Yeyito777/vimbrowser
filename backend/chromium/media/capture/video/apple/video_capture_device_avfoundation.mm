@@ -25,12 +25,10 @@
 #include "base/memory/raw_ptr.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/strings/string_util.h"
-#include "base/strings/stringprintf.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #import "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
-#include "components/crash/core/common/crash_key.h"
 #include "media/base/mac/color_space_util_mac.h"
 #include "media/base/timestamp_constants.h"
 #include "media/base/video_types.h"
@@ -834,11 +832,6 @@ AVCaptureDeviceFormat* FindBestCaptureFormat(
   for (size_t plane = 0; plane < pixelBufferHeights.size(); ++plane) {
     if (pixelBufferHeights[plane] != packedHeights[plane] &&
         !_hasDumpedForFrameSizeMismatch) {
-      static crash_reporter::CrashKeyString<64> planeInfoKey(
-          "core-video-plane-info");
-      planeInfoKey.Set(
-          base::StringPrintf("plane:%zu cv_height:%zu packed_height:%zu", plane,
-                             pixelBufferHeights[plane], packedHeights[plane]));
       base::debug::DumpWithoutCrashing();
       _hasDumpedForFrameSizeMismatch = true;
     }

@@ -31,7 +31,6 @@
 #include "media/base/encryption_scheme.h"
 #include "media/base/media_player_logging_id.h"
 #include "media/base/media_tracks.h"
-#include "media/base/picture_in_picture_events_info.h"
 #include "media/base/pipeline_impl.h"
 #include "media/base/renderer_factory.h"
 #include "media/filters/demuxer_manager.h"
@@ -207,7 +206,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   uint64_t AudioDecodedByteCount() const override;
   uint64_t VideoDecodedByteCount() const override;
 
-  void SetVolumeMultiplier(double multiplier) override;
   void SuspendForFrameClosed() override;
 
   void SetShouldPauseWhenFrameIsHidden(
@@ -258,10 +256,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   base::WeakPtr<WebMediaPlayer> AsWeakPtr() override;
   void RegisterFrameSinkHierarchy() override;
   void UnregisterFrameSinkHierarchy() override;
-
-  void RecordAutoPictureInPictureInfo(
-      const media::PictureInPictureEventsInfo::AutoPipInfo&
-          auto_picture_in_picture_info) override;
 
   bool IsBackgroundMediaSuspendEnabled() const {
     return is_background_suspend_enabled_;
@@ -729,12 +723,8 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // |video_decode_stats_reporter_|.
   std::optional<media::CdmConfig> cdm_config_;
 
-  // The last volume received by setVolume() and the last volume multiplier from
-  // SetVolumeMultiplier().  The multiplier is typical 1.0, but may be less
-  // if the WebMediaPlayerDelegate has requested a volume reduction (ducking)
-  // for a transient sound.  Playout volume is derived by volume * multiplier.
+  // The last volume received by SetVolume().
   double volume_ = 1.0;
-  double volume_multiplier_ = 1.0;
 
   std::unique_ptr<media::RendererFactory> renderer_factory_;
 

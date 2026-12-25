@@ -46,7 +46,6 @@
 #include "content/public/common/content_features.h"
 #include "net/base/isolation_info.h"
 #include "net/cookies/site_for_cookies.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/cross_origin_embedder_policy.h"
 #include "services/network/public/cpp/document_isolation_policy.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
@@ -173,8 +172,6 @@ SharedWorkerHost::SharedWorkerHost(
       code_cache_host_receivers_(GetProcessHost()
                                      ->GetStoragePartition()
                                      ->GetGeneratedCodeCacheContext()),
-      ukm_source_id_(ukm::ConvertToSourceId(ukm::AssignNewSourceId(),
-                                            ukm::SourceIdType::WORKER_ID)),
       reporting_source_(base::UnguessableToken::Create()),
       creator_policy_container_host_(std::move(creator_policy_container_host)) {
   DCHECK(GetProcessHost());
@@ -417,10 +414,8 @@ void SharedWorkerHost::Start(
     std::tie(container_info, controller) =
         service_worker_handle_->scoped_service_worker_client()
             ->CommitResponseAndRelease(
-                /*rfh_id=*/std::nullopt,
-                PolicyContainerPolicies(),
-                std::move(coep_reporter), std::move(dip_reporter),
-                ukm_source_id());
+                /*rfh_id=*/std::nullopt, PolicyContainerPolicies(),
+                std::move(coep_reporter), std::move(dip_reporter));
   }
 
   mojo::PendingReceiver<blink::mojom::ReportingObserver>
@@ -466,7 +461,7 @@ void SharedWorkerHost::Start(
       std::move(result.subresource_loader_factories), std::move(controller),
       policy_container_host->CreatePolicyContainerForBlink(),
       receiver_.BindNewPipeAndPassRemote(), std::move(worker_receiver_),
-      std::move(browser_interface_broker), ukm_source_id_,
+      std::move(browser_interface_broker),
       instance_.DoesRequireCrossSiteRequestForCookies(),
       std::move(coep_reporting_observer), std::move(dip_reporting_observer),
       cross_origin_isolated);
@@ -503,8 +498,7 @@ SharedWorkerHost::CreateNetworkFactoryForSubresources(
       url_loader_factory::ContentClientParams(
           GetProcessHost()->GetBrowserContext(),
           /*frame=*/nullptr, GetProcessHost()->GetDeprecatedID(), origin,
-          GetStorageKey().ToPartialNetIsolationInfo(),
-          ukm::SourceIdObj::FromInt64(ukm_source_id_), bypass_redirect_checks),
+          GetStorageKey().ToPartialNetIsolationInfo(), bypass_redirect_checks),
       devtools_instrumentation::WillCreateURLLoaderFactoryParams::
           ForSharedWorker(this));
 }
@@ -714,15 +708,6 @@ void SharedWorkerHost::CreateBlobUrlStoreProvider(
   storage_partition_impl->GetBlobUrlRegistry()->AddReceiver(
       GetStorageKey(), instance().renderer_origin(),
       GetProcessHost()->GetDeprecatedID(), std::move(receiver),
-      /*context_type_for_debugging=*/"Shared Worker",
-      base::BindRepeating(
-          [](base::WeakPtr<SharedWorkerHost> host) -> std::string {
-            if (!host) {
-              return "destroyed SharedWorkerHost";
-            }
-            return host->GetStorageKey().GetDebugString();
-          },
-          weak_factory_.GetWeakPtr()),
       // Storage access can only be granted to dedicated workers.
       base::BindRepeating([]() -> bool { return false; }),
       !(GetContentClient()->browser()->IsBlobUrlPartitioningEnabled(

@@ -37,7 +37,6 @@
 #include "content/browser/renderer_host/navigation_policy_container_builder.h"
 #include "content/browser/renderer_host/navigation_throttle_registry_impl.h"
 #include "content/browser/renderer_host/navigation_type.h"
-#include "content/browser/renderer_host/process_selection_deferring_condition_runner.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 #include "content/browser/renderer_host/scoped_view_transition_resources.h"
 #include "content/browser/security/coop/cross_origin_opener_policy_status.h"
@@ -52,7 +51,6 @@
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/navigation_throttle.h"
 #include "content/public/browser/preloading_trigger_type.h"
-#include "content/public/browser/process_selection_user_data.h"
 #include "content/public/browser/render_process_host_observer.h"
 #include "content/public/browser/weak_document_ptr.h"
 #include "content/public/browser/web_ui_controller.h"
@@ -65,7 +63,6 @@
 #include "net/base/isolation_info.h"
 #include "net/dns/public/resolve_error_info.h"
 #include "net/http/http_connection_info.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/content_security_policy/csp_context.h"
 #include "services/network/public/mojom/blocked_by_response_reason.mojom-shared.h"
 #include "services/network/public/mojom/content_security_policy.mojom.h"
@@ -328,7 +325,6 @@ class CONTENT_EXPORT NavigationRequest
 
   // NavigationHandle implementation:
   int64_t GetNavigationId() const override;
-  ukm::SourceId GetNextPageUkmSourceId() override;
   const GURL& GetURL() override;
   SiteInstanceImpl* GetStartingSiteInstance() override;
   SiteInstanceImpl* GetSourceSiteInstance() override;
@@ -397,7 +393,6 @@ class CONTENT_EXPORT NavigationRequest
   const std::optional<url::Origin>& GetInitiatorOrigin() override;
   const std::optional<GURL>& GetInitiatorBaseUrl() override;
   const std::vector<std::string>& GetDnsAliases() override;
-  ProcessSelectionUserData& GetProcessSelectionUserData() override;
   NavigationEntry* GetNavigationEntry() const override;
   int GetNavigationEntryOffset() const override;
   void RegisterSubresourceOverride(
@@ -742,13 +737,6 @@ class CONTENT_EXPORT NavigationRequest
   std::unique_ptr<CrossOriginEmbedderPolicyReporter> TakeCoepReporter();
   std::unique_ptr<DocumentIsolationPolicyReporter> TakeDipReporter();
 
-  // Returns UKM SourceId for the page we are navigating away from.
-  // Equal to GetRenderFrameHost()->GetPageUkmSourceId() for subframe
-  // and same-document navigations and to
-  // RenderFrameHost::FromID(GetPreviousRenderFrameHostId())
-  //     ->GetPageUkmSourceId() for main-frame cross-document navigations.
-  ukm::SourceId GetPreviousPageUkmSourceId();
-
   void OnServiceWorkerAccessed(const GURL& scope,
                                AllowServiceWorkerResult allowed);
 
@@ -783,10 +771,7 @@ class CONTENT_EXPORT NavigationRequest
   url::Origin GetTentativeOriginAtRequestTime();
 
   // Returns the current url from GetURL() packaged with other state required to
-  // properly determine SiteInstances and process allocation. The returned
-  // UrlInfo must not outlive this NavigationRequest because it contains a
-  // reference to ProcessSelectionUserData, which is owned by this
-  // NavigationRequest.
+  // properly determine SiteInstances and process allocation.
   UrlInfo GetUrlInfo();
 
   bool is_overriding_user_agent() const {
@@ -2259,17 +2244,6 @@ class CONTENT_EXPORT NavigationRequest
   // OnCommitDeferringConditionChecksComplete, once all checks passed.
   std::unique_ptr<CommitDeferringConditionRunner> commit_deferrer_;
 
-  // A navigation gets assigned to a renderer process at two points during a
-  // navigation. However we may not have all of the process selection criteria
-  // resolved before the final selection is made. This
-  // `ProcessSelectionDeferringConditionRunner` lets us start checks early,
-  // restart checks on redirects, and provides an interface to finalize results
-  // after the response is received but before the final process selection is
-  // made. If the results are not ready at that time, the navigation is deferred
-  // until all conditions are resolved.
-  std::unique_ptr<ProcessSelectionDeferringConditionRunner>
-      process_selection_deferrer_;
-
   // Indicates whether the navigation changed which NavigationEntry is current.
   bool subframe_entry_committed_ = false;
 
@@ -2506,9 +2480,6 @@ class CONTENT_EXPORT NavigationRequest
 #if DCHECK_IS_ON()
   bool is_safe_to_delete_ = true;
 #endif
-
-  // UKM source associated with the page we are navigated away from.
-  const ukm::SourceId previous_page_ukm_source_id_;
 
   // If true, changes to the user-agent override require a reload. If false, a
   // reload is not necessary.
@@ -2799,10 +2770,6 @@ class CONTENT_EXPORT NavigationRequest
   // instantiated.
   blink::mojom::ConfidenceLevel confidence_level_ =
       blink::mojom::ConfidenceLevel::kHigh;
-
-  // A container for embedder-specific data that needs to be available during
-  // the renderer process selection phase of a navigation.
-  ProcessSelectionUserData process_selection_user_data_;
 
   // This field is only populated between DidCommit and the deletion of the
   // NavigationRequest, with a token that's generated in the renderer at commit

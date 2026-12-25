@@ -38,11 +38,4 @@ InstallableData::InstallableData(std::vector<InstallableStatusCode> errors,
 
 InstallableData::~InstallableData() = default;
 
-InstallableStatusCode InstallableData::GetFirstError() const {
-  if (errors.empty()) {
-    return InstallableStatusCode::NO_ERROR_DETECTED;
-  }
-  return errors[0];
-}
-
 }  // namespace webapps

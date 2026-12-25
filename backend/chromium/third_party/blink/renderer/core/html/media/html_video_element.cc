@@ -140,7 +140,6 @@ Node::InsertionNotificationRequest HTMLVideoElement::InsertedInto(
 void HTMLVideoElement::RemovedFrom(ContainerNode& insertion_point) {
   HTMLMediaElement::RemovedFrom(insertion_point);
   custom_controls_fullscreen_detector_->Detach();
-  SetPersistentState(false);
 }
 
 void HTMLVideoElement::ContextDestroyed() {
@@ -254,76 +253,10 @@ const AtomicString HTMLVideoElement::ImageSourceURL() const {
   return g_null_atom;
 }
 
-void HTMLVideoElement::UpdatePictureInPictureAvailability() {
-  if (!web_media_player_)
-    return;
-
-  for (auto& observer : GetMediaPlayerObserverRemoteSet())
-    observer->OnPictureInPictureAvailabilityChanged(SupportsPictureInPicture());
-}
-
-// TODO(zqzhang): this callback could be used to hide native controls instead of
-// using a settings. See `HTMLMediaElement::onMediaControlsEnabledChange`.
-void HTMLVideoElement::SetPersistentState(bool persistent) {
-  is_auto_picture_in_picture_ = persistent;
-
-  if (persistent) {
-    Element* fullscreen_element =
-        Fullscreen::FullscreenElementFrom(GetDocument());
-    // Only set the video in persistent mode if it is not using native controls
-    // and is currently fullscreen.
-    if (!fullscreen_element || IsFullscreen())
-      return;
-
-    is_persistent_ = true;
-    PseudoStateChanged(CSSSelector::kPseudoVideoPersistent);
-
-    // The video is also marked as containing a persistent video to simplify the
-    // internal CSS logic.
-    for (Element* element = this; element && element != fullscreen_element;
-         element = element->ParentOrShadowHostElement()) {
-      element->SetContainsPersistentVideo(true);
-    }
-    fullscreen_element->SetContainsPersistentVideo(true);
-  } else {
-    if (!is_persistent_)
-      return;
-
-    is_persistent_ = false;
-    PseudoStateChanged(CSSSelector::kPseudoVideoPersistent);
-
-    Element* fullscreen_element =
-        Fullscreen::FullscreenElementFrom(GetDocument());
-    // If the page is no longer fullscreen, the full tree will have to be
-    // traversed to make sure things are cleaned up.
-    for (Element* element = this; element && element != fullscreen_element;
-         element = element->ParentOrShadowHostElement()) {
-      element->SetContainsPersistentVideo(false);
-    }
-    if (fullscreen_element)
-      fullscreen_element->SetContainsPersistentVideo(false);
-  }
-
-  if (auto* wmp = GetWebMediaPlayer()) {
-    wmp->OnDisplayTypeChanged(GetDisplayType());
-  }
-}
-
 void HTMLVideoElement::ResetCache(TimerBase*) {
   snapshot_provider_.reset();
   cached_draw_info_.reset();
   sw_draw_surface_.reset();
-}
-
-bool HTMLVideoElement::IsPersistent() const {
-  return is_persistent_;
-}
-
-void HTMLVideoElement::OnPlay() {
-  if (!video_has_played_) {
-    video_has_played_ = true;
-    UpdatePictureInPictureAvailability();
-  }
 }
 
 void HTMLVideoElement::OnLoadStarted() {
@@ -342,13 +275,6 @@ void HTMLVideoElement::OnLoadFinished() {
             .thresholds = {IntersectionObserver::kMinimumThreshold}});
     player_lazy_load_intersection_observer_->observe(this);
   }
-
-  UpdatePictureInPictureAvailability();
-}
-
-void HTMLVideoElement::RequestEnterPictureInPicture() {
-  PictureInPictureController::From(GetDocument())
-      .EnterPictureInPicture(this, /*promise=*/nullptr);
 }
 
 void HTMLVideoElement::PaintCurrentFrame(cc::PaintCanvas* canvas,
@@ -405,8 +331,7 @@ void HTMLVideoElement::EnterFullscreen() {
 void HTMLVideoElement::DidEnterFullscreen() {
   UpdateControlsVisibility();
 
-  if (GetDisplayType() == WebMediaPlayer::DisplayType::kVideoPictureInPicture &&
-      !IsInAutoPIP()) {
+  if (GetDisplayType() == WebMediaPlayer::DisplayType::kVideoPictureInPicture) {
     PictureInPictureController::From(GetDocument())
         .ExitPictureInPicture(this, nullptr);
   }
@@ -590,8 +515,7 @@ bool HTMLVideoElement::SupportsPictureInPicture() const {
 }
 
 WebMediaPlayer::DisplayType HTMLVideoElement::GetDisplayType() const {
-  if (is_auto_picture_in_picture_ ||
-      PictureInPictureController::IsElementInPictureInPicture(this)) {
+  if (PictureInPictureController::IsElementInPictureInPicture(this)) {
     return WebMediaPlayer::DisplayType::kVideoPictureInPicture;
   }
 
@@ -603,10 +527,6 @@ WebMediaPlayer::DisplayType HTMLVideoElement::GetDisplayType() const {
     return WebMediaPlayer::DisplayType::kFullscreen;
 
   return HTMLMediaElement::GetDisplayType();
-}
-
-bool HTMLVideoElement::IsInAutoPIP() const {
-  return is_auto_picture_in_picture_;
 }
 
 void HTMLVideoElement::DidPlayerMediaPositionStateChange(
@@ -627,8 +547,7 @@ void HTMLVideoElement::DidPlayerMediaPositionStateChange(
 }
 
 void HTMLVideoElement::OnPictureInPictureStateChange() {
-  if (GetDisplayType() != WebMediaPlayer::DisplayType::kVideoPictureInPicture ||
-      IsInAutoPIP()) {
+  if (GetDisplayType() != WebMediaPlayer::DisplayType::kVideoPictureInPicture) {
     return;
   }
 
@@ -731,13 +650,6 @@ void HTMLVideoElement::OnWebMediaPlayerCreated() {
 void HTMLVideoElement::OnWebMediaPlayerCleared() {
   if (auto* vfc_requester = VideoFrameCallbackRequester::From(*this))
     vfc_requester->OnWebMediaPlayerCleared();
-}
-
-void HTMLVideoElement::AttributeChanged(
-    const AttributeModificationParams& params) {
-  HTMLElement::AttributeChanged(params);
-  if (params.name == html_names::kDisablepictureinpictureAttr)
-    UpdatePictureInPictureAvailability();
 }
 
 void HTMLVideoElement::OnRequestVideoFrameCallback() {

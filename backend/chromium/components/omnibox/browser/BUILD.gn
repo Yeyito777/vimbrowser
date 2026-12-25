@@ -2,31 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//build/config/ui.gni")
-import("//components/vector_icons/vector_icons.gni")
-
-aggregate_vector_icons("omnibox_vector_icons") {
-  icon_directory = "vector_icons"
-
-  sources = [
-    "http.icon",
-    "product_chrome_refresh.icon",
-    "star_active_chrome_refresh.icon",
-    "star_chrome_refresh.icon",
-  ]
-}
-
-static_library("vector_icons") {
-  sources = get_target_outputs(":omnibox_vector_icons")
-  deps = [
-    ":omnibox_vector_icons",
-    "//components/vector_icons",
-    "//skia",
-    "//ui/gfx",
-  ]
-}
-
-# URL presentation is independent of suggestion ranking and providers.
 static_library("browser") {
   sources = [
     "omnibox_prefs.cc",
@@ -34,11 +9,8 @@ static_library("browser") {
   ]
 
   public_deps = [
-    ":location_bar",
     ":pref_names",
     "//base",
-    "//ui/gfx",
-    "//url",
   ]
 
   deps = [
@@ -50,21 +22,4 @@ static_library("browser") {
 source_set("pref_names") {
   sources = [ "omnibox_pref_names.h" ]
   deps = [ "//base" ]
-}
-
-# Location and security information for document picture-in-picture.
-static_library("location_bar") {
-  sources = [
-    "location_bar_model.h",
-    "location_bar_model_delegate.cc",
-    "location_bar_model_delegate.h",
-  ]
-
-  public_deps = [
-    "//base",
-    "//components/omnibox/common",
-    "//components/security_state/core",
-    "//third_party/metrics_proto",
-    "//url",
-  ]
 }

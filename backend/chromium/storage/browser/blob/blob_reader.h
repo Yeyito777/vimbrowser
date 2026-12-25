@@ -263,7 +263,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) BlobReader {
   std::optional<mojo_base::BigBuffer> side_data_;
 
   int net_error_;
-  bool item_list_populated_ = false;
   std::vector<uint64_t> item_length_list_;
 
   scoped_refptr<net::DrainableIOBuffer> read_buf_;

@@ -45,7 +45,6 @@
 #include "net/http/http_request_headers.h"
 #include "net/storage_access_api/status.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/constants.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy.h"
 #include "services/network/public/cpp/record_ontransfersizeupdate_utils.h"
@@ -422,8 +421,6 @@ void WorkerScriptFetcher::CreateScriptLoader(
     factory_params->is_trusted = true;
 
     bool bypass_redirect_checks = false;
-    // TODO(crbug.com/40139181): The UKM ID could be computed.
-    constexpr ukm::SourceIdObj source_id = ukm::kInvalidSourceIdObj;
     url_loader_factory::CreateAndConnectToPendingReceiver(
         factory_bundle_for_browser_info->pending_default_factory()
             .InitWithNewPipeAndPassReceiver(),
@@ -436,7 +433,7 @@ void WorkerScriptFetcher::CreateScriptLoader(
         url_loader_factory::ContentClientParams(
             browser_context, creator_render_frame_host,
             factory_process->GetDeprecatedID(), request_initiator,
-            net::IsolationInfo(), source_id, &bypass_redirect_checks),
+            net::IsolationInfo(), &bypass_redirect_checks),
         devtools_instrumentation::WillCreateURLLoaderFactoryParams::
             ForWorkerMainScript(devtools_agent_host, devtools_worker_token,
                                 ancestor_render_frame_host));

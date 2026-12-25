@@ -15,7 +15,6 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "chrome/app/chrome_main_delegate.h"
-#include "chrome/app/startup_timestamps.h"
 #include "chrome/browser/headless/headless_mode_util.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/chrome_result_codes.h"
@@ -100,15 +99,8 @@ int ChromeMain(int argc, const char** argv) {
   // Note: The EXE is patched separately, in chrome/app/chrome_exe_main_win.cc.
   base::debug::HandleHooks::AddIATPatch(CURRENT_MODULE());
 #endif  // !defined(COMPONENT_BUILD) && DCHECK_IS_ON()
-  StartupTimestamps timestamps{
-      base::TimeTicks::FromInternalValue(exe_entry_point_ticks),
-      base::TimeTicks::FromInternalValue(preread_begin_ticks),
-      base::TimeTicks::FromInternalValue(preread_end_ticks)};
-  ChromeMainDelegate chrome_main_delegate(timestamps);
-#else  // BUILDFLAG(IS_WIN)
-  ChromeMainDelegate chrome_main_delegate(
-      {.exe_entry_point_ticks = base::TimeTicks::Now()});
 #endif
+  ChromeMainDelegate chrome_main_delegate;
   content::ContentMainParams params(&chrome_main_delegate);
 
 #if BUILDFLAG(IS_WIN)

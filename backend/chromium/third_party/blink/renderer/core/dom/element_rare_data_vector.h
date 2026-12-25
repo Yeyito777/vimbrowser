@@ -129,7 +129,7 @@ class CORE_EXPORT ElementRareDataVector final
 
   enum {
     kConnectedFrameCountBits = 10,  // Must fit Page::maxNumberOfFrames.
-    kNumberOfElementFlags = 8,
+    kNumberOfElementFlags = 7,
     kNumberOfDynamicRestyleFlags = 14
     // 0 bits remaining.
   };

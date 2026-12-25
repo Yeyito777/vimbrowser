@@ -19,8 +19,6 @@
 #include "content/common/navigation_client.mojom.h"
 #include "content/public/browser/page.h"
 #include "net/base/schemeful_site.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/fingerprinting_protection/noise_token.h"
 #include "third_party/blink/public/mojom/favicon/favicon_url.mojom.h"
@@ -124,10 +122,6 @@ class CONTENT_EXPORT PageImpl : public Page {
 
   blink::mojom::TextAutosizerPageInfo text_autosizer_page_info() const {
     return text_autosizer_page_info_;
-  }
-
-  void set_last_main_document_source_id(ukm::SourceId id) {
-    last_main_document_source_id_ = id;
   }
 
   // Hide or show the browser controls for the given Page, based on allowed
@@ -245,11 +239,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   // This class is owned by the main RenderFrameHostImpl and it's safe to keep a
   // reference to it.
   const raw_ref<RenderFrameHostImpl> main_document_;
-
-  // SourceId of the navigation in this page's main frame. Note that a same
-  // document navigation is the only case where this source id can change, since
-  // all other navigations create a new PageImpl instance.
-  ukm::SourceId last_main_document_source_id_ = ukm::kInvalidSourceId;
 
   // This page is owned by the RenderFrameHostImpl, which in turn does not
   // outlive the delegate (the contents).

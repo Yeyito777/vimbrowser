@@ -7,18 +7,8 @@
 source_set("identity_manager") {
   sources = [ "signin_constants.h" ]
   public_deps = [
-    ":tribool",
     "//base",
     "//components/signin/public/base",
     "//google_apis",
   ]
-}
-
-source_set("tribool") {
-  sources = [
-    "tribool.cc",
-    "tribool.h",
-  ]
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-  deps = [ "//base" ]
 }

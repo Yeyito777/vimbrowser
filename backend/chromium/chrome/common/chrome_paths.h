@@ -21,10 +21,8 @@ namespace chrome {
 enum {
   PATH_START = 1000,
 
-  DIR_LOGS = PATH_START,  // Directory where logs should be written.
-  DIR_USER_DATA,          // Directory where user data can be written.
-  DIR_CRASH_METRICS,      // Directory where crash metrics are written.
-  DIR_CRASH_DUMPS,        // Directory where crash dumps are written.
+  DIR_LOGS = PATH_START,       // Directory where logs should be written.
+  DIR_USER_DATA,               // Directory where user data can be written.
   DIR_RESOURCES,               // Directory containing separate file resources
                                // used by Chrome at runtime.
   DIR_APP_DICTIONARIES,        // Directory where the global dictionaries are.
@@ -85,7 +83,6 @@ enum {
                                // binary data for internal pages (e.g., html
                                // files and images).
 
-
   DIR_GLOBAL_GCM_STORE,  // Directory where the global GCM instance
                          // stores its data.
 
@@ -93,7 +90,6 @@ enum {
   DIR_GEN_TEST_DATA,  // Directory where generated test data resides.
   DIR_TEST_DATA,      // Directory where unit test data resides.
   DIR_TEST_TOOLS,     // Directory where unit test tools reside.
-
 
   DIR_OPTIMIZATION_GUIDE_PREDICTION_MODELS,  // Directory where verified models
                                              // downloaded by the Optimization

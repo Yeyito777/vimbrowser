@@ -14,7 +14,6 @@
 #include "components/viz/common/quads/texture_draw_quad.h"
 #include "services/viz/public/cpp/compositing/compositor_render_pass_id_mojom_traits.h"
 #include "services/viz/public/cpp/compositing/resource_id_mojom_traits.h"
-#include "services/viz/public/cpp/crash_keys.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/mojom/color_space_mojom_traits.h"
 #include "ui/gfx/mojom/transform_mojom_traits.h"
@@ -106,7 +105,6 @@ bool StructTraits<
 
   // CompositorRenderPass ids are never zero.
   if (!quad->render_pass_id) {
-    viz::SetDeserializationCrashKeyString("Draw quad invalid render pass ID");
     return false;
   }
   quad->force_anti_aliasing_off = data.force_anti_aliasing_off();
@@ -226,7 +224,6 @@ bool StructTraits<viz::mojom::DrawQuadDataView, viz::DrawQuad>::Read(
     return false;
   }
   if (!out->rect.Contains(out->visible_rect)) {
-    viz::SetDeserializationCrashKeyString("Rect does not contain visible rect");
     return false;
   }
 

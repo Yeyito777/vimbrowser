@@ -34,7 +34,6 @@ const char kUserGestureRequired[] =
     "Picture-in-Picture.";
 const char kDisablePictureInPicturePresent[] =
     "\"disablePictureInPicture\" attribute is present.";
-const char kAutoPipAndroid[] = "The video is currently in auto-pip mode.";
 const char kDocumentPip[] = "The video is currently in document pip mode.";
 
 }  // namespace
@@ -114,10 +113,6 @@ void HTMLVideoElementPictureInPicture::CheckIfPictureInPictureIsAllowed(
     case Status::kDisabledByAttribute:
       exception_state.ThrowDOMException(DOMExceptionCode::kInvalidStateError,
                                         kDisablePictureInPicturePresent);
-      return;
-    case Status::kAutoPipAndroid:
-      exception_state.ThrowDOMException(DOMExceptionCode::kInvalidStateError,
-                                        kAutoPipAndroid);
       return;
     case Status::kDocumentPip:
       exception_state.ThrowDOMException(DOMExceptionCode::kNotSupportedError,

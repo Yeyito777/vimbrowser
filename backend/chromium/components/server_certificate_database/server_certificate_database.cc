@@ -174,24 +174,6 @@ ServerCertificateDatabase::RetrieveAllCertificates() {
   return certs;
 }
 
-uint32_t ServerCertificateDatabase::RetrieveCertificatesCount() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Don't crash browser if DB isn't initialized.
-  if (!db_initialized_) {
-    return 0;
-  }
-
-  static constexpr char kSqlSelectCertsCount[] =
-      "SELECT COUNT(*) FROM certificates";
-  sql::Statement statement(
-      db_.GetCachedStatement(SQL_FROM_HERE, kSqlSelectCertsCount));
-  DCHECK(statement.is_valid());
-  if (!statement.Step()) {
-    return 0;
-  }
-  return statement.ColumnInt(0);
-}
-
 bool ServerCertificateDatabase::DeleteCertificate(
     const std::string& sha256hash_hex) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);

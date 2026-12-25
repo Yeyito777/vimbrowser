@@ -21,7 +21,6 @@
 #include "components/download/public/common/download_url_parameters.h"
 #include "net/http/http_connection_info.h"
 #include "net/url_request/referrer_policy.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/fetch_api.mojom-shared.h"
 #include "ui/base/page_transition_types.h"
 #include "url/gurl.h"
@@ -168,9 +167,6 @@ struct COMPONENTS_DOWNLOAD_EXPORT DownloadCreateInfo {
 
   // The request headers that has been sent in the download request.
   DownloadUrlParameters::RequestHeadersType request_headers;
-
-  // Source ID generated for UKM.
-  ukm::SourceId ukm_source_id;
 
   // For downloads originating from custom tabs, this records the origin
   // of the custom tab.

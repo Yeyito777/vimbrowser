@@ -210,16 +210,6 @@ void NintendoDataFetcher::GetGamepadData(bool) {
   }
 }
 
-NintendoController* NintendoDataFetcher::GetControllerFromGuid(
-    const std::string& guid) {
-  for (auto& entry : controllers_) {
-    auto& device = entry.second;
-    if (device->HasGuid(guid))
-      return device.get();
-  }
-  return nullptr;
-}
-
 NintendoController* NintendoDataFetcher::GetControllerFromSourceId(
     int source_id) {
   auto find_it = controllers_.find(source_id);

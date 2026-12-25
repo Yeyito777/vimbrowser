@@ -55,26 +55,4 @@ const char* ProxyModeToString(ProxyMode mode) {
   return kProxyModeNames[mode];
 }
 
-std::string ConfigStateToDebugString(ConfigState state) {
-  switch (state) {
-    case CONFIG_POLICY:
-      return "config_policy";
-    case CONFIG_EXTENSION:
-      return "config_extension";
-    case CONFIG_OTHER_PRECEDE:
-      return "config_other_precede";
-    case CONFIG_SYSTEM:
-      return "config_system";
-    case CONFIG_FALLBACK:
-      return "config_fallback";
-    case CONFIG_UNSET:
-      return "config_unset";
-    case CONFIG_POLICY_OVERRIDE:
-      return "config_policy_override";
-    case CONFIG_EXTENSION_OVERRIDE:
-      return "config_extension_override";
-  }
-  NOTREACHED();
-}
-
 }  // namespace ProxyPrefs

@@ -94,10 +94,6 @@ class PLATFORM_EXPORT MediaPlayerClient : public WebMediaPlayerClient,
   // WebMediaPlayer::kReadyStateHaveFutureData.
   virtual bool CouldPlayIfEnoughData() const = 0;
 
-  // Returns whether the playback is in auto-pip mode which does not have th
-  // behavior as regular Picture-in-Picture.
-  virtual bool IsInAutoPIP() const = 0;
-
   // Requests the player to resume playback.
   virtual void ResumePlayback() = 0;
 
@@ -126,9 +122,6 @@ class PLATFORM_EXPORT MediaPlayerClient : public WebMediaPlayerClient,
                                                  base::TimeDelta duration,
                                                  base::TimeDelta position,
                                                  bool end_of_media) = 0;
-
-  // Notify the client that the audio sink cannot be changed.
-  virtual void DidDisableAudioOutputSinkChanges() = 0;
 
   // Notify the client that the size of the media player has changed.
   // TODO(crbug.com/40113516): Remove by merging this method into SizeChanged().

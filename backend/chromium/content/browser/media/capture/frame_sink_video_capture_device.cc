@@ -640,7 +640,7 @@ void FrameSinkVideoCaptureDevice::RequestWakeLock() {
   auto receiver = wake_lock_provider.BindNewPipeAndPassReceiver();
   GetUIThreadTaskRunner({})->PostTask(
       FROM_HERE, base::BindOnce(&BindWakeLockProvider, std::move(receiver)));
-  wake_lock_provider->GetWakeLockWithoutContext(
+  wake_lock_provider->GetWakeLock(
       device::mojom::WakeLockType::kPreventDisplaySleep,
       device::mojom::WakeLockReason::kOther, "screen capture",
       wake_lock_.BindNewPipeAndPassReceiver());

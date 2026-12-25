@@ -108,13 +108,6 @@ void PlatformSensor::RemoveClient(Client* client) {
   StopListening(client);
 }
 
-bool PlatformSensor::GetLatestReading(SensorReading* result) {
-  if (!reading_buffer_)
-    return false;
-
-  return SensorReadingSharedBufferReader::GetReading(reading_buffer_, result);
-}
-
 bool PlatformSensor::GetLatestRawReading(SensorReading* result) const {
   base::AutoLock auto_lock(lock_);
   if (!last_raw_reading_.has_value())
@@ -251,10 +244,6 @@ bool PlatformSensor::UpdateSensorInternal(const ConfigMap& configurations) {
 bool PlatformSensor::IsActiveForTesting() const {
   base::AutoLock auto_lock(lock_);
   return is_active_;
-}
-
-auto PlatformSensor::GetConfigMapForTesting() const -> const ConfigMap& {
-  return config_map_;
 }
 
 void PlatformSensor::PostTaskToMainSequence(const base::Location& location,

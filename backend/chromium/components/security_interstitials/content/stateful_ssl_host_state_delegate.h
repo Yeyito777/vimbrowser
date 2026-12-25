@@ -92,12 +92,6 @@ class StatefulSSLHostStateDelegate : public content::SSLHostStateDelegate,
   // Clear all entries from the HTTPS enforcelist.
   void ClearHttpsEnforcelist();
 
-  // RevokeUserAllowExceptionsHard is the same as RevokeUserAllowExceptions but
-  // additionally may close idle connections in the process. This should be used
-  // *only* for rare events, such as a user controlled button, as it may be very
-  // disruptive to the networking stack.
-  virtual void RevokeUserAllowExceptionsHard(const std::string& host);
-
   bool HttpsFirstBalancedModeSuppressedForTesting();
   void SetHttpsFirstBalancedModeSuppressedForTesting(bool suppressed);
 

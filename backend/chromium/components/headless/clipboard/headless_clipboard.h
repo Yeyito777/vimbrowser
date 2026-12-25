@@ -10,9 +10,6 @@ namespace headless {
 // Set the default headless clipboard for the current thread.
 void SetHeadlessClipboardForCurrentThread();
 
-// Return sequence number request counter for the healess clipboard.
-int GetSequenceNumberRequestCounterForTesting();
-
 }  // namespace headless
 
 #endif  // COMPONENTS_HEADLESS_CLIPBOARD_HEADLESS_CLIPBOARD_H_

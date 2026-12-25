@@ -39,7 +39,6 @@
 #include "build/build_config.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "net/storage_access_api/status.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/fetch_api.mojom-blink-forward.h"
 #include "third_party/blink/public/common/frame/frame_ad_evidence.h"
 #include "third_party/blink/public/common/frame/frame_owner_element_type.h"
@@ -206,8 +205,6 @@ class CORE_EXPORT LocalFrame final
   //   corresponding RenderFrameHost.
   // - |storage_key| is the key used to partition access to storage API like DOM
   //   storage, IndexedDB, BroadcastChannel, etc...
-  // - |document_ukm_source_id| is the ukm source id for the new document. If
-  //   you pass ukm::kInvalidSourceId, a new ukm source id will be generated.
   // - `creator_base_url` is the base url of the initiator that created this
   //    frame.
   // - `sandbox_origin_token` is used to deterministically generate opaque
@@ -225,7 +222,6 @@ class CORE_EXPORT LocalFrame final
       const DocumentToken& document_token,
       std::unique_ptr<PolicyContainer> policy_container,
       const StorageKey& storage_key,
-      ukm::SourceId document_ukm_source_id,
       const KURL& creator_base_url,
       std::unique_ptr<base::UnguessableToken> sandbox_origin_token = nullptr);
   void SetView(LocalFrameView*);

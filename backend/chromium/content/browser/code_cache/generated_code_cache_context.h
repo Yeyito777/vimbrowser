@@ -25,10 +25,6 @@
 #include "content/public/browser/browser_thread.h"
 #include "mojo/public/cpp/base/big_buffer.h"
 
-#include "components/persistent_cache/entry_metadata.h"
-#include "components/persistent_cache/pending_backend.h"
-#include "components/persistent_cache/persistent_cache_collection.h"
-
 namespace content {
 
 class GeneratedCodeCache;
@@ -68,43 +64,6 @@ class CONTENT_EXPORT GeneratedCodeCacheContext
   // Call on the code cache thread to get the code cache instances.
   GeneratedCodeCache* generated_js_code_cache() const;
   GeneratedCodeCache* generated_wasm_code_cache() const;
-  GeneratedCodeCache* generated_webui_js_code_cache() const;
-
-  // Use to get rid of code cached in the PersistentCache collection both in
-  // memory and persisted.
-  void ClearAndDeletePersistentCacheCollection();
-
-  // Returns a pending backend for an independent read-only connection to the
-  // `context_key` cache, or nothing if it is not functional or the handles
-  // cannot be exported. The returned value grants read access to all data
-  // stored in the cache corresponding to `context_key`. Take care to only pass
-  // it to the renderer for which it is intended; see
-  // CodeCacheWithPersistentCacheHost::GetCacheId for more on this topic.
-  std::optional<persistent_cache::PendingBackend> ShareReadOnlyConnection(
-      const std::string& context_key);
-
-  // Inserts `content` and `metadata` for `resource_key` in the cache identified
-  // by `context_key`.
-  void InsertIntoPersistentCacheCollection(
-      const std::string& context_key,
-      base::span<const uint8_t> resource_key,
-      base::span<const uint8_t> content,
-      persistent_cache::EntryMetadata metadata);
-
-  // A simple container for the metadata associated with an URL in the cache and
-  // the content that was cached. (The content is separate from the metadata so
-  // that consumers of PersistentCache can control allocation of the memory and
-  // the data type holding it.)
-  struct MetadataAndContent {
-    persistent_cache::EntryMetadata metadata;
-    mojo_base::BigBuffer content;
-  };
-
-  // Returns the entry for `resource_key` in the cache identified by
-  // `context_key`, or no value in case of a cache miss or retrieval error.
-  std::optional<MetadataAndContent> FindInPersistentCacheCollection(
-      const std::string& context_key,
-      base::span<const uint8_t> resource_key);
 
  private:
   friend class base::RefCountedThreadSafe<GeneratedCodeCacheContext>;
@@ -119,20 +78,6 @@ class CONTENT_EXPORT GeneratedCodeCacheContext
           nullptr, base::OnTaskRunnerDeleter(nullptr)};
   std::unique_ptr<GeneratedCodeCache, base::OnTaskRunnerDeleter>
       generated_wasm_code_cache_ GUARDED_BY_CONTEXT(sequence_checker_) = {
-          nullptr, base::OnTaskRunnerDeleter(nullptr)};
-  std::unique_ptr<GeneratedCodeCache, base::OnTaskRunnerDeleter>
-      generated_webui_js_code_cache_ GUARDED_BY_CONTEXT(sequence_checker_) = {
-          nullptr, base::OnTaskRunnerDeleter(nullptr)};
-
-  // When used instead of `generated_js_code_cache_` this stores the code
-  // following the same isolation principles but using two keys instead of one.
-  // The first key is used to get a `PersistentCache` associated with an
-  // isolation context from the collection. This insures that each isolation
-  // context uses a seperate database file. The second key is the resource
-  // url used on that cache.
-  std::unique_ptr<persistent_cache::PersistentCacheCollection,
-                  base::OnTaskRunnerDeleter>
-      persistent_cache_collection_ GUARDED_BY_CONTEXT(sequence_checker_){
           nullptr, base::OnTaskRunnerDeleter(nullptr)};
 
   scoped_refptr<base::SequencedTaskRunner> task_runner_;

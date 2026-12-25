@@ -584,15 +584,6 @@ ProxyPrefs::ConfigState PrefProxyConfigTrackerImpl::ReadPrefConfig(
   return state;
 }
 
-ProxyPrefs::ConfigState PrefProxyConfigTrackerImpl::GetProxyConfig(
-    net::ProxyConfigWithAnnotation* config) {
-  DCHECK(thread_checker_.CalledOnValidThread());
-  if (pref_config_state_ != ProxyPrefs::CONFIG_UNSET) {
-    *config = pref_config_;
-  }
-  return pref_config_state_;
-}
-
 void PrefProxyConfigTrackerImpl::OnProxyConfigChanged(
     ProxyPrefs::ConfigState config_state,
     const net::ProxyConfigWithAnnotation& config) {

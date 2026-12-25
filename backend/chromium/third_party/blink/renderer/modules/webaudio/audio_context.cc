@@ -977,10 +977,6 @@ void AudioContext::SuspendRendering() {
   }
 }
 
-void AudioContext::SetVolumeMultiplier(double multiplier) {
-  volume_multiplier_ = multiplier;
-}
-
 V8AudioContextState AudioContext::state() const {
   // Track state reads during pending async transitions after construction and
   // after suspend(). Previously the state was updated immediately, but now we
@@ -1353,12 +1349,6 @@ void AudioContext::HandleAudibility(AudioBus* destination_bus) {
           CrossThreadBindOnce(&AudioContext::NotifyAudibleAudioStopped,
                               WrapCrossThreadPersistent(this)));
     }
-  }
-}
-
-void AudioContext::HandleVolumeMultiplier(AudioBus* destination_bus) {
-  if (volume_multiplier_ != 1.0) {
-    destination_bus->Scale(volume_multiplier_);
   }
 }
 
@@ -1854,7 +1844,6 @@ void AudioContext::EnsureMediaPlayerConnection() {
 void AudioContext::OnMediaPlayerDisconnect() {
   media_player_host_.reset();
   media_player_observer_.reset();
-  volume_multiplier_ = 1.0;
 }
 
 bool AudioContext::CanPlayWhileHidden() const {

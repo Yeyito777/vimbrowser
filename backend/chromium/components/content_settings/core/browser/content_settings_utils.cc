@@ -84,18 +84,6 @@ std::string ContentSettingToString(ContentSetting setting) {
   return std::string();
 }
 
-bool ContentSettingFromString(const std::string& name,
-                              ContentSetting* setting) {
-  for (const auto& string_mapping : kContentSettingsStringMapping) {
-    if (name == string_mapping.content_setting_str) {
-      *setting = string_mapping.content_setting;
-      return true;
-    }
-  }
-  *setting = CONTENT_SETTING_DEFAULT;
-  return false;
-}
-
 std::string CreatePatternString(
     const ContentSettingsPattern& item_pattern,
     const ContentSettingsPattern& top_level_frame_pattern) {
@@ -166,13 +154,6 @@ bool IsMorePermissive(PermissionOption a, PermissionOption b) {
   NOTREACHED();
 }
 
-// Currently only mojom::SessionModel::DURABLE constraints need to be persistent
-// as they are only bounded by time and can persist through multiple browser
-// sessions.
-bool IsConstraintPersistent(const ContentSettingConstraints& constraints) {
-  return constraints.session_model() == mojom::SessionModel::DURABLE;
-}
-
 bool CanTrackLastVisit(ContentSettingsType type) {
   DCHECK(WebsiteSettingsRegistry::GetInstance()->Get(type)) << type;
 
@@ -194,15 +175,6 @@ base::Time GetCoarseVisitedTime(base::Time time) {
 
 base::TimeDelta GetCoarseVisitedTimePrecision() {
   return base::Days(7);
-}
-
-bool IsPermissionEligibleForAutoRevocation(ContentSettingsType type) {
-  DCHECK(WebsiteSettingsRegistry::GetInstance()->Get(type)) << type;
-
-  auto* permission_settings_info =
-      PermissionSettingsRegistry::GetInstance()->Get(type);
-  return (permission_settings_info && CanTrackLastVisit(type)) ||
-         IsChooserPermissionEligibleForAutoRevocation(type);
 }
 
 bool CanBeAutoRevokedAsUnusedPermission(ContentSettingsType type,

@@ -312,10 +312,7 @@ void PrefetchURLLoaderInterceptor::OnGetPrefetchComplete(
                   BrowserContextFromFrameTreeNodeId(frame_tree_node_id_),
                   render_frame_host,
                   render_frame_host->GetProcess()->GetDeprecatedID(),
-                  url::Origin(), net::IsolationInfo(),
-                  ukm::SourceIdObj::FromInt64(
-                      navigation_request->GetNextPageUkmSourceId()),
-                  &bypass_redirect_checks,
+                  url::Origin(), net::IsolationInfo(), &bypass_redirect_checks,
                   navigation_request->GetNavigationId())),
           /*subresource_loader_params=*/{}));
 }

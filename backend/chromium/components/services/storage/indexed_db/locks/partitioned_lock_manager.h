@@ -73,8 +73,6 @@ class PartitionedLockManager {
 
   ~PartitionedLockManager();
 
-  int64_t LocksHeldForTesting() const;
-  int64_t RequestsWaitingForTesting() const;
   // Note that this only gives a rough estimate, as an accurate figure would be
   // computationally expensive.
   int64_t RequestsWaitingForMetrics() const;
@@ -108,22 +106,6 @@ class PartitionedLockManager {
   bool IsBlockingAnyRequest(
       const base::flat_set<PartitionedLockId>& held_locks,
       base::FunctionRef<bool(const PartitionedLockHolder&)> filter) const;
-
-  // Remove the given lock_id. The lock_id must not be in use. Call this if the
-  // lock will never be used again.
-  void RemoveLockId(const PartitionedLockId& lock_id);
-
-  // Returns the lock requests that are blocked on the provided `lock_id`.
-  std::set<PartitionedLockHolder*> GetQueuedRequests(
-      const PartitionedLockId& lock_id) const;
-
-  // Outputs the lock state (held & requested locks) into a debug value,
-  // suitable for printing an 'internals' or to print during debugging. The
-  // `transform` is used to change the lock ids to human-readable values.
-  // Note: The human-readable values MUST be unique per lock id, and if to lock
-  // ids resolve to the same string, then this function will DCHECK.
-  using TransformLockIdToStringFn = std::string(const PartitionedLockId&);
-  base::Value ToDebugValue(TransformLockIdToStringFn transform) const;
 
  private:
   struct LockRequest {

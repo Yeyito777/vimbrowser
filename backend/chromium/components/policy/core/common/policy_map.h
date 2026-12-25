@@ -38,10 +38,6 @@ class POLICY_EXPORT PolicyMap {
   // added here in order to appear in the policy table.
   enum class MessageType { kInfo, kWarning, kError };
 
-  // Types of conflicts that can be associated with policies. New conflict types
-  // must be added here in order to appear in the policy table.
-  enum class ConflictType { None, Override, Supersede };
-
   // Forward declare class so that it can be used in Entry.
   class EntryConflict;
 
@@ -125,25 +121,14 @@ class POLICY_EXPORT PolicyMap {
     // Marks the policy as ignored because it does not share the priority of
     // its policy atomic group.
     void SetIgnoredByPolicyAtomicGroup();
-    bool IsIgnoredByAtomicGroup() const;
 
     // Sets that the policy's value is a default value set by the policy
     // provider.
     void SetIsDefaultValue();
     bool IsDefaultValue() const;
 
-    // Callback used to look up a localized string given its l10n message ID. It
-    // should return a UTF-16 string.
-    typedef base::RepeatingCallback<std::u16string(int message_id)>
-        L10nLookupFunction;
-
     // Returns true if there is any message for |type|.
     bool HasMessage(MessageType type) const;
-
-    // Returns localized messages as UTF-16 separated with LF characters. The
-    // messages are organized according to message types (Warning, Error, etc).
-    std::u16string GetLocalizedMessages(MessageType type,
-                                        L10nLookupFunction lookup) const;
 
    private:
     std::optional<base::Value> value_;
@@ -156,25 +141,20 @@ class POLICY_EXPORT PolicyMap {
         message_ids_;
   };
 
-  // Associates an Entry with a ConflictType.
+  // An Entry that lost against another one.
   class POLICY_EXPORT EntryConflict {
    public:
     EntryConflict();
-    EntryConflict(ConflictType type, Entry&& entry);
+    explicit EntryConflict(Entry&& entry);
     ~EntryConflict();
 
     EntryConflict(EntryConflict&&) noexcept;
     EntryConflict& operator=(EntryConflict&&) noexcept;
 
-    // Accessor methods for conflict type.
-    void SetConflictType(ConflictType type);
-    ConflictType conflict_type() const;
-
     // Accessor method for entry.
     const Entry& entry() const;
 
    private:
-    ConflictType conflict_type_;
     Entry entry_;
   };
 
@@ -209,7 +189,6 @@ class POLICY_EXPORT PolicyMap {
   // Ownership is retained by the |PolicyMap|. Use the type-checking versions
   // above where possible.
   const base::Value* GetValueUnsafe(const std::string& policy) const;
-  base::Value* GetMutableValueUnsafe(const std::string& policy);
 
   // Returns true if the policy has a non-null value set.
   bool IsPolicySet(const std::string& policy) const;
@@ -240,24 +219,8 @@ class POLICY_EXPORT PolicyMap {
                   int message_id,
                   std::vector<std::u16string>&& message_args);
 
-  // Return True if the policy is set but its value is ignored because it does
-  // not share the highest priority from its atomic group. Returns False if the
-  // policy is active or not set.
-  bool IsPolicyIgnoredByAtomicGroup(const std::string& policy) const;
-
-  // For all policies, overwrite the PolicySource with |source|.
-  void SetSourceForAll(PolicySource source);
-
-  // For all policies, mark them as invalid, e.g. when a required schema failed
-  // to load.
-  void SetAllInvalid();
-
   // Erase the given |policy|, if it exists in this map.
   void Erase(const std::string& policy);
-
-  // Erase the given iterator |it|. Returns the iterator following |it| (which
-  // could be `map_.end()`).
-  iterator EraseIt(const_iterator it);
 
   // Swaps the internal representation of |this| with |other|.
   void Swap(PolicyMap* other);
@@ -328,11 +291,6 @@ class POLICY_EXPORT PolicyMap {
   // Returns the PolicyDetails which is generated with the yaml definition of
   // the `policy`.
   const PolicyDetails* GetPolicyDetails(const std::string& policy) const;
-
-  // Sets the ChromePolicyDetailsCallback, which is used in
-  // IsPolicyExternal(), in test environments
-  void set_chrome_policy_details_callback_for_test(
-      const GetChromePolicyDetailsCallback& details_callback);
 
   bool Equals(const PolicyMap& other) const;
   bool empty() const;

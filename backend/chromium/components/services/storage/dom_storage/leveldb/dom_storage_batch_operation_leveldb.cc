@@ -93,10 +93,6 @@ DbStatus DomStorageBatchOperationLevelDB::Commit() {
   return FromLevelDBStatus(db->Write(leveldb::WriteOptions(), &write_batch_));
 }
 
-size_t DomStorageBatchOperationLevelDB::ApproximateSizeForMetrics() const {
-  return write_batch_.ApproximateSize();
-}
-
 DbStatus DomStorageBatchOperationLevelDB::UpdateMapKeyValues(
     KeyView map_prefix,
     const MapBatchUpdate& map_update) {

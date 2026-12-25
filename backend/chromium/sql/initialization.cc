@@ -7,12 +7,16 @@
 #include "base/no_destructor.h"
 #include "base/synchronization/lock.h"
 #include "base/trace_event/trace_event.h"
-#include "sql/vfs_wrapper.h"
+#include "build/build_config.h"
 #include "third_party/sqlite/sqlite3.h"
+
+#if BUILDFLAG(IS_APPLE)
+#include "sql/vfs_wrapper.h"
+#endif
 
 namespace sql {
 
-void EnsureSqliteInitialized(bool create_wrapper) {
+void EnsureSqliteInitialized() {
   // sqlite3_initialize() uses double-checked locking and thus can have
   // data races.
   static base::NoDestructor<base::Lock> sqlite_init_lock;
@@ -25,9 +29,9 @@ void EnsureSqliteInitialized(bool create_wrapper) {
     first_call = false;
   }
 
-  if (create_wrapper) {
-    EnsureVfsWrapper();
-  }
+#if BUILDFLAG(IS_APPLE)
+  EnsureVfsWrapper();
+#endif
 }
 
 }  // namespace sql

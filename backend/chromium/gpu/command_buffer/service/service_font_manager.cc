@@ -17,8 +17,6 @@
 #include "base/memory/raw_span.h"
 #include "base/numerics/checked_math.h"
 #include "base/rand_util.h"
-#include "base/strings/stringprintf.h"
-#include "components/crash/core/common/crash_key.h"
 #include "gpu/command_buffer/common/buffer.h"
 #include "gpu/command_buffer/common/discardable_handle.h"
 
@@ -109,16 +107,10 @@ class ServiceFontManager::SkiaDiscardableManager
     // In general, Skia analysis of glyphs should find all cases.
     // If this is not happening, please file a bug with a repro so
     // it can be fixed.
-    static crash_reporter::CrashKeyString<64> crash_key("oop_cache_miss");
-    static constexpr char kFormatString[] = "type: %" PRIu32 ", fontSize: %d";
 #if DCHECK_IS_ON()
-    crash_reporter::ScopedCrashKeyString auto_clear(
-        &crash_key, base::StringPrintf(kFormatString, type, fontSize));
     NOTREACHED();
 #else
     if (dump_count_ < kMaxDumps && base::RandIntInclusive(1, 100) == 1) {
-      crash_reporter::ScopedCrashKeyString auto_clear(
-          &crash_key, base::StringPrintf(kFormatString, type, fontSize));
       base::debug::DumpWithoutCrashing();
       ++dump_count_;
     }
@@ -129,14 +121,6 @@ class ServiceFontManager::SkiaDiscardableManager
       const DiscardableHandleManager::ReadFailureData& data) override {
     if (dump_count_ >= kMaxDumps)
       return;
-
-    std::string str = base::StringPrintf(
-        "ms: %zd, br: %zd, ts: %" PRIu64 ", sc: %" PRIu64 ", gic: %" PRIu64
-        ", gpc: %" PRIu64,
-        data.memorySize, data.bytesRead, data.typefaceSize, data.strikeCount,
-        data.glyphImagesCount, data.glyphPathsCount);
-    static crash_reporter::CrashKeyString<128> crash_key("oop_read_failure");
-    crash_reporter::ScopedCrashKeyString auto_clear(&crash_key, str);
 
     ++dump_count_;
     base::debug::DumpWithoutCrashing();

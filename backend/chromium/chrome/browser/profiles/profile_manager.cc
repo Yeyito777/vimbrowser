@@ -18,7 +18,6 @@
 #include "base/command_line.h"
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
-#include "base/debug/stack_trace.h"
 #include "base/feature_list.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
@@ -65,7 +64,6 @@
 #include "components/bookmarks/common/bookmark_pref_names.h"
 #include "components/browsing_data/core/pref_names.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
-#include "components/crash/core/common/crash_key.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "components/search_engines/default_search_manager.h"
@@ -83,33 +81,6 @@
 using content::BrowserThread;
 
 namespace {
-
-// There may be multiple profile creations happening, but only one stack trace
-// is recorded (the most recent one). See https://crbug.com/1472849
-void SetCrashKeysForAsyncProfileCreation(Profile* profile,
-                                         bool creation_complete) {
-  static crash_reporter::CrashKeyString<1024> async_profile_creation_trace_key(
-      "ProfileAsyncCreationStartStack");
-  static crash_reporter::CrashKeyString<32> async_profile_creation_basename(
-      "ProfileAsyncCreationStartBasename");
-  static base::NoDestructor<base::FilePath> basename_for_current_trace;
-
-  base::FilePath profile_dir_basename = profile->GetPath().BaseName();
-
-  if (creation_complete) {
-    if (profile_dir_basename == *basename_for_current_trace) {
-      async_profile_creation_trace_key.Clear();
-      async_profile_creation_basename.Clear();
-      basename_for_current_trace->clear();
-    }
-    return;
-  }
-
-  crash_reporter::SetCrashKeyStringToStackTrace(
-      &async_profile_creation_trace_key, base::debug::StackTrace());
-  async_profile_creation_basename.Set(profile_dir_basename.AsUTF8Unsafe());
-  *basename_for_current_trace = profile_dir_basename;
-}
 
 // Assigns `profile` to `captured_profile` and runs `closure`.
 void CaptureProfile(base::WeakPtr<Profile>* captured_profile,
@@ -626,7 +597,6 @@ ProfileManager::ProfileInfo::FromUnownedProfile(Profile* profile) {
   // ProfileInfo's constructor is private, can't make_unique().
   std::unique_ptr<ProfileInfo> info(new ProfileInfo());
   info->unowned_profile_ = profile;
-  SetCrashKeysForAsyncProfileCreation(profile, /*creation_complete=*/false);
   return info;
 }
 
@@ -640,7 +610,6 @@ void ProfileManager::ProfileInfo::TakeOwnershipOfProfile(
 void ProfileManager::ProfileInfo::MarkProfileAsCreated(Profile* profile) {
   DCHECK_EQ(GetRawProfile(), profile);
   created_ = true;
-  SetCrashKeysForAsyncProfileCreation(profile, /*creation_complete=*/true);
 }
 
 Profile* ProfileManager::ProfileInfo::GetCreatedProfile() const {

@@ -16,8 +16,6 @@ buildflag_header("signin_buildflags") {
 static_library("base") {
   sources = [
     "consent_level.h",
-    "gaia_id_hash.cc",
-    "gaia_id_hash.h",
   ]
   deps = [ "//crypto" ]
   public_deps = [

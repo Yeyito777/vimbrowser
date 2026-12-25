@@ -38,7 +38,6 @@
 #include "net/cookies/site_for_cookies.h"
 #include "net/storage_access_api/status.h"
 #include "net/url_request/referrer_policy.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/referrer_policy.mojom-shared.h"
 #include "services/network/public/mojom/restricted_cookie_manager.mojom-shared.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
@@ -113,7 +112,6 @@ class BLINK_EXPORT WebDocument : public WebNode {
   bool IsPluginDocument() const;
   bool IsActive() const;
   WebURL BaseURL() const;
-  ukm::SourceId GetUkmSourceId() const;
 
   // The SiteForCookies is used to compute whether this document
   // appears in a "third-party" context for the purpose of third-party

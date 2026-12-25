@@ -164,10 +164,6 @@ void RecordUMAStatisticsForClockInterstitial(bool overridable,
 // Tokenize DNS names and hostnames.
 HostnameTokens Tokenize(const std::string& name);
 
-// Sets a clock for browser tests that check the build time. Used by
-// GetClockState().
-void SetBuildTimeForTesting(const base::Time& testing_time);
-
 // Returns true if the hostname has a known Top Level Domain.
 bool HostNameHasKnownTLD(const std::string& host_name);
 

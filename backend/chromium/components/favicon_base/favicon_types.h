@@ -93,10 +93,6 @@ struct FaviconRawBitmapResult {
   bool fetched_because_of_page_visit;
 };
 
-// Define type with same structure as FaviconRawBitmapResult for passing data to
-// HistoryBackend::SetFavicons().
-using FaviconRawBitmapData = FaviconRawBitmapResult;
-
 // Result returned by LargeIconService::GetLargeIconOrFallbackStyle(). Contains
 // either the bitmap data if the favicon database has a sufficiently large
 // favicon bitmap and the style of the fallback icon otherwise.

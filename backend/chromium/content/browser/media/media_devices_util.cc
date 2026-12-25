@@ -43,7 +43,6 @@ namespace {
 void GotSalt(const std::string& frame_salt,
              const url::Origin& origin,
              bool is_background,
-             std::optional<ukm::SourceId> source_id,
              MediaDeviceSaltAndOriginCallback callback,
              bool are_persistent_device_ids_allowed,
              const std::string& salt) {
@@ -60,7 +59,7 @@ void GotSalt(const std::string& frame_salt,
 
   MediaDeviceSaltAndOrigin salt_and_origin(std::move(device_id_salt), origin,
                                            std::move(group_id_salt),
-                                           is_background, std::move(source_id));
+                                           is_background);
   std::move(callback).Run(salt_and_origin);
 }
 
@@ -96,16 +95,13 @@ MediaDeviceType ConvertToMediaDeviceType(MediaStreamType stream_type) {
 
 }  // namespace
 
-MediaDeviceSaltAndOrigin::MediaDeviceSaltAndOrigin(
-    std::string device_id_salt,
-    url::Origin origin,
-    std::string group_id_salt,
-    bool is_background,
-    std::optional<ukm::SourceId> ukm_source_id)
+MediaDeviceSaltAndOrigin::MediaDeviceSaltAndOrigin(std::string device_id_salt,
+                                                   url::Origin origin,
+                                                   std::string group_id_salt,
+                                                   bool is_background)
     : device_id_salt_(std::move(device_id_salt)),
       group_id_salt_(std::move(group_id_salt)),
       origin_(std::move(origin)),
-      ukm_source_id_(std::move(ukm_source_id)),
       is_background_(is_background) {}
 
 MediaDeviceSaltAndOrigin::MediaDeviceSaltAndOrigin(
@@ -137,7 +133,6 @@ void GetMediaDeviceSaltAndOrigin(GlobalRenderFrameHostId render_frame_host_id,
 
   net::SiteForCookies site_for_cookies = frame_host->ComputeSiteForCookies();
   url::Origin origin = frame_host->GetLastCommittedOrigin();
-  std::optional<ukm::SourceId> source_id = frame_host->GetPageUkmSourceId();
   WebContents* web_contents = WebContents::FromRenderFrameHost(frame_host);
   bool is_background = web_contents && web_contents->IsNeverComposited();
   std::string frame_salt = frame_host->GetMediaDeviceIDSaltBase();
@@ -145,7 +140,7 @@ void GetMediaDeviceSaltAndOrigin(GlobalRenderFrameHostId render_frame_host_id,
   GetContentClient()->browser()->GetMediaDeviceIDSalt(
       frame_host, site_for_cookies, frame_host->GetStorageKey(),
       base::BindOnce(&GotSalt, std::move(frame_salt), std::move(origin),
-                     is_background, std::move(source_id), std::move(callback)));
+                     is_background, std::move(callback)));
 }
 
 blink::WebMediaDeviceInfo TranslateMediaDeviceInfo(
@@ -185,43 +180,6 @@ blink::WebMediaDeviceInfoArray TranslateMediaDeviceInfoArray(
 
 std::string CreateRandomMediaDeviceIDSalt() {
   return base::UnguessableToken::Create().ToString();
-}
-
-void GetHMACFromRawDeviceId(GlobalRenderFrameHostId render_frame_host_id,
-                            const std::string& raw_device_id,
-                            DeviceIdCallback hmac_device_id_callback) {
-  auto got_salt = base::BindOnce(
-      [](const std::string& raw_device_id,
-         DeviceIdCallback hmac_device_id_callback,
-         const MediaDeviceSaltAndOrigin& salt_and_origin) {
-        std::move(hmac_device_id_callback)
-            .Run(GetHMACForRawMediaDeviceID(salt_and_origin, raw_device_id));
-      },
-      raw_device_id, std::move(hmac_device_id_callback));
-  GetMediaDeviceSaltAndOrigin(render_frame_host_id, std::move(got_salt));
-}
-
-void GetRawDeviceIdFromHMAC(GlobalRenderFrameHostId render_frame_host_id,
-                            const std::string& hmac_device_id,
-                            MediaDeviceType media_device_type,
-                            OptionalDeviceIdCallback raw_device_id_callback) {
-  auto got_salt = base::BindOnce(
-      [](const std::string& hmac_device_id,
-         OptionalDeviceIdCallback raw_device_id_callback,
-         MediaDeviceType media_device_type,
-         const MediaDeviceSaltAndOrigin& salt_and_origin) {
-        // `GetRawDeviceIDForMediaDeviceHMAC()` needs to be called on the IO
-        // thread since it performs a device enumeration.
-        content::GetIOThreadTaskRunner({})->PostTask(
-            FROM_HERE,
-            base::BindOnce(&GetRawDeviceIDForMediaDeviceHMAC, media_device_type,
-                           salt_and_origin, hmac_device_id,
-                           base::SequencedTaskRunner::GetCurrentDefault(),
-                           std::move(raw_device_id_callback)));
-      },
-      hmac_device_id, std::move(raw_device_id_callback), media_device_type);
-
-  GetMediaDeviceSaltAndOrigin(render_frame_host_id, std::move(got_salt));
 }
 
 std::string GetHMACForRawMediaDeviceID(

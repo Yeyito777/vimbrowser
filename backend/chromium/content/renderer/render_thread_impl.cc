@@ -432,12 +432,7 @@ void RenderThreadImpl::Init() {
 
   // Establish the GPU channel now, so its ready when needed and we don't have
   // to wait on a sync call.
-  gpu_->EstablishGpuChannel(
-      base::BindOnce([](scoped_refptr<gpu::GpuChannelHost> host) {
-        if (host) {
-          GetContentClient()->SetGpuInfo(host->gpu_info());
-        }
-      }));
+  gpu_->EstablishGpuChannel(base::DoNothing());
 
   // NOTE: Do not add interfaces to |binders| within this method. Instead,
   // modify the definition of |ExposeRendererInterfacesToBrowser()| to ensure
@@ -1136,11 +1131,7 @@ bool RenderThreadImpl::IsGpuRemoteDisconnected() {
 scoped_refptr<gpu::GpuChannelHost> RenderThreadImpl::EstablishGpuChannelSync() {
   TRACE_EVENT0("gpu", "RenderThreadImpl::EstablishGpuChannelSync");
 
-  scoped_refptr<gpu::GpuChannelHost> gpu_channel =
-      gpu_->EstablishGpuChannelSync();
-  if (gpu_channel)
-    GetContentClient()->SetGpuInfo(gpu_channel->gpu_info());
-  return gpu_channel;
+  return gpu_->EstablishGpuChannelSync();
 }
 
 void RenderThreadImpl::EstablishGpuChannel(
@@ -1151,8 +1142,6 @@ void RenderThreadImpl::EstablishGpuChannel(
       [](EstablishGpuChannelCallback callback, RenderThreadImpl* thread,
          scoped_refptr<gpu::GpuChannelHost> host) {
         TRACE_EVENT_END("gpu", perfetto::Track::FromPointer(thread));
-        if (host)
-          GetContentClient()->SetGpuInfo(host->gpu_info());
         std::move(callback).Run(std::move(host));
       },
       // The GPU process can crash; in that case, run the callback with no host

@@ -312,10 +312,6 @@ PictureInPictureResult VideoPictureInPictureWindowControllerImpl::StartSession(
   SetShowPlayPauseButton(show_play_pause_button);
   Show();
 
-  if (on_window_created_notify_observers_callback_) {
-    std::move(on_window_created_notify_observers_callback_).Run();
-  }
-
   // TODO(crbug.com/40227464): Rather than set this synchronously, we should
   // call back with the bounds once the window provides them.
   *window_size = GetSize();
@@ -649,13 +645,6 @@ void VideoPictureInPictureWindowControllerImpl::
   // decision to show the button is delegated to the platform-specific window
   // implementation.
   window_->SetHidePictureInPictureButtonVisibility(ShouldShowPlayPauseButton());
-}
-
-void VideoPictureInPictureWindowControllerImpl::
-    SetOnWindowCreatedNotifyObserversCallback(
-        base::OnceClosure on_window_created_notify_observers_callback) {
-  on_window_created_notify_observers_callback_ =
-      std::move(on_window_created_notify_observers_callback);
 }
 
 WebContentsImpl*

@@ -8,14 +8,9 @@
 #ifndef SERVICES_DEVICE_PUBLIC_CPP_DEVICE_FEATURES_H_
 #define SERVICES_DEVICE_PUBLIC_CPP_DEVICE_FEATURES_H_
 
-#include "base/feature_list.h"
 #include "services/device/public/cpp/device_features_export.h"
 
 namespace features {
-
-// The features should be documented alongside the definition of their values
-// in the .cc file.
-DEVICE_FEATURES_EXPORT BASE_DECLARE_FEATURE(kSerialPortConnected);
 
 DEVICE_FEATURES_EXPORT bool IsOsLevelGeolocationPermissionSupportEnabled();
 

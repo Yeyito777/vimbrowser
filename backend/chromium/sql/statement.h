@@ -151,11 +151,6 @@ class COMPONENT_EXPORT(SQL) Statement {
   void BindBlob(int param_index, std::vector<uint8_t> blob);
   void BindBlob(int param_index, base::span<const uint8_t> value);
 
-  // Reserves `size` bytes of space for a blob. The actual bytes should be set
-  // via a `StreamingBlobHandle`. This method will assert if `size` is too big
-  // for the database, which by default means > 1GB.
-  void BindBlobForStreaming(int param_index, uint64_t size);
-
   // Serializes a `base::Time` in full fidelity (the number of microseconds
   // since the Windows epic in UTC). This form of binding is preferred over
   // `t.ToInternalValue()` or `t.ToDeltaSinceWindowsEpoch().InMicroseconds()`.
@@ -249,11 +244,6 @@ class COMPONENT_EXPORT(SQL) Statement {
   std::string ColumnBlobAsString(int column_index);
   std::vector<uint8_t> ColumnBlobAsVector(int column_index);
 
-  // This will return false if the underlying blob does not have an even
-  // number of bytes. Otherwise, it will return true and copy the contents of
-  // the blob to `result`. It does no validation on the contents of the blob.
-  std::optional<std::u16string> ColumnBlobAsString16(int column_index);
-
   // Diagnostics --------------------------------------------------------------
 
   // Returns the original text of a SQL statement WITHOUT any bound values.
@@ -297,9 +287,6 @@ class COMPONENT_EXPORT(SQL) Statement {
   // value from it.
   SqliteResultCode StepInternal();
 
-  // Retrieve and log the count of VM steps required to execute the query.
-  void ReportQueryExecutionMetrics() const;
-
   // Runs some basic sanity checks and frees memory previously associated with
   // `param_index`, if any. Should be called when a parameter is about to be
   // bound regardless of its type.
@@ -322,7 +309,8 @@ class COMPONENT_EXPORT(SQL) Statement {
   bool run_called_ GUARDED_BY_CONTEXT(sequence_checker_) = false;
 #endif  // DCHECK_IS_ON()
 
-  std::optional<base::TimeDelta> time_spent_stepping_ = std::nullopt;
+  // Whether the trace event of the current execution has begun.
+  bool trace_event_open_ = false;
 
   SEQUENCE_CHECKER(sequence_checker_);
 };

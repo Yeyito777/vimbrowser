@@ -74,9 +74,7 @@ struct BrowserControlsOffsetTagModifications;
 }  // namespace cc
 
 namespace device {
-namespace mojom {
-class WakeLockContext;
-}
+namespace mojom {}
 }  // namespace device
 
 namespace net {
@@ -281,11 +279,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
     // mostly for debugging (e.g. to help attribute specific scenarios or
     // invariant violations to a particular flavor of WebContents).
     base::Location creator_location;
-
-
-    // Enables contents to hold wake locks, for example, to keep the screen on
-    // while playing video.
-    bool enable_wake_locks = true;
 
     // Options specific to WebContents created for picture-in-picture windows.
     std::optional<blink::mojom::PictureInPictureWindowOptions>
@@ -994,9 +987,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // is true, or nullptr otherwise. See the comment for
   // `HasLiveOriginalOpenerChain()` for more details.
   virtual WebContents* GetFirstWebContentsInLiveOriginalOpenerChain() = 0;
-
-  // Returns the WakeLockContext accociated with this WebContents.
-  virtual device::mojom::WakeLockContext* GetWakeLockContext() = 0;
 
   // |http_status_code| can be 0 e.g. for data: URLs.
   // |bitmaps| will be empty on download failure.

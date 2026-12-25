@@ -49,12 +49,6 @@ class FirstPartySetsComponentInstallerPolicy : public ComponentInstallerPolicy {
   // Resets static state. Should only be used to clear state during testing.
   static void ResetForTesting();
 
-  // Seeds a component at `install_dir` with the given `contents`. Only to be
-  // used in testing.
-  static void WriteComponentForTesting(base::Version version,
-                                       const base::FilePath& install_dir,
-                                       std::string_view contents);
-
   static base::FilePath GetInstalledPathForTesting(const base::FilePath& base) {
     return GetInstalledPath(base);
   }

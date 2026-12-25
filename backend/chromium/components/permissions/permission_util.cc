@@ -237,21 +237,6 @@ bool PermissionUtil::IsLowPriorityPermissionRequest(
          request->request_type() == RequestType::kGeolocation;
 }
 
-bool PermissionUtil::IsGuardContentSetting(ContentSettingsType type) {
-  switch (type) {
-    case ContentSettingsType::USB_GUARD:
-    case ContentSettingsType::SERIAL_GUARD:
-    case ContentSettingsType::BLUETOOTH_GUARD:
-    case ContentSettingsType::BLUETOOTH_SCANNING:
-    case ContentSettingsType::FILE_SYSTEM_WRITE_GUARD:
-    case ContentSettingsType::HID_GUARD:
-    case ContentSettingsType::SMART_CARD_GUARD:
-      return true;
-    default:
-      return false;
-  }
-}
-
 bool PermissionUtil::DoesSupportTemporaryGrants(ContentSettingsType type) {
   return std::ranges::contains(content_settings::GetTypesWithTemporaryGrants(),
                                type);

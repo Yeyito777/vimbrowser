@@ -21,7 +21,6 @@
 #include "content/public/browser/page.h"
 #include "content/public/browser/web_contents.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
 
 namespace login_detection {
 
@@ -33,8 +32,7 @@ PrefService* GetPrefs(content::WebContents* web_contents) {
 }
 
 void RecordLoginDetectionMetrics(LoginDetectionType type,
-                                 const std::optional<GURL>& provider,
-                                 ukm::SourceId ukm_source_id) {
+                                 const std::optional<GURL>& provider) {
   base::UmaHistogramEnumeration("Login.PageLoad.DetectionType", type);
 
   if (type == LoginDetectionType::kNoLogin) {
@@ -60,9 +58,7 @@ LoginDetectionTabHelper::LoginDetectionTabHelper(
     content::WebContents* web_contents)
     : content::WebContentsObserver(web_contents),
       content::WebContentsUserData<LoginDetectionTabHelper>(*web_contents),
-      oauth_login_detector_(std::make_unique<OAuthLoginDetector>()),
-      ukm_source_id_(
-          web_contents->GetPrimaryMainFrame()->GetPageUkmSourceId()) {}
+      oauth_login_detector_(std::make_unique<OAuthLoginDetector>()) {}
 
 LoginDetectionTabHelper::~LoginDetectionTabHelper() = default;
 
@@ -93,13 +89,11 @@ void LoginDetectionTabHelper::DidFinishNavigation(
           prev_navigation_url, navigation_handle->GetRedirectChain())) {
     ProcessNewSignedInSite(login_info->oauth_requestor_site);
     RecordLoginDetectionMetrics(LoginDetectionType::kOauthFirstTimeLoginFlow,
-                                login_info->oauth_provider_site,
-                                navigation_handle->GetNextPageUkmSourceId());
+                                login_info->oauth_provider_site);
     return;
   }
 
-  RecordLoginDetectionMetrics(LoginDetectionType::kNoLogin, std::nullopt,
-                              navigation_handle->GetNextPageUkmSourceId());
+  RecordLoginDetectionMetrics(LoginDetectionType::kNoLogin, std::nullopt);
 }
 
 void LoginDetectionTabHelper::DidOpenRequestedURL(
@@ -129,16 +123,12 @@ void LoginDetectionTabHelper::DidOpenAsPopUp(
   oauth_login_detector_->DidOpenAsPopUp(opener_navigation_url);
 }
 
-void LoginDetectionTabHelper::PrimaryPageChanged(content::Page& page) {
-  ukm_source_id_ = page.GetMainDocument().GetPageUkmSourceId();
-}
-
 void LoginDetectionTabHelper::WebContentsDestroyed() {
   if (auto login_info = oauth_login_detector_->GetPopUpLoginFlowSite()) {
     ProcessNewSignedInSite(login_info->oauth_requestor_site);
     RecordLoginDetectionMetrics(
         LoginDetectionType::kOauthPopUpFirstTimeLoginFlow,
-        login_info->oauth_provider_site, ukm_source_id_);
+        login_info->oauth_provider_site);
   }
   oauth_login_detector_.reset();
 }

@@ -62,8 +62,6 @@ class WifiDataProvider : public base::RefCountedThreadSafe<WifiDataProvider> {
   // avoid client reentrancy.
   void RunCallbacks();
 
-  bool CalledOnClientThread() const;
-
   scoped_refptr<base::SingleThreadTaskRunner> client_task_runner() const {
     return client_task_runner_;
   }

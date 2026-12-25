@@ -190,10 +190,6 @@ void NetworkLocationProvider::StopProvider() {
   weak_factory_.InvalidateWeakPtrs();
 }
 
-const mojom::GeopositionResult* NetworkLocationProvider::GetPosition() {
-  return position_cache_->GetLastUsedNetworkPosition();
-}
-
 void NetworkLocationProvider::RequestPosition() {
   DCHECK(thread_checker_.CalledOnValidThread());
   GEOLOCATION_LOG(DEBUG) << "Request position: is_new_data_available_="

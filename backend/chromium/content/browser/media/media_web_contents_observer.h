@@ -100,12 +100,6 @@ class CONTENT_EXPORT MediaWebContentsObserver
       mojo::PendingReceiver<media::mojom::MediaPlayerObserverClient>
           pending_receiver);
 
-  // TODO(zqzhang): this method is temporarily in MediaWebContentsObserver as
-  // the effectively fullscreen video code is also here. We need to consider
-  // merging the logic of effectively fullscreen, hiding media controls and
-  // fullscreening video element to the same place.
-  void RequestPersistentVideo(bool value);
-
   // Returns the number of active players with video content.
   int GetCurrentlyPlayingVideoCount() const;
 
@@ -115,9 +109,6 @@ class CONTENT_EXPORT MediaWebContentsObserver
   bool has_audio_wake_lock_for_testing() const {
     return has_audio_wake_lock_for_testing_;
   }
-
-  // Returns whether or not to be able to use the MediaPlayer mojo interface.
-  bool IsMediaPlayerRemoteAvailable(const MediaPlayerId& player_id);
 
   // Return an already bound mojo Remote for the MediaPlayer mojo interface. It
   // is an error to call this method if no MediaPlayer with |player_id| exists.
@@ -203,27 +194,15 @@ class CONTENT_EXPORT MediaWebContentsObserver
     void OnMediaEffectivelyFullscreenChanged(
         blink::WebFullscreenVideoStatus status) override;
     void OnMediaSizeChanged(const ::gfx::Size& size) override;
-    void OnPictureInPictureAvailabilityChanged(bool available) override;
-    void OnAudioOutputSinkChanged(const std::string& hashed_device_id) override;
-    void OnAudioOutputSinkChangingDisabled() override;
-    void OnVideoVisibilityChanged(bool meets_visibility_threshold) override;
 
    private:
     PlayerInfo* GetPlayerInfo();
-
-    void OnReceivedMediaDeviceSalt(
-        const std::string& hashed_device_id,
-        const content::MediaDeviceSaltAndOrigin& salt_and_origin);
-    void OnReceivedTranslatedDeviceId(
-        const std::optional<std::string>& translated_id);
 
     const MediaPlayerId media_player_id_;
     const raw_ptr<MediaWebContentsObserver> media_web_contents_observer_;
 
     mojo::AssociatedReceiver<media::mojom::MediaPlayerObserver>
         media_player_observer_receiver_{this};
-
-    base::WeakPtrFactory<MediaPlayerObserverHostImpl> weak_factory_{this};
   };
 
   using MediaPlayerHostImplMap =
@@ -258,9 +237,6 @@ class CONTENT_EXPORT MediaWebContentsObserver
       const MediaPlayerId& player_id,
       blink::WebFullscreenVideoStatus fullscreen_status);
   void OnMediaPlaying();
-  void OnAudioOutputSinkChangedWithRawDeviceId(
-      const MediaPlayerId& player_id,
-      const std::string& raw_device_id);
 
   // Used to notify when the renderer -> browser mojo connection via the
   // interface media::mojom::MediaPlayerObserver gets disconnected.

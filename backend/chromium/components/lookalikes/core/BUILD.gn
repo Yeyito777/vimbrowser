@@ -31,8 +31,6 @@ static_library("core") {
     "//components/url_formatter/spoof_checks/top_domains:top_bucket_domains_header",
     "//components/version_info:channel",
     "//net",
-    "//services/metrics/public/cpp:metrics_cpp",
-    "//services/metrics/public/cpp:ukm_builders",
     "//ui/base",
   ]
 }
@@ -42,6 +40,8 @@ static_library("safety_tips") {
     "safety_tip_test_utils.h",
     "safety_tips_config.cc",
     "safety_tips_config.h",
+    "url_variants.cc",
+    "url_variants.h",
   ]
   configs += [
     "//build/config/compiler:wexit_time_destructors",
@@ -49,7 +49,6 @@ static_library("safety_tips") {
   ]
   deps = [
     ":proto",
-    "//components/safe_browsing/core/browser/db:v4_protocol_manager_util",
     "//components/security_state/core",
     "//third_party/re2",
     "//url",

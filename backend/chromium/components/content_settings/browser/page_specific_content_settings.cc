@@ -58,11 +58,7 @@ namespace {
 // A delay before the media indicator disappears if they were previously used
 // longer than `kMediaIndicatorMinimumHoldDuration`.
 constexpr auto kMediaIndicatorHoldAfterUseDuration = base::Seconds(1);
-// A minimum delay before media indicator disappears.
-constexpr auto kMediaIndicatorMinimumHoldDuration = base::Seconds(5);
 constexpr auto kMediaIndicatorMinimumHoldDurationPhase2 = base::Seconds(4);
-// A delay before blocked media indicator disappears.
-constexpr auto kBlockedMediaIndicatorDismissDelay = base::Minutes(1);
 constexpr auto kBlockedMediaIndicatorDismissDelayPhase2 = base::Seconds(4);
 
 bool WillNavigationCreateNewPageSpecificContentSettingsOnCommit(
@@ -292,14 +288,6 @@ void PageSpecificContentSettings::CreateForWebContents(
 }
 
 // static
-void PageSpecificContentSettings::DeleteForWebContentsForTest(
-    content::WebContents* web_contents) {
-  PageSpecificContentSettings::DeleteForPage(web_contents->GetPrimaryPage());
-
-  web_contents->RemoveUserData(WebContentsHandler::UserDataKey());
-}
-
-// static
 PageSpecificContentSettings* PageSpecificContentSettings::GetForFrame(
     const content::GlobalRenderFrameHostId& id) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -352,78 +340,6 @@ void PageSpecificContentSettings::NotificationsAccessed(
       settings->OnContentAllowed(ContentSettingsType::NOTIFICATIONS);
     }
   }
-}
-
-// static
-content::WebContentsObserver*
-PageSpecificContentSettings::GetWebContentsObserverForTest(
-    content::WebContents* web_contents) {
-  return WebContentsHandler::FromWebContents(web_contents);
-}
-
-bool PageSpecificContentSettings::IsContentBlocked(
-    ContentSettingsType content_type) const {
-  DCHECK_NE(ContentSettingsType::AUTOMATIC_DOWNLOADS, content_type)
-      << "Automatic downloads handled by DownloadRequestLimiter";
-  CHECK_NE(ContentSettingsType::STORAGE_ACCESS, content_type)
-      << "StorageAccess handled by GetTwoOriginRequests";
-
-  if (content_type == ContentSettingsType::IMAGES ||
-      content_type == ContentSettingsType::JAVASCRIPT ||
-      content_type == ContentSettingsType::COOKIES ||
-      content_type == ContentSettingsType::POPUPS ||
-      content_type == ContentSettingsType::MIXEDSCRIPT ||
-      content_type == ContentSettingsType::MEDIASTREAM_MIC ||
-      content_type == ContentSettingsType::MEDIASTREAM_CAMERA ||
-      content_type == ContentSettingsType::MIDI_SYSEX ||
-      content_type == ContentSettingsType::ADS ||
-      content_type == ContentSettingsType::SOUND ||
-      content_type == ContentSettingsType::CLIPBOARD_READ_WRITE ||
-      content_type == ContentSettingsType::SENSORS ||
-      content_type == ContentSettingsType::GEOLOCATION ||
-      content_type == ContentSettingsType::GEOLOCATION_WITH_OPTIONS ||
-      content_type == ContentSettingsType::NOTIFICATIONS) {
-    const auto& it = content_settings_status_.find(content_type);
-    if (it != content_settings_status_.end()) {
-      return it->second.blocked;
-    }
-  }
-
-  return false;
-}
-
-bool PageSpecificContentSettings::IsContentAllowed(
-    ContentSettingsType content_type) const {
-  DCHECK_NE(ContentSettingsType::AUTOMATIC_DOWNLOADS, content_type)
-      << "Automatic downloads handled by DownloadRequestLimiter";
-  CHECK_NE(ContentSettingsType::STORAGE_ACCESS, content_type)
-      << "StorageAccess handled by GetTwoOriginRequests";
-
-  // This method currently only returns meaningful values for the types listed
-  // below.
-  if (content_type != ContentSettingsType::COOKIES &&
-      content_type != ContentSettingsType::MEDIASTREAM_MIC &&
-      content_type != ContentSettingsType::MEDIASTREAM_CAMERA &&
-      content_type != ContentSettingsType::MIDI_SYSEX &&
-      content_type != ContentSettingsType::CLIPBOARD_READ_WRITE &&
-      content_type != ContentSettingsType::SENSORS &&
-      content_type != ContentSettingsType::GEOLOCATION &&
-      content_type != ContentSettingsType::GEOLOCATION_WITH_OPTIONS &&
-      content_type != ContentSettingsType::NOTIFICATIONS) {
-    return false;
-  }
-
-  const auto& it = content_settings_status_.find(content_type);
-  if (it != content_settings_status_.end()) {
-    return it->second.allowed;
-  }
-  return false;
-}
-
-std::map<net::SchemefulSite, /*is_allowed*/ bool>
-PageSpecificContentSettings::GetTwoSiteRequests(
-    ContentSettingsType content_type) {
-  return content_settings_two_site_requests_[content_type];
 }
 
 void PageSpecificContentSettings::
@@ -491,7 +407,6 @@ void PageSpecificContentSettings::OnContentAllowed(ContentSettingsType type) {
   if (synced_pccs) {
     must_reset_blocked_status = true;
   }
-
 
   if (must_reset_blocked_status && status.blocked) {
     status.blocked = false;
@@ -564,24 +479,6 @@ PageSpecificContentSettings::GetMicrophoneCameraState() const {
   return Union(microphone_camera_state_, delegate_->GetMicrophoneCameraState());
 }
 
-bool PageSpecificContentSettings::IsMicrophoneCameraStateChanged() const {
-  if (microphone_camera_state_.Has(kMicrophoneAccessed) &&
-      (microphone_camera_state_.Has(kMicrophoneBlocked)
-           ? !IsContentBlocked(ContentSettingsType::MEDIASTREAM_MIC)
-           : !IsContentAllowed(ContentSettingsType::MEDIASTREAM_MIC))) {
-    return true;
-  }
-
-  if (microphone_camera_state_.Has(kCameraAccessed) &&
-      (microphone_camera_state_.Has(kCameraBlocked)
-           ? !IsContentBlocked(ContentSettingsType::MEDIASTREAM_CAMERA)
-           : !IsContentAllowed(ContentSettingsType::MEDIASTREAM_CAMERA))) {
-    return true;
-  }
-
-  return false;
-}
-
 void PageSpecificContentSettings::OnMediaStreamPermissionSet(
     const GURL& request_origin,
     MicrophoneCameraState new_microphone_camera_state) {
@@ -647,15 +544,6 @@ void PageSpecificContentSettings::OnMediaStreamPermissionSet(
       StartBlockedIndicatorTimer(ContentSettingsType::MEDIASTREAM_CAMERA);
     }
   }
-}
-
-void PageSpecificContentSettings::AddPermissionUsageObserver(
-    PermissionUsageObserver* observer) {
-  permission_usage_observers_.AddObserver(observer);
-}
-void PageSpecificContentSettings::RemovePermissionUsageObserver(
-    PermissionUsageObserver* observer) {
-  permission_usage_observers_.RemoveObserver(observer);
 }
 
 void PageSpecificContentSettings::ClearPopupsBlocked() {
@@ -785,40 +673,6 @@ void PageSpecificContentSettings::OnContentSettingChanged(
   }
 }
 
-void PageSpecificContentSettings::ClearContentSettingsChangedViaPageInfo() {
-  content_settings_changed_via_page_info_.clear();
-}
-
-void PageSpecificContentSettings::BlockAllContentForTesting() {
-  content_settings::PermissionSettingsRegistry* registry =
-      content_settings::PermissionSettingsRegistry::GetInstance();
-  for (const content_settings::PermissionSettingsInfo* info : *registry) {
-    ContentSettingsType type = info->website_settings_info()->type();
-    if (type != ContentSettingsType::MEDIASTREAM_MIC &&
-        type != ContentSettingsType::MEDIASTREAM_CAMERA) {
-      OnContentBlocked(type);
-    }
-  }
-
-  // Media must be blocked separately, as the generic
-  // PageSpecificContentSettings::OnContentBlocked does not apply to them.
-  MicrophoneCameraState media_blocked{kMicrophoneAccessed, kMicrophoneBlocked,
-                                      kCameraAccessed, kCameraBlocked};
-  OnMediaStreamPermissionSet(page().GetMainDocument().GetLastCommittedURL(),
-                             media_blocked);
-}
-
-void PageSpecificContentSettings::ContentSettingChangedViaPageInfo(
-    ContentSettingsType type) {
-  content_settings_changed_via_page_info_.insert(type);
-}
-
-bool PageSpecificContentSettings::HasContentSettingChangedViaPageInfo(
-    ContentSettingsType type) const {
-  return content_settings_changed_via_page_info_.find(type) !=
-         content_settings_changed_via_page_info_.end();
-}
-
 bool PageSpecificContentSettings::IsPagePrerendering() const {
   // We consider the Page to be prerendering iff
   // |updates_queued_during_prerender_| is non null. Note, the page already may
@@ -904,12 +758,6 @@ void PageSpecificContentSettings::OnCapturingStateChanged(
   }
 }
 
-
-bool PageSpecificContentSettings::IsInUse(ContentSettingsType type) const {
-  return in_use_.contains(type);
-}
-
-
 void PageSpecificContentSettings::OnCapturingStateChangedInternal(
     ContentSettingsType type,
     bool is_capturing) {
@@ -966,49 +814,6 @@ const base::Time PageSpecificContentSettings::GetLastUsedTime(
   return info.metadata.last_used();
 }
 
-void PageSpecificContentSettings::OnActivityIndicatorBubbleOpened(
-    ContentSettingsType type) {
-  if (auto it = indicators_hiding_delay_timer_.find(type);
-      it != indicators_hiding_delay_timer_.end() && it->second.IsRunning()) {
-    it->second.Stop();
-  } else if (auto jt = media_blocked_indicator_timer_.find(type);
-             jt != media_blocked_indicator_timer_.end() &&
-             jt->second.IsRunning()) {
-    jt->second.Stop();
-  }
-}
-
-void PageSpecificContentSettings::OnActivityIndicatorBubbleClosed(
-    ContentSettingsType type) {
-  if (auto it = indicators_hiding_delay_timer_.find(type);
-      it != indicators_hiding_delay_timer_.end()) {
-    // In use indicator timer was stopped, relaunch.
-    it->second.Start(
-        FROM_HERE, kMediaIndicatorHoldAfterUseDuration,
-        base::BindOnce(
-            &PageSpecificContentSettings::OnCapturingStateChangedInternal,
-            weak_factory_.GetWeakPtr(), type, /*is_capturing=*/false));
-  } else if (media_blocked_indicator_timer_.contains(type)) {
-    // Blocked indicator timer was stopped, relaunch.
-    StartBlockedIndicatorTimer(type);
-  }
-}
-
-bool PageSpecificContentSettings::IsIndicatorVisible(
-    ContentSettingsType type) const {
-  return visible_indicators_.contains(type);
-}
-
-void PageSpecificContentSettings::OnPermissionIndicatorShown(
-    ContentSettingsType type) {
-  visible_indicators_.insert(type);
-}
-
-void PageSpecificContentSettings::OnPermissionIndicatorHidden(
-    ContentSettingsType type) {
-  visible_indicators_.erase(type);
-}
-
 void PageSpecificContentSettings::StartBlockedIndicatorTimer(
     ContentSettingsType type) {
   base::TimeDelta blocked_indicator_delay;
@@ -1037,10 +842,6 @@ void PageSpecificContentSettings::ResetMediaBlockedState(
   if (update_indicators) {
     MaybeUpdateLocationBar();
   }
-}
-
-void PageSpecificContentSettings::OnRegisteredForAutoPictureInPictureChanged() {
-  MaybeUpdateLocationBar();
 }
 
 void PageSpecificContentSettings::MaybeUpdateLocationBar() {

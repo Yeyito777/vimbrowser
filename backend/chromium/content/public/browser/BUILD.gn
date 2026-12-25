@@ -22,8 +22,6 @@ source_set("browser_sources") {
   # External code should depend on via ":browser" above.
   visibility = [ "//content/*" ]
   sources = [
-    "active_url_message_filter.cc",
-    "active_url_message_filter.h",
     "allow_service_worker_result.cc",
     "allow_service_worker_result.h",
     "anchor_element_preconnect_delegate.h",
@@ -253,10 +251,6 @@ source_set("browser_sources") {
     "private_aggregation_data_model.h",
     "process_allocation_context.cc",
     "process_allocation_context.h",
-    "process_selection_deferring_condition.cc",
-    "process_selection_deferring_condition.h",
-    "process_selection_user_data.cc",
-    "process_selection_user_data.h",
     "process_visibility_util.h",
     "reload_type.h",
     "render_frame_host.h",
@@ -440,7 +434,6 @@ source_set("browser_sources") {
     "//media/capture",
     "//net",
     "//services/device/public/cpp/geolocation",
-    "//services/metrics/public/cpp:metrics_cpp",
     "//third_party/blink/public/common:buildflags",
     "//third_party/blink/public/common:headers",
     "//ui/accessibility",

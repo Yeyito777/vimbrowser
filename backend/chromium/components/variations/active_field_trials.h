@@ -107,16 +107,6 @@ void GetFieldTrialActiveGroupIdsAsStrings(
 
 // Expose some functions for testing. These functions just wrap functionality
 // that is implemented above.
-namespace test {
-
-COMPONENT_EXPORT(VARIATIONS)
-void TestGetFieldTrialActiveGroupIds(
-    std::string_view suffix,
-    const base::FieldTrial::ActiveGroups& active_groups,
-    std::vector<ActiveGroupId>* name_group_ids);
-
-}  // namespace test
-
 }  // namespace variations
 
 #endif  // COMPONENTS_VARIATIONS_ACTIVE_FIELD_TRIALS_H_

@@ -127,10 +127,6 @@ std::ostream& operator<<(std::ostream& os, BtmRedirectType type) {
   return os << BtmRedirectTypeToString(type);
 }
 
-int64_t BucketizeBtmBounceDelay(base::TimeDelta delta) {
-  return std::clamp(delta.InSeconds(), INT64_C(0), INT64_C(10));
-}
-
 std::string GetSiteForBtm(const GURL& url) {
   const auto domain = net::registry_controlled_domains::GetDomainAndRegistry(
       url, net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES);

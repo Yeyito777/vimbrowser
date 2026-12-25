@@ -117,7 +117,6 @@ GamepadButton AxisPositiveAsButton(float input);
 GamepadButton ButtonFromButtonAndAxis(GamepadButton button, float axis);
 GamepadButton NullButton();
 void DpadFromAxis(Gamepad* mapped, float dir);
-float RenormalizeAndClampAxis(float value, float min, float max);
 
 // Gamepad common mapping functions
 void MapperSwitchPro(const Gamepad& input, Gamepad* mapped);

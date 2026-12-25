@@ -27,39 +27,8 @@ interface MediaPlayer {
   // Requests the media player to move to a specific time.
   RequestSeekTo(mojo_base.mojom.TimeDelta seek_time);
 
-  // Requests the media player to enter the Picture-in-Picture mode.
-  RequestEnterPictureInPicture();
-
-  // Requests the media player to mute or unmute.
-  RequestMute(bool mute);
-
-  // Set the volume multiplier to control audio ducking.
-  // Output volume should be set to |player_volume| * |multiplier|. The range
-  // of |multiplier| is [0, 1], where 1 indicates normal (non-ducked) playback.
-  SetVolumeMultiplier(double multiplier);
-
-  // Set the player as the persistent video. Persistent video should hide its
-  // controls and go fullscreen.
-  SetPersistentState(bool persistent);
-
-  // Set the media player sink id to |sink_id|.
-  SetAudioSinkId(string sink_id);
-
   // Suspends the media player when the host frame is closed.
   SuspendForFrameClosed();
-
-  // Request the media player to check if it has a video that meets the
-  // visibility threshold defined by |HTMLVideoElement| (kVisibilityThreshold).
-  // The answer is computed by the |MediaVideoVisibilityTracker|.
-  //
-  // If this method is called multiple times in a row, the newest callback
-  // always takes precedence. Previous ones are immediately run with `false`.
-  RequestVisibility() => (bool has_sufficiently_visible_video);
-
-  // Request the media player to record auto picture in picture related
-  // information. This information helps identify why a request to enter
-  // picture in picture automatically is denied/accepted.
-  RecordAutoPictureInPictureInfo (AutoPipInfo auto_picture_in_picture_info);
 };
 
 // Implemented by the MediaWebContentsObserver. The remote lives in the renderer
@@ -99,19 +68,6 @@ interface MediaPlayerObserver {
 
   // Notifies that the size of the media player has changed.
   OnMediaSizeChanged(gfx.mojom.Size size);
-
-  // Notifies the browser process of PictureinPicture playback's availability.
-  OnPictureInPictureAvailabilityChanged(bool available);
-
-  // Notifies that the audio output sink has changed.
-  OnAudioOutputSinkChanged(string hashed_device_id);
-
-  // Notifies the browser process that the ability to switch audio output
-  // devices for the associated media player has been disabled.
-  OnAudioOutputSinkChangingDisabled();
-
-  // Notifies that the video visibility has changed.
-  OnVideoVisibilityChanged(bool meets_visibility_threshold);
 };
 
 // Implemented by MediaWebContentsObserver::MediaPlayerHostImpl in the browser

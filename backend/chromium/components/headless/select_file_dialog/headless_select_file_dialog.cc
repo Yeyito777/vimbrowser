@@ -69,13 +69,6 @@ void HeadlessSelectFileDialogFactory::SetUp() {
       base::WrapUnique(new HeadlessSelectFileDialogFactory()));
 }
 
-// static
-void HeadlessSelectFileDialogFactory::SetSelectFileDialogOnceCallbackForTests(
-    SelectFileDialogCallback callback) {
-  DCHECK(instance_);
-  instance_->callback_ = std::move(callback);
-}
-
 ui::SelectFileDialog* HeadlessSelectFileDialogFactory::Create(
     ui::SelectFileDialog::Listener* listener,
     std::unique_ptr<ui::SelectFilePolicy> policy) {

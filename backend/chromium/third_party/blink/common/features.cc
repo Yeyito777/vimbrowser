@@ -11,7 +11,6 @@
 #include "build/build_config.h"
 #include "build/buildflag.h"
 #include "build/chromecast_buildflags.h"
-#include "net/http/http_cache.h"
 #include "third_party/blink/public/common/features_generated.h"
 #include "third_party/blink/public/common/switches.h"
 
@@ -1277,9 +1276,6 @@ BASE_FEATURE(kStopInBackground,
 // Reduces the work done during renderer initialization.
 BASE_FEATURE(kStreamlineRendererInit, base::FEATURE_DISABLED_BY_DEFAULT);
 
-BASE_FEATURE(kSubSampleWindowProxyUsageMetrics,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 BASE_FEATURE(kSupportOpeningDraggedLinksInSameTab,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -1365,13 +1361,6 @@ BASE_FEATURE(kURLPatternDummyURLCanonicalization,
 // Uses page viewport instead of frame viewport in the Largest Contentful Paint
 // heuristic where images occupying the full viewport are ignored.
 BASE_FEATURE(kUsePageViewportInLCP, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Use PersistentCache on either side of blink.mojom.CodeCacheHost. This feature
-// is dependent on net::HttpCache::IsSplitCacheEnabled() being true. Always use
-// IsPersistentCacheForCodeCacheEnabled() rather than querying this feature
-// directly.
-BASE_FEATURE(kUsePersistentCacheForCodeCache,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enabling this will cause parkable strings to use Snappy for compression iff
 // kCompressParkableStrings is enabled.
@@ -1531,12 +1520,6 @@ bool IsFencedFramesEnabled() {
 bool IsParkableStringsToDiskEnabled() {
   // Always enabled as soon as compression is enabled.
   return base::FeatureList::IsEnabled(kCompressParkableStrings);
-}
-
-bool IsPersistentCacheForCodeCacheEnabled() {
-  // PersistentCache for CodeCache requires HTTP split cache.
-  return net::HttpCache::IsSplitCacheEnabled() &&
-         base::FeatureList::IsEnabled(kUsePersistentCacheForCodeCache);
 }
 
 bool IsSetIntervalWithoutClampEnabled() {

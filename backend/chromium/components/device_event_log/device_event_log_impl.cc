@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-
 #include "components/device_event_log/device_event_log_impl.h"
 
 #include <algorithm>
@@ -310,23 +309,6 @@ void DeviceEventLogImpl::AddEntry(const char* file,
                                   LogLevel log_level,
                                   const std::string& event) {
   LogEntry entry(file, file_line, log_type, log_level, event);
-  if (!task_runner_->RunsTasksInCurrentSequence()) {
-    task_runner_->PostTask(
-        FROM_HERE, base::BindOnce(&DeviceEventLogImpl::AddLogEntry,
-                                  weak_ptr_factory_.GetWeakPtr(), entry));
-    return;
-  }
-  AddLogEntry(entry);
-}
-
-void DeviceEventLogImpl::AddEntryWithTimestampForTesting(
-    const char* file,
-    int file_line,
-    LogType log_type,
-    LogLevel log_level,
-    const std::string& event,
-    base::Time time) {
-  LogEntry entry(file, file_line, log_type, log_level, event, time);
   if (!task_runner_->RunsTasksInCurrentSequence()) {
     task_runner_->PostTask(
         FROM_HERE, base::BindOnce(&DeviceEventLogImpl::AddLogEntry,

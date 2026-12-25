@@ -16,7 +16,6 @@
 #include "content/common/content_export.h"
 #include "content/public/browser/service_worker_client_info.h"
 #include "content/public/browser/service_worker_version_base_info.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/common/service_worker/embedded_worker_status.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_container_type.mojom.h"
@@ -45,7 +44,6 @@ struct CONTENT_EXPORT ServiceWorkerVersionInfo
       int process_id,
       int thread_id,
       int devtools_agent_route_id,
-      ukm::SourceId ukm_source_id,
       blink::mojom::AncestorFrameType ancestor_frame_type,
       std::optional<std::string> router_rules);
   ServiceWorkerVersionInfo(const ServiceWorkerVersionInfo& other);
@@ -57,7 +55,6 @@ struct CONTENT_EXPORT ServiceWorkerVersionInfo
   blink::mojom::NavigationPreloadState navigation_preload_state;
   int thread_id;
   int devtools_agent_route_id;
-  ukm::SourceId ukm_source_id = ukm::kInvalidSourceId;
   std::optional<std::string> router_rules;
   base::Time script_response_time;
   base::Time script_last_modified;

@@ -31,25 +31,13 @@ class UnzipperImpl : public mojom::Unzipper {
   UnzipperImpl(const UnzipperImpl&) = delete;
   UnzipperImpl& operator=(const UnzipperImpl&) = delete;
 
-  static void Listener(const mojo::Remote<mojom::UnzipListener>& listener,
-                       uint64_t bytes);
-
   ~UnzipperImpl() override;
 
  private:
   // unzip::mojom::Unzipper:
   void Unzip(base::File zip_file,
              mojo::PendingRemote<storage::mojom::Directory> output_dir_remote,
-             mojom::UnzipOptionsPtr options,
-             mojo::PendingRemote<mojom::UnzipFilter> filter_remote,
-             mojo::PendingRemote<mojom::UnzipListener> listener_remote,
              UnzipCallback callback) override;
-
-  void DetectEncoding(base::File zip_file,
-                      DetectEncodingCallback callback) override;
-
-  void GetExtractedInfo(base::File zip_file,
-                        GetExtractedInfoCallback callback) override;
 
   void DecodeXz(base::File in_file,
                 base::File out_file,

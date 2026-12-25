@@ -34,23 +34,9 @@ std::unique_ptr<content::NavigationUIData> ChromeNavigationUIData::Clone() {
   copy->is_using_https_as_default_scheme_ = is_using_https_as_default_scheme_;
   copy->force_no_https_upgrade_ = force_no_https_upgrade_;
 
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  if (offline_page_data_) {
-    copy->SetOfflinePageNavigationUIData(offline_page_data_->DeepCopy());
-  }
-#endif
-
   copy->is_no_state_prefetching_ = is_no_state_prefetching_;
   copy->bookmark_id_ = bookmark_id_;
   copy->navigation_initiated_from_sync_ = navigation_initiated_from_sync_;
 
   return std::move(copy);
 }
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-void ChromeNavigationUIData::SetOfflinePageNavigationUIData(
-    std::unique_ptr<offline_pages::OfflinePageNavigationUIData>
-        offline_page_data) {
-  offline_page_data_ = std::move(offline_page_data);
-}
-#endif

@@ -96,8 +96,6 @@
 #include "net/ssl/ssl_info.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "net/url_request/redirect_util.h"
-#include "services/metrics/public/cpp/metrics_utils.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/constants.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/parsed_headers.h"
@@ -589,7 +587,6 @@ void NavigationURLLoaderImpl::Start() {
                       ->GetDeprecatedID(),
                   resource_request_->request_initiator.value_or(url::Origin()),
                   net::IsolationInfo(),
-                  ukm::SourceIdObj::FromInt64(ukm_source_id_),
                   /*bypass_redirect_checks=*/nullptr,
                   frame_tree_node->navigation_request()->GetNavigationId(),
                   GetUIThreadTaskRunner(
@@ -1113,8 +1110,8 @@ NavigationURLLoaderImpl::GetOrCreateNonNetworkLoaderFactory() {
   auto [is_cacheable, factory] = CreateNonNetworkLoaderFactory(
       browser_context_, storage_partition_,
       FrameTreeNode::GloballyFindByID(frame_tree_node_id_),
-      ukm::SourceIdObj::FromInt64(ukm_source_id_), navigation_ui_data_.get(),
-      *request_info_, web_contents_getter_, *resource_request_);
+      navigation_ui_data_.get(), *request_info_, web_contents_getter_,
+      *resource_request_);
 
   if (is_cacheable) {
     cached_factory = factory;
@@ -1129,7 +1126,6 @@ NavigationURLLoaderImpl::CreateNonNetworkLoaderFactory(
     BrowserContext* browser_context,
     StoragePartitionImpl* storage_partition,
     FrameTreeNode* frame_tree_node,
-    const ukm::SourceIdObj& ukm_id,
     NavigationUIData* navigation_ui_data,
     const NavigationRequestInfo& request_info,
     base::RepeatingCallback<WebContents*()> web_contents_getter,
@@ -1164,8 +1160,7 @@ NavigationURLLoaderImpl::CreateNonNetworkLoaderFactory(
             url_loader_factory::ContentClientParams(
                 frame->GetSiteInstance()->GetBrowserContext(), frame,
                 frame->GetProcess()->GetDeprecatedID(), url::Origin(),
-                net::IsolationInfo(), ukm_id,
-                /*bypass_redirect_checks=*/nullptr,
+                net::IsolationInfo(), /*bypass_redirect_checks=*/nullptr,
                 frame_tree_node->navigation_request()->GetNavigationId(),
                 GetUIThreadTaskRunner(
                     {BrowserTaskType::kNavigationNetworkResponse})),
@@ -1940,10 +1935,7 @@ NavigationURLLoaderImpl::NavigationURLLoaderImpl(
       interceptors_(std::move(initial_interceptors)),
       prefetched_signed_exchange_cache_(
           std::move(prefetched_signed_exchange_cache)),
-      loader_creation_time_(base::TimeTicks::Now()),
-      ukm_source_id_(FrameTreeNode::GloballyFindByID(frame_tree_node_id_)
-                         ->navigation_request()
-                         ->GetNextPageUkmSourceId()) {
+      loader_creation_time_(base::TimeTicks::Now()) {
   TRACE_EVENT("navigation", "NavigationURLLoaderImpl::NavigationURLLoaderImpl",
               perfetto::Flow::FromPointer(this));
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -1973,9 +1965,9 @@ NavigationURLLoaderImpl::NavigationURLLoaderImpl(
       std::move(cookie_observer), std::move(url_loader_network_observer),
       std::move(devtools_observer), std::move(accept_ch_frame_observer));
 
-  network_loader_factory_ = CreateNetworkLoaderFactory(
-      browser_context_, storage_partition_, frame_tree_node,
-      ukm::SourceIdObj::FromInt64(ukm_source_id_), &bypass_redirect_checks_);
+  network_loader_factory_ =
+      CreateNetworkLoaderFactory(browser_context_, storage_partition_,
+                                 frame_tree_node, &bypass_redirect_checks_);
 }
 
 // static
@@ -2058,7 +2050,6 @@ NavigationURLLoaderImpl::CreateNetworkLoaderFactory(
     BrowserContext* browser_context,
     StoragePartitionImpl* storage_partition,
     FrameTreeNode* frame_tree_node,
-    const ukm::SourceIdObj& ukm_id,
     bool* bypass_redirect_checks) {
   mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>
       header_client;
@@ -2074,8 +2065,8 @@ NavigationURLLoaderImpl::CreateNetworkLoaderFactory(
       frame_tree_node->current_frame_host()->GetProcess()->GetDeprecatedID(),
       ContentBrowserClient::URLLoaderFactoryType::kNavigation, url::Origin(),
       net::IsolationInfo(),
-      frame_tree_node->navigation_request()->GetNavigationId(), ukm_id,
-      factory_builder, &header_client, bypass_redirect_checks,
+      frame_tree_node->navigation_request()->GetNavigationId(), factory_builder,
+      &header_client, bypass_redirect_checks,
       /*disable_secure_dns=*/nullptr, /*factory_override=*/nullptr,
       GetUIThreadTaskRunner({BrowserTaskType::kNavigationNetworkResponse}));
 

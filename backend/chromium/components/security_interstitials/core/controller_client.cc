@@ -15,9 +15,7 @@
 
 namespace security_interstitials {
 
-const char kBoxChecked[] = "boxchecked";
 const char kDisplayCheckBox[] = "displaycheckbox";
-const char kOptInLink[] = "optInLink";
 const char kHelpCenterUrl[] = "https://support.google.com/chrome/";
 
 ControllerClient::ControllerClient(
@@ -65,16 +63,8 @@ void ControllerClient::OpenURL(bool open_links_in_new_tab, const GURL& url) {
   }
 }
 
-bool ControllerClient::HasSeenRecurrentError() {
-  return false;
-}
-
 GURL ControllerClient::GetBaseHelpCenterUrl() const {
   return help_center_url_;
-}
-
-void ControllerClient::SetBaseHelpCenterUrlForTesting(const GURL& test_url) {
-  help_center_url_ = test_url;
 }
 
 }  // namespace security_interstitials

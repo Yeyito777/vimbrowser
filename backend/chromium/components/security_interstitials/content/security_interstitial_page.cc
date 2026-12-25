@@ -11,7 +11,6 @@
 #include "base/values.h"
 #include "components/grit/components_resources.h"
 #include "components/prefs/pref_service.h"
-#include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 #include "components/security_interstitials/content/security_interstitial_controller_client.h"
 #include "components/security_interstitials/core/common_string_util.h"
 #include "components/security_interstitials/core/metrics_helper.h"
@@ -28,18 +27,7 @@ SecurityInterstitialPage::SecurityInterstitialPage(
     std::unique_ptr<SecurityInterstitialControllerClient> controller)
     : web_contents_(web_contents->GetWeakPtr()),
       request_url_(request_url),
-      create_view_(true),
-      on_show_extended_reporting_pref_value_(false),
-      controller_(std::move(controller)) {
-  // Determine if any prefs need to be updated prior to showing the security
-  // interstitial. Note that some content embedders (such as Android WebView)
-  // uses security interstitials without a prefservice.
-  if (controller_->GetPrefService()) {
-    safe_browsing::UpdatePrefsBeforeSecurityInterstitial(
-        controller_->GetPrefService());
-  }
-  SetUpMetrics();
-}
+      controller_(std::move(controller)) {}
 
 SecurityInterstitialPage::~SecurityInterstitialPage() {
 }
@@ -56,10 +44,6 @@ void SecurityInterstitialPage::OnInterstitialShown() {
   if (controller_->metrics_helper()) {
     controller_->metrics_helper()->RecordInterstitialShowDelay();
   }
-}
-
-void SecurityInterstitialPage::DontCreateViewForTesting() {
-  create_view_ = false;
 }
 
 bool SecurityInterstitialPage::ShouldDisplayURL() const {
@@ -88,16 +72,6 @@ std::string SecurityInterstitialPage::GetHTMLContents() {
 SecurityInterstitialControllerClient* SecurityInterstitialPage::controller()
     const {
   return controller_.get();
-}
-
-void SecurityInterstitialPage::SetUpMetrics() {
-  // Remember the initial state of the extended reporting pref, to be compared
-  // to the same data when the interstitial is closed.
-  PrefService* prefs = controller_->GetPrefService();
-  if (prefs) {
-    on_show_extended_reporting_pref_value_ =
-        safe_browsing::IsExtendedReportingEnabled(*prefs);
-  }
 }
 
 std::u16string SecurityInterstitialPage::GetFormattedHostName() const {

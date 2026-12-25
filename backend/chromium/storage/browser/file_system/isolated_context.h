@@ -167,11 +167,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) IsolatedContext {
   bool GetDraggedFileInfo(const std::string& filesystem_id,
                           std::vector<MountPointInfo>* files) const;
 
-  // Returns the root path registered for a single-path filesystem.
-  // Returns false if the given |filesystem_id| is not valid.
-  bool GetRegisteredPath(const std::string& filesystem_id,
-                         base::FilePath* path) const;
-
   // Returns the cracked FileSystemURL for an isolated |url|, or an invalid one.
   FileSystemURL CrackURL(const GURL& url,
                          const blink::StorageKey& storage_key) const;
@@ -191,9 +186,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) IsolatedContext {
                         FileSystemType* type,
                         std::string* cracked_id,
                         base::FilePath* path) const;
-
-  // Returns the virtual root path that looks like /<filesystem_id>.
-  base::FilePath CreateVirtualRootPath(const std::string& filesystem_id) const;
 
  private:
   friend struct base::LazyInstanceTraitsBase<IsolatedContext>;

@@ -157,8 +157,6 @@ bool SupportsInvalidation(CSSSelector::PseudoType type) {
     case CSSSelector::kPseudoPopoverOpen:
     case CSSSelector::kPseudoSelectHasSlottedButton:
     case CSSSelector::kPseudoSlotted:
-    case CSSSelector::kPseudoVideoPersistent:
-    case CSSSelector::kPseudoVideoPersistentAncestor:
     case CSSSelector::kPseudoIs:
     case CSSSelector::kPseudoWhere:
     case CSSSelector::kPseudoParent:  // Same as kPseudoIs.

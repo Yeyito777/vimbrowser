@@ -574,21 +574,6 @@ std::u16string FormatUrl(const GURL& url,
   return result;
 }
 
-std::u16string FormatUrlWithOffsets(
-    const GURL& url,
-    FormatUrlTypes format_types,
-    base::UnescapeRule::Type unescape_rules,
-    url::Parsed* new_parsed,
-    size_t* prefix_end,
-    std::vector<size_t>* offsets_for_adjustment) {
-  base::OffsetAdjuster::Adjustments adjustments;
-  const std::u16string& result = FormatUrlWithAdjustments(
-      url, format_types, unescape_rules, new_parsed, prefix_end, &adjustments);
-  base::OffsetAdjuster::AdjustOffsets(adjustments, offsets_for_adjustment,
-                                      result.length());
-  return result;
-}
-
 std::u16string FormatUrlWithAdjustments(
     const GURL& url,
     FormatUrlTypes format_types,
@@ -788,12 +773,6 @@ bool CanStripTrailingSlash(const GURL& url) {
          !url.has_query() && !url.has_ref() && url.path() == "/";
 }
 
-void AppendFormattedHost(const GURL& url, std::u16string* output) {
-  AppendFormattedComponent(
-      url.possibly_invalid_spec(), url.parsed_for_possibly_invalid_spec().host,
-      HostComponentTransform(false, false), output, nullptr, nullptr);
-}
-
 IDNConversionResult UnsafeIDNToUnicodeWithDetails(std::string_view host) {
   return UnsafeIDNToUnicodeWithAdjustments(host, nullptr);
 }
@@ -816,15 +795,6 @@ std::string StripWWW(const std::string& text) {
                  base::StartsWith(text, kWww, base::CompareCase::SENSITIVE)
              ? text.substr(kWwwLength)
              : text;
-}
-
-void StripWWWFromHostComponent(const std::string& url, url::Component* host) {
-  std::string host_str = url.substr(host->begin, host->len);
-  if (StripWWW(host_str) == host_str) {
-    return;
-  }
-  host->begin += kWwwLength;
-  host->len -= kWwwLength;
 }
 
 std::string StripMobilePrefix(const std::string& text) {

@@ -16,11 +16,7 @@ namespace security_interstitials {
 
 class MetricsHelper;
 
-// Constants used to communicate with the JavaScript.
-extern const char kBoxChecked[];
 extern const char kDisplayCheckBox[];
-extern const char kOptInLink[];
-extern const char kPrivacyLinkHtml[];
 
 // These represent the commands sent from the interstitial JavaScript.
 // DO NOT reorder or change these without also changing the JavaScript!
@@ -127,13 +123,7 @@ class ControllerClient {
 
   virtual const std::string& GetApplicationLocale() const = 0;
 
-  // Returns true if the error page should display a message to account for the
-  // fact that the user has seen the same error multiple times.
-  virtual bool HasSeenRecurrentError();
-
   GURL GetBaseHelpCenterUrl() const;
-
-  void SetBaseHelpCenterUrlForTesting(const GURL& test_url);
 
   // The following methods are for handling the new `_IN_NEW_TAB` commands.
   virtual void OpenHelpCenterInNewTab() {}

@@ -26,7 +26,6 @@
 #endif
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_OPENBSD)
-#include "components/policy/core/common/policy_paths.h"
 #endif
 
 
@@ -147,31 +146,6 @@ bool PathProvider(int key, base::FilePath* result) {
       }
       // Do not create the download directory here, we have done it twice now
       // and annoyed a lot of users.
-      break;
-    case chrome::DIR_CRASH_METRICS:
-      if (!base::PathService::Get(chrome::DIR_USER_DATA, &cur)) {
-        return false;
-      }
-      break;
-    case chrome::DIR_CRASH_DUMPS:
-// Only use /var/log/chrome on IS_CHROMEOS_DEVICE builds. For non-device
-// ChromeOS builds we fall back to the #else below and store relative to the
-// default user-data directory.
-      // The crash reports are always stored relative to the default user data
-      // directory.  This avoids the problem of having to re-initialize the
-      // exception handler after parsing command line options, which may
-      // override the location of the app's profile directory.
-      // TODO(scottmg): Consider supporting --user-data-dir. See
-      // https://crbug.com/40447560.
-      if (!GetDefaultUserDataDirectory(&cur)) {
-        return false;
-      }
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-      cur = cur.Append(FILE_PATH_LITERAL("Crashpad"));
-#else
-      cur = cur.Append(FILE_PATH_LITERAL("Crash Reports"));
-#endif
-      create_dir = true;
       break;
     case chrome::DIR_RESOURCES:
 #if BUILDFLAG(IS_MAC)

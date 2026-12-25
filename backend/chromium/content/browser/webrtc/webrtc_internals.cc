@@ -850,7 +850,7 @@ device::mojom::WakeLock* WebRTCInternals::GetWakeLock() {
     mojo::Remote<device::mojom::WakeLockProvider> wake_lock_provider;
     GetDeviceService().BindWakeLockProvider(
         wake_lock_provider.BindNewPipeAndPassReceiver());
-    wake_lock_provider->GetWakeLockWithoutContext(
+    wake_lock_provider->GetWakeLock(
         device::mojom::WakeLockType::kPreventAppSuspension,
         device::mojom::WakeLockReason::kOther,
         "WebRTC has active PeerConnections",

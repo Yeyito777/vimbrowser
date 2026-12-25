@@ -13,17 +13,6 @@
 
 namespace {
 
-// Escapes any special character such that the fragment can be added to a URL.
-std::string Escape(const std::string& str) {
-  std::string escaped = base::EscapeQueryParamValue(str, /*usePlus=*/false);
-
-  // Hyphens must also be escaped since they are used to indicate prefix/suffix
-  // components.
-  std::string final_string;
-  base::ReplaceChars(escaped, "-", "%2D", &final_string);
-  return final_string;
-}
-
 // Unescapes any special character from a fragment which may be coming from a
 // URL. Returns nullopt if the fragment can't be safely escaped (e.g., contains
 // non-UTF8 characters).
@@ -144,32 +133,6 @@ std::optional<TextFragment> TextFragment::FromValue(const base::Value* value) {
 
   return TextFragment(*text_start, ValueOrDefault(text_end),
                       ValueOrDefault(prefix), ValueOrDefault(suffix));
-}
-
-std::string TextFragment::ToEscapedString(EscapedStringFormat format) const {
-  if (text_start_.empty()) {
-    return std::string();
-  }
-  std::stringstream ss;
-  if (format == EscapedStringFormat::kWithTextDirective) {
-    ss << kTextDirectiveParameterName;
-  }
-
-  if (!prefix_.empty()) {
-    ss << Escape(prefix_) << "-,";
-  }
-
-  ss << Escape(text_start_);
-
-  if (!text_end_.empty()) {
-    ss << "," << Escape(text_end_);
-  }
-
-  if (!suffix_.empty()) {
-    ss << ",-" << Escape(suffix_);
-  }
-
-  return ss.str();
 }
 
 base::Value TextFragment::ToValue() const {

@@ -29,7 +29,6 @@ class CoreLocationProvider
       const LocationProviderUpdateCallback& callback) override;
   void StartProvider(bool high_accuracy) override;
   void StopProvider() override;
-  const mojom::GeopositionResult* GetPosition() override;
   void OnPermissionGranted() override;
 
  private:

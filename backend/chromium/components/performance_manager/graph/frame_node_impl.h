@@ -74,7 +74,6 @@ class FrameNodeImpl
   void Bind(mojo::PendingReceiver<mojom::DocumentCoordinationUnit> receiver);
 
   // mojom::DocumentCoordinationUnit implementation.
-  void SetNetworkAlmostIdle() override;
   void SetIsAdFrame(bool is_ad_frame) override;
   void OnWebMemoryMeasurementRequested(
       mojom::WebMemoryMeasurement::Mode mode,
@@ -90,7 +89,6 @@ class FrameNodeImpl
   bool IsCurrent() const override;
   bool IsActive() const override;
   const PriorityAndReason& GetPriorityAndReason() const override;
-  bool GetNetworkAlmostIdle() const override;
   bool IsAdFrame() const override;
   bool IsAudible() const override;
   bool IsCapturingMediaStream() const override;
@@ -109,11 +107,19 @@ class FrameNodeImpl
   int render_frame_id() const;
   perfetto::Track tracing_track() const;
 
+  // Returns false if a frame in this place cannot know its iframe element.
+  bool SetLocalIframeAttributionData(
+      mojom::IframeAttributionDataPtr iframe_attribution_data);
+  void SetIframeAttributionData(
+      mojom::IframeAttributionDataPtr iframe_attribution_data);
+
+  // The id and src attributes of the iframe element this frame is shown in, as
+  // they were when the frame was first seen. Null for main frames and until the
+  // renderer has told.
+  const mojom::IframeAttributionData* iframe_attribution_data() const;
+
   // Getters for non-const properties. These are not thread safe.
   NodeSetView<FrameNodeImpl*> child_frame_nodes() const;
-  NodeSetView<PageNodeImpl*> opened_page_nodes() const;
-  NodeSetView<PageNodeImpl*> embedded_page_nodes() const;
-  NodeSetView<WorkerNodeImpl*> child_worker_nodes() const;
 
   // Setters are not thread safe.
   // Updates the IsCurrent() property on both `previous_frame_node` and
@@ -143,28 +149,6 @@ class FrameNodeImpl
 
   base::WeakPtr<FrameNodeImpl> GetWeakPtr();
 
-  void SeverPageRelationshipsAndMaybeReparentForTesting() {
-    SeverPageRelationshipsAndMaybeReparent();
-  }
-
-  // Implementation details below this point.
-
-  // Invoked by opened pages when this frame is set/cleared as their opener.
-  // See PageNodeImpl::(Set|Clear)OpenerFrameNode.
-  void AddOpenedPage(base::PassKey<PageNodeImpl> key, PageNodeImpl* page_node);
-  void RemoveOpenedPage(base::PassKey<PageNodeImpl> key,
-                        PageNodeImpl* page_node);
-
-  // Invoked by embedded pages when this frame is set/cleared as their embedder.
-  // See PageNodeImpl::(Set|Clear)EmbedderFrameNodeAndEmbeddingType.
-  void AddEmbeddedPage(base::PassKey<PageNodeImpl> key,
-                       PageNodeImpl* page_node);
-  void RemoveEmbeddedPage(base::PassKey<PageNodeImpl> key,
-                          PageNodeImpl* page_node);
-
-  // Returns true if the mojom::DocumentCoordinationUnit connection is bound.
-  bool IsDocumentCoordinationUnitBoundForTesting() const;
-
  private:
   friend class ProcessNodeImpl;
 
@@ -172,11 +156,8 @@ class FrameNodeImpl
   // impl use the private getters rather than the public interface.
   const FrameNode* GetParentFrameNode() const override;
   const FrameNode* GetParentOrOuterDocumentOrEmbedder() const override;
-  const PageNode* GetPageNode() const override;
   const ProcessNode* GetProcessNode() const override;
   NodeSetView<const FrameNode*> GetChildFrameNodes() const override;
-  NodeSetView<const PageNode*> GetOpenedPageNodes() const override;
-  NodeSetView<const PageNode*> GetEmbeddedPageNodes() const override;
   NodeSetView<const WorkerNode*> GetChildWorkerNodes() const override;
 
   // Properties associated with a Document, which are reset when a
@@ -188,20 +169,8 @@ class FrameNodeImpl
 
     void Reset(FrameNodeImpl* frame_node, GURL url_in, url::Origin origin_in);
 
-    // FrameNodeObserver::OnURLChanged/OnOriginChanged() is invoked when the
-    // URL/origin changes. Not using ObservedProperty here to allow updating
-    // both properties before notifying observers (see
-    // `FrameNodeImpl::DocumentProperties::Reset` implementation).
     GURL url;
     std::optional<url::Origin> origin;
-
-    // Network is considered almost idle when there are no more than 2 network
-    // connections.
-    ObservedProperty::NotifiesOnlyOnChanges<
-        bool,
-        &FrameNodeObserver::OnNetworkAlmostIdleChanged>
-        network_almost_idle{false};
-
   };
   // LINT.ThenChange(//components/performance_manager/graph/frame_node_impl.cc:document_prop_reset)
 
@@ -212,27 +181,13 @@ class FrameNodeImpl
   // NodeBase:
   void OnInitializingProperties() override;
   void OnInitializingEdges() override;
-  void OnBeforeLeavingGraph() override;
   void OnUninitializingEdges() override;
   void CleanUpNodeState() override;
-
-  // Helper function to sever all opened/embedded page relationships. This is
-  // called before destroying the frame node in "OnBeforeLeavingGraph". Note
-  // that this will reparent embedded pages to this frame's parent so that
-  // tracking is maintained.
-  void SeverPageRelationshipsAndMaybeReparent();
-
-  // This is not quite the same as GetMainFrame, because there can be multiple
-  // main frames while the main frame is navigating. This explicitly walks up
-  // the tree to find the main frame that corresponds to this frame tree node,
-  // even if it is not current.
-  FrameNodeImpl* GetFrameTreeRoot() const;
 
   void TraceEdges();
 
   bool HasFrameNodeInAncestors(FrameNodeImpl* frame_node) const;
   bool HasFrameNodeInDescendants(FrameNodeImpl* frame_node) const;
-  bool HasFrameNodeInTree(FrameNodeImpl* frame_node) const;
 
   // Sets the `is_current_` property. Returns true if its value changed as a
   // result of this call.
@@ -277,11 +232,7 @@ class FrameNodeImpl
 
   NodeSet child_frame_nodes_;
 
-  // The set of pages that have been opened by this frame.
-  NodeSet opened_page_nodes_;
-
-  // The set of pages that have been embedded by this frame.
-  NodeSet embedded_page_nodes_;
+  mojom::IframeAttributionDataPtr iframe_attribution_data_;
 
   ObservedProperty::
       NotifiesOnlyOnChanges<bool, &FrameNodeObserver::OnIsAdFrameChanged>

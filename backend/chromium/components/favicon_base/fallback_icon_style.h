@@ -27,12 +27,6 @@ struct FallbackIconStyle {
   bool operator==(const FallbackIconStyle& other) const;
 };
 
-// Set |style|'s background color to the dominant color of |bitmap_data|,
-// clamping luminance down to a reasonable maximum value so that light text is
-// readable.
-void SetDominantColorAsBackground(base::span<const uint8_t> bitmap_data,
-                                  FallbackIconStyle* style);
-
 }  // namespace favicon_base
 
 #endif  // COMPONENTS_FAVICON_BASE_FALLBACK_ICON_STYLE_H_

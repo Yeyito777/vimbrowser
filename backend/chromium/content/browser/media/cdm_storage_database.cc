@@ -30,8 +30,6 @@ namespace {
 // read.
 static const int kVersionNumber = 2;
 
-const char kUmaPrefix[] = "Media.EME.CdmStorageDatabaseSQLiteError.";
-
 const char kDeleteForTimeFrameError[] = "DeleteForTimeFrameError.";
 const char kDeleteForStorageKeyError[] = "DeleteForStorageKeyError.";
 const char kDeleteForFilterError[] = "DeleteForFilterError.";
@@ -56,11 +54,7 @@ CdmStorageDatabase::CdmStorageDatabase(const base::FilePath& path)
       // (playback), specify a large page size to allow inner nodes can pack
       // many keys, to keep the index B-tree flat.
       db_(sql::DatabaseOptions().set_page_size(32768).set_cache_size(8),
-          /*tag=*/"CdmStorage") {
-  // base::Unretained is safe because `db_` is owned by `this`
-  db_.set_error_callback(base::BindRepeating(
-      &CdmStorageDatabase::OnDatabaseError, base::Unretained(this)));
-}
+          /*tag=*/"CdmStorage") {}
 
 CdmStorageDatabase::~CdmStorageDatabase() = default;
 
@@ -89,8 +83,6 @@ std::optional<std::vector<uint8_t>> CdmStorageDatabase::ReadFile(
             "AND file_name = ? ";
   // clang-format on
   DCHECK(db_.IsSQLValid(kSelectSql));
-
-  last_operation_ = "ReadFile";
 
   sql::Statement statement(db_.GetCachedStatement(SQL_FROM_HERE, kSelectSql));
   statement.BindString(0, storage_key.Serialize());
@@ -125,8 +117,6 @@ bool CdmStorageDatabase::WriteFile(const blink::StorageKey& storage_key,
          "VALUES(?,?,?,?,?,?) ";
   // clang-format on
   DCHECK(db_.IsSQLValid(kInsertSql));
-
-  last_operation_ = "WriteFile";
 
   sql::Statement statement(db_.GetCachedStatement(SQL_FROM_HERE, kInsertSql));
   statement.BindString(0, storage_key.Serialize());
@@ -168,8 +158,6 @@ std::optional<uint64_t> CdmStorageDatabase::GetSizeForFile(
   // clang-format on
   DCHECK(db_.IsSQLValid(kSelectSql));
 
-  last_operation_ = "GetSizeForFile";
-
   sql::Statement statement(db_.GetCachedStatement(SQL_FROM_HERE, kSelectSql));
   statement.BindString(0, storage_key.Serialize());
   statement.BindBlob(1, cdm_type.AsBytes());
@@ -206,8 +194,6 @@ std::optional<uint64_t> CdmStorageDatabase::GetSizeForStorageKey(
 
   DCHECK(db_.IsSQLValid(kSelectSql));
 
-  last_operation_ = "GetSizeForStorageKey";
-
   sql::Statement statement(db_.GetCachedStatement(SQL_FROM_HERE, kSelectSql));
   statement.BindString(0, storage_key.Serialize());
   statement.BindTime(1, begin);
@@ -241,8 +227,6 @@ std::optional<uint64_t> CdmStorageDatabase::GetSizeForTimeFrame(
          "AND last_modified <= ? ";
   // clang-format on
   DCHECK(db_.IsSQLValid(kSelectSql));
-
-  last_operation_ = "GetSizeForTimeFrame";
 
   sql::Statement statement(db_.GetCachedStatement(SQL_FROM_HERE, kSelectSql));
   statement.BindTime(0, begin);
@@ -312,8 +296,6 @@ bool CdmStorageDatabase::DeleteFile(const blink::StorageKey& storage_key,
   // clang-format on
   DCHECK(db_.IsSQLValid(kDeleteSql));
 
-  last_operation_ = "DeleteFile";
-
   bool success;
   {
     sql::Statement statement(db_.GetCachedStatement(SQL_FROM_HERE, kDeleteSql));
@@ -378,8 +360,6 @@ bool CdmStorageDatabase::DeleteDataForStorageKey(
     return false;
   }
 
-  last_operation_ = "DeleteForStorageKey";
-
   // clang-format off
   static constexpr char kDeleteSql[] =
       "DELETE FROM cdm_storage "
@@ -415,8 +395,6 @@ bool CdmStorageDatabase::DeleteDataForTimeFrame(const base::Time begin,
     return false;
   }
 
-  last_operation_ = "DeleteForTimeFrame";
-
   // clang-format off
   static constexpr char kDeleteSql[] =
       "DELETE FROM cdm_storage "
@@ -446,8 +424,6 @@ bool CdmStorageDatabase::DeleteDataForTimeFrame(const base::Time begin,
 bool CdmStorageDatabase::ClearDatabase() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  last_operation_ = "ClearDatabase";
-
   db_.Close();
 
   if (in_memory()) {
@@ -465,8 +441,6 @@ uint64_t CdmStorageDatabase::GetDatabaseSize() {
   static constexpr char kPageCountSql[] = "PRAGMA page_count";
   DCHECK(db_.IsSQLValid(kPageCountSql));
 
-  last_operation_ = "QueryPageCount";
-
   sql::Statement statement_count(
       db_.GetCachedStatement(SQL_FROM_HERE, kPageCountSql));
   statement_count.Step();
@@ -476,15 +450,11 @@ uint64_t CdmStorageDatabase::GetDatabaseSize() {
   static constexpr char kPageSizeSql[] = "PRAGMA page_size";
   DCHECK(db_.IsSQLValid(kPageSizeSql));
 
-  last_operation_ = "QueryPageSize";
-
   sql::Statement statement_size(
       db_.GetCachedStatement(SQL_FROM_HERE, kPageSizeSql));
   statement_size.Step();
 
   uint64_t page_size = statement_size.ColumnInt(0);
-
-  last_operation_.reset();
 
   return page_count * page_size;
 }
@@ -502,8 +472,6 @@ bool CdmStorageDatabase::DeleteIfEmptyDatabase(bool last_operation_success) {
     return false;
   }
 
-  last_operation_ = "DeleteIfEmptyDatabase";
-
   if (!DatabaseIsEmpty(&db_)) {
     return true;
   }
@@ -518,8 +486,6 @@ CdmStorageOpenError CdmStorageDatabase::OpenDatabase(bool is_retry) {
   }
 
   bool success = false;
-
-  last_operation_ = "OpenDatabase";
 
   if (in_memory()) {
     success = db_.OpenInMemory();
@@ -610,8 +576,6 @@ bool CdmStorageDatabase::UpgradeDatabaseSchema(sql::MetaTable* meta_table) {
       "1";
   DCHECK(db_.IsSQLValid(kAlterFileSizeSql));
 
-  last_operation_ = "AlterDatabaseForFileSize";
-
   sql::Statement file_size_statement(db_.GetUniqueStatement(kAlterFileSizeSql));
 
   if (!file_size_statement.Run()) {
@@ -628,59 +592,12 @@ bool CdmStorageDatabase::UpgradeDatabaseSchema(sql::MetaTable* meta_table) {
   sql::Statement last_modified_statement(
       db_.GetUniqueStatement(alter_last_modified_string));
 
-  last_operation_ = "AlterDatabaseForLastModified";
-
   if (!last_modified_statement.Run()) {
     return false;
   }
 
   return meta_table->SetVersionNumber(kVersionNumber) &&
          meta_table->SetCompatibleVersionNumber(kVersionNumber);
-}
-
-void CdmStorageDatabase::OnDatabaseError(int error, sql::Statement* stmt) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  sql::UmaHistogramSqliteResult("Media.EME.CdmStorageDatabaseSQLiteError",
-                                error);
-
-  if (last_operation_) {
-    sql::UmaHistogramSqliteResult(kUmaPrefix + *last_operation_, error);
-
-    switch (sql::ToSqliteLoggedResultCode(error)) {
-      case sql::SqliteLoggedResultCode::kCantOpen:
-        base::UmaHistogramSparse(
-            base::StrCat({kUmaPrefix, *last_operation_, ".CantOpen.Errno"}),
-            db_.GetLastErrno());
-        break;
-      case sql::SqliteLoggedResultCode::kFullDisk:
-        base::UmaHistogramSparse(
-            base::StrCat({kUmaPrefix, *last_operation_, ".FullDisk.Errno"}),
-            db_.GetLastErrno());
-        break;
-      case sql::SqliteLoggedResultCode::kGeneric:
-        base::UmaHistogramSparse(
-            base::StrCat({kUmaPrefix, *last_operation_, ".Generic.Errno"}),
-            db_.GetLastErrno());
-        break;
-      case sql::SqliteLoggedResultCode::kIoTruncate:
-        base::UmaHistogramSparse(
-            base::StrCat({kUmaPrefix, *last_operation_, ".IoTruncate.Errno"}),
-            db_.GetLastErrno());
-        break;
-      case sql::SqliteLoggedResultCode::kBusy:
-        base::UmaHistogramSparse(
-            base::StrCat({kUmaPrefix, *last_operation_, ".Busy.Errno"}),
-            db_.GetLastErrno());
-        break;
-      default:
-        // Currently, we don't care what happens with other SqliteErrors, so
-        // just break.
-        break;
-    }
-
-    last_operation_.reset();
-  }
 }
 
 }  // namespace content

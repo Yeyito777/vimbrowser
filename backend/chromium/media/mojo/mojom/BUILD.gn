@@ -298,16 +298,6 @@ mojom("media_types") {
     {
       types = [
         {
-          mojom = "media.mojom.AutoPipInfo"
-          cpp = "::media::PictureInPictureEventsInfo::AutoPipInfo"
-        },
-      ]
-      traits_headers = [ "picture_in_picture_events_info_mojom_traits.h" ]
-      traits_public_deps = [ ":shared_mojom_traits" ]
-    },
-    {
-      types = [
-        {
           mojom = "media.mojom.AudioCodec"
           cpp = "::media::AudioCodec"
         },
@@ -700,8 +690,6 @@ source_set("shared_mojom_traits") {
   sources = [
     "audio_processing_mojom_traits.cc",
     "audio_processing_mojom_traits.h",
-    "picture_in_picture_events_info_mojom_traits.cc",
-    "picture_in_picture_events_info_mojom_traits.h",
     "status_mojom_traits.cc",
     "status_mojom_traits.h",
     "video_frame_metadata_mojom_traits.cc",

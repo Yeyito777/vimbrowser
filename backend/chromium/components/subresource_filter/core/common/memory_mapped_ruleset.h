@@ -29,8 +29,6 @@ class MemoryMappedRuleset final : public base::RefCounted<MemoryMappedRuleset> {
   MemoryMappedRuleset(const MemoryMappedRuleset&) = delete;
   MemoryMappedRuleset& operator=(const MemoryMappedRuleset&) = delete;
 
-  static void SetMemoryMapFailuresForTesting(bool fail);
-
   base::span<const uint8_t> data() const LIFETIME_BOUND {
     return ruleset_.bytes();
   }

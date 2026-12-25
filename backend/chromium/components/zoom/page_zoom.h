@@ -24,11 +24,6 @@ class PageZoom {
   PageZoom(const PageZoom&) = delete;
   PageZoom& operator=(const PageZoom&) = delete;
 
-  // Return a sorted vector of zoom factors. The vector will consist of preset
-  // values along with a custom value (if the custom value is not already
-  // represented.)
-  static std::vector<double> PresetZoomFactors(double custom_factor);
-
   // Return a sorted vector of zoom levels. The vector will consist of preset
   // values along with a custom value (if the custom value is not already
   // represented.)

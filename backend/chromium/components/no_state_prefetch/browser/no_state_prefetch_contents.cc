@@ -516,11 +516,6 @@ std::optional<base::DictValue> NoStatePrefetchContents::GetAsDict() const {
   return dict;
 }
 
-void NoStatePrefetchContents::MarkAsUsedForTesting() {
-  SetFinalStatus(FINAL_STATUS_USED);
-  NotifyPrefetchStop();
-}
-
 void NoStatePrefetchContents::CancelNoStatePrefetchForUnsupportedScheme() {
   Destroy(FINAL_STATUS_UNSUPPORTED_SCHEME);
 }

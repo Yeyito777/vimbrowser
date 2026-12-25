@@ -74,26 +74,6 @@ class CONTENT_EXPORT MediaSessionControllersManager {
   // Called when the WebContents was muted or unmuted.
   void WebContentsMutedStateChanged(bool muted);
 
-  // Called when the player's mute status changed.
-  void OnMediaMutedStatusChanged(const MediaPlayerId& id, bool mute);
-
-  // Called when picture-in-picture availability for the player |id| has
-  // changed.
-  void OnPictureInPictureAvailabilityChanged(const MediaPlayerId& id,
-                                             bool available);
-
-  // Called when the audio output device for the player |id| has changed.
-  void OnAudioOutputSinkChanged(const MediaPlayerId& id,
-                                const std::string& raw_device_id);
-
-  // Called when the ability to switch audio output devices for the player |id|
-  // has been disabled.
-  void OnAudioOutputSinkChangingDisabled(const MediaPlayerId& id);
-
-  // Called when video visibility for the player |id| has changed.
-  void OnVideoVisibilityChanged(const MediaPlayerId& id,
-                                bool meets_visibility_threshold);
-
  private:
   using ControllersMap =
       std::map<MediaPlayerId, std::unique_ptr<MediaSessionController>>;

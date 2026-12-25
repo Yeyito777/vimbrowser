@@ -13,7 +13,6 @@
 #include "build/build_config.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/system/message_pipe.h"
-#include "services/device/fingerprint/fingerprint.h"
 #include "services/device/generic_sensor/platform_sensor_provider.h"
 #include "services/device/generic_sensor/sensor_provider_impl.h"
 #include "services/device/geolocation/geolocation_context.h"
@@ -22,7 +21,6 @@
 #include "services/device/time_zone_monitor/time_zone_monitor.h"
 #include "services/device/wake_lock/wake_lock_provider.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
-
 
 namespace device {
 
@@ -35,9 +33,7 @@ std::unique_ptr<DeviceService> CreateDeviceService(
     mojo::PendingReceiver<mojom::DeviceService> receiver) {
   GeolocationProviderImpl::SetGeolocationConfiguration(
       params->url_loader_factory, params->geolocation_api_key,
-      params->custom_location_provider_callback,
-      params->geolocation_system_permission_manager,
-      params->use_gms_core_location_provider);
+      params->geolocation_system_permission_manager);
   return std::make_unique<DeviceService>(std::move(params),
                                          std::move(receiver));
 }
@@ -45,11 +41,7 @@ std::unique_ptr<DeviceService> CreateDeviceService(
 DeviceService::DeviceService(
     std::unique_ptr<DeviceServiceParams> params,
     mojo::PendingReceiver<mojom::DeviceService> receiver)
-    : file_task_runner_(std::move(params->file_task_runner)),
-      io_task_runner_(std::move(params->io_task_runner)),
-      wake_lock_context_callback_(params->wake_lock_context_callback),
-      wake_lock_provider_(file_task_runner_,
-                          params->wake_lock_context_callback) {
+    : file_task_runner_(std::move(params->file_task_runner)) {
   receivers_.Add(this, std::move(receiver));
 }
 
@@ -61,12 +53,6 @@ void DeviceService::AddReceiver(
   receivers_.Add(this, std::move(receiver));
 }
 
-void DeviceService::SetSensorProviderImplForTesting(
-    std::unique_ptr<SensorProviderImpl> sensor_provider) {
-  CHECK(!sensor_provider_);
-  sensor_provider_ = std::move(sensor_provider);
-}
-
 void DeviceService::BindHidManager(
     mojo::PendingReceiver<mojom::HidManager> receiver) {
   // vimbrowser: no page reaches this (WebHID is gone); NintendoDataFetcher does.
@@ -74,19 +60,6 @@ void DeviceService::BindHidManager(
     hid_manager_ = std::make_unique<HidManagerImpl>();
   }
   hid_manager_->AddReceiver(std::move(receiver));
-}
-
-
-#if (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)) && defined(USE_UDEV)
-void DeviceService::BindInputDeviceManager(
-    mojo::PendingReceiver<mojom::InputDeviceManager> receiver) {
-  // vimbrowser: no input-device (HID) enumeration; only ChromeOS used it.
-}
-#endif
-
-void DeviceService::BindFingerprint(
-    mojo::PendingReceiver<mojom::Fingerprint> receiver) {
-  Fingerprint::Create(std::move(receiver));
 }
 
 void DeviceService::BindGeolocationContext(
@@ -121,11 +94,6 @@ void DeviceService::BindSensorProvider(
   sensor_provider_->Bind(std::move(receiver));
 }
 
-void DeviceService::BindSerialPortManager(
-    mojo::PendingReceiver<mojom::SerialPortManager> receiver) {
-  // vimbrowser: no serial port access (Web Serial is gone).
-}
-
 void DeviceService::BindTimeZoneMonitor(
     mojo::PendingReceiver<mojom::TimeZoneMonitor> receiver) {
   if (!time_zone_monitor_)
@@ -137,7 +105,5 @@ void DeviceService::BindWakeLockProvider(
     mojo::PendingReceiver<mojom::WakeLockProvider> receiver) {
   wake_lock_provider_.AddBinding(std::move(receiver));
 }
-
-
 
 }  // namespace device

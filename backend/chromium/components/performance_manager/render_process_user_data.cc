@@ -66,8 +66,7 @@ void RenderProcessUserData::SetDestructionObserver(
 
 void RenderProcessUserData::OnProcessLaunched() {
   DCHECK(host_->GetProcess().IsValid());
-  process_node_->SetProcess(host_->GetProcess().Duplicate(),
-                            /*launch_time=*/base::TimeTicks::Now());
+  process_node_->OnProcessLaunched();
 }
 
 // static

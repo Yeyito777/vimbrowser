@@ -178,13 +178,6 @@ content_settings::PatternPair GetPatternsFromScopingType(
   return patterns;
 }
 
-// This enum is used to collect Flash permission data.
-enum class FlashPermissions {
-  kFirstTime = 0,
-  kRepeated = 1,
-  kMaxValue = kRepeated,
-};
-
 // Returns whether per-content setting exception information should be
 // collected. All content settings for which this method returns true here be
 // content settings, not website settings (i.e. their value should be a
@@ -450,31 +443,6 @@ ContentSetting HostContentSettingsMap::GetContentSetting(
   return content_settings::ValueToContentSetting(value);
 }
 
-ContentSetting HostContentSettingsMap::GetUserModifiableContentSetting(
-    const GURL& primary_url,
-    const GURL& secondary_url,
-    ContentSettingsType content_type) const {
-  CheckContentTypeRegistration(content_type);
-  const base::Value value =
-      GetWebsiteSettingInternal(primary_url, secondary_url, content_type,
-                                ProviderFilter::kUserModifiable, nullptr);
-  return content_settings::ValueToContentSetting(value);
-}
-
-PermissionSetting HostContentSettingsMap::GetUserModifiablePermissionSetting(
-    const GURL& primary_url,
-    const GURL& secondary_url,
-    ContentSettingsType content_type) const {
-  CheckPermissionTypeRegistration(content_type);
-  auto* permission_info =
-      content_settings::PermissionSettingsRegistry::GetInstance()->Get(
-          content_type);
-  const base::Value value =
-      GetWebsiteSettingInternal(primary_url, secondary_url, content_type,
-                                ProviderFilter::kUserModifiable, nullptr);
-  return content_settings::ValueToPermissionSetting(permission_info, value);
-}
-
 PermissionSetting HostContentSettingsMap::GetPermissionSetting(
     const GURL& primary_url,
     const GURL& secondary_url,
@@ -506,28 +474,6 @@ ContentSettingsForOneType HostContentSettingsMap::GetSettingsForOneType(
                           content_type, &settings, false, session_model);
   }
   return settings;
-}
-
-void HostContentSettingsMap::SetDefaultContentSetting(
-    ContentSettingsType content_type,
-    ContentSetting setting) {
-  std::optional<PermissionSetting> value;
-  // A value of CONTENT_SETTING_DEFAULT implies deleting the content setting.
-  if (setting != CONTENT_SETTING_DEFAULT) {
-    DCHECK(content_settings::ContentSettingsRegistry::GetInstance()
-               ->Get(content_type)
-               ->IsDefaultSettingValid(setting));
-    value = setting;
-  }
-  SetDefaultPermissionSetting(content_type, std::move(value));
-}
-
-void HostContentSettingsMap::SetDefaultPermissionSetting(
-    ContentSettingsType content_type,
-    std::optional<PermissionSetting> setting) {
-  SetPermissionSettingCustomScope(ContentSettingsPattern::Wildcard(),
-                                  ContentSettingsPattern::Wildcard(),
-                                  content_type, setting);
 }
 
 void HostContentSettingsMap::SetWebsiteSettingDefaultScope(
@@ -584,15 +530,6 @@ void HostContentSettingsMap::SetWebsiteSettingCustomScope(
 #endif
   }
   NOTREACHED();
-}
-
-bool HostContentSettingsMap::CanSetNarrowestContentSetting(
-    const GURL& primary_url,
-    const GURL& secondary_url,
-    ContentSettingsType type) const {
-  content_settings::PatternPair patterns =
-      GetNarrowestPatterns(primary_url, secondary_url, type);
-  return patterns.first.IsValid() && patterns.second.IsValid();
 }
 
 bool HostContentSettingsMap::IsRestrictedToSecureOrigins(
@@ -886,26 +823,6 @@ void HostContentSettingsMap::UpdateLastUsedTime(const GURL& primary_url,
   for (content_settings::UserModifiableProvider* provider :
        user_modifiable_providers_) {
     provider->UpdateLastUsedTime(primary_url, secondary_url, type, time);
-  }
-}
-
-void HostContentSettingsMap::ResetLastVisitedTime(
-    const ContentSettingsPattern& primary_pattern,
-    const ContentSettingsPattern& secondary_pattern,
-    ContentSettingsType type) {
-  for (content_settings::UserModifiableProvider* provider :
-       user_modifiable_providers_) {
-    provider->ResetLastVisitTime(primary_pattern, secondary_pattern, type);
-  }
-}
-
-void HostContentSettingsMap::UpdateLastVisitedTime(
-    const ContentSettingsPattern& primary_pattern,
-    const ContentSettingsPattern& secondary_pattern,
-    ContentSettingsType type) {
-  for (content_settings::UserModifiableProvider* provider :
-       user_modifiable_providers_) {
-    provider->UpdateLastVisitTime(primary_pattern, secondary_pattern, type);
   }
 }
 
@@ -1329,13 +1246,4 @@ bool HostContentSettingsMap::IsSecondaryPatternAllowed(
              ->SupportsSecondaryPattern() ||
          content_settings::ValueToContentSetting(value) ==
              CONTENT_SETTING_DEFAULT;
-}
-
-void HostContentSettingsMap::EnsureSettingsUpToDate(
-    base::OnceClosure callback) {
-  base::RepeatingClosure barrier_closure = base::BarrierClosure(
-      user_modifiable_providers_.size(), std::move(callback));
-  for (auto&& provider : user_modifiable_providers_) {
-    provider->EnsureUpdatedSettings(barrier_closure);
-  }
 }

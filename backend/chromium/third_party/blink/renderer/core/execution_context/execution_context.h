@@ -32,7 +32,6 @@
 
 #include "base/notreached.h"
 #include "net/storage_access_api/status.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink-forward.h"
 #include "services/network/public/mojom/referrer_policy.mojom-blink-forward.h"
 #include "third_party/blink/public/common/fingerprinting_protection/noise_token.h"
@@ -400,8 +399,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
   // inspector issue if the transfer was disallowed, or will be disallowed in
   // the future.
   bool CheckSharedArrayBufferTransferAllowedAndReport();
-
-  virtual ukm::SourceId UkmSourceID() const = 0;
 
   // Returns the token that uniquely identifies this ExecutionContext.
   virtual ExecutionContextToken GetExecutionContextToken() const = 0;

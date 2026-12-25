@@ -85,14 +85,6 @@ scoped_refptr<net::DrainableIOBuffer> NewDrainableIOBufferWithSize(int size) {
 
 }  // namespace
 
-std::string_view FakeSSLClientSocket::GetSslClientHello() {
-  return base::as_string_view(kSslClientHello);
-}
-
-std::string_view FakeSSLClientSocket::GetSslServerHello() {
-  return base::as_string_view(kSslServerHello);
-}
-
 FakeSSLClientSocket::FakeSSLClientSocket(
     std::unique_ptr<net::StreamSocket> transport_socket)
     : transport_socket_(std::move(transport_socket)),

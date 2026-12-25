@@ -301,11 +301,6 @@ ContentSettingsAgentImpl::GetRendererContentSettingRules() {
   return content_setting_rules_.get();
 }
 
-void ContentSettingsAgentImpl::SetRendererContentSettingRulesForTest(
-    const RendererContentSettingRules& rules) {
-  content_setting_rules_ = std::make_unique<RendererContentSettingRules>(rules);
-}
-
 void ContentSettingsAgentImpl::DidNotAllowScript() {
   DidBlockContentType(ContentSettingsType::JAVASCRIPT);
 }

@@ -43,10 +43,6 @@ class FakeSSLClientSocket : public net::StreamSocket {
 
   ~FakeSSLClientSocket() override;
 
-  // Exposed for testing.
-  static std::string_view GetSslClientHello();
-  static std::string_view GetSslServerHello();
-
   // net::StreamSocket implementation.
   int Read(net::IOBuffer* buf,
            int buf_len,

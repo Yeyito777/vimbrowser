@@ -232,7 +232,6 @@ void WebEmbeddedWorkerImpl::StartWorkerThread(
       /*blob_url_store=*/mojo::NullRemote(), BeginFrameProviderParams(),
       /*parent_permissions_policy=*/nullptr,
       /*agent_cluster_id=*/base::UnguessableToken(),
-      worker_start_data->ukm_source_id,
       /*parent_context_token=*/std::nullopt,
       /*cross_origin_isolated_capability=*/
       worker_start_data->is_cross_origin_isolated,

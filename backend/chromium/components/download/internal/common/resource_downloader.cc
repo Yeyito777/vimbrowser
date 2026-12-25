@@ -306,10 +306,10 @@ void ResourceDownloader::Destroy() {
 
 void ResourceDownloader::RequestWakeLock(
     device::mojom::WakeLockProvider* provider) {
-  provider->GetWakeLockWithoutContext(
-      device::mojom::WakeLockType::kPreventAppSuspension,
-      device::mojom::WakeLockReason::kOther, "Download in progress",
-      wake_lock_.BindNewPipeAndPassReceiver());
+  provider->GetWakeLock(device::mojom::WakeLockType::kPreventAppSuspension,
+                        device::mojom::WakeLockReason::kOther,
+                        "Download in progress",
+                        wake_lock_.BindNewPipeAndPassReceiver());
 
   wake_lock_->RequestWakeLock();
 }

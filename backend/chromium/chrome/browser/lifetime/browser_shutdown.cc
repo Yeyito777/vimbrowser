@@ -28,7 +28,6 @@
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
-#include "components/crash/core/common/crash_key.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 #include "components/tracing/common/tracing_switches.h"
@@ -57,24 +56,6 @@ bool g_trying_to_quit = false;
 base::Time* g_shutdown_started = nullptr;
 ShutdownType g_shutdown_type = ShutdownType::kNotValid;
 
-const char* ToShutdownTypeString(ShutdownType type) {
-  switch (type) {
-    case ShutdownType::kNotValid:
-      NOTREACHED();
-    case ShutdownType::kWindowClose:
-      return "close";
-    case ShutdownType::kBrowserExit:
-      return "exit";
-    case ShutdownType::kEndSession:
-      return "end";
-    case ShutdownType::kSilentExit:
-      return "silent_exit";
-    case ShutdownType::kOtherExit:
-      return "other_exit";
-  }
-  return "";
-}
-
 // Utility function to verify that globals are accessed on the UI/Main thread.
 void CheckAccessedOnCorrectThread() {
   // Some APIs below are accessed after UI thread has been torn down, so cater
@@ -95,9 +76,6 @@ void OnShutdownStarting(ShutdownType type) {
   if (g_shutdown_type != ShutdownType::kNotValid) {
     return;
   }
-
-  static crash_reporter::CrashKeyString<11> shutdown_type_key("shutdown-type");
-  shutdown_type_key.Set(ToShutdownTypeString(type));
 
   g_shutdown_type = type;
   // For now, we're only counting the number of renderer processes

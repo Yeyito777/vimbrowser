@@ -48,16 +48,6 @@ class MemoryPressureVoteAggregator {
   // Voter must not out-live the Aggregator.
   std::unique_ptr<MemoryPressureVoter> CreateVoter();
 
-  void OnVoteForTesting(std::optional<base::MemoryPressureLevel> old_vote,
-                        std::optional<base::MemoryPressureLevel> new_vote);
-
-  void NotifyListenersForTesting();
-
-  base::MemoryPressureLevel EvaluateVotesForTesting();
-  void SetVotesForTesting(size_t none_votes,
-                          size_t moderate_votes,
-                          size_t critical_votes);
-
  private:
   friend class MemoryPressureVoterImpl;
 

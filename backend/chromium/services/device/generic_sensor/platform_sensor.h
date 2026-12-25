@@ -90,13 +90,11 @@ class PlatformSensor : public base::RefCountedThreadSafe<PlatformSensor> {
   void AddClient(Client*);
   void RemoveClient(Client*);
 
-  bool GetLatestReading(SensorReading* result);
   // Return the last raw (i.e. unrounded) sensor reading.
   bool GetLatestRawReading(SensorReading* result) const;
   // Returns 'true' if the sensor is started; returns 'false' otherwise.
   bool IsActiveForTesting() const;
   using ConfigMap = std::map<Client*, std::list<PlatformSensorConfiguration>>;
-  const ConfigMap& GetConfigMapForTesting() const;
 
   // Called by API users to post a task on |main_task_runner_| when run from a
   // different sequence.
@@ -108,8 +106,6 @@ class PlatformSensor : public base::RefCountedThreadSafe<PlatformSensor> {
   PlatformSensor(mojom::SensorType type,
                  SensorReadingSharedBuffer* reading_buffer,
                  base::WeakPtr<PlatformSensorProvider> provider);
-
-  using ReadingBuffer = SensorReadingSharedBuffer;
 
   virtual bool UpdateSensorInternal(const ConfigMap& configurations);
   virtual bool StartSensor(

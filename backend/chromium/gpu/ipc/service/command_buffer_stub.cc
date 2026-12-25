@@ -30,7 +30,6 @@
 #include "gpu/command_buffer/service/scheduler_task_runner.h"
 #include "gpu/command_buffer/service/service_utils.h"
 #include "gpu/command_buffer/service/sync_point_manager.h"
-#include "gpu/config/gpu_crash_keys.h"
 #include "gpu/ipc/common/command_buffer_trace_utils.h"
 #include "gpu/ipc/service/gpu_channel.h"
 #include "gpu/ipc/service/gpu_channel_manager.h"
@@ -192,7 +191,6 @@ void CommandBufferStub::PollWork() {
 
 void CommandBufferStub::PerformWork() {
   TRACE_EVENT0("gpu", "CommandBufferStub::PerformWork");
-  UpdateActiveUrl();
   if (decoder_context_.get() && !MakeCurrent())
     return;
   std::optional<gles2::ProgramCache::ScopedCacheUse> cache_use;
@@ -297,7 +295,6 @@ void CommandBufferStub::CreateCacheUse(
 }
 
 void CommandBufferStub::Destroy() {
-  UpdateActiveUrl();
   if (wait_for_token_) {
     std::move(wait_for_token_->callback).Run(gpu::CommandBuffer::State());
     wait_for_token_.reset();
@@ -311,8 +308,7 @@ void CommandBufferStub::Destroy() {
     GpuChannelManager* gpu_channel_manager = channel_->gpu_channel_manager();
     if (!active_url_.is_empty() &&
         !gpu_channel_manager->delegate()->IsExiting()) {
-      gpu_channel_manager->delegate()->DidDestroyOffscreenContext(
-          active_url_.url());
+      gpu_channel_manager->delegate()->DidDestroyOffscreenContext(active_url_);
     }
   }
 
@@ -361,7 +357,6 @@ void CommandBufferStub::Destroy() {
 void CommandBufferStub::SetGetBuffer(int32_t shm_id) {
   TRACE_EVENT1(TRACE_DISABLED_BY_DEFAULT("devtools.timeline"), "GPUTask",
                "data", DevToolsChannelData::CreateForChannel(channel()));
-  UpdateActiveUrl();
   TRACE_EVENT0("gpu", "CommandBufferStub::SetGetBuffer");
   if (command_buffer_) {
     command_buffer_->SetGetBuffer(shm_id);
@@ -389,7 +384,7 @@ void CommandBufferStub::OnParseError() {
   // blocked from automatically running.
   GpuChannelManager* gpu_channel_manager = channel_->gpu_channel_manager();
   gpu_channel_manager->delegate()->DidLoseContext(state.context_lost_reason,
-                                                  active_url_.url());
+                                                  active_url_);
 
   CheckContextLost();
 }
@@ -399,7 +394,6 @@ void CommandBufferStub::WaitForTokenInRange(int32_t start,
                                             WaitForStateCallback callback) {
   TRACE_EVENT1(TRACE_DISABLED_BY_DEFAULT("devtools.timeline"), "GPUTask",
                "data", DevToolsChannelData::CreateForChannel(channel()));
-  UpdateActiveUrl();
   TRACE_EVENT0("gpu", "CommandBufferStub::WaitForTokenInRange");
   DCHECK(command_buffer_.get());
   CheckContextLost();
@@ -418,7 +412,6 @@ void CommandBufferStub::WaitForGetOffsetInRange(uint32_t set_get_buffer_count,
                                                 WaitForStateCallback callback) {
   TRACE_EVENT1(TRACE_DISABLED_BY_DEFAULT("devtools.timeline"), "GPUTask",
                "data", DevToolsChannelData::CreateForChannel(channel()));
-  UpdateActiveUrl();
   TRACE_EVENT0("gpu", "CommandBufferStub::WaitForGetOffsetInRange");
   DCHECK(command_buffer_.get());
   CheckContextLost();
@@ -484,7 +477,6 @@ void CommandBufferStub::OnAsyncFlush(
 
   last_flush_id_ = flush_id;
   gpu::CommandBuffer::State pre_state = command_buffer_->GetState();
-  UpdateActiveUrl();
 
   {
     auto* gr_shader_cache = channel_->gpu_channel_manager()->gr_shader_cache();
@@ -511,7 +503,6 @@ void CommandBufferStub::RegisterTransferBuffer(
     base::UnsafeSharedMemoryRegion transfer_buffer) {
   TRACE_EVENT1(TRACE_DISABLED_BY_DEFAULT("devtools.timeline"), "GPUTask",
                "data", DevToolsChannelData::CreateForChannel(channel()));
-  UpdateActiveUrl();
 
   TRACE_EVENT0("gpu", "CommandBufferStub::OnRegisterTransferBuffer");
 
@@ -542,8 +533,6 @@ void CommandBufferStub::ReportState() {
 
 void CommandBufferStub::SignalSyncToken(const SyncToken& sync_token,
                                         uint32_t id) {
-  UpdateActiveUrl();
-
   if (channel_->scheduler()
           ->task_graph()
           ->sync_point_manager()
@@ -565,7 +554,6 @@ void CommandBufferStub::OnSignalAck(uint32_t id) {
 }
 
 void CommandBufferStub::SignalQuery(uint32_t query_id, uint32_t id) {
-  UpdateActiveUrl();
   if (decoder_context_) {
     decoder_context_->SetQueryCallback(
         query_id,
@@ -681,15 +669,6 @@ void CommandBufferStub::CheckContextLost() {
   CheckCompleteWaits();
 }
 
-void CommandBufferStub::UpdateActiveUrl() {
-  // Leave the previously set URL in the empty case -- empty URLs are given by
-  // BlinkPlatformImpl::createOffscreenGraphicsContext3DProvider. Hopefully the
-  // onscreen context URL was set previously and will show up even when a crash
-  // occurs during offscreen command processing.
-  if (!active_url_.is_empty())
-    ContextUrl::SetActiveUrl(active_url_);
-}
-
 void CommandBufferStub::MarkContextLost() {
   if (!command_buffer_ ||
       command_buffer_->GetState().error == error::kLostContext) {
@@ -721,7 +700,6 @@ CommandBufferStub::SetOrGetMemoryTrackerFactory(MemoryTrackerFactory factory) {
 CommandBufferStub::ScopedContextOperation::ScopedContextOperation(
     CommandBufferStub& stub)
     : stub_(stub) {
-  stub_.UpdateActiveUrl();
   if (stub_.decoder_context_ && stub_.MakeCurrent()) {
     have_context_ = true;
     stub_.CreateCacheUse(cache_use_);

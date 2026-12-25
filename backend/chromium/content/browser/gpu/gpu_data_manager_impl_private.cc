@@ -589,7 +589,6 @@ void GpuDataManagerImplPrivate::UpdateGpuInfo(
     }
   }
 
-  GetContentClient()->SetGpuInfo(gpu_info_);
   NotifyGpuInfoUpdate();
 }
 

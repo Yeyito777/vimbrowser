@@ -7,7 +7,6 @@
 
 #include "base/functional/callback.h"
 #include "base/memory/weak_ptr.h"
-#include "media/base/picture_in_picture_events_info.h"
 #include "third_party/blink/public/platform/web_media_player.h"
 
 namespace cc {
@@ -66,11 +65,7 @@ class EmptyWebMediaPlayer : public WebMediaPlayer {
   unsigned DroppedFrameCount() const override { return 0; }
   uint64_t AudioDecodedByteCount() const override { return 0; }
   uint64_t VideoDecodedByteCount() const override { return 0; }
-  void SetVolumeMultiplier(double multiplier) override {}
   void SuspendForFrameClosed() override {}
-  void RecordAutoPictureInPictureInfo(
-      const media::PictureInPictureEventsInfo::AutoPipInfo&
-          auto_picture_in_picture_info) override {}
   void Paint(cc::PaintCanvas*,
              const gfx::Rect&,
              const cc::PaintFlags&) override {}

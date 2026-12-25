@@ -20,7 +20,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/thread.h"
 #include "base/types/pass_key.h"
-#include "components/crash/core/common/crash_key.h"
 #include "media/base/audio_buffer.h"
 #include "media/base/callback_registry.h"
 #include "media/base/cdm_config.h"
@@ -66,8 +65,7 @@ class MEDIA_EXPORT CdmAdapter final : public ContentDecryptionModule,
       const SessionClosedCB& session_closed_cb,
       const SessionKeysChangeCB& session_keys_change_cb,
       const SessionExpirationUpdateCB& session_expiration_update_cb,
-      CdmCreatedCB cdm_created_cb,
-      bool is_debugger_attached);
+      CdmCreatedCB cdm_created_cb);
 
   CdmAdapter(base::PassKey<CdmAdapter>,
              const CdmConfig& cdm_config,
@@ -76,8 +74,7 @@ class MEDIA_EXPORT CdmAdapter final : public ContentDecryptionModule,
              const SessionMessageCB& session_message_cb,
              const SessionClosedCB& session_closed_cb,
              const SessionKeysChangeCB& session_keys_change_cb,
-             const SessionExpirationUpdateCB& session_expiration_update_cb,
-             bool is_debugger_attached);
+             const SessionExpirationUpdateCB& session_expiration_update_cb);
   CdmAdapter(const CdmAdapter&) = delete;
   CdmAdapter& operator=(const CdmAdapter&) = delete;
 
@@ -246,8 +243,6 @@ class MEDIA_EXPORT CdmAdapter final : public ContentDecryptionModule,
 
   // CDM origin and crash key to be used in crash reporting.
   const url::Origin cdm_origin_;
-  crash_reporter::ScopedCrashKeyString scoped_crash_key_;
-  crash_reporter::ScopedCrashKeyString debugger_attached_crash_key_;
 
   scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
   scoped_refptr<AudioBufferMemoryPool> pool_;

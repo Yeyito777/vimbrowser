@@ -6,242 +6,205 @@
 #define COMPONENTS_LEVELDB_PROTO_PUBLIC_PROTO_DATABASE_H_
 
 #include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "base/component_export.h"
+#include "base/files/file_path.h"
+#include "base/functional/bind.h"
+#include "base/functional/callback.h"
+#include "base/location.h"
+#include "base/memory/ref_counted_delete_on_sequence.h"
+#include "base/memory/scoped_refptr.h"
+#include "base/strings/string_number_conversions.h"
 #include "base/task/sequenced_task_runner.h"
-#include "base/threading/thread_checker.h"
-#include "third_party/leveldatabase/env_chromium.h"
+
+namespace leveldb {
+class DB;
+class Env;
+}  // namespace leveldb
 
 namespace leveldb_proto {
 
-class ProtoLevelDBWrapper;
-
-class Enums {
- public:
-  enum InitStatus {
-    // Failed to migrate from shared to unique or unique to shared, or failed to
-    // create a non-existent database.
-    kError = -1,
-    // Internal state, never returned to clients. TODO: This should be removed.
-    kNotInitialized = 0,
-    // Leveldb initialization successful.
-    kOK = 1,
-    // In case of unique database, this status is never returned. The legacy
-    // behavior is to delete the database on corruption and return a clean one
-    // (if possible). In case of shared database, the default behavior is to
-    // delete on corruption and not return this flag. In the future we will have
-    // a delete_on_corruption flag that clients can set to false and handle
-    // corruption with partial data. TODO(salg): Expose delete_on_corruption
-    // flag.
-    kCorrupt = 2,
-    // Invalid arguments were passed (like database doesn't exist and
-    // create_if_missing was false), or the current platform does not support
-    // leveldb.
-    kInvalidOperation = 3,
-  };
-  enum KeyIteratorAction {
-    // Load the current entry and continue scanning.
-    kLoadAndContinue = 0,
-    // Skip the current entry and continue scanning.
-    kSkipAndContinue = 1,
-    // Load the current entry and stop scanning.
-    kLoadAndStop = 2,
-    // Skip the current entry and stop scanning.
-    kSkipAndStop = 3,
-  };
+// The values are part of the keys on disk. Never change or reuse one.
+enum class ProtoDbType {
+  DOWNLOAD_DB = 21,
+  VIDEO_DECODE_STATS_DB = 22,
+  WEBRTC_VIDEO_STATS_DB = 43,
 };
 
-class Callbacks {
+// The LevelDB of a storage partition. All ProtoDatabases of the partition keep
+// their entries in it. Created on any sequence, used and destroyed on
+// task_runner().
+class COMPONENT_EXPORT(LEVELDB_PROTO) LevelDBStore
+    : public base::RefCountedDeleteOnSequence<LevelDBStore> {
  public:
-  using InitCallback = base::OnceCallback<void(bool)>;
-  using InitStatusCallback = base::OnceCallback<void(Enums::InitStatus)>;
-  using UpdateCallback = base::OnceCallback<void(bool)>;
-  using LoadKeysCallback =
-      base::OnceCallback<void(bool, std::unique_ptr<std::vector<std::string>>)>;
-  using DestroyCallback = base::OnceCallback<void(bool)>;
-  using OnCreateCallback = base::OnceCallback<void(ProtoLevelDBWrapper*)>;
+  using KeyValueVector = std::vector<std::pair<std::string, std::string>>;
+  using KeyValueMap = std::map<std::string, std::string>;
 
-  // TODO(ssid): This should be moved to internal folder.
-  using LoadCallback =
-      base::OnceCallback<void(bool, std::unique_ptr<std::vector<std::string>>)>;
-  using GetCallback =
-      base::OnceCallback<void(bool, std::unique_ptr<std::string>)>;
-  using LoadKeysAndEntriesCallback = base::OnceCallback<
-      void(bool, std::unique_ptr<std::map<std::string, std::string>>)>;
+  // If `dir` is empty the data is only kept in memory.
+  explicit LevelDBStore(const base::FilePath& dir);
 
-  template <typename T>
-  class Internal {
-   public:
-    using LoadCallback =
-        base::OnceCallback<void(bool, std::unique_ptr<std::vector<T>>)>;
-    using GetCallback = base::OnceCallback<void(bool, std::unique_ptr<T>)>;
-    using LoadKeysAndEntriesCallback =
-        base::OnceCallback<void(bool,
-                                std::unique_ptr<std::map<std::string, T>>)>;
-  };
+  LevelDBStore(const LevelDBStore&) = delete;
+  LevelDBStore& operator=(const LevelDBStore&) = delete;
+
+  base::SequencedTaskRunner* task_runner() { return owning_task_runner(); }
+
+  // Opens the database unless that was done already, and returns if it is
+  // usable. A corrupt database is replaced by an empty one.
+  bool Open();
+
+  // The functions below return if they succeeded. They fail when the database
+  // is not open.
+  bool Write(const KeyValueVector& entries_to_save,
+             const std::vector<std::string>& keys_to_remove);
+  bool RemoveKeysWithPrefix(const std::string& prefix);
+  // `value` is empty if there is no such key.
+  bool Get(const std::string& key, std::optional<std::string>& value);
+  bool LoadKeysWithPrefix(const std::string& prefix, KeyValueMap& entries);
+
+ private:
+  friend class base::RefCountedDeleteOnSequence<LevelDBStore>;
+  friend class base::DeleteHelper<LevelDBStore>;
+
+  ~LevelDBStore();
+
+  const base::FilePath dir_;
+  bool open_attempted_ = false;
+  std::unique_ptr<leveldb::Env> memory_env_;
+  std::unique_ptr<leveldb::DB> db_;
 };
 
-class Util {
- public:
-  template <typename T>
-  class Internal {
-   public:
-    // A list of key-value (string, T) tuples.
-    using KeyEntryVector = std::vector<std::pair<std::string, T>>;
-  };
-};
-
-//  When used to filter keys, a key is skipped skipped if the callback returns
-//  `false`. When used to control a while loop, the loop is stopped if the
-//  callback returns `false`.
-using KeyFilter = base::RepeatingCallback<bool(const std::string& key)>;
-
-// Callback choosing the next action when scanning the database.
-using KeyIteratorController =
-    base::RepeatingCallback<Enums::KeyIteratorAction(const std::string& key)>;
-
-// Interface for classes providing persistent storage of Protocol Buffer
-// entries. P must be a proto type extending MessageLite. T is optional and
-// defaults to P and there is then no additional requirements for clients.
-// If T is set to something else, the client must provide these functions
-// (note the namespace requirement):
-//    namespace leveldb_proto {
-//    void DataToProto(const T& data, P* proto);
-//    void ProtoToData(const P& proto, T* data);
-//    }  // namespace leveldb_proto
-//
-// The P type will be stored in the database, and the T type will be required
-// as input and will be provided as output for all API calls. The backend will
-// invoke the methods above for all conversions between the two types.
-//
-// For retrieving a database of proto type ClientProto, use:
-//    auto db = ProtoDatabaseProviderFactory::GetForBrowserContext(...)
-//        -> GetDB<ClientProto>(...);
-//
-// For automatically converting to a different data type, use:
-//    auto db = ProtoDatabaseProviderFactory::GetForBrowserContext(...)
-//        -> GetDB<ClientProto, ClientStruct>(...);
-template <typename P, typename T = P>
+// Stores protocol buffers of type P by string keys. The callbacks run on the
+// sequence of the caller, also after the ProtoDatabase was destroyed.
+template <typename P>
 class ProtoDatabase {
  public:
-  // For compatibility:
-  using KeyEntryVector = typename Util::Internal<T>::KeyEntryVector;
+  using ResultCallback = base::OnceCallback<void(bool success)>;
+  using GetCallback =
+      base::OnceCallback<void(bool success, std::unique_ptr<P> entry)>;
+  using LoadCallback =
+      base::OnceCallback<void(bool success,
+                              std::unique_ptr<std::map<std::string, P>>)>;
+  using KeyEntryVector = std::vector<std::pair<std::string, P>>;
 
-  virtual ~ProtoDatabase() = default;
+  ProtoDatabase(scoped_refptr<LevelDBStore> store, ProtoDbType db_type)
+      : store_(std::move(store)),
+        prefix_(base::NumberToString(static_cast<int>(db_type)) + "_") {}
 
-  // Asynchronously initializes the object, which must have been created by the
-  // ProtoDatabaseProvider::GetDB<T> function. |callback| will be invoked on the
-  // calling thread when complete.
-  //
-  // DEPRECATED: |unique_db_options| is used only when a unique DB is loaded,
-  // once migration to shared DB is done, this parameter will be ignored.
-  virtual void Init(Callbacks::InitStatusCallback callback) = 0;
-  virtual void Init(const leveldb_env::Options& unique_db_options,
-                    Callbacks::InitStatusCallback callback) = 0;
+  ProtoDatabase(const ProtoDatabase&) = delete;
+  ProtoDatabase& operator=(const ProtoDatabase&) = delete;
 
-  // Asynchronously saves |entries_to_save| and deletes entries from
-  // |keys_to_remove| from the database. |callback| will be invoked on the
-  // calling thread when complete. |entries_to_save| and |keys_to_remove| must
-  // be non-null.
-  virtual void UpdateEntries(
-      std::unique_ptr<typename Util::Internal<T>::KeyEntryVector>
-          entries_to_save,
-      std::unique_ptr<std::vector<std::string>> keys_to_remove,
-      Callbacks::UpdateCallback callback) = 0;
+  ~ProtoDatabase() = default;
 
-  // Asynchronously deletes entries that satisfies the |delete_key_filter|
-  // from the database, and saves |entries_to_save|. |entries_to_save| will not
-  // be deleted if they match |delete_key_filter|. |callback| will be invoked on
-  // the calling thread when complete. The filter will be called on
-  // ProtoDatabase's taskrunner. |entries_to_save| must be non-null.
-  virtual void UpdateEntriesWithRemoveFilter(
-      std::unique_ptr<typename Util::Internal<T>::KeyEntryVector>
-          entries_to_save,
-      const leveldb_proto::KeyFilter& delete_key_filter,
-      Callbacks::UpdateCallback callback) = 0;
+  // Must be called before the other functions.
+  void Init(ResultCallback callback) {
+    store_->task_runner()->PostTaskAndReplyWithResult(
+        FROM_HERE, base::BindOnce(&LevelDBStore::Open, store_),
+        std::move(callback));
+  }
 
-  // Asynchronously loads all entries from the database and invokes |callback|
-  // when complete.
-  virtual void LoadEntries(
-      typename Callbacks::Internal<T>::LoadCallback callback) = 0;
+  void UpdateEntries(KeyEntryVector entries_to_save,
+                     std::vector<std::string> keys_to_remove,
+                     ResultCallback callback) {
+    store_->task_runner()->PostTaskAndReplyWithResult(
+        FROM_HERE,
+        base::BindOnce(&ProtoDatabase::UpdateOnStoreSequence, store_, prefix_,
+                       std::move(entries_to_save), std::move(keys_to_remove)),
+        std::move(callback));
+  }
 
-  // Asynchronously loads entries that satisfies the |filter| from the database
-  // and invokes |callback| when complete. The filter will be called on
-  // ProtoDatabase's taskrunner.
-  virtual void LoadEntriesWithFilter(
-      const leveldb_proto::KeyFilter& filter,
-      typename Callbacks::Internal<T>::LoadCallback callback) = 0;
-  virtual void LoadEntriesWithFilter(
-      const leveldb_proto::KeyFilter& key_filter,
-      const leveldb::ReadOptions& options,
-      const std::string& target_prefix,
-      typename Callbacks::Internal<T>::LoadCallback callback) = 0;
+  // Removes all entries.
+  void Clear(ResultCallback callback) {
+    store_->task_runner()->PostTaskAndReplyWithResult(
+        FROM_HERE,
+        base::BindOnce(&LevelDBStore::RemoveKeysWithPrefix, store_, prefix_),
+        std::move(callback));
+  }
 
-  virtual void LoadKeysAndEntries(
-      typename Callbacks::Internal<T>::LoadKeysAndEntriesCallback callback) = 0;
+  // Runs `callback` with success and a nullptr if there is no such entry.
+  void GetEntry(const std::string& key, GetCallback callback) {
+    store_->task_runner()->PostTaskAndReplyWithResult(
+        FROM_HERE,
+        base::BindOnce(&ProtoDatabase::GetOnStoreSequence, store_,
+                       prefix_ + key),
+        base::BindOnce(&RunWithPair<std::unique_ptr<P>>, std::move(callback)));
+  }
 
-  virtual void LoadKeysAndEntriesWithFilter(
-      const leveldb_proto::KeyFilter& filter,
-      typename Callbacks::Internal<T>::LoadKeysAndEntriesCallback callback) = 0;
-  virtual void LoadKeysAndEntriesWithFilter(
-      const leveldb_proto::KeyFilter& filter,
-      const leveldb::ReadOptions& options,
-      const std::string& target_prefix,
-      typename Callbacks::Internal<T>::LoadKeysAndEntriesCallback callback) = 0;
+  // Loads the entries whose key starts with `key_prefix`.
+  void LoadEntriesWithPrefix(const std::string& key_prefix,
+                             LoadCallback callback) {
+    store_->task_runner()->PostTaskAndReplyWithResult(
+        FROM_HERE,
+        base::BindOnce(&ProtoDatabase::LoadOnStoreSequence, store_, prefix_,
+                       key_prefix),
+        base::BindOnce(&RunWithPair<std::unique_ptr<std::map<std::string, P>>>,
+                       std::move(callback)));
+  }
 
-  // Asynchronously loads entries and their keys for keys in range [start, end]
-  // (both inclusive) and invokes |callback| when complete.
-  //
-  // Range is defined as |start| <= returned keys <= |end|.
-  // When |start| = 'bar' and |end| = 'foo' then the keys within brackets are
-  // returned: baa, [bar, bara, barb, foa, foo], fooa, fooz, fop.
-  virtual void LoadKeysAndEntriesInRange(
-      const std::string& start,
-      const std::string& end,
-      typename Callbacks::Internal<T>::LoadKeysAndEntriesCallback callback) = 0;
+ private:
+  template <typename T>
+  static void RunWithPair(base::OnceCallback<void(bool, T)> callback,
+                          std::pair<bool, T> result) {
+    std::move(callback).Run(result.first, std::move(result.second));
+  }
 
-  // Asynchronously loads entries and their keys iterating in lexicographical
-  // order.
-  //
-  // For each encountered key the |controller| dictates the next action:
-  //    - Should the entry corresponding to the current key should be loaded?
-  //    - Should the sequential scanning of the db continue?
-  //
-  // The first processed key is equal to or greater than |start|. Unless
-  // interrupted, loads keys until the last entry in the database. Invokes
-  // |callback| when complete.
-  virtual void LoadKeysAndEntriesWhile(
-      const std::string& start,
-      const leveldb_proto::KeyIteratorController& controller,
-      typename Callbacks::Internal<T>::LoadKeysAndEntriesCallback callback) = 0;
+  static bool UpdateOnStoreSequence(scoped_refptr<LevelDBStore> store,
+                                    const std::string& prefix,
+                                    const KeyEntryVector& entries_to_save,
+                                    std::vector<std::string> keys_to_remove) {
+    LevelDBStore::KeyValueVector values;
+    for (const auto& [key, entry] : entries_to_save) {
+      values.emplace_back(prefix + key, entry.SerializeAsString());
+    }
+    for (std::string& key : keys_to_remove) {
+      key.insert(0, prefix);
+    }
+    return store->Write(values, keys_to_remove);
+  }
 
-  // Asynchronously loads all keys from the database and invokes |callback| with
-  // those keys when complete.
-  virtual void LoadKeys(typename Callbacks::LoadKeysCallback callback) = 0;
+  static std::pair<bool, std::unique_ptr<P>> GetOnStoreSequence(
+      scoped_refptr<LevelDBStore> store,
+      const std::string& key) {
+    std::optional<std::string> value;
+    if (!store->Get(key, value)) {
+      return {false, nullptr};
+    }
+    if (!value) {
+      return {true, nullptr};
+    }
+    auto entry = std::make_unique<P>();
+    if (!entry->ParseFromString(*value)) {
+      return {false, nullptr};
+    }
+    return {true, std::move(entry)};
+  }
 
-  // Asynchronously loads a single entry, identified by |key|, from the database
-  // and invokes |callback| when complete. If no entry with |key| is found,
-  // a nullptr is passed to the callback, but the success flag is still true.
-  virtual void GetEntry(
-      const std::string& key,
-      typename Callbacks::Internal<T>::GetCallback callback) = 0;
+  static std::pair<bool, std::unique_ptr<std::map<std::string, P>>>
+  LoadOnStoreSequence(scoped_refptr<LevelDBStore> store,
+                      const std::string& prefix,
+                      const std::string& key_prefix) {
+    LevelDBStore::KeyValueMap values;
+    if (!store->LoadKeysWithPrefix(prefix + key_prefix, values)) {
+      return {false, nullptr};
+    }
+    auto entries = std::make_unique<std::map<std::string, P>>();
+    for (const auto& [key, value] : values) {
+      P& entry = (*entries)[key.substr(prefix.size())];
+      if (!entry.ParseFromString(value)) {
+        entry = P();
+      }
+    }
+    return {true, std::move(entries)};
+  }
 
-  // Asynchronously destroys the database. Use this call only if the database
-  // needs to be destroyed for this particular profile. If the database is no
-  // longer useful for everyone, the client name must be added to
-  // |kObsoleteSharedProtoDatabaseClients| to ensure automatic clean up of the
-  // database from all users.
-  virtual void Destroy(Callbacks::DestroyCallback callback) = 0;
-
- protected:
-  ProtoDatabase() = default;
+  const scoped_refptr<LevelDBStore> store_;
+  // Starts the keys of this database in `store_`.
+  const std::string prefix_;
 };
-
-// Return a new instance of Options, but with two additions:
-// 1) create_if_missing = true
-// 2) max_open_files = 0
-leveldb_env::Options COMPONENT_EXPORT(LEVELDB_PROTO) CreateSimpleOptions();
 
 }  // namespace leveldb_proto
 

@@ -44,10 +44,6 @@ void CoreLocationProvider::StopProvider() {
   system_geolocation_source_->StopWatchingPosition();
 }
 
-const mojom::GeopositionResult* CoreLocationProvider::GetPosition() {
-  return last_result_.get();
-}
-
 void CoreLocationProvider::OnPermissionGranted() {
   // Nothing to do here.
 }

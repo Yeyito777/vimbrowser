@@ -392,7 +392,6 @@ void LocalFrame::Init(
     const DocumentToken& document_token,
     std::unique_ptr<PolicyContainer> policy_container,
     const StorageKey& storage_key,
-    ukm::SourceId document_ukm_source_id,
     const KURL& creator_base_url,
     std::unique_ptr<base::UnguessableToken> sandbox_origin_token) {
   if (!policy_container)
@@ -405,8 +404,7 @@ void LocalFrame::Init(
 
   SetOpenerDoNotNotify(opener);
   loader_.Init(document_token, std::move(policy_container), storage_key,
-               document_ukm_source_id, creator_base_url,
-               std::move(sandbox_origin_token));
+               creator_base_url, std::move(sandbox_origin_token));
 }
 
 void LocalFrame::SetView(LocalFrameView* view) {
@@ -1189,10 +1187,6 @@ void LocalFrame::NetworkBecameAlmostIdle(
   probe::LifecycleEvent(this, loader, "networkAlmostIdle",
                         almost_idle_start_time.InSecondsF());
   DCHECK(GetDocument());
-  if (auto* document_resource_coordinator =
-          GetDocument()->GetResourceCoordinator()) {
-    document_resource_coordinator->SetNetworkAlmostIdle();
-  }
   if (WebServiceWorkerNetworkProvider* service_worker_network_provider =
           loader->GetServiceWorkerNetworkProvider()) {
     service_worker_network_provider->DispatchNetworkQuiet();

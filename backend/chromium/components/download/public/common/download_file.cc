@@ -8,8 +8,4 @@ namespace download {
 
 DownloadFile::~DownloadFile() = default;
 
-bool DownloadFile::IsMemoryFile() {
-  return false;
-}
-
 }  // namespace download

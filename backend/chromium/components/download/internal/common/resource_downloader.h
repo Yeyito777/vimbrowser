@@ -157,9 +157,6 @@ class COMPONENTS_DOWNLOAD_EXPORT ResourceDownloader
   // The referrer URL of the tab that started us.
   GURL tab_referrer_url_;
 
-  // URLLoader status when intercepting the navigation request.
-  std::optional<network::URLLoaderCompletionStatus> url_loader_status_;
-
   // TaskRunner to post callbacks to the |delegate_|
   scoped_refptr<base::SingleThreadTaskRunner> delegate_task_runner_;
 

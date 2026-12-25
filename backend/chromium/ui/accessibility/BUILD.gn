@@ -185,7 +185,6 @@ component("accessibility_internal") {
 
   deps = [
     "//base",
-    "//components/crash/core/common:crash_key",
   ]
 
   public_deps = [

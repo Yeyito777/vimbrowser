@@ -110,9 +110,6 @@ class NoStatePrefetchManager : public content::RenderProcessHostObserver,
       const url::Origin& initiator_origin,
       const gfx::Size& size);
 
-  // Cancels all active prerenders.
-  void CancelAllPrerenders();
-
   // Destroys all pending prerenders using FinalStatus.  Also deletes them as
   // well as any swapped out WebContents queued for destruction.
   // Used both on destruction, and when clearing the browsing history.
@@ -139,10 +136,6 @@ class NoStatePrefetchManager : public content::RenderProcessHostObserver,
   virtual NoStatePrefetchContents* GetNoStatePrefetchContentsForRoute(
       int child_id,
       int route_id) const;
-
-  // Returns a list of all WebContents being NoStatePrefetched.
-  std::vector<content::WebContents*>
-  GetAllNoStatePrefetchingContentsForTesting() const;
 
   // Checks whether |url| has been recently navigated to.
   bool HasRecentlyBeenNavigatedTo(Origin origin, const GURL& url);
@@ -203,23 +196,7 @@ class NoStatePrefetchManager : public content::RenderProcessHostObserver,
                               FinalStatus* final_status,
                               Origin* origin);
 
-  void SetNoStatePrefetchContentsFactoryForTest(
-      NoStatePrefetchContents::Factory* no_state_prefetch_contents_factory);
-
   base::WeakPtr<NoStatePrefetchManager> AsWeakPtr();
-
-  // Clears the list of recently prefetched URLs. Allows, for example, to reuse
-  // the same URL in tests, without running into FINAL_STATUS_DUPLICATE.
-  void ClearPrefetchInformationForTesting();
-
-  // Starts a prefetch for |url| from |initiator_origin|. The |origin| specifies
-  // how the prefetch was started. Returns a NoStatePrefetchHandle or nullptr.
-  // Only for testing.
-  std::unique_ptr<NoStatePrefetchHandle>
-  StartPrefetchingWithPreconnectFallbackForTesting(
-      Origin origin,
-      const GURL& url,
-      const std::optional<url::Origin>& initiator_origin);
 
  protected:
   class NoStatePrefetchData {
@@ -251,8 +228,6 @@ class NoStatePrefetchManager : public content::RenderProcessHostObserver,
     void OnHandleCanceled(NoStatePrefetchHandle* handle);
 
     NoStatePrefetchContents* contents() { return contents_.get(); }
-
-    std::unique_ptr<NoStatePrefetchContents> ReleaseContents();
 
     int handle_count() const { return handle_count_; }
 
@@ -380,10 +355,6 @@ class NoStatePrefetchManager : public content::RenderProcessHostObserver,
   // Called when NoStatePrefetchContents gets destroyed. Attaches the
   // |final_status| to the most recent prefetch matching the |url|.
   void SetPrefetchFinalStatusForUrl(const GURL& url, FinalStatus final_status);
-
-  // Called when a prefetch has been used. Prefetches avoid cache revalidation
-  // only once.
-  void OnPrefetchUsed(const GURL& url);
 
   // Cleans up old NavigationRecord's.
   void CleanUpOldNavigations(std::vector<NavigationRecord>* navigations,

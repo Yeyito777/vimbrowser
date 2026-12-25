@@ -10,7 +10,6 @@
 
 #include "components/assist_ranker/predictor_config.h"
 #include "components/assist_ranker/ranker_model_loader.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 
 class GURL;
 

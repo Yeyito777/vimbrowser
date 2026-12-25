@@ -346,15 +346,13 @@ class SQLitePersistentCookieStore::Backend
           scoped_refptr<base::SequencedTaskRunner> client_task_runner,
           scoped_refptr<base::SequencedTaskRunner> background_task_runner,
           bool restore_old_session_cookies,
-          std::unique_ptr<CookieCryptoDelegate> crypto_delegate,
-          bool enable_exclusive_access)
+          std::unique_ptr<CookieCryptoDelegate> crypto_delegate)
       : SQLitePersistentStoreBackendBase(path,
                                          /* histogram_tag = */ "Cookie",
                                          kCurrentVersionNumber,
                                          kCompatibleVersionNumber,
                                          std::move(background_task_runner),
-                                         std::move(client_task_runner),
-                                         enable_exclusive_access),
+                                         std::move(client_task_runner)),
         restore_old_session_cookies_(restore_old_session_cookies),
         crypto_(std::move(crypto_delegate)) {}
 
@@ -1507,14 +1505,12 @@ SQLitePersistentCookieStore::SQLitePersistentCookieStore(
     const scoped_refptr<base::SequencedTaskRunner>& client_task_runner,
     const scoped_refptr<base::SequencedTaskRunner>& background_task_runner,
     bool restore_old_session_cookies,
-    std::unique_ptr<CookieCryptoDelegate> crypto_delegate,
-    bool enable_exclusive_access)
+    std::unique_ptr<CookieCryptoDelegate> crypto_delegate)
     : backend_(base::MakeRefCounted<Backend>(path,
                                              client_task_runner,
                                              background_task_runner,
                                              restore_old_session_cookies,
-                                             std::move(crypto_delegate),
-                                             enable_exclusive_access)) {}
+                                             std::move(crypto_delegate))) {}
 
 void SQLitePersistentCookieStore::DeleteAllInList(
     const std::list<CookieOrigin>& cookies) {

@@ -118,25 +118,6 @@ void DecodeImage(DataDecoder* data_decoder,
       "Security.DataDecoder.Image.Reusable", base::ElapsedTimer());
 }
 
-void DecodeAnimationIsolated(
-    base::span<const uint8_t> encoded_bytes,
-    bool shrink_to_fit,
-    uint64_t max_size_in_bytes,
-    mojom::ImageDecoder::DecodeAnimationCallback callback) {
-  // Create a new DataDecoder that we keep alive until |callback| is invoked.
-  auto decoder = std::make_unique<DataDecoder>();
-  auto* raw_decoder = decoder.get();
-  auto wrapped_callback = base::BindOnce(
-      [](std::unique_ptr<DataDecoder>,
-         mojom::ImageDecoder::DecodeAnimationCallback callback,
-         std::vector<mojom::AnimationFramePtr> frames) {
-        std::move(callback).Run(std::move(frames));
-      },
-      std::move(decoder), std::move(callback));
-  DecodeAnimation(raw_decoder, encoded_bytes, shrink_to_fit, max_size_in_bytes,
-                  std::move(wrapped_callback));
-}
-
 void DecodeAnimation(DataDecoder* data_decoder,
                      base::span<const uint8_t> encoded_bytes,
                      bool shrink_to_fit,

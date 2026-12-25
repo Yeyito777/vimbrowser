@@ -45,8 +45,4 @@ void SetHeadlessClipboardForCurrentThread() {
       std::make_unique<HeadlessClipboard>());
 }
 
-int GetSequenceNumberRequestCounterForTesting() {  // IN-TEST
-  return g_sequence_number_request_counter_for_testing;
-}
-
 }  // namespace headless

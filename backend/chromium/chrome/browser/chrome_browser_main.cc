@@ -56,25 +56,21 @@
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_result_codes.h"
 #include "chrome/common/chrome_switches.h"
-#include "chrome/common/crash_keys.h"
 #include "chrome/common/media/media_resource_provider.h"
 #include "chrome/common/net/net_resource_provider.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
-#include "chrome/installer/util/google_update_settings.h"
 #include "components/color/color_mixers.h"
 #include "components/device_event_log/device_event_log.h"
 #include "components/embedder_support/origin_trials/component_updater_utils.h"
 #include "components/embedder_support/origin_trials/origin_trials_settings_storage.h"
 #include "components/keyed_service/content/browser_context_dependency_manager.h"
-#include "components/offline_pages/buildflags/buildflags.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "components/sessions/content/content_serialized_navigation_driver.h"
 #include "components/site_isolation/site_isolation_policy.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
-#include "components/startup_metric_utils/browser/startup_metric_utils.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/network_service_instance.h"
 #include "content/public/browser/network_service_util.h"
@@ -130,10 +126,6 @@
 #endif
 
 // Feature-specific #includes, in alphabetical order.
-
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-#include "chrome/browser/offline_pages/offline_page_info_handler.h"
-#endif
 
 #if BUILDFLAG(ENABLE_PDF)
 #include "chrome/browser/pdf/pdf_pref_names.h"
@@ -224,24 +216,6 @@ std::unique_ptr<content::BrowserMainParts> ChromeBrowserMainParts::Create(
 
 ChromeBrowserMainParts::ChromeBrowserMainParts() = default;
 ChromeBrowserMainParts::~ChromeBrowserMainParts() = default;
-
-void ChromeBrowserMainParts::RecordBrowserStartupTime() {
-  // Don't record any metrics if UI was displayed before this point e.g.
-  // warning dialogs or browser was started in background mode.
-  if (startup_metric_utils::GetBrowser().WasMainWindowStartupInterrupted()) {
-    return;
-  }
-
-  bool is_first_run = false;
-  // On Android, first run is handled in Java code, and the C++ side of Chrome
-  // doesn't know if this is the first run. This will cause some inaccuracy in
-  // the UMA statistics, but this should be minor (first runs are rare).
-  is_first_run = first_run::IsChromeFirstRun();
-
-  // Record collected startup metrics.
-  startup_metric_utils::GetBrowser().RecordBrowserMainMessageLoopStart(
-      base::TimeTicks::Now(), is_first_run);
-}
 
 // -----------------------------------------------------------------------------
 // TODO(viettrungluu): move more/rest of BrowserMain() into BrowserMainParts.
@@ -389,11 +363,6 @@ int ChromeBrowserMainParts::PreCreateThreadsImpl() {
         "ChromeBrowserMainParts::PreCreateThreadsImpl:InitBrowserProcessImpl");
     browser_process_->Init();
   }
-
-  // Reset the command line in the crash report details, since we may have
-  // just changed it to include experiments.
-  crash_keys::SetCrashKeysFromCommandLine(
-      *base::CommandLine::ForCurrentProcess());
 
   browser_process_->browser_policy_connector()->OnResourceBundleCreated();
 
@@ -600,10 +569,6 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   sessions::ContentSerializedNavigationDriver::SetInstance(
       ChromeSerializedNavigationDriver::GetInstance());
 
-#if BUILDFLAG(ENABLE_OFFLINE_PAGES)
-  offline_pages::OfflinePageInfoHandler::Register();
-#endif
-
   PreBrowserStart();
 
   // Consume the restart flag after the primary storage partition has read
@@ -611,25 +576,12 @@ int ChromeBrowserMainParts::PreMainMessageLoopRunImpl() {
   browser_process_->local_state()->SetBoolean(prefs::kWasRestarted, false);
   PostBrowserStart();
 
-  // This should be invoked as close as possible to the start of the browser's
-  // main loop, but before the end of PreMainMessageLoopRun in order for
-  // browser tests (which InterceptMainMessageLoopRun rather than
-  // MainMessageLoopRun) to be able to see its side-effect.
-  if (result_code_ <= 0) {
-    RecordBrowserStartupTime();
-  }
-
   return result_code_;
 }
 
 bool ChromeBrowserMainParts::ShouldInterceptMainMessageLoopRun() {
   // CefMainRunner owns the UI loop, including its exit and shutdown.
   return false;
-}
-
-void ChromeBrowserMainParts::OnFirstIdle() {
-  startup_metric_utils::GetBrowser().RecordBrowserMainLoopFirstIdle(
-      base::TimeTicks::Now());
 }
 
 void ChromeBrowserMainParts::PostMainMessageLoopRun() {
