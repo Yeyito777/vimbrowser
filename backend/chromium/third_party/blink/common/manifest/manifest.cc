@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "base/check.h"
-#include "third_party/blink/public/common/safe_url_pattern.h"
 #include "third_party/blink/public/mojom/manifest/display_mode.mojom-shared.h"
 #include "third_party/blink/public/mojom/manifest/manifest.mojom-shared.h"
 #include "third_party/blink/public/mojom/manifest/manifest_launch_handler.mojom-shared.h"
@@ -36,8 +35,7 @@ Manifest::ShortcutItem::~ShortcutItem() = default;
 bool Manifest::ShortcutItem::operator==(const ShortcutItem& other) const {
   auto AsTuple = [](const auto& item) {
     return std::tie(item.name, item.short_name, item.description, item.url,
-                    item.icons, item.icons_localized, item.name_localized,
-                    item.short_name_localized, item.description_localized);
+                    item.icons);
   };
   return AsTuple(*this) == AsTuple(other);
 }
@@ -171,24 +169,12 @@ bool Manifest::TabStrip::operator==(const TabStrip& other) const {
 // static
 Manifest::DisplayOverride Manifest::DisplayOverride::Create(
     blink::mojom::DisplayMode display_mode) {
-  return DisplayOverride(display_mode, {});
-}
-
-// static
-Manifest::DisplayOverride Manifest::DisplayOverride::CreateUnframed(
-    std::vector<SafeUrlPattern> url_patterns) {
-  return DisplayOverride(blink::mojom::DisplayMode::kUnframed,
-                         std::move(url_patterns));
+  return DisplayOverride(display_mode);
 }
 
 Manifest::DisplayOverride::DisplayOverride(
-    blink::mojom::DisplayMode display_mode,
-    std::vector<SafeUrlPattern> patterns)
-    : display_(display_mode), url_patterns_(std::move(patterns)) {
-  CHECK(url_patterns_.empty() ||
-        display_ == blink::mojom::DisplayMode::kUnframed)
-      << "url_patterns is not allowed in display modes other than 'unframed'";
-}
+    blink::mojom::DisplayMode display_mode)
+    : display_(display_mode) {}
 
 Manifest::DisplayOverride::DisplayOverride() = default;
 Manifest::DisplayOverride::DisplayOverride(const DisplayOverride& other) =

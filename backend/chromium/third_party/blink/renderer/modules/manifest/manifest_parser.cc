@@ -14,7 +14,6 @@
 
 #include "base/check.h"
 #include "base/compiler_specific.h"
-#include "base/feature_list.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "net/base/mime_util.h"
@@ -30,7 +29,6 @@
 #include "third_party/blink/public/mojom/manifest/display_mode.mojom-blink.h"
 #include "third_party/blink/public/mojom/manifest/manifest.mojom-blink.h"
 #include "third_party/blink/public/mojom/manifest/manifest_launch_handler.mojom-blink.h"
-#include "third_party/blink/public/mojom/manifest/manifest_migration_behavior.mojom-blink.h"
 #include "third_party/blink/public/platform/url_conversion.h"
 #include "third_party/blink/public/platform/web_icon_sizes_parser.h"
 #include "third_party/blink/public/platform/web_string.h"
@@ -55,7 +53,6 @@
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_uchar.h"
 #include "third_party/blink/renderer/platform/wtf/wtf_size_t.h"
-#include "third_party/icu/source/common/unicode/locid.h"
 #include "third_party/liburlpattern/parse.h"
 #include "third_party/liburlpattern/part.h"
 #include "third_party/liburlpattern/pattern.h"
@@ -71,7 +68,6 @@ static constexpr char kScopeExtensionsMissingKeysErrorMessage[] =
     "are missing.";
 static constexpr char kScopeExtensionsTypeKey[] = "type";
 static constexpr char kScopeExtensionsOriginKey[] = "origin";
-static constexpr char kOriginWildcardPrefix[] = "%2A.";
 // Keep in sync with web_app_origin_association_task.cc.
 static wtf_size_t kMaxScopeExtensionsSize = 10;
 static wtf_size_t kMaxShortcutsSize = 10;
@@ -282,37 +278,6 @@ String ResolveRelativePathnamePattern(const KURL& base_url, String pathname) {
   return pathname;
 }
 
-std::optional<mojom::blink::ManifestMigrationBehavior>
-MigrationBehaviorFromString(const std::string& behavior) {
-  if (EqualIgnoringAsciiCase(String(behavior), "suggest")) {
-    return mojom::blink::ManifestMigrationBehavior::kSuggest;
-  }
-  if (EqualIgnoringAsciiCase(String(behavior), "force")) {
-    return mojom::blink::ManifestMigrationBehavior::kForce;
-  }
-  return std::nullopt;
-}
-
-template <typename T>
-std::vector<T> ToStdVector(const Vector<T>& blink_vector) {
-  std::vector<T> std_vector;
-  std_vector.reserve(blink_vector.size());
-  for (const auto& p : blink_vector) {
-    std_vector.push_back(p);
-  }
-  return std_vector;
-}
-
-template <typename T>
-Vector<T> ToBlinkVector(const std::vector<T>& std_vector) {
-  Vector<T> blink_vector;
-  blink_vector.reserve(std_vector.size());
-  for (const auto& p : std_vector) {
-    blink_vector.push_back(p);
-  }
-  return blink_vector;
-}
-
 }  // anonymous namespace
 
 ManifestParser::ManifestParser(const String& data,
@@ -400,20 +365,12 @@ bool ManifestParser::Parse() {
       ParseDisplayOverride(root_object.get());
   for (const auto& item : display_override) {
     manifest_->display_override.push_back(
-        mojom::blink::DisplayOverrideItem::New(
-            item.display(), ToBlinkVector(item.url_patterns())));
+        mojom::blink::DisplayOverrideItem::New(item.display()));
 
     switch (item.display()) {
       case mojom::blink::DisplayMode::kWindowControlsOverlay:
         UseCounter::Count(execution_context_,
                           WebFeature::kWebAppWindowControlsOverlay);
-        break;
-      case mojom::blink::DisplayMode::kUnframed:
-        UseCounter::Count(
-            execution_context_,
-            base::FeatureList::IsEnabled(blink::features::kWebAppBorderless)
-                ? WebFeature::kWebAppBorderless
-                : WebFeature::kUnframedIwa);
         break;
       case mojom::blink::DisplayMode::kTabbed:
         UseCounter::Count(execution_context_, WebFeature::kWebAppTabbed);
@@ -427,12 +384,6 @@ bool ManifestParser::Parse() {
   manifest_->icons = ParseIcons(root_object.get());
   if (!manifest_->icons.empty()) {
     UseCounter::Count(execution_context_, WebFeature::kWebAppManifestIcons);
-  }
-  if (base::FeatureList::IsEnabled(features::kWebAppManifestLocalization)) {
-    auto icons_localized = ParseIconsLocalized(root_object.get());
-    if (!icons_localized.empty()) {
-      manifest_->icons_localized = std::move(icons_localized);
-    }
   }
   manifest_->screenshots = ParseScreenshots(root_object.get());
   if (!manifest_->screenshots.empty()) {
@@ -455,9 +406,7 @@ bool ManifestParser::Parse() {
   }
 
   bool is_iwa = execution_context_ && execution_context_->IsIsolatedContext();
-  if (!is_iwa ||
-      base::FeatureList::IsEnabled(
-          blink::features::kWebAppEnableScopeExtensionsForIsolatedWebApps)) {
+  if (!is_iwa) {
     manifest_->scope_extensions = ParseScopeExtensions(root_object.get());
     if (!manifest_->scope_extensions.empty()) {
       UseCounter::Count(execution_context_,
@@ -484,22 +433,6 @@ bool ManifestParser::Parse() {
   if (manifest_->prefer_related_applications) {
     UseCounter::Count(execution_context_,
                       WebFeature::kWebAppManifestPrefer_Related_Applications);
-  }
-  if (base::FeatureList::IsEnabled(blink::features::kWebAppMigrationApi)) {
-    manifest_->migrate_from = ParseMigrateFrom(root_object.get());
-    manifest_->migrate_to = ParseMigrateTo(root_object.get());
-    if (!manifest_->migrate_from.empty()) {
-      UseCounter::Count(execution_context_,
-                        WebFeature::kWebAppManifestMigrateFrom);
-    }
-    if (manifest_->migrate_to) {
-      UseCounter::Count(execution_context_,
-                        WebFeature::kWebAppManifestMigrateTo);
-    }
-    if (!manifest_->migrate_from.empty() || manifest_->migrate_to) {
-      UseCounter::CountWebDXFeature(execution_context_,
-                                    WebDXFeature::kDRAFT_WebAppMigration);
-    }
   }
 
   manifest_->theme_color = ParseThemeColor(root_object.get());
@@ -544,23 +477,6 @@ bool ManifestParser::Parse() {
   manifest_->version = ParseVersion(root_object.get());
   if (!manifest_->version.empty()) {
     UseCounter::Count(execution_context_, WebFeature::kWebAppManifestVersion);
-  }
-
-  if (base::FeatureList::IsEnabled(features::kWebAppManifestLocalization)) {
-    auto name_localized = ParseNameLocalized(root_object.get());
-    if (!name_localized.empty()) {
-      manifest_->name_localized = std::move(name_localized);
-    }
-
-    auto short_name_localized = ParseShortNameLocalized(root_object.get());
-    if (!short_name_localized.empty()) {
-      manifest_->short_name_localized = std::move(short_name_localized);
-    }
-
-    auto description_localized = ParseDescriptionLocalized(root_object.get());
-    if (!description_localized.empty()) {
-      manifest_->description_localized = std::move(description_localized);
-    }
   }
 
   ParseSucceeded(manifest_, document_url_);
@@ -701,19 +617,6 @@ std::optional<RGBA32> ManifestParser::ParseColor(const JSONObject* object,
   }
 
   return color.Rgb();
-}
-
-std::optional<icu::Locale> ManifestParser::ParseLocaleKey(
-    const String& locale_str) {
-  UErrorCode status = U_ZERO_ERROR;
-  StringUtf8Adaptor locale_utf8(locale_str);
-  icu::Locale locale =
-      icu::Locale::forLanguageTag(locale_utf8.AsStringView(), status);
-  if (U_FAILURE(status) || locale.isBogus() ||
-      locale == icu::Locale::getRoot()) {
-    return std::nullopt;
-  }
-  return locale;
 }
 
 KURL ManifestParser::ParseURL(const JSONObject* object,
@@ -990,23 +893,13 @@ Vector<blink::Manifest::DisplayOverride> ManifestParser::ParseDisplayOverride(
       display_enum = mojom::blink::DisplayMode::kUndefined;
     }
 
-    if (!base::FeatureList::IsEnabled(blink::features::kWebAppBorderless) &&
-        !base::FeatureList::IsEnabled(blink::features::kUnframedIwa) &&
-        display_enum == mojom::blink::DisplayMode::kUnframed) {
+    if (display_enum == mojom::blink::DisplayMode::kUnframed) {
       display_enum = mojom::blink::DisplayMode::kUndefined;
     }
 
     if (display_enum != mojom::blink::DisplayMode::kUndefined) {
-      std::vector<SafeUrlPattern> url_patterns;
-      if (display_override_object) {
-        url_patterns = ToStdVector(
-            ParseUrlPatterns(display_override_object, "url_patterns"));
-      }
-      if (display_enum == mojom::blink::DisplayMode::kUnframed) {
-        display_override.push_back(
-            blink::Manifest::DisplayOverride::CreateUnframed(
-                std::move(url_patterns)));
-      } else if (url_patterns.empty()) {
+      if (!display_override_object ||
+          ParseUrlPatterns(display_override_object, "url_patterns").empty()) {
         display_override.push_back(
             blink::Manifest::DisplayOverride::Create(display_enum));
       } else {
@@ -1154,47 +1047,6 @@ String ManifestParser::ParseScreenshotLabel(const JSONObject* object) {
 Vector<mojom::blink::ManifestImageResourcePtr> ManifestParser::ParseIcons(
     const JSONObject* object) {
   return ParseImageResourceArray("icons", object);
-}
-
-HashMap<icu::Locale, Vector<mojom::blink::ManifestImageResourcePtr>>
-ManifestParser::ParseIconsLocalized(const JSONObject* object) {
-  HashMap<icu::Locale, Vector<mojom::blink::ManifestImageResourcePtr>>
-      localized_icons;
-  JSONValue* json_value = object->Get("icons_localized");
-  if (!json_value) {
-    return localized_icons;
-  }
-
-  const JSONObject* icons_localized_object = JSONObject::Cast(json_value);
-  if (!icons_localized_object) {
-    AddErrorInfo("property 'icons_localized' ignored, type object expected.");
-    return localized_icons;
-  }
-
-  for (wtf_size_t i = 0; i < icons_localized_object->size(); ++i) {
-    const JSONObject::Entry& entry = icons_localized_object->at(i);
-    const String& locale_str = entry.first;
-
-    std::optional<icu::Locale> locale = ParseLocaleKey(locale_str);
-    if (!locale.has_value()) {
-      AddErrorInfo(StrCat({"property 'icons_localized' entry for '", locale_str,
-                           "' ignored, invalid locale key."}));
-      continue;
-    }
-
-    Vector<mojom::blink::ManifestImageResourcePtr> icons =
-        ParseImageResourceArray(locale_str, icons_localized_object);
-
-    if (!icons.empty()) {
-      localized_icons.Set(*locale, std::move(icons));
-    }
-  }
-
-  if (!localized_icons.empty()) {
-    UseCounter::CountWebDXFeature(execution_context_,
-                                  WebDXFeature::kManifestLocalization);
-  }
-  return localized_icons;
 }
 
 Vector<mojom::blink::ManifestScreenshotPtr> ManifestParser::ParseScreenshots(
@@ -1356,32 +1208,9 @@ Vector<mojom::blink::ManifestShortcutItemPtr> ManifestParser::ParseShortcuts(
     shortcut->short_name = ParseShortcutShortName(shortcut_object);
     shortcut->description = ParseShortcutDescription(shortcut_object);
 
-    // Parse localized text fields
-    if (base::FeatureList::IsEnabled(features::kWebAppManifestLocalization)) {
-      auto name_localized = ParseNameLocalized(shortcut_object);
-      if (!name_localized.empty()) {
-        shortcut->name_localized = std::move(name_localized);
-      }
-      auto short_name_localized = ParseShortNameLocalized(shortcut_object);
-      if (!short_name_localized.empty()) {
-        shortcut->short_name_localized = std::move(short_name_localized);
-      }
-      auto description_localized = ParseDescriptionLocalized(shortcut_object);
-      if (!description_localized.empty()) {
-        shortcut->description_localized = std::move(description_localized);
-      }
-    }
-
     auto icons = ParseIcons(shortcut_object);
     if (!icons.empty()) {
       shortcut->icons = std::move(icons);
-    }
-
-    if (base::FeatureList::IsEnabled(features::kWebAppManifestLocalization)) {
-      auto icons_localized = ParseIconsLocalized(shortcut_object);
-      if (!icons_localized.empty()) {
-        shortcut->icons_localized = std::move(icons_localized);
-      }
     }
 
     shortcuts.push_back(std::move(shortcut));
@@ -2009,35 +1838,12 @@ ManifestParser::ParseScopeExtensionOrigin(const String& origin_string) {
 
   String host = origin->Host();
   auto scope_extension = mojom::blink::ManifestScopeExtension::New();
-  // Check for wildcard *.
-  if (base::FeatureList::IsEnabled(
-          blink::features::kWebAppEnableScopeExtensionsBySite) &&
-      host.starts_with(kOriginWildcardPrefix)) {
-    scope_extension->has_origin_wildcard = true;
-    // Trim the wildcard prefix to get the effective host. Minus one to exclude
-    // the length of the null terminator.
-    host = host.Substring(sizeof(kOriginWildcardPrefix) - 1);
-  } else {
-    scope_extension->has_origin_wildcard = false;
-  }
-
   bool host_valid = IsHostValidForScopeExtension(host);
   if (!host_valid) {
     AddErrorInfo(
         "scope_extensions entry ignored, domain of required property 'origin' "
         "is invalid.");
     return std::nullopt;
-  }
-
-  if (scope_extension->has_origin_wildcard) {
-    origin = SecurityOrigin::CreateFromValidTuple(origin->Protocol(), host,
-                                                  origin->Port());
-    if (!origin) {
-      AddErrorInfo(
-          "scope_extensions entry ignored, required property 'origin' is "
-          "invalid.");
-      return std::nullopt;
-    }
   }
 
   scope_extension->origin = origin;
@@ -2178,139 +1984,6 @@ ManifestParser::ParseRelatedApplications(const JSONObject* object) {
 
 bool ManifestParser::ParsePreferRelatedApplications(const JSONObject* object) {
   return ParseBoolean(object, "prefer_related_applications", false);
-}
-
-Vector<mojom::blink::ManifestMigrateFromPtr> ManifestParser::ParseMigrateFrom(
-    const JSONObject* object) {
-  Vector<mojom::blink::ManifestMigrateFromPtr> migrate_from_list;
-
-  JSONValue* value = object->Get("migrate_from");
-  if (!value) {
-    return migrate_from_list;
-  }
-
-  if (!manifest_->has_custom_id) {
-    AddErrorInfo(
-        "property 'migrate_from' ignored, manifest must specify an 'id' "
-        "property in order to receive a migration.");
-    return migrate_from_list;
-  }
-
-  JSONArray* migrate_from_array = object->GetArray("migrate_from");
-  if (!migrate_from_array) {
-    AddErrorInfo(
-        "property 'migrate_from' ignored,"
-        " type array expected.");
-    return migrate_from_list;
-  }
-
-  for (const JSONValue& entry : *migrate_from_array) {
-    // migrate_from can be a string (the manifest ID) or an object.
-    if (entry.GetType() == JSONValue::kTypeString) {
-      String manifest_id_str;
-      entry.AsString(&manifest_id_str);
-      KURL manifest_id = KURL(manifest_url_, manifest_id_str);
-      if (!manifest_id.IsValid()) {
-        AddErrorInfo("migrate_from entry ignored, string is not a valid URL.");
-        continue;
-      }
-      auto migrate_from_entry = mojom::blink::ManifestMigrateFrom::New();
-      migrate_from_entry->id = manifest_id;
-      migrate_from_list.push_back(std::move(migrate_from_entry));
-      continue;
-    }
-
-    const JSONObject* entry_object = JSONObject::Cast(&entry);
-    if (!entry_object) {
-      AddErrorInfo(
-          "migrate_from entry ignored, type string or object expected.");
-      continue;
-    }
-
-    // Use kNoRestrictions when parsing migration related URLs, as these
-    // generally are expected to be cross-origin (and thus out of scope) URLs.
-    auto migrate_from_entry = mojom::blink::ManifestMigrateFrom::New();
-    KURL id = ParseURL(entry_object, "id", manifest_url_,
-                       ParseURLRestrictions::kNoRestrictions,
-                       /*ignore_empty_string=*/true);
-    if (!id.IsValid()) {
-      AddErrorInfo(
-          "migrate_from entry ignored, 'id' is missing or not a valid URL.");
-      continue;
-    }
-    migrate_from_entry->id = id;
-
-    // install_url is optional, but if present must be a valid URL and same
-    // origin as id.
-    KURL install_url = ParseURL(entry_object, "install_url", manifest_url_,
-                                ParseURLRestrictions::kNoRestrictions);
-    if (install_url.IsValid()) {
-      if (!SecurityOrigin::AreSameOrigin(id, install_url)) {
-        AddErrorInfo(
-            "migrate_from entry ignored, 'install_url' must be same origin as "
-            "'id'.");
-        continue;
-      }
-      migrate_from_entry->install_url = install_url;
-    }
-
-    using ManifestMigrationBehavior = mojom::blink::ManifestMigrationBehavior;
-    migrate_from_entry->behavior =
-        ParseFirstValidEnum<std::optional<ManifestMigrationBehavior>>(
-            entry_object, "behavior", &MigrationBehaviorFromString,
-            /*invalid_value=*/std::nullopt)
-            .value_or(ManifestMigrationBehavior::kSuggest);
-
-    migrate_from_list.push_back(std::move(migrate_from_entry));
-  }
-
-  return migrate_from_list;
-}
-
-mojom::blink::ManifestMigrateToPtr ManifestParser::ParseMigrateTo(
-    const JSONObject* object) {
-  JSONValue* value = object->Get("migrate_to");
-  if (!value) {
-    return nullptr;
-  }
-
-  const JSONObject* migrate_to_object = object->GetJSONObject("migrate_to");
-  if (!migrate_to_object) {
-    AddErrorInfo("property 'migrate_to' ignored, type object expected.");
-    return nullptr;
-  }
-
-  // Use kNoRestrictions when parsing migration related URLs, as these
-  // generally are expected to be cross-origin (and thus out of scope) URLs.
-  KURL id = ParseURL(migrate_to_object, "id", manifest_url_,
-                     ParseURLRestrictions::kNoRestrictions,
-                     /*ignore_empty_string=*/true);
-  if (!id.IsValid()) {
-    AddErrorInfo(
-        "property 'migrate_to' ignored, 'id' is missing or not a valid URL.");
-    return nullptr;
-  }
-
-  KURL install_url = ParseURL(migrate_to_object, "install_url", manifest_url_,
-                              ParseURLRestrictions::kNoRestrictions);
-  if (!install_url.IsValid()) {
-    AddErrorInfo(
-        "property 'migrate_to' ignored, 'install_url' is missing or invalid.");
-    return nullptr;
-  }
-
-  if (!SecurityOrigin::AreSameOrigin(id, install_url)) {
-    AddErrorInfo(
-        "property 'migrate_to' ignored, 'install_url' must be same origin as "
-        "'id'.");
-    return nullptr;
-  }
-
-  auto migrate_to = mojom::blink::ManifestMigrateTo::New();
-  migrate_to->id = id;
-  migrate_to->install_url = install_url;
-
-  return migrate_to;
 }
 
 std::optional<RGBA32> ManifestParser::ParseThemeColor(
@@ -2725,118 +2398,6 @@ void ManifestParser::AddErrorInfo(const String& error_msg,
   mojom::blink::ManifestErrorPtr error = mojom::blink::ManifestError::New(
       error_msg, critical, error_line, error_column);
   errors_.push_back(std::move(error));
-}
-
-HashMap<icu::Locale, mojom::blink::ManifestLocalizedTextObjectPtr>
-ManifestParser::ParseLocalizedField(const JSONObject* object,
-                                    const String& field_name) {
-  JSONObject* localized_value = object->GetJSONObject(field_name);
-  HashMap<icu::Locale, mojom::blink::ManifestLocalizedTextObjectPtr> result;
-  if (!localized_value) {
-    return result;
-  }
-
-  for (wtf_size_t i = 0; i < localized_value->size(); ++i) {
-    const JSONObject::Entry& entry = localized_value->at(i);
-    const String& key = entry.first;
-    const JSONValue* json_value = entry.second;
-
-    // Parse individual localized text object
-    if (!json_value) {
-      continue;
-    }
-
-    std::optional<icu::Locale> locale = ParseLocaleKey(key);
-    if (!locale.has_value()) {
-      AddErrorInfo(StrCat({"property '", field_name, "' entry for '", key,
-                           "' ignored, invalid locale key."}));
-      continue;
-    }
-
-    String value;
-    String lang;
-    // Default direction is "auto"
-    mojom::blink::Manifest::TextDirection dir =
-        mojom::blink::Manifest::TextDirection::kAuto;
-
-    if (json_value->AsString(&value)) {
-      value = value.StripWhiteSpace();
-    } else if (const JSONObject* obj = JSONObject::Cast(json_value)) {
-      // value (required)
-      if (obj->Get("value")) {
-        auto maybe = ParseStringForMember(obj, field_name, "value",
-                                          /*required=*/true, Trim(true));
-        if (maybe.has_value()) {
-          value = std::move(*maybe);
-        }
-      }
-      // lang (optional)
-      if (obj->Get("lang")) {
-        auto maybe = ParseStringForMember(obj, field_name, "lang",
-                                          /*required=*/false, Trim(true));
-        if (maybe.has_value()) {
-          lang = std::move(*maybe);
-        }
-      }
-      // dir (optional)
-      if (obj->Get("dir")) {
-        dir = ParseDir(obj);
-      }
-    }
-
-    // We must have a non-empty value.
-    if (value.empty()) {
-      continue;
-    }
-
-    // If no lang tag was specified for this entry, fall back to manifest-level
-    // lang.
-    std::optional<String> manifest_lang_opt =
-        ParseString(object, "lang", Trim(true));
-    String manifest_lang = manifest_lang_opt.value_or(String());
-    if (lang.empty() && !manifest_lang.empty()) {
-      lang = manifest_lang;
-    }
-
-    // Validate the language tag if present.
-    if (!lang.empty()) {
-      UErrorCode status = U_ZERO_ERROR;
-      StringUtf8Adaptor lang_utf8(lang);
-      icu::Locale::forLanguageTag(lang_utf8.AsStringView(), status);
-      if (U_FAILURE(status)) {
-        AddErrorInfo(StrCat({"property '", field_name, "' entry for '", key,
-                             "' ignored, invalid language tag '", lang, "'."}));
-        continue;
-      }
-    }
-
-    // Build and add the localized text object.
-    auto localized_text = mojom::blink::ManifestLocalizedTextObject::New();
-    localized_text->value = std::move(value);
-    localized_text->lang = std::move(lang);
-    localized_text->dir = dir;
-    result.Set(*locale, std::move(localized_text));
-  }
-  if (!result.empty()) {
-    UseCounter::CountWebDXFeature(execution_context_,
-                                  WebDXFeature::kManifestLocalization);
-  }
-  return result;
-}
-
-HashMap<icu::Locale, mojom::blink::ManifestLocalizedTextObjectPtr>
-ManifestParser::ParseNameLocalized(const JSONObject* object) {
-  return ParseLocalizedField(object, "name_localized");
-}
-
-HashMap<icu::Locale, mojom::blink::ManifestLocalizedTextObjectPtr>
-ManifestParser::ParseShortNameLocalized(const JSONObject* object) {
-  return ParseLocalizedField(object, "short_name_localized");
-}
-
-HashMap<icu::Locale, mojom::blink::ManifestLocalizedTextObjectPtr>
-ManifestParser::ParseDescriptionLocalized(const JSONObject* object) {
-  return ParseLocalizedField(object, "description_localized");
 }
 
 }  // namespace blink

@@ -88,35 +88,6 @@ bool StructTraits<blink::mojom::ManifestImageResourceDataView,
   return true;
 }
 
-// StructTraits for icu::Locale to/from blink::mojom::Locale.
-// This enables automatic conversion of icu::Locale in mojo maps and structs.
-// Serializes using ICU's canonical format ("en_US") which matches the
-// hash function and avoids allocation.
-std::string_view StructTraits<blink::mojom::LocaleDataView, icu::Locale>::tag(
-    const icu::Locale& locale) {
-  CHECK(!locale.isBogus()) << "Attempting to serialize bogus locale: "
-                           << locale.getName();
-  return locale.getName();
-}
-
-bool StructTraits<blink::mojom::LocaleDataView, icu::Locale>::Read(
-    blink::mojom::LocaleDataView data,
-    icu::Locale* out) {
-  // Use std::string to guarantee NUL termination for icu::Locale constructor.
-  std::string locale_name;
-  if (!data.ReadTag(&locale_name)) {
-    return false;
-  }
-
-  icu::Locale locale(locale_name.c_str());
-  if (locale.isBogus()) {
-    return false;
-  }
-
-  *out = std::move(locale);
-  return true;
-}
-
 bool StructTraits<blink::mojom::ManifestShortcutItemDataView,
                   ::blink::Manifest::ShortcutItem>::
     Read(blink::mojom::ManifestShortcutItemDataView data,
@@ -138,22 +109,6 @@ bool StructTraits<blink::mojom::ManifestShortcutItemDataView,
 
   if (!data.ReadIcons(&out->icons))
     return false;
-
-  if (!data.ReadIconsLocalized(&out->icons_localized)) {
-    return false;
-  }
-
-  if (!data.ReadNameLocalized(&out->name_localized)) {
-    return false;
-  }
-
-  if (!data.ReadShortNameLocalized(&out->short_name_localized)) {
-    return false;
-  }
-
-  if (!data.ReadDescriptionLocalized(&out->description_localized)) {
-    return false;
-  }
 
   return true;
 }
@@ -290,23 +245,6 @@ bool StructTraits<blink::mojom::NewTabButtonParamsDataView,
   return data.ReadUrl(&out->url);
 }
 
-bool StructTraits<blink::mojom::ManifestLocalizedTextObjectDataView,
-                  ::blink::Manifest::ManifestLocalizedTextObject>::
-    Read(blink::mojom::ManifestLocalizedTextObjectDataView data,
-         ::blink::Manifest::ManifestLocalizedTextObject* out) {
-  if (!data.ReadValue(&out->value)) {
-    return false;
-  }
-
-  out->dir = data.dir();
-
-  if (!data.ReadLang(&out->lang)) {
-    return false;
-  }
-
-  return true;
-}
-
 blink::mojom::HomeTabUnionDataView::Tag
 UnionTraits<blink::mojom::HomeTabUnionDataView,
             ::blink::Manifest::TabStrip::HomeTab>::
@@ -363,24 +301,7 @@ bool StructTraits<blink::mojom::DisplayOverrideItemDataView,
     return false;
   }
 
-  std::vector<::blink::SafeUrlPattern> url_patterns;
-  if (!data.ReadUrlPatterns(&url_patterns)) {
-    return false;
-  }
-
-  // `url_patterns` are only allowed in `kUnframed` display mode.
-  if (display_mode != blink::mojom::DisplayMode::kUnframed &&
-      !url_patterns.empty()) {
-    return false;
-  }
-
-  if (display_mode == blink::mojom::DisplayMode::kUnframed) {
-    *out = ::blink::Manifest::DisplayOverride::CreateUnframed(
-        std::move(url_patterns));
-  } else {
-    *out = ::blink::Manifest::DisplayOverride::Create(display_mode);
-  }
-
+  *out = ::blink::Manifest::DisplayOverride::Create(display_mode);
   return true;
 }
 
