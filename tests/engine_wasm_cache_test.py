@@ -87,11 +87,11 @@ def check(binary):
         until(lambda: browser.js(tab, "window.done === true"), "the hot loops", 60)
 
         def cached():
-            # The header of what V8 writes starts with this magic number.
-            return any(b"\xde\xc0" in path.read_bytes()
-                       for path in Path(browser.profile).rglob("*")
-                       if "Code Cache/wasm" in str(path) and path.is_file()
-                       and b"m.wasm" in path.read_bytes())
+            # The header of what V8 writes starts with this magic number. The cache may
+            # keep the code in a file of its own, apart from the one with the address.
+            files = [path.read_bytes() for path in Path(browser.profile).rglob("*")
+                     if "Code Cache/wasm" in str(path) and path.is_file()]
+            return all(any(part in data for data in files) for part in (b"\xde\xc0", b"m.wasm"))
         until(cached, "the cache entry of the module", 15)
     print("PASS optimized WebAssembly code is cached")
 

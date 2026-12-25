@@ -295,7 +295,8 @@ def load_end(page):
 
 CASES = {"/slow": (start, escape, hints, other_address),
          "/quick": (typed_address, same_origin, page_chooses, redirect),
-         "/opener": (page_opens_tab,), "/leaves?password": (password,),
+         # The hidden window of a Mac is never the active one, so a new tab stays in the background.
+         "/opener": () if MAC else (page_opens_tab,), "/leaves?password": (password,),
          "/leaves?confirm": () if MAC else (held_enter, held_space),
          "/loading": (load_end,)}
 
