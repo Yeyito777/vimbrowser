@@ -5,6 +5,8 @@
 #ifndef CONTENT_BROWSER_MEDIA_CAPTURE_SCREEN_CAPTURE_KIT_DEVICE_MAC_H_
 #define CONTENT_BROWSER_MEDIA_CAPTURE_SCREEN_CAPTURE_KIT_DEVICE_MAC_H_
 
+#include <os/availability.h>
+
 #include <memory>
 
 #include "content/browser/media/capture/desktop_capture_device_uma_types.h"

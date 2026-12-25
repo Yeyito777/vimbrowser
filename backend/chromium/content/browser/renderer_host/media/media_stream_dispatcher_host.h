@@ -31,6 +31,7 @@
 namespace content {
 
 class MediaStreamManager;
+class RenderFrameHost;
 
 // MediaStreamDispatcherHost is a delegate for Media Stream API messages used by
 // MediaStreamImpl.  There is one MediaStreamDispatcherHost per
