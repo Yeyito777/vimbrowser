@@ -127,11 +127,6 @@
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/geometry/skia_conversions.h"
 
-// UMA Histogram macros trigger a bug in IWYU.
-// https://github.com/include-what-you-use/include-what-you-use/issues/1546
-// IWYU pragma: no_include <atomic>
-// IWYU pragma: no_include "base/metrics/histogram_base.h"
-
 namespace base {
 struct PendingTask;
 }  // namespace base

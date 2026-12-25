@@ -139,12 +139,6 @@
 #include "ui/gfx/geometry/vector2d_f.h"
 #include "v8/include/v8-local-handle.h"
 
-// UMA Histogram macros trigger a bug in IWYU.
-// https://github.com/include-what-you-use/include-what-you-use/issues/1546
-// IWYU pragma: no_include <atomic>
-// IWYU pragma: no_include <string_view>
-// IWYU pragma: no_include "base/metrics/histogram_base.h"
-
 // `base::HashingLRUCache` uses a std::list internally and a bug in IWYU leaks
 // that implementation detail.
 // https://github.com/include-what-you-use/include-what-you-use/issues/1539
