@@ -17,6 +17,22 @@ namespace {
 
 const uint32_t kStunMagicCookie = 0x2112A442;
 
+}  // namespace
+
+namespace network {
+
+P2PSocket::P2PSocket(Delegate* delegate,
+                     mojo::PendingRemote<mojom::P2PSocketClient> client,
+                     mojo::PendingReceiver<mojom::P2PSocket> socket,
+                     ProtocolType protocol_type)
+    : delegate_(delegate),
+      client_(std::move(client)),
+      receiver_(this, std::move(socket)),
+      protocol_type_(protocol_type) {
+  receiver_.set_disconnect_handler(
+      base::BindOnce(&P2PSocket::OnError, base::Unretained(this)));
+}
+
 P2PSocket::~P2PSocket() = default;
 
 // Verifies that the packet |data| has a valid STUN header.

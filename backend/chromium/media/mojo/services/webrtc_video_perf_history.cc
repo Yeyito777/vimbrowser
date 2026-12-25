@@ -486,6 +486,4 @@ bool WebrtcVideoPerfHistory::PredictSmooth(
   return smooth_count / stats_entry.size() >= kSmoothDecisionRatioThreshold;
 }
 
-// static
-  return smooth_count / total_count >= kSmoothDecisionRatioThreshold;
 }  // namespace media

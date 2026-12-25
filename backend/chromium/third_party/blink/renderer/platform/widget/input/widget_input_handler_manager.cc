@@ -127,6 +127,10 @@ std::unique_ptr<base::trace_event::TracedValue> SuppressInputToTracedValue(
        static_cast<uint16_t>(WidgetInputHandlerManager::
                                  SuppressingInputEventsBits::kDeferCommits)));
   dict->SetBoolean(
+      "Hidden",
+      (suppress_input &
+       static_cast<uint16_t>(
+           WidgetInputHandlerManager::SuppressingInputEventsBits::kHidden)));
   return dict;
 }
 
