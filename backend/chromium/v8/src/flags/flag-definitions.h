@@ -796,7 +796,9 @@ DEFINE_EXPERIMENTAL_FEATURE(
     "strings.")
 
 #ifdef V8_TARGET_ARCH_64_BIT
-DEFINE_BOOL(additive_safe_int_feedback, true,
+// Off: TurboFan loses the integer check on some paths, so (x + 0.5) | 0 and
+// (x + NaN) | 0 come out wrong once optimized. Upstream turned it off as well.
+DEFINE_BOOL(additive_safe_int_feedback, false,
             "Enable the use of AdditiveSafeInteger feedback")
 
 // Additive safe ints are only used by TurboFan.

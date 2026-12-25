@@ -458,6 +458,11 @@ recorder. `git log --grep '^V8'` names each. These look unused and are not:
   CPUs other than x64 and arm64 are not compiled, so removing them gains
   nothing.
 
+`additive_safe_int_feedback` is off, unlike in V8 14.7: with it TurboFan could
+compute `(x + 0.5) | 0` and `(x + NaN) | 0` wrongly in hot code. Upstream
+fixed several of these cases from March 2026 on and turned the feature off for
+TurboFan in d1c79e04a41. `tests/engine_integer_sums_test.py` has the cases.
+
 `scripts/v8-conformance.py` runs upstream's V8 tests on both versions and
 lists what differs. Tests of a removed flag fail or pass by design; everything
 else on the list needs a reason. Run it for `release`, `dcheck` and `arm64`.

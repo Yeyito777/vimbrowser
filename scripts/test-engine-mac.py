@@ -128,6 +128,7 @@ def main():
         run(python, "tests/engine_early_keys_test.py", binary)
         run(python, "tests/engine_eval_test.py", binary, "--limit")
         run(python, "tests/engine_fast_call_test.py", binary)
+        run(python, "tests/engine_integer_sums_test.py", binary)
         run(python, "tests/engine_wasm_trap_test.py", binary)
         run(python, "tests/engine_wasm_jspi_test.py", binary)
         run(python, "tests/engine_wasm_cache_test.py", binary)

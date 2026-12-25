@@ -128,6 +128,7 @@ shell_test speculation
 shell_test storage_locks --require-bfcache
 shell_tests=(
   fast_call
+  integer_sums
   wasm_trap
   wasm_jspi
   wasm_cache
