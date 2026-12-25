@@ -340,26 +340,6 @@ void ScrollbarAnimationController::DidMouseMove(
   }
 }
 
-bool ScrollbarAnimationController::MouseIsOverScrollbarThumb(
-    ScrollbarOrientation orientation) const {
-  DCHECK(need_thinning_animation_);
-  return GetScrollbarAnimationController(orientation)
-      .mouse_is_over_scrollbar_thumb();
-}
-
-bool ScrollbarAnimationController::MouseIsNearScrollbarThumb(
-    ScrollbarOrientation orientation) const {
-  DCHECK(need_thinning_animation_);
-  return GetScrollbarAnimationController(orientation)
-      .mouse_is_near_scrollbar_thumb();
-}
-
-bool ScrollbarAnimationController::MouseIsNearScrollbar(
-    ScrollbarOrientation orientation) const {
-  DCHECK(need_thinning_animation_);
-  return GetScrollbarAnimationController(orientation).mouse_is_near_scrollbar();
-}
-
 bool ScrollbarAnimationController::MouseIsNearAnyScrollbar() const {
   DCHECK(need_thinning_animation_);
   return vertical_controller_->mouse_is_near_scrollbar() ||

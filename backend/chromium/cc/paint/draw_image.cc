@@ -95,15 +95,6 @@ DrawImage::~DrawImage() = default;
 DrawImage& DrawImage::operator=(DrawImage&& other) = default;
 DrawImage& DrawImage::operator=(const DrawImage& other) = default;
 
-bool DrawImage::IsSameForTesting(const DrawImage& other) const {
-  return paint_image_.IsSameForTesting(other.paint_image_) &&  // IN-TEST
-         use_dark_mode_ == other.use_dark_mode_ &&
-         src_rect_ == other.src_rect_ &&
-         filter_quality_ == other.filter_quality_ && scale_ == other.scale_ &&
-         matrix_is_decomposable_ == other.matrix_is_decomposable_ &&
-         target_color_params_ == other.target_color_params_;
-}
-
 void DrawImage::SetTargetColorParams(
     const TargetColorParams& target_color_params) {
   target_color_params_ = target_color_params;

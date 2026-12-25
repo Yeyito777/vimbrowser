@@ -6,7 +6,6 @@
 
 #include <algorithm>
 
-#include "ui/gfx/color_analysis.h"
 #include "ui/gfx/color_utils.h"
 
 namespace favicon_base {

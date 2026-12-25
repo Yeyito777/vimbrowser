@@ -176,13 +176,9 @@ class CC_BASE_EXPORT ListContainerHelper final {
   size_t size() const;
   bool empty() const;
 
-  size_t GetCapacityInBytes() const;
-
   // Unlike the ListContainer method, this one does not invoke element
   // destructors.
   void clear();
-
-  size_t AvailableSizeWithoutAnotherAllocationForTesting() const;
 
   // Hands out memory location for an element at the end of data structure.
   void* Allocate(size_t alignment, size_t size_of_actual_element_in_bytes);

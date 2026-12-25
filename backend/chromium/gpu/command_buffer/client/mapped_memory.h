@@ -103,11 +103,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT MemoryChunk {
 
   uint32_t bytes_in_use() const { return allocator_.bytes_in_use(); }
 
-  FencedAllocator::State GetPointerStatusForTest(void* pointer,
-                                                 int32_t* token_if_pending) {
-    return allocator_.GetPointerStatusForTest(pointer, token_if_pending);
-  }
-
  private:
   int32_t shm_id_;
   scoped_refptr<gpu::Buffer> shm_;
@@ -215,11 +210,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT MappedMemoryManager {
     }
     return bytes_in_use;
   }
-
-  // Gets the status of a previous allocation, as well as the corresponding
-  // token if FREE_PENDING_TOKEN (and token_if_pending is not null).
-  FencedAllocator::State GetPointerStatusForTest(void* pointer,
-                                                 int32_t* token_if_pending);
 
  private:
   typedef std::vector<std::unique_ptr<MemoryChunk>> MemoryChunkVector;

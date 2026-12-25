@@ -105,10 +105,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT FencedAllocator {
   // Return bytes of memory that is IN_USE
   uint32_t bytes_in_use() const { return bytes_in_use_; }
 
-  // Gets the status of a block, as well as the corresponding token if
-  // FREE_PENDING_TOKEN.
-  State GetBlockStatusForTest(Offset offset, int32_t* token_if_pending);
-
  private:
   // Book-keeping sturcture that describes a block of memory.
   struct Block {
@@ -245,12 +241,6 @@ class FencedAllocatorWrapper {
   FencedAllocator &allocator() { return allocator_; }
 
   uint32_t bytes_in_use() const { return allocator_.bytes_in_use(); }
-
-  FencedAllocator::State GetPointerStatusForTest(void* pointer,
-                                                 int32_t* token_if_pending) {
-    return allocator_.GetBlockStatusForTest(GetOffset(pointer),
-                                            token_if_pending);
-  }
 
  private:
   FencedAllocator allocator_;

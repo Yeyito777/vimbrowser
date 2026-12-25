@@ -733,10 +733,6 @@ void LayerImpl::DidBeginTracing() {}
 
 void LayerImpl::ReleaseResources() {}
 
-void LayerImpl::OnPurgeMemory() {
-  ReleaseResources();
-}
-
 void LayerImpl::RecreateTileResources() {}
 
 void LayerImpl::SetNeedsPushProperties(uint8_t changed_props) {

@@ -24,7 +24,6 @@ struct UnionTraits;
 
 namespace gfx {
 
-class BoxF;
 class Rect;
 class RectF;
 class Point;
@@ -168,11 +167,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) Transform {
   // Always creates a double precision 4x4 matrix.
   static Transform ColMajor(base::span<const double, 16> a);
 
-  // Constructs Transform from a float col-major array. Creates an
-  // AxisTransform2d or a Matrix44 depending on the values. GetColMajorF() and
-  // ColMajorF() are used when passing a Transform through mojo.
-  static Transform ColMajorF(base::span<const float, 16> a);
-
   // Gets col-major data.
   void GetColMajor(base::span<double, 16> a) const;
   void GetColMajorF(base::span<float, 16> a) const;
@@ -209,7 +203,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) Transform {
   // |this|, i.e. this = scaling * this.
   void PostScale(float scale) { PostScale(scale, scale); }
   void PostScale(float x, float y);
-  void PostScale3d(float x, float y, float z);
 
   // Applies the current transformation on a translation and assigns the result
   // to |this|, i.e. this = this * translation.
@@ -457,11 +450,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) Transform {
   // clamped with ClampFloatGeometry().
   [[nodiscard]] std::optional<RectF> InverseMapRect(const RectF& rect) const;
   [[nodiscard]] std::optional<Rect> InverseMapRect(const Rect& rect) const;
-
-  // Returns the box with transformation applied on the given box. The returned
-  // box will be the smallest axis aligned bounding box containing the
-  // transformed box, clamped with ClampFloatGeometry().
-  [[nodiscard]] BoxF MapBox(const BoxF& box) const;
 
   // Applies transformation on the given quad by applying the transformation
   // on each point of the quad.

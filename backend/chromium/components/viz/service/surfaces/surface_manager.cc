@@ -548,38 +548,6 @@ void SurfaceManager::DestroySurfaceInternal(const SurfaceId& surface_id) {
 }
 
 #if DCHECK_IS_ON()
-void SurfaceManager::SurfaceReferencesToStringImpl(const SurfaceId& surface_id,
-                                                   std::string indent,
-                                                   std::stringstream* str) {
-  *str << indent;
-  // Print the current line for |surface_id|.
-  Surface* surface = GetSurfaceForId(surface_id);
-  if (surface) {
-    *str << surface->surface_id().ToString();
-
-    *str << (IsMarkedForDestruction(surface_id) ? " destroyed" : " live");
-
-    if (surface->HasPendingFrame()) {
-      // This provides the surface size from the root render pass.
-      const CompositorFrame& frame = surface->GetPendingFrame();
-      *str << " pending " << frame.size_in_pixels().ToString();
-    }
-
-    if (surface->HasActiveFrame()) {
-      // This provides the surface size from the root render pass.
-      const CompositorFrame& frame = surface->GetActiveFrame();
-      *str << " active " << frame.size_in_pixels().ToString();
-    }
-  } else {
-    *str << surface_id;
-  }
-  *str << "\n";
-
-  // If the current surface has references to children, sort children and print
-  // references for each child.
-  for (const SurfaceId& child_id : GetSurfacesReferencedByParent(surface_id))
-    SurfaceReferencesToStringImpl(child_id, indent + "  ", str);
-}
 #endif  // DCHECK_IS_ON()
 
 bool SurfaceManager::IsMarkedForDestruction(const SurfaceId& surface_id) {

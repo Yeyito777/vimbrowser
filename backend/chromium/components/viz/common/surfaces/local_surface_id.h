@@ -92,11 +92,6 @@ class VIZ_COMMON_EXPORT LocalSurfaceId {
         child_sequence_number_(child_sequence_number),
         embed_token_(embed_token) {}
 
-  static constexpr LocalSurfaceId MaxSequenceId() {
-    return LocalSurfaceId(kMaxParentSequenceNumber, kMaxChildSequenceNumber,
-                          base::UnguessableToken());
-  }
-
   constexpr bool is_valid() const {
     return parent_sequence_number_ != kInvalidParentSequenceNumber &&
            child_sequence_number_ != kInvalidChildSequenceNumber &&

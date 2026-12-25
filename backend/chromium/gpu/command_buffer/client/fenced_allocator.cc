@@ -177,16 +177,6 @@ bool FencedAllocator::InUseOrFreePending() {
   return blocks_.size() != 1 || blocks_[0].state != FREE;
 }
 
-FencedAllocator::State FencedAllocator::GetBlockStatusForTest(
-    Offset offset,
-    int32_t* token_if_pending) {
-  BlockIndex index = GetBlockByOffset(offset);
-  Block& block = blocks_[index];
-  if ((block.state == FREE_PENDING_TOKEN) && token_if_pending)
-    *token_if_pending = block.token;
-  return block.state;
-}
-
 // Collapse the block to the next one, then to the previous one. Provided the
 // structure is consistent, those are the only blocks eligible for collapse.
 FencedAllocator::BlockIndex FencedAllocator::CollapseFreeBlock(

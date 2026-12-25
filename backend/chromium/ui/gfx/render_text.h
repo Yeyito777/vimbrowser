@@ -325,10 +325,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
   // also cleared when SetText or SetObscured is called.
   void SetObscuredRevealIndex(std::optional<size_t> index);
 
-  // For obscured (password) fields, the extra spacing between glyphs.
-  int obscured_glyph_spacing() const { return obscured_glyph_spacing_; }
-  void SetObscuredGlyphSpacing(int spacing);
-
   bool multiline() const { return multiline_; }
   void SetMultiline(bool multiline);
 
@@ -339,10 +335,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
 
   // Returns the actual number of lines, broken by |lines_|.
   size_t GetNumLines();
-
-  // Returns the text index of the given line |line|. Returns the text length
-  // for any |line| above the number of lines.
-  size_t GetTextIndexOfLine(size_t line);
 
   // TODO(mukai): ELIDE_LONG_WORDS is not supported.
   WordWrapBehavior word_wrap_behavior() const { return word_wrap_behavior_; }
@@ -361,9 +353,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
   // The display text will be elided to fit |display_rect| using this behavior.
   void SetElideBehavior(ElideBehavior elide_behavior);
   ElideBehavior elide_behavior() const { return elide_behavior_; }
-
-  // Get or set the flags that control display of accelerator characters.
-  void SetDrawStringsFlags(int flags);
 
   const Rect& display_rect() const { return display_rect_; }
   void SetDisplayRect(const Rect& r);
@@ -1056,16 +1045,11 @@ class COMPONENT_EXPORT(GFX) RenderText {
   // OnLayoutTextAttributeChanged and OnDisplayTextAttributeChanged calls.
   std::unique_ptr<internal::ShapedText> shaped_text_;
 
-  // Extra spacing placed between glyphs; used only for obscured text styling.
-  int obscured_glyph_spacing_ = 0;
-
   // The cursor position in view space, used to traverse lines of varied widths.
   std::optional<int> cached_cursor_x_;
 
   // Tell whether or not the |layout_text_| needs an update or is up to date.
   mutable bool layout_text_up_to_date_ = false;
-
-  int draw_strings_flags_ = 0;
 };
 
 }  // namespace gfx

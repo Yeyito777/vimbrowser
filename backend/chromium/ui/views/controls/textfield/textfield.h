@@ -283,9 +283,6 @@ class VIEWS_EXPORT Textfield : public View,
   // Clears Edit history.
   void ClearEditHistory();
 
-  // Set extra spacing placed between glyphs; used for obscured text styling.
-  void SetObscuredGlyphSpacing(int spacing);
-
   // Fits the textfield to the local bounds, applying internal padding and
   // updating the cursor position and visibility.
   void FitToLocalBounds();

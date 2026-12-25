@@ -765,11 +765,6 @@ void Surface::SetActiveFrameForViewTransition(CompositorFrame frame) {
   RecomputeActiveReferencedSurfaces();
 }
 
-const CompositorFrame& Surface::GetPendingFrame() {
-  DCHECK(pending_frame_data_);
-  return pending_frame_data_->frame;
-}
-
 void Surface::TakeActiveLatencyInfo(
     std::vector<ui::LatencyInfo>* latency_info) {
   if (!active_frame_data_)

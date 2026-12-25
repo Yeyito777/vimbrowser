@@ -71,8 +71,6 @@ class AURA_EXPORT WindowEventDispatcher : public ui::EventProcessor,
   Window* mouse_pressed_handler() { return mouse_pressed_handler_; }
   Window* touchpad_pinch_handler() { return touchpad_pinch_handler_; }
 
-  WindowTargeter* event_targeter() { return event_targeter_.get(); }
-
   // Overridden from ui::EventProcessor:
   ui::EventTargeter* GetDefaultEventTargeter() override;
 
@@ -98,15 +96,6 @@ class AURA_EXPORT WindowEventDispatcher : public ui::EventProcessor,
                                    Window* window,
                                    ui::EventResult result,
                                    bool is_source_touch_event_set_blocking);
-
-  // These methods are used to defer the processing of mouse/touch events
-  // related to resize. A client (typically a RenderWidgetHostViewAura) can call
-  // HoldPointerMoves when an resize is initiated and then ReleasePointerMoves
-  // once the resize is completed.
-  //
-  // More than one hold can be invoked and each hold must be cancelled by a
-  // release before we resume normal operation.
-  void HoldPointerMoves();
 
   // Gets the last location seen in a mouse event in this root window's
   // coordinates. This may return a point outside the root window's bounds.
@@ -180,8 +169,6 @@ class AURA_EXPORT WindowEventDispatcher : public ui::EventProcessor,
   // on capture (like DragDropTracker).
   void OnWindowHidden(Window* invisible, WindowHiddenReason reason);
 
-  bool is_dispatched_held_event(const ui::Event& event) const;
-
   // Overridden from aura::client::CaptureDelegate:
   void UpdateCapture(Window* old_capture, Window* new_capture) override;
   void OnOtherRootGotCapture() override;
@@ -226,15 +213,6 @@ class AURA_EXPORT WindowEventDispatcher : public ui::EventProcessor,
   // Overridden from EnvObserver:
   void OnWindowInitialized(Window* window) override;
 
-  // We hold and aggregate mouse drags and touch moves as a way of throttling
-  // resizes when HoldMouseMoves() is called. The following methods are used to
-  // dispatch held and newly incoming mouse and touch events, typically when an
-  // event other than one of these needs dispatching or a matching
-  // ReleaseMouseMoves()/ReleaseTouchMoves() is called.  NOTE: because these
-  // methods dispatch events from WindowTreeHost the coordinates are in terms of
-  // the root.
-  [[nodiscard]] ui::EventDispatchDetails DispatchHeldEvents();
-
   // Posts a task to send synthesized mouse move event if there is no a pending
   // task.
   void PostSynthesizeMouseMove(Window* window);
@@ -272,19 +250,6 @@ class AURA_EXPORT WindowEventDispatcher : public ui::EventProcessor,
   // corresponding OnWindowTransformed() call yet.
   bool window_transforming_ = false;
 
-  // How many move holds are outstanding. We try to defer dispatching
-  // touch/mouse moves while the count is > 0.
-  int move_hold_count_ = 0;
-  // The location of |held_move_event_| is in |window_|'s coordinate.
-  std::unique_ptr<ui::LocatedEvent> held_move_event_;
-
-  // Allowing for reposting of events. Used when exiting context menus.
-  std::unique_ptr<ui::LocatedEvent> held_repostable_event_;
-
-  // Set when dispatching a held event.
-  raw_ptr<ui::LocatedEvent, DanglingUntriaged> dispatching_held_event_ =
-      nullptr;
-
   base::ScopedMultiSourceObservation<aura::Window, aura::WindowObserver>
       observation_manager_{this};
 
@@ -293,17 +258,10 @@ class AURA_EXPORT WindowEventDispatcher : public ui::EventProcessor,
 
   bool skip_ime_ = false;
 
-  // This callback is called when the held move event is dispatched, or when
-  // pointer moves are released and there is no held move event.
-  base::OnceClosure did_dispatch_held_move_event_callback_;
-
   bool in_shutdown_ = false;
 
-  // Used to schedule reposting an event.
-  base::WeakPtrFactory<WindowEventDispatcher> repost_event_factory_{this};
-
-  // Used to schedule DispatchHeldEvents() when |move_hold_count_| goes to 0.
-  base::WeakPtrFactory<WindowEventDispatcher> held_event_factory_{this};
+  // Used to post SynthesizeMouseMoveEvent().
+  base::WeakPtrFactory<WindowEventDispatcher> weak_factory_{this};
 };
 
 }  // namespace aura

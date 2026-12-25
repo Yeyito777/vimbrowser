@@ -111,13 +111,6 @@ class VizMainImpl : public mojom::VizMain {
   GpuServiceImpl* gpu_service() { return gpu_service_.get(); }
   const GpuServiceImpl* gpu_service() const { return gpu_service_.get(); }
 
-  // Note that this may be null if viz is running in the browser process and
-  // using the ServiceDiscardableSharedMemoryManager.
-  discardable_memory::ClientDiscardableSharedMemoryManager*
-  discardable_shared_memory_manager() {
-    return discardable_shared_memory_manager_.get();
-  }
-
   // If it's in browser process, shut down the GPU main thread. Otherwise, the
   // GPU process is terminated immediately with the specified exit code.
   void ExitProcess(ExitCode immediate_exit_code);

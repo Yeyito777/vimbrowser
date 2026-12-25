@@ -493,22 +493,6 @@ bool Window::Contains(const Window* other) const {
   return false;
 }
 
-Window* Window::GetChildById(int id) {
-  return const_cast<Window*>(const_cast<const Window*>(this)->GetChildById(id));
-}
-
-const Window* Window::GetChildById(int id) const {
-  Windows::const_iterator i;
-  for (i = children_.begin(); i != children_.end(); ++i) {
-    if ((*i)->GetId() == id)
-      return *i;
-    const Window* result = (*i)->GetChildById(id);
-    if (result)
-      return result;
-  }
-  return nullptr;
-}
-
 // static
 void Window::ConvertPointToTarget(const Window* source,
                                   const Window* target,
@@ -550,29 +534,6 @@ void Window::ConvertRectToTarget(const Window* source,
   gfx::Point origin = rect->origin();
   ConvertPointToTarget(source, target, &origin);
   rect->set_origin(origin);
-}
-
-// static
-void Window::ConvertNativePointToTargetHost(const Window* source,
-                                            const Window* target,
-                                            gfx::PointF* point) {
-  if (!source || !target)
-    return;
-
-  if (source->GetHost() == target->GetHost())
-    return;
-
-  point->Offset(-target->GetHost()->GetBoundsInPixels().x(),
-                -target->GetHost()->GetBoundsInPixels().y());
-}
-
-// static
-void Window::ConvertNativePointToTargetHost(const Window* source,
-                                            const Window* target,
-                                            gfx::Point* point) {
-  gfx::PointF point_float(*point);
-  ConvertNativePointToTargetHost(source, target, &point_float);
-  *point = gfx::ToFlooredPoint(point_float);
 }
 
 void Window::MoveCursorTo(const gfx::Point& point_in_window) {

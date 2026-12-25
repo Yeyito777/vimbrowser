@@ -345,11 +345,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   // Returns true if this Window contains |other| somewhere in its children.
   bool Contains(const Window* other) const;
 
-  // Retrieves the first-level child with the specified id, or nullptr if no
-  // first- level child is found matching |id|.
-  Window* GetChildById(int id);
-  const Window* GetChildById(int id) const;
-
   // Converts |point| from |source|'s coordinates to |target|'s. If |source| is
   // nullptr, the function returns without modifying |point|. |target| cannot be
   // nullptr. Use layers' target transform in coordinate conversions. The target
@@ -365,15 +360,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   static void ConvertRectToTarget(const Window* source,
                                   const Window* target,
                                   gfx::Rect* rect);
-
-  // Convert the native |point| in pixels to the target's host's coordinates if
-  // source and target have different hosts.
-  static void ConvertNativePointToTargetHost(const Window* source,
-                                             const Window* target,
-                                             gfx::PointF* point);
-  static void ConvertNativePointToTargetHost(const Window* source,
-                                             const Window* target,
-                                             gfx::Point* point);
 
   // Moves the cursor to the specified location relative to the window.
   void MoveCursorTo(const gfx::Point& point_in_window);

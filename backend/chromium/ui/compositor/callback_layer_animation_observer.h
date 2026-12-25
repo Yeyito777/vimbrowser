@@ -122,7 +122,6 @@ class COMPOSITOR_EXPORT CallbackLayerAnimationObserver
   void SetActive();
 
   int aborted_count() const { return aborted_count_; }
-  int successful_count() const { return successful_count_; }
 
   // ui::LayerAnimationObserver:
   void OnLayerAnimationStarted(ui::LayerAnimationSequence* sequence) override;

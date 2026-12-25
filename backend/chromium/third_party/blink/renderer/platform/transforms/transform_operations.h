@@ -32,10 +32,6 @@
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 #include "ui/gfx/geometry/size_f.h"
 
-namespace gfx {
-class BoxF;
-}
-
 namespace blink {
 
 class PLATFORM_EXPORT EmptyTransformOperations final {
@@ -140,12 +136,6 @@ class PLATFORM_EXPORT TransformOperations {
   const TransformOperation* at(wtf_size_t index) const {
     return index < operations_.size() ? operations_.at(index).Get() : nullptr;
   }
-
-  bool BlendedBoundsForBox(const gfx::BoxF&,
-                           const TransformOperations& from,
-                           const double& min_progress,
-                           const double& max_progress,
-                           gfx::BoxF* bounds) const;
 
   // Registered custom property interpolations cannot currently represent
   // interpolated values if functions need to be combined into a matrix and

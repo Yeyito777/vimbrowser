@@ -158,10 +158,6 @@ SimpleEnclosedRegion TextureLayerImpl::VisibleOpaqueRegion() const {
   return SimpleEnclosedRegion();
 }
 
-void TextureLayerImpl::OnPurgeMemory() {
-  // Do nothing here intentionally as the LayerTreeFrameSink isn't lost.
-}
-
 void TextureLayerImpl::ReleaseResources() {
   // Gpu resources are lost when the LayerTreeFrameSink is lost. But software
   // resources are still valid, and we can keep them here in that case.

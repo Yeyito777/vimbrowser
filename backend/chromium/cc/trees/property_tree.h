@@ -81,9 +81,6 @@ class CC_EXPORT PropertyTree {
 
   int Insert(const T& tree_node, int parent_id);
 
-  // Removes the last `n` nodes from the tree.
-  void RemoveNodes(size_t n);
-
   T* Node(int i) {
     CHECK_LT(i, static_cast<int>(nodes_.size()));
     return i > kInvalidPropertyNodeId ? &nodes_[i] : nullptr;
@@ -179,7 +176,6 @@ class CC_EXPORT TransformTree final : public PropertyTree<TransformNode> {
 #endif
 
   int Insert(const TransformNode& tree_node, int parent_id);
-  void RemoveNodes(size_t n);
 
   void clear();
 
@@ -405,7 +401,6 @@ class CC_EXPORT EffectTree final : public PropertyTree<EffectNode> {
 #endif
 
   int Insert(const EffectNode& tree_node, int parent_id);
-  void RemoveNodes(size_t n);
 
   void clear();
 
@@ -613,10 +608,6 @@ class CC_EXPORT ScrollTree final : public PropertyTree<ScrollNode> {
   void SetScrollingContentsCullRect(ElementId id, const gfx::Rect& cull_rect);
   void ClearScrollingContentsCullRect(ElementId id);
   const gfx::Rect* ScrollingContentsCullRect(ElementId id) const;
-
-  SyncedScrollOffset* GetOrCreateSyncedScrollOffsetForTesting(ElementId id);
-  bool SetScrollOffsetDeltaForTesting(ElementId id,
-                                      const gfx::Vector2dF& delta);
 
   gfx::Vector2dF ScrollBy(const ScrollNode& scroll_node,
                           const gfx::Vector2dF& scroll,

@@ -124,9 +124,6 @@ class CC_EXPORT SchedulerStateMachine {
            CommitPending() || has_pending_tree_;
   }
 
-  bool RedrawPending() const { return needs_redraw_; }
-  bool PrepareTilesPending() const { return needs_prepare_tiles_; }
-
   enum class Action {
     NONE,
     SEND_BEGIN_MAIN_FRAME,
@@ -185,8 +182,6 @@ class CC_EXPORT SchedulerStateMachine {
   // TODO(sunnyps): Rename OnBeginImplFrameDeadline to OnDraw or similar.
   void OnBeginImplFrameDeadline();
   void OnBeginImplFrameIdle();
-
-  int current_frame_number() const { return current_frame_number_; }
 
   BeginImplFrameState begin_impl_frame_state() const {
     return begin_impl_frame_state_;
@@ -262,7 +257,6 @@ class CC_EXPORT SchedulerStateMachine {
   // `SetThrottleMainFrames()` has been called, and we have an "urgent" update
   // that should not wait more than necessary.
   void SetNeedsBeginMainFrame(bool now = false);
-  bool needs_begin_main_frame() const { return needs_begin_main_frame_; }
 
   void SetMainThreadWantsBeginMainFrameNotExpectedMessages(bool new_state);
 
@@ -332,10 +326,6 @@ class CC_EXPORT SchedulerStateMachine {
 
   void set_should_defer_invalidation_for_fast_main_frame(bool defer) {
     should_defer_invalidation_for_fast_main_frame_ = defer;
-  }
-
-  bool pending_tree_is_ready_for_activation() const {
-    return pending_tree_is_ready_for_activation_;
   }
 
   void set_is_scrolling(bool is_scrolling) { is_scrolling_ = is_scrolling; }

@@ -125,10 +125,6 @@ class GPU_GLES2_EXPORT OzoneImageBacking final
 
   void OnGLContextLostOrDestroy(gl::GLContext* context, bool mark_context_lost);
 
-  // Returns a GpuMemoryBufferHandle for a single plane of the backing pixmap.
-  gfx::GpuMemoryBufferHandle GetSinglePlaneGpuMemoryBufferHandle(
-      uint32_t index);
-
   void DestroyTexturesOnContext(OzoneImageGLTexturesHolder* holder,
                                 gl::GLContext* context);
 

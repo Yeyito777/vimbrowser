@@ -50,8 +50,6 @@ config("gfx_impl_define") {
 component("gfx") {
   sources = [
     "break_list.h",
-    "color_analysis.cc",
-    "color_analysis.h",
     "color_conversions.cc",
     "color_conversions.h",
     "decorated_text.cc",
@@ -62,7 +60,6 @@ component("gfx") {
     "delegated_ink_point.h",
     "extension_set.cc",
     "extension_set.h",
-    "favicon_size.cc",
     "favicon_size.h",
     "font.cc",
     "font.h",
@@ -80,8 +77,6 @@ component("gfx") {
     "gpu_extra_info.h",
     "image/image.cc",
     "image/image.h",
-    "image/image_family.cc",
-    "image/image_family.h",
     "image/image_internal.h",
     "image/image_platform.h",
     "image/image_png_rep.cc",
@@ -91,8 +86,6 @@ component("gfx") {
     "image/image_skia_rep.h",
     "image/image_skia_source.cc",
     "image/image_skia_source.h",
-    "image/image_util.cc",
-    "image/image_util.h",
     "interpolated_transform.cc",
     "interpolated_transform.h",
     "monogram_utils.cc",
@@ -143,7 +136,6 @@ component("gfx") {
     ":gfx_switches",
     ":memory_buffer_sources",
     ":native_ui_types_sources",
-    ":resize_image_dimensions",
     ":selection_bound_sources",
     "//base",
     "//skia",
@@ -204,7 +196,6 @@ component("gfx") {
       "image/image_mac.mm",
       "image/image_skia_util_mac.h",
       "image/image_skia_util_mac.mm",
-      "image/image_util_mac.mm",
       "mac/coordinate_conversion.h",
       "mac/coordinate_conversion.mm",
       "mac/menu_text_elider_mac.h",
@@ -232,8 +223,6 @@ component("gfx") {
     sources += [
       "bidi_line_iterator.cc",
       "bidi_line_iterator.h",
-      "blit.cc",
-      "blit.h",
       "canvas.cc",
       "canvas.h",
       "canvas_skia.cc",
@@ -349,12 +338,6 @@ component("animation_scale") {
   ]
   deps = [ "//base" ]
   defines = [ "IS_ANIMATION_SCALE_IMPL" ]
-}
-
-# Depend on this to use image/resize_image_dimensions.h without pulling in
-# all of gfx.
-source_set("resize_image_dimensions") {
-  sources = [ "image/resize_image_dimensions.h" ]
 }
 
 # Depend on this to use native_ui_types.h without pulling in all of gfx.
@@ -534,12 +517,6 @@ component("gfx_switches") {
   defines = [ "GFX_SWITCHES_IMPLEMENTATION" ]
 
   deps = [ "//base" ]
-}
-
-fuzzer_test("color_analysis_fuzzer") {
-  sources = [ "color_analysis_fuzzer.cc" ]
-
-  deps = [ ":gfx" ]
 }
 
 fuzzer_test("render_text_fuzzer") {

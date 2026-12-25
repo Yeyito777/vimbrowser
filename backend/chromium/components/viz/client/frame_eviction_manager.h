@@ -92,8 +92,6 @@ class VIZ_CLIENT_EXPORT FrameEvictionManager
   bool OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
                     base::trace_event::ProcessMemoryDump* pmd) override;
 
-  bool is_paused_for_testing() const { return pause_count_ != 0; }
-
   std::map<FrameEvictor*, size_t> locked_frames_;
   // {FrameEvictor, Last Unlock() time}, ordered with the most
   // recent first.

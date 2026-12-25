@@ -44,9 +44,6 @@ class AURA_EXPORT WindowTreeHostObserver : public base::CheckedObserver {
   virtual void OnHostWillProcessBoundsChange(WindowTreeHost* host) {}
   virtual void OnHostDidProcessBoundsChange(WindowTreeHost* host) {}
 
-  virtual void OnSetPreferredRefreshRate(WindowTreeHost* host,
-                                         float preferred_refresh_rate) {}
-
   // Called when the local surface id of the frame sink embedded in `host` has
   // changed.
   virtual void OnLocalSurfaceIdChanged(WindowTreeHost* host,

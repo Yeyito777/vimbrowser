@@ -63,10 +63,6 @@ SharedImagePoolBase::~SharedImagePoolBase() {
   ClearInternal();
 }
 
-size_t SharedImagePoolBase::GetPoolSizeForTesting() const {
-  return image_pool_.size();
-}
-
 scoped_refptr<ClientSharedImage>
 SharedImagePoolBase::CreateSharedImageInternal() {
   CHECK(sii_);

@@ -490,9 +490,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
 
   std::unique_ptr<ScrollInputHandler> scroll_input_handler_;
 
-  // Set in DisableSwapUntilResize and reset when a resize happens.
-  bool disabled_swap_until_resize_ = false;
-
 
   // Set in AddAnimationObserver and cleared in BeginMainFrame when there are no
   // animation observers.
