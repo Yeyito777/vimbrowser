@@ -57,7 +57,6 @@
 #include "third_party/blink/renderer/core/workers/worker_global_scope.h"
 #include "third_party/blink/renderer/core/workers/worker_or_worklet_global_scope.h"
 #include "third_party/blink/renderer/core/workers/worklet_global_scope.h"
-#include "third_party/blink/renderer/platform/bindings/runtime_call_stats.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
 #include "third_party/blink/renderer/platform/bindings/v8_binding_macros.h"
 #include "third_party/blink/renderer/platform/bindings/v8_object_constructor.h"
@@ -637,9 +636,6 @@ LocalDOMWindow* ToLocalDOMWindow(const ScriptState* script_state) {
 }
 
 ExecutionContext* ToExecutionContext(const ScriptState* script_state) {
-  RUNTIME_CALL_TIMER_SCOPE_DISABLED_BY_DEFAULT(
-      script_state->GetIsolate(),
-      RuntimeCallStats::CounterId::kToExecutionContext);
   return static_cast<const ScriptStateImpl*>(script_state)
       ->GetExecutionContext();
 }

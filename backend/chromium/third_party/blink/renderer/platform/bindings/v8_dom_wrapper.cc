@@ -40,8 +40,6 @@ namespace blink {
 v8::Local<v8::Object> V8DOMWrapper::CreateWrapper(ScriptState* script_state,
                                                   const WrapperTypeInfo* type) {
   auto* isolate = script_state->GetIsolate();
-  RUNTIME_CALL_TIMER_SCOPE(isolate,
-                           RuntimeCallStats::CounterId::kCreateWrapper);
 
   const V8WrapperInstantiationScope scope(script_state);
 

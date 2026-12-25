@@ -13,7 +13,6 @@
 #include "third_party/blink/renderer/platform/bindings/active_script_wrappable_manager.h"
 #include "third_party/blink/renderer/platform/bindings/dom_data_store.h"
 #include "third_party/blink/renderer/platform/bindings/dom_wrapper_world.h"
-#include "third_party/blink/renderer/platform/bindings/runtime_call_stats.h"
 #include "third_party/blink/renderer/platform/bindings/script_forbidden_scope.h"
 #include "third_party/blink/renderer/platform/bindings/script_wrappable.h"
 #include "third_party/blink/renderer/platform/bindings/wrapper_type_info.h"
@@ -316,7 +315,6 @@ const char* ThreadState::CopyNameForHeapSnapshot(const char* name) const {
 void ThreadState::GcPrologue(v8::Isolate* isolate,
                              v8::GCType type,
                              v8::GCCallbackFlags) {
-  RUNTIME_CALL_TIMER_SCOPE(isolate, RuntimeCallStats::CounterId::kGcPrologue);
 
   auto* thread_state = ThreadState::Current();
   CHECK_EQ(thread_state->isolate_, isolate);
@@ -351,7 +349,6 @@ void ThreadState::GcPrologue(v8::Isolate* isolate,
 void ThreadState::GcEpilogue(v8::Isolate* isolate,
                              v8::GCType,
                              v8::GCCallbackFlags) {
-  RUNTIME_CALL_TIMER_SCOPE(isolate, RuntimeCallStats::CounterId::kGcEpilogue);
 
   auto* thread_state = ThreadState::Current();
   CHECK_EQ(thread_state->isolate_, isolate);

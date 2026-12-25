@@ -31,6 +31,6 @@ dictionary ObservableEventListenerOptions {
     [CallWith=ScriptState] constructor();
     undefined addEventListener(DOMString type, EventListener? listener, optional (AddEventListenerOptions or boolean) options);
     undefined removeEventListener(DOMString type, EventListener? listener, optional (EventListenerOptions or boolean) options);
-    [ImplementedAs=dispatchEventForBindings, RaisesException, RuntimeCallStatsCounter=EventTargetDispatchEvent] boolean dispatchEvent(Event event);
+    [ImplementedAs=dispatchEventForBindings, RaisesException] boolean dispatchEvent(Event event);
     [MeasureAs=EventTargetOnObservable] Observable when(DOMString type, optional ObservableEventListenerOptions options = {});
 };

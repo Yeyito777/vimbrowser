@@ -107,8 +107,6 @@ using DataPipeScriptDecoderPtr =
 // DataPipeScriptDecoder decodes and hashes the script source of a Mojo data
 // pipe on a worker thread. The OnDecodeFinishedCallback will receive the raw
 // data and the decoded data.
-// Currently this class is used only when BackgroundCodeCacheDecoderStart
-// feature is enabled.
 class CORE_EXPORT DataPipeScriptDecoder final
     : public mojo::DataPipeDrainer::Client {
  public:
