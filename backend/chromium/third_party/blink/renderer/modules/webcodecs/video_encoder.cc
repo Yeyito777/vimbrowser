@@ -116,9 +116,6 @@ using EncoderType = media::VideoEncodeAccelerator::Config::EncoderType;
 namespace {
 
 constexpr const char kCategory[] = "media";
-// Controls if VideoEncoder will use timestamp from blink::VideoFrame
-// instead of media::VideoFrame.
-BASE_FEATURE(kUseBlinkTimestampForEncoding, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // TODO(crbug.com/40215121): This is very similar to the method in
 // video_frame.cc. It should probably be a function in video_types.cc.
@@ -999,8 +996,7 @@ void VideoEncoder::ProcessEncode(Request* request) {
       MakeUnwrappingCrossThreadHandle(request)));
 
   auto blink_timestamp = base::Microseconds(request->input->timestamp());
-  if (frame->timestamp() != blink_timestamp &&
-      base::FeatureList::IsEnabled(kUseBlinkTimestampForEncoding)) {
+  if (frame->timestamp() != blink_timestamp) {
     // If blink::VideFrame has the timestamp different from media::VideoFrame
     // we need to use blink's timestamp, because this is what JS-devs observe
     // and it's expected to be the timestamp of the EncodedVideoChunk.

@@ -24,8 +24,6 @@ class ParkableImageManager;
 class ParkableImage;
 class ParkableImageSegmentReader;
 
-PLATFORM_EXPORT BASE_DECLARE_FEATURE(kDelayParkingImages);
-
 // Implementation of ParkableImage. See ParkableImage below.
 // We split ParkableImage like this because we want to avoid destroying the
 // content of the ParkableImage on anything besides the main thread.

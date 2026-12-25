@@ -21,7 +21,6 @@
 #include "third_party/blink/public/platform/web_graphics_context_3d_provider.h"
 #include "third_party/blink/public/platform/web_url.h"
 #include "third_party/blink/renderer/platform/graphics/gpu/webgraphics_shared_image_interface_provider_impl.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/main_thread.h"
 #include "third_party/blink/renderer/platform/scheduler/public/post_cross_thread_task.h"
 #include "third_party/blink/renderer/platform/wtf/bind_post_task.h"
@@ -435,8 +434,7 @@ bool SharedGpuContext::LowLatencyUsageSupportedForCanvas2D(
   // on a canvas is a no-op on Mac). If/once that bug is resolved, determine
   // whether this method can then return true on Apple if
   // IsDelegatedCompositingEnabled() holds.
-  return base::FeatureList::IsEnabled(
-      features::kLowLatencyCanvas2dImageChromium);
+  return false;
 }
 
 bool SharedGpuContext::WebGLImageChromiumEnabled() {

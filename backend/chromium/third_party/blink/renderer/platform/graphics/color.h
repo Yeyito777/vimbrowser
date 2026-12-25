@@ -275,10 +275,6 @@ class PLATFORM_EXPORT Color {
   // round-trip conversions be preserved.
   SkColor4f ToGradientStopSkColor4f(ColorSpace interpolation_space) const;
 
-  // Return true if the oklab and oklch spaces have gamut mapping baked into
-  // them.
-  static bool IsBakedGamutMappingEnabled();
-
   String SerializeInternal() const;
   // Returns the color serialized according to HTML5:
   // http://www.whatwg.org/specs/web-apps/current-work/#serialization-of-a-color

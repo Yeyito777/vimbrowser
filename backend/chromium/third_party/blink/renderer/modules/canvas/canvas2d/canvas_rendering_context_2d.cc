@@ -42,7 +42,6 @@
 
 #include "base/check.h"
 #include "base/check_op.h"
-#include "base/feature_list.h"
 #include "base/location.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/values_equivalent.h"
@@ -102,7 +101,6 @@
 #include "third_party/blink/renderer/platform/geometry/physical_offset.h"
 #include "third_party/blink/renderer/platform/geometry/stroke_data.h"
 #include "third_party/blink/renderer/platform/graphics/canvas_deferred_paint_record.h"
-#include "third_party/blink/renderer/platform/graphics/canvas_hibernation_handler.h"
 #include "third_party/blink/renderer/platform/graphics/canvas_resource.h"
 #include "third_party/blink/renderer/platform/graphics/canvas_resource_provider.h"
 #include "third_party/blink/renderer/platform/graphics/gpu/shared_context_rate_limiter.h"
@@ -216,11 +214,6 @@ V8RenderingContext* CanvasRenderingContext2D::AsV8RenderingContext() {
 CanvasRenderingContext2D::~CanvasRenderingContext2D() = default;
 
 void CanvasRenderingContext2D::ResetInternal() {
-  if (IsHibernating()) {
-    CanvasHibernationHandler::ReportHibernationEvent(
-        CanvasHibernationHandler::HibernationEvent::kHibernationEndedOnReset);
-    GetHibernationHandler()->Clear();
-  }
   BaseRenderingContext2D::ResetInternal();
 }
 
@@ -232,10 +225,6 @@ bool CanvasRenderingContext2D::IsComposited() const {
   if (settings && !settings->GetAcceleratedCompositingEnabled()) {
     return false;
   }
-  if (IsHibernating()) {
-    return false;
-  }
-
   if (!resource_provider_) [[unlikely]] {
     return false;
   }
@@ -258,12 +247,6 @@ void CanvasRenderingContext2D::Stop() {
     // Stop any pending restoration.
     try_restore_context_event_timer_.Stop();
   } else {
-    if (IsHibernating()) {
-      CanvasHibernationHandler::ReportHibernationEvent(
-          CanvasHibernationHandler::HibernationEvent::
-              kHibernationEndedWithTeardown);
-      GetHibernationHandler()->Clear();
-    }
     LoseContext(kCanvasDisposed);
   }
 }
@@ -655,9 +638,7 @@ void CanvasRenderingContext2D::PruneLocalFontCache(size_t target_size) {
 void CanvasRenderingContext2D::StyleDidChange(const ComputedStyle* old_style,
                                               const ComputedStyle& new_style) {
   if (old_style &&
-      (base::FeatureList::IsEnabled(blink::features::kCSSFontComparisonFix)
-           ? base::ValuesEquivalent(old_style->GetFont(), new_style.GetFont())
-           : old_style->GetFont() == new_style.GetFont())) {
+      (base::ValuesEquivalent(old_style->GetFont(), new_style.GetFont()))) {
     return;
   }
   PruneLocalFontCache(0);
@@ -727,11 +708,6 @@ bool CanvasRenderingContext2D::CanCreateResourceProvider() {
 }
 
 scoped_refptr<StaticBitmapImage> blink::CanvasRenderingContext2D::GetImage() {
-  if (IsHibernating()) {
-    return UnacceleratedStaticBitmapImage::Create(
-        GetHibernationHandler()->GetImage());
-  }
-
   if (!IsResourceProviderValid()) {
     return nullptr;
   }
@@ -807,11 +783,6 @@ bool CanvasRenderingContext2D::IsPaintable() const {
   return GetResourceProvider();
 }
 
-bool CanvasRenderingContext2D::IsHibernating() const {
-  auto* hibernation_handler = GetHibernationHandler();
-  return hibernation_handler && hibernation_handler->IsHibernating();
-}
-
 Color CanvasRenderingContext2D::GetCurrentColor() const {
   const HTMLCanvasElement* const element = canvas();
   if (!element || !element->isConnected() || !element->InlineStyle()) {
@@ -840,23 +811,6 @@ void CanvasRenderingContext2D::PageVisibilityChanged() {
 
   // Conserve memory.
   SetAggressivelyFreeSharedGpuContextResourcesIfPossible(!page_is_visible);
-
-  if (features::IsCanvas2DHibernationEnabled() && !page_is_visible &&
-      !IsHibernating() && resource_provider &&
-      resource_provider->IsAccelerated()) {
-    // Assuming 8-bit RGBA or similar, this means that we don't bother
-    // hibernating canvas elements smaller than 64kiB. Hibernation has a cost,
-    // and a lot of pages have very small canvas elements, according to metrics.
-    if (!(base::FeatureList::IsEnabled(
-              features::kCanvas2DHibernationNoSmallCanvas) &&
-          Height() * Width() < 128 * 128)) {
-      GetHibernationHandler()->InitiateHibernationIfNecessary();
-    }
-  }
-
-  if (page_is_visible && IsHibernating()) {
-    GetOrCreateResourceProvider();  // Rude awakening
-  }
 
   if (!element->IsPageVisible()) {
     PruneLocalFontCache(0);
@@ -1013,13 +967,7 @@ void CanvasRenderingContext2D::SizeChanged() {
   did_fail_to_create_resource_provider_ = false;
 }
 
-CanvasHibernationHandler* CanvasRenderingContext2D::GetHibernationHandler()
-    const {
-  return hibernation_handler_.get();
-}
-
 void CanvasRenderingContext2D::Dispose() {
-  hibernation_handler_ = nullptr;
   resource_provider_ = nullptr;
   CanvasRenderingContext::Dispose();
 }
@@ -1138,10 +1086,6 @@ CanvasRenderingContext2D::GetOrCreateResourceProvider() {
 
   canvas()->UpdatePreferred2DRasterMode();
 
-  if (!GetHibernationHandler()) {
-    hibernation_handler_ = std::make_unique<CanvasHibernationHandler>(*this);
-  }
-
   RecreateResourceProvider();
 
   canvas()->UpdateMemoryUsage();
@@ -1200,7 +1144,6 @@ void CanvasRenderingContext2D::DropAndRecreateExistingResourceProvider() {
 }
 
 void CanvasRenderingContext2D::RecreateResourceProvider() {
-  CHECK(GetHibernationHandler());
   CHECK(!resource_provider_);
 
   if (did_fail_to_create_resource_provider_) {
@@ -1221,44 +1164,6 @@ void CanvasRenderingContext2D::RecreateResourceProvider() {
                             resource_provider_->IsAccelerated());
   base::UmaHistogramEnumeration("Blink.Canvas.ResourceProviderType",
                                 resource_provider_->GetType());
-
-  if (GetHibernationHandler()->IsHibernating()) {
-    WakeUpFromHibernation();
-  }
-}
-
-void CanvasRenderingContext2D::WakeUpFromHibernation() {
-  TRACE_EVENT0("base", "Canvas2dWakeUpFromHibernation");
-
-  if (!canvas()->IsPageVisible()) {
-    CanvasHibernationHandler::ReportHibernationEvent(
-        CanvasHibernationHandler::HibernationEvent::
-            kHibernationEndedWithSwitchToBackgroundRendering);
-  } else {
-    if (resource_provider_->IsAccelerated()) {
-      CanvasHibernationHandler::ReportHibernationEvent(
-          CanvasHibernationHandler::HibernationEvent::
-              kHibernationEndedNormally);
-    } else {
-      CanvasHibernationHandler::ReportHibernationEvent(
-          CanvasHibernationHandler::HibernationEvent::
-              kHibernationEndedWithFallbackToSW);
-    }
-  }
-
-  CanvasHibernationHandler* hibernation_handler = GetHibernationHandler();
-  PaintImageBuilder builder = PaintImageBuilder::WithDefault();
-  builder.set_image(hibernation_handler->GetImage(),
-                    PaintImage::GetNextContentId());
-  builder.set_id(PaintImage::GetNextId());
-  resource_provider_->RestoreBackBuffer(builder.TakePaintImage());
-  resource_provider_->SetRecorder(hibernation_handler->ReleaseRecorder());
-  // The hibernation image is no longer valid, clear it.
-  hibernation_handler->Clear();
-  DCHECK(!hibernation_handler->IsHibernating());
-
-  // shouldBeDirectComposited() may have changed.
-  canvas()->SetNeedsCompositingUpdate();
 }
 
 void CanvasRenderingContext2D::SetCanvas2DResourceProviderForTesting(
@@ -1266,7 +1171,6 @@ void CanvasRenderingContext2D::SetCanvas2DResourceProviderForTesting(
     const gfx::Size& size) {
   canvas()->DiscardResources();
   canvas()->SetSize(size);
-  hibernation_handler_ = std::make_unique<CanvasHibernationHandler>(*this);
   ReplaceResourceProvider(std::move(provider));
 }
 

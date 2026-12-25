@@ -35,8 +35,6 @@ class MainThreadTaskRunnerRestricted {
   friend class WebGLWebCodecsVideoFrame;
   friend class WebRtcVideoFrameAdapter;
   friend class WorkerGlobalScope;
-  friend class CanvasHibernationHandler;
-  friend class HibernatedCanvasMemoryDumpProvider;
   friend class MainThreadTaskRunnerRestrictedForTesting;
   friend MainThreadTaskRunnerRestricted AccessMainThreadForGpuFactories();
   friend MainThreadTaskRunnerRestricted
