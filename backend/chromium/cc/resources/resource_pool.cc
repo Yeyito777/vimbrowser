@@ -116,12 +116,8 @@ namespace {
 base::AtomicSequenceNumber g_next_tracing_id;
 
 bool ResourceMeetsSizeRequirements(const gfx::Size& requested_size,
-                                   const gfx::Size& actual_size,
-                                   bool disallow_non_exact_reuse) {
+                                   const gfx::Size& actual_size) {
   const float kReuseThreshold = 2.0f;
-
-  if (disallow_non_exact_reuse)
-    return requested_size == actual_size;
 
   // Allocating new resources is expensive, and we'd like to re-use our
   // existing ones within reason. Allow a larger resource to be used for a
@@ -152,13 +148,11 @@ ResourcePool::ResourcePool(
     viz::ClientResourceProvider* resource_provider,
     viz::RasterContextProvider* context_provider,
     scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-    const base::TimeDelta& expiration_delay,
-    bool disallow_non_exact_reuse)
+    const base::TimeDelta& expiration_delay)
     : resource_provider_(resource_provider),
       context_provider_(context_provider),
       task_runner_(std::move(task_runner)),
       resource_expiration_delay_(expiration_delay),
-      disallow_non_exact_reuse_(disallow_non_exact_reuse),
       tracing_id_(g_next_tracing_id.GetNext()),
       flush_evicted_resources_deadline_(base::TimeTicks::Max()),
       clock_(base::DefaultTickClock::GetInstance()) {
@@ -198,9 +192,9 @@ ResourcePool::PoolResource* ResourcePool::ReuseResource(
     if (resource->format() != format) {
       continue;
     }
-    if (!ResourceMeetsSizeRequirements(size, resource->size(),
-                                       disallow_non_exact_reuse_))
+    if (!ResourceMeetsSizeRequirements(size, resource->size())) {
       continue;
+    }
     if (resource->color_space() != color_space)
       continue;
 

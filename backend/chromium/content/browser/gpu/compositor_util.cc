@@ -48,8 +48,6 @@ namespace {
 const int kMinRasterThreads = 1;
 const int kMaxRasterThreads = 4;
 
-const int kMinMSAASampleCount = 0;
-
 enum class GpuFeatureInfoType { kCurrent, kForHardwareGpu };
 
 struct DisableInfo {
@@ -423,38 +421,8 @@ bool IsGpuMemoryBufferCompositorResourcesEnabled() {
 #endif
 }
 
-int GpuRasterizationMSAASampleCount() {
-  const base::CommandLine& command_line =
-      *base::CommandLine::ForCurrentProcess();
-
-  if (!command_line.HasSwitch(
-          blink::switches::kGpuRasterizationMSAASampleCount))
-    // Desktop platforms will compute this automatically based on DPI.
-    return -1;
-  std::string string_value = command_line.GetSwitchValueASCII(
-      blink::switches::kGpuRasterizationMSAASampleCount);
-  int msaa_sample_count = 0;
-  if (base::StringToInt(string_value, &msaa_sample_count) &&
-      msaa_sample_count >= kMinMSAASampleCount) {
-    return msaa_sample_count;
-  } else {
-    DLOG(WARNING) << "Failed to parse switch "
-                  << blink::switches::kGpuRasterizationMSAASampleCount << ": "
-                  << string_value;
-    return 0;
-  }
-}
-
 bool IsMainFrameBeforeActivationEnabled() {
-  if (base::SysInfo::NumberOfProcessors() < 4)
-    return false;
-
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kDisableMainFrameBeforeActivation)) {
-    return false;
-  }
-
-  return true;
+  return base::SysInfo::NumberOfProcessors() >= 4;
 }
 
 base::Value GetFeatureStatus() {

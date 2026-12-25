@@ -91,12 +91,6 @@ inline constexpr char kUIDisablePartialSwap[] = "ui-disable-partial-swap";
 // Enables the ozone x11 clipboard for linux-chromeos.
 inline constexpr char kUseSystemClipboard[] = "use-system-clipboard";
 
-// Test related.
-// Disable re-use of non-exact resources to fulfill ResourcePool requests.
-// Intended only for use in layout or pixel tests to reduce noise.
-inline constexpr char kDisallowNonExactResourceReuse[] =
-    "disallow-non-exact-resource-reuse";
-
 // Transform localized strings to be longer, with beginning and end markers to
 // make truncation visually apparent.
 inline constexpr char kMangleLocalizedStrings[] = "mangle-localized-strings";

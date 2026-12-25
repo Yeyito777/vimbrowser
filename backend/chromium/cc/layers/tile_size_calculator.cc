@@ -25,6 +25,13 @@ const int kGpuDefaultTileRoundUp = 32;
 // width and height should be an even multiple of 4 in size.
 const int kTileMinimalAlignment = 4;
 
+// Even for really wide viewports, at some point GPU raster should use
+// less than 4 tiles to fill the viewport.
+const int kMinHeightForGpuRasterTile = 256;
+
+// The width and height above which a layer gets tiled by CPU raster.
+const int kMaxUntiledContentSize = 512;
+
 // This function converts the given |device_pixels_size| to the expected size
 // of content which was generated to fill it at 100%.  This takes into account
 // the ceil operations that occur as device pixels are converted to/from DIPs
@@ -39,8 +46,7 @@ gfx::Size ApplyDsfAdjustment(const gfx::Size& device_pixels_size, float dsf) {
 
 gfx::Size AdjustGpuTileSize(int tile_width,
                             int tile_height,
-                            const gfx::Size& max_tile_size,
-                            int min_height_for_gpu_raster_tile) {
+                            const gfx::Size& max_tile_size) {
   // Grow default sizes to account for overlapping border texels.
   tile_width += 2 * PictureLayerTiling::kBorderTexels;
   tile_height += 2 * PictureLayerTiling::kBorderTexels;
@@ -50,7 +56,7 @@ gfx::Size AdjustGpuTileSize(int tile_width,
   tile_width = MathUtil::UncheckedRoundUp(tile_width, kGpuDefaultTileRoundUp);
   tile_height = MathUtil::UncheckedRoundUp(tile_height, kGpuDefaultTileRoundUp);
 
-  tile_height = std::max(tile_height, min_height_for_gpu_raster_tile);
+  tile_height = std::max(tile_height, kMinHeightForGpuRasterTile);
 
   if (!max_tile_size.IsEmpty()) {
     tile_width = std::min(tile_width, max_tile_size.width());
@@ -65,8 +71,7 @@ gfx::Size AdjustGpuTileSize(int tile_width,
 // viewport vertically.
 gfx::Size CalculateGpuTileSize(const gfx::Size& base_tile_size,
                                const gfx::Size& content_bounds,
-                               const gfx::Size& max_tile_size,
-                               int min_height_for_gpu_raster_tile) {
+                               const gfx::Size& max_tile_size) {
   int tile_width = base_tile_size.width();
 
   // Increase the height proportionally as the width decreases, and pad by our
@@ -79,8 +84,7 @@ gfx::Size CalculateGpuTileSize(const gfx::Size& base_tile_size,
   int tile_height =
       MathUtil::UncheckedRoundUp(base_tile_size.height(), divisor) / divisor;
 
-  return AdjustGpuTileSize(tile_width, tile_height, max_tile_size,
-                           min_height_for_gpu_raster_tile);
+  return AdjustGpuTileSize(tile_width, tile_height, max_tile_size);
 }
 
 }  // namespace
@@ -111,13 +115,9 @@ TileSizeCalculator::AffectingParams TileSizeCalculator::GetAffectingParams(
   params.use_gpu_rasterization =
       layer_tree_impl->raster_caps().use_gpu_rasterization;
   params.max_tile_size = layer_tree_impl->settings().max_gpu_raster_tile_size;
-  params.min_height_for_gpu_raster_tile =
-      layer_tree_impl->settings().min_height_for_gpu_raster_tile;
   params.gpu_raster_max_texture_size =
       layer_impl()->gpu_raster_max_texture_size();
   params.device_scale_factor = layer_tree_impl->device_scale_factor();
-  params.max_untiled_layer_size =
-      layer_tree_impl->settings().max_untiled_layer_size;
   params.default_tile_size = layer_tree_impl->settings().default_tile_size;
   params.content_bounds = content_bounds;
   return params;
@@ -154,27 +154,21 @@ gfx::Size TileSizeCalculator::CalculateTileSize(gfx::Size content_bounds) {
     // Set our initial size assuming a |base_tile_size| equal to our
     // |viewport_size|.
     gfx::Size default_tile_size =
-        CalculateGpuTileSize(base_tile_size, content_bounds, max_tile_size,
-                             affecting_params_.min_height_for_gpu_raster_tile);
+        CalculateGpuTileSize(base_tile_size, content_bounds, max_tile_size);
 
     // Use half-width GPU tiles when the content_width is greater than our
     // calculated tile size.
     if (content_bounds.width() > default_tile_size.width()) {
       // Divide width by 2 and round up.
       base_tile_size.set_width((base_tile_size.width() + 1) / 2);
-      default_tile_size = CalculateGpuTileSize(
-          base_tile_size, content_bounds, max_tile_size,
-          affecting_params_.min_height_for_gpu_raster_tile);
+      default_tile_size =
+          CalculateGpuTileSize(base_tile_size, content_bounds, max_tile_size);
     }
 
     default_tile_width = default_tile_size.width();
     default_tile_height = default_tile_size.height();
   } else {
     // For CPU rasterization we use tile-size settings.
-    int max_untiled_content_width =
-        affecting_params_.max_untiled_layer_size.width();
-    int max_untiled_content_height =
-        affecting_params_.max_untiled_layer_size.height();
     default_tile_width = affecting_params_.default_tile_size.width();
     default_tile_height = affecting_params_.default_tile_size.height();
 
@@ -182,13 +176,13 @@ gfx::Size TileSizeCalculator::CalculateTileSize(gfx::Size content_bounds) {
     // If the content height is small, increase tile size horizontally.
     // If both are less than the untiled-size, use a single tile.
     if (content_bounds.width() < default_tile_width)
-      default_tile_height = max_untiled_content_height;
+      default_tile_height = kMaxUntiledContentSize;
     if (content_bounds.height() < default_tile_height)
-      default_tile_width = max_untiled_content_width;
-    if (content_bounds.width() < max_untiled_content_width &&
-        content_bounds.height() < max_untiled_content_height) {
-      default_tile_height = max_untiled_content_height;
-      default_tile_width = max_untiled_content_width;
+      default_tile_width = kMaxUntiledContentSize;
+    if (content_bounds.width() < kMaxUntiledContentSize &&
+        content_bounds.height() < kMaxUntiledContentSize) {
+      default_tile_height = kMaxUntiledContentSize;
+      default_tile_width = kMaxUntiledContentSize;
     }
   }
 

@@ -1431,12 +1431,10 @@ SkiaRenderer::DrawQuadParams SkiaRenderer::CalculateDrawQuadParams(
 
   // Respect per-quad setting overrides as highest priority setting
   if (!IsAAForcedOff(quad)) {
-    if (settings_->allow_antialiasing) {
-      params.aa_flags = GetRectilinearEdgeFlags(quad);
-      if (draw_region && params.aa_flags != SkCanvas::kNone_QuadAAFlags) {
-        // Turn off interior edges' AA from the BSP splitting
-        GetClippedEdgeFlags(quad, &params.aa_flags, &*params.draw_region);
-      }
+    params.aa_flags = GetRectilinearEdgeFlags(quad);
+    if (draw_region && params.aa_flags != SkCanvas::kNone_QuadAAFlags) {
+      // Turn off interior edges' AA from the BSP splitting
+      GetClippedEdgeFlags(quad, &params.aa_flags, &*params.draw_region);
     }
   }
 

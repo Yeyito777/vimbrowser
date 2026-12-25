@@ -38,10 +38,6 @@ struct StructTraits<viz::mojom::DebugRendererSettingsDataView,
 template <>
 struct StructTraits<viz::mojom::RendererSettingsDataView,
                     viz::RendererSettings> {
-  static bool allow_antialiasing(const viz::RendererSettings& input) {
-    return input.allow_antialiasing;
-  }
-
   static bool partial_swap_enabled(const viz::RendererSettings& input) {
     return input.partial_swap_enabled;
   }

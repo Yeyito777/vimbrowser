@@ -2770,13 +2770,6 @@ static void AppendCompositorCommandLineFlags(base::CommandLine* command_line) {
       switches::kNumRasterThreads,
       base::NumberToString(NumberOfRendererRasterThreads()));
 
-  int msaa_sample_count = GpuRasterizationMSAASampleCount();
-  if (msaa_sample_count >= 0) {
-    command_line->AppendSwitchASCII(
-        blink::switches::kGpuRasterizationMSAASampleCount,
-        base::NumberToString(msaa_sample_count));
-  }
-
   if (IsZeroCopyUploadEnabled())
     command_line->AppendSwitch(blink::switches::kEnableZeroCopy);
   if (!IsPartialRasterEnabled())
@@ -2946,20 +2939,13 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       // Please keep these in alphabetical order.
       blink::switches::kAllowPreCommitInput,
       blink::switches::kDarkModeSettings,
-      blink::switches::kDefaultTileWidth,
-      blink::switches::kDefaultTileHeight,
-      blink::switches::kDisableImageAnimationResync,
       blink::switches::kDisablePreferCompositingToLCDText,
       blink::switches::kEnableLeakDetectionHeapSnapshot,
       blink::switches::kEnablePreferCompositingToLCDText,
       blink::switches::kEnableRasterSideDarkModeForImages,
       blink::switches::kEnableWebGLImageChromium,
-      blink::switches::kForceGpuMemAvailableMb,
       blink::switches::
           kGpuMemoryBufferReadbackFromTextureForceDisabledForDebugging,
-      blink::switches::kMinHeightForGpuRasterTile,
-      blink::switches::kMaxUntiledLayerWidth,
-      blink::switches::kMaxUntiledLayerHeight,
       blink::switches::kNetworkQuietTimeout,
       blink::switches::kShowContentfulPaintRects,
       blink::switches::kShowLayoutShiftRegions,
@@ -2969,7 +2955,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       // should also be added to
       // chrome/browser/ash/login/chrome_restart_request.cc.
       switches::kDisableCheckerImaging,
-      switches::kDisableCompositedAntialiasing,
       switches::kEnableGpuBenchmarking,
       switches::kShowCompositedLayerBorders,
       switches::kShowFPSCounter,
@@ -2985,7 +2970,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kWebRtcMaxCaptureFramerate,
       switches::kEnableLowEndDeviceMode,
       switches::kDisableLowEndDeviceMode,
-      switches::kDisallowNonExactResourceReuse,
 #if BUILDFLAG(IS_OZONE)
       switches::kOzonePlatform,
 #endif

@@ -266,7 +266,7 @@ void SoftwareRenderer::DoDrawQuad(const DrawQuad* quad,
     bool all_four_edges_are_exterior =
         quad->IsTopEdge() && quad->IsLeftEdge() && quad->IsBottomEdge() &&
         quad->IsRightEdge();
-    if (settings_->allow_antialiasing && all_four_edges_are_exterior) {
+    if (all_four_edges_are_exterior) {
       current_paint_.setAntiAlias(true);
     }
     current_sampling_ = SkSamplingOptions(SkFilterMode::kLinear);

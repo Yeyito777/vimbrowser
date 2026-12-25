@@ -77,11 +77,8 @@ class CC_EXPORT ImageAnimationController {
 
   // |task_runner| is the thread on which the controller is used. The |client|
   // can only be called on this thread.
-  // |enable_image_animation_resync| specifies whether the animation can be
-  // reset to the beginning to avoid skipping many frames.
   ImageAnimationController(base::SingleThreadTaskRunner* task_runner,
-                           Client* client,
-                           bool enable_image_animation_resync);
+                           Client* client);
   ~ImageAnimationController();
 
   // Called to update the state for a PaintImage received in a new recording.
@@ -149,8 +146,7 @@ class CC_EXPORT ImageAnimationController {
 
     bool ShouldAnimate() const;
     bool ShouldAnimate(int repetitions_completed, size_t pending_index) const;
-    bool AdvanceFrame(const viz::BeginFrameArgs& args,
-                      bool enable_image_animation_resync);
+    bool AdvanceFrame(const viz::BeginFrameArgs& args);
     void UpdateMetadata(const DiscardableImageMap::AnimatedImageMetadata& data);
     void PushPendingToActive();
     // If all frames have same frame duration, return that duration.
@@ -193,8 +189,7 @@ class CC_EXPORT ImageAnimationController {
     AnimationAdvancementState AdvanceAnimationState(
         AnimationAdvancementState animation_advancement_state,
         const viz::BeginFrameArgs& args,
-        base::TimeTicks start,
-        bool enable_image_animation_resync) const;
+        base::TimeTicks start) const;
     void ResetAnimation();
     size_t NextFrameIndex(size_t pending_index) const;
     bool is_complete() const {
@@ -302,8 +297,6 @@ class CC_EXPORT ImageAnimationController {
   PaintImageIdFlatSet images_animated_on_sync_tree_;
 
   InvalidationScheduler scheduler_;
-
-  const bool enable_image_animation_resync_;
 
   bool did_navigate_ = false;
 };

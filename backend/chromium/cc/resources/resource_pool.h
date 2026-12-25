@@ -210,8 +210,7 @@ class CC_EXPORT ResourcePool : public base::trace_event::MemoryDumpProvider {
   ResourcePool(viz::ClientResourceProvider* resource_provider,
                viz::RasterContextProvider* context_provider,
                scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-               const base::TimeDelta& expiration_delay,
-               bool disallow_non_exact_reuse);
+               const base::TimeDelta& expiration_delay);
 
   ResourcePool(const ResourcePool&) = delete;
   ~ResourcePool() override;
@@ -425,7 +424,6 @@ class CC_EXPORT ResourcePool : public base::trace_event::MemoryDumpProvider {
   const raw_ptr<viz::RasterContextProvider> context_provider_;
   const scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
   const base::TimeDelta resource_expiration_delay_;
-  const bool disallow_non_exact_reuse_ = false;
   const int tracing_id_;
 
   size_t next_resource_unique_id_ = 1;

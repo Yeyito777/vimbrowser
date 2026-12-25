@@ -29,14 +29,6 @@ const char kDataUrlInSvgUseEnabled[] = "data-url-in-svg-use-enabled";
 // Toggles partitioning of Blob URLs through enterprise policy.
 const char kDisableBlobUrlPartitioning[] = "disable-blob-url-partitioning";
 
-// Sets the tile size used by composited layers.
-const char kDefaultTileWidth[] = "default-tile-width";
-const char kDefaultTileHeight[] = "default-tile-height";
-
-// Disallow image animations to be reset to the beginning to avoid skipping
-// many frames. Only effective if compositor image animations are enabled.
-const char kDisableImageAnimationResync[] = "disable-image-animation-resync";
-
 // Disable partial raster in the renderer. Disabling this switch also disables
 // the use of persistent gpu memory buffers.
 const char kDisablePartialRaster[] = "disable-partial-raster";
@@ -71,19 +63,10 @@ const char kEnableWebGLImageChromium[] = "enable-webgl-image-chromium";
 // Enable rasterizer that writes directly to GPU memory associated with tiles.
 const char kEnableZeroCopy[] = "enable-zero-copy";
 
-// Sets the total amount of memory that may be allocated for GPU resources in
-// cc.
-const char kForceGpuMemAvailableMb[] = "force-gpu-mem-available-mb";
-
 // Disables the GpuMemoryBufferReadbackFromTexture codepath for debugging
 // purposes.
 const char kGpuMemoryBufferReadbackFromTextureForceDisabledForDebugging[] =
     "gmb-readback-from-texture-disabled-for-debugging";
-
-// The number of multisample antialiasing samples for GPU rasterization.
-// Requires MSAA support on GPU to have an effect. 0 disables MSAA.
-const char kGpuRasterizationMSAASampleCount[] =
-    "gpu-rasterization-msaa-sample-count";
 
 // Used to communicate managed policy for the IntensiveWakeUpThrottling feature.
 // This feature is typically controlled by base::Feature (see
@@ -99,13 +82,6 @@ extern const char kIntensiveWakeUpThrottlingPolicy_ForceEnable[] = "1";
 // If so, we will send report from blink to browser process.
 extern const char kLegacyTechReportPolicyEnabled[] =
     "legacy-tech-report-policy-enabled";
-
-// Sets the width and height above which a composited layer will get tiled.
-const char kMaxUntiledLayerHeight[] = "max-untiled-layer-height";
-const char kMaxUntiledLayerWidth[] = "max-untiled-layer-width";
-
-// Sets the min tile height for GPU raster.
-const char kMinHeightForGpuRasterTile[] = "min-height-for-gpu-raster-tile";
 
 // Used to communicate managed policy for CSSCustomStateDeprecatedSyntax. This
 // feature is typically controlled by a RuntimeEnabledFeature, but requires an

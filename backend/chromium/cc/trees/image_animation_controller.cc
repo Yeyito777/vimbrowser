@@ -41,10 +41,8 @@ base::TimeTicks SnappedTickTimeFromFrameTime(
 
 ImageAnimationController::ImageAnimationController(
     base::SingleThreadTaskRunner* task_runner,
-    Client* client,
-    bool enable_image_animation_resync)
-    : scheduler_(task_runner, client),
-      enable_image_animation_resync_(enable_image_animation_resync) {}
+    Client* client)
+    : scheduler_(task_runner, client) {}
 
 ImageAnimationController::~ImageAnimationController() = default;
 
@@ -103,7 +101,7 @@ const PaintImageIdFlatSet& ImageAnimationController::AnimateForSyncTree(
 
     // If we were able to advance this animation, invalidate it on the sync
     // tree.
-    if (state.AdvanceFrame(args, enable_image_animation_resync_)) {
+    if (state.AdvanceFrame(args)) {
       images_animated_on_sync_tree_.insert(id);
     }
 
@@ -301,8 +299,7 @@ bool ImageAnimationController::AnimationState::ShouldAnimate(
 // invalidations are requested at the beginning of the frame boundary in which
 // the frame should be displayed.
 bool ImageAnimationController::AnimationState::AdvanceFrame(
-    const viz::BeginFrameArgs& args,
-    bool enable_image_animation_resync) {
+    const viz::BeginFrameArgs& args) {
   DCHECK(ShouldAnimate(current_state_.repetitions_completed,
                        current_state_.pending_index));
   const base::TimeTicks next_tick_time = args.frame_time + args.interval;
@@ -329,9 +326,8 @@ bool ImageAnimationController::AnimationState::AdvanceFrame(
   // up and start again from the current frame.
   // Note that we don't need to invalidate this image since the active tree
   // is already displaying the current frame.
-  if (enable_image_animation_resync &&
-      args.frame_time - current_state_.next_desired_frame_time >
-          kAnimationResyncCutoff) {
+  if (args.frame_time - current_state_.next_desired_frame_time >
+      kAnimationResyncCutoff) {
     TRACE_EVENT_INSTANT0("cc", "Resync - early out", TRACE_EVENT_SCOPE_THREAD);
     DCHECK_EQ(current_state_.pending_index, active_index_);
     current_state_.next_desired_frame_time =
@@ -348,8 +344,7 @@ bool ImageAnimationController::AnimationState::AdvanceFrame(
   // Keep catching up the animation from the last saved tick time until we
   // reach the frame we should be displaying now.
   current_state_ = AdvanceAnimationState(current_state_, args,
-                                         current_state_.next_desired_tick_time,
-                                         enable_image_animation_resync);
+                                         current_state_.next_desired_tick_time);
   DCHECK_GE(current_state_.num_of_frames_advanced, 1u);
 
   return needs_invalidation();
@@ -359,8 +354,7 @@ ImageAnimationController::AnimationState::AnimationAdvancementState
 ImageAnimationController::AnimationState::AdvanceAnimationState(
     AnimationAdvancementState animation_advancement_state,
     const viz::BeginFrameArgs& args,
-    base::TimeTicks start,
-    bool enable_image_animation_resync) const {
+    base::TimeTicks start) const {
   const base::TimeTicks end = args.frame_time + args.interval;
   base::TimeTicks elapsed_time = start;
   while (elapsed_time < end &&
@@ -388,7 +382,7 @@ ImageAnimationController::AnimationState::AdvanceAnimationState(
     // pages that try to sync an image and some other resource (e.g. audio),
     // especially if users switch tabs (and thus stop drawing the animation,
     // which will pause it) during that initial loop, then switch back later.
-    if (enable_image_animation_resync && next_frame_index == 0u &&
+    if (next_frame_index == 0u &&
         animation_advancement_state.repetitions_completed == 1 &&
         next_desired_frame_time <= args.frame_time) {
       animation_advancement_state.pending_index = 0u;

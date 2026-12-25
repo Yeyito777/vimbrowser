@@ -31,7 +31,6 @@ class CC_EXPORT LayerTreeSettings {
 
   bool main_frame_before_activation_enabled = false;
   bool can_use_lcd_text = true;
-  int gpu_rasterization_msaa_sample_count = -1;
   bool use_gpu_memory_buffer_resources = false;
 
   enum ScrollbarAnimator {
@@ -49,14 +48,9 @@ class CC_EXPORT LayerTreeSettings {
   bool scrollbar_flash_when_mouse_enter = false;
   bool layers_always_allowed_lcd_text = false;
   gfx::Size default_tile_size;
-  gfx::Size max_untiled_layer_size;
   // If set, indicates the largest tile size we will use for GPU Raster. If not
   // set, no limit is enforced.
   gfx::Size max_gpu_raster_tile_size;
-  // Even for really wide viewports, at some point GPU raster should use
-  // less than 4 tiles to fill the viewport. This is set to 256 as a
-  // sane minimum for now, but we might want to tune this for low-end.
-  int min_height_for_gpu_raster_tile = 256;
   gfx::Size minimum_occlusion_tracking_size;
   bool use_zero_copy = false;
   bool use_partial_raster = false;
@@ -95,11 +89,6 @@ class CC_EXPORT LayerTreeSettings {
   // these cases we may have a page scale.
   bool is_for_scalable_page = true;
 
-  // Determines whether we disallow non-exact matches when finding resources
-  // in ResourcePool. Only used for layout or pixel tests, as non-deterministic
-  // resource sizes can lead to floating point error and noise in these tests.
-  bool disallow_non_exact_resource_reuse = false;
-
   // Whether the Scheduler should wait for all pipeline stages before attempting
   // to draw. If |true|, they will block indefinitely until all stages have
   // completed the current BeginFrame before triggering their own BeginFrame
@@ -119,10 +108,6 @@ class CC_EXPORT LayerTreeSettings {
   // which LayerTreeHost synchronizes. If |true| LayerTreeHostImpl
   // produces the active tree as its 'sync tree'.
   bool commit_to_active_tree = true;
-
-  // Whether image animations can be reset to the beginning to avoid skipping
-  // many frames.
-  bool enable_image_animation_resync = true;
 
   // Whether to use edge anti-aliasing for all layer types that supports it.
   bool enable_edge_anti_aliasing = true;
