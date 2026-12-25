@@ -340,18 +340,6 @@ void ModuleTreeLinker::NotifyModuleLoadFinished(ModuleScript* module_script) {
   //
   // <spec label="IMSGF" step="5">Fetch the descendants of result given fetch
   // client settings object, destination, and visited set.</spec>
-  if (is_source_phase) {
-    // Source phase imports don't load their descendants.
-    // TODO(https://crbug.com/42204365): Update with the real spec link once
-    // the PR is merged.
-    // See FinishLoadingIportedModule in
-    // https://arai-a.github.io/ecma262-compare/?pr=3492
-    if (AbortBeforeFinalizingIfNecessary(module_script)) {
-      return;
-    }
-    FinalizeFetchDescendantsForOneModuleScript();
-    return;
-  }
   FetchDescendants(module_script);
 }
 
