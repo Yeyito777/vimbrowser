@@ -1705,9 +1705,9 @@ RTCVideoEncoder::Impl::CreateUnownedMemoryFrameByWebRTCVideoFrameBuffer(
   DCHECK_EQ(frame_buffer.type(), webrtc::VideoFrameBuffer::Type::kNative);
   auto scaled_buffer = frame_buffer.Scale(input_visible_size_.width(),
                                           input_visible_size_.height());
-  static constexpr webrtc::VideoFrameBuffer::Type kI420[] = {
+  webrtc::VideoFrameBuffer::Type i420[] = {
       webrtc::VideoFrameBuffer::Type::kI420};
-  auto mapped_buffer = scaled_buffer->GetMappedFrameBuffer(kI420);
+  auto mapped_buffer = scaled_buffer->GetMappedFrameBuffer(i420);
   if (!mapped_buffer) {
     mapped_buffer = scaled_buffer->ToI420();
   }

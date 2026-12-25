@@ -20,6 +20,7 @@
 #include "base/logging.h"
 #include "base/mac/mac_util.h"
 #include "base/threading/thread_id_name_manager.h"
+#include "base/time/time.h"
 #include "build/blink_buildflags.h"
 
 namespace base {
