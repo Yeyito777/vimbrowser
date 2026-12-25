@@ -583,12 +583,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void EvictFromBackForwardCacheWithFlattenedAndTreeReasons(
       BackForwardCacheCanStoreDocumentResultWithTree& can_store);
 
-  // Only for testing sticky WebBackForwardCacheDisablingFeature.
-  // This is implemented solely in the browser and should only be used when
-  // stickiness is required, otherwise
-  // BackForwardCacheBrowserTest::AddBlocklistedFeature should be used.
-  void UseDummyStickyBackForwardCacheDisablingFeatureForTesting();
-
   // Returns the current WebPreferences for the WebContents associated with this
   // RenderFrameHost. Will create one if it does not exist (and update all the
   // renderers with the newly computed value).
@@ -1413,10 +1407,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   bool has_focused_editable_element() const {
     return has_focused_editable_element_;
-  }
-
-  bool has_focused_richly_editable_element() const {
-    return has_focused_richly_editable_element_;
   }
 
   // Binds a DevToolsAgent interface for debugging.

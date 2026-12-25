@@ -24,7 +24,6 @@ class BinderMap;
 }
 
 namespace viz {
-class VizCompositorThreadRunner;
 class GpuServiceImpl;
 }
 

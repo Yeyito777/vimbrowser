@@ -1317,12 +1317,6 @@ void WebContentsImpl::OnScreensChange(bool is_multi_screen_changed) {
 #endif  // !BUILDFLAG(IS_MAC)
 }
 
-void WebContentsImpl::OnScreenOrientationChange() {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::OnScreenOrientationChange");
-  DidChangeScreenOrientation();
-}
-
 std::optional<SkColor> WebContentsImpl::GetBackgroundColor() {
   return GetPrimaryPage().background_color();
 }
@@ -3968,19 +3962,6 @@ WebContents* WebContentsImpl::OpenURL(
   }
 
   return new_contents;
-}
-
-void WebContentsImpl::SetHistoryIndexAndLengthForView(
-    RenderViewHost* render_view_host,
-    int history_index,
-    int history_length) {
-  OPTIONAL_TRACE_EVENT2(
-      "content", "WebContentsImpl::SetHistoryIndexAndLengthForView",
-      "history_index", history_index, "history_length", history_length);
-  if (auto& broadcast = static_cast<RenderViewHostImpl*>(render_view_host)
-                            ->GetAssociatedPageBroadcast()) {
-    broadcast->SetHistoryIndexAndLength(history_index, history_length);
-  }
 }
 
 void WebContentsImpl::ReloadFocusedFrame() {

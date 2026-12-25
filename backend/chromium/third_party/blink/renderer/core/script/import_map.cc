@@ -160,27 +160,6 @@ void MergeModuleSpecifierMaps(ImportMap::SpecifierMap& old_map,
   }
 }
 
-void SpecifierMapToStringForTesting(
-    StringBuilder& builder,
-    const ImportMap::SpecifierMap& specifier_map) {
-  builder.Append("{");
-  bool is_first_key = true;
-  for (const auto& it : specifier_map) {
-    if (!is_first_key) {
-      builder.Append(",");
-    }
-    is_first_key = false;
-    builder.Append(it.key.GetString().EncodeForDebugging());
-    builder.Append(":");
-    if (it.value.IsValid()) {
-      builder.Append(it.value.GetString().GetString().EncodeForDebugging());
-    } else {
-      builder.Append("null");
-    }
-  }
-  builder.Append("}");
-}
-
 }  // namespace
 
 // <specdef
@@ -652,47 +631,6 @@ KURL ImportMap::ResolveImportsMatchInternal(const String& key,
       StrCat({"Import Map: \"", key, "\" matches with \"", matched->key,
               "\" and is mapped to ", url.ElidedString()});
   return url;
-}
-
-String ImportMap::ToStringForTesting() const {
-  StringBuilder builder;
-  builder.Append("{\"imports\":");
-  SpecifierMapToStringForTesting(builder, imports_);
-
-  builder.Append(",\"scopes\":{");
-
-  bool is_first = true;
-  for (const auto& scope : scopes_vector_) {
-    const auto& specifier_map = scopes_map_.at(scope);
-    if (!is_first) {
-      builder.Append(",");
-    }
-    is_first = false;
-    builder.Append(scope.GetString().EncodeForDebugging());
-    builder.Append(":");
-    SpecifierMapToStringForTesting(builder, specifier_map);
-  }
-
-  builder.Append("},\"integrity\": {");
-
-  is_first = true;
-  for (const auto& it : integrity_) {
-    if (!is_first) {
-      builder.Append(",");
-    }
-    is_first = false;
-    builder.Append("\"");
-    builder.Append(it.key.GetString());
-    builder.Append("\"");
-    builder.Append(":");
-    builder.Append("\"");
-    builder.Append(it.value);
-    builder.Append("\"");
-  }
-
-  builder.Append("}}");
-
-  return builder.ToString();
 }
 
 String ImportMap::ResolveIntegrity(const KURL& module_url) const {

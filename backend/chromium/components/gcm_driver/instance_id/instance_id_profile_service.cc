@@ -21,14 +21,6 @@ InstanceIDProfileService::InstanceIDProfileService(gcm::GCMDriver* driver,
 
 InstanceIDProfileService::~InstanceIDProfileService() = default;
 
-// static
-std::unique_ptr<InstanceIDProfileService>
-InstanceIDProfileService::CreateForTests(
-    std::unique_ptr<InstanceIDDriver> instance_id_driver) {
-  return base::WrapUnique(
-      new InstanceIDProfileService(std::move(instance_id_driver)));
-}
-
 InstanceIDProfileService::InstanceIDProfileService(
     std::unique_ptr<InstanceIDDriver> instance_id_driver)
     : driver_(std::move(instance_id_driver)) {}

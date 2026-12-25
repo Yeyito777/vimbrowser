@@ -108,8 +108,6 @@ class NET_EXPORT_PRIVATE NoVarySearchCacheStorage final
                const HttpNoVarySearchData& nvs_data,
                const std::optional<std::string>& query) override;
 
-  bool IsJournallingForTesting() const { return static_cast<bool>(journal_); }
-
  private:
   class Journaller;
   class Loader;

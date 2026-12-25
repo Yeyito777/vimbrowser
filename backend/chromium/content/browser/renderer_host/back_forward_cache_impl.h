@@ -303,12 +303,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
   std::list<Entry*> GetEntriesForRenderViewHostImpl(
       const RenderViewHostImpl* rvhi) const;
 
-  // Returns true if the |entry| is forward of the |current_nav_entry_index| in
-  // the session history.
-  bool IsForwardEntry(const std::unique_ptr<Entry>& entry,
-                      NavigationControllerImpl& controller,
-                      int current_nav_entry_index);
-
   // BackForwardCache overrides:
   void Flush() override;
   void Flush(NotRestoredReason reason) override;

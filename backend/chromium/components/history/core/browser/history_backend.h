@@ -402,10 +402,7 @@ class HistoryBackend : public base::RefCountedThreadSafe<HistoryBackend>,
 #if defined(UNIT_TEST)
   HistoryDatabase* db() const { return db_.get(); }
 
-  ExpireHistoryBackend* expire_backend() { return &expirer_; }
 #endif
-
-  base::Time GetFirstRecordedTimeForTest() { return first_recorded_time_; }
 
  protected:
   ~HistoryBackend() override;

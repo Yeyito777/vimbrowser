@@ -188,13 +188,6 @@ class NET_EXPORT X509Certificate
     return parsed_.signature_algorithm_;
   }
 
-  void set_valid_start_for_testing(base::Time time) {
-    const_cast<ParsedFields&>(parsed_).valid_start_ = time;
-  }
-  void set_valid_expiry_for_testing(base::Time time) {
-    const_cast<ParsedFields&>(parsed_).valid_expiry_ = time;
-  }
-
   // Gets the subjectAltName extension field from the certificate, if any.
   // For future extension; currently this only returns those name types that
   // are required for HTTP certificate name verification - see VerifyHostname.

@@ -13,30 +13,6 @@
 
 namespace base {
 
-struct BASE_EXPORT CpuFrequencyInfo {
-  // These fields map to fields in the win32 PROCESSOR_POWER_INFORMATION
-  // struct. They are currently only implemented on Windows since that's
-  // the platform being investigated, but they could be replaced with
-  // something more generic/cross-platform as needed.
-
-  // The maximum frequency or the frequency limit of a CPU.
-  unsigned long max_mhz;
-  unsigned long mhz_limit;
-
-  enum class CoreType {
-    kPerformance,
-    kBalanced,
-    kEfficiency,
-  };
-
-  // A best effort guess at whether the associated CPU core is a performance
-  // core, an efficiency core, or something in between (balanced).
-  CoreType type;
-
-  // The number of CPU cores that are in the C0 state (active).
-  size_t num_active_cpus;
-};
-
 struct BASE_EXPORT CpuThroughputEstimationResult {
   // The estimated CPU frequency of the current core, in Hz.
   double estimated_frequency;

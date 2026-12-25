@@ -154,8 +154,6 @@ class ConfigSingleton {
   // Testing methods:
   void ResetForTesting();
   void SetInterstitialDelayForTesting(const base::TimeDelta& delay);
-  void SetTimerStartedCallbackForTesting(
-      SSLErrorHandler::TimerStartedCallback* callback);
   void SetClockForTesting(base::Clock* clock);
   void SetReportNetworkConnectivityCallbackForTesting(
       base::OnceClosure callback);
@@ -238,12 +236,6 @@ void ConfigSingleton::ResetForTesting() {
 void ConfigSingleton::SetInterstitialDelayForTesting(
     const base::TimeDelta& delay) {
   interstitial_delay_ = delay;
-}
-
-void ConfigSingleton::SetTimerStartedCallbackForTesting(
-    SSLErrorHandler::TimerStartedCallback* callback) {
-  DCHECK(!callback || !callback->is_null());
-  timer_started_callback_ = callback;
 }
 
 void ConfigSingleton::SetClockForTesting(base::Clock* clock) {
@@ -548,10 +540,6 @@ int SSLErrorHandler::GetErrorAssistantProtoVersionIdForTesting() {
 void SSLErrorHandler::SetOSReportsCaptivePortalForTesting(
     bool os_reports_captive_portal) {
   GetConfig().SetOSReportsCaptivePortalForTesting(os_reports_captive_portal);
-}
-
-bool SSLErrorHandler::IsTimerRunningForTesting() const {
-  return timer_.IsRunning();
 }
 
 // static

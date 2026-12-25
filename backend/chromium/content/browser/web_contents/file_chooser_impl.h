@@ -45,10 +45,6 @@ class CONTENT_EXPORT FileChooserImpl : public blink::mojom::FileChooser {
 
     void FileSelectionCanceled() override;
 
-    // This sets |was_file_select_listener_function_called_| to true so that
-    // tests can pass with mocked overrides of this class.
-    void SetListenerFunctionCalledTrueForTesting();
-
    protected:
     ~FileSelectListenerImpl() override;
 

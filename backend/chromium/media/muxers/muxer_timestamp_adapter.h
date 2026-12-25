@@ -66,8 +66,6 @@ class MEDIA_EXPORT MuxerTimestampAdapter {
   // Returns true on success, false otherwise.
   bool Flush();
 
-  Muxer* GetMuxerForTesting() const { return muxer_.get(); }
-
  private:
   friend class MuxerTimestampAdapterTestBase;
 

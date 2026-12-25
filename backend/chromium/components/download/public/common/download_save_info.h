@@ -24,10 +24,6 @@ constexpr int64_t kInvalidRange = -1;
 // name, |offset| is set to the point where we left off, and |hash_state| will
 // hold the state of the hash algorithm where we left off.
 struct COMPONENTS_DOWNLOAD_EXPORT DownloadSaveInfo {
-  // The default value for |length|. Used when request the rest of the file
-  // starts from |offset|.
-  static const int64_t kLengthFullContent;
-
   DownloadSaveInfo();
 
   DownloadSaveInfo(const DownloadSaveInfo&) = delete;

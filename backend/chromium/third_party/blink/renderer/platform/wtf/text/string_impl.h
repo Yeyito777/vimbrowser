@@ -324,11 +324,6 @@ class WTF_EXPORT StringImpl {
     }
   }
 
-#if DCHECK_IS_ON()
-  unsigned int RefCountChangeCountForTesting() const {
-    return ref_count_change_count_;
-  }
-#endif
 
   ALWAYS_INLINE void Adopted() const {}
 
@@ -594,9 +589,6 @@ class WTF_EXPORT StringImpl {
   // a bitfield with those 2 values.
   unsigned ComputeASCIIFlags() const;
 
-#if DCHECK_IS_ON()
-  std::string AsciiForDebugging() const;
-#endif
 
   static wtf_size_t highest_static_string_length_;
 

@@ -32,13 +32,6 @@ class CONTENT_EXPORT IndexedDBClientStateCheckerFactory {
   // suitable for use from other (privileged) threads or processes.
   static mojo::PendingRemote<storage::mojom::IndexedDBClientStateChecker>
   InitializePendingRemote(const storage::BucketClientInfo& client_info);
-
-  // Factory method that returns the pointer to the implementation of
-  // `storage::mojom::IndexedDBClientStateChecker`. `rfh_id` should be a valid
-  // one here.
-  static storage::mojom::IndexedDBClientStateChecker*
-  GetOrCreateIndexedDBClientStateCheckerForTesting(
-      const GlobalRenderFrameHostId& rfh_id);
 };
 
 }  // namespace content

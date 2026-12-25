@@ -26,12 +26,6 @@
 
 namespace ui {
 
-// CrOS touchpad metrics gesture types
-enum GestureMetricsType {
-  kGestureMetricsTypeNoisyGround = 0,
-  kGestureMetricsTypeUnknown,
-};
-
 // A bitfield describing which scroll axes are enabled for a device.
 enum ScrollType {
   SCROLL_TYPE_NO_SCROLL = 0,
@@ -309,8 +303,6 @@ class EVENTS_DEVICES_X11_EXPORT DeviceDataManagerX11
       double valuator) const;
 
   void SelectDeviceEvents(x11::Input::XIEventMask event_mask);
-
-  static const int kMaxXIEventType = 32;
 
   // A quick lookup table for determining if events from the pointer device
   // should be processed.

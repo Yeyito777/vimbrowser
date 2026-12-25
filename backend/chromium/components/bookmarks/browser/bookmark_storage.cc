@@ -134,14 +134,6 @@ BookmarkStorage::GetSerializedDataProducerForBackgroundSequence() {
       std::move(value));
 }
 
-bool BookmarkStorage::HasScheduledSaveForTesting() const {
-  return writer_.HasPendingWrite();
-}
-
-void BookmarkStorage::SaveNowIfScheduledForTesting() {
-  SaveNowIfScheduled();
-}
-
 void BookmarkStorage::SaveNowIfScheduled() {
   if (writer_.HasPendingWrite()) {
     writer_.DoScheduledWrite();

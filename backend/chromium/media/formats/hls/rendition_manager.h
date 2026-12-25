@@ -86,10 +86,7 @@ class MEDIA_EXPORT RenditionManager {
                    SelectedCB on_variant_selected,
                    IsTypeSupportedCallback is_type_supported_cb);
 
-  void UpdatePlayerResolution(const gfx::Size& resolution);
   void UpdateNetworkSpeed(uint64_t network_bps);
-
-  void SetAbrAlgorithmForTesting(std::unique_ptr<ABRAlgorithm> abr_algorithm);
 
   // Uses player state and user preferences to trigger `on_variant_selected`
   // calls with preferred playback uris.

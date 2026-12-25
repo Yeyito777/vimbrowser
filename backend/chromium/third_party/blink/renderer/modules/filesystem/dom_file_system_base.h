@@ -61,7 +61,6 @@ class MODULES_EXPORT DOMFileSystemBase : public ScriptWrappable {
   // Path prefixes that are used in the filesystem URLs (that can be obtained by
   // toURL()).  http://www.w3.org/TR/file-system-api/#widl-Entry-toURL
   static const char kPersistentPathPrefix[];
-  static const char kTemporaryPathPrefix[];
   static const char kIsolatedPathPrefix[];
   static const char kExternalPathPrefix[];
 

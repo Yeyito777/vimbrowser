@@ -27,10 +27,6 @@ inline constexpr char kLiveCaptionEnabled[] =
 inline constexpr char kLiveCaptionLanguageCode[] =
     "accessibility.captions.live_caption_language";
 
-const std::string GetLiveCaptionLanguageCode(PrefService* profile_prefs);
-bool IsLanguageCodeForLiveCaption(speech::LanguageCode language_code,
-                                  PrefService* profile_prefs);
-
 #endif  // !defined(ANDROID)
 
 // These kAccessibilityCaptions* caption style prefs are used on Android

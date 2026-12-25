@@ -9,7 +9,6 @@ class PrefRegistrySimple;
 
 namespace prefs {
 
-extern const char kNearbySharingActiveProfilePrefName[];
 extern const char kNearbySharingAllowedContactsPrefName[];
 extern const char kNearbySharingBackgroundVisibilityName[];
 extern const char kNearbySharingContactUploadHashPrefName[];

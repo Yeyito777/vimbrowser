@@ -361,11 +361,6 @@ UNSAFE_BUFFER_USAGE COMPONENT_EXPORT(URL) void ParseStandardURL(const char* url,
                                                                 int url_len,
                                                                 Parsed* parsed);
 
-// Non-special URL is for when the scheme is not special, such as "about:",
-// "javascript:". See https://url.spec.whatwg.org/#is-not-special
-COMPONENT_EXPORT(URL) Parsed ParseNonSpecialUrl(std::string_view url);
-COMPONENT_EXPORT(URL) Parsed ParseNonSpecialUrl(std::u16string_view url);
-
 // PathURL is for when the scheme is known not to have an authority (host)
 // section but that aren't file URLs either. The scheme is parsed, and
 // everything after the scheme is considered as the path. This is used for
@@ -400,10 +395,6 @@ COMPONENT_EXPORT(URL) Parsed ParseFileUrl(std::u16string_view url);
 // Filesystem URLs are structured differently than other URLs.
 COMPONENT_EXPORT(URL) Parsed ParseFileSystemUrl(std::string_view url);
 COMPONENT_EXPORT(URL) Parsed ParseFileSystemUrl(std::u16string_view url);
-
-// ParseMailtoUrl is for mailto: urls. They are made up scheme,path,query
-COMPONENT_EXPORT(URL) Parsed ParseMailtoUrl(std::string_view url);
-COMPONENT_EXPORT(URL) Parsed ParseMailtoUrl(std::u16string_view url);
 
 // Helper functions -----------------------------------------------------------
 

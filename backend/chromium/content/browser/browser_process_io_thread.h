@@ -41,14 +41,6 @@ class CONTENT_EXPORT BrowserProcessIOThread : public base::Thread {
   // be called once per BrowserProcessIOThread instance.
   void RegisterAsBrowserThread();
 
-  // Ideally there wouldn't be a special blanket allowance to block the
-  // BrowserThreads in tests but TestBrowserThreadImpl previously bypassed
-  // BrowserProcessIOThread and hence wasn't subject to ThreadRestrictions...
-  // Flipping that around in favor of explicit scoped allowances would be
-  // preferable but a non-trivial amount of work. Can only be called before
-  // starting this BrowserProcessIOThread.
-  void AllowBlockingForTesting();
-
   static void ProcessHostCleanUp();
 
  protected:

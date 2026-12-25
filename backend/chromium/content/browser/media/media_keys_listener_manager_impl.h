@@ -34,7 +34,6 @@ class SystemMediaControlsNotifier;
 
 #if USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
 class WebAppSystemMediaControlsManager;
-enum class WebAppSystemMediaControlsEvent;
 #endif  // USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
 
 class MediaKeysListenerManagerImplTestObserver {
@@ -91,24 +90,6 @@ class MediaKeysListenerManagerImpl
   // Informs the MediaKeysListener whether or not media is playing.
   void SetIsMediaPlaying(bool is_playing);
 
-  ActiveMediaSessionController* active_media_session_controller_for_testing() {
-    return browser_active_media_session_controller_.get();
-  }
-  void SetMediaKeysListenerForTesting(
-      std::unique_ptr<ui::MediaKeysListener> media_keys_listener) {
-    media_keys_listener_ = std::move(media_keys_listener);
-  }
-#if BUILDFLAG(IS_MAC)
-  WebAppSystemMediaControlsManager*
-  web_app_system_media_controls_manager_for_testing() {
-    return web_app_system_media_controls_manager_.get();
-  }
-  void SetOnSystemMediaControlsBridgeCreatedCallbackForTesting(
-      base::RepeatingCallback<void()> callback) {
-    on_system_media_controls_bridge_created_callback_for_testing_ =
-        std::move(callback);
-  }
-#endif  // BUILDFLAG(IS_MAC)
 
  private:
   // ListeningData tracks which delegates are listening to a particular key. We
@@ -206,10 +187,6 @@ class MediaKeysListenerManagerImpl
   // Tests that friend this class will use this mechanism to be notified of
   // certain events that are otherwise difficult to wait for.
   raw_ptr<MediaKeysListenerManagerImplTestObserver> test_observer_ = nullptr;
-  void SetObserverForTesting(
-      MediaKeysListenerManagerImplTestObserver* observer) {
-    test_observer_ = observer;
-  }
 #if BUILDFLAG(IS_MAC)
   base::RepeatingCallback<void()>
       on_system_media_controls_bridge_created_callback_for_testing_;

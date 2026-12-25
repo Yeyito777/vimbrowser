@@ -81,8 +81,6 @@ class NET_EXPORT_PRIVATE HttpAuthHandlerNegotiate : public HttpAuthHandler {
   bool AllowsDefaultCredentials() override;
   bool AllowsExplicitCredentials() override;
 
-  const std::string& spn_for_testing() const { return spn_; }
-
  protected:
   // HttpAuthHandler
   bool Init(HttpAuthChallengeTokenizer* challenge,

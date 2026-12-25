@@ -70,8 +70,6 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
 
   int Start(CompletionOnceCallback callback);
 
-  bool session_creation_finished() const { return session_creation_finished_; }
-
   const quic::ParsedQuicVersion& quic_version() const { return quic_version_; }
 
   const IPEndPoint& ip_endpoint() const { return ip_endpoint_; }

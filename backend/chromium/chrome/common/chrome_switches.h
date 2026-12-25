@@ -34,8 +34,6 @@ namespace switches {
 // All switches in alphabetical order. The switches should be documented
 // alongside the definition of their values in the .cc file.
 extern const char kAcceptLang[];
-#if BUILDFLAG(IS_MAC)
-#endif
 extern const char kAllowCrossOriginAuthPrompt[];
 extern const char kAllowRunningInsecureContent[];
 extern const char kApp[];
@@ -57,8 +55,6 @@ extern const char kDisableLazyLoading[];
 extern const char kDisablePrintPreview[];
 extern const char kDiskCacheDir[];
 extern const char kDiskCacheSize[];
-#if BUILDFLAG(IS_MAC)
-#endif
 extern const char kEnableAutoReload[];
 extern const char kEnableBenchmarkingApi[];
 extern const char kEnableNetBenchmarking[];
@@ -89,7 +85,6 @@ extern const char kSSLVersionMax[];
 extern const char kSSLVersionMin[];
 extern const char kSSLVersionTLSv12[];
 extern const char kSSLVersionTLSv13[];
-extern const char kStoragePressureNotificationInterval[];
 extern const char kSystemAudioCaptureDefaultChecked[];
 extern const char kTabCaptureAudioDefaultUnchecked[];
 extern const char kThisTabCaptureAutoAccept[];
@@ -117,17 +112,12 @@ extern const char kRelauncherProcess[];
 
 extern const char kGuest[];
 
-extern const char kGlicGuestURL[];
-extern const char kGlicFreURL[];
-extern const char kGlicShortcutsLearnMoreURL[];
 extern const char kGlicGuestUrlPresetAutopush[];
 extern const char kGlicGuestUrlPresetPreprod[];
 extern const char kGlicGuestUrlPresetProd[];
 
 extern const char kUseSystemDefaultPrinter[];
 
-#if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
-#endif
 
 // Selects the Linux os_crypt backend.
 #if BUILDFLAG(IS_LINUX)

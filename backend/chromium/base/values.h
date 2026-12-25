@@ -992,8 +992,6 @@ class BASE_EXPORT GSL_POINTER ValueView {
                    std::reference_wrapper<const ListValue>>;
 
  public:
-  using DoubleStorageForTest = Value::DoubleStorage;
-
  private:
   ViewType data_view_;
 };

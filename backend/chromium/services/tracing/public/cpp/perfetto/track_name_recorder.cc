@@ -209,10 +209,4 @@ void TrackNameRecorder::SetProcessTrackDescriptor() {
   SetProcessTrackDescriptor(process_name, process_type);
 }
 
-// static
-void TrackNameRecorder::SetRecordHostAppPackageName(
-    bool record_host_app_package_name) {
-  record_host_app_package_name_ = record_host_app_package_name;
-}
-
 }  // namespace tracing

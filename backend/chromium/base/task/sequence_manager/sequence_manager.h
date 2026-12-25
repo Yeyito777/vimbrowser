@@ -272,12 +272,6 @@ class BASE_EXPORT SequenceManager::Settings::Builder {
 
   Builder& SetIsMainThread(bool is_main_thread);
 
-#if DCHECK_IS_ON()
-  // If not zero this seeds a PRNG used by the task selection logic to choose a
-  // random TaskQueue for a given priority rather than the TaskQueue with the
-  // oldest EnqueueOrder.
-  Builder& SetRandomTaskSelectionSeed(uint64_t random_task_selection_seed);
-#endif  // DCHECK_IS_ON()
 
   Settings Build();
 

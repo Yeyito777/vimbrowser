@@ -119,10 +119,6 @@ class VisitedLinkDatabase {
   // else.
   bool CreateVisitedLinkTable();
 
-  // Return true if the visited_links table's schema contains "AUTOINCREMENT".
-  // false if table do not contain AUTOINCREMENT, or the table is not created.
-  bool VisitedLinkTableContainsAutoincrement();
-
   // Convenience to fill a VisitedLinkRow. Must be in sync with the fields in
   // kHistoryVisitedLinkRowFields.
   static void FillVisitedLinkRow(sql::Statement& s, VisitedLinkRow& i);

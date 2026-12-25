@@ -25,7 +25,6 @@ namespace views {
 class InkDropHost;
 
 namespace test {
-class InkDropRippleTestApi;
 }  // namespace test
 
 // Simple base class for animations that provide visual feedback for View state.

@@ -65,8 +65,6 @@ using ScopedInUseIOSurface =
 // A scoper for holding a reference to an IOSurface.
 using ScopedIOSurface = base::apple::ScopedCFTypeRef<IOSurfaceRef>;
 
-static constexpr size_t kMaxIOSurfacePlanes = 3;
-
 // Helper function to create an IOSurface with a specified size and format.
 // The surface is zero-initialized if |should_clear| is true. This is not
 // necessary for anonymous surfaces that are not exported to renderers and used

@@ -286,11 +286,6 @@ void RenditionManager::SetPreferredVideoRendition(
   Reselect(base::BindOnce(reselect_cb_, AdaptationReason::kUserSelection));
 }
 
-void RenditionManager::UpdatePlayerResolution(const gfx::Size& resolution) {
-  player_resolution_ = resolution;
-  Reselect(base::BindOnce(reselect_cb_, AdaptationReason::kResolutionChange));
-}
-
 void RenditionManager::UpdateNetworkSpeed(uint64_t network_bps) {
   const auto old_speed = abr_algorithm_->GetABRSpeed();
   abr_algorithm_->UpdateNetworkSpeed(network_bps);
@@ -300,11 +295,6 @@ void RenditionManager::UpdateNetworkSpeed(uint64_t network_bps) {
                                 ? AdaptationReason::kNetworkDowngrade
                                 : AdaptationReason::kNetworkUpgrade;
   Reselect(base::BindOnce(reselect_cb_, reason));
-}
-
-void RenditionManager::SetAbrAlgorithmForTesting(
-    std::unique_ptr<ABRAlgorithm> abr_algorithm) {
-  abr_algorithm_ = std::move(abr_algorithm);
 }
 
 }  // namespace media::hls

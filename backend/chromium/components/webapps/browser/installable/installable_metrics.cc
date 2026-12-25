@@ -151,37 +151,4 @@ std::ostream& operator<<(std::ostream& os, WebappUninstallSource source) {
       return os << "AppMigration";
   }
 }
-
-bool IsUserUninstall(WebappUninstallSource source) {
-  switch (source) {
-    case webapps::WebappUninstallSource::kSync:
-    case webapps::WebappUninstallSource::kUninstallAndReplaceMigration:
-    case webapps::WebappUninstallSource::kInternalPreinstalled:
-    case webapps::WebappUninstallSource::kExternalPreinstalled:
-    case webapps::WebappUninstallSource::kExternalPolicy:
-    case webapps::WebappUninstallSource::kSystemPreinstalled:
-    case webapps::WebappUninstallSource::kPlaceholderReplacement:
-    case webapps::WebappUninstallSource::kArc:
-    case webapps::WebappUninstallSource::kSubApp:
-    case webapps::WebappUninstallSource::kStartupCleanup:
-    case webapps::WebappUninstallSource::kParentUninstall:
-    case webapps::WebappUninstallSource::kTestCleanup:
-    case webapps::WebappUninstallSource::kInstallUrlDeduping:
-    case webapps::WebappUninstallSource::kHealthcareUserInstallCleanup:
-    case webapps::WebappUninstallSource::kIwaEnterprisePolicy:
-    case webapps::WebappUninstallSource::kIwaBlocklisted:
-      return false;
-    case webapps::WebappUninstallSource::kUnknown:
-    case webapps::WebappUninstallSource::kAppMenu:
-    case webapps::WebappUninstallSource::kAppsPage:
-    case webapps::WebappUninstallSource::kOsSettings:
-    case webapps::WebappUninstallSource::kAppManagement:
-    case webapps::WebappUninstallSource::kAppList:
-    case webapps::WebappUninstallSource::kShelf:
-    case webapps::WebappUninstallSource::kExternalLockScreen:
-    case webapps::WebappUninstallSource::kDevtools:
-    case webapps::WebappUninstallSource::kAppMigration:
-      return true;
-  }
-}
 }  // namespace webapps

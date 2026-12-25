@@ -28,10 +28,6 @@ class ClientSharedImage;
 namespace media {
 class VideoCaptureBufferPool;
 class VideoFrameReceiver;
-class VideoCaptureJpegDecoder;
-
-using VideoCaptureJpegDecoderFactoryCB =
-    base::OnceCallback<std::unique_ptr<VideoCaptureJpegDecoder>()>;
 
 // Implementation of VideoCaptureDevice::Client that uses a buffer pool
 // to provide buffers and converts incoming data to the I420 format for

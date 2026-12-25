@@ -246,9 +246,6 @@ class VIEWS_EXPORT ManualLayoutUtil {
   struct VIEWS_EXPORT TemporaryExclusionDeleter {
     void operator()(TemporaryExclusionData*) const;
   };
-  using TemporaryExclusion =
-      std::unique_ptr<TemporaryExclusionData,
-                      ManualLayoutUtil::TemporaryExclusionDeleter>;
 
  private:
   void EndTemporaryExclusion(View* child_view);

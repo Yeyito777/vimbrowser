@@ -136,13 +136,6 @@ class BASE_EXPORT SysInfo {
   // empty string on other platforms.
   static std::string SocManufacturer();
 
-#if BUILDFLAG(IS_MAC)
-  struct HardwareModelNameSplit {
-    std::string category;
-    int model = 0;
-    int variant = 0;
-  };
-#endif
 
   struct HardwareInfo {
     std::string manufacturer;

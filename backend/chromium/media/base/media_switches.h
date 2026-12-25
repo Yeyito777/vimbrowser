@@ -45,7 +45,6 @@ MEDIA_EXPORT extern const char kDisableAudioInput[];
 MEDIA_EXPORT extern const char kDisableAudioOutput[];
 MEDIA_EXPORT extern const char kDisableBackgroundMediaSuspend[];
 MEDIA_EXPORT extern const char kDisableRTCSmoothnessAlgorithm[];
-MEDIA_EXPORT extern const char kEnableLiveCaptionPrefForTesting[];
 MEDIA_EXPORT extern const char kFailAudioStreamCreation[];
 MEDIA_EXPORT extern const char kFakeBackgroundBlurTogglePeriod[];
 MEDIA_EXPORT extern const char kMSEAudioBufferSizeLimitMb[];
@@ -80,7 +79,6 @@ namespace media {
 
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kFileDialogsTuckPictureInPicture);
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kHardwareMediaKeyHandling);
-MEDIA_EXPORT BASE_DECLARE_FEATURE(kLiveCaption);
 
 MEDIA_EXPORT BASE_DECLARE_FEATURE(kPlatformAudioEncoder);
 #if BUILDFLAG(ENABLE_PLATFORM_HEVC)
@@ -111,9 +109,6 @@ MEDIA_EXPORT bool IsSystemLoopbackCaptureSupported();
 // are configured to do so.
 MEDIA_EXPORT bool IsSystemLoopbackAsAecReferenceEnabled();
 MEDIA_EXPORT bool IsRestrictOwnAudioSupported();
-
-// Return bitmask of audio formats supported by EDID.
-MEDIA_EXPORT uint32_t GetPassthroughAudioFormats();
 
 }  // namespace media
 

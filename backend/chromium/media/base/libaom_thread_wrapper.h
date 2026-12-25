@@ -7,10 +7,6 @@
 
 namespace media {
 
-// Initializes Media's libaom thread wrapper. Should only be called once per
-// process, and in isolation.
-void InitLibAomThreadWrapper();
-
 }  // namespace media
 
 #endif  // MEDIA_BASE_LIBAOM_THREAD_WRAPPER_H_

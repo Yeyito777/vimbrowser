@@ -97,16 +97,6 @@ class GraphImpl : public Graph {
   void AddNewNode(NodeBase* new_node);
   void RemoveNode(NodeBase* node);
 
-  size_t GraphOwnedCountForTesting() const {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return graph_owned_.size();
-  }
-
-  size_t GraphRegisteredCountForTesting() const {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return registered_objects_.size();
-  }
-
   // Provides access to per-node-class typed observers. Exposed to nodes via
   // TypedNodeBase.
   template <typename Observer>

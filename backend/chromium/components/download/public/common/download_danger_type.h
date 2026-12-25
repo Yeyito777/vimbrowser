@@ -118,11 +118,6 @@ enum DownloadDangerType {
   DOWNLOAD_DANGER_TYPE_MAX
 };
 
-// Converts DownloadDangerType into their corresponding string, used only
-// for metrics.
-COMPONENTS_DOWNLOAD_EXPORT
-const char* GetDownloadDangerTypeString(const DownloadDangerType& danger_type);
-
 }  // namespace download
 
 #endif  // COMPONENTS_DOWNLOAD_PUBLIC_COMMON_DOWNLOAD_DANGER_TYPE_H_

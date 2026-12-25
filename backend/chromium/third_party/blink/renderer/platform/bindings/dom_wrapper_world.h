@@ -157,9 +157,6 @@ class PLATFORM_EXPORT DOMWrapperWorld final
 
   static DOMWrapperWorld& MainWorld(v8::Isolate* isolate);
 
-  static void SetNonMainWorldStableId(int32_t world_id, const String&);
-  String NonMainWorldStableId() const;
-
   static void SetNonMainWorldHumanReadableName(int32_t world_id, const String&);
   String NonMainWorldHumanReadableName() const;
 

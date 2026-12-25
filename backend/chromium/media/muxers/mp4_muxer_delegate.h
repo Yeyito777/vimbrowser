@@ -105,7 +105,6 @@ class MEDIA_EXPORT Mp4MuxerDelegate : public Mp4MuxerDelegateInterface {
       std::optional<AudioEncoder::CodecDescription> codec_description);
   void AddDataToAudioFragment(scoped_refptr<DecoderBuffer> encoded_data);
 
-  void AddLastSampleTimestamp(int track_index, base::TimeDelta inverse_of_rate);
   int GetNextTrackIndex();
   void CreateFragmentIfNeeded(bool audio, bool is_key_frame);
   void EnsureInitialized();
@@ -117,7 +116,6 @@ class MEDIA_EXPORT Mp4MuxerDelegate : public Mp4MuxerDelegateInterface {
   size_t MaybeFlushFileTypeBoxForStartup();
   size_t MaybeFlushMoovBox();
   void MaybeFlushMoofAndMfraBoxes(size_t written_offset);
-  size_t GetAudioOnlyFragmentCount() const;
 
 #if BUILDFLAG(USE_PROPRIETARY_CODECS) || \
     BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)

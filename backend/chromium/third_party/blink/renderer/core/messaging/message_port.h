@@ -140,9 +140,6 @@ class CORE_EXPORT MessagePort : public EventTarget,
   // postMessage().
   bool IsNeutered() const { return !connector_ || !connector_->is_valid(); }
 
-  // For testing only: allows inspection of the entangled channel.
-  ::MojoHandle EntangledHandleForTesting() const;
-
   void Trace(Visitor*) const override;
 
   void SetIsSharedWorkerPort(bool is_shared_worker_port) {

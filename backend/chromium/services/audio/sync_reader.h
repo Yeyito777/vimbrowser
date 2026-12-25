@@ -48,10 +48,6 @@ class SyncReader : public OutputController::SyncReader {
   // called more than once.
   base::UnsafeSharedMemoryRegion TakeSharedMemoryRegion();
 
-  void set_max_wait_timeout_for_test(base::TimeDelta time) {
-    maximum_wait_time_ = time;
-  }
-
   // OutputController::SyncReader implementation.
   void RequestMoreData(base::TimeDelta delay,
                        base::TimeTicks delay_timestamp,

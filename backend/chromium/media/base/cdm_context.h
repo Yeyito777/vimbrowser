@@ -20,7 +20,6 @@ namespace media {
 
 class CallbackRegistration;
 class Decryptor;
-class MediaCryptoContext;
 
 
 // An interface representing the context that a media player needs from a

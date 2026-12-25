@@ -121,33 +121,6 @@ base::TimeDelta AudioClock::TimeUntilPlayback(base::TimeDelta timestamp) const {
       std::round(frames_until_timestamp * microseconds_per_frame_));
 }
 
-void AudioClock::ContiguousAudioDataBufferedForTesting(
-    base::TimeDelta* total,
-    base::TimeDelta* same_rate_total) const {
-  double scaled_frames = 0;
-  double scaled_frames_at_same_rate = 0;
-  bool found_silence = false;
-  for (size_t i = 0; i < buffered_.size(); ++i) {
-    if (buffered_[i].playback_rate == 0) {
-      found_silence = true;
-      continue;
-    }
-
-    // Any buffered silence breaks our contiguous stretch of audio data.
-    if (found_silence)
-      break;
-
-    scaled_frames += (buffered_[i].frames * buffered_[i].playback_rate);
-
-    if (i == 0)
-      scaled_frames_at_same_rate = scaled_frames;
-  }
-
-  *total = base::Microseconds(scaled_frames * microseconds_per_frame_);
-  *same_rate_total =
-      base::Microseconds(scaled_frames_at_same_rate * microseconds_per_frame_);
-}
-
 AudioClock::AudioData::AudioData(int64_t frames, double playback_rate)
     : frames(frames), playback_rate(playback_rate) {
 }

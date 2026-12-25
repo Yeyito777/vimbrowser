@@ -256,17 +256,6 @@ bool PermissionContextBase::UsesAutomaticEmbargo() const {
   return true;
 }
 
-const PermissionRequest* PermissionContextBase::FindPermissionRequest(
-    const PermissionRequestID& id) const {
-  const auto request = pending_requests_.find(id.ToString());
-
-  if (request == pending_requests_.end()) {
-    return nullptr;
-  }
-
-  return request->second.first.get();
-}
-
 GURL PermissionContextBase::GetEffectiveEmbedderOrigin(
     content::RenderFrameHost* rfh) const {
   return PermissionUtil::GetLastCommittedOriginAsURL(rfh->GetMainFrame());

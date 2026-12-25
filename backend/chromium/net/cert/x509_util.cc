@@ -284,18 +284,6 @@ bool GetTLSServerEndPointChannelBinding(const X509Certificate& certificate,
   return true;
 }
 
-std::vector<uint8_t> CreateUnusableCert(std::string_view subject) {
-  const uint32_t kSerial = 1;
-  const base::Time not_valid_before = base::Time::Now() - base::Minutes(5);
-  const base::Time not_valid_after = base::Time::Now() + base::Hours(1);
-  auto key = crypto::keypair::PrivateKey::GenerateEcP256();
-  std::string der_cert;
-  CHECK(CreateSelfSignedCert(key.key(), DIGEST_SHA256, subject, kSerial,
-                             not_valid_before, not_valid_after, {}, &der_cert));
-
-  return base::ToVector(base::as_byte_span(der_cert));
-}
-
 Extension::Extension(base::span<const uint8_t> in_oid,
                      bool in_critical,
                      base::span<const uint8_t> in_contents)
@@ -435,15 +423,6 @@ bssl::UniquePtr<CRYPTO_BUFFER> CreateCryptoBufferFromStaticDataUnsafe(
                                                 GetBufferPool()));
 }
 
-std::vector<bssl::UniquePtr<CRYPTO_BUFFER>> DupCryptoBuffers(
-    base::span<const bssl::UniquePtr<CRYPTO_BUFFER>> buffers) {
-  std::vector<bssl::UniquePtr<CRYPTO_BUFFER>> result;
-  for (auto& buf : buffers) {
-    result.push_back(bssl::UpRef(buf));
-  }
-  return result;
-}
-
 bool CryptoBufferEqual(const CRYPTO_BUFFER* a, const CRYPTO_BUFFER* b) {
   DCHECK(a && b);
   if (a == b)
@@ -507,16 +486,6 @@ bssl::ParseCertificateOptions DefaultParseCertificateOptions() {
   return options;
 }
 
-bool CalculateSha256SpkiHash(const CRYPTO_BUFFER* buffer,
-                             SHA256HashValue* hash) {
-  std::string_view spki;
-  if (!asn1::ExtractSPKIFromDERCert(CryptoBufferAsStringPiece(buffer), &spki)) {
-    return false;
-  }
-  *hash = crypto::hash::Sha256(base::as_byte_span(spki));
-  return true;
-}
-
 bool SignatureVerifierInitWithCertificate(
     crypto::SignatureVerifier* verifier,
     crypto::SignatureVerifier::SignatureAlgorithm signature_algorithm,
@@ -554,23 +523,6 @@ bool SignatureVerifierInitWithCertificate(
   }
 
   return verifier->VerifyInit(signature_algorithm, signature, tbs.spki_tlv);
-}
-
-bool HasRsaPkcs1Sha1Signature(const CRYPTO_BUFFER* cert_buffer) {
-  bssl::der::Input tbs_certificate_tlv;
-  bssl::der::Input signature_algorithm_tlv;
-  bssl::der::BitString signature_value;
-  if (!bssl::ParseCertificate(bssl::der::Input(CryptoBufferAsSpan(cert_buffer)),
-                              &tbs_certificate_tlv, &signature_algorithm_tlv,
-                              &signature_value, /*out_errors=*/nullptr)) {
-    return false;
-  }
-
-  std::optional<bssl::SignatureAlgorithm> signature_algorithm =
-      bssl::ParseSignatureAlgorithm(signature_algorithm_tlv);
-
-  return signature_algorithm &&
-         *signature_algorithm == bssl::SignatureAlgorithm::kRsaPkcs1Sha1;
 }
 
 std::vector<uint8_t> AppendOidComponent(base::span<const uint8_t> oid,

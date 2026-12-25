@@ -8,11 +8,4 @@
 
 namespace features {
 
-BASE_FEATURE(kEnableAccessibilityAriaVirtualContent,
-             "AccessibilityAriaVirtualContent",
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kUseAXPositionForDocumentMarkers,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 }  // namespace features

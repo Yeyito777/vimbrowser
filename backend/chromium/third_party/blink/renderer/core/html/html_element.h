@@ -227,14 +227,11 @@ class CORE_EXPORT HTMLElement : public Element {
   bool willValidate() const override;
   bool IsValidElement() override;
 
-  static const AtomicString& EventParameterName();
-
   virtual String AltText() const { return String(); }
 
   // unclosedScrollParent and unclosedOffsetParent don't return Elements which
   // are closed shadow hidden from this element. offsetLeftForBinding and
   // offsetTopForBinding have their values adjusted for this as well.
-  Element* unclosedScrollParent();
   Element* unclosedOffsetParent();
   int offsetLeftForBinding();
   int offsetTopForBinding();

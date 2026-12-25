@@ -47,15 +47,6 @@ class NET_EXPORT_PRIVATE EVRootCAMetadata {
   bool HasEVPolicyOID(const SHA256HashValue& fingerprint,
                       bssl::der::Input policy_oid) const;
 
-  // AddEVCA adds an EV CA to the list of known EV CAs with the given policy.
-  // |policy| is expressed as a string of dotted numbers. It returns true on
-  // success.
-  bool AddEVCA(const SHA256HashValue& fingerprint, const char* policy);
-
-  // RemoveEVCA removes an EV CA that was previously added by AddEVCA. It
-  // returns true on success.
-  bool RemoveEVCA(const SHA256HashValue& fingerprint);
-
  private:
   friend class base::NoDestructor<EVRootCAMetadata>;
 

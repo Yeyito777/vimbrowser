@@ -15,17 +15,6 @@ namespace base {
 
 namespace internal {
 
-struct ThreadTypeToNiceValuePairForTest {
-  ThreadType priority;
-  int nice_value;
-};
-
-// The elements must be listed in the order of decreasing priority (highest
-// priority first), that is, in the order of increasing nice values (lowest nice
-// value first).
-extern const ThreadTypeToNiceValuePairForTest
-    kThreadTypeToNiceValueMapForTest[7];
-
 // Returns the nice value matching |priority| based on the platform-specific
 // implementation of kThreadTypeToNiceValueMap.
 int ThreadTypeToNiceValue(ThreadType thread_type);

@@ -65,16 +65,6 @@ inline constexpr char kSupervisedUserSecondCustodianProfileImageURL[] =
 inline constexpr char kSupervisedUserSecondCustodianProfileURL[] =
     "profile.managed.second_custodian_profile_url";
 
-// Whether the supervised user may approve extension permission requests, under
-// the updated supervised user extension handling flow.
-// If true extensions can be installed without parental approval, if false
-// the parent must grant approvoal on each installation.
-//
-// Only valid if supervised_user::
-// IsSupervisedUserSkipParentApprovalToInstallExtensionsEnabled() is true.
-inline constexpr char kSkipParentApprovalToInstallExtensions[] =
-    "profile.managed.skip_parent_approval_to_install_extensions";
-
 // The supervised user ID.
 // TODO(b/342097235): this pref is being deprecated.
 inline constexpr char kSupervisedUserId[] = "profile.managed_user_id";

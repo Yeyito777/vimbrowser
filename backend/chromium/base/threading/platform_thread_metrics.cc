@@ -24,37 +24,11 @@
 
 namespace base {
 
-namespace {
-
-
-}  // namespace
-
 // Apple and Windows have platform-specific create methods.
 
 #if BUILDFLAG(IS_APPLE)
 
-// static
-std::unique_ptr<PlatformThreadMetrics>
-PlatformThreadMetrics::CreateForCurrentThread() {
-  return CreateFromHandle(PlatformThread::CurrentHandle());
-}
-
 #elif BUILDFLAG(IS_LINUX)
-
-// static
-std::unique_ptr<PlatformThreadMetrics>
-PlatformThreadMetrics::CreateForCurrentThread() {
-  return CreateFromId(PlatformThread::CurrentId());
-}
-
-// static
-std::unique_ptr<PlatformThreadMetrics> PlatformThreadMetrics::CreateFromId(
-    PlatformThreadId tid) {
-  if (tid == kInvalidThreadId) {
-    return nullptr;
-  }
-  return WrapUnique(new PlatformThreadMetrics(tid));
-}
 
 #endif  // BUILDFLAG(IS_APPLE)
 
@@ -89,6 +63,5 @@ std::optional<double> PlatformThreadMetrics::GetCPUUsageProportion() {
   }
   return std::nullopt;
 }
-
 
 }  // namespace base

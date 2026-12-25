@@ -91,11 +91,6 @@ class CONTENT_EXPORT CdmStorageManager : public media::mojom::CdmStorage,
                                 const blink::StorageKey& storage_key,
                                 base::PassKey<CdmFileImpl> pass_key);
 
-  bool has_empty_receiver_set() const {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return receivers_.empty();
-  }
-
   CdmStorageBindingContext current_context() {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     return receivers_.current_context();

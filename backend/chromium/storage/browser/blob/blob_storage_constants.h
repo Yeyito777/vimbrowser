@@ -47,10 +47,6 @@ struct COMPONENT_EXPORT(STORAGE_BROWSER) BlobStorageLimits {
     return 2ull * memory_limit_before_paging();
   }
 
-  bool IsDiskSpaceConstrained() const {
-    return desired_max_disk_space != effective_max_disk_space;
-  }
-
   // This is the maximum amount of memory we can send in an IPC.
   size_t max_ipc_memory_size = kDefaultIPCMemorySize;
   // This is the maximum size of a shared memory handle. This can be overriden

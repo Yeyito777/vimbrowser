@@ -31,11 +31,6 @@ class ProcessPriorityPolicy : public GraphOwned, public ProcessNodeObserver {
   ProcessPriorityPolicy& operator=(ProcessPriorityPolicy&&) = delete;
   ~ProcessPriorityPolicy() override;
 
-  // Testing seams. This allows testing this class without requiring a full
-  // browser test.
-  static void SetCallbackForTesting(SetPriorityOnUiThreadCallback callback);
-  static void ClearCallbackForTesting();
-
  private:
   // GraphOwned implementation:
   void OnPassedToGraph(Graph* graph) override;

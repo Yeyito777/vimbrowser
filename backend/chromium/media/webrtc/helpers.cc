@@ -23,8 +23,6 @@
 namespace media {
 namespace {
 
-using Agc1Mode = webrtc::AudioProcessing::Config::GainController1::Mode;
-
 void ConfigAutomaticGainControl(const AudioProcessingSettings& settings,
                                 webrtc::AudioProcessing::Config& apm_config) {
   if (!settings.automatic_gain_control) {

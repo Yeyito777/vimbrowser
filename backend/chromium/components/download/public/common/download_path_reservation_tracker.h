@@ -32,11 +32,6 @@ enum class PathValidationResult {
   COUNT,
 };
 
-inline bool IsPathValidationSuccessful(PathValidationResult result) {
-  return result == PathValidationResult::SUCCESS ||
-         result == PathValidationResult::SUCCESS_RESOLVED_CONFLICT;
-}
-
 // Chrome attempts to uniquify filenames that are assigned to downloads in order
 // to avoid overwriting files that already exist on the file system. Downloads
 // that are considered potentially dangerous use random intermediate filenames.
@@ -114,12 +109,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadPathReservationTracker {
                               bool create_directory,
                               FilenameConflictAction conflict_action,
                               ReservedPathCallback callback);
-
-  // Returns true if |path| is in use by an existing path reservation. Should
-  // only be called on the task runner returned by
-  // DownloadPathReservationTracker::GetTaskRunner(). Currently only used by
-  // tests.
-  static bool IsPathInUseForTesting(const base::FilePath& path);
 
   using CheckDownloadPathCallback =
       base::OnceCallback<void(bool /* file_exists */)>;

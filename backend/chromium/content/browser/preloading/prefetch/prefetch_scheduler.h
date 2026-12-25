@@ -97,7 +97,6 @@ class CONTENT_EXPORT PrefetchScheduler {
   //
   // If `should_progress` is false, doesn't call `ProgressAsync()`.
   void PushAndProgress(PrefetchContainer& prefetch_container);
-  void PushAndProgressAsync(PrefetchContainer& prefetch_container);
   // Note that this doesn't call `PrefetchService::ResetPrefetchContainer()`.
   void RemoveAndProgressAsync(const PrefetchContainer& prefetch_container,
                               bool should_progress = true);

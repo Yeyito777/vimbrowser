@@ -14,18 +14,4 @@
 
 namespace prefs {
 
-#if !defined(ANDROID)
-
-const std::string GetLiveCaptionLanguageCode(PrefService* profile_prefs) {
-  return profile_prefs->GetString(prefs::kLiveCaptionLanguageCode);
-}
-
-bool IsLanguageCodeForLiveCaption(speech::LanguageCode language_code,
-                                  PrefService* profile_prefs) {
-  return language_code ==
-         speech::GetLanguageCode(GetLiveCaptionLanguageCode(profile_prefs));
-}
-
-#endif  // !defined(ANDROID)
-
 }  // namespace prefs

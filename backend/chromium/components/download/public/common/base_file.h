@@ -235,9 +235,6 @@ class COMPONENTS_DOWNLOAD_EXPORT BaseFile {
   DownloadInterruptReason MoveFileAndAdjustPermissions(
       const base::FilePath& new_path);
 
-  // Split out from CurrentSpeed to enable testing.
-  int64_t CurrentSpeedAtTime(base::TimeTicks current_time) const;
-
   // Verifies that:
   // * Size of the file represented by |file_| is at least |bytes_so_far_|.
   //

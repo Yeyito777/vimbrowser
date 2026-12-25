@@ -6,10 +6,4 @@
 
 namespace blink {
 
-bool IsSecPurposeForPrefetch(std::optional<std::string> sec_purpose_header) {
-  // All values used in Chromium and defined in `preloading_headers.h` start
-  // with "prefetch".
-  return sec_purpose_header && sec_purpose_header->starts_with("prefetch");
-}
-
 }  // namespace blink

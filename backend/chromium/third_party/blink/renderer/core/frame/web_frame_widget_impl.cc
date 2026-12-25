@@ -2723,10 +2723,6 @@ void WebFrameWidgetImpl::ApplyVisualProperties(
   widget_base_->UpdateVisualProperties(visual_properties);
 }
 
-bool WebFrameWidgetImpl::IsFullscreenGranted() {
-  return is_fullscreen_granted_;
-}
-
 bool WebFrameWidgetImpl::PinchGestureActiveInMainFrame() {
   return is_pinch_gesture_active_in_mainframe_;
 }

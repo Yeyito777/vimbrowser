@@ -15,12 +15,6 @@ namespace blink {
 
 class WebMediaStreamTrack;
 
-// See documentation of MediaStreamVideoTrack::CreateVideoTrack().
-BLINK_MODULES_EXPORT WebMediaStreamTrack CreateWebMediaStreamVideoTrack(
-    MediaStreamVideoSource* source,
-    MediaStreamVideoSource::ConstraintsOnceCallback callback,
-    bool enabled);
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_PUBLIC_WEB_MODULES_MEDIASTREAM_WEB_MEDIA_STREAM_UTILS_H_

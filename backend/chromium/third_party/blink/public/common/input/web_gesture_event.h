@@ -244,12 +244,10 @@ class BLINK_COMMON_EXPORT WebGestureEvent : public WebInputEvent {
   float DeltaYInRootFrame() const;
   ui::ScrollGranularity DeltaUnits() const;
   gfx::PointF PositionInRootFrame() const;
-  InertialPhaseState InertialPhase() const;
   bool Synthetic() const;
 
   gfx::SizeF TapAreaInRootFrame() const;
   int TapCount() const;
-  int TapDownCount() const;
 
   void ApplyTouchAdjustment(const gfx::PointF& root_frame_coords);
 

@@ -51,10 +51,6 @@ class MEDIA_EXPORT ConvertingAudioFifo final
   // isn't enough data. Noop if there aren't any available frames.
   void Flush();
 
-  int min_number_input_frames_needed_for_testing() {
-    return min_input_frames_needed_;
-  }
-
  private:
   friend class ConvertingAudioFifoTest;
 

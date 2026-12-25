@@ -31,7 +31,6 @@ struct UnionTraits;
 
 namespace gfx {
 namespace mojom {
-class DXGIHandleDataView;
 class GpuMemoryBufferPlatformHandleDataView;
 }  // namespace mojom
 

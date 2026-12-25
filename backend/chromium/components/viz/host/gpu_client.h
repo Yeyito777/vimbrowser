@@ -24,9 +24,6 @@ namespace viz {
 
 class VIZ_HOST_EXPORT GpuClient : public mojom::Gpu {
  public:
-  using ConnectionErrorHandlerClosure =
-      base::OnceCallback<void(GpuClient* client)>;
-
   // GpuClient must be destroyed on the thread associated with |task_runner|.
   GpuClient(std::unique_ptr<GpuClientDelegate> delegate,
             int client_id,

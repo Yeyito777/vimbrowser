@@ -6,18 +6,4 @@
 
 namespace net::ct {
 
-bool IsValidSCTStatus(uint32_t status) {
-  switch (status) {
-    case net::ct::SCT_STATUS_LOG_UNKNOWN:
-    case net::ct::SCT_STATUS_INVALID_SIGNATURE:
-    case net::ct::SCT_STATUS_OK:
-    case net::ct::SCT_STATUS_INVALID_TIMESTAMP:
-      return true;
-    case net::ct::SCT_STATUS_NONE:
-      return false;
-  }
-
-  return false;
-}
-
 }  // namespace net::ct

@@ -94,11 +94,6 @@ class NET_EXPORT NetworkIsolationKey {
     return data_->top_frame_site();
   }
 
-  // Do not use outside of testing. Returns the `frame_site_`.
-  const std::optional<SchemefulSite> GetFrameSiteForTesting() const {
-    return GetFrameSite();
-  }
-
   // When serializing a NIK for sending via mojo we want to access the frame
   // site directly. We don't want to expose this broadly, though, hence the
   // passkey.

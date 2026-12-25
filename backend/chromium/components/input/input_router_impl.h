@@ -113,12 +113,6 @@ class COMPONENT_EXPORT(INPUT) InputRouterImpl
       blink::mojom::TouchEventConsumersPtr consumers) override;
   void WaitForInputProcessed(base::OnceClosure callback) override;
 
-  // Exposed so that tests can swap out the implementation and intercept calls.
-  mojo::Receiver<blink::mojom::WidgetInputHandlerHost>&
-  host_receiver_for_testing() {
-    return host_receiver_;
-  }
-
   void ForceResetTouchActionForTest();
 
   bool IsFlingActiveForTest();

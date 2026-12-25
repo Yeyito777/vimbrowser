@@ -170,13 +170,6 @@ class COMPONENTS_DOWNLOAD_EXPORT InProgressDownloadManager
   // enabled by default.
   void OnAllInprogressDownloadsLoaded();
 
-  // Gets the display name for a download. For non-android platforms, this
-  // always returns an empty path.
-  base::FilePath GetDownloadDisplayName(const base::FilePath& path);
-
-  void set_file_factory(std::unique_ptr<DownloadFileFactory> file_factory) {
-    file_factory_ = std::move(file_factory);
-  }
   DownloadFileFactory* file_factory() { return file_factory_.get(); }
 
   void set_url_loader_factory(
@@ -190,10 +183,6 @@ class COMPONENTS_DOWNLOAD_EXPORT InProgressDownloadManager
       const IsOriginSecureCallback& is_origin_secure_cb) {
     is_origin_secure_cb_ = is_origin_secure_cb;
   }
-
-  // Called to insert an in-progress download for testing purpose.
-  void AddInProgressDownloadForTest(
-      std::unique_ptr<download::DownloadItemImpl> download);
 
  private:
   void Initialize(leveldb_proto::ProtoDatabaseProvider* db_provider);

@@ -48,7 +48,6 @@ ToEmeInitDataType(cdm::InitDataType init_data_type);
 
 MEDIA_EXPORT CdmKeyInformation::KeyStatus ToMediaKeyStatus(
     cdm::KeyStatus status);
-MEDIA_EXPORT cdm::KeyStatus ToCdmKeyStatus(CdmKeyInformation::KeyStatus status);
 
 MEDIA_EXPORT CdmKeyInformation::KeyStatus ToMediaKeyStatus(
     cdm::KeyStatus_2 status);

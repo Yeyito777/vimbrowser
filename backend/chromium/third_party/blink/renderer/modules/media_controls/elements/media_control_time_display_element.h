@@ -28,8 +28,6 @@ class MediaControlTimeDisplayElement : public MediaControlDivElement {
   virtual int EstimateElementWidth() const;
 
  private:
-  void SetAriaLabel();
-
   std::optional<double> current_value_;
 };
 

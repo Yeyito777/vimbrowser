@@ -1314,11 +1314,6 @@ class VIEWS_EXPORT Widget : public internal::NativeWidgetDelegate,
   friend class ui_devtools::BubbleLocking;
   friend void DisableActivationChangeHandlingForTests();
 
-  static DisableActivationChangeHandlingType
-  GetDisableActivationChangeHandling() {
-    return g_disable_activation_change_handling_;
-  }
-
   // Helper for Init() to handle accessibility-specific work.
   void InitAccessibility();
 

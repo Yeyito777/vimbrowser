@@ -385,8 +385,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
 
   bool fetch_error_body() const { return fetch_error_body_; }
 
-  void SetAutoResumeCountForTesting(int32_t auto_resume_count);
-
   std::pair<int64_t, int64_t> GetRangeRequestOffset() const;
 
  private:

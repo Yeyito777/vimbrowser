@@ -488,11 +488,6 @@ WebContentsViewAura::~WebContentsViewAura() {
   window_.reset();
 }
 
-void WebContentsViewAura::SetDelegateForTesting(
-    std::unique_ptr<WebContentsViewDelegate> delegate) {
-  delegate_ = std::move(delegate);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // WebContentsViewAura, private:
 

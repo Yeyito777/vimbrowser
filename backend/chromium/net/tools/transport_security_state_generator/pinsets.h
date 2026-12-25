@@ -34,7 +34,6 @@ class Pinsets {
   void RegisterPinset(std::unique_ptr<Pinset> set);
 
   size_t size() const { return pinsets_.size(); }
-  size_t spki_size() const { return spki_hashes_.size(); }
 
   const SPKIHashMap& spki_hashes() const { return spki_hashes_; }
   const PinsetMap& pinsets() const { return pinsets_; }

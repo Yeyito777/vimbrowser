@@ -119,15 +119,6 @@ ui::ScrollGranularity WebGestureEvent::DeltaUnits() const {
   return data.scroll_end.delta_units;
 }
 
-WebGestureEvent::InertialPhaseState WebGestureEvent::InertialPhase() const {
-  if (type_ == WebInputEvent::Type::kGestureScrollBegin)
-    return data.scroll_begin.inertial_phase;
-  if (type_ == WebInputEvent::Type::kGestureScrollUpdate)
-    return data.scroll_update.inertial_phase;
-  DCHECK_EQ(type_, WebInputEvent::Type::kGestureScrollEnd);
-  return data.scroll_end.inertial_phase;
-}
-
 bool WebGestureEvent::Synthetic() const {
   if (type_ == WebInputEvent::Type::kGestureScrollBegin)
     return data.scroll_begin.synthetic;
@@ -169,11 +160,6 @@ gfx::PointF WebGestureEvent::PositionInRootFrame() const {
 int WebGestureEvent::TapCount() const {
   DCHECK_EQ(type_, WebInputEvent::Type::kGestureTap);
   return data.tap.tap_count;
-}
-
-int WebGestureEvent::TapDownCount() const {
-  DCHECK_EQ(type_, WebInputEvent::Type::kGestureTapDown);
-  return data.tap_down.tap_down_count;
 }
 
 void WebGestureEvent::ApplyTouchAdjustment(

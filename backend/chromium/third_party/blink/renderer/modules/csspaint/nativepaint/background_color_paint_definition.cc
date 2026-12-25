@@ -307,28 +307,6 @@ scoped_refptr<Image> BackgroundColorPaintDefinition::Paint(
   return PaintWorkletDeferredImage::Create(std::move(input), container_size);
 }
 
-PaintRecord BackgroundColorPaintDefinition::PaintForTest(
-    const Vector<Color>& animated_colors,
-    const Vector<double>& offsets,
-    const CompositorPaintWorkletJob::AnimatedPropertyValues&
-        animated_property_values) {
-  gfx::SizeF container_size(100, 100);
-  std::optional<double> progress = 0;
-  CompositorPaintWorkletInput::PropertyKeys property_keys;
-  ColorKeyframeVector color_keyframes;
-  for (unsigned i = 0; i < animated_colors.size(); i++) {
-    std::unique_ptr<gfx::TimingFunction> tf;
-    color_keyframes.push_back(
-        TypedKeyframe<Color>(offsets[i], tf, animated_colors[i]));
-  }
-
-  scoped_refptr<BackgroundColorPaintWorkletInput> input =
-      base::MakeRefCounted<BackgroundColorPaintWorkletInput>(
-          container_size, 1u, std::move(color_keyframes), progress,
-          std::move(property_keys));
-  return Paint(input.get(), animated_property_values);
-}
-
 void BackgroundColorPaintDefinition::Trace(Visitor* visitor) const {
   NativePaintDefinition::Trace(visitor);
 }

@@ -1286,11 +1286,6 @@ bool CSPDirectiveListIsScriptRestrictionReasonable(
           !CSPSourceListAllowsURLBasedMatching(*script_src.source_list));
 }
 
-bool CSPDirectiveListIsActiveForConnections(
-    const network::mojom::blink::ContentSecurityPolicy& csp) {
-  return OperativeDirective(csp, CSPDirectiveName::ConnectSrc).source_list;
-}
-
 void FillInCSPHashValues(
     const String& source,
     const HashSet<IntegrityAlgorithm>& hash_algorithms_used,

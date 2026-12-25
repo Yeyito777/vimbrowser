@@ -102,10 +102,6 @@ class CORE_EXPORT MixedContentChecker final {
   static bool IsMixedContent(const SecurityOrigin*, const KURL&);
   static bool IsMixedContent(const String& origin_protocol, const KURL&);
   static bool IsMixedContent(const FetchClientSettingsObject&, const KURL&);
-  static bool IsMixedFormAction(
-      LocalFrame*,
-      const KURL&,
-      ReportingDisposition = ReportingDisposition::kReport);
 
   static bool ShouldAutoupgrade(
       const FetchClientSettingsObject* fetch_client_settings_object,

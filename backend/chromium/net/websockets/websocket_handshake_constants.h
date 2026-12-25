@@ -18,11 +18,6 @@
 // risk of collisions with other symbols in libnet.
 namespace net::websockets {
 
-// "HTTP/1.1"
-// RFC6455 only requires HTTP/1.1 "or better" but in practice an HTTP version
-// other than 1.1 should not occur in a WebSocket handshake.
-inline constexpr char kHttpProtocolVersion[] = "HTTP/1.1";
-
 // The Sec-WebSockey-Key challenge is 16 random bytes, base64 encoded.
 inline constexpr size_t kRawChallengeLength = 16;
 

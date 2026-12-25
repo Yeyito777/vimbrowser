@@ -82,14 +82,6 @@ class MEDIA_EXPORT VideoRendererImpl
   void SetLatencyHint(std::optional<base::TimeDelta> latency_hint) override;
 
   void SetTickClockForTesting(const base::TickClock* tick_clock);
-  size_t frames_queued_for_testing() const {
-    return algorithm_->frames_queued();
-  }
-  size_t effective_frames_queued_for_testing() const {
-    return algorithm_->effective_frames_queued();
-  }
-  int min_buffered_frames_for_testing() const { return min_buffered_frames_; }
-  int max_buffered_frames_for_testing() const { return max_buffered_frames_; }
 
   // VideoRendererSink::RenderCallback implementation.
   scoped_refptr<VideoFrame> Render(base::TimeTicks deadline_min,
@@ -169,9 +161,6 @@ class MEDIA_EXPORT VideoRendererImpl
   // callback thread, |time_progressing| must be true since Render() could not
   // have been called otherwise.
   void MaybeFireEndedCallback_Locked(bool time_progressing);
-
-  // Helper method for converting a single media timestamp to wall clock time.
-  base::TimeTicks ConvertMediaTimestamp(base::TimeDelta media_timestamp);
 
   base::TimeTicks GetCurrentMediaTimeAsWallClockTime();
 

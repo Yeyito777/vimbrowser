@@ -124,10 +124,6 @@ class CaptivePortalTabReloader {
 
   content::WebContents* web_contents() { return web_contents_; }
 
-  void set_slow_ssl_load_time(base::TimeDelta slow_ssl_load_time) {
-    slow_ssl_load_time_ = slow_ssl_load_time;
-  }
-
   // Started whenever an SSL tab starts loading, when the state is switched to
   // STATE_TIMER_RUNNING.  Stopped on any state change, including when a page
   // commits or there's an error.  If the timer triggers, the state switches to

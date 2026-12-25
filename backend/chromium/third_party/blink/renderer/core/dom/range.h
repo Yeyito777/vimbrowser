@@ -229,8 +229,6 @@ class CORE_EXPORT Range final : public AbstractRange {
   friend class RangeUpdateScope;
 };
 
-CORE_EXPORT bool AreRangesEqual(const Range*, const Range*);
-
 using RangeVector = HeapVector<Member<Range>>;
 
 }  // namespace blink

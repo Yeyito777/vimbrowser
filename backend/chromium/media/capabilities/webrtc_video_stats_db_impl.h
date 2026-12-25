@@ -118,10 +118,6 @@ class MEDIA_EXPORT WebrtcVideoStatsDBImpl : public WebrtcVideoStatsDB {
   // correct order and contain values that are somewhat reasonable.
   bool AreStatsValid(const WebrtcVideoStatsEntryProto* const stats_proto);
 
-  void set_wall_clock_for_test(const base::Clock* tick_clock) {
-    wall_clock_ = tick_clock;
-  }
-
   PendingOperations pending_operations_;
 
   // Indicates whether initialization is completed. Does not indicate whether it

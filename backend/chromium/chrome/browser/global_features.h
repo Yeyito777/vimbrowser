@@ -21,7 +21,6 @@ class ApplicationLocaleStorage;
 class BrowserProcess;
 
 namespace installer_downloader {
-class InstallerDownloaderController;
 }
 
 
@@ -91,7 +90,6 @@ class GlobalFeatures {
 
   std::unique_ptr<local_network_access::IPAddressSpaceOverridesPrefsObserver>
       ip_address_space_overrides_prefs_observer_;
-
 
 };
 

@@ -137,9 +137,6 @@ struct QUICHE_EXPORT OriginFrame {
 // Frame type 0xf0701 would be used for push streams but it is not implemented;
 // incoming 0xf0701 frames are treated as frames of unknown type.
 
-// Length of a priority frame's first byte.
-inline constexpr QuicByteCount kPriorityFirstByteLength = 1;
-
 struct QUICHE_EXPORT PriorityUpdateFrame {
   uint64_t prioritized_element_id = 0;
   std::string priority_field_value;

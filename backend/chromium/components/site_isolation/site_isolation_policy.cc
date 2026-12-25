@@ -155,11 +155,6 @@ bool SiteIsolationPolicy::ShouldDisableSiteIsolationDueToMemoryThreshold(
 }
 
 // static
-bool SiteIsolationPolicy::ShouldDisableOriginIsolationDueToMemoryThreshold() {
-  return false;
-}
-
-// static
 void SiteIsolationPolicy::PersistIsolatedOrigin(
     content::BrowserContext* context,
     const url::Origin& origin,

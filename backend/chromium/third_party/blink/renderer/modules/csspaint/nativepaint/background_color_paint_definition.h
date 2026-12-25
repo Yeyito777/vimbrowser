@@ -50,11 +50,6 @@ class MODULES_EXPORT BackgroundColorPaintDefinition final
   explicit BackgroundColorPaintDefinition(KeyForTest) {}
 
  private:
-  PaintRecord PaintForTest(
-      const Vector<Color>& animated_colors,
-      const Vector<double>& offsets,
-      const CompositorPaintWorkletJob::AnimatedPropertyValues&
-          animated_property_values);
 };
 
 }  // namespace blink

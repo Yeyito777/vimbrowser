@@ -31,15 +31,6 @@ KEYCODES_X_EXPORT DomKey GetDomKeyFromXEvent(const x11::Event& xev);
 KEYCODES_X_EXPORT int XKeysymForWindowsKeyCode(KeyboardCode keycode,
                                                bool shift);
 
-// Returns a XKeyEvent keycode (scancode) for a KeyboardCode. Keyboard layouts
-// are usually not injective, so inverse mapping should be avoided when
-// practical. A round-trip keycode -> KeyboardCode -> keycode will not
-// necessarily return the original keycode.
-KEYCODES_X_EXPORT unsigned int XKeyCodeForWindowsKeyCode(
-    KeyboardCode key_code,
-    int flags,
-    x11::Connection* connection);
-
 // Converts an X keycode into ui::KeyboardCode.
 KEYCODES_X_EXPORT KeyboardCode
 DefaultKeyboardCodeFromHardwareKeycode(unsigned int hardware_code);

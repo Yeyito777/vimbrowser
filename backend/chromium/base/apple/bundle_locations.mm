@@ -74,10 +74,6 @@ NSBundle* BundleFromPath(const FilePath& file_path) {
 
 }  // namespace
 
-void SetOverrideMainBundle(NSBundle* bundle) {
-  g_override_main_bundle = bundle;
-}
-
 void SetOverrideOuterBundle(NSBundle* bundle) {
   g_override_outer_bundle = bundle;
 }

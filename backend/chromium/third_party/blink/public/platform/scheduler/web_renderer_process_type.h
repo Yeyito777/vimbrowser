@@ -8,11 +8,6 @@
 namespace blink {
 namespace scheduler {
 
-enum class WebRendererProcessType {
-  kExtensionRenderer,
-  kRenderer,
-};
-
 }  // namespace scheduler
 }  // namespace blink
 

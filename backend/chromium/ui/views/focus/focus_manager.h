@@ -146,8 +146,6 @@ class VIEWS_EXPORT FocusManager : public ViewObserver {
   // TODO(dmazzoni): use Direction in place of bool reverse throughout.
   enum class Direction { kForward, kBackward };
 
-  enum class FocusCycleWrapping { kEnabled, kDisabled };
-
   FocusManager(Widget* widget, std::unique_ptr<FocusManagerDelegate> delegate);
 
   FocusManager(const FocusManager&) = delete;

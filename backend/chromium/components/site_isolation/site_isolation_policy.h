@@ -97,10 +97,6 @@ class SiteIsolationPolicy {
   static bool ShouldDisableSiteIsolationDueToMemoryThreshold(
       content::SiteIsolationMode site_isolation_mode);
 
-  // Determines whether Origin Isolation should be disabled because the device
-  // does not have the minimum required amount of memory.
-  static bool ShouldDisableOriginIsolationDueToMemoryThreshold();
-
  private:
   // Helpers for implementing PersistIsolatedOrigin().
   static void PersistUserTriggeredIsolatedOrigin(

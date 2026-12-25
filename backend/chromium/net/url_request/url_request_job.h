@@ -207,9 +207,6 @@ class NET_EXPORT URLRequestJob {
 
   // Get/Set expected content size
   int64_t expected_content_size() const { return expected_content_size_; }
-  void set_expected_content_size(const int64_t& size) {
-    expected_content_size_ = size;
-  }
 
   // Whether we have processed the response for that request yet.
   bool has_response_started() const { return has_handled_response_; }

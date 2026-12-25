@@ -455,21 +455,6 @@ scoped_refptr<AudioBuffer> AudioBuffer::CreateBitstreamBuffer(
 }
 
 // static
-scoped_refptr<AudioBuffer> AudioBuffer::CreateEmptyBuffer(
-    ChannelLayout channel_layout,
-    int channel_count,
-    int sample_rate,
-    int frame_count,
-    const base::TimeDelta timestamp) {
-  CHECK_GT(frame_count, 0);  // Otherwise looks like an EOF buffer.
-  // Since data == nullptr, format doesn't matter.
-  return base::MakeRefCounted<AudioBuffer>(
-      base::PassKey<AudioBuffer>(), kSampleFormatF32, channel_layout,
-      channel_count, sample_rate, frame_count, false, nullptr, 0, timestamp,
-      nullptr);
-}
-
-// static
 scoped_refptr<AudioBuffer> AudioBuffer::CreateFromExternalMemory(
     SampleFormat sample_format,
     ChannelLayout channel_layout,

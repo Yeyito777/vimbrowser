@@ -246,17 +246,6 @@ class COMPONENT_EXPORT(NETWORK_CPP) SimpleURLLoader {
                            file_path, max_body_size);
   }
 
-  // Same as DownloadToFile, but creates a temporary file instead of taking a
-  // FilePath.
-  void DownloadToTempFile(
-      mojom::URLLoaderFactory* url_loader_factory,
-      DownloadToFileCompleteCallback download_to_file_complete_callback,
-      int64_t max_body_size = std::numeric_limits<int64_t>::max()) {
-    DownloadToTempFileInternal(url_loader_factory,
-                               std::move(download_to_file_complete_callback),
-                               max_body_size);
-  }
-
   // SimpleURLLoader will stream the response body to
   // SimpleURLLoaderStreamConsumer on the current thread. Destroying the
   // SimpleURLLoader will cancel the request, and prevent any subsequent

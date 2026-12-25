@@ -34,7 +34,6 @@
 
 namespace gpu {
 
-class SyncPointClient;
 class SyncPointClientState;
 class SyncPointManager;
 

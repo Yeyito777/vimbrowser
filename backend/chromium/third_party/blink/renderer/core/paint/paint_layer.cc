@@ -630,12 +630,6 @@ PaintLayer::PaintingContainerType PaintLayer::GetPaintingContainerType() const {
   return PaintingContainerType::kParent;
 }
 
-PaintLayer* PaintLayer::PaintingContainer() const {
-  return GetPaintingContainerType() == PaintingContainerType::kParent
-             ? Parent()
-             : AncestorStackingContext();
-}
-
 PaintLayer* PaintLayer::AncestorStackingContext() const {
   for (PaintLayer* ancestor = Parent(); ancestor;
        ancestor = ancestor->Parent()) {

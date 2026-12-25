@@ -1208,10 +1208,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   void TexImageStaticBitmapImage(TexImageParams params,
                                  StaticBitmapImage* image,
                                  bool allow_copy_via_gpu);
-  template <typename T>
-  gfx::Rect GetTextureSourceSize(T* texture_source) {
-    return gfx::Rect(0, 0, texture_source->width(), texture_source->height());
-  }
 
   template <typename T>
   bool ValidateTexImageSubRectangle(const TexImageParams& params,

@@ -24,9 +24,6 @@ inline constexpr char kPropertyFromVK[] = "from_vk";
 // kPropertyFromVK attribute. This is non-zero if mirroring and zero if not
 // mirroring.
 inline constexpr size_t kPropertyFromVKIsMirroringIndex = 0;
-// kFromVKSize is the size of the kPropertyFromVK attribute
-// It is equal to the number of kPropertyFromVK
-inline constexpr size_t kPropertyFromVKSize = 1;
 
 }  // namespace ui
 

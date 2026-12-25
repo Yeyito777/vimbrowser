@@ -45,57 +45,12 @@ class BASE_EXPORT ProcessRequirement {
     // the application.
     Builder Identifier(std::string identifier) &&;
 
-    // The identifier in the signature must match one of the values
-    // in`identifiers`.
-    // Can be called at most once.
-    //
-    // The identifier is typically the executable name or bundle identifier of
-    // the application.
-    Builder IdentifierIsOneOf(std::vector<std::string> identifiers) &&;
-
-    // Equivalent to HasSameTeamIdentifier().HasSameCertificateType()
-    Builder SignedWithSameIdentity() &&;
-
-    // The process must be signed with a certificate that uses the same
-    // team identifier as this process.
-    // Can be called at most once.
-    //
-    // Note: It is an error to call this without also limiting the certificate
-    // type via `HasSameCertificateType`, `DeveloperIdCertificateType`, etc.
-    Builder HasSameTeamIdentifier() &&;
-
-    // The process must be signed with the same type of certificate as this
-    // process.
-    // Can be called at most once.
-    Builder HasSameCertificateType() &&;
-
     // The team identifier in the signing certificate matches `team_identifier`.
     // Can be called at most once.
     //
     // Note: It is an error to call this without also limiting the certificate
     // type via `HasSameCertificateType`, `DeveloperIdCertificateType`, etc.
     Builder TeamIdentifier(std::string team_identifier) &&;
-
-    // The certificate used during signing is an Apple Developer ID certificate.
-    // Can be called at most once.
-    Builder DeveloperIdCertificateType() &&;
-
-    // The certificate used during signing is an Apple App Store certificate.
-    // Can be called at most once.
-    Builder AppStoreCertificateType() &&;
-
-    // The certificate used during signing is an Apple Development certificate
-    // that cannot be used for distributing applications.
-    // Can be called at most once.
-    Builder DevelopmentCertificateType() &&;
-
-    // Validate only the dynamic signature of the application without
-    // comparing it to the state of the application on disk.
-    //
-    // Note that when requesting dynamic validation it is necessary to
-    // supply the application's Info.plist data when performing
-    // code signature validation using the resulting requirement.
-    Builder CheckDynamicValidityOnly() &&;
 
     // Consume the constraints and produce a ProcessRequirement.
     // Returns `std::nullopt` on error.
@@ -140,11 +95,6 @@ class BASE_EXPORT ProcessRequirement {
   // application on disk.
   bool ShouldCheckDynamicValidityOnly() const { return dynamic_validity_only_; }
 
-  static ProcessRequirement AlwaysMatchesForTesting();
-  static ProcessRequirement NeverMatchesForTesting();
-
-  void SetShouldCheckDynamicValidityOnlyForTesting();
-
   struct CSOpsSystemCallProvider {
     virtual ~CSOpsSystemCallProvider() = default;
     virtual int csops(pid_t pid,
@@ -153,12 +103,6 @@ class BASE_EXPORT ProcessRequirement {
                       size_t usersize) = 0;
     virtual bool SupportsValidationCategory() const = 0;
   };
-
-  // Use `csops_provider` function in place of using the default provider which
-  // uses the `csops` system call for retrieving code signing information.
-  // Pass `nullptr` to reset to the default provider.
-  static void SetCSOpsSystemCallProviderForTesting(
-      CSOpsSystemCallProvider* csops_provider);
 
  private:
   ProcessRequirement(std::vector<std::string> identifiers,

@@ -29,12 +29,6 @@ void ScopedVisibilityTracker::OnHidden() {
   Update(false /* in_foreground */);
 }
 
-base::TimeDelta ScopedVisibilityTracker::GetForegroundDuration() const {
-  if (currently_in_foreground_)
-    return foreground_duration_ + (tick_clock_->NowTicks() - last_time_shown_);
-  return foreground_duration_;
-}
-
 void ScopedVisibilityTracker::Update(bool in_foreground) {
   base::TimeTicks now = tick_clock_->NowTicks();
   if (currently_in_foreground_)

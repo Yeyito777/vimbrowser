@@ -34,8 +34,6 @@ class MEDIA_GPU_EXPORT CommandBufferHelper
  public:
   REQUIRE_ADOPTION_FOR_REFCOUNTED_TYPE();
 
-  using WillDestroyStubCB = base::OnceCallback<void(bool have_context)>;
-
   // TODO(sandersd): Consider adding an Initialize(stub) method so that
   // CommandBufferHelpers can be created before a stub is available.
   static scoped_refptr<CommandBufferHelper> Create(

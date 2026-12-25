@@ -41,7 +41,6 @@ class QUICHE_EXPORT HpackDecoderStringBuffer {
   bool OnEnd();
   void BufferStringIfUnbuffered();
   bool IsBuffered() const;
-  size_t BufferedLength() const;
 
   // Accessors for the completely collected string (i.e. Set or OnEnd has just
   // been called, and no reset of the state has occurred).

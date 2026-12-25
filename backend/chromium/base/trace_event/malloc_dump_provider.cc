@@ -244,14 +244,6 @@ MallocDumpProvider* MallocDumpProvider::GetInstance() {
 }
 
 #if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
-// static
-void MallocDumpProvider::SetExtremeLUDGetStatsCallback(
-    ExtremeLUDGetStatsCallback callback) {
-  DCHECK(!callback.is_null());
-  auto& extreme_lud_get_stats_callback = GetExtremeLUDGetStatsCallback();
-  DCHECK(extreme_lud_get_stats_callback.is_null());
-  extreme_lud_get_stats_callback = std::move(callback);
-}
 
 // static
 MallocDumpProvider::ExtremeLUDGetStatsCallback&

@@ -29,9 +29,6 @@ namespace ObjcEvilDoers {
 // zombies.
 bool CRASH_EXPORT ZombieEnable(bool zombieAllObjects, size_t zombieCount);
 
-// Disable zombies.
-void CRASH_EXPORT ZombieDisable();
-
 }  // namespace ObjcEvilDoers
 
 #if BUILDFLAG(IS_APPLE)

@@ -29,9 +29,6 @@ class MEDIA_EXPORT CdmModule {
  public:
   static CdmModule* GetInstance();
 
-  // Reset the CdmModule instance so that each test have it's own instance.
-  static void ResetInstanceForTesting();
-
   CdmModule(const CdmModule&) = delete;
   CdmModule& operator=(const CdmModule&) = delete;
 

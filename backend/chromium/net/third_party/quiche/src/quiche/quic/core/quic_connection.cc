@@ -2874,12 +2874,6 @@ bool QuicConnection::IsKeyUpdateAllowed() const {
          GetLargestAckedPacket() >= lowest_packet_sent_in_current_key_phase_;
 }
 
-bool QuicConnection::HaveSentPacketsInCurrentKeyPhaseButNoneAcked() const {
-  return lowest_packet_sent_in_current_key_phase_.IsInitialized() &&
-         (!GetLargestAckedPacket().IsInitialized() ||
-          GetLargestAckedPacket() < lowest_packet_sent_in_current_key_phase_);
-}
-
 QuicPacketCount QuicConnection::PotentialPeerKeyUpdateAttemptCount() const {
   return framer_.PotentialPeerKeyUpdateAttemptCount();
 }

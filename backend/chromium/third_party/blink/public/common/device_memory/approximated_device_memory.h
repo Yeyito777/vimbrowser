@@ -22,9 +22,6 @@ class ApproximatedDeviceMemory {
   // device memory.
   static float BLINK_COMMON_EXPORT GetApproximatedDeviceMemory();
 
-  // Override the value of the physical memory for testing.
-  static void BLINK_COMMON_EXPORT SetPhysicalMemoryMBForTesting(int64_t);
-
  private:
   static void CalculateAndSetApproximatedDeviceMemory();
 

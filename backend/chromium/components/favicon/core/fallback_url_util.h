@@ -14,10 +14,6 @@ class GURL;
 // string to an initial letter; figure out how to be less redundant.
 namespace favicon {
 
-// Returns a very short string (e.g., capitalized first letter in a domain's
-// name) to represent `url`.
-std::u16string GetFallbackIconText(const GURL& url);
-
 }  // namespace favicon
 
 #endif  // COMPONENTS_FAVICON_CORE_FALLBACK_URL_UTIL_H_

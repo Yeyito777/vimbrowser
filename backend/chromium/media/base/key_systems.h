@@ -74,10 +74,6 @@ class MEDIA_EXPORT KeySystems {
 MEDIA_EXPORT std::string GetKeySystemNameForUMA(const std::string& key_system,
                                                 bool with_robustness = false);
 
-// Returns an int mapping to `key_system` suitable for UKM reporting. CdmConfig
-// is not needed here because we can report CdmConfig fields in UKM directly.
-MEDIA_EXPORT int GetKeySystemIntForUKM(const std::string& key_system);
-
 }  // namespace media
 
 #endif  // MEDIA_BASE_KEY_SYSTEMS_H_

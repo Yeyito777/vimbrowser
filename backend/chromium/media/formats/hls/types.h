@@ -499,17 +499,6 @@ class MEDIA_EXPORT AudioChannels {
 
   static ParseStatus::Or<AudioChannels> Parse(ResolvedSourceString);
 
-  // Returns the max number of independent, simultaneous audio channels present
-  // in any media segment in the associated rendition.
-  DecimalInteger GetMaxChannels() const { return max_channels_; }
-
-  // Returns the list of audio coding identifiers, which are strings of
-  // characters in the set [A-Z], [0-9], '-'. This list may be empty, or may
-  // only contain "-", indicating that the audio is only channel-based.
-  const std::vector<std::string>& GetAudioCodingIdentifiers() const {
-    return audio_coding_identifiers_;
-  }
-
  private:
   AudioChannels(DecimalInteger max_channels,
                 std::vector<std::string> audio_coding_identifiers);

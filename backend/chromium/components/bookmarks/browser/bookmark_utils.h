@@ -100,37 +100,6 @@ struct BookmarkNodesSplitByAccountAndLocal final {
   std::vector<const BookmarkNode*> local_nodes;
 };
 
-// Get recently-used-folders, including permanent nodes for display split up by
-// "account" and "local" nodes. If there are no "account" bookmarks all entries
-// are returned as local nodes even if sync'd, to be displayed as a single list
-// without any headers/labels.
-//
-// In case of a mixed account and local bookmarks in the MRU nodes, this would
-// display:
-//   - Account Bookmark Heading
-//     - Most recently used custom account bookmarks
-//     - Account permanent folders if visible
-//   - Local Bookmark Heading
-//     - Most recently used custom local bookmarks
-//     - Local permanent folder if it is the most recently used folder
-//
-// If MRU nodes are only local or account, this would display:
-//   - Most recently used custom
-//   - Account/Local and syncable permanent nodes
-//
-// Note: The parent of `display_node` is pushed on top of its corresponding list
-// if it is a non-permanent folder or at the end if it is a permanent folder
-// that is not already included.
-BookmarkNodesSplitByAccountAndLocal GetMostRecentlyUsedFoldersForDisplay(
-    BookmarkModel* model,
-    const BookmarkNode* displayed_node);
-
-// Returns permanent nodes for display. Either account or local+syncable types
-// are always available, sometimes both (non-empty visible local permanent
-// nodes).
-BookmarkNodesSplitByAccountAndLocal GetPermanentNodesForDisplay(
-    const BookmarkModel* model);
-
 // Returns true if any local permanent nodes contain bookmarks.
 bool HasLocalOrSyncableBookmarks(const BookmarkModel* model);
 
@@ -142,22 +111,6 @@ void GetMostRecentlyAddedEntries(BookmarkModel* model,
 
 // Returns true if `n1` was added more recently than `n2`.
 bool MoreRecentlyAdded(const BookmarkNode* n1, const BookmarkNode* n2);
-
-// Returns the most recently used bookmarks. This does not return folders,
-// only nodes of type url. Note: If the bookmarks have the same used time, this
-// will return the more recent added bookmarks. Normally, this happens when the
-// bookmarks are never used.
-void GetMostRecentlyUsedEntries(BookmarkModel* model,
-                                size_t count,
-                                std::vector<const BookmarkNode*>* nodes);
-
-// Returns up to `max_count` bookmarks from `model` whose url or title contain
-// the text `query.word_phrase_query` and exactly match `query.url` and
-// `query.title`, for all of the preceding fields that are not NULL.
-std::vector<const BookmarkNode*> GetBookmarksMatchingProperties(
-    BookmarkModel* model,
-    const QueryFields& query,
-    size_t max_count);
 
 // Parses the provided query and returns a vector of query words.
 std::vector<std::u16string> ParseBookmarkQuery(
@@ -175,41 +128,11 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 // Register managed bookmarks preferences.
 void RegisterManagedBookmarksPrefs(PrefRegistrySimple* registry);
 
-// Deletes the bookmark folders for the given list of `ids`.
-void DeleteBookmarkFolders(BookmarkModel* model,
-                           const std::vector<int64_t>& ids,
-                           const base::Location& location);
-
-// If there are no user bookmarks for url, a bookmark is created.
-const BookmarkNode* AddIfNotBookmarked(BookmarkModel* model,
-                                       const GURL& url,
-                                       const std::u16string& title);
-
-// Removes all bookmarks for the given `url`.
-void RemoveAllBookmarks(BookmarkModel* model,
-                        const GURL& url,
-                        const base::Location& location);
-
-// Returns true if `url` has a bookmark in the `model` that can be edited
-// by the user.
-bool IsBookmarkedByUser(BookmarkModel* model, const GURL& url);
-
 // Returns the node with `id`, or NULL if there is no node with `id`.
 const BookmarkNode* GetBookmarkNodeByID(const BookmarkModel* model, int64_t id);
 
 // Returns true if `node` is a descendant of `root`.
 bool IsDescendantOf(const BookmarkNode* node, const BookmarkNode* root);
-
-// Returns true if any node in `list` is a descendant of `root`.
-bool HasDescendantsOf(
-    const std::vector<raw_ptr<const BookmarkNode, VectorExperimental>>& list,
-    const BookmarkNode* root);
-
-// Returns the parent to add new nodes to, never returns null (as long as
-// the model is loaded). If `url` is non-empty, features will have the
-// opportunity to suggest contextually relevant folders.
-const BookmarkNode* GetParentForNewNodes(BookmarkModel* model,
-                                         const GURL& url = GURL());
 
 // This pruning keeps visible, non-managed folder nodes.
 bool PruneFoldersForDisplay(const BookmarkModel* model,

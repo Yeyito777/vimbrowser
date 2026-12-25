@@ -127,8 +127,6 @@ class VIEWS_EXPORT PillHighlightPathGenerator : public HighlightPathGenerator {
   std::optional<gfx::RRectF> GetRoundRect(const gfx::RectF& rect) override;
 };
 
-void VIEWS_EXPORT InstallPillHighlightPathGenerator(View* view);
-
 // Sets a centered fixed-size circular highlight path.
 class VIEWS_EXPORT FixedSizeCircleHighlightPathGenerator
     : public HighlightPathGenerator {
@@ -146,9 +144,6 @@ class VIEWS_EXPORT FixedSizeCircleHighlightPathGenerator
  private:
   const int radius_;
 };
-
-void VIEWS_EXPORT InstallFixedSizeCircleHighlightPathGenerator(View* view,
-                                                               int radius);
 
 // Sets a rounded rectangle highlight path with optional insets.
 class VIEWS_EXPORT RoundRectHighlightPathGenerator

@@ -42,23 +42,6 @@ class OfflineContentProvider {
   struct GetVisualsOptions {
     bool get_icon;
     bool get_custom_favicon;
-    static GetVisualsOptions NoVisuals() { return GetVisualsOptions(); }
-    static GetVisualsOptions IconOnly() {
-      GetVisualsOptions options;
-      options.get_icon = true;
-      return options;
-    }
-    static GetVisualsOptions CustomFaviconOnly() {
-      GetVisualsOptions options;
-      options.get_custom_favicon = true;
-      return options;
-    }
-    static GetVisualsOptions IconAndCustomFavicon() {
-      GetVisualsOptions options;
-      options.get_icon = true;
-      options.get_custom_favicon = true;
-      return options;
-    }
   };
 
   // An observer class that should be notified of relevant changes to the

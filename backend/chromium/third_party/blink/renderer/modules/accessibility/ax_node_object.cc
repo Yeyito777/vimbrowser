@@ -5536,32 +5536,6 @@ void AXNodeObject::AddInlineTextBoxChildrenWithBlockFlowIterator() {
   }
 }
 
-void AXNodeObject::AddInlineTextBoxChildren() {
-  CHECK(GetDocument());
-  CHECK(ShouldLoadInlineTextBoxes());
-  CHECK(GetLayoutObject());
-  GetLayoutObject()->CheckIsNotDestroyed();
-  CHECK(GetLayoutObject()->IsText()) << GetLayoutObject() << " " << this;
-  CHECK(!GetLayoutObject()->NeedsLayout());
-  CHECK(AXObjectCache().GetAXMode().has_mode(ui::AXMode::kInlineTextBoxes));
-  CHECK(!AXObjectCache().GetAXMode().HasFilterFlags(
-      ui::AXMode::kFormsAndLabelsOnly))
-      << "Form controls mode should not have inline text boxes turned on.";
-  CHECK(AXObjectCache().lifecycle().StateAllowsImmediateTreeUpdates())
-      << AXObjectCache();
-
-  auto* layout_text = To<LayoutText>(GetLayoutObject());
-  for (auto* box = layout_text->FirstAbstractInlineTextBox(); box;
-       box = box->NextInlineTextBox()) {
-    AXObject* ax_box = AXObjectCache().GetOrCreate(box, this);
-    if (!ax_box) {
-      continue;
-    }
-
-    children_.push_back(ax_box);
-  }
-}
-
 void AXNodeObject::AddValidationMessageChild() {
   DCHECK(IsWebArea()) << "Validation message must be child of root";
   // First child requirement enables easy checking to see if a children changed

@@ -106,19 +106,6 @@ const char* TypeToString(unsigned char arg_type) {
   }
 }
 
-void AppendValueDebugString(const TraceArguments& args,
-                            size_t idx,
-                            std::string* out) {
-  *out += (UNSAFE_TODO(args.names()[idx]) ? UNSAFE_TODO(args.names()[idx])
-                                          : "NULL_NAME");
-  *out += "=";
-  *out += TypeToString(UNSAFE_TODO(args.types()[idx]));
-  *out += "(";
-  UNSAFE_TODO(args.values()[idx])
-      .AppendAsJSON(UNSAFE_TODO(args.types()[idx]), out);
-  *out += ")";
-}
-
 }  // namespace
 
 void StringStorage::Reset(size_t alloc_size) {

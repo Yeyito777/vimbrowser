@@ -82,13 +82,6 @@ struct WebWindowFeatures;
 class BLINK_EXPORT WebView {
  public:
   static const double kTextSizeMultiplierRatio;
-  static const double kMinTextSizeMultiplier;
-  static const double kMaxTextSizeMultiplier;
-
-  enum StyleInjectionTarget {
-    kInjectStyleInAllFrames,
-    kInjectStyleInTopFrameOnly
-  };
 
   // Initialization ------------------------------------------------------
 
@@ -406,9 +399,6 @@ class BLINK_EXPORT WebView {
   virtual int32_t HistoryForwardListCount() const = 0;
 
   // Misc -------------------------------------------------------------
-
-  // Returns the number of live WebView instances in this process.
-  static size_t GetWebViewCount();
 
   // Sets whether to allow the use of JavaScript moveTo/By() and resizeTo/By()
   // (without user activation) with Document picture-in-picture popups.

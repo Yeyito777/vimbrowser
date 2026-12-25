@@ -270,16 +270,6 @@ void LocalStorageImpl::Flush() {
     it.second->storage_area()->ScheduleImmediateCommit();
 }
 
-void LocalStorageImpl::FlushStorageKeyForTesting(
-    const blink::StorageKey& storage_key) {
-  if (connection_state_ != CONNECTION_FINISHED)
-    return;
-  const auto& it = areas_.find(storage_key);
-  if (it == areas_.end())
-    return;
-  it->second->storage_area()->ScheduleImmediateCommit();
-}
-
 base::FilePath LocalStorageImpl::GetDatabasePath() const {
   return DomStorageDatabase::GetPath(StorageType::kLocalStorage,
                                      storage_partition_directory_);
@@ -402,11 +392,6 @@ bool LocalStorageImpl::OnMemoryDump(
 
 const base::FilePath& LocalStorageImpl::GetStoragePartitionDirectory() const {
   return storage_partition_directory_;
-}
-
-void LocalStorageImpl::SetDatabaseOpenCallbackForTesting(
-    base::OnceClosure callback) {
-  RunWhenConnected(std::move(callback));
 }
 
 LocalStorageImpl::~LocalStorageImpl() {

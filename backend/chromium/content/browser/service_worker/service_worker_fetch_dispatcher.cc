@@ -776,11 +776,4 @@ void ServiceWorkerFetchDispatcher::OnFetchEventFinished(
       status != blink::mojom::ServiceWorkerEventStatus::ABORTED);
 }
 
-// static
-void ServiceWorkerFetchDispatcher::
-    ForceDisableHighPriorityFetchResponseCallbackForTesting(
-        bool force_disable) {
-  g_force_disable_high_priority_fetch_response_callback = force_disable;
-}
-
 }  // namespace content

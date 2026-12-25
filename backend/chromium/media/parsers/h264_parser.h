@@ -235,14 +235,6 @@ struct MEDIA_EXPORT H264SPS {
   std::optional<gfx::Rect> GetVisibleRect() const;
   VideoColorSpace GetColorSpace() const;
   VideoChromaSampling GetChromaSampling() const;
-
-  // Helper to compute indicated level from parsed SPS data. The value of
-  // indicated level would be included in H264LevelIDC enum representing the
-  // level as in name.
-  uint8_t GetIndicatedLevel() const;
-  // Helper to check if indicated level is lower than or equal to
-  // |target_level|.
-  bool CheckIndicatedLevelWithinTarget(uint8_t target_level) const;
 };
 
 struct MEDIA_EXPORT H264PPS {
@@ -478,12 +470,6 @@ class MEDIA_EXPORT H264Parser {
                                          off_t* start_code_size);
 
   static VideoCodecProfile ProfileIDCToVideoCodecProfile(int profile_idc);
-
-  // Parses the input stream and returns all the NALUs through |nalus|. Returns
-  // false if the stream is invalid.
-  static bool ParseNALUs(const uint8_t* stream,
-                         size_t stream_size,
-                         std::vector<H264NALU>* nalus);
 
   H264Parser();
 

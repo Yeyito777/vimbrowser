@@ -99,8 +99,6 @@ class ProtocolHandlerRegistry : public KeyedService {
   void AddObserver(Observer* observer);
   void RemoveObserver(Observer* observer);
 
-  void SetDelegateForTesting(std::unique_ptr<Delegate> delegate);
-
   // Called when the user accepts the registration of a given protocol handler.
   void OnAcceptRegisterProtocolHandler(const ProtocolHandler& handler);
 
@@ -241,12 +239,6 @@ class ProtocolHandlerRegistry : public KeyedService {
   // Registers protocol handlers from the preference.
   void RegisterProtocolHandlersFromPref(const char* pref_name,
                                         const HandlerSource source);
-
-  // Get all handlers with a timestamp in [begin,end) from |handlers|.
-  ProtocolHandlerList GetHandlersBetween(
-      const ProtocolHandlerMultiMap& handlers,
-      base::Time begin,
-      base::Time end) const;
 
   // Get all ignored handlers with a timestamp in [begin,end).
   ProtocolHandlerList GetUserIgnoredHandlers(base::Time begin,

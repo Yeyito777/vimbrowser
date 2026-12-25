@@ -50,10 +50,6 @@ class ImageFetcherParams {
     return network_traffic_annotation_tag_;
   }
 
-  void set_max_download_size(std::optional<int64_t> max_download_bytes) {
-    max_download_bytes_ = max_download_bytes;
-  }
-
   std::optional<int64_t> max_download_size() const {
     return max_download_bytes_;
   }
@@ -116,15 +112,6 @@ class ImageFetcher {
                   ImageFetcherParams params) {
     FetchImageAndData(image_url, ImageDataFetcherCallback(),
                       std::move(callback), params);
-  }
-
-  // Just fetch the image data, do not decode. This is the same as
-  // calling FetchImageAndData without an `image_callback`.
-  void FetchImageData(const GURL& image_url,
-                      ImageDataFetcherCallback callback,
-                      ImageFetcherParams params) {
-    FetchImageAndData(image_url, std::move(callback), ImageFetcherCallback(),
-                      params);
   }
 
   virtual ImageDecoder* GetImageDecoder() = 0;

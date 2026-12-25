@@ -123,8 +123,6 @@ std::unique_ptr<SchemeHostPortMatcherRule> ParseRule(
 
 }  // namespace
 
-constexpr char net::ProxyHostMatchingRules::kBypassListDelimeter[];
-
 ProxyHostMatchingRules::ProxyHostMatchingRules() = default;
 
 ProxyHostMatchingRules::ProxyHostMatchingRules(

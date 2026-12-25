@@ -223,11 +223,6 @@ uint32_t ReadLinuxProcSmapsFile(FILE* smaps_file,
 FILE* g_proc_smaps_for_testing = nullptr;
 
 // static
-void OSMetrics::SetProcSmapsForTesting(FILE* f) {
-  g_proc_smaps_for_testing = f;
-}
-
-// static
 bool OSMetrics::FillOSMemoryDump(base::ProcessHandle handle,
                                  mojom::RawOSMemDump* dump) {
   auto info = GetMemoryInfo(handle);

@@ -31,13 +31,6 @@ class MEDIA_EXPORT FrameRateEstimator {
   // Reset everything.
   void Reset();
 
-  // Return the current number of required samples.
-  int GetRequiredSamplesForTesting() const;
-
-  // Return the min / max samples that we'll require for fast / slow estimates.
-  int GetMinSamplesForTesting() const;
-  int GetMaxSamplesForTesting() const;
-
  private:
   base::MovingMinMax<base::TimeDelta> min_max_duration_;
 

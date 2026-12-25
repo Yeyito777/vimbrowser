@@ -458,7 +458,6 @@ class AutoWritableMemory : public AutoWritableMemoryBase {
   AutoWritableMemory& operator=(AutoWritableMemory&& original) = delete;
 
   T& GetProtectedData() { return protected_memory_->data_.GetReference(); }
-  T* GetProtectedDataPtr() { return protected_memory_->data_.GetPointer(); }
 
   template <typename... U>
   void emplace(U&&... args) {

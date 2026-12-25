@@ -200,18 +200,6 @@ bool CanonicalizeFileUrl(std::u16string_view spec,
       new_parsed);
 }
 
-bool FileCanonicalizePath(std::optional<std::string_view> path,
-                          CanonOutput* output,
-                          Component* out_path) {
-  return DoFileCanonicalizePath<char, unsigned char>(path, output, out_path);
-}
-
-bool FileCanonicalizePath(std::optional<std::u16string_view> path,
-                          CanonOutput* output,
-                          Component* out_path) {
-  return DoFileCanonicalizePath<char16_t, char16_t>(path, output, out_path);
-}
-
 bool ReplaceFileUrl(std::string_view base,
                     const Parsed& base_parsed,
                     const Replacements<char>& replacements,

@@ -17,18 +17,6 @@ TabLookupFromWebContents::TabLookupFromWebContents(
 WEB_CONTENTS_USER_DATA_KEY_IMPL(TabLookupFromWebContents);
 
 // static
-TabInterface* TabInterface::GetFromContents(
-    content::WebContents* web_contents) {
-  return TabLookupFromWebContents::FromWebContents(web_contents)->model();
-}
-
-// static
-const TabInterface* TabInterface::GetFromContents(
-    const content::WebContents* web_contents) {
-  return TabLookupFromWebContents::FromWebContents(web_contents)->model();
-}
-
-// static
 TabInterface* TabInterface::MaybeGetFromContents(
     content::WebContents* web_contents) {
   TabLookupFromWebContents* lookup =

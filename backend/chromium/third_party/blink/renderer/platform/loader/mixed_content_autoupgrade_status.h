@@ -7,15 +7,6 @@
 
 namespace blink {
 
-// Used to log status of autoupgraded mixed content requests, matches histogram
-// enum, DO NOT REORDER.
-enum class MixedContentAutoupgradeStatus {
-  kStarted = 0,
-  kFailed = 1,
-  kResponseReceived = 2,
-  kMaxValue = kResponseReceived,
-};
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_LOADER_MIXED_CONTENT_AUTOUPGRADE_STATUS_H_

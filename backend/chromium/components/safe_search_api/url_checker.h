@@ -63,10 +63,6 @@ class URLChecker {
   // Returns whether |callback| was run synchronously.
   bool CheckURL(const GURL& url, CheckCallback callback);
 
-  void SetCacheTimeoutForTesting(const base::TimeDelta& timeout) {
-    cache_timeout_ = timeout;
-  }
-
  private:
   struct Check;
   struct CheckResult {

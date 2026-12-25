@@ -448,8 +448,6 @@ class HTMLFastPathParser {
     return false;
   }
 
-  int NumberOfBytesParsed() const { return sizeof(Char) * pos_; }
-
   HtmlFastPathResult parse_result() const { return parse_result_; }
 
  private:

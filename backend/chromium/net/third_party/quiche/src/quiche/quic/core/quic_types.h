@@ -46,7 +46,6 @@ using QuicByteCount = uint64_t;
 using QuicPacketCount = uint64_t;
 using QuicPublicResetNonceProof = uint64_t;
 using QuicStreamOffset = uint64_t;
-using PacketTimeVector = std::vector<std::pair<QuicPacketNumber, QuicTime>>;
 
 enum : size_t { kStatelessResetTokenLength = 16 };
 using StatelessResetToken = std::array<char, kStatelessResetTokenLength>;
@@ -422,17 +421,6 @@ enum QuicPacketPublicFlags {
 
   // All bits set (bits 6 and 7 are not currently used): 00111111
   PACKET_PUBLIC_FLAGS_MAX = (1 << 6) - 1,
-};
-
-// The private flags are specified in one byte.
-enum QuicPacketPrivateFlags {
-  PACKET_PRIVATE_FLAGS_NONE = 0,
-
-  // Bit 0: Does this packet contain an entropy bit?
-  PACKET_PRIVATE_FLAGS_ENTROPY = 1 << 0,
-
-  // (bits 1-7 are not used): 00000001
-  PACKET_PRIVATE_FLAGS_MAX = (1 << 1) - 1
 };
 
 // Defines for all types of congestion control algorithms that can be used in

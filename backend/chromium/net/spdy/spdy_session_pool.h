@@ -207,9 +207,6 @@ class NET_EXPORT SpdySessionPool
 
   using AvailableSessionMap =
       std::map<SpdySessionKey, base::WeakPtr<SpdySession>>;
-  const AvailableSessionMap& available_sessions_for_testing() const {
-    return available_sessions_;
-  }
 
   // Returns true if there is an available session for `key`. Otherwise, if
   // there is a session to pool to based on IP address, returns true if

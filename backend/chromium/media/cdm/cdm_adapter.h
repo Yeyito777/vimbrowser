@@ -220,9 +220,6 @@ class MEDIA_EXPORT CdmAdapter final : public ContentDecryptionModule,
   // cdm::FileIO.
   void OnFileRead(int file_size_bytes);
 
-  // Set `frames_processed_` for testing
-  void SetFrameCountForTesting(uint64_t count) { frames_processed_ = count; }
-
   const CdmConfig cdm_config_;
 
   CreateCdmFunc create_cdm_func_;

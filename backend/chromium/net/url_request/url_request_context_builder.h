@@ -288,12 +288,6 @@ class NET_EXPORT URLRequestContextBuilder {
     network_error_logging_enabled_ = network_error_logging_enabled;
   }
 
-  template <typename T>
-  T* SetNetworkErrorLoggingServiceForTesting(std::unique_ptr<T> service) {
-    network_error_logging_service_ = std::move(service);
-    return static_cast<T*>(network_error_logging_service_.get());
-  }
-
   void set_persistent_reporting_and_nel_store(
       std::unique_ptr<PersistentReportingAndNelStore>
           persistent_reporting_and_nel_store);
@@ -322,18 +316,6 @@ class NET_EXPORT URLRequestContextBuilder {
   void SetWrapHttpNetworkLayerCallback(
       WrapHttpNetworkLayerCallback wrap_http_network_layer_callback);
 
-  // Sets a specific HttpTransactionFactory for testing purposes. This bypasses
-  // the default HttpNetworkLayer creation and the WrapHttpNetworkLayerCallback.
-  //
-  // This cannot be called if  SetWrapHttpNetworkLayerCallback() has been
-  // called.
-  template <typename T>
-  T* SetHttpTransactionFactoryForTesting(std::unique_ptr<T> factory) {
-    CHECK(!wrap_http_network_layer_callback_);
-    http_transaction_factory_for_testing_ = std::move(factory);
-    return static_cast<T*>(http_transaction_factory_for_testing_.get());
-  }
-
   // Sets a ClientSocketFactory so a test can mock out sockets. This must
   // outlive the URLRequestContext that will be built.
   void set_client_socket_factory_for_testing(
@@ -357,10 +339,6 @@ class NET_EXPORT URLRequestContextBuilder {
   // per URLRequestContextBuilder. After this is called, the Builder can be
   // safely destroyed.
   std::unique_ptr<URLRequestContext> Build();
-
-  void SuppressSettingSocketPerformanceWatcherFactoryForTesting() {
-    suppress_setting_socket_performance_watcher_factory_for_testing_ = true;
-  }
 
  protected:
   // Lets subclasses override ProxyResolutionService creation, using a

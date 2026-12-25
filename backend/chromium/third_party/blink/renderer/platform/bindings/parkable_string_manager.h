@@ -188,7 +188,6 @@ class PLATFORM_EXPORT ParkableStringManager
   // never. We want to allow strings to be dropped quickly, to reduce peak
   // memory usage, particularly as reading and decompressing strings is
   // typically very cheap.
-  constexpr static base::TimeDelta kAgingInterval = base::Seconds(2);
   constexpr static base::TimeDelta kLessAggressiveAgingInterval =
       base::Seconds(10);
 

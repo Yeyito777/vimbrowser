@@ -966,15 +966,6 @@ void VideoRendererImpl::MaybeFireEndedCallback_Locked(bool time_progressing) {
       ended_event_delay);
 }
 
-base::TimeTicks VideoRendererImpl::ConvertMediaTimestamp(
-    base::TimeDelta media_time) {
-  std::vector<base::TimeDelta> media_times(1, media_time);
-  std::vector<base::TimeTicks> wall_clock_times;
-  if (!wall_clock_time_cb_.Run(media_times, &wall_clock_times))
-    return base::TimeTicks();
-  return wall_clock_times[0];
-}
-
 base::TimeTicks VideoRendererImpl::GetCurrentMediaTimeAsWallClockTime() {
   std::vector<base::TimeTicks> current_time;
   wall_clock_time_cb_.Run(std::vector<base::TimeDelta>(), &current_time);

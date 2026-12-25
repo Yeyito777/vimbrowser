@@ -65,12 +65,6 @@ class NetErrorAutoReloader
   void OnConnectionChanged(
       net::NetworkChangeNotifier::ConnectionType type) override;
 
-  // Returns the timer used internally to schedule the next auto-reload task,
-  // or null if no auto-reload task is currently scheduled.
-  std::optional<base::OneShotTimer>& next_reload_timer_for_testing() {
-    return next_reload_timer_;
-  }
-
  private:
   friend class content::WebContentsUserData<NetErrorAutoReloader>;
 

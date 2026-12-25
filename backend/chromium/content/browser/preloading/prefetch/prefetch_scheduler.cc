@@ -114,24 +114,6 @@ void PrefetchScheduler::PushAndProgress(PrefetchContainer& prefetch_container) {
   Progress();
 }
 
-void PrefetchScheduler::PushAndProgressAsync(
-    PrefetchContainer& prefetch_container) {
-  TRACE_EVENT("loading", "PrefetchScheduler::PushAndProgressAsync",
-              prefetch_container.request().preload_pipeline_info().GetFlow(),
-              perfetto::Flow::FromPointer(this));
-
-  // Precondition: Pushing already registered one is not allowed.
-  for (auto& it : active_set_) {
-    if (it.get() == &prefetch_container) {
-      NOTREACHED();
-    }
-  }
-
-  queue_.Push(prefetch_container.GetWeakPtr());
-
-  ProgressAsync();
-}
-
 void PrefetchScheduler::RemoveAndProgressAsync(
     const PrefetchContainer& prefetch_container,
     bool should_progress) {

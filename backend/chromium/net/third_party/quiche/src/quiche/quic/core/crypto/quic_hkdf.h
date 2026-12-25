@@ -48,12 +48,8 @@ class QUICHE_EXPORT QuicHKDF {
   ~QuicHKDF();
 
   absl::string_view client_write_key() const { return client_write_key_; }
-  absl::string_view client_write_iv() const { return client_write_iv_; }
   absl::string_view server_write_key() const { return server_write_key_; }
-  absl::string_view server_write_iv() const { return server_write_iv_; }
   absl::string_view subkey_secret() const { return subkey_secret_; }
-  absl::string_view client_hp_key() const { return client_hp_key_; }
-  absl::string_view server_hp_key() const { return server_hp_key_; }
 
  private:
   std::vector<uint8_t> output_;

@@ -8,21 +8,5 @@
 namespace blink {
 namespace scheduler {
 
-// static
-const char* SchedulingLifecycleStateToString(SchedulingLifecycleState state) {
-  switch (state) {
-    case SchedulingLifecycleState::kNotThrottled:
-      return "not throttled";
-    case SchedulingLifecycleState::kHidden:
-      return "hidden";
-    case SchedulingLifecycleState::kThrottled:
-      return "throttled";
-    case SchedulingLifecycleState::kStopped:
-      return "frozen";
-    default:
-      NOTREACHED();
-  }
-}
-
 }  // namespace scheduler
 }  // namespace blink

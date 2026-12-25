@@ -39,8 +39,6 @@ class COMPONENT_EXPORT(NETWORK_CPP_WEB_PLATFORM) CSPCheckResult {
   static CSPCheckResult Blocked();
   static CSPCheckResult AllowedOnlyIfWildcardMatchesWs();
 
-  bool WouldBlockIfWildcardDoesNotMatchWs() const;
-
   bool IsAllowed() const;
 
  private:

@@ -54,11 +54,7 @@ struct HarfBuzzRunGlyphData {
     unsafe_to_break_before = static_cast<bool>(value);
   }
 
-  void SetAdvance(TextRunLayoutUnit value) { advance = value; }
   void AddAdvance(TextRunLayoutUnit value) { advance += value; }
-  void SetAdvance(float value) {
-    advance = TextRunLayoutUnit::FromFloatRound(value);
-  }
   void AddAdvance(float value) {
     advance += TextRunLayoutUnit::FromFloatRound(value);
   }

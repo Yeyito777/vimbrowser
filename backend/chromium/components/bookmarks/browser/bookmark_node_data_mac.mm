@@ -26,35 +26,6 @@ const ui::ClipboardFormatType& BookmarkNodeData::GetBookmarkFormatType() {
 
 #endif  // TOOLKIT_VIEWS
 
-// static
-bool BookmarkNodeData::ClipboardContainsBookmarks() {
-  NSPasteboard* pb =
-      ui::clipboard_util::PasteboardFromBuffer(ui::ClipboardBuffer::kCopyPaste);
-  return PasteboardContainsBookmarks(pb);
-}
-
-void BookmarkNodeData::WriteToClipboard(bool is_off_the_record) {
-  NSPasteboard* pb =
-      ui::clipboard_util::PasteboardFromBuffer(ui::ClipboardBuffer::kCopyPaste);
-  WriteBookmarksToPasteboard(pb, elements, profile_path_, is_off_the_record);
-}
-
-// static
-void BookmarkNodeData::ReadFromClipboard(
-    ui::ClipboardBuffer buffer,
-    base::OnceCallback<void(std::unique_ptr<BookmarkNodeData>)> callback) {
-  NSPasteboard* pb = ui::clipboard_util::PasteboardFromBuffer(buffer);
-  auto data = std::make_unique<BookmarkNodeData>();
-  base::FilePath file_path;
-  if (ReadBookmarksFromPasteboard(pb, &data->elements, &file_path)) {
-    data->profile_path_ = file_path;
-    std::move(callback).Run(std::move(data));
-    return;
-  }
-
-  std::move(callback).Run(nullptr);
-}
-
 #if defined(TOOLKIT_VIEWS)
 
 void BookmarkNodeData::Write(const base::FilePath& profile_path,

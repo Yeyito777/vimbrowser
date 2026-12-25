@@ -148,17 +148,10 @@ class MEDIA_EXPORT ChunkDemuxerStream : public DemuxerStream {
 
   // Allows tests to verify invocations of Append().
   using AppendObserverCB = base::RepeatingCallback<void(const BufferQueue*)>;
-  void set_append_observer_for_testing(AppendObserverCB append_observer_cb) {
-    append_observer_cb_ = std::move(append_observer_cb);
-  }
 
   // Allows tests to verify invocations of OnStartOfCodedFrameGroup().
   using GroupStartObserverCB =
       base::RepeatingCallback<void(DecodeTimestamp, base::TimeDelta)>;
-  void set_group_start_observer_for_testing(
-      GroupStartObserverCB group_start_observer_cb) {
-    group_start_observer_cb_ = std::move(group_start_observer_cb);
-  }
 
  private:
   enum State {
@@ -434,11 +427,6 @@ class MEDIA_EXPORT ChunkDemuxer : public Demuxer {
 
   void Shutdown();
 
-  // Sets the memory limit on each stream of a specific type.
-  // |memory_limit| is the maximum number of bytes each stream of type |type|
-  // is allowed to hold in its buffer.
-  void SetMemoryLimitsForTest(DemuxerStream::Type type, size_t memory_limit);
-
   // Returns the ranges representing the buffered data in the demuxer.
   // TODO(wolenetz): Remove this method once MediaSourceDelegate no longer
   // requires it for doing hack browser seeks to I-frame on Android. See
@@ -474,10 +462,6 @@ class MEDIA_EXPORT ChunkDemuxer : public Demuxer {
 
   // Returns true if any stream has seeked to a time without buffered data.
   bool IsSeekWaitingForData_Locked() const;
-
-  // Returns true if all streams can successfully call EndOfStream,
-  // false if any can not.
-  bool CanEndOfStream_Locked() const;
 
   // SourceBufferState callbacks.
   void OnSourceInitDone(const std::string& source_id,

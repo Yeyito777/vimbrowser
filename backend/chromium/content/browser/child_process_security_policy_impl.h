@@ -555,13 +555,6 @@ class CONTENT_EXPORT ChildProcessSecurityPolicyImpl
     return CreateHandle(ChildProcessId::FromUnsafeValue(child_id));
   }
 
-  // Returns true if we have seen an explicit Origin-Agent-Cluster header
-  // (either opt-in or opt-out) for this |origin| in the given |browser_context|
-  // before in any BrowsingInstance.
-  bool HasOriginEverRequestedOriginAgentClusterValue(
-      BrowserContext* browser_context,
-      const url::Origin& origin);
-
   // Adds |origin| to the opt-in-out list as having the default isolation state
   // for the BrowsingInstance specified by |isolation_context|, if we need to
   // track it and it's not already in the list.

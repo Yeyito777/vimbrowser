@@ -60,35 +60,6 @@ COMPONENT_EXPORT(UI_BASE)
 std::string GetApplicationLocale(std::string_view pref_locale,
                                  bool set_icu_locale = true);
 
-// This method returns the display name of the `locale` code in `display_locale`
-// without the country. For example, for `locale` = "en-US" and `display_locale`
-// = "en", it returns "English" in English, per "en". Chrome has different
-// strings for some languages depending on the locale. To get the display name
-// of `locale` in the UI language of Chrome, `display_locale` can be set to the
-// return value of g_browser_process->GetApplicationLocale() in the UI thread.
-// If `is_for_ui` is true, U+200F is appended so that it can be rendered
-// properly in a RTL Chrome.
-COMPONENT_EXPORT(UI_BASE)
-std::u16string GetDisplayNameForLocaleWithoutCountry(
-    std::string_view locale,
-    std::string_view display_locale,
-    bool is_for_ui,
-    bool disallow_default = false);
-
-// This method returns the display name of the locale code in |display_locale|.
-// For example, for |locale| = "en-US" and |display_locale| = "en",
-// it returns "English (United States)". To get the display name of
-// |locale| in the UI language of Chrome, |display_locale| can be
-// set to the return value of g_browser_process->GetApplicationLocale()
-// in the UI thread.
-// If |is_for_ui| is true, U+200F is appended so that it can be
-// rendered properly in a RTL Chrome.
-COMPONENT_EXPORT(UI_BASE)
-std::u16string GetDisplayNameForLocale(std::string_view locale,
-                                       std::string_view display_locale,
-                                       bool is_for_ui,
-                                       bool disallow_default = false);
-
 //
 // Mac Note: See l10n_util_mac.h for some NSString versions and other support.
 //
@@ -189,16 +160,6 @@ std::u16string GetPluralStringFUTF16(int message_id, int number);
 // Returns a vector of untranslated locale codes usable for accept-languages.
 COMPONENT_EXPORT(UI_BASE)
 void GetAcceptLanguages(std::vector<std::string>* locale_codes);
-
-// Returns true if `locale` is in a predefined `kAcceptLanguageList`.
-COMPONENT_EXPORT(UI_BASE)
-bool IsPossibleAcceptLanguage(std::string_view locale);
-
-// Filters the input vector of languages. Returns only those in the
-// `kAcceptLanguageList`.
-COMPONENT_EXPORT(UI_BASE)
-std::vector<std::string> KeepAcceptedLanguages(
-    base::span<const std::string> languages);
 
 }  // namespace l10n_util
 

@@ -573,10 +573,6 @@ inline constexpr QuicTag kServerNonceTag =
     internal::MakeStaticQuicTag("SNO\0");  // The server's nonce
 inline constexpr QuicTag kSourceAddressTokenTag =
     internal::MakeStaticQuicTag("STK\0");  // Source-address token
-inline constexpr QuicTag kCertificateTag =
-    internal::MakeStaticQuicTag("CRT\xFF");  // Certificate chain
-inline constexpr QuicTag kCertificateSCTTag = internal::MakeStaticQuicTag(
-    "CSCT");  // Signed cert timestamp (RFC6962) of leaf cert.
 
 // Max number of entries in a message.
 inline constexpr size_t kMaxEntries = 128;

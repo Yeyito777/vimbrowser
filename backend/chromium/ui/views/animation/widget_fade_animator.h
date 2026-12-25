@@ -46,8 +46,6 @@ class VIEWS_EXPORT WidgetFadeAnimator : public AnimationDelegateViews,
   // kNone).
   using FadeCompleteCallbackSignature = void(WidgetFadeAnimator*,
                                              FadeType animation_type);
-  using FadeCompleteCallback =
-      base::RepeatingCallback<FadeCompleteCallbackSignature>;
 
   // Creates a new fade animator for the specified widget. If the widget closes
   // the animator will no longer be valid and should not be used.

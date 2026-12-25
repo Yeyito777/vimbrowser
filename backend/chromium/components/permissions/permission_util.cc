@@ -229,11 +229,6 @@ bool PermissionUtil::IsLowPriorityPermissionRequest(
          request->request_type() == RequestType::kGeolocation;
 }
 
-bool PermissionUtil::DoesSupportTemporaryGrants(ContentSettingsType type) {
-  return std::ranges::contains(content_settings::GetTypesWithTemporaryGrants(),
-                               type);
-}
-
 bool PermissionUtil::DoesStoreTemporaryGrantsInHcsm(ContentSettingsType type) {
   return std::ranges::contains(
       content_settings::GetTypesWithTemporaryGrantsInHcsm(), type);

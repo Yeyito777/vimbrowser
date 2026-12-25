@@ -167,12 +167,6 @@ std::unique_ptr<BrowsingDataFilterBuilder> BrowsingDataFilterBuilder::Create(
   return std::make_unique<BrowsingDataFilterBuilderImpl>(mode, origin_mode);
 }
 
-// static
-base::RepeatingCallback<bool(const GURL&)>
-BrowsingDataFilterBuilder::BuildNoopFilter() {
-  return base::BindRepeating([](const GURL&) { return true; });
-}
-
 BrowsingDataFilterBuilderImpl::BrowsingDataFilterBuilderImpl(Mode mode)
     : mode_(mode),
       origin_mode_(BrowsingDataFilterBuilder::OriginMatchingMode::

@@ -14,21 +14,6 @@ class TimeDelta;
 
 namespace content {
 
-// Allow tests to override how long the Network Service's process handle is kept
-// alive after it goes away.
-class CONTENT_EXPORT ScopedKeepOldProcessHandlePeriodForTesting {
- public:
-  explicit ScopedKeepOldProcessHandlePeriodForTesting(base::TimeDelta duration);
-
-  // Not copyable or assignable.
-  ScopedKeepOldProcessHandlePeriodForTesting(
-      const ScopedKeepOldProcessHandlePeriodForTesting&) = delete;
-  ScopedKeepOldProcessHandlePeriodForTesting& operator=(
-      const ScopedKeepOldProcessHandlePeriodForTesting&) = delete;
-
-  ~ScopedKeepOldProcessHandlePeriodForTesting();
-};
-
 }  // namespace content
 
 #endif  // CONTENT_BROWSER_NETWORK_NETWORK_SERVICE_PROCESS_TRACKER_WIN_H_

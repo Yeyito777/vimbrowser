@@ -24,8 +24,6 @@ namespace switches {
 // letter code from ISO-639.
 const char kAcceptLang[] = "accept-lang";
 
-#if BUILDFLAG(IS_MAC)
-#endif
 
 // Allows third-party content included on a page to prompt for a HTTP basic
 // auth username/password pair.
@@ -141,8 +139,6 @@ const char kDiskCacheDir[] = "disk-cache-dir";
 // Forces the maximum disk space to be used by the disk cache, in bytes.
 const char kDiskCacheSize[] = "disk-cache-size";
 
-#if BUILDFLAG(IS_MAC)
-#endif
 
 
 
@@ -305,12 +301,6 @@ const char kSSLVersionTLSv13[] = "tls1.3";
 
 
 
-// Interval, in minutes, used for storage pressure notification throttling.
-// Useful for developers testing applications that might use non-trivial
-// amounts of disk space.
-const char kStoragePressureNotificationInterval[] =
-    "storage-pressure-notification-interval";
-
 // This flag sets the checkboxes for sharing system audio during window or
 // screen capture to on by default. It is primarily intended to be used for
 // tests.
@@ -396,11 +386,6 @@ const char kRelauncherProcess[] = "relauncher";
 // Causes the browser to launch directly in guest mode.
 const char kGuest[] = "guest";
 
-// Overrides the glic guest URL.
-const char kGlicGuestURL[] = "glic-guest-url";
-const char kGlicFreURL[] = "glic-fre-url";
-const char kGlicShortcutsLearnMoreURL[] = "glic-shortcuts-learn-more-url";
-
 // Configure preset guest URLs for manual testing. These are saved to local
 // state prefs and can be selected to override the default glic guest URL
 // through corresponding entries in chrome://flags.
@@ -412,8 +397,6 @@ const char kGlicGuestUrlPresetProd[] = "glic-guest-url-preset-prod";
 // print preview, instead of the most recently used destination.
 const char kUseSystemDefaultPrinter[] = "use-system-default-printer";
 
-#if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
-#endif
 
 #if BUILDFLAG(IS_LINUX)
 // Selects the os_crypt key storage backend (e.g. "basic").

@@ -63,10 +63,6 @@ class NET_EXPORT ProxyInfo {
     return proxy_chain().is_direct();
   }
 
-  bool is_direct_only() const {
-    return is_direct() && proxy_list_.size() == 1 && proxy_retry_info_.empty();
-  }
-
   // Return true if there is at least one proxy chain, and at least one proxy
   // server in that chain matches the given predicate.
   template <class Predicate>
@@ -80,12 +76,6 @@ class NET_EXPORT ProxyInfo {
   // Returns true if this proxy info has no proxies left to try.
   bool is_empty() const {
     return proxy_list_.IsEmpty();
-  }
-
-  // Returns true if this proxy resolution is using a direct connection due to
-  // proxy bypass rules.
-  bool did_bypass_proxy() const {
-    return did_bypass_proxy_;
   }
 
   // Returns the first valid proxy chain. is_empty() must be false to be able

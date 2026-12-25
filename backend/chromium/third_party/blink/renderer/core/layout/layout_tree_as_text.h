@@ -89,10 +89,6 @@ StringBuilder& operator<<(StringBuilder&, const gfx::Point&);
 StringBuilder& operator<<(StringBuilder&, const gfx::PointF&);
 StringBuilder& operator<<(StringBuilder&, const gfx::RectF&);
 
-CORE_EXPORT String CounterValueForElement(Element*);
-
-CORE_EXPORT String MarkerTextForListItem(Element*);
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_CORE_LAYOUT_LAYOUT_TREE_AS_TEXT_H_

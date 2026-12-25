@@ -114,7 +114,6 @@ CONTENT_EXPORT extern const char kPdfRenderer[];
 CONTENT_EXPORT extern const char kProcessPerSite[];
 CONTENT_EXPORT extern const char kProcessType[];
 CONTENT_EXPORT extern const char kPseudonymizationSaltHandle[];
-CONTENT_EXPORT extern const char kPullToRefresh[];
 CONTENT_EXPORT extern const char kRemoteDebuggingPipe[];
 CONTENT_EXPORT extern const char kRemoteDebuggingPort[];
 CONTENT_EXPORT extern const char kRemoteAllowOrigins[];

@@ -83,10 +83,6 @@ class MODULES_EXPORT NavigatorContentUtils final
 
   void Trace(Visitor*) const override;
 
-  void SetClientForTest(NavigatorContentUtilsClient* client) {
-    client_ = client;
-  }
-
  private:
   static NavigatorContentUtils& From(Navigator&, LocalFrame& frame);
 

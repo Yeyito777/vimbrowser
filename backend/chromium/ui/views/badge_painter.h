@@ -57,10 +57,6 @@ class VIEWS_EXPORT BadgePainter {
   // that are due to the fact that the rendering is different and therefore
   // tweaks to the spacing need to be made to achieve the same visual result.
 
-  // Difference in the font size (in pixels) between menu label font and
-  // badge font size.
-  static constexpr int kBadgeFontSizeAdjustment = -1;
-
   // Space between primary text and badge.
   static constexpr int kBadgeHorizontalMargin = 8;
 

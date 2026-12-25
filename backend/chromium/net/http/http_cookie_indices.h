@@ -18,14 +18,6 @@ namespace net {
 
 class HttpResponseHeaders;
 
-// Parse the Cookie-Indices response header, if present (even if the Vary header
-// is not).
-//
-// Returns an empty optional if the header was absent, not a valid structured
-// list, or contained an invalid/unrecognized item.
-NET_EXPORT std::optional<std::vector<std::string>> ParseCookieIndices(
-    const HttpResponseHeaders& headers);
-
 // Processes the Cookie-Indices value (as presented above) and the cookies
 // found in a request to produce a compact hash that can be compared later.
 // Currently this is done with SHA-256, which is a cryptographic hash function.

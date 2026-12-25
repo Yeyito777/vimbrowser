@@ -204,12 +204,6 @@ class Buffer final : public ui::GbmBuffer {
   }
 
  private:
-  static void UnmapGbmBo(void* pixels, void* context) {
-    Buffer* buffer = static_cast<Buffer*>(context);
-    gbm_bo_unmap(buffer->bo_, buffer->mmap_data_);
-    buffer->mmap_data_ = nullptr;
-  }
-
   raw_ptr<gbm_bo> bo_;
   raw_ptr<void> mmap_data_ = nullptr;
 
@@ -364,28 +358,6 @@ class Device final : public ui::GbmDevice {
 #endif
 
  private:
-  std::vector<uint64_t> GetFilteredModifiers(
-      uint32_t format,
-      uint32_t flags,
-      const std::vector<uint64_t>& modifiers) {
-    std::vector<uint64_t> filtered_modifiers = modifiers;
-
-    for (const auto& [entry_format, entry_flags, entry_modifier] :
-         modifier_blocklist_) {
-      if (entry_format == format && entry_flags == flags) {
-        std::erase(filtered_modifiers, entry_modifier);
-      }
-    }
-
-    return filtered_modifiers;
-  }
-
-  void AddModifierToBlocklist(uint32_t format,
-                              uint32_t flags,
-                              uint64_t modifier) {
-    modifier_blocklist_.push_back({format, flags, modifier});
-  }
-
   const ScopedGbmDevice device_;
   std::vector<std::tuple<uint32_t, uint32_t, uint64_t>> modifier_blocklist_;
 };

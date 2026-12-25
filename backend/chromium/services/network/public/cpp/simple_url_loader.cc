@@ -347,8 +347,6 @@ class SimpleURLLoaderImpl : public SimpleURLLoader,
   // Only used for the initial request (Not retries).
   void Start(mojom::URLLoaderFactory* url_loader_factory);
 
-  void OnReadyToStart();
-
   // Starts a request. Used for both the initial request and retries, if any.
   void StartRequest(mojom::URLLoaderFactory* url_loader_factory);
 
@@ -1712,12 +1710,6 @@ void SimpleURLLoaderImpl::Start(mojom::URLLoaderFactory* url_loader_factory) {
   }
 
   StartRequest(url_loader_factory);
-}
-
-void SimpleURLLoaderImpl::OnReadyToStart() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(url_loader_factory_remote_);
-  StartRequest(url_loader_factory_remote_.get());
 }
 
 void SimpleURLLoaderImpl::StartRequest(

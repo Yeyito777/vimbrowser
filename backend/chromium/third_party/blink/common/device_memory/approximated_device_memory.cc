@@ -70,11 +70,4 @@ void ApproximatedDeviceMemory::CalculateAndSetApproximatedDeviceMemory() {
   }
 }
 
-// static
-void ApproximatedDeviceMemory::SetPhysicalMemoryMBForTesting(
-    int64_t physical_memory_mb) {
-  physical_memory_mb_ = physical_memory_mb;
-  CalculateAndSetApproximatedDeviceMemory();
-}
-
 }  // namespace blink

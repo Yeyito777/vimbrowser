@@ -78,8 +78,6 @@ class CORE_EXPORT ImportMap final : public GarbageCollected<ImportMap> {
       const HashSet<AtomicString>& toplevel_resolved_module_set,
       ConsoleLogger&);
 
-  String ToStringForTesting() const;
-
   void Trace(Visitor*) const {}
 
  private:

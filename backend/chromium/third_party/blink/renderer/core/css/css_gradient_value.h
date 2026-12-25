@@ -113,8 +113,6 @@ class CSSGradientValue : public CSSImageGeneratorValue {
 
   size_t StopCount() const { return stops_.size(); }
 
-  bool IsRepeating() const { return repeating_; }
-
   CSSGradientType GradientType() const { return gradient_type_; }
 
   bool KnownToBeOpaque(const Document&, const ComputedStyle&) const;

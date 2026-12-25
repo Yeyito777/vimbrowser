@@ -1862,23 +1862,6 @@ void TransportClientSocketPool::Group::SetPriority(ClientSocketHandle* handle,
   NOTREACHED();
 }
 
-bool TransportClientSocketPool::Group::RequestWithHandleHasJobForTesting(
-    const ClientSocketHandle* handle) const {
-  SanityCheck();
-  if (GetConnectJobForHandle(handle))
-    return true;
-
-  // There's no corresponding ConnectJob. Verify that the handle is at least
-  // owned by a request.
-  RequestQueue::Pointer pointer = unbound_requests_.FirstMax();
-  for (size_t i = 0; i < unbound_requests_.size(); ++i) {
-    if (pointer.value()->handle() == handle)
-      return false;
-    pointer = unbound_requests_.GetNextTowardsLastMin(pointer);
-  }
-  NOTREACHED();
-}
-
 TransportClientSocketPool::Group::BoundRequest::BoundRequest()
     : pending_error(OK) {}
 

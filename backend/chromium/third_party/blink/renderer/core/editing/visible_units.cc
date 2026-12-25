@@ -360,25 +360,6 @@ static ContainerNode* NonShadowBoundaryParentNode(Node* node) {
   return parent && !parent->IsShadowRoot() ? parent : nullptr;
 }
 
-template <typename Strategy>
-static Node* ParentEditingBoundary(const PositionTemplate<Strategy>& position) {
-  Node* const anchor_node = position.AnchorNode();
-  if (!anchor_node)
-    return nullptr;
-
-  Node* document_element = anchor_node->GetDocument().documentElement();
-  if (!document_element)
-    return nullptr;
-
-  Node* boundary = position.ComputeContainerNode();
-  while (boundary != document_element &&
-         NonShadowBoundaryParentNode<Strategy>(boundary) &&
-         IsEditable(*anchor_node) == IsEditable(*Strategy::Parent(*boundary)))
-    boundary = NonShadowBoundaryParentNode<Strategy>(boundary);
-
-  return boundary;
-}
-
 // ---------
 
 template <typename Strategy>

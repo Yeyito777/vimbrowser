@@ -356,15 +356,6 @@ void WebContentsFrameTracker::ApplySubCaptureTarget(
           target, sub_capture_target_version_, std::move(callback), device_));
 }
 
-void WebContentsFrameTracker::SetWebContentsAndContextForTesting(
-    WebContents* web_contents,
-    std::unique_ptr<WebContentsFrameTracker::Context> context) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  Observe(web_contents);
-  context_ = std::move(context);
-  OnPossibleTargetChange();
-}
-
 void WebContentsFrameTracker::OnPossibleTargetChange() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (!web_contents()) {

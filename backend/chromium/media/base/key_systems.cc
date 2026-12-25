@@ -17,14 +17,6 @@ namespace {
 const char kUnknownKeySystemNameForUMA[] = "Unknown";
 const char kSoftwareSecureForUMA[] = "SoftwareSecure";
 
-
-enum KeySystemForUkm {
-  // These values reported to UKM. Do not change their ordinal values.
-  kUnknownKeySystemForUkm = 0,
-  kClearKeyKeySystemForUkm,
-  kWidevineKeySystemForUkm,
-  kPlayReadyKeySystemForUkm,
-};
 }  // namespace
 
 std::string GetKeySystemNameForUMA(const std::string& key_system,
@@ -51,21 +43,6 @@ std::string GetKeySystemNameForUMA(const std::string& key_system,
   }
 
   return kUnknownKeySystemNameForUMA;
-}
-
-// Returns an int mapping to `key_system` suitable for UKM reporting. CdmConfig
-// is not needed here because we can report CdmConfig fields in UKM directly.
-MEDIA_EXPORT int GetKeySystemIntForUKM(const std::string& key_system) {
-
-  if (key_system == kWidevineKeySystem) {
-    return KeySystemForUkm::kWidevineKeySystemForUkm;
-  }
-
-  if (key_system == kClearKeyKeySystem) {
-    return KeySystemForUkm::kClearKeyKeySystemForUkm;
-  }
-
-  return KeySystemForUkm::kUnknownKeySystemForUkm;
 }
 
 }  // namespace media

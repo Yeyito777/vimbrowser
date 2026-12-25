@@ -87,8 +87,6 @@ class NET_EXPORT NSSCertDatabase {
   using ListCertsCallback =
       base::OnceCallback<void(ScopedCERTCertificateList certs)>;
 
-  using DeleteCertCallback = base::OnceCallback<void(bool)>;
-
   // Creates a NSSCertDatabase that will store public information (such as
   // certificates and trust records) in |public_slot|, and private information
   // (such as keys) in |private_slot|.
@@ -121,10 +119,6 @@ class NET_EXPORT NSSCertDatabase {
   // Get the default slot for public key data.
   crypto::ScopedPK11Slot GetPublicSlot() const;
 
-  // Get the default slot for private key or mixed private/public key data.
-  // Can return NULL.
-  crypto::ScopedPK11Slot GetPrivateSlot() const;
-
   // Get all modules.
   // If |need_rw| is true, only writable modules will be returned.
   virtual void ListModules(std::vector<crypto::ScopedPK11Slot>* modules,
@@ -135,26 +129,6 @@ class NET_EXPORT NSSCertDatabase {
   virtual bool SetCertTrust(CERTCertificate* cert,
                             CertType type,
                             TrustBits trust_bits);
-
-  // Import certificates and private keys from PKCS #12 blob into the module.
-  // If |is_extractable| is false, mark the private key as being unextractable
-  // from the module.
-  // Returns OK or a network error code such as ERR_PKCS12_IMPORT_BAD_PASSWORD
-  // or ERR_PKCS12_IMPORT_ERROR. |imported_certs|, if non-NULL, returns a list
-  // of certs that were imported.
-  int ImportFromPKCS12(PK11SlotInfo* slot_info,
-                       const std::string& data,
-                       const std::u16string& password,
-                       bool is_extractable,
-                       ScopedCERTCertificateList* imported_certs);
-
-  // Export the given certificates and private keys into a PKCS #12 blob,
-  // storing into |output|.
-  // Returns the number of certificates successfully exported. NSS has to be
-  // initialized before the method is called.
-  static int ExportToPKCS12(const ScopedCERTCertificateList& certs,
-                            const std::u16string& password,
-                            std::string* output);
 
   // Uses similar logic to nsNSSCertificateDB::handleCACertDownload to find the
   // root.  Assumes the list is an ordered hierarchy with the root being either
@@ -194,20 +168,6 @@ class NET_EXPORT NSSCertDatabase {
                         TrustBits trust_bits,
                         ImportCertFailureList* not_imported);
 
-  // Get trust bits for certificate.
-  TrustBits GetCertTrust(const CERTCertificate* cert, CertType type) const;
-
-  // Delete certificate and associated private key (if one exists).
-  // |cert| is still valid when this function returns. Returns true on
-  // success.
-  bool DeleteCertAndKey(CERTCertificate* cert);
-
-  // Like DeleteCertAndKey but does not block by running the removal on a worker
-  // thread. This must be called on IO thread and it will run |callback| on IO
-  // thread. Never calls |callback| synchronously.
-  void DeleteCertAndKeyAsync(ScopedCERTCertificate cert,
-                             DeleteCertCallback callback);
-
   // Check whether cert is stored in a readonly slot.
   // TODO(mattm): this is ill-defined if the cert exists on both readonly and
   // non-readonly slots.
@@ -242,25 +202,6 @@ class NET_EXPORT NSSCertDatabase {
   void NotifyObserversClientCertStoreChanged();
 
  private:
-  enum class DeleteCertAndKeyResult {
-    ERROR,
-    OK_FOUND_KEY,
-    OK_NO_KEY,
-  };
-  // Notifies observers of the removal of a cert and calls |callback| with
-  // |success| as argument.
-  void NotifyCertRemovalAndCallBack(DeleteCertCallback callback,
-                                    DeleteCertAndKeyResult result);
-
-  // Certificate removal implementation used by |DeleteCertAndKey*|. Static so
-  // it may safely be used on the worker thread.
-  static DeleteCertAndKeyResult DeleteCertAndKeyImpl(CERTCertificate* cert);
-  // Like above, but taking a ScopedCERTCertificate. This is a workaround for
-  // base::Bind not having a way to own a unique_ptr but pass it to the
-  // function as a raw pointer.
-  static DeleteCertAndKeyResult DeleteCertAndKeyImplScoped(
-      ScopedCERTCertificate cert);
-
   crypto::ScopedPK11Slot public_slot_;
   crypto::ScopedPK11Slot private_slot_;
 

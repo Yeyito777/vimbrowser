@@ -42,35 +42,12 @@ enum WebAXExpanded {
   kWebAXExpandedExpanded
 };
 
-// Grabbed State.
-// These values must match blink::AccessibilityGrabbedState values.
-enum WebAXGrabbedState {
-  kWebAXGrabbedStateUndefined = 0,
-  kWebAXGrabbedStateFalse,
-  kWebAXGrabbedStateTrue
-};
-
-// Selected State.
-// These values must match blink::AccessibilitySelectedState values.
-enum WebAXSelectedState {
-  kWebAXSelectedStateUndefined = 0,
-  kWebAXSelectedStateFalse,
-  kWebAXSelectedStateTrue
-};
-
 // These values must match blink::AccessibilityOrientation values.
 // Enforced in AssertMatchingEnums.cpp.
 enum WebAXOrientation {
   kWebAXOrientationUndefined = 0,
   kWebAXOrientationVertical,
   kWebAXOrientationHorizontal,
-};
-
-// State of a form control or editors
-enum WebAXRestriction {
-  kWebAXRestrictionNone = 0,  // Enabled control or other object not disabled
-  kWebAXRestrictionReadOnly,
-  kWebAXRestrictionDisabled,
 };
 
 //

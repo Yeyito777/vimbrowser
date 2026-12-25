@@ -19,9 +19,6 @@
 namespace quic {
 
 // Simple time constants.
-inline constexpr uint64_t kNumSecondsPerMinute = 60;
-inline constexpr uint64_t kNumSecondsPerHour = kNumSecondsPerMinute * 60;
-inline constexpr uint64_t kNumSecondsPerWeek = kNumSecondsPerHour * 24 * 7;
 inline constexpr uint64_t kNumMillisPerSecond = 1000;
 inline constexpr uint64_t kNumMicrosPerMilli = 1000;
 inline constexpr uint64_t kNumMicrosPerSecond =
@@ -37,10 +34,6 @@ inline constexpr QuicByteCount kDefaultMaxPacketSize = 1250;
 // connections to still have 1200 bytes of UDP MTU, even if we apply two nested
 // levels of connect-udp proxying, as we do for IP Protection.
 inline constexpr QuicByteCount kDefaultMaxPacketSizeForTunnels = 1350;
-// Default initial maximum size in bytes of a QUIC packet for servers.
-inline constexpr QuicByteCount kDefaultServerMaxPacketSize = 1000;
-// Maximum transmission unit on Ethernet.
-inline constexpr QuicByteCount kEthernetMTU = 1500;
 // The maximum packet size of any QUIC packet over IPv6, based on ethernet's max
 // size, minus the IP and UDP headers. IPv6 has a 40 byte header, UDP adds an
 // additional 8 bytes.  This is a total overhead of 48 bytes.  Ethernet's
@@ -72,12 +65,6 @@ inline constexpr QuicByteCount kMinPacketSizeForVersionNegotiation = 1200;
 // We match SPDY's use of 32 (since we'd compete with SPDY).
 inline constexpr QuicPacketCount kInitialCongestionWindow = 32;
 
-// Do not allow initial congestion window to be greater than 200 packets.
-inline constexpr QuicPacketCount kMaxInitialCongestionWindow = 200;
-
-// Do not allow initial congestion window to be smaller than 10 packets.
-inline constexpr QuicPacketCount kMinInitialCongestionWindow = 10;
-
 // Minimum size of initial flow control window, for both stream and session.
 // This is only enforced when true is false.
 inline constexpr QuicByteCount kMinimumFlowControlSendWindow =
@@ -91,10 +78,6 @@ inline constexpr QuicByteCount kStreamReceiveWindowLimit =
     16 * 1024 * 1024;  // 16 MB
 inline constexpr QuicByteCount kSessionReceiveWindowLimit =
     24 * 1024 * 1024;  // 24 MB
-
-// Minimum size of the CWND, in packets, when doing bandwidth resumption.
-inline constexpr QuicPacketCount kMinCongestionWindowForBandwidthResumption =
-    10;
 
 // Default size of the socket receive buffer in bytes.
 inline constexpr QuicByteCount kDefaultSocketReceiveBuffer = 1024 * 1024;
@@ -113,8 +96,6 @@ inline constexpr uint32_t kMaxInitialRoundTripTimeUs = kNumMicrosPerSecond;
 // Maximum number of open streams per connection.
 inline constexpr size_t kDefaultMaxStreamsPerConnection = 100;
 
-// Number of bytes reserved for public flags in the packet header.
-inline constexpr size_t kPublicFlagsSize = 1;
 // Number of bytes reserved for version number in the packet header.
 inline constexpr size_t kQuicVersionSize = 4;
 
@@ -143,10 +124,6 @@ QUICHE_EXPORT int64_t GetDefaultDelayedAckTimeMs();
 // should be equal to the default value of --quic_default_delayed_ack_time_ms.
 inline constexpr int64_t kDefaultPeerDelayedAckTimeMs = 25;
 
-// Default minimum delayed ack time, in ms (used only for sender control of ack
-// frequency).
-inline constexpr uint32_t kDefaultMinAckDelayTimeMs = 5;
-
 // Default shift of the ACK delay in the IETF QUIC ACK frame.
 inline constexpr uint32_t kDefaultAckDelayExponent = 3;
 
@@ -167,24 +144,6 @@ inline constexpr size_t kDefaultMaxUndecryptablePackets = 10;
 // Default ping timeout.
 inline constexpr int64_t kPingTimeoutSecs = 15;  // 15 secs.
 
-// Minimum number of RTTs between Server Config Updates (SCUP) sent to client.
-inline constexpr int kMinIntervalBetweenServerConfigUpdatesRTTs = 10;
-
-// Minimum time between Server Config Updates (SCUP) sent to client.
-inline constexpr int kMinIntervalBetweenServerConfigUpdatesMs = 1000;
-
-// Minimum number of packets between Server Config Updates (SCUP).
-inline constexpr int kMinPacketsBetweenServerConfigUpdates = 100;
-
-// The number of open streams that a server will accept is set to be slightly
-// larger than the negotiated limit. Immediately closing the connection if the
-// client opens slightly too many streams is not ideal: the client may have sent
-// a FIN that was lost, and simultaneously opened a new stream. The number of
-// streams a server accepts is a fixed increment over the negotiated limit, or a
-// percentage increase, whichever is larger.
-inline constexpr float kMaxStreamsMultiplier = 1.1f;
-inline constexpr int kMaxStreamsMinimumIncrement = 10;
-
 // Available streams are ones with IDs less than the highest stream that has
 // been opened which have neither been opened or reset. The limit on the number
 // of available streams is 10 times the limit on the number of open streams.
@@ -202,25 +161,6 @@ inline constexpr int kPtoRttvarMultiplier = 2;
 // support a higher or lower value.
 inline constexpr const int64_t kMinRetransmissionTimeMs = 200;
 
-// We define an unsigned 16-bit floating point value, inspired by IEEE floats
-// (http://en.wikipedia.org/wiki/Half_precision_floating-point_format),
-// with 5-bit exponent (bias 1), 11-bit mantissa (effective 12 with hidden
-// bit) and denormals, but without signs, transfinites or fractions. Wire format
-// 16 bits (little-endian byte order) are split into exponent (high 5) and
-// mantissa (low 11) and decoded as:
-//   uint64_t value;
-//   if (exponent == 0) value = mantissa;
-//   else value = (mantissa | 1 << 11) << (exponent - 1)
-inline constexpr int kUFloat16ExponentBits = 5;
-inline constexpr int kUFloat16MaxExponent =
-    (1 << kUFloat16ExponentBits) - 2;                                     // 30
-inline constexpr int kUFloat16MantissaBits = 16 - kUFloat16ExponentBits;  // 11
-inline constexpr int kUFloat16MantissaEffectiveBits =
-    kUFloat16MantissaBits + 1;                 // 12
-inline constexpr uint64_t kUFloat16MaxValue =  // 0x3FFC0000000
-    ((UINT64_C(1) << kUFloat16MantissaEffectiveBits) - 1)
-    << kUFloat16MaxExponent;
-
 // The largest gap in packets we'll accept without closing the connection.
 // This will likely have to be tuned.
 inline constexpr QuicPacketCount kMaxPacketGap = 5000;
@@ -229,22 +169,11 @@ inline constexpr QuicPacketCount kMaxPacketGap = 5000;
 // QuicPeerIssuedConnetionIdManager can maintain.
 inline constexpr size_t kMaxNumConnectionIdSequenceNumberIntervals = 20;
 
-// The maximum number of random padding bytes to add.
-inline constexpr QuicByteCount kMaxNumRandomPaddingBytes = 256;
-
-// The size of stream send buffer data slice size in bytes. A data slice is
-// piece of stream data stored in contiguous memory, and a stream frame can
-// contain data from multiple data slices.
-inline constexpr QuicByteCount kQuicStreamSendBufferSliceSize = 4 * 1024;
-
 // Used to represent an invalid or no control frame id.
 inline constexpr QuicControlFrameId kInvalidControlFrameId = 0;
 
 // The max length a stream can have.
 inline constexpr QuicByteCount kMaxStreamLength = (UINT64_C(1) << 62) - 1;
-
-// The max value that can be encoded using IETF Var Ints.
-inline constexpr uint64_t kMaxIetfVarInt = UINT64_C(0x3fffffffffffffff);
 
 // The maximum stream id value that is supported - (2^32)-1
 inline constexpr QuicStreamId kMaxQuicStreamId = 0xffffffff;
@@ -257,9 +186,6 @@ inline constexpr size_t kPacketHeaderTypeSize = 1;
 
 // Number of bytes reserved for connection ID length.
 inline constexpr size_t kConnectionIdLengthSize = 1;
-
-// Minimum length of random bytes in IETF stateless reset packet.
-inline constexpr size_t kMinRandomBytesLengthInStatelessReset = 24;
 
 // Maximum length allowed for the token in a NEW_TOKEN frame.
 inline constexpr size_t kMaxNewTokenTokenLength = 0xffff;
@@ -277,9 +203,6 @@ inline constexpr QuicPacketCount kDefaultPacketReorderingThreshold = 3;
 // packet is lost due to early retransmission by time based loss detection.
 inline constexpr int kDefaultLossDelayShift = 2;
 
-// Default fraction (1/8) of an RTT when doing IETF loss detection.
-inline constexpr int kDefaultIetfLossDelayShift = 3;
-
 // Maximum number of retransmittable packets received before sending an ack.
 inline constexpr QuicPacketCount kDefaultRetransmittablePacketsBeforeAck = 2;
 // Wait for up to 10 retransmittable packets before sending an ack.
@@ -288,8 +211,6 @@ inline constexpr QuicPacketCount kMaxRetransmittablePacketsBeforeAck = 10;
 // This intends to avoid the beginning of slow start, when CWNDs may be
 // rapidly increasing.
 inline constexpr QuicPacketCount kMinReceivedBeforeAckDecimation = 100;
-// Ask peer to use one quarter RTT delay when doing ack decimation.
-inline constexpr float kPeerAckDecimationDelay = 0.25;
 // Maximum number of consecutive sent nonretransmittable packets.
 inline constexpr QuicPacketCount kMaxConsecutiveNonRetransmittablePackets = 19;
 
@@ -297,26 +218,12 @@ inline constexpr QuicPacketCount kMaxConsecutiveNonRetransmittablePackets = 19;
 inline constexpr QuicTime::Delta kAlarmGranularity =
     QuicTime::Delta::FromMilliseconds(1);
 
-// Maximum number of unretired connection IDs a connection can have.
-inline constexpr size_t kMaxNumConnectonIdsInUse = 10u;
-
 // Packet number of first sending packet of a connection. Please note, this
 // cannot be used as first received packet because peer can choose its starting
 // packet number.
 QUICHE_EXPORT QuicPacketNumber FirstSendingPacketNumber();
 
-// Used by clients to tell if a public reset is sent from a Google frontend.
-QUICHE_EXPORT extern const char* const kEPIDGoogleFrontEnd;
-QUICHE_EXPORT extern const char* const kEPIDGoogleFrontEnd0;
-
 inline constexpr uint64_t kHttpDatagramStreamIdDivisor = 4;
-
-inline constexpr QuicTime::Delta kDefaultMultiPortProbingInterval =
-    QuicTime::Delta::FromSeconds(3);
-
-inline constexpr size_t kMaxNumMultiPortPaths = 5;
-
-inline constexpr size_t kMaxDuplicatedPacketsSentToServerPreferredAddress = 5;
 
 // Explicit Congestion Notification is the last two bits of the TOS byte.
 constexpr uint8_t kEcnMask = 0x03;

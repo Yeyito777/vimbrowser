@@ -75,14 +75,6 @@ class CallbackBinder : public InterfaceBinder<BinderArgs...> {
     callback.Run(std::move(receiver), args...);
   }
 
-  static void RunBindReceiverCallback(
-      const base::RepeatingCallback<void(mojo::PendingReceiver<Interface>,
-                                         BinderArgs...)>& callback,
-      mojo::PendingReceiver<Interface> receiver,
-      BinderArgs... args) {
-    callback.Run(std::move(receiver), args...);
-  }
-
   const BindCallback callback_;
   scoped_refptr<base::SequencedTaskRunner> task_runner_;
 };

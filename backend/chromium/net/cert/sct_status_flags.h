@@ -40,10 +40,6 @@ enum SCTVerifyStatus : uint32_t {
   SCT_STATUS_MAX = SCT_STATUS_INVALID_TIMESTAMP,
 };
 
-// Returns true if |status| denotes a valid value in SCTVerifyStatus, which
-// is all current values in the enum except SCT_STATUS_NONE.
-NET_EXPORT bool IsValidSCTStatus(uint32_t status);
-
 }  // namespace net::ct
 
 #endif  // NET_CERT_SCT_STATUS_FLAGS_H_

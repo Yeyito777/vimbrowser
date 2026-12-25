@@ -416,29 +416,4 @@ OSStatus AudioDeviceListenerMac::RemovePropertyListener(
                                            inClientData);
 }
 
-std::vector<void*> AudioDeviceListenerMac::GetPropertyListenersForTesting()
-    const {
-  std::vector<void*> listeners;
-  if (default_output_listener_)
-    listeners.push_back(default_output_listener_.get());
-  if (default_input_listener_)
-    listeners.push_back(default_input_listener_.get());
-  if (addition_removal_listener_)
-    listeners.push_back(addition_removal_listener_.get());
-  for (const auto& listener_pair : source_listeners_)
-    listeners.push_back(listener_pair.second.get());
-  for (const auto& listener_pair : output_sample_rate_listeners_)
-    listeners.push_back(listener_pair.second.get());
-  return listeners;
-}
-
-// static
-OSStatus AudioDeviceListenerMac::SimulateEventForTesting(
-    AudioObjectID object,
-    UInt32 num_addresses,
-    const AudioObjectPropertyAddress addresses[],
-    void* context) {
-  return PropertyListener::OnEvent(object, num_addresses, addresses, context);
-}
-
 }  // namespace media

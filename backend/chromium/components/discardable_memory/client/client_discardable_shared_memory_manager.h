@@ -76,10 +76,6 @@ class DISCARDABLE_MEMORY_EXPORT ClientDiscardableSharedMemoryManager
   void OnForegrounded();
   void OnBackgrounded();
 
-  void SetBytesAllocatedLimitForTesting(size_t limit) {
-    bytes_allocated_limit_for_testing_ = limit;
-  }
-
   // base::MemoryPressureListener
   void OnMemoryPressure(base::MemoryPressureLevel level) override;
 

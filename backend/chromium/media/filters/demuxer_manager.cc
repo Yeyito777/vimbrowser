@@ -198,10 +198,6 @@ void DemuxerManager::RespondToDemuxerMemoryUsageReport(
   }
 }
 
-void DemuxerManager::DisableDemuxerCanChangeType() {
-  demuxer_->DisableCanChangeType();
-}
-
 PipelineStatus DemuxerManager::CreateDemuxer(
     bool load_media_source,
     DataSource::Preload preload,
@@ -264,10 +260,6 @@ PipelineStatus DemuxerManager::CreateDemuxer(
       .Run(demuxer_.get(), suspended_mode, IsStreaming(), is_static);
 }
 
-DataSource* DemuxerManager::GetDataSourceForTesting() const {
-  return data_source_.get();
-}
-
 void DemuxerManager::SetDataSource(std::unique_ptr<DataSource> data_source) {
   data_source_ = std::move(data_source);
   data_source_info_ = data_source_.get();
@@ -314,10 +306,6 @@ bool DemuxerManager::WouldTaintOrigin() const {
 
 bool DemuxerManager::HasDataSource() const {
   return data_source_ != nullptr;
-}
-
-bool DemuxerManager::HasDemuxer() const {
-  return !!demuxer_;
 }
 
 std::optional<GURL> DemuxerManager::GetDataSourceUrlAfterRedirects() const {

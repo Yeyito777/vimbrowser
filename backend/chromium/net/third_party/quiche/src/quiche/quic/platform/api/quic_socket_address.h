@@ -11,7 +11,6 @@
 namespace quic {
 
 using QuicSocketAddress = ::quiche::QuicheSocketAddress;
-using QuicSocketAddressHash = ::quiche::QuicheSocketAddressHash;
 
 }  // namespace quic
 

@@ -767,11 +767,6 @@ void CertNetFetcherURLLoader::SetURLLoaderFactoryAndReconnector(
       std::move(factory), std::move(bind_new_url_loader_factory_cb));
 }
 
-// static
-base::TimeDelta CertNetFetcherURLLoader::GetDefaultTimeoutForTesting() {
-  return GetTimeout(CertNetFetcher::DEFAULT);
-}
-
 void CertNetFetcherURLLoader::DisconnectURLLoaderFactoryForTesting() {
   impl_->DisconnectURLLoaderFactoryForTesting();
 }

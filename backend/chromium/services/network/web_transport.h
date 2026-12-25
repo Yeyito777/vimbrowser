@@ -98,8 +98,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) WebTransport final
   void OnCanCreateNewOutgoingUnidirectionalStream() override;
   void OnDatagramProcessed(std::optional<quic::DatagramStatus> status) override;
 
-  bool torn_down() const { return torn_down_; }
-
  private:
   void TearDown();
   void Dispose();

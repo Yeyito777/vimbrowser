@@ -46,28 +46,6 @@ base::TimeDelta AudioTimestampHelper::GetFrameDuration(int frame_count) const {
   return end_timestamp - current_timestamp;
 }
 
-int64_t AudioTimestampHelper::GetFramesToTarget(base::TimeDelta target) const {
-  CHECK(base_timestamp_);
-  CHECK(target >= *base_timestamp_);
-
-  int64_t delta_in_us = (target - GetTimestamp()).InMicroseconds();
-  if (delta_in_us == 0)
-    return 0;
-
-  // Compute a timestamp relative to |base_timestamp_| since timestamps
-  // created from |frame_count_| are computed relative to this base.
-  // This ensures that the time to frame computation here is the proper inverse
-  // of the frame to time computation in ComputeTimestamp().
-  base::TimeDelta delta_from_base = target - *base_timestamp_;
-
-  // Compute frame count for the time delta. This computation rounds to
-  // the nearest whole number of frames.
-  double threshold = microseconds_per_frame_ / 2;
-  int64_t target_frame_count =
-      (delta_from_base.InMicroseconds() + threshold) / microseconds_per_frame_;
-  return target_frame_count - frame_count_;
-}
-
 void AudioTimestampHelper::Reset() {
   base_timestamp_.reset();
   frame_count_ = 0;

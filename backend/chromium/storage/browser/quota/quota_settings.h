@@ -82,13 +82,6 @@ void GetNominalDynamicSettings(const base::FilePath& partition_path,
                                QuotaDeviceInfoHelper* deviceInfoHelper,
                                OptionalQuotaSettingsCallback callback);
 
-// Returns settings that provide given `per_storage_key_quota` and a total
-// poolsize of five times that.
-inline QuotaSettings GetHardCodedSettings(int64_t per_storage_key_quota) {
-  return QuotaSettings(per_storage_key_quota * 5, per_storage_key_quota,
-                       per_storage_key_quota, per_storage_key_quota);
-}
-
 // Returns object that can fetch actual total disk space; instance lives
 // as long as the process is a live.
 COMPONENT_EXPORT(STORAGE_BROWSER)

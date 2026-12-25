@@ -70,9 +70,6 @@ enum : QuicByteCount {
 // SETTINGS_QPACK_BLOCKED_STREAMS.
 enum : uint64_t { kDefaultMaximumBlockedStreams = 100 };
 
-ABSL_CONST_INIT QUICHE_EXPORT extern const absl::string_view
-    kUserAgentHeaderName;
-
 }  // namespace quic
 
 #endif  // QUICHE_QUIC_CORE_HTTP_HTTP_CONSTANTS_H_

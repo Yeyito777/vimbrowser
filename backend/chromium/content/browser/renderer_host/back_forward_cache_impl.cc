@@ -1017,14 +1017,6 @@ BackForwardCacheImpl::GetOrEvictEntry(int navigation_entry_id) {
   return (*matching_entry).get();
 }
 
-bool BackForwardCacheImpl::IsForwardEntry(const std::unique_ptr<Entry>& entry,
-                                          NavigationControllerImpl& controller,
-                                          int current_nav_entry_index) {
-  int entry_index = controller.GetEntryIndexWithUniqueID(
-      entry->render_frame_host()->nav_entry_id());
-  return entry_index != -1 && entry_index > current_nav_entry_index;
-}
-
 void BackForwardCacheImpl::OnMemoryPressure(
     base::MemoryPressureLevel memory_pressure_level) {
   if (memory_pressure_level == base::MEMORY_PRESSURE_LEVEL_NONE) {

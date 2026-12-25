@@ -166,10 +166,6 @@ class CONTENT_EXPORT BrowsingDataFilterBuilder {
   virtual base::RepeatingCallback<bool(const std::string& site)>
   BuildPluginFilter() = 0;
 
-  // A convenience method to produce an empty preserve list, a filter that
-  // matches everything.
-  static base::RepeatingCallback<bool(const GURL&)> BuildNoopFilter();
-
   // The mode of the filter.
   virtual Mode GetMode() = 0;
 

@@ -326,9 +326,6 @@ class CORE_EXPORT DisplayLockContext final
   // Set which reasons activate, as a mask of DisplayLockActivationReason enums.
   void UpdateActivationMask(uint16_t activatable_mask);
 
-  // Clear the activated flag.
-  void ResetActivation();
-
   // Returns true if activatable display locks are being currently forced.
   bool ActivatableDisplayLocksForced() const;
 

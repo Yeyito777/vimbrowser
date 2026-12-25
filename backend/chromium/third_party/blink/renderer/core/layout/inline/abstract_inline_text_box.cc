@@ -219,16 +219,6 @@ bool AbstractInlineTextBox::NeedsTrailingSpace() const {
   return mapping_unit.GetLayoutObject() == layout_object;
 }
 
-AbstractInlineTextBox* AbstractInlineTextBox::NextInlineTextBox() const {
-  InlineCursor next = GetCursor();
-  if (!next)
-    return nullptr;
-  next.MoveToNextForSameLayoutObject();
-  if (!next)
-    return nullptr;
-  return GetOrCreate(next);
-}
-
 PhysicalRect AbstractInlineTextBox::LocalBounds() const {
   if (const InlineCursor& cursor = GetCursor()) {
     return cursor.Current().RectInContainerFragment();

@@ -49,14 +49,6 @@ bool Verify(crypto::hash::HashKind kind,
   return crypto::SecureMemEqual(computed, hmac);
 }
 
-std::array<uint8_t, crypto::hash::kSha1Size> SignSha1(
-    base::span<const uint8_t> key,
-    base::span<const uint8_t> data) {
-  std::array<uint8_t, crypto::hash::kSha1Size> result;
-  Sign(crypto::hash::HashKind::kSha1, key, data, result);
-  return result;
-}
-
 std::array<uint8_t, crypto::hash::kSha256Size> SignSha256(
     base::span<const uint8_t> key,
     base::span<const uint8_t> data) {
@@ -65,30 +57,10 @@ std::array<uint8_t, crypto::hash::kSha256Size> SignSha256(
   return result;
 }
 
-std::array<uint8_t, crypto::hash::kSha512Size> SignSha512(
-    base::span<const uint8_t> key,
-    base::span<const uint8_t> data) {
-  std::array<uint8_t, crypto::hash::kSha512Size> result;
-  Sign(crypto::hash::HashKind::kSha512, key, data, result);
-  return result;
-}
-
-bool VerifySha1(base::span<const uint8_t> key,
-                base::span<const uint8_t> data,
-                base::span<const uint8_t, 20> hmac) {
-  return Verify(crypto::hash::HashKind::kSha1, key, data, hmac);
-}
-
 bool VerifySha256(base::span<const uint8_t> key,
                   base::span<const uint8_t> data,
                   base::span<const uint8_t, 32> hmac) {
   return Verify(crypto::hash::HashKind::kSha256, key, data, hmac);
-}
-
-bool VerifySha512(base::span<const uint8_t> key,
-                  base::span<const uint8_t> data,
-                  base::span<const uint8_t, 64> hmac) {
-  return Verify(crypto::hash::HashKind::kSha512, key, data, hmac);
 }
 
 HmacSigner::HmacSigner(crypto::hash::HashKind kind,

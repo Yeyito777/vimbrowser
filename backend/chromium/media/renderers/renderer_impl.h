@@ -67,13 +67,6 @@ class MEDIA_EXPORT RendererImpl final : public Renderer {
   void OnSelectedVideoTrackChanged(DemuxerStream* selected_track,
                                    base::OnceClosure change_completed_cb) final;
 
-  // Helper functions for testing purposes. Must be called before Initialize().
-  void DisableUnderflowForTesting();
-  void EnableClocklessVideoPlaybackForTesting();
-  void set_time_source_for_testing(TimeSource* time_source) {
-    time_source_ = time_source;
-  }
-
  private:
   class RendererClientInternal;
 

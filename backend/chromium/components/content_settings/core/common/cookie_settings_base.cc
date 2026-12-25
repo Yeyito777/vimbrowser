@@ -189,17 +189,6 @@ bool CookieSettingsBase::ShouldDeleteCookieOnExit(
   return setting == CONTENT_SETTING_SESSION_ONLY || matches_session_only_rule;
 }
 
-ContentSetting CookieSettingsBase::GetCookieSetting(
-    const GURL& url,
-    const net::SiteForCookies& site_for_cookies,
-    const GURL& first_party_url,
-    net::CookieSettingOverrides overrides,
-    content_settings::SettingInfo* info) const {
-  return GetCookieSettingInternal(url, site_for_cookies, first_party_url,
-                                  overrides, info)
-      .cookie_setting();
-}
-
 CookieSettingsBase::ThirdPartyCookieAllowMechanism
 CookieSettingsBase::GetThirdPartyCookieAllowMechanism(
     const GURL& url,

@@ -109,16 +109,6 @@ class MEDIA_EXPORT SeekableBuffer {
   // position.
   size_t backward_bytes() const { return backward_bytes_.ValueOrDie(); }
 
-  // Sets the forward_capacity to `new_forward_capacity` bytes.
-  void set_forward_capacity(size_t new_forward_capacity) {
-    forward_capacity_ = new_forward_capacity;
-  }
-
-  // Sets the backward_capacity to `new_backward_capacity` bytes.
-  void set_backward_capacity(size_t new_backward_capacity) {
-    backward_capacity_ = new_backward_capacity;
-  }
-
   // Returns the maximum number of bytes that should be kept in the forward
   // direction.
   size_t forward_capacity() const { return forward_capacity_; }

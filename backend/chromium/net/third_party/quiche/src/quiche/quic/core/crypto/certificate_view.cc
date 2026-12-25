@@ -102,89 +102,6 @@ PublicKeyType PublicKeyTypeFromSignatureAlgorithm(
   }
 }
 
-QUICHE_EXPORT QuicSignatureAlgorithmVector
-SupportedSignatureAlgorithmsForQuic() {
-  // This should be kept in sync with the list in
-  // PublicKeyTypeFromSignatureAlgorithm().
-  return QuicSignatureAlgorithmVector{
-      SSL_SIGN_ED25519, SSL_SIGN_ECDSA_SECP256R1_SHA256,
-      SSL_SIGN_ECDSA_SECP384R1_SHA384, SSL_SIGN_RSA_PSS_RSAE_SHA256};
-}
-
-namespace {
-
-std::string AttributeNameToString(const CBS& oid_cbs) {
-  absl::string_view oid = CbsToStringPiece(oid_cbs);
-
-  // We only handle OIDs of form 2.5.4.N, which have binary encoding of
-  // "55 04 0N".
-  if (oid.length() == 3 && absl::StartsWith(oid, "\x55\x04")) {
-    // clang-format off
-    switch (oid[2]) {
-      case '\x3': return "CN";
-      case '\x7': return "L";
-      case '\x8': return "ST";
-      case '\xa': return "O";
-      case '\xb': return "OU";
-      case '\x6': return "C";
-    }
-    // clang-format on
-  }
-
-  bssl::UniquePtr<char> oid_representation(CBS_asn1_oid_to_text(&oid_cbs));
-  if (oid_representation == nullptr) {
-    return absl::StrCat("(", absl::BytesToHexString(oid), ")");
-  }
-  return std::string(oid_representation.get());
-}
-
-}  // namespace
-
-std::optional<std::string> X509NameAttributeToString(CBS input) {
-  CBS name, value;
-  unsigned value_tag;
-  if (!CBS_get_asn1(&input, &name, CBS_ASN1_OBJECT) ||
-      !CBS_get_any_asn1(&input, &value, &value_tag) || CBS_len(&input) != 0) {
-    return std::nullopt;
-  }
-  // Note that this does not process encoding of |input| in any way.  This works
-  // fine for the most cases.
-  return absl::StrCat(AttributeNameToString(name), "=",
-                      absl::CHexEscape(CbsToStringPiece(value)));
-}
-
-namespace {
-
-template <unsigned inner_tag, char separator,
-          std::optional<std::string> (*parser)(CBS)>
-std::optional<std::string> ParseAndJoin(CBS input) {
-  std::vector<std::string> pieces;
-  while (CBS_len(&input) != 0) {
-    CBS attribute;
-    if (!CBS_get_asn1(&input, &attribute, inner_tag)) {
-      return std::nullopt;
-    }
-    std::optional<std::string> formatted = parser(attribute);
-    if (!formatted.has_value()) {
-      return std::nullopt;
-    }
-    pieces.push_back(*formatted);
-  }
-
-  return absl::StrJoin(pieces, std::string({separator}));
-}
-
-std::optional<std::string> RelativeDistinguishedNameToString(CBS input) {
-  return ParseAndJoin<CBS_ASN1_SEQUENCE, '+', X509NameAttributeToString>(input);
-}
-
-std::optional<std::string> DistinguishedNameToString(CBS input) {
-  return ParseAndJoin<CBS_ASN1_SET, ',', RelativeDistinguishedNameToString>(
-      input);
-}
-
-}  // namespace
-
 std::string PublicKeyTypeToString(PublicKeyType type) {
   switch (type) {
     case PublicKeyType::kRsa:
@@ -549,11 +466,6 @@ bool CertificateView::VerifySignature(absl::string_view data,
       data.size());
 }
 
-std::optional<std::string> CertificateView::GetHumanReadableSubject() const {
-  CBS input = StringPieceToCbs(subject_der_);
-  return DistinguishedNameToString(input);
-}
-
 std::unique_ptr<CertificatePrivateKey> CertificatePrivateKey::LoadFromDer(
     absl::string_view private_key) {
   std::unique_ptr<CertificatePrivateKey> result(new CertificatePrivateKey());
@@ -652,11 +564,6 @@ std::string CertificatePrivateKey::Sign(absl::string_view input,
   }
   output.resize(output_size);
   return output;
-}
-
-bool CertificatePrivateKey::MatchesPublicKey(
-    const CertificateView& view) const {
-  return EVP_PKEY_cmp(view.public_key(), private_key_.get()) == 1;
 }
 
 bool CertificatePrivateKey::ValidForSignatureAlgorithm(

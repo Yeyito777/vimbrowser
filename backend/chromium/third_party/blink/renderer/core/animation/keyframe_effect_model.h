@@ -448,16 +448,6 @@ struct DowncastTraits<TransitionKeyframeEffectModel> {
   }
 };
 
-inline const StringKeyframeEffectModel* ToStringKeyframeEffectModel(
-    const EffectModel* base) {
-  return To<StringKeyframeEffectModel>(To<KeyframeEffectModelBase>(base));
-}
-
-inline StringKeyframeEffectModel* ToStringKeyframeEffectModel(
-    EffectModel* base) {
-  return To<StringKeyframeEffectModel>(To<KeyframeEffectModelBase>(base));
-}
-
 template <>
 inline bool KeyframeEffectModel<StringKeyframe>::IsStringKeyframeEffectModel()
     const {

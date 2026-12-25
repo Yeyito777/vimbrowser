@@ -34,11 +34,6 @@ class WebWorkerFetchContext;
 // content::DedicatedWorkerHostFactoryClient from blink::DedicatedWorker.
 class WebDedicatedWorkerHostFactoryClient {
  public:
-  using CreateWorkerHostCallback = base::OnceCallback<void(
-      const network::CrossOriginEmbedderPolicy&,
-      CrossVariantMojoRemote<
-          mojom::BackForwardCacheControllerHostInterfaceBase>)>;
-
   virtual ~WebDedicatedWorkerHostFactoryClient() = default;
 
   // Requests the creation of DedicatedWorkerHost in the browser process.

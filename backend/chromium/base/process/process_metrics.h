@@ -42,17 +42,6 @@
 
 namespace base {
 
-#if BUILDFLAG(IS_LINUX)
-// Minor and major page fault counts since the process creation.
-// Both counts are process-wide, and exclude child processes.
-//
-// minor: Number of page faults that didn't require disk IO.
-// major: Number of page faults that required disk IO.
-struct PageFaultCounts {
-  int64_t minor;
-  int64_t major;
-};
-#endif  // BUILDFLAG(IS_LINUX)
 
 // Convert a POSIX timeval to microseconds.
 BASE_EXPORT int64_t TimeValToMicroseconds(const struct timeval& tv);
@@ -164,38 +153,7 @@ class BASE_EXPORT ProcessMetrics {
   // wall-clock second.
   base::expected<TimeDelta, ProcessCPUUsageError> GetCumulativeCPUUsage();
 
-#if BUILDFLAG(IS_LINUX)
-  // Emits the cumulative CPU usage for all currently active threads since they
-  // were started into the output parameter (replacing its current contents).
-  // Threads that have already terminated will not be reported. Thus, the sum of
-  // these times may not equal the value returned by GetCumulativeCPUUsage().
-  // Returns false on failure. We return the usage via an output parameter to
-  // allow reuse of CPUUsagePerThread's std::vector by the caller, e.g. to avoid
-  // allocations between repeated calls to this method.
-  // NOTE: Currently only supported on Linux/Android.
-  using CPUUsagePerThread = std::vector<std::pair<PlatformThreadId, TimeDelta>>;
-#endif  // BUILDFLAG(IS_LINUX)
 
-  // Returns the number of average idle cpu wakeups per second since the last
-  // call.
-  int GetIdleWakeupsPerSecond();
-
-#if BUILDFLAG(IS_APPLE)
-  // Returns the number of average "package idle exits" per second, which have
-  // a higher energy impact than a regular wakeup, since the last call.
-  //
-  // From the powermetrics man page:
-  // "With the exception of some Mac Pro systems, Mac and
-  // iOS systems are typically single package systems, wherein all CPUs are
-  // part of a single processor complex (typically a single IC die) with shared
-  // logic that can include (depending on system specifics) shared last level
-  // caches, an integrated memory controller etc. When all CPUs in the package
-  // are idle, the hardware can power-gate significant portions of the shared
-  // logic in addition to each individual processor's logic, as well as take
-  // measures such as placing DRAM in to self-refresh (also referred to as
-  // auto-refresh), place interconnects into lower-power states etc"
-  int GetPackageIdleWakeupsPerSecond();
-#endif
 
   // Returns the number of file descriptors currently open by the process, or
   // -1 on error.
@@ -205,11 +163,6 @@ class BASE_EXPORT ProcessMetrics {
   // process, or -1 on error.
   int GetOpenFdSoftLimit() const;
 
-#if BUILDFLAG(IS_LINUX)
-  // Minor and major page fault count as reported by /proc/[pid]/stat.
-  // Returns true for success.
-  bool GetPageFaultCounts(PageFaultCounts* counts) const;
-#endif  // BUILDFLAG(IS_LINUX)
 
   // Returns total memory usage of malloc.
   size_t GetMallocUsage();
@@ -221,12 +174,7 @@ class BASE_EXPORT ProcessMetrics {
   ProcessMetrics(ProcessHandle process, PortProvider* port_provider);
 #endif  // !BUILDFLAG(IS_MAC)
 
-  int CalculateIdleWakeupsPerSecond(uint64_t absolute_idle_wakeups);
 #if BUILDFLAG(IS_APPLE)
-  // The subset of wakeups that cause a "package exit" can be tracked on macOS.
-  // See |GetPackageIdleWakeupsForSecond| comment for more info.
-  int CalculatePackageIdleWakeupsPerSecond(
-      uint64_t absolute_package_idle_wakeups);
 
   // Queries the port provider if it's set.
   mach_port_t TaskForHandle(ProcessHandle process_handle) const;
@@ -339,10 +287,6 @@ struct BASE_EXPORT SystemMemoryInfo {
 BASE_EXPORT bool GetSystemMemoryInfo(SystemMemoryInfo* meminfo);
 
 #if BUILDFLAG(IS_LINUX)
-// Parse the data found in /proc/<pid>/stat and return the sum of the
-// CPU-related ticks.  Returns -1 on parse error.
-// Exposed for testing.
-BASE_EXPORT int ParseProcStatCPU(std::string_view input);
 
 // Get the number of threads of |process| as available in /proc/<pid>/stat.
 // This should be used with care as no synchronization with running threads is
@@ -414,38 +358,6 @@ BASE_EXPORT bool GetSystemDiskInfo(SystemDiskInfo* diskinfo);
 BASE_EXPORT TimeDelta GetUserCpuTimeSinceBoot();
 
 #endif  // BUILDFLAG(IS_LINUX)
-
-struct BASE_EXPORT SystemPerformanceInfo {
-  SystemPerformanceInfo();
-  SystemPerformanceInfo(const SystemPerformanceInfo& other);
-  SystemPerformanceInfo& operator=(const SystemPerformanceInfo& other);
-
-  // Total idle time of all processes in the system (units of 100 ns).
-  uint64_t idle_time = 0;
-  // Number of bytes read.
-  uint64_t read_transfer_count = 0;
-  // Number of bytes written.
-  uint64_t write_transfer_count = 0;
-  // Number of bytes transferred (e.g. DeviceIoControlFile)
-  uint64_t other_transfer_count = 0;
-  // The amount of read operations.
-  uint64_t read_operation_count = 0;
-  // The amount of write operations.
-  uint64_t write_operation_count = 0;
-  // The amount of other operations.
-  uint64_t other_operation_count = 0;
-  // The number of pages written to the system's pagefiles.
-  uint64_t pagefile_pages_written = 0;
-  // The number of write operations performed on the system's pagefiles.
-  uint64_t pagefile_pages_write_ios = 0;
-  // The number of pages of physical memory available to processes running on
-  // the system.
-  uint64_t available_pages = 0;
-  // The number of pages read from disk to resolve page faults.
-  uint64_t pages_read = 0;
-  // The number of read operations initiated to resolve page faults.
-  uint64_t page_read_ios = 0;
-};
 
 // Collects and holds performance metrics for system memory and disk.
 // Provides functionality to retrieve the data on various platforms and

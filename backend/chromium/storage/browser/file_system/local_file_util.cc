@@ -23,10 +23,6 @@
 
 namespace storage {
 
-AsyncFileUtil* AsyncFileUtil::CreateForLocalFileSystem() {
-  return new AsyncFileUtilAdapter(std::make_unique<LocalFileUtil>());
-}
-
 class LocalFileUtil::LocalFileEnumerator
     : public FileSystemFileUtil::AbstractFileEnumerator {
  public:

@@ -29,13 +29,6 @@ struct MEDIA_EXPORT DOVIDecoderConfigurationRecord {
   VideoCodecProfile codec_profile = VIDEO_CODEC_PROFILE_UNKNOWN;
 
   bool Parse(BufferReader* reader, MediaLog* media_log);
-
-  // Parses DolbyVisionConfiguration data encoded in |data|.
-  // Note: This method is intended to parse data outside the MP4StreamParser
-  //       context and therefore the box header is not expected to be present
-  //       in |data|.
-  // Returns true if |data| was successfully parsed.
-  bool ParseForTesting(const uint8_t* data, int data_size);
 };
 
 // The structures of the configuration is defined in Dolby Streams Within the

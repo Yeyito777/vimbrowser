@@ -25,30 +25,6 @@
 #include "ui/base/l10n/l10n_util.h"
 
 namespace speech {
-namespace {
-constexpr auto kChineseLocaleMap =
-    base::MakeFixedFlatMap<std::string_view, std::string_view>(
-        {{"cmn-hans-cn", "cmn-Hans-CN"},
-         {"cmn-hant-tw", "cmn-Hant-TW"},
-         {"zh-cn", "cmn-Hans-CN"},
-         {"zh-hans-cn", "cmn-Hans-CN"},
-         {"zh-hant-tw", "cmn-Hant-TW"},
-         {"zh-tw", "cmn-Hant-TW"}});
-
-}  // namespace
-
-// If `language_name` is Chinese variant, then return the master locale.
-// Otherwise, return `language_name`.
-const std::string MaybeMapToChineseLocale(std::string_view language_name) {
-  auto chinese_locale =
-      kChineseLocaleMap.find(base::ToLowerASCII(language_name));
-  if (chinese_locale != kChineseLocaleMap.end()) {
-    return std::string(chinese_locale->second);
-  }
-
-  return std::string(language_name);
-}
-
 const char kUsEnglishLocale[] = "en-US";
 
 constexpr base::FilePath::CharType kSodaBinaryRelativePath[] =
@@ -118,41 +94,6 @@ const base::FilePath GetSodaTestBinaryPath() {
   base::FilePath test_dir = GetSodaTestResourcesDirectory();
   return test_dir.empty() ? base::FilePath()
                           : test_dir.Append(kSodaTestBinaryRelativePath);
-}
-
-std::optional<SodaLanguagePackComponentConfig> GetLanguageComponentConfig(
-    LanguageCode language_code) {
-  for (const SodaLanguagePackComponentConfig& config :
-       kLanguageComponentConfigs) {
-    if (config.language_code == language_code) {
-      return config;
-    }
-  }
-
-  return std::nullopt;
-}
-
-std::optional<SodaLanguagePackComponentConfig> GetLanguageComponentConfig(
-    std::string_view language_name) {
-  auto locale = MaybeMapToChineseLocale(language_name);
-  for (const SodaLanguagePackComponentConfig& config :
-       kLanguageComponentConfigs) {
-    if (base::ToLowerASCII(config.language_name) ==
-        base::ToLowerASCII(locale)) {
-      return config;
-    }
-  }
-
-  return std::nullopt;
-}
-
-LanguageCode GetLanguageCode(std::string_view language_name) {
-  std::optional<SodaLanguagePackComponentConfig> language_config =
-      GetLanguageComponentConfig(language_name);
-  if (language_config.has_value()) {
-    return language_config.value().language_code;
-  }
-  return LanguageCode::kNone;
 }
 
 }  // namespace speech

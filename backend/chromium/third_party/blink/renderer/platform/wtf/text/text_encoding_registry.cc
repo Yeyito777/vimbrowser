@@ -247,18 +247,6 @@ bool NoExtendedTextEncodingNameUsed() {
   return !AtomicDidExtendTextCodecMaps();
 }
 
-Vector<String> TextEncodingAliasesForTesting() {
-  base::AutoLock lock(EncodingRegistryLock());
-  if (!g_text_encoding_name_map) {
-    BuildBaseTextCodecMaps();
-  }
-  if (!AtomicDidExtendTextCodecMaps()) {
-    ExtendTextCodecMaps();
-    AtomicSetDidExtendTextCodecMaps();
-  }
-  return Vector<String>(g_text_encoding_name_map->Keys());
-}
-
 #ifndef NDEBUG
 void DumpTextEncodingNameMap() {
   StringBuilder builder;

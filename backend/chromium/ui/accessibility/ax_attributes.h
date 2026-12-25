@@ -98,8 +98,6 @@ using AXStringAttributes = AXAttributes<ax::mojom::StringAttribute,
                                         ObjectAttributeTraits<std::string>>;
 using AXFloatAttributes =
     AXAttributes<ax::mojom::FloatAttribute, FundamentalAttributeTraits<float>>;
-using AXBoolAttributes =
-    AXAttributes<ax::mojom::BoolAttribute, FundamentalAttributeTraits<bool>>;
 using AXIntListAttributes =
     AXAttributes<ax::mojom::IntListAttribute,
                  ObjectAttributeTraits<std::vector<int32_t>>>;

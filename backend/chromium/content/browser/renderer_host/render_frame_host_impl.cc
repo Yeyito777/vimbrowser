@@ -6758,12 +6758,6 @@ void RenderFrameHostImpl::EvictFromBackForwardCacheWithFlattenedAndTreeReasons(
   }
 }
 
-void RenderFrameHostImpl::
-    UseDummyStickyBackForwardCacheDisablingFeatureForTesting() {
-  OnBackForwardCacheDisablingFeatureUsed(
-      BackForwardCacheDisablingFeature::kDummy);
-}
-
 // TODO(alexmos): When the allowFullscreen flag is known in the browser
 // process, use it to double-check that fullscreen can be entered here.
 void RenderFrameHostImpl::EnterFullscreen(

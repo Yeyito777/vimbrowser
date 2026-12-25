@@ -39,12 +39,6 @@ class DebugAnnotation;
 }  // namespace protos
 namespace internal {
 
-void BASE_EXPORT
-WriteDebugAnnotation(protos::pbzero::DebugAnnotation* annotation,
-                     ::base::TimeTicks);
-void BASE_EXPORT
-WriteDebugAnnotation(protos::pbzero::DebugAnnotation* annotation, ::base::Time);
-
 }  // namespace internal
 }  // namespace perfetto
 
@@ -58,7 +52,6 @@ namespace legacy {
 template <>
 perfetto::ThreadTrack BASE_EXPORT
 ConvertThreadId(const ::base::PlatformThreadId& thread);
-
 
 }  // namespace legacy
 

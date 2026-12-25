@@ -48,8 +48,6 @@ class MEDIA_EXPORT AmplitudePeakDetector {
   void FindPeak(base::span<const uint8_t> data, SampleFormat sample_format);
   void FindPeak(const AudioBus* audio_bus);
 
-  void SetIsTracingEnabledForTests(bool is_tracing_enabled);
-
  private:
   bool AreFramesLoud(const AudioBus* audio_bus);
 

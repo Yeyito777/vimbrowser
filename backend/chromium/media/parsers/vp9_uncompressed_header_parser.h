@@ -25,8 +25,6 @@ class MEDIA_EXPORT Vp9UncompressedHeaderParser {
   // Returns true if no error.
   bool Parse(base::span<const uint8_t> stream, Vp9FrameHeader* fhdr);
 
-  const Vp9FrameContext& GetVp9DefaultFrameContextForTesting() const;
-
  private:
   friend class Vp9UncompressedHeaderParserTest;
 

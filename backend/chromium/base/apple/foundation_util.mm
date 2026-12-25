@@ -75,10 +75,6 @@ bool AmIBundled() {
   return g_cached_am_i_bundled_value;
 }
 
-BASE_EXPORT void ClearAmIBundledCache() {
-  g_cached_am_i_bundled_called = false;
-}
-
 bool IsBackgroundOnlyProcess() {
   // This function really does want to examine NSBundle's idea of the main
   // bundle dictionary.  It needs to look at the actual running .app's
@@ -94,21 +90,6 @@ FilePath PathForFrameworkBundleResource(const char* resource_name) {
   NSURL* resource_url = [bundle URLForResource:@(resource_name)
                                  withExtension:nil];
   return NSURLToFilePath(resource_url);
-}
-
-OSType CreatorCodeForCFBundleRef(CFBundleRef bundle) {
-  OSType creator = kUnknownType;
-  CFBundleGetPackageInfo(bundle, /*packageType=*/nullptr, &creator);
-  return creator;
-}
-
-OSType CreatorCodeForApplication() {
-  CFBundleRef bundle = CFBundleGetMainBundle();
-  if (!bundle) {
-    return kUnknownType;
-  }
-
-  return CreatorCodeForCFBundleRef(bundle);
 }
 
 bool GetSearchPathDirectory(NSSearchPathDirectory directory,
@@ -411,19 +392,6 @@ FilePath CFURLToFilePath(CFURLRef url) {
   }
 
   return CFStringToFilePath(path.get());
-}
-
-bool CFRangeToNSRange(CFRange range, NSRange* range_out) {
-  NSUInteger end;
-  if (IsValueInRangeForNumericType<NSUInteger>(range.location) &&
-      IsValueInRangeForNumericType<NSUInteger>(range.length) &&
-      CheckAdd(range.location, range.length).AssignIfValid(&end) &&
-      IsValueInRangeForNumericType<NSUInteger>(end)) {
-    *range_out = NSMakeRange(static_cast<NSUInteger>(range.location),
-                             static_cast<NSUInteger>(range.length));
-    return true;
-  }
-  return false;
 }
 
 span<const uint8_t> CFDataToSpan(CFDataRef data) {

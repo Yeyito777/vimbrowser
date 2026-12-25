@@ -37,7 +37,6 @@ namespace blink {
 
 class BLINK_EXPORT WebHeap {
  public:
-  using AllocationHook = void (*)(uint8_t*, size_t, const char*);
   using FreeHook = void (*)(uint8_t*);
 
   // These APIs are only for testing purposes and should not be used

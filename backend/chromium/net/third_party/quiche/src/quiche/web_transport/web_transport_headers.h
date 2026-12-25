@@ -31,8 +31,6 @@ QUICHE_EXPORT bool ValidateSubprotocolList(
     absl::Span<const absl::string_view> list);
 QUICHE_EXPORT bool ValidateSubprotocolList(absl::Span<const std::string> list);
 
-inline constexpr absl::string_view kInitHeader = "WebTransport-Init";
-
 // A deserialized representation of WebTransport-Init header that is used to
 // indicate the initial stream flow control windows in WebTransport over HTTP/2.
 // Specification:

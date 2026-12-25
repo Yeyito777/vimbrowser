@@ -25,8 +25,6 @@ class BASE_I18N_EXPORT Transliterator {
   virtual std::u16string Transliterate(std::u16string_view text) const = 0;
 };
 
-BASE_I18N_EXPORT std::unique_ptr<Transliterator> CreateTransliterator(
-    std::string_view id);
 BASE_I18N_EXPORT std::unique_ptr<Transliterator> CreateTransliteratorFromRules(
     std::string_view id,
     std::string_view rules);

@@ -54,10 +54,6 @@ class MEDIA_GPU_EXPORT H265Picture : public CodecPicture {
   bool IsLongTermRef() const {
     return ref_ == kLongTermCurr || ref_ == kLongTermFoll;
   }
-  bool IsShortTermRef() const {
-    return ref_ == kShortTermCurrBefore || ref_ == kShortTermCurrAfter ||
-           ref_ == kShortTermFoll;
-  }
   bool IsUnused() const { return ref_ == kUnused; }
 
   // Values calculated per H.265 specification or taken from slice header.

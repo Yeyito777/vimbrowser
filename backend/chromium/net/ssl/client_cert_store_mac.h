@@ -38,26 +38,6 @@ class NET_EXPORT ClientCertStoreMac : public ClientCertStore {
   void OnClientCertsResponse(ClientCertListCallback callback,
                              ClientCertIdentityList identities);
 
-  // A hook for testing. Filters |input_identities| using the logic being used
-  // to filter the system store when GetClientCerts() is called. Implemented by
-  // creating a list of certificates that otherwise would be extracted from the
-  // system store and filtering it using the common logic (less adequate than
-  // the approach used on Windows).
-  bool SelectClientCertsForTesting(
-      std::vector<std::unique_ptr<ClientCertIdentityMac>> input_identities,
-      const SSLCertRequestInfo& cert_request_info,
-      ClientCertIdentityList* selected_identities);
-
-  // Testing hook specific to Mac, where the internal logic recognizes preferred
-  // certificates for particular domains. If the preferred certificate is
-  // present in the output list (i.e. it doesn't get filtered out), it should
-  // always come first.
-  bool SelectClientCertsGivenPreferredForTesting(
-      std::unique_ptr<ClientCertIdentityMac> preferred_identity,
-      std::vector<std::unique_ptr<ClientCertIdentityMac>> regular_identities,
-      const SSLCertRequestInfo& request,
-      ClientCertIdentityList* selected_identities);
-
   base::WeakPtrFactory<ClientCertStoreMac> weak_factory_{this};
 };
 

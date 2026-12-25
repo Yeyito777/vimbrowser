@@ -96,10 +96,3 @@ DownloadManagerUtils::GetInProgressDownloadManager(ProfileKey* key) {
   return map[key].get();
 }
 
-// static
-void DownloadManagerUtils::
-    SetRetrieveInProgressDownloadManagerCallbackForTesting(
-        base::RepeatingCallback<void(download::InProgressDownloadManager*)>
-            callback) {
-  GetRetrieveInProgressDownloadManagerCallback() = callback;
-}

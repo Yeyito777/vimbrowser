@@ -96,9 +96,6 @@ class COMPONENT_EXPORT(GEOLOCATION) SystemGeolocationSourceApple
     location_manager_ = manager;
   }
 
-  // Gets the location manager delegate for testing.
-  LocationManagerDelegate* GetDelegateForTesting() { return delegate_; }
-
  private:
   friend class SystemGeolocationSourceAppleTest;
   // Mock wifi status only used for testing.

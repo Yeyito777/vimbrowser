@@ -44,13 +44,6 @@ bool CloudDeviceDescription::InitFromValue(base::DictValue ticket) {
   return IsValidTicket(root_);
 }
 
-std::string CloudDeviceDescription::ToStringForTesting() const {
-  std::string json;
-  base::JSONWriter::WriteWithOptions(
-      root_, base::JSONWriter::OPTIONS_PRETTY_PRINT, &json);
-  return json;
-}
-
 base::Value CloudDeviceDescription::ToValue() && {
   return base::Value(std::move(root_));
 }

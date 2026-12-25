@@ -87,24 +87,6 @@ class QUICHE_EXPORT HpackEntryDecoderVLoggingListener
   HpackEntryDecoderListener* const wrapped_;
 };
 
-// A no-op implementation of HpackEntryDecoderListener.
-class QUICHE_EXPORT HpackEntryDecoderNoOpListener
-    : public HpackEntryDecoderListener {
- public:
-  ~HpackEntryDecoderNoOpListener() override {}
-
-  void OnIndexedHeader(size_t /*index*/) override {}
-  void OnStartLiteralHeader(HpackEntryType /*entry_type*/,
-                            size_t /*maybe_name_index*/) override {}
-  void OnNameStart(bool /*huffman_encoded*/, size_t /*len*/) override {}
-  void OnNameData(const char* /*data*/, size_t /*len*/) override {}
-  void OnNameEnd() override {}
-  void OnValueStart(bool /*huffman_encoded*/, size_t /*len*/) override {}
-  void OnValueData(const char* /*data*/, size_t /*len*/) override {}
-  void OnValueEnd() override {}
-  void OnDynamicTableSizeUpdate(size_t /*size*/) override {}
-};
-
 }  // namespace http2
 
 #endif  // QUICHE_HTTP2_HPACK_DECODER_HPACK_ENTRY_DECODER_LISTENER_H_

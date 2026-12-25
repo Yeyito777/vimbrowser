@@ -150,15 +150,6 @@ class COMPONENT_EXPORT(NETWORK_CPP_WEB_PLATFORM) PermissionsPolicy {
       return allowed_origins_;
     }
 
-    // Overwrite allowed_origins_ for Isolated Apps that have a more restrictive
-    // Permissions-Policy HTTP header than the permissions policy declared in
-    // its Web App Manifest.
-    void SetAllowedOrigins(
-        const std::vector<network::OriginWithPossibleWildcards>&
-            allowed_origins) {
-      allowed_origins_ = allowed_origins;
-    }
-
    private:
     std::vector<network::OriginWithPossibleWildcards> allowed_origins_;
     std::optional<url::Origin> self_if_matches_;
@@ -251,7 +242,6 @@ class COMPONENT_EXPORT(NETWORK_CPP_WEB_PLATFORM) PermissionsPolicy {
   std::unique_ptr<PermissionsPolicy> WithClientHints(
       const network::ParsedPermissionsPolicy& parsed_header) const;
 
-  const url::Origin& GetOriginForTest() const { return origin_; }
   const std::map<network::mojom::PermissionsPolicyFeature, Allowlist>&
   allowlists() const {
     return allowlists_;

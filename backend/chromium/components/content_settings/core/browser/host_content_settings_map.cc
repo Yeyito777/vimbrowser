@@ -81,11 +81,6 @@ typedef std::pair<std::string, std::string> StringPair;
 
 using ProviderType = content_settings::ProviderType;
 
-struct ProviderNamesSourceMapEntry {
-  const char* provider_name;
-  content_settings::SettingSource provider_source;
-};
-
 bool IsUserModifiableProvider(ProviderType provider_type) {
   return content_settings::GetSettingSourceFromProviderType(provider_type) ==
          SettingSource::kUser;
@@ -487,62 +482,6 @@ bool HostContentSettingsMap::IsRestrictedToSecureOrigins(
 
   return info->origin_restriction() ==
          PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_ORIGINS_ONLY;
-}
-
-void HostContentSettingsMap::SetNarrowestContentSetting(
-    const GURL& primary_url,
-    const GURL& secondary_url,
-    ContentSettingsType type,
-    std::optional<PermissionSetting> setting,
-    const content_settings::ContentSettingConstraints& constraints) {
-  content_settings::PatternPair patterns =
-      GetNarrowestPatterns(primary_url, secondary_url, type);
-
-  if (!patterns.first.IsValid() || !patterns.second.IsValid()) {
-    return;
-  }
-
-  SetPermissionSettingCustomScope(patterns.first, patterns.second, type,
-                                  setting, constraints);
-}
-
-content_settings::PatternPair HostContentSettingsMap::GetNarrowestPatterns(
-    const GURL& primary_url,
-    const GURL& secondary_url,
-    ContentSettingsType type) const {
-  // Permission settings are specified via rules. There exists always at least
-  // one rule for the default setting. Get the rule that currently defines
-  // the permission for the given permission |type|. Then test whether the
-  // existing rule is more specific than the rule we are about to create. If
-  // the existing rule is more specific, than change the existing rule instead
-  // of creating a new rule that would be hidden behind the existing rule->
-  content_settings::SettingInfo info;
-  GetWebsiteSettingInternal(primary_url, secondary_url, type,
-                            ProviderFilter::kAny, &info);
-  if (info.source != SettingSource::kUser) {
-    // Return an invalid pattern if the current setting is not a user setting
-    // and thus can't be changed.
-    return content_settings::PatternPair();
-  }
-
-  content_settings::PatternPair patterns =
-      GetPatternsForContentSettingsType(primary_url, secondary_url, type);
-
-  ContentSettingsPattern::Relation r1 =
-      info.primary_pattern.Compare(patterns.first);
-  if (r1 == ContentSettingsPattern::PREDECESSOR) {
-    patterns.first = std::move(info.primary_pattern);
-  } else if (r1 == ContentSettingsPattern::IDENTITY) {
-    ContentSettingsPattern::Relation r2 =
-        info.secondary_pattern.Compare(patterns.second);
-    DCHECK(r2 != ContentSettingsPattern::DISJOINT_ORDER_POST &&
-           r2 != ContentSettingsPattern::DISJOINT_ORDER_PRE);
-    if (r2 == ContentSettingsPattern::PREDECESSOR) {
-      patterns.second = std::move(info.secondary_pattern);
-    }
-  }
-
-  return patterns;
 }
 
 content_settings::PatternPair

@@ -3622,22 +3622,6 @@ void LocalFrameView::PaintOutsideOfLifecycleWithThrottlingAllowed(
   PaintOutsideOfLifecycle(context, paint_flags, cull_rect);
 }
 
-void LocalFrameView::PaintForTest(const CullRect& cull_rect) {
-  AllowThrottlingScope allow_throttling(*this);
-  Lifecycle().AdvanceTo(DocumentLifecycle::kInPaint);
-  CullRectUpdater(*GetLayoutView()->Layer()).UpdateForTesting(cull_rect);
-  if (GetLayoutView()->Layer()->SelfOrDescendantNeedsRepaint()) {
-    PaintController paint_controller(PaintDebugInfoEnabled(),
-                                     &EnsurePaintControllerPersistentData());
-    GraphicsContext graphics_context(paint_controller);
-    PaintFrame(graphics_context);
-    paint_controller.CommitNewDisplayItems();
-  }
-  Lifecycle().AdvanceTo(DocumentLifecycle::kPaintClean);
-  CullRectUpdater(*GetLayoutView()->Layer())
-      .UpdateForTesting(CullRect::Infinite());
-}
-
 PaintRecord LocalFrameView::GetPaintRecord(const gfx::Rect* cull_rect) const {
   DCHECK_EQ(DocumentLifecycle::kPaintClean, Lifecycle().GetState());
   DCHECK(frame_->IsLocalRoot());
@@ -4328,10 +4312,6 @@ void LocalFrameView::NotifyVideoIsDominantVisibleStatus(
   }
 
   fullscreen_video_elements_.erase(element);
-}
-
-bool LocalFrameView::HasDominantVideoElement() const {
-  return !fullscreen_video_elements_.empty();
 }
 
 #if DCHECK_IS_ON()

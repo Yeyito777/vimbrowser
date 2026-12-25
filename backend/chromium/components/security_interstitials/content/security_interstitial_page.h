@@ -78,9 +78,6 @@ class SecurityInterstitialPage {
   content::WebContents* web_contents() const;
   GURL request_url() const;
 
-  // Update metrics when the interstitial is closed.
-  void UpdateMetricsAfterSecurityInterstitial();
-
  private:
   // The WebContents with which this interstitial page is
   // associated. Not available in ~SecurityInterstitialPage, since it

@@ -131,35 +131,6 @@ void RunOnceClosure(scoped_refptr<ServiceWorkerContextWrapper> ref_holder,
   std::move(task).Run();
 }
 
-// Helper class to create a callback that takes blink::ServiceWorkerStatusCode
-// as the first parameter and calls the original callback with a boolean of
-// whether the status is blink::ServiceWorkerStatusCode::kOk or not.
-class WrapResultCallbackToTakeStatusCode {
- public:
-  explicit WrapResultCallbackToTakeStatusCode(
-      ServiceWorkerContext::ResultCallback callback)
-      : callback_(std::move(callback)) {}
-
-  template <typename... Args>
-  operator base::OnceCallback<void(blink::ServiceWorkerStatusCode, Args...)>() {
-    return Take<Args...>();
-  }
-
- private:
-  template <typename... Args>
-  base::OnceCallback<void(blink::ServiceWorkerStatusCode, Args...)> Take() {
-    return base::BindOnce(
-        [](ServiceWorkerContext::ResultCallback callback,
-           blink::ServiceWorkerStatusCode status, Args...) {
-          std::move(callback).Run(status ==
-                                  blink::ServiceWorkerStatusCode::kOk);
-        },
-        std::move(callback_));
-  }
-
-  ServiceWorkerContext::ResultCallback callback_;
-};
-
 }  // namespace
 
 // static
@@ -608,80 +579,6 @@ void ServiceWorkerContextWrapper::ClearAllServiceWorkersForTest(
     return;
   }
   context_core_->ClearAllServiceWorkersForTest(std::move(callback));
-}
-
-void ServiceWorkerContextWrapper::
-    StartServiceWorkerAndDispatchMessageOnUIThread(
-        const GURL& scope,
-        const blink::StorageKey& key,
-        blink::TransferableMessage message,
-        ResultCallback result_callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (!context_core_) {
-    std::move(result_callback).Run(/*success=*/false);
-    return;
-  }
-
-  FindRegistrationForScopeImpl(
-      net::SimplifyUrlForRequest(scope), key,
-      /*include_installing_version=*/false,
-      base::BindOnce(
-          &ServiceWorkerContextWrapper::DidFindRegistrationForMessageDispatch,
-          this, std::move(message), scope, std::move(result_callback)));
-}
-
-void ServiceWorkerContextWrapper::DidFindRegistrationForMessageDispatch(
-    blink::TransferableMessage message,
-    const GURL& source_origin,
-    ResultCallback result_callback,
-    blink::ServiceWorkerStatusCode service_worker_status,
-    scoped_refptr<ServiceWorkerRegistration> registration) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (service_worker_status != blink::ServiceWorkerStatusCode::kOk) {
-    LOG(WARNING) << "No registration available, status: "
-                 << static_cast<int>(service_worker_status);
-    std::move(result_callback).Run(/*success=*/false);
-    return;
-  }
-  registration->active_version()->StartWorker(
-      ServiceWorkerMetrics::EventType::MESSAGE,
-      base::BindOnce(
-          &ServiceWorkerContextWrapper::DidStartServiceWorkerForMessageDispatch,
-          this, std::move(message), source_origin, registration,
-          std::move(result_callback)));
-}
-
-void ServiceWorkerContextWrapper::DidStartServiceWorkerForMessageDispatch(
-    blink::TransferableMessage message,
-    const GURL& source_origin,
-    scoped_refptr<ServiceWorkerRegistration> registration,
-    ResultCallback result_callback,
-    blink::ServiceWorkerStatusCode status) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (status != blink::ServiceWorkerStatusCode::kOk) {
-    std::move(result_callback).Run(/*success=*/false);
-    return;
-  }
-
-  scoped_refptr<ServiceWorkerVersion> version = registration->active_version();
-
-  blink::mojom::ExtendableMessageEventPtr event =
-      blink::mojom::ExtendableMessageEvent::New();
-  event->message = std::move(message);
-  event->source_origin = url::Origin::Create(source_origin);
-  event->source_info_for_service_worker =
-      version->worker_host()
-          ->container_host()
-          ->version_object_manager()
-          .GetOrCreateHost(version)
-          ->CreateCompleteObjectInfoToSend();
-
-  int request_id = version->StartRequest(
-      ServiceWorkerMetrics::EventType::MESSAGE,
-      WrapResultCallbackToTakeStatusCode(std::move(result_callback)));
-  version->endpoint()->DispatchExtendableMessageEvent(
-      std::move(event), version->CreateSimpleEventCallback(request_id));
 }
 
 void ServiceWorkerContextWrapper::StartServiceWorkerForNavigationHint(

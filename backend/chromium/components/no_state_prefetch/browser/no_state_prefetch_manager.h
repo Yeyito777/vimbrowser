@@ -35,7 +35,6 @@ class TickClock;
 }  // namespace base
 
 namespace chrome_browser_net {
-enum class NetworkPredictionStatus;
 }
 
 namespace content {

@@ -54,12 +54,6 @@ scoped_refptr<base::SingleThreadTaskRunner> GetIOTaskRunner() {
   return g_io_task_runner.Get();
 }
 
-void SetDownloadDBTaskRunnerForTesting(
-    const scoped_refptr<base::SequencedTaskRunner>& task_runner) {
-  DCHECK(task_runner);
-  g_db_task_runner.Get() = task_runner;
-}
-
 scoped_refptr<base::SequencedTaskRunner> GetDownloadDBTaskRunnerForTesting() {
   return g_db_task_runner.Get();
 }

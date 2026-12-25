@@ -75,7 +75,6 @@ WTF_EXPORT const TextEncoding& UnknownEncoding();
 WTF_EXPORT const TextEncoding& Utf16BigEndianEncoding();
 WTF_EXPORT const TextEncoding& Utf16LittleEndianEncoding();
 WTF_EXPORT const TextEncoding& Utf8Encoding();
-WTF_EXPORT const TextEncoding& WindowsLatin1Encoding();
 
 }  // namespace blink
 

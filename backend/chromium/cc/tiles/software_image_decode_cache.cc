@@ -37,24 +37,6 @@ namespace {
 // differently.
 constexpr size_t kNormalMaxItemsInCacheForSoftware = 1000;
 
-class AutoRemoveKeyFromTaskMap {
- public:
-  AutoRemoveKeyFromTaskMap(
-      std::unordered_map<SoftwareImageDecodeCache::CacheKey,
-                         scoped_refptr<TileTask>,
-                         SoftwareImageDecodeCache::CacheKeyHash>* task_map,
-      const SoftwareImageDecodeCache::CacheKey& key)
-      : task_map_(task_map), key_(key) {}
-  ~AutoRemoveKeyFromTaskMap() { task_map_->erase(*key_); }
-
- private:
-  raw_ptr<std::unordered_map<SoftwareImageDecodeCache::CacheKey,
-                             scoped_refptr<TileTask>,
-                             SoftwareImageDecodeCache::CacheKeyHash>>
-      task_map_;
-  const raw_ref<const SoftwareImageDecodeCache::CacheKey> key_;
-};
-
 class SoftwareImageDecodeTaskImpl : public TileTask {
  public:
   SoftwareImageDecodeTaskImpl(
@@ -719,10 +701,6 @@ void SoftwareImageDecodeCache::MemoryBudget::AddUsage(size_t usage) {
 void SoftwareImageDecodeCache::MemoryBudget::SubtractUsage(size_t usage) {
   DCHECK_GE(current_usage_bytes_.ValueOrDefault(0u), usage);
   current_usage_bytes_ -= usage;
-}
-
-void SoftwareImageDecodeCache::MemoryBudget::ResetUsage() {
-  current_usage_bytes_ = 0;
 }
 
 size_t SoftwareImageDecodeCache::MemoryBudget::GetCurrentUsageSafe() const {

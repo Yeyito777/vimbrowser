@@ -13,22 +13,6 @@
 
 namespace blink {
 
-class ResourceInitiatorHelper final {
-  STATIC_ONLY(ResourceInitiatorHelper);
-
- public:
-
-  // When the running JavaScript code is not task-attributable, a nullptr
-  // is returned.
-  static ResourceTimingContext* GetResourceTimingContext(v8::Isolate& isolate) {
-    auto* tracker = scheduler::TaskAttributionTracker::From(&isolate);
-    scheduler::TaskAttributionInfo* task_state =
-        tracker ? tracker->CurrentTaskState() : nullptr;
-    return task_state ? task_state->GetResourceTimingContext() : nullptr;
-  }
-
-};
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_CORE_LOADER_RESOURCE_INITIATOR_HELPER_H_

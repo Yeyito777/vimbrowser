@@ -93,7 +93,6 @@ class StatefulSSLHostStateDelegate : public content::SSLHostStateDelegate,
   void ClearHttpsEnforcelist();
 
   bool HttpsFirstBalancedModeSuppressedForTesting();
-  void SetHttpsFirstBalancedModeSuppressedForTesting(bool suppressed);
 
   // SetClockForTesting takes ownership of the passed in clock.
   void SetClockForTesting(std::unique_ptr<base::Clock> clock);
@@ -101,10 +100,6 @@ class StatefulSSLHostStateDelegate : public content::SSLHostStateDelegate,
   // Returns whether the user has allowed a certificate error exception for
   // |host|.
   bool HasCertAllowException(const std::string& host,
-                             content::StoragePartition* storage_partition);
-
-  // Returns whether the user has allowed an HTTP exception for |host|.
-  bool HasHttpAllowException(const std::string& host,
                              content::StoragePartition* storage_partition);
 
  private:

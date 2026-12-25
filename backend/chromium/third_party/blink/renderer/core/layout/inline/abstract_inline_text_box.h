@@ -41,7 +41,6 @@ class CORE_EXPORT AbstractInlineTextBox final
   static void GetWordBoundariesForText(Vector<WordBoundaries>&, const String&);
 
   void Detach();
-  AbstractInlineTextBox* NextInlineTextBox() const;
   PhysicalRect LocalBounds() const;
   unsigned Len() const;
   // Given a text offset in this inline text box, returns the equivalent text

@@ -171,29 +171,6 @@ CdmKeyInformation::KeyStatus ToMediaKeyStatus(cdm::KeyStatus status) {
   NOTREACHED() << "Unexpected cdm::KeyStatus " << status;
 }
 
-cdm::KeyStatus ToCdmKeyStatus(CdmKeyInformation::KeyStatus status) {
-  switch (status) {
-    case CdmKeyInformation::KeyStatus::USABLE:
-      return cdm::kUsable;
-    case CdmKeyInformation::KeyStatus::INTERNAL_ERROR:
-    // Not compatible with cdm::KeyStatus.
-    case CdmKeyInformation::KeyStatus::USABLE_IN_FUTURE:
-      return cdm::kInternalError;
-    case CdmKeyInformation::KeyStatus::EXPIRED:
-      return cdm::kExpired;
-    case CdmKeyInformation::KeyStatus::OUTPUT_RESTRICTED:
-      return cdm::kOutputRestricted;
-    case CdmKeyInformation::KeyStatus::OUTPUT_DOWNSCALED:
-      return cdm::kOutputDownscaled;
-    case CdmKeyInformation::KeyStatus::KEY_STATUS_PENDING:
-      return cdm::kStatusPending;
-    case CdmKeyInformation::KeyStatus::RELEASED:
-      return cdm::kReleased;
-  }
-
-  NOTREACHED() << "Unexpected CdmKeyInformation::KeyStatus " << status;
-}
-
 CdmKeyInformation::KeyStatus ToMediaKeyStatus(cdm::KeyStatus_2 status) {
   switch (status) {
     case cdm::KeyStatus_2::kUsable:

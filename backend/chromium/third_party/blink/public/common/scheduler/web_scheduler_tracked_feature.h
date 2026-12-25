@@ -29,8 +29,6 @@ BLINK_COMMON_EXPORT const char* FeatureToHumanReadableString(
 BLINK_COMMON_EXPORT std::string FeatureToShortString(
     WebSchedulerTrackedFeature feature);
 
-BLINK_COMMON_EXPORT std::optional<WebSchedulerTrackedFeature> StringToFeature(
-    const std::string& str);
 // Returns true if there was previously a feature by this name.
 // It is not comprehensive, just enough to cover what was used in finch,
 // in order to stop warnings at startup. See https://crbug.com/1363846.

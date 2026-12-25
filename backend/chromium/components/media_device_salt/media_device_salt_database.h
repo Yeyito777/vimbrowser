@@ -60,12 +60,6 @@ class MediaDeviceSaltDatabase {
   // Returns all storage keys for which there is an entry.
   std::vector<blink::StorageKey> GetAllStorageKeys();
 
-  void ForceErrorForTesting() { force_error_ = true; }
-  sql::Database& DatabaseForTesting() {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return db_;
-  }
-
  private:
   // Returns true if the database is successfully initialized, false otherwise.
   bool EnsureOpen(bool is_retry = false);

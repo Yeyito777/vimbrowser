@@ -333,15 +333,6 @@ void PageSpecificContentSettings::NotificationsAccessed(
   }
 }
 
-void PageSpecificContentSettings::
-    SetNotificationsWasDeniedBecauseOfSystemPermission() {
-  if (notifications_was_denied_because_of_system_permission_) {
-    return;
-  }
-  notifications_was_denied_because_of_system_permission_ = true;
-  MaybeUpdateLocationBar();
-}
-
 void PageSpecificContentSettings::OnContentBlocked(ContentSettingsType type) {
   DCHECK(type != ContentSettingsType::MEDIASTREAM_MIC &&
          type != ContentSettingsType::MEDIASTREAM_CAMERA)

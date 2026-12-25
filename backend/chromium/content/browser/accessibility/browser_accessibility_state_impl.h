@@ -127,10 +127,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // `kFromPlatform` is present in it.
   ui::AXMode FilterModeFlags(ui::AXMode mode) override;
 
-  // Add the AXModes + AXMode::kFromPlatform, when corresponding platform APIs
-  // are used.
-  void EnableAXModeFromPlatform(ui::AXMode modes_to_add);
-
   // Refreshes the instance's notion of active assistive technologies.
   // Implementations must call `OnAssistiveTechFound()` with the results of any
   // discovery.

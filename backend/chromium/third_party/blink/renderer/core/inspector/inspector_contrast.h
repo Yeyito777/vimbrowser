@@ -38,7 +38,6 @@ class CORE_EXPORT InspectorContrast {
 
  public:
   explicit InspectorContrast(Document*);
-  ContrastInfo GetContrast(Element*);
   Vector<Color> GetBackgroundColors(Element*, float* text_opacity);
   TextInfo GetTextInfo(Element*);
 

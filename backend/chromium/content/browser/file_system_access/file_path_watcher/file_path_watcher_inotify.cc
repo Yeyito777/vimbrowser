@@ -125,9 +125,6 @@ class InotifyReader {
   void OnInotifyMatchingMoveEvents(const inotify_event* moved_from_event,
                                    const inotify_event* moved_to_event);
 
-  // Returns true if any paths are actively being watched.
-  bool HasWatches();
-
  private:
   friend class base::NoDestructor<InotifyReader>;
 
@@ -660,12 +657,6 @@ void InotifyReader::OnInotifyMatchingMoveEvents(
                          moved_to_event_child_name, moved_to_event->mask));
     }
   }
-}
-
-bool InotifyReader::HasWatches() {
-  base::AutoLock auto_lock(lock_);
-
-  return !watchers_.empty();
 }
 
 FilePathWatcherImpl::FilePathWatcherImpl() = default;
@@ -1346,10 +1337,6 @@ size_t FilePathWatcher::GetQuotaLimitImpl() {
 // Put inside "BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)" because Android
 // includes file_path_watcher_linux.cc.
 
-// static
-bool FilePathWatcher::HasWatchesForTest() {
-  return GetInotifyReader().HasWatches();
-}
 #endif  // BUILDFLAG(IS_LINUX)
 
 }  // namespace content

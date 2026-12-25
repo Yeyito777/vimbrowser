@@ -232,26 +232,6 @@ static bool WriteTimeSinceEpoch(base::Time timestamp, CBB* output) {
   return CBB_add_u64(output, time_since_epoch.InMilliseconds());
 }
 
-bool EncodeTreeLeaf(const MerkleTreeLeaf& leaf, std::string* output) {
-  bssl::ScopedCBB output_cbb;
-  CBB child;
-  if (!CBB_init(output_cbb.get(), 64) ||
-      !CBB_add_u8(output_cbb.get(), 0) ||  // version: 1
-      !CBB_add_u8(output_cbb.get(), 0) ||  // type: timestamped entry
-      !WriteTimeSinceEpoch(leaf.timestamp, output_cbb.get()) ||
-      !EncodeSignedEntry(leaf.signed_entry, output_cbb.get()) ||
-      !CBB_add_u16_length_prefixed(output_cbb.get(), &child) ||
-      !CBB_add_bytes(&child,
-                     reinterpret_cast<const uint8_t*>(leaf.extensions.data()),
-                     leaf.extensions.size()) ||
-      !CBB_flush(output_cbb.get())) {
-    return false;
-  }
-  output->append(reinterpret_cast<const char*>(CBB_data(output_cbb.get())),
-                 CBB_len(output_cbb.get()));
-  return true;
-}
-
 bool EncodeV1SCTSignedData(base::Time timestamp,
                            const std::string& serialized_log_entry,
                            const std::string& extensions,
@@ -273,23 +253,6 @@ bool EncodeV1SCTSignedData(base::Time timestamp,
                      reinterpret_cast<const uint8_t*>(extensions.data()),
                      extensions.size()) ||
       !CBB_flush(output_cbb.get())) {
-    return false;
-  }
-  output->append(reinterpret_cast<const char*>(CBB_data(output_cbb.get())),
-                 CBB_len(output_cbb.get()));
-  return true;
-}
-
-bool EncodeTreeHeadSignature(const SignedTreeHead& signed_tree_head,
-                             std::string* output) {
-  bssl::ScopedCBB output_cbb;
-  if (!CBB_init(output_cbb.get(), 64) ||
-      !CBB_add_u8(output_cbb.get(), signed_tree_head.version) ||
-      !CBB_add_u8(output_cbb.get(), TREE_HASH) ||
-      !WriteTimeSinceEpoch(signed_tree_head.timestamp, output_cbb.get()) ||
-      !CBB_add_u64(output_cbb.get(), signed_tree_head.tree_size) ||
-      !CBB_add_bytes(output_cbb.get(), signed_tree_head.sha256_root_hash.data(),
-                     signed_tree_head.sha256_root_hash.size())) {
     return false;
   }
   output->append(reinterpret_cast<const char*>(CBB_data(output_cbb.get())),
@@ -342,66 +305,6 @@ bool DecodeSignedCertificateTimestamp(
       CBS_len(&extensions));
   output->swap(result);
   input->remove_prefix(input->size() - CBS_len(&input_cbs));
-  return true;
-}
-
-bool EncodeSignedCertificateTimestamp(
-    const scoped_refptr<ct::SignedCertificateTimestamp>& input,
-    std::string* output) {
-  // This function only supports serialization of V1 SCTs.
-  DCHECK_EQ(SignedCertificateTimestamp::V1, input->version);
-  DCHECK_EQ(kLogIdLength, input->log_id.size());
-
-  bssl::ScopedCBB output_cbb;
-  CBB child;
-  if (!CBB_init(output_cbb.get(), 64) ||
-      !CBB_add_u8(output_cbb.get(), input->version) ||
-      !CBB_add_bytes(output_cbb.get(),
-                     reinterpret_cast<const uint8_t*>(input->log_id.data()),
-                     kLogIdLength) ||
-      !WriteTimeSinceEpoch(input->timestamp, output_cbb.get()) ||
-      !CBB_add_u16_length_prefixed(output_cbb.get(), &child) ||
-      !CBB_add_bytes(&child,
-                     reinterpret_cast<const uint8_t*>(input->extensions.data()),
-                     input->extensions.size()) ||
-      !EncodeDigitallySigned(input->signature, output_cbb.get()) ||
-      !CBB_flush(output_cbb.get())) {
-    return false;
-  }
-  output->append(reinterpret_cast<const char*>(CBB_data(output_cbb.get())),
-                 CBB_len(output_cbb.get()));
-  return true;
-}
-
-bool EncodeSCTListForTesting(const std::vector<std::string>& scts,
-                             std::string* output) {
-  bssl::ScopedCBB output_cbb;
-  CBB output_child;
-  if (!CBB_init(output_cbb.get(), 64) ||
-      !CBB_add_u16_length_prefixed(output_cbb.get(), &output_child)) {
-    return false;
-  }
-
-  for (const std::string& sct : scts) {
-    bssl::ScopedCBB encoded_sct;
-    CBB encoded_sct_child;
-    if (!CBB_init(encoded_sct.get(), 64) ||
-        !CBB_add_u16_length_prefixed(encoded_sct.get(), &encoded_sct_child) ||
-        !CBB_add_bytes(&encoded_sct_child,
-                       reinterpret_cast<const uint8_t*>(sct.data()),
-                       sct.size()) ||
-        !CBB_flush(encoded_sct.get()) ||
-        !CBB_add_bytes(&output_child, CBB_data(encoded_sct.get()),
-                       CBB_len(encoded_sct.get()))) {
-      return false;
-    }
-  }
-
-  if (!CBB_flush(output_cbb.get())) {
-    return false;
-  }
-  output->append(reinterpret_cast<const char*>(CBB_data(output_cbb.get())),
-                 CBB_len(output_cbb.get()));
   return true;
 }
 

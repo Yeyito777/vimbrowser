@@ -236,19 +236,6 @@ mojom::VideoFrameInfoPtr CreateNewVideoFrameInfo(
       is_premapped, color_space, mojom::PlaneStridesPtr{});
 }
 
-class ScopedAccessPermissionEndWithCallback
-    : public VideoCaptureDevice::Client::Buffer::ScopedAccessPermission {
- public:
-  explicit ScopedAccessPermissionEndWithCallback(base::OnceClosure closure)
-      : closure_(std::move(closure)) {}
-  ~ScopedAccessPermissionEndWithCallback() override {
-    std::move(closure_).Run();
-  }
-
- private:
-  base::OnceClosure closure_;
-};
-
 }  // anonymous namespace
 
 class BufferPoolBufferHandleProvider

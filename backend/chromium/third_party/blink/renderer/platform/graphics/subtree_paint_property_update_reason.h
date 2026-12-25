@@ -19,9 +19,6 @@ enum class SubtreePaintPropertyUpdateReason : unsigned {
 };
 enum { kSubtreePaintPropertyUpdateReasonsBitfieldWidth = 4 };
 
-PLATFORM_EXPORT String
-SubtreePaintPropertyUpdateReasonsToString(unsigned bitmask);
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_SUBTREE_PAINT_PROPERTY_UPDATE_REASON_H_

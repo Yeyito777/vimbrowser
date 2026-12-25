@@ -119,13 +119,6 @@ CORE_EXPORT bool RemoveFeatureIfPresent(
     network::ParsedPermissionsPolicy&);
 
 // If no declaration in the policy exists already for the feature, adds a
-// declaration which disallows the feature in all origins. Returns true if the
-// policy was modified.
-CORE_EXPORT bool DisallowFeatureIfNotPresent(
-    network::mojom::PermissionsPolicyFeature,
-    network::ParsedPermissionsPolicy&);
-
-// If no declaration in the policy exists already for the feature, adds a
 // declaration which allows the feature in all origins. Returns true if the
 // policy was modified.
 CORE_EXPORT bool AllowFeatureEverywhereIfNotPresent(

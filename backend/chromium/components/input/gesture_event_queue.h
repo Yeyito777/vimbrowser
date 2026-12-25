@@ -147,10 +147,6 @@ class COMPONENT_EXPORT(INPUT) GestureEventQueue {
 
   gfx::Vector2dF CurrentFlingVelocity() const;
 
-  void set_debounce_interval_time_ms_for_testing(int interval_ms) {
-    debounce_interval_ = base::Milliseconds(interval_ms);
-  }
-
   // TODO(nburris): Wheel event acks shouldn't really go through the gesture
   // event queue, but this is needed to pass them through to the
   // FlingController. The FlingController should probably be owned by the

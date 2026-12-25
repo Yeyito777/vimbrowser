@@ -171,10 +171,6 @@ CORE_EXPORT
 bool CSPDirectiveListIsScriptRestrictionReasonable(
     const network::mojom::blink::ContentSecurityPolicy& csp);
 
-CORE_EXPORT
-bool CSPDirectiveListIsActiveForConnections(
-    const network::mojom::blink::ContentSecurityPolicy& csp);
-
 void FillInCSPHashValues(
     const String& source,
     const HashSet<IntegrityAlgorithm>& hash_algorithms_used,

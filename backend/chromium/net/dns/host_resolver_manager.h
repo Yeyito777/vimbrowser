@@ -191,8 +191,6 @@ class NET_EXPORT HostResolverManager
     host_resolver_system_params_ = host_resolver_system_params;
   }
 
-  void InvalidateCachesForTesting() { InvalidateCaches(); }
-
   void SetTickClockForTesting(const base::TickClock* tick_clock);
 
   void SetMdnsSocketFactoryForTesting(
@@ -212,24 +210,7 @@ class NET_EXPORT HostResolverManager
     system_resolver_disabled_for_testing_ = true;
   }
 
-  void ResetIPv6ProbeTimeForTesting() {
-    last_ipv6_probe_time_ = base::TimeTicks();
-  }
-
-  // Allows the tests to catch slots leaking out of the dispatcher.  One
-  // HostResolverManager::Job could occupy multiple PrioritizedDispatcher job
-  // slots.
-  size_t num_running_dispatcher_jobs_for_tests() const {
-    return dispatcher_->num_running_jobs();
-  }
-
-  size_t num_jobs_for_testing() const { return jobs_.size(); }
-
   bool InvalidationInProgress() const { return invalidation_in_progress_; }
-
-  void SetInvalidationInProgressForTesting() {
-    invalidation_in_progress_ = true;
-  }
 
  protected:
   // Callback from HaveOnlyLoopbackAddresses probe.
@@ -238,7 +219,6 @@ class NET_EXPORT HostResolverManager
  private:
   friend class HostResolverManagerTest;
   friend class HostResolverManagerDnsTest;
-  class LoopbackProbeJob;
   class ProbeRequestImpl;
   using JobMap = std::map<JobKey, std::unique_ptr<Job>>;
 

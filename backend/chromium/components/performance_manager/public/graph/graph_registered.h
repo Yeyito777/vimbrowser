@@ -126,12 +126,6 @@ class GraphRegisteredImpl : public GraphRegistered {
   // Returns true if this object is the registered object in the graph, false
   // otherwise. Useful for DCHECKing contract conditions.
   bool IsRegistered(Graph* graph) const { return GetFromGraph(graph) == this; }
-
-  // Returns true if no object of this type is registered in the graph, false
-  // otherwise. Useful for DCHECKing contract conditions.
-  static bool NothingRegistered(Graph* graph) {
-    return GetFromGraph(graph) == nullptr;
-  }
 };
 
 // Helper for classes that are both GraphOwned and GraphRegistered.

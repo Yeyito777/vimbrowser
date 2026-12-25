@@ -17,12 +17,6 @@ std::optional<bool> g_force_network_service_process_in_or_out;
 
 }  // namespace
 
-void ForceInProcessNetworkServiceImpl() {
-  CHECK(!g_force_network_service_process_in_or_out ||
-        *g_force_network_service_process_in_or_out);
-  g_force_network_service_process_in_or_out = true;
-}
-
 bool IsInProcessNetworkServiceImpl() {
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kSingleProcess)) {

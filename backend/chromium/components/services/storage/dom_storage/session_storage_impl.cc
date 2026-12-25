@@ -477,11 +477,6 @@ const base::FilePath& SessionStorageImpl::GetStoragePartitionDirectory() const {
   return storage_partition_directory_;
 }
 
-void SessionStorageImpl::SetDatabaseOpenCallbackForTesting(
-    base::OnceClosure callback) {
-  RunWhenConnected(std::move(callback));
-}
-
 base::FilePath SessionStorageImpl::GetDatabasePath() const {
   return DomStorageDatabase::GetPath(StorageType::kSessionStorage,
                                      storage_partition_directory_);

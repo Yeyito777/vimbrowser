@@ -77,22 +77,6 @@ class GL_EXPORT ScopedBufferBinder {
   int old_id_;
 };
 
-class GL_EXPORT ScopedVertexAttribPointer {
- public:
-  ScopedVertexAttribPointer(unsigned index,
-                            int size,
-                            unsigned type,
-                            char normalized,
-                            int stride,
-                            const void* pointer);
-
-  ScopedVertexAttribPointer(const ScopedVertexAttribPointer&) = delete;
-  ScopedVertexAttribPointer& operator=(const ScopedVertexAttribPointer&) =
-      delete;
-
-  ~ScopedVertexAttribPointer();
-};
-
 class GL_EXPORT ScopedColorMask {
  public:
   ScopedColorMask(char red, char green, char blue, char alpha);

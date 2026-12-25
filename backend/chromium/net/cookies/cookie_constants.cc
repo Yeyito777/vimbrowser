@@ -16,7 +16,6 @@
 namespace net {
 
 const base::TimeDelta kLaxAllowUnsafeMaxAge = base::Minutes(2);
-const base::TimeDelta kShortLaxAllowUnsafeMaxAge = base::Seconds(10);
 
 namespace {
 

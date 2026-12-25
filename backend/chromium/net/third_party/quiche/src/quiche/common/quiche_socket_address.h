@@ -55,13 +55,6 @@ inline std::ostream& operator<<(std::ostream& os,
   return os;
 }
 
-// clang-format off
-class QUICHE_EXPORT QuicheSocketAddressHash {
- public:
-  size_t operator()(QuicheSocketAddress const& address) const noexcept {
-    return address.Hash();
-  }
-};
 // clang-format on
 
 }  // namespace quiche

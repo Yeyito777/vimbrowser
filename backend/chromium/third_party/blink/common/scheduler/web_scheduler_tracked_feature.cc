@@ -139,26 +139,6 @@ FeatureNames FeatureToNames(WebSchedulerTrackedFeature feature) {
   return {};
 }
 
-std::map<std::string, WebSchedulerTrackedFeature> MakeShortNameToFeature() {
-  std::map<std::string, WebSchedulerTrackedFeature> short_name_to_feature;
-  for (int i = 0; i <= static_cast<int>(WebSchedulerTrackedFeature::kMaxValue);
-       i++) {
-    WebSchedulerTrackedFeature feature =
-        static_cast<WebSchedulerTrackedFeature>(i);
-    FeatureNames strs = FeatureToNames(feature);
-    if (strs.short_name.size())
-      short_name_to_feature[strs.short_name] = feature;
-  }
-  return short_name_to_feature;
-}
-
-const std::map<std::string, WebSchedulerTrackedFeature>&
-ShortStringToFeatureMap() {
-  static const std::map<std::string, WebSchedulerTrackedFeature>
-      short_name_to_feature = MakeShortNameToFeature();
-  return short_name_to_feature;
-}
-
 }  // namespace
 
 const char* FeatureToHumanReadableString(WebSchedulerTrackedFeature feature) {
@@ -167,16 +147,6 @@ const char* FeatureToHumanReadableString(WebSchedulerTrackedFeature feature) {
 
 std::string FeatureToShortString(WebSchedulerTrackedFeature feature) {
   return FeatureToNames(feature).short_name;
-}
-
-std::optional<WebSchedulerTrackedFeature> StringToFeature(
-    const std::string& str) {
-  auto map = ShortStringToFeatureMap();
-  auto it = map.find(str);
-  if (it == map.end()) {
-    return std::nullopt;
-  }
-  return it->second;
 }
 
 bool IsRemovedFeature(const std::string& feature) {

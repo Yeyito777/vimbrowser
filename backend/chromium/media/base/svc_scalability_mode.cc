@@ -35,14 +35,6 @@ constexpr std::array<SVCScalabilityMode, 3 * 3 * 3> kSVCScalabilityModeMap = {
      SVCScalabilityMode::kL3T3Key}};
 }  // namespace
 
-base::flat_set<SVCScalabilityMode>
-GetSupportedScalabilityModesByHWEncoderForTesting() {
-  auto supported_svcs = base::flat_set<SVCScalabilityMode>(
-      kSVCScalabilityModeMap.begin(), kSVCScalabilityModeMap.end());
-  CHECK_EQ(supported_svcs.size(), 21u);
-  return supported_svcs;
-}
-
 SVCScalabilityMode GetSVCScalabilityMode(
     const size_t num_spatial_layers,
     const size_t num_temporal_layers,

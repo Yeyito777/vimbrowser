@@ -45,9 +45,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) SandboxFileStreamWriter
   int Cancel(net::CompletionOnceCallback callback) override;
   int Flush(net::CompletionOnceCallback callback) override;
 
-  // Used only by tests.
-  void set_default_quota(int64_t quota) { default_quota_ = quota; }
-
  private:
   // Performs quota calculation and calls file_writer_->Write().
   // Will either return synchronously, or run asynchronously and call

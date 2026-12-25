@@ -63,14 +63,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) BlobRegistryImpl
           progress_client,
       RegisterFromStreamCallback callback) override;
 
-  size_t BlobsUnderConstructionForTesting() const {
-    return blobs_under_construction_.size();
-  }
-
-  size_t BlobsBeingStreamedForTesting() const {
-    return blobs_being_streamed_.size();
-  }
-
   BlobStorageContext* context() { return context_.get(); }
 
  private:

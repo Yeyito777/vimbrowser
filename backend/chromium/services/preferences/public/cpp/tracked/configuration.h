@@ -20,15 +20,5 @@ struct TrackedPreferenceMetadata {
 mojom::TrackedPreferenceMetadataPtr ConstructTrackedMetadata(
     const TrackedPreferenceMetadata& metadata);
 
-template <typename ConfigurationContainer>
-std::vector<mojom::TrackedPreferenceMetadataPtr> ConstructTrackedConfiguration(
-    const ConfigurationContainer& configuration) {
-  std::vector<mojom::TrackedPreferenceMetadataPtr> result;
-  for (auto metadata : configuration) {
-    result.push_back(ConstructTrackedMetadata(metadata));
-  }
-  return result;
-}
-
 }  // namespace prefs
 #endif  // SERVICES_PREFERENCES_PUBLIC_CPP_TRACKED_CONFIGURATION_H_

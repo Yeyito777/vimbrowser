@@ -99,11 +99,6 @@ class NET_EXPORT_PRIVATE QuicContext {
   quic::ParsedQuicVersion SelectQuicVersion(
       const quic::ParsedQuicVersionVector& advertised_versions);
 
-  void SetHelperForTesting(
-      std::unique_ptr<quic::QuicConnectionHelperInterface> helper) {
-    helper_ = std::move(helper);
-  }
-
  private:
   std::unique_ptr<quic::QuicConnectionHelperInterface> helper_;
 

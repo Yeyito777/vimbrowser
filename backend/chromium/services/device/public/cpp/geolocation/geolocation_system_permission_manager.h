@@ -83,7 +83,6 @@ class COMPONENT_EXPORT(GEOLOCATION) GeolocationSystemPermissionManager {
   }
 #endif  // BUILDFLAG(IS_APPLE)
 
-  SystemGeolocationSource& SystemGeolocationSourceForTest();
 #endif  // BUILDFLAG(IS_APPLE) ||
         // BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
 
@@ -104,7 +103,6 @@ class COMPONENT_EXPORT(GEOLOCATION) GeolocationSystemPermissionManager {
   base::WeakPtrFactory<GeolocationSystemPermissionManager> weak_factory_{this};
 #endif  // BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
 };
-
 
 }  // namespace device
 

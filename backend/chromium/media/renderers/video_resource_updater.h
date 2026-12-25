@@ -120,10 +120,7 @@ class MEDIA_EXPORT VideoResourceUpdater
   VideoFrameExternalResource CreateExternalResourceFromVideoFrame(
       scoped_refptr<VideoFrame> video_frame);
 
-  viz::SharedImageFormat YuvSharedImageFormat(int bits_per_channel);
   gpu::SharedImageInterface* shared_image_interface() const;
-
-  viz::ResourceId GetFrameResourceIdForTesting() const;
 
  private:
   class FrameResource;

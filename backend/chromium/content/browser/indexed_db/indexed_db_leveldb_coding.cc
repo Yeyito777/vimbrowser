@@ -88,65 +88,6 @@ constexpr unsigned char kIndexNamesKeyTypeByte = 201;
 constexpr unsigned char kObjectMetaDataTypeMaximum = 255;
 constexpr unsigned char kIndexMetaDataTypeMaximum = 255;
 
-// See comments where these are used for their meaning.
-constexpr unsigned char kTwoByteEncodingIndicator = 0x80;
-constexpr unsigned char kThreeByteEncodingIndicator = 0xff;
-constexpr char16_t kOneByteMaxChar = 0x80 - 2;
-constexpr char16_t kTwoByteMaxChar = 0xffff >> 2;
-
-// Decodes the first few bytes (up to 3) from `from`, which were encoded from a
-// char16_t using EncodeSortableVarChar16(). The value is stored in `target`,
-// which will be nullopt for the sentinel value. Returns true on success.
-bool DecodeSortableVarChar16(std::string_view* from,
-                             std::optional<char16_t>* target) {
-  if (from->empty()) {
-    return false;
-  }
-
-  unsigned char first = from->front();
-  if (first == kSentinel) {
-    from->remove_prefix(1);
-    target->reset();
-    return true;
-  }
-
-  if ((first & 0x80) == 0) {
-    from->remove_prefix(1);
-    *target = (first & 0x7f) - 1;
-    return true;
-  }
-
-  if (from->size() < 2) {
-    return false;
-  }
-
-  unsigned char second = from->at(1);
-  if ((first & 0b11000000) == kTwoByteEncodingIndicator) {
-    from->remove_prefix(2);
-    *target = char16_t{second} | ((char16_t{first} & 0b00111111) << 8);
-    // If the decoded char is in the range that could have been encoded in one
-    // byte, it would have been, so this is only a well-formed encoding if it's
-    // not in that range.
-    return *target > kOneByteMaxChar;
-  }
-
-  if (from->size() < 3) {
-    return false;
-  }
-
-  if (first != kThreeByteEncodingIndicator) {
-    return false;
-  }
-  unsigned char third = from->at(2);
-  from->remove_prefix(3);
-  *target = char16_t{third} | (char16_t{second} << 8);
-
-  // If the decoded char is in the range that could have been encoded in two
-  // bytes or less, it would have been, so this is only a well-formed encoding
-  // if it's not in that range.
-  return *target > kTwoByteMaxChar;
-}
-
 IndexedDBKey InvalidKey() {
   return IndexedDBKey{blink::mojom::IDBKeyType::Invalid};
 }
@@ -159,12 +100,6 @@ inline void EncodeIntSafely(int64_t value, int64_t max, std::string* into) {
 // Constants used for EncodeBinaryWithSentinel().
 // The amount of data written in between markers/sentinels.
 constexpr size_t kChunkSize = 8;
-// Like a "sentinel", but indicates that there is more data to be read. This is
-// more than the chunk size because all values less than or equal to the chunk
-// size are reserved for sentinels.
-constexpr unsigned char kMarkerByte = kChunkSize + 1;
-constexpr unsigned char kEmptyBinarySentinel = 0;
-constexpr size_t kChunkSizeWithMarker = kChunkSize + sizeof(kMarkerByte);
 // Used to stuff the last chunk after running out of payload bytes. This needs
 // to be zero so that a shorter string that's a prefix of a longer string sorts
 // before the longer string.

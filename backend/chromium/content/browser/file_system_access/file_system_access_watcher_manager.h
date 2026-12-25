@@ -57,7 +57,6 @@ class CONTENT_EXPORT FileSystemAccessWatcherManager
       base::expected<
           std::unique_ptr<FileSystemAccessObservationGroup::Observer>,
           blink::mojom::FileSystemAccessErrorPtr>)>;
-  using OnUsageChangeCallback = FilePathWatcher::UsageChangeCallback;
 
   FileSystemAccessWatcherManager(
       FileSystemAccessManagerImpl* manager,

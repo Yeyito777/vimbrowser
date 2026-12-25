@@ -62,11 +62,6 @@ class MEDIA_EXPORT PendingOperations {
   // `pending_ops_`.
   void OnTimeout(Id id);
 
-  const base::flat_map<Id, std::unique_ptr<PendingOperation>>&
-  get_pending_ops_for_test() const {
-    return pending_ops_;
-  }
-
  private:
   // UMA prefix that is used for pending operations histograms.
   const std::string uma_prefix_;

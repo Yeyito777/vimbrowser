@@ -187,11 +187,6 @@ class URLDatabase {
  protected:
   friend class VisitDatabase;
 
-  // The number of fiends in kURLRowFields. If callers need additional
-  // fields, they can add their 0-based index to this value to get the index of
-  // fields following kURLRowFields.
-  static const int kNumURLRowFields;
-
   // Drops the starred_id column from urls, returning true on success. This does
   // nothing (and returns true) if the urls doesn't contain the starred_id
   // column.

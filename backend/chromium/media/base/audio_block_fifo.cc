@@ -31,12 +31,6 @@ void AudioBlockFifo::Push(base::span<const uint8_t> source,
   PushInternal(source, frames, sample_format);
 }
 
-void AudioBlockFifo::PushSilence(int frames) {
-  TRACE_EVENT2("audio", "AudioBlockFifo::PushSilence", "pushed frames", frames,
-               "available frames", GetAvailableFrames());
-  PushInternal({}, frames, kUnknownSampleFormat);
-}
-
 const AudioBus* AudioBlockFifo::Consume() {
   DCHECK(available_blocks_);
   TRACE_EVENT1("audio", "AudioBlockFifo::Consume", "available frames",

@@ -6,8 +6,4 @@
 
 namespace ui {
 
-DeviceFormFactor GetDeviceFormFactor() {
-  return DEVICE_FORM_FACTOR_DESKTOP;
-}
-
 }  // namespace ui

@@ -547,14 +547,6 @@ DisplayConfigurator::~DisplayConfigurator() {
   CallAndClearQueuedCallbacks(false);
 }
 
-void DisplayConfigurator::SetDelegateForTesting(
-    std::unique_ptr<NativeDisplayDelegate> display_delegate) {
-  DCHECK(!native_display_delegate_);
-
-  native_display_delegate_ = std::move(display_delegate);
-  SetConfigureDisplays(true);
-}
-
 void DisplayConfigurator::SetInitialDisplayPower(
     chromeos::DisplayPowerState power_state) {
   if (requested_power_state_) {

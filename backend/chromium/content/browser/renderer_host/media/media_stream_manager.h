@@ -243,9 +243,6 @@ class CONTENT_EXPORT MediaStreamManager
   void Aborted(blink::mojom::MediaStreamType stream_type,
                const base::UnguessableToken& capture_session_id) override;
 
-  using GetRawDeviceIdsOpenedForFrameCallback =
-      base::OnceCallback<void(std::vector<std::string> active_device_ids)>;
-
   // This object gets deleted on the UI thread after the IO thread has been
   // destroyed. So we need to know when IO thread is being destroyed so that
   // we can delete VideoCaptureManager and AudioInputDeviceManager.

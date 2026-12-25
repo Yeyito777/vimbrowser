@@ -158,17 +158,6 @@ constexpr int kDistroSize = 128 + 1;
 char g_linux_distro[kDistroSize] =
     "Unknown";
 
-// This function is only supposed to be used in tests. The declaration in the
-// header file is guarded by "#if defined(UNIT_TEST)" so that they can be used
-// by tests but not non-test code. However, this .cc file is compiled as part
-// of "base" where "UNIT_TEST" is not defined. So we need to specify
-// "BASE_EXPORT" here again so that they are visible to tests.
-BASE_EXPORT std::string GetKeyValueFromOSReleaseFileForTesting(
-    const std::string& input,
-    const char* key) {
-  return GetKeyValueFromOSReleaseFile(input, key);
-}
-
 std::string GetLinuxDistro() {
   // We do this check only once per process. If it fails, there's
   // little reason to believe it will work if we attempt to run it again.
@@ -187,42 +176,6 @@ bool GetThreadsForProcess(pid_t pid, std::vector<pid_t>* tids) {
   char buf[25];
   strings::SafeSPrintf(buf, "/proc/%d/task", pid);
   return GetThreadsFromProcessDir(buf, tids);
-}
-
-pid_t FindThreadIDWithSyscall(pid_t pid,
-                              const std::string& expected_data,
-                              bool* syscall_supported) {
-  if (syscall_supported) {
-    *syscall_supported = false;
-  }
-
-  std::vector<pid_t> tids;
-  if (!GetThreadsForProcess(pid, &tids)) {
-    return -1;
-  }
-
-  std::vector<char> syscall_data(expected_data.size());
-  for (pid_t tid : tids) {
-    char buf[256];
-    base::SpanPrintf(buf, "/proc/%d/task/%d/syscall", pid, tid);
-    ScopedFD fd(open(buf, O_RDONLY));
-    if (!fd.is_valid()) {
-      continue;
-    }
-
-    if (syscall_supported) {
-      *syscall_supported = true;
-    }
-    if (!ReadFromFD(fd.get(), syscall_data)) {
-      continue;
-    }
-
-    if (0 == UNSAFE_TODO(strncmp(expected_data.c_str(), syscall_data.data(),
-                                 expected_data.size()))) {
-      return tid;
-    }
-  }
-  return -1;
 }
 
 pid_t FindThreadID(pid_t pid, pid_t ns_tid, bool* ns_pid_supported) {

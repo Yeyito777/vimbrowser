@@ -25,7 +25,6 @@ class MEDIA_EXPORT OutputPositionTracker {
   OutputPositionTracker& operator=(const OutputPositionTracker&) = delete;
 
   void WriteSpan(base::span<const uint8_t> data);
-  uint32_t GetCurrentPos() const;
 
  private:
   uint32_t current_pos_ = 0;

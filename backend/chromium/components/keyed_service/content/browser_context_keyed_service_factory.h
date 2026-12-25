@@ -61,48 +61,6 @@ class KEYED_SERVICE_EXPORT BrowserContextKeyedServiceFactory
   using TestingSubclassFactory = base::OnceCallback<std::unique_ptr<Derived>(
       content::BrowserContext* context)>;
 
-  // Like |SetTestingFactory|, but instead takes a factory for a subclass
-  // of KeyedService and returns a pointer to this subclass. This allows
-  // callers to avoid using static_cast in both directions: casting up to
-  // KeyedService in their factory, and casting down to their subclass on
-  // the returned pointer.
-  template <typename Derived>
-    requires(std::convertible_to<Derived*, KeyedService*>)
-  Derived* SetTestingSubclassFactory(
-      content::BrowserContext* context,
-      TestingSubclassFactory<Derived> derived_factory) {
-    TestingFactory upcast_factory = base::BindOnce(
-        [](TestingSubclassFactory<Derived> derived_factory,
-           content::BrowserContext* context) -> std::unique_ptr<KeyedService> {
-          return std::move(derived_factory).Run(context);
-        },
-        std::move(derived_factory));
-
-    return static_cast<Derived*>(
-        SetTestingFactory(context, std::move(upcast_factory)));
-  }
-
-  // Like |SetTestingFactoryAndUse|, but instead takes a factory for a
-  // subclass of KeyedService and returns a pointer to this subclass.
-  // This allows callers to avoid using static_cast in both directions:
-  // casting up to KeyedService in their factory, and casting down to
-  // their subclass on the returned pointer.
-  template <typename Derived>
-    requires(std::convertible_to<Derived*, KeyedService*>)
-  Derived* SetTestingSubclassFactoryAndUse(
-      content::BrowserContext* context,
-      TestingSubclassFactory<Derived> derived_factory) {
-    TestingFactory upcast_factory = base::BindOnce(
-        [](TestingSubclassFactory<Derived> derived_factory,
-           content::BrowserContext* context) -> std::unique_ptr<KeyedService> {
-          return std::move(derived_factory).Run(context);
-        },
-        std::move(derived_factory));
-
-    return static_cast<Derived*>(
-        SetTestingFactoryAndUse(context, std::move(upcast_factory)));
-  }
-
  protected:
   // BrowserContextKeyedServiceFactories must communicate with a
   // BrowserContextDependencyManager. For all non-test code, write your subclass

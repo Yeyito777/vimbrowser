@@ -112,11 +112,6 @@ std::optional<gfx::RRectF> PillHighlightPathGenerator::GetRoundRect(
   return gfx::RRectF(bounds, corner_radius);
 }
 
-void InstallPillHighlightPathGenerator(View* view) {
-  HighlightPathGenerator::Install(
-      view, std::make_unique<PillHighlightPathGenerator>());
-}
-
 FixedSizeCircleHighlightPathGenerator::FixedSizeCircleHighlightPathGenerator(
     int radius)
     : radius_(radius) {}
@@ -126,11 +121,6 @@ std::optional<gfx::RRectF> FixedSizeCircleHighlightPathGenerator::GetRoundRect(
   gfx::RectF bounds = rect;
   bounds.ClampToCenteredSize(gfx::SizeF(radius_ * 2, radius_ * 2));
   return gfx::RRectF(bounds, radius_);
-}
-
-void InstallFixedSizeCircleHighlightPathGenerator(View* view, int radius) {
-  HighlightPathGenerator::Install(
-      view, std::make_unique<FixedSizeCircleHighlightPathGenerator>(radius));
 }
 
 RoundRectHighlightPathGenerator::RoundRectHighlightPathGenerator(

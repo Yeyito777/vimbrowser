@@ -44,9 +44,6 @@ class CONTENT_EXPORT ServiceWorkerControlleeRequestHandler final {
   // `TaskRunner::PostDelayTask`.
   static constexpr int kStartServiceWorkerForEmptyFetchHandlerDurationInMs = 50;
 
-  static void SetStartServiceWorkerForEmptyFetchHandlerDurationForTesting(
-      int duration);
-
   // If |skip_service_worker| is true, service workers are bypassed for
   // request interception.
   // `service_worker_client->UpdateUrls()` should be called for this

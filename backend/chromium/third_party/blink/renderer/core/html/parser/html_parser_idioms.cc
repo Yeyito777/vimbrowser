@@ -176,11 +176,6 @@ double ParseToDoubleForNumberType(const String& string, double fallback_value) {
   return CheckDoubleValue(value.value_or(0), value.has_value(), fallback_value);
 }
 
-template <typename CharacterType>
-static bool ParseHTMLIntegerInternal(const CharacterType* position,
-                                     const CharacterType* end,
-                                     int& value) {}
-
 // http://www.whatwg.org/specs/web-apps/current-work/#rules-for-parsing-integers
 bool ParseHTMLInteger(const String& input, int& value) {
   // Step 1

@@ -87,45 +87,4 @@ void JsonConsistencyProof::RegisterJSONConverter(
 
 }  // namespace
 
-bool FillSignedTreeHead(const base::Value& json_signed_tree_head,
-                        SignedTreeHead* signed_tree_head) {
-  JsonSignedTreeHead parsed_sth;
-  base::JSONValueConverter<JsonSignedTreeHead> converter;
-  if (!converter.Convert(json_signed_tree_head, &parsed_sth) ||
-      !IsJsonSTHStructurallyValid(parsed_sth)) {
-    return false;
-  }
-
-  signed_tree_head->version = SignedTreeHead::V1;
-  signed_tree_head->tree_size = parsed_sth.tree_size;
-  signed_tree_head->timestamp =
-      base::Time::FromMillisecondsSinceUnixEpoch(parsed_sth.timestamp);
-  signed_tree_head->signature = parsed_sth.signature;
-  base::as_writable_byte_span(signed_tree_head->sha256_root_hash)
-      .copy_from(base::as_byte_span(parsed_sth.sha256_root_hash)
-                     .first(kSthRootHashLength));
-  return true;
-}
-
-bool FillConsistencyProof(const base::Value& json_consistency_proof,
-                          std::vector<std::string>* consistency_proof) {
-  JsonConsistencyProof parsed_proof;
-  base::JSONValueConverter<JsonConsistencyProof> converter;
-  if (!converter.Convert(json_consistency_proof, &parsed_proof)) {
-    return false;
-  }
-
-  const base::DictValue* dict_value = json_consistency_proof.GetIfDict();
-  if (!dict_value || !dict_value->Find("consistency")) {
-    return false;
-  }
-
-  consistency_proof->reserve(parsed_proof.proof_nodes.size());
-  for (const auto& proof_node : parsed_proof.proof_nodes) {
-    consistency_proof->push_back(*proof_node);
-  }
-
-  return true;
-}
-
 }  // namespace net::ct

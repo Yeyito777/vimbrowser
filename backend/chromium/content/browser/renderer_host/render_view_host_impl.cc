@@ -143,11 +143,6 @@ class PerProcessRenderViewHostSet : public base::SupportsUserData::Data {
     render_view_host_instances_.erase(it);
   }
 
-  bool HasNonBackForwardCachedInstances() const {
-    return !std::ranges::all_of(render_view_host_instances_,
-                                &RenderViewHostImpl::is_in_back_forward_cache);
-  }
-
  private:
   static const void* UserDataKey() { return &kUserDataKey; }
 

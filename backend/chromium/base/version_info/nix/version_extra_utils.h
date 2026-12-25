@@ -31,9 +31,6 @@ BASE_EXPORT bool IsExtendedStable(base::Environment& env);
 // "org.chromium.Chromium").
 BASE_EXPORT std::string GetAppName(base::Environment& env);
 
-// Returns the session name prefix (e.g. "chrome_beta" or "chromium").
-BASE_EXPORT std::string GetSessionNamePrefix(base::Environment& env);
-
 }  // namespace version_info::nix
 
 #endif  // BASE_VERSION_INFO_NIX_VERSION_EXTRA_UTILS_H_

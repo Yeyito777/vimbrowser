@@ -54,17 +54,6 @@ COMPONENT_EXPORT(NETWORK_CPP_WEB_PLATFORM)
 const PermissionsPolicyFeatureList& GetPermissionsPolicyFeatureList(
     const url::Origin& origin);
 
-// Updates the PermissionPolicyFeatureList based on the current feature flags.
-// For efficiency, `GetPermissionPolicyFeatureList()` only calculates the
-// default permissions policy once, so it does not track changes in feature
-// flags that occur between tests. This function is intended to be used in tests
-// that depend on the permission policy being set based the value on a feature
-// flag to avoid flakiness. Note that, like the general feature flag
-// calculation, if the flags for multiple `default_value_behind_flag` are
-// enabled, the default from the first listed is used.
-COMPONENT_EXPORT(NETWORK_CPP_WEB_PLATFORM)
-void UpdatePermissionsPolicyFeatureListForTesting();
-
 }  // namespace network
 
 #endif  // SERVICES_NETWORK_PUBLIC_CPP_PERMISSIONS_POLICY_PERMISSIONS_POLICY_FEATURES_H_

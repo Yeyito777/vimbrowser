@@ -37,15 +37,6 @@ template <typename ServiceType>
 KeyedServiceTemplatedFactory<ServiceType>::MappingInfo::~MappingInfo() =
     default;
 
-// static
-template <typename ServiceType>
-size_t KeyedServiceTemplatedFactory<ServiceType>::GetServicesCount(
-    const void* context) {
-  const auto& services_count = GetServicesCountMap();
-  const auto iterator = services_count.find(context);
-  return iterator != services_count.end() ? iterator->second : 0;
-}
-
 template <typename ServiceType>
 KeyedServiceTemplatedFactory<ServiceType>::~KeyedServiceTemplatedFactory() =
     default;
@@ -281,14 +272,6 @@ template <typename ServiceType>
 void KeyedServiceTemplatedFactory<ServiceType>::CreateServiceNow(
     void* context) {
   GetServiceForContext(context, true);
-}
-
-template <typename ServiceType>
-base::flat_map<const void*, size_t>&
-KeyedServiceTemplatedFactory<ServiceType>::GetServicesCountMap() {
-  static base::NoDestructor<base::flat_map<const void*, size_t>>
-      services_count_map;
-  return *services_count_map;
 }
 
 template <typename ServiceType>

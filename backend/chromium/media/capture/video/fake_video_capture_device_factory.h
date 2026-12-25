@@ -56,11 +56,6 @@ class CAPTURE_EXPORT FakeVideoCaptureDeviceFactory
   static std::unique_ptr<VideoCaptureDevice> CreateDeviceWithSettings(
       const FakeVideoCaptureDeviceSettings& settings);
 
-  static std::unique_ptr<VideoCaptureDevice> CreateDeviceWithDefaultResolutions(
-      VideoPixelFormat pixel_format,
-      FakeVideoCaptureDevice::DeliveryMode delivery_mode,
-      float frame_rate);
-
   // Creates a device that reports OnError() when AllocateAndStart() is called.
   static std::unique_ptr<VideoCaptureDevice> CreateErrorDevice();
 
@@ -74,7 +69,6 @@ class CAPTURE_EXPORT FakeVideoCaptureDeviceFactory
   // Device 1 outputs Y16.
   // Device 2 outputs MJPEG.
   // All additional devices output I420.
-  void SetToDefaultDevicesConfig(int device_count);
   void SetToCustomDevicesConfig(
       const std::vector<FakeVideoCaptureDeviceSettings>& config);
 

@@ -16,7 +16,6 @@
 
 namespace quic {
 
-class SynchronousKeyExchange;
 class QuicDecrypter;
 class QuicEncrypter;
 

@@ -22,11 +22,6 @@ struct CC_PAINT_EXPORT SkottieTransformPropertyValue {
   gfx::PointF position;
 };
 
-// Node name in the Lottie file (hashed) to corresponding
-// SkottieTransformPropertyValue.
-using SkottieTransformPropertyValueMap =
-    base::flat_map<SkottieResourceIdHash, SkottieTransformPropertyValue>;
-
 }  // namespace cc
 
 #endif  // CC_PAINT_SKOTTIE_TRANSFORM_PROPERTY_VALUE_H_

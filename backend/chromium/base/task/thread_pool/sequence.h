@@ -97,9 +97,6 @@ class BASE_EXPORT Sequence : public TaskSource {
     return &sequence_local_storage_;
   }
 
-  bool has_worker_for_testing() const NO_THREAD_SAFETY_ANALYSIS {
-    return has_worker_;
-  }
   bool IsEmptyForTesting() const NO_THREAD_SAFETY_ANALYSIS { return IsEmpty(); }
 
   // A reference to TaskRunner is only retained between

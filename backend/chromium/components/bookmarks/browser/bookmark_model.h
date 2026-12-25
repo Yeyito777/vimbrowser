@@ -180,12 +180,6 @@ class BookmarkModel : public BookmarkUndoProvider,
   void BeginExtensiveChanges();
   void EndExtensiveChanges();
 
-  // Returns true if this bookmark model is currently in a mode where extensive
-  // changes might happen, such as for import and sync. This is helpful for
-  // observers that are created after the mode has started, and want to check
-  // state during their own initializer, such as the NTP.
-  bool IsDoingExtensiveChanges() const { return extensive_changes_ > 0; }
-
   // Removes `node` from the model and deletes it. Removing a folder node
   // recursively removes all nodes. Observers are notified immediately. `node`
   // must not be a permanent node. The source of the removal is passed through
@@ -193,18 +187,6 @@ class BookmarkModel : public BookmarkUndoProvider,
   void Remove(const BookmarkNode* node,
               metrics::BookmarkEditSource source,
               const base::Location& location);
-
-  // Removes the last child under `parent`. This is identical to invoking
-  // `Remove()` for the actual child, i.e.
-  // `Remove(parent->children()[parent->children().size() - 1].get())`. The
-  // only difference is that `RemoveLastChild()` is guaranteed to require
-  // constant time, for advanced cases where performance is a concern (to be
-  // more accurate, it exhibits logarithmic runtime complexity with respect to
-  // the tree depth, excluding the cost incurred in observers, which may
-  // implement arbitrary logic outside BookmarkModel's control).
-  void RemoveLastChild(const BookmarkNode* parent,
-                       metrics::BookmarkEditSource source,
-                       const base::Location& location);
 
   // Removes all the non-permanent bookmark nodes that are editable by the user.
   // Observers are only notified when all nodes have been removed. There is no
@@ -296,19 +278,8 @@ class BookmarkModel : public BookmarkUndoProvider,
   const BookmarkNode* GetNodeByUuid(const base::Uuid& uuid,
                                     NodeTypeForUuidLookup type) const;
 
-  // Returns the most recently added user node for the `url`; urls from any
-  // nodes that are not editable by the user are never returned by this call.
-  // Returns NULL if `url` is not bookmarked.
-  const BookmarkNode* GetMostRecentlyAddedUserNodeForURL(const GURL& url) const;
-
   // Returns true if there are bookmarks, otherwise returns false.
   bool HasBookmarks() const;
-
-  // Returns true is there is at least one user-created bookmark or folder. This
-  // includes bookmarks downloaded via Sync but excludes managed nodes
-  // (enterprise) as well as, on Android, partner bookmarks (which are not
-  // included in BookmarkModel).
-  bool HasUserCreatedBookmarksOrFolders() const;
 
   // Returns true if the specified URL is bookmarked.
   bool IsBookmarked(const GURL& url) const;
@@ -329,16 +300,6 @@ class BookmarkModel : public BookmarkUndoProvider,
       const BookmarkNode::MetaInfoMap* meta_info = nullptr,
       std::optional<base::Time> creation_time = std::nullopt,
       std::optional<base::Uuid> uuid = std::nullopt);
-
-  // Adds a new bookmark for the given `url` at the specified position with the
-  // given `meta_info`. Used for bookmarks being added through some direct user
-  // action (e.g. the bookmark star).
-  const BookmarkNode* AddNewURL(
-      const BookmarkNode* parent,
-      size_t index,
-      const std::u16string& title,
-      const GURL& url,
-      const BookmarkNode::MetaInfoMap* meta_info = nullptr);
 
   // Adds a url at the specified position with the given `creation_time`,
   // `meta_info`, `uuid`, and `last_used_time`. If no UUID is provided
@@ -371,11 +332,6 @@ class BookmarkModel : public BookmarkUndoProvider,
   // Sets the date when the folder was modified.
   void SetDateFolderModified(const BookmarkNode* node, const base::Time time);
 
-  // Resets the 'date modified' time of the node to 0. This is used during
-  // importing to exclude the newly created folders from showing up in the
-  // combobox of most recently modified folders.
-  void ResetDateFolderModified(const BookmarkNode* node);
-
   // Updates the last used `time` for the given `node`. `just_opened`
   // indicates whether this is being called as a result of the bookmark being
   // opened. `just_opened` being false means that this update didn't come from
@@ -389,18 +345,6 @@ class BookmarkModel : public BookmarkUndoProvider,
   void ClearLastUsedTimeInRange(const base::Time delete_begin,
                                 const base::Time delete_end);
 
-  // Returns up to `max_count` bookmarks containing each term from `query` in
-  // either the title, URL, or the titles of ancestors. `matching_algorithm`
-  // determines the algorithm used by QueryParser internally to parse `query`.
-  [[nodiscard]] std::vector<TitledUrlMatch> GetBookmarksMatching(
-      const std::u16string& query,
-      size_t max_count,
-      query_parser::MatchingAlgorithm matching_algorithm) const;
-
-  // Disables the persistence to disk, useful during testing to speed up
-  // testing.
-  void DisableWritesToDiskForTest();
-
   // Returns the next node ID.
   int64_t next_node_id() const { return next_node_id_; }
 
@@ -408,8 +352,6 @@ class BookmarkModel : public BookmarkUndoProvider,
   void SetNodeMetaInfo(const BookmarkNode* node,
                        const std::string& key,
                        const std::string& value);
-  void SetNodeMetaInfoMap(const BookmarkNode* node,
-                          const BookmarkNode::MetaInfoMap& meta_info_map);
   void DeleteNodeMetaInfo(const BookmarkNode* node, const std::string& key);
 
   // Notify BookmarkModel that the favicons for the given page URLs (e.g.
@@ -422,38 +364,9 @@ class BookmarkModel : public BookmarkUndoProvider,
   // Returns the client used by this BookmarkModel.
   BookmarkClient* client() const { return client_.get(); }
 
-  // Creates folders for account storage. Must be invoked by sync code only.
-  // Must only be invoked after BookmarkModel is loaded.
-  void CreateAccountPermanentFolders();
-
-  // Removes folders for account storage. Calling this method will destroy ALL
-  // bookmarks in account storage, including permanent folders. Must be invoked
-  // by sync code only. Must only be invoked after BookmarkModel is loaded.
-  void RemoveAccountPermanentFolders();
-
-  // Returns the total number of bookmark nodes (URLs and folders) in the model.
-  // This is equivalent to iterating the entire tree starting with root_node(),
-  // root node included.
-  // On Android this does *not* include partner bookmarks.
-  size_t GetTotalNumberOfUrlsAndFoldersIncludingManagedNodes() const;
-
   base::WeakPtr<BookmarkModel> AsWeakPtr() {
     return weak_factory_.GetWeakPtr();
   }
-
-  // Similar to Load() but allows unit-tests to mimic an empty JSON file being
-  // loaded from disk, without dealing with actual files, and complete loading
-  // synchronously.
-  void LoadEmptyForTest();
-
-  // If a write to disk is scheduled, performs it immediately. This is useful
-  // for tests that restart the browser without necessarily shutting it down
-  // cleanly first.
-  void CommitPendingWriteForTest();
-
-  // Returns whether pending writes are pending/scheduled.
-  bool LocalOrSyncableStorageHasPendingWriteForTest() const;
-  bool AccountStorageHasPendingWriteForTest() const;
 
  private:
   friend class BookmarkCodecTest;
@@ -552,11 +465,6 @@ class BookmarkModel : public BookmarkUndoProvider,
 
   // Generates and returns the next node ID.
   int64_t generate_next_node_id();
-
-  // Sets the maximum node ID to the given value.
-  // This is used by BookmarkCodec to report the maximum ID after it's done
-  // decoding since during decoding codec assigns node IDs.
-  void set_next_node_id(int64_t id) { next_node_id_ = id; }
 
   // Implementation of `UpdateLastUsedTime` which gives the option to skip
   // saving the change to `BookmarkStorage. Used to efficiently make changes

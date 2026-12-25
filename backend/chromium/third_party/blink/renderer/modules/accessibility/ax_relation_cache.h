@@ -153,9 +153,6 @@ class AXRelationCache {
   static bool IsValidOwner(AXObject* owner);
   static bool IsValidOwnedChild(Node& child);
 
-#if EXPENSIVE_DCHECKS_ARE_ON()
-  void ElementHasBeenProcessed(Element&);
-#endif
 
  private:
   // Check that the element has been previouslly processed.

@@ -14,15 +14,6 @@
 
 namespace network {
 
-// static
-void EmptyURLLoaderClientWrapper::DrainURLRequest(
-    mojo::PendingReceiver<mojom::URLLoaderClient> client_receiver,
-    mojo::PendingRemote<mojom::URLLoader> url_loader) {
-  // Raw |new| is okay, because the object will delete itself.
-  new EmptyURLLoaderClientWrapper(std::move(client_receiver),
-                                  std::move(url_loader));
-}
-
 EmptyURLLoaderClientWrapper::EmptyURLLoaderClientWrapper(
     mojo::PendingReceiver<mojom::URLLoaderClient> receiver,
     mojo::PendingRemote<mojom::URLLoader> url_loader)

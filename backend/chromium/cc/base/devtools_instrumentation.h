@@ -47,26 +47,7 @@ CC_BASE_EXPORT extern const char kDrawFrame[];
 CC_BASE_EXPORT extern const char kCommit[];
 }  // namespace internal
 
-extern const char kPaintSetup[];
 CC_BASE_EXPORT extern const char kUpdateLayer[];
-
-class CC_BASE_EXPORT ScopedLayerTask {
- public:
-  ScopedLayerTask(const char* event_name, int layer_id)
-      : event_name_(event_name) {
-    TRACE_EVENT_BEGIN1(internal::CategoryName::kTimeline, event_name_,
-                       internal::kLayerId, layer_id);
-  }
-  ScopedLayerTask(const ScopedLayerTask&) = delete;
-  ~ScopedLayerTask() {
-    TRACE_EVENT_END0(internal::CategoryName::kTimeline, event_name_);
-  }
-
-  ScopedLayerTask& operator=(const ScopedLayerTask&) = delete;
-
- private:
-  const char* event_name_;
-};
 
 class CC_BASE_EXPORT ScopedImageUploadTask {
  public:

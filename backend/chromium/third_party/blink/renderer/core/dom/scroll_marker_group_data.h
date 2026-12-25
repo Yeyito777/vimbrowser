@@ -109,7 +109,6 @@ class ScrollMarkerGroupData : public GarbageCollected<ScrollMarkerGroupData>,
 
   void SetNeedsScrollersMapUpdate() { needs_scrollers_map_update_ = true; }
   void UpdateScrollableAreaSubscriptions();
-  void ClearScrollableAreaSubscriptions();
 
   void Trace(Visitor* v) const final;
 

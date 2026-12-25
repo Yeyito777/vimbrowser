@@ -78,11 +78,6 @@ class SecurityInterstitialTabHelper
   security_interstitials::SecurityInterstitialPage* GetBlockingPageForFrame(
       content::FrameTreeNodeId frame_tree_node_id);
 
-  // Returns the blocking document for the main frame if its interstitial has
-  // been committed.
-  security_interstitials::SecurityInterstitialPage*
-  GetBlockingPageForCurrentlyCommittedNavigationForTesting();
-
  private:
   explicit SecurityInterstitialTabHelper(content::WebContents* web_contents);
   friend class content::WebContentsUserData<SecurityInterstitialTabHelper>;

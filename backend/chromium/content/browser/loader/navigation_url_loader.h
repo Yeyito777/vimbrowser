@@ -24,7 +24,6 @@ namespace content {
 class BrowserContext;
 class NavigationUIData;
 class NavigationURLLoaderDelegate;
-class NavigationURLLoaderFactory;
 class PrefetchedSignedExchangeCache;
 class ServiceWorkerMainResourceHandle;
 class StoragePartition;

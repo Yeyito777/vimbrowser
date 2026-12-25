@@ -103,9 +103,6 @@ WindowTreeHost::VideoCaptureLock::VideoCaptureLock(WindowTreeHost* host)
 ////////////////////////////////////////////////////////////////////////////////
 // WindowTreeHost, public:
 
-const char WindowTreeHost::kWindowTreeHostUsesParent[] =
-    "__AURA_WINDOW_TREE_HOST_USE_PARENT_OF_ACCELERATED_WIDGET__";
-
 WindowTreeHost::~WindowTreeHost() {
   DCHECK(!compositor_) << "compositor must be destroyed before root window";
 }

@@ -415,19 +415,6 @@ struct QUICHE_EXPORT ReceivedPacketInfo {
   std::optional<absl::string_view> retry_token;
 };
 
-// Information about a packet sent by the dispatcher.
-struct QUICHE_EXPORT DispatcherSentPacket {
-  // The packet number sent, in response to |received_packet_number|.
-  QuicPacketNumber packet_number;
-  // The packet number received.
-  QuicPacketNumber received_packet_number;
-  // The largest acked packet number in all received packets, including
-  // |received_packet_number|.
-  QuicPacketNumber largest_acked;
-  QuicTime sent_time = QuicTime::Zero();
-  QuicPacketLength bytes_sent = 0;
-};
-
 }  // namespace quic
 
 #endif  // QUICHE_QUIC_CORE_QUIC_PACKETS_H_

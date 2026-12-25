@@ -24,7 +24,6 @@ namespace gfx::internal {
 class ImageRepPNG;
 class ImageRepSkia;
 class ImageRepCocoa;
-class ImageRepCocoaTouch;
 
 // An ImageRep is the object that holds the backing memory for an Image. Each
 // RepresentationType has an ImageRep subclass that is responsible for freeing

@@ -390,7 +390,6 @@ class MODULES_EXPORT AXNodeObject : public AXObject {
   void AddChildrenImpl();
   void AddNodeChildren();
   void AddPseudoElementChildrenFromLayoutTree();
-  void AddInlineTextBoxChildren();
   void AddInlineTextBoxChildrenWithBlockFlowIterator();
   void AddImageMapChildren();
   void AddPopupChildren();

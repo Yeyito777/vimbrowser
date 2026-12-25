@@ -65,17 +65,11 @@ class MEDIA_EXPORT KeySystemsImpl : public KeySystems {
       const std::string& key_system) const override;
 
   // These functions are for testing purpose only.
-  void AddCodecMaskForTesting(EmeMediaType media_type,
-                              const std::string& codec,
-                              uint32_t mask);
-  void AddMimeTypeCodecMaskForTesting(const std::string& mime_type,
-                                      uint32_t mask);
   void ResetForTesting();
 
  private:
   using MimeTypeToCodecsMap = absl::flat_hash_map<std::string, SupportedCodecs>;
   using CodecMap = absl::flat_hash_map<std::string, EmeCodec>;
-  using InitDataTypesMap = absl::flat_hash_map<std::string, EmeInitDataType>;
 
   void Initialize();
 

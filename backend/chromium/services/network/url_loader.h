@@ -284,17 +284,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
     const raw_ptr<URLLoader> pointer_;
   };
 
-  // An enum class representing the result of keepalive requests. This is used
-  // for UMA so do NOT re-assign values.
-  enum class KeepaliveRequestResult {
-    kOk = 0,
-    kMojoConnectionErrorBeforeResponseArrival = 1,
-    kMojoConnectionErrorAfterResponseArrival = 2,
-    kErrorBeforeResponseArrival = 3,
-    kErrorAfterResponseArrival = 4,
-    kMaxValue = kErrorAfterResponseArrival,
-  };
-
   // Sets various callbacks on the internal `url_request_`.
   void SetUpUrlRequestCallbacks(
       SharedDictionaryManager* shared_dictionary_manager);
@@ -337,7 +326,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   void OnUploadProgressACK();
   void OnSSLCertificateErrorResponse(const net::SSLInfo& ssl_info,
                                      int net_error);
-  void RecordBodyReadFromNetBeforePausedIfNeeded();
   void ResumeStart();
   void OnBeforeSendHeadersComplete(
       net::NetworkDelegate::OnBeforeStartTransactionCallback callback,

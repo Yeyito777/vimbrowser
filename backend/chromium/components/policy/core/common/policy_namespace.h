@@ -58,13 +58,6 @@ struct POLICY_EXPORT PolicyNamespace {
 
 typedef std::vector<PolicyNamespace> PolicyNamespaceList;
 
-struct PolicyNamespaceHash {
-  size_t operator()(const policy::PolicyNamespace& ns) const {
-    return std::hash<std::string>()(ns.component_id) ^
-           (UINT64_C(1) << ns.domain);
-  }
-};
-
 }  // namespace policy
 
 #endif  // COMPONENTS_POLICY_CORE_COMMON_POLICY_NAMESPACE_H_

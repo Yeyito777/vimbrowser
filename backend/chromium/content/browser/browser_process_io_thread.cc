@@ -42,11 +42,6 @@ void BrowserProcessIOThread::RegisterAsBrowserThread() {
       new BrowserThreadImpl(BrowserThread::IO, task_runner()));
 }
 
-void BrowserProcessIOThread::AllowBlockingForTesting() {
-  DCHECK(!IsRunning());
-  is_blocking_allowed_for_testing_ = true;
-}
-
 void BrowserProcessIOThread::Init() {
   DCHECK_CALLED_ON_VALID_THREAD(browser_thread_checker_);
 

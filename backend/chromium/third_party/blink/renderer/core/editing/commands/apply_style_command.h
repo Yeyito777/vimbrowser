@@ -37,8 +37,6 @@ class EditingStyle;
 class HTMLSpanElement;
 class StyleChange;
 
-enum ShouldIncludeTypingStyle { kIncludeTypingStyle, kIgnoreTypingStyle };
-
 class CORE_EXPORT ApplyStyleCommand final : public CompositeEditCommand {
  public:
   enum PropertyLevel { kPropertyDefault, kForceBlockProperties };

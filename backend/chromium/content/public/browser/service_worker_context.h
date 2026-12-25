@@ -57,12 +57,6 @@ class ServiceWorkerContextObserver;
 struct ServiceWorkerRunningInfo;
 struct StorageUsageInfo;
 
-struct StatusCodeResponse {
-  blink::ServiceWorkerStatusCode status_code;
-  std::optional<blink::ExtendedServiceWorkerStatusCode> extended_status_code =
-      std::nullopt;
-};
-
 enum class ServiceWorkerCapability {
   NO_SERVICE_WORKER,
   SERVICE_WORKER_NO_FETCH_HANDLER,
@@ -108,9 +102,6 @@ class CONTENT_EXPORT ServiceWorkerContext {
 
   using ResultCallback = base::OnceCallback<void(bool success)>;
 
-  using GetInstalledRegistrationOriginsCallback =
-      base::OnceCallback<void(const std::vector<url::Origin>& origins)>;
-
   using GetUsageInfoCallback =
       base::OnceCallback<void(const std::vector<StorageUsageInfo>& usage_info)>;
 
@@ -119,9 +110,6 @@ class CONTENT_EXPORT ServiceWorkerContext {
 
   using StatusCodeCallback =
       base::OnceCallback<void(blink::ServiceWorkerStatusCode status_code)>;
-
-  using StatusCodeResponseCallback =
-      base::OnceCallback<void(StatusCodeResponse)>;
 
   using StartServiceWorkerForNavigationHintCallback = base::OnceCallback<void(
       StartServiceWorkerForNavigationHintResult result)>;

@@ -165,15 +165,6 @@ class PermissionContextBase : public content_settings::Observer {
     return content_settings_type_;
   }
 
-  void set_has_device_permission_for_test(std::optional<bool> has_permission) {
-    has_device_permission_for_test_ = has_permission;
-  }
-
-  void set_can_request_device_permission_for_test(
-      std::optional<bool> can_request) {
-    can_request_device_permission_for_test_ = can_request;
-  }
-
  protected:
   // Retrieves the current permission status. |render_frame_host| may be
   // nullptr.
@@ -242,11 +233,6 @@ class PermissionContextBase : public content_settings::Observer {
   virtual void NotifyObservers(const ContentSettingsPattern& primary_pattern,
                                const ContentSettingsPattern& secondary_pattern,
                                ContentSettingsTypeSet content_type_set) const;
-
-  // Derived classes can use this function to find some particular permission
-  // request.
-  const PermissionRequest* FindPermissionRequest(
-      const PermissionRequestID& id) const;
 
   // Implementors can override this method to use a different embedding origin.
   // TODO(crbug.com/40220500): This should return a url::Origin instead.

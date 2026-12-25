@@ -414,16 +414,6 @@ std::optional<base::Time> ResourceResponse::LastModified() const {
   return last_modified_;
 }
 
-bool ResourceResponse::IsAttachment() const {
-  static const char kAttachmentString[] = "attachment";
-  const AtomicString& header_value =
-      http_header_fields_.Get(http_names::kContentDisposition);
-  const StringView attachment_value = StringView(header_value)
-                                          .substr(0, header_value.find(';'))
-                                          .StripWhiteSpace();
-  return EqualIgnoringAsciiCase(attachment_value, kAttachmentString);
-}
-
 AtomicString ResourceResponse::HttpContentType() const {
   return ExtractMIMETypeFromMediaType(
       HttpHeaderField(http_names::kContentType).LowerASCII());

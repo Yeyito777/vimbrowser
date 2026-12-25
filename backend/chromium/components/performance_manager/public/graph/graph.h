@@ -78,14 +78,6 @@ class Graph {
     return object;
   }
 
-  // A TakeFromGraph helper for taking back the ownership of a GraphOwned
-  // subclass.
-  template <typename DerivedType>
-  std::unique_ptr<DerivedType> TakeFromGraphAs(DerivedType* graph_owned) {
-    return base::WrapUnique(
-        static_cast<DerivedType*>(TakeFromGraph(graph_owned).release()));
-  }
-
   // Registers an object with this graph. It is expected that no more than one
   // object of a given type is registered at a given moment, and that all
   // registered objects are unregistered before graph tear-down.

@@ -48,10 +48,6 @@ class CORE_EXPORT TextAutoSpace {
     }
   }
 
-  void SetCallbackForTesting(Callback* callback) {
-    callback_for_testing_ = callback;
-  }
-
  private:
   bool may_apply_ = false;
   Callback* callback_for_testing_ = nullptr;

@@ -53,9 +53,6 @@ class COMPONENT_EXPORT(
   static std::vector<mojom::VmRegionPtr> GetProcessMemoryMaps(
       base::ProcessHandle);
 
-#if BUILDFLAG(IS_LINUX)
-  static void SetProcSmapsForTesting(FILE*);
-#endif  // BUILDFLAG(IS_LINUX)
 
  private:
   FRIEND_TEST_ALL_PREFIXES(OSMetricsTest, ParseProcSmaps);

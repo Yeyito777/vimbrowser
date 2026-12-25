@@ -33,8 +33,6 @@ namespace test {
 class ScrollViewTestApi;
 }
 
-enum class OverflowIndicatorAlignment { kLeft, kTop, kRight, kBottom };
-
 /////////////////////////////////////////////////////////////////////////////
 //
 // ScrollView class

@@ -104,25 +104,6 @@ class SessionStorageImpl : public base::trace_event::MemoryDumpProvider,
 
   const base::FilePath& GetStoragePartitionDirectory() const;
 
-  // Access the underlying `AsyncDomStorageDatabase`. May be null if the
-  // database is not yet open.
-  AsyncDomStorageDatabase* GetDatabaseForTesting() { return database_.get(); }
-
-  const SessionStorageMetadata& GetMetadataForTesting() const {
-    return metadata_;
-  }
-
-  SessionStorageNamespaceImpl* GetNamespaceForTesting(const std::string& id) {
-    auto it = namespaces_.find(id);
-    if (it == namespaces_.end())
-      return nullptr;
-    return it->second.get();
-  }
-
-  // Wait for the database to be opened, or for opening to fail. If the database
-  // is already opened, |callback| is invoked immediately.
-  void SetDatabaseOpenCallbackForTesting(base::OnceClosure callback);
-
  private:
   friend class DOMStorageBrowserTest;
 

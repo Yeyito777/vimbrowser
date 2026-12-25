@@ -70,27 +70,7 @@ enum SupervisedUserSafetyFilterResult {
   FILTERING_BEHAVIOR_MAX = FILTERING_BEHAVIOR_ALLOW_ALLOWLIST
 };
 
-// Indicates why the filtering was issued.
-// LINT.IfChange(top_level_filtering_context)
-enum class FilteringContext : int {
-  // Default setting used if filtering context is not explicitly specified
-  // (eg. for tools in chrome:// internal pages).
-  kDefault = 0,
-  // Use for filtering triggered by content::NavigationThrottle events.
-  kNavigationThrottle = 1,
-  // Use for filtering triggered by content::WebContentsObserver events.
-  kNavigationObserver = 2,
-  // Use for filtering triggered by changes to Family Link.
-  kFamilyLinkSettingsUpdated = 3
-};
-
 // LINT.ThenChange(//tools/metrics/histograms/metadata/families/histograms.xml:top_level_filtering_context)
-
-// Callsite-specific configuration for the web filtering metrics reporting.
-struct WebFilterMetricsOptions {
-  std::optional<ui::PageTransition> transition_type = std::nullopt;
-  FilteringContext filtering_context = FilteringContext::kDefault;
-};
 
 // Constants used by SupervisedUserURLFilter::RecordFilterResultEvent.
 extern const int kHistogramFilteringBehaviorSpacing;
@@ -101,16 +81,12 @@ extern const int kSupervisedUserURLFilteringResultHistogramMax;
 extern const char kAuthorizationHeader[];
 extern const char kSigninAllowed[];
 extern const char kSigninAllowedOnNextStartup[];
-extern const char kSkipParentApprovalToInstallExtensions[];
 
 // A special supervised user ID used for child accounts.
 extern const char kChildAccountSUID[];
 
 // A group of preferences of both primary and secondary custodians.
 extern const char* const kCustodianInfoPrefs[10];
-
-// Url for the help center article about content filters.
-extern const char kDeviceFiltersHelpCenterUrl[];
 }  // namespace supervised_user
 
 #endif  // COMPONENTS_SUPERVISED_USER_CORE_COMMON_SUPERVISED_USER_CONSTANTS_H_

@@ -47,51 +47,6 @@ VulkanPhysicalDeviceProperties::VulkanPhysicalDeviceProperties(
 
 VulkanPhysicalDeviceProperties::~VulkanPhysicalDeviceProperties() = default;
 
-bool SubmitSignalVkSemaphores(VkQueue vk_queue,
-                              const base::span<VkSemaphore>& vk_semaphores,
-                              VkFence vk_fence) {
-  // Structure specifying a queue submit operation.
-  VkSubmitInfo submit_info = {VK_STRUCTURE_TYPE_SUBMIT_INFO};
-  submit_info.signalSemaphoreCount = vk_semaphores.size();
-  submit_info.pSignalSemaphores = vk_semaphores.data();
-  const unsigned int submit_count = 1;
-  return vkQueueSubmit(vk_queue, submit_count, &submit_info, vk_fence) ==
-         VK_SUCCESS;
-}
-
-bool SubmitSignalVkSemaphore(VkQueue vk_queue,
-                             VkSemaphore vk_semaphore,
-                             VkFence vk_fence) {
-  return SubmitSignalVkSemaphores(
-      vk_queue, UNSAFE_TODO(base::span<VkSemaphore>(&vk_semaphore, 1u)),
-      vk_fence);
-}
-
-bool SubmitWaitVkSemaphores(VkQueue vk_queue,
-                            const base::span<VkSemaphore>& vk_semaphores,
-                            VkFence vk_fence) {
-  DCHECK(!vk_semaphores.empty());
-  std::vector<VkPipelineStageFlags> semaphore_stages(vk_semaphores.size());
-  std::fill(semaphore_stages.begin(), semaphore_stages.end(),
-            VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
-  // Structure specifying a queue submit operation.
-  VkSubmitInfo submit_info = {VK_STRUCTURE_TYPE_SUBMIT_INFO};
-  submit_info.waitSemaphoreCount = vk_semaphores.size();
-  submit_info.pWaitSemaphores = vk_semaphores.data();
-  submit_info.pWaitDstStageMask = semaphore_stages.data();
-  const unsigned int submit_count = 1;
-  return vkQueueSubmit(vk_queue, submit_count, &submit_info, vk_fence) ==
-         VK_SUCCESS;
-}
-
-bool SubmitWaitVkSemaphore(VkQueue vk_queue,
-                           VkSemaphore vk_semaphore,
-                           VkFence vk_fence) {
-  return SubmitWaitVkSemaphores(
-      vk_queue, UNSAFE_TODO(base::span<VkSemaphore>(&vk_semaphore, 1u)),
-      vk_fence);
-}
-
 VkSemaphore CreateExternalVkSemaphore(
     VkDevice vk_device,
     VkExternalSemaphoreHandleTypeFlags handle_types) {
@@ -115,12 +70,6 @@ VkSemaphore CreateExternalVkSemaphore(
   }
 
   return semaphore;
-}
-
-std::string VkVersionToString(uint32_t version) {
-  return base::StringPrintf("%u.%u.%u", VK_VERSION_MAJOR(version),
-                            VK_VERSION_MINOR(version),
-                            VK_VERSION_PATCH(version));
 }
 
 VkResult CreateGraphicsPipelinesHook(
@@ -152,36 +101,6 @@ VkResult VulkanQueuePresentKHRHook(VkQueue queue,
                                    const VkPresentInfoKHR* pPresentInfo) {
   TRACE_EVENT0("gpu", "VulkanQueuePresentKHRHook");
   return vkQueuePresentKHR(queue, pPresentInfo);
-}
-
-bool CheckVulkanCompatibilities(
-    const VulkanPhysicalDeviceProperties& device_properties,
-    const GPUInfo& gpu_info) {
-// Android uses AHB and SyncFD for interop. They are imported into GL with other
-// API.
-  constexpr char kMemoryObjectExtension[] = "GL_EXT_memory_object_fd";
-  constexpr char kSemaphoreExtension[] = "GL_EXT_semaphore_fd";
-
-  // If Chrome and ANGLE share the same VkQueue, they can share vulkan
-  // resource without those extensions.
-  {
-    // If both Vulkan and GL are using native GPU (non swiftshader), check
-    // necessary extensions for GL and Vulkan interop.
-    const auto extensions = gfx::MakeExtensionSet(gpu_info.gl_extensions);
-    if (!gfx::HasExtension(extensions, kMemoryObjectExtension) ||
-        !gfx::HasExtension(extensions, kSemaphoreExtension)) {
-        DLOG(ERROR) << kMemoryObjectExtension << " or " << kSemaphoreExtension
-                    << " is not supported.";
-        return false;
-    }
-  }
-
-#if BUILDFLAG(IS_LINUX) && !defined(OZONE_PLATFORM_IS_X11)
-  // Vulkan is only supported with X11 on Linux for now.
-  return false;
-#else
-  return true;
-#endif
 }
 
 VkImageLayout GLImageLayoutToVkImageLayout(uint32_t layout) {

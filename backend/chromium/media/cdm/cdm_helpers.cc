@@ -157,10 +157,4 @@ cdm::AudioFormat AudioFramesImpl::Format() const {
   return format_;
 }
 
-cdm::Buffer* AudioFramesImpl::PassFrameBuffer() {
-  cdm::Buffer* temp_buffer = buffer_;
-  buffer_ = nullptr;
-  return temp_buffer;
-}
-
 }  // namespace media

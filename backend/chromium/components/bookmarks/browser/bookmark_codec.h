@@ -78,11 +78,6 @@ class BookmarkCodec {
     return std::move(reassigned_ids_per_old_id_);
   }
 
-  // Test-only APIs.
-  const std::string& ComputedChecksumForTest() const {
-    return computed_checksum_;
-  }
-
   std::set<int64_t> release_assigned_ids() { return std::move(ids_); }
 
   // Names of the various keys written to the Value.

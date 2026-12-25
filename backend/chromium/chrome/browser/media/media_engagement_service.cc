@@ -40,16 +40,6 @@ static const int kSchemaVersion = 5;
 // TODO: Remove this once kSchemaVersion is incremented beyond 5.
 static const int kSchemaVersionAddingExpiration = 5;
 
-// Do not change the values of this enum as it is used for UMA.
-enum class MediaEngagementClearReason {
-  kDataAll = 0,
-  kDataRange = 1,
-  kHistoryAll = 2,
-  kHistoryRange = 3,
-  kHistoryExpired = 4,
-  kCount
-};
-
 }  // namespace
 
 // static

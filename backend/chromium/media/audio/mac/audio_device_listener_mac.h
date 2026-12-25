@@ -97,14 +97,6 @@ class MEDIA_EXPORT AudioDeviceListenerMac {
       AudioObjectPropertyListenerProc inListener,
       void* inClientData);
 
-  std::vector<void*> GetPropertyListenersForTesting() const;
-
-  static OSStatus SimulateEventForTesting(
-      AudioObjectID object,
-      UInt32 num_addresses,
-      const AudioObjectPropertyAddress addresses[],
-      void* context);
-
   const base::RepeatingClosure listener_cb_;
   PropertyListenerPtr default_output_listener_;
 

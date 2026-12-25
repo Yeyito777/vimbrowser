@@ -35,7 +35,6 @@ const uint32_t kBlockVersion2 = 0x20000;        // Version 2.0.
 const uint32_t kBlockMagic = 0xC104CAC3;
 const int kBlockHeaderSize = 8192;  // Two pages: almost 64k entries
 const int kMaxBlocks = (kBlockHeaderSize - 80) * 8;
-const int kNumExtraBlocks = 1024;  // How fast files grow.
 
 // Bitmap to track used blocks on a block-file.
 typedef std::array<uint32_t, kMaxBlocks / 32> AllocBitmap;

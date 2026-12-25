@@ -12,8 +12,6 @@
 
 namespace eye_dropper::features {
 
-BASE_DECLARE_FEATURE(kAllowEyeDropperWGCScreenCapture);
-
 }  // namespace eye_dropper::features
 
 #endif  // COMPONENTS_EYE_DROPPER_FEATURES_H_

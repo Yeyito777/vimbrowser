@@ -33,36 +33,11 @@ class BASE_EXPORT OffsetAdjuster {
   };
   typedef std::vector<Adjustment> Adjustments;
 
-  // Adjusts all offsets in |offsets_for_adjustment| to reflect the adjustments
-  // recorded in |adjustments|.  Adjusted offsets greater than |limit| will be
-  // set to std::u16string::npos.
-  //
-  // Offsets represents insertion/selection points between characters: if |src|
-  // is "abcd", then 0 is before 'a', 2 is between 'b' and 'c', and 4 is at the
-  // end of the string.  Valid input offsets range from 0 to |src_len|.  On
-  // exit, each offset will have been modified to point at the same logical
-  // position in the output string.  If an offset cannot be successfully
-  // adjusted (e.g., because it points into the middle of a multibyte sequence),
-  // it will be set to std::u16string::npos.
-  static void AdjustOffsets(const Adjustments& adjustments,
-                            std::vector<size_t>* offsets_for_adjustment,
-                            size_t limit = std::u16string::npos);
-
   // Adjusts the single |offset| to reflect the adjustments recorded in
   // |adjustments|.
   static void AdjustOffset(const Adjustments& adjustments,
                            size_t* offset,
                            size_t limit = std::u16string::npos);
-
-  // Adjusts all offsets in |offsets_for_unadjustment| to reflect the reverse
-  // of the adjustments recorded in |adjustments|.  In other words, the offsets
-  // provided represent offsets into an adjusted string and the caller wants
-  // to know the offsets they correspond to in the original string.  If an
-  // offset cannot be successfully unadjusted (e.g., because it points into
-  // the middle of a multibyte sequence), it will be set to
-  // std::u16string::npos.
-  static void UnadjustOffsets(const Adjustments& adjustments,
-                              std::vector<size_t>* offsets_for_unadjustment);
 
   // Adjusts the single |offset| to reflect the reverse of the adjustments
   // recorded in |adjustments|.

@@ -33,10 +33,6 @@ class CONTENT_EXPORT DevToolsManager
 
   DevToolsManagerDelegate* delegate() const { return delegate_.get(); }
 
-  // It is necessary to recreate the delegate when the ContentBrowserClient gets
-  // swapped out.
-  static void ShutdownForTests();
-
   // base::trace_event::MemoryDumpProvider implementation:
   bool OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
                     base::trace_event::ProcessMemoryDump* pmd) override;

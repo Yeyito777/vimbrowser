@@ -59,18 +59,6 @@ class HidCollection {
     return children_;
   }
 
-  const std::unordered_map<uint8_t, HidReport>& GetInputReports() const {
-    return input_reports_;
-  }
-
-  const std::unordered_map<uint8_t, HidReport>& GetOutputReports() const {
-    return output_reports_;
-  }
-
-  const std::unordered_map<uint8_t, HidReport>& GetFeatureReports() const {
-    return feature_reports_;
-  }
-
   void AddReportItem(const HidReportDescriptorItem::Tag tag,
                      uint32_t report_info,
                      const HidItemStateTable& state);

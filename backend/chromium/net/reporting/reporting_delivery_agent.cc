@@ -42,8 +42,6 @@ namespace {
 
 using ReportList =
     std::vector<raw_ptr<const ReportingReport, VectorExperimental>>;
-using ReportingUploadHeaderType =
-    ReportingDeliveryAgent::ReportingUploadHeaderType;
 
 std::string SerializeReports(const ReportList& reports, base::TimeTicks now) {
   base::ListValue reports_value;

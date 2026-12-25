@@ -80,19 +80,7 @@ inline constexpr char kClearKeyCdmLibraryName[] = "clearkeycdm";
 inline constexpr char kClearKeyCdmBaseDirectory[] =
     "ClearKeyCdm";
 
-// Display name for Clear Key CDM.
-inline constexpr char kClearKeyCdmDisplayName[] = "Clear Key CDM";
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-
-
-// The default GUID for Clear Key Cdm.
-const CdmType kClearKeyCdmType{0x3a2e0fadde4bd1b7ull, 0xcb90df3e240d1694ull};
-
-// A different GUID for Clear Key Cdm for testing running different types of
-// CDMs in the system.
-const CdmType kClearKeyCdmDifferentCdmType{0xc3914773474bdb02ull,
-                                           0x8e8de4d84d3ca030ull};
-
 
 }  // namespace media
 

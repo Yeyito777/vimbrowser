@@ -262,16 +262,6 @@ constinit const FeatureParam<MemoryTaggingEnabledProcesses>
 
 BASE_FEATURE(kKillPartitionAllocMemoryTagging, FEATURE_DISABLED_BY_DEFAULT);
 
-BASE_EXPORT BASE_DECLARE_FEATURE(kPartitionAllocPermissiveMte);
-BASE_FEATURE(kPartitionAllocPermissiveMte,
-#if PA_BUILDFLAG(USE_FULL_MTE)
-             // We want to actually crash if USE_FULL_MTE is enabled.
-             FEATURE_DISABLED_BY_DEFAULT
-#else
-             FEATURE_ENABLED_BY_DEFAULT
-#endif
-);
-
 BASE_FEATURE(kAsanBrpDereferenceCheck, FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE(kAsanBrpExtractionCheck,       // Not much noise at the moment to
              FEATURE_DISABLED_BY_DEFAULT);  // enable by default.
@@ -340,17 +330,6 @@ BASE_FEATURE(kPartitionAllocSortSmallerSlotSpanFreeLists,
 BASE_FEATURE(kPartitionAllocSortActiveSlotSpans, FEATURE_DISABLED_BY_DEFAULT);
 
 
-constexpr partition_alloc::internal::base::TimeDelta ToPartitionAllocTimeDelta(
-    TimeDelta time_delta) {
-  return partition_alloc::internal::base::Microseconds(
-      time_delta.InMicroseconds());
-}
-
-constexpr TimeDelta FromPartitionAllocTimeDelta(
-    partition_alloc::internal::base::TimeDelta time_delta) {
-  return Microseconds(time_delta.InMicroseconds());
-}
-
 BASE_FEATURE(kPartitionAllocAdjustSizeWhenInForeground,
 #if BUILDFLAG(IS_MAC)
              FEATURE_ENABLED_BY_DEFAULT);
@@ -369,10 +348,6 @@ BASE_FEATURE_PARAM(int,
                    "background-ring-size",
                    partition_alloc::internal::SlotSpanRingMaxSize::kMedium);
 
-#if PA_BUILDFLAG(ENABLE_PARTITION_LOCK_PRIORITY_INHERITANCE)
-BASE_FEATURE(kPartitionAllocUsePriorityInheritanceLocks,
-             FEATURE_DISABLED_BY_DEFAULT);
-#endif  // PA_BUILDFLAG(ENABLE_PARTITION_LOCK_PRIORITY_INHERITANCE)
 
 BASE_FEATURE(kPartitionAllocFreeWithSize, FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE_PARAM(bool,

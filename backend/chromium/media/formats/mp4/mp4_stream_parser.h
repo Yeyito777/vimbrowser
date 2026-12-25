@@ -94,7 +94,6 @@ class MEDIA_EXPORT MP4StreamParser : public StreamParser {
 
   void ChangeState(State new_state);
 
-  bool EmitConfigs();
   ParseResult EnqueueSample(BufferQueueMap* buffers);
   bool SendAndFlushSamples(BufferQueueMap* buffers);
 

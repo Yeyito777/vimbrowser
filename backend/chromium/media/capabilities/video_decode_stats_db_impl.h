@@ -112,10 +112,6 @@ class MEDIA_EXPORT VideoDecodeStatsDBImpl : public VideoDecodeStatsDB {
   //       ("now" - stats_proto.last_write_date > GeMaxDaysToKeepStats())
   bool AreStatsUsable(const DecodeStatsProto* const stats_proto);
 
-  void set_wall_clock_for_test(const base::Clock* tick_clock) {
-    wall_clock_ = tick_clock;
-  }
-
   PendingOperations pending_operations_;
 
   // Indicates whether initialization is completed. Does not indicate whether it

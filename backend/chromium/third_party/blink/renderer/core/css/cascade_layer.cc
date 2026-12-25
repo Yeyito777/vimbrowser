@@ -35,12 +35,6 @@ CascadeLayer* CascadeLayer::GetOrAddSubLayer(
   return layer;
 }
 
-String CascadeLayer::ToStringForTesting() const {
-  StringBuilder result;
-  ToStringInternal(result, "");
-  return result.ReleaseString();
-}
-
 void CascadeLayer::ToStringInternal(StringBuilder& result,
                                     const String& prefix) const {
   for (const auto& sub_layer : direct_sub_layers_) {

@@ -9,10 +9,6 @@
 
 namespace views {
 
-// The amount of time, in milliseconds, between clicks until they're
-// considered intentionally different.
-constexpr auto kMinimumTimeBetweenButtonClicks = base::Milliseconds(100);
-
 }  // namespace views
 
 #endif  // UI_VIEWS_MOUSE_CONSTANTS_H_

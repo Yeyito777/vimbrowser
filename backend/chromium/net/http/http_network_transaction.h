@@ -231,10 +231,6 @@ class NET_EXPORT_PRIVATE HttpNetworkTransaction
   void GenerateNetworkErrorLoggingReport(int rv);
 #endif
 
-  // Writes a log message to help debugging in the field when we block a proxy
-  // response to a CONNECT request.
-  void LogBlockedTunnelResponse(int response_code) const;
-
   // Called wherever ERR_HTTP_1_1_REQUIRED or
   // ERR_PROXY_HTTP_1_1_REQUIRED has to be handled.
   int HandleHttp11Required(int error);
@@ -344,17 +340,6 @@ class NET_EXPORT_PRIVATE HttpNetworkTransaction
                                             int result);
 
   void ProcessAltSvcHeader();
-
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  enum class QuicProtocolErrorRetryStatus {
-    kNoRetryExceededMaxRetries = 0,
-    kNoRetryHeaderReceived = 1,
-    kNoRetryNoAlternativeService = 2,
-    kRetryAltServiceBroken = 3,
-    kRetryAltServiceNotBroken = 4,
-    kMaxValue = kRetryAltServiceNotBroken,
-  };
 
   static void SetProxyInfoInResponse(const ProxyInfo& proxy_info,
                                      HttpResponseInfo* response_info);

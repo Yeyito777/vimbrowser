@@ -63,14 +63,6 @@ class COMPONENT_EXPORT(NETWORK_CPP) EmptyURLLoaderClient
 // Self-owned helper class for using EmptyURLLoaderClient.
 class COMPONENT_EXPORT(NETWORK_CPP) EmptyURLLoaderClientWrapper {
  public:
-  // Binds |client_receiver| to a newly constructed EmptyURLLoaderClient which
-  // will drain/discard all callbacks/data. Takes ownership of |url_loader| and
-  // discards it (together with EmptyURLLoaderClient) when the URL request has
-  // been completed.
-  static void DrainURLRequest(
-      mojo::PendingReceiver<mojom::URLLoaderClient> client_receiver,
-      mojo::PendingRemote<mojom::URLLoader> url_loader);
-
   ~EmptyURLLoaderClientWrapper();
 
  private:

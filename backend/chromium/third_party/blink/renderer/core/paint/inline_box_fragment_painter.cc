@@ -28,13 +28,6 @@ namespace blink {
 
 namespace {
 
-template <class Items>
-bool HasMultipleItems(const Items items) {
-  auto iter = items.begin();
-  DCHECK(iter != items.end());
-  return iter != items.end() && ++iter != items.end();
-}
-
 inline bool MayHaveMultipleFragmentItems(const FragmentItem& item,
                                          const LayoutObject& layout_object) {
   if (!item.IsFirstForNode() || !item.IsLastForNode()) {

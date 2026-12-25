@@ -261,18 +261,6 @@ class HostContentSettingsMap : public content_settings::Observer,
   // to secure origins.
   bool IsRestrictedToSecureOrigins(ContentSettingsType type) const;
 
-  // Sets the most specific rule that currently defines the setting for the
-  // given content type. TODO(raymes): Remove this once all content settings
-  // are scoped to origin scope. There is no scope more narrow than origin
-  // scope, so we can just blindly set the value of the origin scope when that
-  // happens.
-  void SetNarrowestContentSetting(
-      const GURL& primary_url,
-      const GURL& secondary_url,
-      ContentSettingsType type,
-      std::optional<PermissionSetting> setting,
-      const content_settings::ContentSettingConstraints& constraints = {});
-
   // Updates the last used time to a recent timestamp.
   void UpdateLastUsedTime(const GURL& primary_url,
                           const GURL& secondary_url,
@@ -339,17 +327,6 @@ class HostContentSettingsMap : public content_settings::Observer,
   // |last_modified| timestamp.
   void SetClockForTesting(const base::Clock* clock);
 
-  // Returns the provider that contains content settings from user
-  // preferences.
-  content_settings::PrefProvider* GetPrefProvider() const {
-    return pref_provider_;
-  }
-
-  // Only use for testing.
-  void AllowInvalidSecondaryPatternForTesting(bool allow) {
-    allow_invalid_secondary_pattern_for_testing_ = allow;
-  }
-
   // Returns the current time of the `clock_`.
   base::Time Now() const { return clock_->Now(); }
 
@@ -415,11 +392,6 @@ class HostContentSettingsMap : public content_settings::Observer,
       ContentSettingsType content_type,
       ProviderFilter provider_filter,
       content_settings::SettingInfo* info) const;
-
-  content_settings::PatternPair GetNarrowestPatterns(
-      const GURL& primary_url,
-      const GURL& secondary_url,
-      ContentSettingsType type) const;
 
   static base::Value GetContentSettingValueAndPatterns(
       const content_settings::ProviderInterface* provider,

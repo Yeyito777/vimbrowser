@@ -104,7 +104,6 @@ class BASE_EXPORT TaskQueueImpl : public TaskQueue {
     WorkQueueType work_queue_type;
   };
 
-  using OnNextWakeUpChangedCallback = RepeatingCallback<void(TimeTicks)>;
   using OnTaskStartedHandler =
       RepeatingCallback<void(const Task&, const TaskQueue::TaskTiming&)>;
   using OnTaskCompletedHandler =

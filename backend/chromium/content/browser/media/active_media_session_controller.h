@@ -65,10 +65,6 @@ class CONTENT_EXPORT ActiveMediaSessionController
   void OnSeekTo(const base::TimeDelta& time);
 
   void FlushForTesting();
-  void SetMediaControllerForTesting(
-      mojo::Remote<media_session::mojom::MediaController> controller) {
-    media_controller_remote_ = std::move(controller);
-  }
 
  private:
   // Used for converting between MediaSessionAction and KeyboardCode.

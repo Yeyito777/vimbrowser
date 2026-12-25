@@ -322,7 +322,6 @@ class ThreadTypeDelegate;
 class BASE_EXPORT PlatformThreadLinux : public PlatformThreadBase {
  public:
   static constexpr struct sched_param kRealTimeAudioPrio = {8};
-  static constexpr struct sched_param kRealTimeDisplayPrio = {6};
 
   // Sets a delegate which handles thread type changes for this process. This
   // must be externally synchronized with any call to SetCurrentThreadType.

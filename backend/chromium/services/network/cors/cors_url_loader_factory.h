@@ -43,11 +43,6 @@ class CorsURLLoader;
 class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
     : public mojom::URLLoaderFactory {
  public:
-  // Set whether the factory allows CORS preflights. See IsValidRequest.
-  static void SetAllowExternalPreflightsForTesting(bool allow) {
-    allow_external_preflights_for_testing_ = allow;
-  }
-
   // Check if members in `headers` are permitted by `allowed_exempt_headers`.
   static bool IsValidCorsExemptHeaders(
       const base::flat_set<std::string>& allowed_exempt_headers,

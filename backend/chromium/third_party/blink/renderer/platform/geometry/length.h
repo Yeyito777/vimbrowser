@@ -272,7 +272,6 @@ class PLATFORM_EXPORT Length {
 
   bool HasMinContent() const;
   bool HasMaxContent() const;
-  bool HasMinIntrinsic() const { return IsMinIntrinsic(); }
   bool HasFitContent() const;
 
   // CanConvertToCalculation() is true for any Lengths that are a fixed length,
@@ -307,7 +306,6 @@ class PLATFORM_EXPORT Length {
   bool IsMinContent() const { return GetType() == kMinContent; }
   bool IsMaxContent() const { return GetType() == kMaxContent; }
   bool IsMinIntrinsic() const { return GetType() == kMinIntrinsic; }
-  bool IsStretch() const { return GetType() == kStretch; }
   bool IsFitContent() const { return GetType() == kFitContent; }
   bool IsPercent() const { return GetType() == kPercent; }
   // MayHavePercentDependence should be used to decide whether to optimize

@@ -28,14 +28,6 @@ class ProcessPriorityAggregatorData
   // Calculates the priority that should be upstreamed given the counts.
   base::Process::Priority GetPriority() const;
 
-  uint32_t user_visible_count_for_testing() const {
-    return user_visible_count_;
-  }
-
-  uint32_t user_blocking_count_for_testing() const {
-    return user_blocking_count_;
-  }
-
  private:
   // The number of frames at the given priority levels. The lowest priority
   // level isn't explicitly tracked as that's the default level.

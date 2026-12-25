@@ -46,11 +46,6 @@ QUICHE_EXPORT std::string PublicKeyTypeToString(PublicKeyType type);
 QUICHE_EXPORT PublicKeyType
 PublicKeyTypeFromSignatureAlgorithm(uint16_t signature_algorithm);
 
-// Returns the list of the signature algorithms that can be processed by
-// CertificateView::VerifySignature() and CertificatePrivateKey::Sign().
-QUICHE_EXPORT QuicSignatureAlgorithmVector
-SupportedSignatureAlgorithmsForQuic();
-
 // CertificateView represents a parsed version of a single X.509 certificate. As
 // the word "view" implies, it does not take ownership of the underlying strings
 // and consists primarily of pointers into the certificate that is passed into
@@ -69,17 +64,6 @@ class QUICHE_EXPORT CertificateView {
   QuicWallTime validity_start() const { return validity_start_; }
   QuicWallTime validity_end() const { return validity_end_; }
   const EVP_PKEY* public_key() const { return public_key_.get(); }
-
-  const std::vector<absl::string_view>& subject_alt_name_domains() const {
-    return subject_alt_name_domains_;
-  }
-  const std::vector<QuicIpAddress>& subject_alt_name_ips() const {
-    return subject_alt_name_ips_;
-  }
-
-  // Returns a human-readable representation of the Subject field.  The format
-  // is similar to RFC 2253, but does not match it exactly.
-  std::optional<std::string> GetHumanReadableSubject() const;
 
   // |signature_algorithm| is a TLS signature algorithm ID.
   bool VerifySignature(absl::string_view data, absl::string_view signature,
@@ -130,10 +114,6 @@ class QUICHE_EXPORT CertificatePrivateKey {
   // |signature_algorithm| is a TLS signature algorithm ID.
   std::string Sign(absl::string_view input, uint16_t signature_algorithm) const;
 
-  // Verifies that the private key in question matches the public key of the
-  // certificate |view|.
-  bool MatchesPublicKey(const CertificateView& view) const;
-
   // Verifies that the private key can be used with the specified TLS signature
   // algorithm.
   bool ValidForSignatureAlgorithm(uint16_t signature_algorithm) const;
@@ -145,9 +125,6 @@ class QUICHE_EXPORT CertificatePrivateKey {
 
   bssl::UniquePtr<EVP_PKEY> private_key_;
 };
-
-// Parses a DER-encoded X.509 NameAttribute.  Exposed primarily for testing.
-QUICHE_EXPORT std::optional<std::string> X509NameAttributeToString(CBS input);
 
 // Parses a DER time based on the specified ASN.1 tag.  Exposed primarily for
 // testing.

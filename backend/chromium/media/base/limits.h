@@ -44,8 +44,6 @@ inline constexpr int kMaxChannels = 32;
 inline constexpr int kMaxBytesPerSample = 4;
 inline constexpr int kMaxBitsPerSample = kMaxBytesPerSample * 8;
 inline constexpr int kMaxSamplesPerPacket = kMaxSampleRate;
-inline constexpr int kMaxPacketSizeInBytes =
-    kMaxBytesPerSample * kMaxChannels * kMaxSamplesPerPacket;
 
 // This limit is used by ParamTraits<VideoCaptureParams>.
 inline constexpr int kMaxFramesPerSecond = 1000;
@@ -58,10 +56,8 @@ inline constexpr int kMaxCertificateLength = 16 * 1024;
 inline constexpr int kMaxSessionIdLength = 512;
 inline constexpr int kMinKeyIdLength = 1;
 inline constexpr int kMaxKeyIdLength = 512;
-inline constexpr int kMaxKeyIds = 128;
 inline constexpr int kMaxInitDataLength = 64 * 1024;         // 64 KB
 inline constexpr int kMaxSessionResponseLength = 64 * 1024;  // 64 KB
-inline constexpr int kMaxKeySystemLength = 256;
 
 // Minimum and maximum buffer sizes for certain audio platforms.
 #if BUILDFLAG(IS_MAC)

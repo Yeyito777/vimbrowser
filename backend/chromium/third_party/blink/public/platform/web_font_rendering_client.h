@@ -11,11 +11,6 @@ namespace blink {
 
 class ThreadSafeBrowserInterfaceBrokerProxy;
 
-// The interface accessing `DWriteFontCollectionProxy` functions from Blink.
-class WebFontRenderingClient : public WebFontPrewarmer {
- public:
-};
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_PUBLIC_PLATFORM_WEB_FONT_RENDERING_CLIENT_H_

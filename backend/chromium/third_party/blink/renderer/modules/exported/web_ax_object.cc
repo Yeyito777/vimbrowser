@@ -301,13 +301,6 @@ unsigned WebAXObject::ColorValue() const {
   return private_->ColorValue();
 }
 
-WebAXObject WebAXObject::AriaActiveDescendant() const {
-  if (IsDetached())
-    return WebAXObject();
-
-  return WebAXObject(private_->ActiveDescendant());
-}
-
 bool WebAXObject::IsEditable() const {
   if (IsDetached())
     return false;
@@ -334,16 +327,6 @@ WebString WebAXObject::LiveRegionStatus() const {
     return WebString();
 
   return private_->LiveRegionStatus();
-}
-
-bool WebAXObject::AriaOwns(std::vector<WebAXObject>& owns_elements) const {
-  // aria-owns rearranges the accessibility tree rather than just
-  // exposing an attribute.
-
-  // FIXME(dmazzoni): remove this function after we stop calling it
-  // from Chromium.  http://crbug.com/489590
-
-  return false;
 }
 
 bool WebAXObject::CanvasHasFallbackContent() const {
@@ -852,15 +835,6 @@ WebAXObject WebAXObject::PreviousOnLine() const {
   private_->AXObjectCache().ClearCachedNodesOnLine();
   private_->AXObjectCache().ComputeNodesOnLine(private_->GetLayoutObject());
   return WebAXObject(private_.Get()->PreviousOnLine());
-}
-
-void WebAXObject::CharacterOffsets(std::vector<int>& offsets) const {
-  if (IsDetached())
-    return;
-
-  Vector<int> offsets_vector;
-  private_->TextCharacterOffsets(offsets_vector);
-  offsets = base::ToVector(offsets_vector);
 }
 
 void WebAXObject::GetWordBoundaries(std::vector<int>& starts,

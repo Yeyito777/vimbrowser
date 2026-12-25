@@ -19,10 +19,6 @@ namespace url {
 
 // Init ------------------------------------------------------------------------
 
-// Used for tests that need to reset schemes. Note that this can only be used
-// in conjunction with ScopedSchemeRegistryForTests.
-COMPONENT_EXPORT(URL) void ClearSchemesForTests();
-
 class ScopedSchemeRegistryInternal;
 
 // Stores the SchemeRegistry upon creation, allowing tests to modify a copy of

@@ -13,17 +13,4 @@
 
 namespace blink {
 
-void WebConsoleMessage::LogWebConsoleMessage(v8::Local<v8::Context> context,
-                                             const WebConsoleMessage& message) {
-  auto* execution_context = ToExecutionContext(context);
-  if (!execution_context)  // Can happen in unittests.
-    return;
-
-  LocalFrame* frame = nullptr;
-  if (auto* window = DynamicTo<LocalDOMWindow>(execution_context))
-    frame = window->GetFrame();
-  execution_context->AddConsoleMessage(
-      MakeGarbageCollected<ConsoleMessage>(message, frame));
-}
-
 }  // namespace blink

@@ -151,13 +151,6 @@ class NET_EXPORT_PRIVATE BrokenAlternativeServices {
   // is no longer required.
   friend class HttpServerPropertiesPeer;
 
-  struct AlternativeServiceHash {
-    size_t operator()(const AlternativeService& entry) const {
-      return static_cast<size_t>(entry.protocol) ^
-             std::hash<std::string>()(entry.host) ^ entry.port;
-    }
-  };
-
   typedef std::map<BrokenAlternativeService,
                    BrokenAlternativeServiceList::iterator>
       BrokenMap;

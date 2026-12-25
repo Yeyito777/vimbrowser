@@ -83,11 +83,6 @@ void GeolocationSystemPermissionManager::NotifyPermissionObservers() {
   }
 }
 
-SystemGeolocationSource&
-GeolocationSystemPermissionManager::SystemGeolocationSourceForTest() {
-  return *system_geolocation_source_;
-}
-
 #endif
 
 LocationSystemPermissionStatus

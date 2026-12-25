@@ -77,10 +77,6 @@ class ICU4XTransliterator : public Transliterator {
   raw_ptr<::transliterator::TransliteratorWrapper> delegate_;
 };
 
-std::unique_ptr<Transliterator> CreateTransliterator(std::string_view id) {
-  std::unique_ptr<Transliterator> result(new ICU4XTransliterator(id));
-  return result;
-}
 std::unique_ptr<Transliterator> CreateTransliteratorFromRules(
     std::string_view id,
     std::string_view rules) {
@@ -104,19 +100,6 @@ class ICUTransliterator : public Transliterator {
   std::unique_ptr<icu::Transliterator> delegate_;
 };
 
-std::unique_ptr<Transliterator> CreateTransliterator(std::string_view id) {
-  UParseError parseErr;
-  UErrorCode err = U_ZERO_ERROR;
-  std::unique_ptr<icu::Transliterator> delegate(
-      icu::Transliterator::createInstance(
-          icu::UnicodeString(id.data(), id.length()), UTRANS_FORWARD, parseErr,
-          err));
-  DCHECK(U_SUCCESS(err));
-  DCHECK(delegate != nullptr);
-  std::unique_ptr<Transliterator> result(
-      new ICUTransliterator(delegate.release()));
-  return result;
-}
 std::unique_ptr<Transliterator> CreateTransliteratorFromRules(
     std::string_view id,
     std::string_view rules) {

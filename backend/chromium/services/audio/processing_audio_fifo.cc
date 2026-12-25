@@ -69,15 +69,6 @@ ProcessingAudioFifo::~ProcessingAudioFifo() {
   StopProcessingLoop();
 }
 
-void ProcessingAudioFifo::AttachOnProcessedCallbackForTesting(
-    base::RepeatingClosure on_processed_callback) {
-  // This should only be called before Start().
-  DCHECK(!audio_processing_thread_.IsRunning());
-
-  processing_callback_ =
-      processing_callback_.Then(std::move(on_processed_callback));
-}
-
 void ProcessingAudioFifo::StopProcessingLoop() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(owning_sequence_checker_);
 
@@ -93,14 +84,6 @@ ProcessingAudioFifo::CaptureData* ProcessingAudioFifo::GetDataAtIndex(int idx) {
 void ProcessingAudioFifo::Start() {
   StartInternal(&new_data_captured_,
                 base::Thread::Options(base::ThreadType::kRealtimeAudio));
-}
-
-void ProcessingAudioFifo::StartForTesting(
-    base::WaitableEvent* fake_new_data_captured) {
-  // Only use kDefault thread type instead of kRealtimeAudio because Linux has
-  // flakiness issue when setting realtime priority.
-  StartInternal(fake_new_data_captured,
-                base::Thread::Options(base::ThreadType::kDefault));
 }
 
 void ProcessingAudioFifo::StartInternal(base::WaitableEvent* new_data_captured,

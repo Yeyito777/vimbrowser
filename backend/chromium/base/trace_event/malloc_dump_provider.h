@@ -53,8 +53,6 @@ class BASE_EXPORT MallocDumpProvider : public MemoryDumpProvider {
   };
 #if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
   using ExtremeLUDGetStatsCallback = RepeatingCallback<ExtremeLUDStatsSet()>;
-  static void SetExtremeLUDGetStatsCallback(
-      ExtremeLUDGetStatsCallback callback);
 #endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
 
   MallocDumpProvider(const MallocDumpProvider&) = delete;

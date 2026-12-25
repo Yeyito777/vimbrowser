@@ -85,10 +85,6 @@ class Component {
                             int error,
                             base::OnceCallback<void(bool)> callback);
 
-  // Called by the UpdateEngine when a component enters a wait for throttling
-  // purposes.
-  void NotifyWait();
-
   // Returns true if the component has reached a final state and no further
   // handling and state transitions are possible.
   bool IsHandled() const { return is_handled_; }
@@ -125,7 +121,6 @@ class Component {
   }
 
   std::string next_fp() const { return next_fp_; }
-  void set_next_fp(const std::string& next_fp) { next_fp_ = next_fp; }
 
   bool is_foreground() const;
 
@@ -251,11 +246,6 @@ class Component {
    private:
     // State overrides.
     void DoHandle() override;
-    bool CanTryDiffUpdate() const;
-    void GetNextCrxFromCacheComplete(
-        base::expected<base::FilePath, UnpackerError> result);
-    void CheckIfCacheContainsPreviousCrxComplete(
-        base::expected<base::FilePath, UnpackerError> result);
   };
 
   class StateUpToDate : public State {
@@ -314,8 +304,6 @@ class Component {
   // These functions return a specific event. Each data member of the event is
   // represented as a key-value pair in a dictionary value.
   base::DictValue MakeEventUpdateComplete() const;
-  base::DictValue MakeEventDownloadMetrics(
-      const CrxDownloader::DownloadMetrics& download_metrics) const;
   base::DictValue MakeEventActionRun(bool succeeded,
                                      int error_code,
                                      int extra_code1) const;

@@ -145,7 +145,6 @@ class CORE_EXPORT HTMLImageElement
   // If the element is reused for loading another image, this flag might be
   // retained so use with caution.
   void SetIsLCPElement() { is_lcp_element_ = true; }
-  bool IsLCPElement() const { return is_lcp_element_; }
 
   void InvalidateAttributeMapping();
 

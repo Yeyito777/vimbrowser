@@ -159,10 +159,6 @@ class NET_EXPORT SiteForCookies {
   // site().opaque() is true.
   bool schemefully_same() const { return schemefully_same_; }
 
-  void SetSchemefullySameForTesting(bool schemefully_same) {
-    schemefully_same_ = schemefully_same;
-  }
-
   // Returns true if this SiteForCookies matches nothing.
   // If the SchemefulSameSite feature is enabled then !schemefully_same_ causes
   // this function to return true.

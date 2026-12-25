@@ -98,9 +98,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) PreflightResult final {
   bool HasAuthorizationCoveredByWildcard(
       const net::HttpRequestHeaders& headers) const;
 
-  // Returns the cache expiry time.
-  base::TimeTicks absolute_expiry_time() const { return absolute_expiry_time_; }
-
   // Returns params for the `CORS_PREFLIGHT_RESULT` and
   // `CORS_PREFLIGHT_CACHED_RESULT` net log events.
   base::DictValue NetLogParams() const;
@@ -114,16 +111,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) PreflightResult final {
       const std::optional<std::string>& max_age_header);
 
  private:
-  std::optional<CorsErrorStatus>
-  EnsureAllowedCrossOriginHeadersWithAuthorizationCoveredByWildcard(
-      const net::HttpRequestHeaders& headers,
-      bool is_revalidating) const;
-
-  std::optional<CorsErrorStatus>
-  EnsureAllowedCrossOriginHeadersWithAuthorizationNotCoveredByWildcard(
-      const net::HttpRequestHeaders& headers,
-      bool is_revalidating) const;
-
   // Holds an absolute time when the result should be expired in the
   // CORS-preflight cache.
   base::TimeTicks absolute_expiry_time_;

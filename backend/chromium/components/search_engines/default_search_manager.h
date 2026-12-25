@@ -47,7 +47,6 @@ class DefaultSearchManager {
   static const char kAlternateURLs[];
   static const char kPolicyOrigin[];
   static const char kDisabledByPolicy[];
-  static const char kFeaturedByPolicy[];
   static const char kIsActive[];
   static const char kStarterPackId[];
   static const char kEnforcedByPolicy[];

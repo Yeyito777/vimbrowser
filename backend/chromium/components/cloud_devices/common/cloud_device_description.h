@@ -28,8 +28,6 @@ class CloudDeviceDescription {
   bool InitFromString(const std::string& json);
   bool InitFromValue(base::DictValue value);
 
-  std::string ToStringForTesting() const;
-
   base::Value ToValue() &&;
 
   // Returns item of given type with capability/option.

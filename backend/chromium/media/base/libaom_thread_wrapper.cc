@@ -9,13 +9,4 @@
 
 namespace media {
 
-void InitLibAomThreadWrapper() {
-  const AVxWorkerInterface interface =
-      CodecWorkerImpl<AVxWorkerInterface, AVxWorkerImpl, AVxWorker,
-                      AVxWorkerStatus, AVX_WORKER_STATUS_NOT_OK,
-                      AVX_WORKER_STATUS_OK,
-                      AVX_WORKER_STATUS_WORKING>::GetCodecWorkerInterface();
-  CHECK(aom_set_worker_interface(&interface));
-}
-
 }  // namespace media

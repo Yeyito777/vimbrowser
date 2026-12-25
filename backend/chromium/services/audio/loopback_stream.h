@@ -90,10 +90,6 @@ class LoopbackStream final : public media::mojom::AudioInputStream {
   void set_clock_for_testing(const base::TickClock* clock) {
     loopback_signal_forwarder_->set_clock_for_testing(clock);
   }
-  void set_sync_writer_for_testing(
-      std::unique_ptr<InputController::SyncWriter> writer) {
-    loopback_signal_forwarder_->set_writer_for_testing(std::move(writer));
-  }
 
   // Generally, a volume of 1.0 should be the maximum possible. However, there
   // are cases where requests to amplify are made by specifying values higher
@@ -101,9 +97,6 @@ class LoopbackStream final : public media::mojom::AudioInputStream {
   static constexpr double kMaxVolume = 2.0;
 
  private:
-  void AddLoopbackSource(LoopbackSource* source);
-  void RemoveLoopbackSource(LoopbackSource* source);
-
   // Drives all audio flows, pulling audio from the LoopbackSignalProvider and
   // pushing it into the InputSyncWriter. This class mainly operates on a
   // separate task runner from LoopbackStream and can only be destroyed by
@@ -121,10 +114,6 @@ class LoopbackStream final : public media::mojom::AudioInputStream {
 
     // These must be called to override the Clock/SyncWriter before Start().
     void set_clock_for_testing(const base::TickClock* clock) { clock_ = clock; }
-    void set_writer_for_testing(
-        std::unique_ptr<InputController::SyncWriter> writer) {
-      writer_ = std::move(writer);
-    }
 
     bool is_started() const {
       DCHECK_CALLED_ON_VALID_SEQUENCE(control_sequence_);

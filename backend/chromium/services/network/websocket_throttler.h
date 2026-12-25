@@ -76,20 +76,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) WebSocketPerProcessThrottler final {
   // ones for the previous period, and zeroes them.
   void Roll();
 
-  int64_t num_pending_connections() const { return num_pending_connections_; }
-  int64_t num_current_succeeded_connections() const {
-    return num_current_succeeded_connections_;
-  }
-  int64_t num_previous_succeeded_connections() const {
-    return num_previous_succeeded_connections_;
-  }
-  int64_t num_current_failed_connections() const {
-    return num_current_failed_connections_;
-  }
-  int64_t num_previous_failed_connections() const {
-    return num_previous_failed_connections_;
-  }
-
  private:
   // The current number of pending connections.
   int num_pending_connections_ = 0;

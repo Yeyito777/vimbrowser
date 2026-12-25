@@ -280,12 +280,6 @@ void DownloadHistory::HistoryAdapter::RemoveDownloads(
   history_->RemoveDownloads(ids);
 }
 
-// static
-bool DownloadHistory::IsPersisted(const download::DownloadItem* item) {
-  const DownloadHistoryData* data = DownloadHistoryData::Get(item);
-  return data && (data->state() == DownloadHistoryData::PERSISTED);
-}
-
 DownloadHistory::DownloadHistory(content::DownloadManager* manager,
                                  std::unique_ptr<HistoryAdapter> history)
     : notifier_(manager, this),

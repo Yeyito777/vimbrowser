@@ -76,22 +76,6 @@ ChromeZoomLevelPrefs::ChromeZoomLevelPrefs(
 
 ChromeZoomLevelPrefs::~ChromeZoomLevelPrefs() = default;
 
-void ChromeZoomLevelPrefs::SetDefaultZoomLevelPref(double level) {
-  if (blink::ZoomValuesEqual(level, host_zoom_map_->GetDefaultZoomLevel())) {
-    return;
-  }
-
-  ScopedDictPrefUpdate update(pref_service_, prefs::kPartitionDefaultZoomLevel);
-  update->Set(partition_key_, level);
-  // For unregistered paths, OnDefaultZoomLevelChanged won't be called, so
-  // set this manually.
-  host_zoom_map_->SetDefaultZoomLevel(level);
-  default_zoom_changed_callbacks_.Notify();
-  if (zoom_event_manager_) {
-    zoom_event_manager_->OnDefaultZoomLevelChanged();
-  }
-}
-
 double ChromeZoomLevelPrefs::GetDefaultZoomLevelPref() const {
   const base::DictValue& default_zoom_level_dictionary =
       pref_service_->GetDict(prefs::kPartitionDefaultZoomLevel);

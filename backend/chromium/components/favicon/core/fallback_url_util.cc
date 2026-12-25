@@ -17,37 +17,4 @@ constexpr char16_t kFallbackIconTextForIP[] = u"IP";
 
 namespace favicon {
 
-std::u16string GetFallbackIconText(const GURL& url) {
-  if (url.is_empty()) {
-    return std::u16string();
-  }
-
-  std::string domain = net::registry_controlled_domains::GetDomainAndRegistry(
-      url, net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES);
-  if (domain.empty()) {  // E.g., http://localhost/ or http://192.168.0.1/
-    if (url.HostIsIPAddress()) {
-      return kFallbackIconTextForIP;
-    }
-    domain = url.GetHost();
-
-  }
-
-  if (domain.empty()) {
-    return std::u16string();
-  }
-
-  std::u16string utf16_string = url_formatter::IDNToUnicode(domain);
-  base::i18n::BreakIterator iter(utf16_string,
-                                 base::i18n::BreakIterator::BREAK_CHARACTER);
-  if (!iter.Init()) {
-    return std::u16string();
-  }
-
-  if (!iter.Advance()) {
-    return std::u16string();
-  }
-
-  return base::i18n::ToUpper(iter.GetString());
-}
-
 }  // namespace favicon

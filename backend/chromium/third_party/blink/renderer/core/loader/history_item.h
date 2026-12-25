@@ -105,7 +105,6 @@ class CORE_EXPORT HistoryItem final : public GarbageCollected<HistoryItem> {
   const Vector<String>& GetDocumentState() const;
   void SetDocumentState(const Vector<String>&);
   void SetDocumentState(DocumentState*);
-  void ClearDocumentState();
 
   void SetURL(const KURL&);
   void SetURLString(const String&);

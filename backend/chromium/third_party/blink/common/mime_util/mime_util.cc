@@ -133,10 +133,6 @@ bool IsSupportedNonImageMimeType(std::string_view mime_type) {
           net::MatchesMimeType("application/*+json", mime_lower));
 }
 
-bool IsUnsupportedTextMimeType(std::string_view mime_type) {
-  return kUnsupportedTextTypes.contains(base::ToLowerASCII(mime_type));
-}
-
 bool IsSupportedJavascriptMimeType(std::string_view mime_type) {
   return kSupportedJavascriptTypes.contains(mime_type);
 }

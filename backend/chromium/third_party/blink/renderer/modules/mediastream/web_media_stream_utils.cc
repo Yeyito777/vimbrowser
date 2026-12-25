@@ -17,12 +17,4 @@
 
 namespace blink {
 
-WebMediaStreamTrack CreateWebMediaStreamVideoTrack(
-    MediaStreamVideoSource* source,
-    MediaStreamVideoSource::ConstraintsOnceCallback callback,
-    bool enabled) {
-  return MediaStreamVideoTrack::CreateVideoTrack(source, std::move(callback),
-                                                 enabled);
-}
-
 }  // namespace blink

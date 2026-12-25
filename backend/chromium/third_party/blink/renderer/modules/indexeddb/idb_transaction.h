@@ -127,7 +127,6 @@ class MODULES_EXPORT IDBTransaction final
   bool IsVersionChange() const {
     return mode_ == mojom::blink::IDBTransactionMode::VersionChange;
   }
-  int64_t NumErrorsHandled() const { return num_errors_handled_; }
   void IncrementNumErrorsHandled() { ++num_errors_handled_; }
 
   // Implement the IDBTransaction IDL

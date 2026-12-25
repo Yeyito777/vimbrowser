@@ -161,11 +161,6 @@ class BASE_I18N_EXPORT BreakIterator {
   bool IsEndOfWord(size_t position) const;
   bool IsStartOfWord(size_t position) const;
 
-  // Under BREAK_SENTENCE mode, returns true if |position| is at a sentence
-  // boundary. It always returns false under modes that are not BREAK_SENTENCE
-  // or RULE_BASED.
-  bool IsSentenceBoundary(size_t position) const;
-
   // Under BREAK_CHARACTER mode, returns whether |position| is a Unicode
   // grapheme boundary.
   bool IsGraphemeBoundary(size_t position) const;

@@ -31,7 +31,6 @@ class Process;
 namespace content {
 // Passkeys for service process host Options.
 class ServiceProcessHostGpuClient;
-class ServiceProcessHostPreloadLibraries;
 
 // Sandbox type for ServiceProcessHost::Launch<remote>() is found by
 // template matching on |remote|. Consult security-dev@chromium.org and

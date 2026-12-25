@@ -42,10 +42,6 @@ class StorageAccessAPIServiceImpl : public StorageAccessAPIService,
   // KeyedService:
   void Shutdown() override;
 
-  // Returns whether or not the repeating timer is running, for the purpose of
-  // testing.
-  bool IsTimerRunningForTesting() const;
-
  private:
   // Handles state updates due to the passage of time.
   void OnPeriodicTimerFired();

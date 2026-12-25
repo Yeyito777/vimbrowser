@@ -11,21 +11,6 @@ class ImageSkia;
 
 namespace views {
 
-using FramePartImage = int;
-
-///////////////////////////////////////////////////////////////////////////////
-// WindowResources
-//
-//  An interface implemented by an object providing images to render the
-//  contents of a window frame. The Window may swap in different
-//  implementations of this interface to render different modes. The definition
-//  of FramePartImage depends on the implementation.
-//
-class WindowResources {
- public:
-  virtual ~WindowResources() = default;
-};
-
 }  // namespace views
 
 #endif  // UI_VIEWS_WINDOW_WINDOW_RESOURCES_H_

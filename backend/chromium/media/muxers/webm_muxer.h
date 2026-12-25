@@ -78,8 +78,6 @@ class MEDIA_EXPORT WebmMuxer : public Muxer {
   bool PutFrame(EncodedFrame frame,
                 base::TimeDelta relative_timestamp) override;
 
-  void ForceOneLibWebmErrorForTesting() { force_one_libwebm_error_ = true; }
-
  private:
   friend class WebmMuxerTest;
   friend class WebmMuxerTestUnparametrized;

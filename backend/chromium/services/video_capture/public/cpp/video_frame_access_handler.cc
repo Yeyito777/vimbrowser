@@ -65,20 +65,6 @@ mojom::VideoFrameAccessHandler* VideoFrameAccessHandlerRemote::operator->() {
   return frame_access_handler_.get();
 }
 
-// static
-void VideoFrameAccessHandlerForwarder::
-    CreateForwarderAndSendVideoFrameAccessHandlerReady(
-        mojo::Remote<mojom::VideoFrameHandler>& video_frame_handler,
-        scoped_refptr<VideoFrameAccessHandlerRemote>
-            video_frame_handler_remote) {
-  mojo::PendingRemote<mojom::VideoFrameAccessHandler> pending_remote;
-  mojo::MakeSelfOwnedReceiver<mojom::VideoFrameAccessHandler>(
-      std::make_unique<VideoFrameAccessHandlerForwarder>(
-          std::move(video_frame_handler_remote)),
-      pending_remote.InitWithNewPipeAndPassReceiver());
-  video_frame_handler->OnFrameAccessHandlerReady(std::move(pending_remote));
-}
-
 VideoFrameAccessHandlerForwarder::VideoFrameAccessHandlerForwarder(
     scoped_refptr<VideoFrameAccessHandlerRemote> video_frame_handler_remote)
     : video_frame_handler_remote_(std::move(video_frame_handler_remote)) {}

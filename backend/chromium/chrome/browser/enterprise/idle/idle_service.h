@@ -21,40 +21,6 @@ class Profile;
 
 namespace enterprise_idle {
 
-// Manages the state of a profile for the IdleTimeout enterprise
-// policy. Keeps track of the policy's value, and listens for idle events.
-// Closes the profile's window when it becomes idle, and shows the profile
-// picker.
-class IdleService : public KeyedService,
-                    public ui::IdlePollingService::Observer {
- public:
-  explicit IdleService(Profile* profile);
-
-  IdleService(const IdleService&) = delete;
-  IdleService& operator=(const IdleService&) = delete;
-
-  ~IdleService() override;
-
-  // ui::IdlePollingService::Observer:
-  void OnIdleStateChange(
-      const ui::IdlePollingService::State& polled_state) override;
-
-  base::TimeDelta GetTimeout() const;
-
- private:
-  raw_ptr<Profile> const profile_;
-  PrefChangeRegistrar pref_change_registrar_;
-
-  base::ScopedObservation<ui::IdlePollingService,
-                          ui::IdlePollingService::Observer>
-      polling_service_observation_{this};
-
-  class BrowserObserver;
-  std::unique_ptr<BrowserObserver> browser_observer_;
-
-  base::WeakPtrFactory<IdleService> weak_ptr_factory_{this};
-};
-
 }  // namespace enterprise_idle
 
 #endif  // CHROME_BROWSER_ENTERPRISE_IDLE_IDLE_SERVICE_H_

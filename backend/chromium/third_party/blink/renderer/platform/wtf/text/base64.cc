@@ -122,14 +122,6 @@ bool Base64Decode(const StringView& in,
   }
 }
 
-bool Base64UnpaddedUrlDecode(const String& in, Vector<uint8_t>& out) {
-  if (in.contains('+') || in.contains('/') || in.contains('=')) {
-    return false;
-  }
-
-  return Base64Decode(NormalizeToBase64(in), out);
-}
-
 String Base64UrlEncode(base::span<const uint8_t> data,
                        Base64UrlEncodePolicy policy) {
   String result = Base64Encode(data).Replace('+', '-').Replace('/', '_');

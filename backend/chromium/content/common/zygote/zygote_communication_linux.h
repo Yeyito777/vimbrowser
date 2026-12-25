@@ -39,11 +39,6 @@ class CONTENT_EXPORT ZygoteCommunication {
   void Init(
       base::OnceCallback<pid_t(base::CommandLine*, base::ScopedFD*)> launcher);
 
-  // Reinitialize logging. Needed on ChromeOS, which switches to a log file
-  // in the user's home directory once they log in.
-  void ReinitializeLogging(uint32_t logging_dest,
-                           base::PlatformFile log_file_fd);
-
   // Tries to start a process of type indicated by process_type.
   // Returns its pid on success, otherwise base::kNullProcessHandle;
   pid_t ForkRequest(const std::vector<std::string>& command_line,

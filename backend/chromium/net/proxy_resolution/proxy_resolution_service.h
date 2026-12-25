@@ -212,19 +212,6 @@ class NET_EXPORT ProxyResolutionService
   // Creates a proxy service that uses a DIRECT connection for all requests.
   static std::unique_ptr<ProxyResolutionService> CreateDirect();
 
-  // This method should only be used by unit tests.
-  void set_stall_proxy_auto_config_delay(base::TimeDelta delay) {
-    stall_proxy_auto_config_delay_ = delay;
-  }
-
-  bool quick_check_enabled_for_testing() const { return quick_check_enabled_; }
-
-  // Test-only: enable or disable PAC runtime backoff gating. This is enabled
-  // by default only for system resolvers; tests may override it.
-  void set_enable_pac_runtime_backoff_for_testing(bool enabled) {
-    enable_pac_runtime_backoff_ = enabled;
-  }
-
  private:
   friend class ProxyResolutionRequest;
   FRIEND_TEST_ALL_PREFIXES(ProxyResolutionServiceTest,

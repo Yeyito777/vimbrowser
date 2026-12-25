@@ -64,15 +64,6 @@ class ProcessingAudioFifo {
   // Starts the processing thread. Cannot be called more than once.
   void Start();
 
-  // |fake_new_data_captured| will replace |new_data_captured_| in the
-  // ProcessAudioLoop().
-  void StartForTesting(base::WaitableEvent* fake_new_data_captured);
-
-  // Adds a callback that will be run immediately after |processing_callback_|,
-  // on the same sequences as |processing_callback_|.
-  void AttachOnProcessedCallbackForTesting(
-      base::RepeatingClosure on_processed_callback);
-
   int fifo_size() const { return fifo_size_; }
 
  private:

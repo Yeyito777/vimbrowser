@@ -73,9 +73,6 @@ class CONTENT_EXPORT PrefetchServingHandle final {
 
   bool HaveDefaultContextCookiesChanged() const;
 
-  void OnIsolatedCookiesReadCompleteAndWriteStartForTesting();
-  void SetOnCookieCopyCompleteCallbackForTesting(base::OnceClosure callback);
-
   // Marks the prefetch as used once its last redirect hop is served.
   void OnServed();
 

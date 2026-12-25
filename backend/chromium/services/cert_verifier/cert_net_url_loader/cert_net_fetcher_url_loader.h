@@ -45,9 +45,6 @@ class COMPONENT_EXPORT(CERT_VERIFIER_CPP) CertNetFetcherURLLoader
           void(mojo::PendingReceiver<network::mojom::URLLoaderFactory>)>
           bind_new_url_loader_factory_cb);
 
-  // Returns the default timeout value. Intended for test use only.
-  static base::TimeDelta GetDefaultTimeoutForTesting();
-
   // Disconnects the URLLoaderFactory used for fetches.
   void DisconnectURLLoaderFactoryForTesting();
 

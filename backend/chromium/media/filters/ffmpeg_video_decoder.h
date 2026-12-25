@@ -39,10 +39,6 @@ class MEDIA_EXPORT FFmpegVideoDecoder : public VideoDecoder {
 
   ~FFmpegVideoDecoder() override;
 
-  // Allow decoding of individual NALU. Entire frames are required by default.
-  // Disables low-latency mode. Must be called before Initialize().
-  void set_decode_nalus(bool decode_nalus) { decode_nalus_ = decode_nalus; }
-
   // VideoDecoder implementation.
   VideoDecoderType GetDecoderType() const override;
   void Initialize(const VideoDecoderConfig& config,

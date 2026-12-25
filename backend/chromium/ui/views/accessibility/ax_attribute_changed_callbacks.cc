@@ -11,21 +11,6 @@
 
 namespace ui {
 
-using StringAttrCallbackPair =
-    std::pair<ax::mojom::StringAttribute,
-              std::unique_ptr<StringAttributeCallbackList>>;
-using IntAttrCallbackPair =
-    std::pair<ax::mojom::IntAttribute,
-              std::unique_ptr<IntAttributeCallbackList>>;
-using BoolAttrCallbackPair =
-    std::pair<ax::mojom::BoolAttribute,
-              std::unique_ptr<BoolAttributeCallbackList>>;
-using StateCallbackPair =
-    std::pair<ax::mojom::State, std::unique_ptr<StateCallbackList>>;
-using IntListAttrCallbackPair =
-    std::pair<ax::mojom::IntListAttribute,
-              std::unique_ptr<IntListAttributeCallbackList>>;
-
 AXAttributeChangedCallbacks::AXAttributeChangedCallbacks() = default;
 
 AXAttributeChangedCallbacks::~AXAttributeChangedCallbacks() = default;

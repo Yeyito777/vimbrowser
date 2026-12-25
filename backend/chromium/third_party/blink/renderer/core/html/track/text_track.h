@@ -69,12 +69,7 @@ class CORE_EXPORT TextTrack : public EventTarget {
 
   bool IsVisualKind() const;
 
-  static const AtomicString& SubtitlesKeyword();
-  static const AtomicString& CaptionsKeyword();
-  static const AtomicString& DescriptionsKeyword();
-  static const AtomicString& ChaptersKeyword();
   static const AtomicString& MetadataKeyword();
-  static bool IsValidKindKeyword(const String&);
 
   V8TextTrackKind kind() const { return V8TextTrackKind(kind_); }
   void SetKind(const V8TextTrackKind& kind) { kind_ = kind.AsEnum(); }

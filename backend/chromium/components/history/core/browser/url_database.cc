@@ -32,8 +32,6 @@ std::u16string NormalizeTerm(const std::u16string& term) {
 
 }  // namespace
 
-const int URLDatabase::kNumURLRowFields = 9;
-
 URLDatabase::URLEnumeratorBase::URLEnumeratorBase()
     : initialized_(false) {
 }

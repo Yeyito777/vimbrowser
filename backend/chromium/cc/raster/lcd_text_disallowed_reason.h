@@ -29,8 +29,6 @@ enum class LCDTextDisallowedReason : uint8_t {
   kNoText = 10,
   kMaxValue = kNoText,
 };
-constexpr size_t kLCDTextDisallowedReasonCount =
-    static_cast<size_t>(LCDTextDisallowedReason::kMaxValue) + 1;
 CC_EXPORT const char* LCDTextDisallowedReasonToString(LCDTextDisallowedReason);
 
 CC_EXPORT std::ostream& operator<<(std::ostream&, LCDTextDisallowedReason);

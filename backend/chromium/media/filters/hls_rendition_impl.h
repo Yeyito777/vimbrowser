@@ -59,10 +59,6 @@ class MEDIA_EXPORT HlsRenditionImpl : public HlsRendition {
   void ManifestUpdateForLiveResume(base::OnceClosure done, base::TimeDelta);
   void FirstSegmentFetchedForLiveResume(base::OnceClosure done);
 
-  // Continues loading from a stored pending network request.
-  void FetchMoreDataFromPendingStream(base::OnceClosure cb,
-                                      base::TimeDelta fetch_required_time);
-
   // Appends and parses data on network read. Will additionally set a pending
   // request if there is more to read.
   void OnSegmentData(scoped_refptr<hls::MediaSegment> segment,

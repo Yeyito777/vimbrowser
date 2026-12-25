@@ -128,28 +128,12 @@ bool DTSX::Parse(const std::vector<uint8_t>& data, MediaLog* media_log) {
   return true;
 }
 
-uint8_t DTSX::GetDecoderProfileCode() const {
-  return decoder_profile_code_;
-}
-
 int DTSX::GetFrameDuration() const {
   return frame_duration_;
 }
 
-int DTSX::GetMaxPayload() const {
-  return max_payload_;
-}
-
-uint32_t DTSX::GetNumPresentations() const {
-  return num_presentations_;
-}
-
 uint32_t DTSX::GetChannelMask() const {
   return channel_mask_;
-}
-
-int DTSX::GetSamplingFrequency() const {
-  return sampling_frequency_;
 }
 
 void DTSX::LogDtsxParameters() {

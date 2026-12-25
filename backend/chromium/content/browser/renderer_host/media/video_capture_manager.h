@@ -57,10 +57,6 @@ class CONTENT_EXPORT VideoCaptureManager
   using DoneCB =
       base::OnceCallback<void(const base::WeakPtr<VideoCaptureController>&)>;
 
-  using SetDesktopCaptureWindowIdCallback = base::RepeatingCallback<void(
-      const media::VideoCaptureSessionId& session_id,
-      gfx::NativeViewId window_id)>;
-
   explicit VideoCaptureManager(
       std::unique_ptr<VideoCaptureProvider> video_capture_provider,
       base::RepeatingCallback<void(const std::string&)> emit_log_message_cb);

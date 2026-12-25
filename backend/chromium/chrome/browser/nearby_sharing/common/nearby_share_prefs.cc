@@ -16,8 +16,6 @@
 
 namespace prefs {
 
-const char kNearbySharingActiveProfilePrefName[] =
-    "nearby_sharing.active_profile";
 const char kNearbySharingAllowedContactsPrefName[] =
     "nearby_sharing.allowed_contacts";
 const char kNearbySharingBackgroundVisibilityName[] =

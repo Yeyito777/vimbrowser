@@ -267,7 +267,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
   // True by default, but some platforms want to treat the root
   // scroll offsets separately.
   bool UseRootScrollOffsetsWhenComputingBounds();
-  void SetUseRootScrollOffsetsWhenComputingBoundsForTesting(bool use);
 
   // Walk the tree using depth-first pre-order traversal.
   static BrowserAccessibility* NextInTreeOrder(

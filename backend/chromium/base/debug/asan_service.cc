@@ -173,11 +173,6 @@ void AsanService::AddErrorCallback(ErrorCallback error_callback) {
   error_callbacks_.push_back(error_callback);
 }
 
-void AsanService::ResetErrorCallbacksForTesting() {
-  AutoLock lock(lock_);
-  error_callbacks_.clear();
-}
-
 NO_SANITIZE("address")
 void AsanService::RunErrorCallbacks(const char* reason) {
   ProcessId process_id = GetCurrentProcId();

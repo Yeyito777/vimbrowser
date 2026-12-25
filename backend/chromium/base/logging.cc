@@ -931,37 +931,6 @@ void RawLog(int level, const char* message) {
 // Used for testing. Declared in test/scoped_logging_settings.h.
 ScopedVmoduleSwitches::ScopedVmoduleSwitches() = default;
 
-VlogInfo* ScopedVmoduleSwitches::CreateVlogInfoWithSwitches(
-    const std::string& vmodule_switch) {
-  // Try get a VlogInfo on which to base this.
-  // First ensure that VLOG has been initialized.
-  MaybeInitializeVlogInfo();
-
-  // Getting this now and setting it later is racy, however if a
-  // ScopedVmoduleSwitches is being used on multiple threads that requires
-  // further coordination and avoids this race.
-  VlogInfo* base_vlog_info = GetVlogInfo();
-  if (!base_vlog_info) {
-    // Base is |nullptr|, so just create it from scratch.
-    return new VlogInfo(/*v_switch_=*/"", vmodule_switch, g_min_log_level);
-  }
-  return base_vlog_info->WithSwitches(vmodule_switch);
-}
-
-void ScopedVmoduleSwitches::InitWithSwitches(
-    const std::string& vmodule_switch) {
-  // Make sure we are only initialized once.
-  CHECK(!scoped_vlog_info_);
-  {
-#if defined(LEAK_SANITIZER)
-    // See comments on |g_vlog_info|.
-    ScopedLeakSanitizerDisabler lsan_disabler;
-#endif  // defined(LEAK_SANITIZER)
-    scoped_vlog_info_ = CreateVlogInfoWithSwitches(vmodule_switch);
-  }
-  previous_vlog_info_ = ExchangeVlogInfo(scoped_vlog_info_);
-}
-
 ScopedVmoduleSwitches::~ScopedVmoduleSwitches() {
   VlogInfo* replaced_vlog_info = ExchangeVlogInfo(previous_vlog_info_);
   // Make sure something didn't replace our scoped VlogInfo while we weren't

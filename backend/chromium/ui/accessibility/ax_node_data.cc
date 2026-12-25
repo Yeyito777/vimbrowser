@@ -78,17 +78,6 @@ std::string IntVectorToString(const std::vector<int32_t>& items) {
       items, [](const int32_t item) { return base::NumberToString(item); });
 }
 
-// Helper function that finds a key in a vector of pairs by matching on the
-// first value, and returns an iterator.
-template <typename FirstType, typename SecondType>
-typename std::vector<std::pair<FirstType, SecondType>>::const_iterator
-FindInVectorOfPairs(
-    FirstType first,
-    const std::vector<std::pair<FirstType, SecondType>>& vector) {
-  return std::ranges::find(vector, first,
-                           &std::pair<FirstType, SecondType>::first);
-}
-
 }  // namespace
 
 // Return true if |attr| is a node ID that would need to be mapped when
@@ -413,11 +402,6 @@ void AXNodeData::SetDescription(const std::string& description) {
 
 void AXNodeData::SetDescription(const std::u16string& description) {
   SetDescription(base::UTF16ToUTF8(description));
-}
-
-void AXNodeData::SetDescriptionExplicitlyEmpty() {
-  SetDescriptionFrom(ax::mojom::DescriptionFrom::kAttributeExplicitlyEmpty);
-  SetDescription(std::string());
 }
 
 void AXNodeData::SetValue(const std::string& value) {

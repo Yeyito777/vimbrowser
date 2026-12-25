@@ -310,13 +310,6 @@ std::vector<Profile*> ProfileManager::GetLoadedProfiles() const {
   return profiles;
 }
 
-Profile* ProfileManager::GetProfileByPathInternal(
-    const base::FilePath& path) const {
-  TRACE_EVENT0("browser", "ProfileManager::GetProfileByPathInternal");
-  ProfileInfo* profile_info = GetProfileInfoByPath(path);
-  return profile_info ? profile_info->GetRawProfile() : nullptr;
-}
-
 bool ProfileManager::IsAllowedProfilePath(const base::FilePath& path) const {
   return path.IsAbsolute() && !path.EndsWithSeparator() &&
          !path.ReferencesParent() && path != user_data_dir() &&

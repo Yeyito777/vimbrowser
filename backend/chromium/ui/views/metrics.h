@@ -10,11 +10,6 @@
 
 namespace views {
 
-// The default value for how long to wait before showing a menu button on hover.
-// This value is used if the OS doesn't supply one.
-inline constexpr base::TimeDelta kDefaultMenuShowDelay =
-    base::Milliseconds(400);
-
 // Returns the amount of time between double clicks.
 VIEWS_EXPORT base::TimeDelta GetDoubleClickInterval();
 

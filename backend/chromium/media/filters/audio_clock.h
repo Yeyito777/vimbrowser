@@ -104,10 +104,6 @@ class MEDIA_EXPORT AudioClock {
   // |timestamp| must be within front_timestamp() and back_timestamp().
   base::TimeDelta TimeUntilPlayback(base::TimeDelta timestamp) const;
 
-  void ContiguousAudioDataBufferedForTesting(
-      base::TimeDelta* total,
-      base::TimeDelta* same_rate_total) const;
-
  private:
   // Even with a ridiculously high sample rate of 256kHz, using 64 bits will
   // permit tracking up to 416999965 days worth of time (that's 1141 millennia).

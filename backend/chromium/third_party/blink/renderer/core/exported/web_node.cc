@@ -193,10 +193,6 @@ bool WebNode::IsTextNode() const {
   return private_->IsTextNode();
 }
 
-bool WebNode::IsCommentNode() const {
-  return private_->getNodeType() == Node::kCommentNode;
-}
-
 bool WebNode::IsFocusable() const {
   auto* element = ::blink::DynamicTo<Element>(private_.Get());
   if (!element)

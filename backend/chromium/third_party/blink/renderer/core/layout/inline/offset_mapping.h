@@ -120,7 +120,6 @@ class CORE_EXPORT OffsetMapping final : public GarbageCollected<OffsetMapping> {
   OffsetMapping& operator=(const OffsetMapping&) = delete;
   ~OffsetMapping();
 
-  const UnitVector& GetUnits() const { return units_; }
   const RangeMap& GetRanges() const { return ranges_; }
   const String& GetText() const { return text_; }
 

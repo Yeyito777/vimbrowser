@@ -114,28 +114,6 @@ namespace {
 
 base::AtomicSequenceNumber g_raster_decoder_id;
 
-// This class prevents any GL errors that occur when it is in scope from
-// being reported to the client.
-class ScopedGLErrorSuppressor {
- public:
-  ScopedGLErrorSuppressor(const char* function_name,
-                          gles2::ErrorState* error_state)
-      : function_name_(function_name), error_state_(error_state) {
-    ERRORSTATE_COPY_REAL_GL_ERRORS_TO_WRAPPER(error_state_, function_name_);
-  }
-
-  ScopedGLErrorSuppressor(const ScopedGLErrorSuppressor&) = delete;
-  ScopedGLErrorSuppressor& operator=(const ScopedGLErrorSuppressor&) = delete;
-
-  ~ScopedGLErrorSuppressor() {
-    ERRORSTATE_CLEAR_REAL_GL_ERRORS(error_state_, function_name_);
-  }
-
- private:
-  const char* function_name_;
-  raw_ptr<gles2::ErrorState> error_state_;
-};
-
 // Commands that are explicitly listed as OK to occur between
 // BeginRasterCHROMIUM and EndRasterCHROMIUM. They do not invalidate
 // GrDirectContext state tracking.
@@ -643,33 +621,6 @@ class RasterDecoderImpl final : public RasterDecoder,
       const volatile GLuint* paint_cache_ids);
   void DoClearPaintCacheINTERNAL();
 
-#if defined(NDEBUG)
-  void LogClientServiceMapping(const char* /* function_name */,
-                               GLuint /* client_id */,
-                               GLuint /* service_id */) {}
-  template <typename T>
-  void LogClientServiceForInfo(T* /* info */,
-                               GLuint /* client_id */,
-                               const char* /* function_name */) {}
-#else
-  void LogClientServiceMapping(const char* function_name,
-                               GLuint client_id,
-                               GLuint service_id) {
-    if (gpu_preferences_.enable_gpu_service_logging_gpu) {
-      VLOG(1) << "[" << logger_.GetLogPrefix() << "] " << function_name
-              << ": client_id = " << client_id
-              << ", service_id = " << service_id;
-    }
-  }
-  template <typename T>
-  void LogClientServiceForInfo(T* info,
-                               GLuint client_id,
-                               const char* function_name) {
-    if (info) {
-      LogClientServiceMapping(function_name, client_id, info->service_id());
-    }
-  }
-#endif
 
 // Generate a member function prototype for each command in an automated and
 // typesafe way.

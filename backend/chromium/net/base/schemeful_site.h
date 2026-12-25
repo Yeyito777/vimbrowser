@@ -144,12 +144,6 @@ class NET_EXPORT SchemefulSite {
     return !registrable_domain_or_host().empty();
   }
 
-  // Testing-only function which allows access to the private
-  // `registrable_domain_or_host` method.
-  std::string registrable_domain_or_host_for_testing() const {
-    return registrable_domain_or_host();
-  }
-
   // Estimates dynamic memory usage.
   // See base/trace_event/memory_usage_estimator.h for more info.
   size_t EstimateMemoryUsage() const;

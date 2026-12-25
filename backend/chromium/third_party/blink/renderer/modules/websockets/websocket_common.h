@@ -21,7 +21,6 @@ namespace blink {
 class ExecutionContext;
 class ExceptionState;
 class WebSocketChannel;
-enum class MixedContentAutoupgradeStatus;
 
 // Implements connection- and closing- related functionality that otherwise
 // would be duplicated between DOMWebSocket and WebSocketStream. Is embedded

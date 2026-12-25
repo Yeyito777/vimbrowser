@@ -278,16 +278,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemContext
 
   bool is_incognito() { return is_incognito_; }
 
-  void ResolveURLOnOpenFileSystemForTesting(
-      const blink::StorageKey& storage_key,
-      const std::optional<storage::BucketLocator>& bucket,
-      FileSystemType type,
-      OpenFileSystemMode mode,
-      OpenFileSystemCallback callback) {
-    ResolveURLOnOpenFileSystem(storage_key, bucket, type, mode,
-                               std::move(callback));
-  }
-
  private:
   // For CreateFileSystemOperation.
   friend class FileSystemOperationRunner;
@@ -351,11 +341,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) FileSystemContext
                                      const GURL& filesystem_root,
                                      const std::string& filesystem_name,
                                      base::File::Error error);
-
-  // Returns a FileSystemBackend, used only by test code.
-  SandboxFileSystemBackend* sandbox_backend() const {
-    return sandbox_backend_.get();
-  }
 
   // Override the default leveldb Env with `env_override_` if set.
   std::unique_ptr<leveldb::Env> env_override_;

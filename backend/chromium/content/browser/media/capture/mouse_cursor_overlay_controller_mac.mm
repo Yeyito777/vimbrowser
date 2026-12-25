@@ -221,16 +221,6 @@ gfx::RectF MouseCursorOverlayController::ComputeRelativeBoundsForOverlay(
   return gfx::RectF();
 }
 
-void MouseCursorOverlayController::DisconnectFromToolkitForTesting() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(ui_sequence_checker_);
-
-  observer_->StopTracking();
-
-  // Note: Not overriding the mouse cursor since the default is already
-  // [NSCursor arrowCursor], which provides the tests a bitmap they can work
-  // with.
-}
-
 // static
 SkBitmap MouseCursorOverlayController::GetCursorImage(
     const gfx::NativeCursor& cursor) {

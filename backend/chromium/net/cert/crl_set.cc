@@ -386,16 +386,6 @@ scoped_refptr<CRLSet> CRLSet::BuiltinCRLSet() {
 }
 
 // static
-scoped_refptr<CRLSet> CRLSet::EmptyCRLSetForTesting() {
-  return ForTesting(false, nullptr, {}, "", {});
-}
-
-// static
-scoped_refptr<CRLSet> CRLSet::ExpiredCRLSetForTesting() {
-  return ForTesting(true, nullptr, {}, "", {});
-}
-
-// static
 scoped_refptr<CRLSet> CRLSet::ForTesting(
     bool is_expired,
     const SHA256HashValue* issuer_spki,

@@ -72,8 +72,6 @@ namespace mojo {
 template <class HandleType>
 class ScopedHandleBase {
  public:
-  using RawHandleType = HandleType;
-
   ScopedHandleBase() {}
   explicit ScopedHandleBase(HandleType handle) : handle_(handle) {}
 

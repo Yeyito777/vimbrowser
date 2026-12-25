@@ -68,8 +68,6 @@ class GESTURE_DETECTION_EXPORT TouchDispositionGestureFilter {
  protected:
   friend class GestureScrollUpdatesCompensatedTest;
 
-  using AckTimestampOverride = base::AutoReset<base::TimeTicks>;
-
  private:
   // A single GestureSequence corresponds to all gestures created
   // between the first finger down and the last finger up, including gestures
@@ -87,9 +85,6 @@ class GESTURE_DETECTION_EXPORT TouchDispositionGestureFilter {
 
     // Returns true iff the gesture should be dropped.
     bool Filter(EventType type);
-
-    // Whether an event of |type| has been filtered from the current sequence.
-    bool HasFilteredGestureType(EventType type) const;
 
    private:
     // True iff the sequence has had any touch down event consumed.

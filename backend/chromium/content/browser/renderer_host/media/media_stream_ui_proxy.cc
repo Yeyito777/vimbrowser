@@ -342,13 +342,6 @@ std::unique_ptr<MediaStreamUIProxy> MediaStreamUIProxy::Create() {
   return std::unique_ptr<MediaStreamUIProxy>(new MediaStreamUIProxy(nullptr));
 }
 
-// static
-std::unique_ptr<MediaStreamUIProxy> MediaStreamUIProxy::CreateForTests(
-    RenderFrameHostDelegate* render_delegate) {
-  return std::unique_ptr<MediaStreamUIProxy>(
-      new MediaStreamUIProxy(render_delegate));
-}
-
 MediaStreamUIProxy::MediaStreamUIProxy(
     RenderFrameHostDelegate* test_render_delegate) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);

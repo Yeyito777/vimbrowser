@@ -29,9 +29,6 @@ class InstanceIDProfileService : public KeyedService {
 
   InstanceIDDriver* driver() const { return driver_.get(); }
 
-  static std::unique_ptr<InstanceIDProfileService> CreateForTests(
-      std::unique_ptr<InstanceIDDriver> instance_id_driver);
-
  private:
   void Shutdown() override;
 

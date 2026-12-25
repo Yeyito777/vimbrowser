@@ -61,10 +61,6 @@ class CONTENT_EXPORT PageLifecycleStateManager {
   // lifecycle state saved in this instance.
   blink::mojom::PageLifecycleStatePtr CalculatePageLifecycleState();
 
-  const blink::mojom::PageLifecycleState& last_acknowledged_state() const {
-    return *last_acknowledged_state_;
-  }
-
   void SetIsLeavingBackForwardCache(base::OnceClosure done_cb);
 
   // Returns true if the page has fully entered back/foward-cache

@@ -535,11 +535,6 @@ class ResourceScheduler::Client : public net::EffectiveConnectionTypeObserver {
     return pending_requests_.IsEmpty();
   }
 
-  bool IsActiveResourceSchedulerClient() const {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return (!pending_requests_.IsEmpty() || !in_flight_requests_.empty());
-  }
-
  private:
   // Updates the params based on the current network quality estimate.
   void UpdateParamsForNetworkQuality() {

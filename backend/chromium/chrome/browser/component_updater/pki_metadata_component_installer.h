@@ -44,11 +44,6 @@ class PKIMetadataComponentInstallerService final {
   // Returns the live server instance, creating it if it does not exist.
   static PKIMetadataComponentInstallerService* GetInstance();
 
-  // Wraps SHA256HashValueArrayFromProtoBytes, exposed for testing.
-  static std::vector<net::SHA256HashValue>
-  SHA256HashValueArrayFromProtoBytesForTesting(
-      const google::protobuf::RepeatedPtrField<std::string>& proto_bytes);
-
   PKIMetadataComponentInstallerService();
   ~PKIMetadataComponentInstallerService() = delete;
 

@@ -174,11 +174,6 @@ class NET_EXPORT ClientSocketHandle {
   void set_group_generation(int64_t group_generation) {
     group_generation_ = group_generation;
   }
-  void set_is_ssl_error(bool is_ssl_error) { is_ssl_error_ = is_ssl_error; }
-  void set_ssl_cert_request_info(
-      scoped_refptr<SSLCertRequestInfo> ssl_cert_request_info) {
-    ssl_cert_request_info_ = std::move(ssl_cert_request_info);
-  }
   void set_connection_attempts(const ConnectionAttempts& attempts) {
     connection_attempts_ = attempts;
   }

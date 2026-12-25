@@ -99,16 +99,12 @@ class MEDIA_EXPORT DemuxerManager {
   void OnPipelineError(PipelineStatus error);
   void SetLoadedUrl(GURL url);
   const GURL& LoadedUrl() const;
-#if BUILDFLAG(ENABLE_HLS_DEMUXER)
-  PipelineStatus SelectHlsFallbackMechanism(bool cryptographic_url);
-#endif  // BUILDFLAG(ENABLE_HLS_DEMUXER)
   void DisallowFallback();
 
   // Methods that help manage demuxers
   std::optional<double> GetDemuxerDuration();
   std::optional<DemuxerType> GetDemuxerType() const;
   void RespondToDemuxerMemoryUsageReport(base::OnceCallback<void(int64_t)> cb);
-  void DisableDemuxerCanChangeType();
 
   // Returns a forwarded error/success from |on_demuxer_created|, or an error
   // if a demuxer couldn't be created.
@@ -120,7 +116,6 @@ class MEDIA_EXPORT DemuxerManager {
       base::flat_map<std::string, std::string> headers);
 
   // Methods that help manage or access |data_source_|
-  DataSource* GetDataSourceForTesting() const;
   void SetDataSource(std::unique_ptr<DataSource> data_source);
   void StopPreloading();
   void SetPreload(DataSource::Preload preload);
@@ -134,7 +129,6 @@ class MEDIA_EXPORT DemuxerManager {
 
   bool WouldTaintOrigin() const;
   bool HasDataSource() const;
-  bool HasDemuxer() const;
   std::optional<GURL> GetDataSourceUrlAfterRedirects() const;
   bool DataSourceFullyBuffered() const;
   bool IsStreaming() const;

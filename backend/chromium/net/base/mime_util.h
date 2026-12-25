@@ -168,11 +168,6 @@ NET_EXPORT void AddMultipartValueForUploadWithFileName(
     const std::string& content_type,
     std::string* post_data);
 
-// Adds the final delimiter to a multi-part upload request.
-NET_EXPORT void AddMultipartFinalDelimiterForUpload(
-    const std::string& mime_boundary,
-    std::string* post_data);
-
 // A test-only helper that overrides the functionality above while it is in
 // scope, causing any query for a mime type to return the supplied
 // `overriding_mime_type`. Functionality other than "get a mime type" is

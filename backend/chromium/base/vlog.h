@@ -48,10 +48,6 @@ class BASE_EXPORT VlogInfo {
   // __FILE__).
   int GetVlogLevel(std::string_view file) const;
 
-  // Returns a new VlogInfo based on `this` but with extra modules/levels added
-  // according to `vmodule_switch`.
-  VlogInfo* WithSwitches(const std::string& vmodule_switch) const;
-
  private:
   void SetMaxVlogLevel(int level);
   int GetMaxVlogLevel() const;

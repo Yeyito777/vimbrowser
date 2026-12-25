@@ -286,11 +286,6 @@ void ViewAccessibility::SetReadOnly(bool read_only) {
   }
 }
 
-const std::vector<int32_t>& ViewAccessibility::GetCharacterOffsets() const {
-  return data_.GetIntListAttribute(
-      ax::mojom::IntListAttribute::kCharacterOffsets);
-}
-
 void ViewAccessibility::SetClassName(const std::string& class_name) {
   data_.AddStringAttribute(ax::mojom::StringAttribute::kClassName, class_name);
 

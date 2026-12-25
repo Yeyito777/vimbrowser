@@ -123,25 +123,6 @@ class CRYPTO_EXPORT ProcessBound {
 };
 
 using ProcessBoundString = ProcessBound<std::string>;
-using ProcessBoundWString = ProcessBound<std::wstring>;
-using ProcessBoundU16String = ProcessBound<std::u16string>;
-
-// SecureString variants here attempt to clean memory for the string data when
-// the string goes out of scope. However, while in memory it can be read, and if
-// copied somewhere else, the memory can also be read. This is a defense in
-// depth hardening and not meant to provide strong security guarantees.
-using SecureString =
-    std::basic_string<std::string::value_type,
-                      std::char_traits<std::string::value_type>,
-                      SecureAllocator<std::string::value_type>>;
-using SecureWString =
-    std::basic_string<std::wstring::value_type,
-                      std::char_traits<std::wstring::value_type>,
-                      SecureAllocator<std::wstring::value_type>>;
-using SecureU16String =
-    std::basic_string<std::u16string::value_type,
-                      std::char_traits<std::u16string::value_type>,
-                      SecureAllocator<std::u16string::value_type>>;
 
 }  // namespace crypto
 

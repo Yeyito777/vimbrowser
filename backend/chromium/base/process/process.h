@@ -190,10 +190,6 @@ class BASE_EXPORT Process {
   // of this value is OS dependent.
   int GetOSPriority() const;
 
-#if BUILDFLAG(IS_LINUX)
-  // Returns true if the process has any seccomp policy applied.
-  bool IsSeccompSandboxed();
-#endif  // BUILDFLAG(IS_LINUX)
 
 #if BUILDFLAG(IS_APPLE)
   // Sets the priority of the current process to its default value.

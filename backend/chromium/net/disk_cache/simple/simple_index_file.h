@@ -111,13 +111,6 @@ class NET_EXPORT_PRIVATE SimpleIndexFile {
  private:
   friend class WrappedSimpleIndexFile;
 
-  // Used for cache directory traversal.
-  using EntryFileCallback =
-      base::RepeatingCallback<void(const base::FilePath&,
-                                   base::Time last_accessed,
-                                   base::Time last_modified,
-                                   int64_t size)>;
-
   // When loading the entries from disk, add this many extra hash buckets to
   // prevent reallocation on the creation sequence when merging in new live
   // entries.

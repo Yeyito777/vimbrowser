@@ -126,23 +126,8 @@ PrivateKey PrivateKey::GenerateRsa2048() {
 }
 
 // static
-PrivateKey PrivateKey::GenerateRsa4096() {
-  return PrivateKey(GenerateRsa(4096));
-}
-
-// static
 PrivateKey PrivateKey::GenerateEcP256() {
   return PrivateKey(GenerateEc(NID_X9_62_prime256v1));
-}
-
-// static
-PrivateKey PrivateKey::GenerateEcP384() {
-  return PrivateKey(GenerateEc(NID_secp384r1));
-}
-
-// static
-PrivateKey PrivateKey::GenerateEcP521() {
-  return PrivateKey(GenerateEc(NID_secp521r1));
 }
 
 // static
@@ -208,15 +193,6 @@ std::vector<uint8_t> PrivateKey::ToPrivateKeyInfo() const {
   return result;
 }
 
-std::array<uint8_t, 32> PrivateKey::ToEd25519PrivateKey() const {
-  CHECK(IsEd25519());
-  std::array<uint8_t, 32> result;
-  size_t len = std::size(result);
-  CHECK(EVP_PKEY_get_raw_private_key(key_.get(), result.data(), &len));
-  CHECK(len == std::size(result));
-  return result;
-}
-
 std::vector<uint8_t> PrivateKey::ToSubjectPublicKeyInfo() const {
   return ExportEVPPublicKey(key_.get());
 }
@@ -254,10 +230,6 @@ bool PrivateKey::IsEcP384() const {
   return EVP_PKEY_get_ec_curve_nid(key_.get()) == NID_secp384r1;
 }
 
-bool PrivateKey::IsEcP521() const {
-  return EVP_PKEY_get_ec_curve_nid(key_.get()) == NID_secp521r1;
-}
-
 PrivateKey::PrivateKey(bssl::UniquePtr<EVP_PKEY> key) : key_(std::move(key)) {}
 
 PublicKey::PublicKey(bssl::UniquePtr<EVP_PKEY> key, crypto::SubtlePassKey)
@@ -270,11 +242,6 @@ PublicKey& PublicKey::operator=(PublicKey&& other) = default;
 PublicKey& PublicKey::operator=(const PublicKey& other) {
   key_ = bssl::UpRef(const_cast<PublicKey&>(other).key());
   return *this;
-}
-
-// static
-PublicKey PublicKey::FromPrivateKey(const PrivateKey& key) {
-  return *FromSubjectPublicKeyInfo(key.ToSubjectPublicKeyInfo());
 }
 
 // static
@@ -332,26 +299,6 @@ std::optional<PublicKey> PublicKey::FromEcP256Point(
 }
 
 // static
-std::optional<PublicKey> PublicKey::FromEcP384Point(
-    base::span<const uint8_t> p) {
-  auto key = EVP_PKEYFromEcPoint(EC_group_p384(), p);
-  if (!key) {
-    return std::nullopt;
-  }
-  return PublicKey(std::move(key));
-}
-
-// static
-std::optional<PublicKey> PublicKey::FromEcP521Point(
-    base::span<const uint8_t> p) {
-  auto key = EVP_PKEYFromEcPoint(EC_group_p521(), p);
-  if (!key) {
-    return std::nullopt;
-  }
-  return PublicKey(std::move(key));
-}
-
-// static
 PublicKey PublicKey::FromEd25519PublicKey(base::span<const uint8_t, 32> key) {
   static_assert(std::size(key) == ED25519_PUBLIC_KEY_LEN);
 
@@ -367,24 +314,6 @@ std::vector<uint8_t> PublicKey::ToSubjectPublicKeyInfo() const {
 
 std::vector<uint8_t> PublicKey::ToUncompressedX962Point() const {
   return EvpToUncompressedX962Point(key_.get());
-}
-
-std::vector<uint8_t> PublicKey::GetRsaExponent() const {
-  CHECK(IsRsa());
-  RSA* rsa = EVP_PKEY_get0_RSA(key_.get());
-  const BIGNUM* e = RSA_get0_e(rsa);
-  std::vector<uint8_t> result(BN_num_bytes(e));
-  BN_bn2bin(e, result.data());
-  return result;
-}
-
-std::vector<uint8_t> PublicKey::GetRsaModulus() const {
-  CHECK(IsRsa());
-  RSA* rsa = EVP_PKEY_get0_RSA(key_.get());
-  const BIGNUM* n = RSA_get0_n(rsa);
-  std::vector<uint8_t> result(BN_num_bytes(n));
-  BN_bn2bin(n, result.data());
-  return result;
 }
 
 bool PublicKey::IsRsa() const {
@@ -405,10 +334,6 @@ bool PublicKey::IsEcP256() const {
 
 bool PublicKey::IsEcP384() const {
   return EVP_PKEY_get_ec_curve_nid(key_.get()) == NID_secp384r1;
-}
-
-bool PublicKey::IsEcP521() const {
-  return EVP_PKEY_get_ec_curve_nid(key_.get()) == NID_secp521r1;
 }
 
 PublicKey::PublicKey(bssl::UniquePtr<EVP_PKEY> key) : key_(std::move(key)) {}

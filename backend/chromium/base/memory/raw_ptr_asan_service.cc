@@ -144,10 +144,6 @@ internal::RawPtrAsanThreadId RawPtrAsanService::GetFreeThreadIdOfAllocation(
   return it->second.free_thread_id;
 }
 
-void RawPtrAsanService::ClearLogForTesting() {
-  GetEventLog().ClearForTesting();  // IN-TEST
-}
-
 NO_SANITIZE("address")
 void RawPtrAsanService::Reset() {
   internal::ResetRawPtrHooks();

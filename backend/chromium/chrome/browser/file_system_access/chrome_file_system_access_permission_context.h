@@ -238,13 +238,6 @@ class ChromeFileSystemAccessPermissionContext
       content::GlobalRenderFrameHostId frame_id,
       EntriesAllowedByEnterprisePolicyCallback callback) override;
 
-  // Registers a subscriber to be notified of file creation events originating
-  // from `window.showSaveFilePicker()` until the returned subscription is
-  // destroyed.
-  [[nodiscard]] base::CallbackListSubscription
-  AddFileCreatedFromShowSaveFilePickerCallback(
-      FileCreatedFromShowSaveFilePickerCallbackList::CallbackType callback);
-
   ContentSetting GetReadGuardContentSetting(const url::Origin& origin) const;
   ContentSetting GetWriteGuardContentSetting(const url::Origin& origin) const;
 
@@ -263,10 +256,6 @@ class ChromeFileSystemAccessPermissionContext
     std::vector<content::PathInfo> directory_write_grants;
   };
 
-  // Creates a new set of persisted grants based on the currently granted,
-  // active grants for a given origin.
-  void CreatePersistedGrantsFromActiveGrants(const url::Origin& origin);
-
   // Revokes `origin`'s active and extended grant for `file_path`. It does not
   // reset the extended permission state. Currently called from UI (i.e. Site
   // Settings page).
@@ -280,22 +269,7 @@ class ChromeFileSystemAccessPermissionContext
   // opt-in or by having an actively installed PWA.
   bool OriginHasExtendedPermission(const url::Origin& origin);
 
-  // Enable or disable extended permissions as a result of user
-  // interaction with the File System Access Page Info UI.
-  void RemoveOriginExtendedPermissionByUser(const url::Origin& origin);
-
   content::BrowserContext* profile() const { return profile_; }
-
-  void SetOriginHasExtendedPermissionForTesting(const url::Origin& origin);
-
-  scoped_refptr<content::FileSystemAccessPermissionGrant>
-  GetExtendedReadPermissionGrantForTesting(const url::Origin& origin,
-                                           const content::PathInfo& path_info,
-                                           HandleType handle_type);
-  scoped_refptr<content::FileSystemAccessPermissionGrant>
-  GetExtendedWritePermissionGrantForTesting(const url::Origin& origin,
-                                            const content::PathInfo& path_info,
-                                            HandleType handle_type);
 
   HostContentSettingsMap* content_settings() { return content_settings_.get(); }
 
@@ -308,9 +282,6 @@ class ChromeFileSystemAccessPermissionContext
 
   // KeyedService:
   void Shutdown() override;
-
-  bool IsPathInDowngradedReadPathsForTesting(const url::Origin& origin,
-                                             const base::FilePath& path);
 
  protected:
   SEQUENCE_CHECKER(sequence_checker_);
@@ -389,12 +360,6 @@ class ChromeFileSystemAccessPermissionContext
   bool CanAutoGrantViaAncestorPersistentPermission(const url::Origin& origin,
                                                    const base::FilePath& path,
                                                    GrantType grant_type);
-
-  // Removes extended permissions for grants. Does not update the content
-  // setting type for extended permissions.
-  // This method should only be called for an origin that already has extended
-  // permissions.
-  void RemoveExtendedPermission(const url::Origin& origin);
 
   // Retrieve the persisted grant type for a given origin.
   PersistedGrantType GetPersistedGrantType(const url::Origin& origin);

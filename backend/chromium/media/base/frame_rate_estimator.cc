@@ -72,16 +72,4 @@ void FrameRateEstimator::Reset() {
   required_samples_ = kMinSamples;
 }
 
-int FrameRateEstimator::GetRequiredSamplesForTesting() const {
-  return required_samples_;
-}
-
-int FrameRateEstimator::GetMinSamplesForTesting() const {
-  return kMinSamples;
-}
-
-int FrameRateEstimator::GetMaxSamplesForTesting() const {
-  return kMaxSamples;
-}
-
 }  // namespace media

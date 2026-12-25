@@ -288,11 +288,6 @@ void ForwardingAudioStreamFactory::RenderFrameDeleted(
                      render_frame_host->GetRoutingID()));
 }
 
-void ForwardingAudioStreamFactory::OverrideAudioStreamFactoryBinderForTesting(
-    AudioStreamFactoryBinder binder) {
-  GetAudioStreamFactoryBinderOverride() = std::move(binder);
-}
-
 void ForwardingAudioStreamFactory::Core::CleanupStreamsBelongingTo(
     int render_process_id,
     int render_frame_id) {

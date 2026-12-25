@@ -242,110 +242,12 @@ ProcessRequirement::Builder ProcessRequirement::Builder::Identifier(
   return std::move(*this);
 }
 
-ProcessRequirement::Builder ProcessRequirement::Builder::IdentifierIsOneOf(
-    std::vector<std::string> identifiers) && {
-  CHECK(identifiers.size());
-  CHECK(std::ranges::all_of(identifiers, &std::string::size));
-  CHECK(identifiers_.empty());
-  identifiers_ = std::move(identifiers);
-  return std::move(*this);
-}
-
-ProcessRequirement::Builder
-ProcessRequirement::Builder::SignedWithSameIdentity() && {
-  return std::move(*this).HasSameTeamIdentifier().HasSameCertificateType();
-}
-
-ProcessRequirement::Builder
-ProcessRequirement::Builder::HasSameTeamIdentifier() && {
-  CHECK(team_identifier_.empty());
-
-  has_same_team_identifier_called_ = true;
-
-  auto team_identifier = TeamIdentifierOfCurrentProcess();
-  if (team_identifier.has_value()) {
-    team_identifier_ = std::move(*team_identifier);
-    return std::move(*this);
-  } else if (team_identifier.error() == ENOENT ||
-             team_identifier.error() == EINVAL) {
-    // ENOENT is returned when the process is ad-hoc signed and has no team
-    // identifier. EINVAL is returned when the process is unsigned.
-    team_identifier_ = "";
-    return std::move(*this);
-  }
-
-  LOG(ERROR) << "HasSameTeamIdentifier failed to retrieve team identifier of "
-                "current process";
-  failed_ = true;
-  return std::move(*this);
-}
-
-ProcessRequirement::Builder
-ProcessRequirement::Builder::HasSameCertificateType() && {
-  CHECK(!validation_category_);
-
-  has_same_certificate_type_called_ = true;
-
-  if (CSOpsProvider()->SupportsValidationCategory()) {
-    auto validation_category = ValidationCategoryOfCurrentProcess();
-    if (validation_category.has_value()) {
-      validation_category_ = *validation_category;
-    } else if (validation_category.error() == EINVAL) {
-      // EINVAL on versions of macOS that support CS_OPS_VALIDATION_CATEGORY
-      // indicates that the process is unsigned or the process has an invalid
-      // code signature.
-      validation_category_ = ValidationCategory::None;
-    } else {
-      failed_ = true;
-    }
-  } else {
-    // Older macOS versions do not support CS_OPS_VALIDATION_CATEGORY. Derive
-    // the validation category via Security.framework instead.
-    static auto validation_category =
-        FallbackValidationCategoryOfCurrentProcess();
-    if (validation_category.has_value()) {
-      validation_category_ = *validation_category;
-    } else {
-      failed_ = true;
-    }
-  }
-
-  return std::move(*this);
-}
-
 ProcessRequirement::Builder ProcessRequirement::Builder::TeamIdentifier(
     std::string team_identifier) && {
   CHECK(team_identifier_.empty());
   CHECK(std::ranges::all_of(team_identifier, base::IsAsciiAlphaNumeric<char>));
   team_identifier_ = std::move(team_identifier);
   has_same_team_identifier_called_ = false;
-  return std::move(*this);
-}
-
-ProcessRequirement::Builder
-ProcessRequirement::Builder::DeveloperIdCertificateType() && {
-  validation_category_ = ValidationCategory::DeveloperId;
-  has_same_certificate_type_called_ = false;
-  return std::move(*this);
-}
-
-ProcessRequirement::Builder
-ProcessRequirement::Builder::AppStoreCertificateType() && {
-  validation_category_ = ValidationCategory::AppStore;
-  has_same_certificate_type_called_ = false;
-  return std::move(*this);
-}
-
-ProcessRequirement::Builder
-ProcessRequirement::Builder::DevelopmentCertificateType() && {
-  validation_category_ = ValidationCategory::Development;
-  has_same_certificate_type_called_ = false;
-  return std::move(*this);
-}
-
-ProcessRequirement::Builder
-ProcessRequirement::Builder::CheckDynamicValidityOnly() && {
-  dynamic_validity_only_ = true;
   return std::move(*this);
 }
 
@@ -417,20 +319,6 @@ ProcessRequirement& ProcessRequirement::operator=(const ProcessRequirement&) =
 ProcessRequirement::ProcessRequirement(ProcessRequirement&&) = default;
 ProcessRequirement& ProcessRequirement::operator=(ProcessRequirement&&) =
     default;
-
-// static
-ProcessRequirement ProcessRequirement::AlwaysMatchesForTesting() {
-  return ProcessRequirement(ForTesting::AlwaysMatches);
-}
-
-// static
-ProcessRequirement ProcessRequirement::NeverMatchesForTesting() {
-  return ProcessRequirement(ForTesting::NeverMatches);
-}
-
-void ProcessRequirement::SetShouldCheckDynamicValidityOnlyForTesting() {
-  dynamic_validity_only_ = true;
-}
 
 bool ProcessRequirement::RequiresSignatureValidation() const {
   if (for_testing_.has_value()) {
@@ -520,16 +408,6 @@ ProcessRequirement::AsSecRequirementForTesting(
       << "ProcessRequirement::AsSecRequirementForTesting generated a "
          "requirement string that could not be parsed.";
   return requirement;
-}
-
-// static
-void ProcessRequirement::SetCSOpsSystemCallProviderForTesting(
-    CSOpsSystemCallProvider* csops_provider) {
-  if (csops_provider) {
-    CSOpsProvider() = csops_provider;
-  } else {
-    CSOpsProvider() = DefaultCSOpsProvider();
-  }
 }
 
 bool ProcessRequirement::ValidateProcess(

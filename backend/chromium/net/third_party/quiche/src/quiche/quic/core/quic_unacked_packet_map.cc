@@ -33,83 +33,6 @@ bool WillStreamFrameLengthSumWrapAround(QuicPacketLength lhs,
   return std::numeric_limits<QuicPacketLength>::max() - lhs < rhs;
 }
 
-enum QuicFrameTypeBitfield : uint32_t {
-  kInvalidFrameBitfield = 0,
-  kPaddingFrameBitfield = 1,
-  kRstStreamFrameBitfield = 1 << 1,
-  kConnectionCloseFrameBitfield = 1 << 2,
-  kWindowUpdateFrameBitfield = 1 << 4,
-  kBlockedFrameBitfield = 1 << 5,
-  kPingFrameBitfield = 1 << 7,
-  kCryptoFrameBitfield = 1 << 8,
-  kHandshakeDoneFrameBitfield = 1 << 9,
-  kStreamFrameBitfield = 1 << 10,
-  kAckFrameBitfield = 1 << 11,
-  kNewConnectionIdFrameBitfield = 1 << 13,
-  kMaxStreamsFrameBitfield = 1 << 14,
-  kStreamsBlockedFrameBitfield = 1 << 15,
-  kPathResponseFrameBitfield = 1 << 16,
-  kPathChallengeFrameBitfield = 1 << 17,
-  kStopSendingFrameBitfield = 1 << 18,
-  kDatagramFrameBitfield = 1 << 19,
-  kNewTokenFrameBitfield = 1 << 20,
-  kRetireConnectionIdFrameBitfield = 1 << 21,
-  kAckFrequencyFrameBitfield = 1 << 22,
-  kImmediateAckFrameBitfield = 1 << 24,
-};
-
-QuicFrameTypeBitfield GetFrameTypeBitfield(QuicFrameType type) {
-  switch (type) {
-    case PADDING_FRAME:
-      return kPaddingFrameBitfield;
-    case RST_STREAM_FRAME:
-      return kRstStreamFrameBitfield;
-    case CONNECTION_CLOSE_FRAME:
-      return kConnectionCloseFrameBitfield;
-    case WINDOW_UPDATE_FRAME:
-      return kWindowUpdateFrameBitfield;
-    case BLOCKED_FRAME:
-      return kBlockedFrameBitfield;
-    case PING_FRAME:
-      return kPingFrameBitfield;
-    case CRYPTO_FRAME:
-      return kCryptoFrameBitfield;
-    case HANDSHAKE_DONE_FRAME:
-      return kHandshakeDoneFrameBitfield;
-    case STREAM_FRAME:
-      return kStreamFrameBitfield;
-    case ACK_FRAME:
-      return kAckFrameBitfield;
-    case NEW_CONNECTION_ID_FRAME:
-      return kNewConnectionIdFrameBitfield;
-    case MAX_STREAMS_FRAME:
-      return kMaxStreamsFrameBitfield;
-    case STREAMS_BLOCKED_FRAME:
-      return kStreamsBlockedFrameBitfield;
-    case PATH_RESPONSE_FRAME:
-      return kPathResponseFrameBitfield;
-    case PATH_CHALLENGE_FRAME:
-      return kPathChallengeFrameBitfield;
-    case STOP_SENDING_FRAME:
-      return kStopSendingFrameBitfield;
-    case DATAGRAM_FRAME:
-      return kDatagramFrameBitfield;
-    case NEW_TOKEN_FRAME:
-      return kNewTokenFrameBitfield;
-    case RETIRE_CONNECTION_ID_FRAME:
-      return kRetireConnectionIdFrameBitfield;
-    case ACK_FREQUENCY_FRAME:
-      return kAckFrequencyFrameBitfield;
-    case IMMEDIATE_ACK_FRAME:
-      return kImmediateAckFrameBitfield;
-    case NUM_FRAME_TYPES:
-      QUIC_BUG(quic_bug_10518_1) << "Unexpected frame type";
-      return kInvalidFrameBitfield;
-  }
-  QUIC_BUG(quic_bug_10518_2) << "Unexpected frame type";
-  return kInvalidFrameBitfield;
-}
-
 }  // namespace
 
 QuicUnackedPacketMap::QuicUnackedPacketMap()
@@ -584,23 +507,6 @@ QuicUnackedPacketMap::GetFirstInFlightTransmissionInfoOfSpace(
     }
   }
   return nullptr;
-}
-
-int32_t QuicUnackedPacketMap::GetLastPacketContent() const {
-  if (empty()) {
-    // Use -1 to distinguish with packets with no retransmittable frames nor
-    // acks.
-    return -1;
-  }
-  int32_t content = 0;
-  const QuicTransmissionInfo& last_packet = unacked_packets_.back();
-  for (const auto& frame : last_packet.retransmittable_frames) {
-    content |= GetFrameTypeBitfield(frame.type);
-  }
-  if (last_packet.largest_acked.IsInitialized()) {
-    content |= GetFrameTypeBitfield(ACK_FRAME);
-  }
-  return content;
 }
 
 void QuicUnackedPacketMap::ReserveInitialCapacity(size_t initial_capacity) {

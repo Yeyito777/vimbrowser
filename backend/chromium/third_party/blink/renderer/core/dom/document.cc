@@ -3868,9 +3868,6 @@ bool Document::CheckCompletedInternal() {
   return true;
 }
 
-namespace {
-}  // namespace
-
 bool Document::DispatchBeforeUnloadEvent(
     ChromeClient* chrome_client,
     bool is_reload,
@@ -5555,14 +5552,6 @@ Element* Document::SequentialFocusNavigationStartingPoint(
     }
   }
   return nullptr;
-}
-
-void Document::SetSelectorFragmentAnchorCSSTarget(Element* new_target) {
-  SetCSSTarget(new_target);
-  if (css_target_) {
-    css_target_is_selector_fragment_ = true;
-    css_target_->PseudoStateChanged(CSSSelector::kPseudoSelectorFragmentAnchor);
-  }
 }
 
 void Document::SetCSSTarget(Element* new_target) {

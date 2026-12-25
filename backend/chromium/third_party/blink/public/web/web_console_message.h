@@ -68,10 +68,6 @@ struct BLINK_EXPORT WebConsoleMessage {
         url(url),
         line_number(line_number),
         column_number(column_number) {}
-
-  // Logs the console message for the given v8::Context.
-  static void LogWebConsoleMessage(v8::Local<v8::Context> context,
-                                   const WebConsoleMessage& message);
 };
 
 }  // namespace blink

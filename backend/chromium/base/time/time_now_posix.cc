@@ -50,15 +50,6 @@ int64_t ClockNow(clockid_t clk_id) {
   return ConvertTimespecToMicros(ts);
 }
 
-std::optional<int64_t> MaybeClockNow(clockid_t clk_id) {
-  struct timespec ts;
-  int res = clock_gettime(clk_id, &ts);
-  if (res == 0) {
-    return ConvertTimespecToMicros(ts);
-  }
-  return std::nullopt;
-}
-
 #else  // _POSIX_MONOTONIC_CLOCK
 #error No usable tick clock function on this platform.
 #endif  // _POSIX_MONOTONIC_CLOCK
@@ -93,14 +84,6 @@ Time TimeNowFromSystemTimeIgnoringOverride() {
 namespace subtle {
 TimeTicks TimeTicksNowIgnoringOverride() {
   return TimeTicks() + Microseconds(ClockNow(CLOCK_MONOTONIC));
-}
-
-std::optional<TimeTicks> MaybeTimeTicksNowIgnoringOverride() {
-  std::optional<int64_t> now = MaybeClockNow(CLOCK_MONOTONIC);
-  if (now.has_value()) {
-    return TimeTicks() + Microseconds(now.value());
-  }
-  return std::nullopt;
 }
 
 TimeTicks TimeTicksLowResolutionNowIgnoringOverride() {

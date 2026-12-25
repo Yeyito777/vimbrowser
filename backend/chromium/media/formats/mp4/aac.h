@@ -80,7 +80,6 @@ class MEDIA_EXPORT AAC {
 
  private:
   bool SkipDecoderGASpecificConfig(BitReader* bit_reader) const;
-  bool SkipErrorSpecificConfig() const;
   bool SkipGASpecificConfig(BitReader* bit_reader) const;
 
   // Sets the ADTS header into the given span.

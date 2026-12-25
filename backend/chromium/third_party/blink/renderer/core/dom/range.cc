@@ -1419,15 +1419,6 @@ gfx::Rect Range::BoundingBox() const {
   return ComputeTextRect(EphemeralRange(this));
 }
 
-bool AreRangesEqual(const Range* a, const Range* b) {
-  if (a == b)
-    return true;
-  if (!a || !b)
-    return false;
-  return a->StartPosition() == b->StartPosition() &&
-         a->EndPosition() == b->EndPosition();
-}
-
 static inline void BoundaryNodeChildrenWillBeRemoved(
     RangeBoundaryPoint& boundary,
     ContainerNode& container) {

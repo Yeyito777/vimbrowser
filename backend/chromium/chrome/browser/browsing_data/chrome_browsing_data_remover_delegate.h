@@ -138,12 +138,6 @@ class ChromeBrowsingDataRemoverDelegate
   // that calls OnTaskComplete(). The Remover is complete once all the closures
   // created by this method have been invoked.
   base::OnceClosure CreateTaskCompletionClosure(TracingDataType data_type);
-  // Like CreateTaskCompletionClosure(), but allows tracking success/failure of
-  // the task. If |success = false| is passed to the callback, |data_type_mask|
-  // will be added to |failed_data_types_|.
-  base::OnceCallback<void(bool /* success */)> CreateTaskCompletionCallback(
-      TracingDataType data_type,
-      uint64_t data_type_mask);
 
   // Same as CreateTaskCompletionClosure() but guarantees that
   // OnTaskComplete() is called if the task is dropped. That can typically

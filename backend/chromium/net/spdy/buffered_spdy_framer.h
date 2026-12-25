@@ -217,7 +217,6 @@ class NET_EXPORT_PRIVATE BufferedSpdyFramer
   void UpdateHeaderDecoderTableSize(uint32_t value);
   http2::Http2DecoderAdapter::SpdyFramerError spdy_framer_error() const;
   http2::Http2DecoderAdapter::SpdyState state() const;
-  bool MessageFullyRead();
   bool HasError();
   std::unique_ptr<spdy::SpdySerializedFrame> CreateRstStream(
       spdy::SpdyStreamId stream_id,

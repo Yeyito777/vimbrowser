@@ -355,12 +355,6 @@ class CORE_EXPORT Node : public EventTarget {
   DISABLE_CFI_PERF bool IsCheckPseudoElement() const {
     return GetPseudoId() == kPseudoIdCheckMark;
   }
-  DISABLE_CFI_PERF bool IsBeforePseudoElement() const {
-    return GetPseudoId() == kPseudoIdBefore;
-  }
-  DISABLE_CFI_PERF bool IsAfterPseudoElement() const {
-    return GetPseudoId() == kPseudoIdAfter;
-  }
   DISABLE_CFI_PERF bool IsPickerIconPseudoElement() const {
     return GetPseudoId() == kPseudoIdPickerIcon;
   }
@@ -1120,7 +1114,6 @@ class CORE_EXPORT Node : public EventTarget {
   void ClearSelfOrAncestorHasContainerTiming() {
     ClearFlag(kSelfOrAncestorHasContainerTiming);
   }
-  bool HasContainerTiming() const;
 
   void Trace(Visitor*) const override;
 

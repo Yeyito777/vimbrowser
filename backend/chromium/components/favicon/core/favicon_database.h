@@ -227,9 +227,6 @@ class FaviconDatabase {
 
     ~IconMappingEnumerator();
 
-    // Get the next icon mapping, return false if no more are available.
-    bool GetNextIconMapping(IconMapping* icon_mapping);
-
    private:
     friend class FaviconDatabase;
 

@@ -12,16 +12,5 @@
 #include "content/public/common/url_constants.h"
 
 class GURL;
-class InternalDebugPagesDisabledUI;
-
-class InternalDebugPagesDisabledUI : public content::WebUIController {
- public:
-  explicit InternalDebugPagesDisabledUI(content::WebUI* web_ui,
-                                        const GURL& url);
-
-  InternalDebugPagesDisabledUI(const InternalDebugPagesDisabledUI&) = delete;
-  InternalDebugPagesDisabledUI& operator=(const InternalDebugPagesDisabledUI&) =
-      delete;
-};
 
 #endif  // CHROME_BROWSER_UI_WEBUI_INTERNAL_DEBUG_PAGES_DISABLED_INTERNAL_DEBUG_PAGES_DISABLED_UI_H_

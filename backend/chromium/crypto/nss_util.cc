@@ -323,10 +323,6 @@ void EnsureNSSInit() {
   GetNSSInitSingleton();
 }
 
-bool CheckNSSVersion(const char* version) {
-  return !!NSS_VersionCheck(version);
-}
-
 AutoSECMODListReadLock::AutoSECMODListReadLock()
     : lock_(SECMOD_GetDefaultModuleListLock()) {
   SECMOD_GetReadLock(lock_);
@@ -334,15 +330,6 @@ AutoSECMODListReadLock::AutoSECMODListReadLock()
 
 AutoSECMODListReadLock::~AutoSECMODListReadLock() {
   SECMOD_ReleaseReadLock(lock_);
-}
-
-base::Time PRTimeToBaseTime(PRTime prtime) {
-  return base::Time::FromInternalValue(
-      prtime + base::Time::UnixEpoch().ToInternalValue());
-}
-
-PRTime BaseTimeToPRTime(base::Time time) {
-  return time.ToInternalValue() - base::Time::UnixEpoch().ToInternalValue();
 }
 
 SECMODModule* LoadNSSModule(const char* name,

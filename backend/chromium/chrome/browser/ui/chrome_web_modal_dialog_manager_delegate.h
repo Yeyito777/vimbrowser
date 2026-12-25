@@ -7,21 +7,4 @@
 
 #include "components/web_modal/web_contents_modal_dialog_manager_delegate.h"
 
-class ChromeWebModalDialogManagerDelegate
-    : public web_modal::WebContentsModalDialogManagerDelegate {
- public:
-  ChromeWebModalDialogManagerDelegate();
-
-  ChromeWebModalDialogManagerDelegate(
-      const ChromeWebModalDialogManagerDelegate&) = delete;
-  ChromeWebModalDialogManagerDelegate& operator=(
-      const ChromeWebModalDialogManagerDelegate&) = delete;
-
-  ~ChromeWebModalDialogManagerDelegate() override;
-
- protected:
-  // Overridden from web_modal::WebContentsModalDialogManagerDelegate:
-  bool IsWebContentsVisible(content::WebContents* web_contents) override;
-};
-
 #endif  // CHROME_BROWSER_UI_CHROME_WEB_MODAL_DIALOG_MANAGER_DELEGATE_H_

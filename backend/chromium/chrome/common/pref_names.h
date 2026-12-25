@@ -94,16 +94,6 @@ inline constexpr char kURLsToRestoreOnStartup[] = "session.startup_urls";
 // absence of MIME charset specification
 inline constexpr char kDefaultCharset[] = "intl.charset_default";
 
-// If these change, the corresponding enums in the extension API
-// experimental.fontSettings.json must also change.
-inline constexpr auto kWebKitScriptsForFontFamilyMaps =
-    std::to_array<const char*>({
-#define EXPAND_SCRIPT_FONT(x, script_name) script_name,
-#include "chrome/common/pref_font_script_names-inl.h"
-        ALL_FONT_SCRIPTS("unused param")
-#undef EXPAND_SCRIPT_FONT
-    });
-
 // Strings for WebKit font family preferences. If these change, the pref prefix
 // in pref_names_util.cc and the pref format in font_settings_api.cc must also
 // change.

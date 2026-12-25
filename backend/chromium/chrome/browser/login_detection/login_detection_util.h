@@ -14,9 +14,6 @@
 
 namespace login_detection {
 
-// Enables login detection to sited based on various heuristics.
-BASE_DECLARE_FEATURE(kLoginDetection);
-
 // Returns the site which is the scheme and effective TLD+1 of the URL. The
 // other components of the URL such as the port and path are ignored.
 std::string GetSiteNameForURL(const GURL& url);

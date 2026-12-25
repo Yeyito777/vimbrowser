@@ -62,24 +62,6 @@ class WEB_DIALOGS_EXPORT WebDialogUI : public content::WebUIController {
   raw_ptr<content::WebUI> web_ui_;
 };
 
-// Displays file URL contents inside a modal web dialog while also enabling
-// Mojo calls to be made from within the dialog.
-class WEB_DIALOGS_EXPORT MojoWebDialogUI : public WebDialogUI,
-                                           public ui::EnableMojoWebUI {
- public:
-  // When created, the delegate should already be set as user data on the
-  // WebContents.
-  explicit MojoWebDialogUI(content::WebUI* web_ui);
-  ~MojoWebDialogUI() override;
-  MojoWebDialogUI(const MojoWebDialogUI&) = delete;
-  MojoWebDialogUI& operator=(const MojoWebDialogUI&) = delete;
-
- private:
-  // content::WebUIController:
-  void WebUIRenderFrameCreated(
-      content::RenderFrameHost* render_frame_host) override;
-};
-
 }  // namespace ui
 
 #endif  // UI_WEB_DIALOGS_WEB_DIALOG_UI_H_

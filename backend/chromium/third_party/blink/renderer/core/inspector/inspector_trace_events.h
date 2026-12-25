@@ -221,7 +221,6 @@ String DescendantInvalidationSetToIdString(const InvalidationSet&);
 
 namespace inspector_style_invalidator_invalidate_event {
 extern const char kElementHasPendingInvalidationList[];
-extern const char kInvalidateCustomPseudo[];
 extern const char kInvalidationSetInvalidatesSelf[];
 extern const char kInvalidationSetInvalidatesSubtree[];
 extern const char kInvalidationSetMatchedAttribute[];

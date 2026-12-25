@@ -25,8 +25,6 @@
 
 namespace gpu {
 
-constexpr int kMaxExtraCyclesBeforeKill = 0;
-
 // If the scheduled timeout function is delayed by more than
 // kUnreasonableTimeoutDelay, we assume the system is in a unexpected state and
 // the GPU watchdog will NOT terminate the GPU process if no progress is made in

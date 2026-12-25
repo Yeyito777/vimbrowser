@@ -263,14 +263,6 @@ bool BreakIterator::IsStartOfWord(size_t position) const {
   return (!!boundary && next_status != UBRK_WORD_NONE);
 }
 
-bool BreakIterator::IsSentenceBoundary(size_t position) const {
-  if (break_type_ != BREAK_SENTENCE && break_type_ != RULE_BASED) {
-    return false;
-  }
-
-  return !!ubrk_isBoundary(iter_.get(), static_cast<int32_t>(position));
-}
-
 bool BreakIterator::IsGraphemeBoundary(size_t position) const {
   if (break_type_ != BREAK_CHARACTER) {
     return false;

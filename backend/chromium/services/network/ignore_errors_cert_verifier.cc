@@ -117,9 +117,4 @@ void IgnoreErrorsCertVerifier::RemoveObserver(Observer* observer) {
   verifier_->RemoveObserver(observer);
 }
 
-void IgnoreErrorsCertVerifier::SetAllowlistForTesting(
-    const SPKIHashSet& allowlist) {
-  allowlist_ = allowlist;
-}
-
 }  // namespace network

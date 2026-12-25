@@ -131,13 +131,6 @@ void SchedulerLoopQuarantineWebContentsObserver::MaybeCreateForWebContents(
 }
 
 // static
-bool SchedulerLoopQuarantineWebContentsObserver::
-    AlreadyTriggeredReconfiguration() {
-  CHECK_CURRENTLY_ON(BrowserThread::UI);
-  return g_reconfiguration_done;
-}
-
-// static
 void SchedulerLoopQuarantineWebContentsObserver::ResetForTesting() {
   CHECK_CURRENTLY_ON(BrowserThread::UI);
   g_reconfiguration_done = false;

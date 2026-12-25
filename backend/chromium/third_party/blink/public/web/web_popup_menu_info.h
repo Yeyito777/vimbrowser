@@ -36,16 +36,6 @@
 #include "third_party/blink/public/common/context_menu_data/menu_item_info.h"
 
 namespace blink {
-
-// Describes the contents of a popup menu.
-struct WebPopupMenuInfo {
-  int item_height;
-  int item_font_size;
-  int selected_index;
-  std::vector<MenuItemInfo> items;
-  bool right_aligned;
-  bool allow_multiple_selection;
-};
 }
 
 #endif  // THIRD_PARTY_BLINK_PUBLIC_WEB_WEB_POPUP_MENU_INFO_H_

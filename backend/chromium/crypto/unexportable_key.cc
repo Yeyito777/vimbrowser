@@ -38,24 +38,7 @@ std::unique_ptr<UnexportableKeyProvider> GetUnexportableKeyProvider(
 #endif
 }
 
-std::unique_ptr<UnexportableKeyProvider>
-GetMicrosoftSoftwareUnexportableKeyProvider() {
-  if (g_mock_provider) {
-    return g_mock_provider();
-  }
-  return nullptr;
-}
-
-std::unique_ptr<VirtualUnexportableKeyProvider>
-GetVirtualUnexportableKeyProvider_DO_NOT_USE_METRICS_ONLY() {
-  return nullptr;
-}
-
 namespace internal {
-
-bool HasScopedUnexportableKeyProvider() {
-  return g_mock_provider != nullptr;
-}
 
 void SetUnexportableKeyProviderForTesting(
     std::unique_ptr<UnexportableKeyProvider> (*func)()) {

@@ -417,25 +417,6 @@ EmeConfig::Rule KeySystemsImpl::GetEncryptionSchemeConfigRule(
   return key_system_info->GetEncryptionSchemeConfigRule(encryption_scheme);
 }
 
-void KeySystemsImpl::AddCodecMaskForTesting(EmeMediaType media_type,
-                                            const std::string& codec,
-                                            uint32_t mask) {
-  DCHECK(thread_checker_.CalledOnValidThread());
-  DCHECK(!codec_map_for_testing_.count(codec));
-  codec_map_for_testing_[codec] = static_cast<EmeCodec>(mask);
-  if (media_type == EmeMediaType::AUDIO) {
-    audio_codec_mask_ |= mask;
-  } else {
-    video_codec_mask_ |= mask;
-  }
-}
-
-void KeySystemsImpl::AddMimeTypeCodecMaskForTesting(
-    const std::string& mime_type,
-    uint32_t codecs_mask) {
-  RegisterMimeType(mime_type, static_cast<EmeCodec>(codecs_mask));
-}
-
 void KeySystemsImpl::ResetForTesting() {
   weak_factory_.InvalidateWeakPtrs();
   is_updating_ = false;

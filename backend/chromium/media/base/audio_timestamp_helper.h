@@ -76,10 +76,6 @@ class MEDIA_EXPORT AudioTimestampHelper {
   // |frame_count| frames were added.
   base::TimeDelta GetFrameDuration(int frame_count) const;
 
-  // Returns the number of frames needed to reach the target timestamp.
-  // Note: |target| must be >= |base_timestamp_|.
-  int64_t GetFramesToTarget(base::TimeDelta target) const;
-
   // Clears `base_timestamp_` and `frame_count_`. SetBaseTimestamp() must be
   // called again.
   void Reset();

@@ -83,14 +83,6 @@ enum class CreateCdmStatus : StatusCodeType {
   kMaxValue = kAndroidUnsupportedMediaCryptoScheme,
 };
 
-struct CreateCdmStatusTraits {
-  using Codes = CreateCdmStatus;
-  static constexpr StatusGroupType Group() { return "CreateCdmStatus"; }
-  static constexpr Codes OkEnumValue() { return Codes::kSuccess; }
-};
-
-using CreateCdmTypedStatus = TypedStatus<CreateCdmStatusTraits>;
-
 // Callback used when CDM is created. |status| tells the detailed reason why CDM
 // can't be created if ContentDecryptionModule is null.
 using CdmCreatedCB =

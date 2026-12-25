@@ -48,7 +48,6 @@ class CORE_EXPORT HighlightRegistry : public ScriptWrappable,
   static HighlightRegistry* GetHighlightRegistry(const Node* node);
 
   void SetForTesting(AtomicString, Highlight*);
-  void RemoveForTesting(AtomicString, Highlight*);
   HighlightRegistry* setForBinding(ScriptState*,
                                    AtomicString,
                                    Member<Highlight>,

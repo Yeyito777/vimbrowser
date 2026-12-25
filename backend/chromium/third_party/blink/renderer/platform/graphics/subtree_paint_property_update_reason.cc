@@ -14,29 +14,4 @@ unsigned operator&(unsigned mask, SubtreePaintPropertyUpdateReason reason) {
 
 }  // namespace
 
-String SubtreePaintPropertyUpdateReasonsToString(unsigned bitmask) {
-  StringBuilder result;
-  bool need_separator = false;
-  auto append = [&result, &need_separator](const char* name) {
-    if (need_separator)
-      result.Append("|");
-    result.Append(name);
-    need_separator = true;
-  };
-
-  result.Append("(");
-  if (bitmask == static_cast<unsigned>(SubtreePaintPropertyUpdateReason::kNone))
-    append("kNone");
-  if (bitmask & SubtreePaintPropertyUpdateReason::kContainerChainMayChange)
-    append("kContainerChainMayChange");
-  if (bitmask & SubtreePaintPropertyUpdateReason::kPreviouslySkipped)
-    append("kPreviouslySkipped");
-  if (bitmask & SubtreePaintPropertyUpdateReason::kFrameAttachmentChanged)
-    append("kFrameAttachmentChanged");
-  if (bitmask & SubtreePaintPropertyUpdateReason::kTransformStyleChanged)
-    append("kTransformStyleChanged");
-  result.Append(")");
-  return result.ToString();
-}
-
 }  // namespace blink

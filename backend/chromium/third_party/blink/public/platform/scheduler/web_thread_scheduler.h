@@ -22,8 +22,6 @@ class MainThread;
 namespace blink {
 namespace scheduler {
 
-enum class WebRendererProcessType;
-
 class BLINK_PLATFORM_EXPORT WebThreadScheduler
     : public IPC::UrgentMessageObserver {
  public:

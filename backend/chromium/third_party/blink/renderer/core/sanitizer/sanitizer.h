@@ -93,7 +93,6 @@ class CORE_EXPORT Sanitizer final : public ScriptWrappable {
   const SanitizerNameSet* RemoveElements() const {
     return remove_elements_.get();
   }
-  const SanitizerNameSet* RemoveAttrs() const { return remove_attrs_.get(); }
 
   Action ActionForNode(Node* node, Node* root) const;
 

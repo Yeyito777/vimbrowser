@@ -2330,27 +2330,6 @@ class AXPosition {
     }
   }
 
-  // Creates a position at the start of this position's accessibility tree, e.g.
-  // at the start of the current iframe, PDF plugin, Views tree, dialog, etc. We
-  // don't distinguish between out-of-process and in-process iframes, treating
-  // them both as tree boundaries.
-  //
-  // For a similar method that does not stop at iframe boundaries, see
-  // `CreatePositionAtStartOfContent()`.
-  AXPositionInstance CreatePositionAtStartOfAXTree() const {
-    AXPositionInstance root_position =
-        AsTreePosition()
-            ->CreateAXTreeRootAncestorPosition(
-                ax::mojom::MoveDirection::kBackward)
-            ->CreatePositionAtStartOfAnchor();
-    if (IsTextPosition())
-      root_position = root_position->AsTextPosition();
-    DCHECK_EQ(root_position->tree_id_, tree_id_)
-        << "`CreatePositionAtStartOfAXTree` should not cross any tree "
-           "boundaries, neither return the null position.";
-    return root_position;
-  }
-
   // Creates a position at the start of all content, e.g. at the start of the
   // whole webpage, PDF plugin, Views tree, dialog (native, ARIA or HTML),
   // window, or the whole desktop.

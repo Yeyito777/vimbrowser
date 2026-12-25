@@ -122,10 +122,6 @@ class ShadowController::Impl :
   // Sets rounded corner on the shadow for the `window`.
   void MaybeSetShadowRadiusForWindow(aura::Window* window) const;
 
-  // Updates the shadow for windows when activation changes.
-  void HandleWindowActivationChange(aura::Window* gaining_active,
-                                    aura::Window* losing_active);
-
   // Shows or hides |window|'s shadow as needed (creating the shadow if
   // necessary).
   void HandlePossibleShadowVisibilityChange(aura::Window* window);

@@ -29,7 +29,6 @@ const char kDrawFrame[] = "DrawFrame";
 const char kCommit[] = "Commit";
 }  // namespace internal
 
-const char kPaintSetup[] = "PaintSetup";
 const char kUpdateLayer[] = "UpdateLayer";
 
 ScopedImageUploadTask::ScopedImageUploadTask(const void* image_ptr) {

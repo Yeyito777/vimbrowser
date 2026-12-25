@@ -65,10 +65,6 @@ class VIEWS_EXPORT PlatformStyle {
   static constexpr bool kTableViewSupportsAlternatingRowColors =
       BUILDFLAG(IS_MAC);
 
-  // Whether selecting a row in a TreeView selects the entire row or only the
-  // label for that row.
-  static constexpr bool kTreeViewSelectionPaintsEntireRow = BUILDFLAG(IS_MAC);
-
   // Whether ripples should be used for visual feedback on control activation.
   static constexpr bool kUseRipples = !BUILDFLAG(IS_MAC);
 

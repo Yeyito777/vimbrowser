@@ -132,7 +132,6 @@ class P2PSocketDispatcherHost;
 class PermissionServiceContext;
 class ProcessLock;
 class RenderProcessHostCreationObserver;
-class RenderProcessHostFactory;
 class RenderProcessHostTestBase;
 class RenderWidgetHelper;
 class SiteInfo;

@@ -17,11 +17,4 @@ const PermissionsPolicyFeatureList& GetPermissionsPolicyFeatureList(
   return GetPermissionsPolicyFeatureListUnloadAll();
 }
 
-void UpdatePermissionsPolicyFeatureListForTesting() {
-  UpdatePermissionsPolicyFeatureListFlagDefaults(
-      GetPermissionsPolicyFeatureListUnloadAll());
-  UpdatePermissionsPolicyFeatureListFlagDefaults(
-      GetPermissionsPolicyFeatureListUnloadNone());
-}
-
 }  // namespace network

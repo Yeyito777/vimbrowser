@@ -59,8 +59,6 @@ class MEDIA_EXPORT VideoEncodeAcceleratorAdapter
   ~VideoEncodeAcceleratorAdapter() override;
 
   enum class InputBufferKind { Any, GpuMemBuf, CpuMemBuf };
-  // A way to force a certain way of submitting frames to VEA.
-  void SetInputBufferPreferenceForTesting(InputBufferKind type);
 
   // VideoEncoder implementation.
   void Initialize(VideoCodecProfile profile,

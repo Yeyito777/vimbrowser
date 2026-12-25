@@ -82,9 +82,6 @@ static int AssertFail() {
 #define SAFE_ASSERT(expr) ((expr) ? 0 : AssertFail())
 
 static SymbolizeCallback g_symbolize_callback = NULL;
-void InstallSymbolizeCallback(SymbolizeCallback callback) {
-  g_symbolize_callback = callback;
-}
 
 static SymbolizeOpenObjectFileCallback g_symbolize_open_object_file_callback =
     NULL;

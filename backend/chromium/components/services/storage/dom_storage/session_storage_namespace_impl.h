@@ -111,10 +111,6 @@ class SessionStorageNamespaceImpl final
   void SetPendingPopulationFromParentNamespace(
       const std::string& from_namespace);
 
-  const std::string& pending_population_from_parent_namespace() const {
-    return pending_population_from_parent_namespace_;
-  }
-
   void AddChildNamespaceWaitingForClone(const std::string& namespace_id);
   bool HasChildNamespacesWaitingForClone() const;
   void ClearChildNamespacesWaitingForClone();
@@ -184,8 +180,6 @@ class SessionStorageNamespaceImpl final
       SessionStorageMetadata* metadata,
       const std::map<std::string, std::unique_ptr<SessionStorageNamespaceImpl>>&
           namespaces_map);
-
-  void FlushStorageKeyForTesting(const blink::StorageKey& storage_key);
 
  private:
   FRIEND_TEST_ALL_PREFIXES(SessionStorageImplTest,

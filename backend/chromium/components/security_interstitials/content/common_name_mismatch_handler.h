@@ -71,13 +71,6 @@ class CommonNameMismatchHandler {
                               const std::vector<std::string>& dns_names,
                               GURL* suggested_url);
 
-  // Used in tests, to disable the request to |suggested_url|.
-  // If |testing_state| is IGNORE_REQUESTS_FOR_TESTING, then the
-  // callback won't get called.
-  static void set_state_for_testing(TestingState testing_state) {
-    testing_state_ = testing_state;
-  }
-
   // Cancels the request to |suggested_url|
   void Cancel();
 

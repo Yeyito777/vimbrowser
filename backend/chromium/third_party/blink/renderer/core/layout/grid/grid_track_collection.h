@@ -66,7 +66,6 @@ class CORE_EXPORT TrackSpanProperties {
 struct CORE_EXPORT GridRange {
   bool IsCollapsed() const;
   bool IsImplicit() const;
-  bool IsAutoRepeat() const;
 
   void SetIsCollapsed();
   void SetIsImplicit();

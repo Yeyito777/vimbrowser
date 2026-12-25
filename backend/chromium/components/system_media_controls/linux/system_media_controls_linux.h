@@ -90,9 +90,6 @@ class COMPONENT_EXPORT(SYSTEM_MEDIA_CONTROLS) SystemMediaControlsLinux
   // Returns the generated service name.
   std::string GetServiceName() const;
 
-  // Used for testing with a mock DBus Bus.
-  void SetBusForTesting(scoped_refptr<dbus::Bus> bus) { bus_ = bus; }
-
  private:
   template <dbus_utils::SignatureLiteral Signature>
   void SetProperty(const std::string& property_name,

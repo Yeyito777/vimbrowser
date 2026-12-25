@@ -1748,19 +1748,6 @@ void QuicSession::SendRetireConnectionId(uint64_t sequence_number) {
   control_frame_manager_.WriteOrBufferRetireConnectionId(sequence_number);
 }
 
-bool QuicSession::IsConnectionFlowControlBlocked() const {
-  return flow_controller_.IsBlocked();
-}
-
-bool QuicSession::IsStreamFlowControlBlocked() {
-  for (auto const& kv : stream_map_) {
-    if (kv.second->IsFlowControlBlocked()) {
-      return true;
-    }
-  }
-  return false;
-}
-
 bool QuicSession::IsIncomingStream(QuicStreamId id) const {
   return !QuicUtils::IsOutgoingStreamId(version(), id, perspective_);
 }

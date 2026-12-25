@@ -18,35 +18,6 @@
 namespace query_parser {
 namespace {
 
-// Returns true if |mp1.first| is less than |mp2.first|. This is used to
-// sort match positions.
-int CompareMatchPosition(const Snippet::MatchPosition& mp1,
-                         const Snippet::MatchPosition& mp2) {
-  return mp1.first < mp2.first;
-}
-
-// Returns true if |mp2| intersects |mp1|. This is intended for use by
-// CoalesceMatchesFrom and isn't meant as a general intersection comparison
-// function.
-bool SnippetIntersects(const Snippet::MatchPosition& mp1,
-                       const Snippet::MatchPosition& mp2) {
-  return mp2.first >= mp1.first && mp2.first <= mp1.second;
-}
-
-// Coalesces match positions in |matches| after index that intersect the match
-// position at |index|.
-void CoalesceMatchesFrom(size_t index, Snippet::MatchPositions* matches) {
-  Snippet::MatchPosition& mp = (*matches)[index];
-  for (auto i = matches->begin() + index + 1; i != matches->end();) {
-    if (SnippetIntersects(mp, *i)) {
-      mp.second = std::max(mp.second, i->second);
-      i = matches->erase(i);
-    } else {
-      return;
-    }
-  }
-}
-
 // Returns true if the character is considered a quote.
 bool IsQueryQuote(wchar_t ch) {
   return ch == '"' ||
@@ -356,58 +327,6 @@ void QueryParser::ParseQueryWords(const std::u16string& query,
 }
 
 // static
-void QueryParser::ParseQueryNodes(const std::u16string& query,
-                                  MatchingAlgorithm matching_algorithm,
-                                  QueryNodeVector* nodes) {
-  QueryNodeList root;
-  if (ParseQueryImpl(base::i18n::ToLower(query), matching_algorithm, &root))
-    nodes->swap(*root.children());
-}
-
-// static
-bool QueryParser::DoesQueryMatch(const std::u16string& find_in_text,
-                                 const QueryNodeVector& find_nodes,
-                                 Snippet::MatchPositions* match_positions) {
-  if (find_nodes.empty())
-    return false;
-
-  QueryWordVector query_words;
-  std::u16string lower_find_in_text = base::i18n::ToLower(find_in_text);
-  ExtractQueryWords(lower_find_in_text, &query_words);
-
-  if (query_words.empty())
-    return false;
-
-  Snippet::MatchPositions matches;
-  for (auto& find_node : find_nodes) {
-    if (!find_node->HasMatchIn(query_words, &matches))
-      return false;
-  }
-  if (lower_find_in_text.length() != find_in_text.length()) {
-    // The lower case string differs from the original string. The matches are
-    // meaningless.
-    // TODO(sky): we need a better way to align the positions so that we don't
-    // completely punt here.
-    match_positions->clear();
-  } else {
-    SortAndCoalesceMatchPositions(&matches);
-    match_positions->swap(matches);
-  }
-  return true;
-}
-
-// static
-bool QueryParser::DoesQueryMatch(const QueryWordVector& find_in_words,
-                                 const QueryNodeVector& find_nodes,
-                                 bool exact) {
-  if (find_nodes.empty() || find_in_words.empty())
-    return false;
-  return std::ranges::all_of(find_nodes, [&](const auto& find_node) {
-    return find_node->HasMatchIn(find_in_words, exact);
-  });
-}
-
-// static
 bool QueryParser::ParseQueryImpl(const std::u16string& query,
                                  MatchingAlgorithm matching_algorithm,
                                  QueryNodeList* root) {
@@ -477,16 +396,6 @@ void QueryParser::ExtractQueryWords(const std::u16string& text,
      }
     }
   }
-}
-
-// static
-void QueryParser::SortAndCoalesceMatchPositions(
-    Snippet::MatchPositions* matches) {
-  std::sort(matches->begin(), matches->end(), &CompareMatchPosition);
-  // WARNING: we don't use iterator here as CoalesceMatchesFrom may remove
-  // from matches.
-  for (size_t i = 0; i < matches->size(); ++i)
-    CoalesceMatchesFrom(i, matches);
 }
 
 }  // namespace query_parser

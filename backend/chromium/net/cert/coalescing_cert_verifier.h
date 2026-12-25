@@ -55,9 +55,6 @@ class NET_EXPORT CoalescingCertVerifier : public CertVerifier,
   void AddObserver(CertVerifier::Observer* observer) override;
   void RemoveObserver(CertVerifier::Observer* observer) override;
 
-  uint64_t requests_for_testing() const { return requests_; }
-  uint64_t inflight_joins_for_testing() const { return inflight_joins_; }
-
  private:
   class Job;
   class Request;

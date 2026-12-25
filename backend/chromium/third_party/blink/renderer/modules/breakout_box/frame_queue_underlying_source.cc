@@ -246,20 +246,6 @@ void FrameQueueUnderlyingSource<NativeFrameType>::Trace(
 }
 
 template <typename NativeFrameType>
-int FrameQueueUnderlyingSource<NativeFrameType>::NumPendingPullsForTesting()
-    const {
-  base::AutoLock locker(lock_);
-  return num_pending_pulls_;
-}
-
-template <typename NativeFrameType>
-double FrameQueueUnderlyingSource<NativeFrameType>::DesiredSizeForTesting()
-    const {
-  DCHECK(realm_task_runner_->RunsTasksInCurrentSequence());
-  return Controller()->DesiredSize();
-}
-
-template <typename NativeFrameType>
 void FrameQueueUnderlyingSource<NativeFrameType>::TransferSource(
     CrossThreadPersistent<FrameQueueUnderlyingSource<NativeFrameType>>
         transferred_source) {

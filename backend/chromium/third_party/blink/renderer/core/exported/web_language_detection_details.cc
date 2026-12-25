@@ -53,21 +53,6 @@ bool HasNoTranslate(const Document& document) {
   return false;
 }
 
-// Get language code ignoring locales. For `zh` family, as the
-// languages with different locales have major difference, we return the value
-// include its locales.
-String GetLanguageCode(const String& language) {
-  if (language.starts_with("zh")) {
-    return language;
-  }
-
-  Vector<StringView> language_codes = StringView(language).Split('-');
-  // Split function default is not allowed empty entry which cause potentical
-  // crash when |langauge_codes| may be empty (for example, if |language| is
-  // '-').
-  return language_codes.empty() ? "" : language_codes[0].ToString();
-}
-
 }  // namespace
 
 WebLanguageDetectionDetails

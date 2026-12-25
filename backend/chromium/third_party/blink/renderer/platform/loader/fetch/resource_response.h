@@ -157,8 +157,6 @@ class PLATFORM_EXPORT ResourceResponse final {
   void ClearHttpHeaderField(const AtomicString& name);
   const HTTPHeaderMap& HttpHeaderFields() const;
 
-  bool IsAttachment() const;
-
   AtomicString HttpContentType() const;
   AtomicString GetFilteredHttpContentEncoding() const;
 
@@ -412,8 +410,6 @@ class PLATFORM_EXPORT ResourceResponse final {
   void SetWasInPrefetchCache(bool was_in_prefetch_cache) {
     was_in_prefetch_cache_ = was_in_prefetch_cache;
   }
-
-  bool WasCookieInRequest() const { return was_cookie_in_request_; }
 
   void SetWasCookieInRequest(bool was_cookie_in_request) {
     was_cookie_in_request_ = was_cookie_in_request;

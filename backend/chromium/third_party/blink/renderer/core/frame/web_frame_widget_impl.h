@@ -815,9 +815,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void PointerLockMouseEvent(const WebCoalescedInputEvent&);
   bool IsPointerLocked();
 
-  // The fullscreen granted status from the most recent VisualProperties update.
-  bool IsFullscreenGranted();
-
   // Set the compositing scale factor for this widget and notify remote frames
   // to update their compositing scale factor.
   void NotifyCompositingScaleFactorChanged(float compositing_scale_factor);

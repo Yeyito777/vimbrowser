@@ -78,10 +78,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) BlobUrlRegistry {
       BlobURLValidityCheckBehavior validity_check_behavior =
           BlobURLValidityCheckBehavior::DEFAULT);
 
-  // Returns the receivers corresponding to renderer frame contexts for use in
-  // tests.
-  auto& receivers_for_testing() { return frame_receivers_; }
-
   // Creates a URL mapping from blob to the given URL. Returns false if
   // there already is a map for the URL. The URL mapping will be associated with
   // the `storage_key`, and most subsequent URL lookup attempts will require a

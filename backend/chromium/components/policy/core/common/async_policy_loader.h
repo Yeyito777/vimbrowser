@@ -92,10 +92,6 @@ class POLICY_EXPORT AsyncPolicyLoader {
 
   base::TimeDelta get_reload_interval() const { return reload_interval_; }
 
-  void set_reload_interval(base::TimeDelta reload_interval) {
-    reload_interval_ = reload_interval;
-  }
-
  protected:
   // Return true if we need to asynchronously get
   //`platform_management_trustworthiness_` bit before reloading policies.

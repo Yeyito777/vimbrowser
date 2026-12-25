@@ -192,22 +192,6 @@ class RandomBitGenerator {
   ~RandomBitGenerator() = default;
 };
 
-class NonAllocatingRandomBitGenerator {
- public:
-  using result_type = uint64_t;
-  static constexpr result_type min() { return 0; }
-  static constexpr result_type max() { return UINT64_MAX; }
-  result_type operator()() const {
-    uint64_t result;
-    RAND_get_system_entropy_for_custom_prng(reinterpret_cast<uint8_t*>(&result),
-                                            sizeof(result));
-    return result;
-  }
-
-  NonAllocatingRandomBitGenerator() = default;
-  ~NonAllocatingRandomBitGenerator() = default;
-};
-
 // Shuffles [first, last) randomly. Thread-safe.
 template <typename Itr>
 void RandomShuffle(Itr first, Itr last) {

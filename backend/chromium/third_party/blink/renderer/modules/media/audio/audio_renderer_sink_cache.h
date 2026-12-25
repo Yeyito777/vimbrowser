@@ -86,9 +86,6 @@ class MODULES_EXPORT AudioRendererSinkCache {
 
   void DropSinksForFrame(const LocalFrameToken& source_frame_token);
 
-  // To avoid publishing CacheEntry structure in the header.
-  wtf_size_t GetCacheSizeForTesting();
-
   // Global instance, set in constructor and unset in destructor.
   static AudioRendererSinkCache* instance_;
 

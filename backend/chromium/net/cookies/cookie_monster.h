@@ -368,26 +368,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
     DELETE_COOKIE_LAST_ENTRY = 15,
   };
 
-  // Used to populate a histogram containing information about the
-  // sources of Secure and non-Secure cookies: that is, whether such
-  // cookies are set by origins with cryptographic or non-cryptographic
-  // schemes. Please do not reorder the list when adding new
-  // entries. New items MUST be added at the end of the list, and kMaxValue
-  // should be updated to the last value.
-  //
-  // CookieSource::k(Non)SecureCookie(Non)CryptographicScheme means
-  // that a cookie was set or overwritten from a URL with the given type
-  // of scheme. This enum should not be used when cookies are *cleared*,
-  // because its purpose is to understand if Chrome can deprecate the
-  // ability of HTTP urls to set/overwrite Secure cookies.
-  enum class CookieSource : uint8_t {
-    kSecureCookieCryptographicScheme = 0,
-    kSecureCookieNoncryptographicScheme,
-    kNonsecureCookieCryptographicScheme,
-    kNonsecureCookieNoncryptographicScheme,
-    kMaxValue = kNonsecureCookieNoncryptographicScheme
-  };
-
   // Enum for collecting metrics on how frequently a cookie is sent to the same
   // port it was set by.
   //
@@ -484,9 +464,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
   // Fetches all cookies from the backing store.
   void FetchAllCookies();
 
-  // Whether all cookies should be fetched as soon as any is requested.
-  bool ShouldFetchAllCookiesWhenFetchingAnyCookie();
-
   // Stores cookies loaded from the backing store and invokes any deferred
   // calls. |beginning_time| should be the moment PersistentCookieStore::Load
   // was invoked and is used for reporting histogram_time_blocked_on_load_.
@@ -524,8 +501,6 @@ class NET_EXPORT CookieMonster : public CookieStore {
       CookieMap::iterator begin,
       CookieMap::iterator end,
       std::optional<PartitionedCookieMap::iterator> cookie_partition_it);
-
-  void SetDefaultCookieableSchemes();
 
   std::vector<CanonicalCookie*> FindCookiesForRegistryControlledHost(
       const GURL& url,

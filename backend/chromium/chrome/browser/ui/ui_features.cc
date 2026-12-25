@@ -14,9 +14,4 @@
 
 namespace features {
 
-// Enables the use of WGC for the Eye Dropper screen capture.
-BASE_FEATURE(kAllowEyeDropperWGCScreenCapture,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
 }  // namespace features

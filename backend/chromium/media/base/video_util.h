@@ -40,38 +40,12 @@ class VideoFrame;
 // Fills |frame| containing YUV data to the given color values.
 MEDIA_EXPORT void FillYUV(VideoFrame* frame, uint8_t y, uint8_t u, uint8_t v);
 
-// Fills |frame| containing YUVA data with the given color values.
-MEDIA_EXPORT void FillYUVA(VideoFrame* frame,
-                           uint8_t y,
-                           uint8_t u,
-                           uint8_t v,
-                           uint8_t a);
-
 // Creates a border in |frame| such that all pixels outside of |view_area| are
 // black. Only YV12 and ARGB format video frames are currently supported. If
 // format is YV12, the size and position of |view_area| must be even to align
 // correctly with the color planes.
 MEDIA_EXPORT void LetterboxVideoFrame(VideoFrame* frame,
                                       const gfx::Rect& view_area);
-
-// Rotates |src| plane by |rotation| degree with possible flipping vertically
-// and horizontally.
-// |rotation| is limited to {0, 90, 180, 270}.
-// |width| and |height| are expected to be even numbers.
-// Both |src| and |dest| planes are packed and have same |width| and |height|.
-// When |width| != |height| and rotated by 90/270, only the maximum square
-// portion located in the center is rotated. For example, for width=640 and
-// height=480, the rotated area is 480x480 located from row 0 through 479 and
-// from column 80 through 559. The leftmost and rightmost 80 columns are
-// ignored for both |src| and |dest|.
-// The caller is responsible for blanking out the margin area.
-MEDIA_EXPORT void RotatePlaneByPixels(const uint8_t* src,
-                                      uint8_t* dest,
-                                      int width,
-                                      int height,
-                                      int rotation,  // Clockwise.
-                                      bool flip_vert,
-                                      bool flip_horiz);
 
 // Return the largest centered rectangle with the same aspect ratio of |content|
 // that fits entirely inside of |bounds|.  If |content| is empty, its aspect
@@ -190,25 +164,6 @@ MEDIA_EXPORT bool ReadbackTexturePlaneToMemorySync(
 MEDIA_EXPORT scoped_refptr<VideoFrame> WrapAsI420VideoFrame(
     scoped_refptr<VideoFrame> frame);
 
-// Copy I420 video frame to match the required coded size and pad the region
-// outside the visible rect repeatedly with the last column / row up to the
-// coded size of |dst_frame|. Return false when |dst_frame| is empty or visible
-// rect is empty.
-// One application is content mirroring using HW encoder. As the required coded
-// size for encoder is unknown before capturing, memory copy is needed when the
-// coded size does not match the requirement. Padding can improve the encoding
-// efficiency in this case, as the encoder will encode the whole coded region.
-// Performance-wise, this function could be expensive as it does memory copy of
-// the whole visible rect.
-// Note:
-// 1. |src_frame| and |dst_frame| should have same size of visible rect.
-// 2. The visible rect's origin of |dst_frame| should be (0,0).
-// 3. |dst_frame|'s coded size (both width and height) should be larger than or
-// equal to the visible size, since the visible region in both frames should be
-// identical.
-[[nodiscard]] MEDIA_EXPORT bool I420CopyWithPadding(const VideoFrame& src_frame,
-                                                    VideoFrame* dst_frame);
-
 // Converts kRGBA_8888_SkColorType and kBGRA_8888_SkColorType to the appropriate
 // ARGB, XRGB, ABGR, or XBGR format. Converts kRGBA_F16_SkColorType to RGBAF16,
 // |is_opaque| only matters for 8-bit formats.
@@ -224,16 +179,6 @@ MEDIA_EXPORT SkColorType SkColorTypeForPlane(VideoPixelFormat format,
 // failure.
 MEDIA_EXPORT SkColorType SkColorTypeForPlaneNoCheck(VideoPixelFormat format,
                                                     size_t plane);
-
-// The SkYUVAInfo::PlaneConfig for a VideoPixelFormat. This will return
-// SkYUVAInfo::PlaneConfig::kUnknown on failure.
-MEDIA_EXPORT SkYUVAInfo::PlaneConfig SkYUVAPlaneConfigForFormat(
-    VideoPixelFormat format);
-
-// The SkYUVAInfo::Subsampling for a VideoPixelFormat. This will return
-// SkYUVAInfo::Subsampling::kUnknown on failure.
-MEDIA_EXPORT SkYUVAInfo::Subsampling SkYUVASubsamplingForFormat(
-    VideoPixelFormat format);
 
 // Backs a VideoFrame with a SkImage. The created frame takes a ref on the
 // provided SkImage to make this operation zero copy. Only works with CPU

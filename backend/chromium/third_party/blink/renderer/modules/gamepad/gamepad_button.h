@@ -28,7 +28,6 @@ class GamepadButton final : public ScriptWrappable {
   void SetPressed(bool val) { pressed_ = val; }
 
   bool touched() const { return touched_; }
-  void SetTouched(bool val) { touched_ = val; }
 
   bool IsEqual(const device::GamepadButton&) const;
   void UpdateValuesFrom(const device::GamepadButton&);

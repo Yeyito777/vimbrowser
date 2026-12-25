@@ -28,9 +28,7 @@
 namespace ui {
 
 // Definition of static class members.
-constexpr char AXNode::kEmbeddedObjectCharacterUTF8[];
 constexpr char16_t AXNode::kEmbeddedObjectCharacterUTF16[];
-constexpr int AXNode::kEmbeddedObjectCharacterLengthUTF8;
 constexpr int AXNode::kEmbeddedObjectCharacterLengthUTF16;
 
 AXNode::AXNode(AXTree* tree,
@@ -218,11 +216,6 @@ AXNode* AXNode::GetFirstChild() const {
   return GetChildAtIndex(0);
 }
 
-AXNode* AXNode::GetFirstChildCrossingTreeBoundary() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  return GetChildAtIndexCrossingTreeBoundary(0);
-}
-
 AXNode* AXNode::GetFirstUnignoredChild() const {
   DCHECK(!tree_->GetTreeUpdateInProgressState());
   return ComputeFirstUnignoredChildRecursive();
@@ -244,14 +237,6 @@ AXNode* AXNode::GetLastChild() const {
   if (n == 0)
     return nullptr;
   return GetChildAtIndex(n - 1);
-}
-
-AXNode* AXNode::GetLastChildCrossingTreeBoundary() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  size_t n = GetChildCountCrossingTreeBoundary();
-  if (n == 0)
-    return nullptr;
-  return GetChildAtIndexCrossingTreeBoundary(n - 1);
 }
 
 AXNode* AXNode::GetLastUnignoredChild() const {
@@ -1196,8 +1181,6 @@ AXNode::GetExtraMacNodes() const {
   return &table_info->extra_mac_nodes;
 }
 
-#if BUILDFLAG(IS_LINUX)
-#endif  // BUILDFLAG(IS_LINUX)
 
 bool AXNode::IsGenerated() const {
   bool is_generated_node = id() < 0 && id() > kInitialEmptyDocumentRootNodeID;

@@ -9,13 +9,4 @@
 
 namespace gfx {
 
-base::trace_event::MemoryAllocatorDumpGuid
-GetGenericSharedGpuMemoryGUIDForTracing(
-    uint64_t tracing_process_id,
-    GenericSharedMemoryId generic_shared_memory_id) {
-  return base::trace_event::MemoryAllocatorDumpGuid(
-      base::StringPrintf("genericsharedmemory-x-process/%" PRIx64 "/%d",
-                         tracing_process_id, generic_shared_memory_id.id));
-}
-
 }  // namespace gfx

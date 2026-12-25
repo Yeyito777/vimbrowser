@@ -6,9 +6,4 @@
 
 namespace media {
 
-const char kWebMCodecSubtitles[] = "D_WEBVTT/SUBTITLES";
-const char kWebMCodecCaptions[] = "D_WEBVTT/CAPTIONS";
-const char kWebMCodecDescriptions[] = "D_WEBVTT/DESCRIPTIONS";
-const char kWebMCodecMetadata[] = "D_WEBVTT/METADATA";
-
 }  // namespace media

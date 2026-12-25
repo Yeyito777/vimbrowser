@@ -111,10 +111,6 @@ class NET_EXPORT ProxyHostMatchingRules {
   // (localhost or link local).
   static bool MatchesImplicitRules(const GURL& url);
 
-  // The delimiter used by |ToString()| for the string representation of the
-  // proxy bypass rules.
-  constexpr static char kBypassListDelimeter[] = ";";
-
  private:
   SchemeHostPortMatcher matcher_;
 };

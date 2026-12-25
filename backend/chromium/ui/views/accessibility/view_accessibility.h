@@ -138,8 +138,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
 
   void SetReadOnly(bool read_only);
 
-  const std::vector<int32_t>& GetCharacterOffsets() const;
-
   void SetClassName(const std::string& class_name);
 
   void SetHasPopup(const ax::mojom::HasPopup has_popup);

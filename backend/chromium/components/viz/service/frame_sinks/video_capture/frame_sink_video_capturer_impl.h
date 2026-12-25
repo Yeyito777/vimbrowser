@@ -79,8 +79,6 @@ class VIZ_SERVICE_EXPORT FrameSinkVideoCapturerImpl final
       public VideoCaptureOverlay::FrameSource,
       public mojom::FrameSinkVideoCapturer {
  public:
-  using MappableSharedImageVideoFramePoolContext =
-      media::RenderableMappableSharedImageVideoFramePool::Context;
   // `frame_sink_manager` must outlive this instance. Binds this instance to the
   // Mojo message pipe endpoint in `receiver`, but `receiver` may be empty for
   // unit testing.

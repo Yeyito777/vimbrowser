@@ -60,27 +60,6 @@ ElementLocator OfElement(const Element& element) {
   return locator;
 }
 
-String ToStringForTesting(const ElementLocator& locator) {
-  StringBuilder builder;
-
-  for (const auto& c : locator.components()) {
-    builder.Append('/');
-    if (c.has_id()) {
-      builder.Append('#');
-      builder.Append(c.id().id_attr().c_str());
-    } else if (c.has_nth()) {
-      builder.Append(c.nth().tag_name().c_str());
-      builder.Append('[');
-      builder.AppendNumber(c.nth().index());
-      builder.Append(']');
-    } else {
-      builder.Append("unknown_type");
-    }
-  }
-
-  return builder.ReleaseString();
-}
-
 void HTMLStackItem::IncrementChildrenCount(
     const StringImpl* children_tag_name) {
   auto add_result = children_counts.insert(children_tag_name, 1);

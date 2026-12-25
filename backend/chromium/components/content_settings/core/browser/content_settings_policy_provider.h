@@ -79,8 +79,6 @@ class PolicyProvider : public ObservableProvider {
   void GetAutoSelectCertificateSettingsFromPreferences()
       EXCLUSIVE_LOCKS_REQUIRED(value_map_.GetLock());
 
-  void ReadManagedContentSettingsTypes(ContentSettingsType content_type);
-
   OriginValueMap value_map_;
 
   raw_ptr<PrefService> prefs_;

@@ -57,10 +57,6 @@ class MojoAudioDecoder final : public AudioDecoder,
   void OnBufferDecoded(mojom::AudioBufferPtr buffer) final;
   void OnWaiting(WaitingReason reason) final;
 
-  void set_writer_capacity_for_testing(uint32_t capacity) {
-    writer_capacity_ = capacity;
-  }
-
  private:
   void BindRemoteDecoder();
 

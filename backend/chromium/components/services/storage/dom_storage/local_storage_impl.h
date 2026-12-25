@@ -55,8 +55,6 @@ class LocalStorageImpl : public base::trace_event::MemoryDumpProvider,
                    mojo::PendingReceiver<mojom::LocalStorageControl> receiver);
   ~LocalStorageImpl() override;
 
-  void FlushStorageKeyForTesting(const blink::StorageKey& storage_key);
-
   // Used by content settings to alter the behavior around
   // what data to keep and what data to discard at shutdown.
   // The policy is not so straight forward to describe, see
@@ -85,14 +83,6 @@ class LocalStorageImpl : public base::trace_event::MemoryDumpProvider,
                     base::trace_event::ProcessMemoryDump* pmd) override;
 
   const base::FilePath& GetStoragePartitionDirectory() const;
-
-  // Access the underlying AsyncDomStorageDatabase. May be null if the database
-  // is not yet open.
-  AsyncDomStorageDatabase* GetDatabaseForTesting() { return database_.get(); }
-
-  // Wait for the database to be opened, or for opening to fail. If the database
-  // is already opened, |callback| is invoked immediately.
-  void SetDatabaseOpenCallbackForTesting(base::OnceClosure callback);
 
  private:
   friend class DOMStorageBrowserTest;

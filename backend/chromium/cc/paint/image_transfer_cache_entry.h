@@ -35,15 +35,6 @@ namespace cc {
 static constexpr uint32_t kInvalidImageTransferCacheEntryId =
     static_cast<uint32_t>(-1);
 
-enum class YUVDecodeFormat {
-  kYUV3,   // e.g., YUV 4:2:0, 4:2:2, or 4:4:4 as 3 planes.
-  kYUVA4,  // e.g., YUV 4:2:0 as 3 planes plus an alpha plane.
-  kYVU3,   // e.g., YVU 4:2:0, 4:2:2, or 4:4:4 as 3 planes.
-  kYUV2,   // e.g., YUV 4:2:0 as NV12 (2 planes).
-  kUnknown,
-  kMaxValue = kUnknown,
-};
-
 // Client/ServiceImageTransferCacheEntry implement a transfer cache entry
 // for transferring image data. On the client side, this is a CPU SkPixmap,
 // on the service side the image is uploaded and is a GPU SkImage.

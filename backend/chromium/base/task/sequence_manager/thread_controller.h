@@ -30,7 +30,6 @@
 
 namespace base {
 
-class MessageLoopBase;
 class TickClock;
 struct PendingTask;
 

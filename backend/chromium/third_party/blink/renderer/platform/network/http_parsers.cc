@@ -423,16 +423,6 @@ inline bool SkipWhiteSpace(const String& str,
   return pos < len;
 }
 
-template <typename CharType>
-inline bool IsASCIILowerAlphaOrDigit(CharType c) {
-  return IsASCIILower(c) || IsASCIIDigit(c);
-}
-
-template <typename CharType>
-inline bool IsASCIILowerAlphaOrDigitOrHyphen(CharType c) {
-  return IsASCIILowerAlphaOrDigit(c) || c == '-';
-}
-
 // Parse a number with ignoring trailing [0-9.].
 // Returns false if the source contains invalid characters.
 bool ParseRefreshTime(const StringView& source, base::TimeDelta& delay) {

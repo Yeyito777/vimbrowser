@@ -330,11 +330,5 @@ ScopedFilterForTesting::~ScopedFilterForTesting() {
   }
 }
 
-bool ParseForTesting(std::string_view json) {
-  CHECK(base::JSONReader::ReadDict(json, base::JSON_ALLOW_TRAILING_COMMAS))
-      << json;
-  return MaybeParseFilter(json);
-}
-
 }  // namespace fido_filter
 }  // namespace device

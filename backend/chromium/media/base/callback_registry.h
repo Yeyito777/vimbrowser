@@ -105,8 +105,6 @@ class CallbackRegistry<void(Args...)> {
   std::map<uint32_t, CallbackType> callbacks_ GUARDED_BY(lock_);
 };
 
-using ClosureRegistry = CallbackRegistry<void()>;
-
 }  // namespace media
 
 #endif  // MEDIA_BASE_CALLBACK_REGISTRY_H_

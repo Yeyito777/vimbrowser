@@ -51,7 +51,6 @@ class PerformanceScriptTiming final : public PerformanceEntry {
 
  private:
   void BuildJSONValue(V8ObjectBuilder&) const override;
-  DOMHighResTimeStamp ToMonotonicTime(base::TimeTicks) const;
   Member<ScriptTimingInfo> info_;
   V8ScriptWindowAttribution::Enum window_attribution_;
   DOMHighResTimeStamp execution_start_;

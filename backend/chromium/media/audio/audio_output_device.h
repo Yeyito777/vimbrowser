@@ -129,8 +129,6 @@ class MEDIA_EXPORT AudioOutputDevice : public AudioRendererSink,
                        bool play_automatically) override;
   void OnIPCClosed() override;
 
-  AudioOutputIPC* GetIpcForTesting() { return ipc_.get(); }
-
  private:
   // Required by ref_counted.h to avoid any code deleting the object
   // accidentally while there are references to it.
@@ -167,13 +165,6 @@ class MEDIA_EXPORT AudioOutputDevice : public AudioRendererSink,
   void FlushOnIOThread();
   void ShutDownOnIOThread();
   void SetVolumeOnIOThread(double volume);
-
-  // Process device authorization result on the IO thread.
-  void ProcessDeviceAuthorizationOnIOThread(
-      OutputDeviceStatus device_status,
-      const AudioParameters& output_params,
-      const std::string& matched_device_id,
-      bool timed_out);
 
   void NotifyRenderCallbackOfError();
 

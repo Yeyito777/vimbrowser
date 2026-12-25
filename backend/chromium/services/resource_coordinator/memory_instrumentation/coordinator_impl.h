@@ -105,10 +105,6 @@ class CoordinatorImpl : public Registry, public mojom::Coordinator {
   void FinalizeGlobalMemoryDumpIfAllManagersReplied();
   QueuedRequest* GetCurrentRequest();
 
-  void set_client_process_timeout(base::TimeDelta client_process_timeout) {
-    client_process_timeout_ = client_process_timeout;
-  }
-
   // Map of registered client processes.
   std::map<base::ProcessId, std::unique_ptr<ClientInfo>> clients_;
 

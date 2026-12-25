@@ -52,7 +52,6 @@ class GamepadDeviceLinux final : public AbstractHapticGamepad {
   uint16_t GetProductId() const { return product_id_; }
   uint16_t GetVersionNumber() const { return version_number_; }
   std::string GetName() const { return name_; }
-  std::string GetSyspathPrefix() const { return syspath_prefix_; }
   GamepadBusType GetBusType() const { return bus_type_; }
   GamepadStandardMappingFunction GetMappingFunction() const;
 

@@ -135,10 +135,6 @@ class PermissionRequest {
     data_->id.set_global_render_frame_host_id(id);
   }
 
-  const content::GlobalRenderFrameHostId& get_requesting_frame_id() const {
-    return data_->id.global_render_frame_host_id();
-  }
-
   bool uses_automatic_embargo() const { return uses_automatic_embargo_; }
 
   void set_request_finished_callback(

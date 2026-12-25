@@ -63,17 +63,10 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) WebBundleManager {
 
   bool AllocateMemoryForProcess(int32_t process_id, uint64_t num_bytes);
   void ReleaseMemoryForProcess(int32_t process_id, uint64_t num_bytes);
-  void set_max_memory_per_process_for_testing(uint64_t max_memory_per_process) {
-    max_memory_per_process_ = max_memory_per_process;
-  }
 
   void CleanUpWillBeDeletedURLLoader(
       Key key,
       WebBundleURLLoaderFactory::URLLoader* will_be_deleted_url_loader);
-
-  bool IsPendingLoadersEmptyForTesting(Key key) const {
-    return pending_loaders_.find(key) == pending_loaders_.end();
-  }
 
   std::map<Key, std::unique_ptr<WebBundleURLLoaderFactory>> factories_;
   // Pending subresource loaders for each key, which should be processed when

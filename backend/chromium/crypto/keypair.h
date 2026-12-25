@@ -38,12 +38,9 @@ class CRYPTO_EXPORT PrivateKey {
   // If you believe you need an RSA key of a size other than these, or with a
   // different exponent, please contact a member of //CRYPTO_OWNERS.
   static PrivateKey GenerateRsa2048();
-  static PrivateKey GenerateRsa4096();
 
   // Generates a fresh, random elliptic curve key on the specified curve.
   static PrivateKey GenerateEcP256();
-  static PrivateKey GenerateEcP384();
-  static PrivateKey GenerateEcP521();
 
   // Generates a fresh, random Ed25519 key.
   static PrivateKey GenerateEd25519();
@@ -68,10 +65,6 @@ class CRYPTO_EXPORT PrivateKey {
   // Exports a PKCS#8 PrivateKeyInfo block.
   std::vector<uint8_t> ToPrivateKeyInfo() const;
 
-  // Exports an Ed25519 private key in RFC 8032 format. It is illegal to call
-  // this if !IsEd25519().
-  std::array<uint8_t, 32> ToEd25519PrivateKey() const;
-
   // Computes and exports an X.509 SubjectPublicKeyInfo block corresponding to
   // this key.
   std::vector<uint8_t> ToSubjectPublicKeyInfo() const;
@@ -93,7 +86,6 @@ class CRYPTO_EXPORT PrivateKey {
 
   bool IsEcP256() const;
   bool IsEcP384() const;
-  bool IsEcP521() const;
 
  private:
   explicit PrivateKey(bssl::UniquePtr<EVP_PKEY> key);
@@ -112,10 +104,6 @@ class CRYPTO_EXPORT PublicKey {
 
   PublicKey& operator=(PublicKey&& other);
   PublicKey& operator=(const PublicKey& other);
-
-  // Produces the PublicKey corresponding to the given PrivateKey. This is
-  // mostly useful in tests but is fine to use in production as well.
-  static PublicKey FromPrivateKey(const PrivateKey& key);
 
   // Imports a PublicKey from an X.509 SubjectPublicKeyInfo. This may return
   // nullopt if the SubjectPublicKeyInfo is ill-formed.
@@ -141,10 +129,6 @@ class CRYPTO_EXPORT PublicKey {
   // own format.
   static std::optional<PublicKey> FromEcP256Point(
       base::span<const uint8_t> point);
-  static std::optional<PublicKey> FromEcP384Point(
-      base::span<const uint8_t> point);
-  static std::optional<PublicKey> FromEcP521Point(
-      base::span<const uint8_t> point);
 
   // Imports an Ed25519 public key in RFC 8032 format.
   //
@@ -160,11 +144,6 @@ class CRYPTO_EXPORT PublicKey {
   // this on a non-EC PublicKey.
   std::vector<uint8_t> ToUncompressedX962Point() const;
 
-  // Export the components (e, n) of an RSA public key, as big-endian integers.
-  // It is illegal to call these on a non-RSA PublicKey.
-  std::vector<uint8_t> GetRsaExponent() const;
-  std::vector<uint8_t> GetRsaModulus() const;
-
   EVP_PKEY* key() { return key_.get(); }
   const EVP_PKEY* key() const { return key_.get(); }
 
@@ -174,7 +153,6 @@ class CRYPTO_EXPORT PublicKey {
 
   bool IsEcP256() const;
   bool IsEcP384() const;
-  bool IsEcP521() const;
 
  private:
   explicit PublicKey(bssl::UniquePtr<EVP_PKEY> key);

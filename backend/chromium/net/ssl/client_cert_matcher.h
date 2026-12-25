@@ -31,16 +31,6 @@ class NET_EXPORT ClientCertIssuerSource {
 using ClientCertIssuerSourceCollection =
     std::vector<std::unique_ptr<ClientCertIssuerSource>>;
 
-// Type for a callback that can be passed an IssuerSourceCollection.
-using ClientCertIssuerSourceGetterCallback =
-    base::OnceCallback<void(ClientCertIssuerSourceCollection)>;
-
-// Type for a callback of a factory function for creating an
-// IssuerSourceCollection. The factory callback is run and passed in a
-// callback which is run with the result, possibly asynchronously.
-using ClientCertIssuerSourceGetter =
-    base::OnceCallback<void(ClientCertIssuerSourceGetterCallback)>;
-
 // An implementation of ClientCertIssuerSource that searches a static set of
 // certificates in memory.
 class NET_EXPORT ClientCertIssuerSourceInMemory

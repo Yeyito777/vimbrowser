@@ -554,11 +554,6 @@ bool V4L2Device::IsJpegDecodingSupported() {
   return !devices.empty();
 }
 
-bool V4L2Device::IsJpegEncodingSupported() {
-  const auto& devices = GetDevicesForType(Type::kJpegEncoder);
-  return !devices.empty();
-}
-
 VideoDecodeAccelerator::SupportedProfiles
 V4L2Device::EnumerateSupportedDecodeProfiles(
     const std::vector<uint32_t>& pixelformats) {

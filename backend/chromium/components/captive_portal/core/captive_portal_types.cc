@@ -24,11 +24,4 @@ static_assert(std::size(kCaptivePortalResultNames) == RESULT_COUNT + 1,
 
 }  // namespace
 
-std::string CaptivePortalResultToString(CaptivePortalResult result) {
-  DCHECK_GE(result, 0);
-  DCHECK_LT(static_cast<unsigned int>(result),
-            std::size(kCaptivePortalResultNames));
-  return kCaptivePortalResultNames[result];
-}
-
 }  // namespace captive_portal

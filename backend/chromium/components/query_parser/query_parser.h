@@ -107,37 +107,11 @@ class QueryParser {
                               MatchingAlgorithm matching_algorithm,
                               std::vector<std::u16string>* words);
 
-  // Parses |query|, returning the nodes that constitute the valid words in the
-  // query. This is intended for later usage with DoesQueryMatch. Ownership of
-  // the nodes passes to the caller.
-  static void ParseQueryNodes(const std::u16string& query,
-                              MatchingAlgorithm matching_algorithm,
-                              QueryNodeVector* nodes);
-
-  // Returns true if all of the |find_nodes| are found in |find_in_text|.
-  // |find_nodes| should have been created by calling |ParseQuery()|. If all
-  // nodes were successfully found, each of the matching positions in the text
-  // is added to |match_positions|.
-  static bool DoesQueryMatch(const std::u16string& find_in_text,
-                             const QueryNodeVector& find_nodes,
-                             Snippet::MatchPositions* match_positions);
-
-  // Returns true if all of the |find_nodes| are found in |find_in_words|.
-  // |find_nodes| should have been created by calling |ParseQuery()|.
-  // If |exact| is set to true, only exact matches are considered matches.
-  static bool DoesQueryMatch(const QueryWordVector& find_in_words,
-                             const QueryNodeVector& find_nodes,
-                             bool exact = false);
-
   // Extracts the words from |text|, placing each word into |words|.
   // |text| must already be lowercased by the caller, as otherwise the output
   // will NEVER match anything.
   static void ExtractQueryWords(const std::u16string& text,
                                 QueryWordVector* words);
-
-  // Sorts the match positions in |matches| by their first index, then
-  // coalesces any match positions that intersect each other.
-  static void SortAndCoalesceMatchPositions(Snippet::MatchPositions* matches);
 
  private:
   // Does the work of parsing |query|; creates nodes in |root| as appropriate.

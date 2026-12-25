@@ -142,19 +142,6 @@ BrowserThreadImpl::~BrowserThreadImpl() {
 }
 
 // static
-void BrowserThreadImpl::ResetGlobalsForTesting(BrowserThread::ID identifier) {
-  BrowserThreadGlobals& globals = GetBrowserThreadGlobals();
-  DCHECK_CALLED_ON_VALID_THREAD(globals.main_thread_checker_);
-
-  DCHECK_EQ(globals.states[identifier].load(std::memory_order_relaxed),
-            BrowserThreadState::SHUTDOWN);
-  globals.states[identifier].store(BrowserThreadState::UNINITIALIZED,
-                                   std::memory_order_relaxed);
-
-  globals.task_runners[identifier] = nullptr;
-}
-
-// static
 const char* BrowserThreadImpl::GetThreadName(BrowserThread::ID thread) {
   static const std::array<const char* const, BrowserThread::ID_COUNT>
       kBrowserThreadNames = {

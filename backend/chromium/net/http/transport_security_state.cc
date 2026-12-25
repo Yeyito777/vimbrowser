@@ -583,10 +583,6 @@ void TransportSecurityState::AddHPKP(std::string_view host,
   AddHPKPInternal(host, base::Time::Now(), expiry, include_subdomains, hashes);
 }
 
-size_t TransportSecurityState::num_sts_entries() const {
-  return enabled_sts_hosts_.size();
-}
-
 #if BUILDFLAG(INCLUDE_TRANSPORT_SECURITY_STATE_PRELOAD_LIST)
 // static
 base::Time TransportSecurityState::GetBuiltInPinsListTimestamp() {

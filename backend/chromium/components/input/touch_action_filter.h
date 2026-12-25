@@ -76,10 +76,6 @@ class COMPONENT_EXPORT(INPUT) TouchActionFilter {
     return compositor_allowed_touch_action_;
   }
 
-  bool has_touch_event_handler_for_testing() const {
-    return has_touch_event_handler_;
-  }
-
   void SetForceEnableZoom(bool enabled) { force_enable_zoom_ = enabled; }
 
   void OnHasTouchEventHandlers(bool has_handlers);

@@ -63,23 +63,11 @@ NET_EXPORT BASE_DECLARE_FEATURE(
 // disabled, Chrome does not distinguish between SCTs based on log type.
 NET_EXPORT BASE_DECLARE_FEATURE(kEnforceOneRfc6962CtPolicy);
 
-// Finch experiment to select a disk cache backend.
-enum class DiskCacheBackend {
-  kDefault,
-  kSimple,
-  kBlockfile,
-};
-
 // If enabled, ignore Strict-Transport-Security for [*.]localhost hosts.
 NET_EXPORT BASE_DECLARE_FEATURE(kIgnoreHSTSForLocalhost);
 
 // When enabled HSTS upgrades will only apply to top-level navigations.
 NET_EXPORT BASE_DECLARE_FEATURE(kHstsTopLevelNavigationsOnly);
-
-// Enables the Related Website Partition API, allowing members of a Related
-// Website Set to access partitioned non-cookie storage. See
-// https://github.com/explainers-by-googlers/related-website-partition-api.
-NET_EXPORT BASE_DECLARE_FEATURE(kRelatedWebsitePartitionAPI);
 
 // Enables a special interstitial for self signed cert errors in local network
 // URLs.

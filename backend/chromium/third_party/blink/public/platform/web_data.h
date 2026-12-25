@@ -79,23 +79,6 @@ class BLINK_PLATFORM_EXPORT WebData {
   // possible, if a copy can be avoided.
   std::vector<uint8_t> Copy() const;
 
-  // Helper for applying a lambda to all data segments sequentially:
-  //
-  //   bool func(base::span<const uint8_t> segment, size_t segment_offset);
-  //
-  // The iterator stops early when the lambda returns false.
-  template <typename Func>
-  void ForEachSegment(Func&& func) const {
-    size_t segment_offset = 0;
-    for (base::span<const uint8_t> segment = GetSomeData(segment_offset);
-         !segment.empty(); segment = GetSomeData(segment_offset)) {
-      if (!func(segment, segment_offset)) {
-        break;
-      }
-      segment_offset += segment.size();
-    }
-  }
-
   bool IsEmpty() const { return !size(); }
   bool IsNull() const { return private_.IsNull(); }
 

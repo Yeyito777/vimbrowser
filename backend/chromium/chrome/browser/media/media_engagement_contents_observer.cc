@@ -454,11 +454,6 @@ void MediaEngagementContentsObserver::UpdateAudioContextTimer() {
   }
 }
 
-void MediaEngagementContentsObserver::SetTaskRunnerForTest(
-    scoped_refptr<base::SequencedTaskRunner> task_runner) {
-  task_runner_ = std::move(task_runner);
-}
-
 void MediaEngagementContentsObserver::ReadyToCommitNavigation(
     content::NavigationHandle* handle) {
   // Do nothing if prerendering.

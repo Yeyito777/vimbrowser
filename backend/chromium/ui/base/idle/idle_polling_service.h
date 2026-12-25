@@ -30,8 +30,6 @@ class COMPONENT_EXPORT(UI_BASE_IDLE) IdlePollingService {
  public:
   static IdlePollingService* GetInstance();
 
-  static constexpr base::TimeDelta kPollInterval = base::Seconds(15);
-
   struct State {
     bool locked;
     base::TimeDelta idle_time;
@@ -57,9 +55,6 @@ class COMPONENT_EXPORT(UI_BASE_IDLE) IdlePollingService {
   ~IdlePollingService();
 
   void OnLockStateChanged(bool locked);
-
-  State CreateCurrentIdleState() const;
-  void PollIdleState();
 
   base::TimeDelta poll_interval_;
   base::RepeatingTimer timer_;

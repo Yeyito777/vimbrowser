@@ -23,10 +23,6 @@ namespace x509_util {
 NET_EXPORT base::apple::ScopedCFTypeRef<SecCertificateRef>
 CreateSecCertificateFromBytes(base::span<const uint8_t> data);
 
-// Returns a SecCertificate representing |cert|, or NULL on failure.
-NET_EXPORT base::apple::ScopedCFTypeRef<SecCertificateRef>
-CreateSecCertificateFromX509Certificate(const X509Certificate* cert);
-
 // Returns a new CFMutableArrayRef containing this certificate and its
 // intermediate certificates in the form expected by Security.framework
 // and Keychain Services, or NULL on failure.

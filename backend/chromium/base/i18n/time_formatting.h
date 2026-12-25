@@ -24,18 +24,6 @@ namespace base {
 class Time;
 class TimeDelta;
 
-// Argument type used to specify the hour clock type.
-enum HourClockType {
-  k12HourClock,  // Uses 1-12. e.g., "3:07 PM"
-  k24HourClock,  // Uses 0-23. e.g., "15:07"
-};
-
-// Argument type used to specify whether or not to include AM/PM sign.
-enum AmPmClockType {
-  kDropAmPm,  // Drops AM/PM sign. e.g., "3:07"
-  kKeepAmPm,  // Keeps AM/PM sign. e.g., "3:07 PM"
-};
-
 // Should match UMeasureFormatWidth in measfmt.h; replicated here to avoid
 // requiring third_party/icu dependencies with this file.
 enum DurationFormatWidth {

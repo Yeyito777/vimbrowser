@@ -37,8 +37,6 @@ class CONTENT_EXPORT MediaStreamUIProxy {
       base::OnceCallback<void(gfx::NativeViewId window_id)>;
 
   static std::unique_ptr<MediaStreamUIProxy> Create();
-  static std::unique_ptr<MediaStreamUIProxy> CreateForTests(
-      RenderFrameHostDelegate* render_delegate);
 
   MediaStreamUIProxy(const MediaStreamUIProxy&) = delete;
   MediaStreamUIProxy& operator=(const MediaStreamUIProxy&) = delete;

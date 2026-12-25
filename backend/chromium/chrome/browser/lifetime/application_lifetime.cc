@@ -43,14 +43,6 @@ void AttemptExitInternal(bool try_to_quit_application) {
 
 // The ChromeOS implementations are in application_lifetime_chromeos.cc
 
-void AttemptUserExit() {
-  // Reset the restart bit that might have been set in cancelled restart
-  // request.
-  PrefService* pref_service = g_browser_process->local_state();
-  pref_service->SetBoolean(prefs::kRestartLastSessionOnShutdown, false);
-  AttemptExitInternal(false);
-}
-
 void AttemptExit() {
   AttemptExitInternal(true);
 }

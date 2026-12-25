@@ -75,10 +75,6 @@ MEDIA_EXPORT SVCScalabilityMode
 GetSVCScalabilityMode(const size_t num_spatial_layers,
                       const size_t num_temporal_layers,
                       SVCInterLayerPredMode inter_layer_pred);
-
-// Gets the supported SVCScalabilityModes by hardware encoders.
-MEDIA_EXPORT base::flat_set<SVCScalabilityMode>
-GetSupportedScalabilityModesByHWEncoderForTesting();
 }  // namespace media
 
 #endif  // MEDIA_BASE_SVC_SCALABILITY_MODE_H_

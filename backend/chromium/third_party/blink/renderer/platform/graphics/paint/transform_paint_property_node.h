@@ -383,7 +383,6 @@ class PLATFORM_EXPORT TransformPaintPropertyNode final
   // Content whose transform nodes have a common rendering context ID are 3D
   // sorted. If this is 0, content will not be 3D sorted.
   unsigned RenderingContextId() const { return state_.rendering_context_id; }
-  bool HasRenderingContext() const { return state_.rendering_context_id; }
 
   bool IsForSVGChild() const { return state_.is_for_svg_child; }
 

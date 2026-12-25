@@ -277,14 +277,6 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
       bool frame_aligned,
       base::TimeTicks sample_time = base::TimeTicks::Max()) const;
 
-  // If `scroll_predictor_` can generate a new prediction, this will generate
-  // a synthetic GestureScrollUpdate using previous input events. This will then
-  // be dispatched. We only do this while scrolling and after main-thread hit
-  // testing has completed. Returns true if a synthetic event was successfully
-  // generated and dispatched.
-  bool GenerateAndDispatchSyntheticScrollPrediction(
-      const viz::BeginFrameArgs& args);
-
   // This method processes all events in the queue with a timestamp up to and
   // including the `sample_time`. It also passes the next event in the queue (if
   // any) to the predictor to improve prediction accuracy.

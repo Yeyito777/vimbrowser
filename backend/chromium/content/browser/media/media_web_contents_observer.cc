@@ -281,11 +281,6 @@ bool MediaWebContentsObserver::IsPictureInPictureAllowedForFullscreenVideo()
   return *picture_in_picture_allowed_in_fullscreen_;
 }
 
-const std::optional<MediaPlayerId>&
-MediaWebContentsObserver::GetFullscreenVideoMediaPlayerId() const {
-  return fullscreen_player_;
-}
-
 void MediaWebContentsObserver::MediaPictureInPictureChanged(
     bool is_picture_in_picture) {
   session_controllers_manager_->PictureInPictureStateChanged(
@@ -605,12 +600,6 @@ void MediaWebContentsObserver::OnMediaPlayerAdded(
       std::make_unique<MediaPlayerObserverHostImpl>(player_id, this));
   observer_it.first->second->BindMediaPlayerObserverReceiver(
       std::move(media_player_observer));
-}
-
-void MediaWebContentsObserver::SuspendAllMediaPlayers() {
-  for (auto& media_player_remote : media_player_remotes_) {
-    media_player_remote.second->SuspendForFrameClosed();
-  }
 }
 
 }  // namespace content

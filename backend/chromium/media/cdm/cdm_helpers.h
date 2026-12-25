@@ -125,8 +125,6 @@ class AudioFramesImpl final : public cdm::AudioFrames {
   void SetFormat(cdm::AudioFormat format) final;
   cdm::AudioFormat Format() const final;
 
-  cdm::Buffer* PassFrameBuffer();
-
  private:
   raw_ptr<cdm::Buffer> buffer_;
   cdm::AudioFormat format_;

@@ -149,12 +149,9 @@ class SSLErrorHandler : public content::WebContentsUserData<SSLErrorHandler>,
   static void SetClockForTesting(base::Clock* testing_clock);
   static void SetReportNetworkConnectivityCallbackForTesting(
       base::OnceClosure callback);
-  static void SetEnterpriseManagedForTesting(bool enterprise_managed);
-  static bool IsEnterpriseManagedFlagSetForTesting();
   static int GetErrorAssistantProtoVersionIdForTesting();
   static void SetOSReportsCaptivePortalForTesting(
       bool os_reports_captive_portal);
-  bool IsTimerRunningForTesting() const;
 
  protected:
   SSLErrorHandler(std::unique_ptr<Delegate> delegate,

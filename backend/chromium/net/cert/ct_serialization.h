@@ -39,12 +39,6 @@ NET_EXPORT_PRIVATE bool DecodeDigitallySigned(std::string_view* input,
 NET_EXPORT_PRIVATE bool EncodeSignedEntry(const SignedEntryData& input,
                                           std::string* output);
 
-// Serialises the Merkle tree |leaf|, appending it to |output|.
-// These bytes can be hashed for use with audit proof fetching.
-// Note that |leaf.log_id| is not part of the TLS encoding, and so will not be
-// serialized.
-NET_EXPORT bool EncodeTreeLeaf(const MerkleTreeLeaf& leaf, std::string* output);
-
 // Encodes the data signed by a Signed Certificate Timestamp (SCT) into
 // |output|. The signature included in the SCT is then verified over these
 // bytes.
@@ -57,15 +51,6 @@ NET_EXPORT_PRIVATE bool EncodeV1SCTSignedData(
     base::Time timestamp,
     const std::string& serialized_log_entry,
     const std::string& extensions,
-    std::string* output);
-
-// Encodes the data signed by a Signed Tree Head (STH) |signed_tree_head| into
-// |output|. The signature included in the |signed_tree_head| can then be
-// verified over these bytes.
-// Returns true if the data could be encoded successfully, false
-// otherwise.
-NET_EXPORT_PRIVATE bool EncodeTreeHeadSignature(
-    const SignedTreeHead& signed_tree_head,
     std::string* output);
 
 // Decode a list of Signed Certificate Timestamps
@@ -84,18 +69,6 @@ NET_EXPORT_PRIVATE bool DecodeSCTList(std::string_view input,
 NET_EXPORT_PRIVATE bool DecodeSignedCertificateTimestamp(
     std::string_view* input,
     scoped_refptr<ct::SignedCertificateTimestamp>* output);
-
-// Serializes a Signed Certificate Timestamp (SCT) into |output|.
-// Returns true if the SCT could be encoded successfully, false
-// otherwise.
-NET_EXPORT bool EncodeSignedCertificateTimestamp(
-    const scoped_refptr<ct::SignedCertificateTimestamp>& input,
-    std::string* output);
-
-// Writes an SCTList into |output|, containing |scts|.
-NET_EXPORT_PRIVATE bool EncodeSCTListForTesting(
-    const std::vector<std::string>& scts,
-    std::string* output);
 }  // namespace net::ct
 
 #endif  // NET_CERT_CT_SERIALIZATION_H_

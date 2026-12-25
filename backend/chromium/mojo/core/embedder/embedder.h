@@ -49,15 +49,6 @@ scoped_refptr<base::SingleThreadTaskRunner> GetIOTaskRunner();
 COMPONENT_EXPORT(MOJO_CORE_EMBEDDER)
 void InstallMojoIpczBaseSharedMemoryHooks();
 
-// Creates a new ipcz driver transport from `endpoint`. The caller must specify
-// whether each end of the transport will be attached to a broker node. If the
-// local endpoint is a broker, `process` identifies the remote process if
-// possible.
-struct TransportEndpointTypes {
-  bool local_is_broker;
-  bool remote_is_broker;
-};
-
 }  // namespace mojo::core
 
 #endif  // MOJO_CORE_EMBEDDER_EMBEDDER_H_

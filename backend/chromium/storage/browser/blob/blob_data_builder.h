@@ -207,14 +207,8 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) BlobDataBuilder {
 
   bool found_memory_transport() const { return found_memory_transport_; }
 
-  bool found_file_transport() const { return found_file_transport_; }
-
   uint64_t total_size() const {
     return IsValid() ? total_size_.ValueOrDie() : 0u;
-  }
-
-  uint64_t total_memory_size() const {
-    return IsValid() ? total_memory_size_.ValueOrDie() : 0u;
   }
 
   uint64_t transport_quota_needed() const {

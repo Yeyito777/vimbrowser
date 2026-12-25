@@ -123,14 +123,6 @@ VideoCaptureDeviceFactoryV4L2::VideoCaptureDeviceFactoryV4L2(
 
 VideoCaptureDeviceFactoryV4L2::~VideoCaptureDeviceFactoryV4L2() = default;
 
-void VideoCaptureDeviceFactoryV4L2::SetV4L2EnvironmentForTesting(
-    scoped_refptr<V4L2CaptureDevice> v4l2,
-    std::unique_ptr<VideoCaptureDeviceFactoryV4L2::DeviceProvider>
-        device_provider) {
-  v4l2_ = std::move(v4l2);
-  device_provider_ = std::move(device_provider);
-}
-
 VideoCaptureErrorOrDevice VideoCaptureDeviceFactoryV4L2::CreateDevice(
     const VideoCaptureDeviceDescriptor& device_descriptor) {
   DCHECK(thread_checker_.CalledOnValidThread());

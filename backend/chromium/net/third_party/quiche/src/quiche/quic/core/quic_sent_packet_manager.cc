@@ -60,11 +60,6 @@ inline bool ShouldForceRetransmission(TransmissionType transmission_type) {
          transmission_type == PTO_RETRANSMISSION;
 }
 
-// If pacing rate is accurate, > 2 burst token is not likely to help first ACK
-// to arrive earlier, and overly large burst token could cause incast packet
-// losses.
-static const uint32_t kConservativeUnpacedBurst = 2;
-
 // The default number of PTOs to trigger path degrading.
 static const int kNumProbeTimeoutsForPathDegradingDelay = 4;
 

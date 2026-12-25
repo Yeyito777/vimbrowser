@@ -113,8 +113,6 @@ class ProcessNodeImpl
 
   base::WeakPtr<ProcessNodeImpl> GetWeakPtr();
 
-  static PassKey CreatePassKeyForTesting() { return PassKey(); }
-
  private:
   // Rest of ProcessNode implementation. These are private so that users of the
   // impl use the private getters rather than the public interface.

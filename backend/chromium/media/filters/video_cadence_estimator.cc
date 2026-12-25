@@ -311,12 +311,4 @@ std::string VideoCadenceEstimator::CadenceToString(
   return os.str();
 }
 
-double VideoCadenceEstimator::avg_cadence_for_testing() const {
-  if (!has_cadence())
-    return 0.0;
-
-  int sum = std::accumulate(begin(cadence_), end(cadence_), 0);
-  return static_cast<double>(sum) / cadence_.size();
-}
-
 }  // namespace media

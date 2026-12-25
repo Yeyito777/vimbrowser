@@ -80,8 +80,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
       ServiceWorkerRegistry::GetUserKeysAndDataCallback;
   using GetUserDataForAllRegistrationsCallback =
       ServiceWorkerRegistry::GetUserDataForAllRegistrationsCallback;
-  using GetInstalledRegistrationOriginsCallback =
-      base::OnceCallback<void(const std::vector<url::Origin>& origins)>;
 
   explicit ServiceWorkerContextWrapper(BrowserContext* browser_context);
 
@@ -401,30 +399,9 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
                               WarmUpServiceWorkerCallback callback,
                               blink::ServiceWorkerStatusCode code);
 
-  void DidFindRegistrationForMessageDispatch(
-      blink::TransferableMessage message,
-      const GURL& source_origin,
-      ResultCallback result_callback,
-      blink::ServiceWorkerStatusCode service_worker_status,
-      scoped_refptr<ServiceWorkerRegistration> registration);
-
-  void DidStartServiceWorkerForMessageDispatch(
-      blink::TransferableMessage message,
-      const GURL& source_origin,
-      scoped_refptr<ServiceWorkerRegistration> registration,
-      ServiceWorkerContext::ResultCallback result_callback,
-      blink::ServiceWorkerStatusCode service_worker_status);
-
   std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
   CreateNonNetworkPendingURLLoaderFactoryBundleForUpdateCheck(
       BrowserContext* browser_context);
-
-  // TODO(crbug.com/40820909): Remove. Temporary workaround.
-  void StartServiceWorkerAndDispatchMessageOnUIThread(
-      const GURL& scope,
-      const blink::StorageKey& key,
-      blink::TransferableMessage message,
-      ResultCallback callback);
 
   // Clears running workers and notifies `ServiceWorkerContextObservers` of
   // worker stop.

@@ -981,12 +981,6 @@ void AddMultipartValueForUploadWithFileName(const std::string& value_name,
   post_data->append("\r\n" + value + "\r\n");
 }
 
-void AddMultipartFinalDelimiterForUpload(const std::string& mime_boundary,
-                                         std::string* post_data) {
-  DCHECK(post_data);
-  post_data->append("--" + mime_boundary + "--\r\n");
-}
-
 // TODO(toyoshim): We may prefer to implement a strict RFC2616 media-type
 // (https://tools.ietf.org/html/rfc2616#section-3.7) parser.
 std::optional<std::string> ExtractMimeTypeFromMediaType(

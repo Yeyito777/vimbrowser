@@ -186,12 +186,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) BlobReader {
     return total_size_calculated_;
   }
 
-  void SetFileStreamProviderForTesting(
-      std::unique_ptr<FileStreamReaderProvider> file_stream_provider) {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    file_stream_provider_for_testing_ = std::move(file_stream_provider);
-  }
-
  private:
   Status ReportError(int net_error);
   void InvalidateCallbacksAndDone(int net_error,

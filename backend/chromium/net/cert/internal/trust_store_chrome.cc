@@ -651,19 +651,6 @@ const TrustStoreChrome::MtcAnchorExtraData* TrustStoreChrome::GetMTCAnchorData(
 }
 
 // static
-std::unique_ptr<TrustStoreChrome> TrustStoreChrome::CreateTrustStoreForTesting(
-    base::span<const ChromeRootCertInfo> certs,
-    base::span<const base::span<const uint8_t>> eutl_certs,
-    int64_t version,
-    ConstraintOverrideMap override_constraints) {
-  // Note: wrap_unique is used because the constructor is private.
-  return base::WrapUnique(new TrustStoreChrome(
-      ChromeRootStoreData::CreateForTesting(certs, eutl_certs,
-                                            /*mtc_anchors=*/{}, version),
-      /*mtc_metadata=*/nullptr, std::move(override_constraints)));
-}
-
-// static
 std::vector<std::vector<uint8_t>>
 TrustStoreChrome::GetTrustAnchorIDsFromCompiledInRootStore(
     base::span<const ChromeRootCertInfo> cert_list_for_testing) {

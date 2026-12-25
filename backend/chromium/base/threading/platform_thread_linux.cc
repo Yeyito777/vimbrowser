@@ -90,12 +90,6 @@ void SetThreadCgroupForThreadType(PlatformThreadId thread_id,
 
 namespace internal {
 
-const ThreadTypeToNiceValuePairForTest kThreadTypeToNiceValueMapForTest[7] = {
-    {ThreadType::kRealtimeAudio, -10}, {ThreadType::kPresentation, -8},
-    {ThreadType::kDefault, 0},         {ThreadType::kUtility, 2},
-    {ThreadType::kBackground, 10},
-};
-
 bool CanSetThreadTypeToRealtimeAudio() {
   // Check if root
   if (geteuid() == 0) {

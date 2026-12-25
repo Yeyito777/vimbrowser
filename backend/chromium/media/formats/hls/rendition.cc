@@ -29,9 +29,4 @@ Rendition::Rendition(Rendition&&) = default;
 
 Rendition::~Rendition() = default;
 
-// static
-Rendition Rendition::CreateRenditionForTesting(CtorArgs args) {
-  return Rendition{std::move(args)};
-}
-
 }  // namespace media::hls

@@ -224,13 +224,6 @@ struct AX_BASE_EXPORT AXNodeData final {
   void SetDescription(const std::string& description);
   void SetDescription(const std::u16string& description);
 
-  // Indicates this object should not have an accessible description. One use
-  // case is to prevent screen readers from speaking redundant information, for
-  // instance if a View's description comes from a tooltip whose content is
-  // similar to that View's accessible name, the screen reader presentation may
-  // be overly verbose.
-  void SetDescriptionExplicitlyEmpty();
-
   // Adds the value attribute or replaces it if already present.
   void SetValue(const std::string& value);
   void SetValue(const std::u16string& value);

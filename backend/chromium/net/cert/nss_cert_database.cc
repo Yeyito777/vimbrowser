@@ -40,11 +40,6 @@ namespace net {
 
 namespace {
 
-using PK11HasAttributeSetFunction = CK_BBOOL (*)(PK11SlotInfo* slot,
-                                                 CK_OBJECT_HANDLE id,
-                                                 CK_ATTRIBUTE_TYPE type,
-                                                 PRBool haslock);
-
 // TODO(pneubeck): Move this class out of NSSCertDatabase and to the caller of
 // the c'tor of NSSCertDatabase, see https://crbug.com/395983 .
 // Helper that observes events from the NSSCertDatabase and forwards them to
@@ -125,12 +120,6 @@ crypto::ScopedPK11Slot NSSCertDatabase::GetPublicSlot() const {
   return crypto::ScopedPK11Slot(PK11_ReferenceSlot(public_slot_.get()));
 }
 
-crypto::ScopedPK11Slot NSSCertDatabase::GetPrivateSlot() const {
-  if (!private_slot_)
-    return crypto::ScopedPK11Slot();
-  return crypto::ScopedPK11Slot(PK11_ReferenceSlot(private_slot_.get()));
-}
-
 void NSSCertDatabase::ListModules(std::vector<crypto::ScopedPK11Slot>* modules,
                                   bool need_rw) const {
   modules->clear();
@@ -164,29 +153,6 @@ bool NSSCertDatabase::SetCertTrust(CERTCertificate* cert,
   }
 
   return success;
-}
-
-int NSSCertDatabase::ImportFromPKCS12(
-    PK11SlotInfo* slot_info,
-    const std::string& data,
-    const std::u16string& password,
-    bool is_extractable,
-    ScopedCERTCertificateList* imported_certs) {
-  int result =
-      psm::nsPKCS12Blob_Import(slot_info, data.data(), data.size(), password,
-                               is_extractable, imported_certs);
-  if (result == OK) {
-    NotifyObserversClientCertStoreChanged();
-  }
-
-  return result;
-}
-
-// static
-int NSSCertDatabase::ExportToPKCS12(const ScopedCERTCertificateList& certs,
-                                    const std::u16string& password,
-                                    std::string* output) {
-  return psm::nsPKCS12Blob_Export(output, certs, password);
 }
 
 CERTCertificate* NSSCertDatabase::FindRootInList(
@@ -269,82 +235,6 @@ bool NSSCertDatabase::ImportServerCert(
   // technically we should generate a notification.
 }
 
-NSSCertDatabase::TrustBits NSSCertDatabase::GetCertTrust(
-    const CERTCertificate* cert,
-    CertType type) const {
-  CERTCertTrust trust;
-  SECStatus srv = CERT_GetCertTrust(cert, &trust);
-  if (srv != SECSuccess) {
-    LOG(ERROR) << "CERT_GetCertTrust failed with error " << PORT_GetError();
-    return TRUST_DEFAULT;
-  }
-  // We define our own more "friendly" TrustBits, which means we aren't able to
-  // round-trip all possible NSS trust flag combinations.  We try to map them in
-  // a sensible way.
-  switch (type) {
-    case CA_CERT: {
-      const unsigned kTrustedCA = CERTDB_TRUSTED_CA | CERTDB_TRUSTED_CLIENT_CA;
-      const unsigned kCAFlags = kTrustedCA | CERTDB_TERMINAL_RECORD;
-
-      TrustBits trust_bits = TRUST_DEFAULT;
-      if ((trust.sslFlags & kCAFlags) == CERTDB_TERMINAL_RECORD)
-        trust_bits |= DISTRUSTED_SSL;
-      else if (trust.sslFlags & kTrustedCA)
-        trust_bits |= TRUSTED_SSL;
-
-      if ((trust.emailFlags & kCAFlags) == CERTDB_TERMINAL_RECORD)
-        trust_bits |= DISTRUSTED_EMAIL;
-      else if (trust.emailFlags & kTrustedCA)
-        trust_bits |= TRUSTED_EMAIL;
-
-      if ((trust.objectSigningFlags & kCAFlags) == CERTDB_TERMINAL_RECORD)
-        trust_bits |= DISTRUSTED_OBJ_SIGN;
-      else if (trust.objectSigningFlags & kTrustedCA)
-        trust_bits |= TRUSTED_OBJ_SIGN;
-
-      return trust_bits;
-    }
-    case SERVER_CERT:
-      if (trust.sslFlags & CERTDB_TERMINAL_RECORD) {
-        if (trust.sslFlags & CERTDB_TRUSTED)
-          return TRUSTED_SSL;
-        return DISTRUSTED_SSL;
-      }
-      return TRUST_DEFAULT;
-    default:
-      return TRUST_DEFAULT;
-  }
-}
-
-bool NSSCertDatabase::DeleteCertAndKey(CERTCertificate* cert) {
-  // This makes the assumption that if there was a matching private key, the
-  // cert was probably a client cert, and if not, it may have been a trust
-  // anchor or intemediate CA cert. This is used as a simple approximation as
-  // otherwise this requires checking and combining multiple things
-  // (basicConstraints if present, trust settings, etc).
-  switch (DeleteCertAndKeyImpl(cert)) {
-    case DeleteCertAndKeyResult::OK_NO_KEY:
-      NotifyObserversTrustStoreChanged();
-      return true;
-    case DeleteCertAndKeyResult::OK_FOUND_KEY:
-      NotifyObserversClientCertStoreChanged();
-      return true;
-    case DeleteCertAndKeyResult::ERROR:
-      return false;
-  }
-}
-
-void NSSCertDatabase::DeleteCertAndKeyAsync(ScopedCERTCertificate cert,
-                                            DeleteCertCallback callback) {
-  base::ThreadPool::PostTaskAndReplyWithResult(
-      FROM_HERE,
-      {base::MayBlock(), base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN},
-      base::BindOnce(&NSSCertDatabase::DeleteCertAndKeyImplScoped,
-                     std::move(cert)),
-      base::BindOnce(&NSSCertDatabase::NotifyCertRemovalAndCallBack,
-                     weak_factory_.GetWeakPtr(), std::move(callback)));
-}
-
 // static
 bool NSSCertDatabase::IsReadOnly(const CERTCertificate* cert) {
   PK11SlotInfo* slot = cert->slot;
@@ -402,70 +292,12 @@ ScopedCERTCertificateList NSSCertDatabase::ListCertsImpl(
   return certs;
 }
 
-void NSSCertDatabase::NotifyCertRemovalAndCallBack(
-    DeleteCertCallback callback,
-    DeleteCertAndKeyResult result) {
-  // This makes the assumption that if there was a matching private key, the
-  // cert was probably a client cert, and if not, it may have been a trust
-  // anchor or intemediate CA cert.
-  switch (result) {
-    case DeleteCertAndKeyResult::OK_NO_KEY:
-      NotifyObserversTrustStoreChanged();
-      std::move(callback).Run(true);
-      break;
-    case DeleteCertAndKeyResult::OK_FOUND_KEY:
-      NotifyObserversClientCertStoreChanged();
-      std::move(callback).Run(true);
-      break;
-    case DeleteCertAndKeyResult::ERROR:
-      std::move(callback).Run(false);
-      break;
-  }
-}
-
 void NSSCertDatabase::NotifyObserversTrustStoreChanged() {
   observer_list_->Notify(FROM_HERE, &Observer::OnTrustStoreChanged);
 }
 
 void NSSCertDatabase::NotifyObserversClientCertStoreChanged() {
   observer_list_->Notify(FROM_HERE, &Observer::OnClientCertStoreChanged);
-}
-
-// static
-NSSCertDatabase::DeleteCertAndKeyResult NSSCertDatabase::DeleteCertAndKeyImpl(
-    CERTCertificate* cert) {
-  // This method may acquire the NSS lock or reenter this code via extension
-  // hooks (such as smart card UI). To ensure threads are not starved or
-  // deadlocked, the base::ScopedBlockingCall below increments the thread pool
-  // capacity if this method takes too much time to run.
-  base::ScopedBlockingCall scoped_blocking_call(FROM_HERE,
-                                                base::BlockingType::MAY_BLOCK);
-
-  // For some reason, PK11_DeleteTokenCertAndKey only calls
-  // SEC_DeletePermCertificate if the private key is found.  So, we check
-  // whether a private key exists before deciding which function to call to
-  // delete the cert.
-  SECKEYPrivateKey* privKey = PK11_FindKeyByAnyCert(cert, nullptr);
-  if (privKey) {
-    SECKEY_DestroyPrivateKey(privKey);
-    if (PK11_DeleteTokenCertAndKey(cert, nullptr)) {
-      LOG(ERROR) << "PK11_DeleteTokenCertAndKey failed: " << PORT_GetError();
-      return DeleteCertAndKeyResult::ERROR;
-    }
-    return DeleteCertAndKeyResult::OK_FOUND_KEY;
-  } else {
-    if (SEC_DeletePermCertificate(cert)) {
-      LOG(ERROR) << "SEC_DeletePermCertificate failed: " << PORT_GetError();
-      return DeleteCertAndKeyResult::ERROR;
-    }
-    return DeleteCertAndKeyResult::OK_NO_KEY;
-  }
-}
-
-// static
-NSSCertDatabase::DeleteCertAndKeyResult
-NSSCertDatabase::DeleteCertAndKeyImplScoped(ScopedCERTCertificate cert) {
-  return NSSCertDatabase::DeleteCertAndKeyImpl(cert.get());
 }
 
 }  // namespace net

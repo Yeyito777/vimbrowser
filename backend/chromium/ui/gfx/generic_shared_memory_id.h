@@ -42,14 +42,6 @@ class COMPONENT_EXPORT(GFX) GenericSharedMemoryId {
   }
 };
 
-// Generates GUID which can be used to trace shared memory using its
-// GenericSharedMemoryId.
-COMPONENT_EXPORT(GFX)
-base::trace_event::MemoryAllocatorDumpGuid
-GetGenericSharedGpuMemoryGUIDForTracing(
-    uint64_t tracing_process_id,
-    GenericSharedMemoryId generic_shared_memory_id);
-
 }  // namespace gfx
 
 namespace std {

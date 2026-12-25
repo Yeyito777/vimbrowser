@@ -843,21 +843,6 @@ std::unique_ptr<MessagePump> Create() {
   return std::make_unique<MessagePumpNSRunLoop>();
 }
 
-bool UsingCrApp() {
-  DCHECK(NSThread.isMainThread);
-
-  // If NSApp is still not initialized, then the subclass used cannot
-  // be determined.
-  DCHECK(NSApp);
-
-  // The pump was created using MessagePumpNSApplication.
-  if (g_not_using_cr_app) {
-    return false;
-  }
-
-  return [NSApp conformsToProtocol:@protocol(CrAppProtocol)];
-}
-
 bool IsHandlingSendEvent() {
   DCHECK([NSApp conformsToProtocol:@protocol(CrAppProtocol)]);
   NSObject<CrAppProtocol>* app = static_cast<NSObject<CrAppProtocol>*>(NSApp);

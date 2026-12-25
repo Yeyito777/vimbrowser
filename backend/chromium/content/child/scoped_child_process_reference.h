@@ -11,23 +11,6 @@ class TimeDelta;
 
 namespace content {
 
-// Scoper class that automatically adds a reference to the current child
-// process in constructor and releases the reference on scope out.
-// Consumers of this class can call ReleaseWithDelay() to explicitly release
-// the reference with a certain delay.
-class ScopedChildProcessReference {
- public:
-  ScopedChildProcessReference();
-
-  ScopedChildProcessReference(const ScopedChildProcessReference&) = delete;
-  ScopedChildProcessReference& operator=(const ScopedChildProcessReference&) =
-      delete;
-
-  ~ScopedChildProcessReference();
-
- private:
-};
-
 }  // namespace content
 
 #endif  // CONTENT_CHILD_SCOPED_CHILD_PROCESS_REFERENCE_H_

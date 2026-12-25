@@ -241,8 +241,6 @@ class CONTENT_EXPORT WebContentsImpl
   // the plurality of connected screens changed (e.g. 1 screen <-> 2 screens).
   void OnScreensChange(bool is_multi_screen_changed);
 
-  void OnScreenOrientationChange();
-
   ScreenOrientationProvider* GetScreenOrientationProvider() const {
     return screen_orientation_provider_.get();
   }
@@ -1303,12 +1301,6 @@ class CONTENT_EXPORT WebContentsImpl
   void SetOpenerForNewContents(FrameTreeNode* opener, bool opener_suppressed);
 
   // Misc non-view stuff -------------------------------------------------------
-
-  // Sets the history for a specified RenderViewHost to |history_length|
-  // entries, with an index of |history_index|.
-  void SetHistoryIndexAndLengthForView(RenderViewHost* render_view_host,
-                                       int history_index,
-                                       int history_length);
 
   // Helper functions for sending notifications.
   void NotifyViewSwapped(RenderViewHost* old_view, RenderViewHost* new_view);

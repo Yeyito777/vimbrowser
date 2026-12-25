@@ -1145,15 +1145,6 @@ blink::WebGestureEvent GestureEventInTarget(
 
 }  // namespace
 
-// Define crashkey to capture data.
-base::debug::CrashKeyString* RenderWidgetHostInputEventRouter::
-    GetTouchscreenGestureEventHistoryCrashString() {
-  static auto* crash_key = base::debug::AllocateCrashKeyString(
-      "Bug346629231-tscr_gesture_evt_history",
-      base::debug::CrashKeySize::Size1024);
-  return crash_key;
-}
-
 bool RenderWidgetHostInputEventRouter::BubbleScrollEvent(
     RenderWidgetHostViewInput* target_view,
     RenderWidgetHostViewInput* resending_view,
@@ -1871,18 +1862,6 @@ bool RenderWidgetHostInputEventRouter::ShouldContinueHitTesting(
   }
 
   return false;
-}
-
-std::vector<RenderWidgetHostViewInput*>
-RenderWidgetHostInputEventRouter::GetRenderWidgetHostViewInputsForTests()
-    const {
-  std::vector<RenderWidgetHostViewInput*> hosts;
-  for (auto entry : owner_map_) {
-    DCHECK(entry.second);
-    hosts.push_back(entry.second.get());
-  }
-
-  return hosts;
 }
 
 RenderWidgetTargetResult

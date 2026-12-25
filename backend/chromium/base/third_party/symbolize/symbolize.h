@@ -160,8 +160,6 @@ typedef int (*SymbolizeCallback)(int fd,
                                  char* out,
                                  size_t out_size,
                                  uint64_t relocation);
-GLOG_EXPORT
-void InstallSymbolizeCallback(SymbolizeCallback callback);
 
 // Installs a callback function, which will be called instead of
 // OpenObjectFileContainingPcAndGetStartAddress.  The callback is expected

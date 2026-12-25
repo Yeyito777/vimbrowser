@@ -559,19 +559,6 @@ bool CanonicalizeNonSpecialHost(std::u16string_view spec,
                                 CanonOutput& output,
                                 Component& out_host);
 
-// Extended version of CanonicalizeNonSpecialHost, which returns additional
-// information. See CanonicalizeSpecialHost for details.
-COMPONENT_EXPORT(URL)
-void CanonicalizeNonSpecialHostVerbose(std::string_view spec,
-                                       const Component& host,
-                                       CanonOutput& output,
-                                       CanonHostInfo& host_info);
-COMPONENT_EXPORT(URL)
-void CanonicalizeNonSpecialHostVerbose(std::u16string_view spec,
-                                       const Component& host,
-                                       CanonOutput& output,
-                                       CanonHostInfo& host_info);
-
 // IP addresses.
 //
 // Tries to interpret the given host name as an IPv4 or IPv6 address. If it is
@@ -673,21 +660,6 @@ COMPONENT_EXPORT(URL)
 bool CanonicalizePartialPath(std::optional<std::u16string_view> path,
                              CanonOutput* output,
                              Component* out_path);
-
-// Canonicalizes the input as a file path. This is like CanonicalizePath except
-// that it also handles Windows drive specs. For example, the path can begin
-// with "c|\" and it will get properly canonicalized to "C:/".
-// The string will be appended to |*output| and |*out_path| will be updated.
-//
-// The 8-bit version requires UTF-8 encoding.
-COMPONENT_EXPORT(URL)
-bool FileCanonicalizePath(std::optional<std::string_view> path,
-                          CanonOutput* output,
-                          Component* out_path);
-COMPONENT_EXPORT(URL)
-bool FileCanonicalizePath(std::optional<std::u16string_view> path,
-                          CanonOutput* output,
-                          Component* out_path);
 
 // Query: Prepends the ? if needed.
 //
@@ -818,22 +790,6 @@ COMPONENT_EXPORT(URL)
 void CanonicalizePathUrlPath(std::optional<std::u16string_view> source,
                              CanonOutput* output,
                              Component* new_component);
-
-// Use for mailto URLs. This "canonicalizes" the URL into a path and query
-// component. It does not attempt to merge "to" fields. It uses UTF-8 for
-// the query encoding if there is a query. This is because a mailto URL is
-// really intended for an external mail program, and the encoding of a page,
-// etc. which would influence a query encoding normally are irrelevant.
-COMPONENT_EXPORT(URL)
-bool CanonicalizeMailtoUrl(std::string_view spec,
-                           const Parsed& parsed,
-                           CanonOutput* output,
-                           Parsed* new_parsed);
-COMPONENT_EXPORT(URL)
-bool CanonicalizeMailtoUrl(std::u16string_view spec,
-                           const Parsed& parsed,
-                           CanonOutput* output,
-                           Parsed* new_parsed);
 
 // Part replacer --------------------------------------------------------------
 
@@ -1192,21 +1148,6 @@ bool ReplacePathUrl(std::string_view base,
                     const Replacements<char16_t>& replacements,
                     CanonOutput* output,
                     Parsed* new_parsed);
-
-// Mailto URLs can only have the scheme, path, and query replaced.
-// All other components will be ignored.
-COMPONENT_EXPORT(URL)
-bool ReplaceMailtoUrl(std::string_view base,
-                      const Parsed& base_parsed,
-                      const Replacements<char>& replacements,
-                      CanonOutput* output,
-                      Parsed* new_parsed);
-COMPONENT_EXPORT(URL)
-bool ReplaceMailtoUrl(std::string_view base,
-                      const Parsed& base_parsed,
-                      const Replacements<char16_t>& replacements,
-                      CanonOutput* output,
-                      Parsed* new_parsed);
 
 // Relative URL ---------------------------------------------------------------
 

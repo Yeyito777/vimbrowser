@@ -57,8 +57,6 @@ class NetErrorTabHelper
       mojo::PendingAssociatedReceiver<chrome::mojom::NetworkEasterEgg> receiver,
       content::RenderFrameHost* rfh);
 
-  static void set_state_for_testing(TestingState testing_state);
-
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* prefs);
 
 

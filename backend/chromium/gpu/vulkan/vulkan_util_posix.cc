@@ -65,11 +65,6 @@ SemaphoreHandle GetVkSemaphoreHandle(
   return SemaphoreHandle(handle_type, base::ScopedFD(fd));
 }
 
-bool IsVkOpaqueExternalSemaphoreSupported(VulkanDeviceQueue* device_queue) {
-  return IsVkExternalSemaphoreHandleTypeSupported(
-      device_queue, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD_BIT);
-}
-
 VkSemaphore CreateVkOpaqueExternalSemaphore(VkDevice vk_device) {
   return CreateExternalVkSemaphore(
       vk_device, VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD_BIT);

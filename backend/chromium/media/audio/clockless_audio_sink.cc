@@ -160,15 +160,6 @@ bool ClocklessAudioSink::CurrentThreadIsRenderingThread() {
   return false;
 }
 
-void ClocklessAudioSink::StartAudioHashForTesting() {
-  DCHECK(!initialized_);
-  hashing_ = true;
-}
-
-const AudioHash& ClocklessAudioSink::GetAudioHashForTesting() const {
-  return thread_->GetAudioHash();
-}
-
 void ClocklessAudioSink::SetIsOptimizedForHardwareParametersForTesting(
     bool value) {
   is_optimized_for_hw_params_ = value;

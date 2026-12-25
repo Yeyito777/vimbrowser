@@ -19,12 +19,4 @@ const char kUserSecuritySignalsReporting[] =
 const char kUserSecurityAuthenticatedReporting[] =
     "enterprise_reporting.user_security_signals.authenticated";
 
-// List of domains for which SaaS reporting is enabled for browser.
-const char kSaasUsageDomainUrlsForBrowser[] =
-    "enterprise_reporting.saas_usage.domain_urls_for_browser";
-
-// List of domains for which SaaS reporting is enabled for profile.
-const char kSaasUsageDomainUrlsForProfile[] =
-    "enterprise_reporting.saas_usage.domain_urls_for_profile";
-
 }  // namespace enterprise_reporting

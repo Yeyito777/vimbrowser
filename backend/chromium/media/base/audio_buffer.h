@@ -134,14 +134,6 @@ class MEDIA_EXPORT AudioBuffer
       size_t data_size,
       scoped_refptr<AudioBufferMemoryPool> pool = nullptr);
 
-  // Create an empty AudioBuffer with |frame_count| frames.
-  static scoped_refptr<AudioBuffer> CreateEmptyBuffer(
-      ChannelLayout channel_layout,
-      int channel_count,
-      int sample_rate,
-      int frame_count,
-      const base::TimeDelta timestamp);
-
   // Creates a AudioBuffer with ExternalMemory.
   // `external_memory` is owned by AudioBuffer until it is destroyed.
   // This method CHECK() fails

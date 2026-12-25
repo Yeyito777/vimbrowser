@@ -99,8 +99,6 @@ class COMPONENT_EXPORT(NETWORK_CPP) CrossOriginResourcePolicy {
     kCrossOrigin,
     kParsingError,
   };
-  static ParsedHeader ParseHeaderForTesting(
-      const net::HttpResponseHeaders* headers);
 
 };
 

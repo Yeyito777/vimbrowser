@@ -77,10 +77,6 @@ class MojoVideoDecoder final : public VideoDecoder,
       const std::optional<base::UnguessableToken>& release_token) final;
   void OnWaiting(WaitingReason reason) final;
 
-  void set_writer_capacity_for_testing(uint32_t capacity) {
-    writer_capacity_ = capacity;
-  }
-
  private:
   void FailInit(InitCB init_cb, DecoderStatus err);
   void OnInitializeDone(const DecoderStatus& status,

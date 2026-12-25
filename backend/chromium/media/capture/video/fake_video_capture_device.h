@@ -73,8 +73,6 @@ class FakeVideoCaptureDevice : public VideoCaptureDevice {
 
   ~FakeVideoCaptureDevice() override;
 
-  static void GetSupportedSizes(std::vector<gfx::Size>* supported_sizes);
-
   // VideoCaptureDevice implementation.
   void AllocateAndStart(const VideoCaptureParams& params,
                         std::unique_ptr<Client> client) override;

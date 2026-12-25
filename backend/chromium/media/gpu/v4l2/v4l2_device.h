@@ -171,7 +171,6 @@ class MEDIA_GPU_EXPORT V4L2Device
 
   // Return true if JPEG codec is supported, false otherwise.
   bool IsJpegDecodingSupported();
-  bool IsJpegEncodingSupported();
 
   // Start polling on this V4L2Device. |event_callback| will be posted to
   // the caller's sequence if a buffer is ready to be dequeued and/or a V4L2

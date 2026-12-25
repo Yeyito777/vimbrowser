@@ -9,18 +9,6 @@
 
 namespace mojo {
 
-namespace {
-
-template <typename T>
-bool AreUnique(const std::vector<T>& values) {
-  std::set<T> unique_values;
-  for (const auto& value : values)
-    unique_values.emplace(value);
-  return values.size() == unique_values.size();
-}
-
-}  // namespace
-
 // static
 bool StructTraits<media::mojom::VideoCodecInfoDataView, media::VideoCodecInfo>::
     Read(media::mojom::VideoCodecInfoDataView input,

@@ -33,10 +33,7 @@ class MEDIA_EXPORT DTS {
   // Parse the DTS config from the ddts box.
   bool Parse(const std::vector<uint8_t>& data, MediaLog* media_log);
 
-  uint32_t GetDtsSamplingFrequency() const;
   uint32_t GetMaxBitrate() const;
-  uint32_t GetAvgBitrate() const;
-  uint8_t GetPcmSampleDepth() const;
   int GetFrameDuration() const;
 
  private:

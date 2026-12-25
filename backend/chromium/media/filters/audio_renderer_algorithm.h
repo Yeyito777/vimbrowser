@@ -106,15 +106,8 @@ class MEDIA_EXPORT AudioRendererAlgorithm {
   // Returns true if the |audio_buffer_| is >= |playback_threshold_|.
   bool IsQueueAdequateForPlayback();
 
-  // Returns the required size for |audio_buffer_| to be "adequate for
-  // playback". See IsQueueAdequateForPlayback().
-  int QueuePlaybackThreshold() const { return playback_threshold_; }
-
   // Returns true if |audio_buffer_| is >= |capacity_|.
   bool IsQueueFull();
-
-  // Returns the capacity of |audio_buffer_| in frames.
-  int QueueCapacity() const { return capacity_; }
 
   // Increase the |playback_threshold_| and |capacity_| of |audio_buffer_| if
   // possible. Should not be called if a custom |playback_threshold_| was
@@ -133,24 +126,12 @@ class MEDIA_EXPORT AudioRendererAlgorithm {
   // more data than |audio_buffer_| was intending to hold.
   int BufferedFrames() const;
 
-  // Returns the effective delay in output frames at the given |playback rate|.
-  // Effectively this tells the caller, if new audio is enqueued via
-  // EnqueueBuffer(), how many frames must be read via FillBuffer() at the
-  // |playback_rate| before the new audio is read out. Note that this is
-  // approximate, since due to WSOLA the audio output doesn't always directly
-  // correspond to the audio input (some samples may be duplicated or skipped).
-  double DelayInFrames(double playback_rate) const;
-
   // Returns the timestamp of the first AudioBuffer in `audio_buffer_` if any
   // buffers exist.
   std::optional<base::TimeDelta> FrontTimestamp() const;
 
   // Returns the samples per second for this audio stream.
   int samples_per_second() const { return samples_per_second_; }
-
-  std::vector<bool> channel_mask_for_testing() { return channel_mask_; }
-
-  FillBufferMode last_mode_for_testing() { return last_mode_; }
 
   // WSOLA is a non-linear operation, so in order for AudioClock to be correct
   // we need to expose the actual rate of input frames consumed. This is updated

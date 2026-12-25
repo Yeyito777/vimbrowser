@@ -89,10 +89,6 @@ class MODULES_EXPORT ImageCapture final
 
   void Trace(Visitor*) const override;
 
-  void SetCapabilitiesForTesting(MediaTrackCapabilities* capabilities) {
-    capabilities_ = capabilities;
-  }
-
  private:
   using PromiseResolverFunction =
       base::OnceCallback<void(ScriptPromiseResolverBase*)>;

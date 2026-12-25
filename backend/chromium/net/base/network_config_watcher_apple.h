@@ -56,8 +56,6 @@ class NET_EXPORT_PRIVATE NetworkConfigWatcherApple {
   NetworkConfigWatcherApple& operator=(const NetworkConfigWatcherApple&) = delete;
   ~NetworkConfigWatcherApple();
 
-  base::Thread* GetNotifierThreadForTest();
-
  private:
   // The thread used to listen for notifications.  This relays the notification
   // to the registered observers without posting back to the thread the object

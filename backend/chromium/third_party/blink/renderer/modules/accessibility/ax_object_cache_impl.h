@@ -766,11 +766,6 @@ class MODULES_EXPORT AXObjectCacheImpl : public AXObjectCacheBase {
     return active_event_intents_;
   }
 
-#if AX_FAIL_FAST_BUILD()
-  const HashMap<AXID, TreeUpdateReason>& GetNodesRequiringCacheUpdate() const {
-    return nodes_requiring_cache_update_;
-  }
-#endif
 
  private:
   struct AXDirtyObject : public GarbageCollected<AXDirtyObject> {

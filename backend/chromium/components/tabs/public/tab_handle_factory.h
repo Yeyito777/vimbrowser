@@ -29,14 +29,9 @@ class SessionMappedTabHandleFactory final
  public:
   static SessionMappedTabHandleFactory& GetInstance();
 
-  int32_t GetHandleForSessionId(int32_t session_id) const;
-  std::optional<int32_t> GetSessionIdForHandle(int32_t handle) const;
-
   void SetSessionIdForHandle(base::PassKey<SupportsTabHandles>,
                              int32_t handle,
                              int32_t session_id);
-  // Clears all mappings associated with the handle.
-  void ClearHandleMappings(base::PassKey<SupportsTabHandles>, int32_t handle);
 
  private:
   friend class ::base::NoDestructor<SessionMappedTabHandleFactory>;
@@ -59,11 +54,6 @@ class SupportsTabHandles
 
  protected:
   void SetSessionId(int32_t sesion_id);
-
-  // Resets the mapped session IDs.
-  // This is necessary as long as a tab may have multiple web contents
-  // throughout its lifetime.
-  void ClearSessionId();
 };
 
 }  // namespace tabs

@@ -55,10 +55,6 @@ class CORE_EXPORT TextFragmentSelectorGenerator final
   // tasks.
   void Reset();
 
-  void SetCallbackForTesting(GenerateCallback callback) {
-    pending_generate_selector_callback_ = std::move(callback);
-  }
-
   void Trace(Visitor*) const;
 
   LocalFrame* GetFrame() { return frame_.Get(); }

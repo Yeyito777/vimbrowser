@@ -13,28 +13,21 @@ namespace device {
 
 // Enables the Passkey Unlock Manager.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kPasskeyUnlockManager);
 
 // Allows the passkey unlock error UI to be shown.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kPasskeyUnlockErrorUi);
 
 enum class PasskeyUnlockErrorUiExperimentArm {
   kUnlock,
   kGet,
   kVerify,
 };
-COMPONENT_EXPORT(FIDO_PUBLIC)
-extern const base::FeatureParam<PasskeyUnlockErrorUiExperimentArm>
-    kPasskeyUnlockErrorUiExperimentArm;
 
 
 // Support the caBLE extension in assertion requests from any origin.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthCableExtensionAnywhere);
 
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnActorCheck);
 
 // These five feature flags control whether iCloud Keychain is the default
 // mechanism for platform credential creation in different situations.
@@ -44,20 +37,14 @@ BASE_DECLARE_FEATURE(kWebAuthnActorCheck);
 // (what's needed), but the closest approximation that we can detect.
 
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnICloudKeychainForGoogle);
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnICloudKeychainForActiveWithDrive);
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnICloudKeychainForActiveWithoutDrive);
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnICloudKeychainForInactiveWithDrive);
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnICloudKeychainForInactiveWithoutDrive);
 
 // Use insecure software unexportable keys to authenticate to the enclave.
 // For development purposes only.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnUseInsecureSoftwareUnexportableKeys);
 
 // Send enclave requests with 5 seconds delay. For development purposes only.
 COMPONENT_EXPORT(FIDO_PUBLIC)
@@ -65,18 +52,15 @@ BASE_DECLARE_FEATURE(kWebAuthnEnclaveAuthenticatorDelay);
 
 // Enable non-autofill sign-in UI for conditional mediation.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnAmbientSignin);
 
 // Enables publishing prelinking information on Android.
 
 // Enables the WebAuthn Signal API for Windows Hello.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnHelloSignal);
 
 // When enabled, skips configuring hybrid when Windows can do hybrid. Hybrid may
 // still be delegated to Windows regardless of this flag.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnSkipHybridConfigIfSystemSupported);
 
 // Enables linking of hybrid devices to Chrome, both pre-linking (i.e. through
 // Sync) and through hybrid for digital credentials requests.
@@ -90,7 +74,6 @@ BASE_DECLARE_FEATURE(kWebAuthnEnclaveAttestation);
 // Enables hiding passkeys instead of hard deleting them when reported as
 // obsolete by the signal API.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnSignalApiHidePasskeys);
 
 // Enables rate limiting of immediate requests based on eTLD+1.
 COMPONENT_EXPORT(FIDO_PUBLIC)
@@ -118,23 +101,19 @@ BASE_DECLARE_FEATURE_PARAM(int, kWebAuthnImmediateMediationTimeoutMilliseconds);
 
 // Enables autoselecting the single mechanism in immediate mediation requests.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnImmediateGetAutoselect);
 
 // Sends a PIN generation number to the enclave on a PIN wrapping request.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnSendPinGeneration);
 
 // Enables the Authenticator interface to support
 // 'navigator.credentials.get({password: true, mediation: "immediate"})'
 // requests.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kAuthenticatorPasswordsOnlyImmediateRequests);
 
 // Controls setting the `create_new_vault` flag when refreshing a PIN. When
 // enabled, the enclave will produce new Vault parameters to create a new Vault
 // instead of replacing it.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnNewRefreshFlow);
 
 // Enables to save keys from out of context ("opportunistic") retrieval.
 COMPONENT_EXPORT(FIDO_PUBLIC)
@@ -151,11 +130,9 @@ BASE_DECLARE_FEATURE_PARAM(
 // Enable support for WebAuthn hints through the Windows WebAuthn API.
 // https://w3c.github.io/webauthn/#enum-hints.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthenticationWindowsHints);
 
 // Enables the logic of refreshing the state of GPM Enclave Controller.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnEnableRefreshingStateOfGpmEnclaveController);
 
 // Support CTAP2.2 hmac-secret-mc extension in make credential request.
 COMPONENT_EXPORT(FIDO_PUBLIC)
@@ -163,13 +140,10 @@ BASE_DECLARE_FEATURE(kWebAuthnHmacSecretMcExtension);
 
 // Enables support for FedCM requests through the Authenticator interface.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kFedCmInAuthenticator);
 
 // Prompt the user to set a new PIN when user verification is required to
 // fulfill a GPM passkey operation but no system UV or GPM PIN is available.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_DECLARE_FEATURE(kWebAuthnCreatePinWhenSystemUvDisabled);
-
 
 }  // namespace device
 

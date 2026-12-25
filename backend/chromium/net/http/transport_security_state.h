@@ -308,10 +308,6 @@ class NET_EXPORT TransportSecurityState {
     ct_emergency_disable_ = emergency_disable;
   }
 
-  bool is_ct_emergency_disabled_for_testing() const {
-    return ct_emergency_disable_;
-  }
-
   // |pinsets| should include all known pinsets, |host_pins| the information
   // related to each hostname's pin, and |update_time| the time at which this
   // list was known to be up to date.
@@ -406,19 +402,6 @@ class NET_EXPORT TransportSecurityState {
   void AssertCalledOnValidThread() const {
     DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   }
-
-  // For unit tests only.
-  void EnableStaticPinsForTesting() { enable_static_pins_ = true; }
-  bool has_dynamic_pkp_state() const { return !enabled_pkp_hosts_.empty(); }
-
-  // Sets whether pinning list timestamp freshness should be ignored for
-  // testing.
-  void SetPinningListAlwaysTimelyForTesting(bool always_timely) {
-    pins_list_always_timely_for_testing_ = always_timely;
-  }
-
-  // The number of cached STSState entries.
-  size_t num_sts_entries() const;
 
 #if BUILDFLAG(INCLUDE_TRANSPORT_SECURITY_STATE_PRELOAD_LIST)
   static base::Time GetBuiltInPinsListTimestamp();

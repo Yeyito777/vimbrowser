@@ -194,27 +194,6 @@ class PageSpecificContentSettings
     return media_stream_access_origin_;
   }
 
-  bool camera_was_just_granted_on_site_level() {
-    return camera_was_just_granted_on_site_level_;
-  }
-
-  bool mic_was_just_granted_on_site_level() {
-    return mic_was_just_granted_on_site_level_;
-  }
-
-  bool geolocation_was_just_granted_on_site_level() {
-    return geolocation_was_just_granted_on_site_level_;
-  }
-
-  // Called when notifications permission was auto-denied because the system
-  // level permission for a PWA was previously denied. This is currently only
-  // possible/used on macOS.
-  void SetNotificationsWasDeniedBecauseOfSystemPermission();
-
-  bool notifications_was_denied_because_of_system_permission() {
-    return notifications_was_denied_because_of_system_permission_;
-  }
-
   // Returns the state of the camera and microphone usage.
   // The return value always includes all active media capture devices, on top
   // of the devices from the last request.
@@ -256,25 +235,6 @@ class PageSpecificContentSettings
   // is true, then it will try to update activity indicators in the location
   // bar.
   void ResetMediaBlockedState(ContentSettingsType type, bool update_indicators);
-
-  void set_media_stream_access_origin_for_testing(const GURL& url) {
-    media_stream_access_origin_ = url;
-  }
-
-  void set_last_used_time_for_testing(ContentSettingsType type,
-                                      base::Time time) {
-    last_used_time_[type] = time;
-  }
-
-  std::map<ContentSettingsType, base::OneShotTimer>&
-  get_media_blocked_indicator_timer_for_testing() {
-    return media_blocked_indicator_timer_;
-  }
-
-  std::map<ContentSettingsType, base::OneShotTimer>&
-  get_indicators_hiding_delay_timer_for_testing() {
-    return indicators_hiding_delay_timer_;
-  }
 
  private:
   friend class content::PageUserData<PageSpecificContentSettings>;

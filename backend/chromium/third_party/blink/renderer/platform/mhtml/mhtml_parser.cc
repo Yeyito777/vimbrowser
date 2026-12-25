@@ -123,7 +123,6 @@ class MIMEHeader final : public GarbageCollected<MIMEHeader> {
   base::Time Date() const { return date_; }
 
   // Multi-part type and boundaries are only valid for multipart MIME headers.
-  String MultiPartType() const { return multipart_type_; }
   String EndOfPartBoundary() const { return end_of_part_boundary_; }
   String EndOfDocumentBoundary() const { return end_of_document_boundary_; }
 

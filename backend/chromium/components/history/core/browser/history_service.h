@@ -311,14 +311,6 @@ class HistoryService : public KeyedService {
 
   base::WeakPtr<HistoryService> AsWeakPtr();
 
-  // Override `backend_task_runner_` for testing; needs to be called before
-  // Init.
-  void set_backend_task_runner_for_testing(
-      scoped_refptr<base::SequencedTaskRunner> task_runner) {
-    DCHECK(!backend_task_runner_);
-    backend_task_runner_ = std::move(task_runner);
-  }
-
  protected:
   // These are not currently used, hopefully we can do something in the future
   // to ensure that the most important things happen first.

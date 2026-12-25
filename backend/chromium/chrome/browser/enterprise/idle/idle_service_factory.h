@@ -11,27 +11,6 @@
 
 namespace enterprise_idle {
 
-class IdleServiceFactory : public ProfileKeyedServiceFactory {
- public:
-  static IdleService* GetForBrowserContext(content::BrowserContext* context);
-  static IdleServiceFactory* GetInstance();
-
- private:
-  friend base::NoDestructor<IdleServiceFactory>;
-
-  IdleServiceFactory();
-  ~IdleServiceFactory() override = default;
-
-  // BrowserContextKeyedServiceFactory:
-  std::unique_ptr<KeyedService> BuildServiceInstanceForBrowserContext(
-      content::BrowserContext* context) const override;
-
-  void RegisterProfilePrefs(
-      user_prefs::PrefRegistrySyncable* registry) override;
-
-  bool ServiceIsCreatedWithBrowserContext() const override;
-};
-
 }  // namespace enterprise_idle
 
 #endif  // CHROME_BROWSER_ENTERPRISE_IDLE_IDLE_SERVICE_FACTORY_H_

@@ -86,9 +86,6 @@ class NET_EXPORT ParsedCookie {
   std::pair<CookieSameSite, CookieSameSiteString> SameSite() const;
   CookiePriority Priority() const;
   bool IsPartitioned() const { return partitioned_index_ != 0; }
-  // Returns the number of attributes, for example, returning 2 for:
-  //   "BLAH=hah; path=/; domain=.google.com"
-  size_t NumberOfAttributes() const { return pairs_.size() - 1; }
 
   // These functions set the respective properties of the cookie. If the
   // parameters are empty, the respective properties are cleared.

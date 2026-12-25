@@ -241,11 +241,6 @@ bool PlatformSensor::UpdateSensorInternal(const ConfigMap& configurations) {
   }
 }
 
-bool PlatformSensor::IsActiveForTesting() const {
-  base::AutoLock auto_lock(lock_);
-  return is_active_;
-}
-
 void PlatformSensor::PostTaskToMainSequence(const base::Location& location,
                                             base::OnceClosure task) {
   main_task_runner()->PostTask(location, std::move(task));

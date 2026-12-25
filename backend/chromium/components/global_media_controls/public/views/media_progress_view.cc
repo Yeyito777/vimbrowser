@@ -616,10 +616,6 @@ bool MediaProgressView::IsValidSeekPosition(int x, int y) {
          (y <= (GetContentsBounds().height() + height) / 2);
 }
 
-bool MediaProgressView::is_paused_for_testing() const {
-  return is_paused_;
-}
-
 BEGIN_METADATA(MediaProgressView)
 END_METADATA
 

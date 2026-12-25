@@ -27,7 +27,6 @@ class MEDIA_EXPORT Rendition {
   struct CtorArgs;
 
   explicit Rendition(base::PassKey<RenditionGroup>, CtorArgs args);
-  static Rendition CreateRenditionForTesting(CtorArgs args);
 
   Rendition(const Rendition&) = delete;
   Rendition(Rendition&&);

@@ -242,14 +242,6 @@ class QUICHE_EXPORT QuicSpdyStream
     return invalid_request_details_;
   }
 
-  // Returns how long header decoding was delayed due to waiting for data to
-  // arrive on the QPACK encoder stream.
-  // Returns zero if header block could be decoded as soon as it was received.
-  // Returns `nullopt` if header block is not decoded yet.
-  std::optional<QuicTime::Delta> header_decoding_delay() const {
-    return header_decoding_delay_;
-  }
-
   const std::vector<uint64_t>& decoded_frame_types() const {
     return decoder_.decoded_frame_types();
   }

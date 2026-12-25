@@ -745,16 +745,6 @@ void HlsManifestDemuxerEngine::SetEndOfStream(bool ended) {
   }
 }
 
-void HlsManifestDemuxerEngine::AddRenditionForTesting(
-    std::string role,
-    std::unique_ptr<HlsRendition> test_rendition) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(media_sequence_checker_);
-  bool is_seekable = test_rendition->GetDuration().has_value();
-  CHECK_EQ(is_seekable_.value_or(is_seekable), is_seekable);
-  is_seekable_ = is_seekable;
-  renditions_[role] = std::move(test_rendition);
-}
-
 void HlsManifestDemuxerEngine::OnMultivariantPlaylist(
     HlsDemuxerStatusCallback parse_complete_cb,
     scoped_refptr<hls::MultivariantPlaylist> playlist) {

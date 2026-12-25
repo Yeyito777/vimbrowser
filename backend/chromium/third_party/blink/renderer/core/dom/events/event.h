@@ -324,8 +324,6 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
  protected:
   virtual void ReceivedTarget();
 
-  void SetBubbles(bool bubble) { bubbles_ = bubble; }
-
   // Cancels the event, even if it isn't cancelable or its listener is passive.
   void SetDefaultPrevented() { default_prevented_ = true; }
 

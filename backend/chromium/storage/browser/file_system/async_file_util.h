@@ -79,12 +79,6 @@ class AsyncFileUtil {
   using GetMetadataField = FileSystemOperation::GetMetadataField;
   using GetMetadataFieldSet = FileSystemOperation::GetMetadataFieldSet;
 
-  // Creates an AsyncFileUtil instance which performs file operations on local
-  // file system. The created instance assumes FileSystemURL::path() has the
-  // target platform path.
-  COMPONENT_EXPORT(STORAGE_BROWSER)
-  static AsyncFileUtil* CreateForLocalFileSystem();
-
   AsyncFileUtil() = default;
   AsyncFileUtil(const AsyncFileUtil&) = delete;
   AsyncFileUtil& operator=(const AsyncFileUtil&) = delete;

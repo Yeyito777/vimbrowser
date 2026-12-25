@@ -92,9 +92,6 @@ class WEB_MODAL_EXPORT WebContentsModalDialogManager
     TestApi& operator=(const TestApi&) = delete;
 
     void CloseAllDialogs() { manager_->CloseAllDialogs(); }
-    void WebContentsVisibilityChanged(content::Visibility visibility) {
-      manager_->OnVisibilityChanged(visibility);
-    }
 
    private:
     raw_ptr<WebContentsModalDialogManager> manager_;

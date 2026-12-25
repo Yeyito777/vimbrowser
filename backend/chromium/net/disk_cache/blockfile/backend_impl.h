@@ -181,11 +181,6 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
   // Tracks the release of |size| bytes by an entry buffer.
   void BufferDeleted(int size);
 
-  // Only intended for testing the two previous methods.
-  int GetTotalBuffersSize() const {
-    return buffer_bytes_;
-  }
-
   // Returns true if this instance seems to be under heavy load.
   bool IsLoaded();
 

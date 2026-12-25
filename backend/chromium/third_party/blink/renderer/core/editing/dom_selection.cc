@@ -58,10 +58,6 @@ DOMSelection::DOMSelection(const TreeScope* tree_scope)
     : ExecutionContextClient(tree_scope->RootNode().GetExecutionContext()),
       tree_scope_(tree_scope) {}
 
-void DOMSelection::ClearTreeScope() {
-  tree_scope_ = nullptr;
-}
-
 FrameSelection& DOMSelection::Selection() const {
   DCHECK(DomWindow());
   return DomWindow()->GetFrame()->Selection();

@@ -45,10 +45,6 @@ enum class ServiceError : uint8_t {
 //     /tools/metrics/histograms/metadata/net/enums.xml:UnexportableKeyServiceResult
 // )
 
-// Fake `ServiceError` value that can be used for metrics to signify that no
-// error has occurred.
-constexpr ServiceError kNoServiceErrorForMetrics = static_cast<ServiceError>(0);
-
 // Return value for methods which perform unexportable keys operations that may
 // fail. Either contains a `ServiceError` or a result value of arbitrary type.
 template <class Result>

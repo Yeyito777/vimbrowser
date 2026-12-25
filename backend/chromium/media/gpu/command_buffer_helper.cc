@@ -67,12 +67,6 @@ class CommandBufferHelperImpl
     }
     return stub_->channel()->shared_image_stub();
   }
-  gpu::MemoryTracker* shared_image_stub_memory_tracker() const {
-    if (!stub_) {
-      return nullptr;
-    }
-    return stub_->channel()->shared_image_stub()->memory_tracker();
-  }
 
   gpu::SharedImageStub* GetSharedImageStub() override {
     return shared_image_stub();

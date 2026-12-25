@@ -93,13 +93,6 @@ class QUICHE_EXPORT QuicPacketNumber {
   uint64_t packet_number_;
 };
 
-class QUICHE_EXPORT QuicPacketNumberHash {
- public:
-  uint64_t operator()(QuicPacketNumber packet_number) const noexcept {
-    return packet_number.Hash();
-  }
-};
-
 inline bool operator==(QuicPacketNumber lhs, QuicPacketNumber rhs) {
   QUICHE_DCHECK(lhs.IsInitialized() && rhs.IsInitialized())
       << lhs << " vs. " << rhs;

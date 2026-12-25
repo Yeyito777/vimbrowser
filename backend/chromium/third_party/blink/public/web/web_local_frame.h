@@ -101,7 +101,6 @@ class WebView;
 struct FramePolicy;
 struct WebAssociatedURLLoaderOptions;
 struct WebConsoleMessage;
-struct WebIsolatedWorldInfo;
 struct WebPolicyContainer;
 struct WebScriptSource;
 

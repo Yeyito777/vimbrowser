@@ -7,11 +7,6 @@
 
 namespace shared_highlighting {
 
-// Used to indicate whether link generation complited successfully.
-// Java counterpart will be auto-generated for this enum.
-// GENERATED_JAVA_ENUM_PACKAGE: org.chromium.chrome.browser.share.link_to_text
-enum class LinkGenerationStatus { kSuccess = 0, kFailure = 1 };
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 // The type of errors that can happen during link generation.

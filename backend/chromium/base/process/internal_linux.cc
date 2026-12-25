@@ -78,31 +78,6 @@ std::optional<StringViewPairs> ReadProcFileToTrimmedStringPairs(
   return key_value_pairs;
 }
 
-bool ReadProcStatusAndGetFieldAsUint64(pid_t pid,
-                                       std::string_view field,
-                                       uint64_t* result) {
-  std::string buffer;
-  std::optional<StringViewPairs> pairs =
-      ReadProcFileToTrimmedStringPairs(pid, "status", &buffer);
-  if (!pairs) {
-    return false;
-  }
-
-  for (const auto& [key, value_str] : *pairs) {
-    if (key != field) {
-      continue;
-    }
-
-    uint64_t value;
-    if (!StringToUint64(value_str, &value)) {
-      return false;
-    }
-    *result = value;
-    return true;
-  }
-  return false;
-}
-
 bool ReadProcStats(pid_t pid, std::string* buffer) {
   FilePath stat_file = internal::GetProcPidDir(pid).Append(kStatFile);
   return ReadProcFile(stat_file, buffer);
@@ -161,13 +136,6 @@ std::optional<int64_t> GetProcStatsFieldAsOptionalInt64(
   return std::nullopt;
 }
 
-size_t GetProcStatsFieldAsSizeT(base::span<std::string_view> proc_stats,
-                                ProcStatsFields field_num) {
-  DCHECK_GE(field_num, VM_PPID);
-  size_t value;
-  return StringToSizeT(proc_stats.at(field_num), &value) ? value : 0;
-}
-
 int64_t ReadStatFileAndGetFieldAsInt64(const FilePath& stat_file,
                                        ProcStatsFields field_num) {
   std::string stats_data;
@@ -189,18 +157,6 @@ int64_t ReadProcStatsAndGetFieldAsInt64(pid_t pid, ProcStatsFields field_num) {
 int64_t ReadProcSelfStatsAndGetFieldAsInt64(ProcStatsFields field_num) {
   FilePath stat_file = FilePath(kProcDir).Append("self").Append(kStatFile);
   return ReadStatFileAndGetFieldAsInt64(stat_file, field_num);
-}
-
-size_t ReadProcStatsAndGetFieldAsSizeT(pid_t pid, ProcStatsFields field_num) {
-  std::string stats_data;
-  if (!ReadProcStats(pid, &stats_data)) {
-    return 0;
-  }
-  std::vector<std::string_view> proc_stats;
-  if (!ParseProcStats(stats_data, &proc_stats)) {
-    return 0;
-  }
-  return GetProcStatsFieldAsSizeT(proc_stats, field_num);
 }
 
 Time GetBootTime() {

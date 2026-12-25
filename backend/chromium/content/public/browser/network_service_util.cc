@@ -17,8 +17,4 @@ bool IsInProcessNetworkService() {
   return IsInProcessNetworkServiceImpl();
 }
 
-void ForceInProcessNetworkService() {
-  ForceInProcessNetworkServiceImpl();
-}
-
 }  // namespace content

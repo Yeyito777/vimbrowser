@@ -77,8 +77,6 @@ class MediaSessionImpl : public MediaSession,
 
   ~MediaSessionImpl() override;
 
-  void NotifyMediaSessionMetadataChange();
-
   // Adds the given player to the current media session. Returns whether the
   // player was successfully added. If it returns false, AddPlayer() should be
   // called again later.
@@ -89,10 +87,6 @@ class MediaSessionImpl : public MediaSession,
   // focus if that was the last player in the session.
   CONTENT_EXPORT void RemovePlayer(MediaSessionPlayerObserver* observer,
                                    int player_id);
-
-  // Removes all the players associated with |observer|. Abandons audio focus if
-  // these were the last players in the session.
-  CONTENT_EXPORT void RemovePlayers(MediaSessionPlayerObserver* observer);
 
   // Called when a player is paused in the content.
   // If the paused player is the last player, we suspend the MediaSession.

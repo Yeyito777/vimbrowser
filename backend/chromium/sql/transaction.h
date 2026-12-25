@@ -82,12 +82,6 @@ class COMPONENT_EXPORT(SQL) Transaction {
   // Rollback().
   bool Commit();
 
-  // True if Begin() succeeded, and neither Commit() nor Rollback() were called.
-  bool IsActiveForTesting() const {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return is_active_;
-  }
-
  private:
   SEQUENCE_CHECKER(sequence_checker_);
 

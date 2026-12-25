@@ -9,34 +9,10 @@
 
 namespace switches {
 
-// Shows additional automatic click features that haven't launched yet.
-const char kEnableExperimentalAccessibilityAutoclick[] =
-    "enable-experimental-accessibility-autoclick";
-
 // Enables support for visually debugging the accessibility labels
 // feature, which provides images descriptions for screen reader users.
 const char kEnableExperimentalAccessibilityLabelsDebugging[] =
     "enable-experimental-accessibility-labels-debugging";
-
-// Switches accessibility extensions to use extensions manifest v3 while the
-// migration is still in progress.
-const char kEnableExperimentalAccessibilityManifestV3[] =
-    "enable-experimental-accessibility-manifest-v3";
-
-// Enables in progress Switch Access features for text input.
-const char kEnableExperimentalAccessibilitySwitchAccessText[] =
-    "enable-experimental-accessibility-switch-access-text";
-
-// Enables debug feature for drawing rectangle around magnified region, without
-// zooming in.
-const char kEnableMagnifierDebugDrawRect[] = "enable-magnifier-debug-draw-rect";
-
-// Enables the switchover to the newer NSAccessibility property-based API.
-const char kEnableMacAccessibilityAPIMigration[] =
-    "enable-mac-accessibility-api-migration";
-
-const char kGenerateAccessibilityTestExpectations[] =
-    "generate-accessibility-test-expectations";
 
 // Turns off the accessibility in the renderer.
 const char kDisableRendererAccessibility[] = "disable-renderer-accessibility";

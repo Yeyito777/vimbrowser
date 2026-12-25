@@ -258,12 +258,6 @@ ThreadPoolImpl::CreateSequencedTaskRunnerForResource(
   return task_runner;
 }
 
-// static
-void ThreadPoolImpl::SetSynchronousThreadStartForTesting(bool enabled) {
-  DCHECK(!ThreadPoolInstance::Get());
-  g_synchronous_thread_start_for_testing = enabled;
-}
-
 size_t ThreadPoolImpl::GetMaxConcurrentForegroundTasks() const {
   return foreground_thread_group_->GetMaxConcurrentNonBlockedTasksDeprecated();
 }

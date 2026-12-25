@@ -50,10 +50,6 @@ template <typename CharacterType>
 const char* AtomicCanonicalTextEncodingName(const CharacterType*, size_t);
 bool NoExtendedTextEncodingNameUsed();
 
-// Exposed for testing (via window.internals) that the set of supported
-// encodings exactly matches what is specified.
-WTF_EXPORT Vector<String> TextEncodingAliasesForTesting();
-
 #ifndef NDEBUG
 void DumpTextEncodingNameMap();
 #endif

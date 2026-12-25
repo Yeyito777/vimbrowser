@@ -96,7 +96,3 @@ void StorageAccessAPIServiceImpl::OnPeriodicTimerFired() {
   updated_grants_.Clear();
 }
 
-bool StorageAccessAPIServiceImpl::IsTimerRunningForTesting() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return periodic_timer_.IsRunning();
-}

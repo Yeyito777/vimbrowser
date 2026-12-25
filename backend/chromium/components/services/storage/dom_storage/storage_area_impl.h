@@ -193,10 +193,6 @@ class StorageAreaImpl : public blink::mojom::StorageArea,
 
   void OnCommitComplete(DbStatus status);
 
-  void SetOnLoadCallbackForTesting(base::OnceClosure callback) {
-    on_load_callback_for_testing_ = std::move(callback);
-  }
-
  private:
   FRIEND_TEST_ALL_PREFIXES(StorageAreaImplTest, GetAllAfterSetCacheMode);
   FRIEND_TEST_ALL_PREFIXES(StorageAreaImplTest,

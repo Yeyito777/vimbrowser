@@ -251,11 +251,6 @@ class ProfileManager : public Profile::Delegate {
   // RegisterProfile.
   ProfileInfo* GetProfileInfoByPath(const base::FilePath& path) const;
 
-  // Returns a registered profile. In contrast to GetProfileByPath(), this will
-  // also return a profile that is not fully initialized yet, so this method
-  // should be used carefully.
-  Profile* GetProfileByPathInternal(const base::FilePath& path) const;
-
   // Apply settings for profiles created by the system rather than users: The
   // (desktop) Guest User profile and (desktop) System Profile.
   void SetNonPersonalProfilePrefs(Profile* profile);

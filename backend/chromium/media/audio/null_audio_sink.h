@@ -43,12 +43,6 @@ class MEDIA_EXPORT NullAudioSink : public SwitchableAudioRendererSink {
   void SwitchOutputDevice(const std::string& device_id,
                           OutputDeviceStatusCB callback) override;
 
-  // Enables audio frame hashing.  Must be called prior to Initialize().
-  void StartAudioHashForTesting();
-
-  // Returns the hash of all audio frames seen since construction.
-  const AudioHash& GetAudioHashForTesting() const;
-
  private:
   ~NullAudioSink() override;
 

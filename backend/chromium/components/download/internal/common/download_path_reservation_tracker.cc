@@ -460,12 +460,6 @@ void DownloadPathReservationTracker::GetReservedPath(
 }
 
 // static
-bool DownloadPathReservationTracker::IsPathInUseForTesting(
-    const base::FilePath& path) {
-  return IsPathInUse(path);
-}
-
-// static
 scoped_refptr<base::SequencedTaskRunner>
 DownloadPathReservationTracker::GetTaskRunner() {
   return g_sequenced_task_runner.Get();

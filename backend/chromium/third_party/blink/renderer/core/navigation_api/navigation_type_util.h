@@ -49,23 +49,6 @@ constexpr WebFrameLoadType ToWebFrameLoadType(V8NavigationType::Enum type) {
   NOTREACHED();
 }
 
-// Returns the mojom enum value for the given web-exposed enum value. The
-// conversion is 1:1.
-constexpr mojom::blink::NavigationTypeForNavigationApi
-ToNavigationTypeForNavigationApi(V8NavigationType::Enum type) {
-  switch (type) {
-    case V8NavigationType::Enum::kPush:
-      return mojom::blink::NavigationTypeForNavigationApi::kPush;
-    case V8NavigationType::Enum::kTraverse:
-      return mojom::blink::NavigationTypeForNavigationApi::kTraverse;
-    case V8NavigationType::Enum::kReload:
-      return mojom::blink::NavigationTypeForNavigationApi::kReload;
-    case V8NavigationType::Enum::kReplace:
-      return mojom::blink::NavigationTypeForNavigationApi::kReplace;
-  }
-  NOTREACHED();
-}
-
 // Returns the web-exposed navigation type for the given mojom enum value. The
 // conversion is 1:1.
 constexpr V8NavigationType::Enum ToV8NavigationType(

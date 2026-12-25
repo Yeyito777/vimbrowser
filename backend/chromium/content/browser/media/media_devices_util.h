@@ -19,8 +19,6 @@
 
 namespace content {
 
-using DeviceIdCallback = base::OnceCallback<void(const std::string&)>;
-
 class CONTENT_EXPORT MediaDeviceSaltAndOrigin {
  public:
   MediaDeviceSaltAndOrigin(std::string device_id_salt,
@@ -43,12 +41,7 @@ class CONTENT_EXPORT MediaDeviceSaltAndOrigin {
   const url::Origin& origin() const { return origin_; }
   bool is_background() const { return is_background_; }
 
-  void set_device_id_salt(std::string salt) {
-    device_id_salt_ = std::move(salt);
-  }
-  void set_group_id_salt(std::string salt) { group_id_salt_ = std::move(salt); }
   void set_origin(url::Origin origin) { origin_ = std::move(origin); }
-  void set_is_background(bool is_background) { is_background_ = is_background; }
 
  private:
   std::string device_id_salt_;

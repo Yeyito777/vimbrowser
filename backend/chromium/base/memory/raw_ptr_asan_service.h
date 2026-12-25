@@ -117,15 +117,7 @@ class BASE_EXPORT RawPtrAsanService {
   bool IsEnabled() const { return mode_ == Mode::kEnabled; }
 
 #if PA_BUILDFLAG(USE_ASAN_BACKUP_REF_PTR_V2)
-  NO_SANITIZE("address")
-  ALWAYS_INLINE bool is_data_race_check_enabled() const {
-    return is_data_race_check_enabled_;
-  }
 
-  NO_SANITIZE("address")
-  ALWAYS_INLINE bool is_free_after_quarantined_check_enabled() const {
-    return is_free_after_quarantined_check_enabled_;
-  }
 #else
   NO_SANITIZE("address")
   ALWAYS_INLINE bool is_dereference_check_enabled() const {
@@ -198,7 +190,6 @@ class BASE_EXPORT RawPtrAsanService {
   static void ExitCallback(void*);
 
   bool CheckFaultAddress(uintptr_t fault_address = 0u, bool print_event = true);
-  void ClearLogForTesting();  // IN-TEST
 
   void LogEvent(internal::RawPtrAsanEvent::Type event_type,
                 uintptr_t event_address,

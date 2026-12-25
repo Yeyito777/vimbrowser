@@ -72,7 +72,6 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
 
  protected:
   class BeginFrameObserver;
-  class BeginFrameRequestObserverImpl;
 
   bool OnBeginFrame(const BeginFrameArgs& args);
   void OnBeginFrameContinuation(const BeginFrameArgs& args);

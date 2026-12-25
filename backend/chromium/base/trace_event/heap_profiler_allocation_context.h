@@ -76,12 +76,6 @@ struct BASE_EXPORT AllocationContext {
   const char* type_name;
 };
 
-// Struct to store the size and count of the allocations.
-struct AllocationMetrics {
-  size_t size;
-  size_t count;
-};
-
 }  // namespace base::trace_event
 
 namespace std {

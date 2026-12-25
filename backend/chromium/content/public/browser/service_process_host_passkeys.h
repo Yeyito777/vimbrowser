@@ -9,33 +9,10 @@
 #include "base/types/pass_key.h"
 
 namespace screen_ai {
-class ScreenAIServiceHandlerBase;
 }  // namespace screen_ai
 
 namespace content {
 class VideoCaptureServiceLauncher;
-
-class ServiceProcessHostPreloadLibraries {
- public:
-  using PassKey = base::PassKey<ServiceProcessHostPreloadLibraries>;
-
- private:
-  static PassKey GetPassKey() { return PassKey(); }
-
-  // Service launchers using `ServiceProcessHost::Options::WithPreloadLibraries`
-  // should be added here and must be reviewed by the security team.
-  friend class screen_ai::ScreenAIServiceHandlerBase;
-
-  // Tests.
-  FRIEND_TEST_ALL_PREFIXES(ServiceProcessHostBrowserTest,
-                           PreloadLibraryPreloaded);
-  FRIEND_TEST_ALL_PREFIXES(ServiceProcessHostBrowserTest,
-                           PreloadLibraryMultiple);
-  FRIEND_TEST_ALL_PREFIXES(ServiceProcessHostBrowserTest,
-                           PreloadLibraryModName);
-  FRIEND_TEST_ALL_PREFIXES(ServiceProcessHostBrowserTest,
-                           PreloadLibraryBadPath);
-};
 
 class ServiceProcessHostGpuClient {
  public:

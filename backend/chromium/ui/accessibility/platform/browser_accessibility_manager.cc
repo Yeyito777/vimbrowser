@@ -317,11 +317,6 @@ bool BrowserAccessibilityManager::UseRootScrollOffsetsWhenComputingBounds() {
   return use_root_scroll_offsets_when_computing_bounds_;
 }
 
-void BrowserAccessibilityManager ::
-    SetUseRootScrollOffsetsWhenComputingBoundsForTesting(bool use) {
-  use_root_scroll_offsets_when_computing_bounds_ = use;
-}
-
 bool BrowserAccessibilityManager::OnAccessibilityEvents(
     AXUpdatesAndEvents& details) {
   TRACE_EVENT0(

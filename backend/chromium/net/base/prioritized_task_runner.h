@@ -48,7 +48,6 @@ void ReplyAdapter(base::OnceCallback<void(ReplyArgType)> callback,
 class NET_EXPORT_PRIVATE PrioritizedTaskRunner
     : public base::RefCountedThreadSafe<PrioritizedTaskRunner> {
  public:
-  enum class ReplyRunnerType { kStandard, kPrioritized };
   explicit PrioritizedTaskRunner(const base::TaskTraits& task_traits);
   PrioritizedTaskRunner(const PrioritizedTaskRunner&) = delete;
   PrioritizedTaskRunner& operator=(const PrioritizedTaskRunner&) = delete;

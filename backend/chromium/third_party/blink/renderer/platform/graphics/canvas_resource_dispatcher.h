@@ -79,7 +79,6 @@ class PLATFORM_EXPORT CanvasResourceDispatcher
   ~CanvasResourceDispatcher() override;
   void SetNeedsBeginFrame(bool);
   void SetAnimationState(AnimationState animation_state);
-  bool NeedsBeginFrame() const { return needs_begin_frame_; }
   bool IsAnimationSuspended() const {
     return animation_state_ == AnimationState::kSuspended;
   }

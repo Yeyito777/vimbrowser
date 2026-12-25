@@ -150,10 +150,6 @@ enum class VaapiFunctions {
   kMaxValue = kOtherVAFunction,
 };
 
-void ReportVaapiErrorToUMA(const std::string& histogram_name,
-                           VaapiFunctions value) {
-}
-
 constexpr std::array<const char*,
                      static_cast<size_t>(VaapiFunctions::kMaxValue) + 1>
     kVaapiFunctionNames = {

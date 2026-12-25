@@ -75,10 +75,6 @@ void BudgetPool::DisableThrottling(base::LazyNow* lazy_now) {
   // regenerate extra time budget when they are disabled.
 }
 
-bool BudgetPool::IsThrottlingEnabled() const {
-  return is_enabled_;
-}
-
 void BudgetPool::Close() {
   DCHECK_EQ(0u, associated_throttlers_.size());
 }

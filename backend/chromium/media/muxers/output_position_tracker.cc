@@ -24,10 +24,4 @@ void OutputPositionTracker::WriteSpan(base::span<const uint8_t> data) {
   CHECK(base::CheckAdd(current_pos_, data.size()).AssignIfValid(&current_pos_));
 }
 
-uint32_t OutputPositionTracker::GetCurrentPos() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  return current_pos_;
-}
-
 }  // namespace media

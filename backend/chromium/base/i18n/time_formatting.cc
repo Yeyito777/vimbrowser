@@ -40,25 +40,6 @@ std::u16string TimeFormat(const icu::DateFormat& formatter, const Time& time) {
   return i18n::UnicodeStringToString16(date_string);
 }
 
-std::u16string TimeFormatWithoutAmPm(const icu::DateFormat* formatter,
-                                     const Time& time) {
-  DCHECK(formatter);
-  icu::UnicodeString time_string;
-
-  icu::FieldPosition ampm_field(icu::DateFormat::kAmPmField);
-  formatter->format(ToUDate(time), time_string, ampm_field);
-  int ampm_length = ampm_field.getEndIndex() - ampm_field.getBeginIndex();
-  if (ampm_length) {
-    int begin = ampm_field.getBeginIndex();
-    // Doesn't include any spacing before the field.
-    if (begin) {
-      begin--;
-    }
-    time_string.removeBetween(begin, ampm_field.getEndIndex());
-  }
-  return i18n::UnicodeStringToString16(time_string);
-}
-
 icu::SimpleDateFormat CreateSimpleDateFormatter(
     std::string_view pattern,
     bool generate_pattern = true,
@@ -83,20 +64,6 @@ icu::SimpleDateFormat CreateSimpleDateFormatter(
   DCHECK(U_SUCCESS(status));
 
   return formatter;
-}
-
-UMeasureFormatWidth DurationWidthToMeasureWidth(DurationFormatWidth width) {
-  switch (width) {
-    case DURATION_WIDTH_WIDE:
-      return UMEASFMT_WIDTH_WIDE;
-    case DURATION_WIDTH_SHORT:
-      return UMEASFMT_WIDTH_SHORT;
-    case DURATION_WIDTH_NARROW:
-      return UMEASFMT_WIDTH_NARROW;
-    case DURATION_WIDTH_NUMERIC:
-      return UMEASFMT_WIDTH_NUMERIC;
-  }
-  NOTREACHED();
 }
 
 const char* DateFormatToString(DateFormat format) {

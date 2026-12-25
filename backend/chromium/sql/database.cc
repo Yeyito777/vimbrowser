@@ -652,29 +652,6 @@ perfetto::NamedTrack Database::GetTracingNamedTrack() const {
                               perfetto::ThreadTrack::Current());
 }
 
-void Database::TrimMemory() {
-  TRACE_EVENT0("sql", "Database::TrimMemory");
-
-  if (!db_) {
-    return;
-  }
-
-  // Passing the result code through ToSqliteResultCode() to catch issues such
-  // as SQLITE_MISUSE.
-  std::ignore = ToSqliteResultCode(sqlite3_db_release_memory(db_));
-
-  // It is tempting to use sqlite3_release_memory() here as well. However, the
-  // API is documented to be a no-op unless SQLite is built with
-  // SQLITE_ENABLE_MEMORY_MANAGEMENT. We do not use this option, because it is
-  // incompatible with per-database page cache pools. Behind the scenes,
-  // SQLITE_ENABLE_MEMORY_MANAGEMENT causes SQLite to use a global page cache
-  // pool, and sqlite3_release_memory() releases unused pages from this global
-  // pool.
-#if defined(SQLITE_ENABLE_MEMORY_MANAGEMENT)
-#error "This method assumes SQLITE_ENABLE_MEMORY_MANAGEMENT is not defined"
-#endif  // defined(SQLITE_ENABLE_MEMORY_MANAGEMENT)
-}
-
 // Create an in-memory database with the existing database's page
 // size, then backup that database over the existing database.
 bool Database::RazeInternal() {
@@ -1158,46 +1135,6 @@ bool Database::ExecuteWithTimeout(base::cstring_view sql,
     // of the caller-provided error callback.
   }
   return sqlite_result_code == SqliteResultCode::kOk;
-}
-
-bool Database::ExecuteScriptForTesting(base::cstring_view sql_script) {
-  if (!db_) {
-    DCHECK(poisoned_) << "Illegal use of Database without a db";
-    return false;
-  }
-
-  std::optional<base::ScopedBlockingCall> scoped_blocking_call;
-  InitScopedBlockingCall(FROM_HERE, &scoped_blocking_call);
-
-  const char* sql = sql_script.c_str();
-  while (*sql) {
-    sqlite3_stmt* sqlite_statement;
-    auto sqlite_result_code = ToSqliteResultCode(sqlite3_prepare_v3(
-        db_, sql, /*nByte=*/-1, kPrepareFlags, &sqlite_statement, &sql));
-    if (sqlite_result_code != SqliteResultCode::kOk) {
-      return false;
-    }
-
-    if (!sqlite_statement) {
-      // Trailing comment or whitespace after the last semicolon.
-      return true;
-    }
-
-    // TODO(pwnall): Investigate restricting ExecuteScriptForTesting() to
-    //               statements that don't produce any result rows.
-    do {
-      sqlite_result_code = ToSqliteResultCode(sqlite3_step(sqlite_statement));
-    } while (sqlite_result_code == SqliteResultCode::kRow);
-
-    // sqlite3_finalize() returns SQLITE_OK if the most recent sqlite3_step()
-    // returned SQLITE_DONE or SQLITE_ROW, otherwise the error code.
-    sqlite_result_code = ToSqliteResultCode(sqlite3_finalize(sqlite_statement));
-    if (sqlite_result_code != SqliteResultCode::kOk) {
-      return false;
-    }
-  }
-
-  return true;
 }
 
 scoped_refptr<Database::StatementRef> Database::GetCachedStatement(

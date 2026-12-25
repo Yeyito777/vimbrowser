@@ -79,8 +79,6 @@ class SessionStorageMetadata {
     return namespace_storage_key_map_;
   }
 
-  int64_t NextMapId() const { return next_map_id_; }
-
  private:
   int64_t next_map_id_ = 0;
   NamespaceStorageKeyMap namespace_storage_key_map_;

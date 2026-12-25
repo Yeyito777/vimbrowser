@@ -2769,15 +2769,6 @@ ChildProcessSecurityPolicyImpl::DetermineOriginAgentClusterIsolation(
   return requested_isolation_state;
 }
 
-bool ChildProcessSecurityPolicyImpl::
-    HasOriginEverRequestedOriginAgentClusterValue(
-        BrowserContext* browser_context,
-        const url::Origin& origin) {
-  base::AutoLock origins_isolation_opt_in_lock(origins_isolation_opt_in_lock_);
-  return origin_isolation_opt_ins_and_outs_.contains(browser_context) &&
-         origin_isolation_opt_ins_and_outs_[browser_context].contains(origin);
-}
-
 OriginAgentClusterIsolationState*
 ChildProcessSecurityPolicyImpl::LookupOriginIsolationState(
     const BrowsingInstanceId& browsing_instance_id,

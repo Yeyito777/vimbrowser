@@ -72,41 +72,6 @@
 namespace base {
 namespace {
 
-#if BUILDFLAG(IS_MAC)
-// Helper for VerifyPathControlledByUser.
-bool VerifySpecificPathControlledByUser(const FilePath& path,
-                                        uid_t owner_uid,
-                                        const std::set<gid_t>& group_gids) {
-  stat_wrapper_t stat_info;
-  if (File::Lstat(path, &stat_info) != 0) {
-    DPLOG(ERROR) << "Failed to get information on path " << path.value();
-    return false;
-  }
-
-  if (S_ISLNK(stat_info.st_mode)) {
-    DLOG(ERROR) << "Path " << path.value() << " is a symbolic link.";
-    return false;
-  }
-
-  if (stat_info.st_uid != owner_uid) {
-    DLOG(ERROR) << "Path " << path.value() << " is owned by the wrong user.";
-    return false;
-  }
-
-  if ((stat_info.st_mode & S_IWGRP) && !group_gids.contains(stat_info.st_gid)) {
-    DLOG(ERROR) << "Path " << path.value()
-                << " is writable by an unprivileged group.";
-    return false;
-  }
-
-  if (stat_info.st_mode & S_IWOTH) {
-    DLOG(ERROR) << "Path " << path.value() << " is writable by any user.";
-    return false;
-  }
-
-  return true;
-}
-#endif
 
 base::FilePath GetTempTemplate(FilePath::StringViewType prefix, bool hidden) {
   return FormatTemporaryFileName(
@@ -1093,46 +1058,6 @@ bool SetCurrentDirectory(const FilePath& path) {
   return chdir(path.value().c_str()) == 0;
 }
 
-#if BUILDFLAG(IS_MAC)
-bool VerifyPathControlledByUser(const FilePath& base,
-                                const FilePath& path,
-                                uid_t owner_uid,
-                                const std::set<gid_t>& group_gids) {
-  if (base != path && !base.IsParent(path)) {
-    DLOG(ERROR) << "|base| must be a subdirectory of |path|.  base = \""
-                << base.value() << "\", path = \"" << path.value() << "\"";
-    return false;
-  }
-
-  std::vector<FilePath::StringType> base_components = base.GetComponents();
-  std::vector<FilePath::StringType> path_components = path.GetComponents();
-  std::vector<FilePath::StringType>::const_iterator ib, ip;
-  for (ib = base_components.begin(), ip = path_components.begin();
-       ib != base_components.end(); ++ib, ++ip) {
-    // |base| must be a subpath of |path|, so all components should match.
-    // If these CHECKs fail, look at the test that base is a parent of
-    // path at the top of this function.
-    CHECK(ip != path_components.end());
-    DCHECK(*ip == *ib);
-  }
-
-  FilePath current_path = base;
-  if (!VerifySpecificPathControlledByUser(current_path, owner_uid,
-                                          group_gids)) {
-    return false;
-  }
-
-  for (; ip != path_components.end(); ++ip) {
-    current_path = current_path.Append(*ip);
-    if (!VerifySpecificPathControlledByUser(current_path, owner_uid,
-                                            group_gids)) {
-      return false;
-    }
-  }
-  return true;
-}
-
-#endif  // BUILDFLAG(IS_MAC)
 
 int GetMaximumPathComponentLength(const FilePath& path) {
   ScopedBlockingCall scoped_blocking_call(FROM_HERE, BlockingType::MAY_BLOCK);

@@ -80,43 +80,4 @@ bool DoCanonicalizeMailtoUrl(const Replacements<CHAR>& source,
 
 } // namespace
 
-bool CanonicalizeMailtoUrl(std::string_view spec,
-                           const Parsed& parsed,
-                           CanonOutput* output,
-                           Parsed* new_parsed) {
-  return DoCanonicalizeMailtoUrl<char, unsigned char>(
-      Replacements<char>(spec, parsed), output, new_parsed);
-}
-
-bool CanonicalizeMailtoUrl(std::u16string_view spec,
-                           const Parsed& parsed,
-                           CanonOutput* output,
-                           Parsed* new_parsed) {
-  return DoCanonicalizeMailtoUrl<char16_t, char16_t>(
-      Replacements<char16_t>(spec, parsed), output, new_parsed);
-}
-
-bool ReplaceMailtoUrl(std::string_view base,
-                      const Parsed& base_parsed,
-                      const Replacements<char>& replacements,
-                      CanonOutput* output,
-                      Parsed* new_parsed) {
-  Replacements<char> overridden(base, base_parsed);
-  SetupOverrideComponents(replacements, overridden);
-  return DoCanonicalizeMailtoUrl<char, unsigned char>(overridden, output,
-                                                      new_parsed);
-}
-
-bool ReplaceMailtoUrl(std::string_view base,
-                      const Parsed& base_parsed,
-                      const Replacements<char16_t>& replacements,
-                      CanonOutput* output,
-                      Parsed* new_parsed) {
-  RawCanonOutput<1024> utf8;
-  Replacements<char> overridden(base, base_parsed);
-  SetupUtf16OverrideComponents(replacements, utf8, overridden);
-  return DoCanonicalizeMailtoUrl<char, unsigned char>(overridden, output,
-                                                      new_parsed);
-}
-
 }  // namespace url

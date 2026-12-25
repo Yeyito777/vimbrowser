@@ -205,16 +205,6 @@ void HighlightRegistry::SetForTesting(AtomicString highlight_name,
   ScheduleRepaint();
 }
 
-void HighlightRegistry::RemoveForTesting(AtomicString highlight_name,
-                                         Highlight* highlight) {
-  auto highlights_iterator = GetMapIterator(highlight_name);
-  if (highlights_iterator != highlights_.end()) {
-    highlights_iterator->Get()->highlight->DeregisterFrom(this);
-    highlights_.erase(highlights_iterator);
-    ScheduleRepaint();
-  }
-}
-
 HighlightRegistry* HighlightRegistry::setForBinding(
     ScriptState* script_state,
     AtomicString highlight_name,

@@ -87,13 +87,6 @@ class BASE_EXPORT ThreadPoolImpl : public ThreadPoolInstance,
   void UpdateJobPriority(scoped_refptr<TaskSource> task_source,
                          TaskPriority priority) override;
 
-  // Requests that all threads started by future ThreadPoolImpls in this process
-  // have a synchronous start (if |enabled|; cancels this behavior otherwise).
-  // Must be called while no ThreadPoolImpls are alive in this process. This is
-  // exposed here on this internal API rather than as a ThreadPoolInstance
-  // configuration param because only one internal test truly needs this.
-  static void SetSynchronousThreadStartForTesting(bool enabled);
-
   // Posts |task| with a |delay| and specific |traits|. |delay| can be zero. For
   // one off tasks that don't require a TaskRunner. Returns false if the task
   // definitely won't run because of current shutdown state.

@@ -90,9 +90,6 @@ class CONTENT_EXPORT PrefetchSingleRedirectHop final {
   // URL.
   using OnIsolatedCookieCopyStartCallbackForTesting =
       base::RepeatingCallback<void(const GURL&, const GURL&)>;
-  static void SetOnIsolatedCookieCopyStartCallbackForTesting(
-      OnIsolatedCookieCopyStartCallbackForTesting
-          on_isolated_cookie_copy_start_callback_for_testing);
 
  private:
   // Isolated cookie copy methods.

@@ -48,20 +48,6 @@ struct NET_EXPORT MerkleTreeLeaf {
   std::string extensions;
 };
 
-// Given a |cert| and an |sct| for that certificate, constructs the
-// representation of this entry in the Merkle tree by filling in
-// |merkle_tree_leaf|.
-// Returns false if it failed to construct the |merkle_tree_leaf|.
-NET_EXPORT bool GetMerkleTreeLeaf(const X509Certificate* cert,
-                                  const SignedCertificateTimestamp* sct,
-                                  MerkleTreeLeaf* merkle_tree_leaf);
-
-// Sets |*out| to the hash of the Merkle |tree_leaf|, as defined in RFC6962,
-// section 3.4. Returns true if the hash was generated, false if an error
-// occurred.
-NET_EXPORT bool HashMerkleTreeLeaf(const MerkleTreeLeaf& tree_leaf,
-                                   std::string* out);
-
 }  // namespace ct
 
 }  // namespace net

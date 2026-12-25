@@ -65,10 +65,6 @@ struct SerializableBufferingState {
   bool suspended_start = false;
 };
 
-// Used to indicate changes in buffering state;
-using BufferingStateCB =
-    base::RepeatingCallback<void(BufferingState, BufferingStateChangeReason)>;
-
 std::string BufferingStateToString(
     BufferingState state,
     BufferingStateChangeReason reason = BUFFERING_CHANGE_REASON_UNKNOWN);

@@ -72,15 +72,4 @@ void InitializeMediaLibrary() {
   GetMediaInstance();
 }
 
-void InitializeMediaLibraryInSandbox(int64_t libyuv_cpu_flags,
-                                     int64_t libavutil_cpu_flags) {
-  // Force the CPU flags so when they don't require disk access when queried
-  // from MediaInitializer().
-  libyuv::SetCpuFlags(libyuv_cpu_flags);
-#if BUILDFLAG(ENABLE_FFMPEG)
-  av_force_cpu_flags(libavutil_cpu_flags);
-#endif
-  GetMediaInstance();
-}
-
 }  // namespace media

@@ -33,12 +33,6 @@ class Descriptors {
   // the descriptors should use all available bits from the reader.
   bool Read(BitReader* reader, int size);
 
-  // Indicates whether a Registration descriptor is present. If so, the
-  // |format_identifier| and |additional_info| values are populated with the
-  // contents of the descriptor.
-  bool HasRegistrationDescriptor(uint32_t* format_identifier,
-                                 std::vector<uint8_t>* additional_info) const;
-
   // Indicates whether a CA descriptor is present. If so, the |system_id|,
   // |pid|, and |private_data| values are populated with the contents of the
   // descriptor.

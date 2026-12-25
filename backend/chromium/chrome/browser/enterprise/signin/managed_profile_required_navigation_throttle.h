@@ -19,39 +19,4 @@ class NavigationHandle;
 class WebContents;
 }  // namespace content
 
-// This navigation throttle will show an interstitial on a page where an
-// an enterprise signin interception where a managed profile is required by
-// policy occurs.
-// After a call to `BlockNavigationUntilEnterpriseActionTaken`, a `BlockingInfo`
-// user data is set on the browser context. All navigations happening on
-// WebContents from the specified BrowserContext are blocked, unless that
-// WebContent is specifically allowed in the `BlockingInfo`.
-class ManagedProfileRequiredNavigationThrottle
-    : public content::NavigationThrottle {
- public:
-  // Create a navigation throttle for the given navigation if third-party
-  // profile management is enabled. Returns nullptr if no throttling should be
-  // done.
-  static void MaybeCreateAndAdd(content::NavigationThrottleRegistry& registry);
-
-  explicit ManagedProfileRequiredNavigationThrottle(
-      content::NavigationThrottleRegistry& registry);
-
-  ManagedProfileRequiredNavigationThrottle(
-      const ManagedProfileRequiredNavigationThrottle&) = delete;
-  ManagedProfileRequiredNavigationThrottle& operator=(
-      const ManagedProfileRequiredNavigationThrottle&) = delete;
-  ~ManagedProfileRequiredNavigationThrottle() override;
-
-  ThrottleCheckResult WillStartRequest() override;
-  ThrottleCheckResult WillRedirectRequest() override;
-  ThrottleCheckResult WillProcessResponse() override;
-  ThrottleCheckResult WillFailRequest() override;
-  const char* GetNameForLogging() override;
-
- private:
-  base::WeakPtrFactory<ManagedProfileRequiredNavigationThrottle>
-      weak_ptr_factory_{this};
-};
-
 #endif  // CHROME_BROWSER_ENTERPRISE_SIGNIN_MANAGED_PROFILE_REQUIRED_NAVIGATION_THROTTLE_H_

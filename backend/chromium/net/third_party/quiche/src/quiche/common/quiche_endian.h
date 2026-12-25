@@ -69,13 +69,6 @@ enum QuicheVariableLengthIntegerLength : uint8_t {
   kQuicheDefaultLongHeaderLengthLength = VARIABLE_LENGTH_INTEGER_LENGTH_2,
 };
 
-constexpr std::array<QuicheVariableLengthIntegerLength, 5>
-    kAllQuicheVariableLengthIntegerLengths = {
-        VARIABLE_LENGTH_INTEGER_LENGTH_0, VARIABLE_LENGTH_INTEGER_LENGTH_1,
-        VARIABLE_LENGTH_INTEGER_LENGTH_2, VARIABLE_LENGTH_INTEGER_LENGTH_4,
-        VARIABLE_LENGTH_INTEGER_LENGTH_8,
-};
-
 }  // namespace quiche
 
 #endif  // QUICHE_COMMON_QUICHE_ENDIAN_H_

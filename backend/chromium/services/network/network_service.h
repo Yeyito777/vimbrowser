@@ -236,16 +236,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
     return first_party_sets_manager_.get();
   }
 
-  void set_host_resolver_factory_for_testing(
-      std::unique_ptr<net::HostResolver::Factory> host_resolver_factory) {
-    host_resolver_factory_ = std::move(host_resolver_factory);
-  }
-
-#if BUILDFLAG(IS_CT_SUPPORTED)
-  bool is_ct_enforcement_enabled_for_testing() const {
-    return ct_enforcement_enabled_;
-  }
-#endif  // BUILDFLAG(IS_CT_SUPPORTED)
 
   bool pins_list_updated() const { return pins_list_updated_; }
 
@@ -260,29 +250,12 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
 
   base::Time pins_list_update_time() const { return pins_list_update_time_; }
 
-  const mojom::HttpAuthDynamicParamsPtr&
-  http_auth_dynamic_network_service_params_for_testing() const {
-    return http_auth_dynamic_network_service_params_;
-  }
-
   mojom::URLLoaderNetworkServiceObserver*
   GetDefaultURLLoaderNetworkServiceObserver();
-
-  void disable_exclusive_cookie_database_locking_for_testing() {
-    exclusive_cookie_database_locking_ = false;
-  }
-
-  bool exclusive_cookie_database_locking() const {
-    return exclusive_cookie_database_locking_;
-  }
 
   std::unique_ptr<DevtoolsDurableMessageWriter> MaybeCreateDurableMessageWriter(
       const base::UnguessableToken& throttling_profile_id,
       const std::string& devtools_request_id);
-  DevtoolsDurableMessageCollectorManager*
-  GetDurableMessageCollectorManagerForTesting() {
-    return durable_message_collector_manager_.get();
-  }
 
  private:
   class DelayedDohProbeActivator;
@@ -294,9 +267,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
   // Called by a NetworkContext when its mojo pipe is closed. Deletes the
   // context.
   void OnNetworkContextConnectionClosed(NetworkContext* network_context);
-
-  // Sets First-Party Set data after having read it from a file.
-  void OnReadFirstPartySetsFile(const std::string& raw_sets);
 
   void SetSystemDnsResolver(
       mojo::PendingRemote<mojom::SystemDnsResolver> override_remote);

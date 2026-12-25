@@ -2779,27 +2779,6 @@ bool ComputedStyle::IsInterleavingRoot(const ComputedStyle* style) {
                        unensured->HasAnchorFunctions());
 }
 
-bool ComputedStyle::ScrollbarIsHiddenByCustomStyle(Element* element) const {
-  // It is necessary to check the cached styles because native input
-  // controls are styled this way.
-  const ComputedStyle* cached_scrollbar_style =
-      GetCachedPseudoElementStyle(kPseudoIdScrollbar);
-  if (cached_scrollbar_style &&
-      cached_scrollbar_style->Display() == EDisplay::kNone) {
-    return true;
-  }
-
-  if (!element) {
-    return false;
-  }
-
-  const ComputedStyle* uncached_scrollbar_style =
-      element->UncachedStyleForPseudoElement(
-          StyleRequest(kPseudoIdScrollbar, StyleRequest::kForComputedStyle));
-  return uncached_scrollbar_style &&
-         uncached_scrollbar_style->Display() == EDisplay::kNone;
-}
-
 bool ComputedStyle::CalculateIsStackingContextWithoutContainment() const {
   // Force a stacking context for transform-style: preserve-3d. This happens
   // even if preserves-3d is ignored due to a 'grouping property' being

@@ -15,18 +15,4 @@ namespace user_prefs {
 class PrefRegistrySyncable;
 }  // namespace user_prefs
 
-class DiceMigrationService : public KeyedService {
- public:
-  explicit DiceMigrationService(Profile* profile);
-  DiceMigrationService(const DiceMigrationService&) = delete;
-  DiceMigrationService& operator=(const DiceMigrationService&) = delete;
-  ~DiceMigrationService() override;
-
-  static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
-
- private:
-  raw_ptr<Profile> profile_ = nullptr;
-
-};
-
 #endif  // CHROME_BROWSER_UI_SIGNIN_DICE_MIGRATION_SERVICE_H_

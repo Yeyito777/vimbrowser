@@ -58,9 +58,6 @@ class CONTENT_EXPORT ClearSiteDataHandler {
     virtual void OutputMessages(base::WeakPtr<WebContents> web_contents);
 
    protected:
-    void SetOutputFormattedMessageFunctionForTesting(
-        const OutputFormattedMessageFunction& function);
-
    private:
     std::vector<Message> messages_;
     OutputFormattedMessageFunction output_formatted_message_function_;
@@ -83,14 +80,6 @@ class CONTENT_EXPORT ClearSiteDataHandler {
       const std::optional<blink::StorageKey> storage_key,
       bool partitioned_state_allowed_only,
       base::OnceClosure callback);
-
-  // Exposes ParseHeader() publicly for testing.
-  static bool ParseHeaderForTesting(
-      const std::string& header,
-      ClearSiteDataTypeSet* clear_site_data_types,
-      std::set<std::string>* storage_buckets_to_remove,
-      ConsoleMessagesDelegate* delegate,
-      const GURL& current_url);
 
  protected:
   ClearSiteDataHandler(

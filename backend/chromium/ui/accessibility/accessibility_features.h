@@ -40,14 +40,6 @@
 
 namespace features {
 
-// Recognize "aria-virtualcontent" as a valid aria property.
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kEnableAccessibilityAriaVirtualContent);
-
-// Expose document markers on inline text boxes in addition to
-// static nodes. (Note: This will make it possible for AXPosition in the browser
-// process to handle document markers, which will be platform agnositc)
-AX_BASE_EXPORT BASE_DECLARE_FEATURE(kUseAXPositionForDocumentMarkers);
-
 }  // namespace features
 
 #endif  // UI_ACCESSIBILITY_ACCESSIBILITY_FEATURES_H_

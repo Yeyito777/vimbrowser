@@ -52,11 +52,6 @@ base::apple::ScopedCFTypeRef<SecCertificateRef> CreateSecCertificateFromBytes(
       SecCertificateCreateWithData(nullptr, cert_data.get()));
 }
 
-base::apple::ScopedCFTypeRef<SecCertificateRef>
-CreateSecCertificateFromX509Certificate(const X509Certificate* cert) {
-  return CreateSecCertificateFromBytes(CryptoBufferAsSpan(cert->cert_buffer()));
-}
-
 base::apple::ScopedCFTypeRef<CFMutableArrayRef>
 CreateSecCertificateArrayForX509Certificate(X509Certificate* cert) {
   return CreateSecCertificateArrayForX509Certificate(
