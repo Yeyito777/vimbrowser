@@ -23,32 +23,26 @@ class RuntimeEnabledFeaturesTest(unittest.TestCase):
 
         expected = [{
             'name': 'Feature1',
-            'browser_process_read_write_access': False,
             'origin_trial_feature_name': None,
             'status': 'stable',
         }, {
             'name': 'Feature2',
-            'browser_process_read_write_access': None,
             'origin_trial_feature_name': None,
             'status': 'test',
         }, {
             'name': 'Feature3',
-            'browser_process_read_write_access': None,
             'origin_trial_feature_name': None,
             'status': 'experimental',
         }, {
             'name': 'Feature4',
-            'browser_process_read_write_access': None,
             'origin_trial_feature_name': None,
             'status': 'stable',
         }, {
             'name': 'Feature5',
-            'browser_process_read_write_access': True,
             'origin_trial_feature_name': None,
             'status': 'stable',
         }, {
             'name': 'Feature6',
-            'browser_process_read_write_access': None,
             'origin_trial_feature_name': 'Feature6OT',
             'status': 'experimental',
         }]
@@ -60,9 +54,6 @@ class RuntimeEnabledFeaturesTest(unittest.TestCase):
             actual_feature = RuntimeEnabledFeatures._features[
                 expected_item['name']]
 
-            self.assertEqual(
-                expected_item['browser_process_read_write_access'],
-                actual_feature.get('browser_process_read_write_access'))
             self.assertEqual(expected_item['status'],
                              actual_feature.get('status'))
             self.assertEqual(expected_item['origin_trial_feature_name'],

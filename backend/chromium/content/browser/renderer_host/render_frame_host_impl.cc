@@ -179,7 +179,6 @@
 #include "content/public/browser/permission_descriptor_util.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_widget_host_view.h"
-#include "content/public/browser/runtime_feature_state/runtime_feature_state_document_data.h"
 #include "content/public/browser/shared_cors_origin_access_list.h"
 #include "content/public/browser/site_isolation_policy.h"
 #include "content/public/browser/storage_partition.h"
@@ -246,7 +245,6 @@
 #include "third_party/blink/public/common/permissions/permission_utils.h"
 #include "third_party/blink/public/common/permissions_policy/document_policy.h"
 #include "third_party/blink/public/common/permissions_policy/policy_helper_public.h"
-#include "third_party/blink/public/common/runtime_feature_state/runtime_feature_state_context.h"
 #include "third_party/blink/public/common/scheduler/web_scheduler_tracked_feature.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
@@ -4115,8 +4113,6 @@ blink::StorageKey RenderFrameHostImpl::CalculateStorageKey(
     ancestor_chain_bit = blink::mojom::AncestorChainBit::kCrossSite;
   }
 
-  // We want the RuntimeFeatureStateReadContext from the effective main frame
-  // (keeping in mind `ignore_top_level_extension`).
   bool is_third_party_storage_partitioning_allowed =
       IsThirdPartyStoragePartitioningEnabled(new_rfh_origin);
 
@@ -4206,25 +4202,6 @@ void RenderFrameHostImpl::SetOriginDependentStateOfNewFrame(
     frame_tree_node()->set_last_successful_origin(new_frame_origin);
   }
 
-  if (creator_frame) {
-    // If we're given a parent/opener frame, copy the
-    // RuntimeFeatureStateReadContext.
-    RuntimeFeatureStateDocumentData* rfs_document_data_from_creator =
-        RuntimeFeatureStateDocumentData::GetForCurrentDocument(creator_frame);
-    CHECK(rfs_document_data_from_creator);
-    RuntimeFeatureStateDocumentData::CreateForCurrentDocument(
-        this,
-        rfs_document_data_from_creator->runtime_feature_state_read_context());
-  } else {
-    // Otherwise create a RuntimeFeatureStateContext. We need to construct a
-    // RuntimeFeatureStateContext because its constructor initializes default
-    // values while the RuntimeFeatureStateReadContext's doesn't.
-    RuntimeFeatureStateDocumentData::CreateForCurrentDocument(
-        this, blink::RuntimeFeatureStateContext());
-  }
-
-  // For the StorageKey, we want the main frame's
-  // RuntimeFeatureStateReadContext.
   SetStorageKey(CalculateStorageKey(
       new_frame_origin, base::OptionalToPtr(isolation_info_.nonce())));
 
@@ -4306,8 +4283,7 @@ FrameTreeNode* RenderFrameHostImpl::AddChild(
 
   // When the child is added, it hasn't committed any navigation yet - its
   // initial empty document should inherit the origin (the origin may change
-  // after the first commit) and other state (such as the
-  // RuntimeFeatureStateReadContext) from its parent. See also
+  // after the first commit) and other state from its parent. See also
   // https://crbug.com/932067.
   child->current_frame_host()->SetOriginDependentStateOfNewFrame(
       this, std::move(sandbox_origin_token));
@@ -11963,22 +11939,6 @@ void RenderFrameHostImpl::TakeNewDocumentPropertiesFromNavigation(
   // Store the required CSP (it will be used by the AncestorThrottle if
   // this frame embeds a subframe when that subframe navigates).
   required_csp_ = navigation_request->TakeRequiredCSP();
-
-  // After commit, the browser process's access of the features' state becomes
-  // read-only. (i.e. It can only get feature state, not set)
-  if (RuntimeFeatureStateDocumentData::GetForCurrentDocument(this)) {
-    // There ideally shouldn't be any existing DocumentData for this
-    // RenderFrameHost because we haven't finished committing yet. However,
-    // there might be if the renderer attempted to apply a header OT token
-    // (which isn't supported), when that occurs we create an empty, "dummy",
-    // DocumentData to avoid crashing. Now that the real DocumentData is ready
-    // we should delete the "dummy" DocumentData. See
-    // `OriginTrialStateHostImpl::ApplyFeatureDiffForOriginTrial()` for when the
-    // "dummy" is created.
-    RuntimeFeatureStateDocumentData::DeleteForCurrentDocument(this);
-  }
-  RuntimeFeatureStateDocumentData::CreateForCurrentDocument(
-      this, navigation_request->GetRuntimeFeatureStateContext());
 
   // TODO(crbug.com/40092527): Once we are able to compute the origin to
   // commit in the browser, `navigation_request->commit_params().storage_key`

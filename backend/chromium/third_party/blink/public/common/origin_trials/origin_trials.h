@@ -32,11 +32,6 @@ BLINK_COMMON_EXPORT bool IsTrialEnabledForInsecureContext(
 BLINK_COMMON_EXPORT bool IsTrialEnabledForThirdPartyOrigins(
     std::string_view trial_name);
 
-// Return true if |trial_name| can be enabled for read access by the browser
-// process.
-BLINK_COMMON_EXPORT bool IsTrialEnabledForBrowserProcessReadAccess(
-    std::string_view trial_name);
-
 // Return true if |trial_name| is a deprecation trial.
 BLINK_COMMON_EXPORT bool IsDeprecationTrial(std::string_view trial_name);
 

@@ -32,7 +32,6 @@
 #include "third_party/blink/public/mojom/frame/triggering_event_info.mojom-shared.h"
 #include "third_party/blink/public/mojom/navigation/navigation_params.mojom-shared.h"
 #include "third_party/blink/public/mojom/navigation/renderer_content_settings.mojom.h"
-#include "third_party/blink/public/mojom/runtime_feature_state/runtime_feature.mojom-shared.h"
 #include "third_party/blink/public/platform/cross_variant_mojo_util.h"
 #include "third_party/blink/public/platform/web_common.h"
 #include "third_party/blink/public/platform/web_content_security_policy_struct.h"
@@ -503,12 +502,6 @@ struct BLINK_EXPORT WebNavigationParams {
   // Provides cached state from the previous Document that will be replaced by
   // this navigation for a ViewTransition.
   std::optional<ViewTransitionState> view_transition_state;
-
-  // Maps the blink runtime-enabled features modified in the browser process to
-  // their new enabled/disabled status:
-  // <enum_representing_runtime_enabled_feature, enabled/disabled>
-  base::flat_map<::blink::mojom::RuntimeFeature, bool>
-      modified_runtime_features;
 
   // The Storage Access API status that the document should be loaded with.
   net::StorageAccessApiStatus load_with_storage_access =

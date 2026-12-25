@@ -61,11 +61,7 @@ class PLATFORM_EXPORT RuntimeEnabledFeaturesBase {
     {% endif %}
   }
 
-  {% if feature.is_overridable_feature %}
-  static bool {{feature.name}}Enabled(const FeatureContext*);
-  {% else %}
   static bool {{feature.name}}Enabled(const FeatureContext*) { return {{feature.name}}Enabled(); }
-  {% endif %}
 
   {% endif %}
   {% endfor %}

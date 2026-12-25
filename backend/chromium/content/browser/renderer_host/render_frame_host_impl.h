@@ -61,7 +61,6 @@
 #include "content/browser/renderer_host/loading_state.h"
 #include "content/browser/renderer_host/media/render_frame_audio_input_stream_factory.h"
 #include "content/browser/renderer_host/media/render_frame_audio_output_stream_factory.h"
-#include "content/browser/renderer_host/origin_trial_state_host_impl.h"
 #include "content/browser/renderer_host/page_impl.h"
 #include "content/browser/renderer_host/policy_container_host.h"
 #include "content/browser/renderer_host/render_widget_host_impl.h"
@@ -149,7 +148,6 @@
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom-forward.h"
 #include "third_party/blink/public/mojom/navigation/navigation_params.mojom.h"
 #include "third_party/blink/public/mojom/navigation/renderer_eviction_reason.mojom.h"
-#include "third_party/blink/public/mojom/origin_trials/origin_trial_state_host.mojom.h"
 #include "third_party/blink/public/mojom/page/draggable_region.mojom-forward.h"
 #include "third_party/blink/public/mojom/peerconnection/peer_connection_tracker.mojom-forward.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom-forward.h"
@@ -2228,11 +2226,10 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // children, or nullptr if there is no such node.
   FrameTreeNode* NextSibling() const;
 
-  // Sets the |last_committed_origin_|, |isolation_info_|,
-  // |permissions_policy_|, and the RuntimeFeatureStateDocumentData of |this|
-  // frame, inheriting the origin from |creator_frame| as appropriate (e.g.
-  // depending on whether |this| frame should be sandboxed / should have an
-  // opaque origin instead).
+  // Sets the |last_committed_origin_|, |isolation_info_| and
+  // |permissions_policy_| of |this| frame, inheriting the origin from
+  // |creator_frame| as appropriate (e.g. depending on whether |this| frame
+  // should be sandboxed / should have an opaque origin instead).
   //
   // |sandbox_origin_token| is used to deterministically derive the opaque
   // origin when the frame is sandboxed (i.e., has the `kOrigin` sandbox flag).
@@ -2249,12 +2246,11 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // top_level_site` and `ancestor_bit` parameters. If
   // `is_third_party_storage_partitioning_allowed` is provided then that value
   // is used for allowing third-party storage partitioning, if it is
-  // std::nullopt then the value is calculated using the top frame's
-  // RuntimeFeatureStateReadContext, the enterprise policy, and the
-  // base::feature. This also takes into account special embedding cases, such
-  // as extensions embedding web iframes, where the top-level frame is not the
-  // same as the top-level site for the purposes of calculating the storage key.
-  // See the implementation for more details.
+  // std::nullopt then the value is calculated using the enterprise policy and
+  // the base::feature. This also takes into account special embedding cases,
+  // such as extensions embedding web iframes, where the top-level frame is not
+  // the same as the top-level site for the purposes of calculating the storage
+  // key. See the implementation for more details.
   blink::StorageKey CalculateStorageKey(const url::Origin& new_rfh_origin,
                                         const base::UnguessableToken* nonce);
 

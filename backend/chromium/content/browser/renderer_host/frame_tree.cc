@@ -796,12 +796,11 @@ void FrameTree::Init(SiteInstanceImpl* main_frame_site_instance,
                                    main_frame_name, devtools_frame_token);
 
   // The initial empty document should inherit the origin (the origin may
-  // change after the first commit) and other state (such as the
-  // RuntimeFeatureStateReadContext) from its opener, except when they are in
-  // different browsing context groups (`renderer_initiated_creation` will be
-  // false), where it should use a new opaque origin and default values for the
-  // other state, respectively.
-  // See also https://crbug.com/932067.
+  // change after the first commit) and other state from its opener, except when
+  // they are in different browsing context groups
+  // (`renderer_initiated_creation` will be false), where it should use a new
+  // opaque origin and default values for the other state, respectively. See
+  // also https://crbug.com/932067.
   //
   // Note that the origin of the new frame might depend on sandbox flags.
   // Checking sandbox flags of the new frame should be safe at this point,

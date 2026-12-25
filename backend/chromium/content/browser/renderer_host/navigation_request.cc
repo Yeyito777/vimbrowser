@@ -119,7 +119,6 @@
 #include "content/public/browser/network_service_util.h"
 #include "content/public/browser/page_user_data.h"
 #include "content/public/browser/render_view_host.h"
-#include "content/public/browser/runtime_feature_state/runtime_feature_state_document_data.h"
 #include "content/public/browser/site_isolation_policy.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/weak_document_ptr.h"
@@ -178,7 +177,6 @@
 #include "third_party/blink/public/common/permissions_policy/document_policy.h"
 #include "third_party/blink/public/common/permissions_policy/policy_helper_public.h"
 #include "third_party/blink/public/common/renderer_preferences/renderer_preferences.h"
-#include "third_party/blink/public/common/runtime_feature_state/runtime_feature_state_context.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom.h"
@@ -187,7 +185,6 @@
 #include "third_party/blink/public/mojom/loader/transferrable_url_loader.mojom.h"
 #include "third_party/blink/public/mojom/navigation/navigation_params.mojom.h"
 #include "third_party/blink/public/mojom/navigation/prefetched_signed_exchange_info.mojom.h"
-#include "third_party/blink/public/mojom/runtime_feature_state/runtime_feature.mojom.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_provider.mojom.h"
 #include "third_party/blink/public/mojom/storage_key/ancestor_chain_bit.mojom.h"
 #include "third_party/blink/public/mojom/timing/resource_timing.mojom-forward.h"
@@ -1062,8 +1059,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateRendererInitiated(
           network::mojom::NavigationDeliveryType::kDefault,
           /*view_transition_state=*/std::nullopt,
           /*soft_navigation_heuristics_task_id=*/std::nullopt,
-          /*modified_runtime_features=*/
-          base::flat_map<::blink::mojom::RuntimeFeature, bool>(),
           /*not_restored_reasons=*/nullptr,
           /*load_with_storage_access=*/
           net::StorageAccessApiStatus::kNone,
@@ -1201,8 +1196,6 @@ NavigationRequest::CreateForSynchronousRendererCommit(
           network::mojom::NavigationDeliveryType::kDefault,
           /*view_transition_state=*/std::nullopt,
           /*soft_navigation_heuristics_task_id=*/std::nullopt,
-          /*modified_runtime_features=*/
-          base::flat_map<::blink::mojom::RuntimeFeature, bool>(),
           /*not_restored_reasons=*/nullptr,
           /*load_with_storage_access=*/
           net::StorageAccessApiStatus::kNone,
@@ -1352,9 +1345,6 @@ NavigationRequest::NavigationRequest(
   ScopedCrashKeys crash_keys(*this);
 
   ComputeDownloadPolicy();
-
-  // Ensure the blink::RuntimeFeatureStateContext is initialized.
-  runtime_feature_state_context_ = blink::RuntimeFeatureStateContext();
 
   TRACE_EVENT_BEGIN("navigation", "NavigationRequest",
                     perfetto::Track(navigation_id_), "navigation_request",
@@ -5100,11 +5090,6 @@ void NavigationRequest::CommitNavigation() {
         response_head_->navigation_delivery_type;
   }
 
-  // Add our map of modified blink runtime-enabled features to
-  // the commit params so they can be communicated to the renderer process.
-  commit_params_->modified_runtime_features =
-      runtime_feature_state_context_.GetFeatureOverrides();
-
   commit_params_->load_with_storage_access = ShouldLoadWithStorageAccess(
       begin_params(), common_params(), frame_tree_node()->current_frame_host(),
       did_encounter_cross_origin_redirect(), GetURL(), response());
@@ -6422,10 +6407,6 @@ void NavigationRequest::UpdateStateFollowingRedirect(
   // Note: the |common_params_->url| below is the post-redirect URL.
   // See https://crbug.com/728398.
   CHECK(!blink::IsRendererDebugURL(common_params_->url));
-
-  // Re-generate the feature context to ensure that the runtime-enabled features
-  // have the correct state values.
-  runtime_feature_state_context_ = blink::RuntimeFeatureStateContext();
 
   // Update the navigation parameters.
   if (!(common_params_->transition & ui::PAGE_TRANSITION_CLIENT_REDIRECT)) {
@@ -8442,11 +8423,6 @@ void NavigationRequest::ResetViewTransitionState() {
     previous_rfh->GetAssociatedLocalFrame()
         ->NotifyViewTransitionAbortedToOldDocument();
   }
-}
-
-const blink::RuntimeFeatureStateContext&
-NavigationRequest::GetRuntimeFeatureStateContext() const {
-  return runtime_feature_state_context_;
 }
 
 // The NavigationDownloadPolicy is currently computed by the renderer process.

@@ -83,7 +83,6 @@ class EventTarget;
 class FrameOrWorkerScheduler;
 class KURL;
 class OriginTrialContext;
-class RuntimeFeatureStateOverrideContext;
 class PolicyContainer;
 class PublicURLManager;
 class ResourceFetcher;
@@ -306,11 +305,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
     return origin_trial_context_.Get();
   }
 
-  RuntimeFeatureStateOverrideContext* GetRuntimeFeatureStateOverrideContext()
-      const override {
-    return runtime_feature_state_override_context_.Get();
-  }
-
   virtual TrustedTypePolicyFactory* GetTrustedTypes() const { return nullptr; }
   virtual bool RequireTrustedTypes() const;
 
@@ -459,7 +453,7 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
   }
 
  protected:
-  ExecutionContext(v8::Isolate* isolate, Agent* agent, bool is_window = false);
+  ExecutionContext(v8::Isolate* isolate, Agent* agent);
   ~ExecutionContext() override;
 
  private:
@@ -512,9 +506,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
   Member<OriginTrialContext> origin_trial_context_;
 
   Member<ContentSecurityPolicy> content_security_policy_;
-
-  Member<RuntimeFeatureStateOverrideContext>
-      runtime_feature_state_override_context_;
 
   bool require_trusted_types_ = false;
 

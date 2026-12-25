@@ -232,9 +232,7 @@ class LocalDOMWindow::NetworkStateObserver final
 
 LocalDOMWindow::LocalDOMWindow(LocalFrame& frame, WindowAgent* agent)
     : DOMWindow(frame),
-      ExecutionContext(agent->isolate(),
-                       agent,
-                       /*Same value as IsWindow(). is_window=*/true),
+      ExecutionContext(agent->isolate(), agent),
       script_controller_(MakeGarbageCollected<ScriptController>(
           *this,
           *static_cast<LocalWindowProxyManager*>(
