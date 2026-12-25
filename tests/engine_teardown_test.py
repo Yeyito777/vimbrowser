@@ -86,7 +86,7 @@ def served():
             server.shutdown()
 
 
-def colours(browser):
+def colours(browser, tab):
     """What the page shows in the places where the two frames and the box are."""
     targets = json.load(urllib.request.urlopen(f"http://127.0.0.1:{browser.port}/json/list", timeout=5))
     page = next(target for target in targets if target["type"] == "page")
@@ -98,8 +98,11 @@ def colours(browser):
     finally:
         sock.close()
     image = Image.open(io.BytesIO(base64.b64decode(reply["result"]["data"]))).convert("RGB")
-    names = {(0, 255, 0): "green", (0, 0, 255): "blue", (255, 255, 255): "white", (255, 0, 0): "red"}
-    return [names.get(image.getpixel((40, y)), image.getpixel((40, y))) for y in (25, 125, 225)]
+    # A Mac's screenshot has the screen's density and colours.
+    scale = image.width / browser.js(tab, "innerWidth")
+    names = {(0, 1, 0): "green", (0, 0, 1): "blue", (1, 1, 1): "white", (1, 0, 0): "red"}
+    pixels = [image.getpixel((round(40 * scale), round(y * scale))) for y in (25, 125, 225)]
+    return [names.get(tuple(int(c > 127) for c in pixel), pixel) for pixel in pixels]
 
 
 def main():
@@ -117,13 +120,13 @@ def main():
             left, seen, parts = json.loads(result)
             assert left == 0 and seen == parts, result
         browser.js(tab, SCENE)
-        until(lambda: colours(browser) == ["green", "green", "blue"], "the frames on screen")
+        until(lambda: colours(browser, tab) == ["green", "green", "blue"], "the frames on screen")
         browser.js(tab, "a.srcdoc = '<body style=background:#fff>'; 1")
-        until(lambda: colours(browser) == ["white", "green", "blue"], "the first frame empty")
+        until(lambda: colours(browser, tab) == ["white", "green", "blue"], "the first frame empty")
         browser.js(tab, "a.remove(); 1")
-        until(lambda: colours(browser) == ["green", "blue", "white"], "the rest moved up")
+        until(lambda: colours(browser, tab) == ["green", "blue", "white"], "the rest moved up")
         browser.js(tab, "b.remove(); 1")
-        until(lambda: colours(browser) == ["blue", "white", "white"], "only the box")
+        until(lambda: colours(browser, tab) == ["blue", "white", "white"], "only the box")
         # Not one long call: on a busy machine or with ASan it takes longer than a command may.
         browser.js(tab, "window.result = null; " + COST + ".then(r => result = r); 1")
         layout, gone = json.loads(until(lambda: browser.js(tab, "window.result"), "the cost", 120))
