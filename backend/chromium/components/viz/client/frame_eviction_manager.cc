@@ -14,6 +14,7 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "build/build_config.h"
+#include "components/viz/client/frame_evictor.h"
 
 namespace viz {
 
@@ -31,8 +32,7 @@ FrameEvictionManager* FrameEvictionManager::GetInstance() {
 
 FrameEvictionManager::~FrameEvictionManager() = default;
 
-void FrameEvictionManager::AddFrame(FrameEvictionManagerClient* frame,
-                                    bool locked) {
+void FrameEvictionManager::AddFrame(FrameEvictor* frame, bool locked) {
   RemoveFrame(frame);
   if (locked)
     locked_frames_[frame] = 1;
@@ -41,14 +41,14 @@ void FrameEvictionManager::AddFrame(FrameEvictionManagerClient* frame,
   CullUnlockedFrames(GetMaxNumberOfSavedFrames());
 }
 
-void FrameEvictionManager::RemoveFrame(FrameEvictionManagerClient* frame) {
+void FrameEvictionManager::RemoveFrame(FrameEvictor* frame) {
   auto locked_iter = locked_frames_.find(frame);
   if (locked_iter != locked_frames_.end())
     locked_frames_.erase(locked_iter);
   unlocked_frames_.remove_if([&](const auto& p) { return p.first == frame; });
 }
 
-void FrameEvictionManager::LockFrame(FrameEvictionManagerClient* frame) {
+void FrameEvictionManager::LockFrame(FrameEvictor* frame) {
   if (std::ranges::contains(unlocked_frames_, frame,
                             [](const auto& p) { return p.first; })) {
     DCHECK(locked_frames_.find(frame) == locked_frames_.end());
@@ -60,7 +60,7 @@ void FrameEvictionManager::LockFrame(FrameEvictionManagerClient* frame) {
   }
 }
 
-void FrameEvictionManager::UnlockFrame(FrameEvictionManagerClient* frame) {
+void FrameEvictionManager::UnlockFrame(FrameEvictor* frame) {
   DCHECK(locked_frames_.find(frame) != locked_frames_.end());
   size_t locked_count = locked_frames_[frame];
   DCHECK(locked_count);
@@ -82,8 +82,7 @@ void FrameEvictionManager::StartFrameCullingTimer() {
                      base::Unretained(this)));
 }
 
-void FrameEvictionManager::RegisterUnlockedFrame(
-    FrameEvictionManagerClient* frame) {
+void FrameEvictionManager::RegisterUnlockedFrame(FrameEvictor* frame) {
   unlocked_frames_.emplace_front(frame, clock_->NowTicks());
   if (!idle_frame_culling_timer_.IsRunning()) {
     StartFrameCullingTimer();

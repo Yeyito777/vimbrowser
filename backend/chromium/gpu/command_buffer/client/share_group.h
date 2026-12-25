@@ -98,15 +98,6 @@ class IdHandlerInterface {
   virtual void FreeContext(GLES2Implementation* gl_impl) = 0;
 };
 
-class RangeIdHandlerInterface {
- public:
-  RangeIdHandlerInterface() = default;
-  virtual ~RangeIdHandlerInterface() = default;
-
-  // Called when a context in the share group is destructed.
-  virtual void FreeContext(GLES2Implementation* gl_impl) = 0;
-};
-
 // ShareGroup manages shared resources for contexts that are sharing resources.
 class GLES2_IMPL_EXPORT ShareGroup
     : public gpu::RefCountedThreadSafe<ShareGroup> {
@@ -120,10 +111,6 @@ class GLES2_IMPL_EXPORT ShareGroup
     return id_handlers_[static_cast<int>(namespace_id)].get();
   }
 
-  RangeIdHandlerInterface* GetRangeIdHandler(int range_namespace_id) const {
-    return range_id_handlers_[range_namespace_id].get();
-  }
-
   ProgramInfoManager* program_info_manager() {
     return program_info_manager_.get();
   }
@@ -133,9 +120,6 @@ class GLES2_IMPL_EXPORT ShareGroup
          i < static_cast<int>(SharedIdNamespaces::kNumSharedIdNamespaces);
          ++i) {
       id_handlers_[i]->FreeContext(gl_impl);
-    }
-    for (auto& range_id_handler : range_id_handlers_) {
-      range_id_handler->FreeContext(gl_impl);
     }
   }
 
@@ -154,9 +138,6 @@ class GLES2_IMPL_EXPORT ShareGroup
   std::array<std::unique_ptr<IdHandlerInterface>,
              static_cast<int>(SharedIdNamespaces::kNumSharedIdNamespaces)>
       id_handlers_;
-  std::array<std::unique_ptr<RangeIdHandlerInterface>,
-             id_namespaces::kNumRangeIdNamespaces>
-      range_id_handlers_;
   std::unique_ptr<ProgramInfoManager> program_info_manager_;
 
   uint64_t tracing_guid_;

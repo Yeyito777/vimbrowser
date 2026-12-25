@@ -30,11 +30,7 @@ FORWARD_DECLARE_TEST(LockStateControllerTest, PauseFrameEvictionWhileLocked);
 
 namespace viz {
 
-class FrameEvictionManagerClient {
- public:
-  virtual ~FrameEvictionManagerClient() = default;
-  virtual void EvictCurrentFrame() = 0;
-};
+class FrameEvictor;
 
 // This class is responsible for globally managing which renderers keep their
 // compositor frame when offscreen. We actively discard compositor frames for
@@ -61,10 +57,10 @@ class VIZ_CLIENT_EXPORT FrameEvictionManager
   FrameEvictionManager(const FrameEvictionManager&) = delete;
   FrameEvictionManager& operator=(const FrameEvictionManager&) = delete;
 
-  void AddFrame(FrameEvictionManagerClient*, bool locked);
-  void RemoveFrame(FrameEvictionManagerClient*);
-  void LockFrame(FrameEvictionManagerClient*);
-  void UnlockFrame(FrameEvictionManagerClient*);
+  void AddFrame(FrameEvictor*, bool locked);
+  void RemoveFrame(FrameEvictor*);
+  void LockFrame(FrameEvictor*);
+  void UnlockFrame(FrameEvictor*);
 
   size_t GetMaxNumberOfSavedFrames() const;
 
@@ -91,18 +87,17 @@ class VIZ_CLIENT_EXPORT FrameEvictionManager
   void Pause();
   void Unpause();
 
-  void RegisterUnlockedFrame(FrameEvictionManagerClient* frame);
+  void RegisterUnlockedFrame(FrameEvictor* frame);
 
   bool OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
                     base::trace_event::ProcessMemoryDump* pmd) override;
 
   bool is_paused_for_testing() const { return pause_count_ != 0; }
 
-  std::map<FrameEvictionManagerClient*, size_t> locked_frames_;
-  // {FrameEvictionManagerClient, Last Unlock() time}, ordered with the most
+  std::map<FrameEvictor*, size_t> locked_frames_;
+  // {FrameEvictor, Last Unlock() time}, ordered with the most
   // recent first.
-  std::list<std::pair<FrameEvictionManagerClient*, base::TimeTicks>>
-      unlocked_frames_;
+  std::list<std::pair<FrameEvictor*, base::TimeTicks>> unlocked_frames_;
   size_t max_number_of_saved_frames_;
 
   // Counter of the outstanding pauses.

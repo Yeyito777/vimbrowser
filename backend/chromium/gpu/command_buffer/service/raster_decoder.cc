@@ -839,7 +839,7 @@ RasterDecoderImpl::RasterDecoderImpl(
                                   base::Unretained(client),
                                   0),
               gpu_preferences_.disable_gl_error_limit),
-      error_state_(gles2::ErrorState::Create(this, &logger_)),
+      error_state_(std::make_unique<gles2::ErrorState>(this, &logger_)),
       shared_context_state_(std::move(shared_context_state)),
       validators_(new Validators),
       shared_image_representation_factory_(shared_image_manager,
