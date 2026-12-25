@@ -11,14 +11,12 @@
 #include "base/functional/callback.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
-#include "media/base/media_switches.h"
 #include "media/base/video_codecs.h"
 #include "media/capabilities/bucket_utility.h"
 #include "media/mojo/mojom/media_types.mojom.h"
@@ -26,16 +24,15 @@
 namespace media {
 
 namespace {
-constexpr float kSmoothnessThresholdDecodeDefault = 1.0f;
-constexpr float kSmoothnessThresholdEncodeDefault = 1.0f;
-constexpr float kSmoothDecisionRatioThresholdDefault = 0.5f;
-// Field trial parameter names.
-constexpr char kSmoothnessThresholdDecodeParamName[] =
-    "smoothness_threshold_decode";
-constexpr char kSmoothnessThresholdEncodeParamName[] =
-    "smoothness_threshold_encode";
-constexpr char kSmoothDecisionRatioThresholdParamName[] =
-    "smooth_decision_ratio_threshold";
+// Threshold that is used when determining if the processing can be handled
+// smoothly. A threshold of 1.0 means that the 99th percentile is allowed to
+// the same a 1 s / `frames_per_second` and still considered smooth.
+constexpr float kSmoothnessThreshold = 1.0f;
+// Threshold that determines how several entries are combined into a
+// smoothness decision. A threshold of 0.5 means that 50% of the individual
+// sessions should be assessed as smooth for the combined outcome to be
+// smooth.
+constexpr float kSmoothDecisionRatioThreshold = 0.5f;
 
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
@@ -575,13 +572,12 @@ bool WebrtcVideoPerfHistory::PredictSmooth(
     return true;
   }
 
-  const float kSmoothnessThreshold = GetSmoothnessThreshold(is_decode);
   float smooth_count = 0;
   for (auto const& stats : stats_entry) {
     smooth_count +=
         PredictSmoothFromStats(stats, frames_per_second, kSmoothnessThreshold);
   }
-  return smooth_count / stats_entry.size() >= GetSmoothDecisionRatioThreshold();
+  return smooth_count / stats_entry.size() >= kSmoothDecisionRatioThreshold;
 }
 
 // static
@@ -591,7 +587,6 @@ bool WebrtcVideoPerfHistory::PredictSmoothAfterUpdate(
     const WebrtcVideoStatsDB::VideoStatsEntry& past_stats_entry,
     int frames_per_second) {
   const int kMaxEntriesPerConfig = WebrtcVideoStatsDB::GetMaxEntriesPerConfig();
-  float kSmoothnessThreshold = GetSmoothnessThreshold(is_decode);
   // Start with the new stats.
   float smooth_count = PredictSmoothFromStats(new_stats, frames_per_second,
                                               kSmoothnessThreshold);
@@ -606,7 +601,7 @@ bool WebrtcVideoPerfHistory::PredictSmoothAfterUpdate(
     }
   }
 
-  return smooth_count / total_count >= GetSmoothDecisionRatioThreshold();
+  return smooth_count / total_count >= kSmoothDecisionRatioThreshold;
 }
 
 // static
@@ -628,26 +623,6 @@ void WebrtcVideoPerfHistory::ReportUmaMetricsOnSave(
         uma_name,
         SmoothVolatilityFromBool(smooth_before_save, smooth_after_save));
   }
-}
-
-// static
-float WebrtcVideoPerfHistory::GetSmoothnessThreshold(bool is_decode) {
-  return is_decode ? base::GetFieldTrialParamByFeatureAsDouble(
-                         kWebrtcMediaCapabilitiesParameters,
-                         kSmoothnessThresholdDecodeParamName,
-                         kSmoothnessThresholdDecodeDefault)
-                   : base::GetFieldTrialParamByFeatureAsDouble(
-                         kWebrtcMediaCapabilitiesParameters,
-                         kSmoothnessThresholdEncodeParamName,
-                         kSmoothnessThresholdEncodeDefault);
-}
-
-// static
-float WebrtcVideoPerfHistory::GetSmoothDecisionRatioThreshold() {
-  return base::GetFieldTrialParamByFeatureAsDouble(
-      kWebrtcMediaCapabilitiesParameters,
-      kSmoothDecisionRatioThresholdParamName,
-      kSmoothDecisionRatioThresholdDefault);
 }
 
 }  // namespace media

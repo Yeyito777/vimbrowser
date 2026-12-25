@@ -10,7 +10,6 @@
 #include <memory>
 
 #include "base/functional/callback.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/sequence_checker.h"
 #include "base/supports_user_data.h"
 #include "media/base/video_codecs.h"
@@ -49,9 +48,6 @@ class MEDIA_MOJO_EXPORT VideoDecodePerfHistory
       public VideoDecodeStatsDBProvider,
       public base::SupportsUserData::Data {
  public:
-  static const char kMaxSmoothDroppedFramesPercentParamName[];
-  static const char kEmeMaxSmoothDroppedFramesPercentParamName[];
-
   explicit VideoDecodePerfHistory(std::unique_ptr<VideoDecodeStatsDB> db);
 
   VideoDecodePerfHistory(const VideoDecodePerfHistory&) = delete;
@@ -84,13 +80,6 @@ class MEDIA_MOJO_EXPORT VideoDecodePerfHistory
 
  private:
   friend class VideoDecodePerfHistoryTest;
-
-  // Decode capabilities will be described as "smooth" whenever the percentage
-  // of dropped frames is less-than-or-equal-to this value.
-  static double GetMaxSmoothDroppedFramesPercent(bool is_eme);
-
-  // Returns current feature params.
-  static base::FieldTrialParams GetFieldTrialParams();
 
   // Track the status of database lazy initialization.
   enum InitStatus {
