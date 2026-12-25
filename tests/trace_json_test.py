@@ -243,6 +243,9 @@ def record_media(r):
 
 
 def record_everything(r):
+    # The scheduler of a page where nothing has happened for a while.
+    time.sleep(3)
+    r.record("idle", lambda: time.sleep(.2), ["disabled-by-default-renderer.scheduler.debug"])
     r.record("sampling", lambda: (r.use(), time.sleep(.5)),
              ("disabled-by-default-cpu_profiler", "toplevel", "disabled-by-default-system_stats"))
     # Whole pictures would make these traces huge.
