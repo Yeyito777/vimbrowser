@@ -25,7 +25,6 @@ enum class CookieSettingOverride {
   // are allowed, meaning cookies will be blocked despite the presence of any of
   // these grants/heuristics.
   kSkipTPCDHeuristicsGrant = 2,
-  kSkipTPCDMetadataGrant = 3,
   // Corresponds to skipping checks on the TPCD_TRIAL content setting, which
   // backs 3PC accesses granted via 3PC deprecation trial.
   kSkipTPCDTrial = 4,

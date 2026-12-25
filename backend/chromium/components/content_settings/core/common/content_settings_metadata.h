@@ -54,28 +54,6 @@ class RuleMetaData {
     session_model_ = session_model;
   }
 
-  mojom::TpcdMetadataRuleSource tpcd_metadata_rule_source() const {
-    return tpcd_metadata_rule_source_;
-  }
-  void set_tpcd_metadata_rule_source(
-      mojom::TpcdMetadataRuleSource const rule_source) {
-    tpcd_metadata_rule_source_ = rule_source;
-  }
-
-  mojom::TpcdMetadataCohort tpcd_metadata_cohort() const {
-    return tpcd_metadata_cohort_;
-  }
-  void set_tpcd_metadata_cohort(const mojom::TpcdMetadataCohort cohort) {
-    tpcd_metadata_cohort_ = cohort;
-  }
-
-  uint32_t tpcd_metadata_elected_dtrp() const {
-    return tpcd_metadata_elected_dtrp_;
-  }
-  void set_tpcd_metadata_elected_dtrp(uint32_t elected_dtrp) {
-    tpcd_metadata_elected_dtrp_ = elected_dtrp;
-  }
-
   base::TimeDelta lifetime() const { return lifetime_; }
 
   // Sets member variables based on `constraints`.
@@ -133,15 +111,6 @@ class RuleMetaData {
   mojom::SessionModel session_model_ = mojom::SessionModel::DURABLE;
   // The lifetime of the setting. This may be zero iff `expiration_` is zero.
   base::TimeDelta lifetime_;
-  // TPCD Metadata Source (go/measure3pcddtdeployment).
-  // TODO(http://b/324406007): The impl is currently specific to the TPCD
-  // Metadata Source and is expected to be cleaned up with the mitigation
-  // cleanup.
-  mojom::TpcdMetadataRuleSource tpcd_metadata_rule_source_ =
-      mojom::TpcdMetadataRuleSource::SOURCE_UNSPECIFIED;
-  mojom::TpcdMetadataCohort tpcd_metadata_cohort_ =
-      mojom::TpcdMetadataCohort::DEFAULT;
-  uint32_t tpcd_metadata_elected_dtrp_ = 0u;
 
   // Set to true if the storage access was decided by a Related Website Set.
   bool decided_by_related_website_sets_ = false;

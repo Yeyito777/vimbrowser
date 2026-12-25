@@ -1524,7 +1524,6 @@ DispatchResponse NetworkHandler::Disable() {
   extra_headers_.clear();
   ClearAcceptedEncodingsOverride();
   enable_third_party_cookie_restriction_ = false;
-  disable_third_party_cookie_metadata_ = false;
   disable_third_party_cookie_heuristics_ = false;
   DisableDurableMessages();
   return Response::FallThrough();
@@ -3374,11 +3373,6 @@ void NetworkHandler::ApplyCookieControlsOverrides(
     overrides.Put(
         net::CookieSettingOverride::kForceEnableThirdPartyCookieMitigations);
   }
-  // TODO(https://crbug.com/375352611): Handle the case to force enable
-  // third-party cookies.
-  if (disable_third_party_cookie_metadata_) {
-    overrides.Put(net::CookieSettingOverride::kSkipTPCDMetadataGrant);
-  }
   if (disable_third_party_cookie_heuristics_) {
     overrides.Put(net::CookieSettingOverride::kSkipTPCDHeuristicsGrant);
   }
@@ -3832,7 +3826,6 @@ DispatchResponse NetworkHandler::SetCookieControls(
     bool disable_third_party_cookie_heuristics) {
   enable_third_party_cookie_restriction_ =
       enable_third_party_cookie_restriction;
-  disable_third_party_cookie_metadata_ = disable_third_party_cookie_metadata;
   disable_third_party_cookie_heuristics_ =
       disable_third_party_cookie_heuristics;
 

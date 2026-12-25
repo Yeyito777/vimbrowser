@@ -19,7 +19,6 @@
 #include "net/base/features.h"
 #include "net/base/schemeful_site.h"
 #include "net/cookies/cookie_partition_key.h"
-#include "net/cookies/cookie_util.h"
 #include "net/cookies/site_for_cookies.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 
@@ -99,14 +98,6 @@ void ContentSettingsManagerImpl::AllowStorageAccess(
   if (base::FeatureList::IsEnabled(
           net::features::kThirdPartyStoragePartitioning) &&
       !allowed && cookie_settings.BlockedByThirdPartyCookieBlocking()) {
-    allowed = true;
-  }
-
-  // Allow storage when --test-third-party-cookie-phaseout is used, but ensure
-  // that only partitioned storage is available. This developer flag is meant to
-  // simulate Chrome's behavior when 3P cookies are turned down to help
-  // developers test their site.
-  if (!allowed && net::cookie_util::IsForceThirdPartyCookieBlockingEnabled()) {
     allowed = true;
   }
 

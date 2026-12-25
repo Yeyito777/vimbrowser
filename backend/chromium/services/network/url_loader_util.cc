@@ -55,7 +55,6 @@ constexpr uint64_t kAllowedDevToolsCookieSettingOverrides =
         net::CookieSettingOverride::kForceDisableThirdPartyCookies) |
     1u << static_cast<int>(
         net::CookieSettingOverride::kForceEnableThirdPartyCookieMitigations) |
-    1u << static_cast<int>(net::CookieSettingOverride::kSkipTPCDMetadataGrant) |
     1u << static_cast<int>(
         net::CookieSettingOverride::kSkipTPCDHeuristicsGrant);
 

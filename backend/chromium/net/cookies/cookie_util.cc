@@ -1135,10 +1135,6 @@ NET_EXPORT void DCheckIncludedAndExcludedCookieLists(
       std::ranges::is_sorted(included_cookies, CookieWithAccessResultSorter));
 }
 
-NET_EXPORT bool IsForceThirdPartyCookieBlockingEnabled() {
-  return false;
-}
-
 bool ShouldAddInitialStorageAccessApiOverride(
     const GURL& url,
     StorageAccessApiStatus api_status,

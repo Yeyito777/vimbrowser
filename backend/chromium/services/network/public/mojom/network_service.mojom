@@ -263,9 +263,6 @@ interface NetworkService {
   // Notification that the client certificate store has been modified.
   OnClientCertStoreChanged();
 
-  // Send the encryption key to the network service to use for AES encryption.
-  SetEncryptionKey(mojo_base.mojom.ByteString encryption_key);
-
   // Disables or enables CT Enforcement.
   [EnableIf=is_ct_supported]
   SetCtEnforcementEnabled(bool enabled) => ();
@@ -307,11 +304,6 @@ interface NetworkService {
   [EnableIf=is_linux]
   SetGssapiLibraryLoadObserver(
       pending_remote<GssapiLibraryLoadObserver> gssapi_library_load_observer);
-
-  // SetTpcdMetadataGrants syncs the TPCD Metadata Grants copy of the network
-  // service with that of the browser.
-  SetTpcdMetadataGrants(
-      array<content_settings.mojom.ContentSettingPatternSource> settings);
 
   // Enables or disables TLS 1.3 Early Data.
   SetTLS13EarlyDataEnabled(bool enabled);

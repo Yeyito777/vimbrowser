@@ -45,7 +45,6 @@ static_library("browser") {
     "permission_settings_registry.h",
     "single_value_wildcard_rule_iterator.cc",
     "single_value_wildcard_rule_iterator.h",
-    "user_modifiable_provider.cc",
     "user_modifiable_provider.h",
     "website_settings_info.cc",
     "website_settings_info.h",
@@ -64,7 +63,6 @@ static_library("browser") {
     "//components/keyed_service/core",
     "//components/pref_registry",
     "//components/prefs",
-    "//components/tpcd/metadata/browser",
     "//components/url_formatter",
     "//net",
     "//services/network/public/mojom",
@@ -104,7 +102,6 @@ source_set("cookie_settings") {
     "//components/policy/core/browser",
     "//components/pref_registry",
     "//components/prefs",
-    "//components/tpcd/metadata/browser",
     "//net",
     "//url",
   ]

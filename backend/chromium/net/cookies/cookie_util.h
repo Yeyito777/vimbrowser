@@ -437,11 +437,6 @@ NET_EXPORT void DCheckIncludedAndExcludedCookieLists(
     const CookieAccessResultList& included_cookies,
     const CookieAccessResultList& excluded_cookies);
 
-// Returns the default third-party cookie blocking setting, which is false
-// unless you enable ForceThirdPartyCookieBlocking with the command line switch
-// --test-third-party-cookie-phaseout.
-NET_EXPORT bool IsForceThirdPartyCookieBlockingEnabled();
-
 // Indicates whether the first hop in a request should have the
 // kStorageAccessGrantEligible override.
 [[nodiscard]] NET_EXPORT bool ShouldAddInitialStorageAccessApiOverride(

@@ -58,7 +58,6 @@
 #include "services/network/public/mojom/system_dns_resolution.mojom.h"
 #include "services/network/public/mojom/url_loader_network_service_observer.mojom.h"
 #include "services/network/restricted_cookie_manager.h"
-#include "services/network/tpcd/metadata/manager.h"
 #include "services/service_manager/public/cpp/binder_registry.h"
 
 namespace net {
@@ -159,7 +158,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
       mojo::PendingReceiver<mojom::DnsConfigChangeManager> receiver) override;
   void OnTrustStoreChanged() override;
   void OnClientCertStoreChanged() override;
-  void SetEncryptionKey(const std::string& encryption_key) override;
   void ParseHeaders(const GURL& url,
                     const scoped_refptr<net::HttpResponseHeaders>& headers,
                     ParseHeadersCallback callback) override;
@@ -174,9 +172,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
                          base::Time update_time) override;
 
   void SetFirstPartySets(net::GlobalFirstPartySets sets) override;
-
-  void SetTpcdMetadataGrants(
-      const std::vector<ContentSettingPatternSource>& settings) override;
 
   void SetExplicitlyAllowedPorts(const std::vector<uint16_t>& ports) override;
 #if BUILDFLAG(IS_LINUX)
@@ -239,10 +234,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
   }
   FirstPartySetsManager* first_party_sets_manager() const {
     return first_party_sets_manager_.get();
-  }
-
-  network::tpcd::metadata::Manager* tpcd_metadata_manager() const {
-    return tpcd_metadata_manager_.get();
   }
 
   void set_host_resolver_factory_for_testing(
@@ -411,8 +402,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkService
 #if BUILDFLAG(IS_LINUX)
   mojo::Remote<mojom::GssapiLibraryLoadObserver> gssapi_library_load_observer_;
 #endif  // BUILDFLAG(IS_LINUX)
-
-  std::unique_ptr<network::tpcd::metadata::Manager> tpcd_metadata_manager_;
 
   bool exclusive_cookie_database_locking_ = true;
 

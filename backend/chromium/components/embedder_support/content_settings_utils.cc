@@ -14,7 +14,6 @@
 #include "net/base/features.h"
 #include "net/cookies/cookie_partition_key.h"
 #include "net/cookies/cookie_setting_override.h"
-#include "net/cookies/cookie_util.h"
 #include "net/cookies/site_for_cookies.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "url/gurl.h"
@@ -51,14 +50,6 @@ bool AllowWorkerStorageAccess(
       &cookie_settings_metadata);
 
   if (!allow && PartitionedStorageByDefaultAllowed(cookie_settings_metadata)) {
-    allow = true;
-  }
-
-  // Allow storage when --test-third-party-cookie-phaseout is used, but ensure
-  // that only partitioned storage is available. This developer flag is meant to
-  // simulate Chrome's behavior when 3P cookies are turned down to help
-  // developers test their site.
-  if (!allow && net::cookie_util::IsForceThirdPartyCookieBlockingEnabled()) {
     allow = true;
   }
 
@@ -116,15 +107,6 @@ content::AllowServiceWorkerResult AllowServiceWorker(
     allow_cookies = true;
   }
 
-  // Allow storage when --test-third-party-cookie-phaseout is used, but ensure
-  // that only partitioned storage is available. This developer flag is meant to
-  // simulate Chrome's behavior when 3P cookies are turned down to help
-  // developers test their site.
-  if (!allow_cookies &&
-      net::cookie_util::IsForceThirdPartyCookieBlockingEnabled()) {
-    allow_cookies = true;
-  }
-
   return content::AllowServiceWorkerResult::FromPolicy(!allow_javascript,
                                                        !allow_cookies);
 }
@@ -156,14 +138,6 @@ bool AllowSharedWorker(
       &cookie_settings_metadata);
 
   if (!allow && PartitionedStorageByDefaultAllowed(cookie_settings_metadata)) {
-    allow = true;
-  }
-
-  // Allow storage when --test-third-party-cookie-phaseout is used, but ensure
-  // that only partitioned storage is available. This developer flag is meant to
-  // simulate Chrome's behavior when 3P cookies are turned down to help
-  // developers test their site.
-  if (!allow && net::cookie_util::IsForceThirdPartyCookieBlockingEnabled()) {
     allow = true;
   }
 
