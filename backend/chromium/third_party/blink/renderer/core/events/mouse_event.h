@@ -100,11 +100,6 @@ class CORE_EXPORT MouseEvent : public UIEventWithKeyState {
                       EventTarget* related_target,
                       uint16_t buttons = 0);
 
-  void InitCoordinatesForTesting(double screen_x,
-                                 double screen_y,
-                                 double client_x,
-                                 double client_y);
-
   // WinIE uses 1,4,2 for left/middle/right but not for click (just for
   // mousedown/up, maybe others), but we will match the standard DOM.
   virtual int16_t button() const;
@@ -118,9 +113,6 @@ class CORE_EXPORT MouseEvent : public UIEventWithKeyState {
   EventTarget* relatedTarget() const { return related_target_.Get(); }
   void SetRelatedTarget(EventTarget* related_target) {
     related_target_ = related_target;
-  }
-  SyntheticEventType GetSyntheticEventType() const {
-    return synthetic_event_type_;
   }
   virtual Node* toElement() const;
   virtual Node* fromElement() const;

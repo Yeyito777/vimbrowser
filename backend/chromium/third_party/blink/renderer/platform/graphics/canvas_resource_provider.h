@@ -179,10 +179,6 @@ class PLATFORM_EXPORT CanvasResourceProvider
 
   static void NotifyWillTransfer(cc::PaintImage::ContentId content_id);
 
-  void AlwaysEnableRasterTimersForTesting(bool value) {
-    always_enable_raster_timers_for_testing_ = value;
-  }
-
  protected:
   class CanvasImageProvider;
 
@@ -376,9 +372,7 @@ class PLATFORM_EXPORT CanvasResourceProviderSharedImage
       scoped_refptr<CanvasResourceSharedImage>&& resource);
   void OnDestroyResource() { --num_inflight_resources_; }
 
-  int NumInflightResourcesForTesting() const { return num_inflight_resources_; }
   gpu::SharedImageUsageSet GetSharedImageUsageFlags() const;
-  bool HasUnusedResourcesForTesting() const;
 
   bool IsAccelerated() const final { return is_accelerated_; }
   bool IsGpuContextLost() const override;

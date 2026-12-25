@@ -315,64 +315,6 @@ class DummyFrameOwner final : public GarbageCollected<DummyFrameOwner>,
 
 }  // namespace
 
-// Android WebView requires hit testing results on every touch event. This
-// pushes the hit test result to the callback that is registered.
-class TouchStartEventListener : public NativeEventListener {
- public:
-  explicit TouchStartEventListener(
-      base::RepeatingCallback<void(const blink::WebHitTestResult&)> callback)
-      : callback_(std::move(callback)) {}
-
-  void Invoke(ExecutionContext*, Event* event) override {
-    auto* touch_event = DynamicTo<TouchEvent>(event);
-    if (!touch_event)
-      return;
-    const auto* native_event = touch_event->NativeEvent();
-    if (!native_event)
-      return;
-
-    DCHECK_EQ(WebInputEvent::Type::kTouchStart,
-              native_event->Event().GetType());
-    const auto& web_touch_event =
-        static_cast<const WebTouchEvent&>(native_event->Event());
-
-    if (web_touch_event.touches_length != 1u)
-      return;
-
-    LocalDOMWindow* dom_window = event->currentTarget()->ToLocalDOMWindow();
-    CHECK(dom_window);
-
-    WebGestureEvent tap_event(
-        WebInputEvent::Type::kGestureTap, WebInputEvent::kNoModifiers,
-        base::TimeTicks::Now(), WebGestureDevice::kTouchscreen);
-    // GestureTap is only ever from a touchscreen.
-    tap_event.SetPositionInWidget(
-        web_touch_event.touches[0].PositionInWidget());
-    tap_event.SetPositionInScreen(
-        web_touch_event.touches[0].PositionInScreen());
-    tap_event.SetFrameScale(web_touch_event.FrameScale());
-    tap_event.SetFrameTranslate(web_touch_event.FrameTranslate());
-    tap_event.data.tap.tap_count = 1;
-    tap_event.data.tap.height = tap_event.data.tap.width =
-        std::max(web_touch_event.touches[0].radius_x,
-                 web_touch_event.touches[0].radius_y);
-
-    HitTestResult result =
-        dom_window->GetFrame()
-            ->GetEventHandler()
-            .HitTestResultForGestureEvent(
-                tap_event, HitTestRequest::kReadOnly | HitTestRequest::kActive)
-            .GetHitTestResult();
-
-    result.SetToShadowHostIfInUAShadowRoot();
-
-    callback_.Run(result);
-  }
-
- private:
-  base::RepeatingCallback<void(const blink::WebHitTestResult&)> callback_;
-};
-
 // WebFrame -------------------------------------------------------------------
 
 static CreateWebFrameWidgetCallback* g_create_web_frame_widget = nullptr;
@@ -495,10 +437,6 @@ void WebLocalFrameImpl::Close(DetachReason detach_reason) {
     dev_tools_agent_.Clear();
 
   self_keep_alive_.Clear();
-}
-
-WebString WebLocalFrameImpl::AssignedName() const {
-  return GetFrame()->Tree().GetName();
 }
 
 ui::AXTreeID WebLocalFrameImpl::GetAXTreeID() const {
@@ -697,30 +635,6 @@ void WebLocalFrameImpl::ExecuteScriptInIsolatedWorld(
                                                world_id);
 }
 
-v8::Local<v8::Value>
-WebLocalFrameImpl::ExecuteScriptInIsolatedWorldAndReturnValue(
-    int32_t world_id,
-    const WebScriptSource& source_in,
-    BackForwardCacheAware back_forward_cache_aware) {
-  DCHECK(GetFrame());
-  CHECK_GT(world_id, DOMWrapperWorld::kMainWorldId);
-  CHECK_LT(world_id, DOMWrapperWorld::kDOMWrapperWorldEmbedderWorldIdLimit);
-
-  if (back_forward_cache_aware == BackForwardCacheAware::kPossiblyDisallow) {
-    GetFrame()->GetFrameScheduler()->RegisterStickyFeature(
-        SchedulingPolicy::Feature::kInjectedJavascript,
-        {SchedulingPolicy::DisableBackForwardCache()});
-  }
-
-  // Note: An error event in an isolated world will never be dispatched to
-  // a foreign world.
-  return ClassicScript::CreateUnspecifiedScript(
-             source_in, SanitizeScriptErrors::kDoNotSanitize)
-      ->RunScriptInIsolatedWorldAndReturnValue(GetFrame()->DomWindow(),
-                                               world_id)
-      .GetSuccessValueOrEmpty();
-}
-
 void WebLocalFrameImpl::ClearIsolatedWorldCSPForTesting(int32_t world_id) {
   if (!GetFrame())
     return;
@@ -768,27 +682,6 @@ void WebLocalFrameImpl::CollectGarbageForTesting() {
   ThreadState::Current()->CollectAllGarbageForTesting();
 }
 
-v8::MaybeLocal<v8::Value> WebLocalFrameImpl::ExecuteMethodAndReturnValue(
-    v8::Local<v8::Function> function,
-    v8::Local<v8::Value> receiver,
-    int argc,
-    v8::Local<v8::Value> argv[]) {
-  DCHECK(GetFrame());
-
-  return GetFrame()
-      ->DomWindow()
-      ->GetScriptController()
-      .EvaluateMethodInMainWorld(function, receiver, argc, argv);
-}
-
-v8::Local<v8::Value> WebLocalFrameImpl::ExecuteScriptAndReturnValue(
-    const WebScriptSource& source) {
-  DCHECK(GetFrame());
-  return ClassicScript::CreateUnspecifiedScript(source)
-      ->RunScriptAndReturnValue(GetFrame()->DomWindow())
-      .GetSuccessValueOrEmpty();
-}
-
 void WebLocalFrameImpl::RequestExecuteV8Function(
     v8::Local<v8::Context> context,
     v8::Local<v8::Function> function,
@@ -821,10 +714,6 @@ void WebLocalFrameImpl::RequestExecuteScript(
       promise_behavior);
 }
 
-bool WebLocalFrameImpl::IsInspectorConnected() {
-  return LocalRoot()->DevToolsAgentImpl(/*create_if_necessary=*/false);
-}
-
 v8::MaybeLocal<v8::Value> WebLocalFrameImpl::CallFunctionEvenIfScriptDisabled(
     v8::Local<v8::Function> function,
     v8::Local<v8::Value> receiver,
@@ -842,13 +731,6 @@ v8::Local<v8::Context> WebLocalFrameImpl::MainWorldScriptContext() const {
   return script_state->GetContext();
 }
 
-int32_t WebLocalFrameImpl::GetScriptContextWorldId(
-    v8::Local<v8::Context> script_context) const {
-  DCHECK_EQ(this, FrameForContext(script_context));
-  v8::Isolate* isolate = v8::Isolate::GetCurrent();
-  return DOMWrapperWorld::World(isolate, script_context).GetWorldId();
-}
-
 v8::Local<v8::Context> WebLocalFrameImpl::GetScriptContextFromWorldId(
     v8::Isolate* isolate,
     int world_id) const {
@@ -860,11 +742,6 @@ v8::Local<v8::Context> WebLocalFrameImpl::GetScriptContextFromWorldId(
 v8::Local<v8::Object> WebLocalFrameImpl::GlobalProxy(
     v8::Isolate* isolate) const {
   return MainWorldScriptContext()->Global();
-}
-
-bool WebFrame::ScriptCanAccess(v8::Isolate* isolate, WebFrame* target) {
-  return BindingSecurity::ShouldAllowAccessTo(
-      CurrentDOMWindow(isolate), ToCoreFrame(*target)->DomWindow());
 }
 
 void WebLocalFrameImpl::StartReload(WebFrameLoadType frame_load_type) {
@@ -886,22 +763,6 @@ void WebLocalFrameImpl::StartReload(WebFrameLoadType frame_load_type) {
   GetFrame()->Loader().StartNavigation(frame_load_request, frame_load_type);
 }
 
-void WebLocalFrameImpl::ReloadImage(const WebNode& web_node) {
-  Node* node = web_node;  // Use implicit WebNode->Node* cast.
-  HitTestResult hit_test_result;
-  hit_test_result.SetInnerNode(node);
-  hit_test_result.SetToShadowHostIfInUAShadowRoot();
-  node = hit_test_result.InnerNodeOrImageMapImage();
-  if (auto* image_element = DynamicTo<HTMLImageElement>(*node))
-    image_element->ForceReload();
-}
-
-void WebLocalFrameImpl::ClearActiveFindMatchForTesting() {
-  DCHECK(GetFrame());
-  if (GetTextFinder())
-    GetTextFinder()->ClearActiveFindMatch();
-}
-
 WebDocumentLoader* WebLocalFrameImpl::GetDocumentLoader() const {
   DCHECK(GetFrame());
   return GetFrame()->Loader().GetDocumentLoader();
@@ -910,12 +771,6 @@ WebDocumentLoader* WebLocalFrameImpl::GetDocumentLoader() const {
 void WebLocalFrameImpl::EnableViewSourceMode(bool enable) {
   if (GetFrame())
     GetFrame()->SetInViewSourceMode(enable);
-}
-
-bool WebLocalFrameImpl::IsViewSourceModeEnabled() const {
-  if (!GetFrame())
-    return false;
-  return GetFrame()->InViewSourceMode();
 }
 
 void WebLocalFrameImpl::SetReferrerForRequest(WebURLRequest& request,
@@ -936,14 +791,6 @@ WebLocalFrameImpl::CreateAssociatedURLLoader(
                                                       options);
 }
 
-void WebLocalFrameImpl::DeprecatedStopLoading() {
-  if (!GetFrame())
-    return;
-  // FIXME: Figure out what we should really do here. It seems like a bug
-  // that FrameLoader::stopLoading doesn't call stopAllLoaders.
-  GetFrame()->Loader().StopAllLoaders(/*abort_client=*/true);
-}
-
 void WebLocalFrameImpl::RequestNetworkIdleCallback(base::OnceClosure callback) {
   GetFrame()->RequestNetworkIdleCallback(std::move(callback));
 }
@@ -961,18 +808,6 @@ void WebLocalFrameImpl::ReplaceSelection(const WebString& text) {
       DocumentUpdateReason::kSelection);
 
   GetFrame()->GetEditor().ReplaceSelection(text);
-}
-
-void WebLocalFrameImpl::UnmarkText() {
-  GetFrame()->GetInputMethodController().CancelComposition();
-}
-
-bool WebLocalFrameImpl::HasMarkedText() const {
-  return GetFrame()->GetInputMethodController().HasComposition();
-}
-
-WebRange WebLocalFrameImpl::MarkedRange() const {
-  return GetFrame()->GetInputMethodController().CompositionEphemeralRange();
 }
 
 bool WebLocalFrameImpl::FirstRectForCharacterRange(
@@ -1084,11 +919,6 @@ bool WebLocalFrameImpl::IsSelectionAnchorFirst() const {
   }
 
   return selection.GetSelectionInDOMTree().IsAnchorFirst();
-}
-
-void WebLocalFrameImpl::SetTextDirectionForTesting(
-    base::i18n::TextDirection direction) {
-  frame_->SetTextDirection(direction);
 }
 
 void WebLocalFrameImpl::SetIsCaretBrowsingOverridden(bool overridden) {
@@ -1247,26 +1077,6 @@ void WebLocalFrameImpl::SelectRange(
     ContextMenuAllowedScope scope;
     GetFrame()->GetEventHandler().ShowNonLocatedContextMenu(
         nullptr, kMenuSourceAdjustSelection);
-  }
-}
-
-WebString WebLocalFrameImpl::RangeAsText(const WebRange& web_range) {
-  if (EditContext* edit_context =
-          GetFrame()->GetInputMethodController().GetActiveEditContext()) {
-    return edit_context->text().Substring(web_range.StartOffset(),
-                                          web_range.length());
-  } else {
-    // TODO(editing-dev): The use of UpdateStyleAndLayout
-    // needs to be audited.  see http://crbug.com/590369 for more details.
-    GetFrame()->GetDocument()->UpdateStyleAndLayout(
-        DocumentUpdateReason::kEditing);
-
-    DocumentLifecycle::DisallowTransitionScope disallow_transition(
-        GetFrame()->GetDocument()->Lifecycle());
-
-    return PlainText(
-        web_range.CreateEphemeralRange(GetFrame()),
-        TextIteratorBehavior::EmitsObjectReplacementCharacterBehavior());
   }
 }
 
@@ -1459,21 +1269,6 @@ WebPlugin* WebLocalFrameImpl::FocusedPluginIfInputMethodSupported() {
   if (container && container->SupportsInputMethod())
     return container->Plugin();
   return nullptr;
-}
-
-gfx::Rect WebLocalFrameImpl::GetSelectionBoundsRectForTesting() const {
-  DCHECK(GetFrame());  // Not valid after the Frame is detached.
-  GetFrame()->View()->UpdateLifecycleToLayoutClean(
-      DocumentUpdateReason::kSelection);
-  return HasSelection() ? ToPixelSnappedRect(
-                              GetFrame()->Selection().AbsoluteUnclippedBounds())
-                        : gfx::Rect();
-}
-
-gfx::Point WebLocalFrameImpl::GetPositionInViewportForTesting() const {
-  DCHECK(GetFrame());  // Not valid after the Frame is detached.
-  LocalFrameView* view = GetFrameView();
-  return view->ConvertToRootFrame(gfx::Point());
 }
 
 // WebLocalFrameImpl public --------------------------------------------------
@@ -1877,10 +1672,6 @@ LocalFrame* WebLocalFrameImpl::CreateChildFrame(
   return webframe_child->GetFrame();
 }
 
-bool WebLocalFrameImpl::HasDevToolsOverlays() const {
-  return dev_tools_agent_ && dev_tools_agent_->HasOverlays();
-}
-
 void WebLocalFrameImpl::UpdateDevToolsOverlaysPrePaint() {
   if (dev_tools_agent_)
     dev_tools_agent_->UpdateOverlaysPrePaint();
@@ -2106,14 +1897,6 @@ bool WebLocalFrameImpl::IsLoading() const {
          !GetFrame()->GetDocument()->LoadEventFinished();
 }
 
-bool WebLocalFrameImpl::IsNavigationScheduledWithin(
-    base::TimeDelta interval) const {
-  if (!GetFrame())
-    return false;
-  return GetFrame()->Loader().HasProvisionalNavigation() ||
-         GetFrame()->GetDocument()->IsHttpRefreshScheduledWithin(interval);
-}
-
 void WebLocalFrameImpl::SetIsNotOnInitialEmptyDocument() {
   DCHECK(GetFrame());
   GetFrame()->GetDocument()->OverrideIsInitialEmptyDocument();
@@ -2185,14 +1968,6 @@ void WebLocalFrameImpl::SendOrientationChangeEvent() {
   // Legacy window.orientation API
   if (RuntimeEnabledFeatures::OrientationEventEnabled())
     GetFrame()->DomWindow()->SendOrientationChangeEvent();
-}
-
-WebNode WebLocalFrameImpl::ContextMenuNode() const {
-  return ContextMenuNodeInner();
-}
-
-WebNode WebLocalFrameImpl::ContextMenuImageNode() const {
-  return ContextMenuImageNodeInner();
 }
 
 void WebLocalFrameImpl::WillBeDetached() {
@@ -2271,19 +2046,6 @@ void WebLocalFrameImpl::CreateFrameWidgetInternal(
 
 WebFrameWidget* WebLocalFrameImpl::FrameWidget() const {
   return frame_widget_.Get();
-}
-
-void WebLocalFrameImpl::CopyImageAtForTesting(
-    const gfx::Point& pos_in_viewport) {
-  GetFrame()->CopyImageAtViewportPoint(pos_in_viewport);
-}
-
-void WebLocalFrameImpl::ShowContextMenuFromExternal(
-    const UntrustworthyContextMenuParams& params,
-    CrossVariantMojoAssociatedRemote<
-        mojom::blink::ContextMenuClientInterfaceBase> context_menu_client) {
-  GetFrame()->GetLocalFrameHostRemote().ShowContextMenu(
-      std::move(context_menu_client), params);
 }
 
 void WebLocalFrameImpl::ShowContextMenu(
@@ -2427,15 +2189,6 @@ Node* WebLocalFrameImpl::ContextMenuNodeInner() const {
       .ContextMenuNodeForFrame(GetFrame());
 }
 
-Node* WebLocalFrameImpl::ContextMenuImageNodeInner() const {
-  if (!ViewImpl() || !ViewImpl()->GetPage())
-    return nullptr;
-  return ViewImpl()
-      ->GetPage()
-      ->GetContextMenuController()
-      .ContextMenuImageNodeForFrame(GetFrame());
-}
-
 void WebLocalFrameImpl::WaitForDebuggerWhenShown() {
   DCHECK(frame_->IsLocalRoot());
   DevToolsAgentImpl(/*create_if_necessary=*/true)->WaitForDebuggerWhenShown();
@@ -2560,36 +2313,6 @@ void WebLocalFrameImpl::SetLCPPHint(
 bool WebLocalFrameImpl::IsFeatureEnabled(
     const network::mojom::PermissionsPolicyFeature& feature) const {
   return GetFrame()->DomWindow()->IsFeatureEnabled(feature);
-}
-
-void WebLocalFrameImpl::AddHitTestOnTouchStartCallback(
-    base::RepeatingCallback<void(const blink::WebHitTestResult&)> callback) {
-  TouchStartEventListener* touch_start_event_listener =
-      MakeGarbageCollected<TouchStartEventListener>(std::move(callback));
-  AddEventListenerOptionsResolved* options =
-      MakeGarbageCollected<AddEventListenerOptionsResolved>();
-  options->setPassive(true);
-  options->SetPassiveSpecified(true);
-  options->setCapture(true);
-  GetFrame()->DomWindow()->addEventListener(
-      event_type_names::kTouchstart, touch_start_event_listener, options);
-}
-
-void WebLocalFrameImpl::BlockParserForTesting() {
-  // Avoid blocking for MHTML tests since MHTML archives are loaded
-  // synchronously during commit. WebFrameTestProxy only has a chance to act at
-  // DidCommit after that's happened.
-  if (GetFrame()->Loader().GetDocumentLoader()->Archive()) {
-    return;
-  }
-  GetFrame()->Loader().GetDocumentLoader()->BlockParser();
-}
-
-void WebLocalFrameImpl::ResumeParserForTesting() {
-  if (GetFrame()->Loader().GetDocumentLoader()->Archive()) {
-    return;
-  }
-  GetFrame()->Loader().GetDocumentLoader()->ResumeParser();
 }
 
 void WebLocalFrameImpl::FlushInputForTesting(base::OnceClosure done_callback) {

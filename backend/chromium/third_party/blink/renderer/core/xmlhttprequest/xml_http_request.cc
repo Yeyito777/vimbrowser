@@ -1968,10 +1968,6 @@ void XMLHttpRequest::Trace(Visitor* visitor) const {
   ExecutionContextLifecycleObserver::Trace(visitor);
 }
 
-bool XMLHttpRequest::HasRequestHeaderForTesting(AtomicString name) const {
-  return request_headers_.Contains(name);
-}
-
 std::ostream& operator<<(std::ostream& ostream, const XMLHttpRequest* xhr) {
   return ostream << "XMLHttpRequest " << static_cast<const void*>(xhr);
 }

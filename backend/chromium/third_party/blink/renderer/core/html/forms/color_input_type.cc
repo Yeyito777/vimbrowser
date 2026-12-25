@@ -302,8 +302,4 @@ AXObject* ColorInputType::PopupRootAXObject() {
   return chooser_ ? chooser_->RootAXObject(&GetElement()) : nullptr;
 }
 
-ColorChooserClient* ColorInputType::GetColorChooserClient() {
-  return this;
-}
-
 }  // namespace blink

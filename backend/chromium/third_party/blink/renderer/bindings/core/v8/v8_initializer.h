@@ -49,17 +49,10 @@ enum class NearV8HeapLimitHandling {
   kMaxValue = kIgnoredDueToCooldownTime
 };
 
-// A callback function called when V8 reaches the heap limit.
-using NearV8HeapLimitCallback = NearV8HeapLimitHandling (*)();
-
 class CORE_EXPORT V8Initializer {
   STATIC_ONLY(V8Initializer);
 
  public:
-  // This must be called before InitializeMainThread.
-  static void SetNearV8HeapLimitOnMainThreadCallback(
-      NearV8HeapLimitCallback callback);
-
   static v8::Isolate* InitializeMainThread();
   static void InitializeWorker(v8::Isolate*);
 

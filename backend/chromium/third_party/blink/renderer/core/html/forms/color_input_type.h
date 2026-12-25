@@ -56,7 +56,6 @@ class ColorInputType final : public InputType,
   Color CurrentColor() override;
   bool ShouldShowSuggestions() const override;
   Vector<Color> Suggestions() const override;
-  ColorChooserClient* GetColorChooserClient() override;
   bool TypeMismatchFor(const String&) const;
 
  private:

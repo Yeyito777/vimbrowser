@@ -137,8 +137,6 @@ class CORE_EXPORT AnimationEffect : public ScriptWrappable {
     owner_ = nullptr;
   }
 
-  const Animation* GetAnimationForTesting() const { return GetAnimation(); }
-
   void SetPausedForTrigger(bool paused_for_trigger);
 
   void Trace(Visitor*) const override;
@@ -158,7 +156,6 @@ class CORE_EXPORT AnimationEffect : public ScriptWrappable {
   bool RequiresIterationEvents() const {
     return event_delegate_ && event_delegate_->RequiresIterationEvents(*this);
   }
-  void ClearEventDelegate() { event_delegate_ = nullptr; }
 
   virtual void UpdateChildrenAndEffects() const = 0;
 

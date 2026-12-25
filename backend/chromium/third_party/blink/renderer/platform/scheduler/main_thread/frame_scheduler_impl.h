@@ -56,7 +56,6 @@ class MainThreadSchedulerImpl;
 class MainThreadTaskQueue;
 class PageSchedulerImpl;
 class PolicyUpdater;
-class ResourceLoadingTaskRunnerHandleImpl;
 
 namespace main_thread_scheduler_impl_unittest {
 class MainThreadSchedulerImplTest;
@@ -206,8 +205,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   friend class main_thread_scheduler_impl_unittest::MainThreadSchedulerImplTest;
   friend class frame_scheduler_impl_unittest::FrameSchedulerImplTest;
   friend class page_scheduler_impl_unittest::PageSchedulerImplTest;
-  friend class PerAgentSchedulingBaseTest;
-  friend class ResourceLoadingTaskRunnerHandleImpl;
   friend class ::blink::MainThreadSchedulerTest;
 
   // Invoked by the parent page scheduler when its visibility changes to
@@ -219,7 +216,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   void OnPageSchedulerDeletion();
 
   void RemoveThrottleableQueueFromBudgetPools(MainThreadTaskQueue*);
-  void ApplyPolicyToThrottleableQueue();
   ThrottlingType ComputeThrottlingType();
   SchedulingLifecycleState CalculateLifecycleState(
       ObserverType type) const override;
@@ -229,10 +225,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
 
   void OnAddedAggressiveThrottlingOptOut();
   void OnRemovedAggressiveThrottlingOptOut();
-
-  FrameTaskQueueController* FrameTaskQueueControllerForTest() {
-    return frame_task_queue_controller_.get();
-  }
 
   // Create the QueueTraits for a specific TaskType. This returns std::nullopt
   // for loading tasks and non-frame-level tasks.
@@ -317,7 +309,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
       waiting_for_contentful_paint_;
   TraceableState<bool, TRACE_DISABLED_BY_DEFAULT("renderer.scheduler")>
       waiting_for_meaningful_paint_;
-  base::TimeTicks first_meaningful_paint_timestamp_;
 
   using TaskRunnerMap =
       HashMap<TaskType, scoped_refptr<base::SingleThreadTaskRunner>>;

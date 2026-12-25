@@ -288,15 +288,6 @@ void IntersectionObserverController::RemoveTrackedObservation(
   }
 }
 
-wtf_size_t
-IntersectionObserverController::GetTrackedObservationCountForTesting() const {
-  wtf_size_t count = 0;
-  for (auto& observations : tracked_implicit_root_observations_.Values()) {
-    count += observations.size();
-  }
-  return count;
-}
-
 void IntersectionObserverController::Trace(Visitor* visitor) const {
   visitor->Trace(tracked_explicit_root_observers_);
   visitor->Trace(tracked_implicit_root_observations_);

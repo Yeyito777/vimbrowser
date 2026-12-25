@@ -345,8 +345,6 @@ Animation::Animation(ExecutionContext* execution_context,
       sequence_number_(NextSequenceNumber()),
       content_(content),
       timeline_(timeline),
-      is_paused_for_testing_(false),
-      is_composited_animation_disabled_for_testing_(false),
       pending_pause_(false),
       pending_play_(false),
       pending_finish_notification_(false),
@@ -2245,11 +2243,6 @@ void Animation::SetOutdated() {
     timeline_->SetOutdatedAnimation(this);
 }
 
-void Animation::ForceServiceOnNextFrame() {
-  if (timeline_)
-    timeline_->ScheduleServiceOnNextFrame();
-}
-
 CompositorAnimations::FailureReasons
 Animation::CheckCanStartAnimationOnCompositor(
     const PaintArtifactCompositor* paint_artifact_compositor,
@@ -2281,9 +2274,6 @@ CompositorAnimations::FailureReasons
 Animation::CheckCanStartAnimationOnCompositorInternal() const {
   CompositorAnimations::FailureReasons reasons =
       CompositorAnimations::kNoFailure;
-
-  if (is_composited_animation_disabled_for_testing_)
-    reasons |= CompositorAnimations::kAcceleratedAnimationsDisabled;
 
   if (EffectSuppressed())
     reasons |= CompositorAnimations::kEffectSuppressedByDevtools;
@@ -2530,17 +2520,6 @@ void Animation::SetCompositorPending(CompositorPendingReason reason) {
   }
 
   if (compositor_pending_) {
-    return;
-  }
-
-  if (is_paused_for_testing_) {
-    // Since the pause for testing API does not add the animation to the
-    // list of pending animations, we must deal with any cancellations
-    // immediately.
-    // TODO(kevers): Fully deprecated the pause for testing API.
-    if (CompositorPendingCancel()) {
-      CancelAnimationOnCompositor();
-    }
     return;
   }
 
@@ -2927,21 +2906,6 @@ void Animation::RestartAnimationOnCompositor(CompositorPendingReason reason) {
   SetCompositorPending(reason);
 }
 
-bool Animation::CompositorPendingCancelOrEffectChange() const {
-  if (!compositor_state_) {
-    return false;
-  }
-  if (compositor_state_->pending_action == CompositorAction::kCancel) {
-    return true;
-  }
-
-  if (compositor_state_->effect_changed) {
-    return true;
-  }
-
-  return false;
-}
-
 void Animation::CancelIncompatibleAnimationsOnCompositor() {
   VERIFY_PAINT_CLEAN_LOG_ONCE()
   if (auto* keyframe_effect = DynamicTo<KeyframeEffect>(content_.Get()))
@@ -3216,50 +3180,11 @@ void Animation::AddedEventListener(
   EventTarget::AddedEventListener(event_type, registered_listener);
 }
 
-void Animation::PauseForTesting(AnimationTimeDelta pause_time) {
-  // Normally, cancel is deferred until Precommit, but cannot here since
-  // updated below and must not be stale.
-  if (CompositorPendingCancel()) {
-    CancelAnimationOnCompositor();
-  }
-
-  // Do not restart a canceled animation.
-  if (CalculateAnimationPlayState() == V8AnimationPlayState::Enum::kIdle) {
-    return;
-  }
-
-  // Pause a running animation, or update the hold time of a previously paused
-  // animation.
-  SetCurrentTimeInternal(pause_time);
-  if (HasActiveAnimationsOnCompositor()) {
-    std::optional<AnimationTimeDelta> current_time = CurrentTimeInternal();
-    DCHECK(current_time);
-    To<KeyframeEffect>(content_.Get())
-        ->PauseAnimationForTestingOnCompositor(
-            base::Seconds(current_time.value().InSecondsF()));
-  }
-
-  // Do not wait for animation ready to lock in the hold time. Otherwise,
-  // the pause won't take effect until the next frame and the hold time will
-  // potentially drift.
-  is_paused_for_testing_ = true;
-  pending_pause_ = false;
-  pending_play_ = false;
-  hold_time_ = pause_time;
-  start_time_ = std::nullopt;
-  UpdateCompositedPaintStatus();
-}
-
 void Animation::SetEffectSuppressed(bool suppressed) {
   effect_suppressed_ = suppressed;
   if (suppressed) {
     SetCompositorPending(CompositorPendingReason::kPendingCancel);
   }
-}
-
-void Animation::DisableCompositedAnimationForTesting() {
-  is_composited_animation_disabled_for_testing_ = true;
-  CancelAnimationOnCompositor();
 }
 
 void Animation::InvalidateKeyframeEffect(

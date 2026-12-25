@@ -603,8 +603,6 @@ class CORE_EXPORT Document : public ContainerNode,
     return document_classes_.Has(DocumentClass::kMedia);
   }
 
-  bool HasSVGRootNode() const;
-
   bool IsFrameSet() const;
 
   bool IsSrcdocDocument() const { return is_srcdoc_document_; }
@@ -924,7 +922,6 @@ class CORE_EXPORT Document : public ContainerNode,
   // https://html.spec.whatwg.org/C/#document-base-url
   const KURL& BaseURL() const;
   void SetBaseURLOverride(const KURL&);
-  const KURL& BaseURLOverride() const { return base_url_override_; }
   KURL ValidBaseElementURL() const;
   const AtomicString& BaseTarget() const { return base_target_; }
   void ProcessBaseElement();
@@ -1137,11 +1134,6 @@ class CORE_EXPORT Document : public ContainerNode,
   IntersectionObserverController* GetIntersectionObserverController();
   IntersectionObserverController& EnsureIntersectionObserverController();
 
-  // This is used to track IntersectionObservers for which this document is the
-  // explicit root. The IntersectionObserverController tracks *all* observers
-  // associated with this document; usually that's what you want.
-  ElementIntersectionObserverData*
-  DocumentExplicitRootIntersectionObserverData() const;
   ElementIntersectionObserverData&
   EnsureDocumentExplicitRootIntersectionObserverData();
 
@@ -1332,12 +1324,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   uint64_t StyleVersion() const { return style_version_; }
 
-  enum PendingSheetLayout {
-    kNoLayoutWithPendingSheets,
-    kDidLayoutWithPendingSheets,
-    kIgnoreLayoutWithPendingSheets
-  };
-
   Vector<IconURL> IconURLs(int icon_types_mask);
 
   void UpdateThemeColorCache();
@@ -1392,8 +1378,6 @@ class CORE_EXPORT Document : public ContainerNode,
                                const String& context_url,
                                const OrdinalNumber& context_line);
 
-  void StatePopped(scoped_refptr<SerializedScriptValue>);
-
   enum LoadEventProgress {
     kLoadEventNotRun,
     kLoadEventInProgress,
@@ -1418,9 +1402,6 @@ class CORE_EXPORT Document : public ContainerNode,
   bool LoadEventFinished() const {
     return load_event_progress_ >= kLoadEventCompleted;
   }
-  bool BeforeUnloadStarted() const {
-    return load_event_progress_ >= kBeforeUnloadEventInProgress;
-  }
   bool ProcessingBeforeUnload() const {
     return load_event_progress_ == kBeforeUnloadEventInProgress;
   }
@@ -1441,7 +1422,6 @@ class CORE_EXPORT Document : public ContainerNode,
   void EnqueueResizeEvent();
   void EnqueueScrollEventForNode(Node*);
   void EnqueueScrollEndEventForNode(Node*);
-  void EnqueueDisplayLockActivationTask(base::OnceClosure);
   void EnqueueAnimationFrameTask(base::OnceClosure);
   void EnqueueAnimationFrameEvent(Event*);
   // Only one event for a target/event type combination will be dispatched per
@@ -1552,17 +1532,12 @@ class CORE_EXPORT Document : public ContainerNode,
   using PopoverStack = HeapVector<Member<HTMLElement>>;
   const PopoverStack& PopoverHintStack() const { return popover_hint_stack_; }
   PopoverStack& PopoverHintStack() { return popover_hint_stack_; }
-  bool PopoverHintShowing() const { return !popover_hint_stack_.empty(); }
   PopoverStack& PopoverAutoStack() { return popover_auto_stack_; }
   const PopoverStack& PopoverAutoStack() const { return popover_auto_stack_; }
-  bool PopoverAutoShowing() const { return !popover_auto_stack_.empty(); }
   HeapHashSet<Member<HTMLElement>>& AllOpenPopovers() {
     return all_open_popovers_;
   }
   HTMLElement* TopmostPopoverOrHint() const;
-  HeapHashSet<Member<HTMLElement>>& PopoversWaitingToHide() {
-    return popovers_waiting_to_hide_;
-  }
   // PopoverPointerdownTarget is used by the popover light dismiss system, to
   // track pointer events that might light-dismiss popovers.
   const HTMLElement* PopoverPointerdownTarget() const {
@@ -1667,9 +1642,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   CanvasFontCache* GetCanvasFontCache();
 
-  // Used by unit tests so that all parsing will be synchronous for
-  // controlling parsing and chunking precisely.
-  static void SetForceSynchronousParsingForTesting(bool);
   static bool ForceSynchronousParsingForTesting();
 
 #if DCHECK_IS_ON()
@@ -1824,10 +1796,6 @@ class CORE_EXPORT Document : public ContainerNode,
   }
   bool IsForMarkupSanitization() const { return is_for_markup_sanitization_; }
 
-  bool HasPendingJavaScriptUrlsForTest() {
-    return !pending_javascript_urls_.empty();
-  }
-
   void ApplyScrollRestorationLogic();
 
   void CancelPendingJavaScriptUrls();
@@ -1847,15 +1815,7 @@ class CORE_EXPORT Document : public ContainerNode,
 
   void SetHasRenderBlockingExpectLinkElements(bool flag);
 
-  bool HasRenderBlockingExpectLinkElements() const {
-    return has_render_blocking_expect_link_elements_;
-  }
-
   void SetHasFullFrameRateBlockingExpectLinkElements(bool flag);
-
-  bool HasFullFrameRateBlockingExpectLinkElements() const {
-    return has_frame_rate_blocking_expect_link_elements_;
-  }
 
   // Whether the document has any pending elements that need to be tracked for
   // full render blocking or full frame rate blocking.
@@ -1873,9 +1833,6 @@ class CORE_EXPORT Document : public ContainerNode,
   bool RenderingHadBegunForLastStyleUpdate() const {
     return rendering_had_begun_for_last_style_update_;
   }
-
-  void IncrementImmediateChildFrameCreationCount();
-  int GetImmediateChildFrameCreationCount() const;
 
   enum class DeclarativeShadowRootAllowState : uint8_t {
     kNotSet,
@@ -1910,9 +1867,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   void IncrementIgnoreDestructiveWriteModuleScriptCount() {
     ignore_destructive_write_module_script_count_++;
-  }
-  unsigned GetIgnoreDestructiveWriteModuleScriptCount() {
-    return ignore_destructive_write_module_script_count_;
   }
 
   void IncrementDataListCount() { ++data_list_count_; }
@@ -2032,15 +1986,11 @@ class CORE_EXPORT Document : public ContainerNode,
   }
 
  private:
-  friend class DocumentTest;
-  friend class DocumentURLCacheTest;
   friend class IgnoreDestructiveWriteCountIncrementer;
   friend class ThrowOnDynamicMarkupInsertionCountIncrementer;
   friend class IgnoreOpensDuringUnloadCountIncrementer;
   friend class NthIndexCache;
   friend class CheckPseudoHasCacheScope;
-  friend class CanvasRenderingAPIUkmMetricsTest;
-  friend class OffscreenCanvasRenderingAPIUkmMetricsTest;
   friend class DocumentStorageAccess;
   friend class InvalidateNodeListCachesScope;
   FRIEND_TEST_ALL_PREFIXES(FrameFetchContextSubresourceFilterTest,
@@ -2065,8 +2015,6 @@ class CORE_EXPORT Document : public ContainerNode,
     // If the document's base URL is changed, we remove entries corresponding to
     // the previous base URL, as we're unlikely to reuse those entries.
     void RemoveOldEntries(const KURL& base);
-
-    size_t CacheSizeForTesting() { return cache_.size(); }
 
    private:
     // The relative URL is not stored as an AtomicString (which is what
@@ -2236,8 +2184,6 @@ class CORE_EXPORT Document : public ContainerNode,
   // document load completes.
   void FetchDictionaryFromLinkHeader();
 
-  Resource* GetPendingLinkPreloadForTesting(const KURL&);
-
   ResizeObserver& GetLazyLoadedAutoSizedImgObserver();
 
   // Initiates data loading for print that is dependent on style or layout.
@@ -2269,11 +2215,6 @@ class CORE_EXPORT Document : public ContainerNode,
   bool is_initial_empty_document_;
 
   bool evaluate_media_queries_on_style_recalc_ = false;
-
-  // If we do ignore the pending stylesheet count, then we need to add a boolean
-  // to track that this happened so that we can do a full repaint when the
-  // stylesheets do eventually load.
-  PendingSheetLayout pending_sheet_layout_ = kNoLayoutWithPendingSheets;
 
   Member<LocalDOMWindow> dom_window_;
 
@@ -2362,9 +2303,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   HeapHashSet<Member<FocusedElementChangeObserver>>
       focused_element_change_observers_;
-
-  double overscroll_accumulated_delta_x_ = 0;
-  double overscroll_accumulated_delta_y_ = 0;
 
   uint64_t dom_tree_version_;
   static uint64_t global_tree_version_;

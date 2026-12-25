@@ -87,7 +87,6 @@ class CORE_EXPORT SoftNavigationHeuristics
       PerformanceTimelineEntryIdInfo interaction_id);
 
   bool ModifiedDOM(Node* node);
-  uint64_t SoftNavigationCount() { return soft_navigation_count_; }
 
   SoftNavigationContext* MaybeGetSoftNavigationContextForTiming(Node* node);
   void OnPaintFinished();
@@ -96,10 +95,6 @@ class CORE_EXPORT SoftNavigationHeuristics
 
   SoftNavigationPaintAttributionTracker* GetPaintAttributionTracker() {
     return paint_attribution_tracker_.Get();
-  }
-
-  bool IsTrackingSoftNavigationsForTest() const {
-    return !interaction_id_to_context_.empty();
   }
 
   void OnContextDisposed(SoftNavigationContext*);
@@ -122,8 +117,6 @@ class CORE_EXPORT SoftNavigationHeuristics
   SoftNavigationContext* GetRelevantContextForNavigation(
       std::optional<PerformanceTimelineEntryIdInfo> interaction_id =
           std::nullopt) const;
-
-  void SetIsTrackingSoftNavigationHeuristicsOnDocument(bool value) const;
 
   // Commits the navigation, assigning the context a new navigation ID, if the
   // context has met all of the criteria for a soft navigation and it has not
@@ -163,11 +156,6 @@ class CORE_EXPORT SoftNavigationHeuristics
   // Used to map DOM modifications to `SoftNavigationContext`s for paint
   // attribution. Only set when `IsPrePaintBasedAttributionEnabled()` is true.
   Member<SoftNavigationPaintAttributionTracker> paint_attribution_tracker_;
-
-  // This count is incremented when a soft navigation is sent to the
-  // frame client for reporting, so that it will be monotonically increasing
-  // as it arrives in the browser process.
-  uint64_t soft_navigation_count_ = 0;
 
   // `task_attribution_tracker_` is cleared during `Shutdown()` (frame detach),
   // which should happen before the tracker is destroyed, since its lifetime is

@@ -172,8 +172,6 @@ WebURLResponse WebURLResponse::Create(
 
   response.SetCorsExposedHeaderNames(
       base::ToVector(head.cors_exposed_header_names, &WebString::FromLatin1));
-  response.SetDidServiceWorkerNavigationPreload(
-      head.did_service_worker_navigation_preload);
   response.SetIsValidated(head.is_validated);
   response.SetEncodedDataLength(head.encoded_data_length);
   response.SetEncodedBodyLength(
@@ -494,7 +492,6 @@ void WebURLResponse::SetServiceWorkerRouterInfo(
   info->SetRouteRuleNum(value.route_rule_num);
   info->SetEvaluationWorkerStatus(value.evaluation_worker_status);
   info->SetRouterEvaluationTime(value.router_evaluation_time);
-  info->SetCacheLookupTime(value.cache_lookup_time);
   resource_response_->SetServiceWorkerRouterInfo(std::move(info));
 }
 
@@ -556,10 +553,6 @@ void WebURLResponse::SetCorsExposedHeaderNames(
   Vector<String> exposed_header_names;
   exposed_header_names.append_range(header_names);
   resource_response_->SetCorsExposedHeaderNames(exposed_header_names);
-}
-
-void WebURLResponse::SetDidServiceWorkerNavigationPreload(bool value) {
-  resource_response_->SetDidServiceWorkerNavigationPreload(value);
 }
 
 net::IPEndPoint WebURLResponse::RemoteIPEndpoint() const {

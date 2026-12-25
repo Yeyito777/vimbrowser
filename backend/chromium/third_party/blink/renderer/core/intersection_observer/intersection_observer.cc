@@ -225,10 +225,6 @@ String StringifyMargin(const Vector<Length>& margin) {
 
 static bool throttle_delay_enabled = true;
 
-void IntersectionObserver::SetThrottleDelayEnabledForTesting(bool enabled) {
-  throttle_delay_enabled = enabled;
-}
-
 IntersectionObserver* IntersectionObserver::Create(
     const IntersectionObserverInit* observer_init,
     IntersectionObserverDelegate& delegate,

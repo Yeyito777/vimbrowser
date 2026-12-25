@@ -288,7 +288,6 @@ class CORE_EXPORT InputType : public GarbageCollected<InputType> {
   SupportsPopoverTriggering() const;
   virtual bool ShouldRespectHeightAndWidthAttributes();
   virtual int MaxLength() const;
-  virtual int MinLength() const;
   virtual bool SupportsPlaceholder() const;
   virtual bool SupportsReadOnly() const;
   virtual String DefaultToolTip(const InputTypeView&) const;
@@ -322,9 +321,6 @@ class CORE_EXPORT InputType : public GarbageCollected<InputType> {
   virtual unsigned Width() const;
 
   virtual void DispatchSearchEvent();
-
-  // For test purpose
-  virtual ColorChooserClient* GetColorChooserClient();
 
  protected:
   InputType(Type type, HTMLInputElement& element)

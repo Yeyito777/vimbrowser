@@ -117,9 +117,6 @@ class PLATFORM_EXPORT BlobData {
   const String& ContentType() const { return content_type_; }
   void SetContentType(const String&);
 
-  const Vector<mojom::blink::DataElementPtr>& ElementsForTesting() const {
-    return elements_;
-  }
   Vector<mojom::blink::DataElementPtr> ReleaseElements();
 
   void AppendBytes(base::span<const uint8_t> bytes);
@@ -222,13 +219,7 @@ class PLATFORM_EXPORT BlobDataHandle
   bool CaptureSnapshot(uint64_t* snapshot_size,
                        std::optional<base::Time>* snapshot_modification_time);
 
-  void SetBlobRemoteForTesting(mojo::PendingRemote<mojom::blink::Blob> remote) {
-    base::AutoLock locker(blob_remote_lock_);
-    blob_remote_ = std::move(remote);
-  }
-
   static mojom::blink::BlobRegistry* GetBlobRegistry();
-  static void SetBlobRegistryForTesting(mojom::blink::BlobRegistry*);
 
  private:
   BlobDataHandle();

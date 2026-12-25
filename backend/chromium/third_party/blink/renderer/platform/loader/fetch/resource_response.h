@@ -166,7 +166,6 @@ class PLATFORM_EXPORT ResourceResponse final {
   // NaN means that the header was not present or had invalid value.
   bool CacheControlContainsNoCache() const;
   bool CacheControlContainsNoStore() const;
-  bool CacheControlContainsMustRevalidate() const;
   bool HasCacheValidatorFields() const;
   std::optional<base::TimeDelta> CacheControlMaxAge() const;
   std::optional<base::Time> Date() const;
@@ -252,8 +251,6 @@ class PLATFORM_EXPORT ResourceResponse final {
   }
   // https://html.spec.whatwg.org/C/#cors-same-origin
   bool IsCorsSameOrigin() const;
-  // https://html.spec.whatwg.org/C/#cors-cross-origin
-  bool IsCorsCrossOrigin() const;
 
   int64_t GetPadding() const { return padding_; }
   void SetPadding(int64_t padding) { padding_ = padding; }
@@ -278,13 +275,6 @@ class PLATFORM_EXPORT ResourceResponse final {
   }
   void SetCorsExposedHeaderNames(const Vector<String>& header_names) {
     cors_exposed_header_names_ = header_names;
-  }
-
-  bool DidServiceWorkerNavigationPreload() const {
-    return did_service_worker_navigation_preload_;
-  }
-  void SetDidServiceWorkerNavigationPreload(bool value) {
-    did_service_worker_navigation_preload_ = value;
   }
 
   void SetDidUseSharedDictionary(bool value) {
@@ -517,10 +507,6 @@ class PLATFORM_EXPORT ResourceResponse final {
   // Was the resource fetched over a ServiceWorker.
   bool was_fetched_via_service_worker_ : 1;
 
-  // True if service worker navigation preload was performed due to
-  // the request for this resource.
-  bool did_service_worker_navigation_preload_ : 1;
-
   // True if a shared dictionary was used to decompress the response body.
   bool did_use_shared_dictionary_ : 1;
 
@@ -577,10 +563,6 @@ class PLATFORM_EXPORT ResourceResponse final {
   // set to kOpaque.  In addition, it is only set if the response was provided
   // by a service worker FetchEvent handler.
   int64_t padding_ = 0;
-
-  // The time at which the resource's certificate expires. Null if there was no
-  // certificate.
-  base::Time cert_validity_start_;
 
   // The source of the resource, if it was fetched via ServiceWorker. This is
   // kUnspecified if |was_fetched_via_service_worker| is false.

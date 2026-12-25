@@ -140,16 +140,6 @@ class WebWidget {
   virtual void ProcessInputEventSynchronouslyForTesting(
       const WebCoalescedInputEvent&) = 0;
 
-  // Dispatches the input event asynchronously, without blocking.
-  virtual void DispatchNonBlockingEventForTesting(
-      std::unique_ptr<WebCoalescedInputEvent> event) = 0;
-
-  virtual void DidOverscrollForTesting(
-      const gfx::Vector2dF& overscroll_delta,
-      const gfx::Vector2dF& accumulated_overscroll,
-      const gfx::PointF& position_in_viewport,
-      const gfx::Vector2dF& velocity_in_viewport) {}
-
   // Requests the text input state be updated. If anything has changed the
   // updated state will be sent to the browser.
   virtual void UpdateTextInputState() = 0;

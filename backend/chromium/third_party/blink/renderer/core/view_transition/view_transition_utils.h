@@ -93,12 +93,6 @@ class CORE_EXPORT ViewTransitionUtils {
   static bool IsViewTransitionElementExcludingRootFromSupplement(
       const Element& element);
 
-  // Returns true if this object represents an element that is a view transition
-  // participant. This is a slow check that walks all of the view transition
-  // elements in the ViewTransitionStyleTracker.
-  static bool IsViewTransitionParticipantFromSupplement(
-      const LayoutObject& object);
-
   // Called when the lifecycle will update style and layout tree for the given
   // document. Used to invalidate pseudo styles if necessary.
   static void WillUpdateStyleAndLayoutTree(Document& document);

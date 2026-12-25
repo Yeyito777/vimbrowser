@@ -70,7 +70,6 @@ class LocalSurfaceId;
 
 namespace blink {
 
-class FrameWidgetTestHelper;
 class WebDragData;
 class WebInputMethodController;
 class WebLocalFrame;
@@ -83,14 +82,6 @@ class WebFrameWidget : public WebWidget {
   // be called before using the widget.
   virtual void InitializeNonCompositing(
       WebNonCompositedWidgetClient* client) = 0;
-
-  // Similar to `WebWidget::InitializeCompositing()` but for cases where there
-  // is a `previous_widget` whose compositing setup should be reused instead of
-  // initializing a new compositor.
-  virtual void InitializeCompositingFromPreviousWidget(
-      const display::ScreenInfos& screen_info,
-      const cc::LayerTreeSettings* settings,
-      WebFrameWidget& previous_widget) = 0;
 
   // Returns the local root of this WebFrameWidget.
   virtual WebLocalFrame* LocalRoot() const = 0;
@@ -159,22 +150,12 @@ class WebFrameWidget : public WebWidget {
   // into the editable region which is performed in the main frame process.
   virtual bool ScrollFocusedEditableElementIntoView() = 0;
 
-  // Applies viewport related properties that are normally provided by the
-  // compositor. Useful for tests that don't use a compositor.
-  virtual void ApplyViewportChangesForTesting(
-      const cc::ApplyViewportChangesArgs& args) = 0;
-
   // The |callback| will be fired when the corresponding renderer frame is
   // presented to the user. If the presentation is successful, the argument
   // passed to the callback is the presentation timestamp; otherwise, it would
   // be timestamp of when the failure is detected.
   virtual void NotifyPresentationTime(
       base::OnceCallback<void(const viz::FrameTimingDetails&)> callback) = 0;
-
-#if BUILDFLAG(IS_APPLE)
-  virtual void NotifyCoreAnimationErrorCode(
-      base::OnceCallback<void(gfx::CALayerResult)> callback) = 0;
-#endif
 
   // Instructs devtools to pause loading of the frame as soon as it's shown
   // until explicit command from the devtools client.
@@ -185,11 +166,6 @@ class WebFrameWidget : public WebWidget {
   // Returns the current text zoom factor, where 1.0 is the normal size, > 1.0
   // is scaled up and < 1.0 is scaled down.
   virtual float TextZoomFactor() = 0;
-
-  // Add an edit command to be processed as the default action if the next
-  // keyboard event is unhandled.
-  virtual void AddEditCommandForNextKeyEvent(const WebString& name,
-                                             const WebString& value) = 0;
 
   // Clear any active edit commands that are pending.
   virtual void ClearEditCommands() = 0;
@@ -212,35 +188,14 @@ class WebFrameWidget : public WebWidget {
   // Returns page scale in main frame..
   virtual float PageScaleInMainFrame() = 0;
 
-  // Override the zoom level for testing.
-  virtual void SetZoomLevelForTesting(double zoom_level) = 0;
-
-  // Remove the override for zoom level.
-  virtual void ResetZoomLevelForTesting() = 0;
-
-  // Override the device scale factor for testing.
-  virtual void SetDeviceScaleFactorForTesting(float factor) = 0;
-
   // Get the viewport segments for this widget.
   // See
   // https://github.com/WICG/visual-viewport/blob/gh-pages/segments-explainer/SEGMENTS-EXPLAINER.md
   virtual const std::vector<gfx::Rect>& ViewportSegments() const = 0;
 
-  // Release any mouse lock or pointer capture held. This is used to reset
-  // state between WebTest runs.
-  virtual void ReleaseMouseLockAndPointerCaptureForTesting() = 0;
-
   // Returns the FrameSinkId for this widget which is used for identifying
   // frames submitted from the compositor.
   virtual const viz::FrameSinkId& GetFrameSinkId() = 0;
-
-  // Returns a FrameWidgetTestHelper if this widget was created using
-  // `FrameWidgetTestHelper::CreateTestWebFrameWidget()`.
-  virtual FrameWidgetTestHelper* GetFrameWidgetTestHelperForTesting() = 0;
-
-  // This should be called for the local root frame before calling the final
-  // UpdateAllLifecyclePhases() just before dumping pixels.
-  virtual void PrepareForFinalLifecyclUpdateForTesting() = 0;
 
   // Returns the current zoom level.  0 is "original size", and each increment
   // above or below represents zooming 20% larger or smaller to default limits
@@ -263,9 +218,6 @@ class WebFrameWidget : public WebWidget {
   // This is a private virtual method so we don't expose cc::LayerTreeHost
   // outside of this class. Friend classes may be added in order to access it.
   virtual cc::LayerTreeHost* LayerTreeHost() = 0;
-
-  // GPU benchmarking extension needs access to the LayerTreeHost
-  friend class GpuBenchmarkingContext;
 
   // This private constructor and the class/friend declaration ensures that
   // WebFrameWidgetImpl is the only concrete subclass that implements

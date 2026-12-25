@@ -33,7 +33,6 @@ FEDiffuseLighting::FEDiffuseLighting(Filter* filter,
                                      float diffuse_constant,
                                      scoped_refptr<LightSource> light_source)
     : FELighting(filter,
-                 kDiffuseLighting,
                  lighting_color,
                  surface_scale,
                  diffuse_constant,

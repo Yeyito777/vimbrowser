@@ -94,10 +94,6 @@ class LayerTreeViewDelegate {
   // perform actual painting work.
   virtual void WillBeginMainFrame() = 0;
 
-  // Used in web tests without threaded compositing, to indicate that a new
-  // commit needs to be scheduled. Has no effect in any other mode.
-  virtual void ScheduleAnimationForWebTests() = 0;
-
   // Creates a RenderFrameMetadataObserver to track frame production in the
   // compositor. Generally this is supplied with the LayerTreeFrameSink. This
   // API is used if the compositor attaches to a new delegate, which requires a

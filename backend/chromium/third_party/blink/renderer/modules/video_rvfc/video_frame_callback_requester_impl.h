@@ -52,8 +52,6 @@ class MODULES_EXPORT VideoFrameCallbackRequesterImpl final
   void OnExecution(double high_res_now_ms);
 
  private:
-  friend class VideoFrameCallbackRequesterImplTest;
-
   // Utility functions to limit the clock resolution of fields, for security
   // reasons.
   static double GetClampedTimeInMillis(base::TimeDelta time,
@@ -63,11 +61,6 @@ class MODULES_EXPORT VideoFrameCallbackRequesterImpl final
   void ExecuteVideoFrameCallbacks(
       double high_res_now_ms,
       std::unique_ptr<WebMediaPlayer::VideoFramePresentationMetadata>);
-
-  // Register a non-V8 callback for testing. Also sets |pending_execution_| to
-  // true, to allow calling into ExecuteFrameCallbacks() directly.
-  void RegisterCallbackForTest(
-      VideoFrameRequestCallbackCollection::VideoFrameCallback*);
 
   // Queue the callbacks for the next rendering step, before window.rAF.
   void ScheduleExecution();

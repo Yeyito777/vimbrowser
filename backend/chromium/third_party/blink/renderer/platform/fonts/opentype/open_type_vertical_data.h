@@ -50,7 +50,6 @@ class PLATFORM_EXPORT OpenTypeVerticalData
                                   int height);
 
   bool IsOpenType() const { return !advance_widths_.empty(); }
-  bool HasVerticalMetrics() const { return !advance_heights_.empty(); }
   float AdvanceHeight(Glyph) const;
 
   void GetVerticalTranslationsForGlyphs(const SkFont&,
@@ -62,7 +61,6 @@ class PLATFORM_EXPORT OpenTypeVerticalData
   void LoadMetrics(sk_sp<SkTypeface>);
   bool HasVORG() const { return !vert_origin_y_.empty(); }
 
-  HashMap<Glyph, Glyph> vertical_glyph_map_;
   Vector<uint16_t> advance_widths_;
   Vector<uint16_t> advance_heights_;
   Vector<int16_t> top_side_bearings_;

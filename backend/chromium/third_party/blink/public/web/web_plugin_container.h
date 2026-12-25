@@ -86,23 +86,6 @@ class WebPluginContainer {
   // WebPlugin::updateGeometry.
   virtual void ReportGeometry() = 0;
 
-  // Returns the scriptable object associated with the DOM element
-  // containing the plugin as a native v8 object.
-  virtual v8::Local<v8::Object> V8ObjectForElement() = 0;
-
-  // Loads an URL in the specified frame (or the frame containing this
-  // plugin if target is empty).  If notifyNeeded is true, then upon
-  // completion, WebPlugin::didFinishLoadingFrameRequest is called if the
-  // load was successful or WebPlugin::didFailLoadingFrameRequest is
-  // called if the load failed.  The given notifyData is passed along to
-  // the callback.
-  virtual void LoadFrameRequest(const WebURLRequest&,
-                                const WebString& target) = 0;
-
-  // Determines whether the given rectangle in this plugin is above all other
-  // content. The rectangle is in the plugin's coordinate system.
-  virtual bool IsRectTopmost(const gfx::Rect&) = 0;
-
   // Notifies when the plugin changes the kind of touch-events it accepts.
   virtual void RequestTouchEventType(TouchEventRequestType) = 0;
 
@@ -112,20 +95,9 @@ class WebPluginContainer {
   // is in use but a scroll bar is not in use).
   virtual void SetWantsWheelEvents(bool) = 0;
 
-  // Converts root frame's coordinates to plugin's local coordinates.
-  virtual gfx::Point RootFrameToLocalPoint(const gfx::Point&) = 0;
-
-  // Converts plugin's local coordinate to root frame's coordinates.
-  virtual gfx::Point LocalToRootFramePoint(const gfx::Point&) = 0;
-
   // Returns the plugin this container owns. This plugin will be
   // automatically destroyed when the container is destroyed.
   virtual WebPlugin* Plugin() = 0;
-
-  // Sets the plugin owned by this container. If the container already owned
-  // a different plugin before this call, that old plugin is now unowned.
-  // The caller is then responsible for destroying the old plugin.
-  virtual void SetPlugin(WebPlugin*) = 0;
 
   // Sets |this| as find handler for the associated frame.
   virtual void UsePluginAsFindHandler() = 0;
@@ -149,10 +121,6 @@ class WebPluginContainer {
 
   virtual void RequestFullscreen() = 0;
   virtual bool IsFullscreenElement() const = 0;
-  virtual void CancelFullscreen() = 0;
-
-  // Returns true if this container was the target for the last mouse event.
-  virtual bool WasTargetForLastMouseEvent() = 0;
 
   // Whether this plugin current has the mouse lock or not.
   virtual bool IsMouseLocked() = 0;

@@ -571,17 +571,6 @@ ServiceWorkerContainer::getRegistrations(ScriptState* script_state) {
   return promise;
 }
 
-ScriptPromise<ServiceWorkerRegistration>
-ServiceWorkerContainer::registerServiceWorkerWithoutTrustedTypes(
-    ScriptState* script_state,
-    const String& script_url,
-    const RegistrationOptions* options) {
-  return registerServiceWorker(
-      script_state,
-      MakeGarbageCollected<V8UnionTrustedScriptURLOrUSVString>(script_url),
-      options, ASSERT_NO_EXCEPTION);
-}
-
 // https://w3c.github.io/ServiceWorker/#dom-serviceworkercontainer-startmessages
 void ServiceWorkerContainer::startMessages() {
   // "startMessages() method must enable the context object’s client message

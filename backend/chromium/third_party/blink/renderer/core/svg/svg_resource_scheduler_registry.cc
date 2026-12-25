@@ -75,15 +75,4 @@ SVGDocumentResourceTracker* SVGResourceSchedulerRegistry::GetTracker(
   return tracker;
 }
 
-void SVGResourceSchedulerRegistry::ClearRegistryForTesting() {
-  CHECK_IS_TEST();
-  MapType& map = GetTrackerMap();
-
-  for (const auto& pair : map) {
-    pair.value->Dispose();
-  }
-
-  map.clear();
-}
-
 }  // namespace blink

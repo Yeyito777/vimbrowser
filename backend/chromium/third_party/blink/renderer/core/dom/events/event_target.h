@@ -390,8 +390,6 @@ class CORE_EXPORT EventTarget : public ScriptWrappable {
                              scheduler::TaskAttributionInfo*);
 
   Member<EventTargetData> data_;
-
-  friend class EventListenerIterator;
 };
 
 DISABLE_CFI_PERF

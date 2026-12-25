@@ -39,7 +39,6 @@ namespace blink {
 class Event;
 class HTMLVideoElement;
 class MediaControlsMediaEventListener;
-class MediaControlsWindowEventListener;
 class MediaControlAnimatedArrowContainerElement;
 class MediaControlButtonPanelElement;
 class MediaControlCurrentTimeDisplayElement;
@@ -100,14 +99,9 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   void OnTrackElementFailedToLoad() override { OnTextTracksAddedOrRemoved(); }
   // Notify us that the media element's network state has changed.
   void NetworkStateChanged() override;
-  LayoutObject* PanelLayoutObject() override;
   LayoutObject* TimelineLayoutObject() override;
   LayoutObject* ButtonPanelLayoutObject() override;
   LayoutObject* ContainerLayoutObject() override;
-  void SetTestMode(bool) override;
-  // Return the internal elements, which is used by registering clicking
-  // EventHandlers from MediaControlsWindowEventListener.
-  HTMLDivElement* PanelElement() override;
   HTMLDivElement* ButtonPanelElement();
   // Called by the fullscreen buttons to toggle fulllscreen on/off.
   void EnterFullscreen();
@@ -152,7 +146,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   // Accessors for UI elements.
   const MediaControlCurrentTimeDisplayElement& CurrentTimeDisplay() const;
   const MediaControlRemainingTimeDisplayElement& RemainingTimeDisplay() const;
-  MediaControlToggleClosedCaptionsButtonElement& ToggleClosedCaptions();
 
   void Trace(Visitor*) const override;
 
@@ -204,15 +197,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   // order to not expose accessors only for this component, a friendship is
   // declared.
   friend class MediaControlsMediaEventListener;
-  // Same as above but handles the menus hiding when the window is interacted
-  // with, allowing MediaControlsImpl to not have the boilerplate.
-  friend class MediaControlsWindowEventListener;
-
-  // For tests.
-  friend class MediaControlsImplTest;
-  friend class MediaControlsImplInProductHelpTest;
-  friend class MediaControlPopupMenuElementTest;
-  friend class MediaControlTimelineElementTest;
 
   // Need to be members of MediaControls for private member access.
   class BatchedControlUpdate;
@@ -283,11 +267,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   void UpdateOverflowMenuItemCSSClass() const;
   void UpdateScrubbingMessageFits() const;
   void UpdateSizingCSSClass();
-
-  // Takes a popup menu (caption, overflow) and position on the screen. This is
-  // used because these menus use a fixed position in order to appear over all
-  // content.
-  void PositionPopupMenu(Element*);
 
   // When a video element has an audio track but no video track, we modify the
   // controls to display like audio controls.
@@ -418,8 +397,6 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   HeapTaskRunnerTimer<MediaControlsImpl> volume_slider_wanted_timer_;
 
   Member<MediaControlsTextTrackManager> text_track_manager_;
-
-  bool is_test_mode_ = false;
 };
 }  // namespace blink
 

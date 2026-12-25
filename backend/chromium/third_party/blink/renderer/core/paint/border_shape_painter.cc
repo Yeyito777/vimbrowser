@@ -93,23 +93,6 @@ Path BorderShapePainter::InnerPath(const ComputedStyle& style,
 }
 
 // static
-Path BorderShapePainter::ExpandPathWithStroke(const Path& path,
-                                              float stroke_thickness) {
-  if (stroke_thickness <= 0) {
-    return path;
-  }
-  StrokeData stroke_data;
-  stroke_data.SetThickness(stroke_thickness);
-  Path stroke_path = path.StrokePath(stroke_data, AffineTransform());
-  SkOpBuilder builder;
-  builder.add(path.GetSkPath(), SkPathOp::kUnion_SkPathOp);
-  builder.add(stroke_path.GetSkPath(), SkPathOp::kUnion_SkPathOp);
-  SkPath result;
-  if (builder.resolve(&result)) {
-    return Path(result);
-  }
-  return path;
-}
 
 Path BorderShapePainter::OuterPathWithOffset(
     const ComputedStyle& style,

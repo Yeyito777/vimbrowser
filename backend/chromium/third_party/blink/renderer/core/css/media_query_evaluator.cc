@@ -1268,20 +1268,14 @@ static bool UpdateMediaFeatureEval(const MediaQueryExpValue& value,
   if (!value.IsValid()) {
     return can_update;
   }
-  const auto& device_update_ability_type =
-      media_values.OutputDeviceUpdateAbilityType();
   DCHECK(value.IsId());
   switch (value.Id()) {
     case CSSValueID::kNone:
       return !can_update;
     case CSSValueID::kSlow:
-      return can_update &&
-             device_update_ability_type ==
-                 mojom::blink::OutputDeviceUpdateAbilityType::kSlowType;
+      return false;
     case CSSValueID::kFast:
-      return can_update &&
-             device_update_ability_type ==
-                 mojom::blink::OutputDeviceUpdateAbilityType::kFastType;
+      return can_update;
     default:
       NOTREACHED();
   }

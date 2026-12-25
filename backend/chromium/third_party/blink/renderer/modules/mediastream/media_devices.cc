@@ -1206,21 +1206,6 @@ mojom::blink::MediaDevicesDispatcherHost& MediaDevices::GetDispatcherHost(
   return *dispatcher_host_.get();
 }
 
-void MediaDevices::SetDispatcherHostForTesting(
-    mojo::PendingRemote<mojom::blink::MediaDevicesDispatcherHost>
-        dispatcher_host) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  ExecutionContext* const execution_context = GetExecutionContext();
-  DCHECK(execution_context);
-
-  dispatcher_host_.Bind(
-      std::move(dispatcher_host),
-      execution_context->GetTaskRunner(TaskType::kMediaElementEvent));
-  dispatcher_host_.set_disconnect_handler(
-      BindOnce(&MediaDevices::OnDispatcherHostConnectionError,
-               WrapWeakPersistent(this)));
-}
-
 void MediaDevices::Trace(Visitor* visitor) const {
   visitor->Trace(dispatcher_host_);
   visitor->Trace(receiver_);

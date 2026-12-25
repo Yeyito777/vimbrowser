@@ -106,22 +106,6 @@ class CORE_EXPORT PermissionsPolicyParser {
       const SecurityOrigin&,
       PolicyParserMessageBuffer& logger,
       ExecutionContext* = nullptr);
-
-  static network::ParsedPermissionsPolicy ParseFeaturePolicyForTest(
-      const String& policy,
-      const SecurityOrigin& self_origin,
-      const SecurityOrigin* src_origin,
-      PolicyParserMessageBuffer& logger,
-      const FeatureNameMap& feature_names,
-      ExecutionContext* = nullptr);
-
-  static network::ParsedPermissionsPolicy ParsePermissionsPolicyForTest(
-      const String& policy,
-      const SecurityOrigin& self_origin,
-      const SecurityOrigin* src_origin,
-      PolicyParserMessageBuffer& logger,
-      const FeatureNameMap& feature_names,
-      ExecutionContext* = nullptr);
 };
 
 // Returns true iff any declaration in the policy is for the given feature.
@@ -148,16 +132,6 @@ CORE_EXPORT bool AllowFeatureEverywhereIfNotPresent(
     network::mojom::PermissionsPolicyFeature,
     network::ParsedPermissionsPolicy&);
 
-// Replaces any existing declarations in the policy for the given feature with
-// a declaration which disallows the feature in all origins.
-CORE_EXPORT void DisallowFeature(network::mojom::PermissionsPolicyFeature,
-                                 network::ParsedPermissionsPolicy&);
-
-// Replaces any existing declarations in the policy for the given feature with
-// a declaration which allows the feature in all origins.
-CORE_EXPORT void AllowFeatureEverywhere(
-    network::mojom::PermissionsPolicyFeature,
-    network::ParsedPermissionsPolicy&);
 
 CORE_EXPORT const String
 GetNameForFeature(network::mojom::PermissionsPolicyFeature,

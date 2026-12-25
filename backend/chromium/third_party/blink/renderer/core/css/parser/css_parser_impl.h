@@ -261,8 +261,6 @@ class CORE_EXPORT CSSParserImpl {
   CSSParserMode GetMode() const;
 
  private:
-  friend class TestCSSParserImpl;
-
   // Returns whether the first encountered rule was valid
   template <typename T>
   bool ConsumeRuleList(CSSParserTokenStream&,

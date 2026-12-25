@@ -391,14 +391,6 @@ void UserMediaClient::Trace(Visitor* visitor) const {
   visitor->Trace(pending_display_requests_);
 }
 
-void UserMediaClient::SetMediaDevicesDispatcherForTesting(
-    mojo::PendingRemote<blink::mojom::blink::MediaDevicesDispatcherHost>
-        media_devices_dispatcher) {
-  media_devices_dispatcher_.Bind(
-      std::move(media_devices_dispatcher),
-      frame_->GetTaskRunner(blink::TaskType::kInternalMedia));
-}
-
 blink::mojom::blink::MediaDevicesDispatcherHost*
 UserMediaClient::GetMediaDevicesDispatcher() {
   if (!media_devices_dispatcher_.is_bound()) {

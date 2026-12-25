@@ -320,9 +320,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   ScriptPromise<ScrollResult> scrollTo(ScriptState* script_state,
                                        const ScrollToOptions*) const;
 
-  void scrollByForTesting(double x, double y) const;
-  void scrollToForTesting(double x, double y) const;
-
   void moveBy(int x, int y) const;
   void moveTo(int x, int y) const;
 
@@ -432,8 +429,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   TrustedTypePolicyFactory* GetTrustedTypesForWorld(
       const DOMWrapperWorld&) const;
 
-  bool IsCrossSiteSubframeIncludingScheme() const;
-
   void DispatchPersistedPageshowEvent(base::TimeTicks navigation_start);
 
   void DispatchPagehideEvent(PageTransitionEventPersistence persistence);
@@ -480,11 +475,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
 
   // Is this a Document Picture in Picture window?
   bool IsPictureInPictureWindow() const;
-
-  void set_is_picture_in_picture_window_for_testing(
-      bool is_picture_in_picture) {
-    is_picture_in_picture_window_ = is_picture_in_picture;
-  }
 
   // This enum represents whether or not a call to `SetStorageAccessApiStatus`
   // needs to also pass the status back up to the browser.
@@ -603,12 +593,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   Member<GCedHeapHashMap<int, Member<ContentSecurityPolicy>>>
       isolated_world_csp_map_;
 
-  // Tracks which features have already been potentially violated in this
-  // document. This helps to count them only once per page load.
-  // We don't use std::bitset to avoid to include
-  // permissions_policy.mojom-blink.h.
-  mutable Vector<bool> potentially_violated_features_;
-
   // Token identifying the LocalFrame that this window was associated with at
   // creation. Remains valid even after the frame is destroyed and the context
   // is detached.
@@ -645,12 +629,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   // Records this window's Storage Access API status. It cannot be downgraded.
   net::StorageAccessApiStatus storage_access_api_status_ =
       net::StorageAccessApiStatus::kNone;
-
-  // Tracks whether this window has shown a payment request without a user
-  // activation. It cannot be revoked once set to true.
-  // TODO(crbug.com/1439565): Move this bit to a new payments-specific
-  // per-LocalDOMWindow class in the payments module.
-  bool had_activationless_payment_request_ = false;
 
   // https://html.spec.whatwg.org/multipage/browsing-the-web.html#has-been-revealed
   bool has_been_revealed_ = false;

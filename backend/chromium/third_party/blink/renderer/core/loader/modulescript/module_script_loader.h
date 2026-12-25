@@ -69,8 +69,6 @@ class CORE_EXPORT ModuleScriptLoader final
 
   void Trace(Visitor*) const override;
 
-  friend class WorkletModuleResponsesMapTest;
-
  private:
   void FetchInternal(const ModuleScriptFetchRequest&,
                      ResourceFetcher* fetch_client_settings_object_fetcher,
@@ -80,11 +78,6 @@ class CORE_EXPORT ModuleScriptLoader final
   void AdvanceState(State new_state);
 
   using PassKey = base::PassKey<ModuleScriptLoader>;
-  // PassKey should be private and cannot be accessed from outside, but allow
-  // accessing only from friend classes for testing.
-  static base::PassKey<ModuleScriptLoader> CreatePassKeyForTests() {
-    return PassKey();
-  }
 
 #if DCHECK_IS_ON()
   static const char* StateToString(State);

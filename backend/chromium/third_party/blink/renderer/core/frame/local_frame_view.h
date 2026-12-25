@@ -147,7 +147,6 @@ struct LifecycleData {
 class CORE_EXPORT LocalFrameView final
     : public GarbageCollected<LocalFrameView>,
       public FrameView {
-  friend class PaintControllerPaintTestBase;
   friend class Internals;
 
  public:
@@ -191,7 +190,6 @@ class CORE_EXPORT LocalFrameView final
 
   bool DidFirstLayout() const;
   bool LifecycleUpdatesActive() const;
-  void SetLifecycleUpdatesThrottledForTesting(bool throttled = true);
   void ScheduleRelayout();
   void ScheduleRelayoutOfSubtree(LayoutObject*);
   bool LayoutPending() const;
@@ -201,15 +199,6 @@ class CORE_EXPORT LocalFrameView final
 
   // Returns true if commits will be deferred for first contentful paint.
   bool WillDoPaintHoldingForFCP() const;
-
-  unsigned LayoutCountForTesting() const { return layout_count_for_testing_; }
-  // Returns the number of block layout calls.
-  //  * It's incremented when BlockNode::Layout() is called with NeedsLayout()
-  //  * It can overflow. Do not use it in production.
-  uint32_t BlockLayoutCountForTesting() const {
-    return block_layout_count_for_testing_;
-  }
-  void IncBlockLayoutCount() { ++block_layout_count_for_testing_; }
 
   void CountObjectsNeedingLayout(unsigned& needs_layout_objects,
                                  unsigned& total_objects,
@@ -247,10 +236,6 @@ class CORE_EXPORT LocalFrameView final
   // current value and the provided one.
   void SetIntersectionObservationState(IntersectionObservationState);
   void UpdateIntersectionObservationStateOnScroll(gfx::Vector2dF scroll_delta);
-  IntersectionObservationState GetIntersectionObservationStateForTesting()
-      const {
-    return intersection_observation_state_;
-  }
 
   // Get the InstersectionObservation::ComputeFlags for target elements in this
   // view.
@@ -259,10 +244,6 @@ class CORE_EXPORT LocalFrameView final
   void ForceUpdateViewportIntersections();
 
   void ScheduleDelayedIntersection(base::TimeDelta);
-  bool HasScheduledDelayedIntersectionForTesting() const;
-  bool NeedsUpdateDelayedIntersectionForTesting() const {
-    return needs_update_delayed_intersection_;
-  }
 
   void SetPaintArtifactCompositorNeedsUpdate();
 
@@ -389,10 +370,6 @@ class CORE_EXPORT LocalFrameView final
   // desired state.
   bool UpdateLifecycleToLayoutClean(DocumentUpdateReason reason);
 
-  void SetTargetStateForTest(DocumentLifecycle::LifecycleState state) {
-    target_state_ = state;
-  }
-
   // Layout invalidation is allowed by default. Instantiating this class
   // disallows layout invalidation within the containing scope. If layout
   // invalidation takes place while the scoper is active a DCHECK will be
@@ -450,7 +427,6 @@ class CORE_EXPORT LocalFrameView final
                           bool should_scroll = true);
   FragmentAnchor* GetFragmentAnchor() { return fragment_anchor_.Get(); }
   void InvokeFragmentAnchor();
-  void ClearFragmentAnchor();
 
   bool ShouldSetCursor() const;
 
@@ -461,9 +437,6 @@ class CORE_EXPORT LocalFrameView final
 
   // These methods are for testing.
   void SetTracksRasterInvalidations(bool);
-  bool IsTrackingRasterInvalidations() const {
-    return is_tracking_raster_invalidations_;
-  }
 
   using ScrollableAreaMap =
       HeapHashMap<CompositorElementId, Member<PaintLayerScrollableArea>>;
@@ -625,9 +598,6 @@ class CORE_EXPORT LocalFrameView final
   // Returns true if this frame should not render or schedule visual updates.
   bool ShouldThrottleRendering() const;
 
-  // Same as ShouldThrottleRendering, but with an AllowThrottlingScope in scope.
-  bool ShouldThrottleRenderingForTest() const;
-
   bool CanThrottleRendering() const override;
   void UpdateRenderThrottlingStatus(bool hidden_for_throttling,
                                     bool subtree_throttled,
@@ -676,10 +646,6 @@ class CORE_EXPORT LocalFrameView final
 
   void SetNeedsEnqueueScrollEvent(PaintLayerScrollableArea*);
 
-  std::unique_ptr<JSONObject> CompositedLayersAsJSON(LayerTreeFlags);
-
-  String MainThreadScrollingReasonsAsText();
-
   // Maps |rect| from the local root into the remote root frame. The
   // |apply_viewport_clip| flag controls whether we intersect with the remote
   // viewport before applying transforms.
@@ -695,7 +661,6 @@ class CORE_EXPORT LocalFrameView final
   void CrossOriginToParentFrameChanged();
 
   void SetVisualViewportOrOverlayNeedsRepaint();
-  bool VisualViewportOrOverlayNeedsRepaintForTesting() const;
 
   LayoutUnit BarCaretWidth() const;
 
@@ -758,7 +723,6 @@ class CORE_EXPORT LocalFrameView final
   }
 #endif
 
-  bool LifecycleUpdatePending() const;
   void RegisterForLifecycleNotifications(LifecycleNotificationObserver*);
   void UnregisterFromLifecycleNotifications(LifecycleNotificationObserver*);
 
@@ -766,11 +730,6 @@ class CORE_EXPORT LocalFrameView final
   // will run right after `WillStartLifecycleUpdate()` on the lifecycle
   // notification observers.
   void EnqueueStartOfLifecycleTask(base::OnceClosure);
-
-  // For testing way to steal the start-of-lifecycle tasks.
-  Vector<base::OnceClosure> TakeStartOfLifecycleTasksForTest() {
-    return std::move(start_of_lifecycle_tasks_);
-  }
 
   // Called when the "dominant visible" status has changed for a
   // HTMLVideoElement in the page. "dominant visible" means the element is
@@ -781,10 +740,6 @@ class CORE_EXPORT LocalFrameView final
   bool HasDominantVideoElement() const;
 
   void SetCullRectNeedsUpdateForFrames(bool disable_expansion);
-
-  PaintControllerPersistentData& GetPaintControllerPersistentDataForTesting() {
-    return EnsurePaintControllerPersistentData();
-  }
 
   bool PaintDebugInfoEnabled() const { return paint_debug_info_enabled_; }
 
@@ -1079,8 +1034,6 @@ class CORE_EXPORT LocalFrameView final
   LayoutSubtreeRootList layout_subtree_root_list_;
 
   bool layout_scheduling_enabled_;
-  unsigned layout_count_for_testing_;
-  uint32_t block_layout_count_for_testing_ = 0;
   HeapTaskRunnerTimer<LocalFrameView> update_plugins_timer_;
 
   bool first_layout_ = true;
@@ -1212,8 +1165,6 @@ class CORE_EXPORT LocalFrameView final
   // frame updates and repaints.
   Member<PaintControllerPersistentData> paint_controller_persistent_data_;
   Member<PaintArtifactCompositor> paint_artifact_compositor_;
-
-  MainThreadScrollingReasons main_thread_scrolling_reasons_;
 
   // From the beginning of the document, how many frames have painted.
   size_t paint_frame_count_;

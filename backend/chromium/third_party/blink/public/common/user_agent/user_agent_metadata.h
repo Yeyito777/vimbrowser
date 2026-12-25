@@ -87,9 +87,6 @@ struct BLINK_COMMON_EXPORT UserAgentMetadata {
 // for some individual navigations. WebContents::SetUserAgentOverride()
 // is the main entry point used for the functionality.
 struct BLINK_COMMON_EXPORT UserAgentOverride {
-  // Helper which sets only UA with blank client hints.
-  static UserAgentOverride UserAgentOnly(const std::string& ua);
-
   // Empty |ua_string_override| means no override;
   // |ua_metadata_override| must also be null in that case.
   std::string ua_string_override;

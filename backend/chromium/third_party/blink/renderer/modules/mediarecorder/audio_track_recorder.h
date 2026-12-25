@@ -90,10 +90,6 @@ class MODULES_EXPORT AudioTrackRecorder
   void Pause();
   void Resume();
 
-  WeakCell<CallbackInterface>* callback_interface_for_testing() {
-    return callback_interface_;
-  }
-
  private:
   // Creates an audio encoder from |codec|. Returns nullptr if the codec is
   // invalid.

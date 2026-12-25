@@ -167,20 +167,6 @@ class BLINK_PLATFORM_EXPORT Platform {
   // TODO(yutak): Fix function name as it seems obsolete at this point.
   static void CreateMainThreadAndInitialize(Platform*);
 
-  // Used to switch the current platform only for testing.
-  // You should not pass in a Platform object that is not fully instantiated.
-  //
-  // NOTE: Instead of calling this directly, us a ScopedTestingPlatformSupport
-  // which will restore the previous platform on exit, preventing tests from
-  // clobbering each other.
-  static void SetCurrentPlatformForTesting(Platform*);
-
-  // This sets up a minimally viable implementation of blink::Thread without
-  // changing the current Platform. This is essentially a workaround for the
-  // initialization order in ScopedUnittestsEnvironmentSetup, and nobody else
-  // should use this.
-  static void CreateMainThreadForTesting();
-
   // These are dirty workaround for tests requiring the main thread task runner
   // from a non-main thread. If your test needs base::TaskEnvironment
   // and a non-main thread may call MainThread()->GetTaskRunner(), call
@@ -203,9 +189,6 @@ class BLINK_PLATFORM_EXPORT Platform {
 
   // Audio --------------------------------------------------------------
 
-  virtual double AudioHardwareSampleRate() { return 0; }
-  virtual size_t AudioHardwareBufferSize() { return 0; }
-  virtual unsigned AudioHardwareOutputChannels() { return 0; }
   virtual base::TimeDelta GetHungRendererDelay() { return base::TimeDelta(); }
 
   // Creates an audio output device platform interface for Web Audio API.
@@ -349,12 +332,6 @@ class BLINK_PLATFORM_EXPORT Platform {
   virtual scoped_refptr<base::SingleThreadTaskRunner>
   VideoFrameCompositorTaskRunner() {
     return CompositorThreadTaskRunner();
-  }
-
-  // Returns the task runner of the media thread.
-  // This method should only be called on the main thread, or it crashes.
-  virtual scoped_refptr<base::SequencedTaskRunner> MediaThreadTaskRunner() {
-    return nullptr;
   }
 
 #if BUILDFLAG(IS_LINUX)

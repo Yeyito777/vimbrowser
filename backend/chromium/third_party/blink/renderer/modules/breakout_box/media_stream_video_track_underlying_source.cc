@@ -58,7 +58,7 @@ std::unique_ptr<ReadableStreamTransferringOptimizer>
 MediaStreamVideoTrackUnderlyingSource::GetStreamTransferOptimizer() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return std::make_unique<VideoFrameQueueTransferOptimizer>(
-      this, GetRealmRunner(), MaxQueueSize(),
+      this, GetRealmRunner(),
       CrossThreadBindOnce(
           &MediaStreamVideoTrackUnderlyingSource::OnSourceTransferStarted,
           WrapCrossThreadWeakPersistent(this)),

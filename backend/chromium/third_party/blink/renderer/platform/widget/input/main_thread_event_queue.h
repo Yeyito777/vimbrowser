@@ -165,15 +165,11 @@ class PLATFORM_EXPORT MainThreadEventQueue
       const std::unique_ptr<MainThreadEventQueueTask>& item) const;
   void RafFallbackTimerFired();
 
-  void ClearRafFallbackTimerForTesting();
-
   void UnblockQueuedBlockingTouchEventsIfNeeded(
       const WebInputEvent& dispatched_event,
       mojom::blink::InputEventResultState ack_result);
 
   friend class QueuedWebInputEvent;
-  friend class MainThreadEventQueueTest;
-  friend class MainThreadEventQueueInitializationTest;
   raw_ptr<MainThreadEventQueueClient> client_;
   const bool allow_raf_aligned_input_;
 

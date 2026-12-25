@@ -151,13 +151,6 @@ String ExceptionMessages::FailedToSet(const String& property,
                  "': ", detail});
 }
 
-String ExceptionMessages::FailedToDelete(const String& property,
-                                         const char* type,
-                                         const String& detail) {
-  return StrCat({"Failed to delete the '", property, "' property from '", type,
-                 "': ", detail});
-}
-
 String ExceptionMessages::FailedToGetIndexed(const String& property,
                                              const char* type,
                                              const String& detail) {
@@ -205,27 +198,10 @@ String ExceptionMessages::FailedToDeleteNamed(const String& property,
                  "': ", detail});
 }
 
-String ExceptionMessages::ConstructorNotCallableAsFunction(const char* type) {
-  return FailedToConstruct(type,
-                           "Please use the 'new' operator, this DOM object "
-                           "constructor cannot be called as a function.");
-}
-
 String ExceptionMessages::ConstructorCalledAsFunction() {
   return (
       "Please use the 'new' operator, this DOM object constructor cannot "
       "be called as a function.");
-}
-
-String ExceptionMessages::IncorrectPropertyType(const String& property,
-                                                const String& detail) {
-  return StrCat({"The '", property, "' property ", detail});
-}
-
-String ExceptionMessages::InvalidArity(const char* expected,
-                                       unsigned provided) {
-  return StrCat({"Valid arities are: ", expected, ", but ",
-                 String::Number(provided), " arguments provided."});
 }
 
 String ExceptionMessages::ArgumentNullOrIncorrectType(
@@ -240,13 +216,6 @@ String ExceptionMessages::ArgumentNotOfType(int argument_index,
                                             const char* expected_type) {
   return UNSAFE_TODO(String::Format("parameter %d is not of type '%s'.",
                                     argument_index + 1, expected_type));
-}
-
-String ExceptionMessages::NotASequenceTypeProperty(
-    const String& property_name) {
-  return StrCat(
-      {"'", property_name,
-       "' property is neither an array, nor does it have indexed properties."});
 }
 
 String ExceptionMessages::NotEnoughArguments(unsigned expected,

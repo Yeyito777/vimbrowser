@@ -46,8 +46,6 @@ class PLATFORM_EXPORT PendingLayer {
   // Returns the offset/bounds for the final cc::Layer, rounded if needed.
   std::pair<gfx::Vector2dF, gfx::Size> Bounds() const;
 
-  const gfx::RectF& BoundsForTesting() const { return bounds_; }
-
   const gfx::RectF& RectKnownToBeOpaque() const {
     return rect_known_to_be_opaque_;
   }

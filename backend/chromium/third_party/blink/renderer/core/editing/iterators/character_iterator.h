@@ -52,15 +52,12 @@ class CharacterIteratorAlgorithm {
 
   void Advance(int num_characters);
 
-  bool AtBreak() const { return at_break_; }
   bool AtEnd() const { return text_iterator_.AtEnd(); }
 
   int length() const { return text_iterator_.length() - run_offset_; }
   UChar CharacterAt(unsigned index) const {
     return text_iterator_.CharacterAt(run_offset_ + index);
   }
-
-  int CharacterOffset() const { return offset_; }
 
   const Document& OwnerDocument() const;
   const Node& CurrentContainer() const;

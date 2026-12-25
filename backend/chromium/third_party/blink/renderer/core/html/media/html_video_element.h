@@ -53,8 +53,6 @@ class CORE_EXPORT HTMLVideoElement final
   DEFINE_WRAPPERTYPEINFO();
 
  public:
-  static const int kNoAlreadyUploadedFrame = -1;
-
   explicit HTMLVideoElement(Document&);
   void Trace(Visitor*) const override;
 
@@ -150,8 +148,6 @@ class CORE_EXPORT HTMLVideoElement final
 
   bool IsRichlyEditableForAccessibility() const override { return false; }
 
-  VideoWakeLock* wake_lock_for_tests() const { return wake_lock_.Get(); }
-
  protected:
   // EventTarget overrides.
   void AddedEventListener(const AtomicString& event_type,
@@ -161,12 +157,6 @@ class CORE_EXPORT HTMLVideoElement final
   void OnWebMediaPlayerCleared() final;
 
  private:
-  friend class MediaCustomControlsFullscreenDetectorTest;
-  friend class HTMLMediaElementEventListenersTest;
-  friend class HTMLVideoElementPersistentTest;
-  friend class VideoFillingViewportTest;
-  friend class HTMLVideoElementTest;
-
   // ExecutionContextLifecycleStateObserver functions.
   void ContextDestroyed() final;
 
@@ -199,9 +189,6 @@ class CORE_EXPORT HTMLVideoElement final
 
   Member<PictureInPictureInterstitial> picture_in_picture_interstitial_;
 
-
-  // Whether this element is in overlay fullscreen mode.
-  bool in_overlay_fullscreen_video_ : 1 = false;
 
   // Whether the video element should be considered as fullscreen with regards
   // to display type and other UI features. This does not mean the DOM element

@@ -78,8 +78,6 @@ class PLATFORM_EXPORT ScriptCachedMetadataHandler
   }
 
  private:
-  friend class ModuleScriptTest;
-
   bool cached_metadata_discarded_ = false;
   std::unique_ptr<CachedMetadataSender> sender_;
   const TextEncoding encoding_;
@@ -98,7 +96,6 @@ class PLATFORM_EXPORT ScriptCachedMetadataHandlerWithHashing final
 
   // ScriptCachedMetadataHandler:
   void SetSerializedCachedMetadata(mojo_base::BigBuffer data) override;
-  bool HashRequired() const override { return true; }
   scoped_refptr<CachedMetadata> GetCachedMetadata(
       uint32_t data_type_id,
       GetCachedMetadataBehavior behavior) const override;
@@ -144,20 +141,6 @@ struct CachedMetadataHeaderWithHash {
   // alignment (see AlignedCachedData).
   uint32_t padding = 0;
   uint8_t hash[ScriptCachedMetadataHandlerWithHashing::kSha256Bytes] = {0};
-};
-
-// Describes a few interesting states of the ScriptCachedMetadataHandler when
-// GetCachedMetadata() is called. These values are written to logs. New enum
-// values can be added, but existing enums must never be renumbered or deleted
-// and reused.
-enum class StateOnGet : int {
-  kPresent = 0,
-  kDataTypeMismatch = 1,
-  kWasNeverPresent = 2,
-  kWasDiscarded = 3,
-
-  // Must be equal to the greatest among enumeraiton values.
-  kMaxValue = kWasDiscarded
 };
 
 }  // namespace blink

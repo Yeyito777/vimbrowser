@@ -155,17 +155,6 @@ void VideoDecodeStatsReporter::StartNewRecord(
   recorder_remote_->StartNewRecord(std::move(features));
 }
 
-void VideoDecodeStatsReporter::ResetFrameRateState() {
-  // Reinitialize all frame rate state. The next UpdateStats() call will detect
-  // the frame rate.
-  last_observed_fps_ = 0;
-  num_stable_fps_samples_ = 0;
-  num_unstable_fps_changes_ = 0;
-  num_consecutive_tiny_fps_windows_ = 0;
-  fps_stabilization_failed_ = false;
-  last_fps_stabilized_ticks_ = base::TimeTicks();
-}
-
 bool VideoDecodeStatsReporter::ShouldBeReporting() const {
   return is_playing_ && !is_backgrounded_ && !fps_stabilization_failed_ &&
          !natural_size_.IsEmpty() && is_ipc_connected_;

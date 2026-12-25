@@ -101,9 +101,6 @@ class CORE_EXPORT SecurityContext {
   // safety CHECKs.
   void SetSecurityOrigin(scoped_refptr<SecurityOrigin>);
 
-  // Like SetSecurityOrigin(), but no security CHECKs.
-  void SetSecurityOriginForTesting(scoped_refptr<SecurityOrigin>);
-
   network::mojom::blink::WebSandboxFlags GetSandboxFlags() const {
     return sandbox_flags_;
   }
@@ -121,9 +118,6 @@ class CORE_EXPORT SecurityContext {
   }
   const InsecureNavigationsSet& InsecureNavigationsToUpgrade() const {
     return insecure_navigations_to_upgrade_;
-  }
-  void ClearInsecureNavigationsToUpgradeForTest() {
-    insecure_navigations_to_upgrade_.clear();
   }
 
   // https://w3c.github.io/webappsec-upgrade-insecure-requests/#insecure-requests-policy

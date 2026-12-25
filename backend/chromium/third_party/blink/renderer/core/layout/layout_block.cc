@@ -577,8 +577,7 @@ void LayoutBlock::AddOutlineRects(OutlineRectCollector& collector,
   NOT_DESTROYED();
 #if DCHECK_IS_ON()
   // TODO(crbug.com/987836): enable this DCHECK universally.
-  Page* page = GetDocument().GetPage();
-  if (page && !page->GetSettings().GetSpatialNavigationEnabled()) {
+  if (GetDocument().GetPage()) {
     DCHECK_GE(GetDocument().Lifecycle().GetState(),
               DocumentLifecycle::kAfterPerformLayout);
   }

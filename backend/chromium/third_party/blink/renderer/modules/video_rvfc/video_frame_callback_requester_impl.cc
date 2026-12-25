@@ -270,13 +270,6 @@ int VideoFrameCallbackRequesterImpl::requestVideoFrameCallback(
   return callback_collection_->RegisterFrameCallback(frame_callback);
 }
 
-void VideoFrameCallbackRequesterImpl::RegisterCallbackForTest(
-    VideoFrameRequestCallbackCollection::VideoFrameCallback* callback) {
-  pending_execution_ = true;
-
-  callback_collection_->RegisterFrameCallback(callback);
-}
-
 void VideoFrameCallbackRequesterImpl::cancelVideoFrameCallback(int id) {
   callback_collection_->CancelFrameCallback(id);
 }

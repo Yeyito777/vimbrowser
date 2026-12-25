@@ -38,11 +38,7 @@ class MODULES_EXPORT MediaRecorderEncoderWrapper final
   MediaRecorderEncoderWrapper& operator=(const MediaRecorderEncoderWrapper&) =
       delete;
 
-  bool IsScreenContentEncodingForTesting() const override;
-
  private:
-  friend class MediaRecorderEncoderWrapperTest;
-
   struct EncodeTask {
     EncodeTask(scoped_refptr<media::VideoFrame> frame,
                base::TimeTicks capture_timestamp,

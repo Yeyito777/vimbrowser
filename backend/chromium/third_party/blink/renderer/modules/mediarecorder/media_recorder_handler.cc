@@ -967,17 +967,6 @@ void MediaRecorderHandler::WriteData(base::span<const uint8_t> data) {
   recorder_->WriteData(data, last_in_slice, /*error_event=*/nullptr);
 }
 
-void MediaRecorderHandler::UpdateTracksLiveAndEnabled() {
-  DCHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
-
-  if (!video_tracks_.empty()) {
-    UpdateTrackLiveAndEnabled(*video_tracks_[0], /*is_video=*/true);
-  }
-  if (!audio_tracks_.empty()) {
-    UpdateTrackLiveAndEnabled(*audio_tracks_[0], /*is_video=*/false);
-  }
-}
-
 void MediaRecorderHandler::UpdateTrackLiveAndEnabled(
     const MediaStreamComponent& track,
     bool is_video) {
@@ -1034,19 +1023,6 @@ void MediaRecorderHandler::OnEncodedVideoFrameForTesting(
     recorder->OnEncodedVideoFrameForTesting(base::TimeTicks::Now(), frame,
                                             timestamp);
   }
-}
-
-void MediaRecorderHandler::OnAudioBusForTesting(
-    const media::AudioBus& audio_bus,
-    const base::TimeTicks& timestamp) {
-  for (const auto& recorder : audio_recorders_)
-    recorder->OnData(audio_bus, timestamp);
-}
-
-void MediaRecorderHandler::SetAudioFormatForTesting(
-    const media::AudioParameters& params) {
-  for (const auto& recorder : audio_recorders_)
-    recorder->OnSetFormat(params);
 }
 
 void MediaRecorderHandler::Trace(Visitor* visitor) const {

@@ -1139,15 +1139,6 @@ bool Fullscreen::FullscreenEnabled(Document& document,
          FullscreenIsSupported(document);
 }
 
-void Fullscreen::DidUpdateSize(Element& element) {
-  // StyleAdjuster will set the size so we need to do a style recalc.
-  // Normally changing size means layout so just doing a style recalc is a
-  // bit surprising.
-  element.SetNeedsStyleRecalc(
-      kLocalStyleChange,
-      StyleChangeReasonForTracing::Create(style_change_reason::kFullscreen));
-}
-
 void Fullscreen::ElementRemoved(Element& node) {
   DCHECK(node.IsInTopLayer());
   if (!HasFullscreenFlag(node))

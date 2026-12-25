@@ -403,40 +403,4 @@ bool CheckOnlyKanaLettersInStrings(base::span<const UChar> first_data,
   }
 }
 
-bool CheckKanaStringsEqual(base::span<const UChar> first_data,
-                           base::span<const UChar> second_data) {
-  auto a = first_data.begin();
-  auto a_end = first_data.end();
-
-  auto b = second_data.begin();
-  auto b_end = second_data.end();
-  while (true) {
-    // Check for non-kana-letter characters.
-    while (a != a_end && !IsKanaLetter(*a) && b != b_end && !IsKanaLetter(*b)) {
-      if (*a++ != *b++)
-        return false;
-    }
-
-    // If we reached the end of either the target or the match, we should have
-    // reached the end of both; both should have the same number of kana
-    // letters.
-    if (a == a_end || b == b_end) {
-      return a == a_end && b == b_end;
-    }
-
-    if (IsKanaLetter(*a) != IsKanaLetter(*b))
-      return false;
-
-    // Check that single Kana letters in |a| and |b| are the same.
-    const size_t offset =
-        CompareKanaLetterAndComposedVoicedSoundMarks(a, a_end, b, b_end);
-    if (offset == kNotFound)
-      return false;
-
-    // Update values of |a| and |b| after comparing.
-    a += offset;
-    b += offset;
-  }
-}
-
 }  // namespace blink

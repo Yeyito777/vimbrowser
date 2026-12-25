@@ -201,14 +201,6 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
       base::optional_ref<const cc::BrowserControlsOffsetTagModifications>
           offset_tag_modifications);
 
-  bool gesture_scroll_on_impl_thread_for_testing() const {
-    return handling_gesture_on_impl_thread_;
-  }
-
-  blink::WebGestureDevice currently_active_gesture_device() const {
-    return currently_active_gesture_device_.value();
-  }
-
   // Immediately dispatches all queued events.
   void FlushQueuedEventsForTesting();
 
@@ -283,10 +275,6 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
 
   EventDisposition RouteToTypeSpecificHandler(
       EventWithCallback* event_with_callback);
-
-  void set_event_attribution_enabled(bool enabled) {
-    event_attribution_enabled_ = enabled;
-  }
 
   void RecordScrollBegin(blink::WebGestureDevice device,
                          uint32_t main_thread_hit_tested_reasons,
@@ -385,10 +373,6 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
   // unification.
   uint32_t scroll_begin_main_thread_hit_test_reasons_ =
       cc::MainThreadScrollingReason::kNotScrollingOnMain;
-
-  // This bit can be used to disable event attribution in cases where the
-  // hit test information is unnecessary (e.g. tests).
-  bool event_attribution_enabled_ = true;
 
   // This tracks whether the user has set prefers reduced motion.
   bool prefers_reduced_motion_ = false;

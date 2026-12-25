@@ -96,8 +96,6 @@ class CORE_EXPORT RuleFeatureSet {
   RuleInvalidationData rule_invalidation_data_;
 
   MediaQueryResultFlags media_query_result_flags_;
-
-  friend class RuleFeatureSetTest;
 };
 
 CORE_EXPORT std::ostream& operator<<(std::ostream&, const RuleFeatureSet&);

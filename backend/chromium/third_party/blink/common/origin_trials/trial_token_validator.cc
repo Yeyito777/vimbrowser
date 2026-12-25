@@ -135,11 +135,6 @@ void TrialTokenValidator::SetOriginTrialPolicyGetter(
   PolicyGetter() = policy_getter;
 }
 
-void TrialTokenValidator::ResetOriginTrialPolicyGetter() {
-  SetOriginTrialPolicyGetter(
-      base::BindRepeating([]() -> OriginTrialPolicy* { return nullptr; }));
-}
-
 TrialTokenResult TrialTokenValidator::ValidateTokenAndTrial(
     std::string_view token,
     const url::Origin& origin,

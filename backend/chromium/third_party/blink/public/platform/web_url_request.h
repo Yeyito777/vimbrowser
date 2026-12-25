@@ -141,9 +141,6 @@ class BLINK_PLATFORM_EXPORT WebURLRequest {
   WebHTTPBody HttpBody() const;
   void SetHttpBody(const WebHTTPBody&);
 
-  WebHTTPBody AttachedCredential() const;
-  void SetAttachedCredential(const WebHTTPBody&);
-
   // Controls whether upload progress events are generated when a request
   // has a body.
   bool ReportUploadProgress() const;
@@ -171,11 +168,6 @@ class BLINK_PLATFORM_EXPORT WebURLRequest {
 
   bool HasTextFragmentToken() const;
 
-  // A consumer controlled value intended to be used to identify the
-  // requestor.
-  int RequestorID() const;
-  void SetRequestorID(int);
-
   // True if the requestor wants to receive the response body as a stream.
   bool UseStreamOnResponse() const;
   void SetUseStreamOnResponse(bool);
@@ -187,10 +179,6 @@ class BLINK_PLATFORM_EXPORT WebURLRequest {
   // True if the service workers should not get events for the request.
   bool GetSkipServiceWorker() const;
   void SetSkipServiceWorker(bool);
-
-  // True if corresponding AppCache group should be resetted.
-  bool ShouldResetAppCache() const;
-  void SetShouldResetAppCache(bool);
 
   // The request mode which will be passed to the ServiceWorker.
   network::mojom::RequestMode GetMode() const;
@@ -225,8 +213,6 @@ class BLINK_PLATFORM_EXPORT WebURLRequest {
   Priority GetPriority() const;
   void SetPriority(Priority);
 
-  network::mojom::CorsPreflightPolicy GetCorsPreflightPolicy() const;
-
   // If this request was created from an anchor with a download attribute, this
   // is the value provided there.
   std::optional<WebString> GetSuggestedFilename() const;
@@ -242,8 +228,6 @@ class BLINK_PLATFORM_EXPORT WebURLRequest {
   // Returns true if request (including redirects) should be upgraded to HTTPS
   // due to an Upgrade-Insecure-Requests requirement.
   bool UpgradeIfInsecure() const;
-
-  bool SupportsAsyncRevalidation() const;
 
   // Returns true when the request is for revalidation.
   bool IsRevalidating() const;
@@ -270,7 +254,6 @@ class BLINK_PLATFORM_EXPORT WebURLRequest {
 
   std::optional<base::UnguessableToken> RecursivePrefetchToken() const;
 
-  std::optional<WebURL> WebBundleUrl() const;
   std::optional<base::UnguessableToken> WebBundleToken() const;
 
 #if INSIDE_BLINK

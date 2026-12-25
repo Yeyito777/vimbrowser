@@ -123,10 +123,6 @@ void WebSettingsImpl::SetRequireTransientActivationForShowFileOrDirectoryPicker(
       required);
 }
 
-void WebSettingsImpl::SetTextAutosizingEnabled(bool enabled) {
-  dev_tools_emulator_->SetTextAutosizingEnabled(enabled);
-}
-
 // TODO(pdr): Rename this OSTextScaleFactor.
 void WebSettingsImpl::SetAccessibilityFontScaleFactor(float font_scale_factor) {
   dev_tools_emulator_->SetAccessibilityFontScaleFactor(font_scale_factor);
@@ -181,11 +177,6 @@ void WebSettingsImpl::SetPrimaryHoverType(mojom::blink::HoverType type) {
   dev_tools_emulator_->SetPrimaryHoverType(type);
 }
 
-void WebSettingsImpl::SetOutputDeviceUpdateAbilityType(
-    mojom::blink::OutputDeviceUpdateAbilityType type) {
-  dev_tools_emulator_->SetOutputDeviceUpdateAbilityType(type);
-}
-
 void WebSettingsImpl::SetShouldProtectAgainstIpcFlooding(bool enabled) {
   settings_->SetShouldProtectAgainstIpcFlooding(enabled);
 }
@@ -194,32 +185,12 @@ void WebSettingsImpl::SetDOMPasteAllowed(bool enabled) {
   settings_->SetDOMPasteAllowed(enabled);
 }
 
-void WebSettingsImpl::SetShrinksViewportContentToFit(
-    bool shrink_viewport_content) {
-  dev_tools_emulator_->SetShrinksViewportContentToFit(shrink_viewport_content);
-}
-
-void WebSettingsImpl::SetSpatialNavigationEnabled(bool enabled) {
-  settings_->SetSpatialNavigationEnabled(enabled);
-}
-
 void WebSettingsImpl::SetTextAreasAreResizable(bool are_resizable) {
   settings_->SetTextAreasAreResizable(are_resizable);
 }
 
 void WebSettingsImpl::SetAllowScriptsToCloseWindows(bool allow) {
   settings_->SetAllowScriptsToCloseWindows(allow);
-}
-
-void WebSettingsImpl::SetDontSendKeyEventsToJavascript(
-    bool dont_send_key_events_to_javascript) {
-  settings_->SetDontSendKeyEventsToJavascript(
-      dont_send_key_events_to_javascript);
-}
-
-void WebSettingsImpl::SetDoubleTapToZoomEnabled(
-    bool double_tap_to_zoom_enabled) {
-  dev_tools_emulator_->SetDoubleTapToZoomEnabled(double_tap_to_zoom_enabled);
 }
 
 void WebSettingsImpl::SetDownloadableBinaryFontsEnabled(bool enabled) {
@@ -362,48 +333,20 @@ bool WebSettingsImpl::ViewportEnabled() const {
   return settings_->GetViewportEnabled();
 }
 
-bool WebSettingsImpl::ViewportMetaEnabled() const {
-  return settings_->GetViewportMetaEnabled();
-}
-
 bool WebSettingsImpl::DoubleTapToZoomEnabled() const {
   return dev_tools_emulator_->DoubleTapToZoomEnabled();
-}
-
-bool WebSettingsImpl::ShrinksViewportContentToFit() const {
-  return settings_->GetShrinksViewportContentToFit();
-}
-
-void WebSettingsImpl::SetViewportEnabled(bool enabled) {
-  dev_tools_emulator_->SetViewportEnabled(enabled);
-}
-
-void WebSettingsImpl::SetViewportMetaEnabled(bool enabled) {
-  dev_tools_emulator_->SetViewportMetaEnabled(enabled);
 }
 
 void WebSettingsImpl::SetCaretBrowsingEnabled(bool enabled) {
   settings_->SetCaretBrowsingEnabled(enabled);
 }
 
-void WebSettingsImpl::SetCookieEnabled(bool enabled) {
-  dev_tools_emulator_->SetCookieEnabled(enabled);
-}
-
 void WebSettingsImpl::SetSmartInsertDeleteEnabled(bool enabled) {
   settings_->SetSmartInsertDeleteEnabled(enabled);
 }
 
-void WebSettingsImpl::SetMainFrameResizesAreOrientationChanges(bool enabled) {
-  dev_tools_emulator_->SetMainFrameResizesAreOrientationChanges(enabled);
-}
-
 void WebSettingsImpl::SetV8CacheOptions(mojom::blink::V8CacheOptions options) {
   settings_->SetV8CacheOptions(options);
-}
-
-void WebSettingsImpl::SetViewportStyle(mojom::blink::ViewportStyle style) {
-  dev_tools_emulator_->SetViewportStyle(style);
 }
 
 void WebSettingsImpl::SetMediaControlsEnabled(bool enabled) {

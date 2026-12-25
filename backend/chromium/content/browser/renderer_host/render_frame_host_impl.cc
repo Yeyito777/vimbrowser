@@ -4524,6 +4524,7 @@ void BackForwardCacheDisablingFeatureHandle::Reset() {
 
 void RenderFrameHostImpl::OnBackForwardCacheDisablingFeatureUsed(
     BackForwardCacheDisablingFeature feature) {
+  ++browser_reported_bfcache_disabling_features_counts_[feature];
   MaybeEvictFromBackForwardCache();
 }
 

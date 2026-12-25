@@ -23,10 +23,6 @@ namespace blink {
 
 namespace {
 
-bool IsWin() {
-  return false;
-}
-
 bool IsFreeTypeSystemRasterizer() {
 #if !BUILDFLAG(IS_APPLE)
   return true;
@@ -65,9 +61,8 @@ sk_sp<SkTypeface> MakeVariationsTypeface(
 sk_sp<SkTypeface> MakeSbixTypeface(
     sk_sp<SkData> data,
     const WebFontTypefaceFactory::FontInstantiator& instantiator) {
-  // If we're on a OS with FreeType as backend, or on Windows, where we used to
-  // use FreeType for SBIX, switch to Fontations for SBIX.
-  if (IsFreeTypeSystemRasterizer() || IsWin()) {
+  // If we're on a OS with FreeType as backend, switch to Fontations for SBIX.
+  if (IsFreeTypeSystemRasterizer()) {
     return instantiator.make_fontations(data);
   }
 
@@ -78,11 +73,6 @@ sk_sp<SkTypeface> MakeSbixTypeface(
 sk_sp<SkTypeface> MakeColrV0Typeface(
     sk_sp<SkData> data,
     const WebFontTypefaceFactory::FontInstantiator& instantiator) {
-  if (IsWin()) {
-    // On Windows Skia's DirectWrite
-    // backend handles COLRv0.
-    return instantiator.make_system(data);
-  }
   return instantiator.make_fontations(data);
 }
 

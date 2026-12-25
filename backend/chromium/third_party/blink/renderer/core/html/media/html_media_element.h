@@ -199,7 +199,6 @@ class CORE_EXPORT HTMLMediaElement
   String preload() const;
   void setPreload(const AtomicString&);
   WebMediaPlayer::Preload PreloadType() const;
-  String EffectivePreload() const;
   WebMediaPlayer::Preload EffectivePreloadType() const;
 
   WebTimeRanges BufferedInternal() const;
@@ -302,7 +301,6 @@ class CORE_EXPORT HTMLMediaElement
   using HTMLElement::GetExecutionContext;
 
   bool IsFullscreen() const;
-  virtual bool UsesOverlayFullscreenVideo() const { return false; }
 
   bool HasClosedCaptions() const;
   bool TextTracksVisible() const;
@@ -353,17 +351,6 @@ class CORE_EXPORT HTMLMediaElement
   WebMediaPlayer::LoadType GetLoadType() const;
 
   bool HasMediaSource() const { return media_source_attachment_.get(); }
-
-  void SetCcLayerForTesting(cc::Layer* layer) { SetCcLayer(layer); }
-  void AddTrackForTesting(const media::MediaTrack& t) { AddTrack(t); }
-  void SetTrackStateForTesting(const media::MediaTrack& t,
-                               media::MediaTrack::State s) {
-    SetTrackState(t, s);
-  }
-
-  // This should be called directly after creation.
-  void SetMediaPlayerHostForTesting(
-      mojo::PendingAssociatedRemote<media::mojom::blink::MediaPlayerHost> host);
 
   bool IsShowPosterFlagSet() const { return show_poster_flag_; }
 
@@ -442,12 +429,6 @@ class CORE_EXPORT HTMLMediaElement
   void UpdateLayoutObject();
 
  private:
-  // Friend class for testing.
-  friend class ContextMenuControllerTest;
-  friend class HTMLMediaElementTest;
-  friend class PictureInPictureControllerTestWithWidget;
-  friend class VideoWakeLockTest;
-
   class SourceMetadata {
     DISALLOW_NEW();
 
@@ -525,7 +506,6 @@ class CORE_EXPORT HTMLMediaElement
   bool HasSelectedVideoTrack() final;
   WebMediaPlayer::TrackId GetSelectedVideoTrackId() final;
   bool WasAlwaysMuted() final;
-  bool HasNativeControls() final;
   bool IsAudioElement() final;
   WebMediaPlayer::DisplayType GetDisplayType() const override;
   gfx::ColorSpace TargetColorSpace() override;
@@ -903,15 +883,7 @@ class CORE_EXPORT HTMLMediaElement
 
   friend class AutoplayPolicy;
   friend class Internals;
-  friend class TrackDisplayUpdateScope;
-  friend class MediaControlsImplTest;
-  friend class HTMLMediaElementTest;
-  friend class HTMLMediaElementEventListenersTest;
   friend class HTMLVideoElement;
-  friend class MediaControlInputElementTest;
-  friend class MediaControlLoadingPanelElementTest;
-  friend class ContextMenuControllerTest;
-  friend class HTMLVideoElementTest;
 
   Member<AutoplayPolicy> autoplay_policy_;
 

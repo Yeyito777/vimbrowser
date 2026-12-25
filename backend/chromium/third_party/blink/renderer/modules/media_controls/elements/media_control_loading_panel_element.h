@@ -35,8 +35,6 @@ class MODULES_EXPORT MediaControlLoadingPanelElement final
   void Trace(Visitor*) const override;
 
  private:
-  friend class MediaControlLoadingPanelElementTest;
-
   enum State {
     // The loading panel is hidden.
     kHidden,

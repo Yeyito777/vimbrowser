@@ -86,8 +86,6 @@ class CORE_EXPORT ModuleScript : public Script {
     return mojom::blink::ScriptType::kModule;
   }
 
-  friend class ModuleTreeLinkerTestModulator;
-
   // https://html.spec.whatwg.org/C/#concept-script-parse-error
   //
   // |record_|, |parse_error_| and |error_to_rethrow_| are wrapper traced and

@@ -184,9 +184,6 @@ class PLATFORM_EXPORT V8PerIsolateData final {
   ThreadDebugger* GetThreadDebugger() const { return thread_debugger_.get(); }
   void SetThreadDebugger(std::unique_ptr<ThreadDebugger> thread_debugger);
 
-  void SetPasswordRegexp(ScriptRegexp*);
-  ScriptRegexp* GetPasswordRegexp();
-
   // Set the factory function used to initialize task attribution for the
   // isolate upon creating main thread `V8PerIsolateData`. This should be set
   // once per process before creating any isolates.
@@ -301,10 +298,6 @@ class PLATFORM_EXPORT V8PerIsolateData final {
   V8TemplateMap v8_template_map_for_main_world_;
   V8TemplateMap v8_template_map_for_non_main_worlds_;
 
-  using V8DictTemplateMap = HashMap<const void*,
-                                    v8::Eternal<v8::DictionaryTemplate>,
-                                    SimplePtrHashTraits>;
-
   HashMap<const void*, v8::Eternal<v8::DictionaryTemplate>, SimplePtrHashTraits>
       v8_dict_template_map_;
 
@@ -322,7 +315,6 @@ class PLATFORM_EXPORT V8PerIsolateData final {
 
   bool is_handling_recursion_level_error_ = false;
 
-  Persistent<ScriptRegexp> password_regexp_;
   std::array<Persistent<UserData>,
              static_cast<size_t>(UserData::Key::kNumberOfKeys)>
       user_data_;

@@ -129,11 +129,6 @@ class MODULES_EXPORT WebTransport final
   // Removes the reference to a stream.
   void ForgetOutgoingStream(uint32_t stream_id);
 
-  // Returns true if `OnIncomingStreamClosed()` arrived for a stream that hasn't
-  // been created yet. Tests use this to verify that entries in
-  // `closed_potentially_pending_streams_` are properly consumed or cleared.
-  bool HasPendingClosedStreamForTesting(uint32_t stream_id) const;
-
   // ScriptWrappable implementation
   void Trace(Visitor* visitor) const override;
 

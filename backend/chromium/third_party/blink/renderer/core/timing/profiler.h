@@ -56,7 +56,6 @@ class CORE_EXPORT Profiler final : public EventTarget {
   void DisposeAsync();
 
   String ProfilerId() const { return profiler_id_; }
-  int TargetSampleRate() const { return target_sample_rate_; }
   const SecurityOrigin* SourceOrigin() const { return source_origin_.get(); }
   base::TimeTicks TimeOrigin() const { return time_origin_; }
 

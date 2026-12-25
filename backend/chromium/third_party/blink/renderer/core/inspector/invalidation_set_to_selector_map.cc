@@ -31,11 +31,6 @@ StyleRule* InvalidationSetToSelectorMap::IndexedSelector::GetStyleRule() const {
   return style_rule_;
 }
 
-unsigned InvalidationSetToSelectorMap::IndexedSelector::GetSelectorIndex()
-    const {
-  return selector_index_;
-}
-
 String InvalidationSetToSelectorMap::IndexedSelector::GetSelectorText() const {
   return style_rule_->SelectorAt(selector_index_).SelectorText();
 }

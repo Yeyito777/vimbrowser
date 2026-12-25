@@ -233,9 +233,6 @@ void BaseRenderingContext2D::TryRestoreContextEvent(TimerBase* timer) {
   // Retry up to `kMaxTryRestoreContextAttempts` times before giving up.
   if (++try_restore_context_attempt_count_ > kMaxTryRestoreContextAttempts) {
     try_restore_context_event_timer_.Stop();
-    if (on_restore_failed_callback_for_testing_) {
-      on_restore_failed_callback_for_testing_.Run();
-    }
   }
 }
 
@@ -316,7 +313,6 @@ ImageData* BaseRenderingContext2D::getImageData(
   return getImageDataInternal(sx, sy, sw, sh, image_data_settings,
                               exception_state);
 }
-perfetto::EventContext GetEventContext();
 
 ImageData* BaseRenderingContext2D::getImageDataInternal(
     int sx,

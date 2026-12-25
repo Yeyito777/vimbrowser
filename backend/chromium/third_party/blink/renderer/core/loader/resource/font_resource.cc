@@ -237,8 +237,7 @@ FontResource* FontResource::Fetch(FetchParameters& params,
 FontResource::FontResource(const ResourceRequest& resource_request,
                            const ResourceLoaderOptions& options)
     : Resource(resource_request, ResourceType::kFont, options),
-      load_limit_state_(LoadLimitState::kLoadNotStarted),
-      cors_failed_(false) {}
+      load_limit_state_(LoadLimitState::kLoadNotStarted) {}
 
 FontResource::~FontResource() = default;
 

@@ -58,43 +58,6 @@ std::optional<blink::mojom::Manifest_TextDirection> TextDirectionFromString(
   return std::nullopt;
 }
 
-std::string TextDirectionToString(
-    blink::mojom::Manifest_TextDirection direction) {
-  switch (direction) {
-    case blink::mojom::Manifest_TextDirection::kAuto:
-      return "auto";
-    case blink::mojom::Manifest_TextDirection::kLTR:
-      return "ltr";
-    case blink::mojom::Manifest_TextDirection::kRTL:
-      return "rtl";
-  }
-  NOTREACHED();
-}
-
-std::string DisplayModeToString(blink::mojom::DisplayMode display) {
-  switch (display) {
-    case blink::mojom::DisplayMode::kUndefined:
-      return "";
-    case blink::mojom::DisplayMode::kBrowser:
-      return "browser";
-    case blink::mojom::DisplayMode::kMinimalUi:
-      return "minimal-ui";
-    case blink::mojom::DisplayMode::kStandalone:
-      return "standalone";
-    case blink::mojom::DisplayMode::kFullscreen:
-      return "fullscreen";
-    case blink::mojom::DisplayMode::kWindowControlsOverlay:
-      return "window-controls-overlay";
-    case blink::mojom::DisplayMode::kTabbed:
-      return "tabbed";
-    case blink::mojom::DisplayMode::kUnframed:
-      return "unframed";
-    case blink::mojom::DisplayMode::kPictureInPicture:
-      return "picture-in-picture";
-  }
-  NOTREACHED();
-}
-
 blink::mojom::DisplayMode DisplayModeFromString(const std::string& display) {
   if (base::EqualsCaseInsensitiveASCII(display, "browser"))
     return blink::mojom::DisplayMode::kBrowser;
@@ -130,31 +93,6 @@ bool IsBasicDisplayMode(blink::mojom::DisplayMode display) {
   }
 
   return false;
-}
-
-std::string WebScreenOrientationLockTypeToString(
-    device::mojom::ScreenOrientationLockType orientation) {
-  switch (orientation) {
-    case device::mojom::ScreenOrientationLockType::DEFAULT:
-      return "";
-    case device::mojom::ScreenOrientationLockType::PORTRAIT_PRIMARY:
-      return "portrait-primary";
-    case device::mojom::ScreenOrientationLockType::PORTRAIT_SECONDARY:
-      return "portrait-secondary";
-    case device::mojom::ScreenOrientationLockType::LANDSCAPE_PRIMARY:
-      return "landscape-primary";
-    case device::mojom::ScreenOrientationLockType::LANDSCAPE_SECONDARY:
-      return "landscape-secondary";
-    case device::mojom::ScreenOrientationLockType::ANY:
-      return "any";
-    case device::mojom::ScreenOrientationLockType::LANDSCAPE:
-      return "landscape";
-    case device::mojom::ScreenOrientationLockType::PORTRAIT:
-      return "portrait";
-    case device::mojom::ScreenOrientationLockType::NATURAL:
-      return "natural";
-  }
-  return "";
 }
 
 device::mojom::ScreenOrientationLockType WebScreenOrientationLockTypeFromString(

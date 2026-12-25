@@ -201,8 +201,6 @@ PerformanceEntryVector MergePerformanceEntryVectors(
   return merged_entries;
 }
 
-using PerformanceObserverVector = HeapVector<Member<PerformanceObserver>>;
-
 constexpr size_t kDefaultResourceTimingBufferSize = 250;
 constexpr size_t kDefaultEventTimingBufferSize = 150;
 constexpr size_t kDefaultContainerTimingBufferSize = 150;
@@ -522,10 +520,6 @@ void Performance::clearResourceTimings() {
 
 void Performance::setResourceTimingBufferSize(unsigned size) {
   resource_timing_buffer_size_limit_ = size;
-}
-
-void Performance::setEventTimingBufferSizeForTest(unsigned size) {
-  event_timing_buffer_max_size_ = size;
 }
 
 void Performance::AddResourceTiming(mojom::blink::ResourceTimingInfoPtr info,
@@ -1128,17 +1122,6 @@ void Performance::Trace(Visitor* visitor) const {
   visitor->Trace(deliver_observations_timer_);
   visitor->Trace(resource_timing_buffer_full_timer_);
   EventTarget::Trace(visitor);
-}
-
-void Performance::SetClocksForTesting(const base::Clock* clock,
-                                      const base::TickClock* tick_clock) {
-  tick_clock_ = tick_clock;
-  // Recompute |unix_at_zero_monotonic_|.
-  unix_at_zero_monotonic_ = GetUnixAtZeroMonotonic(clock, tick_clock_);
-}
-
-void Performance::ResetTimeOriginForTesting(base::TimeTicks time_origin) {
-  time_origin_ = time_origin;
 }
 
 }  // namespace blink

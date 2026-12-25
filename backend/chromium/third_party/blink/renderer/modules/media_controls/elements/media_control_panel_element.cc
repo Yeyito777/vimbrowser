@@ -85,10 +85,6 @@ void MediaControlPanelElement::SetKeepDisplayedForAccessibility(bool value) {
   keep_displayed_for_accessibility_ = value;
 }
 
-bool MediaControlPanelElement::EventListenerIsAttachedForTest() const {
-  return event_listener_->IsAttached();
-}
-
 void MediaControlPanelElement::EnsureTransitionEventListener() {
   // Create the event listener if it doesn't exist.
   if (!event_listener_) {

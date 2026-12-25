@@ -646,22 +646,6 @@ void ClipboardPromise::ValidatePreconditions(
     return;
   }
 
-  // Grant permission by-default if extension has read/write permissions.
-  if (GetLocalFrame()->GetContentSettingsClient() &&
-      ((permission == mojom::blink::PermissionName::CLIPBOARD_READ &&
-        GetLocalFrame()
-            ->GetContentSettingsClient()
-            ->AllowReadFromClipboard()) ||
-       (permission == mojom::blink::PermissionName::CLIPBOARD_WRITE &&
-        GetLocalFrame()
-            ->GetContentSettingsClient()
-            ->AllowWriteToClipboard()))) {
-    GetClipboardTaskRunner()->PostTask(
-        FROM_HERE, blink::BindOnce(std::move(callback),
-                                   mojom::blink::PermissionStatus::GRANTED));
-    return;
-  }
-
   if ((permission == mojom::blink::PermissionName::CLIPBOARD_WRITE &&
        ClipboardCommands::IsExecutingCutOrCopy(*context)) ||
       (permission == mojom::blink::PermissionName::CLIPBOARD_READ &&

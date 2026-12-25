@@ -139,9 +139,6 @@ class BLINK_EXPORT WebNode {
   // nodes in between are contenteditable.
   WebElement RootEditableElement() const;
 
-  // See cc/paint/element_id.h for the definition of these ids.
-  cc::ElementId ScrollingElementIdForTesting() const;
-
   // The argument should be lower-cased.
   WebElementCollection GetElementsByHTMLTagName(const WebString&) const;
 

@@ -34,7 +34,6 @@
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/input_type_names.h"
 #include "third_party/blink/renderer/core/keywords.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/text/platform_locale.h"
 
@@ -129,12 +128,8 @@ void RadioInputType::HandleKeydownEvent(KeyboardEvent& event) {
   // Left and up mean "previous radio button".
   // Right and down mean "next radio button".
   // Tested in WinIE, and even for RTL, left still means previous radio button
-  // (and so moves to the right). Seems strange, but we'll match it. However,
-  // when using Spatial Navigation, we need to be able to navigate without
-  // changing the selection.
+  // (and so moves to the right). Seems strange, but we'll match it.
   Document& document = GetElement().GetDocument();
-  if (IsSpatialNavigationEnabled(document.GetFrame()))
-    return;
   bool forward =
       ComputedTextDirection() == TextDirection::kRtl
           ? (key == keywords::kArrowDown || key == keywords::kArrowLeft)
@@ -170,10 +165,7 @@ void RadioInputType::HandleKeydownEvent(KeyboardEvent& event) {
 
 void RadioInputType::HandleKeyupEvent(KeyboardEvent& event) {
   // Use Space key simulated click by default.
-  // Use Enter key simulated click when Spatial Navigation enabled.
-  if (event.key() == " " ||
-      (IsSpatialNavigationEnabled(GetElement().GetDocument().GetFrame()) &&
-       event.key() == keywords::kCapitalEnter)) {
+  if (event.key() == " ") {
     // If an unselected radio is tabbed into (because the entire group has
     // nothing checked, or because of some explicit .focus() call), then allow
     // space to check it.
@@ -193,10 +185,6 @@ bool RadioInputType::IsKeyboardFocusableSlow(
   if (!InputType::IsKeyboardFocusableSlow(update_behavior)) {
     return false;
   }
-
-  // When using Spatial Navigation, every radio button should be focusable.
-  if (IsSpatialNavigationEnabled(GetElement().GetDocument().GetFrame()))
-    return true;
 
   // Optimize keyboard focusable for the radio button. Making the focus
   // navigation of the radio group more reasonable and consistent with the

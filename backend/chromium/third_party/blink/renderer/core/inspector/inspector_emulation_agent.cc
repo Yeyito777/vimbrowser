@@ -1001,8 +1001,6 @@ void InspectorEmulationAgent::InnerEnable() {
   instrumenting_agents_->AddInspectorEmulationAgent(this);
 }
 
-void InspectorEmulationAgent::SetSystemThemeState() {}
-
 protocol::Response InspectorEmulationAgent::AssertPage() {
   if (!web_local_frame_) {
     return protocol::Response::ServerError(

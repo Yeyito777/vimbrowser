@@ -245,12 +245,6 @@ class PLATFORM_EXPORT Image : public ThreadSafeRefCounted<Image> {
 
   // Set animationPolicy
   virtual void SetAnimationPolicy(mojom::blink::ImageAnimationPolicy) {}
-  virtual mojom::blink::ImageAnimationPolicy AnimationPolicy();
-
-  // Advances an animated image. For BitmapImage (e.g., animated gifs) this
-  // will advance to the next frame. For SVGImage, this will trigger an
-  // animation update for CSS and advance the SMIL timeline by one frame.
-  virtual void AdvanceAnimationForTesting() {}
 
   // Typically the ImageResourceContent that owns us.
   ImageObserver* GetImageObserver() const {

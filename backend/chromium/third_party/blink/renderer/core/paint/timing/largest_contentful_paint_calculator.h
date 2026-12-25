@@ -97,17 +97,7 @@ class CORE_EXPORT LargestContentfulPaintCalculator final
 
   void Trace(Visitor* visitor) const;
 
-  ImageRecord* LargestPaintedOrPendingImageForTest() const {
-    return LargestPaintedOrPendingImage();
-  }
-  ImageRecord* LargestPaintedImageForTest() const {
-    return largest_painted_image_;
-  }
-  TextRecord* LargestTextForTest() const { return largest_text_; }
-
  private:
-  friend class LargestContentfulPaintCalculatorTest;
-
   bool UpdateMetricsIfLargestImagePaintChanged();
   bool UpdateMetricsIfLargestTextPaintChanged();
 
@@ -141,7 +131,6 @@ class CORE_EXPORT LargestContentfulPaintCalculator final
   Member<WindowPerformance> window_performance_;
 
   uint64_t largest_reported_size_ = 0u;
-  double largest_image_bpp_ = 0.0;
   unsigned web_exposed_candidate_count_ = 0;
   unsigned ukm_largest_image_candidate_count_ = 0;
   unsigned ukm_largest_text_candidate_count_ = 0;

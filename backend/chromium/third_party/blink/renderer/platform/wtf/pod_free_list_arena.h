@@ -99,14 +99,6 @@ class PodFreeListArena : public RefCounted<PodFreeListArena<T>> {
     return nullptr;
   }
 
-  int GetFreeListSizeForTesting() const {
-    int total = 0;
-    for (FixedSizeMemoryChunk* cur = free_list_; cur; cur = cur->next) {
-      total++;
-    }
-    return total;
-  }
-
   scoped_refptr<PodArena> arena_;
 
   // This free list contains pointers within every chunk that's been allocated
@@ -122,7 +114,6 @@ class PodFreeListArena : public RefCounted<PodFreeListArena<T>> {
                 "PodFreeListArena type should be larger");
 
   friend class RefCounted<PodFreeListArena>;
-  friend class PodFreeListArenaTest;
 };
 
 }  // namespace blink

@@ -292,8 +292,6 @@ class CORE_EXPORT CheckPseudoHasArgumentContext {
   bool match_in_shadow_tree_;
 
   Vector<unsigned> pseudo_has_argument_hashes_;
-
-  friend class CheckPseudoHasArgumentContextTest;
 };
 
 // Subtree traversal iterator class for :has() argument checking. To solve the

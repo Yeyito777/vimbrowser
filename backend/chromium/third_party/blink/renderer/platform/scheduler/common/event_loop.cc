@@ -89,19 +89,13 @@ void EventLoop::PerformIsolateGlobalMicrotasksCheckpoint(v8::Isolate* isolate) {
 }
 
 void EventLoop::AttachScheduler(FrameOrWorkerScheduler* scheduler) {
-  DCHECK(loop_enabled_);
   DCHECK(!schedulers_.Contains(scheduler));
   schedulers_.insert(scheduler);
 }
 
 void EventLoop::DetachScheduler(FrameOrWorkerScheduler* scheduler) {
-  DCHECK(loop_enabled_);
   DCHECK(schedulers_.Contains(scheduler));
   schedulers_.erase(scheduler);
-}
-
-bool EventLoop::IsSchedulerAttachedForTest(FrameOrWorkerScheduler* scheduler) {
-  return schedulers_.Contains(scheduler);
 }
 
 // static

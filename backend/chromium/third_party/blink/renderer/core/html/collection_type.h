@@ -69,12 +69,7 @@ enum CollectionType {
   kLabelsNodeListType,
 };
 
-static const CollectionType kFirstNamedCollectionType = kWindowNamedItems;
 static const CollectionType kFirstLiveNodeListType = kNameNodeListType;
-
-inline bool IsUnnamedHTMLCollectionType(CollectionType type) {
-  return type < kFirstNamedCollectionType;
-}
 
 inline bool IsHTMLCollectionType(CollectionType type) {
   return type < kFirstLiveNodeListType;

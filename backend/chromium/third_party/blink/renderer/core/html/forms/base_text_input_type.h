@@ -54,7 +54,6 @@ class BaseTextInputType : public TextFieldInputType {
   bool TooShort(const String&,
                 TextControlElement::NeedsToCheckDirtyFlag) const final;
   int MaxLength() const final;
-  int MinLength() const final;
   bool SupportsPlaceholder() const final;
   bool SupportsSelectionAPI() const override;
   bool PatternMismatchPerValue(const StringView&) const;

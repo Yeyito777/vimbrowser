@@ -561,8 +561,6 @@ inline LineBoxStrut ComputeLineBorders(const ComputedStyle& style) {
                       style.IsFlippedLinesWritingMode());
 }
 
-CORE_EXPORT BoxStrut ComputeBordersForTest(const ComputedStyle& style);
-
 CORE_EXPORT BoxStrut ComputePadding(const ConstraintSpace&,
                                     const ComputedStyle&);
 
@@ -617,12 +615,6 @@ void ResolveAutoMargins(Length inline_start_length,
 CORE_EXPORT LayoutUnit LineOffsetForTextAlign(ETextAlign,
                                               TextDirection,
                                               LayoutUnit space_left);
-
-inline LayoutUnit ConstrainByMinMax(LayoutUnit length,
-                                    LayoutUnit min,
-                                    LayoutUnit max) {
-  return std::max(min, std::min(length, max));
-}
 
 CORE_EXPORT FragmentGeometry
 CalculateInitialFragmentGeometry(const ConstraintSpace& space,
@@ -718,13 +710,6 @@ MinMaxSizesResult ComputeMinAndMaxContentContributionForSelf(
     const BlockNode& child,
     const ConstraintSpace& space,
     MinMaxSizesFunctionRef min_max_sizes_func);
-
-// Used for unit-tests.
-CORE_EXPORT MinMaxSizes
-ComputeMinAndMaxContentContributionForTest(WritingMode writing_mode,
-                                           const BlockNode&,
-                                           const ConstraintSpace&,
-                                           const MinMaxSizes&);
 
 // This function checks if the inline size of this node has to be calculated
 // without considering children. If so, it returns the calculated size.

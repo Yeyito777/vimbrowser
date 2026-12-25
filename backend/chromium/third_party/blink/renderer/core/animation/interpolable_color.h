@@ -82,19 +82,6 @@ class CORE_EXPORT InterpolableColor final : public BaseInterpolableColor {
   double Alpha() const { return alpha_; }
   Color::ColorSpace ColorSpace() const { return color_space_; }
 
-  double GetColorFraction(ColorKeyword keyword) const {
-    switch (keyword) {
-      case ColorKeyword::kCurrentcolor:
-        return current_color_;
-      case ColorKeyword::kWebkitActivelink:
-        return webkit_active_link_;
-      case ColorKeyword::kWebkitLink:
-        return webkit_link_;
-      case ColorKeyword::kQuirkInherit:
-        return quirk_inherit_;
-    }
-  }
-
   InterpolableColor* Clone() const { return RawClone(); }
 
   InterpolableColor* CloneAndZero() const { return RawCloneAndZero(); }

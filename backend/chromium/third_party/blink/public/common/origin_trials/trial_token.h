@@ -80,21 +80,11 @@ class BLINK_COMMON_EXPORT TrialToken {
   bool is_third_party() const { return is_third_party_; }
   UsageRestriction usage_restriction() const { return usage_restriction_; }
 
-  static std::unique_ptr<TrialToken> CreateTrialTokenForTesting(
-      const url::Origin& origin,
-      bool match_subdomains,
-      const std::string& feature_name,
-      base::Time expiry_time,
-      bool is_third_party,
-      UsageRestriction usage_restriction,
-      const std::string& signature);
-
  protected:
   // Tests can access the Parse method directly to validate it, and so are
   // declared as friends here. All other access to Parse should be made through
   // TrialToken::From, which will always also ensure that there is a valid
   // signature attached to the token.
-  friend class TrialTokenTest;
   friend int ::LLVMFuzzerTestOneInput(const uint8_t*, size_t);
 
   // If the string represents a properly signed and well-formed token, success
@@ -115,7 +105,6 @@ class BLINK_COMMON_EXPORT TrialToken {
                                            const uint8_t version);
 
   bool ValidateOrigin(const url::Origin& origin) const;
-  bool ValidateFeatureName(std::string_view feature_name) const;
   bool ValidateDate(const base::Time& now) const;
 
   static bool ValidateSignature(std::string_view signature_text,

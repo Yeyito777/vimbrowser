@@ -118,12 +118,8 @@ bool ClipboardCommands::CanReadClipboard(LocalFrame& frame,
   if (source == EditorCommandSource::kMenuOrKeyBinding)
     return true;
   Settings* const settings = frame.GetSettings();
-  if (settings && settings->GetJavaScriptCanAccessClipboard() &&
-      settings->GetDOMPasteAllowed()) {
-    return true;
-  }
-  return frame.GetContentSettingsClient() &&
-         frame.GetContentSettingsClient()->AllowReadFromClipboard();
+  return settings && settings->GetJavaScriptCanAccessClipboard() &&
+         settings->GetDOMPasteAllowed();
 }
 
 bool ClipboardCommands::CanWriteClipboard(LocalFrame& frame,
@@ -131,12 +127,8 @@ bool ClipboardCommands::CanWriteClipboard(LocalFrame& frame,
   if (source == EditorCommandSource::kMenuOrKeyBinding)
     return true;
   Settings* const settings = frame.GetSettings();
-  if ((settings && settings->GetJavaScriptCanAccessClipboard()) ||
-      LocalFrame::HasTransientUserActivation(&frame)) {
-    return true;
-  }
-  return frame.GetContentSettingsClient() &&
-         frame.GetContentSettingsClient()->AllowWriteToClipboard();
+  return (settings && settings->GetJavaScriptCanAccessClipboard()) ||
+         LocalFrame::HasTransientUserActivation(&frame);
 }
 
 bool ClipboardCommands::IsExecutingCutOrCopy(ExecutionContext& context) {
@@ -304,12 +296,8 @@ void ClipboardCommands::WriteSelectionToClipboard(LocalFrame& frame) {
 
 bool ClipboardCommands::PasteSupported(LocalFrame* frame) {
   const Settings* const settings = frame->GetSettings();
-  if (settings && settings->GetJavaScriptCanAccessClipboard() &&
-      settings->GetDOMPasteAllowed()) {
-    return true;
-  }
-  return frame->GetContentSettingsClient() &&
-         frame->GetContentSettingsClient()->AllowReadFromClipboard();
+  return settings && settings->GetJavaScriptCanAccessClipboard() &&
+         settings->GetDOMPasteAllowed();
 }
 
 bool ClipboardCommands::ExecuteCopy(LocalFrame& frame,

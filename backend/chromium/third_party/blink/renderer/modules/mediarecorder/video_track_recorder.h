@@ -162,22 +162,13 @@ class VideoTrackRecorder : public TrackRecorder<MediaStreamVideoSink> {
         scoped_refptr<media::VideoFrame> video_frame,
         base::TimeTicks capture_timestamp);
 
-    using OnEncodedVideoInternalCB =
-        CrossThreadFunction<void(const media::Muxer::VideoParameters& params,
-                                 std::string encoded_data,
-                                 std::string encoded_alpha,
-                                 base::TimeTicks capture_timestamp,
-                                 bool is_key_frame)>;
-
     void SetPaused(bool paused);
     virtual bool CanEncodeAlphaChannel() const;
-    virtual bool IsScreenContentEncodingForTesting() const { return false; }
     void ForceKeyFrameForNextFrameForTesting() {
       request_key_frame_for_testing_ = true;
     }
-   protected:
-    friend class VideoTrackRecorderTest;
 
+   protected:
     // Subclasses ought to call this whenever they learn about the current
     // video encoder details.
     void OnVideoEncoderInfo(const media::VideoEncoderInfo& encoder_info);
@@ -193,13 +184,6 @@ class VideoTrackRecorder : public TrackRecorder<MediaStreamVideoSink> {
 
     // Called when the frame reference is released after encode.
     void FrameReleased(scoped_refptr<media::VideoFrame> frame);
-
-    // A helper function to convert the given |frame| to an I420 video frame.
-    // Used mainly by the software encoders since I420 is the only supported
-    // pixel format.  The function is best-effort.  If for any reason the
-    // conversion fails, the original |frame| will be returned.
-    scoped_refptr<media::VideoFrame> ConvertToI420ForSoftwareEncoder(
-        scoped_refptr<media::VideoFrame> frame);
 
     const scoped_refptr<base::SequencedTaskRunner> encoding_task_runner_;
     size_t frame_buffer_pool_limit_ = 0;
@@ -317,8 +301,6 @@ class MODULES_EXPORT VideoTrackRecorderImpl : public VideoTrackRecorder {
   void ForceKeyFrameForNextFrameForTesting();
 
  private:
-  friend class VideoTrackRecorderTest;
-
 #if BUILDFLAG(IS_MAC)
   // Structure to store incoming MediaStream sink calls.
   struct MediaStreamFrame {

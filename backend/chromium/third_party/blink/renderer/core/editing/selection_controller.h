@@ -81,8 +81,6 @@ class CORE_EXPORT SelectionController final
   }
 
  private:
-  friend class SelectionControllerTest;
-
   enum class AppendTrailingWhitespace { kShouldAppend, kDontAppend };
   enum class SelectInputEventType { kTouch, kMouse };
   enum EndPointsAdjustmentMode {

@@ -13,29 +13,11 @@
 #include "third_party/blink/renderer/core/fileapi/blob.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
 #include "third_party/blink/renderer/platform/fonts/font_cache.h"
-#include "third_party/blink/renderer/platform/fonts/font_global_context.h"
-#include "third_party/blink/renderer/platform/fonts/font_unique_name_lookup.h"
 #include "third_party/blink/renderer/platform/scheduler/public/thread.h"
 #include "third_party/skia/include/core/SkStream.h"
 #include "third_party/skia/include/core/SkTypes.h"
 
 namespace blink {
-
-namespace {
-
-// Sets up internal FontUniqueLookup data that will allow matching unique names,
-// on platforms that apply.
-void SetUpFontUniqueLookupIfNecessary() {
-  FontUniqueNameLookup* unique_name_lookup =
-      FontGlobalContext::Get().GetFontUniqueNameLookup();
-  if (!unique_name_lookup)
-    return;
-  // Contrary to what the method name might imply, this is not an idempotent
-  // method. It also initializes state in the FontUniqueNameLookup object.
-  unique_name_lookup->IsFontUniqueNameLookupReadyForSyncLookup();
-}
-
-}  // namespace
 
 FontMetadata::FontMetadata(const FontEnumerationEntry& entry)
     : postscriptName_(entry.postscript_name),
@@ -70,8 +52,6 @@ void FontMetadata::BlobImpl(ScriptPromiseResolver<Blob>* resolver,
                             const String& postscriptName) {
   if (!resolver->GetScriptState()->ContextIsValid())
     return;
-
-  SetUpFontUniqueLookupIfNecessary();
 
   FontDescription description;
   const SimpleFontData* font_data =

@@ -31,9 +31,6 @@ class CORE_EXPORT CascadeLayer final : public GarbageCollected<CascadeLayer> {
   void Trace(blink::Visitor*) const;
 
  private:
-  friend class CascadeLayerTest;
-  friend class RuleSetCascadeLayerTest;
-
   String ToStringForTesting() const;
   void ToStringInternal(StringBuilder&, const String&) const;
 

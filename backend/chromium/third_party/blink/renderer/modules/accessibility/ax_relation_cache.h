@@ -249,10 +249,6 @@ class AXRelationCache {
 
   void MarkNewRelationTargetDirty(Node* target);
 
-  // Update a subtree used for a label so that it will be included in the
-  // tree, even if hidden.
-  void NotifySubtreeIsUsedForLabel(Element& labelling_subtree_root);
-
   // Returns the parent of the given object due to aria-owns.
   AXObject* GetAriaOwnedParent(const AXObject*) const;
 

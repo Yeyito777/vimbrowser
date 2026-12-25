@@ -95,8 +95,6 @@ class CORE_EXPORT EffectStack {
 
   // Effects sorted by priority. Lower priority at the start of the list.
   HeapVector<Member<SampledEffect>> sampled_effects_;
-
-  friend class AnimationEffectStackTest;
 };
 
 }  // namespace blink

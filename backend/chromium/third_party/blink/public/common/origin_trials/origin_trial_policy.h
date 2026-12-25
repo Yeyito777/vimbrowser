@@ -32,10 +32,6 @@ class OriginTrialPolicy {
     return false;
   }
   virtual bool IsOriginSecure(const GURL& url) const { return false; }
-
-  virtual const std::set<std::string>* GetDisabledTokensForTesting() const {
-    return nullptr;
-  }
 };
 
 }  // namespace blink

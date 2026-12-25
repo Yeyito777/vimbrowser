@@ -76,14 +76,6 @@ ThreadState* ThreadState::AttachMainThread() {
 }
 
 // static
-ThreadState* ThreadState::AttachMainThreadForTesting(v8::Platform* platform) {
-  auto* thread_state = new ThreadState(platform);
-  ThreadStateStorage::AttachMainThread(
-      *thread_state, thread_state->cpp_heap().GetAllocationHandle(),
-      thread_state->cpp_heap().GetHeapHandle());
-  thread_state->EnableDetachedGarbageCollectionsForTesting();
-  return thread_state;
-}
 
 // static
 ThreadState* ThreadState::AttachCurrentThread() {
@@ -95,36 +87,8 @@ ThreadState* ThreadState::AttachCurrentThread() {
 }
 
 // static
-ThreadState* ThreadState::AttachCurrentThreadForTesting(
-    v8::Platform* platform) {
-  ThreadState* thread_state = new ThreadState(platform);
-  ThreadStateStorage::AttachNonMainThread(
-      *thread_state, thread_state->cpp_heap().GetAllocationHandle(),
-      thread_state->cpp_heap().GetHeapHandle());
-  thread_state->EnableDetachedGarbageCollectionsForTesting();
-  return thread_state;
-}
-
-void ThreadState::RecoverCppHeap(std::unique_ptr<v8::CppHeap> cpp_heap) {
-  CHECK(!owning_cpp_heap_);
-  CHECK(!cpp_heap_);
-  // We want to keep the invariant that the ThreadState does not own a CppHeap
-  // while it is attached to an isolate. When it's attached to an isolate, the
-  // isolate owns the CppHeap.
-  CHECK(!isolate_);
-  owning_cpp_heap_ = std::move(cpp_heap);
-  cpp_heap_ = owning_cpp_heap_.get();
-}
 
 // static
-void ThreadState::RecoverCppHeapTrampoline(
-    std::unique_ptr<v8::CppHeap> cpp_heap) {
-  ThreadState::Current()->RecoverCppHeap(std::move(cpp_heap));
-}
-
-void ThreadState::RecoverCppHeapAfterIsolateTearDownForTesting() {
-  isolate_->SetReleaseCppHeapCallbackForTesting(RecoverCppHeapTrampoline);
-}
 
 // static
 void ThreadState::DetachCurrentThread() {

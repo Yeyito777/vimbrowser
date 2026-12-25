@@ -64,7 +64,6 @@ class PLATFORM_EXPORT WorkerThreadScheduler : public NonMainThreadSchedulerBase,
       base::sequence_manager::TaskQueue::TaskTiming* task_timing,
       base::LazyNow* lazy_now) override;
 
-  SchedulerHelper* GetSchedulerHelperForTesting();
   base::TimeTicks CurrentIdleTaskDeadlineForTesting() const;
 
   scoped_refptr<SingleThreadIdleTaskRunner> IdleTaskRunner();
@@ -94,20 +93,14 @@ class PLATFORM_EXPORT WorkerThreadScheduler : public NonMainThreadSchedulerBase,
   void IsNotQuiescent() override {}
   void OnPendingTasksChanged(bool new_state) override {}
 
-  HashSet<WorkerSchedulerImpl*>& GetWorkerSchedulersForTesting();
-
   virtual void PerformMicrotaskCheckpoint();
 
  private:
   // ThreadSchedulerBase overrides
   base::SequencedTaskRunner* GetVirtualTimeTaskRunner() override;
-  void OnVirtualTimeDisabled() override;
   void OnVirtualTimePaused() override;
   void OnVirtualTimeResumed() override;
 
-  void MaybeStartLongIdlePeriod();
-
-  const ThreadType thread_type_;
   scoped_refptr<NonMainThreadTaskQueue> idle_helper_queue_;
   IdleHelper idle_helper_;
   bool initialized_ = false;

@@ -810,10 +810,6 @@ InputHandlerProxy::RouteToTypeSpecificHandler(
 
 WebInputEventAttribution InputHandlerProxy::PerformEventAttribution(
     const WebInputEvent& event) {
-  if (!event_attribution_enabled_) {
-    return WebInputEventAttribution(WebInputEventAttribution::kUnknown);
-  }
-
   if (WebInputEvent::IsKeyboardEventType(event.GetType())) {
     // Keyboard events should be dispatched to the focused frame.
     return WebInputEventAttribution(WebInputEventAttribution::kFocusedFrame);

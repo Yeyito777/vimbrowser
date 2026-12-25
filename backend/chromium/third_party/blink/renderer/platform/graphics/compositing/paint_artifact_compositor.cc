@@ -126,14 +126,6 @@ void PaintArtifactCompositor::SetDevicePixelRatio(float ratio) {
   device_pixel_ratio_ = ratio;
 }
 
-std::unique_ptr<JSONArray> PaintArtifactCompositor::GetPendingLayersAsJSON()
-    const {
-  std::unique_ptr<JSONArray> result = std::make_unique<JSONArray>();
-  for (const PendingLayer& pending_layer : pending_layers_)
-    result->PushObject(pending_layer.ToJSON());
-  return result;
-}
-
 // Get a JSON representation of what layers exist for this PAC.
 std::unique_ptr<JSONObject> PaintArtifactCompositor::GetLayersAsJSON(
     LayerTreeFlags flags) const {
@@ -1147,7 +1139,6 @@ void PaintArtifactCompositor::Update(
   // Mark the property trees as having been rebuilt.
   host->property_trees()->set_needs_rebuild(false);
   host->property_trees()->ResetCachedData();
-  previous_update_for_testing_ = needs_update_;
 
   UpdateDebugInfo();
   painted_scroll_translations_.clear();
@@ -1211,7 +1202,6 @@ bool PaintArtifactCompositor::TryFastPathUpdate(
       return false;
   }
 
-  previous_update_for_testing_ = needs_update_;
   needs_update_ = UpdateType::kNone;
 
   DVLOG(3) << "PaintArtifactCompositor::TryFastPathUpdate() done\n"
@@ -1505,15 +1495,6 @@ CompositingReasons PaintArtifactCompositor::GetCompositingReasons(
   return reasons;
 }
 
-Vector<cc::Layer*> PaintArtifactCompositor::SynthesizedClipLayersForTesting()
-    const {
-  Vector<cc::Layer*> synthesized_clip_layers;
-  for (const auto& entry : synthesized_clip_cache_) {
-    synthesized_clip_layers.push_back(entry.synthesized_clip->Layer());
-  }
-  return synthesized_clip_layers;
-}
-
 size_t PaintArtifactCompositor::ApproximateUnsharedMemoryUsage() const {
   size_t result = sizeof(*this) + synthesized_clip_cache_.CapacityInBytes() +
                   pending_layers_.CapacityInBytes();
@@ -1585,17 +1566,5 @@ void PaintArtifactCompositor::ShowDebugData() {
                    .Utf8();
 }
 #endif
-
-ContentLayerClientImpl* PaintArtifactCompositor::ContentLayerClientForTesting(
-    wtf_size_t i) const {
-  for (auto& pending_layer : pending_layers_) {
-    if (auto* client = pending_layer.GetContentLayerClient()) {
-      if (i == 0)
-        return client;
-      --i;
-    }
-  }
-  return nullptr;
-}
 
 }  // namespace blink

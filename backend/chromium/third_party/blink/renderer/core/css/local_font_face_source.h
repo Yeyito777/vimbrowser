@@ -12,42 +12,21 @@
 
 namespace blink {
 
-class CSSFontFace;
 class FontSelector;
 
 // LocalFontFaceSource represents a src: local(<unique_name>) font face
-// source. It operates in one of two ways: Synchronous or asynchronous,
-// depending on what the platform implementation of FontUniqueNameLookup
-// supports. If it operates in synchronous mode, IsLocalNonBlocking() return
-// true and lookups are performed immediately. If IsLocalNonBlocking() returns
-// false, a fallback font is returned from GetFontData() until
-// FontUniqueNameLookup is ready (which is signalled by a callback). When
-// FontUniqueNameLookup becomes ready, LocalFontFaceSource can lookup fonts
-// synchronously and a relayout is triggered.
+// source. Lookups are performed immediately.
 class LocalFontFaceSource final : public CSSFontFaceSource,
                                   public GarbageCollectedMixin {
  public:
-  LocalFontFaceSource(CSSFontFace*, FontSelector*, const String& font_name);
+  LocalFontFaceSource(FontSelector*, const String& font_name);
   ~LocalFontFaceSource() override;
 
-  // Returns whether this font can be immediately retrieved using a non-blocking
-  // font lookup, or whether it may need to be retrieved asynchronously,
-  // behaving similar to a RemoteFontFaceSource. This is needed on Windows 7 and
-  // 8 where the font lookup map needs to be built first.
-  bool IsLocalNonBlocking() const override;
+  bool IsLocalNonBlocking() const override { return true; }
   bool IsLocalFontAvailable(const FontDescription&) const override;
-  bool IsLoaded() const override;
-  bool IsLoading() const override;
   bool IsValid() const override;
 
-  void BeginLoadIfNeeded() override;
-
   void Trace(Visitor* visitor) const override;
-
-  void NotifyFontUniqueNameLookupReady();
-
- protected:
-  const SimpleFontData* CreateLoadingFallbackFontData(const FontDescription&);
 
  private:
   const SimpleFontData* CreateFontData(
@@ -65,7 +44,6 @@ class LocalFontFaceSource final : public CSSFontFaceSource,
     bool reported_;
   };
 
-  Member<CSSFontFace> face_;
   Member<FontSelector> font_selector_;
 
   AtomicString font_name_;

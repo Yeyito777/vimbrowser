@@ -157,10 +157,6 @@ class CORE_EXPORT InputMethodController final
     return last_vk_visibility_request_;
   }
 
-  CachedTextInputInfo& GetCachedTextInputInfoForTesting() {
-    return cached_text_input_info_;
-  }
-
   DOMNodeId NodeIdOfFocusedElement() const;
 
   ui::TextInputAction InputActionOfFocusedElement() const;

@@ -93,7 +93,6 @@ class MODULES_EXPORT PaintRenderingContext2D
 
  protected:
   PredefinedColorSpace GetDefaultImageDataColorSpace() const final;
-  bool IsPaint2D() const override { return true; }
 
  private:
   void InitializeForRecording(cc::PaintCanvas* canvas) const override;

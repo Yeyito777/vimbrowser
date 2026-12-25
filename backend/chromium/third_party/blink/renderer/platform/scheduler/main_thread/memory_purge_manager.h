@@ -59,10 +59,6 @@ class PLATFORM_EXPORT MemoryPurgeManager {
   // Called when the renderer is foregrounded. Cancels any delayed purge.
   void OnRendererForegrounded();
 
-  void SetPurgeDisabledForTesting(bool disabled) {
-    purge_disabled_for_testing_ = disabled;
-  }
-
   // Default maximum time to purge after the renderer is backgrounded. Can be
   // modified by field trials. Exposed for testing.
   static constexpr base::TimeDelta kDefaultMaxTimeToPurgeAfterBackgrounded =
@@ -94,7 +90,6 @@ class PLATFORM_EXPORT MemoryPurgeManager {
   // backgrounded.
   base::TimeDelta GetTimeToPurgeAfterBackgrounded() const;
 
-  bool purge_disabled_for_testing_ = false;
   bool renderer_backgrounded_ = kLaunchingProcessIsBackgrounded;
 
   // True if a memory purge was scheduled due to the renderer being

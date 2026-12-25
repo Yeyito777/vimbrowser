@@ -44,8 +44,6 @@ using NumericRangeSet = blink::media_constraints::NumericRangeSet<T>;
 namespace {
 using BoolSet = blink::media_constraints::DiscreteSet<bool>;
 using DoubleRangeSet = blink::media_constraints::NumericRangeSet<double>;
-using VoiceIsolationTypeSet =
-    blink::media_constraints::DiscreteSet<VoiceIsolationType>;
 using IntRangeSet = blink::media_constraints::NumericRangeSet<int>;
 using StringSet = blink::media_constraints::DiscreteSet<std::string>;
 using EchoCancellationModeSet =

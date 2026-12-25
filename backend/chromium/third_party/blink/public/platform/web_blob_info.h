@@ -33,17 +33,6 @@ class WebBlobInfo {
                            uint64_t size,
                            CrossVariantMojoRemote<mojom::BlobInterfaceBase>);
 
-  // For testing purposes, these two methods create a WebBlobInfo connected to a
-  // dangling mojo message pipe. This means that any operations that actually
-  // depend on the mojo connection to exist will fail, but otherwise you should
-  // be able to safely pass around these blobs.
-  BLINK_EXPORT static WebBlobInfo BlobForTesting(const WebString& uuid,
-                                                 const WebString& type,
-                                                 uint64_t size);
-  BLINK_EXPORT static WebBlobInfo FileForTesting(const WebString& uuid,
-                                                 const WebString& file_name,
-                                                 const WebString& type);
-
   BLINK_EXPORT ~WebBlobInfo();
 
   BLINK_EXPORT WebBlobInfo(const WebBlobInfo& other);

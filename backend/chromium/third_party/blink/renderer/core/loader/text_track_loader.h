@@ -74,7 +74,6 @@ class TextTrackLoader final : public GarbageCollected<TextTrackLoader>,
 
   void CancelLoad();
   void CueLoadTimerFired(TimerBase*);
-  void CorsPolicyPreventedLoad(const SecurityOrigin*, const KURL&);
 
   Document& GetDocument() const { return *document_; }
 

@@ -51,8 +51,6 @@ class CORE_EXPORT IdlenessDetector
   void Trace(Visitor*) const;
 
  private:
-  friend class IdlenessDetectorTest;
-
   // The page is quiet if there are no more than 2 active network requests for
   // this duration of time.
   static constexpr base::TimeDelta kNetworkQuietWindow =

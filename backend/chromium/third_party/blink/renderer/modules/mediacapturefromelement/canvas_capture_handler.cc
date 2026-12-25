@@ -218,7 +218,6 @@ void CanvasCaptureHandler::StartVideoCapture(
            << media::VideoCaptureFormat::ToString(params.requested_format);
   DCHECK_CALLED_ON_VALID_THREAD(main_render_thread_checker_);
   DCHECK(params.requested_format.IsValid());
-  capture_format_ = params.requested_format;
   delegate_ = std::make_unique<CanvasCaptureHandlerDelegate>(
       std::move(new_frame_callback));
   DCHECK(delegate_);

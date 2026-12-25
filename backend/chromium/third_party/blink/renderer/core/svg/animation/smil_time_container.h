@@ -74,10 +74,6 @@ class CORE_EXPORT SMILTimeContainer final
   void ResetDocumentTime();
   void SetDocumentOrderIndexesDirty() { document_order_indexes_dirty_ = true; }
 
-  // Advance the animation timeline a single frame.
-  void AdvanceFrameForTesting();
-  bool EventsDisabled() const { return !should_dispatch_events_; }
-
   void Trace(Visitor*) const;
 
   void DidAttachLayoutObject();

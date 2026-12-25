@@ -38,8 +38,6 @@ class AXProgressIndicator final : public AXNodeObject {
  private:
   ax::mojom::blink::Role NativeRoleIgnoringAria() const final;
 
-  bool IsProgressIndicator() const override { return true; }
-
   bool ValueForRange(float* out_value) const override;
   bool MaxValueForRange(float* out_value) const override;
   bool MinValueForRange(float* out_value) const override;

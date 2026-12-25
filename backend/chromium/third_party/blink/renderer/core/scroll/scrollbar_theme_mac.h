@@ -72,8 +72,6 @@ class CORE_EXPORT ScrollbarThemeMac : public ScrollbarTheme {
                          EScrollbarWidth scrollbar_width) const override;
   bool UsesOverlayScrollbars() const override;
 
-  void SetNewPainterForScrollbar(Scrollbar&);
-
   void PaintThumb(GraphicsContext& context,
                   const Scrollbar& scrollbar,
                   const gfx::Rect& rect) override;

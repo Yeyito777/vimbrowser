@@ -368,7 +368,6 @@ WebPagePopupImpl::WebPagePopupImpl(
 
   // Creating new WindowAgentFactory because page popup content is owned by the
   // user agent and should be isolated from the main frame.
-
   auto* frame = MakeGarbageCollected<LocalFrame>(
       local_frame_client_, *page_,
       /* FrameOwner* */ nullptr, /* Frame* parent */ nullptr,
@@ -459,14 +458,6 @@ void WebPagePopupImpl::SetHandlingInputEvent(bool handling) {
 void WebPagePopupImpl::ProcessInputEventSynchronouslyForTesting(
     const WebCoalescedInputEvent& event) {
   widget_base_->input_handler().HandleInputEvent(event, base::DoNothing());
-}
-
-void WebPagePopupImpl::DispatchNonBlockingEventForTesting(
-    std::unique_ptr<WebCoalescedInputEvent> event) {
-  widget_base_->widget_input_handler_manager()
-      ->DispatchEventOnInputThreadForTesting(
-          std::move(event),
-          mojom::blink::WidgetInputHandler::DispatchEventCallback());
 }
 
 void WebPagePopupImpl::UpdateTextInputState() {
@@ -681,10 +672,6 @@ bool WebPagePopupImpl::IsOwnedBy(const Node* node) const {
 
 bool WebPagePopupImpl::HandleOwnerKeyDown(const WebKeyboardEvent& event) {
   return !closing_ && popup_client_->HandleOwnerKeyDown(event);
-}
-
-cc::LayerTreeHost* WebPagePopupImpl::LayerTreeHostForTesting() {
-  return widget_base_->LayerTreeHost();
 }
 
 void WebPagePopupImpl::BeginMainFrame(const viz::BeginFrameArgs& args) {
@@ -1029,11 +1016,6 @@ void WebPagePopupImpl::EmulatedToScreenRect(gfx::Rect& screen_rect) {
   screen_rect.set_y(opener_original_widget_screen_origin_.y() +
                     (screen_rect.y() - opener_widget_screen_origin_.y()) *
                         opener_emulator_scale_);
-}
-
-std::unique_ptr<cc::LayerTreeFrameSink>
-WebPagePopupImpl::AllocateNewLayerTreeFrameSink() {
-  return nullptr;
 }
 
 void WebPagePopupImpl::ExecuteEditCommand(const String& command,

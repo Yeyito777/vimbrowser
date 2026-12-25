@@ -134,8 +134,6 @@ class CORE_EXPORT FrameFetchContext final : public BaseFetchContext {
   scoped_refptr<const SecurityOrigin> GetTopFrameOrigin() const override;
 
  private:
-  friend class FrameFetchContextTestBase;
-
   struct FrozenState;
 
   // Convenient accessors below can be used to transparently access the
@@ -189,7 +187,6 @@ class CORE_EXPORT FrameFetchContext final : public BaseFetchContext {
   const ClientHintsPreferences GetClientHintsPreferences() const;
   float GetDevicePixelRatio() const;
 
-  enum class ClientHintsMode { kLegacy, kStandard };
   void SetFirstPartyCookie(ResourceRequest&);
 
   // Returns true if `resource_origin` is same as the origin of the top level

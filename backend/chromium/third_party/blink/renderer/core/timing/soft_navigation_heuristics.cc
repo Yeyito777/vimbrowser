@@ -305,7 +305,6 @@ void SoftNavigationHeuristics::MaybeCommitNavigationOrEmitSoftNavigationEntry(
   CHECK(performance);
   performance->IncrementNavigationId();
   context->StartSlicingPerformanceTimeline(performance->NavigationId());
-  ++soft_navigation_count_;
 
   // Postpone emitting the entry if we're still waiting for FCP presentation
   // feedback.

@@ -292,42 +292,6 @@ const HeapVector<Member<StyleSheet>>& StyleEngine::StyleSheetsForStyleSheetList(
   return collection.StyleSheetsForStyleSheetList();
 }
 
-void StyleEngine::InjectSheet(const StyleSheetKey& key,
-                              StyleSheetContents* sheet,
-                              WebCssOrigin origin) {
-  HeapVector<std::pair<StyleSheetKey, Member<CSSStyleSheet>>>&
-      injected_style_sheets =
-          origin == WebCssOrigin::kUser ? injected_user_style_sheets_
-                                        : injected_author_style_sheets_;
-  injected_style_sheets.push_back(std::make_pair(
-      key, MakeGarbageCollected<CSSStyleSheet>(sheet, *document_)));
-  if (origin == WebCssOrigin::kUser) {
-    MarkUserStyleDirty();
-  } else {
-    MarkDocumentDirty();
-  }
-}
-
-void StyleEngine::RemoveInjectedSheet(const StyleSheetKey& key,
-                                      WebCssOrigin origin) {
-  HeapVector<std::pair<StyleSheetKey, Member<CSSStyleSheet>>>&
-      injected_style_sheets =
-          origin == WebCssOrigin::kUser ? injected_user_style_sheets_
-                                        : injected_author_style_sheets_;
-  // Remove the last sheet that matches.
-  const auto& it = std::ranges::find(
-      base::Reversed(injected_style_sheets), key,
-      &std::pair<StyleSheetKey, Member<CSSStyleSheet>>::first);
-  if (it != injected_style_sheets.rend()) {
-    injected_style_sheets.erase(std::next(it).base());
-    if (origin == WebCssOrigin::kUser) {
-      MarkUserStyleDirty();
-    } else {
-      MarkDocumentDirty();
-    }
-  }
-}
-
 CSSStyleSheet& StyleEngine::CreateInspectorStyleSheet() {
   auto* contents = MakeGarbageCollected<StyleSheetContents>(
       MakeGarbageCollected<CSSParserContext>(*document_));
@@ -2668,13 +2632,6 @@ void StyleEngine::UpdateViewTransitionOptIn() {
 
   GetDocument().GetViewTransitions().OnViewTransitionsStyleUpdated(
       cross_document_enabled, types);
-}
-
-bool StyleEngine::HasRulesForId(const AtomicString& id) const {
-  DCHECK(global_rule_set_);
-  return global_rule_set_->GetRuleFeatureSet()
-      .GetRuleInvalidationData()
-      .HasSelectorForId(id);
 }
 
 void StyleEngine::InitialStyleChanged() {

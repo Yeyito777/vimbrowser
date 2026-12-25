@@ -946,10 +946,6 @@ int InputType::MaxLength() const {
   return -1;
 }
 
-int InputType::MinLength() const {
-  return 0;
-}
-
 bool InputType::SupportsPlaceholder() const {
   return false;
 }
@@ -994,10 +990,6 @@ unsigned InputType::Height() const {
 
 unsigned InputType::Width() const {
   return 0;
-}
-
-ColorChooserClient* InputType::GetColorChooserClient() {
-  return nullptr;
 }
 
 void InputType::ApplyStep(const Decimal& current,

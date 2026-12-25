@@ -29,7 +29,6 @@
 #include "src/wasm/module-decoder.h"
 #include "src/wasm/module-instantiate.h"
 #include "src/wasm/names-provider.h"
-#include "src/wasm/pgo.h"
 #include "src/wasm/stacks.h"
 #include "src/wasm/std-object-sizes.h"
 #include "src/wasm/streaming-decoder.h"
@@ -282,12 +281,6 @@ class WeakScriptHandle {
   // The Isolate that the handled script belongs to.
   Isolate* isolate_;
 };
-
-// If PGO data is being collected, keep all native modules alive, so repeated
-// runs of a benchmark (with different configuration) all use the same module.
-// This vector is protected by the global WasmEngine's mutex, but not defined in
-// the header because it's a private implementation detail.
-std::vector<std::shared_ptr<NativeModule>>* native_modules_kept_alive_for_pgo;
 
 }  // namespace
 
@@ -545,12 +538,6 @@ WasmEngine::~WasmEngine() {
     PrintCurrentMemoryConsumptionEstimate();
   }
 
-  // Free all modules that were kept alive for collecting PGO. This is to avoid
-  // memory leaks.
-  if (V8_UNLIKELY(native_modules_kept_alive_for_pgo)) {
-    delete native_modules_kept_alive_for_pgo;
-  }
-
   operations_barrier_->CancelAndWait();
 
   // All code should have been deleted already, but wrappers managed by the
@@ -617,11 +604,10 @@ MaybeHandle<AsmWasmData> WasmEngine::SyncCompileTranslatedAsmJs(
 
   // Transfer ownership of the WasmModule to the {Managed<WasmModule>} generated
   // in {CompileToNativeModule}.
-  constexpr ProfileInformation* kNoProfileInformation = nullptr;
   std::shared_ptr<NativeModule> native_module = CompileToNativeModule(
       isolate, WasmEnabledFeatures::ForAsmjs(), detected_features,
       CompileTimeImports{}, thrower, std::move(result).value(),
-      std::move(bytes), compilation_id, kNoProfileInformation);
+      std::move(bytes), compilation_id);
   if (!native_module) return {};
 
   native_module->LogWasmCodes(isolate, *script);
@@ -679,18 +665,11 @@ MaybeDirectHandle<WasmModuleObject> WasmEngine::SyncCompile(
     }
   }
 
-  // If experimental PGO via files is enabled, load profile information now.
-  std::unique_ptr<ProfileInformation> pgo_info;
-  if (V8_UNLIKELY(v8_flags.experimental_wasm_pgo_from_file)) {
-    pgo_info = LoadProfileFromFile(module.get(), bytes.as_vector());
-  }
-
   // Transfer ownership of the WasmModule to the {Managed<WasmModule>} generated
   // in {CompileToNativeModule}.
   std::shared_ptr<NativeModule> native_module = CompileToNativeModule(
       isolate, enabled_features, detected_features, std::move(compile_imports),
-      thrower, std::move(module), std::move(bytes), compilation_id,
-      pgo_info.get());
+      thrower, std::move(module), std::move(bytes), compilation_id);
   if (!native_module) return {};
 
 #ifdef DEBUG
@@ -1515,13 +1494,6 @@ std::shared_ptr<NativeModule> WasmEngine::NewUnownedNativeModule(
           enabled_features, detected_features, std::move(compile_imports),
           code_size_estimate, std::move(module));
   base::MutexGuard lock(&mutex_);
-  if (V8_UNLIKELY(v8_flags.experimental_wasm_pgo_to_file)) {
-    if (!native_modules_kept_alive_for_pgo) {
-      native_modules_kept_alive_for_pgo =
-          new std::vector<std::shared_ptr<NativeModule>>;
-    }
-    native_modules_kept_alive_for_pgo->emplace_back(native_module);
-  }
   DCHECK(!native_modules_.contains(native_module.get()));
   native_modules_.insert(std::make_pair(
       native_module.get(), std::make_unique<NativeModuleInfo>(native_module)));

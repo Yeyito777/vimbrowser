@@ -244,10 +244,6 @@ class WTF_EXPORT StringImpl {
     hash_and_flags_.fetch_or(kIsAtomic, std::memory_order_release);
   }
 
-  void UnsetIsAtomic() {
-    hash_and_flags_.fetch_and(~kIsAtomic, std::memory_order_release);
-  }
-
   bool IsStatic() const {
     return hash_and_flags_.load(std::memory_order_relaxed) & kIsStatic;
   }
@@ -332,7 +328,6 @@ class WTF_EXPORT StringImpl {
   unsigned int RefCountChangeCountForTesting() const {
     return ref_count_change_count_;
   }
-  void ResetRefCountChangeCountForTesting() { ref_count_change_count_ = 0; }
 #endif
 
   ALWAYS_INLINE void Adopted() const {}

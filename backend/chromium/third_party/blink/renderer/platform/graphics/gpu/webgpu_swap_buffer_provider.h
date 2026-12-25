@@ -135,8 +135,6 @@ class PLATFORM_EXPORT WebGPUSwapBufferProvider
       gpu::SyncToken& sync_token,
       viz::ReleaseCallback* out_release_callback);
 
-  gpu::Mailbox GetCurrentMailboxForTesting() const;
-
  private:
   // Holds resources and synchronization for one of the swapchain images.
   class SwapBuffer : public gpu::ClientImage {

@@ -24,10 +24,7 @@ class CORE_EXPORT CSSStyleImageValue : public CSSResourceValue,
   CSSStyleImageValue& operator=(const CSSStyleImageValue&) = delete;
   ~CSSStyleImageValue() override = default;
 
-  // IDL
-  double intrinsicWidth(bool& is_null) const;
   double intrinsicHeight(bool& is_null) const;
-  double intrinsicRatio(bool& is_null) const;
 
   // CanvasImageSource
   bool WouldTaintOrigin() const final { return true; }

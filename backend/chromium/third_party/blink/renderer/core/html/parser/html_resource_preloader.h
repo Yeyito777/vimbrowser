@@ -41,8 +41,6 @@ class Document;
 class CORE_EXPORT HTMLResourcePreloader
     : public GarbageCollected<HTMLResourcePreloader>,
       public ResourcePreloader {
-  friend class HTMLResourcePreloaderTest;
-
  public:
   explicit HTMLResourcePreloader(Document&);
   HTMLResourcePreloader(const HTMLResourcePreloader&) = delete;

@@ -42,7 +42,6 @@ LinkStyle::LinkStyle(HTMLLinkElement* owner)
       pending_sheet_type_(PendingSheetType::kNone),
       render_blocking_behavior_(RenderBlockingBehavior::kUnset),
       loading_(false),
-      fired_load_(false),
       loaded_sheet_(false) {}
 
 LinkStyle::~LinkStyle() = default;
@@ -150,7 +149,6 @@ void LinkStyle::NotifyLoadedSheetAndAllCriticalSubresources(
   loaded_sheet_ = (error_status == Node::kNoErrorLoadingSubresource);
   if (owner_)
     owner_->ScheduleEvent();
-  fired_load_ = true;
 }
 
 void LinkStyle::SetToPendingState() {

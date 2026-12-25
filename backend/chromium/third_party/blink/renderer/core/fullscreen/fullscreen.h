@@ -108,8 +108,6 @@ class CORE_EXPORT Fullscreen final : public GarbageCollected<Fullscreen>,
   static void DidResolveEnterFullscreenRequest(Document&, bool granted);
   static void DidExitFullscreen(Document&);
 
-  static void DidUpdateSize(Element&);
-
   static void ElementRemoved(Element&);
 
   // ExecutionContextLifecycleObserver:

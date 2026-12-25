@@ -1332,26 +1332,6 @@ Node& Node::ShadowIncludingRoot() const {
   return *root;
 }
 
-bool Node::IsClosedShadowHiddenFrom(const Node& other) const {
-  if (!IsInShadowTree() || GetTreeScope() == other.GetTreeScope())
-    return false;
-
-  const TreeScope* scope = &GetTreeScope();
-  for (; scope->ParentTreeScope(); scope = scope->ParentTreeScope()) {
-    const ContainerNode& root = scope->RootNode();
-    auto* shadow_root = DynamicTo<ShadowRoot>(root);
-    if (shadow_root && !shadow_root->IsOpen())
-      break;
-  }
-
-  for (TreeScope* other_scope = &other.GetTreeScope(); other_scope;
-       other_scope = other_scope->ParentTreeScope()) {
-    if (other_scope == scope)
-      return false;
-  }
-  return true;
-}
-
 void Node::SetIsLink(bool is_link) {
   SetFlag(is_link && !SVGImage::IsInSVGImage(To<Element>(this)), kIsLinkFlag);
 }
@@ -3586,22 +3566,6 @@ WebPluginContainerImpl* Node::GetWebPluginContainer() const {
   if (auto* embedded = DynamicTo<LayoutEmbeddedContent>(GetLayoutObject()))
     return embedded->Plugin();
   return nullptr;
-}
-
-bool Node::HasMediaControlAncestor() const {
-  const Node* current = this;
-
-  while (current) {
-    if (current->IsMediaControls() || current->IsMediaControlElement())
-      return true;
-
-    if (current->IsShadowRoot())
-      current = current->OwnerShadowHost();
-    else
-      current = current->ParentOrShadowHostElement();
-  }
-
-  return false;
 }
 
 void Node::ParentSlotChanged() {

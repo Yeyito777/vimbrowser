@@ -35,7 +35,6 @@
 #include "third_party/blink/public/common/input/web_coalesced_input_event.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/public/platform/web_drag_data.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/platform/web_url_error.h"
 #include "third_party/blink/public/platform/web_url_request.h"
@@ -56,7 +55,6 @@
 #include "third_party/blink/renderer/core/clipboard/system_clipboard.h"
 #include "third_party/blink/renderer/core/dom/dom_node_ids.h"
 #include "third_party/blink/renderer/core/dom/events/native_event_listener.h"
-#include "third_party/blink/renderer/core/events/drag_event.h"
 #include "third_party/blink/renderer/core/events/gesture_event.h"
 #include "third_party/blink/renderer/core/events/keyboard_event.h"
 #include "third_party/blink/renderer/core/events/mouse_event.h"
@@ -278,9 +276,6 @@ void WebPluginContainerImpl::HandleEvent(Event& event) {
     HandleTouchEvent(*touch_event);
   } else if (auto* gesture_event = DynamicTo<GestureEvent>(event)) {
     HandleGestureEvent(*gesture_event);
-  } else if (auto* drag_event = DynamicTo<DragEvent>(event);
-             drag_event && web_plugin_->CanProcessDrag()) {
-    HandleDragEvent(*drag_event);
   }
 
   // FIXME: it would be cleaner if EmbeddedContentView::HandleEvent returned
@@ -303,14 +298,6 @@ void WebPluginContainerImpl::ParentVisibleChanged() {
   // function is called when the plugin eventually gets a parent.
   if (web_plugin_ && IsSelfVisible())
     web_plugin_->UpdateVisibility(IsVisible());
-}
-
-void WebPluginContainerImpl::SetPlugin(WebPlugin* plugin) {
-  if (plugin == web_plugin_)
-    return;
-
-  element_->ResetInstance();
-  web_plugin_ = plugin;
 }
 
 void WebPluginContainerImpl::UsePluginAsFindHandler() {
@@ -373,10 +360,6 @@ void WebPluginContainerImpl::RequestFullscreen() {
 
 bool WebPluginContainerImpl::IsFullscreenElement() const {
   return Fullscreen::IsFullscreenElement(*element_);
-}
-
-void WebPluginContainerImpl::CancelFullscreen() {
-  Fullscreen::FullyExitFullscreen(element_->GetDocument());
 }
 
 bool WebPluginContainerImpl::IsMouseLocked() {
@@ -519,67 +502,6 @@ void WebPluginContainerImpl::ReportGeometry() {
                               IsSelfVisible());
 }
 
-v8::Local<v8::Object> WebPluginContainerImpl::V8ObjectForElement() {
-  ExecutionContext* context = element_->GetExecutionContext();
-  if (!context || !context->CanExecuteScripts(kNotAboutToExecuteScript))
-    return v8::Local<v8::Object>();
-
-  ScriptState* script_state = ToScriptStateForMainWorld(context);
-  if (!script_state)
-    return v8::Local<v8::Object>();
-
-  v8::MaybeLocal<v8::Value> maybe_v8value =
-      ToV8Traits<HTMLPlugInElement>::ToV8(script_state, element_.Get());
-  v8::Local<v8::Value> v8value;
-  if (!maybe_v8value.ToLocal(&v8value)) {
-    return v8::Local<v8::Object>();
-  }
-  DCHECK(v8value->IsObject());
-
-  return v8::Local<v8::Object>::Cast(v8value);
-}
-
-void WebPluginContainerImpl::LoadFrameRequest(const WebURLRequest& request,
-                                              const WebString& target) {
-  LocalDOMWindow* window = element_->GetDocument().domWindow();
-  if (!window)
-    return;
-
-  FrameLoadRequest frame_request(window, request.ToResourceRequest());
-  Frame* target_frame =
-      window->GetFrame()
-          ->Tree()
-          .FindOrCreateFrameForNavigation(frame_request, target)
-          .frame;
-  if (target_frame)
-    target_frame->Navigate(frame_request, WebFrameLoadType::kStandard);
-}
-
-bool WebPluginContainerImpl::IsRectTopmost(const gfx::Rect& rect) {
-  // Disallow access to the frame during Dispose(), because it is not guaranteed
-  // to be valid memory once this object has started disposal. In particular,
-  // we might be being disposed because the frame has already be deleted and
-  // then something else dropped the
-  // last reference to the this object.
-  if (!IsAttached() || !element_)
-    return false;
-
-  LocalFrame* frame = element_->GetDocument().GetFrame();
-  if (!frame)
-    return false;
-
-  gfx::Rect frame_rect = rect;
-  frame_rect.Offset(Location().OffsetFromOrigin());
-  HitTestLocation location((PhysicalRect(frame_rect)));
-  HitTestResult result = frame->GetEventHandler().HitTestResultAtLocation(
-      location, HitTestRequest::kReadOnly | HitTestRequest::kActive |
-                    HitTestRequest::kListBased);
-  const HitTestResult::NodeSet& nodes = result.ListBasedTestResult();
-  if (nodes.size() != 1)
-    return false;
-  return nodes.front().Get() == element_;
-}
-
 void WebPluginContainerImpl::RequestTouchEventType(
     TouchEventRequestType request_type) {
   if (touch_event_request_type_ == request_type || !element_)
@@ -639,29 +561,6 @@ void WebPluginContainerImpl::SetWantsWheelEvents(bool wants_wheel_events) {
     // background phase.
     GetLayoutEmbeddedContent()->SetBackgroundNeedsFullPaintInvalidation();
   }
-}
-
-gfx::Point WebPluginContainerImpl::RootFrameToLocalPoint(
-    const gfx::Point& point_in_root_frame) {
-  gfx::Point point_in_content =
-      ParentFrameView()->ConvertFromRootFrame(point_in_root_frame);
-  return ToRoundedPoint(element_->GetLayoutObject()->AbsoluteToLocalPoint(
-      PhysicalOffset(point_in_content)));
-}
-
-gfx::Point WebPluginContainerImpl::LocalToRootFramePoint(
-    const gfx::Point& point_in_local) {
-  gfx::Point absolute_point =
-      ToRoundedPoint(element_->GetLayoutObject()->LocalToAbsolutePoint(
-          PhysicalOffset(point_in_local)));
-  return ParentFrameView()->ConvertToRootFrame(absolute_point);
-}
-
-bool WebPluginContainerImpl::WasTargetForLastMouseEvent() {
-  auto* frame = element_->GetDocument().GetFrame();
-  if (!frame)
-    return false;
-  return frame->GetEventHandler().GetElementUnderMouse() == element_;
 }
 
 void WebPluginContainerImpl::DidReceiveResponse(
@@ -814,35 +713,6 @@ void WebPluginContainerImpl::HandleMouseEvent(MouseEvent& event) {
     return;
   page->GetChromeClient().SetCursorForPlugin(
       cursor, &parent->GetFrame().LocalFrameRoot());
-}
-
-void WebPluginContainerImpl::HandleDragEvent(MouseEvent& event) {
-  DCHECK(IsA<DragEvent>(event));
-
-  WebDragStatus drag_status = kWebDragStatusUnknown;
-  if (event.type() == event_type_names::kDragenter)
-    drag_status = kWebDragStatusEnter;
-  else if (event.type() == event_type_names::kDragleave)
-    drag_status = kWebDragStatusLeave;
-  else if (event.type() == event_type_names::kDragover)
-    drag_status = kWebDragStatusOver;
-  else if (event.type() == event_type_names::kDrop)
-    drag_status = kWebDragStatusDrop;
-
-  if (drag_status == kWebDragStatusUnknown)
-    return;
-
-  DataTransfer* data_transfer = event.dataTransfer();
-  WebDragData drag_data = data_transfer->GetDataObject()->ToWebDragData();
-  DragOperationsMask drag_operation_mask = data_transfer->SourceOperation();
-  gfx::PointF drag_screen_location(event.screenX(), event.screenY());
-  gfx::Point location(Location());
-  gfx::PointF drag_location(event.AbsoluteLocation().x() - location.x(),
-                            event.AbsoluteLocation().y() - location.y());
-
-  web_plugin_->HandleDragStatusUpdate(drag_status, drag_data,
-                                      drag_operation_mask, drag_location,
-                                      drag_screen_location);
 }
 
 void WebPluginContainerImpl::HandleWheelEvent(WheelEvent& event) {

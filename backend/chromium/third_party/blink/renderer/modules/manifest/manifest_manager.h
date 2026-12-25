@@ -20,7 +20,6 @@
 namespace blink {
 
 class ManifestChangeNotifier;
-class ManifestManagerTest;
 class ManifestFetcher;
 class ResourceResponse;
 
@@ -59,9 +58,6 @@ class MODULES_EXPORT ManifestManager
   bool ManifestUseCredentials() const;
 
   void RequestManifestForTesting(WebManifestManager::Callback callback);
-  void SetManifestChangeNotifierForTest(ManifestChangeNotifier* notifier) {
-    manifest_change_notifier_ = notifier;
-  }
 
   // mojom::blink::ManifestManager implementation.
   void RequestManifest(RequestManifestCallback callback) override;
@@ -124,8 +120,6 @@ class MODULES_EXPORT ManifestManager
       mojo::PendingReceiver<mojom::blink::ManifestManager> receiver);
 
   mojom::blink::ManifestPtr DefaultManifest();
-
-  friend class ManifestManagerTest;
 
   Member<ManifestFetcher> fetcher_;
   Member<ManifestChangeNotifier> manifest_change_notifier_;

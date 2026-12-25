@@ -924,13 +924,6 @@ bool Color::ParseHexColor(const StringView& name, Color& color) {
   });
 }
 
-int DifferenceSquared(const Color& c1, const Color& c2) {
-  int d_r = c1.Red() - c2.Red();
-  int d_g = c1.Green() - c2.Green();
-  int d_b = c1.Blue() - c2.Blue();
-  return d_r * d_r + d_g * d_g + d_b * d_b;
-}
-
 bool Color::SetFromString(const String& name) {
   // TODO(https://crbug.com/1434423): Implement CSS Color level 4 parsing.
   if (name[0] != '#')

@@ -33,10 +33,7 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
       !data.ReadTextTrackWindowColor(&out->text_track_window_color) ||
       !data.ReadTextTrackWindowRadius(&out->text_track_window_radius) ||
       !data.ReadPrimaryPointerType(&out->primary_pointer_type) ||
-      !data.ReadOutputDeviceUpdateAbilityType(
-          &out->output_device_update_ability_type) ||
-      !data.ReadPrimaryHoverType(&out->primary_hover_type) ||
-      !data.ReadViewportStyle(&out->viewport_style)) {
+      !data.ReadPrimaryHoverType(&out->primary_hover_type)) {
     return false;
   }
 
@@ -85,23 +82,9 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->pointer_events_max_touch_points = data.pointer_events_max_touch_points();
   out->available_pointer_types = data.available_pointer_types();
   out->available_hover_types = data.available_hover_types();
-  out->output_device_update_ability_type =
-      data.output_device_update_ability_type();
-  out->dont_send_key_events_to_javascript =
-      data.dont_send_key_events_to_javascript();
-  out->viewport_enabled = data.viewport_enabled();
-  out->viewport_meta_enabled = data.viewport_meta_enabled();
-  out->shrinks_viewport_contents_to_fit =
-      data.shrinks_viewport_contents_to_fit();
-  out->main_frame_resizes_are_orientation_changes =
-      data.main_frame_resizes_are_orientation_changes();
   out->smart_insert_delete_enabled = data.smart_insert_delete_enabled();
-  out->spatial_navigation_enabled = data.spatial_navigation_enabled();
   out->v8_cache_options = data.v8_cache_options();
   out->record_whole_document = data.record_whole_document();
-  out->cookie_enabled = data.cookie_enabled();
-  out->double_tap_to_zoom_enabled = data.double_tap_to_zoom_enabled();
-  out->text_autosizing_enabled = data.text_autosizing_enabled();
 
   out->force_dark_mode_enabled = data.force_dark_mode_enabled();
   out->default_minimum_page_scale_factor =

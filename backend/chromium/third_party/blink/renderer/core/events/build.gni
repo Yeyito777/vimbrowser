@@ -3,12 +3,10 @@
 # found in the LICENSE file.
 
 blink_core_sources_events = [
-  "after_print_event.h",
   "animation_event.cc",
   "animation_event.h",
   "animation_playback_event.cc",
   "animation_playback_event.h",
-  "before_print_event.h",
   "before_text_inserted_event.cc",
   "before_text_inserted_event.h",
   "before_unload_event.cc",

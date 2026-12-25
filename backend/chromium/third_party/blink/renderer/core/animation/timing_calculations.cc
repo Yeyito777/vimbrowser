@@ -49,10 +49,6 @@ bool TimingCalculations::LessThanOrEqualToWithinTimeTolerance(
   return a <= b + TimeTolerance();
 }
 
-bool TimingCalculations::GreaterThanOrEqualToWithinEpsilon(double a, double b) {
-  return a >= b - TimingCalculationEpsilon();
-}
-
 bool TimingCalculations::GreaterThanOrEqualToWithinTimeTolerance(
     AnimationTimeDelta a,
     AnimationTimeDelta b) {

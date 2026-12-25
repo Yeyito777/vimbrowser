@@ -87,7 +87,6 @@ class TestFontSelector : public FontSelector {
   FontFaceCache* GetFontFaceCache() override { return nullptr; }
 
   void RegisterForInvalidationCallbacks(FontSelectorClient*) override {}
-  void UnregisterForInvalidationCallbacks(FontSelectorClient*) override {}
 
   bool IsPlatformFamilyMatchAvailable(
       const FontDescription&,

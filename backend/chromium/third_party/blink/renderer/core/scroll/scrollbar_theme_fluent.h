@@ -61,8 +61,6 @@ class CORE_EXPORT ScrollbarThemeFluent : public ScrollbarThemeAura {
       float new_position) const override;
 
  private:
-  friend class ScrollbarThemeFluentMock;
-
   int ThumbThickness(float scale_from_dip,
                      EScrollbarWidth scrollbar_width) const;
   // Overlay scrollbar tracks have a invisible length-wise inset to give them a

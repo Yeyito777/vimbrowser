@@ -28,13 +28,11 @@ AnimationTimeline::AnimationTimeline(Document* document)
 
 void AnimationTimeline::AnimationAttached(Animation* animation) {
   DCHECK(!animations_.Contains(animation));
-  DCHECK(!in_trigger_attachments_update_);
   animations_.insert(animation);
   animation->ResolveTimelineOffsets(GetTimelineRange());
 }
 
 void AnimationTimeline::AnimationDetached(Animation* animation) {
-  DCHECK(!in_trigger_attachments_update_);
   animations_.erase(animation);
   animations_needing_update_.erase(animation);
   if (animation->Outdated())
@@ -67,11 +65,6 @@ std::optional<AnimationTimeDelta> AnimationTimeline::CurrentTime() {
 std::optional<double> AnimationTimeline::CurrentTimeMilliseconds() {
   std::optional<base::TimeDelta> result = CurrentPhaseAndTime().time;
   return result ? std::make_optional(result->InMillisecondsF()) : std::nullopt;
-}
-
-std::optional<double> AnimationTimeline::CurrentTimeSeconds() {
-  std::optional<base::TimeDelta> result = CurrentPhaseAndTime().time;
-  return result ? std::make_optional(result->InSecondsF()) : std::nullopt;
 }
 
 V8CSSNumberish* AnimationTimeline::duration() {

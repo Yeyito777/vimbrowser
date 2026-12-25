@@ -267,12 +267,6 @@ class CONTENT_EXPORT WebContentsImpl
   // Returns the primary FrameTree for this WebContents.
   FrameTree& GetPrimaryFrameTree() { return primary_frame_tree_; }
 
-  // Whether the initial empty page of this view has been accessed by another
-  // page, making it unsafe to show the pending URL. Always false after the
-  // first commit.
-  // TODO(crbug.com/40165695): Rename to HasAccessedInitialMainDocument
-  bool HasAccessedInitialDocument();
-
   // Sets the accessibility mode if this WebContents will potentially be
   // user-visible, and broadcasts it to all of its frames if it differs from the
   // previous mode.
@@ -993,9 +987,6 @@ class CONTENT_EXPORT WebContentsImpl
   // Updates the tracking information for |this| to know if there is
   // a document currently in Picture-in-Picture mode.
   void SetHasPictureInPictureDocument(bool has_picture_in_picture_document);
-
-  // Sets the spatial navigation state.
-  void SetSpatialNavigationDisabled(bool disabled);
 
   // Called when a file selection is to be done.
   void RunFileChooser(
@@ -1755,8 +1746,6 @@ class CONTENT_EXPORT WebContentsImpl
   bool showing_context_menu_;
 
   base::flat_map<MediaPlayerId, gfx::Size> cached_video_sizes_;
-
-  bool is_spatial_navigation_disabled_ = false;
 
   bool is_currently_audible_ = false;
   bool was_ever_audible_ = false;

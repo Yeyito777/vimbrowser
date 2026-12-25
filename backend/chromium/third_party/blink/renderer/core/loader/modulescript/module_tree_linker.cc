@@ -162,11 +162,6 @@ void ModuleTreeLinker::FetchRoot(const KURL& original_url,
   root_is_inline_ = false;
 #endif
 
-  // https://wicg.github.io/import-maps/#wait-for-import-maps
-  // 1.2. Set document’s acquiring import maps to false. [spec text]
-  modulator_->SetAcquiringImportMapsState(
-      Modulator::AcquiringImportMapsState::kAfterModuleScriptLoad);
-
   AdvanceState(State::kFetchingSelf);
 
   KURL url = original_url;
@@ -250,13 +245,6 @@ void ModuleTreeLinker::FetchRootInline(
   module_type_ = ModuleType::kJavaScriptOrWasm;
   root_is_inline_ = true;
 #endif
-
-  // https://wicg.github.io/import-maps/#wait-for-import-maps
-  // 1.2. Set document’s acquiring import maps to false. [spec text]
-  //
-  // TODO(hiroshige): This should be done before |module_script| is created.
-  modulator_->SetAcquiringImportMapsState(
-      Modulator::AcquiringImportMapsState::kAfterModuleScriptLoad);
 
   AdvanceState(State::kFetchingSelf);
 

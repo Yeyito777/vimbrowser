@@ -199,10 +199,6 @@ class KeySystemConfigSelector::ConfigState {
     return is_permission_granted_ || !was_permission_requested_;
   }
 
-  bool IsIdentifierRequired() const {
-    return rules.identifier == EmeConfigRuleState::kRequired;
-  }
-
   bool IsIdentifierRecommended() const {
     return rules.identifier == EmeConfigRuleState::kRecommended;
   }

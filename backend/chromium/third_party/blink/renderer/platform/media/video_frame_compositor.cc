@@ -126,10 +126,8 @@ void VideoFrameCompositor::OnRendererStateUpdate(bool new_state) {
     // Always start playback in background rendering mode, if |client_| kicks
     // in right away it's okay.
     BackgroundRender(RenderingMode::kStartup);
-  } else if (background_rendering_enabled_) {
-    background_rendering_timer_.Stop();
   } else {
-    DCHECK(!background_rendering_timer_.IsRunning());
+    background_rendering_timer_.Stop();
   }
 
   if (!IsClientSinkAvailable())
@@ -461,8 +459,7 @@ bool VideoFrameCompositor::CallRender(base::TimeTicks deadline_min,
 
   // Restart the background rendering timer whether we're background rendering
   // or not; in either case we should wait for |kBackgroundRenderingTimeoutMs|.
-  if (background_rendering_enabled_)
-    background_rendering_timer_.Reset();
+  background_rendering_timer_.Reset();
   return new_frame || had_new_background_frame;
 }
 

@@ -91,11 +91,6 @@ WebPerformanceMetricsForReporting::BackForwardCacheRestore() const {
   return timings;
 }
 
-double WebPerformanceMetricsForReporting::InputForNavigationStart() const {
-  return base::Milliseconds(private_->timingForReporting()->inputStart())
-      .InSecondsF();
-}
-
 double WebPerformanceMetricsForReporting::ResponseStart() const {
   return base::Milliseconds(private_->timing()->responseStart()).InSecondsF();
 }
@@ -141,11 +136,6 @@ double WebPerformanceMetricsForReporting::FirstPaint() const {
       .InSecondsF();
 }
 
-base::TimeTicks WebPerformanceMetricsForReporting::FirstPaintAsMonotonicTime()
-    const {
-  return private_->timingForReporting()->FirstPaintAsMonotonicTimeForMetrics();
-}
-
 double WebPerformanceMetricsForReporting::FirstImagePaint() const {
   return base::Milliseconds(private_->timingForReporting()->FirstImagePaint())
       .InSecondsF();
@@ -155,12 +145,6 @@ double WebPerformanceMetricsForReporting::FirstContentfulPaint() const {
   return base::Milliseconds(
              private_->timingForReporting()->FirstContentfulPaint())
       .InSecondsF();
-}
-
-base::TimeTicks
-WebPerformanceMetricsForReporting::FirstContentfulPaintAsMonotonicTime() const {
-  return private_->timingForReporting()
-      ->FirstContentfulPaintAsMonotonicTimeForMetrics();
 }
 
 base::TimeTicks WebPerformanceMetricsForReporting::

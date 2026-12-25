@@ -89,14 +89,10 @@ class BLINK_PLATFORM_EXPORT WebAudioSourceProviderImpl
   void SetCopyAudioCallback(CopyAudioCB callback);
   void ClearCopyAudioCallback();
 
-  int RenderForTesting(media::AudioBus* audio_bus);
-
   bool IsAudioBeingCaptured() const;
 
  private:
   ~WebAudioSourceProviderImpl() override;
-
-  friend class WebAudioSourceProviderImplTest;
 
   // Calls setFormat() on |client_| from the Blink renderer thread.
   void OnSetFormat();

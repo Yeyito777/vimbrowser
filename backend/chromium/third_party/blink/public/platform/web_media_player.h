@@ -276,7 +276,6 @@ class WebMediaPlayer {
 
   virtual unsigned DecodedFrameCount() const = 0;
   virtual unsigned DroppedFrameCount() const = 0;
-  virtual unsigned CorruptedFrameCount() const { return 0; }
   virtual uint64_t AudioDecodedByteCount() const = 0;
   virtual uint64_t VideoDecodedByteCount() const = 0;
 
@@ -357,10 +356,6 @@ class WebMediaPlayer {
   // default, the display type is `kInline`.
   virtual void OnDisplayTypeChanged(DisplayType) {}
 
-  // Test helper methods for exercising media suspension.
-  virtual void ForceStaleStateForTesting(ReadyState target_state) {}
-  virtual bool IsSuspendedForTesting() { return false; }
-
   virtual bool DidLazyLoad() const { return false; }
   virtual void OnBecameVisible() {}
 
@@ -389,11 +384,6 @@ class WebMediaPlayer {
   GetVideoFramePresentationMetadata() {
     return nullptr;
   }
-
-  // Forces the WebMediaPlayer to update its frame if it is stale. This is used
-  // during immersive WebXR sessions with the RequestVideoFrameCallback() API,
-  // when compositors aren't driving frame updates.
-  virtual void UpdateFrameIfStale() {}
 
   virtual base::WeakPtr<WebMediaPlayer> AsWeakPtr() = 0;
 

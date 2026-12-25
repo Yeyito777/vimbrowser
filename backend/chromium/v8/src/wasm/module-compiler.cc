@@ -24,7 +24,6 @@
 #include "src/wasm/compilation-environment-inl.h"
 #include "src/wasm/jump-table-assembler.h"
 #include "src/wasm/module-decoder.h"
-#include "src/wasm/pgo.h"
 #include "src/wasm/std-object-sizes.h"
 #include "src/wasm/streaming-decoder.h"
 #include "src/wasm/wasm-code-manager.h"
@@ -586,18 +585,10 @@ class CompilationStateImpl {
   // internal fields accordingly.
   void ApplyEagerTierUpToInitialProgress(size_t hint_idx);
 
-  // Use PGO information to choose a better initial compilation progress
-  // (tiering decisions).
-  void ApplyPgoInfoToInitialProgress(ProfileInformation* pgo_info);
-
-  // Apply PGO information to a fully initialized compilation state. Also
-  // trigger compilation as needed.
-  void ApplyPgoInfoLate(ProfileInformation* pgo_info);
-
   // Initialize compilation progress. Set compilation tiers to expect for
   // baseline and top tier compilation. Must be set before
   // {CommitCompilationUnits} is invoked which triggers background compilation.
-  void InitializeCompilationProgress(ProfileInformation* pgo_info);
+  void InitializeCompilationProgress();
 
   void InitializeCompilationProgressAfterDeserialization(
       base::Vector<const int> lazy_functions,
@@ -1589,8 +1580,7 @@ void TierUpAllForTesting(
 }
 
 void InitializeCompilationForTesting(NativeModule* native_module) {
-  Impl(native_module->compilation_state())
-      ->InitializeCompilationProgress(nullptr);
+  Impl(native_module->compilation_state())->InitializeCompilationProgress();
 }
 
 void PublishDetectedFeatures(WasmDetectedFeatures detected_features,
@@ -1934,11 +1924,11 @@ CompilationExecutionResult ExecuteCompilationUnits(
 }
 
 std::unique_ptr<CompilationUnitBuilder> InitializeCompilation(
-    NativeModule* native_module, ProfileInformation* pgo_info) {
+    NativeModule* native_module) {
   CompilationStateImpl* compilation_state =
       Impl(native_module->compilation_state());
   auto builder = std::make_unique<CompilationUnitBuilder>(native_module);
-  compilation_state->InitializeCompilationProgress(pgo_info);
+  compilation_state->InitializeCompilationProgress();
   return builder;
 }
 
@@ -1976,8 +1966,7 @@ WasmError ValidateFunctions(const NativeModule& native_module,
 }
 
 void CompileNativeModule(ErrorThrower* thrower,
-                         std::shared_ptr<NativeModule> native_module,
-                         ProfileInformation* pgo_info) {
+                         std::shared_ptr<NativeModule> native_module) {
   CHECK(!v8_flags.jitless || v8_flags.wasm_jitless);
   const WasmModule* module = native_module->module();
 
@@ -1985,7 +1974,7 @@ void CompileNativeModule(ErrorThrower* thrower,
 
   // Initialize the compilation units and kick off background compile tasks.
   std::unique_ptr<CompilationUnitBuilder> builder =
-      InitializeCompilation(native_module.get(), pgo_info);
+      InitializeCompilation(native_module.get());
   compilation_state->InitializeCompilationUnits(std::move(builder));
 
   // Validate wasm modules for lazy compilation if requested. Never validate
@@ -2049,8 +2038,7 @@ std::shared_ptr<NativeModule> GetOrCompileNewNativeModule(
     Isolate* isolate, WasmEnabledFeatures enabled_features,
     WasmDetectedFeatures detected_features, CompileTimeImports compile_imports,
     ErrorThrower* thrower, std::shared_ptr<const WasmModule> module,
-    base::OwnedVector<const uint8_t> wire_bytes, int compilation_id,
-    ProfileInformation* pgo_info) {
+    base::OwnedVector<const uint8_t> wire_bytes, int compilation_id) {
   std::shared_ptr<NativeModule> native_module =
       GetWasmEngine()->MaybeGetNativeModule(
           module->origin, wire_bytes.as_vector(), compile_imports);
@@ -2070,7 +2058,7 @@ std::shared_ptr<NativeModule> GetOrCompileNewNativeModule(
 
   if (!v8_flags.wasm_jitless) {
     // Compile / validate the new module.
-    CompileNativeModule(thrower, native_module, pgo_info);
+    CompileNativeModule(thrower, native_module);
   }
 
   bool failed = thrower->error();
@@ -2089,11 +2077,10 @@ std::shared_ptr<NativeModule> CompileToNativeModule(
     Isolate* isolate, WasmEnabledFeatures enabled_features,
     WasmDetectedFeatures detected_features, CompileTimeImports compile_imports,
     ErrorThrower* thrower, std::shared_ptr<const WasmModule> module,
-    base::OwnedVector<const uint8_t> wire_bytes, int compilation_id,
-    ProfileInformation* pgo_info) {
+    base::OwnedVector<const uint8_t> wire_bytes, int compilation_id) {
   std::shared_ptr<NativeModule> native_module = GetOrCompileNewNativeModule(
       isolate, enabled_features, detected_features, std::move(compile_imports),
-      thrower, module, std::move(wire_bytes), compilation_id, pgo_info);
+      thrower, module, std::move(wire_bytes), compilation_id);
   if (!native_module) return {};
 
   // Ensure that the code objects are logged before returning.
@@ -2467,16 +2454,6 @@ void AsyncCompileJob::FinishCompile(
   // current isolate, so ignore the return value here.
   USE(compilation_state->UpdateDetectedFeatures(detected_features_));
 
-  // If experimental PGO via files is enabled, load profile information now that
-  // we have all wire bytes and know that the module is valid.
-  if (V8_UNLIKELY(v8_flags.experimental_wasm_pgo_from_file)) {
-    std::unique_ptr<ProfileInformation> pgo_info =
-        LoadProfileFromFile(module, native_module->wire_bytes());
-    if (pgo_info) {
-      compilation_state->ApplyPgoInfoLate(pgo_info.get());
-    }
-  }
-
   DirectHandle<WasmModuleObject> module_object = deserialized_module_object;
   bool is_after_deserialization = !deserialized_module_object.is_null();
   if (!is_after_deserialization) {
@@ -2783,10 +2760,8 @@ class AsyncCompileJob::PrepareNativeModule : public CompileStep {
         std::make_unique<CompilationStateCallback>(job));
 
     if (start_compilation_) {
-      // TODO(13209): Use PGO for async compilation, if available.
-      constexpr ProfileInformation* kNoProfileInformation = nullptr;
-      std::unique_ptr<CompilationUnitBuilder> builder = InitializeCompilation(
-          final_native_module.get(), kNoProfileInformation);
+      std::unique_ptr<CompilationUnitBuilder> builder =
+          InitializeCompilation(final_native_module.get());
 
       compilation_state->InitializeCompilationUnits(std::move(builder));
       // In single-threaded mode there are no worker tasks that will do the
@@ -2935,10 +2910,8 @@ bool AsyncStreamingProcessor::ProcessCodeSectionHeader(
   // Set outstanding_finishers_ to 2, because both the AsyncCompileJob and the
   // AsyncStreamingProcessor have to finish.
   job_->outstanding_finishers_.store(2);
-  // TODO(13209): Use PGO for streaming compilation, if available.
-  constexpr ProfileInformation* kNoProfileInformation = nullptr;
-  compilation_unit_builder_ = InitializeCompilation(
-      job_->new_native_module_.get(), kNoProfileInformation);
+  compilation_unit_builder_ =
+      InitializeCompilation(job_->new_native_module_.get());
   return true;
 }
 
@@ -3229,103 +3202,7 @@ void CompilationStateImpl::ApplyEagerTierUpToInitialProgress(size_t hint_idx) {
       1 - (old_baseline_tier != ExecutionTier::kNone);
 }
 
-void CompilationStateImpl::ApplyPgoInfoToInitialProgress(
-    ProfileInformation* pgo_info) {
-  // Functions that were executed in the profiling run are eagerly compiled to
-  // Liftoff.
-  const WasmModule* module = native_module_->module();
-  for (int func_index : pgo_info->executed_functions()) {
-    uint8_t& progress =
-        compilation_progress_[declared_function_index(module, func_index)];
-    ExecutionTier old_baseline_tier =
-        RequiredBaselineTierField::decode(progress);
-    // If the function is already marked for eager compilation, we are good.
-    if (old_baseline_tier != ExecutionTier::kNone) continue;
-
-    // Set the baseline tier to Liftoff, so we eagerly compile to Liftoff.
-    // TODO(13288): Compile Liftoff code in the background, if lazy compilation
-    // is enabled.
-    progress =
-        RequiredBaselineTierField::update(progress, ExecutionTier::kLiftoff);
-    ++outstanding_baseline_units_;
-  }
-
-  // Functions that were tiered up during PGO generation are eagerly compiled to
-  // TurboFan (in the background, not blocking instantiation).
-  for (int func_index : pgo_info->tiered_up_functions()) {
-    uint8_t& progress =
-        compilation_progress_[declared_function_index(module, func_index)];
-    ExecutionTier old_baseline_tier =
-        RequiredBaselineTierField::decode(progress);
-    ExecutionTier old_top_tier = RequiredTopTierField::decode(progress);
-    // If the function is already marked for eager or background compilation to
-    // TurboFan, we are good.
-    if (old_baseline_tier == ExecutionTier::kTurbofan) continue;
-    if (old_top_tier == ExecutionTier::kTurbofan) continue;
-
-    // Set top tier to TurboFan, so we eagerly trigger compilation in the
-    // background.
-    progress = RequiredTopTierField::update(progress, ExecutionTier::kTurbofan);
-  }
-}
-
-void CompilationStateImpl::ApplyPgoInfoLate(ProfileInformation* pgo_info) {
-  TRACE_EVENT0("v8.wasm", "wasm.ApplyPgoInfo");
-  const WasmModule* module = native_module_->module();
-  CompilationUnitBuilder builder{native_module_};
-
-  base::MutexGuard guard(&callbacks_mutex_);
-  // Functions that were executed in the profiling run are eagerly compiled to
-  // Liftoff (in the background).
-  for (int func_index : pgo_info->executed_functions()) {
-    uint8_t& progress =
-        compilation_progress_[declared_function_index(module, func_index)];
-    ExecutionTier old_baseline_tier =
-        RequiredBaselineTierField::decode(progress);
-    // If the function is already marked for eager compilation, we are good.
-    if (old_baseline_tier != ExecutionTier::kNone) continue;
-
-    // If we already compiled Liftoff or TurboFan code, we are also good.
-    ExecutionTier reached_tier = ReachedTierField::decode(progress);
-    if (reached_tier >= ExecutionTier::kLiftoff) continue;
-
-    // Set the baseline tier to Liftoff and schedule a compilation unit.
-    progress =
-        RequiredBaselineTierField::update(progress, ExecutionTier::kLiftoff);
-    // Add this as a "top tier unit" since it does not contribute to initial
-    // compilation ("baseline finished" might already be triggered).
-    // TODO(clemensb): Rename "baseline finished" to "initial compile finished".
-    // TODO(clemensb): Avoid scheduling both a Liftoff and a TurboFan unit, or
-    // prioritize Liftoff when executing the units.
-    builder.AddTopTierUnit(func_index, ExecutionTier::kLiftoff);
-  }
-
-  // Functions that were tiered up during PGO generation are eagerly compiled to
-  // TurboFan in the background.
-  for (int func_index : pgo_info->tiered_up_functions()) {
-    uint8_t& progress =
-        compilation_progress_[declared_function_index(module, func_index)];
-    ExecutionTier old_baseline_tier =
-        RequiredBaselineTierField::decode(progress);
-    ExecutionTier old_top_tier = RequiredTopTierField::decode(progress);
-    // If the function is already marked for eager or background compilation to
-    // TurboFan, we are good.
-    if (old_baseline_tier == ExecutionTier::kTurbofan) continue;
-    if (old_top_tier == ExecutionTier::kTurbofan) continue;
-
-    // If we already compiled TurboFan code, we are also good.
-    ExecutionTier reached_tier = ReachedTierField::decode(progress);
-    if (reached_tier == ExecutionTier::kTurbofan) continue;
-
-    // Set top tier to TurboFan and schedule a compilation unit.
-    progress = RequiredTopTierField::update(progress, ExecutionTier::kTurbofan);
-    builder.AddTopTierUnit(func_index, ExecutionTier::kTurbofan);
-  }
-  builder.Commit();
-}
-
-void CompilationStateImpl::InitializeCompilationProgress(
-    ProfileInformation* pgo_info) {
+void CompilationStateImpl::InitializeCompilationProgress() {
   DCHECK(!failed());
 
   base::MutexGuard guard(&callbacks_mutex_);
@@ -3361,9 +3238,6 @@ void CompilationStateImpl::InitializeCompilationProgress(
       ApplyEagerTierUpToInitialProgress(func_idx);
     }
   }
-
-  // Apply PGO information, if available.
-  if (pgo_info) ApplyPgoInfoToInitialProgress(pgo_info);
 
   // Trigger callbacks if module needs no baseline or top tier compilation. This
   // can be the case for an empty or fully lazy module.

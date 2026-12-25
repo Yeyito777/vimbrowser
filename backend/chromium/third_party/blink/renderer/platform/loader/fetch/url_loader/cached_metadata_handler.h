@@ -174,11 +174,6 @@ class CachedMetadataHandler : public GarbageCollected<CachedMetadataHandler> {
       uint32_t data_type_id,
       GetCachedMetadataBehavior behavior = kCrashIfUnchecked) const = 0;
 
-  // Whether this cached metadata is required to contain a source text hash,
-  // which is used in V8CodeCache to check whether the text of a newly-loaded
-  // script matches the text when the code cache entry was written.
-  virtual bool HashRequired() const { return false; }
-
   // If the handler requires source hashing, then Check does the following:
   // 1. If cached metadata is present, check the hash on the cached metadata,
   //    and clear it on a mismatch.

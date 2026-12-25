@@ -47,16 +47,11 @@ class PLATFORM_EXPORT WebProcessMemoryDump final {
   USING_FAST_MALLOC(WebProcessMemoryDump);
 
  public:
-  // Creates a standalone WebProcessMemoryDump, which owns the underlying
-  // ProcessMemoryDump.
-  WebProcessMemoryDump();
-  WebProcessMemoryDump(const WebProcessMemoryDump&) = delete;
-  WebProcessMemoryDump& operator=(const WebProcessMemoryDump&) = delete;
-
   // Wraps (without owning) an existing ProcessMemoryDump.
   explicit WebProcessMemoryDump(
-      base::trace_event::MemoryDumpLevelOfDetail level_of_detail,
       base::trace_event::ProcessMemoryDump* process_memory_dump);
+  WebProcessMemoryDump(const WebProcessMemoryDump&) = delete;
+  WebProcessMemoryDump& operator=(const WebProcessMemoryDump&) = delete;
 
   ~WebProcessMemoryDump();
 
@@ -73,10 +68,6 @@ class PLATFORM_EXPORT WebProcessMemoryDump final {
   blink::WebMemoryAllocatorDump* CreateMemoryAllocatorDump(
       const String& absolute_name,
       blink::WebMemoryAllocatorDumpGuid guid);
-
-  // Gets a previously created MemoryAllocatorDump given its name.
-  blink::WebMemoryAllocatorDump* GetMemoryAllocatorDump(
-      const String& absolute_name) const;
 
   // Removes all the WebMemoryAllocatorDump(s) contained in this instance.
   // This WebProcessMemoryDump can be safely reused as if it was new once this
@@ -109,22 +100,9 @@ class PLATFORM_EXPORT WebProcessMemoryDump final {
   void AddSuballocation(blink::WebMemoryAllocatorDumpGuid source,
                         const String& target_node_name);
 
-  // Returns the SkTraceMemoryDump proxy interface that can be passed to Skia
-  // to dump into this WebProcessMemoryDump. Multiple SkTraceMemoryDump
-  // objects can be created using this method. The created dumpers are owned
-  // by WebProcessMemoryDump and cannot outlive the WebProcessMemoryDump
-  // object owning them. |dumpNamePrefix| is prefix appended to each dump
-  // created by the SkTraceMemoryDump implementation, if the dump should be
-  // placed under different namespace and not "skia".
-  SkTraceMemoryDump* CreateDumpAdapterForSkia(const String& dump_name_prefix);
-
   const base::trace_event::ProcessMemoryDump* process_memory_dump() const {
     return process_memory_dump_;
   }
-
-  blink::WebMemoryAllocatorDump* CreateDiscardableMemoryAllocatorDump(
-      const std::string& name,
-      base::DiscardableMemory* discardable);
 
  private:
   FRIEND_TEST_ALL_PREFIXES(WebProcessMemoryDumpTest, IntegrationTest);
@@ -132,17 +110,10 @@ class PLATFORM_EXPORT WebProcessMemoryDump final {
   blink::WebMemoryAllocatorDump* CreateWebMemoryAllocatorDump(
       base::trace_event::MemoryAllocatorDump* memory_allocator_dump);
 
-  // Only for the case of ProcessMemoryDump being owned (i.e. the default ctor).
-  std::unique_ptr<base::trace_event::ProcessMemoryDump>
-      owned_process_memory_dump_;
-
   // The underlying ProcessMemoryDump instance to which the
   // createMemoryAllocatorDump() calls will be proxied to.
   raw_ptr<base::trace_event::ProcessMemoryDump>
       process_memory_dump_;  // Not owned.
-
-  // TODO(ssid): Remove it once this information is added to ProcessMemoryDump.
-  base::trace_event::MemoryDumpLevelOfDetail level_of_detail_;
 
   // Reverse index of MemoryAllocatorDump -> WebMemoryAllocatorDump wrapper.
   // By design WebMemoryDumpProvider(s) are not supposed to hold the pointer
@@ -152,9 +123,6 @@ class PLATFORM_EXPORT WebProcessMemoryDump final {
   HashMap<base::trace_event::MemoryAllocatorDump*,
           std::unique_ptr<WebMemoryAllocatorDump>>
       memory_allocator_dumps_;
-
-  // Stores SkTraceMemoryDump for the current ProcessMemoryDump.
-  Vector<std::unique_ptr<skia::SkiaTraceMemoryDumpImpl>> sk_trace_dump_list_;
 };
 
 }  // namespace blink

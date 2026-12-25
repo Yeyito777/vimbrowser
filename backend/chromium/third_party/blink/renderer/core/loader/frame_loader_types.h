@@ -31,17 +31,9 @@
 
 namespace blink {
 
-enum ShouldSendReferrer { kMaybeSendReferrer, kNeverSendReferrer };
-
 enum LoadStartType {
   kNavigationToDifferentDocument,
   kNavigationWithinSameDocument
-};
-
-enum class SavePreviousDocumentResources {
-  kNever,
-  kUntilOnDOMContentLoaded,
-  kUntilOnLoad
 };
 
 enum class ClientNavigationReason {

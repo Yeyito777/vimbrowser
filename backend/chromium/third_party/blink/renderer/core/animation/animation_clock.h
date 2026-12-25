@@ -85,10 +85,6 @@ class CORE_EXPORT AnimationClock {
   // a new task.
   static void NotifyTaskStart() { ++currently_running_task_; }
 
-  void ResetTimeForTesting();
-  // The caller owns the passed in clock, which must outlive the AnimationClock.
-  void OverrideDynamicClockForTesting(const base::TickClock*);
-
  private:
   base::TimeTicks time_;
 

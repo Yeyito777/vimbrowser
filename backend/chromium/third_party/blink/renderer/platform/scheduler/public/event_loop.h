@@ -102,8 +102,6 @@ class PLATFORM_EXPORT EventLoop final : public RefCounted<EventLoop> {
   // it to v8::Context::New().
   v8::MicrotaskQueue* microtask_queue() const { return microtask_queue_.get(); }
 
-  bool IsSchedulerAttachedForTest(FrameOrWorkerScheduler*);
-
  private:
   friend class RefCounted<EventLoop>;
   friend blink::Agent;
@@ -118,7 +116,6 @@ class PLATFORM_EXPORT EventLoop final : public RefCounted<EventLoop> {
 
   WeakPersistent<Delegate> delegate_;
   const raw_ptr<v8::Isolate> isolate_;
-  bool loop_enabled_ = true;
   Deque<base::OnceClosure> pending_microtasks_;
   Vector<base::OnceClosure> end_of_checkpoint_tasks_;
   std::unique_ptr<v8::MicrotaskQueue> microtask_queue_;

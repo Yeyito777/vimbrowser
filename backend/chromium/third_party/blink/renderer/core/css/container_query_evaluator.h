@@ -144,8 +144,6 @@ class CORE_EXPORT ContainerQueryEvaluator final
   void Trace(Visitor*) const;
 
  private:
-  friend class ContainerQueryEvaluatorTest;
-
   // Reconstruct CSSContainerValues based on the current ComputedStyle stored on
   // the container element, but otherwise keep other values the same.
   void UpdateContainerValues();

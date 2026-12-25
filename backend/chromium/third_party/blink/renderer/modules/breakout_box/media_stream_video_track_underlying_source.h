@@ -24,8 +24,6 @@ class MODULES_EXPORT MediaStreamVideoTrackUnderlyingSource
     : public VideoFrameQueueUnderlyingSource,
       public MediaStreamVideoSink {
  public:
-  using CrossThreadFrameQueueSource =
-      CrossThreadPersistent<TransferredVideoFrameQueueUnderlyingSource>;
   static const int kMaxMonitoredFrameCount;
   static const int kMinMonitoredFrameCount;
 

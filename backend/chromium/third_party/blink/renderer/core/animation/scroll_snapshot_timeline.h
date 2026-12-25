@@ -39,8 +39,6 @@ class CORE_EXPORT ScrollSnapshotTimeline : public AnimationTimeline,
   // https://github.com/WICG/scroll-animations/issues/31
   bool IsActive() const override;
 
-  std::optional<base::TimeDelta> InitialStartTimeForAnimations() override;
-
   TimelineRange GetTimelineRange() const override;
 
   AnimationTimeDelta ZeroTime() override { return AnimationTimeDelta(); }

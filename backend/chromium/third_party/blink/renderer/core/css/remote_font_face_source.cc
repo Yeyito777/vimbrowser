@@ -430,7 +430,6 @@ void RemoteFontFaceSource::FontLoadHistograms::FallbackFontPainted(
 }
 
 void RemoteFontFaceSource::FontLoadHistograms::LongLimitExceeded() {
-  is_long_limit_exceeded_ = true;
   MaySetDataSource(kFromNetwork);
 }
 

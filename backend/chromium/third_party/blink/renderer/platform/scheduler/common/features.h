@@ -25,9 +25,6 @@ namespace scheduler {
 constexpr int kIntensiveWakeUpThrottling_GracePeriodSeconds_Default = 5 * 60;
 constexpr int kIntensiveWakeUpThrottling_GracePeriodSecondsLoaded_Default = 60;
 
-// Exposed so that multiple tests can tinker with the policy override.
-PLATFORM_EXPORT void
-ClearIntensiveWakeUpThrottlingPolicyOverrideCacheForTesting();
 // Whether wake ups are throttled: yes, unless a managed policy says no.
 PLATFORM_EXPORT bool IsIntensiveWakeUpThrottlingEnabled();
 // Grace period after hiding a page during which there is no intensive wake up

@@ -42,7 +42,6 @@ class CORE_EXPORT AnimationTimeline : public ScriptWrappable {
 
   std::optional<AnimationTimeDelta> CurrentTime();
   std::optional<double> CurrentTimeMilliseconds();
-  std::optional<double> CurrentTimeSeconds();
 
   virtual V8CSSNumberish* duration();
 
@@ -66,15 +65,6 @@ class CORE_EXPORT AnimationTimeline : public ScriptWrappable {
   bool IsMonotonicallyIncreasing() const { return IsDocumentTimeline(); }
   // https://drafts.csswg.org/web-animations-2/#progress-based-timeline
   bool IsProgressBased() const { return IsScrollSnapshotTimeline(); }
-  // Returns the initial start time for animations that are linked to this
-  // timeline. This method gets invoked when initializing the start time of an
-  // animation on this timeline for the first time. It exists because the
-  // initial start time for scroll-linked and time-linked animations are
-  // different.
-  //
-  // Changing scroll-linked animation start_time initialization is under
-  // consideration here: https://github.com/w3c/csswg-drafts/issues/2075.
-  virtual std::optional<base::TimeDelta> InitialStartTimeForAnimations() = 0;
 
   AnimationTimeDelta CalculateIntrinsicIterationDuration(
       const Animation* animation,
@@ -176,8 +166,6 @@ class CORE_EXPORT AnimationTimeline : public ScriptWrappable {
   scoped_refptr<cc::AnimationTimeline> compositor_timeline_;
 
   std::optional<PhaseAndTime> last_current_phase_and_time_;
-
-  bool in_trigger_attachments_update_ = false;
 
   // Whether or not to update the trigger at the next opportunity to do so.
   // This could because the |last_current_phase_and_time_| changed or because a

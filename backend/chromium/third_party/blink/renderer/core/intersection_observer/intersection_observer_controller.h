@@ -91,11 +91,6 @@ class CORE_EXPORT IntersectionObserverController
     return "IntersectionObserverController";
   }
 
-  wtf_size_t GetTrackedObserverCountForTesting() const {
-    return tracked_explicit_root_observers_.size();
-  }
-  wtf_size_t GetTrackedObservationCountForTesting() const;
-
  private:
   void PostTaskToDeliverNotifications();
 

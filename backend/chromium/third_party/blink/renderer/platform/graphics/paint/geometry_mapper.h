@@ -258,16 +258,6 @@ class PLATFORM_EXPORT GeometryMapper {
       const TransformPaintPropertyNode& scroll_translation,
       gfx::RectF& rect,
       PropertyTreeState& state);
-
-  friend class GeometryMapperTest;
-  static bool LocalToAncestorVisualRectInternalForTesting(
-      const PropertyTreeState& local_state,
-      const PropertyTreeState& ancestor_state,
-      FloatClipRect& mapping_rect);
-  static bool LocalToAncestorVisualRectInternalForCompositingOverlapForTesting(
-      const PropertyTreeState& local_state,
-      const PropertyTreeState& ancestor_state,
-      FloatClipRect& mapping_rect);
 };
 
 }  // namespace blink

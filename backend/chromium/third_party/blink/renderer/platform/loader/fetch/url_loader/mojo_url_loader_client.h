@@ -84,14 +84,11 @@ class BLINK_PLATFORM_EXPORT MojoURLLoaderClient final
   class DeferredOnReceiveResponse;
   class DeferredOnReceiveRedirect;
   class DeferredOnUploadProgress;
-  class DeferredOnReceiveCachedMetadata;
-  class DeferredOnStartLoadingResponseBody;
   class DeferredOnComplete;
 
   bool NeedsStoringMessage() const;
   void StoreAndDispatch(std::unique_ptr<DeferredMessage> message);
   void OnConnectionClosed();
-  const KURL& last_loaded_url() const { return last_loaded_url_; }
 
   // Dispatches the messages received after SetDefersLoading is called.
   void FlushDeferredMessages();

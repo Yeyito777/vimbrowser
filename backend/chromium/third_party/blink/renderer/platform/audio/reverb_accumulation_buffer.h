@@ -61,17 +61,13 @@ class ReverbAccumulationBuffer final {
                       uint32_t* read_index,
                       size_t delay_frames);
 
-  uint32_t ReadIndex() const { return read_index_; }
   void UpdateReadIndex(uint32_t* read_index, uint32_t number_of_frames) const;
-
-  uint32_t ReadTimeFrame() const { return read_time_frame_; }
 
   void Reset();
 
  private:
   AudioFloatArray buffer_;
   uint32_t read_index_;
-  uint32_t read_time_frame_;  // for debugging (frame on continuous timeline)
 };
 
 }  // namespace blink

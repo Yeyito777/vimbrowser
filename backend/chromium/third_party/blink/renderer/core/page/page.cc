@@ -78,7 +78,6 @@
 #include "third_party/blink/renderer/core/page/scoped_page_pauser.h"
 #include "third_party/blink/renderer/core/page/scrolling/scrolling_coordinator.h"
 #include "third_party/blink/renderer/core/page/scrolling/top_document_root_scroller_controller.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation_controller.h"
 #include "third_party/blink/renderer/core/page/validation_message_client_impl.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
@@ -172,10 +171,6 @@ Page::PageSet& Page::OrdinaryPages() {
   DEFINE_STATIC_LOCAL(Persistent<PageSetHolder>, pages,
                       (MakeGarbageCollected<PageSetHolder>()));
   return pages->Value();
-}
-
-void Page::InsertOrdinaryPageForTesting(Page* page) {
-  OrdinaryPages().insert(page);
 }
 
 HeapVector<Member<Page>> Page::RelatedPages() {
@@ -407,8 +402,6 @@ void Page::SetMainFrame(Frame* main_frame) {
   // initialization or swaps between local and remote frames.
   main_frame_ = main_frame;
 
-  page_scheduler_->SetIsMainFrameLocal(main_frame->IsLocalFrame());
-
   // Now that the page has a main frame, connect it to related pages if needed.
   // However, if the main frame is a fake RemoteFrame used for a new Page to
   // host a provisional main LocalFrame, don't connect it just yet, as this Page
@@ -497,14 +490,6 @@ bool Page::OpenedByDOM() const {
 
 void Page::SetOpenedByDOM() {
   opened_by_dom_ = true;
-}
-
-SpatialNavigationController& Page::GetSpatialNavigationController() {
-  if (!spatial_navigation_controller_) {
-    spatial_navigation_controller_ =
-        MakeGarbageCollected<SpatialNavigationController>(*this);
-  }
-  return *spatial_navigation_controller_;
 }
 
 SVGDocumentResourceTracker& Page::GetSVGDocumentResourceTracker() {
@@ -680,11 +665,6 @@ static void RestoreSVGImageAnimations() {
   }
 }
 
-void Page::SetValidationMessageClientForTesting(
-    ValidationMessageClient* client) {
-  validation_message_client_ = client;
-}
-
 void Page::SetPaused(bool paused) {
   if (paused == paused_)
     return;
@@ -714,24 +694,6 @@ void Page::SetDefaultPageScaleLimits(float min_scale, float max_scale) {
   GetPageScaleConstraintsSet().SetDefaultConstraints(new_defaults);
   GetPageScaleConstraintsSet().ComputeFinalConstraints();
   GetPageScaleConstraintsSet().SetNeedsReset(true);
-
-  if (!MainFrame() || !MainFrame()->IsLocalFrame())
-    return;
-
-  LocalFrameView* root_view = DeprecatedLocalMainFrame()->View();
-
-  if (!root_view)
-    return;
-
-  root_view->SetNeedsLayout();
-}
-
-void Page::SetUserAgentPageScaleConstraints(
-    const PageScaleConstraints& new_constraints) {
-  if (new_constraints == GetPageScaleConstraintsSet().UserAgentConstraints())
-    return;
-
-  GetPageScaleConstraintsSet().SetUserAgentConstraints(new_constraints);
 
   if (!MainFrame() || !MainFrame()->IsLocalFrame())
     return;
@@ -866,9 +828,6 @@ int Page::MaxNumberOfFrames() {
 }
 
 // static
-void Page::SetMaxNumberOfFramesToTenForTesting(bool enabled) {
-  g_limit_max_frames_to_ten_for_testing = enabled;
-}
 
 #if DCHECK_IS_ON()
 void CheckFrameCountConsistency(int expected_frame_count, Frame* frame) {
@@ -1192,7 +1151,6 @@ void Page::Trace(Visitor* visitor) const {
   visitor->Trace(global_root_scroller_controller_);
   visitor->Trace(visual_viewport_);
   visitor->Trace(link_highlight_);
-  visitor->Trace(spatial_navigation_controller_);
   visitor->Trace(svg_document_resource_tracker_);
   visitor->Trace(main_frame_);
   visitor->Trace(previous_main_frame_for_local_swap_);
@@ -1326,12 +1284,6 @@ void Page::SetMediaFeatureOverride(const AtomicString& media_feature,
     SettingsChanged(ChangeType::kColorScheme);
   else
     SettingsChanged(ChangeType::kMediaQuery);
-}
-
-void Page::ClearMediaFeatureOverrides() {
-  media_feature_overrides_.reset();
-  SettingsChanged(ChangeType::kMediaQuery);
-  SettingsChanged(ChangeType::kColorScheme);
 }
 
 void Page::SetVisionDeficiency(VisionDeficiency new_vision_deficiency) {

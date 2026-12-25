@@ -28,10 +28,6 @@ class CORE_EXPORT CSSFunctionDeclarationsRule final : public CSSRule {
 
   CSSFunctionDescriptors* style() const;
 
-  StyleRuleFunctionDeclarations* FunctionDeclarationsRule() const {
-    return function_declarations_rule_.Get();
-  }
-
   void Trace(Visitor*) const override;
 
  private:

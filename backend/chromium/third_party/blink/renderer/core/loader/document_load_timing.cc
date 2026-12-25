@@ -87,15 +87,6 @@ base::TimeDelta DocumentLoadTiming::MonotonicTimeToZeroBasedDocumentTime(
   return monotonic_time - reference_monotonic_time_;
 }
 
-int64_t DocumentLoadTiming::ZeroBasedDocumentTimeToMonotonicTime(
-    double dom_event_time) const {
-  if (reference_monotonic_time_.is_null())
-    return 0;
-  base::TimeTicks monotonic_time =
-      reference_monotonic_time_ + base::Milliseconds(dom_event_time);
-  return monotonic_time.since_origin().InMilliseconds();
-}
-
 base::TimeDelta DocumentLoadTiming::MonotonicTimeToPseudoWallTime(
     base::TimeTicks monotonic_time) const {
   if (monotonic_time.is_null() || reference_monotonic_time_.is_null())
@@ -240,10 +231,6 @@ void DocumentLoadTiming::SetUnloadEventEnd(base::TimeTicks end_time) {
   NotifyDocumentTimingChanged();
 }
 
-void DocumentLoadTiming::MarkFetchStart() {
-  SetFetchStart(tick_clock_->NowTicks());
-}
-
 void DocumentLoadTiming::SetFetchStart(base::TimeTicks fetch_start) {
   document_load_timing_values_->fetch_start = fetch_start;
   TRACE_EVENT_MARK_WITH_TIMESTAMP1("blink.user_timing", "fetchStart",
@@ -273,14 +260,6 @@ void DocumentLoadTiming::MarkLoadEventEnd() {
   document_load_timing_values_->load_event_end = tick_clock_->NowTicks();
   TRACE_EVENT_MARK_WITH_TIMESTAMP1("blink.user_timing", "loadEventEnd",
                                    document_load_timing_values_->load_event_end,
-                                   "frame", GetFrameIdForTracing(GetFrame()));
-  NotifyDocumentTimingChanged();
-}
-
-void DocumentLoadTiming::MarkRedirectEnd() {
-  document_load_timing_values_->redirect_end = tick_clock_->NowTicks();
-  TRACE_EVENT_MARK_WITH_TIMESTAMP1("blink.user_timing", "redirectEnd",
-                                   document_load_timing_values_->redirect_end,
                                    "frame", GetFrameIdForTracing(GetFrame()));
   NotifyDocumentTimingChanged();
 }

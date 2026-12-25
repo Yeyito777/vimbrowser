@@ -144,7 +144,6 @@ bool SupportsInvalidation(CSSSelector::PseudoType type) {
     case CSSSelector::kPseudoPastCue:
     case CSSSelector::kPseudoDefined:
     case CSSSelector::kPseudoHost:
-    case CSSSelector::kPseudoSpatialNavigationFocus:
     case CSSSelector::kPseudoHasDatalist:
     case CSSSelector::kPseudoIsHtml:
     case CSSSelector::kPseudoListBox:

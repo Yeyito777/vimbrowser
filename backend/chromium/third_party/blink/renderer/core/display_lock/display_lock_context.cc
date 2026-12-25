@@ -1341,45 +1341,6 @@ void DisplayLockContext::Trace(Visitor* visitor) const {
   ElementRareDataField::Trace(visitor);
 }
 
-const char* DisplayLockContext::RenderAffectingStateName(int state) const {
-  switch (static_cast<RenderAffectingState>(state)) {
-    case RenderAffectingState::kLockRequested:
-      return "LockRequested";
-    case RenderAffectingState::kIntersectsViewport:
-      return "IntersectsViewport";
-    case RenderAffectingState::kSubtreeHasFocus:
-      return "SubtreeHasFocus";
-    case RenderAffectingState::kSubtreeHasSelection:
-      return "SubtreeHasSelection";
-    case RenderAffectingState::kAutoStateUnlockedUntilLifecycle:
-      return "AutoStateUnlockedUntilLifecycle";
-    case RenderAffectingState::kSubtreeHasTopLayerElement:
-      return "SubtreeHasTopLayerElement";
-    case RenderAffectingState::kDescendantIsViewTransitionElement:
-      return "DescendantIsViewTransitionElement";
-    case RenderAffectingState::kDescendantIsAnchorTarget:
-      return "kDescendantIsAnchorTarget";
-    case RenderAffectingState::kHasScrollerWithScrollMarkerGroup:
-      return "kHasScrollerWithScrollMarkerGroup";
-    case RenderAffectingState::kNumRenderAffectingStates:
-      break;
-  }
-  return "<Invalid State>";
-}
-
-String DisplayLockContext::RenderAffectingStateToString() const {
-  StringBuilder builder;
-  for (int i = 0;
-       i < static_cast<int>(RenderAffectingState::kNumRenderAffectingStates);
-       ++i) {
-    builder.Append(RenderAffectingStateName(i));
-    builder.Append(": ");
-    builder.Append(render_affecting_state_[i] ? "true" : "false");
-    builder.Append("\n");
-  }
-  return builder.ToString();
-}
-
 void DisplayLockContext::StashScrollOffsetIfAvailable() {
   if (auto* area = GetScrollableArea(element_)) {
     const ScrollOffset& offset = area->GetScrollOffset();

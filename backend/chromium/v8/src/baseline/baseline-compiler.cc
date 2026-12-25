@@ -294,8 +294,6 @@ BaselineCompiler::BaselineCompiler(
           CodeObjectRequired::kNo, AllocateBuffer(bytecode)),
       basm_(&masm_),
       iterator_(bytecode_),
-      allow_sparkplug_plus_(v8_flags.sparkplug_plus &&
-                            local_isolate->is_short_builtin_calls_enabled()),
       labels_(zone_.AllocateArray<Label>(bytecode_->length())),
       label_tags_(2 * bytecode_->length(), &zone_) {
   // Empirically determined expected size of the offset table at the 95th %ile,
@@ -426,9 +424,6 @@ uint32_t BaselineCompiler::Flag8(int operand_index) {
 }
 uint32_t BaselineCompiler::Flag16(int operand_index) {
   return iterator().GetFlag16Operand(operand_index);
-}
-uint32_t BaselineCompiler::EmbeddedFeedback(int operand_index) {
-  return iterator().GetEmbeddedFeedback(operand_index);
 }
 uint32_t BaselineCompiler::RegisterCount(int operand_index) {
   return iterator().GetRegisterCountOperand(operand_index);
@@ -1046,17 +1041,10 @@ void BaselineCompiler::VisitMov() {
 }
 
 void BaselineCompiler::VisitGetNamedProperty() {
-  if (allow_sparkplug_plus_) {
-    CallBuiltin<Builtin::kLoadICUninitializedBaseline>(
-        RegisterOperand(0),        // object
-        Constant<Name>(1),         // name
-        FeedbackSlotAsTagged(2));  // slot
-  } else {
-    CallBuiltin<Builtin::kLoadICGenericBaseline>(
-        RegisterOperand(0),        // object
-        Constant<Name>(1),         // name
-        FeedbackSlotAsTagged(2));  // slot
-  }
+  CallBuiltin<Builtin::kLoadICGenericBaseline>(
+      RegisterOperand(0),        // object
+      Constant<Name>(1),         // name
+      FeedbackSlotAsTagged(2));  // slot
 }
 
 void BaselineCompiler::VisitGetNamedPropertyFromSuper() {
@@ -1737,33 +1725,9 @@ void BaselineCompiler::VisitTestEqualStrict() {
   auto feedback_value_offset =
       iterator().GetEmbeddedFeedbackOffset(kEmbeddedFeedbackOperandIndex);
 
-#ifdef V8_ENABLE_SPARKPLUG_PLUS
-  if (allow_sparkplug_plus_) {
-#define TYPED_STRICTEQUAL_CASE(type)                         \
-  case CompareOperationFeedback::Type::k##type:              \
-    CallBuiltin<Builtin::kStrictEqual_##type##_Baseline>(    \
-        RegisterOperand(0), kInterpreterAccumulatorRegister, \
-        feedback_value_offset);                              \
-    break;
-    switch (static_cast<CompareOperationFeedback::Type>(EmbeddedFeedback(1))) {
-      TYPED_STRICTEQUAL_STUB_LIST(TYPED_STRICTEQUAL_CASE)
-      default:
-        CallBuiltin<Builtin::kStrictEqual_Generic_Baseline>(
-            RegisterOperand(0), kInterpreterAccumulatorRegister,
-            feedback_value_offset);
-        break;
-    }
-#undef TYPED_STRICTEQUAL_CASE
-  } else {
-#endif  // V8_ENABLE_SPARKPLUG_PLUS
-
     CallBuiltin<Builtin::kStrictEqual_Generic_Baseline>(
         RegisterOperand(0), kInterpreterAccumulatorRegister,
         feedback_value_offset);
-
-#ifdef V8_ENABLE_SPARKPLUG_PLUS
-  }
-#endif  // V8_ENABLE_SPARKPLUG_PLUS
 }
 
 void BaselineCompiler::VisitTestLessThan() {

@@ -17,17 +17,9 @@
 
 namespace blink {
 
-WebProcessMemoryDump::WebProcessMemoryDump()
-    : owned_process_memory_dump_(new base::trace_event::ProcessMemoryDump(
-          {base::trace_event::MemoryDumpLevelOfDetail::kDetailed})),
-      process_memory_dump_(owned_process_memory_dump_.get()),
-      level_of_detail_(base::trace_event::MemoryDumpLevelOfDetail::kDetailed) {}
-
 WebProcessMemoryDump::WebProcessMemoryDump(
-    base::trace_event::MemoryDumpLevelOfDetail level_of_detail,
     base::trace_event::ProcessMemoryDump* process_memory_dump)
-    : process_memory_dump_(process_memory_dump),
-      level_of_detail_(level_of_detail) {}
+    : process_memory_dump_(process_memory_dump) {}
 
 WebProcessMemoryDump::~WebProcessMemoryDump() = default;
 
@@ -65,24 +57,6 @@ WebProcessMemoryDump::CreateWebMemoryAllocatorDump(
   // |web_memory_allocator_dump|.
   memory_allocator_dumps_.Set(memory_allocator_dump,
                               base::WrapUnique(web_memory_allocator_dump));
-  return web_memory_allocator_dump;
-}
-
-blink::WebMemoryAllocatorDump* WebProcessMemoryDump::GetMemoryAllocatorDump(
-    const String& absolute_name) const {
-  // Retrieve the base MemoryAllocatorDump object and then reverse lookup
-  // its wrapper.
-  base::trace_event::MemoryAllocatorDump* memory_allocator_dump =
-      process_memory_dump_->GetAllocatorDump(absolute_name.Utf8());
-  if (!memory_allocator_dump)
-    return nullptr;
-
-  // The only case of (memory_allocator_dump && !web_memory_allocator_dump)
-  // is something from blink trying to get a MAD that was created from chromium,
-  // which is an odd use case.
-  blink::WebMemoryAllocatorDump* web_memory_allocator_dump =
-      memory_allocator_dumps_.at(memory_allocator_dump);
-  DCHECK(web_memory_allocator_dump);
   return web_memory_allocator_dump;
 }
 
@@ -143,23 +117,6 @@ void WebProcessMemoryDump::AddSuballocation(
   process_memory_dump_->AddSuballocation(
       base::trace_event::MemoryAllocatorDumpGuid(source),
       target_node_name.Utf8());
-}
-
-SkTraceMemoryDump* WebProcessMemoryDump::CreateDumpAdapterForSkia(
-    const String& dump_name_prefix) {
-  sk_trace_dump_list_.push_back(std::make_unique<skia::SkiaTraceMemoryDumpImpl>(
-      dump_name_prefix.Utf8(), level_of_detail_, process_memory_dump_));
-  return sk_trace_dump_list_.back().get();
-}
-
-blink::WebMemoryAllocatorDump*
-WebProcessMemoryDump::CreateDiscardableMemoryAllocatorDump(
-    const std::string& name,
-    base::DiscardableMemory* discardable) {
-  base::trace_event::MemoryAllocatorDump* dump =
-      discardable->CreateMemoryAllocatorDump(name.c_str(),
-                                             process_memory_dump_);
-  return CreateWebMemoryAllocatorDump(dump);
 }
 
 }  // namespace content

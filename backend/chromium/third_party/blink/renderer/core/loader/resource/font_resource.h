@@ -133,7 +133,6 @@ class CORE_EXPORT FontResource final : public Resource {
   Member<FontCustomPlatformData> font_data_;
   String ots_parsing_message_;
   LoadLimitState load_limit_state_;
-  bool cors_failed_;
   TaskHandle font_load_short_limit_;
   TaskHandle font_load_long_limit_;
   mutable HeapHashSet<WeakMember<FontResourceClearDataObserver>>

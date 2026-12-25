@@ -124,28 +124,6 @@ class CORE_EXPORT OffsetMapping final : public GarbageCollected<OffsetMapping> {
   const RangeMap& GetRanges() const { return ranges_; }
   const String& GetText() const { return text_; }
 
-  /// A utility class that converts offsets of `LayoutObject` to offsets of text
-  /// content.
-  class CORE_EXPORT LayoutObjectConverter {
-    STACK_ALLOCATED();
-
-   public:
-    // The `offset_mapping` must be non-null and outlive this instance.
-    LayoutObjectConverter(const OffsetMapping* offset_mapping,
-                          const LayoutObject& layout_object)
-        : units_(offset_mapping->GetMappingUnitsForLayoutObject(layout_object)),
-          last_unit_(units_.begin()) {}
-
-    unsigned TextContentOffset(unsigned offset) const;
-
-   private:
-    const base::span<const OffsetMappingUnit> units_;
-    // These are the cache of the last used `offset` and the result, to make
-    // the next search faster when `offset` increases.
-    mutable base::span<const OffsetMappingUnit>::iterator last_unit_;
-    mutable unsigned last_offset_ = 0;
-  };
-
   // ------ Static getters for offset mapping objects  ------
 
   // TODO(xiaochengh): Unify the following getters and make them work on both
@@ -255,10 +233,6 @@ class CORE_EXPORT OffsetMapping final : public GarbageCollected<OffsetMapping> {
   base::span<const OffsetMappingUnit> GetMappingUnitsForTextContentOffsetRange(
       unsigned start,
       unsigned end) const;
-
-  // Returns the first |OffsetMappingUnit| where |TextContentStart() >=
-  // offset| including unit for generated content.
-  const OffsetMappingUnit* GetFirstMappingUnit(unsigned offset) const;
 
   // Returns the last |OffsetMappingUnit| where |TextContentStart() >= offset|
   // including unit for generated content.

@@ -279,10 +279,6 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
           media::AudioSinkParameters(/*session_id=*/base::UnguessableToken(),
                                      sink_id.Utf8()));
 
-  const blink::web_pref::WebPreferences webkit_preferences =
-      render_frame_->GetBlinkPreferences();
-  bool embedded_media_experience_enabled = false;
-
   media::MediaPlayerLoggingID player_id = media::GetNextMediaPlayerLoggingID();
   std::vector<std::unique_ptr<BatchingMediaLog::EventHandler>> handlers;
   handlers.push_back(std::make_unique<InspectorMediaEventHandler>(
@@ -336,7 +332,6 @@ std::unique_ptr<blink::WebMediaPlayer> MediaFactory::CreateMediaPlayer(
       std::move(compositor_worker_task_runner),
       render_thread->compositor_task_runner(),
       blink::Platform::Current()->VideoFrameCompositorTaskRunner(), initial_cdm,
-      embedded_media_experience_enabled,
       base::BindOnce(&blink::WebSurfaceLayerBridge::Create,
                      parent_frame_sink_id),
       RenderThreadImpl::current()->SharedMainThreadContextProvider(),

@@ -31,10 +31,6 @@ bool StyleableMarker::HasThicknessNone() const {
   return thickness_ == ImeTextSpanThickness::kNone;
 }
 
-bool StyleableMarker::HasThicknessThin() const {
-  return thickness_ == ImeTextSpanThickness::kThin;
-}
-
 bool StyleableMarker::HasThicknessThick() const {
   return thickness_ == ImeTextSpanThickness::kThick;
 }

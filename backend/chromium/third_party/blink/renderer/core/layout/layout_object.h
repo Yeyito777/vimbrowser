@@ -290,8 +290,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
       ContainingBlockAbsoluteLayoutObjectShouldNotBeNonStaticallyPositionedInlineAncestor);
   FRIEND_TEST_ALL_PREFIXES(LayoutObjectTest, VisualRect);
 
-  friend class VisualRectMappingTest;
-
  public:
   // Anonymous objects should pass the document as their node, and they will
   // then automatically be marked as anonymous in the constructor.
@@ -331,12 +329,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
 
   // Returns false iff this object or one of its ancestors has opacity:0.
   bool HasNonZeroEffectiveOpacity() const;
-
- protected:
-  void EnsureIdForTesting() {
-    NOT_DESTROYED();
-    fragment_.EnsureId();
-  }
 
  private:
   // DisplayItemClient methods.
@@ -408,12 +400,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   LayoutObject* PreviousInPreOrder() const;
   LayoutObject* PreviousInPreOrder(const LayoutObject* stay_within) const;
 
-  // Traverse in the exact reverse of the postorder traversal. In other words,
-  // they traverse in the root -> last child -> first child ordering.
-  LayoutObject* PreviousInPostOrder(const LayoutObject* stay_within) const;
-  LayoutObject* PreviousInPostOrderBeforeChildren(
-      const LayoutObject* stay_within) const;
-
   // The depth of the tree.
   wtf_size_t Depth() const;
 
@@ -469,10 +455,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   void SetHasAXObject(bool flag) {
     NOT_DESTROYED();
     has_ax_object_ = flag;
-  }
-  bool HasAXObject() const {
-    NOT_DESTROYED();
-    return has_ax_object_;
   }
 
   // Helper class forbidding calls to setNeedsLayout() during its lifetime.
@@ -668,11 +650,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   inline bool ShouldApplyStyleContainment() const {
     NOT_DESTROYED();
     return StyleRef().ContainsStyle();
-  }
-  inline bool ShouldApplyContentContainment() const {
-    NOT_DESTROYED();
-    return ShouldApplyStyleContainment() && ShouldApplyPaintContainment() &&
-           ShouldApplyLayoutContainment();
   }
   inline bool ShouldApplyAnyContainment() const {
     NOT_DESTROYED();
@@ -1031,7 +1008,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     return IsTableCell() || IsLayoutTableCol() || IsTableCaption() ||
            IsTableRow() || IsTableSection();
   }
-  inline bool IsCheckContent() const;
   inline bool IsBeforeContent() const;
   inline bool IsAfterContent() const;
   inline bool IsMarkerContent() const;
@@ -1624,7 +1600,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   bool IsRenderedLegendInternal() const;
 
   bool IsScrollMarkerGroup() const;
-  bool IsScrollMarkerGroupBefore() const;
 
   // Returns true if this object represents ::marker for the first SUMMARY
   // child of a DETAILS, and list-style-type is disclosure-*.
@@ -3260,11 +3235,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     NOT_DESTROYED();
     return is_in_detached_non_dom_tree_;
   }
-  void SetIsDetachedNonDomRoot(bool b) {
-    NOT_DESTROYED();
-    DCHECK(!Parent());
-    is_in_detached_non_dom_tree_ = b;
-  }
   void InheritIsInDetachedNonDomTree(const LayoutObject& parent) {
     NOT_DESTROYED();
     is_in_detached_non_dom_tree_ = parent.IsInDetachedNonDomTree();
@@ -3273,7 +3243,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   void InheritIsInDetachedNonDomTree(const LayoutObject& parent) {
     NOT_DESTROYED();
   }
-  void SetIsDetachedNonDomRoot(bool) { NOT_DESTROYED(); }
 #endif  // DCHECK_IS_ON()
 
   bool PreviousVisibilityVisible() const {
@@ -3375,14 +3344,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   void UpdateAfterReinsert(const ComputedStyle& old_style);
 
  protected:
-  void SetDestroyedForTesting() {
-    NOT_DESTROYED();
-    bitfields_.SetBeingDestroyed(true);
-#if DCHECK_IS_ON()
-    is_destroyed_ = true;
-#endif
-  }
-
   const ComputedStyle& SlowEffectiveStyle(StyleVariant style_variant) const;
 
   // Updates only the local style ptr of the object.  Does not update the state
@@ -3436,13 +3397,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     NOT_DESTROYED();
   }
 
-  // A fast path for MapToVisualRectInAncestorSpace for when GeometryMapper
-  // can be used. |intersects| is set to whether the input rect intersected
-  // (see documentation of return value of MapToVisualRectInAncestorSpace).
-  //
-  // The return value of this method is whether the fast path could be used.
-  // If ancestor_or_null is null, map the rect to the viewport space.
-  friend class VisualRectMappingTest_MapToVisualRectFastPathMapsToViewport_Test;
   bool MapToVisualRectInAncestorSpaceInternalFastPath(
       const LayoutBoxModelObject* ancestor_or_null_for_viewport,
       gfx::RectF&,
@@ -3562,10 +3516,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   }
 
  private:
-  gfx::QuadF LocalToAncestorQuadInternal(const gfx::QuadF&,
-                                         const LayoutBoxModelObject* ancestor,
-                                         MapCoordinatesFlags = 0) const;
-
   void ScheduleRelayout();
 
   void AddAsImageObserver(StyleImage*);
@@ -4209,7 +4159,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   }
 
  private:
-  friend class LineLayoutItem;
   friend class LocalFrameView;
 
   Member<const ComputedStyle> style_;
@@ -4246,11 +4195,6 @@ inline bool LayoutObject::IsPseudoElementContent(PseudoId pseudo_id) const {
     return false;
   }
   return true;
-}
-
-inline bool LayoutObject::IsCheckContent() const {
-  NOT_DESTROYED();
-  return IsPseudoElementContent(kPseudoIdCheckMark);
 }
 
 inline bool LayoutObject::IsBeforeContent() const {

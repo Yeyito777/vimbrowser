@@ -538,12 +538,6 @@ class CORE_EXPORT Element : public ContainerNode {
   ScriptPromise<ScrollResult> scrollTo(ScriptState* script_state,
                                        const ScrollToOptions*);
 
-  void scrollIntoViewForTesting(
-      const V8UnionBooleanOrScrollIntoViewOptions* arg);
-  void scrollIntoViewForTesting();
-  void scrollByForTesting(double x, double y);
-  void scrollToForTesting(double x, double y);
-
   bool ScrollTo(const ScrollToOptions*);
 
   // Returns the bounds of this Element, unclipped, in the coordinate space of
@@ -775,10 +769,6 @@ class CORE_EXPORT Element : public ContainerNode {
   // the element unchanged.
   void StripScriptingAttributes(Vector<Attribute, kAttributePrealloc>&) const;
 
-  bool SharesSameElementData(const Element& other) const {
-    return GetElementData() == other.GetElementData();
-  }
-
   // Clones attributes only.
   void CloneAttributesFrom(const Element&);
 
@@ -997,16 +987,12 @@ class CORE_EXPORT Element : public ContainerNode {
                                        bool serializable,
                                        bool clonable,
                                        const AtomicString& reference_target);
-  // This version is for testing only, and allows easy attachment of a shadow
-  // root, specifying only the type and none of the other arguments.
-  ShadowRoot& AttachShadowRootForTesting(ShadowRootMode type);
 
   // Returns the shadow root attached to this element if it is a shadow host.
   ALWAYS_INLINE ShadowRoot* GetShadowRoot() const {
     return HasShadowRoot() ? GetShadowRootInternal() : nullptr;
   }
   ShadowRoot* OpenShadowRoot() const;
-  ShadowRoot* ClosedShadowRoot() const;
   ShadowRoot* AuthorShadowRoot() const;
   ShadowRoot* UserAgentShadowRoot() const;
 
@@ -1015,8 +1001,6 @@ class CORE_EXPORT Element : public ContainerNode {
 
   // Implements manual slot assignment for user agent shadow roots.
   virtual void ManuallyAssignSlots() { DCHECK(false); }
-
-  bool IsInDescendantTreeOf(const Element* shadow_host) const;
 
   // Returns the Element’s ComputedStyle. If the ComputedStyle is not already
   // stored on the Element, computes the ComputedStyle and stores it on the
@@ -1319,9 +1303,6 @@ class CORE_EXPORT Element : public ContainerNode {
   void insertAdjacentText(const String& where,
                           const String& text,
                           ExceptionState&);
-  void InsertAdjacentHTMLWithoutTrustedTypesForTesting(const String& where,
-                                                       const String& html,
-                                                       ExceptionState&);
   void insertAdjacentHTML(const String& where,
                           const V8UnionStringOrTrustedHTML* html,
                           ExceptionState&);
@@ -1329,8 +1310,6 @@ class CORE_EXPORT Element : public ContainerNode {
   String GetInnerHTMLString() const;
   String GetOuterHTMLString() const;
   void SetInnerHTMLWithoutTrustedTypes(const String&,
-                                       ExceptionState& = ASSERT_NO_EXCEPTION);
-  void SetOuterHTMLWithoutTrustedTypes(const String&,
                                        ExceptionState& = ASSERT_NO_EXCEPTION);
   void SetOuterHTMLInternal(const String&, ExceptionState&);
   String innerHTML() const;
@@ -1340,12 +1319,6 @@ class CORE_EXPORT Element : public ContainerNode {
   void setOuterHTML(const V8UnionStringLegacyNullToEmptyStringOrTrustedHTML*,
                     ExceptionState&);
 
-  // The setHTMLUnsafe method is like `setInnerHTML()` except that a) it parses
-  // declarative shadow DOM by default, and b) will eventually have a second
-  // argument to set Sanitizer parameters.
-  // See https://github.com/whatwg/html/pull/9538.
-  void SetHTMLUnsafeWithoutTrustedTypes(const String& html,
-                                        ExceptionState& = ASSERT_NO_EXCEPTION);
   void setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html, ExceptionState&);
   void setHTMLUnsafe(const V8UnionStringOrTrustedHTML* html,
                      SetHTMLUnsafeOptions*,
@@ -1851,10 +1824,6 @@ class CORE_EXPORT Element : public ContainerNode {
   GCedHeapVector<Member<Element>>* ElementsFromAttributeOrInternals(
       const QualifiedName& attribute) const;
 
-  bool IsClickableFormControlNode() const;
-
-  bool HasTabIndexWasSetExplicitly() const;
-
   void SetNamedTriggers(NamedAnimationTriggerMap&& named_triggers);
   NamedAnimationTriggerMap* NamedTriggers() const;
   AnimationTrigger* NamedTrigger(const ScopedCSSName* name) const;
@@ -1942,8 +1911,6 @@ class CORE_EXPORT Element : public ContainerNode {
   virtual FocusableState SupportsFocus(UpdateBehavior update_behavior) const;
   virtual FocusableState IsFocusableState(UpdateBehavior update_behavior) const;
 
-  bool SupportsSpatialNavigationFocus() const;
-
   void ClearTabIndexExplicitlyIfNeeded();
   void SetTabIndexExplicitly();
   // Returns false if the style prevents focus. Returning true doesn't imply
@@ -2022,11 +1989,6 @@ class CORE_EXPORT Element : public ContainerNode {
 
   template <typename Functor>
   bool PseudoElementStylesDependOnFunc(Functor& func) const;
-
-  // Returns true if the element satisfies conditions for focusability for
-  // spatial navigation, even if the spatial navigation is not currently
-  // enabled.
-  bool HasSpatialNavigationFocusHeuristics() const;
 
   // Returns true if this element has generate a pseudo-element whose box is a
   // sibling box of its originating element's box. In this case we cannot skip
@@ -2378,10 +2340,6 @@ class CORE_EXPORT Element : public ContainerNode {
                                      const AtomicString& new_name);
 
   void CreateUniqueElementData();
-
-  bool ShouldInvalidateDistributionWhenAttributeChanged(ShadowRoot&,
-                                                        const QualifiedName&,
-                                                        const AtomicString&);
 
   void SetInnerHTMLInternal(const String&,
                             FragmentParserConfig::ParseDeclarativeShadowRoots,

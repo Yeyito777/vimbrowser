@@ -44,14 +44,6 @@ class WeakIdentifierMap final
     return result;
   }
 
-  // If the object is not found, returns 0 which is not a valid identifier.
-  static IdentifierType ExistingIdentifier(T* object) {
-    auto it_result = Instance().object_to_identifier_.find(object);
-    return it_result != Instance().object_to_identifier_.end()
-               ? it_result->value
-               : 0;
-  }
-
   static T* Lookup(IdentifierType identifier) {
     auto it = Instance().identifier_to_object_.find(identifier);
     return it != Instance().identifier_to_object_.end() ? it->value : nullptr;
@@ -60,8 +52,6 @@ class WeakIdentifierMap final
   static void NotifyObjectDestroyed(T* object) {
     Instance().ObjectDestroyed(object);
   }
-
-  static void SetLastIdForTesting(IdentifierType i) { LastIdRef() = i; }
 
   static size_t GetSizeForTesting() {
     return Instance().object_to_identifier_.size();

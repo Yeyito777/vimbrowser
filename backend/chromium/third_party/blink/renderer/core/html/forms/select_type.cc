@@ -65,7 +65,6 @@
 #include "third_party/blink/renderer/core/page/autoscroll_controller.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
 #include "third_party/blink/renderer/core/scroll/scroll_alignment.h"
@@ -312,7 +311,6 @@ class MenuListSelectType final : public SelectType {
   int ax_menulist_last_active_index_ = -1;
   bool has_updated_menulist_active_option_ = false;
   bool native_popup_is_visible_ = false;
-  bool snav_arrow_key_selection_ = false;
   bool is_appearance_base_select_ = false;
   bool is_appearance_base_picker_for_display_none_ = false;
 };
@@ -353,19 +351,10 @@ bool MenuListSelectType::DefaultEventHandler(const Event& event) {
     if (ShouldOpenPopupForKeyDownEvent(*key_event))
       return HandlePopupOpenKeyboardEvent();
 
-    // When using spatial navigation, we want to be able to navigate away
-    // from the select element when the user hits any of the arrow keys,
-    // instead of changing the selection.
-    if (IsSpatialNavigationEnabled(select_->GetDocument().GetFrame())) {
-      if (!snav_arrow_key_selection_)
-        return false;
-    }
-
-    // The key handling below shouldn't be used for non spatial navigation
-    // mode Mac
-    if (LayoutTheme::GetTheme().PopsMenuByArrowKeys() &&
-        !IsSpatialNavigationEnabled(select_->GetDocument().GetFrame()))
+    // The key handling below shouldn't be used on Mac.
+    if (LayoutTheme::GetTheme().PopsMenuByArrowKeys()) {
       return false;
+    }
 
     if (key_event->GetModifiers() & ignore_modifiers)
       return false;
@@ -411,14 +400,6 @@ bool MenuListSelectType::DefaultEventHandler(const Event& event) {
       return false;
 
     int key_code = key_event->keyCode();
-    if (key_code == ' ' &&
-        IsSpatialNavigationEnabled(select_->GetDocument().GetFrame())) {
-      // Use space to toggle arrow key handling for selection change or
-      // spatial navigation.
-      snav_arrow_key_selection_ = !snav_arrow_key_selection_;
-      return true;
-    }
-
     if (ShouldOpenPopupForKeyPressEvent(*key_event))
       return HandlePopupOpenKeyboardEvent();
 
@@ -505,9 +486,6 @@ bool MenuListSelectType::ShouldOpenPopupForKeyDownEvent(
     const KeyboardEvent& event) {
   const AtomicString key(event.key());
   LayoutTheme& layout_theme = LayoutTheme::GetTheme();
-
-  if (IsSpatialNavigationEnabled(select_->GetDocument().GetFrame()))
-    return false;
 
   if (PopupIsVisible()) {
     // We shouldn't try to open the popup again if the popup is already open.
@@ -1148,7 +1126,6 @@ class ListBoxSelectType final : public SelectType {
   void OptionRemoved(HTMLOptionElement& option) override;
   void DidBlur() override;
   void SaveLastSelection() override;
-  HTMLOptionElement* SpatialNavigationFocusedOption() override;
   HTMLOptionElement* ActiveSelectionEnd() const override;
   void ScrollToSelection() override;
   void ScrollToOption(HTMLOptionElement* option) override;
@@ -1384,15 +1361,6 @@ bool ListBoxSelectType::DefaultEventHandler(const Event& event) {
       handled = true;
     }
 
-    if (IsSpatialNavigationEnabled(select_->GetDocument().GetFrame())) {
-      // Check if the selection moves to the boundary.
-      if (key == keywords::kArrowLeft || key == keywords::kArrowRight ||
-          ((key == keywords::kArrowDown || key == keywords::kArrowUp) &&
-           end_option == active_selection_end_)) {
-        return false;
-      }
-    }
-
     bool is_control_key = false;
 #if BUILDFLAG(IS_MAC)
     is_control_key = keyboard_event->metaKey();
@@ -1416,10 +1384,9 @@ bool ListBoxSelectType::DefaultEventHandler(const Event& event) {
       SetActiveSelectionEnd(end_option);
 
       is_in_non_contiguous_selection_ = select_->is_multiple_ && is_control_key;
-      bool select_new_item =
-          !select_->is_multiple_ || keyboard_event->shiftKey() ||
-          (!IsSpatialNavigationEnabled(select_->GetDocument().GetFrame()) &&
-           !is_in_non_contiguous_selection_);
+      bool select_new_item = !select_->is_multiple_ ||
+                             keyboard_event->shiftKey() ||
+                             !is_in_non_contiguous_selection_;
       if (select_new_item)
         active_selection_state_ = true;
       // If the anchor is uninitialized, or if we're going to deselect all
@@ -1459,8 +1426,7 @@ bool ListBoxSelectType::DefaultEventHandler(const Event& event) {
         form->SubmitImplicitly(event, false);
       return true;
     } else if (select_->is_multiple_ && key_code == ' ' &&
-               (IsSpatialNavigationEnabled(select_->GetDocument().GetFrame()) ||
-                is_in_non_contiguous_selection_)) {
+               is_in_non_contiguous_selection_) {
       HTMLOptionElement* option = active_selection_end_;
       // If there's no active selection,
       // act as if "ArrowDown" had been pressed.
@@ -1533,14 +1499,6 @@ void ListBoxSelectType::UpdateMultiSelectFocus() {
     option.SetMultiSelectFocusedState(is_focused);
   }
   ScrollToSelection();
-}
-
-HTMLOptionElement* ListBoxSelectType::SpatialNavigationFocusedOption() {
-  if (!IsSpatialNavigationEnabled(select_->GetDocument().GetFrame()))
-    return nullptr;
-  if (HTMLOptionElement* option = ActiveSelectionEnd())
-    return option;
-  return FirstSelectableOption();
 }
 
 void ListBoxSelectType::SetActiveSelectionAnchor(HTMLOptionElement* option) {
@@ -1912,10 +1870,6 @@ const ComputedStyle* SelectType::OptionStyle() const {
 }
 
 void SelectType::MaximumOptionWidthMightBeChanged() const {}
-
-HTMLOptionElement* SelectType::SpatialNavigationFocusedOption() {
-  return nullptr;
-}
 
 HTMLOptionElement* SelectType::ActiveSelectionEnd() const {
   NOTREACHED();

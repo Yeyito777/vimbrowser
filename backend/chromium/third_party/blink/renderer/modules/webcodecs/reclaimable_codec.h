@@ -63,17 +63,6 @@ class MODULES_EXPORT ReclaimableCodec
 
   bool is_applying_codec_pressure() const { return is_applying_pressure_; }
 
-  // Test support.
-  void SimulateCodecReclaimedForTesting();
-  void SimulateActivityTimerFiredForTesting();
-  void SimulateLifecycleStateForTesting(scheduler::SchedulingLifecycleState);
-
-  bool IsReclamationTimerActiveForTesting() {
-    return activity_timer_.IsActive();
-  }
-
-  bool is_backgrounded_for_testing() { return is_backgrounded_; }
-
   void set_tick_clock_for_testing(const base::TickClock* clock) {
     tick_clock_ = clock;
   }
@@ -83,14 +72,6 @@ class MODULES_EXPORT ReclaimableCodec
   void MarkCodecActive();
 
   virtual void OnCodecReclaimed(DOMException*) = 0;
-
-  CodecPressureManager* get_manager_for_testing() { return PressureManager(); }
-
-  base::TimeTicks last_activity_for_testing() const { return last_activity_; }
-
-  bool global_pressure_exceeded_for_testing() const {
-    return global_pressure_exceeded_;
-  }
 
  private:
   CodecPressureManager* PressureManager();

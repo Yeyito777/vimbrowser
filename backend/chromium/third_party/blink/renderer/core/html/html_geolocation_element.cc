@@ -171,7 +171,6 @@ void HTMLGeolocationElement::GetCurrentPosition() {
     return;
   }
 
-  is_geolocation_request_in_progress_ = true;
   ShowInProgressAppearance();
   auto* dom_window = GetDocument().domWindow();
   if (!dom_window) {
@@ -190,7 +189,6 @@ void HTMLGeolocationElement::WatchPosition() {
     return;
   }
 
-  is_geolocation_request_in_progress_ = true;
   ShowInProgressAppearance();
 
   if (watch_id_) {
@@ -204,7 +202,6 @@ void HTMLGeolocationElement::WatchPosition() {
 
 void HTMLGeolocationElement::CurrentPositionCallback(
     base::expected<Geoposition*, GeolocationPositionError*> position) {
-  is_geolocation_request_in_progress_ = false;
   MaybeHideInProgressAppearance();
   if (position.has_value()) {
     position_ = position.value();
@@ -226,23 +223,15 @@ Geolocation* HTMLGeolocationElement::GetGeolocation() {
 }
 
 void HTMLGeolocationElement::MaybeHideInProgressAppearance() {
-  if (!ShouldShowInProgressAppearance()) {
-    in_progress_appearance_started_time_ = base::TimeTicks();
-    // TODO(crbug.com/461538228): We drop the in-progress UI until we have a
-    // well-considered approach for devs to better control that UI.
-  }
+  in_progress_appearance_started_time_ = base::TimeTicks();
+  // TODO(crbug.com/461538228): We drop the in-progress UI until we have a
+  // well-considered approach for devs to better control that UI.
 }
 
 void HTMLGeolocationElement::ShowInProgressAppearance() {
   in_progress_appearance_started_time_ = base::TimeTicks::Now();
   // TODO(crbug.com/461538228): We drop the in-progress UI until we have a
   // well-considered approach for devs to better control that UI.
-}
-
-bool HTMLGeolocationElement::ShouldShowInProgressAppearance() {
-  // TODO(crbug.com/461538228): We drop the in-progress UI until we have a
-  // well-considered approach for devs to better control that UI.
-  return false;
 }
 
 void HTMLGeolocationElement::RequestGeolocation() {

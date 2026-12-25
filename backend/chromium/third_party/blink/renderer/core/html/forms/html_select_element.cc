@@ -72,7 +72,6 @@
 #include "third_party/blink/renderer/core/layout/layout_theme.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
@@ -229,11 +228,6 @@ void HTMLSelectElement::UpdateUsesMenuList() {
   } else {
     uses_menu_list_ = size_ <= 1;
   }
-}
-
-int HTMLSelectElement::ActiveSelectionEndListIndex() const {
-  HTMLOptionElement* option = ActiveSelectionEnd();
-  return option ? option->ListIndex() : -1;
 }
 
 HTMLOptionElement* HTMLSelectElement::ActiveSelectionEnd() const {
@@ -756,17 +750,6 @@ void HTMLSelectElement::OptionSelectionStateChanged(HTMLOptionElement* option,
 
 bool HTMLSelectElement::ChildrenChangedAllChildrenRemovedNeedsList() const {
   return true;
-}
-
-void HTMLSelectElement::ElementInserted(Node& node) {
-  if (auto* option = DynamicTo<HTMLOptionElement>(&node)) {
-    OptionInserted(*option, option->Selected());
-  } else if (auto* optgroup = DynamicTo<HTMLOptGroupElement>(&node)) {
-    for (auto& child_option :
-         Traversal<HTMLOptionElement>::ChildrenOf(*optgroup)) {
-      OptionInserted(child_option, child_option.Selected());
-    }
-  }
 }
 
 void HTMLSelectElement::OptionInserted(HTMLOptionElement& option,
@@ -1356,10 +1339,6 @@ AXObject* HTMLSelectElement::PopupRootAXObject() const {
   return select_type_->PopupRootAXObject();
 }
 
-HTMLOptionElement* HTMLSelectElement::SpatialNavigationFocusedOption() {
-  return select_type_->SpatialNavigationFocusedOption();
-}
-
 String HTMLSelectElement::ItemText(const Element& element) const {
   String item_string;
   if (auto* optgroup = DynamicTo<HTMLOptGroupElement>(element))
@@ -1494,10 +1473,6 @@ void HTMLSelectElement::AttachLayoutTree(AttachContext& context) {
 void HTMLSelectElement::DetachLayoutTree(bool performing_reattach) {
   HTMLFormControlElementWithState::DetachLayoutTree(performing_reattach);
   select_type_->DidDetachLayoutTree();
-}
-
-void HTMLSelectElement::ResetTypeAheadSessionForTesting() {
-  type_ahead_.ResetSession();
 }
 
 void HTMLSelectElement::CloneNonAttributePropertiesFrom(const Element& source,

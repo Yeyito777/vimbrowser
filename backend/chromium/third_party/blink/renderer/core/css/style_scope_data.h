@@ -39,8 +39,6 @@ class StyleScopeData final : public GarbageCollected<StyleScopeData>,
   }
 
  private:
-  friend class StyleScopeDataTest;
-
   // An element is assumed to trigger a single StyleScope in the common case
   // (i.e. only have one <style> element beneath it).
   //

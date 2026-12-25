@@ -105,27 +105,6 @@ ui::TextInputMode ConvertWebTextInputMode(blink::WebTextInputMode mode) {
   return static_cast<ui::TextInputMode>(mode);
 }
 
-unsigned OrientationTypeToAngle(display::mojom::blink::ScreenOrientation type) {
-  unsigned angle;
-  // FIXME(ostap): This relationship between orientationType and
-  // orientationAngle is temporary. The test should be able to specify
-  // the angle in addition to the orientation type.
-  switch (type) {
-    case display::mojom::blink::ScreenOrientation::kLandscapePrimary:
-      angle = 90;
-      break;
-    case display::mojom::blink::ScreenOrientation::kLandscapeSecondary:
-      angle = 270;
-      break;
-    case display::mojom::blink::ScreenOrientation::kPortraitSecondary:
-      angle = 180;
-      break;
-    default:
-      angle = 0;
-  }
-  return angle;
-}
-
 std::unique_ptr<viz::SyntheticBeginFrameSource>
 CreateSyntheticBeginFrameSource() {
   base::SingleThreadTaskRunner* compositor_impl_side_task_runner =
@@ -374,12 +353,6 @@ void WidgetBase::ForceRedraw(
   LayerTreeHost()->RequestPresentationTimeForNextFrame(
       base::BindOnce(&OnDidPresentForceDrawFrame, std::move(callback)));
   LayerTreeHost()->SetNeedsCommitWithForcedRedraw();
-
-  // ScheduleAnimationForWebTests() which is implemented by
-  // WebTestWebFrameWidgetImpl, providing the additional control over the
-  // lifecycle of compositing required by web tests. This will be a no-op on
-  // production.
-  client_->ScheduleAnimationForWebTests();
 }
 
 void WidgetBase::GetWidgetInputHandler(
@@ -457,11 +430,6 @@ void WidgetBase::UpdateVisualProperties(
 
   VisualProperties visual_properties = visual_properties_from_browser;
   auto& screen_info = visual_properties.screen_infos.mutable_current();
-
-  // Web tests can override the device scale factor in the renderer.
-  if (auto scale_factor = client_->GetTestingDeviceScaleFactorOverride()) {
-    screen_info.device_scale_factor = scale_factor;
-  }
 
   // Inform the rendering thread of the color space indicating the presence of
   // HDR capabilities. The HDR bit happens to be globally true/false for all
@@ -632,14 +600,6 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
   // For widgets that are never visible, we don't start the compositor, so we
   // never get a request for a cc::LayerTreeFrameSink.
   DCHECK(!never_composited_);
-
-  // Provide a hook for testing to provide their own layer tree frame sink, if
-  // one is returned just run the callback.
-  if (std::unique_ptr<cc::LayerTreeFrameSink> sink =
-          client_->AllocateNewLayerTreeFrameSink()) {
-    std::move(callback).Run(std::move(sink), nullptr);
-    return;
-  }
 
   NewLayerTreeFrameSinkParams params{
       .url = client_->GetURLForDebugTrace(),
@@ -834,10 +794,6 @@ void WidgetBase::WillBeginMainFrame() {
   UpdateSelectionBounds();
 }
 
-void WidgetBase::ScheduleAnimationForWebTests() {
-  client_->ScheduleAnimationForWebTests();
-}
-
 std::unique_ptr<cc::RenderFrameMetadataObserver>
 WidgetBase::CreateRenderFrameObserver() {
   mojo::PendingRemote<cc::mojom::blink::RenderFrameMetadataObserverClient>
@@ -891,15 +847,6 @@ void WidgetBase::AddPresentationCallback(
     base::OnceCallback<void(const viz::FrameTimingDetails&)> callback) {
   layer_tree_view_->AddPresentationCallback(frame_token, std::move(callback));
 }
-
-#if BUILDFLAG(IS_APPLE)
-void WidgetBase::AddCoreAnimationErrorCodeCallback(
-    uint32_t frame_token,
-    base::OnceCallback<void(gfx::CALayerResult)> callback) {
-  layer_tree_view_->AddCoreAnimationErrorCodeCallback(frame_token,
-                                                      std::move(callback));
-}
-#endif
 
 void WidgetBase::SetCursor(const ui::Cursor& cursor) {
   if (input_handler_.DidChangeCursor(cursor)) {
@@ -1019,7 +966,6 @@ void WidgetBase::UpdateTextInputStateInternal(bool show_virtual_keyboard,
     text_input_mode_ = new_mode;
     vk_policy_ = new_vk_policy;
     can_compose_inline_ = new_can_compose_inline;
-    text_input_flags_ = new_info.flags;
     frame_control_bounds_ = control_bounds.value_or(gfx::Rect());
     // Selection bounds are not populated in non-EditContext scenarios.
     // It is communicated to IMEs via |WidgetBase::UpdateSelectionBounds|.
@@ -1041,7 +987,6 @@ void WidgetBase::ClearTextInputState() {
   text_input_type_ = ui::TextInputType::TEXT_INPUT_TYPE_NONE;
   text_input_mode_ = ui::TextInputMode::TEXT_INPUT_MODE_DEFAULT;
   can_compose_inline_ = false;
-  text_input_flags_ = 0;
   next_previous_flags_ = kInvalidNextPreviousFlagsValue;
 }
 
@@ -1396,15 +1341,7 @@ void WidgetBase::UpdateSurfaceAndScreenInfo(
     const viz::LocalSurfaceId& new_local_surface_id,
     const gfx::Rect& compositor_viewport_pixel_rect,
     const display::ScreenInfos& screen_infos) {
-  display::ScreenInfos new_screen_infos = screen_infos;
-  display::ScreenInfo& new_screen_info = new_screen_infos.mutable_current();
-
-  // If there is a screen orientation override apply it.
-  if (auto orientation_override = client_->ScreenOrientationOverride()) {
-    new_screen_info.orientation_type = orientation_override.value();
-    new_screen_info.orientation_angle =
-        OrientationTypeToAngle(new_screen_info.orientation_type);
-  }
+  const display::ScreenInfo& new_screen_info = screen_infos.current();
 
   // RenderWidgetHostImpl::SynchronizeVisualProperties uses similar logic to
   // detect orientation changes on the display currently showing the widget.
@@ -1417,7 +1354,7 @@ void WidgetBase::UpdateSurfaceAndScreenInfo(
       client_->GetOriginalScreenInfos();
 
   local_surface_id_from_parent_ = new_local_surface_id;
-  screen_infos_ = new_screen_infos;
+  screen_infos_ = screen_infos;
 
   // Note carefully that the DSF specified in |new_screen_info| is not the
   // DSF used by the compositor during device emulation!
@@ -1442,13 +1379,6 @@ void WidgetBase::UpdateScreenInfo(
     const display::ScreenInfos& new_screen_infos) {
   UpdateSurfaceAndScreenInfo(local_surface_id_from_parent_,
                              CompositorViewportRect(), new_screen_infos);
-}
-
-void WidgetBase::UpdateCompositorViewportAndScreenInfo(
-    const gfx::Rect& compositor_viewport_pixel_rect,
-    const display::ScreenInfos& new_screen_infos) {
-  UpdateSurfaceAndScreenInfo(local_surface_id_from_parent_,
-                             compositor_viewport_pixel_rect, new_screen_infos);
 }
 
 void WidgetBase::UpdateCompositorViewportRect(

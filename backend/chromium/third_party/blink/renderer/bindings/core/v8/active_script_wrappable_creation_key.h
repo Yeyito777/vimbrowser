@@ -23,7 +23,6 @@ class ActiveScriptWrappableCreationKey final {
   friend class AudioWorkletNode;
   friend class BaseAudioContext;
   friend class BatteryManager;
-  friend class BeforeInstallPromptEvent;
   friend class BluetoothDevice;
   friend class BluetoothRemoteGATTCharacteristic;
   friend class BroadcastChannel;
@@ -32,7 +31,6 @@ class ActiveScriptWrappableCreationKey final {
   template <typename Traits>
   friend class DecoderTemplate;
   friend class DedicatedWorker;
-  friend class DocumentTransition;
   friend class DOMFileSystem;
   friend class DOMWebSocket;
   friend class EditContext;
@@ -73,19 +71,14 @@ class ActiveScriptWrappableCreationKey final {
   friend class MIDIPort;
   friend class MojoWatcher;
   friend class MutationObserver;
-  friend class NavigatorManagedData;
   friend class NDEFReader;
   friend class NetworkInformation;
   friend class Notification;
   friend class PaymentRequest;
-  friend class PaymentResponse;
   friend class PerformanceObserver;
   friend class PermissionStatus;
   friend class PictureInPictureWindow;
-  friend class PresentationAvailability;
-  friend class PresentationRequest;
   friend class ReadableStreamDefaultReader;
-  friend class RemotePlayback;
   friend class ReportingObserver;
   friend class ResizeObserver;
   friend class RTCDataChannel;

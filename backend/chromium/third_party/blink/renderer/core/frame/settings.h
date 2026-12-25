@@ -55,8 +55,6 @@ class CORE_EXPORT Settings : public SettingsBase {
     Invalidate(SettingsDelegate::ChangeType::kFontFamily);
   }
 
-  void SetPreferCompositingToLCDTextForTesting(bool enabled);
-
  private:
   GenericFontFamilySettings generic_font_family_settings_;
 };

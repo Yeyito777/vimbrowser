@@ -148,9 +148,6 @@ PaintLayerScrollableArea::PaintLayerScrollableArea(PaintLayer& layer)
       in_resize_mode_(false),
       scrolls_overflow_(false),
       needs_scroll_offset_clamp_(false),
-      needs_relayout_(false),
-      had_horizontal_scrollbar_before_relayout_(false),
-      had_vertical_scrollbar_before_relayout_(false),
       had_resizer_before_relayout_(false),
       scroll_origin_changed_(false),
       is_scrollbar_freeze_root_(false),
@@ -765,15 +762,6 @@ bool PaintLayerScrollableArea::ScrollAnimatorEnabled() const {
   return false;
 }
 
-bool PaintLayerScrollableArea::ShouldSuspendScrollAnimations() const {
-  if (HasBeenDisposed())
-    return true;
-  LayoutView* view = GetLayoutBox()->View();
-  if (!view)
-    return true;
-  return !GetLayoutBox()->GetDocument().LoadEventFinished();
-}
-
 void PaintLayerScrollableArea::ScrollbarVisibilityChanged() {
   UpdateScrollbarEnabledState();
 
@@ -1372,8 +1360,6 @@ bool PaintLayerScrollableArea::HasHorizontalOverflow() const {
   // are more common and annoying.
   LayoutUnit client_width = LayoutContentRect(kIncludeScrollbars).Width() -
                             VerticalScrollbarWidth(kIgnoreOverlayScrollbarSize);
-  if (NeedsRelayout() && !HadVerticalScrollbarBeforeRelayout())
-    client_width += VerticalScrollbarWidth();
   return ScrollWidth().Round() > client_width.Round();
 }
 
@@ -2286,17 +2272,6 @@ bool PaintLayerScrollableArea::IsAbsolutePointInResizeControl(
 
   gfx::Point local_point = ToRoundedPoint(
       GetLayoutBox()->AbsoluteToLocalPoint(PhysicalOffset(absolute_point)));
-  return ResizerCornerRect(resizer_hit_test_type).Contains(local_point);
-}
-
-bool PaintLayerScrollableArea::IsLocalPointInResizeControl(
-    const gfx::Point& local_point,
-    ResizerHitTestType resizer_hit_test_type) const {
-  if (GetLayoutBox()->StyleRef().Visibility() != EVisibility::kVisible ||
-      !GetLayoutBox()->CanResize()) {
-    return false;
-  }
-
   return ResizerCornerRect(resizer_hit_test_type).Contains(local_point);
 }
 

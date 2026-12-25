@@ -142,10 +142,6 @@ class PLATFORM_EXPORT ResourceFetcher
     return *properties_;
   }
 
-  // Returns true if optimizations for loading 1x1 transparent placeholder
-  // images is enabled.
-  bool IsSimplifyLoadingTransparentPlaceholderImageEnabled();
-
   // Returns whether this fetcher is detached from the associated context.
   bool IsDetached() const;
 
@@ -201,14 +197,6 @@ class PLATFORM_EXPORT ResourceFetcher
   Resource* CachedResource(const KURL&) const;
   bool ResourceHasBeenEmulatedLoadStartedForInspector(const KURL&) const;
 
-  // Registers an callback to be called with the resource priority of the fetch
-  // made to the specified URL. When `new_load_only` is set to false,
-  // this will also search for Resources alive in Oilpan heap, and their
-  // fetched priority.
-  void AddPriorityObserverForTesting(const KURL&,
-                                     base::OnceCallback<void(int)>,
-                                     bool new_load_only = false);
-
   using DocumentResourceMap = HeapHashMap<String, WeakMember<Resource>>;
   // Note: This function is defined for devtools. Do not use this function in
   // non-inspector/non-tent-only contexts.
@@ -244,10 +232,8 @@ class PLATFORM_EXPORT ResourceFetcher
     kClearSpeculativeMarkupPreloads
   };
 
-  void EnableIsPreloadedForTest();
   bool IsPreloadedForTest(const KURL&) const;
 
-  int CountPreloads() const { return preloads_.size(); }
   void ClearPreloads(ClearPreloadsPolicy = kClearAllPreloads);
   void ScheduleWarnUnusedPreloads();
 
@@ -286,13 +272,6 @@ class PLATFORM_EXPORT ResourceFetcher
                             const KURL& url,
                             bool skip_service_worker) const;
 
-  // If `url` exists as a resource in a subresource bundle in this frame,
-  // returns its UnguessableToken; otherwise, returns std::nullopt.
-  std::optional<base::UnguessableToken> GetSubresourceBundleToken(
-      const KURL& url) const;
-
-  std::optional<KURL> GetSubresourceBundleSourceUrl(const KURL& url) const;
-
   enum IsImageSet { kImageNotImageSet, kImageIsImageSet };
 
   [[nodiscard]] static mojom::blink::RequestContextType DetermineRequestContext(
@@ -326,23 +305,6 @@ class PLATFORM_EXPORT ResourceFetcher
   mojom::blink::BlobRegistry* GetBlobRegistry();
 
   FrameOrWorkerScheduler* GetFrameOrWorkerScheduler();
-
-  ResourceLoadPriority ComputeLoadPriorityForTesting(
-      ResourceType type,
-      const ResourceRequestHead& request,
-      ResourcePriority::VisibilityStatus visibility_statue,
-      FetchParameters::DeferOption defer_option,
-      FetchParameters::SpeculativePreloadType speculative_preload_type,
-      RenderBlockingBehavior render_blocking_behavior,
-      mojom::blink::ScriptType script_type,
-      bool is_link_preload,
-      const std::optional<float> resource_width = std::nullopt,
-      const std::optional<float> resource_height = std::nullopt) {
-    return ComputeLoadPriority(
-        type, request, visibility_statue, defer_option,
-        speculative_preload_type, render_blocking_behavior, script_type,
-        is_link_preload, resource_width, resource_height);
-  }
 
   void SetThrottleOptionOverride(
       ResourceLoadScheduler::ThrottleOptionOverride throttle_option_override) {
@@ -503,11 +465,7 @@ class PLATFORM_EXPORT ResourceFetcher
 
   void WarnUnusedPreloads();
 
-  void RemoveResourceStrongReference(Resource* resource);
-
   KURL PrepareRequestForWebBundle(ResourceRequest& resource_request) const;
-
-  void AttachWebBundleTokenIfNeeded(ResourceRequest&) const;
 
   // Information about a resource fetch that had started but not completed yet.
   // Would be added to the response data when the response arrives.
@@ -604,7 +562,6 @@ class PLATFORM_EXPORT ResourceFetcher
   bool auto_load_images_ : 1;
   bool allow_stale_resources_ : 1;
   bool image_fetched_ : 1;
-  bool stale_while_revalidate_enabled_ : 1;
   // 28 bits left (decrease the count when you add bit fields above)
 
   static constexpr uint32_t kKeepaliveInflightBytesQuota = 64 * 1024;

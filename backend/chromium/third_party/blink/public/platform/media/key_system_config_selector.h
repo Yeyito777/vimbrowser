@@ -77,10 +77,6 @@ class BLINK_PLATFORM_EXPORT KeySystemConfigSelector {
                                    const std::string& codecs,
                                    bool use_aes_decryptor)>;
 
-  void SetIsSupportedMediaTypeCBForTesting(IsSupportedMediaTypeCB cb) {
-    is_supported_media_type_cb_ = std::move(cb);
-  }
-
  private:
   struct SelectionRequest;
   class ConfigState;

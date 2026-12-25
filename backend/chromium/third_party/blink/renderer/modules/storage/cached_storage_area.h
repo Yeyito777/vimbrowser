@@ -106,18 +106,9 @@ class MODULES_EXPORT CachedStorageArea
 
   void EvictCachedData();
 
-  void SetRemoteAreaForTesting(
-      mojo::PendingRemote<mojom::blink::StorageArea> area) {
-    remote_area_.Bind(std::move(area));
-  }
-
  private:
   friend class RefCounted<CachedStorageArea>;
   ~CachedStorageArea() override;
-
-  friend class CachedStorageAreaTest;
-  friend class CachedStorageAreaStringFormatTest;
-  friend class MockStorageArea;
 
   // Simple structure used to return information about each locally-initiated
   // mutation on the StorageArea until the mutation is acknowledged by a

@@ -88,12 +88,6 @@ class MODULES_EXPORT VideoFrameHandle
   // blink::VideoFrames and blink::Planes that hold a reference to |this|.
   void Invalidate();
 
-  // Temporary workaround for crbug.com/1182497.
-  // Overrides the next call to Clone() to return |this| without adding a new
-  // reference. This prevents cloning handles when internally posting frames to
-  // a transferred stream, which cannot be cleared.
-  void SetCloseOnClone();
-
   // Clones this VideoFrameHandle into a new VideoFrameHandle object.
   scoped_refptr<VideoFrameHandle> Clone();
 

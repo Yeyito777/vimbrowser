@@ -14,8 +14,9 @@ Run against each Release directory or its parent. Compare the five warmed
 samples, in microseconds of renderer main-thread CPU per callback or response.
 These are measurements, not pass thresholds.
 Add --prediction to verify local origin and LCP learning. Includes --diagnostics.
-Add --features plain, inline or forced to verify that worker features and
-parameters reach the renderer using a Perfetto event. Includes --diagnostics.
+Add --features plain or params to verify that --enable-features reaches the
+renderer, alone or with a parameter and together with --disable-features.
+Without it both features must have their defaults. Includes --diagnostics.
 On Linux add --check-policy to build a throwaway copy of the shell with CEF platform
 policy enabled. Managed and recommended JSON files exercise enforcement and
 live reload. Whether a page sees the PDF viewer shows which value of
@@ -767,7 +768,6 @@ def check_diagnostics(port, page_url, server, profile_dir):
             self.serial = 0
             self.events = set()
             self.finished = False
-            self.worker_delays = []
             self.breakdowns = []
             self.prerender = None
 
@@ -778,8 +778,6 @@ def check_diagnostics(port, page_url, server, profile_dir):
             if message.get('method') == 'Tracing.dataCollected':
                 for item in message['params']['value']:
                     self.events.add(item.get('name'))
-                    if item.get('name') == 'DedicatedWorkerAblationStudyEnabled':
-                        self.worker_delays.append(item['args']['DedicatedWorkerStartDelayInMs'])
                     breakdown = item.get('args', {}).get('send_begin_mainframe_to_commit_breakdown')
                     if breakdown:
                         self.breakdowns.append(breakdown)
@@ -861,10 +859,12 @@ def check_diagnostics(port, page_url, server, profile_dir):
             raise RuntimeError('No renderer processes')
         if server.features:
             report_feature_memory(browser)
-            picker = evaluate("typeof showOpenFilePicker === 'function'")
-            if picker != (server.features == 'plain'):
-                raise RuntimeError(f'Unexpected file picker exposure: {picker}')
-            print(f'PASS normal renderer file picker override ({picker})')
+        # FileSystemAccessLocal is on by default, ExtendedTextMetrics is off.
+        exposed = evaluate("[typeof showOpenFilePicker === 'function', "
+                           "'getSelectionRects' in TextMetrics.prototype]")
+        if exposed != [server.features != 'params', bool(server.features)]:
+            raise RuntimeError(f'Unexpected file picker or text metrics exposure: {exposed}')
+        print(f'PASS feature switches in the renderer, {server.features or "defaults"} {exposed}')
         if server.perf:
             measure_renderer(page, evaluate, server)
         page.send('Profiler.enable')
@@ -883,16 +883,6 @@ def check_diagnostics(port, page_url, server, profile_dir):
           return performance.getEntriesByName('first-contentful-paint').length > 0;
         })()"""):
             raise RuntimeError('Layout or FCP failed under tracing')
-        if server.features and not evaluate("""(async () => {
-            const worker = new Worker('/worker.js');
-            const ok = await new Promise(resolve => {
-                worker.onmessage = e => resolve(!!e.data.ua);
-                worker.onerror = () => resolve(false);
-            });
-            worker.terminate();
-            return ok;
-        })()"""):
-            raise RuntimeError('Trial worker failed to start')
         profile = page.send('Profiler.stop')['profile']
         page.send('Profiler.disable')
         if not profile['nodes'] or not profile.get('samples'):
@@ -907,11 +897,6 @@ def check_diagnostics(port, page_url, server, profile_dir):
             raise RuntimeError('No compositor paint durations in Perfetto trace')
         if any(b.get('begin_main_sent_to_started_us', 0) >= 2**63 for b in browser.breakdowns):
             raise RuntimeError('Compositor queued duration wrapped')
-        if server.features:
-            expected = {'plain': 0, 'inline': 23, 'forced': 41}[server.features]
-            if browser.worker_delays != [expected]:
-                raise RuntimeError(f'Expected worker delay {expected}, got {browser.worker_delays}')
-            print(f'PASS {server.features} feature override, renderer parameter {expected}')
         print('PASS V8 CPU profile, Perfetto animation, layout and compositor stage timings')
         if not evaluate("""(async () => {
           const target = new URL('/child-frame', location.href);
@@ -1009,15 +994,10 @@ def run(release, profile, server):
     if server.prediction:
         flags.append('--host-resolver-rules=MAP *.test 127.0.0.1')
     if server.features:
-        name = 'DedicatedWorkerAblationStudyEnabled'
-        if server.features != 'plain':
+        name = 'ExtendedTextMetrics'
+        if server.features == 'params':
             flags.append('--disable-features=FileSystemAccessLocal')
-        if server.features == 'inline':
-            name += ':DedicatedWorkerStartDelayInMs/23'
-        elif server.features == 'forced':
-            flags += ['--force-fieldtrials=*WorkerTrial/Group/',
-                      '--force-fieldtrial-params=WorkerTrial.Group:DedicatedWorkerStartDelayInMs/41']
-            name += '<WorkerTrial'
+            name += ':parameter/23'
         features.append(name)
     if features:
         flags.append('--enable-features=' + ','.join(features))
@@ -1081,7 +1061,7 @@ if __name__ == '__main__':
     parser.add_argument('--crash', action='store_true')
     parser.add_argument('--renderer', action='store_true')
     parser.add_argument('--perf', action='store_true')
-    parser.add_argument('--features', choices=('plain', 'inline', 'forced'))
+    parser.add_argument('--features', choices=('plain', 'params'))
     parser.add_argument('--check-policy', action='store_true')
     parser.add_argument('--stress-policy', type=int, default=0, metavar='N')
     parser.add_argument('--prediction', action='store_true')

@@ -48,7 +48,6 @@ namespace blink {
 class UseCounter;
 
 class PLATFORM_EXPORT BitmapImage final : public Image {
-  friend class BitmapImageTest;
   friend class CrossfadeGeneratedImage;
   friend class GeneratedImage;
   friend class GradientGeneratedImage;
@@ -76,15 +75,11 @@ class PLATFORM_EXPORT BitmapImage final : public Image {
   SizeAvailability DataChanged(bool all_data_received) override;
 
   bool IsAllDataReceived() const { return all_data_received_; }
-  bool HasColorProfile() const;
 
   void ResetAnimation() override;
   bool MaybeAnimated() override;
 
   void SetAnimationPolicy(mojom::blink::ImageAnimationPolicy) override;
-  mojom::blink::ImageAnimationPolicy AnimationPolicy() override {
-    return animation_policy_;
-  }
 
   scoped_refptr<Image> ImageForDefaultFrame() override;
 
@@ -94,14 +89,6 @@ class PLATFORM_EXPORT BitmapImage final : public Image {
   size_t FrameCount() override;
   PaintImage PaintImageForCurrentFrame() override;
   ImageOrientation Orientation() const override;
-
-  PaintImage PaintImageForTesting();
-  void AdvanceAnimationForTesting() override {
-    NOTREACHED() << "Supported only with svgs";
-  }
-  void SetDecoderForTesting(std::unique_ptr<DeferredImageDecoder> decoder) {
-    decoder_ = std::move(decoder);
-  }
 
   // Records the decoded image type in a UseCounter. |use_counter| may be a null
   // pointer.
@@ -174,8 +161,6 @@ class PLATFORM_EXPORT BitmapImage final : public Image {
   bool size_available_ : 1;     // Whether we can obtain the size of the first
                                 // image frame from ImageIO yet.
   bool have_frame_count_ : 1;
-
-  bool default_frame_has_alpha_ : 1;
 
   RepetitionCountStatus repetition_count_status_;
   int repetition_count_;  // How many total animation loops we should do.  This

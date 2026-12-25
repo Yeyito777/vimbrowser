@@ -100,7 +100,6 @@ class MODULES_EXPORT MediaStreamAudioProcessor
 
  private:
   class PlayoutListener;
-  friend class MediaStreamAudioProcessorTest;
 
   // WebRtcPlayoutDataSource::Sink implementation.
   void OnPlayoutData(media::AudioBus* audio_bus,

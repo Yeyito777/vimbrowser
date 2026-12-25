@@ -101,8 +101,6 @@ class CalculationValueHandleMap
     return map_.at(index).count;
   }
 
-  wtf_size_t GetMapSize() const { return map_.size(); }
-
   void DecrementCount(int index) {
     DCHECK(map_.Contains(index));
     auto iter = map_.find(index);
@@ -232,15 +230,6 @@ void Length::IncrementCalculatedCount() const {
 void Length::DecrementCalculatedCount() const {
   DCHECK(IsCalculated());
   CalcHandles().DecrementCount(CalculationHandle());
-}
-
-unsigned Length::GetCalculatedCountForTest() const {
-  DCHECK(IsCalculated());
-  return CalcHandles().GetCount(CalculationHandle());
-}
-
-wtf_size_t Length::GetCalcHandleMapSizeForTest() {
-  return CalcHandles().GetMapSize();
 }
 
 float Length::NonNanCalculatedValue(float max_value,

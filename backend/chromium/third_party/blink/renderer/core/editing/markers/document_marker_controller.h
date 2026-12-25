@@ -74,7 +74,6 @@ class CORE_EXPORT DocumentMarkerController final
   void MoveMarkers(const Text& src_node, int length, const Text& dst_node);
 
   void PrepareForDestruction();
-  void RemoveMarkersInRange(const EphemeralRange&, DocumentMarker::MarkerTypes);
   void RemoveMarkersOfTypes(DocumentMarker::MarkerTypes);
   void RemoveMarkersForNode(
       const Text&,
@@ -119,14 +118,6 @@ class CORE_EXPORT DocumentMarkerController final
       const Text&,
       unsigned start_offset,
       unsigned end_offset,
-      DocumentMarker::MarkerTypes);
-  // Wrappers for FirstMarker functions that return the DocumentMarkerGroup for
-  // the found DocumentMarker.
-  DocumentMarkerGroup* FirstMarkerGroupAroundPosition(
-      const PositionInFlatTree&,
-      DocumentMarker::MarkerTypes);
-  DocumentMarkerGroup* FirstMarkerGroupIntersectingEphemeralRange(
-      const EphemeralRange&,
       DocumentMarker::MarkerTypes);
   // If the given position is either at the boundary or inside a word, expands
   // the position to the surrounding word and then looks for all markers having
@@ -188,7 +179,6 @@ class CORE_EXPORT DocumentMarkerController final
       base::FunctionRef<DocumentMarker*(int, int)> create_marker_from_offsets,
       const TextIteratorBehavior& iterator_behavior = {});
   void AddMarkerToNode(const Text&, DocumentMarker*);
-  DocumentMarkerGroup* GetMarkerGroupForMarker(const DocumentMarker* marker);
 
   // We have a hash map per marker type, mapping from nodes to a list of markers
   // for that node.

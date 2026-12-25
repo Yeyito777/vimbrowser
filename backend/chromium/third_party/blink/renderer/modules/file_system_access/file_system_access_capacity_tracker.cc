@@ -41,35 +41,6 @@ FileSystemAccessCapacityTracker::FileSystemAccessCapacityTracker(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 }
 
-void FileSystemAccessCapacityTracker::RequestFileCapacityChange(
-    int64_t required_capacity,
-    base::OnceCallback<void(bool)> callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_GE(file_capacity_, 0);
-  DCHECK_GE(required_capacity, 0);
-
-  int64_t requested_capacity = GetNextCapacityRequestSize(required_capacity);
-  DCHECK_GE(requested_capacity, required_capacity);
-
-  // This static assertion checks that subtracting a non-negative int64_t value
-  // from another one will not overflow.
-  static_assert(0 - std::numeric_limits<int64_t>::max() >=
-                    std::numeric_limits<int64_t>::min(),
-                "The `capacity_delta` computation below may overflow");
-  // Since `requested_capacity` and `file_capacity_` are nonnegative, the
-  // arithmetic will not overflow.
-  int64_t capacity_delta = requested_capacity - file_capacity_;
-  if (capacity_delta <= 0) {
-    std::move(callback).Run(true);
-    return;
-  }
-  file_modification_host_->RequestCapacityChange(
-      capacity_delta,
-      blink::BindOnce(
-          &FileSystemAccessCapacityTracker::DidRequestCapacityChange,
-          WrapPersistent(this), required_capacity, std::move(callback)));
-}
-
 bool FileSystemAccessCapacityTracker::RequestFileCapacityChangeSync(
     int64_t required_capacity) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -114,21 +85,6 @@ void FileSystemAccessCapacityTracker::OnFileContentsModified(int64_t new_size) {
   file_size_ = new_size;
 
   file_modification_host_->OnContentsModified();
-}
-
-void FileSystemAccessCapacityTracker::DidRequestCapacityChange(
-    int64_t required_capacity,
-    base::OnceCallback<void(bool)> callback,
-    int64_t granted_capacity) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  bool capacity_change_successful =
-      base::CheckAdd(file_capacity_, granted_capacity)
-          .AssignIfValid(&file_capacity_);
-  DCHECK(capacity_change_successful)
-      << "Mojo call returned out-of-bounds capacity";
-  bool sufficient_capacity_granted = required_capacity <= file_capacity_;
-  std::move(callback).Run(sufficient_capacity_granted);
 }
 
 // static

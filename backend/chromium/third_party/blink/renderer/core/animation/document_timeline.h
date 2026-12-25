@@ -71,7 +71,6 @@ class CORE_EXPORT DocumentTimeline : public AnimationTimeline {
   void ScheduleNextService() override;
 
   bool IsActive() const override;
-  std::optional<base::TimeDelta> InitialStartTimeForAnimations() override;
   bool HasPendingUpdates() const { return !animations_needing_update_.empty(); }
 
   // The zero time of DocumentTimeline is computed by adding a separate
@@ -88,8 +87,6 @@ class CORE_EXPORT DocumentTimeline : public AnimationTimeline {
     return AnimationTimeDelta(CalculateZeroTime().since_origin());
   }
 
-  void PauseAnimationsForTesting(AnimationTimeDelta);
-
   void InvalidateKeyframeEffects(const TreeScope&,
                                  const StyleChangeReasonForTracing&);
 
@@ -97,7 +94,6 @@ class CORE_EXPORT DocumentTimeline : public AnimationTimeline {
   double PlaybackRate() const;
 
   void ResetForTesting();
-  void SetTimingForTesting(PlatformTiming* timing);
 
   cc::AnimationTimeline* EnsureCompositorTimeline() override;
 
@@ -147,8 +143,6 @@ class CORE_EXPORT DocumentTimeline : public AnimationTimeline {
     Member<DocumentTimeline> timeline_;
     HeapTaskRunnerTimer<DocumentTimelineTiming> timer_;
   };
-
-  friend class AnimationDocumentTimelineTest;
 };
 
 template <>

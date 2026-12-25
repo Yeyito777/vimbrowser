@@ -63,8 +63,6 @@ AcquireLineBreakIterator(StringView, const AtomicString& locale);
 
 PLATFORM_EXPORT TextBreakIterator* WordBreakIterator(const StringView&);
 PLATFORM_EXPORT TextBreakIterator* WordBreakIterator(base::span<const UChar>);
-PLATFORM_EXPORT std::unique_ptr<TextBreakIterator>
-CreateWordBreakIteratorForTest(const StringView&, const String& locale);
 PLATFORM_EXPORT TextBreakIterator* SentenceBreakIterator(
     base::span<const UChar>);
 
@@ -143,14 +141,6 @@ class PLATFORM_EXPORT LazyLineBreakIterator final {
   }
 
   const String& GetString() const { return string_; }
-
-  void ResetStringAndReleaseIterator(String string,
-                                     const LayoutLocale* locale) {
-    string_ = string;
-    start_offset_ = 0;
-    SetLocale(locale);
-    ReleaseIterator();
-  }
 
   // Set the start offset. Text before this offset is disregarded. Properly
   // setting the start offset improves the performance significantly, because

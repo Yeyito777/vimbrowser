@@ -33,10 +33,6 @@ class MODULES_EXPORT FederatedCredential final : public Credential {
                       const String& name,
                       const KURL& icon_url);
 
-  scoped_refptr<const SecurityOrigin> GetProviderAsOrigin() const {
-    return provider_origin_;
-  }
-
   // Credential:
   bool IsFederatedCredential() const override;
 

@@ -253,15 +253,8 @@ class CORE_EXPORT CanvasRenderingContext
   virtual void StyleDidChange(const ComputedStyle* old_style,
                               const ComputedStyle& new_style) {}
   virtual void LangAttributeChanged() {}
-  virtual String GetIdFromControl(const Element* element) { return String(); }
-  virtual void DisableAccelerationForCanvas2D() { NOTREACHED(); }
 
   virtual bool Is2DCanvasAccelerated() const { NOTREACHED(); }
-
-  virtual void setFontForTesting(const String&) { NOTREACHED(); }
-  virtual void fillTextForTesting(const String& text, double x, double y) {
-    NOTREACHED();
-  }
 
   // WebGL-specific interface
   virtual void MarkLayerComposited() { NOTREACHED(); }

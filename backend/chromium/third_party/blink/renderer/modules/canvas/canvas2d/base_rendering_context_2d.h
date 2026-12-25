@@ -208,17 +208,12 @@ class MODULES_EXPORT BaseRenderingContext2D : public CanvasRenderingContext,
   gfx::ColorSpace GetColorSpace() const final {
     return color_params_.GetGfxColorSpace();
   }
-  void DisableAccelerationForCanvas2D() final { DisableAcceleration(); }
   bool Is2DCanvasAccelerated() const final;
   void PageVisibilityChanged() override {}
   void RestoreCanvasMatrixClipStack(cc::PaintCanvas* c) const final;
   void Reset() override;
   scoped_refptr<StaticBitmapImage> PaintRenderingResultsToSnapshot(
       SourceDrawingBuffer source_buffer) final;
-
-  void SetRestoreFailedCallbackForTesting(base::RepeatingClosure callback) {
-    on_restore_failed_callback_for_testing_ = std::move(callback);
-  }
 
   bool IsResourceProviderValid();
 
@@ -297,7 +292,6 @@ class MODULES_EXPORT BaseRenderingContext2D : public CanvasRenderingContext,
   unsigned read_count_ = 0;
   Canvas2DColorParams color_params_;
   bool need_dispatch_context_restored_ = false;
-  base::RepeatingClosure on_restore_failed_callback_for_testing_;
 };
 
 }  // namespace blink

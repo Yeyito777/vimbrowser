@@ -129,7 +129,6 @@ void RTCSctpTransport::SetTransport(RTCDtlsTransport* transport) {
 // Implementation of SctpTransportProxy::Delegate
 void RTCSctpTransport::OnStartCompleted(webrtc::SctpTransportInformation info) {
   current_state_ = info;
-  start_completed_ = true;
 }
 
 void RTCSctpTransport::OnStateChange(webrtc::SctpTransportInformation info) {

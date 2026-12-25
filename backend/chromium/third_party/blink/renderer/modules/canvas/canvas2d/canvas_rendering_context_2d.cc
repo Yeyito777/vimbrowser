@@ -489,20 +489,6 @@ bool CanvasRenderingContext2D::CurrentFontResolvedAndUpToDate() const {
          fonts_resolved_using_current_style_.size() > 0;
 }
 
-void CanvasRenderingContext2D::setFontForTesting(const String& new_font) {
-  // Dependency inversion to allow BaseRenderingContext2D::setFont
-  // to be invoked from core unit tests.
-  setFont(new_font);
-}
-
-void CanvasRenderingContext2D::fillTextForTesting(const String& text,
-                                                  double x,
-                                                  double y) {
-  // Dependency inversion to allow BaseRenderingContext2D::fillText
-  // to be invoked from core unit tests.
-  fillText(text, x, y);
-}
-
 bool CanvasRenderingContext2D::ResolveFont(const String& new_font) {
   HTMLCanvasElement* const element = canvas();
   Document& document = element->GetDocument();
@@ -1128,14 +1114,6 @@ void CanvasRenderingContext2D::RecreateResourceProvider() {
   }
 
   CHECK(resource_provider_->IsValid());
-}
-
-void CanvasRenderingContext2D::SetCanvas2DResourceProviderForTesting(
-    std::unique_ptr<CanvasResourceProvider> provider,
-    const gfx::Size& size) {
-  canvas()->DiscardResources();
-  canvas()->SetSize(size);
-  ReplaceResourceProvider(std::move(provider));
 }
 
 }  // namespace blink

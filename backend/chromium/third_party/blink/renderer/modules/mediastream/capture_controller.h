@@ -78,8 +78,6 @@ class MODULES_EXPORT CaptureController final
   void SourceChangedCaptureHandle() override {}
   void SourceChangedZoomLevel(int) override;
 
-  void SetMediaStreamDispatcherHostForTesting(
-      mojo::PendingRemote<mojom::blink::MediaStreamDispatcherHost>);
   void Trace(Visitor* visitor) const override;
 
  private:

@@ -364,43 +364,6 @@ FocusgroupData ParseFocusgroup(const Element* element,
   return data;
 }
 
-String FocusgroupDataToStringForTesting(const FocusgroupData& data) {
-  StringBuilder builder;
-  // Handle "no behavior" first.
-  if (data.behavior == FocusgroupBehavior::kNoBehavior) {
-    builder.Append("No behavior");
-    return builder.ToString();
-  }
-
-  for (const auto& behavior_mapping : kBehaviorMap) {
-    if (data.behavior == behavior_mapping.behavior) {
-      builder.Append(behavior_mapping.token);
-      break;
-    }
-  }
-
-  builder.Append(':');
-  builder.Append(FocusgroupFlagsToStringForTesting(data.flags));
-  return builder.ToString();
-}
-
-String FocusgroupFlagsToStringForTesting(FocusgroupFlags flags) {
-  StringBuilder builder;
-  builder.Append('(');
-  for (const auto& modifier_mapping : kModifierMap) {
-    if (flags & modifier_mapping.flag) {
-      // Append '|' if this is not the first flag. (account for the opening
-      // paren).
-      if (builder.length() > 1) {
-        builder.Append('|');
-      }
-      builder.Append(modifier_mapping.token);
-    }
-  }
-  builder.Append(')');
-  return builder.ToString();
-}
-
 bool IsActualFocusgroup(const FocusgroupData& data) {
   // OptOut is a mutually exclusive state used to explicitly disable focusgroup
   // behavior for a subtree. The parser guarantees that if kOptOut is set no

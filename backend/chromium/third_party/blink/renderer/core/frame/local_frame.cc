@@ -184,7 +184,6 @@
 #include "third_party/blink/renderer/core/page/focus_controller.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/page/page_animator.h"
-#include "third_party/blink/renderer/core/page/plugin_script_forbidden_scope.h"
 #include "third_party/blink/renderer/core/page/pointer_lock_controller.h"
 #include "third_party/blink/renderer/core/page/scrolling/scrolling_coordinator.h"
 #include "third_party/blink/renderer/core/paint/object_painter.h"
@@ -645,7 +644,6 @@ bool LocalFrame::DetachImpl(FrameDetachType type) {
     provisional_owner->SetProvisionalFrame(nullptr);
   }
 
-  PluginScriptForbiddenScope forbid_plugin_destructor_scripting;
   // In a kSwap detach, if we have a navigation going, its moved to the frame
   // being swapped in, so we don't need to notify the client about the
   // navigation stopping here. That will be up to the provisional frame being
@@ -778,12 +776,6 @@ LocalFrame::GetBackgroundColorPaintImageGenerator() {
         BackgroundColorPaintImageGenerator::Create(local_root);
   }
   return local_root.background_color_paint_image_generator_.Get();
-}
-
-void LocalFrame::SetBackgroundColorPaintImageGeneratorForTesting(
-    BackgroundColorPaintImageGenerator* generator_for_testing) {
-  LocalFrame& local_root = LocalFrameRoot();
-  local_root.background_color_paint_image_generator_ = generator_for_testing;
 }
 
 LCPCriticalPathPredictor* LocalFrame::GetLCPP() {
@@ -1515,17 +1507,6 @@ Document* LocalFrame::DocumentAtPoint(
   return result.InnerNode() ? &result.InnerNode()->GetDocument() : nullptr;
 }
 
-String LocalFrame::GetLayerTreeAsTextForTesting(unsigned flags) const {
-  if (!ContentLayoutObject())
-    return String();
-
-  std::unique_ptr<JSONObject> layers;
-  if (!(flags & kOutputAsLayerTree)) {
-    layers = View()->CompositedLayersAsJSON(static_cast<LayerTreeFlags>(flags));
-  }
-  return layers ? layers->ToPrettyJSONString() : String();
-}
-
 bool LocalFrame::ShouldThrottleRendering() const {
   return View() && View()->ShouldThrottleRendering();
 }
@@ -1926,12 +1907,6 @@ WebContentSettingsClient* LocalFrame::GetContentSettingsClient() {
 const mojom::RendererContentSettingsPtr& LocalFrame::GetContentSettings()
     const {
   return Loader().GetDocumentLoader()->GetContentSettings();
-}
-
-void LocalFrame::SetAdTrackerForTesting(AdTracker* ad_tracker) {
-  if (ad_tracker_)
-    ad_tracker_->Shutdown();
-  ad_tracker_ = ad_tracker;
 }
 
 DEFINE_WEAK_IDENTIFIER_MAP(LocalFrame)
@@ -2421,15 +2396,6 @@ void LocalFrame::SetContextPaused(bool is_paused) {
   GetFrameScheduler()->SetPaused(is_paused);
 }
 
-LocalFrame* LocalFrame::GetPreviousLocalFrameForLocalSwap() {
-  CHECK(IsProvisional());
-  if (auto* previous_main_frame =
-          GetPage()->GetPreviousMainFrameForLocalSwap()) {
-    return previous_main_frame;
-  }
-  return DynamicTo<LocalFrame>(GetProvisionalOwnerFrame());
-}
-
 bool LocalFrame::SwapIn() {
   TRACE_EVENT0("navigation", "LocalFrame::SwapIn");
   DCHECK(IsProvisional());
@@ -2809,11 +2775,6 @@ WebPrescientNetworking* LocalFrame::PrescientNetworking() {
         web_local_frame->Client()->CreatePrescientNetworking();
   }
   return prescient_networking_.get();
-}
-
-void LocalFrame::SetPrescientNetworkingForTesting(
-    std::unique_ptr<WebPrescientNetworking> prescient_networking) {
-  prescient_networking_ = std::move(prescient_networking);
 }
 
 mojom::blink::LocalFrameHost& LocalFrame::GetLocalFrameHostRemote() const {

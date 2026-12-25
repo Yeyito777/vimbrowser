@@ -159,10 +159,6 @@ class CORE_EXPORT RubyBlockPositionCalculator {
     void MoveInBlockDirection(LayoutUnit offset);
     void AddLinesTo(LogicalLineContainer& line_container) const;
 
-    const HeapVector<Member<LogicalRubyColumn>>& ColumnListForTesting() const {
-      return column_list_;
-    }
-
    private:
     RubyLevel level_;
 
@@ -210,10 +206,6 @@ class CORE_EXPORT RubyBlockPositionCalculator {
   // Returns a metrics including all annotation lines. This must be called
   // after PlaceLines().
   FontHeight AnnotationMetrics() const;
-
-  const HeapVector<Member<RubyLine>, 2>& RubyLineListForTesting() const {
-    return ruby_lines_;
-  }
 
  private:
   // Returns the maximum metrics of the ruby annotations from the |column_list|.

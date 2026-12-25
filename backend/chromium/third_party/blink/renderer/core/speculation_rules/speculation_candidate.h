@@ -56,13 +56,6 @@ class CORE_EXPORT SpeculationCandidate
   HTMLAnchorElementBase* anchor() const { return anchor_.Get(); }
   const Vector<String>& tags() const { return tags_; }
 
-  // Returns true if the two candidates are similar from the author's
-  // perspective. This means that the two candidates are for the same URL and
-  // have the same action, and the other properties are similar enough that
-  // the author would consider them to be the same candidate, except for tags.
-  bool IsSimilarFromAuthorPerspectiveExceptForTags(
-      const SpeculationCandidate& other) const;
-
  private:
   const KURL url_;
   const mojom::blink::SpeculationAction action_;

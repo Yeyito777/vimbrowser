@@ -169,11 +169,6 @@ OriginTrialContext::OriginTrialContext(ExecutionContext* context)
     : trial_token_validator_(std::make_unique<TrialTokenValidator>()),
       context_(context) {}
 
-void OriginTrialContext::SetTrialTokenValidatorForTesting(
-    std::unique_ptr<TrialTokenValidator> validator) {
-  trial_token_validator_ = std::move(validator);
-}
-
 // static
 std::unique_ptr<Vector<String>> OriginTrialContext::ParseHeaderValue(
     const String& header_value) {
@@ -456,11 +451,6 @@ base::Time OriginTrialContext::GetFeatureExpiry(
     return base::Time();
 
   return it->value;
-}
-
-bool OriginTrialContext::IsNavigationFeatureActivated(
-    mojom::blink::OriginTrialFeature feature) const {
-  return navigation_activated_features_.Contains(feature);
 }
 
 void OriginTrialContext::AddForceEnabledTrials(

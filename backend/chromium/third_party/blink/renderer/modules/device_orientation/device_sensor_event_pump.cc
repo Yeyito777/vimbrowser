@@ -43,19 +43,6 @@ void DeviceSensorEventPump::HandleSensorProviderError() {
   sensor_provider_.reset();
 }
 
-void DeviceSensorEventPump::SetSensorProviderForTesting(
-    mojo::PendingRemote<mojom::blink::WebSensorProvider> sensor_provider) {
-  sensor_provider_.Bind(std::move(sensor_provider), task_runner_);
-  sensor_provider_.set_disconnect_handler(
-      BindOnce(&DeviceSensorEventPump::HandleSensorProviderError,
-               WrapWeakPersistent(this)));
-}
-
-DeviceSensorEventPump::PumpState
-DeviceSensorEventPump::GetPumpStateForTesting() {
-  return state_;
-}
-
 void DeviceSensorEventPump::Trace(Visitor* visitor) const {
   visitor->Trace(sensor_provider_);
   visitor->Trace(timer_);

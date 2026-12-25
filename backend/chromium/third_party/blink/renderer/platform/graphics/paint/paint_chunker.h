@@ -61,7 +61,6 @@ class PLATFORM_EXPORT PaintChunker final {
     will_force_new_chunk_ = true;
     next_chunk_id_ = std::nullopt;
   }
-  bool WillForceNewChunkForTesting() const { return will_force_new_chunk_; }
 
   void AppendByMoving(PaintChunk&&);
 

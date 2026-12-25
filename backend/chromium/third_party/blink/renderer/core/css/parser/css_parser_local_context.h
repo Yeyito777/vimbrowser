@@ -32,11 +32,6 @@ class CORE_EXPORT CSSParserLocalContext {
     return CSSParserLocalContext();
   }
 
-  // Should only be used for testing.
-  static CSSParserLocalContext CreateWithoutPropertyForTest() {
-    return CSSParserLocalContext();
-  }
-
   // For at-rules and their descriptors.
   static CSSParserLocalContext CreateWithoutPropertyForAtRules() {
     return CSSParserLocalContext();

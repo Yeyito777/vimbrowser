@@ -34,7 +34,6 @@ class CORE_EXPORT BrowserControls final
   float UnreportedSizeAdjustment();
   // The amount that browser controls are currently shown.
   float ContentOffset();
-  float BottomContentOffset();
 
   float TopHeight() const { return params_.top_controls_height; }
   float TopMinHeight() const { return params_.top_controls_min_height; }
@@ -62,7 +61,6 @@ class CORE_EXPORT BrowserControls final
 
  private:
   void DidUpdateBrowserControls(bool update_safe_area_inset);
-  void ResetBaseline();
   float TopMinShownRatio();
   float BottomMinShownRatio();
 
@@ -81,13 +79,6 @@ class CORE_EXPORT BrowserControls final
   // during the commit.
   float top_shown_ratio_;
   float bottom_shown_ratio_;
-
-  // Content offset when last re-baseline occurred.
-  float baseline_top_content_offset_;
-  float baseline_bottom_content_offset_;
-
-  // Accumulated scroll delta since last re-baseline.
-  float accumulated_scroll_delta_;
 
   // Constraints on the browser controls state
   cc::BrowserControlsState permitted_state_;

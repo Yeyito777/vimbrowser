@@ -450,14 +450,6 @@ gfx::PointF EventHandler::LastKnownMouseScreenPosition() const {
   return mouse_event_manager_->LastKnownMouseScreenPosition();
 }
 
-gfx::Point EventHandler::DragDataTransferLocationForTesting() {
-  if (mouse_event_manager_->GetDragState().drag_data_transfer_)
-    return mouse_event_manager_->GetDragState()
-        .drag_data_transfer_->DragLocation();
-
-  return gfx::Point();
-}
-
 static bool IsSubmitImage(const Node* node) {
   auto* html_input_element = DynamicTo<HTMLInputElement>(node);
   return html_input_element &&
@@ -1242,10 +1234,6 @@ static LocalFrame* LocalFrameFromTargetNode(Node* target) {
   }
 
   return nullptr;
-}
-
-LocalFrame* EventHandler::LocalFrameFromTargetNodeForTesting(Node* target) {
-  return LocalFrameFromTargetNode(target);
 }
 
 WebInputEventResult EventHandler::UpdateDragAndDrop(
@@ -2247,10 +2235,6 @@ void EventHandler::ScheduleCursorUpdate() {
     cursor_update_timer_.StartOneShot(kCursorUpdateInterval, FROM_HERE);
 }
 
-bool EventHandler::CursorUpdatePending() {
-  return cursor_update_timer_.IsActive();
-}
-
 void EventHandler::SetResizingFrameSet(HTMLFrameSetElement* frame_set) {
   CaptureMouseEventsToWidget(true);
   frame_set_being_resized_ = frame_set;
@@ -2528,14 +2512,6 @@ void EventHandler::ReleaseMouseCaptureFromCurrentFrame() {
     subframe->GetEventHandler().ReleaseMouseCaptureFromCurrentFrame();
   pointer_event_manager_->ReleaseMousePointerCapture();
   capturing_subframe_element_ = nullptr;
-}
-
-void EventHandler::ResetLastMousePositionForWebTest() {
-  // When starting a new web test, forget the mouse position, which may have
-  // been affected by the previous test.
-  // TODO(crbug.com/40946696): This code is temporary and can be removed once
-  // we replace the RenderFrameHost; see TODO in WebFrameTestProxy::Reset.
-  mouse_event_manager_->SetLastMousePositionAsUnknown();
 }
 
 }  // namespace blink

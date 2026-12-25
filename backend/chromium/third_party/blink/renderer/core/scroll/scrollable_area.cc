@@ -157,11 +157,6 @@ MacScrollbarAnimator* ScrollableArea::GetMacScrollbarAnimator() const {
   return mac_scrollbar_animator_.Get();
 }
 
-void ScrollableArea::SetMacScrollbarAnimatorForTesting(
-    MacScrollbarAnimator* animator_for_testing) {
-  mac_scrollbar_animator_ = animator_for_testing;
-}
-
 bool ScrollableArea::FadeInScrollbarIfExists(bool horizontal, bool vertical) {
   if (GetMacScrollbarAnimator()) {
     return GetMacScrollbarAnimator()->FadeInScrollbarIfExists(horizontal,
@@ -196,13 +191,6 @@ ProgrammaticScrollAnimator& ScrollableArea::GetProgrammaticScrollAnimator()
   return *programmatic_scroll_animator_;
 }
 
-ScrollbarOrientation ScrollableArea::ScrollbarOrientationFromDirection(
-    ScrollDirectionPhysical direction) const {
-  return (direction == kScrollUp || direction == kScrollDown)
-             ? kVerticalScrollbar
-             : kHorizontalScrollbar;
-}
-
 float ScrollableArea::ScrollStep(ui::ScrollGranularity granularity,
                                  ScrollbarOrientation orientation) const {
   switch (granularity) {
@@ -214,7 +202,7 @@ float ScrollableArea::ScrollStep(ui::ScrollGranularity granularity,
       return DocumentStep(orientation);
     case ui::ScrollGranularity::kScrollByPixel:
     case ui::ScrollGranularity::kScrollByPrecisePixel:
-      return PixelStep(orientation);
+      return 1;
     default:
       NOTREACHED();
   }
@@ -624,8 +612,6 @@ void ScrollableArea::ScrollOffsetChanged(const ScrollOffset& offset,
   }
 
   if (offset_changed && GetLayoutBox() && GetLayoutBox()->GetFrameView()) {
-    GetLayoutBox()->GetFrameView()->GetLayoutShiftTracker().NotifyScroll(
-        scroll_type, delta);
     // FrameSelection caches visual selection information which needs to be
     // invalidated after scrolling.
     GetLayoutBox()->GetFrameView()->GetFrame().Selection().MarkCacheDirty();
@@ -802,14 +788,6 @@ void ScrollableArea::SetScrollControlsNeedFullPaintInvalidation() {
   SetScrollCornerNeedsPaintInvalidation();
 }
 
-bool ScrollableArea::HasLayerForHorizontalScrollbar() const {
-  return LayerForHorizontalScrollbar();
-}
-
-bool ScrollableArea::HasLayerForVerticalScrollbar() const {
-  return LayerForVerticalScrollbar();
-}
-
 bool ScrollableArea::HasLayerForScrollCorner() const {
   return LayerForScrollCorner();
 }
@@ -855,15 +833,6 @@ void ScrollableArea::CancelProgrammaticScrollAnimation() {
 
 bool ScrollableArea::ScrollbarsHiddenIfOverlay() const {
   return HasOverlayScrollbars() && scrollbars_hidden_if_overlay_;
-}
-
-void ScrollableArea::SetScrollbarsHiddenForTesting(bool hidden) {
-  // If scrollable area has been disposed, we can not get the page scrollbar
-  // theme setting. Should early return here.
-  if (HasBeenDisposed())
-    return;
-
-  SetScrollbarsHiddenIfOverlayInternal(hidden);
 }
 
 void ScrollableArea::SetScrollbarsHiddenFromExternalAnimator(bool hidden) {
@@ -1020,10 +989,6 @@ int ScrollableArea::DocumentStep(ScrollbarOrientation orientation) const {
   return ScrollSize(orientation);
 }
 
-float ScrollableArea::PixelStep(ScrollbarOrientation) const {
-  return 1;
-}
-
 int ScrollableArea::VerticalScrollbarWidth(
     OverlayScrollbarClipBehavior behavior) const {
   DCHECK_EQ(behavior, kIgnoreOverlayScrollbarSize);
@@ -1128,22 +1093,6 @@ void ScrollableArea::OnScrollFinished(bool enqueue_scrollend) {
       ->LocalFrameRoot()
       .GetEventHandler()
       .MarkHoverStateDirty();
-}
-
-void ScrollableArea::SnapAfterScrollbarScrolling(
-    ScrollbarOrientation orientation,
-    cc::ScrollSourceType source_type) {
-  SnapAtCurrentPosition(orientation == kHorizontalScrollbar,
-                        orientation == kVerticalScrollbar, source_type);
-}
-
-bool ScrollableArea::SnapAtCurrentPosition(bool scrolled_x,
-                                           bool scrolled_y,
-                                           cc::ScrollSourceType source_type) {
-  DCHECK(IsRootFrameViewport() || !GetLayoutBox()->IsGlobalRootScroller());
-  gfx::PointF current_position = ScrollPosition();
-  return SnapForEndPosition(current_position, scrolled_x, scrolled_y,
-                            source_type);
 }
 
 bool ScrollableArea::SnapForEndPosition(const gfx::PointF& end_position,

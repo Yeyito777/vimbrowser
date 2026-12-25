@@ -93,10 +93,6 @@ class CORE_EXPORT HTMLImageElement
                                        /*update_from_microtask*/ true);
   }
 
-  void LoadDeferredImageBlockingLoad() {
-    GetImageLoader().LoadDeferredImage(/*force_blocking*/ true);
-  }
-
   void SetImageForTest(ImageResourceContent* content) {
     GetImageLoader().SetImageForTest(content);
   }
@@ -143,21 +139,8 @@ class CORE_EXPORT HTMLImageElement
   std::optional<float> GetResourceWidth() const;
   float SourceSize(Element&);
 
-  void ForceReload() const;
-
   FormAssociated* ToFormAssociatedOrNull() override { return this; }
   void AssociateWith(HTMLFormElement*) override;
-
-  bool ElementCreatedByParser() const { return element_created_by_parser_; }
-
-  // Updates if any optimized image policy is violated. When any policy is
-  // violated, the image should be rendered as a placeholder image.
-  void SetImagePolicyViolated() {
-    is_legacy_format_or_unoptimized_image_ = true;
-  }
-  bool IsImagePolicyViolated() {
-    return is_legacy_format_or_unoptimized_image_;
-  }
 
   // Keeps track whether this image is an LCP element.
   // If the element is reused for loading another image, this flag might be
@@ -238,7 +221,6 @@ class CORE_EXPORT HTMLImageElement
   PhysicalSize DensityCorrectedIntrinsicDimensions() const;
   HTMLImageLoader& GetImageLoader() const override { return *image_loader_; }
   void NotifyViewportChanged();
-  void CreateMediaQueryListIfDoesNotExist();
 
   Member<HTMLImageLoader> image_loader_;
   Member<ViewportChangeListener> listener_;
@@ -248,13 +230,7 @@ class CORE_EXPORT HTMLImageElement
   Member<HTMLSourceElement> source_;
   LayoutDisposition layout_disposition_;
   bool form_was_set_by_parser_ : 1;
-  bool element_created_by_parser_ : 1;
   bool is_fallback_image_ : 1;
-  // This flag indicates if the image violates one or more optimized image
-  // policies. When any policy is violated, the image should be rendered as a
-  // placeholder image.
-  bool is_legacy_format_or_unoptimized_image_ : 1;
-  bool is_ad_related_ : 1;
   bool is_lcp_element_ : 1;
   bool is_auto_sized_ : 1;
 };

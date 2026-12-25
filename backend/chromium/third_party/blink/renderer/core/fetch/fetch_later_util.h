@@ -20,7 +20,6 @@ namespace blink {
 class FetchRequestData;
 class Frame;
 class FrameOwner;
-class CalculateRequestSizeTestBase;
 class CountDescendantsWithReservedMinimalQuotaTest;
 
 // The ResourceType of FetchLater requests.
@@ -106,7 +105,6 @@ class CORE_EXPORT FetchLaterUtil {
   static uint64_t CalculateRequestSize(const FetchRequestData& request);
 
  private:
-  friend class CalculateRequestSizeTestBase;
   friend class CountDescendantsWithReservedMinimalQuotaTest;
   FRIEND_TEST_ALL_PREFIXES(AreSameOriginTest,
                            MultipleDifferentOriginSiblingFrames);

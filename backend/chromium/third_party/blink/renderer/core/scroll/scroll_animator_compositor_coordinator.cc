@@ -321,30 +321,4 @@ void ScrollAnimatorCompositorCoordinator::
   GetScrollableArea()->RegisterForAnimation();
 }
 
-String ScrollAnimatorCompositorCoordinator::RunStateAsText() const {
-  switch (run_state_) {
-    case RunState::kIdle:
-      return String("Idle");
-    case RunState::kWaitingToSendToCompositor:
-      return String("WaitingToSendToCompositor");
-    case RunState::kRunningOnCompositor:
-      return String("RunningOnCompositor");
-    case RunState::kRunningOnMainThread:
-      return String("RunningOnMainThread");
-    case RunState::kRunningOnCompositorButNeedsUpdate:
-      return String("RunningOnCompositorButNeedsUpdate");
-    case RunState::kWaitingToCancelOnCompositor:
-      return String("WaitingToCancelOnCompositor");
-    case RunState::kPostAnimationCleanup:
-      return String("PostAnimationCleanup");
-    case RunState::kRunningOnCompositorButNeedsTakeover:
-      return String("RunningOnCompositorButNeedsTakeover");
-    case RunState::kWaitingToCancelOnCompositorButNewScroll:
-      return String("WaitingToCancelOnCompositorButNewScroll");
-    case RunState::kRunningOnCompositorButNeedsAdjustment:
-      return String("RunningOnCompositorButNeedsAdjustment");
-  }
-  NOTREACHED();
-}
-
 }  // namespace blink

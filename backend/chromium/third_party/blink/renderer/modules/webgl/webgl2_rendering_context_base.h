@@ -933,7 +933,6 @@ class WebGL2RenderingContextBase : public WebGLRenderingContextBase {
   void Trace(Visitor*) const override;
 
  protected:
-  friend class V8WebGL2RenderingContext;
   friend class WebGLSync;
 
   WebGL2RenderingContextBase(
@@ -971,8 +970,6 @@ class WebGL2RenderingContextBase : public WebGLRenderingContextBase {
 
   void SamplerParameter(WebGLSampler*, GLenum, GLfloat, GLint, bool);
 
-  bool IsBufferBoundToTransformFeedback(WebGLBuffer*);
-  bool IsBufferBoundToNonTransformFeedback(WebGLBuffer*);
   virtual bool ValidateBufferTargetCompatibility(const char*,
                                                  GLenum,
                                                  WebGLBuffer*);
@@ -991,8 +988,6 @@ class WebGL2RenderingContextBase : public WebGLRenderingContextBase {
   bool CheckAndTranslateAttachments(const char* function_name,
                                     GLenum,
                                     Vector<GLenum>&);
-
-  gfx::Rect GetTextureSourceSubRectangle(GLsizei width, GLsizei height);
 
   /* WebGLRenderingContextBase overrides */
   unsigned GetMaxWebGLLocationLength() const override { return 1024; }
@@ -1021,13 +1016,8 @@ class WebGL2RenderingContextBase : public WebGLRenderingContextBase {
   // Helper function to check texture 3D target and texture bound to the target.
   // Generates GL errors and returns 0 if target is invalid or texture bound is
   // null.  Otherwise, returns the texture bound to the target.
-  // If |validate_opaque_textures| is true, the helper will also generate a GL
-  // error when the texture bound to the target is opaque.
-  // See https://www.w3.org/TR/webxrlayers-1/#opaque-texture for details about
-  // opaque textures.
   WebGLTexture* ValidateTexture3DBinding(const char* function_name,
-                                         GLenum target,
-                                         bool validate_opaque_textures = false);
+                                         GLenum target);
 
   WebGLBuffer* ValidateBufferDataTarget(const char* function_name,
                                         GLenum target) override;
@@ -1043,10 +1033,6 @@ class WebGL2RenderingContextBase : public WebGLRenderingContextBase {
                                        WebGLBuffer**,
                                        void** out_destination_data_ptr,
                                        int64_t* out_destination_byte_length);
-  const char* ValidateGetBufferSubDataBounds(const char* function_name,
-                                             WebGLBuffer*,
-                                             GLintptr source_byte_offset,
-                                             int64_t destination_byte_length);
 
   void RemoveBoundBuffer(WebGLBuffer*) override;
 

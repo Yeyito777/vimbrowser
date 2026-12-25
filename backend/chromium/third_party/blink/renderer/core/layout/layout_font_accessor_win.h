@@ -17,8 +17,6 @@ struct FontFamilyNames {
   HashSet<String> font_names;
 };
 
-void GetFontsUsedByFrame(const LocalFrame& frame, FontFamilyNames& result);
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_CORE_LAYOUT_LAYOUT_FONT_ACCESSOR_WIN_H_

@@ -276,38 +276,6 @@ bool DisplayLockUtilities::NeedsActivationForFindInPage(
   return false;
 }
 
-const HeapVector<Member<Element>>
-DisplayLockUtilities::ActivatableLockedInclusiveAncestors(
-    const Node& node,
-    DisplayLockActivationReason reason) {
-  HeapVector<Member<Element>> elements_to_activate;
-  if (node.GetDocument()
-          .GetDisplayLockDocumentState()
-          .LockedDisplayLockCount() ==
-      node.GetDocument()
-          .GetDisplayLockDocumentState()
-          .DisplayLockBlockingAllActivationCount())
-    return elements_to_activate;
-
-  for (Node& ancestor : AncestorTraversal(&node, true)) {
-    auto* ancestor_element = DynamicTo<Element>(ancestor);
-    if (!ancestor_element)
-      continue;
-    if (auto* context = ancestor_element->GetDisplayLockContext()) {
-      if (!context->IsLocked())
-        continue;
-      if (!context->IsActivatable(reason)) {
-        // If we find a non-activatable locked ancestor, then we shouldn't
-        // activate anything.
-        elements_to_activate.clear();
-        return elements_to_activate;
-      }
-      elements_to_activate.push_back(ancestor_element);
-    }
-  }
-  return elements_to_activate;
-}
-
 VectorOf<Element> DisplayLockUtilities::InclusiveAncestorsOfRange(
     const Range& range) {
   VectorOf<Element> elements;
@@ -837,20 +805,6 @@ bool DisplayLockUtilities::AssertStyleAllowed(const Node& node) {
   return !LockedAncestorPreventingStyle(node);
 }
 #endif
-
-bool DisplayLockUtilities::PrePaintBlockedInParentFrame(LayoutView* view) {
-  auto* owner = view->GetFrameView()->GetFrame().OwnerLayoutObject();
-  if (!owner)
-    return false;
-
-  auto* element = NearestLockedInclusiveAncestor(*owner);
-  while (element) {
-    if (!element->GetDisplayLockContext()->ShouldPrePaintChildren())
-      return true;
-    element = NearestLockedExclusiveAncestor(*element);
-  }
-  return false;
-}
 
 bool DisplayLockUtilities::IsAutoWithoutLayout(const LayoutObject& object) {
   auto* context = object.GetDisplayLockContext();

@@ -315,11 +315,8 @@ class MODULES_EXPORT RTCPeerConnection final
 
   using RtcPeerConnectionHandlerFactoryCallback =
       base::RepeatingCallback<std::unique_ptr<RTCPeerConnectionHandler>()>;
-  static void SetRtcPeerConnectionHandlerFactoryForTesting(
-      RtcPeerConnectionHandlerFactoryCallback);
 
  private:
-  friend class InternalsRTCPeerConnection;
   FRIEND_TEST_ALL_PREFIXES(RTCPeerConnectionTest, GetAudioTrack);
   FRIEND_TEST_ALL_PREFIXES(RTCPeerConnectionTest, GetVideoTrack);
   FRIEND_TEST_ALL_PREFIXES(RTCPeerConnectionTest, GetAudioAndVideoTrack);

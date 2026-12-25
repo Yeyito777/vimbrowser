@@ -615,15 +615,6 @@ inline bool String::ContainsOnlyLatin1OrEmpty() const {
   return std::ranges::all_of(Span16(), [](UChar ch) { return ch < 0x0100; });
 }
 
-#ifdef __OBJC__
-// This is for situations in WebKit where the long standing behavior has been
-// "nil if empty", so we try to maintain longstanding behavior for the sake of
-// entrenched clients
-inline NSString* NsStringNilIfEmpty(const String& str) {
-  return str.empty() ? nil : (NSString*)str;
-}
-#endif
-
 // Compare strings using code units, matching Javascript string ordering.  See
 // https://infra.spec.whatwg.org/#code-unit-less-than.
 WTF_EXPORT int CodeUnitCompare(const String&, const String&);

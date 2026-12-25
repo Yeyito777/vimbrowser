@@ -71,7 +71,6 @@ class MODULES_EXPORT RTCSctpTransport final
   webrtc::scoped_refptr<webrtc::SctpTransportInterface> native_transport_;
   std::unique_ptr<SctpTransportProxy> proxy_;
   Member<RTCDtlsTransport> dtls_transport_;
-  bool start_completed_ = false;
   bool closed_from_owner_ = false;
 };
 

@@ -37,7 +37,6 @@
 #include "ui/base/ime/text_input_mode.h"
 #include "ui/base/ime/text_input_type.h"
 #include "ui/base/mojom/menu_source_type.mojom-blink-forward.h"
-#include "ui/gfx/ca_layer_result.h"
 
 namespace cc {
 class AnimationHost;
@@ -126,12 +125,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
       uint32_t frame_token,
       base::OnceCallback<void(const viz::FrameTimingDetails&)> callback);
 
-#if BUILDFLAG(IS_APPLE)
-  void AddCoreAnimationErrorCodeCallback(
-      uint32_t frame_token,
-      base::OnceCallback<void(gfx::CALayerResult)> callback);
-#endif
-
   // mojom::blink::RenderInputRouterClient overrides;
   void GetWidgetInputHandler(
       mojo::PendingReceiver<mojom::blink::WidgetInputHandler> request,
@@ -193,7 +186,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   void EndUpdateLayers() override;
   void UpdateVisualState() override;
   void WillBeginMainFrame() override;
-  void ScheduleAnimationForWebTests() override;
   std::unique_ptr<cc::RenderFrameMetadataObserver> CreateRenderFrameObserver()
       override;
 
@@ -359,11 +351,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   // Similar to UpdateSurfaceAndScreenInfo but the surface allocation
   // and compositor viewport rect remains the same.
   void UpdateScreenInfo(const display::ScreenInfos& new_screen_infos);
-  // Similar to UpdateSurfaceAndScreenInfo but the surface allocation
-  // remains the same.
-  void UpdateCompositorViewportAndScreenInfo(
-      const gfx::Rect& compositor_viewport_pixel_rect,
-      const display::ScreenInfos& new_screen_infos);
   // Similar to UpdateSurfaceAndScreenInfo but the surface allocation and screen
   // info remains the same.
   void UpdateCompositorViewportRect(
@@ -501,9 +488,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   // These are stored physical pixels and are relative to the root frame.
   gfx::Rect frame_control_bounds_;
   gfx::Rect frame_selection_bounds_;
-
-  // Stores the current text input flags of |webwidget_|.
-  int text_input_flags_ = 0;
 
   // Indicates whether currently focused input field has next/previous focusable
   // form input field.

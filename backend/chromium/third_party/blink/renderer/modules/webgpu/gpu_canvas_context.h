@@ -119,9 +119,7 @@ class GPUCanvasContext : public ScriptWrappable,
  private:
   CanvasNon2DResourceProviderSharedImage* GetOrCreateCanvasResourceProvider();
   scoped_refptr<WebGPUMailboxTexture> GetFrontBufferMailboxTexture();
-  void DetachSwapBuffers();
   void ReplaceDrawingBuffer(bool destroy_swap_buffers);
-  void InitializeAlphaModePipeline(wgpu::TextureFormat format);
 
   void FinalizeFrame(FlushReason) override;
 

@@ -70,8 +70,6 @@ class CORE_EXPORT PaintWorkletStylePropertyMap
 
   void Trace(Visitor*) const override;
 
-  const CrossThreadData& StyleMapDataForTest() const { return data_; }
-
   CrossThreadData& StyleMapData() { return data_; }
 
  private:

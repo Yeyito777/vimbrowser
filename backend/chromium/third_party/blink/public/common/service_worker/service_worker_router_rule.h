@@ -153,31 +153,6 @@ class BLINK_COMMON_EXPORT ServiceWorkerRouterCondition {
 
   bool operator==(const ServiceWorkerRouterCondition& other) const;
 
-  static ServiceWorkerRouterCondition WithUrlPattern(
-      const SafeUrlPattern& url_pattern) {
-    return {url_pattern, std::nullopt, std::nullopt, std::nullopt,
-            std::nullopt};
-  }
-  static ServiceWorkerRouterCondition WithRequest(
-      const ServiceWorkerRouterRequestCondition& request) {
-    return {std::nullopt, request, std::nullopt, std::nullopt, std::nullopt};
-  }
-  static ServiceWorkerRouterCondition WithRunningStatus(
-      const ServiceWorkerRouterRunningStatusCondition& running_status) {
-    return {std::nullopt, std::nullopt, running_status, std::nullopt,
-            std::nullopt};
-  }
-  static ServiceWorkerRouterCondition WithOrCondition(
-      const ServiceWorkerRouterOrCondition& or_condition) {
-    return {std::nullopt, std::nullopt, std::nullopt, or_condition,
-            std::nullopt};
-  }
-  static ServiceWorkerRouterCondition WithNotCondition(
-      const ServiceWorkerRouterNotCondition& not_condition) {
-    return {std::nullopt, std::nullopt, std::nullopt, std::nullopt,
-            not_condition};
-  }
-
  private:
   // URLPattern to be used for matching.
   std::optional<SafeUrlPattern> url_pattern_;

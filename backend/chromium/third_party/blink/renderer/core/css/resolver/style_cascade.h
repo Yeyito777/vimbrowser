@@ -198,8 +198,6 @@ class CORE_EXPORT StyleCascade {
       const CSSParserContext&);
 
  private:
-  friend class TestCascade;
-
   // Before we can Apply the cascade, we must find the strongest declaration
   // (see CascadePriority) for each property, and resolve dependencies
   // between them. This requires collecting all declarations from regular rules
@@ -238,10 +236,6 @@ class CORE_EXPORT StyleCascade {
   // in practice, it is very inconvenient to detect these dependencies. Hence,
   // we apply font-affecting properties (among others) before all the others.
   void ApplyHighPriority(CascadeResolver&);
-
-  // Applies -webkit-appearance, and excludes -internal-ua-* properties if
-  // we don't have an appearance.
-  void ApplyAppearance(CascadeResolver&);
 
   // Some legacy properties are "overlapping", in that they share parts of
   // a computed value with other properties.
@@ -757,10 +751,6 @@ class CORE_EXPORT StyleCascade {
   // See comments on IsBottomRelativeToSafeAreaInset in
   // computed_style_extra_fields.json5.
   void ApplyIsBottomRelativeToSafeAreaInset(CascadeResolver& resolver);
-
-  // See comments on ReferencesSafeAreaInsetBottom in
-  // computed_style_extra_fields.json5.
-  void ApplyReferencesSafeAreaInsetBottom();
 
   // Declarations originating from @position-try rules are treated as
   // revert-layer if we're not out-of-flow positioned. Since such declarations

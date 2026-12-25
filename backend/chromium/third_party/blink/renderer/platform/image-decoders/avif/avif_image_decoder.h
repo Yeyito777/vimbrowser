@@ -58,8 +58,6 @@ class PLATFORM_EXPORT AVIFImageDecoder final : public ImageDecoder {
   // (ftyp) that supports the brand 'avif' or 'avis'.
   static bool MatchesAVIFSignature(const FastSharedBufferReader& fast_reader);
 
-  gfx::ColorSpace GetColorSpaceForTesting() const;
-
  private:
   struct AvifIOData {
     AvifIOData();

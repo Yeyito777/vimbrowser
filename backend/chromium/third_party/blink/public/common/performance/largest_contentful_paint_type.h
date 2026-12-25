@@ -58,11 +58,6 @@ inline LargestContentfulPaintType& operator|=(LargestContentfulPaintType& a,
   return a = a | b;
 }
 
-inline constexpr uint64_t LargestContentfulPaintTypeToUKMFlags(
-    LargestContentfulPaintType type) {
-  return static_cast<uint64_t>(type);
-}
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_PUBLIC_COMMON_PERFORMANCE_LARGEST_CONTENTFUL_PAINT_TYPE_H_

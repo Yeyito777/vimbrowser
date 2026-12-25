@@ -89,18 +89,9 @@ class CORE_EXPORT FrameCaret final : public GarbageCollected<FrameCaret> {
 
   const EffectPaintPropertyNode& CaretEffectNode() const { return *effect_; }
 
-  // For unit tests.
-  void RecreateCaretBlinkTimerForTesting(
-      scoped_refptr<base::SingleThreadTaskRunner>,
-      const base::TickClock* tick_clock);
-
   void Trace(Visitor*) const;
 
  private:
-  friend class FrameCaretTest;
-  friend class FrameSelectionTest;
-  friend class CaretDisplayItemClientTest;
-
   using BitField = SingleThreadedBitField<uint8_t>;
   using CaretEnabledFlag = BitField::DefineFirstValue<bool, 1>;
   using ShouldShowCaretFlag = CaretEnabledFlag::DefineNextValue<bool, 1>;

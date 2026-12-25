@@ -181,19 +181,8 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
   }
   virtual bool SnapContainerDataNeedsUpdate() const { return false; }
   virtual void SetSnapContainerDataNeedsUpdate(bool) {}
-  void SnapAfterScrollbarScrolling(ScrollbarOrientation, cc::ScrollSourceType);
   virtual void UpdateFocusDataForSnapAreas() {}
 
-  // SnapAtCurrentPosition(), SnapForEndPosition(), SnapForDirection(), and
-  // SnapForDisplacement() return true if snapping was performed, and false
-  // otherwise. Note that this does not necessarily mean that any scrolling was
-  // performed as a result e.g., if we are already at the snap point.
-  //
-  // SnapAtCurrentPosition() calls SnapForEndPosition() with the current
-  // scroll position.
-  bool SnapAtCurrentPosition(bool scrolled_x,
-                             bool scrolled_y,
-                             cc::ScrollSourceType source_type);
   bool SnapForEndPosition(const gfx::PointF& end_position,
                           bool scrolled_x,
                           bool scrolled_y,
@@ -249,8 +238,6 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
   // This getter will create a MacScrollAnimator if it doesn't already exist,
   // only on MacOS.
   MacScrollbarAnimator* GetMacScrollbarAnimator() const;
-
-  void SetMacScrollbarAnimatorForTesting(MacScrollbarAnimator*);
 
   bool FadeInScrollbarIfExists(bool horizontal, bool vertical);
   void FadeOutScrollbarIfNeeded();
@@ -392,7 +379,6 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
 
   virtual gfx::Point LastKnownMousePosition() const { return gfx::Point(); }
 
-  virtual bool ShouldSuspendScrollAnimations() const { return true; }
   virtual bool ScrollbarsCanBeActive() const = 0;
 
   virtual CompositorElementId GetScrollElementId() const = 0;
@@ -429,8 +415,6 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
   // This should only be called from Mac's painting code.
   void SetScrollbarsHiddenFromExternalAnimator(bool);
 
-  void SetScrollbarsHiddenForTesting(bool);
-
   virtual bool UserInputScrollable(ScrollbarOrientation) const = 0;
   virtual bool ShouldPlaceVerticalScrollbarOnLeft() const = 0;
 
@@ -452,8 +436,6 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
   virtual cc::Layer* LayerForHorizontalScrollbar() const { return nullptr; }
   virtual cc::Layer* LayerForVerticalScrollbar() const { return nullptr; }
   virtual cc::Layer* LayerForScrollCorner() const { return nullptr; }
-  bool HasLayerForHorizontalScrollbar() const;
-  bool HasLayerForVerticalScrollbar() const;
   bool HasLayerForScrollCorner() const;
 
   bool HorizontalScrollbarNeedsPaintInvalidation() const {
@@ -542,8 +524,6 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
   void OnScrollFinished(bool enqueue_scrollend);
 
   float ScrollStep(ui::ScrollGranularity, ScrollbarOrientation) const;
-  std::unique_ptr<cc::SnapSelectionStrategy> PageSnap(
-      ScrollbarOrientation) const;
 
   // Injects a gesture scroll event based on the given parameters for mouse
   // events on a scrollbar of this scrollable area.
@@ -628,9 +608,6 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
   explicit ScrollableArea(
       scoped_refptr<base::SingleThreadTaskRunner> compositor_task_runner);
 
-  ScrollbarOrientation ScrollbarOrientationFromDirection(
-      ScrollDirectionPhysical) const;
-
   // Needed to let the animators call scrollOffsetChanged.
   friend class ScrollAnimatorCompositorCoordinator;
   void ScrollOffsetChanged(const ScrollOffset&,
@@ -706,7 +683,6 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
   virtual int LineStep(ScrollbarOrientation) const;
   virtual int PageStep(ScrollbarOrientation) const;
   virtual int DocumentStep(ScrollbarOrientation) const;
-  virtual float PixelStep(ScrollbarOrientation) const;
 
   gfx::Size PageSize() const;
 
@@ -752,11 +728,6 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
     //     kCompositorProgrammatic and
     //   - pass the ScrollType from the compositor to the main thread.
     return false;
-  }
-
-  void set_active_smooth_scroll_type_for_testing(
-      mojom::blink::ScrollType type) {
-    active_smooth_scroll_type_ = type;
   }
 
   // This animator is used to handle painting animations for MacOS scrollbars

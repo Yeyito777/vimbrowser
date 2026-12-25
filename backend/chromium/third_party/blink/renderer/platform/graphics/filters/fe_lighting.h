@@ -49,14 +49,11 @@ class PLATFORM_EXPORT FELighting : public FilterEffect {
   const LightSource* GetLightSource() const { return light_source_.get(); }
 
  protected:
-  enum LightingType { kDiffuseLighting, kSpecularLighting };
-
   sk_sp<PaintFilter> CreateImageFilter() override;
 
   bool AffectsTransparentPixels() const override { return true; }
 
   FELighting(Filter*,
-             LightingType,
              const Color&,
              float,
              float,
@@ -67,7 +64,6 @@ class PLATFORM_EXPORT FELighting : public FilterEffect {
   PaintFilter::LightingType GetLightingType();
   float GetFilterConstant();
 
-  LightingType lighting_type_;
   scoped_refptr<LightSource> light_source_;
 
   Color lighting_color_;

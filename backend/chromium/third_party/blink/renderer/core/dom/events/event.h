@@ -228,15 +228,11 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
   // Drag events are a subset of mouse events.
   virtual bool IsDragEvent() const;
 
-  // These events lack a DOM interface.
-  virtual bool IsClipboardEvent() const;
   virtual bool IsBeforeTextInsertedEvent() const;
 
-  virtual bool IsBeforeCreatePolicyEvent() const;
   virtual bool IsBeforeUnloadEvent() const;
   virtual bool IsErrorEvent() const;
 
-  virtual bool IsPatchEvent() const;
   virtual bool IsRouteEvent() const;
 
   bool PropagationStopped() const {
@@ -297,10 +293,6 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
 
   void SetHandlingPassive(PassiveMode);
 
-  bool PreventDefaultCalledOnUncancelableEvent() const {
-    return prevent_default_called_on_uncancelable_event_;
-  }
-
   bool LegacyDidListenersThrow() const {
     return legacy_did_listeners_throw_flag_;
   }
@@ -359,9 +351,6 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
   bool default_handled_ : 1;
   bool was_initialized_ : 1;
   bool is_trusted_ : 1;
-
-  // Whether preventDefault was called on uncancelable event.
-  bool prevent_default_called_on_uncancelable_event_ : 1;
 
   // Whether any of listeners have thrown an exception or not.
   // Corresponds to |legacyOutputDidListenersThrowFlag| in DOM standard.

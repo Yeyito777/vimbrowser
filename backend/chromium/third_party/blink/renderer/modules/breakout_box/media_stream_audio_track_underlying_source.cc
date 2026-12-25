@@ -196,7 +196,7 @@ std::unique_ptr<ReadableStreamTransferringOptimizer>
 MediaStreamAudioTrackUnderlyingSource::GetTransferringOptimizer() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return std::make_unique<AudioDataQueueTransferOptimizer>(
-      this, GetRealmRunner(), MaxQueueSize(),
+      this, GetRealmRunner(),
       CrossThreadBindOnce(
           &MediaStreamAudioTrackUnderlyingSource::OnSourceTransferStarted,
           WrapCrossThreadWeakPersistent(this)),
@@ -210,11 +210,6 @@ void MediaStreamAudioTrackUnderlyingSource::OnSourceTransferStarted(
     CrossThreadPersistent<TransferredAudioDataQueueUnderlyingSource> source) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TransferSource(std::move(source));
-}
-
-MediaStreamAudioTrackUnderlyingSource::AudioBufferPool*
-MediaStreamAudioTrackUnderlyingSource::GetAudioBufferPoolForTesting() {
-  return buffer_pool_.get();
 }
 
 }  // namespace blink

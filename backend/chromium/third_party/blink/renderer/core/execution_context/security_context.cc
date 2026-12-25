@@ -125,11 +125,6 @@ void SecurityContext::SetSecurityOrigin(
   }
 }
 
-void SecurityContext::SetSecurityOriginForTesting(
-    scoped_refptr<SecurityOrigin> security_origin) {
-  security_origin_ = std::move(security_origin);
-}
-
 bool SecurityContext::IsSandboxed(
     network::mojom::blink::WebSandboxFlags mask) const {
   return (sandbox_flags_ & mask) !=

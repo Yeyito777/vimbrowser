@@ -87,7 +87,6 @@ class BLINK_EXPORT WebPerformanceMetricsForReporting {
   //
   // TODO (crbug.com/355962211): Update the methods which return double for
   // timing information to return `base::TimeTicks`.
-  double InputForNavigationStart() const;
   double NavigationStart() const;
   base::TimeTicks NavigationStartAsMonotonicTime() const;
   BackForwardCacheRestoreTimings BackForwardCacheRestore() const;
@@ -101,25 +100,18 @@ class BLINK_EXPORT WebPerformanceMetricsForReporting {
   double LoadEventStart() const;
   double LoadEventEnd() const;
   double FirstPaint() const;
-  base::TimeTicks FirstPaintAsMonotonicTime() const;
   double FirstImagePaint() const;
   double FirstContentfulPaint() const;
-  base::TimeTicks FirstContentfulPaintAsMonotonicTime() const;
   base::TimeTicks FirstContentfulPaintRenderedButNotPresentedAsMonotonicTime()
       const;
   double FirstMeaningfulPaint() const;
   LargestContentfulPaintDetailsForReporting LargestContentfulDetailsForMetrics()
       const;
-  LargestContentfulPaintDetailsForReporting
-  SoftNavigationLargestContentfulDetailsForMetrics() const;
   double FirstEligibleToPaint() const;
   double FirstInputOrScrollNotifiedTimestamp() const;
   std::optional<base::TimeDelta> FirstInputDelay() const;
   std::optional<base::TimeDelta> FirstInputTimestamp() const;
   std::optional<base::TimeTicks> FirstInputTimestampAsMonotonicTime() const;
-  std::optional<base::TimeDelta> LongestInputDelay() const;
-  std::optional<base::TimeDelta> LongestInputTimestamp() const;
-  std::optional<base::TimeDelta> FirstInputProcessingTime() const;
   std::optional<base::TimeDelta> FirstScrollDelay() const;
   std::optional<base::TimeDelta> FirstScrollTimestamp() const;
   double ParseStart() const;

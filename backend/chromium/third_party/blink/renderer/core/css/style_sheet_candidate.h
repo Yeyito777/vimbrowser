@@ -56,7 +56,6 @@ class StyleSheetCandidate {
 
  private:
   bool IsElement() const { return type_ != kPi; }
-  bool IsHTMLLink() const { return type_ == kHTMLLink; }
   Node& GetNode() const { return *node_; }
 
   static Type TypeOf(Node&);

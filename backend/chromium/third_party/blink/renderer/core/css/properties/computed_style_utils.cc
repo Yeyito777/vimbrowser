@@ -2762,17 +2762,6 @@ CSSValue* ComputedStyleUtils::SingleValueForTimelineShorthand(
   return list;
 }
 
-CSSValue* ComputedStyleUtils::ValueForAnimationTriggerBehavior(
-    const EAnimationTriggerBehavior trigger_behavior) {
-  return CSSIdentifierValue::Create(PlatformEnumToCSSValueID(trigger_behavior));
-}
-
-CSSValue* ComputedStyleUtils::ValueForAnimationTriggerBehaviorList(
-    const Vector<EAnimationTriggerBehavior>& behavior_list) {
-  return CreateAnimationValueList(behavior_list,
-                                  &ValueForAnimationTriggerBehavior);
-}
-
 CSSValue* ComputedStyleUtils::ValueForTimelineTriggerActivationRangeStartList(
     const CSSAnimationData* animation_data,
     const ComputedStyle& style) {
@@ -4327,21 +4316,6 @@ CSSValue* ComputedStyleUtils::ValueForGapLength(
     return CSSIdentifierValue::Create(CSSValueID::kNormal);
   }
   return ZoomAdjustedPixelValueForLength(*gap_length, style);
-}
-
-CSSValue* ComputedStyleUtils::ValueForStyleName(const StyleName& name) {
-  if (name.IsCustomIdent()) {
-    return MakeGarbageCollected<CSSCustomIdentValue>(name.GetValue());
-  }
-  return MakeGarbageCollected<CSSStringValue>(name.GetValue());
-}
-
-CSSValue* ComputedStyleUtils::ValueForStyleNameOrKeyword(
-    const StyleNameOrKeyword& value) {
-  if (value.IsKeyword()) {
-    return CSSIdentifierValue::Create(value.GetKeyword());
-  }
-  return ValueForStyleName(value.GetName());
 }
 
 CSSValue* ComputedStyleUtils::ValueForCustomIdentOrNone(

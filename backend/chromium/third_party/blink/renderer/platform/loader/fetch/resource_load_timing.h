@@ -88,12 +88,6 @@ class PLATFORM_EXPORT ResourceLoadTiming
   base::TimeTicks SendEnd() const { return send_end_; }
   base::TimeTicks ReceiveHeadersStart() const { return receive_headers_start_; }
   base::TimeTicks ReceiveHeadersEnd() const { return receive_headers_end_; }
-  base::TimeTicks ReceiveNonInformationalHeadersStart() const {
-    return receive_non_informational_headers_start_;
-  }
-  base::TimeTicks ReceiveEarlyHintsStart() const {
-    return receive_early_hints_start_;
-  }
   base::TimeTicks SslStart() const { return ssl_start_; }
   base::TimeTicks SslEnd() const { return ssl_end_; }
   base::TimeTicks DiscoveryTime() const { return discovery_time_; }

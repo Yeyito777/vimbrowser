@@ -119,8 +119,6 @@ class BLINK_PLATFORM_EXPORT DedicatedOrSharedWorkerGlobalScopeContextImpl final
   bool IsOnSubframe() const override;
   net::SiteForCookies SiteForCookies() const override;
   std::optional<WebSecurityOrigin> TopFrameOrigin() const override;
-  void SetSubresourceFilterBuilder(
-      std::unique_ptr<WebDocumentSubresourceFilter::Builder>) override;
   std::unique_ptr<WebDocumentSubresourceFilter> TakeSubresourceFilter()
       override;
   std::unique_ptr<WebSocketHandshakeThrottle> CreateWebSocketHandshakeThrottle(

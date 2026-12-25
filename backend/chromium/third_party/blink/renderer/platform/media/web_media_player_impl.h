@@ -118,7 +118,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
       scoped_refptr<base::SingleThreadTaskRunner>
           video_frame_compositor_task_runner,
       WebContentDecryptionModule* initial_cdm,
-      bool embedded_media_experience_enabled,
       CreateSurfaceLayerBridgeCB create_bridge_callback,
       scoped_refptr<viz::RasterContextProvider> raster_context_provider,
       bool is_background_suspend_enabled,
@@ -183,7 +182,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   bool Paused() const override;
   bool Seeking() const override;
   double Duration() const override;
-  virtual double timelineOffset() const;
   bool IsEnded() const override;
 
   // Shared between the WebMediaPlayer and DemuxerManager::Client interfaces.
@@ -236,12 +234,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   void OnFrameShown() override;
   void OnIdleTimeout() override;
 
-  // Test helper methods for exercising media suspension. Once called, when
-  // |target_state| is reached or exceeded the stale flag will be set when
-  // computing the play state, which will trigger suspend if the player is
-  // paused; see UpdatePlayState_ComputePlayState() for the exact details.
-  void ForceStaleStateForTesting(ReadyState target_state) override;
-  bool IsSuspendedForTesting() override;
   bool DidLazyLoad() const override;
   void OnBecameVisible() override;
   bool IsOpaque() const override;
@@ -251,7 +243,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   void RequestVideoFrameCallback() override;
   std::unique_ptr<WebMediaPlayer::VideoFramePresentationMetadata>
   GetVideoFramePresentationMetadata() override;
-  void UpdateFrameIfStale() override;
 
   base::WeakPtr<WebMediaPlayer> AsWeakPtr() override;
   void RegisterFrameSinkHierarchy() override;
@@ -283,9 +274,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
       kMaxKeyframeDistanceToDisableBackgroundVideo = base::Milliseconds(5500);
 
  private:
-  friend class WebMediaPlayerImplTest;
-  friend class WebMediaPlayerImplBackgroundBehaviorTest;
-
   void OnPipelineSuspended();
   void OnBeforePipelineResume();
   void OnPipelineResumed();
@@ -488,16 +476,8 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   void SelectedVideoTrackChanged(
       std::optional<WebMediaPlayer::TrackId> selected_track_id);
 
-  // Overrides the pipeline statistics returned by GetPiplineStatistics() for
-  // tests.
-  void SetPipelineStatisticsForTest(const media::PipelineStatistics& stats);
-
   // Returns the pipeline statistics or the value overridden by tests.
   media::PipelineStatistics GetPipelineStatistics() const;
-
-  // Overrides the pipeline media duration returned by
-  // GetPipelineMediaDuration() for tests.
-  void SetPipelineMediaDurationForTest(base::TimeDelta duration);
 
   // Returns the pipeline media duration or the value overridden by tests.
   base::TimeDelta GetPipelineMediaDuration() const;
@@ -749,14 +729,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   // Owns the weblayer and obtains/maintains SurfaceIds.
   std::unique_ptr<WebSurfaceLayerBridge> bridge_;
 
-  // The maximum video keyframe distance that allows triggering background
-  // playback optimizations (non-MSE).
-  base::TimeDelta max_keyframe_distance_to_disable_background_video_;
-
-  // The maximum video keyframe distance that allows triggering background
-  // playback optimizations (MSE).
-  base::TimeDelta max_keyframe_distance_to_disable_background_video_mse_;
-
   // Whether disabled the video track as an optimization.
   bool video_track_disabled_ = false;
 
@@ -768,9 +740,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
 
   // Pipeline media duration overridden by tests.
   std::optional<base::TimeDelta> pipeline_media_duration_for_test_;
-
-  // Whether embedded media experience is currently enabled.
-  bool embedded_media_experience_enabled_ = false;
 
   CreateSurfaceLayerBridgeCB create_bridge_callback_;
 

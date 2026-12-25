@@ -138,21 +138,6 @@ namespace content {
 
 namespace {
 
-// TODO(crbug.com/40550966): Move this method and its callers to Blink.
-media::AudioParameters GetAudioHardwareParams() {
-  blink::WebLocalFrame* const web_frame =
-      blink::WebLocalFrame::FrameForCurrentContext();
-  RenderFrame* const render_frame = RenderFrame::FromWebFrame(web_frame);
-  if (!render_frame) {
-    return media::AudioParameters::UnavailableDeviceParams();
-  }
-
-  return blink::AudioDeviceFactory::GetInstance()
-      ->GetOutputDeviceInfo(render_frame->GetWebFrame()->GetLocalFrameToken(),
-                            std::string())
-      .output_params();
-}
-
 viz::WebGLContextType ToGpuContextType(blink::Platform::WebGLContextType type) {
   switch (type) {
     case blink::Platform::kWebGL1ContextType:
@@ -413,18 +398,6 @@ bool RendererBlinkPlatformImpl::IsScrollAnimatorEnabled() {
 bool RendererBlinkPlatformImpl::IsThreadedAnimationEnabled() {
   RenderThreadImpl* thread = RenderThreadImpl::current();
   return thread ? thread->IsThreadedAnimationEnabled() : true;
-}
-
-double RendererBlinkPlatformImpl::AudioHardwareSampleRate() {
-  return GetAudioHardwareParams().sample_rate();
-}
-
-size_t RendererBlinkPlatformImpl::AudioHardwareBufferSize() {
-  return GetAudioHardwareParams().frames_per_buffer();
-}
-
-unsigned RendererBlinkPlatformImpl::AudioHardwareOutputChannels() {
-  return GetAudioHardwareParams().channels();
 }
 
 base::TimeDelta RendererBlinkPlatformImpl::GetHungRendererDelay() {
@@ -917,16 +890,6 @@ RendererBlinkPlatformImpl::GetGpuFactories() {
   }
 
   return render_thread->GetGpuFactories();
-}
-
-scoped_refptr<base::SequencedTaskRunner>
-RendererBlinkPlatformImpl::MediaThreadTaskRunner() {
-  auto* render_thread = RenderThreadImpl::current();
-  if (!render_thread) {
-    return nullptr;
-  }
-
-  return render_thread->GetMediaSequencedTaskRunner();
 }
 
 base::WeakPtr<media::DecoderFactory>

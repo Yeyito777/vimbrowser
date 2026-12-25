@@ -455,8 +455,6 @@ class CORE_EXPORT InspectorCSSAgent final
       PseudoId pseudo_id = kPseudoIdNone,
       const AtomicString& pseudo_argument = g_null_atom,
       const TreeScope* tree_scope = nullptr);
-  std::unique_ptr<protocol::CSS::RuleUsage> BuildCoverageInfo(CSSStyleRule*,
-                                                              bool);
   std::unique_ptr<protocol::Array<protocol::CSS::RuleMatch>>
   BuildArrayForMatchedRuleList(
       RuleIndexList*,
@@ -599,10 +597,6 @@ class CORE_EXPORT InspectorCSSAgent final
   // Node to be tracked for `ComputedStyleUpdated` events.
   // This is set via `trackComputedStyleUpdatesForNode` call.
   std::optional<int> node_id_for_computed_style_updated_events_;
-
-  friend class InspectorResourceContentLoaderCallback;
-  friend class StyleSheetBinder;
-  friend class InspectorCSSAgentTest;
 };
 
 }  // namespace blink

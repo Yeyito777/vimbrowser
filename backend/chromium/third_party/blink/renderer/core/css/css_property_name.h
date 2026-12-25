@@ -78,7 +78,6 @@ class CORE_EXPORT CSSPropertyName {
   int value_;
   AtomicString custom_property_name_;
 
-  friend class CSSPropertyNameTest;
   friend struct HashTraits<blink::CSSPropertyName>;
 };
 

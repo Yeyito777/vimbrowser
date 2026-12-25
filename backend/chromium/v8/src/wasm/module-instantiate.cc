@@ -22,7 +22,6 @@
 #include "src/wasm/constant-expression-interface.h"
 #include "src/wasm/module-compiler.h"
 #include "src/wasm/module-decoder-impl.h"
-#include "src/wasm/pgo.h"
 #include "src/wasm/wasm-code-pointer-table-inl.h"
 #include "src/wasm/wasm-constants.h"
 #include "src/wasm/wasm-engine.h"
@@ -926,33 +925,6 @@ class InstanceBuilder {
   void InitializeTags();
 };
 
-namespace {
-class WriteOutPGOTask : public v8::Task {
- public:
-  explicit WriteOutPGOTask(std::weak_ptr<NativeModule> native_module)
-      : native_module_(std::move(native_module)) {}
-
-  void Run() final {
-    std::shared_ptr<NativeModule> native_module = native_module_.lock();
-    if (!native_module) return;
-    DumpProfileToFile(native_module->module(), native_module->wire_bytes(),
-                      native_module->tiering_budget_array());
-    Schedule(std::move(native_module_));
-  }
-
-  static void Schedule(std::weak_ptr<NativeModule> native_module) {
-    // Write out PGO info every 10 seconds.
-    V8::GetCurrentPlatform()->PostDelayedTaskOnWorkerThread(
-        TaskPriority::kUserVisible,
-        std::make_unique<WriteOutPGOTask>(std::move(native_module)), 10.0);
-  }
-
- private:
-  const std::weak_ptr<NativeModule> native_module_;
-};
-
-}  // namespace
-
 MaybeDirectHandle<WasmInstanceObject> InstantiateToInstanceObject(
     Isolate* isolate, ErrorThrower* thrower,
     DirectHandle<WasmModuleObject> module_object,
@@ -962,13 +934,6 @@ MaybeDirectHandle<WasmInstanceObject> InstantiateToInstanceObject(
                           memory_buffer);
   MaybeDirectHandle<WasmInstanceObject> instance_object = builder.Build();
   if (!instance_object.is_null()) {
-    const std::shared_ptr<NativeModule>& native_module =
-        module_object->shared_native_module();
-    if (v8_flags.experimental_wasm_pgo_to_file &&
-        native_module->ShouldPgoDataBeWritten() &&
-        native_module->module()->num_declared_functions > 0) {
-      WriteOutPGOTask::Schedule(native_module);
-    }
     if (builder.ExecuteStartFunction()) {
       return instance_object;
     }

@@ -69,8 +69,6 @@ class PLATFORM_EXPORT MemoryPressureListenerRegistry final {
  private:
   friend class Internals;
 
-  static void SetIsLowEndDeviceForTesting(bool);
-
   static bool is_low_end_device_;
 };
 

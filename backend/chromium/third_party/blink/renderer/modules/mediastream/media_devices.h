@@ -133,9 +133,6 @@ class MODULES_EXPORT MediaDevices final
 
   void MaybeFireDeviceChangeEvent(bool has_permission);
 
-  void SetDispatcherHostForTesting(
-      mojo::PendingRemote<mojom::blink::MediaDevicesDispatcherHost>);
-
   void ReportSuccessfulGetUserMedia();
   void ReportCompletedEnumerateDevices(bool is_successful);
 

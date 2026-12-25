@@ -506,20 +506,6 @@ MinMaxSizesResult ComputeMinAndMaxContentContributionForSelf(
                    min_max_sizes_func);
 }
 
-MinMaxSizes ComputeMinAndMaxContentContributionForTest(
-    WritingMode parent_writing_mode,
-    const BlockNode& child,
-    const ConstraintSpace& space,
-    const MinMaxSizes& min_max_sizes) {
-  auto MinMaxSizesFunc = [&](SizeType) -> MinMaxSizesResult {
-    return MinMaxSizesResult(min_max_sizes,
-                             /* depends_on_block_constraints */ false);
-  };
-  return ComputeMinAndMaxContentContributionInternal(parent_writing_mode, child,
-                                                     space, MinMaxSizesFunc)
-      .sizes;
-}
-
 LayoutUnit ComputeInlineSizeForFragmentInternal(
     const ConstraintSpace& space,
     const BlockNode& node,
@@ -1439,10 +1425,6 @@ BoxStrut ComputeBordersForInline(const ComputedStyle& style) {
 }
 
 BoxStrut ComputeNonCollapsedTableBorders(const ComputedStyle& style) {
-  return ComputeBordersInternal(style);
-}
-
-BoxStrut ComputeBordersForTest(const ComputedStyle& style) {
   return ComputeBordersInternal(style);
 }
 

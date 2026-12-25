@@ -371,11 +371,6 @@ void WebURLRequest::SetPriority(WebURLRequest::Priority priority) {
   resource_request_->SetPriority(static_cast<ResourceLoadPriority>(priority));
 }
 
-network::mojom::CorsPreflightPolicy WebURLRequest::GetCorsPreflightPolicy()
-    const {
-  return resource_request_->CorsPreflightPolicy();
-}
-
 std::optional<WebString> WebURLRequest::GetSuggestedFilename() const {
   if (!resource_request_->GetSuggestedFilename().has_value())
     return std::optional<WebString>();
@@ -393,10 +388,6 @@ void WebURLRequest::SetUpgradeIfInsecure(bool upgrade_if_insecure) {
 
 bool WebURLRequest::UpgradeIfInsecure() const {
   return resource_request_->UpgradeIfInsecure();
-}
-
-bool WebURLRequest::SupportsAsyncRevalidation() const {
-  return resource_request_->AllowsStaleResponse();
 }
 
 bool WebURLRequest::IsRevalidating() const {
@@ -491,13 +482,6 @@ bool WebURLRequest::IsFromOriginDirtyStyleSheet() const {
 std::optional<base::UnguessableToken> WebURLRequest::RecursivePrefetchToken()
     const {
   return resource_request_->RecursivePrefetchToken();
-}
-
-std::optional<WebURL> WebURLRequest::WebBundleUrl() const {
-  if (resource_request_->GetWebBundleTokenParams()) {
-    return resource_request_->GetWebBundleTokenParams()->bundle_url;
-  }
-  return std::nullopt;
 }
 
 std::optional<base::UnguessableToken> WebURLRequest::WebBundleToken() const {

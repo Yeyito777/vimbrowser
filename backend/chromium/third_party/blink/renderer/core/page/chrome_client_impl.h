@@ -133,9 +133,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   bool CanOpenBeforeUnloadConfirmPanel() override;
   bool OpenBeforeUnloadConfirmPanelDelegate(LocalFrame*,
                                             bool is_reload) override;
-  // Used in tests to set a mock value for a before unload confirmation dialog
-  // box. The value is cleared after being read.
-  void SetBeforeUnloadConfirmPanelResultForTesting(bool result_success);
 
   void CloseWindow() override;
   bool OpenJavaScriptAlertDelegate(LocalFrame*, const String&) override;
@@ -157,7 +154,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   const display::ScreenInfo& GetOriginalScreenInfo(LocalFrame&) const override;
   float InputEventsScaleForEmulation() const override;
   void ContentsSizeChanged() const override;
-  bool DoubleTapToZoomEnabled() const override;
   void EnablePreferredSizeChangedMode() override;
   void ZoomToFindInPageRect(const gfx::Rect& rect_in_root_frame) override;
   void PageScaleFactorChanged() const override;
@@ -181,7 +177,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   void OpenFileChooser(LocalFrame*, scoped_refptr<FileChooser>) override;
   void SetCursor(const ui::Cursor&, LocalFrame*) override;
   void SetCursorOverridden(bool) override;
-  ui::Cursor LastSetCursorForTesting() const override;
   void SetEventListenerProperties(LocalFrame*,
                                   cc::EventListenerClass,
                                   cc::EventListenerProperties) override;
@@ -217,9 +212,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
       LocalFrame* frame,
       std::unique_ptr<gfx::DelegatedInkMetadata> metadata) override;
 
-  // ChromeClientImpl:
-  void SetNewWindowNavigationPolicy(WebNavigationPolicy);
-
   // FileChooser calls this function to kick pending file chooser
   // requests.
   void DidCompleteFileChooser(FileChooser& file_chooser);
@@ -228,16 +220,12 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   PopupMenu* OpenPopupMenu(LocalFrame&, HTMLSelectElement&) override;
   PagePopup* OpenPagePopup(PagePopupClient*) override;
   void ClosePagePopup(PagePopup*) override;
-  DOMWindow* PagePopupWindowForTesting() const override;
 
   void SetUseExternalPopupMenus(bool) override;
   bool UseExternalPopupMenus() const override {
     return use_external_popup_menus_;
   }
 
-  void SetBrowserControlsState(float top_height,
-                               float bottom_height,
-                               bool shrinks_layout) override;
   void SetBrowserControlsShownRatio(float top_ratio,
                                     float bottom_ratio) override;
 
@@ -302,7 +290,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   WebViewImpl* web_view_;  // Weak pointer.
   HeapHashSet<WeakMember<PopupOpeningObserver>> popup_opening_observers_;
   Vector<scoped_refptr<FileChooser>> file_chooser_queue_;
-  ui::Cursor last_set_mouse_cursor_for_testing_;
   bool cursor_overridden_;
   bool did_request_non_empty_tool_tip_;
   std::optional<bool> before_unload_confirm_panel_result_for_testing_;

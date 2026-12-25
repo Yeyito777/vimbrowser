@@ -1248,11 +1248,6 @@ void MediaStreamVideoTrack::OnSinkDroppedFrame(
                           frame_deliverer_, reason));
 }
 
-void MediaStreamVideoTrack::SetEmitLogMessageForTesting(
-    base::RepeatingCallback<void(const std::string&)> emit_log_message) {
-  frame_deliverer_->SetEmitLogMessage(std::move(emit_log_message));
-}
-
 void MediaStreamVideoTrack::StartTimerForRequestingFrames() {
   DCHECK_CALLED_ON_VALID_THREAD(main_render_thread_checker_);
 

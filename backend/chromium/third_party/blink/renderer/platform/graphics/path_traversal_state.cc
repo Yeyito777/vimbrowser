@@ -39,43 +39,6 @@ static inline double DotSelf(const gfx::PointF& p) {
   return p.OffsetFromOrigin().LengthSquared();
 }
 
-struct QuadraticBezier {
-  DISALLOW_NEW();
-  QuadraticBezier() = default;
-  QuadraticBezier(const gfx::PointF& s,
-                  const gfx::PointF& c,
-                  const gfx::PointF& e)
-      : start(s), control(c), end(e), split_depth(0) {}
-
-  double MagnitudeSquared() const {
-    return (DotSelf(start) + DotSelf(control) + DotSelf(end)) / 9.0;
-  }
-
-  float ApproximateDistance() const {
-    return DistanceLine(start, control) + DistanceLine(control, end);
-  }
-
-  void Split(QuadraticBezier& left, QuadraticBezier& right) const {
-    left.control = MidPoint(start, control);
-    right.control = MidPoint(control, end);
-
-    gfx::PointF left_control_to_right_control =
-        MidPoint(left.control, right.control);
-    left.end = left_control_to_right_control;
-    right.start = left_control_to_right_control;
-
-    left.start = start;
-    right.end = end;
-
-    left.split_depth = right.split_depth = split_depth + 1;
-  }
-
-  gfx::PointF start;
-  gfx::PointF control;
-  gfx::PointF end;
-  uint16_t split_depth;
-};
-
 struct CubicBezier {
   DISALLOW_NEW();
   CubicBezier() = default;

@@ -79,14 +79,12 @@ class CORE_EXPORT IntersectionObservation final
       unsigned flags,
       gfx::Vector2dF accumulated_scroll_delta_since_last_update,
       ComputeIntersectionsContext&);
-  gfx::Vector2dF MinScrollDeltaToUpdate() const;
   void TakeRecords(HeapVector<Member<IntersectionObserverEntry>>&);
   void Disconnect();
 
   void Trace(Visitor*) const;
 
   bool CanUseCachedRectsForTesting(bool scroll_and_visibility_only) const;
-  bool HasPendingUpdateForTesting() const { return needs_update_; }
 
  private:
   bool ShouldCompute(unsigned flags) const;

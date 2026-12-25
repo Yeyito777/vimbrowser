@@ -321,8 +321,7 @@ class ResponseBodyLoader::Buffer final
 
   // Add |buffer| to |buffered_data_|.
   void AddChunk(base::span<const char> buffer) {
-    TRACE_EVENT2("loading", "ResponseBodyLoader::Buffer::AddChunk",
-                 "total_bytes_read", static_cast<int>(total_bytes_read_),
+    TRACE_EVENT1("loading", "ResponseBodyLoader::Buffer::AddChunk",
                  "added_bytes", static_cast<int>(buffer.size()));
     Vector<char> new_chunk;
     new_chunk.append_range(buffer);
@@ -361,7 +360,6 @@ class ResponseBodyLoader::Buffer final
   // we can free memory as soon as we finish sending a chunk completely.
   Deque<Vector<char>> buffered_data_;
   size_t offset_in_current_chunk_ = 0;
-  size_t total_bytes_read_ = 0;
 };
 
 ResponseBodyLoader::ResponseBodyLoader(

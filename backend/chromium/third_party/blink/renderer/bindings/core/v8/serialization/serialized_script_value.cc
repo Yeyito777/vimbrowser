@@ -70,16 +70,6 @@
 
 namespace blink {
 
-namespace {
-
-SerializedScriptValue::CanDeserializeInCallback& GetCanDeserializeInCallback() {
-  DEFINE_THREAD_SAFE_STATIC_LOCAL(
-      SerializedScriptValue::CanDeserializeInCallback, g_callback, ());
-  return g_callback;
-}
-
-}  // namespace
-
 scoped_refptr<SerializedScriptValue> SerializedScriptValue::Serialize(
     v8::Isolate* isolate,
     v8::Local<v8::Value> value,
@@ -672,21 +662,10 @@ bool SerializedScriptValue::CanDeserializeIn(
   RETURN_IF_ERROR(reader.SkipToTrailer(), [](auto) { return false; });
   RETURN_IF_ERROR(reader.Read(), [](auto) { return false; });
   auto& factory = SerializedScriptValueFactory::Instance();
-  bool result = std::ranges::all_of(
+  return std::ranges::all_of(
       reader.required_exposed_interfaces(), [&](SerializationTag tag) {
         return factory.ExecutionContextExposesInterface(execution_context, tag);
       });
-  if (const auto& callback = GetCanDeserializeInCallback())
-    result = callback.Run(*this, execution_context, result);
-  return result;
-}
-
-// static
-void SerializedScriptValue::OverrideCanDeserializeInForTesting(
-    SerializedScriptValue::CanDeserializeInCallback callback) {
-  auto& global = GetCanDeserializeInCallback();
-  CHECK_NE(callback.is_null(), global.is_null());
-  global = std::move(callback);
 }
 
 // This ensures that the version number published in

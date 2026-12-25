@@ -198,7 +198,6 @@ class CORE_EXPORT FragmentData {
   void Trace(Visitor* visitor) const { visitor->Trace(rare_data_); }
 
  protected:
-  friend class FragmentDataTest;
   friend class OverriddenCullRectScope;
   struct AdditionalFragment;
 

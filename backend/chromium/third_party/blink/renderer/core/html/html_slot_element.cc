@@ -64,18 +64,8 @@ AtomicString HTMLSlotElement::NormalizeSlotName(const AtomicString& name) {
 }
 
 // static
-const AtomicString& HTMLSlotElement::UserAgentDefaultSlotName() {
-  DEFINE_STATIC_LOCAL(const AtomicString, user_agent_default_slot_name,
-                      ("user-agent-default-slot"));
-  return user_agent_default_slot_name;
-}
 
 // static
-const AtomicString& HTMLSlotElement::UserAgentCustomAssignSlotName() {
-  DEFINE_STATIC_LOCAL(const AtomicString, user_agent_custom_assign_slot_name,
-                      ("user-agent-custom-assign-slot"));
-  return user_agent_custom_assign_slot_name;
-}
 
 const HeapVector<Member<Node>>& HTMLSlotElement::AssignedNodes() const {
   if (!SupportsAssignment()) {

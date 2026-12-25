@@ -145,14 +145,6 @@ WritableStream* MediaStreamTrackGenerator::writable(ScriptState* script_state) {
   return writable_.Get();
 }
 
-PushableMediaStreamVideoSource* MediaStreamTrackGenerator::PushableVideoSource()
-    const {
-  DCHECK_EQ(Component()->GetSourceType(), MediaStreamSource::kTypeVideo);
-  return static_cast<PushableMediaStreamVideoSource*>(
-      GetExecutionContext()->GetTaskRunner(TaskType::kInternalMediaRealTime),
-      MediaStreamVideoSource::GetVideoSource(Component()->Source()));
-}
-
 void MediaStreamTrackGenerator::CreateVideoStream(ScriptState* script_state) {
   DCHECK(!writable_);
   PushableMediaStreamVideoSource* source =

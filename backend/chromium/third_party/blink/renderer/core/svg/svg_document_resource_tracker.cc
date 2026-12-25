@@ -35,14 +35,6 @@ SVGDocumentResourceTracker::SVGDocumentResourceTracker(
     : dispose_task_runner_(std::move(task_runner)),
       cache_identifier_(cache_identifier) {}
 
-String SVGDocumentResourceTracker::MakeCacheIdentifier(
-    StringView browser_context_group_token) {
-  // Setting a unique cache identifier allows us to use global `MemoryCache`
-  // to store SVG resources specific to each page.
-  constexpr char kSVGDocumentResourcePrefix[] = "svg-resources:";
-  return StrCat({kSVGDocumentResourcePrefix, browser_context_group_token});
-}
-
 void SVGDocumentResourceTracker::Dispose() {
   for (const auto& resource : tracked_resources_) {
     resource->GetContent()->Dispose();
@@ -95,14 +87,6 @@ void SVGDocumentResourceTracker::Trace(Visitor* visitor) const {
 
 void SVGDocumentResourceTracker::AddResource(SVGDocumentResource* resource) {
   tracked_resources_.insert(resource);
-}
-
-bool SVGDocumentResourceTracker::HasContentForTesting(
-    SVGResourceDocumentContent* content) const {
-  return std::ranges::any_of(tracked_resources_,
-                             [content](const SVGDocumentResource* resource) {
-                               return resource->GetContent() == content;
-                             });
 }
 
 }  // namespace blink

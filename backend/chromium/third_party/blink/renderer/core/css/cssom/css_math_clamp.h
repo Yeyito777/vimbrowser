@@ -39,7 +39,6 @@ class CORE_EXPORT CSSMathClamp final : public CSSMathValue {
   CSSMathClamp& operator=(const CSSMathClamp&) = delete;
 
   CSSNumericValue* lowerValue() { return lower_.Get(); }
-  CSSNumericValue* valueValue() { return value_.Get(); }
   CSSNumericValue* upperValue() { return upper_.Get(); }
 
   void Trace(Visitor* visitor) const override {

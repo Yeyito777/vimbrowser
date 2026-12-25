@@ -144,8 +144,6 @@ class MODULES_EXPORT WebMediaPlayerMSCompositor
   Metadata GetMetadata();
 
  private:
-  friend class WebMediaPlayerMSTest;
-
   // Struct used to keep track of the last known display times for all frames,
   // frames with capture_begin_time set, and frames with rtp_timestamp set. Used
   // for harmonic fps and jitter reproduction metric computations.
@@ -254,7 +252,6 @@ class MODULES_EXPORT WebMediaPlayerMSCompositor
   void StartRenderingInternal();
   void StopRenderingInternal();
 
-  void SetAlgorithmEnabledForTesting(bool algorithm_enabled);
 
   void SetMetadata();
 
@@ -352,7 +349,6 @@ class MODULES_EXPORT WebMediaPlayerMSCompositor
   bool stopped_;
   bool render_started_;
 
-  std::optional<base::TimeTicks> last_presented_frame_capture_time_;
 
   // Called when a new frame is enqueued, either in RenderWithoutAlgorithm() or
   // in RenderUsingAlgorithm(). Used to fulfill video.requestAnimationFrame()

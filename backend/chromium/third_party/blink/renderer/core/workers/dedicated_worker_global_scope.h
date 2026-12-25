@@ -172,13 +172,6 @@ class CORE_EXPORT DedicatedWorkerGlobalScope final : public WorkerGlobalScope {
     return token_;
   }
 
-  // Returns the ExecutionContextToken that uniquely identifies the parent
-  // context that created this dedicated worker.
-  std::optional<ExecutionContextToken> GetParentExecutionContextToken()
-      const final {
-    return parent_token_;
-  }
-
   std::unique_ptr<WebServiceWorkerProvider> CreateServiceWorkerProvider();
 
  private:

@@ -82,22 +82,6 @@ class VideoTrackRecorderImplContextProvider {
   }
 };
 
-
-libyuv::RotationMode MediaVideoRotationToRotationMode(
-    media::VideoRotation rotation) {
-  switch (rotation) {
-    case media::VIDEO_ROTATION_0:
-      return libyuv::kRotate0;
-    case media::VIDEO_ROTATION_90:
-      return libyuv::kRotate90;
-    case media::VIDEO_ROTATION_180:
-      return libyuv::kRotate180;
-    case media::VIDEO_ROTATION_270:
-      return libyuv::kRotate270;
-  }
-  NOTREACHED() << rotation;
-}
-
 namespace {
 
 #if BUILDFLAG(IS_MAC)
@@ -574,36 +558,6 @@ void VideoTrackRecorderImpl::Encoder::SetPaused(bool paused) {
 
 bool VideoTrackRecorderImpl::Encoder::CanEncodeAlphaChannel() const {
   return false;
-}
-
-scoped_refptr<media::VideoFrame>
-VideoTrackRecorderImpl::Encoder::ConvertToI420ForSoftwareEncoder(
-    scoped_refptr<media::VideoFrame> frame) {
-  DCHECK_EQ(frame->format(), media::VideoPixelFormat::PIXEL_FORMAT_NV12);
-
-  if (frame->HasMappableSharedImage()) {
-    frame = media::ConvertToMemoryMappedFrame(frame);
-  }
-  if (!frame) {
-    return nullptr;
-  }
-
-  scoped_refptr<media::VideoFrame> i420_frame = frame_pool_.CreateFrame(
-      media::VideoPixelFormat::PIXEL_FORMAT_I420, frame->coded_size(),
-      frame->visible_rect(), frame->natural_size(), frame->timestamp());
-  auto ret = libyuv::NV12ToI420(
-      frame->data(0), frame->stride(0), frame->data(1), frame->stride(1),
-      i420_frame->writable_data(media::VideoFrame::Plane::kY),
-      i420_frame->stride(media::VideoFrame::Plane::kY),
-      i420_frame->writable_data(media::VideoFrame::Plane::kU),
-      i420_frame->stride(media::VideoFrame::Plane::kU),
-      i420_frame->writable_data(media::VideoFrame::Plane::kV),
-      i420_frame->stride(media::VideoFrame::Plane::kV),
-      frame->coded_size().width(), frame->coded_size().height());
-  if (ret) {
-    return frame;
-  }
-  return i420_frame;
 }
 
 // static

@@ -3701,20 +3701,9 @@ bool IsInvalidFontFamily(const AtomicString& string) {
           !IsCSSTokenizerIdentifier(string));
 }
 
-// https://drafts.csswg.org/css-cascade/#default
-bool IsRevertKeyword(StringView keyword) {
-  return EqualIgnoringAsciiCase(keyword, "revert");
-}
-
 // https://drafts.csswg.org/css-values-4/#identifier-value
 bool IsDefaultKeyword(StringView keyword) {
   return EqualIgnoringAsciiCase(keyword, "default");
-}
-
-// https://drafts.csswg.org/css-syntax/#typedef-hash-token
-bool IsHashIdentifier(const CSSParserToken& token) {
-  return token.GetType() == kHashToken &&
-         token.GetHashTokenType() == kHashTokenId;
 }
 
 bool IsDashedIdent(const CSSParserToken& token) {
@@ -3753,14 +3742,6 @@ CSSValue* ConsumeCSSWideKeyword(CSSParserTokenStream& stream,
     default:
       NOTREACHED();
   }
-}
-
-bool IsTimelineName(const CSSParserToken& token) {
-  if (token.GetType() == kStringToken) {
-    return true;
-  }
-  return token.GetType() == kIdentToken &&
-         IsCustomIdent<CSSValueID::kNone>(token.Id());
 }
 
 CSSValue* ConsumeSelfPositionOverflowPosition(
@@ -4080,13 +4061,6 @@ CSSValue* ConsumeTimelineRangeNameAndPercent(
   }
   list->Append(*percentage);
   return list;
-}
-
-CSSValue* ConsumeAnimationDelay(CSSParserTokenStream& stream,
-                                const CSSParserContext& context,
-                                CSSParserLocalContext& local_context) {
-  return ConsumeTime(stream, context, local_context,
-                     CSSPrimitiveValue::ValueRange::kAll);
 }
 
 CSSValue* ConsumeAnimationRange(CSSParserTokenStream& stream,
@@ -8599,44 +8573,6 @@ bool MaybeConsumeImportant(CSSParserTokenStream& stream,
 
   savepoint.Release();
   return true;
-}
-
-// https://drafts.csswg.org/css-values-5/#progress-type
-// <progress> = [ <percentage-token> | <number> | <'animation-timeline'> ] && [
-// by <easing-function> ]?
-CSSValue* ConsumeProgressType(CSSParserTokenStream& stream,
-                              const CSSParserContext& context,
-                              CSSParserLocalContext& local_context) {
-  CSSValue* progress = ConsumeNumberOrPercent(
-      stream, context, local_context, CSSPrimitiveValue::ValueRange::kAll);
-  if (auto* progress_function = DynamicTo<CSSMathFunctionValue>(progress)) {
-    // This only allows literal percentages.
-    if (progress_function->IsPercentage()) {
-      return nullptr;
-    }
-  }
-
-  if (!progress) {
-    if (!(progress =
-              ConsumeAnimationTimeline(stream, context, local_context))) {
-      return nullptr;
-    }
-    // The values none and auto are invalid.
-    if (progress->IsIdentifierValue()) {
-      return nullptr;
-    }
-  }
-
-  CSSValue* easing_function = nullptr;
-  if (ConsumeIdent<CSSValueID::kBy>(stream)) {
-    if (!(easing_function =
-              ConsumeAnimationTimingFunction(stream, context, local_context))) {
-      return nullptr;
-    }
-  }
-
-  return MakeGarbageCollected<cssvalue::CSSProgressValue>(*progress,
-                                                          easing_function);
 }
 
 CSSValue* ConsumeNameScope(CSSParserTokenStream& stream,

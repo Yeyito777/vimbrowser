@@ -23,16 +23,6 @@ enum HoverType {
   kHoverHoverType = 2,  // 1 << 1
 };
 
-// For media feature update, indicating the update ability of the output
-// display,
-// once renering is done:
-// Slow - e-ink screens, underpowered devices.
-// Fast - regular computer screen.
-enum OutputDeviceUpdateAbilityType {
-  kSlowType,
-  kFastType,
-};
-
 // ImageAnimationPolicy is used for controlling image animation
 // when image frame is rendered for animation.
 // See third_party/WebKit/Source/platform/graphics/ImageAnimationPolicy.h
@@ -45,8 +35,6 @@ enum ImageAnimationPolicy {
 enum ViewportStyle {
   kDefault,
   kMobile,
-  kTelevision,
-  kLast = kTelevision,
 };
 
 // Defines the autoplay policy to be used. Should match the class in
@@ -109,31 +97,11 @@ struct WebPreferences {
   int32 pointer_events_max_touch_points;
   int32 available_pointer_types;
   PointerType primary_pointer_type;
-  OutputDeviceUpdateAbilityType output_device_update_ability_type;
   int32 available_hover_types;
   HoverType primary_hover_type;
-  bool dont_send_key_events_to_javascript;
-  bool viewport_enabled;
-  bool viewport_meta_enabled;
-
-  // If true - Blink will clamp the minimum scale factor to the content width,
-  // preventing zoom beyond the visible content. This is really only needed if
-  // viewport_enabled is on.
-  bool shrinks_viewport_contents_to_fit;
-
-  ViewportStyle viewport_style;
-  bool main_frame_resizes_are_orientation_changes;
   bool smart_insert_delete_enabled;
-  bool spatial_navigation_enabled;
   V8CacheOptions v8_cache_options;
   bool record_whole_document;
-
-  // This flags corresponds to a Page's Settings' setCookieEnabled state. It
-  // only controls whether or not the "document.cookie" field is properly
-  // connected to the backing store, for instance if you wanted to be able to
-  // define custom getters and setters from within a unique security content
-  // without raising a DOM security exception.
-  bool cookie_enabled;
 
   // These fields specify the foreground and background color for WebVTT text
   // tracks. Their values can be any legal CSS color descriptor.
@@ -156,9 +124,7 @@ struct WebPreferences {
   // Window radius is in pixels.
   string text_track_window_radius;
 
-  bool double_tap_to_zoom_enabled;
 
-  bool text_autosizing_enabled;
 
   // Enable forcibly modifying content rendering to result in a light on dark
   // color scheme.

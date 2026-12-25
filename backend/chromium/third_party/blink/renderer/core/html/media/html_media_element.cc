@@ -141,40 +141,6 @@ using DocumentElementSetMap =
 
 namespace {
 
-// This enum is used to record histograms. Do not reorder.
-enum class MediaControlsShow {
-  kAttribute = 0,
-  kFullscreen,
-  kNoScript,
-  kNotShown,
-  kDisabledSettings,
-  kUserExplicitlyEnabled,
-  kUserExplicitlyDisabled,
-  kMaxValue = kUserExplicitlyDisabled,
-};
-
-// The state of the HTMLMediaElement when ProgressEventTimerFired is invoked.
-// These values are histogrammed, so please only add values to the end.
-enum class ProgressEventTimerState {
-  // networkState is not NETWORK_LOADING.
-  kNotLoading,
-  // MediaShouldBeOpaque() is true.
-  kMediaShouldBeOpaque,
-  // "progress" event was scheduled.
-  kProgress,
-  // No progress. The "stalled" event was scheduled.
-  kStalled,
-  // No progress. No "stalled" event scheduled because a Media Source Attachment
-  // is used.
-  kHasMediaSourceAttachment,
-  // No progress. No "stalled" event scheduled because there was recent
-  // progress.
-  kRecentProgress,
-  // No progress. No "stalled" event scheduled because it was already scheduled.
-  kStalledEventAlreadyScheduled,
-  kMaxValue = kStalledEventAlreadyScheduled
-};
-
 static const base::TimeDelta kStalledNotificationInterval = base::Seconds(3);
 
 String UrlForLoggingMedia(const KURL& url) {
@@ -1596,12 +1562,6 @@ WebMediaPlayer::LoadType HTMLMediaElement::GetLoadType() const {
   return WebMediaPlayer::kLoadTypeURL;
 }
 
-void HTMLMediaElement::SetMediaPlayerHostForTesting(
-    mojo::PendingAssociatedRemote<media::mojom::blink::MediaPlayerHost> host) {
-  media_player_host_remote_->Value().Bind(
-      std::move(host), GetDocument().GetTaskRunner(TaskType::kInternalMedia));
-}
-
 bool HTMLMediaElement::TextTracksAreReady() const {
   // 4.8.12.11.1 Text track model
   // ...
@@ -2634,10 +2594,6 @@ WebMediaPlayer::Preload HTMLMediaElement::PreloadType() const {
   // The spec does not define an invalid value default:
   // https://www.w3.org/Bugs/Public/show_bug.cgi?id=28950
   return WebMediaPlayer::kPreloadMetaData;
-}
-
-String HTMLMediaElement::EffectivePreload() const {
-  return PreloadTypeToString(EffectivePreloadType());
 }
 
 WebMediaPlayer::Preload HTMLMediaElement::EffectivePreloadType() const {
@@ -4310,10 +4266,6 @@ void HTMLMediaElement::AudioClientImpl::Trace(Visitor* visitor) const {
 
 void HTMLMediaElement::AudioSourceProviderImpl::Trace(Visitor* visitor) const {
   visitor->Trace(client_);
-}
-
-bool HTMLMediaElement::HasNativeControls() {
-  return ShouldShowControls();
 }
 
 bool HTMLMediaElement::IsAudioElement() {

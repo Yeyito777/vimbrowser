@@ -25,10 +25,6 @@ DigitalCredential::DigitalCredential(const String& protocol, ScriptObject data)
       protocol_(protocol),
       data_(data) {}
 
-bool DigitalCredential::IsDigitalCredential() const {
-  return true;
-}
-
 void DigitalCredential::Trace(Visitor* visitor) const {
   visitor->Trace(data_);
   Credential::Trace(visitor);

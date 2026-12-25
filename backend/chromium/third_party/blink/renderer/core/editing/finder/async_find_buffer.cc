@@ -19,11 +19,6 @@ base::TimeDelta g_find_buffer_timeout = kFindBufferTaskTimeout;
 }  // namespace
 
 // static
-std::unique_ptr<base::AutoReset<base::TimeDelta>>
-AsyncFindBuffer::OverrideTimeoutForTesting(base::TimeDelta timeout_override) {
-  return std::make_unique<base::AutoReset<base::TimeDelta>>(
-      &g_find_buffer_timeout, timeout_override);
-}
 
 void AsyncFindBuffer::FindMatchInRange(RangeInFlatTree* search_range,
                                        String search_text,

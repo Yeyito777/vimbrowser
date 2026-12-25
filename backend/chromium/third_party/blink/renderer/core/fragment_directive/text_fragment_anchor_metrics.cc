@@ -80,35 +80,6 @@ void TextFragmentAnchorMetrics::Trace(Visitor* visitor) const {
   visitor->Trace(document_);
 }
 
-TextFragmentAnchorMetrics::TextFragmentAnchorParameters
-TextFragmentAnchorMetrics::GetParametersForSelector(
-    const TextFragmentSelector& selector) {
-  TextFragmentAnchorParameters parameters =
-      TextFragmentAnchorParameters::kUnknown;
-
-  if (selector.Type() == TextFragmentSelector::SelectorType::kExact) {
-    if (selector.Prefix().length() && selector.Suffix().length())
-      parameters = TextFragmentAnchorParameters::kExactTextWithContext;
-    else if (selector.Prefix().length())
-      parameters = TextFragmentAnchorParameters::kExactTextWithPrefix;
-    else if (selector.Suffix().length())
-      parameters = TextFragmentAnchorParameters::kExactTextWithSuffix;
-    else
-      parameters = TextFragmentAnchorParameters::kExactText;
-  } else if (selector.Type() == TextFragmentSelector::SelectorType::kRange) {
-    if (selector.Prefix().length() && selector.Suffix().length())
-      parameters = TextFragmentAnchorParameters::kTextRangeWithContext;
-    else if (selector.Prefix().length())
-      parameters = TextFragmentAnchorParameters::kTextRangeWithPrefix;
-    else if (selector.Suffix().length())
-      parameters = TextFragmentAnchorParameters::kTextRangeWithSuffix;
-    else
-      parameters = TextFragmentAnchorParameters::kTextRange;
-  }
-
-  return parameters;
-}
-
 void TextFragmentAnchorMetrics::SetTickClockForTesting(
     const base::TickClock* tick_clock) {
   tick_clock_ = tick_clock;

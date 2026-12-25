@@ -64,8 +64,6 @@ class MODULES_EXPORT MediaStreamAudioTrackUnderlyingSource
   void ContextDestroyed() override;
   void Trace(Visitor*) const override;
 
-  AudioBufferPool* GetAudioBufferPoolForTesting();
-
  private:
   // FrameQueueUnderlyingSource implementation.
   bool StartFrameDelivery() override;
