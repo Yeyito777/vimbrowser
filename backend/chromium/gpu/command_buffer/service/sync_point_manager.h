@@ -338,10 +338,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT SyncPointManager {
   void EnsureFenceSyncReleased(const SyncToken& release, ReleaseCause cause)
       LOCKS_EXCLUDED(lock_);
 
-  bool suppress_fatal_log_for_testing() const {
-    return suppress_fatal_log_for_testing_;
-  }
-
  private:
   using ClientStateMap =
       base::flat_map<CommandBufferId, scoped_refptr<SyncPointClientState>>;
@@ -375,8 +371,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT SyncPointManager {
   SequenceId::Generator sequence_id_generator_ GUARDED_BY(lock_);
 
   mutable base::Lock lock_;
-
-  bool suppress_fatal_log_for_testing_ = false;
 };
 
 }  // namespace gpu

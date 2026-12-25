@@ -42,7 +42,6 @@ namespace {
 enum class CreateFallbackImageResult {
   kSuccess = 0,
   kFailedPrefersExternalSampler = 1,
-  kFailedYcbcrMismatch = 2,
   kFailedYCbCrTextureCreationFailure = 3,
   kFailedInvalidTextureInfo = 4,
   kFailedCreateTexture = 5,
@@ -57,8 +56,6 @@ const char* CreateFallbackImageResultToString(
       return "Success";
     case CreateFallbackImageResult::kFailedPrefersExternalSampler:
       return "FailedPrefersExternalSampler";
-    case CreateFallbackImageResult::kFailedYcbcrMismatch:
-      return "FailedYcbcrMismatch";
     case CreateFallbackImageResult::kFailedYCbCrTextureCreationFailure:
       return "FailedYCbCrTextureCreationFailure";
     case CreateFallbackImageResult::kFailedInvalidTextureInfo:
@@ -194,14 +191,6 @@ void ImageContextImpl::CreateFallbackImage(
 
 #if BUILDFLAG(SKIA_USE_DAWN)
   if (context_state->graphite_shared_context()) {
-    if (graphite_ycbcr_info_mismatch_) {
-      // It is not possible to allocate a fallback texture if the failure was
-      // due to a mismatch in YCBCr info between the promise image and the
-      // fulfillment texture.
-      result = CreateFallbackImageResult::kFailedYcbcrMismatch;
-      return;
-    }
-
     const auto& tex_infos = texture_infos();
     if (tex_infos.size() != static_cast<size_t>(num_planes) ||
         std::ranges::any_of(tex_infos, [](const auto& tex_info) {

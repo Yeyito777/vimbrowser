@@ -308,10 +308,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
     selection_background_focused_color_ = color;
   }
 
-  bool symmetric_selection_visual_bounds() const {
-    return symmetric_selection_visual_bounds_;
-  }
-
   bool focused() const { return focused_; }
   void set_focused(bool focused) { focused_ = focused; }
 
@@ -674,7 +670,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
     return fill_styles_;
   }
   const BreakList<SkScalar>& stroke_widths() const { return stroke_widths_; }
-  SkScalar strike_thickness_factor() const { return strike_thickness_factor_; }
 
   const BreakList<SkColor>& layout_colors() const { return layout_colors_; }
   BreakList<SkTypefaceID>& layout_resolved_typefaces() const {
@@ -826,11 +821,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
   static int DetermineBaselineCenteringText(const int display_height,
                                             const FontList& font_list);
 
-  // Returns an expanded version of |rect| that is vertically symmetric with
-  // respect to the center of |display_rect|.
-  static gfx::Rect ExpandToBeVerticallySymmetric(const gfx::Rect& rect,
-                                                 const gfx::Rect& display_rect);
-
   // Given |rects|, sort them along the x-axis and merge intersecting rects
   // using union. Expects all selections in the text to be from the same line.
   static void MergeIntersectingRects(std::vector<Rect>& rects);
@@ -847,9 +837,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
   float glyph_width_for_test_ = 0;
   // Fixed height of glyphs. This should only be set in test environments.
   float glyph_height_for_test_ = 0;
-  // Prevents breaking glyphs based on font support. This should only be set in
-  // test environments.
-  bool ignore_missing_glyph_breaks_for_test_ = false;
 
  private:
   friend class test::RenderTextTestApi;
@@ -953,11 +940,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
   // The background color used for drawing the selection when focused.
   SkColor selection_background_focused_color_ = kPlaceholderColor;
 
-  // Whether the selection visual bounds should be expanded vertically to be
-  // vertically symmetric with respect to the display rect. Note this flag has
-  // no effect on multi-line text.
-  bool symmetric_selection_visual_bounds_ = false;
-
   // The focus state of the text.
   bool focused_ = false;
 
@@ -1016,9 +998,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
   // The behavior for eliding, fading, or truncating.
   ElideBehavior elide_behavior_ = NO_ELIDE;
 
-  // The behavior for eliding whitespace when eliding or truncating.
-  std::optional<bool> whitespace_elision_;
-
   // True if the text is elided given the current behavior and display area.
   bool text_elided_ = false;
 
@@ -1068,9 +1047,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
   // Text shaping computed by EnsureLayout. This should be invalidated upon
   // OnLayoutTextAttributeChanged and OnDisplayTextAttributeChanged calls.
   std::unique_ptr<internal::ShapedText> shaped_text_;
-
-  // The ratio of strike-through line thickness to text height.
-  SkScalar strike_thickness_factor_ = kLineThicknessFactor;
 
   // Extra spacing placed between glyphs; used only for obscured text styling.
   int obscured_glyph_spacing_ = 0;

@@ -90,10 +90,6 @@ class CC_DEBUG_EXPORT DebugColors {
   static int WheelEventHandlerRectBorderWidth();
   static SkColor4f WheelEventHandlerRectFillColor();
 
-  static SkColor4f ScrollEventHandlerRectBorderColor();
-  static int ScrollEventHandlerRectBorderWidth();
-  static SkColor4f ScrollEventHandlerRectFillColor();
-
   static SkColor4f MainThreadScrollHitTestRectBorderColor();
   static int MainThreadScrollHitTestRectBorderWidth();
   static SkColor4f MainThreadScrollHitTestRectFillColor();

@@ -41,15 +41,11 @@ MemoryChunk::MemoryChunk(int32_t shm_id,
 
 MemoryChunk::~MemoryChunk() = default;
 
-MappedMemoryManager::MappedMemoryManager(CommandBufferHelper* helper,
-                                         size_t unused_memory_reclaim_limit)
+MappedMemoryManager::MappedMemoryManager(CommandBufferHelper* helper)
     : chunk_size_multiple_(FencedAllocator::kAllocAlignment),
       helper_(helper),
       allocated_memory_(0),
-      max_free_bytes_(unused_memory_reclaim_limit),
-      max_allocated_bytes_(SharedMemoryLimits::kNoLimit),
-      tracing_id_(g_next_mapped_memory_manager_tracing_id.GetNext()) {
-}
+      tracing_id_(g_next_mapped_memory_manager_tracing_id.GetNext()) {}
 
 MappedMemoryManager::~MappedMemoryManager() {
   helper_->OrderingBarrier();
@@ -67,11 +63,9 @@ base::span<uint8_t> MappedMemoryManager::Alloc(
   DCHECK(shm_id);
   DCHECK(shm_offset);
   if (size <= allocated_memory_) {
-    size_t total_bytes_in_use = 0;
     // See if any of the chunks can satisfy this request.
     for (auto& chunk : chunks_) {
       chunk->FreeUnused();
-      total_bytes_in_use += chunk->bytes_in_use();
       if (chunk->GetLargestFreeSizeWithoutWaiting() >= size) {
         auto span = chunk->Alloc(size);
         DCHECK(!span.empty());
@@ -80,28 +74,6 @@ base::span<uint8_t> MappedMemoryManager::Alloc(
         return span;
       }
     }
-
-    // If there is a memory limit being enforced and total free
-    // memory (allocated_memory_ - total_bytes_in_use) is larger than
-    // the limit try waiting.
-    if (max_free_bytes_ != SharedMemoryLimits::kNoLimit &&
-        (allocated_memory_ - total_bytes_in_use) >= max_free_bytes_) {
-      TRACE_EVENT0("gpu", "MappedMemoryManager::Alloc::wait");
-      for (auto& chunk : chunks_) {
-        if (chunk->GetLargestFreeSizeWithWaiting() >= size) {
-          auto span = chunk->Alloc(size);
-          DCHECK(!span.empty());
-          *shm_id = chunk->shm_id();
-          *shm_offset = chunk->GetOffset(span.data());
-          return span;
-        }
-      }
-    }
-  }
-
-  if (max_allocated_bytes_ != SharedMemoryLimits::kNoLimit &&
-      (allocated_memory_ + size) > max_allocated_bytes_) {
-    return {};
   }
 
   // Make a new chunk to satisfy the request.

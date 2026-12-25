@@ -1001,7 +1001,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
 
   bool in_composite_for_test_ = false;
 
-  bool syncing_deltas_for_test_ = false;
 
   std::unique_ptr<PropertyTreeDelegate> property_tree_delegate_;
 

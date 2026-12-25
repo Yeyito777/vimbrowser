@@ -674,8 +674,7 @@ void SurfaceAggregator::EmitSurfaceContent(
       combined_transform.Preserves2dAxisAlignment() &&
       mask_filter_info.CanMergeMaskFilterInfo(
           resolved_frame.GetRootRenderPassData().render_pass(),
-          combined_transform) &&
-      !resolved_frame.GetRootRenderPassData().aggregation().prevent_merge;
+          combined_transform);
 
   // When a surface has video capture enabled, but no copy requests, we do not
   // require an intermediate surface. However, video capture being enabled is a

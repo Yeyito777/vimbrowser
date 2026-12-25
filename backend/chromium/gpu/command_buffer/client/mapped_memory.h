@@ -43,12 +43,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT MemoryChunk {
     return allocator_.GetLargestFreeSize();
   }
 
-  // Gets the size of the largest free block that can be allocated if the
-  // caller can wait.
-  uint32_t GetLargestFreeSizeWithWaiting() {
-    return allocator_.GetLargestFreeOrPendingSize();
-  }
-
   // Gets the size of the chunk.
   uint32_t GetSize() const { return shm_->size(); }
 
@@ -123,14 +117,7 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT MemoryChunk {
 // Manages MemoryChunks.
 class GPU_COMMAND_BUFFER_CLIENT_EXPORT MappedMemoryManager {
  public:
-  enum MemoryLimit {
-    kNoLimit = 0,
-  };
-
-  // |unused_memory_reclaim_limit|: When exceeded this causes pending memory
-  // to be reclaimed before allocating more memory.
-  MappedMemoryManager(CommandBufferHelper* helper,
-                      size_t unused_memory_reclaim_limit);
+  explicit MappedMemoryManager(CommandBufferHelper* helper);
 
   MappedMemoryManager(const MappedMemoryManager&) = delete;
   MappedMemoryManager& operator=(const MappedMemoryManager&) = delete;
@@ -141,10 +128,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT MappedMemoryManager {
     DCHECK(std::has_single_bit(multiple));
     DCHECK_GE(multiple, FencedAllocator::kAllocAlignment);
     chunk_size_multiple_ = multiple;
-  }
-
-  size_t max_allocated_bytes() const {
-    return max_allocated_bytes_;
   }
 
   // Allocates a block of memory
@@ -246,8 +229,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT MappedMemoryManager {
   raw_ptr<CommandBufferHelper> helper_;
   MemoryChunkVector chunks_;
   size_t allocated_memory_;
-  size_t max_free_bytes_;
-  size_t max_allocated_bytes_;
   // A process-unique ID used for disambiguating memory dumps from different
   // mapped memory manager.
   int tracing_id_;

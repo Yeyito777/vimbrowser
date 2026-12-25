@@ -498,9 +498,6 @@ void LayerAnimator::StopAnimatingInternal(bool abort) {
 }
 
 void LayerAnimator::UpdateAnimationState() {
-  if (disable_timer_for_test_)
-    return;
-
   const bool should_start = is_animating();
   LayerAnimatorCollection* collection = GetLayerAnimatorCollection();
   if (collection) {

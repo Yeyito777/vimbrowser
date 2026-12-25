@@ -2004,21 +2004,6 @@ int RenderText::DetermineBaselineCenteringText(int display_height,
 }
 
 // static
-Rect RenderText::ExpandToBeVerticallySymmetric(const Rect& rect,
-                                               const Rect& display_rect) {
-  // Mirror |rect| across the horizontal line dividing |display_rect| in half.
-  Rect result = rect;
-  int mid_y = display_rect.CenterPoint().y();
-  // The top of the mirror rect must be equidistant with the bottom of the
-  // original rect from the mid-line.
-  result.set_y(mid_y + (mid_y - rect.bottom()));
-
-  // Now make a union with the original rect to ensure we are encompassing both.
-  result.Union(rect);
-  return result;
-}
-
-// static
 void RenderText::MergeIntersectingRects(std::vector<Rect>& rects) {
   if (rects.size() < 2)
     return;
@@ -2131,8 +2116,7 @@ std::u16string RenderText::Elide(std::u16string_view text,
       return std::u16string();
   }
 
-  StringSlicer slicer(text, ellipsis, elide_in_middle, elide_at_beginning,
-                      whitespace_elision_);
+  StringSlicer slicer(text, ellipsis, elide_in_middle, elide_at_beginning);
 
   // Use binary(-like) search to compute the elided text.  In particular, do
   // an interpolation search, which is a binary search in which each guess
@@ -2388,9 +2372,7 @@ void RenderText::DrawSelections(Canvas* canvas,
                                 const std::vector<Range>& selections) {
   for (auto selection : selections) {
     if (!selection.is_empty()) {
-      for (Rect s : GetSubstringBounds(selection)) {
-        if (symmetric_selection_visual_bounds() && !multiline())
-          s = ExpandToBeVerticallySymmetric(s, display_rect());
+      for (const Rect& s : GetSubstringBounds(selection)) {
         canvas->FillRect(s, selection_background_focused_color_);
       }
     }

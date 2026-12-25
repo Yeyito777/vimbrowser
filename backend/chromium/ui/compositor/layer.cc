@@ -1601,11 +1601,8 @@ void Layer::SetOpacityFromAnimation(float opacity,
 
 void Layer::SetVisibilityFromAnimation(bool visible,
                                        PropertyChangeReason reason) {
-  // Sync changes with the mirror layers only if they want so.
   for (const auto& mirror : mirrors_) {
-    Layer* mirror_dest = mirror->dest();
-    if (mirror_dest->sync_visibility_with_source_)
-      mirror_dest->SetVisible(visible);
+    mirror->dest()->SetVisible(visible);
   }
 
   if (visible_ == visible)
@@ -1652,10 +1649,7 @@ void Layer::SetRoundedCornersFromAnimation(
   cc_layer_->SetRoundedCorner(rounded_corners);
 
   for (const auto& mirror : mirrors_) {
-    Layer* mirror_dest = mirror->dest();
-    if (mirror_dest->sync_rounded_corners_with_source_) {
-      mirror_dest->SetRoundedCornersFromAnimation(rounded_corners, reason);
-    }
+    mirror->dest()->SetRoundedCornersFromAnimation(rounded_corners, reason);
   }
 }
 
@@ -1849,9 +1843,7 @@ Compositor* Layer::GetCompositorForAnimators() {
   while (!root->out_of_cc_tree_ && root->parent_) {
     root = root->parent_;
   }
-  Compositor* compositor = root->out_of_cc_tree_ ? nullptr : root->compositor_;
-  return compositor && compositor->animations_are_enabled() ? compositor
-                                                             : nullptr;
+  return root->out_of_cc_tree_ ? nullptr : root->compositor_;
 }
 
 void Layer::SetCompositorForAnimatorsInTree(Compositor* compositor) {

@@ -417,10 +417,6 @@ class COMPOSITOR_EXPORT LayerAnimator : public base::RefCounted<LayerAnimator>,
   // True if we are being stepped by our container.
   bool is_started_ = false;
 
-  // This prevents the animator from automatically stepping through animations
-  // and allows for manual stepping.
-  bool disable_timer_for_test_ = false;
-
   // Prevents timer adjustments in case when we start multiple animations
   // with preemption strategies that discard previous animations.
   bool adding_animations_ = false;

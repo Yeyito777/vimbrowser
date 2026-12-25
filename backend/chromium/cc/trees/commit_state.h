@@ -118,7 +118,6 @@ struct CC_EXPORT CommitState {
   // Whether we have a pending request to force send RenderFrameMetadata with
   // the next frame.
   bool force_send_metadata_request = false;
-  bool commit_waits_for_activation = false;
   bool needs_full_tree_sync = false;
   bool needs_surface_ranges_sync = false;
   bool new_local_surface_id_request = false;
