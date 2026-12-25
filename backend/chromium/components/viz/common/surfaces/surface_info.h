@@ -11,11 +11,6 @@
 #include "components/viz/common/viz_common_export.h"
 #include "ui/gfx/geometry/size.h"
 
-namespace IPC {
-template <class T>
-struct ParamTraits;
-}  // namespace IPC
-
 namespace viz {
 
 namespace mojom {
@@ -48,7 +43,6 @@ class VIZ_COMMON_EXPORT SurfaceInfo {
 
  private:
   friend struct mojo::StructTraits<mojom::SurfaceInfoDataView, SurfaceInfo>;
-  friend struct IPC::ParamTraits<SurfaceInfo>;
 
   SurfaceId id_;
   float device_scale_factor_ = 1.f;

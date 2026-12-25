@@ -12,7 +12,6 @@
 #include "base/message_loop/message_pump_type.h"
 #include "base/power_monitor/power_monitor.h"
 #include "base/power_monitor/power_monitor_source.h"
-#include "base/synchronization/waitable_event.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "build/build_config.h"
@@ -178,8 +177,7 @@ void VizMainImpl::CreateGpuService(
   gpu_service_->InitializeWithHost(
       gpu_host.Unbind(),
       gpu::GpuProcessShmCount(std::move(use_shader_cache_shm_region)),
-      gpu_init_->TakeDefaultOffscreenSurface(), std::move(params),
-      dependencies_.shutdown_event);
+      gpu_init_->TakeDefaultOffscreenSurface(), std::move(params));
 
   gpu_service_->Bind(std::move(pending_receiver));
 

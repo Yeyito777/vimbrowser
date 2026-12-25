@@ -30,7 +30,7 @@ namespace blink {
 // The channel with which a registered interface is associated depends on the
 // configuration of the specific AssociatedInterfaceRegistry instance. For
 // example, RenderFrame exposes an instance of this class for which all
-// interfaces are associated with the IPC::SyncChannel to the browser.
+// interfaces are associated with the IPC::ChannelProxy to the browser.
 class BLINK_COMMON_EXPORT AssociatedInterfaceRegistry {
  public:
   using Binder =

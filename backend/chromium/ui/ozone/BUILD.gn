@@ -108,8 +108,6 @@ component("ozone_base") {
     "//ui/events/devices",
     "//ui/gfx",
     "//ui/gfx/geometry",
-    "//ui/gfx/ipc",
-    "//ui/gfx/ipc/geometry",
     "//ui/gl",
     "//ui/ozone/public/mojom:gesture_properties_service",
   ]

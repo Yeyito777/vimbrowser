@@ -573,7 +573,7 @@ mojom("url_loader_base") {
       ]
       traits_headers = [
         "//net/http/http_response_info.h",
-        "//services/network/public/cpp/network_ipc_param_traits.h",
+        "//services/network/public/cpp/net_ipc_param_traits.h",
       ]
       traits_public_deps = [
         "//net",
@@ -673,7 +673,7 @@ mojom("url_loader_base") {
         },
       ]
       traits_headers = [
-        "//services/network/public/cpp/network_ipc_param_traits.h",
+        "//services/network/public/cpp/net_ipc_param_traits.h",
         "//services/network/public/cpp/url_request_mojom_traits.h",
         "//services/network/public/cpp/network_isolation_key_mojom_traits.h",
         "//services/network/public/cpp/network_anonymization_key_mojom_traits.h",
@@ -767,10 +767,6 @@ mojom("url_loader_base") {
     {
       types = [
         {
-          mojom = "network.mojom.CTPolicyCompliance"
-          cpp = "::net::ct::CTPolicyCompliance"
-        },
-        {
           mojom = "network.mojom.EffectiveConnectionType"
           cpp = "::net::EffectiveConnectionType"
         },
@@ -780,7 +776,7 @@ mojom("url_loader_base") {
         },
       ]
       traits_headers =
-          [ "//services/network/public/cpp/network_ipc_param_traits.h" ]
+          [ "//services/network/public/cpp/net_ipc_param_traits.h" ]
       traits_public_deps = [ "//net" ]
     },
     {

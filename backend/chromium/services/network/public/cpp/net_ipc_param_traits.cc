@@ -6,7 +6,6 @@
 
 #include <string_view>
 
-#include "ipc/mojo_param_traits.h"
 #include "ipc/param_traits_utils.h"
 #include "net/base/hash_value.h"
 #include "net/cert/cert_verify_result.h"
@@ -123,31 +122,6 @@ bool ParamTraits<net::IPAddress>::Read(const base::Pickle* m,
   return true;
 }
 
-void ParamTraits<net::HttpRequestHeaders>::Write(base::Pickle* m,
-                                                 const param_type& p) {
-  WriteParam(m, static_cast<int>(p.GetHeaderVector().size()));
-  for (size_t i = 0; i < p.GetHeaderVector().size(); ++i)
-    WriteParam(m, p.GetHeaderVector()[i]);
-}
-
-bool ParamTraits<net::HttpRequestHeaders>::Read(const base::Pickle* m,
-                                                base::PickleIterator* iter,
-                                                param_type* r) {
-  // Sanity check.
-  size_t size;
-  if (!iter->ReadLength(&size))
-    return false;
-  for (size_t i = 0; i < size; ++i) {
-    net::HttpRequestHeaders::HeaderKeyValuePair pair;
-    if (!ReadParam(m, iter, &pair) ||
-        !net::HttpUtil::IsValidHeaderName(pair.key) ||
-        !net::HttpUtil::IsValidHeaderValue(pair.value))
-      return false;
-    r->SetHeader(pair.key, pair.value);
-  }
-  return true;
-}
-
 void ParamTraits<scoped_refptr<net::HttpResponseHeaders>>::Write(
     base::Pickle* m,
     const param_type& p) {
@@ -181,18 +155,6 @@ bool ParamTraits<bssl::OCSPVerifyResult>::Read(const base::Pickle* m,
                                                param_type* r) {
   return ReadParam(m, iter, &r->response_status) &&
          ReadParam(m, iter, &r->revocation_status);
-}
-
-void ParamTraits<net::ResolveErrorInfo>::Write(base::Pickle* m,
-                                               const param_type& p) {
-  WriteParam(m, p.error);
-  WriteParam(m, p.is_secure_network_error);
-}
-bool ParamTraits<net::ResolveErrorInfo>::Read(const base::Pickle* m,
-                                              base::PickleIterator* iter,
-                                              param_type* r) {
-  return ReadParam(m, iter, &r->error) &&
-         ReadParam(m, iter, &r->is_secure_network_error);
 }
 
 void ParamTraits<net::SSLInfo>::Write(base::Pickle* m, const param_type& p) {
@@ -289,61 +251,6 @@ bool ParamTraits<scoped_refptr<net::X509Certificate>>::Read(
   options.printable_string_is_utf8 = true;
   *r = net::X509Certificate::CreateFromPickleUnsafeOptions(iter, options);
   return !!r->get();
-}
-
-void ParamTraits<net::LoadTimingInfo>::Write(base::Pickle* m,
-                                             const param_type& p) {
-  WriteParam(m, p.socket_log_id);
-  WriteParam(m, p.socket_reused);
-  WriteParam(m, p.request_start_time.is_null());
-  if (p.request_start_time.is_null())
-    return;
-  WriteParam(m, p.request_start_time);
-  WriteParam(m, p.request_start);
-  WriteParam(m, p.proxy_resolve_start);
-  WriteParam(m, p.proxy_resolve_end);
-  WriteParam(m, p.connect_timing.domain_lookup_start);
-  WriteParam(m, p.connect_timing.domain_lookup_end);
-  WriteParam(m, p.connect_timing.connect_start);
-  WriteParam(m, p.connect_timing.connect_end);
-  WriteParam(m, p.connect_timing.ssl_start);
-  WriteParam(m, p.connect_timing.ssl_end);
-  WriteParam(m, p.send_start);
-  WriteParam(m, p.send_end);
-  WriteParam(m, p.receive_headers_start);
-  WriteParam(m, p.receive_headers_end);
-  WriteParam(m, p.receive_non_informational_headers_start);
-  WriteParam(m, p.first_early_hints_time);
-}
-
-bool ParamTraits<net::LoadTimingInfo>::Read(const base::Pickle* m,
-                                            base::PickleIterator* iter,
-                                            param_type* r) {
-  bool has_no_times;
-  if (!ReadParam(m, iter, &r->socket_log_id) ||
-      !ReadParam(m, iter, &r->socket_reused) ||
-      !ReadParam(m, iter, &has_no_times)) {
-    return false;
-  }
-  if (has_no_times)
-    return true;
-
-  return ReadParam(m, iter, &r->request_start_time) &&
-         ReadParam(m, iter, &r->request_start) &&
-         ReadParam(m, iter, &r->proxy_resolve_start) &&
-         ReadParam(m, iter, &r->proxy_resolve_end) &&
-         ReadParam(m, iter, &r->connect_timing.domain_lookup_start) &&
-         ReadParam(m, iter, &r->connect_timing.domain_lookup_end) &&
-         ReadParam(m, iter, &r->connect_timing.connect_start) &&
-         ReadParam(m, iter, &r->connect_timing.connect_end) &&
-         ReadParam(m, iter, &r->connect_timing.ssl_start) &&
-         ReadParam(m, iter, &r->connect_timing.ssl_end) &&
-         ReadParam(m, iter, &r->send_start) &&
-         ReadParam(m, iter, &r->send_end) &&
-         ReadParam(m, iter, &r->receive_headers_start) &&
-         ReadParam(m, iter, &r->receive_headers_end) &&
-         ReadParam(m, iter, &r->receive_non_informational_headers_start) &&
-         ReadParam(m, iter, &r->first_early_hints_time);
 }
 
 void ParamTraits<net::SiteForCookies>::Write(base::Pickle* m,

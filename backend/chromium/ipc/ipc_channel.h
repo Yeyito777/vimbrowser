@@ -49,40 +49,15 @@ class COMPONENT_EXPORT(IPC) Channel final
   friend class ChannelTest;
 
  public:
-  // Flags to test modes
-  using ModeFlags = int;
-  static constexpr ModeFlags MODE_NO_FLAG = 0x0;
-  static constexpr ModeFlags MODE_SERVER_FLAG = 0x1;
-  static constexpr ModeFlags MODE_CLIENT_FLAG = 0x2;
-
-  // Some Standard Modes
-  // TODO(morrita): These are under deprecation work. You should use Create*()
-  // functions instead.
   enum Mode {
-    MODE_NONE = MODE_NO_FLAG,
-    MODE_SERVER = MODE_SERVER_FLAG,
-    MODE_CLIENT = MODE_CLIENT_FLAG,
+    MODE_SERVER,
+    MODE_CLIENT,
   };
 
   // Initialize a Channel.
   //
-  // |channel_handle| identifies the communication Channel. For POSIX, if
-  // the file descriptor in the channel handle is != -1, the channel takes
-  // ownership of the file descriptor and will close it appropriately, otherwise
-  // it will create a new descriptor internally.
-  // |listener| receives a callback on the current thread for each newly
-  // received message.
-  //
-  // There are four type of modes how channels operate:
-  //
-  // - Server and named server: In these modes, the Channel is
-  //   responsible for setting up the IPC object.
-  // - An "open" named server: It accepts connections from ANY client.
-  //   The caller must then implement their own access-control based on the
-  //   client process' user Id.
-  // - Client and named client: In these mode, the Channel merely
-  //   connects to the already established IPC object.
-  //
+  // |handle| is the message pipe of the channel. |listener| receives its
+  // callbacks on the thread of |ipc_task_runner|.
   static std::unique_ptr<Channel> Create(
       mojo::ScopedMessagePipeHandle handle,
       Mode mode,
@@ -97,9 +72,6 @@ class COMPONENT_EXPORT(IPC) Channel final
   // connect to a pre-existing pipe.  Note, calling Connect()
   // will not block the calling thread and may complete
   // asynchronously.
-  //
-  // The subclass implementation must call WillConnect() at the beginning of its
-  // implementation.
   [[nodiscard]] bool Connect();
 
   // Pause the channel. Subsequent sends will be queued internally until
@@ -111,25 +83,14 @@ class COMPONENT_EXPORT(IPC) Channel final
   // messages immediately, without queueing. If |flush| is true, any
   // messages queued while paused will be flushed immediately upon
   // unpausing. Otherwise you must call Flush() explicitly.
-  //
-  // Not all implementations support Unpause(). See ConnectPaused() above
-  // for details.
   void Unpause(bool flush);
 
   // Manually flush the pipe. This is only useful exactly once, and only
   // after a call to Unpause(false), in order to explicitly flush out any
   // messages which were queued prior to unpausing.
-  //
-  // Not all implementations support Flush(). See ConnectPaused() above for
-  // details.
   void Flush();
 
   // Close this Channel explicitly.  May be called multiple times.
-  // On POSIX calling close on an IPC channel that listens for connections
-  // will cause it to close any accepted connections, and it will stop
-  // listening for new connections. If you just want to close the currently
-  // accepted connection and listen for new ones, use
-  // ResetToAcceptingConnectionState.
   void Close();
 
   // Channel support for associated Mojo interfaces.
@@ -181,9 +142,6 @@ class COMPONENT_EXPORT(IPC) Channel final
   void ForwardMessage(mojo::Message message);
   void FinishConnectOnIOThread();
 
-  void WillConnect();
-
-  bool did_start_connect_ = false;
   base::WeakPtr<Channel> weak_ptr_;
 
   // A TaskRunner which runs tasks on the Channel's owning thread.

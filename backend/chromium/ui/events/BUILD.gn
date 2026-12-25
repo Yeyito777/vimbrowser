@@ -24,7 +24,6 @@ static_library("dom_keycode_converter") {
 
   deps = [ "//base" ]
 
-  deps += [ "//ipc:param_traits" ]
 }
 
 static_library("dom_keyboard_layout") {
@@ -60,8 +59,6 @@ static_library("dom_keyboard_layout") {
     sources += [ "keycodes/dom/dom_keyboard_layout_map_ozone.cc" ]
     deps += [ "//ui/events/ozone/layout" ]
   }
-
-  deps += [ "//ipc:param_traits" ]
 
   # Expose the internals of this target to other packages in this BUILD file
   # so the unit tests can access the private header files.
@@ -144,8 +141,6 @@ component("events_base") {
     # explanation).
     deps += [ "//ui/gfx/x" ]
   }
-
-  deps += [ "//ipc:param_traits" ]
 
   if (is_mac) {
     frameworks = [

@@ -25,11 +25,6 @@ enum SkYUVColorSpace : int;
 // These forward declarations are used to give IPC code friend access to private
 // fields of gfx::ColorSpace for the purpose of serialization and
 // deserialization.
-namespace IPC {
-template <class P>
-struct ParamTraits;
-}  // namespace IPC
-
 namespace mojo {
 template <class T, class U>
 struct StructTraits;
@@ -390,7 +385,6 @@ class COLOR_SPACE_EXPORT ColorSpace {
   //        C of the skcms_TransferFunction).
   float transfer_params_[7] = {};
 
-  friend struct IPC::ParamTraits<gfx::ColorSpace>;
   friend struct mojo::StructTraits<gfx::mojom::ColorSpaceDataView,
                                    gfx::ColorSpace>;
   friend struct mojo::StructTraits<media::stable::mojom::ColorSpaceDataView,

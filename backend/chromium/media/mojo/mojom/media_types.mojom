@@ -26,12 +26,6 @@ enum AudioCodec;
 [Native]
 enum AudioCodecProfile;
 
-// See media/base/buffering_state.h for descriptions.
-[Native]
-enum BufferingState;
-[Native]
-enum BufferingStateChangeReason;
-
 // See media/base/channel_layout.h for descriptions.
 [Native]
 enum ChannelLayout;
@@ -94,10 +88,6 @@ struct VideoTransformation {
 // See media/base/waiting.h for descriptions.
 [Native]
 enum WaitingReason;
-
-// See media/base/media_status.h for description.
-[Native]
-enum MediaStatusState;
 
 // See media/base/encryption_scheme.h for description.
 [Native]

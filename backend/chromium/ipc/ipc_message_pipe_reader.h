@@ -13,7 +13,6 @@
 #include "base/compiler_specific.h"
 #include "base/component_export.h"
 #include "base/memory/raw_ptr.h"
-#include "base/memory/weak_ptr.h"
 #include "base/process/process_handle.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/threading/thread_checker.h"
@@ -81,14 +80,10 @@ class COMPONENT_EXPORT(IPC) MessagePipeReader : public mojom::Channel {
   // Close and destroy the MessagePipe.
   void Close();
 
-  // Return true if the MessagePipe is alive.
-  bool IsValid() { return sender_.is_bound(); }
-
   // Requests an associated interface from the other end of the pipe.
   void GetRemoteInterface(mojo::GenericPendingAssociatedReceiver receiver);
 
   mojo::AssociatedRemote<mojom::Channel>& sender() { return sender_; }
-  mojom::Channel& thread_safe_sender() { return thread_safe_sender_->proxy(); }
 
  protected:
   void OnPipeError(MojoResult error);
@@ -99,16 +94,11 @@ class COMPONENT_EXPORT(IPC) MessagePipeReader : public mojom::Channel {
   void GetAssociatedInterface(
       mojo::GenericPendingAssociatedReceiver receiver) override;
 
-  void ForwardMessage(mojo::Message message);
-
   // |delegate_| is null once the message pipe is closed.
   raw_ptr<Delegate> delegate_;
   mojo::AssociatedRemote<mojom::Channel> sender_;
-  std::unique_ptr<mojo::ThreadSafeForwarder<mojom::Channel>>
-      thread_safe_sender_;
   mojo::AssociatedReceiver<mojom::Channel> receiver_;
   base::ThreadChecker thread_checker_;
-  base::WeakPtrFactory<MessagePipeReader> weak_ptr_factory_{this};
 };
 
 }  // namespace internal

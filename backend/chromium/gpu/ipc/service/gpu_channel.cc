@@ -27,7 +27,6 @@
 #include "base/process/process.h"
 #include "base/strings/string_util.h"
 #include "base/synchronization/lock.h"
-#include "base/synchronization/waitable_event.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/thread_checker.h"
@@ -507,14 +506,12 @@ void GpuChannel::Stop() {
   Destroy();
 }
 
-void GpuChannel::Init(mojo::MessagePipeHandle channel_handle,
-                      base::WaitableEvent* shutdown_event) {
-  sync_channel_ = IPC::SyncChannel::Create(this, io_task_runner_.get(),
-                                           task_runner_.get(), shutdown_event);
-  sync_channel_->AddAssociatedInterfaceForIOThread(
+void GpuChannel::Init(mojo::ScopedMessagePipeHandle channel_handle) {
+  channel_ =
+      std::make_unique<IPC::ChannelProxy>(this, io_task_runner_, task_runner_);
+  channel_->AddAssociatedInterfaceForIOThread(
       base::BindRepeating(&GpuChannelMessageFilter::BindGpuChannel, filter_));
-  sync_channel_->Init(channel_handle, IPC::Channel::MODE_SERVER,
-                      /*create_pipe_now=*/false);
+  channel_->Init(std::move(channel_handle), IPC::Channel::MODE_SERVER);
 }
 
 base::WeakPtr<GpuChannel> GpuChannel::AsWeakPtr() {

@@ -8,58 +8,13 @@
 
 #include <utility>
 
-#include "base/containers/span.h"
 #include "base/functional/bind.h"
-#include "base/functional/callback_helpers.h"
 #include "base/location.h"
-#include "base/logging.h"
-#include "base/memory/raw_ref.h"
 #include "base/task/sequenced_task_runner.h"
-#include "base/task/single_thread_task_runner.h"
-#include "base/trace_event/trace_event.h"
 #include "ipc/ipc_channel.h"
-#include "mojo/public/cpp/bindings/message.h"
-#include "mojo/public/cpp/bindings/thread_safe_proxy.h"
 
 namespace IPC {
 namespace internal {
-
-namespace {
-
-class ThreadSafeProxy : public mojo::ThreadSafeProxy {
- public:
-  using Forwarder = base::RepeatingCallback<void(mojo::Message)>;
-
-  ThreadSafeProxy(scoped_refptr<base::SequencedTaskRunner> task_runner,
-                  Forwarder forwarder,
-                  mojo::AssociatedGroupController& group_controller)
-      : task_runner_(std::move(task_runner)),
-        forwarder_(std::move(forwarder)),
-        group_controller_(group_controller) {}
-
-  // mojo::ThreadSafeProxy:
-  void SendMessage(mojo::Message& message) override {
-    message.SerializeHandles(&*group_controller_);
-    task_runner_->PostTask(FROM_HERE,
-                           base::BindOnce(forwarder_, std::move(message)));
-  }
-
-  void SendMessageWithResponder(
-      mojo::Message& message,
-      std::unique_ptr<mojo::MessageReceiver> responder) override {
-    // We don't bother supporting this because it's not used in practice.
-    NOTREACHED();
-  }
-
- private:
-  ~ThreadSafeProxy() override = default;
-
-  const scoped_refptr<base::SequencedTaskRunner> task_runner_;
-  const Forwarder forwarder_;
-  const raw_ref<mojo::AssociatedGroupController> group_controller_;
-};
-
-}  // namespace
 
 MessagePipeReader::MessagePipeReader(
     mojo::MessagePipeHandle pipe,
@@ -70,14 +25,6 @@ MessagePipeReader::MessagePipeReader(
     : delegate_(delegate),
       sender_(std::move(sender), task_runner),
       receiver_(this, std::move(receiver), task_runner) {
-  thread_safe_sender_ =
-      std::make_unique<mojo::ThreadSafeForwarder<mojom::Channel>>(
-          base::MakeRefCounted<ThreadSafeProxy>(
-              task_runner,
-              base::BindRepeating(&MessagePipeReader::ForwardMessage,
-                                  weak_ptr_factory_.GetWeakPtr()),
-              *sender_.internal_state()->associated_group()->GetController()));
-
   thread_checker_.DetachFromThread();
 }
 
@@ -131,10 +78,6 @@ void MessagePipeReader::OnPipeError(MojoResult error) {
   // NOTE: The delegate call below may delete |this|.
   if (delegate_)
     delegate_->OnPipeError();
-}
-
-void MessagePipeReader::ForwardMessage(mojo::Message message) {
-  sender_.internal_state()->ForwardMessage(std::move(message));
 }
 
 }  // namespace internal

@@ -478,24 +478,12 @@ mojom("media_types") {
     {
       types = [
         {
-          mojom = "media.mojom.BufferingState"
-          cpp = "::media::BufferingState"
-        },
-        {
-          mojom = "media.mojom.BufferingStateChangeReason"
-          cpp = "::media::BufferingStateChangeReason"
-        },
-        {
           mojom = "media.mojom.ChannelLayout"
           cpp = "::media::ChannelLayout"
         },
         {
           mojom = "media.mojom.MediaLogRecord"
           cpp = "::media::MediaLogRecord"
-        },
-        {
-          mojom = "media.mojom.MediaStatusState"
-          cpp = "::media::MediaStatus::State"
         },
         {
           mojom = "media.mojom.OutputDeviceStatus"
