@@ -167,11 +167,6 @@ class CONTENT_EXPORT SharedWorkerHost
   // the last active client.
   bool EvictBFCachedClientsIfLastActive(RenderFrameHostImpl* render_frame_host);
 
-  // Updates the worker's freeze state based on client status. This is called
-  // when a client transitions to/from the BackForwardCache, or when a client is
-  // added or removed.
-  void OnClientStateChanged();
-
   // Returns the frame ids of this worker's clients.
   std::vector<GlobalRenderFrameHostId> GetRenderFrameIDsForWorker();
 
@@ -257,8 +252,6 @@ class CONTENT_EXPORT SharedWorkerHost
 
   using ClientList = std::list<ClientInfo>;
 
-  bool HasActiveClients() const;
-
   // blink::mojom::SharedWorkerHost methods:
   void OnConnected(int connection_request_id) override;
   void OnContextClosed() override;
@@ -282,8 +275,6 @@ class CONTENT_EXPORT SharedWorkerHost
   void BindCacheStorageInternal(
       mojo::PendingReceiver<blink::mojom::CacheStorage> receiver,
       const storage::BucketLocator& bucket_locator);
-
-  void FreezeIfNoActiveClient();
 
   // Creates a network factory for subresource requests from this worker. The
   // network factory is meant to be passed to the renderer.
@@ -347,9 +338,6 @@ class CONTENT_EXPORT SharedWorkerHost
 
   // Indicates if Start() was invoked on this instance.
   bool started_ = false;
-
-  // Indicates if the worker is frozen.
-  bool is_frozen_ = false;
 
   GURL final_response_url_;
 

@@ -54,7 +54,6 @@
 #include "net/http/http_response_headers.h"
 #include "net/http/http_response_info.h"
 #include "storage/browser/quota/quota_manager_proxy.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/service_worker/embedded_worker_status.h"
 #include "third_party/blink/public/common/service_worker/service_worker_scope_match.h"
 #include "third_party/blink/public/mojom/frame/policy_container.mojom.h"
@@ -546,16 +545,10 @@ void ServiceWorkerContextCore::RegisterServiceWorker(
     return;
   }
 
-  auto* render_frame_host = RenderFrameHostImpl::FromID(requesting_frame_id);
-  const blink::mojom::AncestorFrameType ancestor_frame_type =
-      render_frame_host && render_frame_host->IsNestedWithinFencedFrame()
-          ? blink::mojom::AncestorFrameType::kFencedFrame
-          : blink::mojom::AncestorFrameType::kNormalFrame;
-
   was_service_worker_registered_ = true;
   job_coordinator_->Register(
       script_url, options, key, std::move(outside_fetch_client_settings_object),
-      requesting_frame_id, ancestor_frame_type,
+      requesting_frame_id,
       base::BindOnce(&ServiceWorkerContextCore::RegistrationComplete,
                      AsWeakPtr(), options.scope, key, std::move(callback)),
       policy_container_policies);
@@ -696,12 +689,8 @@ void ServiceWorkerContextCore::AddWarmUpRequest(
     const GURL& document_url,
     const blink::StorageKey& key,
     ServiceWorkerContext::WarmUpServiceWorkerCallback callback) {
-  // kSpeculativeServiceWorkerWarmUp enqueues navigation candidate URLs. This is
-  // the queue length of the candidate URLs.
-  static const size_t kRequestQueueLength =
-      base::GetFieldTrialParamByFeatureAsInt(
-          blink::features::kSpeculativeServiceWorkerWarmUp,
-          "sw_warm_up_request_queue_length", 100);
+  // The queue length of the navigation candidate URLs.
+  constexpr size_t kRequestQueueLength = 100;
 
   // Erase redundant warm-up requests.
   std::vector<ServiceWorkerContext::WarmUpServiceWorkerCallback>
@@ -737,8 +726,10 @@ ServiceWorkerContextCore::PopNextWarmUpRequest() {
     return std::nullopt;
   }
 
+  // At most this many service workers are kept warmed up.
+  constexpr int kMaxWarmedUpServiceWorkers = 2;
   if (GetWarmedUpServiceWorkerCount(live_versions_) >=
-      blink::features::kSpeculativeServiceWorkerWarmUpMaxCount.Get()) {
+      kMaxWarmedUpServiceWorkers) {
     warm_up_requests_.clear();
     return std::nullopt;
   }
