@@ -28,9 +28,6 @@ struct ViewportIntersectionState {
   // document-level overflow clip.
   gfx.mojom.Rect main_frame_intersection;
 
-  // Area of the child frame that needs to be rastered, in physical pixels.
-  gfx.mojom.Rect compositor_visible_rect;
-
   // Occlusion state, as described above.
   FrameOcclusionState occlusion_state = FrameOcclusionState.kUnknown;
 

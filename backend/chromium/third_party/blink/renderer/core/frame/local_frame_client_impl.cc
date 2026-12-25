@@ -407,15 +407,6 @@ void LocalFrameClientImpl::DidFinishSameDocumentNavigation(
   // TODO(dglazkov): Does this need to be called for subframes?
   web_frame_->ViewImpl()->DidCommitLoad(should_create_history_entry, true);
   if (web_frame_->Client()) {
-    // The history sequence number always goes to the compositor, for
-    // correctness in CompositedOuterMainFrame cases.
-    if (IsCompositedOutermostMainFrame(web_frame_)) {
-      WebFrameWidgetImpl* frame_widget = web_frame_->FrameWidgetImpl();
-      // The outermost mainframe must have a frame widget.
-      CHECK(frame_widget);
-      frame_widget->PropagateHistorySequenceNumberToCompositor();
-    }
-
     web_frame_->Client()->DidFinishSameDocumentNavigation(
         commit_type, is_synchronously_committed, same_document_navigation_type,
         is_client_redirect, same_document_metrics_token);

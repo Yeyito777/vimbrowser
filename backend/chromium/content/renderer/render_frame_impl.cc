@@ -4320,14 +4320,7 @@ RenderFrameImpl::MakeDidCommitProvisionalLoadParams(
   }
   params->request_id = document_state->request_id();
 
-  params->unload_start =
-      GetWebFrame()->PerformanceMetricsForNestedContexts().UnloadStart();
-  params->unload_end =
-      GetWebFrame()->PerformanceMetricsForNestedContexts().UnloadEnd();
   params->commit_navigation_start = navigation_state->commit_start_time();
-  params->commit_navigation_end = GetWebFrame()
-                                      ->PerformanceMetricsForNestedContexts()
-                                      .CommitNavigationEnd();
   // Note: this value should be recorded close to sending the DidCommit IPC.
   params->commit_reply_sent = base::TimeTicks().Now();
 

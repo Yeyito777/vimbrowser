@@ -28,7 +28,6 @@
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/transform_util.h"
 
-
 namespace blink {
 
 RemoteFrameView::RemoteFrameView(RemoteFrame* remote_frame)
@@ -93,7 +92,6 @@ void RemoteFrameView::SetViewportIntersection(
     const mojom::blink::ViewportIntersectionState& intersection_state) {
   TRACE_EVENT0("blink", __PRETTY_FUNCTION__);
   mojom::blink::ViewportIntersectionState new_state(intersection_state);
-  new_state.compositor_visible_rect = compositing_rect_;
 
   auto is_equal = [](mojom::blink::ViewportIntersectionState& a,
                      mojom::blink::ViewportIntersectionState& b,

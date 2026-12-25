@@ -167,12 +167,6 @@ struct CC_EXPORT CommitState {
   // compositor when committing the current scroll offset to ensure the scroll
   // is set to a specific value, overriding any compositor updates.
   base::flat_set<ElementId> scrollers_clobbering_active_value;
-
-  // Indicates the `item_sequence_number` for the primary main frame's
-  // `content::FrameNavigationEntry`. This is only set if the primary main frame
-  // is rendering to this compositor.
-  int64_t primary_main_frame_item_sequence_number =
-      RenderFrameMetadata::kInvalidItemSequenceNumber;
 };
 
 struct CC_EXPORT ThreadUnsafeCommitState {

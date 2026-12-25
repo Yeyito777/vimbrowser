@@ -112,11 +112,6 @@ struct ResourceLoadInfo {
   // The timing info.
   network.mojom.LoadTimingInfo load_timing_info;
 
-  // The size of the response body before removing any content encodings.
-  // Does not include redirects or sub-requests issued at lower levels (range
-  // requests or auth). Does include bytes from the cache.
-  mojo_base.mojom.ByteCount raw_body_bytes;
-
   // The total amount of data received from network after SSL decoding and proxy
   // handling. Pertains only to the last request, i.e. reset on redirects, but
   // not reset when multiple roundtrips are used for range requests or auth.

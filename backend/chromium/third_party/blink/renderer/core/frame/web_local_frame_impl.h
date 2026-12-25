@@ -427,8 +427,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   LocalFrame* CreateChildFrame(const AtomicString& name,
                                HTMLFrameOwnerElement*);
 
-  void DidChangeContentsSize(const gfx::Size&);
-
   bool HasDevToolsOverlays() const;
   void UpdateDevToolsOverlaysPrePaint();
   void PaintDevToolsOverlays(GraphicsContext&);

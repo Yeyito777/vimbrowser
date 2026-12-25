@@ -160,90 +160,6 @@ struct WebPreferences {
 
   bool text_autosizing_enabled;
 
-  [EnableIf=is_android]
-  float font_scale_factor;
-
-  [EnableIf=is_android]
-  int32 font_weight_adjustment;
-
-  [EnableIf=is_android]
-  int32 text_size_contrast_factor;
-
-  [EnableIf=is_android]
-  float device_scale_adjustment;
-
-  [EnableIf=is_android]
-  bool force_enable_zoom;
-
-  [EnableIf=is_android]
-  url.mojom.Url default_video_poster_url;
-
-  [EnableIf=is_android]
-  bool support_deprecated_target_density_dpi;
-
-  [EnableIf=is_android]
-  bool wide_viewport_quirk;
-
-  [EnableIf=is_android]
-  bool use_wide_viewport;
-
-  [EnableIf=is_android]
-  bool force_zero_layout_height;
-
-  [EnableIf=is_android]
-  bool viewport_meta_merge_content_quirk;
-
-  [EnableIf=is_android]
-  bool viewport_meta_non_user_scalable_quirk;
-
-  [EnableIf=is_android]
-  bool viewport_meta_zero_values_quirk;
-
-  [EnableIf=is_android]
-  bool clobber_user_agent_initial_scale_quirk;
-
-  [EnableIf=is_android]
-  bool ignore_main_frame_overflow_hidden_quirk;
-
-  [EnableIf=is_android]
-  bool report_screen_size_in_physical_pixels_quirk;
-
-  // Used by Android_WebView only to support legacy apps that inject script into
-  // a top-level initial empty document and expect it to persist on navigation.
-  [EnableIf=is_android]
-  bool reuse_global_for_unowned_main_frame;
-
-  // Specifies default setting for spellcheck when the spellcheck attribute is
-  // not explicitly specified.
-  [EnableIf=is_android]
-  bool spellcheck_enabled_by_default;
-
-  [EnableIf=is_android]
-  bool embedded_media_experience_enabled;
-
-  // Enable 8 (#RRGGBBAA) and 4 (#RGBA) value hex colors in CSS Android
-  // WebView quirk (http://crbug.com/618472).
-  [EnableIf=is_android]
-  bool css_hex_alpha_color_enabled;
-
-  // Enable support for document.scrollingElement
-  // WebView sets this to false to retain old documentElement behaviour
-  // (http://crbug.com/761016).
-  [EnableIf=is_android]
-  bool scroll_top_left_interop_enabled;
-
-  // Don't accelerate small canvases to avoid crashes TODO(crbug.com/1004304)
-  [EnableIf=is_android]
-  bool disable_accelerated_small_canvases;
-
-  // Long press on links selects text instead of triggering context menu.
-  [EnableIf=is_android]
-  bool long_press_link_select_text;
-
-  // Support WebView font scaling behavior that differs from Chrome.
-  [EnableIf=is_android]
-  bool scale_all_fonts_if_no_meta_text_scale_tag;
-
   // Enable forcibly modifying content rendering to result in a light on dark
   // color scheme.
   bool force_dark_mode_enabled;
@@ -317,11 +233,6 @@ struct WebPreferences {
   // context-menu (depends on how the event is handled). Follows
   // `touch_drag_drop_enabled` in Windows.
   bool touch_dragend_context_menu = false;
-
-  // Whether the safe-area-insets should be changed dynamically based on
-  // browser controls shown ratio on Android.
-  [EnableIf=is_android]
-  bool dynamic_safe_area_insets_enabled = false;
 
   // Enables the origin trial Built-in AI APIs, for use within DevTools and
   // devtools extension panels.

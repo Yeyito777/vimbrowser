@@ -599,7 +599,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
 
   virtual bool IsUIResourceOpaque(UIResourceId uid) const;
 
-
   viz::RegionCaptureBounds CollectRegionCaptureBounds();
   TrackedElementBounds CollectTrackedElementBounds();
 

@@ -33,7 +33,6 @@ blink::mojom::CustomContextMenuItemPtr MenuItemBuild(
   result->action = item.action;
   result->is_experimental_feature = item.is_experimental_feature;
   result->rtl = (item.text_direction == base::i18n::RIGHT_TO_LEFT);
-  result->has_directional_override = item.has_text_direction_override;
   result->enabled = item.enabled;
   result->checked = item.checked;
   result->force_show_accelerator_for_item =

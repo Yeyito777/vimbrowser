@@ -340,9 +340,6 @@ class CONTENT_EXPORT RenderFrameImpl
                         const int32_t flags) override;
 
   // blink::mojom::ResourceLoadInfoNotifier implementation:
-#if BUILDFLAG(IS_ANDROID)
-  void NotifyUpdateUserGestureCarryoverInfo() override;
-#endif
   void NotifyResourceResponseReceived(
       const url::SchemeHostPort& final_response_url,
       uint32_t cert_status,

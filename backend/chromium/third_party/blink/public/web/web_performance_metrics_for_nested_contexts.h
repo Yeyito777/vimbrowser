@@ -41,10 +41,6 @@ class BLINK_EXPORT WebPerformanceMetricsForNestedContexts {
   WebPerformanceMetricsForNestedContexts& operator=(WindowPerformance*);
 #endif
 
-  std::optional<base::TimeTicks> UnloadStart() const;
-  std::optional<base::TimeTicks> UnloadEnd() const;
-  std::optional<base::TimeTicks> CommitNavigationEnd() const;
-
  private:
   WebPrivatePtrForGC<WindowPerformance> private_;
 };

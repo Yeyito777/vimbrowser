@@ -38,9 +38,7 @@ bool RenderFrameMetadata::operator==(const RenderFrameMetadata& other) const {
          top_controls_shown_ratio == other.top_controls_shown_ratio &&
          tracked_element_bounds == other.tracked_element_bounds &&
          local_surface_id == other.local_surface_id &&
-         new_vertical_scroll_direction == other.new_vertical_scroll_direction &&
-         primary_main_frame_item_sequence_number ==
-             other.primary_main_frame_item_sequence_number;
+         new_vertical_scroll_direction == other.new_vertical_scroll_direction;
 }
 
 bool RenderFrameMetadata::operator!=(const RenderFrameMetadata& other) const {
