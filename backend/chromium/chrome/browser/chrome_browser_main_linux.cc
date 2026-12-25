@@ -17,9 +17,7 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/common/chrome_features.h"
-#include "chrome/grit/branded_strings.h"
 #include "content/public/browser/browser_thread.h"
-#include "ui/base/l10n/l10n_util.h"
 
 #if BUILDFLAG(IS_LINUX)
 #include "ui/ozone/public/ozone_platform.h"
@@ -29,40 +27,10 @@
 #endif  // BUILDFLAG(IS_LINUX)
 
 #include "base/linux_util.h"
-#include "chrome/common/chrome_paths_internal.h"
-#include "chrome/common/chrome_switches.h"
-#include "components/os_crypt/sync/key_storage_config_linux.h"
-#include "components/os_crypt/sync/os_crypt.h"
 
 ChromeBrowserMainPartsLinux::ChromeBrowserMainPartsLinux() = default;
 
 ChromeBrowserMainPartsLinux::~ChromeBrowserMainPartsLinux() = default;
-
-void ChromeBrowserMainPartsLinux::PostCreateMainMessageLoop() {
-  base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-
-  // Set up crypt config. This needs to be done before anything starts the
-  // network service, as the raw encryption key needs to be shared with the
-  // network service for encrypted cookie storage.
-  // Chrome OS does not need a crypt config as its user data directories are
-  // already encrypted and none of the true encryption backends used by desktop
-  // Linux are available on Chrome OS anyway.
-  std::unique_ptr<os_crypt::Config> config =
-      std::make_unique<os_crypt::Config>();
-  // Forward to os_crypt the flag to use a specific password store.
-  config->store =
-      command_line->GetSwitchValueASCII(switches::kPasswordStore);
-  // Forward the product name
-  config->product_name = l10n_util::GetStringUTF8(IDS_PRODUCT_NAME);
-  // OSCrypt can be disabled in a special settings file.
-  config->should_use_preference =
-      base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kEnableEncryptionSelection);
-  chrome::GetDefaultUserDataDirectory(&config->user_data_path);
-  OSCrypt::SetConfig(std::move(config));
-
-  ChromeBrowserMainPartsPosix::PostCreateMainMessageLoop();
-}
 
 #if BUILDFLAG(IS_LINUX)
 void ChromeBrowserMainPartsLinux::PostMainMessageLoopRun() {

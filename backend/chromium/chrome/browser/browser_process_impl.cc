@@ -60,8 +60,6 @@
 #include "chrome/browser/media/chrome_media_session_client.h"
 #include "chrome/browser/media/webrtc/webrtc_event_log_manager.h"
 #include "chrome/browser/metrics/chrome_feature_list_creator.h"
-#include "chrome/browser/metrics/chrome_metrics_service_accessor.h"
-#include "chrome/browser/metrics/metrics_reporting_state.h"
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/notifications/system_notification_helper.h"
 #include "chrome/browser/permissions/chrome_permissions_client.h"
@@ -83,11 +81,9 @@
 #include "chrome/common/pref_names.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/grit/branded_strings.h"
-#include "chrome/installer/util/google_update_settings.h"
 #include "components/application_locale_storage/application_locale_storage.h"
 #include "components/component_updater/component_updater_service.h"
 #include "components/component_updater/timer_update_scheduler.h"
-#include "components/crash/core/common/crash_key.h"
 #include "components/embedder_support/origin_trials/origin_trials_settings_storage.h"
 #include "components/keep_alive_registry/keep_alive_types.h"
 #include "components/language/core/browser/pref_names.h"
@@ -99,11 +95,8 @@
 #include "components/prefs/json_pref_store.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
-#include "components/safe_browsing/content/browser/safe_browsing_service_interface.h"
 #include "components/sessions/core/session_id_generator.h"
 #include "components/update_client/update_query_params.h"
-#include "components/variations/service/country_codes.h"
-#include "components/web_resource/web_resource_pref_names.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/child_process_security_policy.h"
@@ -149,7 +142,6 @@
 #if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_DBUS)
 #include "chrome/browser/browser_features.h"
 #include "components/os_crypt/async/browser/freedesktop_secret_key_provider.h"
-#include "components/os_crypt/async/browser/secret_portal_key_provider.h"
 #endif
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
@@ -180,7 +172,6 @@ using content::ChildProcessSecurityPolicy;
 BrowserProcessImpl::BrowserProcessImpl(ChromeFeatureListCreator& startup)
     : browser_policy_connector_(startup.TakeChromeBrowserPolicyConnector()),
       local_state_(startup.TakePrefService()),
-      country_codes_(*local_state_),
       platform_part_(std::make_unique<BrowserProcessPlatformPart>()),
       network_time_tracker_(startup.TakeNetworkTimeTracker()) {
   CHECK(!g_browser_process);
@@ -251,11 +242,6 @@ void BrowserProcessImpl::Init() {
       prefs::kDefaultBrowserSettingEnabled,
       base::BindRepeating(&BrowserProcessImpl::ApplyDefaultBrowserPolicy,
                           base::Unretained(this)));
-
-  // This preference must be kept in sync with external values; update them
-  // whenever the preference or its controlling policy changes.
-  pref_change_registrar_.Add(metrics::prefs::kMetricsReportingEnabled,
-                             base::BindRepeating(&ApplyMetricsReportingPolicy));
 
   DCHECK(!webrtc_event_log_manager_);
   webrtc_event_log_manager_ = std::make_unique<WebRtcEventLogManager>();
@@ -515,11 +501,6 @@ PrefService* BrowserProcessImpl::local_state() {
   return local_state_.get();
 }
 
-const variations::CountryCodes* BrowserProcessImpl::country_codes() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return &country_codes_;
-}
-
 BrowserProcessPlatformPart* BrowserProcessImpl::platform_part() {
   return platform_part_.get();
 }
@@ -651,14 +632,11 @@ void BrowserProcessImpl::RegisterPrefs(PrefRegistrySimple* registry) {
   registry->RegisterStringPref(language::prefs::kApplicationLocale,
                                std::string());
 
+  // Nothing reports metrics; the policy of this name still needs its pref.
   registry->RegisterBooleanPref(metrics::prefs::kMetricsReportingEnabled,
-                                GoogleUpdateSettings::GetCollectStatsConsent());
+                                false);
   registry->RegisterBooleanPref(prefs::kDevToolsRemoteDebuggingAllowed, true);
   registry->RegisterBooleanPref(prefs::kDevToolsRemoteDebuggingEnabled, false);
-
-#if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_DBUS)
-  os_crypt_async::SecretPortalKeyProvider::RegisterLocalPrefs(registry);
-#endif
 }
 
 GlobalFeatures* BrowserProcessImpl::GetFeatures() {
@@ -752,23 +730,14 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
 
   // OSCryptAsync provider configuration. This must run before
   // `browser_policy_connector_` initialization since implementations like
-  // BrowserPolicyConnectorAsh require an OSCryptAsync. If empty, this delegates
-  // all encryption operations to OSCrypt.
+  // BrowserPolicyConnectorAsh require an OSCryptAsync.
   std::vector<std::pair<size_t, std::unique_ptr<os_crypt_async::KeyProvider>>>
       providers;
-
 
 #if BUILDFLAG(IS_LINUX) && BUILDFLAG(USE_DBUS)
   base::CommandLine* cmd_line = base::CommandLine::ForCurrentProcess();
   const auto password_store =
       cmd_line->GetSwitchValueASCII(switches::kPasswordStore);
-  if (password_store != "basic") {
-    // Use a higher priority than the FreedesktopSecretKeyProvider.
-    providers.emplace_back(
-        /*precedence=*/15u,
-        std::make_unique<os_crypt_async::SecretPortalKeyProvider>(local_state(),
-                                                                  false));
-  }
   providers.emplace_back(
       /*precedence=*/10u,
       std::make_unique<os_crypt_async::FreedesktopSecretKeyProvider>(
@@ -802,8 +771,6 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
   if (local_state_->IsManagedPreference(prefs::kDefaultBrowserSettingEnabled)) {
     ApplyDefaultBrowserPolicy();
   }
-
-  ApplyMetricsReportingPolicy();
 
   platform_part_->PreMainMessageLoopRun();
 

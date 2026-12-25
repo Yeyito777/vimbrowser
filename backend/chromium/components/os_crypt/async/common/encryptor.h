@@ -87,17 +87,6 @@ class COMPONENT_EXPORT(OS_CRYPT_ASYNC) Encryptor {
     std::vector<uint8_t> key_;
   };
 
-  enum class Option {
-    // No Encryptor options.
-    kNone = 0,
-    // Indicates that the Encryptor returned should be data-compatible with
-    // OSCrypt Sync for both Encrypt and Decrypt operations. Note that Decrypt
-    // operations are always backwards compatible with previous Encrypt
-    // operations from OSCrypt Sync even if no option is specified: this option
-    // only affects the behavior of Encrypt operations.
-    kEncryptSyncCompat = 1,
-  };
-
   // Flags that can be set by the Encryptor during a Decrypt call. Pass to a
   // Decrypt operation to obtain these flags.
   struct DecryptFlags {
@@ -145,8 +134,8 @@ class COMPONENT_EXPORT(OS_CRYPT_ASYNC) Encryptor {
       base::span<const uint8_t> data,
       DecryptFlags* flags = nullptr) const;
 
-  // These four APIs are provided for backwards compatibility with OSCrypt. They
-  // just call the above functions. For these functions, `flags` is optional.
+  // These four just call the above functions. For these functions, `flags` is
+  // optional.
   [[nodiscard]] bool EncryptString(const std::string& plaintext,
                                    std::string* ciphertext) const;
   [[nodiscard]] bool DecryptString(const std::string& ciphertext,
@@ -158,14 +147,11 @@ class COMPONENT_EXPORT(OS_CRYPT_ASYNC) Encryptor {
                                      std::u16string* plaintext,
                                      DecryptFlags* flags = nullptr) const;
 
-  // Returns true if there is at least one key contained within the encryptor
-  // that could be used for encryption, otherwise, it will return the value of
-  // OSCrypt::IsEncryptionAvailable.
+  // Returns true if there is a key that can be used for encryption.
   virtual bool IsEncryptionAvailable() const;
 
   // Returns true if there is at least one key contained within the encryptor
-  // that might be able to decrypt data, otherwise it will return the value of
-  // OSCrypt::IsEncryptionAvailable. Note that if this function returns true
+  // that might be able to decrypt data. Note that if this function returns true
   // then there is no guarantee that arbitrary data can be decrypted, as the
   // correct key to decrypt the data might not be available.
   virtual bool IsDecryptionAvailable() const;
@@ -174,17 +160,11 @@ class COMPONENT_EXPORT(OS_CRYPT_ASYNC) Encryptor {
   // Create an encryptor with a set of `keys`. This is used by the Clone()
   // function and internally by tests. The `provider_for_encryption` specifies
   // which provider is used for encryption, and must have a corresponding key in
-  // `keys`. The `provider_for_os_crypt_sync_compatible_encryption` is the
-  // filtered version of `provider_for_encryption` that only contains the
-  // encryption provider if it's marked itself as being compatible with OSCrypt
-  // Sync.
-  Encryptor(
-      KeyRing keys,
-      const std::string& provider_for_encryption,
-      const std::string& provider_for_os_crypt_sync_compatible_encryption);
+  // `keys`.
+  Encryptor(KeyRing keys, const std::string& provider_for_encryption);
 
   // Clone is used internally by the factory to vend instances.
-  Encryptor Clone(Option option) const;
+  Encryptor Clone() const;
 
  private:
   friend class EncryptorTestBase;
@@ -196,8 +176,8 @@ class COMPONENT_EXPORT(OS_CRYPT_ASYNC) Encryptor {
   FRIEND_TEST_ALL_PREFIXES(EncryptorTraitsTest, TraitsRoundTrip);
   FRIEND_TEST_ALL_PREFIXES(EncryptorTestBase, Clone);
 
-  // Create an encryptor with no keys or encryption provider. In this case, all
-  // encryption operations will be delegated to OSCrypt.
+  // Create an encryptor with no keys or encryption provider. It can neither
+  // encrypt nor decrypt.
   Encryptor();
 
   // Returns whether `provider_for_encryption_` is set, and it contains an entry
@@ -207,21 +187,13 @@ class COMPONENT_EXPORT(OS_CRYPT_ASYNC) Encryptor {
 
   // A KeyRing consists of a set of provider names and Key values. Encrypted
   // data is always tagged with the provider name and this is used to look up
-  // the correct key to use for decryption. This can be empty, meaning
-  // encryption will fall back to OSCrypt Sync.
+  // the correct key to use for decryption.
   KeyRing keys_;
 
   // The provider with this tag is used when encrypting any new data, the Key to
-  // use for the encryption is looked up from the entry in the KeyRing. This can
-  // be empty string, which means that providers are registered for decryption
-  // only, but encryption will fall back to OSCrypt Sync.
+  // use for the encryption is looked up from the entry in the KeyRing. If
+  // it is empty, nothing can be encrypted.
   std::string provider_for_encryption_;
-
-  // Provider for OSCrypt Sync compatible encryption. This could be the same as
-  // the `provider_for_encryption_` if all keys are OSCrypt compatible, and/or
-  // if this Encryptor has been cloned from an Encryptor using the
-  // `kEncryptSyncCompat` `Option`.
-  std::string provider_for_os_crypt_sync_compatible_encryption_;
 };
 
 }  // namespace os_crypt_async

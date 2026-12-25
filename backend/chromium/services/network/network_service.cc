@@ -41,7 +41,6 @@
 #include "base/values.h"
 #include "build/build_config.h"
 #include "build/chromecast_buildflags.h"
-#include "components/os_crypt/sync/os_crypt.h"
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/scoped_message_error_crash_key.h"
@@ -91,13 +90,7 @@
 #include "services/network/public/mojom/system_dns_resolution.mojom-forward.h"
 #include "services/network/restricted_cookie_manager.h"
 #include "services/network/scheduler/network_service_task_scheduler.h"
-#include "services/network/tpcd/metadata/manager.h"
 #include "services/network/url_loader.h"
-
-
-#if BUILDFLAG(IS_LINUX)
-#include "components/os_crypt/sync/key_storage_config_linux.h"
-#endif
 
 #if BUILDFLAG(IS_LINUX)
 #include "services/network/network_change_notifier_passive_factory.h"
@@ -341,8 +334,6 @@ void NetworkService::Initialize(mojom::NetworkServiceParamsPtr params,
 
   first_party_sets_manager_ =
       std::make_unique<FirstPartySetsManager>(params->first_party_sets_enabled);
-
-  tpcd_metadata_manager_ = std::make_unique<network::tpcd::metadata::Manager>();
 }
 
 NetworkService::~NetworkService() {
@@ -636,11 +627,6 @@ void NetworkService::OnClientCertStoreChanged() {
   net::CertDatabase::GetInstance()->NotifyObserversClientCertStoreChanged();
 }
 
-void NetworkService::SetEncryptionKey(const std::string& encryption_key) {
-  OSCrypt::SetRawEncryptionKey(encryption_key);
-}
-
-
 void NetworkService::SetEnvironment(
     std::vector<mojom::EnvironmentVariablePtr> environment) {
   std::unique_ptr<base::Environment> env(base::Environment::Create());
@@ -830,11 +816,6 @@ NetworkService::GetDefaultURLLoaderNetworkServiceObserver() {
     return default_url_loader_network_service_observer_.get();
   }
   return nullptr;
-}
-
-void NetworkService::SetTpcdMetadataGrants(
-    const std::vector<ContentSettingPatternSource>& settings) {
-  tpcd_metadata_manager_->SetGrants(settings);
 }
 
 void NetworkService::AddDurableMessageCollector(

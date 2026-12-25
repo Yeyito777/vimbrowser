@@ -17,7 +17,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "build/buildflag.h"
 #include "components/os_crypt/async/common/algorithm.mojom.h"
-#include "components/os_crypt/sync/os_crypt.h"
 #include "crypto/aead.h"
 #include "crypto/aes_cbc.h"
 #include "crypto/random.h"
@@ -78,14 +77,9 @@ Encryptor::Encryptor(mojo::DefaultConstruct::Tag) : Encryptor() {}
 Encryptor::Encryptor(Encryptor&& other) = default;
 Encryptor& Encryptor::operator=(Encryptor&& other) = default;
 
-Encryptor::Encryptor(
-    KeyRing keys,
-    const std::string& provider_for_encryption,
-    const std::string& provider_for_os_crypt_sync_compatible_encryption)
+Encryptor::Encryptor(KeyRing keys, const std::string& provider_for_encryption)
     : keys_(std::move(keys)),
-      provider_for_encryption_(provider_for_encryption),
-      provider_for_os_crypt_sync_compatible_encryption_(
-          provider_for_os_crypt_sync_compatible_encryption) {}
+      provider_for_encryption_(provider_for_encryption) {}
 
 Encryptor::~Encryptor() = default;
 
@@ -271,7 +265,7 @@ bool Encryptor::DecryptString16(const std::string& ciphertext,
   return true;
 }
 
-Encryptor Encryptor::Clone(Option option) const {
+Encryptor Encryptor::Clone() const {
   KeyRing keyring;
   for (const auto& [provider, key] : keys_) {
     if (key.has_value()) {
@@ -281,17 +275,7 @@ Encryptor Encryptor::Clone(Option option) const {
     }
   }
 
-  switch (option) {
-    case Option::kNone:
-      return Encryptor(std::move(keyring), provider_for_encryption_,
-                       provider_for_os_crypt_sync_compatible_encryption_);
-    case Option::kEncryptSyncCompat:
-      return Encryptor(std::move(keyring),
-                       provider_for_os_crypt_sync_compatible_encryption_,
-                       provider_for_os_crypt_sync_compatible_encryption_);
-  }
-
-  NOTREACHED() << "Unsupported Option.";
+  return Encryptor(std::move(keyring), provider_for_encryption_);
 }
 
 bool Encryptor::IsEncryptionAvailable() const {

@@ -62,24 +62,6 @@ if ((is_posix || is_fuchsia) && !is_apple) {
 }
 
 if (is_linux && use_dbus) {
-  source_set("secret_portal_key_provider") {
-    sources = [
-      "secret_portal_key_provider.cc",
-      "secret_portal_key_provider.h",
-    ]
-
-    deps = [
-      ":key_provider_interface",
-      "//base",
-      "//components/dbus",
-      "//components/os_crypt/async/common",
-      "//components/os_crypt/sync",
-      "//components/prefs",
-      "//crypto",
-      "//dbus",
-    ]
-  }
-
   source_set("freedesktop_secret_key_provider") {
     sources = [
       "freedesktop_secret_key_provider.cc",
@@ -91,7 +73,6 @@ if (is_linux && use_dbus) {
       "//base",
       "//components/dbus",
       "//components/os_crypt/async/common",
-      "//components/os_crypt/sync",
       "//crypto",
       "//dbus",
     ]

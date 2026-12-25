@@ -29,7 +29,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "build/build_config.h"
 #include "chrome/common/buildflags.h"
-#include "components/safe_browsing/buildflags.h"
 #include "media/media_buildflags.h"
 
 class BrowserProcessPlatformPart;
@@ -54,17 +53,8 @@ class NetworkQualityTracker;
 class SharedURLLoaderFactory;
 }  // namespace network
 
-
-namespace variations {
-struct CountryCodes;
-}
-
 namespace component_updater {
 class ComponentUpdateService;
-}
-
-namespace metrics {
-class ClonedInstallDetector;
 }
 
 namespace network_time {
@@ -72,7 +62,6 @@ class NetworkTimeTracker;
 }
 
 namespace os_crypt_async {
-class KeyProvider;
 class OSCryptAsync;
 }  // namespace os_crypt_async
 
@@ -108,7 +97,6 @@ class BrowserProcess {
   // shutdown.
   virtual void EndSession() = 0;
 
-  virtual metrics::ClonedInstallDetector& cloned_install_detector() = 0;
 
   // Gets the OriginTrialsSettingsStorage, constructing it if necessary.
   virtual embedder_support::OriginTrialsSettingsStorage*
@@ -119,7 +107,6 @@ class BrowserProcess {
   virtual PrefService* local_state() = 0;
   virtual scoped_refptr<network::SharedURLLoaderFactory>
   shared_url_loader_factory() = 0;
-  virtual const variations::CountryCodes* country_codes() = 0;
 
   virtual BrowserProcessPlatformPart* platform_part() = 0;
 
