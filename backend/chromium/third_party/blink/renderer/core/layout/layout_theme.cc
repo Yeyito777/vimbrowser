@@ -275,12 +275,6 @@ void LayoutTheme::AdjustStyle(const Element* element,
   builder.SetEffectiveAppearance(appearance);
   DCHECK_NE(appearance, AppearanceValue::kAuto);
 
-  if (RuntimeEnabledFeatures::FixMarkerSuppressionForAppearanceAutoEnabled() &&
-      appearance == AppearanceValue::kNone &&
-      original_appearance == AppearanceValue::kAuto) {
-    return;
-  }
-
   // Force inline and table display styles to be inline-block (except for table-
   // which is block)
   if (builder.Display() == EDisplay::kInline ||

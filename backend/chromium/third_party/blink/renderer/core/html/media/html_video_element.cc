@@ -48,7 +48,6 @@
 #include "third_party/blink/renderer/core/frame/picture_in_picture_controller.h"
 #include "third_party/blink/renderer/core/fullscreen/fullscreen.h"
 #include "third_party/blink/renderer/core/html/media/media_custom_controls_fullscreen_detector.h"
-#include "third_party/blink/renderer/core/html/media/media_video_visibility_tracker.h"
 #include "third_party/blink/renderer/core/html/media/picture_in_picture_interstitial.h"
 #include "third_party/blink/renderer/core/html/media/video_frame_callback_requester.h"
 #include "third_party/blink/renderer/core/html/media/video_wake_lock.h"
@@ -61,7 +60,6 @@
 #include "third_party/blink/renderer/core/layout/layout_video.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
-#include "third_party/blink/renderer/core/loader/lazy_media_helper.h"
 #include "third_party/blink/renderer/core/loader/resource/video_timing.h"
 #include "third_party/blink/renderer/core/paint/timing/paint_timing_detector.h"
 #include "third_party/blink/renderer/platform/graphics/canvas_non2d_snapshot_provider_bitmap.h"
@@ -73,23 +71,12 @@
 #include "third_party/blink/renderer/platform/graphics/skia/skia_utils.h"
 #include "third_party/blink/renderer/platform/graphics/video_frame_image_util.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
 #include "third_party/blink/renderer/platform/web_test_support.h"
 
 namespace blink {
 
 namespace {
-// Represents the visibility threshold to be used by the
-// |visibility_tracker_|. Where visibility is defined as: intersecting
-// with the viewport and not occluded by other html elements within the page,
-// with the exception of MediaControls.
-//
-// An HTMLVideoElement with visibility greater or equal than a given area
-// measured in square CSS pixels (`kVisibilityThreshold`) is considered visible,
-// and not visible otherwise.
-constexpr int kVisibilityThreshold = 10000;
-
 constexpr base::TimeDelta kTemporaryResourceDeletionDelay = base::Seconds(3);
 }  // namespace
 
@@ -111,7 +98,6 @@ HTMLVideoElement::HTMLVideoElement(Document& document)
 void HTMLVideoElement::Trace(Visitor* visitor) const {
   visitor->Trace(image_loader_);
   visitor->Trace(custom_controls_fullscreen_detector_);
-  visitor->Trace(visibility_tracker_);
   visitor->Trace(wake_lock_);
   visitor->Trace(picture_in_picture_interstitial_);
   visitor->Trace(cache_deleting_timer_);
@@ -149,34 +135,17 @@ Node::InsertionNotificationRequest HTMLVideoElement::InsertedInto(
     }
   }
 
-  auto insertion_notification_request =
-      HTMLMediaElement::InsertedInto(insertion_point);
-
-  UpdateVideoVisibilityTracker();
-
-  // For poster-only videos with loading=lazy that were created before being
-  // inserted, start monitoring now that we're in the document.
-  if (RuntimeEnabledFeatures::LazyLoadVideoAndAudioEnabled() &&
-      poster_deferred_for_lazy_load_ &&
-      GetLazyMediaLoadState() == LazyMediaLoadState::kNone &&
-      !HasMediaSources() && GetDocument().GetFrame()) {
-    SetLazyMediaLoadState(LazyMediaLoadState::kDeferred);
-    LazyMediaHelper::StartMonitoring(this);
-  }
-
-  return insertion_notification_request;
+  return HTMLMediaElement::InsertedInto(insertion_point);
 }
 
 void HTMLVideoElement::RemovedFrom(ContainerNode& insertion_point) {
   HTMLMediaElement::RemovedFrom(insertion_point);
   custom_controls_fullscreen_detector_->Detach();
-  UpdateVideoVisibilityTracker();
   SetPersistentState(false);
 }
 
 void HTMLVideoElement::ContextDestroyed() {
   custom_controls_fullscreen_detector_->ContextDestroyed();
-  UpdateVideoVisibilityTracker();
   HTMLMediaElement::ContextDestroyed();
 }
 
@@ -202,61 +171,10 @@ void HTMLVideoElement::AttachLayoutTree(AttachContext& context) {
 }
 
 void HTMLVideoElement::UpdatePosterImage() {
-  if (RuntimeEnabledFeatures::LazyLoadVideoAndAudioEnabled()) {
-    if (poster_deferred_for_lazy_load_) {
-      return;
-    }
-
-    if (IsLazyLoadDeferred() || HasLazyLoadingAttribute()) {
-      poster_deferred_for_lazy_load_ = true;
-      return;
-    }
-
-    // Defer to microtask to ensure all attributes are parsed.
-    if (!image_loader_) {
-      GetDocument().GetAgent().event_loop()->EnqueueMicrotask(
-          BindOnce(&HTMLVideoElement::UpdatePosterImageInternal,
-                   WrapWeakPersistent(this)));
-      return;
-    }
-  } else {
-    if (!image_loader_) {
-      image_loader_ = MakeGarbageCollected<HTMLImageLoader>(this);
-    }
-  }
-  image_loader_->UpdateFromElement();
-}
-
-void HTMLVideoElement::UpdatePosterImageInternal() {
-  if (RuntimeEnabledFeatures::LazyLoadVideoAndAudioEnabled() &&
-      (poster_deferred_for_lazy_load_ || IsLazyLoadDeferred() ||
-       HasLazyLoadingAttribute())) {
-    poster_deferred_for_lazy_load_ = true;
-    // For poster-only videos (no src), SelectMediaResource exits early without
-    // starting lazy load monitoring. Start monitoring here so the poster loads
-    // when the element becomes visible. Also set the deferred state so
-    // LoadDeferredMediaIfNeeded doesn't return early.
-    if (!HasMediaSources() && GetDocument().GetFrame()) {
-      SetLazyMediaLoadState(LazyMediaLoadState::kDeferred);
-      LazyMediaHelper::StartMonitoring(this);
-    }
-    return;
-  }
-
   if (!image_loader_) {
     image_loader_ = MakeGarbageCollected<HTMLImageLoader>(this);
   }
   image_loader_->UpdateFromElement();
-}
-
-void HTMLVideoElement::OnLazyLoadResumed() {
-  if (poster_deferred_for_lazy_load_) {
-    poster_deferred_for_lazy_load_ = false;
-    if (!image_loader_) {
-      image_loader_ = MakeGarbageCollected<HTMLImageLoader>(this);
-    }
-    image_loader_->UpdateFromElement();
-  }
 }
 
 void HTMLVideoElement::CollectStyleForPresentationAttribute(
@@ -392,26 +310,6 @@ void HTMLVideoElement::SetPersistentState(bool persistent) {
   }
 }
 
-void HTMLVideoElement::CreateVisibilityTrackerIfNeeded() {
-  if (visibility_tracker_ ||
-      !RuntimeEnabledFeatures::AutoPictureInPictureVideoHeuristicsEnabled()) {
-    return;
-  }
-
-  visibility_tracker_ = MakeGarbageCollected<MediaVideoVisibilityTracker>(
-      *this, kVisibilityThreshold,
-      BindRepeating(&HTMLVideoElement::ReportVisibility,
-                    WrapWeakPersistent(this)));
-}
-
-void HTMLVideoElement::ReportVisibility(bool meets_visibility_threshold) {
-  if (GetWebMediaPlayer()) {
-    for (auto& observer : GetMediaPlayerObserverRemoteSet()) {
-      observer->OnVideoVisibilityChanged(meets_visibility_threshold);
-    }
-  }
-}
-
 void HTMLVideoElement::ResetCache(TimerBase*) {
   snapshot_provider_.reset();
   cached_draw_info_.reset();
@@ -427,16 +325,6 @@ void HTMLVideoElement::OnPlay() {
     video_has_played_ = true;
     UpdatePictureInPictureAvailability();
   }
-
-  CreateVisibilityTrackerIfNeeded();
-  UpdateVideoVisibilityTracker();
-
-  if (!RuntimeEnabledFeatures::VideoAutoFullscreenEnabled() ||
-      FastHasAttribute(html_names::kPlaysinlineAttr)) {
-    return;
-  }
-
-  EnterFullscreen();
 }
 
 void HTMLVideoElement::OnLoadStarted() {
@@ -459,27 +347,9 @@ void HTMLVideoElement::OnLoadFinished() {
   UpdatePictureInPictureAvailability();
 }
 
-void HTMLVideoElement::UpdateVideoVisibilityTracker() {
-  if (!visibility_tracker_) {
-    return;
-  }
-
-  visibility_tracker_->UpdateVisibilityTrackerState();
-}
-
 void HTMLVideoElement::RequestEnterPictureInPicture() {
   PictureInPictureController::From(GetDocument())
       .EnterPictureInPicture(this, /*promise=*/nullptr);
-}
-
-void HTMLVideoElement::RequestVisibility(
-    RequestVisibilityCallback request_visibility_cb) {
-  if (!visibility_tracker_) {
-    std::move(request_visibility_cb).Run(false);
-    return;
-  }
-
-  visibility_tracker_->RequestVisibility(std::move(request_visibility_cb));
 }
 
 void HTMLVideoElement::PaintCurrentFrame(cc::PaintCanvas* canvas,
@@ -557,11 +427,6 @@ void HTMLVideoElement::DidExitFullscreen() {
     wmp->ExitedFullscreen();
     wmp->OnDisplayTypeChanged(GetDisplayType());
   }
-
-  if (RuntimeEnabledFeatures::VideoAutoFullscreenEnabled() &&
-      !FastHasAttribute(html_names::kPlaysinlineAttr)) {
-    pause();
-  }
 }
 
 void HTMLVideoElement::DidMoveToNewDocument(Document& old_document) {
@@ -570,16 +435,6 @@ void HTMLVideoElement::DidMoveToNewDocument(Document& old_document) {
   }
 
   wake_lock_->ElementDidMoveToNewDocument();
-
-  if (visibility_tracker_) {
-    // Ensure that the |visibility_tracker_| is detached when |this| is moved to
-    // a new document. Calling |ElementDidMoveToNewDocument| on the tracker at
-    // this point prevents having the tracker attached to an old document. The
-    // subsequent call to |UpdateVideoVisibilityTracker| will re-attach
-    // the tracker to the new document if needed.
-    visibility_tracker_->ElementDidMoveToNewDocument();
-    UpdateVideoVisibilityTracker();
-  }
 
   HTMLMediaElement::DidMoveToNewDocument(old_document);
   if (image_loader_) {
@@ -879,15 +734,6 @@ void HTMLVideoElement::OnWebMediaPlayerCreated() {
 void HTMLVideoElement::OnWebMediaPlayerCleared() {
   if (auto* vfc_requester = VideoFrameCallbackRequester::From(*this))
     vfc_requester->OnWebMediaPlayerCleared();
-
-  UpdateVideoVisibilityTracker();
-}
-
-void HTMLVideoElement::RecordVideoOcclusionState(
-    std::string_view occlusion_state) const {
-  if (auto* wmp = GetWebMediaPlayer()) {
-    wmp->RecordVideoOcclusionState(occlusion_state);
-  }
 }
 
 void HTMLVideoElement::AttributeChanged(

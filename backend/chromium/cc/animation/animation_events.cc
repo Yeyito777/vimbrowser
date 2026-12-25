@@ -62,13 +62,4 @@ bool AnimationPlaybackEvent::ShouldDispatchToKeyframeEffectAndModel() const {
   return !is_impl_only;
 }
 
-AnimationTriggerEvent::AnimationTriggerEvent(int trigger_id, Type type)
-    : trigger_id(trigger_id), type(type) {}
-
-AnimationTriggerEvent::AnimationTriggerEvent(
-    const AnimationTriggerEvent& other) {
-  type = other.type;
-  trigger_id = other.trigger_id;
-}
-
 }  // namespace cc

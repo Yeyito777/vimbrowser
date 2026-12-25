@@ -75,7 +75,6 @@ domain DOM
       details-content
       picker
       permission-icon
-      overscroll-area-parent
 
   # Shadow root type.
   type ShadowRootType extends string

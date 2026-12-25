@@ -406,9 +406,6 @@ class StyleBuilderConverter {
       StyleResolverState&,
       const CSSValue&);
 
-  // Overscroll gesture related properties.
-  static ScopedCSSNameList* ConvertOverscrollArea(StyleResolverState&,
-                                                  const CSSValue&);
   static ScopedCSSName* ConvertOverscrollPosition(StyleResolverState&,
                                                   const CSSValue&);
 

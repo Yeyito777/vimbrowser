@@ -128,11 +128,9 @@ void ForEachSupportedPseudo(const Element* element, Functor& func) {
         kPseudoIdScrollMarkerGroupBefore, kPseudoIdScrollMarkerGroupAfter,
         kPseudoIdScrollButtonBlockStart, kPseudoIdScrollButtonInlineStart,
         kPseudoIdScrollButtonInlineEnd, kPseudoIdScrollButtonBlockEnd}) {
-    if (!PseudoElement::IsWebExposed(pseudo_id)) {
-      continue;
-    }
-    if (PseudoElement* pseudo_element = element->GetPseudoElement(pseudo_id))
+    if (PseudoElement* pseudo_element = element->GetPseudoElement(pseudo_id)) {
       func(pseudo_element);
+    }
   }
   ViewTransitionUtils::ForEachTransitionPseudo(
       *element, func, ViewTransitionUtils::Filter::kDirectChildren);
@@ -311,8 +309,6 @@ protocol::DOM::PseudoType InspectorDOMAgent::ProtocolPseudoElementType(
       return protocol::DOM::PseudoTypeEnum::ViewTransitionNew;
     case kPseudoIdViewTransitionOld:
       return protocol::DOM::PseudoTypeEnum::ViewTransitionOld;
-    case kPseudoIdOverscrollAreaParent:
-      return protocol::DOM::PseudoTypeEnum::OverscrollAreaParent;
     case kAfterLastInternalPseudoId:
     case kPseudoIdNone:
     case kPseudoIdInvalid:
@@ -2899,9 +2895,6 @@ void InspectorDOMAgent::PseudoElementCreated(PseudoElement* pseudo_element) {
   Element* parent = pseudo_element->ParentOrShadowHostElement();
   if (!parent)
     return;
-  if (!PseudoElement::IsWebExposed(pseudo_element->GetPseudoIdForStyling())) {
-    return;
-  }
   int parent_id = BoundNodeId(parent);
   if (!parent_id)
     return;

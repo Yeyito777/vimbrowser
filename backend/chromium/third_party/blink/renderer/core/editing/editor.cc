@@ -100,8 +100,7 @@ bool IsInPasswordFieldWithUnrevealedPassword(const Position& position) {
   if (auto* input =
           DynamicTo<HTMLInputElement>(EnclosingTextControl(position))) {
     return input->FormControlType() ==
-               mojom::blink::FormControlType::kInputPassword &&
-           !input->ShouldRevealPassword();
+           mojom::blink::FormControlType::kInputPassword;
   }
   return false;
 }

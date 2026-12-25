@@ -409,10 +409,7 @@ void DisplayLockDocumentState::IssueForcedRenderWarning(Element* element) {
   // accessing content-visibility: hidden subtrees intentionally.
   if (forced_render_warnings_ < kMaxConsoleMessages) {
     forced_render_warnings_++;
-    auto level =
-        RuntimeEnabledFeatures::WarnOnContentVisibilityRenderAccessEnabled()
-            ? mojom::blink::ConsoleMessageLevel::kWarning
-            : mojom::blink::ConsoleMessageLevel::kVerbose;
+    auto level = mojom::blink::ConsoleMessageLevel::kVerbose;
     element->AddConsoleMessage(
         mojom::blink::ConsoleMessageSource::kJavaScript, level,
         forced_render_warnings_ == kMaxConsoleMessages ? kForcedRenderingMax

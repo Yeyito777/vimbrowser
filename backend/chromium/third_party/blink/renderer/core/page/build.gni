@@ -64,8 +64,6 @@ blink_core_sources_page = [
   "scrolling/element_fragment_anchor.h",
   "scrolling/fragment_anchor.cc",
   "scrolling/fragment_anchor.h",
-  "scrolling/root_scroller_controller.cc",
-  "scrolling/root_scroller_controller.h",
   "scrolling/scrolling_coordinator.cc",
   "scrolling/scrolling_coordinator.h",
   "scrolling/snap_coordinator.cc",

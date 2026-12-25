@@ -1003,8 +1003,7 @@ void HTMLCapabilityElementBase::DidRecalcStyle(const StyleRecalcChange change) {
 void HTMLCapabilityElementBase::HandleActivation(Event& event,
                                                  base::OnceClosure on_success) {
   event.SetDefaultHandled();
-  if (event.IsFullyTrusted() ||
-      RuntimeEnabledFeatures::BypassPepcSecurityForTestingEnabled()) {
+  if (event.IsFullyTrusted()) {
     // TODO(crbug.com/352496162): After confirming all permission requests
     // eventually call |OnEmbeddedPermissionsDecided|, block multiple
     // permission requests when one is in progress, instead of temporairly
@@ -1027,9 +1026,6 @@ void HTMLCapabilityElementBase::HandleActivation(Event& event,
       std::move(on_success).Run();
     }
   } else {
-    // For automated testing purposes this behavior can be overridden by
-    // adding '--enable-features=BypassPepcSecurityForTesting' to the
-    // command line when launching the browser.
     AuditsIssue::ReportPermissionElementIssue(
         GetExecutionContext(), GetDomNodeId(),
         protocol::Audits::PermissionElementIssueTypeEnum::UntrustedEvent,
@@ -1177,12 +1173,6 @@ bool HTMLCapabilityElementBase::IsClickingEnabled() {
     return false;
   }
 
-  // Do not check click-disabling reasons if the PEPC validation feature is
-  // disabled. This should only occur in testing scenarios.
-  if (RuntimeEnabledFeatures::BypassPepcSecurityForTestingEnabled()) {
-    return true;
-  }
-
   if (!is_registered_in_browser_process_) {
     AuditsIssue::ReportPermissionElementIssue(
         GetExecutionContext(), GetDomNodeId(),
@@ -1284,10 +1274,6 @@ HTMLCapabilityElementBase::GetClickingEnabledState() const {
 
   if (!is_registered_in_browser_process_) {
     return {false, AtomicString("unsuccessful_registration")};
-  }
-
-  if (RuntimeEnabledFeatures::BypassPepcSecurityForTestingEnabled()) {
-    return {true, AtomicString()};
   }
 
   // If there's an "indefinitely disabling" for any reason, return that reason.

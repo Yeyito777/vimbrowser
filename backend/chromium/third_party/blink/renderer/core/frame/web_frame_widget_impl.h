@@ -427,8 +427,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   WebString GetLastToolTipTextForTesting() const override;
   float GetEmulatorScale() override;
 
-  // WidgetBaseClient overrides:
-  void WillBeginImplCommit() override;
   void BeginMainFrame(const viz::BeginFrameArgs& args) override;
   void UpdateLifecycle(WebLifecycleUpdate requested_update,
                        DocumentUpdateReason reason) override;

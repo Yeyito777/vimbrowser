@@ -335,16 +335,9 @@ class CORE_EXPORT BoxFragmentBuilder final : public FragmentBuilder {
   // always be provided for regular in-flow children. For other types of
   // children it may be omitted, if the break shouldn't affect the appeal of
   // breaking inside this container.
-  //
-  // An out-of-flow positioned node may need to skip one or more fragmentainers
-  // before creating a fragment, for instance due to a large block-start inset.
-  // `oof_start_offset` is used for this. The inline offset is also needed,
-  // since it may be based on the hypothetically static position, which cannot
-  // be recomputed when in a subsequent fragmentainer.
   void AddBreakBeforeChild(LayoutInputNode child,
                            std::optional<BreakAppeal> appeal,
-                           bool is_forced_break,
-                           LogicalOffset oof_start_offset = {});
+                           bool is_forced_break);
 
   // Add a layout result and propagate info from it. This involves appending the
   // fragment and its relative offset to the builder, but also keeping track of

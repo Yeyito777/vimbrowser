@@ -92,8 +92,7 @@ class CORE_EXPORT TextTrackCue : public EventTarget {
       double movie_time) const = 0;
 
   // FIXME: Refactor to eliminate removeDisplayTree(). https://crbug.com/322434
-  enum RemovalNotification { kDontNotifyRegion, kNotifyRegion };
-  virtual void RemoveDisplayTree(RemovalNotification = kNotifyRegion) = 0;
+  virtual void RemoveDisplayTree() = 0;
 
   const AtomicString& InterfaceName() const override;
 

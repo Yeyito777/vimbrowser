@@ -37,8 +37,8 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/types/optional_util.h"
-#include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-shared.h"
 #include "third_party/blink/public/common/features.h"
+#include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-shared.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/renderer/core/css/media_values_cached.h"
@@ -73,7 +73,6 @@
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/loader/fetch/resource.h"
 #include "third_party/blink/renderer/platform/loader/fetch/resource_fetcher.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/non_main_thread.h"
 #include "third_party/blink/renderer/platform/scheduler/public/post_cross_thread_task.h"
 #include "third_party/blink/renderer/platform/scheduler/public/thread_scheduler.h"
@@ -655,10 +654,6 @@ bool HTMLDocumentParser::PumpTokenizer() {
           ? task_runner_state_->GetDefaultBudget()
           : kInfiniteTokenizationBudget;
 
-  if (RuntimeEnabledFeatures::HTMLParserYieldAndDelayOftenForTestingEnabled()) {
-    budget = 2;
-  }
-
   base::TimeDelta timed_budget =
       GetTimedBudget(task_runner_state_->TimesYielded());
 
@@ -711,13 +706,8 @@ bool HTMLDocumentParser::PumpTokenizer() {
 
     if (!should_run_until_completion && !IsPaused()) {
       DCHECK_EQ(task_runner_state_->GetMode(), kAllowDeferredParsing);
-      if (!RuntimeEnabledFeatures::
-              HTMLParserYieldAndDelayOftenForTestingEnabled()) {
-        elapsed_time = chunk_parsing_timer.Elapsed();
-        should_yield = elapsed_time >= timed_budget;
-      } else {
-        should_yield = budget <= 0;
-      }
+      elapsed_time = chunk_parsing_timer.Elapsed();
+      should_yield = elapsed_time >= timed_budget;
       should_yield |= scheduler_->ShouldYieldForHighPriorityWork();
       should_yield &= task_runner_state_->HaveExitedHeader();
       // Yield for preloads even if we haven't exited the header, since they
@@ -782,9 +772,6 @@ void HTMLDocumentParser::SchedulePumpTokenizer() {
     return;
   }
   base::TimeDelta delay = base::Milliseconds(0);
-  if (RuntimeEnabledFeatures::HTMLParserYieldAndDelayOftenForTestingEnabled()) {
-    delay = base::Milliseconds(10);
-  }
   loading_task_runner_->PostDelayedTask(
       FROM_HERE,
       blink::BindOnce(&HTMLDocumentParser::DeferredPumpTokenizerIfPossible,
@@ -1636,32 +1623,7 @@ bool HTMLDocumentParser::AllowPreloading() {
     return true;
   }
 
-  if (RuntimeEnabledFeatures::AllowPreloadingWithCSPMetaTagEnabled()) {
-    Document* document = GetDocument();
-    if (!document) {
-      // Seen CSP tag, but there is no document to check the CSP (detach()
-      // has been called). Disallow preloads.
-      return false;
-    }
-
-    ExecutionContext* context = document->GetExecutionContext();
-    if (!context) {
-      // Seen CSP meta tag but there's no CSP info yet. Disallow preloads.
-      return false;
-    }
-
-    ContentSecurityPolicy* csp = context->GetContentSecurityPolicy();
-    if (!csp || !csp->IsActive()) {
-      // Seen CSP meta tag but there's no CSP info yet. Disallow preloads.
-      return false;
-    }
-
-    // Only allows preloads if all seen meta tags have been processed.
-    return static_cast<int>(csp->GetParsedPolicies().size()) ==
-           seen_csp_meta_tags_;
-  } else {
-    return false;
-  }
+  return false;
 }
 
 }  // namespace blink

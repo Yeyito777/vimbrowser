@@ -359,18 +359,6 @@ void HTMLSelectElement::ParseAttribute(
   } else if (params.name == html_names::kAccesskeyAttr) {
     // FIXME: ignore for the moment.
     //
-  } else if (params.name == html_names::kSelectedcontentelementAttr) {
-    if (RuntimeEnabledFeatures::SelectedcontentelementAttributeEnabled()) {
-      HTMLSelectedContentElement* old_selectedcontent =
-          DynamicTo<HTMLSelectedContentElement>(
-              getElementByIdIncludingDisconnected(*this, params.old_value));
-      HTMLSelectedContentElement* new_selectedcontent =
-          DynamicTo<HTMLSelectedContentElement>(
-              getElementByIdIncludingDisconnected(*this, params.new_value));
-      if (old_selectedcontent != new_selectedcontent && new_selectedcontent) {
-        new_selectedcontent->CloneContentsFromOptionElement(SelectedOption());
-      }
-    }
   } else {
     HTMLFormControlElementWithState::ParseAttribute(params);
   }
@@ -1348,7 +1336,6 @@ void HTMLSelectElement::Trace(Visitor* visitor) const {
   visitor->Trace(descendant_selectedcontents_);
   visitor->Trace(select_type_);
   visitor->Trace(descendants_observer_);
-  visitor->Trace(active_option_);
   HTMLFormControlElementWithState::Trace(visitor);
 }
 
@@ -1608,70 +1595,6 @@ void HTMLSelectElement::showPicker(ExceptionState& exception_state) {
   select_type_->ShowPicker();
 }
 
-bool HTMLSelectElement::IsValidBuiltinCommand(HTMLElement& invoker,
-                                              CommandEventType command) {
-  bool parent_is_valid = HTMLElement::IsValidBuiltinCommand(invoker, command);
-  if (!RuntimeEnabledFeatures::HTMLCommandActionsV2Enabled()) {
-    return parent_is_valid;
-  }
-  return parent_is_valid || command == CommandEventType::kShowPicker;
-}
-
-bool HTMLSelectElement::HandleCommandInternal(HTMLElement& invoker,
-                                              CommandEventType command) {
-  CHECK(IsValidBuiltinCommand(invoker, command));
-
-  if (HTMLElement::HandleCommandInternal(invoker, command)) {
-    return true;
-  }
-
-  if (command != CommandEventType::kShowPicker) {
-    return false;
-  }
-
-  // Step 1. If this is not mutable, then return.
-  if (IsDisabledFormControl()) {
-    return false;
-  }
-
-  // Step 2. If this's relevant settings object's origin is not same origin with
-  // this's relevant settings object's top-level origin, [...], then return.
-  Document& document = GetDocument();
-  LocalFrame* frame = document.GetFrame();
-  if (frame && !frame->IsSameOrigin()) {
-    String message = "Select cannot be invoked from cross-origin iframe.";
-    document.AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
-        mojom::ConsoleMessageSource::kJavaScript,
-        mojom::ConsoleMessageLevel::kWarning, message));
-    return false;
-  }
-
-  // If this's relevant global object does not have transient
-  // activation, then return.
-  if (!LocalFrame::HasTransientUserActivation(frame)) {
-    String message = "Select cannot be invoked without a user gesture.";
-    document.AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
-        mojom::ConsoleMessageSource::kJavaScript,
-        mojom::ConsoleMessageLevel::kWarning, message));
-    return false;
-  }
-
-  document.UpdateStyleAndLayout(DocumentUpdateReason::kJavaScript);
-  if (DisplayLockUtilities::LockedAncestorPreventingPaint(*this) ||
-      !GetLayoutBox()) {
-    String message = "Select cannot be invoked when not being rendered.";
-    document.AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
-        mojom::ConsoleMessageSource::kJavaScript,
-        mojom::ConsoleMessageLevel::kWarning, message));
-    return false;
-  }
-
-  // Step 3. ... show the picker, if applicable, for this.
-  select_type_->ShowPicker();
-
-  return true;
-}
-
 HTMLButtonElement* HTMLSelectElement::SlottedButton() const {
   return select_type_->SlottedButton();
 }
@@ -1720,15 +1643,7 @@ void HTMLSelectElement::SetIsAppearanceBasePickerForDisplayNone(bool value) {
 }
 
 void HTMLSelectElement::SelectedContentElementInserted(
-    HTMLSelectedContentElement* inserted_selectedcontent) {
-  CHECK(RuntimeEnabledFeatures::SelectedcontentSpecEnabled());
-  DCHECK(!descendant_selectedcontents_.Contains(inserted_selectedcontent));
-  descendant_selectedcontents_.Add(inserted_selectedcontent);
-}
-
-void HTMLSelectElement::SelectedContentElementInsertedLegacy(
     HTMLSelectedContentElement* selectedcontent) {
-  CHECK(!RuntimeEnabledFeatures::SelectedcontentSpecEnabled());
   descendant_selectedcontents_.Add(selectedcontent);
   auto iter = descendant_selectedcontents_.begin();
   if (*iter == selectedcontent) {
@@ -1741,38 +1656,12 @@ void HTMLSelectElement::SelectedContentElementInsertedLegacy(
 
 void HTMLSelectElement::SelectedContentElementRemoved(
     HTMLSelectedContentElement* removed_selectedcontent) {
-  if (RuntimeEnabledFeatures::SelectedcontentSpecEnabled()) {
-    descendant_selectedcontents_.Remove(removed_selectedcontent);
-  } else {
-    bool was_first =
-        *descendant_selectedcontents_.begin() == removed_selectedcontent;
-    descendant_selectedcontents_.Remove(removed_selectedcontent);
-    if (was_first && !descendant_selectedcontents_.IsEmpty()) {
-      (*descendant_selectedcontents_.begin())
-          ->CloneContentsFromOptionElement(SelectedOption());
-    }
-  }
-}
-
-HTMLSelectedContentElement* HTMLSelectElement::selectedContentElement() const {
-  if (!RuntimeEnabledFeatures::SelectedcontentelementAttributeEnabled()) {
-    return nullptr;
-  }
-  return DynamicTo<HTMLSelectedContentElement>(
-      GetElementAttribute(html_names::kSelectedcontentelementAttr));
-}
-
-void HTMLSelectElement::setSelectedContentElement(
-    HTMLSelectedContentElement* new_selectedcontent) {
-  if (!RuntimeEnabledFeatures::SelectedcontentelementAttributeEnabled()) {
-    return;
-  }
-  auto* old_selectedcontent = selectedContentElement();
-  SetElementAttribute(html_names::kSelectedcontentelementAttr,
-                      new_selectedcontent);
-
-  if (old_selectedcontent != new_selectedcontent && new_selectedcontent) {
-    new_selectedcontent->CloneContentsFromOptionElement(SelectedOption());
+  bool was_first =
+      *descendant_selectedcontents_.begin() == removed_selectedcontent;
+  descendant_selectedcontents_.Remove(removed_selectedcontent);
+  if (was_first && !descendant_selectedcontents_.IsEmpty()) {
+    (*descendant_selectedcontents_.begin())
+        ->CloneContentsFromOptionElement(SelectedOption());
   }
 }
 
@@ -1783,23 +1672,9 @@ void HTMLSelectElement::UpdateAllSelectedcontents(
   // we have a DCHECK() that they did so correctly.
   DCHECK_EQ(selected_option, SelectedOption());
 
-  if (RuntimeEnabledFeatures::SelectedcontentSpecEnabled()) {
-    VectorOf<HTMLSelectedContentElement> descendant_selectedcontents_copy(
-        descendant_selectedcontents_);
-    for (HTMLSelectedContentElement* selectedcontent :
-         descendant_selectedcontents_copy) {
-      selectedcontent->CloneContentsFromOptionElement(selected_option);
-    }
-  } else {
-    if (!descendant_selectedcontents_.IsEmpty()) {
-      (*descendant_selectedcontents_.begin())
-          ->CloneContentsFromOptionElement(selected_option);
-    }
-  }
-  if (RuntimeEnabledFeatures::SelectedcontentelementAttributeEnabled()) {
-    if (auto* attr_selectedcontent = selectedContentElement()) {
-      attr_selectedcontent->CloneContentsFromOptionElement(selected_option);
-    }
+  if (!descendant_selectedcontents_.IsEmpty()) {
+    (*descendant_selectedcontents_.begin())
+        ->CloneContentsFromOptionElement(selected_option);
   }
 }
 
@@ -1865,12 +1740,8 @@ String HTMLSelectElement::MultipleOptionsSelectedText(
 
 bool HTMLSelectElement::SupportsBaseAppearanceInternal(
     BaseAppearanceValue appearance_value) const {
-  if (!RuntimeEnabledFeatures::AppearanceBaseEnabled() &&
-      appearance_value == BaseAppearanceValue::kBase) {
+  if (appearance_value == BaseAppearanceValue::kBase) {
     return false;
-  }
-  if (RuntimeEnabledFeatures::CustomizableSelectMultiplePopupEnabled()) {
-    return true;
   }
   if (UsesMenuList() && IsMultiple()) {
     return false;
@@ -1885,62 +1756,6 @@ bool HTMLSelectElement::ShouldIgnoreDescendantsForOptionTraversals(
   // this method doesn't have enough context to handle that case.
   return IsA<HTMLDataListElement>(element) || IsA<HTMLSelectElement>(element) ||
          IsA<HTMLOptionElement>(element) || IsA<HTMLHRElement>(element);
-}
-
-void HTMLSelectElement::StartFiltering() {
-  CHECK(RuntimeEnabledFeatures::FilterableSelectEnabled());
-  CHECK(!UsesMenuList());
-  CHECK(!active_option_);
-  for (HTMLOptionElement& option : GetOptionList()) {
-    if (option.SupportsActiveOptionPseudo()) {
-      active_option_ = option;
-      active_option_->PseudoStateChanged(CSSSelector::kPseudoActiveOption);
-      break;
-    }
-  }
-}
-
-void HTMLSelectElement::StopFiltering() {
-  CHECK(RuntimeEnabledFeatures::FilterableSelectEnabled());
-  CHECK(!UsesMenuList());
-  if (active_option_) {
-    HTMLOptionElement* old_active_option = active_option_;
-    active_option_ = nullptr;
-    old_active_option->PseudoStateChanged(CSSSelector::kPseudoActiveOption);
-  }
-}
-
-namespace {
-
-bool SupportsActive(HTMLOptionElement& option) {
-  return option.SupportsActiveOptionPseudo();
-}
-
-}  // namespace
-
-void HTMLSelectElement::MoveActiveOptionForwards() {
-  CHECK(RuntimeEnabledFeatures::FilterableSelectEnabled());
-  CHECK(!UsesMenuList());
-  CHECK(active_option_);
-  if (HTMLOptionElement* new_option =
-          GetOptionList().FindNextOption(*active_option_, &SupportsActive)) {
-    active_option_ = new_option;
-  }
-}
-
-void HTMLSelectElement::MoveActiveOptionBackwards() {
-  CHECK(RuntimeEnabledFeatures::FilterableSelectEnabled());
-  CHECK(!UsesMenuList());
-  CHECK(active_option_);
-  if (HTMLOptionElement* new_option = GetOptionList().FindPreviousOption(
-          *active_option_, &SupportsActive)) {
-    active_option_ = new_option;
-  }
-}
-
-void HTMLSelectElement::ToggleActiveOption(Event& event) {
-  CHECK(active_option_);
-  active_option_->ChooseOption(event);
 }
 
 }  // namespace blink

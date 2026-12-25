@@ -41,7 +41,6 @@
 #include "third_party/blink/renderer/core/layout/anchor_position_scroll_data.h"
 #include "third_party/blink/renderer/core/layout/anchor_position_visibility_observer.h"
 #include "third_party/blink/renderer/core/layout/layout_object.h"
-#include "third_party/blink/renderer/core/overscroll/overscroll_area_tracker.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/resize_observer/resize_observation.h"
 #include "third_party/blink/renderer/core/resize_observer/resize_observer.h"
@@ -713,30 +712,6 @@ ElementRareDataVector* ElementRareDataVector::SetAltContentData(
     SetFieldToNullIfExists(FieldId::kAltContentData);
     return this;
   }
-}
-
-ElementRareDataVector* ElementRareDataVector::SetOverscrollContainer(
-    Element* element) {
-  return SetWrappedField<WeakMember<Element>>(FieldId::kOverscrollContainer,
-                                              element);
-}
-
-Element* ElementRareDataVector::GetOverscrollContainer() const {
-  if (auto* value =
-          GetWrappedField<WeakMember<Element>>(FieldId::kOverscrollContainer)) {
-    return value->Get();
-  }
-  return nullptr;
-}
-
-std::pair<std::reference_wrapper<OverscrollAreaTracker>, ElementRareDataVector*>
-ElementRareDataVector::EnsureOverscrollAreaTracker(Element* element) {
-  return EnsureField<class OverscrollAreaTracker>(
-      FieldId::kOverscrollAreaTracker, element);
-}
-OverscrollAreaTracker* ElementRareDataVector::OverscrollAreaTracker() const {
-  return static_cast<class OverscrollAreaTracker*>(
-      GetField(FieldId::kOverscrollAreaTracker));
 }
 
 void ElementRareDataVector::Trace(blink::Visitor* visitor) const {

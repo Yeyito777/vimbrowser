@@ -722,8 +722,7 @@ void LayerTreeImpl::PullPropertiesFrom(
     // Layer::PushPropertiesTo).
     // TODO(pdr): Enforce this comment with DCHECKS and a lifecycle state.
     property_trees()->scroll_tree_mutable().PushScrollUpdatesFromMainThread(
-        unsafe_state.property_trees, this,
-        settings().commit_fractional_scroll_deltas);
+        unsafe_state.property_trees, this);
 
     // The scope should end (when the DiscardableImageMapUpdater will update
     // discardable image maps) after scroll updates because the discardable

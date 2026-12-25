@@ -42,7 +42,6 @@
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/html/forms/html_input_element.h"
 #include "third_party/blink/renderer/core/html/forms/html_option_element.h"
-#include "third_party/blink/renderer/core/html/html_menu_item_element.h"
 #include "third_party/blink/renderer/core/html/html_quote_element.h"
 #include "third_party/blink/renderer/core/input_type_names.h"
 #include "third_party/blink/renderer/core/layout/generated_children.h"
@@ -87,10 +86,9 @@ PseudoElement* PseudoElement::Create(Element* parent,
                                      PseudoId pseudo_id,
                                      const AtomicString& pseudo_argument) {
   if (pseudo_id == kPseudoIdCheckMark) {
-    if (!IsA<HTMLOptionElement>(parent) && !IsA<HTMLMenuItemElement>(parent) &&
-        !IsA<HTMLInputElement>(parent)) {
-      // The `::checkmark` pseudo-element should only be created for option,
-      // menuitem, and input (checkbox and radio) elements.
+    if (!IsA<HTMLOptionElement>(parent) && !IsA<HTMLInputElement>(parent)) {
+      // The `::checkmark` pseudo-element should only be created for option
+      // and input (checkbox and radio) elements.
       return nullptr;
     }
   }
@@ -123,8 +121,7 @@ PseudoElement* PseudoElement::Create(Element* parent,
   DCHECK(pseudo_id == kPseudoIdAfter || pseudo_id == kPseudoIdBefore ||
          pseudo_id == kPseudoIdCheckMark || pseudo_id == kPseudoIdPickerIcon ||
          pseudo_id == kPseudoIdInterestHint || pseudo_id == kPseudoIdBackdrop ||
-         pseudo_id == kPseudoIdMarker || pseudo_id == kPseudoIdColumn ||
-         pseudo_id == kPseudoIdOverscrollAreaParent);
+         pseudo_id == kPseudoIdMarker || pseudo_id == kPseudoIdColumn);
   return MakeGarbageCollected<PseudoElement>(parent, pseudo_id,
                                              pseudo_argument);
 }
@@ -166,11 +163,6 @@ const QualifiedName& PseudoElementTagName(PseudoId pseudo_id) {
     case kPseudoIdMarker: {
       DEFINE_STATIC_LOCAL(QualifiedName, marker, (AtomicString("::marker")));
       return marker;
-    }
-    case kPseudoIdOverscrollAreaParent: {
-      DEFINE_STATIC_LOCAL(QualifiedName, overscroll_area_parent,
-                          (AtomicString("::internal-overscroll-area-parent")));
-      return overscroll_area_parent;
     }
     case kPseudoIdScrollMarkerGroup: {
       DEFINE_STATIC_LOCAL(QualifiedName, scroll_marker_group,
@@ -274,15 +266,6 @@ AtomicString PseudoElement::PseudoElementNameForEvents(Element* element) {
 
 PseudoId PseudoElement::GetPseudoIdForStyling() const {
   return ResolvePseudoIdAlias(pseudo_id_);
-}
-
-bool PseudoElement::IsWebExposed(PseudoId pseudo_id) {
-  switch (pseudo_id) {
-    case kPseudoIdOverscrollAreaParent:
-      return false;
-    default:
-      return true;
-  }
 }
 
 PseudoElement::PseudoElement(Element* parent,
@@ -610,7 +593,6 @@ bool PseudoElement::CanGenerateContent() const {
     case kPseudoIdScrollButtonInlineStart:
     case kPseudoIdScrollButtonInlineEnd:
     case kPseudoIdScrollButtonBlockEnd:
-    case kPseudoIdOverscrollAreaParent:
       return true;
     default:
       return false;
@@ -743,7 +725,6 @@ bool PseudoElementLayoutObjectIsNeeded(PseudoId pseudo_id,
     case kPseudoIdViewTransitionNew:
     case kPseudoIdViewTransitionOld:
     case kPseudoIdColumn:
-    case kPseudoIdOverscrollAreaParent:
       return true;
     case kPseudoIdCheckMark:
     case kPseudoIdBefore:

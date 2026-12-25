@@ -101,8 +101,6 @@
 #include "third_party/blink/renderer/core/html/html_dimension.h"
 #include "third_party/blink/renderer/core/html/html_document.h"
 #include "third_party/blink/renderer/core/html/html_frame_owner_element.h"
-#include "third_party/blink/renderer/core/html/html_menu_item_element.h"
-#include "third_party/blink/renderer/core/html/html_menu_list_element.h"
 #include "third_party/blink/renderer/core/html/html_slot_element.h"
 #include "third_party/blink/renderer/core/html/html_template_element.h"
 #include "third_party/blink/renderer/core/html/parser/html_parser_idioms.h"
@@ -847,27 +845,6 @@ void HTMLElement::AttributeChanged(const AttributeModificationParams& params) {
     return;
   }
 
-  if (params.name == html_names::kCommandAttr) {
-    bool old_is_overscroll = IsOverscrollCommand(
-        GetCommandEventType(params.old_value, GetExecutionContext()));
-    bool new_is_overscroll = IsOverscrollCommand(
-        GetCommandEventType(params.new_value, GetExecutionContext()));
-    if (isConnected() && old_is_overscroll != new_is_overscroll) {
-      if (new_is_overscroll) {
-        GetDocument().AddOverscrollCommandInvoker(*this);
-      } else {
-        GetDocument().RemoveOverscrollCommandInvoker(*this);
-      }
-      GetDocument().MarkOverscrollCommandTargetsDirty();
-    }
-  } else if (params.name == html_names::kCommandforAttr) {
-    if (isConnected() && IsOverscrollCommand(GetCommandEventType(
-                             FastGetAttribute(html_names::kCommandAttr),
-                             GetExecutionContext()))) {
-      GetDocument().MarkOverscrollCommandTargetsDirty();
-    }
-  }
-
   // adjustedFocusedElementInTreeScope() is not trivial. We should check
   // attribute names, then call adjustedFocusedElementInTreeScope().
   if (params.name == html_names::kHiddenAttr && !params.new_value.IsNull()) {
@@ -1254,13 +1231,6 @@ void HTMLElement::UpdatePopoverAttribute(const AtomicString& value) {
                       "Found a 'popover' attribute with an invalid value.");
     UseCounter::Count(GetDocument(), WebFeature::kPopoverTypeInvalid);
   }
-  if (RuntimeEnabledFeatures::CustomizableComboboxEnabled() &&
-      IsA<HTMLDataListElement>(this)) {
-    // Datalist elements implicitly become popovers when they have base
-    // appearance and are invoked by a base appearance text input. Datalist
-    // elements manage their own popover state.
-    return;
-  }
   if (IsPopover()) {
     if (PopoverType() == type)
       return;
@@ -1280,15 +1250,9 @@ void HTMLElement::UpdatePopoverAttribute(const AtomicString& value) {
   }
   if (type == PopoverValueType::kNone) {
     if (IsPopover()) {
-      if (IsA<HTMLMenuListElement>(this)) {
-        // Menulist is always a popover. When the updated type is none, set it
-        // to auto instead.
-        EnsurePopoverData().setType(PopoverValueType::kAuto);
-      } else {
-        SetImplicitAnchor(nullptr);
-        // If the popover attribute is being removed, remove the PopoverData.
-        RemovePopoverData();
-      }
+      SetImplicitAnchor(nullptr);
+      // If the popover attribute is being removed, remove the PopoverData.
+      RemovePopoverData();
     }
     return;
   }
@@ -1639,11 +1603,6 @@ void HTMLElement::ShowPopoverInternal(Element* invoker,
     // invalidate the select element's :open pseudo-class at the same time as
     // :popover-open https://issues.chromium.org/issues/375004874
     OwnerShadowHost()->PseudoStateChanged(CSSSelector::kPseudoOpen);
-  }
-  if (IsA<HTMLMenuItemElement>(invoker)) {
-    // There are some edge cases where :open doesn't change here, but in
-    // practice this basically means it's changing.
-    invoker->PseudoStateChanged(CSSSelector::kPseudoOpen);
   }
 
   CHECK(!original_document.AllOpenPopovers().Contains(this));
@@ -2082,11 +2041,6 @@ PopoverHideResult HTMLElement::HidePopoverInternal(
     // :popover-open https://issues.chromium.org/issues/375004874
     OwnerShadowHost()->PseudoStateChanged(CSSSelector::kPseudoOpen);
   }
-  if (IsA<HTMLMenuItemElement>(invoker)) {
-    // There are some edge cases where :open doesn't change here, but in
-    // practice this basically means it's changing.
-    invoker->PseudoStateChanged(CSSSelector::kPseudoOpen);
-  }
 
   document.AllOpenPopovers().erase(this);
 
@@ -2214,15 +2168,6 @@ const HTMLElement* NearestTargetPopoverForInvoker(
         // This code should return the *target popover* for several kinds of
         // potential invokers:
 
-        // A <menuitem> element with the `commandfor` attribute.
-        if (auto* menu_item = DynamicTo<HTMLMenuItemElement>(test_node)) {
-          if (auto* target =
-                  DynamicTo<HTMLElement>(menu_item->commandForElement());
-              target && target->IsPopover()) {
-            return target;
-          }
-        }
-
         // A <button> element with the `commandfor` attribute.
         if (auto* button = DynamicTo<HTMLButtonElement>(test_node)) {
           if (auto* target =
@@ -2247,13 +2192,6 @@ const HTMLElement* NearestTargetPopoverForInvoker(
                   DynamicTo<HTMLElement>(element->InterestForElement());
               target && target->IsPopover()) {
             return target;
-          }
-        }
-
-        // A customizable combobox whose picker is a popover.
-        if (auto* input = DynamicTo<HTMLInputElement>(test_node)) {
-          if (input->IsBaseAppearanceCombobox()) {
-            return input->DataList();
           }
         }
 
@@ -2303,8 +2241,7 @@ const HTMLElement* HTMLElement::FindTopmostPopoverAncestor(
     CHECK(new_popover);
     CHECK(new_popover->IsPopover());
     CHECK_NE(new_popover->PopoverType(), PopoverValueType::kManual);
-    CHECK(!new_popover->popoverOpen() ||
-          IsA<HTMLMenuListElement>(new_popover_or_top_layer_element));
+    CHECK(!new_popover->popoverOpen());
   } else {
     CHECK(!new_popover);
     CHECK(!new_popovers_invoker);
@@ -2359,24 +2296,18 @@ const HTMLElement* HTMLElement::FindTopmostPopoverAncestor(
 const HTMLElement* HTMLElement::TopLayerElementPopoverAncestor(
     Element& top_layer_element,
     TopLayerElementType top_layer_element_type) {
-  bool is_menulist = IsA<HTMLMenuListElement>(top_layer_element);
-  CHECK(top_layer_element_type != TopLayerElementType::kPopover || is_menulist);
+  CHECK(top_layer_element_type != TopLayerElementType::kPopover);
   Document& document = top_layer_element.GetDocument();
-  // If top_layer_element is an open menulist popover, find its invoker.
-  // Since "normal" popovers don't go through this code path (see the
-  // CHECK above), pass `nullptr` otherwise.
-  Element* new_popovers_invoker =
-      is_menulist ? top_layer_element.GetPopoverData()->invoker() : nullptr;
   // Check the hint stack first.
   if (auto* ancestor = FindTopmostPopoverAncestor(
-          top_layer_element, document.PopoverHintStack(), new_popovers_invoker,
-          top_layer_element_type)) {
+          top_layer_element, document.PopoverHintStack(),
+          /*new_popovers_invoker=*/nullptr, top_layer_element_type)) {
     return ancestor;
   }
   // Then the auto stack.
   return FindTopmostPopoverAncestor(
-      top_layer_element, document.PopoverAutoStack(), new_popovers_invoker,
-      top_layer_element_type);
+      top_layer_element, document.PopoverAutoStack(),
+      /*new_popovers_invoker=*/nullptr, top_layer_element_type);
 }
 
 namespace {
@@ -2481,33 +2412,13 @@ bool HTMLElement::DispatchFocusEvent(
 bool HTMLElement::IsValidBuiltinPopoverCommand(CommandEventType command) {
   return command == CommandEventType::kTogglePopover ||
          command == CommandEventType::kHidePopover ||
-         command == CommandEventType::kShowPopover ||
-         command == CommandEventType::kToggleMenu ||
-         command == CommandEventType::kHideMenu ||
-         command == CommandEventType::kShowMenu;
+         command == CommandEventType::kShowPopover;
 }
 
 bool HTMLElement::IsValidBuiltinCommand(HTMLElement& invoker,
                                         CommandEventType command) {
-  if (Element::IsValidBuiltinCommand(invoker, command) ||
-      IsValidBuiltinPopoverCommand(command)) {
-    return true;
-  }
-  if (command == CommandEventType::kToggleFullscreen ||
-      command == CommandEventType::kRequestFullscreen ||
-      command == CommandEventType::kExitFullscreen) {
-    CHECK(RuntimeEnabledFeatures::HTMLCommandActionsV2Enabled());
-    return true;
-  }
-  if (Element::IsScrollByPageCommand(command)) {
-    CHECK(RuntimeEnabledFeatures::HTMLCommandForScrollCommandsEnabled());
-    return true;
-  }
-  if (command == CommandEventType::kToggleOverscroll) {
-    CHECK(RuntimeEnabledFeatures::OverscrollGesturesEnabled());
-    return true;
-  }
-  return false;
+  return Element::IsValidBuiltinCommand(invoker, command) ||
+         IsValidBuiltinPopoverCommand(command);
 }
 
 bool HTMLElement::HandleCommandInternal(HTMLElement& invoker,
@@ -2519,106 +2430,7 @@ bool HTMLElement::HandleCommandInternal(HTMLElement& invoker,
     return true;
   }
 
-  if (command == CommandEventType::kToggleOverscroll) {
-    CHECK(RuntimeEnabledFeatures::OverscrollGesturesEnabled());
-    auto* overscroll_area_parent =
-        GetPseudoElement(kPseudoIdOverscrollAreaParent);
-    if (!overscroll_area_parent) {
-      return true;
-    }
-
-    auto* overscroll_area_object =
-        DynamicTo<LayoutBox>(overscroll_area_parent->GetLayoutObject());
-    if (!overscroll_area_object) {
-      return true;
-    }
-
-    auto* scrollable_area = DynamicTo<PaintLayerScrollableArea>(
-        overscroll_area_object->GetScrollableArea());
-    CHECK(scrollable_area);
-
-    const cc::SnapContainerData* container_data =
-        scrollable_area->GetSnapContainerData();
-    CHECK(container_data);
-    CHECK_EQ(container_data->size(), 2u);
-
-    const cc::TargetSnapAreaElementIds& previous_snap_targets =
-        container_data->GetTargetSnapAreaElementIds();
-    const auto& first_data = container_data->at(0);
-    const auto& second_data = container_data->at(1);
-
-    ScrollOffset scroll_origin =
-        gfx::PointF(scrollable_area->ScrollOrigin()).OffsetFromOrigin();
-
-    // We do the math in absolute space, since that's the space in which our
-    // snap targets are defined.
-    ScrollOffset old_offset =
-        scrollable_area->GetScrollOffset() + scroll_origin;
-    ScrollOffset new_offset;
-    if (previous_snap_targets.x == first_data.element_id) {
-      gfx::RectF target_rect = second_data.rect;
-
-      PhysicalSize box_size = overscroll_area_object->PhysicalContentBoxSize();
-
-      // We need to find distances in all 4 directions relative to the current
-      // scroll offset.
-      float min_x_offset = std::min(target_rect.x() - old_offset.x(), 0.f);
-      float min_y_offset = std::min(target_rect.y() - old_offset.y(), 0.f);
-      float max_x_offset = std::max(
-          target_rect.right() - box_size.width.ToFloat() - old_offset.x(), 0.f);
-      float max_y_offset = std::max(
-          target_rect.bottom() - box_size.height.ToFloat() - old_offset.y(),
-          0.f);
-
-      // These are now distances from scroll offset, so we need to pick a
-      // dimension which has the furthest distance to scroll from current
-      // offset. Note that "min" values should be less than or equal to 0 as a
-      // delta for the current offset.
-      // If values are equal we prefer the y axis and the "min" within the axis.
-      if (std::max(-min_x_offset, max_x_offset) >
-          std::max(-min_y_offset, max_y_offset)) {
-        new_offset.set_x(-min_x_offset >= max_x_offset ? min_x_offset
-                                                       : max_x_offset);
-      } else {
-        new_offset.set_y(-min_y_offset >= max_y_offset ? min_y_offset
-                                                       : max_y_offset);
-      }
-      // Now new offset has the delta we need to move relative to the old
-      // offset. We need to convert that into an actual offset (still in
-      // absolute space though).
-      new_offset += old_offset;
-    } else {
-      new_offset = scroll_origin;
-    }
-
-    bool x_changed = new_offset.x() != old_offset.x();
-    bool y_changed = new_offset.y() != old_offset.y();
-
-    // Convert the offset into scroll origin space.
-    new_offset -= scroll_origin;
-
-    std::unique_ptr<cc::SnapSelectionStrategy> strategy =
-        cc::SnapSelectionStrategy::CreateForEndPosition(
-            scrollable_area->ScrollOffsetToPosition(new_offset), x_changed,
-            y_changed);
-    std::optional<gfx::PointF> snap_point =
-        scrollable_area->GetSnapPositionAndSetTarget(*strategy);
-    if (snap_point.has_value()) {
-      new_offset = scrollable_area->ScrollPositionToOffset(snap_point.value());
-    }
-
-    scrollable_area->SetScrollOffset(new_offset,
-                                     mojom::blink::ScrollType::kProgrammatic,
-                                     cc::ScrollSourceType::kAbsoluteScroll,
-                                     mojom::blink::ScrollBehavior::kAuto);
-    return true;
-  }
-
-  bool is_fullscreen_action = command == CommandEventType::kToggleFullscreen ||
-                              command == CommandEventType::kRequestFullscreen ||
-                              command == CommandEventType::kExitFullscreen;
-
-  if (PopoverType() == PopoverValueType::kNone && !is_fullscreen_action) {
+  if (PopoverType() == PopoverValueType::kNone) {
     return false;
   }
 
@@ -2661,44 +2473,6 @@ bool HTMLElement::HandleCommandInternal(HTMLElement& invoker,
     return true;
   }
 
-  if (!RuntimeEnabledFeatures::HTMLCommandActionsV2Enabled()) {
-    return false;
-  }
-
-  LocalFrame* frame = document.GetFrame();
-
-  if (command == CommandEventType::kToggleFullscreen) {
-    if (Fullscreen::IsFullscreenElement(*this)) {
-      Fullscreen::ExitFullscreen(document);
-      return true;
-    } else if (LocalFrame::HasTransientUserActivation(frame)) {
-      Fullscreen::RequestFullscreen(*this);
-      return true;
-    } else {
-      String message = "Cannot request fullscreen without a user gesture.";
-      AddConsoleMessage(mojom::ConsoleMessageSource::kJavaScript,
-                        mojom::ConsoleMessageLevel::kWarning, message);
-      return false;
-    }
-  } else if (command == CommandEventType::kRequestFullscreen) {
-    if (Fullscreen::IsFullscreenElement(*this)) {
-      return true;
-    }
-    if (LocalFrame::HasTransientUserActivation(frame)) {
-      Fullscreen::RequestFullscreen(*this);
-      return true;
-    } else {
-      String message = "Cannot request fullscreen without a user gesture.";
-      AddConsoleMessage(mojom::ConsoleMessageSource::kJavaScript,
-                        mojom::ConsoleMessageLevel::kWarning, message);
-      return false;
-    }
-  } else if (command == CommandEventType::kExitFullscreen) {
-    if (Fullscreen::IsFullscreenElement(*this)) {
-      Fullscreen::ExitFullscreen(document);
-    }
-    return true;
-  }
   return false;
 }
 
@@ -2816,106 +2590,6 @@ CommandEventType HTMLElement::GetCommandEventType(
     return CommandEventType::kRequestClose;
   }
 
-  // Menu Cases
-  if (RuntimeEnabledFeatures::MenuElementsEnabled()) {
-    if (EqualIgnoringAsciiCase(action, keywords::kToggleMenu)) {
-      return CommandEventType::kToggleMenu;
-    }
-    if (EqualIgnoringAsciiCase(action, keywords::kShowMenu)) {
-      return CommandEventType::kShowMenu;
-    }
-    if (EqualIgnoringAsciiCase(action, keywords::kHideMenu)) {
-      return CommandEventType::kHideMenu;
-    }
-  }
-
-  // Overscroll gestures.
-  if (RuntimeEnabledFeatures::OverscrollGesturesEnabled() &&
-      EqualIgnoringAsciiCase(action, keywords::kToggleOverscroll)) {
-    return CommandEventType::kToggleOverscroll;
-  }
-
-  // V2 commands go below this point
-
-  if (!RuntimeEnabledFeatures::HTMLCommandActionsV2Enabled()) {
-    return CommandEventType::kNone;
-  }
-
-  // Input/Select Cases
-  if (EqualIgnoringAsciiCase(action, keywords::kShowPicker)) {
-    return CommandEventType::kShowPicker;
-  }
-
-  // Number Input Cases
-  if (EqualIgnoringAsciiCase(action, keywords::kStepUp)) {
-    return CommandEventType::kStepUp;
-  }
-  if (EqualIgnoringAsciiCase(action, keywords::kStepDown)) {
-    return CommandEventType::kStepDown;
-  }
-
-  // Fullscreen Cases
-  if (EqualIgnoringAsciiCase(action, keywords::kToggleFullscreen)) {
-    return CommandEventType::kToggleFullscreen;
-  }
-  if (EqualIgnoringAsciiCase(action, keywords::kRequestFullscreen)) {
-    return CommandEventType::kRequestFullscreen;
-  }
-  if (EqualIgnoringAsciiCase(action, keywords::kExitFullscreen)) {
-    return CommandEventType::kExitFullscreen;
-  }
-
-  // Details cases
-  if (EqualIgnoringAsciiCase(action, keywords::kToggle)) {
-    return CommandEventType::kToggle;
-  }
-  if (EqualIgnoringAsciiCase(action, keywords::kOpen)) {
-    return CommandEventType::kOpen;
-  }
-  // CommandEventType::kClose handled above in Dialog
-
-  // Media cases
-  if (EqualIgnoringAsciiCase(action, keywords::kPlayPause)) {
-    return CommandEventType::kPlayPause;
-  }
-  if (EqualIgnoringAsciiCase(action, keywords::kPause)) {
-    return CommandEventType::kPause;
-  }
-  if (EqualIgnoringAsciiCase(action, keywords::kPlay)) {
-    return CommandEventType::kPlay;
-  }
-  if (EqualIgnoringAsciiCase(action, keywords::kToggleMuted)) {
-    return CommandEventType::kToggleMuted;
-  }
-
-  // Scroll command cases
-  if (RuntimeEnabledFeatures::HTMLCommandForScrollCommandsEnabled()) {
-    if (EqualIgnoringAsciiCase(action, keywords::kPage_Up)) {
-      return CommandEventType::kPageUp;
-    }
-    if (EqualIgnoringAsciiCase(action, keywords::kPage_Down)) {
-      return CommandEventType::kPageDown;
-    }
-    if (EqualIgnoringAsciiCase(action, keywords::kPageLeft)) {
-      return CommandEventType::kPageLeft;
-    }
-    if (EqualIgnoringAsciiCase(action, keywords::kPageRight)) {
-      return CommandEventType::kPageRight;
-    }
-    if (EqualIgnoringAsciiCase(action, keywords::kPageBlockStart)) {
-      return CommandEventType::kPageBlockStart;
-    }
-    if (EqualIgnoringAsciiCase(action, keywords::kPageBlockEnd)) {
-      return CommandEventType::kPageBlockEnd;
-    }
-    if (EqualIgnoringAsciiCase(action, keywords::kPageInlineStart)) {
-      return CommandEventType::kPageInlineStart;
-    }
-    if (EqualIgnoringAsciiCase(action, keywords::kPageInlineEnd)) {
-      return CommandEventType::kPageInlineEnd;
-    }
-  }
-
   return CommandEventType::kNone;
 }
 
@@ -2980,46 +2654,6 @@ void HTMLElement::click() {
 
 void HTMLElement::AccessKeyAction(SimulatedClickCreationScope creation_scope) {
   DispatchSimulatedClick(nullptr, creation_scope);
-}
-
-String HTMLElement::accessKeyLabel() {
-  CHECK(RuntimeEnabledFeatures::AccessKeyLabelEnabled());
-  const String access_key = FastGetAttribute(html_names::kAccesskeyAttr);
-  if (access_key.empty()) {
-    return String();
-  } else if (access_key.length() > 1) {
-    // If there is more than one code point for access key then it will
-    // cause no access key to be assigned.
-    // This is because the behavior of access_key is not matched
-    // with the spec[1][2]
-    // [1] https://html.spec.whatwg.org/#keyboard-shortcuts-processing-model
-    // [2] https://github.com/whatwg/html/issues/3769
-    AddConsoleMessage(
-        mojom::ConsoleMessageSource::kJavaScript,
-        mojom::ConsoleMessageLevel::kWarning,
-        "An accessKey with more than one code point is not supported.");
-    return String();
-  }
-
-  StringBuilder result;
-
-  const int modifiers = KeyboardEventManager::kAccessKeyModifiers;
-#if BUILDFLAG(IS_MAC)
-  if (modifiers & WebInputEvent::kControlKey) {
-    result.Append(uchar::kUpArrowheadKey);
-  }
-  if (modifiers & WebInputEvent::kAltKey) {
-    result.Append(uchar::kOptionKey);
-  }
-#else
-  DCHECK(!(modifiers & WebInputEvent::kControlKey));
-  if (modifiers & WebInputEvent::kAltKey) {
-    result.Append("Alt+");
-  }
-#endif
-
-  result.Append(access_key);
-  return result.ReleaseString();
 }
 
 String HTMLElement::title() const {
@@ -3224,13 +2858,6 @@ Node::InsertionNotificationRequest HTMLElement::InsertedInto(
   if (IsFormAssociatedCustomElement())
     EnsureElementInternals().InsertedInto(insertion_point);
 
-  if (insertion_point.isConnected() &&
-      IsOverscrollCommand(GetCommandEventType(
-          FastGetAttribute(html_names::kCommandAttr), GetExecutionContext()))) {
-    GetDocument().AddOverscrollCommandInvoker(*this);
-    GetDocument().MarkOverscrollCommandTargetsDirty();
-  }
-
   return kInsertionDone;
 }
 
@@ -3251,13 +2878,6 @@ void HTMLElement::RemovedFrom(ContainerNode& insertion_point) {
   Element::RemovedFrom(insertion_point);
   if (IsFormAssociatedCustomElement())
     EnsureElementInternals().RemovedFrom(insertion_point);
-
-  if (was_in_document &&
-      IsOverscrollCommand(GetCommandEventType(
-          FastGetAttribute(html_names::kCommandAttr), GetExecutionContext()))) {
-    GetDocument().RemoveOverscrollCommandInvoker(*this);
-    GetDocument().MarkOverscrollCommandTargetsDirty();
-  }
 }
 
 void HTMLElement::DidMoveToNewDocument(Document& old_document) {

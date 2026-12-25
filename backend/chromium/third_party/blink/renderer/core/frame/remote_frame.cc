@@ -732,8 +732,7 @@ void RemoteFrame::IntrinsicSizingInfoOfChildChanged(
   FrameOwner* owner = Owner();
   // Only communication from HTMLPluginElement-owned subframes is allowed
   // at present. This includes <embed> and <object> tags.
-  if (!owner || (!owner->IsPlugin() &&
-                 !RuntimeEnabledFeatures::ResponsiveIframesEnabled())) {
+  if (!owner || !owner->IsPlugin()) {
     return;
   }
 

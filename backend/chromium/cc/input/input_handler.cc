@@ -1065,9 +1065,8 @@ void InputHandler::ProcessCommitDeltas(
   // |snapped_elements| part of ScrollTree::CollectScrollDeltas though which is
   // an input responsibility.
   GetScrollTree().CollectScrollDeltas(
-      commit_data, inner_viewport_scroll_element_id,
-      compositor_delegate_->GetSettings().commit_fractional_scroll_deltas,
-      snapped_elements, main_thread_mutator_host);
+      commit_data, inner_viewport_scroll_element_id, snapped_elements,
+      main_thread_mutator_host);
 
   commit_data->scroll_type = last_latched_scroll_source_type_;
 
@@ -1606,12 +1605,9 @@ ScrollNode* InputHandler::GetNodeToScroll(ScrollNode* node) const {
     return nullptr;
   }
 
-  // Blink has a notion of a "root scroller", which is the scroller in a page
-  // that is considered to host the main content. Typically this will be the
-  // document/LayoutView contents; however, in some situations Blink may choose
-  // a sub-scroller (div, iframe) that should scroll with "viewport" behavior.
-  // The "root scroller" is the node designated as the outer viewport in CC.
-  // See third_party/blink/renderer/core/page/scrolling/README.md for details.
+  // Blink has a notion of a "root scroller", the document/LayoutView of the
+  // page, which is the node designated as the outer viewport in CC. See
+  // third_party/blink/renderer/core/page/scrolling/README.md for details.
   //
   // "Viewport" scrolling ensures generation of overscroll events, top controls
   // movement, as well as correct multi-viewport panning in pinch-zoom and
@@ -1620,16 +1616,8 @@ ScrollNode* InputHandler::GetNodeToScroll(ScrollNode* node) const {
   // class.
   //
   // Scrolling from position: fixed layers will chain directly up to the inner
-  // viewport. Whether that should use the outer viewport (and thus the
-  // Viewport class) to scroll or not depends on the root scroller scenario
-  // because we don't want setting a root scroller to change the scroll chain
-  // order. The |prevent_viewport_scrolling_from_inner| bit is used to
-  // communicate that context.
-  DCHECK(!node->prevent_viewport_scrolling_from_inner ||
-         node->scrolls_inner_viewport);
-
-  if (node->scrolls_inner_viewport &&
-      !node->prevent_viewport_scrolling_from_inner) {
+  // viewport, which uses the outer viewport (and thus the Viewport class).
+  if (node->scrolls_inner_viewport) {
     DCHECK(OuterViewportScrollNode());
     return OuterViewportScrollNode();
   }

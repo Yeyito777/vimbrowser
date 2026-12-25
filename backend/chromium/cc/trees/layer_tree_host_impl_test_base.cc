@@ -330,9 +330,7 @@ void LayerTreeHostImplTestBase::PushScrollOffsetsToPendingTree(
   host_impl_->sync_tree()
       ->property_trees()
       ->scroll_tree_mutable()
-      .PushScrollUpdatesFromMainThread(
-          property_trees, host_impl_->sync_tree(),
-          host_impl_->settings().commit_fractional_scroll_deltas);
+      .PushScrollUpdatesFromMainThread(property_trees, host_impl_->sync_tree());
 }
 
 void LayerTreeHostImplTestBase::ClearNonScrollSyncTreeDeltasForTesting() {

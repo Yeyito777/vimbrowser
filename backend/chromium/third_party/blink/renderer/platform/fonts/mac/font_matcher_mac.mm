@@ -39,13 +39,11 @@
 #include "base/apple/scoped_cftyperef.h"
 #include "third_party/blink/renderer/platform/fonts/font_cache.h"
 #include "third_party/blink/renderer/platform/fonts/font_selection_types.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #import "third_party/blink/renderer/platform/wtf/hash_set.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 #import "third_party/blink/renderer/platform/wtf/text/atomic_string_hash.h"
 #import "third_party/blink/renderer/platform/wtf/text/string_impl.h"
 
-using base::apple::CFCast;
 using base::apple::CFToNSOwnershipCast;
 using base::apple::CFToNSPtrCast;
 using base::apple::NSToCFOwnershipCast;
@@ -75,61 +73,6 @@ const int kCTNormalTraitsValue = 0;
 CTFontSymbolicTraits kImportantTraitsMask =
     kCTFontTraitItalic | kCTFontTraitBold | kCTFontTraitCondensed |
     kCTFontTraitExpanded;
-
-const NSFontTraitMask SYNTHESIZED_FONT_TRAITS =
-    (NSBoldFontMask | NSItalicFontMask);
-
-const NSFontTraitMask IMPORTANT_FONT_TRAITS =
-    (NSCompressedFontMask | NSCondensedFontMask | NSExpandedFontMask |
-     NSItalicFontMask | NSNarrowFontMask | NSPosterFontMask |
-     NSSmallCapsFontMask);
-
-BOOL AcceptableChoice(NSFontTraitMask desired_traits,
-                      NSFontTraitMask candidate_traits) {
-  desired_traits &= ~SYNTHESIZED_FONT_TRAITS;
-  return (candidate_traits & desired_traits) == desired_traits;
-}
-
-BOOL BetterChoice(NSFontTraitMask desired_traits,
-                  NSInteger desired_weight,
-                  NSFontTraitMask chosen_traits,
-                  NSInteger chosen_weight,
-                  NSFontTraitMask candidate_traits,
-                  NSInteger candidate_weight) {
-  if (!AcceptableChoice(desired_traits, candidate_traits))
-    return NO;
-
-  // A list of the traits we care about.
-  // The top item in the list is the worst trait to mismatch; if a font has this
-  // and we didn't ask for it, we'd prefer any other font in the family.
-  const NSFontTraitMask kMasks[] = {NSPosterFontMask,    NSSmallCapsFontMask,
-                                    NSItalicFontMask,    NSCompressedFontMask,
-                                    NSCondensedFontMask, NSExpandedFontMask,
-                                    NSNarrowFontMask};
-
-  for (NSFontTraitMask mask : kMasks) {
-    BOOL desired = (desired_traits & mask) != 0;
-    BOOL chosen_has_unwanted_trait = desired != ((chosen_traits & mask) != 0);
-    BOOL candidate_has_unwanted_trait =
-        desired != ((candidate_traits & mask) != 0);
-    if (!candidate_has_unwanted_trait && chosen_has_unwanted_trait)
-      return YES;
-    if (!chosen_has_unwanted_trait && candidate_has_unwanted_trait)
-      return NO;
-  }
-
-  NSInteger chosen_weight_delta_magnitude = abs(chosen_weight - desired_weight);
-  NSInteger candidate_weight_delta_magnitude =
-      abs(candidate_weight - desired_weight);
-
-  // If both are the same distance from the desired weight, prefer the candidate
-  // if it is further from medium.
-  if (chosen_weight_delta_magnitude == candidate_weight_delta_magnitude)
-    return abs(candidate_weight - 6) > abs(chosen_weight - 6);
-
-  // Otherwise, prefer the one closer to the desired weight.
-  return candidate_weight_delta_magnitude < chosen_weight_delta_magnitude;
-}
 
 CTFontSymbolicTraits ComputeDesiredTraits(FontSelectionValue desired_weight,
                                           FontSelectionValue desired_slant,
@@ -219,21 +162,16 @@ bool BetterChoiceCT(CTFontSymbolicTraits desired_traits,
   return candidate_weight_delta_magnitude < chosen_weight_delta_magnitude;
 }
 
-// This function is similar to `BestStyleMatchForFamily` except
-// it uses AppKit `availableMembersOfFontFamily` instead of CoreText API
-// to retrieve information about the fonts from the desired family.
-// `availableMembersOfFontFamily` returns the list of name,
-// weight and style of all fonts in family, which we are comparing against
-// `desired_traits` and `desired_weight` to find the best matched font's name.
-// Unlike `BestStyleMatchForFamily` where we create returned font from the best
-// matched font's descriptor, here we are creating the return font from matched
-// font's postscript name.
+// Uses AppKit `availableMembersOfFontFamily` to retrieve information about the
+// fonts from the desired family. It returns the list of name, weight and style
+// of all fonts in family, which we are comparing against `desired_traits` and
+// `desired_weight` to find the best matched font's name. The returned font is
+// created from the matched font's postscript name.
 ScopedCFTypeRef<CTFontRef> BestStyleMatchForFamilyNS(
     CFStringRef family_name,
     CTFontSymbolicTraits desired_traits,
     int desired_weight,
     float size) {
-  DCHECK(!RuntimeEnabledFeatures::FontFamilyStyleMatchingCTMigrationEnabled());
   NSFontManager* font_manager = NSFontManager.sharedFontManager;
   NSArray<NSArray*>* fonts =
       [font_manager availableMembersOfFontFamily:CFToNSPtrCast(family_name)];
@@ -274,78 +212,6 @@ ScopedCFTypeRef<CTFontRef> BestStyleMatchForFamilyNS(
 
   return ScopedCFTypeRef<CTFontRef>(
       CTFontCreateWithName(NSToCFPtrCast(matched_font_name), size, nullptr));
-}
-
-ScopedCFTypeRef<CTFontRef> BestStyleMatchForFamily(
-    CFStringRef family_name,
-    CTFontSymbolicTraits desired_traits,
-    int desired_weight,
-    float size) {
-  DCHECK(RuntimeEnabledFeatures::FontFamilyStyleMatchingCTMigrationEnabled());
-  // We need the order of the fonts in the family be same as in
-  // `availableMembersOfFontFamily` so that the matching results are the same.
-  // That's why we don't pass kCTFontCollectionRemoveDuplicatesOption, it might
-  // change the order and therefore might change the matching result.
-  ScopedCFTypeRef<CTFontCollectionRef> all_system_fonts(
-      CTFontCollectionCreateFromAvailableFonts(nullptr));
-
-  ScopedCFTypeRef<CFArrayRef> fonts_in_family(
-      CTFontCollectionCreateMatchingFontDescriptorsForFamily(
-          all_system_fonts.get(), family_name, NULL));
-  if (!fonts_in_family) {
-    return ScopedCFTypeRef<CTFontRef>(nullptr);
-  }
-
-  ScopedCFTypeRef<CTFontRef> matched_font_in_family;
-  CTFontSymbolicTraits chosen_traits;
-  int chosen_weight;
-
-  for (CFIndex i = 0; i < CFArrayGetCount(fonts_in_family.get()); ++i) {
-    CTFontDescriptorRef descriptor = CFCast<CTFontDescriptorRef>(
-        CFArrayGetValueAtIndex(fonts_in_family.get(), i));
-    if (!descriptor) {
-      continue;
-    }
-
-    int candidate_traits = kCTNormalTraitsValue;
-    int candidate_weight = kNormalWeightValue;
-    ScopedCFTypeRef<CFTypeRef> traits_ref(
-        CTFontDescriptorCopyAttribute(descriptor, kCTFontTraitsAttribute));
-    NSDictionary* traits =
-        CFToNSPtrCast(CFCast<CFDictionaryRef>(traits_ref.get()));
-    if (traits) {
-      NSNumber* candidate_traits_num =
-          ObjCCast<NSNumber>(traits[CFToNSPtrCast(kCTFontSymbolicTrait)]);
-      if (candidate_traits_num) {
-        candidate_traits = candidate_traits_num.intValue;
-      }
-
-      NSNumber* candidate_weight_num =
-          ObjCCast<NSNumber>(traits[CFToNSPtrCast(kCTFontWeightTrait)]);
-      if (candidate_weight_num) {
-        candidate_weight = ToCSSFontWeight(candidate_weight_num.floatValue);
-      }
-    }
-
-    if (!matched_font_in_family ||
-        BetterChoiceCT(desired_traits, desired_weight, chosen_traits,
-                       chosen_weight, candidate_traits, candidate_weight)) {
-      matched_font_in_family.reset(
-          CTFontCreateWithFontDescriptor(descriptor, size, nullptr));
-      chosen_traits = candidate_traits;
-      chosen_weight = candidate_weight;
-      // If we found a font with the exact weight and traits we asked for, we
-      // can finish the search and return the font, otherwise we will continue
-      // searching among the fonts in family to find the best (not necessarily
-      // exact) match in traits and weight.
-      if (chosen_weight == desired_weight &&
-          (chosen_traits & kImportantTraitsMask) ==
-              (desired_traits & kImportantTraitsMask)) {
-        return matched_font_in_family;
-      }
-    }
-  }
-  return matched_font_in_family;
 }
 
 NSFont* MatchByPostscriptNameNS(const AtomicString& desired_family_string,
@@ -541,234 +407,35 @@ ScopedCFTypeRef<CTFontRef> MatchFontFamily(
   // Filed in Apple Feedback Assistant, FB13615032.
   // This caused several performance regressions, compare
   // https://crbug.com/328483352. While we await feedback from
-  // Apple, we re-introduce the previous AppKit-based style matching, using
-  // NSFontManager availableMembersOfFontFamily API. We gate this change on a
-  // separate flag.
-  ScopedCFTypeRef<CTFontRef> match_in_family =
-      RuntimeEnabledFeatures::FontFamilyStyleMatchingCTMigrationEnabled()
-          ? BestStyleMatchForFamily(desired_name.get(), desired_traits,
-                                    desired_weight, size)
-          : BestStyleMatchForFamilyNS(desired_name.get(), desired_traits,
-                                      desired_weight, size);
+  // Apple, we use the previous AppKit-based style matching, using NSFontManager
+  // availableMembersOfFontFamily API.
+  ScopedCFTypeRef<CTFontRef> match_in_family = BestStyleMatchForFamilyNS(
+      desired_name.get(), desired_traits, desired_weight, size);
 
   if (!match_in_family) {
     // We first try to find font by postscript name. If the found font has
     // desired traits we will return it otherwise we will try to find the best
     // match in the found font's family.
-    if (RuntimeEnabledFeatures::
-            FontFamilyPostscriptMatchingCTMigrationEnabled()) {
-      ScopedCFTypeRef<CTFontRef> matched_font(
-          CTFontCreateWithName(desired_name.get(), size, nullptr));
-      ScopedCFTypeRef<CFStringRef> matched_postscript_name(
-          CTFontCopyPostScriptName(matched_font.get()));
-      if (matched_postscript_name &&
-          CFStringCompare(matched_postscript_name.get(), desired_name.get(),
-                          kCFCompareCaseInsensitive) == kCFCompareEqualTo) {
-        CTFontSymbolicTraits traits =
-            CTFontGetSymbolicTraits(matched_font.get());
-        if ((desired_traits & traits) == desired_traits) {
-          return matched_font;
-        }
-
-        ScopedCFTypeRef<CFStringRef> matched_family_name(
-            CTFontCopyFamilyName(matched_font.get()));
-        return RuntimeEnabledFeatures::
-                       FontFamilyStyleMatchingCTMigrationEnabled()
-                   ? BestStyleMatchForFamily(matched_family_name.get(),
-                                             desired_traits, desired_weight,
-                                             size)
-                   : BestStyleMatchForFamilyNS(matched_family_name.get(),
-                                               desired_traits, desired_weight,
-                                               size);
+    NSFont* postscript_match_font =
+        MatchByPostscriptNameNS(desired_family_string, size);
+    if (postscript_match_font) {
+      NSFontTraitMask desired_traits_ns =
+          ComputeDesiredTraitsNS(desired_weight, desired_slant, desired_width);
+      NSFontManager* font_manager = NSFontManager.sharedFontManager;
+      NSFontTraitMask traits =
+          [font_manager traitsOfFont:postscript_match_font];
+      if ((traits & desired_traits_ns) == desired_traits_ns) {
+        return ScopedCFTypeRef<CTFontRef>(
+            NSToCFOwnershipCast([font_manager convertFont:postscript_match_font
+                                              toHaveTrait:desired_traits_ns]));
       }
-    } else {
-      NSFont* postscript_match_font =
-          MatchByPostscriptNameNS(desired_family_string, size);
-      if (postscript_match_font) {
-        NSFontTraitMask desired_traits_ns = ComputeDesiredTraitsNS(
-            desired_weight, desired_slant, desired_width);
-        NSFontManager* font_manager = NSFontManager.sharedFontManager;
-        NSFontTraitMask traits =
-            [font_manager traitsOfFont:postscript_match_font];
-        if ((traits & desired_traits_ns) == desired_traits_ns) {
-          return ScopedCFTypeRef<CTFontRef>(NSToCFOwnershipCast([font_manager
-              convertFont:postscript_match_font
-              toHaveTrait:desired_traits_ns]));
-        }
 
-        return RuntimeEnabledFeatures::
-                       FontFamilyStyleMatchingCTMigrationEnabled()
-                   ? BestStyleMatchForFamily(
-                         NSToCFPtrCast(postscript_match_font.familyName),
-                         desired_traits, desired_weight, size)
-                   : BestStyleMatchForFamilyNS(
-                         NSToCFPtrCast(postscript_match_font.familyName),
-                         desired_traits, desired_weight, size);
-      }
+      return BestStyleMatchForFamilyNS(
+          NSToCFPtrCast(postscript_match_font.familyName), desired_traits,
+          desired_weight, size);
     }
   }
   return match_in_family;
-}
-
-// Family name is somewhat of a misnomer here.  We first attempt to find an
-// exact match comparing the desiredFamily to the PostScript name of the
-// installed fonts.  If that fails we then do a search based on the family
-// names of the installed fonts.
-NSFont* MatchNSFontFamily(const AtomicString& desired_family_string,
-                          NSFontTraitMask desired_traits,
-                          FontSelectionValue desired_weight,
-                          float size) {
-  DCHECK_NE(desired_family_string, FontCache::LegacySystemFontFamily());
-
-  NSString* desired_family = desired_family_string;
-  NSFontManager* font_manager = NSFontManager.sharedFontManager;
-
-  // From macOS 10.15 `NSFontManager.availableFonts` does not list certain
-  // fonts that availableMembersOfFontFamily actually shows results for, for
-  // example "Hiragino Kaku Gothic ProN" is not listed, only Hiragino Sans is
-  // listed. We previously enumerated availableFontFamilies and looked for a
-  // case-insensitive string match here, but instead, we can rely on
-  // availableMembersOfFontFamily here to do a case-insensitive comparison, then
-  // set available_family to desired_family if the result was not empty.
-  // See https://crbug.com/1000542
-  NSString* available_family = nil;
-  NSArray* fonts_in_family =
-      [font_manager availableMembersOfFontFamily:desired_family];
-  if (fonts_in_family && fonts_in_family.count) {
-    available_family = desired_family;
-  }
-
-  NSInteger app_kit_font_weight = ToAppKitFontWeight(desired_weight);
-  if (!available_family) {
-    // Match by PostScript name.
-    NSFont* name_matched_font =
-        MatchByPostscriptNameNS(desired_family_string, size);
-    if (!name_matched_font) {
-      return nil;
-    }
-
-    available_family = name_matched_font.familyName;
-    NSFontTraitMask desired_traits_for_name_match =
-        desired_traits | (app_kit_font_weight >= 7 ? NSBoldFontMask : 0);
-
-    // Special case Osaka-Mono.  According to <rdar://problem/3999467>, we
-    // need to treat Osaka-Mono as fixed pitch.
-    if ([available_family caseInsensitiveCompare:@"Osaka-Mono"] ==
-            NSOrderedSame &&
-        desired_traits_for_name_match == 0) {
-      return name_matched_font;
-    }
-
-    NSFontTraitMask traits = [font_manager traitsOfFont:name_matched_font];
-    if ((traits & desired_traits_for_name_match) ==
-        desired_traits_for_name_match) {
-      return [font_manager convertFont:name_matched_font
-                           toHaveTrait:desired_traits_for_name_match];
-    }
-  }
-
-  // Found a family, now figure out what weight and traits to use.
-  BOOL chose_font = false;
-  NSInteger chosen_weight = 0;
-  NSFontTraitMask chosen_traits = 0;
-  NSString* chosen_full_name = nil;
-
-  NSArray<NSArray*>* fonts =
-      [font_manager availableMembersOfFontFamily:available_family];
-  for (NSArray* font_info in fonts) {
-    // Each font is represented by an array of four elements:
-
-    // TODO(https://crbug.com/1442008): The docs say that font_info[0] is the
-    // PostScript name of the font, but it's treated as the full name here.
-    // Either the docs are wrong and we should note that here for future readers
-    // of the code, or the docs are right and we should fix this.
-    // https://developer.apple.com/documentation/appkit/nsfontmanager/1462316-availablemembersoffontfamily
-    NSString* font_full_name = font_info[0];
-    // font_info[1] is "the part of the font name used in the font panel that's
-    // not the font name". This is not needed.
-    NSInteger font_weight = [font_info[2] intValue];
-    NSFontTraitMask font_traits = [font_info[3] unsignedIntValue];
-
-    BOOL new_winner;
-    if (!chose_font) {
-      new_winner = AcceptableChoice(desired_traits, font_traits);
-    } else {
-      new_winner =
-          BetterChoice(desired_traits, app_kit_font_weight, chosen_traits,
-                       chosen_weight, font_traits, font_weight);
-    }
-
-    if (new_winner) {
-      chose_font = YES;
-      chosen_weight = font_weight;
-      chosen_traits = font_traits;
-      chosen_full_name = font_full_name;
-
-      if (chosen_weight == app_kit_font_weight &&
-          (chosen_traits & IMPORTANT_FONT_TRAITS) ==
-              (desired_traits & IMPORTANT_FONT_TRAITS))
-        break;
-    }
-  }
-
-  if (!chose_font)
-    return nil;
-
-  NSFont* font = [NSFont fontWithName:chosen_full_name size:size];
-
-  if (!font)
-    return nil;
-
-  return font;
-}
-
-int ToAppKitFontWeight(FontSelectionValue font_weight) {
-  float weight = font_weight;
-  if (weight <= 50 || weight >= 950)
-    return 5;
-
-  size_t select_weight = roundf(weight / 100) - 1;
-  static int app_kit_font_weights[] = {
-      2,   // FontWeight100
-      3,   // FontWeight200
-      4,   // FontWeight300
-      5,   // FontWeight400
-      6,   // FontWeight500
-      8,   // FontWeight600
-      9,   // FontWeight700
-      10,  // FontWeight800
-      12,  // FontWeight900
-  };
-  DCHECK_GE(select_weight, 0ul);
-  DCHECK_LE(select_weight, std::size(app_kit_font_weights));
-  return UNSAFE_TODO(app_kit_font_weights[select_weight]);
-}
-
-// CoreText font weight ranges are taken from `GetFontWeightFromCTFont` in
-// `ui/gfx/platform_font_mac.mm`
-int ToCSSFontWeight(float ct_font_weight) {
-  constexpr struct {
-    float weight_lower;
-    float weight_upper;
-    int css_weight;
-  } weights[] = {
-      {-1.0, -0.70, 100},   // Thin (Hairline)
-      {-0.70, -0.45, 200},  // Extra Light (Ultra Light)
-      {-0.45, -0.10, 300},  // Light
-      {-0.10, 0.10, 400},   // Normal (Regular)
-      {0.10, 0.27, 500},    // Medium
-      {0.27, 0.35, 600},    // Semi Bold (Demi Bold)
-      {0.35, 0.50, 700},    // Bold
-      {0.50, 0.60, 800},    // Extra Bold (Ultra Bold)
-      {0.60, 1.0, 900},     // Black (Heavy)
-  };
-  for (const auto& item : weights) {
-    if (item.weight_lower <= ct_font_weight &&
-        ct_font_weight <= item.weight_upper) {
-      return item.css_weight;
-    }
-  }
-  return kNormalWeightValue;
 }
 
 float ToCTFontWeight(int css_weight) {

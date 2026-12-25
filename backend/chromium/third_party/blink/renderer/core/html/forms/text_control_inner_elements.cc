@@ -196,9 +196,6 @@ const ComputedStyle* TextControlInnerEditorElement::CustomStyleForLayoutObject(
           ComputedStyleInitialValues::InitialLineHeight());
     }
 
-    if (To<HTMLInputElement>(host)->ShouldRevealPassword())
-      style_builder.SetTextSecurity(ETextSecurity::kNone);
-
     style_builder.SetOverflowX(EOverflow::kScroll);
     // overflow-y:visible doesn't work because overflow-x:scroll makes a layer.
     style_builder.SetOverflowY(EOverflow::kScroll);
@@ -247,45 +244,6 @@ void SearchFieldCancelButtonElement::DefaultEventHandler(Event& event) {
 }
 
 bool SearchFieldCancelButtonElement::WillRespondToMouseClickEvents() {
-  auto* input = To<HTMLInputElement>(OwnerShadowHost());
-  if (input && !input->IsDisabledOrReadOnly())
-    return true;
-
-  return HTMLDivElement::WillRespondToMouseClickEvents();
-}
-
-// ----------------------------
-
-PasswordRevealButtonElement::PasswordRevealButtonElement(Document& document)
-    : HTMLDivElement(document) {
-  SetShadowPseudoId(AtomicString("-internal-reveal"));
-  setAttribute(html_names::kIdAttr,
-               shadow_element_names::kIdPasswordRevealButton);
-}
-
-void PasswordRevealButtonElement::DefaultEventHandler(Event& event) {
-  auto* input = To<HTMLInputElement>(OwnerShadowHost());
-  if (!input || input->IsDisabledOrReadOnly()) {
-    if (!event.DefaultHandled())
-      HTMLDivElement::DefaultEventHandler(event);
-    return;
-  }
-
-  // Toggle the should-reveal-password state when clicked.
-  if (event.type() == event_type_names::kClick && IsA<MouseEvent>(event)) {
-    bool shouldRevealPassword = !input->ShouldRevealPassword();
-
-    input->SetShouldRevealPassword(shouldRevealPassword);
-    input->UpdateView();
-
-    event.SetDefaultHandled();
-  }
-
-  if (!event.DefaultHandled())
-    HTMLDivElement::DefaultEventHandler(event);
-}
-
-bool PasswordRevealButtonElement::WillRespondToMouseClickEvents() {
   auto* input = To<HTMLInputElement>(OwnerShadowHost());
   if (input && !input->IsDisabledOrReadOnly())
     return true;

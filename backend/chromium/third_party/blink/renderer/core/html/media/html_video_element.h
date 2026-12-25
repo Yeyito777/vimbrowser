@@ -41,7 +41,6 @@ namespace blink {
 class ImageBitmapOptions;
 class IntersectionObserverEntry;
 class MediaCustomControlsFullscreenDetector;
-class MediaVideoVisibilityTracker;
 class PictureInPictureInterstitial;
 class StaticBitmapImage;
 class VideoWakeLock;
@@ -155,17 +154,7 @@ class CORE_EXPORT HTMLVideoElement final
 
   bool IsRichlyEditableForAccessibility() const override { return false; }
 
-  void RecordVideoOcclusionState(std::string_view occlusion_state) const final;
-
   VideoWakeLock* wake_lock_for_tests() const { return wake_lock_.Get(); }
-
-  MediaVideoVisibilityTracker* visibility_tracker_for_tests() const {
-    return visibility_tracker_.Get();
-  }
-
-  bool poster_deferred_for_lazy_load_for_tests() const {
-    return poster_deferred_for_lazy_load_;
-  }
 
  protected:
   // EventTarget overrides.
@@ -191,7 +180,6 @@ class CORE_EXPORT HTMLVideoElement final
   LayoutObject* CreateLayoutObject(const ComputedStyle&) override;
   void AttachLayoutTree(AttachContext&) override;
   void UpdatePosterImage();
-  void UpdatePosterImageInternal();
   void ParseAttribute(const AttributeModificationParams&) override;
   bool IsPresentationAttribute(const QualifiedName&) const override;
   void CollectStyleForPresentationAttribute(
@@ -204,18 +192,10 @@ class CORE_EXPORT HTMLVideoElement final
   void OnPlay() final;
   void OnLoadStarted() final;
   void OnLoadFinished() final;
-  void OnLazyLoadResumed() final;
-
-  // Wrapper for the |MediaVideoVisibilityTracker|
-  // |UpdateVisibilityTrackerState| method. |UpdateVisibilityTrackerState| is
-  // called only if the |visibility_tracker_| exists.
-  void UpdateVideoVisibilityTracker() final;
 
   // Video-specific overrides for part of the media::mojom::MediaPlayer
   // interface, fully implemented in the parent class HTMLMediaElement.
   void RequestEnterPictureInPicture() final;
-  void RequestVisibility(
-      HTMLMediaElement::RequestVisibilityCallback request_visibility_cb) final;
 
   void DidMoveToNewDocument(Document& old_document) override;
 
@@ -223,12 +203,6 @@ class CORE_EXPORT HTMLVideoElement final
 
   void OnIntersectionChangedForLazyLoad(
       const HeapVector<Member<IntersectionObserverEntry>>& entries);
-
-
-  // Creates a |MediaVideoVisibilityTracker| if one does not already exist.
-  void CreateVisibilityTrackerIfNeeded();
-
-  void ReportVisibility(bool meets_visibility_threshold);
 
   void ResetCache(TimerBase*);
 
@@ -238,10 +212,6 @@ class CORE_EXPORT HTMLVideoElement final
   Member<VideoWakeLock> wake_lock_;
 
   Member<PictureInPictureInterstitial> picture_in_picture_interstitial_;
-
-  // Tracks visibility of playing videos, taking into account both: viewport
-  // intersection and occluding elements.
-  Member<MediaVideoVisibilityTracker> visibility_tracker_;
 
   // Represents whether the video is 'persistent'. It is used for videos with
   // custom controls that are in auto-pip (Android). This boolean is used by a
@@ -264,9 +234,6 @@ class CORE_EXPORT HTMLVideoElement final
 
   // True, if the video element occupies most of the viewport.
   bool mostly_filling_viewport_ : 1 = false;
-
-  // True if poster loading was deferred because loading=lazy.
-  bool poster_deferred_for_lazy_load_ : 1 = false;
 
   // Used to fulfill blink::Image requests (CreateImage(),
   // GetSourceImageForCanvas(), etc). Created on demand.

@@ -1297,7 +1297,6 @@ bool AXObjectCacheImpl::IsRelevantPseudoElement(const Node& node) {
   // The remaining possible pseudo-element types are not relevant.
   switch (To<PseudoElement>(node).GetPseudoId()) {
     case kPseudoIdBackdrop:
-    case kPseudoIdOverscrollAreaParent:
     case kPseudoIdViewTransition:
     case kPseudoIdViewTransitionGroup:
     case kPseudoIdViewTransitionGroupChildren:

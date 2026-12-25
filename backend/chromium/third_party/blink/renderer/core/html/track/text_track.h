@@ -32,9 +32,8 @@
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/css/css_style_sheet.h"
 #include "third_party/blink/renderer/core/dom/events/event_target.h"
-#include "third_party/blink/renderer/core/html/track/track_base.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/wtf/casting.h"
+#include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 
 namespace blink {
@@ -51,7 +50,7 @@ class TextTrackList;
 
 using TextTrackMode = V8TextTrackMode::Enum;
 
-class CORE_EXPORT TextTrack : public EventTarget, public TrackBase {
+class CORE_EXPORT TextTrack : public EventTarget {
   DEFINE_WRAPPERTYPEINFO();
 
  public:
@@ -79,8 +78,11 @@ class CORE_EXPORT TextTrack : public EventTarget, public TrackBase {
 
   V8TextTrackKind kind() const { return V8TextTrackKind(kind_); }
   void SetKind(const V8TextTrackKind& kind) { kind_ = kind.AsEnum(); }
+  const AtomicString& label() const { return label_; }
   void SetLabel(const AtomicString& label) { label_ = label; }
+  const AtomicString& language() const { return language_; }
   void SetLanguage(const AtomicString& language) { language_ = language; }
+  const String& id() const { return id_; }
   void SetId(const String& id) { id_ = id; }
 
   V8TextTrackMode mode() const { return V8TextTrackMode(mode_); }
@@ -146,6 +148,10 @@ class CORE_EXPORT TextTrack : public EventTarget, public TrackBase {
   CueTimeline* GetCueTimeline() const;
 
   TextTrackCueList* EnsureTextTrackCueList();
+
+  AtomicString label_;
+  AtomicString language_;
+  String id_;
   Member<TextTrackCueList> cues_;
   Member<TextTrackCueList> active_cues_;
   HeapVector<Member<CSSStyleSheet>> style_sheets_;
@@ -159,13 +165,6 @@ class CORE_EXPORT TextTrack : public EventTarget, public TrackBase {
   int rendered_track_index_;
   bool has_been_configured_;
   V8TextTrackKind::Enum kind_ = V8TextTrackKind::Enum::kSubtitles;
-};
-
-template <>
-struct DowncastTraits<TextTrack> {
-  static bool AllowFrom(const TrackBase& track) {
-    return track.GetType() == WebMediaPlayer::kTextTrack;
-  }
 };
 
 }  // namespace blink

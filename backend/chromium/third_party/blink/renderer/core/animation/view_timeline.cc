@@ -547,60 +547,6 @@ std::optional<gfx::PointF> ViewTimeline::SubjectPosition(
       subject_pos.y() - scroll_container->ClientTop().ToDouble());
 }
 
-// https://www.w3.org/TR/scroll-animations-1/#named-range-getTime
-CSSNumericValue* ViewTimeline::getCurrentTime(const String& rangeName) {
-  if (!IsActive())
-    return nullptr;
-
-  TimelineOffset range_start;
-  TimelineOffset range_end;
-  if (rangeName == "cover") {
-    range_start.name = TimelineOffset::NamedRange::kCover;
-  } else if (rangeName == "contain") {
-    range_start.name = TimelineOffset::NamedRange::kContain;
-  } else if (rangeName == "entry") {
-    range_start.name = TimelineOffset::NamedRange::kEntry;
-  } else if (rangeName == "entry-crossing") {
-    range_start.name = TimelineOffset::NamedRange::kEntryCrossing;
-  } else if (rangeName == "exit") {
-    range_start.name = TimelineOffset::NamedRange::kExit;
-  } else if (rangeName == "exit-crossing") {
-    range_start.name = TimelineOffset::NamedRange::kExitCrossing;
-  } else if (rangeName == "scroll") {
-    range_start.name = TimelineOffset::NamedRange::kScroll;
-  } else {
-    return nullptr;
-  }
-
-  range_start.offset = Length::Percent(0);
-  range_end.name = range_start.name;
-  range_end.offset = Length::Percent(100);
-
-  double relative_start_offset = ToFractionalOffset(range_start);
-  double relative_end_offset = ToFractionalOffset(range_end);
-  double range = relative_end_offset - relative_start_offset;
-
-  // TODO(https://github.com/w3c/csswg-drafts/issues/8114): Update and add tests
-  // once ratified in the spec.
-  if (range == 0)
-    return nullptr;
-
-  std::optional<base::TimeDelta> current_time = CurrentPhaseAndTime().time;
-  // If current time is null then the timeline must be inactive, which is
-  // handled above.
-  DCHECK(current_time);
-  DCHECK(GetDuration());
-
-  double timeline_progress =
-      CurrentPhaseAndTime().time.value().InMillisecondsF() /
-      GetDuration().value().InMillisecondsF();
-
-  double named_range_progress =
-      (timeline_progress - relative_start_offset) / range;
-
-  return CSSUnitValues::percent(named_range_progress * 100);
-}
-
 Element* ViewTimeline::subject() const {
   return GetReferenceElement();
 }

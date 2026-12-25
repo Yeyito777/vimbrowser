@@ -70,7 +70,6 @@
 #include "third_party/blink/renderer/core/dom/create_element_flags.h"
 #include "third_party/blink/renderer/core/dom/document_encoding_data.h"
 #include "third_party/blink/renderer/core/dom/document_lifecycle.h"
-#include "third_party/blink/renderer/core/dom/document_resize_options.h"
 #include "third_party/blink/renderer/core/dom/document_timing.h"
 #include "third_party/blink/renderer/core/dom/element.h"
 #include "third_party/blink/renderer/core/dom/events/event_path.h"
@@ -229,7 +228,6 @@ class RenderBlockingResourceManager;
 class ResizeObserver;
 class Resource;
 class ResourceFetcher;
-class RootScrollerController;
 class SVGDocumentExtensions;
 class SVGUseElement;
 class ScriptElementBase;
@@ -1675,7 +1673,7 @@ class CORE_EXPORT Document : public ContainerNode,
            static_cast<unsigned>(ViewportUnitFlag::kDynamic);
   }
 
-  void LayoutViewportWasResized(DocumentResizeOptions = {});
+  void LayoutViewportWasResized();
   void MarkViewportUnitsDirty();
 
   // dv*
@@ -1714,11 +1712,6 @@ class CORE_EXPORT Document : public ContainerNode,
   void SetContainsShadowRoot() { may_contain_shadow_roots_ = true; }
 
   bool MayContainShadowRoots() const { return may_contain_shadow_roots_; }
-
-  RootScrollerController& GetRootScrollerController() const {
-    DCHECK(root_scroller_controller_);
-    return *root_scroller_controller_;
-  }
 
   // Returns true if this document has a frame and it is a main frame.
   // See `Frame::IsMainFrame`.
@@ -1839,13 +1832,6 @@ class CORE_EXPORT Document : public ContainerNode,
   // A META element with name=color-scheme was added, removed, or modified.
   // Update the presentation level color-scheme property for the root element.
   void ColorSchemeMetaChanged();
-
-  void RequestResizeResponsiveIframe(ExceptionState* = nullptr);
-
-  // A META element with name=responsive-embedded-sizing was added, removed, or
-  // modified. Re-collect the META values.
-  void ResponsiveEmbeddedSizingChanged();
-  void SetResponsiveEmbeddedSizing() { responsive_embedded_sizing_ = true; }
 
   // A META element with name=text-scale was added, removed, or
   // modified. Re-collect the META values.
@@ -2079,13 +2065,6 @@ class CORE_EXPORT Document : public ContainerNode,
       return CreateViewTransitions();
     }
   }
-
-  const HeapHashSet<Member<const Element>>& OverscrollCommandTargets();
-  void UpdateOverscrollCommandTargets();
-  bool OverscrollCommandTargetsDirty() const;
-  void MarkOverscrollCommandTargetsDirty();
-  void AddOverscrollCommandInvoker(Element& invoker);
-  void RemoveOverscrollCommandInvoker(Element& invoker);
 
  protected:
   void ClearXMLVersion() { xml_version_ = String(); }
@@ -2432,7 +2411,6 @@ class CORE_EXPORT Document : public ContainerNode,
   Member<Element> active_element_;
   Member<Element> document_element_;
   UserActionElementSet user_action_elements_;
-  Member<RootScrollerController> root_scroller_controller_;
 
   HeapHashSet<Member<FocusedElementChangeObserver>>
       focused_element_change_observers_;
@@ -2857,18 +2835,7 @@ class CORE_EXPORT Document : public ContainerNode,
   std::optional<net::SchemefulSite> cached_top_frame_site_for_visited_links_ =
       std::nullopt;
 
-  bool responsive_embedded_sizing_ = false;
   bool text_scale_meta_tag_present_ = false;
-
-  // `overscroll_command_targets_` is a set of elements that are currently the
-  // targets of command invokers that have `command=toggle-overscroll`. This
-  // set is updated lazily, when `overscroll_command_targets_dirty_` is true.
-  // The `overscroll_command_invokers_` set contains the associated list of
-  // command invokers themselves. Together, these determine the state of the
-  // `:-internal-overscroll-target` pseudo class.
-  HeapHashSet<Member<const Element>> overscroll_command_targets_;
-  HeapHashSet<Member<Element>> overscroll_command_invokers_;
-  bool overscroll_command_targets_dirty_ = false;
 
   // If you want to add new data members to blink::Document, please reconsider
   // if the members really should be in blink::Document.  document.h is a very

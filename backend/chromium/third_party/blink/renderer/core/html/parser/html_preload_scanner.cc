@@ -79,7 +79,6 @@
 #include "third_party/blink/renderer/platform/loader/subresource_integrity.h"
 #include "third_party/blink/renderer/platform/network/mime/content_type.h"
 #include "third_party/blink/renderer/platform/network/mime/mime_type_registry.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_copier_base.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_copier_std.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
@@ -347,13 +346,6 @@ class TokenPreloadScanner::StartTagScanner {
                                  is_potentially_lcp_element)) {
       return nullptr;
     }
-    // Don't preload video poster if loading="lazy" is set.
-    if (RuntimeEnabledFeatures::LazyLoadVideoAndAudioEnabled() &&
-        type == ResourceType::kImage &&
-        Match(tag_impl_, html_names::kVideoTag) &&
-        loading_attr_value_ == LoadingAttributeValue::kLazy) {
-      return nullptr;
-    }
     // Do not set integrity metadata for <link> elements for destinations not
     // supporting SRI (crbug.com/1058045).
     // A corresponding check for non-preload-scanner code path is in
@@ -564,10 +556,6 @@ class TokenPreloadScanner::StartTagScanner {
       SetUrlToLoad(attribute_value, kDisallowURLReplacement);
     } else if (Match(attribute_name, html_names::kCrossoriginAttr)) {
       SetCrossOrigin(attribute_value);
-    } else if (RuntimeEnabledFeatures::LazyLoadVideoAndAudioEnabled() &&
-               loading_attr_value_ == LoadingAttributeValue::kAuto &&
-               Match(attribute_name, html_names::kLoadingAttr)) {
-      loading_attr_value_ = GetLoadingAttributeValue(attribute_value);
     }
   }
 
@@ -1228,18 +1216,16 @@ std::unique_ptr<PendingPreloadData> HTMLPreloadScanner::Scan(
     pending_data->csp_meta_tag_count += csp_meta_tag_count;
     token->Clear();
 
-    if (!RuntimeEnabledFeatures::AllowPreloadingWithCSPMetaTagEnabled()) {
-      // Don't preload anything if a CSP meta tag is found. We should rarely
-      // find them here because the HTMLPreloadScanner is only used for the
-      // synchronous parsing path.
-      CHECK_GE(csp_meta_tag_count, 0);
-      if (csp_meta_tag_count) {
-        // Reset the tokenizer, to avoid re-scanning tokens that we are about to
-        // start parsing.
-        source_.Clear();
-        tokenizer_->Reset();
-        return pending_data;
-      }
+    // Don't preload anything if a CSP meta tag is found. We should rarely
+    // find them here because the HTMLPreloadScanner is only used for the
+    // synchronous parsing path.
+    CHECK_GE(csp_meta_tag_count, 0);
+    if (csp_meta_tag_count) {
+      // Reset the tokenizer, to avoid re-scanning tokens that we are about to
+      // start parsing.
+      source_.Clear();
+      tokenizer_->Reset();
+      return pending_data;
     }
 
     // Incrementally add preloads when scanning in the background.

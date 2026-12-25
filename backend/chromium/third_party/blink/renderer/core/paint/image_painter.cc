@@ -119,10 +119,6 @@ void ImagePainter::PaintReplaced(const PaintInfo& paint_info,
   if (has_image) {
     if (content_size.IsEmpty())
       return;
-    if (paint_info.IsPrivacyPreserving() &&
-        !layout_image_.ImageResource()->IsAccessAllowed()) {
-      return;
-    }
   } else {
     if (paint_info.phase == PaintPhase::kSelectionDragImage)
       return;
@@ -268,9 +264,7 @@ void ImagePainter::PaintIntoRect(GraphicsContext& context,
   ImageResourceContent* image_content = image_resource.CachedImage();
   bool is_image_or_video_element =
       IsA<HTMLImageElement>(node) || IsA<HTMLVideoElement>(node);
-  if (image_content &&
-      (RuntimeEnabledFeatures::AllImagesPaintedSentToElementTimingEnabled() ||
-       is_image_or_video_element) &&
+  if (image_content && (is_image_or_video_element) &&
       image_content->IsLoaded()) {
     Document& document = layout_image_.GetDocument();
     LocalDOMWindow* window = document.domWindow();

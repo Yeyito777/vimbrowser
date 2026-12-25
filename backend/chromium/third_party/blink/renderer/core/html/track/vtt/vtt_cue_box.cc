@@ -145,13 +145,6 @@ void VTTCueBox::ApplyCSSProperties(
 }
 
 LayoutObject* VTTCueBox::CreateLayoutObject(const ComputedStyle& style) {
-  // If WebVTT Regions are used, the regular WebVTT layout algorithm is no
-  // longer necessary, since cues having the region parameter set do not have
-  // any positioning parameters. Also, in this case, the regions themselves
-  // have positioning information.
-  if (IsInRegion())
-    return HTMLDivElement::CreateLayoutObject(style);
-
   // We create a standard block-flow container.
   // See the comment in vtt_cue_layout_algorithm.h about how we adjust
   // VTTCueBox positions.
@@ -160,7 +153,7 @@ LayoutObject* VTTCueBox::CreateLayoutObject(const ComputedStyle& style) {
 
 Node::InsertionNotificationRequest VTTCueBox::InsertedInto(
     ContainerNode& insertion_point) {
-  if (insertion_point.isConnected() && !IsInRegion()) {
+  if (insertion_point.isConnected()) {
     DCHECK(!box_size_observer_);
     box_size_observer_ =
         ResizeObserver::Create(GetDocument().domWindow(),
@@ -177,10 +170,6 @@ void VTTCueBox::RemovedFrom(ContainerNode& insertion_point) {
     return;
   box_size_observer_->disconnect();
   box_size_observer_.Clear();
-}
-
-bool VTTCueBox::IsInRegion() const {
-  return parentNode() && !IsA<TextTrackContainer>(parentNode());
 }
 
 LayoutUnit& VTTCueBox::StartAdjustment(LayoutUnit new_value,

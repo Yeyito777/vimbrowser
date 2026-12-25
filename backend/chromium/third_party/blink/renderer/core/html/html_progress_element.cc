@@ -29,7 +29,6 @@
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -126,9 +125,6 @@ double HTMLProgressElement::max() const {
 }
 
 void HTMLProgressElement::setMax(double max) {
-  if (RuntimeEnabledFeatures::ProgressMaxIsPositiveEnabled() && max <= 0) {
-    return;
-  }
   SetFloatingPointAttribute(html_names::kMaxAttr, max > 0 ? max : 1);
 }
 
@@ -183,10 +179,7 @@ void HTMLProgressElement::SetInlineSizePercentage(double position) const {
 
 bool HTMLProgressElement::SupportsBaseAppearanceInternal(
     BaseAppearanceValue value) const {
-  if (!RuntimeEnabledFeatures::AppearanceBaseEnabled()) {
-    return false;
-  }
-  return value == Element::BaseAppearanceValue::kBase;
+  return false;
 }
 
 }  // namespace blink

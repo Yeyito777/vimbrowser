@@ -346,23 +346,11 @@ CursorDirective LayoutEmbeddedContent::GetCursor(const PhysicalOffset& point,
 PhysicalRect LayoutEmbeddedContent::ReplacedContentRectFrom(
     const PhysicalRect& base_content_rect) const {
   NOT_DESTROYED();
-  PhysicalRect content_rect = base_content_rect;
-
-  // IFrames set as the root scroller should get their size from their parent.
-  // When scrolling starts so as to hide the URL bar, IFRAME wouldn't resize to
-  // match the now expanded size of the viewport until the scrolling stops. This
-  // makes sure the |ReplacedContentRect| matches the expanded viewport even
-  // before IFRAME resizes, for clipping to work correctly.
-  if (ChildFrameView() && View() && IsEffectiveRootScroller()) {
-    content_rect.offset = PhysicalOffset();
-    content_rect.size = View()->ViewRect().size;
-  }
-
   // We don't propagate sub-pixel into sub-frame layout, in other words, the
   // rect is snapped at the document boundary, and sub-pixel movement could
   // cause the sub-frame to layout due to the 1px snap difference. In order to
   // avoid that, the size of sub-frame is rounded in advance.
-  return PreSnappedRectForPersistentSizing(content_rect);
+  return PreSnappedRectForPersistentSizing(base_content_rect);
 }
 
 void LayoutEmbeddedContent::UpdateOnEmbeddedContentViewChange() {

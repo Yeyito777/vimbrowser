@@ -42,11 +42,6 @@ class HTMLDetailsElement final : public HTMLElement {
 
   void Trace(Visitor*) const override;
 
-  bool IsValidBuiltinCommand(HTMLElement& invoker,
-                             CommandEventType command) override;
-  bool HandleCommandInternal(HTMLElement& invoker,
-                             CommandEventType command) override;
-
   // The name attribute for grouping of related details; empty string
   // means no grouping.
   const AtomicString& GetName() const {

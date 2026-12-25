@@ -4981,14 +4981,6 @@ const CSSValue* FieldSizing::CSSValueFromComputedStyleInternal(
   return CSSIdentifierValue::Create(style.FieldSizing());
 }
 
-const CSSValue* FrameSizing::CSSValueFromComputedStyleInternal(
-    const ComputedStyle& style,
-    const LayoutObject*,
-    bool allow_visited_style,
-    CSSValuePhase value_phase) const {
-  return CSSIdentifierValue::Create(style.FrameSizing());
-}
-
 void InternalVisitedColor::ApplyInitial(StyleResolverState& state) const {
   ComputedStyleBuilder& builder = state.StyleBuilder();
   builder.SetInternalVisitedColor(builder.InitialColorForColorScheme());
@@ -7635,24 +7627,6 @@ void OverflowY::ApplyValue(StyleResolverState& state,
   if (converted_value == EOverflow::kVisible) {
     builder.SetHasExplicitOverflowYVisible();
   }
-}
-
-// -internal-overscroll-area: none | auto
-const CSSValue* InternalOverscrollArea::CSSValueFromComputedStyleInternal(
-    const ComputedStyle& style,
-    const LayoutObject*,
-    bool allow_visited_style,
-    CSSValuePhase value_phase) const {
-  return CSSIdentifierValue::Create(style.InternalOverscrollArea());
-}
-
-// -internal-overscroll-position: none | auto
-const CSSValue* InternalOverscrollPosition::CSSValueFromComputedStyleInternal(
-    const ComputedStyle& style,
-    const LayoutObject*,
-    bool allow_visited_style,
-    CSSValuePhase value_phase) const {
-  return CSSIdentifierValue::Create(style.InternalOverscrollPosition());
 }
 
 const CSSValue* OverscrollBehaviorX::CSSValueFromComputedStyleInternal(

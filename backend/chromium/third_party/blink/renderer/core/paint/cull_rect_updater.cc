@@ -87,22 +87,13 @@ bool ShouldUseInfiniteCullRect(
     const PaintLayer& layer,
     ViewTransitionSupplement* view_transition_supplement,
     bool& subtree_should_use_infinite_cull_rect) {
-  if (RuntimeEnabledFeatures::InfiniteCullRectEnabled())
+  if (subtree_should_use_infinite_cull_rect) {
     return true;
-
-  if (subtree_should_use_infinite_cull_rect)
-    return true;
+  }
 
   const LayoutObject& object = layer.GetLayoutObject();
   if (IsA<LayoutView>(object) && !object.GetFrame()->ClipsContent()) {
     return true;
-  }
-
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled()) {
-    auto* element = DynamicTo<Element>(object.GetNode());
-    if (element && element->IsInCanvasSubtree()) {
-      return true;
-    }
   }
 
   if (const auto* properties = object.FirstFragment().PaintProperties()) {

@@ -52,7 +52,6 @@
 
 namespace blink {
 
-class AudioTrackList;
 class DOMArrayBuffer;
 class DOMArrayBufferView;
 class EventQueue;
@@ -63,7 +62,6 @@ class MediaSourceAttachmentSupplement;
 class ScriptState;
 class SourceBufferConfig;
 class TimeRanges;
-class VideoTrackList;
 class WebSourceBuffer;
 
 class SourceBuffer final : public EventTarget,
@@ -105,9 +103,6 @@ class SourceBuffer final : public EventTarget,
   DEFINE_ATTRIBUTE_EVENT_LISTENER(updateend, kUpdateend)
   DEFINE_ATTRIBUTE_EVENT_LISTENER(error, kError)
   DEFINE_ATTRIBUTE_EVENT_LISTENER(abort, kAbort)
-
-  AudioTrackList& audioTracks();
-  VideoTrackList& videoTracks();
 
   // "_Locked" requires these be called while in the scope of callback of
   // |source_|'s attachment's RunExclusively(). Other methods without "_Locked"
@@ -205,17 +200,6 @@ class SourceBuffer final : public EventTarget,
   // in seconds, or NaN if media element is not available.
   double GetMediaTime();
 
-  // TODO(https://crbug.com/878133): Remove these once worker thread track
-  // creation and tracklist modifications are supported. These are needed for
-  // now to retain stable BackgroundVideoOptimization support with experimental
-  // MSE-in-Workers.
-  void AddPlaceholderCrossThreadTracks(
-      const std::vector<MediaTrackInfo>& new_tracks,
-      scoped_refptr<MediaSourceAttachmentSupplement> attachment);
-  void RemovePlaceholderCrossThreadTracks(
-      scoped_refptr<MediaSourceAttachmentSupplement> attachment,
-      MediaSourceTracer* tracer);
-
   std::unique_ptr<WebSourceBuffer> web_source_buffer_;
 
   // If any portion of an attached HTMLMediaElement (HTMLME) and the MediaSource
@@ -231,8 +215,9 @@ class SourceBuffer final : public EventTarget,
   bool updating_;
 
   double timestamp_offset_;
-  Member<AudioTrackList> audio_tracks_;
-  Member<VideoTrackList> video_tracks_;
+  // The ids of the tracks in the first initialization segment.
+  Vector<String> audio_track_ids_;
+  Vector<String> video_track_ids_;
   double append_window_start_;
   double append_window_end_;
   bool first_initialization_segment_received_;
@@ -257,14 +242,6 @@ class SourceBuffer final : public EventTarget,
   double pending_remove_start_;
   double pending_remove_end_;
   TaskHandle remove_async_task_handle_;
-
-  // Temporary vectors used for MSE-in-Workers removal of the audio and video
-  // tracks from the media element when needed by this SourceBuffer.
-  // TODO(https://crbug.com/878133): Refactor to remove these once
-  // CrossThreadMediaSourceAttachments, TrackBase and TrackListBase support
-  // track creation off-the-main thread.
-  Vector<String> audio_track_ids_for_crossthread_removal_;
-  Vector<String> video_track_ids_for_crossthread_removal_;
 };
 
 }  // namespace blink

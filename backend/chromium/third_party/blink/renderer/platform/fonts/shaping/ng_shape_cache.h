@@ -38,7 +38,6 @@
 #include "third_party/blink/renderer/platform/heap/prefinalizer.h"
 #include "third_party/blink/renderer/platform/instrumentation/memory_coordinator/memory_consumer_registration.h"
 #include "third_party/blink/renderer/platform/platform_export.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/text/text_direction.h"
 #include "third_party/blink/renderer/platform/wtf/forward.h"
 #include "third_party/blink/renderer/platform/wtf/hash_functions.h"
@@ -68,18 +67,7 @@ class NGShapeCache : public GarbageCollected<NGShapeCache>,
   static constexpr unsigned kMaxSize = 2048;
 
   explicit NGShapeCache(const SimpleFontData* primary_font)
-      : primary_font_(primary_font) {
-    if (RuntimeEnabledFeatures::MemoryConsumerForNGShapeCacheEnabled() &&
-        base::MemoryConsumerRegistry::Exists() &&
-        (!base::SingleThreadTaskRunner::HasMainThreadDefault() ||
-         base::SingleThreadTaskRunner::GetMainThreadDefault()
-             ->RunsTasksInCurrentSequence())) {
-      memory_consumer_registration_ =
-          std::make_unique<MemoryConsumerRegistration>(
-              kConsumerId, kNGShapeCacheTraits, this,
-              MemoryConsumerRegistration::CheckUnregister::kDisabled);
-    }
-  }
+      : primary_font_(primary_font) {}
   NGShapeCache(const NGShapeCache&) = delete;
   NGShapeCache& operator=(const NGShapeCache&) = delete;
 
@@ -113,15 +101,8 @@ class NGShapeCache : public GarbageCollected<NGShapeCache>,
       return shape_result_func().shape_result;
     }
 
-    if (RuntimeEnabledFeatures::MemoryConsumerForNGShapeCacheEnabled()) {
-      return GetOrCreateImpl(
-          IsLtr(direction) ? ltr_string_map_strong_ : rtl_string_map_strong_,
-          text, shape_result_func);
-    } else {
-      return GetOrCreateImpl(
-          IsLtr(direction) ? ltr_string_map_ : rtl_string_map_, text,
-          shape_result_func);
-    }
+    return GetOrCreateImpl(IsLtr(direction) ? ltr_string_map_ : rtl_string_map_,
+                           text, shape_result_func);
   }
 
  private:

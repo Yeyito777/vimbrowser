@@ -26,14 +26,9 @@
 
 #include "third_party/blink/renderer/platform/graphics/graphics_context_types.h"
 
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
-
 namespace blink {
 
 InterpolationQuality GetDefaultInterpolationQuality() {
-  if (RuntimeEnabledFeatures::UseLowQualityInterpolationEnabled()) {
-    return InterpolationQuality::kInterpolationLow;
-  }
   return InterpolationQuality::kInterpolationMedium;
 }
 

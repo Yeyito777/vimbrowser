@@ -19,7 +19,6 @@
 #include "third_party/blink/renderer/core/paint/timing/paint_timing_utils.h"
 #include "third_party/blink/renderer/core/timing/soft_navigation_context.h"
 #include "third_party/blink/renderer/core/timing/soft_navigation_heuristics.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/widget/frame_widget.h"
 #include "third_party/blink/renderer/platform/widget/widget_base.h"
 
@@ -183,14 +182,6 @@ void TextPaintTimingDetector::RecordAggregatedText(
                                                  mapped_visual_rect);
     }
     return;
-  }
-
-  // Web font styled node should be rewalkable so that resizing during swap
-  // would make the node eligible to be LCP candidate again.
-  if (RuntimeEnabledFeatures::WebFontResizeLCPEnabled()) {
-    if (aggregator.StyleRef().GetFont()->HasCustomFont()) {
-      rewalkable_set_.insert(&aggregator);
-    }
   }
 
   SoftNavigationContext* context = nullptr;

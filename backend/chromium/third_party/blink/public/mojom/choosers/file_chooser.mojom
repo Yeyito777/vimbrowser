@@ -64,10 +64,6 @@ struct FileChooserParams {
   // resultant FileChooserFileInfo objects.
   bool need_local_path = true;
 
-  // See http://www.w3.org/TR/html-media-capture for more information.
-  // If true, the data should be obtained using the device's camera/mic/etc.
-  bool use_media_capture = false;
-
   // Whether files are required to be open for writing. This should be set to
   // true if the caller needs to write to files. e.g. File System Access APIs
   // such as showOpenFilePicker(), but should be false for read-only controls

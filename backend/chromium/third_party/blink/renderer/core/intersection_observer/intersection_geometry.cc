@@ -22,7 +22,6 @@
 #include "third_party/blink/renderer/core/paint/clip_path_clipper.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/platform/graphics/paint/geometry_mapper.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -147,13 +146,9 @@ VisibilityInfo ComputeVisibilityInfo(const LayoutObject* target,
           mojom::blink::FrameOcclusionState::kGuaranteedNotOccluded) {
     return {false, kInvalidDOMNodeId};
   }
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-      IsA<Element>(target->GetNode()) &&
-      To<Element>(target->GetNode())->IsInCanvasSubtree()) {
+  if (target->HasDistortingVisualEffects()) {
     return {false, kInvalidDOMNodeId};
   }
-  if (target->HasDistortingVisualEffects())
-    return {false, kInvalidDOMNodeId};
   // TODO(layout-dev): This should hit-test the intersection rect, not the
   // target rect; it's not helpful to know that the portion of the target that
   // is clipped is also occluded.
@@ -771,7 +766,7 @@ bool IntersectionGeometry::ApplyClip(const LayoutObject* target,
                                      bool root_scrolls_target,
                                      CachedRects* cached_rects) {
   unsigned flags = kDefaultVisualRectFlags | kEdgeInclusive |
-                   kDontApplyMainFrameOverflowClip | kUsePreciseClipPath;
+                   kDontApplyMainFrameOverflowClip;
   if (!ShouldRespectFilters()) {
     flags |= kIgnoreFilters;
   }

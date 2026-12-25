@@ -152,11 +152,6 @@ class CORE_EXPORT CanvasRenderingContext
 
   void RecordUMACanvasRenderingAPI();
 
-  static CanvasRenderingContext* GetEnclosingContextForDrawElement(
-      Element* element,
-      const String& func_name,
-      ExceptionState& exception_state);
-
   static CanvasRenderingAPI RenderingAPIFromId(const String& id);
 
   CanvasRenderingContextHost* Host() const { return host_.Get(); }
@@ -272,17 +267,6 @@ class CORE_EXPORT CanvasRenderingContext
     NOTREACHED();
   }
 
-  scoped_refptr<StaticBitmapImage> GetElementImage(
-      Element* element,
-      std::optional<float> sx,
-      std::optional<float> sy,
-      std::optional<float> swidth,
-      std::optional<float> sheight,
-      std::optional<uint32_t> width,
-      std::optional<uint32_t> height,
-      const String& func_name,
-      ExceptionState& exception_state);
-
   // WebGL-specific interface
   virtual void MarkLayerComposited() { NOTREACHED(); }
   virtual scoped_refptr<StaticBitmapImage>
@@ -290,8 +274,6 @@ class CORE_EXPORT CanvasRenderingContext
     NOTREACHED();
   }
 
-  // WebGL & WebGPU-specific interface
-  virtual void SetHdrMetadata(const gfx::HDRMetadata& hdr_metadata) {}
   virtual void Reshape(int width, int height) {}
 
   virtual base::ByteSize AllocatedBufferSize() const = 0;
@@ -325,12 +307,6 @@ class CORE_EXPORT CanvasRenderingContext
                          CanvasRenderingAPI);
 
   virtual void Dispose();
-
-  bool IsDrawElementImageEligible(Element* element,
-                                  const String& func_name,
-                                  ExceptionState& exception_state);
-
-  std::optional<CanvasChildPaintRecord> GetChildPaintRecord(Element* element);
 
  private:
   Member<CanvasRenderingContextHost> host_;

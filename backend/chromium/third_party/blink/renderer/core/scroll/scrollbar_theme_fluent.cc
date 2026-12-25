@@ -116,10 +116,6 @@ bool ScrollbarThemeFluent::UsesOverlayScrollbars() const {
   return OverlayScrollbarsEnabled();
 }
 
-bool ScrollbarThemeFluent::UsesFluentScrollbars() const {
-  return true;
-}
-
 bool ScrollbarThemeFluent::UsesFluentOverlayScrollbars() const {
   return UsesOverlayScrollbars();
 }

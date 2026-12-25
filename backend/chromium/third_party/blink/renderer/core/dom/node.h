@@ -1072,8 +1072,6 @@ class CORE_EXPORT Node : public EventTarget {
     return GetFlag(kHasDuplicateAttributes);
   }
 
-  bool IsEffectiveRootScroller() const;
-
   virtual LayoutBox* AutoscrollBox();
   virtual void StopAutoscroll();
 

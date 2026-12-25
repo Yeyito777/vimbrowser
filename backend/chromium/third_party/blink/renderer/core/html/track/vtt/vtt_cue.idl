@@ -39,7 +39,6 @@ enum AlignSetting { "start", "center", "end", "left", "right" };
     Exposed=Window
 ] interface VTTCue : TextTrackCue {
     [CallWith=Document] constructor(double startTime, double endTime, DOMString text);
-    [RuntimeEnabled=WebVTTRegions] attribute VTTRegion? region;
     attribute DirectionSetting vertical;
     attribute boolean snapToLines;
     attribute (double or AutoKeyword) line;

@@ -152,7 +152,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetAriaModalPrunesAXTree(bool) override;
   void SetSelectionClipboardBufferAvailable(bool) override;
   void SetMiddleClickPasteAllowed(bool) override;
-  void SetRootScrollbarThemeColor(std::optional<SkColor>) override;
 
   bool DoubleTapToZoomEnabled() const;
   bool ViewportMetaEnabled() const;

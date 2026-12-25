@@ -74,9 +74,6 @@ WebWindowFeatures GetWindowFeaturesFromString(const String& feature_string,
                                               LocalDOMWindow* dom_window) {
   WebWindowFeatures window_features;
 
-  const bool explicit_opener_enabled =
-      RuntimeEnabledFeatures::RelOpenerBcgDependencyHintEnabled(dom_window);
-
   // This code follows the HTML spec, specifically
   // https://html.spec.whatwg.org/C/#concept-window-open-features-tokenize
   if (feature_string.empty())
@@ -162,7 +159,6 @@ WebWindowFeatures GetWindowFeaturesFromString(const String& feature_string,
     }
 
     if (!ui_features_were_disabled && key_string != "noopener" &&
-        (!explicit_opener_enabled || key_string != "opener") &&
         key_string != "noreferrer") {
       ui_features_were_disabled = true;
       menu_bar = false;
@@ -198,8 +194,6 @@ WebWindowFeatures GetWindowFeaturesFromString(const String& feature_string,
       window_features.resizable = value;
     } else if (key_string == "noopener") {
       window_features.noopener = value;
-    } else if (explicit_opener_enabled && key_string == "opener") {
-      window_features.explicit_opener = value;
     } else if (key_string == "noreferrer") {
       window_features.noreferrer = value;
     } else if (key_string == "background") {

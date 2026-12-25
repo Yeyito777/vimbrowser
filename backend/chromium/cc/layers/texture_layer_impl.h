@@ -51,7 +51,6 @@ class CC_EXPORT TextureLayerImpl : public LayerImpl {
   void SetForceTextureToOpaque(bool opaque);
   void SetUVTopLeft(const gfx::PointF& top_left);
   void SetUVBottomRight(const gfx::PointF& bottom_right);
-  void SetHdrMetadata(const gfx::HDRMetadata& hdr_metadata);
 
   void SetTransferableResource(const viz::TransferableResource& resource,
                                viz::ReleaseCallback release_callback);

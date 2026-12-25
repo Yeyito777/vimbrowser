@@ -325,17 +325,6 @@ PaintResult PaintLayerPainter::Paint(GraphicsContext& context,
   IgnorePaintTimingScope::SetIsDocumentElementInvisible(
       is_document_element_invisible);
 
-  // Canvas children need to ensure that a composited cc::Layer exists for
-  // canvas draw element, even if no other content is painted.
-  bool force_chunk_for_canvas_draw_element = false;
-  if (const auto* properties = object.FirstFragment().PaintProperties()) {
-    if (const auto* effect = properties->Effect()) {
-      if (effect->HasCanvasChildState()) {
-        force_chunk_for_canvas_draw_element = true;
-      }
-    }
-  }
-
   bool is_self_painting_layer = paint_layer_.IsSelfPaintingLayer();
   bool should_paint_content =
       paint_layer_.HasVisibleContent() &&
@@ -345,9 +334,7 @@ PaintResult PaintLayerPainter::Paint(GraphicsContext& context,
       !paint_layer_.IsUnderSVGHiddenContainer() && is_self_painting_layer;
 
   PaintResult result = kFullyPainted;
-  if (object.IsFragmented() ||
-      // Canvas children must paint, regardless of intersection.
-      force_chunk_for_canvas_draw_element) {
+  if (object.IsFragmented()) {
     result = kMayBeClippedByCullRect;
   } else {
     gfx::Rect visual_rect = FirstFragmentVisualRect(object);
@@ -426,13 +413,12 @@ PaintResult PaintLayerPainter::Paint(GraphicsContext& context,
         controller, object.FirstFragment().LocalBorderBoxProperties(),
         paint_layer_, DisplayItem::kLayerChunk);
 
-    bool ensure_chunk = force_chunk_for_canvas_draw_element;
     // When a reference filter applies to the layer, ensure a chunk is
     // generated so that the filter paints even if no other content is painted
     // by the layer (see `SVGContainerPainter::Paint`).
     auto* properties = object.FirstFragment().PaintProperties();
-    ensure_chunk |= properties && properties->Filter() &&
-                    properties->Filter()->HasReferenceFilter();
+    bool ensure_chunk = properties && properties->Filter() &&
+                        properties->Filter()->HasReferenceFilter();
 
     if (ensure_chunk) {
       controller.EnsureChunk();
@@ -591,23 +577,9 @@ PaintResult PaintLayerPainter::PaintChildren(
     return result;
   }
 
-  bool painting_canvas_child = false;
-  auto* canvas = DynamicTo<HTMLCanvasElement>(layout_object.GetNode());
-  if (canvas) {
-    if (RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-        canvas->layoutSubtree()) {
-      // We need to paint the children for later use by drawElementImage, but
-      // make sure we enforce privacy-preserving paint behavior.
-      paint_flags |= PaintFlag::kPrivacyPreserving;
-      // TODO(https://crbug.com/480074850): Determine how hit test data works
-      // in non-composited subtrees, and test if this is needed.
-      paint_flags |= PaintFlag::kOmitCompositingInfo;
-
-      painting_canvas_child = true;
-    } else {
-      // Prevent canvas fallback content from being rendered.
-      return result;
-    }
+  if (IsA<HTMLCanvasElement>(layout_object.GetNode())) {
+    // Prevent canvas fallback content from being rendered.
+    return result;
   }
 
   PaintLayerPaintOrderIterator iterator(&paint_layer_, children_to_visit);
@@ -644,11 +616,6 @@ PaintResult PaintLayerPainter::PaintChildren(
           result = kMayBeClippedByCullRect;
         }
       }
-    }
-
-    if (painting_canvas_child && child->SelfOrDescendantNeedsRepaint()) {
-      auto* child_el = To<Element>(child->GetLayoutObject().GetNode());
-      layout_object.GetFrameView()->DidPaintCanvasChild(*canvas, *child_el);
     }
   }
 

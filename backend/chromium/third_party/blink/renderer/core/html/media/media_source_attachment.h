@@ -17,7 +17,6 @@ namespace blink {
 
 class HTMLMediaElement;
 class MediaSourceRegistry;
-class TrackBase;
 class WebMediaSource;
 
 // Interface for concrete non-oilpan types to coordinate potentially
@@ -101,8 +100,6 @@ class CORE_EXPORT MediaSourceAttachment
   // internal to chromium and are not exposed to JavaScript.
   virtual WebTimeRanges BufferedInternal(MediaSourceTracer* tracer) const = 0;
   virtual WebTimeRanges SeekableInternal(MediaSourceTracer* tracer) const = 0;
-
-  virtual void OnTrackChanged(MediaSourceTracer* tracer, TrackBase*) = 0;
 
   // Provide state updates to the MediaSource that are necessary for its
   // operation. These are pushed rather than pulled to reduce complexity and

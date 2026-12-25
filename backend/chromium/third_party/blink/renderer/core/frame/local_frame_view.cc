@@ -92,7 +92,6 @@
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
 #include "third_party/blink/renderer/core/fullscreen/fullscreen.h"
 #include "third_party/blink/renderer/core/highlight/highlight_registry.h"
-#include "third_party/blink/renderer/core/html/canvas/canvas_paint_event.h"
 #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
 #include "third_party/blink/renderer/core/html/forms/text_control_element.h"
 #include "third_party/blink/renderer/core/html/html_embed_element.h"
@@ -327,7 +326,6 @@ void LocalFrameView::Trace(Visitor* visitor) const {
   visitor->Trace(layout_shift_tracker_);
   visitor->Trace(paint_timing_detector_);
   visitor->Trace(lifecycle_observers_);
-  visitor->Trace(canvas_elements_needing_onpaint_);
   visitor->Trace(fullscreen_video_elements_);
   visitor->Trace(pending_transform_updates_);
   visitor->Trace(pending_opacity_updates_);
@@ -902,34 +900,8 @@ bool LocalFrameView::InvalidationDisallowed() const {
   return GetFrame().LocalFrameRoot().View()->invalidation_disallowed_;
 }
 
-void LocalFrameView::WillBeginImplCommit() {
-  bool needs_post_lifecycle_steps_before_impl_commit = false;
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled()) {
-    ForAllNonThrottledLocalFrameViews(
-        [&needs_post_lifecycle_steps_before_impl_commit](
-            LocalFrameView& frame_view) -> bool {
-          if (!needs_post_lifecycle_steps_before_impl_commit &&
-              frame_view.canvas_elements_needing_onpaint_.empty()) {
-            // Keep traversing
-            return true;
-          }
-          needs_post_lifecycle_steps_before_impl_commit = true;
-          // Stop traversing
-          return false;
-        });
-  }
-
-  if (needs_post_lifecycle_steps_before_impl_commit) {
-    RunPostLifecycleSteps();
-    did_run_post_lifecycle_steps_before_impl_commit_ = true;
-  }
-}
-
 void LocalFrameView::DidBeginMainFrame() {
-  if (!did_run_post_lifecycle_steps_before_impl_commit_) {
-    RunPostLifecycleSteps();
-  }
-  did_run_post_lifecycle_steps_before_impl_commit_ = false;
+  RunPostLifecycleSteps();
 }
 
 void LocalFrameView::RunPostLifecycleSteps() {
@@ -950,33 +922,6 @@ void LocalFrameView::RunPostLifecycleSteps() {
       }
     });
   }
-
-  RunCanvasOnpaintSteps();
-}
-
-void LocalFrameView::RunCanvasOnpaintSteps() {
-  if (!RuntimeEnabledFeatures::CanvasDrawElementEnabled()) {
-    return;
-  }
-
-  ForAllNonThrottledLocalFrameViews([](LocalFrameView& frame_view) {
-    if (frame_view.canvas_elements_needing_onpaint_.empty()) {
-      return;
-    }
-    HeapHashMap<Member<HTMLCanvasElement>, HeapLinkedHashSet<Member<Element>>>
-        canvas_elements_needing_onpaint;
-    canvas_elements_needing_onpaint.swap(
-        frame_view.canvas_elements_needing_onpaint_);
-
-    for (const auto& entry : canvas_elements_needing_onpaint) {
-      HTMLCanvasElement* canvas = entry.key;
-      const HeapVector<Member<Element>> children(entry.value);
-      CanvasPaintEventInit* init = CanvasPaintEventInit::Create();
-      init->setChangedElements(std::move(children));
-      canvas->DispatchEvent(
-          *CanvasPaintEvent::Create(event_type_names::kPaint, init));
-    }
-  });
 }
 
 void LocalFrameView::RunIntersectionObserverSteps() {
@@ -1048,47 +993,6 @@ LayoutSVGRoot* LocalFrameView::EmbeddedReplacedContent() const {
   return DynamicTo<LayoutSVGRoot>(first_child);
 }
 
-LocalFrameView::NaturalSizeLayoutScope::NaturalSizeLayoutScope(
-    LocalFrameView* view) {
-  const gfx::Size layout_size = view->GetLayoutSize();
-  if (!view->layout_size_for_natural_size_) {
-    // If this is the first time, save the height and return. This will be the
-    // "consistent ICB" size.
-    view->layout_size_for_natural_size_ = layout_size;
-    return;
-  }
-  if (*view->layout_size_for_natural_size_ == layout_size) {
-    return;
-  }
-
-  view_ = view;
-  is_fixed_to_frame_size_ = view->LayoutSizeFixedToFrameSize();
-  saved_layout_size_ = layout_size;
-  view->SetLayoutSizeFixedToFrameSize(false, {.should_suppress_events = true});
-  view->SetLayoutSizeInternal(*view->layout_size_for_natural_size_,
-                              {.should_suppress_events = true});
-}
-
-LocalFrameView::NaturalSizeLayoutScope::~NaturalSizeLayoutScope() {
-  if (!view_) {
-    return;
-  }
-  view_->SetLayoutSizeFixedToFrameSize(is_fixed_to_frame_size_,
-                                       {.should_suppress_events = true});
-  if (!is_fixed_to_frame_size_) {
-    view_->SetLayoutSizeInternal(saved_layout_size_,
-                                 {.should_suppress_events = true});
-  }
-}
-
-bool LocalFrameView::RecordNaturalDimensions() {
-  if (natural_size_ == layout_overflow_size_) {
-    return false;
-  }
-  natural_size_ = layout_overflow_size_;
-  return true;
-}
-
 void LocalFrameView::RequestSameDocumentNavigationPresentationTime(
     base::OnceCallback<void(const viz::FrameTimingDetails&)> callback) {
   GetFrame()
@@ -1120,14 +1024,7 @@ std::optional<NaturalSizingInfo> LocalFrameView::GetNaturalDimensions() const {
   if (LayoutSVGRoot* content_layout_object = EmbeddedReplacedContent()) {
     return content_layout_object->UnscaledNaturalSizingInfo();
   }
-  if (!natural_size_) {
-    return std::nullopt;
-  }
-  const LayoutView* layout_view = GetLayoutView();
-  DCHECK(layout_view);
-  const gfx::SizeF unscaled_natural_size = AdjustForAbsoluteZoom::AdjustSize(
-      gfx::SizeF{*natural_size_}, layout_view->StyleRef());
-  return NaturalSizingInfo::MakeSize(unscaled_natural_size);
+  return std::nullopt;
 }
 
 void LocalFrameView::UpdateGeometry() {
@@ -1249,8 +1146,13 @@ void LocalFrameView::ViewportSizeChanged() {
     layout_view->Layer()->SetNeedsCompositingInputsUpdate();
   }
 
-  if (GetFrame().GetDocument())
-    GetFrame().GetDocument()->GetRootScrollerController().DidResizeFrameView();
+  // This view may not be attached to the document yet.
+  if (const Document* document = GetFrame().GetDocument();
+      document && document->View() &&
+      document->View()->GetRootFrameViewport()) {
+    DCHECK(GetFrame().IsMainFrame());
+    GetFrame().GetPage()->GlobalRootScrollerController().DidResizeViewport();
+  }
 
   // Change of viewport size after browser controls showing/hiding may affect
   // painting of the background.
@@ -1362,15 +1264,13 @@ void LocalFrameView::SetLayoutSize(const gfx::Size& size) {
   SetLayoutSizeInternal(size);
 }
 
-void LocalFrameView::SetLayoutSizeFixedToFrameSize(
-    bool is_fixed,
-    const DocumentResizeOptions options) {
+void LocalFrameView::SetLayoutSizeFixedToFrameSize(bool is_fixed) {
   if (layout_size_fixed_to_frame_size_ == is_fixed)
     return;
 
   layout_size_fixed_to_frame_size_ = is_fixed;
   if (is_fixed)
-    SetLayoutSizeInternal(Size(), options);
+    SetLayoutSizeInternal(Size());
 }
 
 ChromeClient* LocalFrameView::GetChromeClient() const {
@@ -2527,17 +2427,9 @@ bool LocalFrameView::RunStyleAndLayoutLifecyclePhases(
   if (Lifecycle().GetState() < DocumentLifecycle::kLayoutClean)
     return false;
 
-  // PerformRootScrollerSelection can dirty layout if an effective root
-  // scroller is changed so make sure we get back to LayoutClean.
-  if (frame_->GetDocument()
-          ->GetRootScrollerController()
-          .PerformRootScrollerSelection() &&
-      RuntimeEnabledFeatures::ImplicitRootScrollerEnabled()) {
-    UpdateStyleAndLayoutIfNeededRecursive();
-  }
-
-  if (target_state == DocumentLifecycle::kLayoutClean)
+  if (target_state == DocumentLifecycle::kLayoutClean) {
     return false;
+  }
 
   // Now we can run post layout steps in preparation for further phases.
   ForAllNonThrottledLocalFrameViews([](LocalFrameView& frame_view) {
@@ -3614,8 +3506,7 @@ void LocalFrameView::ZoomFactorChanged(float zoom_factor) {
   GetFrame().SetLayoutZoomFactor(zoom_factor);
 }
 
-void LocalFrameView::SetLayoutSizeInternal(const gfx::Size& size,
-                                           DocumentResizeOptions options) {
+void LocalFrameView::SetLayoutSizeInternal(const gfx::Size& size) {
   if (layout_size_ == size)
     return;
   layout_size_ = size;
@@ -3623,7 +3514,7 @@ void LocalFrameView::SetLayoutSizeInternal(const gfx::Size& size,
   Document* document = GetFrame().GetDocument();
   if (!document || !document->IsActive())
     return;
-  document->LayoutViewportWasResized(options);
+  document->LayoutViewportWasResized();
   if (frame_->IsMainFrame())
     TextAutosizer::UpdatePageInfoInAllFrames(frame_);
 }
@@ -4591,27 +4482,6 @@ void LocalFrameView::NotifyVideoIsDominantVisibleStatus(
 
 bool LocalFrameView::HasDominantVideoElement() const {
   return !fullscreen_video_elements_.empty();
-}
-
-void LocalFrameView::DidPaintCanvasChild(HTMLCanvasElement& canvas,
-                                         Element& child) {
-  DCHECK(RuntimeEnabledFeatures::CanvasDrawElementEnabled());
-  if (IsUpdatingLifecycle()) {
-    // HeapHashMap::insert does nothing if key is already present, so this
-    // won't overwrite an existing set if one exists.
-    canvas_elements_needing_onpaint_
-        .insert(&canvas, HeapLinkedHashSet<Member<Element>>())
-        .stored_value->value.insert(&child);
-  }
-}
-
-void LocalFrameView::RequestCanvasOnpaint(HTMLCanvasElement& canvas) {
-  DCHECK(RuntimeEnabledFeatures::CanvasDrawElementEnabled());
-  // HeapHashMap::insert does nothing if key is already present, so this
-  // won't overwrite an existing set if one exists.
-  canvas_elements_needing_onpaint_.insert(&canvas,
-                                          HeapLinkedHashSet<Member<Element>>());
-  ScheduleAnimation();
 }
 
 #if DCHECK_IS_ON()

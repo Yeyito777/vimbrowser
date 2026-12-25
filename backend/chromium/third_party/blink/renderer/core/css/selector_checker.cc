@@ -78,9 +78,6 @@
 #include "third_party/blink/renderer/core/html/html_document.h"
 #include "third_party/blink/renderer/core/html/html_frame_element_base.h"
 #include "third_party/blink/renderer/core/html/html_image_element.h"
-#include "third_party/blink/renderer/core/html/html_menu_bar_element.h"
-#include "third_party/blink/renderer/core/html/html_menu_item_element.h"
-#include "third_party/blink/renderer/core/html/html_menu_list_element.h"
 #include "third_party/blink/renderer/core/html/html_slot_element.h"
 #include "third_party/blink/renderer/core/html/media/html_audio_element.h"
 #include "third_party/blink/renderer/core/html/media/html_video_element.h"
@@ -524,7 +521,6 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
       return CheckPseudoHas(context, result) ? kFeaturelessMatches
                                              : kFeaturelessFails;
     case CSSSelector::kPseudoActive:
-    case CSSSelector::kPseudoActiveOption:
     case CSSSelector::kPseudoActiveViewTransition:
     case CSSSelector::kPseudoActiveViewTransitionType:
     case CSSSelector::kPseudoAfter:
@@ -549,7 +545,6 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
     case CSSSelector::kPseudoEnabled:
     case CSSSelector::kPseudoEnd:
     case CSSSelector::kPseudoFileSelectorButton:
-    case CSSSelector::kPseudoFiltered:
     case CSSSelector::kPseudoFirstChild:
     case CSSSelector::kPseudoFirstLetter:
     case CSSSelector::kPseudoFirstLine:
@@ -582,7 +577,6 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
     case CSSSelector::kPseudoOnlyChild:
     case CSSSelector::kPseudoOnlyOfType:
     case CSSSelector::kPseudoOptional:
-    case CSSSelector::kPseudoOverscrollTarget:
     case CSSSelector::kPseudoPart:
     case CSSSelector::kPseudoPermissionGranted:
     case CSSSelector::kPseudoPermissionIcon:
@@ -638,8 +632,6 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
     case CSSSelector::kPseudoHostHasNonAutoAppearance:
     case CSSSelector::kPseudoIsHtml:
     case CSSSelector::kPseudoListBox:
-    case CSSSelector::kPseudoMenulistPopoverWithMenubarAnchor:
-    case CSSSelector::kPseudoMenulistPopoverWithMenulistAnchor:
     case CSSSelector::kPseudoMultiSelectFocus:
     case CSSSelector::kPseudoOpen:
     case CSSSelector::kPseudoPastCue:
@@ -665,7 +657,6 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
     case CSSSelector::kPseudoScrollMarker:
     case CSSSelector::kPseudoScrollMarkerGroup:
     case CSSSelector::kPseudoScrollButton:
-    case CSSSelector::kPseudoOverscrollAreaParent:
     case CSSSelector::kPseudoSelectHasSlottedButton:
       // These pseudos are not allowed to match featureless elements. When
       // adding new pseudos here, they would typically be allowed if they are
@@ -2327,30 +2318,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
         return true;
       }
       return element.HasFocusWithin();
-    case CSSSelector::kPseudoActiveOption:
-      if (auto* option = DynamicTo<HTMLOptionElement>(element)) {
-        if (RuntimeEnabledFeatures::CustomizableComboboxEnabled()) {
-          // This will only match for a base appearance combobox because
-          // HTMLDataListElement::ActiveOption will only return an option if the
-          // datalist is being rendered with base appearance.
-          if (HTMLDataListElement* datalist = option->OwnerDataListElement()) {
-            return datalist->ActiveOption() == option;
-          }
-        }
-        if (RuntimeEnabledFeatures::FilterableSelectEnabled()) {
-          if (HTMLSelectElement* select = option->OwnerSelectElement()) {
-            return option == select->ActiveOption();
-          }
-        }
-      }
-      return false;
-    case CSSSelector::kPseudoFiltered:
-      CHECK(RuntimeEnabledFeatures::CustomizableComboboxEnabled() ||
-            RuntimeEnabledFeatures::FilterableSelectEnabled());
-      if (auto* option = DynamicTo<HTMLOptionElement>(element)) {
-        return option->IsFiltered();
-      }
-      return false;
     case CSSSelector::kPseudoInterestSource:
       return element.GetInterestState() != Element::InterestState::kNoInterest;
     case CSSSelector::kPseudoInterestTarget: {
@@ -2573,9 +2540,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
         if (option_element->Selected()) {
           return true;
         }
-      } else if (auto* menu_item_element =
-                     DynamicTo<HTMLMenuItemElement>(element)) {
-        return menu_item_element->ShouldAppearChecked();
       }
       break;
     }
@@ -2710,24 +2674,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
         return select->PopupIsVisible();
       } else if (auto* input = DynamicTo<HTMLInputElement>(element)) {
         return input->IsPickerVisible();
-      } else if (auto* menuitem = DynamicTo<HTMLMenuItemElement>(element)) {
-        return menuitem->IsSubmenuOpen();
-      }
-      return false;
-    case CSSSelector::kPseudoMenulistPopoverWithMenubarAnchor:
-      if (auto* menulist = DynamicTo<HTMLMenuListElement>(element)) {
-        if (auto* menuitem_anchor = DynamicTo<HTMLMenuItemElement>(
-                menulist->GetPopoverData()->invoker())) {
-          return IsA<HTMLMenuBarElement>(menuitem_anchor->OwningMenuElement());
-        }
-      }
-      return false;
-    case CSSSelector::kPseudoMenulistPopoverWithMenulistAnchor:
-      if (auto* menulist = DynamicTo<HTMLMenuListElement>(element)) {
-        if (auto* menuitem_anchor = DynamicTo<HTMLMenuItemElement>(
-                menulist->GetPopoverData()->invoker())) {
-          return IsA<HTMLMenuListElement>(menuitem_anchor->OwningMenuElement());
-        }
       }
       return false;
     case CSSSelector::kPseudoFullscreen:
@@ -2885,8 +2831,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
         return false;
       }
       return context.search_text_request_is_current;
-    case CSSSelector::kPseudoOverscrollTarget:
-      return SelectorChecker::MatchesOverscrollTarget(element);
     case CSSSelector::kPseudoUnknown:
     default:
       NOTREACHED();
@@ -3094,9 +3038,6 @@ bool SelectorChecker::CheckPseudoElement(const SelectorCheckingContext& context,
       }
       result.dynamic_pseudo = context.pseudo_id;
       return true;
-    }
-    case CSSSelector::kPseudoOverscrollAreaParent: {
-      return element.GetPseudoIdForStyling() == pseudo_id;
     }
     case CSSSelector::kPseudoScrollButton:
       return MatchScrollButton(element, context, result);
@@ -3362,11 +3303,6 @@ bool SelectorChecker::MatchesSelectorFragmentAnchorPseudoClass(
 bool SelectorChecker::MatchesActiveViewTransitionPseudoClass(
     const Element& element) {
   return GetTransitionForScope(element) != nullptr;
-}
-
-bool SelectorChecker::MatchesOverscrollTarget(const Element& element) {
-  return RuntimeEnabledFeatures::OverscrollGesturesEnabled() &&
-         element.GetDocument().OverscrollCommandTargets().Contains(&element);
 }
 
 bool SelectorChecker::MatchesFocusPseudoClass(

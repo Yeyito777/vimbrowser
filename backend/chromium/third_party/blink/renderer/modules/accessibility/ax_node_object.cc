@@ -108,10 +108,7 @@
 #include "third_party/blink/renderer/core/html/html_image_element.h"
 #include "third_party/blink/renderer/core/html/html_li_element.h"
 #include "third_party/blink/renderer/core/html/html_map_element.h"
-#include "third_party/blink/renderer/core/html/html_menu_bar_element.h"
 #include "third_party/blink/renderer/core/html/html_menu_element.h"
-#include "third_party/blink/renderer/core/html/html_menu_item_element.h"
-#include "third_party/blink/renderer/core/html/html_menu_list_element.h"
 #include "third_party/blink/renderer/core/html/html_meter_element.h"
 #include "third_party/blink/renderer/core/html/html_olist_element.h"
 #include "third_party/blink/renderer/core/html/html_paragraph_element.h"
@@ -2084,14 +2081,6 @@ ax::mojom::blink::Role AXNodeObject::RoleFromLayoutObjectOrNode() const {
     return ax::mojom::blink::Role::kButton;
   }
 
-  if (IsA<HTMLMenuBarElement>(node)) {
-    return ax::mojom::blink::Role::kMenuBar;
-  }
-
-  if (IsA<HTMLMenuListElement>(node)) {
-    return ax::mojom::blink::Role::kMenu;
-  }
-
   // Anything that needs to be exposed but doesn't have a more specific role
   // should be considered a generic container. Examples are layout blocks with
   // no node, in-page link targets, and plain elements such as a <span> with
@@ -2276,23 +2265,6 @@ ax::mojom::blink::Role AXNodeObject::NativeRoleIgnoringAria() const {
     } else {
       return ax::mojom::blink::Role::kListBoxOption;
     }
-  }
-
-  if (auto* menu_item = DynamicTo<HTMLMenuItemElement>(*GetNode())) {
-    if (menu_item->IsCheckable()) {
-      DCHECK(menu_item->NearestAncestorFieldSet())
-          << "IsCheckable implies that it has a NearestAncestorFieldSet";
-      // We have to look at the parent <fieldset>'s checkable attribute to see
-      // if this menu item behaves as a radio button or a checkbox.
-      const AtomicString& checkable_type =
-          menu_item->NearestAncestorFieldSet()->FastGetAttribute(
-              html_names::kCheckableAttr);
-      if (EqualIgnoringAsciiCase(checkable_type, keywords::kSingle)) {
-        return ax::mojom::blink::Role::kMenuItemRadio;
-      }
-      return ax::mojom::blink::Role::kMenuItemCheckBox;
-    }
-    return ax::mojom::blink::Role::kMenuItem;
   }
 
   if (IsA<HTMLOptGroupElement>(GetNode())) {
@@ -5990,12 +5962,6 @@ void AXNodeObject::AddNodeChildImpl(Node* node) {
   // Should not have another parent unless owned.
   if (AXObjectCache().IsAriaOwned(ax_child))
     return;  // Do not add owned children to their natural parent.
-  if (Element* element = DynamicTo<Element>(node);
-      element && element->GetOverscrollContainer()) {
-    // Targets of toggle-overscroll actions have an overscroll container
-    // with a ::-internal-overscroll-area-parent which owns them.
-    return;
-  }
 
   AXObject* ax_cached_parent =
       ax_child ? ax_child->ParentObjectIfPresent() : nullptr;
