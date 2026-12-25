@@ -61,10 +61,6 @@ interface BucketHost {
   // TODO(ayui): Return quota UsageBreakdown.
   Estimate() => (int64 current_usage, int64 current_quota, bool success);
 
-  // Retrieves the durability policy for the StorageBucket. The |durability|
-  // value is only valid when |success| is true.
-  Durability() => (BucketDurability durability, bool success);
-
   // Sets expiry policy for the StorageBucket. The StorageBucket will be
   // inaccessible after |expires| date.
   SetExpires(mojo_base.mojom.Time expires) => (bool success);

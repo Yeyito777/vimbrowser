@@ -42,11 +42,6 @@ class BlobReader : public BlobEndpoint {
   void Clone(mojo::PendingReceiver<blink::mojom::Blob> receiver) override;
   void AsDataPipeGetter(
       mojo::PendingReceiver<network::mojom::DataPipeGetter> receiver) override;
-  void ReadRange(
-      uint64_t offset,
-      uint64_t length,
-      mojo::ScopedDataPipeProducerHandle handle,
-      mojo::PendingRemote<blink::mojom::BlobReaderClient> client) override;
   void ReadAll(
       mojo::ScopedDataPipeProducerHandle handle,
       mojo::PendingRemote<blink::mojom::BlobReaderClient> client) override;

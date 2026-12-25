@@ -10,6 +10,4 @@ struct RendererContentSettings {
   bool allow_script;
   bool allow_image;
   bool allow_popup;
-  bool allow_mixed_content;
-  bool allow_controlled_frame;
 };

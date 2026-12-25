@@ -29,10 +29,6 @@ class FakeBlob : public mojom::blink::Blob {
   void Clone(mojo::PendingReceiver<mojom::blink::Blob>) override;
   void AsDataPipeGetter(
       mojo::PendingReceiver<network::mojom::blink::DataPipeGetter>) override;
-  void ReadRange(uint64_t offset,
-                 uint64_t length,
-                 mojo::ScopedDataPipeProducerHandle,
-                 mojo::PendingRemote<mojom::blink::BlobReaderClient>) override;
   void ReadAll(mojo::ScopedDataPipeProducerHandle,
                mojo::PendingRemote<mojom::blink::BlobReaderClient>) override;
   void Load(

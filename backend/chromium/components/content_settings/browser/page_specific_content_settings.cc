@@ -186,17 +186,9 @@ void WebContentsHandler::ReadyToCommitNavigation(
       map_->GetContentSetting(primary_url, secondary_url,
                               ContentSettingsType::POPUPS) ==
       CONTENT_SETTING_ALLOW;
-  content_settings->allow_mixed_content =
-      map_->GetContentSetting(primary_url, secondary_url,
-                              ContentSettingsType::MIXEDSCRIPT) ==
-      CONTENT_SETTING_ALLOW;
   content_settings->allow_image =
       map_->GetContentSetting(primary_url, secondary_url,
                               ContentSettingsType::IMAGES) ==
-      CONTENT_SETTING_ALLOW;
-  content_settings->allow_controlled_frame =
-      map_->GetContentSetting(primary_url, secondary_url,
-                              ContentSettingsType::CONTROLLED_FRAME) ==
       CONTENT_SETTING_ALLOW;
 
   navigation_handle->SetContentSettings(std::move(content_settings));
