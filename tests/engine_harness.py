@@ -10,6 +10,7 @@ import json
 import os
 import re
 from pathlib import Path
+import random
 import resource
 import select
 import signal
@@ -84,6 +85,27 @@ def unused_port():
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         return sock.getsockname()[1]
+
+
+@contextmanager
+def reserved_port():
+    """A port that no other test browser gets while this one runs. With a port
+    from unused_port(), two browsers that start together can get the same one,
+    and the second test then drives the first one's browser.
+
+    A bound UDP socket is the lock. The system gives outgoing connections
+    ports from 32768 (Linux) or 49152 (macOS), so they can't take ours."""
+    while True:
+        port = random.randrange(10000, 32000)
+        with socket.socket(type=socket.SOCK_DGRAM) as lock:
+            try:
+                lock.bind(("127.0.0.1", port))
+                with socket.socket() as probe:
+                    probe.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            yield port
+            return
 
 
 def crash_report(log, lines=30):
@@ -236,11 +258,11 @@ def launch(binary, *, state="", url=None, fixture=None, switches=(),
     # On Mac, keep the staged window hidden in either mode.
     display_context = (nullcontext(x11_display) if x11_display and not MAC
                        else isolated_display(screen))
-    with directory as tmp, display_context as display:
+    port_context = reserved_port() if debugging else nullcontext()
+    with directory as tmp, display_context as display, port_context as port:
         profile = Path(tmp)
         if state:
             (profile / "state").write_text(state)
-        port = unused_port() if debugging else None
         shown = {"VIMBROWSER_TEST_NO_ACTIVATE": "1"} if MAC else {"DISPLAY": display}
         env = dict(os.environ, **shown, VIMBROWSER_PROFILE_DIR=tmp,
                    VIMBROWSER_IPC=f"{tmp}/ipc.sock", VIMBROWSER_STATE_PATH=f"{tmp}/state",
