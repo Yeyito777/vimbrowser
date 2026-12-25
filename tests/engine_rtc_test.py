@@ -103,9 +103,20 @@ async function startCall() {
 async function stats() {
   const result = {outbound: {}, inbound: {}, pair: null};
   // Read the receiver first, so it can't have more packets than the sender.
+  // WebRTC can answer the sender from a report made before that: ask again.
+  let received = 0;
   for (const report of (await call.b.getStats()).values())
-    if (report.type === "inbound-rtp") result.inbound[report.kind] = report;
-  const from = await call.a.getStats();
+    if (report.type === "inbound-rtp") {
+      result.inbound[report.kind] = report;
+      received = Math.max(received, report.timestamp);
+    }
+  let from;
+  for (;;) {
+    from = await call.a.getStats();
+    const sent = [...from.values()].filter(r => r.type === "outbound-rtp");
+    if (sent.every(report => report.timestamp >= received)) break;
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
   for (const report of from.values()) {
     if (report.type === "outbound-rtp") {
       const sender = call.a.getSenders().find(s => s.track?.kind === report.kind);
