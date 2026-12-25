@@ -3151,7 +3151,6 @@ filegroup(
             "src/wasm/wrappers.h",
             "src/wasm/wrappers-inl.h",
             "src/wasm/wasm-wrapper-cache-inl.h",
-            "third_party/utf8-decoder/generalized-utf8-decoder.h",
         ],
         "//conditions:default": [],
     }) + select({

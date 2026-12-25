@@ -267,14 +267,6 @@ class MjsunitNamesProvider {
     PrintElementSegmentName(out, index);
   }
 
-  void PrintStringLiteralName(StringBuilder& out, uint32_t index) {
-    out << "$string" << index;
-  }
-  void PrintStringLiteralReference(StringBuilder& out, uint32_t index) {
-    MaybeLebScope leb_scope(out, index);
-    PrintStringLiteralName(out, index);
-  }
-
   // Format: HeapType::* enum value, JS global constant.
 #define ABSTRACT_TYPE_LIST(V)                          \
   V(kAny, kWasmAnyRef, kAnyRefCode)                    \
@@ -288,14 +280,7 @@ class MjsunitNamesProvider {
   V(kNoExtern, kWasmNullExternRef, kNullExternRefCode) \
   V(kNoFunc, kWasmNullFuncRef, kNullFuncRefCode)       \
   V(kNone, kWasmNullRef, kNullRefCode)                 \
-  V(kString, kWasmStringRef, kStringRefCode)           \
   V(kStruct, kWasmStructRef, kStructRefCode)
-
-// Same, but for types where the shorthand is non-nullable.
-#define ABSTRACT_NN_TYPE_LIST(V)                                  \
-  V(kStringViewWtf16, kWasmStringViewWtf16, kStringViewWtf16Code) \
-  V(kStringViewWtf8, kWasmStringViewWtf8, kStringViewWtf8Code)    \
-  V(kStringViewIter, kWasmStringViewIter, kStringViewIterCode)
 
   void PrintHeapType(StringBuilder& out, HeapType type, OutputContext mode) {
     if (type.has_index()) {
@@ -309,7 +294,6 @@ class MjsunitNamesProvider {
     break;
 
       ABSTRACT_TYPE_LIST(CASE)
-      ABSTRACT_NN_TYPE_LIST(CASE)
 #undef CASE
       case GenericKind::kBottom:
       case GenericKind::kTop:
@@ -330,12 +314,6 @@ class MjsunitNamesProvider {
       ABSTRACT_TYPE_LIST(NULLABLE_SHORTHAND)
       return type.is_nullable();
 #undef NULLABLE_SHORTHAND
-
-      // Non-nullable shorthands can be used when the type is non-nullable.
-#define NON_NULLABLE_SHORTHAND(kCpp, JS, JSCode) case GenericKind::kCpp:
-      ABSTRACT_NN_TYPE_LIST(NON_NULLABLE_SHORTHAND)
-      return !type.is_nullable();
-#undef NON_NULLABLE_SHORTHAND
 
       case GenericKind::kVoid:
       case GenericKind::kTop:
@@ -1069,12 +1047,6 @@ class MjsunitImmediatesPrinter {
     }
   }
 
-  void StringConst(StringConstImmediate& imm) {
-    out_ << " ";
-    names()->PrintStringLiteralReference(out_, imm.index);
-    out_ << ",";
-  }
-
   void MemoryInit(MemoryInitImmediate& imm) {
     DataSegmentIndex(imm.data_segment);
     WriteUnsignedLEB(imm.memory.index);
@@ -1533,17 +1505,6 @@ class MjsunitModuleDis {
       }
       out_ << "]";
       out_ << ");";
-      out_.NextLine(0);
-    }
-
-    // Stringref literals.
-    for (uint32_t i = 0; i < module_->stringref_literals.size(); i++) {
-      out_ << "let ";
-      names()->PrintStringLiteralName(out_, i);
-      out_ << " = builder.addLiteralStringRef(\"";
-      const WasmStringRefLiteral lit = module_->stringref_literals[i];
-      PrintStringAsJSON(out_, wire_bytes_.start(), lit.source);
-      out_ << "\");";
       out_.NextLine(0);
     }
 

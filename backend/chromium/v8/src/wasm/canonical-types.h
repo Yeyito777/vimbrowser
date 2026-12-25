@@ -63,12 +63,9 @@ class TypeCanonicalizer {
   // "n8" = non-nullable array of i8.
   static constexpr CanonicalTypeIndex kPredefinedSigIndex_e_a16ii{11};
   static constexpr CanonicalTypeIndex kPredefinedSigIndex_i_ra16i{12};
-  static constexpr CanonicalTypeIndex kPredefinedSigIndex_i_ra8i{13};
-  static constexpr CanonicalTypeIndex kPredefinedSigIndex_n8_r{14};
-  static constexpr CanonicalTypeIndex kPredefinedSigIndex_e_a8ii{15};
-  static constexpr CanonicalTypeIndex kPredefinedSigIndex_configureAll{16};
+  static constexpr CanonicalTypeIndex kPredefinedSigIndex_configureAll{13};
 
-  static constexpr uint32_t kNumberOfPredefinedTypes = 17;
+  static constexpr uint32_t kNumberOfPredefinedTypes = 14;
 
   TypeCanonicalizer();
 

@@ -87,13 +87,6 @@ inline WireBytesRef consume_string(Decoder* decoder,
             decoder->errorf(string_start, "%s: no valid UTF-8 string", name);
           }
           break;
-        case unibrow::Utf8Variant::kWtf8:
-          if (!unibrow::Wtf8::ValidateEncoding(string_start, length)) {
-            decoder->errorf(string_start, "%s: no valid WTF-8 string", name);
-          }
-          break;
-        case unibrow::Utf8Variant::kUtf8NoTrap:
-          UNREACHABLE();
       }
     }
   }
@@ -391,10 +384,6 @@ class ModuleDecoderImpl : public Decoder {
         return check_order(kElementSectionCode, kCodeSectionCode);
       case kTagSectionCode:
         return check_order(kMemorySectionCode, kGlobalSectionCode);
-      case kStringRefSectionCode:
-        // TODO(12868): If there's a tag section, assert that we're after the
-        // tag section.
-        return check_order(kMemorySectionCode, kGlobalSectionCode);
       default:
         return true;
     }
@@ -470,16 +459,6 @@ class ModuleDecoderImpl : public Decoder {
         break;
       case kTagSectionCode:
         DecodeTagSection();
-        break;
-      case kStringRefSectionCode:
-        if (enabled_features_.has_stringref()) {
-          DecodeStringRefSection();
-        } else {
-          errorf(pc(),
-                 "unexpected section <%s> (enable with "
-                 "--experimental-wasm-stringref)",
-                 SectionName(section_code));
-        }
         break;
       default:
         errorf(pc(), "unexpected section <%s>", SectionName(section_code));
@@ -1504,26 +1483,6 @@ class ModuleDecoderImpl : public Decoder {
       ModuleTypeIndex sig_index =
           consume_tag_sig_index(module_.get(), &tag_sig);
       module_->tags.emplace_back(tag_sig, sig_index);
-    }
-  }
-
-  void DecodeStringRefSection() {
-    uint32_t deferred = consume_count("deferred string literal count",
-                                      kV8MaxWasmStringLiterals);
-    if (deferred) {
-      errorf(pc(), "Invalid deferred string literal count %u (expected 0)",
-             deferred);
-    }
-    uint32_t immediate = consume_count("string literal count",
-                                       kV8MaxWasmStringLiterals - deferred);
-    for (uint32_t i = 0; ok() && i < immediate; ++i) {
-      TRACE("DecodeStringLiteral[%d] module+%d\n", i,
-            static_cast<int>(pc_ - start_));
-      if (tracer_) tracer_->StringOffset(pc_offset());
-      // TODO(12868): Throw if the string's utf-16 length > String::kMaxLength.
-      WireBytesRef pos = wasm::consume_string(this, unibrow::Utf8Variant::kWtf8,
-                                              "string literal", tracer_);
-      module_->stringref_literals.emplace_back(pos);
     }
   }
 

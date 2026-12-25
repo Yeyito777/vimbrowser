@@ -169,12 +169,6 @@ struct WasmMemory {
 V8_EXPORT void UpdateComputedInformation(WasmMemory* memory,
                                          ModuleOrigin origin);
 
-// Static representation of a wasm literal stringref.
-struct WasmStringRefLiteral {
-  explicit WasmStringRefLiteral(const WireBytesRef& source) : source(source) {}
-  WireBytesRef source;  // start offset in the module bytes.
-};
-
 // Static representation of a wasm data segment.
 struct WasmDataSegment {
   explicit WasmDataSegment(bool is_active, uint32_t memory_index,
@@ -759,7 +753,6 @@ struct V8_EXPORT_PRIVATE WasmModule {
   std::vector<WasmImport> import_table;
   std::vector<WasmExport> export_table;
   std::vector<WasmTag> tags;
-  std::vector<WasmStringRefLiteral> stringref_literals;
   std::vector<WasmElemSegment> elem_segments;
   BranchHintInfo branch_hints;
   // TODO(jkummerow): Rename.

@@ -2173,10 +2173,6 @@ class BodyGen {
       case GenericKind::kNone:
       case GenericKind::kExn:
       case GenericKind::kI31:
-      case GenericKind::kString:
-      case GenericKind::kStringViewWtf8:
-      case GenericKind::kStringViewWtf16:
-      case GenericKind::kStringViewIter:
         return type;
     }
   }
@@ -3687,11 +3683,6 @@ class BodyGen {
         }
         return;
 
-      case GenericKind::kString:
-      case GenericKind::kStringViewWtf8:
-      case GenericKind::kStringViewWtf16:
-      case GenericKind::kStringViewIter:
-        UNIMPLEMENTED();
       case GenericKind::kVoid:
       case GenericKind::kTop:
       case GenericKind::kBottom:
@@ -4691,10 +4682,6 @@ WasmInitExpr GenerateInitExpr(Zone* zone, DataRange& range,
           // Internal sentinels.
           UNREACHABLE();
         case GenericKind::kExn:
-        case GenericKind::kString:
-        case GenericKind::kStringViewWtf8:
-        case GenericKind::kStringViewWtf16:
-        case GenericKind::kStringViewIter:
           UNIMPLEMENTED();
       }
     }

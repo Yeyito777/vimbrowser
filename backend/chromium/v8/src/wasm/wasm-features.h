@@ -145,8 +145,6 @@ inline std::ostream& operator<<(std::ostream& os, WasmDetectedFeature feature) {
 enum class CompileTimeImport {
   kJsString,
   kStringConstants,
-  kTextEncoder,
-  kTextDecoder,
   kJsPrototypes,
   // Not really an import, but needs the same handling as compile-time imports.
   kDisableDenormalFloats,

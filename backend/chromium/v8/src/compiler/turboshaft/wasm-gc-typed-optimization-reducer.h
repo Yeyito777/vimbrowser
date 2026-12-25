@@ -198,11 +198,6 @@ class WasmGCTypedOptimizationReducer : public Next {
       return;
     }
 
-    if (type.is_string_view()) {
-      // String views aren't castable.
-      return;
-    }
-
     // Use the top type (e.g. so that for anyref we always emit a smi check.)
     wasm::ValueType top_type = wasm::ToTopType(type);
 

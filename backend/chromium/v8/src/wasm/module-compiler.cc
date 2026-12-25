@@ -1606,8 +1606,6 @@ void PublishDetectedFeatures(WasmDetectedFeatures detected_features,
       {WasmDetectedFeature::multi_memory, Feature::kWasmMultiMemory},
       {WasmDetectedFeature::gc, Feature::kWasmGC},
       {WasmDetectedFeature::imported_strings, Feature::kWasmImportedStrings},
-      {WasmDetectedFeature::imported_strings_utf8,
-       Feature::kWasmImportedStringsUtf8},
       {WasmDetectedFeature::return_call, Feature::kWasmReturnCall},
       {WasmDetectedFeature::extended_const, Feature::kWasmExtendedConst},
       {WasmDetectedFeature::relaxed_simd, Feature::kWasmRelaxedSimd},
@@ -1629,14 +1627,6 @@ void PublishDetectedFeatures(WasmDetectedFeatures detected_features,
   // Check that every staging or shipping feature has a use counter as that is
   // the main point of tracking used features.
   auto check_use_counter = [](WasmDetectedFeature feat) constexpr -> bool {
-    // Some features intentionally do not have a use counter.
-    constexpr WasmDetectedFeature kIntentionallyNoUseCounter[] = {
-        // Deprecated / unlikely to ship.
-        WasmDetectedFeature::stringref,
-    };
-    for (auto no_use_counter_feature : kIntentionallyNoUseCounter) {
-      if (feat == no_use_counter_feature) return true;
-    }
     for (auto [feature, use_counter] : kUseCounters) {
       if (feat == feature) return true;
     }
@@ -1787,20 +1777,6 @@ WasmError ValidateAndSetBuiltinImports(const WasmModule* module,
                   imported_strings)
         CHECK_SIG(intoCharCodeArray, i_ra16i, kStringToWtf16Array,
                   imported_strings)
-
-      } else if (collection == base::StaticOneByteVector("text-encoder") &&
-                 imports.contains(CompileTimeImport::kTextEncoder)) {
-        CHECK_SIG(measureStringAsUTF8, i_r, kStringMeasureUtf8,
-                  imported_strings_utf8)
-        CHECK_SIG(encodeStringIntoUTF8Array, i_ra8i, kStringIntoUtf8Array,
-                  imported_strings_utf8)
-        CHECK_SIG(encodeStringToUTF8Array, n8_r, kStringToUtf8Array,
-                  imported_strings_utf8)
-
-      } else if (collection == base::StaticOneByteVector("text-decoder") &&
-                 imports.contains(CompileTimeImport::kTextDecoder)) {
-        CHECK_SIG(decodeStringFromUTF8Array, e_a8ii, kStringFromUtf8Array,
-                  imported_strings_utf8)
 
       } else if (collection == base::StaticOneByteVector("js-prototypes") &&
                  imports.contains(CompileTimeImport::kJsPrototypes)) {
@@ -3808,16 +3784,14 @@ void CompilationStateImpl::OnCompilationStopped(
   // validation is enabled. Compilation hints enables eager compilation if there
   // are compilation-priority hints in the module, so it should be included
   // here.
-  // The exceptions are currently stringref and imported strings, which are only
-  // detected on top-tier compilation.
+  // The exception is currently imported strings, which are only detected on
+  // top-tier compilation.
   DCHECK(!v8_flags.wasm_lazy_compilation || v8_flags.wasm_lazy_validation ||
          (new_detected_features -
-          WasmDetectedFeatures{{WasmDetectedFeature::stringref,
-                                WasmDetectedFeature::imported_strings_utf8,
-                                WasmDetectedFeature::imported_strings}})
+          WasmDetectedFeatures{{WasmDetectedFeature::imported_strings}})
              .empty());
   // TODO(clemensb): Fix reporting of late detected features (relevant for lazy
-  // validation and for stringref).
+  // validation).
 }
 
 WasmDetectedFeatures CompilationStateImpl::UpdateDetectedFeatures(

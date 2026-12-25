@@ -652,12 +652,6 @@ void array_fill_wrapper(Address raw_array, uint32_t index, uint32_t length,
   }
 }
 
-double flat_string_to_f64(Address string_address) {
-  Tagged<String> s = Cast<String>(Tagged<Object>(string_address));
-  return FlatStringToDouble(s, ALLOW_TRAILING_JUNK,
-                            std::numeric_limits<double>::quiet_NaN());
-}
-
 void start_stack(Isolate* isolate, wasm::StackMemory* to, Address sp,
                  Address fp, Address pc) {
   wasm::StackMemory* from = isolate->isolate_data()->active_stack();

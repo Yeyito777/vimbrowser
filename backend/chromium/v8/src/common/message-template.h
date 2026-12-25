@@ -706,12 +706,9 @@ namespace internal {
   T(WasmTrapArrayOutOfBounds, "array element access out of bounds")            \
   T(WasmTrapArrayTooLarge, "requested new array is too large")                 \
   T(WasmTrapStringInvalidUtf8, "invalid UTF-8 string")                         \
-  T(WasmTrapStringInvalidWtf8, "invalid WTF-8 string")                         \
   T(WasmTrapStringOffsetOutOfBounds, "string offset out of bounds")            \
   T(WasmTrapResume, "resuming an invalid continuation")                        \
   T(WasmSuspendError, "trying to suspend without WebAssembly.promising")       \
-  T(WasmTrapStringIsolatedSurrogate,                                           \
-    "Failed to encode string as UTF-8: contains unpaired surrogate")           \
   T(WasmSuspendJSFrames, "trying to suspend JS frames")                        \
   T(WasmExceptionError, "wasm exception")                                      \
   T(WasmObjectsAreOpaque, "WebAssembly objects are opaque")                    \

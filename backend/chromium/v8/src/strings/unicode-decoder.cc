@@ -8,7 +8,6 @@
 #include "src/utils/memcopy.h"
 
 #if V8_ENABLE_WEBASSEMBLY
-#include "third_party/utf8-decoder/generalized-utf8-decoder.h"
 #endif
 
 namespace v8 {
@@ -32,15 +31,6 @@ struct DecoderTraits<Utf8Decoder> {
 };
 
 #if V8_ENABLE_WEBASSEMBLY
-template <>
-struct DecoderTraits<Wtf8Decoder> {
-  static bool IsInvalidSurrogatePair(uint32_t lead, uint32_t trail) {
-    return unibrow::Utf16::IsSurrogatePair(lead, trail);
-  }
-  static const bool kAllowIncompleteSequences = false;
-  using DfaDecoder = GeneralizedUtf8DfaDecoder;
-};
-
 template <>
 struct DecoderTraits<StrictUtf8Decoder> {
   static bool IsInvalidSurrogatePair(uint32_t lead, uint32_t trail) {
@@ -191,7 +181,6 @@ void Utf8DecoderBase<Decoder>::Decode(Char* out,
 DEFINE_UNICODE_DECODER(Utf8Decoder);
 
 #if V8_ENABLE_WEBASSEMBLY
-DEFINE_UNICODE_DECODER(Wtf8Decoder);
 DEFINE_UNICODE_DECODER(StrictUtf8Decoder);
 #endif  // V8_ENABLE_WEBASSEMBLY
 

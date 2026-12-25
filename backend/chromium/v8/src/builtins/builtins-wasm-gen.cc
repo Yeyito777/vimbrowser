@@ -88,22 +88,6 @@ TNode<FixedArray> WasmBuiltinsAssembler::LoadManagedObjectMapsFromInstanceData(
       trusted_data, WasmTrustedInstanceData::kManagedObjectMapsOffset);
 }
 
-TNode<Float64T> WasmBuiltinsAssembler::StringToFloat64(TNode<String> input) {
-#ifdef V8_ENABLE_FP_PARAMS_IN_C_LINKAGE
-  TNode<ExternalReference> string_to_float64 =
-      ExternalConstant(ExternalReference::wasm_string_to_f64());
-  return TNode<Float64T>::UncheckedCast(
-      CallCFunction(string_to_float64, MachineType::Float64(),
-                    std::make_pair(MachineType::AnyTagged(), input)));
-#else
-  // We could support the fast path by passing the float via a stackslot, see
-  // MachineOperatorBuilder::StackSlot.
-  TNode<Object> result =
-      CallRuntime(Runtime::kStringParseFloat, NoContextConstant(), input);
-  return ChangeNumberToFloat64(CAST(result));
-#endif
-}
-
 TF_BUILTIN(WasmFloat32ToNumber, WasmBuiltinsAssembler) {
   auto val = UncheckedParameter<Float32T>(Descriptor::kValue);
   Return(ChangeFloat32ToTagged(val));

@@ -137,8 +137,6 @@ StandardType UpcastToStandardType(ValueTypeBase type) {
   V(None, Array)                                                               \
   V(I31, Eq)                                                                   \
   V(None, I31)                                                                 \
-  V(String, Any)                                                               \
-  V(None, String)                                                              \
   /* funcref hierarchy */                                                      \
   V(NoFunc, Func)                                                              \
   /* extern hierarchy */                                                       \
@@ -337,11 +335,6 @@ HeapType NullSentinelImpl(HeapType type) {
     if (SubtypeLookup(candidate, standard)) {
       return HeapType::Generic(ToGenericKind(candidate));
     }
-  }
-  if (type.is_string_view()) {
-    // TODO(12868): This special case reflects unresolved discussion. If string
-    // views aren't nullable, they shouldn't really show up here at all.
-    return HeapType::Generic(GenericKind::kNone);
   }
   UNREACHABLE();
 }
@@ -647,10 +640,6 @@ ValueType ToTopType(ValueType type) {
     if (SubtypeLookup(standard, candidate)) {
       return ValueType::Generic(ToGenericKind(candidate), kNullable);
     }
-  }
-  if (type.is_string_view()) {
-    // TODO(12868): Unresolved discussion.
-    return kWasmTop;
   }
   UNREACHABLE();
 }

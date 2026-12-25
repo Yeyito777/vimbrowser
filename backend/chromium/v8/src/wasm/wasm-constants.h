@@ -49,14 +49,10 @@ enum ValueTypeCode : uint8_t {
                                 // Non-finalized proposals below.
   kExactCode = 0x62,            // -0x1e
   kExnRefCode = 0x69,           // -0x17
-  kStringRefCode = 0x67,        // -0x19
-  kStringViewWtf8Code = 0x66,   // -0x1a
-  kStringViewWtf16Code = 0x60,  // -0x20
-  kStringViewIterCode = 0x61,   // -0x1f
 
   // For decoding, we build an array for all heap types with these bounds:
-  kFirstHeapTypeCode = kStringViewWtf16Code,  // Lowest assigned code.
-  kLastHeapTypeCode = kNoExnCode,             // Highest assigned code.
+  kFirstHeapTypeCode = kExnRefCode,  // Lowest assigned code.
+  kLastHeapTypeCode = kNoExnCode,    // Highest assigned code.
 };
 
 // Binary encoding of type definitions.
@@ -115,7 +111,6 @@ enum SectionCode : int8_t {
   kDataSectionCode = 11,       // Data segments
   kDataCountSectionCode = 12,  // Number of data segments
   kTagSectionCode = 13,        // Tag section
-  kStringRefSectionCode = 14,  // Stringref literal section
 
   // The following sections are custom sections, and are identified using a
   // string rather than an integer. Their enumeration values are not guaranteed
@@ -130,7 +125,7 @@ enum SectionCode : int8_t {
 
   // Helper values
   kFirstSectionInModule = kTypeSectionCode,
-  kLastKnownModuleSection = kStringRefSectionCode,
+  kLastKnownModuleSection = kTagSectionCode,
   kFirstUnorderedSection = kDataCountSectionCode,
 };
 

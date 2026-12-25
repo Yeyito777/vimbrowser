@@ -48,7 +48,6 @@ class WasmInitExpr : public ZoneObject {
     kArrayNewDefault,
     kArrayNewFixed,
     kRefI31,
-    kStringConst,
     kAnyConvertExtern,
     kExternConvertAny
   };
@@ -159,12 +158,6 @@ class WasmInitExpr : public ZoneObject {
 
   static WasmInitExpr RefI31(Zone* zone, WasmInitExpr value) {
     WasmInitExpr expr(zone, kRefI31, {value});
-    return expr;
-  }
-
-  static WasmInitExpr StringConst(uint32_t index) {
-    WasmInitExpr expr(kStringConst);
-    expr.immediate_.index = index;
     return expr;
   }
 

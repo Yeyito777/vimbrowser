@@ -50,36 +50,10 @@ extern runtime WasmAllocateDescriptorStruct(
     Context, WasmTrustedInstanceData, Map, Smi, Object): WasmStruct;
 extern runtime WasmArrayNewSegment(
     Context, WasmTrustedInstanceData, Smi, Smi, Smi, Map): Object;
-extern runtime WasmStringNewSegmentWtf8(
-    Context, WasmTrustedInstanceData, Smi, Smi, Smi, Smi): String|WasmNull;
 extern runtime WasmArrayInitSegment(
     Context, WasmTrustedInstanceData, Smi, WasmArray, Smi, Smi, Smi): JSAny;
-extern runtime WasmStringNewWtf8(
-    Context, WasmTrustedInstanceData, Smi, Smi, Number, Number): String
-    |WasmNull;
-extern runtime WasmStringNewWtf8Array(Context, Smi, WasmArray, Smi, Smi): String
-    |WasmNull;
-extern runtime WasmStringNewWtf16(
-    Context, WasmTrustedInstanceData, Smi, Number, Number): String;
 extern runtime WasmStringNewWtf16Array(Context, WasmArray, Smi, Smi): String;
-extern runtime WasmStringConst(Context, WasmTrustedInstanceData, Smi): String;
-extern runtime WasmStringMeasureUtf8(Context, String): Number;
-extern runtime WasmStringMeasureWtf8(Context, String): Number;
-extern runtime WasmStringEncodeWtf8(
-    Context, WasmTrustedInstanceData, Smi, Smi, String, Number): Number;
-extern runtime WasmStringEncodeWtf8Array(
-    Context, Smi, String, WasmArray, Number): Number;
-extern runtime WasmStringToUtf8Array(Context, String): WasmArray;
-extern runtime WasmStringEncodeWtf16(
-    Context, WasmTrustedInstanceData, Smi, String, Number, Smi, Smi): JSAny;
-extern runtime WasmStringAsWtf8(Context, String): ByteArray;
-extern runtime WasmStringViewWtf8Encode(
-    Context, WasmTrustedInstanceData, Smi, ByteArray, Number, Number, Number,
-    Smi): JSAny;
-extern runtime WasmStringViewWtf8Slice(Context, ByteArray, Number, Number):
-    String;
 extern runtime WasmStringFromCodePoint(Context, Number): String;
-extern runtime WasmStringHash(NoContext, String): Smi;
 extern runtime WasmSubstring(Context, String, Smi, Smi): String;
 extern runtime WasmJSToWasmObject(Context, JSAny, Smi): JSAny;
 extern runtime WasmLiftoffDeoptFinish(NoContext, WasmTrustedInstanceData):
@@ -104,9 +78,6 @@ extern macro Allocate(intptr): HeapObject;
 extern macro Allocate(intptr, constexpr AllocationFlag): HeapObject;
 }
 
-macro NumberToInt32(input: Number): int32 {
-  return Convert<int32>(input);
-}
 macro NumberToUint32(input: Number): uint32 {
   return Unsigned(Convert<int32>(input));
 }
@@ -141,7 +112,6 @@ extern macro WasmBuiltinsAssembler::LoadManagedObjectMapsFromInstanceData(
 extern macro WasmBuiltinsAssembler::LoadContextFromWasmOrJsFrame():
     NativeContext;
 
-extern macro WasmBuiltinsAssembler::StringToFloat64(String): float64;
 
 extern macro SwitchToTheCentralStackIfNeeded(): RawPtr;
 extern macro SwitchFromTheCentralStack(RawPtr): void;
@@ -633,15 +603,6 @@ builtin UintPtr53ToNumber(value: uintptr): Number {
   return AllocateHeapNumberWithValue(valueFloat);
 }
 
-// Suitable for indexes/offsets into memory: while values >2^53 will get
-// rounded off, they're all OOB anyway, and an OOB check after a conversion
-// back to uintptr can still detect that. (Alternatively we could trap
-// right here.)
-macro UintPtrToNumberRounding(value: uintptr): Number {
-  if (value <= kSmiMaxValue) return Convert<Smi>(Convert<intptr>(value));
-  return AllocateHeapNumberWithValue(ChangeUintPtrToFloat64(value));
-}
-
 extern builtin I64ToBigInt(intptr): BigInt;
 extern builtin I32PairToBigInt(/*low*/ intptr, /*high*/ intptr): BigInt;
 
@@ -915,39 +876,6 @@ macro GetRefAt<T: type, From: type>(base: From, offset: intptr): &T {
 
 extern macro LoadPointerFromRootRegister(intptr): RawPtr;
 
-builtin WasmStringNewWtf8(
-    offset: uintptr, size: uint32, memory: uint32, utf8Variant: Smi): String
-    |WasmNull {
-  const trustedData = LoadInstanceDataFromFrame();
-  tail runtime::WasmStringNewWtf8(
-      LoadContextFromInstanceData(trustedData), trustedData,
-      SmiFromUint32(memory), utf8Variant, UintPtrToNumberRounding(offset),
-      WasmUint32ToNumber(size));
-}
-builtin WasmStringNewWtf8Array(
-    start: uint32, end: uint32, array: WasmArray, utf8Variant: Smi): String
-    |WasmNull {
-  // This can be called from Wasm and from "JS String Builtins".
-  const context = LoadContextFromWasmOrJsFrame();
-  try {
-    if (array.length < end) goto OffsetOutOfRange;
-    if (end < start) goto OffsetOutOfRange;
-    tail runtime::WasmStringNewWtf8Array(
-        context, utf8Variant, array, SmiFromUint32(start), SmiFromUint32(end));
-  } label OffsetOutOfRange deferred {
-    const error = MessageTemplate::kWasmTrapArrayOutOfBounds;
-    runtime::ThrowWasmError(context, SmiConstant(error));
-  }
-}
-builtin WasmStringNewWtf16(memory: uint32, offset: uintptr, size: uint32):
-    String {
-  const trustedData = LoadInstanceDataFromFrame();
-  tail runtime::WasmStringNewWtf16(
-      LoadContextFromInstanceData(trustedData), trustedData,
-      SmiFromUint32(memory), UintPtrToNumberRounding(offset),
-      WasmUint32ToNumber(size));
-}
-
 struct TwoByteToOneByteIterator {
   macro Next(): char8 labels NoMore {
     if (this.start == this.end) goto NoMore;
@@ -1066,35 +994,6 @@ builtin WasmStringNewWtf16Array(array: WasmArray, start: uint32, end: uint32):
   }
 }
 
-// For imports based string constants.
-// Always returns a String or WasmNull if it didn't trap; typed "JSAny" to
-// satisfy Torque's type checker for tail calls.
-builtin WasmStringFromDataSegment(
-    segmentLength: uint32, arrayStart: uint32, arrayEnd: uint32,
-    segmentIndex: Smi, segmentOffset: Smi, variant: Smi): JSAny|WasmNull {
-  const trustedData = LoadInstanceDataFromFrame();
-  try {
-    const segmentOffsetU: uint32 = Unsigned(SmiToInt32(segmentOffset));
-    if (segmentLength > Convert<uint32>(kSmiMax) - segmentOffsetU) {
-      goto SegmentOOB;
-    }
-    if (arrayStart > segmentLength) goto ArrayOutOfBounds;
-    if (arrayEnd < arrayStart) goto ArrayOutOfBounds;
-    const arrayLength = arrayEnd - arrayStart;
-    if (arrayLength > segmentLength - arrayStart) goto ArrayOutOfBounds;
-    const smiOffset = Convert<PositiveSmi>(segmentOffsetU + arrayStart)
-        otherwise SegmentOOB;
-    const smiLength = Convert<PositiveSmi>(arrayLength) otherwise SegmentOOB;
-    tail runtime::WasmStringNewSegmentWtf8(
-        LoadContextFromInstanceData(trustedData), trustedData, segmentIndex,
-        smiOffset, smiLength, variant);
-  } label SegmentOOB deferred {
-    tail ThrowWasmTrapElementSegmentOutOfBounds();
-  } label ArrayOutOfBounds deferred {
-    tail ThrowWasmTrapArrayOutOfBounds();
-  }
-}
-
 // Contract: input is any string, output is a string that the TF operator
 // "StringPrepareForGetCodeunit" can handle.
 builtin WasmStringAsWtf16(str: String): String {
@@ -1102,50 +1001,6 @@ builtin WasmStringAsWtf16(str: String): String {
   return Flatten(cons);
 }
 
-builtin WasmStringConst(index: uint32): String {
-  const trustedData = LoadInstanceDataFromFrame();
-  tail runtime::WasmStringConst(
-      LoadContextFromInstanceData(trustedData), trustedData,
-      SmiFromUint32(index));
-}
-builtin WasmStringMeasureUtf8(string: String): int32 {
-  const result = runtime::WasmStringMeasureUtf8(LoadContextFromFrame(), string);
-  return NumberToInt32(result);
-}
-builtin WasmStringMeasureWtf8(string: String): int32 {
-  const result = runtime::WasmStringMeasureWtf8(LoadContextFromFrame(), string);
-  return NumberToInt32(result);
-}
-builtin WasmStringEncodeWtf8(
-    offset: uintptr, memory: uint32, utf8Variant: uint32,
-    string: String): uint32 {
-  const trustedData = LoadInstanceDataFromFrame();
-  const result = runtime::WasmStringEncodeWtf8(
-      LoadContextFromInstanceData(trustedData), trustedData,
-      SmiFromUint32(memory), SmiFromUint32(utf8Variant), string,
-      UintPtrToNumberRounding(offset));
-  return NumberToUint32(result);
-}
-builtin WasmStringEncodeWtf8Array(
-    string: String, array: WasmArray, start: uint32, utf8Variant: Smi): uint32 {
-  const trustedData = LoadInstanceDataFromFrame();
-  const result = runtime::WasmStringEncodeWtf8Array(
-      LoadContextFromInstanceData(trustedData), utf8Variant, string, array,
-      WasmUint32ToNumber(start));
-  return NumberToUint32(result);
-}
-builtin WasmStringToUtf8Array(string: String): WasmArray {
-  return runtime::WasmStringToUtf8Array(LoadContextFromFrame(), string);
-}
-builtin WasmStringEncodeWtf16(string: String, offset: uintptr, memory: uint32):
-    uint32 {
-  const trustedData = LoadInstanceDataFromFrame();
-  runtime::WasmStringEncodeWtf16(
-      LoadContextFromInstanceData(trustedData), trustedData,
-      SmiFromUint32(memory), string, UintPtrToNumberRounding(offset),
-      SmiConstant(0), SmiFromInt32(string.length));
-  return Unsigned(string.length);
-}
 builtin WasmStringEncodeWtf16Array(
     string: String, array: WasmArray, start: uint32): uint32 {
   try {
@@ -1180,20 +1035,6 @@ builtin WasmStringEncodeWtf16Array(
   }
 }
 
-builtin ThrowToLowerCaseCalledOnNull(): JSAny {
-  const context = LoadContextFromFrame();
-  const error = MessageTemplate::kCalledOnNullOrUndefined;
-  const name = StringConstant('String.prototype.toLowerCase');
-  runtime::WasmThrowTypeError(context, SmiConstant(error), name);
-}
-
-builtin ThrowIndexOfCalledOnNull(): JSAny {
-  const context = LoadContextFromFrame();
-  const error = MessageTemplate::kCalledOnNullOrUndefined;
-  const name = StringConstant('String.prototype.indexOf');
-  runtime::WasmThrowTypeError(context, SmiConstant(error), name);
-}
-
 builtin ThrowDataViewTypeError(value: JSAny): JSAny {
   const context = LoadContextFromFrame();
   const error = MessageTemplate::kIncompatibleMethodReceiver;
@@ -1215,105 +1056,6 @@ builtin ThrowDataViewOutOfBounds(): JSAny {
 extern builtin WasmStringAdd_CheckNone(
     implicit context: Context)(String, String): String;
 
-builtin WasmStringConcat(a: String, b: String): String {
-  const context = LoadContextFromFrame();
-  tail WasmStringAdd_CheckNone(a, b);
-}
-
-extern builtin StringEqual(NoContext, String, String, intptr): Boolean;
-
-builtin WasmStringEqual(a: String, b: String): int32 {
-  if (TaggedEqual(a, b)) return 1;
-  if (a.length != b.length) return 0;
-  if (StringEqual(kNoContext, a, b, a.length_intptr) == True) {
-    return 1;
-  }
-  return 0;
-}
-
-builtin WasmStringIsUSVSequence(str: String): int32 {
-  if (IsOneByteStringMap(str.map)) return 1;
-  const length = runtime::WasmStringMeasureUtf8(LoadContextFromFrame(), str);
-  if (NumberToInt32(length) < 0) return 0;
-  return 1;
-}
-
-builtin WasmStringAsWtf8(str: String): ByteArray {
-  tail runtime::WasmStringAsWtf8(LoadContextFromFrame(), str);
-}
-
-macro IsWtf8CodepointStart(view: ByteArray, pos: uint32): bool {
-  // We're already at the start of a codepoint if the current byte
-  // doesn't start with 0b10xxxxxx.
-  return (view.values[Convert<uintptr>(pos)] & 0xc0) != 0x80;
-}
-macro AlignWtf8PositionForward(view: ByteArray, pos: uint32): uint32 {
-  const length = Unsigned(SmiToInt32(view.length));
-  if (pos >= length) return length;
-
-  if (IsWtf8CodepointStart(view, pos)) return pos;
-
-  // Otherwise `pos` is part of a multibyte codepoint, and is not the
-  // leading byte.  The next codepoint will start at pos + 1, pos + 2,
-  // or pos + 3.
-  if (pos + 1 == length) return length;
-  if (IsWtf8CodepointStart(view, pos + 1)) return pos + 1;
-
-  if (pos + 2 == length) return length;
-  if (IsWtf8CodepointStart(view, pos + 2)) return pos + 2;
-
-  return pos + 3;
-}
-macro AlignWtf8PositionBackward(view: ByteArray, pos: uint32): uint32 {
-  // Return the highest offset that starts a codepoint which is not
-  // greater than pos.  Preconditions: pos in [0, view.length), view
-  // contains well-formed WTF-8.
-  if (IsWtf8CodepointStart(view, pos)) return pos;
-  if (IsWtf8CodepointStart(view, pos - 1)) return pos - 1;
-  if (IsWtf8CodepointStart(view, pos - 2)) return pos - 2;
-  return pos - 3;
-}
-builtin WasmStringViewWtf8Advance(view: ByteArray, pos: uint32, bytes: uint32):
-    uint32 {
-  const clampedPos = AlignWtf8PositionForward(view, pos);
-  if (bytes == 0) return clampedPos;
-  const length = Unsigned(SmiToInt32(view.length));
-  if (bytes >= length - clampedPos) return length;
-  return AlignWtf8PositionBackward(view, clampedPos + bytes);
-}
-struct NewPositionAndBytesWritten {
-  newPosition: uint32;
-  bytesWritten: uint32;
-}
-builtin WasmStringViewWtf8Encode(
-    addr: uintptr, pos: uint32, bytes: uint32, view: ByteArray, memory: Smi,
-    utf8Variant: Smi): NewPositionAndBytesWritten {
-  const start = WasmStringViewWtf8Advance(view, pos, 0);
-  const end = WasmStringViewWtf8Advance(view, start, bytes);
-  const trustedData = LoadInstanceDataFromFrame();
-  const context = LoadContextFromInstanceData(trustedData);
-
-  // Always call out to run-time, to catch invalid addr.
-  runtime::WasmStringViewWtf8Encode(
-      context, trustedData, utf8Variant, view, UintPtrToNumberRounding(addr),
-      WasmUint32ToNumber(start), WasmUint32ToNumber(end), memory);
-
-  return NewPositionAndBytesWritten{
-    newPosition: end,
-    bytesWritten: end - start
-  };
-}
-builtin WasmStringViewWtf8Slice(view: ByteArray, start: uint32, end: uint32):
-    String {
-  const start = WasmStringViewWtf8Advance(view, start, 0);
-  const end = WasmStringViewWtf8Advance(view, end, 0);
-
-  if (end <= start) return kEmptyString;
-
-  tail runtime::WasmStringViewWtf8Slice(
-      LoadContextFromFrame(), view, WasmUint32ToNumber(start),
-      WasmUint32ToNumber(end));
-}
 transitioning builtin WasmStringViewWtf16GetCodeUnit(
     string: String, offset: uint32): uint32 {
   try {
@@ -1324,20 +1066,6 @@ transitioning builtin WasmStringViewWtf16GetCodeUnit(
     const error = MessageTemplate::kWasmTrapStringOffsetOutOfBounds;
     runtime::ThrowWasmError(LoadContextFromFrame(), SmiConstant(error));
   }
-}
-builtin WasmStringViewWtf16Encode(
-    offset: uintptr, start: uint32, length: uint32, string: String,
-    memory: Smi): uint32 {
-  const trustedData = LoadInstanceDataFromFrame();
-  const clampedStart =
-      start < Unsigned(string.length) ? start : Unsigned(string.length);
-  const maxLength = Unsigned(string.length) - clampedStart;
-  const clampedLength = length < maxLength ? length : maxLength;
-  runtime::WasmStringEncodeWtf16(
-      LoadContextFromInstanceData(trustedData), trustedData, memory, string,
-      UintPtrToNumberRounding(offset), SmiFromUint32(clampedStart),
-      SmiFromUint32(clampedLength));
-  return clampedLength;
 }
 transitioning builtin WasmStringViewWtf16Slice(
     string: String, start: uint32, end: uint32): String {
@@ -1388,9 +1116,6 @@ transitioning builtin WasmStringViewWtf16Slice(
   return string::SubString(
       string, Convert<uintptr>(start), Convert<uintptr>(clampedEnd));
 }
-builtin WasmStringAsIter(string: String): WasmStringViewIter {
-  return new WasmStringViewIter{string: string, offset: 0, optional_padding: 0};
-}
 macro IsLeadSurrogate(code: char16): bool {
   return (code & 0xfc00) == 0xd800;
 }
@@ -1425,90 +1150,6 @@ builtin WasmStringCodePointAt(string: String, offset: uint32): uint32 {
   }
 }
 
-builtin WasmStringViewIterNext(view: WasmStringViewIter): int32 {
-  const string = view.string;
-  const offset = view.offset;
-  if (offset >= Unsigned(string.length)) return -1;
-  const code: char16 = StringCharCodeAt(string, Convert<uintptr>(offset));
-  try {
-    if (IsLeadSurrogate(code) && offset + 1 < Unsigned(string.length)) {
-      goto CheckForSurrogatePair;
-    }
-  } label CheckForSurrogatePair deferred {
-    const code2: char16 =
-        StringCharCodeAt(string, Convert<uintptr>(offset + 1));
-    if (IsTrailSurrogate(code2)) {
-      view.offset = offset + 2;
-      return CombineSurrogatePair(code, code2);
-    }
-  }
-  view.offset = offset + 1;
-  return Signed(Convert<uint32>(code));
-}
-builtin WasmStringViewIterAdvance(
-    view: WasmStringViewIter, codepoints: uint32): uint32 {
-  const string = view.string;
-  let offset = view.offset;
-  let advanced: uint32 = 0;
-  while (advanced < codepoints) {
-    if (offset == Unsigned(string.length)) break;
-    advanced = advanced + 1;
-    if (offset + 1 < Unsigned(string.length) &&
-        IsLeadSurrogate(StringCharCodeAt(string, Convert<uintptr>(offset))) &&
-        IsTrailSurrogate(
-            StringCharCodeAt(string, Convert<uintptr>(offset + 1)))) {
-      offset = offset + 2;
-    } else {
-      offset = offset + 1;
-    }
-  }
-  view.offset = offset;
-  return advanced;
-}
-builtin WasmStringViewIterRewind(view: WasmStringViewIter, codepoints: uint32):
-    uint32 {
-  const string = view.string;
-  let offset = view.offset;
-  let rewound: uint32 = 0;
-  if (string.length == 0) return 0;
-  while (rewound < codepoints) {
-    if (offset == 0) break;
-    rewound = rewound + 1;
-    if (offset >= 2 &&
-        IsTrailSurrogate(
-            StringCharCodeAt(string, Convert<uintptr>(offset - 1))) &&
-        IsLeadSurrogate(
-            StringCharCodeAt(string, Convert<uintptr>(offset - 2)))) {
-      offset = offset - 2;
-    } else {
-      offset = offset - 1;
-    }
-  }
-  view.offset = offset;
-  return rewound;
-}
-builtin WasmStringViewIterSlice(view: WasmStringViewIter, codepoints: uint32):
-    String {
-  const string = view.string;
-  const start = view.offset;
-  let end = view.offset;
-  let advanced: uint32 = 0;
-  while (advanced < codepoints) {
-    if (end == Unsigned(string.length)) break;
-    advanced = advanced + 1;
-    if (end + 1 < Unsigned(string.length) &&
-        IsLeadSurrogate(StringCharCodeAt(string, Convert<uintptr>(end))) &&
-        IsTrailSurrogate(StringCharCodeAt(string, Convert<uintptr>(end + 1)))) {
-      end = end + 2;
-    } else {
-      end = end + 1;
-    }
-  }
-  return (start == end) ?
-      kEmptyString :
-      string::SubString(string, Convert<uintptr>(start), Convert<uintptr>(end));
-}
-
 builtin WasmIntToString(x: int32, radix: int32): String {
   if (radix == 10) {
     const smi = SmiFromInt32(x);
@@ -1530,24 +1171,9 @@ builtin WasmIntToString(x: int32, radix: int32): String {
   return number::IntToString(x, Unsigned(radix));
 }
 
-builtin WasmStringToDouble(s: String): float64 {
-  const hash: NameHash = s.raw_hash_field;
-  if (IsIntegerIndex(hash) &&
-      hash.array_index_length < kMaxCachedArrayIndexLength) {
-    const arrayIndex: uint32 = DecodeArrayIndexFromHashField(hash);
-    return Convert<float64>(Signed(arrayIndex));
-  }
-  return StringToFloat64(Flatten(s));
-}
-
 builtin WasmStringFromCodePoint(codePoint: uint32): String {
   tail runtime::WasmStringFromCodePoint(
       LoadContextFromFrame(), WasmUint32ToNumber(codePoint));
-}
-
-builtin WasmStringHash(string: String): int32 {
-  const result = runtime::WasmStringHash(kNoContext, string);
-  return SmiToInt32(result);
 }
 
 builtin WasmAnyConvertExtern(externObject: JSAny): JSAny {

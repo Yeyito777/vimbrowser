@@ -311,16 +311,8 @@ bool ResolveBoundJSFastApiFunction(const wasm::CanonicalSig* expected_sig,
          api_function_index == 0;
 }
 
-bool IsStringRef(wasm::CanonicalValueType type) {
-  return type.is_abstract_ref() && type.generic_kind() == GenericKind::kString;
-}
-
 bool IsExternRef(wasm::CanonicalValueType type) {
   return type.is_abstract_ref() && type.generic_kind() == GenericKind::kExtern;
-}
-
-bool IsStringOrExternRef(wasm::CanonicalValueType type) {
-  return IsStringRef(type) || IsExternRef(type);
 }
 
 bool IsDataViewGetterSig(const wasm::CanonicalSig* sig,
@@ -376,17 +368,6 @@ WellKnownImport CheckForWellKnownImport(
     // recognize receiver-requiring methods even when they're (erroneously)
     // being imported such that they don't get a receiver.
     switch (sfi->builtin_id()) {
-        // =================================================================
-        // String-related imports that aren't part of the JS String Builtins
-        // proposal.
-      case Builtin::kNumberParseFloat:
-        if (sig->parameter_count() == 1 && sig->return_count() == 1 &&
-            IsStringRef(sig->GetParam(0)) &&
-            sig->GetReturn(0) == wasm::kWasmF64) {
-          return WellKnownImport::kParseFloat;
-        }
-        break;
-
         // =================================================================
         // Math functions.
 #define COMPARE_MATH_BUILTIN_F64(name)                                       \
@@ -489,21 +470,8 @@ WellKnownImport CheckForWellKnownImport(
   if (!sfi->HasBuiltinId()) return kGeneric;
   switch (sfi->builtin_id()) {
 #if V8_INTL_SUPPORT
-    case Builtin::kStringPrototypeToLocaleLowerCase:
-      if (sig->parameter_count() == 2 && sig->return_count() == 1 &&
-          IsStringRef(sig->GetParam(0)) && IsStringRef(sig->GetParam(1)) &&
-          IsStringRef(sig->GetReturn(0))) {
-        DCHECK_GE(func_index, 0);
-        trusted_instance_data->well_known_imports()->set(func_index,
-                                                         bound_this);
-        return WellKnownImport::kStringToLocaleLowerCaseStringref;
-      }
-      break;
     case Builtin::kStringPrototypeToLowerCaseIntl:
       if (sig->parameter_count() == 1 && sig->return_count() == 1 &&
-          IsStringRef(sig->GetParam(0)) && IsStringRef(sig->GetReturn(0))) {
-        return WellKnownImport::kStringToLowerCaseStringref;
-      } else if (sig->parameter_count() == 1 && sig->return_count() == 1 &&
                  sig->GetParam(0) == wasm::kWasmExternRef &&
                  sig->GetReturn(0) == wasm::kWasmExternRef) {
         return WellKnownImport::kStringToLowerCaseImported;
@@ -634,23 +602,18 @@ WellKnownImport CheckForWellKnownImport(
       if (sig->parameter_count() == 2 && sig->return_count() == 1 &&
           sig->GetParam(0) == wasm::kWasmI32 &&
           sig->GetParam(1) == wasm::kWasmI32 &&
-          IsStringOrExternRef(sig->GetReturn(0))) {
+          IsExternRef(sig->GetReturn(0))) {
         return WellKnownImport::kIntToString;
       }
       if (sig->parameter_count() == 1 && sig->return_count() == 1 &&
           sig->GetParam(0) == wasm::kWasmF64 &&
-          IsStringOrExternRef(sig->GetReturn(0))) {
+          IsExternRef(sig->GetReturn(0))) {
         return WellKnownImport::kDoubleToString;
       }
       break;
     case Builtin::kStringPrototypeIndexOf:
-      // (string, string, i32) -> (i32).
+      // (externref, externref, i32) -> (i32).
       if (sig->parameter_count() == 3 && sig->return_count() == 1 &&
-          IsStringRef(sig->GetParam(0)) && IsStringRef(sig->GetParam(1)) &&
-          sig->GetParam(2) == wasm::kWasmI32 &&
-          sig->GetReturn(0) == wasm::kWasmI32) {
-        return WellKnownImport::kStringIndexOf;
-      } else if (sig->parameter_count() == 3 && sig->return_count() == 1 &&
                  sig->GetParam(0) == wasm::kWasmExternRef &&
                  sig->GetParam(1) == wasm::kWasmExternRef &&
                  sig->GetParam(2) == wasm::kWasmI32 &&
@@ -1620,14 +1583,10 @@ std::tuple<const char*, Builtin, int> NameBuiltinLength(WellKnownImport wki) {
     CASE(StringEquals, "equals", 2);
     CASE(StringFromCharCode, "fromCharCode", 1);
     CASE(StringFromCodePoint, "fromCodePoint", 1);
-    CASE(StringFromUtf8Array, "decodeStringFromUTF8Array", 3);
     CASE(StringFromWtf16Array, "fromCharCodeArray", 3);
-    CASE(StringIntoUtf8Array, "encodeStringIntoUTF8Array", 3);
     CASE(StringLength, "length", 1);
-    CASE(StringMeasureUtf8, "measureStringAsUTF8", 1);
     CASE(StringSubstring, "substring", 3);
     CASE(StringTest, "test", 1);
-    CASE(StringToUtf8Array, "encodeStringToUTF8Array", 1);
     CASE(StringToWtf16Array, "intoCharCodeArray", 3);
     default:
       UNREACHABLE();  // Only call this for compile-time imports.
