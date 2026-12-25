@@ -93,16 +93,6 @@ typedef EGLBoolean(GL_BINDING_CALL* eglDestroySyncKHRProc)(EGLDisplay dpy,
 typedef EGLint(GL_BINDING_CALL* eglDupNativeFenceFDANDROIDProc)(
     EGLDisplay dpy,
     EGLSyncKHR sync);
-typedef EGLBoolean(GL_BINDING_CALL* eglGetCompositorTimingANDROIDProc)(
-    EGLDisplay dpy,
-    EGLSurface surface,
-    EGLint numTimestamps,
-    EGLint* names,
-    EGLnsecsANDROID* values);
-typedef EGLBoolean(GL_BINDING_CALL* eglGetCompositorTimingSupportedANDROIDProc)(
-    EGLDisplay dpy,
-    EGLSurface surface,
-    EGLint timestamp);
 typedef EGLBoolean(GL_BINDING_CALL* eglGetConfigAttribProc)(EGLDisplay dpy,
                                                             EGLConfig config,
                                                             EGLint attribute,
@@ -113,26 +103,6 @@ typedef EGLSurface(GL_BINDING_CALL* eglGetCurrentSurfaceProc)(EGLint readdraw);
 typedef EGLDisplay(GL_BINDING_CALL* eglGetDisplayProc)(
     EGLNativeDisplayType display_id);
 typedef EGLint(GL_BINDING_CALL* eglGetErrorProc)(void);
-typedef EGLBoolean(GL_BINDING_CALL* eglGetFrameTimestampsANDROIDProc)(
-    EGLDisplay dpy,
-    EGLSurface surface,
-    EGLuint64KHR frameId,
-    EGLint numTimestamps,
-    EGLint* timestamps,
-    EGLnsecsANDROID* values);
-typedef EGLBoolean(GL_BINDING_CALL* eglGetFrameTimestampSupportedANDROIDProc)(
-    EGLDisplay dpy,
-    EGLSurface surface,
-    EGLint timestamp);
-typedef EGLBoolean(GL_BINDING_CALL* eglGetMscRateANGLEProc)(
-    EGLDisplay dpy,
-    EGLSurface surface,
-    EGLint* numerator,
-    EGLint* denominator);
-typedef EGLBoolean(GL_BINDING_CALL* eglGetNextFrameIdANDROIDProc)(
-    EGLDisplay dpy,
-    EGLSurface surface,
-    EGLuint64KHR* frameId);
 typedef EGLDisplay(GL_BINDING_CALL* eglGetPlatformDisplayProc)(
     EGLenum platform,
     void* native_display,
@@ -143,13 +113,6 @@ typedef EGLBoolean(GL_BINDING_CALL* eglGetSyncAttribKHRProc)(EGLDisplay dpy,
                                                              EGLSyncKHR sync,
                                                              EGLint attribute,
                                                              EGLint* value);
-typedef EGLBoolean(GL_BINDING_CALL* eglGetSyncValuesCHROMIUMProc)(
-    EGLDisplay dpy,
-    EGLSurface surface,
-    EGLuint64CHROMIUM* ust,
-    EGLuint64CHROMIUM* msc,
-    EGLuint64CHROMIUM* sbc);
-typedef void(GL_BINDING_CALL* eglHandleGPUSwitchANGLEProc)(EGLDisplay dpy);
 typedef EGLBoolean(GL_BINDING_CALL* eglInitializeProc)(EGLDisplay dpy,
                                                        EGLint* major,
                                                        EGLint* minor);
@@ -192,16 +155,6 @@ typedef EGLBoolean(GL_BINDING_CALL* eglQuerySurfaceProc)(EGLDisplay dpy,
                                                          EGLSurface surface,
                                                          EGLint attribute,
                                                          EGLint* value);
-typedef EGLBoolean(GL_BINDING_CALL* eglQuerySurfacePointerANGLEProc)(
-    EGLDisplay dpy,
-    EGLSurface surface,
-    EGLint attribute,
-    void** value);
-typedef void(GL_BINDING_CALL* eglReacquireHighPowerGPUANGLEProc)(
-    EGLDisplay dpy,
-    EGLContext ctx);
-typedef void(GL_BINDING_CALL* eglReleaseHighPowerGPUANGLEProc)(EGLDisplay dpy,
-                                                               EGLContext ctx);
 typedef EGLBoolean(GL_BINDING_CALL* eglReleaseTexImageProc)(EGLDisplay dpy,
                                                             EGLSurface surface,
                                                             EGLint buffer);
@@ -238,7 +191,6 @@ typedef void(GL_BINDING_CALL* eglWaitUntilWorkScheduledANGLEProc)(
     EGLDisplay dpy);
 
 struct GL_EXPORT ClientExtensionsEGL {
-  bool b_EGL_ANGLE_display_power_preference;
   bool b_EGL_ANGLE_feature_control;
   bool b_EGL_ANGLE_no_error;
   bool b_EGL_ANGLE_platform_angle;
@@ -269,14 +221,12 @@ struct GL_EXPORT DisplayExtensionsEGL {
   bool b_EGL_ANDROID_blob_cache;
   bool b_EGL_ANDROID_create_native_client_buffer;
   bool b_EGL_ANDROID_front_buffer_auto_refresh;
-  bool b_EGL_ANDROID_get_frame_timestamps;
   bool b_EGL_ANDROID_native_fence_sync;
   bool b_EGL_ANGLE_context_virtualization;
   bool b_EGL_ANGLE_create_context_backwards_compatible;
   bool b_EGL_ANGLE_create_context_client_arrays;
   bool b_EGL_ANGLE_create_context_passthrough_shaders;
   bool b_EGL_ANGLE_create_context_webgl_compatibility;
-  bool b_EGL_ANGLE_d3d_share_handle_client_buffer;
   bool b_EGL_ANGLE_device_vulkan;
   bool b_EGL_ANGLE_display_semaphore_share_group;
   bool b_EGL_ANGLE_display_texture_share_group;
@@ -285,18 +235,12 @@ struct GL_EXPORT DisplayExtensionsEGL {
   bool b_EGL_ANGLE_keyed_mutex;
   bool b_EGL_ANGLE_metal_shared_event_sync;
   bool b_EGL_ANGLE_no_error;
-  bool b_EGL_ANGLE_power_preference;
-  bool b_EGL_ANGLE_query_surface_pointer;
   bool b_EGL_ANGLE_robust_resource_initialization;
-  bool b_EGL_ANGLE_surface_d3d_texture_2d_share_handle;
   bool b_EGL_ANGLE_surface_orientation;
-  bool b_EGL_ANGLE_sync_control_rate;
   bool b_EGL_ANGLE_vulkan_image;
   bool b_EGL_ANGLE_wait_until_work_scheduled;
-  bool b_EGL_ANGLE_window_fixed_size;
   bool b_EGL_ARM_implicit_external_sync;
   bool b_EGL_CHROMIUM_create_context_bind_generates_resource;
-  bool b_EGL_CHROMIUM_sync_control;
   bool b_EGL_EXT_create_context_robustness;
   bool b_EGL_EXT_gl_colorspace_display_p3;
   bool b_EGL_EXT_gl_colorspace_display_p3_passthrough;
@@ -347,25 +291,15 @@ struct ProcsEGL {
   eglDestroySyncProc eglDestroySyncFn;
   eglDestroySyncKHRProc eglDestroySyncKHRFn;
   eglDupNativeFenceFDANDROIDProc eglDupNativeFenceFDANDROIDFn;
-  eglGetCompositorTimingANDROIDProc eglGetCompositorTimingANDROIDFn;
-  eglGetCompositorTimingSupportedANDROIDProc
-      eglGetCompositorTimingSupportedANDROIDFn;
   eglGetConfigAttribProc eglGetConfigAttribFn;
   eglGetCurrentContextProc eglGetCurrentContextFn;
   eglGetCurrentDisplayProc eglGetCurrentDisplayFn;
   eglGetCurrentSurfaceProc eglGetCurrentSurfaceFn;
   eglGetDisplayProc eglGetDisplayFn;
   eglGetErrorProc eglGetErrorFn;
-  eglGetFrameTimestampsANDROIDProc eglGetFrameTimestampsANDROIDFn;
-  eglGetFrameTimestampSupportedANDROIDProc
-      eglGetFrameTimestampSupportedANDROIDFn;
-  eglGetMscRateANGLEProc eglGetMscRateANGLEFn;
-  eglGetNextFrameIdANDROIDProc eglGetNextFrameIdANDROIDFn;
   eglGetPlatformDisplayProc eglGetPlatformDisplayFn;
   eglGetProcAddressProc eglGetProcAddressFn;
   eglGetSyncAttribKHRProc eglGetSyncAttribKHRFn;
-  eglGetSyncValuesCHROMIUMProc eglGetSyncValuesCHROMIUMFn;
-  eglHandleGPUSwitchANGLEProc eglHandleGPUSwitchANGLEFn;
   eglInitializeProc eglInitializeFn;
   eglLockVulkanQueueANGLEProc eglLockVulkanQueueANGLEFn;
   eglMakeCurrentProc eglMakeCurrentFn;
@@ -378,9 +312,6 @@ struct ProcsEGL {
   eglQueryStringProc eglQueryStringFn;
   eglQueryStringiANGLEProc eglQueryStringiANGLEFn;
   eglQuerySurfaceProc eglQuerySurfaceFn;
-  eglQuerySurfacePointerANGLEProc eglQuerySurfacePointerANGLEFn;
-  eglReacquireHighPowerGPUANGLEProc eglReacquireHighPowerGPUANGLEFn;
-  eglReleaseHighPowerGPUANGLEProc eglReleaseHighPowerGPUANGLEFn;
   eglReleaseTexImageProc eglReleaseTexImageFn;
   eglSetBlobCacheFuncsANDROIDProc eglSetBlobCacheFuncsANDROIDFn;
   eglSetValidationEnabledANGLEProc eglSetValidationEnabledANGLEFn;
@@ -462,16 +393,6 @@ class GL_EXPORT EGLApi {
   virtual EGLBoolean eglDestroySyncKHRFn(EGLDisplay dpy, EGLSyncKHR sync) = 0;
   virtual EGLint eglDupNativeFenceFDANDROIDFn(EGLDisplay dpy,
                                               EGLSyncKHR sync) = 0;
-  virtual EGLBoolean eglGetCompositorTimingANDROIDFn(
-      EGLDisplay dpy,
-      EGLSurface surface,
-      EGLint numTimestamps,
-      EGLint* names,
-      EGLnsecsANDROID* values) = 0;
-  virtual EGLBoolean eglGetCompositorTimingSupportedANDROIDFn(
-      EGLDisplay dpy,
-      EGLSurface surface,
-      EGLint timestamp) = 0;
   virtual EGLBoolean eglGetConfigAttribFn(EGLDisplay dpy,
                                           EGLConfig config,
                                           EGLint attribute,
@@ -481,24 +402,6 @@ class GL_EXPORT EGLApi {
   virtual EGLSurface eglGetCurrentSurfaceFn(EGLint readdraw) = 0;
   virtual EGLDisplay eglGetDisplayFn(EGLNativeDisplayType display_id) = 0;
   virtual EGLint eglGetErrorFn(void) = 0;
-  virtual EGLBoolean eglGetFrameTimestampsANDROIDFn(
-      EGLDisplay dpy,
-      EGLSurface surface,
-      EGLuint64KHR frameId,
-      EGLint numTimestamps,
-      EGLint* timestamps,
-      EGLnsecsANDROID* values) = 0;
-  virtual EGLBoolean eglGetFrameTimestampSupportedANDROIDFn(
-      EGLDisplay dpy,
-      EGLSurface surface,
-      EGLint timestamp) = 0;
-  virtual EGLBoolean eglGetMscRateANGLEFn(EGLDisplay dpy,
-                                          EGLSurface surface,
-                                          EGLint* numerator,
-                                          EGLint* denominator) = 0;
-  virtual EGLBoolean eglGetNextFrameIdANDROIDFn(EGLDisplay dpy,
-                                                EGLSurface surface,
-                                                EGLuint64KHR* frameId) = 0;
   virtual EGLDisplay eglGetPlatformDisplayFn(EGLenum platform,
                                              void* native_display,
                                              const EGLAttrib* attrib_list) = 0;
@@ -508,12 +411,6 @@ class GL_EXPORT EGLApi {
                                            EGLSyncKHR sync,
                                            EGLint attribute,
                                            EGLint* value) = 0;
-  virtual EGLBoolean eglGetSyncValuesCHROMIUMFn(EGLDisplay dpy,
-                                                EGLSurface surface,
-                                                EGLuint64CHROMIUM* ust,
-                                                EGLuint64CHROMIUM* msc,
-                                                EGLuint64CHROMIUM* sbc) = 0;
-  virtual void eglHandleGPUSwitchANGLEFn(EGLDisplay dpy) = 0;
   virtual EGLBoolean eglInitializeFn(EGLDisplay dpy,
                                      EGLint* major,
                                      EGLint* minor) = 0;
@@ -550,14 +447,6 @@ class GL_EXPORT EGLApi {
                                        EGLSurface surface,
                                        EGLint attribute,
                                        EGLint* value) = 0;
-  virtual EGLBoolean eglQuerySurfacePointerANGLEFn(EGLDisplay dpy,
-                                                   EGLSurface surface,
-                                                   EGLint attribute,
-                                                   void** value) = 0;
-  virtual void eglReacquireHighPowerGPUANGLEFn(EGLDisplay dpy,
-                                               EGLContext ctx) = 0;
-  virtual void eglReleaseHighPowerGPUANGLEFn(EGLDisplay dpy,
-                                             EGLContext ctx) = 0;
   virtual EGLBoolean eglReleaseTexImageFn(EGLDisplay dpy,
                                           EGLSurface surface,
                                           EGLint buffer) = 0;
@@ -616,31 +505,16 @@ class GL_EXPORT EGLApi {
 #define eglDestroySyncKHR ::gl::g_current_egl_context->eglDestroySyncKHRFn
 #define eglDupNativeFenceFDANDROID \
   ::gl::g_current_egl_context->eglDupNativeFenceFDANDROIDFn
-#define eglGetCompositorTimingANDROID \
-  ::gl::g_current_egl_context->eglGetCompositorTimingANDROIDFn
-#define eglGetCompositorTimingSupportedANDROID \
-  ::gl::g_current_egl_context->eglGetCompositorTimingSupportedANDROIDFn
 #define eglGetConfigAttrib ::gl::g_current_egl_context->eglGetConfigAttribFn
 #define eglGetCurrentContext ::gl::g_current_egl_context->eglGetCurrentContextFn
 #define eglGetCurrentDisplay ::gl::g_current_egl_context->eglGetCurrentDisplayFn
 #define eglGetCurrentSurface ::gl::g_current_egl_context->eglGetCurrentSurfaceFn
 #define eglGetDisplay ::gl::g_current_egl_context->eglGetDisplayFn
 #define eglGetError ::gl::g_current_egl_context->eglGetErrorFn
-#define eglGetFrameTimestampsANDROID \
-  ::gl::g_current_egl_context->eglGetFrameTimestampsANDROIDFn
-#define eglGetFrameTimestampSupportedANDROID \
-  ::gl::g_current_egl_context->eglGetFrameTimestampSupportedANDROIDFn
-#define eglGetMscRateANGLE ::gl::g_current_egl_context->eglGetMscRateANGLEFn
-#define eglGetNextFrameIdANDROID \
-  ::gl::g_current_egl_context->eglGetNextFrameIdANDROIDFn
 #define eglGetPlatformDisplay \
   ::gl::g_current_egl_context->eglGetPlatformDisplayFn
 #define eglGetProcAddress ::gl::g_current_egl_context->eglGetProcAddressFn
 #define eglGetSyncAttribKHR ::gl::g_current_egl_context->eglGetSyncAttribKHRFn
-#define eglGetSyncValuesCHROMIUM \
-  ::gl::g_current_egl_context->eglGetSyncValuesCHROMIUMFn
-#define eglHandleGPUSwitchANGLE \
-  ::gl::g_current_egl_context->eglHandleGPUSwitchANGLEFn
 #define eglInitialize ::gl::g_current_egl_context->eglInitializeFn
 #define eglLockVulkanQueueANGLE \
   ::gl::g_current_egl_context->eglLockVulkanQueueANGLEFn
@@ -658,12 +532,6 @@ class GL_EXPORT EGLApi {
 #define eglQueryString ::gl::g_current_egl_context->eglQueryStringFn
 #define eglQueryStringiANGLE ::gl::g_current_egl_context->eglQueryStringiANGLEFn
 #define eglQuerySurface ::gl::g_current_egl_context->eglQuerySurfaceFn
-#define eglQuerySurfacePointerANGLE \
-  ::gl::g_current_egl_context->eglQuerySurfacePointerANGLEFn
-#define eglReacquireHighPowerGPUANGLE \
-  ::gl::g_current_egl_context->eglReacquireHighPowerGPUANGLEFn
-#define eglReleaseHighPowerGPUANGLE \
-  ::gl::g_current_egl_context->eglReleaseHighPowerGPUANGLEFn
 #define eglReleaseTexImage ::gl::g_current_egl_context->eglReleaseTexImageFn
 #define eglSetBlobCacheFuncsANDROID \
   ::gl::g_current_egl_context->eglSetBlobCacheFuncsANDROIDFn

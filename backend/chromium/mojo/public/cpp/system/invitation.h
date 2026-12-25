@@ -186,12 +186,6 @@ class MOJO_CPP_SYSTEM_EXPORT IncomingInvitation {
       PlatformChannelEndpoint channel_endpoint,
       MojoAcceptInvitationFlags flags = MOJO_ACCEPT_INVITATION_FLAG_NONE);
 
-  // Like above, but does not perform any blocking I/O. Not all platforms and
-  // sandbox configurations are compatible with this API. In such cases, the
-  // synchronous |Accept()| above should be used.
-  static IncomingInvitation AcceptAsync(
-      PlatformChannelEndpoint channel_endpoint);
-
   // Accepts an incoming isolated invitation from |channel_endpoint|. See
   // notes on |OutgoingInvitation::SendIsolated()|.
   static ScopedMessagePipeHandle AcceptIsolated(

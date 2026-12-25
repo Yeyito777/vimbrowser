@@ -34,14 +34,6 @@ BASE_EXPORT void BreakDebugger();
 // signal handlers.
 BASE_EXPORT void BreakDebuggerAsyncSafe();
 
-// Used in test code, this controls whether showing dialogs and breaking into
-// the debugger is suppressed for debug errors, even in debug mode (normally
-// release mode doesn't do this stuff --  this is controlled separately).
-// Normally UI is not suppressed.  This is normally used when running automated
-// tests where we want a crash rather than a dialog or a debugger.
-BASE_EXPORT void SetSuppressDebugUI(bool suppress);
-BASE_EXPORT bool IsDebugUISuppressed();
-
 // If a debugger is present, verifies that it is properly set up, and DCHECK()s
 // if misconfigured.  Currently only verifies that //tools/gdb/gdbinit has been
 // sourced when using gdb on Linux and //tools/lldb/lldbinit.py has been sourced

@@ -53,9 +53,6 @@ NOT_TAIL_CALLED BASE_EXPORT bool DumpWithoutCrashing(
 // previously set function.
 BASE_EXPORT void SetDumpWithoutCrashingFunction(void (*function)());
 
-// Reset DumpWithoutCrashing throttling for testing.
-BASE_EXPORT void ResetDumpWithoutCrashingThrottlingForTesting();
-
 }  // namespace debug
 }  // namespace base
 

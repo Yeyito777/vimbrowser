@@ -247,12 +247,6 @@ void CollectAncestorRoles(
 
 }  // namespace
 
-namespace ui {
-const ui::CocoaActionList& GetCocoaActionListForTesting() {
-  return GetCocoaActionList();
-}
-}  // namespace ui
-
 @interface AXPlatformNodeCocoa (Private)
 // Helper function for string attributes that don't require extra processing.
 - (NSString*)getStringAttribute:(ax::mojom::StringAttribute)attribute;

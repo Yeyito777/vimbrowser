@@ -81,9 +81,6 @@ class BASE_EXPORT ThreadGroupImpl : public ThreadGroup {
   void JoinForTesting() override;
   void DidUpdateCanRunPolicy() override;
   void OnShutdownStarted() override;
-  // Returns the number of workers that are idle (i.e. not running tasks).
-  size_t NumberOfIdleWorkersLockRequiredForTesting() const
-      EXCLUSIVE_LOCKS_REQUIRED(lock_) override;
 
  private:
   class ScopedCommandsExecutor;

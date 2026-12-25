@@ -473,10 +473,7 @@ bool IsJSObjectThatCanBeTrackedAsPrototype(Tagged<Object> obj) {
 }
 
 bool IsJSObjectThatCanBeTrackedAsPrototype(Tagged<HeapObject> obj) {
-  // Do not optimize objects in the shared heap because it is not
-  // threadsafe. Objects in the shared heap have fixed layouts and their maps
-  // never change.
-  return IsJSObject(obj) && !HeapLayout::InWritableSharedSpace(*obj);
+  return IsJSObject(obj);
 }
 
 bool IsAnyObjectThatCanBeTrackedAsPrototype(Tagged<Object> obj) {
@@ -485,11 +482,7 @@ bool IsAnyObjectThatCanBeTrackedAsPrototype(Tagged<Object> obj) {
 }
 
 bool IsAnyObjectThatCanBeTrackedAsPrototype(Tagged<HeapObject> obj) {
-  // Do not optimize objects in the shared heap because it is not
-  // threadsafe. Objects in the shared heap have fixed layouts and their maps
-  // never change.
-  return (IsJSObject(obj) || IsWasmObject(obj)) &&
-         !HeapLayout::InWritableSharedSpace(*obj);
+  return (IsJSObject(obj) || IsWasmObject(obj));
 }
 
 DEF_HEAP_OBJECT_PREDICATE(HeapObject, IsUniqueName) {
@@ -1190,7 +1183,7 @@ void HeapObject::InitSelfIndirectPointerField(
     TrustedPointerPublishingScope* opt_publishing_scope) {
   DCHECK(IsExposedTrustedObject(*this));
   InstanceType instance_type = map()->instance_type();
-  bool shared = HeapLayout::InAnySharedSpace(*this);
+  bool shared = HeapLayout::InReadOnlySpace(*this);
   IndirectPointerTag tag =
       IndirectPointerTagFromInstanceType(instance_type, shared);
   i::InitSelfIndirectPointerField(field_address(offset), isolate, *this, tag,
@@ -1209,7 +1202,7 @@ void HeapObjectLayout::InitSelfIndirectPointerField(
     TrustedPointerPublishingScope* opt_publishing_scope) {
   DCHECK(IsExposedTrustedObject(this));
   InstanceType instance_type = map()->instance_type();
-  bool shared = HeapLayout::InAnySharedSpace(this);
+  bool shared = HeapLayout::InReadOnlySpace(this);
   IndirectPointerTag tag =
       IndirectPointerTagFromInstanceType(instance_type, shared);
   i::InitSelfIndirectPointerField(reinterpret_cast<Address>(field_ptr), isolate,
@@ -1811,16 +1804,7 @@ WriteBarrierModeScope HeapObject::GetWriteBarrierMode(
 }
 
 // static
-AllocationAlignment HeapObject::RequiredAlignment(AllocationSpace space,
-                                                  Tagged<Map> map) {
-  return RequiredAlignment(
-      IsAnyWritableSharedSpace(space) ? kInSharedSpace : kNotInSharedSpace,
-      map);
-}
-
-// static
-AllocationAlignment HeapObject::RequiredAlignment(InSharedSpace in_shared_space,
-                                                  Tagged<Map> map) {
+AllocationAlignment HeapObject::RequiredAlignment(Tagged<Map> map) {
   // TODO(v8:4153): We should think about requiring double alignment
   // in general for ByteArray, since they are used as backing store for typed
   // arrays now.
@@ -1842,11 +1826,7 @@ AllocationAlignment HeapObject::RequiredAlignment(InSharedSpace in_shared_space,
 }
 
 bool HeapObject::CheckRequiredAlignment(PtrComprCageBase cage_base) const {
-  const InSharedSpace in_shared_space = HeapLayout::InWritableSharedSpace(*this)
-                                            ? kInSharedSpace
-                                            : kNotInSharedSpace;
-  AllocationAlignment alignment =
-      HeapObject::RequiredAlignment(in_shared_space, map(cage_base));
+  AllocationAlignment alignment = HeapObject::RequiredAlignment(map(cage_base));
   CHECK_EQ(0, Heap::GetFillToAlign(address(), alignment));
   return true;
 }
@@ -2013,62 +1993,6 @@ Tagged<Object> Object::GetHash(Tagged<Object> obj) {
   CHECK(IsJSReceiver(obj));
   Tagged<JSReceiver> receiver = Cast<JSReceiver>(obj);
   return receiver->GetIdentityHash();
-}
-
-bool IsShared(Tagged<Object> obj) {
-  // Smis are trivially shared.
-  if (IsSmi(obj)) return true;
-
-  Tagged<HeapObject> object = Cast<HeapObject>(obj);
-
-  // RO objects are shared when the RO space is shared.
-  if (HeapLayout::InReadOnlySpace(object)) {
-    return true;
-  }
-
-  // Check if this object is already shared.
-  InstanceType instance_type = object->map()->instance_type();
-  switch (instance_type) {
-    case SHARED_SEQ_TWO_BYTE_STRING_TYPE:
-    case SHARED_SEQ_ONE_BYTE_STRING_TYPE:
-    case SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE:
-    case SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE:
-    case SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE:
-    case SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE:
-      DCHECK(HeapLayout::InAnySharedSpace(object));
-      return true;
-#if V8_ENABLE_WEBASSEMBLY
-    case WASM_STRUCT_TYPE:
-    case WASM_ARRAY_TYPE:
-      return HeapLayout::InAnySharedSpace(object);
-#endif
-    case INTERNALIZED_TWO_BYTE_STRING_TYPE:
-    case INTERNALIZED_ONE_BYTE_STRING_TYPE:
-    case EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE:
-    case EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE:
-    case UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE:
-    case UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE:
-      if (v8_flags.shared_string_table) {
-        DCHECK(HeapLayout::InAnySharedSpace(object));
-        return true;
-      }
-      return false;
-    case HEAP_NUMBER_TYPE:
-      return HeapLayout::InWritableSharedSpace(object);
-    default:
-      return false;
-  }
-}
-
-// static
-template <typename T, template <typename> typename HandleType>
-  requires(std::is_convertible_v<HandleType<T>, DirectHandle<T>>)
-typename HandleType<Object>::MaybeType Object::Share(
-    Isolate* isolate, HandleType<T> value,
-    ShouldThrow throw_if_cannot_be_shared) {
-  // Sharing values requires the RO space be shared.
-  if (IsShared(*value)) return value;
-  return ShareSlow(isolate, Cast<HeapObject>(value), throw_if_cannot_be_shared);
 }
 
 // https://tc39.es/ecma262/#sec-canbeheldweakly

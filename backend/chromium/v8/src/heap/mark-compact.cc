@@ -86,7 +86,6 @@
 #include "src/objects/objects.h"
 #include "src/objects/slots-inl.h"
 #include "src/objects/smi.h"
-#include "src/objects/string-forwarding-table-inl.h"
 #include "src/objects/transitions-inl.h"
 #include "src/objects/visitors.h"
 #include "src/sandbox/indirect-pointer-tag.h"
@@ -121,10 +120,8 @@ class FullMarkingVerifier : public MarkingVerifierBase {
     VerifyMarking(heap_->new_lo_space());
     VerifyMarking(heap_->old_space());
     VerifyMarking(heap_->code_space());
-    if (heap_->shared_space()) VerifyMarking(heap_->shared_space());
     VerifyMarking(heap_->lo_space());
     VerifyMarking(heap_->code_lo_space());
-    if (heap_->shared_lo_space()) VerifyMarking(heap_->shared_lo_space());
     VerifyMarking(heap_->trusted_space());
     VerifyMarking(heap_->trusted_lo_space());
   }
@@ -200,20 +197,9 @@ class FullMarkingVerifier : public MarkingVerifierBase {
 
  private:
   V8_INLINE void VerifyHeapObjectImpl(Tagged<HeapObject> heap_object) {
-    if (!ShouldVerifyObject(heap_object)) return;
-
-    if (heap_->MustBeInSharedOldSpace(heap_object)) {
-      CHECK(heap_->SharedHeapContains(heap_object));
-    }
-
     CHECK(HeapLayout::InReadOnlySpace(heap_object) ||
           (TrustedHeapLayout::InBlackAllocatedPage(heap_object)) ||
           marking_state_->IsMarked(heap_object));
-  }
-
-  V8_INLINE bool ShouldVerifyObject(Tagged<HeapObject> heap_object) {
-    const bool in_shared_heap = HeapLayout::InWritableSharedSpace(heap_object);
-    return heap_->isolate()->is_shared_space_isolate() ? true : !in_shared_heap;
   }
 
   template <typename TSlot>
@@ -302,8 +288,6 @@ MarkCompactCollector::MarkCompactCollector(Heap* heap)
 #ifdef DEBUG
       state_(IDLE),
 #endif
-      uses_shared_heap_(heap_->isolate()->has_shared_space()),
-      is_shared_space_isolate_(heap_->isolate()->is_shared_space_isolate()),
       marking_state_(heap_->marking_state()),
       non_atomic_marking_state_(heap_->non_atomic_marking_state()),
       sweeper_(heap_->sweeper()) {
@@ -364,14 +348,6 @@ bool MarkCompactCollector::StartCompaction(StartCompactionMode mode) {
   }
 
   CollectEvacuationCandidates(heap_->old_space());
-
-  // Don't compact shared space when CSS is enabled, since there may be
-  // DirectHandles on stacks of client isolates.
-  if ((heap_->ConservativeStackScanningModeForMajorGC() !=
-       Heap::StackScanMode::kFull) &&
-      heap_->shared_space()) {
-    CollectEvacuationCandidates(heap_->shared_space());
-  }
 
   CollectEvacuationCandidates(heap_->trusted_space());
 
@@ -630,7 +606,6 @@ void MarkCompactCollector::ComputeEvacuationHeuristics(
 
 void MarkCompactCollector::CollectEvacuationCandidates(PagedSpace* space) {
   DCHECK(space->identity() == OLD_SPACE || space->identity() == CODE_SPACE ||
-         space->identity() == SHARED_SPACE ||
          space->identity() == TRUSTED_SPACE);
 
   int number_of_pages = space->CountTotalPages();
@@ -835,7 +810,6 @@ void MarkCompactCollector::VerifyMarking() {
     verifier.Run();
     heap_->old_space()->VerifyLiveBytes();
     heap_->code_space()->VerifyLiveBytes();
-    if (heap_->shared_space()) heap_->shared_space()->VerifyLiveBytes();
     heap_->trusted_space()->VerifyLiveBytes();
   }
 #endif  // VERIFY_HEAP
@@ -950,8 +924,6 @@ void MarkCompactCollector::SweepArrayBufferExtensions() {
 // they should keep alive its embedded pointers (which would otherwise be
 // dropped).
 // - Prefix of the string table.
-// - If V8_ENABLE_SANDBOX, client Isolates' waiter queue node
-// ExternalPointer_t in shared Isolates.
 class MarkCompactCollector::CustomRootBodyMarkingVisitor final
     : public ObjectVisitorWithCageBases {
  public:
@@ -1039,86 +1011,6 @@ class MarkCompactCollector::CustomRootBodyMarkingVisitor final
   MarkCompactCollector* const collector_;
 };
 
-class MarkCompactCollector::SharedHeapObjectVisitor final
-    : public HeapVisitor<MarkCompactCollector::SharedHeapObjectVisitor> {
- public:
-  explicit SharedHeapObjectVisitor(MarkCompactCollector* collector)
-      : HeapVisitor(collector->heap_->isolate()), collector_(collector) {}
-
-  void VisitPointer(Tagged<HeapObject> host, ObjectSlot p) final {
-    CheckForSharedObject(host, p, p.load(cage_base()));
-  }
-
-  void VisitPointer(Tagged<HeapObject> host, MaybeObjectSlot p) final {
-    Tagged<MaybeObject> object = p.load(cage_base());
-    Tagged<HeapObject> heap_object;
-    if (object.GetHeapObject(&heap_object))
-      CheckForSharedObject(host, ObjectSlot(p), heap_object);
-  }
-
-  void VisitMapPointer(Tagged<HeapObject> host) final {
-    CheckForSharedObject(host, host->map_slot(), host->map(cage_base()));
-  }
-
-  void VisitPointers(Tagged<HeapObject> host, ObjectSlot start,
-                     ObjectSlot end) final {
-    for (ObjectSlot p = start; p < end; ++p) {
-      // The map slot should be handled in VisitMapPointer.
-      DCHECK_NE(host->map_slot(), p);
-      DCHECK(!HasWeakHeapObjectTag(p.load(cage_base())));
-      CheckForSharedObject(host, p, p.load(cage_base()));
-    }
-  }
-
-  void VisitInstructionStreamPointer(Tagged<Code> host,
-                                     InstructionStreamSlot slot) override {
-    UNREACHABLE();
-  }
-
-  void VisitPointers(Tagged<HeapObject> host, MaybeObjectSlot start,
-                     MaybeObjectSlot end) final {
-    for (MaybeObjectSlot p = start; p < end; ++p) {
-      // The map slot should be handled in VisitMapPointer.
-      DCHECK_NE(host->map_slot(), ObjectSlot(p));
-      VisitPointer(host, p);
-    }
-  }
-
-  void VisitCodeTarget(Tagged<InstructionStream> host,
-                       RelocInfo* rinfo) override {
-    UNREACHABLE();
-  }
-
-  void VisitEmbeddedPointer(Tagged<InstructionStream> host,
-                            RelocInfo* rinfo) override {
-    UNREACHABLE();
-  }
-
- private:
-  V8_INLINE void CheckForSharedObject(Tagged<HeapObject> host, ObjectSlot slot,
-                                      Tagged<Object> object) {
-    DCHECK(!HeapLayout::InAnySharedSpace(host));
-    Tagged<HeapObject> heap_object;
-    if (!object.GetHeapObject(&heap_object)) return;
-    if (!HeapLayout::InWritableSharedSpace(heap_object)) return;
-    DCHECK(HeapLayout::InWritableSharedSpace(heap_object));
-    MemoryChunk* host_chunk = MemoryChunk::FromHeapObject(host);
-    MutablePage* host_page = SbxCast<MutablePage>(host_chunk->Metadata());
-    DCHECK(HeapLayout::InYoungGeneration(host));
-    // Temporarily record new-to-shared slots in the old-to-shared remembered
-    // set so we don't need to iterate the page again later for updating the
-    // references.
-    RememberedSet<OLD_TO_SHARED>::Insert<AccessMode::NON_ATOMIC>(
-        host_page, host_chunk->Offset(slot.address()));
-    if (MarkingHelper::ShouldMarkObject(collector_->heap(), heap_object)) {
-      collector_->MarkRootObject(Root::kClientHeap, heap_object,
-                                 MarkingHelper::WorklistTarget::kRegular);
-    }
-  }
-
-  MarkCompactCollector* const collector_;
-};
-
 class InternalizedStringTableCleaner final : public RootVisitor {
  public:
   explicit InternalizedStringTableCleaner(Heap* heap) : heap_(heap) {}
@@ -1154,74 +1046,6 @@ class InternalizedStringTableCleaner final : public RootVisitor {
   Heap* heap_;
   int pointers_removed_ = 0;
 };
-
-#ifdef V8_ENABLE_SANDBOX
-class MarkExternalPointerFromExternalStringTable : public RootVisitor {
- public:
-  explicit MarkExternalPointerFromExternalStringTable(
-      ExternalPointerTable* shared_table, ExternalPointerTable::Space* space)
-      : visitor(shared_table, space) {}
-
-  void VisitRootPointers(Root root, const char* description,
-                         FullObjectSlot start, FullObjectSlot end) override {
-    // Visit all HeapObject pointers in [start, end).
-    for (FullObjectSlot p = start; p < end; ++p) {
-      Tagged<Object> o = *p;
-      if (IsHeapObject(o)) {
-        Tagged<HeapObject> heap_object = Cast<HeapObject>(o);
-        if (IsExternalString(heap_object)) {
-          Tagged<ExternalString> string = Cast<ExternalString>(heap_object);
-          string->VisitExternalPointers(&visitor);
-        } else {
-          // The original external string may have been internalized.
-          DCHECK(IsThinString(o));
-        }
-      }
-    }
-  }
-
- private:
-  class MarkExternalPointerTableVisitor : public ObjectVisitor {
-   public:
-    explicit MarkExternalPointerTableVisitor(ExternalPointerTable* table,
-                                             ExternalPointerTable::Space* space)
-        : table_(table), space_(space) {}
-    void VisitExternalPointer(Tagged<HeapObject> host,
-                              ExternalPointerSlot slot) override {
-      DCHECK(!slot.tag_range().IsEmpty());
-      DCHECK(IsSharedExternalPointerType(slot.tag_range()));
-      ExternalPointerHandle handle = slot.Relaxed_LoadHandle();
-      table_->Mark(space_, handle, slot.address());
-    }
-    void VisitPointers(Tagged<HeapObject> host, ObjectSlot start,
-                       ObjectSlot end) override {
-      UNREACHABLE();
-    }
-    void VisitPointers(Tagged<HeapObject> host, MaybeObjectSlot start,
-                       MaybeObjectSlot end) override {
-      UNREACHABLE();
-    }
-    void VisitInstructionStreamPointer(Tagged<Code> host,
-                                       InstructionStreamSlot slot) override {
-      UNREACHABLE();
-    }
-    void VisitCodeTarget(Tagged<InstructionStream> host,
-                         RelocInfo* rinfo) override {
-      UNREACHABLE();
-    }
-    void VisitEmbeddedPointer(Tagged<InstructionStream> host,
-                              RelocInfo* rinfo) override {
-      UNREACHABLE();
-    }
-
-   private:
-    ExternalPointerTable* table_;
-    ExternalPointerTable::Space* space_;
-  };
-
-  MarkExternalPointerTableVisitor visitor;
-};
-#endif  // V8_ENABLE_SANDBOX
 
 // Implementation of WeakObjectRetainer for mark compact GCs. All marked objects
 // are retained.
@@ -1338,7 +1162,6 @@ class RecordMigratedSlotVisitor
     // The target is always in old space, we don't have to record the slot in
     // the old-to-new remembered set.
     DCHECK(!HeapLayout::InYoungGeneration(target));
-    DCHECK(!HeapLayout::InWritableSharedSpace(target));
     RecordRelocSlot(host, rinfo, target);
   }
 
@@ -1347,7 +1170,6 @@ class RecordMigratedSlotVisitor
     DCHECK(RelocInfo::IsEmbeddedObjectMode(rinfo->rmode()));
     Tagged<HeapObject> object = rinfo->target_object(cage_base());
     WriteBarrier::GenerationalForRelocInfo(host, rinfo, object);
-    WriteBarrier::SharedForRelocInfo(host, rinfo, object);
     RecordRelocSlot(host, rinfo, object);
   }
 
@@ -1446,30 +1268,11 @@ class RecordMigratedSlotVisitor
         // we need to check that both the value chunk and the host chunk are
         // trusted space chunks.
         DCHECK(OutsideSandbox(value_chunk->address()));
-        if (value_page->is_writable_shared()) {
-          RememberedSet<TRUSTED_TO_SHARED_TRUSTED>::Insert<
-              AccessMode::NON_ATOMIC>(host_page, host_chunk->Offset(slot));
-        } else {
-          RememberedSet<TRUSTED_TO_TRUSTED>::Insert<AccessMode::NON_ATOMIC>(
-              host_page, host_chunk->Offset(slot));
-        }
+        RememberedSet<TRUSTED_TO_TRUSTED>::Insert<AccessMode::NON_ATOMIC>(
+            host_page, host_chunk->Offset(slot));
       } else {
         RememberedSet<OLD_TO_OLD>::Insert<AccessMode::NON_ATOMIC>(
             host_page, host_chunk->Offset(slot));
-      }
-      return;
-    }
-
-    BasePage* host_page = host_chunk->Metadata(heap_->isolate());
-    const BasePage* value_page = value_chunk->Metadata(heap_->isolate());
-    if (value_page->is_writable_shared() && !host_page->is_writable_shared()) {
-      if (value_page->is_trusted() && host_page->is_trusted()) {
-        RememberedSet<TRUSTED_TO_SHARED_TRUSTED>::Insert<
-            AccessMode::NON_ATOMIC>(SbxCast<MutablePage>(host_page),
-                                    host_chunk->Offset(slot));
-      } else {
-        RememberedSet<OLD_TO_SHARED>::Insert<AccessMode::NON_ATOMIC>(
-            SbxCast<MutablePage>(host_page), host_chunk->Offset(slot));
       }
     }
   }
@@ -1631,9 +1434,7 @@ class EvacuateVisitorBase : public HeapObjectVisitor {
                       RecordMigratedSlotVisitor* record_visitor)
       : heap_(heap),
         local_allocator_(local_allocator),
-        record_visitor_(record_visitor),
-        shared_string_table_(v8_flags.shared_string_table &&
-                             heap->isolate()->has_shared_space()) {
+        record_visitor_(record_visitor) {
     migration_function_ = RawMigrateObject<MigrationMode::kFast>;
 #if DEBUG
     rng_.emplace(heap_->isolate()->fuzzer_rng()->NextInt64());
@@ -1658,27 +1459,12 @@ class EvacuateVisitorBase : public HeapObjectVisitor {
 #endif  // DEBUG
 
     Tagged<Map> map = object->map(cage_base());
-    AllocationResult allocation;
-    if (target_space == OLD_SPACE && ShouldPromoteIntoSharedHeap(map)) {
-      AllocationAlignment alignment =
-          HeapObject::RequiredAlignment(SHARED_SPACE, map);
-      allocation = local_allocator_->Allocate(SHARED_SPACE, size, alignment);
-    } else {
-      AllocationAlignment alignment =
-          HeapObject::RequiredAlignment(target_space, map);
-      allocation = local_allocator_->Allocate(target_space, size, alignment);
-    }
+    AllocationAlignment alignment = HeapObject::RequiredAlignment(map);
+    AllocationResult allocation =
+        local_allocator_->Allocate(target_space, size, alignment);
     if (allocation.To(target_object)) {
       MigrateObject(*target_object, object, size, target_space);
       return true;
-    }
-    return false;
-  }
-
-  inline bool ShouldPromoteIntoSharedHeap(Tagged<Map> map) {
-    if (shared_string_table_) {
-      return String::IsInPlaceInternalizableExcludingExternal(
-          map->instance_type());
     }
     return false;
   }
@@ -1701,7 +1487,6 @@ class EvacuateVisitorBase : public HeapObjectVisitor {
   RecordMigratedSlotVisitor* record_visitor_;
   std::vector<MigrationObserver*> observers_;
   MigrateFunction migration_function_;
-  const bool shared_string_table_;
 #if DEBUG
   Address abort_evacuation_at_address_{kNullAddress};
 #endif  // DEBUG
@@ -1763,13 +1548,12 @@ class EvacuateNewSpaceVisitor final : public EvacuateVisitorBase {
       Tagged<HeapObject>* target_object) {
     AllocationSpace space_allocated_in = NEW_SPACE;
     AllocationAlignment alignment =
-        HeapObject::RequiredAlignment(space_allocated_in, old_object->map());
+        HeapObject::RequiredAlignment(old_object->map());
     AllocationResult allocation = local_allocator_->Allocate(
         NEW_SPACE, SafeHeapObjectSize(static_cast<uint32_t>(size)), alignment);
     if (allocation.IsFailure()) {
       space_allocated_in = OLD_SPACE;
-      alignment =
-          HeapObject::RequiredAlignment(space_allocated_in, old_object->map());
+      alignment = HeapObject::RequiredAlignment(old_object->map());
       allocation = AllocateInOldSpace(size, alignment);
     }
     bool ok = allocation.To(target_object);
@@ -1877,20 +1661,6 @@ bool MarkCompactCollector::IsUnmarkedHeapObject(Heap* heap, FullObjectSlot p) {
       heap, heap->non_atomic_marking_state(), heap_object);
 }
 
-// static
-bool MarkCompactCollector::IsUnmarkedSharedHeapObject(Heap* client_heap,
-                                                      FullObjectSlot p) {
-  Tagged<Object> o = *p;
-  if (!IsHeapObject(o)) return false;
-  Tagged<HeapObject> heap_object = Cast<HeapObject>(o);
-  Heap* shared_space_heap =
-      client_heap->isolate()->shared_space_isolate()->heap();
-  if (!HeapLayout::InWritableSharedSpace(heap_object)) return false;
-  return MarkingHelper::IsUnmarkedAndNotAlwaysLive(
-      shared_space_heap, shared_space_heap->non_atomic_marking_state(),
-      heap_object);
-}
-
 void MarkCompactCollector::MarkRoots(RootVisitor* root_visitor) {
   Isolate* const isolate = heap_->isolate();
 
@@ -1919,23 +1689,6 @@ void MarkCompactCollector::MarkRoots(RootVisitor* root_visitor) {
   // Custom marking for top optimized frame.
   CustomRootBodyMarkingVisitor custom_root_body_visitor(this);
   ProcessTopOptimizedFrame(&custom_root_body_visitor, isolate);
-
-  if (isolate->is_shared_space_isolate()) {
-    ClientRootVisitor<> client_root_visitor(root_visitor);
-    ClientObjectVisitor<> client_custom_root_body_visitor(
-        &custom_root_body_visitor);
-
-    isolate->global_safepoint()->IterateClientIsolates(
-        [this, &client_root_visitor,
-         &client_custom_root_body_visitor](Isolate* client) {
-          client->heap()->IterateRoots(
-              &client_root_visitor,
-              base::EnumSet<SkipRoot>{SkipRoot::kWeak,
-                                      SkipRoot::kConservativeStack,
-                                      SkipRoot::kReadOnlyBuiltins});
-          ProcessTopOptimizedFrame(&client_custom_root_body_visitor, client);
-        });
-  }
 }
 
 void MarkCompactCollector::MarkRootsFromConservativeStack(
@@ -1943,168 +1696,10 @@ void MarkCompactCollector::MarkRootsFromConservativeStack(
   TRACE_GC(heap_->tracer(), GCTracer::Scope::CONSERVATIVE_STACK_SCANNING);
   DCHECK(!in_conservative_stack_scanning_);
   in_conservative_stack_scanning_ = true;
-  heap_->IterateConservativeStackRoots(root_visitor,
-                                       Heap::IterateRootsMode::kMainIsolate);
+  heap_->IterateConservativeStackRoots(root_visitor);
 
   Isolate* const isolate = heap_->isolate();
-  if (isolate->is_shared_space_isolate()) {
-    ClientRootVisitor<> client_root_visitor(root_visitor);
-    // For client isolates, use the stack marker to conservatively scan the
-    // stack.
-    isolate->global_safepoint()->IterateClientIsolates(
-        [v = &client_root_visitor](Isolate* client) {
-          client->heap()->IterateConservativeStackRoots(
-              v, Heap::IterateRootsMode::kClientIsolate);
-        });
-  }
   in_conservative_stack_scanning_ = false;
-}
-
-void MarkCompactCollector::MarkObjectsFromClientHeaps() {
-  Isolate* const isolate = heap_->isolate();
-  if (!isolate->is_shared_space_isolate()) return;
-
-  isolate->global_safepoint()->IterateClientIsolates(
-      [collector = this](Isolate* client) {
-        collector->MarkObjectsFromClientHeap(client);
-      });
-}
-
-void MarkCompactCollector::MarkObjectsFromClientHeap(Isolate* client) {
-  // There is no OLD_TO_SHARED remembered set for the young generation. We
-  // therefore need to iterate each object and check whether it points into the
-  // shared heap. As an optimization and to avoid a second heap iteration in the
-  // "update pointers" phase, all pointers into the shared heap are recorded in
-  // the OLD_TO_SHARED remembered set as well.
-  SharedHeapObjectVisitor visitor(this);
-
-  PtrComprCageBase cage_base(client);
-  Heap* client_heap = client->heap();
-
-  // Finish sweeping quarantined pages for Scavenger's new space in order to
-  // iterate objects in it.
-  client_heap->EnsureQuarantinedPagesSweepingCompleted();
-  // Finish sweeping for old generation in order to iterate OLD_TO_SHARED.
-  client_heap->sweeper()->FinishMajorJobs();
-
-  if (auto* new_space = client_heap->new_space()) {
-    DCHECK(!client_heap->allocator()->new_space_allocator()->IsLabValid());
-    for (NormalPage* page : *new_space) {
-      for (Tagged<HeapObject> obj : HeapObjectRange(page)) {
-        visitor.Visit(obj);
-      }
-    }
-  }
-
-  if (client_heap->new_lo_space()) {
-    std::unique_ptr<ObjectIterator> iterator =
-        client_heap->new_lo_space()->GetObjectIterator(client_heap);
-    for (Tagged<HeapObject> obj = iterator->Next(); !obj.is_null();
-         obj = iterator->Next()) {
-      visitor.Visit(obj);
-    }
-  }
-
-  // In the old generation we can simply use the OLD_TO_SHARED remembered set to
-  // find all incoming pointers into the shared heap.
-  OldGenerationMemoryChunkIterator page_iterator(client_heap);
-
-  // Tracking OLD_TO_SHARED requires the write barrier.
-  DCHECK(!v8_flags.disable_write_barriers);
-
-  for (MutablePage* page = page_iterator.next(); page;
-       page = page_iterator.next()) {
-    const auto slot_count = RememberedSet<OLD_TO_SHARED>::Iterate(
-        page,
-        [collector = this, cage_base](MaybeObjectSlot slot) {
-          Tagged<MaybeObject> obj = slot.Relaxed_Load(cage_base);
-          Tagged<HeapObject> heap_object;
-
-          if (obj.GetHeapObject(&heap_object) &&
-              HeapLayout::InWritableSharedSpace(heap_object)) {
-            // If the object points to the black allocated shared page, don't
-            // mark the object, but still keep the slot.
-            if (MarkingHelper::ShouldMarkObject(collector->heap(),
-                                                heap_object)) {
-              collector->MarkRootObject(
-                  Root::kClientHeap, heap_object,
-                  MarkingHelper::WorklistTarget::kRegular);
-            }
-            return KEEP_SLOT;
-          } else {
-            return REMOVE_SLOT;
-          }
-        },
-        SlotSet::FREE_EMPTY_BUCKETS);
-    if (slot_count == 0) {
-      page->ReleaseSlotSet(OLD_TO_SHARED);
-    }
-
-    const auto typed_slot_count = RememberedSet<OLD_TO_SHARED>::IterateTyped(
-        page,
-        [collector = this, client_heap](SlotType slot_type, Address slot) {
-          Tagged<HeapObject> heap_object =
-              UpdateTypedSlotHelper::GetTargetObject(client_heap, slot_type,
-                                                     slot);
-          if (HeapLayout::InWritableSharedSpace(heap_object)) {
-            // If the object points to the black allocated shared page, don't
-            // mark the object, but still keep the slot.
-            if (MarkingHelper::ShouldMarkObject(collector->heap(),
-                                                heap_object)) {
-              collector->MarkRootObject(
-                  Root::kClientHeap, heap_object,
-                  MarkingHelper::WorklistTarget::kRegular);
-            }
-            return KEEP_SLOT;
-          } else {
-            return REMOVE_SLOT;
-          }
-        });
-    if (typed_slot_count == 0) {
-      page->ReleaseTypedSlotSet(OLD_TO_SHARED);
-    }
-
-    const auto protected_slot_count =
-        RememberedSet<TRUSTED_TO_SHARED_TRUSTED>::Iterate(
-            page,
-            [collector = this](MaybeObjectSlot slot) {
-              ProtectedPointerSlot protected_slot(slot.address());
-              Tagged<MaybeObject> obj = protected_slot.Relaxed_Load();
-              Tagged<HeapObject> heap_object;
-
-              if (obj.GetHeapObject(&heap_object) &&
-                  HeapLayout::InWritableSharedSpace(heap_object)) {
-                // If the object points to the black allocated shared page,
-                // don't mark the object, but still keep the slot.
-                if (MarkingHelper::ShouldMarkObject(collector->heap(),
-                                                    heap_object)) {
-                  collector->MarkRootObject(
-                      Root::kClientHeap, heap_object,
-                      MarkingHelper::WorklistTarget::kRegular);
-                }
-                return KEEP_SLOT;
-              } else {
-                return REMOVE_SLOT;
-              }
-            },
-            SlotSet::FREE_EMPTY_BUCKETS);
-    if (protected_slot_count == 0) {
-      page->ReleaseSlotSet(TRUSTED_TO_SHARED_TRUSTED);
-    }
-  }
-
-#ifdef V8_ENABLE_SANDBOX
-  DCHECK(IsSharedExternalPointerType(kExternalStringResourceTag));
-  DCHECK(IsSharedExternalPointerType(kExternalStringResourceDataTag));
-  // All ExternalString resources are stored in the shared external pointer
-  // table. Mark entries from client heaps.
-  ExternalPointerTable& shared_table = client->shared_external_pointer_table();
-  ExternalPointerTable::Space* shared_space =
-      client->shared_external_pointer_space();
-  MarkExternalPointerFromExternalStringTable external_string_visitor(
-      &shared_table, shared_space);
-  client_heap->external_string_table_.Iterate(&external_string_visitor);
-#endif  // V8_ENABLE_SANDBOX
 }
 
 bool MarkCompactCollector::MarkTransitiveClosureFixpoint() {
@@ -2357,14 +1952,8 @@ bool MarkCompactCollector::ProcessEphemeron(Tagged<HeapObject> key,
 MarkCompactCollector::EphemeronResult
 MarkCompactCollector::ApplyEphemeronSemantics(Tagged<HeapObject> key,
                                               Tagged<HeapObject> value) {
-  // Objects in the shared heap are prohibited from being used as keys in
-  // WeakMaps and WeakSets and therefore cannot be ephemeron keys, because that
-  // would enable thread local -> shared heap edges.
-  DCHECK(!HeapLayout::InWritableSharedSpace(key));
-  // Usually values that should not be marked are not added to the ephemeron
-  // worklist. However, minor collection during incremental marking may promote
-  // strings from the younger generation into the shared heap. This
-  // ShouldMarkObject call catches those cases.
+  // Values that should not be marked are usually not added to the ephemeron
+  // worklist.
   const auto target_worklist = MarkingHelper::ShouldMarkObject(heap_, value);
   if (!target_worklist) {
     // The value doesn't need to be marked in this GC, so no need to track
@@ -2568,11 +2157,6 @@ void MarkCompactCollector::MarkLiveObjects() {
   {
     TRACE_GC(heap_->tracer(), GCTracer::Scope::MC_MARK_ROOTS);
     MarkRoots(&root_visitor);
-  }
-
-  {
-    TRACE_GC(heap_->tracer(), GCTracer::Scope::MC_MARK_CLIENT_HEAPS);
-    MarkObjectsFromClientHeaps();
   }
 
   {
@@ -2802,211 +2386,12 @@ ParallelItemBuilder MakeParallelItem(const char* name,
 
 }  // namespace
 
-class FullStringForwardingTableCleaner final
-    : public StringForwardingTableCleanerBase {
- public:
-  explicit FullStringForwardingTableCleaner(Heap* heap)
-      : StringForwardingTableCleanerBase(heap), heap_(heap) {
-    USE(heap_);
-  }
-
-  // Transition all strings in the forwarding table to
-  // ThinStrings/ExternalStrings and clear the table afterwards.
-  void TransitionStrings() {
-    DCHECK(!heap_->IsGCWithStack() ||
-           v8_flags.transition_strings_during_gc_with_stack);
-    StringForwardingTable* forwarding_table =
-        isolate_->string_forwarding_table();
-    forwarding_table->IterateElements(
-        [&](StringForwardingTable::Record* record) {
-          TransitionStrings(record);
-        });
-    forwarding_table->Reset();
-  }
-
-  // When performing GC with a stack, we conservatively assume that
-  // the GC could have been triggered by optimized code. Optimized code
-  // assumes that flat strings don't transition during GCs, so we are not
-  // allowed to transition strings to ThinString/ExternalString in that
-  // case.
-  // Instead we mark forward objects to keep them alive and update entries
-  // of evacuated objects later.
-  void ProcessFullWithStack() {
-    DCHECK(heap_->IsGCWithStack() &&
-           !v8_flags.transition_strings_during_gc_with_stack);
-    StringForwardingTable* forwarding_table =
-        isolate_->string_forwarding_table();
-    forwarding_table->IterateElements(
-        [&](StringForwardingTable::Record* record) {
-          MarkForwardObject(record);
-        });
-  }
-
- private:
-  void MarkForwardObject(StringForwardingTable::Record* record) {
-    Tagged<Object> original = record->OriginalStringObject(isolate_);
-    if (!IsHeapObject(original)) {
-      DCHECK_EQ(original, StringForwardingTable::deleted_element());
-      return;
-    }
-    Tagged<String> original_string = Cast<String>(original);
-    if (MarkingHelper::IsMarkedOrAlwaysLive(heap_, marking_state_,
-                                            original_string)) {
-      Tagged<Object> forward = record->ForwardStringObjectOrHash(isolate_);
-      if (!IsHeapObject(forward) ||
-          (MarkingHelper::GetLivenessMode(heap_, Cast<HeapObject>(forward)) ==
-           MarkingHelper::LivenessMode::kAlwaysLive)) {
-        return;
-      }
-      if (marking_state_->TryMarkAndAccountLiveBytes(
-              Cast<HeapObject>(forward))) {
-        // Visit the forward string. This is necessary as
-        // TryMarkAndAccountLiveBytes only marks the forward string itself, but
-        // doesn't visit any of its fields. For i.e. ExternalStrings we need
-        // to mark the EPT entries for the external resources as well.
-        marking_visitor_->Visit(Cast<HeapObject>(forward));
-        // If we just marked the forwarded string, it wasn't kept alive by
-        // anything but this entry in the forwarding table.
-        // This could mean that previous entries in the table with
-        // `original_string` equal to the current `forward_string` might have
-        // been considered dead. This is in general not a problem, but we need
-        // to reset the hash to not be a forwarding index anymore.
-        // I.e. An internalized string gets externalized (creating an entry A in
-        // the forwarding table with the external resource), followed by
-        // internalization of a shared string with the same content (creating an
-        // entry B in the forwarding table with the internalized string of A
-        // being the forwarded string of B).
-        // If the string in A is only live due to B, we dispose the external
-        // resource in A. When we later iterate entry B, we mark the forwarded
-        // string (the string in entry A) as alive, which now still has the
-        // forwarding index as it's hash (as it was considered dead previously).
-        Cast<String>(forward)->set_raw_hash_field(record->raw_hash(isolate_));
-      }
-    } else {
-      DisposeExternalResource(record);
-      record->set_original_string(StringForwardingTable::deleted_element());
-    }
-  }
-
-  void TransitionStrings(StringForwardingTable::Record* record) {
-    Tagged<Object> original = record->OriginalStringObject(isolate_);
-    if (!IsHeapObject(original)) {
-      DCHECK_EQ(original, StringForwardingTable::deleted_element());
-      return;
-    }
-    if (MarkingHelper::IsMarkedOrAlwaysLive(heap_, marking_state_,
-                                            Cast<HeapObject>(original))) {
-      Tagged<String> original_string = Cast<String>(original);
-      if (IsThinString(original_string)) {
-        original_string = Cast<ThinString>(original_string)->actual();
-      }
-      TryExternalize(original_string, record);
-      TryInternalize(original_string, record);
-      original_string->set_raw_hash_field(record->raw_hash(isolate_));
-    } else {
-      DisposeExternalResource(record);
-    }
-  }
-
-  void TryExternalize(Tagged<String> original_string,
-                      StringForwardingTable::Record* record) {
-    // If the string is already external, dispose the resource.
-    if (IsExternalString(original_string)) {
-      record->DisposeUnusedExternalResource(isolate_, original_string);
-      return;
-    }
-
-    bool is_one_byte;
-    v8::String::ExternalStringResourceBase* external_resource =
-        record->external_resource(&is_one_byte);
-    if (external_resource == nullptr) return;
-
-    if (is_one_byte) {
-      original_string->MakeExternalDuringGC(
-          isolate_,
-          reinterpret_cast<v8::String::ExternalOneByteStringResource*>(
-              external_resource));
-    } else {
-      original_string->MakeExternalDuringGC(
-          isolate_, reinterpret_cast<v8::String::ExternalStringResource*>(
-                        external_resource));
-    }
-  }
-
-  void TryInternalize(Tagged<String> original_string,
-                      StringForwardingTable::Record* record) {
-    if (IsInternalizedString(original_string)) return;
-    Tagged<Object> forward = record->ForwardStringObjectOrHash(isolate_);
-    if (!IsHeapObject(forward)) {
-      return;
-    }
-    Tagged<InternalizedString> forward_string =
-        Cast<InternalizedString>(forward);
-
-    // Mark the forwarded string to keep it alive.
-    if (MarkingHelper::GetLivenessMode(heap_, forward_string) !=
-        MarkingHelper::LivenessMode::kAlwaysLive) {
-      if (marking_state_->TryMarkAndAccountLiveBytes(forward_string)) {
-        // Visit the forward string. This is necessary as
-        // TryMarkAndAccountLiveBytes only marks the forward string itself, but
-        // doesn't visit any of its fields. For i.e. ExternalStrings we need
-        // to mark the EPT entries for the external resources as well.
-        marking_visitor_->Visit(Cast<HeapObject>(forward));
-        // If we just marked the forwarded string, it wasn't kept alive by
-        // anything but this entry in the forwarding table.
-        // This could mean that previous entries in the table with
-        // `original_string` equal to the current `forward_string` might have
-        // been considered dead. This is in general not a problem, but we need
-        // to reset the hash to not be a forwarding index anymore.
-        // I.e. An internalized string gets externalized (creating an entry A in
-        // the forwarding table with the external resource), followed by
-        // internalization of a shared string with the same content (creating an
-        // entry B in the forwarding table with the internalized string of A
-        // being the forwarded string of B).
-        // If the string in A is only live due to B, we dispose the external
-        // resource in A. When we later iterate entry B, we mark the forwarded
-        // string (the string in entry A) as alive, which now still has the
-        // forwarding index as it's hash (as it was considered dead previously).
-        forward_string->set_raw_hash_field(record->raw_hash(isolate_));
-      }
-    }
-    // Transition the original string to a ThinString and override the
-    // forwarding index with the correct hash.
-    original_string->MakeThin(isolate_, forward_string);
-    // Record the slot in the old-to-old remembered set. This is
-    // required as the internalized string could be relocated during
-    // compaction.
-    ObjectSlot slot(&Cast<ThinString>(original_string)->actual_);
-    MarkCompactCollector::RecordSlot(original_string, slot, forward_string);
-  }
-
-  Heap* const heap_;
-};
-
 void MarkCompactCollector::ClearNonLiveReferences() {
   TRACE_GC(heap_->tracer(), GCTracer::Scope::MC_CLEAR);
 
   auto parallel_clearing_job = std::make_unique<ParallelClearingJob>(this);
   Isolate* const isolate = heap_->isolate();
   std::atomic<int> string_table_removed_count{0};
-
-  if (isolate->OwnsStringTables()) {
-    TRACE_GC(heap_->tracer(),
-             GCTracer::Scope::MC_CLEAR_STRING_FORWARDING_TABLE);
-    // Clear string forwarding table. Live strings are transitioned to
-    // ThinStrings/ExternalStrings in the cleanup process, if this is a GC
-    // without stack.
-    // Clearing the string forwarding table must happen before clearing
-    // the string table, as entries in the forwarding table can keep
-    // internalized strings alive.
-    FullStringForwardingTableCleaner forwarding_table_cleaner(heap_);
-    if (!heap_->IsGCWithStack() ||
-        v8_flags.transition_strings_during_gc_with_stack) {
-      forwarding_table_cleaner.TransitionStrings();
-    } else {
-      forwarding_table_cleaner.ProcessFullWithStack();
-    }
-  }
 
   {
     // Clear Isolate::topmost_script_having_context slot if it's not alive.
@@ -3019,50 +2404,45 @@ void MarkCompactCollector::ClearNonLiveReferences() {
     }
   }
 
-  if (isolate->OwnsStringTables()) {
-    StringTable* string_table = isolate->string_table();
-    string_table->DropOldData();
-    // Splitting the string table into chunks for parallel processing. Never
-    // choose more than kMaxStringTableChunks and each chunk should have at
-    // least kMinStringTableChunkSize entries.
-    constexpr int kMaxStringTableChunks = 8;
-    constexpr int kMinStringTableChunkSize = 1024;
-    const int capacity = string_table->Capacity();
-    const int target_chunk_count =
-        (capacity + kMinStringTableChunkSize - 1) / kMinStringTableChunkSize;
-    const int chunk_count =
-        std::max(1, std::min(kMaxStringTableChunks, target_chunk_count));
-    const int chunk_size = (capacity + chunk_count - 1) / chunk_count;
-    for (int chunk = 0; chunk < chunk_count; ++chunk) {
-      const int start = chunk * chunk_size;
-      const int end = std::min(capacity, start + chunk_size);
-      DCHECK_LT(start, end);
-      auto item =
-          MakeParallelItem("ClearStringTable", [this, isolate, start, end,
-                                                &string_table_removed_count](
-                                                   ParallelItem* item,
-                                                   JobDelegate* delegate) {
-            DCHECK(isolate->OwnsStringTables());
-
-            TRACE_GC1_WITH_FLOW(
-                heap()->tracer(), GCTracer::Scope::MC_CLEAR_STRING_TABLE,
-                delegate, item->trace_id(), TRACE_EVENT_FLAG_FLOW_IN);
-            // Prune the string table removing all strings only pointed to
-            // by the string table.  Cannot use string_table() here because
-            // the string table is marked.
-            StringTable* string_table = isolate->string_table();
-            InternalizedStringTableCleaner internalized_visitor(heap());
-            string_table->IterateElementsRange(&internalized_visitor, start,
-                                               end);
-            const int removed = internalized_visitor.PointersRemoved();
-            if (removed > 0) {
-              string_table_removed_count.fetch_add(removed,
-                                                   std::memory_order_relaxed);
-            }
-          }).Enqueue(parallel_clearing_job);
-      TRACE_GC_NOTE_WITH_FLOW("ClearStringTableJob started", item->trace_id(),
-                              TRACE_EVENT_FLAG_FLOW_OUT);
-    }
+  StringTable* string_table = isolate->string_table();
+  string_table->DropOldData();
+  // Splitting the string table into chunks for parallel processing. Never
+  // choose more than kMaxStringTableChunks and each chunk should have at
+  // least kMinStringTableChunkSize entries.
+  constexpr int kMaxStringTableChunks = 8;
+  constexpr int kMinStringTableChunkSize = 1024;
+  const int capacity = string_table->Capacity();
+  const int target_chunk_count =
+      (capacity + kMinStringTableChunkSize - 1) / kMinStringTableChunkSize;
+  const int chunk_count =
+      std::max(1, std::min(kMaxStringTableChunks, target_chunk_count));
+  const int chunk_size = (capacity + chunk_count - 1) / chunk_count;
+  for (int chunk = 0; chunk < chunk_count; ++chunk) {
+    const int start = chunk * chunk_size;
+    const int end = std::min(capacity, start + chunk_size);
+    DCHECK_LT(start, end);
+    auto item =
+        MakeParallelItem("ClearStringTable", [this, isolate, start, end,
+                                              &string_table_removed_count](
+                                                 ParallelItem* item,
+                                                 JobDelegate* delegate) {
+          TRACE_GC1_WITH_FLOW(heap()->tracer(),
+                              GCTracer::Scope::MC_CLEAR_STRING_TABLE, delegate,
+                              item->trace_id(), TRACE_EVENT_FLAG_FLOW_IN);
+          // Prune the string table removing all strings only pointed to
+          // by the string table.  Cannot use string_table() here because
+          // the string table is marked.
+          StringTable* string_table = isolate->string_table();
+          InternalizedStringTableCleaner internalized_visitor(heap());
+          string_table->IterateElementsRange(&internalized_visitor, start, end);
+          const int removed = internalized_visitor.PointersRemoved();
+          if (removed > 0) {
+            string_table_removed_count.fetch_add(removed,
+                                                 std::memory_order_relaxed);
+          }
+        }).Enqueue(parallel_clearing_job);
+    TRACE_GC_NOTE_WITH_FLOW("ClearStringTableJob started", item->trace_id(),
+                            TRACE_EVENT_FLAG_FLOW_OUT);
   }
 
   auto clear_external_string_table =
@@ -3086,14 +2466,6 @@ void MarkCompactCollector::ClearNonLiveReferences() {
             &IsUnmarkedHeapObject);
         isolate->traced_handles()->ResetDeadNodes(&IsUnmarkedHeapObject);
 
-        if (isolate->is_shared_space_isolate()) {
-          isolate->global_safepoint()->IterateClientIsolates(
-              [](Isolate* client) {
-                client->global_handles()->IterateWeakRootsForPhantomHandles(
-                    &IsUnmarkedSharedHeapObject);
-                // No need to reset traced handles since they are always strong.
-              });
-        }
       }).Enqueue(parallel_clearing_job);
 
   auto process_old_code_candidates_item =
@@ -3280,10 +2652,8 @@ void MarkCompactCollector::ClearNonLiveReferences() {
             isolate->heap()->young_external_pointer_space(),
             isolate->counters());
         isolate->heap()->young_external_pointer_space()->AssertEmpty();
-        if (isolate->owns_shareable_data()) {
-          isolate->shared_external_pointer_table().SweepAndCompact(
-              isolate->shared_external_pointer_space(), isolate->counters());
-        }
+        isolate->shared_external_pointer_table().SweepAndCompact(
+            isolate->shared_external_pointer_space(), isolate->counters());
         isolate->cpp_heap_pointer_table().SweepAndCompact(
             isolate->heap()->cpp_heap_pointer_space(), isolate->counters());
       })
@@ -3309,10 +2679,8 @@ void MarkCompactCollector::ClearNonLiveReferences() {
         Isolate* isolate = heap_->isolate();
         isolate->trusted_pointer_table().Sweep(heap_->trusted_pointer_space(),
                                                isolate->counters());
-        if (isolate->owns_shareable_data()) {
-          isolate->shared_trusted_pointer_table().Sweep(
-              isolate->shared_trusted_pointer_space(), isolate->counters());
-        }
+        isolate->shared_trusted_pointer_table().Sweep(
+            isolate->shared_trusted_pointer_space(), isolate->counters());
       })
       // Flushing old SFIs modifies trusted pointer table.
       .DependsOn(process_old_code_candidates_item)
@@ -3373,12 +2741,10 @@ void MarkCompactCollector::ClearNonLiveReferences() {
   }
 
   // Finish clearing the string table after all parallel jobs have completed.
-  if (isolate->OwnsStringTables()) {
-    const int removed =
-        string_table_removed_count.load(std::memory_order_relaxed);
-    if (removed > 0) {
-      isolate->string_table()->NotifyElementsRemoved(removed);
-    }
+  const int removed =
+      string_table_removed_count.load(std::memory_order_relaxed);
+  if (removed > 0) {
+    isolate->string_table()->NotifyElementsRemoved(removed);
   }
 
   PROFILE(heap_->isolate(), WeakCodeClearEvent());
@@ -3521,7 +2887,6 @@ void MarkCompactCollector::FlushBytecodeFromSFI(
       shared_info->GetBytecodeArrayForGC(heap_->isolate());
 
 #ifdef V8_ENABLE_SANDBOX
-  DCHECK(!HeapLayout::InWritableSharedSpace(shared_info));
   // Zap the old entry in the trusted pointer table.
   TrustedPointerTable& table = heap_->isolate()->trusted_pointer_table();
   IndirectPointerSlot self_indirect_pointer_slot =
@@ -3542,9 +2907,6 @@ void MarkCompactCollector::FlushBytecodeFromSFI(
       chunk, compiled_data_start, compiled_data_start + compiled_data_size,
       SlotSet::FREE_EMPTY_BUCKETS);
   RememberedSet<OLD_TO_NEW_BACKGROUND>::RemoveRange(
-      chunk, compiled_data_start, compiled_data_start + compiled_data_size,
-      SlotSet::FREE_EMPTY_BUCKETS);
-  RememberedSet<OLD_TO_SHARED>::RemoveRange(
       chunk, compiled_data_start, compiled_data_start + compiled_data_size,
       SlotSet::FREE_EMPTY_BUCKETS);
   RememberedSet<OLD_TO_OLD>::RemoveRange(
@@ -3896,8 +3258,6 @@ void RightTrimDescriptorArray(Heap* heap, Tagged<DescriptorArray> array,
                                          SlotSet::FREE_EMPTY_BUCKETS);
   RememberedSet<OLD_TO_NEW_BACKGROUND>::RemoveRange(
       chunk, start, end, SlotSet::FREE_EMPTY_BUCKETS);
-  RememberedSet<OLD_TO_SHARED>::RemoveRange(chunk, start, end,
-                                            SlotSet::FREE_EMPTY_BUCKETS);
   RememberedSet<OLD_TO_OLD>::RemoveRange(chunk, start, end,
                                          SlotSet::FREE_EMPTY_BUCKETS);
   const Address aligned_start = ALIGN_TO_ALLOCATION_ALIGNMENT(start);
@@ -4300,29 +3660,6 @@ static inline void UpdateSlot(PtrComprCageBase cage_base, TSlot slot) {
 }
 
 template <typename TSlot>
-static inline SlotCallbackResult UpdateOldToSharedSlot(
-    PtrComprCageBase cage_base, TSlot slot) {
-  typename TSlot::TObject obj = slot.Relaxed_Load(cage_base);
-  Tagged<HeapObject> heap_obj;
-
-  if constexpr (TSlot::kCanBeWeak) {
-    if (obj.GetHeapObjectIfWeak(&heap_obj)) {
-      UpdateSlot<HeapObjectReferenceType::WEAK>(cage_base, slot, heap_obj);
-      return HeapLayout::InWritableSharedSpace(heap_obj) ? KEEP_SLOT
-                                                         : REMOVE_SLOT;
-    }
-  }
-
-  if (obj.GetHeapObjectIfStrong(&heap_obj)) {
-    UpdateSlot<HeapObjectReferenceType::STRONG>(cage_base, slot, heap_obj);
-    return HeapLayout::InWritableSharedSpace(heap_obj) ? KEEP_SLOT
-                                                       : REMOVE_SLOT;
-  }
-
-  return REMOVE_SLOT;
-}
-
-template <typename TSlot>
 static inline void UpdateStrongSlot(PtrComprCageBase cage_base, TSlot slot) {
   typename TSlot::TObject obj = slot.Relaxed_Load(cage_base);
 #ifdef V8_ENABLE_DIRECT_HANDLE
@@ -4333,23 +3670,6 @@ static inline void UpdateStrongSlot(PtrComprCageBase cage_base, TSlot slot) {
   if (obj.GetHeapObject(&heap_obj)) {
     UpdateSlot<HeapObjectReferenceType::STRONG>(cage_base, slot, heap_obj);
   }
-}
-
-static inline SlotCallbackResult UpdateStrongOldToSharedSlot(
-    PtrComprCageBase cage_base, FullMaybeObjectSlot slot) {
-  Tagged<MaybeObject> obj = slot.Relaxed_Load(cage_base);
-#ifdef V8_ENABLE_DIRECT_HANDLE
-  if (obj.ptr() == kTaggedNullAddress) return REMOVE_SLOT;
-#endif
-  DCHECK(!HAS_WEAK_HEAP_OBJECT_TAG(obj.ptr()));
-  Tagged<HeapObject> heap_obj;
-  if (obj.GetHeapObject(&heap_obj)) {
-    UpdateSlot<HeapObjectReferenceType::STRONG>(cage_base, slot, heap_obj);
-    return HeapLayout::InWritableSharedSpace(heap_obj) ? KEEP_SLOT
-                                                       : REMOVE_SLOT;
-  }
-
-  return REMOVE_SLOT;
 }
 
 static inline void UpdateStrongCodeSlot(IsolateForSandbox isolate,
@@ -4911,10 +4231,7 @@ void TraceEvacuation(Isolate* isolate, size_t pages_count,
 class PrecisePagePinningVisitor final : public RootVisitor {
  public:
   explicit PrecisePagePinningVisitor(MarkCompactCollector* collector)
-      : RootVisitor(),
-        collector_(collector),
-        should_pin_in_shared_space_(
-            collector->heap()->isolate()->is_shared_space_isolate()) {}
+      : RootVisitor(), collector_(collector) {}
 
   void VisitRootPointer(Root root, const char* description,
                         FullObjectSlot p) final {
@@ -4946,9 +4263,6 @@ class PrecisePagePinningVisitor final : public RootVisitor {
       // need to be pinned.
       return;
     }
-    if (!should_pin_in_shared_space_ && chunk->InWritableSharedSpace()) {
-      return;
-    }
     if (chunk->InYoungGeneration()) {
       // Young gen pages are not considered evacuation candidates. Pinning is
       // done by marking them as quarantined and promoting the page as is.
@@ -4967,7 +4281,6 @@ class PrecisePagePinningVisitor final : public RootVisitor {
   }
 
   MarkCompactCollector* const collector_;
-  const bool should_pin_in_shared_space_;
 };
 
 void MarkCompactCollector::PinPreciseRootsIfNeeded() {
@@ -4984,14 +4297,6 @@ void MarkCompactCollector::PinPreciseRootsIfNeeded() {
   // Mark the heap roots including global variables, stack variables,
   // etc., and all objects reachable from them.
   heap_->IterateRootsForPrecisePinning(&root_visitor);
-
-  if (isolate->is_shared_space_isolate()) {
-    ClientRootVisitor<> client_root_visitor(&root_visitor);
-    isolate->global_safepoint()->IterateClientIsolates(
-        [&client_root_visitor](Isolate* client) {
-          client->heap()->IterateRootsForPrecisePinning(&client_root_visitor);
-        });
-  }
 }
 
 void MarkCompactCollector::EvacuatePagesInParallel() {
@@ -5249,9 +4554,7 @@ class RememberedSetUpdatingItem : public UpdatingItem {
   RememberedSetUpdatingItem(Heap* heap, MutablePage* page)
       : heap_(heap),
         marking_state_(heap_->non_atomic_marking_state()),
-        page_(page),
-        record_old_to_shared_slots_(heap->isolate()->has_shared_space() &&
-                                    !page->Chunk()->InWritableSharedSpace()) {}
+        page_(page) {}
   ~RememberedSetUpdatingItem() override = default;
 
   void Process() override {
@@ -5262,44 +4565,6 @@ class RememberedSetUpdatingItem : public UpdatingItem {
   }
 
  private:
-  template <typename TSlot>
-  inline void CheckSlotForOldToSharedUntyped(PtrComprCageBase cage_base,
-                                             MutablePage* page, TSlot slot) {
-    Tagged<HeapObject> heap_object;
-
-    if (!slot.load(cage_base).GetHeapObject(&heap_object)) {
-      return;
-    }
-
-    if (HeapLayout::InWritableSharedSpace(heap_object)) {
-      RememberedSet<OLD_TO_SHARED>::Insert<AccessMode::NON_ATOMIC>(
-          page, page->Offset(slot.address()));
-    }
-  }
-
-  inline void CheckSlotForOldToSharedTyped(
-      MutablePage* page, SlotType slot_type, Address addr,
-      WritableJitAllocation& jit_allocation) {
-    Tagged<HeapObject> heap_object =
-        UpdateTypedSlotHelper::GetTargetObject(page->heap(), slot_type, addr);
-
-#if DEBUG
-    UpdateTypedSlotHelper::UpdateTypedSlot(
-        jit_allocation, page->heap(), slot_type, addr,
-        [heap_object](FullMaybeObjectSlot slot) {
-          DCHECK_EQ((*slot).GetHeapObjectAssumeStrong(), heap_object);
-          return KEEP_SLOT;
-        });
-#endif  // DEBUG
-
-    if (HeapLayout::InWritableSharedSpace(heap_object)) {
-      const uintptr_t offset = page->Offset(addr);
-      DCHECK_LT(offset, static_cast<uintptr_t>(TypedSlotSet::kMaxOffset));
-      RememberedSet<OLD_TO_SHARED>::InsertTyped(page, slot_type,
-                                                static_cast<uint32_t>(offset));
-    }
-  }
-
   template <typename TSlot>
   inline void CheckAndUpdateOldToNewSlot(TSlot slot,
                                          const PtrComprCageBase cage_base) {
@@ -5342,11 +4607,6 @@ class RememberedSetUpdatingItem : public UpdatingItem {
         page_,
         [this, cage_base](MaybeObjectSlot slot) {
           CheckAndUpdateOldToNewSlot(slot, cage_base);
-          // A new space string might have been promoted into the shared heap
-          // during GC.
-          if (record_old_to_shared_slots_) {
-            CheckSlotForOldToSharedUntyped(cage_base, page_, slot);
-          }
           // Always keep slot since all slots are dropped at once after
           // iteration.
           return KEEP_SLOT;
@@ -5385,11 +4645,6 @@ class RememberedSetUpdatingItem : public UpdatingItem {
           page_,
           [&](MaybeObjectSlot slot) {
             UpdateSlot(cage_base, slot);
-            // A string might have been promoted into the shared heap during
-            // GC.
-            if (record_old_to_shared_slots_) {
-              CheckSlotForOldToSharedUntyped(cage_base, page_, slot);
-            }
             // Always keep slot since all slots are dropped at once after
             // iteration.
             return KEEP_SLOT;
@@ -5519,12 +4774,6 @@ class RememberedSetUpdatingItem : public UpdatingItem {
           UpdateTypedSlotHelper::UpdateTypedSlot(
               jit_allocation, heap_, slot_type, slot,
               check_and_update_old_to_new_slot_fn);
-          // A new space string might have been promoted into the shared heap
-          // during GC.
-          if (record_old_to_shared_slots_) {
-            CheckSlotForOldToSharedTyped(page_, slot_type, slot,
-                                         jit_allocation);
-          }
           // Always keep slot since all slots are dropped at once after
           // iteration.
           return KEEP_SLOT;
@@ -5553,11 +4802,6 @@ class RememberedSetUpdatingItem : public UpdatingItem {
                 // iteration.
                 return KEEP_SLOT;
               });
-          // A string might have been promoted into the shared heap during GC.
-          if (record_old_to_shared_slots_) {
-            CheckSlotForOldToSharedTyped(page_, slot_type, slot,
-                                         jit_allocation);
-          }
           return result;
         });
     page_->ReleaseTypedSlotSet(OLD_TO_OLD);
@@ -5566,7 +4810,6 @@ class RememberedSetUpdatingItem : public UpdatingItem {
   Heap* heap_;
   NonAtomicMarkingState* marking_state_;
   MutablePage* page_;
-  const bool record_old_to_shared_slots_;
 };
 
 template <typename IterateableSpace>
@@ -5597,17 +4840,10 @@ void MarkCompactCollector::UpdatePointersAfterEvacuation() {
              GCTracer::Scope::MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS);
     // The external string table is updated at the end.
     PointersUpdatingVisitor updating_visitor(heap_);
-    heap_->IterateRootsIncludingClients(
-        &updating_visitor,
-        base::EnumSet<SkipRoot>{SkipRoot::kExternalStringTable,
-                                SkipRoot::kConservativeStack,
-                                SkipRoot::kReadOnlyBuiltins});
-  }
-
-  {
-    TRACE_GC(heap_->tracer(),
-             GCTracer::Scope::MC_EVACUATE_UPDATE_POINTERS_CLIENT_HEAPS);
-    UpdatePointersInClientHeaps();
+    heap_->IterateRoots(&updating_visitor,
+                        base::EnumSet<SkipRoot>{SkipRoot::kExternalStringTable,
+                                                SkipRoot::kConservativeStack,
+                                                SkipRoot::kReadOnlyBuiltins});
   }
 
   {
@@ -5617,26 +4853,11 @@ void MarkCompactCollector::UpdatePointersAfterEvacuation() {
 
     CollectRememberedSetUpdatingItems(&updating_items, heap_->old_space());
     CollectRememberedSetUpdatingItems(&updating_items, heap_->code_space());
-    if (heap_->shared_space()) {
-      CollectRememberedSetUpdatingItems(&updating_items, heap_->shared_space());
-    }
     CollectRememberedSetUpdatingItems(&updating_items, heap_->lo_space());
     CollectRememberedSetUpdatingItems(&updating_items, heap_->code_lo_space());
-    if (heap_->shared_lo_space()) {
-      CollectRememberedSetUpdatingItems(&updating_items,
-                                        heap_->shared_lo_space());
-    }
     CollectRememberedSetUpdatingItems(&updating_items, heap_->trusted_space());
     CollectRememberedSetUpdatingItems(&updating_items,
                                       heap_->trusted_lo_space());
-    if (heap_->shared_trusted_space()) {
-      CollectRememberedSetUpdatingItems(&updating_items,
-                                        heap_->shared_trusted_space());
-    }
-    if (heap_->shared_trusted_lo_space()) {
-      CollectRememberedSetUpdatingItems(&updating_items,
-                                        heap_->shared_trusted_lo_space());
-    }
 
     // Iterating to space may require a valid body descriptor for e.g.
     // WasmStruct which races with updating a slot in Map. Since to space is
@@ -5661,18 +4882,6 @@ void MarkCompactCollector::UpdatePointersAfterEvacuation() {
     heap_->external_string_table_.UpdateReferences(
         &UpdateReferenceInExternalStringTableEntry);
 
-    // Update pointers in string forwarding table.
-    // When GC was performed without a stack, the table was cleared and this
-    // does nothing. In the case this was a GC with stack, we need to update
-    // the entries for evacuated objects.
-    // All entries are objects in shared space (unless
-    // --always-use-forwarding-table), so we only need to update pointers during
-    // a shared GC.
-    if (heap_->isolate()->OwnsStringTables() ||
-        V8_UNLIKELY(v8_flags.always_use_string_forwarding_table)) {
-      heap_->isolate()->string_forwarding_table()->UpdateAfterFullEvacuation();
-    }
-
     EvacuationWeakObjectRetainer evacuation_object_retainer;
     heap_->ProcessWeakListRoots(&evacuation_object_retainer);
   }
@@ -5685,72 +4894,6 @@ void MarkCompactCollector::UpdatePointersAfterEvacuation() {
 
   // Flush the inner_pointer_to_code_cache which may now have stale contents.
   heap_->isolate()->inner_pointer_to_code_cache()->Flush();
-}
-
-void MarkCompactCollector::UpdatePointersInClientHeaps() {
-  Isolate* const isolate = heap_->isolate();
-  if (!isolate->is_shared_space_isolate()) return;
-
-  isolate->global_safepoint()->IterateClientIsolates(
-      [this](Isolate* client) { UpdatePointersInClientHeap(client); });
-}
-
-void MarkCompactCollector::UpdatePointersInClientHeap(Isolate* client) {
-  PtrComprCageBase cage_base(client);
-  MemoryChunkIterator chunk_iterator(client->heap());
-
-  while (chunk_iterator.HasNext()) {
-    MutablePage* page = chunk_iterator.Next();
-    MemoryChunk* chunk = page->Chunk();
-
-    const auto slot_count = RememberedSet<OLD_TO_SHARED>::Iterate(
-        page,
-        [cage_base](MaybeObjectSlot slot) {
-          return UpdateOldToSharedSlot(cage_base, slot);
-        },
-        SlotSet::FREE_EMPTY_BUCKETS);
-
-    if (slot_count == 0 || chunk->InYoungGeneration()) {
-      page->ReleaseSlotSet(OLD_TO_SHARED);
-    }
-
-    const PtrComprCageBase unused_cage_base(kNullAddress);
-
-    const auto protected_slot_count =
-        RememberedSet<TRUSTED_TO_SHARED_TRUSTED>::Iterate(
-            page,
-            [unused_cage_base](MaybeObjectSlot slot) {
-              ProtectedPointerSlot protected_slot(slot.address());
-              return UpdateOldToSharedSlot(unused_cage_base, protected_slot);
-            },
-            SlotSet::FREE_EMPTY_BUCKETS);
-    if (protected_slot_count == 0) {
-      page->ReleaseSlotSet(TRUSTED_TO_SHARED_TRUSTED);
-    }
-
-    if (!page->is_executable()) {
-      DCHECK_NULL(page->typed_slot_set<OLD_TO_SHARED>());
-      continue;
-    }
-
-    WritableJitPage jit_page = ThreadIsolation::LookupWritableJitPage(
-        page->area_start(), page->area_size());
-    const auto typed_slot_count = RememberedSet<OLD_TO_SHARED>::IterateTyped(
-        page, [this, &jit_page](SlotType slot_type, Address slot) {
-          // Using UpdateStrongSlot is OK here, because there are no weak
-          // typed slots.
-          PtrComprCageBase cage_base = heap_->isolate();
-          WritableJitAllocation jit_allocation =
-              jit_page.LookupAllocationContaining(slot);
-          return UpdateTypedSlotHelper::UpdateTypedSlot(
-              jit_allocation, heap_, slot_type, slot,
-              [cage_base](FullMaybeObjectSlot slot) {
-                return UpdateStrongOldToSharedSlot(cage_base, slot);
-              });
-        });
-    if (typed_slot_count == 0 || chunk->InYoungGeneration())
-      page->ReleaseTypedSlotSet(OLD_TO_SHARED);
-  }
 }
 
 void MarkCompactCollector::UpdatePointersInPointerTables() {
@@ -5774,8 +4917,7 @@ void MarkCompactCollector::UpdatePointersInPointerTables() {
         if (!relocated_object.is_null()) {
           DCHECK_EQ(handle, relocated_object->self_indirect_pointer_handle());
           auto instance_type = relocated_object->map()->instance_type();
-          bool shared = HeapLayout::InAnySharedSpace(relocated_object);
-          auto tag = IndirectPointerTagFromInstanceType(instance_type, shared);
+          auto tag = IndirectPointerTagFromInstanceType(instance_type, false);
           tpt->Set(handle, relocated_object.ptr(), tag);
         }
       });
@@ -5789,7 +4931,7 @@ void MarkCompactCollector::UpdatePointersInPointerTables() {
         if (!relocated_object.is_null()) {
           DCHECK_EQ(handle, relocated_object->self_indirect_pointer_handle());
           auto instance_type = relocated_object->map()->instance_type();
-          bool shared = HeapLayout::InAnySharedSpace(relocated_object);
+          bool shared = HeapLayout::InReadOnlySpace(relocated_object);
           auto tag = IndirectPointerTagFromInstanceType(instance_type, shared);
           DCHECK(IsSharedTrustedPointerType(tag));
           stpt->Set(handle, relocated_object.ptr(), tag);
@@ -5886,11 +5028,6 @@ void ReRecordPage(Heap* heap, Address failed_start, NormalPage* page) {
       page, page->area_start(), failed_start, SlotSet::FREE_EMPTY_BUCKETS);
   DCHECK_NULL(page->typed_slot_set<OLD_TO_NEW_BACKGROUND>());
 
-  RememberedSet<OLD_TO_SHARED>::RemoveRange(
-      page, page->area_start(), failed_start, SlotSet::FREE_EMPTY_BUCKETS);
-  RememberedSet<OLD_TO_SHARED>::RemoveRangeTyped(page, page->area_start(),
-                                                 failed_start);
-
   // Re-record slots and recompute live bytes.
   EvacuateRecordOnlyVisitor visitor(heap);
   LiveObjectVisitor::VisitMarkedObjectsNoFail(page, &visitor);
@@ -5943,15 +5080,6 @@ void MarkCompactCollector::ReleasePage(PagedSpaceBase* space,
   space->RemovePageFromSpace(page);
 
   switch (space->identity()) {
-    case SHARED_SPACE: {
-      // Old-to-new slots in old objects may be overwritten with references to
-      // shared objects. Postpone releasing empty pages so that updating
-      // old-to-new slots in dead old objects may access the dead shared
-      // objects.
-      heap()->memory_allocator()->Free(
-          MemoryAllocator::FreeMode::kDelayThenRelease, page);
-      break;
-    }
     case OLD_SPACE:
     case NEW_SPACE: {
       heap()->memory_allocator()->Free(
@@ -6040,9 +5168,6 @@ bool ShouldDelayFreeingEmptyPages(LargeObjectSpace* space) {
   // were possibly later overriden with old-to-old references) that are
   // pointing to these pages and will need to be updated.
   if (space->identity() == LO_SPACE) return true;
-  // Old-to-new slots may also point to shared spaces. Delay releasing so that
-  // updating slots in dead old objects can access the dead shared objects.
-  if (space->identity() == SHARED_LO_SPACE) return true;
   return false;
 }
 }  // namespace
@@ -6105,12 +5230,6 @@ void MarkCompactCollector::Sweep() {
         heap_->tracer(), GCTracer::Scope::MC_SWEEP_CODE_LO, ThreadKind::kMain);
     SweepLargeSpace(heap_->code_lo_space());
   }
-  if (heap_->shared_space()) {
-    GCTracer::Scope sweep_scope(heap_->tracer(),
-                                GCTracer::Scope::MC_SWEEP_SHARED_LO,
-                                ThreadKind::kMain);
-    SweepLargeSpace(heap_->shared_lo_space());
-  }
   {
     GCTracer::Scope sweep_scope(heap_->tracer(), GCTracer::Scope::MC_SWEEP_OLD,
                                 ThreadKind::kMain);
@@ -6121,20 +5240,10 @@ void MarkCompactCollector::Sweep() {
                                 ThreadKind::kMain);
     StartSweepSpace(heap_->code_space());
   }
-  if (heap_->shared_space()) {
-    GCTracer::Scope sweep_scope(
-        heap_->tracer(), GCTracer::Scope::MC_SWEEP_SHARED, ThreadKind::kMain);
-    StartSweepSpace(heap_->shared_space());
-  }
   {
     GCTracer::Scope sweep_scope(
         heap_->tracer(), GCTracer::Scope::MC_SWEEP_TRUSTED, ThreadKind::kMain);
     StartSweepSpace(heap_->trusted_space());
-  }
-  if (heap_->shared_trusted_space()) {
-    GCTracer::Scope sweep_scope(
-        heap_->tracer(), GCTracer::Scope::MC_SWEEP_SHARED, ThreadKind::kMain);
-    StartSweepSpace(heap_->shared_trusted_space());
   }
   {
     GCTracer::Scope sweep_scope(heap_->tracer(),

@@ -1004,25 +1004,6 @@ static bool PrefersReducedMotionMediaFeatureEval(
          media_values.PrefersReducedMotion();
 }
 
-static bool PrefersReducedDataMediaFeatureEval(
-    const MediaQueryExpValue& value,
-    MediaQueryOperator,
-    const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kPrefersReducedDataMediaFeature);
-
-  if (!value.IsValid()) {
-    return media_values.PrefersReducedData();
-  }
-
-  if (!value.IsId()) {
-    return false;
-  }
-
-  return (value.Id() == CSSValueID::kNoPreference) ^
-         media_values.PrefersReducedData();
-}
-
 static bool PrefersReducedTransparencyMediaFeatureEval(
     const MediaQueryExpValue& value,
     MediaQueryOperator,

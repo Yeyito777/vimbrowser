@@ -71,15 +71,6 @@ class QUICHE_NO_EXPORT PacketNumberIndexedQueue {
 
   bool IsEmpty() const { return number_of_present_entries_ == 0; }
 
-  // Returns the number of entries in the queue.
-  size_t number_of_present_entries() const {
-    return number_of_present_entries_;
-  }
-
-  // Returns the number of entries allocated in the underlying deque.  This is
-  // proportional to the memory usage of the queue.
-  size_t entry_slots_used() const { return entries_.size(); }
-
   // Packet number of the first entry in the queue.
   QuicPacketNumber first_packet() const { return first_packet_; }
 

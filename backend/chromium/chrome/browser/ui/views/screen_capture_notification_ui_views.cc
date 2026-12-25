@@ -96,7 +96,6 @@ class NotificationBarClientView : public views::ClientView {
 };
 
 BEGIN_METADATA(NotificationBarClientView)
-ADD_PROPERTY_METADATA(gfx::Rect, ClientRect)
 END_METADATA
 
 }  // namespace

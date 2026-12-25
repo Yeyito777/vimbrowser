@@ -42,7 +42,6 @@
 #include "third_party/blink/public/mojom/scroll/scroll_into_view_params.mojom-blink-forward.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/dom/document_lifecycle.h"
-#include "third_party/blink/renderer/core/dom/document_resize_options.h"
 #include "third_party/blink/renderer/core/frame/frame_view.h"
 #include "third_party/blink/renderer/core/frame/layout_subtree_root_list.h"
 #include "third_party/blink/renderer/core/frame/overlay_interstitial_ad_detector.h"
@@ -274,26 +273,10 @@ class CORE_EXPORT LocalFrameView final
 
   // If this is set to false, the layout size will need to be explicitly set by
   // the owner.  E.g. WebViewImpl sets its mainFrame's layout size manually
-  void SetLayoutSizeFixedToFrameSize(bool, DocumentResizeOptions = {});
+  void SetLayoutSizeFixedToFrameSize(bool);
   bool LayoutSizeFixedToFrameSize() const {
     return layout_size_fixed_to_frame_size_;
   }
-
-  // The natural size should be computed with a consistent ICB, to mitigate the
-  // risk of layout loops. This class sets up the ICB to be consistent for the
-  // natural size. The destructor restores it.
-  class NaturalSizeLayoutScope {
-    STACK_ALLOCATED();
-
-   public:
-    explicit NaturalSizeLayoutScope(LocalFrameView*);
-    ~NaturalSizeLayoutScope();
-
-   public:
-    LocalFrameView* view_ = nullptr;
-    bool is_fixed_to_frame_size_ = false;
-    gfx::Size saved_layout_size_;
-  };
 
   std::optional<NaturalSizingInfo> GetNaturalDimensions() const override;
 
@@ -432,10 +415,6 @@ class CORE_EXPORT LocalFrameView final
   // This for doing work that needs to run synchronously at the end of lifecycle
   // updates.
   void RunPostLifecycleSteps();
-  // Called just before the impl commit. This runs post-lifecycle steps
-  // immediately if they are required to happen before the commit (e.g.
-  // canvas.onpaint).
-  void WillBeginImplCommit();
   // Called after the main frame is complete. If post-lifecycle steps have not
   // run yet, they will execute here.
   void DidBeginMainFrame();
@@ -799,9 +778,6 @@ class CORE_EXPORT LocalFrameView final
   void NotifyVideoIsDominantVisibleStatus(HTMLVideoElement* element,
                                           bool is_dominant);
 
-  void DidPaintCanvasChild(HTMLCanvasElement& canvas, Element& child);
-  void RequestCanvasOnpaint(HTMLCanvasElement&);
-
   bool HasDominantVideoElement() const;
 
   void SetCullRectNeedsUpdateForFrames(bool disable_expansion);
@@ -841,12 +817,6 @@ class CORE_EXPORT LocalFrameView final
       ScrollMarkerGroupPseudoElement* scroll_marker_group);
   void ExecutePendingScrollMarkerSelectionUpdates();
 
-  // True if the recorded value has changed.
-  bool RecordNaturalDimensions();
-
-  void RequestSameDocumentNavigationPresentationTime(
-      base::OnceCallback<void(const viz::FrameTimingDetails&)>);
-
   // Return true if this frame, or any of its sub-frames, has an anchor-
   // positioned element that is anchored against something with a transform, AND
   // the transform is currently being animated. This means that a transform on
@@ -873,8 +843,6 @@ class CORE_EXPORT LocalFrameView final
   void EnqueueScrollEvents();
 
  private:
-  friend class NaturalSizeLayoutScope;
-
   LocalFrameView(LocalFrame&, gfx::Rect);
 
 #if DCHECK_IS_ON()
@@ -1015,7 +983,7 @@ class CORE_EXPORT LocalFrameView final
 
   AXObjectCache* ExistingAXObjectCache() const;
 
-  void SetLayoutSizeInternal(const gfx::Size&, DocumentResizeOptions = {});
+  void SetLayoutSizeInternal(const gfx::Size&);
 
   void CollectDraggableRegions(LayoutObject&,
                                Vector<DraggableRegionValue>&) const;
@@ -1098,8 +1066,6 @@ class CORE_EXPORT LocalFrameView final
 
   void EnqueueScrollSnapChangingFromImplIfNecessary();
 
-  void RunCanvasOnpaintSteps();
-
   typedef HeapHashSet<Member<LayoutEmbeddedContent>> EmbeddedContentSet;
   EmbeddedContentSet part_update_set_;
 
@@ -1148,7 +1114,6 @@ class CORE_EXPORT LocalFrameView final
   Member<FrameViewAutoSizeInfo> auto_size_info_;
 
   gfx::Size layout_size_;
-  std::optional<gfx::Size> layout_size_for_natural_size_;
   bool layout_size_fixed_to_frame_size_;
 
   bool needs_update_geometries_;
@@ -1164,7 +1129,6 @@ class CORE_EXPORT LocalFrameView final
   // TODO(bokan): This is unneeded when root-layer-scrolls is turned on.
   // crbug.com/417782.
   gfx::Size layout_overflow_size_;
-  std::optional<gfx::Size> natural_size_;
 
   bool root_layer_did_scroll_;
 
@@ -1260,18 +1224,6 @@ class CORE_EXPORT LocalFrameView final
 
   HeapHashSet<WeakMember<LifecycleNotificationObserver>> lifecycle_observers_;
 
-  // Map of canvas elements which need onpaint. The value is a set of children
-  // of the <canvas> which painted during the current paint lifecycle update.
-  // The set of children may be empty if the onpaint event has been requested
-  // with `requestPaint`. This map is cleared at the end of the lifecycle
-  // update.
-  HeapHashMap<Member<HTMLCanvasElement>, HeapLinkedHashSet<Member<Element>>>
-      canvas_elements_needing_onpaint_;
-  // True if we have canvas work, performed in the post-lifecycle steps, that
-  // needs to happen prior to the impl commit. Cleared in DidBeginMainFrame.
-  bool needs_post_lifecycle_steps_before_impl_commit_ = false;
-  bool did_run_post_lifecycle_steps_before_impl_commit_ = false;
-
   HeapHashSet<WeakMember<HTMLVideoElement>> fullscreen_video_elements_;
 
   std::unique_ptr<OverlayInterstitialAdDetector>
@@ -1320,12 +1272,6 @@ class CORE_EXPORT LocalFrameView final
   // alignment should be used in the scroll.
   Member<GCedHeapHashMap<Member<ScrollMarkerGroupPseudoElement>, bool>>
       pending_scroll_marker_selection_updates_;
-
-  // This is a callback requested when a same document navigation was committed.
-  // We only record this once. We do this within the lifecycle before the commit
-  // step.
-  base::OnceCallback<void(const viz::FrameTimingDetails&)>
-      same_document_presentation_time_callback_;
 
 #if DCHECK_IS_ON()
   bool is_updating_descendant_dependent_flags_;

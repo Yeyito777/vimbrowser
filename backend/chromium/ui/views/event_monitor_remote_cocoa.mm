@@ -44,8 +44,4 @@ void EventMonitorRemoteCocoa::NativeWidgetMacEventMonitorOnEvent(
 
 EventMonitorRemoteCocoa::~EventMonitorRemoteCocoa() = default;
 
-gfx::Point EventMonitorRemoteCocoa::GetLastMouseLocation() {
-  return display::Screen::Get()->GetCursorScreenPoint();
-}
-
 }  // namespace views

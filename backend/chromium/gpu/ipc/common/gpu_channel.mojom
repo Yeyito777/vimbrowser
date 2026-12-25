@@ -18,8 +18,6 @@ import "mojo/public/mojom/base/unguessable_token.mojom";
 import "services/viz/public/mojom/compositing/shared_image_format.mojom";
 import "ui/gfx/geometry/mojom/geometry.mojom";
 import "ui/gfx/mojom/buffer_types.mojom";
-import "ui/gfx/mojom/gpu_fence_handle.mojom";
-import "ui/gl/mojom/gpu_preference.mojom";
 import "url/mojom/url.mojom";
 
 // Maps to its namesake in gpu/command_buffer/common/scheduling_priority.h.
@@ -34,7 +32,6 @@ struct RasterCreationAttribs {
 };
 
 struct GLESCreationAttribs {
-  gl.mojom.GpuPreference gpu_preference = kLowPower;
   bool fail_if_major_perf_caveat = false;
   bool lose_context_when_out_of_memory = false;
   ContextType context_type = kOpenGLES2;
@@ -196,10 +193,6 @@ interface CommandBuffer {
   SignalQuery(uint32 query, uint32 signal_id);
 };
 
-// Corresponds to gpu::SwapBuffersCompleteParams.
-[Native]
-struct SwapBuffersCompleteParams;
-
 // Interface used by the GPU process to send the client messages from a specific
 // CommandBuffer instance.
 interface CommandBufferClient {
@@ -207,9 +200,6 @@ interface CommandBufferClient {
   // command buffer. These messages are intended to be exposed by
   // developer-facing UI such as the DevTools console.
   OnConsoleMessage(string message);
-
-  // Notifies the client of a GPU switch.
-  OnGpuSwitched();
 
   // Tells the proxy that there was an error and the command buffer had to be
   // destroyed for some reason.
@@ -383,10 +373,6 @@ struct CreateSharedImageWithBufferParams {
 struct UpdateSharedImageParams {
   // The mailbox identifying the shared image to update.
   Mailbox mailbox;
-
-  // An optional GpuFenceHandle for the server to wait on before updating the
-  // image from whatever backs it.
-  gfx.mojom.GpuFenceHandle? in_fence_handle;
 };
 
 // Adds reference to the shared image that was created on a different

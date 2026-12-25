@@ -39,9 +39,6 @@ class CORE_EXPORT AnimationTimeline : public ScriptWrappable {
   ~AnimationTimeline() override = default;
 
   virtual V8CSSNumberish* currentTime();
-  virtual CSSNumericValue* getCurrentTime(const String& rangeName) {
-    return nullptr;
-  }
 
   std::optional<AnimationTimeDelta> CurrentTime();
   std::optional<double> CurrentTimeMilliseconds();

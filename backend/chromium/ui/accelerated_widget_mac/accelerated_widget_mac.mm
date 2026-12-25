@@ -53,16 +53,6 @@ const gfx::CALayerParams* AcceleratedWidgetMac::GetCALayerParams() const {
   return &last_ca_layer_params_;
 }
 
-bool AcceleratedWidgetMac::HasFrameOfSize(const gfx::Size& dip_size) const {
-  if (!last_ca_layer_params_valid_) {
-    return false;
-  }
-  // TODO(danakj): We should avoid lossy conversions to integer DIPs.
-  gfx::Size last_swap_size_dip = gfx::ToFlooredSize(gfx::ConvertSizeToDips(
-      last_ca_layer_params_.pixel_size, last_ca_layer_params_.scale_factor));
-  return last_swap_size_dip == dip_size;
-}
-
 // static
 AcceleratedWidgetMac* AcceleratedWidgetMac::Get(gfx::AcceleratedWidget widget) {
   auto found = WidgetToHelperMap().find(widget);

@@ -87,5 +87,4 @@ void BorealisBetaBadge::OnPaint(gfx::Canvas* canvas) {
 }
 
 BEGIN_METADATA(BorealisBetaBadge)
-ADD_READONLY_PROPERTY_METADATA(std::u16string, Text)
 END_METADATA

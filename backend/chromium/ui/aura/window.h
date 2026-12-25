@@ -32,7 +32,6 @@
 #include "ui/aura/scoped_window_capture_request.h"
 #include "ui/aura/window_observer.h"
 #include "ui/base/class_property.h"
-#include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/compositor/layer_delegate.h"
 #include "ui/compositor/layer_owner.h"
 #include "ui/compositor/layer_type.h"
@@ -72,7 +71,6 @@ class SurfaceId;
 
 namespace aura {
 
-class LayoutManager;
 class ScopedKeyboardHook;
 class ScopedWindowEventTargetingBlocker;
 class WindowDelegate;
@@ -109,11 +107,9 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
                            public ui::EventTarget,
                            public ui::GestureConsumer,
                            public ui::PropertyHandler,
-                           public ui::metadata::MetaDataProvider,
                            public viz::HostFrameSinkClient {
 
  public:
-  METADATA_HEADER_BASE(Window);
 
   // Initial value of id() for newly created windows.
   static constexpr int kInitialId = -1;
@@ -282,11 +278,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   // target transform is the same as the current transform.
   gfx::Rect GetBoundsInRootWindow() const;
 
-  // Similar to `GetBoundsInRootWindow()` except that the returned value is
-  // calculated using the current transform. If there is no animation ongoing,
-  // this function returns the same value as `GetBoundsInRootWindow()`.
-  gfx::Rect GetActualBoundsInRootWindow() const;
-
   // Returns the window's bounds in screen coordinates. The returned
   // value is calculated using the target transform. The target transform is the
   // end value of a transform animation. If there is no animation ongoing, the
@@ -296,25 +287,9 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   // |aura::client::ScreenPositionClient| interface.
   gfx::Rect GetBoundsInScreen() const;
 
-  // Similar to `GetBoundsInScreen()` except that the returned value is
-  // calculated using the current transform. If there is no animation ongoing,
-  // this function returns the same value as `GetBoundsInScreen()`.
-  gfx::Rect GetActualBoundsInScreen() const;
-
   // Note: Must be called after initializing the window.
   void SetTransform(const gfx::Transform& transform);
   const gfx::Transform& transform() const;
-
-  // Assigns a LayoutManager to size and place child windows.
-  template <typename LayoutManager>
-  LayoutManager* SetLayoutManager(
-      std::unique_ptr<LayoutManager> layout_manager) {
-    LayoutManager* layout_manager_local = layout_manager.get();
-    SetLayoutManagerImpl(std::move(layout_manager));
-    return layout_manager_local;
-  }
-  void SetLayoutManager(std::nullptr_t);
-  LayoutManager* layout_manager() { return layout_manager_.get(); }
 
   // Sets a new event-targeter for the window, and returns the previous
   // event-targeter.
@@ -479,16 +454,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   std::unique_ptr<ui::Layer> RecreateLayer() override;
   void SetLayer(std::unique_ptr<ui::Layer> layer) override;
 
-  void GetDebugInfo(const aura::Window* active_window,
-                    const aura::Window* focused_window,
-                    const aura::Window* capture_window,
-                    std::ostringstream* out) const;
-#if DCHECK_IS_ON()
-  // These methods are useful when debugging.
-  std::string GetWindowHierarchy(int depth) const;
-  void PrintWindowHierarchy(int depth) const;
-#endif
-
   // Returns true if there was state needing to be cleaned up.
   bool CleanupGestureState();
 
@@ -529,48 +494,9 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
 
   // Starts/Ends occlusion state tracking.
   void TrackOcclusionState();
-  void UntrackOcclusionState();
-
-  // Notifies observers of the state of a resize loop.
-  void NotifyResizeLoopStarted();
-  void NotifyResizeLoopEnded();
-
-  // Notifies observers of the state of a move loop.
-  void NotifyMoveLoopStarted();
-  void NotifyMoveLoopEnded();
 
   // ui::GestureConsumer:
   bool RequiresDoubleTapGestureEvents() const override;
-
-  // Returns |state| as a string. This is generally only useful for debugging.
-  static const std::u16string OcclusionStateToString(OcclusionState state);
-  // Returns |type| as a string. This is generally only useful for debugging.
-  static std::string_view WindowTypeToString(client::WindowType type);
-
-  // Sets the regions of this window to consider opaque when computing the
-  // occlusion of underneath windows. Opaque regions can only be set for a
-  // transparent() window, and cannot extend outside of the window bounds.
-  // Opaque regions are relative to the window, i.e. the top-left corner of the
-  // window is considered to be the point (0, 0). If
-  // |opaque_regions_for_occlusion| is empty, the window is considered fully
-  // transparent. Opaque regions do not affect what parts of the window are
-  // visible; they only affect occlusion tracking of underneath windows. An
-  // example use case for this is when a window is made transparent because of
-  // rounded corners, and therefore does not contribute to occlusion. But,
-  // almost all of that window could be opaque and we would want it to
-  // contribute to occlusion. Occlusion tracking can affect rendering, page
-  // behaviour, and triggering for Picture-in-picture, for example. Clients
-  // should set the opaque regions for occlusion if they have transparent
-  // regions, but want to specify that certain areas of them are completely
-  // opaque. Clients that use the window shape API should also specify their
-  // shape region as a region for occlusion, if it is opaque. The opaque regions
-  // for occlusion for a window do not affect occlusion for that window itself,
-  // only what parts of other windows that window occludes.
-  // TODO: Currently, we only support one Rect in
-  //       |opaque_regions_for_occlusion|. Supporting multiple Rects will
-  //       enable window shape based occlusion.
-  void SetOpaqueRegionsForOcclusion(
-      const std::vector<gfx::Rect>& opaque_regions_for_occlusion);
 
   const std::vector<gfx::Rect>& opaque_regions_for_occlusion() const {
     return opaque_regions_for_occlusion_;
@@ -592,7 +518,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
  private:
   friend class DefaultWindowOcclusionChangeBuilder;
   friend class HitTestDataProviderAura;
-  friend class LayoutManager;
   friend class PropertyConverter;
   friend class ScopedWindowCaptureRequest;
   friend class ScopedWindowEventTargetingBlocker;
@@ -720,10 +645,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   // to make this non-root window capturable by the FrameSinkVideoCapturer.
   void OnScopedWindowCaptureRequestRemoved();
 
-  // The following are intended for use by the metadata to access the internals
-  // of instances of this class. At some point they should be moved to the
-  // public section and code refactored to use them.
-
   // Break out the separate elements of the Window bounds.
   int GetHeight() const;
   int GetWidth() const;
@@ -733,10 +654,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   void SetWidth(int width);
   void SetX(int x);
   void SetY(int y);
-
-  void SetLayoutManagerImpl(std::unique_ptr<LayoutManager> layout_manager);
-
-  bool GetCapture() const;
 
   viz::SurfaceId GetSurfaceId() const;
 
@@ -787,7 +704,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   // Whether it's in a process of CleanupGestureState() or not.
   bool cleaning_up_gesture_state_ = false;
 
-  std::unique_ptr<LayoutManager> layout_manager_;
   std::unique_ptr<WindowTargeter> targeter_;
 
   // The opaque regions for occlusion for this window. See comment on

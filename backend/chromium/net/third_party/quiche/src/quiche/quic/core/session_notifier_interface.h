@@ -37,9 +37,6 @@ class QUICHE_EXPORT SessionNotifierInterface {
   // Returns true if |frame| is outstanding and waiting to be acked.
   virtual bool IsFrameOutstanding(const QuicFrame& frame) const = 0;
 
-  // Returns true if crypto stream is waiting for acks.
-  virtual bool HasUnackedCryptoData() const = 0;
-
   // Returns true if any stream is waiting for acks.
   virtual bool HasUnackedStreamData() const = 0;
 };

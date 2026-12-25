@@ -96,17 +96,6 @@ VulkanImplementationHeadless::GetOptionalDeviceExtensions() {
   };
 }
 
-VkFence VulkanImplementationHeadless::CreateVkFenceForGpuFence(
-    VkDevice vk_device) {
-  NOTREACHED();
-}
-
-std::unique_ptr<gfx::GpuFence>
-VulkanImplementationHeadless::ExportVkFenceToGpuFence(VkDevice vk_device,
-                                                      VkFence vk_fence) {
-  NOTREACHED();
-}
-
 VkExternalSemaphoreHandleTypeFlagBits
 VulkanImplementationHeadless::GetExternalSemaphoreHandleType() {
 #if BUILDFLAG(IS_LINUX)

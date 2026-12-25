@@ -75,7 +75,6 @@ class FlatlandSurfaceCanvas::VSyncProviderImpl : public gfx::VSyncProvider {
   }
 
   bool SupportGetVSyncParametersIfAvailable() const override { return true; }
-  bool IsHWClock() const override { return false; }
 
  private:
   base::TimeTicks timebase_;

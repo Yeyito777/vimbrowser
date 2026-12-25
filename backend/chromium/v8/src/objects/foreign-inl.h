@@ -49,7 +49,7 @@ void Foreign::init_foreign_address(IsolateForSandbox isolate,
 }
 
 Address Foreign::foreign_address_unchecked(IsolateForSandbox isolate) const {
-  if (HeapLayout::InAnySharedSpace(*this)) {
+  if (HeapLayout::InReadOnlySpace(*this)) {
     // We differentiate this case because we have to look in the isolate's
     // shared external pointer table.
     return ReadExternalPointerField<kAnySharedManagedExternalPointerTagRange>(

@@ -16,11 +16,6 @@
 #include "media/base/media_export.h"
 #include "media/base/timestamp_constants.h"
 
-namespace IPC {
-template <class P>
-struct ParamTraits;
-}
-
 namespace media {
 
 // Class for passing bitstream buffers around.  Does not take ownership of the
@@ -120,8 +115,6 @@ class MEDIA_EXPORT BitstreamBuffer {
   std::string key_id_;                      // key ID.
   std::string iv_;                          // initialization vector
   std::vector<SubsampleEntry> subsamples_;  // clear/cypher sizes
-
-  friend struct IPC::ParamTraits<media::BitstreamBuffer>;
 };
 
 }  // namespace media

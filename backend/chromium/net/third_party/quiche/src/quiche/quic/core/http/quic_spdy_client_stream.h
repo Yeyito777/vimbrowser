@@ -63,8 +63,6 @@ class QUICHE_EXPORT QuicSpdyClientStream : public QuicSpdyStream {
 
   size_t header_bytes_read() const { return header_bytes_read_; }
 
-  size_t header_bytes_written() const { return header_bytes_written_; }
-
   int response_code() const { return response_code_; }
 
   QuicTime::Delta time_to_response_headers_received() const {

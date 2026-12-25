@@ -90,8 +90,7 @@ class GPU_GLES2_EXPORT SharedImageFactory {
       std::string debug_label,
       gfx::GpuMemoryBufferHandle buffer_handle,
       std::optional<SharedImagePoolId> pool_id = std::nullopt);
-  bool UpdateSharedImage(const Mailbox& mailbox,
-                         std::unique_ptr<gfx::GpuFence> in_fence);
+  bool UpdateSharedImage(const Mailbox& mailbox);
   bool DestroySharedImage(const Mailbox& mailbox);
   void SetSharedImagePurgeable(const Mailbox& mailbox, bool purgeable);
   bool HasImages() const { return !shared_images_.empty(); }
@@ -221,8 +220,10 @@ class GPU_GLES2_EXPORT SharedImageRepresentationFactory {
       std::vector<wgpu::TextureFormat> view_formats,
       scoped_refptr<SharedContextState> context_state);
 #endif  // BUILDFLAG(USE_DAWN)
+#if BUILDFLAG(IS_APPLE)
   std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(
       const Mailbox& mailbox);
+#endif
   std::unique_ptr<MemoryImageRepresentation> ProduceMemory(
       const Mailbox& mailbox);
 

@@ -81,15 +81,6 @@ bool IsWithinHSLRange(const HSL& hsl,
                       const HSL& lower_bound,
                       const HSL& upper_bound);
 
-// Makes |hsl| valid input for HSLShift(). Sets values of hue, saturation
-// and lightness which are outside of the valid range [0, 1] to -1.  -1 is a
-// special value which indicates 'no change'.
-COMPONENT_EXPORT(GFX_COLOR_UTILS) void MakeHSLShiftValid(HSL* hsl);
-
-// Returns whether pasing |hsl| to HSLShift() would have any effect.  Assumes
-// |hsl| is a valid shift (as defined by MakeHSLShiftValid()).
-COMPONENT_EXPORT(GFX_COLOR_UTILS) bool IsHSLShiftMeaningful(const HSL& hsl);
-
 // HSL-Shift an SkColor. The shift values are in the range of 0-1, with the
 // option to specify -1 for 'no change'. The shift values are defined as:
 // hsl_shift[0] (hue): The absolute hue value - 0 and 1 map
@@ -140,13 +131,6 @@ SkColor GetEndpointColorWithMinContrast(SkColor color);
 // the original color is preserved.
 COMPONENT_EXPORT(GFX_COLOR_UTILS)
 SkColor BlendTowardMaxContrast(SkColor color, SkAlpha alpha);
-
-// Returns whichever of |foreground1| or |foreground2| has higher contrast with
-// |background|.
-COMPONENT_EXPORT(GFX_COLOR_UTILS)
-SkColor PickContrastingColor(SkColor foreground1,
-                             SkColor foreground2,
-                             SkColor background);
 
 // Alpha-blends |default_foreground| toward either |high_contrast_foreground|
 // (if specified) or the color with max contrast with |background| until either
@@ -218,17 +202,6 @@ std::string SkColor4fToRgbaString(SkColor4f color);
 
 // Creates an rgb string for an SkColor. For example: '255,0,255'.
 COMPONENT_EXPORT(GFX_COLOR_UTILS) std::string SkColorToRgbString(SkColor color);
-COMPONENT_EXPORT(GFX_COLOR_UTILS)
-std::string SkColor4fToRgbString(SkColor4f color);
-
-// Sets the darkest available color to |color|.  Returns the previous darkest
-// color.
-COMPONENT_EXPORT(GFX_COLOR_UTILS)
-SkColor SetDarkestColorForTesting(SkColor color);
-
-// Returns the luminance of the darkest, midpoint, and lightest colors.
-COMPONENT_EXPORT(GFX_COLOR_UTILS)
-std::tuple<float, float, float> GetLuminancesForTesting();
 
 }  // namespace color_utils
 

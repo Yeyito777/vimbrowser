@@ -64,7 +64,6 @@
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/json/json_values.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/text/platform_locale.h"
 #include "third_party/blink/renderer/platform/wtf/std_lib_extras.h"
 #include "third_party/blink/renderer/platform/wtf/text/line_ending.h"
@@ -354,11 +353,6 @@ void HTMLTextAreaElement::SubtreeHasChanged() {
     // force the directionality check.
     CalculateAndAdjustAutoDirectionality();
   }
-
-  if (RuntimeEnabledFeatures::OpaqueRangeEnabled()) {
-    CommitOpaqueRangeEdit();
-  }
-
 }
 
 void HTMLTextAreaElement::HandleBeforeTextInsertedEvent(
@@ -474,20 +468,11 @@ void HTMLTextAreaElement::SetValueCommon(
   value_ = normalized_value;
   SetInnerEditorValue(value_);
 
-  // Programmatic value changes trigger a full-replace update so
-  // OpaqueRange offsets are recomputed against the new text. Callers that
-  // perform a targeted update (e.g., setRangeText) set the skip flag to
-  // suppress this pass and prevent redundant notifications or offset
-  // adjustments.
-  if (RuntimeEnabledFeatures::OpaqueRangeEnabled() &&
-      !ShouldSkipNextSetValueAutoDiff()) {
-    CommitProgrammaticOpaqueRangeEdit(old_value, /*old_sel_start=*/0u,
-                                      /*old_sel_end=*/old_value.length());
-  }
-  if (event_behavior == TextFieldEventBehavior::kDispatchNoEvent)
+  if (event_behavior == TextFieldEventBehavior::kDispatchNoEvent) {
     SetLastChangeWasNotUserEdit();
-  else
+  } else {
     CheckIfValueWasReverted(value_);
+  }
   UpdatePlaceholderVisibility();
   SetNeedsStyleRecalc(
       kSubtreeStyleChange,
@@ -738,10 +723,7 @@ void HTMLTextAreaElement::SetFocused(bool is_focused,
 
 bool HTMLTextAreaElement::SupportsBaseAppearanceInternal(
     Element::BaseAppearanceValue value) const {
-  if (!RuntimeEnabledFeatures::AppearanceBaseEnabled()) {
-    return false;
-  }
-  return value == Element::BaseAppearanceValue::kBase;
+  return false;
 }
 
 }  // namespace blink

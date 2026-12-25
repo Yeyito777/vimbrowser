@@ -106,7 +106,6 @@ class CC_EXPORT PaintedScrollbarLayer : public ScrollbarLayerBase {
 
   const bool supports_drag_snap_back_;
   const bool is_overlay_;
-  const bool is_web_test_;
   const bool uses_nine_patch_track_and_buttons_;
   const bool uses_solid_color_thumb_;
 

@@ -29,7 +29,6 @@ DecoderBufferSideData::DecoderBufferSideData(DecoderBufferSideData&& other) =
 bool DecoderBufferSideData::Matches(const DecoderBufferSideData& other) const {
   return spatial_layers == other.spatial_layers &&
          alpha_data.as_span() == other.alpha_data.as_span() &&
-         itu_t35_data.as_span() == other.itu_t35_data.as_span() &&
          discard_padding == other.discard_padding &&
          next_config == other.next_config;
 }
@@ -39,9 +38,6 @@ std::unique_ptr<DecoderBufferSideData> DecoderBufferSideData::Clone() const {
   result->spatial_layers = spatial_layers;
   if (!alpha_data.empty()) {
     result->alpha_data = base::HeapArray<uint8_t>::CopiedFrom(alpha_data);
-  }
-  if (!itu_t35_data.empty()) {
-    result->itu_t35_data = base::HeapArray<uint8_t>::CopiedFrom(itu_t35_data);
   }
   result->discard_padding = discard_padding;
   result->next_config = next_config;

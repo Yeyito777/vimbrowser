@@ -27,7 +27,6 @@ void AddInitDisplay(std::vector<DisplayType>* init_displays,
 }
 
 void GetEGLInitDisplays(bool supports_angle_opengl,
-                        bool supports_angle_null,
                         bool supports_angle_vulkan,
                         bool supports_angle_swiftshader,
                         bool supports_angle_opengl_egl,
@@ -51,13 +50,6 @@ void GetEGLInitDisplays(bool supports_angle_opengl,
       (!command_line->HasSwitch(switches::kUseANGLE) ||
        requested_renderer == kANGLEImplementationDefaultName);
 
-  if (supports_angle_null &&
-      (requested_renderer == kANGLEImplementationNullName ||
-       gl::GetANGLEImplementation() == ANGLEImplementation::kNull)) {
-    AddInitDisplay(init_displays, ANGLE_NULL);
-    return;
-  }
-
   if (supports_angle_metal && use_angle_default) {
     AddInitDisplay(init_displays, ANGLE_METAL);
   }
@@ -71,10 +63,6 @@ void GetEGLInitDisplays(bool supports_angle_opengl,
         AddInitDisplay(init_displays, ANGLE_OPENGL);
       } else if (requested_renderer == kANGLEImplementationOpenGLESName) {
         AddInitDisplay(init_displays, ANGLE_OPENGLES);
-      } else if (requested_renderer == kANGLEImplementationOpenGLNULLName) {
-        AddInitDisplay(init_displays, ANGLE_OPENGL_NULL);
-      } else if (requested_renderer == kANGLEImplementationOpenGLESNULLName) {
-        AddInitDisplay(init_displays, ANGLE_OPENGLES_NULL);
       } else if (requested_renderer == kANGLEImplementationOpenGLEGLName &&
                  supports_angle_opengl_egl) {
         AddInitDisplay(init_displays, ANGLE_OPENGL_EGL);
@@ -92,8 +80,6 @@ void GetEGLInitDisplays(bool supports_angle_opengl,
       }
     } else if (requested_renderer == kANGLEImplementationVulkanName) {
       AddInitDisplay(init_displays, ANGLE_VULKAN);
-    } else if (requested_renderer == kANGLEImplementationVulkanNULLName) {
-      AddInitDisplay(init_displays, ANGLE_VULKAN_NULL);
     }
   }
 
@@ -111,8 +97,6 @@ void GetEGLInitDisplays(bool supports_angle_opengl,
       }
     } else if (requested_renderer == kANGLEImplementationMetalName) {
       AddInitDisplay(init_displays, ANGLE_METAL);
-    } else if (requested_renderer == kANGLEImplementationMetalNULLName) {
-      AddInitDisplay(init_displays, ANGLE_METAL_NULL);
     }
   }
 
@@ -123,15 +107,11 @@ void GetEGLInitDisplays(bool supports_angle_opengl,
   }
 }
 
-}  // namespace
-
-void GetDisplayInitializationParams(bool* supports_angle,
-                                    std::vector<DisplayType>* init_displays) {
+std::vector<DisplayType> GetInitDisplays() {
   std::vector<GLImplementationParts> allowed_impls =
       GetAllowedGLImplementations();
 
   bool supports_angle_opengl = false;
-  bool supports_angle_null = false;
   bool supports_angle_vulkan = false;
   bool supports_angle_swiftshader = false;
   bool supports_angle_opengl_egl = false;
@@ -144,8 +124,6 @@ void GetDisplayInitializationParams(bool* supports_angle,
              .IsAllowed(allowed_impls) ||
          gl::GLImplementationParts(gl::ANGLEImplementation::kOpenGLES)
              .IsAllowed(allowed_impls));
-    supports_angle_null =
-        g_driver_egl.client_ext.b_EGL_ANGLE_platform_angle_null;
     supports_angle_vulkan =
         g_driver_egl.client_ext.b_EGL_ANGLE_platform_angle_vulkan &&
         gl::GLImplementationParts(gl::ANGLEImplementation::kVulkan)
@@ -164,27 +142,22 @@ void GetDisplayInitializationParams(bool* supports_angle,
             .IsAllowed(allowed_impls);
   }
 
-  *supports_angle = supports_angle_opengl || supports_angle_null ||
-                    supports_angle_vulkan || supports_angle_swiftshader ||
-                    supports_angle_metal;
-
-  base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-  GetEGLInitDisplays(supports_angle_opengl, supports_angle_null,
-                     supports_angle_vulkan, supports_angle_swiftshader,
-                     supports_angle_opengl_egl, supports_angle_metal,
-                     command_line, init_displays);
+  std::vector<DisplayType> init_displays;
+  GetEGLInitDisplays(supports_angle_opengl, supports_angle_vulkan,
+                     supports_angle_swiftshader, supports_angle_opengl_egl,
+                     supports_angle_metal,
+                     base::CommandLine::ForCurrentProcess(), &init_displays);
+  return init_displays;
 }
 
+}  // namespace
+
 bool InitializeDisplay(GLDisplayEGL* display,
-                       EGLDisplayPlatform native_display) {
-  if (display->GetDisplay() != nullptr) {
+                       EGLNativeDisplayType native_display) {
+  if (display->GetDisplay() != EGL_NO_DISPLAY) {
     return true;
   }
-
-  bool supports_angle = false;
-  std::vector<DisplayType> init_displays;
-  GetDisplayInitializationParams(&supports_angle, &init_displays);
-  return display->Initialize(supports_angle, init_displays, native_display);
+  return display->Initialize(GetInitDisplays(), native_display);
 }
 
 }  // namespace gl::init

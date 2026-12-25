@@ -50,12 +50,6 @@ FocusController::FocusController(FocusRules* rules) : rules_(rules) {
 
 FocusController::~FocusController() = default;
 
-void FocusController::SetFocusRules(std::unique_ptr<FocusRules> new_rules) {
-  CHECK(!pending_activation_);
-
-  rules_ = std::move(new_rules);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // FocusController, ActivationClient implementation:
 
@@ -157,10 +151,6 @@ void FocusController::OnGestureEvent(ui::GestureEvent* event) {
     WindowFocusedFromInputEvent(static_cast<aura::Window*>(event->target()),
                                 event);
   }
-}
-
-std::string_view FocusController::GetLogContext() const {
-  return "FocusController";
 }
 
 ////////////////////////////////////////////////////////////////////////////////

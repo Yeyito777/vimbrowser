@@ -210,12 +210,6 @@ void WindowTreeHost::UpdateCompositorScaleAndSize(
                                window_->GetLocalSurfaceId());
 }
 
-void WindowTreeHost::ConvertDIPToScreenInPixels(gfx::Point* point) const {
-  ConvertDIPToPixels(point);
-  gfx::Point location = GetLocationOnScreenInPixels();
-  point->Offset(location.x(), location.y());
-}
-
 void WindowTreeHost::ConvertScreenInPixelsToDIP(gfx::Point* point) const {
   gfx::Point location = GetLocationOnScreenInPixels();
   point->Offset(-location.x(), -location.y());
@@ -272,24 +266,12 @@ void WindowTreeHost::MoveCursorToLocationInDIP(
   MoveCursorToInternal(location_in_dip, host_location);
 }
 
-void WindowTreeHost::MoveCursorToLocationInPixels(
-    const gfx::Point& location_in_pixels) {
-  gfx::Point root_location(location_in_pixels);
-  ConvertPixelsToDIP(&root_location);
-  MoveCursorToInternal(root_location, location_in_pixels);
-}
-
 ui::InputMethod* WindowTreeHost::GetInputMethod() {
   if (!input_method_) {
     input_method_owned_ = ui::CreateInputMethod(this, GetAcceleratedWidget());
     input_method_ = input_method_owned_.get();
   }
   return input_method_;
-}
-
-void WindowTreeHost::SetSharedInputMethod(ui::InputMethod* input_method) {
-  input_method_ = input_method;
-  input_method_owned_.reset();
 }
 
 ui::EventDispatchDetails WindowTreeHost::DispatchKeyEventPostIME(
@@ -340,10 +322,6 @@ gfx::Rect WindowTreeHost::GetBoundsInDIP() const {
   return screen->ScreenToDIPRectInWindow(root_window, screen_bounds);
 }
 
-gfx::Rect WindowTreeHost::GetBoundsInAcceleratedWidgetPixelCoordinates() {
-  return gfx::Rect(GetBoundsInPixels().size());
-}
-
 std::unique_ptr<ScopedKeyboardHook> WindowTreeHost::CaptureSystemKeyEvents(
     std::optional<base::flat_set<ui::DomCode>> dom_codes) {
   if (CaptureSystemKeyEventsImpl(std::move(dom_codes)))
@@ -353,10 +331,6 @@ std::unique_ptr<ScopedKeyboardHook> WindowTreeHost::CaptureSystemKeyEvents(
 
 bool WindowTreeHost::ShouldSendKeyEventToIme() {
   return true;
-}
-
-bool WindowTreeHost::IsNativeWindowOcclusionEnabled() const {
-  return native_window_occlusion_enabled_;
 }
 
 void WindowTreeHost::SetNativeWindowOcclusionState(
@@ -596,15 +570,6 @@ void WindowTreeHost::OnHostWorkspaceChanged() {
   observers_.Notify(&WindowTreeHostObserver::OnHostWorkspaceChanged, this);
 }
 
-void WindowTreeHost::OnHostDisplayChanged() {
-  if (!compositor_ || display_color_spaces_) {
-    return;
-  }
-  display::Display display =
-      display::Screen::Get()->GetDisplayNearestWindow(window());
-  compositor_->SetDisplayColorSpaces(display.GetColorSpaces());
-}
-
 void WindowTreeHost::OnHostCloseRequested() {
   observers_.Notify(&WindowTreeHostObserver::OnHostCloseRequested, this);
 }
@@ -648,13 +613,6 @@ void WindowTreeHost::OnDisplayColorSpacesChanged(
 gfx::Rect WindowTreeHost::GetTransformedRootWindowBoundsFromPixelSize(
     const gfx::Size& size_in_pixels) const {
   return GetInverseRootTransform().MapRect(gfx::Rect(size_in_pixels));
-}
-
-void WindowTreeHost::SetNativeWindowOcclusionEnabled(bool enable) {
-  native_window_occlusion_enabled_ = enable;
-  // TODO(crbug.com/40118412) If enabled is false, make this
-  // turn off native window occlusion on this window. Only Windows has
-  // native window occlusion currently.
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -733,12 +691,6 @@ bool WindowTreeHost::ShouldThrottle() const {
   DCHECK(NativeOcclusionAffectsThrottle());
   return video_capture_count_for_occlusion_tracking_ == 0 &&
          occlusion_state_ == Window::OcclusionState::OCCLUDED;
-}
-
-// static
-const base::flat_set<raw_ptr<WindowTreeHost, CtnExperimental>>&
-WindowTreeHost::GetThrottledHostsForTesting() {
-  return HostFrameRateThrottler::GetInstance().hosts();
 }
 
 void WindowTreeHost::MoveCursorToInternal(const gfx::Point& root_location,

@@ -225,12 +225,6 @@
       status: "stable",
     },
     {
-      // https://chromestatus.com/feature/5113389252739072
-      // https://issues.chromium.org/issues/41119923
-      name: "AccessKeyLabel",
-      status: "experimental",
-    },
-    {
       // Interest Group JS API/runtimeflag.
       // vimbrowser: Privacy Sandbox web APIs are removed.
       name: "AdInterestGroupAPI",
@@ -290,14 +284,6 @@
       copied_from_base_feature_if: "overridden",
     },
     {
-      name: "AllImagesPaintedSentToElementTiming",
-      status: "experimental",
-    },
-    {
-      name: "AllowPreloadingWithCSPMetaTag",
-      status: "experimental",
-    },
-    {
       name: "AllowSameSiteNoneCookiesInSandbox",
       base_feature: "none",
 
@@ -320,14 +306,6 @@
       public: true,
     },
     {
-      // appearance:base for in-page form controls.
-      // https://drafts.csswg.org/css-forms-1/
-      // https://issues.chromium.org/issues/450139531
-      // https://chromestatus.com/feature/5104958101913600
-      name: "AppearanceBase",
-      status: "experimental",
-    },
-    {
       name: "AppTitle",
       status: "experimental",
       origin_trial_feature_name: "AppTitle",
@@ -339,10 +317,6 @@
       // https://chromestatus.com/feature/5172818344148992
       name: "AudioContextPlayoutStats",
       origin_trial_feature_name: "AudioContextPlayoutStats",
-      status: "experimental",
-    },
-    {
-      name: "AudioVideoTracks",
       status: "experimental",
     },
     {
@@ -361,15 +335,6 @@
       name: "AutomationControlled",
       base_feature: "none",
       public: true,
-    },
-    {
-      name: "AutoPictureInPictureVideoHeuristics",
-      status: "experimental",
-    },
-    // When enabled, enforces new interoperable semantics for 3D transforms.
-    // See crbug.com/1008483.
-    {
-      name: "BackfaceVisibilityInterop",
     },
     {
       name: "BackForwardCache",
@@ -392,13 +357,6 @@
       origin_trial_type: "deprecation",
     },
     {
-      // Bypasses the enforcement of the Page Embedded Permission Control
-      // security checks. This flag is disabled by default and should only be
-      // enabled in automated tests in order to allow them to avoid needing to
-      // wait until the PEPC is validated and also to use JS-initiated clicks.
-      name: "BypassPepcSecurityForTesting",
-    },
-    {
       name: "CacheStorageCodeCacheHint",
       origin_trial_feature_name: "CacheStorageCodeCacheHint",
       status: "experimental",
@@ -409,23 +367,6 @@
       origin_trial_feature_name: "Canvas2dMesh",
       origin_trial_allows_third_party: true,
       status: "test",
-    },
-    {
-      // https://github.com/WICG/html-in-canvas/blob/main/README.md
-      // Note the API name has changed to `drawElementImage`.
-      name: "CanvasDrawElement",
-      switchable: true,
-      status: "test",
-    },
-    {
-      // Remove the restriction that drawElementImage can only draw immediate children
-      // of the canvas, and allow drawing canvas descendants.
-      name: "CanvasDrawElementInSubtree",
-      depends_on: ["CanvasDrawElement"],
-    },
-    {
-      name: "CanvasHDR",
-      status: "experimental",
     },
     {
       name: "CapturedSurfaceResolution",
@@ -445,40 +386,6 @@
       origin_trial_feature_name: "ClipboardChangeEvent",
       status: "stable",
     },
-    // Enable the srgb-linear and display-p3-linear color spaces in
-    // PredefinedColorSpace.
-    // https://chromestatus.com/feature/5122501071994880
-    {
-      name: "ColorSpacePredefinedLinearSpaces",
-      status: "experimental",
-    },
-    {
-      name: "CompositeClipPathAnimation",
-      status: "experimental",
-      public: true,
-    },
-    {
-      name: "CompositingDecisionAtAnimationPhaseBoundaries"
-    },
-    {
-      name: "CompositionForegroundMarkers",
-      status: {
-        "Android": "stable",
-        "default": "",
-      }
-    },
-    {
-      // When enabled, EventTriggers[1] will function via cc::EventTrigger
-      // objects that live on the compositor thread.
-      // [1] https://drafts.csswg.org/css-animations-2/#event-triggers
-      name: "CompositorEventTrigger"
-    },
-    {
-      // When enabled, TimelineTriggers[1] will function via cc::TimelineTrigger
-      // objects that live on the compositor thread.
-      // [1] https://drafts.csswg.org/css-animations-2/#timeline-triggers
-      name: "CompositorTimelineTrigger",
-    },
     {
       name: "CompressionDictionaryTransport",
       base_feature: "none",
@@ -488,12 +395,6 @@
       name: "ContainerTiming",
       origin_trial_feature_name: "ContainerTiming",
       status: "experimental",
-    },
-    {
-      // Corrects the handling of <form> elements nested within <template> tags
-      // in HTML parsing. See https://crbug.com/352896478 for details.
-      name: "CorrectTemplateFormParsing",
-      status: "experimental"
     },
     {
       // CPU Performance API, work in progress.
@@ -536,20 +437,6 @@
         "default": "experimental",
       },
     },
-    {
-      // appearance:base for the <datalist> element when it is invoked as a
-      // picker from an <input type=text>.
-      // https://issues.chromium.org/issues/453705243
-      // https://chromestatus.com/feature/5067156794507264
-      name: "CustomizableCombobox",
-      status: "experimental",
-      depends_on: ["AppearanceBase"],
-    },
-    {
-      // appearance:base-select for <select multiple size=1> with a picker.
-      name: "CustomizableSelectMultiplePopup",
-      status: "experimental",
-    },
     // This allows pages to opt out of the unload deprecation. Enabling this
     // allows unload event handers to be used in the frame regardless of any
     // Permissions-Policy setting.
@@ -560,17 +447,6 @@
       origin_trial_type: "deprecation",
       origin_trial_allows_third_party: true,
       origin_trial_allows_insecure: true,
-    },
-    {
-      // This feature makes the <dialog> element close properly when its "open"
-      // attribute is removed. https://github.com/whatwg/html/issues/5802 and
-      // https://github.com/whatwg/html/pull/10124.
-      name: "DialogCloseWhenOpenRemoved",
-      status: "experimental",
-    },
-    {
-      name: "DialogNewFocusBehavior",
-      status: "experimental",
     },
     {
       name: "DigitalGoods",
@@ -594,24 +470,12 @@
       origin_trial_allows_insecure: true,
     },
     {
-      // Switch from ellipsis to clip when a container is scrolled.
-      // This shipped in M146 and the flag can be removed in M148.
-      name: "DisableEllipsisWhenScrolled",
-      status: "experimental",
-    },
-    {
       name: "DisableReduceAcceptLanguage",
       origin_trial_feature_name: "DisableReduceAcceptLanguage",
       origin_trial_type: "deprecation",
       origin_trial_allows_insecure: true,
       origin_trial_allows_third_party: true,
       base_feature: "none",
-    },
-    {
-      // Allowing elements with display:contents to have focus.
-      // See https://crbug.com/1366037
-      name: "DisplayContentsFocusable",
-      status: "experimental",
     },
     {
       // Enables DocumentIsolationPolicy.
@@ -628,17 +492,6 @@
       public: true,
       status: "experimental",
       base_feature: "none",
-    },
-    // When enabled, the LCP algorithm ignores image entropy for the first
-    // video frame. See crbug.com/434659232.
-    {
-      name: "EntropyIgnoredForFirstVideoFrameLCP",
-      status: "experimental",
-    },
-    {
-      // https://drafts.csswg.org/web-animations-2/#triggers
-      name: "EventTrigger",
-      status: "experimental",
     },
     {
       name: "ExtendedTextMetrics",
@@ -700,19 +553,6 @@
       status: {"default": "stable"},
     },
     {
-      // Adds the filter attribute to the input element, which targets a
-      // listbox select element to perform filtering.
-      name: "FilterableSelect",
-      status: "experimental",
-    },
-    {
-      // This fixes the suppression of markers for <details> and
-      // list items for appearance:auto.
-      // This was added in M146 and can be removed after M148.
-      // Note that as-is, this flag triggers crbug.com/408002786.
-      name: "FixMarkerSuppressionForAppearanceAuto",
-    },
-    {
       // vimbrowser: Privacy Sandbox web APIs are removed.
       name: "FledgeBiddingAndAuctionServerAPI",
       origin_trial_feature_name: "FledgeBiddingAndAuctionServer",
@@ -727,71 +567,10 @@
       origin_trial_feature_name: "Focusgroup",
     },
     {
-      name: "FontFamilyPostscriptMatchingCTMigration",
-    },
-    {
-      name: "FontFamilyStyleMatchingCTMigration",
-    },
-    {
-      // TODO(crbug.com/1419161): Remove this feature after M113 has been stable
-      // for a few weeks or more. This is a kill switch that, when enabled, goes
-      // back to the old behavior, which was to restore the state for <input>
-      // and <select> even when they had `autocomplete=off`.
-      name: "FormControlRestoreStateIfAutocompleteOff",
-    },
-    {
-      name: "FractionalScrollOffsets",
-      base_feature: "none",
-      public: true,
-    },
-    {
-      // Generate layout fragments for out-of-flow positioned elements as
-      // children of their actual containing block - ALSO when inside block
-      // fragmentation, such as multicol. See crbug.com/40267498
-      name: "FragmentedOofInCb",
-    },
-    {
-      name: "HighlightPointerEvents",
-    },
-    {
-      // Removed status stable due to https://crbug.com/456164629.
-      name: "HitTestBorderRadiusForStackingContext",
-    },
-    {
       name: "HrefTranslate",
       depends_on: ["TranslateService"],
       origin_trial_feature_name: "HrefTranslate",
       status: "stable",
-      base_feature: "none",
-    },
-    // Additional default command/commandfor actions that aren't part of v1 of
-    // commands. When this flag is disabled only v1 actions (popover and dialog
-    // defaults) will work.
-    {
-      name: "HTMLCommandActionsV2",
-      status: "test",
-    },
-    // Adds support for scroll commands such as 'page-up' and 'page-block-end'.
-    // https://github.com/danielsakhapov/declarative-scroll-commands-for-html-explainer
-    {
-      name: "HTMLCommandForScrollCommands",
-      status: "experimental",
-    },
-    {
-      name: "HTMLElementScrollParent",
-      status: "experimental",
-    },
-    {
-      // A flag, just for local testing to make the
-      // HTML parser yield more often and take longer to resume.
-      // This helps when debugging flaky tests caused by parser
-      // yielding heuristics.
-      name: "HTMLParserYieldAndDelayOftenForTesting",
-    },
-    {
-      name: "ImplicitRootScroller",
-      public: true,
-      status: {"Android": "stable"},
       base_feature: "none",
     },
     {
@@ -801,45 +580,9 @@
       base_feature: "IncomingCallNotifications",
     },
     {
-      // If a painting bug no longer reproduces with this feature enabled, then
-      // the bug is caused by incorrect cull rects.
-      name: "InfiniteCullRect",
-    },
-    {
-      // If enabled, and the inner html parser is unable to successfully
-      // parse, it will log histograms of why it failed. The logging is
-      // non-trivial.
-      name: "InnerHTMLParserFastpathLogFailure",
-      status: "experimental",
-    },
-    {
-      // The HTML parser inserts a </select> end tag before inserting <input>
-      // when parsing inside of a <select> tag. We want to allow <input> inside
-      // <select>, but it isn't web compatible enough. This flag allows <input>
-      // inside <select> but only if there is another open tag in between the
-      // <input> and the <select>, like <select><div><input>.
-      // For now, this flag also makes <input> close <select> like it used to
-      // when the <input> is put directly within an <option> or <optgroup>.
-      name: "InputInSelect",
-      status: "experimental",
-    },
-    {
       name: "JavaScriptCompileHintsPerFunctionMagicRuntime",
       status: "experimental",
       origin_trial_feature_name: "JavaScriptCompileHintsPerFunctionMagic",
-    },
-    {
-      name: "LangAttributeAwareFormControlUI",
-    },
-    {
-      name: "LayoutIgnoreMarginsForSticky",
-    },
-    {
-      // Enables the loading attribute for video and audio elements,
-      // allowing lazy loading similar to images.
-      // https://crbug.com/469111735
-      name: "LazyLoadVideoAndAudio",
-      status: "experimental",
     },
     {
       // Reverse origin trial allowing Local Network Access requests on
@@ -868,15 +611,7 @@
       name: "LocalNetworkAccessSplitPermissions",
       base_feature: "none",
       // No status because this blink runtime feature doesn't work by itself.
-      // It's controlled by
-      // network::features::kLocalNetworkAccessChecksSplitPermissions which
-      // needs to be enabled to make the whole feature work (see
-      // crbug.com/465491626).
-    },
-    {
-      name: "LoginElement",
-      status: "experimental",
-      base_feature: "none",
+      // content/child/runtime_features.cc turns it on.
     },
     {
       // Enables macOS system-level clipboard permission checking using
@@ -885,10 +620,6 @@
       // settings in System Settings > Privacy & Security > Clipboard.
       name: "MacSystemClipboardPermissionCheck",
       status: {"Mac": "stable", "default": ""},
-    },
-    {
-      name: "MediaCapture",
-      status: {"Android": "stable"},
     },
     {
       name: "MediaCaptureBackgroundBlur",
@@ -904,18 +635,6 @@
       base_feature: "none",
     },
     {
-      name: "MediaElementVolumeGreaterThanOne",
-    },
-    {
-      name: "MediaEngagementBypassAutoplayPolicies",
-      base_feature: "none",
-      public: true,
-    },
-    {
-      name: "MediaLatencyHint",
-      status: "test",
-    },
-    {
       name: "MediaPlaybackWhileNotVisiblePermissionPolicy",
       status: "test",
       origin_trial_feature_name: "MediaPlaybackWhileNotVisiblePermissionPolicy",
@@ -925,16 +644,6 @@
       status: "experimental",
       base_feature: "none",
       origin_trial_feature_name: "MediaSourceExtensionsForWebCodecs",
-    },
-    {
-      // This feature helps to add memory consumer to NGShapeCache, so that
-      // the cached shape results would be cleared once exceeding the memory limit.
-      name: "MemoryConsumerForNGShapeCache",
-      status: "test",
-    },
-    {
-      name: "MenuElements",
-      status: "experimental",
     },
     {
       name: "MobileLayoutTheme",
@@ -950,19 +659,6 @@
       origin_trial_feature_name: "SoftNavigationHeuristics",
       implied_by: ["SoftNavigationHeuristics"],
     },
-    {
-      // This turns off all font antialiasing for tests unless it is
-      // explicitly required and enabled using the
-      // "--enable-font-antialiasing" flag like in the case of
-      // "virtual/text-antialias/" virtual test suite.
-      // crbug.com/339041663
-      name: "NoFontAntialiasing",
-      status: "test",
-    },
-    {
-      name: "NoIdleEncodingForWebTests",
-      status: "test",
-    },
     // NotificationContentImage is not available in all platforms
     // The Notification Center on Mac OS X does not support content images.
     {
@@ -976,13 +672,6 @@
       origin_trial_feature_name: "NotificationTriggers",
       status: "experimental",
       base_feature: "none",
-    },
-    {
-      // The OpaqueRange interface provides a live AbstractRange subtype
-      // for encapsulated content within <textarea> and <input> elements.
-      // crbug.com/421421332
-      name: "OpaqueRange",
-      status: "experimental",
     },
     {
       name: "OrientationEvent",
@@ -1096,17 +785,6 @@
       origin_trial_allows_third_party: true,
     },
     {
-      // https://chromestatus.com/feature/5261280285949952
-      name: "OverscrollGestures",
-      status: "test",
-    },
-    {
-      // Killswitch M142. Overrides the above to enable PaintOffsetTranslation
-      // for all composited LayoutObjects.
-      name: "PaintOffsetTranslationForComposited",
-      status: "test",
-    },
-    {
       name: "PaintUnderInvalidationChecking",
     },
     {
@@ -1114,21 +792,10 @@
       name: "Parakeet",
       origin_trial_feature_name: "Parakeet",
     },
-    // This is to add an option to enable the Reveal button on password inputs while waiting ::reveal gets standardized.
-    {
-      name: "PasswordReveal",
-    },
     {
       name: "PerformanceManagerInstrumentation",
       base_feature: "none",
       public: true,
-    },
-    // Prefer not using composited scrolling. Composited scrolling will still
-    // be used if there are other reasons forcing compositing. For consistency,
-    // any code calling Settings::GetPreferCompositingToLCDTextEnabled() should
-    // ensure that this flag overrides the setting.
-    {
-      name: "PreferNonCompositedScrolling",
     },
     {
       name: "PreferredAudioOutputDevices",
@@ -1161,12 +828,6 @@
       origin_trial_allows_third_party: true,
       status: "experimental",
     },
-    {
-      // When enabled, setting progress.max enforces a >0 constraint.
-      // This will be shipped in M146, and it can be removed in M148.
-      name: "ProgressMaxIsPositive",
-      status: "experimental",
-    },
     // Protected memory varariant of the sample API for testing integration with
     // the Origin Trials Framework. This is used only in unit tests.
     // Do not change this flag to stable, as it exists
@@ -1195,34 +856,12 @@
       }
     },
     {
-      name: "RelOpenerBcgDependencyHint",
-      status: "experimental",
-    },
-    {
       // See https://github.com/whatwg/html/issues/11070
       // ChromeStatus: https://chromestatus.com/feature/5207202081800192
       name: "RenderBlockingFullFrameRate",
       copied_from_base_feature_if: "overridden",
       origin_trial_feature_name: "RenderBlockingFullFrameRate",
       status: "test",
-    },
-    {
-      name: "ReportFirstFrameTimeAsRenderTime",
-      status: "test",
-    },
-    {
-      name: "RequestMainFrameAfterFirstVideoFrame",
-      status: "experimental",
-    },
-    {
-      name: "ResponsiveIframes",
-      status: "experimental",
-    },
-    {
-      // If enabled, makes the root scrollbars' foreground elements follow the
-      // browser
-      name: "RootScrollbarFollowsBrowserTheme",
-      status: {"Linux": "test", "Win": "test"},
     },
     {
       name: "RtcAudioJitterBufferMaxPackets",
@@ -1234,33 +873,6 @@
       name: "RTCEncodedFrameSetMetadata",
       status: "experimental",
       origin_trial_feature_name: "RTCEncodedFrameSetMetadata",
-    },
-    {
-      // Separate flag for crbug.com/1426506 (getCurrentTime API change) which
-      // is expected to land after the initial launch of ScrollTimeline.
-      name: "ScrollTimelineCurrentTime",
-      status: "experimental"
-    },
-    {
-      // The selectedcontentelement attribute is for connecting select elements
-      // to arbitrary <selectedcontent> elements.
-      // https://github.com/openui/open-ui/issues/1063
-      name: "SelectedcontentelementAttribute",
-      status: "test",
-      depends_on: ["SelectedcontentSpec"],
-    },
-    {
-      // Aligns the implementation of the <selectedcontent> element with the
-      // HTML spec. https://issues.chromium.org/issues/458113204
-      name: "SelectedcontentSpec",
-      status: "experimental",
-    },
-    {
-      name: "SerializeViewTransitionStateInSPA",
-    },
-    {
-      name: "SetHTMLCanRunScripts",
-      status: "experimental",
     },
     {
       // Reference Target allows IDREF attributes to refer inside Shadow DOM.
@@ -1300,10 +912,6 @@
       origin_trial_allows_third_party: true,
     },
     {
-      name: "SignatureBasedInlineIntegrity",
-      status: "experimental",
-    },
-    {
       // Used to enable the code for detecting soft navigations through task
       // attribution. Set to stable as this generates an enabled-by-default
       // base::Feature for a field-trial remote shutoff. Needs to be a runtime
@@ -1340,14 +948,6 @@
       origin_trial_allows_insecure: true,
       origin_trial_allows_third_party: true,
     },
-    {
-      name: "StylusHandwriting",
-      base_feature: "none",
-    },
-    {
-      name: "SvgInlineRootPixelSnappingScaleAdjustment",
-      status: "test",
-    },
     // For unit tests.
     {
       // This is for testing copied_from_base_feature_if.
@@ -1377,26 +977,10 @@
       base_feature: "TextFragmentAnchor",
     },
     {
-      // When enabled, text-overflow ellipsis is clipped when
-      // selection focus is inside the element, revealing the full text content.
-      // See https://crbug.com/40731275
-      name: "TextOverflowClipWithSelection",
-      status: "test",
-    },
-    {
-      // crbug.com/431660829
-      name: "TextSpacingTrimFallback2",
-      status: "test",
-    },
-    {
       name: "TimerThrottlingForBackgroundTabs",
       public: true,
       status: "stable",
       base_feature: "none",
-    },
-    {
-      name: "TimestampBasedCLSTracking",
-      status: "experimental"
     },
     // Many websites disable mouse support when touch APIs are available.  We'd
     // like to enable this always but can't until more websites fix this bug.
@@ -1414,14 +998,6 @@
     {
       name: "TranslateService",
     },
-    {
-      name: "TwoPhaseViewTransition",
-      status: "test",
-    },
-    {
-      name: "UnclosedFormControlIsInvalid",
-      status: "experimental",
-    },
     // This is a reverse OT used for a phased deprecation, on desktop
     // https://crbug.com/1071424
     {
@@ -1429,16 +1005,6 @@
       base_feature: "none",
       origin_trial_feature_name: "UnrestrictedSharedArrayBuffer",
       origin_trial_os: ["win", "mac", "linux", "fuchsia", "chromeos"],
-    },
-    {
-      // Android currently uses low-quality interpolation, while other platforms
-      // default to medium-quality. This flag is for experimenting with changing
-      // the value on Android. See: https://crbug.com/374315986.
-      name: "UseLowQualityInterpolation",
-      status: {
-        "Android": "stable",
-        "default": "",
-      },
     },
     {
       name: "UserMediaElement",
@@ -1453,21 +1019,6 @@
       name: "V8IdleTasks",
       base_feature: "none",
       public: true,
-    },
-    {
-      // Whether a video element should automatically play fullscreen unless
-      // 'playsinline' is set.
-      name: "VideoAutoFullscreen",
-    },
-    {
-      name: "ViewTransitionLongCallbackTimeoutForTesting",
-      status: "test",
-    },
-    {
-      // When enabled, this will issue a warning to the console any time
-      // rendering is forced withing content-visibility subtrees (both
-      // content-visibility: auto and content-visibility: hidden).
-      name: "WarnOnContentVisibilityRenderAccess",
     },
     {
       // https://chromestatus.com/feature/5183481574850560
@@ -1534,9 +1085,6 @@
       base_feature: "none",
     },
     {
-      name: "WebFontResizeLCP",
-    },
-    {
       // Launch feature flag for WebGPU Compatibility Mode
       // https://chromestatus.com/feature/6436406437871616
       name: "WebGPUCompatibilityMode",
@@ -1557,10 +1105,6 @@
       origin_trial_feature_name: "WebTransportCustomCertificates",
       status: "stable",
       base_feature: "none",
-    },
-    {
-      name: "WebVTTRegions",
-      status: "experimental",
     },
     {
       // A feature flag that controls whether XSLT is supported by the browser.

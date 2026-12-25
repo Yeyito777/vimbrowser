@@ -20,9 +20,7 @@
 #include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"
 #include "components/url_formatter/url_formatter.h"
-#include "components/viz/host/host_frame_sink_manager.h"
 #include "content/browser/child_process_security_policy_impl.h"
-#include "content/browser/compositor/surface_utils.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/navigation_controller_impl.h"
 #include "content/browser/renderer_host/navigation_entry_restore_context_impl.h"
@@ -490,24 +488,7 @@ NavigationEntryImpl::NavigationEntryImpl(
               ? InitialNavigationEntryState::kInitialNotForSynchronousAboutBlank
               : InitialNavigationEntryState::kNonInitial) {}
 
-NavigationEntryImpl::~NavigationEntryImpl() {
-  if (navigation_transition_data_
-          .same_document_navigation_entry_screenshot_token()
-          .has_value()) {
-    // We get here if:
-    // - `DidCommitSameDocumentNavigation` sets the token, promising a
-    //    screenshot was supposed to arrive.
-    // - However the navigation entry was destroyed before the screenshot could
-    //   arrive.
-    viz::HostFrameSinkManager* manager = GetHostFrameSinkManager();
-    CHECK(manager);
-    manager->InvalidateCopyOutputReadyCallback(
-        navigation_transition_data_
-            .same_document_navigation_entry_screenshot_token()
-            .value());
-  }
-}
-
+NavigationEntryImpl::~NavigationEntryImpl() = default;
 int NavigationEntryImpl::GetUniqueID() const {
   return unique_id_;
 }
@@ -890,15 +871,6 @@ NavigationEntryImpl::CloneAndReplaceInternal(
   copy->remove_extra_headers_on_cross_origin_redirect_ =
       remove_extra_headers_on_cross_origin_redirect_;
 
-  if (navigation_transition_data().cache_hit_or_miss_reason() ==
-      NavigationTransitionData::CacheHitOrMissReason::kCacheHit) {
-    copy->navigation_transition_data().set_cache_hit_or_miss_reason(
-        NavigationTransitionData::CacheHitOrMissReason::
-            kCacheMissClonedNavigationEntry);
-  } else {
-    copy->navigation_transition_data().set_cache_hit_or_miss_reason(
-        navigation_transition_data().cache_hit_or_miss_reason());
-  }
 
   return copy;
 }
@@ -1030,7 +1002,6 @@ NavigationEntryImpl::ConstructCommitNavigationParams(
           /*visited_link_salt=*/std::nullopt,
           /*local_surface_id=*/std::nullopt,
           /*initial_permission_statuses=*/std::nullopt,
-          /*should_skip_screenshot*/ false,
           /*force_new_document_sequence_number=*/false,
           /*commit_target_frame_token=*/std::nullopt,
           /*permissions_policy_override=*/std::nullopt,

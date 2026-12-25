@@ -403,9 +403,6 @@ class CC_EXPORT LayerTreeImpl {
   void RequestNewLocalSurfaceId();
   bool TakeNewLocalSurfaceIdRequest();
 
-  void SetScreenshotDestinationToken(base::UnguessableToken destination_token);
-  base::UnguessableToken TakeScreenshotDestinationToken();
-
   void set_primary_main_frame_item_sequence_number(
       int64_t item_sequence_number) {
     primary_main_frame_item_sequence_number_ = item_sequence_number;
@@ -986,9 +983,6 @@ class CC_EXPORT LayerTreeImpl {
 
   // Document transition requests to be transferred to Viz.
   std::vector<std::unique_ptr<ViewTransitionRequest>> view_transition_requests_;
-
-  // See `CommitState::screenshot_destination_token`.
-  base::UnguessableToken screenshot_destination_;
 
   // See `CommitState::primary_main_frame_item_sequence_number`.
   int64_t primary_main_frame_item_sequence_number_ =

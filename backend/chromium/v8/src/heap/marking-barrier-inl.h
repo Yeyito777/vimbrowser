@@ -21,7 +21,7 @@ template <typename TSlot, RecordYoungSlot kRecordYoung>
 void MarkingBarrier::Write(Tagged<HeapObject> host, TSlot slot,
                            Tagged<HeapObject> value) {
   DCHECK(IsCurrentMarkingBarrier(host));
-  DCHECK(is_activated_ || shared_heap_worklists_.has_value());
+  DCHECK(is_activated_);
   DCHECK(MemoryChunk::FromHeapObject(host)->IsMarking());
 
   MarkValue(host, value);
@@ -41,57 +41,12 @@ void MarkingBarrier::MarkValue(Tagged<HeapObject> host,
   if (HeapLayout::InReadOnlySpace(value)) return;
 
   DCHECK(IsCurrentMarkingBarrier(host));
-  DCHECK(is_activated_ || shared_heap_worklists_.has_value());
-
-  // When shared heap isn't enabled all objects are local, we can just run the
-  // local marking barrier. Also from the point-of-view of the shared space
-  // isolate (= main isolate) also shared objects are considered local.
-  if (V8_UNLIKELY(uses_shared_heap_) && !is_shared_space_isolate_) {
-    auto* host_chunk = MemoryChunk::FromHeapObject(host);
-    // Check whether incremental marking is enabled for that object's space.
-    if (!host_chunk->IsMarking()) {
-      return;
-    }
-
-    auto* value_chunk = MemoryChunk::FromHeapObject(value);
-    if (value_chunk->IsBlackAllocated()) {
-      return;
-    }
-
-    if (host_chunk->InWritableSharedSpace()) {
-      // Invoking shared marking barrier when storing into shared objects.
-      MarkValueShared(value);
-      return;
-    } else if (value_chunk->InWritableSharedSpace()) {
-      // No marking needed when storing shared objects in local objects.
-      return;
-    }
-  }
-
-  DCHECK_IMPLIES(HeapLayout::InWritableSharedSpace(host),
-                 is_shared_space_isolate_);
-  DCHECK_IMPLIES(HeapLayout::InWritableSharedSpace(value),
-                 is_shared_space_isolate_);
-
   DCHECK(is_activated_);
-  MarkValueLocal(value);
+
+  MarkValue(value);
 }
 
-void MarkingBarrier::MarkValueShared(Tagged<HeapObject> value) {
-  // Value is either in read-only space or shared heap.
-  DCHECK(HeapLayout::InAnySharedSpace(value));
-
-  // We should only reach this on client isolates (= worker isolates).
-  DCHECK(!is_shared_space_isolate_);
-  DCHECK(shared_heap_worklists_.has_value());
-
-  // Mark shared object and push it onto shared heap worklist.
-  if (marking_state_.TryMark(value)) {
-    shared_heap_worklists_->Push(value);
-  }
-}
-
-void MarkingBarrier::MarkValueLocal(Tagged<HeapObject> value) {
+void MarkingBarrier::MarkValue(Tagged<HeapObject> value) {
   DCHECK(!HeapLayout::InReadOnlySpace(value));
   // At this point `ShouldMarkObject()` should always succeed here because value
   // has gone through all the necessary filters. However, we do want to push to
@@ -128,8 +83,7 @@ bool MarkingBarrier::IsCompacting(Tagged<HeapObject> object) const {
     return true;
   }
 
-  return shared_heap_worklists_.has_value() &&
-         HeapLayout::InWritableSharedSpace(object);
+  return false;
 }
 
 }  // namespace internal

@@ -55,7 +55,6 @@
 #include "ui/gfx/geometry/vector2d.h"
 #include "ui/gfx/geometry/vector2d_conversions.h"
 #include "ui/gfx/native_ui_types.h"
-#include "ui/views/actions/action_view_interface.h"
 #include "ui/views/focus/focus_manager.h"
 #include "ui/views/layout/layout_manager.h"
 #include "ui/views/layout/layout_types.h"
@@ -202,9 +201,7 @@ enum class ViewLayer {
 //
 //   Properties ------------------
 //
-//   Properties which are intended to be dynamically visible through metadata to
-//   other subsystems, such as dev-tools must adhere to a naming convention,
-//   usage and implementation patterns.
+//   Properties adhere to a naming convention, usage and implementation patterns.
 //
 //   Properties start with their base name, such as "Frobble" (note the
 //   capitalization). The method to set the property must be called SetXXXX and
@@ -262,17 +259,10 @@ enum class ViewLayer {
 //     LOG() << frobble_changed ? "Frobble changed" : "Frobble NOT changed!";
 //   }
 //
-//   Property metadata -----------
+//   Class metadata --------------
 //
-//   For Views that expose properties which are intended to be dynamically
-//   discoverable by other subsystems, each View and its descendants must
-//   include metadata. These other subsystems, such as dev tools or a
-//   declarative layout system, can then enumerate the properties on any given
-//   instance or class. Using the enumerated information, the actual values of
-//   the properties can be read or written. This will be done by getting and
-//   setting the values using string representations. The metadata can also be
-//   used to instantiate and initialize a View (or descendant) class from a
-//   declarative "script".
+//   Each View class has a metadata record with its class name and its parent
+//   class, used by GetClassName(), IsViewClass<> and AsViewClass<>.
 //
 //   For each View class in their respective header declaration, place the macro
 //   METADATA_HEADER(<classname>, <view ancestor class>) in the initial private
@@ -282,14 +272,6 @@ enum class ViewLayer {
 //   namespace in which the class resides.
 //
 //   BEGIN_METADATA(View)
-//   ADD_PROPERTY_METADATA(bool, Frobble)
-//   END_METADATA
-//
-//   For each property, add a definition using ADD_PROPERTY_METADATA() between
-//   the begin and end macros.
-//
-//   BEGIN_METADATA(MyView)
-//   ADD_PROPERTY_METADATA(int, Bobble)
 //   END_METADATA
 /////////////////////////////////////////////////////////////////////////////
 class VIEWS_EXPORT View : public ui::LayerDelegate,
@@ -696,12 +678,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   // Overridden from ui::LayerOwner:
   std::unique_ptr<ui::Layer> RecreateLayer() override;
 
-  // When set to true, the layer will be masked to the view's visible bounds.
-  // A client should not modify the layer's `clip_rect`, which will be updated
-  // by the view.
-  bool GetClipLayerToVisibleBounds() const;
-  void SetClipLayerToVisibleBounds(bool clip_layer);
-
   // RTL positioning -----------------------------------------------------------
 
   // Methods for accessing the bounds and position of the view, relative to its
@@ -826,9 +802,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   }
   void SetLayoutManager(std::nullptr_t);
 
-  // Sets whether or not the default layout manager should be used for this
-  // view. NOTE: this can only be set if |layout_manager_| isn't assigned.
-  bool GetUseDefaultFillLayout() const;
   void SetUseDefaultFillLayout(bool value);
 
   // Attributes ----------------------------------------------------------------
@@ -853,19 +826,11 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   int GetID() const { return id_; }
   void SetID(int id);
 
-  // Adds a callback associated with the above |ID| property. The callback will
-  // be invoked whenever the property changes.
-  [[nodiscard]] base::CallbackListSubscription AddIDChangedCallback(
-      PropertyChangedCallback callback);
-
   // A group id is used to tag views which are part of the same logical group.
   // Focus can be moved between views with the same group using the arrow keys.
   // Groups are currently used to implement radio button mutual exclusion.
   // The group id is immutable once it's set.
   void SetGroup(int gid);
-
-  // Sets the group this view owns. Immutable once set.
-  void SetOwnedGroup(int group_id);
 
   // Returns the group id of the view, or -1 if the id is not set yet.
   int GetGroup() const;
@@ -873,11 +838,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   // Returns the group id of the group that the view owns or -1 if the view does
   // not own a group.
   int GetOwnedGroup() const;
-
-  // Adds a callback associated with the above |Group| property. The callback
-  // will be invoked whenever the property changes.
-  [[nodiscard]] base::CallbackListSubscription AddGroupChangedCallback(
-      PropertyChangedCallback callback);
 
   // If this returns true, the views from the same group can each be focused
   // when moving focus with the Tab/Shift-Tab key.  If this returns false,
@@ -1012,9 +972,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   virtual void SetBorder(std::unique_ptr<Border> b);
   Border* GetBorder() const;
 
-  // Get the layout provider for the View.
-  const LayoutProvider* GetLayoutProvider() const;
-
   // Returns the ColorProvider from the ColorProviderManager.
   ui::ColorProvider* GetColorProvider() {
     return const_cast<ui::ColorProvider*>(
@@ -1055,17 +1012,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   [[nodiscard]] base::CallbackListSubscription
   AddFlipCanvasOnPaintForRTLUIChangedCallback(PropertyChangedCallback callback);
 
-  // When set, this view will ignore base::l18n::IsRTL() and instead be drawn
-  // according to |is_mirrored|.
-  //
-  // This is useful for views that should be displayed the same regardless of UI
-  // direction. Unlike SetFlipCanvasOnPaintForRTLUI this setting has an effect
-  // on the visual order of child views.
-  //
-  // This setting does not propagate to child views. So while the visual order
-  // of this view's children may change, the visual order of this view's
-  // grandchildren in relation to their parents are unchanged.
-  void SetMirrored(bool is_mirrored);
   bool GetMirrored() const;
 
   // Input ---------------------------------------------------------------------
@@ -1093,11 +1039,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   // lifetime may vary from platform to platform. On Windows and Aura,
   // the cursor is a shared resource.
   virtual ui::Cursor GetCursor(const ui::MouseEvent& event);
-
-  // A convenience function which checks if |point| falls within the bounds of
-  // |target|. |point| is in the local coordinate space of |this| and is
-  // converted to the coordinate space of |target| before hit testing.
-  bool IsHitInView(views::View* target, const gfx::Point& point) const;
 
   // A convenience function which calls HitTestRect() with a rect of size
   // 1x1 and an origin of |point|. |point| is in the local coordinate space
@@ -1254,7 +1195,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   void OnScrollEvent(ui::ScrollEvent* event) override;
   void OnTouchEvent(ui::TouchEvent* event) final;
   void OnGestureEvent(ui::GestureEvent* event) override;
-  std::string_view GetLogContext() const override;
 
   // Accelerators --------------------------------------------------------------
 
@@ -1268,9 +1208,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   // Removes the specified accelerator for this view.
   void RemoveAccelerator(const ui::Accelerator& accelerator);
 
-  // Removes all the keyboard accelerators for this view.
-  void ResetAccelerators();
-
   // Overridden from AcceleratorTarget:
   bool AcceleratorPressed(const ui::Accelerator& accelerator) override;
 
@@ -1278,8 +1215,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   // enabled if the containing widget is visible and the view is enabled() and
   // IsDrawn()
   bool CanHandleAccelerators() const override;
-
-  base::span<const ui::Accelerator> GetAccelerators() const;
 
   // Focus ---------------------------------------------------------------------
 
@@ -1397,18 +1332,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   // and they need the old tooltip text.
   virtual void OnTooltipTextChanged(const std::u16string& old_tooltip_text);
 
-  base::CallbackListSubscription AddTooltipTextChangedCallback(
-      PropertyChangedCallback callback);
-
-  // Views will normally display tooltips (if any) when they are focused
-  // (which usually happens via a keyboard event). Because they are both
-  // visible and displayed asynchronously, some tests may wish to disable
-  // them so that they don't interfere with whatever is being tested. If the
-  // tooltips are disabled via a feature flag, these routines will have no
-  // effect (i.e., the feature flag overrides them).
-  static void DisableKeyboardTooltipsForTesting();
-  static void EnableKeyboardTooltipsForTesting();
-
   // Context menus -------------------------------------------------------------
 
   // Sets the ContextMenuController. Setting this to non-null makes the View
@@ -1469,10 +1392,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   virtual bool GetDropFormats(int* formats,
                               std::set<ui::ClipboardFormatType>* format_types);
 
-  // Override and return true if the data must be available before any drop
-  // methods should be invoked. The default is false.
-  virtual bool AreDropTypesRequired();
-
   // A view that supports drag and drop must override this and return true if
   // data contains a type that may be dropped on this view.
   virtual bool CanDrop(const OSExchangeData& data);
@@ -1498,9 +1417,8 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   virtual void OnDragDone();
 
   // Invoked during a drag and drop session when OnDragUpdated returns a valid
-  // operation and the user release the mouse but the drop is held because of
-  // DataTransferPolicyController. When calling, ensure that the |event|
-  // uses View local coordinates.
+  // operation and the user releases the mouse. When calling, ensure that the
+  // |event| uses View local coordinates.
   virtual DropCallback GetDropCallback(const ui::DropTargetEvent& event);
 
   // Returns true if the mouse was dragged enough to start a drag operation.
@@ -1554,10 +1472,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   // purpose of that object non-visually.
   void SetAccessibleName(const std::u16string& name);
 
-  // This function is deprecated. Use `ViewAccessibility::GetCachedName`
-  // instead.
-  std::u16string GetAccessibleName() const;
-
   // DEPRECATED: Use `ViewAccessibility::SetName` instead.
   //
   // Sets the accessible name to the specified string and source type.
@@ -1581,7 +1495,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   //
   // Sets/gets the accessible role.
   void SetAccessibleRole(const ax::mojom::Role role);
-  ax::mojom::Role GetAccessibleRole() const;
 
   // DEPRECATED: Use ViewAccessibility::SetRole instead.
   // See https://crbug.com/324485311.
@@ -1600,9 +1513,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   //
   // Sets/gets the accessible description string.
   void SetAccessibleDescription(const std::u16string& description);
-
-  // DEPRECATED: Use ViewAccessibility::GetCachedDescription instead.
-  std::u16string GetAccessibleDescription() const;
 
   // DEPRECATED: Use ViewAccessibility::SetDescription instead.
   //
@@ -1698,21 +1608,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   virtual void AdjustAccessibleName(std::u16string& new_name,
                                     ax::mojom::NameFrom& name_from) {}
 
-  // View Controller Interfaces -----------------------------------------------
-  // These functions provide a common interface for view controllers to interact
-  // with views.
-
-  virtual std::unique_ptr<ActionViewInterface> GetActionViewInterface();
-
-  // Registers a callback that can be used to notify a view controller of any
-  // changes. This is more general than the property changed callbacks as view
-  // controllers may need to recompute logic based on changes not captured by
-  // view properties.
-  base::CallbackListSubscription RegisterNotifyViewControllerCallback(
-      base::RepeatingClosureList::CallbackType callback);
-
-  void NotifyViewControllerCallback();
-
   // http://crbug.com/1162949 : Instrumentation that indicates if this is alive.
   // Callers should not depend on this as it is meant to be temporary.
   enum class LifeCycleState : uint32_t {
@@ -1720,8 +1615,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
     kDestroying = 0x90141013,
     kDestroyed = 0xBAADBAAD,
   };
-
-  LifeCycleState life_cycle_state() const { return life_cycle_state_; }
 
  protected:
   // Used to track a drag. RootView passes this into
@@ -1994,7 +1887,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   friend class internal::RootView;
   friend class internal::ScopedChildrenLock;
   friend class FocusManager;
-  friend class ViewDebugWrapperImpl;
   friend class ViewLayerTest;
   friend class ViewLayerPixelCanvasTest;
   friend class ViewTestApi;
@@ -2314,7 +2206,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   int GetHeight() const;
   void SetWidth(int width);
   void SetHeight(int height);
-  bool GetIsDrawn() const;
 
   // Special property accessor used by metadata to get the ToolTip text.
   std::u16string GetTooltip() const;
@@ -2588,9 +2479,6 @@ class VIEWS_EXPORT View : public ui::LayerDelegate,
   // They run once inside ::OnPaint() to keep overhead low. The idea is that if
   // a View is ready to paint it should also be set up to be accessible.
   bool has_run_accessibility_paint_checks_ = false;
-
-  // View Controller Interfaces
-  base::RepeatingClosureList notify_view_controller_callback_list_;
 };
 
 namespace internal {
@@ -2610,16 +2498,6 @@ class VIEWS_EXPORT ScopedChildrenLock {
 };
 
 }  // namespace internal
-
-class VIEWS_EXPORT BaseActionViewInterface : public ActionViewInterface {
- public:
-  explicit BaseActionViewInterface(View* action_view);
-  ~BaseActionViewInterface() override = default;
-  void ActionItemChangedImpl(actions::ActionItem* action_item) override;
-
- private:
-  raw_ptr<View> action_view_;
-};
 
 }  // namespace views
 

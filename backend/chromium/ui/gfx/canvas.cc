@@ -76,32 +76,6 @@ Canvas::Canvas(cc::PaintCanvas* canvas, float image_scale)
 Canvas::~Canvas() {
 }
 
-void Canvas::RecreateBackingCanvas(const Size& size,
-                                   float image_scale,
-                                   bool is_opaque) {
-  image_scale_ = image_scale;
-  Size pixel_size = ScaleToFlooredSize(size, image_scale);
-  canvas_ = CreateOwnedCanvas(pixel_size, is_opaque);
-
-  SkScalar scale_scalar = SkFloatToScalar(image_scale);
-  canvas_->scale(scale_scalar, scale_scalar);
-}
-
-// static
-void Canvas::SizeStringInt(std::u16string_view text,
-                           const FontList& font_list,
-                           int* width,
-                           int* height,
-                           int line_height,
-                           int flags) {
-  float fractional_width = static_cast<float>(*width);
-  float factional_height = static_cast<float>(*height);
-  SizeStringFloat(text, font_list, &fractional_width, &factional_height,
-                  line_height, flags);
-  *width = base::ClampCeil(fractional_width);
-  *height = base::ClampCeil(factional_height);
-}
-
 // static
 int Canvas::GetStringWidth(std::u16string_view text,
                            const FontList& font_list) {
@@ -170,10 +144,6 @@ void Canvas::SaveLayerAlpha(uint8_t alpha) {
 
 void Canvas::SaveLayerAlpha(uint8_t alpha, const Rect& layer_bounds) {
   canvas_->saveLayerAlphaf(RectToSkRect(layer_bounds), alpha / 255.0f);
-}
-
-void Canvas::SaveLayerWithFlags(const cc::PaintFlags& flags) {
-  canvas_->saveLayer(flags);
 }
 
 void Canvas::Restore() {
@@ -292,15 +262,6 @@ void Canvas::DrawSharpLine(PointF p1, PointF p2, SkColor color) {
   DrawLine(p1, p2, flags);
 }
 
-void Canvas::Draw1pxLine(PointF p1, PointF p2, SkColor color) {
-  ScopedCanvas scoped(this);
-  float dsf = UndoDeviceScaleFactor();
-  p1.Scale(dsf);
-  p2.Scale(dsf);
-
-  DrawLine(p1, p2, color);
-}
-
 void Canvas::DrawCircle(const Point& center_point,
                         int radius,
                         const cc::PaintFlags& flags) {
@@ -334,17 +295,6 @@ void Canvas::DrawRoundRect(const RectF& rect,
 
 void Canvas::DrawPath(const SkPath& path, const cc::PaintFlags& flags) {
   canvas_->drawPath(path, flags);
-}
-
-void Canvas::DrawSolidFocusRect(RectF rect, SkColor color, int thickness) {
-  cc::PaintFlags flags;
-  flags.setColor(color);
-  const float adjusted_thickness =
-      std::floor(thickness * image_scale_) / image_scale_;
-  flags.setStrokeWidth(SkFloatToScalar(adjusted_thickness));
-  flags.setStyle(cc::PaintFlags::kStroke_Style);
-  rect.Inset(gfx::InsetsF(adjusted_thickness / 2));
-  DrawRect(rect, flags);
 }
 
 void Canvas::DrawImageInt(const ImageSkia& image, int x, int y) {
@@ -427,23 +377,6 @@ void Canvas::DrawImageIntInPixel(const ImageSkiaRep& image_rep,
   bool remove_image_scale = false;
   DrawImageIntHelper(image_rep, src_x, src_y, src_w, src_h, dest_x, dest_y,
                      dest_w, dest_h, filter, flags, remove_image_scale);
-}
-
-void Canvas::DrawImageInPath(const ImageSkia& image,
-                             int x,
-                             int y,
-                             const SkPath& path,
-                             const cc::PaintFlags& original_flags) {
-  const ImageSkiaRep& image_rep = image.GetRepresentation(image_scale_);
-  if (image_rep.is_null())
-    return;
-
-  SkMatrix matrix;
-  matrix.setTranslate(SkIntToScalar(x), SkIntToScalar(y));
-  cc::PaintFlags flags(original_flags);
-  flags.setShader(CreateImageRepShader(image_rep, SkTileMode::kRepeat,
-                                       SkTileMode::kRepeat, matrix));
-  canvas_->drawPath(path, flags);
 }
 
 void Canvas::DrawSkottie(scoped_refptr<cc::SkottieWrapper> skottie,

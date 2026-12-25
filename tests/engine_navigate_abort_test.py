@@ -65,6 +65,12 @@ CASES = {
         await navigation.navigate('#a').finished; return [blurred, seen, document.activeElement == document.body, location.hash, navigation.transition];""", [1, ["success"], True, "#a", None]),
     "reload while a navigation starts": (FRAME + """w.navigation.onnavigate = e => { seen.push(e); e.signal.onabort = () => { if (seen.length < 50) w.history.pushState(null, '', '#1'); }; if (seen.length < 50) w.history.go(0); };
         w.history.pushState(null, '', '#2');""" + WAIT + "return seen.length > 1;", True),
+    # A frame that is removed from its own unload listener. The outer remove() then finds it gone.
+    "frame removed during unload": (FRAME + "w.navigation.onnavigate = () => { seen.push(1); f.remove(); }; w.onunload = () => w.history.replaceState(1, ''); try { f.remove(); } catch {}" + WAIT + "return [seen, f.isConnected];", [[1], False]),
+    "frame removed during unload, canceled": (FRAME + "w.navigation.onnavigate = e => { seen.push(1); e.preventDefault(); f.remove(); }; w.onpagehide = () => w.history.replaceState(1, ''); try { f.remove(); } catch {}" + WAIT + "return [seen, f.isConnected];", [[1], False]),
+    "frame removed during unload, intercepted": (FRAME + "w.navigation.onnavigate = e => { seen.push(1); e.intercept({handler: () => seen.push(2)}); f.remove(); }; w.onpagehide = () => w.history.pushState(1, ''); try { f.remove(); } catch {}" + WAIT + "return [seen, f.isConnected];", [[1], False]),
+    "frame removed during unload by the abort signal": (FRAME + "w.navigation.onnavigate = e => { seen.push(1); e.intercept({handler: () => new Promise(() => {})}); e.signal.onabort = () => { seen.push(2); f.remove(); }; };"
+                                                        "w.onunload = () => { w.history.replaceState(1, ''); w.history.replaceState(2, ''); }; try { f.remove(); } catch {}" + WAIT + "return [seen, f.isConnected];", [[1, 2], False]),
     # The browser's commit arrives while the page still holds back another one.
     "traversal while a navigation waits": (HOLD + "history.pushState(null, '', '#a'); hold(1); const failed = navigation.navigate('#b').committed.then(() => 'fine', String); history.back();" + WAIT
                                            + "return [(await failed).slice(0, 10), seen, location.hash, navigation.currentEntry.index, navigation.transition];", ["AbortError", ["push", "traverse"], "", 0, None]),

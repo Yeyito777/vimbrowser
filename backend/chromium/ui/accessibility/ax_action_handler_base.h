@@ -27,10 +27,6 @@ class AX_BASE_EXPORT AXActionHandlerBase {
   // Handle an action from an accessibility client.
   virtual void PerformAction(const AXActionData& data) = 0;
 
-  // Returns whether this handler expects points in pixels (true) or dips
-  // (false) for data passed to |PerformAction|.
-  virtual bool RequiresPerformActionPointInPixels() const;
-
   // A tree id appropriate for annotating events sent to an accessibility
   // client.
   const AXTreeID& ax_tree_id() const { return tree_id_; }

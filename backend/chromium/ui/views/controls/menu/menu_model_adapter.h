@@ -50,9 +50,6 @@ class VIEWS_EXPORT MenuModelAdapter : public MenuDelegate,
   // returned MenuItemView.
   std::unique_ptr<MenuItemView> CreateMenu();
 
-  void set_triggerable_event_flags(int triggerable_event_flags) {
-    triggerable_event_flags_ = triggerable_event_flags;
-  }
   int triggerable_event_flags() const { return triggerable_event_flags_; }
 
   // Creates a menu item for the specified entry in the model and adds it as
@@ -70,9 +67,6 @@ class VIEWS_EXPORT MenuModelAdapter : public MenuDelegate,
                                                MenuItemView* menu,
                                                int item_id);
 
-  // MenuModelDelegate:
-  void OnIconChanged(int command_id) override;
-  void OnMenuStructureChanged() override;
   void OnMenuClearingDelegate() override;
 
  protected:

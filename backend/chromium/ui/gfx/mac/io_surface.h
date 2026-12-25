@@ -95,11 +95,6 @@ COMPONENT_EXPORT(GFX)
 void IOSurfaceSetColorSpace(IOSurfaceRef io_surface,
                             const gfx::ColorSpace& color_space);
 
-// Return an IOSurface consuming |io_surface_mach_port|.
-COMPONENT_EXPORT(GFX)
-ScopedIOSurface IOSurfaceMachPortToIOSurface(
-    ScopedRefCountedIOSurfaceMachPort io_surface_mach_port);
-
 }  // namespace gfx
 
 #endif  // UI_GFX_MAC_IO_SURFACE_H_

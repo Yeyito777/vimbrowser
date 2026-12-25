@@ -14,8 +14,6 @@ StatusIconLinux::~StatusIconLinux() {
   delegate_ = nullptr;
 }
 
-void StatusIconLinux::RefreshPlatformContextMenu() {}
-
 void StatusIconLinux::OnSetDelegate() {}
 
 void StatusIconLinux::SetDelegate(Delegate* delegate) {

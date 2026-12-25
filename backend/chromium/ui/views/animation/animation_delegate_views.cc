@@ -69,11 +69,6 @@ void AnimationDelegateViews::AnimationContainerShuttingDown(
   ClearAnimationRunner();
 }
 
-base::TimeDelta AnimationDelegateViews::GetAnimationDurationForReporting()
-    const {
-  return base::TimeDelta();
-}
-
 void AnimationDelegateViews::UpdateAnimationRunner(
     const base::Location& location) {
   if (!view_ || !view_->GetWidget() || !view_->GetWidget()->GetCompositor()) {

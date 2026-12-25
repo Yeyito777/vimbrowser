@@ -49,16 +49,6 @@ void PaintThrobberSpinning(Canvas* canvas,
                            const base::TimeDelta& elapsed_time,
                            std::optional<SkScalar> stroke_width = std::nullopt);
 
-// Similar to PaintThrobberSpinner, but starts the spinning animation from the
-// second keyframe, where the spinner's arc starts collapsed and then grows.
-COMPONENT_EXPORT(GFX)
-void PaintThrobberSpinningWithSweepEasedIn(
-    Canvas* canvas,
-    const Rect& bounds,
-    SkColor color,
-    const base::TimeDelta& elapsed_time,
-    std::optional<SkScalar> stroke_width = std::nullopt);
-
 }  // namespace gfx
 
 #endif  // UI_GFX_PAINT_THROBBER_H_

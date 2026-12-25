@@ -347,7 +347,7 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
   // and return kInPlace, along with the matching internalized string map for
   // string stored in internalized_map.
   //
-  // Internalized strings return kAlreadyTransitioned.
+  // The input string must not be internalized.
   //
   // All other strings are internalized by flattening and copying and return
   // kCopy.
@@ -360,20 +360,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
   template <class StringClass>
   DirectHandle<InternalizedString> InternalizeExternalString(
       DirectHandle<String> string);
-
-  // Compute the sharing strategy for the input string.
-  //
-  // Old-generation sequential and thin strings can be shared by mutating their
-  // map and return kInPlace, along with the matching shared string map for the
-  // string stored in shared_map.
-  //
-  // Already-shared strings return kAlreadyTransitioned.
-  //
-  // All other strings are shared by flattening and copying into a sequential
-  // string then sharing that sequential string, and return kCopy.
-  V8_WARN_UNUSED_RESULT StringTransitionStrategy
-  ComputeSharingStrategyForString(DirectHandle<String> string,
-                                  MaybeDirectHandle<Map>* shared_map);
 
   // Create or lookup a single character string made up of a utf16 surrogate
   // pair.
@@ -738,10 +724,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
 
   DirectHandle<JSDeferredModuleNamespace> NewJSDeferredModuleNamespace();
 
-  DirectHandle<JSWrappedFunction> NewJSWrappedFunction(
-      DirectHandle<NativeContext> creation_context,
-      DirectHandle<Object> target);
-
   DirectHandle<JSDisposableStackBase> NewJSDisposableStackBase();
   DirectHandle<JSSyncDisposableStack> NewJSSyncDisposableStack(
       DirectHandle<Map> map);
@@ -957,23 +939,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
   {
     return NewError(constructor, template_index,
                     base::VectorOf<DirectHandle<Object>>({args...}));
-  }
-
-  // https://tc39.es/proposal-shadowrealm/#sec-create-type-error-copy
-  DirectHandle<JSObject> ShadowRealmNewTypeErrorCopy(
-      DirectHandle<Object> original, MessageTemplate template_index,
-      base::Vector<const DirectHandle<Object>> args);
-
-  template <typename... Args>
-  DirectHandle<JSObject> ShadowRealmNewTypeErrorCopy(
-      DirectHandle<Object> original, MessageTemplate template_index,
-      Args... args)
-    requires(
-        std::conjunction_v<std::is_convertible<Args, DirectHandle<Object>>...>)
-  {
-    return ShadowRealmNewTypeErrorCopy(
-        original, template_index,
-        base::VectorOf<DirectHandle<Object>>({args...}));
   }
 
 #define DECLARE_ERROR(NAME)                                                  \

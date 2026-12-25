@@ -98,31 +98,6 @@ std::u16string GetDisplayNameForLocale(std::string_view locale,
                                        bool is_for_ui,
                                        bool disallow_default = false);
 
-// Returns the display name of the `country_code` in `display_locale.
-COMPONENT_EXPORT(UI_BASE)
-std::u16string GetDisplayNameForCountry(std::string_view country_code,
-                                        std::string_view display_locale);
-
-// Converts all - into _, to be consistent with ICU and file system names.
-COMPONENT_EXPORT(UI_BASE)
-std::string NormalizeLocale(std::string_view locale);
-
-// Produce a vector of parent locales for given locale.
-// It includes the current locale in the result.
-// sr_Cyrl_RS generates sr_Cyrl_RS, sr_Cyrl and sr.
-COMPONENT_EXPORT(UI_BASE)
-std::vector<std::string> GetParentLocales(std::string_view current_locale);
-
-// Checks if a string is plausibly a syntactically-valid locale string,
-// for cases where we want the valid input to be a locale string such as
-// 'en', 'pt-BR', 'fil', 'es-419', 'zh-Hans-CN', 'i-klingon' or
-// 'de_DE@collation=phonebook', but we don't want to limit it to
-// locales that Chrome actually knows about, so 'xx-YY' should be
-// accepted, but 'z', 'German', 'en-$1', or 'abcd-1234' should not.
-// Case-insensitive. Based on BCP 47, see:
-//   http://unicode.org/reports/tr35/#Unicode_Language_and_Locale_Identifiers
-COMPONENT_EXPORT(UI_BASE) bool IsValidLocaleSyntax(std::string_view locale);
-
 //
 // Mac Note: See l10n_util_mac.h for some NSString versions and other support.
 //
@@ -206,22 +181,6 @@ std::u16string GetStringFUTF16(int message_id,
                                const std::u16string& b,
                                std::vector<size_t>* offsets);
 
-// Convenience functions to get a string with a single integer as a parameter.
-// The result will use non-ASCII(native) digits if required by a locale
-// convention (e.g. Persian, Bengali).
-// If a message requires plural formatting (e.g. "3 tabs open"), use
-// GetPluralStringF*, instead. To format a double, integer or percentage alone
-// without any surrounding text (e.g. "3.57", "123", "45%"), use
-// base::Format{Double,Number,Percent}. With more than two numbers or
-// number + surrounding text, use base::i18n::MessageFormatter.
-// // Note that native digits have to be used in UI in general.
-// base::{Int*,Double}ToString convert a number to a string with
-// ASCII digits in non-UI strings.
-COMPONENT_EXPORT(UI_BASE)
-std::u16string GetStringFUTF16Int(int message_id, int a);
-COMPONENT_EXPORT(UI_BASE)
-std::u16string GetStringFUTF16Int(int message_id, int64_t a);
-
 // Convenience functions to format a string with a single number that requires
 // plural formatting. Note that a simple 2-way rule (singular vs plural)
 // breaks down for a number of languages. Instead of two separate messages
@@ -235,43 +194,6 @@ std::u16string GetStringFUTF16Int(int message_id, int64_t a);
 // message_formatter_unittest.cc also has more examples of plural formatting.
 COMPONENT_EXPORT(UI_BASE)
 std::u16string GetPluralStringFUTF16(int message_id, int number);
-COMPONENT_EXPORT(UI_BASE)
-std::string GetPluralStringFUTF8(int message_id, int number);
-
-// Get a string when you only care about 'single vs multiple' distinction.
-// The message pointed to by |message_id| should be in ICU syntax
-// (see the references above for Plural) with 'single', 'multiple', and
-// 'other' (fallback) instead of 'male', 'female', and 'other' (fallback).
-COMPONENT_EXPORT(UI_BASE)
-std::u16string GetSingleOrMultipleStringUTF16(int message_id, bool is_multiple);
-
-// In place sorting of std::u16string strings using collation rules for
-// |locale|.
-COMPONENT_EXPORT(UI_BASE)
-void SortStrings16(const std::string& locale,
-                   std::vector<std::u16string>* strings);
-
-// Returns a vector of available locale codes from ICU. E.g., a vector
-// containing en-US, es, fr, fi, pt-PT, pt-BR, etc.
-COMPONENT_EXPORT(UI_BASE)
-const std::vector<std::string>& GetAvailableICULocales();
-
-// Returns whether we should show a locale to the user as a supported UI locale.
-// This is similar to CheckAndResolveLocale, except that it excludes some
-// languages from being shown.
-COMPONENT_EXPORT(UI_BASE)
-bool IsUserFacingUILocale(std::string_view locale);
-
-// Returns the subset of locales from GetAcceptLanguages which we should show
-// to the user as a supported UI locale.
-// E.g., a vector containing en-US, en-CA, en-GB, es, fr, pt-PT, pt-BR, etc.
-COMPONENT_EXPORT(UI_BASE)
-const std::vector<std::string>& GetUserFacingUILocaleList();
-
-// Returns a vector of locale codes usable for accept-languages.
-COMPONENT_EXPORT(UI_BASE)
-std::vector<std::string> GetAcceptLanguagesForLocale(
-    std::string_view display_locale);
 
 // Returns a vector of untranslated locale codes usable for accept-languages.
 COMPONENT_EXPORT(UI_BASE)
@@ -281,28 +203,11 @@ void GetAcceptLanguages(std::vector<std::string>* locale_codes);
 COMPONENT_EXPORT(UI_BASE)
 bool IsPossibleAcceptLanguage(std::string_view locale);
 
-// Returns true if `locale` is in a predefined `kAcceptLanguageList` and
-// a display name for the `locale` is available in the locale `display_locale`.
-COMPONENT_EXPORT(UI_BASE)
-bool IsAcceptLanguageDisplayable(std::string_view display_locale,
-                                 std::string_view locale);
-
 // Filters the input vector of languages. Returns only those in the
 // `kAcceptLanguageList`.
 COMPONENT_EXPORT(UI_BASE)
 std::vector<std::string> KeepAcceptedLanguages(
     base::span<const std::string> languages);
-
-// Returns the preferred size of the contents view of a window based on
-// designer given constraints which might dependent on the language used.
-COMPONENT_EXPORT(UI_BASE)
-int GetLocalizedContentsWidthInPixels(int pixel_resource_id);
-
-COMPONENT_EXPORT(UI_BASE)
-std::vector<std::string_view> GetAcceptLanguageListForTesting();
-
-COMPONENT_EXPORT(UI_BASE)
-base::span<const std::string_view> GetPlatformLocalesForTesting();
 
 }  // namespace l10n_util
 

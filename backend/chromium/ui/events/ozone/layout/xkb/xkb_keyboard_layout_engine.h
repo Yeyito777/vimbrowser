@@ -37,19 +37,9 @@ class COMPONENT_EXPORT(EVENTS_OZONE_LAYOUT) XkbKeyboardLayoutEngine
   explicit XkbKeyboardLayoutEngine(const XkbKeyCodeConverter& converter);
   ~XkbKeyboardLayoutEngine() override;
 
-  // KeyboardLayoutEngine:
-  std::string_view GetLayoutName() const override;
-  bool CanSetCurrentLayout() const override;
   void SetCurrentLayoutByName(
       const std::string& layout_name,
       base::OnceCallback<void(bool success)> callback) override;
-  // Required by Ozone/Wayland (at least) for non ChromeOS builds. See
-  // http://xkbcommon.org/doc/current/md_doc_quick-guide.html for further info.
-  bool SetCurrentLayoutFromBuffer(const char* keymap_string,
-                                  size_t size) override;
-
-  bool UsesISOLevel5Shift() const override;
-  bool UsesAltGr() const override;
 
   bool Lookup(DomCode dom_code,
               int flags,
@@ -57,22 +47,6 @@ class COMPONENT_EXPORT(EVENTS_OZONE_LAYOUT) XkbKeyboardLayoutEngine
               KeyboardCode* key_code) const override;
 
   void SetInitCallbackForTest(base::OnceClosure closure) override;
-
-  int UpdateModifiers(uint32_t depressed,
-                      uint32_t latched,
-                      uint32_t locked,
-                      uint32_t group);
-
-  // modifiers is optional for backward compatibility purpose.
-  // This should be removed when we no longer need to support older platform,
-  // specifically M101 or earlier of ash-chrome.
-  DomCode GetDomCodeByKeysym(
-      uint32_t keysym,
-      const std::optional<std::vector<std::string_view>>& modifiers) const;
-
-  static void ParseLayoutName(const std::string& layout_name,
-                              std::string* layout_id,
-                              std::string* layout_variant);
 
  protected:
   // Table for EventFlagsToXkbFlags().
@@ -149,11 +123,6 @@ class COMPONENT_EXPORT(EVENTS_OZONE_LAYOUT) XkbKeyboardLayoutEngine
                            xkb_mod_mask_t base_flags,
                            char16_t base_character,
                            xkb_mod_mask_t flags) const;
-
-  // Callback when keymap file is loaded complete.
-  void OnKeymapLoaded(base::OnceCallback<void(bool success)> callback,
-                      const std::string& layout_name,
-                      std::unique_ptr<char, base::FreeDeleter> keymap_str);
 
   std::unique_ptr<xkb_context, XkbContextDeleter> xkb_context_;
 

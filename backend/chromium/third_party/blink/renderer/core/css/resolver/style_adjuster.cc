@@ -96,7 +96,6 @@
 #include "third_party/blink/renderer/core/view_transition/view_transition.h"
 #include "third_party/blink/renderer/platform/geometry/length.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/transforms/transform_operations.h"
 #include "third_party/blink/renderer/platform/wtf/casting.h"
 #include "ui/base/ui_base_features.h"
@@ -674,44 +673,12 @@ void StyleAdjuster::AdjustOverflow(ComputedStyleBuilder& builder,
   }
 }
 
-// https://github.com/WICG/html-in-canvas
-// The `layoutsubtree` attribute ... causes the direct children of the <canvas>
-// to have a stacking context and become a containing block for all descendants.
-static bool ForceStackingAndContainingBlockForCanvasLayoutSubtree(
-    const Element* element) {
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled() && element &&
-      element->IsCanvasOrInCanvasSubtree()) {
-    if (const auto* canvas =
-            DynamicTo<HTMLCanvasElement>(element->parentElement())) {
-      return canvas->layoutSubtree();
-    }
-  }
-
-  return false;
-}
-
-static bool IsCanvasWithDrawElements(const Element* element) {
-  if (!RuntimeEnabledFeatures::CanvasDrawElementEnabled() || !element) {
-    return false;
-  }
-
-  if (const auto* canvas = DynamicTo<HTMLCanvasElement>(element)) {
-    return canvas->layoutSubtree();
-  }
-
-  return false;
-}
-
 void StyleAdjuster::AdjustStyleForDisplay(
     ComputedStyleBuilder& builder,
     const ComputedStyle& layout_parent_style,
     const Element* element,
     Document* document) {
-  bool force_canvas_child_layout_subtree_styles =
-      ForceStackingAndContainingBlockForCanvasLayoutSubtree(element);
-
-  if ((layout_parent_style.BlockifiesChildren() && !HostIsInputFile(element)) ||
-      force_canvas_child_layout_subtree_styles) {
+  if (layout_parent_style.BlockifiesChildren() && !HostIsInputFile(element)) {
     builder.SetIsInBlockifyingDisplay();
     if (builder.Display() != EDisplay::kContents) {
       builder.SetDisplay(EquivalentBlockDisplay(builder.Display()));
@@ -720,20 +687,13 @@ void StyleAdjuster::AdjustStyleForDisplay(
       }
     }
     if (layout_parent_style.IsDisplayFlexibleOrGridBox() ||
-        layout_parent_style.IsDisplayMathType() ||
-        force_canvas_child_layout_subtree_styles) {
+        layout_parent_style.IsDisplayMathType()) {
       builder.SetIsInsideDisplayIgnoringFloatingChildren();
-    }
-
-    if (force_canvas_child_layout_subtree_styles) {
-      builder.SetPosition(EPosition::kStatic);
-      builder.SetContain(builder.Contain() | kContainsPaint);
     }
   }
 
   if (layout_parent_style.InlinifiesChildren() &&
-      !builder.HasOutOfFlowPosition() && ShouldBeInlinified(element) &&
-      !force_canvas_child_layout_subtree_styles) {
+      !builder.HasOutOfFlowPosition() && ShouldBeInlinified(element)) {
     if (builder.IsFloating()) {
       builder.SetFloating(EFloat::kNone);
       if (document) {
@@ -827,17 +787,6 @@ bool StyleAdjuster::IsEditableElement(Element* element,
   return false;
 }
 
-bool StyleAdjuster::IsPasswordFieldWithUnrevealedPassword(Element* element) {
-  if (!element) {
-    return false;
-  }
-  if (auto* input = DynamicTo<HTMLInputElement>(element)) {
-    return input->FormControlType() == FormControlType::kInputPassword &&
-           !input->ShouldRevealPassword();
-  }
-  return false;
-}
-
 void StyleAdjuster::AdjustEffectiveTouchAction(
     ComputedStyleBuilder& builder,
     const ComputedStyle& parent_style,
@@ -903,15 +852,6 @@ void StyleAdjuster::AdjustEffectiveTouchAction(
   // iframe element.
   inherited_action = AdjustTouchActionForElement(inherited_action, builder,
                                                  parent_style, element);
-
-  // TODO(crbug.com/40232387): Full style invalidation is needed when this
-  // feature status changes at runtime as it affects the computed style.
-  if (RuntimeEnabledFeatures::StylusHandwritingEnabled() &&
-      (element_touch_action & TouchAction::kPan) == TouchAction::kPan &&
-      IsEditableElement(element, builder) &&
-      !IsPasswordFieldWithUnrevealedPassword(element)) {
-    element_touch_action &= ~TouchAction::kInternalNotWritable;
-  }
 
   // Apply the adjusted parent effective touch actions.
   builder.SetEffectiveTouchAction(element_touch_action & inherited_action);
@@ -1051,12 +991,7 @@ void StyleAdjuster::AdjustComputedStyle(StyleResolverState& state,
     // Elements in the top layer must be out-of-flow positioned.
     // Root elements that are in the top layer should just be left alone
     // because the fullscreen.css doesn't apply any style to them.
-    //
-    // Similarly, overscroll-position elements must be out of flow positioned
-    // with a box.
-    if (is_in_top_layer || builder.StyleType() == kPseudoIdBackdrop ||
-        builder.InternalOverscrollPosition() ==
-            EInternalOverscrollPosition::kAuto) {
+    if (is_in_top_layer || builder.StyleType() == kPseudoIdBackdrop) {
       if (!builder.HasOutOfFlowPosition()) {
         builder.SetPosition(EPosition::kAbsolute);
       }
@@ -1119,15 +1054,6 @@ void StyleAdjuster::AdjustComputedStyle(StyleResolverState& state,
     if (is_transition_scope && !is_document_element) {
       builder.SetContain(builder.Contain() | kContainsLayout);
       builder.SetViewTransitionScope(EViewTransitionScope::kAll);
-    } else if (builder.InternalOverscrollArea() ==
-               EInternalOverscrollArea::kAuto) {
-      // TODO(crbug.com/467112943): Layout containment is currently forced to
-      // ensure that the container of the overscroll areas actually contains
-      // the overscroll areas. However, requiring layout containment is
-      // overly restrictive to the child content that can be used within
-      // the scroller. We should remove this requirement while ensure they are
-      // layout children of the container element.
-      builder.SetContain(builder.Contain() | kContainsLayout);
     }
   } else {
     AdjustStyleForFirstLetter(builder, parent_style);
@@ -1153,8 +1079,7 @@ void StyleAdjuster::AdjustComputedStyle(StyleResolverState& state,
   if (is_document_element || is_replaced_normal_flow_video ||
       (element && IsA<SVGForeignObjectElement>(*element)) || is_in_top_layer ||
       builder.StyleType() == kPseudoIdBackdrop ||
-      builder.StyleType() == kPseudoIdViewTransition ||
-      IsCanvasWithDrawElements(element) || is_transition_scope) {
+      builder.StyleType() == kPseudoIdViewTransition || is_transition_scope) {
     builder.SetForcesStackingContext(true);
   }
 

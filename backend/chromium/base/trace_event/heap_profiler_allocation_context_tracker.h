@@ -27,10 +27,6 @@ class BASE_EXPORT AllocationContextTracker {
     kNativeStack,  // Backtrace has full native backtraces from stack unwinding
   };
 
-  // Globally sets capturing mode.
-  // TODO(primiano): How to guard against *Stack -> kDisabled -> *Stack?
-  static void SetCaptureMode(CaptureMode mode);
-
   // Returns global capturing mode.
   inline static CaptureMode capture_mode() {
     // A little lag after heap profiling is enabled or disabled is fine, it is

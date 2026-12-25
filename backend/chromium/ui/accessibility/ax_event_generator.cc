@@ -289,22 +289,6 @@ void AXEventGenerator::AddEvent(AXNode* node, AXEventGenerator::Event event) {
                       tree_->event_data()->event_intents);
 }
 
-void AXEventGenerator::RegisterEventOnNode(Event event_type, AXNodeID node_id) {
-  registered_event_to_node_ids_[event_type].insert(node_id);
-}
-
-void AXEventGenerator::UnregisterEventOnNode(Event event_type,
-                                             AXNodeID node_id) {
-  auto it = registered_event_to_node_ids_.find(event_type);
-  if (it == registered_event_to_node_ids_.end()) {
-    return;
-  }
-  registered_event_to_node_ids_[event_type].erase(node_id);
-  if (registered_event_to_node_ids_[event_type].empty()) {
-    registered_event_to_node_ids_.erase(event_type);
-  }
-}
-
 void AXEventGenerator::OnIgnoredWillChange(
     AXTree* tree,
     AXNode* node,
@@ -1025,12 +1009,6 @@ void AXEventGenerator::OnAtomicUpdateFinished(
   PostprocessEvents();
 }
 
-void AXEventGenerator::AddEventsForTesting(
-    const AXNode& node,
-    const std::set<EventParams>& events) {
-  tree_events_[node.id()] = events;
-}
-
 bool AXEventGenerator::IsRemovalRelevantInLiveRegion(AXNode* node) {
   const std::string& aria_relevant = node->GetStringAttribute(
       ax::mojom::StringAttribute::kContainerLiveRelevant);
@@ -1565,40 +1543,6 @@ const char* ToString(AXEventGenerator::Event event) {
     case AXEventGenerator::Event::WIN_IACCESSIBLE_STATE_CHANGED:
       return "winIaccessibleStateChanged";
   }
-}
-
-// Convert from the string representation of an Event enum
-// into the enum value. The first time this is called, builds up a map.
-// Relies on the existence of ToString(enum).
-bool MaybeParseGeneratedEvent(const char* attribute,
-                              AXEventGenerator::Event* result) {
-  static base::NoDestructor<std::map<std::string, AXEventGenerator::Event>>
-      attr_map;
-  if (attr_map->empty()) {
-    (*attr_map)[""] = AXEventGenerator::Event::NONE;
-    for (int i = static_cast<int>(AXEventGenerator::Event::NONE);
-         i <= static_cast<int>(AXEventGenerator::Event::MAX_VALUE); i++) {
-      auto attr = static_cast<AXEventGenerator::Event>(i);
-      std::string str = ToString(attr);
-      if (!attr_map->contains(str))
-        (*attr_map)[str] = attr;
-    }
-  }
-  auto iter = attr_map->find(attribute);
-  if (iter != attr_map->end()) {
-    *result = iter->second;
-    return true;
-  }
-
-  return false;
-}
-
-AXEventGenerator::Event ParseGeneratedEvent(const char* attribute) {
-  AXEventGenerator::Event event;
-  if (MaybeParseGeneratedEvent(attribute, &event))
-    return event;
-
-  NOTREACHED() << "Could not parse: " << attribute;
 }
 
 }  // namespace ui

@@ -420,17 +420,6 @@ class QUICHE_NO_EXPORT QuicIntervalSet {
                                            const_iterator* theirs,
                                            Func on_hole);
 
-  // The variant of the above method that doesn't mutate this QuicIntervalSet.
-  bool FindNextIntersectingPair(const QuicIntervalSet& other,
-                                const_iterator* mine,
-                                const_iterator* theirs) const {
-    return FindNextIntersectingPairImpl(
-        this, other, mine, theirs,
-        [](const QuicIntervalSet*, const_iterator, const_iterator end) {
-          return end;
-        });
-  }
-
   // The variant of the above method that mutates this QuicIntervalSet by
   // erasing holes.
   bool FindNextIntersectingPairAndEraseHoles(const QuicIntervalSet& other,

@@ -398,67 +398,6 @@ std::unique_ptr<ColorProvider> CreateEmulatedForcedColorsColorProvider(
   return color_provider;
 }
 
-std::unique_ptr<ColorProvider>
-CreateEmulatedForcedColorsColorProviderForTest() {
-  std::unique_ptr<ColorProvider> color_provider =
-      std::make_unique<ColorProvider>();
-  ui::ColorMixer& mixer = color_provider->AddMixer();
-
-  mixer[kColorWebNativeControlAccent] = {SK_ColorCYAN};
-  mixer[kColorWebNativeControlAccentDisabled] = {SK_ColorGREEN};
-  mixer[kColorWebNativeControlAccentHovered] = {SK_ColorCYAN};
-  mixer[kColorWebNativeControlAccentPressed] = {SK_ColorCYAN};
-  mixer[kColorWebNativeControlBorder] = {SK_ColorWHITE};
-  mixer[kColorWebNativeControlBorderDisabled] = {SK_ColorGREEN};
-  mixer[kColorWebNativeControlBorderHovered] = {SK_ColorWHITE};
-  mixer[kColorWebNativeControlBorderPressed] = {SK_ColorWHITE};
-  mixer[kColorWebNativeControlButtonBorder] = {SK_ColorWHITE};
-  mixer[kColorWebNativeControlButtonBorderDisabled] = {SK_ColorGREEN};
-  mixer[kColorWebNativeControlButtonBorderHovered] = {SK_ColorWHITE};
-  mixer[kColorWebNativeControlButtonBorderPressed] = {SK_ColorWHITE};
-  mixer[kColorWebNativeControlButtonFill] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlButtonFillDisabled] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlButtonFillHovered] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlButtonFillPressed] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlCheckboxBackground] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlCheckboxBackgroundDisabled] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlFill] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlFillDisabled] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlFillHovered] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlFillPressed] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlLightenLayer] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlProgressValue] = {SK_ColorCYAN};
-  mixer[kColorWebNativeControlScrollbarArrowBackgroundDisabled] = {
-      SK_ColorWHITE};
-  mixer[kColorWebNativeControlScrollbarArrowBackgroundHovered] = {
-      SkColorSetRGB(0x1A, 0xEB, 0xFF)};
-  mixer[kColorWebNativeControlScrollbarArrowBackgroundPressed] = {
-      SkColorSetRGB(0x1A, 0xEB, 0xFF)};
-  mixer[kColorWebNativeControlScrollbarArrowForeground] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlScrollbarArrowForegroundDisabled] = {
-      SK_ColorBLACK};
-  mixer[kColorWebNativeControlScrollbarArrowForegroundPressed] = {
-      SK_ColorBLACK};
-  mixer[kColorWebNativeControlScrollbarCorner] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlScrollbarThumb] = {SK_ColorBLACK};
-  mixer[kColorWebNativeControlScrollbarThumbHovered] = {
-      SkColorSetRGB(0x1A, 0xEB, 0xFF)};
-  mixer[kColorWebNativeControlScrollbarThumbOverlayMinimalMode] = {
-      SK_ColorBLACK};
-  mixer[kColorWebNativeControlScrollbarThumbPressed] = {
-      SkColorSetRGB(0x1A, 0xEB, 0xFF)};
-  mixer[kColorWebNativeControlScrollbarTrack] = {SK_ColorWHITE};
-  mixer[kColorWebNativeControlSlider] = {SK_ColorCYAN};
-  mixer[kColorWebNativeControlSliderBorder] = {SK_ColorWHITE};
-  mixer[kColorWebNativeControlSliderBorderHovered] = {SK_ColorWHITE};
-  mixer[kColorWebNativeControlSliderBorderPressed] = {SK_ColorWHITE};
-  mixer[kColorWebNativeControlSliderDisabled] = {SK_ColorGREEN};
-  mixer[kColorWebNativeControlSliderHovered] = {SK_ColorCYAN};
-  mixer[kColorWebNativeControlSliderPressed] = {SK_ColorCYAN};
-
-  return color_provider;
-}
-
 std::unique_ptr<ColorProvider> COMPONENT_EXPORT(COLOR)
     CreateDefaultColorProviderForBlink(bool dark_mode) {
   std::unique_ptr<ColorProvider> color_provider =

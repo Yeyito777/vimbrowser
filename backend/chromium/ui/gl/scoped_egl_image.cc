@@ -4,10 +4,12 @@
 
 #include "ui/gl/scoped_egl_image.h"
 
+#include "base/check_op.h"
 #include "base/logging.h"
 #include "ui/gl/egl_util.h"
 #include "ui/gl/gl_bindings.h"
-#include "ui/gl/gl_surface_egl.h"
+#include "ui/gl/gl_display.h"
+#include "ui/gl/gl_utils.h"
 
 namespace gl {
 
@@ -15,9 +17,8 @@ ScopedEGLImage MakeScopedEGLImage(EGLContext context,
                                   EGLenum target,
                                   EGLClientBuffer buffer,
                                   const EGLint* attrs) {
-  EGLImageKHR egl_image =
-      eglCreateImageKHR(GLSurfaceEGL::GetGLDisplayEGL()->GetDisplay(), context,
-                        target, buffer, attrs);
+  EGLImageKHR egl_image = eglCreateImageKHR(
+      GetDefaultDisplayEGL()->GetDisplay(), context, target, buffer, attrs);
 
   if (egl_image == EGL_NO_IMAGE_KHR) {
     LOG(ERROR) << "Failed to create EGLImage: " << ui::GetLastEGLErrorString();
@@ -36,7 +37,7 @@ void DeleteEGLImageTraits::Free(EGLImageKHR image) {
   DCHECK_NE(image, EGL_NO_IMAGE_KHR);
 
   const EGLBoolean result =
-      eglDestroyImageKHR(GLSurfaceEGL::GetGLDisplayEGL()->GetDisplay(), image);
+      eglDestroyImageKHR(GetDefaultDisplayEGL()->GetDisplay(), image);
   if (result == EGL_FALSE)
     LOG(ERROR) << "Error destroying EGLImage: " << ui::GetLastEGLErrorString();
 }

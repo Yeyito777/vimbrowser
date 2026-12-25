@@ -23,9 +23,10 @@ NativeViewGLSurfaceEGLX11::NativeViewGLSurfaceEGLX11(GLDisplayEGL* display,
           static_cast<uint32_t>(window),
           std::make_unique<ui::XrandrIntervalOnlyVSyncProvider>()) {}
 
-bool NativeViewGLSurfaceEGLX11::Initialize(GLSurfaceFormat format) {
-  if (!NativeViewGLSurfaceEGL::Initialize(format))
+bool NativeViewGLSurfaceEGLX11::Initialize() {
+  if (!NativeViewGLSurfaceEGL::Initialize()) {
     return false;
+  }
 
   auto* connection = x11::Connection::Get();
   // Query all child windows and store them. ANGLE creates a child window when
@@ -88,11 +89,6 @@ NativeViewGLSurfaceEGLX11::~NativeViewGLSurfaceEGLX11() {
 
 x11::Connection* NativeViewGLSurfaceEGLX11::GetXNativeConnection() const {
   return x11::Connection::Get();
-}
-
-std::unique_ptr<gfx::VSyncProvider>
-NativeViewGLSurfaceEGLX11::CreateVsyncProviderInternal() {
-  return std::make_unique<ui::XrandrIntervalOnlyVSyncProvider>();
 }
 
 void NativeViewGLSurfaceEGLX11::OnEvent(const x11::Event& x11_event) {

@@ -242,15 +242,6 @@ std::string TraceConfig::ToString() const {
   return WriteJson(ToValue()).value_or("");
 }
 
-std::unique_ptr<ConvertableToTraceFormat>
-TraceConfig::AsConvertableToTraceFormat() const {
-  return std::make_unique<ConvertableTraceConfigToTraceFormat>(*this);
-}
-
-std::string TraceConfig::ToCategoryFilterString() const {
-  return category_filter_.ToFilterString();
-}
-
 bool TraceConfig::IsCategoryGroupEnabled(
     std::string_view category_group_name) const {
   // TraceLog should call this method only as part of enabling/disabling
@@ -506,26 +497,6 @@ Value TraceConfig::ToValue() const {
   }
 
   return Value(std::move(dict));
-}
-
-void TraceConfig::EnableHistogram(const std::string& histogram_name) {
-  histogram_names_.insert(histogram_name);
-}
-
-std::string TraceConfig::ToTraceOptionsString() const {
-  std::string ret;
-  switch (record_mode_) {
-    case RECORD_UNTIL_FULL:
-      ret = kRecordUntilFull;
-      break;
-    case RECORD_CONTINUOUSLY:
-      ret = kRecordContinuously;
-      break;
-    case RECORD_AS_MUCH_AS_POSSIBLE:
-      ret = kRecordAsMuchAsPossible;
-      break;
-  }
-  return ret;
 }
 
 std::string TraceConfig::ToPerfettoTrackEventConfigRaw() const {

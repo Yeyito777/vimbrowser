@@ -33,7 +33,6 @@
 #include "ui/views/background.h"
 #include "ui/views/border.h"
 #include "ui/views/controls/focus_ring.h"
-#include "ui/views/metadata/type_conversion.h"
 #include "ui/views/property_effects.h"
 #include "ui/views/style/platform_style.h"
 #include "ui/views/view.h"
@@ -283,7 +282,6 @@ class ScrollView::Viewport : public View {
 };
 
 BEGIN_METADATA(ScrollView, Viewport)
-ADD_READONLY_PROPERTY_METADATA(bool, IsContentsViewport)
 END_METADATA
 
 ScrollView::ScrollView()
@@ -399,23 +397,6 @@ void ScrollView::SetContents(std::nullptr_t) {
   SetContentsImpl(nullptr);
 }
 
-void ScrollView::SetContentsLayerType(ui::LayerType layer_type) {
-  // This function should only be called when scroll with layers is enabled and
-  // before `contents_` is set.
-  DCHECK(ScrollsWithLayers());
-  DCHECK(!contents_);
-
-  // Currently only allow LAYER_TEXTURED and LAYER_NOT_DRAWN. If other types of
-  // layer are needed, consult with the owner.
-  DCHECK(layer_type == ui::LAYER_TEXTURED || layer_type == ui::LAYER_NOT_DRAWN);
-
-  if (layer_type_ == layer_type) {
-    return;
-  }
-
-  layer_type_ = layer_type;
-}
-
 void ScrollView::SetHeaderImpl(std::unique_ptr<View> a_header) {
   header_ = ReplaceChildView(header_viewport_, header_.ExtractAsDangling(),
                              std::move(a_header));
@@ -423,10 +404,6 @@ void ScrollView::SetHeaderImpl(std::unique_ptr<View> a_header) {
 
 void ScrollView::SetHeader(std::nullptr_t) {
   SetHeaderImpl(nullptr);
-}
-
-void ScrollView::SetPreferredViewportMargins(const gfx::Insets& margins) {
-  preferred_viewport_margins_ = margins;
 }
 
 void ScrollView::SetViewportRoundedCornerRadius(
@@ -456,25 +433,6 @@ gfx::Rect ScrollView::GetVisibleRect() const {
                    contents_viewport_->height());
 }
 
-gfx::Rect ScrollView::GetOpaqueVisibleRect() const {
-  gfx::Rect visible_rect = GetVisibleRect();
-  if (visible_rect.IsEmpty()) {
-    return visible_rect;
-  }
-  // Inset the rect if gradient masks are visible to ensure we only
-  // report the fully opaque region as "visible".
-  if (gradient_direction_ == GradientDirection::kVertical) {
-    int top_inset = is_leading_gradient_visible_ ? kGradientPixelSize : 0;
-    int bottom_inset = is_trailing_gradient_visible_ ? kGradientPixelSize : 0;
-    visible_rect.Inset(gfx::Insets::TLBR(top_inset, 0, bottom_inset, 0));
-  } else if (gradient_direction_ == GradientDirection::kHorizontal) {
-    int left_inset = is_leading_gradient_visible_ ? kGradientPixelSize : 0;
-    int right_inset = is_trailing_gradient_visible_ ? kGradientPixelSize : 0;
-    visible_rect.Inset(gfx::Insets::TLBR(0, left_inset, 0, right_inset));
-  }
-  return visible_rect;
-}
-
 void ScrollView::SetHorizontalScrollBarMode(
     ScrollBarMode horizontal_scroll_bar_mode) {
   if (horizontal_scroll_bar_mode_ == horizontal_scroll_bar_mode) {
@@ -490,103 +448,12 @@ void ScrollView::SetHorizontalScrollBarMode(
   horiz_sb_->GetViewAccessibility().SetIsLeaf(is_disabled);
 }
 
-void ScrollView::SetVerticalScrollBarMode(
-    ScrollBarMode vertical_scroll_bar_mode) {
-  if (vertical_scroll_bar_mode_ == vertical_scroll_bar_mode) {
-    return;
-  }
-
-  // Enabling vertical scrolling is incompatible with all scrolling being
-  // interpreted as horizontal.
-  DCHECK(!treat_all_scroll_events_as_horizontal_ ||
-         vertical_scroll_bar_mode == ScrollBarMode::kDisabled);
-
-  vertical_scroll_bar_mode_ = vertical_scroll_bar_mode;
-  OnPropertyChanged(&vertical_scroll_bar_mode_, PropertyEffects::kPaint);
-
-  // "Ignored" removes the scrollbar from the accessibility tree.
-  // "IsLeaf" removes their children (e.g. the buttons and thumb).
-  bool is_disabled = vertical_scroll_bar_mode == ScrollBarMode::kDisabled;
-  vert_sb_->GetViewAccessibility().SetIsIgnored(is_disabled);
-  vert_sb_->GetViewAccessibility().SetIsLeaf(is_disabled);
-}
-
-void ScrollView::SetTreatAllScrollEventsAsHorizontal(
-    bool treat_all_scroll_events_as_horizontal) {
-  if (treat_all_scroll_events_as_horizontal_ ==
-      treat_all_scroll_events_as_horizontal) {
-    return;
-  }
-  treat_all_scroll_events_as_horizontal_ =
-      treat_all_scroll_events_as_horizontal;
-  OnPropertyChanged(&treat_all_scroll_events_as_horizontal_,
-                    PropertyEffects::kNone);
-
-  // Since this effectively disables vertical scrolling, don't show a
-  // vertical scrollbar.
-  SetVerticalScrollBarMode(ScrollBarMode::kDisabled);
-}
-
-void ScrollView::SetAllowKeyboardScrolling(bool allow_keyboard_scrolling) {
-  if (allow_keyboard_scrolling_ == allow_keyboard_scrolling) {
-    return;
-  }
-  allow_keyboard_scrolling_ = allow_keyboard_scrolling;
-  OnPropertyChanged(&allow_keyboard_scrolling_, PropertyEffects::kNone);
-}
-
 void ScrollView::SetDrawOverflowIndicator(bool draw_overflow_indicator) {
   if (draw_overflow_indicator_ == draw_overflow_indicator) {
     return;
   }
   draw_overflow_indicator_ = draw_overflow_indicator;
   OnPropertyChanged(&draw_overflow_indicator_, PropertyEffects::kPaint);
-}
-
-View* ScrollView::SetCustomOverflowIndicator(OverflowIndicatorAlignment side,
-                                             std::unique_ptr<View> indicator,
-                                             int thickness,
-                                             bool fills_opaquely) {
-  if (thickness < 0) {
-    thickness = 0;
-  }
-
-  if (ScrollsWithLayers()) {
-    indicator->SetPaintToLayer();
-    indicator->layer()->SetFillsBoundsOpaquely(fills_opaquely);
-  }
-
-  View* indicator_ptr = indicator.get();
-  switch (side) {
-    case OverflowIndicatorAlignment::kLeft:
-      more_content_left_ = std::move(indicator);
-      more_content_left_thickness_ = thickness;
-      break;
-    case OverflowIndicatorAlignment::kTop:
-      more_content_top_ = std::move(indicator);
-      more_content_top_thickness_ = thickness;
-      break;
-    case OverflowIndicatorAlignment::kRight:
-      more_content_right_ = std::move(indicator);
-      more_content_right_thickness_ = thickness;
-      break;
-    case OverflowIndicatorAlignment::kBottom:
-      more_content_bottom_ = std::move(indicator);
-      more_content_bottom_thickness_ = thickness;
-      break;
-    default:
-      NOTREACHED();
-  }
-
-  UpdateOverflowIndicatorVisibility(CurrentOffset());
-  PositionOverflowIndicators();
-
-  return indicator_ptr;
-}
-
-void ScrollView::SetOverflowGradientMask(GradientDirection direction) {
-  gradient_direction_ = direction;
-  UpdateGradientMask();
 }
 
 void ScrollView::UpdateGradientMask() {
@@ -682,56 +549,9 @@ int ScrollView::GetScrollBarLayoutHeight() const {
   return horiz_sb_->OverlapsContent() ? 0 : horiz_sb_->GetThickness();
 }
 
-ScrollBar* ScrollView::SetHorizontalScrollBar(
-    std::unique_ptr<ScrollBar> horiz_sb) {
-  horiz_sb->SetVisible(horiz_sb_->GetVisible());
-  horiz_sb->set_controller(this);
-  RemoveChildViewT(horiz_sb_.ExtractAsDangling());
-  horiz_sb_ = AddChildView(std::move(horiz_sb));
-  GetViewAccessibility().SetScrollXMin(horiz_sb_->GetMinPosition());
-  GetViewAccessibility().SetScrollXMax(horiz_sb_->GetMaxPosition());
-  return horiz_sb_;
-}
-
-ScrollBar* ScrollView::SetVerticalScrollBar(
-    std::unique_ptr<ScrollBar> vert_sb) {
-  DCHECK(vert_sb);
-  vert_sb->SetVisible(vert_sb_->GetVisible());
-  vert_sb->set_controller(this);
-  RemoveChildViewT(vert_sb_.ExtractAsDangling());
-  vert_sb_ = AddChildView(std::move(vert_sb));
-  GetViewAccessibility().SetScrollYMin(vert_sb_->GetMinPosition());
-  GetViewAccessibility().SetScrollYMax(vert_sb_->GetMaxPosition());
-  return vert_sb_;
-}
-
-void ScrollView::SetHasFocusIndicator(bool has_focus_indicator) {
-  if (has_focus_indicator == draw_focus_indicator_) {
-    return;
-  }
-  draw_focus_indicator_ = has_focus_indicator;
-
-  views::FocusRing::Get(this)->SchedulePaint();
-  SchedulePaint();
-  OnPropertyChanged(&draw_focus_indicator_, PropertyEffects::kPaint);
-}
-
-bool ScrollView::IsHorizontalContentOverflowing() const {
-  return contents_->width() > contents_viewport_->width();
-}
-
-bool ScrollView::IsVerticalContentOverflowing() const {
-  return contents_->height() > contents_viewport_->height();
-}
-
 base::CallbackListSubscription ScrollView::AddContentsScrolledCallback(
     ScrollViewCallback callback) {
   return on_contents_scrolled_.Add(std::move(callback));
-}
-
-base::CallbackListSubscription ScrollView::AddContentsScrollEndedCallback(
-    ScrollViewCallback callback) {
-  return on_contents_scroll_ended_.Add(std::move(callback));
 }
 
 gfx::Size ScrollView::CalculatePreferredSize(
@@ -1336,16 +1156,6 @@ void ScrollView::UpdateScrollBarPositions() {
   GetViewAccessibility().SetScrollYMax(vert_sb_->GetMaxPosition());
 }
 
-void ScrollView::ScrollByOffset(const gfx::PointF& offset) {
-  if (!contents_) {
-    return;
-  }
-
-  gfx::PointF current_offset = CurrentOffset();
-  ScrollToOffset(gfx::PointF(current_offset.x() + offset.x(),
-                             current_offset.y() + offset.y()));
-}
-
 void ScrollView::ScrollToOffset(const gfx::PointF& offset) {
   if (ScrollsWithLayers()) {
     contents_->layer()->SetScrollOffset(offset);
@@ -1524,116 +1334,12 @@ void ScrollView::UpdateOverflowIndicatorVisibility(const gfx::PointF& offset) {
   }
 }
 
-void ScrollView::RegisterPostLayoutCallback(
-    base::RepeatingCallback<void(ScrollView*)> post_layout_callback) {
-  post_layout_callback_ = post_layout_callback;
-}
-
-void ScrollView::RegisterNextSuccessfulFramePostLayoutCallback(
-    base::OnceClosure callback) {
-  next_successful_frame_post_layout_callback_ = std::move(callback);
-}
-
-View* ScrollView::GetContentsViewportForTest() const {
-  return contents_viewport_;
-}
-
 BEGIN_METADATA(ScrollView)
-ADD_READONLY_PROPERTY_METADATA(int, MinHeight)
-ADD_READONLY_PROPERTY_METADATA(int, MaxHeight)
-ADD_PROPERTY_METADATA(bool, AllowKeyboardScrolling)
-ADD_PROPERTY_METADATA(std::optional<ui::ColorVariant>, BackgroundColor)
-ADD_PROPERTY_METADATA(bool, DrawOverflowIndicator)
-ADD_PROPERTY_METADATA(bool, HasFocusIndicator)
-ADD_PROPERTY_METADATA(ScrollView::ScrollBarMode, HorizontalScrollBarMode)
-ADD_PROPERTY_METADATA(ScrollView::ScrollBarMode, VerticalScrollBarMode)
-ADD_PROPERTY_METADATA(bool, TreatAllScrollEventsAsHorizontal)
 END_METADATA
 
 // VariableRowHeightScrollHelper ----------------------------------------------
 
-VariableRowHeightScrollHelper::VariableRowHeightScrollHelper(
-    Controller* controller)
-    : controller_(controller) {}
-
-VariableRowHeightScrollHelper::~VariableRowHeightScrollHelper() = default;
-
-int VariableRowHeightScrollHelper::GetPageScrollIncrement(
-    ScrollView* scroll_view,
-    bool is_horizontal,
-    bool is_positive) {
-  if (is_horizontal) {
-    return 0;
-  }
-  // y coordinate is most likely negative.
-  int y = abs(scroll_view->contents()->y());
-  int vis_height = scroll_view->contents()->parent()->height();
-  if (is_positive) {
-    // Align the bottom most row to the top of the view.
-    int bottom =
-        std::min(scroll_view->contents()->height() - 1, y + vis_height);
-    RowInfo bottom_row_info = GetRowInfo(bottom);
-    // If 0, ScrollView will provide a default value.
-    return std::max(0, bottom_row_info.origin - y);
-  } else {
-    // Align the row on the previous page to to the top of the view.
-    int last_page_y = y - vis_height;
-    RowInfo last_page_info = GetRowInfo(std::max(0, last_page_y));
-    if (last_page_y != last_page_info.origin) {
-      return std::max(0, y - last_page_info.origin - last_page_info.height);
-    }
-    return std::max(0, y - last_page_info.origin);
-  }
-}
-
-int VariableRowHeightScrollHelper::GetLineScrollIncrement(
-    ScrollView* scroll_view,
-    bool is_horizontal,
-    bool is_positive) {
-  if (is_horizontal) {
-    return 0;
-  }
-  // y coordinate is most likely negative.
-  int y = abs(scroll_view->contents()->y());
-  RowInfo row = GetRowInfo(y);
-  if (is_positive) {
-    return row.height - (y - row.origin);
-  } else if (y == row.origin) {
-    row = GetRowInfo(std::max(0, row.origin - 1));
-    return y - row.origin;
-  } else {
-    return y - row.origin;
-  }
-}
-
-VariableRowHeightScrollHelper::RowInfo
-VariableRowHeightScrollHelper::GetRowInfo(int y) {
-  return controller_->GetRowInfo(y);
-}
-
 // FixedRowHeightScrollHelper -----------------------------------------------
-
-FixedRowHeightScrollHelper::FixedRowHeightScrollHelper(int top_margin,
-                                                       int row_height)
-    : VariableRowHeightScrollHelper(nullptr),
-      top_margin_(top_margin),
-      row_height_(row_height) {
-  DCHECK_GT(row_height, 0);
-}
-
-VariableRowHeightScrollHelper::RowInfo FixedRowHeightScrollHelper::GetRowInfo(
-    int y) {
-  if (y < top_margin_) {
-    return RowInfo(0, top_margin_);
-  }
-  return RowInfo((y - top_margin_) / row_height_ * row_height_ + top_margin_,
-                 row_height_);
-}
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(
-    views::ScrollView::ScrollBarMode,
-    {views::ScrollView::ScrollBarMode::kDisabled, u"kDisabled"},
-    {views::ScrollView::ScrollBarMode::kHiddenButEnabled, u"kHiddenButEnabled"},
-    {views::ScrollView::ScrollBarMode::kEnabled, u"kEnabled"})

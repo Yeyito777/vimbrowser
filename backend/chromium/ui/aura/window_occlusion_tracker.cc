@@ -318,33 +318,6 @@ void WindowOcclusionTracker::Untrack(Window* window) {
   builder->Add(window, Window::OcclusionState::UNKNOWN, {});
 }
 
-WindowOcclusionTracker::OcclusionData
-WindowOcclusionTracker::ComputeTargetOcclusionForWindow(Window* window) {
-  // Compute the occlusion with target state, just for this window.
-  // This doesn't update the occlusion states of any window, so we should only
-  // require one pass.
-  auto tracked_window_iter = tracked_windows_.find(window);
-  CHECK(tracked_window_iter != tracked_windows_.end());
-
-  base::AutoReset<OcclusionData> auto_reset_occlusion_data(
-      &tracked_window_iter->second, OcclusionData());
-  DCHECK(!target_occlusion_window_);
-  base::AutoReset<raw_ptr<Window>> auto_reset_target_occlusion_window(
-      &target_occlusion_window_, window);
-
-  Window* root_window = window->GetRootWindow();
-  SkRegion occluded_region;
-  SkIRect root_window_clip = gfx::RectToSkIRect(root_window->bounds());
-  RecomputeOcclusionImpl(root_window, gfx::Transform(), &root_window_clip,
-                         &occluded_region);
-
-  return tracked_window_iter->second;
-}
-
-bool WindowOcclusionTracker::IsObservingWindowTreeHostsForTest() const {
-  return window_tree_host_observations_.IsObservingAnySource();
-}
-
 WindowOcclusionTracker::WindowOcclusionTracker() = default;
 
 WindowOcclusionTracker::~WindowOcclusionTracker() = default;
@@ -1150,17 +1123,6 @@ void WindowOcclusionTracker::OnWindowLayerRecreated(Window* window) {
 
   if (MarkRootWindowAsDirty(window->GetRootWindow()))
     MaybeComputeOcclusion();
-}
-
-void WindowOcclusionTracker::OnWindowOpaqueRegionsForOcclusionChanged(
-    Window* window) {
-  // If the opaque regions for occlusion change, the occlusion state may be
-  // affected if the effective opacity of the window changes (e.g. clearing the
-  // regions for occlusion), or if their bounds change.
-  MarkRootWindowAsDirtyAndMaybeComputeOcclusionIf(window, [=, this]() {
-    return WindowOpacityChangeMayAffectOcclusionStates(window) ||
-           WindowMoveMayAffectOcclusionStates(window);
-  });
 }
 
 void WindowOcclusionTracker::OnOcclusionStateChanged(

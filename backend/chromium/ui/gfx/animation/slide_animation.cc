@@ -35,10 +35,6 @@ void SlideAnimation::SetSlideDuration(base::TimeDelta duration) {
   slide_duration_ = duration;
 }
 
-void SlideAnimation::SetDampeningValue(double dampening_value) {
-  dampening_value_ = dampening_value;
-}
-
 double SlideAnimation::GetCurrentValue() const {
   return value_current_;
 }

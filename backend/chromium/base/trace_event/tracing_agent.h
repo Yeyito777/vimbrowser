@@ -40,19 +40,6 @@ class BASE_EXPORT TracingAgent {
 
   virtual ~TracingAgent();
 
-  // Gets the name of the tracing agent. Each tracing agent's name should be
-  // unique.
-  virtual std::string GetTracingAgentName() = 0;
-
-  // Gets the trace event label of this tracing agent. The label will be used to
-  // label this agent's trace when all traces from different tracing agents are
-  // combined. Multiple tracing agents could have the same label. The tracing
-  // agents using the same label should not be able to run at the same time. For
-  // example, ETW on Windows and CrOS system tracing both use
-  // "systemTraceEvents" as the label. Those two agents never run at the same
-  // time because they are for different platforms.
-  virtual std::string GetTraceEventLabel() = 0;
-
   // Starts tracing on the tracing agent with the trace configuration.
   virtual void StartAgentTracing(const TraceConfig& trace_config,
                                  StartAgentTracingCallback callback) = 0;

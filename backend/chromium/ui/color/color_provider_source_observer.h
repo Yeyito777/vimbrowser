@@ -29,8 +29,6 @@ class COMPONENT_EXPORT(COLOR) ColorProviderSourceObserver
   // the source.
   void OnColorProviderSourceDestroying();
 
-  const ui::ColorProviderSource* GetColorProviderSourceForTesting() const;
-
  protected:
   // Starts observing the new `source`. Clears the current observation if
   // already observing a ColorProviderSource.

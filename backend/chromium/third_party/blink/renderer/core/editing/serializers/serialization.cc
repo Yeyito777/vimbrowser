@@ -705,7 +705,6 @@ DocumentFragment* CreateFragmentForInnerOuterHTML(
 
   if (IsA<HTMLDocument>(document) ||
       force_html == FragmentParserConfig::ForceHtml::kForce) {
-    bool log_tag_stats = false;
     base::ElapsedTimer parse_timer;
     HTMLFragmentParsingBehaviorSet parser_behavior;
     if (parse_declarative_shadows ==
@@ -714,7 +713,7 @@ DocumentFragment* CreateFragmentForInnerOuterHTML(
     }
     const bool parsed_fast_path = TryParsingHTMLFragment(
         markup, document, *fragment, *context_element, parser_content_policy,
-        parser_behavior, &log_tag_stats);
+        parser_behavior);
     if (parsed_fast_path) {
       fragment->SetHoldsUnnotifiedChildren(true);
       fragment->ParserFinishedBuildingDocumentFragment(
@@ -749,10 +748,6 @@ DocumentFragment* CreateFragmentForInnerOuterHTML(
     fragment->ParseHTML(markup, context_element, registry,
                         parser_content_policy);
     LogFastPathParserTotalTime(parse_timer.Elapsed());
-    if (log_tag_stats &&
-        RuntimeEnabledFeatures::InnerHTMLParserFastpathLogFailureEnabled()) {
-      LogTagsForUnsupportedTagTypeFailure(*fragment);
-    }
     return fragment;
   }
 

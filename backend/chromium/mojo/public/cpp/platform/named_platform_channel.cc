@@ -32,11 +32,6 @@ NamedPlatformChannel::ServerName NamedPlatformChannel::ServerNameFromUTF8(
   return std::string(name);
 }
 
-void NamedPlatformChannel::PassServerNameOnCommandLine(
-    base::CommandLine* command_line) {
-  command_line->AppendSwitchNative(kNamedHandleSwitch, server_name_);
-}
-
 // static
 PlatformChannelEndpoint NamedPlatformChannel::ConnectToServer(
     const ServerName& server_name) {

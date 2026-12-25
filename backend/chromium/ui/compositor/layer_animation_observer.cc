@@ -72,16 +72,6 @@ void ImplicitAnimationObserver::StopObservingImplicitAnimations() {
   StopObserving();
 }
 
-bool ImplicitAnimationObserver::WasAnimationAbortedForProperty(
-    LayerAnimationElement::AnimatableProperty property) const {
-  return AnimationStatusForProperty(property) == ANIMATION_STATUS_ABORTED;
-}
-
-bool ImplicitAnimationObserver::WasAnimationCompletedForProperty(
-    LayerAnimationElement::AnimatableProperty property) const {
-  return AnimationStatusForProperty(property) == ANIMATION_STATUS_COMPLETED;
-}
-
 void ImplicitAnimationObserver::OnLayerAnimationEnded(
     LayerAnimationSequence* sequence) {
   UpdatePropertyAnimationStatus(sequence, ANIMATION_STATUS_COMPLETED);
@@ -105,12 +95,7 @@ void ImplicitAnimationObserver::OnLayerAnimationAborted(
 }
 
 void ImplicitAnimationObserver::OnLayerAnimationScheduled(
-    LayerAnimationSequence* sequence) {
-  if (!first_sequence_scheduled_) {
-    first_sequence_scheduled_ = true;
-    OnImplicitAnimationsScheduled();
-  }
-}
+    LayerAnimationSequence* sequence) {}
 
 void ImplicitAnimationObserver::OnAttachedToSequence(
     LayerAnimationSequence* sequence) {
@@ -143,14 +128,6 @@ void ImplicitAnimationObserver::UpdatePropertyAnimationStatus(
       property_animation_status_[property] = status;
     }
   }
-}
-
-ImplicitAnimationObserver::AnimationStatus
-ImplicitAnimationObserver::AnimationStatusForProperty(
-    LayerAnimationElement::AnimatableProperty property) const {
-  auto iter = property_animation_status_.find(property);
-  return iter == property_animation_status_.end() ? ANIMATION_STATUS_UNKNOWN :
-      iter->second;
 }
 
 }  // namespace ui

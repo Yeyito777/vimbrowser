@@ -110,10 +110,6 @@ AllocationResult OldLargeObjectSpace::AllocateRaw(LocalHeap* local_heap,
                                                   Executability executable,
                                                   AllocationHint hint) {
   object_size = ALIGN_TO_ALLOCATION_ALIGNMENT(object_size);
-  DCHECK_IMPLIES(identity() == SHARED_LO_SPACE,
-                 !allocation_counter_.HasAllocationObservers());
-  DCHECK_IMPLIES(identity() == SHARED_LO_SPACE,
-                 pending_object() == kNullAddress);
 
   // Check if we want to force a GC before growing the old space further.
   // If so, fail the allocation.
@@ -130,7 +126,7 @@ AllocationResult OldLargeObjectSpace::AllocateRaw(LocalHeap* local_heap,
   LargePage* page = AllocateLargePage(object_size, executable, hint);
   if (page == nullptr) return AllocationResult::Failure();
   Tagged<HeapObject> object = page->GetObject();
-  if (local_heap->is_main_thread() && identity() != SHARED_LO_SPACE) {
+  if (local_heap->is_main_thread()) {
     UpdatePendingObject(object);
   }
   if (heap()->incremental_marking()->black_allocation()) {
@@ -141,7 +137,7 @@ AllocationResult OldLargeObjectSpace::AllocateRaw(LocalHeap* local_heap,
   page->Chunk()->InitializationMemoryFence();
   heap()->NotifyOldGenerationExpansion(local_heap, identity(), page);
 
-  if (local_heap->is_main_thread() && identity() != SHARED_LO_SPACE) {
+  if (local_heap->is_main_thread()) {
     AdvanceAndInvokeAllocationObservers(object.address(),
                                         static_cast<size_t>(object_size));
   }
@@ -443,12 +439,6 @@ void CodeLargeObjectSpace::RemovePage(LargePage* page) {
   heap()->isolate()->RemoveCodeMemoryChunk(page);
   OldLargeObjectSpace::RemovePage(page);
 }
-
-SharedLargeObjectSpace::SharedLargeObjectSpace(Heap* heap)
-    : OldLargeObjectSpace(heap, SHARED_LO_SPACE) {}
-
-SharedTrustedLargeObjectSpace::SharedTrustedLargeObjectSpace(Heap* heap)
-    : OldLargeObjectSpace(heap, SHARED_TRUSTED_LO_SPACE) {}
 
 TrustedLargeObjectSpace::TrustedLargeObjectSpace(Heap* heap)
     : OldLargeObjectSpace(heap, TRUSTED_LO_SPACE) {}

@@ -81,7 +81,6 @@ class CORE_EXPORT PseudoElement : public Element {
       const ComputedStyle& layout_parent_style);
 
   static AtomicString PseudoElementNameForEvents(Element*);
-  static bool IsWebExposed(PseudoId);
 
   // Returns the node to store as |inner_node_| in HitTestResult.
   //

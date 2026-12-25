@@ -17,7 +17,6 @@
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/no_destructor.h"
 #include "base/notreached.h"
 #include "base/strings/string_util.h"
@@ -46,13 +45,13 @@
 #include "third_party/skia/include/gpu/graphite/Context.h"
 #include "third_party/skia/include/gpu/graphite/dawn/DawnBackendContext.h"
 #include "third_party/skia/include/gpu/graphite/dawn/DawnUtils.h"
+#include "ui/gl/gl_display.h"
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_switches.h"
-
+#include "ui/gl/gl_utils.h"
 
 #if BUILDFLAG(DAWN_ENABLE_BACKEND_OPENGLES)
 #include "third_party/dawn/include/dawn/native/OpenGLBackend.h"
-#include "ui/gl/gl_surface_egl.h"
 #endif
 
 namespace gpu {
@@ -108,7 +107,6 @@ std::vector<const char*> GetDisabledToggles(
 // here.
 std::vector<const char*> GetEnabledToggles(
     wgpu::BackendType backend_type,
-    bool force_fallback_adapter,
     const GpuPreferences& gpu_preferences) {
   // If a new toggle is added here, ForceDawnTogglesForSkia() which collects
   // info for about:gpu should be updated as well.
@@ -141,16 +139,6 @@ std::vector<const char*> GetEnabledToggles(
 
     // Use a single VkPipelineCache inside dawn.
     enabled_toggles.push_back("vulkan_monolithic_pipeline_cache");
-  }
-
-  // Skip expensive swiftshader vkCmdDraw* for tests.
-  // TODO(penghuang): rename kDisableGLDrawingForTests to
-  // kDisableGpuDrawingForTests
-  // TODO(crbug.com/407497928): Enable this toggle over GpuInfoCollector.
-  auto* command_line = base::CommandLine::ForCurrentProcess();
-  if (backend_type == wgpu::BackendType::Vulkan && force_fallback_adapter &&
-      command_line->HasSwitch(switches::kDisableGLDrawingForTests)) {
-    enabled_toggles.push_back("vulkan_skip_draw");
   }
 
   return enabled_toggles;
@@ -508,7 +496,7 @@ bool DawnSharedContext::Initialize(
                                            &dawn_instance_desc);
 
   std::vector<const char*> enabled_toggles =
-      GetEnabledToggles(backend_type, force_fallback_adapter, gpu_preferences);
+      GetEnabledToggles(backend_type, gpu_preferences);
   std::vector<const char*> disabled_toggles =
       GetDisabledToggles(gpu_preferences);
 
@@ -521,11 +509,7 @@ bool DawnSharedContext::Initialize(
   wgpu::RequestAdapterOptions adapter_options;
   adapter_options.backendType = backend_type;
   adapter_options.forceFallbackAdapter = force_fallback_adapter;
-  if (workarounds.force_high_performance_gpu) {
-    adapter_options.powerPreference = wgpu::PowerPreference::HighPerformance;
-  } else {
-    adapter_options.powerPreference = wgpu::PowerPreference::LowPower;
-  }
+  adapter_options.powerPreference = wgpu::PowerPreference::LowPower;
   adapter_options.nextInChain = &toggles_desc;
 
 
@@ -534,7 +518,7 @@ bool DawnSharedContext::Initialize(
       adapter_options_get_gl_proc = {};
   if (adapter_options.backendType == wgpu::BackendType::OpenGLES) {
     adapter_options_get_gl_proc.getProc = gl::GetGLProcAddress;
-    gl::GLDisplayEGL* gl_display = gl::GLSurfaceEGL::GetGLDisplayEGL();
+    gl::GLDisplayEGL* gl_display = gl::GetDefaultDisplayEGL();
     if (gl_display) {
       adapter_options_get_gl_proc.display = gl_display->GetDisplay();
     } else {

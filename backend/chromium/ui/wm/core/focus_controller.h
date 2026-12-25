@@ -55,8 +55,6 @@ class COMPONENT_EXPORT(UI_WM) FocusController : public ActivationClient,
 
   ~FocusController() override;
 
-  void SetFocusRules(std::unique_ptr<FocusRules> new_rules);
-
   // Overridden from ActivationClient:
   void AddObserver(ActivationChangeObserver* observer) override;
   void RemoveObserver(ActivationChangeObserver* observer) override;
@@ -82,7 +80,6 @@ class COMPONENT_EXPORT(UI_WM) FocusController : public ActivationClient,
   void OnScrollEvent(ui::ScrollEvent* event) override;
   void OnTouchEvent(ui::TouchEvent* event) override;
   void OnGestureEvent(ui::GestureEvent* event) override;
-  std::string_view GetLogContext() const override;
 
   // Overridden from aura::WindowObserver:
   void OnWindowVisibilityChanged(aura::Window* window, bool visible) override;

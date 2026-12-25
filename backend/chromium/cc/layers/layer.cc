@@ -16,7 +16,6 @@
 #include "base/atomic_sequence_num.h"
 #include "base/location.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram.h"
 #include "base/notreached.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
@@ -1202,20 +1201,6 @@ void Layer::SetWheelEventRegion(Region wheel_event_region) {
   SetNeedsCommit();
 }
 
-
-void Layer::SetCanvasChildId(ElementId id) {
-  DCHECK(IsPropertyChangeAllowed());
-  const auto& rare_inputs = inputs_.Read(*this).rare_inputs;
-  if (!rare_inputs && !id) {
-    return;
-  }
-  if (rare_inputs && rare_inputs->canvas_child_id == id) {
-    return;
-  }
-  EnsureRareInputs().canvas_child_id = id;
-  SetNeedsCommit();
-}
-
 RenderSurfaceReason Layer::GetRenderSurfaceReason() const {
   if (!IsAttached())
     return RenderSurfaceReason::kNone;
@@ -1482,9 +1467,7 @@ void Layer::PushDirtyPropertiesTo(LayerImpl* layer,
     layer->SetBounds(inputs.bounds);
 
     layer->SetOffsetToTransformParent(offset_to_transform_parent_.Read(*this));
-    bool has_canvas_child_id =
-        inputs.rare_inputs && inputs.rare_inputs->canvas_child_id;
-    layer->SetDrawsContent(draws_content() && !has_canvas_child_id);
+    layer->SetDrawsContent(draws_content());
     layer->SetHitTestOpaqueness(inputs.hit_test_opaqueness);
     // subtree_property_changed_ is propagated to all descendants while building
     // property trees. So, it is enough to check it only for the current layer.

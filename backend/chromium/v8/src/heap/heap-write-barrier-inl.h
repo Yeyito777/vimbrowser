@@ -33,13 +33,13 @@ void WriteBarrier::CombinedWriteBarrierInternal(Tagged<HeapObject> host,
 
   MemoryChunk* host_chunk = MemoryChunk::FromHeapObject(host);
   // Fast path: Marking is off and the host objects is either in the young
-  // generation or shared space, for which we don't require remembered sets.
+  // generation, for which we don't require remembered sets.
   if (V8_LIKELY(!host_chunk->PointersFromHereAreInteresting())) {
     return;
   }
 
-  // Either marking is on, or the host objects is in the old (non-shared)
-  // generation for which we record remembered sets.
+  // Either marking is on, or the host objects is in the old generation for
+  // which we record remembered sets.
 
   MemoryChunk* value_chunk = MemoryChunk::FromHeapObject(value);
   // Old to old writes can bail out when marking is off.
@@ -87,7 +87,6 @@ void WriteBarrier::ForRelocInfo(Tagged<InstructionStream> host,
 
   DCHECK_EQ(mode, UPDATE_WRITE_BARRIER);
   GenerationalForRelocInfo(host, rinfo, value);
-  SharedForRelocInfo(host, rinfo, value);
   MarkingForRelocInfo(host, rinfo, value);
 }
 
@@ -168,10 +167,7 @@ void WriteBarrier::ForEphemeronHashTable(Tagged<EphemeronHashTable> host,
 
   Tagged<HeapObject> heap_object_value = Cast<HeapObject>(value);
   MemoryChunk* value_chunk = MemoryChunk::FromHeapObject(heap_object_value);
-  DCHECK(!value_chunk->Metadata()->is_writable_shared());
 
-  const bool pointers_from_here_are_interesting =
-      !host_chunk->IsYoungOrSharedChunk();
   const bool is_marking = host_chunk->IsMarking();
 
   if (is_marking) {
@@ -181,10 +177,9 @@ void WriteBarrier::ForEphemeronHashTable(Tagged<EphemeronHashTable> host,
 
     // Only trigger the generation barrier while marking is off. That way we
     // keep the remembered set empty after incremental marking started.
-  } else if (pointers_from_here_are_interesting &&
-             value_chunk->IsYoungOrSharedChunk()) {
-    CombinedGenerationalAndSharedEphemeronBarrierSlow(host, slot.address(),
-                                                      heap_object_value);
+  } else if (!host_chunk->InYoungGeneration() &&
+             value_chunk->InYoungGeneration()) {
+    GenerationalEphemeronBarrierSlow(host, slot.address(), heap_object_value);
   }
 }
 
@@ -269,11 +264,8 @@ void WriteBarrier::ForProtectedPointer(Tagged<TrustedObject> host,
 #endif  // V8_VERIFY_WRITE_BARRIERS
     return;
   }
-  // Protected pointers are only used within trusted and shared trusted space.
+  // Protected pointers are only used within trusted space.
   DCHECK(!MemoryChunk::FromHeapObject(value)->InYoungGeneration());
-  if (MemoryChunk::FromHeapObject(value)->InWritableSharedSpace()) {
-    SharedSlow(host, slot, value);
-  }
   Marking(host, slot, value);
 }
 
@@ -331,16 +323,6 @@ void WriteBarrier::MarkingForRelocInfo(Tagged<InstructionStream> host,
     return;
   }
   MarkingSlow(host, reloc_info, value);
-}
-
-void WriteBarrier::SharedForRelocInfo(Tagged<InstructionStream> host,
-                                      RelocInfo* reloc_info,
-                                      Tagged<HeapObject> value) {
-  MemoryChunk* value_chunk = MemoryChunk::FromHeapObject(value);
-  if (!value_chunk->InWritableSharedSpace()) {
-    return;
-  }
-  SharedSlow(host, reloc_info, value);
 }
 
 void WriteBarrier::ForArrayBufferExtension(Tagged<JSArrayBuffer> host,

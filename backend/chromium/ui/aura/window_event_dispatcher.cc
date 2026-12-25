@@ -100,53 +100,6 @@ ui::EventTargeter* WindowEventDispatcher::GetDefaultEventTargeter() {
   return event_targeter_.get();
 }
 
-void WindowEventDispatcher::RepostEvent(const ui::LocatedEvent* event) {
-  DCHECK(event->type() == ui::EventType::kMousePressed ||
-         event->type() == ui::EventType::kGestureTapDown ||
-         event->type() == ui::EventType::kTouchPressed);
-  // We allow for only one outstanding repostable event. This is used
-  // in exiting context menus.  A dropped repost request is allowed.
-  if (event->type() == ui::EventType::kMousePressed) {
-    held_repostable_event_ = std::make_unique<ui::MouseEvent>(
-        *event->AsMouseEvent(), static_cast<aura::Window*>(event->target()),
-        window());
-  } else if (event->type() == ui::EventType::kTouchPressed) {
-    held_repostable_event_ =
-        std::make_unique<ui::TouchEvent>(*event->AsTouchEvent());
-  } else {
-    DCHECK(event->type() == ui::EventType::kGestureTapDown);
-    held_repostable_event_.reset();
-    // TODO(rbyers): Reposing of gestures is tricky to get
-    // right, so it's not yet supported.  crbug.com/170987.
-  }
-
-  if (held_repostable_event_) {
-    base::SingleThreadTaskRunner::GetCurrentDefault()->PostNonNestableTask(
-        FROM_HERE,
-        base::BindOnce(
-            base::IgnoreResult(&WindowEventDispatcher::DispatchHeldEvents),
-            repost_event_factory_.GetWeakPtr()));
-  }
-}
-
-void WindowEventDispatcher::OnMouseEventsEnableStateChanged(bool enabled) {
-  // Send entered / exited so that visual state can be updated to match
-  // mouse events state.
-  PostSynthesizeMouseMove(window());
-  // TODO(mazda): Add code to disable mouse events when |enabled| == false.
-}
-
-void WindowEventDispatcher::DispatchCancelModeEvent() {
-  ui::CancelModeEvent event;
-  Window* focused_window = client::GetFocusClient(window())->GetFocusedWindow();
-  if (focused_window && !window()->Contains(focused_window))
-    focused_window = nullptr;
-  DispatchDetails details =
-      DispatchEvent(focused_window ? focused_window : window(), &event);
-  if (details.dispatcher_destroyed)
-    return;
-}
-
 void WindowEventDispatcher::DispatchGestureEvent(
     ui::GestureConsumer* raw_input_consumer,
     ui::GestureEvent* event) {
@@ -195,40 +148,6 @@ void WindowEventDispatcher::HoldPointerMoves() {
                     perfetto::Track::FromPointer(this));
 }
 
-void WindowEventDispatcher::ReleasePointerMoves() {
-  --move_hold_count_;
-  DCHECK_GE(move_hold_count_, 0);
-  if (!move_hold_count_) {
-    // HoldPointerMoves cancels the pending synthesized mouse move if any.
-    // So ReleasePointerMoves should ensure that |synthesize_mouse_move_|
-    // resets. Otherwise, PostSynthesizeMouseMove is blocked indefintely.
-    const bool pending_synthesize_mouse_move = synthesize_mouse_move_;
-    synthesize_mouse_move_ = false;
-    if (held_move_event_) {
-      // We don't want to call DispatchHeldEvents directly, because this might
-      // be called from a deep stack while another event, in which case
-      // dispatching another one may not be safe/expected.  Instead we post a
-      // task, that we may cancel if HoldPointerMoves is called again before it
-      // executes.
-      base::SingleThreadTaskRunner::GetCurrentDefault()->PostNonNestableTask(
-          FROM_HERE,
-          base::BindOnce(
-              base::IgnoreResult(&WindowEventDispatcher::DispatchHeldEvents),
-              held_event_factory_.GetWeakPtr()));
-    } else {
-      if (did_dispatch_held_move_event_callback_)
-        std::move(did_dispatch_held_move_event_callback_).Run();
-      if (pending_synthesize_mouse_move) {
-        // Schedule a synthesized mouse move event when there is no held mouse
-        // move and we should generate one.
-        PostSynthesizeMouseMove(window());
-      }
-    }
-  }
-  TRACE_EVENT_END("ui", /*"WindowEventDispatcher::HoldPointerMoves"*/
-                  perfetto::Track::FromPointer(this));
-}
-
 gfx::Point WindowEventDispatcher::GetLastMouseLocationInRoot() const {
   gfx::Point location = Env::GetInstance()->last_mouse_location();
   ConvertPointFromScreen(&location);
@@ -248,20 +167,6 @@ void WindowEventDispatcher::OnCursorMovedToRootLocation(
   // Synthesize a mouse move in case the cursor's location in root coordinates
   // changed but its position in WindowTreeHost coordinates did not.
   PostSynthesizeMouseMove(window());
-}
-
-void WindowEventDispatcher::OnHostCursorExit() {
-  // Do nothing if it's during a drag.
-  if (Env::GetInstance()->IsMouseButtonDown()) {
-    return;
-  }
-  auto details =
-      DispatchMouseExitAtPoint(window(), GetLastMouseLocationInRoot());
-  if (details.dispatcher_destroyed) {
-    return;
-  }
-  mouse_pressed_handler_ = nullptr;
-  mouse_moved_handler_ = nullptr;
 }
 
 void WindowEventDispatcher::OnPostNotifiedWindowDestroying(Window* window) {
@@ -840,9 +745,8 @@ ui::EventDispatchDetails WindowEventDispatcher::SynthesizeMouseMoveEvent() {
   // No need to generate mouse event if the cursor is invisible and not locked.
   client::CursorClient* cursor_client =
       client::GetCursorClient(host_->window());
-  if (cursor_client && (!cursor_client->IsMouseEventsEnabled() ||
-                        (!cursor_client->IsCursorVisible() &&
-                         !cursor_client->IsCursorLocked()))) {
+  if (cursor_client && !cursor_client->IsCursorVisible() &&
+      !cursor_client->IsCursorLocked()) {
     return details;
   }
 
@@ -888,17 +792,6 @@ DispatchDetails WindowEventDispatcher::PreDispatchLocatedEvent(
 DispatchDetails WindowEventDispatcher::PreDispatchMouseEvent(
     Window* target,
     ui::MouseEvent* event) {
-  client::CursorClient* cursor_client = client::GetCursorClient(window());
-  // We allow synthesized mouse exit events through even if mouse events are
-  // disabled. This ensures that hover state, etc on controls like buttons is
-  // cleared.
-  if (cursor_client && !cursor_client->IsMouseEventsEnabled() &&
-      (event->flags() & ui::EF_IS_SYNTHESIZED) &&
-      (event->type() != ui::EventType::kMouseExited)) {
-    event->SetHandled();
-    return DispatchDetails();
-  }
-
   Env::GetInstance()->env_controller()->UpdateStateForMouseEvent(window(),
                                                                  *event);
 

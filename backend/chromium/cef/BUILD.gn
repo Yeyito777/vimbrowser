@@ -563,8 +563,6 @@ source_set("libcef_static") {
     "//ui/events:events_base",
     "//ui/gfx",
     "//ui/gfx/geometry",
-    "//ui/gfx/ipc",
-    "//ui/gfx/ipc/geometry",
     "//ui/gl",
     "//ui/shell_dialogs",
     "//ui/strings",

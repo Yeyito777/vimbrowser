@@ -17,7 +17,6 @@
 #include "gpu/config/gpu_feature_info.h"
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/gpu_gles2_export.h"
-#include "ui/gl/gl_surface_format.h"
 
 namespace gl {
 class GLShareGroup;

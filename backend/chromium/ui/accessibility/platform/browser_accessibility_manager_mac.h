@@ -62,8 +62,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManagerMac
 
   bool OnAccessibilityEvents(AXUpdatesAndEvents& details) override;
 
-  void FireSentinelEventForTesting() override;
-
   id GetParentView();
   id GetWindow();
 

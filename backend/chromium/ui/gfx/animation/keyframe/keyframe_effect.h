@@ -33,9 +33,6 @@ using TargetProperties = std::bitset<kMaxTargetPropertyId>;
 // KeyframeEffect and share common code.
 class GFX_KEYFRAME_ANIMATION_EXPORT KeyframeEffect {
  public:
-  static int GetNextKeyframeModelId();
-  static int GetNextGroupId();
-
   KeyframeEffect();
   ~KeyframeEffect();
 
@@ -46,14 +43,9 @@ class GFX_KEYFRAME_ANIMATION_EXPORT KeyframeEffect {
   KeyframeEffect& operator=(const KeyframeEffect&) = delete;
 
   virtual void AddKeyframeModel(std::unique_ptr<KeyframeModel> keyframe_model);
-  void RemoveAllKeyframeModels();
   void RemoveKeyframeModel(int keyframe_model_id);
-  void RemoveKeyframeModels(int target_property);
 
   virtual bool Tick(base::TimeTicks monotonic_time);
-
-  // This ticks all keyframe models until they are complete.
-  void FinishAll();
 
   using KeyframeModels = std::vector<std::unique_ptr<KeyframeModel>>;
   const KeyframeModels& keyframe_models() const { return keyframe_models_; }
@@ -63,45 +55,12 @@ class GFX_KEYFRAME_ANIMATION_EXPORT KeyframeEffect {
   // transition object will cause subsequent calls the corresponding
   // TransitionXXXTo functions to induce transition animations.
   const Transition& transition() const { return transition_; }
-  void set_transition(const Transition& transition) {
-    transition_ = transition;
-  }
 
-  void SetTransitionedProperties(const std::set<int>& properties);
   void SetTransitionDuration(base::TimeDelta delta);
-
-  void TransitionFloatTo(FloatAnimationCurve::Target* target,
-                         base::TimeTicks monotonic_time,
-                         int target_property,
-                         float from,
-                         float to);
-  void TransitionTransformOperationsTo(TransformAnimationCurve::Target* target,
-                                       base::TimeTicks monotonic_time,
-                                       int target_property,
-                                       const gfx::TransformOperations& from,
-                                       const gfx::TransformOperations& to);
-  void TransitionSizeTo(SizeAnimationCurve::Target* target,
-                        base::TimeTicks monotonic_time,
-                        int target_property,
-                        const gfx::SizeF& from,
-                        const gfx::SizeF& to);
-  void TransitionColorTo(ColorAnimationCurve::Target* target,
-                         base::TimeTicks monotonic_time,
-                         int target_property,
-                         SkColor from,
-                         SkColor to);
 
   bool IsAnimatingProperty(int property) const;
   bool IsAnimating() const;
 
-  float GetTargetFloatValue(int target_property, float default_value) const;
-  gfx::TransformOperations GetTargetTransformOperationsValue(
-      int target_property,
-      const gfx::TransformOperations& default_value) const;
-  gfx::SizeF GetTargetSizeValue(int target_property,
-                                const gfx::SizeF& default_value) const;
-  SkColor GetTargetColorValue(int target_property, SkColor default_value) const;
-  KeyframeModel* GetRunningKeyframeModelForProperty(int target_property) const;
   KeyframeModel* GetKeyframeModel(int target_property) const;
   KeyframeModel* GetKeyframeModelById(int id) const;
 

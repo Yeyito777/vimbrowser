@@ -11,7 +11,6 @@
 #include "third_party/blink/renderer/core/frame/page_scale_constraints_set.h"
 #include "third_party/blink/renderer/core/frame/root_frame_viewport.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
-#include "third_party/blink/renderer/core/html/html_frame_owner_element.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/page.h"
@@ -40,11 +39,6 @@ void TopDocumentRootScrollerController::Trace(Visitor* visitor) const {
   visitor->Trace(root_frame_viewport_);
   visitor->Trace(global_root_scroller_);
   visitor->Trace(page_);
-}
-
-void TopDocumentRootScrollerController::DidChangeRootScroller() {
-  Node* target = FindGlobalRootScroller();
-  UpdateGlobalRootScroller(target);
 }
 
 void TopDocumentRootScrollerController::DidResizeViewport() {
@@ -93,25 +87,6 @@ gfx::Size TopDocumentRootScrollerController::RootScrollerVisibleArea() const {
 void TopDocumentRootScrollerController::Reset() {
   global_root_scroller_.Clear();
   root_frame_viewport_.Clear();
-}
-
-Node* TopDocumentRootScrollerController::FindGlobalRootScroller() {
-  if (!TopDocument())
-    return nullptr;
-
-  Node* root_scroller =
-      &TopDocument()->GetRootScrollerController().EffectiveRootScroller();
-
-  while (auto* frame_owner = DynamicTo<HTMLFrameOwnerElement>(root_scroller)) {
-    Document* iframe_document = frame_owner->contentDocument();
-    if (!iframe_document)
-      return root_scroller;
-
-    root_scroller =
-        &iframe_document->GetRootScrollerController().EffectiveRootScroller();
-  }
-
-  return root_scroller;
 }
 
 void SetNeedsCompositingUpdateOnAncestors(Node* node) {

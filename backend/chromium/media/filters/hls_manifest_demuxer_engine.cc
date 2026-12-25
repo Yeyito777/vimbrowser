@@ -326,13 +326,6 @@ void HlsManifestDemuxerEngine::SelectVideoTrack(const MediaTrack::Id& track) {
   }
 }
 
-void HlsManifestDemuxerEngine::SelectAudioTrack(const MediaTrack::Id& track) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(media_sequence_checker_);
-  if (rendition_manager_) {
-    rendition_manager_->SetPreferredAudioRendition(track);
-  }
-}
-
 std::vector<DemuxerStream*> HlsManifestDemuxerEngine::FilterDemuxerStreams(
     std::vector<DemuxerStream*>&& all_streams) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(media_sequence_checker_);
@@ -849,8 +842,6 @@ void HlsManifestDemuxerEngine::OnRenditionsSelected(
   if (extra.has_value()) {
     on_complete = BindPlaylistLoader(extra.value(), kAudioOverride,
                                      std::move(on_complete));
-    track_manager_->SetTrackState(std::get<0>(extra.value()),
-                                  MediaTrack::State::kActive);
   }
   if (primary.has_value()) {
     on_complete =
@@ -863,36 +854,24 @@ void HlsManifestDemuxerEngine::OnRenditionsSelected(
 
 void HlsManifestDemuxerEngine::UpdateSelectableTrackLists() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(media_sequence_checker_);
-  auto audio_seq = rendition_manager_->GetSelectableAudioRenditions();
   auto video_seq = rendition_manager_->GetSelectableVideoRenditions();
 
-  std::vector<MediaTrack> audio_tracks{audio_seq.begin(), audio_seq.end()};
   std::vector<MediaTrack> video_tracks{video_seq.begin(), video_seq.end()};
 
-  auto track_sort = [](const MediaTrack& l, const MediaTrack& r) {
-    return l.stream_id() < r.stream_id();
-  };
-
-  std::sort(audio_tracks.begin(), audio_tracks.end(), track_sort);
-  std::sort(video_tracks.begin(), video_tracks.end(), track_sort);
+  std::sort(video_tracks.begin(), video_tracks.end(),
+            [](const MediaTrack& l, const MediaTrack& r) {
+              return l.stream_id() < r.stream_id();
+            });
 
   auto [old_video, new_video] = DisjointSets(video_tracks_, video_tracks);
-  auto [old_audio, new_audio] = DisjointSets(audio_tracks_, audio_tracks);
 
   for (const auto& track : old_video) {
-    track_manager_->RemoveTrack(track);
-  }
-  for (const auto& track : old_audio) {
     track_manager_->RemoveTrack(track);
   }
   for (const auto& track : new_video) {
     track_manager_->AddTrack(track);
   }
-  for (const auto& track : new_audio) {
-    track_manager_->AddTrack(track);
-  }
 
-  audio_tracks_ = std::move(audio_tracks);
   video_tracks_ = std::move(video_tracks);
 }
 

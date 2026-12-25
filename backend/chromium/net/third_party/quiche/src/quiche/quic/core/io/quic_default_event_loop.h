@@ -16,11 +16,6 @@ namespace quic {
 // unowned static variable.
 QuicEventLoopFactory* GetDefaultEventLoop();
 
-// Returns the factory objects for all event loops.  This is particularly useful
-// for the unit tests.  The factory pointers returned are unowned static
-// variables.
-std::vector<QuicEventLoopFactory*> GetAllSupportedEventLoops();
-
 }  // namespace quic
 
 #endif  // QUICHE_QUIC_CORE_IO_QUIC_DEFAULT_EVENT_LOOP_H_

@@ -62,10 +62,6 @@ void UniqueIdentifier::RegisterKnownIdentifier(
   GetKnownIdentifiers().insert(element_identifier.handle_);
 }
 
-void UniqueIdentifier::ClearKnownIdentifiersForTesting() {
-  GetKnownIdentifiers().clear();
-}
-
 // static
 UniqueIdentifier::KnownIdentifiers& UniqueIdentifier::GetKnownIdentifiers() {
   static base::NoDestructor<KnownIdentifiers> known_identifiers;

@@ -8,7 +8,6 @@
 #include "base/dcheck_is_on.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/layout/break_token.h"
-#include "third_party/blink/renderer/core/layout/geometry/logical_offset.h"
 #include "third_party/blink/renderer/platform/geometry/layout_unit.h"
 #include "third_party/blink/renderer/platform/wtf/casting.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
@@ -31,18 +30,11 @@ class CORE_EXPORT BlockBreakToken final : public BreakToken {
   // Creates a break token for a node that needs to produce its first fragment
   // in a subsequent fragmentainer. In this case we create a break token for a
   // node that hasn't yet produced any fragments.
-  //
-  // An out-of-flow positioned node may need to skip multiple fragmentainers
-  // before creating a fragment, for instance due to a large block-start inset.
-  // `oof_start_offset` is used for that.
-  static BlockBreakToken* CreateBreakBefore(
-      LayoutInputNode node,
-      bool is_forced_break,
-      LogicalOffset oof_start_offset = LogicalOffset()) {
+  static BlockBreakToken* CreateBreakBefore(LayoutInputNode node,
+                                            bool is_forced_break) {
     auto* token = MakeGarbageCollected<BlockBreakToken>(PassKey(), node);
     token->is_break_before_ = true;
     token->is_forced_break_ = is_forced_break;
-    token->oof_start_offset_ = oof_start_offset;
     token->has_unpositioned_list_marker_ = node.IsListItem();
     return token;
   }
@@ -96,27 +88,6 @@ class CORE_EXPORT BlockBreakToken final : public BreakToken {
   const BreakTokenAlgorithmData* TokenData() const {
     DCHECK(!is_repeated_actual_break_);
     return data_.Get();
-  }
-
-  // Return the start inline-offset for the next fragment to be generated for an
-  // OOF node. When resuming layout of an OOF after a break, there's no easy way
-  // of recomputing the inline offset, since it may be based on a static
-  // position, which in turn may be based on something in the middle of a line
-  // box, for instance.
-  LayoutUnit OofInlineStartOffset() const {
-    DCHECK(InputNode().IsOutOfFlowPositioned());
-    return oof_start_offset_.inline_offset;
-  }
-
-  // Return the start block-offset for the next fragment to be generated for an
-  // OOF node. This is non-zero when there's a block-start inset too large for
-  // the node to produce a fragment in the current fragmentainer. This value
-  // will then be the remaining block-start inset to use in the next
-  // fragmentainer. This may repeat across multiple fragmentainers before all of
-  // the inset has been "eaten" and we're ready to produce a fragment.
-  LayoutUnit OofBlockStartOffset() const {
-    DCHECK(InputNode().IsOutOfFlowPositioned());
-    return oof_start_offset_.block_offset;
   }
 
   // Return true if this is a break token that was produced without any
@@ -190,27 +161,6 @@ class CORE_EXPORT BlockBreakToken final : public BreakToken {
     return ChildBreakTokensInternal();
   }
 
-  // When merging out-of-flow children from a new placeholder fragmentainer into
-  // an existing one, some new break token data may also have to be copied over.
-  class MutableForOofFragmentation {
-    STACK_ALLOCATED();
-
-   public:
-    explicit MutableForOofFragmentation(const BlockBreakToken& break_token)
-        : break_token_(const_cast<BlockBreakToken&>(break_token)) {}
-
-    void SetInlineStartOffset(LayoutUnit offset) {
-      break_token_.oof_start_offset_.inline_offset = offset;
-    }
-
-   private:
-    BlockBreakToken& break_token_;
-  };
-  friend class MutableForOofFragmentation;
-  MutableForOofFragmentation GetMutableForOofFragmentation() const {
-    return MutableForOofFragmentation(*this);
-  }
-
   String ToString(bool skip_node_info = false) const;
 
   using PassKey = base::PassKey<BlockBreakToken>;
@@ -234,7 +184,6 @@ class CORE_EXPORT BlockBreakToken final : public BreakToken {
   Member<BreakTokenAlgorithmData> data_;
 
   LayoutUnit consumed_block_size_;
-  LogicalOffset oof_start_offset_;
   unsigned sequence_number_ = 0;
 
   const wtf_size_t const_num_children_;

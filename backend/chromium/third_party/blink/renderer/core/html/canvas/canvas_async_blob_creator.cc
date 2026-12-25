@@ -155,7 +155,6 @@ CanvasAsyncBlobCreator::CanvasAsyncBlobCreator(
     ExecutionContext* context,
     ScriptPromiseResolver<Blob>* resolver)
     : fail_encoder_initialization_for_test_(false),
-      enforce_idle_encoding_for_test_(false),
       context_(context),
       function_type_(function_type),
       start_time_(start_time),
@@ -276,15 +275,10 @@ void CanvasAsyncBlobCreator::ScheduleAsyncBlobCreation(const double& quality) {
   // Webp encoder does not support progressive encoding. We also don't use idle
   // encoding for web tests, since the idle task start and completition
   // deadlines (6.7s or 13s) bypass the web test running deadline (6s)
-  // and result in timeouts on different tests. We use
-  // enforce_idle_encoding_for_test_ to test idle encoding in unit tests.
-  // We also don't use idle tasks in workers because the short idle periods are
-  // not implemented, so the idle task can take a long time even when the thread
-  // is not busy.
-  bool use_idle_encoding =
-      IsMainThread() && (mime_type_ != kMimeTypeWebp) &&
-      (enforce_idle_encoding_for_test_ ||
-       !RuntimeEnabledFeatures::NoIdleEncodingForWebTestsEnabled());
+  // and result in timeouts on different tests. We also don't use idle tasks in
+  // workers because the short idle periods are not implemented, so the idle
+  // task can take a long time even when the thread is not busy.
+  bool use_idle_encoding = IsMainThread() && (mime_type_ != kMimeTypeWebp);
 
   if (!use_idle_encoding) {
     if (!IsMainThread()) {

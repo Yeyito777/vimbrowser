@@ -28,7 +28,6 @@ class GL_EXPORT VSyncProviderWinDComp : public gfx::VSyncProvider {
   bool GetVSyncParametersIfAvailable(base::TimeTicks* timebase,
                                      base::TimeDelta* interval) override;
   bool SupportGetVSyncParametersIfAvailable() const override;
-  bool IsHWClock() const override;
 
  private:
   std::optional<COMPOSITION_FRAME_STATS> prev_frame_stats_;

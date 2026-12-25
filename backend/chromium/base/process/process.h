@@ -14,8 +14,6 @@
 #include "build/blink_buildflags.h"
 #include "build/build_config.h"
 
-
-
 #if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
 #include "base/feature_list.h"
 #endif  // BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
@@ -25,7 +23,6 @@
 #endif  // BUILDFLAG(IS_APPLE)
 
 namespace base {
-
 
 // Provides a move-only encapsulation of a process.
 //
@@ -71,7 +68,6 @@ class BASE_EXPORT Process {
   // with more access rights and must only be used by trusted code (can read the
   // address space and duplicate handles).
   static Process OpenWithExtraPrivileges(ProcessId pid);
-
 
   // Returns true if changing the priority of processes through `SetPriority()`
   // is possible.
@@ -124,7 +120,6 @@ class BASE_EXPORT Process {
   // Returns true if the process terminates within the allowed time.
   // NOTE: |exit_code| is only used on OS_WIN.
   bool Terminate(int exit_code, bool wait) const;
-
 
   // Waits for the process to exit. Returns true on success.
   // On POSIX, if the process has been signaled then |exit_code| is set to -1.
@@ -196,12 +191,10 @@ class BASE_EXPORT Process {
   // of this value is OS dependent.
   int GetOSPriority() const;
 
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
   // Returns true if the process has any seccomp policy applied.
   bool IsSeccompSandboxed();
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-
 
 #if BUILDFLAG(IS_APPLE)
   // Sets the priority of the current process to its default value.
@@ -217,16 +210,11 @@ class BASE_EXPORT Process {
   using WaitForExitCallback = bool (*)(ProcessHandle handle,
                                        int* exit_code,
                                        base::TimeDelta timeout);
-  // Function ptrs to implement termination without polluting //base with
-  // BrowserEngineKit APIs.
-  static void SetTerminationHooks(TerminateCallback terminate_callback,
-                                  WaitForExitCallback wait_callback);
 #if TARGET_OS_SIMULATOR
   // Methods for supporting both "content processes" and traditional
   // forked processes. For non-simulator builds on iOS every process would
   // be a "content process" so we don't need the conditionals.
   void SetIsContentProcess();
-  bool IsContentProcess() const;
 #endif
 #endif
 
@@ -255,7 +243,6 @@ class BASE_EXPORT Process {
 
 BASE_EXPORT const char* ProcessPriorityToString(
     Process::Priority process_priority);
-
 
 }  // namespace base
 

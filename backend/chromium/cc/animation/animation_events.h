@@ -6,7 +6,6 @@
 #define CC_ANIMATION_ANIMATION_EVENTS_H_
 
 #include <memory>
-#include <variant>
 #include <vector>
 
 #include "base/time/time.h"
@@ -51,22 +50,6 @@ struct CC_ANIMATION_EXPORT AnimationPlaybackEvent {
   std::unique_ptr<gfx::AnimationCurve> curve;
 };
 
-// This describes the occurrence of an event for an animation-trigger[1]
-// that occurs on the impl thread.
-// [1] https://drafts.csswg.org/css-animations-2/#animation-triggers
-struct CC_ANIMATION_EXPORT AnimationTriggerEvent {
-  enum class Type {
-    kActivate,
-    kDeactivate,
-  };
-
-  AnimationTriggerEvent(int trigger_id, Type type);
-  AnimationTriggerEvent(const AnimationTriggerEvent& other);
-
-  int trigger_id;
-  Type type;
-};
-
 class CC_ANIMATION_EXPORT AnimationEvents : public MutatorEvents {
  public:
   AnimationEvents();
@@ -75,13 +58,11 @@ class CC_ANIMATION_EXPORT AnimationEvents : public MutatorEvents {
   ~AnimationEvents() override;
   bool IsEmpty() const override;
 
-  using Event = std::variant<AnimationPlaybackEvent, AnimationTriggerEvent>;
-
-  const std::vector<Event>& events() const { return events_; }
-  std::vector<Event>& events() { return events_; }
+  const std::vector<AnimationPlaybackEvent>& events() const { return events_; }
+  std::vector<AnimationPlaybackEvent>& events() { return events_; }
 
  private:
-  std::vector<Event> events_;
+  std::vector<AnimationPlaybackEvent> events_;
 };
 
 }  // namespace cc

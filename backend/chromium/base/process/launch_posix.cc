@@ -48,7 +48,6 @@
 #include <sys/prctl.h>
 #endif
 
-
 #if BUILDFLAG(IS_FREEBSD)
 #include <sys/event.h>
 #include <sys/ucontext.h>
@@ -437,7 +436,6 @@ Process LaunchProcess(const std::vector<std::string>& argv,
     memset(reinterpret_cast<void*>(malloc), 0xff, 8);
 #endif  // 0
 
-
     // Cannot use STL iterators here, since debug iterators use locks.
     // NOLINTNEXTLINE(modernize-loop-convert)
     for (size_t i = 0; i < options.fds_to_remap.size(); ++i) {
@@ -511,11 +509,6 @@ Process LaunchProcess(const std::vector<std::string>& argv,
   }
 
   return Process(pid);
-}
-
-void RaiseProcessToHighPriority() {
-  // On POSIX, we don't actually do anything here.  We could try to nice() or
-  // setpriority() or sched_getscheduler, but these all require extra rights.
 }
 
 // Executes the application specified by |argv| and wait for it to exit. Stores

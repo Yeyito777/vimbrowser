@@ -432,38 +432,6 @@ bool IsTargetSpaceTransformBackFaceVisible(
   return to_target.IsBackFaceVisible();
 }
 
-bool IsTransformToRootOf3DRenderingContextBackFaceVisible(
-    const LayerImpl* layer,
-    const PropertyTrees* property_trees) {
-  const TransformTree& transform_tree = property_trees->transform_tree();
-
-  const TransformNode& transform_node =
-      TransformNodeForBackfaceVisibility(layer, transform_tree);
-  const TransformNode* root_node = &transform_node;
-
-  int root_id = transform_node.id;
-  int sorting_context_id = transform_node.sorting_context_id;
-
-  while (root_id > kRootPropertyNodeId) {
-    int parent_id = root_node->parent_id;
-    const TransformNode* parent_node = transform_tree.Node(parent_id);
-    if (parent_node->sorting_context_id != sorting_context_id)
-      break;
-    root_id = parent_id;
-    root_node = parent_node;
-  }
-
-  // TODO(chrishtr): cache this on the transform trees if needed, similar to
-  // |to_target| and |to_screen|.
-  gfx::Transform to_3d_root;
-  if (transform_node.id != root_id) {
-    property_trees->transform_tree().CombineTransformsBetween(
-        transform_node.id, root_id, &to_3d_root);
-  }
-  to_3d_root.PreConcat(root_node->to_parent);
-  return to_3d_root.IsBackFaceVisible();
-}
-
 bool IsLayerBackFaceVisible(const Layer* layer,
                             const PropertyTrees* property_trees) {
   // We do not skip back face invisible layers on main thread as target space
@@ -479,12 +447,7 @@ bool IsLayerBackFaceVisible(const LayerImpl* layer,
                            property_trees->transform_tree())) {
     return false;
   }
-  if (layer->layer_tree_impl()->settings().enable_backface_visibility_interop) {
-    return IsTransformToRootOf3DRenderingContextBackFaceVisible(layer,
-                                                                property_trees);
-  } else {
-    return IsTargetSpaceTransformBackFaceVisible(layer, property_trees);
-  }
+  return IsTargetSpaceTransformBackFaceVisible(layer, property_trees);
 }
 
 template <typename LayerType>
@@ -1531,12 +1494,7 @@ bool LayerShouldBeSkippedForDrawPropertiesComputation(
   if (!transform_node->node_and_ancestors_are_animated_or_invertible ||
       !effect_node->is_drawn)
     return true;
-  if (layer->layer_tree_impl()->settings().enable_backface_visibility_interop) {
-    return layer->should_check_backface_visibility() &&
-           IsLayerBackFaceVisible(layer, property_trees);
-  } else {
-    return effect_node->hidden_by_backface_visibility;
-  }
+  return effect_node->hidden_by_backface_visibility;
 }
 
 bool IsLayerBackFaceVisibleForTesting(const LayerImpl* layer,  // IN-TEST

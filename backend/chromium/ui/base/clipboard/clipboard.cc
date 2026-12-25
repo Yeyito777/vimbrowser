@@ -128,24 +128,6 @@ Clipboard* Clipboard::GetForCurrentThread() {
 }
 
 // static
-std::unique_ptr<Clipboard> Clipboard::TakeForCurrentThread() {
-  base::AutoLock lock(ClipboardMapLock());
-
-  ClipboardMap* clipboard_map = ClipboardMapPtr();
-  base::PlatformThreadId id = base::PlatformThread::CurrentId();
-
-  Clipboard* clipboard = nullptr;
-
-  auto it = clipboard_map->find(id);
-  if (it != clipboard_map->end()) {
-    clipboard = it->second.release();
-    clipboard_map->erase(it);
-  }
-
-  return base::WrapUnique(clipboard);
-}
-
-// static
 void Clipboard::OnPreShutdownForCurrentThread() {
   base::AutoLock lock(ClipboardMapLock());
   base::PlatformThreadId id = GetAndValidateThreadID();
@@ -385,24 +367,6 @@ base::PlatformThreadId Clipboard::GetAndValidateThreadID() {
         std::ranges::contains(AllowedThreads(), id));
 
   return id;
-}
-
-void Clipboard::AddObserver(ClipboardWriteObserver* observer) {
-  write_observers_.AddObserver(observer);
-}
-
-void Clipboard::RemoveObserver(ClipboardWriteObserver* observer) {
-  write_observers_.RemoveObserver(observer);
-}
-
-void Clipboard::NotifyCopyWithUrl(std::string_view text,
-                                  const GURL& frame,
-                                  const GURL& main_frame) {
-  GURL text_url(text);
-  if (text_url.is_valid()) {
-    write_observers_.Notify(&ClipboardWriteObserver::OnCopyURL, text_url, frame,
-                            main_frame);
-  }
 }
 
 // static

@@ -18,8 +18,7 @@ extern enum ScopeType extends uint32 {
   MODULE_SCOPE,
   CATCH_SCOPE,
   BLOCK_SCOPE,
-  WITH_SCOPE,
-  SHADOW_REALM_SCOPE
+  WITH_SCOPE
 }
 
 extern enum VariableAllocationInfo extends uint32 {

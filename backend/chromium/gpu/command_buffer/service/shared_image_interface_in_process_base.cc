@@ -39,7 +39,6 @@
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
 #include "ui/gfx/buffer_types.h"
 #include "ui/gfx/color_space.h"
-#include "ui/gfx/gpu_fence.h"
 #include "ui/gfx/gpu_memory_buffer_handle.h"
 
 namespace gpu {
@@ -381,14 +380,6 @@ void SharedImageInterfaceInProcessBase::CreateSharedImageWithBufferOnGpuThread(
 void SharedImageInterfaceInProcessBase::UpdateSharedImage(
     const SyncToken& sync_token,
     const Mailbox& mailbox) {
-  UpdateSharedImage(sync_token, nullptr, mailbox);
-}
-
-void SharedImageInterfaceInProcessBase::UpdateSharedImage(
-    const SyncToken& sync_token,
-    std::unique_ptr<gfx::GpuFence> acquire_fence,
-    const Mailbox& mailbox) {
-  DCHECK(!acquire_fence);
   base::AutoLock lock(lock_);
   // Note: we enqueue the task under the lock to guarantee monotonicity of the
   // release ids as seen by the service.
@@ -409,7 +400,7 @@ void SharedImageInterfaceInProcessBase::UpdateSharedImageOnGpuThread(
 
   SharedImageFactory* shared_image_factory = GetSharedImageFactoryOnGpuThread();
   if (!shared_image_factory ||
-      !shared_image_factory->UpdateSharedImage(mailbox, /*in_fence=*/nullptr)) {
+      !shared_image_factory->UpdateSharedImage(mailbox)) {
     MarkContextLostOnGpuThread();
   }
 }

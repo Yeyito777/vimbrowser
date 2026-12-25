@@ -74,7 +74,6 @@ class BASE_EXPORT MessagePumpCFRunLoopBase : public MessagePump {
   void ScheduleDelayedWork(
       const Delegate::NextWorkInfo& next_work_info) override;
 
-
  protected:
   // Needs access to CreateAutoreleasePool.
   friend class OptionalAutoreleasePool;
@@ -106,7 +105,6 @@ class BASE_EXPORT MessagePumpCFRunLoopBase : public MessagePump {
   int nesting_level() const { return nesting_level_; }
   int run_nesting_level() const { return run_nesting_level_; }
   bool keep_running() const { return keep_running_; }
-
 
   // Sets this pump's delegate.  Signals the appropriate sources if
   // |delegateless_work_| is true.  |delegate| can be NULL.
@@ -305,7 +303,6 @@ class BASE_EXPORT MessagePumpNSRunLoop : public MessagePumpCFRunLoopBase {
   apple::ScopedCFTypeRef<CFRunLoopSourceRef> quit_source_;
 };
 
-
 // While in scope, permits posted tasks to be run in private AppKit run loop
 // modes that would otherwise make the UI unresponsive. E.g., menu fade out.
 class BASE_EXPORT ScopedPumpMessagesInPrivateModes {
@@ -319,7 +316,6 @@ class BASE_EXPORT ScopedPumpMessagesInPrivateModes {
 
   ~ScopedPumpMessagesInPrivateModes();
 
-  int GetModeMaskForTest();
 };
 
 class MessagePumpNSApplication : public MessagePumpCFRunLoopBase {
@@ -393,7 +389,6 @@ class BASE_EXPORT ScopedRestrictNSEventMask {
 
   uint64_t old_mask_;
 };
-
 
 namespace message_pump_apple {
 

@@ -120,7 +120,6 @@
 #include "third_party/blink/renderer/core/layout/table/layout_table_row.h"
 #include "third_party/blink/renderer/core/layout/table/layout_table_section.h"
 #include "third_party/blink/renderer/core/layout/unpositioned_float.h"
-#include "third_party/blink/renderer/core/overscroll/overscroll_area_tracker.h"
 #include "third_party/blink/renderer/core/page/autoscroll_controller.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/paint/fragment_data_iterator.h"
@@ -231,22 +230,6 @@ bool HasNativeBackgroundPainter(Node* node) {
          ElementAnimations::CompositedPaintStatus::kComposited;
 }
 
-bool HasClipPathPaintWorklet(Node* node) {
-  if (!RuntimeEnabledFeatures::CompositeClipPathAnimationEnabled())
-    return false;
-
-  Element* element = DynamicTo<Element>(node);
-  if (!element)
-    return false;
-
-  ElementAnimations* element_animations = element->GetElementAnimations();
-  if (!element_animations)
-    return false;
-
-  return element_animations->CompositedClipPathStatus() ==
-         ElementAnimations::CompositedPaintStatus::kComposited;
-}
-
 StyleDifference AdjustForCompositableAnimationPaint(
     const ComputedStyle* old_style,
     const ComputedStyle* new_style,
@@ -259,10 +242,9 @@ StyleDifference AdjustForCompositableAnimationPaint(
   if (!skip_background_color_paint_invalidation)
     diff.SetNeedsNormalPaintInvalidation();
 
-  bool skip_clip_path_paint_invalidation =
-      !diff.clip_path_changed || HasClipPathPaintWorklet(node);
-  if (!skip_clip_path_paint_invalidation)
+  if (diff.clip_path_changed) {
     diff.SetNeedsNormalPaintInvalidation();
+  }
 
   return diff;
 }
@@ -1296,10 +1278,6 @@ LayoutBox* LayoutObject::ContainingNGBox() const {
     if (parent->IsMedia()) {
       return To<LayoutBox>(parent);
     }
-    if (parent->IsCanvas() &&
-        RuntimeEnabledFeatures::CanvasDrawElementEnabled()) {
-      return To<LayoutBox>(parent);
-    }
   }
   return ContainingBlock();
 }
@@ -1825,15 +1803,6 @@ const LayoutBox* LayoutObject::ContainingScrollContainer(
     return scroll_container_layer->GetLayoutBox();
   }
   return nullptr;
-}
-
-LayoutObject* LayoutObject::NonAnonymousContainingBlock() const {
-  NOT_DESTROYED();
-  LayoutObject* block = ContainingBlock();
-  if (block && block->IsAnonymous()) {
-    block = block->Parent();
-  }
-  return block;
 }
 
 LayoutObject* LayoutObject::NearestAncestorForElement() const {
@@ -3009,9 +2978,7 @@ void LayoutObject::SetStyle(const ComputedStyle* style,
     }
   }
 
-  // Main thread clip path animations always require paint property updates,
-  // and cc thread clip path animations require updates when stopping or
-  // starting. See: AdjustForCompositableAnimationPaint.
+  // Clip path changes always require paint property updates.
   if (old_style && diff.NeedsNormalPaintInvalidation() &&
       diff.clip_path_changed) {
     SetNeedsPaintPropertyUpdate();
@@ -4046,44 +4013,6 @@ void LayoutObject::SetNeedsPaintPropertyUpdate() {
   DCHECK(!GetDocument().InvalidationDisallowed());
   if (bitfields_.NeedsPaintPropertyUpdate() || !GetDocument().IsActive()) {
     return;
-  }
-
-  // If we're an overscroll container or an ::-internal-overscroll-area-parent,
-  // then under a paint property update, we have to make sure that all of our
-  // ::-internal-overscroll-area-parent siblings/children and the container
-  // itself are also updated. This is due to the fact that we do some
-  // reparenting in PaintPropertyTreeBuilder. Without this, we can end up with
-  // cycles if only *some* of the related objects are dirtied.
-  if (IsOverscrollContainer()) {
-    LayoutObject* container =
-        IsOverscrollAreaParent() ? ContainingBlock() : this;
-    if (container) {
-      Element* container_element = DynamicTo<Element>(container->GetNode());
-      CHECK(container_element);
-
-      if (OverscrollAreaTracker* overscroll_area_tracker =
-              container_element->GetOverscrollAreaTracker()) {
-        for (Element* overscroll_area :
-             overscroll_area_tracker->DOMSortedElements()) {
-          if (PseudoElement* overscroll_area_parent =
-                  overscroll_area->GetPseudoElement(
-                      kPseudoIdOverscrollAreaParent)) {
-            if (auto* object = overscroll_area_parent->GetLayoutObject()) {
-              object->bitfields_.SetNeedsPaintPropertyUpdate(true);
-              object->SetDescendantNeedsPaintPropertyUpdate();
-            }
-          }
-        }
-
-        container->bitfields_.SetNeedsPaintPropertyUpdate(true);
-        // Note that we mark descendants needing property update starting from
-        // container, as opposed to container's parent, since we invalidated the
-        // direct children of the container
-        // (::-internal-overscroll-area-parent).
-        container->SetDescendantNeedsPaintPropertyUpdate();
-        return;
-      }
-    }
   }
 
   bitfields_.SetNeedsPaintPropertyUpdate(true);

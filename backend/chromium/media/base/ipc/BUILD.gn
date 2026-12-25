@@ -13,9 +13,5 @@ source_set("ipc") {
     "//ipc",
     "//media",
   ]
-  deps = [
-    "//base",
-    "//ui/gfx/ipc",
-    "//ui/gfx/ipc/geometry",
-  ]
+  deps = [ "//base" ]
 }

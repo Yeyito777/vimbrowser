@@ -211,20 +211,6 @@ std::optional<ui::ColorId> ProgressBar::GetBackgroundColorId() const {
   return background_color_id_;
 }
 
-void ProgressBar::SetBackgroundColorId(std::optional<ui::ColorId> color_id) {
-  if (background_color_id_ == color_id) {
-    return;
-  }
-
-  background_color_id_ = color_id;
-  background_color_ = std::nullopt;
-  OnPropertyChanged(&background_color_id_, PropertyEffects::kPaint);
-}
-
-int ProgressBar::GetPreferredHeight() const {
-  return preferred_height_;
-}
-
 void ProgressBar::SetPreferredHeight(int preferred_height) {
   if (preferred_height_ == preferred_height) {
     return;
@@ -352,13 +338,6 @@ void ProgressBar::MaybeNotifyAccessibilityValueChanged() {
 }
 
 BEGIN_METADATA(ProgressBar)
-ADD_PROPERTY_METADATA(int, PreferredHeight)
-ADD_PROPERTY_METADATA(std::optional<gfx::RoundedCornersF>, PreferredCornerRadii)
-ADD_PROPERTY_METADATA(SkColor, ForegroundColor, ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(SkColor, BackgroundColor, ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(std::optional<ui::ColorId>, ForegroundColorId);
-ADD_PROPERTY_METADATA(std::optional<ui::ColorId>, BackgroundColorId);
-ADD_PROPERTY_METADATA(bool, Paused)
 END_METADATA
 
 }  // namespace views

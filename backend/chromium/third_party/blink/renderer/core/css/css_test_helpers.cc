@@ -356,8 +356,6 @@ String ToString(PseudoId pseudo_id) {
       return "kPseudoIdPermissionIcon";
     case kAfterLastInternalPseudoId:
       return "kAfterLastInternalPseudoId";
-    case kPseudoIdOverscrollAreaParent:
-      return "kPseudoIdOverscrollAreaParent";
     case kPseudoIdInvalid:
       return "kPseudoIdInvalid";
   }

@@ -46,7 +46,6 @@
 #include "ui/views/layout/box_layout.h"
 #include "ui/views/layout/box_layout_view.h"
 #include "ui/views/layout/layout_provider.h"
-#include "ui/views/metadata/type_conversion.h"
 #include "ui/views/paint_info.h"
 #include "ui/views/property_effects.h"
 #include "ui/views/resources/grit/views_resources.h"
@@ -747,27 +746,6 @@ void BubbleFrameView::SetBubbleBorder(std::unique_ptr<BubbleBorder> border) {
   SetBackground(std::make_unique<views::BubbleBackground>(bubble_border_));
 }
 
-void BubbleFrameView::SetContentMargins(const gfx::Insets& content_margins) {
-  content_margins_ = content_margins;
-  OnPropertyChanged(&content_margins_, PropertyEffects::kPreferredSizeChanged);
-}
-
-gfx::Insets BubbleFrameView::GetContentMargins() const {
-  return content_margins_;
-}
-
-void BubbleFrameView::SetHeaderView(std::unique_ptr<View> view) {
-  if (header_view_) {
-    RemoveChildViewT(header_view_.ExtractAsDangling());
-  }
-
-  if (view) {
-    header_view_ = AddChildViewAt(std::move(view), 0);
-  }
-
-  InvalidateLayout();
-}
-
 void BubbleFrameView::SetFootnoteView(std::unique_ptr<View> view) {
   // Remove the old footnote container.
   if (footnote_container_) {
@@ -784,38 +762,9 @@ void BubbleFrameView::SetFootnoteView(std::unique_ptr<View> view) {
   InvalidateLayout();
 }
 
-View* BubbleFrameView::GetFootnoteView() const {
-  if (!footnote_container_) {
-    return nullptr;
-  }
-
-  DCHECK_EQ(1u, footnote_container_->children().size());
-  return footnote_container_->children()[0];
-}
-
 void BubbleFrameView::SetFootnoteMargins(const gfx::Insets& footnote_margins) {
   footnote_margins_ = footnote_margins;
   OnPropertyChanged(&footnote_margins_, PropertyEffects::kLayout);
-}
-
-gfx::Insets BubbleFrameView::GetFootnoteMargins() const {
-  return footnote_margins_;
-}
-
-void BubbleFrameView::SetPreferredArrowAdjustment(
-    BubbleFrameView::PreferredArrowAdjustment adjustment) {
-  if (preferred_arrow_adjustment_ == adjustment) {
-    return;
-  }
-
-  preferred_arrow_adjustment_ = adjustment;
-  // Changing |preferred_arrow_adjustment| will affect window bounds.
-  OnPropertyChanged(&preferred_arrow_adjustment_, PropertyEffects::kLayout);
-}
-
-BubbleFrameView::PreferredArrowAdjustment
-BubbleFrameView::GetPreferredArrowAdjustment() const {
-  return preferred_arrow_adjustment_;
 }
 
 void BubbleFrameView::SetRoundedCorners(const gfx::RoundedCornersF& radii) {
@@ -831,14 +780,6 @@ gfx::RoundedCornersF BubbleFrameView::GetRoundedCorners() const {
 
 void BubbleFrameView::SetArrow(BubbleBorder::Arrow arrow) {
   bubble_border_->set_arrow(arrow);
-}
-
-BubbleBorder::Arrow BubbleFrameView::GetArrow() const {
-  return bubble_border_->arrow();
-}
-
-void BubbleFrameView::SetDisplayVisibleArrow(bool display_visible_arrow) {
-  bubble_border_->set_visible_arrow(display_visible_arrow);
 }
 
 bool BubbleFrameView::GetDisplayVisibleArrow() const {
@@ -964,10 +905,6 @@ void BubbleFrameView::ResetViewShownTimeStampForTesting() {
   input_protector_.ResetForTesting();
 }
 
-gfx::Insets BubbleFrameView::GetClientViewInsets() const {
-  return GetClientInsetsForFrameWidth(GetContentsBounds().width());
-}
-
 gfx::Rect BubbleFrameView::GetAvailableScreenBounds(
     const gfx::Rect& rect) const {
   // The bubble attempts to fit within the current screen bounds.
@@ -990,14 +927,6 @@ gfx::Rect BubbleFrameView::GetAvailableAnchorWindowBounds() const {
 
 bool BubbleFrameView::ExtendClientIntoTitle() const {
   return false;
-}
-
-bool BubbleFrameView::IsCloseButtonVisible() const {
-  return close_->GetVisible();
-}
-
-gfx::Rect BubbleFrameView::GetCloseButtonMirroredBounds() const {
-  return close_->GetMirroredBounds();
 }
 
 gfx::RoundedCornersF BubbleFrameView::GetClientCornerRadii() const {
@@ -1325,15 +1254,6 @@ SkColor BubbleFrameView::GetBackgroundColor() const {
 }
 
 BEGIN_METADATA(BubbleFrameView)
-ADD_PROPERTY_METADATA(std::optional<double>, Progress)
-ADD_PROPERTY_METADATA(gfx::Insets, ContentMargins)
-ADD_PROPERTY_METADATA(gfx::Insets, FootnoteMargins)
-ADD_PROPERTY_METADATA(BubbleFrameView::PreferredArrowAdjustment,
-                      PreferredArrowAdjustment)
-ADD_PROPERTY_METADATA(gfx::RoundedCornersF, RoundedCorners)
-ADD_PROPERTY_METADATA(BubbleBorder::Arrow, Arrow)
-ADD_PROPERTY_METADATA(bool, DisplayVisibleArrow)
-ADD_PROPERTY_METADATA(SkColor, BackgroundColor, ui::metadata::SkColorConverter)
 END_METADATA
 
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(BubbleFrameView,
@@ -1344,7 +1264,3 @@ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(BubbleFrameView,
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(
-    views::BubbleFrameView::PreferredArrowAdjustment,
-    {views::BubbleFrameView::PreferredArrowAdjustment::kMirror, u"kMirror"},
-    {views::BubbleFrameView::PreferredArrowAdjustment::kOffset, u"kOffset"})

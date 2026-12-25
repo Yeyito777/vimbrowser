@@ -39,7 +39,6 @@ namespace blink {
 
 class ExceptionState;
 class V8SelectionMode;
-class OpaqueRange;
 
 enum TextFieldSelectionDirection {
   kSelectionHasNoDirection,
@@ -183,47 +182,9 @@ class CORE_EXPORT TextControlElement : public HTMLFormControlElementWithState {
 
   TextOverflowData ValueForTextOverflow() const;
 
-  // Register/unregister ranges that need to be notified of value changes.
-  void RegisterOpaqueRange(OpaqueRange* range);
-  void UnregisterOpaqueRange(OpaqueRange* range);
-
-  // Creates and returns a new OpaqueRange for this element's value.
-  // Throws if offsets are out of bounds.
-  virtual OpaqueRange* createValueRange(unsigned start_offset,
-                                        unsigned end_offset,
-                                        ExceptionState&);
-
-  // Use the pre-edit baseline to compute and apply the edit once an observable
-  // value mutation occurs, before 'input' listeners run.
-  void CommitOpaqueRangeEdit();
-
-  // Handles programmatic value changes by diffing the previous contents against
-  // the current InnerEditorValue(), using a selection-bounded replace model.
-  // Used when edits bypass 'beforeinput'.
-  void CommitProgrammaticOpaqueRangeEdit(const String& old_value,
-                                         unsigned old_sel_start,
-                                         unsigned old_sel_end);
-
-  // Update OpaqueRanges by diffing the old and current values,
-  // constrained to the original selection range.
-  void ApplyOpaqueRangeUpdate(const String& old_value,
-                              unsigned old_sel_start,
-                              unsigned old_sel_end);
-
-  // Controls whether the next SetValue() call skips its automatic
-  // OpaqueRange update. When true, the default full-value diff is
-  // suppressed so callers (e.g. setRangeText) can perform their own targeted
-  // update. Cleared immediately after that SetValue() call.
-  void SetSkipNextSetValueAutoDiff(bool should_skip);
-
-  // Returns whether the next SetValue() call should skip its automatic
-  // OpaqueRange update.
-  bool ShouldSkipNextSetValueAutoDiff() const;
-
  protected:
   TextControlElement(const QualifiedName&, Document&);
   void RemovedFrom(ContainerNode&) override;
-  void DisconnectAllOpaqueRanges();
   virtual HTMLElement* UpdatePlaceholderText() = 0;
 
   // Creates the editor if necessary. Implementations that support an editor
@@ -311,17 +272,6 @@ class CORE_EXPORT TextControlElement : public HTMLFormControlElementWithState {
   // for suggested values too.
   bool PlaceholderShouldBeVisible() const;
 
-  // Notify observers of a single replace in this element’s value at
-  // `change_offset`: removed `deleted_count` and added `inserted_count`
-  // characters.
-  void NotifyOpaqueRangesOfTextChange(unsigned change_offset,
-                                      unsigned deleted_count,
-                                      unsigned inserted_count) const;
-
-  // Capture the control's pre-edit value and selection at 'beforeinput'.
-  // This baseline is held until the first observable value mutation.
-  void CaptureOpaqueRangePreEdit();
-
   // Held directly instead of looked up by ID for speed.
   // Not only is the lookup faster, but for simple text inputs it avoids
   // creating a number of TreeScope data structures to track elements by ID.
@@ -337,48 +287,12 @@ class CORE_EXPORT TextControlElement : public HTMLFormControlElementWithState {
   unsigned cached_selection_end_;
   TextFieldSelectionDirection cached_selection_direction_;
 
-  // Snapshot taken at 'beforeinput' retained until the first observable change.
-  // Selection defines the edit region; that change is treated as one replace
-  // of the region (e.g. replacing "abc" with "xyz") rather than multiple
-  // small diffs, so ranges update consistently.
-  struct PendingUserEditSnapshot {
-    String old_value;
-    unsigned selection_start = 0;
-    unsigned selection_end = 0;
-  };
-
-  // Holds a pending user edit captured at 'beforeinput' until the first
-  // observable value mutation occurs.
-  std::optional<PendingUserEditSnapshot> pending_user_edit_;
-
-  // Holds OpaqueRange instances that observe this text control.
-  HeapVector<Member<OpaqueRange>> opaque_ranges_;
-
-  // RAII helper that temporarily skips SetValue()'s automatic OpaqueRange
-  // full-value diff for this scope. The flag is restored on destruction.
-  class ScopedSkipValueAutoDiff final {
-   public:
-    explicit ScopedSkipValueAutoDiff(TextControlElement& element)
-        : auto_reset_(&element.skip_next_set_value_auto_diff_, true) {}
-    ScopedSkipValueAutoDiff(const ScopedSkipValueAutoDiff&) = delete;
-    ScopedSkipValueAutoDiff& operator=(const ScopedSkipValueAutoDiff&) = delete;
-
-   private:
-    base::AutoReset<bool> auto_reset_;
-  };
-
-  // Skip SetValue's automatic OpaqueRange full-value diff on the next
-  // call. Used by setRangeText(), which issues its own precise, range-scoped
-  // update. Cleared immediately after that SetValue() call.
-  bool skip_next_set_value_auto_diff_ = false;
-
   // Indicate whether there is one scheduled selectionchange event.
   bool has_scheduled_selectionchange_event_ = false;
 
   FRIEND_TEST_ALL_PREFIXES(TextControlElementTest, IndexForPosition);
   FRIEND_TEST_ALL_PREFIXES(HTMLTextAreaElementTest, ValueWithHardLineBreaks);
   FRIEND_TEST_ALL_PREFIXES(HTMLTextAreaElementTest, ValueWithHardLineBreaksRtl);
-  FRIEND_TEST_ALL_PREFIXES(OpaqueRangeTest, RemovalClearsOpaqueRanges);
 };
 
 inline bool IsTextControl(const Node& node) {

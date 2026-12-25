@@ -5,27 +5,25 @@
 #ifndef UI_OZONE_PLATFORM_X11_GL_EGL_UTILITY_X11_H_
 #define UI_OZONE_PLATFORM_X11_GL_EGL_UTILITY_X11_H_
 
-#include "ui/ozone/public/platform_gl_egl_utility.h"
+#include <vector>
+
+#include "ui/gl/gl_display_egl_util.h"
 
 namespace ui {
 
-// Allows EGL to ask platforms for platform specific EGL attributes.
-class GLEGLUtilityX11 : public PlatformGLEGLUtility {
+class GLEGLUtilityX11 : public gl::GLDisplayEglUtil {
  public:
   GLEGLUtilityX11();
   ~GLEGLUtilityX11() override;
   GLEGLUtilityX11(const GLEGLUtilityX11& util) = delete;
   GLEGLUtilityX11& operator=(const GLEGLUtilityX11& util) = delete;
 
-  // PlatformGLEGLUtility overrides:
-  void GetAdditionalEGLAttributes(
+  // gl::GLDisplayEglUtil:
+  void GetPlatformExtraDisplayAttribs(
       EGLenum platform_type,
-      std::vector<EGLAttrib>* display_attributes) override;
-  void ChooseEGLAlphaAndBufferSize(EGLint* alpha_size,
-                                   EGLint* buffer_size) override;
-  bool HasVisualManager() override;
-  std::optional<base::ScopedEnvironmentVariableOverride>
-  MaybeGetScopedDisplayUnsetForVulkan() override;
+      std::vector<EGLAttrib>* attributes) override;
+  void ChoosePlatformCustomAlphaAndBufferSize(EGLint* alpha_size,
+                                              EGLint* buffer_size) override;
 };
 
 }  // namespace ui

@@ -55,20 +55,6 @@ scoped_refptr<PlatformCursor> X11CursorFactory::CreateImageCursor(
   return cursor_loader_->CreateCursor(bitmap, hotspot);
 }
 
-scoped_refptr<PlatformCursor> X11CursorFactory::CreateAnimatedCursor(
-    mojom::CursorType type,
-    const std::vector<SkBitmap>& bitmaps,
-    const gfx::Point& hotspot,
-    float scale,
-    base::TimeDelta frame_delay) {
-  std::vector<XCursorLoader::Image> images;
-  images.reserve(bitmaps.size());
-  for (const auto& bitmap : bitmaps) {
-    images.push_back(XCursorLoader::Image{bitmap, hotspot, frame_delay});
-  }
-  return cursor_loader_->CreateCursor(images);
-}
-
 void X11CursorFactory::ObserveThemeChanges() {
 #if BUILDFLAG(IS_LINUX)
   auto* linux_ui = LinuxUi::instance();

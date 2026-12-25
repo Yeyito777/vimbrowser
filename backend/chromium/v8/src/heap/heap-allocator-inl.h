@@ -34,10 +34,6 @@ OldLargeObjectSpace* HeapAllocator::lo_space() const {
   return static_cast<OldLargeObjectSpace*>(spaces_[LO_SPACE]);
 }
 
-OldLargeObjectSpace* HeapAllocator::shared_lo_space() const {
-  return shared_lo_space_;
-}
-
 NewSpace* HeapAllocator::new_space() const {
   return static_cast<NewSpace*>(spaces_[NEW_SPACE]);
 }
@@ -60,10 +56,6 @@ PagedSpace* HeapAllocator::trusted_space() const {
 
 OldLargeObjectSpace* HeapAllocator::trusted_lo_space() const {
   return static_cast<OldLargeObjectSpace*>(spaces_[TRUSTED_LO_SPACE]);
-}
-
-OldLargeObjectSpace* HeapAllocator::shared_trusted_lo_space() const {
-  return shared_trusted_lo_space_;
 }
 
 bool HeapAllocator::CanAllocateInReadOnlySpace() const {
@@ -141,17 +133,8 @@ HeapAllocator::AllocateRaw(int size_in_bytes, AllocationOrigin origin,
         DCHECK_EQ(AllocationOrigin::kRuntime, origin);
         allocation = read_only_space()->AllocateRaw(size_in_bytes, alignment);
         break;
-      case AllocationType::kSharedMap:
-      case AllocationType::kSharedOld:
-        allocation = shared_space_allocator_->AllocateRaw(
-            size_in_bytes, alignment, origin, hint);
-        break;
       case AllocationType::kTrusted:
         allocation = trusted_space_allocator_->AllocateRaw(
-            size_in_bytes, alignment, origin, hint);
-        break;
-      case AllocationType::kSharedTrusted:
-        allocation = shared_trusted_space_allocator_->AllocateRaw(
             size_in_bytes, alignment, origin, hint);
         break;
     }
@@ -201,18 +184,9 @@ AllocationResult HeapAllocator::AllocateRaw(int size_in_bytes,
     case AllocationType::kReadOnly:
       return AllocateRaw<AllocationType::kReadOnly>(size_in_bytes, origin,
                                                     alignment, hint);
-    case AllocationType::kSharedMap:
-      return AllocateRaw<AllocationType::kSharedMap>(size_in_bytes, origin,
-                                                     alignment, hint);
-    case AllocationType::kSharedOld:
-      return AllocateRaw<AllocationType::kSharedOld>(size_in_bytes, origin,
-                                                     alignment, hint);
     case AllocationType::kTrusted:
       return AllocateRaw<AllocationType::kTrusted>(size_in_bytes, origin,
                                                    alignment, hint);
-    case AllocationType::kSharedTrusted:
-      return AllocateRaw<AllocationType::kSharedTrusted>(size_in_bytes, origin,
-                                                         alignment, hint);
   }
   UNREACHABLE();
 }

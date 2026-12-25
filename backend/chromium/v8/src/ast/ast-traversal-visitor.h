@@ -519,13 +519,6 @@ void AstTraversalVisitor<Subclass>::VisitInitializeClassMembersStatement(
       RECURSE(Visit(prop->key()));
     }
     RECURSE(Visit(prop->value()));
-    if (prop->is_auto_accessor()) {
-      // The generated getter and setter are created after the
-      // ClassLiteralProperty value is created, so we visit them in
-      // the same order.
-      RECURSE(Visit(prop->auto_accessor_info()->generated_getter()));
-      RECURSE(Visit(prop->auto_accessor_info()->generated_setter()));
-    }
   }
 }
 
@@ -543,13 +536,6 @@ void AstTraversalVisitor<Subclass>::VisitInitializeClassStaticElementsStatement(
           RECURSE(Visit(prop->key()));
         }
         RECURSE(Visit(prop->value()));
-        if (prop->is_auto_accessor()) {
-          // The generated getter and setter are created after the
-          // ClassLiteralProperty value is created, so we visit them in
-          // the same order.
-          RECURSE(Visit(prop->auto_accessor_info()->generated_getter()));
-          RECURSE(Visit(prop->auto_accessor_info()->generated_setter()));
-        }
         break;
       }
       case ClassLiteral::StaticElement::STATIC_BLOCK:
@@ -557,18 +543,6 @@ void AstTraversalVisitor<Subclass>::VisitInitializeClassStaticElementsStatement(
         break;
     }
   }
-}
-
-template <class Subclass>
-void AstTraversalVisitor<Subclass>::VisitAutoAccessorGetterBody(
-    AutoAccessorGetterBody* stmt) {
-  PROCESS_NODE(stmt);
-}
-
-template <class Subclass>
-void AstTraversalVisitor<Subclass>::VisitAutoAccessorSetterBody(
-    AutoAccessorSetterBody* stmt) {
-  PROCESS_NODE(stmt);
 }
 
 template <class Subclass>

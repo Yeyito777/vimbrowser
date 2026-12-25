@@ -29,8 +29,6 @@ namespace ui {
 
 namespace {
 
-int g_custom_event_types = std::to_underlying(EventType::kLast);
-
 #define UMA_HISTOGRAM_EVENT_LATENCY_TIMES(name, sample)           \
   UMA_HISTOGRAM_CUSTOM_TIMES(name, sample, base::Milliseconds(1), \
                              base::Minutes(1), 50)
@@ -95,28 +93,6 @@ std::unique_ptr<Event> EventFromNative(const PlatformEvent& native_event) {
       break;
   }
   return event;
-}
-
-int RegisterCustomEventType() {
-  return ++g_custom_event_types;
-}
-
-bool ShouldDefaultToNaturalScroll() {
-  return GetInternalDisplayTouchSupport() ==
-         display::Display::TouchSupport::AVAILABLE;
-}
-
-display::Display::TouchSupport GetInternalDisplayTouchSupport() {
-  display::Screen* screen = display::Screen::Get();
-  // No screen in some unit tests.
-  if (!screen)
-    return display::Display::TouchSupport::UNKNOWN;
-  const std::vector<display::Display>& displays = screen->GetAllDisplays();
-  for (auto it = displays.begin(); it != displays.end(); ++it) {
-    if (it->IsInternal())
-      return it->touch_support();
-  }
-  return display::Display::TouchSupport::UNAVAILABLE;
 }
 
 void ComputeEventLatencyOS(const PlatformEvent& native_event) {

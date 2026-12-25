@@ -10,15 +10,12 @@
 #include "build/build_config.h"
 #include "ui/base/ime/text_input_mode.h"
 #include "ui/base/ime/text_input_type.h"
-#include "ui/base/ime/virtual_keyboard_controller.h"
 #include "ui/events/event_dispatcher.h"
 #include "ui/events/platform_event.h"
 #include "ui/gfx/geometry/rect.h"
 
 namespace ui {
 
-class VirtualKeyboardController;
-class InputMethodObserver;
 class KeyEvent;
 class ImeKeyEventDispatcher;
 class TextInputClient;
@@ -50,11 +47,6 @@ class InputMethod {
   typedef int32_t NativeEventResult;
 
   virtual ~InputMethod() = default;
-
-  // Sets the key event dispatcher used by this InputMethod instance. It should
-  // only be called by an object which manages the whole UI.
-  virtual void SetImeKeyEventDispatcher(
-      ImeKeyEventDispatcher* ime_key_event_dispatcher) = 0;
 
   // Called when the top-level system window gets keyboard focus.
   virtual void OnFocus() = 0;
@@ -108,28 +100,6 @@ class InputMethod {
   // Gets the text input type of the focused text input client. Returns
   // ui::TEXT_INPUT_TYPE_NONE if there is no focused client.
   virtual TextInputType GetTextInputType() const = 0;
-
-  // Returns true if we know for sure that a candidate window (or IME suggest,
-  // etc.) is open.  Returns false if no popup window is open or the detection
-  // of IME popups is not supported.
-  virtual bool IsCandidatePopupOpen() const = 0;
-
-  // Sets visibility of the virtual keyboard, if enabled already.
-  virtual void SetVirtualKeyboardVisibilityIfEnabled(bool should_show) = 0;
-
-  // Management of the observer list.
-  virtual void AddObserver(InputMethodObserver* observer) = 0;
-  virtual void RemoveObserver(InputMethodObserver* observer) = 0;
-
-  // Set screen bounds of the virtual keyboard.
-  virtual void SetVirtualKeyboardBounds(const gfx::Rect& new_bounds) {}
-
-  // Return the keyboard controller.
-  virtual VirtualKeyboardController* GetVirtualKeyboardController() = 0;
-
-  // Sets a keyboard controller for testing.
-  virtual void SetVirtualKeyboardControllerForTesting(
-      std::unique_ptr<VirtualKeyboardController> controller) = 0;
 };
 
 }  // namespace ui

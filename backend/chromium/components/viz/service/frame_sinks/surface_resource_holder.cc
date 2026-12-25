@@ -81,7 +81,6 @@ void SurfaceResourceHolder::UnrefResources(
     if (ref.refs_holding_resource_alive == 0) {
       ReturnedResource resource{
           resource_viz.id, ref.shared_image->EndImport(ref.sync_token),
-          std::move(resource_viz.release_fence),
           /*count=*/ref.refs_received_from_child, resource_viz.lost};
       resources_available_to_return.push_back(std::move(resource));
       resource_id_info_map_.erase(count_it);

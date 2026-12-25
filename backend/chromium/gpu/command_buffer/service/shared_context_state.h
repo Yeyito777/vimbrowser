@@ -39,7 +39,7 @@
 namespace gl {
 class GLApi;
 class GLContext;
-class GLDisplay;
+class GLDisplayEGL;
 class GLShareGroup;
 class GLSurface;
 }  // namespace gl
@@ -148,7 +148,8 @@ class GPU_GLES2_EXPORT SharedContextState
   gl::GLShareGroup* share_group() const { return share_group_.get(); }
   gl::GLContext* context() const { return context_.get(); }
   gl::GLSurface* surface() const;
-  gl::GLDisplay* display();  // non const since it calls GLSurface::GetGLDisplay
+  gl::GLDisplayEGL*
+  display();  // non const since it calls GLSurface::GetGLDisplay
   viz::VulkanContextProvider* vk_context_provider() const {
     return vk_context_provider_;
   }

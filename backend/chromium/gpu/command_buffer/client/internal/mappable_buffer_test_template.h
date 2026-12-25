@@ -171,7 +171,7 @@ class MappableBufferTest : public testing::Test {
 
  private:
   bool run_gpu_test_ = false;
-  raw_ptr<gl::GLDisplay> display_ = nullptr;
+  raw_ptr<gl::GLDisplayEGL> display_ = nullptr;
 
   // The BufferUsages and SharedImageFormats that are valid to pass when
   // creating a MappableBuffer vary by platform.

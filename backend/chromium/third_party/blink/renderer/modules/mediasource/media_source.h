@@ -38,7 +38,6 @@ class HTMLMediaElement;
 class CrossThreadMediaSourceAttachment;
 class SameThreadMediaSourceAttachment;
 class SourceBufferConfig;
-class TrackBase;
 class V8EndOfStreamError;
 class WebSourceBuffer;
 
@@ -143,7 +142,6 @@ class MediaSource final : public EventTarget,
   WebTimeRanges SeekableInternal(
       MediaSourceAttachmentSupplement::ExclusiveKey /* passkey */) const
       LOCKS_EXCLUDED(attachment_link_lock_);
-  void OnTrackChanged(TrackBase*);
 
   // EventTarget interface
   const AtomicString& InterfaceName() const override;

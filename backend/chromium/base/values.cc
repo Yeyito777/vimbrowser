@@ -745,17 +745,6 @@ std::string* DictValue::FindStringByDottedPath(std::string_view path) {
   return v ? v->GetIfString() : nullptr;
 }
 
-const Value::BlobStorage* DictValue::FindBlobByDottedPath(
-    std::string_view path) const {
-  const Value* v = FindByDottedPath(path);
-  return v ? v->GetIfBlob() : nullptr;
-}
-
-Value::BlobStorage* DictValue::FindBlobByDottedPath(std::string_view path) {
-  Value* v = FindByDottedPath(path);
-  return v ? v->GetIfBlob() : nullptr;
-}
-
 const DictValue* DictValue::FindDictByDottedPath(std::string_view path) const {
   const Value* v = FindByDottedPath(path);
   return v ? v->GetIfDict() : nullptr;

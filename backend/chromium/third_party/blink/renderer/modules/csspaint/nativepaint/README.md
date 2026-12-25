@@ -35,7 +35,7 @@ animation update, and only during paint.
 
 # Core classes
 
-The painting behaviors for composited clip path animation are mediated by the
+The painting behaviors for composited background color animations are mediated by the
 *PaintDefinition classes. The class hierarchy is as follows
 
 ```

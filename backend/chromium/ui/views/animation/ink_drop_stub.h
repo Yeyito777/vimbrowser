@@ -27,8 +27,6 @@ class VIEWS_EXPORT InkDropStub : public InkDrop {
   void HostTransformChanged(const gfx::Transform& new_transform) override;
   InkDropState GetTargetInkDropState() const override;
   void AnimateToState(InkDropState state) override;
-  void SetHoverHighlightFadeDuration(base::TimeDelta duration) override;
-  void UseDefaultHoverHighlightFadeDuration() override;
   void SnapToActivated() override;
   void SnapToHidden() override;
   void SetHovered(bool is_hovered) override;

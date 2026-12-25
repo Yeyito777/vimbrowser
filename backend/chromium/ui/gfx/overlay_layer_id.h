@@ -51,13 +51,6 @@ class COMPONENT_EXPORT(GFX) OverlayLayerId {
   // Create a named `OverlayLayerId` that is namespaced for internal viz use.
   static OverlayLayerId MakeVizInternal(VizInternalId layer_id);
 
-  // Create an `OverlayLayerId` that is namespaced for internal viz use and
-  // identifies a render pass ID.
-  static OverlayLayerId MakeVizInternalRenderPass(RenderPassId render_pass_id);
-
-  // Create an `OverlayLayerId` with a `layer_namespace_id` of {1,1}.
-  static OverlayLayerId MakeForTesting(uint32_t layer_id);
-
   // We are currently using the `SharedQuadState` layer ID, which is unique if a
   // layer only contains one quad. In the case a layer contains more than one
   // quad, use this function to derive unique IDs for the children.

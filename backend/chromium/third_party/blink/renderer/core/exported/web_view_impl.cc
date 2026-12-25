@@ -1536,9 +1536,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   settings->SetMainFrameClipsContent(!prefs.record_whole_document);
 
-  RuntimeEnabledFeatures::SetStylusHandwritingEnabled(
-      prefs.stylus_handwriting_enabled);
-
   settings->SetSmartInsertDeleteEnabled(prefs.smart_insert_delete_enabled);
 
   settings->SetSpatialNavigationEnabled(prefs.spatial_navigation_enabled);
@@ -1596,7 +1593,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   settings->SetMediaControlsEnabled(prefs.media_controls_enabled);
 
-  settings->SetRootScrollbarThemeColor(prefs.root_scrollbar_theme_color);
   settings->SetLazyLoadEnabled(prefs.lazy_load_enabled);
   settings->SetInForcedColors(prefs.in_forced_colors);
   settings->SetPreferredRootScrollbarColorScheme(

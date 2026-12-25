@@ -35,10 +35,6 @@ class FakeLinuxUi : public LinuxUiAndTheme {
                                                  int text_flags) override;
   gfx::FontRenderParams GetDefaultFontRenderParams() override;
   bool AnimationsEnabled() const override;
-  void AddWindowButtonOrderObserver(
-      ui::WindowButtonOrderObserver* observer) override;
-  void RemoveWindowButtonOrderObserver(
-      ui::WindowButtonOrderObserver* observer) override;
   bool PrimaryPasteEnabled() const override;
   int GetWindowDragThresholdPx() const override;
   WindowFrameAction GetWindowFrameAction(
@@ -55,10 +51,6 @@ class FakeLinuxUi : public LinuxUiAndTheme {
   bool PreferDarkTheme() const override;
   void SetDarkTheme(bool dark) override;
   void SetAccentColor(std::optional<SkColor> accent_color) override;
-  std::unique_ptr<ui::NavButtonProvider> CreateNavButtonProvider() override;
-  ui::WindowFrameProvider* GetWindowFrameProvider(bool solid_frame,
-                                                  bool tiled,
-                                                  bool maximized) override;
 };
 
 }  // namespace ui

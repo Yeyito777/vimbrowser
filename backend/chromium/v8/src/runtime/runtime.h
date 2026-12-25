@@ -320,8 +320,7 @@ constexpr bool CanTriggerGC(T... properties) {
 #define FOR_EACH_INTRINSIC_MODULE(F, I)    \
   F(DynamicImportCall, -1 /* [3, 4] */, 1) \
   I(GetImportMetaObject, 0, 1)             \
-  F(GetModuleNamespace, 1, 1)              \
-  F(GetModuleNamespaceExport, 2, 1)
+  F(GetModuleNamespace, 1, 1)
 
 #define FOR_EACH_INTRINSIC_NUMBERS(F, I) \
   F(ArrayBufferMaxByteLength, 0, 1)      \
@@ -493,11 +492,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(StoreLookupSlot_SloppyHoisting, 2, 1)          \
   F(StoreLookupSlot_Strict, 2, 1)
 
-#define FOR_EACH_INTRINSIC_SHADOW_REALM(F, I) \
-  F(ShadowRealmWrappedFunctionCreate, 2, 1)   \
-  F(ShadowRealmImportValue, 1, 1)             \
-  F(ShadowRealmThrow, 2, 1)
-
 #define FOR_EACH_INTRINSIC_STRINGS(F, I)             \
   F(FlattenString, 1, 1)                             \
   F(GetSubstitution, 5, 1)                           \
@@ -629,8 +623,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(IsUndefinedDoubleEnabled, 0, 1)                                      \
   F(IsMaglevEnabled, 0, 1)                                               \
   F(IsSameHeapObject, 2, 1)                                              \
-  F(IsSharedString, 1, 1)                                                \
-  F(IsInWritableSharedSpace, 1, 1)                                       \
   F(IsSparkplugEnabled, 0, 1)                                            \
   F(IsTurbofanEnabled, 0, 1)                                             \
   F(IsWasmTieringPredictable, 0, 1)                                      \
@@ -662,8 +654,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(SetBatterySaverMode, 1, 1)                                           \
   F(SetForceSlowPath, 1, 1)                                              \
   F(SetIteratorProtector, 0, 1)                                          \
-  F(SharedGC, 0, 1)                                                      \
-  F(ShareObject, 1, 1)                                                   \
   F(SimulateNewspaceFull, 0, 1)                                          \
   F(StringIsFlat, 1, 1)                                                  \
   F(StringIteratorProtector, 0, 1)                                       \
@@ -879,7 +869,6 @@ constexpr bool CanTriggerGC(T... properties) {
   FOR_EACH_INTRINSIC_PROXY(F, I)                                  \
   FOR_EACH_INTRINSIC_REGEXP(F, I)                                 \
   FOR_EACH_INTRINSIC_SCOPES(F, I)                                 \
-  FOR_EACH_INTRINSIC_SHADOW_REALM(F, I)                           \
   FOR_EACH_INTRINSIC_STRINGS(F, I)                                \
   FOR_EACH_INTRINSIC_SYMBOL(F, I)                                 \
   FOR_EACH_INTRINSIC_TEST(F, I)                                   \

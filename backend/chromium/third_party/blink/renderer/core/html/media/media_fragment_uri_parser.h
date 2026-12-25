@@ -44,11 +44,9 @@ class CORE_EXPORT MediaFragmentURIParser final {
 
   double StartTime();
   double EndTime();
-  Vector<String> DefaultTracks();
 
  private:
   void ParseFragments();
-  void ParseTrackFragment();
   void ParseTimeFragment();
   bool ParseNPTFragment(std::string_view, double& start_time, double& end_time);
 
@@ -59,13 +57,11 @@ class CORE_EXPORT MediaFragmentURIParser final {
 
   double start_time_;
   double end_time_;
-  Vector<String> default_tracks_;
 
   Vector<std::pair<std::string, std::string>> fragments_;
 
   bool has_parsed_fragments_ = false;
   bool has_parsed_time_ = false;
-  bool has_parsed_track_ = false;
 };
 
 }  // namespace blink

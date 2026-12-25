@@ -67,14 +67,6 @@ const Formatter* GetFormatter(TimeFormat::Format format,
   return GetFormatterContainer().Get(format, length);
 }
 
-void ResetFormatterForTesting() {
-  GetFormatterContainer().ResetForTesting();  // IN-TEST
-}
-
-void SetFormatterForceFallbackForTesting(bool force_fallback) {
-  formatter_force_fallback = force_fallback;
-}
-
 struct Pluralities {
   int id;
   const char* const fallback_one;

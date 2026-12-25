@@ -79,12 +79,6 @@ class COMPOSITOR_EXPORT LayerAnimationObserver  {
   // Called when |this| is removed to |sequence|'s observer list.
   virtual void OnDetachedFromSequence(LayerAnimationSequence* sequence);
 
-  // Called when the relevant animator attaches to an animation timeline.
-  virtual void OnAnimatorAttachedToTimeline() {}
-
-  // Called when the relevant animator detaches from an animation timeline.
-  virtual void OnAnimatorDetachedFromTimeline() {}
-
   // Detaches this observer from all sequences it is currently observing.
   void StopObserving();
 
@@ -119,27 +113,12 @@ class COMPOSITOR_EXPORT ImplicitAnimationObserver
   ImplicitAnimationObserver();
   ~ImplicitAnimationObserver() override;
 
-  // Called when the first animation sequence has started.
-  virtual void OnImplicitAnimationsScheduled() {}
-
   virtual void OnImplicitAnimationsCompleted() = 0;
 
  protected:
   // Deactivates the observer and clears the collection of animations it is
   // waiting for.
   void StopObservingImplicitAnimations();
-
-  // Returns whether animation for |property| was aborted.
-  // Note that if the property wasn't animated, then it couldn't have been
-  // aborted, so this will return false for that property.
-  bool WasAnimationAbortedForProperty(
-      LayerAnimationElement::AnimatableProperty property) const;
-
-  // Returns whether animation for |property| was completed successfully.
-  // Note that if the property wasn't animated, then it couldn't have been
-  // completed, so this will return false for that property.
-  bool WasAnimationCompletedForProperty(
-      LayerAnimationElement::AnimatableProperty property) const;
 
  private:
   enum AnimationStatus {
@@ -165,17 +144,12 @@ class COMPOSITOR_EXPORT ImplicitAnimationObserver
 
   void UpdatePropertyAnimationStatus(LayerAnimationSequence* sequence,
                                      AnimationStatus status);
-  AnimationStatus AnimationStatusForProperty(
-      LayerAnimationElement::AnimatableProperty property) const;
 
   bool active_ = false;
 
   typedef std::map<LayerAnimationElement::AnimatableProperty,
                    AnimationStatus> PropertyAnimationStatusMap;
   PropertyAnimationStatusMap property_animation_status_;
-
-  // True if OnLayerAnimationScheduled() has been called at least once.
-  bool first_sequence_scheduled_ = false;
 
   // For tracking whether this object has been destroyed. Must be last.
   base::WeakPtrFactory<ImplicitAnimationObserver> weak_factory_{this};

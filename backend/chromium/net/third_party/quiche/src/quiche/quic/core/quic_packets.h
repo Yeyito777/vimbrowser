@@ -47,23 +47,6 @@ QUICHE_EXPORT QuicConnectionId GetClientConnectionIdAsRecipient(
 QUICHE_EXPORT QuicConnectionId GetServerConnectionIdAsSender(
     const QuicPacketHeader& header, Perspective perspective);
 
-// Returns the destination connection ID included of |header| when |perspective|
-// is client, and the source connection ID included when |perspective| is
-// server.
-QUICHE_EXPORT QuicConnectionIdIncluded GetServerConnectionIdIncludedAsSender(
-    const QuicPacketHeader& header, Perspective perspective);
-
-// Returns the destination connection ID of |header| when |perspective| is
-// server, and the source connection ID when |perspective| is client.
-QUICHE_EXPORT QuicConnectionId GetClientConnectionIdAsSender(
-    const QuicPacketHeader& header, Perspective perspective);
-
-// Returns the destination connection ID included of |header| when |perspective|
-// is server, and the source connection ID included when |perspective| is
-// client.
-QUICHE_EXPORT QuicConnectionIdIncluded GetClientConnectionIdIncludedAsSender(
-    const QuicPacketHeader& header, Perspective perspective);
-
 // Number of connection ID bytes that are actually included over the wire.
 QUICHE_EXPORT uint8_t
 GetIncludedConnectionIdLength(QuicConnectionId connection_id,

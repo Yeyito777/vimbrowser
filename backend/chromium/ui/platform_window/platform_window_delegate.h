@@ -148,9 +148,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowDelegate {
 
   virtual void OnAcceleratedWidgetAvailable(gfx::AcceleratedWidget widget) = 0;
 
-  // Notifies the delegate that the widget is about to be destroyed.
-  virtual void OnWillDestroyAcceleratedWidget() = 0;
-
   // Notifies the delegate that the widget cannot be used anymore until
   // a new widget is made available through OnAcceleratedWidgetAvailable().
   // Must not be called when the PlatformWindow is being destroyed.
@@ -192,12 +189,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowDelegate {
 
   virtual void OnDisplayColorSpacesChanged(
       scoped_refptr<gfx::DisplayColorSpacesRef> color_spaces);
-
-  // Returns optional information for owned windows that require anchor for
-  // positioning. Useful for such backends as Wayland as it provides flexibility
-  // in positioning child windows, which must be repositioned if the originally
-  // intended position caused the surface to be constrained.
-  virtual std::optional<OwnedWindowAnchor> GetOwnedWindowAnchorAndRectInDIP();
 
   // Converts gfx::Rect in pixels to DIP in screen, and vice versa.
   virtual gfx::Rect ConvertRectToPixels(const gfx::Rect& rect_in_dp) const;

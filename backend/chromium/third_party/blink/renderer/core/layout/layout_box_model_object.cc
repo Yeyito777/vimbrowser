@@ -53,7 +53,6 @@
 #include "third_party/blink/renderer/core/style/computed_style_base_constants.h"
 #include "third_party/blink/renderer/core/style/shadow_list.h"
 #include "third_party/blink/renderer/platform/geometry/length_functions.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -587,20 +586,18 @@ StickyConstraintsData LayoutBoxModelObject::ComputeStickyPositionConstraints(
     // https://www.w3.org/TR/css-position-3/#sticky-pos
     scroll_container_relative_containing_block_rect.Contract(
         sticky_container->PaddingOutsets());
-    if (!RuntimeEnabledFeatures::LayoutIgnoreMarginsForStickyEnabled()) {
-      // Sticky positioned element ignore any override logical width on the
-      // containing block, as they don't call
-      // containingBlockLogicalWidthForContent.
-      // It's unclear whether this is totally fine.
-      // Compute the container-relative area within which the sticky element is
-      // allowed to move.
-      LayoutUnit max_width = sticky_container->ContentLogicalWidth();
-      scroll_container_relative_containing_block_rect.ContractEdges(
-          MinimumValueForLength(StyleRef().MarginTop(), max_width),
-          MinimumValueForLength(StyleRef().MarginRight(), max_width),
-          MinimumValueForLength(StyleRef().MarginBottom(), max_width),
-          MinimumValueForLength(StyleRef().MarginLeft(), max_width));
-    }
+    // Sticky positioned element ignore any override logical width on the
+    // containing block, as they don't call
+    // containingBlockLogicalWidthForContent.
+    // It's unclear whether this is totally fine.
+    // Compute the container-relative area within which the sticky element is
+    // allowed to move.
+    LayoutUnit max_width = sticky_container->ContentLogicalWidth();
+    scroll_container_relative_containing_block_rect.ContractEdges(
+        MinimumValueForLength(StyleRef().MarginTop(), max_width),
+        MinimumValueForLength(StyleRef().MarginRight(), max_width),
+        MinimumValueForLength(StyleRef().MarginBottom(), max_width),
+        MinimumValueForLength(StyleRef().MarginLeft(), max_width));
   }
 
   // The location container for boxes is not always the containing block.

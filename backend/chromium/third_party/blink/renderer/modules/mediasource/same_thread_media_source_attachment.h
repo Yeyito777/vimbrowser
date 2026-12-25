@@ -9,10 +9,6 @@
 
 #include "base/types/pass_key.h"
 #include "third_party/blink/public/platform/web_time_range.h"
-#include "third_party/blink/renderer/core/html/track/audio_track.h"
-#include "third_party/blink/renderer/core/html/track/audio_track_list.h"
-#include "third_party/blink/renderer/core/html/track/video_track.h"
-#include "third_party/blink/renderer/core/html/track/video_track_list.h"
 #include "third_party/blink/renderer/modules/mediasource/attachment_creation_pass_key_provider.h"
 #include "third_party/blink/renderer/modules/mediasource/media_source.h"
 #include "third_party/blink/renderer/modules/mediasource/media_source_attachment_supplement.h"
@@ -45,18 +41,11 @@ class SameThreadMediaSourceAttachment final
   void NotifyDurationChanged(MediaSourceTracer* tracer, double duration) final;
   base::TimeDelta GetRecentMediaTime(MediaSourceTracer* tracer) final;
   bool GetElementError(MediaSourceTracer* tracer) final;
-  AudioTrackList* CreateAudioTrackList(MediaSourceTracer* tracer) final;
-  VideoTrackList* CreateVideoTrackList(MediaSourceTracer* tracer) final;
-  void AddAudioTrackToMediaElement(MediaSourceTracer* tracer,
-                                   AudioTrack* track) final;
   void AddVideoTrackToMediaElement(MediaSourceTracer* tracer,
-                                   VideoTrack* track) final;
-  void RemoveAudioTracksFromMediaElement(MediaSourceTracer* tracer,
-                                         Vector<String> audio_ids,
-                                         bool enqueue_change_event) final;
+                                   String id,
+                                   bool selected) final;
   void RemoveVideoTracksFromMediaElement(MediaSourceTracer* tracer,
-                                         Vector<String> video_ids,
-                                         bool enqueue_change_event) final;
+                                         Vector<String> video_ids) final;
   void OnMediaSourceContextDestroyed() final;
 
   // MediaSourceAttachment
@@ -69,7 +58,6 @@ class SameThreadMediaSourceAttachment final
   void Close(MediaSourceTracer* tracer) final;
   WebTimeRanges BufferedInternal(MediaSourceTracer* tracer) const final;
   WebTimeRanges SeekableInternal(MediaSourceTracer* tracer) const final;
-  void OnTrackChanged(MediaSourceTracer* tracer, TrackBase*) final;
 
   void OnElementTimeUpdate(double time) final;
   void OnElementError() final;

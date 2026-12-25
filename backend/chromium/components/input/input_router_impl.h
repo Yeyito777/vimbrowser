@@ -95,7 +95,6 @@ class COMPONENT_EXPORT(INPUT) InputRouterImpl
 
   // InputHandlerHost impl
   void SetTouchActionFromMain(cc::TouchAction touch_action) override;
-  void SetPanAction(blink::mojom::PanAction pan_action) override;
   void DidOverscroll(blink::mojom::DidOverscrollParamsPtr params) override;
   void ImeCancelComposition() override;
   void ImeCompositionRangeChanged(
@@ -194,8 +193,6 @@ class COMPONENT_EXPORT(INPUT) InputRouterImpl
       blink::mojom::InputEventResultSource ack_source,
       blink::mojom::InputEventResultState ack_result) override;
 
-  bool HandleGestureScrollForStylusWriting(const blink::WebGestureEvent& event);
-
   void FilterAndSendWebInputEvent(
       const blink::WebInputEvent& input_event,
       const ui::LatencyInfo& latency_info,
@@ -259,13 +256,6 @@ class COMPONENT_EXPORT(INPUT) InputRouterImpl
   // Whether the TouchScrollStarted event has been sent for the current
   // gesture scroll yet.
   bool touch_scroll_started_sent_;
-
-  // Whether stylus writing has started.
-  bool stylus_writing_started_ = false;
-
-  // Stores the pan action possible for element under hovering pointer. Ex:
-  // stylus writing, moving cursor or scrolling. This is set from main thread.
-  blink::mojom::PanAction pan_action_ = blink::mojom::PanAction::kNone;
 
   MouseWheelEventQueue wheel_event_queue_;
   PassthroughTouchEventQueue touch_event_queue_;

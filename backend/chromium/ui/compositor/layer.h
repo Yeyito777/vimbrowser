@@ -99,28 +99,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
     sync_bounds_with_source_ = sync_bounds;
   }
 
-  // This method is relevant only if this layer is a mirror destination layer.
-  // Sets whether this mirror layer's visibility is synchronized with the source
-  // layer's visibility.
-  void set_sync_visibility_with_source(bool sync_visibility) {
-    sync_visibility_with_source_ = sync_visibility;
-  }
-
-  // This method is relevant only if this layer is a mirror destination layer.
-  // Sets whether this mirror layer's rounded corners are synchronized with the
-  // source layer's rounded corners.
-  void set_sync_rounded_corners_with_source(bool sync_rounded_corners) {
-    sync_rounded_corners_with_source_ = sync_rounded_corners;
-  }
-
-  // Sets up this layer to mirror output of |subtree_reflected_layer|, including
-  // its entire hierarchy. |this| should be of type LAYER_SOLID_COLOR and should
-  // not be a descendant of |subtree_reflected_layer|. This is achieved by using
-  // cc::MirrorLayer which forces a render surface for |subtree_reflected_layer|
-  // to be able to embed it. This might cause extra GPU memory bandwidth and/or
-  // read/writes which can impact performance negatively.
-  void SetShowReflectedLayerSubtree(Layer* subtree_reflected_layer);
-
   // Retrieves the Layer's compositor. The Layer will walk up its parent chain
   // to locate it. Returns NULL if the Layer is not attached to a compositor.
   Compositor* GetCompositor() {
@@ -256,14 +234,8 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   float background_blur() const { return background_blur_sigma_; }
   void SetBackgroundBlur(float blur_sigma);
 
-  // Blur pixels of this layer by 3 * this amount.
-  float layer_blur() const { return layer_blur_sigma_; }
   void SetLayerBlur(float blur_sigma);
 
-  // Saturate all pixels of this layer by this amount.
-  // The effect of invert, brightness, greyscale, saturate, sepia, and
-  // custom color matrix settings are combined.
-  float layer_saturation() const { return layer_saturation_; }
   void SetLayerSaturation(float saturation);
 
   // Change the brightness of all pixels from this layer by this amount.
@@ -291,7 +263,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // The effect of invert, brightness, greyscale, saturate, sepia, and
   // custom color matrix settings are combined.
   void SetLayerSepia(float amount);
-  float layer_sepia() const { return layer_sepia_; }
 
   // Applies a hue rotation by this amount.
   // Amounts may be between 0 (no change) and 359 (completely rotated).
@@ -299,16 +270,11 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // The effect of invert, brightness, greyscale, saturate, sepia, and
   // custom color matrix settings are combined.
   void SetLayerHueRotation(float amount);
-  float layer_hue_rotation() const { return layer_hue_rotation_; }
 
   // Applies a custom color filter to all pixels from this layer with the given
   // matrix. This effect will get "combined" with the invert, saturate and
   // brightness setting.
   void SetLayerCustomColorMatrix(const cc::FilterOperation::Matrix& matrix);
-  const cc::FilterOperation::Matrix* GetLayerCustomColorMatrix() const;
-  bool LayerHasCustomColorMatrix() const;
-  // If a custom layer color matrix was set, this clears it.
-  void ClearLayerCustomColorMatrix();
 
   // Applies an offset to the Layer, after all other backdrop and filter effects
   // other than clipping. This offset is not reflected in the layer bounds.
@@ -339,8 +305,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   const ShapeRects* alpha_shape() const { return alpha_shape_.get(); }
   void SetAlphaShape(std::unique_ptr<ShapeRects> shape);
 
-  // Invert the layer.
-  bool layer_inverted() const { return layer_inverted_; }
   void SetLayerInverted(bool inverted);
 
   // Return the target opacity if animator is running, or the current opacity
@@ -470,11 +434,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // display compositor, the fallback surface will be used.
   void SetOldestAcceptableFallback(const viz::SurfaceId& surface_id);
 
-  // Begins mirroring content from a reflected surface, e.g. a software mirrored
-  // display. |surface_id| should be the root surface for a display.
-  void SetShowReflectedSurface(const viz::SurfaceId& surface_id,
-                               const gfx::Size& frame_size_in_pixels);
-
   // Returns the primary SurfaceId set by SetShowSurface.
   const viz::SurfaceId* GetSurfaceId() const;
 
@@ -483,10 +442,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
 
   bool has_external_content() const {
     return texture_layer_.get() || surface_layer_.get();
-  }
-
-  const viz::SurfaceId& external_content_surface_id() const {
-    return surface_layer_->surface_id();
   }
 
   // Show a solid color instead of delegated or surface contents.
@@ -562,7 +517,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   scoped_refptr<cc::DisplayItemList> PaintContentsToDisplayList() override;
   bool FillsBoundsCompletely() const override;
 
-  cc::MirrorLayer* mirror_layer_for_testing() { return mirror_layer_.get(); }
   cc::Layer* cc_layer_for_testing() { return cc_layer_; }
   const cc::Layer* cc_layer_for_testing() const { return cc_layer_; }
 
@@ -572,18 +526,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
       viz::ReleaseCallback* release_callback) override;
 
   float device_scale_factor() const { return device_scale_factor_; }
-
-  // Triggers a call to `FinishAnimationsBeforeSwitchToLayer` and
-  // `SwitchToLayer`. If this returns false, then `this` Layer was destroyed.
-  bool SwitchCCLayerForTest();
-
-  const cc::Region& damaged_region_for_testing() const {
-    return damaged_region_;
-  }
-
-  const gfx::Size& frame_size_in_dip_for_testing() const {
-    return frame_size_in_dip_;
-  }
 
   // Force use of and cache render surface. Note that this also disables
   // occlusion culling in favor of efficient caching. This should
@@ -604,8 +546,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // performance.
   void SetBackdropFilterQuality(const float quality);
 
-  bool IsPaintDeferredForTesting() const { return deferred_paint_requests_; }
-
   // Request trilinear filtering for layer.
   void AddTrilinearFilteringRequest();
   void RemoveTrilinearFilteringRequest();
@@ -615,22 +555,12 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // while attached to the main layer before the main layer is deleted.
   const Layer* layer_mask_back_link() const { return layer_mask_back_link_; }
 
-  // If |surface_layer_| exists, return whether the contents should stretch to
-  // fill the bounds of |this|. Defaults to false.
-  bool StretchContentToFillBounds() const;
-
   // If |surface_layer_| exists, update the size. The updated size is necessary
   // for proper scaling if the embedder is resized and the |surface_layer_| is
   // set to stretch to fill bounds.
   void SetSurfaceSize(gfx::Size surface_size_in_dip);
 
   base::WeakPtr<Layer> AsWeakPtr();
-
-  bool ContainsMirrorForTest(Layer* mirror) const;
-
-  void SetCompositorForTesting(Compositor* compositor) {
-    compositor_ = compositor;
-  }
 
  private:
   friend class LayerOwner;

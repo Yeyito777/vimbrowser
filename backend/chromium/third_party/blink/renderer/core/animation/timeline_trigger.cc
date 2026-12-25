@@ -4,9 +4,6 @@
 
 #include "third_party/blink/renderer/core/animation/timeline_trigger.h"
 
-#include "cc/animation/animation_host.h"
-#include "cc/animation/animation_id_provider.h"
-#include "cc/animation/timeline_trigger.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_animation_trigger_behavior.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_timeline_trigger_options.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_string_timelinerangeoffset.h"
@@ -28,11 +25,6 @@ TimelineTrigger::TimelineTrigger(TimelineTriggerRangeList* ranges,
                                  Element* owning_element)
     : ranges_(ranges) {
   owning_element_ = owning_element;
-
-  // TODO(crbug.com/473568234): Support multiple timelines.
-  if (AnimationTimeline* timeline = Timeline()) {
-    timeline->GetDocument()->GetDocumentAnimations().AddAnimationTrigger(*this);
-  }
 
   // A default trigger will need to trip immediately.
   Update();
@@ -172,48 +164,6 @@ bool TimelineTrigger::CanTrigger() const {
 
 bool TimelineTrigger::IsTimelineTrigger() const {
   return true;
-}
-
-void TimelineTrigger::CreateCompositorTrigger() {
-  if (compositor_trigger_) {
-    return;
-  }
-
-  cc::AnimationTimeline* cc_timeline =
-      Timeline() ? Timeline()->EnsureCompositorTimeline() : nullptr;
-  if (!cc_timeline) {
-    return;
-  }
-  GetDocument()->AttachCompositorTimeline(cc_timeline);
-
-  std::optional<CcBoundaries> cc_boundaries = ComputeCcBoundaries(cc_timeline);
-  if (!cc_boundaries) {
-    return;
-  }
-
-  cc::AnimationHost* host = cc_timeline->animation_host();
-  CHECK(host);
-
-  scoped_refptr<cc::AnimationTimeline> scopedref_cc_timeline =
-      host->GetScopedRefTimelineById(cc_timeline->id());
-
-  scoped_refptr<cc::TimelineTrigger> cc_trigger = cc::TimelineTrigger::Create(
-      cc::AnimationIdProvider::NextAnimationTriggerId(), scopedref_cc_timeline,
-      *cc_boundaries);
-  host->AddTrigger(cc_trigger);
-
-  compositor_trigger_ =
-      static_cast<scoped_refptr<cc::AnimationTrigger>>(cc_trigger);
-}
-
-void TimelineTrigger::NotifyActivated() {
-  state_ = State::kPrimary;
-  PerformActivate();
-}
-
-void TimelineTrigger::NotifyDeactivated() {
-  state_ = State::kInverse;
-  PerformDeactivate();
 }
 
 }  // namespace blink

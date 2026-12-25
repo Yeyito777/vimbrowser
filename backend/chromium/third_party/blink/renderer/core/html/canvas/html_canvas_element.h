@@ -62,7 +62,6 @@ namespace blink {
 
 class CanvasContextCreationAttributesCore;
 class CanvasDrawListener;
-class CanvasHighDynamicRangeOptions;
 class CanvasRenderingContextFactory;
 class DOMMatrix;
 class Element;
@@ -111,11 +110,6 @@ class CORE_EXPORT HTMLCanvasElement final
   void setWidth(unsigned, ExceptionState&);
   void setHeight(unsigned, ExceptionState&);
 
-  void setLayoutSubtree(bool);
-  bool layoutSubtree() const;
-  DEFINE_ATTRIBUTE_EVENT_LISTENER(paint, kPaint)
-  void requestPaint();
-
   void SetSize(gfx::Size new_size);
 
   // Called by Document::getCSSCanvasContext as well as above getContext().
@@ -141,8 +135,6 @@ class CORE_EXPORT HTMLCanvasElement final
               ExceptionState& exception_state) {
     return toBlob(callback, mime_type, ScriptValue(), exception_state);
   }
-  void configureHighDynamicRange(const CanvasHighDynamicRangeOptions*,
-                                 ExceptionState&);
 
   bool IsPresentationAttribute(const QualifiedName&) const final;
   void CollectStyleForPresentationAttribute(
@@ -155,6 +147,8 @@ class CORE_EXPORT HTMLCanvasElement final
   void RemoveListener(CanvasDrawListener*);
   // Derived from OffscreenCanvasPlaceholder.
   bool HasCanvasCapture() const final { return !listeners_.empty(); }
+
+  bool CanStartSelection() const override { return false; }
 
   // Used for rendering
   void DidDraw(const SkIRect&) override;
@@ -188,9 +182,6 @@ class CORE_EXPORT HTMLCanvasElement final
   void SetNeedsPushProperties();
 
   void DiscardResources() override;
-
-  std::optional<CanvasChildPaintRecord> GetCanvasChildPaintRecord(
-      DOMNodeId child_id) const override;
 
   TextDirection GetTextDirection(const ComputedStyle*) override;
   const LayoutLocale* GetLocale() const override;
@@ -323,8 +314,6 @@ class CORE_EXPORT HTMLCanvasElement final
 
   bool IsPlaceholder() const override { return IsOffscreenCanvasRegistered(); }
 
-  bool CanStartSelection() const override;
-
   bool ShouldDisableAccelerationBecauseOfReadback() const;
   void OnAccelerationDisabled();
 
@@ -333,18 +322,6 @@ class CORE_EXPORT HTMLCanvasElement final
   void UpdatePreferred2DRasterMode();
 
   void ResetLayer();
-
-  gfx::Vector2dF PhysicalPixelToCanvasGridScaleFactor() const {
-    return grid_scale_factor_snapshot_;
-  }
-  void TakeGridScaleFactorSnapshot();
-
-  // If `element` is drawn into the canvas's coordinate system with
-  // `draw_transform`, this returns the transform that can be applied to
-  // `element` to make its CSS position match the drawn position.
-  DOMMatrix* getElementTransform(Element* element,
-                                 DOMMatrix* draw_transform,
-                                 ExceptionState&);
 
  protected:
   void DidMoveToNewDocument(Document& old_document) override;
@@ -414,13 +391,9 @@ class CORE_EXPORT HTMLCanvasElement final
   bool is_displayed_ = false;
   unsigned frames_since_last_commit_ = 0;
   std::unique_ptr<SharedContextRateLimiter> rate_limiter_;
-  gfx::HDRMetadata hdr_metadata_;
   bool origin_clean_;
   bool needs_unbuffered_input_ = false;
   bool style_is_visible_ = false;
-  // Snapshot of the scale factor from physical pixels to the canvas grid,
-  // recorded during the most recent paint update.
-  gfx::Vector2dF grid_scale_factor_snapshot_{1.f, 1.f};
 
   // Used for OffscreenCanvas that controls this HTML canvas element
   // and for low latency mode.

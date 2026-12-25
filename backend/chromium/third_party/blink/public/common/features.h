@@ -365,10 +365,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kBlockPartialResponseWithoutRange);
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kForceWebContentsDarkMode);
 
-// Forces the attribute powerPreference to be set to "high-performance" for
-// WebGL contexts.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kForceHighPerformanceGPUForWebGL);
-
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kForceOffTextAutosizing);
 
 // If enabled, shared workers will be frozen when all their clients are in the
@@ -438,12 +434,6 @@ enum class IsolateSandboxedIframesGrouping {
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
     IsolateSandboxedIframesGrouping,
     kIsolateSandboxedIframesGroupingParam);
-
-#if BUILDFLAG(ENABLE_JXL_DECODER)
-// Flag to enable JXL (JPEG XL) image format support.
-// If disabled, JXL images will not be decoded even if the decoder is built.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kJXLImageFormat);
-#endif
 
 // Kill-switch for the fetch keepalive request infra migration.
 // If enabled, all keepalive requests will be proxied via the browser process.
@@ -836,9 +826,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE_PARAM(
     bool,
     kRestrictLinkHeaderOnSubresourceResourceLoad);
-
-// Enables the Rust-based BMP image decoder.
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kRustyBmpFeature);
 
 // When enabled, it adds Payto URI Scheme to the safe list for
 // registerProtocolHandler. This feature is disabled by default

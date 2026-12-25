@@ -170,9 +170,11 @@ class QUICHE_EXPORT Capsule {
   }
 
  private:
-  std::variant<DatagramCapsule, LegacyDatagramCapsule,
+  std::variant<DatagramCapsule,
+               LegacyDatagramCapsule,
                LegacyDatagramWithoutContextCapsule,
-               CloseWebTransportSessionCapsule, DrainWebTransportSessionCapsule,
+               CloseWebTransportSessionCapsule,
+               DrainWebTransportSessionCapsule,
                UnknownCapsule>
       capsule_;
 };

@@ -113,10 +113,8 @@ WebGPUPowerPreference ParseWebGPUPowerPreference(
 
 gl::GLContextAttribs GenerateGLContextAttribsForDecoder(
     ContextType context_type,
-    gl::GpuPreference gpu_preference,
     const ContextGroup* context_group) {
   gl::GLContextAttribs attribs;
-  attribs.gpu_preference = gpu_preference;
   attribs.webgl_compatibility_context = IsWebGLContextType(context_type);
   attribs.hardened_context = !attribs.webgl_compatibility_context;
 
@@ -132,12 +130,10 @@ gl::GLContextAttribs GenerateGLContextAttribsForDecoder(
   // Request a specific context version instead of always 3.0
   if (IsWebGL2OrES3ContextType(context_type)) {
     attribs.client_major_es_version = 3;
-    attribs.client_minor_es_version = 0;
     attribs.allow_es_version_fallback = false;
   } else {
     DCHECK(IsWebGL1OrES2ContextType(context_type));
     attribs.client_major_es_version = 2;
-    attribs.client_minor_es_version = 0;
     attribs.allow_es_version_fallback = false;
   }
 
@@ -160,7 +156,6 @@ gl::GLContextAttribs GenerateGLContextAttribsForCompositor() {
   attribs.allow_client_arrays = true;
 
   attribs.client_major_es_version = 3;
-  attribs.client_minor_es_version = 0;
 
   return attribs;
 }

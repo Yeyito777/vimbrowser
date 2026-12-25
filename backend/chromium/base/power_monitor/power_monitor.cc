@@ -118,29 +118,6 @@ PowerStateObserver::BatteryPowerStatus PowerMonitor::GetBatteryPowerStatus()
   return battery_power_status_;
 }
 
-TimeTicks PowerMonitor::GetLastSystemResumeTime() const {
-  AutoLock auto_lock(is_system_suspended_lock_);
-  return last_system_resume_time_;
-}
-
-void PowerMonitor::ShutdownForTesting() {
-  source_ = nullptr;
-
-  {
-    AutoLock auto_lock(is_system_suspended_lock_);
-    is_system_suspended_ = false;
-    last_system_resume_time_ = TimeTicks();
-  }
-  {
-    AutoLock auto_lock(battery_power_status_lock_);
-    battery_power_status_ = PowerStateObserver::BatteryPowerStatus::kUnknown;
-  }
-  {
-    AutoLock auto_lock(power_thermal_state_lock_);
-    power_thermal_state_ = PowerThermalObserver::DeviceThermalState::kUnknown;
-  }
-}
-
 // static
 PowerThermalObserver::DeviceThermalState PowerMonitor::GetCurrentThermalState()
     const {

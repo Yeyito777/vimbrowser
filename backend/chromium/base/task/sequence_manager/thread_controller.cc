@@ -275,13 +275,6 @@ void ThreadController::RunLevelTracker::RecordScheduleWork() {
 }
 
 // static
-void ThreadController::RunLevelTracker::SetTraceObserverForTesting(
-    TraceObserverForTesting* trace_observer_for_testing) {
-  DCHECK_NE(!!trace_observer_for_testing_, !!trace_observer_for_testing);
-  trace_observer_for_testing_ = trace_observer_for_testing;
-}
-
-// static
 ThreadController::RunLevelTracker::TraceObserverForTesting*
     ThreadController::RunLevelTracker::trace_observer_for_testing_ = nullptr;
 

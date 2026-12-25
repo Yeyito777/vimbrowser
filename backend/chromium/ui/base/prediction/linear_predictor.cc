@@ -26,10 +26,6 @@ void LinearPredictor::Reset() {
   events_queue_.clear();
 }
 
-size_t LinearPredictor::NumberOfEventsNeeded() {
-  return static_cast<size_t>(equation_order_);
-}
-
 void LinearPredictor::Update(const InputData& new_input) {
   // The last input received is at least kMaxDeltaTime away, we consider it
   // is a new trajectory

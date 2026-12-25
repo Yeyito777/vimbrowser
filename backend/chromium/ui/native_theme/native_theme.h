@@ -259,7 +259,6 @@ class COMPONENT_EXPORT(NATIVE_THEME) NativeTheme {
     std::optional<SkColor> thumb_color;
     std::optional<SkColor> track_color;
     bool is_thumb_minimal_mode = false;
-    bool is_web_test = false;
   };
 
 #if BUILDFLAG(IS_APPLE)
@@ -523,9 +522,6 @@ class COMPONENT_EXPORT(NATIVE_THEME) NativeTheme {
   }
 
   base::TimeDelta caret_blink_interval() const { return caret_blink_interval_; }
-  void set_caret_blink_interval(base::TimeDelta caret_blink_interval) {
-    caret_blink_interval_ = caret_blink_interval;
-  }
 
   // Whether light mode is forced via command-line flag.
   static bool IsForcedLightMode();

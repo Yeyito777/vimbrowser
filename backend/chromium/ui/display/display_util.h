@@ -22,16 +22,9 @@ class DISPLAY_EXPORT DisplayUtil {
 
   static void GetDefaultScreenInfo(display::ScreenInfo* screen_info);
 
-  // Compute the orientation type of the display assuming it is a mobile device.
-  static display::mojom::ScreenOrientation GetOrientationTypeForMobile(
-      const display::Display& display);
-
   // Compute the orientation type of the display assuming it is a desktop.
   static display::mojom::ScreenOrientation GetOrientationTypeForDesktop(
       const display::Display& display);
-
-  // Report audio formats supported (based on display EDID).
-  static uint32_t GetAudioFormats();
 };
 
 }  // namespace display

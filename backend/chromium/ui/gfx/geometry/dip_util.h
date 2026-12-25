@@ -73,13 +73,6 @@ gfx::RectF ConvertRectToPixels(const gfx::RectF& rect_in_dips,
                                float device_scale_factor);
 
 COMPONENT_EXPORT(GEOMETRY)
-gfx::InsetsF ConvertInsetsToDips(const gfx::Insets& insets_in_pixels,
-                                 float device_scale_factor);
-COMPONENT_EXPORT(GEOMETRY)
-gfx::InsetsF ConvertInsetsToDips(const gfx::InsetsF& insets_in_pixels,
-                                 float device_scale_factor);
-
-COMPONENT_EXPORT(GEOMETRY)
 gfx::InsetsF ConvertInsetsToPixels(const gfx::Insets& insets_in_dips,
                                    float device_scale_factor);
 COMPONENT_EXPORT(GEOMETRY)

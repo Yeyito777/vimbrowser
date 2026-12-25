@@ -11,7 +11,6 @@
 #include "base/check.h"
 #include "base/strings/sys_string_conversions.h"
 #include "base/strings/utf_string_conversions.h"
-#include "content/public/common/common_param_traits.h"
 
 namespace mojo {
 

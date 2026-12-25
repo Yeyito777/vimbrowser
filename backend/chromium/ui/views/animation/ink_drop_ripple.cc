@@ -75,10 +75,6 @@ void InkDropRipple::SnapToHidden() {
   SnapToState(InkDropState::HIDDEN);
 }
 
-test::InkDropRippleTestApi* InkDropRipple::GetTestApi() {
-  return nullptr;
-}
-
 ui::LayerAnimationObserver* InkDropRipple::GetLayerAnimationObserver() {
   return animation_observer_.get();
 }

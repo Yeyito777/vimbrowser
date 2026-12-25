@@ -59,14 +59,6 @@ XkbModifierConverter XkbModifierConverter::CreateFromKeymap(
   return XkbModifierConverter(names);
 }
 
-xkb_mod_mask_t XkbModifierConverter::MaskFromNames(
-    const std::vector<std::string_view>& names) const {
-  xkb_mod_mask_t xkb_modifier_mask = 0;
-  for (const auto& name : names)
-    xkb_modifier_mask |= MaskFromName(name);
-  return xkb_modifier_mask;
-}
-
 xkb_mod_mask_t XkbModifierConverter::MaskFromUiFlags(int flags) const {
   xkb_mod_mask_t xkb_modifier_mask = 0;
   for (const auto& mapping : kFlags) {
@@ -75,15 +67,6 @@ xkb_mod_mask_t XkbModifierConverter::MaskFromUiFlags(int flags) const {
     xkb_modifier_mask |= MaskFromName(mapping.xkb_name);
   }
   return xkb_modifier_mask;
-}
-
-int XkbModifierConverter::UiFlagsFromMask(xkb_mod_mask_t mask) const {
-  int ui_flags = 0;
-  for (const auto& mapping : kFlags) {
-    if (mask & MaskFromName(mapping.xkb_name))
-      ui_flags |= mapping.ui_flag;
-  }
-  return ui_flags;
 }
 
 xkb_mod_mask_t XkbModifierConverter::MaskFromName(std::string_view name) const {

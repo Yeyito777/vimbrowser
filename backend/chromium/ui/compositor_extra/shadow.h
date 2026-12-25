@@ -42,7 +42,6 @@ class Shadow : public ui::ImplicitAnimationObserver, public ui::LayerOwner {
   ui::Layer* fading_layer() { return fading_layer_owner_.layer(); }
 
   const gfx::Rect& content_bounds() const { return content_bounds_; }
-  int desired_elevation() const { return desired_elevation_; }
   const ElevationToColorsMap& color_map() const { return color_map_; }
 
   // Moves and resizes the shadow layer to frame |content_bounds|.
@@ -56,17 +55,6 @@ class Shadow : public ui::ImplicitAnimationObserver, public ui::LayerOwner {
   // Sets the radius for the rounded corners to take into account when
   // adjusting the shadow layer to frame |content_bounds|. 0 or greater.
   void SetRoundedCornerRadius(int rounded_corner_radius);
-
-  // Set shadow style.
-  void SetShadowStyle(gfx::ShadowStyle style);
-
-  // Set customized key and ambient shadows color map for certain elevations.
-  void SetElevationToColorsMap(const ElevationToColorsMap& color_map);
-
-  const gfx::ShadowDetails* details_for_testing() const { return details_; }
-  int rounded_corner_radius_for_testing() const {
-    return rounded_corner_radius_;
-  }
 
   // ui::ImplicitAnimationObserver overrides:
   void OnImplicitAnimationsCompleted() override;

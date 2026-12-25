@@ -238,11 +238,6 @@ std::optional<qos_class_t> ThreadTypeToQoSClass(ThreadType thread_type) {
 }  // anonymous namespace
 
 // static
-TimeDelta PlatformThreadApple::GetCurrentThreadRealtimePeriodForTest() {
-  return GetCurrentThreadRealtimePeriod();
-}
-
-// static
 bool PlatformThreadBase::CanChangeThreadType(ThreadType from, ThreadType to) {
   return true;
 }
@@ -285,28 +280,6 @@ void RemoveThreadTypeOverride(
 }
 
 }  // namespace internal
-
-// static
-ThreadType PlatformThreadBase::GetCurrentEffectiveThreadTypeForTest() {
-  if ([NSThread.currentThread threadPriority] == 1.0) {
-    // Set to 1 for a non-fixed thread.)
-    return ThreadType::kRealtimeAudio;
-  }
-
-  qos_class_t qos_class = qos_class_self();
-  switch (qos_class) {
-    case QOS_CLASS_BACKGROUND:
-      return ThreadType::kBackground;
-    case QOS_CLASS_UTILITY:
-      return ThreadType::kUtility;
-    case QOS_CLASS_USER_INITIATED:
-      return ThreadType::kDefault;
-    case QOS_CLASS_USER_INTERACTIVE:
-      return ThreadType::kPresentation;
-    default:
-      return ThreadType::kDefault;
-  }
-}
 
 size_t GetDefaultThreadStackSize(const pthread_attr_t& attributes) {
 #if BUILDFLAG(IS_IOS)

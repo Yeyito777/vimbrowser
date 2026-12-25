@@ -155,7 +155,6 @@ StartupProfilePathInfo GetStartupProfilePath(
     const base::CommandLine& command_line,
     bool ignore_profile_picker);
 
-
 Profile* GetLastProfileMac();
 bool HasWaylandDisplay(base::Environment* env);
 
@@ -525,7 +524,6 @@ class BooleanWithOptionalStack {
 
 // Asserts that blocking calls are allowed in the current scope.
 NOT_TAIL_CALLED BASE_EXPORT void AssertBlockingAllowed();
-NOT_TAIL_CALLED BASE_EXPORT void AssertBlockingDisallowedForTesting();
 
 // Disallows blocking on the current thread.
 NOT_TAIL_CALLED BASE_EXPORT void DisallowBlocking();
@@ -933,9 +931,6 @@ namespace internal {
 // Asserts that waiting on a //base sync primitive is allowed in the current
 // scope.
 NOT_TAIL_CALLED BASE_EXPORT void AssertBaseSyncPrimitivesAllowed();
-
-// Resets all thread restrictions on the current thread.
-BASE_EXPORT void ResetThreadRestrictionsForTesting();
 
 // Check whether the current thread is allowed to use singletons (Singleton /
 // LazyInstance).  DCHECKs if not.

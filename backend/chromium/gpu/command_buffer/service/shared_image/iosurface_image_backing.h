@@ -19,7 +19,6 @@
 #include "gpu/command_buffer/service/texture_manager.h"
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/gpu_gles2_export.h"
-#include "ui/gfx/gpu_fence.h"
 #include "ui/gl/buildflags.h"
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_fence.h"
@@ -195,7 +194,7 @@ class GPU_GLES2_EXPORT IOSurfaceImageBacking
       scoped_refptr<SharedContextState> context_state) override;
   void SetPurgeable(bool purgeable) override;
   bool IsPurgeable() const override;
-  void Update(std::unique_ptr<gfx::GpuFence> in_fence) override;
+  void Update() override;
   gfx::GpuMemoryBufferHandle GetGpuMemoryBufferHandle() override;
 
   // IOSurfaceBackingEGLState::Client:

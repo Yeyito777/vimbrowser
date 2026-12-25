@@ -118,10 +118,6 @@ struct StaticMemorySingletonTraits {
   static const bool kAllowedToAccessOnNonjoinableThread = true;
 #endif
 
-  static void ResurrectForTesting() {
-    dead_.store(false, std::memory_order_relaxed);
-  }
-
  private:
   alignas(Type) static char buffer_[sizeof(Type)];
   // Signal the object was already deleted, so it is not revived.

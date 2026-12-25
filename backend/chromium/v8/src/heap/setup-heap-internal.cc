@@ -1222,10 +1222,6 @@ bool Heap::CreateReadOnlyObjects() {
       ScopeInfo::CreateForNativeContext(isolate());
   set_native_scope_info(*native_scope_info);
 
-  DirectHandle<ScopeInfo> shadow_realm_scope_info =
-      ScopeInfo::CreateForShadowRealmNativeContext(isolate());
-  set_shadow_realm_scope_info(*shadow_realm_scope_info);
-
   // Allocate FeedbackCell for builtins.
   DirectHandle<FeedbackCell> many_closures_cell =
       factory->NewManyClosuresCell(AllocationType::kReadOnly);
@@ -1613,13 +1609,6 @@ void Heap::CreateInitialMutableObjects() {
     DirectHandle<SharedFunctionInfo> info =
         CreateSharedFunctionInfo(isolate_, Builtin::kProxyRevoke, 0);
     set_proxy_revoke_shared_fun(*info);
-  }
-
-  // ShadowRealm:
-  {
-    DirectHandle<SharedFunctionInfo> info = CreateSharedFunctionInfo(
-        isolate_, Builtin::kShadowRealmImportValueFulfilled, 1);
-    set_shadow_realm_import_value_fulfilled_shared_fun(*info);
   }
 
   // SourceTextModule:

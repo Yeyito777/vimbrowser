@@ -175,30 +175,9 @@ class VIEWS_EXPORT MenuItemView : public View, public LayoutDelegate {
       std::optional<ui::ColorId> foreground_color = std::nullopt,
       std::optional<ui::ColorId> selected_color_id = std::nullopt);
 
-  void SetMenuItemBackground(
-      std::optional<MenuItemBackground> menu_item_background) {
-    menu_item_background_ = menu_item_background;
-  }
-
-  std::optional<MenuItemBackground> GetMenuItemBackground() {
-    return menu_item_background_;
-  }
-
   void SetSelectedColorId(std::optional<ui::ColorId> selected_color_id) {
     selected_color_id_ = selected_color_id;
   }
-
-  std::optional<ui::ColorId> GetSelectedColorId() { return selected_color_id_; }
-
-  void SetHighlightWhenSelectedWithChildViews(
-      bool highlight_when_selected_with_child_views) {
-    highlight_when_selected_with_child_views_ =
-        highlight_when_selected_with_child_views;
-  }
-
-  // Remove the specified item from the menu. |item| will be deleted when
-  // ChildrenChanged() is invoked.
-  void RemoveMenuItem(View* item);
 
   // Removes all items from the menu.  The removed MenuItemViews are deleted
   // when ChildrenChanged() is invoked.
@@ -215,21 +194,6 @@ class VIEWS_EXPORT MenuItemView : public View, public LayoutDelegate {
   MenuItemView* AppendMenuItem(int item_id,
                                const std::u16string& label = std::u16string(),
                                const ui::ImageModel& icon = ui::ImageModel());
-
-  MenuItemView* AppendTitle(const std::u16string& label);
-  MenuItemView* AddTitleAt(const std::u16string& label, size_t index);
-
-  // Append a submenu to this menu.
-  // The returned pointer is owned by this menu.
-  MenuItemView* AppendSubMenu(int item_id,
-                              const std::u16string& label,
-                              const ui::ImageModel& icon = ui::ImageModel());
-
-  // Adds a separator to this menu
-  void AppendSeparator();
-
-  // Adds a separator to this menu at the specified position.
-  void AddSeparatorAt(size_t index);
 
   // All the AppendXXX methods funnel into this.
   MenuItemView* AppendMenuItemImpl(int item_id,
@@ -287,22 +251,9 @@ class VIEWS_EXPORT MenuItemView : public View, public LayoutDelegate {
   // Returns true if the item is selected.
   bool IsSelected() const { return selected_; }
 
-  // Adds a callback subscription associated with the above selected property.
-  // The callback will be invoked whenever the selected property changes.
-  [[nodiscard]] base::CallbackListSubscription AddSelectedChangedCallback(
-      PropertyChangedCallback callback);
-
   // Sets whether the submenu area of an ACTIONABLE_SUBMENU is selected.
   void SetSelectionOfActionableSubmenu(
       bool submenu_area_of_actionable_submenu_selected);
-
-  // Whether the submenu area of an ACTIONABLE_SUBMENU is selected.
-  bool IsSubmenuAreaOfActionableSubmenuSelected() const {
-    return submenu_area_of_actionable_submenu_selected_;
-  }
-
-  // Sets the |tooltip| for a menu item view with |item_id| identifier.
-  void SetTooltip(const std::u16string& tooltip, int item_id);
 
   // Sets the icon of this menu item.
   void SetIcon(const ui::ImageModel& icon);
@@ -316,9 +267,6 @@ class VIEWS_EXPORT MenuItemView : public View, public LayoutDelegate {
 
   // Returns the preferred size of the icon view if any, or gfx::Size() if none.
   gfx::Size GetIconPreferredSize() const;
-
-  // Sets the command id of this menu item.
-  void SetCommand(int command);
 
   // Returns the command id of this item.
   int GetCommand() const { return command_; }
@@ -399,10 +347,6 @@ class VIEWS_EXPORT MenuItemView : public View, public LayoutDelegate {
     invalidate_dimensions();
   }
 
-  void set_children_use_full_width(bool children_use_full_width) {
-    children_use_full_width_ = children_use_full_width;
-  }
-
   // Controls whether this menu has a forced visual selection state. This is
   // used when animating item acceptance on Mac. Note that once this is set
   // there's no way to unset it for this MenuItemView!
@@ -432,18 +376,8 @@ class VIEWS_EXPORT MenuItemView : public View, public LayoutDelegate {
 
   virtual void UpdateAccessibleCheckedState();
 
-  void SetTriggerActionWithNonIconChildViews(
-      bool trigger_action_with_non_icon_child_views) {
-    trigger_action_with_non_icon_child_views_ =
-        trigger_action_with_non_icon_child_views;
-  }
-
   bool GetTriggerActionWithNonIconChildViews() const {
     return trigger_action_with_non_icon_child_views_;
-  }
-
-  bool last_paint_as_selected_for_testing() const {
-    return last_paint_as_selected_;
   }
 
  protected:
@@ -458,10 +392,6 @@ class VIEWS_EXPORT MenuItemView : public View, public LayoutDelegate {
 
   // Returns the preferred size (and padding) of any children.
   virtual gfx::Size GetChildPreferredSize() const;
-
-  // Returns the various margins.
-  int GetTopMargin() const;
-  int GetBottomMargin() const;
 
  private:
   friend class MenuController;
@@ -524,9 +454,6 @@ class VIEWS_EXPORT MenuItemView : public View, public LayoutDelegate {
 
   // Returns true if the minor text should be rendered as a URL.
   bool GetMinorTextIsUrl() const;
-
-  // Returns the icon that should be displayed to the left of the minor text.
-  ui::ImageModel GetMinorIcon() const;
 
   // Returns the text color for the current state.  |minor| specifies if the
   // minor text or the normal text is desired.

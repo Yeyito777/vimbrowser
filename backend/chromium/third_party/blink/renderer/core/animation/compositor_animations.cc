@@ -46,8 +46,6 @@
 #include "third_party/blink/renderer/core/animation/element_animations.h"
 #include "third_party/blink/renderer/core/animation/keyframe_effect_model.h"
 #include "third_party/blink/renderer/core/css/background_color_paint_image_generator.h"
-#include "third_party/blink/renderer/core/css/box_shadow_paint_image_generator.h"
-#include "third_party/blink/renderer/core/css/clip_path_paint_image_generator.h"
 #include "third_party/blink/renderer/core/css/properties/computed_style_utils.h"
 #include "third_party/blink/renderer/core/css/properties/longhands.h"
 #include "third_party/blink/renderer/core/dom/dom_node_ids.h"
@@ -335,18 +333,8 @@ CompositorAnimations::CheckCanStartEffectOnCompositor(
           break;
 
         case CSSPropertyID::kClipPath:
-          if (npw_reasons ==
-              Animation::NativePaintWorkletProperties::kClipPathPaintWorklet) {
-            DCHECK(RuntimeEnabledFeatures::CompositeClipPathAnimationEnabled());
-            generator = target_element.GetDocument()
-                            .GetFrame()
-                            ->GetClipPathPaintImageGenerator();
-          }
-          if (!generator ||
-              !generator->GetAnimationIfCompositable(&target_element)) {
-            DefaultToUnsupportedProperty(unsupported_properties_for_tracing,
-                                         property, &reasons);
-          }
+          DefaultToUnsupportedProperty(unsupported_properties_for_tracing,
+                                       property, &reasons);
           break;
 
         default:

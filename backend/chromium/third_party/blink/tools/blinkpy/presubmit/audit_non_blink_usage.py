@@ -503,7 +503,6 @@ _CONFIG = [
             'gfx::ColorSpace',
             'gfx::CubicBezier',
             'gfx::HDRMetadata',
-            'gfx::HdrMetadataAgtm',
             'gfx::HdrMetadataExtendedRange',
             'gfx::ICCProfile',
 
@@ -1559,17 +1558,6 @@ _CONFIG = [
             'cc::ContentLayerClient',
             'cc::DisplayItemList',
             'cc::DrawRecordOp',
-        ],
-    },
-    {
-        'paths': [
-            'third_party/blink/renderer/core/html/html_credential_element.cc',
-            'third_party/blink/renderer/core/html/html_credential_element.h',
-            'third_party/blink/renderer/core/html/html_login_element.cc',
-            'third_party/blink/renderer/core/html/html_login_element.h',
-        ],
-        'allowed': [
-            'base::Value',
         ],
     },
     {

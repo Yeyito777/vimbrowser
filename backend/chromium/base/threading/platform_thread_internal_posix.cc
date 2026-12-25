@@ -15,39 +15,6 @@
 
 namespace base::internal {
 
-ThreadType NiceValueToThreadTypeForTest(int nice_value) {
-  // Try to find a priority that best describes |nice_value|. If there isn't
-  // an exact match, this method returns the closest priority whose nice value
-  // is higher (lower priority) than |nice_value|.
-  for (const auto& pair : kThreadTypeToNiceValueMapForTest) {
-    if (pair.nice_value >= nice_value) {
-      return pair.priority;
-    }
-  }
-
-  // Reaching here means |nice_value| is more than any of the defined
-  // priorities. The lowest priority is suitable in this case.
-  return ThreadType::kBackground;
-}
-
-int GetCurrentThreadNiceValue() {
-  return GetThreadNiceValue(PlatformThreadId{0});
-}
-
-int GetThreadNiceValue(PlatformThreadId id) {
-  // Need to clear errno before calling getpriority():
-  // http://man7.org/linux/man-pages/man2/getpriority.2.html
-  errno = 0;
-  int nice_value = getpriority(PRIO_PROCESS, static_cast<id_t>(id.raw()));
-  if (errno != 0) {
-    DVPLOG(1) << "Failed to get nice value of thread ("
-              << PlatformThread::CurrentId() << ")";
-    return 0;
-  }
-
-  return nice_value;
-}
-
 bool SetThreadNiceFromType(PlatformThreadId thread_id, ThreadType thread_type) {
   // setpriority(2) should change the whole thread group's (i.e. process)
   // priority. However, as stated in the bugs section of

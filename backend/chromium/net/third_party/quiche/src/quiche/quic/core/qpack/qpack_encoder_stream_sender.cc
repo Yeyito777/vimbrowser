@@ -22,9 +22,7 @@ constexpr uint64_t kMaxBytesBufferedByStream = 64 * 1024;
 
 }  // anonymous namespace
 
-QpackEncoderStreamSender::QpackEncoderStreamSender(
-    HuffmanEncoding huffman_encoding)
-    : delegate_(nullptr), instruction_encoder_(huffman_encoding) {}
+QpackEncoderStreamSender::QpackEncoderStreamSender() : delegate_(nullptr) {}
 
 void QpackEncoderStreamSender::SendInsertWithNameReference(
     bool is_static, uint64_t name_index, absl::string_view value) {

@@ -254,10 +254,6 @@ void SetUseOSWindowFrame(x11::Window window, bool use_os_window_frame) {
   x11::Connection::Get()->SetArrayProperty(window, hint_atom, hint_atom, hints);
 }
 
-bool IsShapeExtensionAvailable() {
-  return x11::Connection::Get()->shape().present();
-}
-
 x11::Window GetX11RootWindow() {
   return x11::Connection::Get()->default_screen().root;
 }
@@ -471,11 +467,6 @@ WindowManagerName GuessWindowManager() {
   return WM_OTHER;
 }
 
-std::string GuessWindowManagerName() {
-  std::string name = x11::Connection::Get()->GetWmName();
-  return name.empty() ? "Unknown" : name;
-}
-
 UMALinuxWindowManager GetWindowManagerUMA() {
   switch (GuessWindowManager()) {
     case WM_OTHER:
@@ -526,36 +517,6 @@ UMALinuxWindowManager GetWindowManagerUMA() {
       return UMALinuxWindowManager::kXmonad;
   }
   NOTREACHED();
-}
-
-bool IsX11WindowFullScreen(x11::Window window) {
-  // If _NET_WM_STATE_FULLSCREEN is in _NET_SUPPORTED, use the presence or
-  // absence of _NET_WM_STATE_FULLSCREEN in _NET_WM_STATE to determine
-  // whether we're fullscreen.
-  x11::Atom fullscreen_atom = x11::GetAtom("_NET_WM_STATE_FULLSCREEN");
-  if (x11::Connection::Get()->WmSupportsHint(fullscreen_atom)) {
-    std::vector<x11::Atom> atom_properties;
-    if (x11::Connection::Get()->GetArrayProperty(
-            window, x11::GetAtom("_NET_WM_STATE"), &atom_properties)) {
-      return std::ranges::contains(atom_properties, fullscreen_atom);
-    }
-  }
-
-  auto* connection = x11::Connection::Get();
-  gfx::Rect window_rect;
-  if (auto geometry = connection->GetGeometry(window).Sync()) {
-    window_rect =
-        gfx::Rect(geometry->x, geometry->y, geometry->width, geometry->height);
-  } else {
-    return false;
-  }
-
-  // TODO(thomasanderson): We should use
-  // display::Screen::GetDisplayNearestWindow() instead of using the
-  // connection screen size, which encompasses all displays.
-  int width = connection->default_screen().width_in_pixels;
-  int height = connection->default_screen().height_in_pixels;
-  return window_rect.size() == gfx::Size(width, height);
 }
 
 bool SuspendX11ScreenSaver(bool suspend) {

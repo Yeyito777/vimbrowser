@@ -147,8 +147,7 @@ HTMLDialogElement::HTMLDialogElement(Document& document)
 void HTMLDialogElement::close(const String& return_value,
                               Element* invoker,
                               bool open_attribute_being_removed) {
-  DCHECK(!open_attribute_being_removed ||
-         RuntimeEnabledFeatures::DialogCloseWhenOpenRemovedEnabled());
+  DCHECK(!open_attribute_being_removed);
   // https://html.spec.whatwg.org/C/#close-the-dialog
   if (is_closing_) {
     return;
@@ -446,11 +445,7 @@ void HTMLDialogElement::show(ExceptionState& exception_state) {
       hide_until, GetDocument(), HidePopoverFocusBehavior::kNone,
       HidePopoverTransitionBehavior::kFireEventsAndWaitForTransitions);
 
-  if (RuntimeEnabledFeatures::DialogNewFocusBehaviorEnabled()) {
-    SetFocusForDialog();
-  } else {
-    SetFocusForDialogLegacy(this);
-  }
+  SetFocusForDialogLegacy(this);
 }
 
 bool HTMLDialogElement::IsKeyboardFocusableSlow(
@@ -574,11 +569,7 @@ void HTMLDialogElement::showModal(ExceptionState& exception_state,
       hide_until, document, HidePopoverFocusBehavior::kNone,
       HidePopoverTransitionBehavior::kFireEventsAndWaitForTransitions);
 
-  if (RuntimeEnabledFeatures::DialogNewFocusBehaviorEnabled()) {
-    SetFocusForDialog();
-  } else {
-    SetFocusForDialogLegacy(this);
-  }
+  SetFocusForDialogLegacy(this);
 }
 
 Node::InsertionNotificationRequest HTMLDialogElement::InsertedInto(
@@ -743,22 +734,11 @@ void HTMLDialogElement::ParseAttribute(
     if (params.new_value.IsNull()) {
       // The open attribute has been removed explicitly, without calling
       // close().
-      if (RuntimeEnabledFeatures::DialogCloseWhenOpenRemovedEnabled()) {
-        AddConsoleMessage(
-            mojom::blink::ConsoleMessageSource::kOther,
-            mojom::blink::ConsoleMessageLevel::kWarning,
-            "The open attribute was removed from a dialog element while it was "
-            "open. This is not recommended - some closing behaviors will not "
-            "occur. Please close dialogs using dialog.close().");
-        close(/*return_value=*/String(), /*invoker=*/nullptr,
-              /*open_attribute_being_removed=*/true);
-      } else {
-        DCHECK(GetDocument().AllOpenDialogs().Contains(this));
-        GetDocument().AllOpenDialogs().erase(this);
-        if (close_watcher_) {
-          close_watcher_->destroy();
-          close_watcher_ = nullptr;
-        }
+      DCHECK(GetDocument().AllOpenDialogs().Contains(this));
+      GetDocument().AllOpenDialogs().erase(this);
+      if (close_watcher_) {
+        close_watcher_->destroy();
+        close_watcher_ = nullptr;
       }
     } else if (params.old_value.IsNull() && isConnected()) {
       // The `open` attribute is being added, and the element is already

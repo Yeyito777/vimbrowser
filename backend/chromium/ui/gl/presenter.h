@@ -25,11 +25,8 @@
 #include "ui/gfx/mac/mtl_shared_event_fence.h"
 #endif
 
-
 namespace gfx {
 class ColorSpace;
-class GpuFence;
-struct OverlayPlaneData;
 }  // namespace gfx
 
 namespace ui {
@@ -37,16 +34,6 @@ struct CARendererLayerParams;
 }  // namespace ui
 
 namespace gl {
-struct DCLayerOverlayParams;
-
-// OverlayImage is a platform specific type for overlay plane image data.
-#if BUILDFLAG(IS_OZONE)
-using OverlayImage = scoped_refptr<gfx::NativePixmap>;
-#elif BUILDFLAG(IS_APPLE)
-using OverlayImage = gfx::ScopedIOSurface;
-#else
-struct OverlayImage {};
-#endif
 
 // Provides an abstraction around system api for presentation of the overlay
 // planes and control presentations parameters (e.g frame rate). Temporarily is
@@ -67,8 +54,6 @@ class GL_EXPORT Presenter : public base::RefCounted<Presenter> {
 
   Presenter();
 
-  virtual bool SupportsPlaneGpuFences() const;
-
   virtual void SetVSyncDisplayID(int64_t display_id) {}
 
   // Resizes the presenter, returning success.
@@ -77,22 +62,11 @@ class GL_EXPORT Presenter : public base::RefCounted<Presenter> {
                       const gfx::ColorSpace& color_space,
                       bool has_alpha);
 
-  // Schedule an overlay plane to be shown on the next Present() call. Should be
-  // called for each overlay plane that is present in a frame before
-  // the corresponding Present() call. Note, that this method doesn't put
-  // anything on screen by itself, it's just adds the overlay to the current
-  // frame, presentation of all planes is handled atomically by Present().
-  // |image| to be presented by the overlay. |gpu_fence| is a fence for display
-  // controller to wait before present. |overlay_plane_data| specifies overlay
-  // data such as opacity, z_order, size, etc.
-  virtual bool ScheduleOverlayPlane(
-      OverlayImage image,
-      std::unique_ptr<gfx::GpuFence> gpu_fence,
-      const gfx::OverlayPlaneData& overlay_plane_data);
-
 #if BUILDFLAG(IS_APPLE)
-  // Schedule a CALayer to be shown at next Present(). Semantics is similar to
-  // ScheduleOverlayPlane() above. All arguments correspond to their CALayer
+  // Schedule a CALayer to be shown on the next Present() call. Should be called
+  // for each layer that is present in a frame before the corresponding
+  // Present() call. This doesn't put anything on screen by itself, it just adds
+  // the layer to the current frame. All arguments correspond to their CALayer
   // properties.
   virtual bool ScheduleCALayer(
       const ui::CARendererLayerParams& params,
@@ -111,14 +85,6 @@ class GL_EXPORT Presenter : public base::RefCounted<Presenter> {
 #if BUILDFLAG(IS_APPLE)
   virtual void SetMaxPendingSwaps(int max_pending_swaps) {}
 #endif
-
-  // Android specific. Request to not clean-up surface control tree, relying on
-  // Android to do so after app switching animation is done.
-  virtual void PreserveChildSurfaceControls() {}
-
-
-  // Tells the presenter to rely on implicit sync when presenting buffers.
-  virtual void SetRelyOnImplicitSync() {}
 
  protected:
   friend class base::RefCounted<Presenter>;

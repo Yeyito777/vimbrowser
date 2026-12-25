@@ -120,7 +120,7 @@ void ExposedTrustedObject::Publish(IsolateForSandbox isolate) {
   DCHECK(!IsPublished(isolate));
   // Currently only non-shared objects can be unpublished. We could change that
   // in the future, which would probably require a new shared+unpublished tag.
-  DCHECK(!HeapLayout::InAnySharedSpace(*this));
+  DCHECK(!HeapLayout::InReadOnlySpace(*this));
 
   InstanceType instance_type = map()->instance_type();
   IndirectPointerTag tag =
@@ -137,7 +137,7 @@ void ExposedTrustedObject::Unpublish(IsolateForSandbox isolate) {
   DCHECK(IsPublished(isolate));
   // Currently only non-shared objects can be unpublished. We could change that
   // in the future, which would probably require a new shared+unpublished tag.
-  DCHECK(!HeapLayout::InAnySharedSpace(*this));
+  DCHECK(!HeapLayout::InReadOnlySpace(*this));
 
   InstanceType instance_type = map()->instance_type();
   IndirectPointerTag tag =

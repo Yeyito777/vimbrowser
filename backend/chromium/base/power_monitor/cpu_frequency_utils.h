@@ -49,21 +49,8 @@ struct BASE_EXPORT CpuThroughputEstimationResult {
   base::TimeDelta thread_time;
 };
 
-// Returns the estimated CPU frequency of the current core by executing a tight
-// loop of predictable assembly instructions. The estimated frequency should be
-// proportional to and about the same magnitude as the real CPU frequency,
-// although it is possible for the code to be migrated/descheduled during the
-// execution of this function. The measurement should be long enough to avoid
-// Turbo Boost effect (~3ms) and be low enough to stay within the operating
-// system scheduler quantum (~100ms).
-// The return value is the estimated CPU frequency, in Hz.
-BASE_EXPORT double EstimateCpuFrequency();
 BASE_EXPORT std::optional<CpuThroughputEstimationResult>
 EstimateCpuThroughput();
-
-// Populates and returns a `CpuFrequencyInfo` struct with information from the
-// current CPU core.
-BASE_EXPORT CpuFrequencyInfo GetCpuFrequencyInfo();
 
 }  // namespace base
 

@@ -2022,7 +2022,7 @@ static void GenerateCall(MacroAssembler* masm, Register argc, Register target,
   StackArgumentsAccessor args(argc);
 
   Label non_callable, non_smi, non_callable_jsfunction, non_jsboundfunction,
-      non_proxy, non_wrapped_function, class_constructor;
+      non_proxy, class_constructor;
   __ JumpIfSmi(target, &non_callable);
   __ bind(&non_smi);
   __ LoadMap(map, target);
@@ -2049,16 +2049,9 @@ static void GenerateCall(MacroAssembler* masm, Register argc, Register target,
   __ j(not_equal, &non_proxy);
   __ TailCallBuiltin(Builtin::kCallProxy);
 
-  // Check if target is a wrapped function and call CallWrappedFunction external
-  // builtin
-  __ bind(&non_proxy);
-  __ cmpw(instance_type, Immediate(JS_WRAPPED_FUNCTION_TYPE));
-  __ j(not_equal, &non_wrapped_function);
-  __ TailCallBuiltin(Builtin::kCallWrappedFunction);
-
   // ES6 section 9.2.1 [[Call]] ( thisArgument, argumentsList)
   // Check that the function is not a "classConstructor".
-  __ bind(&non_wrapped_function);
+  __ bind(&non_proxy);
   __ cmpw(instance_type, Immediate(JS_CLASS_CONSTRUCTOR_TYPE));
   __ j(equal, &class_constructor);
 

@@ -73,7 +73,6 @@ class CORE_EXPORT MediaValuesCached final : public MediaValues {
     mojom::blink::PreferredContrast preferred_contrast =
         mojom::blink::PreferredContrast::kNoPreference;
     bool prefers_reduced_motion = false;
-    bool prefers_reduced_data = false;
     bool prefers_reduced_transparency = false;
     ForcedColors forced_colors = ForcedColors::kNone;
     int horizontal_viewport_segments = 0;
@@ -116,7 +115,6 @@ class CORE_EXPORT MediaValuesCached final : public MediaValues {
   mojom::blink::PreferredColorScheme GetPreferredColorScheme() const override;
   mojom::blink::PreferredContrast GetPreferredContrast() const override;
   bool PrefersReducedMotion() const override;
-  bool PrefersReducedData() const override;
   bool PrefersReducedTransparency() const override;
   ForcedColors GetForcedColors() const override;
   int GetHorizontalViewportSegments() const override;

@@ -121,8 +121,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            kSetOnlyIfOverridden},
           {wf::EnableFedCmErrorAttribute,
            raw_ref(features::kFedCmErrorAttribute), kDefault},
-          {wf::EnableFractionalScrollOffsets,
-           raw_ref(features::kFractionalScrollOffsets)},
           {wf::EnableSharedArrayBuffer, raw_ref(features::kSharedArrayBuffer)},
           {wf::EnableWebBluetooth, raw_ref(features::kWebBluetooth),
            kSetOnlyIfOverridden},
@@ -153,8 +151,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
           wf::EnableFeatureFromString(mapping.feature_enabler, enabled);
         });
   }
-
-  wf::EnableMediaEngagementBypassAutoplayPolicies(true);
 
   // vimbrowser: the network service always supports these.
   wf::EnableFeatureFromString("CompressionDictionaryTransport", true);

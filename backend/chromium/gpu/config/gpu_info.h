@@ -254,7 +254,6 @@ struct GPU_CONFIG_EXPORT GPUInfo {
 
   unsigned int GpuCount() const;
 
-  const GPUDevice* GetGpuByPreference(gl::GpuPreference preference) const;
 
 
 #if BUILDFLAG(ENABLE_VULKAN)
@@ -276,9 +275,6 @@ struct GPU_CONFIG_EXPORT GPUInfo {
 
   // Secondary GPUs, for example, the integrated GPU in a dual GPU machine.
   std::vector<GPUDevice> secondary_gpus;
-
-  // NPU adapters.
-  std::vector<GPUDevice> npus;
 
   // The version of the pixel/fragment shader used by the gpu.
   std::string pixel_shader_version;

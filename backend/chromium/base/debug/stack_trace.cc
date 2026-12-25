@@ -314,13 +314,6 @@ std::string StackTrace::ToStringWithPrefix(cstring_view prefix_string) const {
 }
 
 // static
-void StackTrace::SuppressStackTracesWithMessageForTesting(std::string message) {
-  delete std::exchange(
-      g_stack_trace_message,
-      (message.empty() ? nullptr : new std::string(std::move(message))));
-}
-
-// static
 bool StackTrace::ShouldSuppressOutput() {
   using Mode = OverrideStackTraceOutputForTesting::Mode;
   // Do not generate stack traces if a suppression message has been provided,

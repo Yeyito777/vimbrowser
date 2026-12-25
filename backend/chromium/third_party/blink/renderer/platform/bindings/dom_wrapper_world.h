@@ -104,12 +104,6 @@ class PLATFORM_EXPORT DOMWrapperWorld final
     kForV8ContextSnapshotNonMain,
     // A world for each worker/worklet. Not considered an isolated world.
     kWorkerOrWorklet,
-    // Shadow realms do not have a corresponding Frame nor DOMWindow so they're
-    // very different from the main world. Shadow realms are not workers nor
-    // worklets obviously, nor Chrome extensions' content scripts. So, we use
-    // a distinguishable world type. Shadow realms can be created not only in
-    // the main isolate but also in worker isolates and other isolates.
-    kShadowRealm,
   };
 
   static constexpr bool IsIsolatedWorldId(int32_t world_id) {
@@ -188,9 +182,6 @@ class PLATFORM_EXPORT DOMWrapperWorld final
   bool IsMainWorld() const { return world_type_ == WorldType::kMain; }
   bool IsWorkerOrWorkletWorld() const {
     return world_type_ == WorldType::kWorkerOrWorklet;
-  }
-  bool IsShadowRealmWorld() const {
-    return world_type_ == WorldType::kShadowRealm;
   }
   bool IsIsolatedWorld() const {
     return world_type_ == WorldType::kIsolated ||

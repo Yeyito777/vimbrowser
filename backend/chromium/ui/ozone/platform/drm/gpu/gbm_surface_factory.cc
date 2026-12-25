@@ -25,6 +25,7 @@
 #include "ui/gfx/native_pixmap.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_surface_egl.h"
+#include "ui/gl/gl_utils.h"
 #include "ui/gl/presenter.h"
 #include "ui/ozone/common/egl_util.h"
 #include "ui/ozone/common/gl_ozone_egl.h"
@@ -99,8 +100,7 @@ class GLOzoneEGLGbm : public GLOzoneEGL {
   ~GLOzoneEGLGbm() override = default;
 
   bool CanImportNativePixmap(viz::SharedImageFormat format) override {
-    if (!gl::GLSurfaceEGL::GetGLDisplayEGL()
-             ->ext->b_EGL_EXT_image_dma_buf_import) {
+    if (!gl::GetDefaultDisplayEGL()->ext->b_EGL_EXT_image_dma_buf_import) {
       return false;
     }
 
@@ -108,26 +108,25 @@ class GLOzoneEGLGbm : public GLOzoneEGL {
   }
 
   scoped_refptr<gl::GLSurface> CreateViewGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) override {
     return nullptr;
   }
 
   scoped_refptr<gl::Presenter> CreateSurfacelessViewGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) override {
     return base::MakeRefCounted<GbmSurfaceless>(
-        surface_factory_, display->GetAs<gl::GLDisplayEGL>(),
+        surface_factory_, display,
         drm_thread_proxy_->CreateDrmWindowProxy(window), window);
   }
 
   scoped_refptr<gl::GLSurface> CreateOffscreenGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       const gfx::Size& size) override {
     DCHECK_EQ(size.width(), 0);
     DCHECK_EQ(size.height(), 0);
-    return gl::InitializeGLSurface(
-        new gl::SurfacelessEGL(display->GetAs<gl::GLDisplayEGL>(), size));
+    return gl::InitializeGLSurface(new gl::SurfacelessEGL(display, size));
   }
 
  protected:
@@ -161,7 +160,7 @@ class GLOzoneEGLGbm : public GLOzoneEGL {
   }
 
   bool LoadGLES2Bindings(const gl::GLImplementationParts& impl) override {
-    return LoadDefaultEGLGLES2Bindings(impl);
+    return LoadANGLEBindings();
   }
 
  private:
@@ -224,7 +223,6 @@ GbmSurfaceFactory::GetAllowedGLImplementations() {
 GLOzone* GbmSurfaceFactory::GetGLOzone(
     const gl::GLImplementationParts& implementation) {
   switch (implementation.gl) {
-    case gl::kGLImplementationEGLGLES2:
     case gl::kGLImplementationEGLANGLE:
       return egl_implementation_.get();
     default:

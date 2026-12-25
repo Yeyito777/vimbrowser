@@ -50,8 +50,6 @@ void LargePage::ClearOutOfLiveRangeSlots(Address free_start) {
   DCHECK(!is_trusted());
   DCHECK_NULL(slot_set<TRUSTED_TO_TRUSTED>());
   DCHECK_NULL(typed_slot_set<TRUSTED_TO_TRUSTED>());
-  DCHECK_NULL(slot_set<TRUSTED_TO_SHARED_TRUSTED>());
-  DCHECK_NULL(typed_slot_set<TRUSTED_TO_SHARED_TRUSTED>());
 
   // area_end() might not be aligned to a full bucket size with large objects.
   // Align it to bucket size such that the following RemoveRange invocation just
@@ -59,10 +57,7 @@ void LargePage::ClearOutOfLiveRangeSlots(Address free_start) {
   Address aligned_area_end =
       ChunkAddress() + SlotSet::OffsetForBucket(BucketsInSlotSet());
   DCHECK_LE(area_end(), aligned_area_end);
-  RememberedSet<OLD_TO_SHARED>::RemoveRange(this, free_start, aligned_area_end,
-                                            SlotSet::FREE_EMPTY_BUCKETS);
 
-  RememberedSet<OLD_TO_SHARED>::RemoveRangeTyped(this, free_start, area_end());
 }
 
 }  // namespace internal

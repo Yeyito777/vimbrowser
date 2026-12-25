@@ -11,7 +11,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/observer_list.h"
 #include "ui/aura/client/transient_window_client.h"
-#include "ui/aura/client/transient_window_client_observer.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_tracker.h"
 #include "ui/base/class_property.h"
@@ -95,10 +94,6 @@ void TransientWindowManager::AddTransientChild(Window* child) {
   // cause infinite loops/recursion.
   CHECK(!HasTransientCycles(window_));
 
-  TransientWindowController::Get()->observers_.Notify(
-      &aura::client::TransientWindowClientObserver::OnTransientChildWindowAdded,
-      window_, child);
-
   // Restack |child| properly above its transient parent, if they share the same
   // parent.
   if (child->parent() == window_->parent())
@@ -117,11 +112,6 @@ void TransientWindowManager::RemoveTransientChild(Window* child) {
   TransientWindowManager* child_manager = GetOrCreate(child);
   DCHECK_EQ(window_, child_manager->transient_parent_);
   child_manager->transient_parent_ = nullptr;
-
-  TransientWindowController::Get()->observers_.Notify(
-      &aura::client::TransientWindowClientObserver::
-          OnTransientChildWindowRemoved,
-      window_, child);
 
   // If |child| and its former transient parent share the same parent, |child|
   // should be restacked properly so it is not among transient children of its

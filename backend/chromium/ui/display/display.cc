@@ -88,22 +88,6 @@ bool Display::HasForceDeviceScaleFactor() {
 }
 
 // static
-void Display::ResetForceDeviceScaleFactorForTesting() {
-  g_has_forced_device_scale_factor = -1;
-  g_forced_device_scale_factor = -1.0;
-}
-
-// static
-void Display::SetForceDeviceScaleFactor(double dsf) {
-  // Reset any previously set values and unset the flag.
-  g_has_forced_device_scale_factor = -1;
-  g_forced_device_scale_factor = -1.0;
-
-  base::CommandLine::ForCurrentProcess()->AppendSwitchASCII(
-      switches::kForceDeviceScaleFactor, base::StringPrintf("%.2f", dsf));
-}
-
-// static
 gfx::ColorSpace Display::GetForcedRasterColorProfile() {
   DCHECK(HasForceRasterColorProfile());
   std::string value =
@@ -124,19 +108,6 @@ bool Display::HasEnsureForcedColorProfile() {
       base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kEnsureForcedColorProfile);
   return has_ensure_forced_color_profile;
-}
-
-// static
-display::Display::Rotation Display::DegreesToRotation(int degrees) {
-  if (degrees == 0)
-    return display::Display::ROTATE_0;
-  if (degrees == 90)
-    return display::Display::ROTATE_90;
-  if (degrees == 180)
-    return display::Display::ROTATE_180;
-  if (degrees == 270)
-    return display::Display::ROTATE_270;
-  NOTREACHED();
 }
 
 // static
@@ -184,20 +155,6 @@ Display Display::GetDefaultDisplay() {
   return Display(kDefaultDisplayId, gfx::Rect(0, 0, 1920, 1080));
 }
 
-int Display::RotationAsDegree() const {
-  switch (rotation_) {
-    case ROTATE_0:
-      return 0;
-    case ROTATE_90:
-      return 90;
-    case ROTATE_180:
-      return 180;
-    case ROTATE_270:
-      return 270;
-  }
-  NOTREACHED();
-}
-
 const gfx::DisplayColorSpaces& Display::GetColorSpaces() const {
   return color_spaces_->color_spaces();
 }
@@ -229,12 +186,6 @@ void Display::SetRotationAsDegree(int rotation) {
 
 int Display::PanelRotationAsDegree() const {
   return RotationToDegrees(panel_rotation());
-}
-
-gfx::Rect Display::GetLocalWorkArea() const {
-  gfx::Rect local_work_area(size());
-  local_work_area.Inset(GetWorkAreaInsets());
-  return local_work_area;
 }
 
 gfx::Insets Display::GetWorkAreaInsets() const {
@@ -328,7 +279,6 @@ bool Display::EqualExceptForHdrHeadroom(const Display& lhs,
          lhs.rotation_ == rhs.rotation_ &&
          lhs.touch_support_ == rhs.touch_support_ &&
          lhs.accelerometer_support_ == rhs.accelerometer_support_ &&
-         lhs.maximum_cursor_size_ == rhs.maximum_cursor_size_ &&
          (lhs.color_spaces_ == rhs.color_spaces_ ||
           gfx::DisplayColorSpaces::EqualExceptForHdrHeadroom(
               lhs.GetColorSpaces(), rhs.GetColorSpaces())) &&

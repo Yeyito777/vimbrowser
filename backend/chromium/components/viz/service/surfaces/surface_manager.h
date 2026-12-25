@@ -54,8 +54,7 @@ class SurfaceRange;
 class VIZ_SERVICE_EXPORT SurfaceManager {
  public:
   SurfaceManager(SurfaceManagerDelegate* delegate,
-                 std::optional<uint32_t> activation_deadline_in_frames,
-                 size_t max_uncommitted_frames);
+                 std::optional<uint32_t> activation_deadline_in_frames);
 
   SurfaceManager(const SurfaceManager&) = delete;
   SurfaceManager& operator=(const SurfaceManager&) = delete;
@@ -83,8 +82,7 @@ class VIZ_SERVICE_EXPORT SurfaceManager {
   // A temporary reference will be added to the new Surface.
   base::expected<Surface*, std::string> CreateSurface(
       base::WeakPtr<SurfaceClient> surface_client,
-      const SurfaceInfo& surface_info,
-      const SurfaceId& pending_copy_surface_id);
+      const SurfaceInfo& surface_info);
 
   // Marks |surface_id| for destruction. The surface will get destroyed when
   // it's not reachable from the root or any other surface that is not marked
@@ -111,9 +109,6 @@ class VIZ_SERVICE_EXPORT SurfaceManager {
 
   // Called when a surface has an active frame for the first time.
   void FirstSurfaceActivation(const SurfaceInfo& surface_info);
-
-  // Called when there is new frame in uncommitted queue of the surface.
-  void OnSurfaceHasNewUncommittedFrame(Surface* surface);
 
   // Called when a CompositorFrame within |surface| has activated.
   void SurfaceActivated(Surface* surface);
@@ -202,15 +197,6 @@ class VIZ_SERVICE_EXPORT SurfaceManager {
   // Checks whether FrameSinkManager has view `transition_token`.
   bool FrameSinkManagerHasViewTransitionToken(
       const blink::ViewTransitionToken& transition_token);
-
-  using CommitPredicate =
-      base::FunctionRef<bool(const SurfaceId&, const BeginFrameId&)>;
-  // Commits all surfaces in range and their referenced surfaces. For each
-  // surface processed calls `predicate` for each uncommitted frame from oldest
-  // to newest. If predicate returns true, surface is committed. If not the
-  // surface processing stops and we go to the next surface.
-  void CommitFramesInRangeRecursively(const SurfaceRange& range,
-                                      const CommitPredicate& predicate);
 
  private:
   friend class CompositorFrameSinkSupportTestBase;
@@ -355,10 +341,6 @@ class VIZ_SERVICE_EXPORT SurfaceManager {
   std::optional<base::RepeatingTimer> expire_timer_;
 
   bool allocation_groups_need_garbage_collection_ = false;
-
-  // Maximum length of uncommitted queue, zero means all frames are committed
-  // automatically.
-  const size_t max_uncommitted_frames_;
 };
 
 }  // namespace viz

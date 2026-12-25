@@ -92,9 +92,6 @@ class CORE_EXPORT DocumentAnimations final
   // reattached if needed.
   void DetachCompositorTimelines();
 
-  // Detach animation triggers on the compositor.
-  void DetachCompositorTriggers();
-
   const HeapHashSet<WeakMember<AnimationTimeline>>& GetTimelinesForTesting()
       const {
     return timelines_;
@@ -111,8 +108,6 @@ class CORE_EXPORT DocumentAnimations final
       CSSAnimation& animation,
       const TriggerAttachmentMap& relevant_attachments);
 
-  void AddAnimationTrigger(AnimationTrigger& trigger);
-
   // This attaches CSS Animations to AnimationTriggers declared by
   // trigger-instantiating properties like timeline-trigger or event-trigger.
   // It matches the CSS Animations to the AnimationTriggers by matching the
@@ -120,9 +115,6 @@ class CORE_EXPORT DocumentAnimations final
   // declared in the animation-trigger property.
   void UpdateAnimationTriggerAttachments();
   void AddTriggeredAnimation(CSSAnimation* animation);
-
-  void UpdateCompositorAnimationTriggers(
-      const PaintArtifactCompositor* paint_artifact_compositor);
 
   uint64_t current_transition_generation_;
   void Trace(Visitor*) const;
@@ -143,7 +135,6 @@ class CORE_EXPORT DocumentAnimations final
   Member<DocumentTimeline> default_timeline_;
   Member<PendingAnimations> pending_animations_;
   HeapHashSet<WeakMember<AnimationTimeline>> timelines_;
-  HeapHashSet<WeakMember<AnimationTrigger>> triggers_;
   // Animations which should be attached to triggers after style and layout
   // updates.
   HeapHashSet<WeakMember<CSSAnimation>> triggered_animations_;

@@ -9,8 +9,6 @@ component("data_transfer_policy") {
   sources = [
     "data_transfer_endpoint.cc",
     "data_transfer_endpoint.h",
-    "data_transfer_policy_controller.cc",
-    "data_transfer_policy_controller.h",
   ]
 
   defines = [ "IS_UI_BASE_DATA_TRANSFER_POLICY_IMPL" ]

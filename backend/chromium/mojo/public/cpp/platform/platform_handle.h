@@ -165,13 +165,6 @@ class COMPONENT_EXPORT(MOJO_CPP_PLATFORM) PlatformHandle {
 #error "Unsupported platform"
 #endif
   }
-  [[nodiscard]] base::PlatformFile ReleasePlatformFile() {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-    return ReleaseFD();
-#else
-#error "Unsupported platform"
-#endif
-  }
 
  private:
   Type type_ = Type::kNone;

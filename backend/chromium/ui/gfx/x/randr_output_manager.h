@@ -131,11 +131,6 @@ class COMPONENT_EXPORT(X11) RandROutputManager final {
   // avoid creating the mode name twice.
   void DeleteMode(x11::RandR::Output output, const std::string& name);
 
-  // Add a mode matching the specified resolution and switch to it.
-  void SetResolutionForOutput(x11::RandR::Output output,
-                              const gfx::Size& dimensions,
-                              const gfx::Vector2d& dpi);
-
  private:
   using OutputInfoList = std::vector<
       std::pair<x11::RandR::Output, x11::RandR::GetOutputInfoReply>>;

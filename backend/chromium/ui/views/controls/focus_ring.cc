@@ -160,18 +160,6 @@ float FocusRing::GetHaloThickness() const {
   return halo_thickness_;
 }
 
-float FocusRing::GetHaloInset() const {
-  return halo_inset_;
-}
-
-void FocusRing::SetHaloThickness(float halo_thickness) {
-  if (halo_thickness_ == halo_thickness) {
-    return;
-  }
-  halo_thickness_ = halo_thickness;
-  OnPropertyChanged(&halo_thickness_, PropertyEffects::kPaint);
-}
-
 void FocusRing::SetHaloInset(float halo_inset) {
   if (halo_inset_ == halo_inset) {
     return;
@@ -182,13 +170,6 @@ void FocusRing::SetHaloInset(float halo_inset) {
 
 void FocusRing::SetOutsetFocusRingDisabled(bool disable) {
   outset_focus_ring_disabled_ = disable;
-}
-bool FocusRing::GetOutsetFocusRingDisabled() const {
-  return outset_focus_ring_disabled_;
-}
-
-bool FocusRing::ShouldPaintForTesting() {
-  return ShouldPaint();
 }
 
 void FocusRing::Layout(PassKey) {
@@ -429,10 +410,6 @@ SkPath GetHighlightPath(const View* view, float halo_thickness) {
 }
 
 BEGIN_METADATA(FocusRing)
-ADD_PROPERTY_METADATA(std::optional<ui::ColorId>, ColorId)
-ADD_PROPERTY_METADATA(float, HaloInset)
-ADD_PROPERTY_METADATA(float, HaloThickness)
-ADD_PROPERTY_METADATA(bool, OutsetFocusRingDisabled)
 END_METADATA
 
 }  // namespace views

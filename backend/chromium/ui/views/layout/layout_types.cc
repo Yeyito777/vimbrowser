@@ -8,7 +8,6 @@
 
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
-#include "ui/base/metadata/base_type_conversion.h"
 
 namespace views {
 
@@ -63,18 +62,5 @@ std::string SizeBounds::ToString() const {
   return base::StrCat({width_.ToString(), " x ", height_.ToString()});
 }
 
-bool CanFitInBounds(const gfx::Size& size, const SizeBounds& bounds) {
-  return bounds.width() >= size.width() && bounds.height() >= size.height();
-}
-
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(views::LayoutAlignment,
-                       {views::LayoutAlignment::kStart, u"kStart"},
-                       {views::LayoutAlignment::kCenter, u"kCenter"},
-                       {views::LayoutAlignment::kEnd, u"kEnd"},
-                       {views::LayoutAlignment::kStretch, u"kStretch"})
-
-DEFINE_ENUM_CONVERTERS(views::LayoutOrientation,
-                       {views::LayoutOrientation::kHorizontal, u"kHorizontal"},
-                       {views::LayoutOrientation::kVertical, u"kVertical"})

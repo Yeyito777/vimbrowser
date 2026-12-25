@@ -1049,12 +1049,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     return obj && obj->IsAfterContent();
   }
 
-  bool IsOverscrollAreaParent() const {
-    NOT_DESTROYED();
-    const Node* node = GetNode();
-    return node && node->GetPseudoId() == kPseudoIdOverscrollAreaParent;
-  }
-
   // Returns true if the text is generated (from, e.g., list marker,
   // pseudo-element, ...) instead of from a DOM text node. See
   // |TextFragmentType::kLayoutGenerated| for the other type of generated text.
@@ -1517,16 +1511,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   }
   bool HasClipRelatedProperty() const;
 
-  // Both scroll containers that host overscroll area parent pseudo-elements and
-  // overscroll area parent pseudo elements are overcroll containers.
-  // TODO(crbug.com/468055741): See if we can remove the overscroll-area-parent
-  // pseudo check after they can host scrollable overflow.
-  bool IsOverscrollContainer() const {
-    NOT_DESTROYED();
-    return StyleRef().IsInternalOverscrollAreaAuto() ||
-           IsOverscrollAreaParent();
-  }
-
   bool IsScrollContainer() const {
     NOT_DESTROYED();
     // Replaced elements don't support scrolling. If overflow is non visible,
@@ -1605,19 +1589,8 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     return StyleRef().ShapeOutside();
   }
 
-  // Return true if the given object is the effective root scroller in its
-  // Document. See |effective root scroller| in page/scrolling/README.md.
-  // Note: a root scroller always establishes a PaintLayer.
-  // This bit is updated in
-  // RootScrollerController::RecomputeEffectiveRootScroller in the LayoutClean
-  // document lifecycle phase.
-  bool IsEffectiveRootScroller() const {
-    NOT_DESTROYED();
-    return bitfields_.IsEffectiveRootScroller();
-  }
-
   // Returns true if the given object is the global root scroller. See
-  // |global root scroller| in page/scrolling/README.md.
+  // page/scrolling/README.md.
   bool IsGlobalRootScroller() const {
     NOT_DESTROYED();
     return bitfields_.IsGlobalRootScroller();
@@ -2059,10 +2032,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     NOT_DESTROYED();
     bitfields_.SetCanContainFixedPositionObjects(can_contain_fixed_position);
   }
-  void SetIsEffectiveRootScroller(bool is_effective_root_scroller) {
-    NOT_DESTROYED();
-    bitfields_.SetIsEffectiveRootScroller(is_effective_root_scroller);
-  }
   void SetIsGlobalRootScroller(bool is_global_root_scroller) {
     NOT_DESTROYED();
     bitfields_.SetIsGlobalRootScroller(is_global_root_scroller);
@@ -2227,10 +2196,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
   // See container() for the function that returns the containing block.
   // See layout_block.h for some extra explanations on containing blocks.
   LayoutBlock* ContainingBlock(AncestorSkipInfo* = nullptr) const;
-
-  // Returns the containing block, resolving anonymous blocks to their
-  // Parent(). This mirrors the lookup in ShouldTruncateOverflowingText().
-  LayoutObject* NonAnonymousContainingBlock() const;
 
   // Returns the nearest ancestor in the layout tree that IsForElement(),
   // or null if there is none.
@@ -3403,15 +3368,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     bitfields_.SetIsMulticolContainer(b);
   }
 
-  bool ContainsSelectionFocus() const {
-    NOT_DESTROYED();
-    return bitfields_.ContainsSelectionFocus();
-  }
-  void SetContainsSelectionFocus(bool b) {
-    NOT_DESTROYED();
-    bitfields_.SetContainsSelectionFocus(b);
-  }
-
   // Returns true if this layout object is created for an element which will be
   // changing behaviour for overflow: visible.
   // See
@@ -3844,7 +3800,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
           soft_navigation_context_changed_(true),
           descendant_soft_navigation_context_changed_(false),
           should_inherit_soft_navigation_context_(true),
-          is_effective_root_scroller_(false),
           is_global_root_scroller_(false),
           registered_as_first_line_image_observer_(false),
           is_html_legend_element_(false),
@@ -3866,7 +3821,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
           may_be_non_contiguous_ifc_(false),
           has_svg_text_descendants_(false),
           is_multicol_container_(false),
-          contains_selection_focus_(false),
           types_(0),
           kind_(kKindNone) {}
 
@@ -4111,7 +4065,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
 
     // See page/scrolling/README.md for an explanation of root scroller and how
     // it works.
-    ADD_BOOLEAN_BITFIELD(is_effective_root_scroller_, IsEffectiveRootScroller);
     ADD_BOOLEAN_BITFIELD(is_global_root_scroller_, IsGlobalRootScroller);
 
     // Indicates whether this object has been added as a first line image
@@ -4224,10 +4177,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
 
     // True if this is a LayoutBlockFlow that establishes a multicol container.
     ADD_BOOLEAN_BITFIELD(is_multicol_container_, IsMulticolContainer);
-
-    // Whether the selection focus is inside this element.
-    // Used for text-overflow ellipsis.
-    ADD_BOOLEAN_BITFIELD(contains_selection_focus_, ContainsSelectionFocus);
 
    public:
     // See Type and Kind.

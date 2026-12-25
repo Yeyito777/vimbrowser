@@ -112,8 +112,6 @@ class DISPLAY_UTIL_EXPORT EdidParser {
   // Extracts the 2 Byte Product ID as hex out of |product_id|.
   static std::string ProductIdToString(uint16_t product_id);
 
-  bool is_external_display() const { return is_external_display_; }
-
   // Returns true if the display is a tiled display and the tile (which all have
   // their own EDID) specified that its content will stretch to fit the entire
   // display across all tiles if the tile is the only tile being transmitted.

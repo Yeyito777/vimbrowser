@@ -9,10 +9,6 @@
 
 namespace ui {
 
-WindowOpenDisposition WindowOpenDispositionFromNSEvent(NSEvent* event) {
-  return WindowOpenDispositionFromNSEventWithFlags(event, event.modifierFlags);
-}
-
 WindowOpenDisposition WindowOpenDispositionFromNSEventWithFlags(
     NSEvent* event, NSUInteger modifiers) {
   int event_flags = EventFlagsFromNSEventWithModifiers(event, modifiers);

@@ -20,7 +20,6 @@ class ContextGroup;
 
 GPU_GLES2_EXPORT gl::GLContextAttribs GenerateGLContextAttribsForDecoder(
     ContextType context_type,
-    gl::GpuPreference gpu_preference,
     const ContextGroup* context_group);
 
 GPU_GLES2_EXPORT gl::GLContextAttribs GenerateGLContextAttribsForCompositor();

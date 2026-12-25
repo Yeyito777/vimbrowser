@@ -93,10 +93,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
   // Views. See crbug.com/1468416 for more info.
   virtual void EnsureAtomicViewAXTreeManager() {}
 
-  void SetIgnoreMissingWidgetForTesting(bool value) {
-    ignore_missing_widget_for_testing_ = value;
-  }
-
   //
   // The following methods get or set accessibility attributes.
   //
@@ -145,29 +141,11 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
 
   void SetReadOnly(bool read_only);
 
-  // Returns true if we heuristically pruned (ignored) this view from the
-  // accessibility tree.
-  bool GetIsPruned() const;
-
-  void SetCharacterOffsets(const std::vector<int32_t>& offsets);
-
   const std::vector<int32_t>& GetCharacterOffsets() const;
-
-  void SetWordStarts(const std::vector<int32_t>& offsets);
 
   const std::vector<int32_t>& GetWordStarts() const;
 
-  void SetWordEnds(const std::vector<int32_t>& offsets);
-
   const std::vector<int32_t>& GetWordEnds() const;
-
-  void ClearTextOffsets();
-
-  void SetControlIds(const std::vector<int32_t>& ids);
-
-  void RemoveControlIds();
-
-  void SetClipsChildren(bool clips_children);
 
   void SetClassName(const std::string& class_name);
 
@@ -194,8 +172,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
 
   void SetRoleDescription(const std::u16string& role_description);
   void SetRoleDescription(const std::string& role_description);
-
-  std::u16string GetRoleDescription() const;
 
   void RemoveRoleDescription();
 
@@ -258,12 +234,8 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
 
   void SetIsModal(bool modal);
 
-  void AddHTMLAttributes(std::pair<std::string, std::string> attribute);
-
   void SetIsHovered(bool is_hovered);
   bool GetIsHovered() const;
-
-  void SetPopupForId(ui::AXPlatformNodeId popup_for_id);
 
   void SetTextDirection(int text_direction);
 
@@ -277,10 +249,8 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
   void SetLiveStatus(const std::string& status);
 
   void SetLiveRelevant(const std::string& live_relevant);
-  void RemoveLiveRelevant();
 
   void SetContainerLiveRelevant(const std::string& live_relevant);
-  void RemoveContainerLiveRelevant();
 
   // Hides this view from the accessibility APIs. Keep in mind that this is not
   // the sole determinant of whether the ignored state is set. See
@@ -339,15 +309,8 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
 
   void SetTableRowCount(int row_count);
   void SetTableColumnCount(int column_count);
-  void SetAriaTableRowCount(int row_count);
-  void SetAriaTableColumnCount(int column_count);
-  void ClearTableRowCount();
-  void ClearTableColumnCount();
-  void ClearAriaTableRowCount();
-  void ClearAriaTableColumnCount();
 
   void SetTableRowIndex(int row_index);
-  int GetTableRowIndex() const;
   void SetTableCellRowIndex(int cell_index);
   void SetTableCellColumnIndex(int cell_index);
 
@@ -356,7 +319,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
 
   void SetSortDirection(ax::mojom::SortDirection sort_direction);
 
-  void ClearDescriptionAndDescriptionFrom();
   void RemoveDescription();
 
   void SetDescription(const std::string& description,
@@ -391,12 +353,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
   void SetKeyShortcuts(const std::string& key_shortcuts);
   void RemoveKeyShortcuts();
 
-  void SetAccessKey(const std::string& access_key);
-  void RemoveAccessKey();
-
-  void SetChildTreeNodeAppId(const std::string& app_id);
-  void RemoveChildTreeNodeAppId();
-
   // Sets the platform-specific accessible name/title property of the
   // NativeViewAccessible window. This is needed on platforms where the name
   // of the NativeViewAccessible window is automatically calculated by the
@@ -408,19 +364,9 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
   void OverrideNativeWindowTitle(const std::u16string& title);
   virtual void OverrideNativeWindowTitle(const std::string& title);
 
-  // Override the next or previous focused widget. Some assistive technologies,
-  // such as screen readers, may utilize this information to transition focus
-  // from the beginning or end of one widget to another when navigating by its
-  // default navigation method.
-  void SetNextFocus(Widget* widget);
-  void SetPreviousFocus(Widget* widget);
-  Widget* GetNextWindowFocus() const;
-  Widget* GetPreviousWindowFocus() const;
-
   virtual void SetShowContextMenu(bool show_context_menu);
 
   void SetContainerLiveStatus(const std::string& status);
-  void RemoveContainerLiveStatus();
 
   // Sets the kValue attribute of the accessible object.
   // In case of ProgressBar, if progressBarIndicator value is negative,
@@ -434,8 +380,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
       const ax::mojom::DefaultActionVerb default_action_verb);
   ax::mojom::DefaultActionVerb GetDefaultActionVerb() const;
   void RemoveDefaultActionVerb();
-
-  void SetAutoComplete(const std::string& autocomplete);
 
   void SetHierarchicalLevel(int hierarchical_level);
 
@@ -464,23 +408,15 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
   // This should only ever be called on the RootView.
   void SetRootViewIsReadyToNotifyEvents();
 
-  // Sets the displayed, top-level URL for the active document. This should
-  // generally correspond to what would be shown in the Omnibox. Setting the
-  // value should only be done on the `RootView`.
-  void SetRootViewURL(const std::string& url);
-
   // Updates the invisible state of the `data_` object. The view is considered
   // invisible if it is not visible and its role is not kAlert, or if it is
   // "invisible by inheritance", meaning one of its ancestors was set to be
   // invisible.
   virtual void UpdateInvisibleState();
 
-  bool should_be_invisible() const { return should_be_invisible_; }
-
   // Override the child tree id.
   void SetChildTreeID(ui::AXTreeID tree_id);
   ui::AXTreeID GetChildTreeID() const;
-  void RemoveChildTreeID();
 
   void SetChildTreeScaleFactor(float scale_factor);
 
@@ -510,16 +446,7 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
     return weak_ptr_factory_.GetWeakPtr();
   }
 
-  virtual AtomicViewAXTreeManager* GetAtomicViewAXTreeManagerForTesting() const;
-
   virtual Widget* GetWidget() const;
-
-  // Returns the ViewAccessibility object associated with the parent view (or
-  // virtual view). Returns nullptr if this is the root view or the parent is
-  // not set yet.
-  // TODO(crbug.com/40672441): Rename to GetParent once ViewsAX is completed and
-  // AXVirtualView no longer needs to extend AXPlatformNodeDelegate.
-  virtual ViewAccessibility* GetViewAccessibilityParent() const;
 
   //
   // Methods for managing virtual views.
@@ -567,18 +494,11 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
 
   virtual std::string GetDebugString() const;
 
-  // If true, moves accessibility focus to an ancestor.
-  void set_propagate_focus_to_ancestor(bool value) {
-    propagate_focus_to_ancestor_ = value;
-  }
-
   bool is_invisible_by_inheritance() const {
     return is_invisible_by_inheritance_;
   }
 
   bool has_focusable_ancestor() const { return has_focusable_ancestor_; }
-
-  bool propagate_focus_to_ancestor() { return propagate_focus_to_ancestor_; }
 
   // If true, ensures an AtomicViewAXTreeManager is created for this view.
   void set_needs_ax_tree_manager(bool value) { needs_ax_tree_manager_ = value; }
@@ -587,7 +507,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
 
   // Used for testing. Allows a test to watch accessibility events.
   const AccessibilityEventsCallback& accessibility_events_callback() const;
-  void set_accessibility_events_callback(AccessibilityEventsCallback callback);
 
   // WidgetObserver overrides.
   void OnWidgetClosing(Widget* widget) override;
@@ -815,21 +734,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
 
   // Must be the last member.
   base::WeakPtrFactory<ViewAccessibility> weak_ptr_factory_{this};
-};
-
-class IgnoreMissingWidgetForTestingScopedSetter {
- public:
-  explicit IgnoreMissingWidgetForTestingScopedSetter(
-      ViewAccessibility& view_accessibility)
-      : view_accessibility_(&view_accessibility) {
-    view_accessibility_->SetIgnoreMissingWidgetForTesting(true);
-  }
-  ~IgnoreMissingWidgetForTestingScopedSetter() {
-    view_accessibility_->SetIgnoreMissingWidgetForTesting(false);
-  }
-
- private:
-  raw_ptr<ViewAccessibility> view_accessibility_;
 };
 
 class ScopedAccessibilityEventBlocker {

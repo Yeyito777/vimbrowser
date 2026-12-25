@@ -128,19 +128,4 @@ std::string HpackVarintDecoder::DebugString() const {
                       ")");
 }
 
-DecodeStatus HpackVarintDecoder::StartForTest(uint8_t prefix_value,
-                                              uint8_t prefix_length,
-                                              DecodeBuffer* db) {
-  return Start(prefix_value, prefix_length, db);
-}
-
-DecodeStatus HpackVarintDecoder::StartExtendedForTest(uint8_t prefix_length,
-                                                      DecodeBuffer* db) {
-  return StartExtended(prefix_length, db);
-}
-
-DecodeStatus HpackVarintDecoder::ResumeForTest(DecodeBuffer* db) {
-  return Resume(db);
-}
-
 }  // namespace http2

@@ -192,12 +192,6 @@ class COMPONENT_EXPORT(GEOMETRY) RectF {
   // Transpose x and y axis.
   void Transpose();
 
-  // Splits `this` in two halves, `left_half` and `right_half`.
-  void SplitVertically(RectF& left_half, RectF& right_half) const;
-
-  // Splits `this` in two halves, `top_half` and `bottom_half`.
-  void SplitHorizontally(RectF& top_half, RectF& bottom_half) const;
-
   // Returns true if this rectangle shares an entire edge (i.e., same width or
   // same height) with the given rectangle, and the rectangles do not overlap.
   bool SharesEdgeWith(const RectF& rect) const;
@@ -232,12 +226,6 @@ class COMPONENT_EXPORT(GEOMETRY) RectF {
     origin_.InvScale(x_scale, y_scale);
     size_.InvScale(x_scale, y_scale);
   }
-
-  // This method reports if the RectF can be safely converted to an integer
-  // Rect. When it is false, some dimension of the RectF is outside the bounds
-  // of what an integer can represent, and converting it to a Rect will require
-  // clamping.
-  bool IsExpressibleAsRect() const;
 
   std::string ToString() const;
 

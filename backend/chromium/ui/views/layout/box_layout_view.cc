@@ -47,10 +47,6 @@ void BoxLayoutView::SetMainAxisAlignment(
   OnPropertyChanged(&main_axis_alignment_, PropertyEffects::kLayout);
 }
 
-BoxLayout::MainAxisAlignment BoxLayoutView::GetMainAxisAlignment() const {
-  return main_axis_alignment_;
-}
-
 void BoxLayoutView::SetCrossAxisAlignment(
     BoxLayout::CrossAxisAlignment cross_axis_alignment) {
   if (cross_axis_alignment_ == cross_axis_alignment) {
@@ -59,10 +55,6 @@ void BoxLayoutView::SetCrossAxisAlignment(
   layout_->set_cross_axis_alignment(cross_axis_alignment);
   cross_axis_alignment_ = cross_axis_alignment;
   OnPropertyChanged(&cross_axis_alignment_, PropertyEffects::kLayout);
-}
-
-BoxLayout::CrossAxisAlignment BoxLayoutView::GetCrossAxisAlignment() const {
-  return cross_axis_alignment_;
 }
 
 void BoxLayoutView::SetInsideBorderInsets(const gfx::Insets& insets) {
@@ -87,10 +79,6 @@ void BoxLayoutView::SetMinimumCrossAxisSize(int size) {
   OnPropertyChanged(&minimum_cross_axis_size_, PropertyEffects::kLayout);
 }
 
-int BoxLayoutView::GetMinimumCrossAxisSize() const {
-  return minimum_cross_axis_size_;
-}
-
 void BoxLayoutView::SetBetweenChildSpacing(int spacing) {
   if (between_child_spacing_ == spacing) {
     return;
@@ -98,10 +86,6 @@ void BoxLayoutView::SetBetweenChildSpacing(int spacing) {
   layout_->set_between_child_spacing(spacing);
   between_child_spacing_ = spacing;
   OnPropertyChanged(&between_child_spacing_, PropertyEffects::kLayout);
-}
-
-int BoxLayoutView::GetBetweenChildSpacing() const {
-  return between_child_spacing_;
 }
 
 void BoxLayoutView::SetCollapseMarginsSpacing(bool collapse_margins_spacing) {
@@ -143,14 +127,6 @@ void BoxLayoutView::ClearFlexForView(const View* view) {
 }
 
 BEGIN_METADATA(BoxLayoutView)
-ADD_PROPERTY_METADATA(BoxLayout::Orientation, Orientation)
-ADD_PROPERTY_METADATA(BoxLayout::MainAxisAlignment, MainAxisAlignment)
-ADD_PROPERTY_METADATA(BoxLayout::CrossAxisAlignment, CrossAxisAlignment)
-ADD_PROPERTY_METADATA(gfx::Insets, InsideBorderInsets)
-ADD_PROPERTY_METADATA(int, MinimumCrossAxisSize)
-ADD_PROPERTY_METADATA(int, BetweenChildSpacing)
-ADD_PROPERTY_METADATA(int, CollapseMarginsSpacing)
-ADD_PROPERTY_METADATA(int, DefaultFlex)
 END_METADATA
 
 }  // namespace views

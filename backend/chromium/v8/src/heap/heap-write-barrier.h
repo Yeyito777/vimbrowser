@@ -64,8 +64,7 @@ class V8_EXPORT_PRIVATE V8_NODISCARD WriteBarrierModeScope final {
 // `object-macros.h`.
 //
 // Refer to the `ForFoo()` versions which will dispatch to all relevant barriers
-// instead of emiting marking, compaction, generational, and shared barriers
-// separately.
+// instead of emiting marking, compaction and generational barriers separately.
 class V8_EXPORT_PRIVATE WriteBarrier final {
  public:
   // Trampolines for generated code. Have to take raw addresses.
@@ -75,8 +74,6 @@ class V8_EXPORT_PRIVATE WriteBarrier final {
   static int MarkingFromCode(Address raw_host, Address raw_slot);
   static int IndirectPointerMarkingFromCode(Address raw_host, Address raw_slot,
                                             Address raw_tag);
-  static int SharedMarkingFromCode(Address raw_host, Address raw_slot);
-  static int SharedFromCode(Address raw_host, Address raw_slot);
 
   static inline WriteBarrierModeScope GetWriteBarrierModeForObject(
       Tagged<HeapObject> object, const DisallowGarbageCollection& promise);
@@ -134,8 +131,6 @@ class V8_EXPORT_PRIVATE WriteBarrier final {
   static inline void GenerationalForRelocInfo(Tagged<InstructionStream> host,
                                               RelocInfo* rinfo,
                                               Tagged<HeapObject> object);
-  static inline void SharedForRelocInfo(Tagged<InstructionStream> host,
-                                        RelocInfo*, Tagged<HeapObject> value);
 
   static inline void MarkingForTesting(Tagged<HeapObject> host, ObjectSlot,
                                        Tagged<Object> value);
@@ -218,27 +213,19 @@ class V8_EXPORT_PRIVATE WriteBarrier final {
   static void GenerationalBarrierSlow(Tagged<HeapObject> object, Address slot,
                                       Tagged<HeapObject> value);
 
-  static void SharedSlow(Tagged<TrustedObject> host, ProtectedPointerSlot slot,
-                         Tagged<TrustedObject> value);
-  static void SharedSlow(Tagged<InstructionStream> host, RelocInfo*,
-                         Tagged<HeapObject> value);
-  static void SharedHeapBarrierSlow(Tagged<HeapObject> object, Address slot);
-
   static inline void CombinedWriteBarrierInternal(Tagged<HeapObject> host,
                                                   HeapObjectSlot slot,
                                                   Tagged<HeapObject> value,
                                                   WriteBarrierMode mode);
-  // Either marking is on, or we are dealing with an old (non-shared) to
-  // young/shared write.
+  // Either marking is on, or we are dealing with an old to young write.
   static void CombinedWriteBarrierInternalSlow(Tagged<HeapObject> host,
                                                MemoryChunk* host_chunk,
                                                HeapObjectSlot slot,
                                                Tagged<HeapObject> value,
                                                MemoryChunk* value_chunk);
-  static void CombinedGenerationalAndSharedBarrierSlow(
-      Tagged<HeapObject> object, Address slot, Tagged<HeapObject> value);
-  static void CombinedGenerationalAndSharedEphemeronBarrierSlow(
-      Tagged<EphemeronHashTable> table, Address slot, Tagged<HeapObject> value);
+  static void GenerationalEphemeronBarrierSlow(Tagged<EphemeronHashTable> table,
+                                               Address slot,
+                                               Tagged<HeapObject> value);
   static void GenerationalBarrierForCodeSlow(Tagged<InstructionStream> host,
                                              RelocInfo* rinfo,
                                              Tagged<HeapObject> value);

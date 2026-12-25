@@ -180,11 +180,6 @@ class BASE_EXPORT RefCountedSharedMemoryMapping : public RefCountedMemory {
   RefCountedSharedMemoryMapping& operator=(
       const RefCountedSharedMemoryMapping&) = delete;
 
-  // Convenience method to map all of `region` and take ownership of the
-  // mapping. Returns a null `scoped_refptr` if the map operation fails.
-  static scoped_refptr<RefCountedSharedMemoryMapping> CreateFromWholeRegion(
-      const ReadOnlySharedMemoryRegion& region);
-
  private:
   ~RefCountedSharedMemoryMapping() override;
 

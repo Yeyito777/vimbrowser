@@ -183,9 +183,6 @@ QUICHE_EXPORT std::ostream& operator<<(std::ostream& out,
 
 struct QUICHE_EXPORT Http2RstStreamFields {
   static constexpr size_t EncodedSize() { return 4; }
-  bool IsSupportedErrorCode() const {
-    return IsSupportedHttp2ErrorCode(error_code);
-  }
 
   Http2ErrorCode error_code;
 };
@@ -206,9 +203,6 @@ struct QUICHE_EXPORT Http2SettingFields {
   Http2SettingFields(Http2SettingsParameter parameter, uint32_t value)
       : parameter(parameter), value(value) {}
   static constexpr size_t EncodedSize() { return 6; }
-  bool IsSupportedParameter() const {
-    return IsSupportedHttp2SettingsParameter(parameter);
-  }
 
   Http2SettingsParameter parameter;
   uint32_t value;
@@ -264,9 +258,6 @@ struct QUICHE_EXPORT Http2GoAwayFields {
   Http2GoAwayFields(uint32_t last_stream_id, Http2ErrorCode error_code)
       : last_stream_id(last_stream_id), error_code(error_code) {}
   static constexpr size_t EncodedSize() { return 8; }
-  bool IsSupportedErrorCode() const {
-    return IsSupportedHttp2ErrorCode(error_code);
-  }
 
   uint32_t last_stream_id;
   Http2ErrorCode error_code;

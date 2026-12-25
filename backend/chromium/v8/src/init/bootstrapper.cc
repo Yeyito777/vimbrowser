@@ -60,7 +60,6 @@
 #endif  // V8_INTL_SUPPORT
 #include "src/objects/js-regexp-string-iterator.h"
 #include "src/objects/js-regexp.h"
-#include "src/objects/js-shadow-realm.h"
 #ifdef V8_INTL_SUPPORT
 #include "src/objects/js-relative-time-format.h"
 #include "src/objects/js-segment-iterator.h"
@@ -4838,9 +4837,7 @@ void Genesis::InitializeGlobal(DirectHandle<JSGlobalObject> global_object,
     Map::EnsureDescriptorSlack(isolate_, map, 2);
 
     {  // length
-      static_assert(
-          JSFunctionOrBoundFunctionOrWrappedFunction::kLengthDescriptorIndex ==
-          0);
+      static_assert(JSFunctionOrBoundFunction::kLengthDescriptorIndex == 0);
       Descriptor d = Descriptor::AccessorConstant(
           factory->length_string(), factory->bound_function_length_accessor(),
           roc_attribs);
@@ -4848,9 +4845,7 @@ void Genesis::InitializeGlobal(DirectHandle<JSGlobalObject> global_object,
     }
 
     {  // name
-      static_assert(
-          JSFunctionOrBoundFunctionOrWrappedFunction::kNameDescriptorIndex ==
-          1);
+      static_assert(JSFunctionOrBoundFunction::kNameDescriptorIndex == 1);
       Descriptor d = Descriptor::AccessorConstant(
           factory->name_string(), factory->bound_function_name_accessor(),
           roc_attribs);
@@ -5496,7 +5491,6 @@ void Genesis::InitializeConsole(DirectHandle<JSObject> extras_binding) {
 EMPTY_INITIALIZE_GLOBAL_FOR_FEATURE(harmony_import_attributes)
 EMPTY_INITIALIZE_GLOBAL_FOR_FEATURE(js_regexp_modifiers)
 EMPTY_INITIALIZE_GLOBAL_FOR_FEATURE(js_regexp_duplicate_named_groups)
-EMPTY_INITIALIZE_GLOBAL_FOR_FEATURE(js_decorators)
 
 #ifdef V8_INTL_SUPPORT
 EMPTY_INITIALIZE_GLOBAL_FOR_FEATURE(harmony_intl_best_fit_matcher)
@@ -5590,86 +5584,6 @@ void Genesis::InitializeGlobal_js_upsert() {
                           Builtin::kWeakMapPrototypeGetOrInsertComputed, 2,
                           kAdapt);
     native_context()->set_initial_weakmap_prototype_map(prototype->map());
-  }
-}
-
-void Genesis::InitializeGlobal_js_iterator_join() {
-  if (!v8_flags.js_iterator_join) return;
-
-  DirectHandle<JSObject> iterator_prototype(
-      native_context()->initial_iterator_prototype(), isolate());
-  SimpleInstallFunction(isolate(), iterator_prototype, "join",
-                        Builtin::kIteratorPrototypeJoin, 1, kAdapt);
-}
-
-void Genesis::InitializeGlobal_harmony_shadow_realm() {
-  if (!v8_flags.harmony_shadow_realm) return;
-  Factory* factory = isolate()->factory();
-  // -- S h a d o w R e a l m
-  // https://tc39.es/ecma262/#sec-shadowrealm-objects
-  DirectHandle<JSGlobalObject> global(native_context()->global_object(),
-                                      isolate());
-  DirectHandle<JSFunction> shadow_realm_fun =
-      InstallFunction(isolate_, global, "ShadowRealm", JS_SHADOW_REALM_TYPE,
-                      JSShadowRealm::kHeaderSize, 0, factory->the_hole_value(),
-                      Builtin::kShadowRealmConstructor, 0, kDontAdapt);
-
-  // Setup %ShadowRealmPrototype%.
-  DirectHandle<JSObject> prototype(
-      Cast<JSObject>(shadow_realm_fun->instance_prototype()), isolate());
-
-  InstallToStringTag(isolate_, prototype, factory->ShadowRealm_string());
-
-  SimpleInstallFunction(isolate_, prototype, "evaluate",
-                        Builtin::kShadowRealmPrototypeEvaluate, 1, kAdapt);
-  SimpleInstallFunction(isolate_, prototype, "importValue",
-                        Builtin::kShadowRealmPrototypeImportValue, 2, kAdapt);
-
-  {  // --- W r a p p e d F u n c t i o n
-    DirectHandle<Map> map = factory->NewContextfulMapForCurrentContext(
-        JS_WRAPPED_FUNCTION_TYPE, JSWrappedFunction::kHeaderSize,
-        TERMINAL_FAST_ELEMENTS_KIND, 0);
-    map->SetConstructor(native_context()->object_function());
-    map->set_is_callable(true);
-    DirectHandle<JSObject> empty_function(
-        native_context()->function_prototype(), isolate());
-    Map::SetPrototype(isolate(), map, empty_function);
-
-    PropertyAttributes roc_attribs =
-        static_cast<PropertyAttributes>(DONT_ENUM | READ_ONLY);
-    Map::EnsureDescriptorSlack(isolate_, map, 2);
-    {  // length
-      static_assert(
-          JSFunctionOrBoundFunctionOrWrappedFunction::kLengthDescriptorIndex ==
-          0);
-      Descriptor d = Descriptor::AccessorConstant(
-          factory->length_string(), factory->wrapped_function_length_accessor(),
-          roc_attribs);
-      map->AppendDescriptor(isolate(), &d);
-    }
-
-    {  // name
-      static_assert(
-          JSFunctionOrBoundFunctionOrWrappedFunction::kNameDescriptorIndex ==
-          1);
-      Descriptor d = Descriptor::AccessorConstant(
-          factory->name_string(), factory->wrapped_function_name_accessor(),
-          roc_attribs);
-      map->AppendDescriptor(isolate(), &d);
-    }
-
-    native_context()->set_wrapped_function_map(*map);
-  }
-
-  // Internal steps of ShadowRealmImportValue
-  {
-    DirectHandle<JSFunction> shadow_realm_import_value_rejected =
-        SimpleCreateFunction(isolate(), factory->empty_string(),
-                             Builtin::kShadowRealmImportValueRejected, 1,
-                             kAdapt);
-    shadow_realm_import_value_rejected->shared()->set_native(false);
-    native_context()->set_shadow_realm_import_value_rejected(
-        *shadow_realm_import_value_rejected);
   }
 }
 

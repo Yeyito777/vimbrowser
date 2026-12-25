@@ -62,7 +62,6 @@ class VIEWS_EXPORT Link : public Label {
 
   SkColor GetColor() const;
 
-  void SetForceUnderline(bool force_underline);
   bool GetForceUnderline() const;
 
   // Label:
@@ -112,7 +111,6 @@ class VIEWS_EXPORT Link : public Label {
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, Link, Label)
 VIEW_BUILDER_OVERLOAD_METHOD(SetCallback, base::RepeatingClosure)
 VIEW_BUILDER_OVERLOAD_METHOD(SetCallback, Link::ClickedCallback)
-VIEW_BUILDER_PROPERTY(bool, ForceUnderline)
 END_VIEW_BUILDER
 
 }  // namespace views

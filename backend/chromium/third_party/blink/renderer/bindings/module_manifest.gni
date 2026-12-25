@@ -652,16 +652,10 @@ blink_module_manifest = [
     ]
     dictionaries = [ "source_buffer_config" ]
     supplements = [
-      "audio_track_source_buffer",
       "html_video_element_media_source",
       "url_media_source",
-      "video_track_source_buffer",
     ]
-    extra_interfaces = [
-      "audio_track",
-      "url",
-      "video_track",
-    ]
+    extra_interfaces = [ "url" ]
     extra_enumerations = [
       "append_mode",
       "end_of_stream_error",

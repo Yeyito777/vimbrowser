@@ -29,10 +29,6 @@ void LabelButtonLabel::SetDisabledColor(ui::ColorVariant color) {
   }
 }
 
-std::optional<ui::ColorVariant> LabelButtonLabel::GetDisabledColor() const {
-  return requested_disabled_color_;
-}
-
 void LabelButtonLabel::SetEnabledColor(ui::ColorVariant color) {
   requested_enabled_color_ = color;
   if (GetEnabledInViewsSubtree()) {
@@ -71,8 +67,6 @@ void LabelButtonLabel::SetColorForEnableState() {
 }
 
 BEGIN_METADATA(LabelButtonLabel)
-ADD_READONLY_PROPERTY_METADATA(std::optional<ui::ColorVariant>, EnabledColor)
-ADD_READONLY_PROPERTY_METADATA(std::optional<ui::ColorVariant>, DisabledColor)
 END_METADATA
 
 }  // namespace views::internal

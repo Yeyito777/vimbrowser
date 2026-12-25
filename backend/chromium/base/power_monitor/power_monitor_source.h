@@ -55,11 +55,6 @@ class BASE_EXPORT PowerMonitorSource {
  protected:
   friend class PowerMonitorTest;
 
-  // Friend function that is allowed to access the protected ProcessPowerEvent.
-  friend void ProcessPowerEventHelper(PowerEvent);
-  friend void ProcessThermalEventHelper(
-      PowerThermalObserver::DeviceThermalState);
-
   // Process*Event should only be called from a single thread, most likely
   // the UI thread or, in child processes, the IO thread.
   static void ProcessPowerEvent(PowerEvent event_id);

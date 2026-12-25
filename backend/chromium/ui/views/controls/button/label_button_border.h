@@ -27,10 +27,6 @@ class VIEWS_EXPORT LabelButtonBorder : public Border {
 
   void set_insets(const gfx::Insets& insets) { insets_ = insets; }
 
-  // Returns true if |this| is able to paint for the given |focused| and |state|
-  // values.
-  virtual bool PaintsButtonState(bool focused, Button::ButtonState state);
-
   // Overridden from Border:
   void Paint(const View& view, gfx::Canvas* canvas) override;
   gfx::Insets GetInsets() const override;
@@ -52,9 +48,6 @@ class VIEWS_EXPORT LabelButtonAssetBorder : public LabelButtonBorder {
 
   // Returns the default insets.
   static gfx::Insets GetDefaultInsets();
-
-  // Overridden from LabelButtonBorder:
-  bool PaintsButtonState(bool focused, Button::ButtonState state) override;
 
   // Overridden from Border:
   void Paint(const View& view, gfx::Canvas* canvas) override;

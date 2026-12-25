@@ -57,8 +57,4 @@ bool SetBackupExclusion(const FilePath& file_path) {
   return SetBackupState(file_path, true);
 }
 
-bool ClearBackupExclusion(const FilePath& file_path) {
-  return SetBackupState(file_path, false);
-}
-
 }  // namespace base::apple

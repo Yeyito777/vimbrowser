@@ -50,7 +50,6 @@
 #include "ui/gfx/x/xproto.h"
 #include "ui/ozone/platform/x11/hit_test_x11.h"
 #include "ui/ozone/platform/x11/x11_window_manager.h"
-#include "ui/platform_window/common/platform_window_defaults.h"
 #include "ui/platform_window/extensions/workspace_extension_delegate.h"
 #include "ui/platform_window/extensions/x11_extension_delegate.h"
 #include "ui/platform_window/wm/wm_drop_handler.h"
@@ -891,44 +890,6 @@ void X11Window::MoveCursorTo(const gfx::Point& location_px) {
   X11EventSource::GetInstance()->ClearLastCursorLocation();
 }
 
-void X11Window::ConfineCursorToBounds(const gfx::Rect& bounds) {
-  UnconfineCursor();
-
-  if (bounds.IsEmpty()) {
-    return;
-  }
-
-  gfx::Rect barrier = bounds + GetBoundsInPixels().OffsetFromOrigin();
-
-  auto make_barrier = [&](uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2,
-                          x11::XFixes::BarrierDirections directions) {
-    x11::XFixes::Barrier barrier =
-        connection_->GenerateId<x11::XFixes::Barrier>();
-    connection_->xfixes().CreatePointerBarrier(
-        {barrier, x_root_window_, x1, y1, x2, y2, directions});
-    return barrier;
-  };
-
-  // Top horizontal barrier.
-  pointer_barriers_[0] =
-      make_barrier(barrier.x(), barrier.y(), barrier.right(), barrier.y(),
-                   x11::XFixes::BarrierDirections::PositiveY);
-  // Bottom horizontal barrier.
-  pointer_barriers_[1] =
-      make_barrier(barrier.x(), barrier.bottom(), barrier.right(),
-                   barrier.bottom(), x11::XFixes::BarrierDirections::NegativeY);
-  // Left vertical barrier.
-  pointer_barriers_[2] =
-      make_barrier(barrier.x(), barrier.y(), barrier.x(), barrier.bottom(),
-                   x11::XFixes::BarrierDirections::PositiveX);
-  // Right vertical barrier.
-  pointer_barriers_[3] =
-      make_barrier(barrier.right(), barrier.y(), barrier.right(),
-                   barrier.bottom(), x11::XFixes::BarrierDirections::NegativeX);
-
-  has_pointer_barriers_ = true;
-}
-
 void X11Window::SetRestoredBoundsInDIP(const gfx::Rect& bounds) {
   restored_bounds_in_pixels_ =
       platform_window_delegate_->ConvertRectToPixels(bounds);
@@ -1119,23 +1080,6 @@ bool X11Window::CanSetDecorationInsets() const {
   return connection_->WmSupportsHint(x11::GetAtom("_GTK_FRAME_EXTENTS"));
 }
 
-void X11Window::SetOpaqueRegion(
-    std::optional<std::vector<gfx::Rect>> region_px) {
-  auto atom = x11::GetAtom("_NET_WM_OPAQUE_REGION");
-  if (!region_px) {
-    connection_->DeleteProperty(xwindow_, atom);
-    return;
-  }
-  std::vector<uint32_t> value;
-  for (const auto& rect : *region_px) {
-    value.push_back(rect.x());
-    value.push_back(rect.y());
-    value.push_back(rect.width());
-    value.push_back(rect.height());
-  }
-  connection_->SetArrayProperty(xwindow_, atom, x11::Atom::CARDINAL, value);
-}
-
 void X11Window::SetInputRegion(
     std::optional<std::vector<gfx::Rect>> region_px) {
   if (!region_px.has_value() || region_px->empty()) {
@@ -1158,46 +1102,6 @@ void X11Window::SetInputRegion(
                       static_cast<uint16_t>((*region_px)[0].width()),
                       static_cast<uint16_t>((*region_px)[0].height())}},
   });
-}
-
-void X11Window::NotifyStartupComplete(const std::string& startup_id) {
-  std::string message = "remove: ID=\"";
-  for (char c : startup_id) {
-    if (c == ' ' || c == '"' || c == '\\') {
-      message.push_back('\\');
-    }
-    message.push_back(c);
-  }
-  message.push_back('"');
-
-  auto window = connection_->CreateDummyWindow();
-  x11::ClientMessageEvent event{
-      .format = 8,
-      .window = window,
-      .type = x11::GetAtom("_NET_STARTUP_INFO_BEGIN"),
-  };
-  constexpr size_t kChunkSize = event.data.data8.size();
-  const x11::Atom net_startup_info = x11::GetAtom("_NET_STARTUP_INFO");
-
-  // X11 ClientMessageEvents are fixed size, but we need to send a variable
-  // sized message.  Send the message `kChunkSize` bytes at a time with the
-  // first message having type _NET_STARTUP_INFO_BEGIN and subsequent messages
-  // having type _NET_STARTUP_INFO.
-  const char* data = message.c_str();
-  const size_t data_size = message.size() + 1;
-  for (size_t offset = 0; offset < data_size; offset += kChunkSize) {
-    size_t copy_size = std::min<size_t>(kChunkSize, data_size - offset);
-    uint8_t* dst = &event.data.data8[0];
-    UNSAFE_TODO(memcpy(dst, data + offset, copy_size));
-    UNSAFE_TODO(memset(dst + copy_size, 0, kChunkSize - copy_size));
-    connection_->SendEvent(event, x_root_window_,
-                           x11::EventMask::PropertyChange);
-    event.type = net_startup_info;
-  }
-
-  geometry_cache_.reset();
-  connection_->DestroyWindow(window);
-  connection_->Flush();
 }
 
 std::string X11Window::GetWorkspace() const {
@@ -1232,11 +1136,6 @@ bool X11Window::IsVisibleOnAllWorkspaces() const {
   return workspace_ == kAllWorkspaces;
 }
 
-void X11Window::SetWorkspaceExtensionDelegate(
-    WorkspaceExtensionDelegate* delegate) {
-  workspace_extension_delegate_ = delegate;
-}
-
 bool X11Window::IsSyncExtensionAvailable() const {
   return connection_->sync_version() > std::pair<uint32_t, uint32_t>{0, 0};
 }
@@ -1258,45 +1157,6 @@ gfx::Rect X11Window::GetXRootWindowOuterBounds() const {
 
 void X11Window::LowerXWindow() {
   connection_->LowerWindow(xwindow_);
-}
-
-void X11Window::SetOverrideRedirect(bool override_redirect) {
-  bool remap = window_mapped_in_client_;
-  if (remap) {
-    Hide();
-  }
-  connection_->ChangeWindowAttributes(x11::ChangeWindowAttributesRequest{
-      .window = xwindow_,
-      .override_redirect = x11::Bool32(override_redirect),
-  });
-  if (remap) {
-    Map();
-    // We cannot regrab the pointer now since unmapping/mapping
-    // happens asynchronously.  We must wait until the window is
-    // mapped to issue a grab request.
-    if (has_pointer_grab_) {
-      should_grab_pointer_after_map_ = true;
-    }
-  }
-}
-
-bool X11Window::CanResetOverrideRedirect() const {
-  // Ratpoision sometimes hangs when setting the override-redirect state to a
-  // new value (https://crbug.com/1216221).
-  return ui::GuessWindowManager() != ui::WindowManagerName::WM_RATPOISON;
-}
-
-void X11Window::SetX11ExtensionDelegate(X11ExtensionDelegate* delegate) {
-  x11_extension_delegate_ = delegate;
-}
-
-bool X11Window::IsWmSyncActiveForTest() {
-  return bounds_wm_sync_.get();
-}
-
-bool X11Window::HandleAsAtkEvent(const x11::Event& event) {
-  // TODO(crbug.com/40653448): Support ATK in Ozone/X11.
-  NOTREACHED();
 }
 
 void X11Window::OnEvent(const x11::Event& xev) {
@@ -1734,7 +1594,7 @@ void X11Window::QuitDragLoop() {
 gfx::Size X11Window::AdjustSizeForDisplay(
     const gfx::Size& requested_size_in_pixels) {
   auto* screen = display::Screen::Get();
-  if (screen && !UseTestConfigForPlatformWindows()) {
+  if (screen) {
     std::vector<display::Display> displays = screen->GetAllDisplays();
     // Compare against all monitor sizes. The window manager can move the window
     // to whichever monitor it wants.

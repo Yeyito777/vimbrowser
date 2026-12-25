@@ -32,7 +32,6 @@
 #include <mach/mach_vm.h>
 #endif
 
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID) || \
     BUILDFLAG(IS_AIX)
 #include <string>
@@ -87,7 +86,6 @@ struct ProcessMemoryInfo {
   uint64_t vm_swap_bytes = 0;
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) ||
         // BUILDFLAG(IS_ANDROID)
-
 
   // On iOS,
   //   TBD: https://crbug.com/41315025
@@ -181,7 +179,6 @@ class BASE_EXPORT ProcessMetrics {
   // allocations between repeated calls to this method.
   // NOTE: Currently only supported on Linux/Android.
   using CPUUsagePerThread = std::vector<std::pair<PlatformThreadId, TimeDelta>>;
-  bool GetCumulativeCPUUsagePerThread(CPUUsagePerThread&);
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) ||
         // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_AIX)
 
@@ -284,9 +281,6 @@ BASE_EXPORT size_t GetSystemCommitCharge();
 // at once. If the number is unavailable, a conservative best guess is returned.
 BASE_EXPORT size_t GetMaxFds();
 
-// Returns the maximum number of handles that can be open at once per process.
-BASE_EXPORT size_t GetHandleLimit();
-
 // Increases the file descriptor soft limit to |max_descriptors| or the OS hard
 // limit, whichever is lower. If the limit is already higher than
 // |max_descriptors|, then nothing happens.
@@ -317,7 +311,6 @@ struct BASE_EXPORT SystemMemoryInfo {
 
   ByteSize free;
 
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID) || \
     BUILDFLAG(IS_AIX)
   // This provides an estimate of available memory as described here:
@@ -345,7 +338,6 @@ struct BASE_EXPORT SystemMemoryInfo {
   ByteSize reclaimable;
 #endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX) BUILDFLAG(IS_FUCHSIA)
-
 
 #if BUILDFLAG(IS_APPLE)
   ByteSize speculative;
@@ -450,7 +442,6 @@ BASE_EXPORT TimeDelta GetUserCpuTimeSinceBoot();
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) ||
         // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_AIX)
 
-
 struct BASE_EXPORT SystemPerformanceInfo {
   SystemPerformanceInfo();
   SystemPerformanceInfo(const SystemPerformanceInfo& other);
@@ -482,10 +473,6 @@ struct BASE_EXPORT SystemPerformanceInfo {
   // The number of read operations initiated to resolve page faults.
   uint64_t page_read_ios = 0;
 };
-
-// Retrieves performance counters from the operating system.
-// Fills in the provided |info| structure. Returns true on success.
-BASE_EXPORT bool GetSystemPerformanceInfo(SystemPerformanceInfo* info);
 
 // Collects and holds performance metrics for system memory and disk.
 // Provides functionality to retrieve the data on various platforms and

@@ -40,7 +40,6 @@ class VIEWS_EXPORT Throbber : public View {
       const SizeBounds& /*available_size*/) const override;
   void OnPaint(gfx::Canvas* canvas) override;
 
-  int GetDiameter() const { return diameter_; }
   void SetColorId(ui::ColorId color) { color_id_ = color; }
   std::optional<ui::ColorId> GetColorId() { return color_id_; }
 
@@ -88,12 +87,6 @@ class VIEWS_EXPORT SmoothedThrobber : public Throbber {
   void Start() override;
   void Stop() override;
 
-  base::TimeDelta GetStartDelay() const;
-  void SetStartDelay(const base::TimeDelta& start_delay);
-
-  base::TimeDelta GetStopDelay() const;
-  void SetStopDelay(const base::TimeDelta& stop_delay);
-
  private:
   // Called when the startup-delay timer fires
   // This function starts the actual throbbing.
@@ -114,8 +107,6 @@ class VIEWS_EXPORT SmoothedThrobber : public Throbber {
 };
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, SmoothedThrobber, Throbber)
-VIEW_BUILDER_PROPERTY(const base::TimeDelta&, StartDelay)
-VIEW_BUILDER_PROPERTY(const base::TimeDelta&, StopDelay)
 END_VIEW_BUILDER
 
 }  // namespace views

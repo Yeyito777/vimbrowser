@@ -29,7 +29,6 @@
 #include "content/public/common/main_function_params.h"
 #include "services/tracing/public/cpp/trace_startup_config.h"
 #include "third_party/skia/include/core/SkGraphics.h"
-#include "ui/base/ime/init/input_method_initializer.h"
 #include "ui/gfx/font_util.h"
 
 
@@ -117,8 +116,6 @@ int BrowserMainRunnerImpl::Initialize(MainFunctionParams parameters) {
     // WARNING: If we get a WM_ENDSESSION, objects created on the stack here
     // are NOT deleted. If you need something to run during WM_ENDSESSION add it
     // to browser_shutdown::Shutdown or BrowserProcess::EndSession.
-
-    ui::InitializeInputMethod();
   }
   main_loop_->CreateStartupTasks();
   int result_code = main_loop_->GetResultCode();
@@ -154,7 +151,6 @@ void BrowserMainRunnerImpl::Shutdown() {
 
     main_loop_->ShutdownThreadsAndCleanUp();
 
-    ui::ShutdownInputMethod();
     main_loop_.reset(nullptr);
 
     is_shutdown_ = true;

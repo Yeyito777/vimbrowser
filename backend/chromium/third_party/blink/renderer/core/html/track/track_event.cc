@@ -25,13 +25,8 @@
 
 #include "third_party/blink/renderer/core/html/track/track_event.h"
 
-#include "third_party/blink/public/platform/web_media_player.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_track_event_init.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_union_audiotrack_texttrack_videotrack.h"
 #include "third_party/blink/renderer/core/event_interface_names.h"
-#include "third_party/blink/renderer/core/html/track/audio_track.h"
-#include "third_party/blink/renderer/core/html/track/text_track.h"
-#include "third_party/blink/renderer/core/html/track/video_track.h"
 
 namespace blink {
 
@@ -40,20 +35,8 @@ TrackEvent::TrackEvent() = default;
 TrackEvent::TrackEvent(const AtomicString& type,
                        const TrackEventInit* initializer)
     : Event(type, initializer) {
-  if (!(initializer->hasTrack() && initializer->track()))
-    return;
-
-  const V8UnionAudioTrackOrTextTrackOrVideoTrack* track = initializer->track();
-  switch (track->GetContentType()) {
-    case V8UnionAudioTrackOrTextTrackOrVideoTrack::ContentType::kAudioTrack:
-      track_ = track->GetAsAudioTrack();
-      break;
-    case V8UnionAudioTrackOrTextTrackOrVideoTrack::ContentType::kTextTrack:
-      track_ = track->GetAsTextTrack();
-      break;
-    case V8UnionAudioTrackOrTextTrackOrVideoTrack::ContentType::kVideoTrack:
-      track_ = track->GetAsVideoTrack();
-      break;
+  if (initializer->hasTrack()) {
+    track_ = initializer->track();
   }
 }
 
@@ -61,25 +44,6 @@ TrackEvent::~TrackEvent() = default;
 
 const AtomicString& TrackEvent::InterfaceName() const {
   return event_interface_names::kTrackEvent;
-}
-
-V8UnionAudioTrackOrTextTrackOrVideoTrack* TrackEvent::track() {
-  if (!track_)
-    return nullptr;
-
-  switch (track_->GetType()) {
-    case WebMediaPlayer::kTextTrack:
-      return MakeGarbageCollected<V8UnionAudioTrackOrTextTrackOrVideoTrack>(
-          To<TextTrack>(track_.Get()));
-    case WebMediaPlayer::kAudioTrack:
-      return MakeGarbageCollected<V8UnionAudioTrackOrTextTrackOrVideoTrack>(
-          To<AudioTrack>(track_.Get()));
-    case WebMediaPlayer::kVideoTrack:
-      return MakeGarbageCollected<V8UnionAudioTrackOrTextTrackOrVideoTrack>(
-          To<VideoTrack>(track_.Get()));
-  }
-
-  NOTREACHED();
 }
 
 void TrackEvent::Trace(Visitor* visitor) const {

@@ -684,10 +684,6 @@ bool PendingLayer::UsesSolidColorLayer() const {
           .RequiresCompositingForBackdropFilterMask()) {
     return false;
   }
-  // We need a PictureLayer to draw canvas children with DrawElementImage.
-  if (property_tree_state_.Effect().RequiresCompositingForCanvasChild()) {
-    return false;
-  }
 #if BUILDFLAG(IS_MAC)
   // TODO(crbug.com/922899): Additionally, on Mac, we require that the color is
   // opaque due to the bug. Remove this condition once that bug is fixed.
@@ -859,14 +855,6 @@ SkColor4f PendingLayer::ComputeBackgroundColor() const {
         color.toSkColor(), background_color.toSkColor()));
   }
   return background_color;
-}
-
-std::optional<CanvasChildPaintRecord> PendingLayer::GetCanvasChildPaintRecord()
-    const {
-  if (!content_layer_client_) {
-    return std::nullopt;
-  }
-  return content_layer_client_->GetCanvasChildPaintRecord();
 }
 
 bool PendingLayer::HasVideo() const {

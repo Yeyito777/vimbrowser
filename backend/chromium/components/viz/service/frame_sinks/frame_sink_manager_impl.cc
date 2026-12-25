@@ -21,7 +21,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/observer_list.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
@@ -79,9 +78,7 @@ operator=(FrameSinkData&& other) = default;
 FrameSinkManagerImpl::FrameSinkManagerImpl(const InitParams& params)
     : output_surface_provider_(params.output_surface_provider),
       gmb_context_provider_(params.gmb_context_provider),
-      surface_manager_(this,
-                       params.activation_deadline_in_frames,
-                       params.max_uncommitted_frames),
+      surface_manager_(this, params.activation_deadline_in_frames),
       hit_test_manager_(surface_manager()),
       restart_id_(params.restart_id),
       run_all_compositor_stages_before_draw_(
@@ -121,22 +118,12 @@ void FrameSinkManagerImpl::BindAndSetClient(
     scoped_refptr<base::SingleThreadTaskRunner> task_runner,
     mojo::PendingRemote<mojom::FrameSinkManagerClient> client,
     SharedImageInterfaceProvider* shared_image_interface_provider) {
-  DCHECK(!client_);
+  DCHECK(!client_remote_);
   DCHECK(shared_image_interface_provider);
   shared_image_interface_provider_ = shared_image_interface_provider;
 
   frame_sink_manager_receiver_.Bind(std::move(interface_receiver), task_runner);
   client_remote_.Bind(std::move(client));
-  client_ = client_remote_.get();
-}
-
-void FrameSinkManagerImpl::SetLocalClient(
-    mojom::FrameSinkManagerClient* client,
-    scoped_refptr<base::SingleThreadTaskRunner> ui_task_runner) {
-  DCHECK(!client_remote_);
-  DCHECK(!ui_task_runner_);
-  client_ = client;
-  ui_task_runner_ = ui_task_runner;
 }
 
 void FrameSinkManagerImpl::RegisterFrameSinkId(const FrameSinkId& frame_sink_id,
@@ -434,8 +421,8 @@ void FrameSinkManagerImpl::OnFirstSurfaceActivation(
   const auto* frame_sink_data =
       base::FindOrNull(frame_sink_data_, surface_info.id().frame_sink_id());
 
-  if (frame_sink_data && client_ && frame_sink_data->report_activation) {
-    client_->OnFirstSurfaceActivation(surface_info);
+  if (frame_sink_data && client_remote_ && frame_sink_data->report_activation) {
+    client_remote_->OnFirstSurfaceActivation(surface_info);
   }
 }
 
@@ -444,8 +431,9 @@ void FrameSinkManagerImpl::OnAggregatedHitTestRegionListUpdated(
     const std::vector<AggregatedHitTestRegion>& hit_test_data) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  if (client_) {
-    client_->OnAggregatedHitTestRegionListUpdated(frame_sink_id, hit_test_data);
+  if (client_remote_) {
+    client_remote_->OnAggregatedHitTestRegionListUpdated(frame_sink_id,
+                                                         hit_test_data);
   }
 }
 
@@ -671,72 +659,20 @@ void FrameSinkManagerImpl::SubmitHitTestRegionList(
                                             std::move(hit_test_region_list));
 }
 
-void FrameSinkManagerImpl::OnFrameTokenChangedDirect(
-    const FrameSinkId& frame_sink_id,
-    uint32_t frame_token,
-    base::TimeTicks activation_time) {
-  if (client_)
-    client_->OnFrameTokenChanged(frame_sink_id, frame_token, activation_time);
-}
-
 void FrameSinkManagerImpl::OnFrameTokenChanged(const FrameSinkId& frame_sink_id,
                                                uint32_t frame_token) {
-  if (client_remote_ || !ui_task_runner_) {
-    // This is a Mojo client or a locally-connected client *without* a task
-    // runner. In this case, call directly.
-    OnFrameTokenChangedDirect(frame_sink_id, frame_token,
-                              /* activation_time =*/base::TimeTicks::Now());
-  } else {
-    // This is a locally-connected client *with* a task runner - post task.
-    ui_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&FrameSinkManagerImpl::OnFrameTokenChangedDirect,
-                       base::Unretained(this), frame_sink_id, frame_token,
-                       /* activation_time =*/base::TimeTicks::Now()));
+  if (client_remote_) {
+    client_remote_->OnFrameTokenChanged(
+        frame_sink_id, frame_token,
+        /*activation_time=*/base::TimeTicks::Now());
   }
 }
-
 void FrameSinkManagerImpl::AddObserver(FrameSinkObserver* obs) {
   observer_list_.AddObserver(obs);
 }
 
 void FrameSinkManagerImpl::RemoveObserver(FrameSinkObserver* obs) {
   observer_list_.RemoveObserver(obs);
-}
-
-FrameSinkId FrameSinkManagerImpl::GetOldestParentByChildFrameId(
-    const FrameSinkId& child_frame_sink_id) const {
-  CHECK(!root_sink_map_.contains(child_frame_sink_id));
-
-  const FrameSinkSourceMapping* mapping =
-      base::FindOrNull(frame_sink_source_map_, child_frame_sink_id);
-  if (!mapping || mapping->parent.empty()) {
-    return FrameSinkId();
-  }
-  return mapping->parent.front();
-}
-
-int FrameSinkManagerImpl::GetNumParents(
-    const FrameSinkId& frame_sink_id) const {
-  auto* mapping = base::FindOrNull(frame_sink_source_map_, frame_sink_id);
-  return mapping ? mapping->parent.size() : 0;
-}
-
-FrameSinkId FrameSinkManagerImpl::GetOldestRootCompositorFrameSinkId(
-    const FrameSinkId& child_frame_sink_id) const {
-  auto parent_id = GetOldestParentByChildFrameId(child_frame_sink_id);
-
-  while (parent_id.is_valid() && !root_sink_map_.contains(parent_id)) {
-    parent_id = GetOldestParentByChildFrameId(parent_id);
-  }
-  return parent_id;
-}
-
-base::flat_set<FrameSinkId> FrameSinkManagerImpl::GetChildrenByParent(
-    const FrameSinkId& parent_frame_sink_id) const {
-  auto* mapping =
-      base::FindOrNull(frame_sink_source_map_, parent_frame_sink_id);
-  return mapping ? mapping->children : base::flat_set<FrameSinkId>();
 }
 
 void FrameSinkManagerImpl::RecurseChildren(
@@ -768,22 +704,6 @@ void FrameSinkManagerImpl::RecurseParents(
 CompositorFrameSinkSupport* FrameSinkManagerImpl::GetFrameSinkForId(
     const FrameSinkId& frame_sink_id) const {
   return base::FindPtrOrNull(support_map_, frame_sink_id);
-}
-
-void FrameSinkManagerImpl::DiscardPendingCopyOfOutputRequests(
-    const BeginFrameSource* source) {
-  const auto& root_sink = registered_sources_.at(source);
-  base::queue<FrameSinkId> queue;
-  for (queue.push(root_sink); !queue.empty(); queue.pop()) {
-    auto& frame_sink_id = queue.front();
-    CompositorFrameSinkSupport* support =
-        base::FindPtrOrNull(support_map_, frame_sink_id);
-    if (support) {
-      support->ClearAllPendingCopyOutputRequests();
-    }
-    for (auto child : GetChildrenByParent(frame_sink_id))
-      queue.push(child);
-  }
 }
 
 void FrameSinkManagerImpl::OnCaptureStarted(const FrameSinkId& id) {
@@ -955,24 +875,12 @@ bool FrameSinkManagerImpl::ClearSurfaceAnimationManager(
   return transition_token_to_animation_manager_.erase(transition_token);
 }
 
-void FrameSinkManagerImpl::OnScreenshotCaptured(
-    const blink::SameDocNavigationScreenshotDestinationToken& destination_token,
-    std::unique_ptr<CopyOutputResult> copy_output_result) {
-  client_->OnScreenshotCaptured(destination_token,
-                                std::move(copy_output_result));
-}
-
 void FrameSinkManagerImpl::OnViewTransitionResourcesCaptured(
     const blink::ViewTransitionToken& transition_token) {
-  if (client_) {
-    client_->OnViewTransitionResourcesCaptured(transition_token);
+  if (client_remote_) {
+    client_remote_->OnViewTransitionResourcesCaptured(transition_token);
   }
   MarkSameDocViewTransitionTokenReady(transition_token);
-}
-
-bool FrameSinkManagerImpl::IsFrameSinkIdInRootSinkMap(
-    const FrameSinkId& frame_sink_id) {
-  return root_sink_map_.contains(frame_sink_id);
 }
 
 gpu::SharedImageInterface* FrameSinkManagerImpl::GetSharedImageInterface() {

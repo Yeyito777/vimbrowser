@@ -35,7 +35,6 @@ WebGLRenderbuffer::WebGLRenderbuffer(WebGLContextObjectSupport* ctx)
       internal_format_(GL_RGBA4),
       width_(0),
       height_(0),
-      is_multisampled_(false),
       has_ever_been_bound_(false) {
   if (!ctx->IsLost()) {
     GLuint rbo;
@@ -48,16 +47,6 @@ WebGLRenderbuffer::~WebGLRenderbuffer() = default;
 
 void WebGLRenderbuffer::DeleteObjectImpl(gpu::gles2::GLES2Interface* gl) {
   gl->DeleteRenderbuffers(1, &Object());
-}
-
-int WebGLRenderbuffer::UpdateMultisampleState(bool multisampled) {
-  int result = 0;
-  if (!is_multisampled_ && multisampled)
-    result = 1;
-  if (is_multisampled_ && !multisampled)
-    result = -1;
-  is_multisampled_ = multisampled;
-  return result;
 }
 
 void WebGLRenderbuffer::Trace(Visitor* visitor) const {

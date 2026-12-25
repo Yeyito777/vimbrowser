@@ -29,7 +29,6 @@ class CORE_EXPORT ScrollbarLayerDelegate : public cc::Scrollbar {
   bool HasThumb() const override;
   bool IsSolidColor() const override;
   bool IsOverlay() const override;
-  bool IsRunningWebTest() const override;
   bool IsFluentOverlayScrollbarMinimalMode() const override;
   bool SupportsDragSnapBack() const override;
   bool JumpOnTrackClick() const override;

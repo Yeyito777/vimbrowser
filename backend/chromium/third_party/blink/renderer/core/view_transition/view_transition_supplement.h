@@ -175,15 +175,6 @@ class CORE_EXPORT ViewTransitionSupplement
   // to trigger the DOM callbacks in creation order.
   int in_flight_capture_requests_ = 0;
   HeapVector<Member<ViewTransition>> captured_transitions_;
-
-  // This allow deferring starting a navigation transition until some conditions
-  // are met, such as existing transitions are finished.
-  struct PendingNavigationTransition {
-    blink::ViewTransitionToken navigation_id;
-    mojom::blink::PageSwapEventParamsPtr params;
-    ViewTransition::ViewTransitionStateCallback callback;
-  };
-  std::optional<PendingNavigationTransition> pending_navigation_transition_;
 };
 
 }  // namespace blink

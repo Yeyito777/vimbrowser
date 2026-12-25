@@ -35,62 +35,6 @@
 
 namespace ui {
 
-AXTreeUpdate MakeAXTreeUpdateForTesting(
-    const AXNodeData& node1,
-    const AXNodeData& node2 /* = AXNodeData() */,
-    const AXNodeData& node3 /* = AXNodeData() */,
-    const AXNodeData& node4 /* = AXNodeData() */,
-    const AXNodeData& node5 /* = AXNodeData() */,
-    const AXNodeData& node6 /* = AXNodeData() */,
-    const AXNodeData& node7 /* = AXNodeData() */,
-    const AXNodeData& node8 /* = AXNodeData() */,
-    const AXNodeData& node9 /* = AXNodeData() */,
-    const AXNodeData& node10 /* = AXNodeData() */,
-    const AXNodeData& node11 /* = AXNodeData() */,
-    const AXNodeData& node12 /* = AXNodeData() */,
-    const AXNodeData& node13 /* = AXNodeData() */,
-    const AXNodeData& node14 /* = AXNodeData() */) {
-  static base::NoDestructor<AXNodeData> empty_data;
-  int32_t no_id = empty_data->id;
-
-  AXTreeUpdate update;
-  AXTreeData tree_data;
-  tree_data.tree_id = AXTreeID::CreateNewAXTreeID();
-  tree_data.focused_tree_id = tree_data.tree_id;
-  tree_data.parent_tree_id = AXTreeIDUnknown();
-  update.tree_data = tree_data;
-  update.has_tree_data = true;
-  update.root_id = node1.id;
-  update.nodes.push_back(node1);
-  if (node2.id != no_id)
-    update.nodes.push_back(node2);
-  if (node3.id != no_id)
-    update.nodes.push_back(node3);
-  if (node4.id != no_id)
-    update.nodes.push_back(node4);
-  if (node5.id != no_id)
-    update.nodes.push_back(node5);
-  if (node6.id != no_id)
-    update.nodes.push_back(node6);
-  if (node7.id != no_id)
-    update.nodes.push_back(node7);
-  if (node8.id != no_id)
-    update.nodes.push_back(node8);
-  if (node9.id != no_id)
-    update.nodes.push_back(node9);
-  if (node10.id != no_id)
-    update.nodes.push_back(node10);
-  if (node11.id != no_id)
-    update.nodes.push_back(node11);
-  if (node12.id != no_id)
-    update.nodes.push_back(node12);
-  if (node13.id != no_id)
-    update.nodes.push_back(node13);
-  if (node14.id != no_id)
-    update.nodes.push_back(node14);
-  return update;
-}
-
 BrowserAccessibilityFindInPageInfo::BrowserAccessibilityFindInPageInfo()
     : request_id(-1),
       match_index(-1),
@@ -338,62 +282,12 @@ BrowserAccessibility* BrowserAccessibilityManager::GetFromID(int32_t id) const {
   return nullptr;
 }
 
-BrowserAccessibility*
-BrowserAccessibilityManager::GetParentNodeFromParentTreeAsBrowserAccessibility()
-    const {
-  AXNode* parent = GetParentNodeFromParentTree();
-  if (!parent)
-    return nullptr;
-
-  // TODO(accessibility) Try to remove this redundant lookup. The call to
-  // `GetParentNodeFromParentTree` already retrieved the parent manager.
-  AXTreeManager* parent_manager = GetParentManager();
-  DCHECK(parent_manager) << "Impossible to have null parent_manager if we "
-                            "already have a parent AXNode.";
-
-  // There is a chance that the parent manager is not a
-  // `BrowserAccessibilityManager`, like when the manager owns an
-  // `AXTree` with generated content, which is currently not a platform
-  // tree manager.
-  if (!is_platform_tree_manager()) {
-    return nullptr;
-  }
-
-  // Return early when on the root frame if we're not yet supporting
-  // accessibility tree for views (from the ViewsAX project). When the flag is
-  // enabled, the manager on the root frame will be a
-  // `BrowserAccessibilityManager` for the Views tree.
-  if (IsRootFrameManager()) {
-    return nullptr;
-  }
-
-  BrowserAccessibilityManager* parent_manager_wrapper =
-      static_cast<BrowserAccessibilityManager*>(parent_manager);
-  BrowserAccessibility* parent_node =
-      parent_manager_wrapper->GetFromAXNode(parent);
-  DCHECK_EQ(parent_node->manager(), parent_manager_wrapper);
-  DCHECK_NE(parent_node->manager(), this);
-  return parent_node;
-}
-
 void BrowserAccessibilityManager::UpdateAttributesOnParent(AXNode* parent) {
   BrowserAccessibility* parent_wrapper = GetFromAXNode(parent);
   if (!parent_wrapper)
     return;
   parent_wrapper->OnDataChanged();
   parent_wrapper->UpdatePlatformAttributes();
-}
-
-BrowserAccessibility* BrowserAccessibilityManager::GetPopupRoot() const {
-  DCHECK_LE(popup_root_ids_.size(), 1u);
-  if (popup_root_ids_.size() == 1) {
-    BrowserAccessibility* node = GetFromID(*popup_root_ids_.begin());
-    if (node) {
-      DCHECK(node->GetRole() == ax::mojom::Role::kGroup);
-      return node;
-    }
-  }
-  return nullptr;
 }
 
 void BrowserAccessibilityManager::OnWindowFocused() {
@@ -875,26 +769,6 @@ BrowserAccessibility* BrowserAccessibilityManager::GetActiveDescendant(
   return node;
 }
 
-std::vector<BrowserAccessibility*> BrowserAccessibilityManager::GetAriaControls(
-    const BrowserAccessibility* focus) const {
-  if (!focus)
-    return {};
-
-  std::vector<BrowserAccessibility*> aria_control_nodes;
-  for (const auto& id :
-       focus->GetIntListAttribute(ax::mojom::IntListAttribute::kControlsIds)) {
-    if (focus->manager()->GetFromID(id))
-      aria_control_nodes.push_back(focus->manager()->GetFromID(id));
-  }
-
-  return aria_control_nodes;
-}
-
-bool BrowserAccessibilityManager::NativeViewHasFocus() {
-  AXPlatformTreeManagerDelegate* delegate = GetDelegateFromRootManager();
-  return delegate && delegate->AccessibilityViewHasFocus();
-}
-
 BrowserAccessibility* BrowserAccessibilityManager::GetFocus() const {
   // TODO(crbug.com/40672441): Adjust to make it work with views-sourced
   // managers as well.
@@ -984,26 +858,6 @@ void BrowserAccessibilityManager::SetSequentialFocusNavigationStartingPoint(
   action_data.target_node_id = node.GetId();
   delegate_->AccessibilityPerformAction(action_data);
   AXPlatform::GetInstance().OnActionFromAssistiveTech();
-}
-
-void BrowserAccessibilityManager::SetGeneratedEventCallbackForTesting(
-    const GeneratedEventCallbackForTesting& callback) {
-  generated_event_callback_for_testing_ = callback;
-}
-
-void BrowserAccessibilityManager::SetAccessibilityEventsCallbackForTesting(
-    const base::RepeatingClosure& callback) {
-  accessibility_events_callback_for_testing_ = callback;
-}
-
-void BrowserAccessibilityManager::SetLocationChangeCallbackForTesting(
-    const base::RepeatingClosure& callback) {
-  location_change_callback_for_testing_ = callback;
-}
-
-// static
-void BrowserAccessibilityManager::NeverSuppressOrDelayEventsForTesting() {
-  never_suppress_or_delay_events_for_testing_ = true;
 }
 
 void BrowserAccessibilityManager::Decrement(const BrowserAccessibility& node) {
@@ -1111,15 +965,6 @@ void BrowserAccessibilityManager::ShowContextMenu(
   action_data.target_node_id = node.GetId();
   delegate_->AccessibilityPerformAction(action_data);
   AXPlatform::GetInstance().OnActionFromAssistiveTech();
-}
-
-void BrowserAccessibilityManager::SignalEndOfTest() {
-  if (!delegate_)
-    return;
-
-  AXActionData action_data;
-  action_data.action = ax::mojom::Action::kSignalEndOfTest;
-  delegate_->AccessibilityPerformAction(action_data);
 }
 
 void BrowserAccessibilityManager::Scroll(const BrowserAccessibility& node,
@@ -1344,24 +1189,6 @@ BrowserAccessibility* BrowserAccessibilityManager::NextInTreeOrder(
 
   if (object->PlatformChildCount())
     return object->PlatformGetFirstChild();
-
-  while (object) {
-    BrowserAccessibility* sibling = object->PlatformGetNextSibling();
-    if (sibling)
-      return sibling;
-
-    object = object->PlatformGetParent();
-  }
-
-  return nullptr;
-}
-
-// static
-// Next non-descendant object in tree using depth-first pre-order traversal.
-BrowserAccessibility* BrowserAccessibilityManager::NextNonDescendantInTreeOrder(
-    const BrowserAccessibility* object) {
-  if (!object)
-    return nullptr;
 
   while (object) {
     BrowserAccessibility* sibling = object->PlatformGetNextSibling();
@@ -1767,10 +1594,6 @@ AXPlatformNode* BrowserAccessibilityManager::GetPlatformNodeFromTree(
   return GetPlatformNodeFromTree(node.id());
 }
 
-AXPlatformNodeDelegate* BrowserAccessibilityManager::RootDelegate() const {
-  return GetBrowserAccessibilityRoot();
-}
-
 BrowserAccessibilityManager*
 BrowserAccessibilityManager::GetManagerForRootFrame() const {
   if (IsRootFrameManager())
@@ -1827,23 +1650,6 @@ bool BrowserAccessibilityManager::IsRootFrameManager() const {
   DCHECK(!is_root_tree || GetParentTreeID() == AXTreeIDUnknown())
       << "Root tree has parent tree id of: " << GetParentTreeID();
   return is_root_tree;
-}
-
-AXTreeUpdate BrowserAccessibilityManager::SnapshotAXTreeForTesting() {
-  std::unique_ptr<AXTreeSource<const AXNode*, AXTreeData*, AXNodeData>>
-      tree_source(ax_serializable_tree()->CreateTreeSource());
-  AXTreeSerializer<const AXNode*, std::vector<const AXNode*>, AXTreeUpdate*,
-                   AXTreeData*, AXNodeData>
-      serializer(tree_source.get());
-  AXTreeUpdate update;
-  serializer.SerializeChanges(GetRoot(), &update);
-  return update;
-}
-
-void BrowserAccessibilityManager::UseCustomDeviceScaleFactorForTesting(
-    float device_scale_factor) {
-  use_custom_device_scale_factor_for_testing_ = true;
-  device_scale_factor_ = device_scale_factor;
 }
 
 BrowserAccessibility* BrowserAccessibilityManager::CachingAsyncHitTest(
@@ -1909,23 +1715,6 @@ BrowserAccessibility* BrowserAccessibilityManager::ApproximateHitTest(
 
 void BrowserAccessibilityManager::DetachFromParentManager() {
   connected_to_parent_tree_node_ = false;
-}
-
-void BrowserAccessibilityManager::BuildAXTreeHitTestCache() {
-  auto* root = GetBrowserAccessibilityRoot();
-  if (!root)
-    return;
-
-  std::vector<const BrowserAccessibility*> storage;
-  BuildAXTreeHitTestCacheInternal(root, &storage);
-  // Use AXNodeID for this as nodes are unchanging with this cache.
-  cached_node_rtree_ = std::make_unique<cc::RTree<AXNodeID>>();
-  cached_node_rtree_->Build(
-      storage.size(),
-      [&storage](size_t index) {
-        return storage[index]->GetUnclippedRootFrameBoundsRect();
-      },
-      [&storage](size_t index) { return storage[index]->GetId(); });
 }
 
 void BrowserAccessibilityManager::BuildAXTreeHitTestCacheInternal(

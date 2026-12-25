@@ -56,6 +56,7 @@
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/geometry/skia_conversions.h"
 #include "ui/gfx/image/image.h"
+#include "ui/gfx/image/image_skia.h"
 #include "ui/gfx/image/image_skia_rep.h"
 #include "ui/gfx/image/image_skia_source.h"
 #include "ui/gfx/linux/fontconfig_util.h"
@@ -68,18 +69,14 @@
 #include "ui/gtk/gtk_util.h"
 #include "ui/gtk/input_method_context_impl_gtk.h"
 #include "ui/gtk/native_theme_gtk.h"
-#include "ui/gtk/nav_button_provider_gtk.h"
 #include "ui/gtk/os_settings_provider_gtk.h"
 #include "ui/gtk/select_file_dialog_linux_gtk.h"
 #include "ui/gtk/settings_provider_gtk.h"
-#include "ui/gtk/window_frame_provider_gtk.h"
 #include "ui/linux/cursor_theme_manager_observer.h"
 #include "ui/linux/device_scale_factor_observer.h"
 #include "ui/linux/linux_ui.h"
 #include "ui/linux/linux_ui_delegate.h"
-#include "ui/linux/nav_button_provider.h"
 #include "ui/linux/primary_paste_pref_observer.h"
-#include "ui/linux/window_button_order_observer.h"
 #include "ui/native_theme/native_theme.h"
 #include "ui/native_theme/os_settings_provider.h"
 #include "ui/ozone/public/ozone_platform.h"
@@ -565,9 +562,6 @@ void GtkUi::SetWindowButtonOrdering(
     const std::vector<views::FrameButton>& trailing_buttons) {
   views::WindowButtonOrderProvider::GetInstance()->SetWindowButtonOrder(
       leading_buttons, trailing_buttons);
-
-  window_button_order_observer_list_.Notify(
-      &ui::WindowButtonOrderObserver::OnWindowButtonOrderingChange);
 }
 
 void GtkUi::SetWindowFrameAction(WindowFrameActionSource source,
@@ -616,22 +610,6 @@ int GtkUi::GetWindowDragThresholdPx() const {
   return threshold;
 }
 
-bool GtkUi::PreferDarkTheme() const {
-  gboolean dark = false;
-  g_object_get(gtk_settings_get_default(), "gtk-application-prefer-dark-theme",
-               &dark, nullptr);
-  return dark;
-}
-
-std::vector<std::string> GtkUi::GetCmdLineFlagsForCopy() const {
-  const auto& gtk_version = GtkVersion();
-  uint32_t major_version =
-      gtk_version.IsValid() ? gtk_version.components()[0] : 0;
-  return {std::string(switches::kUiToolkitFlag) + "=gtk",
-          std::string(switches::kGtkVersionFlag) + "=" +
-              base::NumberToString(major_version)};
-}
-
 void GtkUi::SetDarkTheme(bool dark) {
   auto* settings = gtk_settings_get_default();
   g_object_set(settings, "gtk-application-prefer-dark-theme", dark, nullptr);
@@ -647,31 +625,6 @@ bool GtkUi::AnimationsEnabled() const {
   g_object_get(gtk_settings_get_default(), "gtk-enable-animations",
                &animations_enabled, nullptr);
   return animations_enabled;
-}
-
-void GtkUi::AddWindowButtonOrderObserver(
-    ui::WindowButtonOrderObserver* observer) {
-  window_button_order_observer_list_.AddObserver(observer);
-}
-
-void GtkUi::RemoveWindowButtonOrderObserver(
-    ui::WindowButtonOrderObserver* observer) {
-  window_button_order_observer_list_.RemoveObserver(observer);
-}
-
-std::unique_ptr<ui::NavButtonProvider> GtkUi::CreateNavButtonProvider() {
-  return std::make_unique<gtk::NavButtonProviderGtk>();
-}
-
-ui::WindowFrameProvider* GtkUi::GetWindowFrameProvider(bool solid_frame,
-                                                       bool tiled,
-                                                       bool maximized) {
-  auto& provider = frame_providers_[solid_frame][tiled][maximized];
-  if (!provider) {
-    provider = std::make_unique<gtk::WindowFrameProviderGtk>(solid_frame, tiled,
-                                                             maximized);
-  }
-  return provider.get();
 }
 
 // Mapping from GDK dead keys to corresponding printable character.

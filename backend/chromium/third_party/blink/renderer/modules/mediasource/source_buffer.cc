@@ -60,14 +60,9 @@
 #include "third_party/blink/renderer/core/frame/deprecation/deprecation.h"
 #include "third_party/blink/renderer/core/html/media/html_media_element.h"
 #include "third_party/blink/renderer/core/html/time_ranges.h"
-#include "third_party/blink/renderer/core/html/track/audio_track.h"
-#include "third_party/blink/renderer/core/html/track/audio_track_list.h"
-#include "third_party/blink/renderer/core/html/track/video_track.h"
-#include "third_party/blink/renderer/core/html/track/video_track_list.h"
 #include "third_party/blink/renderer/core/typed_arrays/dom_array_buffer.h"
 #include "third_party/blink/renderer/core/typed_arrays/dom_array_buffer_view.h"
 #include "third_party/blink/renderer/modules/mediasource/media_source.h"
-#include "third_party/blink/renderer/modules/mediasource/source_buffer_track_base_supplement.h"
 #include "third_party/blink/renderer/modules/webcodecs/encoded_audio_chunk.h"
 #include "third_party/blink/renderer/modules/webcodecs/encoded_video_chunk.h"
 #include "third_party/blink/renderer/platform/bindings/exception_messages.h"
@@ -217,32 +212,6 @@ SourceBuffer::SourceBuffer(std::unique_ptr<WebSourceBuffer> web_source_buffer,
 
   DCHECK(web_source_buffer_);
   DCHECK(source_);
-
-  auto [attachment, tracer] = source_->AttachmentAndTracer();
-  DCHECK(attachment);
-
-  if (GetExecutionContext()->IsWindow()) {
-    DCHECK(IsMainThread());
-    DCHECK(tracer);  // Same-thread attachments must use a tracer.
-
-    // Have the attachment construct our audio and video tracklist members for
-    // us, since it knows how to do this with knowledge of the attached media
-    // element.
-    audio_tracks_ = attachment->CreateAudioTrackList(tracer);
-    DCHECK(audio_tracks_);
-    video_tracks_ = attachment->CreateVideoTrackList(tracer);
-    DCHECK(video_tracks_);
-  } else {
-    DCHECK(GetExecutionContext()->IsDedicatedWorkerGlobalScope());
-    DCHECK(!IsMainThread());
-
-    // TODO(https://crbug.com/878133): Enable construction of media tracks that
-    // don't reference the media element if, for instance, they are owned by a
-    // different execution context. For now, AudioVideoTracks experimental
-    // feature implementation is not complete when MediaSource is in worker.
-    DCHECK(!audio_tracks_);
-    DCHECK(!video_tracks_);
-  }
 
   source_->AssertAttachmentsMutexHeldIfCrossThreadForDebugging();
   web_source_buffer_->SetClient(this);
@@ -445,26 +414,6 @@ void SourceBuffer::SetTimestampOffset_Locked(
 
   // 7. Update the attribute to new timestamp offset.
   timestamp_offset_ = offset;
-}
-
-AudioTrackList& SourceBuffer::audioTracks() {
-  // TODO(https://crbug.com/878133): Complete the AudioVideoTracks function
-  // necessary to enable successful experimental usage of it when MSE is in
-  // worker. Note that if this is consulted as part of parent |source_|'s
-  // context destruction, then we cannot consult GetExecutionContext() here.
-  CHECK(IsMainThread());
-
-  return *audio_tracks_;
-}
-
-VideoTrackList& SourceBuffer::videoTracks() {
-  // TODO(https://crbug.com/878133): Complete the AudioVideoTracks function
-  // necessary to enable successful experimental usage of it when MSE is in
-  // worker. Note that if this is consulted as part of parent |source_|'s
-  // context destruction, then we cannot consult GetExecutionContext() here.
-  CHECK(IsMainThread());
-
-  return *video_tracks_;
 }
 
 double SourceBuffer::appendWindowStart() const {
@@ -1179,111 +1128,10 @@ void SourceBuffer::RemoveMediaTracks() {
   auto [attachment, tracer] = source_->AttachmentAndTracer();
   DCHECK(attachment);
 
-  // One path leading to here is from |source_|'s ContextDestroyed(), so we
-  // cannot consult GetExecutionContext() here to determine if this is a
-  // worker-thread-owned or main-thread-owned SourceBuffer. Rather, we will rely
-  // on IsMainThread().
-  if (!IsMainThread()) {
-    RemovePlaceholderCrossThreadTracks(attachment, tracer);
-    return;
+  if (!video_track_ids_.empty()) {
+    attachment->RemoveVideoTracksFromMediaElement(tracer,
+                                                  std::move(video_track_ids_));
   }
-
-  // For safety, ensure we are using SameThreadAttachment behavior. This is just
-  // in case we somehow are incorrectly running on the main thread, but are a
-  // worker-thread-owned SourceBuffer with a cross-thread attachment.
-  CHECK(tracer);  // Only same-thread attachments have a tracer.
-
-  // 3. Let SourceBuffer audioTracks list equal the AudioTrackList object
-  //    returned by sourceBuffer.audioTracks.
-  // 4. If the SourceBuffer audioTracks list is not empty, then run the
-  //    following steps:
-  // 4.1 Let HTMLMediaElement audioTracks list equal the AudioTrackList object
-  //     returned by the audioTracks attribute on the HTMLMediaElement.
-  // 4.2 Let the removed enabled audio track flag equal false.
-  bool removed_enabled_audio_track = false;
-  Vector<String> audio_track_removal_ids;
-  // 4.3 For each AudioTrack object in the SourceBuffer audioTracks list, run
-  //     the following steps:
-  while (audioTracks().length() > 0) {
-    AudioTrack* audio_track = audioTracks().AnonymousIndexedGetter(0);
-    // 4.3.1 Set the sourceBuffer attribute on the AudioTrack object to null.
-    SourceBufferTrackBaseSupplement::SetSourceBuffer(*audio_track, nullptr);
-    // 4.3.2 If the enabled attribute on the AudioTrack object is true, then set
-    //       the removed enabled audio track flag to true.
-    if (audio_track->enabled())
-      removed_enabled_audio_track = true;
-    // 4.3.3 Remove the AudioTrack object from the HTMLMediaElement audioTracks
-    //       list.
-    // 4.3.4 Queue a task to fire a trusted event named removetrack, that does
-    //       not bubble and is not cancelable, and that uses the TrackEvent
-    //       interface, at the HTMLMediaElement audioTracks list.
-    // We compile the list of audio tracks to remove from the media element here
-    // and tell the element to remove them, below, with step 4.4.
-    audio_track_removal_ids.push_back(audio_track->id());
-    // 4.3.5 Remove the AudioTrack object from the SourceBuffer audioTracks
-    //       list.
-    // 4.3.6 Queue a task to fire a trusted event named removetrack, that does
-    //       not bubble and is not cancelable, and that uses the TrackEvent
-    //       interface, at the SourceBuffer audioTracks list.
-    audioTracks().Remove(audio_track->id());
-  }
-  // 4.4 If the removed enabled audio track flag equals true, then queue a task
-  //     to fire a simple event named change at the HTMLMediaElement audioTracks
-  //     list.
-  // Here, we perform batch removal of audio tracks, compiled in step 4.3.4,
-  // above, along with conditional enqueueing of change event.
-  if (!audio_track_removal_ids.empty()) {
-    attachment->RemoveAudioTracksFromMediaElement(
-        tracer, std::move(audio_track_removal_ids),
-        removed_enabled_audio_track /* enqueue_change_event */);
-  }
-
-  // 5. Let SourceBuffer videoTracks list equal the VideoTrackList object
-  //    returned by sourceBuffer.videoTracks.
-  // 6. If the SourceBuffer videoTracks list is not empty, then run the
-  //    following steps:
-  // 6.1 Let HTMLMediaElement videoTracks list equal the VideoTrackList object
-  //     returned by the videoTracks attribute on the HTMLMediaElement.
-  // 6.2 Let the removed selected video track flag equal false.
-  bool removed_selected_video_track = false;
-  Vector<String> video_track_removal_ids;
-  // 6.3 For each VideoTrack object in the SourceBuffer videoTracks list, run
-  //     the following steps:
-  while (videoTracks().length() > 0) {
-    VideoTrack* video_track = videoTracks().AnonymousIndexedGetter(0);
-    // 6.3.1 Set the sourceBuffer attribute on the VideoTrack object to null.
-    SourceBufferTrackBaseSupplement::SetSourceBuffer(*video_track, nullptr);
-    // 6.3.2 If the selected attribute on the VideoTrack object is true, then
-    //       set the removed selected video track flag to true.
-    if (video_track->selected())
-      removed_selected_video_track = true;
-    // 6.3.3 Remove the VideoTrack object from the HTMLMediaElement videoTracks
-    //       list.
-    // 6.3.4 Queue a task to fire a trusted event named removetrack, that does
-    //       not bubble and is not cancelable, and that uses the TrackEvent
-    //       interface, at the HTMLMediaElement videoTracks list.
-    // We compile the list of video tracks to remove from the media element here
-    // and tell the element to remove them, below, with step 6.4.
-    video_track_removal_ids.push_back(video_track->id());
-    // 6.3.5 Remove the VideoTrack object from the SourceBuffer videoTracks
-    //       list.
-    // 6.3.6 Queue a task to fire a trusted event named removetrack, that does
-    //       not bubble and is not cancelable, and that uses the TrackEvent
-    //       interface, at the SourceBuffer videoTracks list.
-    videoTracks().Remove(video_track->id());
-  }
-  // 6.4 If the removed selected video track flag equals true, then queue a task
-  //     to fire a simple event named change at the HTMLMediaElement videoTracks
-  //     list.
-  // Here, we perform batch removal of video tracks, compiled in step 6.3.4,
-  // above, along with conditional enqueueing of change event.
-  if (!video_track_removal_ids.empty()) {
-    attachment->RemoveVideoTracksFromMediaElement(
-        tracer, std::move(video_track_removal_ids),
-        removed_selected_video_track /* enqueue_change_event */);
-  }
-
-  // 7-8. TODO(servolk): Remove text tracks once SourceBuffer has text tracks.
 }
 
 double SourceBuffer::GetMediaTime() {
@@ -1291,113 +1139,6 @@ double SourceBuffer::GetMediaTime() {
   auto [attachment, tracer] = source_->AttachmentAndTracer();
   DCHECK(attachment);
   return attachment->GetRecentMediaTime(tracer).InSecondsF();
-}
-
-template <class T>
-T* FindExistingTrackById(const TrackListBase<T>& track_list, const String& id) {
-  // According to MSE specification
-  // (https://w3c.github.io/media-source/#sourcebuffer-init-segment-received)
-  // step 3.1:
-  // > If more than one track for a single type are present (ie 2 audio tracks),
-  // then the Track IDs match the ones in the first initialization segment.
-  // I.e. we only need to search by TrackID if there is more than one track,
-  // otherwise we can assume that the only track of the given type is the same
-  // one that we had in previous init segments.
-  if (track_list.length() == 1)
-    return track_list.AnonymousIndexedGetter(0);
-  return track_list.getTrackById(id);
-}
-
-void SourceBuffer::AddPlaceholderCrossThreadTracks(
-    const std::vector<MediaTrackInfo>& new_tracks,
-    scoped_refptr<MediaSourceAttachmentSupplement> attachment) {
-  // TODO(https://crbug.com/878133): Complete the MSE-in-Workers function
-  // necessary to enable successful experimental usage of AudioVideoTracks
-  // feature when MSE is in worker. Meanwhile, at least notify the attachment
-  // to tell the media element to populate appropriately identified tracks so
-  // that the BackgroundVideoOptimization feature functions for MSE-in-Workers
-  // playbacks.
-  DCHECK(!IsMainThread());
-  DCHECK(!first_initialization_segment_received_);
-  DCHECK(source_);
-  source_->AssertAttachmentsMutexHeldIfCrossThreadForDebugging();
-
-  // Perform placeholder track additions on the main thread for each audio
-  // and video track in the initialization segment. Note that this depends
-  // on the caller already verifying correctness of the track metadata (see
-  // SourceBufferState::OnNewConfigs()).
-  bool enable_next_audio_track = true;
-  bool select_next_video_track = true;
-  DCHECK(audio_track_ids_for_crossthread_removal_.empty());
-  DCHECK(video_track_ids_for_crossthread_removal_.empty());
-  for (const MediaTrackInfo& track_info : new_tracks) {
-    if (track_info.track_type == WebMediaPlayer::kAudioTrack) {
-      WebString label = track_info.label;
-      if (label.IsEmpty()) {
-        label = WebString(g_empty_string);
-      }
-
-      WebString language = track_info.language;
-      if (language.IsEmpty()) {
-        language = WebString(g_empty_string);
-      }
-
-      attachment->AddMainThreadAudioTrackToMediaElement(
-          track_info.id, track_info.kind, std::move(label), std::move(language),
-          enable_next_audio_track);
-
-      // Only enable the first audio track for this SourceBuffer.
-      enable_next_audio_track = false;
-
-      // Remember to remove this track from the element later.
-      audio_track_ids_for_crossthread_removal_.push_back(track_info.id);
-    } else if (track_info.track_type == WebMediaPlayer::kVideoTrack) {
-      WebString label = track_info.label;
-      if (label.IsEmpty()) {
-        label = WebString(g_empty_string);
-      }
-
-      WebString language = track_info.language;
-      if (language.IsEmpty()) {
-        language = WebString(g_empty_string);
-      }
-      attachment->AddMainThreadVideoTrackToMediaElement(
-          track_info.id, track_info.kind, std::move(label), std::move(language),
-          select_next_video_track);
-
-      // Only select the first video track for this SourceBuffer.
-      select_next_video_track = false;
-
-      // Remember to remove this track from the element later.
-      video_track_ids_for_crossthread_removal_.push_back(track_info.id);
-    }
-  }
-}
-
-void SourceBuffer::RemovePlaceholderCrossThreadTracks(
-    scoped_refptr<MediaSourceAttachmentSupplement> attachment,
-    MediaSourceTracer* tracer) {
-  // TODO(https://crbug.com/878133): Remove this special-casing once worker
-  // thread track creation and tracklist modifications are supported.
-  DCHECK(!IsMainThread());
-  DCHECK(!tracer);  // Cross-thread attachments don't use a tracer.
-
-  // Remove all of this SourceBuffer's cross-thread media element audio and
-  // video tracks, and enqueue a change event against the appropriate track
-  // lists on the media element. The event(s) may be extra, but likely unseen by
-  // application unless it is attempting experimental AudioVideoTracks usage,
-  // too.
-  if (!audio_track_ids_for_crossthread_removal_.empty()) {
-    attachment->RemoveAudioTracksFromMediaElement(
-        tracer, std::move(audio_track_ids_for_crossthread_removal_),
-        true /* enqueue_change_event */);
-  }
-
-  if (!video_track_ids_for_crossthread_removal_.empty()) {
-    attachment->RemoveVideoTracksFromMediaElement(
-        tracer, std::move(video_track_ids_for_crossthread_removal_),
-        true /* enqueue_change_event */);
-  }
 }
 
 bool SourceBuffer::InitializationSegmentReceived(
@@ -1412,277 +1153,100 @@ bool SourceBuffer::InitializationSegmentReceived(
 
   DCHECK(updating_);
 
-  // Feature and execution-context conditioning may disable full population of
-  // tracks in SourceBuffer (and maybe even in media element).
-  if (GetExecutionContext()->IsDedicatedWorkerGlobalScope()) {
-    if (!first_initialization_segment_received_) {
-      AddPlaceholderCrossThreadTracks(new_tracks, attachment);
-
-      source_->SetSourceBufferActive(this, true);
-      first_initialization_segment_received_ = true;
-    }
-    return true;
-  }
-
-  DCHECK(GetExecutionContext()->IsWindow());
-  DCHECK(IsMainThread());
-
   // Implementation of Initialization Segment Received, see
   // https://w3c.github.io/media-source/#sourcebuffer-init-segment-received
 
   // Sort newTracks into audio and video tracks to facilitate implementation
   // of subsequent steps of this algorithm.
-  Vector<MediaTrackInfo> new_audio_tracks;
-  Vector<MediaTrackInfo> new_video_tracks;
+  Vector<String> new_audio_track_ids;
+  Vector<String> new_video_track_ids;
   for (const MediaTrackInfo& track_info : new_tracks) {
-    const TrackBase* track = nullptr;
     if (track_info.track_type == WebMediaPlayer::kAudioTrack) {
-      new_audio_tracks.push_back(track_info);
-      if (first_initialization_segment_received_)
-        track = FindExistingTrackById(audioTracks(), track_info.id);
+      new_audio_track_ids.push_back(track_info.id);
     } else if (track_info.track_type == WebMediaPlayer::kVideoTrack) {
-      new_video_tracks.push_back(track_info);
-      if (first_initialization_segment_received_)
-        track = FindExistingTrackById(videoTracks(), track_info.id);
+      new_video_track_ids.push_back(track_info.id);
     } else {
       // TODO(servolk): Add handling of text tracks.
       NOTREACHED() << __func__ << " this=" << this
                    << " failed: unsupported track type "
                    << track_info.track_type;
     }
-    if (first_initialization_segment_received_ && !track) {
-      DVLOG(3) << __func__ << " this=" << this
-               << " failed: tracks mismatch the first init segment.";
-      return false;
-    }
-#if DCHECK_IS_ON()
-    const char* log_track_type_str =
-        (track_info.track_type == WebMediaPlayer::kAudioTrack) ? "audio"
-                                                               : "video";
-    DVLOG(3) << __func__ << " this=" << this << " : " << log_track_type_str
-             << " track "
-             << " id=" << String(track_info.id)
-             << " byteStreamTrackID=" << String(track_info.byte_stream_track_id)
-             << " kind=" << String(track_info.kind)
-             << " label=" << String(track_info.label)
-             << " language=" << String(track_info.language);
-#endif
   }
 
   // 1. Update the duration attribute if it currently equals NaN:
   // TODO(servolk): Pass also stream duration into initSegmentReceived.
 
-  // 2. If the initialization segment has no audio, video, or text tracks, then
-  //    run the append error algorithm with the decode error parameter set to
-  //    true and abort these steps.
-  if (new_tracks.empty()) {
-    DVLOG(3) << __func__ << " this=" << this
-             << " failed: no tracks found in the init segment.";
-    // The append error algorithm will be called at the top level after we
-    // return false here to indicate failure.
-    return false;
-  }
-
-  // 3. If the first initialization segment received flag is true, then run the
-  //    following steps:
   if (first_initialization_segment_received_) {
+    // The checks below are missing when MediaSource is in a worker.
+    if (!IsMainThread()) {
+      return true;
+    }
+
+    // 2. If the initialization segment has no audio, video, or text tracks,
+    //    then run the append error algorithm with the decode error parameter
+    //    set to true and abort these steps.
     // 3.1 Verify the following properties. If any of the checks fail then run
     //     the append error algorithm with the decode error parameter set to
     //     true and abort these steps.
-    bool tracks_match_first_init_segment = true;
     // - The number of audio, video, and text tracks match what was in the first
     //   initialization segment.
-    if (new_audio_tracks.size() != audioTracks().length() ||
-        new_video_tracks.size() != videoTracks().length()) {
-      tracks_match_first_init_segment = false;
-    }
     // - The codecs for each track, match what was specified in the first
     //   initialization segment.
     // This is currently done in MediaSourceState::OnNewConfigs.
     // - If more than one track for a single type are present (ie 2 audio
     //   tracks), then the Track IDs match the ones in the first initialization
     //   segment.
-    if (tracks_match_first_init_segment && new_audio_tracks.size() > 1) {
-      for (wtf_size_t i = 0; i < new_audio_tracks.size(); ++i) {
-        const String& new_track_id = new_video_tracks[i].id;
-        if (new_track_id !=
-            String(audioTracks().AnonymousIndexedGetter(i)->id())) {
-          tracks_match_first_init_segment = false;
-          break;
-        }
-      }
-    }
-
-    if (tracks_match_first_init_segment && new_video_tracks.size() > 1) {
-      for (wtf_size_t i = 0; i < new_video_tracks.size(); ++i) {
-        const String& new_track_id = new_video_tracks[i].id;
-        if (new_track_id !=
-            String(videoTracks().AnonymousIndexedGetter(i)->id())) {
-          tracks_match_first_init_segment = false;
-          break;
-        }
-      }
-    }
-
-    if (!tracks_match_first_init_segment) {
+    // 3.2 Add the appropriate track descriptions from this initialization
+    //     segment to each of the track buffers.  This is done in Chromium code
+    //     in stream parsers and demuxer implementations.
+    // 3.3 Set the need random access point flag on all track buffers to true.
+    // This is done in Chromium code, see MediaSourceState::OnNewConfigs.
+    auto tracks_match = [](const Vector<String>& new_ids,
+                           const Vector<String>& first_ids) {
+      return new_ids.size() == first_ids.size() &&
+             (new_ids.size() <= 1 || new_ids == first_ids);
+    };
+    if (new_tracks.empty() ||
+        !tracks_match(new_audio_track_ids, audio_track_ids_) ||
+        !tracks_match(new_video_track_ids, video_track_ids_)) {
       DVLOG(3) << __func__ << " this=" << this
                << " failed: tracks mismatch the first init segment.";
       // The append error algorithm will be called at the top level after we
       // return false here to indicate failure.
       return false;
     }
-
-    // 3.2 Add the appropriate track descriptions from this initialization
-    //     segment to each of the track buffers.  This is done in Chromium code
-    //     in stream parsers and demuxer implementations.
-
-    // 3.3 Set the need random access point flag on all track buffers to true.
-    // This is done in Chromium code, see MediaSourceState::OnNewConfigs.
+    return true;
   }
 
-  // 4. Let active track flag equal false.
-  bool active_track = false;
+  // 2., when MediaSource is in a window.
+  if (new_tracks.empty() && IsMainThread()) {
+    DVLOG(3) << __func__ << " this=" << this
+             << " failed: no tracks found in the init segment.";
+    return false;
+  }
 
-  // 5. If the first initialization segment received flag is false, then run the
+  // 5. The first initialization segment received flag is false: run the
   //    following steps:
-  if (!first_initialization_segment_received_) {
-    // 5.1 If the initialization segment contains tracks with codecs the user
-    //     agent does not support, then run the append error algorithm with the
-    //     decode error parameter set to true and abort these steps.
-    // This is done in Chromium code, see MediaSourceState::OnNewConfigs.
-
-    // 5.2 For each audio track in the initialization segment, run following
-    //     steps:
-    for (const MediaTrackInfo& track_info : new_audio_tracks) {
-      // 5.2.1 Let audio byte stream track ID be the Track ID for the current
-      //       track being processed.
-      // 5.2.2 Let audio language be a BCP 47 language tag for the language
-      //       specified in the initialization segment for this track or an
-      //       empty string if no language info is present.
-      WebString language = track_info.language;
-      // 5.2.3 If audio language equals an empty string or the 'und' BCP 47
-      //       value, then run the default track language algorithm with
-      //       byteStreamTrackID set to audio byte stream track ID and type set
-      //       to "audio" and assign the value returned by the algorithm to
-      //       audio language.
-      if (language.IsEmpty() || language == "und")
-        language = WebString(g_empty_string);
-      // 5.2.4 Let audio label be a label specified in the initialization
-      //       segment for this track or an empty string if no label info is
-      //       present.
-      WebString label = track_info.label;
-      // 5.3.5 If audio label equals an empty string, then run the default track
-      //       label algorithm with byteStreamTrackID set to audio byte stream
-      //       track ID and type set to "audio" and assign the value returned by
-      //       the algorithm to audio label.
-      if (label.IsEmpty())
-        label = WebString(g_empty_string);
-      // 5.2.6 Let audio kinds be an array of kind strings specified in the
-      //       initialization segment for this track or an empty array if no
-      //       kind information is provided.
-      const auto& kind = track_info.kind;
-      // 5.2.7 TODO(servolk): Implement track kind processing.
-      // 5.2.8.2 Let new audio track be a new AudioTrack object.
-      auto* audio_track = MakeGarbageCollected<AudioTrack>(
-          track_info.id, kind, std::move(label), std::move(language),
-          /*enabled=*/false,
-          /*exclusive=*/false);
-      SourceBufferTrackBaseSupplement::SetSourceBuffer(*audio_track, this);
-      // 5.2.8.7 If audioTracks.length equals 0, then run the following steps:
-      if (audioTracks().length() == 0) {
-        // 5.2.8.7.1 Set the enabled property on new audio track to true.
-        audio_track->setEnabled(true);
-        // 5.2.8.7.2 Set active track flag to true.
-        active_track = true;
-      }
-      // 5.2.8.8 Add new audio track to the audioTracks attribute on this
-      //         SourceBuffer object.
-      // 5.2.8.9 Queue a task to fire a trusted event named addtrack, that does
-      //         not bubble and is not cancelable, and that uses the TrackEvent
-      //         interface, at the AudioTrackList object referenced by the
-      //         audioTracks attribute on this SourceBuffer object.
-      audioTracks().Add(audio_track);
-      // 5.2.8.10 Add new audio track to the audioTracks attribute on the
-      //          HTMLMediaElement.
-      // 5.2.8.11 Queue a task to fire a trusted event named addtrack, that does
-      //          not bubble and is not cancelable, and that uses the TrackEvent
-      //          interface, at the AudioTrackList object referenced by the
-      //          audioTracks attribute on the HTMLMediaElement.
-      attachment->AddAudioTrackToMediaElement(tracer, audio_track);
-    }
-
-    // 5.3. For each video track in the initialization segment, run following
-    //      steps:
-    for (const MediaTrackInfo& track_info : new_video_tracks) {
-      // 5.3.1 Let video byte stream track ID be the Track ID for the current
-      //       track being processed.
-      // 5.3.2 Let video language be a BCP 47 language tag for the language
-      //       specified in the initialization segment for this track or an
-      //       empty string if no language info is present.
-      WebString language = track_info.language;
-      // 5.3.3 If video language equals an empty string or the 'und' BCP 47
-      //       value, then run the default track language algorithm with
-      //       byteStreamTrackID set to video byte stream track ID and type set
-      //       to "video" and assign the value returned by the algorithm to
-      //       video language.
-      if (language.IsEmpty() || language == "und")
-        language = WebString(g_empty_string);
-      // 5.3.4 Let video label be a label specified in the initialization
-      //       segment for this track or an empty string if no label info is
-      //       present.
-      WebString label = track_info.label;
-      // 5.3.5 If video label equals an empty string, then run the default track
-      //       label algorithm with byteStreamTrackID set to video byte stream
-      //       track ID and type set to "video" and assign the value returned by
-      //       the algorithm to video label.
-      if (label.IsEmpty())
-        label = WebString(g_empty_string);
-      // 5.3.6 Let video kinds be an array of kind strings specified in the
-      //       initialization segment for this track or an empty array if no
-      //       kind information is provided.
-      const auto& kind = track_info.kind;
-      // 5.3.7 TODO(servolk): Implement track kind processing.
-      // 5.3.8.2 Let new video track be a new VideoTrack object.
-      auto* video_track = MakeGarbageCollected<VideoTrack>(
-          track_info.id, kind, std::move(label), std::move(language), false);
-      SourceBufferTrackBaseSupplement::SetSourceBuffer(*video_track, this);
-      // 5.3.8.7 If videoTracks.length equals 0, then run the following steps:
-      if (videoTracks().length() == 0) {
-        // 5.3.8.7.1 Set the selected property on new audio track to true.
-        video_track->setSelected(true);
-        // 5.3.8.7.2 Set active track flag to true.
-        active_track = true;
-      }
-      // 5.3.8.8 Add new video track to the videoTracks attribute on this
-      //         SourceBuffer object.
-      // 5.3.8.9 Queue a task to fire a trusted event named addtrack, that does
-      //         not bubble and is not cancelable, and that uses the TrackEvent
-      //         interface, at the VideoTrackList object referenced by the
-      //         videoTracks attribute on this SourceBuffer object.
-      videoTracks().Add(video_track);
-      // 5.3.8.10 Add new video track to the videoTracks attribute on the
-      //          HTMLMediaElement.
-      // 5.3.8.11 Queue a task to fire a trusted event named addtrack, that does
-      //          not bubble and is not cancelable, and that uses the TrackEvent
-      //          interface, at the VideoTrackList object referenced by the
-      //          videoTracks attribute on the HTMLMediaElement.
-      attachment->AddVideoTrackToMediaElement(tracer, video_track);
-    }
-
-    // 5.4 TODO(servolk): Add text track processing here.
-
-    // 5.5 If active track flag equals true, then run the following steps:
-    // activesourcebuffers.
-    if (active_track) {
-      // 5.5.1 Add this SourceBuffer to activeSourceBuffers.
-      // 5.5.2 Queue a task to fire a simple event named addsourcebuffer at
-      //       activeSourceBuffers
-      source_->SetSourceBufferActive(this, true);
-    }
-
-    // 5.6. Set first initialization segment received flag to true.
-    first_initialization_segment_received_ = true;
+  // 5.1 If the initialization segment contains tracks with codecs the user
+  //     agent does not support, then run the append error algorithm with the
+  //     decode error parameter set to true and abort these steps.
+  // This is done in Chromium code, see MediaSourceState::OnNewConfigs.
+  // 5.2-5.4 Pages have no access to audio and video tracks. The media element
+  //     keeps the video tracks, for the player to find the selected one: the
+  //     first of this SourceBuffer.
+  audio_track_ids_ = std::move(new_audio_track_ids);
+  video_track_ids_ = std::move(new_video_track_ids);
+  for (const String& id : video_track_ids_) {
+    attachment->AddVideoTrackToMediaElement(tracer, id,
+                                            id == video_track_ids_.front());
   }
+
+  // 5.5 Add this SourceBuffer to activeSourceBuffers, and queue a task to fire
+  //     a simple event named addsourcebuffer at activeSourceBuffers.
+  source_->SetSourceBufferActive(this, true);
+
+  // 5.6. Set first initialization segment received flag to true.
+  first_initialization_segment_received_ = true;
 
   return true;
 }
@@ -2165,8 +1729,6 @@ void SourceBuffer::Trace(Visitor* visitor) const {
   visitor->Trace(source_);
   visitor->Trace(async_event_queue_);
   visitor->Trace(append_encoded_chunks_resolver_);
-  visitor->Trace(audio_tracks_);
-  visitor->Trace(video_tracks_);
   EventTarget::Trace(visitor);
   ExecutionContextLifecycleObserver::Trace(visitor);
 }

@@ -24,8 +24,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/switches.h"
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/base/ui_base_switches.h"
 #include "ui/native_theme/features/native_theme_features.h"
@@ -269,12 +267,6 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
   // Blink sends cc a layer list and property trees.
   settings.use_layer_lists = true;
 
-  // Blink currently doesn't support setting fractional scroll offsets so CC
-  // must send integer values. We plan to eventually make Blink use fractional
-  // offsets internally: https://crbug.com/414283.
-  settings.commit_fractional_scroll_deltas =
-      RuntimeEnabledFeatures::FractionalScrollOffsetsEnabled();
-
   settings.enable_smooth_scroll = platform->IsScrollAnimatorEnabled();
 
   // The means the renderer compositor has 2 possible modes:
@@ -346,13 +338,6 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
     settings.scrollbar_animator = cc::LayerTreeSettings::ANDROID_OVERLAY;
   }
 
-  // Avoid animating in web tests to improve reliability.
-  if (WebTestSupport::IsRunningWebTest()) {
-    settings.scrollbar_thinning_duration = base::TimeDelta();
-    settings.scrollbar_fade_delay = base::TimeDelta::Max();
-    settings.scrollbar_fade_duration = base::TimeDelta();
-  }
-
   settings.decoded_image_working_set_budget_bytes =
       cc::ImageDecodeCacheUtils::GetWorkingSetBytesForImageDecode(
           /*for_renderer=*/true);
@@ -403,9 +388,6 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
 
   settings.enable_image_animation_resync =
       !cmd.HasSwitch(switches::kDisableImageAnimationResync);
-
-  settings.enable_backface_visibility_interop =
-      RuntimeEnabledFeatures::BackfaceVisibilityInteropEnabled();
 
   settings.disable_frame_rate_limit =
       cmd.HasSwitch(::switches::kDisableFrameRateLimit);

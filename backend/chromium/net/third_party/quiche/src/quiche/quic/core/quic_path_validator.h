@@ -14,7 +14,6 @@
 #include "quiche/quic/core/quic_alarm_factory.h"
 #include "quiche/quic/core/quic_arena_scoped_ptr.h"
 #include "quiche/quic/core/quic_clock.h"
-#include "quiche/quic/core/quic_connection_context.h"
 #include "quiche/quic/core/quic_one_block_arena.h"
 #include "quiche/quic/core/quic_packet_writer.h"
 #include "quiche/quic/core/quic_time.h"
@@ -78,10 +77,6 @@ class QUICHE_EXPORT QuicPathValidationContext {
   virtual ~QuicPathValidationContext() = default;
 
   virtual QuicPacketWriter* WriterToUse() = 0;
-  // Returns true if the writer should be owned by the QUIC connection.
-  // TODO(danzh): make it a pure virtual interface once
-  // EnvoyQuicPathValidationContext implements it.
-  virtual bool ShouldConnectionOwnWriter() const { return true; }
 
   QuicNetworkHandle network() const { return network_handle_; }
   const QuicSocketAddress& self_address() const { return self_address_; }
@@ -152,7 +147,7 @@ class QUICHE_EXPORT QuicPathValidator {
 
   QuicPathValidator(QuicAlarmFactory* alarm_factory, QuicConnectionArena* arena,
                     SendDelegate* delegate, QuicRandom* random,
-                    const QuicClock* clock, QuicConnectionContext* context);
+                    const QuicClock* clock);
 
   // Send PATH_CHALLENGE and start the retry timer.
   void StartPathValidation(std::unique_ptr<QuicPathValidationContext> context,
@@ -171,8 +166,6 @@ class QUICHE_EXPORT QuicPathValidator {
   bool HasPendingPathValidation() const;
 
   QuicPathValidationContext* GetContext() const;
-
-  PathValidationReason GetPathValidationReason() const { return reason_; }
 
   // Send another PATH_CHALLENGE on the same path. After retrying
   // |kMaxRetryTimes| times, fail the current path validation.

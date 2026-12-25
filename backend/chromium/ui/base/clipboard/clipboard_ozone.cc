@@ -38,7 +38,6 @@
 #include "ui/base/clipboard/clipboard_util.h"
 #include "ui/base/clipboard/custom_data_helper.h"
 #include "ui/base/data_transfer_policy/data_transfer_endpoint.h"
-#include "ui/base/data_transfer_policy/data_transfer_policy_controller.h"
 #include "ui/gfx/codec/png_codec.h"
 #include "ui/ozone/public/ozone_platform.h"
 #include "ui/ozone/public/platform_clipboard.h"
@@ -49,22 +48,6 @@ namespace {
 
 // The amount of time to wait for a request to complete before aborting it.
 constexpr base::TimeDelta kRequestTimeout = base::Seconds(1);
-
-// Checks if DLP rules allow the clipboard read.
-bool IsReadAllowed(std::optional<DataTransferEndpoint> data_src,
-                   const DataTransferEndpoint* data_dst,
-                   const base::span<uint8_t> data) {
-  DataTransferPolicyController* policy_controller =
-      DataTransferPolicyController::Get();
-
-  if (!policy_controller || !data_src.has_value() || data.empty()) {
-    return true;
-  }
-
-  bool is_allowed = policy_controller->IsClipboardReadAllowed(
-      data_src, data_dst, data.size());
-  return is_allowed;
-}
 
 std::vector<std::u16string> GetStandardFormatsFromMimeTypes(
     const std::vector<std::string>& mime_types) {
@@ -96,8 +79,7 @@ std::vector<std::u16string> GetStandardFormatsFromMimeTypes(
 // available.  Should it be absent, we provide a dummy one.  It always calls
 // back immediately with empty data. It starts without ownership of any buffers
 // but will take and keep ownership after a call to OfferClipboardData(). By
-// taking ownership, we allow ClipboardOzone to return existing data in
-// ReadClipboardDataAndWait().
+// taking ownership, we allow ClipboardOzone to return existing data.
 class StubPlatformClipboard : public PlatformClipboard {
  public:
   StubPlatformClipboard() = default;
@@ -262,40 +244,6 @@ class ClipboardOzone::AsyncClipboardOzone {
                        weak_factory_.GetWeakPtr(), std::move(callback)));
   }
 
-  std::optional<DataTransferEndpoint> ReadSourceAndWait(
-      ClipboardBuffer buffer) {
-    auto data = ReadClipboardDataAndWait(buffer, kMimeTypeSourceUrl);
-    if (data.empty()) {
-      return std::nullopt;
-    }
-
-    GURL url(std::string(data.begin(), data.end()));
-    if (!url.is_valid()) {
-      return std::nullopt;
-    }
-
-    return DataTransferEndpoint(std::move(url));
-  }
-
-  base::span<uint8_t> ReadClipboardDataAndWait(ClipboardBuffer buffer,
-                                               const std::string& mime_type) {
-    if (buffer == ClipboardBuffer::kSelection && !IsSelectionBufferAvailable())
-      return {};
-
-    // We can use a fastpath if we are the owner of the selection.
-    if (platform_clipboard_->IsSelectionOwner(buffer)) {
-      auto it = offered_data_[buffer].find(mime_type);
-      if (it == offered_data_[buffer].end())
-        return {};
-      return base::span(it->second->as_vector());
-    }
-
-    if (auto data = Read(buffer, mime_type))
-      return base::span(data->as_vector());
-
-    return {};
-  }
-
  private:
   // Request<Result> encapsulates a clipboard request and provides a sync-like
   // way to perform it, whereas Result is the operation return type. Request
@@ -376,16 +324,6 @@ class ClipboardOzone::AsyncClipboardOzone {
         buffer,
         base::BindOnce(&MimeTypesRequest::Finish, request.GetWeakPtr()));
     return request.TakeResultSync();
-  }
-
-  PlatformClipboard::Data Read(ClipboardBuffer buffer,
-                               const std::string& mime_type) {
-    using ReadRequest = Request<PlatformClipboard::Data>;
-    ReadRequest request;
-    platform_clipboard_->RequestClipboardData(
-        buffer, mime_type,
-        base::BindOnce(&ReadRequest::Finish, request.GetWeakPtr()));
-    return request.TakeResultSync().release();
   }
 
   void Offer(ClipboardBuffer buffer, PlatformClipboard::DataMap data_map) {
@@ -489,11 +427,6 @@ bool ClipboardOzone::IsFormatAvailable(
     const DataTransferEndpoint* data_dst) const {
   DCHECK(CalledOnValidThread());
 
-  if (!IsReadAllowed(async_clipboard_ozone_->ReadSourceAndWait(buffer),
-                     data_dst, base::span<uint8_t>())) {
-    return false;
-  }
-
   auto available_types = async_clipboard_ozone_->RequestMimeTypes(buffer);
   return std::ranges::contains(available_types, format.GetName());
 }
@@ -570,44 +503,15 @@ void ClipboardOzone::ReadAsync(
   async_clipboard_ozone_->ReadClipboardDataAsync(
       buffer, mime_type,
       base::BindOnce(&ClipboardOzone::OnReadAsync<Callback, ProcessCallback>,
-                     weak_factory_.GetWeakPtr(), buffer, data_dst, metric,
-                     std::move(callback), std::move(process_cb)));
+                     weak_factory_.GetWeakPtr(), metric, std::move(callback),
+                     std::move(process_cb)));
 }
 
 template <typename Callback, typename ProcessCallback>
-void ClipboardOzone::OnReadAsync(
-    ClipboardBuffer buffer,
-    const std::optional<DataTransferEndpoint>& data_dst,
-    ClipboardFormatMetric metric,
-    Callback callback,
-    ProcessCallback process_cb,
-    const PlatformClipboard::Data& data) const {
-  if (!data) {
-    RecordRead(metric);
-    std::move(process_cb)(std::move(callback), nullptr);
-    return;
-  }
-
-  async_clipboard_ozone_->ReadSourceAsync(
-      buffer, base::BindOnce(
-                  &ClipboardOzone::OnReadAsyncSource<Callback, ProcessCallback>,
-                  weak_factory_.GetWeakPtr(), data_dst, metric,
-                  std::move(callback), std::move(process_cb), data));
-}
-
-template <typename Callback, typename ProcessCallback>
-void ClipboardOzone::OnReadAsyncSource(
-    const std::optional<DataTransferEndpoint>& data_dst,
-    ClipboardFormatMetric metric,
-    Callback callback,
-    ProcessCallback process_cb,
-    const PlatformClipboard::Data& data,
-    std::optional<DataTransferEndpoint> data_src) const {
-  if (!IsReadAllowed(data_src, base::OptionalToPtr(data_dst),
-                     data->as_vector())) {
-    std::move(process_cb)(std::move(callback), nullptr);
-    return;
-  }
+void ClipboardOzone::OnReadAsync(ClipboardFormatMetric metric,
+                                 Callback callback,
+                                 ProcessCallback process_cb,
+                                 const PlatformClipboard::Data& data) const {
   RecordRead(metric);
   std::move(process_cb)(std::move(callback), data);
 }

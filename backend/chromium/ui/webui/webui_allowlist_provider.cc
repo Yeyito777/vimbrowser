@@ -30,13 +30,6 @@ std::unique_ptr<content_settings::Rule> WebUIAllowlistProvider::GetRule(
   return allowlist_->GetRule(primary_url, secondary_url, content_type);
 }
 
-void WebUIAllowlistProvider::NotifyContentSettingChange(
-    const ContentSettingsPattern& primary_pattern,
-    const ContentSettingsPattern& secondary_pattern,
-    ContentSettingsType content_type) {
-  NotifyObservers(primary_pattern, secondary_pattern, content_type);
-}
-
 bool WebUIAllowlistProvider::SetWebsiteSetting(
     const ContentSettingsPattern& primary_pattern,
     const ContentSettingsPattern& secondary_pattern,

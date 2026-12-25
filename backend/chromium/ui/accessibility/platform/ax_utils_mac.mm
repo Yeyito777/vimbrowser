@@ -102,30 +102,4 @@ id AXRangeToAXTextMarkerRange(AXPlatformNodeDelegate::AXRange range) {
       kCFAllocatorDefault, start_marker.get(), end_marker.get()));
 }
 
-id AXTextMarkerFrom(AXPlatformNodeCocoa* anchor,
-                    int offset,
-                    ax::mojom::TextAffinity affinity) {
-  AXPlatformNode* anchor_platform_node = anchor.node;
-  AXPlatformNodeDelegate* anchor_node = anchor_platform_node->GetDelegate();
-  AXPlatformNodeDelegate::AXPosition position =
-      anchor_node->CreateTextPositionAt(offset, affinity);
-  return AXPositionToAXTextMarker(std::move(position));
-}
-
-id AXTextMarkerRangeFrom(id start_textmarker, id end_textmarker) {
-  return CFBridgingRelease(AXTextMarkerRangeCreate(
-      kCFAllocatorDefault, (__bridge AXTextMarkerRef)start_textmarker,
-      (__bridge AXTextMarkerRef)end_textmarker));
-}
-
-id AXTextMarkerRangeStart(id text_marker_range) {
-  return CFBridgingRelease(AXTextMarkerRangeCopyStartMarker(
-      (__bridge AXTextMarkerRangeRef)text_marker_range));
-}
-
-id AXTextMarkerRangeEnd(id text_marker_range) {
-  return CFBridgingRelease(AXTextMarkerRangeCopyEndMarker(
-      (__bridge AXTextMarkerRangeRef)text_marker_range));
-}
-
 }  // namespace ui

@@ -10,7 +10,6 @@
 #include "base/compiler_specific.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
 #include "base/numerics/checked_math.h"
@@ -32,8 +31,6 @@
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 #include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "ui/gfx/geometry/rect_conversions.h"
-#include "ui/gfx/overlay_plane_data.h"
-#include "ui/gfx/overlay_priority_hint.h"
 #include "ui/gl/gl_enums.h"
 #include "ui/gl/gl_utils.h"
 #include "ui/gl/gl_version_info.h"
@@ -801,13 +798,6 @@ error::Error GLES2DecoderPassthroughImpl::DoCompressedTexSubImage3D(
   // context preemption and GPU watchdog checks.
   ExitCommandProcessingEarly();
 
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoContextVisibilityHintCHROMIUM(
-    GLboolean visibility) {
-  if (feature_info_->IsWebGLContext())
-    context_->SetVisibility(visibility == GL_TRUE);
   return error::kNoError;
 }
 

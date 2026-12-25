@@ -16,7 +16,6 @@
 #include "partition_alloc/buildflags.h"
 #include "third_party/abseil-cpp/absl/strings/ascii.h"
 
-
 namespace base::trace_event {
 namespace {
 
@@ -403,16 +402,6 @@ bool IsMemoryAllocatorDumpNameInAllowlist(const std::string& name) {
     return std::ranges::contains(g_allocator_dump_name_allowlist_for_testing,
                                  stripped_str);
   }
-}
-
-void SetDumpProviderAllowlistForTesting(
-    base::span<const std::string_view> list) {
-  g_dump_provider_allowlist_for_testing = list;
-}
-
-void SetAllocatorDumpNameAllowlistForTesting(
-    base::span<const std::string_view> list) {
-  g_allocator_dump_name_allowlist_for_testing = list;
 }
 
 }  // namespace base::trace_event

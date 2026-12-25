@@ -28,7 +28,6 @@
 #include "net/filter/gzip_header.h"
 #include "third_party/zlib/google/compression_utils.h"
 #include "ui/base/resource/resource_scale_factor.h"
-#include "ui/base/resource/scoped_file_writer.h"
 
 // For details of the file layout, see
 // http://dev.chromium.org/developers/design-documents/linuxresourcesandlocalizedstrings
@@ -462,94 +461,5 @@ void DataPack::CheckForDuplicateResources(
   }
 }
 #endif  // DCHECK_IS_ON()
-
-// static
-bool DataPack::WritePack(const base::FilePath& path,
-                         const std::map<uint16_t, std::string_view>& resources,
-                         TextEncodingType text_encoding_type) {
-  if (text_encoding_type != UTF8 && text_encoding_type != UTF16 &&
-      text_encoding_type != BINARY) {
-    LOG(ERROR) << "Invalid text encoding type, got " << text_encoding_type
-               << ", expected between " << BINARY << " and " << UTF16;
-    return false;
-  }
-
-  size_t resources_count = resources.size();
-  if (static_cast<uint16_t>(resources_count) != resources_count) {
-    LOG(ERROR) << "Too many resources (" << resources_count << ")";
-    return false;
-  }
-
-  ScopedFileWriter file(path);
-  if (!file.valid())
-    return false;
-
-  uint32_t encoding = static_cast<uint32_t>(text_encoding_type);
-
-  // Build a list of final resource aliases, and an alias map at the same time.
-  std::vector<uint16_t> resource_ids;
-  std::map<uint16_t, uint16_t> aliases;  // resource_id -> entry_index
-  if (resources_count > 0) {
-    // A reverse map from string view to the index of the corresponding
-    // original id in the final resource list.
-    std::map<std::string_view, uint16_t> rev_map;
-    for (const auto& entry : resources) {
-      auto it = rev_map.find(entry.second);
-      if (it != rev_map.end()) {
-        // Found an alias here!
-        aliases.emplace(entry.first, it->second);
-      } else {
-        // Found a final resource.
-        const auto entry_index = static_cast<uint16_t>(resource_ids.size());
-        rev_map.emplace(entry.second, entry_index);
-        resource_ids.push_back(entry.first);
-      }
-    }
-  }
-
-  DCHECK(std::is_sorted(resource_ids.begin(), resource_ids.end()));
-
-  // These values are guaranteed to fit in a uint16_t due to the earlier
-  // check of |resources_count|.
-  const uint16_t alias_count = static_cast<uint16_t>(aliases.size());
-  const uint16_t entry_count = static_cast<uint16_t>(resource_ids.size());
-  DCHECK_EQ(static_cast<size_t>(entry_count) + static_cast<size_t>(alias_count),
-            resources_count);
-
-  file.Write(&kFileFormatV5, sizeof(kFileFormatV5));
-  file.Write(&encoding, sizeof(uint32_t));
-  file.Write(&entry_count, sizeof(entry_count));
-  file.Write(&alias_count, sizeof(alias_count));
-
-  // Each entry is a uint16_t + a uint32_t. We have an extra entry after the
-  // last item so we can compute the size of the list item.
-  const uint32_t index_length = (entry_count + 1) * sizeof(Entry);
-  const uint32_t alias_table_length = alias_count * sizeof(Alias);
-  uint32_t data_offset = kHeaderLengthV5 + index_length + alias_table_length;
-  for (const uint16_t resource_id : resource_ids) {
-    file.Write(&resource_id, sizeof(resource_id));
-    file.Write(&data_offset, sizeof(data_offset));
-    data_offset += resources.find(resource_id)->second.length();
-  }
-
-  // We place an extra entry after the last item that allows us to read the
-  // size of the last item.
-  const uint16_t extra_resource_id = 0;
-  file.Write(&extra_resource_id, sizeof(extra_resource_id));
-  file.Write(&data_offset, sizeof(data_offset));
-
-  // Write the aliases table, if any. Note: |aliases| is an std::map,
-  // ensuring values are written in increasing order.
-  for (const std::pair<const uint16_t, uint16_t>& alias : aliases) {
-    file.Write(&alias, sizeof(alias));
-  }
-
-  for (const auto& resource_id : resource_ids) {
-    const std::string_view data = resources.find(resource_id)->second;
-    file.Write(data.data(), data.length());
-  }
-
-  return file.Close();
-}
 
 }  // namespace ui

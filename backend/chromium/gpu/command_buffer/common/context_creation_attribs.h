@@ -10,7 +10,6 @@
 #include "build/build_config.h"
 #include "gpu/command_buffer/common/gpu_command_buffer_common_export.h"
 #include "ui/gfx/geometry/size.h"
-#include "ui/gl/gpu_preference.h"
 
 namespace gpu {
 

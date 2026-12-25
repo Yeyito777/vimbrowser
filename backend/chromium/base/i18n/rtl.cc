@@ -26,7 +26,6 @@
 #include "third_party/icu/source/common/unicode/uscript.h"
 #include "third_party/icu/source/i18n/unicode/coll.h"
 
-
 namespace base::i18n {
 
 namespace {
@@ -218,20 +217,6 @@ TextDirection GetTextDirectionForLocaleInStartUp(const char* locale_name) {
                                                    : LEFT_TO_RIGHT;
 }
 
-TextDirection GetTextDirectionForLocale(const char* locale_name) {
-  // Check for direction forcing.
-  TextDirection forced_direction = GetForcedTextDirection();
-  if (forced_direction != UNKNOWN_DIRECTION) {
-    return forced_direction;
-  }
-
-  UErrorCode status = U_ZERO_ERROR;
-  ULayoutType layout_dir = uloc_getCharacterOrientation(locale_name, &status);
-  DCHECK(U_SUCCESS(status));
-  // Treat anything other than RTL as LTR.
-  return (layout_dir != ULOC_LAYOUT_RTL) ? LEFT_TO_RIGHT : RIGHT_TO_LEFT;
-}
-
 TextDirection GetFirstStrongCharacterDirection(std::u16string_view text) {
   size_t length = text.length();
   size_t position = 0;
@@ -342,30 +327,6 @@ bool AdjustStringForLocaleDirection(std::u16string* text) {
   return true;
 }
 
-bool UnadjustStringForLocaleDirection(std::u16string* text) {
-  if (text->empty()) {
-    return false;
-  }
-
-  size_t begin_index = 0;
-  char16_t begin = text->at(begin_index);
-  if (begin == kLeftToRightMark || begin == kRightToLeftMark) {
-    ++begin_index;
-  }
-
-  size_t end_index = text->length() - 1;
-  char16_t end = text->at(end_index);
-  if (end == kLeftToRightMark || end == kRightToLeftMark) {
-    --end_index;
-  }
-
-  std::u16string unmarked_text =
-      text->substr(begin_index, end_index - begin_index + 1);
-  *text = StripWrappingBidiControlCharacters(unmarked_text);
-  return true;
-}
-
-
 void EnsureTerminatedDirectionalFormatting(std::u16string* text) {
   int count = 0;
   for (auto c : *text) {
@@ -433,22 +394,6 @@ void WrapStringWithRTLFormatting(std::u16string* text) {
   text->push_back(kPopDirectionalFormatting);
 }
 
-void WrapPathWithLTRFormatting(const FilePath& path,
-                               std::u16string* rtl_safe_path) {
-  // Wrap the overall path with LRE-PDF pair which essentialy marks the
-  // string as a Left-To-Right string.
-  // Inserting an LRE (Left-To-Right Embedding) mark as the first character.
-  rtl_safe_path->push_back(kLeftToRightEmbeddingMark);
-#if BUILDFLAG(IS_APPLE)
-  rtl_safe_path->append(UTF8ToUTF16(path.value()));
-#else  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
-  std::wstring wide_path = base::SysNativeMBToWide(path.value());
-  rtl_safe_path->append(WideToUTF16(wide_path));
-#endif
-  // Inserting a PDF (Pop Directional Formatting) mark as the last character.
-  rtl_safe_path->push_back(kPopDirectionalFormatting);
-}
-
 std::u16string GetDisplayStringInLTRDirectionality(std::u16string_view text) {
   // Always wrap the string in RTL UI (it may be appended to RTL string).
   // Also wrap strings with an RTL first strong character direction in LTR UI.
@@ -457,24 +402,6 @@ std::u16string GetDisplayStringInLTRDirectionality(std::u16string_view text) {
     WrapStringWithLTRFormatting(&text_mutable);
   }
   return text_mutable;
-}
-
-std::u16string StripWrappingBidiControlCharacters(std::u16string_view text) {
-  if (text.empty()) {
-    return std::u16string(text);
-  }
-  size_t begin_index = 0;
-  char16_t begin = text[begin_index];
-  if (begin == kLeftToRightEmbeddingMark ||
-      begin == kRightToLeftEmbeddingMark || begin == kLeftToRightOverride ||
-      begin == kRightToLeftOverride) {
-    ++begin_index;
-  }
-  size_t end_index = text.length() - 1;
-  if (text[end_index] == kPopDirectionalFormatting) {
-    --end_index;
-  }
-  return std::u16string(text.substr(begin_index, end_index - begin_index + 1));
 }
 
 }  // namespace base::i18n

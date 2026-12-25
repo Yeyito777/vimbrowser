@@ -39,7 +39,6 @@ const float kBetaLastMax = 0.85f;
 
 CubicBytes::CubicBytes(const QuicClock* clock)
     : clock_(clock),
-      num_connections_(kDefaultNumConnections),
       epoch_(QuicTime::Zero()) {
   ResetCubicState();
 }
@@ -49,7 +48,8 @@ float CubicBytes::Alpha() const {
   // beta here is a cwnd multiplier, and is equal to 1-beta from the paper.
   // We derive the equivalent alpha for an N-connection emulation as:
   const float beta = Beta();
-  return 3 * num_connections_ * num_connections_ * (1 - beta) / (1 + beta);
+  return 3 * kDefaultNumConnections * kDefaultNumConnections * (1 - beta) /
+         (1 + beta);
 }
 
 float CubicBytes::Beta() const {
@@ -57,7 +57,8 @@ float CubicBytes::Beta() const {
   // emulation, which emulates the effective backoff of an ensemble of N
   // TCP-Reno connections on a single loss event. The effective multiplier is
   // computed as:
-  return (num_connections_ - 1 + kDefaultCubicBackoffFactor) / num_connections_;
+  return (kDefaultNumConnections - 1 + kDefaultCubicBackoffFactor) /
+         kDefaultNumConnections;
 }
 
 float CubicBytes::BetaLastMax() const {
@@ -65,7 +66,7 @@ float CubicBytes::BetaLastMax() const {
   // N-connection emulation, which emulates the additional backoff of
   // an ensemble of N TCP-Reno connections on a single loss event. The
   // effective multiplier is computed as:
-  return (num_connections_ - 1 + kBetaLastMax) / num_connections_;
+  return (kDefaultNumConnections - 1 + kBetaLastMax) / kDefaultNumConnections;
 }
 
 void CubicBytes::ResetCubicState() {
@@ -75,7 +76,6 @@ void CubicBytes::ResetCubicState() {
   estimated_tcp_congestion_window_ = 0;
   origin_point_congestion_window_ = 0;
   time_to_origin_point_ = 0;
-  last_target_congestion_window_ = 0;
 }
 
 void CubicBytes::OnApplicationLimited() {
@@ -169,7 +169,6 @@ QuicByteCount CubicBytes::CongestionWindowAfterAck(
   acked_bytes_count_ = 0;
 
   // We have a new cubic congestion window.
-  last_target_congestion_window_ = target_congestion_window;
 
   // Compute target congestion_window based on cubic target and estimated TCP
   // congestion_window, use highest (fastest).

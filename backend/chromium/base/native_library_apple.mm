@@ -89,14 +89,4 @@ std::string GetNativeLibraryName(std::string_view name) {
 #endif
 }
 
-std::string GetLoadableModuleName(std::string_view name) {
-  DCHECK(IsStringASCII(name));
-#if BUILDFLAG(IS_IOS)
-  // Returns mylib.framework
-  return FilePath().Append(name).AddExtension("framework").value();
-#else
-  return StrCat({name, ".so"});
-#endif
-}
-
 }  // namespace base

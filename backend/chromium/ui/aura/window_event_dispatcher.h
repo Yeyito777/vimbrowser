@@ -65,29 +65,16 @@ class AURA_EXPORT WindowEventDispatcher : public ui::EventProcessor,
 
   // Stops dispatching/synthesizing mouse events.
   void Shutdown();
-  bool in_shutdown() const { return in_shutdown_; }
 
   WindowTreeHost* host() { return host_; }
 
   Window* mouse_pressed_handler() { return mouse_pressed_handler_; }
-  Window* mouse_moved_handler() { return mouse_moved_handler_; }
   Window* touchpad_pinch_handler() { return touchpad_pinch_handler_; }
 
   WindowTargeter* event_targeter() { return event_targeter_.get(); }
 
   // Overridden from ui::EventProcessor:
   ui::EventTargeter* GetDefaultEventTargeter() override;
-
-  // Repost event for re-processing. Used when exiting context menus.
-  // We support the EventType::kMousePressed, EventType::kTouchPressed and
-  // EventType::kGestureTapDown event types (although the latter is currently a
-  // no-op).
-  void RepostEvent(const ui::LocatedEvent* event);
-
-  // Invoked when the mouse events get enabled or disabled.
-  void OnMouseEventsEnableStateChanged(bool enabled);
-
-  void DispatchCancelModeEvent();
 
   // Dispatches a ui::EventType::kMouseExited event at |point| to the |target|
   // If the |target| is NULL, we will dispatch the event to the root-window.
@@ -120,7 +107,6 @@ class AURA_EXPORT WindowEventDispatcher : public ui::EventProcessor,
   // More than one hold can be invoked and each hold must be cancelled by a
   // release before we resume normal operation.
   void HoldPointerMoves();
-  void ReleasePointerMoves();
 
   // Gets the last location seen in a mouse event in this root window's
   // coordinates. This may return a point outside the root window's bounds.
@@ -128,9 +114,6 @@ class AURA_EXPORT WindowEventDispatcher : public ui::EventProcessor,
 
   void OnHostLostMouseGrab();
   void OnCursorMovedToRootLocation(const gfx::Point& root_location);
-
-  // Invoked when mouse exit the underlying window tree host.
-  void OnHostCursorExit();
 
   // TODO(beng): This is only needed because this cleanup needs to happen after
   //             all other observers are notified of OnWindowDestroying() but

@@ -1535,29 +1535,6 @@ class PreParser : public ParserBase<PreParser> {
     return PreParserStatementList();
   }
 
-  V8_INLINE PreParserExpression NewClassLiteralPropertyWithAccessorInfo(
-      ClassScope* scope, ClassInfo* class_info, const PreParserIdentifier& name,
-      const PreParserExpression& key, const PreParserExpression& value,
-      bool is_static, bool is_computed_name, bool is_private, int pos) {
-    // Declare the accessor storage name variable and generated getter and
-    // setter.
-    bool was_added;
-    DeclareVariableName(
-        AutoAccessorVariableName(ast_value_factory(),
-                                 class_info->autoaccessor_count++),
-        VariableMode::kConst, scope, &was_added);
-    DCHECK(was_added);
-    FunctionKind kind = is_static ? FunctionKind::kGetterFunction
-                                  : FunctionKind::kStaticGetterFunction;
-    AddSyntheticFunctionDeclaration(kind, pos + 1);
-    kind = is_static ? FunctionKind::kSetterFunction
-                     : FunctionKind::kStaticSetterFunction;
-    AddSyntheticFunctionDeclaration(kind, pos + 2);
-    return factory()->NewClassLiteralProperty(
-        key, value, ClassLiteralProperty::Kind::AUTO_ACCESSOR, is_static,
-        is_computed_name, is_private);
-  }
-
   V8_INLINE PreParserExpression
   NewV8Intrinsic(const PreParserIdentifier& name,
                  const PreParserExpressionList& arguments, int pos) {

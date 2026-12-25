@@ -265,8 +265,6 @@ void DocumentAnimations::UpdateAnimations(
     document_->View()->ScheduleAnimation();
   }
 
-  UpdateCompositorAnimationTriggers(paint_artifact_compositor);
-
   document_->GetFrame()->ScheduleNextServiceForPostLayoutSnapshotClients();
   for (auto& timeline : timelines_) {
     // ScrollSnapshotTimelines are already handled as PostLayoutSnapshotClients
@@ -338,33 +336,11 @@ void DocumentAnimations::DetachCompositorTimelines() {
   }
 }
 
-void DocumentAnimations::DetachCompositorTriggers() {
-  if (!Platform::Current()->IsThreadedAnimationEnabled() ||
-      !document_->GetSettings()->GetAcceleratedCompositingEnabled() ||
-      !document_->GetPage()) {
-    return;
-  }
-
-  for (auto& trigger : triggers_) {
-    cc::AnimationTrigger* compositor_trigger = trigger->CompositorTrigger();
-    if (!compositor_trigger) {
-      continue;
-    }
-
-    if (cc::AnimationHost* host =
-            document_->GetPage()->GetChromeClient().GetCompositorAnimationHost(
-                *document_->GetFrame())) {
-      host->DetachTrigger(compositor_trigger);
-    }
-  }
-}
-
 void DocumentAnimations::Trace(Visitor* visitor) const {
   visitor->Trace(document_);
   visitor->Trace(default_timeline_);
   visitor->Trace(pending_animations_);
   visitor->Trace(timelines_);
-  visitor->Trace(triggers_);
   visitor->Trace(triggered_animations_);
 }
 
@@ -445,21 +421,6 @@ void DocumentAnimations::RemoveReplacedAnimations(
     Animation* animation = *it;
     event_loop->EnqueueMicrotask(BindOnce(&Animation::RemoveReplacedAnimation,
                                           WrapWeakPersistent(animation)));
-  }
-}
-
-void DocumentAnimations::AddAnimationTrigger(AnimationTrigger& trigger) {
-  triggers_.insert(&trigger);
-}
-
-void DocumentAnimations::UpdateCompositorAnimationTriggers(
-    const PaintArtifactCompositor* paint_artifact_compositor) {
-  if (!Platform::Current()->IsThreadedAnimationEnabled()) {
-    return;
-  }
-
-  for (AnimationTrigger* trigger : triggers_) {
-    trigger->UpdateCompositorTrigger(paint_artifact_compositor);
   }
 }
 

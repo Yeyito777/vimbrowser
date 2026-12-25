@@ -50,8 +50,6 @@ class COMPONENT_EXPORT(UI_BASE_PREDICTION) KalmanPredictor
   base::TimeDelta TimeInterval() const override;
 
  private:
-  // The following functions get the predicted values from kalman filters.
-  gfx::Vector2dF PredictPosition() const;
   gfx::Vector2dF PredictVelocity() const;
   gfx::Vector2dF PredictAcceleration() const;
 

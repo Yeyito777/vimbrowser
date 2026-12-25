@@ -11,9 +11,8 @@ namespace gpu {
 
 // static
 scoped_refptr<gl::GLSurface> ImageTransportSurface::CreateNativeGLSurface(
-    gl::GLDisplay* display,
-    SurfaceHandle surface_handle,
-    gl::GLSurfaceFormat format) {
+    gl::GLDisplayEGL* display,
+    SurfaceHandle surface_handle) {
   DCHECK_NE(surface_handle, kNullSurfaceHandle);
   return gl::init::CreateViewGLSurface(display, surface_handle);
 }

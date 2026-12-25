@@ -82,7 +82,6 @@ bool SysInfo::IsLowEndDevice() {
   return IsLowEndDeviceImpl();
 }
 
-
 // TODO(crbug.com/40264947): This method is for chromium native code.
 // We need to update the java-side code, i.e.
 // base/android/java/src/org/chromium/base/SysUtils.java,
@@ -164,19 +163,6 @@ std::string SysInfo::ProcessCPUArchitecture() {
 #else
   return std::string();
 #endif
-}
-
-// static
-std::optional<ByteSize> SysInfo::SetAmountOfPhysicalMemoryForTesting(
-    ByteSize amount_of_memory) {
-  std::optional<ByteSize> current = g_amount_of_physical_memory_for_testing;
-  g_amount_of_physical_memory_for_testing.emplace(amount_of_memory);
-  return current;
-}
-
-// static
-void SysInfo::ClearAmountOfPhysicalMemoryForTesting() {
-  g_amount_of_physical_memory_for_testing.reset();
 }
 
 }  // namespace base

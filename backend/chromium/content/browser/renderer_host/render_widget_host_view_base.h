@@ -154,7 +154,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   void SetHasExternalParent(bool val) override;
   bool HasExternalParent() const override;
 
-
   // For HiDPI capture mode, allow applying a render scale multiplier
   // which modifies the effective device scale factor. Use a scale
   // of 1.0f (exactly) to disable the feature after it was used.
@@ -252,12 +251,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   // Informs that the focused DOM node has changed.
   virtual void FocusedNodeChanged(bool is_editable_node,
                                   const gfx::Rect& node_bounds_in_screen) {}
-
-  // StylusInterface overrides
-  // Check if stylus writing can be started.
-  bool ShouldInitiateStylusWriting() override;
-  // Notify whether the hovered element action is stylus writable or not.
-  void NotifyHoverActionStylusWritable(bool stylus_writable) override {}
 
   // Invalidates the `viz::SurfaceAllocationGroup` of this View. Also
   // invalidates `viz::SurfaceId` of it. This should be used when no previous
@@ -506,8 +499,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   // instead.
   void OnShowWithPageVisibility(PageVisibilityState page_visibility);
 
-  void UpdateSystemCursorSize(const gfx::Size& cursor_size);
-
   // Updates the active state by replicating it to the renderer.
   void UpdateActiveState(bool active);
 
@@ -552,10 +543,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
 
   float scale_override_for_capture_ = 1.0f;
 
-  // The area around an editable region where handwriting should still be
-  // possible.
-  int handwriting_radius_ = 0;
-
   // Indicates whether keyboard lock is active for this view.
   bool keyboard_locked_ = false;
 
@@ -571,10 +558,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   // The default background color used before getting the
   // |content_background_color|.
   std::optional<SkColor> default_background_color_;
-
-  // Cursor size in logical pixels, obtained from the OS. This value is general
-  // to all displays.
-  gfx::Size system_cursor_size_;
 
   // True if the widget has a external parent view/window outside of the
   // Chromium-controlled view/window hierarchy.

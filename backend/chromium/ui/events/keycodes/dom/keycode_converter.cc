@@ -100,23 +100,6 @@ uint32_t EvdevCodeToXkbKeycode(int evdev_code) {
 }  // namespace
 
 // static
-size_t KeycodeConverter::NumKeycodeMapEntriesForTest() {
-  return std::size(kDomCodeMappings);
-}
-
-// static
-const KeycodeMapEntry* KeycodeConverter::GetKeycodeMapForTest() {
-  return &kDomCodeMappings[0];
-}
-
-// static
-const char* KeycodeConverter::DomKeyStringForTest(size_t index) {
-  if (index >= std::size(kDomKeyMappings))
-    return nullptr;
-  return UNSAFE_TODO(kDomKeyMappings[index]).string;
-}
-
-// static
 int KeycodeConverter::InvalidNativeKeycode() {
   return kDomCodeMappings[0].native_keycode;
 }
@@ -339,27 +322,9 @@ bool KeycodeConverter::IsDomKeyForModifier(DomKey dom_key) {
   }
 }
 
-// static
-bool KeycodeConverter::IsDomKeyNamed(DomKey dom_key) {
-  if (dom_key.IsDeadKey()) {
-    return true;
-  }
-  for (auto& mapping : kDomKeyMappings) {
-    if (mapping.dom_key == dom_key) {
-      return mapping.string != nullptr;
-    }
-  }
-  return false;
-}
-
 // USB keycodes
 // Note that USB keycodes are not part of any web standard.
 // Please don't use USB keycodes in new code.
-
-// static
-uint32_t KeycodeConverter::InvalidUsbKeycode() {
-  return kDomCodeMappings[0].usb_keycode;
-}
 
 // static
 int KeycodeConverter::UsbKeycodeToNativeKeycode(uint32_t usb_keycode) {
@@ -379,30 +344,12 @@ int KeycodeConverter::UsbKeycodeToNativeKeycode(uint32_t usb_keycode) {
 }
 
 // static
-uint32_t KeycodeConverter::NativeKeycodeToUsbKeycode(int native_keycode) {
-  for (auto& mapping : kDomCodeMappings) {
-    if (mapping.native_keycode == native_keycode)
-      return mapping.usb_keycode;
-  }
-  return InvalidUsbKeycode();
-}
-
-// static
 DomCode KeycodeConverter::UsbKeycodeToDomCode(uint32_t usb_keycode) {
   for (auto& mapping : kDomCodeMappings) {
     if (mapping.usb_keycode == usb_keycode)
       return static_cast<DomCode>(usb_keycode);
   }
   return DomCode::NONE;
-}
-
-// static
-uint32_t KeycodeConverter::DomCodeToUsbKeycode(DomCode dom_code) {
-  for (auto& mapping : kDomCodeMappings) {
-    if (mapping.usb_keycode == static_cast<uint32_t>(dom_code))
-      return mapping.usb_keycode;
-  }
-  return InvalidUsbKeycode();
 }
 
 }  // namespace ui

@@ -370,41 +370,6 @@ void LayoutManagerBase::ViewVisibilitySet(View* host,
   }
 }
 
-void LayoutManagerBase::AddOwnedLayoutInternal(
-    std::unique_ptr<LayoutManagerBase> owned_layout) {
-  DCHECK(owned_layout);
-  DCHECK(!owned_layout->parent_layout_);
-
-  // View observations should only exist on the root.
-#if DCHECK_IS_ON()
-  // If `owned_layout` knows about views the root doesn't, something is going to
-  // go wrong.
-  const LayoutManagerBase* const root_layout = GetRootLayoutManager();
-  std::ranges::for_each(
-      owned_layout->view_observations_.sources(), [&](View* source) {
-        DCHECK(root_layout->view_observations_.IsObservingSource(source));
-      });
-#endif
-  owned_layout->view_observations_.RemoveAllObservations();
-
-  // Inform `owned_layout` about `host_view_` and its children.
-  if (host_view_) {
-    base::AutoReset<bool> setter(&suppress_invalidate_, true);
-    owned_layout->PropagateInstalled(host_view_);
-    for (View* child_view : host_view_->children()) {
-      const ChildInfo& child_info = child_infos_.find(child_view)->second;
-      owned_layout->PropagateChildViewIncludedInLayout(
-          child_view, child_info.included_in_layout);
-      owned_layout->PropagateViewVisibilitySet(host_view_, child_view,
-                                               child_info.can_be_visible);
-    }
-  }
-
-  // Attach `owned_layout` to us.
-  owned_layout->parent_layout_ = this;
-  owned_layouts_.emplace_back(std::move(owned_layout));
-}
-
 LayoutManagerBase* LayoutManagerBase::GetRootLayoutManager() {
   LayoutManagerBase* result = this;
   while (result->parent_layout_) {
@@ -496,39 +461,6 @@ ManualLayoutUtil::ManualLayoutUtil(LayoutManagerBase* layout_manager)
     : layout_manager_(layout_manager) {}
 
 ManualLayoutUtil::~ManualLayoutUtil() = default;
-
-void ManualLayoutUtil::SetViewHidden(View* child_view, bool hidden) {
-  // If the child view is visible but we are not allowing visibility, update its
-  // visibility. This doesn't necessarily invalidate anything.
-  if (child_view->GetVisible() && hidden) {
-    layout_manager_->SetViewVisibility(child_view, false);
-  }
-
-  // If the view cannot be visible, it should be ignored by the layout, and
-  // vice-versa. This may invalidate layout data.
-  const auto it = layout_manager_->child_infos_.find(child_view);
-  CHECK(it != layout_manager_->child_infos_.end());
-  const bool can_be_visible = !hidden;
-  if (can_be_visible != it->second.can_be_visible) {
-    layout_manager_->PropagateViewVisibilitySet(layout_manager_->host_view(),
-                                                child_view, can_be_visible);
-  }
-}
-
-ManualLayoutUtil::TemporaryExclusion
-ManualLayoutUtil::TemporarilyExcludeFromLayout(View* child_view) {
-  const auto it = layout_manager_->child_infos_.find(child_view);
-  CHECK(it != layout_manager_->child_infos_.end());
-  CHECK_EQ(IncludeInLayout(child_view), it->second.included_in_layout)
-      << "Cannot nest exclusions for the same child view.";
-
-  // If this view is already excluded, this is a no-op.
-  if (it->second.included_in_layout) {
-    // Write a temporary exclusion into the layout.
-    layout_manager_->PropagateChildViewIncludedInLayout(child_view, false);
-  }
-  return TemporaryExclusion(new TemporaryExclusionData(this, child_view));
-}
 
 void ManualLayoutUtil::TemporaryExclusionDeleter::operator()(
     TemporaryExclusionData* data) const {

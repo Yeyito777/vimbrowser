@@ -143,11 +143,6 @@ void CancelableTaskTracker::TryCancelAll() {
   task_flags_.clear();
 }
 
-bool CancelableTaskTracker::HasTrackedTasks() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return !task_flags_.empty();
-}
-
 // static
 void CancelableTaskTracker::RunIfNotCanceled(
     const scoped_refptr<TaskCancellationFlag>& flag,

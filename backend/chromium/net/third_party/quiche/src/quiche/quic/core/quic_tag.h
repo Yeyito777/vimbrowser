@@ -35,15 +35,6 @@ QUICHE_EXPORT QuicTag MakeQuicTag(uint8_t a, uint8_t b, uint8_t c, uint8_t d);
 QUICHE_EXPORT bool ContainsQuicTag(const QuicTagVector& tag_vector,
                                    QuicTag tag);
 
-// Sets |out_result| to the first tag in |our_tags| that is also in |their_tags|
-// and returns true. If there is no intersection it returns false.
-//
-// If |out_index| is non-nullptr and a match is found then the index of that
-// match in |their_tags| is written to |out_index|.
-QUICHE_EXPORT bool FindMutualQuicTag(const QuicTagVector& our_tags,
-                                     const QuicTagVector& their_tags,
-                                     QuicTag* out_result, size_t* out_index);
-
 // A utility function that converts a tag to a string. It will try to maintain
 // the human friendly name if possible (i.e. kABCD -> "ABCD"), or will just
 // treat it as a number if not.

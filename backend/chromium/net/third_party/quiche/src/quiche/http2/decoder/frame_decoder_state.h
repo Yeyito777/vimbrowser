@@ -144,13 +144,6 @@ class QUICHE_EXPORT FrameDecoderState {
     return db->MinLengthRemaining(remaining_payload_);
   }
 
-  // How many bytes of the remaining payload and padding are in db?
-  // Call only for frames whose type is paddable.
-  size_t AvailablePayloadAndPadding(DecodeBuffer* db) const {
-    QUICHE_DCHECK(IsPaddable()) << frame_header();
-    return db->MinLengthRemaining(remaining_payload_ + remaining_padding_);
-  }
-
   // How many bytes of the padding that have not yet been skipped are in db?
   // Call only after remaining_padding_ has been set (for padded frames), or
   // been cleared (for unpadded frames); and after all of the non-padding

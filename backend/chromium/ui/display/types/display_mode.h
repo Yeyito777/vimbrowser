@@ -52,10 +52,6 @@ class DISPLAY_TYPES_EXPORT DisplayMode {
   bool operator==(const DisplayMode& other) const;
 
   std::string ToString() const;
-  // Returns a string representation of this mode's properties excluding those
-  // which may change during a configuration request. This is convenient for
-  // test expectations which only need to verify the non-changing properties.
-  std::string ToStringForTest() const;
 
  private:
   friend struct mojo::StructTraits<display::mojom::DisplayModeDataView,

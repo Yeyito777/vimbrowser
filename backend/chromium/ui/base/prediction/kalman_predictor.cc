@@ -99,10 +99,6 @@ base::TimeDelta KalmanPredictor::TimeInterval() const {
              : kTimeInterval;
 }
 
-gfx::Vector2dF KalmanPredictor::PredictPosition() const {
-  return gfx::Vector2dF(x_predictor_.GetPosition(), y_predictor_.GetPosition());
-}
-
 gfx::Vector2dF KalmanPredictor::PredictVelocity() const {
   return gfx::Vector2dF(x_predictor_.GetVelocity(), y_predictor_.GetVelocity());
 }

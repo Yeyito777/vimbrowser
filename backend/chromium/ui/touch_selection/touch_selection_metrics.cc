@@ -45,9 +45,4 @@ void RecordTouchSelectionMenuEllipsisAction() {
                                 TouchSelectionMenuAction::kEllipsis);
 }
 
-void RecordTouchSelectionMenuSmartAction() {
-  base::UmaHistogramEnumeration(kTouchSelectionMenuActionHistogramName,
-                                TouchSelectionMenuAction::kSmartAction);
-}
-
 }  // namespace ui

@@ -29,12 +29,6 @@ class EVENTS_BASE_EXPORT FlingCurve : public GestureCurve {
                            gfx::Vector2dF* offset,
                            gfx::Vector2dF* velocity) override;
 
-  // In contrast to |ComputeScrollOffset()|, this method is stateful and
-  // returns the *change* in scroll offset between successive calls.
-  // Returns true as long as the curve is still active and requires additional
-  // animation ticks.
-  bool ComputeScrollDeltaAtTime(base::TimeTicks current, gfx::Vector2dF* delta);
-
  private:
   const float curve_duration_;
   const base::TimeTicks start_timestamp_;

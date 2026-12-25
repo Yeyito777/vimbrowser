@@ -258,10 +258,6 @@ class InterfacePtrState : public InterfacePtrStateBase {
     endpoint_client()->RaiseError();
   }
 
-  InterfaceEndpointClient* endpoint_client_for_test() {
-    return endpoint_client();
-  }
-
  private:
   void ConfigureProxyIfNecessary() {
     // The proxy has been configured.

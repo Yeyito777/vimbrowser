@@ -68,18 +68,9 @@ class EVENTS_BASE_EXPORT MobileScroller : public GestureCurve {
              float max_y,
              base::TimeTicks start_time);
 
-  // Extend the scroll animation by |extend|. This allows a running animation
-  // to scroll further and longer when used with |SetFinalX()| or |SetFinalY()|.
-  void ExtendDuration(base::TimeDelta extend);
-  void SetFinalX(float new_x);
-  void SetFinalY(float new_y);
-
   // Stops the animation. Contrary to |ForceFinished()|, aborting the animation
   // causes the scroller to move to the final x and y position.
   void AbortAnimation();
-
-  // Terminate the scroll without affecting the current x and y positions.
-  void ForceFinished(bool finished);
 
   // Returns whether the scroller has finished scrolling.
   bool IsFinished() const;
@@ -90,8 +81,6 @@ class EVENTS_BASE_EXPORT MobileScroller : public GestureCurve {
   // Returns how long the scroll event will take.
   base::TimeDelta GetDuration() const;
 
-  float GetStartX() const;
-  float GetStartY() const;
   float GetCurrX() const;
   float GetCurrY() const;
   float GetCurrVelocity() const;
@@ -99,8 +88,6 @@ class EVENTS_BASE_EXPORT MobileScroller : public GestureCurve {
   float GetCurrVelocityY() const;
   float GetFinalX() const;
   float GetFinalY() const;
-
-  bool IsScrollingInDirection(float xvel, float yvel) const;
 
  private:
   enum Mode {

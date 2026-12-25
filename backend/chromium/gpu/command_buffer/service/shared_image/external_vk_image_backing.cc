@@ -639,9 +639,7 @@ SharedImageBackingType ExternalVkImageBacking::GetType() const {
   return SharedImageBackingType::kExternalVkImage;
 }
 
-void ExternalVkImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {
-  DCHECK(!in_fence);
-}
+void ExternalVkImageBacking::Update() {}
 
 bool ExternalVkImageBacking::UploadFromMemory(
     const std::vector<SkPixmap>& pixmaps) {

@@ -76,7 +76,6 @@ MediaValuesCached::MediaValuesCachedData::MediaValuesCachedData(
     preferred_color_scheme = MediaValues::CalculatePreferredColorScheme(frame);
     preferred_contrast = MediaValues::CalculatePreferredContrast(frame);
     prefers_reduced_motion = MediaValues::CalculatePrefersReducedMotion(frame);
-    prefers_reduced_data = MediaValues::CalculatePrefersReducedData(frame);
     prefers_reduced_transparency =
         MediaValues::CalculatePrefersReducedTransparency(frame);
     forced_colors = MediaValues::CalculateForcedColors(frame);
@@ -314,10 +313,6 @@ mojom::blink::PreferredContrast MediaValuesCached::GetPreferredContrast()
 
 bool MediaValuesCached::PrefersReducedMotion() const {
   return data_.prefers_reduced_motion;
-}
-
-bool MediaValuesCached::PrefersReducedData() const {
-  return data_.prefers_reduced_data;
 }
 
 bool MediaValuesCached::PrefersReducedTransparency() const {

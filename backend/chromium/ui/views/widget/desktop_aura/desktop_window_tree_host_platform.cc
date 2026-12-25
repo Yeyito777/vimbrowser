@@ -167,13 +167,6 @@ ui::PlatformWindowInitProperties ConvertWidgetInitParamsToInitProperties(
     }
   }
   properties.inhibit_keyboard_shortcuts = params.inhibit_keyboard_shortcuts;
-
-  // Forward widget's platform session data.
-  if (auto session_data = params.session_data) {
-    properties.session_id = session_data->session_id;
-    properties.session_window_new_id = session_data->window_id;
-    properties.session_window_restore_id = session_data->restore_id;
-  }
 #endif
 
 
@@ -1026,10 +1019,6 @@ void DesktopWindowTreeHostPlatform::OnAcceleratedWidgetAvailable(
   aura::WindowTreeHostPlatform::OnAcceleratedWidgetAvailable(widget);
 }
 
-void DesktopWindowTreeHostPlatform::OnWillDestroyAcceleratedWidget() {
-  desktop_native_widget_aura_->OnHostWillClose();
-}
-
 bool DesktopWindowTreeHostPlatform::OnRotateFocus(
     ui::PlatformWindowDelegate::RotateDirection direction,
     bool reset) {
@@ -1082,13 +1071,6 @@ SkPath DesktopWindowTreeHostPlatform::GetWindowMaskForWindowShapeInPixels() {
         gfx::TransformToFlattenedSkMatrix(GetRootTransform()));
   }
   return window_mask;
-}
-
-std::optional<ui::OwnedWindowAnchor>
-DesktopWindowTreeHostPlatform::GetOwnedWindowAnchorAndRectInDIP() {
-  const auto* anchor =
-      GetContentWindow()->GetProperty(aura::client::kOwnedWindowAnchor);
-  return anchor ? std::make_optional(*anchor) : std::nullopt;
 }
 
 gfx::Rect DesktopWindowTreeHostPlatform::ConvertRectToPixels(
@@ -1235,11 +1217,6 @@ DesktopWindowTreeHostPlatform::open_windows() {
     open_windows_ = new std::list<gfx::AcceleratedWidget>();
   }
   return *open_windows_;
-}
-
-// static
-bool DesktopWindowTreeHostPlatform::has_open_windows() {
-  return !!open_windows_;
 }
 
 }  // namespace views

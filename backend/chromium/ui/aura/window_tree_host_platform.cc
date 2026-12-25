@@ -107,10 +107,6 @@ WindowTreeHostPlatform::~WindowTreeHostPlatform() {
     platform_window_->Close();
 }
 
-ui::EventSource* WindowTreeHostPlatform::GetEventSource() {
-  return this;
-}
-
 gfx::AcceleratedWidget WindowTreeHostPlatform::GetAcceleratedWidget() {
   return widget_;
 }
@@ -239,13 +235,6 @@ WindowTreeHostPlatform::CreatePlatformWindow(
 #endif
 }
 
-// static
-void WindowTreeHostPlatform::SetPlatformWindowFactoryDelegateForTesting(
-    PlatformWindowFactoryDelegateForTesting* delegate) {
-  CHECK_IS_TEST();
-  g_platform_window_factory_delegate_for_testing = delegate;
-}
-
 void WindowTreeHostPlatform::OnBoundsChanged(const BoundsChange& change) {
   // It's possible this function may be called recursively. Only notify
   // observers on initial entry. This way observers can safely assume that
@@ -317,8 +306,6 @@ void WindowTreeHostPlatform::OnAcceleratedWidgetAvailable(
   if (compositor())
     WindowTreeHost::OnAcceleratedWidgetAvailable();
 }
-
-void WindowTreeHostPlatform::OnWillDestroyAcceleratedWidget() {}
 
 void WindowTreeHostPlatform::OnAcceleratedWidgetDestroyed() {
   gfx::AcceleratedWidget widget = compositor()->ReleaseAcceleratedWidget();

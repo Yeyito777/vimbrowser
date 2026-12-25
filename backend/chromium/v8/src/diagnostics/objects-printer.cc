@@ -219,8 +219,6 @@ void PrintHeapObjectHeaderWithoutMap(Tagged<HeapObject> object,
     os << " in ReadOnlySpace";
   } else if (Isolate::Current()->heap()->InOldSpace(object)) {
     os << " in OldSpace";
-  } else if (HeapLayout::InAnySharedSpace(object)) {
-    os << " in SharedSpace";
   }
 }
 
@@ -464,12 +462,6 @@ void HeapObject::HeapObjectPrint(std::ostream& os) {
     case THIN_ONE_BYTE_STRING_TYPE:
     case UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE:
     case UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE:
-    case SHARED_SEQ_TWO_BYTE_STRING_TYPE:
-    case SHARED_SEQ_ONE_BYTE_STRING_TYPE:
-    case SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE:
-    case SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE:
-    case SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE:
-    case SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE:
     case JS_LAST_DUMMY_API_OBJECT_TYPE:
       // TODO(all): Handle these types too.
       os << "UNKNOWN TYPE " << map()->instance_type();
@@ -2226,18 +2218,6 @@ void JSMapIterator::JSMapIteratorPrint(std::ostream& os) {
 void JSWeakRef::JSWeakRefPrint(std::ostream& os) {
   JSObjectPrintHeader(os, *this, "JSWeakRef");
   os << "\n - target: " << Brief(target());
-  JSObjectPrintBody(os, *this);
-}
-
-void JSShadowRealm::JSShadowRealmPrint(std::ostream& os) {
-  JSObjectPrintHeader(os, *this, "JSShadowRealm");
-  os << "\n - native_context: " << Brief(native_context());
-  JSObjectPrintBody(os, *this);
-}
-
-void JSWrappedFunction::JSWrappedFunctionPrint(std::ostream& os) {
-  JSObjectPrintHeader(os, *this, "JSWrappedFunction");
-  os << "\n - wrapped_target_function: " << Brief(wrapped_target_function());
   JSObjectPrintBody(os, *this);
 }
 
@@ -4336,9 +4316,7 @@ void Map::MapPrint(std::ostream& os) {
   // Read-only maps can't have transitions, which is fortunate because we need
   // the isolate to iterate over the transitions.
   if (!HeapLayout::InReadOnlySpace(*this)) {
-    Isolate* isolate = HeapLayout::InWritableSharedSpace(*this)
-                           ? Isolate::Current()->shared_space_isolate()
-                           : Isolate::Current();
+    Isolate* isolate = Isolate::Current();
     TransitionsAccessor transitions(isolate, *this);
     int nof_transitions = transitions.NumberOfTransitions();
     if (nof_transitions > 0 || transitions.HasPrototypeTransitions() ||

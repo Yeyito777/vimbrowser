@@ -98,16 +98,6 @@ BASE_EXPORT bool UTF8ToUTF16WithAdjustments(
 [[nodiscard]] BASE_EXPORT std::u16string UTF8ToUTF16WithAdjustments(
     std::string_view utf8,
     base::OffsetAdjuster::Adjustments* adjustments);
-// As above, but instead internally examines the adjustments and applies them
-// to |offsets_for_adjustment|.  Input offsets greater than the length of the
-// input string will be set to std::u16string::npos.  See comments by
-// AdjustOffsets().
-BASE_EXPORT std::u16string UTF8ToUTF16AndAdjustOffsets(
-    std::string_view utf8,
-    std::vector<size_t>* offsets_for_adjustment);
-BASE_EXPORT std::string UTF16ToUTF8AndAdjustOffsets(
-    std::u16string_view utf16,
-    std::vector<size_t>* offsets_for_adjustment);
 
 }  // namespace base
 

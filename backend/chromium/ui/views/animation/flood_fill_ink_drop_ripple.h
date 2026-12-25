@@ -70,14 +70,6 @@ class VIEWS_EXPORT FloodFillInkDropRipple : public InkDropRipple {
   // InkDropRipple:
   ui::Layer* GetRootLayer() override;
 
-  void set_use_hide_transform_duration_for_hide_fade_out(bool value) {
-    use_hide_transform_duration_for_hide_fade_out_ = value;
-  }
-
-  void set_duration_factor(float duration_factor) {
-    duration_factor_ = duration_factor;
-  }
-
  private:
   friend class test::FloodFillInkDropRippleTestApi;
 

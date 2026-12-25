@@ -62,8 +62,6 @@ std::unique_ptr<blink::WebInputEvent> TranslateAndScaleWebInputEvent(
     float scale,
     std::optional<int64_t> trace_id = std::nullopt);
 
-blink::WebInputEvent::Type ToWebMouseEventType(MotionEvent::Action action);
-
 void SetWebPointerPropertiesFromMotionEventData(
     blink::WebPointerProperties& webPointerProperties,
     int pointer_id,

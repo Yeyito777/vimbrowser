@@ -57,7 +57,6 @@
 #include "ui/gfx/buffer_usage_util.h"
 #include "ui/gfx/gpu_extra_info.h"
 #include "ui/gl/buildflags.h"
-#include "ui/gl/gpu_switching_manager.h"
 
 #if BUILDFLAG(IS_OZONE)
 #include "ui/ozone/public/ozone_platform.h"
@@ -125,11 +124,6 @@ base::ListValue GetBasicGpuInfo(const gpu::GPUInfo& gpu_info,
     basic_info.Append(display::BuildGpuInfoEntry(
         base::StringPrintf("GPU%d", static_cast<int>(i + 1)),
         GPUDeviceToString(gpu_info.secondary_gpus[i])));
-  }
-  for (size_t i = 0; i < gpu_info.npus.size(); ++i) {
-    basic_info.Append(display::BuildGpuInfoEntry(
-        base::StringPrintf("NPU%d", static_cast<int>(i)),
-        GPUDeviceToString(gpu_info.npus[i])));
   }
   basic_info.Append(
       display::BuildGpuInfoEntry("Optimus", base::Value(gpu_info.optimus)));
@@ -435,10 +429,8 @@ base::Value GetANGLEFeatures() {
 // This class receives javascript messages from the renderer.
 // Note that the WebUI infrastructure runs on the UI thread, therefore all of
 // this class's methods are expected to run on the UI thread.
-class GpuMessageHandler
-    : public WebUIMessageHandler,
-      public GpuDataManagerObserver,
-      public ui::GpuSwitchingObserver {
+class GpuMessageHandler : public WebUIMessageHandler,
+                          public GpuDataManagerObserver {
  public:
   GpuMessageHandler();
 

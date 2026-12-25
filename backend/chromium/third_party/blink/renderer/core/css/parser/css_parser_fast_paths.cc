@@ -1430,9 +1430,7 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
               value_id == CSSValueID::kTextfield ||
               value_id == CSSValueID::kTextarea ||
               value_id == CSSValueID::kBaseSelect) ||
-             (RuntimeEnabledFeatures::AppearanceBaseEnabled() &&
-              value_id == CSSValueID::kBase) ||
-             (value_id == CSSValueID::kSliderVertical) ||
+             value_id == CSSValueID::kSliderVertical ||
              value_id == CSSValueID::kNone || value_id == CSSValueID::kAuto;
     case CSSPropertyID::kBackfaceVisibility:
       return value_id == CSSValueID::kVisible ||
@@ -1514,12 +1512,6 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
              value_id == CSSValueID::kColumnReverse;
     case CSSPropertyID::kFieldSizing:
       return value_id == CSSValueID::kFixed || value_id == CSSValueID::kContent;
-    case CSSPropertyID::kFrameSizing:
-      return value_id == CSSValueID::kAuto ||
-             value_id == CSSValueID::kContentWidth ||
-             value_id == CSSValueID::kContentHeight ||
-             value_id == CSSValueID::kContentInlineSize ||
-             value_id == CSSValueID::kContentBlockSize;
     case CSSPropertyID::kHyphens:
 #if BUILDFLAG(USE_MINIKIN_HYPHENATION) || BUILDFLAG(IS_APPLE)
       return value_id == CSSValueID::kAuto || value_id == CSSValueID::kNone ||
@@ -1663,8 +1655,6 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
              value_id == CSSValueID::kTrimBoth;
     case CSSPropertyID::kInteractivity:
       return value_id == CSSValueID::kAuto || value_id == CSSValueID::kInert;
-    case CSSPropertyID::kInternalOverscrollArea:
-    case CSSPropertyID::kInternalOverscrollPosition:
       return value_id == CSSValueID::kNone || value_id == CSSValueID::kAuto;
     default:
       NOTREACHED();
@@ -1704,7 +1694,6 @@ CSSBitset CSSParserFastPaths::handled_by_keyword_fast_paths_properties_{{
     CSSPropertyID::kFillRule,
     CSSPropertyID::kFloat,
     CSSPropertyID::kFieldSizing,
-    CSSPropertyID::kFrameSizing,
     CSSPropertyID::kForcedColorAdjust,
     CSSPropertyID::kHyphens,
     CSSPropertyID::kImageRendering,
@@ -1805,8 +1794,6 @@ CSSBitset CSSParserFastPaths::handled_by_keyword_fast_paths_properties_{{
     CSSPropertyID::kTextBoxTrim,
     CSSPropertyID::kScrollInitialTarget,
     CSSPropertyID::kInteractivity,
-    CSSPropertyID::kInternalOverscrollArea,
-    CSSPropertyID::kInternalOverscrollPosition,
 }};
 
 bool CSSParserFastPaths::IsValidSystemFont(CSSValueID value_id) {

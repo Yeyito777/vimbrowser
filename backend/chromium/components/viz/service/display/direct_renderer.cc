@@ -67,17 +67,23 @@ DirectRenderer::SwapFrameData& DirectRenderer::SwapFrameData::operator=(
 DirectRenderer::DirectRenderer(const RendererSettings* settings,
                                const DebugRendererSettings* debug_settings,
                                OutputSurface* output_surface,
-                               DisplayResourceProvider* resource_provider,
-                               OverlayProcessorInterface* overlay_processor)
+                               DisplayResourceProvider* resource_provider)
     : settings_(settings),
       debug_settings_(debug_settings),
       output_surface_(output_surface),
-      resource_provider_(resource_provider),
-      overlay_processor_(overlay_processor) {
+      resource_provider_(resource_provider) {
   DCHECK(output_surface_);
 }
 
 DirectRenderer::~DirectRenderer() = default;
+
+bool DirectRenderer::AllowsSplittingQuads() const {
+#if BUILDFLAG(IS_APPLE)
+  return !overlay_processor_;
+#else
+  return true;
+#endif
+}
 
 void DirectRenderer::Initialize() {
   use_partial_swap_ = settings_->partial_swap_enabled && CanPartialSwap();
@@ -174,10 +180,12 @@ void DirectRenderer::DrawFrame(
   current_frame()->render_passes_in_draw_order = render_passes_in_draw_order;
   current_frame()->root_render_pass = root_render_pass;
   current_frame()->root_damage_rect = root_render_pass->damage_rect;
+#if BUILDFLAG(IS_APPLE)
   if (overlay_processor_) {
     current_frame()->root_damage_rect.Union(
         overlay_processor_->GetAndResetOverlayDamage());
   }
+#endif
 
   if (auto* ink_renderer =
           GetDelegatedInkPointRenderer(/*create_if_necessary=*/false)) {
@@ -201,14 +209,14 @@ void DirectRenderer::DrawFrame(
       current_frame()->display_color_spaces.GetOutputFormat(
           current_frame()->root_render_pass->content_color_usage,
           current_frame()->root_render_pass->has_transparent_background);
+#if BUILDFLAG(IS_APPLE)
   if (overlay_processor_) {
     // Attempt to replace some or all of the quads of the root render pass with
     // overlays.
     overlay_processor_->ProcessForOverlays(
         resource_provider_, render_passes_in_draw_order,
-        OverlayProcessorInterface::PrimaryPlaneParams{
+        OverlayProcessorMac::PrimaryPlaneParams{
             .viewport_size = device_viewport_size,
-            .resource_size_in_pixels = device_viewport_size,
             .supports_hdr =
                 current_frame()->display_color_spaces.SupportsHDR() &&
                 render_passes_in_draw_order->back()->content_color_usage ==
@@ -218,9 +226,9 @@ void DirectRenderer::DrawFrame(
             .si_format = frame_si_format,
             .color_space = frame_color_space,
         },
-        &current_frame()->overlay_list, &current_frame()->root_damage_rect,
-        &current_frame()->root_content_bounds);
+        &current_frame()->overlay_list, &current_frame()->root_damage_rect);
   }
+#endif
 
   // Only reshape when we know we are going to draw. Otherwise, the reshape
   // can leave the window at the wrong size if we never draw and the proper

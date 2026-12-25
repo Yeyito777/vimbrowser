@@ -57,10 +57,6 @@ EventResult DispatchEventFromNativeUiEvent(
   }
 }
 
-void DisableNativeUiEventDispatchForTest() {
-  dispatch_disabled = true;
-}
-
 bool IsNativeUiEventDispatchDisabled() {
   return dispatch_disabled;
 }
@@ -68,28 +64,6 @@ bool IsNativeUiEventDispatchDisabled() {
 void SetKeyboardImeFlagProperty(KeyEvent::Properties* properties,
                                 uint8_t flags) {
   properties->emplace(kPropertyKeyboardImeFlag, std::vector<uint8_t>{flags});
-}
-
-void SetKeyboardImeFlags(KeyEvent* event, uint8_t flags) {
-  Event::Properties properties;
-  if (const auto* original = event->properties()) {
-    properties = *original;
-  }
-  SetKeyboardImeFlagProperty(&properties, flags);
-  event->SetProperties(properties);
-}
-
-uint8_t GetKeyboardImeFlags(const KeyEvent& event) {
-  const auto* properties = event.properties();
-  if (!properties) {
-    return 0;
-  }
-  auto it = properties->find(kPropertyKeyboardImeFlag);
-  if (it == properties->end()) {
-    return 0;
-  }
-  DCHECK_EQ(1u, it->second.size());
-  return it->second[0];
 }
 
 }  // namespace ui

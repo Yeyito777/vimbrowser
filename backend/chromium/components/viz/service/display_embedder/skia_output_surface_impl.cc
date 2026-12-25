@@ -47,11 +47,11 @@
 #include "gpu/command_buffer/common/swap_buffers_complete_params.h"
 #include "gpu/command_buffer/common/sync_token.h"
 #include "gpu/command_buffer/service/scheduler.h"
+#include "gpu/command_buffer/service/scheduler_sequence.h"
 #include "gpu/command_buffer/service/service_utils.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_factory.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
-#include "gpu/command_buffer/service/single_task_sequence.h"
 #include "gpu/command_buffer/service/skia_utils.h"
 #include "gpu/ipc/service/context_url.h"
 #include "gpu/vulkan/buildflags.h"
@@ -71,7 +71,6 @@
 #include "ui/gfx/geometry/skia_conversions.h"
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_gl_api_implementation.h"
-#include "ui/gl/gl_switches.h"
 
 #if BUILDFLAG(ENABLE_VULKAN)
 #include "components/viz/common/gpu/vulkan_context_provider.h"
@@ -276,21 +275,16 @@ GetOrCreateGraphiteCacheController(skgpu::graphite::Recorder* recorder) {
 }  // namespace
 
 SkiaOutputSurfaceImpl::ScopedPaint::ScopedPaint(
-    GrDeferredDisplayListRecorder* root_ddl_recorder,
-    bool skip_draw_for_tests)
-    : ddl_recorder_(root_ddl_recorder), canvas_(ddl_recorder_->getCanvas()) {
-  Initialize(skip_draw_for_tests);
-}
+    GrDeferredDisplayListRecorder* root_ddl_recorder)
+    : ddl_recorder_(root_ddl_recorder), canvas_(ddl_recorder_->getCanvas()) {}
 
 SkiaOutputSurfaceImpl::ScopedPaint::ScopedPaint(
     const GrSurfaceCharacterization& characterization,
-    const gpu::Mailbox& mailbox,
-    bool skip_draw_for_tests)
+    const gpu::Mailbox& mailbox)
     : mailbox_(mailbox) {
   ddl_recorder_storage_.emplace(characterization);
   ddl_recorder_ = &ddl_recorder_storage_.value();
   canvas_ = ddl_recorder_->getCanvas();
-  Initialize(skip_draw_for_tests);
 }
 
 #if BUILDFLAG(SKIA_USE_DAWN)
@@ -298,26 +292,15 @@ SkiaOutputSurfaceImpl::ScopedPaint::ScopedPaint(
     skgpu::graphite::Recorder* recorder,
     const SkImageInfo& image_info,
     skgpu::graphite::TextureInfo texture_info,
-    const gpu::Mailbox& mailbox,
-    bool skip_draw_for_tests)
+    const gpu::Mailbox& mailbox)
     : graphite_recorder_(recorder), mailbox_(mailbox) {
   CHECK(graphite_recorder_);
   canvas_ = graphite_recorder_->makeDeferredCanvas(image_info, texture_info);
-  Initialize(skip_draw_for_tests);
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
 SkiaOutputSurfaceImpl::ScopedPaint::~ScopedPaint() {
   CHECK(!canvas_);
-}
-
-void SkiaOutputSurfaceImpl::ScopedPaint::Initialize(bool skip_draw_for_tests) {
-  if (canvas_ && skip_draw_for_tests) {
-    auto image_info = canvas_->imageInfo();
-    no_draw_canvas_ = std::make_unique<SkNoDrawCanvas>(image_info.width(),
-                                                       image_info.height());
-    canvas_ = no_draw_canvas_.get();
-  }
 }
 
 sk_sp<GrDeferredDisplayList> SkiaOutputSurfaceImpl::ScopedPaint::DetachDDL() {
@@ -340,7 +323,7 @@ std::unique_ptr<SkiaOutputSurface> SkiaOutputSurfaceImpl::Create(
     const DebugRendererSettings* debug_settings) {
   DCHECK(display_controller);
   DCHECK(display_controller->skia_dependency());
-  DCHECK(display_controller->gpu_task_scheduler());
+  DCHECK(display_controller->gpu_task_sequence());
   auto output_surface = std::make_unique<SkiaOutputSurfaceImpl>(
       base::PassKey<SkiaOutputSurfaceImpl>(), display_controller,
       renderer_settings, debug_settings);
@@ -358,9 +341,7 @@ SkiaOutputSurfaceImpl::SkiaOutputSurfaceImpl(
       renderer_settings_(renderer_settings),
       debug_settings_(debug_settings),
       display_compositor_controller_(display_controller),
-      gpu_task_scheduler_(display_compositor_controller_->gpu_task_scheduler()),
-      skip_draw_for_tests_(base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kDisableGLDrawingForTests)) {
+      gpu_task_sequence_(display_compositor_controller_->gpu_task_sequence()) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 }
 
@@ -422,7 +403,7 @@ void SkiaOutputSurfaceImpl::EnsureBackbuffer() {
   // SkiaOutputSurfaceImpl::dtor. So it is safe to use base::Unretained.
   auto callback = base::BindOnce(&SkiaOutputSurfaceImplOnGpu::EnsureBackbuffer,
                                  base::Unretained(impl_on_gpu_.get()));
-  gpu_task_scheduler_->ScheduleOrRetainGpuTask(std::move(callback), {});
+  gpu_task_sequence_->ScheduleTask(std::move(callback), {}, gpu::SyncToken());
 }
 
 void SkiaOutputSurfaceImpl::DiscardBackbuffer() {
@@ -431,7 +412,7 @@ void SkiaOutputSurfaceImpl::DiscardBackbuffer() {
   // SkiaOutputSurfaceImpl::dtor. So it is safe to use base::Unretained.
   auto callback = base::BindOnce(&SkiaOutputSurfaceImplOnGpu::DiscardBackbuffer,
                                  base::Unretained(impl_on_gpu_.get()));
-  gpu_task_scheduler_->ScheduleOrRetainGpuTask(std::move(callback), {});
+  gpu_task_sequence_->ScheduleTask(std::move(callback), {}, gpu::SyncToken());
 }
 
 void SkiaOutputSurfaceImpl::RecreateRootDDLRecorder() {
@@ -502,7 +483,7 @@ void SkiaOutputSurfaceImpl::SetUpdateVSyncParametersCallback(
 void SkiaOutputSurfaceImpl::SetVSyncDisplayID(int64_t display_id) {
   auto task = base::BindOnce(&SkiaOutputSurfaceImplOnGpu::SetVSyncDisplayID,
                              base::Unretained(impl_on_gpu_.get()), display_id);
-  gpu_task_scheduler_->ScheduleOrRetainGpuTask(std::move(task), {});
+  gpu_task_sequence_->ScheduleTask(std::move(task), {}, gpu::SyncToken());
 }
 
 void SkiaOutputSurfaceImpl::SetDisplayTransformHint(
@@ -539,13 +520,13 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintCurrentFrame() {
         /*supports_multiplanar_copy=*/false);
     CHECK(texture_info.isValid());
     current_paint_.emplace(graphite_recorder_, image_info, texture_info,
-                           gpu::Mailbox(), skip_draw_for_tests_);
+                           gpu::Mailbox());
   } else
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
   {
     CHECK(root_ddl_recorder_);
     reset_ddl_recorder_on_swap_ = true;
-    current_paint_.emplace(&root_ddl_recorder_.value(), skip_draw_for_tests_);
+    current_paint_.emplace(&root_ddl_recorder_.value());
   }
   return current_paint_->canvas();
 }
@@ -820,7 +801,7 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintRenderPass(
       return nullptr;
     }
     current_paint_.emplace(graphite_recorder_, image_info, texture_info,
-                           mailbox, skip_draw_for_tests_);
+                           mailbox);
   } else
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
   {
@@ -832,7 +813,7 @@ SkCanvas* SkiaOutputSurfaceImpl::BeginPaintRenderPass(
       DLOG(ERROR) << "BeginPaintRenderPass: invalid GrSurfaceCharacterization";
       return nullptr;
     }
-    current_paint_.emplace(characterization, mailbox, skip_draw_for_tests_);
+    current_paint_.emplace(characterization, mailbox);
   }
 
   // We are going to overwrite the render pass when it is not for overlay, so we
@@ -877,7 +858,6 @@ SkCanvas* SkiaOutputSurfaceImpl::RecordOverdrawForCurrentPaint() {
 
 void SkiaOutputSurfaceImpl::EndPaint(
     base::OnceClosure on_finished,
-    base::OnceCallback<void(gfx::GpuFenceHandle)> return_release_fence_cb,
     const gfx::Rect& update_rect,
     bool is_overlay) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -916,8 +896,7 @@ void SkiaOutputSurfaceImpl::EndPaint(
 #if BUILDFLAG(SKIA_USE_DAWN)
         std::move(graphite_recording),
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-        std::move(images_in_current_paint_), std::move(on_finished),
-        std::move(return_release_fence_cb));
+        std::move(images_in_current_paint_), std::move(on_finished));
     EnqueueGpuTask(std::move(task), std::move(resource_sync_tokens_),
                    /*make_current=*/true, /*need_framebuffer=*/true);
   } else {
@@ -929,7 +908,7 @@ void SkiaOutputSurfaceImpl::EndPaint(
         std::move(graphite_recording),
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
         std::move(images_in_current_paint_), std::move(on_finished),
-        std::move(return_release_fence_cb), update_rect, is_overlay);
+        update_rect, is_overlay);
     EnqueueGpuTask(std::move(task), std::move(resource_sync_tokens_),
                    /*make_current=*/true, /*need_framebuffer=*/false);
   }
@@ -1048,6 +1027,7 @@ void SkiaOutputSurfaceImpl::CopyOutput(
                  /*make_current=*/true, /*need_framebuffer=*/mailbox.IsZero());
 }
 
+#if BUILDFLAG(IS_APPLE)
 void SkiaOutputSurfaceImpl::ScheduleOverlays(
     OverlayList overlays,
     std::vector<gpu::SyncToken> sync_tokens) {
@@ -1057,7 +1037,7 @@ void SkiaOutputSurfaceImpl::ScheduleOverlays(
   EnqueueGpuTask(std::move(task), std::move(sync_tokens),
                  /*make_current=*/false, /*need_framebuffer=*/false);
 }
-
+#endif
 
 bool SkiaOutputSurfaceImpl::Initialize() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -1110,12 +1090,12 @@ void SkiaOutputSurfaceImpl::InitializeOnGpuThread(bool* result) {
       base::BindRepeating(&SkiaOutputSurfaceImpl::BufferPresented, weak_ptr_);
   auto context_lost_callback =
       base::BindOnce(&SkiaOutputSurfaceImpl::ContextLost, weak_ptr_);
-  auto schedule_gpu_task = base::BindRepeating(
-      &SkiaOutputSurfaceImpl::ScheduleOrRetainGpuTask, weak_ptr_);
+  auto schedule_gpu_task =
+      base::BindRepeating(&SkiaOutputSurfaceImpl::ScheduleGpuTask, weak_ptr_);
   auto release_overlays_callback =
       base::BindRepeating(&SkiaOutputSurfaceImpl::ReleaseOverlays, weak_ptr_);
 
-  sync_point_client_state_ = gpu_task_scheduler_->CreateSyncPointClientState(
+  sync_point_client_state_ = gpu_task_sequence_->CreateSyncPointClientState(
       gpu::CommandBufferNamespace::VIZ_SKIA_OUTPUT_SURFACE,
       display_compositor_controller_->controller_on_gpu()->command_buffer_id());
 
@@ -1278,8 +1258,7 @@ SkiaOutputSurfaceImpl::CreateGrSurfaceCharacterizationCurrentFrame(
 
 void SkiaOutputSurfaceImpl::DidSwapBuffersComplete(
     gpu::SwapBuffersCompleteParams params,
-    const gfx::Size& pixel_size,
-    gfx::GpuFenceHandle release_fence) {
+    const gfx::Size& pixel_size) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(client_);
 
@@ -1290,7 +1269,7 @@ void SkiaOutputSurfaceImpl::DidSwapBuffersComplete(
 
   if (!params.ca_layer_params.is_empty)
     client_->DidReceiveCALayerParams(params.ca_layer_params);
-  client_->DidReceiveSwapBuffersAck(params, std::move(release_fence));
+  client_->DidReceiveSwapBuffersAck(params);
   if (!params.released_overlays.empty())
     client_->DidReceiveReleasedOverlays(params.released_overlays);
   if (needs_swap_size_notifications_)
@@ -1357,8 +1336,8 @@ void SkiaOutputSurfaceImpl::FlushGpuTasksWithImpl(
   // sure all pending tasks are finished on the GPU thread.
   if (gpu_tasks_.empty() && sync_mode == SyncMode::kNoWait) {
     if (release.HasData()) {
-      gpu_task_scheduler_->ScheduleGpuTask(base::DoNothing(),
-                                           /*sync_token_fences=*/{}, release);
+      gpu_task_sequence_->ScheduleTask(base::DoNothing(),
+                                       /*sync_token_fences=*/{}, release);
     }
     return;
   }
@@ -1397,8 +1376,8 @@ void SkiaOutputSurfaceImpl::FlushGpuTasksWithImpl(
       std::move(gpu_tasks_), sync_mode, event.get(), impl_on_gpu, make_current_,
       need_framebuffer_);
 
-  gpu_task_scheduler_->ScheduleGpuTask(
-      std::move(callback), std::move(gpu_task_sync_tokens_), release);
+  gpu_task_sequence_->ScheduleTask(std::move(callback),
+                                   std::move(gpu_task_sync_tokens_), release);
 
   make_current_ = false;
   need_framebuffer_ = false;
@@ -1509,11 +1488,11 @@ void SkiaOutputSurfaceImpl::ContextLost() {
     observer.OnContextLost();
 }
 
-void SkiaOutputSurfaceImpl::ScheduleOrRetainGpuTask(
+void SkiaOutputSurfaceImpl::ScheduleGpuTask(
     base::OnceClosure callback,
     std::vector<gpu::SyncToken> tokens) {
-  gpu_task_scheduler_->ScheduleOrRetainGpuTask(std::move(callback),
-                                               std::move(tokens));
+  gpu_task_sequence_->ScheduleTask(std::move(callback), std::move(tokens),
+                                   gpu::SyncToken());
 }
 
 gfx::Rect SkiaOutputSurfaceImpl::GetCurrentFramebufferDamage() const {

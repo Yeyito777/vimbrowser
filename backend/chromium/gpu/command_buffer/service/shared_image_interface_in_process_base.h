@@ -58,9 +58,6 @@ class GPU_GLES2_EXPORT SharedImageInterfaceInProcessBase
       const SharedImageInfo& si_info) final;
   void UpdateSharedImage(const SyncToken& sync_token,
                          const Mailbox& mailbox) final;
-  void UpdateSharedImage(const SyncToken& sync_token,
-                         std::unique_ptr<gfx::GpuFence> acquire_fence,
-                         const Mailbox& mailbox) final;
   void DestroySharedImage(const SyncToken& sync_token,
                           const Mailbox& mailbox) final;
   void DestroySharedImage(

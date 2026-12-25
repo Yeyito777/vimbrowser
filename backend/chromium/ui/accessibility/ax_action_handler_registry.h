@@ -10,7 +10,6 @@
 #include <utility>
 
 #include "base/memory/raw_ptr.h"
-#include "base/observer_list.h"
 #include "ui/accessibility/ax_action_handler.h"
 #include "ui/accessibility/ax_base_export.h"
 #include "ui/accessibility/ax_tree_id.h"
@@ -23,19 +22,6 @@ class NoDestructor;
 namespace ui {
 
 class AXActionHandlerBase;
-
-// An observer is informed of all automation actions.
-class AXActionHandlerObserver : public base::CheckedObserver {
- public:
-  // This method is intended to route actions to their final destinations. The
-  // routing is asynchronous and we do not know which observers intend to
-  // respond to which actions -- so we forward all actions to all observers.
-  // Only the observer that owns the unique |tree_id| will perform the action.
-  virtual void PerformAction(const AXActionData& action_data) {}
-
-  // Informs the observer that a tree has been removed.
-  virtual void TreeRemoved(AXTreeID tree_id) {}
-};
 
 // This class generates and saves a runtime id for an accessibility tree.
 // It provides a few distinct forms of generating an id:
@@ -77,12 +63,6 @@ class AX_BASE_EXPORT AXActionHandlerRegistry final {
   void SetFrameIDForAXTreeID(const FrameID& frame_id,
                              const AXTreeID& ax_tree_id);
 
-  void AddObserver(AXActionHandlerObserver* observer);
-  void RemoveObserver(AXActionHandlerObserver* observer);
-
-  // Calls PerformAction on all observers.
-  void PerformAction(const AXActionData& action_data);
-
  private:
   friend base::NoDestructor<AXActionHandlerRegistry>;
 
@@ -105,9 +85,6 @@ class AX_BASE_EXPORT AXActionHandlerRegistry final {
   // Maps an id to its handler.
   std::map<AXTreeID, raw_ptr<AXActionHandlerBase, CtnExperimental>>
       id_to_action_handler_;
-
-  // Tracks all observers.
-  base::ObserverList<AXActionHandlerObserver> observers_;
 };
 
 }  // namespace ui

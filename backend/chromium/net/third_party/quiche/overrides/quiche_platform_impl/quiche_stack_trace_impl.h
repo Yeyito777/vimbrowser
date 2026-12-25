@@ -18,7 +18,6 @@ QUICHE_EXPORT std::vector<void*> CurrentStackTraceImpl();
 QUICHE_EXPORT std::string SymbolizeStackTraceImpl(
     base::span<const void* const> stacktrace);
 QUICHE_EXPORT std::string QuicheStackTraceImpl();
-QUICHE_EXPORT bool QuicheShouldRunStackTraceTestImpl();
 
 }  // namespace quiche
 

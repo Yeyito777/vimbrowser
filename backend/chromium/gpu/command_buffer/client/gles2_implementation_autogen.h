@@ -938,8 +938,6 @@ GLuint GetLastFlushIdCHROMIUM() override;
 
 void SetActiveURLCHROMIUM(const char* url) override;
 
-void ContextVisibilityHintCHROMIUM(GLboolean visibility) override;
-
 GLenum GetGraphicsResetStatusKHR() override;
 
 void InvalidateReadbackBufferShadowDataCHROMIUM(GLuint buffer_id) override;

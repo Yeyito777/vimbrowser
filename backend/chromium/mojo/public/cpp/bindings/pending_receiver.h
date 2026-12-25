@@ -130,12 +130,6 @@ class PendingReceiver {
     return state_.connection_group;
   }
 
-  // Passes ownership of this PendingReceiver's ConnectionGroup Ref, removing it
-  // from its group.
-  ConnectionGroupRef PassConnectionGroupRef() {
-    return std::move(state_.connection_group);
-  }
-
   // Creates a new message pipe, retaining one end in the PendingReceiver
   // (making it valid) and returning the other end as its entangled
   // PendingRemote. May only be called on an invalid PendingReceiver.

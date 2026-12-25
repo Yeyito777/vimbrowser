@@ -16,8 +16,6 @@
 #include "base/command_line.h"
 #include "base/files/file_path.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/path_service.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
@@ -47,11 +45,6 @@
 #include "base/apple/foundation_util.h"
 #endif
 
-#if BUILDFLAG(IS_OZONE)
-#include "ui/ozone/public/ozone_platform.h"           // nogncheck
-#include "ui/ozone/public/platform_gl_egl_utility.h"  // nogncheck
-#endif
-
 #if !BUILDFLAG(USE_DAWN) && BUILDFLAG(SKIA_USE_DAWN)
 #error "SKIA_USE_DAWN used without USE_DAWN is not supposed to work."
 #endif
@@ -77,7 +70,7 @@ namespace {
 #define EGL_FEATURE_OVERRIDES_DISABLED_ANGLE 0x3467
 #endif /* EGL_ANGLE_feature_control */
 
-scoped_refptr<gl::GLSurface> InitializeGLSurface(gl::GLDisplay* display) {
+scoped_refptr<gl::GLSurface> InitializeGLSurface(gl::GLDisplayEGL* display) {
   scoped_refptr<gl::GLSurface> surface(
       gl::init::CreateOffscreenGLSurface(display, gfx::Size()));
   if (!surface.get()) {
@@ -113,6 +106,13 @@ std::string GetGLString(unsigned int pname) {
     return std::string(gl_string);
   return std::string();
 }
+
+#if BUILDFLAG(IS_LINUX)
+std::string GetEGLString(gl::GLDisplayEGL* display, EGLint name) {
+  const char* egl_string = eglQueryString(display->GetDisplay(), name);
+  return egl_string ? egl_string : std::string();
+}
+#endif  // BUILDFLAG(IS_LINUX)
 
 std::string QueryEGLStringi(EGLDisplay display,
                             unsigned int name,
@@ -165,16 +165,8 @@ std::string GetDisplayTypeString(gl::DisplayType type) {
       return "ANGLE_OPENGL";
     case gl::ANGLE_OPENGLES:
       return "ANGLE_OPENGLES";
-    case gl::ANGLE_NULL:
-      return "ANGLE_NULL";
-    case gl::ANGLE_OPENGL_NULL:
-      return "ANGLE_OPENGL_NULL";
-    case gl::ANGLE_OPENGLES_NULL:
-      return "ANGLE_OPENGLES_NULL";
     case gl::ANGLE_VULKAN:
       return "ANGLE_VULKAN";
-    case gl::ANGLE_VULKAN_NULL:
-      return "ANGLE_VULKAN_NULL";
     case gl::ANGLE_SWIFTSHADER:
       return "ANGLE_SWIFTSHADER";
     case gl::ANGLE_OPENGL_EGL:
@@ -183,8 +175,6 @@ std::string GetDisplayTypeString(gl::DisplayType type) {
       return "ANGLE_OPENGLES_EGL";
     case gl::ANGLE_METAL:
       return "ANGLE_METAL";
-    case gl::ANGLE_METAL_NULL:
-      return "ANGLE_METAL_NULL";
     default:
       NOTREACHED();
   }
@@ -299,7 +289,7 @@ bool CollectBasicGraphicsInfo(const base::CommandLine* command_line,
     gpu_info->gl_renderer = "Disabled";
     gpu_info->gl_version = "Disabled";
     return true;
-  } else if (implementation == gl::GetSoftwareGLImplementation(command_line)) {
+  } else if (implementation == gl::GetSoftwareGLImplementation()) {
     // If using the software GL implementation, use fake vendor and
     // device ids to make sure it never gets blocklisted. It allows us
     // to proceed with loading the blocklist which may have non-device
@@ -326,10 +316,9 @@ bool CollectBasicGraphicsInfo(const base::CommandLine* command_line,
   return CollectBasicGraphicsInfo(gpu_info);
 }
 
-bool CollectGraphicsInfoGL(GPUInfo* gpu_info, gl::GLDisplay* display) {
+bool CollectGraphicsInfoGL(GPUInfo* gpu_info, gl::GLDisplayEGL* display) {
   TRACE_EVENT("gpu,startup", "gpu_info_collector::CollectGraphicsInfoGL");
   DCHECK_NE(gl::GetGLImplementationParts(), gl::kGLImplementationNone);
-  gl::GLDisplayEGL* egl_display = display->GetAs<gl::GLDisplayEGL>();
 
   scoped_refptr<gl::GLSurface> surface(InitializeGLSurface(display));
   if (!surface.get()) {
@@ -343,10 +332,7 @@ bool CollectGraphicsInfoGL(GPUInfo* gpu_info, gl::GLDisplay* display) {
     return false;
   }
 
-  if (egl_display) {
-    gpu_info->display_type =
-        GetDisplayTypeString(egl_display->GetDisplayType());
-  }
+  gpu_info->display_type = GetDisplayTypeString(display->GetDisplayType());
   gpu_info->gl_renderer = GetGLString(GL_RENDERER);
   gpu_info->gl_vendor = GetGLString(GL_VENDOR);
   gpu_info->gl_version = GetGLString(GL_VERSION);
@@ -378,15 +364,11 @@ bool CollectGraphicsInfoGL(GPUInfo* gpu_info, gl::GLDisplay* display) {
   }
   gpu_info->max_msaa_samples = base::NumberToString(max_samples);
 
-  gl::GLWindowSystemBindingInfo window_system_binding_info;
-  if (gl::init::GetGLWindowSystemBindingInfo(gl_info,
-                                             &window_system_binding_info)) {
-    gpu_info->gl_ws_vendor = window_system_binding_info.vendor;
-    gpu_info->gl_ws_version = window_system_binding_info.version;
-    gpu_info->gl_ws_extensions = window_system_binding_info.extensions;
-    gpu_info->direct_rendering_version =
-        window_system_binding_info.direct_rendering_version;
-  }
+#if BUILDFLAG(IS_LINUX)
+  gpu_info->gl_ws_vendor = GetEGLString(display, EGL_VENDOR);
+  gpu_info->gl_ws_version = GetEGLString(display, EGL_VERSION);
+  gpu_info->gl_ws_extensions = GetEGLString(display, EGL_EXTENSIONS);
+#endif  // BUILDFLAG(IS_LINUX)
 
   bool supports_robustness =
       gfx::HasExtension(extension_set, "GL_EXT_robustness") ||
@@ -531,7 +513,7 @@ bool CollectGpuExtraInfo(gfx::GpuExtraInfo* gpu_extra_info,
   // Populate the list of ANGLE features by querying the functions exposed by
   // EGL_ANGLE_feature_control if it's available.
   if (gl::g_driver_egl.client_ext.b_EGL_ANGLE_feature_control) {
-    EGLDisplay display = gl::GLSurfaceEGL::GetGLDisplayEGL()->GetDisplay();
+    EGLDisplay display = gl::GetDefaultDisplayEGL()->GetDisplay();
     EGLAttrib feature_count = 0;
     eglQueryDisplayAttribANGLE(display, EGL_FEATURE_COUNT_ANGLE,
                                &feature_count);
@@ -615,7 +597,7 @@ void CollectDawnInfo(const gpu::GpuPreferences& gpu_preferences,
   dawn::native::opengl::RequestAdapterOptionsGetGLProc
       adapter_options_get_gl_proc = {};
   adapter_options_get_gl_proc.getProc = gl::GetGLProcAddress;
-  gl::GLDisplayEGL* gl_display = gl::GLSurfaceEGL::GetGLDisplayEGL();
+  gl::GLDisplayEGL* gl_display = gl::GetDefaultDisplayEGL();
   EGLDisplay display = gl_display ? gl_display->GetDisplay() : EGL_NO_DISPLAY;
   adapter_options_get_gl_proc.display = display;
   adapter_options_get_gl_proc.nextInChain = adapter_options.nextInChain;

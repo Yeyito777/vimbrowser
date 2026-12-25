@@ -6,7 +6,6 @@
 
 #include "base/feature_list.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/notimplemented.h"
 #include "base/types/pass_key.h"
 #include "third_party/blink/public/common/messaging/message_port_channel.h"
 #include "third_party/blink/renderer/core/html/media/html_media_element.h"
@@ -19,20 +18,6 @@
 #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
 
 namespace blink {
-
-namespace {
-
-// For debug logging a TrackAddRemovalType.
-std::ostream& operator<<(
-    std::ostream& stream,
-    CrossThreadMediaSourceAttachment::TrackAddRemovalType track_type) {
-  return stream << (track_type == CrossThreadMediaSourceAttachment::
-                                      TrackAddRemovalType::kAudio
-                        ? "audio"
-                        : "video");
-}
-
-}  // anonymous namespace
 
 CrossThreadMediaSourceAttachment::CrossThreadMediaSourceAttachment(
     MediaSource* media_source,
@@ -120,75 +105,18 @@ bool CrossThreadMediaSourceAttachment::GetElementError(
   return element_has_error_;
 }
 
-AudioTrackList* CrossThreadMediaSourceAttachment::CreateAudioTrackList(
-    MediaSourceTracer* /* tracer */) {
-  // TODO(https://crbug.com/878133): Implement this once worker thread can
-  // create track lists.
-  NOTIMPLEMENTED();
-  return nullptr;
-}
-
-VideoTrackList* CrossThreadMediaSourceAttachment::CreateVideoTrackList(
-    MediaSourceTracer* /* tracer */) {
-  // TODO(https://crbug.com/878133): Implement this once worker thread can
-  // create track lists.
-  NOTIMPLEMENTED();
-  return nullptr;
-}
-
-void CrossThreadMediaSourceAttachment::AddAudioTrackToMediaElement(
-    MediaSourceTracer* /* tracer */,
-    AudioTrack* /* track */) {
-  // TODO(https://crbug.com/878133): Implement this once worker thread can
-  // create tracks.
-  NOTIMPLEMENTED();
-}
-
-void CrossThreadMediaSourceAttachment::AddVideoTrackToMediaElement(
-    MediaSourceTracer* /* tracer */,
-    VideoTrack* /* track */) {
-  // TODO(https://crbug.com/878133): Implement this once worker thread can
-  // create tracks.
-  NOTIMPLEMENTED();
-}
-
-void CrossThreadMediaSourceAttachment::RemoveAudioTracksFromMediaElement(
-    MediaSourceTracer* /* tracer */,
-    Vector<String> audio_ids,
-    bool enqueue_change_event) {
-  DVLOG(1) << __func__ << " this=" << this
-           << " audio_ids size()=" << audio_ids.size()
-           << ", enqueue_change_event=" << enqueue_change_event;
-  attachment_state_lock_.AssertAcquired();
-  RemoveTracksFromMediaElementInternal(TrackAddRemovalType::kAudio,
-                                       std::move(audio_ids),
-                                       std::move(enqueue_change_event));
-}
-
 void CrossThreadMediaSourceAttachment::RemoveVideoTracksFromMediaElement(
     MediaSourceTracer* /* tracer */,
-    Vector<String> video_ids,
-    bool enqueue_change_event) {
+    Vector<String> video_ids) {
   DVLOG(1) << __func__ << " this=" << this
-           << " video_ids size()=" << video_ids.size()
-           << ", enqueue_change_event=" << enqueue_change_event;
-  attachment_state_lock_.AssertAcquired();
-  RemoveTracksFromMediaElementInternal(TrackAddRemovalType::kVideo,
-                                       std::move(video_ids),
-                                       std::move(enqueue_change_event));
-}
-
-void CrossThreadMediaSourceAttachment::RemoveTracksFromMediaElementInternal(
-    TrackAddRemovalType track_type,
-    Vector<String> track_ids,
-    bool enqueue_change_event) {
+           << " video_ids size()=" << video_ids.size();
   attachment_state_lock_.AssertAcquired();
 
   // Called only by the MSE API on worker thread.
   DCHECK(!IsMainThread());
   DCHECK(worker_runner_->BelongsToCurrentThread());
 
-  DCHECK(!track_ids.empty());
+  DCHECK(!video_ids.empty());
 
   // Detachment might have started, and could lead to MSE teardown calling us.
   // In such case, media element must forget all its tracks directly (see
@@ -197,13 +125,13 @@ void CrossThreadMediaSourceAttachment::RemoveTracksFromMediaElementInternal(
   // return early here. This also avoids removing tracks from the media element
   // which may have already begun loading from a different source.
   if (have_ever_started_closing_) {
-    DVLOG(1) << __func__ << " this=" << this << ", track_type=" << track_type
+    DVLOG(1) << __func__ << " this=" << this
              << ": media element has begun detachment (::Close). no-op";
     return;
   }
 
   if (media_element_context_destroyed_) {
-    DVLOG(1) << __func__ << " this=" << this << ", track_type=" << track_type
+    DVLOG(1) << __func__ << " this=" << this
              << ": media element context is destroyed. no-op";
     return;
   }
@@ -212,118 +140,53 @@ void CrossThreadMediaSourceAttachment::RemoveTracksFromMediaElementInternal(
   DCHECK(attached_element_);
 
   // Otherwise, post a task to the main thread to update the media element's
-  // track lists there. Note that task might never run if the main context is
+  // track list there. Note that task might never run if the main context is
   // destroyed in the interim. Using blink::RetainedRef(this) here to ensure we
   // are still alive if/when |main_runner_| executes the task.
   PostCrossThreadTask(
       *main_runner_, FROM_HERE,
       CrossThreadBindOnce(&CrossThreadMediaSourceAttachment::
-                              RemoveTracksFromMediaElementOnMainThread,
-                          blink::RetainedRef(this), track_type, track_ids,
-                          enqueue_change_event));
+                              RemoveVideoTracksFromMediaElementOnMainThread,
+                          blink::RetainedRef(this), std::move(video_ids)));
 }
 
-void CrossThreadMediaSourceAttachment::RemoveTracksFromMediaElementOnMainThread(
-    TrackAddRemovalType track_type,
-    Vector<String> track_ids,
-    bool enqueue_change_event) {
-  DCHECK(!track_ids.empty());
+void CrossThreadMediaSourceAttachment::
+    RemoveVideoTracksFromMediaElementOnMainThread(Vector<String> video_ids) {
+  base::AutoLock lock(attachment_state_lock_);
 
-  {
-    base::AutoLock lock(attachment_state_lock_);
+  DCHECK(IsMainThread());
+  DCHECK(main_runner_->BelongsToCurrentThread());
 
-    DCHECK(IsMainThread());
-    DCHECK(main_runner_->BelongsToCurrentThread());
+  // While awaiting task scheduling, media element could have begun detachment
+  // or main context could have been destroyed. Return early in these cases. See
+  // RemoveVideoTracksFromMediaElement() for explanation.
+  if (have_ever_started_closing_) {
+    DVLOG(1) << __func__ << " this=" << this
+             << ": media element has begun detachment (::Close). no-op";
+    return;
+  }
 
-    DVLOG(1) << __func__ << " this=" << this << ", track_type=" << track_type
-             << ", track_ids size()=" << track_ids.size()
-             << ", enqueue_change_event=" << enqueue_change_event;
+  if (media_element_context_destroyed_) {
+    DVLOG(1) << __func__ << " this=" << this
+             << ": media element context is destroyed: no-op";
+    return;
+  }
 
-    // While awaiting task scheduling, media element could have begun
-    // detachment or main context could have been destroyed. Return early in
-    // these cases. See RemoveTracksFromMediaElementInternal() for explanation.
-    if (have_ever_started_closing_) {
-      DVLOG(1) << __func__ << " this=" << this << ", track_type=" << track_type
-               << ": media element has begun detachment (::Close). no-op";
-      return;
-    }
+  // Detection of |have_ever_started_closing_|, above, should prevent this from
+  // failing.
+  DCHECK(attached_element_);
 
-    if (media_element_context_destroyed_) {
-      DVLOG(1) << __func__ << " this=" << this << ", track_type=" << track_type
-               << ": media element context is destroyed: no-op";
-      return;
-    }
-
-    // Detection of |have_ever_started_closing_|, above, should prevent this
-    // from failing.
-    DCHECK(attached_element_);
-
-    for (const String& id : track_ids) {
-      switch (track_type) {
-        case TrackAddRemovalType::kAudio:
-          attached_element_->audioTracks().Remove(id);
-          break;
-        case TrackAddRemovalType::kVideo:
-          attached_element_->videoTracks().Remove(id);
-          break;
-      }
-    }
-
-    if (enqueue_change_event) {
-      Event* event = Event::Create(event_type_names::kChange);
-      switch (track_type) {
-        case TrackAddRemovalType::kAudio:
-          event->SetTarget(&attached_element_->audioTracks());
-          break;
-        case TrackAddRemovalType::kVideo:
-          event->SetTarget(&attached_element_->videoTracks());
-          break;
-      }
-      attached_element_->ScheduleEvent(event);
-    }
-
-    DVLOG(1) << __func__ << " this=" << this << ", track_type=" << track_type
-             << ": done";
+  for (const String& id : video_ids) {
+    attached_element_->RemoveVideoTrack(id);
   }
 }
 
-void CrossThreadMediaSourceAttachment::AddMainThreadAudioTrackToMediaElement(
+void CrossThreadMediaSourceAttachment::AddVideoTrackToMediaElement(
+    MediaSourceTracer* /* tracer */,
     String id,
-    String kind,
-    String label,
-    String language,
-    bool enabled) {
-  DVLOG(1) << __func__ << " this=" << this << ", id=" << id << ", kind=" << kind
-           << ", label=" << label << ", language=" << language
-           << ", enabled=" << enabled;
-  attachment_state_lock_.AssertAcquired();
-  AddTrackToMediaElementInternal(TrackAddRemovalType::kAudio, std::move(id),
-                                 std::move(kind), std::move(label),
-                                 std::move(language), enabled);
-}
-
-void CrossThreadMediaSourceAttachment::AddMainThreadVideoTrackToMediaElement(
-    String id,
-    String kind,
-    String label,
-    String language,
     bool selected) {
-  DVLOG(1) << __func__ << " this=" << this << ", id=" << id << ", kind=" << kind
-           << ", label=" << label << ", language=" << language
+  DVLOG(1) << __func__ << " this=" << this << ", id=" << id
            << ", selected=" << selected;
-  attachment_state_lock_.AssertAcquired();
-  AddTrackToMediaElementInternal(TrackAddRemovalType::kVideo, std::move(id),
-                                 std::move(kind), std::move(label),
-                                 std::move(language), selected);
-}
-
-void CrossThreadMediaSourceAttachment::AddTrackToMediaElementInternal(
-    TrackAddRemovalType track_type,
-    String id,
-    String kind,
-    String label,
-    String language,
-    bool enable_or_select) {
   attachment_state_lock_.AssertAcquired();
 
   // Called only by the MSE API on worker thread.
@@ -333,46 +196,36 @@ void CrossThreadMediaSourceAttachment::AddTrackToMediaElementInternal(
   VerifyCalledWhileContextsAliveForDebugging();
   DCHECK(main_runner_);
 
-  // Post a task to the main thread to add the track to the appropriate media
-  // element track list there. Note that task might never run if the main
-  // context is destroyed in the interim. Using blink::RetainedRef(this) here to
-  // ensure we are still alive if/when |main_runner_| executes the task.
+  // Post a task to the main thread to add the track to the media element's list
+  // there. Note that task might never run if the main context is destroyed in
+  // the interim. Using blink::RetainedRef(this) here to ensure we are still
+  // alive if/when |main_runner_| executes the task.
   PostCrossThreadTask(
       *main_runner_, FROM_HERE,
-      CrossThreadBindOnce(
-          &CrossThreadMediaSourceAttachment::AddTrackToMediaElementOnMainThread,
-          blink::RetainedRef(this), track_type, id, kind, label, language,
-          enable_or_select));
+      CrossThreadBindOnce(&CrossThreadMediaSourceAttachment::
+                              AddVideoTrackToMediaElementOnMainThread,
+                          blink::RetainedRef(this), std::move(id), selected));
 }
 
-void CrossThreadMediaSourceAttachment::AddTrackToMediaElementOnMainThread(
-    TrackAddRemovalType track_type,
+void CrossThreadMediaSourceAttachment::AddVideoTrackToMediaElementOnMainThread(
     String id,
-    String kind,
-    String label,
-    String language,
-    bool enable_or_select) {
+    bool selected) {
   base::AutoLock lock(attachment_state_lock_);
 
   DCHECK(IsMainThread());
   DCHECK(main_runner_->BelongsToCurrentThread());
 
-  DVLOG(1) << __func__ << " this=" << this << ", track_type=" << track_type
-           << ", id=" << id << ", kind=" << kind << ", label=" << label
-           << ", language=" << language
-           << ", enable_or_select=" << enable_or_select;
-
   // While awaiting task scheduling, media element could have begun detachment
   // or main context could have been destroyed. Return early in these cases. See
-  // RemoveTracksFromMediaElementInternal() for explanation.
+  // RemoveVideoTracksFromMediaElement() for explanation.
   if (have_ever_started_closing_) {
-    DVLOG(1) << __func__ << " this=" << this << ", track_type=" << track_type
+    DVLOG(1) << __func__ << " this=" << this
              << ": media element has begun detachment (::Close). no-op";
     return;
   }
 
   if (media_element_context_destroyed_) {
-    DVLOG(1) << __func__ << " this=" << this << ", track_type=" << track_type
+    DVLOG(1) << __func__ << " this=" << this
              << ": media element context is destroyed: no-op";
     return;
   }
@@ -381,36 +234,7 @@ void CrossThreadMediaSourceAttachment::AddTrackToMediaElementOnMainThread(
   // failing.
   DCHECK(attached_element_);
 
-  // Create and add the appropriate main-thread-owned track to the attached
-  // media element. Note, we use default nullptr for the supplemental
-  // sourceBuffer attribute to prevent main thread JS from attempting to
-  // reference worker-thread SourceBuffer. Due to lack of deducible conversion
-  // from String to AtomicString, we construct the atomics locally for
-  // use in track creation here.
-  const AtomicString atomic_id(id);
-  const AtomicString atomic_kind(kind);
-  const AtomicString atomic_label(label);
-  const AtomicString atomic_language(language);
-  switch (track_type) {
-    case TrackAddRemovalType::kAudio: {
-      auto* audio_track =
-          MakeGarbageCollected<AudioTrack>(atomic_id, atomic_kind, atomic_label,
-                                           atomic_language, enable_or_select,
-                                           /*exclusive=*/false);
-      attached_element_->audioTracks().Add(audio_track);
-      break;
-    }
-    case TrackAddRemovalType::kVideo: {
-      auto* video_track =
-          MakeGarbageCollected<VideoTrack>(atomic_id, atomic_kind, atomic_label,
-                                           atomic_language, enable_or_select);
-      attached_element_->videoTracks().Add(video_track);
-      break;
-    }
-  }
-
-  DVLOG(1) << __func__ << " this=" << this << ", track_type=" << track_type
-           << ": done";
+  attached_element_->AddVideoTrack(id, selected);
 }
 
 void CrossThreadMediaSourceAttachment::OnMediaSourceContextDestroyed() {
@@ -826,19 +650,6 @@ WebTimeRanges CrossThreadMediaSourceAttachment::SeekableInternal(
   // SendUpdatedInfoToMainThreadCache() for where the MSE API initiates updates
   // of the main thread's cache of buffered and seekable values.
   return cached_seekable_;
-}
-
-void CrossThreadMediaSourceAttachment::OnTrackChanged(
-    MediaSourceTracer* /* tracer */,
-    TrackBase* track) {
-  base::AutoLock lock(attachment_state_lock_);
-
-  // Called only by the media element on main thread.
-  DCHECK(IsMainThread());
-  DCHECK(main_runner_->BelongsToCurrentThread());
-
-  // TODO(https://crbug.com/878133): Implement cross-thread behavior for this
-  // once worker thread can create tracks.
 }
 
 void CrossThreadMediaSourceAttachment::OnElementTimeUpdate(double time) {

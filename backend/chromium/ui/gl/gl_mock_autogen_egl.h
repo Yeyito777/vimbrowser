@@ -77,14 +77,6 @@ MOCK_METHOD2(DestroySurface, EGLBoolean(EGLDisplay dpy, EGLSurface surface));
 MOCK_METHOD2(DestroySync, EGLBoolean(EGLDisplay dpy, EGLSync sync));
 MOCK_METHOD2(DestroySyncKHR, EGLBoolean(EGLDisplay dpy, EGLSyncKHR sync));
 MOCK_METHOD2(DupNativeFenceFDANDROID, EGLint(EGLDisplay dpy, EGLSyncKHR sync));
-MOCK_METHOD5(GetCompositorTimingANDROID,
-             EGLBoolean(EGLDisplay dpy,
-                        EGLSurface surface,
-                        EGLint numTimestamps,
-                        EGLint* names,
-                        EGLnsecsANDROID* values));
-MOCK_METHOD3(GetCompositorTimingSupportedANDROID,
-             EGLBoolean(EGLDisplay dpy, EGLSurface surface, EGLint timestamp));
 MOCK_METHOD4(GetConfigAttrib,
              EGLBoolean(EGLDisplay dpy,
                         EGLConfig config,
@@ -95,24 +87,6 @@ MOCK_METHOD0(GetCurrentDisplay, EGLDisplay());
 MOCK_METHOD1(GetCurrentSurface, EGLSurface(EGLint readdraw));
 MOCK_METHOD1(GetDisplay, EGLDisplay(EGLNativeDisplayType display_id));
 MOCK_METHOD0(GetError, EGLint());
-MOCK_METHOD6(GetFrameTimestampsANDROID,
-             EGLBoolean(EGLDisplay dpy,
-                        EGLSurface surface,
-                        EGLuint64KHR frameId,
-                        EGLint numTimestamps,
-                        EGLint* timestamps,
-                        EGLnsecsANDROID* values));
-MOCK_METHOD3(GetFrameTimestampSupportedANDROID,
-             EGLBoolean(EGLDisplay dpy, EGLSurface surface, EGLint timestamp));
-MOCK_METHOD4(GetMscRateANGLE,
-             EGLBoolean(EGLDisplay dpy,
-                        EGLSurface surface,
-                        EGLint* numerator,
-                        EGLint* denominator));
-MOCK_METHOD3(GetNextFrameIdANDROID,
-             EGLBoolean(EGLDisplay dpy,
-                        EGLSurface surface,
-                        EGLuint64KHR* frameId));
 MOCK_METHOD3(GetPlatformDisplay,
              EGLDisplay(EGLenum platform,
                         void* native_display,
@@ -124,13 +98,6 @@ MOCK_METHOD4(GetSyncAttribKHR,
                         EGLSyncKHR sync,
                         EGLint attribute,
                         EGLint* value));
-MOCK_METHOD5(GetSyncValuesCHROMIUM,
-             EGLBoolean(EGLDisplay dpy,
-                        EGLSurface surface,
-                        EGLuint64CHROMIUM* ust,
-                        EGLuint64CHROMIUM* msc,
-                        EGLuint64CHROMIUM* sbc));
-MOCK_METHOD1(HandleGPUSwitchANGLE, void(EGLDisplay dpy));
 MOCK_METHOD3(Initialize,
              EGLBoolean(EGLDisplay dpy, EGLint* major, EGLint* minor));
 MOCK_METHOD1(LockVulkanQueueANGLE, void(EGLDisplay dpy));
@@ -168,13 +135,6 @@ MOCK_METHOD4(QuerySurface,
                         EGLSurface surface,
                         EGLint attribute,
                         EGLint* value));
-MOCK_METHOD4(QuerySurfacePointerANGLE,
-             EGLBoolean(EGLDisplay dpy,
-                        EGLSurface surface,
-                        EGLint attribute,
-                        void** value));
-MOCK_METHOD2(ReacquireHighPowerGPUANGLE, void(EGLDisplay dpy, EGLContext ctx));
-MOCK_METHOD2(ReleaseHighPowerGPUANGLE, void(EGLDisplay dpy, EGLContext ctx));
 MOCK_METHOD3(ReleaseTexImage,
              EGLBoolean(EGLDisplay dpy, EGLSurface surface, EGLint buffer));
 MOCK_METHOD3(SetBlobCacheFuncsANDROID,

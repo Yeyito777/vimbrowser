@@ -21,7 +21,6 @@
 #include <signal.h>
 #include <unistd.h>
 
-
 namespace base::debug {
 
 // Enables stack dump to console output on exception and signals.
@@ -34,7 +33,6 @@ namespace base::debug {
 // that are loaded in memory and caches their file descriptors (this cannot be
 // done in official builds because it has security implications).
 BASE_EXPORT bool EnableInProcessStackDumping();
-
 
 // Sets a first-chance callback for the stack dump signal handler. This callback
 // is called at the beginning of the signal handler to handle special kinds of
@@ -75,7 +73,6 @@ class BASE_EXPORT StackTrace {
   // be used.
   explicit StackTrace(span<const void* const> trace);
 
-
   // Returns true if this current test environment is expected to have
   // symbolized frames when printing a stack trace.
   static bool WillSymbolizeToStreamForTesting();
@@ -113,11 +110,6 @@ class BASE_EXPORT StackTrace {
   // provided prefix string to each line.
   std::string ToStringWithPrefix(cstring_view prefix_string) const;
 
-  // Sets a message to be emitted in place of symbolized stack traces. When
-  // such a message is provided, collection and symbolization of stack traces
-  // is suppressed. Suppression is cancelled if `message` is empty.
-  static void SuppressStackTracesWithMessageForTesting(std::string message);
-
  private:
   // Prints `message` with an optional prefix.
   static void PrintMessageWithPrefix(cstring_view prefix_string,
@@ -131,7 +123,6 @@ class BASE_EXPORT StackTrace {
 
   // Returns true if generation of symbolized stack traces is to be suppressed.
   static bool ShouldSuppressOutput();
-
 
   std::array<const void*, kMaxTraces> trace_;
 

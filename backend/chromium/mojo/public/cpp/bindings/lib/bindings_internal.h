@@ -163,13 +163,6 @@ static_assert(sizeof(AssociatedInterface_Data) == 8,
 
 #pragma pack(pop)
 
-template <typename T>
-T FetchAndReset(T* ptr) {
-  T temp = *ptr;
-  *ptr = T();
-  return temp;
-}
-
 template <typename T, typename SFINAE = void>
 struct IsUnionDataType : std::false_type {
   static_assert(sizeof(T), "T must be a complete type.");

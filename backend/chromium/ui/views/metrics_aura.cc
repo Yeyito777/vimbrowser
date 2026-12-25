@@ -16,8 +16,4 @@ base::TimeDelta GetDoubleClickInterval() {
   return kDefaultDoubleClickInterval;
 }
 
-base::TimeDelta GetMenuShowDelay() {
-  return base::Milliseconds(0);
-}
-
 }  // namespace views

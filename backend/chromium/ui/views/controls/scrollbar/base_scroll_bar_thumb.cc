@@ -59,14 +59,6 @@ int BaseScrollBarThumb::GetPosition() const {
   return y() - track_bounds.y();
 }
 
-void BaseScrollBarThumb::SetSnapBackOnDragOutside(bool snap) {
-  snap_back_on_drag_outside_ = snap;
-}
-
-bool BaseScrollBarThumb::GetSnapBackOnDragOutside() const {
-  return snap_back_on_drag_outside_;
-}
-
 void BaseScrollBarThumb::OnMouseEntered(const ui::MouseEvent& event) {
   SetState(Button::STATE_HOVERED);
 }
@@ -154,7 +146,6 @@ ui::NativeTheme::PreferredColorScheme BaseScrollBarThumb::GetColorScheme() const
 }
 
 BEGIN_METADATA(BaseScrollBarThumb)
-ADD_PROPERTY_METADATA(bool, SnapBackOnDragOutside);
 END_METADATA
 
 }  // namespace views

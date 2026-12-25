@@ -353,12 +353,10 @@ void History::StateObjectAdded(scoped_refptr<SerializedScriptValue> data,
     return;
   }
 
-  // Adding a history entry might require a screenshot.
-  constexpr bool should_skip_screenshot = false;
   window->document()->Loader()->RunURLAndHistoryUpdateSteps(
       full_url, nullptr, mojom::blink::SameDocumentNavigationType::kHistoryApi,
-      std::move(data), type, FirePopstate::kNo, should_skip_screenshot,
-      params->involvement, params->interaction_id);
+      std::move(data), type, FirePopstate::kNo, params->involvement,
+      params->interaction_id);
 }
 
 }  // namespace blink

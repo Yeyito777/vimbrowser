@@ -30,8 +30,4 @@ std::string QuicheStackTraceImpl() {
   return base::debug::StackTrace().ToString();
 }
 
-bool QuicheShouldRunStackTraceTestImpl() {
-  return base::debug::StackTrace::WillSymbolizeToStreamForTesting();
-}
-
 }  // namespace quiche

@@ -276,13 +276,9 @@ float ScaleGestureDetector::GetFocusY() const { return focus_y_; }
 
 float ScaleGestureDetector::GetCurrentSpan() const { return curr_span_; }
 
-float ScaleGestureDetector::GetCurrentSpanX() const { return curr_span_x_; }
-
 float ScaleGestureDetector::GetCurrentSpanY() const { return curr_span_y_; }
 
 float ScaleGestureDetector::GetPreviousSpan() const { return prev_span_; }
-
-float ScaleGestureDetector::GetPreviousSpanX() const { return prev_span_x_; }
 
 float ScaleGestureDetector::GetPreviousSpanY() const { return prev_span_y_; }
 

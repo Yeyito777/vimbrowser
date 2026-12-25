@@ -207,10 +207,6 @@ class VIEWS_EXPORT FocusManager : public ViewObserver {
   // the view that last had focus.
   View* GetStoredFocusView();
 
-  // Disable shortcut handling.
-  void set_shortcut_handling_suspended(bool suspended) {
-    shortcut_handling_suspended_ = suspended;
-  }
   // Returns whether shortcut handling is currently suspended.
   bool shortcut_handling_suspended() { return shortcut_handling_suspended_; }
 
@@ -249,10 +245,6 @@ class VIEWS_EXPORT FocusManager : public ViewObserver {
   // target, and so on.
   // Returns true if an accelerator was activated.
   bool ProcessAccelerator(const ui::Accelerator& accelerator);
-
-  // Resets menu key state if |event| is not menu key release.
-  // This is effective only on x11.
-  void MaybeResetMenuKeyState(const ui::KeyEvent& key);
 
   // Called by a RootView when a view within its hierarchy is removed
   // from its parent. This will only be called by a RootView in a

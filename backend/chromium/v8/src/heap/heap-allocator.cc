@@ -63,17 +63,6 @@ void HeapAllocator::Setup() {
   code_space_allocator_.emplace(local_heap_, heap_->code_space(),
                                 MainAllocator::IsNewGeneration::kNo);
 
-  if (heap_->isolate()->has_shared_space()) {
-    shared_space_allocator_.emplace(local_heap_,
-                                    heap_->shared_allocation_space(),
-                                    MainAllocator::IsNewGeneration::kNo);
-    shared_lo_space_ = heap_->shared_lo_allocation_space();
-
-    shared_trusted_space_allocator_.emplace(
-        local_heap_, heap_->shared_trusted_allocation_space(),
-        MainAllocator::IsNewGeneration::kNo);
-    shared_trusted_lo_space_ = heap_->shared_trusted_lo_allocation_space();
-  }
 }
 
 void HeapAllocator::SetReadOnlySpace(ReadOnlySpace* read_only_space) {
@@ -98,21 +87,12 @@ AllocationResult HeapAllocator::AllocateRawLargeInternal(
       allocation_result =
           code_lo_space()->AllocateRaw(local_heap_, size_in_bytes, hint);
       break;
-    case AllocationType::kSharedOld:
-      allocation_result =
-          shared_lo_space()->AllocateRaw(local_heap_, size_in_bytes, hint);
-      break;
     case AllocationType::kTrusted:
       allocation_result =
           trusted_lo_space()->AllocateRaw(local_heap_, size_in_bytes, hint);
       break;
-    case AllocationType::kSharedTrusted:
-      allocation_result = shared_trusted_lo_space()->AllocateRaw(
-          local_heap_, size_in_bytes, hint);
-      break;
     case AllocationType::kMap:
     case AllocationType::kReadOnly:
-    case AllocationType::kSharedMap:
       UNREACHABLE();
   }
   if (!allocation_result.IsFailure()) {
@@ -132,12 +112,9 @@ constexpr AllocationSpace AllocationTypeToGCSpace(AllocationType type) {
     case AllocationType::kCode:
     case AllocationType::kMap:
     case AllocationType::kTrusted:
-    case AllocationType::kSharedMap:
-    case AllocationType::kSharedOld:
       // OLD_SPACE indicates full GC.
       return OLD_SPACE;
     case AllocationType::kReadOnly:
-    case AllocationType::kSharedTrusted:
       UNREACHABLE();
   }
 }
@@ -147,20 +124,7 @@ constexpr AllocationSpace AllocationTypeToGCSpace(AllocationType type) {
 void HeapAllocator::CollectGarbage(
     AllocationType allocation, PerformHeapLimitCheck perform_heap_limit_check,
     GarbageCollectionReason gc_reason) {
-  if (IsSharedAllocationType(allocation)) {
-    auto* isolate = heap_->isolate();
-    if (isolate->shared_space_isolate() == isolate &&
-        local_heap_->is_main_thread()) {
-      AllocationSpace space_to_gc = AllocationTypeToGCSpace(allocation);
-      heap_->CollectGarbage(space_to_gc, gc_reason, kNoGCCallbackFlags,
-                            perform_heap_limit_check);
-    } else {
-      isolate->shared_space_isolate()
-          ->heap()
-          ->TriggerAndWaitForGCFromBackgroundThread(local_heap_,
-                                                    RequestedGCKind::kMajor);
-    }
-  } else if (local_heap_->is_main_thread()) {
+  if (local_heap_->is_main_thread()) {
     // On the main thread we can directly start the GC.
     AllocationSpace space_to_gc = AllocationTypeToGCSpace(allocation);
     heap_->CollectGarbage(space_to_gc, gc_reason, kNoGCCallbackFlags,
@@ -173,18 +137,7 @@ void HeapAllocator::CollectGarbage(
 }
 
 void HeapAllocator::CollectAllAvailableGarbage(AllocationType allocation) {
-  if (IsSharedAllocationType(allocation)) {
-    auto* isolate = heap_->isolate();
-    if (isolate->shared_space_isolate() == isolate &&
-        local_heap_->is_main_thread()) {
-      heap_->CollectAllAvailableGarbage(GarbageCollectionReason::kLastResort);
-    } else {
-      isolate->shared_space_isolate()
-          ->heap()
-          ->TriggerAndWaitForGCFromBackgroundThread(
-              local_heap_, RequestedGCKind::kLastResort);
-    }
-  } else if (local_heap_->is_main_thread()) {
+  if (local_heap_->is_main_thread()) {
     heap_->CollectAllAvailableGarbage(GarbageCollectionReason::kLastResort);
   } else {
     // Request GC from main thread.
@@ -264,13 +217,6 @@ void HeapAllocator::MakeLinearAllocationAreasIterable() {
   trusted_space_allocator_->MakeLinearAllocationAreaIterable();
   code_space_allocator_->MakeLinearAllocationAreaIterable();
 
-  if (shared_space_allocator_) {
-    shared_space_allocator_->MakeLinearAllocationAreaIterable();
-  }
-
-  if (shared_trusted_space_allocator_) {
-    shared_trusted_space_allocator_->MakeLinearAllocationAreaIterable();
-  }
 }
 
 #if DEBUG
@@ -282,13 +228,6 @@ void HeapAllocator::VerifyLinearAllocationAreas() const {
   trusted_space_allocator_->Verify();
   code_space_allocator_->Verify();
 
-  if (shared_space_allocator_) {
-    shared_space_allocator_->Verify();
-  }
-
-  if (shared_trusted_space_allocator_) {
-    shared_trusted_space_allocator_->Verify();
-  }
 }
 #endif  // DEBUG
 
@@ -300,15 +239,6 @@ void HeapAllocator::FreeLinearAllocationAreasAndResetFreeLists() {
   code_space_allocator_->FreeLinearAllocationAreaAndResetFreeList();
 }
 
-void HeapAllocator::FreeSharedLinearAllocationAreasAndResetFreeLists() {
-  if (shared_space_allocator_) {
-    shared_space_allocator_->FreeLinearAllocationAreaAndResetFreeList();
-  }
-  if (shared_trusted_space_allocator_) {
-    shared_trusted_space_allocator_->FreeLinearAllocationAreaAndResetFreeList();
-  }
-}
-
 void HeapAllocator::FreeLinearAllocationAreas() {
   if (new_space_allocator_) {
     new_space_allocator_->FreeLinearAllocationArea();
@@ -317,13 +247,6 @@ void HeapAllocator::FreeLinearAllocationAreas() {
   trusted_space_allocator_->FreeLinearAllocationArea();
   code_space_allocator_->FreeLinearAllocationArea();
 
-  if (shared_space_allocator_) {
-    shared_space_allocator_->FreeLinearAllocationArea();
-  }
-
-  if (shared_trusted_space_allocator_) {
-    shared_trusted_space_allocator_->FreeLinearAllocationArea();
-  }
 }
 
 void HeapAllocator::PublishPendingAllocations() {
@@ -456,11 +379,7 @@ bool HeapAllocator::ReachedAllocationTimeout() {
 #endif  // V8_ENABLE_ALLOCATION_TIMEOUT
 
 Heap* HeapAllocator::heap_for_allocation(AllocationType allocation) {
-  if (IsSharedAllocationType(allocation)) {
-    return heap_->isolate()->shared_space_isolate()->heap();
-  } else {
-    return heap_;
-  }
+  return heap_;
 }
 
 bool HeapAllocator::RetryCustomAllocate(CustomAllocationFunction allocate,

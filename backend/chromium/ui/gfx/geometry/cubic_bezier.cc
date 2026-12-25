@@ -174,10 +174,6 @@ void CubicBezier::InitSpline() {
   }
 }
 
-double CubicBezier::GetDefaultEpsilon() {
-  return kBezierEpsilon;
-}
-
 double CubicBezier::SolveCurveX(double x, double epsilon) const {
   DCHECK_GE(x, 0.0);
   DCHECK_LE(x, 1.0);

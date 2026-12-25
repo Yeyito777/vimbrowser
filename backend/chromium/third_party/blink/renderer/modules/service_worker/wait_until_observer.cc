@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/modules/service_worker/wait_until_observer.h"
 
 #include "base/notreached.h"
-
 #include "third_party/blink/public/mojom/service_worker/service_worker_event_status.mojom-blink.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_function.h"
@@ -18,7 +17,6 @@
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
 #include "third_party/blink/renderer/platform/scheduler/public/thread.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "v8/include/v8.h"
 
 namespace blink {
@@ -26,15 +24,8 @@ namespace blink {
 namespace {
 
 // Timeout before a service worker that was given window interaction
-// permission loses them. The unit is seconds.
-const unsigned kWindowInteractionTimeout = 10;
-const unsigned kWindowInteractionTimeoutForTest = 1;
-
-base::TimeDelta WindowInteractionTimeout() {
-  return base::Seconds(WebTestSupport::IsRunningWebTest()
-                           ? kWindowInteractionTimeoutForTest
-                           : kWindowInteractionTimeout);
-}
+// permission loses them.
+constexpr base::TimeDelta kWindowInteractionTimeout = base::Seconds(10);
 
 }  // anonymous namespace
 
@@ -131,7 +122,7 @@ bool WaitUntilObserver::WaitUntil(
   // timeframe specified by windowInteractionTimeout(), otherwise the calls
   // will fail.
   if (type_ == kNotificationClick) {
-    consume_window_interaction_timer_.StartOneShot(WindowInteractionTimeout(),
+    consume_window_interaction_timer_.StartOneShot(kWindowInteractionTimeout,
                                                    FROM_HERE);
   }
 

@@ -26,7 +26,6 @@
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/network/network_state_notifier.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/assertions.h"
 
 namespace blink {
@@ -96,9 +95,7 @@ bool AutoplayPolicy::IsDocumentAllowedToPlay(const Document& document) {
       return true;
     }
 
-    if (RuntimeEnabledFeatures::
-            MediaEngagementBypassAutoplayPoliciesEnabled() &&
-        frame->IsOutermostMainFrame() &&
+    if (frame->IsOutermostMainFrame() &&
         DocumentHasHighMediaEngagement(document)) {
       return true;
     }
@@ -170,11 +167,6 @@ void AutoplayPolicy::DidMoveToNewDocument(Document& old_document) {
 bool AutoplayPolicy::IsEligibleForAutoplayMuted() const {
   if (!IsA<HTMLVideoElement>(element_.Get()))
     return false;
-
-  if (RuntimeEnabledFeatures::VideoAutoFullscreenEnabled() &&
-      !element_->FastHasAttribute(html_names::kPlaysinlineAttr)) {
-    return false;
-  }
 
   return !element_->EffectiveMediaVolume() &&
          DocumentShouldAutoplayMutedVideos(element_->GetDocument());

@@ -102,10 +102,6 @@ class VIEWS_EXPORT ScrollView : public View, public ScrollBarController {
   const View* contents() const { return contents_; }
   View* contents() { return contents_; }
 
-  // `layer_type` specifies the kind of layer used if scroll with layers is
-  // enabled. This function should be called before SetContents().
-  void SetContentsLayerType(ui::LayerType layer_type);
-
   // Sets the header, deleting the previous header.
   template <typename T>
   T* SetHeader(std::unique_ptr<T> a_header) {
@@ -116,12 +112,6 @@ class VIEWS_EXPORT ScrollView : public View, public ScrollBarController {
   void SetHeader(std::nullptr_t);
 
   int GetMaxHeight() const { return max_height_; }
-
-  int GetMinHeight() const { return min_height_; }
-
-  // Sets the preferred margins within the scroll viewport - when scrolling
-  // rects to visible, these margins will be added to the visible rect.
-  void SetPreferredViewportMargins(const gfx::Insets& margins);
 
   // You must be using layer scrolling for this method to work as it applies
   // rounded corners to the `contents_viewport_` layer. See `ScrollWithLayers`.
@@ -139,13 +129,6 @@ class VIEWS_EXPORT ScrollView : public View, public ScrollBarController {
   // Returns the visible region of the content View.
   gfx::Rect GetVisibleRect() const;
 
-  // Returns the opaque visible region of the content view which excludes any
-  // gradient mask that is applied by the scroll view.
-  gfx::Rect GetOpaqueVisibleRect() const;
-
-  // Scrolls the `contents_` by an offset.
-  void ScrollByOffset(const gfx::PointF& offset);
-
   // Scrolls the `contents_` to an offset.
   void ScrollToOffset(const gfx::PointF& offset);
 
@@ -153,40 +136,12 @@ class VIEWS_EXPORT ScrollView : public View, public ScrollBarController {
   // |contents_| origin offset.
   gfx::PointF CurrentOffset() const;
 
-  ScrollBarMode GetHorizontalScrollBarMode() const {
-    return horizontal_scroll_bar_mode_;
-  }
-  ScrollBarMode GetVerticalScrollBarMode() const {
-    return vertical_scroll_bar_mode_;
-  }
-  bool GetTreatAllScrollEventsAsHorizontal() const {
-    return treat_all_scroll_events_as_horizontal_;
-  }
   void SetHorizontalScrollBarMode(ScrollBarMode horizontal_scroll_bar_mode);
-  void SetVerticalScrollBarMode(ScrollBarMode vertical_scroll_bar_mode);
-  void SetTreatAllScrollEventsAsHorizontal(
-      bool treat_all_scroll_events_as_horizontal);
 
-  // Gets/Sets whether the keyboard arrow keys attempt to scroll the view.
-  bool GetAllowKeyboardScrolling() const { return allow_keyboard_scrolling_; }
-  void SetAllowKeyboardScrolling(bool allow_keyboard_scrolling);
-
-  bool GetDrawOverflowIndicator() const { return draw_overflow_indicator_; }
   void SetDrawOverflowIndicator(bool draw_overflow_indicator);
-
-  View* SetCustomOverflowIndicator(OverflowIndicatorAlignment side,
-                                   std::unique_ptr<View> indicator,
-                                   int thickness,
-                                   bool fills_opaquely);
 
   // Direction of linear opacity gradient applied when overflow content exists.
   enum class GradientDirection { kNone = 0, kHorizontal = 1, kVertical = 2 };
-
-  // Sets which direction a opacity gradient should be shown when content
-  // overflows. Gradient can only be applied to one direction at a time, so in
-  // cases where both horizontal and vertical scroll overflows, only one can
-  // have a opacity gradient.
-  void SetOverflowGradientMask(GradientDirection direction);
 
   // Turns this scroll view into a bounded scroll view, with a fixed height.
   // By default, a ScrollView will stretch to fill its outer container.
@@ -200,24 +155,8 @@ class VIEWS_EXPORT ScrollView : public View, public ScrollBarController {
   int GetScrollBarLayoutWidth() const;
   int GetScrollBarLayoutHeight() const;
 
-  // Returns the horizontal/vertical scrollbar.
-  ScrollBar* horizontal_scroll_bar() { return horiz_sb_; }
-  const ScrollBar* horizontal_scroll_bar() const { return horiz_sb_; }
-  ScrollBar* vertical_scroll_bar() { return vert_sb_; }
-  const ScrollBar* vertical_scroll_bar() const { return vert_sb_; }
-
-  // Customize the scrollbar design. |horiz_sb| and |vert_sb| cannot be null.
-  ScrollBar* SetHorizontalScrollBar(std::unique_ptr<ScrollBar> horiz_sb);
-  ScrollBar* SetVerticalScrollBar(std::unique_ptr<ScrollBar> vert_sb);
-
   // Gets/Sets whether this ScrollView has a focus indicator or not.
   bool GetHasFocusIndicator() const { return draw_focus_indicator_; }
-  void SetHasFocusIndicator(bool has_focus_indicator);
-
-  // Returns whether the content view is currently overflowing the viewport
-  // along the horizontal and vertical axes respectively.
-  bool IsHorizontalContentOverflowing() const;
-  bool IsVerticalContentOverflowing() const;
 
   // Called when |contents_| scrolled. This can be triggered by each single
   // event that is able to scroll the contents. KeyEvents like ui::VKEY_LEFT,
@@ -229,17 +168,6 @@ class VIEWS_EXPORT ScrollView : public View, public ScrollBarController {
   // in the scroll events sequence while the OnContentsScrollEnded below will
   // only be triggered once at the end of the events sequence.
   base::CallbackListSubscription AddContentsScrolledCallback(
-      ScrollViewCallback callback);
-
-  // Called at the end of a sequence of events that are generated to scroll
-  // the contents. The gesture scroll sequence
-  // {ui::EventType::kGestureScrollBegin, ui::EventType::kGestureScrollUpdate,
-  // ..., ui::EventType::kGestureScrollUpdate, ui::EventType::kGestureScrollEnd
-  // or ui::EventType::kScrollFlingStart} or the scroll events sequence
-  // {ui::EventType::kScrollFlingCancel, ui::EventType::kScroll, ...,
-  // ui::EventType::kScroll, ui::EventType::kScrollFlingStart} both will trigger
-  // this function on the events sequence end.
-  base::CallbackListSubscription AddContentsScrollEndedCallback(
       ScrollViewCallback callback);
 
   // View:
@@ -260,29 +188,8 @@ class VIEWS_EXPORT ScrollView : public View, public ScrollBarController {
                          bool is_positive) override;
   void OnScrollEnded() override;
 
-  // Registers a callback to be called after the layout is complete. This
-  // callback can be used e.g. to scroll the view to the appropriate position
-  // in the contents by explicitly calling `ScrollToOffset` or `ScrollByOffset`
-  // and to update the scrollbars to reflect the new position.
-  void RegisterPostLayoutCallback(
-      base::RepeatingCallback<void(ScrollView*)> post_layout_callback);
-
-  // Registers a callback that will be invoked after the compositor has
-  // submitted the next successful frame following the next layout pass. Waiting
-  // for the next frame post layout is necessary as a given layout pass will not
-  // be reflected on a content view's layer until a frame has been produced.
-  // Failing to wait for frame production will result in incorrect scroll
-  // behavior of APIs such as `ScrollToOffset()` and `ScrollByOffset()`.
-  // TODO(tluk): Remove this once remaining callsites have been migrated.
-  void RegisterNextSuccessfulFramePostLayoutCallback(
-      base::OnceClosure callback);
-
   bool is_scrolling() const {
     return horiz_sb_->is_scrolling() || vert_sb_->is_scrolling();
-  }
-
-  void SetUseContentsPreferredSize(bool use_contents_preferred_size) {
-    use_contents_preferred_size_ = use_contents_preferred_size;
   }
 
  private:
@@ -357,8 +264,6 @@ class VIEWS_EXPORT ScrollView : public View, public ScrollBarController {
   // Shows/hides the overflow indicators depending on the position of the
   // scrolling content within the viewport.
   void UpdateOverflowIndicatorVisibility(const gfx::PointF& offset);
-
-  View* GetContentsViewportForTest() const;
 
   // Update gradient mask for a single direction - horizontal or vertical.
   // Only one gradient at a time is allowed.
@@ -470,96 +375,12 @@ template View* ScrollView::SetContents<View>(std::unique_ptr<View> a_view);
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, ScrollView, View)
 VIEW_BUILDER_VIEW_TYPE_PROPERTY(View, Contents)
-VIEW_BUILDER_PROPERTY(ui::LayerType, ContentsLayerType)
 VIEW_BUILDER_VIEW_TYPE_PROPERTY(View, Header)
-VIEW_BUILDER_PROPERTY(bool, AllowKeyboardScrolling)
 VIEW_BUILDER_PROPERTY(std::optional<ui::ColorVariant>, BackgroundColor)
 VIEW_BUILDER_METHOD(ClipHeightTo, int, int)
 VIEW_BUILDER_PROPERTY(ScrollView::ScrollBarMode, HorizontalScrollBarMode)
-VIEW_BUILDER_PROPERTY(ScrollView::ScrollBarMode, VerticalScrollBarMode)
-VIEW_BUILDER_PROPERTY(bool, TreatAllScrollEventsAsHorizontal)
 VIEW_BUILDER_PROPERTY(bool, DrawOverflowIndicator)
-VIEW_BUILDER_VIEW_PROPERTY(ScrollBar, HorizontalScrollBar)
-VIEW_BUILDER_VIEW_PROPERTY(ScrollBar, VerticalScrollBar)
-VIEW_BUILDER_PROPERTY(bool, HasFocusIndicator)
 END_VIEW_BUILDER
-
-// VariableRowHeightScrollHelper is intended for views that contain rows of
-// varying height. To use a VariableRowHeightScrollHelper create one supplying
-// a Controller and delegate GetPageScrollIncrement and GetLineScrollIncrement
-// to the helper. VariableRowHeightScrollHelper calls back to the
-// Controller to determine row boundaries.
-class VariableRowHeightScrollHelper {
- public:
-  // The origin and height of a row.
-  struct RowInfo {
-    RowInfo(int origin, int height) : origin(origin), height(height) {}
-
-    // Origin of the row.
-    int origin;
-
-    // Height of the row.
-    int height;
-  };
-
-  // Used to determine row boundaries.
-  class Controller {
-   public:
-    // Returns the origin and size of the row at the specified location.
-    virtual VariableRowHeightScrollHelper::RowInfo GetRowInfo(int y) = 0;
-  };
-
-  // Creates a new VariableRowHeightScrollHelper. Controller is
-  // NOT deleted by this VariableRowHeightScrollHelper.
-  explicit VariableRowHeightScrollHelper(Controller* controller);
-
-  VariableRowHeightScrollHelper(const VariableRowHeightScrollHelper&) = delete;
-  VariableRowHeightScrollHelper& operator=(
-      const VariableRowHeightScrollHelper&) = delete;
-
-  virtual ~VariableRowHeightScrollHelper();
-
-  // Delegate the View methods of the same name to these. The scroll amount is
-  // determined by querying the Controller for the appropriate row to scroll
-  // to.
-  int GetPageScrollIncrement(ScrollView* scroll_view,
-                             bool is_horizontal,
-                             bool is_positive);
-  int GetLineScrollIncrement(ScrollView* scroll_view,
-                             bool is_horizontal,
-                             bool is_positive);
-
- protected:
-  // Returns the row information for the row at the specified location. This
-  // calls through to the method of the same name on the controller.
-  virtual RowInfo GetRowInfo(int y);
-
- private:
-  raw_ptr<Controller> controller_;
-};
-
-// FixedRowHeightScrollHelper is intended for views that contain fixed height
-// height rows. To use a FixedRowHeightScrollHelper delegate
-// GetPageScrollIncrement and GetLineScrollIncrement to it.
-class FixedRowHeightScrollHelper : public VariableRowHeightScrollHelper {
- public:
-  // Creates a FixedRowHeightScrollHelper. top_margin gives the distance from
-  // the top of the view to the first row, and may be 0. row_height gives the
-  // height of each row.
-  FixedRowHeightScrollHelper(int top_margin, int row_height);
-
-  FixedRowHeightScrollHelper(const FixedRowHeightScrollHelper&) = delete;
-  FixedRowHeightScrollHelper& operator=(const FixedRowHeightScrollHelper&) =
-      delete;
-
- protected:
-  // Calculates the bounds of the row from the top margin and row height.
-  RowInfo GetRowInfo(int y) override;
-
- private:
-  int top_margin_;
-  int row_height_;
-};
 
 }  // namespace views
 

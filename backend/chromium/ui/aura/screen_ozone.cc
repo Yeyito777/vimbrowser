@@ -37,11 +37,6 @@ ScreenOzone::~ScreenOzone() {
   display::Screen::SetScreenInstance(nullptr);
 }
 
-// static
-bool ScreenOzone::IsOzoneInitialized() {
-  return ui::OzonePlatform::IsInitialized();
-}
-
 gfx::Point ScreenOzone::GetCursorScreenPoint() {
   return platform_screen_->GetCursorScreenPoint();
 }

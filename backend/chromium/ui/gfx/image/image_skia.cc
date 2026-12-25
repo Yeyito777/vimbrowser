@@ -368,14 +368,6 @@ ImageSkia ImageSkia::DeepCopy() const {
   return copy;
 }
 
-bool ImageSkia::BackedBySameObjectAs(const gfx::ImageSkia& other) const {
-  return storage_.get() == other.storage_.get();
-}
-
-const void* ImageSkia::GetBackingObject() const {
-  return storage_.get();
-}
-
 void ImageSkia::AddRepresentation(const ImageSkiaRep& image_rep) {
   DCHECK(!image_rep.is_null());
   // TODO(oshima): This method should be called |SetRepresentation|
@@ -391,17 +383,6 @@ void ImageSkia::AddRepresentation(const ImageSkiaRep& image_rep) {
     // make the image high DPI aware.
     storage_->AddRepresentation(image_rep);
   }
-}
-
-void ImageSkia::RemoveRepresentation(float scale) {
-  if (isNull())
-    return;
-  CHECK(CanModify());
-
-  ImageSkiaReps& image_reps = storage_->image_reps();
-  auto it = storage_->FindRepresentation(scale, false);
-  if (it != image_reps.end() && it->scale() == scale)
-    image_reps.erase(it);
 }
 
 bool ImageSkia::HasRepresentation(float scale) const {
@@ -499,18 +480,6 @@ void ImageSkia::EnsureRepsForSupportedScales() const {
     for (const auto scale : supported_scales) {
       storage_->FindRepresentation(ui::GetScaleForResourceScaleFactor(scale),
                                    true);
-    }
-  }
-}
-
-void ImageSkia::RemoveUnsupportedRepresentationsForScale(float scale) {
-  for (const ImageSkiaRep& image_rep_to_test : image_reps()) {
-    const float test_scale = image_rep_to_test.scale();
-    if (test_scale != scale &&
-        ui::GetScaleForResourceScaleFactor(
-            ui::GetSupportedResourceScaleFactorForRescale(test_scale)) ==
-            scale) {
-      RemoveRepresentation(test_scale);
     }
   }
 }

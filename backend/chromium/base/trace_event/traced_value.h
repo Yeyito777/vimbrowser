@@ -52,7 +52,6 @@ class BASE_EXPORT TracedValue : public ConvertableToTraceFormat {
   void SetBooleanWithCopiedName(std::string_view name, bool value);
   void SetStringWithCopiedName(std::string_view name, std::string_view value);
   void SetValueWithCopiedName(std::string_view name, TracedValue* value);
-  void SetPointerWithCopiedName(std::string_view name, const void* value);
   void BeginDictionaryWithCopiedName(std::string_view name);
   void BeginArrayWithCopiedName(std::string_view name);
 
@@ -104,13 +103,6 @@ class BASE_EXPORT TracedValue : public ConvertableToTraceFormat {
     friend class TracedValue;
   };
 
-  // Call |BeginArray| or |BeginArrayWithCopiedName| with no / the same
-  // parameter and return an |ArrayScope| holding |this|.
-  [[nodiscard]] ArrayScope AppendArrayScoped();
-  [[nodiscard]] ArrayScope BeginArrayScoped(const char* name);
-  [[nodiscard]] ArrayScope BeginArrayScopedWithCopiedName(
-      std::string_view name);
-
   // Helper to auto-close a dictionary. The call to
   // |DictionaryScope::~DictionaryScope| closes the dictionary.
   //
@@ -146,13 +138,6 @@ class BASE_EXPORT TracedValue : public ConvertableToTraceFormat {
 
     friend class TracedValue;
   };
-
-  // Call |BeginDictionary| or |BeginDictionaryWithCopiedName| with no / the
-  // same parameter and return a |DictionaryScope| holding |this|.
-  [[nodiscard]] DictionaryScope AppendDictionaryScoped();
-  [[nodiscard]] DictionaryScope BeginDictionaryScoped(const char* name);
-  [[nodiscard]] DictionaryScope BeginDictionaryScopedWithCopiedName(
-      std::string_view name);
 
   class BASE_EXPORT Array;
   class BASE_EXPORT Dictionary;

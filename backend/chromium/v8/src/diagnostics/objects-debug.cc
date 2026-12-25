@@ -67,7 +67,6 @@
 #endif  // V8_INTL_SUPPORT
 #include "src/objects/js-regexp-inl.h"
 #include "src/objects/js-regexp-string-iterator-inl.h"
-#include "src/objects/js-shadow-realm-inl.h"
 #ifdef V8_INTL_SUPPORT
 #include "src/objects/js-relative-time-format-inl.h"
 #include "src/objects/js-segment-iterator-inl.h"
@@ -88,7 +87,6 @@
 #include "src/objects/oddball-inl.h"
 #include "src/objects/promise-inl.h"
 #include "src/objects/property-descriptor-object-inl.h"
-#include "src/objects/string-forwarding-table-inl.h"
 #include "src/objects/struct-inl.h"
 #include "src/objects/swiss-name-dictionary-inl.h"
 #include "src/objects/synthetic-module-inl.h"
@@ -717,9 +715,8 @@ void Map::MapVerify(Isolate* isolate) {
 #if V8_ENABLE_WEBASSEMBLY
   if (instance_type() == WASM_STRUCT_TYPE ||
       instance_type() == WASM_ARRAY_TYPE) {
-    // Wasm structs are sometimes shared. In this case, the meta map of this map
-    // has to be the context-free RO meta map.
-    if (HeapLayout::InAnySharedSpace(*this)) {
+    // The meta map of a read-only map has to be the context-free RO meta map.
+    if (HeapLayout::InReadOnlySpace(*this)) {
       CHECK_EQ(map(), GetReadOnlyRoots().meta_map());
     }
     // Wasm maps must have a WasmTypeInfo, which must contain all of their
@@ -1300,12 +1297,6 @@ void String::StringVerify(Isolate* isolate) {
     CHECK(HasHashCode());
     CHECK(!HeapLayout::InYoungGeneration(this));
   }
-  const uint32_t raw_hash = raw_hash_field();
-  if (IsForwardingIndex(raw_hash)) {
-    const int forwarding_index =
-        Name::ForwardingIndexValueBits::decode(raw_hash);
-    CHECK_LT(forwarding_index, isolate->string_forwarding_table()->size());
-  }
 }
 
 void ConsString::ConsStringVerify(Isolate* isolate) {
@@ -1324,7 +1315,6 @@ void ConsString::ConsStringVerify(Isolate* isolate) {
 void ThinString::ThinStringVerify(Isolate* isolate) {
   StringVerify(isolate);
   CHECK(IsThinString(this, isolate));
-  CHECK(!HasForwardingIndex(kAcquireLoad));
   CHECK(IsInternalizedString(actual()));
   CHECK(IsSeqString(actual()) || IsExternalString(actual()));
 }
@@ -1366,7 +1356,7 @@ void JSFunction::JSFunctionVerify(Isolate* isolate) {
   static_assert(JSFunction::TorqueGeneratedClass::kHeaderSize ==
                 8 * kTaggedSize);
 
-  JSFunctionOrBoundFunctionOrWrappedFunctionVerify(isolate);
+  JSFunctionOrBoundFunctionVerify(isolate);
   CHECK(IsJSFunction(*this));
   Object::VerifyPointer(isolate, shared(isolate));
   CHECK(IsSharedFunctionInfo(shared(isolate)));
@@ -1437,13 +1427,6 @@ void JSFunction::JSFunctionVerify(Isolate* isolate) {
                 Builtins::CheckFormalParameterCount(
                     shared()->builtin_id(), shared()->length(),
                     shared()->internal_formal_parameter_count_with_receiver()));
-}
-
-void JSWrappedFunction::JSWrappedFunctionVerify(Isolate* isolate) {
-  TorqueGeneratedClassVerifiers::JSWrappedFunctionVerify(*this, isolate);
-  CHECK(IsCallable(*this));
-  // Ensure that the function's meta map belongs to the same native context.
-  CHECK_EQ(map()->map()->native_context_or_null(), context());
 }
 
 namespace {
@@ -1663,7 +1646,7 @@ void ExposedTrustedObject::ExposedTrustedObjectVerify(Isolate* isolate) {
   IndirectPointerTag tag;
   if (IsPublished(isolate)) {
     InstanceType instance_type = map()->instance_type();
-    bool shared = HeapLayout::InAnySharedSpace(*this);
+    bool shared = HeapLayout::InReadOnlySpace(*this);
     tag = IndirectPointerTagFromInstanceType(instance_type, shared);
   } else {
     tag = kUnpublishedIndirectPointerTag;
@@ -1839,7 +1822,6 @@ void JSMapIterator::JSMapIteratorVerify(Isolate* isolate) {
   CHECK(IsSmi(index()));
 }
 
-USE_TORQUE_VERIFIER(JSShadowRealm)
 
 void JSDisposableStackBase::JSDisposableStackBaseVerify(Isolate* isolate) {
   CHECK(IsJSDisposableStackBase(*this));
@@ -2966,12 +2948,6 @@ class StringTableVerifier : public RootVisitor {
         Tagged<HeapObject> object = Cast<HeapObject>(o);
         // Check that the string is actually internalized.
         CHECK(IsInternalizedString(object));
-        CHECK_IMPLIES(v8_flags.shared_string_table,
-                      HeapLayout::InAnySharedSpace(object));
-        // Internalized forwarding indices are never allowed in the string
-        // table.
-        uint32_t raw_hash = Cast<Name>(object)->raw_hash_field();
-        CHECK(!Name::IsInternalizedForwardingIndex(raw_hash));
       }
     }
   }
@@ -2982,7 +2958,6 @@ class StringTableVerifier : public RootVisitor {
 
 void StringTable::VerifyIfOwnedBy(Isolate* isolate) {
   CHECK_EQ(isolate->string_table(), this);
-  if (!isolate->OwnsStringTables()) return;
   StringTableVerifier verifier(isolate);
   IterateElements(&verifier);
 }

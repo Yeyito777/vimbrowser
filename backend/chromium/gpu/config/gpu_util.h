@@ -58,15 +58,6 @@ GPU_CONFIG_EXPORT IntelGpuGeneration GetIntelGpuGeneration(uint32_t vendor_id,
 GPU_CONFIG_EXPORT IntelGpuGeneration
 GetIntelGpuGeneration(const GPUInfo& gpu_info);
 
-// In a multi-gpu device, record the discrete gpu device id.
-// Currently only record for AMD/Nvidia GPUs.
-GPU_CONFIG_EXPORT void RecordDiscreteGpuHistograms(const GPUInfo& gpu_info);
-
-// Record histograms for NPU device id.
-// Currently only record for Intel NPUs.
-GPU_CONFIG_EXPORT void RecordNpuHistograms(const GPUInfo& gpu_info);
-
-
 }  // namespace gpu
 
 #endif  // GPU_CONFIG_GPU_UTIL_H_

@@ -16,13 +16,13 @@
 #include "build/build_config.h"
 #include "components/viz/service/display/output_surface.h"
 #include "components/viz/service/display/output_surface_frame.h"
-#include "components/viz/service/display/overlay_processor_interface.h"
 #include "components/viz/service/display/skia_output_surface.h"
 #include "components/viz/service/viz_service_export.h"
 #include "gpu/command_buffer/common/swap_buffers_complete_params.h"
 #include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
 #include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
+#include "third_party/skia/include/private/chromium/GrDeferredDisplayList.h"
 #include "ui/gfx/swap_result.h"
 
 class GrDirectContext;
@@ -100,8 +100,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
       base::OnceCallback<void(const gfx::PresentationFeedback& feedback)>;
   using DidSwapBufferCompleteCallback =
       base::RepeatingCallback<void(gpu::SwapBuffersCompleteParams,
-                                   const gfx::Size& pixel_size,
-                                   gfx::GpuFenceHandle release_fence)>;
+                                   const gfx::Size& pixel_size)>;
   using ReleaseOverlaysCallback =
       base::RepeatingCallback<void(const std::vector<gpu::Mailbox>)>;
 
@@ -155,9 +154,11 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
 
   virtual void SetVSyncDisplayID(int64_t display_id) {}
 
+#if BUILDFLAG(IS_APPLE)
   // Schedule overlays which will be on screen when SwapBuffers() or
   // PostSubBuffer() is called.
   virtual void ScheduleOverlays(SkiaOutputSurface::OverlayList overlays);
+#endif
 
   const OutputSurface::Capabilities& capabilities() const {
     return capabilities_;
@@ -178,7 +179,9 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
 
   bool is_emulated_rgbx() const { return is_emulated_rgbx_; }
 
+#if BUILDFLAG(IS_APPLE)
   void SetOverlayStartTimings(base::TimeTicks gpu_start_overlay);
+#endif
 
   // Copy and return the contents of the surface owned by this device. If this
   // output device is surfaceless, then reads back from the OS compositor tree,

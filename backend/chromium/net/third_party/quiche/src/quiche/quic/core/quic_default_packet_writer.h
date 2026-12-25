@@ -46,7 +46,6 @@ class QUICHE_EXPORT QuicDefaultPacketWriter : public QuicPacketWriter {
   void set_fd(SocketFd fd) { fd_ = fd; }
 
  protected:
-  void set_write_blocked(bool is_blocked);
   SocketFd fd() { return fd_; }
 
  private:

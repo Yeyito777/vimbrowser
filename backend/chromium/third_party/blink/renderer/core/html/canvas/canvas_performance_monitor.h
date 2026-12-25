@@ -31,7 +31,6 @@ class CORE_EXPORT CanvasPerformanceMonitor
     kText = 1 << 2,
     kRectangle = 1 << 3,
     kImageData = 1 << 4,
-    kElement = 1 << 5,
 
     // WebGL draw types
     kDrawArrays = 1 << 6,

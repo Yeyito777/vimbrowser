@@ -59,14 +59,6 @@ std::unique_ptr<BrowserAccessibility> BrowserAccessibility::Create(
 // static
 bool BrowserAccessibility::ignore_hovered_state_for_testing_ = false;
 
-// static
-BrowserAccessibility* BrowserAccessibility::FromAXPlatformNodeDelegate(
-    AXPlatformNodeDelegate* delegate) {
-  if (!delegate || !delegate->IsWebContent())
-    return nullptr;
-  return static_cast<BrowserAccessibility*>(delegate);
-}
-
 BrowserAccessibility::BrowserAccessibility(BrowserAccessibilityManager* manager,
                                            AXNode* node)
     : AXPlatformNodeDelegate(node), manager_(manager) {
@@ -263,10 +255,6 @@ bool BrowserAccessibility::IsIgnoredForTextNavigation() const {
   return node()->IsIgnoredForTextNavigation();
 }
 
-bool BrowserAccessibility::IsLineBreakObject() const {
-  return node()->IsLineBreak();
-}
-
 bool BrowserAccessibility::HasDefaultAction() const {
   return node()->data().GetDefaultActionVerb() !=
          ax::mojom::DefaultActionVerb::kNone;
@@ -324,18 +312,6 @@ BrowserAccessibility* BrowserAccessibility::PlatformGetSelectionContainer()
   return manager()->GetFromAXNode(selection_container_ancestor);
 }
 
-BrowserAccessibility* BrowserAccessibility::PlatformDeepestFirstChild() const {
-  // We need to explicitly check for leafiness here instead of relying on
-  // `AXNode::IsLeaf()` because Android has a different notion of this concept.
-  if (IsLeaf())
-    return nullptr;
-  BrowserAccessibility* deepest_child = PlatformGetFirstChild();
-  while (deepest_child && !deepest_child->IsLeaf()) {
-    deepest_child = deepest_child->PlatformGetFirstChild();
-  }
-  return deepest_child;
-}
-
 BrowserAccessibility* BrowserAccessibility::PlatformDeepestLastChild() const {
   // On some platforms, we rely on extra announcement nodes to support aria
   // notify.
@@ -355,22 +331,6 @@ BrowserAccessibility* BrowserAccessibility::PlatformDeepestLastChild() const {
     deepest_child = deepest_child->PlatformGetLastChild();
   }
   return deepest_child;
-}
-
-BrowserAccessibility* BrowserAccessibility::InternalDeepestFirstChild() const {
-  // By design, this method should be able to traverse platform leaves, hence we
-  // don't check for leafiness.
-  AXNode* deepest_descendant = node()->GetDeepestFirstUnignoredDescendant();
-  return manager()->GetFromAXNode(deepest_descendant);
-}
-
-BrowserAccessibility* BrowserAccessibility::InternalDeepestLastChild() const {
-  // By design, this method should be able to traverse platform leaves, hence we
-  // don't check for leafiness. We need to explicitly check for leafiness here
-  // instead of relying on `AXNode::IsLeaf()` because Android has a different
-  // notion of this concept.
-  AXNode* deepest_descendant = node()->GetDeepestLastUnignoredDescendant();
-  return manager()->GetFromAXNode(deepest_descendant);
 }
 
 size_t BrowserAccessibility::InternalChildCount() const {
@@ -604,22 +564,6 @@ gfx::Rect BrowserAccessibility::GetRootFrameHypertextRangeBoundsRect(
   return bounds;
 }
 
-gfx::Rect BrowserAccessibility::GetScreenHypertextRangeBoundsRect(
-    int start,
-    int len,
-    const AXClippingBehavior clipping_behavior,
-    AXOffscreenResult* offscreen_result) const {
-  gfx::Rect bounds = GetRootFrameHypertextRangeBoundsRect(
-      start, len, clipping_behavior, offscreen_result);
-
-  // Adjust the bounds by the top left corner of the containing view's bounds
-  // in screen coordinates.
-  bounds.Offset(
-      manager_->GetViewBoundsInScreenCoordinates().OffsetFromOrigin());
-
-  return bounds;
-}
-
 gfx::Rect BrowserAccessibility::GetRootFrameHypertextBoundsPastEndOfText(
     const AXClippingBehavior clipping_behavior,
     AXOffscreenResult* offscreen_result) const {
@@ -813,10 +757,6 @@ bool BrowserAccessibility::IsNonAtomicTextField() const {
   return GetData().IsNonAtomicTextField();
 }
 
-bool BrowserAccessibility::HasExplicitlyEmptyName() const {
-  return GetNameFrom() == ax::mojom::NameFrom::kAttributeExplicitlyEmpty;
-}
-
 // |offset| could either be a text character or a child index in case of
 // non-text objects.
 // Currently, to be safe, we convert to text leaf equivalents and we don't use
@@ -983,14 +923,6 @@ std::string BrowserAccessibility::SubtreeToStringHelper(size_t level) {
   }
 
   return result;
-}
-
-const std::vector<gfx::NativeViewAccessible>
-BrowserAccessibility::GetUIADirectChildrenInRange(AXPlatformNodeDelegate* start,
-                                                  AXPlatformNodeDelegate* end) {
-  // This method is only called on Windows. Other platforms should not call it.
-  // The BrowserAccessibilityWin subclass overrides this method.
-  NOTREACHED();
 }
 
 //
@@ -1225,23 +1157,6 @@ AXPlatformNode* BrowserAccessibility::GetFromNodeID(int32_t id) {
   return node->GetAXPlatformNode();
 }
 
-AXPlatformNode* BrowserAccessibility::GetFromTreeIDAndNodeID(
-    const AXTreeID& ax_tree_id,
-    int32_t id) {
-  BrowserAccessibilityManager* manager =
-      BrowserAccessibilityManager::FromID(ax_tree_id);
-  if (!manager) {
-    return nullptr;
-  }
-
-  BrowserAccessibility* node = manager->GetFromID(id);
-  if (!node) {
-    return nullptr;
-  }
-
-  return node->GetAXPlatformNode();
-}
-
 std::optional<size_t> BrowserAccessibility::GetIndexInParent() const {
   if (manager()->GetBrowserAccessibilityRoot() == this &&
       PlatformGetParent() == nullptr) {
@@ -1251,21 +1166,6 @@ std::optional<size_t> BrowserAccessibility::GetIndexInParent() const {
     return std::nullopt;
   }
   return node()->GetUnignoredIndexInParent();
-}
-
-gfx::AcceleratedWidget
-BrowserAccessibility::GetTargetForNativeAccessibilityEvent() {
-  // Views trees can use their manager's delegate because it always maps to a
-  // native widget, but web trees need the root manager's delegate so nested
-  // iframes get the right target.
-  AXPlatformTreeManagerDelegate* delegate =
-      manager()->GetDelegateFromRootManager();
-
-  if (!delegate) {
-    return gfx::kNullAcceleratedWidget;
-  }
-
-  return delegate->AccessibilityGetAcceleratedWidget();
 }
 
 AXPlatformNode* BrowserAccessibility::GetTableCaption() const {
@@ -1472,29 +1372,6 @@ BrowserAccessibility::GetLocalizedRoleDescriptionForUnlabeledImage() const {
   // provides is not immediately needed in Views.
 
   return GetLocalizedString(IDS_AX_UNLABELED_IMAGE_ROLE_DESCRIPTION);
-}
-
-std::u16string BrowserAccessibility::GetLocalizedStringForLandmarkType() const {
-  // This method is Web specific and thus cannot be move to `AXNode`.
-
-  switch (GetRole()) {
-    case ax::mojom::Role::kBanner:
-    case ax::mojom::Role::kHeader:
-      return GetLocalizedString(IDS_AX_ROLE_BANNER);
-
-    case ax::mojom::Role::kComplementary:
-      return GetLocalizedString(IDS_AX_ROLE_COMPLEMENTARY);
-
-    case ax::mojom::Role::kContentInfo:
-    case ax::mojom::Role::kFooter:
-      return GetLocalizedString(IDS_AX_ROLE_CONTENT_INFO);
-
-    case ax::mojom::Role::kRegion:
-      return GetLocalizedString(IDS_AX_ROLE_REGION);
-
-    default:
-      return {};
-  }
 }
 
 std::u16string BrowserAccessibility::GetLocalizedStringForRoleDescription()
@@ -1904,23 +1781,6 @@ std::u16string BrowserAccessibility::GetLocalizedStringForRoleDescription()
   }
 }
 
-std::u16string BrowserAccessibility::GetStyleNameAttributeAsLocalizedString()
-    const {
-  // This method is Web specific and thus cannot be moved to `AXNode`.
-  const BrowserAccessibility* current_node = this;
-  while (current_node) {
-    if (current_node->GetRole() == ax::mojom::Role::kMark) {
-      return GetLocalizedString(IDS_AX_ROLE_MARK);
-    }
-    current_node = current_node->PlatformGetParent();
-  }
-  return {};
-}
-
-bool BrowserAccessibility::ShouldIgnoreHoveredStateForTesting() {
-  return ignore_hovered_state_for_testing_;
-}
-
 std::optional<int> BrowserAccessibility::GetPosInSet() const {
   return node()->GetPosInSet();
 }
@@ -2216,14 +2076,6 @@ static bool HasListDescendant(const BrowserAccessibility* current,
       return true;
   }
   return false;
-}
-
-bool BrowserAccessibility::IsHierarchicalList() const {
-  // TODO(nektar): Move this method to `AXNode` in the immediate future.
-  if (!IsStaticList(GetRole())) {
-    return false;
-  }
-  return HasListDescendant(this, this) || HasListAncestor(InternalGetParent());
 }
 
 }  // namespace ui

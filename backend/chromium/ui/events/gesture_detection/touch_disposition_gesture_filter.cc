@@ -573,14 +573,6 @@ TouchDispositionGestureFilter::ScrollUpdateCompensator::ScrollUpdateCompensator(
   CHECK_GE(acceptable_latency_, expected_latency_);
 }
 
-// static
-TouchDispositionGestureFilter::AckTimestampOverride
-TouchDispositionGestureFilter::OverrideReferenceTimestampForTesting(  // IN-TEST
-    base::TimeTicks reference_timestamp) {
-  return base::AutoReset<base::TimeTicks>(GetReferenceTimestampOverride(),
-                                          reference_timestamp);
-}
-
 void TouchDispositionGestureFilter::ScrollUpdateCompensator::
     SetReferenceTimestamp(base::TimeTicks reference_timestamp) {
   const auto* timestamp_override = GetReferenceTimestampOverride();

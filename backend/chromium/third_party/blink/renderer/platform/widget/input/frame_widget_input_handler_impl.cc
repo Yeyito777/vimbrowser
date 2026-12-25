@@ -13,7 +13,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/receiver.h"
-#include "third_party/blink/public/mojom/input/handwriting_gesture_result.mojom-blink.h"
 #include "third_party/blink/renderer/platform/widget/frame_widget.h"
 #include "third_party/blink/renderer/platform/widget/input/ime_event_guard.h"
 #include "third_party/blink/renderer/platform/widget/input/main_thread_event_queue.h"
@@ -123,37 +122,6 @@ void FrameWidgetInputHandlerImpl::SetEditableSelectionOffsets(int32_t start,
         handler->SetEditableSelectionOffsets(start, end);
       },
       widget_, main_thread_frame_widget_input_handler_, start, end));
-}
-
-void FrameWidgetInputHandlerImpl::HandleStylusWritingGestureAction(
-    mojom::blink::StylusWritingGestureDataPtr gesture_data,
-    HandleStylusWritingGestureActionCallback callback) {
-  if (ThreadedCompositingEnabled()) {
-    callback = base::BindOnce(
-        [](scoped_refptr<base::SingleThreadTaskRunner> callback_task_runner,
-           HandleStylusWritingGestureActionCallback callback,
-           mojom::blink::HandwritingGestureResult result) {
-          callback_task_runner->PostTask(
-              FROM_HERE,
-              base::BindOnce(std::move(callback), std::move(result)));
-        },
-        base::SingleThreadTaskRunner::GetCurrentDefault(), std::move(callback));
-  }
-
-  RunOnMainThread(base::BindOnce(
-      [](base::WeakPtr<mojom::blink::FrameWidgetInputHandler> handler,
-         mojom::blink::StylusWritingGestureDataPtr gesture_data,
-         HandleStylusWritingGestureActionCallback callback) {
-        if (handler) {
-          handler->HandleStylusWritingGestureAction(std::move(gesture_data),
-                                                    std::move(callback));
-        } else {
-          std::move(callback).Run(
-              mojom::blink::HandwritingGestureResult::kFailed);
-        }
-      },
-      main_thread_frame_widget_input_handler_, std::move(gesture_data),
-      std::move(callback)));
 }
 
 void FrameWidgetInputHandlerImpl::ExecuteEditCommand(const String& command,

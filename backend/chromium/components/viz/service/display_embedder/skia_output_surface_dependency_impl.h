@@ -18,7 +18,6 @@
 #include "gpu/command_buffer/common/constants.h"
 #include "gpu/command_buffer/service/sequence_id.h"
 #include "gpu/ipc/common/surface_handle.h"
-#include "ui/gl/gl_surface_format.h"
 
 namespace base {
 class SingleThreadTaskRunner;
@@ -35,7 +34,7 @@ namespace gpu {
 class GpuDriverBugWorkarounds;
 class SharedContextState;
 class SharedImageManager;
-class SingleTaskSequence;
+class SchedulerSequence;
 class SyncPointManager;
 struct GpuFeatureInfo;
 struct GpuPreferences;
@@ -63,7 +62,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependencyImpl {
 
   ~SkiaOutputSurfaceDependencyImpl();
 
-  std::unique_ptr<gpu::SingleTaskSequence> CreateSequence();
+  std::unique_ptr<gpu::SchedulerSequence> CreateSequence();
   gpu::SharedImageManager* GetSharedImageManager();
   gpu::SyncPointManager* GetSyncPointManager();
   const gpu::GpuDriverBugWorkarounds& GetGpuDriverBugWorkarounds();
@@ -74,7 +73,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependencyImpl {
   const gpu::GpuFeatureInfo& GetGpuFeatureInfo();
   bool IsOffscreen();
   gpu::SurfaceHandle GetSurfaceHandle();
-  scoped_refptr<gl::GLSurface> CreateGLSurface(gl::GLSurfaceFormat format);
+  scoped_refptr<gl::GLSurface> CreateGLSurface();
 #if BUILDFLAG(IS_APPLE)
   scoped_refptr<gl::Presenter> CreatePresenter();
 #endif

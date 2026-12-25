@@ -58,8 +58,4 @@ std::string GetNativeLibraryName(std::string_view name) {
   return StrCat({"lib", name, ".so"});
 }
 
-std::string GetLoadableModuleName(std::string_view name) {
-  return GetNativeLibraryName(name);
-}
-
 }  // namespace base

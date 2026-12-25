@@ -64,7 +64,6 @@
 #include <sys/sendfile.h>
 #endif
 
-
 #include <grp.h>
 
 // We need to do this on AIX due to some inconsistencies in how AIX
@@ -364,7 +363,6 @@ bool DoDeleteFile(const PlatformFile at_fd,
 bool DoDeleteFile(const FilePath& path, bool recursive) {
   ScopedBlockingCall scoped_blocking_call(FROM_HERE, BlockingType::MAY_BLOCK);
 
-
   return DoDeleteFile(AT_FDCWD, path.value().c_str(), recursive);
 }
 
@@ -410,7 +408,6 @@ bool PreReadFileSlow(const FilePath& file_path, int64_t max_bytes) {
   return true;
 }
 #endif
-
 
 }  // namespace
 
@@ -487,12 +484,6 @@ bool CopyDirectory(const FilePath& from_path,
                    const FilePath& to_path,
                    bool recursive) {
   return DoCopyDirectory(from_path, to_path, recursive, false);
-}
-
-bool CopyDirectoryExcl(const FilePath& from_path,
-                       const FilePath& to_path,
-                       bool recursive) {
-  return DoCopyDirectory(from_path, to_path, recursive, true);
 }
 
 bool CreatePipe(ScopedFD* read_fd, ScopedFD* write_fd, bool non_blocking) {
@@ -672,7 +663,6 @@ bool GetPosixFilePermissions(const FilePath& path, int* mode) {
   ScopedBlockingCall scoped_blocking_call(FROM_HERE, BlockingType::MAY_BLOCK);
   DCHECK(mode);
 
-
   stat_wrapper_t file_info;
   // Uses stat(), because on symbolic link, lstat() does not return valid
   // permission bits in st_mode
@@ -708,27 +698,6 @@ bool SetPosixFilePermissions(const FilePath& path, int mode) {
   return true;
 }
 
-bool ExecutableExistsInPath(Environment* env,
-                            const FilePath::StringType& executable) {
-  std::string path = env->GetVar("PATH").value_or("");
-  if (path.empty()) {
-    LOG(ERROR) << "No $PATH variable. Assuming no " << executable << ".";
-    return false;
-  }
-
-  for (std::string_view cur_path :
-       SplitStringPiece(path, ":", KEEP_WHITESPACE, SPLIT_WANT_NONEMPTY)) {
-    FilePath file(cur_path);
-    int permissions;
-    if (GetPosixFilePermissions(file.Append(executable), &permissions) &&
-        (permissions & FILE_PERMISSION_EXECUTE_BY_USER)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-
 #if !BUILDFLAG(IS_APPLE)
 // This is implemented in file_util_apple.mm for Mac.
 bool GetTempDir(FilePath* path) {
@@ -750,7 +719,6 @@ FilePath GetHomeDir() {
   if (home_dir && home_dir[0]) {
     return FilePath(home_dir);
   }
-
 
   FilePath rv;
   if (GetTempDir(&rv)) {
@@ -786,21 +754,6 @@ FilePath FormatTemporaryFileName(FilePath::StringViewType identifier,
   std::string_view prefix = "org.chromium.Chromium";
 #endif
   return FilePath(StrCat({hidden ? "." : "", prefix, ".", identifier}));
-}
-
-ScopedFILE CreateAndOpenTemporaryStreamInDir(const FilePath& dir,
-                                             FilePath* path) {
-  ScopedFD scoped_fd = CreateAndOpenFdForTemporaryFileInDir(dir, path);
-  if (!scoped_fd.is_valid()) {
-    return nullptr;
-  }
-
-  int fd = scoped_fd.release();
-  FILE* file = fdopen(fd, "a+");
-  if (!file) {
-    close(fd);
-  }
-  return ScopedFILE(file);
 }
 
 static bool CreateTemporaryDirInDirImpl(const FilePath& base_dir,
@@ -869,7 +822,6 @@ bool CreateDirectoryAndGetError(const FilePath& full_path, File::Error* error) {
   // Iterate through the missing directories and create.
   for (const FilePath& subpath : base::Reversed(missing_subpaths)) {
     mode_t mode = S_IRWXU;
-
 
     if (File::Mkdir(subpath, mode) == 0) {
       continue;
@@ -991,20 +943,6 @@ FILE* FileToFILE(File file, const char* mode) {
     ScopedFD to_be_closed(unowned);
   }
   return stream;
-}
-
-File FILEToFile(FILE* file_stream) {
-  if (!file_stream) {
-    return File();
-  }
-
-  PlatformFile fd = fileno(file_stream);
-  DCHECK_NE(fd, -1);
-  ScopedPlatformFile other_fd(HANDLE_EINTR(dup(fd)));
-  if (!other_fd.is_valid()) {
-    return File(File::GetLastFileError());
-  }
-  return File(std::move(other_fd));
 }
 
 std::optional<uint64_t> ReadFile(const FilePath& filename, span<char> buffer) {
@@ -1227,30 +1165,6 @@ bool VerifyPathControlledByUser(const FilePath& base,
   return true;
 }
 
-bool VerifyPathControlledByAdmin(const FilePath& path) {
-  constexpr unsigned kRootUid = 0;
-  const FilePath kFileSystemRoot("/");
-
-  // The name of the administrator group on mac os.
-  const char* const kAdminGroupNames[] = {"admin", "wheel"};
-
-  // Reading the groups database may touch the file system.
-  ScopedBlockingCall scoped_blocking_call(FROM_HERE, BlockingType::MAY_BLOCK);
-
-  std::set<gid_t> allowed_group_ids;
-  for (const char* name : kAdminGroupNames) {
-    struct group* group_record = getgrnam(name);
-    if (!group_record) {
-      DPLOG(ERROR) << "Could not get the group ID of group \"" << name << "\".";
-      continue;
-    }
-
-    allowed_group_ids.insert(group_record->gr_gid);
-  }
-
-  return VerifyPathControlledByUser(kFileSystemRoot, path, kRootUid,
-                                    allowed_group_ids);
-}
 #endif  // BUILDFLAG(IS_MAC)
 
 int GetMaximumPathComponentLength(const FilePath& path) {

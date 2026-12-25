@@ -423,28 +423,6 @@ input, textarea, select, button {
     display: inline-block;
     text-align: start;
 }
-@supports blink-feature(AppearanceBase) {
-  /* TODO(crbug.com/450139531): Merge these styles with the above block when
-   * these styles can apply to textarea, select, and button as well. */
-  input {
-    margin: -internal-auto-base(0__qem, unset);
-    /* FIXME: Remove text-rendering:auto when tabs work with optimizeLegibility. */
-    text-rendering: -internal-auto-base(auto, unset);
-    letter-spacing: -internal-auto-base(normal, unset);
-    word-spacing: -internal-auto-base(normal, unset);
-    line-height: -internal-auto-base(normal, unset);
-    text-shadow: -internal-auto-base(none, unset);
-    /* text-transform, text-indent, and text-align are supposed to be set to
-     * initial. Since the auto appearance is also using the initial values, we
-     * don't need to use -internal-auto-base() on them. */
-  }
-
-  input, textarea {
-    color: -internal-auto-base(FieldText, inherit);
-    font: -internal-auto-base(-webkit-small-control, inherit);
-    box-sizing: -internal-auto-base(content-box, border-box);
-  }
-}
 
 textarea {
     appearance: auto;
@@ -455,36 +433,20 @@ textarea {
     word-wrap: break-word;
     font-family: monospace;
 
-    @supports not blink-feature(AppearanceBase) {
-        border: 1px solid light-dark(#767676, #858585);
-        background-color: Field;
-        resize: -internal-textarea-auto;
-        padding: 2px;
-    }
+      border: 1px solid light-dark(#767676, #858585);
+      background-color: Field;
+      resize: -internal-textarea-auto;
+      padding: 2px;
 
-    @supports blink-feature(AppearanceBase) {
-        border: 1px solid -internal-auto-base(light-dark(#767676, #858585), currentColor);
-        background-color: -internal-auto-base(Field, transparent);
-        resize: -internal-auto-base(-internal-textarea-auto, none);
-        padding: -internal-auto-base(2px, unset);
-    }
 }
 
 input {
     appearance: auto;
     cursor: text;
-    @supports blink-feature(AppearanceBase) {
-        padding: -internal-auto-base(1px 0, unset);
-        border: -internal-auto-base(2px inset light-dark(#767676, #858585), 1px solid);
-        -webkit-rtl-ordering: -internal-auto-base(logical, unset);
-        background-color: -internal-auto-base(Field, transparent);
-    }
-    @supports not blink-feature(AppearanceBase) {
-        padding: 1px 0;
-        border: 2px inset light-dark(#767676, #858585);
-        -webkit-rtl-ordering: logical;
-        background-color: Field;
-    }
+      padding: 1px 0;
+      border: 2px inset light-dark(#767676, #858585);
+      -webkit-rtl-ordering: logical;
+      background-color: Field;
 }
 
 input:not([type="file" i], [type="image" i], [type="checkbox" i], [type="radio" i]) {
@@ -546,24 +508,16 @@ input[type="search" i]::-webkit-search-results-decoration {
  * necessary and causes a performance issue when combined with
  * -internal-auto-base(), so the AppearanceBase one does not include the type
  * attribute selectors. */
-@supports not blink-feature(AppearanceBase) {
-  input,
-  input[type="email" i],
-  input[type="number" i],
-  input[type="password" i],
-  input[type="search" i],
-  input[type="tel" i],
-  input[type="text" i],
-  input[type="url" i] {
-    padding-block: 1px;
-    padding-inline: 2px;
-  }
-}
-@supports blink-feature(AppearanceBase) {
-  input {
-    padding-block: -internal-auto-base(1px, unset);
-    padding-inline: -internal-auto-base(2px, unset);
-  }
+input,
+input[type="email" i],
+input[type="number" i],
+input[type="password" i],
+input[type="search" i],
+input[type="tel" i],
+input[type="text" i],
+input[type="url" i] {
+  padding-block: 1px;
+  padding-inline: 2px;
 }
 
 input[type="tel" i] {
@@ -608,29 +562,6 @@ input[type="password" i] {
     -webkit-text-security: disc !important;
 }
 
-input[type="password" i]::-internal-reveal {
-  width: 1.3em;
-  height: 1.3em;
-  cursor: default;
-  flex: none;
-  background-image: url(images/password_reveal_on.svg);
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-  margin-left: 3px;
-  margin-right: 3px;
-}
-
-input[type="password" i]::-internal-reveal.reveal {
-  background-image: url(images/password_reveal_off.svg);
-}
-
-input[type="password" i]::-internal-reveal:hover,
-input[type="password" i]::-internal-reveal:focus {
-  border-radius: 1px;
-  cursor: pointer;
-}
-
 input[type="hidden" i], input[type="image" i], input[type="file" i] {
     appearance: none;
     padding: initial;
@@ -655,72 +586,18 @@ input[type="image" i] {
 
 input[type="radio" i],
 input[type="checkbox" i] {
-    @supports not blink-feature(AppearanceBase) {
-        padding: initial;
-        background-color: initial;
-        border: initial;
-        cursor: default;
-    }
-    @supports blink-feature(AppearanceBase) {
-        padding: -internal-auto-base(initial, unset);
-        background-color: -internal-auto-base(initial, transparent);
-        border: -internal-auto-base(initial, 1px solid currentColor);
-        cursor: -internal-auto-base(default, unset);
-
-        block-size: -internal-auto-base(unset, 1em);
-        inline-size: -internal-auto-base(unset, 1em);
-        font-size: -internal-auto-base(unset, max(1em, 24px));
-        display: -internal-auto-base(inline-block, inline-flex);
-        align-items: -internal-auto-base(unset, center);
-        justify-content: -internal-auto-base(unset, center);
-    }
+      padding: initial;
+      background-color: initial;
+      border: initial;
+      cursor: default;
 }
 
 input[type="checkbox" i] {
-    @supports not blink-feature(AppearanceBase) {
-        margin: 3px 3px 3px 4px;
-    }
-    @supports blink-feature(AppearanceBase) {
-        margin: -internal-auto-base(3px 3px 3px 4px, unset);
-    }
+      margin: 3px 3px 3px 4px;
 }
 
 input[type="radio" i] {
-    @supports not blink-feature(AppearanceBase) {
-        margin:3px 3px 0 5px;
-    }
-    @supports blink-feature(AppearanceBase) {
-        margin: -internal-auto-base(3px 3px 0 5px, unset);
-        border-radius: -internal-auto-base(unset, 50%);
-        padding: -internal-auto-base(initial, 0.15em);
-    }
-}
-
-@supports blink-feature(AppearanceBase) {
-    input[type="checkbox" i]::checkmark {
-        content: -internal-auto-base(unset, '\2713' / '');
-    }
-
-    input[type="radio" i]::checkmark  {
-        content: -internal-auto-base(unset, '');
-    }
-
-    input[type="checkbox" i]:not(:checked, :indeterminate)::checkmark,
-    input[type="radio" i]:not(:checked)::checkmark {
-        visibility: hidden;
-    }
-
-    input[type="checkbox" i]:indeterminate::checkmark {
-        content: -internal-auto-base(unset, '\2500' / '');
-    }
-
-    input[type="radio" i]:checked::checkmark {
-        background-color: currentColor;
-        display: inline-block;
-        border-radius: inherit;
-        height: 100%;
-        width: 100%;
-    }
+      margin:3px 3px 0 5px;
 }
 
 input[type="button" i], input[type="submit" i], input[type="reset" i] {
@@ -823,16 +700,9 @@ button:disabled {
 }
 
 input[type="color" i]:disabled {
-    @supports blink-feature(AppearanceBase) {
-        background-color: -internal-auto-base(light-dark(rgba(239, 239, 239, 0.3), rgba(19, 1, 1, 0.3)), transparent);
-        border-color: -internal-auto-base(light-dark(rgba(118, 118, 118, 0.3), rgba(195, 195, 195, 0.3)), currentColor);
-        color: -internal-auto-base(light-dark(rgba(16, 16, 16, 0.3), rgba(255, 255, 255, 0.3)), color-mix(currentColor 50%, transparent));
-    }
-    @supports not blink-feature(AppearanceBase) {
-        background-color: light-dark(rgba(239, 239, 239, 0.3), rgba(19, 1, 1, 0.3));
-        border-color: light-dark(rgba(118, 118, 118, 0.3), rgba(195, 195, 195, 0.3));
-        color: light-dark(rgba(16, 16, 16, 0.3), rgba(255, 255, 255, 0.3));
-    }
+      background-color: light-dark(rgba(239, 239, 239, 0.3), rgba(19, 1, 1, 0.3));
+      border-color: light-dark(rgba(118, 118, 118, 0.3), rgba(195, 195, 195, 0.3));
+      color: light-dark(rgba(16, 16, 16, 0.3), rgba(255, 255, 255, 0.3));
 }
 
 input[type="button" i]:active, input[type="submit" i]:active, input[type="reset" i]:active, input[type="file" i]:active::-webkit-file-upload-button, button:active {
@@ -846,15 +716,9 @@ input[type="button" i]:active:disabled, input[type="submit" i]:active:disabled, 
 input:disabled, textarea:disabled {
     cursor: default;
 
-    @supports not blink-feature(AppearanceBase) {
-        background-color: light-dark(rgba(239, 239, 239, 0.3), rgba(59, 59, 59, 0.3));
-        color: light-dark(#545454, #aaaaaa);
-    }
+      background-color: light-dark(rgba(239, 239, 239, 0.3), rgba(59, 59, 59, 0.3));
+      color: light-dark(#545454, #aaaaaa);
 
-    @supports blink-feature(AppearanceBase) {
-        background-color: -internal-auto-base(light-dark(rgba(239, 239, 239, 0.3), rgba(59, 59, 59, 0.3)), unset);
-        color: -internal-auto-base(light-dark(#545454, #aaaaaa), color-mix(currentColor 50%, transparent));
-    }
 }
 
 option:-internal-spatial-navigation-focus {
@@ -898,53 +762,19 @@ input[type="color" i] {
     appearance: auto;
     box-sizing: border-box;
 
-    @supports not blink-feature(AppearanceBase) {
-        inline-size: 50px;
-        block-size: 27px;
-        /* Same as native_theme_base. */
-        border: 1px solid ButtonBorder;
-        padding: 1px 2px;
-        cursor: default;
-        background-color: ButtonFace;
-        color: ButtonText;
-    }
+      inline-size: 50px;
+      block-size: 27px;
+      /* Same as native_theme_base. */
+      border: 1px solid ButtonBorder;
+      padding: 1px 2px;
+      cursor: default;
+      background-color: ButtonFace;
+      color: ButtonText;
 
-    @supports blink-feature(AppearanceBase) {
-        inline-size: -internal-auto-base(50px, auto);
-        block-size: -internal-auto-base(27px, auto);
-        /* Same as native_theme_base when auto. */
-        border: 1px solid -internal-auto-base(ButtonBorder, currentColor);
-        padding: -internal-auto-base(1px 2px, 0.25em 0.5em);
-        cursor: -internal-auto-base(default, inherit);
-        background-color: -internal-auto-base(ButtonFace, transparent);
-        color: -internal-auto-base(ButtonText, inherit);
-
-        min-inline-size: -internal-auto-base(unset, 24px);
-        min-block-size: -internal-auto-base(unset, max(24px, 1lh));
-        user-select: -internal-auto-base(unset, none);
-        display: -internal-auto-base(inline-block, inline-flex);
-        gap: -internal-auto-base(unset, 0.5em);
-        border-radius: -internal-auto-base(unset, 0.5em);
-    }
-}
-
-@supports blink-feature(AppearanceBase) {
-    input[type="color" i]:enabled:hover {
-        background-color: -internal-auto-base(ButtonFace, color-mix(currentColor 10%, transparent));
-    }
-
-    input[type="color" i]:enabled:active {
-        background-color: -internal-auto-base(ButtonFace, color-mix(currentColor 20%, transparent));
-    }
 }
 
 input[type="color" i]::-webkit-color-swatch-wrapper {
-    @supports blink-feature(AppearanceBase) {
-        display: -internal-auto-base(flex, contents);
-    }
-    @supports not blink-feature(AppearanceBase) {
-        display: flex;
-    }
+      display: flex;
 
     padding: 4px 2px;
     box-sizing: border-box;
@@ -959,17 +789,9 @@ input[type="color" i]::-webkit-color-swatch {
     background-color: #000000;
     flex: 1;
     -webkit-user-modify: read-only !important;
-    @supports not blink-feature(AppearanceBase) {
-        border: 1px solid #777777;
-        min-width: 0;
-    }
+      border: 1px solid #777777;
+      min-width: 0;
 
-    @supports blink-feature(AppearanceBase) {
-        border: 1px solid -internal-auto-base(#777777, currentColor);
-        min-width: -internal-auto-base(0, initial);
-        inline-size: -internal-auto-base(unset, 2em);
-        box-sizing: -internal-auto-base(unset, border-box);
-    }
 }
 
 input::-webkit-calendar-picker-indicator {
@@ -1177,12 +999,7 @@ select:-internal-autofill-selected {
 
 input:disabled,
 textarea:disabled {
-  @supports not blink-feature(AppearanceBase) {
-     border-color: rgba(118, 118, 118, 0.3);
-  }
-  @supports blink-feature(AppearanceBase) {
-    border-color: -internal-auto-base(rgba(118, 118, 118, 0.3), currentColor);
-  }
+   border-color: rgba(118, 118, 118, 0.3);
 }
 select:disabled {
   border-color: -internal-auto-base(rgba(118, 118, 118, 0.3), currentColor);
@@ -1290,23 +1107,11 @@ progress {
     appearance: auto;
     box-sizing: border-box;
 
-    @supports not blink-feature(AppearanceBase) {
-        display: inline-block;
-        block-size: 1em;
-        inline-size: 10em;
-        vertical-align: -0.2em;
-    }
+      display: inline-block;
+      block-size: 1em;
+      inline-size: 10em;
+      vertical-align: -0.2em;
 
-    @supports blink-feature(AppearanceBase) {
-        display: -internal-auto-base(inline-block, unset);
-        block-size: -internal-auto-base(1em, unset);
-        inline-size: -internal-auto-base(10em, 100%);
-        vertical-align: -internal-auto-base(-0.2em, unset);
-
-        color: -internal-auto-base(unset, inherit);
-        font: -internal-auto-base(unset, inherit);
-        background-color: -internal-auto-base(unset, transparent);
-    }
 }
 
 progress::-webkit-progress-inner-element {
@@ -1315,32 +1120,16 @@ progress::-webkit-progress-inner-element {
     block-size: 100%;
     inline-size: 100%;
 
-    @supports blink-feature(AppearanceBase) {
-        /** This pseudo element doesn't exist in the standard layout. */
-        display: -internal-auto-base(revert-rule, contents) !important;
-    }
 }
 
 progress::-webkit-progress-bar {
     -webkit-user-modify: read-only !important;
 
-    @supports not blink-feature(AppearanceBase) {
-        background-color: gray;
-        block-size: 100%;
-        inline-size: 100%;
-        box-sizing: border-box;
-    }
+      background-color: gray;
+      block-size: 100%;
+      inline-size: 100%;
+      box-sizing: border-box;
 
-    @supports blink-feature(AppearanceBase) {
-        /* TODO(crbug.com/450139531): These styles are for progress::slider-track,
-         * for now use the webkit pseudo elements. */
-        background-color: -internal-auto-base(gray, transparent);
-        block-size: -internal-auto-base(100%, 1em);
-        inline-size: -internal-auto-base(100%, unset);
-        box-sizing: -internal-auto-base(border-box, unset);
-
-        border: -internal-auto-base(unset, 1px solid currentColor);
-    }
 }
 
 progress::-webkit-progress-value {
@@ -1348,17 +1137,9 @@ progress::-webkit-progress-value {
     inline-size: 50%; /* should be removed later */
     -webkit-user-modify: read-only !important;
 
-    @supports not blink-feature(AppearanceBase) {
-        background-color: green;
-        box-sizing: border-box;
-    }
+      background-color: green;
+      box-sizing: border-box;
 
-    @supports blink-feature(AppearanceBase) {
-        /* TODO(crbug.com/450139531): These styles are for progress::slider-fill,
-         * for now use the webkit pseudo elements. */
-        background-color: -internal-auto-base(green, currentColor);
-        box-sizing: -internal-auto-base(border-box, unset);
-    }
 }
 
 /* inline elements */
@@ -1752,14 +1533,6 @@ dialog:modal, [popover]:popover-open {
     overlay: auto !important;
 }
 
-@supports blink-feature(MenuElements) {
-    /* TODO(crbug.com/422803239): This should be combined with the [popover]
-     * rule above when we remove this flag. */
-    menulist:not(:popover-open) {
-      display: none;
-    }
-}
-
 slot {
     display: contents;
 }
@@ -1935,71 +1708,32 @@ select {
   user-select: -internal-auto-base(auto, none);
 }
 
-@supports not blink-feature(CustomizableSelectMultiplePopup) {
-  select:not(:-internal-list-box):not([multiple]):not([popover]) {
-    display: -internal-auto-base(inline-block, inline-flex);
-  }
-}
-@supports blink-feature(CustomizableSelectMultiplePopup) {
-  select:not(:-internal-list-box):not([popover]) {
-    display: -internal-auto-base(inline-block, inline-flex);
-  }
+select:not(:-internal-list-box):not([multiple]):not([popover]) {
+  display: -internal-auto-base(inline-block, inline-flex);
 }
 
-@supports not blink-feature(CustomizableSelectMultiplePopup) {
-  select:not(:-internal-list-box):not([multiple]) > button:first-child {
-    all: unset;
-    display: contents;
-    interactivity: inert;
-  }
-}
-@supports blink-feature(CustomizableSelectMultiplePopup) {
-  select:not(:-internal-list-box) > button:first-child {
-    all: unset;
-    display: contents;
-    interactivity: inert;
-  }
+select:not(:-internal-list-box):not([multiple]) > button:first-child {
+  all: unset;
+  display: contents;
+  interactivity: inert;
 }
 
-@supports not blink-feature(CustomizableSelectMultiplePopup) {
-  select:not(:-internal-list-box):not([multiple]):enabled:hover {
-    background-color: -internal-auto-base(Field, color-mix(currentColor 10%, transparent));
-  }
-  select:not(:-internal-list-box):not([multiple]):enabled:active {
-    background-color: -internal-auto-base(Field, color-mix(currentColor 20%, transparent));
-  }
-  select:not(:-internal-list-box):not([multiple]):disabled {
-    opacity: -internal-auto-base(0.7, unset);
-    color: -internal-auto-base(light-dark(GrayText, #aaa), color-mix(currentColor 50%, transparent));
-    border-color: -internal-auto-base(rgba(118, 118, 118, 0.3), inherit);
-  }
+select:not(:-internal-list-box):not([multiple]):enabled:hover {
+  background-color: -internal-auto-base(Field, color-mix(currentColor 10%, transparent));
 }
-@supports blink-feature(CustomizableSelectMultiplePopup) {
-  select:not(:-internal-list-box):enabled:hover {
-    background-color: -internal-auto-base(Field, color-mix(currentColor 10%, transparent));
-  }
-  select:not(:-internal-list-box):enabled:active {
-    background-color: -internal-auto-base(Field, color-mix(currentColor 20%, transparent));
-  }
-  select:not(:-internal-list-box):disabled {
-    opacity: -internal-auto-base(0.7, unset);
-    color: -internal-auto-base(light-dark(GrayText, #aaa), color-mix(currentColor 50%, transparent));
-    border-color: -internal-auto-base(rgba(118, 118, 118, 0.3), inherit);
-  }
+select:not(:-internal-list-box):not([multiple]):enabled:active {
+  background-color: -internal-auto-base(Field, color-mix(currentColor 20%, transparent));
+}
+select:not(:-internal-list-box):not([multiple]):disabled {
+  opacity: -internal-auto-base(0.7, unset);
+  color: -internal-auto-base(light-dark(GrayText, #aaa), color-mix(currentColor 50%, transparent));
+  border-color: -internal-auto-base(rgba(118, 118, 118, 0.3), inherit);
 }
 
 /* Undo unwanted styles from select rules */
-@supports not blink-feature(CustomizableSelectMultiplePopup) {
-  select:not(:-internal-list-box):not([multiple]) > button:first-child,
-  select::picker(select) {
-    white-space: normal;
-  }
-}
-@supports blink-feature(CustomizableSelectMultiplePopup) {
-  select:not(:-internal-list-box) > button:first-child,
-  select::picker(select) {
-    white-space: normal;
-  }
+select:not(:-internal-list-box):not([multiple]) > button:first-child,
+select::picker(select) {
+  white-space: normal;
 }
 
 select:not(:-internal-list-box)::picker(select) {
@@ -2108,21 +1842,12 @@ select:-internal-autofill-selected {
   color: FieldText;
 }
 
-@supports not blink-feature(CustomizableSelectMultiplePopup) {
-  select:not(:-internal-list-box):not([multiple])::picker-icon {
-    content: -internal-auto-base(none, counter(fake-counter-name, disclosure-open));
-    /* We don't have to use -internal-auto-base() here because
-     * the pseudo-element won't get generated unless the content property is set. */
-    display: block;
-    margin-inline-start: auto;
-  }
-}
-@supports blink-feature(CustomizableSelectMultiplePopup) {
-  select:not(:-internal-list-box)::picker-icon {
-    content: -internal-auto-base(none, counter(fake-counter-name, disclosure-open));
-    display: block;
-    margin-inline-start: auto;
-  }
+select:not(:-internal-list-box):not([multiple])::picker-icon {
+  content: -internal-auto-base(none, counter(fake-counter-name, disclosure-open));
+  /* We don't have to use -internal-auto-base() here because
+   * the pseudo-element won't get generated unless the content property is set. */
+  display: block;
+  margin-inline-start: auto;
 }
 
 select:-internal-list-box::picker-icon {
@@ -2201,187 +1926,3 @@ select optgroup optgroup {
   display: none;
 }
 
-@supports blink-feature(MenuElements) {
-  menubar {
-    display: inline-flex;
-    flex-direction: row;
-    gap: 0.5em;
-    width: max-content;
-    background-color: transparent;
-    border: 1px solid currentColor;
-    border-radius: 0.25em;
-    padding: 0.25em;
-  }
-
-  menulist {
-    display: flex;
-    flex-direction: column;
-    position: absolute;
-    position-anchor: auto;
-    width: max-content;
-    min-width: 150px;
-    color: CanvasText;
-    background-color: Canvas;
-    border: 1px solid currentColor;
-    /* TODO(https://crbug.com/406566432): Enable this, or some variation of it,
-     * once we figure out why the border radius contributes to subtle pixel
-     * differences in reference tests. */
-    /*border-radius: 0.25em;*/
-    padding: 0.25em;
-  }
-
-  menulist:-internal-menulist-popover-with-menubar-anchor {
-    /* Below and span-right, by default. */
-    position-area: block-end span-inline-end;
-  }
-
-  menulist:-internal-menulist-popover-with-menulist-anchor {
-    /* To the right, with its top aligned to the implicit anchor's top */
-    position-area: inline-end span-block-end;
-  }
-
-  menulist > fieldset {
-    /* TODO(https://crbug.com/406566432): Consider making this
-     * `display: contents`. */
-    margin-inline: 0;
-    border: none;
-    padding-block: 0;
-    padding-inline: 0;
-  }
-
-  /* TODO(https://crbug.com/406566432): Should this be a descendant combinator
-   * instead? */
-  menulist > hr {
-    color: inherit;
-    margin-inline: 0;
-    border: none;
-    border-block-start: 1px solid currentColor;
-  }
-
-  menuitem::checkmark {
-    content: '\2713' / '';
-  }
-
-  menuitem:not(:checked)::checkmark {
-    visibility: hidden;
-  }
-
-  /* We can use the direct child selector for menuitems in menubars, because the
-   * menubar content model does not allow for fieldset as an intermediate to
-   * group menuitems in menubars. */
-  menubar > menuitem {
-    display: inline-flex;
-  }
-  menulist menuitem {
-    display: flex;
-  }
-
-  menubar, menulist {
-    menuitem {
-      align-items: center;
-      user-select: none;
-
-      /* The min-*-size rules below were inspired by the same rules for
-       * customizable select, and mostly cater to WCAG accessibility guidelines
-       * of making controls a minimum of 24x24px. See:
-       * https://github.com/openui/open-ui/issues/1026
-       * https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html */
-      min-inline-size: 24px;
-      min-block-size: max(24px, 1lh);
-
-      font-weight: inherit;
-      padding: 1em;
-    }
-
-    menuitem:enabled:hover {
-      background-color: color-mix(currentColor 10%, transparent);
-    }
-    menuitem:disabled {
-      color: color-mix(currentColor 50%, transparent);
-    }
-  }
-}
-
-[overscrollcontainer] {
-  -internal-overscroll-area: auto;
-}
-
-:-internal-overscroll-target {
-  -internal-overscroll-position: auto;
-}
-
-@supports blink-feature(CustomizableCombobox) {
-  /* This would be set as an inline style in DataListIndicatorElement, but
-   * -internal-auto-base() can only be used in the UA stylesheet.
-   * :-internal-text-field is needed for this because many attribute selectors
-   * would not be performant enough. */
-  input:-internal-text-field::-webkit-calendar-picker-indicator {
-    display: -internal-auto-base(list-item, none);
-  }
-
-  /* TODO(crbug.com/481324376): Consider making these styles not use
-   * :popover-open to avoid potential compat issues. */
-  datalist:popover-open {
-    /* [popover] styles */
-    position: fixed;
-    inset: 0;
-    position-anchor: auto;
-    width: fit-content;
-    height: fit-content;
-    margin: auto;
-    border: solid;
-    padding: 0.25em;
-    overflow: auto;
-    color: CanvasText;
-    background-color: Canvas;
-
-    /* [popover]:popover-open styles */
-    display: block;
-
-    /* ::picker(select) styles */
-    box-sizing: border-box;
-    border: 1px solid;
-    padding: 0;
-    color: inherit;
-    background-color: Canvas;
-    margin: 0;
-    inset: auto;
-    min-inline-size: anchor-size(self-inline);
-    /* Go to the edge of the viewport, and add scrollbars if needed. */
-    max-block-size: stretch;
-    overflow: auto;
-    /* Below and span-right, by default. */
-    position-area: block-end span-inline-end;
-    position-try-order: most-block-size;
-    position-try-fallbacks:
-        block-start span-inline-end,   /* First try above and span-right. */
-        block-end span-inline-start,   /* Then below but span-left. */
-        block-start span-inline-start; /* Then above and span-left. */
-  }
-
-  datalist option {
-    min-inline-size: 24px;
-    /* TODO(crbug.com/409942762): Consider removing -internal-auto-base() here
-     * if underlying performance issues with lh units are fixed. */
-    min-block-size: -internal-auto-base(24px, max(24px, 1lh));
-    font-weight: -internal-auto-base(normal, inherit);
-    padding-inline: -internal-auto-base(2px, 0.5em);
-    padding-block-end: -internal-auto-base(1px, 0);
-  }
-
-  datalist option:active-option {
-    outline: black auto 1px;
-  }
-
-  /* This is redundant with the option:filtered rule in the FilterableSelect
-   * block. It should be removed when either of the flags are removed. */
-  option:filtered {
-    display: none;
-  }
-}
-
-@supports blink-feature(FilterableSelect) {
-  option:filtered {
-    display: none;
-  }
-}

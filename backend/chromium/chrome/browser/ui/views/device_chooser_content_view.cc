@@ -366,5 +366,4 @@ void DeviceChooserContentView::ShowReScanButton(bool enabled) {
 }
 
 BEGIN_METADATA(DeviceChooserContentView)
-ADD_READONLY_PROPERTY_METADATA(std::u16string, WindowTitle)
 END_METADATA

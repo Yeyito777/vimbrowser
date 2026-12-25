@@ -136,10 +136,6 @@ bool GlobalAcceleratorListenerLinux::StartListeningForAccelerator(
 void GlobalAcceleratorListenerLinux::StopListeningForAccelerator(
     const ui::Accelerator& accelerator) {}
 
-bool GlobalAcceleratorListenerLinux::IsRegistrationHandledExternally() const {
-  return true;
-}
-
 void GlobalAcceleratorListenerLinux::OnCommandsChanged(
     const std::string& accelerator_group_id,
     const std::string& profile_id,
@@ -373,12 +369,6 @@ void GlobalAcceleratorListenerLinux::OnSignalConnected(
     LOG(ERROR) << "Failed to connect to signal: " << interface_name << "."
                << signal_name;
   }
-}
-
-void GlobalAcceleratorListenerLinux::PruneStaleCommands() {
-  std::erase_if(bound_commands_, [](const auto& pair) {
-    return pair.second.execute_command.IsCancelled();
-  });
 }
 
 bool GlobalAcceleratorListenerLinux::HasGlobalShortcuts() const {

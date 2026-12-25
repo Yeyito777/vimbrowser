@@ -5,12 +5,9 @@
 #include "ui/gl/gl_display.h"
 
 #include <string>
-#include <type_traits>
 #include <vector>
 
 #include "base/command_line.h"
-#include "base/debug/crash_logging.h"
-#include "base/export_template.h"
 #include "base/logging.h"
 #include "base/notreached.h"
 #include "base/strings/string_number_conversions.h"
@@ -25,13 +22,12 @@
 #include "ui/gl/angle_platform_impl.h"
 #include "ui/gl/egl_util.h"
 #include "ui/gl/gl_bindings.h"
-#include "ui/gl/gl_context_egl.h"
+#include "ui/gl/gl_context.h"
 #include "ui/gl/gl_display_egl_util.h"
 #include "ui/gl/gl_features.h"
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_surface.h"
-#include "ui/gl/gpu_switching_manager.h"
-
+#include "ui/gl/gl_surface_egl.h"
 
 using ui::GetLastEGLErrorString;
 
@@ -66,8 +62,9 @@ EGLDisplay GetPlatformANGLEDisplay(
   display_attribs.push_back(EGL_PLATFORM_ANGLE_TYPE_ANGLE);
   display_attribs.push_back(static_cast<EGLAttrib>(platform_type));
 
-  GLDisplayEglUtil::GetInstance()->GetPlatformExtraDisplayAttribs(
-      platform_type, &display_attribs);
+  if (auto* util = GLDisplayEglUtil::GetInstance()) {
+    util->GetPlatformExtraDisplayAttribs(platform_type, &display_attribs);
+  }
 
   std::vector<const char*> enabled_features_attribs =
       GetAttribArrayFromStringVector(enabled_features);
@@ -87,26 +84,6 @@ EGLDisplay GetPlatformANGLEDisplay(
   }
   // TODO(dbehr) Add an attrib to Angle to pass EGL platform.
 
-  if (g_driver_egl.client_ext.b_EGL_ANGLE_display_power_preference) {
-    GpuPreference pref =
-        GLSurface::AdjustGpuPreference(GpuPreference::kDefault);
-    switch (pref) {
-      case GpuPreference::kDefault:
-        // Don't request any GPU, let ANGLE and the native driver decide.
-        break;
-      case GpuPreference::kLowPower:
-        display_attribs.push_back(EGL_POWER_PREFERENCE_ANGLE);
-        display_attribs.push_back(EGL_LOW_POWER_ANGLE);
-        break;
-      case GpuPreference::kHighPerformance:
-        display_attribs.push_back(EGL_POWER_PREFERENCE_ANGLE);
-        display_attribs.push_back(EGL_HIGH_POWER_ANGLE);
-        break;
-      default:
-        NOTREACHED();
-    }
-  }
-
   display_attribs.push_back(EGL_PLATFORM_ANGLE_DEBUG_LAYERS_ENABLED_ANGLE);
   display_attribs.push_back(GetANGLEDebugLayerFlag()->IsSet() ? EGL_TRUE
                                                               : EGL_FALSE);
@@ -122,11 +99,10 @@ EGLDisplay GetPlatformANGLEDisplay(
 
 EGLDisplay GetDisplayFromType(
     DisplayType display_type,
-    EGLDisplayPlatform native_display,
+    EGLNativeDisplayType display,
     const std::vector<std::string>& enabled_angle_features,
     const std::vector<std::string>& disabled_angle_features,
-    uint64_t system_device_id,
-    DisplayKey display_key) {
+    uint64_t system_device_id) {
   std::vector<EGLAttrib> extra_display_attribs;
   if (system_device_id != 0 &&
       g_driver_egl.client_ext.b_EGL_ANGLE_platform_angle_device_id) {
@@ -138,19 +114,9 @@ EGLDisplay GetDisplayFromType(
     extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_ID_HIGH_ANGLE);
     extra_display_attribs.push_back(high_part);
   }
-  if (display_key != DisplayKey::kDefault) {
-    extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DISPLAY_KEY_ANGLE);
-    extra_display_attribs.push_back(static_cast<EGLint>(display_key));
-  }
-  EGLNativeDisplayType display = native_display.GetDisplay();
   switch (display_type) {
-    case DEFAULT: {
-      if (native_display.GetPlatform() != 0) {
-        return eglGetPlatformDisplay(native_display.GetPlatform(),
-                                     reinterpret_cast<void*>(display), nullptr);
-      }
+    case DEFAULT:
       return eglGetDisplay(display);
-    }
     case ANGLE_OPENGL:
       return GetPlatformANGLEDisplay(
           display, EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE, enabled_angle_features,
@@ -158,13 +124,6 @@ EGLDisplay GetDisplayFromType(
     case ANGLE_OPENGL_EGL:
       extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE);
       extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_TYPE_EGL_ANGLE);
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE, enabled_angle_features,
-          disabled_angle_features, extra_display_attribs);
-    case ANGLE_OPENGL_NULL:
-      extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE);
-      extra_display_attribs.push_back(
-          EGL_PLATFORM_ANGLE_DEVICE_TYPE_NULL_ANGLE);
       return GetPlatformANGLEDisplay(
           display, EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE, enabled_angle_features,
           disabled_angle_features, extra_display_attribs);
@@ -180,26 +139,7 @@ EGLDisplay GetDisplayFromType(
           display, EGL_PLATFORM_ANGLE_TYPE_OPENGLES_ANGLE,
           enabled_angle_features, disabled_angle_features,
           extra_display_attribs);
-    case ANGLE_OPENGLES_NULL:
-      extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE);
-      extra_display_attribs.push_back(
-          EGL_PLATFORM_ANGLE_DEVICE_TYPE_NULL_ANGLE);
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_OPENGLES_ANGLE,
-          enabled_angle_features, disabled_angle_features,
-          extra_display_attribs);
-    case ANGLE_NULL:
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_NULL_ANGLE, enabled_angle_features,
-          disabled_angle_features, extra_display_attribs);
     case ANGLE_VULKAN:
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_VULKAN_ANGLE, enabled_angle_features,
-          disabled_angle_features, extra_display_attribs);
-    case ANGLE_VULKAN_NULL:
-      extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE);
-      extra_display_attribs.push_back(
-          EGL_PLATFORM_ANGLE_DEVICE_TYPE_NULL_ANGLE);
       return GetPlatformANGLEDisplay(
           display, EGL_PLATFORM_ANGLE_TYPE_VULKAN_ANGLE, enabled_angle_features,
           disabled_angle_features, extra_display_attribs);
@@ -214,13 +154,6 @@ EGLDisplay GetDisplayFromType(
       return GetPlatformANGLEDisplay(
           display, EGL_PLATFORM_ANGLE_TYPE_METAL_ANGLE, enabled_angle_features,
           disabled_angle_features, extra_display_attribs);
-    case ANGLE_METAL_NULL:
-      extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE);
-      extra_display_attribs.push_back(
-          EGL_PLATFORM_ANGLE_DEVICE_TYPE_NULL_ANGLE);
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_METAL_ANGLE, enabled_angle_features,
-          disabled_angle_features, extra_display_attribs);
     default:
       NOTREACHED();
   }
@@ -231,21 +164,15 @@ ANGLEImplementation GetANGLEImplementationFromDisplayType(
   switch (display_type) {
     case ANGLE_OPENGL:
     case ANGLE_OPENGL_EGL:
-    case ANGLE_OPENGL_NULL:
       return ANGLEImplementation::kOpenGL;
     case ANGLE_OPENGLES:
     case ANGLE_OPENGLES_EGL:
-    case ANGLE_OPENGLES_NULL:
       return ANGLEImplementation::kOpenGLES;
-    case ANGLE_NULL:
-      return ANGLEImplementation::kNull;
     case ANGLE_VULKAN:
-    case ANGLE_VULKAN_NULL:
       return ANGLEImplementation::kVulkan;
     case ANGLE_SWIFTSHADER:
       return ANGLEImplementation::kSwiftShader;
     case ANGLE_METAL:
-    case ANGLE_METAL_NULL:
       return ANGLEImplementation::kMetal;
     default:
       return ANGLEImplementation::kNone;
@@ -258,18 +185,10 @@ const char* DisplayTypeString(DisplayType display_type) {
       return "Default";
     case ANGLE_OPENGL:
       return "OpenGL";
-    case ANGLE_OPENGL_NULL:
-      return "OpenGLNull";
     case ANGLE_OPENGLES:
       return "OpenGLES";
-    case ANGLE_OPENGLES_NULL:
-      return "OpenGLESNull";
-    case ANGLE_NULL:
-      return "Null";
     case ANGLE_VULKAN:
       return "Vulkan";
-    case ANGLE_VULKAN_NULL:
-      return "VulkanNull";
     case ANGLE_SWIFTSHADER:
       return "SwANGLE";
     case ANGLE_OPENGL_EGL:
@@ -278,8 +197,6 @@ const char* DisplayTypeString(DisplayType display_type) {
       return "OpenGLESEGL";
     case ANGLE_METAL:
       return "Metal";
-    case ANGLE_METAL_NULL:
-      return "MetalNull";
     default:
       NOTREACHED();
   }
@@ -307,51 +224,11 @@ void SetEglDebugMessageControl() {
 
 }  // namespace
 
-GLDisplay::GLDisplay(uint64_t system_device_id,
-                     DisplayKey display_key,
-                     DisplayPlatform type)
-    : system_device_id_(system_device_id),
-      display_key_(display_key),
-      type_(type) {}
-
-GLDisplay::~GLDisplay() = default;
-
-template <typename GLDisplayPlatform>
-GLDisplayPlatform* GLDisplay::GetAs() {
-  bool type_checked = false;
-  switch (type_) {
-    case NONE:
-      NOTREACHED();
-
-    case EGL:
-      type_checked = std::is_same<GLDisplayPlatform, GLDisplayEGL>::value;
-      break;
-  }
-  if (type_checked)
-    return static_cast<GLDisplayPlatform*>(this);
-
-  return nullptr;
-}
-
-template EXPORT_TEMPLATE_DEFINE(GL_EXPORT)
-    GLDisplayEGL* GLDisplay::GetAs<GLDisplayEGL>();
-
-GLDisplayEGL::EGLGpuSwitchingObserver::EGLGpuSwitchingObserver(
-    EGLDisplay display)
-    : display_(display) {
-  DCHECK(display != EGL_NO_DISPLAY);
-}
-
-void GLDisplayEGL::EGLGpuSwitchingObserver::OnGpuSwitched() {
-  eglHandleGPUSwitchANGLE(display_);
-}
-
 // Because on Apple platforms there is a member variable of a type (ObjCStorage)
 // that is defined in gl_display_egl.mm, the constructor/destructor also have to
 // be there. If making changes to this copy, be sure to adjust the other.
 #if !BUILDFLAG(IS_APPLE)
-GLDisplayEGL::GLDisplayEGL(uint64_t system_device_id, DisplayKey display_key)
-    : GLDisplay(system_device_id, display_key, EGL) {
+GLDisplayEGL::GLDisplayEGL() {
   ext = std::make_unique<DisplayExtensionsEGL>();
 }
 
@@ -366,12 +243,6 @@ void GLDisplayEGL::Shutdown() {
   if (display_ == EGL_NO_DISPLAY)
     return;
 
-  if (gpu_switching_observer_.get()) {
-    ui::GpuSwitchingManager::GetInstance()->RemoveObserver(
-        gpu_switching_observer_.get());
-    gpu_switching_observer_.reset();
-  }
-
   DCHECK(g_driver_egl.fn.eglGetProcAddressFn);
   angle::ResetPlatform(display_, g_driver_egl.fn.eglGetProcAddressFn);
   DCHECK(g_driver_egl.fn.eglTerminateFn);
@@ -379,7 +250,6 @@ void GLDisplayEGL::Shutdown() {
 
   display_ = EGL_NO_DISPLAY;
   egl_surfaceless_context_supported_ = false;
-  egl_context_priority_supported_ = false;
   egl_android_native_fence_sync_supported_ = false;
 
 #if BUILDFLAG(IS_APPLE)
@@ -387,17 +257,11 @@ void GLDisplayEGL::Shutdown() {
 #endif
 }
 
-bool GLDisplayEGL::IsInitialized() const {
-  return display_ != EGL_NO_DISPLAY;
+#if BUILDFLAG(IS_MAC)
+void GLDisplayEGL::SetSystemDeviceId(uint64_t system_device_id) {
+  system_device_id_ = system_device_id;
 }
-
-void GLDisplayEGL::SetDisplay(EGLDisplay display) {
-  display_ = display;
-}
-
-EGLDisplayPlatform GLDisplayEGL::GetNativeDisplay() const {
-  return native_display_;
-}
+#endif
 
 DisplayType GLDisplayEGL::GetDisplayType() const {
   return display_type_;
@@ -413,82 +277,38 @@ bool GLDisplayEGL::IsEGLSurfacelessContextSupported() {
   return egl_surfaceless_context_supported_;
 }
 
-bool GLDisplayEGL::IsEGLContextPrioritySupported() {
-  return egl_context_priority_supported_;
-}
-
 bool GLDisplayEGL::IsAndroidNativeFenceSyncSupported() {
   return egl_android_native_fence_sync_supported_;
 }
 
-bool GLDisplayEGL::Initialize(bool supports_angle,
-                              std::vector<DisplayType> init_displays,
-                              EGLDisplayPlatform native_display) {
+bool GLDisplayEGL::Initialize(const std::vector<DisplayType>& init_displays,
+                              EGLNativeDisplayType native_display) {
   if (display_ != EGL_NO_DISPLAY)
     return true;
 
-  if (!InitializeDisplay(supports_angle, init_displays, native_display,
-                         /*existing_display=*/nullptr)) {
+  if (!InitializeDisplay(init_displays, native_display)) {
     return false;
   }
-  InitializeCommon(/*for_testing=*/false);
+  InitializeCommon();
 
   return true;
 }
 
-bool GLDisplayEGL::Initialize(GLDisplay* other_display) {
-  DCHECK(other_display);
-  DCHECK_EQ(display_, EGL_NO_DISPLAY);
-  DCHECK_NE(display_key_, other_display->display_key());
-  GLDisplayEGL* other_display_egl = other_display->GetAs<GLDisplayEGL>();
-  if (other_display_egl == nullptr || !other_display_egl->IsInitialized()) {
-    return false;
-  }
-
-  // Only allow initialization from a display from the same device.
-  if (other_display_egl->system_device_id() != system_device_id_) {
-    return false;
-  }
-
-  auto gl_implementation = GetGLImplementationParts();
-  bool supports_angle = (gl_implementation.gl == kGLImplementationEGLANGLE);
-  std::vector<DisplayType> init_displays;
-  init_displays.push_back(other_display_egl->GetDisplayType());
-  if (!InitializeDisplay(supports_angle, init_displays,
-                         other_display_egl->GetNativeDisplay(),
-                         other_display_egl)) {
-    return false;
-  }
-
-  InitializeCommon(/*for_testing=*/false);
-
-  return true;
-}
-
-void GLDisplayEGL::InitializeForTesting() {
-  display_ = eglGetCurrentDisplay();
-  ext->InitializeExtensionSettings(display_);
-  InitializeCommon(/*for_testing=*/true);
-}
-
+#if BUILDFLAG(IS_LINUX)
 bool GLDisplayEGL::InitializeExtensionSettings() {
   if (display_ == EGL_NO_DISPLAY)
     return false;
   ext->UpdateConditionalExtensionSettings(display_);
   return true;
 }
+#endif  // BUILDFLAG(IS_LINUX)
 
 // InitializeDisplay is necessary because the static binding code
 // needs a full Display init before it can query the Display extensions.
-bool GLDisplayEGL::InitializeDisplay(bool supports_angle,
-                                     std::vector<DisplayType> init_displays,
-                                     EGLDisplayPlatform native_display,
-                                     gl::GLDisplayEGL* existing_display) {
+bool GLDisplayEGL::InitializeDisplay(
+    const std::vector<DisplayType>& init_displays,
+    EGLNativeDisplayType native_display) {
   TRACE_EVENT("gpu,startup", "gl::GLDisplayEGL::InitializeDisplay");
-  if (display_ != EGL_NO_DISPLAY)
-    return true;
-
-  native_display_ = native_display;
 
   bool supports_egl_debug = g_driver_egl.client_ext.b_EGL_KHR_debug;
   if (supports_egl_debug) {
@@ -508,35 +328,22 @@ bool GLDisplayEGL::InitializeDisplay(bool supports_angle,
 
   for (size_t disp_index = 0; disp_index < init_displays.size(); ++disp_index) {
     DisplayType display_type = init_displays[disp_index];
-    EGLDisplay display = GetDisplayFromType(
-        display_type, native_display, enabled_angle_features,
-        disabled_angle_features, system_device_id_, display_key_);
+    EGLDisplay display =
+        GetDisplayFromType(display_type, native_display, enabled_angle_features,
+                           disabled_angle_features, system_device_id_);
     if (display == EGL_NO_DISPLAY) {
       // Assume this is not an error, so don't verbosely report it;
       // simply try the next display type.
       continue;
     }
 
-    if (!existing_display) {
-      // Init ANGLE platform now that we have the global display.
-      if (supports_angle) {
-        if (!angle::InitializePlatform(display,
-                                       g_driver_egl.fn.eglGetProcAddressFn)) {
-          LOG(ERROR) << "ANGLE Platform initialization failed.";
-        }
-
-        SetANGLEImplementation(
-            GetANGLEImplementationFromDisplayType(display_type));
-      }
-
-      // The platform may need to unset its platform specific display env in
-      // case of vulkan if the platform doesn't support Vulkan surface.
-      std::optional<base::ScopedEnvironmentVariableOverride> unset_display;
-      if (display_type == ANGLE_VULKAN) {
-        unset_display = GLDisplayEglUtil::GetInstance()
-                            ->MaybeGetScopedDisplayUnsetForVulkan();
-      }
+    // Init ANGLE platform now that we have the global display.
+    if (!angle::InitializePlatform(display,
+                                   g_driver_egl.fn.eglGetProcAddressFn)) {
+      LOG(ERROR) << "ANGLE Platform initialization failed.";
     }
+
+    SetANGLEImplementation(GetANGLEImplementationFromDisplayType(display_type));
 
     {
       TRACE_EVENT("gpu,startup", "eglInitializeFn display");
@@ -550,28 +357,9 @@ bool GLDisplayEGL::InitializeDisplay(bool supports_angle,
       }
     }
 
-    if (!existing_display) {
-      std::ostringstream display_type_string;
-      auto gl_implementation = GetGLImplementationParts();
-      display_type_string << GetGLImplementationGLName(gl_implementation);
-      if (gl_implementation.gl == kGLImplementationEGLANGLE) {
-        display_type_string << ":" << DisplayTypeString(display_type);
-      }
-
-      static auto* egl_display_type_key = base::debug::AllocateCrashKeyString(
-          "egl-display-type", base::debug::CrashKeySize::Size32);
-      base::debug::SetCrashKeyString(egl_display_type_key,
-                                     display_type_string.str());
-    }
     display_ = display;
     display_type_ = display_type;
-    if (!existing_display) {
-      ext->InitializeExtensionSettings(display);
-    } else {
-      type_ = existing_display->type();
-      ext =
-          std::make_unique<DisplayExtensionsEGL>(*existing_display->ext.get());
-    }
+    ext->InitializeExtensionSettings(display);
     return true;
   }
 
@@ -580,20 +368,8 @@ bool GLDisplayEGL::InitializeDisplay(bool supports_angle,
   return false;
 }
 
-void GLDisplayEGL::InitializeCommon(bool for_testing) {
+void GLDisplayEGL::InitializeCommon() {
   TRACE_EVENT("gpu,startup", "gl::GLDisplayEGL::InitializeCommon");
-  // According to https://source.android.com/compatibility/android-cdd.html the
-  // EGL_IMG_context_priority extension is mandatory for Virtual Reality High
-  // Performance support, but due to a bug in Android Nougat the extension
-  // isn't being reported even when it's present. As a fallback, check if other
-  // related extensions that were added for VR support are present, and assume
-  // that this implies context priority is also supported. See also:
-  // https://github.com/googlevr/gvr-android-sdk/issues/330
-  egl_context_priority_supported_ =
-      ext->b_EGL_IMG_context_priority ||
-      (ext->b_EGL_ANDROID_front_buffer_auto_refresh &&
-       ext->b_EGL_ANDROID_create_native_client_buffer);
-
   // Check if SurfacelessEGL is supported.
   egl_surfaceless_context_supported_ = ext->b_EGL_KHR_surfaceless_context;
 
@@ -612,7 +388,7 @@ void GLDisplayEGL::InitializeCommon(bool for_testing) {
     scoped_refptr<GLSurface> surface =
         new SurfacelessEGL(this, gfx::Size(1, 1));
     scoped_refptr<GLContext> context = InitializeGLContext(
-        new GLContextEGL(nullptr), surface.get(), GLContextAttribs());
+        new GLContext(nullptr), surface.get(), GLContextAttribs());
     if (!context || !context->MakeCurrent(surface.get()))
       egl_surfaceless_context_supported_ = false;
 
@@ -636,15 +412,6 @@ void GLDisplayEGL::InitializeCommon(bool for_testing) {
   // LINT.IfChange(AndroidSurfaceControlCondition)
   egl_android_native_fence_sync_supported_ =
       ext->b_EGL_ANDROID_native_fence_sync;
-
-  if (!for_testing) {
-    if (ext->b_EGL_ANGLE_power_preference) {
-      gpu_switching_observer_ =
-          std::make_unique<EGLGpuSwitchingObserver>(display_);
-      ui::GpuSwitchingManager::GetInstance()->AddObserver(
-          gpu_switching_observer_.get());
-    }
-  }
 
 #if BUILDFLAG(IS_APPLE)
   InitMetalSharedEventStorage();

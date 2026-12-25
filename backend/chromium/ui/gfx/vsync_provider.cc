@@ -22,8 +22,4 @@ bool FixedVSyncProvider::SupportGetVSyncParametersIfAvailable() const {
   return true;
 }
 
-bool FixedVSyncProvider::IsHWClock() const {
-  return false;
-}
-
 }  // namespace gfx

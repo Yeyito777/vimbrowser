@@ -113,16 +113,6 @@ VulkanImplementationX11::GetOptionalDeviceExtensions() {
   };
 }
 
-VkFence VulkanImplementationX11::CreateVkFenceForGpuFence(VkDevice vk_device) {
-  NOTREACHED();
-}
-
-std::unique_ptr<gfx::GpuFence> VulkanImplementationX11::ExportVkFenceToGpuFence(
-    VkDevice vk_device,
-    VkFence vk_fence) {
-  NOTREACHED();
-}
-
 VkExternalSemaphoreHandleTypeFlagBits
 VulkanImplementationX11::GetExternalSemaphoreHandleType() {
   return VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT;

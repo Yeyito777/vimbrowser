@@ -357,13 +357,6 @@ bool Connection::WmSupportsHint(Atom atom) const {
   return false;
 }
 
-const std::map<std::string, std::string> Connection::GetXResources() {
-  // Fetch the initial property value which will call `OnPropertyChanged` and
-  // populate `xresources_` if it is not already populated.
-  root_props_->Get(Atom::RESOURCE_MANAGER);
-  return xresources_;
-}
-
 Connection::Request::Request(ResponseCallback callback)
     : callback(std::move(callback)) {}
 
@@ -481,14 +474,6 @@ void Connection::Sync() {
   {
     base::AutoReset<bool> auto_reset(&syncing_, true);
     GetInputFocus().Sync();
-  }
-}
-
-void Connection::SynchronizeForTest(bool synchronous) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  synchronous_ = synchronous;
-  if (synchronous_) {
-    Sync();
   }
 }
 

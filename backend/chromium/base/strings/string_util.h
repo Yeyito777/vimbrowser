@@ -472,12 +472,6 @@ constexpr bool IsUnicodeControl(Char c) {
 
 template <typename Char>
   requires(std::integral<Char>)
-constexpr bool IsAsciiPunctuation(Char c) {
-  return c > 0x20 && c < 0x7f && !IsAsciiAlphaNumeric(c);
-}
-
-template <typename Char>
-  requires(std::integral<Char>)
 constexpr bool IsHexDigit(Char c) {
   return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') ||
          (c >= 'a' && c <= 'f');

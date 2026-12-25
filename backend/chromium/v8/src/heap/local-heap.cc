@@ -77,8 +77,6 @@ LocalHeap::LocalHeap(Heap* heap, ThreadKind kind,
         marking_barrier_->Activate(
             heap_->incremental_marking()->IsCompacting());
       }
-
-      SetUpSharedMarking();
     }
   });
 
@@ -103,7 +101,6 @@ LocalHeap::~LocalHeap() {
 
     if (!is_main_thread()) {
       marking_barrier_->PublishIfNeeded();
-      marking_barrier_->PublishSharedIfNeeded();
       MarkingBarrier* overwritten =
           WriteBarrier::SetForThread(saved_marking_barrier_);
       DCHECK_EQ(overwritten, marking_barrier_.get());
@@ -127,7 +124,6 @@ void LocalHeap::SetUpMainThreadForTesting() {
   DCHECK(IsRunning());
   heap_allocator_.Setup();
   SetUpMarkingBarrier();
-  SetUpSharedMarking();
 }
 
 void LocalHeap::SetUpMainThread() {
@@ -135,7 +131,6 @@ void LocalHeap::SetUpMainThread() {
   DCHECK(IsRunning());
   heap_allocator_.Setup();
   SetUpMarkingBarrier();
-  SetUpSharedMarking();
 }
 
 void LocalHeap::BoostPriority() {
@@ -153,30 +148,6 @@ void LocalHeap::ResetPriority() {
 void LocalHeap::SetUpMarkingBarrier() {
   DCHECK_NULL(marking_barrier_);
   marking_barrier_ = std::make_unique<MarkingBarrier>(this);
-}
-
-void LocalHeap::SetUpSharedMarking() {
-#if DEBUG
-  // Ensure the thread is either in the running state or holds the safepoint
-  // lock. This guarantees that the state of incremental marking can't change
-  // concurrently (this requires a safepoint).
-  if (is_main_thread()) {
-    DCHECK(IsRunning());
-  } else {
-    heap()->safepoint()->AssertActive();
-  }
-#endif  // DEBUG
-
-  Isolate* isolate = heap_->isolate();
-
-  if (isolate->has_shared_space() && !isolate->is_shared_space_isolate()) {
-    if (isolate->shared_space_isolate()
-            ->heap()
-            ->incremental_marking()
-            ->IsMajorMarking()) {
-      marking_barrier_->ActivateShared();
-    }
-  }
 }
 
 void LocalHeap::EnsurePersistentHandles() {
@@ -402,9 +373,7 @@ bool LocalHeap::IsSafeForConservativeStackScanning() const {
   if (nested_parked_scopes_ > 0) {
     // The main thread can avoid the trampoline, if it's not the main thread of
     // a client isolate.
-    if (is_main_thread() && (heap()->isolate()->is_shared_space_isolate() ||
-                             !heap()->isolate()->has_shared_space()))
-      return true;
+    if (is_main_thread()) return true;
     // Otherwise, require that we're inside the trampoline.
     return is_in_trampoline();
   }
@@ -432,13 +401,6 @@ void LocalHeap::MakeLinearAllocationAreasIterable() {
 
 void LocalHeap::FreeLinearAllocationAreasAndResetFreeLists() {
   heap_allocator_.FreeLinearAllocationAreasAndResetFreeLists();
-}
-
-void LocalHeap::FreeSharedLinearAllocationAreasAndResetFreeLists() {
-  if (heap_allocator_.shared_space_allocator()) {
-    heap_allocator_.shared_space_allocator()
-        ->FreeLinearAllocationAreaAndResetFreeList();
-  }
 }
 
 void LocalHeap::AddGCEpilogueCallback(GCEpilogueCallback* callback, void* data,

@@ -51,7 +51,6 @@
 #include "third_party/blink/renderer/platform/heap/disallow_new_wrapper.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/heap/prefinalizer.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/timer.h"
 #include "third_party/blink/renderer/platform/wtf/math_extras.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
@@ -81,7 +80,6 @@ class ScrollAnchor;
 class ScrollAnimatorBase;
 struct SerializedAnchor;
 class ScrollMarkerGroupPseudoElement;
-class TextOverflowPostLayoutSnapshot;
 
 using MainThreadScrollingReasons = uint32_t;
 
@@ -279,16 +277,8 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
   }
 
   // This is used to determine whether the incoming fractional scroll offset
-  // should be truncated to integer. Current rule is that if
-  // preferCompositingToLCDTextEnabled() is disabled (which is true on low-dpi
-  // device by default) we should do the truncation.  The justification is that
-  // non-composited elements using fractional scroll offsets is causing too much
-  // nasty bugs but does not add too benefit on low-dpi devices.
-  // TODO(szager): Now that scroll offsets are floats everywhere, can we get rid
-  // of this?
-  virtual bool ShouldUseIntegerScrollOffset() const {
-    return !RuntimeEnabledFeatures::FractionalScrollOffsetsEnabled();
-  }
+  // should be truncated to integer.
+  virtual bool ShouldUseIntegerScrollOffset() const { return true; }
 
   virtual bool IsActive() const = 0;
   // Returns true if the frame this ScrollableArea is attached to is being
@@ -625,14 +615,6 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
   // Callback whenever the visual viewport changes scroll position or scale.
   virtual void DidUpdateVisualViewport() {}
 
-  void RegisterTextOverflowPostLayoutSnapshot(
-      TextOverflowPostLayoutSnapshot* snapshot) {
-    text_overflow_snapshot_ = snapshot;
-  }
-  TextOverflowPostLayoutSnapshot* GetTextOverflowPostLayoutSnapshot() const {
-    return text_overflow_snapshot_.Get();
-  }
-
  protected:
   virtual bool SetScrollOffsetInternal(const ScrollOffset&,
                                        mojom::blink::ScrollType,
@@ -792,8 +774,6 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
 
   Member<DisallowNewWrapper<HeapTaskRunnerTimer<ScrollableArea>>>
       fade_overlay_scrollbars_timer_;
-
-  Member<TextOverflowPostLayoutSnapshot> text_overflow_snapshot_;
 
   ScrollOffset pending_scroll_anchor_adjustment_;
 

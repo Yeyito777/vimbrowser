@@ -34,11 +34,6 @@ class COMPONENT_EXPORT(GFX) PlatformFontSkia : public PlatformFont {
   // Initializes the default PlatformFont.
   static void EnsuresDefaultFontIsInitialized();
 
-  // Resets and reloads the cached system font used by the default constructor.
-  // This function is useful when the system font has changed, for example, when
-  // the locale has changed.
-  static void ReloadDefaultFont();
-
   // Sets the default font. |font_description| is a FontList font description;
   // only the first family will be used.
   // TODO(sergeyu): Remove this function. Currently it is used only on ChromeOS

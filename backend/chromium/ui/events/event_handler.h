@@ -51,10 +51,6 @@ class EVENTS_EXPORT EventHandler {
 
   virtual void OnCancelMode(CancelModeEvent* event);
 
-  // Returns information about the implementing class or scope for diagnostic
-  // logging purposes.
-  virtual std::string_view GetLogContext() const;
-
  private:
   friend class EventDispatcher;
   friend class EventTarget;

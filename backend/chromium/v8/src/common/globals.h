@@ -132,12 +132,6 @@ namespace internal {
 #define COMPRESS_POINTERS_IN_MULTIPLE_CAGES_BOOL false
 #endif
 
-#ifndef V8_DISABLE_WRITE_BARRIERS
-#define V8_CAN_CREATE_SHARED_HEAP_BOOL true
-#else
-#define V8_CAN_CREATE_SHARED_HEAP_BOOL false
-#endif
-
 #ifdef V8_LOWER_LIMITS_MODE
 #define V8_LOWER_LIMITS_MODE_BOOL true
 #else
@@ -1185,7 +1179,6 @@ class JSFunction;
 class JSObject;
 class JSProxy;
 class JSBoundFunction;
-class JSWrappedFunction;
 class LocalIsolate;
 class MacroAssembler;
 class Map;
@@ -1292,8 +1285,7 @@ using JSAnyNotNumeric =
     Union<String, Symbol, Boolean, Null, Undefined, JSReceiver>;
 using JSAnyNotNumber =
     Union<BigInt, String, Symbol, Boolean, Null, Undefined, JSReceiver>;
-using JSCallable =
-    Union<JSBoundFunction, JSFunction, JSObject, JSProxy, JSWrappedFunction>;
+using JSCallable = Union<JSBoundFunction, JSFunction, JSObject, JSProxy>;
 using JSAnyOrSharedFunctionInfo =
     Union<Smi, HeapNumber, BigInt, String, Symbol, Boolean, Null, Undefined,
           JSReceiver, SharedFunctionInfo>;
@@ -1409,16 +1401,12 @@ enum AllocationSpace {
                   // with the Scavenger.
   OLD_SPACE,      // Old generation regular object space.
   CODE_SPACE,     // Old generation code object space, marked executable.
-  SHARED_SPACE,   // Space shared between multiple isolates. Optional.
   TRUSTED_SPACE,  // Space for trusted objects. When the sandbox is enabled,
                   // this space will be located outside of it so that objects in
                   // it cannot directly be corrupted by an attacker.
-  SHARED_TRUSTED_SPACE,     // Trusted space but for shared objects. Optional.
   NEW_LO_SPACE,             // Young generation large object space.
   LO_SPACE,                 // Old generation large object space.
   CODE_LO_SPACE,            // Old generation large code object space.
-  SHARED_LO_SPACE,          // Space shared between multiple isolates. Optional.
-  SHARED_TRUSTED_LO_SPACE,  // Like TRUSTED_SPACE but for shared large objects.
   TRUSTED_LO_SPACE,         // Like TRUSTED_SPACE but for large objects.
 
   FIRST_SPACE = RO_SPACE,
@@ -1426,9 +1414,9 @@ enum AllocationSpace {
   FIRST_MUTABLE_SPACE = NEW_SPACE,
   LAST_MUTABLE_SPACE = TRUSTED_LO_SPACE,
   FIRST_GROWABLE_PAGED_SPACE = OLD_SPACE,
-  LAST_GROWABLE_PAGED_SPACE = SHARED_TRUSTED_SPACE,
+  LAST_GROWABLE_PAGED_SPACE = TRUSTED_SPACE,
   FIRST_SWEEPABLE_SPACE = OLD_SPACE,
-  LAST_SWEEPABLE_SPACE = SHARED_TRUSTED_SPACE
+  LAST_SWEEPABLE_SPACE = TRUSTED_SPACE
 };
 constexpr int kSpaceTagSize = 4;
 static_assert(FIRST_SPACE == 0);
@@ -1437,19 +1425,14 @@ constexpr bool IsAnyCodeSpace(AllocationSpace space) {
   return space == CODE_SPACE || space == CODE_LO_SPACE;
 }
 constexpr bool IsAnyTrustedSpace(AllocationSpace space) {
-  return space == TRUSTED_SPACE || space == TRUSTED_LO_SPACE ||
-         space == SHARED_TRUSTED_SPACE || space == SHARED_TRUSTED_LO_SPACE;
-}
-constexpr bool IsAnyWritableSharedSpace(AllocationSpace space) {
-  return space == SHARED_SPACE || space == SHARED_LO_SPACE ||
-         space == SHARED_TRUSTED_SPACE || space == SHARED_TRUSTED_LO_SPACE;
+  return space == TRUSTED_SPACE || space == TRUSTED_LO_SPACE;
 }
 constexpr bool IsAnyNewSpace(AllocationSpace space) {
   return space == NEW_SPACE || space == NEW_LO_SPACE;
 }
 constexpr bool IsAnyLargeSpace(AllocationSpace space) {
   return space == NEW_LO_SPACE || space == LO_SPACE || space == CODE_LO_SPACE ||
-         space == SHARED_LO_SPACE || space == TRUSTED_LO_SPACE;
+         space == TRUSTED_LO_SPACE;
 }
 
 constexpr const char* ToString(AllocationSpace space) {
@@ -1462,22 +1445,14 @@ constexpr const char* ToString(AllocationSpace space) {
       return "old_space";
     case AllocationSpace::CODE_SPACE:
       return "code_space";
-    case AllocationSpace::SHARED_SPACE:
-      return "shared_space";
     case AllocationSpace::TRUSTED_SPACE:
       return "trusted_space";
-    case AllocationSpace::SHARED_TRUSTED_SPACE:
-      return "shared_trusted_space";
     case AllocationSpace::NEW_LO_SPACE:
       return "new_large_object_space";
     case AllocationSpace::LO_SPACE:
       return "large_object_space";
     case AllocationSpace::CODE_LO_SPACE:
       return "code_large_object_space";
-    case AllocationSpace::SHARED_LO_SPACE:
-      return "shared_large_object_space";
-    case AllocationSpace::SHARED_TRUSTED_LO_SPACE:
-      return "shared_trusted_large_object_space";
     case AllocationSpace::TRUSTED_LO_SPACE:
       return "trusted_large_object_space";
   }
@@ -1493,9 +1468,6 @@ enum class AllocationType : uint8_t {
   kCode,   // InstructionStream object allocated in CODE_SPACE or CODE_LO_SPACE.
   kMap,    // Map object allocated in OLD_SPACE.
   kReadOnly,       // Object allocated in RO_SPACE.
-  kSharedOld,      // Regular object allocated in OLD_SPACE in the shared heap.
-  kSharedMap,      // Map object in OLD_SPACE in the shared heap.
-  kSharedTrusted,  // Trusted objects in TRUSTED_SPACE in the shared heap.
   kTrusted,        // Object allocated in TRUSTED_SPACE or TRUSTED_LO_SPACE.
 };
 
@@ -1511,14 +1483,8 @@ constexpr const char* ToString(AllocationType kind) {
       return "Map";
     case AllocationType::kReadOnly:
       return "ReadOnly";
-    case AllocationType::kSharedOld:
-      return "SharedOld";
-    case AllocationType::kSharedMap:
-      return "SharedMap";
     case AllocationType::kTrusted:
       return "Trusted";
-    case AllocationType::kSharedTrusted:
-      return "SharedTrusted";
   }
 }
 
@@ -1662,12 +1628,6 @@ inline std::ostream& operator<<(std::ostream& os,
 
 inline size_t hash_value(AllocationType kind) {
   return static_cast<uint8_t>(kind);
-}
-
-inline constexpr bool IsSharedAllocationType(AllocationType kind) {
-  return kind == AllocationType::kSharedOld ||
-         kind == AllocationType::kSharedMap ||
-         kind == AllocationType::kSharedTrusted;
 }
 
 enum class RecordYoungSlot : bool {
@@ -2047,16 +2007,15 @@ inline std::ostream& operator<<(std::ostream& os, CreateArgumentsType type) {
 constexpr int kScopeInfoMaxInlinedLocalNamesSize = 75;
 
 enum ScopeType : uint8_t {
-  SCRIPT_SCOPE,        // The top-level scope for a script or a top-level eval.
-  REPL_MODE_SCOPE,     // The top-level scope for a repl-mode script.
-  CLASS_SCOPE,         // The scope introduced by a class.
-  EVAL_SCOPE,          // The top-level scope for an eval source.
-  FUNCTION_SCOPE,      // The top-level scope for a function.
-  MODULE_SCOPE,        // The scope introduced by a module literal
-  CATCH_SCOPE,         // The scope introduced by catch.
-  BLOCK_SCOPE,         // The scope introduced by a new block.
-  WITH_SCOPE,          // The scope introduced by with.
-  SHADOW_REALM_SCOPE,  // Synthetic scope for ShadowRealm NativeContexts.
+  SCRIPT_SCOPE,     // The top-level scope for a script or a top-level eval.
+  REPL_MODE_SCOPE,  // The top-level scope for a repl-mode script.
+  CLASS_SCOPE,      // The scope introduced by a class.
+  EVAL_SCOPE,       // The top-level scope for an eval source.
+  FUNCTION_SCOPE,   // The top-level scope for a function.
+  MODULE_SCOPE,     // The scope introduced by a module literal
+  CATCH_SCOPE,      // The scope introduced by catch.
+  BLOCK_SCOPE,      // The scope introduced by a new block.
+  WITH_SCOPE,       // The scope introduced by with.
 };
 
 inline std::ostream& operator<<(std::ostream& os, ScopeType type) {
@@ -2077,8 +2036,6 @@ inline std::ostream& operator<<(std::ostream& os, ScopeType type) {
       return os << "CLASS_SCOPE";
     case ScopeType::WITH_SCOPE:
       return os << "WITH_SCOPE";
-    case ScopeType::SHADOW_REALM_SCOPE:
-      return os << "SHADOW_REALM_SCOPE";
     case ScopeType::REPL_MODE_SCOPE:
       return os << "REPL_MODE_SCOPE";
   }
@@ -2965,8 +2922,6 @@ enum class StringTransitionStrategy {
   kCopy,
   // The string can be transitioned in-place by changing its map.
   kInPlace,
-  // The string is already transitioned to the desired representation.
-  kAlreadyTransitioned
 };
 
 class WasmCodePointer {

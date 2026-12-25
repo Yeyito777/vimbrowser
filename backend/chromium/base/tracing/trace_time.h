@@ -25,10 +25,6 @@ constexpr perfetto::protos::pbzero::BuiltinClock kTraceClockId =
     perfetto::protos::pbzero::BUILTIN_CLOCK_BOOTTIME;
 #endif
 
-// Returns CLOCK_BOOTTIME on systems that support it, otherwise falls back to
-// TRACE_TIME_TICKS_NOW().
-int64_t TraceBootTicksNow();
-
 }  // namespace tracing
 }  // namespace base
 

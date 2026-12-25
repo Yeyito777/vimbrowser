@@ -45,7 +45,6 @@ bool StubInputController::IsCapsLockEnabled() {
   return false;
 }
 void StubInputController::SetCapsLockEnabled(bool enabled) {}
-void StubInputController::SetNumLockEnabled(bool enabled) {}
 bool StubInputController::IsAutoRepeatEnabled() {
   return true;
 }
@@ -72,60 +71,13 @@ std::vector<uint64_t> StubInputController::GetKeyboardKeyBits(int id) {
 void StubInputController::SetTouchEventLoggingEnabled(bool enabled) {
   NOTIMPLEMENTED_LOG_ONCE();
 }
-void StubInputController::SuspendMouseAcceleration() {}
-void StubInputController::EndMouseAccelerationSuspension() {}
-void StubInputController::SetThreeFingerClick(bool enabled) {}
-void StubInputController::SetTouchpadSensitivity(std::optional<int> device_id,
-                                                 int value) {}
-void StubInputController::SetTouchpadScrollSensitivity(
-    std::optional<int> device_id,
-    int value) {}
-void StubInputController::SetTouchpadHapticFeedback(
-    std::optional<int> device_id,
-    bool enabled) {}
-void StubInputController::SetTouchpadHapticClickSensitivity(
-    std::optional<int> device_id,
-    int value) {}
-void StubInputController::SetTapToClick(std::optional<int> device_id,
-                                        bool enabled) {}
-void StubInputController::SetTapDragging(std::optional<int> device_id,
-                                         bool enabled) {}
-void StubInputController::SetNaturalScroll(std::optional<int> device_id,
-                                           bool enabled) {}
-void StubInputController::SetMouseSensitivity(std::optional<int> device_id,
-                                              int value) {}
-void StubInputController::SetMouseScrollSensitivity(
-    std::optional<int> device_id,
-    int value) {}
-void StubInputController::SetMouseReverseScroll(std::optional<int> device_id,
-                                                bool enabled) {}
-void StubInputController::SetMouseAcceleration(std::optional<int> device_id,
-                                               bool enabled) {}
-void StubInputController::SetMouseScrollAcceleration(
-    std::optional<int> device_id,
-    bool enabled) {}
-void StubInputController::SetPointingStickSensitivity(
-    std::optional<int> device_id,
-    int value) {}
-void StubInputController::SetPointingStickAcceleration(
-    std::optional<int> device_id,
-    bool enabled) {}
-void StubInputController::SetTouchpadAcceleration(std::optional<int> device_id,
-                                                  bool enabled) {}
-void StubInputController::SetTouchpadScrollAcceleration(
-    std::optional<int> device_id,
-    bool enabled) {}
 void StubInputController::SetPrimaryButtonRight(std::optional<int> device_id,
                                                 bool right) {}
-void StubInputController::SetPointingStickPrimaryButtonRight(
-    std::optional<int> device_id,
-    bool right) {}
 void StubInputController::SetGamepadKeyBitsMapping(
     base::flat_map<int, std::vector<uint64_t>> key_bits_mapping) {}
 std::vector<uint64_t> StubInputController::GetGamepadKeyBits(int id) {
   return std::vector<uint64_t>();
 }
-void StubInputController::SetTapToClickPaused(bool state) {}
 void StubInputController::GetTouchDeviceStatus(
     GetTouchDeviceStatusReply reply) {
   std::move(reply).Run(std::string());
@@ -137,18 +89,11 @@ void StubInputController::GetTouchEventLog(const base::FilePath& out_dir,
 void StubInputController::DescribeForLog(DescribeForLogReply reply) const {
   std::move(reply).Run(std::string());
 }
-void StubInputController::SetInternalTouchpadEnabled(bool enabled) {}
-bool StubInputController::IsInternalTouchpadEnabled() const {
-  return false;
-}
 void StubInputController::SetTouchscreensEnabled(bool enabled) {}
 void StubInputController::GetStylusSwitchState(
     GetStylusSwitchStateReply reply) {
   std::move(reply).Run(ui::StylusState::REMOVED);
 }
-void StubInputController::SetInternalKeyboardFilter(
-    bool enable_filter,
-    std::vector<DomCode> allowed_keys) {}
 void StubInputController::GetGesturePropertiesService(
     mojo::PendingReceiver<ui::ozone::mojom::GesturePropertiesService>
         receiver) {}
@@ -162,15 +107,7 @@ void StubInputController::PlayHapticTouchpadEffect(
 void StubInputController::SetHapticTouchpadEffectForNextButtonRelease(
     HapticTouchpadEffect effect_type,
     HapticTouchpadEffectStrength strength) {}
-bool StubInputController::AreAnyKeysPressed() {
-  return false;
-}
-void StubInputController::BlockModifiersOnDevices(std::vector<int> device_ids) {
-}
 
-bool StubInputController::AreInputDevicesEnabled() const {
-  return num_scoped_input_devices_disablers_ == 0;
-}
 std::unique_ptr<ScopedDisableInputDevices>
 StubInputController::DisableInputDevices() {
   return std::make_unique<ScopedDisableInputDevicesImpl>(*this);

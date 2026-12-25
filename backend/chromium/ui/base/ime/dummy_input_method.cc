@@ -14,9 +14,6 @@ DummyInputMethod::DummyInputMethod() {
 DummyInputMethod::~DummyInputMethod() {
 }
 
-void DummyInputMethod::SetImeKeyEventDispatcher(
-    ImeKeyEventDispatcher* ime_key_event_dispatcher) {}
-
 void DummyInputMethod::OnFocus() {
 }
 
@@ -49,25 +46,5 @@ void DummyInputMethod::CancelComposition(const TextInputClient* client) {
 TextInputType DummyInputMethod::GetTextInputType() const {
   return TEXT_INPUT_TYPE_NONE;
 }
-
-bool DummyInputMethod::IsCandidatePopupOpen() const {
-  return false;
-}
-
-void DummyInputMethod::SetVirtualKeyboardVisibilityIfEnabled(bool should_show) {
-}
-
-void DummyInputMethod::AddObserver(InputMethodObserver* observer) {
-}
-
-void DummyInputMethod::RemoveObserver(InputMethodObserver* observer) {
-}
-
-VirtualKeyboardController* DummyInputMethod::GetVirtualKeyboardController() {
-  return nullptr;
-}
-
-void DummyInputMethod::SetVirtualKeyboardControllerForTesting(
-    std::unique_ptr<VirtualKeyboardController> controller) {}
 
 }  // namespace ui

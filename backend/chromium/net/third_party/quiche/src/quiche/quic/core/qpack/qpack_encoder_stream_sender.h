@@ -19,7 +19,7 @@ namespace quic {
 // Serialized instructions are buffered until Flush() is called.
 class QUICHE_EXPORT QpackEncoderStreamSender {
  public:
-  QpackEncoderStreamSender(HuffmanEncoding huffman_encoding);
+  QpackEncoderStreamSender();
   QpackEncoderStreamSender(const QpackEncoderStreamSender&) = delete;
   QpackEncoderStreamSender& operator=(const QpackEncoderStreamSender&) = delete;
 

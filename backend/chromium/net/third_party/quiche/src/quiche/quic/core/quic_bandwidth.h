@@ -47,17 +47,6 @@ class QUICHE_EXPORT QuicBandwidth {
     return QuicBandwidth(k_bits_per_second * 1000);
   }
 
-  // Create a new QuicBandwidth holding the bytes per second.
-  static constexpr QuicBandwidth FromBytesPerSecond(int64_t bytes_per_second) {
-    return QuicBandwidth(bytes_per_second * 8);
-  }
-
-  // Create a new QuicBandwidth holding the kilo bytes per second.
-  static constexpr QuicBandwidth FromKBytesPerSecond(
-      int64_t k_bytes_per_second) {
-    return QuicBandwidth(k_bytes_per_second * 8000);
-  }
-
   // Create a new QuicBandwidth based on the bytes per the elapsed delta.
   static QuicBandwidth FromBytesAndTimeDelta(QuicByteCount bytes,
                                              QuicTime::Delta delta) {
@@ -77,10 +66,6 @@ class QUICHE_EXPORT QuicBandwidth {
   int64_t ToBitsPerSecond() const { return bits_per_second_; }
 
   int64_t ToKBitsPerSecond() const { return bits_per_second_ / 1000; }
-
-  int64_t ToBytesPerSecond() const { return bits_per_second_ / 8; }
-
-  int64_t ToKBytesPerSecond() const { return bits_per_second_ / 8000; }
 
   // Returns the product of `this` and the given `time_period` when the
   // parameters are nonnegative and the computation would not overflow.
@@ -104,11 +89,6 @@ class QUICHE_EXPORT QuicBandwidth {
         << "bits_per_second: " << bits_per_second_
         << ", time_period: " << time_period.ToMicroseconds() << " us";
     return bits_per_second_ * time_period.ToMicroseconds() / 8 /
-           kNumMicrosPerSecond;
-  }
-
-  int64_t ToKBytesPerPeriod(QuicTime::Delta time_period) const {
-    return bits_per_second_ * time_period.ToMicroseconds() / 8000 /
            kNumMicrosPerSecond;
   }
 

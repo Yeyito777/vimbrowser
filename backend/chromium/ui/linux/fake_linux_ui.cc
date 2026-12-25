@@ -10,7 +10,6 @@
 #include "ui/gfx/font_render_params.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/image/image.h"
-#include "ui/linux/nav_button_provider.h"
 #include "ui/shell_dialogs/select_file_policy.h"
 
 namespace ui {
@@ -96,22 +95,6 @@ void FakeLinuxUi::SetAccentColor(std::optional<SkColor> accent_color) {}
 
 bool FakeLinuxUi::AnimationsEnabled() const {
   return true;
-}
-
-void FakeLinuxUi::AddWindowButtonOrderObserver(
-    ui::WindowButtonOrderObserver* observer) {}
-
-void FakeLinuxUi::RemoveWindowButtonOrderObserver(
-    ui::WindowButtonOrderObserver* observer) {}
-
-std::unique_ptr<ui::NavButtonProvider> FakeLinuxUi::CreateNavButtonProvider() {
-  return nullptr;
-}
-
-ui::WindowFrameProvider* FakeLinuxUi::GetWindowFrameProvider(bool solid_frame,
-                                                             bool tiled,
-                                                             bool maximized) {
-  return nullptr;
 }
 
 base::flat_map<std::string, std::string> FakeLinuxUi::GetKeyboardLayoutMap() {

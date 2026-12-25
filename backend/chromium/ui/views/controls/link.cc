@@ -67,15 +67,6 @@ SkColor Link::GetColor() const {
                                            : ui::kColorLinkForeground);
 }
 
-void Link::SetForceUnderline(bool force_underline) {
-  if (force_underline_ == force_underline) {
-    return;
-  }
-
-  force_underline_ = force_underline;
-  RecalculateFont();
-}
-
 bool Link::GetForceUnderline() const {
   return force_underline_;
 }
@@ -259,8 +250,6 @@ void Link::ConfigureFocus() {
 }
 
 BEGIN_METADATA(Link)
-ADD_READONLY_PROPERTY_METADATA(SkColor, Color, ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(bool, ForceUnderline)
 END_METADATA
 
 }  // namespace views

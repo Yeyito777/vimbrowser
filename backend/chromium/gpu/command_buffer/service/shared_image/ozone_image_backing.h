@@ -23,7 +23,6 @@
 #include "ui/gfx/buffer_types.h"
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/geometry/size.h"
-#include "ui/gfx/gpu_fence.h"
 #include "ui/gfx/gpu_fence_handle.h"
 #include "ui/gfx/native_pixmap.h"
 #include "ui/gl/buildflags.h"
@@ -60,13 +59,10 @@ class GPU_GLES2_EXPORT OzoneImageBacking final
 
   // gpu::SharedImageBacking:
   SharedImageBackingType GetType() const override;
-  void Update(std::unique_ptr<gfx::GpuFence> in_fence) override;
   bool UploadFromMemory(const std::vector<SkPixmap>& pixmaps) override;
-  scoped_refptr<gfx::NativePixmap> GetNativePixmap() override;
   gfx::GpuMemoryBufferHandle GetGpuMemoryBufferHandle() override;
-  bool IsImportedFromExo() override;
 
-  enum class AccessStream { kGL, kVulkan, kWebGPU, kOverlay, kLast };
+  enum class AccessStream { kGL, kVulkan, kWebGPU, kLast };
 
  protected:
 #if BUILDFLAG(USE_DAWN)
@@ -91,9 +87,6 @@ class GPU_GLES2_EXPORT OzoneImageBacking final
       SharedImageManager* manager,
       MemoryTypeTracker* tracker,
       scoped_refptr<SharedContextState> context_state) override;
-  std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker) override;
 
 #if BUILDFLAG(ENABLE_VULKAN)
   std::unique_ptr<VulkanImageRepresentation> ProduceVulkan(
@@ -109,7 +102,6 @@ class GPU_GLES2_EXPORT OzoneImageBacking final
   friend class DawnOzoneImageRepresentation;
   friend class SkiaVkOzoneImageRepresentation;
   friend class VulkanOzoneImageRepresentation;
-  class OverlayOzoneImageRepresentation;
 
   FRIEND_TEST_ALL_PREFIXES(OzoneImageBackingFactoryTest,
                            UsesCacheForTextureHolders);
@@ -169,14 +161,11 @@ class GPU_GLES2_EXPORT OzoneImageBacking final
   std::map<gl::GLContext*, scoped_refptr<OzoneImageGLTexturesHolder>>
       per_context_cached_textures_holders_;
 
-  // Write fence that is external and does not do Begin/EndAccess (eg. exo)
-  gfx::GpuFenceHandle external_write_fence_;
   gfx::GpuFenceHandle write_fence_;
   base::flat_map<AccessStream, gfx::GpuFenceHandle> read_fences_;
   AccessStream last_write_stream_;
   scoped_refptr<SharedContextState> context_state_;
   const GpuDriverBugWorkarounds workarounds_;
-  const bool imported_from_exo_ = false;
 };
 
 }  // namespace gpu

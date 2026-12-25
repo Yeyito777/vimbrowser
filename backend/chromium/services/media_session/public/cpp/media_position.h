@@ -18,11 +18,6 @@
 
 #endif  // BUILDFLAG(IS_ANDROID)
 
-namespace IPC {
-template <class P>
-struct ParamTraits;
-}
-
 namespace mojo {
 template <typename DataViewType, typename T>
 struct StructTraits;
@@ -75,7 +70,6 @@ struct COMPONENT_EXPORT(MEDIA_SESSION_BASE_CPP) MediaPosition {
   std::string ToString() const;
 
  private:
-  friend struct IPC::ParamTraits<media_session::MediaPosition>;
   friend struct mojo::StructTraits<mojom::MediaPositionDataView, MediaPosition>;
   friend class MediaPositionTest;
   FRIEND_TEST_ALL_PREFIXES(MediaPositionTest, TestPositionUpdated);

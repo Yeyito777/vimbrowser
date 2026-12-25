@@ -227,7 +227,6 @@ void AddUiColorMixer(ColorProvider* provider, const ColorProviderKey& key) {
   }
   mixer[kColorTabContentSeparator] = {kColorMidground};
   mixer[kColorTabForegroundDisabled] = {kColorSysStateDisabled};
-  mixer[kColorTableGroupingIndicator] = {kColorItemHighlight};
   mixer[kColorTableHeaderBackground] = {kColorTableBackground};
   mixer[kColorTableHeaderForeground] = {kColorTableForeground};
   mixer[kColorTableHeaderSeparator] = {kColorMidground};

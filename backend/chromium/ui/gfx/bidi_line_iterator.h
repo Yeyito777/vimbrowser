@@ -33,12 +33,6 @@ class COMPONENT_EXPORT(GFX) BiDiLineIterator {
   // whether initialization succeeded.
   bool Open(std::u16string_view text, base::i18n::TextDirection direction);
 
-  // Returns the number of visual runs in the text, or zero on error.
-  int CountRuns() const;
-
-  // Gets the logical offset, length, and direction of the specified visual run.
-  UBiDiDirection GetVisualRun(int index, int* start, int* length) const;
-
   // Given a start position, figure out where the run ends (and the BiDiLevel).
   void GetLogicalRun(int start, int* end, UBiDiLevel* level) const;
 

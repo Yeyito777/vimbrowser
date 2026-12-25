@@ -84,18 +84,6 @@ void ImageButton::SetImageModel(ButtonState for_state,
   SchedulePaint();
 }
 
-void ImageButton::SetBackgroundImage(SkColor color,
-                                     const gfx::ImageSkia* image,
-                                     const gfx::ImageSkia* mask) {
-  if (image == nullptr || mask == nullptr) {
-    background_image_ = gfx::ImageSkia();
-    return;
-  }
-
-  background_image_ =
-      gfx::ImageSkiaOperations::CreateButtonBackground(color, *image, *mask);
-}
-
 ImageButton::HorizontalAlignment ImageButton::GetImageHorizontalAlignment()
     const {
   return h_alignment_;
@@ -123,15 +111,6 @@ void ImageButton::SetImageVerticalAlignment(VerticalAlignment v_alignment) {
 
 gfx::Size ImageButton::GetMinimumImageSize() const {
   return minimum_image_size_;
-}
-
-void ImageButton::SetMinimumImageSize(const gfx::Size& size) {
-  if (GetMinimumImageSize() == size) {
-    return;
-  }
-  minimum_image_size_ = size;
-  OnPropertyChanged(&minimum_image_size_,
-                    PropertyEffects::kPreferredSizeChanged);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -315,33 +294,6 @@ ToggleImageButton::ToggleImageButton(PressedCallback callback)
 
 ToggleImageButton::~ToggleImageButton() = default;
 
-bool ToggleImageButton::GetToggled() const {
-  return toggled_;
-}
-
-void ToggleImageButton::SetToggled(bool toggled) {
-  if (toggled == toggled_) {
-    return;
-  }
-
-  for (size_t i = 0; i < STATE_COUNT; ++i) {
-    std::swap(images_[i], alternate_images_[i]);
-  }
-  toggled_ = toggled;
-
-  UpdateAccessibleCheckedState();
-  OnPropertyChanged(&toggled_, PropertyEffects::kPaint);
-  UpdateAccessibleRoleIfNeeded();
-  UpdateAccessibleName();
-  UpdateTooltipText();
-}
-
-void ToggleImageButton::SetToggledImage(ButtonState image_state,
-                                        const gfx::ImageSkia* image) {
-  SetToggledImageModel(image_state, ui::ImageModel::FromImageSkia(
-                                        image ? *image : gfx::ImageSkia()));
-}
-
 void ToggleImageButton::SetToggledImageModel(
     ButtonState image_state,
     const ui::ImageModel& image_model) {
@@ -355,41 +307,6 @@ void ToggleImageButton::SetToggledImageModel(
   }
   UpdateAccessibleCheckedState();
   UpdateAccessibleRoleIfNeeded();
-}
-
-void ToggleImageButton::SetToggledBackground(std::unique_ptr<Background> b) {
-  toggled_background_ = std::move(b);
-  SchedulePaint();
-}
-
-std::u16string ToggleImageButton::GetToggledTooltipText() const {
-  return toggled_tooltip_text_;
-}
-
-void ToggleImageButton::SetToggledTooltipText(const std::u16string& tooltip) {
-  if (tooltip == toggled_tooltip_text_) {
-    // This call is needed to ensure that the tooltip text is correctly updated
-    // even if `SetTooltipText` is explicitly called during toggle on state.
-    UpdateTooltipText();
-    return;
-  }
-  toggled_tooltip_text_ = tooltip;
-  UpdateAccessibleName();
-  UpdateTooltipText();
-  OnPropertyChanged(&toggled_tooltip_text_, PropertyEffects::kNone);
-}
-
-std::u16string ToggleImageButton::GetToggledAccessibleName() const {
-  return toggled_accessible_name_;
-}
-
-void ToggleImageButton::SetToggledAccessibleName(const std::u16string& name) {
-  if (name == toggled_accessible_name_) {
-    return;
-  }
-  toggled_accessible_name_ = name;
-  UpdateAccessibleName();
-  OnPropertyChanged(&toggled_accessible_name_, PropertyEffects::kNone);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -465,27 +382,10 @@ void ToggleImageButton::UpdateTooltipText() {
 }
 
 BEGIN_METADATA(ImageButton)
-ADD_PROPERTY_METADATA(HorizontalAlignment, ImageHorizontalAlignment)
-ADD_PROPERTY_METADATA(VerticalAlignment, ImageVerticalAlignment)
-ADD_PROPERTY_METADATA(gfx::Size, MinimumImageSize)
 END_METADATA
 
 BEGIN_METADATA(ToggleImageButton)
-ADD_PROPERTY_METADATA(bool, Toggled)
-ADD_PROPERTY_METADATA(std::unique_ptr<Background>, ToggledBackground)
-ADD_PROPERTY_METADATA(std::u16string, ToggledTooltipText)
-ADD_PROPERTY_METADATA(std::u16string, ToggledAccessibleName)
 END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(
-    views::ImageButton::HorizontalAlignment,
-    {views::ImageButton::HorizontalAlignment::ALIGN_LEFT, u"ALIGN_LEFT"},
-    {views::ImageButton::HorizontalAlignment::ALIGN_CENTER, u"ALIGN_CENTER"},
-    {views::ImageButton::HorizontalAlignment::ALIGN_RIGHT, u"ALIGN_RIGHT"})
-DEFINE_ENUM_CONVERTERS(
-    views::ImageButton::VerticalAlignment,
-    {views::ImageButton::VerticalAlignment::ALIGN_TOP, u"ALIGN_TOP"},
-    {views::ImageButton::VerticalAlignment::ALIGN_MIDDLE, u"ALIGN_MIDDLE"},
-    {views::ImageButton::VerticalAlignment::ALIGN_BOTTOM, u"ALIGN_BOTTOM"})

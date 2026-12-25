@@ -595,15 +595,12 @@ MaybeDirectHandle<String> Object::NoSideEffectsToMaybeString(
     return NoSideEffectsToString(isolate, currInput);
   } else if (IsBigInt(*input)) {
     return BigInt::NoSideEffectsToString(isolate, Cast<BigInt>(input));
-  } else if (IsJSFunctionOrBoundFunctionOrWrappedFunction(*input)) {
+  } else if (IsJSFunctionOrBoundFunction(*input)) {
     // -- F u n c t i o n
     DirectHandle<String> fun_str;
     if (IsJSBoundFunction(*input)) {
       fun_str =
           JSBoundFunction::ToString(isolate, Cast<JSBoundFunction>(input));
-    } else if (IsJSWrappedFunction(*input)) {
-      fun_str =
-          JSWrappedFunction::ToString(isolate, Cast<JSWrappedFunction>(input));
     } else {
       DCHECK(IsJSFunction(*input));
       fun_str = JSFunction::ToString(isolate, Cast<JSFunction>(input));
@@ -660,7 +657,7 @@ MaybeDirectHandle<String> Object::NoSideEffectsToMaybeString(
     } else if (*to_string == *isolate->object_to_string()) {
       DirectHandle<Object> ctor = JSReceiver::GetDataProperty(
           isolate, receiver, isolate->factory()->constructor_string());
-      if (IsJSFunctionOrBoundFunctionOrWrappedFunction(*ctor)) {
+      if (IsJSFunctionOrBoundFunction(*ctor)) {
         DirectHandle<String> ctor_name;
         if (IsJSBoundFunction(*ctor)) {
           ctor_name =
@@ -668,10 +665,6 @@ MaybeDirectHandle<String> Object::NoSideEffectsToMaybeString(
                   .ToHandleChecked();
         } else if (IsJSFunction(*ctor)) {
           ctor_name = JSFunction::GetName(isolate, Cast<JSFunction>(ctor));
-        } else if (IsJSWrappedFunction(*ctor)) {
-          ctor_name =
-              JSWrappedFunction::GetName(isolate, Cast<JSWrappedFunction>(ctor))
-                  .ToHandleChecked();
         } else {
           UNREACHABLE();
         }
@@ -2022,8 +2015,7 @@ int HeapObject::SizeFromMap(Tagged<Map> map) const {
     return Context::SizeFor(UncheckedCast<Context>(*this)->length());
   }
   if (instance_type == SEQ_ONE_BYTE_STRING_TYPE ||
-      instance_type == INTERNALIZED_ONE_BYTE_STRING_TYPE ||
-      instance_type == SHARED_SEQ_ONE_BYTE_STRING_TYPE) {
+      instance_type == INTERNALIZED_ONE_BYTE_STRING_TYPE) {
     // Strings may get concurrently truncated, hence we have to access its
     // length synchronized.
     return SeqOneByteString::SizeFor(
@@ -2037,8 +2029,7 @@ int HeapObject::SizeFromMap(Tagged<Map> map) const {
     return UncheckedCast<FreeSpace>(*this)->size(kRelaxedLoad);
   }
   if (instance_type == SEQ_TWO_BYTE_STRING_TYPE ||
-      instance_type == INTERNALIZED_TWO_BYTE_STRING_TYPE ||
-      instance_type == SHARED_SEQ_TWO_BYTE_STRING_TYPE) {
+      instance_type == INTERNALIZED_TWO_BYTE_STRING_TYPE) {
     // Strings may get concurrently truncated, hence we have to access its
     // length synchronized.
     return SeqTwoByteString::SizeFor(
@@ -2860,41 +2851,6 @@ Maybe<bool> Object::TransitionAndWriteDataProperty(
 
   return Just(true);
 }
-
-// static
-template <template <typename> typename HandleType>
-  requires(std::is_convertible_v<HandleType<Object>, DirectHandle<Object>>)
-typename HandleType<Object>::MaybeType Object::ShareSlow(
-    Isolate* isolate, HandleType<HeapObject> value,
-    ShouldThrow throw_if_cannot_be_shared) {
-  // Use Object::Share() if value might already be shared.
-  DCHECK(!IsShared(*value));
-
-  SharedObjectSafePublishGuard publish_guard;
-
-  if (IsString(*value)) {
-    return String::Share(isolate, Cast<String>(value));
-  }
-
-  if (IsHeapNumber(*value)) {
-    uint64_t bits = Cast<HeapNumber>(*value)->value_as_bits();
-    return isolate->factory()
-        ->NewHeapNumberFromBits<AllocationType::kSharedOld>(bits);
-  }
-
-  if (throw_if_cannot_be_shared == kThrowOnError) {
-    THROW_NEW_ERROR(isolate,
-                    NewTypeError(MessageTemplate::kCannotBeShared, value));
-  }
-  return {};
-}
-
-template V8_EXPORT_PRIVATE MaybeDirectHandle<Object> Object::ShareSlow(
-    Isolate* isolate, DirectHandle<HeapObject> value,
-    ShouldThrow throw_if_cannot_be_shared);
-template V8_EXPORT_PRIVATE MaybeIndirectHandle<Object> Object::ShareSlow(
-    Isolate* isolate, IndirectHandle<HeapObject> value,
-    ShouldThrow throw_if_cannot_be_shared);
 
 namespace {
 
@@ -6582,18 +6538,6 @@ EXTERN_DEFINE_MULTI_OBJECT_BASE_HASH_TABLE(ObjectTwoHashTable, 2)
 EXTERN_DEFINE_DICTIONARY(SimpleNumberDictionary, SimpleNumberDictionaryShape)
 EXTERN_DEFINE_DICTIONARY(NumberDictionary, NumberDictionaryShape)
 EXTERN_DEFINE_DICTIONARY(SimpleNameDictionary, SimpleNameDictionaryShape)
-
-template V8_EXPORT_PRIVATE void
-Dictionary<NumberDictionary, NumberDictionaryShape>::UncheckedAdd<
-    Isolate, Handle, AllocationType::kSharedOld>(Isolate*,
-                                                 Handle<NumberDictionary>,
-                                                 uint32_t, DirectHandle<Object>,
-                                                 PropertyDetails);
-template V8_EXPORT_PRIVATE void
-Dictionary<NumberDictionary, NumberDictionaryShape>::UncheckedAdd<
-    Isolate, DirectHandle, AllocationType::kSharedOld>(
-    Isolate*, DirectHandle<NumberDictionary>, uint32_t, DirectHandle<Object>,
-    PropertyDetails);
 
 EXTERN_DEFINE_BASE_NAME_DICTIONARY(NameDictionary, NameDictionaryShape)
 template V8_EXPORT_PRIVATE Handle<NameDictionary> NameDictionary::New(

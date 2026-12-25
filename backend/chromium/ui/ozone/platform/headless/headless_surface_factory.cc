@@ -27,8 +27,6 @@
 #include "ui/gfx/native_pixmap.h"
 #include "ui/gfx/vsync_provider.h"
 #include "ui/gl/gl_surface_egl.h"
-#include "ui/ozone/common/egl_util.h"
-#include "ui/ozone/common/gl_ozone_egl.h"
 #include "ui/ozone/common/gl_surface_egl_readback.h"
 #include "ui/ozone/platform/headless/headless_window.h"
 #include "ui/ozone/platform/headless/headless_window_manager.h"
@@ -157,13 +155,6 @@ class TestPixmap : public gfx::NativePixmap {
   bool SupportsZeroCopyWebGPUImport() const override { return false; }
   gfx::Size GetBufferSize() const override { return gfx::Size(); }
   uint32_t GetUniqueId() const override { return 0; }
-  bool ScheduleOverlayPlane(
-      gfx::AcceleratedWidget widget,
-      const gfx::OverlayPlaneData& overlay_plane_data,
-      std::vector<gfx::GpuFence> acquire_fences,
-      std::vector<gfx::GpuFence> release_fences) override {
-    return true;
-  }
   gfx::NativePixmapHandle ExportHandle() const override {
     return gfx::NativePixmapHandle();
   }
@@ -174,7 +165,7 @@ class TestPixmap : public gfx::NativePixmap {
   viz::SharedImageFormat format_;
 };
 
-class GLOzoneEGLHeadless : public GLOzoneEGL {
+class GLOzoneEGLHeadless : public GLOzone {
  public:
   GLOzoneEGLHeadless(const base::FilePath& base_path) : base_path_(base_path) {}
 
@@ -184,31 +175,37 @@ class GLOzoneEGLHeadless : public GLOzoneEGL {
   ~GLOzoneEGLHeadless() override = default;
 
   // GLOzone:
+  EGLNativeDisplayType GetNativeDisplay() override {
+    return EGL_DEFAULT_DISPLAY;
+  }
+
+  bool CanImportNativePixmap(viz::SharedImageFormat format) override {
+    return false;
+  }
+
+  std::unique_ptr<NativePixmapGLBinding> ImportNativePixmap(
+      scoped_refptr<gfx::NativePixmap> pixmap,
+      viz::SharedImageFormat plane_format,
+      std::optional<int> plane_index,
+      gfx::Size plane_size,
+      const gfx::ColorSpace& color_space,
+      GLenum target,
+      GLuint texture_id) override {
+    return nullptr;
+  }
+
   scoped_refptr<gl::GLSurface> CreateViewGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) override {
     return gl::InitializeGLSurface(base::MakeRefCounted<FileGLSurface>(
-        display->GetAs<gl::GLDisplayEGL>(),
-        GetPathForWidget(base_path_, window)));
+        display, GetPathForWidget(base_path_, window)));
   }
 
   scoped_refptr<gl::GLSurface> CreateOffscreenGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       const gfx::Size& size) override {
     return gl::InitializeGLSurface(
-        base::MakeRefCounted<gl::PbufferGLSurfaceEGL>(
-            display->GetAs<gl::GLDisplayEGL>(), size));
-  }
-
- protected:
-  // GLOzoneEGL:
-  gl::EGLDisplayPlatform GetNativeDisplay() override {
-    return gl::EGLDisplayPlatform(EGL_DEFAULT_DISPLAY);
-  }
-
-  bool LoadGLES2Bindings(
-      const gl::GLImplementationParts& implementation) override {
-    return LoadDefaultEGLGLES2Bindings(implementation);
+        base::MakeRefCounted<gl::PbufferGLSurfaceEGL>(display, size));
   }
 
  private:
@@ -226,23 +223,8 @@ HeadlessSurfaceFactory::HeadlessSurfaceFactory(base::FilePath base_path)
 
 HeadlessSurfaceFactory::~HeadlessSurfaceFactory() = default;
 
-std::vector<gl::GLImplementationParts>
-HeadlessSurfaceFactory::GetAllowedGLImplementations() {
-  return std::vector<gl::GLImplementationParts>{
-      gl::GLImplementationParts(gl::kGLImplementationEGLANGLE),
-  };
-}
-
-GLOzone* HeadlessSurfaceFactory::GetGLOzone(
-    const gl::GLImplementationParts& implementation) {
-  switch (implementation.gl) {
-    case gl::kGLImplementationEGLGLES2:
-    case gl::kGLImplementationEGLANGLE:
-      return swiftshader_implementation_.get();
-
-    default:
-      return nullptr;
-  }
+GLOzone* HeadlessSurfaceFactory::GetGLOzone() {
+  return swiftshader_implementation_.get();
 }
 
 std::unique_ptr<SurfaceOzoneCanvas>

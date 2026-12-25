@@ -473,15 +473,6 @@ void WidgetBase::UpdateVisualProperties(
   VisualProperties visual_properties = visual_properties_from_browser;
   auto& screen_info = visual_properties.screen_infos.mutable_current();
 
-  // Update the handwriting radius on the input thread since the value read in
-  // the browser proc could have potentially changed.
-  if (screen_info.handwriting_radius > 0) {
-    // TODO(crbug.com/355578906): Turn ScreenInfo::handwriting_radius into an
-    // optional. There's currently no way to differentiate 0 from uninitialized.
-    widget_input_handler_manager_->PostHandwritingRadiusToInputThread(
-        screen_info.handwriting_radius);
-  }
-
   // Web tests can override the device scale factor in the renderer.
   if (auto scale_factor = client_->GetTestingDeviceScaleFactorOverride()) {
     screen_info.device_scale_factor = scale_factor;
@@ -646,10 +637,6 @@ void WidgetBase::OnCommitRequested() {
   client_->OnCommitRequested();
 }
 
-void WidgetBase::WillBeginImplCommit() {
-  client_->WillBeginImplCommit();
-}
-
 void WidgetBase::DidBeginMainFrame() {
   UpdateTextInputState();
   client_->DidBeginMainFrame();
@@ -667,15 +654,6 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
           client_->AllocateNewLayerTreeFrameSink()) {
     std::move(callback).Run(std::move(sink), nullptr);
     return;
-  }
-
-  const bool for_web_tests = WebTestMode();
-  // Misconfigured bots (eg. crbug.com/780757) could run web tests on a
-  // machine where gpu compositing doesn't work. LOG(FATAL) in that case.
-  if (for_web_tests && Platform::Current()->IsGpuCompositingDisabled() &&
-      !Platform::Current()->CompositorThreadTaskRunner()) {
-    LOG(FATAL) << "Web tests require gpu compositing in single thread mode, "
-                  "but it is disabled.";
   }
 
   NewLayerTreeFrameSinkParams params{
@@ -704,16 +682,9 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
 
   params.embedder_params->compositor_task_runner =
       Platform::Current()->CompositorThreadTaskRunner();
-  if (for_web_tests && !params.embedder_params->compositor_task_runner) {
-    // The frame sink provider expects a compositor task runner, but we might
-    // not have that if we're running web tests in single threaded mode.
-    // Set it to be our thread's task runner instead.
-    params.embedder_params->compositor_task_runner =
-        main_thread_compositor_task_runner_;
-  }
 
   if (base::FeatureList::IsEnabled(features::kDirectCompositorThreadIpc) &&
-      !for_web_tests && params.embedder_params->compositor_task_runner) {
+      params.embedder_params->compositor_task_runner) {
     params.embedder_params->use_direct_client_receiver = true;
   }
 

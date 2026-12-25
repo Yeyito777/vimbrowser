@@ -105,7 +105,6 @@
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/text/text_direction.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
 #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
 #include "third_party/blink/renderer/platform/widget/frame_widget.h"
@@ -182,13 +181,6 @@ gfx::Rect AdjustWindowRectForMinimum(const gfx::Rect& pending_rect,
 
 }  // namespace
 
-static bool g_can_browser_handle_focus = false;
-
-// Function defined in third_party/blink/public/web/blink.h.
-void SetBrowserCanHandleFocusForWebTest(bool value) {
-  g_can_browser_handle_focus = value;
-}
-
 ChromeClientImpl::ChromeClientImpl(WebViewImpl* web_view)
     : web_view_(web_view),
       cursor_overridden_(false),
@@ -264,11 +256,7 @@ void ChromeClientImpl::DidFocusPage() {
 }
 
 bool ChromeClientImpl::CanTakeFocus(mojom::blink::FocusType) {
-  // For now the browser can always take focus if we're not running layout
-  // tests.
-  if (!WebTestSupport::IsRunningWebTest())
-    return true;
-  return g_can_browser_handle_focus;
+  return true;
 }
 
 void ChromeClientImpl::TakeFocus(mojom::blink::FocusType type) {
@@ -1124,17 +1112,6 @@ void ChromeClientImpl::SetTouchAction(LocalFrame* frame,
     return;
 
   widget->ProcessTouchAction(touch_action);
-}
-
-void ChromeClientImpl::SetPanAction(LocalFrame* frame,
-                                    mojom::blink::PanAction pan_action) {
-  DCHECK(frame);
-  WebLocalFrameImpl* web_frame = WebLocalFrameImpl::FromFrame(frame);
-  WebFrameWidgetImpl* widget = web_frame->LocalRootFrameWidget();
-  if (!widget)
-    return;
-
-  widget->SetPanAction(pan_action);
 }
 
 void ChromeClientImpl::ShowVirtualKeyboardOnElementFocus(LocalFrame& frame) {

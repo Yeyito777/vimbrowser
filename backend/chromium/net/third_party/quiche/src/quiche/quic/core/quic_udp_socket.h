@@ -239,8 +239,6 @@ class QUICHE_EXPORT QuicUdpSocketApi {
   // corresponding information can be received on read.
   bool EnableDroppedPacketCount(QuicUdpSocketFd fd);
   bool EnableReceiveTimestamp(QuicUdpSocketFd fd);
-  bool EnableReceiveTtlForV4(QuicUdpSocketFd fd);
-  bool EnableReceiveTtlForV6(QuicUdpSocketFd fd);
 
   // Wait for |fd| to become readable, up to |timeout|.
   // Return true if |fd| is readable upon return.

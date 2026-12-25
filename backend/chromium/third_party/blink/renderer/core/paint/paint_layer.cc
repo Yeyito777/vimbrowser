@@ -112,7 +112,6 @@
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/instrumentation/histogram.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/partitions.h"
 #include "third_party/blink/renderer/platform/wtf/size_assertions.h"
 #include "third_party/blink/renderer/platform/wtf/std_lib_extras.h"
@@ -872,8 +871,7 @@ bool PaintLayer::RequiresScrollableArea() const {
   if (!box) {
     return false;
   }
-  if (box->Style()->IsInternalOverscrollAreaAuto() ||
-      box->IsScrollContainer()) {
+  if (box->IsScrollContainer()) {
     return true;
   }
   // Iframes with the resize property can be resized. This requires
@@ -1628,15 +1626,6 @@ bool PaintLayer::HitTestFragmentsWithPhase(
     if (!bounds.Intersects(hit_test_location))
       continue;
 
-    // Check if inside the border-radius clipping area
-    if (RuntimeEnabledFeatures::
-            HitTestBorderRadiusForStackingContextEnabled() &&
-        bounds.HasRadius() &&
-        HitTestClippedOutByBorderRadius(transform_container, container_fragment,
-                                        hit_test_location, bounds)) {
-      continue;
-    }
-
     inside_clip_rect = true;
 
     if (GetLayoutObject().IsLayoutInline() &&
@@ -1685,16 +1674,6 @@ PaintLayer* PaintLayer::HitTestTransformedLayerInFragments(
     // Apply any clips established by layers in between us and the root layer.
     if (!fragment.background_rect.Intersects(recursion_data.location))
       continue;
-
-    // `recursion_data.location` is relative to `transform_container`.
-    if (RuntimeEnabledFeatures::
-            HitTestBorderRadiusForStackingContextEnabled() &&
-        fragment.background_rect.HasRadius() &&
-        HitTestClippedOutByBorderRadius(transform_container, container_fragment,
-                                        recursion_data.location,
-                                        fragment.background_rect)) {
-      continue;
-    }
 
     PaintLayer* hit_layer = HitTestLayerByApplyingTransform(
         transform_container, container_fragment, fragment, result,
@@ -1830,12 +1809,7 @@ PaintLayer* PaintLayer::HitTestChildren(
   }
 
   if (GetLayoutObject().IsCanvas()) {
-    if (!RuntimeEnabledFeatures::CanvasDrawElementEnabled()) {
-      return nullptr;
-    }
-    if (!To<HTMLCanvasElement>(GetLayoutObject().GetNode())->layoutSubtree()) {
-      return nullptr;
-    }
+    return nullptr;
   }
 
   const LayoutObject* stop_node = result.GetHitTestRequest().GetStopNode();
@@ -2032,49 +2006,9 @@ bool PaintLayer::HitTestClippedOutByBorderShape(
   return !location_in_layer.Intersects(outer_path);
 }
 
-// Checks if `hit_test_location` is clipped out by any ancestor `border-radius`
-// up to `transform_container`.
-bool PaintLayer::HitTestClippedOutByBorderRadius(
-    const PaintLayer& transform_container,
-    const PaintLayerFragment* container_fragment,
-    const HitTestLocation& hit_test_location,
-    const ClipRect& clip_rect) const {
-  DCHECK(clip_rect.HasRadius());
-  const FragmentData& container_fragment_data =
-      container_fragment
-          ? *container_fragment->GetFragmentData()
-          : transform_container.GetLayoutObject().FirstFragment();
-  // `hit_test_location` is relative to `transform_container`.
-  const auto& current_transform =
-      container_fragment_data.LocalBorderBoxProperties().Transform();
-
-  for (const LayoutObject* current = GetLayoutObject().Container();
-       current &&
-       current->IsDescendantOf(&transform_container.GetLayoutObject());
-       current = current->Container()) {
-    const auto* properties = current->FirstFragment().PaintProperties();
-    if (!properties) {
-      continue;
-    }
-
-    const auto* clip = properties->InnerBorderRadiusClip();
-    if (!clip) {
-      continue;
-    }
-
-    gfx::RectF mapped_location(hit_test_location.BoundingBox());
-    GeometryMapper::SourceToDestinationRect(
-        current_transform, clip->LocalTransformSpace(), mapped_location);
-    if (!clip->PaintClipRect().IntersectsQuad(gfx::QuadF(mapped_location))) {
-      return true;
-    }
-  }
-  return false;
-}
-
 PhysicalRect PaintLayer::LocalBoundingBox() const {
   PhysicalRect rect = GetLayoutObject().VisualOverflowRect();
-  if (GetLayoutObject().IsEffectiveRootScroller() || IsRootLayer()) {
+  if (IsRootLayer()) {
     rect.Unite(
         PhysicalRect(rect.offset, GetLayoutObject().View()->ViewRect().size));
   }

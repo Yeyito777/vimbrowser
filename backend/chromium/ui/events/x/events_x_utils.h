@@ -111,8 +111,6 @@ EVENTS_X_EXPORT bool IsAltPressed();
 // modifier keys.
 EVENTS_X_EXPORT int GetModifierKeyState();
 
-EVENTS_X_EXPORT void ResetTimestampRolloverCountersForTesting();
-
 // This function is a shim for approximately emulating the state field of
 // legacy XKB key events, using information from XI2 key events, for
 // consumption by GTK.

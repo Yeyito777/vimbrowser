@@ -566,12 +566,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // Requests the allocation of a new LocalSurfaceId on the compositor thread.
   void RequestNewLocalSurfaceId();
 
-  // Request to screenshot the current viewport. The screenshot will be tagged
-  // with `destination_token`. The screenshot is tagged with `token`. The caller
-  // must have requested a new `viz::LocalSurfaceID` before making this request.
-  void RequestViewportScreenshot(
-      const base::UnguessableToken& destination_token);
-
   // Request to set `primary_main_frame_item_sequence_number` on the next
   // frame's metadata.
   void SetPrimaryMainFrameItemSequenceNumber(
@@ -690,7 +684,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
 
   // LayerTreeHost interface to Proxy.
   void WillBeginMainFrame();
-  void WillBeginImplCommit();
   void DidBeginMainFrame();
   void BeginMainFrame(const viz::BeginFrameArgs& args);
   void BeginMainFrameNotExpectedSoon();
@@ -963,10 +956,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // Track when we're inside a main frame to see if compositor is being
   // destroyed midway which causes a crash. crbug.com/654672
   bool inside_main_frame_ = false;
-
-  // Track when we're inside `WillBeginImplCommit` to ensure commit state is
-  // not modified.
-  bool inside_will_begin_impl_commit_ = false;
 
   // Set to force a commit during BeginMainFrame even if there are no actual
   // rendering changes, to ensure the bits in CommitState are propagated.

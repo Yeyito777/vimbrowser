@@ -2442,7 +2442,6 @@ Display DisplayManager::CreateDisplayFromDisplayInfoById(int64_t id) {
   new_display.set_rotation(display_info.GetActiveRotation());
   new_display.set_panel_rotation(display_info.GetLogicalActiveRotation());
   new_display.set_touch_support(display_info.touch_support());
-  new_display.set_maximum_cursor_size(display_info.maximum_cursor_size());
   new_display.SetColorSpaces(display_info.display_color_spaces());
   new_display.set_display_frequency(display_info.refresh_rate());
   new_display.set_label(display_info.name());
@@ -2477,7 +2476,6 @@ Display DisplayManager::CreateMirroringDisplayFromDisplayInfoById(
       1.0f, gfx::Rect(origin, gfx::ScaleToFlooredSize(
                                   display_info.size_in_pixel(), scale)));
   new_display.set_touch_support(display_info.touch_support());
-  new_display.set_maximum_cursor_size(display_info.maximum_cursor_size());
   new_display.set_rotation(display_info.GetActiveRotation());
   new_display.set_panel_rotation(display_info.GetLogicalActiveRotation());
   new_display.set_label(display_info.name());

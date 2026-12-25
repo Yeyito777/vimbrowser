@@ -6,7 +6,6 @@
 
 #include <utility>
 
-#include "base/containers/circular_deque.h"
 #include "base/memory/ptr_util.h"
 #include "base/time/time.h"
 #include "ui/gl/gl_bindings.h"
@@ -14,9 +13,6 @@
 #include "ui/gl/gl_version_info.h"
 
 namespace gl {
-
-class TimeElapsedTimerQuery;
-class TimerQuery;
 
 int64_t NanoToMicro(uint64_t nano_seconds) {
   const uint64_t up = nano_seconds + base::Time::kNanosecondsPerMicrosecond / 2;
@@ -28,77 +24,6 @@ int32_t QueryTimestampBits() {
   glGetQueryiv(GL_TIMESTAMP_EXT, GL_QUERY_COUNTER_BITS_EXT, &timestamp_bits);
   return static_cast<int32_t>(timestamp_bits);
 }
-
-class GPUTimingImpl : public GPUTiming {
- public:
-  explicit GPUTimingImpl(GLContextReal* context);
-
-  GPUTimingImpl(const GPUTimingImpl&) = delete;
-  GPUTimingImpl& operator=(const GPUTimingImpl&) = delete;
-
-  ~GPUTimingImpl() override;
-
-  void ForceTimeElapsedQuery() { force_time_elapsed_query_ = true; }
-  bool IsForceTimeElapsedQuery() { return force_time_elapsed_query_; }
-
-  GPUTiming::TimerType GetTimerType() const { return timer_type_; }
-
-  uint32_t GetDisjointCount();
-  int64_t CalculateTimerOffset();
-
-  scoped_refptr<QueryResult> BeginElapsedTimeQuery();
-  void EndElapsedTimeQuery(scoped_refptr<QueryResult> result);
-
-  scoped_refptr<QueryResult> DoTimeStampQuery();
-
-  int64_t GetCurrentCPUTime() {
-    return cpu_time_for_testing_.is_null()
-           ? (base::TimeTicks::Now() - base::TimeTicks()).InMicroseconds()
-           : cpu_time_for_testing_.Run();
-  }
-  void SetCpuTimeForTesting(base::RepeatingCallback<int64_t(void)> cpu_time) {
-    cpu_time_for_testing_ = std::move(cpu_time);
-  }
-
-  void UpdateQueryResults();
-
-  int64_t GetMaxTimeStamp() { return max_time_stamp_; }
-  void UpdateMaxTimeStamp(int64_t value) {
-    max_time_stamp_ = std::max(max_time_stamp_, value);
-  }
-
-  uint32_t GetElapsedQueryCount() { return elapsed_query_count_; }
-  void IncElapsedQueryCount() { elapsed_query_count_++; }
-  void DecElapsedQueryCount() { elapsed_query_count_--; }
-
-  void SetLastElapsedQuery(scoped_refptr<TimeElapsedTimerQuery> query);
-  scoped_refptr<TimeElapsedTimerQuery> GetLastElapsedQuery();
-
-  void HandleBadQuery();
-  bool IsGoodQueryID(uint32_t query_id);
-
- private:
-  scoped_refptr<GPUTimingClient> CreateGPUTimingClient() override;
-
-  base::RepeatingCallback<int64_t(void)> cpu_time_for_testing_;
-  GPUTiming::TimerType timer_type_ = GPUTiming::kTimerTypeInvalid;
-  uint32_t disjoint_counter_ = 0;
-  int64_t offset_ = 0;  // offset cache when timer_type_ == kTimerTypeARB
-  bool offset_valid_ = false;
-  bool force_time_elapsed_query_ = false;
-  int32_t timestamp_bit_count_gl_ = -1;  // gl implementation timestamp bits
-
-  uint32_t next_timer_query_id_ = 0;
-  uint32_t next_good_timer_query_id_ = 0;  // identify bad ids for disjoints.
-  uint32_t query_disjoint_count_ = 0;
-
-  // Extra state tracking data for elapsed timer queries.
-  int64_t max_time_stamp_ = 0;
-  uint32_t elapsed_query_count_ = 0;
-  scoped_refptr<TimeElapsedTimerQuery> last_elapsed_query_;
-
-  base::circular_deque<scoped_refptr<TimerQuery>> queries_;
-};
 
 class QueryResult : public base::RefCounted<QueryResult> {
  public:
@@ -134,10 +59,10 @@ class TimerQuery : public base::RefCounted<TimerQuery> {
   virtual void Destroy() = 0;
 
   // Returns true when UpdateQueryResults() is ready to be called.
-  virtual bool IsAvailable(GPUTimingImpl* gpu_timing) = 0;
+  virtual bool IsAvailable(GPUTiming* gpu_timing) = 0;
 
   // Fills out query result start and end, called after IsAvailable() is true.
-  virtual void UpdateQueryResults(GPUTimingImpl* gpu_timing) = 0;
+  virtual void UpdateQueryResults(GPUTiming* gpu_timing) = 0;
 
   // Called when Query is next in line, used to transition states.
   virtual void PrepareNextUpdate(scoped_refptr<TimerQuery> prev) {}
@@ -159,7 +84,7 @@ TimerQuery::~TimerQuery() {
 
 class TimeElapsedTimerQuery : public TimerQuery {
  public:
-  TimeElapsedTimerQuery(GPUTimingImpl* gpu_timing, uint32_t next_id)
+  TimeElapsedTimerQuery(GPUTiming* gpu_timing, uint32_t next_id)
       : TimerQuery(next_id) {
     glGenQueries(1, &gl_query_id_);
   }
@@ -168,7 +93,7 @@ class TimeElapsedTimerQuery : public TimerQuery {
     glDeleteQueries(1, &gl_query_id_);
   }
 
-  scoped_refptr<QueryResult> StartQuery(GPUTimingImpl* gpu_timing) {
+  scoped_refptr<QueryResult> StartQuery(GPUTiming* gpu_timing) {
     DCHECK(query_result_start_.get() == nullptr);
     query_begin_cpu_time_ = gpu_timing->GetCurrentCPUTime();
     if (gpu_timing->GetElapsedQueryCount() == 0) {
@@ -189,8 +114,7 @@ class TimeElapsedTimerQuery : public TimerQuery {
     return query_result_start_;
   }
 
-  void EndQuery(GPUTimingImpl* gpu_timing,
-                scoped_refptr<QueryResult> result) {
+  void EndQuery(GPUTiming* gpu_timing, scoped_refptr<QueryResult> result) {
     DCHECK(gpu_timing->GetElapsedQueryCount() != 0);
 
     scoped_refptr<TimeElapsedTimerQuery> last_query =
@@ -214,7 +138,7 @@ class TimeElapsedTimerQuery : public TimerQuery {
   }
 
   // Returns true when UpdateQueryResults() is ready to be called.
-  bool IsAvailable(GPUTimingImpl* gpu_timing) override {
+  bool IsAvailable(GPUTiming* gpu_timing) override {
     if (gpu_timing->GetElapsedQueryCount() != 0 &&
         gpu_timing->GetLastElapsedQuery() == this) {
       // Cannot query if result is available if EndQuery has not been called.
@@ -229,7 +153,7 @@ class TimeElapsedTimerQuery : public TimerQuery {
   }
 
   // Fills out query result start and end, called after IsAvailable() is true.
-  void UpdateQueryResults(GPUTimingImpl* gpu_timing) override {
+  void UpdateQueryResults(GPUTiming* gpu_timing) override {
     GLuint64 result_value = 0;
     glGetQueryObjectui64v(gl_query_id_, GL_QUERY_RESULT, &result_value);
     const int64_t micro_results = NanoToMicro(result_value);
@@ -293,14 +217,14 @@ class TimeStampTimerQuery : public TimerQuery {
   }
 
   // Returns true when UpdateQueryResults() is ready to be called.
-  bool IsAvailable(GPUTimingImpl* gpu_timing) override {
+  bool IsAvailable(GPUTiming* gpu_timing) override {
     GLuint done = 0;
     glGetQueryObjectuiv(gl_query_id_, GL_QUERY_RESULT_AVAILABLE, &done);
     return !!done;
   }
 
   // Fills out query result start and end, called after IsAvailable() is true.
-  void UpdateQueryResults(GPUTimingImpl* gpu_timing) override {
+  void UpdateQueryResults(GPUTiming* gpu_timing) override {
     DCHECK(IsAvailable(gpu_timing));
 
     GLuint64 result_value = 0;
@@ -321,7 +245,7 @@ class TimeStampTimerQuery : public TimerQuery {
   scoped_refptr<QueryResult> query_result_;
 };
 
-GPUTimingImpl::GPUTimingImpl(GLContextReal* context) {
+GPUTiming::GPUTiming(GLContext* context) {
   DCHECK(context);
   const GLVersionInfo* version_info = context->GetVersionInfo();
   DCHECK(version_info);
@@ -337,10 +261,13 @@ GPUTimingImpl::GPUTimingImpl(GLContextReal* context) {
   }
 }
 
-GPUTimingImpl::~GPUTimingImpl() {
+GPUTiming::~GPUTiming() {}
+
+int64_t GPUTiming::GetCurrentCPUTime() {
+  return (base::TimeTicks::Now() - base::TimeTicks()).InMicroseconds();
 }
 
-uint32_t GPUTimingImpl::GetDisjointCount() {
+uint32_t GPUTiming::GetDisjointCount() {
   if (timer_type_ == GPUTiming::kTimerTypeDisjoint) {
     GLint disjoint_value = 0;
     glGetIntegerv(GL_GPU_DISJOINT_EXT, &disjoint_value);
@@ -352,7 +279,7 @@ uint32_t GPUTimingImpl::GetDisjointCount() {
   return disjoint_counter_;
 }
 
-int64_t GPUTimingImpl::CalculateTimerOffset() {
+int64_t GPUTiming::CalculateTimerOffset() {
   if (!offset_valid_) {
     if (timer_type_ == GPUTiming::kTimerTypeDisjoint) {
       GLint64 gl_now = 0;
@@ -377,7 +304,7 @@ int64_t GPUTimingImpl::CalculateTimerOffset() {
   return offset_;
 }
 
-scoped_refptr<QueryResult> GPUTimingImpl::BeginElapsedTimeQuery() {
+scoped_refptr<QueryResult> GPUTiming::BeginElapsedTimeQuery() {
   DCHECK(timer_type_ != GPUTiming::kTimerTypeInvalid);
 
   queries_.push_back(new TimeElapsedTimerQuery(this, next_timer_query_id_++));
@@ -385,7 +312,7 @@ scoped_refptr<QueryResult> GPUTimingImpl::BeginElapsedTimeQuery() {
       queries_.back().get())->StartQuery(this);
 }
 
-void GPUTimingImpl::EndElapsedTimeQuery(scoped_refptr<QueryResult> result) {
+void GPUTiming::EndElapsedTimeQuery(scoped_refptr<QueryResult> result) {
   DCHECK(timer_type_ != GPUTiming::kTimerTypeInvalid);
   DCHECK(result.get());
 
@@ -403,7 +330,7 @@ void GPUTimingImpl::EndElapsedTimeQuery(scoped_refptr<QueryResult> result) {
   }
 }
 
-scoped_refptr<QueryResult> GPUTimingImpl::DoTimeStampQuery() {
+scoped_refptr<QueryResult> GPUTiming::DoTimeStampQuery() {
   DCHECK(timer_type_ != GPUTiming::kTimerTypeInvalid);
 
   // Certain GL drivers have timestamp bit count set to 0 which means timestamps
@@ -425,7 +352,7 @@ scoped_refptr<QueryResult> GPUTimingImpl::DoTimeStampQuery() {
   return static_cast<TimeStampTimerQuery*>(queries_.back().get())->DoQuery();
 }
 
-void GPUTimingImpl::UpdateQueryResults() {
+void GPUTiming::UpdateQueryResults() {
   // Query availability of and count the queries that are available.
   int available_queries = 0;
   for (const scoped_refptr<TimerQuery>& query : queries_) {
@@ -464,38 +391,28 @@ void GPUTimingImpl::UpdateQueryResults() {
   }
 }
 
-void GPUTimingImpl::SetLastElapsedQuery(
+void GPUTiming::SetLastElapsedQuery(
     scoped_refptr<TimeElapsedTimerQuery> query) {
   last_elapsed_query_ = query;
 }
 
-scoped_refptr<TimeElapsedTimerQuery> GPUTimingImpl::GetLastElapsedQuery() {
+scoped_refptr<TimeElapsedTimerQuery> GPUTiming::GetLastElapsedQuery() {
   return last_elapsed_query_;
 }
 
-void GPUTimingImpl::HandleBadQuery() {
+void GPUTiming::HandleBadQuery() {
   // Mark all queries as bad and signal an artificial disjoint value.
   next_good_timer_query_id_ = next_timer_query_id_;
   offset_valid_ = false;
   query_disjoint_count_ = ++disjoint_counter_;
 }
 
-bool GPUTimingImpl::IsGoodQueryID(uint32_t query_id) {
+bool GPUTiming::IsGoodQueryID(uint32_t query_id) {
   return query_id >= next_good_timer_query_id_;
 }
 
-scoped_refptr<GPUTimingClient> GPUTimingImpl::CreateGPUTimingClient() {
+scoped_refptr<GPUTimingClient> GPUTiming::CreateGPUTimingClient() {
   return new GPUTimingClient(this);
-}
-
-GPUTiming* GPUTiming::CreateGPUTiming(GLContextReal* context) {
-  return new GPUTimingImpl(context);
-}
-
-GPUTiming::GPUTiming() {
-}
-
-GPUTiming::~GPUTiming() {
 }
 
 GPUTimer::~GPUTimer() {
@@ -588,7 +505,7 @@ GPUTimer::GPUTimer(scoped_refptr<GPUTimingClient> gpu_timing_client,
       gpu_timing_client_(gpu_timing_client) {
 }
 
-GPUTimingClient::GPUTimingClient(GPUTimingImpl* gpu_timing)
+GPUTimingClient::GPUTimingClient(GPUTiming* gpu_timing)
     : gpu_timing_(gpu_timing) {
   if (gpu_timing) {
     timer_type_ = gpu_timing->GetTimerType();
@@ -622,22 +539,6 @@ bool GPUTimingClient::CheckAndResetTimerErrors() {
 int64_t GPUTimingClient::GetCurrentCPUTime() {
   DCHECK(gpu_timing_);
   return gpu_timing_->GetCurrentCPUTime();
-}
-
-void GPUTimingClient::SetCpuTimeForTesting(
-    base::RepeatingCallback<int64_t(void)> cpu_time) {
-  DCHECK(gpu_timing_);
-  gpu_timing_->SetCpuTimeForTesting(std::move(cpu_time));
-}
-
-bool GPUTimingClient::IsForceTimeElapsedQuery() {
-  DCHECK(gpu_timing_);
-  return gpu_timing_->IsForceTimeElapsedQuery();
-}
-
-void GPUTimingClient::ForceTimeElapsedQuery() {
-  DCHECK(gpu_timing_);
-  gpu_timing_->ForceTimeElapsedQuery();
 }
 
 GPUTimingClient::~GPUTimingClient() {

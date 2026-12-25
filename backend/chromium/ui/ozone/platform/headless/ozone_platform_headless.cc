@@ -18,7 +18,6 @@
 #include "ui/events/ozone/layout/stub/stub_keyboard_layout_engine.h"
 #include "ui/events/platform/platform_event_source.h"
 #include "ui/ozone/common/bitmap_cursor_factory.h"
-#include "ui/ozone/common/stub_overlay_manager.h"
 #include "ui/ozone/platform/headless/headless_screen.h"
 #include "ui/ozone/platform/headless/headless_surface_factory.h"
 #include "ui/ozone/platform/headless/headless_window.h"
@@ -70,13 +69,6 @@ class OzonePlatformHeadlessImpl : public OzonePlatformHeadless {
   ui::SurfaceFactoryOzone* GetSurfaceFactoryOzone() override {
     return surface_factory_.get();
   }
-  OverlayManagerOzone* GetOverlayManager() override {
-    return overlay_manager_.get();
-  }
-  CursorFactory* GetCursorFactory() override { return cursor_factory_.get(); }
-  InputController* GetInputController() override {
-    return input_controller_.get();
-  }
   GpuPlatformSupportHost* GetGpuPlatformSupportHost() override {
     return gpu_platform_support_host_.get();
   }
@@ -126,7 +118,6 @@ class OzonePlatformHeadlessImpl : public OzonePlatformHeadless {
     KeyboardLayoutEngineManager::SetKeyboardLayoutEngine(
         keyboard_layout_engine_.get());
 
-    overlay_manager_ = std::make_unique<StubOverlayManager>();
     input_controller_ = std::make_unique<StubInputController>();
     cursor_factory_ = std::make_unique<BitmapCursorFactory>();
     gpu_platform_support_host_.reset(CreateStubGpuPlatformSupportHost());
@@ -147,7 +138,6 @@ class OzonePlatformHeadlessImpl : public OzonePlatformHeadless {
   std::unique_ptr<CursorFactory> cursor_factory_;
   std::unique_ptr<InputController> input_controller_;
   std::unique_ptr<GpuPlatformSupportHost> gpu_platform_support_host_;
-  std::unique_ptr<OverlayManagerOzone> overlay_manager_;
   base::FilePath file_path_;
 };
 

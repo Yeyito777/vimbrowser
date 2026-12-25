@@ -34,19 +34,8 @@ class BASE_EXPORT WorkIdProvider {
   // WorkIdProvider in TLS if not already present.
   static WorkIdProvider* GetForCurrentThread();
 
-  // Returns the work id for the thread to which this WorkIdProvider
-  // belongs. The work id is 0 before calls to IncrementWorkId() and always
-  // non-zero after that point. The implementation supports being invoked while
-  // other threads are suspended, and thus is guaranteed to take no locks,
-  // directly or indirectly. May be called from any thread, as long as the
-  // owning thread hasn't been destroyed.
-  unsigned int GetWorkId();
-
   // Public to support unique_ptr<WorkIdProvider>.
   ~WorkIdProvider();
-
-  void SetCurrentWorkIdForTesting(unsigned int id);
-  void IncrementWorkIdForTesting();
 
   WorkIdProvider(const WorkIdProvider&) = delete;
   WorkIdProvider& operator=(const WorkIdProvider&) = delete;

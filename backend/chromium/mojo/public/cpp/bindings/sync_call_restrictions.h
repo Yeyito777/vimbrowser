@@ -93,9 +93,6 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) SyncCallRestrictions {
   // and no incoming sync calls can dispatch on the blocking thread in interim.
   static void DisableSyncCallInterrupts();
 
-  // Used only in tests to re-enable sync call interrupts after disabling them.
-  static void EnableSyncCallInterruptsForTesting();
-
   // Indicates whether sync call interrupts are enabled in the calling process.
   // They're enabled by default, so any sync message that isn't marked [Sync]
   // may have its blocking call interrupted to dispatch other incoming sync

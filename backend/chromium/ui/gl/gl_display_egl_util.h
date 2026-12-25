@@ -5,13 +5,10 @@
 #ifndef UI_GL_GL_DISPLAY_EGL_UTIL_H_
 #define UI_GL_GL_DISPLAY_EGL_UTIL_H_
 
-#include <optional>
 #include <vector>
 
-#include "base/scoped_environment_variable_override.h"
 #include "third_party/khronos/EGL/egl.h"
 #include "ui/gl/gl_export.h"
-#include "ui/gl/gl_surface_egl.h"
 
 namespace gl {
 
@@ -24,7 +21,7 @@ namespace gl {
 // implementation for this utility class upon initialization of gl.
 class GL_EXPORT GLDisplayEglUtil {
  public:
-  // Returns either set instance or stub instance.
+  // Returns null on platforms that have nothing to add.
   static GLDisplayEglUtil* GetInstance();
 
   static void SetInstance(GLDisplayEglUtil* gl_display_util);
@@ -35,15 +32,9 @@ class GL_EXPORT GLDisplayEglUtil {
       EGLenum platform_type,
       std::vector<EGLAttrib>* attributes) = 0;
 
-  // Sets custom alpha and buffer size for a given platform. By default, the
-  // values are not modified.
+  // Sets custom alpha and buffer size for a given platform.
   virtual void ChoosePlatformCustomAlphaAndBufferSize(EGLint* alpha_size,
                                                       EGLint* buffer_size) = 0;
-
-  // X11 specific; returns scoped unset display env variable if vulkan surface
-  // is not supported.
-  virtual std::optional<base::ScopedEnvironmentVariableOverride>
-  MaybeGetScopedDisplayUnsetForVulkan() = 0;
 
  protected:
   virtual ~GLDisplayEglUtil() = default;

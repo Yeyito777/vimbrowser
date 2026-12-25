@@ -184,10 +184,6 @@ class VIEWS_EXPORT ScrollBar : public View,
   // Gets or creates ScrollAnimator if it does not exist.
   ScrollAnimator* GetOrCreateScrollAnimator();
 
-  // Sets `fling_multiplier_` which is used to modify animation velocities
-  // in `scroll_animator_`.
-  void SetFlingMultiplier(float fling_multiplier);
-
   bool is_scrolling() const {
     return scroll_status_ == ScrollStatus::kScrollInProgress;
   }
@@ -219,10 +215,6 @@ class VIEWS_EXPORT ScrollBar : public View,
                            DragThumbScrollsContentWhenSnapBackDisabled);
   FRIEND_TEST_ALL_PREFIXES(ScrollBarViewsTest, RightClickOpensMenu);
   FRIEND_TEST_ALL_PREFIXES(ScrollBarViewsTest, TestPageScrollingByPress);
-
-  static base::RetainingOneShotTimer* GetHideTimerForTesting(
-      ScrollBar* scroll_bar);
-  int GetThumbLengthForTesting();
 
   // Changes to 'pushed' state and starts a timer to scroll repeatedly.
   void ProcessPressEvent(const ui::LocatedEvent& event);

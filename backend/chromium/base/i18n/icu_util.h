@@ -33,14 +33,7 @@ BASE_I18N_EXPORT bool InitializeICUWithFileDescriptor(
     PlatformFile data_fd,
     const MemoryMappedFile::Region& data_region);
 
-// Calls `u_cleanup()` to reset the ICU library, and clears global state,
-// notably releasing the mapped ICU data file, and handle.
-BASE_I18N_EXPORT void ResetGlobalsForTesting();
-
 #endif  // ICU_UTIL_DATA_IMPL == ICU_UTIL_DATA_FILE
-
-// In a test binary, initialize functions might be called twice.
-BASE_I18N_EXPORT void AllowMultipleInitializeCallsForTesting();
 
 }  // namespace base::i18n
 

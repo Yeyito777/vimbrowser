@@ -34,23 +34,6 @@ class COMPONENT_EXPORT(OZONE) SystemInputInjector {
   // MouseDragged event.  |location| is in physical screen coordinates,
   // independent of the scale factor and the display rotation settings.
   virtual void MoveCursorTo(const gfx::PointF& location) = 0;
-
-  // Simulates a mouse button click.  |button| must be one of
-  // EF_LEFT_MOUSE_BUTTON, EF_RIGHT_MOUSE_BUTTON or EF_MIDDLE_MOUSE_BUTTON.
-  // SystemInputInjector will apply the correct modifiers (shift, ctrl, etc).
-  virtual void InjectMouseButton(EventFlags button, bool down) = 0;
-
-  // |delta_x| and |delta_y| are in physical pixels independent of the scale
-  // factor.
-  virtual void InjectMouseWheel(int delta_x, int delta_y) = 0;
-
-  // Simulates a key event.  SystemInputInjector maps |physical_key| to the
-  // correct logical key based on the current keyboard layout. |down| is true
-  // for presses. If |suppress_auto_repeat| is set, the platform must not
-  // auto-repeat the event.
-  virtual void InjectKeyEvent(DomCode physical_key,
-                              bool down,
-                              bool suppress_auto_repeat) = 0;
 };
 
 }  // namespace ui

@@ -51,7 +51,6 @@ class BASE_EXPORT MemoryDumpManager {
   static const uint64_t kInvalidTracingProcessId;
 
   static MemoryDumpManager* GetInstance();
-  static std::unique_ptr<MemoryDumpManager> CreateInstanceForTesting();
 
   // Resets the initialization. When destroying and recreating the manager in
   // multi threaded environment is hard, this method can be used to reset the
@@ -130,9 +129,6 @@ class BASE_EXPORT MemoryDumpManager {
   // used by the memory-infra service while creating a global memory dump.
   void CreateProcessDump(const MemoryDumpRequestArgs& args,
                          ProcessMemoryDumpCallback callback);
-
-  // Lets tests see if a dump provider is registered.
-  bool IsDumpProviderRegisteredForTesting(MemoryDumpProvider*);
 
   // Returns a unique id for identifying the processes. The id can be
   // retrieved by child processes only when tracing is enabled. This is

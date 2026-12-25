@@ -7,7 +7,6 @@
 #include <string_view>
 
 #include "build/build_config.h"
-#include "ui/gl/gpu_preference.h"
 
 
 #include <vulkan/vulkan.h>
@@ -23,8 +22,6 @@
 #include "base/command_line.h"
 #include "base/files/file_path.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/metrics/sparse_histogram.h"
 #include "base/notreached.h"
 #include "base/path_service.h"
 #include "base/strings/string_number_conversions.h"
@@ -218,60 +215,6 @@ GpuFeatureStatus GetSkiaGraphiteFeatureStatus(
   return kGpuFeatureStatusDisabled;
 }
 
-// Only record Nvidia and AMD GPUs.
-void RecordGpuHistogram(uint32_t vendor_id, uint32_t device_id) {
-  switch (vendor_id) {
-    case 0x10de:
-      base::SparseHistogram::FactoryGet(
-          "GPU.MultiGpu.Nvidia", base::HistogramBase::kUmaTargetedHistogramFlag)
-          ->Add(device_id);
-      break;
-    case 0x1002:
-      base::SparseHistogram::FactoryGet(
-          "GPU.MultiGpu.AMD", base::HistogramBase::kUmaTargetedHistogramFlag)
-          ->Add(device_id);
-      break;
-    default:
-      // Do nothing if it's not Nvidia/AMD.
-      break;
-  }
-}
-
-// Only record Intel NPU.
-void RecordNpuHistogram(uint32_t vendor_id, uint32_t device_id) {
-  switch (vendor_id) {
-    case 0x8086:
-      base::SparseHistogram::FactoryGet(
-          "NPU.Intel.DeviceId", base::HistogramBase::kUmaTargetedHistogramFlag)
-          ->Add(device_id);
-      break;
-    default:
-      // Do nothing if vendor is not recognized.
-      break;
-  }
-}
-
-
-
-void SetKeysForCrashLoggingForNpu(const GPUInfo& gpu_info) {
-  if (gpu_info.npus.empty()) {
-    return;
-  }
-
-  // For now, only log the first NPU device.
-  const GPUInfo::GPUDevice& npu = gpu_info.npus[0];
-  if (npu.vendor_id) {
-    crash_keys::npu_vendor_id.Set(base::StringPrintf("0x%04x", npu.vendor_id));
-  }
-  if (npu.device_id) {
-    crash_keys::npu_device_id.Set(base::StringPrintf("0x%04x", npu.device_id));
-  }
-
-  crash_keys::npu_count.Set(base::StringPrintf("%d", gpu_info.npus.size()));
-
-  crash_keys::npu_driver_version.Set(npu.driver_version);
-}
-
 }  // namespace
 
 GpuFeatureInfo ComputeGpuFeatureInfoWithNoGpu() {
@@ -354,7 +297,6 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
 
     use_software_gl = gl::IsSoftwareGLImplementation(*requested_impl);
     if (use_software_gl) {
-      std::string use_gl = command_line->GetSwitchValueASCII(switches::kUseGL);
       std::string use_angle =
           command_line->GetSwitchValueASCII(switches::kUseANGLE);
       if (use_angle == gl::kANGLEImplementationSwiftShaderForWebGLName) {
@@ -370,8 +312,7 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
 
   GpuFeatureInfo gpu_feature_info;
   std::set<int> blocklisted_features;
-  if (!gpu_preferences.ignore_gpu_blocklist &&
-      !command_line->HasSwitch(switches::kUseGpuInTests)) {
+  if (!gpu_preferences.ignore_gpu_blocklist) {
     std::unique_ptr<GpuBlocklist> list(GpuBlocklist::Create());
     if (gpu_preferences.log_gpu_control_list_decisions)
       list->EnableControlListLogging("gpu_blocklist");
@@ -462,7 +403,6 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
 }
 
 void SetKeysForCrashLogging(const GPUInfo& gpu_info) {
-  SetKeysForCrashLoggingForNpu(gpu_info);
 
   const GPUInfo::GPUDevice& active_gpu = gpu_info.active_gpu();
 
@@ -702,22 +642,6 @@ IntelGpuGeneration GetIntelGpuGeneration(const GPUInfo& gpu_info) {
     }
   }
   return latest;
-}
-
-void RecordDiscreteGpuHistograms(const GPUInfo& gpu_info) {
-  if (gpu_info.GpuCount() < 2)
-    return;
-  // To simplify logic, if there are multiple GPUs identified on a device,
-  // assume AMD or Nvidia is the discrete GPU.
-  RecordGpuHistogram(gpu_info.gpu.vendor_id, gpu_info.gpu.device_id);
-  for (const auto& gpu : gpu_info.secondary_gpus)
-    RecordGpuHistogram(gpu.vendor_id, gpu.device_id);
-}
-
-void RecordNpuHistograms(const GPUInfo& gpu_info) {
-  for (const auto& npu : gpu_info.npus) {
-    RecordNpuHistogram(npu.vendor_id, npu.device_id);
-  }
 }
 
 }  // namespace gpu

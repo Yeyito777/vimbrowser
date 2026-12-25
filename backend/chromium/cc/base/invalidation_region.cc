@@ -4,7 +4,6 @@
 
 #include "cc/base/invalidation_region.h"
 
-#include "base/metrics/histogram.h"
 
 namespace {
 

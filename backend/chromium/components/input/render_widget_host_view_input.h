@@ -48,8 +48,7 @@ class RenderWidgetHostViewInputObserver;
 // The lifetime of RenderWidgetHostViewInput is tied to the lifetime of the
 // renderer process. If the render process dies, the RenderWidgetHostViewInput
 // goes away and all references to it must become nullptr.
-class COMPONENT_EXPORT(INPUT) RenderWidgetHostViewInput
-    : public StylusInterface {
+class COMPONENT_EXPORT(INPUT) RenderWidgetHostViewInput {
  public:
   virtual base::WeakPtr<RenderWidgetHostViewInput> GetInputWeakPtr() = 0;
 
@@ -223,16 +222,6 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostViewInput
   // wheels can specify an arbitrary delta this returns 0.
   virtual int GetMouseWheelMinimumGranularity() const;
 
-  // Initiate stylus handwriting.
-  virtual void OnStartStylusWriting() {}
-
-  // This is called after the renderer attempts to focus content eligible for
-  // handwriting via mojom::blink::FrameWidget::OnStartStylusWriting. If content
-  // eligible for stylus handwriting has focus, then `focus_result` will be set,
-  // otherwise it will be nullptr.
-  virtual void OnEditElementFocusedForStylusWriting(
-      blink::mojom::StylusWritingFocusResultPtr focus_result) {}
-
   virtual void OnAutoscrollStart() = 0;
 
   // Add and remove observers for lifetime event notifications. The order in
@@ -251,7 +240,7 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostViewInput
 
  protected:
   RenderWidgetHostViewInput();
-  ~RenderWidgetHostViewInput() override;
+  virtual ~RenderWidgetHostViewInput();
 
   virtual void UpdateFrameSinkIdRegistration() = 0;
 

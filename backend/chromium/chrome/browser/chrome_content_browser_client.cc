@@ -1884,32 +1884,6 @@ GetPreferredColorScheme(const WebPreferences& web_prefs,
   return {preferred_color_scheme, preferred_root_scrollbar_color_scheme};
 }
 
-std::optional<SkColor> GetRootScrollbarThemeColor(WebContents* web_contents) {
-  bool root_scrollbar_follows_browser_theme = false;
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-  root_scrollbar_follows_browser_theme = base::FeatureList::IsEnabled(
-      blink::features::kRootScrollbarFollowsBrowserTheme);
-#endif
-  if (!root_scrollbar_follows_browser_theme) {
-    return std::nullopt;
-  }
-
-  if (ThemeService* theme_service = ThemeServiceFactory::GetForProfile(
-          Profile::FromBrowserContext(web_contents->GetBrowserContext()));
-      !theme_service || !theme_service->GetThemeSupplier()) {
-    return std::nullopt;
-  }
-
-  color_utils::HSL hsl;
-  color_utils::SkColorToHSL(
-      web_contents->GetColorProvider().GetColor(kColorToolbar), &hsl);
-  // Clamp the lightness of theme colors that are too light or dark and have no
-  // contrast against the background. We don't use color_utils contrast
-  // functions because they lose saturation.
-  hsl.l = std::clamp(hsl.l, 0.3, 0.8);
-  return color_utils::HSLToSkColor(hsl, SK_AlphaOPAQUE);
-}
-
 // Returns whether the user can be prompted to select a client certificate after
 // no certificate got auto-selected.
 bool CanPromptWithNonmatchingCertificates(const Profile* profile) {
@@ -2196,9 +2170,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
       GetPreferredColorScheme(*web_prefs, main_frame_site.GetSiteURL(),
                               web_contents);
 
-  web_prefs->root_scrollbar_theme_color =
-      GetRootScrollbarThemeColor(web_contents);
-
   std::optional<ui::CaptionStyle> style =
       captions::GetCaptionStyleFromUserSettings(prefs,
                                                 true /* record_metrics */);
@@ -2294,9 +2265,7 @@ bool ChromeContentBrowserClient::
          GetPreferredColorScheme(prefs, main_frame_site.GetSiteURL(),
                                  &web_contents) !=
              std::tie(prefs.preferred_color_scheme,
-                      prefs.preferred_root_scrollbar_color_scheme) ||
-         GetRootScrollbarThemeColor(&web_contents) !=
-             prefs.root_scrollbar_theme_color;
+                      prefs.preferred_root_scrollbar_color_scheme);
 }
 
 void ChromeContentBrowserClient::BrowserURLHandlerCreated(

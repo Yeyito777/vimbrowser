@@ -44,7 +44,6 @@ class VIEWS_EXPORT AtomicViewAXTreeManager : public ui::AXPlatformTreeManager {
   ui::AXPlatformNode* GetPlatformNodeFromTree(
       ui::AXNodeID node_id) const override;
   ui::AXPlatformNode* GetPlatformNodeFromTree(const ui::AXNode&) const override;
-  ui::AXPlatformNodeDelegate* RootDelegate() const override;
 
   void ClearComputedRootData();
 

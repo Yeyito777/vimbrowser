@@ -59,7 +59,7 @@ class WrappedSkImageBacking : public ClearTrackingSharedImageBacking {
 
   // SharedImageBacking implementation.
   SharedImageBackingType GetType() const override;
-  void Update(std::unique_ptr<gfx::GpuFence> in_fence) override;
+  void Update() override;
   bool UploadFromMemory(const std::vector<SkPixmap>& pixmaps) override;
 
  protected:

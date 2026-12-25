@@ -47,10 +47,7 @@ template <typename Visitor>
 inline void ClientRootVisitor<Visitor>::VisitRunningCode(
     FullObjectSlot code_slot, FullObjectSlot maybe_istream_slot) {
 #if DEBUG
-  DCHECK(!HeapLayout::InWritableSharedSpace(Cast<HeapObject>(*code_slot)));
   Tagged<Object> maybe_istream = *maybe_istream_slot;
-  DCHECK(maybe_istream == Smi::zero() ||
-         !HeapLayout::InWritableSharedSpace(Cast<HeapObject>(maybe_istream)));
 #endif
 }
 
@@ -58,8 +55,7 @@ inline void ClientRootVisitor<Visitor>::VisitRunningCode(
 template <typename Visitor>
   requires(is_subtype_v<Visitor, RootVisitor>)
 bool ClientRootVisitor<Visitor>::IsSharedHeapObject(Tagged<Object> object) {
-  return IsHeapObject(object) &&
-         HeapLayout::InWritableSharedSpace(Cast<HeapObject>(object));
+  return false;
 }
 
 template <typename Visitor>
@@ -76,7 +72,6 @@ void ClientObjectVisitor<Visitor>::VisitInstructionStreamPointer(
   Tagged<Object> istream_object = slot.load(code_cage_base());
   Tagged<InstructionStream> istream;
   if (istream_object.GetHeapObject(&istream)) {
-    DCHECK(!HeapLayout::InWritableSharedSpace(istream));
   }
 #endif
 }
@@ -87,7 +82,6 @@ inline void ClientObjectVisitor<Visitor>::VisitCodeTarget(
 #if DEBUG
   Tagged<InstructionStream> target =
       InstructionStream::FromTargetAddress(rinfo->target_address());
-  DCHECK(!HeapLayout::InWritableSharedSpace(target));
 #endif
 }
 
@@ -101,8 +95,7 @@ inline void ClientObjectVisitor<Visitor>::VisitEmbeddedPointer(
 // static
 template <typename Visitor>
 bool ClientObjectVisitor<Visitor>::IsSharedHeapObject(Tagged<Object> object) {
-  return IsHeapObject(object) &&
-         HeapLayout::InWritableSharedSpace(Cast<HeapObject>(object));
+  return false;
 }
 
 }  // namespace internal

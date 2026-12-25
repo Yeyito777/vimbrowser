@@ -222,13 +222,6 @@ static constexpr Enum GetEnum(Args... args) {
   return GetTraitFromArgList<EnumTraitFilter<Enum, DefaultValue>>(args...);
 }
 
-// Helper to make getting an optional enum from a trait with a default more
-// readable.
-template <typename Enum, typename... Args>
-static constexpr std::optional<Enum> GetOptionalEnum(Args... args) {
-  return GetTraitFromArgList<OptionalEnumTraitFilter<Enum>>(args...);
-}
-
 // Helper to make checking for the presence of a trait more readable.
 template <typename Trait, typename... Args>
 struct HasTrait : ParameterPack<Args...>::template HasType<Trait> {

@@ -489,49 +489,6 @@ void RandROutputManager::DeleteMode(x11::RandR::Output output,
   }
 }
 
-void RandROutputManager::SetResolutionForOutput(x11::RandR::Output output,
-                                                const gfx::Size& dimensions,
-                                                const gfx::Vector2d& dpi) {
-  if (!resources_.Refresh(randr_, root_)) {
-    LOG(ERROR) << "Failed to Refresh RandR resources.";
-  }
-  x11::X11CrtcResizer resizer(resources_.get(), connection_);
-
-  resizer.FetchActiveCrtcs();
-  auto crtc = resizer.GetCrtcForOutput(output);
-
-  if (crtc == kDisabledCrtc) {
-    // This is not expected to happen. Disabled Outputs are not expected to
-    // have any Monitor, but |output| was found in the RRGetMonitors response,
-    // so it should have a CRTC attached.
-    LOG(ERROR) << "No CRTC found for output: " << std::to_underlying(output);
-    return;
-  }
-
-  // Disable the output now, so that the old mode can be deleted and the new
-  // mode created and added to the output's available modes. The previous size
-  // and offsets will be stored in |resizer|.
-  resizer.DisableCrtc(crtc);
-
-  auto mode = UpdateMode(output, dimensions.width(), dimensions.height());
-  if (mode == kInvalidMode) {
-    // The CRTC is disabled, but there's no easy way to recover it here
-    // (the mode it was attached to has gone).
-    LOG(ERROR) << "Failed to create new mode.";
-    return;
-  }
-
-  // Update |active_crtcs_| with new sizes and offsets.
-  resizer.UpdateActiveCrtcs(crtc, mode, dimensions);
-  resizer.UpdateRootWindow(root_);
-
-  gfx::Size size_mm = CalculateSizeInMmForGnome(dimensions, dpi);
-  int width_mm = size_mm.width();
-  int height_mm = size_mm.height();
-  VLOG(0) << "Setting physical size in mm: " << width_mm << "x" << height_mm;
-  SetOutputPhysicalSizeInMM(connection_, output, width_mm, height_mm);
-}
-
 RandROutputManager::OutputInfoList RandROutputManager::GetDisabledOutputs() {
   OutputInfoList disabled_outputs;
   for (x11::RandR::Output output : resources_.get()->outputs) {

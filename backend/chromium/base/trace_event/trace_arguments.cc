@@ -292,17 +292,6 @@ void TraceArguments::CopyStringsTo(StringStorage* storage,
   }
 }
 
-void TraceArguments::AppendDebugString(std::string* out) {
-  *out += "TraceArguments(";
-  for (size_t n = 0; n < size_; ++n) {
-    if (n > 0) {
-      *out += ", ";
-    }
-    AppendValueDebugString(*this, n, out);
-  }
-  *out += ")";
-}
-
 void ConvertableToTraceFormat::Add(
     perfetto::protos::pbzero::DebugAnnotation* annotation) const {
   PerfettoProtoAppender proto_appender(annotation);

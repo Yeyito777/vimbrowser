@@ -52,9 +52,6 @@ class COMPONENT_EXPORT(UI_BASE_PREDICTION) LinearPredictor
   // Return the average time delta in the event queue.
   base::TimeDelta TimeInterval() const override;
 
-  // Return the number of events needed to compute a prediction
-  size_t NumberOfEventsNeeded();
-
  private:
   gfx::PointF GeneratePredictionFirstOrder(float pred_dt) const;
 

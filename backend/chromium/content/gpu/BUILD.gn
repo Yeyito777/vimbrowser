@@ -74,10 +74,8 @@ target(link_target_type, "gpu_sources") {
     "//services/viz/privileged/mojom",
     "//skia",
     "//third_party/angle:angle_gpu_info_util",
-    "//ui/gfx/ipc",
     "//ui/gl",
     "//ui/gl/init",
-    "//ui/latency/ipc",
   ]
 
   # vimbrowser: the Shape Detection API (BarcodeDetector etc.) is gone.

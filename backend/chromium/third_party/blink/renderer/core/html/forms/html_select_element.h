@@ -239,11 +239,6 @@ class CORE_EXPORT HTMLSelectElement final
 
   bool IsRichlyEditableForAccessibility() const override { return false; }
 
-  bool IsValidBuiltinCommand(HTMLElement& invoker,
-                             CommandEventType command) override;
-  bool HandleCommandInternal(HTMLElement& invoker,
-                             CommandEventType command) override;
-
   // SlottedButton returns the first child <button> in the light dom tree. If
   // this select is in a state where the <button> can't be rendered, such as a
   // <select multiple>, then nullptr will be returned. Since this method is
@@ -305,16 +300,10 @@ class CORE_EXPORT HTMLSelectElement final
   // This should only be called when UsesMenuList() returns true.
   void SetIsAppearanceBasePickerForDisplayNone(bool);
 
-  void SelectedContentElementInsertedLegacy(
-      HTMLSelectedContentElement* selectedcontent);
   void SelectedContentElementInserted(
       HTMLSelectedContentElement* selectedcontent);
   void SelectedContentElementRemoved(
       HTMLSelectedContentElement* selectedcontent);
-
-  // Getter and setter for the selectedcontentelement attribute
-  HTMLSelectedContentElement* selectedContentElement() const;
-  void setSelectedContentElement(HTMLSelectedContentElement*);
 
   void DefaultEventHandler(Event&) override;
   void ChildrenChanged(const ChildrenChange&) override;
@@ -329,25 +318,6 @@ class CORE_EXPORT HTMLSelectElement final
   // traversals which look for option elements inside of a select, such as <hr>
   // and <datalist> elements.
   static bool ShouldIgnoreDescendantsForOptionTraversals(Element* element);
-
-  HTMLOptionElement* ActiveOption() { return active_option_; }
-  // Called when an input element targeting a select for filtering is focused,
-  // which makes an option start matching :active-option if possible.
-  void StartFiltering();
-  // Called when an input element targeting a select element is blurred, which
-  // makes the options stop matching :active-option.
-  void StopFiltering();
-  // Called when the user presses the down arrow in the input element while
-  // filtering a select element to move the :active-option forwards in the list
-  // of options.
-  void MoveActiveOptionForwards();
-  // Called when the user presses the up arrow in the input element while
-  // filtering a select element to move the :active-option backwards in the list
-  // of options.
-  void MoveActiveOptionBackwards();
-  // Called when the user presses the enter key in the input element while
-  // filtering a select element to toggle the selectedness of the active option.
-  void ToggleActiveOption(Event&);
 
  private:
   mojom::blink::FormControlType FormControlType() const override;
@@ -465,8 +435,6 @@ class CORE_EXPORT HTMLSelectElement final
   bool uses_menu_list_ = true;
   bool is_multiple_ = false;
   mutable bool should_recalc_list_items_ = false;
-
-  Member<HTMLOptionElement> active_option_;
 
   friend class ListBoxSelectType;
   friend class MenuListSelectType;

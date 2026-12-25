@@ -24,7 +24,6 @@
 #include "base/strings/string_util.h"
 #include "base/synchronization/condition_variable.h"
 #include "base/synchronization/waitable_event.h"
-#include "base/task/scoped_set_task_priority_for_current_thread.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/thread_pool/job_task_source.h"
@@ -464,8 +463,6 @@ void TaskTracker::RunTask(Task task,
     TaskScope task_scope(environment.token,
                          /* is_thread_bound=*/task_source->execution_mode() ==
                              TaskSourceExecutionMode::kSingleThread);
-    ScopedSetTaskPriorityForCurrentThread
-        scoped_set_task_priority_for_current_thread(traits.priority());
     internal::CurrentTaskImportanceOverride thread_type_override(thread_type);
 
     // Local storage map used if none is provided by |environment|.
@@ -513,10 +510,6 @@ void TaskTracker::RunTask(Task task,
 
 void TaskTracker::BeginCompleteShutdown(base::WaitableEvent& shutdown_event) {
   // Do nothing in production, tests may override this.
-}
-
-bool TaskTracker::HasIncompleteTaskSourcesForTesting() const {
-  return num_incomplete_task_sources_.load(std::memory_order_acquire) != 0;
 }
 
 bool TaskTracker::BeforeQueueTaskSource(

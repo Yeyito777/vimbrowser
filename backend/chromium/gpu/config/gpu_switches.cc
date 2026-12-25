@@ -34,8 +34,6 @@ const char kGpuDiskCacheSizeKB[] = "gpu-disk-cache-size-kb";
 
 const char kEnableUnsafeWebGPU[] = "enable-unsafe-webgpu";
 
-const char kForceHighPerformanceGPU[] = "force-high-performance-gpu";
-
 // Enables WebGPU developer features which are not generally exposed to the web
 // platform.
 const char kEnableWebGPUDeveloperFeatures[] =
@@ -85,11 +83,6 @@ const char kForceBrowserCrashOnGpuCrash[] = "force-browser-crash-on-gpu-crash";
 
 // Override value for the GPU watchdog timeout in seconds.
 const char kGpuWatchdogTimeoutSeconds[] = "gpu-watchdog-timeout-seconds";
-
-// Force the use of a separate EGL display for WebGL contexts. Used for testing
-// multi-GPU pathways on devices with only one valid GPU.
-const char kForceSeparateEGLDisplayForWebGLTesting[] =
-    "force-separate-egl-display-for-webgl-testing";
 
 // Specify which Dawn backend to use for Skia Graphite.
 const char kSkiaGraphiteDawnBackend[] = "skia-graphite-dawn-backend";

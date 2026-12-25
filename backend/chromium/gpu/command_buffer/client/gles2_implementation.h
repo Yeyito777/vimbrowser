@@ -118,7 +118,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   // The GLES2CmdHelper being used by this GLES2Implementation. You can use
   // this to issue cmds at a lower level for certain kinds of optimization.
   GLES2CmdHelper* helper() const;
-  GLboolean DidGpuSwitch(gl::GpuPreference* active_gpu) final;
 
   // Include the auto-generated part of this class. We split this because
   // it means we can easily edit the non-auto generated parts right here in
@@ -321,7 +320,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   void OnGpuControlLostContext() final;
   void OnGpuControlLostContextMaybeReentrant() final;
   void OnGpuControlErrorMessage(const char* message, int32_t id) final;
-  void OnGpuSwitched() final;
   void OnGpuControlReturnData(base::span<const uint8_t> data) final;
 
   void SendErrorMessage(std::string message, int32_t id);
@@ -734,8 +732,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
   std::vector<const char*> cached_extensions_;
 
   std::string last_active_url_;
-
-  bool gpu_switched_ = false;
 
   base::WeakPtrFactory<GLES2Implementation> weak_ptr_factory_{this};
 };

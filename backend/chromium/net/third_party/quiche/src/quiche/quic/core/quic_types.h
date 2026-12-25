@@ -119,10 +119,6 @@ std::string HistogramEnumString(WriteStatus enum_value);
 QUICHE_EXPORT std::ostream& operator<<(std::ostream& os,
                                        const WriteStatus& status);
 
-inline std::string HistogramEnumDescription(WriteStatus /*dummy*/) {
-  return "status";
-}
-
 inline bool IsWriteBlockedStatus(WriteStatus status) {
   return status == WRITE_STATUS_BLOCKED ||
          status == WRITE_STATUS_BLOCKED_DATA_BUFFERED;
@@ -518,9 +514,6 @@ enum StreamSendingState {
   NO_FIN,
   // Sender is done sending on this stream.
   FIN,
-  // Sender is done sending on this stream and random padding needs to be
-  // appended after all stream frames.
-  FIN_AND_PADDING,
 };
 
 enum SentPacketState : uint8_t {
@@ -940,8 +933,6 @@ enum QuicEcnCodepoint : uint8_t {
   // is using ECN, and a router is experiencing congestion.
   ECN_CE = 3,
 };
-
-QUICHE_EXPORT std::string EcnCodepointToString(QuicEcnCodepoint ecn);
 
 // This struct reports the Explicit Congestion Notification (ECN) contents of
 // the ACK_ECN frame. They are the cumulative number of QUIC packets received

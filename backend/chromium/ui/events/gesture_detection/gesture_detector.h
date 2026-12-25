@@ -134,7 +134,6 @@ class GESTURE_DETECTION_EXPORT GestureDetector {
   void set_press_and_hold_enabled(bool enabled) {
     press_and_hold_enabled_ = enabled;
   }
-  void set_showpress_enabled(bool enabled) { showpress_enabled_ = enabled; }
 
   // Returns the event storing the initial position of the pointer with given
   // pointer ID. This returns nullptr if the source event isn't
@@ -145,11 +144,6 @@ class GESTURE_DETECTION_EXPORT GestureDetector {
       const int pointer_id) const;
 
   void OnUnconfirmedTapConvertedToTap();
-
-  void SetGestureTimeoutHandlerTaskRunnerForTesting(
-      scoped_refptr<base::SequencedTaskRunner> task_runner);
-
-  base::TimeDelta GetDoubleTapTimeoutForTesting() const;
 
  private:
   void Init(const Config& config);

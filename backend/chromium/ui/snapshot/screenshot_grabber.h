@@ -49,14 +49,6 @@ class SNAPSHOT_EXPORT ScreenshotGrabber {
       base::OnceCallback<void(ui::ScreenshotResult screenshot_result,
                               scoped_refptr<base::RefCountedMemory> png_data)>;
 
-  // Takes a screenshot of |rect| in |window| in that window's coordinate space
-  // and return it to |callback|.
-  void TakeScreenshot(gfx::NativeWindow window,
-                      const gfx::Rect& rect,
-                      ScreenshotCallback callback);
-
-  bool CanTakeScreenshot();
-
  private:
 #if defined(USE_AURA)
   class ScopedCursorHider;

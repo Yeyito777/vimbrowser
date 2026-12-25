@@ -13,7 +13,6 @@
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/image/image.h"
 #include "ui/gfx/platform_font.h"
-#include "ui/linux/nav_button_provider.h"
 #include "ui/native_theme/native_theme.h"
 #include "ui/shell_dialogs/select_file_policy.h"
 
@@ -103,14 +102,6 @@ LinuxUi::WindowFrameAction FallbackLinuxUi::GetWindowFrameAction(
   }
 }
 
-std::vector<std::string> FallbackLinuxUi::GetCmdLineFlagsForCopy() const {
-  return {std::string(switches::kUiToolkitFlag) + "=fallback"};
-}
-
-bool FallbackLinuxUi::PreferDarkTheme() const {
-  return theme_is_dark_;
-}
-
 void FallbackLinuxUi::SetDarkTheme(bool dark) {
   theme_is_dark_ = dark;
 }
@@ -119,24 +110,6 @@ void FallbackLinuxUi::SetAccentColor(std::optional<SkColor> accent_color) {}
 
 bool FallbackLinuxUi::AnimationsEnabled() const {
   return true;
-}
-
-void FallbackLinuxUi::AddWindowButtonOrderObserver(
-    ui::WindowButtonOrderObserver* observer) {}
-
-void FallbackLinuxUi::RemoveWindowButtonOrderObserver(
-    ui::WindowButtonOrderObserver* observer) {}
-
-std::unique_ptr<ui::NavButtonProvider>
-FallbackLinuxUi::CreateNavButtonProvider() {
-  return nullptr;
-}
-
-ui::WindowFrameProvider* FallbackLinuxUi::GetWindowFrameProvider(
-    bool solid_frame,
-    bool tiled,
-    bool maximized) {
-  return nullptr;
 }
 
 bool FallbackLinuxUi::PrimaryPasteEnabled() const {

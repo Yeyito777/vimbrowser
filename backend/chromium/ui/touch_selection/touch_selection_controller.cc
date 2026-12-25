@@ -205,19 +205,6 @@ void TouchSelectionController::HandleDoublePressEvent(
   response_pending_input_event_ = InputEventType::kLongPress;
 }
 
-void TouchSelectionController::OnScrollBeginEvent() {
-  // When there is an active selection, if the user performs a long-press that
-  // does not trigger a new selection (e.g. a long-press on an empty area) and
-  // then scrolls, the scroll will move the selection. In this case we will
-  // think incorrectly that the selection change was due to the long-press and
-  // will activate touch selection and start long-press drag gesture (see
-  // ActivateInsertionIfNecessary()). To prevent this, we need to reset the
-  // state of touch selection controller and long-press drag selector.
-  // TODO(mohsen): Remove this workaround when we have enough information about
-  // the cause of a selection change (see https://crbug.com/571897).
-  response_pending_input_event_ = InputEventType::kNone;
-}
-
 void TouchSelectionController::HideHandles() {
   response_pending_input_event_ = InputEventType::kNone;
   DeactivateInsertion();
@@ -259,30 +246,6 @@ const gfx::SelectionBound& TouchSelectionController::GetFocusBound() const {
   return anchor_drag_to_selection_start_ ? start_ : end_;
 }
 
-gfx::RectF TouchSelectionController::GetRectBetweenBounds() const {
-  // Short-circuit for efficiency.
-  if (active_status_ == ActiveStatus::kInactive) {
-    return gfx::RectF();
-  }
-
-  if (start_.visible() && !end_.visible()) {
-    // This BoundingRect is actually a line unless the selection is rotated.
-    return gfx::BoundingRect(start_.edge_start(), start_.edge_end());
-  }
-
-  if (end_.visible() && !start_.visible()) {
-    // This BoundingRect is actually a line unless the selection is rotated.
-    return gfx::BoundingRect(end_.edge_start(), end_.edge_end());
-  }
-
-  // If both handles are visible, or both are invisible, use the entire rect.
-  // Specifically, if both handles are on the same horizontal line for
-  // writing-mode: vertical-*, or both are on the same vertical line for
-  // writing-mode: horizontal, the entire rect is actually a line unless the
-  // selection is rotated.
-  return RectFBetweenSelectionBounds(start_, end_);
-}
-
 gfx::RectF TouchSelectionController::GetVisibleRectBetweenBounds() const {
   // Short-circuit for efficiency.
   if (active_status_ == ActiveStatus::kInactive) {
@@ -311,19 +274,6 @@ gfx::RectF TouchSelectionController::GetEndHandleRect() const {
     return end_selection_handle_->GetVisibleBounds();
   }
   return gfx::RectF();
-}
-
-float TouchSelectionController::GetTouchHandleHeight() const {
-  if (active_status_ == ActiveStatus::kInsertionActive) {
-    return insertion_handle_->GetVisibleBounds().height();
-  }
-  if (active_status_ == ActiveStatus::kSelectionActive) {
-    if (GetStartVisible())
-      return start_selection_handle_->GetVisibleBounds().height();
-    if (GetEndVisible())
-      return end_selection_handle_->GetVisibleBounds().height();
-  }
-  return 0.f;
 }
 
 float TouchSelectionController::GetActiveHandleMiddleY() const {

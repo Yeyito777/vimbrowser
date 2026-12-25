@@ -97,9 +97,6 @@ class COMPONENT_EXPORT(UI_BASE) Accelerator {
     return key_code_ == VKEY_UNKNOWN && modifiers_ == EF_NONE;
   }
 
-
-  // Sets the key state that triggers the accelerator. Default is PRESSED.
-  void set_key_state(KeyState state) { key_state_ = state; }
   KeyState key_state() const { return key_state_; }
 
   int modifiers() const { return modifiers_; }
@@ -150,14 +147,6 @@ class COMPONENT_EXPORT(UI_BASE) Accelerator {
   std::u16string KeyCodeToMacSymbol() const;
 #endif
   std::u16string KeyCodeToName() const;
-
-  void set_interrupted_by_mouse_event(bool interrupted_by_mouse_event) {
-    interrupted_by_mouse_event_ = interrupted_by_mouse_event;
-  }
-
-  bool interrupted_by_mouse_event() const {
-    return interrupted_by_mouse_event_;
-  }
 
   size_t hash() const {
     // `code_` and `source_device_id_` are not used as they do not contribute to

@@ -25,65 +25,6 @@ AXComputedNodeData::AXComputedNodeData(const AXNode& node) : owner_(&node) {}
 
 AXComputedNodeData::~AXComputedNodeData() = default;
 
-int AXComputedNodeData::GetOrComputeUnignoredIndexInParent() const {
-  DCHECK(!owner_->IsIgnored())
-      << "Ignored nodes cannot have an `unignored index in parent`.\n"
-      << *owner_;
-  if (unignored_index_in_parent_)
-    return *unignored_index_in_parent_;
-
-  if (const AXNode* unignored_parent = SlowGetUnignoredParent()) {
-    DCHECK_NE(unignored_parent->id(), kInvalidAXNodeID)
-        << "All nodes should have a valid ID.\n"
-        << *owner_;
-    unignored_parent->GetComputedNodeData().ComputeUnignoredValues();
-  } else {
-    // This should be the root node and, by convention, we assign it an
-    // index-in-parent of 0.
-    unignored_index_in_parent_ = 0;
-    unignored_parent_id_ = kInvalidAXNodeID;
-  }
-  return *unignored_index_in_parent_;
-}
-
-AXNodeID AXComputedNodeData::GetOrComputeUnignoredParentID() const {
-  if (unignored_parent_id_)
-    return *unignored_parent_id_;
-
-  if (const AXNode* unignored_parent = SlowGetUnignoredParent()) {
-    DCHECK_NE(unignored_parent->id(), kInvalidAXNodeID)
-        << "All nodes should have a valid ID.\n"
-        << *owner_;
-    unignored_parent_id_ = unignored_parent->id();
-  } else {
-    // This should be the root node and, by convention, we assign it an
-    // index-in-parent of 0.
-    DCHECK(!owner_->GetParent())
-        << "If `unignored_parent` is nullptr, then this should be the "
-           "rootnode, since in all trees the rootnode should be unignored.\n"
-        << *owner_;
-    unignored_index_in_parent_ = 0;
-    unignored_parent_id_ = kInvalidAXNodeID;
-  }
-  return *unignored_parent_id_;
-}
-
-AXNode* AXComputedNodeData::GetOrComputeUnignoredParent() const {
-  DCHECK(owner_->tree())
-      << "All nodes should be owned by an accessibility tree.\n"
-      << *owner_;
-  return owner_->tree()->GetFromId(GetOrComputeUnignoredParentID());
-}
-
-int AXComputedNodeData::GetOrComputeUnignoredChildCount() const {
-  DCHECK(!owner_->IsIgnored())
-      << "Ignored nodes cannot have an `unignored child count`.\n"
-      << *owner_;
-  if (!unignored_child_count_)
-    ComputeUnignoredValues();
-  return *unignored_child_count_;
-}
-
 const std::vector<AXNodeID>& AXComputedNodeData::GetOrComputeUnignoredChildIDs()
     const {
   DCHECK(!owner_->IsIgnored())
@@ -92,12 +33,6 @@ const std::vector<AXNodeID>& AXComputedNodeData::GetOrComputeUnignoredChildIDs()
   if (!unignored_child_ids_)
     ComputeUnignoredValues();
   return *unignored_child_ids_;
-}
-
-bool AXComputedNodeData::GetOrComputeIsDescendantOfPlatformLeaf() const {
-  if (!is_descendant_of_leaf_)
-    ComputeIsDescendantOfPlatformLeaf();
-  return *is_descendant_of_leaf_;
 }
 
 const std::string& AXComputedNodeData::ComputeAttributeUTF8(
@@ -229,17 +164,6 @@ int AXComputedNodeData::GetOrComputeTextContentLengthUTF16() const {
   return utf16_length_.value();
 }
 
-bool AXComputedNodeData::CanInferNameAttribute() const {
-  // The name may be suppressed when serializing an AXInlineTextBox if it
-  // can be inferred from the parent.
-  return owner_->data().role == ax::mojom::Role::kInlineTextBox &&
-         owner_->data().GetNameFrom() == ax::mojom::NameFrom::kContents &&
-         owner_->GetParent()->data().GetNameFrom() ==
-             ax::mojom::NameFrom::kContents &&
-         owner_->GetParent()->data().HasStringAttribute(
-             ax::mojom::StringAttribute::kName);
-}
-
 void AXComputedNodeData::ComputeUnignoredValues(
     AXNodeID unignored_parent_id,
     int starting_index_in_parent) const {
@@ -291,27 +215,6 @@ void AXComputedNodeData::ComputeUnignoredValues(
   // DCHECK.
   unignored_child_count_ = unignored_child_count;
   unignored_child_ids_ = unignored_child_ids;
-}
-
-AXNode* AXComputedNodeData::SlowGetUnignoredParent() const {
-  AXNode* unignored_parent = owner_->GetParent();
-  while (unignored_parent && unignored_parent->IsIgnored())
-    unignored_parent = unignored_parent->GetParent();
-  return unignored_parent;
-}
-
-void AXComputedNodeData::ComputeIsDescendantOfPlatformLeaf() const {
-  is_descendant_of_leaf_ = false;
-  for (const AXNode* ancestor = GetOrComputeUnignoredParent(); ancestor;
-       ancestor =
-           ancestor->GetComputedNodeData().GetOrComputeUnignoredParent()) {
-    if (ancestor->GetComputedNodeData().is_descendant_of_leaf_.value_or(
-            false) ||
-        ancestor->IsLeaf()) {
-      is_descendant_of_leaf_ = true;
-      return;
-    }
-  }
 }
 
 void AXComputedNodeData::ComputeLineOffsetsIfNeeded() const {

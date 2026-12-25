@@ -40,10 +40,6 @@ AXNodeID AXPlatformNodeDelegate::GetId() const {
   return kInvalidAXNodeID;
 }
 
-AXTreeManager* AXPlatformNodeDelegate::GetTreeManager() const {
-  return AXTreeManager::FromID(GetTreeData().tree_id);
-}
-
 const AXNodeData& AXPlatformNodeDelegate::GetData() const {
   if (node_)
     return node_->data();
@@ -432,11 +428,6 @@ TextAttributeMap AXPlatformNodeDelegate::ComputeTextAttributeMap(
   return attributes_map;
 }
 
-std::wstring AXPlatformNodeDelegate::ComputeListItemNameFromContent() const {
-  NOTIMPLEMENTED();
-  return std::wstring();
-}
-
 std::string AXPlatformNodeDelegate::GetInheritedFontFamilyName() const {
   return GetInheritedStringAttribute(ax::mojom::StringAttribute::kFontFamily);
 }
@@ -499,12 +490,6 @@ bool AXPlatformNodeDelegate::HasVisibleCaretOrSelection() const {
 }
 
 AXPlatformNode* AXPlatformNodeDelegate::GetFromNodeID(int32_t id) {
-  return nullptr;
-}
-
-AXPlatformNode* AXPlatformNodeDelegate::GetFromTreeIDAndNodeID(
-    const AXTreeID& ax_tree_id,
-    int32_t id) {
   return nullptr;
 }
 
@@ -595,12 +580,6 @@ bool AXPlatformNodeDelegate::IsValidRelationTarget(
   return GetUniqueId() != target->GetUniqueId();
 }
 
-std::u16string AXPlatformNodeDelegate::GetAuthorUniqueId() const {
-  if (node_)
-    return node_->GetString16Attribute(ax::mojom::StringAttribute::kHtmlId);
-  return std::u16string();
-}
-
 AXPlatformNodeId AXPlatformNodeDelegate::GetUniqueId() const {
   static const base::NoDestructor<AXUniqueId> empty_unique_id(
       AXUniqueId::Create());
@@ -628,9 +607,6 @@ const AXTreeData& AXPlatformNodeDelegate::GetTreeData() const {
 }
 
 ax::mojom::Role AXPlatformNodeDelegate::GetRole() const {
-  // Getting the role is generally the result of an accessibility API call, so
-  // we should reset the auto-disable accessibility code.
-  NotifyAccessibilityApiUsage();
   if (node_)
     return node_->GetRole();
   return GetData().role;
@@ -879,24 +855,6 @@ gfx::Rect AXPlatformNodeDelegate::GetClippedRootFrameBoundsRect(
                        AXClippingBehavior::kClipped, offscreen_result);
 }
 
-gfx::Rect AXPlatformNodeDelegate::GetUnclippedRootFrameBoundsRect(
-    AXOffscreenResult* offscreen_result) const {
-  return GetBoundsRect(AXCoordinateSystem::kRootFrame,
-                       AXClippingBehavior::kUnclipped, offscreen_result);
-}
-
-gfx::Rect AXPlatformNodeDelegate::GetClippedFrameBoundsRect(
-    AXOffscreenResult* offscreen_result) const {
-  return GetBoundsRect(AXCoordinateSystem::kFrame, AXClippingBehavior::kClipped,
-                       offscreen_result);
-}
-
-gfx::Rect AXPlatformNodeDelegate::GetUnclippedFrameBoundsRect(
-    AXOffscreenResult* offscreen_result) const {
-  return GetBoundsRect(AXCoordinateSystem::kFrame,
-                       AXClippingBehavior::kUnclipped, offscreen_result);
-}
-
 bool AXPlatformNodeDelegate::HasDefaultActionVerb() const {
   return GetData().GetDefaultActionVerb() !=
          ax::mojom::DefaultActionVerb::kNone;
@@ -1134,20 +1092,6 @@ std::optional<int32_t> AXPlatformNodeDelegate::GetCellId(int row_index,
   return std::nullopt;
 }
 
-std::optional<int32_t> AXPlatformNodeDelegate::GetCellIdAriaCoords(
-    int aria_row_index,
-    int aria_col_index) const {
-  if (node_) {
-    AXNode* cell =
-        node()->GetTableCellFromAriaCoords(aria_row_index, aria_col_index);
-    if (!cell) {
-      return std::nullopt;
-    }
-    return cell->id();
-  }
-  return std::nullopt;
-}
-
 std::optional<int32_t> AXPlatformNodeDelegate::CellIndexToId(
     int cell_index) const {
   if (node_) {
@@ -1208,11 +1152,6 @@ SkColor AXPlatformNodeDelegate::GetBackgroundColor() const {
   return SK_ColorWHITE;
 }
 
-gfx::AcceleratedWidget
-AXPlatformNodeDelegate::GetTargetForNativeAccessibilityEvent() {
-  return gfx::kNullAcceleratedWidget;
-}
-
 bool AXPlatformNodeDelegate::AccessibilityPerformAction(
     const AXActionData& data) {
   return false;
@@ -1229,17 +1168,7 @@ AXPlatformNodeDelegate::GetLocalizedStringForImageAnnotationStatus(
   return std::u16string();
 }
 
-std::u16string AXPlatformNodeDelegate::GetLocalizedStringForLandmarkType()
-    const {
-  return std::u16string();
-}
-
 std::u16string AXPlatformNodeDelegate::GetLocalizedStringForRoleDescription()
-    const {
-  return std::u16string();
-}
-
-std::u16string AXPlatformNodeDelegate::GetStyleNameAttributeAsLocalizedString()
     const {
   return std::u16string();
 }
@@ -1248,10 +1177,6 @@ void AXPlatformNodeDelegate::SetIsPrimaryWebContentsForWindow() {}
 
 bool AXPlatformNodeDelegate::IsPrimaryWebContentsForWindow() const {
   return false;
-}
-
-bool AXPlatformNodeDelegate::ShouldIgnoreHoveredStateForTesting() {
-  return true;
 }
 
 bool AXPlatformNodeDelegate::IsReadOnlySupported() const {
@@ -1264,35 +1189,6 @@ bool AXPlatformNodeDelegate::IsReadOnlyOrDisabled() const {
   if (node_)
     return node_->IsReadOnlyOrDisabled();
   return false;
-}
-
-bool AXPlatformNodeDelegate::IsIA2NodeSelected() const {
-  if (node_) {
-    return node_->GetBoolAttribute(ax::mojom::BoolAttribute::kSelected);
-  }
-  return false;
-}
-
-bool AXPlatformNodeDelegate::IsUIANodeSelected() const {
-  if (node_) {
-    // https://www.w3.org/TR/core-aam-1.1/#mapping_state-property_table
-    // SelectionItem.IsSelected is set according to the True or False value of
-    // aria-checked for 'radio' and 'menuitemradio' roles.
-    if (ui::IsRadio(node_->GetRole())) {
-      return GetData().GetCheckedState() == ax::mojom::CheckedState::kTrue;
-    }
-
-    return GetBoolAttribute(ax::mojom::BoolAttribute::kSelected);
-  }
-
-  return false;
-}
-
-const std::vector<gfx::NativeViewAccessible>
-AXPlatformNodeDelegate::GetUIADirectChildrenInRange(
-    AXPlatformNodeDelegate* start,
-    AXPlatformNodeDelegate* end) {
-  return {};
 }
 
 std::string AXPlatformNodeDelegate::GetLanguage() const {

@@ -31,17 +31,6 @@ class COMPONENT_EXPORT(GFX) ImageSkiaOperations {
   // Creates an image that is the original image with opacity set to |alpha|.
   static ImageSkia CreateTransparentImage(const ImageSkia& image, double alpha);
 
-  // Creates new image by painting first and second image respectively.
-  // The second image is centered in respect to the first image.
-  static ImageSkia CreateSuperimposedImage(const ImageSkia& first,
-                                           const ImageSkia& second);
-
-  // Create an image that is the original image masked out by the mask defined
-  // in the alpha image. The images must use the kARGB_8888_Config config and
-  // be of equal dimensions.
-  static ImageSkia CreateMaskedImage(const ImageSkia& first,
-                                     const ImageSkia& alpha);
-
   // Create an image that is cropped from another image. This is special
   // because it tiles the original image, so your coordinates can extend
   // outside the bounds of the original image.
@@ -88,38 +77,9 @@ class COMPONENT_EXPORT(GFX) ImageSkiaOperations {
                                       skia::ImageOperations::ResizeMethod methd,
                                       const Size& target_dip_size);
 
-  // Creates an image with drop shadow defined in |shadows| for |source|.
-  static ImageSkia CreateImageWithDropShadow(const ImageSkia& source,
-                                             const ShadowValues& shadows);
-
-  // Creates an image that is 1dp wide, suitable for tiling horizontally to
-  // create a drop shadow effect. The purpose of tiling a static image is to
-  // avoid repeatedly asking Skia to draw a shadow.
-  static ImageSkia CreateHorizontalShadow(
-      const std::vector<ShadowValue>& shadows,
-      bool fades_down);
-
-  // Creates an image which is a rotation of the |source|. |rotation| is the
-  // amount of clockwise rotation in degrees.
-  static ImageSkia CreateRotatedImage(
-      const ImageSkia& source,
-      SkBitmapOperations::RotationAmount rotation);
-
-  // Creates an icon by painting the second icon as a badge to the first one.
-  // The second icon is in the right corner of the first icon. If the icon
-  // is valid and the badge is not, the icon will be returned.
-  static ImageSkia CreateIconWithBadge(const ImageSkia& icon,
-                                       const ImageSkia& badge);
-
   // Creates an image by combining |image| and color |color|.
   // The image must use the kARGB_8888_Config config.
   static ImageSkia CreateColorMask(const gfx::ImageSkia& image, SkColor color);
-
-  // Creates an image with a circle background. |color| and |radius| is the
-  // color and radius of the circle background.
-  static ImageSkia CreateImageWithCircleBackground(int radius,
-                                                   SkColor color,
-                                                   const ImageSkia& image);
 
   // Creates an image with a rounded rect background of the specified `size`,
   // `color`, and `radius`.

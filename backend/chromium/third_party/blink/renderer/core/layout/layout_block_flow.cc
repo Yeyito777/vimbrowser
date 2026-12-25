@@ -64,10 +64,8 @@
 #include "third_party/blink/renderer/core/paint/object_paint_invalidator.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
-#include "third_party/blink/renderer/core/paint/text_overflow_post_layout_snapshot.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/clear_collection_scope.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
 #include "third_party/blink/renderer/platform/wtf/size_assertions.h"
 
@@ -601,23 +599,6 @@ bool LayoutBlockFlow::ShouldTruncateOverflowingText() const {
   if (!object_to_check->HasNonVisibleOverflow() ||
       object_to_check->StyleRef().TextOverflow().IsClip()) {
     return false;
-  }
-  // If selection focus is inside this element, don't truncate (show full text).
-  if (RuntimeEnabledFeatures::TextOverflowClipWithSelectionEnabled() &&
-      object_to_check->ContainsSelectionFocus()) {
-    return false;
-  }
-  if (RuntimeEnabledFeatures::DisableEllipsisWhenScrolledEnabled()) {
-    if (const auto* box = DynamicTo<LayoutBox>(object_to_check)) {
-      if (auto* scrollable_area = box->GetScrollableArea()) {
-        auto* snapshot = scrollable_area->GetTextOverflowPostLayoutSnapshot();
-        if (!snapshot) {
-          snapshot = MakeGarbageCollected<TextOverflowPostLayoutSnapshot>(
-              *scrollable_area);
-        }
-        return !snapshot->IsScrolled();
-      }
-    }
   }
   return true;
 }

@@ -110,37 +110,4 @@ void Time::ExplodeUsingIcu(int64_t millis_since_unix_epoch,
   }
 }
 
-// static
-bool Time::FromExplodedUsingIcu(bool is_local,
-                                const Exploded& exploded,
-                                int64_t* millis_since_unix_epoch) {
-  // ICU's UCalendarMonths is 0-based. E.g., 0 for January.
-  CheckedNumeric<int> month = exploded.month;
-  month--;
-  if (!month.IsValid()) {
-    return false;
-  }
-
-  std::unique_ptr<icu::Calendar> calendar = CreateCalendar(is_local);
-
-  // Cause getTime() to report an error if invalid dates, such as the 31st day
-  // of February, are specified.
-  calendar->setLenient(false);
-
-  calendar->set(exploded.year, month.ValueOrDie(), exploded.day_of_month,
-                exploded.hour, exploded.minute, exploded.second);
-  calendar->set(UCAL_MILLISECOND, exploded.millisecond);
-  // Ignore exploded.day_of_week
-
-  UErrorCode status = U_ZERO_ERROR;
-  UDate date = calendar->getTime(status);
-  if (U_FAILURE(status)) {
-    return false;
-  }
-
-  *millis_since_unix_epoch = saturated_cast<int64_t>(date);
-  return true;
-}
-
-
 }  // namespace base

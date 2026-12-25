@@ -11,22 +11,14 @@
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 
-
 namespace base {
 namespace {
 
-
 }  // namespace
-
-double EstimateCpuFrequency() {
-  std::optional<CpuThroughputEstimationResult> result = EstimateCpuThroughput();
-  return result ? result->estimated_frequency : 0.0;
-}
 
 std::optional<CpuThroughputEstimationResult> EstimateCpuThroughput() {
 #if defined(ARCH_CPU_X86_FAMILY)
   TRACE_EVENT("base.power", "EstimateCpuThroughput");
-
 
   // The heuristic to estimate CPU frequency is based on UIforETW code.
   // see: https://github.com/google/UIforETW/blob/main/UIforETW/CPUFrequency.cpp
@@ -64,24 +56,10 @@ std::optional<CpuThroughputEstimationResult> EstimateCpuThroughput() {
       .thread_time = elapsed_thread_time,
   };
 
-
   return result;
 #else
   return std::nullopt;
 #endif
 }
-
-BASE_EXPORT CpuFrequencyInfo GetCpuFrequencyInfo() {
-  CpuFrequencyInfo cpu_info{
-      .max_mhz = 0,
-      .mhz_limit = 0,
-      .type = CpuFrequencyInfo::CoreType::kPerformance,
-      .num_active_cpus = 0,
-  };
-
-
-  return cpu_info;
-}
-
 
 }  // namespace base

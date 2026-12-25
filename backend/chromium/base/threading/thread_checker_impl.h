@@ -62,12 +62,6 @@ class LOCKABLE BASE_EXPORT ThreadCheckerImpl {
   // `SequenceCheckerImpl::EnableStackLogging()`.
   static void EnableStackLogging();
 
-  // Returns ownership of a pointer to StackTrace where the ThreadCheckerImpl
-  // was bound for debug logs, or nullptr if such logging was not enabled at
-  // the time.
-  std::unique_ptr<debug::StackTrace> GetBoundAt() const
-      EXCLUSIVE_LOCKS_REQUIRED(lock_);
-
   void EnsureAssigned() const EXCLUSIVE_LOCKS_REQUIRED(lock_);
 
   // Members are mutable so that CalledOnValidThread() can set them.

@@ -28,7 +28,6 @@ QuicSendControlStream::QuicSendControlStream(QuicStreamId id,
                                              const SettingsFrame& settings)
     : QuicStream(id, spdy_session, /*is_static = */ true, WRITE_UNIDIRECTIONAL),
       settings_sent_(false),
-      origin_frame_sent_(false),
       settings_(settings),
       spdy_session_(spdy_session) {}
 

@@ -65,24 +65,10 @@ gfx::Insets GtkStyleContextGetMargin(GtkStyleContext* context);
 
 SkColor GtkStyleContextGetColor(GtkStyleContext* context);
 
-// Only available in Gtk3.
-SkColor GtkStyleContextGetBackgroundColor(GtkStyleContext* context);
-
-// Only available in Gtk3.
-std::optional<SkColor> GtkStyleContextLookupColor(GtkStyleContext* context,
-                                                  const gchar* color_name);
-
 bool GtkImContextFilterKeypress(GtkIMContext* context, GdkEventKey* event);
 
 bool GtkFileChooserSetCurrentFolder(GtkFileChooser* dialog,
                                     const base::FilePath& path);
-
-void GtkRenderIcon(GtkStyleContext* context,
-                   cairo_t* cr,
-                   GdkPixbuf* pixbuf,
-                   GdkTexture* texture,
-                   double x,
-                   double y);
 
 GtkWidget* GtkToplevelWindowNew();
 
@@ -107,21 +93,10 @@ ScopedGObject<GtkIconPaintable> Gtk4IconThemeLookupByGicon(
     GtkTextDirection direction,
     GtkIconLookupFlags flags);
 
-ScopedGObject<GtkIconPaintable> Gtk4IconThemeLookupIcon(
-    GtkIconTheme* theme,
-    const char* icon_name,
-    const char* fallbacks[],
-    int size,
-    int scale,
-    GtkTextDirection direction,
-    GtkIconLookupFlags flags);
-
 // generate_stubs cannot forward to C-style variadic functions, so the
 // functions below wrap the corresponding GTK va_list functions.
 
 void GtkStyleContextGet(GtkStyleContext* context, ...);
-
-void GtkStyleContextGetStyle(GtkStyleContext* context, ...);
 
 // These variadic functions do not have corresponding va_list equivalents,
 // so instances with only a fixed set of arguments are provided.
@@ -133,8 +108,6 @@ GtkWidget* GtkFileChooserDialogNew(const gchar* title,
                                    GtkResponseType first_response,
                                    const gchar* second_button_text,
                                    GtkResponseType second_response);
-
-GtkTreeStore* GtkTreeStoreNew(GType type);
 
 // These functions have dropped "const" in their signatures, so cannot be
 // declared in *.sigs.

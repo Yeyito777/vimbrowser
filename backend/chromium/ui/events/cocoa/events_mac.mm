@@ -119,16 +119,6 @@ gfx::PointF EventLocationFromNative(const PlatformEvent& platform_event) {
   return gfx::PointF(location.x, NSHeight(frame) - location.y);
 }
 
-gfx::Point EventSystemLocationFromNative(const PlatformEvent& platform_event) {
-  NOTIMPLEMENTED();
-  return gfx::Point();
-}
-
-int EventButtonFromNative(const PlatformEvent& platform_event) {
-  NOTIMPLEMENTED();
-  return 0;
-}
-
 int GetChangedMouseButtonFlagsFromNative(const PlatformEvent& platform_event) {
   NSEventType type = [platform_event.Get() type];
   switch (type) {
@@ -203,10 +193,6 @@ PlatformEvent CreateInvalidPlatformEvent() {
 
 bool IsPlatformEventValid(const PlatformEvent& event) {
   return !!event;
-}
-
-void ClearTouchIdIfReleased(const PlatformEvent& platform_event) {
-  NOTIMPLEMENTED();
 }
 
 PointerDetails GetTouchPointerDetailsFromNative(
@@ -287,52 +273,6 @@ KeyboardCode KeyboardCodeFromNative(const PlatformEvent& platform_event) {
 
 DomCode CodeFromNative(const PlatformEvent& platform_event) {
   return DomCodeFromNSEvent(platform_event.Get());
-}
-
-uint32_t WindowsKeycodeFromNative(const PlatformEvent& platform_event) {
-  return static_cast<uint32_t>(KeyboardCodeFromNSEvent(platform_event.Get()));
-}
-
-uint16_t TextFromNative(const PlatformEvent& platform_event) {
-  NSEvent* event = platform_event.Get();
-  NSString* text = @"";
-  if (event.type != NSEventTypeFlagsChanged) {
-    text = event.characters;
-  }
-
-  // These exceptions are based on web_input_event_builders_mac.mm:
-  uint32_t windows_keycode = WindowsKeycodeFromNative(platform_event);
-  if (windows_keycode == '\r')
-    text = @"\r";
-  if ([text isEqualToString:@"\x7F"])
-    text = @"\x8";
-  if (windows_keycode == 9)
-    text = @"\x9";
-
-  uint16_t return_value;
-  [text getCharacters:&return_value range:NSMakeRange(0, 1)];
-  return return_value;
-}
-
-uint16_t UnmodifiedTextFromNative(const PlatformEvent& platform_event) {
-  NSEvent* event = platform_event.Get();
-  NSString* text = @"";
-  if (event.type != NSEventTypeFlagsChanged) {
-    text = event.charactersIgnoringModifiers;
-  }
-
-  // These exceptions are based on web_input_event_builders_mac.mm:
-  uint32_t windows_keycode = WindowsKeycodeFromNative(platform_event);
-  if (windows_keycode == '\r')
-    text = @"\r";
-  if ([text isEqualToString:@"\x7F"])
-    text = @"\x8";
-  if (windows_keycode == 9)
-    text = @"\x9";
-
-  uint16_t return_value;
-  [text getCharacters:&return_value range:NSMakeRange(0, 1)];
-  return return_value;
 }
 
 bool IsCharFromNative(const PlatformEvent& platform_event) {

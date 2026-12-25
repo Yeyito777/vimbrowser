@@ -13,7 +13,6 @@
 #include "src/objects/instance-type-inl.h"
 #include "src/objects/map-inl.h"
 #include "src/objects/primitive-heap-object-inl.h"
-#include "src/objects/string-forwarding-table.h"
 #include "src/objects/string-inl.h"
 
 // Has to be the last include (doesn't have include guards):
@@ -111,77 +110,18 @@ bool Name::IsIntegerIndex(uint32_t raw_hash_field) {
 }
 
 // static
-bool Name::IsForwardingIndex(uint32_t raw_hash_field) {
-  return HashFieldTypeBits::decode(raw_hash_field) ==
-         HashFieldType::kForwardingIndex;
-}
-
-// static
-bool Name::IsInternalizedForwardingIndex(uint32_t raw_hash_field) {
-  return HashFieldTypeBits::decode(raw_hash_field) ==
-             HashFieldType::kForwardingIndex &&
-         IsInternalizedForwardingIndexBit::decode(raw_hash_field);
-}
-
-// static
-bool Name::IsExternalForwardingIndex(uint32_t raw_hash_field) {
-  return HashFieldTypeBits::decode(raw_hash_field) ==
-             HashFieldType::kForwardingIndex &&
-         IsExternalForwardingIndexBit::decode(raw_hash_field);
-}
-
-// static
 uint32_t Name::CreateHashFieldValue(uint32_t hash, HashFieldType type) {
-  DCHECK_NE(type, HashFieldType::kForwardingIndex);
+  DCHECK_NE(type, HashFieldType::kEmpty);
   return HashBits::encode(hash & HashBits::kMax) |
          HashFieldTypeBits::encode(type);
 }
-// static
-uint32_t Name::CreateInternalizedForwardingIndex(uint32_t index) {
-  return ForwardingIndexValueBits::encode(index) |
-         IsExternalForwardingIndexBit::encode(false) |
-         IsInternalizedForwardingIndexBit::encode(true) |
-         HashFieldTypeBits::encode(HashFieldType::kForwardingIndex);
-}
 
-// static
-uint32_t Name::CreateExternalForwardingIndex(uint32_t index) {
-  return ForwardingIndexValueBits::encode(index) |
-         IsExternalForwardingIndexBit::encode(true) |
-         IsInternalizedForwardingIndexBit::encode(false) |
-         HashFieldTypeBits::encode(HashFieldType::kForwardingIndex);
-}
-
-bool Name::HasHashCode() const {
-  uint32_t field = raw_hash_field();
-  return IsHashFieldComputed(field) || IsForwardingIndex(field);
-}
-bool Name::HasForwardingIndex(AcquireLoadTag) const {
-  return IsForwardingIndex(raw_hash_field(kAcquireLoad));
-}
-bool Name::HasInternalizedForwardingIndex(AcquireLoadTag) const {
-  return IsInternalizedForwardingIndex(raw_hash_field(kAcquireLoad));
-}
-bool Name::HasExternalForwardingIndex(AcquireLoadTag) const {
-  return IsExternalForwardingIndex(raw_hash_field(kAcquireLoad));
-}
-
-uint32_t Name::GetRawHashFromForwardingTable(uint32_t raw_hash) const {
-  DCHECK(IsForwardingIndex(raw_hash));
-  // TODO(pthier): Add parameter for isolate so we don't need to calculate it.
-  Isolate* isolate = Isolate::Current();
-  const int index = ForwardingIndexValueBits::decode(raw_hash);
-  return isolate->string_forwarding_table()->GetRawHash(isolate, index);
-}
+bool Name::HasHashCode() const { return IsHashFieldComputed(raw_hash_field()); }
 
 uint32_t Name::EnsureRawHash() {
   // Fast case: has hash code already been computed?
   uint32_t field = raw_hash_field(kAcquireLoad);
   if (IsHashFieldComputed(field)) return field;
-  // The computed hash might be stored in the forwarding table.
-  if (V8_UNLIKELY(IsForwardingIndex(field))) {
-    return GetRawHashFromForwardingTable(field);
-  }
   // Slow case: compute hash code and set it. Has to be a string.
   return Cast<String>(this)->ComputeAndSetRawHash();
 }
@@ -191,21 +131,11 @@ uint32_t Name::EnsureRawHash(
   // Fast case: has hash code already been computed?
   uint32_t field = raw_hash_field(kAcquireLoad);
   if (IsHashFieldComputed(field)) return field;
-  // The computed hash might be stored in the forwarding table.
-  if (V8_UNLIKELY(IsForwardingIndex(field))) {
-    return GetRawHashFromForwardingTable(field);
-  }
   // Slow case: compute hash code and set it. Has to be a string.
   return Cast<String>(this)->ComputeAndSetRawHash(access_guard);
 }
 
-uint32_t Name::RawHash() {
-  uint32_t field = raw_hash_field(kAcquireLoad);
-  if (V8_UNLIKELY(IsForwardingIndex(field))) {
-    return GetRawHashFromForwardingTable(field);
-  }
-  return field;
-}
+uint32_t Name::RawHash() { return raw_hash_field(kAcquireLoad); }
 
 uint32_t Name::EnsureHash() { return HashBits::decode(EnsureRawHash()); }
 
@@ -217,22 +147,14 @@ void Name::set_raw_hash_field_if_empty(uint32_t hash) {
   uint32_t field_value = kEmptyHashField;
   bool result = raw_hash_field_.compare_exchange_strong(field_value, hash);
   USE(result);
-  // CAS can only fail if the string is shared or we use the forwarding table
-  // for all strings and the hash was already set (by another thread) or it is
-  // a forwarding index (that overwrites the previous hash).
-  // In all cases we don't want overwrite the old value, so we don't handle the
-  // failure case.
-  DCHECK_IMPLIES(!result, (Cast<String>(this)->IsShared() ||
-                           v8_flags.always_use_string_forwarding_table) &&
-                              (field_value == hash || IsForwardingIndex(hash)));
+  // CAS can only fail if another thread already set the hash. The hash of a
+  // string does not change, so there is nothing to overwrite.
+  DCHECK_IMPLIES(!result, field_value == hash);
 }
 
 uint32_t Name::hash() const {
   uint32_t field = raw_hash_field(kAcquireLoad);
-  if (V8_UNLIKELY(!IsHashFieldComputed(field))) {
-    DCHECK(IsForwardingIndex(field));
-    return HashBits::decode(GetRawHashFromForwardingTable(field));
-  }
+  DCHECK(IsHashFieldComputed(field));
   return HashBits::decode(field);
 }
 
@@ -240,10 +162,6 @@ bool Name::TryGetHash(uint32_t* hash) const {
   uint32_t field = raw_hash_field(kAcquireLoad);
   if (IsHashFieldComputed(field)) {
     *hash = HashBits::decode(field);
-    return true;
-  }
-  if (V8_UNLIKELY(IsForwardingIndex(field))) {
-    *hash = HashBits::decode(GetRawHashFromForwardingTable(field));
     return true;
   }
   return false;

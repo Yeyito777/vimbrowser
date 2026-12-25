@@ -79,7 +79,6 @@ class VIEWS_EXPORT TooltipController
   void OnMouseEvent(ui::MouseEvent* event) override;
   void OnTouchEvent(ui::TouchEvent* event) override;
   void OnCancelMode(ui::CancelModeEvent* event) override;
-  std::string_view GetLogContext() const override;
 
   // Overridden from aura::client::CursorClientObserver.
   void OnCursorVisibilityChanged(bool is_visible) override;
@@ -102,9 +101,6 @@ class VIEWS_EXPORT TooltipController
   // anchor point is already calculated (e.g. Exo).
   void UpdateTooltipFromKeyboardWithAnchorPoint(const gfx::Point& anchor_point,
                                                 aura::Window* target);
-
-  // Sets show tooltip delay for `target` window.
-  void SetShowTooltipDelay(aura::Window* target, base::TimeDelta delay);
 
  private:
   friend class test::TooltipControllerTestHelper;

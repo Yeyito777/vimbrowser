@@ -33,9 +33,6 @@ class QUICHE_EXPORT QuicheBufferAllocator {
   // Releases a buffer.
   virtual void Delete(char* buffer) = 0;
 
-  // Marks the allocator as being idle. Serves as a hint to notify the allocator
-  // that it should release any resources it's still holding on to.
-  virtual void MarkAllocatorIdle() {}
 };
 
 // A deleter that can be used to manage ownership of buffers allocated via

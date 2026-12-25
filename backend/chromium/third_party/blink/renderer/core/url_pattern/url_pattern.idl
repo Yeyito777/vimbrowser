@@ -7,7 +7,7 @@ typedef (USVString or URLPatternInit or URLPattern) URLPatternCompatible;
 
 // https://wicg.github.io/urlpattern/
 [
-  Exposed=(Window,Worker,ShadowRealm) // TODO(crbug.com/41480387): This should be Exposed=*
+  Exposed=(Window,Worker) // TODO(crbug.com/41480387): This should be Exposed=*
 ] interface URLPattern {
   [RaisesException, CallWith=Isolate, Measure]
   constructor(URLPatternInput input, USVString baseURL, optional URLPatternOptions options = {});

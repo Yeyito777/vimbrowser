@@ -125,10 +125,6 @@ class COMPOSITOR_EXPORT LayerAnimationSequence {
   // Called when the animator is destroyed.
   void OnAnimatorDestroyed();
 
-  // Called when the animator is attached to/detached from a Compositor.
-  void OnAnimatorAttached(LayerAnimationDelegate* delegate);
-  void OnAnimatorDetached();
-
   // The last_progressed_fraction of the element most recently progressed by
   // by this sequence. Returns 0.0 if no elements have been progressed.
   double last_progressed_fraction() const { return last_progressed_fraction_; }

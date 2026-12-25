@@ -21,7 +21,6 @@
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/geometry/size.h"
-#include "ui/gfx/gpu_fence.h"
 #include "ui/gl/buildflags.h"
 
 namespace gpu {
@@ -54,7 +53,7 @@ class GPU_GLES2_EXPORT DXGISwapChainImageBacking
 
   // SharedImageBacking implementation.
   SharedImageBackingType GetType() const override;
-  void Update(std::unique_ptr<gfx::GpuFence> in_fence) override;
+  void Update() override;
 
  protected:
   std::unique_ptr<OverlayImageRepresentation> ProduceOverlay(

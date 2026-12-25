@@ -35,20 +35,13 @@ using HTMLFragmentParsingBehaviorSet =
                   HTMLFragmentParsingBehavior::kMinValue,
                   HTMLFragmentParsingBehavior::kMaxValue>;
 
-// If this fails because of an unsupported tag and
-// `failed_because_unsupported_tag` is non-null, then it is set to true.
 CORE_EXPORT bool TryParsingHTMLFragment(
     const String& source,
     Document& document,
     ContainerNode& root_node,
     Element& context_element,
     ParserContentPolicy policy,
-    HTMLFragmentParsingBehaviorSet behavior,
-    bool* failed_because_unsupported_tag = nullptr);
-
-// Logs histograms to help track why parsing failed because of an unsupported
-// tag when `fragment` was generated.
-void LogTagsForUnsupportedTagTypeFailure(DocumentFragment& fragment);
+    HTMLFragmentParsingBehaviorSet behavior);
 
 // Captures the potential outcomes for fast path html parser.
 // These values are persisted to logs. Entries should not be renumbered and

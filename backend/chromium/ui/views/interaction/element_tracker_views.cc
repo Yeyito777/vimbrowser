@@ -257,12 +257,6 @@ ElementTrackerViews::ElementTrackerViews() = default;
 ElementTrackerViews::~ElementTrackerViews() = default;
 
 // static
-void ElementTrackerViews::SetContextOverrideCallback(
-    ContextOverrideCallback callback) {
-  GetContextOverrideCallback() = callback;
-}
-
-// static
 ElementTrackerViews* ElementTrackerViews::GetInstance() {
   static base::NoDestructor<ElementTrackerViews> instance;
   return instance.get();
@@ -314,55 +308,6 @@ const TrackedElementViews* ElementTrackerViews::GetElementForView(
   // in any modification to existing data.
   return const_cast<ElementTrackerViews*>(this)->GetElementForView(
       const_cast<View*>(view), false);
-}
-
-View* ElementTrackerViews::GetUniqueView(ui::ElementIdentifier id,
-                                         ui::ElementContext context) {
-  ui::TrackedElement* const element =
-      ui::ElementTracker::GetElementTracker()->GetUniqueElement(id, context);
-  // Note: this will crash if element is not a TrackedElementViews, but this
-  // method *should* crash if the element is present but of the wrong type.
-  return element ? element->AsA<TrackedElementViews>()->view() : nullptr;
-}
-
-View* ElementTrackerViews::GetFirstMatchingView(ui::ElementIdentifier id,
-                                                ui::ElementContext context,
-                                                bool require_visible) {
-  const auto it = element_data_.find(id);
-  if (it == element_data_.end()) {
-    return nullptr;
-  }
-  return it->second.FindFirstViewInContext(context, require_visible);
-}
-
-ElementTrackerViews::ViewList ElementTrackerViews::GetAllMatchingViews(
-    ui::ElementIdentifier id,
-    ui::ElementContext context) {
-  const auto it = element_data_.find(id);
-  if (it == element_data_.end()) {
-    return ViewList();
-  }
-  return it->second.FindAllViewsInContext(context);
-}
-
-ElementTrackerViews::ViewList
-ElementTrackerViews::GetAllMatchingViewsInAnyContext(ui::ElementIdentifier id) {
-  const auto it = element_data_.find(id);
-  if (it == element_data_.end()) {
-    return ViewList();
-  }
-  return it->second.GetAllViews();
-}
-
-Widget* ElementTrackerViews::GetWidgetForContext(ui::ElementContext context) {
-  for (auto& [id, data] : element_data_) {
-    auto* const view =
-        data.FindFirstViewInContext(context, /*require_visible=*/false);
-    if (view) {
-      return view->GetWidget();
-    }
-  }
-  return nullptr;
 }
 
 bool ElementTrackerViews::NotifyCustomEvent(

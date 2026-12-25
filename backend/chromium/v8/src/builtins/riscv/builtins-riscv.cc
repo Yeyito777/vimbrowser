@@ -2257,11 +2257,6 @@ static void GenerateCall(MacroAssembler* masm, Register argc, Register target,
   __ TailCallBuiltin(Builtin::kCallProxy, eq, instance_type,
                      Operand(JS_PROXY_TYPE));
 
-  // Check if target is a wrapped function and call CallWrappedFunction external
-  // builtin
-  __ TailCallBuiltin(Builtin::kCallWrappedFunction, eq, instance_type,
-                     Operand(JS_WRAPPED_FUNCTION_TYPE));
-
   // ES6 section 9.2.1 [[Call]] ( thisArgument, argumentsList)
   // Check that the function is not a "classConstructor".
   __ Branch(&class_constructor, eq, instance_type,

@@ -34,8 +34,6 @@ blink_modules_sources("mediasource") {
     "source_buffer.h",
     "source_buffer_list.cc",
     "source_buffer_list.h",
-    "source_buffer_track_base_supplement.cc",
-    "source_buffer_track_base_supplement.h",
     "url_media_source.cc",
     "url_media_source.h",
     "video_playback_quality.cc",

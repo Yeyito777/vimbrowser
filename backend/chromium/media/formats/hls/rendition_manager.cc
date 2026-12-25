@@ -124,10 +124,6 @@ RenditionManager::RenditionManager(scoped_refptr<MultivariantPlaylist> playlist,
   selectable_variants_ = FilterVariants(playlist_.get(), &supported_streams_,
                                         std::move(is_type_supported_cb));
 
-  // Based on player metrics (ABR Speed & Resolution)
-  const auto* best_variant = SelectBestVariant();
-
-  UpdateAudioRenditions(best_variant);
   UpdateVideoRenditions();
 }
 
@@ -182,43 +178,6 @@ const VariantStream* RenditionManager::SelectBestVariant() const {
   return best;
 }
 
-void RenditionManager::UpdateAudioRenditions(const VariantStream* best) {
-  if (!best) {
-    selectable_audio_tracks_.clear();
-    return;
-  }
-
-  if (supported_streams_ == CodecSupportType::kSupportedAudioOnly) {
-    // For audio-only content, the set of selectable tracks has to be every
-    // unique rendition from each variant. By exposing all audio tracks to the
-    // player, at least any JS-based player implementation can parse the set of
-    // tracks and build separate selectors for language/bitrate/etc.
-    if (!selectable_audio_tracks_.empty()) {
-      return;
-    }
-    base::flat_map<MediaTrack::Id, MediaTrack> tracks;
-    for (const auto& variant : selectable_variants_) {
-      auto& renditions = variant->GetAudioRenditionGroup();
-      for (const auto& track : renditions.GetTracks()) {
-        tracks.insert({track.track_id(), track});
-        auto rendition = renditions.GetRenditionById(track.track_id());
-        CHECK(rendition);
-        track_map_.insert({track.track_id(), *rendition});
-      }
-    }
-    for (const auto& pair : tracks) {
-      selectable_audio_tracks_.push_back(std::move(pair.second));
-    }
-    return;
-  }
-
-  // For AV content, the audio tracks are subordinate to the video variant
-  // selected.
-  selectable_audio_tracks_ = {
-      best->GetAudioRenditionGroup().GetTracks().begin(),
-      best->GetAudioRenditionGroup().GetTracks().end()};
-}
-
 void RenditionManager::UpdateVideoRenditions() {
   if (supported_streams_ == CodecSupportType::kSupportedAudioOnly) {
     return;
@@ -243,19 +202,6 @@ void RenditionManager::Reselect(SelectedCallonce cb) {
   }
 
   if (supported_streams_ == CodecSupportType::kSupportedAudioOnly) {
-    if (preferred_audio_rendition_.has_value()) {
-      // The user's audio preference is always selected as-is for audio-only
-      // content. Only fire the selected callback if the preference is not the
-      // same as the active primary rendition.
-      active_variant_ = *preferred_associated_variant_;
-      if (!IsSameRendition(preferred_audio_rendition_,
-                           selected_primary_rendition_)) {
-        selected_primary_rendition_ = preferred_audio_rendition_;
-        std::move(cb).Run(variant, selected_primary_rendition_, std::nullopt);
-      }
-      return;
-    }
-
     auto rendition = variant->GetAudioRenditionGroup().MostSimilar(
         selected_primary_rendition_);
     if (!IsSameRendition(rendition, selected_primary_rendition_)) {
@@ -284,7 +230,6 @@ void RenditionManager::Reselect(SelectedCallonce cb) {
   if (active_variant_ != new_variant) {
     variant_changed = true;
     active_variant_ = new_variant;
-    UpdateAudioRenditions(new_variant);
   }
 
   auto& audio_group = new_variant->GetAudioRenditionGroup();
@@ -292,11 +237,7 @@ void RenditionManager::Reselect(SelectedCallonce cb) {
   // If there are no shared tracks, then the rendition is always implicit,
   // which means it's included in the primary rendition URI.
   if (audio_group.HasSharedTracks()) {
-    auto ideal_audio_rendition = preferred_audio_rendition_;
-    if (!ideal_audio_rendition) {
-      ideal_audio_rendition = selected_extra_rendition_;
-    }
-    audio_rendition = audio_group.MostSimilar(ideal_audio_rendition);
+    audio_rendition = audio_group.MostSimilar(selected_extra_rendition_);
   }
 
   // This might be an audio rendition which is included in the primary video
@@ -313,53 +254,6 @@ void RenditionManager::Reselect(SelectedCallonce cb) {
     selected_extra_rendition_ = audio_rendition;
     std::move(cb).Run(active_variant_, video_rendition, audio_rendition);
   }
-}
-
-void RenditionManager::SetPreferredAudioRendition(
-    std::optional<MediaTrack::Id> track_id) {
-  if (!track_id.has_value()) {
-    // The user has elected to deselect all audio tracks - The chunk demuxer
-    // we wrap to do content demuxing has already disabled it's DemuxerStream
-    // objects, so no audio will play.
-    // While we can unset the preferences object here, we don't want to unset
-    // the `selected_extra_rendition_` field, since when re-enabling audio, we
-    // don't want to trigger a rendition update if the same rendition is still
-    // playing.
-    preferred_audio_rendition_ = std::nullopt;
-    return;
-  }
-
-  if (supported_streams_ == CodecSupportType::kSupportedAudioOnly) {
-    auto lookup = track_map_.find(*track_id);
-    if (lookup == track_map_.end()) {
-      return;
-    }
-
-    for (const auto& variant : selectable_variants_) {
-      for (const auto& track : variant->GetAudioRenditionGroup().GetTracks()) {
-        if (track.track_id() == track_id) {
-          preferred_associated_variant_ = variant;
-          break;
-        }
-      }
-    }
-
-    DCHECK(preferred_associated_variant_);
-    preferred_audio_rendition_ = lookup->second;
-    Reselect(base::BindOnce(reselect_cb_, AdaptationReason::kUserSelection));
-    return;
-  }
-
-  if (!active_variant_) {
-    // Track ID's are only unique across a RenditionGroup - so if we don't have
-    // access to the current rendition group, we can't actually have any
-    // preferred renditions.
-    return;
-  }
-
-  preferred_audio_rendition_ =
-      active_variant_->GetAudioRenditionGroup().GetRenditionById(*track_id);
-  Reselect(base::BindOnce(reselect_cb_, AdaptationReason::kUserSelection));
 }
 
 void RenditionManager::SetPreferredVideoRendition(

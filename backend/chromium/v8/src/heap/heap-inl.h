@@ -163,8 +163,7 @@ void Heap::SetJSToWasmWrappers(Tagged<WeakFixedArray> js_to_wasm_wrappers) {
 #endif  // V8_ENABLE_WEBASSEMBLY
 
 PagedSpace* Heap::paged_space(int index) const {
-  DCHECK(index == OLD_SPACE || index == CODE_SPACE || index == SHARED_SPACE ||
-         index == TRUSTED_SPACE || index == SHARED_TRUSTED_SPACE);
+  DCHECK(index == OLD_SPACE || index == CODE_SPACE || index == TRUSTED_SPACE);
   return static_cast<PagedSpace*>(space_[index].get());
 }
 
@@ -329,14 +328,6 @@ bool Heap::IsPendingAllocationInternal(Tagged<HeapObject> object) {
       return addr == large_space->pending_object();
     }
 
-    case SHARED_SPACE:
-    case SHARED_LO_SPACE:
-    case SHARED_TRUSTED_SPACE:
-    case SHARED_TRUSTED_LO_SPACE:
-      // TODO(v8:13267): Ensure that all shared space objects have a memory
-      // barrier after initialization.
-      return false;
-
     case RO_SPACE:
       UNREACHABLE();
   }
@@ -358,15 +349,6 @@ bool Heap::IsPendingAllocation(Tagged<Object> object) {
 }
 
 void Heap::ExternalStringTable::AddString(Tagged<String> string) {
-  std::optional<base::MutexGuard> guard;
-
-  // With --shared-string-table client isolates may insert into the main
-  // isolate's table concurrently.
-  if (v8_flags.shared_string_table &&
-      heap_->isolate()->is_shared_space_isolate()) {
-    guard.emplace(&mutex_);
-  }
-
   DCHECK(IsExternalString(string));
   DCHECK(!Contains(string));
   DCHECK(!HeapLayout::InYoungGeneration(string));

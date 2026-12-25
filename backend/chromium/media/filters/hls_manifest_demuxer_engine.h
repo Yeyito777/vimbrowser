@@ -68,7 +68,6 @@ class MEDIA_EXPORT HlsManifestDemuxerEngine : public ManifestDemuxer::Engine,
   void Stop() override;
 
   void SelectVideoTrack(const MediaTrack::Id&) override;
-  void SelectAudioTrack(const MediaTrack::Id&) override;
   std::vector<DemuxerStream*> FilterDemuxerStreams(
       std::vector<DemuxerStream*>&&) override;
 
@@ -310,8 +309,6 @@ class MEDIA_EXPORT HlsManifestDemuxerEngine : public ManifestDemuxer::Engine,
   // Keep track of tracks :)
   // If tracks change, we have to know which ones to delete and which ones to
   // add via `add_track_` and `remove_track_`.
-  std::vector<MediaTrack> audio_tracks_
-      GUARDED_BY_CONTEXT(media_sequence_checker_);
   std::vector<MediaTrack> video_tracks_
       GUARDED_BY_CONTEXT(media_sequence_checker_);
 

@@ -52,11 +52,6 @@ void SVGImagePainter::Paint(const PaintInfo& paint_info) {
     return;
   }
 
-  if (paint_info.IsPrivacyPreserving() &&
-      !layout_svg_image_.ImageResource()->IsAccessAllowed()) {
-    return;
-  }
-
   if (SVGModelObjectPainter::CanUseCullRect(layout_svg_image_.StyleRef())) {
     // CanUseCullRect returns false if there is a pixel moving filter, which
     // includes reference filters. So execution should never reach here if

@@ -33,7 +33,7 @@ ScopedStartupResourceBundle::ScopedStartupResourceBundle() {
     // when exiting the scoper.
     cleanup_resource_bundle_ = true;
     ui::ResourceBundle::InitSharedInstanceWithLocale(
-        locale, nullptr, ui::ResourceBundle::DO_NOT_LOAD_COMMON_RESOURCES);
+        locale, ui::ResourceBundle::DO_NOT_LOAD_COMMON_RESOURCES);
   }
 }
 

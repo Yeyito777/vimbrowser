@@ -30,28 +30,21 @@ class VIEWS_EXPORT FlexLayoutView : public View {
   LayoutOrientation GetOrientation() const;
 
   void SetMainAxisAlignment(LayoutAlignment main_axis_alignment);
-  LayoutAlignment GetMainAxisAlignment() const;
 
   void SetCrossAxisAlignment(LayoutAlignment cross_axis_alignment);
-  LayoutAlignment GetCrossAxisAlignment() const;
 
   void SetInteriorMargin(const gfx::Insets& interior_margin);
   const gfx::Insets& GetInteriorMargin() const;
 
   void SetMinimumCrossAxisSize(int size);
-  int GetMinimumCrossAxisSize() const;
 
   void SetCollapseMargins(bool collapse_margins);
-  bool GetCollapseMargins() const;
 
   void SetIncludeHostInsetsInLayout(bool include_host_insets_in_layout);
-  bool GetIncludeHostInsetsInLayout() const;
 
   void SetIgnoreDefaultMainAxisMargins(bool ignore_default_main_axis_margins);
-  bool GetIgnoreDefaultMainAxisMargins() const;
 
   void SetFlexAllocationOrder(FlexAllocationOrder flex_allocation_order);
-  FlexAllocationOrder GetFlexAllocationOrder() const;
 
   // Returns a flex rule that allows flex layouts to be nested with expected
   // behavior.

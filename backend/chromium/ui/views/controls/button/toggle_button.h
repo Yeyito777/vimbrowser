@@ -42,18 +42,6 @@ class VIEWS_EXPORT ToggleButton : public Button {
   void SetIsOn(bool is_on);
   bool GetIsOn() const;
 
-  // Sets custom thumb and track colors.
-  void SetThumbOnColor(ui::ColorVariant thumb_on_color);
-  void SetThumbOffColor(ui::ColorVariant thumb_off_color);
-  void SetTrackOnColor(ui::ColorVariant track_on_color);
-  void SetTrackOffColor(ui::ColorVariant track_off_color);
-
-  // Sets if the inner border is drawn. If `enabled`, it is drawn when the
-  // switch is off. If `enabled` is false, it's never drawn.
-  void SetInnerBorderEnabled(bool enabled);
-  bool GetInnerBorderEnabled() const;
-
-  void SetAcceptsEvents(bool accepts_events);
   bool GetAcceptsEvents() const;
 
   // views::View:
@@ -79,9 +67,6 @@ class VIEWS_EXPORT ToggleButton : public Button {
 
   // Calculates and returns the bounding box for the thumb (the circle).
   virtual gfx::Rect GetThumbBounds() const;
-
-  // Gets current slide animation progress.
-  double GetAnimationProgress() const;
 
  private:
   friend class TestToggleButton;

@@ -4,13 +4,9 @@
 
 #include "third_party/blink/renderer/core/animation/animation_trigger.h"
 
-#include "cc/animation/animation_host.h"
-#include "cc/animation/animation_id_provider.h"
-#include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/core/animation/animation.h"
 #include "third_party/blink/renderer/core/animation/animation_timeline.h"
 #include "third_party/blink/renderer/core/animation/css/css_animation.h"
-#include "third_party/blink/renderer/platform/animation/compositor_animation.h"
 
 namespace blink {
 
@@ -129,48 +125,6 @@ bool AnimationTrigger::HasPausedCSSPlayState(Animation* animation) {
   return animation->GetTriggerActionPlayState() == EAnimPlayState::kPaused;
 }
 
-// static
-cc::AnimationTrigger::Behavior AnimationTrigger::ToCcAnimationTriggerBehavior(
-    Behavior behavior) {
-  switch (behavior) {
-    case Behavior::kPlay:
-      return cc::AnimationTrigger::Behavior::kPlay;
-    case Behavior::kPause:
-      return cc::AnimationTrigger::Behavior::kPause;
-    case Behavior::kPlayForwards:
-      return cc::AnimationTrigger::Behavior::kPlayForwards;
-    case Behavior::kPlayBackwards:
-      return cc::AnimationTrigger::Behavior::kPlayBackwards;
-    case Behavior::kPlayOnce:
-      return cc::AnimationTrigger::Behavior::kPlayOnce;
-    case Behavior::kReset:
-      return cc::AnimationTrigger::Behavior::kReset;
-    case Behavior::kReplay:
-      return cc::AnimationTrigger::Behavior::kReplay;
-    case Behavior::kNone:
-      return cc::AnimationTrigger::Behavior::kNone;
-  };
-  NOTREACHED();
-}
-
-void AnimationTrigger::DestroyCompositorTrigger() {
-  if (!compositor_trigger_) {
-    return;
-  }
-
-  compositor_trigger_->SetAnimationTriggerDelegate(nullptr);
-
-  if (cc::AnimationHost* host = compositor_trigger_->GetAnimationHost()) {
-    host->RemoveTrigger(compositor_trigger_);
-  }
-
-  compositor_trigger_ = nullptr;
-}
-
-void AnimationTrigger::Dispose() {
-  DestroyCompositorTrigger();
-}
-
 void AnimationTrigger::addAnimation(
     Animation* animation,
     V8AnimationTriggerBehavior activate_behavior,
@@ -229,10 +183,6 @@ bool AnimationTrigger::IsTimelineTrigger() const {
   return false;
 }
 
-bool AnimationTrigger::IsEventTrigger() const {
-  return false;
-}
-
 void AnimationTrigger::WillAddAnimation(Animation* animation,
                                         Behavior enter_behavior,
                                         Behavior exit_behavior,
@@ -251,8 +201,7 @@ void AnimationTrigger::UpdateBehaviorMap(Animation& animation,
 
 void AnimationTrigger::PerformActivate() {
   for (auto [animation, behaviors] : animation_behavior_map_) {
-    if (HasPausedCSSPlayState(animation) ||
-        (compositor_trigger_ && IsTriggeredOnCompositor(animation))) {
+    if (HasPausedCSSPlayState(animation)) {
       continue;
     }
     PerformBehavior(*animation, behaviors.first, ASSERT_NO_EXCEPTION);
@@ -261,103 +210,11 @@ void AnimationTrigger::PerformActivate() {
 
 void AnimationTrigger::PerformDeactivate() {
   for (auto [animation, behaviors] : animation_behavior_map_) {
-    if (HasPausedCSSPlayState(animation) ||
-        (compositor_trigger_ && IsTriggeredOnCompositor(animation))) {
+    if (HasPausedCSSPlayState(animation)) {
       continue;
     }
     PerformBehavior(*animation, behaviors.second, ASSERT_NO_EXCEPTION);
   }
-}
-
-void AnimationTrigger::UpdateCompositorTriggerAnimations(
-    const PaintArtifactCompositor* paint_artifact_compositor) {
-  CHECK(compositor_trigger_);
-
-  std::vector<cc::AnimationTrigger::AnimationData> animation_data;
-  for (auto& [animation, behaviors] : animation_behavior_map_) {
-    bool pause_keyframe_models = false;
-
-    if (!animation->StartTriggeredAnimationOnCompositor(
-            paint_artifact_compositor, pause_keyframe_models)) {
-      // Check that the animation is compositable. If it is, create a
-      // cc::Animation for it if necessary.
-      continue;
-    }
-
-    CompositorAnimation* compositor_anim = animation->GetCompositorAnimation();
-    compositor_anim = animation->GetCompositorAnimation();
-    DCHECK(compositor_anim);
-    cc::Animation* cc_animation = compositor_anim->CcAnimation();
-    DCHECK(cc_animation);
-
-    AnimationTimeline* timeline = animation->TimelineInternal();
-    cc::AnimationTimeline* cc_timeline =
-        timeline ? timeline->CompositorTimeline() : nullptr;
-    if (!cc_timeline) {
-      continue;
-    }
-
-    CcBehavior activate = ToCcAnimationTriggerBehavior(behaviors.first);
-    CcBehavior deactivate = ToCcAnimationTriggerBehavior(behaviors.second);
-
-    cc::AnimationTrigger::AnimationData data(
-        cc_animation->id(), cc_timeline->id(), activate, deactivate);
-    animation_data.push_back(data);
-
-    // Ensure that cc animations created because of the trigger remain
-    // paused until triggered. We only do this if we instantiated the cc
-    // animation so as not to interfere with an animation that was already
-    // playing.
-    if (pause_keyframe_models) {
-      cc_animation->PauseKeyframeModels(base::TimeDelta());
-    }
-  }
-
-  compositor_trigger_->SetAnimationData(animation_data);
-}
-
-void AnimationTrigger::UpdateCompositorTrigger(
-    const PaintArtifactCompositor* paint_artifact_compositor) {
-  DCHECK(Platform::Current()->IsThreadedAnimationEnabled());
-
-  bool compositing_supported =
-      (IsEventTrigger() &&
-       RuntimeEnabledFeatures::CompositorEventTriggerEnabled()) ||
-      (IsTimelineTrigger() &&
-       RuntimeEnabledFeatures::CompositorTimelineTriggerEnabled());
-
-  if (!compositing_supported) {
-    return;
-  }
-
-  if (BehaviorMap().empty()) {
-    DestroyCompositorTrigger();
-  } else if (!compositor_trigger_) {
-    // TODO(crbug.com/451238244): Currently, the code always creates cc
-    // triggers. So, we might be creating cc triggers that do not do anything.
-    // We should tie creating a cc trigger to whether there is at least one
-    // compositable animation attached, perhaps in addAnimation.
-    CreateCompositorTrigger();
-    compositor_trigger_->SetAnimationTriggerDelegate(
-        static_cast<cc::AnimationTriggerDelegate*>(this));
-  }
-
-  if (compositor_trigger_) {
-    UpdateCompositorTriggerAnimations(paint_artifact_compositor);
-  }
-}
-
-bool AnimationTrigger::IsTriggeredOnCompositor(Animation* animation) {
-  DCHECK(compositor_trigger_);
-
-  CompositorAnimation* compositor_anim = animation->GetCompositorAnimation();
-  cc::Animation* cc_animation =
-      compositor_anim ? compositor_anim->CcAnimation() : nullptr;
-  if (!cc_animation) {
-    return false;
-  }
-
-  return true;
 }
 
 void AnimationTrigger::Trace(Visitor* visitor) const {

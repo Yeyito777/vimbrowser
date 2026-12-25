@@ -10,7 +10,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/memory/weak_ptr.h"
 #include "components/viz/service/display_embedder/skia_output_device.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 
@@ -54,21 +53,8 @@ class SkiaOutputDeviceGL final : public SkiaOutputDevice {
  private:
   class MultiSurfaceSwapBuffersTracker;
 
-  // Use instead of calling FinishSwapBuffers() directly.
-  void DoFinishSwapBuffers(const gfx::Size& size,
-                           OutputSurfaceFrame frame,
-                           gfx::SwapCompletionResult result);
-  // Used as callback for SwapBuffersAsync and PostSubBufferAsync to finish
-  // operation
-  void DoFinishSwapBuffersAsync(const gfx::Size& size,
-                                OutputSurfaceFrame frame,
-                                gfx::SwapCompletionResult result);
-
-  void CreateSkSurface();
-
   const raw_ptr<gpu::SharedContextState> context_state_;
   scoped_refptr<gl::GLSurface> gl_surface_;
-  const bool supports_async_swap_;
 
   uint64_t backbuffer_estimated_size_ = 0;
 
@@ -76,8 +62,6 @@ class SkiaOutputDeviceGL final : public SkiaOutputDevice {
 
   std::unique_ptr<MultiSurfaceSwapBuffersTracker>
       multisurface_swapbuffers_tracker_;
-
-  base::WeakPtrFactory<SkiaOutputDeviceGL> weak_ptr_factory_{this};
 };
 
 }  // namespace viz

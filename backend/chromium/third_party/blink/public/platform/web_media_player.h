@@ -359,11 +359,6 @@ class WebMediaPlayer {
   // https://crbug.com/696211
   virtual void SetIsEffectivelyFullscreen(WebFullscreenVideoStatus) {}
 
-  virtual void EnabledAudioTracksChanged(
-      std::optional<TrackId> enabled_track_id) {}
-  virtual void SelectedVideoTrackChanged(
-      std::optional<TrackId> selected_track_id) {}
-
   // Callback called whenever the media element display type changes. By
   // default, the display type is `kInline`.
   virtual void OnDisplayTypeChanged(DisplayType) {}
@@ -411,11 +406,6 @@ class WebMediaPlayer {
   // Adjusts the frame sink hierarchy for the media frame sink.
   virtual void RegisterFrameSinkHierarchy() {}
   virtual void UnregisterFrameSinkHierarchy() {}
-
-  // Records the `MediaVideoVisibilityTracker` occlusion state, at the time that
-  // HTMLVideoElement visibility is reported. The state is recorded using
-  // `MediaLogEvent` s.
-  virtual void RecordVideoOcclusionState(std::string_view occlusion_state) {}
 
   // Request the media player to record auto picture in picture related
   // information. This information helps identify why a request to enter picture

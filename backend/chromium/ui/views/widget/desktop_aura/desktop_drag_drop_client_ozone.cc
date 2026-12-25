@@ -16,7 +16,6 @@
 #include "ui/aura/window.h"
 #include "ui/aura/window_tree_host.h"
 #include "ui/base/cursor/mojom/cursor_type.mojom-shared.h"
-#include "ui/base/data_transfer_policy/data_transfer_policy_controller.h"
 #include "ui/base/dragdrop/drag_drop_types.h"
 #include "ui/base/dragdrop/drop_target_event.h"
 #include "ui/base/dragdrop/mojom/drag_drop_types.mojom.h"
@@ -80,24 +79,6 @@ std::unique_ptr<Widget> CreateDragWidget(
   widget->StackAtTop();
 
   return widget;
-}
-
-// Drops the dragged data if no policy restrictions exist (Data Leak Prevention
-// stack uninitialised) or if there are rules allowing the data transfer.
-// Otherwise the drag is cancelled.
-void DropIfAllowed(const ui::OSExchangeData* drag_data,
-                   aura::client::DragUpdateInfo& drag_info,
-                   base::OnceClosure drop_cb) {
-  if (ui::DataTransferPolicyController::HasInstance()) {
-    ui::DataTransferPolicyController::Get()->DropIfAllowed(
-        (drag_data->GetSource() ? std::make_optional<ui::DataTransferEndpoint>(
-                                      *drag_data->GetSource())
-                                : std::nullopt),
-        {drag_info.data_endpoint}, drag_data->GetFilenames(),
-        std::move(drop_cb));
-  } else {
-    std::move(drop_cb).Run();
-  }
 }
 
 // A callback that runs the drop closure, if there is one, to perform the data
@@ -295,11 +276,8 @@ void DesktopDragDropClientOzone::OnDragDrop(int modifiers) {
             base::BindOnce(&DesktopDragDropClientOzone::DragCancel,
                            weak_factory_.GetWeakPtr()));
 
-        auto* data_to_drop_raw = data_to_drop_.get();
-        DropIfAllowed(
-            data_to_drop_raw, current_drag_update_info_,
-            base::BindOnce(&PerformDrop, std::move(drop_cb),
-                           std::move(data_to_drop_), std::move(drag_cancel)));
+        PerformDrop(std::move(drop_cb), std::move(data_to_drop_),
+                    std::move(drag_cancel));
 
         observers_.Notify(
             &aura::client::DragDropClientObserver::OnDragCompleted, *event);

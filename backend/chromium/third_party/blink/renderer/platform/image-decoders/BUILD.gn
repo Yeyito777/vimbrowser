@@ -16,15 +16,10 @@ component("image_decoders") {
   output_name = "image_decoders"
 
   sources = [
-    "bmp/bmp_decoder_factory.cc",
-    "bmp/bmp_decoder_factory.h",
-    "bmp/bmp_features.h",
     "bmp/bmp_image_decoder.cc",
     "bmp/bmp_image_decoder.h",
     "bmp/bmp_image_reader.cc",
     "bmp/bmp_image_reader.h",
-    "bmp/bmp_rust_image_decoder.cc",
-    "bmp/bmp_rust_image_decoder.h",
     "fast_shared_buffer_reader.cc",
     "fast_shared_buffer_reader.h",
     "gif/gif_image_decoder.cc",
@@ -84,13 +79,5 @@ component("image_decoders") {
     ]
 
     deps += [ "//third_party/crabbyavif" ]
-  }
-
-  if (enable_jxl_decoder) {
-    sources += [
-      "jxl/jxl_image_decoder.cc",
-      "jxl/jxl_image_decoder.h",
-    ]
-    deps += [ "//third_party/rust/jxl/v0_3/wrapper:jxl_rs" ]
   }
 }

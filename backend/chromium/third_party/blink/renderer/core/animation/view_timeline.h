@@ -36,8 +36,6 @@ class CORE_EXPORT ViewTimeline : public ScrollTimeline {
 
   bool IsViewTimeline() const override { return true; }
 
-  CSSNumericValue* getCurrentTime(const String& rangeName) override;
-
   // IDL API implementation.
   Element* subject() const;
 

@@ -82,8 +82,6 @@ class QUICHE_EXPORT QuicStreamSendBufferOld : public QuicStreamSendBufferBase {
   QuicStreamOffset stream_offset() const override { return stream_offset_; }
 
   void SetStreamOffsetForTest(QuicStreamOffset new_offset) override;
-  absl::string_view LatestWriteForTest() override;
-  QuicByteCount TotalDataBufferedForTest() override;
 
  private:
   friend class test::QuicStreamSendBufferPeer;

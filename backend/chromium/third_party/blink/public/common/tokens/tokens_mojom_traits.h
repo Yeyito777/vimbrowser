@@ -203,16 +203,6 @@ struct BLINK_COMMON_EXPORT
 };
 
 ////////////////////////////////////////////////////////////////////////////////
-// SHADOW REALM TOKENS
-
-template <>
-struct StructTraits<blink::mojom::ShadowRealmTokenDataView,
-                    blink::ShadowRealmToken>
-    : public blink::TokenMojomTraitsHelper<
-          blink::mojom::ShadowRealmTokenDataView,
-          blink::ShadowRealmToken> {};
-
-////////////////////////////////////////////////////////////////////////////////
 // OTHER TOKENS
 //
 // Keep this section last.
@@ -252,8 +242,6 @@ struct BLINK_COMMON_EXPORT
       case blink::ExecutionContextToken::IndexOf<
           blink::SharedStorageWorkletToken>():
         return DataView::Tag::kSharedStorageWorkletToken;
-      case blink::ExecutionContextToken::IndexOf<blink::ShadowRealmToken>():
-        return DataView::Tag::kShadowRealmToken;
     }
     base::ImmediateCrash();
   }
@@ -290,19 +278,7 @@ struct BLINK_COMMON_EXPORT
       const blink::ExecutionContextToken& token) {
     return token.GetAs<blink::SharedStorageWorkletToken>();
   }
-  static const blink::ShadowRealmToken& shadow_realm_token(
-      const blink::ExecutionContextToken& token) {
-    return token.GetAs<blink::ShadowRealmToken>();
-  }
 };
-
-template <>
-struct StructTraits<
-    blink::mojom::SameDocNavigationScreenshotDestinationTokenDataView,
-    blink::SameDocNavigationScreenshotDestinationToken>
-    : public blink::TokenMojomTraitsHelper<
-          blink::mojom::SameDocNavigationScreenshotDestinationTokenDataView,
-          blink::SameDocNavigationScreenshotDestinationToken> {};
 
 template <>
 struct StructTraits<blink::mojom::V8ContextTokenDataView, blink::V8ContextToken>

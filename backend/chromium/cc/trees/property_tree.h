@@ -576,7 +576,6 @@ class CC_EXPORT ScrollTree final : public PropertyTree<ScrollNode> {
   void CollectScrollDeltas(
       CompositorCommitData* commit_data,
       ElementId inner_viewport_scroll_element_id,
-      bool use_fractional_deltas,
       const base::flat_map<ElementId, TargetSnapAreaElementIds>&
           snapped_elements,
       const MutatorHost* main_thread_mutator_host);
@@ -589,8 +588,7 @@ class CC_EXPORT ScrollTree final : public PropertyTree<ScrollNode> {
   // Pushes scroll updates from the ScrollTree on the main thread onto the
   // impl thread associated state.
   void PushScrollUpdatesFromMainThread(const PropertyTrees& main_property_trees,
-                                       LayerTreeImpl* sync_tree,
-                                       bool use_fractional_deltas);
+                                       LayerTreeImpl* sync_tree);
 
   // Pushes scroll updates from the ScrollTree on the pending tree onto the
   // active tree associated state.
@@ -695,7 +693,6 @@ class CC_EXPORT ScrollTree final : public PropertyTree<ScrollNode> {
   base::WeakPtr<ScrollCallbacks> callbacks_;
 
   gfx::Vector2dF PullDeltaForMainThread(SyncedScrollOffset* scroll_offset,
-                                        bool use_fractional_deltas,
                                         bool next_bmf);
 };
 

@@ -4139,7 +4139,6 @@ NavigationControllerImpl::CreateNavigationRequestFromLoadParams(
           /*visited_link_salt=*/std::nullopt,
           /*local_surface_id=*/std::nullopt,
           node->current_frame_host()->GetCachedPermissionStatuses(),
-          /*should_skip_screentshot=*/false,
           /*force_new_document_sequence_number=*/false,
           /*commit_target_frame_token=*/std::nullopt,
           /*permissions_policy_override=*/std::nullopt,

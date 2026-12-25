@@ -35,16 +35,8 @@ class VIEWS_EXPORT Separator : public View {
   ui::ColorId GetColorId() const;
   void SetColorId(ui::ColorId color_id);
 
-  // Vertical or horizontal extension depending on the orientation. Set to
-  // `kThickness` by default.
-  int GetPreferredLength() const;
-  void SetPreferredLength(int length);
-
   Orientation GetOrientation() const;
   void SetOrientation(Orientation orientation);
-
-  int GetBorderRadius() const;
-  void SetBorderRadius(int radius);
 
   // Overridden from View:
   gfx::Size CalculatePreferredSize(
@@ -60,9 +52,7 @@ class VIEWS_EXPORT Separator : public View {
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, Separator, View)
 VIEW_BUILDER_PROPERTY(ui::ColorId, ColorId)
-VIEW_BUILDER_PROPERTY(int, PreferredLength)
 VIEW_BUILDER_PROPERTY(Separator::Orientation, Orientation)
-VIEW_BUILDER_PROPERTY(int, BorderRadius)
 END_VIEW_BUILDER
 
 }  // namespace views

@@ -12,7 +12,6 @@
 #include "third_party/blink/renderer/platform/graphics/graphics_context.h"
 #include "third_party/blink/renderer/platform/graphics/paint/paint_canvas.h"
 #include "third_party/blink/renderer/platform/graphics/paint/paint_record_builder.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "ui/gfx/geometry/skia_conversions.h"
 
 namespace blink {
@@ -69,10 +68,6 @@ bool ScrollbarLayerDelegate::IsSolidColor() const {
 
 bool ScrollbarLayerDelegate::IsOverlay() const {
   return scrollbar_->IsOverlayScrollbar();
-}
-
-bool ScrollbarLayerDelegate::IsRunningWebTest() const {
-  return WebTestSupport::IsRunningWebTest();
 }
 
 bool ScrollbarLayerDelegate::IsFluentOverlayScrollbarMinimalMode() const {

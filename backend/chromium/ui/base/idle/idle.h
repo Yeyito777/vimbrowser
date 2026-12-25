@@ -25,10 +25,6 @@ enum IdleState {
 COMPONENT_EXPORT(UI_BASE_IDLE) void InitIdleMonitor();
 #endif
 
-// Calculate the Idle state. |idle_threshold| is the amount of time (in seconds)
-// before the user is considered idle.
-COMPONENT_EXPORT(UI_BASE_IDLE) IdleState CalculateIdleState(int idle_threshold);
-
 // Calculate Idle time in seconds.
 COMPONENT_EXPORT(UI_BASE_IDLE) int CalculateIdleTime();
 

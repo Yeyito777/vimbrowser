@@ -144,12 +144,6 @@ class BASE_EXPORT NamedProcessIterator : public ProcessIterator {
   const bool use_prefix_match_;
 };
 
-// Returns the number of processes on the machine that are running from the
-// given executable name.  If filter is non-null, then only processes selected
-// by the filter will be counted.
-BASE_EXPORT int GetProcessCount(const FilePath::StringType& executable_name,
-                                const ProcessFilter* filter);
-
 }  // namespace base
 
 #endif  // BASE_PROCESS_PROCESS_ITERATOR_H_

@@ -100,8 +100,7 @@ bool IsInPasswordFieldWithUnrevealedPassword(const Position& position) {
   if (auto* input =
           DynamicTo<HTMLInputElement>(EnclosingTextControl(position))) {
     return input->FormControlType() ==
-               mojom::blink::FormControlType::kInputPassword &&
-           !input->ShouldRevealPassword();
+           mojom::blink::FormControlType::kInputPassword;
   }
   return false;
 }
@@ -385,20 +384,6 @@ void Editor::RespondToChangedContents(const Position& position) {
   }
 
   frame_->Client()->DidChangeContents();
-}
-
-void Editor::NotifyAccessibilityOfDeletionOrInsertionInTextField(
-    const SelectionForUndoStep& changed_selection,
-    bool is_deletion) {
-  if (AXObjectCache* cache =
-          GetFrame().GetDocument()->ExistingAXObjectCache()) {
-    if (!changed_selection.Start().IsValidFor(*GetFrame().GetDocument()) ||
-        !changed_selection.End().IsValidFor(*GetFrame().GetDocument())) {
-      return;
-    }
-    cache->HandleDeletionOrInsertionInTextField(changed_selection.AsSelection(),
-                                                is_deletion);
-  }
 }
 
 void Editor::RegisterCommandGroup(CompositeEditCommand* command_group_wrapper) {
@@ -702,30 +687,6 @@ EphemeralRange Editor::RangeForPoint(const gfx::Point& frame_point) const {
   }
 
   return EphemeralRange();
-}
-
-EphemeralRange Editor::RangeBetweenPoints(const gfx::Point& start_point,
-                                          const gfx::Point& end_point) const {
-  const PositionWithAffinity start_position =
-      GetFrame().PositionForPoint(PhysicalOffset(start_point));
-  if (start_position.IsNull())
-    return EphemeralRange();
-  const VisiblePosition start_visible_position =
-      CreateVisiblePosition(start_position);
-  if (start_visible_position.IsNull())
-    return EphemeralRange();
-
-  const PositionWithAffinity end_position =
-      GetFrame().PositionForPoint(PhysicalOffset(end_point));
-  if (end_position.IsNull())
-    return EphemeralRange();
-  const VisiblePosition end_visible_position =
-      CreateVisiblePosition(end_position);
-  if (end_visible_position.IsNull())
-    return EphemeralRange();
-  return start_position.GetPosition() <= end_position.GetPosition()
-             ? MakeRange(start_visible_position, end_visible_position)
-             : MakeRange(end_visible_position, start_visible_position);
 }
 
 void Editor::ComputeAndSetTypingStyle(CSSPropertyValueSet* style,

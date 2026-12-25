@@ -6,7 +6,6 @@
 #define UI_OZONE_PLATFORM_X11_X11_SURFACE_FACTORY_H_
 
 #include <memory>
-#include <vector>
 
 #include "components/viz/common/resources/shared_image_format.h"
 #include "gpu/vulkan/buildflags.h"
@@ -28,8 +27,7 @@ class X11SurfaceFactory : public SurfaceFactoryOzone {
   ~X11SurfaceFactory() override;
 
   // SurfaceFactoryOzone:
-  std::vector<gl::GLImplementationParts> GetAllowedGLImplementations() override;
-  GLOzone* GetGLOzone(const gl::GLImplementationParts& implementation) override;
+  GLOzone* GetGLOzone() override;
   std::unique_ptr<SurfaceOzoneCanvas> CreateCanvasForWidget(
       gfx::AcceleratedWidget widget) override;
   scoped_refptr<gfx::NativePixmap> CreateNativePixmap(

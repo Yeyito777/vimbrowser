@@ -33,9 +33,6 @@ struct CursorData;
 
 class COMPONENT_EXPORT(UI_BASE_CURSOR) CursorFactoryObserver {
  public:
-  // Called by the factory after it has loaded the cursor theme.
-  virtual void OnThemeLoaded() = 0;
-
   virtual ~CursorFactoryObserver();
 };
 
@@ -49,7 +46,6 @@ class COMPONENT_EXPORT(UI_BASE_CURSOR) CursorFactory {
 
   void AddObserver(CursorFactoryObserver* observer);
   void RemoveObserver(CursorFactoryObserver* observer);
-  void NotifyObserversOnThemeLoaded();
 
   // Return the default cursor of the specified type. When a default cursor is
   // not available, nullptr is returned.
@@ -75,15 +71,6 @@ class COMPONENT_EXPORT(UI_BASE_CURSOR) CursorFactory {
       const SkBitmap& bitmap,
       const gfx::Point& hotspot,
       float scale);
-
-  // Return a animated cursor from the specified `bitmaps` and `hotspot`
-  // and `scale`. `frame_delay` is the delay between frames.
-  virtual scoped_refptr<PlatformCursor> CreateAnimatedCursor(
-      mojom::CursorType type,
-      const std::vector<SkBitmap>& bitmaps,
-      const gfx::Point& hotspot,
-      float scale,
-      base::TimeDelta frame_delay);
 
   // Called after CursorThemeManager is initialized, to be able to track
   // cursor theme and size changes.

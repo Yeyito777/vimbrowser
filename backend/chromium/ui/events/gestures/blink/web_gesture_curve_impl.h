@@ -35,9 +35,6 @@ class WebGestureCurveImpl : public blink::WebGestureCurve {
       // Maximum fling distance subject to boost_multiplier and default
       // bounds multiplier. Used in physics based fling curve
       const gfx::Size& bounding_size);
-  static std::unique_ptr<blink::WebGestureCurve> CreateFromUICurveForTesting(
-      std::unique_ptr<GestureCurve> curve,
-      const gfx::Vector2dF& initial_offset);
 
   WebGestureCurveImpl(const WebGestureCurveImpl&) = delete;
   WebGestureCurveImpl& operator=(const WebGestureCurveImpl&) = delete;

@@ -32,7 +32,6 @@ class COMPONENT_EXPORT(UI_BASE_IME_LINUX) FakeInputMethodContext
                           const gfx::Range& text_range,
                           const gfx::Range& composition_range,
                           const gfx::Range& selection_range) override;
-  VirtualKeyboardController* GetVirtualKeyboardController() override;
 };
 
 }  // namespace ui

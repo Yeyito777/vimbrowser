@@ -34,8 +34,6 @@ class QUICHE_EXPORT QuicheIpAddress {
     kMaxAddressSize = kIPv6AddressSize,
   };
 
-  // TODO(fayang): Remove Loopback*() and use TestLoopback*() in tests.
-  static QuicheIpAddress Loopback4();
   static QuicheIpAddress Loopback6();
   static QuicheIpAddress Any4();
   static QuicheIpAddress Any6();
@@ -63,12 +61,6 @@ class QUICHE_EXPORT QuicheIpAddress {
   // mapped IPv4 addresses ("::ffff:X.Y.Z.Q") are converted to pure IPv4
   // addresses.  All other IPv4, IPv6, and empty values are left unchanged.
   QuicheIpAddress Normalized() const;
-  // Returns an address suitable for use in IPv6-aware contexts.  This is the
-  // opposite of NormalizeIPAddress() above.  IPv4 addresses are converted into
-  // their IPv4-mapped address equivalents (e.g. 192.0.2.1 becomes
-  // ::ffff:192.0.2.1).  IPv6 addresses are a noop (they are returned
-  // unchanged).
-  QuicheIpAddress DualStacked() const;
   bool FromPackedString(const char* data, size_t length);
   bool FromString(std::string str);
   bool IsIPv4() const;

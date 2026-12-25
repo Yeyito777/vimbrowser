@@ -210,14 +210,6 @@ class QUICHE_EXPORT QuicConfig {
                                            bool is_resumption,
                                            std::string* error_details);
 
-  TransportParameters::ParameterMap& custom_transport_parameters_to_send() {
-    return custom_transport_parameters_to_send_;
-  }
-  const TransportParameters::ParameterMap&
-  received_custom_transport_parameters() const {
-    return received_custom_transport_parameters_;
-  }
-
  private:
   friend class test::QuicConfigPeer;
 

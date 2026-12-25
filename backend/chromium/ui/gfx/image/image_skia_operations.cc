@@ -135,28 +135,6 @@ class BlendingImageSource : public BinaryImageSource {
   double alpha_;
 };
 
-class SuperimposedImageSource : public gfx::CanvasImageSource {
- public:
-  SuperimposedImageSource(const ImageSkia& first, const ImageSkia& second)
-      : gfx::CanvasImageSource(first.size()), first_(first), second_(second) {}
-
-  SuperimposedImageSource(const SuperimposedImageSource&) = delete;
-  SuperimposedImageSource& operator=(const SuperimposedImageSource&) = delete;
-
-  ~SuperimposedImageSource() override {}
-
-  // gfx::CanvasImageSource override.
-  void Draw(Canvas* canvas) override {
-    canvas->DrawImageInt(first_, 0, 0);
-    canvas->DrawImageInt(second_, (first_.width() - second_.width()) / 2,
-                         (first_.height() - second_.height()) / 2);
-  }
-
- private:
-  const ImageSkia first_;
-  const ImageSkia second_;
-};
-
 class TransparentImageSource : public gfx::ImageSkiaSource {
  public:
   TransparentImageSource(const ImageSkia& image, double alpha)
@@ -385,126 +363,6 @@ class ResizeSource : public ImageSkiaSource {
   const Size target_dip_size_;
 };
 
-// DropShadowSource generates image reps with drop shadow for image reps in
-// |source| that represent requested scale factors.
-class DropShadowSource : public ImageSkiaSource {
- public:
-  DropShadowSource(const ImageSkia& source, const ShadowValues& shadows_in_dip)
-      : source_(source), shadows_in_dip_(shadows_in_dip) {}
-
-  DropShadowSource(const DropShadowSource&) = delete;
-  DropShadowSource& operator=(const DropShadowSource&) = delete;
-
-  ~DropShadowSource() override {}
-
-  // gfx::ImageSkiaSource overrides:
-  ImageSkiaRep GetImageForScale(float scale) override {
-    const ImageSkiaRep& image_rep = source_.GetRepresentation(scale);
-    if (image_rep.is_null())
-      return image_rep;
-
-    ShadowValues shadows_in_pixel;
-    for (size_t i = 0; i < shadows_in_dip_.size(); ++i)
-      shadows_in_pixel.push_back(shadows_in_dip_[i].Scale(scale));
-
-    const SkBitmap shadow_bitmap = SkBitmapOperations::CreateDropShadow(
-        image_rep.GetBitmap(), shadows_in_pixel);
-    return ImageSkiaRep(shadow_bitmap, image_rep.scale());
-  }
-
- private:
-  const ImageSkia source_;
-  const ShadowValues shadows_in_dip_;
-};
-
-// An image source that is 1px wide, suitable for tiling horizontally.
-class HorizontalShadowSource : public CanvasImageSource {
- public:
-  HorizontalShadowSource(const std::vector<ShadowValue>& shadows,
-                         bool fades_down)
-      : CanvasImageSource(Size(1, GetHeightForShadows(shadows))),
-        shadows_(shadows),
-        fades_down_(fades_down) {}
-
-  HorizontalShadowSource(const HorizontalShadowSource&) = delete;
-  HorizontalShadowSource& operator=(const HorizontalShadowSource&) = delete;
-
-  ~HorizontalShadowSource() override {}
-
-  // CanvasImageSource overrides:
-  void Draw(Canvas* canvas) override {
-    cc::PaintFlags flags;
-    flags.setLooper(CreateShadowDrawLooper(shadows_));
-    canvas->DrawRect(RectF(0, fades_down_ ? -1 : size().height(), 1, 1), flags);
-  }
-
- private:
-  static int GetHeightForShadows(const std::vector<ShadowValue>& shadows) {
-    int height = 0;
-    for (const auto& shadow : shadows) {
-      height =
-          std::max(height, shadow.y() + base::ClampCeil(shadow.blur() / 2));
-    }
-    return height;
-  }
-
-  const std::vector<ShadowValue> shadows_;
-
-  // The orientation of the shadow (true for shadows that emanate downwards).
-  bool fades_down_;
-};
-
-// RotatedSource generates image reps that are rotations of those in
-// |source| that represent requested scale factors.
-class RotatedSource : public ImageSkiaSource {
- public:
-  RotatedSource(const ImageSkia& source,
-                SkBitmapOperations::RotationAmount rotation)
-      : source_(source), rotation_(rotation) {}
-
-  RotatedSource(const RotatedSource&) = delete;
-  RotatedSource& operator=(const RotatedSource&) = delete;
-
-  ~RotatedSource() override {}
-
-  // gfx::ImageSkiaSource overrides:
-  ImageSkiaRep GetImageForScale(float scale) override {
-    const ImageSkiaRep& image_rep = source_.GetRepresentation(scale);
-    if (image_rep.is_null())
-      return image_rep;
-
-    const SkBitmap rotated_bitmap =
-        SkBitmapOperations::Rotate(image_rep.GetBitmap(), rotation_);
-    return ImageSkiaRep(rotated_bitmap, image_rep.scale());
-  }
-
- private:
-  const ImageSkia source_;
-  const SkBitmapOperations::RotationAmount rotation_;
-};
-
-class IconWithBadgeSource : public gfx::CanvasImageSource {
- public:
-  IconWithBadgeSource(const ImageSkia& icon, const ImageSkia& badge)
-      : gfx::CanvasImageSource(icon.size()), icon_(icon), badge_(badge) {}
-
-  IconWithBadgeSource(const IconWithBadgeSource&) = delete;
-  IconWithBadgeSource& operator=(const IconWithBadgeSource&) = delete;
-
-  ~IconWithBadgeSource() override {}
-
-  // gfx::CanvasImageSource override.
-  void Draw(Canvas* canvas) override {
-    canvas->DrawImageInt(icon_, 0, 0);
-    canvas->DrawImageInt(badge_, (icon_.width() - badge_.width()),
-                         (icon_.height() - badge_.height()));
-  }
-
- private:
-  const ImageSkia icon_;
-  const ImageSkia badge_;
-};
-
 // ImageSkiaSource which uses SkBitmapOperations::CreateColorMask
 // to generate image reps for the target image.
 class ColorMaskSource : public gfx::ImageSkiaSource {
@@ -531,42 +389,6 @@ class ColorMaskSource : public gfx::ImageSkiaSource {
  private:
   const ImageSkia image_;
   const SkColor color_;
-};
-
-// Image source to create an image with a circle background.
-class ImageWithCircleBackgroundSource : public gfx::CanvasImageSource {
- public:
-  ImageWithCircleBackgroundSource(int radius,
-                                  SkColor color,
-                                  const gfx::ImageSkia& image)
-      : gfx::CanvasImageSource(gfx::Size(radius * 2, radius * 2)),
-        radius_(radius),
-        color_(color),
-        image_(image) {}
-
-  ImageWithCircleBackgroundSource(const ImageWithCircleBackgroundSource&) =
-      delete;
-  ImageWithCircleBackgroundSource& operator=(
-      const ImageWithCircleBackgroundSource&) = delete;
-
-  ~ImageWithCircleBackgroundSource() override = default;
-
-  // gfx::CanvasImageSource:
-  void Draw(gfx::Canvas* canvas) override {
-    cc::PaintFlags flags;
-    flags.setAntiAlias(true);
-    flags.setStyle(cc::PaintFlags::kFill_Style);
-    flags.setColor(color_);
-    canvas->DrawCircle(gfx::Point(radius_, radius_), radius_, flags);
-    const int x = radius_ - image_.width() / 2;
-    const int y = radius_ - image_.height() / 2;
-    canvas->DrawImageInt(image_, x, y);
-  }
-
- private:
-  const int radius_;
-  const SkColor color_;
-  const gfx::ImageSkia image_;
 };
 
 // Image source to create an image with a rounded rect background.
@@ -647,17 +469,6 @@ ImageSkia ImageSkiaOperations::CreateBlendedImage(const ImageSkia& first,
 }
 
 // static
-ImageSkia ImageSkiaOperations::CreateSuperimposedImage(
-    const ImageSkia& first,
-    const ImageSkia& second) {
-  if (first.isNull() || second.isNull())
-    return ImageSkia();
-
-  return ImageSkia(std::make_unique<SuperimposedImageSource>(first, second),
-                   first.size());
-}
-
-// static
 ImageSkia ImageSkiaOperations::CreateTransparentImage(const ImageSkia& image,
                                                       double alpha) {
   if (image.isNull())
@@ -665,15 +476,6 @@ ImageSkia ImageSkiaOperations::CreateTransparentImage(const ImageSkia& image,
 
   return ImageSkia(std::make_unique<TransparentImageSource>(image, alpha),
                    image.size());
-}
-
-// static
-ImageSkia ImageSkiaOperations::CreateMaskedImage(const ImageSkia& rgb,
-                                                 const ImageSkia& alpha) {
-  if (rgb.isNull() || alpha.isNull())
-    return ImageSkia();
-
-  return ImageSkia(std::make_unique<MaskedImageSource>(rgb, alpha), rgb.size());
 }
 
 // static
@@ -743,54 +545,6 @@ ImageSkia ImageSkiaOperations::CreateResizedImage(
 }
 
 // static
-ImageSkia ImageSkiaOperations::CreateImageWithDropShadow(
-    const ImageSkia& source,
-    const ShadowValues& shadows) {
-  if (source.isNull())
-    return ImageSkia();
-
-  const gfx::Insets shadow_padding = -gfx::ShadowValue::GetMargin(shadows);
-  gfx::Size shadow_image_size = source.size();
-  shadow_image_size.Enlarge(shadow_padding.width(), shadow_padding.height());
-  return ImageSkia(std::make_unique<DropShadowSource>(source, shadows),
-                   shadow_image_size);
-}
-
-// static
-ImageSkia ImageSkiaOperations::CreateHorizontalShadow(
-    const std::vector<ShadowValue>& shadows,
-    bool fades_down) {
-  auto* source = new HorizontalShadowSource(shadows, fades_down);
-  return ImageSkia(base::WrapUnique(source), source->size());
-}
-
-// static
-ImageSkia ImageSkiaOperations::CreateRotatedImage(
-    const ImageSkia& source,
-    SkBitmapOperations::RotationAmount rotation) {
-  if (source.isNull())
-    return ImageSkia();
-
-  return ImageSkia(std::make_unique<RotatedSource>(source, rotation),
-                   SkBitmapOperations::ROTATION_180_CW == rotation
-                       ? source.size()
-                       : gfx::Size(source.height(), source.width()));
-}
-
-// static
-ImageSkia ImageSkiaOperations::CreateIconWithBadge(const ImageSkia& icon,
-                                                   const ImageSkia& badge) {
-  if (icon.isNull())
-    return ImageSkia();
-
-  if (badge.isNull())
-    return icon;
-
-  return ImageSkia(std::make_unique<IconWithBadgeSource>(icon, badge),
-                   icon.size());
-}
-
-// static
 ImageSkia ImageSkiaOperations::CreateColorMask(const ImageSkia& image,
                                                SkColor color) {
   if (image.isNull())
@@ -798,16 +552,6 @@ ImageSkia ImageSkiaOperations::CreateColorMask(const ImageSkia& image,
 
   return ImageSkia(std::make_unique<ColorMaskSource>(image, color),
                    image.size());
-}
-
-ImageSkia ImageSkiaOperations::CreateImageWithCircleBackground(
-    int radius,
-    SkColor color,
-    const ImageSkia& image) {
-  DCHECK_GE(radius * 2, image.width());
-  DCHECK_GE(radius * 2, image.height());
-  return gfx::CanvasImageSource::MakeImageSkia<ImageWithCircleBackgroundSource>(
-      radius, color, image);
 }
 
 ImageSkia ImageSkiaOperations::CreateImageWithRoundRectBackground(

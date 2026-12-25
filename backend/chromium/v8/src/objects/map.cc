@@ -295,7 +295,6 @@ VisitorId Map::GetVisitorId(Tagged<Map> map) {
     case JS_SET_TYPE:
     case JS_SET_VALUE_ITERATOR_TYPE:
     case JS_SYNC_DISPOSABLE_STACK_TYPE:
-    case JS_SHADOW_REALM_TYPE:
     case JS_STRING_ITERATOR_PROTOTYPE_TYPE:
     case JS_STRING_ITERATOR_TYPE:
 #ifdef V8_TEMPORAL_SUPPORT
@@ -331,8 +330,7 @@ VisitorId Map::GetVisitorId(Tagged<Map> map) {
     case WASM_MODULE_OBJECT_TYPE:
     case WASM_VALUE_OBJECT_TYPE:
 #endif  // V8_ENABLE_WEBASSEMBLY
-    case JS_BOUND_FUNCTION_TYPE:
-    case JS_WRAPPED_FUNCTION_TYPE: {
+    case JS_BOUND_FUNCTION_TYPE: {
       CHECK_EQ(0, JSObject::GetEmbedderFieldCount(map));
       return kVisitJSObjectFast;
     }
@@ -2598,8 +2596,7 @@ void Map::SetPrototype(Isolate* isolate, DirectHandle<Map> map,
     JSObject::OptimizeAsPrototype(prototype_jsobj, enable_prototype_setup_mode);
   } else {
     DCHECK(IsNull(*prototype, isolate) || IsJSProxy(*prototype) ||
-           IsWasmObject(*prototype) ||
-           HeapLayout::InWritableSharedSpace(*prototype));
+           IsWasmObject(*prototype));
   }
 
   WriteBarrierMode wb_mode =

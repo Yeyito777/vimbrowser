@@ -30,7 +30,6 @@ class COMPONENT_EXPORT(LINUX_UI) LinuxUiGetter {
   virtual LinuxUiTheme* GetForProfile(Profile* profile) = 0;
 
   static LinuxUiGetter* instance() { return instance_; }
-  static void set_instance(LinuxUiGetter* instance) { instance_ = instance; }
 
  private:
   static LinuxUiGetter* instance_;

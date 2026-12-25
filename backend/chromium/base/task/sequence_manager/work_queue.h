@@ -70,10 +70,6 @@ class BASE_EXPORT WorkQueue {
   // method ignores any fences.
   const Task* GetFrontTask() const;
 
-  // Returns the last task in this queue or null if the queue is empty. This
-  // method ignores any fences.
-  const Task* GetBackTask() const;
-
   // Pushes the task onto the |tasks_| and if a fence hasn't been reached
   // it informs the WorkQueueSets if the head changed.
   void Push(Task task);
@@ -161,9 +157,6 @@ class BASE_EXPORT WorkQueue {
   // queue is empty and fence has been set (i.e. future tasks would be blocked).
   // Otherwise returns false.
   bool BlockedByFence() const;
-
-  // Test support function. This should not be used in production code.
-  void PopTaskForTesting();
 
   // Iterates through |tasks_| adding any that are older than |reference| to
   // |result|.

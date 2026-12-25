@@ -100,8 +100,6 @@ component("gfx") {
     "monogram_utils.h",
     "native_ui_util.h",
     "overlay_layer_id.h",
-    "overlay_plane_data.cc",
-    "overlay_plane_data.h",
     "overlay_transform_utils.cc",
     "overlay_transform_utils.h",
     "platform_font.cc",
@@ -456,7 +454,6 @@ source_set("memory_buffer_sources") {
     "native_pixmap.h",
     "overlay_priority_hint.h",
     "overlay_transform.h",
-    "overlay_type.h",
     "surface_origin.h",
   ]
 

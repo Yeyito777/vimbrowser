@@ -49,7 +49,6 @@ class InputMethodContextImplGtk : public ui::LinuxInputMethodContext {
                           const gfx::Range& text_range,
                           const gfx::Range& composition_range,
                           const gfx::Range& selection_range) override;
-  ui::VirtualKeyboardController* GetVirtualKeyboardController() override;
 
  private:
   // GtkIMContext event handlers.  They are shared among |gtk_context_simple_|

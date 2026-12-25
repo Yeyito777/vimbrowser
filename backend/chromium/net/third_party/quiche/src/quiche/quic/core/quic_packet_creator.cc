@@ -118,7 +118,6 @@ QuicPacketCreator::QuicPacketCreator(QuicConnectionId server_connection_id,
       random_(random),
       max_packet_length_(0),
       next_max_packet_length_(0),
-      server_connection_id_included_(CONNECTION_ID_PRESENT),
       packet_size_(0),
       server_connection_id_(server_connection_id),
       client_connection_id_(EmptyQuicConnectionId()),
@@ -131,7 +130,6 @@ QuicPacketCreator::QuicPacketCreator(QuicConnectionId server_connection_id,
       needs_full_padding_(false),
       next_transmission_type_(NOT_RETRANSMISSION),
       flusher_attached_(false),
-      fully_pad_crypto_handshake_packets_(true),
       latched_hard_max_packet_length_(0),
       max_datagram_frame_size_(0) {
   SetMaxPacketLength(kDefaultMaxPacketSize);
@@ -1299,7 +1297,7 @@ QuicConsumedData QuicPacketCreator::ConsumeData(QuicStreamId id,
   // We determine if we can enter the fast path before executing
   // the slow path loop.
   bool run_fast_path =
-      !has_handshake && state != FIN_AND_PADDING && !HasPendingFrames() &&
+      !has_handshake && !HasPendingFrames() &&
       write_length - total_bytes_consumed > kMaxOutgoingPacketSize &&
       latched_hard_max_packet_length_ == 0;
 
@@ -1307,12 +1305,9 @@ QuicConsumedData QuicPacketCreator::ConsumeData(QuicStreamId id,
          (has_handshake || delegate_->ShouldGeneratePacket(
                                HAS_RETRANSMITTABLE_DATA, NOT_HANDSHAKE))) {
     QuicFrame frame;
-    bool needs_full_padding =
-        has_handshake && fully_pad_crypto_handshake_packets_;
-
     if (!ConsumeDataToFillCurrentPacket(id, write_length - total_bytes_consumed,
                                         offset + total_bytes_consumed, fin,
-                                        needs_full_padding,
+                                        /*needs_full_padding=*/has_handshake,
                                         next_transmission_type_, &frame)) {
       // The creator is always flushed if there's not enough room for a new
       // stream frame before ConsumeData, so ConsumeData should always succeed.
@@ -1325,9 +1320,6 @@ QuicConsumedData QuicPacketCreator::ConsumeData(QuicStreamId id,
     size_t bytes_consumed = frame.stream_frame.data_length;
     total_bytes_consumed += bytes_consumed;
     fin_consumed = fin && total_bytes_consumed == write_length;
-    if (fin_consumed && state == FIN_AND_PADDING) {
-      AddRandomPadding();
-    }
     QUICHE_DCHECK(total_bytes_consumed == write_length ||
                   (bytes_consumed > 0 && HasPendingFrames()))
         << ENDPOINT;
@@ -1341,7 +1333,7 @@ QuicConsumedData QuicPacketCreator::ConsumeData(QuicStreamId id,
     FlushCurrentPacket();
 
     run_fast_path =
-        !has_handshake && state != FIN_AND_PADDING && !HasPendingFrames() &&
+        !has_handshake && !HasPendingFrames() &&
         write_length - total_bytes_consumed > kMaxOutgoingPacketSize &&
         latched_hard_max_packet_length_ == 0;
   }
@@ -1401,7 +1393,7 @@ size_t QuicPacketCreator::GenerateRemainingCryptoFrames(
     QuicFrame frame;
     if (!ConsumeCryptoDataToFillCurrentPacket(
             level, write_length - total_bytes_consumed,
-            offset + total_bytes_consumed, fully_pad_crypto_handshake_packets_,
+            offset + total_bytes_consumed, /*needs_full_padding=*/true,
             next_transmission_type_, &frame)) {
       // The only pending data in the packet is non-retransmittable frames.
       // I'm assuming here that they won't occupy so much of the packet that a
@@ -1434,7 +1426,7 @@ size_t QuicPacketCreator::MultiPacketChaosProtect(EncryptionLevel level,
                                                   size_t write_length,
                                                   QuicStreamOffset offset) {
   if (level != ENCRYPTION_INITIAL || framer_->data_producer() == nullptr ||
-      !fully_pad_crypto_handshake_packets_ || offset != 0 ||
+      offset != 0 ||
       !delegate_->ShouldGeneratePacket(HAS_RETRANSMITTABLE_DATA,
                                        IS_HANDSHAKE)) {
     return 0;
@@ -1611,10 +1603,6 @@ bool QuicPacketCreator::FlushAckFrame(const QuicFrames& frames) {
         << ENDPOINT << "Failed to flush " << frame;
   }
   return true;
-}
-
-void QuicPacketCreator::AddRandomPadding() {
-  AddPendingPadding(random_->RandUint64() % kMaxNumRandomPaddingBytes + 1);
 }
 
 void QuicPacketCreator::AttachPacketFlusher() {
@@ -1968,12 +1956,6 @@ void QuicPacketCreator::MaybeAddPadding() {
 
 bool QuicPacketCreator::IncludeVersionInHeader() const {
   return packet_.encryption_level < ENCRYPTION_FORWARD_SECURE;
-}
-
-void QuicPacketCreator::AddPendingPadding(QuicByteCount size) {
-  pending_padding_bytes_ += size;
-  QUIC_DVLOG(3) << "After AddPendingPadding(" << size
-                << "), pending_padding_bytes_:" << pending_padding_bytes_;
 }
 
 bool QuicPacketCreator::StreamFrameIsClientHello(

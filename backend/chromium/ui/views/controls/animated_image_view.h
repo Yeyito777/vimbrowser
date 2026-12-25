@@ -69,23 +69,7 @@ class VIEWS_EXPORT AnimatedImageView : public ImageViewBase,
   // May return null if SetAnimatedImage() has not been called.
   lottie::Animation* animated_image() { return animated_image_.get(); }
 
-  // Sets additional translation that will be applied to all future rendered
-  // animation frames. The term "additional" is used because the provided
-  // translation is applied on top of the translation that ImageViewBase already
-  // applies to align the animation appropriately within the view's boundaries.
-  //
-  // Note this is not the same as translating the entire View. This only
-  // translates the animation within the existing content bounds of the View. By
-  // default, there is no additional translation.
-  void SetAdditionalTranslation(gfx::Vector2d additional_translation) {
-    additional_translation_ = std::move(additional_translation);
-  }
-
   State state() const { return state_; }
-
-  lottie::Animation* GetAnimatedImageForTesting() {
-    return animated_image_.get();
-  }
 
  private:
   // Overridden from View:
@@ -126,7 +110,6 @@ class VIEWS_EXPORT AnimatedImageView : public ImageViewBase,
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, AnimatedImageView, ImageViewBase)
 VIEW_BUILDER_PROPERTY(std::unique_ptr<lottie::Animation>, AnimatedImage)
-VIEW_BUILDER_PROPERTY(gfx::Vector2d, AdditionalTranslation)
 END_VIEW_BUILDER
 
 }  // namespace views

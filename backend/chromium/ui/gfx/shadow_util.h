@@ -42,8 +42,6 @@ struct COMPONENT_EXPORT(GFX) ShadowDetails {
   // Returns a cached ShadowDetails for given corner radius and shadow values.
   static const ShadowDetails& Get(int radius, const gfx::ShadowValues& values);
 
-  static size_t GetDetailsCacheSizeForTest();
-
   // Description of the shadows.
   const gfx::ShadowValues values;
   // Cached ninebox image based on |values|.

@@ -50,25 +50,9 @@ class VIEWS_EXPORT FrameBackground {
   // Memory is owned by the caller.
   void set_theme_image(const gfx::ImageSkia& image) { theme_image_ = image; }
 
-  // Sets an inset into the theme image to begin painting at. This must be
-  // further modified by the origin of the frame.
-  void set_theme_image_inset(gfx::Point theme_image_inset) {
-    theme_image_inset_ = theme_image_inset;
-  }
-
-  // Sets an image that overlays the top window image.  Usually used to add
-  // edge highlighting to provide the illusion of depth.  May be null (empty).
-  // Memory is owned by the caller.
-  void set_theme_overlay_image(const gfx::ImageSkia& image) {
-    theme_overlay_image_ = image;
-  }
-
   // Sets the height of the top area to fill with the default frame color,
   // which must extend behind the tab strip.
   void set_top_area_height(int height) { top_area_height_ = height; }
-
-  // Vertical inset for theme image when drawing maximized.
-  void set_maximized_top_inset(int inset) { maximized_top_inset_ = inset; }
 
   // Sets images used when drawing the sides of the frame.
   // Caller owns the memory.

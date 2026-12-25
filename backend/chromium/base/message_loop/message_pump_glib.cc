@@ -874,11 +874,6 @@ bool MessagePumpGlib::HandleFdWatchDispatch(FdWatchController* controller) {
   return is_persistent;
 }
 
-bool MessagePumpGlib::ShouldQuit() const {
-  CHECK(state_);
-  return state_->should_quit;
-}
-
 void MessagePumpGlib::SetScopedWorkItem() {
   // |state_| can be null during tests
   if (!state_) {

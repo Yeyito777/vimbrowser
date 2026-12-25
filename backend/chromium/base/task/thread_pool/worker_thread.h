@@ -114,10 +114,6 @@ class BASE_EXPORT WorkerThread : public RefCountedThreadSafe<WorkerThread>,
     // the cache thread or reclaim itself.
     virtual TimeDelta GetSleepDurationBeforePurge(TimeTicks now);
 
-    void set_first_sleep_time_for_testing(TimeTicks first_sleep_time) {
-      first_sleep_time_for_testing_ = first_sleep_time;
-    }
-
     // Simulated time at which the worker first attempts to go to sleep.
     TimeTicks first_sleep_time_for_testing_;
 
@@ -174,9 +170,6 @@ class BASE_EXPORT WorkerThread : public RefCountedThreadSafe<WorkerThread>,
   // running after JoinForTesting() returns. However, it can't run tasks after
   // JoinForTesting() returns.
   void JoinForTesting();
-
-  // Returns true if the worker is alive.
-  bool ThreadAliveForTesting() const;
 
   // Makes a request to cleanup the worker. This may be called from any thread.
   // The caller is expected to release its reference to this object after

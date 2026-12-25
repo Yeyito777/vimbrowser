@@ -153,29 +153,6 @@ std::u16string_view TabbedPaneTab::GetTitleText() const {
   return title_->GetText();
 }
 
-void TabbedPaneTab::SetTitleText(std::u16string_view text) {
-  title_->SetText(text);
-  UpdatePreferredTitleWidth();
-  PreferredSizeChanged();
-}
-
-void TabbedPaneTab::SetTitleMargin(const gfx::Insets& margin) {
-  title_->SetProperty(views::kMarginsKey, margin);
-  PreferredSizeChanged();
-}
-
-void TabbedPaneTab::SetIconMargin(const gfx::Insets& margin) {
-  if (icon_view_) {
-    icon_view_->SetProperty(views::kMarginsKey, margin);
-  }
-  PreferredSizeChanged();
-}
-
-void TabbedPaneTab::SetTabOutsets(const gfx::Outsets& outsets) {
-  tab_outsets_ = outsets;
-  PreferredSizeChanged();
-}
-
 void TabbedPaneTab::SetHeight(int height) {
   height_ = height;
   PreferredSizeChanged();
@@ -194,19 +171,6 @@ void TabbedPaneTab::OnMouseEntered(const ui::MouseEvent& event) {
 
 void TabbedPaneTab::OnMouseExited(const ui::MouseEvent& event) {
   SetState(selected() ? State::kActive : State::kInactive);
-}
-
-void TabbedPaneTab::UpdateEnabledColor(bool enabled) {
-  if (enabled) {
-    UpdateTitleColor();
-    UpdateIconColor();
-  } else {
-    title_->SetEnabledColor(ui::kColorTabForegroundDisabled);
-    if (icon_view_) {
-      icon_view_->SetImage(
-          GetImageModelForTab(ui::kColorTabForegroundDisabled));
-    }
-  }
 }
 
 void TabbedPaneTab::OnGestureEvent(ui::GestureEvent* event) {
@@ -675,11 +639,6 @@ void TabbedPaneTabStrip::SetDefaultFlex(int flex) {
   static_cast<BoxLayout*>(GetLayoutManager())->SetDefaultFlex(flex);
 }
 
-void TabbedPaneTabStrip::SetTabSpacing(int spacing) {
-  static_cast<BoxLayout*>(GetLayoutManager())
-      ->set_between_child_spacing(spacing);
-}
-
 TabbedPane::Orientation TabbedPaneTabStrip::GetOrientation() const {
   return orientation_;
 }
@@ -833,9 +792,6 @@ void TabbedPaneTabStrip::OnPaintBorder(gfx::Canvas* canvas) {
 }
 
 BEGIN_METADATA(TabbedPaneTabStrip)
-ADD_READONLY_PROPERTY_METADATA(size_t, SelectedTabIndex)
-ADD_READONLY_PROPERTY_METADATA(TabbedPane::Orientation, Orientation)
-ADD_READONLY_PROPERTY_METADATA(TabbedPane::TabStripStyle, Style)
 END_METADATA
 
 TabbedPane::TabbedPane(TabbedPane::Orientation orientation,
@@ -936,10 +892,6 @@ void TabbedPane::MaybeSetFocusedView(size_t tab_index) {
   }
 }
 
-ScrollView* TabbedPane::GetScrollView() {
-  return scroll_view_;
-}
-
 TabbedPane::Orientation TabbedPane::GetOrientation() const {
   return tab_strip_->GetOrientation();
 }
@@ -950,16 +902,6 @@ TabbedPane::TabStripStyle TabbedPane::GetStyle() const {
 
 TabbedPaneTab* TabbedPane::GetTabAt(size_t index) {
   return tab_strip_->GetTabAtIndex(index);
-}
-
-const views::View* TabbedPane::GetTabContents(size_t index) const {
-  CHECK_LT(index, GetTabCount());
-  return contents_->children()[index];
-}
-
-views::View* TabbedPane::GetTabContentsForTesting(size_t index) {
-  CHECK_LT(index, GetTabCount());
-  return contents_->children()[index];
 }
 
 void TabbedPane::UpdateAccessibleName() {
@@ -1000,12 +942,3 @@ END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(views::TabbedPane::Orientation,
-                       {views::TabbedPane::Orientation::kHorizontal,
-                        u"HORIZONTAL"},
-                       {views::TabbedPane::Orientation::kVertical, u"VERTICAL"})
-
-DEFINE_ENUM_CONVERTERS(views::TabbedPane::TabStripStyle,
-                       {views::TabbedPane::TabStripStyle::kBorder, u"BORDER"},
-                       {views::TabbedPane::TabStripStyle::kHighlight,
-                        u"HIGHLIGHT"})

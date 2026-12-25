@@ -162,7 +162,7 @@ namespace internal {
   V(JSExternalObject)                           \
   V(JSFinalizationRegistry)                     \
   V(JSFunction)                                 \
-  V(JSFunctionOrBoundFunctionOrWrappedFunction) \
+  V(JSFunctionOrBoundFunction)                  \
   V(JSGeneratorObject)                          \
   V(JSGlobalObject)                             \
   V(JSGlobalProxy)                              \
@@ -192,7 +192,6 @@ namespace internal {
   V(JSRegExpStringIterator)                     \
   V(JSSet)                                      \
   V(JSSetIterator)                              \
-  V(JSShadowRealm)                              \
   V(JSSpecialObject)                            \
   V(JSStringIterator)                           \
   V(JSDetachedTypedArray)                       \
@@ -202,7 +201,6 @@ namespace internal {
   V(JSWeakRef)                                  \
   V(JSWeakMap)                                  \
   V(JSWeakSet)                                  \
-  V(JSWrappedFunction)                          \
   V(LoadHandler)                                \
   V(Map)                                        \
   V(MegaDomHandler)                             \

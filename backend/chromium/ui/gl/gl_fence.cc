@@ -9,13 +9,12 @@
 #include "build/build_config.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_context.h"
-#include "ui/gl/gl_context_egl.h"
 #include "ui/gl/gl_display.h"
 #include "ui/gl/gl_fence_arb.h"
 #include "ui/gl/gl_fence_egl.h"
 #include "ui/gl/gl_fence_nv.h"
 #include "ui/gl/gl_implementation.h"
-#include "ui/gl/gl_surface_egl.h"
+#include "ui/gl/gl_utils.h"
 #include "ui/gl/gl_version_info.h"
 
 #if BUILDFLAG(IS_LINUX)
@@ -90,8 +89,7 @@ void GLFence::Invalidate() {
 
 bool GLFence::IsGpuFenceSupported() {
 #if defined(USE_GL_FENCE_ANDROID_NATIVE_FENCE_SYNC)
-  return gl::GLSurfaceEGL::GetGLDisplayEGL()
-      ->IsAndroidNativeFenceSyncSupported();
+  return gl::GetDefaultDisplayEGL()->IsAndroidNativeFenceSyncSupported();
 #else
   return false;
 #endif

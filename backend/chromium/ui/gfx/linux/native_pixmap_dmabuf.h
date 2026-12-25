@@ -38,10 +38,6 @@ class COMPONENT_EXPORT(GFX) NativePixmapDmaBuf : public gfx::NativePixmap {
   bool SupportsZeroCopyWebGPUImport() const override;
   gfx::Size GetBufferSize() const override;
   uint32_t GetUniqueId() const override;
-  bool ScheduleOverlayPlane(gfx::AcceleratedWidget widget,
-                            const gfx::OverlayPlaneData& overlay_plane_data,
-                            std::vector<gfx::GpuFence> acquire_fences,
-                            std::vector<gfx::GpuFence> release_fences) override;
   gfx::NativePixmapHandle ExportHandle() const override;
 
  protected:

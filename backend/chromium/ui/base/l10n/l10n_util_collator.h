@@ -20,66 +20,6 @@
 
 namespace l10n_util {
 
-// Used by SortStringsUsingMethod. Invokes a method on the objects passed to
-// operator (), comparing the string results using a collator.
-template <class T, class Method>
-class StringMethodComparatorWithCollator {
- public:
-  StringMethodComparatorWithCollator(icu::Collator* collator, Method method)
-      : collator_(collator),
-        method_(method) { }
-
-  // Returns true if lhs precedes rhs.
-  bool operator()(const std::unique_ptr<T>& lhs_t,
-                  const std::unique_ptr<T>& rhs_t) {
-    return base::i18n::CompareString16WithCollator(
-               *collator_, (lhs_t.get()->*method_)(),
-               (rhs_t.get()->*method_)()) == UCOL_LESS;
-  }
-
- private:
-  raw_ptr<icu::Collator> collator_;
-  Method method_;
-};
-
-// Used by SortStringsUsingMethod. Invokes a method on the objects passed to
-// operator (), comparing the string results using <.
-template <class T, class Method>
-class StringMethodComparator {
- public:
-  explicit StringMethodComparator(Method method) : method_(method) { }
-
-  // Returns true if lhs precedes rhs.
-  bool operator()(const std::unique_ptr<T>& lhs_t,
-                  const std::unique_ptr<T>& rhs_t) {
-    return (lhs_t.get()->*method_)() < (rhs_t.get()->*method_)();
-  }
-
- private:
-  Method method_;
-};
-
-// Sorts the objects in |elements| using the method |method|, which must return
-// a string. Sorting is done using a collator, unless a collator can not be
-// found in which case the strings are sorted using the operator <.
-template <class T, class Method>
-void SortStringsUsingMethod(const std::string& locale,
-                            std::vector<std::unique_ptr<T>>* elements,
-                            Method method) {
-  UErrorCode error = U_ZERO_ERROR;
-  icu::Locale loc(locale.c_str());
-  std::unique_ptr<icu::Collator> collator(
-      icu::Collator::createInstance(loc, error));
-  if (U_FAILURE(error)) {
-    sort(elements->begin(), elements->end(),
-         StringMethodComparator<T, Method>(method));
-    return;
-  }
-
-  std::sort(elements->begin(), elements->end(),
-      StringMethodComparatorWithCollator<T, Method>(collator.get(), method));
-}
-
 // Compares two elements' string keys and returns true if the first element's
 // string key is less than the second element's string key. The Element must
 // have a method like the follow format to return the string key.

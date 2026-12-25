@@ -9,7 +9,7 @@
 
 #include "components/viz/service/viz_service_export.h"
 #include "gpu/command_buffer/service/display_compositor_memory_and_task_controller_on_gpu.h"
-#include "gpu/command_buffer/service/gpu_task_scheduler_helper.h"
+#include "gpu/command_buffer/service/scheduler_sequence.h"
 
 namespace base {
 class WaitableEvent;
@@ -35,8 +35,8 @@ class VIZ_SERVICE_EXPORT DisplayCompositorMemoryAndTaskController {
   SkiaOutputSurfaceDependencyImpl* skia_dependency() {
     return skia_dependency_.get();
   }
-  gpu::GpuTaskSchedulerHelper* gpu_task_scheduler() {
-    return gpu_task_scheduler_.get();
+  gpu::SchedulerSequence* gpu_task_sequence() {
+    return gpu_task_sequence_.get();
   }
 
   gpu::DisplayCompositorMemoryAndTaskControllerOnGpu* controller_on_gpu() {
@@ -51,7 +51,7 @@ class VIZ_SERVICE_EXPORT DisplayCompositorMemoryAndTaskController {
   // Accessed on viz compositor thread.
   std::unique_ptr<SkiaOutputSurfaceDependencyImpl> skia_dependency_;
 
-  std::unique_ptr<gpu::GpuTaskSchedulerHelper> gpu_task_scheduler_;
+  std::unique_ptr<gpu::SchedulerSequence> gpu_task_sequence_;
 
   // Accessed on the gpu thread.
   std::unique_ptr<gpu::DisplayCompositorMemoryAndTaskControllerOnGpu>

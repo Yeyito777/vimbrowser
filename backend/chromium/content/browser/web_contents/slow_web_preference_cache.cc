@@ -12,7 +12,6 @@
 #include "content/public/common/content_switches.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
 #include "ui/base/pointer/pointer_device.h"
-#include "ui/gl/gpu_switching_manager.h"
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 #include "ui/events/devices/device_data_manager.h"
@@ -47,8 +46,6 @@ enum class PrimaryPointerType {
 SlowWebPreferenceCacheObserver::~SlowWebPreferenceCacheObserver() = default;
 
 SlowWebPreferenceCache::SlowWebPreferenceCache() {
-  gpu_switch_observation_.Observe(ui::GpuSwitchingManager::GetInstance());
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
   ui::DeviceDataManager::GetInstance()->AddObserver(this);
 #elif BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS) && BUILDFLAG(USE_BLINK)
@@ -98,14 +95,6 @@ void SlowWebPreferenceCache::Load(blink::web_pref::WebPreferences* prefs) {
 }
 
 void SlowWebPreferenceCache::OnInputDeviceConfigurationChanged(uint8_t) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (Update()) {
-    observers_.Notify(
-        &SlowWebPreferenceCacheObserver::OnSlowWebPreferenceChanged);
-  }
-}
-
-void SlowWebPreferenceCache::OnGpuSwitched() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (Update()) {
     observers_.Notify(

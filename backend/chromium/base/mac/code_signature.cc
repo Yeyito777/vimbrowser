@@ -79,16 +79,6 @@ OSStatus ProcessIsSignedAndFulfillsRequirement(
   return ValidateGuestWithAttributes(attributes.get(), requirement);
 }
 
-OSStatus ProcessIdIsSignedAndFulfillsRequirement_DoNotUse(
-    pid_t pid,
-    SecRequirementRef requirement,
-    SignatureValidationType validation_type,
-    std::string_view info_plist_xml) {
-  ScopedCFTypeRef<CFDictionaryRef> attributes =
-      AttributesForGuestValidation(pid, validation_type, info_plist_xml);
-  return ValidateGuestWithAttributes(attributes.get(), requirement);
-}
-
 ScopedCFTypeRef<SecRequirementRef> RequirementFromString(
     std::string_view requirement_string) {
   ScopedCFTypeRef<CFStringRef> requirement_string_cf(

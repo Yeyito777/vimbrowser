@@ -8,7 +8,6 @@
 #include <memory>
 
 #include "base/component_export.h"
-#include "ui/base/ime/init/input_method_initializer.h"
 #include "ui/gfx/native_ui_types.h"
 
 namespace ui {
@@ -21,21 +20,6 @@ COMPONENT_EXPORT(UI_BASE_IME_INIT)
 std::unique_ptr<InputMethod> CreateInputMethod(
     ImeKeyEventDispatcher* ime_key_event_dispatcher,
     gfx::AcceleratedWidget widget);
-
-// Makes CreateInputMethod return a MockInputMethod.
-COMPONENT_EXPORT(UI_BASE_IME_INIT)
-void SetUpInputMethodForTesting(InputMethod* input_method);
-
-class COMPONENT_EXPORT(UI_BASE_IME_INIT) ScopedTestInputMethodFactory {
- public:
-  ScopedTestInputMethodFactory();
-
-  ScopedTestInputMethodFactory(const ScopedTestInputMethodFactory&) = delete;
-  ScopedTestInputMethodFactory& operator=(const ScopedTestInputMethodFactory&) =
-      delete;
-
-  ~ScopedTestInputMethodFactory();
-};
 
 }  // namespace ui
 

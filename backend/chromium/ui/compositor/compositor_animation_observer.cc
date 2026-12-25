@@ -68,8 +68,4 @@ void CompositorAnimationObserver::NotifyFailure() {
   }
 }
 
-void CompositorAnimationObserver::DisableCheckActiveDuration() {
-  default_check_active_duration = false;
-}
-
 }  // namespace ui

@@ -70,28 +70,6 @@ void IdlePollingService::RemoveObserver(Observer* observer) {
   }
 }
 
-void IdlePollingService::SetProviderForTest(
-    std::unique_ptr<IdleTimeProvider> provider) {
-  provider_ = std::move(provider);
-  if (!provider_) {
-    provider_ = std::make_unique<DefaultIdleProvider>();
-  }
-}
-
-void IdlePollingService::SetPollIntervalForTest(base::TimeDelta poll_interval) {
-  DCHECK(!timer_.IsRunning());
-  poll_interval_ = poll_interval;
-}
-
-bool IdlePollingService::IsPollingForTest() {
-  return timer_.IsRunning();
-}
-
-void IdlePollingService::SetTaskRunnerForTest(
-    scoped_refptr<base::SequencedTaskRunner> task_runner) {
-  timer_.SetTaskRunner(std::move(task_runner));
-}
-
 IdlePollingService::IdlePollingService()
     : poll_interval_(kPollInterval),
       provider_(std::make_unique<DefaultIdleProvider>()) {

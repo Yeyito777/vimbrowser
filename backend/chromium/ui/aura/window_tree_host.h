@@ -138,10 +138,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   // |device_scale_factor_| and the compositor's transform hint.
   void UpdateCompositorScaleAndSize(const gfx::Size& new_size_in_pixels);
 
-  // Converts |point| from the root window's coordinate system to native
-  // screen's.
-  void ConvertDIPToScreenInPixels(gfx::Point* point) const;
-
   // Converts |point| from native screen coordinate system to the root window's.
   void ConvertScreenInPixelsToDIP(gfx::Point* point) const;
 
@@ -167,36 +163,11 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   // Moves the cursor to the specified location relative to the root window.
   void MoveCursorToLocationInDIP(const gfx::Point& location_in_dip);
 
-  // Moves the cursor to the |location_in_pixels| given in host coordinates.
-  void MoveCursorToLocationInPixels(const gfx::Point& location_in_pixels);
-
   gfx::NativeCursor last_cursor() const { return last_cursor_; }
 
   // Gets the InputMethod instance, if NULL, creates & owns it.
   ui::InputMethod* GetInputMethod();
   bool has_input_method() const { return input_method_ != nullptr; }
-
-  // Sets a shared unowned InputMethod. This is used when there is a singleton
-  // InputMethod shared between multiple WindowTreeHost instances.
-  //
-  // This is used for Ash only. There are 2 reasons:
-  // 1) ChromeOS virtual keyboard needs to receive
-  // SetVirtualKeyboardVisibilityIfEnabled() notification from InputMethod.
-  // Multiple InputMethod instances makes it hard to register/unregister the
-  // observer for that notification. 2) For Ozone, there is no native focus
-  // state for the root window and WindowTreeHost. See
-  // DrmWindowHost::CanDispatchEvent, the key events always goes to the primary
-  // WindowTreeHost. And after InputMethod processed the key event and continue
-  // dispatching it, WindowTargeter::FindTargetForEvent may re-dispatch it to a
-  // different WindowTreeHost. So the singleton InputMethod can make sure the
-  // correct InputMethod instance processes the key event no matter which
-  // WindowTreeHost is the target for event. Please refer to the test:
-  // ExtendedDesktopTest.KeyEventsOnLockScreen.
-  //
-  // TODO(shuchen): remove this method after above reasons become invalid.
-  // A possible solution is to make sure DrmWindowHost can find the correct
-  // WindowTreeHost to dispatch events.
-  void SetSharedInputMethod(ui::InputMethod* input_method);
 
   // Overridden from ui::ImeKeyEventDispatcher:
   ui::EventDispatchDetails DispatchKeyEventPostIME(ui::KeyEvent* event) final;
@@ -206,10 +177,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
 
   // Returns the id of the display. Default implementation queries Screen.
   virtual int64_t GetDisplayId();
-
-  // Returns the EventSource responsible for dispatching events to the window
-  // tree.
-  virtual ui::EventSource* GetEventSource() = 0;
 
   // Returns the accelerated widget.
   virtual gfx::AcceleratedWidget GetAcceleratedWidget() = 0;
@@ -230,13 +197,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
 
   // Gets the bounds in DIP.
   virtual gfx::Rect GetBoundsInDIP() const;
-
-  // Returns the bounds relative to the accelerated widget. In the typical case,
-  // the origin is 0,0 and the size is the same as the pixel-bounds. On some
-  // OSs the bounds may be inset (on Windows, this is referred to as the client
-  // area). When the bounds are inset, this returns a non-zero origin with a
-  // size smaller than GetBoundsInPixels().
-  virtual gfx::Rect GetBoundsInAcceleratedWidgetPixelCoordinates();
 
   // Sets the OS capture to the root window.
   virtual void SetCapture() = 0;
@@ -262,9 +222,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   // WindowEventDispatcher during event dispatch.
   virtual bool ShouldSendKeyEventToIme();
 
-  // Determines if native window occlusion should be enabled or not.
-  bool IsNativeWindowOcclusionEnabled() const;
-
   // Remembers the current occlusion state, and if it has changed, notifies
   // observers of the change. `raw_occluded_region` is only applicable when
   // visible and gives the occluded region. If `raw_occluded_region` is empty,
@@ -276,8 +233,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   Window::OcclusionState GetNativeWindowOcclusionState() {
     return occlusion_state_;
   }
-
-  const SkRegion& GetNativeOccludedRegion() const { return occluded_region_; }
 
   // Requests using unadjusted movement mouse events, i.e. WM_INPUT on Windows.
   // Returns a ScopedEnableUnadjustedMouseEvents instance which stops using
@@ -332,7 +287,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   void OnHostMovedInPixels();
   void OnHostResizedInPixels(const gfx::Size& new_size_in_pixels);
   void OnHostWorkspaceChanged();
-  void OnHostDisplayChanged();
   void OnHostCloseRequested();
   void OnHostLostWindowCapture();
 
@@ -380,9 +334,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
     return observers_;
   }
 
-  // Called to enabled/disable native window occlusion calculation.
-  void SetNativeWindowOcclusionEnabled(bool enable);
-
   // Updates the root window's size after WindowTreeHost's property changed.
   void UpdateRootWindowSize();
 
@@ -409,9 +360,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
   // True if we should throttle, assuming the native occlusion settings allow
   // it.
   bool ShouldThrottle() const;
-
-  static const base::flat_set<raw_ptr<WindowTreeHost, CtnExperimental>>&
-  GetThrottledHostsForTesting();
 
   // Moves the cursor to the specified location. This method is internally used
   // by MoveCursorToLocationInDIP() and MoveCursorToLocationInPixels().

@@ -49,10 +49,6 @@ class QtUi : public ui::LinuxUiAndTheme, QtInterface::Delegate {
                                                  int text_flags) override;
   gfx::FontRenderParams GetDefaultFontRenderParams() override;
   bool AnimationsEnabled() const override;
-  void AddWindowButtonOrderObserver(
-      ui::WindowButtonOrderObserver* observer) override;
-  void RemoveWindowButtonOrderObserver(
-      ui::WindowButtonOrderObserver* observer) override;
   WindowFrameAction GetWindowFrameAction(
       WindowFrameActionSource source) override;
   bool PrimaryPasteEnabled() const override;
@@ -69,10 +65,6 @@ class QtUi : public ui::LinuxUiAndTheme, QtInterface::Delegate {
   bool PreferDarkTheme() const override;
   void SetDarkTheme(bool dark) override;
   void SetAccentColor(std::optional<SkColor>) override;
-  std::unique_ptr<ui::NavButtonProvider> CreateNavButtonProvider() override;
-  ui::WindowFrameProvider* GetWindowFrameProvider(bool solid_frame,
-                                                  bool tiled,
-                                                  bool maximized) override;
 
   // QtInterface::Delegate:
   void FontChanged() override;

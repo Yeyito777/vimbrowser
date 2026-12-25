@@ -61,11 +61,6 @@ class GlobalAcceleratorListener {
   // Returns a vector of the accelerators that were unregistered.
   void UnregisterAccelerators(Observer* observer);
 
-  // Suspend/Resume global shortcut handling. Note that when suspending,
-  // RegisterAccelerator/UnregisterAccelerator/UnregisterAccelerators are not
-  // allowed to be called until shortcut handling has been resumed.
-  void SetShortcutHandlingSuspended(bool suspended);
-
   // Returns whether shortcut handling is currently suspended.
   bool IsShortcutHandlingSuspended() const;
 
@@ -81,19 +76,12 @@ class GlobalAcceleratorListener {
       base::RepeatingCallback<void(const std::string&, const std::string&)>
           execute_command) {}
 
-  // Removes command map entries whose execute_command callbacks are cancelled.
-  virtual void PruneStaleCommands() {}
-
-  virtual bool IsRegistrationHandledExternally() const;
-
  protected:
   GlobalAcceleratorListener();
 
   // Called by platform specific implementations of this class whenever a key
   // is struck. Only called for keys that have an observer registered.
   void NotifyKeyPressed(const ui::Accelerator& accelerator);
-
-  size_t accelerator_map_size() const { return accelerator_map_.size(); }
 
  private:
   // The following methods are implemented by platform-specific implementations

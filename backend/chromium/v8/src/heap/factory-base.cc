@@ -55,8 +55,6 @@ template V8_EXPORT_PRIVATE Handle<HeapNumber>
 FactoryBase<Factory>::NewHeapNumber<AllocationType::kOld>();
 template V8_EXPORT_PRIVATE Handle<HeapNumber>
 FactoryBase<Factory>::NewHeapNumber<AllocationType::kReadOnly>();
-template V8_EXPORT_PRIVATE Handle<HeapNumber>
-FactoryBase<Factory>::NewHeapNumber<AllocationType::kSharedOld>();
 
 template V8_EXPORT_PRIVATE Handle<HeapNumber>
 FactoryBase<LocalFactory>::NewHeapNumber<AllocationType::kOld>();
@@ -184,8 +182,7 @@ Handle<FixedArray> FactoryBase<Impl>::NewFixedArray(uint32_t length,
 template <typename Impl>
 Handle<TrustedFixedArray> FactoryBase<Impl>::NewTrustedFixedArray(
     int length, AllocationType allocation) {
-  DCHECK(allocation == AllocationType::kTrusted ||
-         allocation == AllocationType::kSharedTrusted);
+  DCHECK(allocation == AllocationType::kTrusted);
 
   // TODO(saelo): Move this check to TrustedFixedArray::New once we have a RO
   // trusted space.
@@ -195,9 +192,9 @@ Handle<TrustedFixedArray> FactoryBase<Impl>::NewTrustedFixedArray(
 
 template <typename Impl>
 Handle<ProtectedFixedArray> FactoryBase<Impl>::NewProtectedFixedArray(
-    uint32_t length, bool shared) {
+    uint32_t length) {
   if (length == 0) return empty_protected_fixed_array();
-  return ProtectedFixedArray::New(isolate(), length, shared);
+  return ProtectedFixedArray::New(isolate(), length);
 }
 
 template <typename Impl>
@@ -331,8 +328,7 @@ Handle<BytecodeArray> FactoryBase<Impl>::NewBytecodeArray(
     uint16_t parameter_count, uint16_t max_arguments,
     DirectHandle<TrustedFixedArray> constant_pool,
     DirectHandle<TrustedByteArray> handler_table, AllocationType allocation) {
-  DCHECK(allocation == AllocationType::kTrusted ||
-         allocation == AllocationType::kSharedTrusted);
+  DCHECK(allocation == AllocationType::kTrusted);
   if (length < 0 || length > BytecodeArray::kMaxLength) {
     base::FatalNoSecurityImpact("Fatal JavaScript invalid size error %d",
                                 length);
@@ -366,8 +362,7 @@ Handle<BytecodeArray> FactoryBase<Impl>::NewBytecodeArray(
 template <typename Impl>
 DirectHandle<BytecodeWrapper> FactoryBase<Impl>::NewBytecodeWrapper(
     AllocationType allocation) {
-  DCHECK(allocation == AllocationType::kOld ||
-         allocation == AllocationType::kSharedOld);
+  DCHECK(allocation == AllocationType::kOld);
 
   DirectHandle<BytecodeWrapper> wrapper(
       Cast<BytecodeWrapper>(NewWithImmortalMap(
@@ -853,9 +848,8 @@ MaybeHandle<SeqStringT> FactoryBase<Impl>::NewRawStringWithMap(
     int length, Tagged<Map> map, AllocationType allocation,
     AllocationHint hint) {
   DCHECK(SeqStringT::IsCompatibleMap(map, read_only_roots()));
-  DCHECK_IMPLIES(!StringShape(map).IsShared(),
-                 RefineAllocationTypeForInPlaceInternalizableString(
-                     allocation, map) == allocation);
+  DCHECK_EQ(RefineAllocationTypeForInPlaceInternalizableString(allocation, map),
+            allocation);
   if (length < 0 || static_cast<uint32_t>(length) > String::kMaxLength) {
     THROW_NEW_ERROR(isolate(), NewInvalidStringLengthError());
   }
@@ -891,22 +885,6 @@ MaybeHandle<SeqTwoByteString> FactoryBase<Impl>::NewRawTwoByteString(
       length, map,
       RefineAllocationTypeForInPlaceInternalizableString(allocation, map),
       hint);
-}
-
-template <typename Impl>
-MaybeHandle<SeqOneByteString> FactoryBase<Impl>::NewRawSharedOneByteString(
-    int length) {
-  return NewRawStringWithMap<SeqOneByteString>(
-      length, read_only_roots().shared_seq_one_byte_string_map(),
-      AllocationType::kSharedOld, AllocationHint());
-}
-
-template <typename Impl>
-MaybeHandle<SeqTwoByteString> FactoryBase<Impl>::NewRawSharedTwoByteString(
-    int length) {
-  return NewRawStringWithMap<SeqTwoByteString>(
-      length, read_only_roots().shared_seq_two_byte_string_map(),
-      AllocationType::kSharedOld, AllocationHint());
 }
 
 template <typename Impl>
@@ -1247,9 +1225,7 @@ Handle<DescriptorArray> FactoryBase<Impl>::NewDescriptorArray(
   auto raw_gc_state = DescriptorArrayMarkingState::kInitialGCState;
   if (allocation != AllocationType::kYoung &&
       allocation != AllocationType::kReadOnly) {
-    auto* local_heap = allocation == AllocationType::kSharedOld
-                           ? isolate()->shared_space_isolate()->heap()
-                           : isolate()->heap();
+    auto* local_heap = isolate()->heap();
     Heap* heap = local_heap->AsHeap();
     if (heap->incremental_marking()->IsMajorMarking()) {
       // Black allocation: We must create a full marked state.
@@ -1458,18 +1434,14 @@ MaybeDirectHandle<Map> FactoryBase<Impl>::GetInPlaceInternalizedStringMap(
   MaybeDirectHandle<Map> map;
   switch (instance_type) {
     case SEQ_TWO_BYTE_STRING_TYPE:
-    case SHARED_SEQ_TWO_BYTE_STRING_TYPE:
       map = internalized_two_byte_string_map();
       break;
     case SEQ_ONE_BYTE_STRING_TYPE:
-    case SHARED_SEQ_ONE_BYTE_STRING_TYPE:
       map = internalized_one_byte_string_map();
       break;
-    case SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE:
     case EXTERNAL_TWO_BYTE_STRING_TYPE:
       map = external_internalized_two_byte_string_map();
       break;
-    case SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE:
     case EXTERNAL_ONE_BYTE_STRING_TYPE:
       map = external_internalized_one_byte_string_map();
       break;

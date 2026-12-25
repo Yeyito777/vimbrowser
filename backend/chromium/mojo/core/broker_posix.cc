@@ -22,7 +22,8 @@ namespace core {
 
 namespace {
 
-// Waits for a BUFFER_RESPONSE with `num_handles` handles. Returns null on error.
+// Waits for a BUFFER_RESPONSE with `num_handles` handles. Returns null on
+// error.
 std::unique_ptr<BrokerMessage> WaitForBufferResponse(
     int socket_fd,
     size_t num_handles,
@@ -67,8 +68,7 @@ std::unique_ptr<BrokerMessage> WaitForBufferResponse(
 
 }  // namespace
 
-Broker::Broker(PlatformHandle handle)
-    : sync_channel_(std::move(handle)) {
+Broker::Broker(PlatformHandle handle) : sync_channel_(std::move(handle)) {
   CHECK(sync_channel_.is_valid());
 
   int fd = sync_channel_.GetFD().get();
