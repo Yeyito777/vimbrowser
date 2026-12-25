@@ -176,19 +176,6 @@ std::optional<Referrer> GetReferrer(const SpeculationRule* rule,
   return referrer;
 }
 
-// The reason for calling |UpdateSpeculationCandidates| for metrics.
-// Currently, this is designed to measure the impact of the project of
-// retriggering preloading on BFCache restoration (crbug.com/1449163), so
-// other update reasons (such as ruleset insertion/removal etc...) will be
-// tentatively classified as |kOther|.
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class UpdateSpeculationCandidatesReason {
-  kOther = 0,
-  kRestoredFromBFCache = 1,
-  kMaxValue = kRestoredFromBFCache,
-};
-
 }  // namespace
 
 std::ostream& operator<<(
@@ -221,18 +208,13 @@ DocumentSpeculationRules::DocumentSpeculationRules(Document& document)
     : Supplement(document), host_(document.GetExecutionContext()) {}
 
 void DocumentSpeculationRules::AddRuleSet(SpeculationRuleSet* rule_set) {
-  SpeculationRulesLoadOutcome outcome = SpeculationRulesLoadOutcome::kSuccess;
   if (rule_set->ShouldReportUMAForError()) {
     if (rule_set->source()->IsFromRequest()) {
-      outcome = SpeculationRulesLoadOutcome::kParseErrorFetched;
     } else if (rule_set->source()->IsFromInlineScript()) {
-      outcome = SpeculationRulesLoadOutcome::kParseErrorInline;
     } else {
       NOTREACHED() << "error with unknown rule source";
     }
   }
-
-  CountSpeculationRulesLoadOutcome(outcome);
 
   DCHECK(!std::ranges::contains(rule_sets_, rule_set));
   rule_sets_.push_back(rule_set);
@@ -506,7 +488,6 @@ void DocumentSpeculationRules::DisplayLockedElementDisconnected(Element* root) {
 }
 
 void DocumentSpeculationRules::DocumentRestoredFromBFCache() {
-  first_update_after_restored_from_bfcache_ = true;
   QueueUpdateSpeculationCandidates();
 }
 
@@ -717,14 +698,6 @@ void DocumentSpeculationRules::UpdateSpeculationCandidates() {
     UseCounter::Count(document,
                       WebFeature::kSpeculationRulesEagernessImmediate);
   }
-
-  base::UmaHistogramEnumeration(
-      "Preloading.Experimental.UpdateSpeculationCandidatesReason",
-      first_update_after_restored_from_bfcache_
-          ? UpdateSpeculationCandidatesReason::kRestoredFromBFCache
-          : UpdateSpeculationCandidatesReason::kOther);
-
-  first_update_after_restored_from_bfcache_ = false;
 }
 
 void DocumentSpeculationRules::AddLinkBasedSpeculationCandidates(

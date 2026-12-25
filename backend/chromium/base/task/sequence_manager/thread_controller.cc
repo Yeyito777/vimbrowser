@@ -52,20 +52,6 @@ void PerformFortuitousMemoryBarrierIfNecessary() {
   }
 }
 
-// ThreadController interval metrics are mostly of interest for intervals that
-// are not trivially short. Under a certain threshold it's unlikely that
-// intervention from developers would move metrics. Log with suffix for
-// intervals under a threshold chosen via tracing data. To validate the
-// threshold makes sense and does not filter out too many samples
-// ThreadController.ActiveIntervalDuration can be used.
-constexpr TimeDelta kNonTrivialActiveIntervalLength = Milliseconds(1);
-constexpr TimeDelta kMediumActiveIntervalLength = Milliseconds(100);
-
-std::string MakeSuffix(std::string_view time_suffix,
-                       std::string_view thread_name) {
-  return base::StrCat({".", time_suffix, ".", thread_name});
-}
-
 }  // namespace
 
 ThreadController::ThreadController(const TickClock* time_source)
@@ -103,22 +89,6 @@ std::string_view ThreadController::RunLevelTracker::RunLevel::GetThreadName() {
     thread_name = time_keeper_->thread_name();
   }
   return thread_name;
-}
-
-std::string
-ThreadController::RunLevelTracker::RunLevel::GetSuffixForCatchAllHistogram() {
-  return MakeSuffix("Any", GetThreadName());
-}
-
-std::string ThreadController::RunLevelTracker::RunLevel::GetSuffixForHistogram(
-    TimeDelta duration) {
-  std::string_view time_suffix;
-  if (duration < kNonTrivialActiveIntervalLength) {
-    time_suffix = "Short";
-  } else if (duration < kMediumActiveIntervalLength) {
-    time_suffix = "Medium";
-  }
-  return MakeSuffix(time_suffix, GetThreadName());
 }
 
 void ThreadController::EnableMessagePumpTimeKeeperMetrics(
@@ -307,42 +277,6 @@ ThreadController::RunLevelTracker::RunLevel::~RunLevel() {
 ThreadController::RunLevelTracker::RunLevel::RunLevel(RunLevel&& other) =
     default;
 
-void ThreadController::RunLevelTracker::RunLevel::LogPercentageMetric(
-    const char* name,
-    int percentage) {
-  UmaHistogramPercentage(base::StrCat({name, ".", GetThreadName()}),
-                         percentage);
-}
-
-void ThreadController::RunLevelTracker::RunLevel::LogPercentageMetric(
-    const char* name,
-    int percentage,
-    base::TimeDelta interval_duration) {
-  UmaHistogramPercentage(base::StrCat({name, GetSuffixForCatchAllHistogram()}),
-                         percentage);
-  UmaHistogramPercentage(
-      base::StrCat({name, GetSuffixForHistogram(interval_duration)}),
-      percentage);
-}
-
-void ThreadController::RunLevelTracker::RunLevel::LogIntervalMetric(
-    const char* name,
-    base::TimeDelta value,
-    base::TimeDelta interval_duration) {
-  // Log towards "Any" time suffix first.
-  UmaHistogramTimes(base::StrCat({name, GetSuffixForCatchAllHistogram()}),
-                    value);
-  if (interval_duration < kNonTrivialActiveIntervalLength) {
-    UmaHistogramCustomMicrosecondsTimes(
-        base::StrCat({name, GetSuffixForHistogram(interval_duration)}), value,
-        base::Microseconds(1), kNonTrivialActiveIntervalLength, 100);
-  } else if (interval_duration < kMediumActiveIntervalLength) {
-    UmaHistogramCustomTimes(
-        base::StrCat({name, GetSuffixForHistogram(interval_duration)}), value,
-        kNonTrivialActiveIntervalLength, kMediumActiveIntervalLength, 100);
-  }
-}
-
 void ThreadController::RunLevelTracker::RunLevel::LogOnActiveMetrics(
     LazyNow& lazy_now) {
   CHECK(last_active_start_.is_null());
@@ -350,8 +284,6 @@ void ThreadController::RunLevelTracker::RunLevel::LogOnActiveMetrics(
 
   if (!last_active_end_.is_null()) {
     const base::TimeDelta idle_time = lazy_now.Now() - last_active_end_;
-    LogIntervalMetric("Scheduling.ThreadController.IdleDuration", idle_time,
-                      idle_time);
     last_active_end_ = base::TimeTicks();
     accumulated_idle_time_ += idle_time;
   }
@@ -381,30 +313,8 @@ void ThreadController::RunLevelTracker::RunLevel::LogOnIdleMetrics(
     // there's impossibly more ThreadTicks than TimeTicks elapsed.
     elapsed_thread_ticks = std::min(elapsed_thread_ticks, elapsed_ticks);
 
-    LogIntervalMetric("Scheduling.ThreadController.ActiveIntervalDuration",
-                      elapsed_ticks, elapsed_ticks);
-    LogIntervalMetric(
-        "Scheduling.ThreadController.ActiveIntervalOffCpuDuration",
-        elapsed_ticks - elapsed_thread_ticks, elapsed_ticks);
-    LogIntervalMetric("Scheduling.ThreadController.ActiveIntervalOnCpuDuration",
-                      elapsed_thread_ticks, elapsed_ticks);
-
-    // If the interval was shorter than a tick, 100% on-cpu time is assumed.
-    int active_interval_cpu_percentage =
-        elapsed_ticks.is_zero()
-            ? 100
-            : static_cast<int>(
-                  (elapsed_thread_ticks * 100).IntDiv(elapsed_ticks));
-
-    LogPercentageMetric(
-        "Scheduling.ThreadController.ActiveIntervalOnCpuPercentage",
-        active_interval_cpu_percentage, elapsed_ticks);
-
     if (time_keeper_->wall_time_based_metrics_enabled_for_testing()) {
       accumulated_active_time_ += elapsed_ticks;
-      accumulated_active_on_cpu_time_ += elapsed_thread_ticks;
-      accumulated_active_off_cpu_time_ +=
-          (elapsed_ticks - elapsed_thread_ticks);
 
       // Accumulated wall-time since last wall-time based metric was stored.
       const base::TimeDelta accumulated_wall_time =
@@ -413,28 +323,8 @@ void ThreadController::RunLevelTracker::RunLevel::LogOnIdleMetrics(
       // Add wall-time based ratio metrics (in percent) when the total sum of
       // active and idle times is larger than one second.
       if (accumulated_wall_time > Seconds(1)) {
-        const int active_vs_wall_time_percentage = checked_cast<int>(
-            (accumulated_active_time_ * 100).IntDiv(accumulated_wall_time));
-        LogPercentageMetric(
-            "Scheduling.ThreadController.ActiveVsWallTimePercentage",
-            active_vs_wall_time_percentage);
-        const int active_on_cpu_vs_wall_time_percentage =
-            checked_cast<int>((accumulated_active_on_cpu_time_ * 100)
-                                  .IntDiv(accumulated_wall_time));
-        LogPercentageMetric(
-            "Scheduling.ThreadController.ActiveOnCpuVsWallTimePercentage",
-            active_on_cpu_vs_wall_time_percentage);
-        const int active_off_cpu_vs_wall_time_percentage =
-            checked_cast<int>((accumulated_active_off_cpu_time_ * 100)
-                                  .IntDiv(accumulated_wall_time));
-        LogPercentageMetric(
-            "Scheduling.ThreadController.ActiveOffCpuVsWallTimePercentage",
-            active_off_cpu_vs_wall_time_percentage);
-
         accumulated_idle_time_ = base::TimeDelta();
         accumulated_active_time_ = base::TimeDelta();
-        accumulated_active_on_cpu_time_ = base::TimeDelta();
-        accumulated_active_off_cpu_time_ = base::TimeDelta();
       }
     }
 

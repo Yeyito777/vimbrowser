@@ -50,23 +50,6 @@ using base::win::RegKey;
 using installer::ProductState;
 
 namespace {
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class StartMenuShortcutStatus {
-  kSuccess = 0,
-  kGetShortcutPathFailed = 1,
-  kShortcutMissing = 2,
-  kToastActivatorClsidIncorrect = 3,
-  kReadShortcutPropertyFailed = 4,
-  kMaxValue = kReadShortcutPropertyFailed,
-};
-
-void LogStartMenuShortcutStatus(StartMenuShortcutStatus status) {
-  UMA_HISTOGRAM_ENUMERATION("Notifications.Windows.StartMenuShortcutStatus",
-                            status);
-}
-
 // Creates a zero-sized non-decorated foreground window that doesn't appear
 // in the taskbar. This is used as a parent window for calls to ShellExecuteEx
 // in order for the UAC dialog to appear in the foreground and for focus
@@ -304,13 +287,11 @@ bool InstallUtil::IsStartMenuShortcutWithActivatorGuidInstalled() {
                                       ? ShellUtil::SYSTEM_LEVEL
                                       : ShellUtil::CURRENT_USER,
                                   &shortcut_path)) {
-    LogStartMenuShortcutStatus(StartMenuShortcutStatus::kGetShortcutPathFailed);
     return false;
   }
 
   shortcut_path = shortcut_path.Append(GetShortcutName() + installer::kLnkExt);
   if (!base::PathExists(shortcut_path)) {
-    LogStartMenuShortcutStatus(StartMenuShortcutStatus::kShortcutMissing);
     return false;
   }
 
@@ -319,20 +300,14 @@ bool InstallUtil::IsStartMenuShortcutWithActivatorGuidInstalled() {
           shortcut_path,
           base::win::ShortcutProperties::PROPERTIES_TOAST_ACTIVATOR_CLSID,
           &properties)) {
-    LogStartMenuShortcutStatus(
-        StartMenuShortcutStatus::kReadShortcutPropertyFailed);
     return false;
   }
 
   if (!::IsEqualCLSID(properties.toast_activator_clsid,
                       install_static::GetToastActivatorClsid())) {
-    LogStartMenuShortcutStatus(
-        StartMenuShortcutStatus::kToastActivatorClsidIncorrect);
-
     return false;
   }
 
-  LogStartMenuShortcutStatus(StartMenuShortcutStatus::kSuccess);
   return true;
 }
 

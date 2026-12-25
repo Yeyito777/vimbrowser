@@ -187,8 +187,6 @@ void DataDecoder::ParseJson(const std::string& json,
   callback = base::BindOnce(
       [](base::ElapsedTimer timer, ValueParseCallback callback,
          base::expected<base::Value, std::string> result) {
-        base::UmaHistogramTimes("Security.DataDecoder.Json.DecodingTime",
-                                timer.Elapsed());
         std::move(callback).Run(std::move(result));
       },
       base::ElapsedTimer(), std::move(callback));

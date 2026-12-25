@@ -278,23 +278,12 @@ void RenderFrameAudioInputStreamFactory::Core::CreateStream(
             weak_ptr_factory_.GetWeakPtr(), std::move(client), audio_params,
             shared_memory_count, capture_id.disable_local_echo));
 
-    if (device->type ==
-        blink::mojom::MediaStreamType::GUM_DESKTOP_AUDIO_CAPTURE)
-      IncrementDesktopCaptureCounter(SYSTEM_LOOPBACK_AUDIO_CAPTURER_CREATED);
     return;
   } else {
     forwarding_factory_->CreateInputStream(
         process_id_, frame_id_, device->id, audio_params, shared_memory_count,
         automatic_gain_control, std::move(processing_config),
         std::move(client));
-
-    // Only count for captures from desktop media picker dialog and system loop
-    // back audio.
-    if (device->type ==
-            blink::mojom::MediaStreamType::GUM_DESKTOP_AUDIO_CAPTURE &&
-        (media::AudioDeviceDescription::IsLoopbackDevice(device->id))) {
-      IncrementDesktopCaptureCounter(SYSTEM_LOOPBACK_AUDIO_CAPTURER_CREATED);
-    }
   }
 }
 

@@ -97,8 +97,6 @@ ThreadGroup::ThreadGroup(std::string_view histogram_label,
                          TrackedRef<Delegate> delegate)
     : task_tracker_(std::move(task_tracker)),
       delegate_(std::move(delegate)),
-      unnecessary_wakeup_histogram_label_(
-          StringPrintf("ThreadPool.UnnecessaryWakeup.%s", histogram_label)),
       thread_group_label_(thread_group_label),
       thread_type_hint_(thread_type_hint),
       idle_workers_set_cv_for_testing_(lock_.CreateConditionVariable()) {

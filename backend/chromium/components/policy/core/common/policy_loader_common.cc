@@ -39,11 +39,6 @@ const char kUpdateUrl[] = "update_url";
 const char kBlockedExtensionPrefix[] = "[BLOCKED]";
 #endif
 
-void RecordInvalidPolicies(const std::string& policy_name) {
-  const PolicyDetails* details = GetChromePolicyDetails(policy_name);
-  base::UmaHistogramSparse("EnterpriseCheck.InvalidPolicies", details->id);
-}
-
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_FUCHSIA)
 // Marks the sensitive ExtensionInstallForceList policy entries, returns true if
 // there is any sensitive entries in the policy.
@@ -80,8 +75,6 @@ bool FilterSensitiveExtensionsInstallForcelist(PolicyMap::Entry* map_entry) {
     map_entry->AddMessage(PolicyMap::MessageType::kWarning,
                           IDS_POLICY_OFF_CWS_URL_ERROR,
                           {kChromeWebstoreUpdateURL16});
-
-    RecordInvalidPolicies(key::kExtensionInstallForcelist);
   }
 
   return has_invalid_policies;
@@ -134,8 +127,6 @@ bool FilterSensitiveExtensionSettings(PolicyMap::Entry* map_entry) {
     map_entry->AddMessage(PolicyMap::MessageType::kWarning,
                           IDS_POLICY_OFF_CWS_URL_ERROR,
                           {kChromeWebstoreUpdateURL16});
-
-    RecordInvalidPolicies(key::kExtensionSettings);
   }
   return !filtered_extensions.empty();
 }
@@ -143,27 +134,19 @@ bool FilterSensitiveExtensionSettings(PolicyMap::Entry* map_entry) {
 }  // namespace
 
 void FilterSensitivePolicies(PolicyMap* policy) {
-  int invalid_policies = 0;
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_FUCHSIA)
   if (FilterSensitiveExtensionsInstallForcelist(
           policy->GetMutable(key::kExtensionInstallForcelist))) {
-    invalid_policies++;
   }
   if (FilterSensitiveExtensionSettings(
           policy->GetMutable(key::kExtensionSettings))) {
-    invalid_policies++;
   }
 #endif
   for (const char* sensitive_policy : GetSensitivePolicies()) {
     if (policy->Get(sensitive_policy)) {
       policy->GetMutable(sensitive_policy)->SetBlocked();
-      invalid_policies++;
-      RecordInvalidPolicies(sensitive_policy);
     }
   }
-
-  UMA_HISTOGRAM_COUNTS_1M("EnterpriseCheck.InvalidPoliciesDetected",
-                          invalid_policies);
 }
 
 bool IsPolicyNameSensitive(const std::string& policy_name) {

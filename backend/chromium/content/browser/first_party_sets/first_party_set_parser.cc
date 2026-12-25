@@ -642,8 +642,6 @@ SetsAndAliases ParseSetsFromStreamInternal(std::istream& input,
   std::vector<SetsMap::value_type> sets;
   std::vector<Aliases::value_type> aliases;
   ParseContext context(emit_errors, /*exempt_from_limits=*/false);
-  int successfully_parsed_sets = 0;
-  int nonfatal_errors = 0;
   for (std::string line; std::getline(input, line);) {
     if (std::ranges::all_of(line, &base::IsWhitespace<char>)) {
       continue;
@@ -651,24 +649,15 @@ SetsAndAliases ParseSetsFromStreamInternal(std::istream& input,
     std::optional<base::Value> maybe_value = base::JSONReader::Read(
         line, base::JSONParserOptions::JSON_ALLOW_TRAILING_COMMAS);
     if (!maybe_value.has_value()) {
-      if (emit_metrics) {
-        base::UmaHistogramBoolean(
-            "Cookie.FirstPartySets.ProcessedEntireComponent", false);
-      }
       return {};
     }
     base::expected<SetsAndAliases, ParseError> parsed =
         context.ParseSet(*maybe_value);
     if (!parsed.has_value()) {
       if (!IsFatalError(parsed.error().type())) {
-        nonfatal_errors++;
         continue;
       }
       // Abort, something is wrong with the component.
-      if (emit_metrics) {
-        base::UmaHistogramBoolean(
-            "Cookie.FirstPartySets.ProcessedEntireComponent", false);
-      }
       return {};
     }
 
@@ -676,20 +665,9 @@ SetsAndAliases ParseSetsFromStreamInternal(std::istream& input,
 
     std::ranges::move(parsed.value().first, std::back_inserter(sets));
     std::ranges::move(parsed.value().second, std::back_inserter(aliases));
-    successfully_parsed_sets++;
   }
 
   context.PostProcessSets(sets, aliases);
-
-  if (emit_metrics) {
-    base::UmaHistogramBoolean("Cookie.FirstPartySets.ProcessedEntireComponent",
-                              true);
-    base::UmaHistogramCounts1000(
-        "Cookie.FirstPartySets.ComponentSetsParsedSuccessfully",
-        successfully_parsed_sets);
-    base::UmaHistogramCounts1000(
-        "Cookie.FirstPartySets.ComponentSetsNonfatalErrors", nonfatal_errors);
-  }
 
   return std::make_pair(std::move(sets), std::move(aliases));
 }

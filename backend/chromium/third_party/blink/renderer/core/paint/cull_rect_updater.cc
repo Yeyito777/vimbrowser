@@ -186,7 +186,6 @@ CullRectUpdater::CullRectUpdater(PaintLayer& starting_layer,
 void CullRectUpdater::Update() {
   DCHECK(starting_layer_.IsRootLayer());
   TRACE_EVENT0("blink,benchmark", "CullRectUpdate");
-  SCOPED_BLINK_UMA_HISTOGRAM_TIMER_HIGHRES("Blink.CullRect.UpdateTime");
 
   UpdateInternal(CullRect::Infinite());
 }

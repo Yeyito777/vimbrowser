@@ -127,7 +127,6 @@ void LogAndRecordUMA(const base::Location& location,
   LOG(ERROR) << V4l2VideoDecoderFunctionName(function) << " failed at "
              << location.ToString() << (message.empty() ? " " : " : ")
              << message;
-  base::UmaHistogramEnumeration("Media.V4l2VideoDecoder.Error", function);
 }
 
 size_t GetInputBufferSizeForResolution(const gfx::Size& resolution) {

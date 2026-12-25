@@ -29,30 +29,6 @@ GetOnIsolatedCookieCopyStartCallbackForTesting() {
   return *on_isolated_cookie_copy_start_callback_for_testing;
 }
 
-void RecordCookieCopyTimes(
-    const base::TimeTicks& cookie_copy_start_time,
-    const base::TimeTicks& cookie_read_end_and_write_start_time,
-    const base::TimeTicks& cookie_copy_end_time) {
-  UMA_HISTOGRAM_CUSTOM_TIMES(
-      "PrefetchProxy.AfterClick.Mainframe.CookieReadTime",
-      cookie_read_end_and_write_start_time - cookie_copy_start_time,
-      base::TimeDelta(), base::Seconds(5), 50);
-  UMA_HISTOGRAM_CUSTOM_TIMES(
-      "PrefetchProxy.AfterClick.Mainframe.CookieWriteTime",
-      cookie_copy_end_time - cookie_read_end_and_write_start_time,
-      base::TimeDelta(), base::Seconds(5), 50);
-  UMA_HISTOGRAM_CUSTOM_TIMES(
-      "PrefetchProxy.AfterClick.Mainframe.CookieCopyTime",
-      cookie_copy_end_time - cookie_copy_start_time, base::TimeDelta(),
-      base::Seconds(5), 50);
-}
-
-void RecordPrefetchProxyPrefetchMainframeCookiesToCopy(
-    size_t cookie_list_size) {
-  UMA_HISTOGRAM_COUNTS_100("PrefetchProxy.Prefetch.Mainframe.CookiesToCopy",
-                           cookie_list_size);
-}
-
 }  // namespace
 
 PrefetchSingleRedirectHop::PrefetchSingleRedirectHop(
@@ -161,7 +137,6 @@ void PrefetchSingleRedirectHop::OnIsolatedCookieCopyStart() {
 
 void PrefetchSingleRedirectHop::OnIsolatedCookiesReadCompleteAndWriteStart() {
   DCHECK(IsIsolatedCookieCopyInProgress());
-  cookie_read_end_and_write_start_time_ = base::TimeTicks::Now();
 }
 
 void PrefetchSingleRedirectHop::CopyIsolatedCookies() {
@@ -199,8 +174,6 @@ void PrefetchSingleRedirectHop::OnGotIsolatedCookiesForCopy(
     const net::CookieAccessResultList& cookie_list,
     const net::CookieAccessResultList& excluded_cookies) {
   OnIsolatedCookiesReadCompleteAndWriteStart();
-
-  RecordPrefetchProxyPrefetchMainframeCookiesToCopy(cookie_list.size());
 
   if (cookie_list.empty()) {
     OnIsolatedCookieCopyComplete();
@@ -240,13 +213,6 @@ void PrefetchSingleRedirectHop::OnIsolatedCookieCopyComplete() {
 
   cookie_copy_status_ = PrefetchSingleRedirectHop::CookieCopyStatus::kCompleted;
 
-  if (cookie_copy_start_time_.has_value() &&
-      cookie_read_end_and_write_start_time_.has_value()) {
-    RecordCookieCopyTimes(cookie_copy_start_time_.value(),
-                          cookie_read_end_and_write_start_time_.value(),
-                          base::TimeTicks::Now());
-  }
-
   if (on_cookie_copy_complete_callback_) {
     std::move(on_cookie_copy_complete_callback_).Run();
   }
@@ -256,11 +222,6 @@ void PrefetchSingleRedirectHop::OnInterceptorCheckCookieCopy() {
   if (!cookie_copy_start_time_) {
     return;
   }
-
-  UMA_HISTOGRAM_CUSTOM_TIMES(
-      "PrefetchProxy.AfterClick.Mainframe.CookieCopyStartToInterceptorCheck",
-      base::TimeTicks::Now() - cookie_copy_start_time_.value(),
-      base::TimeDelta(), base::Seconds(5), 50);
 }
 
 void PrefetchSingleRedirectHop::SetOnCookieCopyCompleteCallback(

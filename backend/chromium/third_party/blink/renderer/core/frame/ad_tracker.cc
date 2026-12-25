@@ -705,7 +705,6 @@ AdTracker::AdScriptAncestry AdTracker::GetAncestry(
   }
 
   HashSet<V8ScriptId> seen_script_ids;
-  bool duplicate = false;
 
   ancestry.ancestry_chain.push_back(provenance_it->value.id);
   seen_script_ids.insert(provenance_it->value.id.id);
@@ -719,7 +718,6 @@ AdTracker::AdScriptAncestry AdTracker::GetAncestry(
                        [&](V8ScriptId script_id) {
                          // Prevent an infinite loop due to cycles.
                          if (!seen_script_ids.insert(script_id).is_new_entry) {
-                           duplicate = true;
                            return true;
                          }
 
@@ -743,10 +741,6 @@ AdTracker::AdScriptAncestry AdTracker::GetAncestry(
 
     provenance_it = ad_script_data_.find(ancestry.ancestry_chain.back().id);
   }
-
-  base::UmaHistogramBoolean(
-      "Navigation.IframeCreated.AdTracker.DuplicateAncestryScriptId",
-      duplicate);
 
   return ancestry;
 }

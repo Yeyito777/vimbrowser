@@ -49,43 +49,7 @@ class BackForwardCacheMetrics
                                            NotRestoredReason::kMinValue,
                                            NotRestoredReason::kMaxValue>;
 
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  //
-  // LINT.IfChange(HistoryNavigationDirection)
-  enum class HistoryNavigationDirection {
-    kBack = 0,
-    kForward = 1,
-    kSameEntry = 2,
-    kMaxValue = kSameEntry,
-  };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/navigation/enums.xml:HistoryNavigationDirection)
-
-  // Please keep in sync with BackForwardCacheHistoryNavigationOutcome in
-  // tools/metrics/histograms/enums.xml. These values should not be renumbered.
-  enum class HistoryNavigationOutcome {
-    kRestored = 0,
-    kNotRestored = 1,
-    kMaxValue = kNotRestored,
-  };
-
-  // Please keep in sync with BackForwardCacheEvictedAfterDocumentRestoredReason
-  // in tools/metrics/histograms/enums.xml. These values should not be
-  // renumbered.
-  enum class EvictedAfterDocumentRestoredReason {
-    kRestored = 0,
-    kByJavaScript = 1,
-    kMaxValue = kByJavaScript,
-  };
-
-  // Please keep in sync with BackForwardCachePageWithFormStorable
-  // in tools/metrics/histograms/enums.xml. These values should not be
-  // renumbered.
-  enum class PageWithFormStorable {
-    kPageSeen = 0,
-    kPageStored = 1,
-    kMaxValue = kPageStored,
-  };
 
   // Gets the metrics object for a committed navigation.
   // Note that this object will not be used if the entry we are navigating to
@@ -107,11 +71,6 @@ class BackForwardCacheMetrics
   BackForwardCacheMetrics(const BackForwardCacheMetrics&) = delete;
   BackForwardCacheMetrics& operator=(const BackForwardCacheMetrics&) = delete;
 
-  // Records when the page is evicted after the document is restored e.g. when
-  // the race condition by JavaScript happens.
-  static void RecordEvictedAfterDocumentRestored(
-      EvictedAfterDocumentRestoredReason reason);
-
   // Sets the reason why the browsing instance is swapped/not swapped when
   // navigating away from `navigated_away_rfh`. Passing`reason` as std::nullopt
   // resets the reason and other tracked information.
@@ -129,11 +88,6 @@ class BackForwardCacheMetrics
   // allowed for the URL of |navigation_request|.
   void DidCommitNavigation(NavigationRequest* navigation_request,
                            bool back_forward_cache_allowed);
-
-  // Records when another navigation commits away from the most recent entry
-  // associated with |this|.  This is the point in time that the previous
-  // document could enter the back-forward cache.
-  void MainFrameDidNavigateAwayFromDocument();
 
   // Adds the flattened list of NotRestoredReasons to the existing
   // |page_store_result_|.
@@ -164,10 +118,6 @@ class BackForwardCacheMetrics
     had_form_data_associated_ = had_form_data_associated;
   }
   bool had_form_data_associated() const { return had_form_data_associated_; }
-
-  // Exported for testing.
-  // The DisabledReason's source and id combined to give a unique uint64.
-  CONTENT_EXPORT static uint64_t MetricValue(BackForwardCache::DisabledReason);
 
   class TestObserver {
    public:
@@ -250,7 +200,6 @@ class BackForwardCacheMetrics
   // as they are needed for logging metrics for future navigations.
   // The variables below are reset after logging.
 
-  std::optional<base::TimeTicks> navigated_away_from_main_document_timestamp_;
   std::optional<base::TimeTicks> renderer_killed_timestamp_;
 
   // TODO: Store BackForwardCacheCanStoreDocumentResultWithTree instead of

@@ -128,12 +128,6 @@ void WebAppSystemMediaControlsManager::OnFocusGained(
   // See if controls already exists for this request id.
   existing_controls = GetControlsForRequestId(request_id);
 
-  // It's also the right time to fire telemetry that a PWA session is playing
-  // audio since we know it's not a browser.
-  base::UmaHistogramEnumeration(
-      "WebApp.Media.SystemMediaControls",
-      WebAppSystemMediaControlsEvent::kPwaPlayingMedia);
-
   // if the controls don't exist, we need to make an SMC and the
   // controls object.
   if (!existing_controls) {

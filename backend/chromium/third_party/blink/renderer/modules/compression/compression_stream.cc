@@ -47,9 +47,6 @@ CompressionStream::CompressionStream(ScriptState* script_state,
   if (exception_state.HadException())
     return;
 
-  UMA_HISTOGRAM_ENUMERATION("Blink.Compression.CompressionStream.Format",
-                            deflate_format);
-
   // default level is hardcoded for now.
   // TODO(arenevier): Make level configurable
   const int deflate_level = 6;

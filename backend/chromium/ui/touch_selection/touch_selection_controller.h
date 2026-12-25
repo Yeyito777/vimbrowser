@@ -189,8 +189,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
   bool GetEndVisible() const;
   TouchHandle::AnimationStyle GetAnimationStyle(bool was_active) const;
 
-  void LogDragType(const TouchSelectionDraggable& draggable);
-
   const raw_ptr<TouchSelectionControllerClient, DanglingUntriaged> client_;
   const Config config_;
 
@@ -220,10 +218,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
   bool anchor_drag_to_selection_start_;
 
   gfx::RectF viewport_rect_;
-
-  // Whether a selection handle was dragged during the current 'selection
-  // session' - i.e. since the current selection has been activated.
-  bool selection_handle_dragged_;
 
   // Determines whether the entire touch sequence should be consumed or not.
   bool consume_touch_sequence_;

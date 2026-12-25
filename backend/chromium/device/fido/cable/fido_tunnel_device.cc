@@ -61,7 +61,6 @@ enum class CableV2TunnelEvent {
 };
 
 void RecordEvent(CableV2TunnelEvent event) {
-  base::UmaHistogramEnumeration("WebAuthentication.CableV2.TunnelEvent", event);
 }
 
 std::array<uint8_t, 8> RandomId() {

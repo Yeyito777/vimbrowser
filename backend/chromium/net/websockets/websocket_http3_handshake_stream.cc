@@ -57,7 +57,6 @@ WebSocketHttp3HandshakeStream::WebSocketHttp3HandshakeStream(
 }
 
 WebSocketHttp3HandshakeStream::~WebSocketHttp3HandshakeStream() {
-  RecordHandshakeResult(result_);
 }
 
 void WebSocketHttp3HandshakeStream::RegisterRequest(

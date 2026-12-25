@@ -338,8 +338,6 @@ void DedicatedWorker::OnWorkerHostCreated(
         dedicated_worker_host,
     const WebSecurityOrigin& origin) {
   TRACE_EVENT("blink.worker", "DedicatedWorker::OnWorkerHostCreated");
-  base::UmaHistogramTimes("Worker.TopLevelScript.WorkerHostCreatedTime",
-                          base::TimeTicks::Now() - start_time_);
   DCHECK(!browser_interface_broker_);
   browser_interface_broker_ = std::move(browser_interface_broker);
   pending_dedicated_worker_host_ = std::move(dedicated_worker_host);
@@ -454,8 +452,6 @@ void DedicatedWorker::ContinueStart(
         coep_reporting_observer,
     mojo::PendingReceiver<mojom::blink::ReportingObserver>
         dip_reporting_observer) {
-  UMA_HISTOGRAM_TIMES("Worker.TopLevelScript.LoadStartedTime",
-                      base::TimeTicks::Now() - start_time_);
   TRACE_EVENT("blink.worker", "DedicatedWorker::ContinueStart");
   if (base::FeatureList::IsEnabled(
           features::kDedicatedWorkerAblationStudyEnabled)) {

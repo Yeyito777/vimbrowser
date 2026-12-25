@@ -99,12 +99,6 @@ scoped_refptr<CachedStorageArea> StorageNamespace::GetCachedArea(
                                           : CacheMetrics::kUnused;
     result = cache_it->value;
   }
-  if (IsSessionStorage()) {
-    base::UmaHistogramEnumeration("Storage.SessionStorage.RendererAreaCacheHit",
-                                  metric);
-  } else {
-    base::UmaHistogramEnumeration("LocalStorage.RendererAreaCacheHit", metric);
-  }
 
   if (result)
     return result;

@@ -45,8 +45,6 @@ void AudioCapturePermissionCheckerMac::RunCheck() {
   if (audio_permission_state_ != State::kUnknown) {
     return;
   }
-  RecordUmaAudioCapturePermissionCheckerInteractions(
-      AudioCapturePermissionCheckerInteractions::kCheckInitiated);
   audio_permission_state_ = State::kChecking;
 
   mojo::PendingRemote<media::mojom::AudioStreamFactory> audio_stream_factory;
@@ -92,10 +90,6 @@ void AudioCapturePermissionCheckerMac::OnPermissionUpdate(bool has_permission) {
     input_ipc_->CloseStream();
     input_ipc_.reset();
   }
-  RecordUmaAudioCapturePermissionCheckerInteractions(
-      has_permission
-          ? AudioCapturePermissionCheckerInteractions::kPermissionGranted
-          : AudioCapturePermissionCheckerInteractions::kPermissionDenied);
   audio_permission_state_ = has_permission ? State::kGranted : State::kDenied;
   callback_.Run();
 }

@@ -73,7 +73,6 @@ class FindTaskController::FindTask final : public GarbageCollected<FindTask> {
                                  true /* aborted */, task_start_time);
       return;
     }
-    SCOPED_UMA_HISTOGRAM_TIMER("WebCore.FindInPage.TaskDuration");
 
     Document* document = controller_->GetLocalFrame()->GetDocument();
     if (!document || document_ != document)

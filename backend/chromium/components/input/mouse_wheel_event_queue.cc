@@ -90,7 +90,6 @@ void MouseWheelEventQueue::QueueEvent(
   wheel_queue_.push_back(std::make_unique<QueuedWebMouseWheelEvent>(
       event_with_action, std::move(dispatch_callback)));
   TryForwardNextEventToRenderer();
-  LOCAL_HISTOGRAM_COUNTS_100("Renderer.WheelQueueSize", wheel_queue_.size());
 }
 
 bool MouseWheelEventQueue::CanGenerateGestureScroll(

@@ -388,11 +388,6 @@ VideoCaptureController::GetVideoCaptureFormat() const {
   return video_capture_format_;
 }
 
-const std::optional<url::Origin> VideoCaptureController::GetFirstClientOrigin()
-    const {
-  return first_client_origin_;
-}
-
 void VideoCaptureController::OnCaptureConfigurationChanged() {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
   EmitLogMessage(__func__, 3);

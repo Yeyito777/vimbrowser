@@ -65,12 +65,6 @@ void AsyncFindBuffer::Run(RangeInFlatTree* search_range,
     return;
   }
 
-  // Search finished, return the result
-  UMA_HISTOGRAM_COUNTS_100("SharedHighlights.AsyncTask.Iterations",
-                           iterations_);
-  UMA_HISTOGRAM_TIMES("SharedHighlights.AsyncTask.SearchDuration",
-                      base::TimeTicks::Now() - search_start_time_);
-
   std::move(completeCallback).Run(range);
 }
 

@@ -99,9 +99,6 @@ void CheckThrottleWillNotCauseCorsPreflight(
 void RecordHistogram(const std::string& stage,
                      base::Time start,
                      const std::string& metric_type) {
-  base::TimeDelta delta = base::Time::Now() - start;
-  base::UmaHistogramTimes(
-      base::StrCat({"Net.URLLoaderThrottle", metric_type, ".", stage}), delta);
 }
 
 void RecordDeferTimeHistogram(const std::string& stage,
@@ -546,9 +543,6 @@ void ThrottlingURLLoader::StartNow() {
     return;
   }
 
-  if (start_info_->url_request.keepalive) {
-    base::UmaHistogramBoolean("FetchKeepAlive.Renderer.Total.Started", true);
-  }
   DCHECK(start_info_->url_loader_factory);
   start_info_->url_loader_factory->CreateLoaderAndStart(
       url_loader_.BindNewPipeAndPassReceiver(start_info_->task_runner),
@@ -637,11 +631,6 @@ void ThrottlingURLLoader::OnReceiveResponse(
     return;
   }
 
-  if (start_info_ && start_info_->url_request.keepalive) {
-    base::UmaHistogramBoolean("FetchKeepAlive.Renderer.Total.ReceivedResponse",
-                              true);
-  }
-  base::ElapsedTimer timer;
   did_receive_response_ = true;
   body_ = std::move(body);
   cached_metadata_ = std::move(cached_metadata);
@@ -699,8 +688,6 @@ void ThrottlingURLLoader::OnReceiveResponse(
 
   ForwardResponseToClient(std::move(response_head), std::move(body_),
                           std::move(cached_metadata_));
-  base::UmaHistogramTimes("Net.URLLoaderThrottle.OnReceiveResponseTime",
-                          timer.Elapsed());
 }
 
 void ThrottlingURLLoader::OnReceiveRedirect(
@@ -709,9 +696,6 @@ void ThrottlingURLLoader::OnReceiveRedirect(
   DCHECK_EQ(DEFERRED_NONE, deferred_stage_);
   DCHECK(!loader_completed_);
   DCHECK(deferring_throttles_.empty());
-  if (start_info_ && start_info_->url_request.keepalive) {
-    base::UmaHistogramBoolean("FetchKeepAlive.Renderer.Total.Redirected", true);
-  }
 
   if (!throttles_.empty()) {
     URLLoaderThrottle::RestartWithURLReset has_pending_restart(false);
@@ -822,8 +806,6 @@ void ThrottlingURLLoader::OnUploadProgress(
 void ThrottlingURLLoader::OnTransferSizeUpdated(int32_t transfer_size_diff) {
   DCHECK_EQ(DEFERRED_NONE, deferred_stage_);
   DCHECK(!loader_completed_);
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kThrottlingURLLoader);
 
   forwarding_client_->OnTransferSizeUpdated(transfer_size_diff);
 }

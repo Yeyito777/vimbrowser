@@ -22,10 +22,6 @@ struct BucketLocator;
 }  // namespace storage
 
 namespace content::indexed_db {
-
-constexpr static const char* kBackingStoreActionUmaName =
-    "WebCore.IndexedDB.BackingStore.Action";
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 enum BackingStoreErrorSource {
@@ -63,41 +59,6 @@ enum BackingStoreErrorSource {
   INTERNAL_ERROR_MAX,
 };
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused. Commented out values are deprecated.
-enum BackingStoreOpenResult {
-  // INDEXED_DB_BACKING_STORE_OPEN_MEMORY_SUCCESS = 0,
-  INDEXED_DB_BACKING_STORE_OPEN_SUCCESS = 1,
-  INDEXED_DB_BACKING_STORE_OPEN_FAILED_DIRECTORY = 2,
-  INDEXED_DB_BACKING_STORE_OPEN_FAILED_UNKNOWN_SCHEMA = 3,
-  INDEXED_DB_BACKING_STORE_OPEN_CLEANUP_DESTROY_FAILED = 4,
-  INDEXED_DB_BACKING_STORE_OPEN_CLEANUP_REOPEN_FAILED = 5,
-  INDEXED_DB_BACKING_STORE_OPEN_CLEANUP_REOPEN_SUCCESS = 6,
-  INDEXED_DB_BACKING_STORE_OPEN_FAILED_IO_ERROR_CHECKING_SCHEMA = 7,
-  // INDEXED_DB_BACKING_STORE_OPEN_FAILED_UNKNOWN_ERR_DEPRECATED = 8,
-  // INDEXED_DB_BACKING_STORE_OPEN_MEMORY_FAILED = 9,
-  INDEXED_DB_BACKING_STORE_OPEN_ATTEMPT_NON_ASCII = 10,
-  INDEXED_DB_BACKING_STORE_OPEN_DISK_FULL = 11,
-  INDEXED_DB_BACKING_STORE_OPEN_ORIGIN_TOO_LONG = 12,
-  INDEXED_DB_BACKING_STORE_OPEN_NO_RECOVERY = 13,
-  INDEXED_DB_BACKING_STORE_OPEN_FAILED_PRIOR_CORRUPTION = 14,
-  INDEXED_DB_BACKING_STORE_OPEN_FAILED_CLEANUP_JOURNAL_ERROR = 15,
-  INDEXED_DB_BACKING_STORE_OPEN_FAILED_METADATA_SETUP = 16,
-  INDEXED_DB_BACKING_STORE_OPEN_MAX,
-};
-
-// These values are used for UMA metrics and should never be changed.
-enum class IndexedDBAction {
-  // This is recorded every time there is an attempt to open an unopened backing
-  // store. This can happen during the API calls IDBFactory::Open,
-  // GetDatabaseNames, GetDatabaseInfo, and DeleteDatabase.
-  kBackingStoreOpenAttempt = 0,
-  // This is recorded every time there is an attempt to delete the database
-  // using the IDBFactory::DeleteDatabase API.
-  kDatabaseDeleteAttempt = 1,
-  kMaxValue = kDatabaseDeleteAttempt,
-};
-
 // Accumulates the elapsed time between construction and destruction into
 // `duration`.
 class ScopedTimeAccumulator {
@@ -118,9 +79,6 @@ class ScopedTimeAccumulator {
   base::TimeTicks start_time_;
 };
 
-void ReportOpenStatus(BackingStoreOpenResult result,
-                      const storage::BucketLocator& bucket_locator);
-
 void ReportInternalError(const char* type, BackingStoreErrorSource location);
 
 void ReportLevelDBError(const std::string& histogram_name,
@@ -130,8 +88,6 @@ void ReportLevelDBError(const std::string& histogram_name,
 inline void LogDuration(const base::TimeDelta& duration,
                         std::string_view histogram_name,
                         std::string_view histogram_suffix) {
-  base::UmaHistogramTimes(base::StrCat({histogram_name, histogram_suffix}),
-                          duration);
 }
 
 // Logs `status` to `histogram_name` concatenated with `histogram_suffix`.
@@ -147,8 +103,6 @@ inline Status LogStatus(Status status,
 inline void LogNetError(std::string_view histogram_name,
                         std::string_view histogram_suffix,
                         net::Error result) {
-  base::UmaHistogramSparse(base::StrCat({histogram_name, histogram_suffix}),
-                           std::abs(result));
 }
 
 // Performs `action` and logs its result (expected to be a `StatusOr<>`) to

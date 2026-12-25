@@ -744,7 +744,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
     draw_func();
     if (!has_been_drawn_to_) {
       has_been_drawn_to_ = true;
-      RecordANGLEImplementation();
     }
   }
 
@@ -1889,8 +1888,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
                         GLenum type,
                         DOMArrayBufferView* pixels,
                         int64_t offset);
-
-  void RecordANGLEImplementation();
 
  private:
   WebGLRenderingContextBase(CanvasRenderingContextHost*,

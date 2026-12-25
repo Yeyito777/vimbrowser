@@ -937,26 +937,13 @@ ProcessSingleton::NotifyOtherProcessWithTimeoutOrCreate(
     const base::CommandLine& command_line,
     int retry_attempts,
     const base::TimeDelta& timeout) {
-  const base::TimeTicks begin_ticks = base::TimeTicks::Now();
   NotifyResult result = NotifyOtherProcessWithTimeout(
       command_line, retry_attempts, timeout, true);
   if (result != PROCESS_NONE) {
-    if (result == PROCESS_NOTIFIED) {
-      DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-          "Chrome.ProcessSingleton.TimeToNotify",
-          base::TimeTicks::Now() - begin_ticks);
-    } else {
-      DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-          "Chrome.ProcessSingleton.TimeToFailure",
-          base::TimeTicks::Now() - begin_ticks);
-    }
     return result;
   }
 
   if (Create()) {
-    DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-        "Chrome.ProcessSingleton.TimeToCreate",
-        base::TimeTicks::Now() - begin_ticks);
     return PROCESS_NONE;
   }
 
@@ -967,16 +954,6 @@ ProcessSingleton::NotifyOtherProcessWithTimeoutOrCreate(
   // aren't going to try to take over the lock ourselves.
   result = NotifyOtherProcessWithTimeout(
       command_line, retry_attempts, timeout, false);
-
-  if (result == PROCESS_NOTIFIED) {
-    DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-        "Chrome.ProcessSingleton.TimeToNotify",
-        base::TimeTicks::Now() - begin_ticks);
-  } else {
-    DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-        "Chrome.ProcessSingleton.TimeToFailure",
-        base::TimeTicks::Now() - begin_ticks);
-  }
 
   if (result != PROCESS_NONE)
     return result;
@@ -1134,8 +1111,6 @@ void ProcessSingleton::KillProcess(int pid) {
   DPCHECK(rv == 0 || errno == ESRCH) << "Error killing process";
 
   int error_code = (rv == 0) ? 0 : errno;
-  base::UmaHistogramSparse(
-      "Chrome.ProcessSingleton.TerminateProcessErrorCode.Posix", error_code);
 
   RemoteProcessInteractionResult action = TERMINATE_SUCCEEDED;
   if (rv != 0) {

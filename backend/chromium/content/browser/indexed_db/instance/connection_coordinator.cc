@@ -552,9 +552,6 @@ class ConnectionCoordinator::DeleteRequest
   void DoDelete() {
     base::ElapsedTimer timer;
     state_ = RequestState::kPendingTransactionComplete;
-    UMA_HISTOGRAM_ENUMERATION(
-        indexed_db::kBackingStoreActionUmaName,
-        indexed_db::IndexedDBAction::kDatabaseDeleteAttempt);
     StatusOr<int64_t> old_version = db_->DeleteDatabase(
         std::move(lock_receiver_.locks), std::move(on_database_deleted_));
 
@@ -609,10 +606,6 @@ void ConnectionCoordinator::ScheduleOpenConnection(
   // Reports metrics on pending connections.
   // TODO(crbug.com/381086791): Remove after the bug is understood.
   const size_t request_size = request_queue_.size();
-  if (base::ShouldRecordSubsampledMetric(0.0001)) {
-    base::UmaHistogramCounts100000(
-        "IndexedDB.NumPendingConnections.RequestQueueSize", request_size);
-  }
   if (request_size > 1000) {
     TRACE_EVENT_INSTANT(
         "IndexedDB",

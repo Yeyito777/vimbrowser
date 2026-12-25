@@ -131,8 +131,6 @@ class CONTENT_EXPORT LevelDbTombstoneSweeper
 
   int num_iterations_ = 0;
 
-  // Sum of tombstones across rounds.
-  long tombstones_found_ = 0;
   const int max_round_iterations_;
   const int max_iterations_;
 

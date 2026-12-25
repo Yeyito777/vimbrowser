@@ -542,7 +542,6 @@ void FrameTreeNode::DidStartLoading(
   TRACE_EVENT2("navigation", "FrameTreeNode::DidStartLoading",
                "frame_tree_node", frame_tree_node_id(), "loading_state",
                GetLoadingState());
-  base::ElapsedTimer timer;
 
   frame_tree().LoadingTree()->NodeLoadingStateChanged(
       *this, previous_frame_tree_loading_state);
@@ -550,10 +549,6 @@ void FrameTreeNode::DidStartLoading(
   // Notify the proxies of the event.
   current_frame_host()->browsing_context_state()->OnDidStartLoading();
   devtools_instrumentation::DidChangeFrameLoadingState(*this);
-  base::UmaHistogramTimes(
-      base::StrCat({"Navigation.DidStartLoading.",
-                    IsOutermostMainFrame() ? "MainFrame" : "Subframe"}),
-      timer.Elapsed());
 }
 
 void FrameTreeNode::DidStopLoading() {

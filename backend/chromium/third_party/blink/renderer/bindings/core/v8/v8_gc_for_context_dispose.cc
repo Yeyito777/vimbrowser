@@ -75,12 +75,6 @@ void V8GCForContextDispose::NotifyContextDisposed(
     const size_t pre_gc_memory_usage = GetMemoryUsage(isolate);
     isolate->MemoryPressureNotification(v8::MemoryPressureLevel::kCritical);
     const size_t post_gc_memory_usage = GetMemoryUsage(isolate);
-    const int reduction = static_cast<int>(pre_gc_memory_usage) -
-                          static_cast<int>(post_gc_memory_usage);
-    DEFINE_STATIC_LOCAL(
-        CustomCountHistogram, reduction_histogram,
-        ("BlinkGC.LowMemoryPageNavigationGC.Reduction", 1, 512, 50));
-    reduction_histogram.Count(reduction / 1024 / 1024);
 
     force_page_navigation_gc_ = false;
   }

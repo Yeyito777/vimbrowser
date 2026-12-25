@@ -58,7 +58,6 @@ base::expected<base::FilePath, InstallStatus> UncompressChromeArchive(
   base::FilePath output_file;
   UnPackStatus unpack_status =
       UnPackArchive(compressed_archive, working_directory, &output_file);
-  RecordUnPackMetrics(unpack_status, UnPackConsumer::COMPRESSED_CHROME_ARCHIVE);
   if (unpack_status != UNPACK_NO_ERROR) {
     installer_state.WriteInstallerResult(
         UNCOMPRESSION_FAILED, IDS_INSTALL_UNCOMPRESSION_FAILED_BASE, nullptr);
@@ -145,8 +144,6 @@ base::expected<base::FilePath, InstallStatus> UnpackChromeArchive(
   installer_state.SetStage(UNPACKING);
   UnPackStatus unpack_status = UnPackArchive(uncompressed_archive, unpack_path,
                                              /*output_file=*/nullptr);
-  RecordUnPackMetrics(unpack_status,
-                      UnPackConsumer::UNCOMPRESSED_CHROME_ARCHIVE);
   if (unpack_status != UNPACK_NO_ERROR) {
     installer_state.WriteInstallerResult(
         UNPACKING_FAILED, IDS_INSTALL_UNCOMPRESSION_FAILED_BASE, nullptr);

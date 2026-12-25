@@ -335,11 +335,6 @@ OpenXrExtensionHelper::CreateSceneUnderstandingManager(
                                                             base_space);
   }
 
-  UMA_HISTOGRAM_ENUMERATION("XR.OpenXR.SceneUnderstandingManagerType",
-                            manager
-                                ? manager->GetType()
-                                : OpenXrSceneUnderstandingManagerType::kNone);
-
   return manager;
 }
 

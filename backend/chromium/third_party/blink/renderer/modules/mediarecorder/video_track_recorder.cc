@@ -185,76 +185,6 @@ media::VideoEncodeAccelerator::SupportedProfiles GetVEASupportedProfiles() {
 }
 #endif  // BUILDFLAG(IS_MAC)
 
-void UmaHistogramForCodecImpl(bool uses_acceleration, media::VideoCodec codec) {
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  // (kMaxValue being the only exception, as it does not map to a logged value,
-  // and should be renumbered as new values are inserted.)
-  enum class VideoTrackRecorderCodecImplHistogram : uint8_t {
-    kUnknown = 0,
-    kVp8Sw = 1,
-    kVp8Hw = 2,
-    kVp9Sw = 3,
-    kVp9Hw = 4,
-    kH264Sw = 5,
-    kH264Hw = 6,
-    kAv1Sw = 7,
-    kAv1Hw = 8,
-    kHevcHw = 9,
-    kMaxValue = kHevcHw,
-  };
-  auto histogram = VideoTrackRecorderCodecImplHistogram::kUnknown;
-  if (uses_acceleration) {
-    switch (codec) {
-      case media::VideoCodec::kVP8:
-        histogram = VideoTrackRecorderCodecImplHistogram::kVp8Hw;
-        break;
-      case media::VideoCodec::kVP9:
-        histogram = VideoTrackRecorderCodecImplHistogram::kVp9Hw;
-        break;
-#if BUILDFLAG(USE_PROPRIETARY_CODECS)
-      case media::VideoCodec::kH264:
-        histogram = VideoTrackRecorderCodecImplHistogram::kH264Hw;
-        break;
-#endif
-      case media::VideoCodec::kAV1:
-        histogram = VideoTrackRecorderCodecImplHistogram::kAv1Hw;
-        break;
-#if BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)
-      case media::VideoCodec::kHEVC:
-        histogram = VideoTrackRecorderCodecImplHistogram::kHevcHw;
-        break;
-#endif
-      default:
-        break;
-    }
-  } else {
-    switch (codec) {
-      case media::VideoCodec::kVP8:
-        histogram = VideoTrackRecorderCodecImplHistogram::kVp8Sw;
-        break;
-      case media::VideoCodec::kVP9:
-        histogram = VideoTrackRecorderCodecImplHistogram::kVp9Sw;
-        break;
-#if BUILDFLAG(USE_PROPRIETARY_CODECS)
-      case media::VideoCodec::kH264:
-        histogram = VideoTrackRecorderCodecImplHistogram::kH264Sw;
-        break;
-#endif
-      case media::VideoCodec::kAV1:
-        histogram = VideoTrackRecorderCodecImplHistogram::kAv1Sw;
-        break;
-#if BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)
-      case media::VideoCodec::kHEVC:
-        break;
-#endif
-      default:
-        break;
-    }
-  }
-  UMA_HISTOGRAM_ENUMERATION("Media.MediaRecorder.Codec", histogram);
-}
-
 // Returns the default codec profile for |codec_id|.
 std::optional<media::VideoCodecProfile> GetMediaVideoCodecProfileForSwEncoder(
     media::VideoCodec codec) {
@@ -367,29 +297,6 @@ std::optional<media::VideoTransformation> GetFrameTransformation(
 }
 }  // anonymous namespace
 
-// static
-VideoTrackRecorder::CodecHistogram VideoTrackRecorder::CodecHistogramFromCodec(
-    media::VideoCodec codec) {
-  switch (codec) {
-    case media::VideoCodec::kVP8:
-      return CodecHistogram::kVp8;
-    case media::VideoCodec::kVP9:
-      return CodecHistogram::kVp9;
-#if BUILDFLAG(USE_PROPRIETARY_CODECS)
-    case media::VideoCodec::kH264:
-      return CodecHistogram::kH264;
-#endif
-    case media::VideoCodec::kAV1:
-      return CodecHistogram::kAv1;
-#if BUILDFLAG(ENABLE_HEVC_PARSER_AND_HW_DECODER)
-    case media::VideoCodec::kHEVC:
-      return CodecHistogram::kHevc;
-#endif
-    default:
-      return CodecHistogram::kUnknown;
-  }
-}
-
 VideoTrackRecorder::VideoTrackRecorder(
     scoped_refptr<base::SingleThreadTaskRunner> main_thread_task_runner,
     WeakCell<CallbackInterface>* callback_interface)
@@ -477,8 +384,6 @@ void VideoTrackRecorderImpl::Encoder::StartFrameEncode(
   awaiting_first_frame_ = false;
 
   if (num_frames_in_encode_->count() > max_number_of_frames_in_encode_) {
-    LOCAL_HISTOGRAM_BOOLEAN("Media.MediaRecorder.DroppingFrameTooManyInEncode",
-                            true);
     DLOG(WARNING) << "Too many frames are queued up. Dropping this one.";
     return;
   }
@@ -839,9 +744,6 @@ VideoTrackRecorderImpl::VideoTrackRecorderImpl(
 VideoTrackRecorderImpl::~VideoTrackRecorderImpl() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(main_sequence_checker_);
   DisconnectFromTrack();
-
-  UMA_HISTOGRAM_COUNTS_100("Media.MediaRecorder.TrackTransformationChangeCount",
-                           num_video_transformation_changes_);
 }
 
 #if BUILDFLAG(IS_MAC)
@@ -1026,7 +928,6 @@ void VideoTrackRecorderImpl::InitializeEncoder(
   auto encoding_task_runner =
       base::ThreadPool::CreateSequencedTaskRunner({base::MayBlock()});
   CHECK(encoding_task_runner);
-  UmaHistogramForCodecImpl(create_vea_encoder, codec_profile.codec);
 
   CreateMediaVideoEncoder(encoding_task_runner, codec_profile, is_screencast,
                           create_vea_encoder);

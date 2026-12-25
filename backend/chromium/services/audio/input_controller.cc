@@ -85,20 +85,6 @@ constexpr base::TimeDelta kPowerMonitorLogInterval = base::Seconds(15);
 // threshold.
 const int kLowLevelMicrophoneLevelPercent = 10;
 
-// Logs if the user has enabled the microphone mute or not. This is normally
-// done by marking a checkbox in an audio-settings UI which is unique for each
-// platform. Elements in this enum should not be added, deleted or rearranged.
-enum MicrophoneMuteResult {
-  MICROPHONE_IS_MUTED = 0,
-  MICROPHONE_IS_NOT_MUTED = 1,
-  MICROPHONE_MUTE_MAX = MICROPHONE_IS_NOT_MUTED
-};
-
-void LogMicrophoneMuteResult(MicrophoneMuteResult result) {
-  UMA_HISTOGRAM_ENUMERATION("Media.MicrophoneMuted", result,
-                            MICROPHONE_MUTE_MAX + 1);
-}
-
 const char* SilenceStateToString(InputController::SilenceState state) {
   switch (state) {
     case InputController::SILENCE_STATE_NO_MEASUREMENT:
@@ -266,7 +252,6 @@ class AudioCallback : public media::AudioInputStream::AudioInputCallback {
 
   // These should not be called when the stream is live.
   bool received_callback() const { return !on_first_data_callback_; }
-  bool error_during_callback() const { return error_during_callback_; }
 
  private:
   void OnData(const media::AudioBus* source,
@@ -461,7 +446,6 @@ std::unique_ptr<InputController> InputController::Create(
 
 void InputController::Record() {
   DCHECK(task_runner_->BelongsToCurrentThread());
-  SCOPED_UMA_HISTOGRAM_TIMER("Media.AudioInputController.RecordTime");
 
   if (!stream_ || audio_callback_)
     return;
@@ -518,7 +502,6 @@ void InputController::Record() {
 
 void InputController::Close() {
   DCHECK(task_runner_->BelongsToCurrentThread());
-  SCOPED_UMA_HISTOGRAM_TIMER("Media.AudioInputController.CloseTime");
 
   if (!stream_)
     return;
@@ -549,27 +532,11 @@ void InputController::Close() {
     // 'stopped early' rather than 'never got data'.
     const base::TimeDelta duration =
         base::TimeTicks::Now() - stream_create_time_;
-    CaptureStartupResult capture_startup_result =
-        audio_callback_->received_callback()
-            ? CAPTURE_STARTUP_OK
-            : (duration.InMilliseconds() < 500
-                   ? CAPTURE_STARTUP_STOPPED_EARLY
-                   : CAPTURE_STARTUP_NEVER_GOT_DATA);
-    LogCaptureStartupResult(capture_startup_result);
-    LogCallbackError();
     SendLogMessage(base::StringPrintf(
         "%s => (stream duration=%" PRId64 " seconds%s", __func__,
         duration.InSeconds(),
         audio_callback_->received_callback() ? ")"
                                              : " - no callbacks received)"));
-    if (type_ == LOW_LATENCY) {
-      if (audio_callback_->received_callback()) {
-        UMA_HISTOGRAM_LONG_TIMES("Media.InputStreamDuration", duration);
-      } else {
-        UMA_HISTOGRAM_LONG_TIMES("Media.InputStreamDurationWithoutCallback",
-                                 duration);
-      }
-    }
 
     audio_callback_.reset();
     loopback_mixin_.reset();
@@ -651,7 +618,6 @@ void InputController::DoCreate(
     LoopbackMixin::MaybeCreateCallback maybe_create_loopback_mixin_cb) {
   DCHECK(task_runner_->BelongsToCurrentThread());
   DCHECK(!stream_);
-  SCOPED_UMA_HISTOGRAM_TIMER("Media.AudioInputController.CreateTime");
 
   std::string device_name =
       audio_manager->GetDeviceNameFromCache(device_id, /*is_input=*/true);
@@ -679,7 +645,6 @@ void InputController::DoCreate(
                           base::Unretained(this)));
 
   if (!stream) {
-    LogCaptureStartupResult(CAPTURE_STARTUP_CREATE_STREAM_FAILED);
     event_handler_->OnError(STREAM_CREATE_ERROR);
     return;
   }
@@ -687,7 +652,6 @@ void InputController::DoCreate(
   auto open_outcome = stream->Open();
   if (open_outcome != OpenOutcome::kSuccess) {
     stream->Close();
-    LogCaptureStartupResult(CAPTURE_STARTUP_OPEN_STREAM_FAILED);
     event_handler_->OnError(MapOpenOutcomeToErrorCode(open_outcome));
     return;
   }
@@ -737,10 +701,7 @@ void InputController::DoLogAudioLevels(float level_dbfs,
   // button in audio settings for the selected microphone.
   const bool microphone_is_muted = stream_->IsMuted();
   if (microphone_is_muted) {
-    LogMicrophoneMuteResult(MICROPHONE_IS_MUTED);
     SendLogMessage(base::StringPrintf("%s => (microphone is muted)", __func__));
-  } else {
-    LogMicrophoneMuteResult(MICROPHONE_IS_NOT_MUTED);
   }
 
   static const float kSilenceThresholdDBFS = -72.24719896f;
@@ -783,21 +744,6 @@ void InputController::UpdateSilenceState(bool silence) {
 }
 
 #endif
-
-void InputController::LogCaptureStartupResult(CaptureStartupResult result) {
-  if (type_ != LOW_LATENCY)
-    return;
-  UMA_HISTOGRAM_ENUMERATION("Media.LowLatencyAudioCaptureStartupSuccess",
-                            result, CAPTURE_STARTUP_RESULT_MAX + 1);
-}
-
-void InputController::LogCallbackError() {
-  if (type_ != LOW_LATENCY)
-    return;
-
-  UMA_HISTOGRAM_BOOLEAN("Media.Audio.Capture.LowLatencyCallbackError",
-                        audio_callback_->error_during_callback());
-}
 
 void InputController::LogMessage(const std::string& message) {
   DCHECK(task_runner_->BelongsToCurrentThread());

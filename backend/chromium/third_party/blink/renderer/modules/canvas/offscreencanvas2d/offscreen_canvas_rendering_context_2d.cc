@@ -262,10 +262,6 @@ OffscreenCanvasRenderingContext2D::GetOrCreateResourceProvider() {
   Host()->UpdateMemoryUsage();
 
   if (resource_provider_ && resource_provider_->IsValid()) {
-    base::UmaHistogramBoolean("Blink.Canvas.ResourceProviderIsAccelerated",
-                              resource_provider_->IsAccelerated());
-    base::UmaHistogramEnumeration("Blink.Canvas.ResourceProviderType",
-                                  resource_provider_->GetType());
     host->DidDraw();
   }
   return resource_provider_.get();

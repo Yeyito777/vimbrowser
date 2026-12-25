@@ -105,18 +105,4 @@ std::vector<DnsOverHttpsServerConfig> GetDohUpgradeServersFromNameservers(
   return doh_servers;
 }
 
-std::string GetDohProviderIdForHistogramFromServerConfig(
-    const DnsOverHttpsServerConfig& doh_server) {
-  const auto& entries = DohProviderEntry::GetList();
-  const auto it = std::ranges::find(entries, doh_server,
-                                    &DohProviderEntry::doh_server_config);
-  return it != entries.end() ? std::string((*it)->provider) : "Other";
-}
-
-std::string GetDohProviderIdForHistogramFromNameserver(
-    const IPEndPoint& nameserver) {
-  const auto entries = GetDohProviderEntriesFromNameservers({nameserver});
-  return entries.empty() ? "Other" : std::string(entries[0]->provider);
-}
-
 }  // namespace net

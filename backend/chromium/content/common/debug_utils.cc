@@ -12,7 +12,6 @@ namespace content {
 
 void CaptureTraceForNavigationDebugScenario(DebugScenario scenario) {
   LOG(ERROR) << "Hit debug scenario: " << base::strict_cast<int>(scenario);
-  UMA_HISTOGRAM_ENUMERATION("Stability.DebugScenario.Navigation", scenario);
 }
 
 }  // namespace content

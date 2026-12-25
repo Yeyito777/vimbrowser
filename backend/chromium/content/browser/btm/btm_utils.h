@@ -69,7 +69,6 @@ inline BtmDataAccessType& operator|=(BtmDataAccessType& lhs,
   return (lhs = lhs | rhs);
 }
 
-BtmCookieMode GetBtmCookieMode(bool is_otr);
 std::string_view GetHistogramSuffix(BtmCookieMode mode);
 std::ostream& operator<<(std::ostream& os, BtmCookieMode mode);
 
@@ -106,7 +105,6 @@ constexpr BtmEventRemovalType& operator&=(BtmEventRemovalType& lhs,
   return lhs = lhs & rhs;
 }
 
-std::string_view GetHistogramPiece(BtmRedirectType type);
 CONTENT_EXPORT std::ostream& operator<<(std::ostream& os, BtmRedirectType type);
 
 using TimestampRange = std::optional<std::pair<base::Time, base::Time>>;
@@ -199,25 +197,6 @@ enum class BtmRecordedEvent {
   kWebAuthnAssertion,
 };
 
-// BtmRedirectCategory is basically the cross-product of BtmDataAccessType and
-// a boolean value indicating site engagement. It's used in UMA enum histograms.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class BtmRedirectCategory {
-  kNoCookies_NoEngagement = 0,
-  kReadCookies_NoEngagement = 1,
-  kWriteCookies_NoEngagement = 2,
-  kReadWriteCookies_NoEngagement = 3,
-  kNoCookies_HasEngagement = 4,
-  kReadCookies_HasEngagement = 5,
-  kWriteCookies_HasEngagement = 6,
-  kReadWriteCookies_HasEngagement = 7,
-  kUnknownCookies_NoEngagement = 8,
-  kUnknownCookies_HasEngagement = 9,
-  kMaxValue = kUnknownCookies_HasEngagement,
-};
-
 // BtmErrorCode is used in UMA enum histograms to monitor certain errors and
 // verify that they are being fixed.
 //
@@ -236,24 +215,6 @@ enum class BtmErrorCode {
   kWrite_None = 6,
   kWrite_EmptySite = 7,
   kMaxValue = kWrite_EmptySite,
-};
-
-// BtmDeletionAction is used in UMA enum histograms to record the actual
-// deletion action taken on DIPS-eligible (incidental) site.
-//
-// When adding an action to this enum, update the DIPSDeletionAction enum in
-// tools/metrics/histograms/enums.xml as well.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class BtmDeletionAction {
-  kDisallowed = 0,
-  kExceptedAs1p = 1,  // No longer used - merged into 'kExcepted' below.
-  kExceptedAs3p = 2,  // No longer used - merged into 'kExcepted' below.
-  kEnforced = 3,
-  kIgnored = 4,
-  kExcepted = 5,
-  kMaxValue = kExcepted,
 };
 
 enum class BtmDatabaseTable {

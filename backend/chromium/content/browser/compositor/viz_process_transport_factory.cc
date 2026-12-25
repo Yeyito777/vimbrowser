@@ -394,8 +394,6 @@ VizProcessTransportFactory::TryCreateContextsForGpuCompositing(
 
     gpu_channel_host =
         gpu_channel_establish_factory_->EstablishGpuChannelSync();
-    UMA_HISTOGRAM_BOOLEAN("GPU.EstablishGpuChannelSyncRetry",
-                          !!gpu_channel_host);
   }
 
   if (!gpu_channel_host) {

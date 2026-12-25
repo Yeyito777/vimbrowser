@@ -424,10 +424,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       std::map<QuicCryptoClientConfigKey,
                std::unique_ptr<QuicCryptoClientConfigOwner>>;
 
-  // Records whether an active session already exists for a given IP address
-  // during connection.
-  static void LogConnectionIpPooling(bool pooled);
-
   QuicChromiumClientSession* HasMatchingIpSession(
       const QuicSessionAliasKey& key,
       const std::vector<IPEndPoint>& ip_endpoints,

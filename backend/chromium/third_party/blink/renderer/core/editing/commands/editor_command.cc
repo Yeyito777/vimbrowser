@@ -564,10 +564,6 @@ static bool ExecuteDeleteToBeginningOfLine(LocalFrame& frame,
                                            Event*,
                                            EditorCommandSource,
                                            const String&) {
-#if BUILDFLAG(IS_ANDROID)
-  RecordKeyboardShortcutForAndroid(KeyboardShortcut::kDeleteLine);
-#endif  // BUILDFLAG(IS_ANDROID)
-
   DeleteWithDirection(frame, DeleteDirection::kBackward,
                       TextGranularity::kLineBoundary, true, false);
   return true;
@@ -2127,8 +2123,6 @@ bool EditorCommand::Execute(const String& parameter,
 
   GetFrame().GetDocument()->UpdateStyleAndLayout(
       DocumentUpdateReason::kEditing);
-  base::UmaHistogramSparse("WebCore.Editing.Commands",
-                           static_cast<int>(command_->command_type));
   return command_->execute(*frame_, triggering_event, source_, parameter);
 }
 
@@ -2184,10 +2178,6 @@ bool EditorCommand::IsTextInsertion() const {
 bool EditorCommand::IsValueInterpretedAsHTML() const {
   return IsSupported() &&
          command_->command_type == EditingCommandType::kInsertHTML;
-}
-
-int EditorCommand::IdForHistogram() const {
-  return IsSupported() ? static_cast<int>(command_->command_type) : 0;
 }
 
 const GCedStaticRangeVector* EditorCommand::GetTargetRanges() const {

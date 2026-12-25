@@ -22,29 +22,6 @@
 namespace gcm {
 
 namespace {
-
-// Copied from
-// https://source.chromium.org/chromium/chromium/src/+/main:components/invalidation/invalidation_listener.h;l=76;drc=16479132e8be0c0b5740b34ddfd62817ec490945.
-constexpr char kFcmInvalidationsApplicationName[] =
-    "com.google.chrome.fcm.invalidations";
-// Copied from components/sync/invalidations/sync_invalidations_service_impl.cc.
-constexpr char kSyncInvalidationsApplicationName[] =
-    "com.google.chrome.sync.invalidations";
-
-void LogDeliveredToAppHandler(const std::string& app_id, bool has_app_handler) {
-  base::UmaHistogramBoolean("GCM.DeliveredToAppHandler", has_app_handler);
-
-  // Record for sync-related app handlers, used to estimate missed sync
-  // invalidations.
-  if (app_id == kSyncInvalidationsApplicationName) {
-    base::UmaHistogramBoolean("GCM.DeliveredToAppHandler.SyncInvalidations",
-                              has_app_handler);
-  } else if (app_id.starts_with(kFcmInvalidationsApplicationName)) {
-    base::UmaHistogramBoolean("GCM.DeliveredToAppHandler.FcmInvalidations",
-                              has_app_handler);
-  }
-}
-
 }  // namespace
 
 InstanceIDHandler::InstanceIDHandler() = default;
@@ -302,15 +279,11 @@ void GCMDriver::DispatchMessage(const std::string& app_id,
 void GCMDriver::DispatchMessageInternal(const std::string& app_id,
                                         GCMDecryptionResult result,
                                         IncomingMessage message) {
-  UMA_HISTOGRAM_ENUMERATION("GCM.Crypto.DecryptMessageResult", result,
-                            GCMDecryptionResult::ENUM_SIZE);
-
   switch (result) {
     case GCMDecryptionResult::UNENCRYPTED:
     case GCMDecryptionResult::DECRYPTED_DRAFT_03:
     case GCMDecryptionResult::DECRYPTED_DRAFT_08: {
       GCMAppHandler* handler = GetAppHandler(app_id);
-      LogDeliveredToAppHandler(app_id, !!handler);
 
       // TODO(crbug.com/40888673): store incoming messages in memory while
       // AppHandler is not registered.
@@ -395,8 +368,6 @@ void GCMDriver::DecryptMessage(const std::string& app_id,
 void GCMDriver::OnMessageDecrypted(DecryptMessageCallback callback,
                                    GCMDecryptionResult result,
                                    IncomingMessage message) {
-  UMA_HISTOGRAM_ENUMERATION("GCM.Crypto.DecryptMessageResult", result,
-                            GCMDecryptionResult::ENUM_SIZE);
   std::move(callback).Run(result, std::move(message.raw_data));
 }
 

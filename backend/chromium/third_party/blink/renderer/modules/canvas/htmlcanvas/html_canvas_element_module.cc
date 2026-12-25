@@ -62,8 +62,6 @@ OffscreenCanvas* HTMLCanvasElementModule::transferControlToOffscreen(
     offscreen_canvas = TransferControlToOffscreenInternal(script_state, canvas);
   }
 
-  base::UmaHistogramBoolean("Blink.OffscreenCanvas.TransferControlToOffscreen",
-                            !!offscreen_canvas);
   return offscreen_canvas;
 }
 

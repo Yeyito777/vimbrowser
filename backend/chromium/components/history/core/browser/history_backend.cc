@@ -732,9 +732,6 @@ void HistoryBackend::InitImpl(
       if (kill_db)
         KillHistoryDatabase();
 
-      // The frequency of this UMA will indicate how often history
-      // initialization fails.
-      UMA_HISTOGRAM_BOOLEAN("History.AttemptedToFixProfileError", kill_db);
       [[fallthrough]];
     }
     case sql::INIT_TOO_NEW: {
@@ -858,7 +855,6 @@ std::pair<URLID, VisitID> HistoryBackend::AddPageVisit(
       DLOG(ERROR) << "AddPageVisit: Adding URL failed: " << url_info.url();
       return std::make_pair(0, 0);
     }
-    UMA_HISTOGRAM_BOOLEAN("History.URLRowAddedAsHidden", url_info.hidden());
     url_info.set_id(url_id);
   }
 
@@ -926,9 +922,6 @@ std::pair<URLID, VisitID> HistoryBackend::AddPageVisit(
     // disabled, the entire chain would be ineligible for History
     // (`NavigationHandle::ShouldUpdateHistory()` would be false). Here, the
     // `response_code_category` is always for the final navigation in the chain.
-    bool is_saved_due_to_404 =
-        response_code_category == VisitResponseCodeCategory::k404;
-    UMA_HISTOGRAM_BOOLEAN("History.VisitAddedDueTo404", is_saved_due_to_404);
     // Broadcast a notification of the visit.
     NotifyURLVisited(VisitedURLInfo(
         url_info, visit_info, response_code_category, local_navigation_id));

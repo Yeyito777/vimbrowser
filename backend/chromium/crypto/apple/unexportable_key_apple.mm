@@ -70,19 +70,10 @@ void LogKeychainOperationError(TPMOperation operation, OSStatus status) {
   static constexpr char kKeyErrorStatusHistogramFormatMacPrefix[] =
       "Crypto.SecureEnclaveOperation.Mac.";
   static constexpr char kKeyErrorStatusHistogramFormatMacSuffix[] = ".Error";
-  base::UmaHistogramSparse(
-      base::StrCat({kKeyErrorStatusHistogramFormatMacPrefix,
-                    OperationToString(operation),
-                    kKeyErrorStatusHistogramFormatMacSuffix}),
-      status);
 #endif  // BUILDFLAG(IS_MAC)
   static constexpr char kKeyErrorStatusHistogramFormatPrefix[] =
       "Crypto.SecureEnclaveOperation.Apple.";
   static constexpr char kKeyErrorStatusHistogramFormatSuffix[] = ".Error";
-  base::UmaHistogramSparse(base::StrCat({kKeyErrorStatusHistogramFormatPrefix,
-                                         OperationToString(operation),
-                                         kKeyErrorStatusHistogramFormatSuffix}),
-                           status);
 }
 
 // Logs `error` to an error histogram capturing that `operation` failed for a

@@ -1904,8 +1904,6 @@ void SimpleURLLoaderImpl::OnReceiveRedirect(
 }
 
 void SimpleURLLoaderImpl::OnTransferSizeUpdated(int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kSimpleURLLoaderImpl);
 }
 
 void SimpleURLLoaderImpl::OnUploadProgress(

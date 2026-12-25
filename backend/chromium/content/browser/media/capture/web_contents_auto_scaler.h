@@ -41,7 +41,6 @@ class CONTENT_EXPORT WebContentsAutoScaler final {
   // to weigh historic reports as well as the last received feedback.
   void OnUtilizationReport(media::VideoCaptureFeedback feedback);
   float GetDesiredCaptureScaleOverride() const;
-  int GetScaleOverrideChangeCount() const;
 
  private:
   // Sets the new capture scale override via `delegate_`.
@@ -77,10 +76,6 @@ class CONTENT_EXPORT WebContentsAutoScaler final {
   // NOTE: the value provided to the captured content is the min of this
   // property and `max_capture_scale_override_`.
   float desired_capture_scale_override_ = 1.0f;
-
-  // Track the number of times the capture scale override mutates in a single
-  // session.
-  int scale_override_change_count_ = 0;
 
   // The maximum capture scale override, based on the last received
   // `capture_feedback_`.

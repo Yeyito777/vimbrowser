@@ -3256,25 +3256,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void MaybeGenerateCrashReport(base::TerminationStatus status, int exit_code);
   base::DictValue ReadCrashReportAPIBody();
 
-  // Bitfield values for recording navigation frame-type (main or subframe)
-  // combined with whether a sudden termination disabler is present. Currently
-  // it only covers unload.
-  enum NavigationSuddenTerminationDisablerType : uint32_t {
-    kMainFrame = 1 << 0,
-    kUnload = 1 << 1,
-    kInitialEmptyDocument = 1 << 2,
-    kNotHttp = 1 << 3,
-    kMaxValue = kNotHttp,
-  };
-  // Returns information to be recoreded in UMA about sudden termination
-  // disablers presence.
-  // The return value is ORed values from
-  // `NavigationSuddenTerminationDisablerType`.
-  // If `same_origin` is true, the tree traversal will only recurse into frames
-  // that are the same origin as `this`. E.g. a(b(a)) will not find the second
-  // a.
-  uint32_t FindSuddenTerminationHandlers(bool same_origin);
-
   // The reason for calling StartPendingDeletionOnSubtree() / what is causing
   // the RenderFrameHost to enter the "pending deletion" stage.
   enum class PendingDeletionReason {
@@ -3918,12 +3899,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // `is_first_accessibility_request_` is true, this includes the time to bind
   // to the renderer's `RenderAccessibility` interface.
   base::TimeTicks accessibility_reset_start_;
-
-  // True when the first set of accessibility mode flags are sent to the
-  // renderer. This is used to split timing-related accessibility metrics into
-  // two groups: one for the initial request when accessibility is first enabled
-  // for a WebContents' frames, and one for all subsequent requests.
-  bool is_first_accessibility_request_ = true;
 
   // The last AXTreeData for this frame received from the RenderFrame.
   ui::AXTreeData ax_tree_data_;

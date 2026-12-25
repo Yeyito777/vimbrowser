@@ -27,19 +27,9 @@ namespace {
 // are exceptionally rare, and bucketing them together is sufficient for
 // analysis.
 void ReportBaseLockHistogram(const TimeDelta& sample) {
-  static const NoDestructor<const std::string> base_lock_hist_name(
-      StrCat({"Scheduling.ContendedLockAcquisitionTime.BaseLock.",
-              PlatformThread::GetName()}));
-  UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(*base_lock_hist_name, sample,
-                                          Microseconds(1), Seconds(1), 100);
 }
 
 void ReportPartitionAllocLockHistogram(const TimeDelta& sample) {
-  static const NoDestructor<const std::string> pa_lock_hist_name(
-      StrCat({"Scheduling.ContendedLockAcquisitionTime.PartitionAllocLock.",
-              PlatformThread::GetName()}));
-  UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(*pa_lock_hist_name, sample,
-                                          Microseconds(1), Seconds(1), 100);
 }
 
 }  // namespace

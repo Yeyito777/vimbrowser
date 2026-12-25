@@ -25,13 +25,6 @@ enum class BackgroundTaskType {
 };
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/histograms.xml:UnexportableKeysBackgroundTaskType)
 
-// Converts `BackgroundTaskType` to a histogram suffix string. The string is
-// prepended with "." symbol so it can be directly concatenated with a base
-// histogram name.
-COMPONENT_EXPORT(UNEXPORTABLE_KEYS)
-std::string_view GetBackgroundTaskTypeSuffixForHistograms(
-    BackgroundTaskType type);
-
 }  // namespace unexportable_keys
 
 #endif  // COMPONENTS_UNEXPORTABLE_KEYS_BACKGROUND_TASK_TYPE_H_

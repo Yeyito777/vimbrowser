@@ -323,7 +323,6 @@ bool PdfViewWebPlugin::InitializeCommon() {
   url_ = params->original_url;
 
   metrics_handler_ = std::make_unique<MetricsHandler>();
-  metrics_handler_->RecordUrlSchemeIsFile(GURL(url_).SchemeIsFile());
   return true;
 }
 
@@ -945,8 +944,6 @@ void PdfViewWebPlugin::DocumentLoadComplete() {
   DCHECK_EQ(DocumentLoadState::kLoading, document_load_state_);
   document_load_state_ = DocumentLoadState::kComplete;
 
-  client_->RecordComputedAction("PDF.LoadSuccess");
-
   // Clear the focus state for on-screen keyboards.
   FormFieldFocusChange(PDFiumEngineClient::FocusFieldType::kNoFocus);
 
@@ -974,8 +971,6 @@ void PdfViewWebPlugin::DocumentLoadFailed() {
   DCHECK_EQ(DocumentLoadState::kLoading, document_load_state_);
   document_load_state_ = DocumentLoadState::kFailed;
 
-  client_->RecordComputedAction("PDF.LoadFailure");
-
   // Send a progress value of -1 to indicate a failure.
   SendLoadingProgress(-1);
 
@@ -987,7 +982,6 @@ void PdfViewWebPlugin::DocumentHasUnsupportedFeature(
   DCHECK(!feature.empty());
   std::string metric = base::StrCat({"PDF_Unsupported_", feature});
   if (unsupported_features_reported_.insert(metric).second) {
-    client_->RecordComputedAction(metric);
   }
 }
 
@@ -2305,11 +2299,6 @@ void PdfViewWebPlugin::LoadAccessibility() {
   next_accessibility_page_index_ = 0;
   pdf_accessibility_data_handler_->SetAccessibilityDocInfo(
       GetAccessibilityDocInfo());
-
-  // Record whether the PDF is tagged when opened by an accessibility user.
-  if (metrics_handler_) {
-    metrics_handler_->RecordAccessibilityIsDocTagged(engine_->IsPDFDocTagged());
-  }
 
   // If the document contents isn't accessible, don't send anything more.
   if (!(engine_->HasPermission(DocumentPermission::kCopy) ||

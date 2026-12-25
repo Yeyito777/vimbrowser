@@ -25,10 +25,6 @@ enum class RTCVideoDecoderFallbackReason {
   kMaxValue = kUnsupportedResolution,
 };
 
-void RecordRTCVideoDecoderFallbackReason(
-    media::VideoCodec codec,
-    RTCVideoDecoderFallbackReason fallback_reason);
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_PEERCONNECTION_RTC_VIDEO_DECODER_FALLBACK_RECORDER_H_

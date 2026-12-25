@@ -619,8 +619,6 @@ bool LcppDataMap::LearnLcpp(const std::optional<url::Origin>& initiator_origin,
   if (lcpp_stat) {
     if (!IsValidLcppStat(*lcpp_stat)) {
       lcpp_stat->Clear();
-      base::UmaHistogramBoolean("LoadingPredictor.LcppStatCorruptedAtLearnTime",
-                                true);
     }
     data_updated |= RecordLcpElementLocator(lcp_element_locator, *lcpp_stat);
     DCHECK(IsValidLcppStat(*lcpp_stat));

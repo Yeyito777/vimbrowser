@@ -18,7 +18,6 @@ CacheStorageOperation::CacheStorageOperation(
     CacheStorageSchedulerPriority priority,
     scoped_refptr<base::SequencedTaskRunner> task_runner)
     : closure_(std::move(closure)),
-      creation_ticks_(base::TimeTicks::Now()),
       id_(id),
       client_type_(client_type),
       mode_(mode),
@@ -27,9 +26,6 @@ CacheStorageOperation::CacheStorageOperation(
       task_runner_(std::move(task_runner)) {}
 
 CacheStorageOperation::~CacheStorageOperation() {
-  RecordCacheStorageSchedulerUMA(CacheStorageSchedulerUMA::kOperationDuration,
-                                 client_type_, op_type_,
-                                 base::TimeTicks::Now() - start_ticks_);
 }
 
 void CacheStorageOperation::Run() {

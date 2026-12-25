@@ -152,24 +152,6 @@ base::TimeDelta GetDisconnectedKeepAliveURLLoaderTimeout() {
           kDefaultDisconnectedKeepAliveURLLoaderTimeout.InSeconds())));
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// Must remain in sync with FetchLaterBrowserMetricType in
-// tools/metrics/histograms/enums.xml.
-enum class FetchLaterBrowserMetricType {
-  kAbortedByInitiator = 0,
-  kStartedAfterInitiatorDisconnected = 1,
-  kStartedByInitiator = 2,
-  kCancelledAfterTimeLimit = 3,
-  kStartedWhenShutdown = 4,
-  kMaxValue = kStartedWhenShutdown,
-};
-
-void LogFetchLaterMetric(const FetchLaterBrowserMetricType& type) {
-  base::UmaHistogramEnumeration("FetchLater.Browser.Metrics", type);
-}
-
 // A ContentSecurityPolicy context for KeepAliveURLLoader.
 class KeepAliveURLLoaderCSPContext final : public network::CSPContext {
  public:
@@ -451,9 +433,6 @@ KeepAliveURLLoader::KeepAliveURLLoader(
   original_resource_request_ = resource_request_;
 
   LogFetchKeepAliveRequestMetric("Total");
-  if (IsFetchLater()) {
-    base::UmaHistogramBoolean("FetchLater.Browser.Total", true);
-  }
 }
 
 void KeepAliveURLLoader::Start() {
@@ -471,11 +450,6 @@ void KeepAliveURLLoader::StartInternal(bool is_retry) {
 
   LogFetchKeepAliveRequestMetric(is_retry ? "Retried" : "Started");
   if (IsFetchLater()) {
-    if (is_retry) {
-      base::UmaHistogramBoolean("FetchLater.Browser.Total.Retried", true);
-    } else {
-      base::UmaHistogramBoolean("FetchLater.Browser.Total.Started", true);
-    }
     // Logs to DevTools only if the initiator is still alive.
     if (RenderFrameHostImpl* rfh = GetInitiator(); rfh) {
       devtools_instrumentation::OnFetchKeepAliveRequestWillBeSent(
@@ -1271,8 +1245,6 @@ void KeepAliveURLLoader::OnURLLoaderDisconnected() {
 
   if (!IsStarted()) {
     // May be the last chance to start a deferred loader.
-    LogFetchLaterMetric(
-        FetchLaterBrowserMetricType::kStartedAfterInitiatorDisconnected);
     Start();
   }
   // For other types of keepalive requests, this loader does not care about
@@ -1301,18 +1273,12 @@ void KeepAliveURLLoader::OnDisconnectedLoaderTimerFired() {
     return;
   }
 
-  if (IsFetchLater()) {
-    LogFetchLaterMetric(FetchLaterBrowserMetricType::kCancelledAfterTimeLimit);
-  }
   DeleteSelf();
 }
 
 void KeepAliveURLLoader::Shutdown() {
-  base::UmaHistogramBoolean(
-      "FetchKeepAlive.Requests2.Shutdown.IsStarted.Browser", IsStarted());
   if (!IsStarted()) {
     CHECK(IsFetchLater());
-    LogFetchLaterMetric(FetchLaterBrowserMetricType::kStartedWhenShutdown);
     // At this point, browser is shutting down, and renderer termination has not
     // reached browser. It is the last chance to start loading the request from
     // here.
@@ -1329,7 +1295,6 @@ void KeepAliveURLLoader::SendNow() {
     mojo::ReportBadMessage("Unexpected call to KeepAliveURLLoader::SendNow()");
     return;
   }
-  LogFetchLaterMetric(FetchLaterBrowserMetricType::kStartedByInitiator);
   if (!IsStarted()) {
     Start();
   }
@@ -1340,7 +1305,6 @@ void KeepAliveURLLoader::Cancel() {
     mojo::ReportBadMessage("Unexpected call to KeepAliveURLLoader::Cancel()");
     return;
   }
-  LogFetchLaterMetric(FetchLaterBrowserMetricType::kAbortedByInitiator);
   DeleteSelf();
 }
 
@@ -1438,10 +1402,6 @@ void KeepAliveURLLoader::LogFetchKeepAliveRequestMetric(
 
   if (bool is_context_detached = !GetInitiator();
       request_state_name == "Started" || request_state_name == "Succeeded") {
-    base::UmaHistogramBoolean(
-        base::StrCat({"FetchKeepAlive.Requests2.", request_state_name,
-                      ".IsContextDetached.Browser"}),
-        is_context_detached);
   }
 }
 

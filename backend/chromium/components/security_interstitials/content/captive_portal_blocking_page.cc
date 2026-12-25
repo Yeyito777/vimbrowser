@@ -51,8 +51,6 @@ CaptivePortalBlockingPage::CaptivePortalBlockingPage(
       open_login_callback_(open_login_callback),
       login_url_(login_url),
       ssl_info_(ssl_info) {
-  captive_portal::CaptivePortalMetrics::LogCaptivePortalBlockingPageEvent(
-      captive_portal::CaptivePortalMetrics::SHOW_ALL);
 }
 
 CaptivePortalBlockingPage::~CaptivePortalBlockingPage() = default;
@@ -177,8 +175,6 @@ void CaptivePortalBlockingPage::CommandReceived(const std::string& command) {
           command_num);
   switch (cmd) {
     case security_interstitials::CMD_OPEN_LOGIN:
-      captive_portal::CaptivePortalMetrics::LogCaptivePortalBlockingPageEvent(
-          captive_portal::CaptivePortalMetrics::OPEN_LOGIN_PAGE);
       open_login_callback_.Run(web_contents());
       break;
     case security_interstitials::CMD_OPEN_REPORTING_PRIVACY:

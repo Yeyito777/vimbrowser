@@ -30,10 +30,6 @@ enum class LaunchResult {
   kMaxValue = kFailure,
 };
 
-void LogLaunchResult(LaunchResult result) {
-  UmaHistogramEnumeration("Mac.LaunchApplicationResult", result);
-}
-
 NSArray* CommandLineArgsToArgsArray(const CommandLineArgs& command_line_args) {
   if (const CommandLine* command_line =
           std::get_if<CommandLine>(&command_line_args)) {
@@ -131,10 +127,6 @@ void LogResultAndInvokeCallback(const base::FilePath& app_bundle_path,
     if (app) {
       error = nil;
     }
-    LogLaunchResult(app ? LaunchResult::kSuccessDespiteError
-                        : LaunchResult::kFailure);
-  } else {
-    LogLaunchResult(app ? LaunchResult::kSuccess : LaunchResult::kFailure);
   }
 
   if (error) {

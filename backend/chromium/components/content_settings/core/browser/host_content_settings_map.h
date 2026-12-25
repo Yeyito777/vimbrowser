@@ -388,11 +388,6 @@ class HostContentSettingsMap : public content_settings::Observer,
       ContentSettingsType content_type,
       ProviderType* provider_type) const;
 
-  // Collect UMA data of exceptions.
-  void RecordExceptionMetrics();
-  // Collect UMA data for 3PC exceptions.
-  void RecordThirdPartyCookieMetrics(const ContentSettingsForOneType& settings);
-
   // Adds content settings for |content_type| provided by |provider|, into
   // |settings|. If |incognito| is true, adds only the content settings which
   // are applicable to the incognito mode and differ from the normal mode.

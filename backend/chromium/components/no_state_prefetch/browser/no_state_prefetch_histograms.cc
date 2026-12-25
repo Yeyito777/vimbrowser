@@ -16,12 +16,6 @@
 namespace prerender {
 
 namespace {
-
-std::string GetHistogramName(Origin origin, const std::string& name) {
-  return ComposeHistogramName(
-      NoStatePrefetchHistograms::GetHistogramPrefix(origin), name);
-}
-
 }  // namespace
 
 // These strings are persisted to logs. These should remain synchronized with
@@ -51,10 +45,6 @@ void NoStatePrefetchHistograms::RecordFinalStatus(
     Origin origin,
     FinalStatus final_status) const {
   DCHECK(final_status != FINAL_STATUS_MAX);
-  base::UmaHistogramEnumeration(GetHistogramName(origin, "FinalStatus"),
-                                final_status, FINAL_STATUS_MAX);
-  base::UmaHistogramEnumeration(ComposeHistogramName("", "FinalStatus"),
-                                final_status, FINAL_STATUS_MAX);
 }
 
 }  // namespace prerender

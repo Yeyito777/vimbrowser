@@ -159,10 +159,7 @@ void PerfettoTracedProcess::SetupClientLibrary(
   // not reliable.
   init_args.log_message_callback = &OnPerfettoLogMessage;
 
-  base::TimeTicks initialize_start = base::TimeTicks::Now();
   perfetto::Tracing::Initialize(init_args);
-  base::UmaHistogramTimes("Tracing.Init.Perfetto.Initialize",
-                          base::TimeTicks::Now() - initialize_start);
 
   base::TrackEvent::Register();
   // SystemMetricsSampler will be started when enabling

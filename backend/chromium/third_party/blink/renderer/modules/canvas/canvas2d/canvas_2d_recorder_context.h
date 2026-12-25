@@ -329,14 +329,6 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
     kPathFillTypeCount  // used to specify the size of storage arrays
   };
 
-  enum class GPUFallbackToCPUScenario {
-    // Used for UMA histogram, do not change enum item values.
-    kLargePatternDrawnToGPU = 0,
-    kGetImageData = 1,
-
-    kMaxValue = kGetImageData
-  };
-
   enum class OverdrawOp {
     // Must remain in sync with CanvasOverdrawOp defined in
     // tools/metrics/histograms/enums.xml

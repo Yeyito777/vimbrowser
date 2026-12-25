@@ -681,7 +681,6 @@ Image::SizeAvailability SVGImage::DataChanged(bool all_data_received) {
   if (!all_data_received)
     return document_host_ ? kSizeAvailable : kSizeUnavailable;
 
-  SCOPED_BLINK_UMA_HISTOGRAM_TIMER_HIGHRES("Blink.SVGImage.DataChanged");
   base::ElapsedTimer elapsed_timer;
 
   CHECK(!document_host_);

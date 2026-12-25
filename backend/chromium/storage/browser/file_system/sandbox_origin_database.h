@@ -70,7 +70,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) SandboxOriginDatabase
   // must be deleted.
   void HandleError(const base::Location& from_here,
                    const leveldb::Status& status);
-  void ReportInitStatus(const leveldb::Status& status);
   bool GetLastPathNumber(int* number);
 
   const base::FilePath file_system_directory_;

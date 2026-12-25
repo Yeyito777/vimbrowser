@@ -142,9 +142,6 @@ class LockMetricsRecorderSupport
 
 void RunThreadCachePeriodicPurge() {
   // Micros, since periodic purge should typically take at most a few ms.
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS_SUBSAMPLED(
-      "Memory.PartitionAlloc.PeriodicPurge.Subsampled",
-      base::ShouldRecordSubsampledMetric(0.01));
   TRACE_EVENT0("memory", "PeriodicPurge");
   auto& instance = ::partition_alloc::ThreadCacheRegistry::Instance();
   instance.RunPeriodicPurge();
@@ -1140,13 +1137,6 @@ void PartitionAllocSupport::ReconfigureAfterFeatureListInit(
       allocator_shim::EventuallyZeroFreedMemory(eventually_zero_freed_memory),
       allocator_shim::EnableFreeWithSize(enable_free_with_size),
       allocator_shim::EnableStrictFreeSizeCheck(enable_strict_free_size_check));
-
-  const uint32_t extras_size = allocator_shim::GetMainPartitionRootExtrasSize();
-  // As per description, extras are optional and are expected not to
-  // exceed (cookie + max(BRP ref-count)) == 16 + 16 == 32 bytes.
-  // 100 is a reasonable cap for this value.
-  UmaHistogramCounts100("Memory.PartitionAlloc.PartitionRoot.ExtrasSize",
-                        int(extras_size));
 
   partition_alloc::internal::StackTopRegistry::Get().NotifyThreadCreated(
       partition_alloc::internal::GetStackTop());

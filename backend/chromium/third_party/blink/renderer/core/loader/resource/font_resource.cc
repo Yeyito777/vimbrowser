@@ -81,11 +81,7 @@ base::expected<FontResource::DecodedResult, String> DecodeFont(
     return base::unexpected("");
   }
   WebFontDecoder decoder;
-  auto decode_start_time = base::TimeTicks::Now();
   sk_sp<SkTypeface> typeface = decoder.Decode(buffer);
-  base::UmaHistogramMicrosecondsTimes(
-      "Blink.Fonts.BackgroundDecodeTime",
-      base::TimeTicks::Now() - decode_start_time);
   if (typeface) {
     return FontResource::DecodedResult(std::move(typeface),
                                        decoder.DecodedSize());
@@ -307,10 +303,7 @@ const FontCustomPlatformData* FontResource::GetCustomFontData() {
         ots_parsing_message_ = background_decode_result_or_error_->error();
       }
     } else {
-      auto decode_start_time = base::TimeTicks::Now();
       font_data_ = FontCustomPlatformData::Create(Data(), ots_parsing_message_);
-      base::UmaHistogramMicrosecondsTimes(
-          "Blink.Fonts.DecodeTime", base::TimeTicks::Now() - decode_start_time);
     }
   }
 

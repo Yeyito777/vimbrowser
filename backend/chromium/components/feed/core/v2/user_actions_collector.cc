@@ -64,14 +64,11 @@ void UserActionsCollector::UpdateUserProfileOnLinkClick(
   profile_prefs_->SetList(prefs::kFeedOnDeviceUserActionsCollector,
                           visit_metadata_string_list_pref_.Clone());
   profile_prefs_->SchedulePendingLossyWrites();
-  UMA_HISTOGRAM_COUNTS(
-      "ContentSuggestions.Feed.UnsignedUserPersonalization.LinkClicked", 1);
 }
 
 void UserActionsCollector::InitStoreFromPrefs() {
   const base::ListValue& list_value_from_disk =
       profile_prefs_->GetList(prefs::kFeedOnDeviceUserActionsCollector);
-  size_t count_values_during_store_initialization = 0;
 
   const size_t entries_in_pref = list_value_from_disk.size();
 
@@ -101,13 +98,8 @@ void UserActionsCollector::InitStoreFromPrefs() {
       continue;
     }
 
-    ++count_values_during_store_initialization;
     visit_metadata_string_list_pref_.Append(visit_metadata_serialized);
   }
-  UMA_HISTOGRAM_COUNTS(
-      "ContentSuggestions.Feed.UnsignedUserPersonalization."
-      "CountValuesDuringStoreInitialization",
-      count_values_during_store_initialization);
 
   if (rewrite_prefs) {
     profile_prefs_->SetList(prefs::kFeedOnDeviceUserActionsCollector,

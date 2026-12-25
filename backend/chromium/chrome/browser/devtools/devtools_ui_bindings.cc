@@ -1559,8 +1559,6 @@ void DevToolsUIBindings::RecordCountHistogram(const std::string& name,
   } else if (sample >= exclusive_max) {
     sample = exclusive_max - 1;
   }
-
-  base::UmaHistogramCustomCounts(name, sample, min, exclusive_max, buckets);
 }
 
 void DevToolsUIBindings::RecordEnumeratedHistogram(const std::string& name,
@@ -1585,7 +1583,6 @@ void DevToolsUIBindings::RecordEnumeratedHistogram(const std::string& name,
   DCHECK_EQ(name.compare(0, kDevToolsHistogramPrefix.size(),
                          kDevToolsHistogramPrefix),
             0);
-  base::UmaHistogramExactLinear(name, sample, boundary_value);
 }
 
 void DevToolsUIBindings::RecordPerformanceHistogram(const std::string& name,
@@ -1596,10 +1593,6 @@ void DevToolsUIBindings::RecordPerformanceHistogram(const std::string& name,
   if (duration < 0) {
     return;
   }
-  // Use histogram_functions.h instead of macros as the name comes from the
-  // DevTools frontend javascript and so will always have the same call site.
-  base::TimeDelta delta = base::Milliseconds(duration);
-  base::UmaHistogramTimes(name, delta);
 }
 
 void DevToolsUIBindings::RecordPerformanceHistogramMedium(
@@ -1611,19 +1604,12 @@ void DevToolsUIBindings::RecordPerformanceHistogramMedium(
   if (duration < 0) {
     return;
   }
-  // Use histogram_functions.h instead of macros as the name comes from the
-  // DevTools frontend javascript and so will always have the same call site.
-  base::TimeDelta delta = base::Milliseconds(duration);
-  base::UmaHistogramMediumTimes(name, delta);
 }
 
 void DevToolsUIBindings::RecordUserMetricsAction(const std::string& name) {
   if (!frontend_host_) {
     return;
   }
-  // Use RecordComputedAction instead of RecordAction as the name comes from
-  // DevTools frontend javascript and so will always have the same call site.
-  base::RecordComputedAction(name);
 }
 
 void DevToolsUIBindings::RecordNewBadgeUsage(const std::string& feature_name) {

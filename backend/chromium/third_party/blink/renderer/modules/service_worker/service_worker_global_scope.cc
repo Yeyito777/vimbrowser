@@ -383,8 +383,6 @@ void ServiceWorkerGlobalScope::DidEvaluateScript() {
   if (number_of_fetch_handlers > 1) {
     UseCounter::Count(this, WebFeature::kMultipleFetchHandlersInServiceWorker);
   }
-  base::UmaHistogramCounts1000("ServiceWorker.NumberOfRegisteredFetchHandlers",
-                               number_of_fetch_handlers);
   event_queue_->Start();
 }
 
@@ -865,26 +863,6 @@ void ServiceWorkerGlobalScope::ExceptionThrown(ErrorEvent* event) {
     debugger->ExceptionThrown(GetThread(), event);
 }
 
-void ServiceWorkerGlobalScope::CountCacheStorageInstalledScript(
-    uint64_t script_size,
-    uint64_t script_metadata_size) {
-  ++cache_storage_installed_script_count_;
-  cache_storage_installed_script_total_size_ += script_size;
-  cache_storage_installed_script_metadata_total_size_ += script_metadata_size;
-
-  base::UmaHistogramCustomCounts(
-      "ServiceWorker.CacheStorageInstalledScript.ScriptSize",
-      base::saturated_cast<base::Histogram::Sample32>(script_size), 1000, 5000000,
-      50);
-
-  if (script_metadata_size) {
-    base::UmaHistogramCustomCounts(
-        "ServiceWorker.CacheStorageInstalledScript.CachedMetadataSize",
-        base::saturated_cast<base::Histogram::Sample32>(script_metadata_size),
-        1000, 50000000, 50);
-  }
-}
-
 void ServiceWorkerGlobalScope::DidHandleInstallEvent(
     int install_event_id,
     mojom::ServiceWorkerEventStatus status) {
@@ -1120,26 +1098,6 @@ void ServiceWorkerGlobalScope::SetIsInstalling(bool is_installing) {
     GetThread()->GetScheduler()->OnLifecycleStateChanged(
         scheduler::SchedulingLifecycleState::kNotThrottled);
   }
-
-  // Installing phase is finished; record the stats for the scripts that are
-  // stored in Cache storage during installation.
-  base::UmaHistogramCounts1000(
-      "ServiceWorker.CacheStorageInstalledScript.Count",
-      base::saturated_cast<base::Histogram::Sample32>(
-          cache_storage_installed_script_count_));
-  base::UmaHistogramCustomCounts(
-      "ServiceWorker.CacheStorageInstalledScript.ScriptTotalSize",
-      base::saturated_cast<base::Histogram::Sample32>(
-          cache_storage_installed_script_total_size_),
-      1000, 50000000, 50);
-
-  if (cache_storage_installed_script_metadata_total_size_) {
-    base::UmaHistogramCustomCounts(
-        "ServiceWorker.CacheStorageInstalledScript.CachedMetadataTotalSize",
-        base::saturated_cast<base::Histogram::Sample32>(
-            cache_storage_installed_script_metadata_total_size_),
-        1000, 50000000, 50);
-  }
 }
 
 mojo::PendingRemote<mojom::blink::CacheStorage>
@@ -1295,7 +1253,6 @@ void ServiceWorkerGlobalScope::StartFetchEvent(
     base::TimeTicks created_time,
     int event_id) {
   DCHECK(IsContextThread());
-  RecordQueuingTime(created_time);
 
   // This TRACE_EVENT is used for perf benchmark to confirm if all of fetch
   // events have completed. (crbug.com/736697)
@@ -1932,11 +1889,6 @@ void ServiceWorkerGlobalScope::NoteRespondedToFetchEvent(
   }
   if (it->value.total_count == 0)
     unresponded_fetch_event_counts_.erase(it);
-}
-
-void ServiceWorkerGlobalScope::RecordQueuingTime(base::TimeTicks created_time) {
-  base::UmaHistogramMediumTimes("ServiceWorker.FetchEvent.QueuingTime",
-                                base::TimeTicks::Now() - created_time);
 }
 
 bool ServiceWorkerGlobalScope::IsInFencedFrame() const {

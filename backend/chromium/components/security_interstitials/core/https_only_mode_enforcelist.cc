@@ -62,8 +62,6 @@ void HttpsOnlyModeEnforcelist::EnforceForHost(const std::string& host,
       url, GURL(), ContentSettingsType::HTTPS_ENFORCED,
       base::Value(std::move(dict)));
 
-  // Record metrics when the list of enforced hosts changes.
-  RecordSiteEngagementHeuristicState(SiteEngagementHeuristicState::kEnabled);
   RecordMetrics(is_nondefault_storage);
 }
 
@@ -89,17 +87,11 @@ void HttpsOnlyModeEnforcelist::UnenforceForHost(const std::string& host,
   // Record the duration HTTPS was enforced on this host.
   auto* addition_timestamp_string = dict.Find(kAdditionTimestamp);
   auto addition_timestamp = base::ValueToTime(addition_timestamp_string);
-  if (addition_timestamp.has_value()) {
-    base::TimeDelta duration = clock_->Now() - addition_timestamp.value();
-    https_only_mode::RecordSiteEngagementHeuristicEnforcementDuration(duration);
-  }
 
   host_content_settings_map_->SetWebsiteSettingDefaultScope(
       url, GURL(), ContentSettingsType::HTTPS_ENFORCED,
       base::Value(std::move(dict)));
 
-  // Record metrics when the list of enforced hosts changes.
-  RecordSiteEngagementHeuristicState(SiteEngagementHeuristicState::kDisabled);
   RecordMetrics(is_nondefault_storage);
 }
 
@@ -183,7 +175,6 @@ void HttpsOnlyModeEnforcelist::RecordMetrics(bool is_nondefault_storage) {
   ContentSettingsForOneType output =
       host_content_settings_map_->GetSettingsForOneType(
           ContentSettingsType::HTTPS_ENFORCED);
-  size_t accumulated_host_count = output.size();
   size_t current_host_count = std::ranges::count_if(
       output, [](const ContentSettingPatternSource setting) {
         if (!setting.setting_value.is_dict()) {
@@ -192,8 +183,6 @@ void HttpsOnlyModeEnforcelist::RecordMetrics(bool is_nondefault_storage) {
         const auto& dict = setting.setting_value.GetDict();
         return dict.FindBool(kEnabledKey).value_or(false);
       });
-  https_only_mode::RecordSiteEngagementHeuristicCurrentHostCounts(
-      current_host_count, accumulated_host_count);
 }
 
 void HttpsOnlyModeEnforcelist::SetClockForTesting(base::Clock* clock) {

@@ -659,9 +659,6 @@ base::TimeDelta StorageAreaImpl::ComputeCommitDelay() const {
       std::max(default_commit_delay_,
                std::max(commit_rate_limiter_.ComputeDelayNeeded(elapsed_time),
                         data_rate_limiter_.ComputeDelayNeeded(elapsed_time)));
-  // TODO(mek): Rename histogram to match class name, or eliminate histogram
-  // entirely.
-  UMA_HISTOGRAM_LONG_TIMES("LevelDBWrapper.CommitDelay", delay);
   return delay;
 }
 

@@ -33,7 +33,6 @@ PayloadTracker::PayloadTracker(
     }
 
     payload_state_.emplace(*it->second.payload_id, State(file.size()));
-    ++num_file_attachments_;
     total_transfer_size_ += file.size();
   }
 
@@ -48,7 +47,6 @@ PayloadTracker::PayloadTracker(
     }
 
     payload_state_.emplace(*it->second.payload_id, State(text.size()));
-    ++num_text_attachments_;
     total_transfer_size_ += text.size();
   }
 
@@ -63,7 +61,6 @@ PayloadTracker::PayloadTracker(
     }
 
     payload_state_.emplace(*it->second.payload_id, State(0));
-    ++num_wifi_credentials_attachments_;
     total_transfer_size_ += wifi_credentials.size();
   }
 }
@@ -79,7 +76,6 @@ void PayloadTracker::OnStatusUpdate(PayloadTransferUpdatePtr update,
   // For metrics.
   if (!first_update_timestamp_.has_value()) {
     first_update_timestamp_ = base::TimeTicks::Now();
-    num_first_update_bytes_ = update->bytes_transferred;
   }
   if (upgraded_medium.has_value()) {
     last_upgraded_medium_ = upgraded_medium;
@@ -111,7 +107,6 @@ void PayloadTracker::OnTransferUpdate() {
     if (is_transfer_complete) {
       CD_LOG(VERBOSE, Feature::NS)
           << __func__ << ": All payloads are complete.";
-      EmitFinalMetrics(nearby::connections::mojom::PayloadStatus::kSuccess);
       update_callback_.Run(share_target_,
                            TransferMetadataBuilder()
                                .set_status(TransferMetadata::Status::kComplete)
@@ -121,7 +116,6 @@ void PayloadTracker::OnTransferUpdate() {
     }
 
     CD_LOG(VERBOSE, Feature::NS) << __func__ << ": Payloads incomplete.";
-    EmitFinalMetrics(nearby::connections::mojom::PayloadStatus::kFailure);
     update_callback_.Run(
         share_target_,
         TransferMetadataBuilder()
@@ -134,7 +128,6 @@ void PayloadTracker::OnTransferUpdate() {
 
   if (IsCancelled()) {
     CD_LOG(VERBOSE, Feature::NS) << __func__ << ": Payloads cancelled.";
-    EmitFinalMetrics(nearby::connections::mojom::PayloadStatus::kCanceled);
     update_callback_.Run(share_target_,
                          TransferMetadataBuilder()
                              .set_status(TransferMetadata::Status::kCancelled)
@@ -144,7 +137,6 @@ void PayloadTracker::OnTransferUpdate() {
 
   if (HasFailed()) {
     CD_LOG(VERBOSE, Feature::NS) << __func__ << ": Payloads failed.";
-    EmitFinalMetrics(nearby::connections::mojom::PayloadStatus::kFailure);
     update_callback_.Run(share_target_,
                          TransferMetadataBuilder()
                              .set_status(TransferMetadata::Status::kFailed)
@@ -215,48 +207,4 @@ double PayloadTracker::CalculateProgressPercent() const {
   }
 
   return (100.0 * GetTotalTransferred()) / total_transfer_size_;
-}
-
-void PayloadTracker::EmitFinalMetrics(
-    nearby::connections::mojom::PayloadStatus status) const {
-  DCHECK_NE(status, nearby::connections::mojom::PayloadStatus::kInProgress);
-  RecordNearbySharePayloadFinalStatusMetric(status, last_upgraded_medium_);
-  RecordNearbySharePayloadMediumMetric(
-      last_upgraded_medium_, share_target_.type, GetTotalTransferred());
-  RecordNearbySharePayloadSizeMetric(share_target_.is_incoming,
-                                     share_target_.type, last_upgraded_medium_,
-                                     status, total_transfer_size_);
-  RecordNearbySharePayloadNumAttachmentsMetric(
-      num_text_attachments_, num_file_attachments_,
-      num_wifi_credentials_attachments_);
-
-  // Because we only start tracking after receiving the first status update,
-  // subtract off that first transfer size.
-  uint64_t transferred_bytes_with_offset =
-      GetTotalTransferred() - num_first_update_bytes_;
-  if (first_update_timestamp_ && transferred_bytes_with_offset > 0) {
-    RecordNearbySharePayloadTransferRateMetric(
-        share_target_.is_incoming, share_target_.type, last_upgraded_medium_,
-        status, transferred_bytes_with_offset,
-        base::TimeTicks::Now() - *first_update_timestamp_);
-  }
-
-  for (const auto& file_attachment : share_target_.file_attachments) {
-    RecordNearbySharePayloadFileAttachmentTypeMetric(
-        file_attachment.type(), share_target_.is_incoming,
-        share_target_.is_known, share_target_.for_self_share, status);
-  }
-
-  for (const auto& text_attachment : share_target_.text_attachments) {
-    RecordNearbySharePayloadTextAttachmentTypeMetric(
-        text_attachment.type(), share_target_.is_incoming,
-        share_target_.is_known, share_target_.for_self_share, status);
-  }
-
-  for (size_t i = 0; i < share_target_.wifi_credentials_attachments.size();
-       ++i) {
-    RecordNearbySharePayloadWifiCredentialsAttachmentTypeMetric(
-        share_target_.is_incoming, share_target_.is_known,
-        share_target_.for_self_share, status);
-  }
 }

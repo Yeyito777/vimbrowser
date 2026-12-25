@@ -60,8 +60,6 @@ mojom::blink::PermissionStatus NotificationManager::GetPermissionStatus() {
   if (GetSupplementable()->IsContextDestroyed())
     return mojom::blink::PermissionStatus::DENIED;
 
-  SCOPED_UMA_HISTOGRAM_TIMER(
-      "Blink.NotificationManager.GetPermissionStatusTime");
   mojom::blink::PermissionStatus permission_status;
   if (!GetNotificationService()->GetPermissionStatus(&permission_status)) {
     // The browser-side Mojo connection was closed, disabling notifications.
@@ -193,8 +191,6 @@ void NotificationManager::DisplayPersistentNotification(
 
   if (author_data_size >
       mojom::blink::NotificationData::kMaximumDeveloperDataSize) {
-    RecordPersistentNotificationDisplayResult(
-        PersistentNotificationDisplayResult::kTooMuchData);
     resolver->Reject();
     return;
   }
@@ -211,18 +207,12 @@ void NotificationManager::DidDisplayPersistentNotification(
     mojom::blink::PersistentNotificationError error) {
   switch (error) {
     case mojom::blink::PersistentNotificationError::NONE:
-      RecordPersistentNotificationDisplayResult(
-          PersistentNotificationDisplayResult::kOk);
       resolver->Resolve();
       return;
     case mojom::blink::PersistentNotificationError::INTERNAL_ERROR:
-      RecordPersistentNotificationDisplayResult(
-          PersistentNotificationDisplayResult::kInternalError);
       resolver->Reject();
       return;
     case mojom::blink::PersistentNotificationError::PERMISSION_DENIED:
-      RecordPersistentNotificationDisplayResult(
-          PersistentNotificationDisplayResult::kPermissionDenied);
       // TODO(https://crbug.com/832944): Throw a TypeError if permission denied.
       resolver->Reject();
       return;

@@ -406,19 +406,6 @@ void Delegate::OnResponseStarted(URLRequest* request, int net_error) {
   const bool is_http2 =
       request->response_info().connection_info == HttpConnectionInfo::kHTTP2;
 
-  // All error codes, including OK and ABORTED, as with
-  // Net.ErrorCodesForMainFrame4
-  base::UmaHistogramSparse("Net.WebSocket.ErrorCodes", -net_error);
-  if (is_http2) {
-    base::UmaHistogramSparse("Net.WebSocket.ErrorCodes.Http2", -net_error);
-  }
-  if (net::IsLocalhost(request->url())) {
-    base::UmaHistogramSparse("Net.WebSocket.ErrorCodes_Localhost", -net_error);
-  } else {
-    base::UmaHistogramSparse("Net.WebSocket.ErrorCodes_NotLocalhost",
-                             -net_error);
-  }
-
   if (net_error != OK) {
     DVLOG(3) << "OnResponseStarted (request failed)";
     owner_->ReportFailure(net_error, std::nullopt);

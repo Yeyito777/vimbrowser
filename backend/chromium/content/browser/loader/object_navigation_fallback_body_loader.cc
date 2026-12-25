@@ -118,9 +118,6 @@ void ObjectNavigationFallbackBodyLoader::OnUploadProgress(
 
 void ObjectNavigationFallbackBodyLoader::OnTransferSizeUpdated(
     int32_t transfer_size_diff) {
-  // Not needed so implementation omitted.
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kObjectNavigationFallbackBodyLoader);
 }
 
 void ObjectNavigationFallbackBodyLoader::OnComplete(

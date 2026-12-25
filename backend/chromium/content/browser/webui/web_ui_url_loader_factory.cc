@@ -89,9 +89,6 @@ void ReadData(
                        std::move(requested_range), bytes)) {
     return;
   }
-
-  UMA_HISTOGRAM_TIMES("WebUI.WebUIURLLoaderFactory.URLRequestLoadTime",
-                      url_request_elapsed_timer.Elapsed());
 }
 
 void DataAvailable(

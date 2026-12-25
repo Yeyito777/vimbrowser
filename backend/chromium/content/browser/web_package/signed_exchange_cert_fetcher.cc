@@ -287,9 +287,6 @@ void SignedExchangeCertFetcher::OnReceiveResponse(
     body_string_.reserve(head->content_length);
   }
 
-  UMA_HISTOGRAM_BOOLEAN("SignedExchange.CertificateFetch.CacheHit",
-                        head->was_fetched_via_cache);
-
   if (!body)
     return;
 
@@ -322,9 +319,6 @@ void SignedExchangeCertFetcher::OnUploadProgress(
 
 void SignedExchangeCertFetcher::OnTransferSizeUpdated(
     int32_t transfer_size_diff) {
-  // Do nothing.
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kSignedExchangeCertFetcher);
 }
 
 void SignedExchangeCertFetcher::OnComplete(

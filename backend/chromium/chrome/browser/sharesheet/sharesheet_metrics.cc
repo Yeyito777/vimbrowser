@@ -33,41 +33,6 @@ const char kSharesheetCopyToClipboardMimeTypeResultHistogram[] =
 
 SharesheetMetrics::SharesheetMetrics() = default;
 
-void SharesheetMetrics::RecordSharesheetActionMetrics(const UserAction action) {
-  base::UmaHistogramEnumeration(kSharesheetUserActionResultHistogram, action);
-}
-
-void SharesheetMetrics::RecordSharesheetAppCount(const int app_count) {
-  base::UmaHistogramCounts100(kSharesheetAppCountAllResultHistogram, app_count);
-}
-
-void SharesheetMetrics::RecordSharesheetArcAppCount(const int app_count) {
-  base::UmaHistogramCounts100(kSharesheetAppCountArcResultHistogram, app_count);
-}
-
-void SharesheetMetrics::RecordSharesheetWebAppCount(const int app_count) {
-  base::UmaHistogramCounts100(kSharesheetAppCountWebResultHistogram, app_count);
-}
-
-void SharesheetMetrics::RecordSharesheetLaunchSource(
-    const LaunchSource source) {
-  base::UmaHistogramEnumeration(kSharesheetLaunchSourceResultHistogram, source);
-}
-
-void SharesheetMetrics::RecordSharesheetFilesSharedCount(const int file_count) {
-  base::UmaHistogramCounts100(kSharesheetFileCountResultHistogram, file_count);
-}
-
-void SharesheetMetrics::RecordSharesheetMimeType(const MimeType mime_type) {
-  base::UmaHistogramEnumeration(kSharesheetMimeTypeResultHistogram, mime_type);
-}
-
-void SharesheetMetrics::RecordCopyToClipboardShareActionMimeType(
-    const MimeType mime_type) {
-  base::UmaHistogramEnumeration(
-      kSharesheetCopyToClipboardMimeTypeResultHistogram, mime_type);
-}
-
 SharesheetMetrics::MimeType SharesheetMetrics::ConvertMimeTypeForMetrics(
     std::string mime_type) {
   std::vector<std::string> type =

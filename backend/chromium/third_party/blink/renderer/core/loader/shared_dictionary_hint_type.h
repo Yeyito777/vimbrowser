@@ -7,16 +7,6 @@
 
 namespace blink {
 
-// Used for UMA. Logged to "Blink.SharedDictionary.Hint.Discovery".
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(SharedDictionaryHintType)
-enum class SharedDictionaryHintType {
-  kHtmlLinkTag = 0,
-  kHttpHeader = 1,
-  kMaxValue = kHttpHeader,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/blink/enums.xml:SharedDictionaryHintType)
 }  // namespace blink
 

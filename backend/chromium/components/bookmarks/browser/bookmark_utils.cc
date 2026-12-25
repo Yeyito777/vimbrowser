@@ -180,8 +180,6 @@ void CloneBookmarkNode(BookmarkModel* model,
     CloneBookmarkNodeImpl(model, elements[i], parent, index_to_add_at + i,
                           reset_node_times);
   }
-
-  metrics::RecordCloneBookmarkNode(elements.size());
 }
 
 std::vector<const BookmarkNode*> GetMostRecentlyModifiedUserFolders(
@@ -492,8 +490,6 @@ const BookmarkNode* AddIfNotBookmarked(BookmarkModel* model,
   if (IsBookmarkedByUser(model, url)) {
     return nullptr;
   }
-
-  base::RecordAction(base::UserMetricsAction("BookmarkAdded"));
 
   const BookmarkNode* parent_to_use = GetParentForNewNodes(model, url);
   return model->AddNewURL(parent_to_use, parent_to_use->children().size(),

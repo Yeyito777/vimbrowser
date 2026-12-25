@@ -178,20 +178,7 @@ enum class ProgressEventTimerState {
   kMaxValue = kStalledEventAlreadyScheduled
 };
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class MediaPlaybackInterruptionType {
-  kPlayAttemptWhileFrameHidden = 0,
-  kFrameHiddenWhilePlaying = 1,
-  kMaxValue = kFrameHiddenWhilePlaying
-};
-
 static const base::TimeDelta kStalledNotificationInterval = base::Seconds(3);
-
-void RecordMediaPlaybackInterruptionType(MediaPlaybackInterruptionType type) {
-  base::UmaHistogramEnumeration(
-      "Media.MediaPlaybackWhileNotVisible.InterruptionType", type);
-}
 
 String UrlForLoggingMedia(const KURL& url) {
   static const unsigned kMaximumURLLengthForLogging = 128;
@@ -2752,15 +2739,6 @@ std::optional<DOMExceptionCode> HTMLMediaElement::Play() {
       autoplay_policy_->RequestPlay();
 
   if (exception_code == DOMExceptionCode::kNotAllowedError) {
-    if (IsFrameHidden() && web_media_player_ &&
-        web_media_player_->GetShouldPauseWhenFrameIsHidden()) {
-      // The HTMLMediaElement is not allowed to start because the frame has the
-      // MediaPlaybackWhileNotVisible policy applied and is hidden. Record this
-      // in a histogram.
-      RecordMediaPlaybackInterruptionType(
-          MediaPlaybackInterruptionType::kPlayAttemptWhileFrameHidden);
-    }
-
     // If we're already playing, then this play would do nothing anyway.
     // Call playInternal to handle scheduling the promise resolution.
     if (!paused_) {
@@ -3699,10 +3677,6 @@ void HTMLMediaElement::UpdatePlayState(
       // Always tell WMP about the pause since it may need to clear a pending
       // automatic playback resumption.
       if (web_media_player_ && ready_state_ >= kHaveMetadata) {
-        if (pause_reason == WebMediaPlayer::PauseReason::kFrameHidden) {
-          RecordMediaPlaybackInterruptionType(
-              MediaPlaybackInterruptionType::kFrameHiddenWhilePlaying);
-        }
         web_media_player_->Pause(pause_reason.value());
       }
     }

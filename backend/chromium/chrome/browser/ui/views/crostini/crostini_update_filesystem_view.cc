@@ -30,9 +30,6 @@ bool g_crostini_update_filesystem_should_show = false;
 constexpr base::TimeDelta kDelayBeforeUpgradeContainerDialog =
     base::Milliseconds(400);
 
-constexpr char kCrostiniUpgradeContainerSourceHistogram[] =
-    "Crostini.UpgradeContainerSource";
-
 }  // namespace
 
 namespace crostini {
@@ -59,9 +56,6 @@ void PrepareShowCrostiniUpdateFilesystemView(
 void ShowCrostiniUpdateFilesystemView(Profile* profile,
                                       crostini::CrostiniUISurface ui_surface) {
   if (g_crostini_update_filesystem_should_show) {
-    base::UmaHistogramEnumeration(kCrostiniUpgradeContainerSourceHistogram,
-                                  ui_surface,
-                                  crostini::CrostiniUISurface::kCount);
     CrostiniUpdateFilesystemView::Show(profile);
   }
 }

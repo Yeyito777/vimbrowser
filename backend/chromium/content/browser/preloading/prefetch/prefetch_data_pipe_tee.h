@@ -142,9 +142,6 @@ class CONTENT_EXPORT PrefetchDataPipeTee final
   ProducerPair target_;
   mojo::SimpleWatcher target_watcher_;
 
-  // How many times `Clone()` is called.
-  int count_clone_called_ = 0;
-
   base::WeakPtrFactory<PrefetchDataPipeTee> weak_factory_{this};
 };
 

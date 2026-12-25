@@ -30,47 +30,6 @@ BASE_FEATURE(kAllowChangingSelectedContent, base::FEATURE_ENABLED_BY_DEFAULT);
 
 using Source = webrtc::DesktopCapturer::Source;
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class SCContentSharingPickerOperation {
-  kPresentScreen_Start = 0,
-  kPresentScreen_Update = 1,
-  kPresentScreen_Cancel = 2,
-  kPresentScreen_Error = 3,
-  kPresentWindow_Start = 4,
-  kPresentWindow_Update = 5,
-  kPresentWindow_Cancel = 6,
-  kPresentWindow_Error = 7,
-  kMaxValue = kPresentWindow_Error
-};
-
-void API_AVAILABLE(macos(14.0))
-    LogToUma(SCContentSharingPickerOperation operation) {
-  base::UmaHistogramEnumeration(
-      "Media.ScreenCaptureKit.SCContentSharingPicker2", operation);
-}
-
-void API_AVAILABLE(macos(14.0))
-    LogUpdateToUma(content::DesktopMediaID::Type type) {
-  LogToUma(type == content::DesktopMediaID::Type::TYPE_SCREEN
-               ? SCContentSharingPickerOperation::kPresentScreen_Update
-               : SCContentSharingPickerOperation::kPresentWindow_Update);
-}
-
-void API_AVAILABLE(macos(14.0))
-    LogCancelToUma(content::DesktopMediaID::Type type) {
-  LogToUma(type == content::DesktopMediaID::Type::TYPE_SCREEN
-               ? SCContentSharingPickerOperation::kPresentScreen_Cancel
-               : SCContentSharingPickerOperation::kPresentWindow_Cancel);
-}
-
-void API_AVAILABLE(macos(14.0))
-    LogErrorToUma(content::DesktopMediaID::Type type) {
-  LogToUma(type == content::DesktopMediaID::Type::TYPE_SCREEN
-               ? SCContentSharingPickerOperation::kPresentScreen_Error
-               : SCContentSharingPickerOperation::kPresentWindow_Error);
-}
-
 API_AVAILABLE(macos(14.0))
 @interface PickerObserver : NSObject <SCContentSharingPickerObserver>
 - (instancetype)
@@ -253,7 +212,6 @@ void NativeScreenCapturePickerMac::Open(
       [picker presentPickerUsingContentStyle:SCShareableContentStyleDisplay];
       VLOG(1) << "NSCPM::Open: Show screen-sharing picker for source id = "
               << active_picker_source_id_;
-      LogToUma(SCContentSharingPickerOperation::kPresentScreen_Start);
     } else {
       config.allowedPickerModes = SCContentSharingPickerModeSingleWindow;
       picker.defaultConfiguration = config;
@@ -261,7 +219,6 @@ void NativeScreenCapturePickerMac::Open(
       [picker presentPickerUsingContentStyle:SCShareableContentStyleWindow];
       VLOG(1) << "NSCPM::Open: Show window-sharing picker for source id = "
               << active_picker_source_id_;
-      LogToUma(SCContentSharingPickerOperation::kPresentWindow_Start);
     }
   } else {
     NOTREACHED();
@@ -297,7 +254,6 @@ void NativeScreenCapturePickerMac::OnPickerObserverUpdated(
           << active_picker_source_id_;
   if (!received_first_response_.contains(active_picker_source_id_)) {
     received_first_response_.insert(active_picker_source_id_);
-    LogUpdateToUma(active_picker_type_);
   }
   content_filters_[active_picker_source_id_] = filter;
 
@@ -325,7 +281,6 @@ void NativeScreenCapturePickerMac::OnPickerObserverCancelled(SCStream* stream) {
           << active_picker_source_id_;
   if (!received_first_response_.contains(active_picker_source_id_)) {
     received_first_response_.insert(active_picker_source_id_);
-    LogCancelToUma(active_picker_type_);
   }
   if (cancel_callback_) {
     std::move(cancel_callback_).Run();
@@ -342,7 +297,6 @@ void NativeScreenCapturePickerMac::OnPickerObserverEncounteredError(
           << ", description = " << [error localizedDescription];
   if (!received_first_response_.contains(active_picker_source_id_)) {
     received_first_response_.insert(active_picker_source_id_);
-    LogErrorToUma(active_picker_type_);
   }
   if (error_callback_) {
     std::move(error_callback_).Run();

@@ -37,8 +37,6 @@ bool DnsProbeStatusIsFinished(DnsProbeStatus status) {
 }
 
 void RecordEvent(NetworkErrorPageEvent event) {
-  UMA_HISTOGRAM_ENUMERATION("Net.ErrorPageCounts", event,
-                            NETWORK_ERROR_PAGE_EVENT_MAX);
 }
 
 }  // namespace error_page

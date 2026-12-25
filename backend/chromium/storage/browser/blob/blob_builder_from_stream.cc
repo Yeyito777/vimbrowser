@@ -685,7 +685,6 @@ void BlobBuilderFromStream::OnSuccess() {
 }
 
 void BlobBuilderFromStream::RecordResult(Result result) {
-  UMA_HISTOGRAM_ENUMERATION("Storage.Blob.BuildFromStreamResult2", result);
 }
 
 bool BlobBuilderFromStream::ShouldStoreNextBlockOnDisk(uint64_t length_hint) {

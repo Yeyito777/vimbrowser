@@ -126,8 +126,6 @@ void GCMAccountMapper::OnMessage(const std::string& app_id,
   DCHECK_EQ(app_id, kGCMAccountMapperAppId);
   // TODO(fgorski): Report Send to Gaia ID failures using UMA.
 
-  base::UmaHistogramBoolean("GCM.AccountMappingMessageReceived", true);
-
   if (dispatch_message_callback_.is_null()) {
     DVLOG(1) << "dispatch_message_callback_ missing in GCMAccountMapper";
     return;

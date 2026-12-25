@@ -13,14 +13,9 @@ class TimeDelta;
 
 namespace ui {
 
-void COMPONENT_EXPORT(COLOR) RecordColorProviderCacheSize(int cache_size);
 void COMPONENT_EXPORT(COLOR)
     RecordNumColorProvidersInitializedDuringOnNativeThemeUpdated(
         int num_providers);
-void COMPONENT_EXPORT(COLOR)
-    RecordTimeSpentInitializingColorProvider(base::TimeDelta duration);
-void COMPONENT_EXPORT(COLOR) RecordTimeSpentProcessingOnNativeThemeUpdatedEvent(
-    base::TimeDelta duration);
 
 }  // namespace ui
 

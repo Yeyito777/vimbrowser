@@ -243,7 +243,6 @@ void V8Initializer::MessageHandlerInMainThread(v8::Local<v8::Message> message,
   ExecutionContext* context = ExecutionContext::From(script_state);
 
   UseCounter::Count(context, WebFeature::kUnhandledExceptionCountInMainThread);
-  base::UmaHistogramBoolean("V8.UnhandledExceptionCountInMainThread", true);
 
   SourceLocation* location = CaptureSourceLocation(isolate, message, context);
 
@@ -282,7 +281,6 @@ void V8Initializer::MessageHandlerInWorker(v8::Local<v8::Message> message,
   CHECK(context);
 
   UseCounter::Count(context, WebFeature::kUnhandledExceptionCountInWorker);
-  base::UmaHistogramBoolean("V8.UnhandledExceptionCountInWorker", true);
 
   SourceLocation* location = CaptureSourceLocation(isolate, message, context);
 

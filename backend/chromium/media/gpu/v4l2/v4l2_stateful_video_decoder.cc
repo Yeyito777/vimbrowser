@@ -929,9 +929,6 @@ void V4L2StatefulVideoDecoder::TryAndDequeueCAPTUREQueueBuffers() {
     const int64_t flat_timespec =
         TimeValToTimeDelta(dequeued_buffer->GetTimeStamp()).InMilliseconds();
     if (encoding_timestamps_.contains(flat_timespec)) {
-      UMA_HISTOGRAM_TIMES(
-          "Media.PlatformVideoDecoding.Decode",
-          base::TimeTicks::Now() - encoding_timestamps_[flat_timespec]);
       encoding_timestamps_.erase(flat_timespec);
     }
 

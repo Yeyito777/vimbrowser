@@ -59,37 +59,6 @@ constexpr std::string_view kSignalStrengthKey = "signalStrength";
 constexpr std::string_view kSignalToNoiseRatioKey = "signalToNoiseRatio";
 constexpr std::string_view kWifiAccessPointsKey = "wifiAccessPoints";
 
-void RecordUmaLocationRequestResult(NetworkLocationRequestResult result_code) {
-  UMA_HISTOGRAM_ENUMERATION("Geolocation.NetworkLocationRequest.Result",
-                            result_code,
-                            NetworkLocationRequestResult::kMaxValue);
-}
-
-void RecordUmaResponseCode(int code) {
-  base::UmaHistogramSparse("Geolocation.NetworkLocationRequest.ResponseCode",
-                           code);
-}
-
-void RecordUmaRequestInterval(base::TimeDelta time_delta) {
-  const int kMin = 1;
-  const int kMax = 11;
-  const int kBuckets = 10;
-  UMA_HISTOGRAM_CUSTOM_COUNTS(
-      "Geolocation.NetworkLocationRequest.RequestInterval",
-      time_delta.InMinutes(), kMin, kMax, kBuckets);
-}
-
-void RecordUmaNetworkLocationRequestSource(
-    NetworkLocationRequestSource network_location_request_source) {
-  base::UmaHistogramEnumeration("Geolocation.NetworkLocationRequest.Source",
-                                network_location_request_source);
-}
-
-void RecordUmaAccuracy(int accuracy) {
-  base::UmaHistogramCounts1M("Geolocation.NetworkLocationRequest.Accuracy",
-                             accuracy);
-}
-
 // Local functions
 
 // Returns a URL for a request to the Google Maps geolocation API. If the
@@ -156,14 +125,10 @@ void NetworkLocationRequest::MakeRequest(
   if (url_loader_) {
     GEOLOCATION_LOG(DEBUG) << "Cancelling pending network location request";
     DVLOG(1) << "NetworkLocationRequest : Cancelling pending request";
-    RecordUmaLocationRequestResult(NetworkLocationRequestResult::kCanceled);
     url_loader_.reset();
   }
   wifi_data_ = wifi_data;
 
-  if (!wifi_timestamp_.is_null()) {
-    RecordUmaRequestInterval(wifi_timestamp - wifi_timestamp_);
-  }
   wifi_timestamp_ = wifi_timestamp;
 
   net::NetworkTrafficAnnotationTag traffic_annotation =
@@ -206,7 +171,6 @@ void NetworkLocationRequest::MakeRequest(
       base::BindOnce(&NetworkLocationRequest::OnRequestComplete,
                      base::Unretained(this)),
       1024 * 1024 /* 1 MiB */);
-  RecordUmaNetworkLocationRequestSource(network_location_request_source);
 }
 
 void NetworkLocationRequest::OnRequestComplete(
@@ -214,7 +178,6 @@ void NetworkLocationRequest::OnRequestComplete(
   int response_code = 0;
   if (url_loader_->ResponseInfo())
     response_code = url_loader_->ResponseInfo()->headers->response_code();
-  RecordUmaResponseCode(response_code);
   GEOLOCATION_LOG(DEBUG) << "Got network location response: response_code="
                          << response_code;
 
@@ -273,7 +236,6 @@ void NetworkLocationRequest::OnRequestComplete(
   url_loader_.reset();
 
   DVLOG(1) << "NetworkLocationRequest::OnRequestComplete() : run callback.";
-  RecordUmaLocationRequestResult(result.result_code);
   location_response_callback_.Run(std::move(result), wifi_data_);
 }
 
@@ -467,7 +429,6 @@ mojom::GeopositionPtr CreateGeoposition(const base::DictValue& response_body,
   std::optional<double> accuracy = response_body.FindDouble(kAccuracyString);
   if (accuracy) {
     position->accuracy = *accuracy;
-    RecordUmaAccuracy(static_cast<int>(*accuracy));
   }
 
   return position;

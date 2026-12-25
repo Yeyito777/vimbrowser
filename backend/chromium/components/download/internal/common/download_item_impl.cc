@@ -515,8 +515,6 @@ void DownloadItemImpl::ValidateDangerousDownload() {
   if (IsDone() || !IsDangerous())
     return;
 
-  RecordDangerousDownloadAccept(GetDangerType(), GetTargetFilePath());
-
   danger_type_ = DOWNLOAD_DANGER_TYPE_USER_VALIDATED;
 
   TRACE_EVENT_INSTANT1("download", "DownloadItemSaftyStateUpdated",
@@ -1560,17 +1558,10 @@ void DownloadItemImpl::Start(
   if (state_ == INITIAL_INTERNAL) {
     RecordNewDownloadStarted(net::NetworkChangeNotifier::GetConnectionType(),
                              download_source_);
-    RecordDownloadMimeType(mime_type_, transient_);
-    DownloadContent file_type = DownloadContentFromMimeType(mime_type_, false);
-    DownloadConnectionSecurity state = CheckDownloadConnectionSecurity(
-        new_create_info.url(), new_create_info.url_chain);
-    RecordDownloadValidationMetrics(DownloadMetricsCallsite::kDownloadItem,
-                                    state, file_type);
 
     if (!delegate_->IsOffTheRecord()) {
       RecordDownloadCountWithSource(NEW_DOWNLOAD_COUNT_NORMAL_PROFILE,
                                     download_source_);
-      RecordDownloadMimeTypeForNormalProfile(mime_type_, transient_);
     }
   }
 
@@ -1930,9 +1921,6 @@ void DownloadItemImpl::Completed() {
   destination_info_.end_time = base::Time::Now();
   TransitionTo(COMPLETE_INTERNAL);
 
-  RecordDownloadCompleted(GetReceivedBytes(),
-                          net::NetworkChangeNotifier::GetConnectionType(),
-                          download_source_);
   if (!delegate_->IsOffTheRecord()) {
     RecordDownloadCountWithSource(COMPLETED_COUNT_NORMAL_PROFILE,
                                   download_source_);

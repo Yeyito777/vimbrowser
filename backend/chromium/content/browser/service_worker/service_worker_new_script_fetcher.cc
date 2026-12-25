@@ -158,9 +158,6 @@ void ServiceWorkerNewScriptFetcher::OnUploadProgress(int64_t,
   url_loader_client_receiver_.ReportBadMessage("SWNSF_BAD_MSG");
 }
 void ServiceWorkerNewScriptFetcher::OnTransferSizeUpdated(int32_t) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kServiceWorkerNewScriptFetcher);
-
   url_loader_client_receiver_.ReportBadMessage("SWNSF_BAD_MSG");
 }
 void ServiceWorkerNewScriptFetcher::OnComplete(

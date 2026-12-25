@@ -76,12 +76,6 @@ IIRFilterNode::IIRFilterNode(BaseAudioContext& context,
   SetHandler(IIRFilterHandler::Create(*this, context.sampleRate(),
                                       feedforward_coef, feedback_coef,
                                       is_filter_stable));
-
-  // Histogram of the IIRFilter order.  createIIRFilter ensures that the length
-  // of `feedback_coef` is in the range [1, IIRFilter::kMaxOrder + 1].  The
-  // order is one less than the length of this vector.
-  base::UmaHistogramSparse("WebAudio.IIRFilterNode.Order",
-                           feedback_coef.size() - 1);
 }
 
 IIRFilterNode* IIRFilterNode::Create(BaseAudioContext& context,

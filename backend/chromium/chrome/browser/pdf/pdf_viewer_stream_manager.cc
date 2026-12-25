@@ -590,11 +590,6 @@ bool PdfViewerStreamManager::MaybeSetUpPostMessage(
 
   claimed_stream_info->ContentDidLoad(embedder_host);
 
-  // Now that postMessage is set up, the PDF viewer has finished loading, so
-  // update metrics.
-  ReportPDFLoadStatus(embedder_host->IsInPrimaryMainFrame()
-                          ? PDFLoadStatus::kLoadedFullPagePdfWithPdfium
-                          : PDFLoadStatus::kLoadedEmbeddedPdfWithPdfium);
   // TODO(b:289010799): Call `RecordPDFOpenedWithA11yFeatureWithPdfOcr`in
   // pdf_ocr_util.cc after figuring out how to fix the build dependency issue.
 

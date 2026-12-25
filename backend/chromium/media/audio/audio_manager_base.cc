@@ -66,29 +66,6 @@ enum StreamFormat {
   STREAM_FORMAT_MAX = 4,
 };
 
-// Used to log errors in `AudioManagerBase::MakeAudioInputStream` and
-// `AudioManagerBase::MakeAudioOutputStream`. These values are persisted to
-// logs. Entries should not be renumbered and numeric values should never be
-// reused.
-enum class MakeAudioStreamResult {
-  kNoError = 0,
-  kErrorSwitchFailAudioStreamCreation = 1,
-  kErrorInvalidParams = 2,
-  kErrorExcessiveStreams = 3,
-  kErrorCreateStream = 4,
-  kMaxValue = kErrorCreateStream
-};
-
-void LogMakeAudioInputStreamResult(MakeAudioStreamResult result) {
-  base::UmaHistogramEnumeration("Media.Audio.MakeAudioInputStreamStatus",
-                                result);
-}
-
-void LogMakeAudioOutputStreamResult(MakeAudioStreamResult result) {
-  base::UmaHistogramEnumeration("Media.Audio.MakeAudioOutputStreamStatus",
-                                result);
-}
-
 void SendLogMessage(const AudioManagerBase::LogCallback& callback,
                     const std::string& message) {
   if (!callback.is_null()) {
@@ -371,8 +348,6 @@ AudioOutputStream* AudioManagerBase::MakeAudioOutputStream(
 
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kFailAudioStreamCreation)) {
-    LogMakeAudioOutputStreamResult(
-        MakeAudioStreamResult::kErrorSwitchFailAudioStreamCreation);
     return nullptr;
   }
 
@@ -389,8 +364,6 @@ AudioOutputStream* AudioManagerBase::MakeAudioOutputStream(
     LOG(ERROR) << "Number of opened output audio streams "
                << num_output_streams_ << " exceed the max allowed number "
                << max_num_output_streams_;
-    LogMakeAudioOutputStreamResult(
-        MakeAudioStreamResult::kErrorExcessiveStreams);
     return nullptr;
   }
 
@@ -433,9 +406,6 @@ AudioOutputStream* AudioManagerBase::MakeAudioOutputStream(
         base::StrCat({__func__, " => (number of streams=",
                       base::NumberToString(output_stream_count()), ")"}));
   }
-  LogMakeAudioOutputStreamResult(
-      stream ? MakeAudioStreamResult::kNoError
-             : MakeAudioStreamResult::kErrorCreateStream);
 
   return stream;
 }
@@ -457,8 +427,6 @@ AudioInputStream* AudioManagerBase::MakeAudioInputStream(
 
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kFailAudioStreamCreation)) {
-    LogMakeAudioInputStreamResult(
-        MakeAudioStreamResult::kErrorSwitchFailAudioStreamCreation);
     return nullptr;
   }
 
@@ -478,7 +446,6 @@ AudioInputStream* AudioManagerBase::MakeAudioInputStream(
       device_id.empty()) {
     DLOG(ERROR) << "Audio parameters are invalid for device " << device_id
                 << ", params: " << params.AsHumanReadableString();
-    LogMakeAudioInputStreamResult(MakeAudioStreamResult::kErrorInvalidParams);
     return nullptr;
   }
 
@@ -486,8 +453,6 @@ AudioInputStream* AudioManagerBase::MakeAudioInputStream(
     LOG(ERROR) << "Number of opened input audio streams "
                << input_stream_count() << " exceed the max allowed number "
                << kMaxInputStreams;
-    LogMakeAudioInputStreamResult(
-        MakeAudioStreamResult::kErrorExcessiveStreams);
     return nullptr;
   }
 
@@ -539,10 +504,6 @@ AudioInputStream* AudioManagerBase::MakeAudioInputStream(
     }
   }
 
-  LogMakeAudioInputStreamResult(
-      stream ? MakeAudioStreamResult::kNoError
-             : MakeAudioStreamResult::kErrorCreateStream);
-
   return stream;
 }
 
@@ -551,7 +512,6 @@ AudioOutputStream* AudioManagerBase::MakeAudioOutputStreamProxy(
     const std::string& device_id) {
   CHECK(GetTaskRunner()->BelongsToCurrentThread());
   DCHECK(params.IsValid());
-  std::optional<StreamFormat> uma_stream_format;
 
   // If the caller supplied an empty device id to select the default device,
   // we fetch the actual device id of the default device so that the lookup
@@ -591,8 +551,6 @@ AudioOutputStream* AudioManagerBase::MakeAudioOutputStreamProxy(
         // Turn off effects that weren't requested.
         output_params.set_effects(params.effects() & output_params.effects());
       }
-
-      uma_stream_format = STREAM_FORMAT_PCM_LOW_LATENCY;
     } else {
       // We've received invalid audio output parameters, so switch to a mock
       // output device based on the input parameters.  This may happen if the OS
@@ -603,32 +561,9 @@ AudioOutputStream* AudioManagerBase::MakeAudioOutputStreamProxy(
       // Tell the AudioManager to create a fake output device.
       output_params = params;
       output_params.set_format(AudioParameters::AUDIO_FAKE);
-      uma_stream_format = STREAM_FORMAT_PCM_LOW_LATENCY_FALLBACK_TO_FAKE;
     }
 
     output_params.set_latency_tag(params.latency_tag());
-  } else {
-    switch (output_params.format()) {
-      case AudioParameters::AUDIO_PCM_LINEAR:
-        uma_stream_format = STREAM_FORMAT_PCM_LINEAR;
-        break;
-      case AudioParameters::AUDIO_FAKE:
-        uma_stream_format = STREAM_FORMAT_FAKE;
-        break;
-      default:
-        if (output_params.IsBitstreamFormat()) {
-          uma_stream_format = STREAM_FORMAT_BITSTREAM;
-        } else {
-          NOTREACHED();
-        }
-    }
-  }
-
-  if (uma_stream_format) {
-    UMA_HISTOGRAM_ENUMERATION("Media.AudioOutputStreamProxy.StreamFormat",
-                              *uma_stream_format, STREAM_FORMAT_MAX + 1);
-  } else {
-    NOTREACHED();
   }
 
   auto dispatcher_params = std::make_unique<DispatcherParams>(

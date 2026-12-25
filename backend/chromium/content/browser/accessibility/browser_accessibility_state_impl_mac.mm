@@ -76,8 +76,6 @@ void BrowserAccessibilityStateImplMac::RefreshAssistiveTech() {
     base::debug::ClearCrashKeyString(ax_voiceover_crash_key);
   }
 
-  UMA_HISTOGRAM_BOOLEAN("Accessibility.Mac.VoiceOver", is_active);
-
   OnAssistiveTechFound(is_active ? ui::AssistiveTech::kVoiceOver
                                  : ui::AssistiveTech::kNone);
 }

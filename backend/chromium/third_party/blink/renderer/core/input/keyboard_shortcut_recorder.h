@@ -23,10 +23,6 @@ enum class KeyboardShortcut {
   kMaxValue = kPageDown,
 };
 
-#if BUILDFLAG(IS_ANDROID)
-void RecordKeyboardShortcutForAndroid(const KeyboardShortcut keyboard_shortcut);
-#endif  // BUILDFLAG(IS_ANDROID)
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_CORE_INPUT_KEYBOARD_SHORTCUT_RECORDER_H_

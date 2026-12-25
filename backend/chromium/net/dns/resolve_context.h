@@ -33,19 +33,6 @@ class DohDnsServerIterator;
 class HostCache;
 class URLRequestContext;
 
-// Represents various states of the DoH auto-upgrade process.
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused. Update the corresponding enums.xml
-// entry when making changes here.
-enum class DohServerAutoupgradeStatus {
-  kSuccessWithNoPriorFailures = 0,
-  kSuccessWithSomePriorFailures = 1,
-  kFailureWithSomePriorSuccesses = 2,
-  kFailureWithNoPriorSuccesses = 3,
-
-  kMaxValue = kFailureWithNoPriorSuccesses
-};
-
 // Per-URLRequestContext data used by HostResolver. Expected to be owned by the
 // ContextHostResolver, and all usage/references are expected to be cleaned up
 // or cancelled before the URLRequestContext goes out of service.
@@ -138,14 +125,6 @@ class NET_EXPORT_PRIVATE ResolveContext : public base::CheckedObserver {
                  base::TimeDelta rtt,
                  int rv,
                  const DnsSession* session);
-
-  // Record the session source and connection info for a DoH attempt. Noop if
-  // `session` is not the current session.
-  void RecordDohSessionStatus(size_t server_index,
-                              const DnsHTTPAttempt::DnsHttpAttemptInfo& info,
-                              base::TimeDelta rtt,
-                              int rv,
-                              const DnsSession* session);
 
   // Return the period the next query should run before fallback to next
   // attempt. (Not actually a "timeout" because queries are not typically
@@ -274,19 +253,9 @@ class NET_EXPORT_PRIVATE ResolveContext : public base::CheckedObserver {
   base::TimeDelta TransactionTimeoutHelper(Iterator server_stats_begin,
                                            Iterator server_stats_end);
 
-  // Record the time to perform a query.
-  void RecordRttForUma(size_t server_index,
-                       bool is_doh_server,
-                       base::TimeDelta rtt,
-                       int rv,
-                       base::TimeDelta base_fallback_period,
-                       const DnsSession* session);
   std::string GetQueryTypeForUma(size_t server_index,
                                  bool is_doh_server,
                                  const DnsSession* session);
-  std::string GetDohProviderIdForUma(size_t server_index,
-                                     bool is_doh_server,
-                                     const DnsSession* session);
 
   void NotifyDohStatusObserversOfSessionChanged();
   void NotifyDohStatusObserversOfUnavailable(bool network_change);

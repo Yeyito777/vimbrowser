@@ -41,11 +41,6 @@ enum class CompileStrategy {
   kEager,
 };
 
-void EmitHTMLInlineCompilationHistograms(bool script_streamer_timed_out) {
-  UMA_HISTOGRAM_BOOLEAN("WebCore.Scripts.InlineStreamerTimedOut",
-                        script_streamer_timed_out);
-}
-
 CompileOptions GetCompileOptions(bool first_script_in_scan) {
   static const base::FeatureParam<CompileStrategy>::Option
       kCompileStrategyOptions[] = {
@@ -209,7 +204,6 @@ void BackgroundHTMLScanner::ScriptTokenScanner::ScanToken(
         auto run_streamer_task = CrossThreadBindOnce(
             [](scoped_refptr<BackgroundInlineScriptStreamer> streamer) {
               streamer->Run();
-              EmitHTMLInlineCompilationHistograms(streamer->TimedOut());
             },
             streamer);
         if (task_runner_) {

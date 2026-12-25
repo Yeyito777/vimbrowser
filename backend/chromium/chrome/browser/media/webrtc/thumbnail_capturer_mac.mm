@@ -396,15 +396,6 @@ ThumbnailCapturerMac::ThumbnailCapturerMac(DesktopMediaList::Type type)
 }
 
 ThumbnailCapturerMac::~ThumbnailCapturerMac() {
-  if (shareable_content_callbacks_ > 0) {
-    // Round upwards so that a single callback with error will show up in the
-    // histogram as greater than 0%.
-    int error_percentage = static_cast<int>(std::ceil(
-        (100.0 * shareable_content_errors_) / shareable_content_callbacks_));
-    base::UmaHistogramPercentage(
-        "Media.ThumbnailCapturerMac.ShareableContentErrorPercentage",
-        error_percentage);
-  }
 }
 
 void ThumbnailCapturerMac::Start(Consumer* consumer) {

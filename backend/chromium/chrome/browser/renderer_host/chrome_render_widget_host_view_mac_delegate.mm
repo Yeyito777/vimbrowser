@@ -180,12 +180,10 @@
 
   content::NavigationController& controller = webContents->GetController();
   if (direction == history_swiper::kForwards) {
-    base::RecordAction(base::UserMetricsAction("Forward"));
     if (controller.CanGoForward()) {
       controller.GoForward();
     }
   } else {
-    base::RecordAction(base::UserMetricsAction("Back"));
     if (controller.CanGoBack()) {
       controller.GoBack();
     }

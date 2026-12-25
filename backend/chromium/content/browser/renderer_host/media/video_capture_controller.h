@@ -105,8 +105,6 @@ class CONTENT_EXPORT VideoCaptureController
 
   const std::optional<media::VideoCaptureFormat> GetVideoCaptureFormat() const;
 
-  const std::optional<url::Origin> GetFirstClientOrigin() const;
-
   // Implementation of media::VideoFrameReceiver interface:
   void OnCaptureConfigurationChanged() override;
   void OnNewBuffer(int32_t buffer_id,

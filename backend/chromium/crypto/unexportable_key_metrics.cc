@@ -29,65 +29,16 @@ const SignatureVerifier::SignatureAlgorithm kAllAlgorithms[] = {
 
 constexpr char kTestKeyName[] = "ChromeMetricsTestKey";
 
-// Leaving HW empty will keep the existing metric as is today.
-std::string GetHistogramPrefixForKeyType(KeyType type) {
-  switch (type) {
-    case KeyType::kHardwareKey:
-      return "";
-    case KeyType::kVirtualizedKey:
-      return "Virtual.";
-  }
-}
-
-std::string GetHistogramSuffixForAlgo(internal::TPMSupport algo) {
-  switch (algo) {
-    case internal::TPMSupport::kECDSA:
-      return "ECDSA";
-    case internal::TPMSupport::kRSA:
-      return "RSA";
-    case internal::TPMSupport::kNone:
-      return "";
-  }
-  return "";
-}
-
-internal::TPMType GetSupportedTpm(internal::TPMSupport hw,
-                                  internal::TPMSupport virt) {
-  if (hw != internal::TPMSupport::kNone &&
-      virt != internal::TPMSupport::kNone) {
-    return internal::TPMType::kBoth;
-  }
-
-  if (hw != internal::TPMSupport::kNone) {
-    return internal::TPMType::kHW;
-  }
-
-  // This is not expected
-  if (virt != internal::TPMSupport::kNone) {
-    return internal::TPMType::kVirtual;
-  }
-
-  return internal::TPMType::kNone;
-}
-
 void ReportUmaLatency(TPMOperation operation,
                       internal::TPMSupport algo,
                       base::TimeDelta latency,
                       KeyType type = KeyType::kHardwareKey) {
-  std::string histogram_name =
-      "Crypto.TPMDuration." + GetHistogramPrefixForKeyType(type) +
-      OperationToString(operation) + GetHistogramSuffixForAlgo(algo);
-  base::UmaHistogramMediumTimes(histogram_name, latency);
 }
 
 void ReportUmaOperationSuccess(TPMOperation operation,
                                internal::TPMSupport algo,
                                bool status,
                                KeyType type = KeyType::kHardwareKey) {
-  std::string histogram_name =
-      "Crypto.TPMOperation." + GetHistogramPrefixForKeyType(type) +
-      OperationToString(operation) + GetHistogramSuffixForAlgo(algo);
-  base::UmaHistogramBoolean(histogram_name, status);
 }
 
 void ReportUmaTpmOperation(TPMOperation operation,
@@ -127,10 +78,6 @@ internal::TPMSupport MeasureVirtualTpmOperations() {
         break;
     }
   }
-
-  // Report if virtual TPM is supported and best algo
-  base::UmaHistogramEnumeration("Crypto.VirtualKeySupport",
-                                supported_virtual_algo);
 
   base::ElapsedTimer key_creation_timer;
   std::unique_ptr<VirtualUnexportableSigningKey> current_key =
@@ -188,7 +135,6 @@ void MeasureTpmOperationsInternal(UnexportableKeyProvider::Config config) {
   std::unique_ptr<UnexportableKeyProvider> provider =
       GetUnexportableKeyProvider(std::move(config));
   if (!provider) {
-    base::UmaHistogramEnumeration("Crypto.TPMSupportType", supported_algo);
     return;
   }
 
@@ -209,12 +155,7 @@ void MeasureTpmOperationsInternal(UnexportableKeyProvider::Config config) {
   }
 
   internal::TPMSupport supported_virtual_algo = MeasureVirtualTpmOperations();
-  base::UmaHistogramEnumeration(
-      "Crypto.TPMSupportType",
-      GetSupportedTpm(supported_algo, supported_virtual_algo));
 
-  // Report if TPM is supported and best algo
-  base::UmaHistogramEnumeration("Crypto.TPMSupport2", supported_algo);
   if (supported_algo == internal::TPMSupport::kNone) {
     return;
   }

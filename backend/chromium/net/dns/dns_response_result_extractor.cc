@@ -62,29 +62,6 @@ using RecordsOrError =
 using ResultsOrError = DnsResponseResultExtractor::ResultsOrError;
 using Source = HostResolverInternalResult::Source;
 
-void SaveMetricsForRequestedAdditionalHttpsRecord(const RecordParsed& record) {
-  const HttpsRecordRdata* rdata = record.rdata<HttpsRecordRdata>();
-  DCHECK(rdata);
-
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  enum class AdditionalHttpsRecordStatus {
-    kMalformed = 0,  // No longer recorded.
-    kAlias = 1,
-    kService = 2,
-    kMaxValue = kService
-  } status;
-
-  if (rdata->IsAlias()) {
-    status = AdditionalHttpsRecordStatus::kAlias;
-  } else {
-    status = AdditionalHttpsRecordStatus::kService;
-  }
-
-  UMA_HISTOGRAM_ENUMERATION("Net.DNS.DnsTask.AdditionalHttps.Requested",
-                            status);
-}
-
 // Sort service targets per RFC2782.  In summary, sort first by `priority`,
 // lowest first.  For targets with the same priority, secondary sort randomly
 // using `weight` with higher weighted objects more likely to go first.
@@ -301,10 +278,6 @@ RecordsOrError ExtractResponseRecords(
         RecordParsed::CreateFrom(&parser, base::Time::Now());
     if (record && record->klass() == dns_protocol::kClassIN &&
         record->type() == dns_protocol::kTypeHttps) {
-      bool was_requested = query_type == DnsQueryType::HTTPS;
-      if (was_requested) {
-        SaveMetricsForRequestedAdditionalHttpsRecord(*record);
-      }
     }
   }
 

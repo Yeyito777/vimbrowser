@@ -122,39 +122,11 @@ tachyon_proto::GetICEServerRequest BuildRequest() {
   return request;
 }
 
-void RecordResultMetric(const ash::nearby::NearbyHttpStatus& http_status) {
-  bool success = http_status.IsSuccess();
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.InstantMessaging.TachyonIceConfigFetcher.Result",
-      success);
-  if (!success) {
-    base::UmaHistogramSparse(
-        "Nearby.Connections.InstantMessaging.TachyonIceConfigFetcher."
-        "FailureReason",
-        http_status.GetResultCodeForMetrics());
-  }
-}
-
-void RecordCacheHitMetric(bool cache_hit) {
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.InstantMessaging.TachyonIceConfigFetcher.CacheHit",
-      cache_hit);
-}
-
-void RecordTokenFetchSuccessMetric(bool token_fetch_successful) {
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.InstantMessaging.TachyonIceConfigFetcher."
-      "OAuthTokenFetchResult",
-      token_fetch_successful);
-}
-
 bool IsLoaderSuccessful(const network::SimpleURLLoader* loader,
                         const std::string& request_id) {
   DCHECK(loader);
   ash::nearby::NearbyHttpStatus status =
       ash::nearby::NearbyHttpStatus(loader->NetError(), loader->ResponseInfo());
-
-  RecordResultMetric(status);
 
   if (!status.IsSuccess()) {
     CD_LOG(ERROR, Feature::NEARBY_INFRA)
@@ -200,7 +172,6 @@ void OnOAuthTokenFetched(
   // It is safe to reset the token fetcher now.
   token_fetcher.reset();
   // Note: We do not do anything special for empty tokens.
-  RecordTokenFetchSuccessMetric(/*token_fetch_successful=*/!token.empty());
   std::move(callback).Run(token);
 }
 
@@ -235,7 +206,6 @@ void TachyonIceConfigFetcher::GetIceServers(GetIceServersCallback callback) {
     CD_LOG(VERBOSE, Feature::NEARBY_INFRA)
         << "TachyonIceConfigFetcher returning cached ice servers";
     std::move(callback).Run(CloneIceServerList(*ice_server_cache_));
-    RecordCacheHitMetric(/*cache_hit=*/true);
     return;
   }
 
@@ -243,7 +213,6 @@ void TachyonIceConfigFetcher::GetIceServers(GetIceServersCallback callback) {
       identity_manager_,
       base::BindOnce(&TachyonIceConfigFetcher::GetIceServersWithToken,
                      weak_ptr_factory_.GetWeakPtr(), std::move(callback)));
-  RecordCacheHitMetric(/*cache_hit=*/false);
 }
 
 void TachyonIceConfigFetcher::GetIceServersWithToken(
@@ -298,8 +267,6 @@ void TachyonIceConfigFetcher::OnIceServersResponse(
   if (IsLoaderSuccessful(url_loader.get(), request_id) && response_body) {
     ice_servers = ParseIceServersResponse(*response_body, request_id);
   }
-
-  sharing::LogWebRtcIceConfigFetched(ice_servers.size());
 
   if (ice_servers.empty()) {
     CD_LOG(VERBOSE, Feature::NEARBY_INFRA)

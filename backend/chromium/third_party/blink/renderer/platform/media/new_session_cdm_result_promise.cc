@@ -84,9 +84,6 @@ void NewSessionCdmResultPromise::resolve(const std::string& session_id) {
   MarkPromiseSettled();
   ReportCdmResultUMA(key_system_uma_prefix_ + uma_name_, 0,
                      ConvertStatusToUMAResult(status));
-  base::UmaHistogramTimes(
-      key_system_uma_prefix_ + kTimeToResolveUmaPrefix + uma_name_,
-      base::TimeTicks::Now() - creation_time_);
 
   web_cdm_result_.CompleteWithSession(ConvertStatus(status));
 }
@@ -100,9 +97,6 @@ void NewSessionCdmResultPromise::reject(CdmPromise::Exception exception_code,
   MarkPromiseSettled();
   ReportCdmResultUMA(key_system_uma_prefix_ + uma_name_, system_code,
                      ConvertCdmExceptionToResultForUMA(exception_code));
-  base::UmaHistogramTimes(
-      key_system_uma_prefix_ + kTimeToRejectUmaPrefix + uma_name_,
-      base::TimeTicks::Now() - creation_time_);
 
   web_cdm_result_.CompleteWithError(ConvertCdmException(exception_code),
                                     system_code,

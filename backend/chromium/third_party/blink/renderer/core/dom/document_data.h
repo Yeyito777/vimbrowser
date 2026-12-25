@@ -47,10 +47,6 @@ class DocumentData final : public GarbageCollected<DocumentData> {
   // during preload scanning.
   bool lcpp_encountered_lcp_in_html = false;
 
-  // Measures SVGImage performance per document.
-  int svg_image_processed_count_ = 0;
-  base::TimeDelta accumulated_svg_image_elapsed_time_;
-
   friend class Document;
 };
 

@@ -13,7 +13,6 @@ QuotaDeviceInfoHelper::~QuotaDeviceInfoHelper() = default;
 int64_t QuotaDeviceInfoHelper::AmountOfTotalDiskSpace(
     const base::FilePath& path) const {
   int64_t disk_space = base::SysInfo::AmountOfTotalDiskSpace(path).value_or(-1);
-  UMA_HISTOGRAM_BOOLEAN("Quota.TotalDiskSpaceIsZero", disk_space <= 0);
   return disk_space;
 }
 

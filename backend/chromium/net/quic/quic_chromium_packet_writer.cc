@@ -23,25 +23,7 @@
 namespace net {
 
 namespace {
-
-enum NotReusableReason {
-  NOT_REUSABLE_NULLPTR = 0,
-  NOT_REUSABLE_TOO_SMALL = 1,
-  NOT_REUSABLE_REF_COUNT = 2,
-  NUM_NOT_REUSABLE_REASONS = 3,
-};
-
 const int kMaxRetries = 12;  // 2^12 = 4 seconds, which should be a LOT.
-
-void RecordNotReusableReason(NotReusableReason reason) {
-  UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.WritePacketNotReusable", reason,
-                            NUM_NOT_REUSABLE_REASONS);
-}
-
-void RecordRetryCount(int count) {
-  UMA_HISTOGRAM_EXACT_LINEAR("Net.QuicSession.RetryAfterWriteErrorCount2",
-                             count, kMaxRetries + 1);
-}
 
 const net::NetworkTrafficAnnotationTag kTrafficAnnotation =
     net::DefineNetworkTrafficAnnotation("quic_chromium_packet_writer", R"(
@@ -113,9 +95,6 @@ QuicChromiumPacketWriter::QuicChromiumPacketWriter(
 }
 
 QuicChromiumPacketWriter::~QuicChromiumPacketWriter() {
-  UMA_HISTOGRAM_ENUMERATION(
-      "Net.QuicSession.OutgoingEcn",
-      static_cast<EcnPermutations>(outgoing_ecn_history_));
 }
 
 void QuicChromiumPacketWriter::set_force_write_blocked(
@@ -129,16 +108,13 @@ void QuicChromiumPacketWriter::SetPacket(const char* buffer, size_t buf_len) {
   if (!packet_) [[unlikely]] {
     packet_ = base::MakeRefCounted<ReusableIOBuffer>(
         std::max(buf_len, static_cast<size_t>(quic::kMaxOutgoingPacketSize)));
-    RecordNotReusableReason(NOT_REUSABLE_NULLPTR);
   }
   if (packet_->capacity() < buf_len) [[unlikely]] {
     packet_ = base::MakeRefCounted<ReusableIOBuffer>(buf_len);
-    RecordNotReusableReason(NOT_REUSABLE_TOO_SMALL);
   }
   if (!packet_->HasOneRef()) [[unlikely]] {
     packet_ = base::MakeRefCounted<ReusableIOBuffer>(
         std::max(buf_len, static_cast<size_t>(quic::kMaxOutgoingPacketSize)));
-    RecordNotReusableReason(NOT_REUSABLE_REF_COUNT);
   }
   packet_->Set(buffer, buf_len);
 }
@@ -153,7 +129,6 @@ quic::WriteResult QuicChromiumPacketWriter::WritePacket(
   CHECK(!IsWriteBlocked());
   SetPacket(buffer, buf_len);
   EcnCodePoint new_ecn = QuicheEcnToChromiumEcn(params.ecn_codepoint);
-  outgoing_ecn_history_ |= (1 << static_cast<uint8_t>(new_ecn));
   if (new_ecn != outgoing_ecn_) {
     socket_->SetTos(DSCP_NO_CHANGE, new_ecn);
     outgoing_ecn_ = new_ecn;
@@ -162,8 +137,6 @@ quic::WriteResult QuicChromiumPacketWriter::WritePacket(
 }
 
 quic::WriteResult QuicChromiumPacketWriter::WritePacketToSocketImpl() {
-  base::TimeTicks now = base::TimeTicks::Now();
-
   // When the connection is closed, the socket is cleaned up. If socket is
   // invalidated, packets should not be written to the socket.
   CHECK(socket_);
@@ -190,13 +163,6 @@ quic::WriteResult QuicChromiumPacketWriter::WritePacketToSocketImpl() {
       status = quic::WRITE_STATUS_BLOCKED_DATA_BUFFERED;
       write_in_progress_ = true;
     }
-  }
-
-  base::TimeDelta delta = base::TimeTicks::Now() - now;
-  if (status == quic::WRITE_STATUS_OK) {
-    UMA_HISTOGRAM_TIMES("Net.QuicSession.PacketWriteTime.Synchronous", delta);
-  } else if (quic::IsWriteBlockedStatus(status)) {
-    UMA_HISTOGRAM_TIMES("Net.QuicSession.PacketWriteTime.Asynchronous", delta);
   }
 
   return quic::WriteResult(status, rv);
@@ -248,7 +214,6 @@ void QuicChromiumPacketWriter::OnWriteComplete(int rv) {
     }
   }
   if (retry_count_ != 0) {
-    RecordRetryCount(retry_count_);
     retry_count_ = 0;
   }
 
@@ -263,7 +228,6 @@ bool QuicChromiumPacketWriter::MaybeRetryAfterWriteError(int rv) {
     return false;
 
   if (retry_count_ >= kMaxRetries) {
-    RecordRetryCount(retry_count_);
     return false;
   }
 

@@ -127,10 +127,6 @@ class WebBundleURLLoaderClient : public network::mojom::URLLoaderClient {
       }
     }
 
-    base::UmaHistogramCustomCounts(
-        "SubresourceWebBundles.ContentLength",
-        response_head->content_length < 0 ? 0 : response_head->content_length,
-        1, 50000000, 50);
     mojo::ScopedDataPipeConsumerHandle consumer;
     if (body)
       consumer = HandleReceiveBody(std::move(body));
@@ -163,9 +159,6 @@ class WebBundleURLLoaderClient : public network::mojom::URLLoaderClient {
   }
 
   void OnTransferSizeUpdated(int32_t transfer_size_diff) override {
-    network::RecordOnTransferSizeUpdatedUMA(
-        network::OnTransferSizeUpdatedFrom::kWebBundleURLLoaderClient);
-
     wrapped_->OnTransferSizeUpdated(transfer_size_diff);
   }
 
@@ -173,8 +166,6 @@ class WebBundleURLLoaderClient : public network::mojom::URLLoaderClient {
     if (status.error_code != net::OK) {
       if (factory_)
         factory_->OnWebBundleFetchFailed();
-      base::UmaHistogramSparse("SubresourceWebBundles.BundleFetchErrorCode",
-                               -status.error_code);
     }
     if (completed_)
       return;
@@ -474,10 +465,6 @@ class WebBundleURLLoaderFactory::BundleDataSource
 
   void OnDataComplete() override {
     DCHECK(!finished_loading_);
-    base::UmaHistogramCustomCounts(
-        "SubresourceWebBundles.ReceivedSize",
-        base::saturated_cast<base::Histogram::Sample32>(buffer_.size()), 1,
-        50000000, 50);
     DCHECK(data_completed_closure_);
     // Defer calling |data_completed_closure_| not to run
     // |data_completed_closure_| before |memory_quota_exceeded_closure_|.
@@ -751,8 +738,6 @@ void WebBundleURLLoaderFactory::OnMetadataParsed(
   }
 
   metadata_ = std::move(metadata);
-  base::UmaHistogramCounts10000("SubresourceWebBundles.ResourceCount",
-                                metadata_->requests.size());
 
   if (metadata_->version == web_package::mojom::BundleFormatVersion::kB1) {
     web_bundle_handle_->OnWebBundleError(
@@ -932,7 +917,6 @@ void WebBundleURLLoaderFactory::MaybeReportLoadResult(
   if (load_result_.has_value())
     return;
   load_result_ = result;
-  base::UmaHistogramEnumeration("SubresourceWebBundles.LoadResult", result);
   web_bundle_handle_->OnWebBundleLoadFinished(
       result == SubresourceWebBundleLoadResult::kSuccess);
 }

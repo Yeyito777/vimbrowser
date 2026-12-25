@@ -56,7 +56,6 @@ class CONTENT_EXPORT Status {
   }
 
   bool IndicatesDiskFull() const;
-  void LogLevelDbStatus(std::string_view histogram_name) const;
 
  private:
   // These values are persisted to logs. Entries should not be renumbered and

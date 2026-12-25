@@ -33,13 +33,6 @@ namespace {
 // Aspect Ratios" table on p.40 of the CTA-861-G standard.
 constexpr float kRefreshRateEpsilon = 0.5f;
 
-// Because we do not offer hardware mirroring, the maximal number of external
-// displays that can be configured is limited by the number of available CRTCs,
-// which is usually three. Since the lifetime of the UMA using this value is one
-// year (exp. Nov. 2021), five buckets are more than enough for
-// its histogram (between 0 to 4 external monitors).
-constexpr int kMaxDisplaysCount = 5;
-
 // Consolidates the UMA name prefix creation to one location, since it is used
 // in many different call-sites.
 const std::string GetUmaNamePrefixForRequest(
@@ -123,19 +116,6 @@ void UpdateResolutionUma(const DisplayConfigureRequest& request,
       break;
     }
   }
-
-  int display_resolution_index = 0;
-  if (width_idx == samples_list_size || height_idx == samples_list_size) {
-    // Check if we are in the overflow bucket.
-    display_resolution_index = samples_list_size * samples_list_size + 1;
-  } else {
-    // Compute the index of DisplayResolution, starting from 1, since 0 is used
-    // when powering off the display.
-    display_resolution_index = width_idx * samples_list_size + height_idx + 1;
-  }
-
-  base::UmaHistogramExactLinear(uma_name, display_resolution_index,
-                                samples_list_size * samples_list_size + 2);
 }
 
 // A list of common refresh rates that are used to help fit approximate refresh
@@ -168,65 +148,17 @@ void UpdateRefreshRateUma(const DisplayConfigureRequest& request,
   histogram->Add(request.mode->refresh_rate());
 }
 
-void UpdateAttemptSucceededUma(
-    const std::vector<DisplayConfigureRequest>& requests,
-    bool display_success) {
-  for (const auto& request : requests) {
-    const std::string uma_name_prefix = GetUmaNamePrefixForRequest(request);
-    base::UmaHistogramBoolean(uma_name_prefix + "AttemptSucceeded",
-                              display_success);
-
-    VLOG(2) << "Configured status=" << display_success
-            << " display=" << request.display->display_id()
-            << " origin=" << request.origin.ToString()
-            << " mode=" << (request.mode ? request.mode->ToString() : "null")
-            << " enable_vrr=" << request.enable_vrr;
-  }
-}
-
 void UpdateFinalStatusUma(
     const std::vector<RequestAndStatusList>& requests_and_statuses,
     ConfigureDisplaysTask::Status status) {
-  int mst_external_displays = 0;
-  size_t total_external_displays = requests_and_statuses.size();
   for (auto& request_and_status : requests_and_statuses) {
     const DisplayConfigureRequest* request = request_and_status.first;
-
-    // Is this display SST (single-stream vs. MST multi-stream).
-    const bool sst_display = request->display->base_connector_id() &&
-                             request->display->path_topology().empty();
-    if (!sst_display)
-      mst_external_displays++;
-
-    if (request->display->type() == DISPLAY_CONNECTION_TYPE_INTERNAL)
-      total_external_displays--;
 
     const std::string uma_name_prefix = GetUmaNamePrefixForRequest(*request);
     if (request_and_status.second) {
       UpdateResolutionUma(*request, uma_name_prefix + "Success.Resolution");
       UpdateRefreshRateUma(*request, uma_name_prefix + "Success.RefreshRate");
     }
-    base::UmaHistogramBoolean(uma_name_prefix + "FinalStatus",
-                              request_and_status.second);
-  }
-
-  base::UmaHistogramEnumeration("ConfigureDisplays.Modeset.FinalTaskStatus",
-                                status);
-
-  base::UmaHistogramExactLinear(
-      "ConfigureDisplays.Modeset.TotalExternalDisplaysCount",
-      base::checked_cast<int>(total_external_displays), kMaxDisplaysCount);
-
-  base::UmaHistogramExactLinear(
-      "ConfigureDisplays.Modeset.MstExternalDisplaysCount",
-      mst_external_displays, kMaxDisplaysCount);
-
-  if (total_external_displays > 0) {
-    const int mst_displays_percentage =
-        100.0 * mst_external_displays / total_external_displays;
-    UMA_HISTOGRAM_PERCENTAGE(
-        "ConfigureDisplays.Modeset.MstExternalDisplaysPercentage",
-        mst_displays_percentage);
   }
 }
 
@@ -347,8 +279,6 @@ void ConfigureDisplaysTask::OnDisplaySnapshotsInvalidated() {
 void ConfigureDisplaysTask::OnFirstAttemptConfigured(
     const std::vector<DisplayConfigurationParams>& request_results,
     bool config_success) {
-  UpdateAttemptSucceededUma(requests_, config_success);
-
   if (!config_success) {
     // Partition |requests_| into smaller groups via
     // |pending_display_group_requests_|, update the task's state, and initiate
@@ -391,8 +321,6 @@ void ConfigureDisplaysTask::OnFirstAttemptConfigured(
 void ConfigureDisplaysTask::OnRetryConfigured(
     const std::vector<DisplayConfigurationParams>& request_results,
     bool config_success) {
-  UpdateAttemptSucceededUma(requests_, config_success);
-
   if (!config_success) {
     // If one of the largest display request can be downgraded, try again.
     // Otherwise this configuration task is a failure.

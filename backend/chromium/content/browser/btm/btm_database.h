@@ -183,8 +183,6 @@ class CONTENT_EXPORT BtmDatabase {
                              const BtmEventRemovalType type);
   bool RemoveEmptyRows();
 
-  void LogDatabaseMetrics();
-
  private:
   // Callback for database errors.
   void DatabaseErrorCallback(int extended_error, sql::Statement* stmt);

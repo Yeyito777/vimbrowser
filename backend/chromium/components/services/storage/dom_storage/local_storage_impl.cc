@@ -126,8 +126,6 @@ class LocalStorageImpl::StorageAreaHolder final
     });
     context_->database_->PutMetadata(
         std::move(usage), base::BindOnce([](DbStatus status) {
-          base::UmaHistogramBoolean(
-              "LocalStorage.AccessMetaDataUpdateAtShutdown", status.ok());
         }));
   }
 
@@ -307,9 +305,6 @@ void LocalStorageImpl::ShutDown() {
     // Flush any uncommitted data.
     for (const auto& it : areas_) {
       auto* area = it.second->storage_area();
-      LOCAL_HISTOGRAM_BOOLEAN(
-          "LocalStorageContext.ShutDown.MaybeDroppedChanges",
-          area->has_pending_load_tasks());
       area->ScheduleImmediateCommit();
       // TODO(dmurph): Monitor the above histogram, and if dropping changes is
       // common then handle that here.
@@ -699,7 +694,6 @@ void LocalStorageImpl::OnGotMetaDataToDeleteStaleStorageAreas(
   // Filter and collect stale storage areas for deletion.
   std::vector<blink::StorageKey> stale_storage_keys;
   std::vector<DomStorageDatabase::MapLocator> maps_to_delete;
-  uint64_t orphans_found = 0;
   for (const DomStorageDatabase::MapMetadata& usage_metadata :
        all_metadata->map_metadata) {
     const blink::StorageKey& storage_key =
@@ -734,12 +728,8 @@ void LocalStorageImpl::OnGotMetaDataToDeleteStaleStorageAreas(
       // session and is transient (has a nonce) then it can be cleared.
       stale_storage_keys.push_back(storage_key);
       maps_to_delete.emplace_back(storage_key);
-      orphans_found++;
     }
   }
-  // These are counted independently to better track errors in rollout.
-  base::UmaHistogramCounts100000(
-      "LocalStorage.OrphanStorageAreasOnStartupCount", orphans_found);
 
   // Delete stale storage areas and count results.
   size_t deleted_count = stale_storage_keys.size();
@@ -749,14 +739,6 @@ void LocalStorageImpl::OnGotMetaDataToDeleteStaleStorageAreas(
       std::move(maps_to_delete),
       base::BindOnce(
           [](size_t keys_deleted, DbStatus status) {
-            base::UmaHistogramBoolean(
-                "LocalStorage.StaleStorageAreasDeletedOnStartupSuccess",
-                status.ok());
-            if (status.ok()) {
-              base::UmaHistogramCounts100000(
-                  "LocalStorage.StaleStorageAreasDeletedOnStartupCount",
-                  keys_deleted);
-            }
           },
           deleted_count));
 }

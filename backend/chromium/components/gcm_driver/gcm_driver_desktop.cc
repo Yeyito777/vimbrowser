@@ -324,11 +324,6 @@ void GCMDriverDesktop::IOWorker::Start(
     base::TimeTicks time_task_posted) {
   DCHECK(io_thread_->RunsTasksInCurrentSequence());
 
-  // Record for how long current task has been delayed. This is important during
-  // the browser startup when some best effort tasks are postponed.
-  base::UmaHistogramMediumTimes("GCM.ClientStartDelay",
-                                base::TimeTicks::Now() - time_task_posted);
-
   service_ = service;
   if (gcm_client_) {
     gcm_client_->Start(start_mode);

@@ -24,7 +24,6 @@ void AddTimeStatsForBookmark(BookmarkNode* node,
 
   // It's possible that date_last_used hasn't been populated for this node.
   if (node->date_last_used() != base::Time()) {
-    stats->used_url_bookmark_count += 1;
     int mru_days = std::max(0, (now - node->date_last_used()).InDays());
     stats->most_recently_used_bookmark_days =
         std::min<size_t>(mru_days, stats->most_recently_used_bookmark_days);
@@ -110,7 +109,6 @@ UrlLoadStats UrlIndex::ComputeStats() const {
   base::Time now = base::Time::Now();
   UrlLoadStats stats;
   if (!nodes_ordered_by_url_set_.empty()) {
-    stats.total_url_bookmark_count = nodes_ordered_by_url_set_.size();
     for (BookmarkNode* node : nodes_ordered_by_url_set_) {
       AddTimeStatsForBookmark(node, now, &stats);
     }

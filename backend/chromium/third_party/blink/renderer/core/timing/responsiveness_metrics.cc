@@ -35,14 +35,6 @@
 namespace blink {
 
 namespace {
-// The name for the histogram which records interaction timings, and the names
-// of the variants for keyboard or click/tap interactions.
-const char kHistogramMaxEventDuration[] =
-    "Blink.Responsiveness.UserInteraction.MaxEventDuration";
-const char kHistogramAllTypes[] = ".AllTypes";
-const char kHistogramKeyboard[] = ".Keyboard";
-const char kHistogramTapOrClick[] = ".TapOrClick";
-
 constexpr char kSlowInteractionToNextPaintTraceEventCategory[] = "latency";
 constexpr char kSlowInteractionToNextPaintTraceEventName[] =
     "SlowInteractionToNextPaint";
@@ -88,12 +80,6 @@ std::unique_ptr<TracedValue> UserInteractionTraceData(base::TimeDelta duration,
   traced_value->SetString("interactionType",
                           is_pointer ? "tapOrClick" : "keyboard");
   return traced_value;
-}
-
-void LogResponsivenessHistogram(base::TimeDelta duration, const char* suffix) {
-  base::UmaHistogramCustomTimes(
-      base::StrCat({kHistogramMaxEventDuration, suffix}), duration,
-      base::Milliseconds(1), base::Seconds(60), 50);
 }
 
 bool IsEventTypeForInteractionId(const AtomicString& type) {
@@ -599,15 +585,8 @@ void ResponsivenessMetrics::ReportToMetrics(PerformanceEventTiming* entry) {
 void ResponsivenessMetrics::RecordUserInteractionHistograms(
     UserInteractionType interaction_type,
     const PerformanceEventTiming& entry) {
-  base::TimeDelta duration = entry.GetExactDuration();
   uint64_t event_id = base::trace_event::GetNextGlobalTraceId();
   base::trace_event::HistogramScope scoped_event(event_id);
-  LogResponsivenessHistogram(duration, kHistogramAllTypes);
-  if (interaction_type == UserInteractionType::kTapOrClick) {
-    LogResponsivenessHistogram(duration, kHistogramTapOrClick);
-  } else {
-    LogResponsivenessHistogram(duration, kHistogramKeyboard);
-  }
 }
 
 void ResponsivenessMetrics::RecordUserInteractionTracing(

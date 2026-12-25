@@ -169,9 +169,6 @@ HttpNoVarySearchData::ParseNoVarySearchDictionary(
         return std::ranges::contains(kValidKeys, pair.first);
       });
 
-  UMA_HISTOGRAM_BOOLEAN("Net.HttpNoVarySearch.HasUnrecognizedKeys",
-                        has_unrecognized_keys);
-
   // Populate `vary_on_key_order` based on the `key-order` key.
   if (auto keyorder_it = dict.find(kKeyOrder); keyorder_it != dict.end()) {
     const auto& key_order = keyorder_it->second;

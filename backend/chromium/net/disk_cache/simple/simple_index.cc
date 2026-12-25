@@ -47,8 +47,6 @@ constexpr int kWriteToDiskOnBackgroundDelayMSecs = 100;
 // is left.
 constexpr uint32_t kEvictionMarginDivisor = 20;
 
-constexpr uint32_t kBytesInMiB = 1024 * 1024;
-
 // This is added to the size of each entry before using the size
 // to determine which entries to evict first. It's basically an
 // estimate of the filesystem overhead, but it also serves to flatten
@@ -461,7 +459,6 @@ void SimpleIndex::StartEvictionIfNeeded() {
     return;
   // Take all live key hashes from the index and sort them by time.
   eviction_in_progress_ = true;
-  eviction_start_time_ = base::TimeTicks::Now();
 
   const bool use_size_heuristic =
       (cache_type_ != net::GENERATED_BYTE_CODE_CACHE &&
@@ -504,12 +501,6 @@ void SimpleIndex::StartEvictionIfNeeded() {
     evicted_so_far_size += score_metadata_pair.second->second.GetEntrySize();
     entry_hashes.push_back(score_metadata_pair.second->first);
   }
-
-  SIMPLE_CACHE_UMA(COUNTS_1M,
-                   "Eviction.EntryCount", cache_type_, entry_hashes.size());
-  SIMPLE_CACHE_UMA(TIMES,
-                   "Eviction.TimeToSelectEntries", cache_type_,
-                   base::TimeTicks::Now() - eviction_start_time_);
 
   delegate_->DoomEntries(&entry_hashes,
                          base::BindOnce(&SimpleIndex::EvictionDone,
@@ -560,9 +551,6 @@ void SimpleIndex::EvictionDone(int result) {
 
   // Ignore the result of eviction. We did our best.
   eviction_in_progress_ = false;
-  SIMPLE_CACHE_UMA(TIMES,
-                   "Eviction.TimeToDone", cache_type_,
-                   base::TimeTicks::Now() - eviction_start_time_);
 }
 
 // static
@@ -644,15 +632,6 @@ void SimpleIndex::MergeInitializingSet(
   // merge down much.
   if (load_result->flush_required)
     WriteToDisk(INDEX_WRITE_REASON_STARTUP_MERGE);
-
-  SIMPLE_CACHE_UMA(CUSTOM_COUNTS, "IndexNumEntriesOnInit2", cache_type_,
-                   entries_set_.size(), 0, 1000000, 50);
-  SIMPLE_CACHE_UMA(
-      MEMORY_MEDIUM_MB, "CacheSizeOnInit2", cache_type_,
-      static_cast<base::HistogramBase::Sample32>(cache_size_ / kBytesInMiB));
-  SIMPLE_CACHE_UMA(
-      MEMORY_MEDIUM_MB, "MaxCacheSizeOnInit2", cache_type_,
-      static_cast<base::HistogramBase::Sample32>(max_size_ / kBytesInMiB));
 
   // Run all callbacks waiting for the index to come up.
   for (auto& callback : to_run_when_initialized_) {

@@ -303,9 +303,6 @@ class COMPONENT_EXPORT(EVDEV) TouchEventConverterEvdev
   // The start time of a touch session.
   std::optional<base::TimeTicks> session_start_time_;
 
-  // Whether the last touch was detected as palm.
-  bool last_touch_is_palm_ = false;
-
   // Stores recently-canceled touches, which are used to detect repeated
   // touches.
   std::set<CancelledTouch> cancelled_touches_;

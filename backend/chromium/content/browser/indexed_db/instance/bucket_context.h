@@ -157,9 +157,6 @@ class CONTENT_EXPORT BucketContext
 
   void QueueRunTasks();
 
-  // Returns true if a RunTask invocation is queued. To be used by metrics.
-  bool task_run_queued() const { return task_run_queued_; }
-
   // Closes the bucket context, i.e. closes the backing store and closes Mojo
   // connections to renderers. When `doom` is true, the directories containing
   // data will also be deleted. Normally, in-memory bucket contexts never close.

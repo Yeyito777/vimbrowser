@@ -92,10 +92,6 @@ void SharingImpl::OnDisconnect(MojoDependencyName mojo_dependency_name) {
   LOG(WARNING) << "The utility process has detected that the browser process "
                   "has disconnected from a mojo pipe: ["
                << GetMojoDependencyName(mojo_dependency_name) << "]";
-  base::UmaHistogramEnumeration(
-      "Nearby.Connections.UtilityProcessShutdownReason."
-      "DisconnectedMojoDependency",
-      mojo_dependency_name);
 
   LOG(ERROR) << "A Sharing process dependency has unexpectedly disconnected.";
   DoShutDown(/*is_expected=*/false);

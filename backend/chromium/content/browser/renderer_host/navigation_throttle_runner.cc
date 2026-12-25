@@ -58,43 +58,16 @@ perfetto::StaticString GetEventName(NavigationThrottleEvent event) {
   NOTREACHED();
 }
 
-const char* GetEventNameForHistogram(NavigationThrottleEvent event) {
-  switch (event) {
-    case NavigationThrottleEvent::kNoEvent:
-      DUMP_WILL_BE_NOTREACHED();
-      return "";
-    case NavigationThrottleEvent::kWillStartRequest:
-      return "WillStartRequest";
-    case NavigationThrottleEvent::kWillRedirectRequest:
-      return "WillRedirectRequest";
-    case NavigationThrottleEvent::kWillFailRequest:
-      return "WillFailRequest";
-    case NavigationThrottleEvent::kWillProcessResponse:
-      return "WillProcessResponse";
-    case NavigationThrottleEvent::kWillCommitWithoutUrlLoader:
-      return "WillCommitWithoutUrlLoader";
-  }
-  NOTREACHED();
-}
-
 base::TimeDelta RecordHistogram(NavigationThrottleEvent event,
                                 base::Time start,
                                 const std::string& metric_type) {
   base::TimeDelta delta = base::Time::Now() - start;
-  base::UmaHistogramTimes(base::StrCat({"Navigation.Throttle", metric_type, ".",
-                                        GetEventNameForHistogram(event)}),
-                          delta);
   return delta;
 }
 
 base::TimeDelta RecordDeferTimeHistogram(NavigationThrottleEvent event,
                                          base::Time start) {
   return RecordHistogram(event, start, "DeferTime");
-}
-
-void RecordExecutionTimeHistogram(NavigationThrottleEvent event,
-                                  base::Time start) {
-  RecordHistogram(event, start, "ExecutionTime");
 }
 
 }  // namespace
@@ -105,14 +78,6 @@ NavigationThrottleRunner::NavigationThrottleRunner(
     : registry_(CHECK_DEREF(registry)), navigation_id_(navigation_id) {}
 
 NavigationThrottleRunner::~NavigationThrottleRunner() {
-  base::UmaHistogramTimes("Navigation.ThrottleTotalDeferTime",
-                          total_defer_duration_time_);
-  base::UmaHistogramCounts100("Navigation.ThrottleTotalDeferCount",
-                              defer_count_);
-  base::UmaHistogramTimes("Navigation.ThrottleTotalDeferTime.Request",
-                          total_defer_duration_time_for_request_);
-  base::UmaHistogramCounts100("Navigation.ThrottleTotalDeferCount.Request",
-                              defer_count_for_request_);
 }
 
 void NavigationThrottleRunner::ProcessNavigationEvent(
@@ -127,15 +92,6 @@ void NavigationThrottleRunner::ResumeProcessingNavigationEvent(
     NavigationThrottle* deferring_throttle) {
   base::TimeDelta defer_time =
       RecordDeferTimeHistogram(current_event_, defer_start_time_);
-  total_defer_duration_time_ += defer_time;
-  defer_count_++;
-  if (current_event_ == NavigationThrottleEvent::kWillStartRequest ||
-      current_event_ == NavigationThrottleEvent::kWillRedirectRequest) {
-    total_defer_duration_time_for_request_ += defer_time;
-    defer_count_for_request_++;
-  }
-  base::UmaHistogramEnumeration("Navigation.ThrottleDeferredEvent",
-                                current_event_);
   report_stuck_throttle_timer_ = nullptr;
   ProcessInternal();
 }
@@ -146,7 +102,6 @@ void NavigationThrottleRunner::ProcessInternal() {
   base::Time start_time = base::Time::Now();
   if (!event_process_start_time_.has_value()) {
     event_process_start_time_ = start_time;
-    event_process_execution_time_ = base::TimeDelta();
   }
   base::WeakPtr<NavigationThrottleRunner> weak_ref = weak_factory_.GetWeakPtr();
 
@@ -163,7 +118,6 @@ void NavigationThrottleRunner::ProcessInternal() {
                       perfetto::Track::Global(local_navigation_id), "throttle",
                       throttles[i]->GetNameForLogging());
 
-    base::Time start = base::Time::Now();
     NavigationThrottle::ThrottleCheckResult result =
         ExecuteNavigationEvent(throttles[i].get(), current_event_);
     if (!weak_ref) {
@@ -175,7 +129,6 @@ void NavigationThrottleRunner::ProcessInternal() {
                       "deleted");
       return;
     }
-    RecordExecutionTimeHistogram(current_event_, start);
     // GetEventName(current_event_)
     TRACE_EVENT_END("navigation", perfetto::Track::Global(local_navigation_id),
                     "result", result.action());
@@ -198,21 +151,10 @@ void NavigationThrottleRunner::ProcessInternal() {
         registry_->OnDeferProcessingNavigationEvent(throttles[i].get());
         next_index_ = i + 1;
         defer_start_time_ = base::Time::Now();
-        event_process_execution_time_ += base::Time::Now() - start_time;
         return;
     }
   }
 
-  base::Time end_time = base::Time::Now();
-  event_process_execution_time_ += end_time - start_time;
-  base::UmaHistogramTimes(
-      base::StrCat({"Navigation.ThrottleEventExecutionTime.",
-                    GetEventNameForHistogram(current_event_)}),
-      event_process_execution_time_);
-  base::UmaHistogramTimes(
-      base::StrCat({"Navigation.ThrottleEventDurationTime.",
-                    GetEventNameForHistogram(current_event_)}),
-      end_time - *event_process_start_time_);
   event_process_start_time_.reset();
   next_index_ = 0;
   InformRegistry(NavigationThrottle::PROCEED);

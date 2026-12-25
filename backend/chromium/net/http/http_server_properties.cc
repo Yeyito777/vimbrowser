@@ -690,15 +690,6 @@ void HttpServerProperties::SetAlternativeServicesInternal(
 
   it->second.alternative_services = alternative_service_info_vector;
 
-  if (previously_no_alternative_services &&
-      !GetAlternativeServiceInfos(origin, network_anonymization_key).empty()) {
-    // TODO(rch): Consider the case where multiple requests are started
-    // before the first completes. In this case, only one of the jobs
-    // would reach this code, whereas all of them should should have.
-    HistogramAlternateProtocolUsage(ALTERNATE_PROTOCOL_USAGE_MAPPING_MISSING,
-                                    IsGoogleHost(origin.host()));
-  }
-
   // If this host ends with a canonical suffix, then set it as the
   // canonical host.
   const char* kCanonicalScheme = "https";

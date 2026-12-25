@@ -150,8 +150,6 @@ const SimpleFontData* FontCache::GetLastResortFallbackFont(
   const FontPlatformData* font_platform_data = GetFontPlatformData(
       description, fallback_creation_params, AlternateFontName::kLastResort);
 
-  int last_resort_fallback_attempt = 0;
-
   // We should at least have Sans or Arial which is the last resort fallback of
   // SkFontHost ports.
   if (!font_platform_data) {
@@ -160,7 +158,6 @@ const SimpleFontData* FontCache::GetLastResortFallbackFont(
                                     (font_family_names::kSans));
     font_platform_data = GetFontPlatformData(description, sans_creation_params,
                                              AlternateFontName::kLastResort);
-    ++last_resort_fallback_attempt;
   }
   if (!font_platform_data) {
     DEFINE_THREAD_SAFE_STATIC_LOCAL(const FontFaceCreationParams,
@@ -168,7 +165,6 @@ const SimpleFontData* FontCache::GetLastResortFallbackFont(
                                     (font_family_names::kArial));
     font_platform_data = GetFontPlatformData(description, arial_creation_params,
                                              AlternateFontName::kLastResort);
-    ++last_resort_fallback_attempt;
   }
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN)
@@ -177,7 +173,6 @@ const SimpleFontData* FontCache::GetLastResortFallbackFont(
     font_platform_data = FontCache::CreateFontPlatformDataForCharacter(
         skia::DefaultFontMgr().get(), ' ', description, nullptr,
         FontFallbackPriority::kText);
-    ++last_resort_fallback_attempt;
   }
 #endif
 
@@ -187,20 +182,8 @@ const SimpleFontData* FontCache::GetLastResortFallbackFont(
         skia::DefaultFontMgr()->legacyMakeTypeface(nullptr,
                                                    description.SkiaFontStyle()),
         description);
-    ++last_resort_fallback_attempt;
   }
 
-  // 0 <= last_resort_fallback_attempt <= 10 (9 on linux), so set the max to 11
-  // and put failed attempts in that bucket.
-  static const int kMaxAttempts = 11;
-  if (!font_platform_data) {
-    last_resort_fallback_attempt = kMaxAttempts;
-  }
-  base::UmaHistogramExactLinear(
-      "Blink.Fonts.LastResortAttemptsUntilStaticMatch2",
-      last_resort_fallback_attempt, kMaxAttempts);
-  base::UmaHistogramBoolean("Blink.Fonts.LastResortFallbackFound",
-                            font_platform_data != nullptr);
   return FontDataFromFontPlatformData(font_platform_data);
 }
 

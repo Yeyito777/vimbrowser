@@ -66,17 +66,8 @@ void V8LocalCompileHintsProducer::GenerateData(bool final_data) {
       // We're trying to set compile hints even though the code cache exists
       // already. This can happen if the user navigated around on the website
       // and the script became so hot that a code cache was created.
-      base::UmaHistogramBoolean(kLocalCompileHintsObsoletedByCodeCacheHistogram,
-                                true);
       return;
     }
-    base::UmaHistogramBoolean(kLocalCompileHintsObsoletedByCodeCacheHistogram,
-                              false);
-
-    V8CodeCache::RecordCacheSetStatistics(
-        final_data
-            ? V8CodeCache::SetMetadataType::kLocalCompileHintsAtInteractive
-            : V8CodeCache::SetMetadataType::kLocalCompileHintsAtFMP);
 
     v8::Local<v8::CompileHintsCollector> compile_hints_collector =
         compile_hints_collectors_.at(i).Get(isolate);
@@ -96,12 +87,7 @@ void V8LocalCompileHintsProducer::GenerateData(bool final_data) {
   if (final_data) {
     cache_handlers_.clear();
     compile_hints_collectors_.clear();
-    base::UmaHistogramEnumeration(kLocalCompileHintsGeneratedHistogram,
-                                  LocalCompileHintsGenerated::kFinal);
 
-  } else {
-    base::UmaHistogramEnumeration(kLocalCompileHintsGeneratedHistogram,
-                                  LocalCompileHintsGenerated::kNonFinal);
   }
 }
 

@@ -403,7 +403,6 @@ void RenderWidgetHostViewEventHandler::OnScrollEvent(ui::ScrollEvent* event) {
       host_->ForwardGestureEvent(gesture_event);
     }
     if (event->type() == ui::EventType::kScrollFlingStart) {
-      RecordAction(base::UserMetricsAction("TrackpadScrollFling"));
       // The user has lifted their fingers.
       mouse_wheel_phase_handler_.ResetTouchpadScrollSequence();
     } else if (event->type() == ui::EventType::kScrollFlingCancel) {
@@ -517,8 +516,6 @@ void RenderWidgetHostViewEventHandler::OnGestureEvent(ui::GestureEvent* event) {
       mouse_wheel_phase_handler_.DispatchPendingWheelEndEvent();
       mouse_wheel_phase_handler_.SendWheelEndForTouchpadScrollingIfNeeded(
           ShouldRouteEvents());
-    } else if (event->type() == ui::EventType::kScrollFlingStart) {
-      RecordAction(base::UserMetricsAction("TouchscreenScrollFling"));
     }
 
     if (event->type() == ui::EventType::kGestureScrollEnd ||

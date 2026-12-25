@@ -37,7 +37,6 @@ ResolveHostClientImpl::ResolveHostClientImpl(
   parameters->is_speculative = true;
   parameters->purpose =
       network::mojom::ResolveHostParameters::Purpose::kPreconnect;
-  resolve_host_start_time_ = base::TimeTicks::Now();
   // Intentionally using a SchemeHostPort. Resolving http:// scheme host will
   // fail when a HTTPS resource record exists due to DNS-based scheme upgrade
   // functionality.
@@ -57,9 +56,6 @@ void ResolveHostClientImpl::OnComplete(
     const net::ResolveErrorInfo& resolve_error_info,
     const net::AddressList& resolved_addresses,
     const net::HostResolverEndpointResults& alternative_endpoints) {
-  UMA_HISTOGRAM_TIMES("Navigation.Preconnect.ResolveHostLatency",
-                      base::TimeTicks::Now() - resolve_host_start_time_);
-
   auto* task = base::TaskAnnotator::CurrentTaskForThread();
   if (!task) {
     // The `task` can be null in base::ScopedMockTimeMessageLoopTaskRunner scope
@@ -76,8 +72,6 @@ void ResolveHostClientImpl::OnComplete(
   base::TimeTicks queue_time = (task && !task->queue_time.is_null())
                                    ? task->queue_time
                                    : base::TimeTicks::Now();
-  UMA_HISTOGRAM_TIMES("Navigation.Preconnect.ResolveHostCallbackQueueingTime",
-                      base::TimeTicks::Now() - queue_time);
 
   std::move(callback_).Run(result == net::OK);
 }

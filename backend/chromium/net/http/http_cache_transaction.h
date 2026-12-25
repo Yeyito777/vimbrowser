@@ -192,9 +192,6 @@ class NET_EXPORT_PRIVATE HttpCache::Transaction : public HttpTransaction {
   // entry has finished writing.
   void WriteModeTransactionAboutToBecomeReader();
 
-  // Add time spent writing data in the disk cache. Used for histograms.
-  void AddDiskCacheWriteTime(base::TimeDelta elapsed);
-
  private:
   struct NetworkTransactionInfo {
     NetworkTransactionInfo();
@@ -646,8 +643,6 @@ class NET_EXPORT_PRIVATE HttpCache::Transaction : public HttpTransaction {
   void BeginDiskCacheAccessTimeCount();
   void EndDiskCacheAccessTimeCount(DiskCacheAccessType type);
 
-  void RecordEntrySizeHistograms(const disk_cache::Entry& entry);
-
   // Returns true if the current transaction is in-scope for No-Vary-Search
   // treatment.
   bool IsNoVarySearchApplicable() const;
@@ -781,12 +776,8 @@ class NET_EXPORT_PRIVATE HttpCache::Transaction : public HttpTransaction {
   base::TimeTicks send_request_since_;
   base::TimeTicks read_headers_since_;
   base::TimeTicks last_disk_cache_access_start_time_;
-  base::TimeDelta total_disk_cache_read_time_;
-  base::TimeDelta total_disk_cache_write_time_;
   base::TimeTicks first_nvs_cache_lookup_end_time_;
   bool recorded_histograms_ = false;
-  bool has_opened_or_created_entry_ = false;
-  bool record_entry_open_or_creation_time_ = false;
   bool recorded_response_freshness_is_zero_ = false;
 
   NetworkTransactionInfo network_transaction_info_;

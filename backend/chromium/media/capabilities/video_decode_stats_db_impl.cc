@@ -122,8 +122,6 @@ void VideoDecodeStatsDBImpl::OnInit(PendingOperations::Id op_id,
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DVLOG(2) << __func__ << (success ? " succeeded" : " FAILED!");
   pending_operations_.Complete(op_id);
-  UMA_HISTOGRAM_BOOLEAN("Media.VideoDecodeStatsDB.OpSuccess.Initialize",
-                        success);
 
   db_init_ = true;
 
@@ -194,9 +192,6 @@ bool VideoDecodeStatsDBImpl::AreStatsUsable(
       base::Time::FromMillisecondsSinceUnixEpoch(
           stats_proto->last_write_date()) <= wall_clock_->Now();
 
-  UMA_HISTOGRAM_BOOLEAN("Media.VideoDecodeStatsDB.OpSuccess.Validate",
-                        are_stats_valid);
-
   if (!are_stats_valid)
     return false;
 
@@ -229,10 +224,6 @@ void VideoDecodeStatsDBImpl::WriteUpdatedEntry(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(IsInitialized());
   pending_operations_.Complete(op_id);
-
-  // Note: outcome of "Write" operation logged in OnEntryUpdated().
-  UMA_HISTOGRAM_BOOLEAN("Media.VideoDecodeStatsDB.OpSuccess.Read",
-                        read_success);
 
   if (!read_success) {
     DVLOG(2) << __func__ << " FAILED DB read for " << key.ToLogString()
@@ -379,7 +370,6 @@ void VideoDecodeStatsDBImpl::OnEntryUpdated(PendingOperations::Id op_id,
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DVLOG(3) << __func__ << " update " << (success ? "succeeded" : "FAILED!");
   pending_operations_.Complete(op_id);
-  UMA_HISTOGRAM_BOOLEAN("Media.VideoDecodeStatsDB.OpSuccess.Write", success);
   std::move(append_done_cb).Run(success);
 }
 
@@ -391,7 +381,6 @@ void VideoDecodeStatsDBImpl::OnGotDecodeStats(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DVLOG(3) << __func__ << " get " << (success ? "succeeded" : "FAILED!");
   pending_operations_.Complete(op_id);
-  UMA_HISTOGRAM_BOOLEAN("Media.VideoDecodeStatsDB.OpSuccess.Read", success);
 
   std::unique_ptr<DecodeStatsEntry> entry;
 
@@ -463,8 +452,6 @@ void VideoDecodeStatsDBImpl::OnStatsCleared(PendingOperations::Id op_id,
   DVLOG(2) << __func__ << (success ? " succeeded" : " FAILED!");
 
   pending_operations_.Complete(op_id);
-
-  UMA_HISTOGRAM_BOOLEAN("Media.VideoDecodeStatsDB.OpSuccess.Clear", success);
 
   // We don't pass success to |clear_done_cb|. Clearing is best effort and
   // there is no additional action for callers to take in case of failure.

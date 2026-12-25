@@ -98,8 +98,7 @@ BookmarkStorage::BookmarkStorage(
       writer_(file_path,
               backend_task_runner_,
               kSaveDelay,
-              kBookmarkStorageHistogramSuffix),
-      last_scheduled_save_(base::TimeTicks::Now()) {
+              kBookmarkStorageHistogramSuffix) {
   CHECK(!file_path.empty());
 }
 
@@ -117,11 +116,6 @@ void BookmarkStorage::ScheduleSave() {
   }
 
   writer_.ScheduleWriteWithBackgroundDataSerializer(this);
-
-  const base::TimeDelta schedule_delta =
-      base::TimeTicks::Now() - last_scheduled_save_;
-  metrics::RecordTimeSinceLastScheduledSave(schedule_delta);
-  last_scheduled_save_ = base::TimeTicks::Now();
 }
 
 base::ImportantFileWriter::BackgroundDataProducerCallback

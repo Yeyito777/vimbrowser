@@ -433,9 +433,6 @@ void MojoURLLoaderClient::OnUploadProgress(
 }
 
 void MojoURLLoaderClient::OnTransferSizeUpdated(int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kMojoURLLoaderClient);
-
   if (NeedsStoringMessage()) {
     accumulated_transfer_size_diff_during_deferred_ += transfer_size_diff;
   } else {

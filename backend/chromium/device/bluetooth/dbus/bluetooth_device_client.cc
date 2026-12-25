@@ -677,10 +677,8 @@ class BluetoothDeviceClientImpl : public BluetoothDeviceClient,
                                    dbus::Response* response,
                                    dbus::ErrorResponse* error_response) {
     if (response) {
-      RecordSuccess(kDisconnectProfileMethod, start_time);
       std::move(callback).Run();
     } else {
-      RecordFailure(kDisconnectProfileMethod, error_response);
       OnError(std::move(error_callback), error_response);
     }
   }
@@ -718,12 +716,10 @@ class BluetoothDeviceClientImpl : public BluetoothDeviceClient,
                                    dbus::Response* response,
                                    dbus::ErrorResponse* error_response) {
     if (!response) {
-      RecordFailure(kGetServiceRecordsMethod, error_response);
       OnError(std::move(error_callback), error_response);
       return;
     }
 
-    RecordSuccess(kGetServiceRecordsMethod, start_time);
     ServiceRecordList records;
     if (!response) {
       LOG(ERROR) << "GetServiceRecords succeeded, but no response received.";

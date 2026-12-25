@@ -38,18 +38,6 @@ struct ClassificationDetails {
   Reason reason;
 };
 
-// These values are sent to Uma to understand Cache utilization. Must not be
-// renumbered.
-enum class CacheAccessStatus {
-  // Entry was found.
-  kHit = 0,
-  // Entry was not found.
-  kNotFound = 1,
-  // Entry was found but was stale.
-  kOutdated = 2,
-  kMaxValue = kOutdated,
-};
-
 // This class uses one implementation of URLCheckerClient to check the
 // classification of the content on a given URL and returns the result
 // asynchronously via a callback. It is also responsible for the synchronous

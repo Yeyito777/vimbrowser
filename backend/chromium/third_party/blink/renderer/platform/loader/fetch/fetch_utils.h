@@ -44,8 +44,6 @@ class PLATFORM_EXPORT FetchUtils {
       const mojom::blink::RequestContextType&,
       const FetchKeepAliveRequestState&,
       bool is_context_detached = false);
-  static void LogFetchKeepAliveRequestSentToServiceMetric(
-      const network::ResourceRequest& resource_request);
 };
 
 }  // namespace blink

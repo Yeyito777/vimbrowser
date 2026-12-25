@@ -31,17 +31,6 @@ void OnDecodeImage(mojo::Remote<mojom::ImageDecoder> decoder,
                    base::ElapsedTimer timer,
                    base::TimeDelta image_decoding_time,
                    const SkBitmap& bitmap) {
-  base::UmaHistogramMediumTimes("Security.DataDecoder.Image.DecodingTime",
-                                image_decoding_time);
-
-  base::TimeDelta end_to_end_time = timer.Elapsed();
-  base::UmaHistogramMediumTimes(uma_name_prefix + ".EndToEndTime",
-                                end_to_end_time);
-
-  base::TimeDelta process_overhead = end_to_end_time - image_decoding_time;
-  base::UmaHistogramMediumTimes(uma_name_prefix + ".ProcessOverhead",
-                                process_overhead);
-
   std::move(callback).Run(bitmap);
 }
 

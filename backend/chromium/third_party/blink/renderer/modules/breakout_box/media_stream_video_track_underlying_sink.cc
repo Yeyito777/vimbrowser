@@ -55,7 +55,6 @@ class TransferringOptimizer : public WritableStreamTransferringOptimizer {
       : source_broker_(std::move(source_broker)) {}
   UnderlyingSinkBase* PerformInProcessOptimization(
       ScriptState* script_state) override {
-    RecordBreakoutBoxUsage(BreakoutBoxUsage::kWritableVideoWorker);
     return MakeGarbageCollected<MediaStreamVideoTrackUnderlyingSink>(
         source_broker_);
   }
@@ -69,7 +68,6 @@ class TransferringOptimizer : public WritableStreamTransferringOptimizer {
 MediaStreamVideoTrackUnderlyingSink::MediaStreamVideoTrackUnderlyingSink(
     scoped_refptr<PushableMediaStreamVideoSource::Broker> source_broker)
     : source_broker_(std::move(source_broker)) {
-  RecordBreakoutBoxUsage(BreakoutBoxUsage::kWritableVideo);
 }
 
 MediaStreamVideoTrackUnderlyingSink::~MediaStreamVideoTrackUnderlyingSink() =

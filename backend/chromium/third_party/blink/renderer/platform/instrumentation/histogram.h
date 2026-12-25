@@ -82,42 +82,6 @@ class ScopedHighResUsHistogramTimer
 static constexpr base::HistogramBase::Sample32 kTimeBasedHistogramMinSample = 1;
 static constexpr base::HistogramBase::Sample32 kTimeBasedHistogramMaxSample =
     static_cast<base::Histogram::Sample32>(base::Seconds(10).InMicroseconds());
-static constexpr int32_t kTimeBasedHistogramBucketCount = 50;
-
-#define SCOPED_BLINK_UMA_HISTOGRAM_TIMER_IMPL(name, allow_cross_thread)  \
-  DEFINE_STATIC_LOCAL_IMPL(                                              \
-      CustomCountHistogram, scoped_us_counter,                           \
-      (name, kTimeBasedHistogramMinSample, kTimeBasedHistogramMaxSample, \
-       kTimeBasedHistogramBucketCount),                                  \
-      allow_cross_thread);                                               \
-  ScopedUsHistogramTimer timer(scoped_us_counter);
-
-#define SCOPED_BLINK_UMA_HISTOGRAM_TIMER_HIGHRES_IMPL(name,               \
-                                                      allow_cross_thread) \
-  DEFINE_STATIC_LOCAL_IMPL(CustomCountHistogram, scoped_us_counter,       \
-                           (name, 0, 10000000, 50), allow_cross_thread);  \
-  ScopedHighResUsHistogramTimer timer(scoped_us_counter);
-
-// Use code like this to record time, in microseconds, to execute a block of
-// code:
-//
-// {
-//     SCOPED_BLINK_UMA_HISTOGRAM_TIMER(myUmaStatName)
-//     RunMyCode();
-// }
-// This macro records all times between 0us and 10 seconds.
-// Do not change this macro without renaming all metrics that use it!
-#define SCOPED_BLINK_UMA_HISTOGRAM_TIMER(name) \
-  SCOPED_BLINK_UMA_HISTOGRAM_TIMER_IMPL(name, false)
-
-// Only record samples when we have a high resolution timer
-#define SCOPED_BLINK_UMA_HISTOGRAM_TIMER_HIGHRES(name) \
-  SCOPED_BLINK_UMA_HISTOGRAM_TIMER_HIGHRES_IMPL(name, false)
-
-// Thread-safe variant of SCOPED_BLINK_UMA_HISTOGRAM_TIMER.
-// Use if the histogram can be accessed by multiple threads.
-#define SCOPED_BLINK_UMA_HISTOGRAM_TIMER_THREAD_SAFE(name) \
-  SCOPED_BLINK_UMA_HISTOGRAM_TIMER_IMPL(name, true)
 
 }  // namespace blink
 

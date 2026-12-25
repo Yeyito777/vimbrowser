@@ -169,12 +169,6 @@ std::optional<CorsErrorStatus> PreflightResult::EnsureAllowedCrossOriginMethod(
     kMaxValue = kBothAllowed
   };
 
-  UMA_HISTOGRAM_ENUMERATION(
-      "NetworkService.CorsPreflightMethodAllowed",
-      normalized_method_allowed
-          ? (method_allowed ? kBothAllowed : kNormalizedMethodAllowed)
-          : (method_allowed ? kMethodAllowed : kBothDisallowed));
-
   const bool allowed = acam_preflight_spec_conformant
                            ? method_allowed
                            : normalized_method_allowed;

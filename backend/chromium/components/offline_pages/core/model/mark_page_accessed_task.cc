@@ -29,11 +29,7 @@ void ReportAccessHistogram(int64_t offline_id,
       " WHERE offline_id = ?";
   sql::Statement statement(db->GetCachedStatement(SQL_FROM_HERE, kSql));
   statement.BindInt64(0, offline_id);
-  if (statement.Step()) {
-    std::string name_space = statement.ColumnString(0);
-    UMA_HISTOGRAM_ENUMERATION("OfflinePages.AccessPageCount",
-                              model_utils::ToNamespaceEnum(name_space));
-  }
+  statement.Step();
 }
 
 bool MarkPageAccessedSync(const base::Time& access_time,

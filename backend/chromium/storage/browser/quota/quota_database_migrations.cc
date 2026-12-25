@@ -42,23 +42,12 @@ bool QuotaDatabaseMigrations::UpgradeSchema(QuotaDatabase& quota_database) {
 
   if (quota_database.meta_table_->GetVersionNumber() == 10) {
     bool success = MigrateFromVersion10ToVersion11(quota_database);
-    RecordMigrationHistogram(/*old_version=*/10, /*new_version=*/11, success);
     if (!success) {
       return false;
     }
   }
 
   return quota_database.meta_table_->GetVersionNumber() == 11;
-}
-
-void QuotaDatabaseMigrations::RecordMigrationHistogram(int old_version,
-                                                       int new_version,
-                                                       bool success) {
-  base::UmaHistogramBoolean(
-      base::StrCat({"Quota.DatabaseMigrationFromV",
-                    base::NumberToString(old_version), "ToV",
-                    base::NumberToString(new_version)}),
-      success);
 }
 
 bool QuotaDatabaseMigrations::MigrateFromVersion10ToVersion11(

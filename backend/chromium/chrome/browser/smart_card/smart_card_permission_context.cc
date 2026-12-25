@@ -63,9 +63,6 @@ class SmartCardPermissionContext::OneTimeObserver
   }
   void OnLastPageFromOriginClosed(const url::Origin& origin) override {
     permission_context_->RevokeEphemeralPermissionsForOrigin(origin);
-    RecordSmartCardOneTimePermissionExpiryReason(
-        SmartCardOneTimePermissionExpiryReason::
-            kSmartCardPermissionExpiredLastWindowClosed);
   }
 
   void OnAllTabsInBackgroundTimerExpired(
@@ -73,11 +70,6 @@ class SmartCardPermissionContext::OneTimeObserver
       const BackgroundExpiryType& expiry_type) override {
     if (expiry_type == BackgroundExpiryType::kTimeout) {
       permission_context_->RevokeEphemeralPermissionsForOrigin(origin);
-      // Record histogram even if no permissions were revoked - for the purpose
-      // of a dry run.
-      RecordSmartCardOneTimePermissionExpiryReason(
-          SmartCardOneTimePermissionExpiryReason::
-              kSmartCardPermissionExpiredAllWindowsInTheBackgroundTimeout);
     }
   }
 
@@ -102,9 +94,6 @@ class SmartCardPermissionContext::PowerSuspendObserver
 
   void OnSuspend() override {
     permission_context_->RevokeEphemeralPermissions();
-    RecordSmartCardOneTimePermissionExpiryReason(
-        SmartCardOneTimePermissionExpiryReason::
-            kSmartCardPermissionExpiredSystemSuspended);
   }
 
  private:
@@ -128,9 +117,6 @@ class SmartCardPermissionContext::ReaderObserver
   void OnReaderRemoved(const std::string& reader_name) override {
     known_info_map_.erase(reader_name);
     permission_context_->RevokeEphemeralPermissionsForReader(reader_name);
-    RecordSmartCardOneTimePermissionExpiryReason(
-        SmartCardOneTimePermissionExpiryReason::
-            kSmartCardPermissionExpiredReaderRemoved);
   }
 
   void OnReaderChanged(
@@ -160,9 +146,6 @@ class SmartCardPermissionContext::ReaderObserver
     if (card_removed) {
       permission_context_->RevokeEphemeralPermissionsForReader(
           reader_info.name);
-      RecordSmartCardOneTimePermissionExpiryReason(
-          SmartCardOneTimePermissionExpiryReason::
-              kSmartCardPermissionExpiredCardRemoved);
     }
   }
 
@@ -496,9 +479,6 @@ void SmartCardPermissionContext::RevokeEphemeralPermissionIfLongTimeoutOccured(
       ephemeral_grants_with_expiry_.erase(it_origin);
     }
     NotifyPermissionRevoked(origin);
-    RecordSmartCardOneTimePermissionExpiryReason(
-        SmartCardOneTimePermissionExpiryReason::
-            kSmartCardPermissionExpiredMaxLifetimeReached);
   }
 }
 

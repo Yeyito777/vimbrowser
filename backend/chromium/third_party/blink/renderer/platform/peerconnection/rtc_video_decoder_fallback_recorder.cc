@@ -7,27 +7,4 @@
 #include "base/metrics/histogram_functions.h"
 
 namespace blink {
-
-void RecordRTCVideoDecoderFallbackReason(
-    media::VideoCodec codec,
-    RTCVideoDecoderFallbackReason fallback_reason) {
-  switch (codec) {
-    case media::VideoCodec::kH264:
-      base::UmaHistogramEnumeration("Media.RTCVideoDecoderFallbackReason.H264",
-                                    fallback_reason);
-      break;
-    case media::VideoCodec::kVP8:
-      base::UmaHistogramEnumeration("Media.RTCVideoDecoderFallbackReason.Vp8",
-                                    fallback_reason);
-      break;
-    case media::VideoCodec::kVP9:
-      base::UmaHistogramEnumeration("Media.RTCVideoDecoderFallbackReason.Vp9",
-                                    fallback_reason);
-      break;
-    default:
-      base::UmaHistogramEnumeration("Media.RTCVideoDecoderFallbackReason.Other",
-                                    fallback_reason);
-  }
-}
-
 }  // namespace blink

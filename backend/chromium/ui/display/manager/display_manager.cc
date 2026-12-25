@@ -67,19 +67,6 @@ namespace {
 // in case that the offset value is too large.
 const int kMinimumOverlapForInvalidOffset = 100;
 
-// The UMA histogram that logs the types of mirror mode.
-const char kMirrorModeTypesHistogram[] = "DisplayManager.MirrorModeTypes";
-
-// The UMA histogram that logs whether mirroring is done in hardware or
-// software.
-const char kMirroringImplementationHistogram[] =
-    "DisplayManager.MirroringImplementation";
-
-// The UMA histogram that logs the zoom percentage level of the internal
-// display.
-constexpr char kInternalDisplayZoomPercentageHistogram[] =
-    "DisplayManager.InternalDisplayZoomPercentage";
-
 // Timeout in seconds after which we consider the change to the display zoom
 // is not temporary.
 constexpr int kDisplayZoomModifyTimeoutSec = 15;
@@ -235,91 +222,7 @@ bool ValidateMatrixForDisplayInfoList(
   return true;
 }
 
-// Defines the ranges in which the number of displays can reside as reported by
-// UMA in the case of Unified Desktop mode or mirror mode.
-//
-// WARNING: These values are persisted to logs. Entries should not be
-//          renumbered and numeric values should never be reused.
-enum class DisplayCountRange {
-  // Exactly 2 displays.
-  k2Displays = 0,
-  // Range (2 : 4] displays.
-  kUpTo4Displays = 1,
-  // Range (4 : 6] displays.
-  kUpTo6Displays = 2,
-  // Range (6 : 8] displays.
-  kUpTo8Displays = 3,
-  // Greater than 8 displays.
-  kGreaterThan8Displays = 4,
-
-  // Always keep this the last item.
-  kCount,
-};
-
-// Returns the display count range bucket in which |display_count| resides.
-DisplayCountRange GetDisplayCountRange(int display_count) {
-  // Note that Unified Mode and mirror mode cannot be enabled with a single
-  // display.
-  DCHECK_GE(display_count, 2);
-
-  if (display_count <= 2) {
-    return DisplayCountRange::k2Displays;
-  }
-
-  if (display_count <= 4) {
-    return DisplayCountRange::kUpTo4Displays;
-  }
-
-  if (display_count <= 6) {
-    return DisplayCountRange::kUpTo6Displays;
-  }
-
-  if (display_count <= 8) {
-    return DisplayCountRange::kUpTo8Displays;
-  }
-
-  return DisplayCountRange::kGreaterThan8Displays;
-}
-
-// Describes the way mirror mode is implemented as reported by UMA.
-//
-// WARNING: These values are persisted to logs. Entries should not be renumbered
-//          and numeric values should never be reused.
-enum class MirroringImplementation {
-  // Software mirroring, where the same content is rendered for each display
-  // independently.
-  kSoftware = 0,
-  // Hardware mirroring, where a display is rendered once and shared across
-  // multiple displays.
-  kHardware = 1,
-
-  kMaxValue = kHardware,
-};
-
-// Defines the types of mirror mode in which the displays connected to the
-// device are in as reported by UMA.
-//
-// WARNING: These values are persisted to logs. Entries should not be renumbered
-//          and numeric values should never be reused.
-enum class MirrorModeTypes {
-  // Normal mirror mode.
-  kNormal = 0,
-  // Mixed mirror mode.
-  kMixed = 1,
-
-  // Always keep this the last item.
-  kCount,
-};
-
 void OnInternalDisplayZoomChanged(float zoom_factor) {
-  constexpr static int kMaxValue = 300;
-  constexpr static int kBucketSize = 5;
-  constexpr static int kNumBuckets = kMaxValue / kBucketSize + 1;
-
-  base::LinearHistogram::FactoryGet(
-      kInternalDisplayZoomPercentageHistogram, kBucketSize, kMaxValue,
-      kNumBuckets, base::HistogramBase::kUmaTargetedHistogramFlag)
-      ->Add(std::round(zoom_factor * 100));
 }
 
 // Returns true if two ids has the same output index.
@@ -1145,9 +1048,6 @@ bool DisplayManager::UpdateDisplaysWith(
     multi_display_mode_ = EXTENDED;
   }
 
-  UMA_HISTOGRAM_ENUMERATION("DisplayManager.MultiDisplayMode",
-                            multi_display_mode_, MULTI_DISPLAY_MODE_LAST + 1);
-
   CreateSoftwareMirroringDisplayInfo(&new_display_info_list);
 
   // Close the mirroring window if any here to avoid creating two compositor on
@@ -1439,18 +1339,6 @@ bool DisplayManager::UpdateDisplaysWith(
       pending_display_changes_->display_metrics_changes[display_id] |=
           pair.second;
     }
-  }
-
-  if (mirror_mode) {
-    UMA_HISTOGRAM_ENUMERATION(kMirroringImplementationHistogram,
-                              IsInSoftwareMirrorMode()
-                                  ? MirroringImplementation::kSoftware
-                                  : MirroringImplementation::kHardware);
-    UMA_HISTOGRAM_ENUMERATION(kMirrorModeTypesHistogram,
-                              mixed_mirror_mode_params_
-                                  ? MirrorModeTypes::kMixed
-                                  : MirrorModeTypes::kNormal,
-                              MirrorModeTypes::kCount);
   }
 
   // Create the mirroring window asynchronously after all displays
@@ -2359,11 +2247,6 @@ void DisplayManager::CreateUnifiedDesktopDisplayInfo(
   display_info_list->clear();
   display_info_list->emplace_back(unified_display_info);
   InsertAndUpdateDisplayInfo(unified_display_info);
-
-  UMA_HISTOGRAM_ENUMERATION(
-      "DisplayManager.UnifiedDesktopDisplayCountRange",
-      GetDisplayCountRange(software_mirroring_display_list_.size()),
-      DisplayCountRange::kCount);
 }
 
 Display* DisplayManager::FindDisplayForId(int64_t id) {

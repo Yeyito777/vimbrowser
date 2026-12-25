@@ -72,9 +72,6 @@ void CacheStorageScheduler::ScheduleOperation(
     CacheStorageSchedulerPriority priority,
     base::OnceClosure closure) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  RecordCacheStorageSchedulerUMA(CacheStorageSchedulerUMA::kQueueLength,
-                                 client_type_, op_type,
-                                 pending_operations_.size());
 
   pending_operations_.push_back(std::make_unique<CacheStorageOperation>(
       std::move(closure), id, client_type_, mode, op_type, priority,
@@ -166,11 +163,6 @@ void CacheStorageScheduler::MaybeRunOperation() {
     std::pop_heap(pending_operations_.begin(), pending_operations_.end(),
                   &OpPointerLessThan);
     pending_operations_.pop_back();
-
-    RecordCacheStorageSchedulerUMA(
-        CacheStorageSchedulerUMA::kQueueDuration, client_type_,
-        next_operation->op_type(),
-        base::TimeTicks::Now() - next_operation->creation_ticks());
 
     if (is_shared_op) {
       CHECK_EQ(num_running_exclusive_, 0);

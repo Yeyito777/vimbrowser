@@ -31,47 +31,6 @@ struct URLLoaderCompletionStatus;
 }  // namespace network
 
 namespace content {
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class PrefetchStreamingURLLoaderStatus {
-  // The streaming URL loader is in progress.
-  kWaitingOnHead = 0,
-  kHeadReceivedWaitingOnBody = 1,
-
-  // The request redirected to a different target.
-  // DEPRECATED kRedirected = 2,
-
-  // Both the head and body of the response were received successfully.
-  kSuccessfulNotServed = 3,
-  kSuccessfulServedAfterCompletion = 4,
-  kSuccessfulServedBeforeCompletion = 5,
-
-  // Failure reasons based on the head of the response, corresponding to
-  // `PrefetchErrorOnResponseReceived`.
-  kPrefetchGone = 6,
-  // DEPRECATED kFailedInvalidHead = 7,
-  kFailedInvalidHeaders = 8,
-  kFailedNon2XX = 9,
-
-  // Failure reasons where the head of the response was good, but an error
-  // occurred while receiving the body of the response.
-  kFailedNetError = 11,
-  kFailedNetErrorButServed = 12,
-
-  // Statuses related to redirects.
-  kFollowRedirect_DEPRECATED = 13,
-  // DEPRECATED kPauseRedirectForEligibilityCheck = 14,
-  kFailedInvalidRedirect = 15,
-  kStopSwitchInNetworkContextForRedirect = 16,
-
-  // The streaming URL loader was previously stopped after a redirect required a
-  // change in network context, and is served.
-  kServedSwitchInNetworkContextForRedirect = 17,
-
-  kMaxValue = kServedSwitchInNetworkContextForRedirect,
-};
-
 enum class PrefetchRedirectStatus { kFollow, kFail, kSwitchNetworkContext };
 
 using PrefetchRequestHandler = base::OnceCallback<void(

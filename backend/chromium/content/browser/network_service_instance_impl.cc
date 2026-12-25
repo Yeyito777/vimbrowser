@@ -213,8 +213,6 @@ void CreateNetworkContextInternal(
          SandboxGrantResult::kFailedToCreateCacheDirectory);
   DCHECK(grant_access_result !=
          SandboxGrantResult::kFailedToGrantSandboxAccessToCache);
-  base::UmaHistogramEnumeration("NetworkService.GrantSandboxResult",
-                                grant_access_result);
 
   if (grant_access_result != SandboxGrantResult::kSuccess &&
       grant_access_result !=
@@ -581,8 +579,6 @@ network::mojom::NetworkService* GetNetworkService() {
 
       base::FilePath ssl_key_log_path;
       if (command_line->HasSwitch(network::switches::kSSLKeyLogFile)) {
-        UMA_HISTOGRAM_ENUMERATION(kSSLKeyLogFileHistogram,
-                                  SSLKeyLogFileAction::kSwitchFound);
         ssl_key_log_path =
             command_line->GetSwitchValuePath(network::switches::kSSLKeyLogFile);
         LOG_IF(WARNING, ssl_key_log_path.empty())
@@ -591,8 +587,6 @@ network::mojom::NetworkService* GetNetworkService() {
         std::unique_ptr<base::Environment> env(base::Environment::Create());
         std::optional<std::string> env_str = env->GetVar("SSLKEYLOGFILE");
         if (env_str.has_value()) {
-          UMA_HISTOGRAM_ENUMERATION(kSSLKeyLogFileHistogram,
-                                    SSLKeyLogFileAction::kEnvVarFound);
           ssl_key_log_path = base::FilePath(*env_str);
         }
       }
@@ -605,8 +599,6 @@ network::mojom::NetworkService* GetNetworkService() {
           LOG(ERROR) << "Failed opening SSL key log file: "
                      << ssl_key_log_path.value();
         } else {
-          UMA_HISTOGRAM_ENUMERATION(kSSLKeyLogFileHistogram,
-                                    SSLKeyLogFileAction::kLogFileEnabled);
           (*g_network_service_remote)->SetSSLKeyLogFile(std::move(file));
         }
       }

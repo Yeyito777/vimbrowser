@@ -14,10 +14,6 @@
 namespace device {
 
 namespace {
-void RecordUmaGeolocationImplClientId(mojom::GeolocationClientId client_id) {
-  base::UmaHistogramEnumeration("Geolocation.GeolocationImpl.ClientId",
-                                client_id);
-}
 }  // namespace
 
 GeolocationImpl::GeolocationImpl(mojo::PendingReceiver<Geolocation> receiver,
@@ -103,7 +99,6 @@ void GeolocationImpl::QueryNextPosition(QueryNextPositionCallback callback) {
   if (current_result_) {
     ReportCurrentPosition();
   }
-  RecordUmaGeolocationImplClientId(client_id_);
 }
 
 void GeolocationImpl::SetOverride(const mojom::GeopositionResult& result) {

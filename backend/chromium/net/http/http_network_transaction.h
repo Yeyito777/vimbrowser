@@ -339,8 +339,6 @@ class NET_EXPORT_PRIVATE HttpNetworkTransaction
 
   void ResumeAfterConnected(int result);
 
-  void RecordStreamRequestResult(int result);
-
   // Called from DoCreateStreamComplete() to add trace event parameters.
   void AddTraceParamsForStreamRequestResult(perfetto::EventContext ctx,
                                             int result);
@@ -516,19 +514,10 @@ class NET_EXPORT_PRIVATE HttpNetworkTransaction
 
   bool close_connection_on_destruction_ = false;
 
-  // Set to true when the server required HTTP/1.1 fallback.
-  bool http_1_1_was_required_ = false;
-
   // If set, these values are used as DNS resolution times, rather than
   // using DNS times coming from the established stream.
   base::TimeTicks dns_resolution_start_time_override_;
   base::TimeTicks dns_resolution_end_time_override_;
-
-  // The time at which initialize stream started / ended.
-  base::TimeTicks initialize_stream_start_time_;
-  base::TimeTicks initialize_stream_end_time_;
-
-  base::TimeTicks blocked_initialize_stream_start_time_;
 
   // Timing information for the connected callback.
   base::TimeTicks connected_callback_start_time_;

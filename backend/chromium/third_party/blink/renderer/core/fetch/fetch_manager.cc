@@ -171,15 +171,6 @@ enum class FetchLaterRendererMetricType {
   kMaxValue = kActivatedOnEnteredBackForwardCache,
 };
 
-void LogFetchLaterMetric(const FetchLaterRendererMetricType& type) {
-  base::UmaHistogramEnumeration("FetchLater.Renderer.Metrics", type);
-}
-
-void RecordBlobFetchNetErrorCode(int net_error_code) {
-  base::UmaHistogramSparse("Net.BlobFetch.ResponseNetErrorCode",
-                           net_error_code);
-}
-
 bool HasNonEmptyLocationHeader(const FetchHeaderList* headers) {
   String value;
   if (!headers->Get(http_names::kLocation, value))
@@ -422,8 +413,6 @@ class FetchManager::Loader final
 
   void Dispose() override;
 
-  void LogIfKeepalive(std::string_view request_state) const;
-
   // ThreadableLoaderClient implementation.
   bool WillFollowRedirect(uint64_t,
                           const KURL&,
@@ -575,7 +564,6 @@ class FetchManager::Loader final
   Member<IntegrityVerifier> integrity_verifier_;
   Vector<KURL> url_list_;
   Member<ScriptCachedMetadataHandler> cached_metadata_handler_;
-  base::TimeTicks request_started_time_;
 };
 
 FetchManager::Loader::Loader(ExecutionContext* execution_context,
@@ -593,8 +581,7 @@ FetchManager::Loader::Loader(ExecutionContext* execution_context,
       failed_(false),
       finished_(false),
       response_http_status_code_(0),
-      integrity_verifier_(nullptr),
-      request_started_time_(base::TimeTicks::Now()) {
+      integrity_verifier_(nullptr) {
   DCHECK(World());
   url_list_.push_back(fetch_request_data->Url());
 }
@@ -654,7 +641,6 @@ void FetchManager::Loader::DidReceiveResponse(
   // Record the blob fetch request status.
   if (GetFetchRequestData() &&
       GetFetchRequestData()->Url().ProtocolIs("blob")) {
-    RecordBlobFetchNetErrorCode(net::OK);
   }
 
   // Verify that we're dealing with the URL we expect (which could be an
@@ -669,8 +655,6 @@ void FetchManager::Loader::DidReceiveResponse(
 
   auto response_type = response.GetType();
   DCHECK_NE(response_type, FetchResponseType::kError);
-
-  LogIfKeepalive("Succeeded");
 
   ScriptState::Scope scope(GetScriptState());
 
@@ -802,7 +786,6 @@ void FetchManager::Loader::DidFail(uint64_t identifier,
   // Record the failures for blob fetch request.
   if (GetFetchRequestData() &&
       GetFetchRequestData()->Url().ProtocolIs("blob")) {
-    RecordBlobFetchNetErrorCode(-error.ErrorCode());
   }
 
   std::optional<base::UnguessableToken> issue_id;
@@ -1236,7 +1219,6 @@ void FetchManager::Loader::Failed(
     } else {
       response_resolver_->RejectBecauseFailed(
           std::move(devtools_request_id), issue_id, std::move(issue_summary));
-      LogIfKeepalive("Failed");
     }
     response_resolver_.Clear();
   }
@@ -1250,21 +1232,6 @@ void FetchManager::Loader::NotifyFinished() {
 
 bool FetchManager::Loader::IsDeferred() const {
   return false;
-}
-
-void FetchManager::Loader::LogIfKeepalive(
-    std::string_view request_state) const {
-  return;
-  CHECK(request_state == "Succeeded" || request_state == "Failed");
-  if (!GetFetchRequestData()->Keepalive()) {
-    return;
-  }
-
-  base::TimeDelta duration = base::TimeTicks::Now() - request_started_time_;
-  base::UmaHistogramMediumTimes("FetchKeepAlive.RequestDuration", duration);
-  base::UmaHistogramMediumTimes(
-      base::StrCat({"FetchKeepAlive.RequestDuration.", request_state}),
-      duration);
 }
 
 // A subtype of FetchLoader to handle the deferred fetching algorithm [1].
@@ -1312,7 +1279,6 @@ class FetchLaterManager::DeferredLoader final
                this,
                &DeferredLoader::TimerFired),
         loader_(ec) {
-    base::UmaHistogramBoolean("FetchLater.Renderer.Total", true);
     // `timer_` is started in `CreateLoader()` so that it won't end before a
     // request is created.
   }
@@ -1341,7 +1307,6 @@ class FetchLaterManager::DeferredLoader final
     SetInvokeState(InvokeState::SENT);
     // 3. Fetch deferredRecord’s request.
     if (loader_) {
-      LogFetchLaterMetric(metric_type);
       loader_->SendNow();
     }
     // 4. Queue a global task on the deferred fetch task source with
@@ -1421,7 +1386,6 @@ class FetchLaterManager::DeferredLoader final
     // 10-2. Remove deferredRecord from request’s client’s fetch group’s
     // deferred fetch records.
     if (loader_) {
-      LogFetchLaterMetric(FetchLaterRendererMetricType::kAbortedByUser);
       loader_->Cancel();
     }
     NotifyFinished();

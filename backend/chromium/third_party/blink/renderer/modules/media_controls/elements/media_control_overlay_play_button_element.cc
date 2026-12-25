@@ -63,14 +63,6 @@ const char* MediaControlOverlayPlayButtonElement::GetNameForHistograms() const {
 }
 
 void MediaControlOverlayPlayButtonElement::MaybePlayPause() {
-  if (MediaElement().paused()) {
-    Platform::Current()->RecordAction(
-        UserMetricsAction("Media.Controls.PlayOverlay"));
-  } else {
-    Platform::Current()->RecordAction(
-        UserMetricsAction("Media.Controls.PauseOverlay"));
-  }
-
   // Allow play attempts for plain src= media to force a reload in the error
   // state. This allows potential recovery for transient network and decoder
   // resource issues.
@@ -83,7 +75,6 @@ void MediaControlOverlayPlayButtonElement::MaybePlayPause() {
   if (!MediaElement().paused())
     SetIsDisplayed(false);
 
-  MaybeRecordInteracted();
   UpdateDisplayType();
 }
 

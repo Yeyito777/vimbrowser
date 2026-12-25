@@ -1053,10 +1053,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
   // Whether we need to be reloaded when made active.
   bool needs_reload_ = false;
 
-  // Source of when |needs_reload_| is set. Only valid when |needs_reload_|
-  // is set.
-  NeedsReloadType needs_reload_type_ = NeedsReloadType::kRequestedByClient;
-
   // Whether this is the initial navigation.
   // Becomes false when initial navigation commits.
   bool is_initial_navigation_ = true;

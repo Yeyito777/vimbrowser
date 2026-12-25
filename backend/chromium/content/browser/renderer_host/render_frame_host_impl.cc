@@ -392,8 +392,6 @@ uint32_t g_accessibility_reset_token = 0;
 // WebView, Fuchsia web.ContextProvider and CastOS content shell.
 bool g_allow_injecting_javascript = false;
 
-const char kDotGoogleDotCom[] = ".google.com";
-
 const char kCrashReportingGroupName[] = "crash-reporting";
 
 using RoutingIDFrameMap =
@@ -961,13 +959,6 @@ bool IsTargetUrlOfBoostRenderProcessForLoading(const GURL& url) {
   }
 
   return false;
-}
-
-void RecordIsProcessBackgrounded(const char* timing_string,
-                                 base::Process::Priority process_priority) {
-  base::UmaHistogramBoolean(
-      base::StrCat({"Navigation.IsProcessBackgrounded2.", timing_string}),
-      process_priority == base::Process::Priority::kBestEffort);
 }
 
 // Helper to record trace events for a navigation to `url`, using the timestamps
@@ -1804,8 +1795,6 @@ RenderFrameHostImpl::RenderFrameHostImpl(
               perfetto::Flow::FromPointer(this));
   TRACE_EVENT_BEGIN("navigation", "RenderFrameHostImpl", tracing_track_,
                     "render_frame_host_when_created", this);
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.RenderFrameHostConstructor");
   // Update lifecycle state on track of RenderFrameHostImpl.
   TRACE_EVENT_BEGIN(
       "navigation",
@@ -1960,8 +1949,6 @@ RenderFrameHostImpl::~RenderFrameHostImpl() {
                              LifecycleStateImplToString(lifecycle_state()));
   TRACE_EVENT("navigation", "~RenderFrameHostImpl()",
               ChromeTrackEvent::kRenderFrameHost, this);
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.RenderFrameHostDestructor");
 
   MaybeResetBoostRenderProcessForLoading();
 
@@ -3552,8 +3539,6 @@ void RenderFrameHostImpl::DeleteRenderFrame(
               [&](perfetto::EventContext ctx) {
                 WriteRenderFrameImplDeletion(ctx, this, intent);
               });
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.RenderFrameHostImpl.DeleteRenderFrame");
   if (IsPendingDeletion()) {
     return;
   }
@@ -4696,7 +4681,6 @@ void RenderFrameHostImpl::RemoveChild(FrameTreeNode* child) {
 void RenderFrameHostImpl::ResetChildren() {
   TRACE_EVENT("navigation", "RenderFrameHostImpl::ResetChildren",
               ChromeTrackEvent::kRenderFrameHost, this);
-  base::ScopedUmaHistogramTimer histogram_timer("Navigation.ResetChildren");
 
   // Remove child nodes from the tree, then delete them. This destruction
   // operation will notify observers. See https://crbug.com/612450 for
@@ -5099,11 +5083,6 @@ void RenderFrameHostImpl::DidCommitSameDocumentNavigation(
               params->url.possibly_invalid_spec());
   base::TimeTicks did_commit_ipc_received_time = base::TimeTicks().Now();
 
-  // TODO(peilinwang): remove after the kAndroidVisibleUrlTruncation experiment
-  // is complete.
-  SCOPED_UMA_HISTOGRAM_TIMER(
-      "Navigation.DidCommitSameDocumentNavigation.Duration");
-
   ScopedCommitStateResetter commit_state_resetter(this);
 
   // When the frame is pending deletion, the browser is waiting for it to unload
@@ -5295,7 +5274,6 @@ void RenderFrameHostImpl::Unload(RenderFrameProxyHost* proxy, bool is_loading) {
   // the operation and sends back an IPC message.
   TRACE_EVENT_BEGIN("navigation", "RenderFrameHostImpl::Unload", tracing_track_,
                     "render_frame_host", this);
-  base::ScopedUmaHistogramTimer histogram_timer("Navigation.Unload");
 
   // If this RenderFrameHost is already pending deletion, it must have already
   // gone through this, therefore just return.
@@ -5494,23 +5472,6 @@ void RenderFrameHostImpl::ProcessBeforeUnloadCompletedFromFrame(
       // `renderer_before_unload_start_time`, which means
       // `browser_to_renderer_ipc_time_delta` should be 0.
       DCHECK(browser_to_renderer_ipc_time_delta.is_zero());
-    }
-
-    base::TimeDelta on_before_unload_overhead_time =
-        (before_unload_completed_time - send_before_unload_start_time_) -
-        (renderer_before_unload_end_time - renderer_before_unload_start_time);
-    base::UmaHistogramTimes("Navigation.OnBeforeUnloadOverheadTime",
-                            on_before_unload_overhead_time);
-    if (for_legacy) {
-      base::UmaHistogramTimes(
-          "Navigation.OnBeforeUnloadOverheadTime."
-          "NoBeforeUnloadHandlerRegistered",
-          on_before_unload_overhead_time);
-    } else {
-      base::UmaHistogramTimes(
-          "Navigation.OnBeforeUnloadOverheadTime."
-          "BeforeUnloadHandlerRegistered",
-          on_before_unload_overhead_time);
     }
   }
 
@@ -7229,9 +7190,6 @@ void RenderFrameHostImpl::EvictFromBackForwardCacheWithFlattenedAndTreeReasons(
     // TODO(crbug.com/40163285): We should no longer get into this branch thanks
     // to https://crrev.com/c/2563674 but we do. We should eventually replace
     // this with a CHECK.
-    BackForwardCacheMetrics::RecordEvictedAfterDocumentRestored(
-        BackForwardCacheMetrics::EvictedAfterDocumentRestoredReason::
-            kByJavaScript);
     CaptureTraceForNavigationDebugScenario(
         DebugScenario::kDebugBackForwardCacheEvictRestoreRace);
 
@@ -7317,8 +7275,6 @@ void RenderFrameHostImpl::EnterFullscreen(
     return;
   }
 
-  base::RecordAction(base::UserMetricsAction("EnterFullscreen_API"));
-
   // Allow sites with the Window Management permission to open a popup window
   // after requesting fullscreen on a specific screen of a multi-screen device.
   // This enables multi-screen content experiences from a single user gesture.
@@ -7386,7 +7342,6 @@ void RenderFrameHostImpl::EnterFullscreen(
 // TODO(alexmos): When the allowFullscreen flag is known in the browser
 // process, use it to double-check that fullscreen can be entered here.
 void RenderFrameHostImpl::ExitFullscreen() {
-  base::RecordAction(base::UserMetricsAction("ExitFullscreen_API"));
   delegate_->ExitFullscreenMode(/*will_cause_resize=*/true);
 
   // The previous call might change the fullscreen state. We need to make sure
@@ -7454,10 +7409,6 @@ void RenderFrameHostImpl::DidDispatchDOMContentLoadedEvent() {
   document_associated_data_->MarkDomContentLoaded();
 
   delegate_->DOMContentLoaded(this);
-  if (last_committed_url_.SchemeIsHTTPOrHTTPS() && IsOutermostMainFrame()) {
-    RecordIsProcessBackgrounded("OnDOMContentLoaded",
-                                GetProcess()->GetPriority());
-  }
   MaybeResetBoostRenderProcessForLoading();
 }
 
@@ -7486,7 +7437,6 @@ void RenderFrameHostImpl::FocusedElementChanged(
 void RenderFrameHostImpl::TextSelectionChanged(const std::u16string& text,
                                                uint32_t offset,
                                                const gfx::Range& range) {
-  RecordAction(base::UserMetricsAction("TextSelectionChanged"));
   has_selection_ = !text.empty();
   GetRenderWidgetHost()->SelectionChanged(text, offset, range);
 
@@ -7913,9 +7863,6 @@ void RenderFrameHostImpl::OpenURL(blink::mojom::OpenURLParamsPtr params) {
     // TODO(crbug.com/40193166): Resolve the discussion of download policy.
     blink::NavigationDownloadPolicy download_policy;
 
-    MaybeRecordAdClickMainFrameNavigationMetrics(
-        /*initiator_frame=*/this, params->user_gesture, params->started_by_ad);
-
     target_frame->frame_tree_node()->navigator().NavigateFromFrameProxy(
         target_frame, validated_params_url,
         base::OptionalToPtr(params->initiator_frame_token),
@@ -7942,14 +7889,6 @@ void RenderFrameHostImpl::OpenURL(blink::mojom::OpenURLParamsPtr params) {
   if (params->initiator_frame_token) {
     RenderFrameHostImpl* initiator_frame = RenderFrameHostImpl::FromFrameToken(
         GetProcess()->GetDeprecatedID(), params->initiator_frame_token.value());
-
-    // Try recording the AdClickMainFrameNavigation use counter for navigation
-    // targeting this page's main frame, or targeting a new tab.
-    if (params->disposition != WindowOpenDisposition::CURRENT_TAB ||
-        IsOutermostMainFrame()) {
-      MaybeRecordAdClickMainFrameNavigationMetrics(
-          initiator_frame, params->user_gesture, params->started_by_ad);
-    }
   }
 
   RenderFrameHostOwner* owner = owner_;
@@ -8211,10 +8150,6 @@ void RenderFrameHostImpl::CreateNewWindow(
                                  std::move(on_created));
 
   transient_allow_popup_.Deactivate();
-
-  MaybeRecordAdClickMainFrameNavigationMetrics(
-      /*initiator_frame=*/this, params->started_with_transient_activation,
-      params->started_by_ad);
 
   if (is_new_browsing_instance || !new_frame_tree) {
     // Opener suppressed, Javascript access disabled, or delegate did not
@@ -8681,14 +8616,6 @@ void RenderFrameHostImpl::BeginNavigation(
     return;
   }
 
-  if (begin_params->initiator_frame_token) {
-    if (IsOutermostMainFrame()) {
-      MaybeRecordAdClickMainFrameNavigationMetrics(
-          initiator_frame, begin_params->started_with_transient_activation,
-          begin_params->started_by_ad);
-    }
-  }
-
   // We can discard the parameter
   // |initiator_navigation_state_keep_alive_handle|. This is just needed to
   // ensure that the NavigationStateKeepAlive of the initiator RenderFrameHost
@@ -8739,8 +8666,6 @@ void RenderFrameHostImpl::HandleAXEvents(
     uint32_t reset_token,
     mojo::ReportBadMessageCallback report_bad_message_callback) {
   TRACE_EVENT0("accessibility", "RenderFrameHostImpl::HandleAXEvents");
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-      "Accessibility.Performance.HandleAXEvents2");
 
   if (!render_accessibility_) {
     // `ui::AXMode::kWebContents` was removed from the delegate's accessibility
@@ -8868,11 +8793,6 @@ void RenderFrameHostImpl::HandleAXEvents(
   }
 
   if (!accessibility_reset_start_.is_null()) {
-    base::UmaHistogramMediumTimes(
-        is_first_accessibility_request_
-            ? "Accessibility.EventProcessingTime3.First"
-            : "Accessibility.EventProcessingTime3.NotFirst",
-        base::TimeTicks::Now() - accessibility_reset_start_);
     accessibility_reset_start_ = base::TimeTicks();
   }
 }
@@ -9394,12 +9314,6 @@ void RenderFrameHostImpl::StartPendingDeletionOnSubtree(
   TRACE_EVENT("navigation",
               "RenderFrameHostImpl::StartPendingDeletionOnSubtree",
               ChromeTrackEvent::kRenderFrameHost, this);
-  std::string_view histogram_suffix =
-      (pending_deletion_reason == PendingDeletionReason::kFrameDetach)
-          ? "Detach"
-          : "SwappedOut";
-  base::ScopedUmaHistogramTimer histogram_timer(base::StrCat(
-      {"Navigation.StartPendingDeletionOnSubtree.", histogram_suffix}));
   DCHECK(IsPendingDeletion());
 
   if (pending_deletion_reason == PendingDeletionReason::kFrameDetach) {
@@ -9430,8 +9344,6 @@ void RenderFrameHostImpl::StartPendingDeletionOnSubtree(
     subframe->ResetAllNavigationsForFrameDetach();
   }
 
-  base::ScopedUmaHistogramTimer histogram_timer_loop(base::StrCat(
-      {"Navigation.StartPendingDeletionOnSubtree.Loop", histogram_suffix}));
   for (std::unique_ptr<FrameTreeNode>& child_frame : children_) {
     for (FrameTreeNode* node : frame_tree()->SubtreeNodes(child_frame.get())) {
       RenderFrameHostImpl* child = node->current_frame_host();
@@ -9488,8 +9400,6 @@ void RenderFrameHostImpl::PendingDeletionCheckCompletedOnSubtree() {
   TRACE_EVENT("navigation",
               "RenderFrameHostImpl::PendingDeletionCheckCompletedOnSubtree",
               ChromeTrackEvent::kRenderFrameHost, this);
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.PendingDeletionCheckCompletedOnSubtree");
 
   if (children_.empty()) {
     PendingDeletionCheckCompleted();  // This might delete |this|.
@@ -9615,53 +9525,9 @@ bool RenderFrameHostImpl::is_initial_empty_document() const {
   return frame_tree_node_->is_on_initial_empty_document();
 }
 
-uint32_t RenderFrameHostImpl::FindSuddenTerminationHandlers(bool same_origin) {
-  uint32_t navigation_termination = 0;
-  // Search this frame and subframes for sudden termination disablers
-  ForEachRenderFrameHostImplWithAction(
-      [this, same_origin, &navigation_termination](RenderFrameHostImpl* rfh) {
-        if (same_origin &&
-            GetLastCommittedOrigin() != rfh->GetLastCommittedOrigin()) {
-          return FrameIterationAction::kSkipChildren;
-        }
-        if (rfh->GetSuddenTerminationDisablerState(
-                blink::mojom::SuddenTerminationDisablerType::kUnloadHandler)) {
-          navigation_termination =
-              navigation_termination |
-              NavigationSuddenTerminationDisablerType::kUnload;
-          // We can stop when we find the first unload handler. If we ever start
-          // reporting other types of sudden termination handler, we will need
-          // to continue.
-          return FrameIterationAction::kStop;
-        }
-        return FrameIterationAction::kContinue;
-      });
-  return navigation_termination;
-}
-
 void RenderFrameHostImpl::RecordNavigationSuddenTerminationHandlers() {
-  uint32_t navigation_termination =
-      is_main_frame() ? NavigationSuddenTerminationDisablerType::kMainFrame : 0;
-
   if (is_initial_empty_document()) {
-    navigation_termination |=
-        NavigationSuddenTerminationDisablerType::kInitialEmptyDocument;
   }
-
-  if (!GetLastCommittedURL().SchemeIsHTTPOrHTTPS()) {
-    navigation_termination |= NavigationSuddenTerminationDisablerType::kNotHttp;
-  }
-
-  base::UmaHistogramExactLinear(
-      "Navigation.SuddenTerminationDisabler.AllOrigins",
-      navigation_termination |
-          FindSuddenTerminationHandlers(/*same_origin=*/false),
-      NavigationSuddenTerminationDisablerType::kMaxValue * 2);
-  base::UmaHistogramExactLinear(
-      "Navigation.SuddenTerminationDisabler.SameOrigin",
-      navigation_termination |
-          FindSuddenTerminationHandlers(/*same_origin=*/true),
-      NavigationSuddenTerminationDisablerType::kMaxValue * 2);
 }
 
 const std::optional<base::UnguessableToken>&
@@ -10094,9 +9960,6 @@ void RenderFrameHostImpl::CommitNavigation(
         IsTargetUrlOfBoostRenderProcessForLoading(common_params->url)) {
       BoostRenderProcessForLoading();
     }
-    if (common_params->url.SchemeIsHTTPOrHTTPS() && IsOutermostMainFrame()) {
-      RecordIsProcessBackgrounded("OnCommit", GetProcess()->GetPriority());
-    }
 
     SendCommitNavigation(
         navigation_client, navigation_request, std::move(common_params),
@@ -10469,7 +10332,6 @@ void RenderFrameHostImpl::UpdateAccessibilityMode() {
   last_ax_mode_ = ax_mode;
 
   if (ax_mode.has_mode(ui::AXMode::kWebContents)) {
-    is_first_accessibility_request_ = !render_accessibility_;
     accessibility_reset_start_ = base::TimeTicks::Now();
     if (!render_accessibility_) {
       // Render accessibility is not enabled yet, so bind the interface first.
@@ -12073,67 +11935,6 @@ blink::mojom::ReferrerPtr GetReferrerForDidCommitParams(
   return request->GetReferrer().Clone();
 }
 
-// static
-// This function logs metrics about potentially isolatable sandboxed iframes
-// that are tracked through calls to UpdateIsolatableSandboxedIframeTracking().
-// In addition to reporting the number of potential OOPSIFs, it also reports the
-// number of unique origins encountered (to give insight into potential
-// behavior if a per-origin isolation model was implemented), and it counts the
-// actual number of RenderProcessHosts isolating OOPSIFs using the current
-// per-site isolation model.
-void RenderFrameHost::LogSandboxedIframesIsolationMetrics() {
-  RoutingIDIsolatableSandboxedIframesSet* oopsifs =
-      g_routing_id_isolatable_sandboxed_iframes_set.Pointer();
-
-  base::UmaHistogramCounts1000("SiteIsolation.IsolatableSandboxedIframes",
-                               oopsifs->size());
-
-  // Count the number of unique origins across all the isolatable sandboxed
-  // iframes. This will give us a sense of the potential process overhead if we
-  // chose a per-origin process model for isolating these frames instead of the
-  // per-site model we plan to use. We use the precursor SchemeHostPort rather
-  // than the url::Origin, which is always opaque in these cases.
-  {
-    std::set<SiteInfo> sandboxed_site_infos;
-    std::set<url::SchemeHostPort> sandboxed_origins;
-    for (auto rfh_global_id : *oopsifs) {
-      auto* rfhi = RenderFrameHostImpl::FromID(rfh_global_id);
-      DCHECK(rfhi->GetLastCommittedOrigin().opaque());
-      sandboxed_origins.insert(
-          rfhi->GetLastCommittedOrigin().GetTupleOrPrecursorTupleIfOpaque());
-      sandboxed_site_infos.insert(rfhi->GetSiteInstance()->GetSiteInfo());
-    }
-    base::UmaHistogramCounts1000(
-        "SiteIsolation.IsolatableSandboxedIframes.UniqueOrigins",
-        sandboxed_origins.size());
-    base::UmaHistogramCounts1000(
-        "SiteIsolation.IsolatableSandboxedIframes.UniqueSites",
-        sandboxed_site_infos.size());
-  }
-
-  // Walk the set and count the number of unique RenderProcessHosts. Using a set
-  // allows us to accurately measure process overhead, including cases where
-  // SiteInstances from multiple BrowsingInstances are coalesced into a single
-  // RenderProcess.
-  std::set<RenderProcessHost*> sandboxed_rphs;
-  for (auto rfh_global_id : *oopsifs) {
-    auto* rfhi = FromID(rfh_global_id);
-    DCHECK(rfhi);
-    auto* site_instance =
-        static_cast<SiteInstanceImpl*>(rfhi->GetSiteInstance());
-    DCHECK(site_instance->HasProcess());
-    if (site_instance->GetSecurityPrincipal().IsSandboxed()) {
-      sandboxed_rphs.insert(site_instance->GetProcess());
-    }
-  }
-  // There should be no sandboxed RPHs if the feature isn't enabled.
-  DCHECK(SiteIsolationPolicy::AreIsolatedSandboxedIframesEnabled() ||
-         sandboxed_rphs.size() == 0);
-  base::UmaHistogramCounts1000(
-      "Memory.RenderProcessHost.Count2.SandboxedIframeOverhead",
-      sandboxed_rphs.size());
-}
-
 void RenderFrameHostImpl::UpdateIsolatableSandboxedIframeTracking(
     NavigationRequest* navigation_request) {
   RoutingIDIsolatableSandboxedIframesSet* oopsifs =
@@ -12666,26 +12467,6 @@ void RenderFrameHostImpl::DidCommitNewDocument(
   media_device_id_salt_base_ = CreateRandomMediaDeviceIDSalt();
 
   UpdateIsolatableSandboxedIframeTracking(navigation_request);
-
-  if (IsInPrimaryMainFrame() && !navigation_request->IsRestore() &&
-      !navigation_request->IsReload()) {
-    bool has_match = GetBackForwardCache().HasPotentiallyMatchingEntry(
-        *this, navigation_request->GetInitiatorOrigin(),
-        /*require_no_subframes=*/false);
-    if (navigation_request->IsHistory()) {
-      base::UmaHistogramBoolean("BackForwardCache.HistoryNavHasPotentialMatch",
-                                has_match);
-    } else {
-      base::UmaHistogramBoolean("BackForwardCache.NewPageNavHasPotentialMatch",
-                                has_match);
-
-      base::UmaHistogramBoolean(
-          "BackForwardCache.NewPageNavHasPotentialMatchWithNoSubframes",
-          GetBackForwardCache().HasPotentiallyMatchingEntry(
-              *this, navigation_request->GetInitiatorOrigin(),
-              /*require_no_subframes=*/true));
-    }
-  }
 }
 
 // TODO(arthursonzogni): Below, many NavigationRequest's objects are passed from
@@ -13064,7 +12845,6 @@ void RenderFrameHostImpl::SendCommitNavigation(
   TRACE_EVENT0("navigation", "RenderFrameHostImpl::SendCommitNavigation");
   UpdateOrDisableCompositorMetricRecorder();
 
-  base::ElapsedTimer timer;
   DCHECK_EQ(net::OK, navigation_request->GetNetErrorCode());
   IncreaseCommitNavigationCounter();
   mojo::PendingRemote<blink::mojom::CodeCacheHost> code_cache_host;
@@ -13183,10 +12963,6 @@ void RenderFrameHostImpl::SendCommitNavigation(
         std::move(cookie_manager_info), std::move(storage_info),
         BuildCommitNavigationCallback(navigation_request));
   }
-  base::UmaHistogramTimes(
-      base::StrCat({"Navigation.SendCommitNavigationTime.",
-                    IsOutermostMainFrame() ? "MainFrame" : "Subframe"}),
-      timer.Elapsed());
 }
 
 void RenderFrameHostImpl::SendCommitFailedNavigation(
@@ -14944,15 +14720,7 @@ void RenderFrameHostImpl::NotifyCookiesAccessed(
     std::vector<network::mojom::CookieAccessDetailsPtr> details_vector,
     CookieAccessDetails::Source source) {
   TRACE_EVENT("browser", "RenderFrameHostImpl::NotifyCookiesAccessed");
-  std::optional<base::ElapsedTimer> timer;
-  if (base::ShouldRecordSubsampledMetric(0.01)) {
-    timer.emplace();
-  }
-  UMA_HISTOGRAM_COUNTS_1M("Cookie.OnCookiesAccessed.BatchSize",
-                          details_vector.size());
-  size_t access_sum = 0;
   for (auto& details : details_vector) {
-    access_sum += details->cookie_list.size();
     ReportCookieIssues(/*rfh=*/this, details);
 
     CookieAccessDetails allowed;
@@ -14964,12 +14732,6 @@ void RenderFrameHostImpl::NotifyCookiesAccessed(
     if (!blocked.cookie_access_result_list.empty()) {
       delegate_->OnCookiesAccessed(this, blocked);
     }
-  }
-  UMA_HISTOGRAM_COUNTS_1M("Cookie.OnCookiesAccessed.TotalAccesses", access_sum);
-  if (timer) {
-    base::UmaHistogramCustomMicrosecondsTimes(
-        "Browser.CookieAccessObserver.RenderFrameHost.Duration.Subsampled",
-        timer->Elapsed(), base::Microseconds(1), base::Seconds(1), 100);
   }
 }
 
@@ -15041,11 +14803,6 @@ void RenderFrameHostImpl::OnDidRunInsecureContent(const GURL& security_origin,
                         "security_origin", security_origin, "target_url",
                         target_url);
 
-  RecordAction(base::UserMetricsAction("SSL.RanInsecureContent"));
-  if (base::EndsWith(security_origin.spec(), kDotGoogleDotCom,
-                     base::CompareCase::INSENSITIVE_ASCII)) {
-    RecordAction(base::UserMetricsAction("SSL.RanInsecureContentGoogle"));
-  }
   frame_tree_->controller().ssl_manager()->DidRunMixedContent(security_origin);
 }
 
@@ -15194,8 +14951,6 @@ void RenderFrameHostImpl::CookieChangeListener::OnCookieChange(
   // TODO (https://crbug.com/1399741): After adding the invalidation signals
   // API, we could mark the page as ineligible for BFCache as soon as the cookie
   // change event is received after the navigation is committed.
-  base::UmaHistogramEnumeration("BackForwardCache.CCNS.CookieChangeCause",
-                                change.cause);
   cookie_change_info_.cookie_modification_count++;
   if (change.cookie.IsHttpOnly()) {
     cookie_change_info_.http_only_cookie_modification_count++;

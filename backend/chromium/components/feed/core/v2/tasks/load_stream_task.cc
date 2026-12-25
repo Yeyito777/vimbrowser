@@ -330,8 +330,6 @@ void LoadStreamTask::SendFeedQueryRequest() {
       options_.single_feed_entry_point, doc_view_counts_);
 
   const AccountInfo account_info = stream_->GetAccountInfo();
-  stream_->GetMetricsReporter().NetworkRefreshRequestStarted(
-      options_.stream_type, request_metadata.content_order);
 
   FeedNetwork& network = stream_->GetNetwork();
   const bool force_feed_query = GetFeedConfig().use_feed_query_requests;
@@ -446,7 +444,6 @@ void LoadStreamTask::ProcessNetworkResponse(
           .privacy_notice_fulfilled();
   feed::prefs::SetLastFetchHadNoticeCard(*stream_->profile_prefs(),
                                          fetched_content_has_notice_card);
-  MetricsReporter::NoticeCardFulfilled(fetched_content_has_notice_card);
 
   feedstore::Metadata updated_metadata = stream_->GetMetadata();
   SetLastFetchTime(updated_metadata, options_.stream_type,

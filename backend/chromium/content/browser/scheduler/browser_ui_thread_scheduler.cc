@@ -102,7 +102,6 @@ void BrowserUIThreadScheduler::OnTaskCompleted(
   // |kTaskSamplingRateForRecordingCPUTime|. So browser main can piggy back on
   // that subsampling to record histograms without fear of oversampling.
   task_timing->RecordTaskEnd(lazy_now);
-  task_timing->RecordUmaOnCpuMetrics("BrowserScheduler.UIThread");
 }
 
 void BrowserUIThreadScheduler::

@@ -84,10 +84,6 @@ inline void CdmResultPromise<>::resolve() {
   MarkPromiseSettled();
   ReportCdmResultUMA(key_system_uma_prefix_ + uma_name_, 0, SUCCESS);
 
-  base::UmaHistogramTimes(
-      key_system_uma_prefix_ + kTimeToResolveUmaPrefix + uma_name_,
-      base::TimeTicks::Now() - creation_time_);
-
   web_cdm_result_.Complete();
 }
 
@@ -96,10 +92,6 @@ inline void CdmResultPromise<media::CdmKeyInformation::KeyStatus>::resolve(
     const media::CdmKeyInformation::KeyStatus& key_status) {
   MarkPromiseSettled();
   ReportCdmResultUMA(key_system_uma_prefix_ + uma_name_, 0, SUCCESS);
-
-  base::UmaHistogramTimes(
-      key_system_uma_prefix_ + kTimeToResolveUmaPrefix + uma_name_,
-      base::TimeTicks::Now() - creation_time_);
 
   web_cdm_result_.CompleteWithKeyStatus(ConvertCdmKeyStatus(key_status));
 }
@@ -111,10 +103,6 @@ void CdmResultPromise<T...>::reject(media::CdmPromise::Exception exception_code,
   MarkPromiseSettled();
   ReportCdmResultUMA(key_system_uma_prefix_ + uma_name_, system_code,
                      ConvertCdmExceptionToResultForUMA(exception_code));
-
-  base::UmaHistogramTimes(
-      key_system_uma_prefix_ + kTimeToRejectUmaPrefix + uma_name_,
-      base::TimeTicks::Now() - creation_time_);
 
   web_cdm_result_.CompleteWithError(ConvertCdmException(exception_code),
                                     system_code,

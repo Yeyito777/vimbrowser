@@ -61,8 +61,6 @@ BrowserMainRunnerImpl::~BrowserMainRunnerImpl() {
 }
 
 int BrowserMainRunnerImpl::Initialize(MainFunctionParams parameters) {
-  SCOPED_UMA_HISTOGRAM_LONG_TIMER(
-      "Startup.BrowserMainRunnerImplInitializeLongTime");
   TRACE_EVENT0("startup", "BrowserMainRunnerImpl::Initialize");
 
   // On Android we normally initialize the browser in a series of UI thread

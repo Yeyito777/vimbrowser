@@ -949,15 +949,8 @@ int SSLClientSocketImpl::DoHandshakeComplete(int result) {
     negotiated_protocol_ = NextProtoFromString(proto);
   }
 
-  RecordNegotiatedProtocol();
-
   if (!IsRenegotiationAllowed())
     SSL_set_renegotiate_mode(ssl_.get(), ssl_renegotiate_never);
-
-  uint16_t signature_algorithm = SSL_get_peer_signature_algorithm(ssl_.get());
-  if (signature_algorithm != 0) {
-    base::UmaHistogramSparse("Net.SSLSignatureAlgorithm", signature_algorithm);
-  }
 
   SSLInfo ssl_info;
   bool ok = GetSSLInfo(&ssl_info);
@@ -965,40 +958,12 @@ int SSLClientSocketImpl::DoHandshakeComplete(int result) {
   // in server_cert_.
   CHECK(ok);
 
-  SSLHandshakeDetails details;
-  if (SSL_version(ssl_.get()) < TLS1_3_VERSION) {
-    if (SSL_session_reused(ssl_.get())) {
-      details = SSLHandshakeDetails::kTLS12Resume;
-    } else if (SSL_in_false_start(ssl_.get())) {
-      details = SSLHandshakeDetails::kTLS12FalseStart;
-    } else {
-      details = SSLHandshakeDetails::kTLS12Full;
-    }
-  } else {
+  if (!(SSL_version(ssl_.get()) < TLS1_3_VERSION)) {
     bool used_hello_retry_request = SSL_used_hello_retry_request(ssl_.get());
     if (SSL_in_early_data(ssl_.get())) {
       DCHECK(!used_hello_retry_request);
-      details = SSLHandshakeDetails::kTLS13Early;
-    } else if (SSL_session_reused(ssl_.get())) {
-      details = used_hello_retry_request
-                    ? SSLHandshakeDetails::kTLS13ResumeWithHelloRetryRequest
-                    : SSLHandshakeDetails::kTLS13Resume;
-    } else {
-      details = used_hello_retry_request
-                    ? SSLHandshakeDetails::kTLS13FullWithHelloRetryRequest
-                    : SSLHandshakeDetails::kTLS13Full;
     }
   }
-  UMA_HISTOGRAM_ENUMERATION("Net.SSLHandshakeDetails", details);
-
-  // Measure TLS connections that implement the renegotiation_info and EMS
-  // extensions. TLS 1.3 is already patched for both bugs, so these functions
-  // record true in TLS 1.3 although the extensions are not actually negotiated.
-  // See https://crbug.com/850800.
-  base::UmaHistogramBoolean("Net.SSLRenegotiationInfoSupported",
-                            SSL_get_secure_renegotiation_support(ssl_.get()));
-  base::UmaHistogramBoolean("Net.SSLExtendedMainSecretSupported",
-                            SSL_get_extms_support(ssl_.get()));
 
   completed_connect_ = true;
   next_handshake_state_ = STATE_NONE;
@@ -1408,17 +1373,6 @@ void SSLClientSocketImpl::DoPeek() {
     // adding 1, in order to be able to use the three-parameter macro.
     ssl_early_data_reason_t early_data_reason =
         SSL_get_early_data_reason(ssl_.get());
-    UMA_HISTOGRAM_ENUMERATION("Net.SSLHandshakeEarlyDataReason",
-                              early_data_reason,
-                              ssl_early_data_reason_max_value + 1);
-    if (IsGoogleHost(host_and_port_.host())) {
-      // Most Google hosts are known to implement 0-RTT, so this gives more
-      // targeted metrics as we initially roll out client support. See
-      // https://crbug.com/641225.
-      UMA_HISTOGRAM_ENUMERATION("Net.SSLHandshakeEarlyDataReason.Google",
-                                early_data_reason,
-                                ssl_early_data_reason_max_value + 1);
-    }
     net_log_.AddEvent(NetLogEventType::SSL_HANDSHAKE_EARLY_DATA_REASON, [&] {
       base::DictValue dict;
       dict.Set("early_data_reason", early_data_reason);
@@ -1630,7 +1584,6 @@ ssl_private_key_result_t SSLClientSocketImpl::PrivateKeySignCallback(
         // provider name in the common case with logging disabled.
         client_private_key_.get());
   });
-  base::UmaHistogramSparse("Net.SSLClientCertSignatureAlgorithm", algorithm);
 
   // Map rsa_pkcs1_sha256_legacy back to rsa_pkcs1_sha256. We convert it here,
   // so that not every `SSLPrivateKey` needs to implement it explicitly.
@@ -1723,11 +1676,6 @@ void SSLClientSocketImpl::LogConnectEndEvent(int rv) {
 
   net_log_.EndEvent(NetLogEventType::SSL_CONNECT,
                     [&] { return NetLogSSLInfoParams(this); });
-}
-
-void SSLClientSocketImpl::RecordNegotiatedProtocol() const {
-  base::UmaHistogramEnumeration("Net.SSLNegotiatedAlpnProtocol",
-                                negotiated_protocol_);
 }
 
 int SSLClientSocketImpl::MapLastOpenSSLError(

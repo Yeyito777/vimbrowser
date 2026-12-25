@@ -41,10 +41,6 @@ std::string ReadNsswitch() {
   std::string file;
   bool result = base::ReadFileToStringWithMaxSize(base::FilePath(kNsswitchPath),
                                                   &file, kMaxFileSize);
-  UMA_HISTOGRAM_BOOLEAN("Net.DNS.DnsConfig.Nsswitch.Read",
-                        result || file.size() == kMaxFileSize);
-  UMA_HISTOGRAM_BOOLEAN("Net.DNS.DnsConfig.Nsswitch.TooLarge",
-                        !result && file.size() == kMaxFileSize);
 
   if (result)
     return file;

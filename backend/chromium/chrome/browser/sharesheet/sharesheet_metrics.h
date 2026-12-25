@@ -55,21 +55,6 @@ class SharesheetMetrics {
 
   SharesheetMetrics();
 
-  static void RecordSharesheetActionMetrics(const UserAction action);
-
-  // Records number of each target type that appear in the Sharesheet
-  // when it is invoked.
-  static void RecordSharesheetAppCount(const int app_count);
-  static void RecordSharesheetArcAppCount(const int app_count);
-  static void RecordSharesheetWebAppCount(const int app_count);
-
-  static void RecordSharesheetLaunchSource(const LaunchSource source);
-
-  static void RecordSharesheetFilesSharedCount(const int file_count);
-  static void RecordSharesheetMimeType(const MimeType mime_type);
-  static void RecordCopyToClipboardShareActionMimeType(
-      const MimeType mime_type);
-
   // Utility Functions
   static MimeType ConvertMimeTypeForMetrics(std::string mime_type);
   static base::flat_set<MimeType> GetMimeTypesFromIntentForMetrics(

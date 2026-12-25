@@ -127,8 +127,6 @@ void URLProvisionFetcher::OnSimpleLoaderComplete(
   }
 
   simple_url_loader_.reset();
-  base::UmaHistogramSparse("Media.EME.UrlProvisionFetcher.ResponseCode",
-                           response_code);
   std::move(response_cb_).Run(success, response);
 }
 

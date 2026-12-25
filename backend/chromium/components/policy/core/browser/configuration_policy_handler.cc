@@ -625,8 +625,7 @@ bool SimpleJsonStringSchemaValidatingPolicyHandler::CheckSingleJsonString(
 
   // If that succeeds, validate the JSON inside the string.
   const std::string& json_string = root_value->GetString();
-  if (!ValidateJsonString(json_string, errors, 0))
-    RecordJsonError();
+  ValidateJsonString(json_string, errors, 0);
 
   // Very lenient - return true as long as the root value is a string.
   return true;
@@ -647,7 +646,6 @@ bool SimpleJsonStringSchemaValidatingPolicyHandler::CheckListOfJsonStrings(
   // If that succeeds, validate all the list items are strings and validate
   // the JSON inside the strings.
   const base::ListValue& list = root_value->GetList();
-  bool json_error_seen = false;
 
   for (size_t index = 0; index < list.size(); ++index) {
     const base::Value& entry = list[index];
@@ -661,12 +659,8 @@ bool SimpleJsonStringSchemaValidatingPolicyHandler::CheckListOfJsonStrings(
     }
 
     const std::string& json_string = entry.GetString();
-    if (!ValidateJsonString(json_string, errors, index))
-      json_error_seen = true;
+    ValidateJsonString(json_string, errors, index);
   }
-
-  if (json_error_seen)
-    RecordJsonError();
 
   // Very lenient - return true as long as the root value is a list.
   return true;
@@ -716,14 +710,6 @@ void SimpleJsonStringSchemaValidatingPolicyHandler::ApplyPolicySettings(
   const base::Value* value = policies.GetValueUnsafe(policy_name());
   if (value)
     prefs->SetValue(pref_path_, value->Clone());
-}
-
-void SimpleJsonStringSchemaValidatingPolicyHandler::RecordJsonError() {
-  const PolicyDetails* details = GetChromePolicyDetails(policy_name());
-  if (details) {
-    base::UmaHistogramSparse("EnterpriseCheck.InvalidJsonPolicies",
-                             details->id);
-  }
 }
 
 bool SimpleJsonStringSchemaValidatingPolicyHandler::IsListSchema() const {

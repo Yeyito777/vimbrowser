@@ -108,10 +108,6 @@ void DownloadComplete(
 
   for (const auto& metric : crx_downloader->download_metrics()) {
     event_adder.Run(MakeEvent(metric));
-    if (metric.error == 0) {
-      metrics::RecordCRXDownloadTime(
-          base::Milliseconds(metric.download_time_ms), id);
-    }
   }
 
   if (cancellation->IsCancelled()) {

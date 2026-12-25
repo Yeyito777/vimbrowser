@@ -305,40 +305,6 @@ AudioBuffer* BaseAudioContext::createBuffer(uint32_t number_of_channels,
   AudioBuffer* buffer = AudioBuffer::Create(
       number_of_channels, number_of_frames, sample_rate, exception_state);
 
-  // Only record the data if the creation succeeded.
-  if (buffer) {
-    base::UmaHistogramSparse("WebAudio.AudioBuffer.NumberOfChannels",
-                             number_of_channels);
-
-    // Arbitrarly limit the maximum length to 1 million frames (about 20 sec
-    // at 48kHz).  The number of buckets is fairly arbitrary.
-    base::UmaHistogramCounts1M("WebAudio.AudioBuffer.Length", number_of_frames);
-
-    // The limits are the min and max AudioBuffer sample rates currently
-    // supported.  We use explicit values here instead of
-    // audio_utilities::minAudioBufferSampleRate() and
-    // audio_utilities::maxAudioBufferSampleRate().  The number of buckets is
-    // fairly arbitrary.
-    base::UmaHistogramCustomCounts("WebAudio.AudioBuffer.SampleRate384kHz",
-                                   sample_rate, 3000, 384000, 60);
-
-    // Compute the ratio of the buffer rate and the context rate so we know
-    // how often the buffer needs to be resampled to match the context.  For
-    // the histogram, we multiply the ratio by 100 and round to the nearest
-    // integer.  If the context is closed, don't record this because we
-    // don't have a sample rate for closed context.
-    if (!IsContextCleared()) {
-      // The limits are choosen from 100*(3000/384000) = 0.78125 and
-      // 100*(384000/3000) = 12800, where 3000 and 384000 are the current
-      // min and max sample rates possible for an AudioBuffer.  The number
-      // of buckets is fairly arbitrary.
-      float ratio = 100 * sample_rate / sampleRate();
-      base::UmaHistogramCustomCounts(
-          "WebAudio.AudioBuffer.SampleRateRatio384kHz",
-          static_cast<int>(0.5 + ratio), 1, 12800, 50);
-    }
-  }
-
   return buffer;
 }
 

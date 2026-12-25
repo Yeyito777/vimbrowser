@@ -40,9 +40,6 @@ DecompressionStream::DecompressionStream(ScriptState* script_state,
   if (exception_state.HadException())
     return;
 
-  UMA_HISTOGRAM_ENUMERATION("Blink.Compression.DecompressionStream.Format",
-                            inflate_format);
-
   transform_ = TransformStream::Create(
       script_state,
       MakeGarbageCollected<InflateTransformer>(script_state, inflate_format),

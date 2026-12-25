@@ -15,18 +15,12 @@ namespace media {
 void ReportLoadResult(const std::string& uma_prefix,
                       CdmLoadResult load_result) {
   DCHECK_LE(load_result, CdmLoadResult::kMaxValue);
-  base::UmaHistogramEnumeration(uma_prefix + "LoadResult", load_result);
 }
 
 void ReportLoadErrorCode(const std::string& uma_prefix,
                          const base::NativeLibraryLoadError* error) {
 // Only report load error code on Windows because that's the only platform that
 // has a numerical error value.
-}
-
-void ReportLoadTime(const std::string& uma_prefix,
-                    const base::TimeDelta load_time) {
-  base::UmaHistogramTimes(uma_prefix + "LoadTime", load_time);
 }
 
 }  // namespace media

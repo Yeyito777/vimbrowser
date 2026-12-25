@@ -65,8 +65,6 @@ mojom::blink::NotificationDataPtr CreateNotificationData(
     ExceptionState& exception_state) {
   // If silent is true, the notification must not have a vibration pattern.
   if (options->hasVibrate() && options->silent()) {
-    RecordPersistentNotificationDisplayResult(
-        PersistentNotificationDisplayResult::kSilentWithVibrate);
     exception_state.ThrowTypeError(
         "Silent notifications must not specify vibration patterns.");
     return nullptr;
@@ -74,8 +72,6 @@ mojom::blink::NotificationDataPtr CreateNotificationData(
 
   // If renotify is true, the notification must have a tag.
   if (options->renotify() && options->tag().empty()) {
-    RecordPersistentNotificationDisplayResult(
-        PersistentNotificationDisplayResult::kRenotifyWithoutTag);
     exception_state.ThrowTypeError(
         "Notifications which set the renotify flag must specify a non-empty "
         "tag.");
@@ -127,8 +123,6 @@ mojom::blink::NotificationDataPtr CreateNotificationData(
         SerializedScriptValue::Serialize(isolate, data.V8Value(),
                                          serialize_options, exception_state);
     if (exception_state.HadException()) {
-      RecordPersistentNotificationDisplayResult(
-          PersistentNotificationDisplayResult::kFailedToSerializeData);
       return nullptr;
     }
 
@@ -161,8 +155,6 @@ mojom::blink::NotificationDataPtr CreateNotificationData(
     if (!action->placeholder().IsNull() &&
         notification_action->type ==
             mojom::blink::NotificationActionType::BUTTON) {
-      RecordPersistentNotificationDisplayResult(
-          PersistentNotificationDisplayResult::kButtonActionWithPlaceholder);
       exception_state.ThrowTypeError(
           "Notifications of type \"button\" cannot specify a placeholder.");
       return nullptr;
@@ -186,8 +178,6 @@ mojom::blink::NotificationDataPtr CreateNotificationData(
         base::checked_cast<int64_t>(timestamp_trigger->timestamp()));
 
     if (timestamp - base::Time::Now() > kMaxNotificationShowTriggerDelay) {
-      RecordPersistentNotificationDisplayResult(
-          PersistentNotificationDisplayResult::kShowTriggerDelayTooFarAhead);
       exception_state.ThrowTypeError(
           "Notification trigger timestamp too far ahead in the future.");
       return nullptr;

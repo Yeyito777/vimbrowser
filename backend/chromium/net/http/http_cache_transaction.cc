@@ -659,10 +659,6 @@ void HttpCache::Transaction::WriteModeTransactionAboutToBecomeReader() {
   }
 }
 
-void HttpCache::Transaction::AddDiskCacheWriteTime(base::TimeDelta elapsed) {
-  total_disk_cache_write_time_ += elapsed;
-}
-
 //-----------------------------------------------------------------------------
 
 // A few common patterns: (Foo* means Foo -> FooComplete)
@@ -1124,29 +1120,6 @@ int HttpCache::Transaction::DoInitEntry() {
     }
   } else if (!first_nvs_cache_lookup_end_time_.is_null() &&
              no_vary_search_use_result_ != NoVarySearchUseResult::kUsed) {
-    // A NoVarySearchCache lookup succeeded earlier for this transaction, but
-    // then for some reason the result was unusable. Record the time lost as a
-    // result. See the histogram "HttpCache.NoVarySearch.UseResult" for
-    // information about what went wrong.
-    const base::TimeDelta elapsed =
-        base::TimeTicks::Now() - first_nvs_cache_lookup_end_time_;
-
-    base::UmaHistogramTimes("HttpCache.NoVarySearch.NotUsableLostTime2",
-                            elapsed);
-    if (no_vary_search_use_result_ == NoVarySearchUseResult::kNotSuitable) {
-      // In this case, we detected that the entry was unusable using in-memory
-      // hints, so we should have returned to this point extremely quickly. This
-      // histogram verifies that we did.
-      base::UmaHistogramCustomMicrosecondsTimes(
-          "HttpCache.NoVarySearch.NotUsableLostTime2.NotSuitable", elapsed,
-          base::Microseconds(1), base::Seconds(1), 50);
-    }
-    if ((effective_load_flags_ & LOAD_MAIN_FRAME_DEPRECATED) &&
-        IsGoogleHostWithAlpnH3(request_->url.host())) {
-      base::UmaHistogramTimes(
-          "HttpCache.NoVarySearch.NotUsableLostTime2.GoogleHost.MainFrame",
-          elapsed);
-    }
     first_nvs_cache_lookup_end_time_ = base::TimeTicks();
   }
 
@@ -1162,9 +1135,6 @@ int HttpCache::Transaction::DoOpenOrCreateEntry() {
   cache_pending_ = true;
   net_log_.BeginEvent(NetLogEventType::HTTP_CACHE_OPEN_OR_CREATE_ENTRY);
   first_cache_access_since_ = TimeTicks::Now();
-  const bool has_opened_or_created_entry = has_opened_or_created_entry_;
-  has_opened_or_created_entry_ = true;
-  record_entry_open_or_creation_time_ = false;
 
   // See if we already have something working with this cache key.
   new_entry_ = cache_->GetActiveEntry(cache_key_);
@@ -1196,10 +1166,6 @@ int HttpCache::Transaction::DoOpenOrCreateEntry() {
     // below --- as we've already dropped the old entry.
     couldnt_conditionalize_request_ = true;
     UpdateCacheEntryStatus(CacheEntryStatus::ENTRY_CANT_CONDITIONALIZE);
-  }
-
-  if (!has_opened_or_created_entry) {
-    record_entry_open_or_creation_time_ = true;
   }
 
   // mode_ can be anything but NONE or WRITE at this point (READ, UPDATE, or
@@ -1236,12 +1202,6 @@ int HttpCache::Transaction::DoOpenOrCreateEntryComplete(int result) {
       (result == OK ? (new_entry_->opened() ? "opened" : "created")
                     : "failed"));
 
-  const bool record_uma =
-      record_entry_open_or_creation_time_ && cache_ &&
-      cache_->GetCurrentBackend() &&
-      cache_->GetCurrentBackend()->GetCacheType() != MEMORY_CACHE;
-  record_entry_open_or_creation_time_ = false;
-
   // It is important that we go to STATE_ADD_TO_ENTRY whenever the result is
   // OK, otherwise the cache will end up with an active entry without any
   // transaction attached.
@@ -1258,19 +1218,7 @@ int HttpCache::Transaction::DoOpenOrCreateEntryComplete(int result) {
   cache_pending_ = false;
 
   if (result == OK) {
-    if (new_entry_->opened()) {
-      if (record_uma) {
-        base::UmaHistogramTimes(
-            "HttpCache.OpenDiskEntry",
-            base::TimeTicks::Now() - first_cache_access_since_);
-      }
-    } else {
-      if (record_uma) {
-        base::UmaHistogramTimes(
-            "HttpCache.CreateDiskEntry",
-            base::TimeTicks::Now() - first_cache_access_since_);
-      }
-
+    if (!new_entry_->opened()) {
       CHECK(!IsUsingURLFromNoVarySearchCache());
 
       // Entry was created so mode changes to WRITE.
@@ -1505,12 +1453,6 @@ int HttpCache::Transaction::DoAddToEntryComplete(int result) {
                       track_for_state_change_, "result", result);
   net_log_.EndEventWithNetErrorCode(NetLogEventType::HTTP_CACHE_ADD_TO_ENTRY,
                                     result);
-  if (cache_ && cache_->GetCurrentBackend() &&
-      cache_->GetCurrentBackend()->GetCacheType() != MEMORY_CACHE) {
-    const base::TimeDelta entry_lock_wait =
-        TimeTicks::Now() - entry_lock_waiting_since_;
-    base::UmaHistogramTimes("HttpCache.AddTransactionToEntry", entry_lock_wait);
-  }
 
   DCHECK(new_entry_);
 
@@ -2511,8 +2453,6 @@ int HttpCache::Transaction::DoCacheReadData() {
                                read_buf_len_, io_callback_);
   }
 
-  RecordEntrySizeHistograms(*entry_->GetEntry());
-
   BeginDiskCacheAccessTimeCount();
   return entry_->GetEntry()->ReadData(kResponseContentIndex, read_offset_,
                                       read_buf_.get(), read_buf_len_,
@@ -3127,7 +3067,6 @@ bool HttpCache::Transaction::MaybeRejectBasedOnEntryInMemoryData(
     uint8_t in_memory_info) {
   HttpCacheEntryRejectionStatus status =
       GetHttpCacheEntryRejectionStatus(in_memory_info);
-  UMA_HISTOGRAM_ENUMERATION("HttpCache.EntryRejectionStatus", status);
 
   return status == HttpCacheEntryRejectionStatus::kRejection;
 }
@@ -3153,8 +3092,6 @@ bool HttpCache::Transaction::ComputeUnusablePerCachingHeaders() {
       response_.headers->GetFreshnessLifetimes(response_.response_time);
 
   if (!recorded_response_freshness_is_zero_) {
-    base::UmaHistogramBoolean("HttpCache.ResponseFreshnessIsZero",
-                              freshness_lifetimes.freshness.is_zero());
     recorded_response_freshness_is_zero_ = true;
   }
 
@@ -3877,36 +3814,14 @@ void HttpCache::Transaction::RecordHistograms() {
             : NoVarySearchUseResult::kUpdated;
   }
 
-  UMA_HISTOGRAM_ENUMERATION("HttpCache.NoVarySearch.UseResult2",
-                            no_vary_search_use_result_);
-  if (is_html && is_main_frame &&
-      IsGoogleHostWithAlpnH3(request_->url.host())) {
-    base::UmaHistogramEnumeration(
-        "HttpCache.NoVarySearch.UseResult2.GoogleHost.MainFrameHTML",
-        no_vary_search_use_result_);
-  }
-
   if (cache_entry_status_ == CacheEntryStatus::ENTRY_OTHER) {
     CHECK_NE(other_status_reason_, OtherStatusReason::kNoReason);
-    UMA_HISTOGRAM_ENUMERATION("HttpCache.Pattern.NotCoveredReason",
-                              other_status_reason_);
-    if (is_html && is_main_frame) {
-      base::UmaHistogramEnumeration(
-          "HttpCache.Pattern.NotCoveredReason.MainFrameHTML",
-          other_status_reason_);
-    }
 
     return;
   }
 
   DCHECK(!range_requested_) << "Cache entry status " << cache_entry_status_;
   DCHECK(!first_cache_access_since_.is_null());
-
-  base::TimeTicks now = base::TimeTicks::Now();
-  base::TimeDelta total_time = now - first_cache_access_since_;
-
-  UMA_HISTOGRAM_CUSTOM_TIMES("HttpCache.AccessToDone2", total_time,
-                             base::Milliseconds(1), base::Seconds(30), 100);
 
   // It's not clear why `did_send_request` can be true when status is
   // ENTRY_USED. See https://crbug.com/1409150.
@@ -3925,38 +3840,22 @@ void HttpCache::Transaction::RecordHistograms() {
 
 
   if (!did_send_request) {
-    if (cache_entry_status_ == CacheEntryStatus::ENTRY_USED) {
-      UMA_HISTOGRAM_CUSTOM_TIMES("HttpCache.AccessToDone2.Used", total_time,
-                                 base::Milliseconds(1), base::Seconds(3), 100);
-    }
     return;
   }
-
-  base::TimeDelta before_send_time =
-      send_request_since_ - first_cache_access_since_;
-
-  UMA_HISTOGRAM_CUSTOM_TIMES("HttpCache.AccessToDone2.SentRequest", total_time,
-                             base::Milliseconds(1), base::Seconds(30), 100);
-  UMA_HISTOGRAM_TIMES("HttpCache.BeforeSend", before_send_time);
 
   // TODO(gavinp): Remove or minimize these histograms, particularly the ones
   // below this comment after we have received initial data.
   switch (cache_entry_status_) {
     case CacheEntryStatus::ENTRY_CANT_CONDITIONALIZE: {
-      UMA_HISTOGRAM_TIMES("HttpCache.BeforeSend.CantConditionalize",
-                          before_send_time);
       break;
     }
     case CacheEntryStatus::ENTRY_NOT_IN_CACHE: {
-      UMA_HISTOGRAM_TIMES("HttpCache.BeforeSend.NotCached", before_send_time);
       break;
     }
     case CacheEntryStatus::ENTRY_VALIDATED: {
-      UMA_HISTOGRAM_TIMES("HttpCache.BeforeSend.Validated", before_send_time);
       break;
     }
     case CacheEntryStatus::ENTRY_UPDATED: {
-      UMA_HISTOGRAM_TIMES("HttpCache.BeforeSend.Updated", before_send_time);
       break;
     }
     default:
@@ -3967,15 +3866,6 @@ void HttpCache::Transaction::RecordHistograms() {
       // ignore it.
       DCHECK_EQ(cache_entry_status_, CacheEntryStatus::ENTRY_USED);
       break;
-  }
-
-  if (!total_disk_cache_read_time_.is_zero()) {
-    base::UmaHistogramTimes("HttpCache.TotalDiskCacheTimePerTransaction.Read",
-                            total_disk_cache_read_time_);
-  }
-  if (!total_disk_cache_write_time_.is_zero()) {
-    base::UmaHistogramTimes("HttpCache.TotalDiskCacheTimePerTransaction.Write",
-                            total_disk_cache_write_time_);
   }
 }
 
@@ -4097,44 +3987,7 @@ void HttpCache::Transaction::EndDiskCacheAccessTimeCount(
   if (last_disk_cache_access_start_time_.is_null()) {
     return;
   }
-  base::TimeDelta elapsed =
-      TimeTicks::Now() - last_disk_cache_access_start_time_;
-  switch (type) {
-    case DiskCacheAccessType::kRead:
-      total_disk_cache_read_time_ += elapsed;
-      break;
-    case DiskCacheAccessType::kWrite:
-      total_disk_cache_write_time_ += elapsed;
-      break;
-  }
   last_disk_cache_access_start_time_ = TimeTicks();
-}
-
-void HttpCache::Transaction::RecordEntrySizeHistograms(
-    const disk_cache::Entry& entry) {
-  // The comment in Simple Cache's EntryMetadata::SetEntrySize specifies the max
-  // size of entries as 1/8th of the cache. There are multiple cache backends
-  // and some active experiments around cache sizes, so this could mean
-  // different max entry sizes in practice. The main goal of these histograms
-  // being to evaluate the prevalence of "large" vs "small" entries, and a rough
-  // estimate of entry size distributions, capping at 1/8th of the size under
-  // the latest `ChangeDiskCacheSize` experiment is reasonable.
-  static constexpr size_t kMaxEntrySize{160 * 1024 * 1024};
-
-  auto header_size = entry.GetDataSize(kResponseInfoIndex);
-  auto content_size = entry.GetDataSize(kResponseContentIndex);
-
-  // UMA histograms starting at 1 will automatically get a [0, 1[ underflow
-  // bucket. Use histogram macros instead of histogram functions since these
-  // will be recorded often.
-  UMA_HISTOGRAM_CUSTOM_COUNTS(
-      "HttpCache.Experimental.Read.EntryResponseInfoSize", header_size, 1,
-      kMaxEntrySize, 100);
-  UMA_HISTOGRAM_CUSTOM_COUNTS("HttpCache.Experimental.Read.EntryContentSize",
-                              content_size, 1, kMaxEntrySize, 100);
-  UMA_HISTOGRAM_CUSTOM_COUNTS("HttpCache.Experimental.Read.EntryTotalSize",
-                              header_size + content_size, 1, kMaxEntrySize,
-                              100);
 }
 
 bool HttpCache::Transaction::IsNoVarySearchApplicable() const {
@@ -4153,43 +4006,15 @@ HttpCache::Transaction::LookupRequestInNoVarySearchCache() {
   // this doesn't use the SCOPED_UMA_HISTOGRAM_TIMER_MICROS macro, but the
   // bucket definitions are identical.
   bool base_url_matched = false;
-  const auto start_time = base::Time::Now();
   std::optional<NoVarySearchCache::LookupResult> maybe_result =
       cache_->no_vary_search_cache_->Lookup(*request_, base_url_matched);
-  const auto elapsed = base::Time::Now() - start_time;
 
-  const bool is_main_frame = effective_load_flags_ & LOAD_MAIN_FRAME_DEPRECATED;
   // There are 12 similar histograms, so use macros to minimise copy-and-paste
   // errors.
 
-#define UMA_HISTOGRAM_LOOKUP_TIME_SINGLE(full_suffix)           \
-  UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(                      \
-      "HttpCache.NoVarySearch.LookupTime" full_suffix, elapsed, \
-      base::Microseconds(1), base::Seconds(1), 50)
-
-#define UMA_HISTOGRAM_LOOKUP_TIME_CHECKING_BASE_URL_MATCH(suffix) \
-  if (base_url_matched) {                                         \
-    UMA_HISTOGRAM_LOOKUP_TIME_SINGLE(suffix ".BaseUrlMatched");   \
-  }                                                               \
-  UMA_HISTOGRAM_LOOKUP_TIME_SINGLE(suffix)
-
-#define UMA_HISTOGRAM_LOOKUP_TIME(suffix)                                   \
-  if (is_main_frame) {                                                      \
-    UMA_HISTOGRAM_LOOKUP_TIME_CHECKING_BASE_URL_MATCH(suffix ".MainFrame"); \
-  }                                                                         \
-  UMA_HISTOGRAM_LOOKUP_TIME_CHECKING_BASE_URL_MATCH(suffix)
-
-  UMA_HISTOGRAM_LOOKUP_TIME("");
-
   if (!maybe_result) {
-    UMA_HISTOGRAM_LOOKUP_TIME(".Miss");
     return NoVarySearchUseResult::kNoMatch;
   }
-  UMA_HISTOGRAM_LOOKUP_TIME(".Hit");
-
-#undef UMA_HISTOGRAM_LOOKUP_TIME
-#undef UMA_HISTOGRAM_LOOKUP_TIME_CHECKING_BASE_URL_MATCH
-#undef UMA_HISTOGRAM_LOOKUP_TIME_SINGLE
 
   if (maybe_result->original_url == request_->url) {
     return NoVarySearchUseResult::kURLUnchanged;

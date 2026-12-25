@@ -18,21 +18,6 @@ namespace {
 // Capability element histograms always start with
 // Blink.CapabilityElement.{Geolocation|UserMedia|Camera|Microphone}
 #define CAPABILITY_ELEMENT_BASE_HISTOGRAM_PATTERN "Blink.CapabilityElement.%s"
-
-constexpr char kCapabilityElementBaseHistogramPattern[] =
-    CAPABILITY_ELEMENT_BASE_HISTOGRAM_PATTERN;
-constexpr char kUserInteractionHistogramPattern[] =
-    CAPABILITY_ELEMENT_BASE_HISTOGRAM_PATTERN ".UserInteraction";
-
-const char* GetCapabilityNameForHistogram(const QualifiedName& tag_name) {
-  if (tag_name == html_names::kGeolocationTag) {
-    return "Geolocation";
-  } else if (tag_name == html_names::kUsermediaTag) {
-    return "UserMedia";
-  } else {
-    NOTREACHED();
-  }
-}
 }  // namespace
 
 void RecordPermissionElementUseCounter(Document& document,
@@ -46,33 +31,9 @@ void RecordPermissionElementUseCounter(Document& document,
   }
 }
 
-void RecordPermissionElementUserInteractionAccepted(
-    const QualifiedName& tag_name,
-    bool accepted) {
-  base::UmaHistogramBoolean(
-      base::StringPrintf(kUserInteractionHistogramPattern,
-                         GetCapabilityNameForHistogram(tag_name)) +
-          ".Accepted",
-      accepted);
-}
-
 void RecordPermissionElementUserInteractionDeniedReason(
     const QualifiedName& tag_name,
     UserInteractionDeniedReason reason) {
-  base::UmaHistogramEnumeration(
-      base::StringPrintf(kUserInteractionHistogramPattern,
-                         GetCapabilityNameForHistogram(tag_name)) +
-          ".Denied.Reason",
-      reason);
-}
-
-void RecordPermissionElementInvalidStyleReason(const QualifiedName& tag_name,
-                                               InvalidStyleReason reason) {
-  base::UmaHistogramEnumeration(
-      base::StringPrintf(kCapabilityElementBaseHistogramPattern,
-                         GetCapabilityNameForHistogram(tag_name)) +
-          ".InvalidStyleReason",
-      reason);
 }
 
 }  // namespace blink

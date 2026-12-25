@@ -136,43 +136,7 @@ enum class QuicSessionKeyMismatchedField {
 };
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:QuicSessionKeyMismatchedField)
 
-// Represents which combination of field in `QuicSessionKey` was different
-// among two keys with the same `ServerId`. We only look at the commonly
-// mismatched fields to avoid combination explosion.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(QuicSessionKeyMismatchedFieldCombination)
-enum class QuicSessionKeyMismatchedFieldCombination {
-  kUnknownCombination,
-  kPrivacyMode,
-  kNetworkAnonymizationKey,
-  kPrivacyModeNetworkAnonymizationKey,
-  kRequireDNSHttpsAlpn,
-  kRequireDNSHttpsAlpnPrivacyMode,
-  kRequireDNSHttpsNetworkAnonymizationKey,
-  kPrivacyModeAndNetworkAnonymizationKeyRequireDNSHttpsAlpn,
-  kMaxValue = kPrivacyModeAndNetworkAnonymizationKeyRequireDNSHttpsAlpn
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:QuicSessionKeyMismatchedFieldCombination)
-
-const char* AllActiveSessionsGoingAwayReasonToString(
-    AllActiveSessionsGoingAwayReason reason) {
-  switch (reason) {
-    case kClockSkewDetected:
-      return "ClockSkewDetected";
-    case kCertDBChanged:
-      return "CertDBChanged";
-    case kCertVerifierChanged:
-      return "CertVerifierChanged";
-  }
-}
-
-void HistogramCreateSessionFailure(enum CreateSessionFailure error) {
-  UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.CreationError", error,
-                            CREATION_ERROR_MAX);
-}
 
 void LogFindMatchingIpSessionResult(const NetLogWithSource& net_log,
                                     FindMatchingIpSessionResult result,
@@ -203,21 +167,11 @@ void LogFindMatchingIpSessionResult(const NetLogWithSource& net_log,
     }
     return dict;
   });
-  UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.FindMatchingIpSessionResult",
-                            result, FIND_MATCHING_IP_SESSION_RESULT_MAX);
-  if (IsGoogleHost(destination.host()) &&
-      !destination.host().ends_with(".googlevideo.com")) {
-    UMA_HISTOGRAM_ENUMERATION(
-        "Net.QuicSession.FindMatchingIpSessionResultGoogle", result,
-        FIND_MATCHING_IP_SESSION_RESULT_MAX);
-  }
 }
 
 void SetInitialRttEstimate(base::TimeDelta estimate,
                            enum InitialRttEstimateSource source,
                            quic::QuicConfig* config) {
-  UMA_HISTOGRAM_ENUMERATION("Net.QuicSession.InitialRttEsitmateSource", source,
-                            INITIAL_RTT_SOURCE_MAX);
   if (estimate != base::TimeDelta()) {
     config->SetInitialRoundTripTimeUsToSend(
         base::checked_cast<uint64_t>(estimate.InMicroseconds()));
@@ -257,13 +211,9 @@ void LogSessionKeyMismatch(QuicSessionKeyPartialMatchResult result,
   const std::string histogram_suffix =
       IsGoogleHostWithAlpnH3(destination.host()) ? ".GoogleHost" : "";
 
-  base::UmaHistogramEnumeration(
-      base::StrCat({kHistogramBase, histogram_suffix}), result);
-
   if (result != QuicSessionKeyPartialMatchResult::kNoMatch) {
     CHECK(active_key.has_value());
     int total_mismatch = 0;
-    int mismatched_combinations = 0;
     std::string mismatch_field_histogram =
         base::StrCat({kHistogramBase, ".MismatchedField", histogram_suffix});
 
@@ -273,7 +223,6 @@ void LogSessionKeyMismatch(QuicSessionKeyPartialMatchResult result,
             auto method, QuicSessionKeyMismatchedField field) {
           if ((session_key.*method)() != (active_key.value().*method)()) {
             total_mismatch++;
-            base::UmaHistogramEnumeration(mismatch_field_histogram, field);
             return true;
           }
           return false;
@@ -287,29 +236,15 @@ void LogSessionKeyMismatch(QuicSessionKeyPartialMatchResult result,
 
     if (checkAndRecordMismatch(&QuicSessionKey::privacy_mode,
                                QuicSessionKeyMismatchedField::kPrivacyMode)) {
-      mismatched_combinations |= 1;
     }
     if (checkAndRecordMismatch(
             &QuicSessionKey::network_anonymization_key,
             QuicSessionKeyMismatchedField::kNetworkAnonymizationKey)) {
-      mismatched_combinations |= (1 << 1);
     }
     if (checkAndRecordMismatch(
             &QuicSessionKey::require_dns_https_alpn,
             QuicSessionKeyMismatchedField::kRequireDNSHttpsAlpn)) {
-      mismatched_combinations |= (1 << 2);
     }
-
-    base::UmaHistogramCounts1000(
-        base::StrCat(
-            {kHistogramBase, ".TotalMismatchedField", histogram_suffix}),
-        total_mismatch);
-
-    base::UmaHistogramEnumeration(
-        base::StrCat(
-            {kHistogramBase, ".MismatchedFieldCombination", histogram_suffix}),
-        static_cast<QuicSessionKeyMismatchedFieldCombination>(
-            mismatched_combinations));
   }
 }
 
@@ -552,8 +487,6 @@ QuicSessionPool::QuicSessionPool(
 }
 
 QuicSessionPool::~QuicSessionPool() {
-  UMA_HISTOGRAM_COUNTS_1000("Net.NumQuicSessionsAtShutdown",
-                            all_sessions_.size());
   CloseAllSessions(ERR_ABORTED, quic::QUIC_CONNECTION_CANCELLED);
   all_sessions_.clear();
 
@@ -771,7 +704,6 @@ void QuicSessionPool::SetRequestPriority(QuicSessionRequest* request,
 
 void QuicSessionPool::CloseAllSessions(int error,
                                        quic::QuicErrorCode quic_error) {
-  base::UmaHistogramSparse("Net.QuicSession.CloseAllSessionsError", -error);
   size_t before_active_sessions_size = active_sessions_.size();
   size_t before_all_sessions_size = active_sessions_.size();
   while (!active_sessions_.empty()) {
@@ -925,7 +857,6 @@ void QuicSessionPool::OnFinishConnectAndConfigureSocketError(
     enum CreateSessionFailure error,
     int rv) {
   DCHECK(callback);
-  HistogramCreateSessionFailure(error);
   base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
       FROM_HERE,
       base::BindOnce(&QuicSessionPool::DoCallback, weak_factory_.GetWeakPtr(),
@@ -942,26 +873,22 @@ int QuicSessionPool::ConfigureSocket(DatagramClientSocket* socket,
 
   int rv = socket->Connect(addr);
   if (rv != OK) {
-    HistogramCreateSessionFailure(CREATION_ERROR_CONNECTING_SOCKET);
     return rv;
   }
 
   rv = socket->SetReceiveBufferSize(kQuicSocketReceiveBufferSize);
   if (rv != OK) {
-    HistogramCreateSessionFailure(CREATION_ERROR_SETTING_RECEIVE_BUFFER);
     return rv;
   }
 
   rv = socket->SetDoNotFragment();
   // SetDoNotFragment is not implemented on all platforms, so ignore errors.
   if (rv != OK && rv != ERR_NOT_IMPLEMENTED) {
-    HistogramCreateSessionFailure(CREATION_ERROR_SETTING_DO_NOT_FRAGMENT);
     return rv;
   }
 
   rv = socket->SetRecvTos();
   if (rv != OK) {
-    HistogramCreateSessionFailure(CREATION_ERROR_SETTING_RECEIVE_ECN);
     return rv;
   }
 
@@ -970,7 +897,6 @@ int QuicSessionPool::ConfigureSocket(DatagramClientSocket* socket,
   // wrong encryption level, when the send buffer is full.
   rv = socket->SetSendBufferSize(quic::kMaxOutgoingPacketSize * 20);
   if (rv != OK) {
-    HistogramCreateSessionFailure(CREATION_ERROR_SETTING_SEND_BUFFER);
     return rv;
   }
 
@@ -1117,11 +1043,6 @@ quic::ParsedQuicVersion QuicSessionPool::SelectQuicVersion(
   }
 
   return quic::ParsedQuicVersion::Unsupported();
-}
-
-// static
-void QuicSessionPool::LogConnectionIpPooling(bool pooled) {
-  base::UmaHistogramBoolean("Net.QuicSession.ConnectionIpPooled", pooled);
 }
 
 QuicChromiumClientSession* QuicSessionPool::HasMatchingIpSession(
@@ -1347,8 +1268,6 @@ QuicSessionPool::CreateSessionHelper(
 
   bool closed_during_initialize =
       !all_sessions_.contains(session) || !session->connection()->connected();
-  UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.ClosedDuringInitializeSession",
-                        closed_during_initialize);
   if (closed_during_initialize) {
     DLOG(DFATAL) << "Session closed during initialize";
     return base::unexpected(ERR_CONNECTION_CLOSED);
@@ -1360,7 +1279,6 @@ void QuicSessionPool::ActivateSession(const QuicSessionAliasKey& key,
                                       QuicChromiumClientSession* session,
                                       std::set<std::string> dns_aliases) {
   DCHECK(!HasActiveSession(key.session_key()));
-  UMA_HISTOGRAM_COUNTS_1M("Net.QuicActiveSessions", active_sessions_.size());
   ActivateAndMapSessionToAliasKey(session, key, std::move(dns_aliases));
   const IPEndPoint peer_address =
       ToIPEndPoint(session->connection()->peer_address());
@@ -1374,10 +1292,6 @@ void QuicSessionPool::MarkAllActiveSessionsGoingAway(
     AllActiveSessionsGoingAwayReason reason) {
   net_log_.AddEvent(
       NetLogEventType::QUIC_SESSION_POOL_MARK_ALL_ACTIVE_SESSIONS_GOING_AWAY);
-  base::UmaHistogramCounts10000(
-      std::string("Net.QuicActiveSessionCount.") +
-          AllActiveSessionsGoingAwayReasonToString(reason),
-      active_sessions_.size());
   while (!active_sessions_.empty()) {
     QuicChromiumClientSession* session = active_sessions_.begin()->second;
     OnSessionGoingAway(session);
@@ -1478,19 +1392,9 @@ void QuicSessionPool::ProcessGoingAwaySession(
   http_server_properties_->ClearServerNetworkStats(
       server, session->quic_session_key().network_anonymization_key());
 
-  UMA_HISTOGRAM_COUNTS_1M("Net.QuicHandshakeNotConfirmedNumPacketsReceived",
-                          stats.packets_received);
-
   if (!session_was_active) {
     return;
   }
-
-  // TODO(rch):  In the special case where the session has received no packets
-  // from the peer, we should consider blocking this differently so that we
-  // still race TCP but we don't consider the session connected until the
-  // handshake has been confirmed.
-  HistogramBrokenAlternateProtocolLocation(
-      BROKEN_ALTERNATE_PROTOCOL_LOCATION_QUIC_SESSION_POOL);
 
   // Since the session was active, there's no longer an HttpStreamFactory::Job
   // running which can mark it broken, unless the TCP job also fails. So to

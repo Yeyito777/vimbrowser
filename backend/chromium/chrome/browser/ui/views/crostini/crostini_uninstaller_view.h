@@ -31,14 +31,6 @@ class CrostiniUninstallerView : public views::BubbleDialogDelegateView {
   METADATA_HEADER(CrostiniUninstallerView, views::BubbleDialogDelegateView)
 
  public:
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  enum class UninstallResult {
-    kCancelled = 0,
-    kError = 1,
-    kSuccess = 2,
-    kCount
-  };
 
   CrostiniUninstallerView(const CrostiniUninstallerView&) = delete;
   CrostiniUninstallerView& operator=(const CrostiniUninstallerView&) = delete;
@@ -66,13 +58,11 @@ class CrostiniUninstallerView : public views::BubbleDialogDelegateView {
 
   void HandleError(const std::u16string& error_message);
   void UninstallCrostiniFinished(crostini::CrostiniResult result);
-  void RecordUninstallResultHistogram(UninstallResult result);
 
   State state_ = State::PROMPT;
   raw_ptr<views::Label> message_label_ = nullptr;
   raw_ptr<views::ProgressBar> progress_bar_ = nullptr;
 
-  bool has_logged_result_ = false;
   raw_ptr<Profile> profile_;
 
   base::ScopedClosureRunner destructor_callback_for_testing_;

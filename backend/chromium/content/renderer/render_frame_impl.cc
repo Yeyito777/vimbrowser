@@ -287,7 +287,6 @@ namespace {
 
 const int kExtraCharsBeforeAndAfterSelection = 100;
 const size_t kMaxURLLogChars = 1024;
-const char kCommitRenderFrame[] = "Navigation.CommitRenderFrame";
 
 // Time, in seconds, we delay before sending content state changes (such as form
 // state and scroll position) to the browser. We delay sending changes to avoid
@@ -304,18 +303,6 @@ constexpr base::TimeDelta kDelaySecondsForContentStateSync = base::Seconds(1);
 using FrameMap = absl::flat_hash_map<blink::WebFrame*, RenderFrameImpl*>;
 base::LazyInstance<FrameMap>::DestructorAtExit g_frame_map =
     LAZY_INSTANCE_INITIALIZER;
-
-// Please keep in sync with "RendererBlockedURLReason" in
-// tools/metrics/histograms/metadata/navigation/enums.xml. These values are
-// persisted to logs. Entries should not be renumbered and numeric values should
-// never be reused.
-enum class RendererBlockedURLReason {
-  kInvalidURL = 0,
-  kTooLongURL = 1,
-  kBadAboutURL = 2,
-
-  kMaxValue = kBadAboutURL
-};
 
 int64_t ExtractPostId(const WebHistoryItem& item) {
   if (item.IsNull() || item.HttpBody().IsNull())
@@ -389,15 +376,11 @@ ui::PageTransition GetTransitionType(blink::WebDocumentLoader* document_loader,
 bool IsValidCommitUrl(const GURL& url) {
   // Invalid URLs are not accepted by the browser process.
   if (!url.is_valid()) {
-    base::UmaHistogramEnumeration("Navigation.Renderer.BlockedForFilterURL",
-                                  RendererBlockedURLReason::kInvalidURL);
     return false;
   }
 
   // Do not send a URL longer than Mojo will serialize.
   if (url.possibly_invalid_spec().length() > url::kMaxURLChars) {
-    base::UmaHistogramEnumeration("Navigation.Renderer.BlockedForFilterURL",
-                                  RendererBlockedURLReason::kTooLongURL);
     return false;
   }
 
@@ -405,8 +388,6 @@ bool IsValidCommitUrl(const GURL& url) {
   // fragments).
   if (url.SchemeIs(url::kAboutScheme) &&
       (!url.IsAboutBlank() && !url.IsAboutSrcdoc())) {
-    base::UmaHistogramEnumeration("Navigation.Renderer.BlockedForFilterURL",
-                                  RendererBlockedURLReason::kBadAboutURL);
     return false;
   }
 
@@ -1907,7 +1888,6 @@ void RenderFrameImpl::Delete(mojom::FrameDeleteIntention intent) {
         auto* data = event->set_render_frame_impl_deletion();
         data->set_intent(FrameDeleteIntentionToProto(intent));
       });
-  base::ScopedUmaHistogramTimer histogram_timer("Navigation.RenderFrameDelete");
   // The main frame (when not provisional) is owned by the renderer's frame tree
   // via WebViewImpl. When a provisional main frame is swapped in, the ownership
   // moves from the browser to the renderer, but this happens in the renderer
@@ -2234,10 +2214,6 @@ void RenderFrameImpl::CommitNavigation(
     mojom::CookieManagerInfoPtr cookie_manager_info,
     mojom::StorageInfoPtr storage_info,
     mojom::NavigationClient::CommitNavigationCallback commit_callback) {
-  base::ElapsedTimer timer;
-  base::ScopedUmaHistogramTimer histogram_timer(kCommitRenderFrame);
-  base::ScopedUmaHistogramTimer histogram_timer_frame(base::StrCat(
-      {kCommitRenderFrame, IsMainFrame() ? ".MainFrame" : ".Subframe"}));
   TRACE_EVENT("navigation", "RenderFrameImpl::CommitNavigation",
               perfetto::Flow::FromPointer(this));
   DCHECK(navigation_client_impl_);
@@ -2249,24 +2225,6 @@ void RenderFrameImpl::CommitNavigation(
   if (base::FeatureList::IsEnabled(
           blink::features::kRemoveCommitRedirectUrlsArray)) {
     commit_params->redirects.clear();
-  }
-
-  bool is_new_navigation_in_outermost_main_frame_with_http_or_https = false;
-  if (frame_->IsOutermostMainFrame() &&
-      common_params->url.SchemeIsHTTPOrHTTPS()) {
-    switch (common_params->navigation_type) {
-      case blink::mojom::NavigationType::DIFFERENT_DOCUMENT:
-        is_new_navigation_in_outermost_main_frame_with_http_or_https = true;
-        break;
-      case blink::mojom::NavigationType::RELOAD:
-      case blink::mojom::NavigationType::RELOAD_BYPASSING_CACHE:
-      case blink::mojom::NavigationType::RESTORE:
-      case blink::mojom::NavigationType::RESTORE_WITH_POST:
-      case blink::mojom::NavigationType::HISTORY_SAME_DOCUMENT:
-      case blink::mojom::NavigationType::HISTORY_DIFFERENT_DOCUMENT:
-      case blink::mojom::NavigationType::SAME_DOCUMENT:
-        break;
-    }
   }
 
   AssertNavigationCommits assert_navigation_commits(
@@ -2432,13 +2390,6 @@ void RenderFrameImpl::CommitNavigation(
 
   // Common case - fill navigation params from provided information and commit.
   std::move(commit_with_params).Run(std::move(navigation_params));
-
-  if (is_new_navigation_in_outermost_main_frame_with_http_or_https) {
-    base::UmaHistogramTimes(
-        base::StrCat({kCommitRenderFrame,
-                      ".OutermostMainFrame.NewNavigation.IsHTTPOrHTTPS"}),
-        timer.Elapsed());
-  }
 }
 
 void RenderFrameImpl::CommitNavigationWithParams(
@@ -2465,7 +2416,6 @@ void RenderFrameImpl::CommitNavigationWithParams(
     std::unique_ptr<WebNavigationParams> navigation_params) {
   TRACE_EVENT("navigation", "RenderFrameImpl::CommitNavigationWithParams",
               perfetto::Flow::FromPointer(this));
-  base::ElapsedTimer timer;
   if (common_params->url.IsAboutSrcdoc()) {
     WebNavigationParams::FillStaticResponse(navigation_params.get(),
                                             "text/html", "UTF-8",
@@ -2585,14 +2535,6 @@ void RenderFrameImpl::CommitNavigationWithParams(
         << "Only local roots should get a SurfaceID update";
     frame_->FrameWidget()->ApplyLocalSurfaceIdUpdate(
         *commit_params->local_surface_id);
-  }
-
-  if (load_type == WebFrameLoadType::kStandard &&
-      common_params->url.SchemeIsHTTPOrHTTPS()) {
-    base::UmaHistogramMicrosecondsTimes(
-        "Navigation.CommitNavigationWithParams.Time.IsStandardLoadType."
-        "IsHTTPOrHTTPS",
-        timer.Elapsed());
   }
 
   ResetMembersUsedForDurationOfCommit();
@@ -3306,8 +3248,6 @@ void RenderFrameImpl::WillDetach(blink::DetachReason detach_reason) {
 
 void RenderFrameImpl::FrameDetached(blink::DetachReason detach_reason) {
   TRACE_EVENT0("navigation", "RenderFrameImpl::FrameDetached");
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.RenderFrameImpl.FrameDetached");
   // We need to clean up subframes by removing them from the map and deleting
   // the RenderFrameImpl.  In contrast, the main frame is owned by its
   // containing RenderViewHost (so that they have the same lifetime), so only
@@ -4359,7 +4299,6 @@ RenderFrameImpl::MakeDidCommitProvisionalLoadParams(
     params->history_list_was_cleared = false;
   }
 
-  bool requires_universal_access = false;
   const bool file_scheme_with_universal_access =
       params->origin.scheme() == url::kFileScheme &&
       GetBlinkPreferences().allow_universal_access_from_file_urls;
@@ -4377,14 +4316,7 @@ RenderFrameImpl::MakeDidCommitProvisionalLoadParams(
         SCOPED_CRASH_KEY_STRING256("MakeDCPLParams", "mismatched_origin",
                                    params->origin.GetDebugString());
         NOTREACHED() << " url:" << params->url << " origin:" << params->origin;
-      } else {
-        requires_universal_access = true;
       }
-    }
-    if (file_scheme_with_universal_access) {
-      base::UmaHistogramBoolean(
-          "Android.WebView.UniversalAccess.OriginUrlMismatchInRenderFrame",
-          requires_universal_access);
     }
   }
   params->request_id = document_state->request_id();

@@ -448,13 +448,6 @@ bool ui::IsNSRange(id value) {
 // Returns an array of BrowserAccessibilityCocoa objects, representing the
 // accessibility children of this object.
 - (NSArray*)accessibilityChildren {
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-      "Accessibility.Performance.BrowserAccessibilityCocoa::"
-      "childrenChanged");
-  base::UmaHistogramBoolean("Accessibility.Performance."
-                            "BrowserAccessibilityCocoa::needsToUpdateChildren",
-                            !!_children);
-
   if (![self instanceActive])
     return nil;
 

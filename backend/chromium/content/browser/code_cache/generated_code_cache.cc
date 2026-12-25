@@ -192,14 +192,6 @@ std::string GeneratedCodeCache::GetResourceURLFromKey(const std::string& key) {
 
 void GeneratedCodeCache::CollectStatistics(
     GeneratedCodeCache::CacheEntryStatus status) {
-  switch (cache_type_) {
-    case GeneratedCodeCache::CodeCacheType::kJavaScript:
-      UMA_HISTOGRAM_ENUMERATION("SiteIsolatedCodeCache.JS.Behaviour", status);
-      break;
-    case GeneratedCodeCache::CodeCacheType::kWebAssembly:
-      UMA_HISTOGRAM_ENUMERATION("SiteIsolatedCodeCache.WASM.Behaviour", status);
-      break;
-  }
 }
 
 // Stores the information about a pending request while disk backend is
@@ -281,10 +273,6 @@ class GeneratedCodeCache::PendingOperation {
   void RunReadCallback(GeneratedCodeCache* code_cache,
                        base::Time response_time,
                        mojo_base::BigBuffer data) {
-    if (code_cache->cache_type_ == CodeCacheType::kJavaScript) {
-      base::UmaHistogramBoolean("SiteIsolatedCodeCache.JS.Hit",
-                                data.size() > 0);
-    }
     std::move(read_callback_).Run(response_time, std::move(data));
   }
   GetBackendCallback TakeBackendCallback() {

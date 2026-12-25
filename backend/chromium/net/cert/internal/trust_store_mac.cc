@@ -354,7 +354,6 @@ class TrustDomainCacheFullCerts {
     if (rv != noErr) {
       // Note: SecTrustSettingsCopyCertificates can legitimately return
       // errSecNoTrustSettings if there are no trust settings in |domain_|.
-      HistogramTrustDomainCertCount(0U);
       return;
     }
     std::vector<std::pair<SHA256HashValue, TrustStatusDetails>>
@@ -384,7 +383,6 @@ class TrustDomainCacheFullCerts {
       trust_status_vector.emplace_back(x509_util::CalculateFingerprint256(cert),
                                        TrustStatusDetails());
     }
-    HistogramTrustDomainCertCount(trust_status_vector.size());
     trust_status_cache_ = base::flat_map<SHA256HashValue, TrustStatusDetails>(
         std::move(trust_status_vector));
   }
@@ -426,23 +424,6 @@ class TrustDomainCacheFullCerts {
   }
 
  private:
-  void HistogramTrustDomainCertCount(size_t count) const {
-    std::string_view domain_name;
-    switch (domain_) {
-      case kSecTrustSettingsDomainUser:
-        domain_name = "User";
-        break;
-      case kSecTrustSettingsDomainAdmin:
-        domain_name = "Admin";
-        break;
-      case kSecTrustSettingsDomainSystem:
-        NOTREACHED();
-    }
-    base::UmaHistogramCounts1000(
-        base::StrCat(
-            {"Net.CertVerifier.MacTrustDomainCertCount.", domain_name}),
-        count);
-  }
 
   const SecTrustSettingsDomain domain_;
   const CFStringRef policy_oid_;
@@ -701,14 +682,10 @@ class TrustStoreMac::TrustImplDomainCacheFullCerts
     const int64_t keychain_trust_iteration =
         keychain_trust_observer_->Iteration();
     const bool trust_changed = trust_iteration_ != keychain_trust_iteration;
-    base::ElapsedTimer trust_domain_cache_init_timer;
     if (trust_changed) {
       trust_iteration_ = keychain_trust_iteration;
       user_domain_cache_.Initialize();
       admin_domain_cache_.Initialize();
-      base::UmaHistogramMediumTimes(
-          "Net.CertVerifier.MacTrustDomainCacheInitTime",
-          trust_domain_cache_init_timer.Elapsed());
     }
 
     const int64_t keychain_certs_iteration =
@@ -719,13 +696,6 @@ class TrustStoreMac::TrustImplDomainCacheFullCerts
     if (trust_changed || certs_changed) {
       certs_iteration_ = keychain_certs_iteration;
       InitializeIntermediatesCache();
-    }
-    if (trust_changed) {
-      // Histogram of total init time for the case where both the trust cache
-      // and intermediates cache were updated.
-      base::UmaHistogramMediumTimes(
-          "Net.CertVerifier.MacTrustImplCacheInitTime",
-          trust_domain_cache_init_timer.Elapsed());
     }
   }
 
@@ -820,14 +790,6 @@ class TrustStoreMac::TrustImplDomainCacheFullCerts
                                            base::TimeDelta cache_init_time)
       const EXCLUSIVE_LOCKS_REQUIRED(cache_lock_) {
     cache_lock_.AssertAcquired();
-    base::UmaHistogramMediumTimes(
-        "Net.CertVerifier.MacKeychainCerts.IntermediateCacheInitTime",
-        cache_init_time);
-    base::UmaHistogramCounts1000("Net.CertVerifier.MacKeychainCerts.TotalCount",
-                                 total_cert_count);
-    base::UmaHistogramCounts1000(
-        "Net.CertVerifier.MacKeychainCerts.IntermediateCount",
-        intermediates_cert_issuer_source_.size());
   }
 
   const std::unique_ptr<KeychainTrustObserver, base::OnTaskRunnerDeleter>
@@ -1020,15 +982,6 @@ class TrustStoreMac::TrustImplKeychainCacheFullCerts
                         base::TimeDelta init_time) const
       EXCLUSIVE_LOCKS_REQUIRED(cache_lock_) {
     cache_lock_.AssertAcquired();
-    base::UmaHistogramMediumTimes("Net.CertVerifier.MacTrustImplCacheInitTime",
-                                  init_time);
-    base::UmaHistogramCounts1000("Net.CertVerifier.MacKeychainCerts.TotalCount",
-                                 total_cert_count);
-    base::UmaHistogramCounts1000(
-        "Net.CertVerifier.MacKeychainCerts.IntermediateCount",
-        cert_issuer_source_.size() - trust_status_cache_.size());
-    base::UmaHistogramCounts1000("Net.CertVerifier.MacKeychainCerts.TrustCount",
-                                 trust_status_cache_.size());
   }
 
   const std::unique_ptr<KeychainTrustOrCertsObserver, base::OnTaskRunnerDeleter>

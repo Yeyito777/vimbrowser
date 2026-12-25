@@ -262,12 +262,6 @@ class OzonePlatformX11 : public OzonePlatform,
     menu_utils_ = std::make_unique<X11MenuUtils>();
     x11_utils_ = std::make_unique<X11Utils>();
 
-    base::UmaHistogramEnumeration("Linux.WindowManager", GetWindowManagerUMA());
-
-    base::UmaHistogramBoolean(
-        "Linux.X11.XInput2",
-        x11::Connection::Get()->xinput_version().first == 2);
-
     return true;
   }
 

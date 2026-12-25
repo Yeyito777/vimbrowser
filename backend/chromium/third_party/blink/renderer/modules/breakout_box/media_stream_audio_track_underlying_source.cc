@@ -137,7 +137,6 @@ MediaStreamAudioTrackUnderlyingSource::MediaStreamAudioTrackUnderlyingSource(
       track_(track),
       buffer_pool_(std::make_unique<AudioBufferPoolImpl>()) {
   DCHECK(track_);
-  RecordBreakoutBoxUsage(BreakoutBoxUsage::kReadableAudio);
 }
 
 bool MediaStreamAudioTrackUnderlyingSource::StartFrameDelivery() {
@@ -214,7 +213,6 @@ void MediaStreamAudioTrackUnderlyingSource::OnSourceTransferStarted(
     CrossThreadPersistent<TransferredAudioDataQueueUnderlyingSource> source) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TransferSource(std::move(source));
-  RecordBreakoutBoxUsage(BreakoutBoxUsage::kReadableAudioWorker);
 }
 
 MediaStreamAudioTrackUnderlyingSource::AudioBufferPool*

@@ -69,10 +69,6 @@ void SharedDictionaryWriterInMemory::Finish() {
     writer.Write(base::as_byte_span(item));
   }
 
-  base::UmaHistogramCustomCounts(
-      "Net.SharedDictionaryWriterInMemory.DictionarySize", total_size_, 1,
-      100000000, 50);
-
   std::move(finish_callback_)
       .Run(Result::kSuccess, buffer, total_size_, sha256);
 }

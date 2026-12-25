@@ -157,11 +157,6 @@ void TrustedVaultRequest::FetchAccessTokenAndSendRequest(
 void TrustedVaultRequest::OnAccessTokenFetched(
     TrustedVaultAccessTokenFetcher::AccessTokenInfoOrError
         access_token_info_or_error) {
-  base::UmaHistogramBoolean(
-      "TrustedVault.AccessTokenFetchSuccess." +
-          GetSecurityDomainNameForUma(security_domain_id_),
-      access_token_info_or_error.has_value());
-
   if (!access_token_info_or_error.has_value()) {
     backoff_entry_.InformOfRequest(/*succeeded=*/false);
     if (access_token_info_or_error.error() ==

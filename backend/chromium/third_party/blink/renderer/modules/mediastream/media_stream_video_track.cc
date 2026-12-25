@@ -76,53 +76,6 @@ base::TimeDelta ComputeRefreshIntervalFromBounds(
 
   return refresh_interval;
 }
-
-void LogVideoFrameDropUMA(media::VideoCaptureFrameDropReason reason,
-                          mojom::blink::MediaStreamType stream_type) {
-  const int kEnumCount =
-      static_cast<int>(media::VideoCaptureFrameDropReason::kMaxValue) + 1;
-  UMA_HISTOGRAM_ENUMERATION("Media.VideoCapture.Track.FrameDrop", reason,
-                            kEnumCount);
-  switch (stream_type) {
-    case mojom::blink::MediaStreamType::DEVICE_VIDEO_CAPTURE:
-      UMA_HISTOGRAM_ENUMERATION(
-          "Media.VideoCapture.Track.FrameDrop.DeviceCapture", reason,
-          kEnumCount);
-      break;
-    case mojom::blink::MediaStreamType::GUM_TAB_VIDEO_CAPTURE:
-      UMA_HISTOGRAM_ENUMERATION(
-          "Media.VideoCapture.Track.FrameDrop.GumTabCapture", reason,
-          kEnumCount);
-      break;
-    case mojom::blink::MediaStreamType::GUM_DESKTOP_VIDEO_CAPTURE:
-      UMA_HISTOGRAM_ENUMERATION(
-          "Media.VideoCapture.Track.FrameDrop.GumDesktopCapture", reason,
-          kEnumCount);
-      break;
-    case mojom::blink::MediaStreamType::DISPLAY_VIDEO_CAPTURE:
-      UMA_HISTOGRAM_ENUMERATION(
-          "Media.VideoCapture.Track.FrameDrop.DisplayCapture", reason,
-          kEnumCount);
-      break;
-    case mojom::blink::MediaStreamType::DISPLAY_VIDEO_CAPTURE_THIS_TAB:
-      UMA_HISTOGRAM_ENUMERATION(
-          "Media.VideoCapture.Track.FrameDrop.DisplayCaptureCurrentTab", reason,
-          kEnumCount);
-      break;
-    case mojom::blink::MediaStreamType::DISPLAY_VIDEO_CAPTURE_SET:
-      UMA_HISTOGRAM_ENUMERATION(
-          "Media.VideoCapture.Track.FrameDrop.DisplayCaptureSet", reason,
-          kEnumCount);
-      break;
-    case mojom::blink::MediaStreamType::NO_SERVICE:
-    case mojom::blink::MediaStreamType::DEVICE_AUDIO_CAPTURE:
-    case mojom::blink::MediaStreamType::GUM_TAB_AUDIO_CAPTURE:
-    case mojom::blink::MediaStreamType::GUM_DESKTOP_AUDIO_CAPTURE:
-    case mojom::blink::MediaStreamType::DISPLAY_AUDIO_CAPTURE:
-    case mojom::blink::MediaStreamType::NUM_MEDIA_TYPES:
-      break;
-  }
-}
 }  // namespace
 
 // MediaStreamVideoTrack::FrameDeliverer is a helper class used for registering
@@ -689,8 +642,6 @@ void MediaStreamVideoTrack::FrameDeliverer::LogFrameDroppedOnVideoTaskRunner(
   } else {
     frame_drop_log_state_ = FrameDropLogState(reason);
   }
-
-  LogVideoFrameDropUMA(reason, stream_type_);
 }
 
 void MediaStreamVideoTrack::FrameDeliverer::MaybeEmitFrameDropLogMessage(

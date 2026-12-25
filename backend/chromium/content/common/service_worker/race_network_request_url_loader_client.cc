@@ -30,33 +30,6 @@
 
 namespace content {
 namespace {
-const char kMainResourceHistogramForRaceNetworkFetchEvent[] =
-    "ServiceWorker.FetchEvent.MainResource.RaceNetworkRequest";
-const char kSubresourceHistogramForRaceNetworkFetchEvent[] =
-    "ServiceWorker.FetchEvent.Subresource.RaceNetworkRequest";
-
-void RecordRaceNetworkRequestCloningResponseForFetchHandlerHistogram(
-    bool is_main_resource,
-    bool is_cloning_data_finished_before_response_complete) {
-  base::UmaHistogramBoolean(
-      base::StrCat({is_main_resource
-                        ? kMainResourceHistogramForRaceNetworkFetchEvent
-                        : kSubresourceHistogramForRaceNetworkFetchEvent,
-                    ".IsCloningDataFinishedBeforeResponseComplete"}),
-      is_cloning_data_finished_before_response_complete);
-}
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(DataTransferCompletionResult)
-enum class DataTransferCompletionResult {
-  kBothCompleted,
-  kNetworkCompletedFetchHandlerNotCompleted,
-  kFetchHandlerCompletedNetworkNotCompleted,
-  kBothNotCompleted,
-  kMaxValue = kBothNotCompleted
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/service/enums.xml:RaceNetworkRequestDataTransferResult)
 }  // namespace
 
@@ -69,7 +42,6 @@ ServiceWorkerRaceNetworkRequestURLLoaderClient::
     : resource_request_url_(resource_request_url),
       owner_(std::move(owner)),
       forwarding_client_(std::move(forwarding_client)),
-      is_main_resource_(owner_->IsMainResourceLoader()),
       request_start_(base::TimeTicks::Now()),
       request_start_time_(base::Time::Now()),
       clone_completed_for_fetch_handler_callback_(
@@ -101,16 +73,6 @@ ServiceWorkerRaceNetworkRequestURLLoaderClient::
               "ServiceWorkerRaceNetworkRequestURLLoaderClient::"
               "~ServiceWorkerRaceNetworkRequestURLLoaderClient",
               perfetto::TerminatingFlow::FromPointer(this));
-  if (simple_buffer_manager_.has_value()) {
-    RecordDataTransferCompletionResult();
-  } else {
-    base::UmaHistogramBoolean(
-        base::StrCat({is_main_resource_
-                          ? kMainResourceHistogramForRaceNetworkFetchEvent
-                          : kSubresourceHistogramForRaceNetworkFetchEvent,
-                      ".CloneResponseForFetchHandlerCancelled"}),
-        clone_response_for_fetch_handler_cancelled_);
-  }
 }
 
 void ServiceWorkerRaceNetworkRequestURLLoaderClient::OnUploadProgress(
@@ -122,8 +84,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::OnUploadProgress(
 
 void ServiceWorkerRaceNetworkRequestURLLoaderClient::OnTransferSizeUpdated(
     int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kServiceWorkerRaceNetworkRequest);
 }
 
 void ServiceWorkerRaceNetworkRequestURLLoaderClient::OnReceiveEarlyHints(
@@ -232,7 +192,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::OnReceiveRedirect(
       owner_->HandleRedirect(redirect_info, head);
       break;
   }
-  redirected_ = true;
 }
 
 void ServiceWorkerRaceNetworkRequestURLLoaderClient::OnComplete(
@@ -244,12 +203,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::OnComplete(
               "ServiceWorkerRaceNetworkRequestURLLoaderClient::OnComplete",
               perfetto::Flow::FromPointer(this), "url", resource_request_url_,
               "state", state_);
-  base::UmaHistogramBoolean(
-      base::StrCat({owner_->IsMainResourceLoader()
-                        ? kMainResourceHistogramForRaceNetworkFetchEvent
-                        : kSubresourceHistogramForRaceNetworkFetchEvent,
-                    ".Redirect"}),
-      redirected_);
 
   switch (data_consume_policy_) {
     case DataConsumePolicy::kTeeResponse:
@@ -286,7 +239,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::CommitResponse() {
     return;
   }
   TransitionState(State::kResponseCommitted);
-  owner_->RecordFetchResponseFrom();
   owner_->CommitResponseBody(
       head_,
       write_buffer_manager_for_race_network_request_.ReleaseConsumerHandle(),
@@ -421,9 +373,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::CompleteResponse() {
     // ServiceWorkerStaticRouterRaceNetworkRequestPerformanceImprovement feature
     // is enabled.
     forwarding_client_->OnComplete(completion_status_.value());
-    RecordRaceNetworkRequestCloningResponseForFetchHandlerHistogram(
-        is_main_resource_,
-        /*is_cloning_data_finished_before_response_complete=*/true);
   }
 }
 
@@ -538,7 +487,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::TwoPhaseWrite(
         write_buffer_manager_for_race_network_request_.EndWriteData(0);
         write_buffer_manager_for_fetch_handler_.EndWriteData(0);
         write_buffer_manager_for_fetch_handler_.CancelWatching();
-        clone_response_for_fetch_handler_cancelled_ = true;
         write_buffer_manager_for_race_network_request_.ArmOrNotify();
         return;
     }
@@ -671,7 +619,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::
 }
 
 void ServiceWorkerRaceNetworkRequestURLLoaderClient::OnCloneCompleted() {
-  clone_response_for_network_completed_ = true;
   if (state_ == State::kCompleted) {
     //  `kCompleted` indicates the network request and data processing to
     //  `owner_` are finished. With
@@ -706,9 +653,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::
     // completed as well.
     forwarding_client_->OnComplete(completion_status_.value());
     write_buffer_manager_for_fetch_handler_.ResetProducer();
-    RecordRaceNetworkRequestCloningResponseForFetchHandlerHistogram(
-        is_main_resource_,
-        /*is_cloning_data_finished_before_response_complete=*/false);
     MaybeRunCloneCompletedForFetchHandlerCallback();
   }
 }
@@ -784,26 +728,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::CancelWriteData(
   if (read_buffer_manager_.has_value() && read_buffer_manager_->IsWatching()) {
     read_buffer_manager_->ArmOrNotify();
   }
-}
-
-void ServiceWorkerRaceNetworkRequestURLLoaderClient::
-    RecordDataTransferCompletionResult() {
-  CHECK(simple_buffer_manager_.has_value());
-  base::UmaHistogramEnumeration(
-      base::StrCat({is_main_resource_
-                        ? kMainResourceHistogramForRaceNetworkFetchEvent
-                        : kSubresourceHistogramForRaceNetworkFetchEvent,
-                    ".DataTransferResult"}),
-      clone_response_for_network_completed_ &&
-              clone_response_for_fetch_handler_completed_
-          ? DataTransferCompletionResult::kBothCompleted
-      : clone_response_for_network_completed_
-          ? DataTransferCompletionResult::
-                kNetworkCompletedFetchHandlerNotCompleted
-      : clone_response_for_fetch_handler_completed_
-          ? DataTransferCompletionResult::
-                kFetchHandlerCompletedNetworkNotCompleted
-          : DataTransferCompletionResult::kBothNotCompleted);
 }
 
 net::NetworkTrafficAnnotationTag

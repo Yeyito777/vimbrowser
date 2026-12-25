@@ -334,8 +334,6 @@ bool WebFrameWidgetImpl::ForTopMostMainFrame() const {
 
 void WebFrameWidgetImpl::Close(DetachReason detach_reason) {
   TRACE_EVENT0("navigation", "WebFrameWidgetImpl::Close");
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.WebFrameWidgetImpl.Close");
   // TODO(bokan): This seems wrong since the page may have other still-active
   // frame widgets. See also: https://crbug.com/1344531.
   GetPage()->WillStopCompositing();

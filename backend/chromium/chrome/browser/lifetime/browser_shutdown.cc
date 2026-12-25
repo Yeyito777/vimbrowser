@@ -128,8 +128,6 @@ bool ShutdownPreThreadsStop() {
 }
 
 void RecordShutdownMetrics() {
-  base::UmaHistogramEnumeration("Shutdown.ShutdownType2", g_shutdown_type);
-
   const char* time_metric_name = nullptr;
   switch (g_shutdown_type) {
     case ShutdownType::kNotValid:
@@ -157,11 +155,6 @@ void RecordShutdownMetrics() {
       break;
   }
   DCHECK(time_metric_name);
-
-  if (g_shutdown_started) {
-    base::TimeDelta shutdown_delta = base::Time::Now() - *g_shutdown_started;
-    base::UmaHistogramMediumTimes(time_metric_name, shutdown_delta);
-  }
 }
 
 bool RecordShutdownInfoPrefs() {

@@ -183,10 +183,6 @@ void BlinkNotificationServiceImpl::DisplayNonPersistentNotification(
     return;
   }
 
-  base::UmaHistogramBoolean(
-      "Notifications.NonPersistentNotificationThirdPartyCount",
-      storage_key_if_3psp_enabled.IsThirdPartyContext());
-
   std::string notification_id =
       notification_context_->notification_id_generator()
           ->GenerateForNonPersistentNotification(storage_key_.origin(), token);
@@ -321,10 +317,6 @@ void BlinkNotificationServiceImpl::DisplayPersistentNotification(
     std::move(callback).Run(PersistentNotificationError::PERMISSION_DENIED);
     return;
   }
-
-  base::UmaHistogramBoolean(
-      "Notifications.PersistentNotificationThirdPartyCount",
-      storage_key_if_3psp_enabled.IsThirdPartyContext());
 
   int64_t next_persistent_id =
       browser_context_->GetPlatformNotificationService()

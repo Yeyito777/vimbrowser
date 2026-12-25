@@ -67,40 +67,6 @@ namespace {
 // Disabled in some tests.
 bool g_inactivity_timeout_enabled = true;
 
-// Used for UMA metrics - do not change values.
-enum UmaIDBException {
-  UmaIDBExceptionUnknownError = 0,
-  UmaIDBExceptionConstraintError = 1,
-  UmaIDBExceptionDataError = 2,
-  UmaIDBExceptionVersionError = 3,
-  UmaIDBExceptionAbortError = 4,
-  UmaIDBExceptionQuotaError = 5,
-  UmaIDBExceptionTimeoutError = 6,
-  UmaIDBExceptionExclusiveMaxValue = 7
-};
-
-// Used for UMA metrics - do not change mappings.
-UmaIDBException ExceptionCodeToUmaEnum(blink::mojom::IDBException code) {
-  switch (code) {
-    case blink::mojom::IDBException::kUnknownError:
-      return UmaIDBExceptionUnknownError;
-    case blink::mojom::IDBException::kConstraintError:
-      return UmaIDBExceptionConstraintError;
-    case blink::mojom::IDBException::kDataError:
-      return UmaIDBExceptionDataError;
-    case blink::mojom::IDBException::kVersionError:
-      return UmaIDBExceptionVersionError;
-    case blink::mojom::IDBException::kAbortError:
-      return UmaIDBExceptionAbortError;
-    case blink::mojom::IDBException::kQuotaError:
-      return UmaIDBExceptionQuotaError;
-    case blink::mojom::IDBException::kTimeoutError:
-      return UmaIDBExceptionTimeoutError;
-    default:
-      NOTREACHED();
-  }
-}
-
 }  // namespace
 
 Transaction::Task::Task(std::string operation_name_for_metrics,
@@ -220,10 +186,6 @@ Status Transaction::Abort(const DatabaseError& error) {
     return Status::OK();
   }
 
-  base::UmaHistogramEnumeration("WebCore.IndexedDB.TransactionAbortReason",
-                                ExceptionCodeToUmaEnum(error.code()),
-                                UmaIDBExceptionExclusiveMaxValue);
-
   aborted_ = true;
   ResetTimeoutTimer();
 
@@ -278,7 +240,6 @@ bool Transaction::IsTransactionBlockingOtherClients(
     return false;
   }
 
-  base::ElapsedTimer timer;
   std::optional<int> this_priority;
   if (consider_priority) {
     this_priority = connection_->scheduling_priority();
@@ -305,14 +266,6 @@ bool Transaction::IsTransactionBlockingOtherClients(
             }
             return lock_request_data->client_token != this_token;
           });
-  base::TimeDelta duration = timer.Elapsed();
-  if (duration > base::Milliseconds(2)) {
-    base::UmaHistogramTimes("IndexedDB.CalculateBlockingStatusLongTimes",
-                            duration);
-    base::UmaHistogramCounts100000(
-        "IndexedDB.CalculateBlockingStatusRequestQueueSize",
-        bucket_context_->lock_manager().RequestsWaitingForMetrics());
-  }
   return is_blocking_others;
 }
 
@@ -335,24 +288,6 @@ void Transaction::Start() {
   DontAllowInactiveClientToBlockOthers(
       storage::mojom::DisallowInactiveClientReason::
           kTransactionIsStartingWhileBlockingOthers);
-
-  const base::TimeDelta time_queued =
-      diagnostics_.start_time - diagnostics_.creation_time;
-  switch (mode_) {
-    case blink::mojom::IDBTransactionMode::ReadOnly:
-      base::UmaHistogramMediumTimes(
-          "WebCore.IndexedDB.Transaction.ReadOnly.TimeQueued", time_queued);
-      break;
-    case blink::mojom::IDBTransactionMode::ReadWrite:
-      base::UmaHistogramMediumTimes(
-          "WebCore.IndexedDB.Transaction.ReadWrite.TimeQueued", time_queued);
-      break;
-    case blink::mojom::IDBTransactionMode::VersionChange:
-      base::UmaHistogramMediumTimes(
-          "WebCore.IndexedDB.Transaction.VersionChange.TimeQueued",
-          time_queued);
-      break;
-  }
 
   bucket_context_->QueueRunTasks();
 }
@@ -901,29 +836,6 @@ Status Transaction::CommitPhaseTwo() {
                   bucket_context_->GetHistogramSuffix());
     }
 
-    // This measurement includes the time it takes to commit to the backing
-    // store (i.e. LevelDB), not just the blobs.
-    const base::TimeDelta active_time =
-        base::Time::Now() - diagnostics_.start_time;
-
-    switch (mode_) {
-      case blink::mojom::IDBTransactionMode::ReadOnly:
-        base::UmaHistogramMediumTimes(
-            "WebCore.IndexedDB.Transaction.ReadOnly.TimeActive2", active_time);
-        break;
-      case blink::mojom::IDBTransactionMode::ReadWrite:
-        base::UmaHistogramMediumTimes(
-            "WebCore.IndexedDB.Transaction.ReadWrite.TimeActive2", active_time);
-        break;
-      case blink::mojom::IDBTransactionMode::VersionChange:
-        base::UmaHistogramMediumTimes(
-            "WebCore.IndexedDB.Transaction.VersionChange.TimeActive2",
-            active_time);
-        break;
-      default:
-        NOTREACHED();
-    }
-
     committed = s.ok();
   }
 
@@ -1124,51 +1036,6 @@ void Transaction::TimeoutFired() {
   CHECK(task_queue_.empty(), base::NotFatalUntil::M145);
   CHECK(preemptive_task_queue_.empty(), base::NotFatalUntil::M145);
   CHECK(connection_);
-
-  const size_t num_transactions_across_all_connections =
-      database_->GetNumTransactionsAcrossAllConnections();
-
-  // Histograms to diagnose memory leak crbug.com/381086791.
-  // TODO(crbug.com/381086791): Remove after the leak is fixed.
-  base::UmaHistogramEnumeration("IndexedDB.TransactionTimeout.Mode", mode_);
-  base::UmaHistogramBoolean("IndexedDB.TransactionTimeout.CommitPending",
-                            is_commit_pending_);
-  base::UmaHistogramBoolean("IndexedDB.TransactionTimeout.IsAborted", aborted_);
-  base::UmaHistogramBoolean("IndexedDB.TransactionTimeout.TaskRunQueued",
-                            bucket_context_->task_run_queued());
-  base::UmaHistogramCounts10000(
-      "IndexedDB.TransactionTimeout.NumTransactionsInDB",
-      num_transactions_across_all_connections);
-  base::UmaHistogramBoolean("IndexedDB.TransactionTimeout.IsConnected",
-                            connection_->IsConnected());
-  base::UmaHistogramCounts10000(
-      "IndexedDB.TransactionTimeout.NumTransactionsInConnection",
-      connection_->transactions().size());
-
-  // Same histograms as above, but only when there are a lot of transactions in
-  // the connection.
-  if (connection_->transactions().size() > 10000) {
-    base::UmaHistogramEnumeration(
-        "IndexedDB.TransactionTimeout.10kTransactions.Mode", mode_);
-    base::UmaHistogramBoolean(
-        "IndexedDB.TransactionTimeout.10kTransactions.CommitPending",
-        is_commit_pending_);
-    base::UmaHistogramBoolean(
-        "IndexedDB.TransactionTimeout.10kTransactions.IsAborted", aborted_);
-    base::UmaHistogramBoolean(
-        "IndexedDB.TransactionTimeout.10kTransactions.TaskRunQueued",
-        bucket_context_->task_run_queued());
-    base::UmaHistogramCounts100000(
-        "IndexedDB.TransactionTimeout.10kTransactions.NumTransactionsInDB",
-        num_transactions_across_all_connections);
-    base::UmaHistogramBoolean(
-        "IndexedDB.TransactionTimeout.10kTransactions.IsConnected",
-        connection_->IsConnected());
-    base::UmaHistogramCounts100000(
-        "IndexedDB.TransactionTimeout.10kTransactions."
-        "NumTransactionsInConnection",
-        connection_->transactions().size());
-  }
 
   if (!IsTransactionBlockingOtherClients(/*consider_priority=*/true)) {
     return;

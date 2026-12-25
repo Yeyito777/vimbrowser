@@ -35,12 +35,6 @@
 namespace os_crypt_async {
 
 namespace {
-
-constexpr char kUmaInitStatus[] =
-    "OSCrypt.FreedesktopSecretKeyProvider.InitStatus";
-constexpr char kUmaErrorDetail[] =
-    "OSCrypt.FreedesktopSecretKeyProvider.$1.ErrorDetail";
-
 // These constants are duplicated from the sync backend.
 constexpr char kEncryptionTag[] = "v11";
 constexpr char kSalt[] = "saltysalt";
@@ -59,57 +53,6 @@ FreedesktopSecretKeyProvider::ErrorDetail DbusErrorToErrorDetail(
       return FreedesktopSecretKeyProvider::ErrorDetail::kExtraDataInResponse;
     case dbus_utils::CallMethodErrorStatus::kErrorResponse:
       return FreedesktopSecretKeyProvider::ErrorDetail::kErrorResponse;
-  }
-  NOTREACHED();
-}
-
-const char* InitStatusToString(
-    FreedesktopSecretKeyProvider::InitStatus status) {
-  switch (status) {
-    case FreedesktopSecretKeyProvider::InitStatus::kSuccess:
-      return "Success";
-    case FreedesktopSecretKeyProvider::InitStatus::kCreateCollectionFailed:
-      return "CreateCollectionFailed";
-    case FreedesktopSecretKeyProvider::InitStatus::kCreateItemFailed:
-      return "CreateItemFailed";
-    case FreedesktopSecretKeyProvider::InitStatus::kEmptySecret:
-      return "EmptySecret";
-    case FreedesktopSecretKeyProvider::InitStatus::kGetSecretFailed:
-      return "GetSecretFailed";
-    case FreedesktopSecretKeyProvider::InitStatus::kGnomeKeyringDeadlock:
-      return "GnomeKeyringDeadlock";
-    case FreedesktopSecretKeyProvider::InitStatus::kNoService:
-      return "NoService";
-    case FreedesktopSecretKeyProvider::InitStatus::kReadAliasFailed:
-      return "ReadAliasFailed";
-    case FreedesktopSecretKeyProvider::InitStatus::kSearchItemsFailed:
-      return "SearchItemsFailed";
-    case FreedesktopSecretKeyProvider::InitStatus::kSessionFailure:
-      return "SessionFailure";
-    case FreedesktopSecretKeyProvider::InitStatus::kUnlockFailed:
-      return "UnlockFailed";
-    case FreedesktopSecretKeyProvider::InitStatus::kDisabled:
-      return "Disabled";
-    case FreedesktopSecretKeyProvider::InitStatus::kKWalletNoService:
-      return "KWalletNoService";
-    case FreedesktopSecretKeyProvider::InitStatus::kKWalletDisabled:
-      return "KWalletDisabled";
-    case FreedesktopSecretKeyProvider::InitStatus::kKWalletNoNetworkWallet:
-      return "KWalletNoNetworkWallet";
-    case FreedesktopSecretKeyProvider::InitStatus::kKWalletOpenFailed:
-      return "KWalletOpenFailed";
-    case FreedesktopSecretKeyProvider::InitStatus::kKWalletNoSecret:
-      return "KWalletNoSecret";
-    case FreedesktopSecretKeyProvider::InitStatus::kKWalletFolderCheckFailed:
-      return "KWalletFolderCheckFailed";
-    case FreedesktopSecretKeyProvider::InitStatus::kKWalletFolderCreationFailed:
-      return "KWalletFolderCreationFailed";
-    case FreedesktopSecretKeyProvider::InitStatus::kKWalletEntryCheckFailed:
-      return "KWalletEntryCheckFailed";
-    case FreedesktopSecretKeyProvider::InitStatus::kKWalletReadFailed:
-      return "KWalletReadFailed";
-    case FreedesktopSecretKeyProvider::InitStatus::kKWalletWriteFailed:
-      return "KWalletWriteFailed";
   }
   NOTREACHED();
 }
@@ -838,7 +781,6 @@ void FreedesktopSecretKeyProvider::DeriveKeyFromSecret(
 
 void FreedesktopSecretKeyProvider::FinalizeSuccess(Encryptor::Key key) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  RecordInitStatus(InitStatus::kSuccess, ErrorDetail::kNone);
   std::move(key_callback_).Run(kEncryptionTag, std::move(key));
   CloseSession();
 }
@@ -849,25 +791,10 @@ void FreedesktopSecretKeyProvider::FinalizeFailure(InitStatus status,
   if (!key_callback_) {
     return;
   }
-  RecordInitStatus(status, detail);
   std::move(key_callback_)
       .Run(kEncryptionTag,
            base::unexpected(KeyProvider::KeyError::kPermanentlyUnavailable));
   CloseSession();
-}
-
-void FreedesktopSecretKeyProvider::RecordInitStatus(InitStatus status,
-                                                    ErrorDetail detail) {
-  // Log the high-level InitStatus.
-  base::UmaHistogramEnumeration(kUmaInitStatus, status);
-
-  // If there was an error, also log the error detail.
-  if (status != InitStatus::kSuccess) {
-    auto histogram_name = base::ReplaceStringPlaceholders(
-        kUmaErrorDetail, std::vector<std::string>{InitStatusToString(status)},
-        nullptr);
-    base::UmaHistogramEnumeration(histogram_name, detail);
-  }
 }
 
 void FreedesktopSecretKeyProvider::CloseSession() {

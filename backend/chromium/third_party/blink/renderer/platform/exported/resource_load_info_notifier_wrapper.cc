@@ -118,16 +118,6 @@ void ResourceLoadInfoNotifierWrapper::NotifyResourceResponseReceived(
 void ResourceLoadInfoNotifierWrapper::RecordResponse(
     const network::mojom::URLResponseHead& response_head) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (response_head.network_accessed) {
-    if (resource_load_info_->request_destination ==
-        network::mojom::RequestDestination::kDocument) {
-      UMA_HISTOGRAM_ENUMERATION("Net.ConnectionInfo.MainFrame",
-                                response_head.connection_info);
-    } else {
-      UMA_HISTOGRAM_ENUMERATION("Net.ConnectionInfo.SubResource",
-                                response_head.connection_info);
-    }
-  }
 
   resource_load_info_->mime_type = response_head.mime_type;
   resource_load_info_->load_timing_info = response_head.load_timing;

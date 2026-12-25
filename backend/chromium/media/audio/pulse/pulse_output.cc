@@ -193,8 +193,6 @@ void PulseAudioOutputStream::FulfillWriteRequest(size_t requested_bytes) {
     size_t unwritten_frames_in_bus = audio_bus_->frames();
     size_t frame_size = buffer_size_ / unwritten_frames_in_bus;
     const base::TimeDelta delay = pulse::GetHardwareLatency(pa_stream_);
-    UMA_HISTOGRAM_COUNTS_1000("Media.Audio.Render.SystemDelay",
-                              delay.InMilliseconds());
     TRACE_EVENT("audio", "source request", [&](perfetto::EventContext ctx) {
       auto* event = ctx.event<perfetto::protos::pbzero::ChromeTrackEvent>();
       auto* data = event->set_linux_pulse_output();

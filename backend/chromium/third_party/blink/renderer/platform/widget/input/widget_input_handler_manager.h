@@ -339,12 +339,6 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
     // presentation of content).
     int suppressed_events_count = 0;
 
-    // Saves most recent input event time that would be dropped by the
-    // DropInputEventsBeforeFirstPaint feature (i.e. before receiving the first
-    // presentation of content). If this is after the first paint timestamp,
-    // we log the difference to track the worst dropped event experienced.
-    base::TimeTicks most_recent_suppressed_event_time;
-
     // Control of UMA. We emit one UMA metric per navigation telling us
     // whether any non-move input arrived before we starting updating the page
     // or displaying content to the user. It must be atomic because navigation
@@ -396,9 +390,6 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
 
   std::atomic<bool> dev_tools_session_attached_ = false;
   const bool ignore_hidden_input_;
-  // The timestamp when the widget was hidden. Used to track the duration of
-  // hidden state.
-  base::TimeTicks hidden_received_;
 
   base::WeakPtrFactory<WidgetInputHandlerManager> weak_ptr_factory_{this};
 };

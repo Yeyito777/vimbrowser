@@ -37,9 +37,6 @@ struct URLWithRawString {
       : url(url_string), raw_string(url_string) {}
 };
 
-// Records SignedExchange.LoadResult2 UMA histogram.
-void RecordLoadResultHistogram(SignedExchangeLoadResult result);
-
 // Utility method to call SignedExchangeDevToolsProxy::ReportError() and
 // TRACE_EVENT_INSTANT1 to report the error to both DevTools and about:tracing.
 // If |devtools_proxy| is nullptr, it just calls TRACE_EVENT_INSTANT1().

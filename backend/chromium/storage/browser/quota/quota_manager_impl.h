@@ -419,11 +419,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
 
   static constexpr char kDatabaseName[] = "QuotaManager";
 
-  static constexpr char kEvictedBucketAccessedCountHistogram[] =
-      "Quota.EvictedBucketAccessCount";
-  static constexpr char kEvictedBucketDaysSinceAccessHistogram[] =
-      "Quota.EvictedBucketDaysSinceAccess";
-
   // Kept non-const so that test code can change the value.
   // TODO(kinuko): Make this a real const value and add a proper way to set
   // the quota for syncable storage. (http://crbug.com/155488)

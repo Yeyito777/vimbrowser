@@ -7,11 +7,4 @@
 #include "base/metrics/histogram_functions.h"
 
 namespace blink {
-
-void RecordPersistentNotificationDisplayResult(
-    PersistentNotificationDisplayResult reason) {
-  base::UmaHistogramEnumeration(
-      "Notifications.PersistentNotificationDisplayResult", reason);
-}
-
 }  // namespace blink

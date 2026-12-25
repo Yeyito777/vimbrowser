@@ -79,18 +79,6 @@ base::DictValue NetLogResults(const HostResolverDnsTask::Results& results) {
   return dict;
 }
 
-void RecordResolveTimeDiff(const char* histogram_variant,
-                           base::TimeTicks start_time,
-                           base::TimeTicks first_record_end_time,
-                           base::TimeTicks second_record_end_time) {
-  CHECK_LE(start_time, first_record_end_time);
-  CHECK_LE(first_record_end_time, second_record_end_time);
-  base::TimeDelta diff = second_record_end_time - first_record_end_time;
-
-  base::UmaHistogramTimes(
-      base::StrCat({"Net.Dns.ResolveTimeDiff2.", histogram_variant}), diff);
-}
-
 // Gets endpoints for sort and prepares `results` to add sorted and merged
 // results back in.
 //
@@ -271,12 +259,6 @@ void HostResolverDnsTask::StartNextTransaction() {
 
   DCHECK(IsAddressType(transaction_info.type) || secure_ ||
          client_->CanQueryAdditionalTypesViaInsecureDns());
-
-  // Record how long this transaction has been waiting to be created.
-  base::TimeDelta time_queued = tick_clock_->NowTicks() - task_start_time_;
-  UMA_HISTOGRAM_LONG_TIMES_100("Net.DNS.JobQueueTime.PerTransaction",
-                               time_queued);
-  delegate_->AddTransactionTimeQueued(time_queued);
 
   CreateAndStartTransaction(std::move(transaction_info));
 }
@@ -564,34 +546,6 @@ void HostResolverDnsTask::OnDnsTransactionComplete(
     }
   }
 
-  switch (transaction_info.type) {
-    case DnsQueryType::A:
-      a_record_end_time_ = now;
-      if (!aaaa_record_end_time_.is_null()) {
-        RecordResolveTimeDiff("AAAABeforeA", task_start_time_,
-                              aaaa_record_end_time_, a_record_end_time_);
-      }
-      break;
-    case DnsQueryType::AAAA:
-      aaaa_record_end_time_ = now;
-      if (!a_record_end_time_.is_null()) {
-        RecordResolveTimeDiff("ABeforeAAAA", task_start_time_,
-                              a_record_end_time_, aaaa_record_end_time_);
-      }
-      break;
-    case DnsQueryType::HTTPS: {
-      base::TimeTicks first_address_end_time =
-          std::min(a_record_end_time_, aaaa_record_end_time_);
-      if (!first_address_end_time.is_null()) {
-        RecordResolveTimeDiff("AddressRecordBeforeHTTPS", task_start_time_,
-                              first_address_end_time, now);
-      }
-      break;
-    }
-    default:
-      break;
-  }
-
   HandleTransactionResults(std::move(transaction_info),
                            std::move(results).value());
 }
@@ -630,8 +584,6 @@ void HostResolverDnsTask::RecordHttpsTransactionError(
   } else {
     error = HttpsTransactionError::kFatalErrorDisabled;
   }
-
-  UMA_HISTOGRAM_ENUMERATION("Net.DNS.DnsTask.SvcbHttpsTransactionError", error);
 }
 
 void HostResolverDnsTask::HandleTransactionResults(

@@ -202,15 +202,6 @@ bool ImageBitmapRenderingContext::PushFrame() {
 
     if (resource_provider_for_offscreen_canvas_.get() &&
         resource_provider_for_offscreen_canvas_.get()->IsValid()) {
-      // todo(crbug.com/1064363)  Add a separate UMA for Offscreen Canvas usage
-      // and understand if the if (ResourceProvider() &&
-      // ResourceProvider()->IsValid()) is really needed.
-      base::UmaHistogramBoolean(
-          "Blink.Canvas.ResourceProviderIsAccelerated",
-          resource_provider_for_offscreen_canvas_.get()->IsAccelerated());
-      base::UmaHistogramEnumeration(
-          "Blink.Canvas.ResourceProviderType",
-          resource_provider_for_offscreen_canvas_.get()->GetType());
       Host()->DidDraw();
     }
   }

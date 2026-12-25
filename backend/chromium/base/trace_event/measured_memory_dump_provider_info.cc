@@ -24,7 +24,6 @@ namespace {
 void UmaHistogramStatusEnumeration(
     std::string_view name,
     MeasuredMemoryDumpProviderInfo::Status status) {
-  base::UmaHistogramEnumeration(name, status);
 }
 
 template <typename T>

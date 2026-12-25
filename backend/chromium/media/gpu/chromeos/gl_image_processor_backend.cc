@@ -667,7 +667,6 @@ void GLImageProcessorBackend::ProcessFrame(
   TRACE_EVENT2("media", "GLImageProcessorBackend::ProcessFrame", "input_frame",
                input_frame->AsHumanReadableString(), "output_frame",
                output_frame->AsHumanReadableString());
-  SCOPED_UMA_HISTOGRAM_TIMER("GLImageProcessorBackend::Process");
 
   // In the case of unrecoverable GL errors, we assume it's unsafe to issue
   // further commands.

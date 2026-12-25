@@ -69,8 +69,6 @@ void ScopedClipboardWriter::SetDataSource(
 }
 
 void ScopedClipboardWriter::WriteText(std::u16string_view text) {
-  RecordWrite(ClipboardFormatMetric::kText);
-
   Clipboard::Data data = Clipboard::TextData{.data = base::UTF16ToUTF8(text)};
   const size_t index = data.index();
   objects_[index] = Clipboard::ObjectMapParams(std::move(data));
@@ -78,8 +76,6 @@ void ScopedClipboardWriter::WriteText(std::u16string_view text) {
 
 void ScopedClipboardWriter::WriteHTML(std::u16string_view markup,
                                       std::string source_url) {
-  RecordWrite(ClipboardFormatMetric::kHtml);
-
   Clipboard::HtmlData html_data;
   html_data.markup = base::UTF16ToUTF8(markup);
   if (!source_url.empty()) {
@@ -91,8 +87,6 @@ void ScopedClipboardWriter::WriteHTML(std::u16string_view markup,
 }
 
 void ScopedClipboardWriter::WriteSvg(std::u16string_view markup) {
-  RecordWrite(ClipboardFormatMetric::kSvg);
-
   Clipboard::Data data =
       Clipboard::SvgData{.markup = base::UTF16ToUTF8(markup)};
   const size_t index = data.index();
@@ -100,15 +94,12 @@ void ScopedClipboardWriter::WriteSvg(std::u16string_view markup) {
 }
 
 void ScopedClipboardWriter::WriteRTF(std::string rtf_data) {
-  RecordWrite(ClipboardFormatMetric::kRtf);
-
   Clipboard::Data data = Clipboard::RtfData{.data = std::move(rtf_data)};
   const size_t index = data.index();
   objects_[index] = Clipboard::ObjectMapParams(std::move(data));
 }
 
 void ScopedClipboardWriter::WriteFilenames(std::string uri_list) {
-  RecordWrite(ClipboardFormatMetric::kFilenames);
   Clipboard::Data data =
       Clipboard::FilenamesData{.text_uri_list = std::move(uri_list)};
   const size_t index = data.index();
@@ -120,7 +111,6 @@ void ScopedClipboardWriter::WriteBookmark(std::u16string_view bookmark_title,
   if (ui::clipboard_util::ShouldSkipBookmark(bookmark_title, url)) {
     return;
   }
-  RecordWrite(ClipboardFormatMetric::kBookmark);
 
   Clipboard::Data data = Clipboard::BookmarkData{
       .title = base::UTF16ToUTF8(bookmark_title), .url = std::move(url)};
@@ -142,7 +132,6 @@ void ScopedClipboardWriter::WriteHyperlink(std::u16string_view anchor_text,
 }
 
 void ScopedClipboardWriter::WriteWebSmartPaste() {
-  RecordWrite(ClipboardFormatMetric::kWebSmartPaste);
   Clipboard::Data data = Clipboard::WebkitData();
   const size_t index = data.index();
   objects_[index] = Clipboard::ObjectMapParams(std::move(data));
@@ -152,7 +141,6 @@ void ScopedClipboardWriter::WriteImage(const SkBitmap& bitmap) {
   if (bitmap.drawsNothing())
     return;
   DCHECK(bitmap.getPixels());
-  RecordWrite(ClipboardFormatMetric::kImage);
 
   // The platform code that sets this bitmap into the system clipboard expects
   // to get N32 32bpp bitmaps. If they get the wrong type and mishandle it, a
@@ -178,7 +166,6 @@ void ScopedClipboardWriter::MarkAsOffTheRecord() {
 void ScopedClipboardWriter::WritePickledData(
     const base::Pickle& pickle,
     const ClipboardFormatType& format) {
-  RecordWrite(ClipboardFormatMetric::kCustomData);
   Clipboard::RawData raw_data;
   raw_data.format = format;
   raw_data.data = std::vector<uint8_t>(std::from_range, pickle.AsBytes());
@@ -187,7 +174,6 @@ void ScopedClipboardWriter::WritePickledData(
 
 void ScopedClipboardWriter::WriteData(std::u16string_view format,
                                       mojo_base::BigBuffer data) {
-  RecordWrite(ClipboardFormatMetric::kData);
   // Windows / X11 clipboards enter an unrecoverable state after registering
   // some amount of unique formats, and there's no way to un-register these
   // formats. For these clipboards, use a conservative limit to avoid

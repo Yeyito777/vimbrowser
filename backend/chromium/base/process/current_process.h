@@ -41,26 +41,6 @@ class PlatformThreadPriorityMonitor;
 
 using CurrentProcessType = perfetto::protos::chrome_enums::pbzero::ProcessType;
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// Use coalesced service process for recording histograms.
-enum class ShortProcessType {
-  kUnspecified = 0,
-  kBrowser = 1,
-  kRenderer = 2,
-  kUtility = 3,
-  kZygote = 4,
-  kSandboxHelper = 5,
-  kGpu = 6,
-  kPpapiPlugin = 7,
-  kPpapiBroker = 8,
-  kServiceNetwork = 9,
-  kServiceStorage = 10,
-  kService = 11,
-  kRendererExtension = 12,
-  kMaxValue = kRendererExtension,
-};
-
 // CurrentProcess class provides access to set of current process properties
 // which are accessible only from the process itself (e.g. ProcessType,
 // ProcessName).
@@ -99,8 +79,6 @@ class BASE_EXPORT CurrentProcess {
   CurrentProcessType GetType(TypeKey key) {
     return process_type_.load(std::memory_order_relaxed);
   }
-
-  ShortProcessType GetShortType(TypeKey key);
 
   class NameKey {
    private:

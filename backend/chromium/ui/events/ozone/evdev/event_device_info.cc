@@ -805,21 +805,9 @@ bool EventDeviceInfo::UseLibinput() const {
   return useLibinput;
 }
 
-void RecordBlocklistedKeyboardMetric(input_id input_id_) {
-  static base::NoDestructor<base::flat_set<DeviceId>> logged_devices;
-  auto [_, inserted] =
-      logged_devices->insert({input_id_.vendor, input_id_.product});
-  if (inserted) {
-    base::UmaHistogramEnumeration(
-        "ChromeOS.Inputs.ComboDeviceClassification",
-        ComboDeviceClassification::kKnownKeyboardImposter);
-  }
-}
-
 bool IsInKeyboardBlockList(input_id input_id_) {
   DeviceId id = {input_id_.vendor, input_id_.product};
   if (kKeyboardBlocklist.contains(id)) {
-    RecordBlocklistedKeyboardMetric(input_id_);
     return true;
   }
 

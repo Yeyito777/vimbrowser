@@ -146,8 +146,6 @@ ApiKeyCache::ApiKeyCache(const DefaultApiKeys& default_api_keys)
                                environment.get(), command_line, gaia_config,
                                default_api_keys.allow_override_via_environment,
                                default_api_keys.allow_unset_values);
-  base::UmaHistogramBoolean("Signin.APIKeyMatchesFeatureOnStartup",
-                            api_key_from_feature == api_key_);
 
 // A special non-stable key is at the moment defined only for Android Chrome.
   api_key_non_stable_ = api_key_;

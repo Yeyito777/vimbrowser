@@ -150,29 +150,6 @@ void SharedDictionaryWriterOnDisk::OnFailed(Result result) {
   DCHECK_NE(State::kFailed, state_);
   state_ = State::kFailed;
 
-  SharedDictionaryStorageResult uma_result;
-  switch (result) {
-    case Result::kErrorCreateEntryFailed:
-      uma_result = SharedDictionaryStorageResult::kErrorCreateEntryFailed;
-      break;
-    case Result::kErrorWriteDataFailed:
-      uma_result = SharedDictionaryStorageResult::kErrorWriteDataFailed;
-      break;
-    case Result::kErrorSizeExceedsLimit:
-      uma_result = SharedDictionaryStorageResult::kErrorSizeExceedsLimit;
-      break;
-    case Result::kErrorSizeZero:
-      uma_result = SharedDictionaryStorageResult::kErrorSizeZero;
-      break;
-    case Result::kErrorAborted:
-      uma_result = SharedDictionaryStorageResult::kErrorAborted;
-      break;
-    case Result::kSuccess:
-      NOTREACHED();
-  }
-  base::UmaHistogramEnumeration("Net.SharedDictionaryOnDisk.StorageResult",
-                                uma_result);
-
   pending_write_buffers_.clear();
   if (entry_) {
     entry_->Doom();

@@ -44,32 +44,6 @@ namespace {
 
 constexpr auto kDefaultCommitInterval = Seconds(10);
 
-void UmaHistogramTimesWithSuffix(std::string_view histogram_name,
-                                 std::string_view histogram_suffix,
-                                 base::TimeDelta sample) {
-  // Log with the given suffix and the aggregated ".All" suffix.
-  if (histogram_suffix.empty()) {
-    UmaHistogramTimes(histogram_name, sample);
-  } else {
-    UmaHistogramTimes(base::JoinString({histogram_name, histogram_suffix}, "."),
-                      sample);
-  }
-  UmaHistogramTimes(base::JoinString({histogram_name, "All"}, "."), sample);
-}
-
-void UmaHistogramCounts10MWithSuffix(std::string_view histogram_name,
-                                     std::string_view histogram_suffix,
-                                     int sample) {
-  // Log with the given suffix and the aggregated ".All" suffix.
-  if (histogram_suffix.empty()) {
-    UmaHistogramCounts10M(histogram_name, sample);
-  } else {
-    UmaHistogramCounts10M(
-        base::JoinString({histogram_name, histogram_suffix}, "."), sample);
-  }
-  UmaHistogramCounts10M(base::JoinString({histogram_name, "All"}, "."), sample);
-}
-
 // Deletes the file named |tmp_file_path| (which may be open as |tmp_file|),
 // retrying on the same sequence after some delay in case of error. It is sadly
 // common that third-party software on Windows may open the temp file and map it
@@ -149,7 +123,6 @@ bool ImportantFileWriter::WriteFileAtomicallyImpl(
     std::string_view histogram_suffix,
     bool from_instance,
     ReplaceFileCallback replace_file_callback) {
-  const TimeTicks write_start = TimeTicks::Now();
   if (!from_instance) {
     ImportantFileWriterCleaner::AddDirectory(path.DirName());
   }
@@ -215,10 +188,6 @@ bool ImportantFileWriter::WriteFileAtomicallyImpl(
     DPLOG(WARNING) << "Failed to replace " << path << " with " << tmp_file_path;
     DeleteTmpFileWithRetry(File(), tmp_file_path);
   }
-
-  const TimeDelta write_duration = TimeTicks::Now() - write_start;
-  UmaHistogramTimesWithSuffix("ImportantFile.WriteDuration", histogram_suffix,
-                              write_duration);
 
   return result;
 }
@@ -319,7 +288,6 @@ void ImportantFileWriter::DoScheduledWrite() {
   // One of the serializers should be set.
   DCHECK(!std::holds_alternative<std::monostate>(serializer_));
 
-  const TimeTicks serialization_start = TimeTicks::Now();
   BackgroundDataProducerCallback data_producer_for_background_sequence;
 
   if (std::holds_alternative<DataSerializer*>(serializer_)) {
@@ -333,12 +301,6 @@ void ImportantFileWriter::DoScheduledWrite() {
     }
 
     previous_data_size_ = data->size();
-    // Note: We use UmaHistogramCounts10M() instead of one of the ByteSize
-    // functions because we care about values under 1MB, which the ByteSize
-    // functions currently don't support (crbug.com/40526504).
-    UmaHistogramCounts10MWithSuffix("ImportantFile.SerializationSize",
-                                    histogram_suffix_,
-                                    static_cast<int>(previous_data_size_));
 
     data_producer_for_background_sequence = base::BindOnce(
         [](std::string data) { return std::make_optional(std::move(data)); },
@@ -350,12 +312,6 @@ void ImportantFileWriter::DoScheduledWrite() {
 
     DCHECK(data_producer_for_background_sequence);
   }
-
-  const TimeDelta serialization_duration =
-      TimeTicks::Now() - serialization_start;
-
-  UmaHistogramTimesWithSuffix("ImportantFile.SerializationDuration",
-                              histogram_suffix_, serialization_duration);
 
   WriteNowWithBackgroundDataProducer(
       std::move(data_producer_for_background_sequence));

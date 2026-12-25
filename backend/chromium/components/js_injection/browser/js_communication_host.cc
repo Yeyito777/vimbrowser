@@ -270,11 +270,8 @@ JsCommunicationHost::GetWebMessageHostFactories() {
 
 void JsCommunicationHost::RenderFrameCreated(
     content::RenderFrameHost* render_frame_host) {
-  base::ElapsedTimer timer;
   NotifyFrameForWebMessageListener(render_frame_host);
   NotifyFrameForAllPersistentJavaScripts(render_frame_host);
-  base::UmaHistogramTimes("Android.WebView.JsInjection.RenderFrameCreatedTime",
-                          timer.Elapsed());
 }
 
 void JsCommunicationHost::RenderFrameDeleted(

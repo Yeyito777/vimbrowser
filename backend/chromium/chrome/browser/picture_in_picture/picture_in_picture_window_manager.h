@@ -203,25 +203,6 @@ class PictureInPictureWindowManager {
   class VideoWebContentsObserver;
   class DocumentWebContentsObserver;
 
-#if !BUILDFLAG(IS_ANDROID)
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  //
-  // LINT.IfChange(PictureInPictureTuckedType)
-  enum class PictureInPictureTuckedType {
-    // An existing picture-in-picture window was tucked because we started
-    // force-tucking picture-in-picture windows.
-    kExistingWindowTucked = 0,
-
-    // A new picture-in-picture window was tucked because it was created while
-    // we were already force-tucking picture-in-picture windows.
-    kNewWindowTucked = 1,
-
-    kMaxValue = kNewWindowTucked,
-  };
-  // LINT.ThenChange(//tools/metrics/histograms/metadata/media/enums.xml:PictureInPictureTuckedTypeEnum)
-#endif  // !BUILDFLAG(IS_ANDROID)
-
   // Create a Picture-in-Picture window and register it in order to be closed
   // when needed.
   // This is suffixed with "Internal" because `CreateWindow` is part of the
@@ -241,15 +222,6 @@ class PictureInPictureWindowManager {
   // exist.
   void CreateOcclusionTrackerIfNecessary();
 
-  // Records metrics about the requested size of a document picture-in-picture
-  // window.
-  void RecordDocumentPictureInPictureRequestedSizeMetrics(
-      const blink::mojom::PictureInPictureWindowOptions& pip_options,
-      const display::Display& display);
-
-  // Records whether a new or existing picture-in-picture window was tucked due
-  // to an existing ScopedTuckPictureInPicture.
-  void RecordPictureInPictureTucked(PictureInPictureTuckedType type);
 #endif  // !BUILDFLAG(IS_ANDROID)
 
 #if !BUILDFLAG(IS_ANDROID)

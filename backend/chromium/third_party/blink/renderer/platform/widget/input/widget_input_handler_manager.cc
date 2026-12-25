@@ -265,7 +265,6 @@ void WidgetInputHandlerManager::SetHost(
 
 void WidgetInputHandlerManager::SetHidden(bool hidden) {
   if (hidden) {
-    hidden_received_ = base::TimeTicks::Now();
     suppressing_input_events_state_ |=
         static_cast<uint16_t>(SuppressingInputEventsBits::kHidden);
   } else {
@@ -438,37 +437,14 @@ void WidgetInputHandlerManager::RecordEventMetricsForPaintTiming(
     first_paint_max_delay_timer_->Stop();
   }
 
-  bool first_paint_max_delay_reached = !first_paint_time.has_value();
-
-  // Initialize to 0 timestamp and log 0 if there was no suppressed event or
-  // the most recent suppressed event was before the first_paint_time
-  auto diff = base::TimeDelta();
   int suppressed_interactions_count = 0;
   int suppressed_events_count = 0;
   {
     base::AutoLock lock(uma_data_lock_);
-    if (first_paint_max_delay_reached) {
-      diff = kFirstPaintMaxAcceptableDelay;
-    } else if (uma_data_.most_recent_suppressed_event_time >
-               first_paint_time.value()) {
-      diff = uma_data_.most_recent_suppressed_event_time -
-             first_paint_time.value();
-    }
 
     suppressed_interactions_count = uma_data_.suppressed_interactions_count;
     suppressed_events_count = uma_data_.suppressed_events_count;
   }
-
-  UMA_HISTOGRAM_TIMES("PageLoad.Internal.SuppressedEventsTimingBeforePaint3",
-                      diff);
-  UMA_HISTOGRAM_COUNTS(
-      "PageLoad.Internal.SuppressedInteractionsCountBeforePaint3",
-      suppressed_interactions_count);
-  UMA_HISTOGRAM_COUNTS("PageLoad.Internal.SuppressedEventsCountBeforePaint3",
-                       suppressed_events_count);
-  UMA_HISTOGRAM_BOOLEAN(
-      "PageLoad.Internal.SuppressedEventsBeforeMissingFirstPaint",
-      first_paint_max_delay_reached);
 }
 
 void WidgetInputHandlerManager::StartFirstPaintMaxDelayTimer() {
@@ -522,9 +498,6 @@ void WidgetInputHandlerManager::DispatchEvent(
     std::unique_ptr<WebCoalescedInputEvent> event,
     mojom::blink::WidgetInputHandler::DispatchEventCallback callback) {
   WebInputEvent::Type event_type = event->Event().GetType();
-  if (base::ShouldRecordSubsampledMetric(0.1)) {
-    UMA_HISTOGRAM_ENUMERATION("Input.Blink.DispatchEvent.Type", event_type);
-  }
   bool event_is_mouse_or_pointer_move =
       event_type == WebInputEvent::Type::kMouseMove ||
       event_type == WebInputEvent::Type::kPointerMove;
@@ -535,7 +508,6 @@ void WidgetInputHandlerManager::DispatchEvent(
     if (suppressing_input_events_state_ ==
         static_cast<uint16_t>(SuppressingInputEventsBits::kHasNotPainted)) {
       base::AutoLock lock(uma_data_lock_);
-      uma_data_.most_recent_suppressed_event_time = base::TimeTicks::Now();
       uma_data_.suppressed_events_count += 1;
 
       // Each of the events in the condition below represents a single
@@ -585,11 +557,6 @@ void WidgetInputHandlerManager::DispatchEvent(
     remove_hidden_suppression = true;
   } else {
     remove_hidden_suppression = !ignore_hidden_input_;
-    if (suppress_input &
-        static_cast<uint16_t>(SuppressingInputEventsBits::kHidden)) {
-      base::UmaHistogramTimes("Event.ReceivedAfterHidden",
-                              base::TimeTicks::Now() - hidden_received_);
-    }
   }
   if (remove_hidden_suppression) {
     suppress_input &=
@@ -722,7 +689,6 @@ void WidgetInputHandlerManager::InitializeInputEventSuppressionStates() {
 
   base::AutoLock lock(uma_data_lock_);
   uma_data_.have_emitted_uma = false;
-  uma_data_.most_recent_suppressed_event_time = base::TimeTicks();
   uma_data_.suppressed_interactions_count = 0;
   uma_data_.suppressed_events_count = 0;
 }

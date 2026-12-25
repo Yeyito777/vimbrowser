@@ -44,9 +44,6 @@ bool AXTreeUpdatesCanBeMerged(const AXTreeUpdate& u1, const AXTreeUpdate& u2) {
 
 bool MergeAXTreeUpdates(std::vector<AXTreeUpdate>& src,
                         std::vector<AXTreeUpdate>* dst) {
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-      "Accessibility.Performance.MergeAXTreeUpdates");
-
   size_t merge_count = 0;
   for (size_t i = 1; i < src.size(); i++) {
     if (AXTreeUpdatesCanBeMerged(src[i - 1], src[i]))

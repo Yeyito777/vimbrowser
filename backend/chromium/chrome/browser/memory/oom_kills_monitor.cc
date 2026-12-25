@@ -23,12 +23,6 @@ const char OOMKillsMonitor::kOOMKillsDailyHistogramName[] =
     "Memory.OOMKills.Daily";
 
 namespace {
-
-void UmaHistogramOOMKills(int oom_kills) {
-  base::UmaHistogramCustomCounts(OOMKillsMonitor::kOOMKillsCountHistogramName,
-                                 oom_kills, 1, 1000, 1001);
-}
-
 // The interval at which the DailyEvent::CheckInterval function should be
 // called.
 constexpr base::TimeDelta kDailyEventIntervalTimeDelta = base::Minutes(30);
@@ -87,10 +81,6 @@ void OOMKillsMonitor::Initialize(PrefService* pref_service) {
   }
 
   monitoring_started_ = true;
-
-  // Insert a zero kill record at the beginning for easy comparison to those
-  // with non-zero kill sessions.
-  UmaHistogramOOMKills(0);
 
   base::VmStatInfo vmstat;
   if (base::GetVmStatInfo(&vmstat)) {
@@ -168,15 +158,6 @@ void OOMKillsMonitor::CheckOOMKillImpl(unsigned long current_oom_kills) {
 }
 
 void OOMKillsMonitor::ReportOOMKills(unsigned long oom_kills_delta) {
-  for (size_t i = 0; i < oom_kills_delta; ++i) {
-    ++oom_kills_count_;
-
-    // Report the cumulative count of killed process. For example if there are
-    // 3 processes killed, it would report 1 for the first kill, 2 for the
-    // second kill, then 3 for the final kill.
-    UmaHistogramOOMKills(oom_kills_count_);
-  }
-
   oom_kills_daily_count_ += oom_kills_delta;
   pref_service_->SetInteger(::prefs::kOOMKillsDailyCount,
                             oom_kills_daily_count_);
@@ -184,11 +165,6 @@ void OOMKillsMonitor::ReportOOMKills(unsigned long oom_kills_delta) {
 
 void OOMKillsMonitor::ReportDailyMetrics(
     ::metrics::DailyEvent::IntervalType type) {
-  if (type == ::metrics::DailyEvent::IntervalType::DAY_ELAPSED) {
-    base::UmaHistogramCounts10000(kOOMKillsDailyHistogramName,
-                                  oom_kills_daily_count_);
-  }
-
   // There are 3 interval types: FIRST_RUN, DAY_ELAPSED, CLOCK_CHANGED. The
   // counter should be reset in all 3 cases.
   oom_kills_daily_count_ = 0;

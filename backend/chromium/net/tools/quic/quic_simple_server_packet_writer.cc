@@ -68,7 +68,6 @@ quic::WriteResult QuicSimpleServerPacketWriter::WritePacket(
   quic::WriteStatus status = quic::WRITE_STATUS_OK;
   if (rv < 0) {
     if (rv != ERR_IO_PENDING) {
-      base::UmaHistogramSparse("Net.quic::QuicSession.WriteError", -rv);
       status = quic::WRITE_STATUS_ERROR;
     } else {
       status = quic::WRITE_STATUS_BLOCKED_DATA_BUFFERED;

@@ -15,11 +15,6 @@ const char kDeviceIdPrefix[] = "users/me/devices/";
 const char kContactsFieldMaskPath[] = "contacts";
 const char kCertificatesFieldMaskPath[] = "public_certificates";
 
-void RecordResultMetrics(ash::nearby::NearbyHttpResult result) {
-  base::UmaHistogramEnumeration(
-      "Nearby.Share.LocalDeviceData.DeviceDataUpdater.HttpResult", result);
-}
-
 }  // namespace
 
 // static
@@ -91,7 +86,6 @@ void NearbyShareDeviceDataUpdaterImpl::OnRpcSuccess(
   timer_.Stop();
   nearby::sharing::proto::UpdateDeviceResponse response_copy(response);
   client_.reset();
-  RecordResultMetrics(ash::nearby::NearbyHttpResult::kSuccess);
   FinishAttempt(response_copy);
 }
 
@@ -99,12 +93,10 @@ void NearbyShareDeviceDataUpdaterImpl::OnRpcFailure(
     ash::nearby::NearbyHttpError error) {
   timer_.Stop();
   client_.reset();
-  RecordResultMetrics(ash::nearby::NearbyHttpErrorToResult(error));
   FinishAttempt(/*response=*/std::nullopt);
 }
 
 void NearbyShareDeviceDataUpdaterImpl::OnTimeout() {
   client_.reset();
-  RecordResultMetrics(ash::nearby::NearbyHttpResult::kTimeout);
   FinishAttempt(/*response=*/std::nullopt);
 }

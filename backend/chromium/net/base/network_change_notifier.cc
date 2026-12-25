@@ -143,9 +143,6 @@ class NetworkChangeNotifier::NetworkChangeCalculator
       return;
     }
 
-    UMA_HISTOGRAM_ENUMERATION("Net.NetworkChangeNotifier.NewConnectionType",
-                              pending_connection_type_, CONNECTION_LAST + 1);
-
     have_announced_ = true;
     last_announced_connection_type_ = pending_connection_type_;
     // Immediately before sending out an online signal, send out an offline

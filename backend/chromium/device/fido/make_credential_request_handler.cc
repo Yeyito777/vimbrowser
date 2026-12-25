@@ -165,14 +165,6 @@ base::flat_set<FidoTransportProtocol> GetTransportsAllowedByRP(
   NOTREACHED();
 }
 
-void ReportMakeCredentialResponseTransport(
-    std::optional<FidoTransportProtocol> transport) {
-  if (transport) {
-    base::UmaHistogramEnumeration(
-        "WebAuthentication.MakeCredentialResponseTransport", *transport);
-  }
-}
-
 // CredProtectForAuthenticator translates a |CredProtectRequest| to a
 // |CredProtect| value given the capabilities of a specific authenticator.
 CredProtect CredProtectForAuthenticator(
@@ -779,7 +771,6 @@ void MakeCredentialRequestHandler::HandleResponse(
     return;
   }
 
-  ReportMakeCredentialResponseTransport(response->transport_used);
   response->attestation_should_be_filtered = suppress_attestation_;
   std::move(completion_callback_)
       .Run(MakeCredentialStatus::kSuccess, std::move(*response), authenticator);

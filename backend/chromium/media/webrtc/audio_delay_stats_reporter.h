@@ -26,15 +26,9 @@ class COMPONENT_EXPORT(MEDIA_WEBRTC) AudioDelayStatsReporter {
 
   virtual ~AudioDelayStatsReporter();
 
-  // Reports delay stats and stores delays. When the number of stored delays
-  // reaches the variance window size, variance stats are reported.
-  void ReportDelay(base::TimeDelta capture_delay, base::TimeDelta render_delay);
-
  private:
   const int variance_window_size_;
 
-  // Min and max values in the delay histograms.
-  const base::TimeDelta delay_histogram_min_;
   const base::TimeDelta delay_histogram_max_;
 
   // Stores delay values.

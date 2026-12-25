@@ -7,9 +7,4 @@
 #include "base/metrics/histogram_macros.h"
 
 namespace blink {
-
-void CountSpeculationRulesLoadOutcome(SpeculationRulesLoadOutcome outcome) {
-  UMA_HISTOGRAM_ENUMERATION("Blink.SpeculationRules.LoadOutcome", outcome);
-}
-
 }  // namespace blink

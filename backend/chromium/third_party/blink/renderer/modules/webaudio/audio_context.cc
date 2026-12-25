@@ -83,31 +83,6 @@ constexpr double kOutputLatencyQuatizingFactor = 0.008;
 // 1ms precision.
 constexpr double kOutputLatencyMaxPrecisionFactor = 0.001;
 
-// Operations tracked in the WebAudio.AudioContext.Operation histogram.
-enum class AudioContextOperation {
-  kCreate,
-  kClose,
-  kDelete,
-  kMaxValue = kDelete
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class AudioContextInterruptionType {
-  kPlayAttemptWhileFrameHidden = 0,
-  kFrameHiddenWhilePlaying = 1,
-  kMaxValue = kFrameHiddenWhilePlaying
-};
-
-void RecordAudioContextOperation(AudioContextOperation operation) {
-  base::UmaHistogramEnumeration("WebAudio.AudioContext.Operation", operation);
-}
-
-void RecordMediaPlaybackInterruptionType(AudioContextInterruptionType type) {
-  base::UmaHistogramEnumeration(
-      "WebAudio.AudioContext.MediaPlaybackWhileNotVisible.InterruptionType",
-      type);
-}
 const char* LatencyCategoryToString(
     WebAudioLatencyHint::AudioContextLatencyCategory category) {
   switch (category) {
@@ -404,14 +379,7 @@ AudioContext* AudioContext::Create(ExecutionContext* context,
       // into account double buffering (same as baseLatency).
       latency_hint =
           WebAudioLatencyHint(context_options->latencyHint()->GetAsDouble());
-
-      base::UmaHistogramTimes("WebAudio.AudioContext.latencyHintMilliSeconds",
-                              base::Seconds(latency_hint.Seconds()));
   }
-
-  base::UmaHistogramEnumeration(
-      "WebAudio.AudioContext.latencyHintCategory", latency_hint.Category(),
-      WebAudioLatencyHint::AudioContextLatencyCategory::kLastValue);
 
   // This value can be `nullopt` when there's no user-provided options.
   std::optional<float> sample_rate;
@@ -496,7 +464,6 @@ AudioContext* AudioContext::Create(ExecutionContext* context,
     render_quantum_frames_validated = true;
   }
 
-  SCOPED_UMA_HISTOGRAM_TIMER("WebAudio.AudioContext.CreateTime");
   AudioContext* audio_context = MakeGarbageCollected<AudioContext>(
       window, latency_hint, sample_rate, sink_descriptor,
       update_echo_cancellation_on_first_start, render_quantum_frames);
@@ -551,9 +518,6 @@ AudioContext* AudioContext::Create(ExecutionContext* context,
           audio_context, audio_context->context_id_, hardware_context_count);
 #endif
 
-  base::UmaHistogramSparse("WebAudio.AudioContext.MaxChannelsAvailable",
-                           audio_context->destination()->maxChannelCount());
-
   probe::DidCreateAudioContext(&window);
 
   return audio_context;
@@ -585,7 +549,6 @@ AudioContext::AudioContext(LocalDOMWindow& window,
       media_player_receiver_(this, &window),
       media_player_observer_(&window),
       stats_update_restrictor_(std::make_unique<StatsUpdateRestrictor>()) {
-  RecordAudioContextOperation(AudioContextOperation::kCreate);
   SendLogMessage(__func__, GetAudioContextLogString(latency_hint, sample_rate));
 
   if (should_interrupt_when_frame_is_hidden_) {
@@ -685,20 +648,6 @@ void AudioContext::Uninitialize() {
 AudioContext::~AudioContext() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(main_thread_sequence_checker_);
 
-  RecordAudioContextOperation(AudioContextOperation::kDelete);
-
-  // If the context is destroyed while still audible, account for the
-  // remaining audible time until destruction.
-  if (!audible_start_timestamp_.is_null()) {
-    total_audible_duration_ +=
-        base::TimeTicks::Now() - audible_start_timestamp_;
-  }
-  UMA_HISTOGRAM_EXACT_LINEAR("WebAudio.AudioContext.AudibleTime",
-                             total_audible_duration_.InSeconds(),
-                             /*exclusive_max=*/8);
-  UMA_HISTOGRAM_BOOLEAN("WebAudio.AudioContext.DestroyedWithoutClose",
-                        !is_closed_);
-
   // TODO(crbug.com/945379) Disable this DCHECK for now.  It's not terrible if
   // the autoplay metrics aren't recorded in some odd situations.  haraken@ said
   // that we shouldn't get here without also calling `Uninitialize()`, but it
@@ -788,8 +737,6 @@ ScriptPromise<IDLUndefined> AudioContext::resumeContext(
                           DOMExceptionCode::kInvalidStateError,
                           "Cannot resume an interrupted AudioContext."));
   } else if (is_frame_hidden_ && should_interrupt_when_frame_is_hidden_) {
-    RecordMediaPlaybackInterruptionType(
-        AudioContextInterruptionType::kPlayAttemptWhileFrameHidden);
     StartContextInterruption();
   }
 
@@ -883,7 +830,6 @@ ScriptPromise<IDLUndefined> AudioContext::closeContext(
   DidClose();
 
   probe::DidCloseAudioContext(GetExecutionContext());
-  RecordAudioContextOperation(AudioContextOperation::kClose);
 
   return promise;
 }
@@ -1201,22 +1147,10 @@ void AudioContext::RecordAutoplayMetrics() {
     return;
   }
 
-  // Record autoplay_status_ value.
-  base::UmaHistogramEnumeration("WebAudio.Autoplay", autoplay_status_.value());
-
-  if (GetWindow()->GetFrame() &&
-      GetWindow()->GetFrame()->IsCrossOriginToOutermostMainFrame()) {
-    base::UmaHistogramEnumeration("WebAudio.Autoplay.CrossOrigin",
-                                  autoplay_status_.value());
-  }
-
   autoplay_status_.reset();
 
   // Record autoplay_unlock_type_ value.
   if (autoplay_unlock_type_.has_value()) {
-    base::UmaHistogramEnumeration("WebAudio.Autoplay.UnlockType",
-                                  autoplay_unlock_type_.value());
-
     autoplay_unlock_type_.reset();
   }
 }
@@ -1370,7 +1304,6 @@ void AudioContext::ResolvePromisesForUnpause() {
 
 void AudioContext::NotifyAudibleAudioStopped() {
   DCHECK(!audible_start_timestamp_.is_null());
-  total_audible_duration_ += base::TimeTicks::Now() - audible_start_timestamp_;
   audible_start_timestamp_ = base::TimeTicks();
 
   EnsureAudioContextManagerService();
@@ -1643,8 +1576,6 @@ void AudioContext::FrameVisibilityChanged(
   }
 
   if (is_frame_hidden_) {
-    RecordMediaPlaybackInterruptionType(
-        AudioContextInterruptionType::kFrameHiddenWhilePlaying);
     // The frame is not rendered, so the audio context should be suspended.
     StartContextInterruption();
   } else {

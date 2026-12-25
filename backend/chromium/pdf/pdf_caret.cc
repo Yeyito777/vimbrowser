@@ -355,7 +355,6 @@ void PdfCaret::Draw(const RegionData& region, const gfx::Rect& rect) const {
   }
 
   if (!first_visible_) {
-    base::UmaHistogramBoolean("PDF.Caret.FirstVisible", true);
     first_visible_ = true;
   }
 }

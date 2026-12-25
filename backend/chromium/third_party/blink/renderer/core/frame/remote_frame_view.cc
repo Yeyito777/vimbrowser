@@ -133,8 +133,6 @@ void RemoteFrameView::SetViewportIntersection(
     needs_update = !last_intersection_state_.Equals(new_state);
   }
 
-  UMA_HISTOGRAM_BOOLEAN(
-      "Blink.UpdateViewportIntersection.RemoteFrameNeedsUpdate", needs_update);
   if (needs_update) {
     last_intersection_state_ = new_state;
     remote_frame_->SetViewportIntersection(new_state);

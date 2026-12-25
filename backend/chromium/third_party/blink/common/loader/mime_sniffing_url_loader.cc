@@ -125,8 +125,6 @@ void MimeSniffingURLLoader::OnUploadProgress(
 }
 
 void MimeSniffingURLLoader::OnTransferSizeUpdated(int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kMimeSniffingURLLoader);
   destination_url_loader_client_->OnTransferSizeUpdated(transfer_size_diff);
 }
 

@@ -117,19 +117,15 @@ void ColorProviderManager::AppendColorProviderInitializer(
 ColorProvider* ColorProviderManager::GetColorProviderFor(ColorProviderKey key) {
   auto iter = color_providers_.find(key);
   if (iter == color_providers_.end()) {
-    base::ElapsedTimer timer;
-
     auto provider = std::make_unique<ColorProvider>();
     DCHECK(initializer_list_);
     if (!initializer_list_->empty()) {
       initializer_list_->Notify(provider.get(), key);
     }
 
-    RecordTimeSpentInitializingColorProvider(timer.Elapsed());
     ++num_providers_initialized_;
 
     iter = color_providers_.emplace(key, std::move(provider)).first;
-    RecordColorProviderCacheSize(static_cast<int>(color_providers_.size()));
   }
   ColorProvider* provider = iter->second.get();
   DCHECK(provider);

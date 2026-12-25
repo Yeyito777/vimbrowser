@@ -260,10 +260,6 @@ ImageDecoderCore::ImageDecoderCore(
   }
 
   Reinitialize(animation_option_);
-
-  base::UmaHistogramEnumeration("Blink.WebCodecs.ImageDecoder.Type",
-                                BitmapImageMetrics::StringToDecodedImageType(
-                                    decoder_->FilenameExtension()));
 }
 
 ImageDecoderCore::~ImageDecoderCore() = default;

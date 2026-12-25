@@ -248,7 +248,6 @@ blink::WebLocalFrame* PdfViewWebPluginClient::GetFrame() const {
 }
 
 void PdfViewWebPluginClient::RecordComputedAction(const std::string& action) {
-  content::RenderThread::Get()->RecordComputedAction(action);
 }
 
 std::unique_ptr<chrome_pdf::PdfAccessibilityDataHandler>

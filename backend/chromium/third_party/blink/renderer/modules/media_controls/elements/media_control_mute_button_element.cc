@@ -63,14 +63,6 @@ const char* MediaControlMuteButtonElement::GetNameForHistograms() const {
 void MediaControlMuteButtonElement::DefaultEventHandler(Event& event) {
   if (!IsDisabled() && (event.type() == event_type_names::kClick ||
                         event.type() == event_type_names::kGesturetap)) {
-    if (MediaElement().muted()) {
-      Platform::Current()->RecordAction(
-          UserMetricsAction("Media.Controls.Unmute"));
-    } else {
-      Platform::Current()->RecordAction(
-          UserMetricsAction("Media.Controls.Mute"));
-    }
-
     MediaElement().setMuted(!MediaElement().muted());
 
     if (!IsOverflowElement())

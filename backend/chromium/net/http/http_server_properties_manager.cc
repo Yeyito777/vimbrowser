@@ -287,11 +287,6 @@ void HttpServerPropertiesManager::ReadPrefs(
 
   if (*recently_broken_alternative_services) {
     DCHECK(*broken_alternative_service_list);
-
-    UMA_HISTOGRAM_COUNTS_1000("Net.CountOfBrokenAlternativeServices",
-                              (*broken_alternative_service_list)->size());
-    UMA_HISTOGRAM_COUNTS_1000("Net.CountOfRecentlyBrokenAlternativeServices",
-                              (*recently_broken_alternative_services)->size());
   }
 }
 

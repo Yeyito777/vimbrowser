@@ -104,12 +104,6 @@ NearbyPerSessionDiscoveryManager::~NearbyPerSessionDiscoveryManager() {
   StopDiscovery(base::DoNothing());
   observers_set_.Clear();
   nearby_sharing_service_->RemoveObserver(this);
-  base::UmaHistogramEnumeration(
-      "Nearby.Share.Discovery.FurthestDiscoveryProgress", furthest_progress_);
-  base::UmaHistogramCounts100(
-      "Nearby.Share.Discovery.NumShareTargets.Discovered", num_discovered_);
-  base::UmaHistogramCounts100("Nearby.Share.Discovery.NumShareTargets.Lost",
-                              num_lost_);
 }
 
 void NearbyPerSessionDiscoveryManager::OnTransferUpdate(
@@ -153,17 +147,6 @@ void NearbyPerSessionDiscoveryManager::OnShareTargetDiscovered(
   // Update metrics.
   UpdateFurthestDiscoveryProgressIfNecessary(
       DiscoveryProgress::kDiscoveredShareTargetNothingSent);
-  if (!discovered_share_targets_.contains(share_target.id)) {
-    ++num_discovered_;
-    if (num_discovered_ == 1) {
-      base::UmaHistogramMediumTimes(
-          "Nearby.Share.Discovery.Delay.FromStartDiscoveryToFirstDiscovery",
-          base::TimeTicks::Now() - *discovery_start_time_);
-    }
-    base::UmaHistogramMediumTimes(
-        "Nearby.Share.Discovery.Delay.FromStartDiscoveryToAnyDiscovery",
-        base::TimeTicks::Now() - *discovery_start_time_);
-  }
 
   // Dedup by the more stable device ID if possible.
   if (share_target.device_id) {
@@ -208,7 +191,6 @@ void NearbyPerSessionDiscoveryManager::OnShareTargetLost(
     return;
   }
 
-  ++num_lost_;
   discovered_share_targets_.erase(share_target.id);
   share_target_listener_->OnShareTargetLost(share_target);
 }
@@ -239,8 +221,6 @@ void NearbyPerSessionDiscoveryManager::StartDiscovery(
   NearbySharingService::StatusCodes status =
       nearby_sharing_service_->RegisterSendSurface(
           this, this, NearbySharingService::SendSurfaceState::kForeground);
-  base::UmaHistogramEnumeration("Nearby.Share.Discovery.StartDiscovery",
-                                status);
   if (status != NearbySharingService::StatusCodes::kOk) {
     CD_LOG(WARNING, Feature::NS)
         << __func__ << ": Failed to register send surface";
@@ -277,8 +257,6 @@ void NearbyPerSessionDiscoveryManager::StopDiscovery(
   if (registered_as_send_surface_) {
     NearbySharingService::StatusCodes status =
         nearby_sharing_service_->UnregisterSendSurface(this, this);
-    base::UmaHistogramEnumeration(
-        "Nearby.Share.Discovery.UnregisterSendSurface", status);
     if (status != NearbySharingService::StatusCodes::kOk) {
       CD_LOG(WARNING, Feature::NS)
           << __func__ << ": Failed to unregister send surface";
@@ -298,8 +276,6 @@ void NearbyPerSessionDiscoveryManager::SelectShareTarget(
 
   auto iter = discovered_share_targets_.find(share_target_id);
   bool look_up_share_target_success = iter != discovered_share_targets_.end();
-  base::UmaHistogramBoolean("Nearby.Share.Discovery.LookUpSelectedShareTarget",
-                            look_up_share_target_success);
   if (!look_up_share_target_success) {
     CD_LOG(VERBOSE, Feature::NS)
         << __func__
@@ -317,17 +293,9 @@ void NearbyPerSessionDiscoveryManager::SelectShareTarget(
       transfer_update_listener_.BindNewPipeAndPassReceiver();
   transfer_update_listener_.reset_on_disconnect();
 
-  base::UmaHistogramCounts100(
-      "Nearby.Share.Discovery.NumShareTargets.PresentWhenSendStarts",
-      discovered_share_targets_.size());
-  base::UmaHistogramMediumTimes(
-      "Nearby.Share.Discovery.Delay.FromStartDiscoveryToStartSend",
-      base::TimeTicks::Now() - *discovery_start_time_);
-
   NearbySharingService::StatusCodes status =
       nearby_sharing_service_->SendAttachments(iter->second,
                                                std::move(attachments_));
-  base::UmaHistogramEnumeration("Nearby.Share.Discovery.StartSend", status);
 
   // If the send call succeeded, we expect OnTransferUpdate() to be called next.
   if (status == NearbySharingService::StatusCodes::kOk) {

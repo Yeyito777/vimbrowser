@@ -251,10 +251,6 @@ void PaintManager::DoPaint() {
 
   PaintAggregator::PaintUpdate update = aggregator_.GetPendingUpdate();
 
-  // Set a timer here to check how long it takes to do all the paint operations
-  // below, except for the flush.
-  const base::TimeTicks begin_time = base::TimeTicks::Now();
-
   std::vector<PaintReadyRect> ready_rects;
   std::vector<gfx::Rect> pending_rects;
   client_->OnPaint(update.paint_rects, ready_rects, pending_rects);
@@ -334,13 +330,7 @@ void PaintManager::DoPaint() {
     }
   }
 
-  base::UmaHistogramMediumTimes("PDF.RenderAndPaintTime",
-                                base::TimeTicks::Now() - begin_time);
-
   Flush();
-
-  base::UmaHistogramMediumTimes("PDF.RenderPaintAndFlushTime",
-                                base::TimeTicks::Now() - begin_time);
 
   first_paint_ = false;
 }

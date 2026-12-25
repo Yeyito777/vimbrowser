@@ -31,16 +31,6 @@ constexpr base::FilePath::StringViewType kSQLiteWalSuffix(
 constexpr base::FilePath::StringViewType kSQLiteShmSuffix(
     FILE_PATH_LITERAL("-shm"));
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class SnapshotOperationResult {
-  kSuccess = 0,
-  kPartialSuccess = 1,
-  kFailure = 2,
-  kFailedToCreateSnapshotDirectory = 3,
-  kMaxValue = kFailedToCreateSnapshotDirectory
-};
-
 // Copies the item at |user_data_dir|/|relative_path| to
 // |snapshot_dir|/|relative_path| if the item exists. This also copies all files
 // related to items that are SQLite databases.
@@ -218,15 +208,6 @@ void SnapshotManager::RestoreSnapshot(const base::Version& version) {
     else
       record_success_error(base::CopyFile(path, target_path));
   }
-
-  // When there is a partial success, according to
-  // "Downgrade.RestoreSnapshot.FailureCount", the average number of items that
-  // fail to be recovered is between 2 and 3.
-  base::UmaHistogramEnumeration(
-      "Downgrade.RestoreSnapshot.Result",
-      !has_error ? SnapshotOperationResult::kSuccess
-                 : has_success ? SnapshotOperationResult::kPartialSuccess
-                               : SnapshotOperationResult::kFailure);
 
   // Mark the snapshot directory for later deletion if its contents were moved
   // into User Data. If the snapshot directory cannot be renamed, fallback to

@@ -86,12 +86,6 @@ std::ostream& operator<<(std::ostream& os, BtmDataAccessType access_type) {
   return os << BtmDataAccessTypeToString(access_type);
 }
 
-// BtmCookieMode:
-BtmCookieMode GetBtmCookieMode(bool is_otr) {
-  return is_otr ? BtmCookieMode::kOffTheRecord_Block3PC
-                : BtmCookieMode::kBlock3PC;
-}
-
 std::string_view GetHistogramSuffix(BtmCookieMode mode) {
   // Any changes here need to be reflected in DIPSCookieMode in
   // tools/metrics/histograms/metadata/others/histograms.xml
@@ -107,20 +101,6 @@ std::string_view GetHistogramSuffix(BtmCookieMode mode) {
 
 std::ostream& operator<<(std::ostream& os, BtmCookieMode mode) {
   return os << BtmCookieModeToString(mode);
-}
-
-// BtmRedirectType:
-std::string_view GetHistogramPiece(BtmRedirectType type) {
-  // Any changes here need to be reflected in
-  // tools/metrics/histograms/metadata/privacy/histograms.xml
-  switch (type) {
-    case BtmRedirectType::kClient:
-      return "Client";
-    case BtmRedirectType::kServer:
-      return "Server";
-  }
-  DCHECK(false) << "Invalid BtmRedirectType";
-  return std::string_view();
 }
 
 std::ostream& operator<<(std::ostream& os, BtmRedirectType type) {

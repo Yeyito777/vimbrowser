@@ -52,20 +52,6 @@ void ServiceWorkerResourceLoader::SetCommitResponsibility(
   commit_responsibility_ = fetch_response_from;
 }
 
-void ServiceWorkerResourceLoader::RecordFetchResponseFrom() {
-  CHECK(commit_responsibility_ == FetchResponseFrom::kServiceWorker ||
-        commit_responsibility_ == FetchResponseFrom::kWithoutServiceWorker);
-  if (IsMainResourceLoader()) {
-    UMA_HISTOGRAM_ENUMERATION(
-        "ServiceWorker.FetchEvent.MainResource.FetchResponseFrom",
-        commit_responsibility_);
-  } else {
-    UMA_HISTOGRAM_ENUMERATION(
-        "ServiceWorker.FetchEvent.Subresource.FetchResponseFrom",
-        commit_responsibility_);
-  }
-}
-
 void ServiceWorkerResourceLoader::SetDispatchedPreloadType(
     DispatchedPreloadType type) {
   CHECK_NE(type, DispatchedPreloadType::kNone);

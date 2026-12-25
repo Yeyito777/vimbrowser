@@ -189,18 +189,11 @@ DownloadTargetDeterminer::Result
   // Transient download should use the existing path.
   if (download_->IsTransient()) {
     if (is_forced_path) {
-      RecordDownloadPathGeneration(DownloadPathGenerationEvent::USE_FORCE_PATH,
-                                   true);
       virtual_path_ = download_->GetForcedFilePath();
     } else if (!virtual_path_.empty()) {
-      RecordDownloadPathGeneration(
-          DownloadPathGenerationEvent::USE_EXISTING_VIRTUAL_PATH, true);
     } else {
       // No path is provided, we have no idea what the target path is. Stop the
       // target determination process and wait for self deletion.
-      RecordDownloadPathGeneration(DownloadPathGenerationEvent::NO_VALID_PATH,
-                                   true);
-      RecordDownloadCancelReason(DownloadCancelReason::kNoValidPath);
       ScheduleCallbackAndDeleteSelf(
           download::DOWNLOAD_INTERRUPT_REASON_USER_CANCELED);
       return QUIT_DOLOOP;
@@ -217,8 +210,6 @@ DownloadTargetDeterminer::Result
     // and reuse the selection.
     confirmation_reason_ = NeedsConfirmation(virtual_path_);
     conflict_action_ = DownloadPathReservationTracker::OVERWRITE;
-    RecordDownloadPathGeneration(
-        DownloadPathGenerationEvent::USE_EXISTING_VIRTUAL_PATH, false);
   } else if (!is_forced_path) {
     // If we don't have a forced path, we should construct a path for the
     // download. Forced paths are only specified for programmatic downloads
@@ -234,12 +225,8 @@ DownloadTargetDeterminer::Result
       // If the user is going to be prompted and the user has been prompted
       // before, then always prefer the last directory that the user selected.
       target_directory = download_prefs_->SaveFilePath();
-      RecordDownloadPathGeneration(
-          DownloadPathGenerationEvent::USE_LAST_PROMPT_DIRECTORY, false);
     } else {
       target_directory = download_prefs_->DownloadPath();
-      RecordDownloadPathGeneration(
-          DownloadPathGenerationEvent::USE_DEFAULTL_DOWNLOAD_DIRECTORY, false);
     }
     should_notify_extensions_ = true;
     virtual_path_ = target_directory.Append(generated_filename);
@@ -247,8 +234,6 @@ DownloadTargetDeterminer::Result
   } else {
     conflict_action_ = DownloadPathReservationTracker::OVERWRITE;
     virtual_path_ = download_->GetForcedFilePath();
-    RecordDownloadPathGeneration(DownloadPathGenerationEvent::USE_FORCE_PATH,
-                                 false);
     // If this is a resumed download which was previously interrupted due to an
     // issue with the forced path, the user is still not prompted. If the path
     // supplied to a programmatic download is invalid, then the caller needs to
@@ -331,7 +316,6 @@ void DownloadTargetDeterminer::GetInsecureDownloadStatusDone(
   insecure_download_status_ = status;
 
   if (status == download::DownloadItem::InsecureDownloadStatus::SILENT_BLOCK) {
-    RecordDownloadCancelReason(DownloadCancelReason::kInsecureDownload);
     ScheduleCallbackAndDeleteSelf(
         download::DOWNLOAD_INTERRUPT_REASON_FILE_BLOCKED);
     return;
@@ -436,8 +420,6 @@ void DownloadTargetDeterminer::ReserveVirtualPathDone(
       case download::PathValidationResult::PATH_NOT_WRITABLE:
       case download::PathValidationResult::NAME_TOO_LONG:
       case download::PathValidationResult::CONFLICT:
-        RecordDownloadCancelReason(
-            DownloadCancelReason::kFailedPathReservation);
         ScheduleCallbackAndDeleteSelf(
             download::DOWNLOAD_INTERRUPT_REASON_USER_CANCELED);
         return;
@@ -530,7 +512,6 @@ void DownloadTargetDeterminer::RequestConfirmationDone(
   DVLOG(20) << "User selected path:" << virtual_path.AsUTF8Unsafe();
 
   if (result == DownloadConfirmationResult::CANCELED) {
-    RecordDownloadCancelReason(DownloadCancelReason::kTargetConfirmationResult);
     ScheduleCallbackAndDeleteSelf(
         download::DOWNLOAD_INTERRUPT_REASON_USER_CANCELED);
     return;
@@ -575,11 +556,6 @@ void DownloadTargetDeterminer::DetermineLocalPathDone(
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DVLOG(20) << "Local path: " << local_path.AsUTF8Unsafe();
   if (local_path.empty()) {
-    // Path subsitution failed. Usually caused by something going wrong with the
-    // Google Drive logic (e.g. filesystem error while trying to create the
-    // cache file). We are going to return a generic error here since a more
-    // specific one is unlikely to be helpful to the user.
-    RecordDownloadCancelReason(DownloadCancelReason::kEmptyLocalPath);
     ScheduleCallbackAndDeleteSelf(
         download::DOWNLOAD_INTERRUPT_REASON_FILE_FAILED);
     return;

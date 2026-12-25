@@ -135,37 +135,6 @@ base::DictValue NetLogChromeRootStoreVersion(
   return results;
 }
 
-void HistogramVerify1QwacResult(Verify1QwacResult result) {
-  base::UmaHistogramEnumeration("Net.CertVerifier.Qwac.1Qwac", result);
-}
-
-void HistogramVerify2QwacResult(Verify2QwacBindingResult result) {
-  base::UmaHistogramEnumeration("Net.CertVerifier.Qwac.2QwacBinding", result);
-}
-
-Verify2QwacBindingResult MapErrorTo2QwacResult(int err) {
-  switch (err) {
-    case ERR_CERT_COMMON_NAME_INVALID:
-      return Verify2QwacBindingResult::kCertNameInvalid;
-    case ERR_CERT_DATE_INVALID:
-      return Verify2QwacBindingResult::kCertDateInvalid;
-    case ERR_CERT_AUTHORITY_INVALID:
-      return Verify2QwacBindingResult::kCertAuthorityInvalid;
-    case ERR_CERT_INVALID:
-      return Verify2QwacBindingResult::kCertInvalid;
-    case ERR_CERT_WEAK_KEY:
-      return Verify2QwacBindingResult::kCertWeakKey;
-    case ERR_CERT_NAME_CONSTRAINT_VIOLATION:
-      return Verify2QwacBindingResult::kCertNameConstraintViolation;
-    default:
-      if (IsCertificateError(err)) {
-        return Verify2QwacBindingResult::kCertOtherError;
-      } else {
-        return Verify2QwacBindingResult::kOtherError;
-      }
-  }
-}
-
 QwacPoliciesStatus Get1QwacPoliciesStatus(
     const bssl::ParsedCertificate* target) {
   if (!target->has_policy_oids()) {
@@ -1725,8 +1694,6 @@ int CertVerifyProcBuiltin::VerifyInternal(X509Certificate* input_cert,
       cur_attempt.verification_type, checked_revocation_for_some_path,
       &trust_store, verify_result);
   if (error == OK) {
-    LogNameNormalizationMetrics(".Builtin", verify_result->verified_cert.get(),
-                                verify_result->is_issued_by_known_root);
 #if BUILDFLAG(CHROME_ROOT_STORE_SUPPORTED)
     if (base::FeatureList::IsEnabled(features::kVerifyQWACs)) {
       MaybeVerify1QWAC(best_path_possibly_invalid,
@@ -1781,14 +1748,11 @@ scoped_refptr<X509Certificate> CertVerifyProcBuiltin::Verify2QwacBinding(
 
   auto parsed_binding = TwoQwacCertBinding::Parse(binding);
   if (!parsed_binding.has_value()) {
-    HistogramVerify2QwacResult(Verify2QwacBindingResult::kBindingParsingError);
     NetLog2QwacBindingError(net_log, "binding parsing error",
                             parsed_binding.error());
     return nullptr;
   }
   if (!parsed_binding->VerifySignature()) {
-    HistogramVerify2QwacResult(
-        Verify2QwacBindingResult::kBindingSignatureInvalid);
     NetLog2QwacBindingError(net_log, "binding signature invalid");
     return nullptr;
   }
@@ -1802,11 +1766,9 @@ scoped_refptr<X509Certificate> CertVerifyProcBuiltin::Verify2QwacBinding(
     return nullptr;
   }
   if (!parsed_binding->BindsTlsCert(tls_cert)) {
-    HistogramVerify2QwacResult(Verify2QwacBindingResult::kTlsCertNotBound);
     NetLog2QwacBindingError(net_log, "TLS cert not bound");
     return nullptr;
   }
-  HistogramVerify2QwacResult(Verify2QwacBindingResult::kValid2QwacBinding);
   net_log.EndEvent(NetLogEventType::CERT_VERIFY_PROC_2QWAC_BINDING, [&] {
     base::DictValue dict;
     dict.Set("is_valid_2qwac_binding", true);
@@ -1858,8 +1820,6 @@ int CertVerifyProcBuiltin::Verify2QwacInternal(
       return NetLogCertParams(input_cert->cert_buffer(), parsing_errors);
     });
     if (!target) {
-      HistogramVerify2QwacResult(
-          Verify2QwacBindingResult::kCertLeafParsingError);
       verify_result->cert_status |= CERT_STATUS_INVALID;
       return ERR_CERT_INVALID;
     }
@@ -1887,14 +1847,6 @@ int CertVerifyProcBuiltin::Verify2QwacInternal(
   if (policy_status != QwacPoliciesStatus::kHasQwacPolicies ||
       qc_statement_status != QwacQcStatementsStatus::kHasQwacStatements ||
       eku_status != QwacEkuStatus::kHasQwacEku) {
-    if (policy_status == QwacPoliciesStatus::kNotQwac &&
-        qc_statement_status == QwacQcStatementsStatus::kNotQwac &&
-        eku_status == QwacEkuStatus::kNotQwac) {
-      HistogramVerify2QwacResult(Verify2QwacBindingResult::kCertNotQwac);
-    } else {
-      HistogramVerify2QwacResult(
-          Verify2QwacBindingResult::kCertInconsistentBits);
-    }
     verify_result->cert_status |= CERT_STATUS_INVALID;
     return ERR_CERT_INVALID;
   }
@@ -1924,7 +1876,6 @@ int CertVerifyProcBuiltin::Verify2QwacInternal(
                                    &der_verification_system_time)) {
     // This shouldn't be possible.
     // We don't really have a good error code for this type of error.
-    HistogramVerify2QwacResult(Verify2QwacBindingResult::kOtherError);
     verify_result->cert_status |= CERT_STATUS_AUTHORITY_INVALID;
     return ERR_CERT_AUTHORITY_INVALID;
   }
@@ -1984,7 +1935,6 @@ int CertVerifyProcBuiltin::Verify2QwacInternal(
 
   if (IsCertStatusError(verify_result->cert_status)) {
     int rv = MapCertStatusToNetError(verify_result->cert_status);
-    HistogramVerify2QwacResult(MapErrorTo2QwacResult(rv));
     return rv;
   }
 
@@ -2019,12 +1969,6 @@ void CertVerifyProcBuiltin::MaybeVerify1QWAC(
 
   if (policy_status != QwacPoliciesStatus::kHasQwacPolicies ||
       qc_statement_status != QwacQcStatementsStatus::kHasQwacStatements) {
-    if (policy_status == QwacPoliciesStatus::kNotQwac &&
-        qc_statement_status == QwacQcStatementsStatus::kNotQwac) {
-      HistogramVerify1QwacResult(Verify1QwacResult::kNotQwac);
-    } else {
-      HistogramVerify1QwacResult(Verify1QwacResult::kInconsistentBits);
-    }
     return;
   }
 
@@ -2066,11 +2010,9 @@ void CertVerifyProcBuiltin::MaybeVerify1QWAC(
                    [&] { return NetLogPathBuilderResult(qwac_result); });
 
   if (!qwac_result.HasValidPath()) {
-    HistogramVerify1QwacResult(Verify1QwacResult::kFailedVerification);
     return;
   }
 
-  HistogramVerify1QwacResult(Verify1QwacResult::kValid1Qwac);
   verify_result->cert_status |= CERT_STATUS_IS_QWAC;
 }
 #endif  // BUILDFLAG(CHROME_ROOT_STORE_SUPPORTED)

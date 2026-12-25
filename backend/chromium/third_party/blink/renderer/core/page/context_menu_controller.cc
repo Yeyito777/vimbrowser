@@ -244,20 +244,6 @@ Node* ContextMenuController::GetContextMenuNodeWithImageContents() {
     }
   }
 
-  // Only log if we found an image node within the hit test.
-  if (found_image_node != nullptr) {
-    base::UmaHistogramCounts1000("Blink.ContextMenu.ImageSelection.Depth",
-                                 hit_test_depth);
-    for (uint32_t i = 0;
-         i <= static_cast<uint8_t>(ImageSelectionOutcome::kMaxValue); i++) {
-      unsigned val = 1 << i;
-      if (outcome & val) {
-        base::UmaHistogramEnumeration(
-            "Blink.ContextMenu.ImageSelection.Outcome",
-            ImageSelectionOutcome(i));
-      }
-    }
-  }
   // If there is anything preventing this image selection, return nullptr.
   uint32_t blocking_image_selection_mask =
       ~(EnumToBitmask(ImageSelectionOutcome::kImageFoundStandard) |
@@ -281,9 +267,6 @@ Node* ContextMenuController::ContextMenuImageNodeForFrame(LocalFrame* frame) {
   } else {
     outcome = ImageSelectionRetrievalOutcome::kImageFound;
   }
-
-  base::UmaHistogramEnumeration(
-      "Blink.ContextMenu.ImageSelection.RetrievalOutcome", outcome);
 
   return outcome == ImageSelectionRetrievalOutcome::kImageFound
              ? image_selection_cached_result_
@@ -588,8 +571,6 @@ bool ContextMenuController::ShowContextMenu(LocalFrame* frame,
     // does not override a topmost media element.
     // TODO(benwgold): Consider extending penetration to all media types.
     Node* potential_image_node = result.InnerNodeOrImageMapImage();
-    SCOPED_BLINK_UMA_HISTOGRAM_TIMER(
-        "Blink.ContextMenu.ImageSelection.ElapsedTime");
     potential_image_node = GetContextMenuNodeWithImageContents();
 
     if (potential_image_node != nullptr &&

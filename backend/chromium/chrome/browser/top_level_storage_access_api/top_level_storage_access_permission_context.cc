@@ -38,12 +38,6 @@
 #include "third_party/blink/public/mojom/devtools/console_message.mojom-shared.h"
 
 namespace {
-
-void RecordOutcomeSample(TopLevelStorageAccessRequestOutcome outcome) {
-  base::UmaHistogramEnumeration("API.TopLevelStorageAccess.RequestOutcome",
-                                outcome);
-}
-
 bool IsNonAllowSetting(const ContentSettingPatternSource& setting) {
   return setting.GetContentSetting() != CONTENT_SETTING_ALLOW;
 }
@@ -71,8 +65,6 @@ void TopLevelStorageAccessPermissionContext::DecidePermission(
     rfh->AddMessageToConsole(blink::mojom::ConsoleMessageLevel::kError,
                              "requestStorageAccessFor: Only supported in "
                              "primary top-level browsing contexts.");
-    RecordOutcomeSample(
-        TopLevelStorageAccessRequestOutcome::kDeniedByPrerequisites);
     std::move(callback).Run(content::PermissionResult(
         blink::mojom::PermissionStatus::DENIED,
         content::PermissionStatusSource::UNSPECIFIED));
@@ -87,8 +79,6 @@ void TopLevelStorageAccessPermissionContext::DecidePermission(
           blink::mojom::ConsoleMessageLevel::kError,
           "requestStorageAccessFor: Must be handling a user gesture to use.");
     }
-    RecordOutcomeSample(
-        TopLevelStorageAccessRequestOutcome::kDeniedByPrerequisites);
     std::move(callback).Run(content::PermissionResult(
         blink::mojom::PermissionStatus::DENIED,
         content::PermissionStatusSource::UNSPECIFIED));
@@ -207,8 +197,6 @@ void TopLevelStorageAccessPermissionContext::NotifyPermissionSetInternal(
     PermissionDecision decision,
     TopLevelStorageAccessRequestOutcome outcome) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  RecordOutcomeSample(outcome);
 
   UpdateTabContext(request_data, decision == PermissionDecision::kAllow);
 

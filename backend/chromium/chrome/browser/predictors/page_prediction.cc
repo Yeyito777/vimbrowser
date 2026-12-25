@@ -14,12 +14,6 @@
 #include "content/public/browser/navigation_handle.h"
 
 namespace {
-
-void RecordPaintTime(const char* name, base::TimeDelta time) {
-  base::UmaHistogramCustomTimes(name, time, base::Milliseconds(10),
-                                base::Minutes(10), 100);
-}
-
 }  // namespace
 
 PagePrediction::PagePrediction(
@@ -35,7 +29,6 @@ PagePrediction::PagePrediction(
   commit_url_ = navigation.GetURL();
   initiator_origin_ = navigation.GetInitiatorOrigin();
   const auto& hint = navigation.GetLCPPNavigationHint();
-  is_lcpp_hinted_navigation_ = hint && !hint->lcp_element_locators.empty();
 }
 
 PagePrediction::~PagePrediction() = default;
@@ -72,11 +65,6 @@ void PagePrediction::Update(const chrome::mojom::PredictorPaintTiming& timing,
   }
   if (first_contentful_ && !reported_contentful_) {
     reported_contentful_ = true;
-    if (is_lcpp_hinted_navigation_) {
-      RecordPaintTime(
-          "PageLoad.Clients.LCPP.PaintTiming.NavigationToFirstContentfulPaint",
-          *first_contentful_);
-    }
   }
   if (!commit_url_) {
     return;
@@ -132,11 +120,6 @@ void PagePrediction::Finalize() {
       predictor->LearnLcpp(initiator_origin_, *commit_url_,
                            lcp_element_locator_);
     }
-  }
-  if (is_lcpp_hinted_navigation_) {
-    RecordPaintTime(
-        "PageLoad.Clients.LCPP.PaintTiming.NavigationToLargestContentfulPaint",
-        lcp.time);
   }
 }
 

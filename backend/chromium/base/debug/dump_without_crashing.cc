@@ -72,12 +72,8 @@ bool DumpWithoutCrashing(const base::Location& location,
                             location.line_number());
 
     (*dump_without_crashing_function_)();
-    base::UmaHistogramEnumeration("Stability.DumpWithoutCrashingStatus",
-                                  DumpWithoutCrashingStatus::kUploaded);
     return true;
   }
-  base::UmaHistogramEnumeration("Stability.DumpWithoutCrashingStatus",
-                                DumpWithoutCrashingStatus::kThrottled);
   return false;
 }
 

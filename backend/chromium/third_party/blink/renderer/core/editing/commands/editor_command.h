@@ -66,9 +66,6 @@ class CORE_EXPORT EditorCommand {
   bool IsTextInsertion() const;
   bool IsValueInterpretedAsHTML() const;
 
-  // Returns 0 if this EditorCommand is not supported.
-  int IdForHistogram() const;
-
  private:
   LocalFrame& GetFrame() const;
 

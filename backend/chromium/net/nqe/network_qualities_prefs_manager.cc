@@ -98,7 +98,6 @@ void NetworkQualitiesPrefsManager::ShutdownOnPrefSequence() {
 void NetworkQualitiesPrefsManager::ClearPrefs() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  LOCAL_HISTOGRAM_COUNTS_100("NQE.PrefsSizeOnClearing", prefs_.size());
   prefs_.clear();
   DCHECK_EQ(0u, prefs_.size());
   pref_delegate_->SetDictionaryValue(prefs_);

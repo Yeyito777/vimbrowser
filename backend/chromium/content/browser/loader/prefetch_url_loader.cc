@@ -229,8 +229,6 @@ void PrefetchURLLoader::OnUploadProgress(int64_t current_position,
 }
 
 void PrefetchURLLoader::OnTransferSizeUpdated(int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kPrefetchURLLoader);
   forwarding_client_->OnTransferSizeUpdated(transfer_size_diff);
 }
 

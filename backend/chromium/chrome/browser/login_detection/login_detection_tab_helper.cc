@@ -33,8 +33,6 @@ PrefService* GetPrefs(content::WebContents* web_contents) {
 
 void RecordLoginDetectionMetrics(LoginDetectionType type,
                                  const std::optional<GURL>& provider) {
-  base::UmaHistogramEnumeration("Login.PageLoad.DetectionType", type);
-
   if (type == LoginDetectionType::kNoLogin) {
     return;
   }

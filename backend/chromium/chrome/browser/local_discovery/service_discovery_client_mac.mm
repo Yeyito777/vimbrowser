@@ -351,9 +351,6 @@ void ServiceWatcherImplMac::RecordPermissionState(bool permission_granted) {
   if (permission_state_recorded_) {
     return;
   }
-  base::UmaHistogramBoolean(
-      "MediaRouter.Discovery.LocalNetworkAccessPermissionGranted",
-      permission_granted);
   permission_state_recorded_ = true;
 }
 

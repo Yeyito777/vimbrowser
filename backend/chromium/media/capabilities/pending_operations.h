@@ -33,8 +33,6 @@ class MEDIA_EXPORT PendingOperations {
     PendingOperation(const PendingOperation&) = delete;
     PendingOperation& operator=(const PendingOperation&) = delete;
 
-    void UmaHistogramOpTime(base::TimeDelta duration);
-
     // Trigger UMA recording for timeout.
     void OnTimeout();
 

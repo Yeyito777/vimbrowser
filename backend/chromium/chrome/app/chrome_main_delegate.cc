@@ -324,8 +324,6 @@ std::optional<int> AcquireProcessSingleton(
 #endif
   ProcessSingleton::NotifyResult notify_result =
       ChromeProcessSingleton::GetInstance()->NotifyOtherProcessOrCreate();
-  UMA_HISTOGRAM_ENUMERATION("Chrome.ProcessSingleton.NotifyResult",
-                            notify_result, ProcessSingleton::kNumNotifyResults);
 
   switch (notify_result) {
     case ProcessSingleton::PROCESS_NONE:

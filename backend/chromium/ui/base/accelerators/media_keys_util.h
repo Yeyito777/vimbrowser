@@ -8,30 +8,6 @@
 #include "base/component_export.h"
 
 namespace ui {
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class MediaHardwareKeyAction {
-  kPlay = 0,
-  kPause,
-  kStop,
-  kNextTrack,
-  kPreviousTrack,
-  kPlayPause,
-  kSeekForward,
-  kSeekBackward,
-  kMaxValue = kSeekBackward
-};
-
-// The name of the histogram that records |MediaHardwareKeyAction|.
-inline constexpr char kMediaHardwareKeyActionHistogramName[] =
-    "Media.HardwareKeyPressed";
-
-// Records a media hardware key action to the
-// |kMediaHardwareKeyActionHistogramName| histogram.
-COMPONENT_EXPORT(UI_BASE)
-void RecordMediaHardwareKeyAction(ui::MediaHardwareKeyAction action);
-
 }  // namespace ui
 
 #endif  // UI_BASE_ACCELERATORS_MEDIA_KEYS_UTIL_H_

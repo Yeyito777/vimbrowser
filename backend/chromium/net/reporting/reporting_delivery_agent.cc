@@ -46,17 +46,12 @@ using ReportList =
 using ReportingUploadHeaderType =
     ReportingDeliveryAgent::ReportingUploadHeaderType;
 
-void RecordReportingUploadHeaderType(ReportingUploadHeaderType header_type) {
-  base::UmaHistogramEnumeration("Net.Reporting.UploadHeaderType", header_type);
-}
-
 std::string SerializeReports(const ReportList& reports, base::TimeTicks now) {
   base::ListValue reports_value;
   const bool can_exclude_report_with_large_body =
       true;
   const size_t max_body_size_bytes =
       1024 * 1024;  // Convert KB to bytes
-  base::UmaHistogramCounts100("Net.Reporting.ReportsCount", reports.size());
 
   for (const ReportingReport* report : reports) {
     // If the size of report->body is less than max_body_size_bytes, include it
@@ -66,8 +61,6 @@ std::string SerializeReports(const ReportList& reports, base::TimeTicks now) {
 
     // Calculate memory usage and conditionally include the body.
     const size_t body_size = report->body.EstimateMemoryUsage();
-    base::UmaHistogramMemoryKB("Net.Reporting.ReportBodySize",
-                               body_size / 1024);
     // If the body size is greater than the max allowed size, skip object.
     if (can_exclude_report_with_large_body && body_size > max_body_size_bytes) {
       continue;
@@ -84,10 +77,6 @@ std::string SerializeReports(const ReportList& reports, base::TimeTicks now) {
 
     reports_value.Append(std::move(report_value));
   }
-  base::UmaHistogramCounts100("Net.Reporting.FilteredReportsCount",
-                              reports_value.size());
-  base::UmaHistogramMemoryKB("Net.Reporting.ReportTotalSize",
-                             reports_value.EstimateMemoryUsage() / 1024);
   if (reports_value.empty()) {
     return std::string();
   }
@@ -228,13 +217,6 @@ class Delivery {
                                          group_name_and_count.second, success);
     }
     if (success) {
-      ReportingUploadHeaderType upload_type =
-          target_.reporting_source.has_value()
-              ? ReportingUploadHeaderType::kReportingEndpoints
-              : ReportingUploadHeaderType::kReportTo;
-      for (size_t i = 0; i < reports_.size(); ++i) {
-        RecordReportingUploadHeaderType(upload_type);
-      }
       cache->RemoveReports(reports_, /* delivery_success */ true);
     } else {
       cache->IncrementReportsAttempts(reports_);

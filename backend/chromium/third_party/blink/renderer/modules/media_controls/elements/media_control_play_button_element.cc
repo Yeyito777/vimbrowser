@@ -59,14 +59,6 @@ const char* MediaControlPlayButtonElement::GetNameForHistograms() const {
 void MediaControlPlayButtonElement::DefaultEventHandler(Event& event) {
   if (!IsDisabled() && (event.type() == event_type_names::kClick ||
                         event.type() == event_type_names::kGesturetap)) {
-    if (MediaElement().paused()) {
-      Platform::Current()->RecordAction(
-          UserMetricsAction("Media.Controls.Play"));
-    } else {
-      Platform::Current()->RecordAction(
-          UserMetricsAction("Media.Controls.Pause"));
-    }
-
     // Allow play attempts for plain src= media to force a reload in the error
     // state. This allows potential recovery for transient network and decoder
     // resource issues.

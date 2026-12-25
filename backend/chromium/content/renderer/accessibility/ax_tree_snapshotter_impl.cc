@@ -58,9 +58,6 @@ AXTreeSnapshotterImpl::~AXTreeSnapshotterImpl() = default;
 void AXTreeSnapshotterImpl::Snapshot(size_t max_nodes,
                                      base::TimeDelta timeout,
                                      ui::AXTreeUpdate* response) {
-  base::UmaHistogramBoolean("Accessibility.AXTreeSnapshotter.Snapshot.Request",
-                            true);
-
   if (!render_frame() || !render_frame()->GetWebFrame()) {
     RECORD_ERROR(NoWebFrame);
     return;

@@ -261,7 +261,6 @@ class NET_EXPORT_PRIVATE SimpleIndex final {
   uint64_t high_watermark_ = 0;
   uint64_t low_watermark_ = 0;
   bool eviction_in_progress_ = false;
-  base::TimeTicks eviction_start_time_;
 
   // This stores all the entry_hash of entries that are removed during
   // initialization.

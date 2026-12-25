@@ -26,16 +26,4 @@ void GCMRegistrationRequestHandler::BuildRequestBody(std::string* body) {
   BuildFormEncoding(kSenderKey, senders_, body);
 }
 
-void GCMRegistrationRequestHandler::ReportStatusToUMA(
-    RegistrationRequest::Status status,
-    const std::string& subtype) {
-  base::UmaHistogramEnumeration("GCM.RegistrationRequestStatus", status);
-}
-
-void GCMRegistrationRequestHandler::ReportNetErrorCodeToUMA(
-    int net_error_code) {
-  base::UmaHistogramSparse("GCM.RegistrationRequest.NetErrorCode",
-                           std::abs(net_error_code));
-}
-
 }  // namespace gcm

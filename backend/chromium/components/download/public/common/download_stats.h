@@ -142,9 +142,6 @@ enum DownloadCountTypes {
   DOWNLOAD_COUNT_TYPES_LAST_ENTRY
 };
 
-// Increment one of the above counts.
-COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadCount(DownloadCountTypes type);
-
 // Record download count with download source.
 COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadCountWithSource(
     DownloadCountTypes type,
@@ -155,12 +152,6 @@ COMPONENTS_DOWNLOAD_EXPORT void RecordNewDownloadStarted(
     net::NetworkChangeNotifier::ConnectionType connection_type,
     DownloadSource download_source);
 
-// Record COMPLETED_COUNT and how long the download took.
-COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadCompleted(
-    int64_t download_len,
-    net::NetworkChangeNotifier::ConnectionType connection_type,
-    DownloadSource download_source);
-
 // Record INTERRUPTED_COUNT, |reason|, |received| and |total| bytes.
 COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadInterrupted(
     DownloadInterruptReason reason,
@@ -168,118 +159,18 @@ COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadInterrupted(
     int64_t total,
     DownloadSource download_source);
 
-// Record a dangerous download accept event.
-COMPONENTS_DOWNLOAD_EXPORT void RecordDangerousDownloadAccept(
-    DownloadDangerType danger_type,
-    const base::FilePath& file_path);
-
-// Returns the type of download.
-COMPONENTS_DOWNLOAD_EXPORT DownloadContent
-DownloadContentFromMimeType(const std::string& mime_type_string,
-                            bool record_content_subcategory);
-
-// Records the mime type of the download.
-COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadMimeType(
-    const std::string& mime_type,
-    bool is_transient);
-
-// Records the mime type of the download for normal profile.
-COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadMimeTypeForNormalProfile(
-    const std::string& mime_type,
-    bool is_transient);
-
-// Record overall bandwidth stats at the file end.
-// Does not count in any hash computation or file open/close time.
-COMPONENTS_DOWNLOAD_EXPORT void RecordFileBandwidth(
-    size_t length,
-    base::TimeDelta elapsed_time);
-
 // Record the result of a download file rename.
 COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadFileRenameResultAfterRetry(
     base::TimeDelta time_since_first_failure,
     DownloadInterruptReason interrupt_reason);
 
-// Enumeration for histogramming purposes.
-// These values are written to logs.  New enum values can be added, but existing
-// enums must never be renumbered or deleted and reused.
-enum DownloadConnectionSecurity {
-  DOWNLOAD_SECURE = 0,  // Final download url and its redirects all use https
-  DOWNLOAD_TARGET_INSECURE =
-      1,  // Final download url uses http, redirects are all
-          // https
-  DOWNLOAD_REDIRECT_INSECURE =
-      2,  // Final download url uses https, but at least
-          // one redirect uses http
-  DOWNLOAD_REDIRECT_TARGET_INSECURE =
-      3,                      // Final download url uses http, and at
-                              // least one redirect uses http
-  DOWNLOAD_TARGET_OTHER = 4,  // Final download url uses a scheme not present in
-                              // this enumeration
-  DOWNLOAD_TARGET_BLOB = 5,   // Final download url uses blob scheme
-  DOWNLOAD_TARGET_DATA = 6,   //  Final download url uses data scheme
-  DOWNLOAD_TARGET_FILE = 7,   //  Final download url uses file scheme
-  DOWNLOAD_TARGET_FILESYSTEM = 8,  //  Final download url uses filesystem scheme
-  DOWNLOAD_TARGET_FTP = 9,         // Final download url uses ftp scheme
-  DOWNLOAD_CONNECTION_SECURITY_MAX
-};
-
-enum class DownloadMetricsCallsite {
-  // Called from within DownloadItem initialization.
-  kDownloadItem = 0,
-
-  // Called from within MixedContentDownloadBlocking (as part of
-  // ChromeDownloadManagerDelegate).
-  kMixContentDownloadBlocking,
-};
-
-enum class InputStreamReadError {
-  // Reading the input stream cause a mojo input argument error.
-  kInvalidArgument = 0,
-
-  // Reading the input stream cause a mojo out of range error.
-  kOutOfRange = 1,
-
-  // Reading the input stream cause a mojo busy error.
-  kBusy = 2,
-
-  kUnknown = 3,
-  kMaxValue = kUnknown,
-};
-
-COMPONENTS_DOWNLOAD_EXPORT DownloadConnectionSecurity
-CheckDownloadConnectionSecurity(const GURL& download_url,
-                                const std::vector<GURL>& url_chain);
-
-// Records a download's mime-type and security state. This is a short-lived
-// metric recorded in multiple callsites to investigate discrepancies in other
-// metrics.
-COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadValidationMetrics(
-    DownloadMetricsCallsite callsite,
-    DownloadConnectionSecurity state,
-    DownloadContent file_type);
-
 COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadConnectionSecurity(
     const GURL& download_url,
     const std::vector<GURL>& url_chain);
 
-COMPONENTS_DOWNLOAD_EXPORT void RecordDownloadHttpResponseCode(
-    int response_code,
-    bool is_background_mode);
-
 // Records the interrupt reason that causes download to restart.
 COMPONENTS_DOWNLOAD_EXPORT void RecordResumptionStrongValidators(
     DownloadInterruptReason reason);
-
-// Records the input stream read error type.
-COMPONENTS_DOWNLOAD_EXPORT void RecordInputStreamReadError(
-    MojoResult mojo_result);
-
-#if BUILDFLAG(IS_ANDROID)
-
-COMPONENTS_DOWNLOAD_EXPORT void RecordDuplicatePdfDownloadTriggered(
-    bool open_inline);
-
-#endif  // BUILDFLAG(IS_ANDROID)
 
 }  // namespace download
 

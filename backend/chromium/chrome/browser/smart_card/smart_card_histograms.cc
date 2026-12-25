@@ -5,9 +5,3 @@
 #include "chrome/browser/smart_card/smart_card_histograms.h"
 
 #include "base/metrics/histogram_macros.h"
-
-void RecordSmartCardOneTimePermissionExpiryReason(
-    SmartCardOneTimePermissionExpiryReason reason) {
-  UMA_HISTOGRAM_ENUMERATION("SmartCard.OneTimePermissionExpiryReason", reason,
-                            kSmartCardPermissionExpiredMax);
-}

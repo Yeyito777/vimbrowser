@@ -255,8 +255,6 @@ void VideoDecoderTraits::UpdateDecoderLog(const MediaDecoderType& decoder,
       std::vector<MediaConfigType>{media_config});
   MEDIA_LOG(INFO, media_log)
       << "Initialized VideoDecoder: " << media_config.AsHumanReadableString();
-  base::UmaHistogramEnumeration("Blink.WebCodecs.VideoDecoder.Codec",
-                                media_config.codec());
 }
 
 // static

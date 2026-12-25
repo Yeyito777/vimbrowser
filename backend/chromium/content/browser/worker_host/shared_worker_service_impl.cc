@@ -486,7 +486,6 @@ bool SharedWorkerServiceImpl::EvictBFCachedClientsIfLastActive(
     RenderFrameHostImpl* render_frame_host) {
   TRACE_EVENT0("navigation",
                "SharedWorkerServiceImpl::EvictBFCachedClientsIfLastActive");
-  base::ElapsedTimer timer;
   bool was_last_active_for_any_worker = false;
   RenderFrameHostImpl* const client_main_frame =
       render_frame_host->GetOutermostMainFrame();
@@ -497,8 +496,6 @@ bool SharedWorkerServiceImpl::EvictBFCachedClientsIfLastActive(
       was_last_active_for_any_worker = true;
     }
   }
-  base::UmaHistogramTimes("Content.SharedWorker.Service.LastClientCheckTime",
-                          timer.Elapsed());
   return was_last_active_for_any_worker;
 }
 

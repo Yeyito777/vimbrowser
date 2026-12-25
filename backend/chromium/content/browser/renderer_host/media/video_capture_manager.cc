@@ -40,11 +40,6 @@
 #include "third_party/blink/public/common/mediastream/media_stream_request.h"
 
 namespace {
-
-void LogVideoCaptureError(media::VideoCaptureError error) {
-  base::UmaHistogramEnumeration("Media.VideoCapture.Error", error);
-}
-
 const base::UnguessableToken& FakeSessionId() {
   // TODO(crbug.com/40252973): Investigate whether there's a better way
   // to accomplish this (without using UnguessableToken::Deserialize).
@@ -428,15 +423,6 @@ void VideoCaptureManager::ConnectClient(
 
   bool client_exist =
       controller->HasActiveClient() || controller->HasPausedClient();
-  base::UmaHistogramBoolean("Media.VideoCapture.StreamShared", client_exist);
-  if (client_exist) {
-    std::optional<url::Origin> first_client_origin =
-        controller->GetFirstClientOrigin();
-    bool same_origin = first_client_origin.has_value() && origin.has_value() &&
-                       *first_client_origin == *origin;
-    base::UmaHistogramBoolean("Media.VideoCapture.StreamSharedSameOrigin",
-                              same_origin);
-  }
 
   // First client starts the device. Device can't be started while the screen is
   // locked.
@@ -468,7 +454,6 @@ void VideoCaptureManager::DisconnectClient(
   CHECK(IsControllerPointerValid(controller));
 
   if (error != media::VideoCaptureError::kNone) {
-    LogVideoCaptureError(error);
     std::ostringstream string_stream;
     string_stream << "Video capture session stopped with error code "
                   << static_cast<int>(error);

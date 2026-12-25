@@ -6,9 +6,4 @@
 #include "base/metrics/histogram_functions.h"
 
 namespace blink {
-
-void RecordBreakoutBoxUsage(BreakoutBoxUsage usage) {
-  base::UmaHistogramEnumeration("Media.BreakoutBox.Usage", usage);
-}
-
 }  // namespace blink

@@ -364,8 +364,6 @@ void UploadActionsTask::OnUploadedActionsRemoved(bool remove_ok) {
 }
 
 void UploadActionsTask::BatchComplete(UploadActionsBatchStatus status) {
-  MetricsReporter::OnUploadActionsBatch(status);
-
   if (pending_actions_.empty() ||
       status == UploadActionsBatchStatus::kExhaustedUploadQuota ||
       status == UploadActionsBatchStatus::kAllActionsWereStale) {
@@ -384,7 +382,6 @@ void UploadActionsTask::UpdateTokenAndFinish() {
 }
 
 void UploadActionsTask::Done(UploadActionsStatus status) {
-  stream_->GetMetricsReporter().OnUploadActions(status);
   Result result;
   result.status = status;
   result.upload_attempt_count = upload_attempt_count_;

@@ -117,21 +117,12 @@ class API_AVAILABLE(macos(13.0)) SharedHelper
       data->event.Signal();
     }];
 
-    base::TimeTicks enumeration_start = base::TimeTicks::Now();
     // Wait for shareable content to be enumerated.
     const bool timed_out = !data->event.TimedWait(shareable_content_timeout_);
-    base::TimeDelta enumeration_time =
-        base::TimeTicks::Now() - enumeration_start;
-
-    base::UmaHistogramBoolean(
-        "Media.Audio.Capture.SCK.ContentEnumerationTimedOut", timed_out);
 
     if (timed_out) {
       LOG(ERROR) << "Shareable content enumeration timed out.";
       return AudioInputStream::OpenOutcome::kFailed;
-    } else {
-      base::UmaHistogramTimes(
-          "Media.Audio.Capture.SCK.ContentEnumerationTimeMs", enumeration_time);
     }
 
     if (data->open_outcome == AudioInputStream::OpenOutcome::kSuccess) {

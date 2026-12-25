@@ -48,10 +48,7 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaTemporaryStorageEvictor {
     bool is_initialized = false;
 
     base::Time start_time;
-    int64_t diskspace_shortage_at_round = -1;
 
-    int64_t usage_on_beginning_of_round = -1;
-    int64_t usage_on_end_of_round = -1;
     int64_t num_evicted_buckets = 0;
   };
 
@@ -64,7 +61,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaTemporaryStorageEvictor {
 
   ~QuotaTemporaryStorageEvictor();
 
-  void ReportPerRoundHistogram();
   void ReportPerHourHistogram();
   void Start();
 

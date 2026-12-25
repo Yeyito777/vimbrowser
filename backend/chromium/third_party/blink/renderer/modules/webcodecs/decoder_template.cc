@@ -98,12 +98,6 @@ DecoderTemplate<Traits>::DecoderTemplate(ScriptState* script_state,
 template <typename Traits>
 DecoderTemplate<Traits>::~DecoderTemplate() {
   DVLOG(1) << __func__;
-  base::UmaHistogramSparse(
-      UNSAFE_TODO(
-          String::Format("Blink.WebCodecs.%s.FinalStatus", Traits::GetName()))
-          .Ascii()
-          .c_str(),
-      static_cast<int>(logger_->status_code()));
 }
 
 template <typename Traits>

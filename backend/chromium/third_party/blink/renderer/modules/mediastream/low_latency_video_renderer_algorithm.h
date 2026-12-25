@@ -103,15 +103,9 @@ class MODULES_EXPORT LowLatencyVideoRendererAlgorithm {
   struct Stats {
     int total_frames;
     int dropped_frames;
-    int drained_frames;
     int render_frame;
-    int no_new_frame_to_render;
-    int accumulated_queue_length;
     int accumulated_queue_length_count;
     int max_queue_length;
-    int enter_drain_mode;
-    int reduce_steady_state;
-    int max_size_drop_queue;
   };
   Stats stats_;
   std::optional<base::TimeTicks> last_deadline_min_stats_recorded_;

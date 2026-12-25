@@ -49,38 +49,9 @@ TransportPair CreateTransportPair() {
   return transports;
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(MojoAdoptPipeResult)
-enum class MojoAdoptPipeResult {
-  kSuccess = 0,
-  kTransportNotConnected = 1,
-  kPutFailed = 2,
-  kMaxValue = kPutFailed,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/others/enums.xml:MojoAdoptPipeResult)
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(MojoMergePortalsResult)
-enum class MojoMergePortalsResult {
-  kSuccess = 0,
-  kNotAttempted = 1,
-  kGetFailed = 2,
-  kMaxValue = kGetFailed,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/others/enums.xml:MojoMergePortalsResult)
-
-void LogAdoptPipeResult(MojoAdoptPipeResult result) {
-  base::UmaHistogramEnumeration("Mojo.DirectReceiver.AdoptPipeResult", result);
-}
-
-void LogMergePortalsResult(MojoMergePortalsResult result) {
-  base::UmaHistogramEnumeration("Mojo.DirectReceiver.MergePortalsResult",
-                                result);
-}
 
 thread_local ThreadLocalNode* g_thread_local_node;
 
@@ -203,20 +174,11 @@ ScopedMessagePipeHandle ThreadLocalNode::AdoptPipe(
       global_portal_->value(), &merge_id, sizeof(merge_id),
       /*handles=*/&portal_to_adopt, /*num_handles=*/1, IPCZ_NO_FLAGS, nullptr);
   if (put_result != IPCZ_RESULT_OK) {
-    // If the *first* attempt to write data to `global_portal_` fails with
-    // IPCZ_RESULT_NOT_FOUND, it's probably because the underlying transport
-    // never connected in the first place.
-    LogAdoptPipeResult(merge_id == 1 && put_result == IPCZ_RESULT_NOT_FOUND
-                           ? MojoAdoptPipeResult::kTransportNotConnected
-                           : MojoAdoptPipeResult::kPutFailed);
-    LogMergePortalsResult(MojoMergePortalsResult::kNotAttempted);
-
     // Put() only takes ownership of `portal_to_adopt` on success, so it's safe
     // to keep using it.
     return ScopedMessagePipeHandle{MessagePipeHandle{portal_to_adopt}};
   }
 
-  LogAdoptPipeResult(MojoAdoptPipeResult::kSuccess);
   return ScopedMessagePipeHandle{MessagePipeHandle{portal_to_bind}};
 }
 
@@ -279,7 +241,6 @@ void ThreadLocalNode::OnTransferredPortalAvailable() {
       local_portal_->value(), IPCZ_NO_FLAGS, nullptr, &merge_id, &num_bytes,
       /*handles=*/&portal, /*num_handles=*/&num_portals, /*parcel=*/nullptr);
   if (get_result != IPCZ_RESULT_OK) {
-    LogMergePortalsResult(MojoMergePortalsResult::kGetFailed);
     return;
   }
   CHECK_EQ(num_bytes, sizeof(merge_id));
@@ -294,7 +255,6 @@ void ThreadLocalNode::OnTransferredPortalAvailable() {
   // preconditions, which are coding errors.
   CHECK_EQ(merge_result, IPCZ_RESULT_OK);
   pending_merges_.erase(it);
-  LogMergePortalsResult(MojoMergePortalsResult::kSuccess);
 }
 
 }  // namespace mojo::internal

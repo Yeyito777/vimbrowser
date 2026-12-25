@@ -82,50 +82,6 @@ using base::Time;
 namespace net {
 
 namespace {
-
-static constexpr int kMinutesInTwelveHours = 12 * 60;
-static constexpr int kMinutesInTwentyFourHours = 24 * 60;
-
-std::string_view CanonicalCookieFromStorageCallSiteToString(
-    CanonicalCookieFromStorageCallSite call_site) {
-  switch (call_site) {
-    case CanonicalCookieFromStorageCallSite::kAndroidCookiesFetcherRestoreUtil:
-      return "AndroidCookiesFetcherRestoreUtil";
-    case CanonicalCookieFromStorageCallSite::kChromeOsCookieSyncConversions:
-      return "ChromeOsCookieSyncConversions";
-    case CanonicalCookieFromStorageCallSite::kOauthMultiloginResult:
-      return "OauthMultiloginResult";
-    case CanonicalCookieFromStorageCallSite::kIosSystemCookieUtil:
-      NOTREACHED();
-    case CanonicalCookieFromStorageCallSite::kSqlitePersistentCookieStore:
-      return "SqlitePersistentCookieStore";
-    case CanonicalCookieFromStorageCallSite::kCookieManager:
-      return "CookieManager";
-    case CanonicalCookieFromStorageCallSite::kCookieManagerMojomTraits:
-      return "CookieManagerMojomTraits";
-    case CanonicalCookieFromStorageCallSite::kRestrictedCookieManager:
-      return "RestrictedCookieManager";
-    case CanonicalCookieFromStorageCallSite::kTests:
-      return "Tests";
-  }
-}
-
-void MaybeRecordFromStorageWithValidLengthHistogram(
-    CanonicalCookieFromStorageCallSite call_site,
-    bool valid) {
-  if (!base::ShouldRecordSubsampledMetric(kHistogramSampleProbability)) {
-    return;
-  }
-  if (call_site == CanonicalCookieFromStorageCallSite::kTests) {
-    CHECK_IS_TEST();
-  }
-  base::UmaHistogramBoolean(
-      base::StrCat({"Cookie.FromStorageWithValidLength.",
-                    CanonicalCookieFromStorageCallSiteToString(call_site),
-                    ".Subsampled"}),
-      valid);
-}
-
 void AppendCookieLineEntry(const CanonicalCookie& cookie,
                            std::string* cookie_line) {
   if (!cookie_line->empty())
@@ -136,12 +92,6 @@ void AppendCookieLineEntry(const CanonicalCookie& cookie,
   if (!cookie.Name().empty())
     *cookie_line += cookie.Name() + "=";
   *cookie_line += cookie.Value();
-}
-
-// Converts CookieSameSite to CookieSameSiteForMetrics by adding 1 to it.
-CookieSameSiteForMetrics CookieSameSiteToCookieSameSiteForMetrics(
-    CookieSameSite enum_in) {
-  return static_cast<CookieSameSiteForMetrics>((static_cast<int>(enum_in) + 1));
 }
 
 }  // namespace
@@ -262,46 +212,6 @@ Time CanonicalCookie::ParseExpiration(const ParsedCookie& pc,
   }
   Time adjusted_expiry = parsed_expiry + (current - server_time);
 
-  static base::MetricsSubSampler metrics_subsampler;
-  if (metrics_subsampler.ShouldSample(kHistogramSampleProbability)) {
-    // Record metrics related to prevalence of clock skew.
-    base::TimeDelta clock_skew = (current - server_time);
-    // Record the magnitude (absolute value) of the skew in minutes.
-    int clock_skew_magnitude = clock_skew.magnitude().InMinutes();
-    // Determine the new expiry with clock skew factored in.
-    if (clock_skew.is_positive() || clock_skew.is_zero()) {
-      base::UmaHistogramCustomCounts("Cookie.ClockSkew.AddMinutes.Subsampled",
-                                     clock_skew_magnitude, 1,
-                                     kMinutesInTwelveHours, 100);
-      base::UmaHistogramCustomCounts(
-          "Cookie.ClockSkew.AddMinutes12To24Hours.Subsampled",
-          clock_skew_magnitude, kMinutesInTwelveHours,
-          kMinutesInTwentyFourHours, 100);
-      // Also record the range of minutes added that allowed the cookie to
-      // avoid expiring immediately.
-      if (parsed_expiry <= Time::Now() && adjusted_expiry > Time::Now()) {
-        base::UmaHistogramCustomCounts(
-            "Cookie.ClockSkew.WithoutAddMinutesExpires.Subsampled",
-            clock_skew_magnitude, 1, kMinutesInTwentyFourHours, 100);
-      }
-    } else if (clock_skew.is_negative()) {
-      // These histograms only support positive numbers, so negative skews
-      // will be converted to positive (via magnitude) before recording.
-      base::UmaHistogramCustomCounts(
-          "Cookie.ClockSkew.SubtractMinutes.Subsampled", clock_skew_magnitude,
-          1, kMinutesInTwelveHours, 100);
-      base::UmaHistogramCustomCounts(
-          "Cookie.ClockSkew.SubtractMinutes12To24Hours.Subsampled",
-          clock_skew_magnitude, kMinutesInTwelveHours,
-          kMinutesInTwentyFourHours, 100);
-    }
-    // Record if we were going to expire the cookie before we added the clock
-    // skew.
-    base::UmaHistogramBoolean(
-        "Cookie.ClockSkew.ExpiredWithoutSkew.Subsampled",
-        parsed_expiry <= Time::Now() && adjusted_expiry > Time::Now());
-  }
-
   return adjusted_expiry;
 }
 
@@ -364,17 +274,6 @@ std::unique_ptr<CanonicalCookie> CanonicalCookie::Create(
 
   ParsedCookie parsed_cookie(cookie_line, status);
 
-  static base::MetricsSubSampler metrics_subsampler;
-  bool collect_metrics =
-      metrics_subsampler.ShouldSample(kHistogramSampleProbability);
-
-  if (collect_metrics) {
-    // We record this metric before checking validity because the presence of an
-    // HTAB will invalidate the ParsedCookie.
-    base::UmaHistogramBoolean("Cookie.NameOrValueHtab.Subsampled",
-                              parsed_cookie.HasInternalHtab());
-  }
-
   if (!parsed_cookie.IsValid()) {
     DVLOG(net::cookie_util::kVlogSetCookies)
         << "WARNING: Couldn't parse cookie";
@@ -383,23 +282,6 @@ std::unique_ptr<CanonicalCookie> CanonicalCookie::Create(
     // attributes.
     // TODO(chlily): Log metrics.
     return nullptr;
-  }
-
-  if (collect_metrics) {
-    // Record warning for non-ASCII octecs in the Domain attribute.
-    // This should lead to rejection of the cookie in the future.
-    base::UmaHistogramBoolean(
-        "Cookie.DomainHasNonASCII.Subsampled",
-        parsed_cookie.Domain() &&
-            !base::IsStringASCII(parsed_cookie.Domain().value()));
-  }
-
-  // Record some histograms about nameless cookies. (See also
-  // Cookie.Parse.EmptyNameParseType* below.)
-  UMA_HISTOGRAM_BOOLEAN("Cookie.Parse.EmptyName", parsed_cookie.Name().empty());
-  if (parsed_cookie.Name().empty()) {
-    UMA_HISTOGRAM_BOOLEAN("Cookie.Parse.EmptyNameAmbiguousValue",
-                          parsed_cookie.Value().contains('='));
   }
 
   std::optional<std::string> cookie_domain =
@@ -426,10 +308,6 @@ std::unique_ptr<CanonicalCookie> CanonicalCookie::Create(
   bool is_cookie_prefix_valid =
       cookie_util::IsCookiePrefixValid(prefix, url, parsed_cookie);
 
-  if (collect_metrics) {
-    base::UmaHistogramEnumeration("Cookie.CookiePrefix.Subsampled", prefix);
-  }
-
   if (parsed_cookie.Name() == "") {
     is_cookie_prefix_valid =
         !cookie_util::HasHiddenPrefixName(parsed_cookie.Value());
@@ -454,10 +332,6 @@ std::unique_ptr<CanonicalCookie> CanonicalCookie::Create(
   // Do not include implicit nonce-based partitioned cookies in these metrics.
   bool partition_has_nonce = CookiePartitionKey::HasNonce(cookie_partition_key);
   if (parsed_cookie.IsPartitioned()) {
-    if (!partition_has_nonce && collect_metrics) {
-      base::UmaHistogramBoolean("Cookie.IsPartitionedValid",
-                                is_partitioned_valid);
-    }
   } else if (!partition_has_nonce) {
     cookie_partition_key = std::nullopt;
   }
@@ -525,41 +399,6 @@ std::unique_ptr<CanonicalCookie> CanonicalCookie::Create(
     status->AddExclusionReason(
         net::CookieInclusionStatus::ExclusionReason::EXCLUDE_FAILURE_TO_STORE);
     return nullptr;
-  }
-
-  RecordCookieSameSiteAttributeValueHistogram(samesite_string);
-
-  // Record histograms about nameless cookies if the cookie was created
-  // successfully.
-  std::optional<NamelessCookieLineParseType> nameless_parse_type =
-      parsed_cookie.NamelessCookieLineParseTypeForMetrics();
-  if (nameless_parse_type.has_value()) {
-    base::UmaHistogramEnumeration("Cookie.Parse.EmptyNameParseType",
-                                  *nameless_parse_type);
-    if (source_type == CookieSourceType::kHTTP) {
-      base::UmaHistogramEnumeration("Cookie.Parse.EmptyNameParseType.Http",
-                                    *nameless_parse_type);
-    } else if (source_type == CookieSourceType::kScript) {
-      base::UmaHistogramEnumeration("Cookie.Parse.EmptyNameParseType.Script",
-                                    *nameless_parse_type);
-    }
-  }
-
-  if (collect_metrics) {
-    // These metrics capture whether or not a cookie has a Non-ASCII character
-    // in it, except if kDisallowNonAsciiCookies is enabled.
-    base::UmaHistogramBoolean("Cookie.HasNonASCII.Name.Subsampled",
-                              !base::IsStringASCII(cc->Name()));
-    base::UmaHistogramBoolean("Cookie.HasNonASCII.Value.Subsampled",
-                              !base::IsStringASCII(cc->Value()));
-
-    // Check for "__" prefixed names, excluding the cookie prefixes.
-    bool name_prefixed_with_underscores =
-        (prefix == CookiePrefix::kNone) &&
-        parsed_cookie.Name().starts_with("__");
-
-    base::UmaHistogramBoolean("Cookie.DoubleUnderscorePrefixedName.Subsampled",
-                              name_prefixed_with_underscores);
   }
 
   return cc;
@@ -804,8 +643,6 @@ std::unique_ptr<CanonicalCookie> CanonicalCookie::FromStorage(
       }
       return nullptr;
     }
-    MaybeRecordFromStorageWithValidLengthHistogram(
-        call_site, valid_cookie_name_value_pair);
   } else {
     return nullptr;
   }
@@ -892,36 +729,8 @@ void CanonicalCookie::PostIncludeForRequestURL(
     return;
   }
 
-  base::UmaHistogramEnumeration(
-      "Cookie.RequestSameSiteContext", cookie_inclusion_context_used,
-      CookieOptions::SameSiteCookieContext::ContextType::COUNT);
-
-  if (access_result.status.IsInclude()) {
-    base::UmaHistogramEnumeration(
-        "Cookie.IncludedRequestEffectiveSameSite.Subsampled",
-        access_result.effective_same_site, CookieEffectiveSameSite::COUNT);
-  }
-
   using ContextRedirectTypeBug1221316 = CookieOptions::SameSiteCookieContext::
       ContextMetadata::ContextRedirectTypeBug1221316;
-
-  ContextRedirectTypeBug1221316 redirect_type_for_metrics =
-      options_used.same_site_cookie_context()
-          .GetMetadataForCurrentSchemefulMode()
-          .redirect_type_bug_1221316;
-  if (redirect_type_for_metrics != ContextRedirectTypeBug1221316::kUnset) {
-    base::UmaHistogramEnumeration(
-        "Cookie.CrossSiteRedirectType.Read.Subsampled",
-        redirect_type_for_metrics);
-  }
-
-  if (access_result.status.HasWarningReason(
-          CookieInclusionStatus::WarningReason::
-              WARN_CROSS_SITE_REDIRECT_DOWNGRADE_CHANGES_INCLUSION)) {
-    base::UmaHistogramEnumeration(
-        "Cookie.CrossSiteRedirectDowngradeChangesInclusion2.Read",
-        CookieSameSiteToCookieSameSiteForMetrics(SameSite()));
-  }
 }
 
 void CanonicalCookie::PostIsSetPermittedInContext(
@@ -931,32 +740,8 @@ void CanonicalCookie::PostIsSetPermittedInContext(
     return;
   }
 
-  if (access_result.status.IsInclude()) {
-    base::UmaHistogramEnumeration(
-        "Cookie.IncludedResponseEffectiveSameSite.Subsampled",
-        access_result.effective_same_site, CookieEffectiveSameSite::COUNT);
-  }
-
   using ContextRedirectTypeBug1221316 = CookieOptions::SameSiteCookieContext::
       ContextMetadata::ContextRedirectTypeBug1221316;
-
-  ContextRedirectTypeBug1221316 redirect_type_for_metrics =
-      options_used.same_site_cookie_context()
-          .GetMetadataForCurrentSchemefulMode()
-          .redirect_type_bug_1221316;
-  if (redirect_type_for_metrics != ContextRedirectTypeBug1221316::kUnset) {
-    base::UmaHistogramEnumeration(
-        "Cookie.CrossSiteRedirectType.Write.Subsampled",
-        redirect_type_for_metrics);
-  }
-
-  if (access_result.status.HasWarningReason(
-          CookieInclusionStatus::WarningReason::
-              WARN_CROSS_SITE_REDIRECT_DOWNGRADE_CHANGES_INCLUSION)) {
-    base::UmaHistogramEnumeration(
-        "Cookie.CrossSiteRedirectDowngradeChangesInclusion2.Write.Subsampled",
-        CookieSameSiteToCookieSameSiteForMetrics(SameSite()));
-  }
 }
 
 base::TimeDelta CanonicalCookie::GetLaxAllowUnsafeThresholdAge() const {

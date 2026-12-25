@@ -9,7 +9,6 @@
 namespace device::enclave {
 
 void RecordEvent(Event event) {
-  base::UmaHistogramEnumeration("WebAuthentication.EnclaveEvent", event);
 }
 
 }  // namespace device::enclave

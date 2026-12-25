@@ -719,10 +719,6 @@ AudioParameters AudioManagerMac::GetInputStreamParameters(
     params.set_effects(AudioParameters::NOISE_SUPPRESSION);
   }
 
-  base::UmaHistogramBoolean(
-      "Media.Audio.Mac.NoiseSuppressionAvailable",
-      params.effects() & AudioParameters::NOISE_SUPPRESSION);
-
   return params;
 }
 

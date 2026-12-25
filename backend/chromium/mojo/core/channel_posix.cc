@@ -58,10 +58,6 @@ class MessageView {
   MessageView& operator=(const MessageView&) = delete;
 
   ~MessageView() {
-    if (message_ && base::ShouldRecordSubsampledMetric(0.001)) {
-      UMA_HISTOGRAM_TIMES("Mojo.Channel.WriteMessageLatency",
-                          base::TimeTicks::Now() - start_time_);
-    }
   }
 
   const void* data() const {
@@ -129,8 +125,6 @@ void ChannelPosix::ShutDownImpl() {
 }
 
 void ChannelPosix::Write(MessagePtr message) {
-  RecordSentMessageMetrics(message->data_num_bytes());
-
   bool write_error = false;
   {
     base::AutoLock lock(write_lock_);
@@ -372,11 +366,6 @@ bool ChannelPosix::WriteNoLock(MessageView message_view) {
 bool ChannelPosix::FlushOutgoingMessagesNoLock() {
   base::circular_deque<MessageView> messages;
   std::swap(outgoing_messages_, messages);
-
-  if (!messages.empty()) {
-    UMA_HISTOGRAM_COUNTS_1000("Mojo.Channel.WriteQueuePendingMessages2",
-                              messages.size());
-  }
 
   while (!messages.empty()) {
     if (!WriteNoLock(std::move(messages.front()))) {

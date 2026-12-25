@@ -653,7 +653,6 @@ void AuthenticationCredentialsContainer::GetForIdentity(
     rp_context =
         mojo::ConvertTo<mojom::blink::RpContext>(identity_options.context());
   }
-  base::UmaHistogramEnumeration("Blink.FedCm.RpContext", rp_context);
 
   CredentialMediationRequirement mediation_requirement;
   switch (options.mediation().AsEnum()) {

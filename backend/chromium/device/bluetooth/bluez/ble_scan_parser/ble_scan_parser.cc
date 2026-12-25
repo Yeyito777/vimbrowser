@@ -22,8 +22,6 @@ std::optional<ScanRecord> ParseBleScan(base::span<const uint8_t> bytes) {
   if (!result) {
     return std::nullopt;
   }
-  base::UmaHistogramBoolean("Bluetooth.LocalNameIsUtf8",
-                            base::IsStringUTF8(record.advertisement_name));
   return std::move(record);
 }
 

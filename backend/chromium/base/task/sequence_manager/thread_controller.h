@@ -394,13 +394,6 @@ class BASE_EXPORT ThreadController {
       }
 
      private:
-      void LogPercentageMetric(const char* name, int value);
-      void LogPercentageMetric(const char* name,
-                               int value,
-                               base::TimeDelta interval_duration);
-      void LogIntervalMetric(const char* name,
-                             base::TimeDelta value,
-                             base::TimeDelta interval_duration);
       void LogOnActiveMetrics(LazyNow& lazy_now);
       void LogOnIdleMetrics(LazyNow& lazy_now);
 
@@ -409,18 +402,11 @@ class BASE_EXPORT ThreadController {
       base::ThreadTicks last_active_threadtick_start_;
       base::TimeDelta accumulated_idle_time_;
       base::TimeDelta accumulated_active_time_;
-      base::TimeDelta accumulated_active_on_cpu_time_;
-      base::TimeDelta accumulated_active_off_cpu_time_;
       MetricsSubSampler metrics_sub_sampler_;
 
       State state_ = kIdle;
       bool is_nested_;
 
-      // Get full suffix for histogram logging purposes. |duration| should equal
-      // TimeDelta() when not applicable.
-      std::string GetSuffixForHistogram(TimeDelta duration);
-
-      std::string GetSuffixForCatchAllHistogram();
       std::string_view GetThreadName();
 
       const raw_ref<TimeKeeper> time_keeper_;

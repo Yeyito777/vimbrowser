@@ -76,7 +76,6 @@ void PageZoom::Zoom(content::WebContents* web_contents,
   if (zoom == content::PAGE_ZOOM_RESET) {
     zoom_controller->SetZoomLevel(default_zoom_level);
     web_contents->SetPageScale(1.f);
-    base::RecordAction(UserMetricsAction("ZoomNormal"));
     return;
   }
 
@@ -95,11 +94,8 @@ void PageZoom::Zoom(content::WebContents* web_contents,
            blink::ZoomValuesEqual(*next_lower, current_zoom_level)) {
       ++next_lower;
     }
-    if (next_lower == zoom_levels.rend()) {
-      base::RecordAction(UserMetricsAction("ZoomMinus_AtMinimum"));
-    } else {
+    if (next_lower != zoom_levels.rend()) {
       zoom_controller->SetZoomLevel(*next_lower);
-      base::RecordAction(UserMetricsAction("ZoomMinus"));
     }
   } else {
     // Find the zoom level that is next higher than the current level for this
@@ -112,11 +108,8 @@ void PageZoom::Zoom(content::WebContents* web_contents,
            blink::ZoomValuesEqual(*next_higher, current_zoom_level)) {
       ++next_higher;
     }
-    if (next_higher == zoom_levels.end()) {
-      base::RecordAction(UserMetricsAction("ZoomPlus_AtMaximum"));
-    } else {
+    if (next_higher != zoom_levels.end()) {
       zoom_controller->SetZoomLevel(*next_higher);
-      base::RecordAction(UserMetricsAction("ZoomPlus"));
     }
   }
 }

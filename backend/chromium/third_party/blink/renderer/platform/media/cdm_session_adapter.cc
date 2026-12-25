@@ -169,7 +169,6 @@ void CdmSessionAdapter::OnCdmCreated(
                   base::ToString(cdm), "status", status);
 
   auto key_system_uma_prefix = GetUMAPrefixForCdm(cdm_config);
-  ReportCreateCdmStatusUMA(key_system_uma_prefix, cdm != nullptr, status);
 
   if (!cdm) {
     std::move(web_cdm_created_cb_).Run(nullptr, status);
@@ -177,10 +176,6 @@ void CdmSessionAdapter::OnCdmCreated(
   }
 
   key_system_uma_prefix_ = std::move(key_system_uma_prefix);
-
-  // Only report time for successful CDM creation.
-  ReportCreateCdmTimeUMA(key_system_uma_prefix_,
-                         base::TimeTicks::Now() - start_time);
 
   cdm_config_ = cdm_config;
 

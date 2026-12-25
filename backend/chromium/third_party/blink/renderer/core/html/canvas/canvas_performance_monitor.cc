@@ -184,11 +184,6 @@ void CanvasPerformanceMonitor::WillProcessTask(TimeTicks start_time) {
 void CanvasPerformanceMonitor::RecordMetrics(TimeTicks start_time,
                                              TimeTicks end_time) {
   TRACE_EVENT0("blink", "CanvasPerformanceMonitor::RecordMetrics");
-  base::TimeDelta elapsed_time = end_time - start_time;
-  constexpr size_t kKiloByte = 1024;
-  size_t partition_alloc_kb = Partitions::TotalActiveBytes() / kKiloByte;
-  size_t blink_gc_alloc_kb =
-      ProcessHeap::TotalAllocatedObjectSize() / kKiloByte;
 
   while (!rendering_context_descriptions_.empty()) {
     RenderingContextDescriptionCodec desc(
@@ -205,8 +200,6 @@ void CanvasPerformanceMonitor::RecordMetrics(TimeTicks start_time,
       String histogram_name =
           StrCat({histogram_name_prefix, kMeasurementName_RenderTaskDuration,
                   histogram_name_radical, kFilterName_All});
-      base::UmaHistogramMicrosecondsTimes(histogram_name.Latin1(),
-                                          elapsed_time);
     }
 
     // Render task duration metric for rAF callbacks only.
@@ -214,8 +207,6 @@ void CanvasPerformanceMonitor::RecordMetrics(TimeTicks start_time,
       String histogram_name =
           StrCat({histogram_name_prefix, kMeasurementName_RenderTaskDuration,
                   histogram_name_radical, kFilterName_Animation});
-      base::UmaHistogramMicrosecondsTimes(histogram_name.Latin1(),
-                                          elapsed_time);
     }
 
     // Filtered histograms that apply to 2D canvases
@@ -225,36 +216,26 @@ void CanvasPerformanceMonitor::RecordMetrics(TimeTicks start_time,
         String histogram_name =
             StrCat({histogram_name_prefix, kMeasurementName_RenderTaskDuration,
                     histogram_name_radical, kFilterName_Path});
-        base::UmaHistogramMicrosecondsTimes(histogram_name.Latin1(),
-                                            elapsed_time);
       }
       if (draw_types_ & static_cast<uint32_t>(DrawType::kImage)) {
         String histogram_name =
             StrCat({histogram_name_prefix, kMeasurementName_RenderTaskDuration,
                     histogram_name_radical, kFilterName_Image});
-        base::UmaHistogramMicrosecondsTimes(histogram_name.Latin1(),
-                                            elapsed_time);
       }
       if (draw_types_ & static_cast<uint32_t>(DrawType::kImageData)) {
         String histogram_name =
             StrCat({histogram_name_prefix, kMeasurementName_RenderTaskDuration,
                     histogram_name_radical, kFilterName_ImageData});
-        base::UmaHistogramMicrosecondsTimes(histogram_name.Latin1(),
-                                            elapsed_time);
       }
       if (draw_types_ & static_cast<uint32_t>(DrawType::kText)) {
         String histogram_name =
             StrCat({histogram_name_prefix, kMeasurementName_RenderTaskDuration,
                     histogram_name_radical, kFilterName_Text});
-        base::UmaHistogramMicrosecondsTimes(histogram_name.Latin1(),
-                                            elapsed_time);
       }
       if (draw_types_ & static_cast<uint32_t>(DrawType::kRectangle)) {
         String histogram_name =
             StrCat({histogram_name_prefix, kMeasurementName_RenderTaskDuration,
                     histogram_name_radical, kFilterName_Rectangle});
-        base::UmaHistogramMicrosecondsTimes(histogram_name.Latin1(),
-                                            elapsed_time);
       }
     } else if (desc.GetRenderingAPI() ==
                    CanvasRenderingContext::CanvasRenderingAPI::kWebgl ||
@@ -265,15 +246,11 @@ void CanvasPerformanceMonitor::RecordMetrics(TimeTicks start_time,
         String histogram_name =
             StrCat({histogram_name_prefix, kMeasurementName_RenderTaskDuration,
                     histogram_name_radical, kFilterName_DrawArrays});
-        base::UmaHistogramMicrosecondsTimes(histogram_name.Latin1(),
-                                            elapsed_time);
       }
       if (draw_types_ & static_cast<uint32_t>(DrawType::kDrawElements)) {
         String histogram_name =
             StrCat({histogram_name_prefix, kMeasurementName_RenderTaskDuration,
                     histogram_name_radical, kFilterName_DrawElements});
-        base::UmaHistogramMicrosecondsTimes(histogram_name.Latin1(),
-                                            elapsed_time);
       }
     }
     // TODO(junov) Add filtered histograms that apply to WebGPU canvases
@@ -283,8 +260,6 @@ void CanvasPerformanceMonitor::RecordMetrics(TimeTicks start_time,
       String histogram_name =
           StrCat({histogram_name_prefix, kMeasurementName_PartitionAlloc,
                   histogram_name_radical});
-      base::UmaHistogramMemoryKB(histogram_name.Latin1(),
-                                 static_cast<int>(partition_alloc_kb));
     }
 
     // Blink garbage collected heap size metric
@@ -292,8 +267,6 @@ void CanvasPerformanceMonitor::RecordMetrics(TimeTicks start_time,
       String histogram_name =
           StrCat({histogram_name_prefix, kMeasurementName_BlinkGC,
                   histogram_name_radical});
-      base::UmaHistogramMemoryKB(histogram_name.Latin1(),
-                                 static_cast<int>(blink_gc_alloc_kb));
     }
   }
 }

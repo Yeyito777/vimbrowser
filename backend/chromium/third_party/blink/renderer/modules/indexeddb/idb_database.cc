@@ -180,26 +180,6 @@ void IDBDatabase::TransactionCreated(IDBTransaction* transaction) {
   DCHECK(!transactions_.Contains(transaction->Id()));
   transactions_.insert(transaction->Id(), transaction);
 
-  // Log a histogram when the number of active transactions becomes unusually
-  // large, to help diagnose crbug.com/381086791.
-  //
-  // We plan to:
-  // - Set a trace recording *start* trigger when the 10001th transaction is
-  //   created.
-  // - Set a trace recording *stop* trigger when the 11000th transaction is
-  //   created. This will give us a timeline of events that occur between the
-  //   10001th and 11000th transactions are created.
-  //
-  // TODO(crbug.com/381086791): Remove this diagnostic code once the issue is
-  // understood and resolved.
-  constexpr size_t kHighTransactionCount = 10000;
-  if (transactions_.size() > kHighTransactionCount) {
-    base::UmaHistogramCounts100000(
-        "IndexedDB.NumTransactionsInIDBDatabaseOnTransactionCreated."
-        "10kTransactions",
-        transactions_.size());
-  }
-
   if (transaction->IsVersionChange()) {
     DCHECK(!version_change_transaction_);
     version_change_transaction_ = transaction;

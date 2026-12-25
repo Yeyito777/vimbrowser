@@ -46,10 +46,7 @@ void RecordHistogramsOnLauncherThread(base::TimeDelta launch_time) {
   // Log the launch time, separating out the first one (which will likely be
   // slower due to the rest of the browser initializing at the same time).
   static bool done_first_launch = false;
-  if (done_first_launch) {
-    UMA_HISTOGRAM_TIMES("MPArch.ChildProcessLaunchSubsequent", launch_time);
-  } else {
-    UMA_HISTOGRAM_TIMES("MPArch.ChildProcessLaunchFirst", launch_time);
+  if (!done_first_launch) {
     done_first_launch = true;
   }
 }
@@ -205,10 +202,6 @@ void ChildProcessLauncherHelper::StartLaunchOnClientThread() {
 void ChildProcessLauncherHelper::LaunchOnLauncherThread() {
   DCHECK(CurrentlyOnProcessLauncherTaskRunner());
 
-  // Record the delay in getting to the launcher thread.
-  UMA_HISTOGRAM_TIMES("MPArch.ChildProcessLauncher.PreLaunchDelay",
-                      base::TimeTicks::Now() - init_start_time_);
-
   mojo_named_channel_ = CreateNamedPlatformChannelOnLauncherThread();
   if (!mojo_named_channel_) {
     mojo_channel_.emplace();
@@ -334,10 +327,6 @@ void ChildProcessLauncherHelper::PostLaunchOnClientThread(
     ChildProcessLauncherHelper::Process process,
     int error_code) {
   if (child_process_launcher_) {
-    // Record the total launch duration.
-    UMA_HISTOGRAM_TIMES("MPArch.ChildProcessLauncher.Notify",
-                        base::TimeTicks::Now() - init_start_time_);
-
     child_process_launcher_->Notify(std::move(process),
                                     error_code);
   } else if (process.process.IsValid() && terminate_on_shutdown_) {

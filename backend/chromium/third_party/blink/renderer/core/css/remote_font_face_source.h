@@ -89,15 +89,6 @@ class RemoteFontFaceSource final : public CSSFontFaceSource,
     DISALLOW_NEW();
 
    public:
-    // Should not change following order in CacheHitMetrics to be used for
-    // metrics values.
-    enum class CacheHitMetrics {
-      kMiss,
-      kDiskHit,
-      kDataUrl,
-      kMemoryHit,
-      kMaxValue = kMemoryHit,
-    };
     enum DataSource {
       kFromUnknown,
       kFromDataURL,
@@ -107,13 +98,12 @@ class RemoteFontFaceSource final : public CSSFontFaceSource,
     };
 
     FontLoadHistograms()
-        : blank_paint_time_recorded_(false),
+        :
           is_long_limit_exceeded_(false),
           data_source_(kFromUnknown) {}
     void LoadStarted();
     void FallbackFontPainted(DisplayPeriod);
     void LongLimitExceeded();
-    void RecordFallbackTime();
     void RecordRemoteFont(const FontResource*);
     bool HadBlankText() { return !blank_paint_time_.is_null(); }
     DataSource GetDataSource() { return data_source_; }
@@ -127,14 +117,8 @@ class RemoteFontFaceSource final : public CSSFontFaceSource,
     }
 
    private:
-    void RecordLoadTimeHistogram(const FontResource*, base::TimeDelta duration);
-    CacheHitMetrics DataSourceMetricsValue();
     base::TimeTicks load_start_time_;
     base::TimeTicks blank_paint_time_;
-    // |blank_paint_time_recorded_| is used to prevent
-    // WebFont.BlankTextShownTime to be reported incorrectly when the web font
-    // fallbacks immediately. See https://crbug.com/591304
-    bool blank_paint_time_recorded_;
     bool is_long_limit_exceeded_;
     DataSource data_source_;
   };

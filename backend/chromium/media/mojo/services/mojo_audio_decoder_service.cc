@@ -36,10 +36,6 @@ MojoAudioDecoderService::MojoAudioDecoderService(
 }
 
 MojoAudioDecoderService::~MojoAudioDecoderService() {
-  if (last_decode_status_) {
-    base::UmaHistogramEnumeration("Media.MojoAudioDecoder.LastDecodeStatus",
-                                  last_decode_status_->code());
-  }
 }
 
 void MojoAudioDecoderService::GetSupportedConfigs(
@@ -140,8 +136,6 @@ void MojoAudioDecoderService::Reset(ResetCallback callback) {
 void MojoAudioDecoderService::OnInitialized(InitializeCallback callback,
                                             DecoderStatus status) {
   DVLOG(1) << __func__ << " success:" << status.is_ok();
-  base::UmaHistogramEnumeration("Media.MojoAudioDecoder.Initialized",
-                                status.code());
   if (!status.is_ok()) {
     // Do not call decoder_->NeedsBitstreamConversion() if init failed.
     std::move(callback).Run(

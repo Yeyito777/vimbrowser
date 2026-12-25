@@ -492,20 +492,6 @@ bool DoesSandboxNavigationStayWithinSubtree(
   return true;
 }
 
-// Used for "Navigation.SessionHistoryCount" histogram.
-enum class HistoryNavTypeForHistogram {
-  // A same-doc or cross-doc navigation of the main frame. We can only have one
-  // main frame request per `NavigationController::GoToIndex()`.
-  kMainFrame = 0,
-  // `NavigationController::GoToIndex()` creates one main frame request and
-  // one or more subframe requests.
-  kMainFrameAndSubframe,
-  // `NavigationController::GoToIndex()` creates one or more subframe requests.
-  kSubframe,
-  // Used for histogram boundary.
-  kCount
-};
-
 void CountRequests(
     const std::vector<std::unique_ptr<NavigationRequest>>& requests,
     int& mutable_main_frame_cnt,
@@ -533,22 +519,6 @@ void CountBrowserInitiatedMainframeAndSubframeHistoryNavigaions(
   int subframe_cnt = 0;
   CountRequests(cross_doc_requests, main_frame_cnt, subframe_cnt);
   CountRequests(same_doc_requests, main_frame_cnt, subframe_cnt);
-
-  std::optional<HistoryNavTypeForHistogram> history_nav_type;
-  if (main_frame_cnt > 0) {
-    if (subframe_cnt == 0) {
-      history_nav_type = HistoryNavTypeForHistogram::kMainFrame;
-    } else {
-      history_nav_type = HistoryNavTypeForHistogram::kMainFrameAndSubframe;
-    }
-  } else if (subframe_cnt > 0) {
-    history_nav_type = HistoryNavTypeForHistogram::kSubframe;
-  }
-  if (history_nav_type.has_value()) {
-    UMA_HISTOGRAM_ENUMERATION("Navigation.BrowserInitiatedSessionHistoryCount",
-                              history_nav_type.value(),
-                              HistoryNavTypeForHistogram::kCount);
-  }
 }
 
 }  // namespace
@@ -892,7 +862,6 @@ void NavigationControllerImpl::Restore(
   }
 
   needs_reload_ = true;
-  needs_reload_type_ = NeedsReloadType::kRestoreSession;
   entries_.reserve(entries->size());
   for (auto& entry : *entries) {
     if (entry->GetURL().is_empty()) {
@@ -1483,7 +1452,6 @@ bool NavigationControllerImpl::RendererDidNavigate(
   // Notify the last active entry that we have navigated away.
   if (is_main_frame_navigation && !is_same_document_navigation) {
     if (auto* metrics = GetLastCommittedEntry()->back_forward_cache_metrics()) {
-      metrics->MainFrameDidNavigateAwayFromDocument();
     }
   }
 
@@ -2167,12 +2135,6 @@ void NavigationControllerImpl::RendererDidNavigateToNewEntry(
   bool was_post_commit_error =
       request->browser_initiated_error_navigation_type() ==
       NavigationRequest::BrowserInitiatedErrorNavigationType::kPostCommit;
-  // Record if the new URL matches any existing BFCache entry. We pass the
-  // target index (current + 1 or current for replace) to check for an exact
-  // index match.
-  int target_index = last_committed_entry_index_ +
-                     ((replace_entry || was_post_commit_error) ? 0 : 1);
-  GetBackForwardCache().RecordEntryMatch(params.url, target_index);
 
   InsertOrReplaceEntry(std::move(new_entry), replace_entry,
                        was_post_commit_error, rfh->IsNestedWithinFencedFrame(),
@@ -2308,13 +2270,7 @@ void NavigationControllerImpl::RendererDidNavigateToExistingEntry(
   }
 
   int new_entry_index = GetIndexOfEntry(entry);
-  if (!request->IsServedFromBackForwardCache()) {
-    // Record if the new URL matches any existing BFCache entry.
-    GetBackForwardCache().RecordEntryMatch(params.url, new_entry_index);
-  }
   if (new_entry_index != -1 && new_entry_index < last_committed_entry_index_) {
-    // Record the number of forward BFCache entries when we go back.
-    GetBackForwardCache().RecordForwardEntriesCount(new_entry_index);
     // For multi-step back navigations, also prune any existing cached entries
     // that are now forward entries.
     if (!GetBackForwardCache().IsCachingForwardEntriesAllowed() &&
@@ -2552,7 +2508,6 @@ void NavigationControllerImpl::CopyStateFrom(NavigationController* temp,
   entries_.clear();
 
   needs_reload_ = needs_reload;
-  needs_reload_type_ = NeedsReloadType::kCopyStateFrom;
   InsertEntriesFrom(source, source->GetEntryCount());
 
   for (auto& it : source->session_storage_namespace_map_) {
@@ -3019,7 +2974,6 @@ void NavigationControllerImpl::SetNeedsReload() {
 
 void NavigationControllerImpl::SetNeedsReload(NeedsReloadType type) {
   needs_reload_ = true;
-  needs_reload_type_ = type;
 
   if (last_committed_entry_index_ != -1) {
     entries_[last_committed_entry_index_]->SetTransitionType(
@@ -4333,9 +4287,6 @@ void NavigationControllerImpl::LoadIfNecessary() {
   if (!needs_reload_) {
     return;
   }
-
-  UMA_HISTOGRAM_ENUMERATION("Navigation.LoadIfNecessaryType",
-                            needs_reload_type_);
 
   // Calling Reload() results in ignoring state, and not loading.
   // Explicitly use NavigateToExistingPendingEntry so that the renderer uses the

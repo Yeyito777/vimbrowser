@@ -172,8 +172,6 @@ class ServiceWorkerGlobalScopeProxy final : public WebServiceWorkerContextProxy,
 
   CrossThreadPersistent<ServiceWorkerGlobalScope> worker_global_scope_;
 
-  base::TimeTicks top_level_script_evaluation_start_time_;
-
   THREAD_CHECKER(worker_thread_checker_);
 };
 

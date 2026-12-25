@@ -80,7 +80,6 @@ void PopupBlockerTabHelper::AddBlockedPopup(
     std::unique_ptr<PopupNavigationDelegate> delegate,
     const blink::mojom::WindowFeatures& window_features,
     PopupBlockType block_type) {
-  LogAction(Action::kBlocked);
   if (blocked_popups_.size() >= kMaximumNumberOfPopups)
     return;
 
@@ -104,11 +103,6 @@ void PopupBlockerTabHelper::AddBlockedPopup(
 
 size_t PopupBlockerTabHelper::GetBlockedPopupsCount() const {
   return blocked_popups_.size();
-}
-
-// static
-void PopupBlockerTabHelper::LogAction(Action action) {
-  UMA_HISTOGRAM_ENUMERATION("ContentSettings.Popups.BlockerActions", action);
 }
 
 WEB_CONTENTS_USER_DATA_KEY_IMPL(PopupBlockerTabHelper);

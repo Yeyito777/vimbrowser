@@ -154,8 +154,6 @@ void AudioDecoderTraits::UpdateDecoderLog(const MediaDecoderType& decoder,
       std::vector<MediaConfigType>{media_config});
   MEDIA_LOG(INFO, media_log)
       << "Initialized AudioDecoder: " << media_config.AsHumanReadableString();
-  base::UmaHistogramEnumeration("Blink.WebCodecs.AudioDecoder.Codec",
-                                media_config.codec());
 }
 
 // static

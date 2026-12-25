@@ -51,15 +51,6 @@ bool IsValidType(ContentSettingsType type) {
   return CookieSettings::GetContentSettingsTypes().contains(type);
 }
 
-void RecordAllowedByStorageAccessType(
-    CookieSettings::AllowedByStorageAccessType value) {
-  if (base::ShouldRecordSubsampledMetric(0.01)) {
-    UMA_HISTOGRAM_ENUMERATION(
-        "API.EffectiveStorageAccess.AllowedByStorageAccessType.Subsampled",
-        value);
-  }
-}
-
 net::CookieInclusionStatus::ExemptionReason GetExemptionReason(
     CookieSettings::ThirdPartyCookieAllowMechanism allow_mechanism) {
   using AllowMechanism = CookieSettings::ThirdPartyCookieAllowMechanism;
@@ -203,9 +194,6 @@ bool CookieSettings::IsCookieAccessible(
                            *cookie_inclusion_status);
   }
 
-  RecordAllowedByStorageAccessType(
-      setting_with_metadata.allowed_by_storage_access_type());
-
   return allowed;
 }
 
@@ -293,9 +281,6 @@ bool CookieSettings::AnnotateAndMoveUserBlockedCookies(
   net::cookie_util::DCheckIncludedAndExcludedCookieLists(maybe_included_cookies,
                                                          excluded_cookies);
 
-  RecordAllowedByStorageAccessType(
-      setting_with_metadata.allowed_by_storage_access_type());
-
   return IsAllowed(setting_with_metadata.cookie_setting()) ||
          !maybe_included_cookies.empty();
 }
@@ -324,10 +309,6 @@ ContentSetting CookieSettings::GetContentSetting(
     const GURL& secondary_url,
     ContentSettingsType content_type,
     content_settings::SettingInfo* info) const {
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS_SUBSAMPLED(
-      "ContentSettings.GetContentSetting.Network.Duration",
-      base::ShouldRecordSubsampledMetric(0.001));
-
   for (const auto& index : GetHostIndexedContentSettings(content_type)) {
     const content_settings::RuleEntry* result =
         index.Find(primary_url, secondary_url);

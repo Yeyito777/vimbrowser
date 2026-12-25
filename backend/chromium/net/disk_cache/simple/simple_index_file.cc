@@ -47,55 +47,6 @@ uint32_t CalculatePickleCRC(const base::Pickle& pickle) {
   return simple_util::Crc32(pickle.payload_bytes());
 }
 
-// Used in histograms. Please only add new values at the end.
-enum IndexFileState {
-  INDEX_STATE_CORRUPT = 0,
-  INDEX_STATE_STALE = 1,
-  INDEX_STATE_FRESH = 2,
-  INDEX_STATE_FRESH_CONCURRENT_UPDATES = 3,
-  INDEX_STATE_MAX = 4,
-};
-
-enum StaleIndexQuality {
-  STALE_INDEX_OK = 0,
-  STALE_INDEX_MISSED_ENTRIES = 1,
-  STALE_INDEX_EXTRA_ENTRIES = 2,
-  STALE_INDEX_BOTH_MISSED_AND_EXTRA_ENTRIES = 3,
-  STALE_INDEX_MAX = 4,
-};
-
-void UmaRecordIndexFileState(IndexFileState state, net::CacheType cache_type) {
-  SIMPLE_CACHE_UMA(ENUMERATION,
-                   "IndexFileStateOnLoad", cache_type, state, INDEX_STATE_MAX);
-}
-
-void UmaRecordIndexInitMethod(SimpleIndex::IndexInitMethod method,
-                              net::CacheType cache_type) {
-  SIMPLE_CACHE_UMA(ENUMERATION, "IndexInitializeMethod", cache_type, method,
-                   SimpleIndex::INITIALIZE_METHOD_MAX);
-}
-
-void UmaRecordStaleIndexQuality(int missed_entry_count,
-                                int extra_entry_count,
-                                net::CacheType cache_type) {
-  SIMPLE_CACHE_UMA(CUSTOM_COUNTS, "StaleIndexMissedEntryCount", cache_type,
-                   missed_entry_count, 1, 100, 5);
-  SIMPLE_CACHE_UMA(CUSTOM_COUNTS, "StaleIndexExtraEntryCount", cache_type,
-                   extra_entry_count, 1, 100, 5);
-
-  StaleIndexQuality quality;
-  if (missed_entry_count > 0 && extra_entry_count > 0)
-    quality = STALE_INDEX_BOTH_MISSED_AND_EXTRA_ENTRIES;
-  else if (missed_entry_count > 0)
-    quality = STALE_INDEX_MISSED_ENTRIES;
-  else if (extra_entry_count > 0)
-    quality = STALE_INDEX_EXTRA_ENTRIES;
-  else
-    quality = STALE_INDEX_OK;
-  SIMPLE_CACHE_UMA(ENUMERATION, "StaleIndexQuality", cache_type, quality,
-                   STALE_INDEX_MAX);
-}
-
 struct PickleHeader : public base::Pickle::Header {
   uint32_t crc;
 };
@@ -417,10 +368,7 @@ void SimpleIndexFile::SyncLoadIndexEntries(
 
   // Consider the index loaded if it is fresh.
   const bool index_file_existed = file_operations->PathExists(index_file_path);
-  if (!out_result->did_load) {
-    if (index_file_existed)
-      UmaRecordIndexFileState(INDEX_STATE_CORRUPT, cache_type);
-  } else {
+  if (out_result->did_load) {
     if (cache_last_modified <= last_cache_seen_by_index) {
       base::Time latest_dir_mtime;
       if (auto info = file_operations->GetFileInfo(cache_directory)) {
@@ -428,48 +376,22 @@ void SimpleIndexFile::SyncLoadIndexEntries(
       }
       if (LegacyIsIndexFileStale(file_operations.get(), latest_dir_mtime,
                                  index_file_path)) {
-        UmaRecordIndexFileState(INDEX_STATE_FRESH_CONCURRENT_UPDATES,
-                                cache_type);
-      } else {
-        UmaRecordIndexFileState(INDEX_STATE_FRESH, cache_type);
       }
       out_result->init_method = SimpleIndex::INITIALIZE_METHOD_LOADED;
-      UmaRecordIndexInitMethod(out_result->init_method, cache_type);
       return;
     }
-    UmaRecordIndexFileState(INDEX_STATE_STALE, cache_type);
   }
 
   // Reconstruct the index by scanning the disk for entries.
   SimpleIndex::EntrySet entries_from_stale_index;
   entries_from_stale_index.swap(out_result->entries);
-  const base::TimeTicks start = base::TimeTicks::Now();
   SyncRestoreFromDisk(file_operations.get(), cache_type, cache_directory,
                       index_file_path, out_result);
-  DEPRECATED_SIMPLE_CACHE_UMA_MEDIUM_TIMES("IndexRestoreTime", cache_type,
-                                           base::TimeTicks::Now() - start);
   if (index_file_existed) {
     out_result->init_method = SimpleIndex::INITIALIZE_METHOD_RECOVERED;
-
-    int missed_entry_count = 0;
-    for (const auto& i : out_result->entries) {
-      if (entries_from_stale_index.count(i.first) == 0)
-        ++missed_entry_count;
-    }
-    int extra_entry_count = 0;
-    for (const auto& i : entries_from_stale_index) {
-      if (out_result->entries.count(i.first) == 0)
-        ++extra_entry_count;
-    }
-    UmaRecordStaleIndexQuality(missed_entry_count, extra_entry_count,
-                               cache_type);
   } else {
     out_result->init_method = SimpleIndex::INITIALIZE_METHOD_NEWCACHE;
-    SIMPLE_CACHE_UMA(COUNTS_1M,
-                     "IndexCreatedEntryCount", cache_type,
-                     out_result->entries.size());
   }
-  UmaRecordIndexInitMethod(out_result->init_method, cache_type);
 }
 
 // static

@@ -149,11 +149,6 @@ void FileSystemAccessObserverHost::DidCheckIfSymlinkOrJunction(
     bool is_symlink_or_junction) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  if (url.type() == storage::kFileSystemTypeLocal) {
-    base::UmaHistogramBoolean(
-        "Storage.FileSystemAccess.AttemptToObserveSymlinkOrJunction",
-        is_symlink_or_junction);
-  }
   // Observing symlink and junction is not supported for Origin Trial.
   // TODO(crbug.com/363195541): Add support for symlinks and junctions for
   // feature launch.

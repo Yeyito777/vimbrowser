@@ -43,29 +43,6 @@ using net::cookie_util::StorageAccessResult;
 using ThirdPartyCookieAllowMechanism =
     CookieSettingsBase::ThirdPartyCookieAllowMechanism;
 
-constexpr StorageAccessResult GetStorageAccessResult(
-    ThirdPartyCookieAllowMechanism mechanism) {
-  using AllowMechanism = ThirdPartyCookieAllowMechanism;
-  switch (mechanism) {
-    case AllowMechanism::kNone:
-      return StorageAccessResult::ACCESS_BLOCKED;
-    case AllowMechanism::kAllowByExplicitSetting:
-    case AllowMechanism::kAllowByGlobalSetting:
-    case AllowMechanism::kAllowByEnterprisePolicyCookieAllowedForUrls:
-      return StorageAccessResult::ACCESS_ALLOWED;
-    case AllowMechanism::kAllowBy3PCDHeuristics:
-      return StorageAccessResult::ACCESS_ALLOWED_3PCD_HEURISTICS_GRANT;
-    case AllowMechanism::kAllowByStorageAccess:
-      return StorageAccessResult::ACCESS_ALLOWED_STORAGE_ACCESS_GRANT;
-    case AllowMechanism::kAllowByTopLevelStorageAccess:
-      return StorageAccessResult::ACCESS_ALLOWED_TOP_LEVEL_STORAGE_ACCESS_GRANT;
-    case AllowMechanism::kAllowByScheme:
-      return StorageAccessResult::ACCESS_ALLOWED_SCHEME;
-    case AllowMechanism::kAllowBySandboxValue:
-      return StorageAccessResult::ACCESS_ALLOWED_SANDBOX_VALUE;
-  }
-}
-
 constexpr std::optional<SettingSource> GetSettingSource(
     ThirdPartyCookieAllowMechanism mechanism) {
   using AllowMechanism = ThirdPartyCookieAllowMechanism;
@@ -455,10 +432,6 @@ CookieSettingsBase::GetCookieSettingInternal(
     const GURL& first_party_url,
     net::CookieSettingOverrides overrides,
     SettingInfo* info) const {
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS_SUBSAMPLED(
-      "ContentSettings.GetCookieSettingInternal.Duration",
-      base::ShouldRecordSubsampledMetric(0.1));
-
   // Apply http and https exceptions to ws and wss schemes.
   std::reference_wrapper<const GURL> url = request_url;
   GURL websocket_mapped_url;
@@ -512,9 +485,6 @@ CookieSettingsBase::GetCookieSettingInternal(
     CHECK(is_third_party_request ||
           allow_cookies->mechanism == ThirdPartyCookieAllowMechanism::kNone);
 
-    FireStorageAccessHistogram(
-        GetStorageAccessResult(allow_cookies->mechanism));
-
     if (info) {
       if (std::optional<SettingSource> source =
               GetSettingSource(allow_cookies->mechanism);
@@ -541,8 +511,6 @@ CookieSettingsBase::GetCookieSettingInternal(
     CHECK(block_third_party_cookies);
     CHECK(!is_explicit_setting);
 
-    FireStorageAccessHistogram(StorageAccessResult::ACCESS_BLOCKED);
-
     if (info) {
       *info = std::move(setting_info);
     }
@@ -560,7 +528,6 @@ CookieSettingsBase::GetCookieSettingInternal(
 
   CHECK(std::holds_alternative<BlockAllCookies>(choice));
   CHECK_EQ(cookie_setting, CONTENT_SETTING_BLOCK);
-  FireStorageAccessHistogram(StorageAccessResult::ACCESS_BLOCKED);
 
   if (info) {
     *info = std::move(setting_info);

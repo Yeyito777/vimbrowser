@@ -243,15 +243,6 @@ void RecordTrustAnchorHistogram(const std::vector<SHA256HashValue>& spki_hashes,
     if (id != 0)
       break;
   }
-  base::UmaHistogramSparse("Net.Certificate.TrustAnchor.Verify", id);
-
-  // Record when a known trust anchor is not found within the chain, but the
-  // certificate is flagged as being from a known root (meaning a fallback to
-  // OS-based methods of determination).
-  if (id == 0) {
-    UMA_HISTOGRAM_BOOLEAN("Net.Certificate.TrustAnchor.VerifyOutOfDate",
-                          is_issued_by_known_root);
-  }
 }
 
 // Inspects the signature algorithms in a single certificate |cert|.
@@ -553,67 +544,6 @@ int CertVerifyProc::Verify2Qwac(X509Certificate* cert,
   // this.
   verify_result->cert_status |= CERT_STATUS_INVALID;
   return ERR_CERT_INVALID;
-}
-
-// static
-void CertVerifyProc::LogNameNormalizationResult(
-    const std::string& histogram_suffix,
-    NameNormalizationResult result) {
-  base::UmaHistogramEnumeration(
-      std::string("Net.CertVerifier.NameNormalizationPrivateRoots") +
-          histogram_suffix,
-      result);
-}
-
-// static
-void CertVerifyProc::LogNameNormalizationMetrics(
-    const std::string& histogram_suffix,
-    X509Certificate* verified_cert,
-    bool is_issued_by_known_root) {
-  if (is_issued_by_known_root)
-    return;
-
-  if (verified_cert->intermediate_buffers().empty()) {
-    LogNameNormalizationResult(histogram_suffix,
-                               NameNormalizationResult::kChainLengthOne);
-    return;
-  }
-
-  bssl::ParseCertificateOptions options;
-  options.allow_invalid_serial_numbers = true;
-
-  std::vector<bssl::der::Input> subjects;
-  std::vector<bssl::der::Input> issuers;
-
-  for (const auto& buf : verified_cert->cert_buffers()) {
-    bssl::der::Input tbs_certificate_tlv;
-    bssl::der::Input signature_algorithm_tlv;
-    bssl::der::BitString signature_value;
-    bssl::ParsedTbsCertificate tbs;
-    if (!bssl::ParseCertificate(bssl::der::Input(CRYPTO_BUFFER_data(buf.get()),
-                                                 CRYPTO_BUFFER_len(buf.get())),
-                                &tbs_certificate_tlv, &signature_algorithm_tlv,
-                                &signature_value, nullptr /* errors*/) ||
-        !ParseTbsCertificate(tbs_certificate_tlv, options, &tbs,
-                             nullptr /*errors*/)) {
-      LogNameNormalizationResult(histogram_suffix,
-                                 NameNormalizationResult::kError);
-      return;
-    }
-    subjects.push_back(tbs.subject_tlv);
-    issuers.push_back(tbs.issuer_tlv);
-  }
-
-  for (size_t i = 0; i < subjects.size() - 1; ++i) {
-    if (issuers[i] != subjects[i + 1]) {
-      LogNameNormalizationResult(histogram_suffix,
-                                 NameNormalizationResult::kNormalized);
-      return;
-    }
-  }
-
-  LogNameNormalizationResult(histogram_suffix,
-                             NameNormalizationResult::kByteEqual);
 }
 
 // CheckNameConstraints verifies that every name in |dns_names| is in one of

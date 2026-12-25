@@ -147,9 +147,6 @@ void SafeSearchURLCheckerClient::OnSimpleLoaderComplete(
                              : ClientClassification::kAllowed;
   }
 
-  base::UmaHistogramTimes("Enterprise.SafeSites.Latency",
-                          base::TimeTicks::Now() - check->start_time);
-
   std::move(check->callback).Run(check->url, classification);
 }
 

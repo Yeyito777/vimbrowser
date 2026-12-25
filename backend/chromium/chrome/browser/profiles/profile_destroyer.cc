@@ -28,15 +28,6 @@ namespace {
 
 const int64_t kTimerDelaySeconds = 1;
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class ProfileDestructionType {
-  kImmediately = 0,
-  kDelayed = 1,
-  kDelayedAndCrashed = 2,
-  kMaxValue = kDelayedAndCrashed,
-};
-
 using DestroyerSet = std::set<ProfileDestroyer*>;
 DestroyerSet& PendingDestroyers() {
   static base::NoDestructor<DestroyerSet> instance;
@@ -234,8 +225,6 @@ void ProfileDestroyer::DestroyOffTheRecordProfileNow(Profile* profile) {
 
   DCHECK(profile->GetOriginalProfile());
   profile->GetOriginalProfile()->DestroyOffTheRecordProfile(profile);
-  UMA_HISTOGRAM_ENUMERATION("Profile.Destroyer.OffTheRecord",
-                            ProfileDestructionType::kImmediately);
 }
 
 // static
@@ -351,10 +340,6 @@ ProfileDestroyer::~ProfileDestroyer() {
   // Don't wait for pending registrations, if any, these hosts are buggy.
   // Note: this can happen, but if so, it's better to crash here than wait
   // for the host to dereference a deleted Profile. http://crbug.com/41017156
-  UMA_HISTOGRAM_ENUMERATION("Profile.Destroyer.OffTheRecord",
-                            observations_.IsObservingAnySource()
-                                ? ProfileDestructionType::kDelayedAndCrashed
-                                : ProfileDestructionType::kDelayed);
   // If this is crashing, a renderer process host is not destroyed fast enough
   // during shutdown of the browser and deletion of the profile.
   CHECK(!observations_.IsObservingAnySource())

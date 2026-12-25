@@ -305,7 +305,6 @@ void LibYUVImageProcessorBackend::ProcessFrame(
     TRACE_EVENT2("media", "LibYUVImageProcessorBackend::Process", "input_frame",
                  input_frame->AsHumanReadableString(), "output_frame",
                  mapped_frame->AsHumanReadableString());
-    SCOPED_UMA_HISTOGRAM_TIMER("LibYUVImageProcessorBackend::Process");
     if (input_config_.visible_rect.origin() == gfx::Point(0, 0) ||
         (input_config_.fourcc != Fourcc(Fourcc::MM21) &&
          input_config_.fourcc != Fourcc(Fourcc::MT2T))) {

@@ -211,7 +211,6 @@ class BASE_EXPORT MessagePumpEpoll : public MessagePump,
   void HandleWakeUp();
 
   void BeginNativeWorkBatch();
-  void RecordPeriodicMetrics();
 
   // Null if Run() is not currently executing. Otherwise it's a pointer into the
   // stack of the innermost nested Run() invocation.

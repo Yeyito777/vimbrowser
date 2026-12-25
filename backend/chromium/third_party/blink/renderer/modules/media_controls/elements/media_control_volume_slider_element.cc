@@ -145,17 +145,6 @@ void MediaControlVolumeSliderElement::DefaultEventHandler(Event& event) {
 
   if (IsA<MouseEvent>(event) || IsA<KeyboardEvent>(event) ||
       IsA<GestureEvent>(event) || IsA<PointerEvent>(event)) {
-    MaybeRecordInteracted();
-  }
-
-  if (event.type() == event_type_names::kPointerdown) {
-    Platform::Current()->RecordAction(
-        UserMetricsAction("Media.Controls.VolumeChangeBegin"));
-  }
-
-  if (event.type() == event_type_names::kPointerup) {
-    Platform::Current()->RecordAction(
-        UserMetricsAction("Media.Controls.VolumeChangeEnd"));
   }
 
   if (event.type() == event_type_names::kInput)

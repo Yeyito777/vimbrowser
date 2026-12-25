@@ -64,7 +64,6 @@ const char* MediaControlFullscreenButtonElement::GetNameForHistograms() const {
 void MediaControlFullscreenButtonElement::DefaultEventHandler(Event& event) {
   if (!IsDisabled() && (event.type() == event_type_names::kClick ||
                         event.type() == event_type_names::kGesturetap)) {
-    RecordClickMetrics();
     if (MediaElement().IsFullscreen())
       GetMediaControls().ExitFullscreen();
     else
@@ -74,16 +73,6 @@ void MediaControlFullscreenButtonElement::DefaultEventHandler(Event& event) {
       event.SetDefaultHandled();
   }
   MediaControlInputElement::DefaultEventHandler(event);
-}
-
-void MediaControlFullscreenButtonElement::RecordClickMetrics() {
-  if (MediaElement().IsFullscreen()) {
-    Platform::Current()->RecordAction(
-        UserMetricsAction("Media.Controls.ExitFullscreen"));
-  } else {
-    Platform::Current()->RecordAction(
-        UserMetricsAction("Media.Controls.EnterFullscreen"));
-  }
 }
 
 }  // namespace blink

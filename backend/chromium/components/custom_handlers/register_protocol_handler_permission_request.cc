@@ -75,12 +75,8 @@ void RegisterProtocolHandlerPermissionRequest::PermissionDecided(
   CHECK(std::holds_alternative<std::monostate>(decision.prompt_options));
   DCHECK(decision.is_final);
   if (decision.overall_decision == PermissionDecision::kAllow) {
-    base::RecordAction(
-        base::UserMetricsAction("RegisterProtocolHandler.Infobar_Accept"));
     registry_->OnAcceptRegisterProtocolHandler(handler_);
   } else {
-    base::RecordAction(
-        base::UserMetricsAction("RegisterProtocolHandler.InfoBar_Deny"));
     registry_->OnIgnoreRegisterProtocolHandler(handler_);
   }
 }

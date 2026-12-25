@@ -502,9 +502,6 @@ VideoResourceUpdater::~VideoResourceUpdater() {
 
 void VideoResourceUpdater::ObtainFrameResource(
     scoped_refptr<VideoFrame> video_frame) {
-  UMA_HISTOGRAM_ENUMERATION("Media.VideoResourceUpdater.FrameFormat",
-                            video_frame->format(), PIXEL_FORMAT_MAX + 1);
-
   if (video_frame->storage_type() == VideoFrame::STORAGE_OPAQUE &&
       video_frame->format() == VideoPixelFormat::PIXEL_FORMAT_UNKNOWN &&
       video_frame->metadata().tracking_token.has_value()) {

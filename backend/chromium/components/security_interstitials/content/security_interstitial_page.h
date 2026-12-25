@@ -40,9 +40,6 @@ class SecurityInterstitialPage {
 
   virtual ~SecurityInterstitialPage();
 
-  // Called when the interstitial is committed.
-  void OnInterstitialShown();
-
   // Returns the HTML for the error page.
   virtual std::string GetHTMLContents();
 

@@ -91,9 +91,6 @@ class DefaultProvider : public ObservableProvider {
   // Migrate sensors default value between BLOCK and ASK.
   void MigrateSensorsDefaultValue();
 
-  // Record Histograms Metrics.
-  void RecordHistogramMetrics();
-
   // Copies of the pref data, so that we can read it on the IO thread.
   std::map<ContentSettingsType, base::Value> default_settings_;
 

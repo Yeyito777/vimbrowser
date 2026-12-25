@@ -144,8 +144,6 @@ bool Document::execCommand(const String& command_name,
   if (exception_state.HadException())
     return false;
 
-  base::UmaHistogramSparse("WebCore.Document.execCommand",
-                           editor_command.IdForHistogram());
   return editor_command.Execute(checked_value);
 }
 

@@ -7,11 +7,4 @@
 #include "base/metrics/histogram_macros.h"
 
 namespace content {
-
-void IncrementDesktopCaptureCounter(DesktopCaptureCounters counter) {
-  UMA_HISTOGRAM_ENUMERATION("WebRTC.DesktopCaptureCounters",
-                            counter,
-                            DESKTOP_CAPTURE_COUNTER_BOUNDARY);
-}
-
 }  // namespace content

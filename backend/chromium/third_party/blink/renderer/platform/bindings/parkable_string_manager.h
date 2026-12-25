@@ -155,12 +155,6 @@ class PLATFORM_EXPORT ParkableStringManager
   void AgeStringsAndPark(base::MemoryReductionTaskContext context);
   void ScheduleAgingTaskIfNeeded();
 
-  void RecordUnparkingTime(base::TimeDelta unparking_time) {
-    total_unparking_time_ += unparking_time;
-  }
-  void RecordParkingThreadTime(base::TimeDelta parking_thread_time) {
-    total_parking_thread_time_ += parking_thread_time;
-  }
   void RecordDiskWriteTime(base::TimeDelta write_time) {
     total_disk_write_time_ += write_time;
   }
@@ -211,8 +205,6 @@ class PLATFORM_EXPORT ParkableStringManager
   RAILMode rail_mode_ = RAILMode::kDefault;
   bool has_pending_aging_task_ = false;
   bool has_posted_unparking_time_accounting_task_ = false;
-  base::TimeDelta total_unparking_time_;
-  base::TimeDelta total_parking_thread_time_;
   base::TimeDelta total_disk_read_time_;
   base::TimeDelta total_disk_write_time_;
 

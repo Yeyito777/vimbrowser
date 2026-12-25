@@ -169,14 +169,6 @@ void ResolveContext::RecordServerFailure(size_t server_index,
     std::string query_type =
         GetQueryTypeForUma(server_index, true /* is_doh_server */, session);
     DCHECK_NE(query_type, "Insecure");
-    std::string provider_id =
-        GetDohProviderIdForUma(server_index, true /* is_doh_server */, session);
-
-    base::UmaHistogramSparse(
-        base::JoinString(
-            {"Net.DNS.DnsTransaction", query_type, provider_id, "FailureError"},
-            "."),
-        std::abs(rv));
   }
 
   size_t num_available_doh_servers_before = NumAvailableDohServers(session);
@@ -230,8 +222,6 @@ void ResolveContext::RecordRtt(size_t server_index,
 
   base::TimeDelta base_fallback_period =
       NextFallbackPeriodHelper(stats, 0 /* num_backoffs */);
-  RecordRttForUma(server_index, is_doh_server, rtt, rv, base_fallback_period,
-                  session);
 
   // RTT values shouldn't be less than 0, but it shouldn't cause a crash if
   // they are anyway, so clip to 0. See https://crbug.com/753568.
@@ -242,38 +232,6 @@ void ResolveContext::RecordRtt(size_t server_index,
   stats->rtt_histogram->Accumulate(
       base::saturated_cast<base::HistogramBase::Sample32>(rtt.InMilliseconds()),
       1);
-}
-
-void ResolveContext::RecordDohSessionStatus(
-    size_t server_index,
-    const DnsHTTPAttempt::DnsHttpAttemptInfo& info,
-    base::TimeDelta rtt,
-    int rv,
-    const DnsSession* session) {
-  if (!IsCurrentSession(session) || !info.session_source.has_value()) {
-    return;
-  }
-
-  const std::string provider_id =
-      GetDohProviderIdForUma(server_index, /*is_doh_server=*/true, session);
-  const std::string_view protocol =
-      HttpConnectionInfoCoarseToString(info.connection_info);
-  const std::string_view session_source =
-      info.session_source.value() == SessionSource::kNew ? "New" : "Existing";
-
-  base::UmaHistogramEnumeration(
-      base::JoinString(
-          {"Net.DNS.DnsTransaction", provider_id, protocol, "SessionSource"},
-          "."),
-      info.session_source.value());
-
-  const std::string_view outcome =
-      (rv == OK || rv == ERR_NAME_NOT_RESOLVED) ? "SuccessTime" : "FailureTime";
-  base::UmaHistogramMediumTimes(
-      base::JoinString({"Net.DNS.DnsTransaction", provider_id, protocol,
-                        session_source, outcome},
-                       "."),
-      rtt);
 }
 
 base::TimeDelta ResolveContext::NextClassicFallbackPeriod(
@@ -507,40 +465,6 @@ base::TimeDelta ResolveContext::TransactionTimeoutHelper(
                   ratio_based_timeout);
 }
 
-void ResolveContext::RecordRttForUma(size_t server_index,
-                                     bool is_doh_server,
-                                     base::TimeDelta rtt,
-                                     int rv,
-                                     base::TimeDelta base_fallback_period,
-                                     const DnsSession* session) {
-  DCHECK(IsCurrentSession(session));
-
-  std::string query_type =
-      GetQueryTypeForUma(server_index, is_doh_server, session);
-
-  // Skip metrics for SecureNotValidated queries.
-  if (query_type == "SecureNotValidated") {
-    return;
-  }
-
-  std::string provider_id =
-      GetDohProviderIdForUma(server_index, is_doh_server, session);
-
-  if (rv == OK || rv == ERR_NAME_NOT_RESOLVED) {
-    base::UmaHistogramMediumTimes(
-        base::JoinString(
-            {"Net.DNS.DnsTransaction", query_type, provider_id, "SuccessTime"},
-            "."),
-        rtt);
-  } else {
-    base::UmaHistogramMediumTimes(
-        base::JoinString(
-            {"Net.DNS.DnsTransaction", query_type, provider_id, "FailureTime"},
-            "."),
-        rtt);
-  }
-}
-
 std::string ResolveContext::GetQueryTypeForUma(size_t server_index,
                                                bool is_doh_server,
                                                const DnsSession* session) {
@@ -554,20 +478,6 @@ std::string ResolveContext::GetQueryTypeForUma(size_t server_index,
     return "SecureValidated";
 
   return "SecureNotValidated";
-}
-
-std::string ResolveContext::GetDohProviderIdForUma(size_t server_index,
-                                                   bool is_doh_server,
-                                                   const DnsSession* session) {
-  DCHECK(IsCurrentSession(session));
-
-  if (is_doh_server) {
-    return GetDohProviderIdForHistogramFromServerConfig(
-        session->config().doh_config.servers()[server_index]);
-  }
-
-  return GetDohProviderIdForHistogramFromNameserver(
-      session->config().nameservers[server_index]);
 }
 
 void ResolveContext::NotifyDohStatusObserversOfSessionChanged() {
@@ -590,46 +500,17 @@ void ResolveContext::EmitDohAutoupgradeSuccessMetrics() {
     return;
   }
 
-  DohServerAutoupgradeStatus status;
   for (size_t i = 0; i < doh_server_stats_.size(); i++) {
     auto& entry = doh_server_stats_[i];
 
-    if (ServerStatsToDohAvailability(entry)) {
-      if (!entry.has_failed_previously) {
-        // Auto-upgrade successful and no prior failures.
-        status = DohServerAutoupgradeStatus::kSuccessWithNoPriorFailures;
-      } else {
-        // Auto-upgrade successful but some prior failures.
-        status = DohServerAutoupgradeStatus::kSuccessWithSomePriorFailures;
-      }
-    } else {
+    if (!ServerStatsToDohAvailability(entry)) {
       if (entry.last_success.is_null()) {
         if (entry.last_failure.is_null()) {
           // Skip entries that we've never attempted to use.
           continue;
         }
-
-        // Auto-upgrade failed and DoH requests have never worked. It's possible
-        // that an invalid DoH resolver config was provided by the user via
-        // enterprise policy (in which case this state will always be associated
-        // with the 'Other' provider_id), but it's also possible that there's an
-        // issue with the user's network configuration or the provider's
-        // infrastructure.
-        status = DohServerAutoupgradeStatus::kFailureWithNoPriorSuccesses;
-      } else {
-        // Auto-upgrade is failing currently but has worked in the past.
-        status = DohServerAutoupgradeStatus::kFailureWithSomePriorSuccesses;
       }
     }
-
-    std::string provider_id = GetDohProviderIdForUma(i, /*is_doh_server=*/true,
-                                                     current_session_.get());
-
-    base::UmaHistogramEnumeration(
-        base::JoinString(
-            {"Net.DNS.ResolveContext.DohAutoupgrade", provider_id, "Status"},
-            "."),
-        status);
   }
 }
 

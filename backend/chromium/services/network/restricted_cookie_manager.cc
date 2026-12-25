@@ -126,30 +126,6 @@ net::CookieOptions MakeOptionsForGet(
   return options;
 }
 
-// Records the time until expiration for a cookie set via script.
-void HistogramScriptCookieExpiration(const net::CanonicalCookie& cookie) {
-  // Ignore session cookies as they have no expiration date.
-  if (!cookie.IsPersistent()) {
-    return;
-  }
-
-  // We are studying the requested expiration dates of cookies set via script.
-  // Network cookies are handled in
-  // URLRequestHttpJob::SaveCookiesAndNotifyHeadersComplete.
-  const int script_cookie_expiration_in_hours =
-      (cookie.ExpiryDate() - base::Time::Now()).InHours();
-  if (script_cookie_expiration_in_hours > kHoursInOneWeek) {
-    base::UmaHistogramCustomCounts(
-        "Cookie.ScriptExpirationInHoursGTOneWeek.Subsampled",
-        script_cookie_expiration_in_hours, kHoursInOneWeek + 1, kHoursInOneYear,
-        100);
-  } else {
-    base::UmaHistogramCustomCounts(
-        "Cookie.ScriptExpirationInHoursLTEOneWeek.Subsampled",
-        script_cookie_expiration_in_hours, 1, kHoursInOneWeek + 1, 100);
-  }
-}
-
 }  // namespace
 
 // static
@@ -719,8 +695,6 @@ void RestrictedCookieManager::SetCanonicalCookie(
   CHECK((!cookie.IsPartitioned() &&
          !net::CookiePartitionKey::HasNonce(cookie_partition_key_)) ||
         cookie.PartitionKey() == cookie_partition_key_);
-  bool collect_metrics =
-      metrics_subsampler_.ShouldSample(net::kHistogramSampleProbability);
   if (!ValidateAccessToCookiesAt(url, site_for_cookies, top_frame_origin,
                                  &cookie)) {
     std::move(callback).Run(false);
@@ -791,12 +765,6 @@ void RestrictedCookieManager::SetCanonicalCookie(
       GURL::SchemeIsCryptographic(origin_.scheme())
           ? net::CookieSourceScheme::kSecure
           : net::CookieSourceScheme::kNonSecure;
-
-  if (IsPartitionedCookiesEnabled() && collect_metrics) {
-    base::UmaHistogramBoolean(
-        "Net.RestrictedCookieManager.SetPartitionedCookie.Subsampled",
-        cookie.IsPartitioned());
-  }
 
   std::unique_ptr<net::CanonicalCookie> sanitized_cookie =
       net::CanonicalCookie::FromStorage(
@@ -911,7 +879,6 @@ void RestrictedCookieManager::SetCookieFromString(
     SetCookieFromStringCallback callback) {
   TRACE_EVENT("net", "RestrictedCookieManager::SetCookieFromString");
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::ElapsedTimer timer;
 
   // The cookie is about to be set. Proactively increment the version so it's
   // instantly reflected.
@@ -946,21 +913,12 @@ void RestrictedCookieManager::SetCookieFromString(
     }
     return;
   }
-  if (metrics_subsampler_.ShouldSample(net::kHistogramSampleProbability)) {
-    HistogramScriptCookieExpiration(*parsed_cookie);
-  }
 
   // Further checks (origin_, settings), as well as logging done by
   // SetCanonicalCookie()
   SetCanonicalCookie(*parsed_cookie, url, site_for_cookies, top_frame_origin,
                      storage_access_api_status, status,
                      apply_devtools_overrides, base::DoNothing());
-
-  if (metrics_subsampler_.ShouldSample(net::kHistogramSampleProbability)) {
-    base::UmaHistogramCustomMicrosecondsTimes(
-        "Net.RestrictedCookieManager.SetCookieFromString.Duration.Subsampled",
-        timer.Elapsed(), base::Microseconds(1), base::Milliseconds(128), 100);
-  }
 }
 
 void RestrictedCookieManager::GetCookiesString(
@@ -974,7 +932,6 @@ void RestrictedCookieManager::GetCookiesString(
     GetCookiesStringCallback callback) {
   TRACE_EVENT("net", "RestrictedCookieManager::GetCookiesString");
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::ElapsedTimer timer;
   // Checks done by GetAllForUrl
 
   base::ReadOnlySharedMemoryRegion shared_memory_region;
@@ -1004,12 +961,6 @@ void RestrictedCookieManager::GetCookiesString(
                                      cookies) {
                  return net::CanonicalCookie::BuildCookieLine(cookies);
                }).Then(std::move(bound_callback)));
-
-  if (metrics_subsampler_.ShouldSample(net::kHistogramSampleProbability)) {
-    base::UmaHistogramCustomMicrosecondsTimes(
-        "Net.RestrictedCookieManager.GetCookiesString.Duration.Subsampled",
-        timer.Elapsed(), base::Microseconds(1), base::Milliseconds(128), 100);
-  }
 }
 
 void RestrictedCookieManager::CookiesEnabledFor(
@@ -1073,15 +1024,6 @@ bool RestrictedCookieManager::ValidateAccessToCookiesAt(
   if (!top_frame_origin_ok) {
     LOG(ERROR) << "top_frame_origin from renderer='" << top_frame_origin
                << "' from browser='" << BoundTopFrameOrigin() << "';";
-  }
-
-  if (metrics_subsampler_.ShouldSample(net::kHistogramSampleProbability)) {
-    base::UmaHistogramBoolean(
-        "Net.RestrictedCookieManager.SiteForCookiesOK.Subsampled",
-        site_for_cookies_ok);
-    base::UmaHistogramBoolean(
-        "Net.RestrictedCookieManager.TopFrameOriginOK.Subsampled",
-        top_frame_origin_ok);
   }
 
   // Don't allow setting cookies on other domains. See crbug.com/996786.

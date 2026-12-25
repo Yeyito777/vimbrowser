@@ -191,7 +191,6 @@ void LocalFontFaceSource::LocalFontHistograms::Record(bool load_success) {
     return;
   }
   reported_ = true;
-  base::UmaHistogramBoolean("WebFont.LocalFontUsed", load_success);
 }
 
 void LocalFontFaceSource::Trace(Visitor* visitor) const {

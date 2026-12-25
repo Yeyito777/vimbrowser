@@ -240,8 +240,7 @@ AccountHoverButton::AccountHoverButton(
                   std::move(secondary_view),
                   add_vertical_label_spacing,
                   footer),
-      callback_(std::move(callback)),
-      button_position_(button_position) {
+      callback_(std::move(callback)) {
   // HoverButton does not highlight on hover since it focuses on hover, but this
   // class modifies that behavior, so change the InkDrop so we highlight on both
   // focus and hover.
@@ -268,12 +267,6 @@ void AccountHoverButton::OnPressed(const ui::Event& event) {
     return;
   }
 
-  // Log the metric before invoking the callback since the callback may
-  // destroy this object.
-  base::UmaHistogramCustomCounts("Blink.FedCm.AccountChosenPosition.Desktop",
-                                 button_position_,
-                                 /*min=*/0,
-                                 /*exclusive_max=*/10, /*buckets=*/11);
   has_been_clicked_ = true;
   // If the callback |OnAccountSelected| returns false, e.g. the click is
   // blocked by input protector, reset the state to handle future |OnPressed|.

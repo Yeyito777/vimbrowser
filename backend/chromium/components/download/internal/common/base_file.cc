@@ -148,11 +148,6 @@ DownloadInterruptReason BaseFile::AppendDataToFile(
 DownloadInterruptReason BaseFile::WriteDataToFile(
     int64_t offset,
     base::span<const uint8_t> data) {
-  // NOTE(benwells): The above DCHECK won't be present in release builds,
-  // so we log any occurences to see how common this error is in the wild.
-  if (detached_)
-    RecordDownloadCount(APPEND_TO_DETACHED_FILE_COUNT);
-
   if (!file_.IsValid()) {
     return LogInterruptReason("No file stream on append", 0,
                               DOWNLOAD_INTERRUPT_REASON_FILE_FAILED);

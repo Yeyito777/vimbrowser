@@ -203,85 +203,6 @@ Animation::AnimationClassPriority AnimationPriority(
   return priority;
 }
 
-void RecordCompositorAnimationFailureReasons(
-    CompositorAnimations::FailureReasons failure_reasons) {
-  // UMA_HISTOGRAM_ENUMERATION requires that the enum_max must be strictly
-  // greater than the sample value. kFailureReasonCount doesn't include the
-  // kNoFailure value but the histograms do so adding the +1 is necessary.
-  // TODO(dcheng): Fix https://crbug.com/705169 so this isn't needed.
-  constexpr uint32_t kFailureReasonEnumMax =
-      CompositorAnimations::kFailureReasonCount + 1;
-
-  if (failure_reasons == CompositorAnimations::kNoFailure) {
-    UMA_HISTOGRAM_ENUMERATION(
-        "Blink.Animation.CompositedAnimationFailureReason",
-        CompositorAnimations::kNoFailure, kFailureReasonEnumMax);
-    return;
-  }
-
-  for (uint32_t i = 0; i < CompositorAnimations::kFailureReasonCount; i++) {
-    unsigned val = 1 << i;
-    if (failure_reasons & val) {
-      UMA_HISTOGRAM_ENUMERATION(
-          "Blink.Animation.CompositedAnimationFailureReason", i + 1,
-          kFailureReasonEnumMax);
-    }
-  }
-}
-
-// Helper function to record both UMA histogram and UseCounter for animation
-// types
-void RecordAnimationTypeAndUseCounter(BlinkAnimationType animation_type,
-                                      WebFeature web_feature,
-                                      ExecutionContext* execution_context) {
-  UMA_HISTOGRAM_ENUMERATION("Blink.Animation.AnimationType", animation_type,
-                            BlinkAnimationType::kAnimationTypeEnumMax);
-  UseCounter::Count(execution_context, web_feature);
-}
-
-void RecordAnimationTypeMetrics(
-    bool is_svg_animation,
-    CompositorAnimations::FailureReasons failure_reasons,
-    ExecutionContext* execution_context) {
-  RecordAnimationTypeAndUseCounter(BlinkAnimationType::kAllAnimations,
-                                   WebFeature::kAnimationAllTypes,
-                                   execution_context);
-
-  if (is_svg_animation) {
-    RecordAnimationTypeAndUseCounter(BlinkAnimationType::kSvgAnimations,
-                                     WebFeature::kAnimationSvgTypes,
-                                     execution_context);
-  }
-
-  if (failure_reasons == CompositorAnimations::kNoFailure) {
-    // Record all composited animations in the general metric.
-    RecordAnimationTypeAndUseCounter(BlinkAnimationType::kCompositedAnimations,
-                                     WebFeature::kAnimationCompositedTypes,
-                                     execution_context);
-    if (is_svg_animation) {
-      // SVG animations are recorded in both metrics: the general composited
-      // animations metric (above) for overall statistics, and the SVG-specific
-      // metric (below) for tracking SVG animation behavior separately.
-      RecordAnimationTypeAndUseCounter(
-          BlinkAnimationType::kSvgCompositedAnimations,
-          WebFeature::kAnimationSvgCompositedTypes, execution_context);
-    }
-  } else {
-    // Record all non-composited animations in the general metric.
-    RecordAnimationTypeAndUseCounter(
-        BlinkAnimationType::kNonCompositedAnimations,
-        WebFeature::kAnimationNonCompositedTypes, execution_context);
-    // SVG animations are recorded in both metrics: the general non-composited
-    // animations metric (above) for overall statistics, and the SVG-specific
-    // metric (below) for tracking SVG animation behavior separately.
-    if (is_svg_animation) {
-      RecordAnimationTypeAndUseCounter(
-          BlinkAnimationType::kSvgNonCompositedAnimations,
-          WebFeature::kAnimationSvgNonCompositedTypes, execution_context);
-    }
-  }
-}
-
 Element* OriginatingElement(Element* owning_element) {
   if (owning_element->IsPseudoElement()) {
     return owning_element->parentElement();
@@ -839,14 +760,11 @@ bool Animation::PreCommit(
           CheckCanStartAnimationOnCompositor(
               paint_artifact_compositor,
               base::OptionalToPtr(unsupported_properties_for_tracing));
-      RecordCompositorAnimationFailureReasons(failure_reasons);
 
       // Record animation type metrics
       auto* keyframe_effect = DynamicTo<KeyframeEffect>(content_.Get());
       const bool is_svg_animation =
           keyframe_effect && IsA<SVGElement>(keyframe_effect->EffectTarget());
-      RecordAnimationTypeMetrics(is_svg_animation, failure_reasons,
-                                 GetExecutionContext());
 
       if (failure_reasons == CompositorAnimations::kNoFailure) {
         // We could still have a stale compositor keyframe model ID if

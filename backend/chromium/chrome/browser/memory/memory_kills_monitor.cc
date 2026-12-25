@@ -76,11 +76,6 @@ void MemoryKillsMonitor::StartMonitoring() {
     return;
   }
 
-  // Insert a zero kill record at the begining of each login session for easy
-  // comparison to those with non-zero kill sessions.
-  base::UmaHistogramCustomCounts("Memory.LowMemoryKiller.Count", 0, 1, 1000,
-                                 1001);
-
   monitoring_started_.Set();
 
   // Starts the OOM kills monitor.
@@ -101,13 +96,6 @@ void MemoryKillsMonitor::LogLowMemoryKillImpl(const std::string& type,
   }
 
   VLOG(1) << "LOW_MEMORY_KILL_" << type;
-
-  ++low_memory_kills_count_;
-  base::UmaHistogramCustomCounts("Memory.LowMemoryKiller.Count",
-                                 low_memory_kills_count_, 1, 1000, 1001);
-
-  base::UmaHistogramMemoryKB("Memory.LowMemoryKiller.FreedSize",
-                             estimated_freed_kb);
 }
 
 MemoryKillsMonitor* MemoryKillsMonitor::GetForTesting() {

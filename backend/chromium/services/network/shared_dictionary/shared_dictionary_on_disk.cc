@@ -77,9 +77,6 @@ void SharedDictionaryOnDisk::OnEntry(base::Time open_start_time,
                                      disk_cache::EntryResult result) {
   bool succeeded = result.net_error() == net::OK;
   base::Time now = base::Time::Now();
-  base::UmaHistogramTimes(base::StrCat({kHistogramPrefix, "OpenEntryLatency.",
-                                        succeeded ? "Success" : "Failure"}),
-                          now - open_start_time);
 
   if (!succeeded) {
     SetState(State::kFailed);
@@ -109,9 +106,6 @@ void SharedDictionaryOnDisk::OnEntry(base::Time open_start_time,
 void SharedDictionaryOnDisk::OnDataRead(base::Time read_start_time,
                                         int result) {
   bool succeeded = result >= 0 && (base::checked_cast<size_t>(result) == size_);
-  base::UmaHistogramTimes(base::StrCat({kHistogramPrefix, "ReadDataLatency.",
-                                        succeeded ? "Success" : "Failure"}),
-                          base::Time::Now() - read_start_time);
   entry_.reset();
   SetState(succeeded ? State::kDone : State::kFailed);
 }

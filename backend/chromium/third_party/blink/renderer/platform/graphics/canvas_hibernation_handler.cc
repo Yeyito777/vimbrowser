@@ -129,7 +129,6 @@ CanvasHibernationHandler::~CanvasHibernationHandler() {
   DCheckInvariant();
   if (IsHibernating()) {
     HibernatedCanvasMemoryDumpProvider::GetInstance().Unregister(this);
-    ReportHibernationEvent(HibernationEvent::kHibernationEndedWithTeardown);
   }
 }
 
@@ -232,9 +231,6 @@ void CanvasHibernationHandler::OnEncoded(
 void CanvasHibernationHandler::Encode(
     std::unique_ptr<CanvasHibernationHandler::BackgroundTaskParams> params) {
   TRACE_EVENT0("blink", __PRETTY_FUNCTION__);
-  // Using thread time, since this is a BEST_EFFORT task, which may be
-  // descheduled.
-  base::ElapsedThreadTimer thread_timer;
 
   sk_sp<SkData> encoded = nullptr;
 
@@ -278,17 +274,6 @@ void CanvasHibernationHandler::Encode(
 #endif  // BUILDFLAG(HAS_ZSTD_COMPRESSION)
     }
   }
-
-  size_t original_memory_size = ImageMemorySize(*params->image);
-  int compression_ratio_percentage = static_cast<int>(
-      (static_cast<size_t>(100) * encoded->size()) / original_memory_size);
-  UMA_HISTOGRAM_TIMES("Blink.Canvas.2DLayerBridge.Compression.ThreadTime",
-                      thread_timer.Elapsed());
-  UMA_HISTOGRAM_PERCENTAGE("Blink.Canvas.2DLayerBridge.Compression.Ratio",
-                           compression_ratio_percentage);
-  UMA_HISTOGRAM_CUSTOM_COUNTS(
-      "Blink.Canvas.2DLayerBridge.Compression.SnapshotSizeKb",
-      static_cast<int>(original_memory_size / 1024), 10, 500000, 50);
 
   auto* reply_task_runner = params->reply_task_runner.get();
   reply_task_runner->PostTask(
@@ -336,7 +321,6 @@ sk_sp<SkImage> CanvasHibernationHandler::GetImage() {
 
   CHECK(SkPngRustDecoder::IsPng(png_data->data(), png_data->size()));
 
-  base::TimeTicks before = base::TimeTicks::Now();
   // Note: not discarding the encoded image.
   sk_sp<SkImage> image = nullptr;
   std::unique_ptr<SkCodec> codec = SkPngRustDecoder::Decode(
@@ -345,10 +329,6 @@ sk_sp<SkImage> CanvasHibernationHandler::GetImage() {
     image = std::get<0>(codec->getImage());
   }
 
-  base::TimeTicks after = base::TimeTicks::Now();
-  UMA_HISTOGRAM_TIMES(
-      "Blink.Canvas.2DLayerBridge.Compression.DecompressionTime",
-      after - before);
   return image;
 }
 
@@ -392,16 +372,7 @@ void CanvasHibernationHandler::HibernateOrLogFailure(
   if (handler) {
     if (handler->epoch_ == epoch) {
       handler->Hibernate(context, delay);
-    } else {
-      // If the canvas was hibernated again since the task was posted, let the
-      // next task deal with it, and do nothing.
-      ReportHibernationEvent(
-          HibernationEvent::kHibernationAbortedDueToEpochMismatch);
     }
-  } else {
-    ReportHibernationEvent(
-        HibernationEvent::
-            kHibernationAbortedDueToDestructionWhileHibernatePending);
   }
 }
 
@@ -413,27 +384,18 @@ void CanvasHibernationHandler::Hibernate(
 
   CanvasResourceProvider* provider = delegate_->GetResourceProvider();
   if (!provider) {
-    ReportHibernationEvent(
-        HibernationEvent::kHibernationAbortedBecauseNoSurface);
     return;
   }
 
   if (delegate_->IsPageVisible()) {
-    ReportHibernationEvent(
-        HibernationEvent::kHibernationAbortedDueToVisibilityChange);
     return;
   }
 
   if (!provider->IsValid() || delegate_->IsContextLost()) {
-    ReportHibernationEvent(
-        HibernationEvent::kHibernationAbortedDueGpuContextLoss);
     return;
   }
 
   if (!provider->IsAccelerated()) {
-    ReportHibernationEvent(
-        HibernationEvent::
-            kHibernationAbortedDueToSwitchToUnacceleratedRendering);
     return;
   }
 
@@ -444,15 +406,11 @@ void CanvasHibernationHandler::Hibernate(
   provider->FlushCanvas();
   scoped_refptr<StaticBitmapImage> snapshot = provider->Snapshot();
   if (!snapshot) {
-    ReportHibernationEvent(
-        HibernationEvent::kHibernationAbortedDueSnapshotFailure);
     return;
   }
   sk_sp<SkImage> sw_image =
       snapshot->PaintImageForCurrentFrame().GetSwSkImage();
   if (!sw_image) {
-    ReportHibernationEvent(
-        HibernationEvent::kHibernationAbortedDueSnapshotFailure);
     return;
   }
   SaveForHibernation(std::move(sw_image), provider->ReleaseRecorder(), context,
@@ -480,7 +438,6 @@ void CanvasHibernationHandler::Hibernate(
 
 void CanvasHibernationHandler::InitiateHibernationIfNecessary() {
   delegate_->ClearCanvas2DLayerTexture();
-  ReportHibernationEvent(HibernationEvent::kHibernationScheduled);
   ++epoch_;
   if (base::FeatureList::IsEnabled(features::kCanvas2DHibernationDefer)) {
     // When a page contains multiple canvas elements, avoid these clustering and

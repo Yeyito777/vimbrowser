@@ -236,11 +236,6 @@ View::View() {
 }
 
 View::~View() {
-  if (layouts_since_last_paint_) {
-    UMA_HISTOGRAM_COUNTS_100("Views.UnnecessaryLayouts",
-                             layouts_since_last_paint_);
-  }
-
   observers_.Notify(&ViewObserver::OnViewHierarchyWillBeDeleted, this);
 
   life_cycle_state_ = LifeCycleState::kDestroying;
@@ -959,9 +954,6 @@ void View::InvalidateLayout(bool avoid_propagate_during_layout) {
   }
 
   base::AutoReset<bool> invalidating(&invalidating_, true);
-  // We should never need to invalidate during a layout call; this tracks
-  // how many times that is happening.
-  ++invalidates_during_layout_;
 
   // Always invalidate up. This is needed to handle the case of us already being
   // valid, but not our parent.
@@ -1356,8 +1348,6 @@ void View::Paint(const PaintInfo& parent_paint_info) {
 
   TRACE_EVENT1("views", "View::Paint", "class", GetClassName());
   if (layouts_since_last_paint_) {
-    UMA_HISTOGRAM_COUNTS_100("Views.UnnecessaryLayouts",
-                             layouts_since_last_paint_ - 1);
     layouts_since_last_paint_ = 0;
   }
 
@@ -3587,22 +3577,10 @@ void View::LayoutImmediately() {
     auto* data = event->set_view_class_name();
     data->set_name(std::string(GetClassName()));
   });
-  invalidates_during_layout_ = 0;
   ++layouts_since_last_paint_;
   base::AutoReset performing_layout(&performing_layout_, true);
 
-  ++current_layout_call_depth_;
-  ++max_layout_call_depth_;
-
   Layout(PassKey());
-  UMA_HISTOGRAM_COUNTS_100("Views.InvalidatesDuringLayout",
-                           invalidates_during_layout_);
-  --current_layout_call_depth_;
-  if (current_layout_call_depth_ == 0) {
-    UMA_HISTOGRAM_EXACT_LINEAR("Views.LayoutCallDepth", max_layout_call_depth_,
-                               6);
-    max_layout_call_depth_ = 0;
-  }
 }
 
 // Input -----------------------------------------------------------------------

@@ -71,7 +71,6 @@ ssize_t ZygoteCommunication::ReadReply(void* buf, size_t buf_len) {
       return -1;
     }
     have_read_sandbox_status_word_ = true;
-    base::UmaHistogramSparse("Linux.SandboxStatus", sandbox_status_);
   }
 
   return HANDLE_EINTR(read(control_fd_.get(), buf, buf_len));
@@ -330,7 +329,6 @@ int ZygoteCommunication::GetSandboxStatus() {
     return 0;
   }
   have_read_sandbox_status_word_ = true;
-  base::UmaHistogramSparse("Linux.SandboxStatus", sandbox_status_);
   return sandbox_status_;
 }
 

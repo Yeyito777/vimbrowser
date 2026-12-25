@@ -228,7 +228,6 @@ void FilePathWatcherFSEvents::OnFilePathsChanged(
 
     if (update_stream_result != WatchWithChangeInfoResult::kSuccess) {
       // Failed to re-initialize the FSEvents event stream.
-      RecordCallbackErrorUma(update_stream_result);
       ReportError(target_);
     }
   }
@@ -330,8 +329,6 @@ bool FilePathWatcherFSEvents::StartEventStream(FSEventStreamEventId start_event,
   ResolveTargetPath();
   WatchWithChangeInfoResult stream_start_result =
       UpdateEventStream(start_event);
-
-  RecordWatchWithChangeInfoResultUma(stream_start_result);
 
   return stream_start_result == WatchWithChangeInfoResult::kSuccess;
 }

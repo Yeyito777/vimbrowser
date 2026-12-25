@@ -152,7 +152,6 @@ enum class VaapiFunctions {
 
 void ReportVaapiErrorToUMA(const std::string& histogram_name,
                            VaapiFunctions value) {
-  UMA_HISTOGRAM_ENUMERATION(histogram_name, value);
 }
 
 constexpr std::array<const char*,
@@ -1138,8 +1137,6 @@ VADisplayStateHandle VADisplayStateSingleton::GetHandle() {
       "Requires VA-API >= 1.1.0");
 
   const bool success = va_display_state.Initialize();
-  UMA_HISTOGRAM_BOOLEAN("Media.VaapiWrapper.VADisplayStateInitializeSuccess",
-                        success);
   return success ? VADisplayStateHandle(&va_display_state) : VADisplayStateHandle();
 }
 
@@ -2005,7 +2002,6 @@ bool VaapiWrapper::Execute_Locked(VASurfaceID va_surface_id,
 
   DVLOG(4) << "Pending VA bufs to commit: " << pending_va_buffers_.size();
   DVLOG(4) << "Target VA surface " << va_surface_id;
-  const auto decode_start_time = base::TimeTicks::Now();
 
   // Get ready to execute for given surface.
   VAStatus va_res = vaBeginPicture(va_display_, va_context_id_, va_surface_id);
@@ -2025,11 +2021,6 @@ bool VaapiWrapper::Execute_Locked(VASurfaceID va_surface_id,
   // evidence points to it actually waiting for the job to be done.
   va_res = vaEndPicture(va_display_, va_context_id_);
   VA_SUCCESS_OR_RETURN(va_res, VaapiFunctions::kVAEndPicture, false);
-
-  if (IsModeDecoding(mode_) && va_profile_ != VAProfileNone) {
-    UMA_HISTOGRAM_TIMES("Media.PlatformVideoDecoding.Decode",
-                        base::TimeTicks::Now() - decode_start_time);
-  }
 
   return true;
 }

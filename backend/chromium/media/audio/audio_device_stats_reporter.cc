@@ -112,13 +112,6 @@ AudioDeviceStatsReporter::CreateAggregateCallback(
         [](int max_value, size_t bucket_count, const std::string& short_name,
            const std::string& intervals_name, int value,
            SamplingPeriod sampling_period) {
-          if (sampling_period == SamplingPeriod::kShort) {
-            base::UmaHistogramCustomCounts(short_name, value, 1, max_value,
-                                           bucket_count);
-          } else {
-            base::UmaHistogramCustomCounts(intervals_name, value, 1, max_value,
-                                           bucket_count);
-          }
         },
         max_value, bucket_count, std::move(short_name),
         std::move(intervals_name));
@@ -135,17 +128,6 @@ AudioDeviceStatsReporter::CreateAggregateCallback(
          const std::string& short_with_latency_name,
          const std::string& intervals_with_latency_name, int value,
          SamplingPeriod sampling_period) {
-        if (sampling_period == SamplingPeriod::kShort) {
-          base::UmaHistogramCustomCounts(short_name, value, 1, max_value,
-                                         bucket_count);
-          base::UmaHistogramCustomCounts(short_with_latency_name, value, 1,
-                                         max_value, bucket_count);
-        } else {
-          base::UmaHistogramCustomCounts(intervals_name, value, 1, max_value,
-                                         bucket_count);
-          base::UmaHistogramCustomCounts(intervals_with_latency_name, value, 1,
-                                         max_value, bucket_count);
-        }
       },
       max_value, bucket_count, std::move(short_name), std::move(intervals_name),
       std::move(short_with_latency_name),

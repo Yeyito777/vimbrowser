@@ -133,9 +133,6 @@ void RenderBlockingResourceManager::FontPreloadingTimerFired(TimerBase*) {
   if (font_preload_timer_has_fired_) {
     return;
   }
-  base::UmaHistogramBoolean(
-      "WebFont.Clients.RenderBlockingFonts.ExpiredFonts",
-      pending_font_preloads_.size() + imperative_font_loading_count_);
   font_preload_timer_has_fired_ = true;
   pending_font_preloads_.clear();
   imperative_font_loading_count_ = 0;

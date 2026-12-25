@@ -27,8 +27,6 @@ namespace {
 
 CrostiniUninstallerView* g_crostini_uninstaller_view = nullptr;
 
-constexpr char kCrostiniUninstallResultHistogram[] = "Crostini.UninstallResult";
-
 }  // namespace
 
 void crostini::ShowCrostiniUninstallerView(Profile* profile) {
@@ -68,7 +66,6 @@ bool CrostiniUninstallerView::Accept() {
 }
 
 bool CrostiniUninstallerView::Cancel() {
-  RecordUninstallResultHistogram(UninstallResult::kCancelled);
   return true;  // Should close the dialog
 }
 
@@ -114,7 +111,6 @@ void CrostiniUninstallerView::HandleError(const std::u16string& error_message) {
   DialogModelChanged();
   GetWidget()->UpdateWindowTitle();
   GetWidget()->SetSize(GetWidget()->non_client_view()->GetPreferredSize());
-  RecordUninstallResultHistogram(UninstallResult::kError);
 }
 
 void CrostiniUninstallerView::UninstallCrostiniFinished(
@@ -122,26 +118,8 @@ void CrostiniUninstallerView::UninstallCrostiniFinished(
   if (result != crostini::CrostiniResult::SUCCESS) {
     HandleError(l10n_util::GetStringUTF16(IDS_CROSTINI_UNINSTALLER_ERROR));
     return;
-  } else {
-    RecordUninstallResultHistogram(UninstallResult::kSuccess);
   }
   GetWidget()->Close();
-}
-
-void CrostiniUninstallerView::RecordUninstallResultHistogram(
-    UninstallResult result) {
-  // Prevent multiple results being logged for a given uninstall flow. This
-  // happens because Cancel is always called, either due to the user cancelling
-  // or the dialog being closed. The simplest way to prevent metrics being
-  // erroneously logged for user cancellation is to only record the first
-  // metric.
-  if (has_logged_result_) {
-    return;
-  }
-
-  base::UmaHistogramEnumeration(kCrostiniUninstallResultHistogram, result,
-                                UninstallResult::kCount);
-  has_logged_result_ = true;
 }
 
 BEGIN_METADATA(CrostiniUninstallerView)

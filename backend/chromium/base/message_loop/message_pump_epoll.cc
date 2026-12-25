@@ -187,10 +187,6 @@ void MessagePumpEpoll::Run(Delegate* delegate) {
       break;
     }
 
-    if (next_work_info.recent_now > next_metrics_time_) {
-      RecordPeriodicMetrics();
-    }
-
     // Reset the native work flag before processing IO events.
     native_work_started_ = false;
 
@@ -233,12 +229,6 @@ void MessagePumpEpoll::Run(Delegate* delegate) {
       break;
     }
   }
-}
-
-void MessagePumpEpoll::RecordPeriodicMetrics() {
-  UMA_HISTOGRAM_COUNTS_1000("MessagePumpEpoll.WatchedFileDescriptors",
-                            (int)entries_.size());
-  next_metrics_time_ += base::Minutes(1);
 }
 
 void MessagePumpEpoll::Quit() {

@@ -132,10 +132,6 @@ class AccountHoverButton : public HoverButton {
 
  private:
   AccountSelectionCallback callback_;
-  // The order of this account button relative to other account buttons in
-  // the dialog (e.g. 0 is the topmost account, 1 the one below it, etc.). Used
-  // to record a metric when the button is clicked.
-  int button_position_;
   bool has_spinner_{false};
   bool is_appear_disabled_{false};
   bool has_been_clicked_{false};

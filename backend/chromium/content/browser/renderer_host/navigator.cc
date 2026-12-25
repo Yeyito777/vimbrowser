@@ -372,19 +372,11 @@ void Navigator::DidNavigate(
 
   int old_entry_count = controller_.GetEntryCount();
   LoadCommittedDetails details;
-  base::TimeTicks start = base::TimeTicks::Now();
   bool did_navigate = controller_.RendererDidNavigate(
       render_frame_host, params, &details, was_within_same_document,
       was_on_initial_empty_document,
       previous_document_history_intervention_activation, caused_by_ad,
       navigation_request.get());
-  if (!was_within_same_document) {
-    base::UmaHistogramTimes(
-        base::StrCat(
-            {"Navigation.RendererDidNavigateTime.",
-             render_frame_host->GetParent() ? "Subframe" : "MainFrame"}),
-        base::TimeTicks::Now() - start);
-  }
 
   // Update the RenderFrameHost's last committed FrameNavigationEntry, to have a
   // record of it in rare cases where the last committed NavigationEntry may not
@@ -532,10 +524,6 @@ void Navigator::Navigate(std::unique_ptr<NavigationRequest> request,
           false /* check_subframes_only */) &&
       request->browser_initiated_error_navigation_type() ==
           NavigationRequest::BrowserInitiatedErrorNavigationType::kNone;
-
-  base::UmaHistogramBoolean(
-      "Navigation.BrowserInitiated.ShouldDispatchBeforeUnload",
-      should_dispatch_beforeunload);
 
   int nav_entry_id = request->nav_entry_id();
   bool is_pending_entry =
@@ -859,9 +847,6 @@ void Navigator::OnBeginNavigation(
   const bool should_dispatch_beforeunload =
       frame_tree_node->current_frame_host()->ShouldDispatchBeforeUnload(
           true /* check_subframes_only */);
-  base::UmaHistogramBoolean(
-      "Navigation.RendererInitiated.ShouldDispatchBeforeUnload",
-      should_dispatch_beforeunload);
   if (should_dispatch_beforeunload) {
     frame_tree_node->navigation_request()->WillStartBeforeUnload();
     frame_tree_node->current_frame_host()->DispatchBeforeUnload(

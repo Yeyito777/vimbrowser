@@ -1256,10 +1256,6 @@ ServiceWorkerClient::CreateNetworkURLLoaderFactory(
       /*disable_secure_dns=*/nullptr, /*factory_override=*/nullptr,
       GetUIThreadTaskRunner({BrowserTaskType::kNavigationNetworkResponse}));
 
-  base::UmaHistogramCounts100(
-      "ServiceWorker.URLLoaderFactoryInterceptorCountForMainResource",
-      factory_builder.num_interceptors());
-
   // Make the network factory.
   return base::MakeRefCounted<network::WrapperSharedURLLoaderFactory>(
       NavigationURLLoaderImpl::CreateURLLoaderFactoryWithHeaderClient(

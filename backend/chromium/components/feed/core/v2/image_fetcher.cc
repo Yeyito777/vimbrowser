@@ -93,7 +93,6 @@ void ImageFetcher::OnFetchComplete(ImageFetchId id,
   } else {
     response.status_code = request->loader->NetError();
   }
-  MetricsReporter::OnImageFetched(url, response.status_code);
 
   if (response_data)
     response.response_bytes = std::move(response_data).value();

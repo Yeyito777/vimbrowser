@@ -178,55 +178,6 @@ content_settings::PatternPair GetPatternsFromScopingType(
   return patterns;
 }
 
-// Returns whether per-content setting exception information should be
-// collected. All content settings for which this method returns true here be
-// content settings, not website settings (i.e. their value should be a
-// ContentSetting).
-//
-// This method should be kept in sync with histograms.xml, as every type here
-// is an affected histogram under the "ContentSetting" suffix.
-bool ShouldCollectFineGrainedExceptionHistograms(ContentSettingsType type) {
-  switch (type) {
-    case ContentSettingsType::COOKIES:
-    case ContentSettingsType::POPUPS:
-    case ContentSettingsType::ADS:
-    case ContentSettingsType::STORAGE_ACCESS:
-    case ContentSettingsType::JAVASCRIPT_JIT:
-    case ContentSettingsType::JAVASCRIPT_OPTIMIZER:
-      return true;
-    default:
-      return false;
-  }
-}
-
-// Returns whether information about the maximum number of exceptions per
-// embedder/requester should be recorded. Only relevant for setting types that
-// are keyed to both requester and embedder.
-bool ShouldCollectRequesterAndEmbedderHistograms(ContentSettingsType type) {
-  switch (type) {
-    case ContentSettingsType::STORAGE_ACCESS:
-      return true;
-    default:
-      return false;
-  }
-}
-
-const char* ContentSettingToString(ContentSetting setting) {
-  switch (setting) {
-    case CONTENT_SETTING_ALLOW:
-      return "Allow";
-    case CONTENT_SETTING_BLOCK:
-      return "Block";
-    case CONTENT_SETTING_ASK:
-      return "Ask";
-    case CONTENT_SETTING_SESSION_ONLY:
-      return "SessionOnly";
-    case CONTENT_SETTING_DEFAULT:
-    case CONTENT_SETTING_NUM_SETTINGS:
-      NOTREACHED();
-  }
-}
-
 void CheckContentTypeRegistration(ContentSettingsType content_type) {
   if (!content_settings::ContentSettingsRegistry::GetInstance()->Get(
           content_type)) {
@@ -313,9 +264,6 @@ HostContentSettingsMap::HostContentSettingsMap(PrefService* prefs,
       std::move(default_provider);
 
   MigrateSettingsPrecedingPermissionDelegationActivation();
-  if (should_record_metrics) {
-    RecordExceptionMetrics();
-  }
 }
 
 // static
@@ -684,123 +632,6 @@ void HostContentSettingsMap::SetClockForTesting(const base::Clock* clock) {
        user_modifiable_providers_) {
     provider->SetClockForTesting(clock);
   }
-}
-
-void HostContentSettingsMap::RecordExceptionMetrics() {
-  auto* content_setting_registry =
-      content_settings::ContentSettingsRegistry::GetInstance();
-  for (const content_settings::WebsiteSettingsInfo* info :
-       *content_settings::WebsiteSettingsRegistry::GetInstance()) {
-    ContentSettingsType content_type = info->type();
-    const std::string type_name = info->name();
-
-    size_t num_exceptions = 0;
-    base::flat_map<ContentSetting, size_t> num_exceptions_with_setting;
-    const content_settings::ContentSettingsInfo* content_info =
-        content_setting_registry->Get(content_type);
-    ContentSettingsForOneType settings = GetSettingsForOneType(content_type);
-    for (const ContentSettingPatternSource& setting_entry : settings) {
-      // Skip default settings.
-      if (setting_entry.primary_pattern == ContentSettingsPattern::Wildcard() &&
-          setting_entry.secondary_pattern ==
-              ContentSettingsPattern::Wildcard()) {
-        continue;
-      }
-
-      if (setting_entry.source == ProviderType::kPrefProvider) {
-        // |content_info| will be non-nullptr iff |content_type| is a content
-        // setting rather than a website setting.
-        if (content_info) {
-          ++num_exceptions_with_setting[setting_entry.GetContentSetting()];
-        }
-        ++num_exceptions;
-      }
-    }
-
-    std::string histogram_name =
-        "ContentSettings.RegularProfile.Exceptions." + type_name;
-    base::UmaHistogramCustomCounts(histogram_name, num_exceptions, 1, 1000, 30);
-
-    // For some ContentSettingTypes, collect exception histograms broken out by
-    // ContentSetting.
-    if (ShouldCollectFineGrainedExceptionHistograms(content_type)) {
-      CHECK(content_info);
-      for (int setting = 0; setting < CONTENT_SETTING_NUM_SETTINGS; ++setting) {
-        ContentSetting content_setting = IntToContentSetting(setting);
-        if (!content_info->IsSettingValid(content_setting)) {
-          continue;
-        }
-        std::string histogram_with_suffix =
-            histogram_name + "." + ContentSettingToString(content_setting);
-        base::UmaHistogramCustomCounts(
-            histogram_with_suffix, num_exceptions_with_setting[content_setting],
-            1, 1000, 30);
-      }
-    }
-    if (ShouldCollectRequesterAndEmbedderHistograms(content_type)) {
-      std::map<ContentSettingsPattern, int> num_requester;
-      std::map<ContentSettingsPattern, int> num_toplevel;
-      for (const ContentSettingPatternSource& setting : settings) {
-        if (setting.primary_pattern == ContentSettingsPattern::Wildcard() &&
-            setting.secondary_pattern == ContentSettingsPattern::Wildcard()) {
-          continue;
-        }
-        num_requester[setting.primary_pattern]++;
-        num_toplevel[setting.secondary_pattern]++;
-      }
-      auto get_value = [](const std::pair<ContentSettingsPattern, int>& p) {
-        return p.second;
-      };
-      bool empty = num_requester.empty();
-      int max_requester =
-          empty
-              ? 0
-              : std::ranges::max_element(num_requester, {}, get_value)->second;
-      base::UmaHistogramCounts1000(histogram_name + ".MaxRequester",
-                                   max_requester);
-      int max_toplevel =
-          empty ? 0
-                : std::ranges::max_element(num_toplevel, {}, get_value)->second;
-      base::UmaHistogramCounts1000(histogram_name + ".MaxTopLevel",
-                                   max_toplevel);
-    }
-    if (content_type == ContentSettingsType::COOKIES) {
-      RecordThirdPartyCookieMetrics(settings);
-    }
-  }
-}
-
-void HostContentSettingsMap::RecordThirdPartyCookieMetrics(
-    const ContentSettingsForOneType& settings) {
-  size_t num_3pc_allow_exceptions = 0;
-  size_t num_3pc_allow_exceptions_temporary = 0;
-  size_t num_3pc_allow_exceptions_domain_wildcard = 0;
-
-  for (const ContentSettingPatternSource& setting_entry : settings) {
-    if (setting_entry.source == ProviderType::kPrefProvider &&
-        setting_entry.primary_pattern.MatchesAllHosts() &&
-        !setting_entry.secondary_pattern.MatchesAllHosts() &&
-        setting_entry.GetContentSetting() == CONTENT_SETTING_ALLOW) {
-      num_3pc_allow_exceptions++;
-      if (!setting_entry.metadata.expiration().is_null()) {
-        num_3pc_allow_exceptions_temporary++;
-      }
-      if (setting_entry.secondary_pattern.HasDomainWildcard()) {
-        num_3pc_allow_exceptions_domain_wildcard++;
-      }
-    }
-  }
-  base::UmaHistogramCustomCounts(
-      "ContentSettings.RegularProfile.Exceptions.cookies.AllowThirdParty",
-      num_3pc_allow_exceptions, 1, 1000, 30);
-  base::UmaHistogramCustomCounts(
-      "ContentSettings.RegularProfile.Exceptions.cookies."
-      "TemporaryAllowThirdParty",
-      num_3pc_allow_exceptions_temporary, 1, 100, 20);
-  base::UmaHistogramCustomCounts(
-      "ContentSettings.RegularProfile.Exceptions.cookies."
-      "DomainWildcardAllowThirdParty",
-      num_3pc_allow_exceptions_domain_wildcard, 1, 100, 10);
 }
 
 void HostContentSettingsMap::AddObserver(content_settings::Observer* observer) {

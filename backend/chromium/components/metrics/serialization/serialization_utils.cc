@@ -148,10 +148,6 @@ void ReadAndTruncateOrDeleteMetricsFromFile(
     }
   }
 
-  base::UmaHistogramCustomCounts(
-      "Platform.ExternalMetrics.SamplesRead", metrics->size(), 1,
-      SerializationUtils::kMaxMessagesPerRead - 1, 50);
-
   if (delete_file) {
     result = unlink(filename.c_str());
     if (result < 0) {

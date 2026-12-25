@@ -454,9 +454,6 @@ void V4L2StatefulVideoDecoderBackend::OnOutputBufferDequeued(
     // TODO(b/190615065) |flat_timespec| might be repeated with H.264
     // bitstreams, investigate why, and change the if() to DCHECK().
     if (encoding_timestamps_.contains(flat_timespec)) {
-      UMA_HISTOGRAM_TIMES(
-          "Media.PlatformVideoDecoding.Decode",
-          base::TimeTicks::Now() - encoding_timestamps_[flat_timespec]);
       encoding_timestamps_.erase(flat_timespec);
     }
 

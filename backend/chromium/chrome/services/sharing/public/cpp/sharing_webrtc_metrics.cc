@@ -8,18 +8,7 @@
 #include "base/strings/string_util.h"
 
 namespace {
-
-// Common prefix for all webrtc metric in Sharing service.
-const char kMetricsPrefix[] = "Sharing.WebRtc";
-
 }  // namespace
 
 namespace sharing {
-
-void LogWebRtcIceConfigFetched(int count) {
-  base::UmaHistogramExactLinear(
-      base::JoinString({kMetricsPrefix, "IceConfigFetched"}, "."), count,
-      /*value_max=*/10);
-}
-
 }  // namespace sharing

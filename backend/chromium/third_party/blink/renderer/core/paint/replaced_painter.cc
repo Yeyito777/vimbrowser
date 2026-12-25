@@ -284,9 +284,6 @@ void ReplacedPainter::MeasureOverflowMetrics() const {
       layout_replaced_.GetDocument().DevicePixelRatio();
   const int overflow_outside_content_rect =
       (overflow_area - content_area).ToInt() / pow(device_pixel_ratio, 2);
-  UMA_HISTOGRAM_COUNTS_100000(
-      "Blink.Overflow.ReplacedElementAreaOutsideContentRect",
-      overflow_outside_content_rect);
 
   UseCounter::Count(layout_replaced_.GetDocument(),
                     WebFeature::kReplacedElementPaintedWithOverflow);

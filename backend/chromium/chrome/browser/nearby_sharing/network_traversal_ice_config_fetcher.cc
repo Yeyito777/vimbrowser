@@ -152,8 +152,6 @@ void OnIceServersResponse(
     ice_servers = ParseIceConfigJson(*std::move(response_body));
   }
 
-  sharing::LogWebRtcIceConfigFetched(ice_servers.size());
-
   if (ice_servers.empty()) {
     VLOG(1) << "NetworkTraversalIceConfigFetcher returning default ice servers";
     ice_servers = GetDefaultIceServers();

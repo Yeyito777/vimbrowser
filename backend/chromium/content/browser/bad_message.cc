@@ -27,7 +27,6 @@ void LogBadMessage(BadMessageReason reason) {
   TRACE_EVENT_INSTANT1("ipc,security", "content::ReceivedBadMessage",
                        TRACE_EVENT_SCOPE_THREAD, "reason", reason);
   LOG(ERROR) << "Terminating renderer for bad IPC message, reason " << reason;
-  base::UmaHistogramSparse("Stability.BadMessageTerminated.Content", reason);
   base::debug::SetCrashKeyString(bad_message_reason,
                                  base::NumberToString(reason));
 }

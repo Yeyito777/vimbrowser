@@ -70,16 +70,6 @@ std::optional<ConnectToServiceInsecurelyResult> ExtractResultFromErrorString(
 ConnectToServiceFailureReason ExtractFailureReasonFromErrorString(
     const std::string& error_string);
 
-void RecordConnectToServiceInsecurelyResult(
-    ConnectToServiceInsecurelyResult result);
-
-void RecordConnectToServiceFailureReason(ConnectToServiceFailureReason reason);
-
-// Records a specific scenario in which we fail to connect to a remote device
-// that is considered to be bonded.
-void RecordBondedConnectToServiceFailureReason(
-    ConnectToServiceFailureReason reason);
-
 }  // namespace bluetooth
 
 #endif  // DEVICE_BLUETOOTH_BLUEZ_METRICS_RECORDER_H_

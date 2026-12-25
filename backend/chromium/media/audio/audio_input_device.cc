@@ -154,15 +154,6 @@ void AudioInputDevice::Stop() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT0("audio", "AudioInputDevice::Stop");
 
-  if (enable_uma_) {
-    if (detect_dead_stream_ == DeadStreamDetection::kEnabled) {
-      UMA_HISTOGRAM_BOOLEAN("Media.Audio.Capture.DetectedMissingCallbacks",
-                            alive_checker_ && alive_checker_->DetectedDead());
-    }
-
-    UMA_HISTOGRAM_ENUMERATION("Media.Audio.Capture.StreamCallbackError2",
-                              had_error_);
-  }
   had_error_ = kNoError;
 
   // Close the stream, if we haven't already.
@@ -394,10 +385,6 @@ AudioInputDevice::AudioThreadCallback::AudioThreadCallback(
 }
 
 AudioInputDevice::AudioThreadCallback::~AudioThreadCallback() {
-  if (enable_uma_) {
-    UMA_HISTOGRAM_LONG_TIMES("Media.Audio.Capture.InputStreamDuration",
-                             base::TimeTicks::Now() - start_time_);
-  }
 }
 
 void AudioInputDevice::AudioThreadCallback::MapSharedMemory() {

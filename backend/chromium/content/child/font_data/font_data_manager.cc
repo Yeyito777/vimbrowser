@@ -324,8 +324,6 @@ sk_sp<SkTypeface> FontDataManager::CreateTypefaceFromMatchResult(
           if (new_mapping->Initialize(std::move(
                   match_result->typeface_data->get_font_file()->file_handle))) {
             mapped_files_entry = std::move(new_mapping);
-            base::UmaHistogramCounts1000(
-                "Chrome.FontDataManager.NumMappedFiles", mapped_files_.size());
           }
         }
         file_mapping = mapped_files_entry.get();

@@ -304,9 +304,6 @@ class PLATFORM_EXPORT ResourceFetcher
 
   void UpdateImagePrioritiesAndSpeculativeDecodes();
 
-  // Returns whether the given resource is contained as a preloaded resource.
-  bool ContainsAsPreload(Resource*) const;
-
   void RemovePreload(Resource*);
 
   void LoosenLoadThrottlingPolicy() { scheduler_->LoosenThrottlingPolicy(); }
@@ -559,9 +556,6 @@ class PLATFORM_EXPORT ResourceFetcher
                                         const PendingResourceTimingInfo& info,
                                         base::TimeTicks response_end);
   SubresourceWebBundle* GetMatchingBundle(const KURL& url) const;
-  void RecordResourceHistogram(std::string_view prefix,
-                               ResourceType type,
-                               RevalidationPolicyForMetrics policy) const;
 
   Member<DetachableResourceFetcherProperties> properties_;
   Member<ResourceLoadObserver> resource_load_observer_;

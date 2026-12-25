@@ -94,8 +94,6 @@ favicon_base::FaviconRawBitmapResult FaviconBackend::GetLargestFaviconForUrl(
     const GURL& page_url,
     const std::vector<favicon_base::IconTypeSet>& icon_types_list,
     int minimum_size_in_pixels) {
-  base::TimeTicks beginning_time = base::TimeTicks::Now();
-
   std::vector<IconMapping> icon_mappings;
   if (!db_->GetIconMappingsForPageURL(page_url, &icon_mappings) ||
       icon_mappings.empty())
@@ -169,9 +167,6 @@ favicon_base::FaviconRawBitmapResult FaviconBackend::GetLargestFaviconForUrl(
   bitmap_result.expired = IsFaviconBitmapExpired(last_updated);
   bitmap_result.fetched_because_of_page_visit = last_requested.is_null();
 
-  LOCAL_HISTOGRAM_TIMES("FaviconBackend.GetLargestFaviconForURL",
-                        base::TimeTicks::Now() - beginning_time);
-
   if (!bitmap_result.is_valid())
     return {};
 
@@ -198,17 +193,12 @@ FaviconBackend::GetFaviconsForUrl(const GURL& page_url,
         icon_sizes.end()) {
       continue;
     }
-    bool size_found = false;
     for (auto result : bitmap_results) {
       if (result.pixel_size.width() == size &&
           result.pixel_size.height() == size) {
-        size_found = true;
         break;
       }
     }
-    base::UmaHistogramBoolean(
-        "Favicons.IconSuccess." + base::NumberToString(size) + "px",
-        size_found);
   }
   return bitmap_results;
 }
@@ -478,11 +468,9 @@ FaviconBackend::GetFaviconsFromDB(const GURL& page_url,
   // Get FaviconIDs for `page_url` and one of `icon_types`.
   std::vector<IconMapping> icon_mappings;
   db_->GetIconMappingsForPageURL(page_url, icon_types, &icon_mappings);
-  bool fallback_to_host_attempted = false;
 
   if (icon_mappings.empty() && fallback_to_host &&
       page_url.SchemeIsHTTPOrHTTPS()) {
-    fallback_to_host_attempted = true;
     std::optional<GURL> fallback_page_url;
 
     // We didn't find any matches, and the caller passed `fallback_to_host` to
@@ -513,10 +501,6 @@ FaviconBackend::GetFaviconsFromDB(const GURL& page_url,
 
   std::vector<favicon_base::FaviconRawBitmapResult> results =
       GetFaviconBitmapResultsForBestMatch(favicon_ids, desired_sizes);
-  if (fallback_to_host_attempted) {
-    base::UmaHistogramBoolean("Favicons.FallbackToHostSuccess",
-                              results.size() > 0);
-  }
   return results;
 }
 

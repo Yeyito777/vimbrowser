@@ -75,9 +75,6 @@ class OOMKillsMonitor {
 
   // Member variables.
 
-  // The number of OOM kills since monitoring is started.
-  unsigned long oom_kills_count_ = 0;
-
   // The number of OOM kills per day.
   unsigned long oom_kills_daily_count_ = 0;
 

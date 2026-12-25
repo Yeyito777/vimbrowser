@@ -100,10 +100,6 @@ class CORE_EXPORT ScriptStreamer : public GarbageCollected<ScriptStreamer> {
   virtual v8::ScriptType GetScriptType() const = 0;
   virtual void Trace(Visitor*) const {}
 
-  static void RecordStreamingHistogram(ScriptSchedulingType type,
-                                       bool can_use_streamer,
-                                       ScriptStreamer::NotStreamingReason);
-
   // Returns false if we cannot stream the given encoding.
   static bool ConvertEncoding(const AtomicString& encoding_name,
                               v8::ScriptCompiler::StreamedSource::Encoding*);
@@ -305,16 +301,6 @@ class CORE_EXPORT BackgroundInlineScriptStreamer final
   bool TimedOut() const { return timed_out_; }
 
   v8::ScriptCompiler::StreamedSource* Source(v8::ScriptType expected_type);
-
-  base::TimeDelta ElapsedTime() const {
-    CHECK(source_);
-    // This should only be accessed from the main thread after Run() has
-    // completed.
-    return base::Microseconds(
-        source_->compilation_details().background_time_in_microseconds);
-  }
-
-  uint64_t script_length() const { return script_length_; }
 
  private:
   friend class ThreadSafeRefCounted<BackgroundInlineScriptStreamer>;

@@ -693,11 +693,6 @@ int BrowserMainLoop::PreCreateThreads() {
   // happen.
   SiteIsolationPolicy::ApplyGlobalIsolatedOrigins();
 
-  // Record whether the current site isolation configuration is "Site Per
-  // Process" or a stricter mode, such as "Strict Origin Isolation."
-  base::UmaHistogramBoolean("SiteIsolation.IsSitePerProcessOrStricter",
-                            SiteIsolationPolicy::IsSitePerProcessOrStricter());
-
 
   // Generate the browser process salt. This is then accessible by calls to
   // GetPseudonymizationSalt in the browser process. This generation is only

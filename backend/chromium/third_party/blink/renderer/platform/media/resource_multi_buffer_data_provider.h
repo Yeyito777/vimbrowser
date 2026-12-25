@@ -126,8 +126,6 @@ class PLATFORM_EXPORT ResourceMultiBufferDataProvider
   // Is the client an audio element?
   bool is_client_audio_element_ = false;
 
-  size_t total_bytes_received_ = 0;
-
   const scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
 
   base::WeakPtrFactory<ResourceMultiBufferDataProvider> weak_factory_{this};

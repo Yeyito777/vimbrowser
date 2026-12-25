@@ -47,20 +47,6 @@ const int64_t kUploadChunkSize = (1LL << 30);  // 1GB
 // larger than the size is processed by resumable upload.
 const int64_t kMaxMultipartUploadSize = (1LL << 20);  // 1MB
 
-// Drive upload protocol. This is used to back a histogram. Sync this with UMA
-// enum "DriveUploadProtocol" and treat this as append-only.
-enum DriveUploadProtocol {
-  UPLOAD_METHOD_RESUMABLE,
-  UPLOAD_METHOD_MULTIPART,
-  UPLOAD_METHOD_BATCH,
-  UPLOAD_METHOD_MAX_VALUE
-};
-
-void RecordDriveUploadProtocol(DriveUploadProtocol protocol) {
-  UMA_HISTOGRAM_ENUMERATION("Drive.UploadProtocol", protocol,
-                            UPLOAD_METHOD_MAX_VALUE);
-}
-
 }  // namespace
 
 // Refcounted helper class to manage batch request. DriveUploader uses the class
@@ -311,10 +297,8 @@ void DriveUploader::CallUploadServiceAPINewFile(
     // If this is a batched request, calls the API on the request instead.
     if (batch_request) {
       service = batch_request->configurator();
-      RecordDriveUploadProtocol(UPLOAD_METHOD_BATCH);
     } else {
       service = drive_service_;
-      RecordDriveUploadProtocol(UPLOAD_METHOD_MULTIPART);
     }
     info_ptr->cancel_callback = service->MultipartUploadNewFile(
         info_ptr->content_type, /*converted_mime_type=*/std::nullopt,
@@ -325,7 +309,6 @@ void DriveUploader::CallUploadServiceAPINewFile(
                        std::move(upload_file_info)),
         info_ptr->progress_callback);
   } else {
-    RecordDriveUploadProtocol(UPLOAD_METHOD_RESUMABLE);
     info_ptr->cancel_callback = drive_service_->InitiateUploadNewFile(
         info_ptr->content_type, info_ptr->content_length, parent_resource_id,
         title, options,
@@ -348,10 +331,8 @@ void DriveUploader::CallUploadServiceAPIExistingFile(
     // If this is a batched request, calls the API on the request instead.
     if (batch_request) {
       service = batch_request->configurator();
-      RecordDriveUploadProtocol(UPLOAD_METHOD_BATCH);
     } else {
       service = drive_service_;
-      RecordDriveUploadProtocol(UPLOAD_METHOD_MULTIPART);
     }
     info_ptr->cancel_callback = service->MultipartUploadExistingFile(
         info_ptr->content_type, info_ptr->content_length, resource_id,
@@ -361,7 +342,6 @@ void DriveUploader::CallUploadServiceAPIExistingFile(
                        std::move(upload_file_info)),
         info_ptr->progress_callback);
   } else {
-    RecordDriveUploadProtocol(UPLOAD_METHOD_RESUMABLE);
     info_ptr->cancel_callback = drive_service_->InitiateUploadExistingFile(
         info_ptr->content_type, info_ptr->content_length, resource_id, options,
         base::BindOnce(&DriveUploader::OnUploadLocationReceived,

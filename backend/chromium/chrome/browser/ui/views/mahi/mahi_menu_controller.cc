@@ -224,13 +224,6 @@ bool MahiMenuController::IsFocusedPageDistillable() {
              chromeos::switches::kUseFakeMahiManager);
 }
 
-void MahiMenuController::RecordPageDistillable() {
-  // Records metric of whether the page is distillable when Mahi menu is
-  // requested to show.
-  base::UmaHistogramBoolean(kMahiContextMenuDistillableHistogram,
-                            IsFocusedPageDistillable());
-}
-
 base::WeakPtr<MahiMenuController> MahiMenuController::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
 }

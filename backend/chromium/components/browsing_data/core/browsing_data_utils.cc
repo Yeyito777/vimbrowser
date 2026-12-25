@@ -54,34 +54,4 @@ base::Time CalculateEndDeleteTime(TimePeriod time_period) {
   return base::Time::Max();
 }
 
-void RecordDeletionForPeriod(TimePeriod period) {
-  switch (period) {
-    case TimePeriod::LAST_15_MINUTES:
-      base::RecordAction(
-          base::UserMetricsAction("ClearBrowsingData_Last15Minutes"));
-      break;
-    case TimePeriod::LAST_HOUR:
-      base::RecordAction(base::UserMetricsAction("ClearBrowsingData_LastHour"));
-      break;
-    case TimePeriod::LAST_DAY:
-      base::RecordAction(base::UserMetricsAction("ClearBrowsingData_LastDay"));
-      break;
-    case TimePeriod::LAST_WEEK:
-      base::RecordAction(base::UserMetricsAction("ClearBrowsingData_LastWeek"));
-      break;
-    case TimePeriod::FOUR_WEEKS:
-      base::RecordAction(
-          base::UserMetricsAction("ClearBrowsingData_LastMonth"));
-      break;
-    case TimePeriod::ALL_TIME:
-      base::RecordAction(
-          base::UserMetricsAction("ClearBrowsingData_Everything"));
-      break;
-    case TimePeriod::OLDER_THAN_30_DAYS:
-      base::RecordAction(
-          base::UserMetricsAction("ClearBrowsingData_OlderThan30Days"));
-      break;
-  }
-}
-
 }  // namespace browsing_data

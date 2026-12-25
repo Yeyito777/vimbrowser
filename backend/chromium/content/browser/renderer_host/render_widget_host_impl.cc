@@ -401,9 +401,6 @@ RenderWidgetHostImpl::RenderWidgetHostImpl(
           (frame_tree && frame_tree->is_primary())
               ? std::make_unique<CompositorMetricRecorder>(this)
               : nullptr) {
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.RenderWidgetHostConstructor");
-
   // The page should be hidden during prerendering.
   CHECK(!frame_tree_ || !frame_tree_->is_prerendering() || hidden);
 
@@ -457,51 +454,12 @@ RenderWidgetHostImpl::RenderWidgetHostImpl(
 
   if (!hidden) {
     latest_shown_time_ = base::TimeTicks::Now();
-    first_shown_time_ = latest_shown_time_;
   }
 }
 
 RenderWidgetHostImpl::~RenderWidgetHostImpl() {
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.RenderWidgetHostDestructor");
   CHECK(!self_owned_);
   render_frame_metadata_provider_.RemoveObserver(this);
-
-  if (was_ever_shown_ && is_topmost_frame_widget_with_view_ &&
-      compositor_metric_recorder_) {
-    // Log UMA related to possible suppression of input events until the
-    // renderer has pushed content to viz (https://crbug.com/40057499).
-    base::UmaHistogramBoolean("Renderer.ContentProduction.SignalReceived",
-                              first_content_metadata_received_);
-    if (first_content_metadata_received_) {
-      base::TimeDelta delay_from_unhide;
-      if (first_content_metadata_time_ > first_shown_time_) {
-        delay_from_unhide = first_content_metadata_time_ - first_shown_time_;
-      }
-      base::UmaHistogramTimes("Renderer.ContentProduction.DelayFromUnhide",
-                              delay_from_unhide);
-    } else if (!paint_holding_activated_) {
-      base::TimeTicks now = base::TimeTicks::Now();
-
-      base::TimeDelta commit_to_unhide_delay;
-      base::TimeDelta lifespan_from_commit;
-      base::TimeDelta lifespan_from_unhide = now - first_shown_time_;
-
-      base::TimeTicks commit_nav_time =
-          compositor_metric_recorder_->CommitNavigationTime();
-      if (commit_nav_time != base::TimeTicks()) {
-        commit_to_unhide_delay = first_shown_time_ - commit_nav_time;
-        lifespan_from_commit = now - commit_nav_time;
-      }
-
-      base::UmaHistogramTimes("Renderer.ContentProduction.CommitToUnhideDelay",
-                              commit_to_unhide_delay);
-      base::UmaHistogramTimes("Renderer.ContentProduction.LifespanFromCommit",
-                              lifespan_from_commit);
-      base::UmaHistogramTimes("Renderer.ContentProduction.LifespanFromUnhide",
-                              lifespan_from_unhide);
-    }
-  }
 
   if (!destroyed_) {
     Destroy(false);
@@ -872,7 +830,6 @@ void RenderWidgetHostImpl::WasShown(
   latest_shown_time_ = base::TimeTicks::Now();
   if (!was_ever_shown_) {
     was_ever_shown_ = true;
-    first_shown_time_ = latest_shown_time_;
   }
 
   // If we navigated in background, clear the displayed graphics of the
@@ -1472,8 +1429,6 @@ void RenderWidgetHostImpl::DidNavigate() {
 }
 
 void RenderWidgetHostImpl::InitializePaintHolding(bool active) {
-  paint_holding_activated_ = active;
-
   if (!active) {
     // Input router remains inactive in the post-navigation page while
     // paint-holding shows the user a snapshot of previous page.  If
@@ -2372,15 +2327,6 @@ void RenderWidgetHostImpl::RendererIsUnresponsive(
     RendererIsUnresponsiveReason reason,
     base::RepeatingClosure restart_hang_monitor_timeout) {
   is_unresponsive_ = true;
-
-  base::UmaHistogramEnumeration("Renderer.Unresponsive.Reason", reason);
-  if (IsHidden()) {
-    base::UmaHistogramEnumeration("Renderer.Unresponsive.Reason.NotVisible",
-                                  reason);
-  } else {
-    base::UmaHistogramEnumeration("Renderer.Unresponsive.Reason.Visible",
-                                  reason);
-  }
 
   if (delegate_) {
     delegate_->RendererUnresponsive(this,
@@ -3587,7 +3533,6 @@ void RenderWidgetHostImpl::OnRenderFrameMetadataChangedAfterActivation(
     base::TimeTicks activation_time) {
   if (!first_content_metadata_received_) {
     first_content_metadata_received_ = true;
-    first_content_metadata_time_ = base::TimeTicks::Now();
     input_router()->MakeActive();
   }
 
@@ -3765,7 +3710,6 @@ void RenderWidgetHostImpl::CompositorMetricRecorder::
     return;
   }
   commit_nav_timestamp_ = base::TimeTicks::Now();
-  TryToRecordMetrics();
 }
 
 void RenderWidgetHostImpl::CompositorMetricRecorder::DidSwap() {
@@ -3779,7 +3723,6 @@ void RenderWidgetHostImpl::CompositorMetricRecorder::DidSwap() {
     return;
   }
   swap_rfh_timestamp_ = base::TimeTicks::Now();
-  TryToRecordMetrics();
 }
 
 void RenderWidgetHostImpl::CompositorMetricRecorder::DidRequestFrameSink() {
@@ -3787,54 +3730,6 @@ void RenderWidgetHostImpl::CompositorMetricRecorder::DidRequestFrameSink() {
     return;
   }
   create_frame_sink_timestamp_ = base::TimeTicks::Now();
-  TryToRecordMetrics();
-}
-
-base::TimeTicks
-RenderWidgetHostImpl::CompositorMetricRecorder::CommitNavigationTime() {
-  return commit_nav_timestamp_;
-}
-
-void RenderWidgetHostImpl::CompositorMetricRecorder::TryToRecordMetrics() {
-  if (commit_nav_timestamp_ == base::TimeTicks() ||
-      swap_rfh_timestamp_ == base::TimeTicks() ||
-      create_frame_sink_timestamp_ == base::TimeTicks()) {
-    // We need all three events (commit, swap RFH, frame sink creation) to have
-    // happened to record the metrics.
-    return;
-  }
-
-  if (create_frame_sink_timestamp_ < commit_nav_timestamp_) {
-    base::UmaHistogramBoolean("Navigation.CompositorRequestedBeforeCommit2",
-                              true);
-    UMA_HISTOGRAM_CUSTOM_TIMES(
-        "Navigation.CompositorCreationToCommit2",
-        commit_nav_timestamp_ - create_frame_sink_timestamp_,
-        base::Milliseconds(1), base::Minutes(10), 50);
-  } else {
-    base::UmaHistogramBoolean("Navigation.CompositorRequestedBeforeCommit2",
-                              false);
-    base::UmaHistogramCustomTimes(
-        "Navigation.CommitToCompositorCreation",
-        create_frame_sink_timestamp_ - commit_nav_timestamp_,
-        base::Milliseconds(1), base::Minutes(10), 50);
-  }
-
-  if (create_frame_sink_timestamp_ < swap_rfh_timestamp_) {
-    base::UmaHistogramBoolean("Navigation.CompositorRequestedBeforeSwapRFH2",
-                              true);
-    base::UmaHistogramCustomTimes(
-        "Navigation.CompositorCreationToSwapRFH2",
-        swap_rfh_timestamp_ - create_frame_sink_timestamp_,
-        base::Milliseconds(1), base::Minutes(10), 50);
-  } else {
-    base::UmaHistogramBoolean("Navigation.CompositorRequestedBeforeSwapRFH2",
-                              false);
-    base::UmaHistogramCustomTimes(
-        "Navigation.SwapRFHToCompositorCreation",
-        create_frame_sink_timestamp_ - swap_rfh_timestamp_,
-        base::Milliseconds(1), base::Minutes(10), 50);
-  }
 }
 
 }  // namespace content

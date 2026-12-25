@@ -6,16 +6,6 @@
 #define THIRD_PARTY_BLINK_PUBLIC_COMMON_PAGE_V8_COMPILE_HINTS_HISTOGRAMS_H_
 
 namespace blink::v8_compile_hints {
-
-inline constexpr const char* kStatusHistogram =
-    "WebCore.Scripts.V8CompileHintsStatus";
-
-inline constexpr const char* kLocalCompileHintsGeneratedHistogram =
-    "WebCore.Scripts.V8LocalCompileHintsGenerated";
-
-inline constexpr const char* kLocalCompileHintsObsoletedByCodeCacheHistogram =
-    "WebCore.Scripts.V8LocalCompileHintsObsoletedByCodeCache";
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 enum class Status {
@@ -34,12 +24,6 @@ enum class Status {
   kNoCompileHintsModuleNonStreaming = 12,
   kNoCompileHintsStreaming = 13,
   kMaxValue = kNoCompileHintsStreaming
-};
-
-enum class LocalCompileHintsGenerated {
-  kNonFinal = 0,
-  kFinal = 1,
-  kMaxValue = kFinal
 };
 
 }  // namespace blink::v8_compile_hints

@@ -768,11 +768,6 @@ IndexedDBContextImpl::~IndexedDBContextImpl() {
   }
   bucket_contexts_.clear();
   task_runner_limiters_.clear();
-
-  if (!in_memory()) {
-    base::UmaHistogramTimes("IndexedDB.ContextShutdownDuration",
-                            base::TimeTicks::Now() - shutdown_start_time_);
-  }
 }
 
 void IndexedDBContextImpl::ShutdownOnIDBSequence(

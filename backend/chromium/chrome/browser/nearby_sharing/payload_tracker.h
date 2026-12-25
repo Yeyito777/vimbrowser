@@ -51,8 +51,6 @@ class PayloadTracker : public NearbyConnectionsManager::PayloadStatusListener {
   uint64_t GetTotalTransferred() const;
   double CalculateProgressPercent() const;
 
-  void EmitFinalMetrics(nearby::connections::mojom::PayloadStatus status) const;
-
   ShareTarget share_target_;
   base::RepeatingCallback<void(ShareTarget, TransferMetadata)> update_callback_;
 
@@ -64,11 +62,6 @@ class PayloadTracker : public NearbyConnectionsManager::PayloadStatusListener {
   int last_update_progress_ = 0;
   base::Time last_update_timestamp_;
 
-  // For metrics.
-  size_t num_text_attachments_ = 0;
-  size_t num_file_attachments_ = 0;
-  size_t num_wifi_credentials_attachments_ = 0;
-  uint64_t num_first_update_bytes_ = 0;
   std::optional<base::TimeTicks> first_update_timestamp_;
   std::optional<Medium> last_upgraded_medium_;
 };

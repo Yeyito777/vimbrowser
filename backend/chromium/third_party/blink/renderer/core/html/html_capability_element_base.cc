@@ -1014,13 +1014,10 @@ void HTMLCapabilityElementBase::HandleActivation(Event& event,
           GetExecutionContext(), GetDomNodeId(),
           protocol::Audits::PermissionElementIssueTypeEnum::RequestInProgress,
           GetType(), /*is_warning=*/false);
-      RecordPermissionElementUserInteractionAccepted(TagQName(), false);
       return;
     }
 
     bool is_user_interaction_enabled = IsClickingEnabled();
-    RecordPermissionElementUserInteractionAccepted(TagQName(),
-                                                   is_user_interaction_enabled);
     if (is_user_interaction_enabled) {
       std::move(on_success).Run();
     }
@@ -1029,7 +1026,6 @@ void HTMLCapabilityElementBase::HandleActivation(Event& event,
         GetExecutionContext(), GetDomNodeId(),
         protocol::Audits::PermissionElementIssueTypeEnum::UntrustedEvent,
         GetType(), /*is_warning=*/false);
-    RecordPermissionElementUserInteractionAccepted(TagQName(), false);
 
     RecordPermissionElementUserInteractionDeniedReason(
         TagQName(), UserInteractionDeniedReason::kUntrustedEvent);
@@ -1403,8 +1399,6 @@ bool HTMLCapabilityElementBase::IsStyleValid() {
 
   // No computed style when using `display: none`.
   if (!style) {
-    RecordPermissionElementInvalidStyleReason(
-        TagQName(), InvalidStyleReason::kNoComputedStyle);
     return false;
   }
 
@@ -1415,8 +1409,6 @@ bool HTMLCapabilityElementBase::IsStyleValid() {
         GetExecutionContext(), GetDomNodeId(),
         protocol::Audits::PermissionElementIssueTypeEnum::InvalidDisplayStyle,
         GetType(), /*is_warning=*/true);
-    RecordPermissionElementInvalidStyleReason(
-        TagQName(), InvalidStyleReason::kInvalidDisplayProperty);
     return false;
   }
 
@@ -1425,8 +1417,6 @@ bool HTMLCapabilityElementBase::IsStyleValid() {
         GetExecutionContext(), GetDomNodeId(),
         protocol::Audits::PermissionElementIssueTypeEnum::NonOpaqueColor,
         GetType(), /*is_warning=*/true);
-    RecordPermissionElementInvalidStyleReason(
-        TagQName(), InvalidStyleReason::kNonOpaqueColorOrBackgroundColor);
     return false;
   }
 
@@ -1435,8 +1425,6 @@ bool HTMLCapabilityElementBase::IsStyleValid() {
         GetExecutionContext(), GetDomNodeId(),
         protocol::Audits::PermissionElementIssueTypeEnum::LowContrast,
         GetType(), /*is_warning=*/true);
-    RecordPermissionElementInvalidStyleReason(
-        TagQName(), InvalidStyleReason::kLowConstrastColorAndBackgroundColor);
     return false;
   }
 
@@ -1467,8 +1455,6 @@ bool HTMLCapabilityElementBase::IsStyleValid() {
         GetExecutionContext(), GetDomNodeId(),
         protocol::Audits::PermissionElementIssueTypeEnum::FontSizeTooSmall,
         GetType(), /*is_warning=*/true);
-    RecordPermissionElementInvalidStyleReason(
-        TagQName(), InvalidStyleReason::kTooSmallFontSize);
     return false;
   }
 
@@ -1483,8 +1469,6 @@ bool HTMLCapabilityElementBase::IsStyleValid() {
         GetExecutionContext(), GetDomNodeId(),
         protocol::Audits::PermissionElementIssueTypeEnum::FontSizeTooLarge,
         GetType(), /*is_warning=*/true);
-    RecordPermissionElementInvalidStyleReason(
-        TagQName(), InvalidStyleReason::kTooLargeFontSize);
     return false;
   }
 

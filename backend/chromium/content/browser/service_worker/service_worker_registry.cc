@@ -310,16 +310,6 @@ void ServiceWorkerRegistry::FindRegistrationForClientUrl(
       purpose == Purpose::kNavigation
           ? base::BindOnce(
                 [](bool* is_mojo_called, bool storage_key_is_first_party) {
-                  base::UmaHistogramBoolean(
-                      "ServiceWorker.FindRegistrationForClientUrl."
-                      "SkippedMojoCall.OnNavigation2",
-                      !(*is_mojo_called));
-                  if (storage_key_is_first_party) {
-                    base::UmaHistogramBoolean(
-                        "ServiceWorker.FindRegistrationForClientUrl."
-                        "SkippedMojoCall.OnNavigation2.StorageKeyIsFirstParty",
-                        !(*is_mojo_called));
-                  }
                 },
                 base::Unretained(&is_mojo_called), key.IsFirstPartyContext())
           : base::DoNothing());
@@ -363,9 +353,6 @@ void ServiceWorkerRegistry::FindRegistrationForClientUrl(
     }
     no_registration = !matched_scope;
   }
-  base::UmaHistogramBoolean(
-      "ServiceWorker.FindRegistrationForClientUrl.IsCalledForNavigation",
-      purpose == Purpose::kNavigation);
   if (matched_scope) {
     auto it = registration_id_cache_.Get(std::make_pair(*matched_scope, key));
     if (it != registration_id_cache_.end()) {
@@ -947,12 +934,6 @@ void ServiceWorkerRegistry::DidGetRegisteredStorageKeysOnStartupDeprecated(
 
   if (on_registrations_initialized_for_test_) {
     std::move(on_registrations_initialized_for_test_).Run();
-  }
-
-  if (!start_time.is_null()) {
-    base::UmaHistogramMediumTimes(
-        "ServiceWorker.Storage.RegisteredStorageKeyCacheInitialization.Time2",
-        base::TimeTicks::Now() - start_time);
   }
 }
 

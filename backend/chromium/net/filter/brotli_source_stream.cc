@@ -54,14 +54,6 @@ class BrotliSourceStream : public FilterSourceStream {
   BrotliSourceStream& operator=(const BrotliSourceStream&) = delete;
 
   ~BrotliSourceStream() override {
-    if (decoding_status_ == DecodingStatus::DECODING_DONE) {
-      // CompressionPercent is undefined when there is no output produced.
-      if (produced_bytes_ != 0) {
-        UMA_HISTOGRAM_PERCENTAGE(
-            "BrotliFilter.CompressionPercent",
-            static_cast<int>((consumed_bytes_ * 100) / produced_bytes_));
-      }
-    }
   }
 
  private:

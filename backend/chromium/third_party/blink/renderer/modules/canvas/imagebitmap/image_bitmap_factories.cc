@@ -137,40 +137,22 @@ inline ImageBitmapSource* ToImageBitmapSourceInternal(
 
   switch (value->GetContentType()) {
     case V8ImageBitmapSource::ContentType::kBlob:
-      UMA_HISTOGRAM_ENUMERATION("Blink.Canvas.CreateImageBitmapSource",
-                                kCreateImageBitmapSourceBlob);
       return value->GetAsBlob();
     case V8ImageBitmapSource::ContentType::kHTMLCanvasElement:
-      UMA_HISTOGRAM_ENUMERATION("Blink.Canvas.CreateImageBitmapSource",
-                                kCreateImageBitmapSourceHTMLCanvasElement);
       return value->GetAsHTMLCanvasElement();
     case V8ImageBitmapSource::ContentType::kHTMLImageElement:
-      UMA_HISTOGRAM_ENUMERATION("Blink.Canvas.CreateImageBitmapSource",
-                                kCreateImageBitmapSourceHTMLImageElement);
       return value->GetAsHTMLImageElement();
     case V8ImageBitmapSource::ContentType::kHTMLVideoElement:
-      UMA_HISTOGRAM_ENUMERATION("Blink.Canvas.CreateImageBitmapSource",
-                                kCreateImageBitmapSourceHTMLVideoElement);
       return value->GetAsHTMLVideoElement();
     case V8ImageBitmapSource::ContentType::kImageBitmap:
-      UMA_HISTOGRAM_ENUMERATION("Blink.Canvas.CreateImageBitmapSource",
-                                kCreateImageBitmapSourceImageBitmap);
       return value->GetAsImageBitmap();
     case V8ImageBitmapSource::ContentType::kImageData:
-      UMA_HISTOGRAM_ENUMERATION("Blink.Canvas.CreateImageBitmapSource",
-                                kCreateImageBitmapSourceImageData);
       return value->GetAsImageData();
     case V8ImageBitmapSource::ContentType::kOffscreenCanvas:
-      UMA_HISTOGRAM_ENUMERATION("Blink.Canvas.CreateImageBitmapSource",
-                                kCreateImageBitmapSourceOffscreenCanvas);
       return value->GetAsOffscreenCanvas();
     case V8ImageBitmapSource::ContentType::kSVGImageElement:
-      UMA_HISTOGRAM_ENUMERATION("Blink.Canvas.CreateImageBitmapSource",
-                                kCreateImageBitmapSourceSVGImageElement);
       return value->GetAsSVGImageElement();
     case V8ImageBitmapSource::ContentType::kVideoFrame:
-      UMA_HISTOGRAM_ENUMERATION("Blink.Canvas.CreateImageBitmapSource",
-                                kCreateImageBitmapSourceVideoFrame);
       return value->GetAsVideoFrame();
   }
 

@@ -147,7 +147,6 @@ class LineBreakStrategy {
     DCHECK(!context->BalancedAvailableWidth());
     DCHECK_GT(opportunities.size(), 0u);
     DCHECK(!opportunities.back().HasShapeExclusions());
-    const base::ElapsedTimer timer;
 
     // Try `ScoreLineBreaker` first if it's applicable.
     if (use_score_line_break_ && score_line_break_context_->IsActive()) {
@@ -160,8 +159,6 @@ class LineBreakStrategy {
         optimizer.BalanceBreakPoints(leading_floats,
                                      *score_line_break_context_);
         if (!score_line_break_context_->GetLineBreakPoints().empty()) {
-          UMA_HISTOGRAM_TIMES("Renderer.Layout.TextWrapBalance",
-                              timer.Elapsed());
           return;
         }
       }
@@ -179,7 +176,6 @@ class LineBreakStrategy {
         if (score_line_break_context_) {
           score_line_break_context_->GetLineInfoList().Clear();
         }
-        UMA_HISTOGRAM_TIMES("Renderer.Layout.TextWrapBalance", timer.Elapsed());
         return;
       }
     }
@@ -196,7 +192,6 @@ class LineBreakStrategy {
     if (!score_line_break_context_->IsActive()) [[unlikely]] {
       return;
     }
-    const base::ElapsedTimer timer;
     LineWidths line_widths;
     if (!line_widths.Set(node, opportunities, break_token)) [[unlikely]] {
       // The next line may have less opportunities that keep running, without
@@ -209,9 +204,6 @@ class LineBreakStrategy {
     if (score_line_break_context_->IsActive()) {
       // There are more lines until the end of a paragraph, keep looking.
       return;
-    }
-    if (!score_line_break_context_->GetLineBreakPoints().empty()) {
-      UMA_HISTOGRAM_TIMES("Renderer.Layout.TextWrapPretty", timer.Elapsed());
     }
   }
 

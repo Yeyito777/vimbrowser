@@ -466,8 +466,6 @@ void FileSystemAccessObserverObservation::OnPermissionStatusChanged() {
 
 void FileSystemAccessObserverObservation::RecordCallbackCountUMA() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::UmaHistogramCounts1000(
-      "Storage.FileSystemAccess.ObservationCallbackRate", callback_count_);
   callback_count_ = 0;
 }
 

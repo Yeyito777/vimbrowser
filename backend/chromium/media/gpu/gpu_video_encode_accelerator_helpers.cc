@@ -255,8 +255,6 @@ VEAEncodingLatencyMetricsHelper::~VEAEncodingLatencyMetricsHelper() {
   if (frame_count_ == 0) {
     return;
   }
-
-  base::UmaHistogramCounts1000(uma_name_, total_encode_time_ms_ / frame_count_);
 }
 
 void VEAEncodingLatencyMetricsHelper::EncodeOneFrame(
@@ -265,14 +263,6 @@ void VEAEncodingLatencyMetricsHelper::EncodeOneFrame(
   const uint64_t delta_ms = time_delta.InMilliseconds();
 
   if (!base::CheckAdd(total_encode_time_ms_, delta_ms).IsValid()) {
-    // If overflow happens, report the metrics and reset the counters.
-    // Use checked math to detect overflow when adding delta_ms to
-    // total_encode_time_ms_. This avoids manual limit arithmetic and is
-    // clearer about intent.
-    if (frame_count_ > 0) {
-      base::UmaHistogramCounts1000(uma_name_,
-                                   total_encode_time_ms_ / frame_count_);
-    }
     frame_count_ = 0;
     total_encode_time_ms_ = 0;
   }
@@ -280,8 +270,6 @@ void VEAEncodingLatencyMetricsHelper::EncodeOneFrame(
   frame_count_++;
   total_encode_time_ms_ += delta_ms;
   if (is_key_frame) {
-    base::UmaHistogramCounts1000(uma_name_,
-                                 total_encode_time_ms_ / frame_count_);
     frame_count_ = 0;
     total_encode_time_ms_ = 0;
   }

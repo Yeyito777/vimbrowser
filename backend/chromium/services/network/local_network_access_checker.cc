@@ -70,23 +70,10 @@ LocalNetworkAccessChecker::~LocalNetworkAccessChecker() = default;
 
 LocalNetworkAccessCheckResult LocalNetworkAccessChecker::Check(
     const net::TransportInfo& transport_info) {
-  // If the request URL host was a private IP, record whether we ended up
-  // connecting to that IP address, unless connecting through a proxy.
-  // See https://crbug.com/1381471#c2.
-  if (request_url_private_ip_.has_value() &&
-      transport_info.type != net::TransportType::kProxied) {
-    base::UmaHistogramBoolean(
-        "Security.PrivateNetworkAccess.PrivateIpResolveMatch",
-        *request_url_private_ip_ == transport_info.endpoint.address());
-  }
-
   mojom::IPAddressSpace resource_address_space =
       TransportInfoToIPAddressSpace(transport_info);
 
   auto result = CheckAddressSpace(resource_address_space);
-
-  base::UmaHistogramEnumeration("Security.PrivateNetworkAccess.CheckResult",
-                                result);
 
   response_address_space_ = resource_address_space;
   return result;
@@ -98,9 +85,6 @@ LocalNetworkAccessCheckResult LocalNetworkAccessChecker::Check(
       IPEndPointToIPAddressSpace(server_address);
 
   auto result = CheckAddressSpace(resource_address_space);
-
-  base::UmaHistogramEnumeration("Security.PrivateNetworkAccess.CheckResult",
-                                result);
 
   response_address_space_ = resource_address_space;
   return result;

@@ -122,9 +122,6 @@ void MediaFoundationWidevineCdmComponentInstallerPolicy::ComponentReady(
           IsHardwareSecureDecryptionDisabledByPref()) {
     VLOG(1) << "Media Foundation Widevine CDM disabled due to previous errors";
     cdm_info.status = content::CdmInfo::Status::kDisabledByPref;
-    base::UmaHistogramBoolean("Media.EME.Widevine.HardwareSecure.Pref", false);
-  } else {
-    base::UmaHistogramBoolean("Media.EME.Widevine.HardwareSecure.Pref", true);
   }
 
   content::CdmRegistry::GetInstance()->RegisterCdm(cdm_info);

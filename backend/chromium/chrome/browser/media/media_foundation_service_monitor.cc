@@ -290,8 +290,6 @@ bool MediaFoundationServiceMonitor::IsHardwareSecureDecryptionAllowedForSite(
   // multiple sites report different result. However, only the first visited
   // site will record UMA until the browser session restarts.
   if (!allow_per_site_uma_logged) {
-    base::UmaHistogramBoolean(
-        "Media.EME.Widevine.HardwareSecure.AllowedForSite", result);
     allow_per_site_uma_logged = true;
   }
 
@@ -342,9 +340,6 @@ void MediaFoundationServiceMonitor::OnServiceProcessCrashed(
   if (!info.IsService<media::mojom::MediaFoundationServiceBroker>())
     return;
 
-  base::UmaHistogramBoolean("Media.EME.MediaFoundationService.Crash2",
-                            HasRecentPowerOrDisplayChange());
-
   // Site should always be set when launching MediaFoundationService, but it
   // could be empty, e.g. during capability checking.
   DVLOG(1) << __func__ << ": MediaFoundationService process ("
@@ -391,14 +386,9 @@ void MediaFoundationServiceMonitor::OnPlaybackOrCdmError(const GURL& site,
   if (HasRecentPowerOrDisplayChange()) {
     DVLOG(1) << "Playback or CDM error ignored since it happened right after "
                 "a power or display change.";
-    base::UmaHistogramSparse(
-        "Media.EME.MediaFoundationService.ErrorAfterPowerOrDisplayChange2", hr);
     return;
   }
 
-  base::UmaHistogramSparse(
-      "Media.EME.MediaFoundationService.ErrorNotAfterPowerOrDisplayChange2",
-      hr);
   AddSample(site, kPlaybackOrCdmError, base::Time::Now());
 }
 

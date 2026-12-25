@@ -28,17 +28,6 @@ std::string NormalizeIfDefault(const std::string& device_id) {
              : device_id;
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// Aligned with AudioOutputDeviceMixerManagerStreamCreation enum.
-enum class StreamCreation {
-  kUnmixable,
-  kFallbackToUnmixable,
-  kUsingNewMixer,
-  kUsingExistingMixer,
-  kMaxValue = kUsingExistingMixer,
-};
-
 }  // namespace
 
 namespace audio {
@@ -107,22 +96,14 @@ media::AudioOutputStream* OutputDeviceMixerManager::MakeOutputStream(
     base::OnceClosure close_stream_on_device_change) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(owning_sequence_);
   OutputDeviceMixer* mixer = nullptr;
-  StreamCreation stream_creation = StreamCreation::kUnmixable;
 
   if (params.format() == media::AudioParameters::AUDIO_PCM_LOW_LATENCY) {
     std::string mixer_device_id = ToMixerDeviceId(device_id);
     mixer = FindMixer(mixer_device_id);
-    if (mixer) {
-      stream_creation = StreamCreation::kUsingExistingMixer;
-    } else {
+    if (!mixer) {
       mixer = AddMixer(mixer_device_id);
-      stream_creation = mixer ? StreamCreation::kUsingNewMixer
-                              : StreamCreation::kFallbackToUnmixable;
     }
   }
-
-  base::UmaHistogramEnumeration(
-      "Media.Audio.OutputDeviceMixerManager.StreamCreation", stream_creation);
 
   if (mixer) {
     return mixer->MakeMixableStream(params,

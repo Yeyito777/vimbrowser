@@ -48,8 +48,6 @@ ServiceWorkerRegistrationNotifications::showNotification(
   // If context object's active worker is null, reject the promise with a
   // TypeError exception.
   if (!registration.active()) {
-    RecordPersistentNotificationDisplayResult(
-        PersistentNotificationDisplayResult::kRegistrationNotActive);
     exception_state.ThrowTypeError(
         "No active registration available on "
         "the ServiceWorkerRegistration.");
@@ -60,8 +58,6 @@ ServiceWorkerRegistrationNotifications::showNotification(
   // promise with a TypeError exception, and terminate these substeps.
   if (NotificationManager::From(execution_context)->GetPermissionStatus() !=
       mojom::blink::PermissionStatus::GRANTED) {
-    RecordPersistentNotificationDisplayResult(
-        PersistentNotificationDisplayResult::kPermissionNotGranted);
     exception_state.ThrowTypeError(
         "No notification permission has been granted for this origin.");
     return EmptyPromise();
@@ -72,14 +68,6 @@ ServiceWorkerRegistrationNotifications::showNotification(
       execution_context, title, options, exception_state);
   if (exception_state.HadException())
     return EmptyPromise();
-
-  // Log number of actions developer provided in linear histogram:
-  //     0    -> underflow bucket,
-  //     1-16 -> distinct buckets,
-  //     17+  -> overflow bucket.
-  base::UmaHistogramExactLinear(
-      "Notifications.PersistentNotificationActionCount",
-      options->actions().size(), 17);
 
   auto* resolver = MakeGarbageCollected<ScriptPromiseResolver<IDLUndefined>>(
       script_state, exception_state.GetContext());

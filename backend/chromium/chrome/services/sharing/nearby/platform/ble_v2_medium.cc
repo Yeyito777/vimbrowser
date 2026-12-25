@@ -174,13 +174,6 @@ bool BleV2Medium::StartAdvertising(
           << __func__
           << ": failed register GATT Services before starting advertising; "
              "stopping advertising";
-      metrics::RecordStartAdvertisingResult(
-          /*success=*/false,
-          /*is_extended_advertisement=*/false);
-      metrics::RecordStartAdvertisingFailureReason(
-          /*reason=*/metrics::StartAdvertisingFailureReason::
-              kFailedToRegisterGattServices,
-          /*is_extended_advertisement=*/false);
       return false;
     }
   }
@@ -213,15 +206,6 @@ bool BleV2Medium::StartAdvertising(
     LOG(WARNING) << __func__
                  << " Extended advertising is not supported, "
                     "not registering extended adv.";
-    metrics::RecordStartAdvertisingResult(
-        /*success=*/false,
-        /*is_extended_advertisement=*/advertising_data
-            .is_extended_advertisement);
-    metrics::RecordStartAdvertisingFailureReason(
-        /*reason=*/metrics::StartAdvertisingFailureReason::
-            kNoExtendedAdvertisementSupport,
-        /*is_extended_advertisement=*/advertising_data
-            .is_extended_advertisement);
     return false;
   }
 
@@ -267,15 +251,6 @@ bool BleV2Medium::StartAdvertising(
       // there are multiple sets of advertising data, as Nearby Connections
       // expects all advertisements to be registered on success.
       LOG(WARNING) << __func__ << " Failed to register advertisement.";
-      metrics::RecordStartAdvertisingResult(
-          /*success=*/false,
-          /*is_extended_advertisement=*/advertising_data
-              .is_extended_advertisement);
-      metrics::RecordStartAdvertisingFailureReason(
-          /*reason=*/metrics::StartAdvertisingFailureReason::
-              kAdapterRegisterAdvertisementFailed,
-          /*is_extended_advertisement=*/advertising_data
-              .is_extended_advertisement);
       return false;
     }
 
@@ -293,9 +268,6 @@ bool BleV2Medium::StartAdvertising(
   }
 
   VLOG(1) << __func__ << " Started advertising.";
-  metrics::RecordStartAdvertisingResult(
-      /*success=*/true,
-      /*is_extended_advertisement=*/advertising_data.is_extended_advertisement);
   return true;
 }
 
@@ -375,11 +347,6 @@ std::unique_ptr<BleV2Medium::ScanningSession> BleV2Medium::StartScanning(
         adapter_->AddObserver(adapter_observer_.BindNewPipeAndPassRemote());
     if (!success) {
       adapter_observer_.reset();
-      metrics::RecordStartScanningResult(
-          /*success=*/false);
-      metrics::RecordStartScanningFailureReason(
-          /*reason=*/metrics::StartScanningFailureReason::
-              kAdapterObserverationFailed);
       return nullptr;
     }
 
@@ -389,11 +356,6 @@ std::unique_ptr<BleV2Medium::ScanningSession> BleV2Medium::StartScanning(
 
     if (!success || !discovery_session.is_valid()) {
       adapter_observer_.reset();
-      metrics::RecordStartScanningResult(
-          /*success=*/false);
-      metrics::RecordStartScanningFailureReason(
-          /*reason=*/metrics::StartScanningFailureReason::
-              kStartDiscoverySessionFailed);
       return nullptr;
     }
 
@@ -426,9 +388,6 @@ std::unique_ptr<BleV2Medium::ScanningSession> BleV2Medium::StartScanning(
   } else {
     iter->second.insert(session_id);
   }
-
-  metrics::RecordStartScanningResult(
-      /*success=*/true);
 
   // Generate and return ScanningSession.
   return std::make_unique<BleV2Medium::ScanningSession>(
@@ -489,7 +448,6 @@ std::unique_ptr<api::ble_v2::GattServer> BleV2Medium::StartGattServer(
 
   bool is_dual_role_supported;
   adapter_->IsLeScatternetDualRoleSupported(&is_dual_role_supported);
-  metrics::RecordGattServerScatternetDualRoleSupported(is_dual_role_supported);
   if (!is_dual_role_supported) {
     return nullptr;
   }
@@ -537,11 +495,8 @@ std::unique_ptr<api::ble_v2::GattClient> BleV2Medium::ConnectToGattServer(
 
   if (!device) {
     LOG(WARNING) << __func__ << ": could not connect to the GATT server";
-    metrics::RecordConnectToRemoteGattServerResult(/*success=*/false);
     return nullptr;
   }
-
-  metrics::RecordConnectToRemoteGattServerResult(/*success=*/true);
 
   // `tx_power_level` has no equivalent parameter in the Bluetooth Adapter
   // layer, so it is ignored.
@@ -790,10 +745,6 @@ void BleV2Medium::OnConnectToGattServer(
 
   if (result != bluetooth::mojom::ConnectResult::SUCCESS) {
     CHECK(!in_device);
-    metrics::RecordConnectToRemoteGattServerFailureReason(result);
-  } else {
-    metrics::RecordConnectToRemoteGattServerDuration(
-        /*duration=*/base::TimeTicks::Now() - gatt_connection_start_time);
   }
 
   if (!connect_to_gatt_server_waitable_event->IsSignaled()) {

@@ -20,11 +20,6 @@ void GCMDelayedTaskController::AddTask(base::OnceClosure task) {
 }
 
 void GCMDelayedTaskController::SetReady() {
-  if (!ready_) {
-    base::UmaHistogramMediumTimes("GCM.DelayedTaskControlledReadyTime",
-                                  base::TimeTicks::Now() - time_created_);
-  }
-
   ready_ = true;
   RunTasks();
 }

@@ -397,8 +397,6 @@ void ServiceWorkerRegisterJob::OnUpdateCheckFinished(
       context_->registry().UpdateResourceSha256Checksums(
           registration()->id(), key_, updated_checksum_map,
           base::BindOnce([](blink::ServiceWorkerStatusCode status) {
-            UMA_HISTOGRAM_ENUMERATION(
-                "ServiceWorker.UpdateResourceSha256ChecksumsResult", status);
           }));
     }
     ResolvePromise(blink::ServiceWorkerStatusCode::kOk, std::string(),
@@ -542,13 +540,6 @@ void ServiceWorkerRegisterJob::OnScriptFetchCompleted(
         version->DeduceStartWorkerFailureReason(
             blink::ServiceWorkerStatusCode::kErrorFailed);
     Complete(script_fetch_status_code, message);
-    if (script_fetch_status_code ==
-            blink::ServiceWorkerStatusCode::kErrorNetwork &&
-        version->scope().SchemeIs("chrome-extension")) {
-      base::UmaHistogramSparse(
-          "Extensions.ServiceWorkerBackground.WorkerScriptFetchNetError",
-          (int)version->GetMainScriptNetError());
-    }
     return;
   }
 

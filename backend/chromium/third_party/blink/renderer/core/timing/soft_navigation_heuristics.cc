@@ -41,50 +41,6 @@
 namespace blink {
 
 namespace {
-
-const char kPageLoadInternalSoftNavigationOutcome[] =
-    "PageLoad.Internal.SoftNavigationOutcome";
-
-const char kPageLoadInternalSoftNavigationEmittedTotalPaintArea[] =
-    "PageLoad.Internal.SoftNavigation.Emitted.TotalPaintArea";
-const char kPageLoadInternalSoftNavigationEmittedTotalPaintAreaPoints[] =
-    "PageLoad.Internal.SoftNavigation.Emitted.TotalPaintAreaPoints";
-
-const char kPageLoadInternalSoftNavigationNotEmittedUrlEmptyTotalPaintArea[] =
-    "PageLoad.Internal.SoftNavigation.NotEmittedUrlEmpty.TotalPaintArea";
-const char
-    kPageLoadInternalSoftNavigationNotEmittedUrlEmptyTotalPaintAreaPoints[] =
-        "PageLoad.Internal.SoftNavigation.NotEmittedUrlEmpty."
-        "TotalPaintAreaPoints";
-const char
-    kPageLoadInternalSoftNavigationNotEmittedInsufficientPaintTotalPaintArea[] =
-        "PageLoad.Internal.SoftNavigation.NotEmittedInsufficientPaint."
-        "TotalPaintArea";
-const char
-    kPageLoadInternalSoftNavigationNotEmittedInsufficientPaintTotalPaintAreaPercentage
-        [] = "PageLoad.Internal.SoftNavigation.NotEmittedInsufficientPaint."
-             "TotalPaintAreaPoints";
-// These values are logged to UMA. Entries should not be renumbered and numeric
-// values should never be reused. Please keep in sync with
-// "SoftNavigationOutcome" in tools/metrics/histograms/enums.xml. Note also that
-// these form a bitmask; future conditions should continue this pattern.
-// LINT.IfChange
-enum SoftNavigationOutcome {
-  kSoftNavigationDetected = 0,
-
-  kNoSoftNavContextDuringUrlChange = 1 << 0,
-  kInsufficientPaints = 1 << 1,
-  kNoDomModification = 1 << 2,
-  kNoSoftNavContextDuringUrlChangeButMergingIntoPreviousContext = 1 << 3,
-
-  // For now, this next value is equivalent to kNoDomModification, because we
-  // cannot have paints without a dom mod.
-  // However, kNoDomModification might evolve into something more "semantic",
-  // such that you could have paints without a dom mod.
-  kNoPaintOrDomModification = kInsufficientPaints | kNoDomModification,
-
-  kMaxValue = kNoSoftNavContextDuringUrlChangeButMergingIntoPreviousContext,
-};
 // LINT.ThenChange(/tools/metrics/histograms/enums.xml:SoftNavigationOutcome)
 
 void OnSoftNavigationContextWasExhausted(const SoftNavigationContext& context,
@@ -98,15 +54,9 @@ void OnSoftNavigationContextWasExhausted(const SoftNavigationContext& context,
   // normal interaction.
   if (!context.HasUrl()) {
     uint64_t total_paint_area = context.PaintedArea();
-    base::UmaHistogramCounts1M(
-        kPageLoadInternalSoftNavigationNotEmittedUrlEmptyTotalPaintArea,
-        total_paint_area);
 
     // viewport_area is guaranteed to be >= 1.
     uint64_t points_val = (total_paint_area * 10000ULL) / viewport_area;
-    base::UmaHistogramCounts100000(
-        kPageLoadInternalSoftNavigationNotEmittedUrlEmptyTotalPaintAreaPoints,
-        base::saturated_cast<int>(points_val));
     return;
   }
 
@@ -115,30 +65,15 @@ void OnSoftNavigationContextWasExhausted(const SoftNavigationContext& context,
 
   if (context.HasNavigationId()) {
     uint64_t total_paint_area = context.PaintedArea();
-    base::UmaHistogramCounts1M(
-        kPageLoadInternalSoftNavigationEmittedTotalPaintArea, total_paint_area);
 
     // viewport_area is guaranteed to be >= 1.
     uint64_t points_val = (total_paint_area * 10000ULL) / viewport_area;
-    base::UmaHistogramCounts100000(
-        kPageLoadInternalSoftNavigationEmittedTotalPaintAreaPoints,
-        base::saturated_cast<int>(points_val));
   } else if (!context.HasDomModification()) {
-    base::UmaHistogramEnumeration(kPageLoadInternalSoftNavigationOutcome,
-                                  SoftNavigationOutcome::kNoDomModification);
   } else if (!context.SatisfiesSoftNavPaintCriteria(required_paint_area)) {
-    base::UmaHistogramEnumeration(kPageLoadInternalSoftNavigationOutcome,
-                                  SoftNavigationOutcome::kInsufficientPaints);
     uint64_t total_paint_area = context.PaintedArea();
-    base::UmaHistogramCounts1M(
-        kPageLoadInternalSoftNavigationNotEmittedInsufficientPaintTotalPaintArea,
-        total_paint_area);
 
     // viewport_area is guaranteed to be >= 1.
     uint64_t points_val = (total_paint_area * 10000ULL) / viewport_area;
-    base::UmaHistogramCounts100000(
-        kPageLoadInternalSoftNavigationNotEmittedInsufficientPaintTotalPaintAreaPercentage,
-        base::saturated_cast<int>(points_val));
   }
 }
 
@@ -298,9 +233,6 @@ void SoftNavigationHeuristics::SameDocumentNavigationCommitted(
                         "SameDocumentNavigationCommittedWithoutContext",
                         perfetto::Track::FromPointer(this), "url",
                         new_url_string);
-    base::UmaHistogramEnumeration(
-        kPageLoadInternalSoftNavigationOutcome,
-        SoftNavigationOutcome::kNoSoftNavContextDuringUrlChange);
     return;
   }
 
@@ -320,10 +252,6 @@ void SoftNavigationHeuristics::SameDocumentNavigationCommitted(
                         "edIntoPreviousContext",
                         perfetto::Track::FromPointer(context), "context",
                         *context_for_current_url_, "url", new_url_string);
-    base::UmaHistogramEnumeration(
-        kPageLoadInternalSoftNavigationOutcome,
-        SoftNavigationOutcome::
-            kNoSoftNavContextDuringUrlChangeButMergingIntoPreviousContext);
     return;
   }
 
@@ -412,8 +340,6 @@ void SoftNavigationHeuristics::MaybeCommitNavigationOrEmitSoftNavigationEntry(
   performance->IncrementNavigationId();
   context->StartSlicingPerformanceTimeline(performance->NavigationId());
   ++soft_navigation_count_;
-  base::UmaHistogramEnumeration(kPageLoadInternalSoftNavigationOutcome,
-                                SoftNavigationOutcome::kSoftNavigationDetected);
 
   // Postpone emitting the entry if we're still waiting for FCP presentation
   // feedback.

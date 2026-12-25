@@ -160,14 +160,6 @@ void RunEntryResultOperationAndCallback(
 void RecordIndexLoad(net::CacheType cache_type,
                      base::TimeTicks constructed_since,
                      int result) {
-  const base::TimeDelta creation_to_index = base::TimeTicks::Now() -
-                                            constructed_since;
-  if (result == net::OK) {
-    SIMPLE_CACHE_UMA(TIMES, "CreationToIndex", cache_type, creation_to_index);
-  } else {
-    SIMPLE_CACHE_UMA(TIMES,
-                     "CreationToIndexFail", cache_type, creation_to_index);
-  }
 }
 
 SimpleEntryImpl::OperationsMode CacheTypeToOperationsMode(net::CacheType type) {
@@ -709,7 +701,6 @@ SimpleBackendImpl::DiskStatResult SimpleBackendImpl::InitCacheStructureOnDisk(
   result.net_error = net::OK;
   SimpleCacheConsistencyResult consistency =
       FileStructureConsistent(file_operations.get(), path);
-  SIMPLE_CACHE_UMA(ENUMERATION, "ConsistencyResult", cache_type, consistency);
 
   // If the cache structure is inconsistent make a single attempt at
   // recovering it.  Previously there were bugs that could cause a partially
@@ -719,22 +710,8 @@ SimpleBackendImpl::DiskStatResult SimpleBackendImpl::InitCacheStructureOnDisk(
   // retry those cases as well.
   if (consistency != SimpleCacheConsistencyResult::kOK) {
     bool deleted_files = disk_cache::DeleteIndexFilesIfCacheIsEmpty(path);
-    SIMPLE_CACHE_UMA(BOOLEAN, "DidDeleteIndexFilesAfterFailedConsistency",
-                     cache_type, deleted_files);
     if (base::IsDirectoryEmpty(path)) {
-      SimpleCacheConsistencyResult orig_consistency = consistency;
       consistency = FileStructureConsistent(file_operations.get(), path);
-      SIMPLE_CACHE_UMA(ENUMERATION, "RetryConsistencyResult", cache_type,
-                       consistency);
-      if (consistency == SimpleCacheConsistencyResult::kOK) {
-        SIMPLE_CACHE_UMA(ENUMERATION,
-                         "OriginalConsistencyResultBeforeSuccessfulRetry",
-                         cache_type, orig_consistency);
-      }
-    }
-    if (deleted_files) {
-      SIMPLE_CACHE_UMA(ENUMERATION, "ConsistencyResultAfterIndexFilesDeleted",
-                       cache_type, consistency);
     }
   }
 

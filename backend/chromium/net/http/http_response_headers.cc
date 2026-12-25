@@ -229,21 +229,6 @@ class HttpResponseHeaders::HeaderSet : public absl::flat_hash_set<std::string> {
 HttpResponseHeaders::HttpResponseHeaders(std::string_view raw_input)
     : response_code_(-1) {
   Parse(raw_input);
-
-  // As it happens right now, there aren't double-constructions of response
-  // headers using this constructor, so our counts should also be accurate,
-  // without instantiating the histogram in two places.  It is also
-  // important that this histogram not collect data in the other
-  // constructor, which rebuilds an histogram from a pickle, since
-  // that would actually create a double call between the original
-  // HttpResponseHeader that was serialized, and initialization of the
-  // new object from that pickle.
-  std::optional<HttpStatusCode> status_code =
-      TryToGetHttpStatusCode(response_code_);
-  if (status_code.has_value()) {
-    UMA_HISTOGRAM_ENUMERATION("Net.HttpResponseCode2", status_code.value(),
-                              net::HttpStatusCode::HTTP_STATUS_CODE_MAX);
-  }
 }
 
 HttpResponseHeaders::HttpResponseHeaders(base::PickleIterator* iter)

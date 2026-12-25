@@ -145,11 +145,6 @@ class PerUserTopicSubscriptionManager {
   void OnAccessTokenRequestSucceeded(const std::string& access_token);
   void OnAccessTokenRequestFailed(GoogleServiceAuthError error);
 
-  // Compares `new_instance_id_token` and `instance_id_token_` to report the
-  // nature of the change (if any) to UMA.
-  void ReportNewInstanceIdTokenState(
-      const std::string& new_instance_id_token) const;
-
   // In case `new_instance_id_token` differs from `instance_id_token_`, this
   // drops subscriptions from memory and `pref_service_`.
   void DropAllSavedSubscriptionsOnTokenChange(

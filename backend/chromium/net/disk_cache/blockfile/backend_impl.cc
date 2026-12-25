@@ -989,7 +989,6 @@ void BackendImpl::ReportError(int error) {
         has_considered_dumping = true;
       }
     }
-    base::UmaHistogramExactLinear("DiskCache.0.Error", error * -1, 50);
   }
 }
 
@@ -1529,10 +1528,6 @@ scoped_refptr<EntryImpl> BackendImpl::MatchEntry(const std::string& key,
         (hash & mask_) == (cache_entry->entry()->Data()->hash & mask_);
     if (!hash_ok) {
       data_->header.corruption_detected = 1;
-    }
-
-    if (base::ShouldRecordSubsampledMetric(0.01)) {
-      UMA_HISTOGRAM_BOOLEAN("DiskCache.HashBucketOK.Sampled", hash_ok);
     }
 
     if (cache_entry->IsSameEntry(key, hash)) {

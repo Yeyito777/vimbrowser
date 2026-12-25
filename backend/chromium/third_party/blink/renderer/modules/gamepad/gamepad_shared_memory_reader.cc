@@ -55,7 +55,6 @@ void GamepadSharedMemoryReader::Start(blink::GamepadListener* listener) {
   // If we don't get a valid handle from the browser, don't try to Map (we're
   // probably out of memory or file handles).
   bool is_valid = renderer_shared_buffer_region_.IsValid();
-  UMA_HISTOGRAM_BOOLEAN("Gamepad.ValidSharedMemoryHandle", is_valid);
 
   if (!is_valid)
     return;
@@ -108,7 +107,6 @@ void GamepadSharedMemoryReader::SampleGamepads(device::Gamepads* gamepads) {
     if (contention_count == kMaximumContentionCount)
       break;
   } while (gamepad_hardware_buffer_->seqlock.ReadRetry(version));
-  UMA_HISTOGRAM_COUNTS_1M("Gamepad.ReadContentionCount", contention_count);
 
   if (contention_count >= kMaximumContentionCount) {
     // We failed to successfully read, presumably because the hardware

@@ -131,9 +131,6 @@ class VisitedLinkUpdater {
   // salt> pairs.
   void UpdateOriginSalts(
       const base::flat_map<url::Origin, uint64_t>& updated_salts) {
-    base::UmaHistogramCounts1M(
-        "History.VisitedLinks.NumSaltsForNavigationsDuringBuild",
-        updated_salts.size());
     if (updated_salts.empty()) {
       return;
     }

@@ -53,11 +53,6 @@
 
 namespace user_manager {
 namespace {
-
-// Upper bound for a histogram metric reporting the amount of time between
-// one regular user logging out and a different regular user logging in.
-const int kLogoutToLoginDelayMaxSec = 1800;
-
 // Used for serializing information about the owner user. The existing entries
 // should never be deleted / renumbered.
 enum class OwnerAccountType { kGoogleEmail = 1 };
@@ -378,10 +373,8 @@ void UserManagerImpl::OnPrimaryUserLoggedIn(User& user) {
         }
       }
     }
-    SendGaiaUserLoginMetrics(account_id);
   }
 
-  base::UmaHistogramEnumeration("UserManager.LoginUserType", user.GetType());
   UpdateSessionTypeCrashKey(user.GetType());
 
   local_state_->SetString(
@@ -1319,9 +1312,6 @@ void UserManagerImpl::EnsureUsersLoaded() {
       continue;
     }
 
-    base::UmaHistogramEnumeration(
-        kLegacySupervisedUsersHistogramName,
-        LegacySupervisedUserStatus::kGaiaUserDisplayed);
     User* user =
         User::CreateRegularUser(*it, GetStoredUserType(prefs_user_types, *it));
     user->set_oauth_token_status(LoadUserOAuthStatus(*it));
@@ -1703,26 +1693,6 @@ void UserManagerImpl::UpdateSessionTypeCrashKey(UserType active_user_type) {
   session_type.Set(UserTypeToString(active_user_type));
 }
 
-void UserManagerImpl::SendGaiaUserLoginMetrics(const AccountId& account_id) {
-  // If this isn't the first time Chrome was run after the system booted,
-  // assume that Chrome was restarted because a previous session ended.
-  if (IsFirstExecAfterBoot()) {
-    return;
-  }
-
-  const std::string last_email =
-      local_state_->GetString(prefs::kLastLoggedInGaiaUser);
-  const base::TimeDelta time_to_login =
-      base::TimeTicks::Now() - manager_creation_time_;
-  if (!last_email.empty() &&
-      account_id != AccountId::FromUserEmail(last_email) &&
-      time_to_login.InSeconds() <= kLogoutToLoginDelayMaxSec) {
-    UMA_HISTOGRAM_CUSTOM_COUNTS("UserManager.LogoutToLoginDelay",
-                                time_to_login.InSeconds(), 1,
-                                kLogoutToLoginDelayMaxSec, 50);
-  }
-}
-
 void UserManagerImpl::UpdateUserAccountLocale(const AccountId& account_id,
                                               const std::string& locale) {
   if (!locale.empty() && locale != delegate_->GetApplicationLocale()) {
@@ -1773,8 +1743,6 @@ void UserManagerImpl::RemoveLegacySupervisedUser(const AccountId& account_id) {
   // false. This is why we call RemoveUserInternal() directly instead of
   // RemoveUser().
   RemoveUserInternal(account_id, UserRemovalReason::UNKNOWN);
-  base::UmaHistogramEnumeration(kLegacySupervisedUsersHistogramName,
-                                LegacySupervisedUserStatus::kLSUDeleted);
 }
 
 bool UserManagerImpl::IsDeprecatedArcKioskAccountId(
@@ -1789,11 +1757,6 @@ void UserManagerImpl::RemoveDeprecatedArcKioskUser(
   CHECK(IsDeprecatedArcKioskAccountId(account_id));
   if (base::FeatureList::IsEnabled(kRemoveDeprecatedArcKioskUsersOnStartup)) {
     RemoveUserInternal(account_id, UserRemovalReason::UNKNOWN);
-    base::UmaHistogramEnumeration(kDeprecatedArcKioskUsersHistogramName,
-                                  DeprecatedArcKioskUserStatus::kDeleted);
-  } else {
-    base::UmaHistogramEnumeration(kDeprecatedArcKioskUsersHistogramName,
-                                  DeprecatedArcKioskUserStatus::kHidden);
   }
 }
 

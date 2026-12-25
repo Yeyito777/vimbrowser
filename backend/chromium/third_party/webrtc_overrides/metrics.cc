@@ -48,17 +48,5 @@ Histogram* SparseHistogramFactoryGetEnumeration(std::string_view name,
   return reinterpret_cast<Histogram*>(base::SparseHistogram::FactoryGet(
       std::string(name), base::HistogramBase::kUmaTargetedHistogramFlag));
 }
-
-std::string_view GetHistogramName(Histogram* histogram_pointer) {
-  base::HistogramBase* ptr =
-      reinterpret_cast<base::HistogramBase*>(histogram_pointer);
-  return ptr->histogram_name();
-}
-
-void HistogramAdd(Histogram* histogram_pointer, int sample) {
-  base::HistogramBase* ptr =
-      reinterpret_cast<base::HistogramBase*>(histogram_pointer);
-  ptr->Add(sample);
-}
 }  // namespace metrics
 }  // namespace webrtc

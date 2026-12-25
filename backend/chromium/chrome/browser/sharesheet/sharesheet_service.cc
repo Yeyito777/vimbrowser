@@ -90,7 +90,6 @@ void SharesheetService::ShowBubble(
   DCHECK(intent->IsShareIntent());
   CHECK(delivered_callback);
 
-  SharesheetMetrics::RecordSharesheetLaunchSource(source);
   PrepareToShowBubble(std::move(intent), std::move(get_native_window_callback),
                       std::move(delivered_callback), std::move(close_callback));
 }
@@ -122,7 +121,6 @@ void SharesheetService::ShowNearbyShareBubbleForArc(
     return;
   }
   share_action->SetActionCleanupCallbackForArc(std::move(cleanup_callback));
-  SharesheetMetrics::RecordSharesheetLaunchSource(source);
 
   if (!native_window) {
     std::move(delivered_callback).Run(SharesheetResult::kErrorWindowClosed);
@@ -231,7 +229,6 @@ void SharesheetService::ShowBubbleForTesting(
     CloseCallback close_callback,
     std::vector<::sharesheet::ShareActionType> actions) {
   CHECK(views::Widget::GetWidgetForNativeWindow(native_window));
-  SharesheetMetrics::RecordSharesheetLaunchSource(source);
   for (auto action : actions) {
     share_action_cache_->AddShareActionForTest(action);  // IN-TEST
   }
@@ -264,7 +261,6 @@ void SharesheetService::PrepareToShowBubble(
   std::vector<apps::IntentLaunchInfo> intent_launch_info =
       contains_hosted_document ? std::vector<apps::IntentLaunchInfo>()
                                : app_service_proxy_->GetAppsForIntent(intent);
-  SharesheetMetrics::RecordSharesheetAppCount(intent_launch_info.size());
   LoadAppIcons(
       std::move(intent_launch_info), std::move(targets), 0,
       base::BindOnce(&SharesheetService::OnAppIconsLoaded,
@@ -387,9 +383,6 @@ void SharesheetService::OnReadyToShowBubble(
     std::vector<TargetInfo> targets) {
   auto* delegator = GetOrCreateDelegator(native_window);
 
-  RecordTargetCountMetrics(targets);
-  RecordShareDataMetrics(intent);
-
   // If SetSelectedAppForTesting() has been called, immediately launch the app.
   const std::u16string selected_app = GetSelectedApp();
   if (!selected_app.empty()) {
@@ -460,16 +453,10 @@ void SharesheetService::RecordUserActionMetrics(
         // This is a test. Do nothing.
         return;
       case ShareActionType::kNearbyShare:
-        SharesheetMetrics::RecordSharesheetActionMetrics(
-            SharesheetMetrics::UserAction::kNearbyAction);
         return;
       case ShareActionType::kDriveShare:
-        SharesheetMetrics::RecordSharesheetActionMetrics(
-            SharesheetMetrics::UserAction::kDriveAction);
         return;
       case ShareActionType::kCopyToClipboardShare:
-        SharesheetMetrics::RecordSharesheetActionMetrics(
-            SharesheetMetrics::UserAction::kCopyAction);
         return;
       default:
         NOTREACHED();
@@ -482,13 +469,9 @@ void SharesheetService::RecordUserActionMetrics(
         base::UTF16ToUTF8(app_name.value()));
     switch (app_type) {
       case apps::AppType::kArc:
-        SharesheetMetrics::RecordSharesheetActionMetrics(
-            SharesheetMetrics::UserAction::kArc);
         return;
       case apps::AppType::kWeb:
       case apps::AppType::kSystemWeb:
-        SharesheetMetrics::RecordSharesheetActionMetrics(
-            SharesheetMetrics::UserAction::kWeb);
         return;
       case apps::AppType::kCrostini:
       case apps::AppType::kChromeApp:
@@ -501,33 +484,6 @@ void SharesheetService::RecordUserActionMetrics(
         NOTREACHED();
     }
   }
-}
-
-void SharesheetService::RecordTargetCountMetrics(
-    const std::vector<TargetInfo>& targets) {
-  int arc_app_count = 0;
-  int web_app_count = 0;
-  for (const auto& target : targets) {
-    switch (target.type) {
-      case TargetType::kArcApp:
-        ++arc_app_count;
-        break;
-      case TargetType::kWebApp:
-        ++web_app_count;
-        break;
-      case TargetType::kAction:
-        break;
-      case TargetType::kUnknown:
-        NOTREACHED();
-    }
-  }
-  SharesheetMetrics::RecordSharesheetArcAppCount(arc_app_count);
-  SharesheetMetrics::RecordSharesheetWebAppCount(web_app_count);
-}
-
-void SharesheetService::RecordShareDataMetrics(const apps::IntentPtr& intent) {
-  // Record file count.
-  SharesheetMetrics::RecordSharesheetFilesSharedCount(intent->files.size());
 }
 
 }  // namespace sharesheet

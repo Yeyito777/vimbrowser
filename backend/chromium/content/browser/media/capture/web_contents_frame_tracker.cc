@@ -173,8 +173,6 @@ void WebContentsFrameTracker::DidStopCapturingWebContents() {
     is_capturing_ = false;
 
     if (auto_scaler_) {
-      UMA_HISTOGRAM_COUNTS_1000("Media.VideoCapture.ScaleOverrideChangeCount",
-                                auto_scaler_->GetScaleOverrideChangeCount());
       context_->SetCaptureScaleOverride(1.0f);
       auto_scaler_.reset();
     }

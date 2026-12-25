@@ -222,26 +222,6 @@ class InputController final {
   class StatsReporter;
   friend class InputControllerTestHelper;
 
-  // Used to log the result of capture startup.
-  // This was previously logged as a boolean with only the no callback and OK
-  // options. The enum order is kept to ensure backwards compatibility.
-  // Elements in this enum should not be deleted or rearranged; the only
-  // permitted operation is to add new elements before
-  // CAPTURE_STARTUP_RESULT_MAX and update CAPTURE_STARTUP_RESULT_MAX.
-  //
-  // The NO_DATA_CALLBACK enum has been replaced with NEVER_GOT_DATA,
-  // and there are also other histograms such as
-  // Media.Audio.InputStartupSuccessMac to cover issues similar
-  // to the ones the NO_DATA_CALLBACK was intended for.
-  enum CaptureStartupResult {
-    CAPTURE_STARTUP_OK = 0,
-    CAPTURE_STARTUP_CREATE_STREAM_FAILED = 1,
-    CAPTURE_STARTUP_OPEN_STREAM_FAILED = 2,
-    CAPTURE_STARTUP_NEVER_GOT_DATA = 3,
-    CAPTURE_STARTUP_STOPPED_EARLY = 4,
-    CAPTURE_STARTUP_RESULT_MAX = CAPTURE_STARTUP_STOPPED_EARLY,
-  };
-
   InputController(
       EventHandler* event_handler,
       SyncWriter* sync_writer,
@@ -266,12 +246,6 @@ class InputController final {
   // transitions.
   void UpdateSilenceState(bool silence);
 #endif
-
-  // Logs the result of creating an InputController.
-  void LogCaptureStartupResult(CaptureStartupResult result);
-
-  // Logs whether an error was encountered for the native input stream.
-  void LogCallbackError();
 
   // Called by the native input stream with log messages.
   void LogMessage(const std::string& message);

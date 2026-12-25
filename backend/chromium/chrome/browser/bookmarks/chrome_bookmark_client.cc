@@ -33,9 +33,6 @@ ChromeBookmarkClient::ChromeBookmarkClient(
     : profile_(profile),
       managed_bookmark_service_(managed_bookmark_service) {
   CHECK(profile_);
-  base::UmaHistogramBoolean(
-      "Bookmarks.BookmarkBar.Shown",
-      profile_->GetPrefs()->GetBoolean(bookmarks::prefs::kShowBookmarkBar));
 }
 
 ChromeBookmarkClient::~ChromeBookmarkClient() {

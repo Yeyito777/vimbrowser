@@ -114,8 +114,6 @@ void PluginPlaceholderBase::HidePlugin() {
 }
 
 void PluginPlaceholderBase::HideCallback() {
-  content::RenderThread::Get()->RecordAction(
-      base::UserMetricsAction("Plugin_Hide_Click"));
   HidePlugin();
 }
 

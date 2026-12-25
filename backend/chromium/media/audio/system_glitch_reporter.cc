@@ -85,16 +85,10 @@ SystemGlitchReporter::SystemGlitchReporter(StreamType stream_type)
 SystemGlitchReporter::~SystemGlitchReporter() = default;
 
 SystemGlitchReporter::Stats SystemGlitchReporter::GetLongTermStatsAndReset() {
-  if (callback_count_ > 0) {
-    base::UmaHistogramBoolean(early_glitch_detected_metric_name_,
-                              early_glitch_detected_);
-  }
-
   Stats result = long_term_stats_;
   callback_count_ = 0;
   short_term_stats_ = {};
   long_term_stats_ = {};
-  early_glitch_detected_ = false;
   return result;
 }
 
@@ -105,9 +99,6 @@ void SystemGlitchReporter::UpdateStats(base::TimeDelta glitch_duration) {
     TRACE_EVENT_INSTANT1("audio", "OsGlitchDetected", TRACE_EVENT_SCOPE_THREAD,
                          "glitch_duration_ms",
                          glitch_duration.InMilliseconds());
-
-    if (callback_count_ <= kCallbacksPerLogPeriod)
-      early_glitch_detected_ = true;
 
     ++short_term_stats_.glitches_detected;
     ++long_term_stats_.glitches_detected;
@@ -123,20 +114,6 @@ void SystemGlitchReporter::UpdateStats(base::TimeDelta glitch_duration) {
 
   if (callback_count_ % kCallbacksPerLogPeriod != 0)
     return;
-
-  // We record the glitch count even if there aren't any glitches, to get a
-  // feel for how often we get no glitches vs the alternative.
-  base::UmaHistogramCounts1000(num_glitches_detected_metric_name_,
-                               short_term_stats_.glitches_detected);
-
-  if (short_term_stats_.glitches_detected != 0) {
-    base::UmaHistogramCounts1M(
-        total_glitch_duration_metric_name_,
-        short_term_stats_.total_glitch_duration.InMilliseconds());
-    base::UmaHistogramCounts1M(
-        largest_glitch_duration_metric_name_,
-        short_term_stats_.largest_glitch_duration.InMilliseconds());
-  }
 
   short_term_stats_ = {};
 }

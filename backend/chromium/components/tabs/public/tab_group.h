@@ -66,10 +66,6 @@ class TabGroup {
   void AddTab();
   void RemoveTab();
 
-  // The number of tabs in this group, determined by AddTab() and
-  // RemoveTab() calls.
-  int tab_count() const { return tab_count_; }
-
   // Returns whether the group has no tabs.
   bool IsEmpty() const;
 

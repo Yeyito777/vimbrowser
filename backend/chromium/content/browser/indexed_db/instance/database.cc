@@ -323,14 +323,6 @@ Status Database::RunTasks() {
   return Status::OK();
 }
 
-size_t Database::GetNumTransactionsAcrossAllConnections() const {
-  size_t num_transactions = 0;
-  for (auto& connection : connections_) {
-    num_transactions += connection->transactions().size();
-  }
-  return num_transactions;
-}
-
 void Database::ForceCloseConnectionsAndCancelRequests(
     const std::string& message) {
   base::AutoReset closing(&closing_all_connections_, true);

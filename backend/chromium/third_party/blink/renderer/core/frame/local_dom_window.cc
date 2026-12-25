@@ -718,14 +718,6 @@ void LocalDOMWindow::ReportDocumentPolicyViolation(
   const std::optional<std::string> endpoint =
       relevant_document_policy->GetFeatureEndpoint(feature);
 
-  if (is_report_only) {
-    UMA_HISTOGRAM_ENUMERATION("Blink.UseCounter.DocumentPolicy.ReportOnly",
-                              feature);
-  } else {
-    UMA_HISTOGRAM_ENUMERATION("Blink.UseCounter.DocumentPolicy.Enforced",
-                              feature);
-  }
-
   ReportingContext::From(this)->QueueReport(
       report, endpoint ? Vector<String>{endpoint->c_str()} : Vector<String>{});
 
@@ -972,8 +964,6 @@ MediaQueryList* LocalDOMWindow::matchMedia(const String& media) {
 
 void LocalDOMWindow::FrameDestroyed() {
   TRACE_EVENT0("navigation", "LocalDOMWindow::FrameDestroyed");
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.LocalDOMWindow.FrameDestroyed");
   BackForwardCacheBufferLimitTracker::Get()
       .DidRemoveFrameOrWorkerFromBackForwardCache(
           total_bytes_buffered_while_in_back_forward_cache_);

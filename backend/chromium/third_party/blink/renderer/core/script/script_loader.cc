@@ -1203,12 +1203,6 @@ PendingScript* ScriptLoader::TakePendingScript(
     ScriptSchedulingType scheduling_type) {
   CHECK(prepared_pending_script_);
 
-  // Record usage histograms per script tag.
-  if (element_->GetDocument().Url().ProtocolIsInHttpFamily()) {
-    base::UmaHistogramEnumeration("Blink.Script.SchedulingType",
-                                  scheduling_type);
-  }
-
   // Record usage histograms per page.
   switch (scheduling_type) {
     case ScriptSchedulingType::kDefer:

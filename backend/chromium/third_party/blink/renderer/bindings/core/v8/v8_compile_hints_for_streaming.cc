@@ -82,13 +82,6 @@ CompileHintsForStreaming::CompileHintsForStreaming(
                                  v8::ScriptCompiler::kProduceCompileHints |
                                  additional_compile_options)
                            : additional_compile_options) {
-  if (produce_compile_hints) {
-    base::UmaHistogramEnumeration(kStatusHistogram,
-                                  Status::kProduceCompileHintsStreaming);
-  } else {
-    base::UmaHistogramEnumeration(kStatusHistogram,
-                                  Status::kNoCompileHintsStreaming);
-  }
 }
 
 CompileHintsForStreaming::CompileHintsForStreaming(
@@ -99,8 +92,6 @@ CompileHintsForStreaming::CompileHintsForStreaming(
           v8::ScriptCompiler::kConsumeCompileHints |
           additional_compile_options)),
       local_compile_hints_consumer_(std::move(local_compile_hints_consumer)) {
-  base::UmaHistogramEnumeration(kStatusHistogram,
-                                Status::kConsumeLocalCompileHintsStreaming);
 }
 
 v8::CompileHintCallback CompileHintsForStreaming::GetCompileHintCallback()

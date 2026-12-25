@@ -89,7 +89,6 @@ OffscreenCanvas::OffscreenCanvas(ExecutionContext* context, gfx::Size size)
 OffscreenCanvas* OffscreenCanvas::Create(ScriptState* script_state,
                                          unsigned width,
                                          unsigned height) {
-  UMA_HISTOGRAM_BOOLEAN("Blink.OffscreenCanvas.NewOffscreenCanvas", true);
   return MakeGarbageCollected<OffscreenCanvas>(
       ExecutionContext::From(script_state),
       gfx::Size(ClampTo<int>(width), ClampTo<int>(height)));
@@ -175,10 +174,6 @@ void OffscreenCanvas::SetSize(gfx::Size size) {
     }
     context_->DidDraw(CanvasPerformanceMonitor::DrawType::kOther);
   }
-}
-
-void OffscreenCanvas::RecordTransfer() {
-  UMA_HISTOGRAM_BOOLEAN("Blink.OffscreenCanvas.Transferred", true);
 }
 
 void OffscreenCanvas::SetNeutered() {

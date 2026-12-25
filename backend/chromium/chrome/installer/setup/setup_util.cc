@@ -442,23 +442,6 @@ int GetInstallAge(const InstallerState& installer_state) {
   return age >= base::TimeDelta() ? age.InDays() : -1;
 }
 
-void RecordUnPackMetrics(UnPackStatus unpack_status, UnPackConsumer consumer) {
-  std::string consumer_name;
-
-  switch (consumer) {
-    case UnPackConsumer::COMPRESSED_CHROME_ARCHIVE:
-      consumer_name = "CompressedChromeArchive";
-      break;
-    case UnPackConsumer::UNCOMPRESSED_CHROME_ARCHIVE:
-      consumer_name = "UncompressedChromeArchive";
-      break;
-  }
-
-  base::UmaHistogramExactLinear(
-      std::string(std::string(kUnPackStatusMetricsName) + "_" + consumer_name),
-      unpack_status, UNPACK_STATUS_COUNT);
-}
-
 void RegisterEventLogProvider(const base::FilePath& install_directory,
                               const base::Version& version) {
   std::wstring reg_path(kEventLogProvidersRegPath);

@@ -40,12 +40,6 @@ const char kAccountUpsertionResultStatus[] =
     "AccountManager.AccountUpsertionResultStatus";
 const char kGetAccountsMojoStatus[] =
     "AccountManager.FacadeGetAccountsMojoStatus";
-const char kMojoDisconnectionsAccountManagerRemote[] =
-    "AccountManager.MojoDisconnections.AccountManagerRemote";
-const char kMojoDisconnectionsAccountManagerObserverReceiver[] =
-    "AccountManager.MojoDisconnections.AccountManagerObserverReceiver";
-const char kMojoDisconnectionsAccountManagerAccessTokenFetcherRemote[] =
-    "AccountManager.MojoDisconnections.AccessTokenFetcherRemote";
 
 void UnmarshalAccounts(
     base::OnceCallback<void(const std::vector<Account>&)> callback,
@@ -155,9 +149,6 @@ class AccountManagerFacadeImpl::AccessTokenFetcher
   AccessTokenFetcher& operator=(const AccessTokenFetcher&) = delete;
 
   ~AccessTokenFetcher() override {
-    base::UmaHistogramCounts100(
-        kMojoDisconnectionsAccountManagerAccessTokenFetcherRemote,
-        num_remote_disconnections_);
   }
 
   // Returns a closure, which marks `this` instance as ready for use. This
@@ -321,10 +312,6 @@ AccountManagerFacadeImpl::AccountManagerFacadeImpl(
 }
 
 AccountManagerFacadeImpl::~AccountManagerFacadeImpl() {
-  base::UmaHistogramCounts100(kMojoDisconnectionsAccountManagerRemote,
-                              num_remote_disconnections_);
-  base::UmaHistogramCounts100(kMojoDisconnectionsAccountManagerObserverReceiver,
-                              num_receiver_disconnections_);
 }
 
 void AccountManagerFacadeImpl::AddObserver(Observer* observer) {
@@ -337,17 +324,6 @@ void AccountManagerFacadeImpl::RemoveObserver(Observer* observer) {
 
 void AccountManagerFacadeImpl::GetAccounts(
     base::OnceCallback<void(const std::vector<Account>&)> callback) {
-  // Record the status of the mojo connection, to get more information about
-  // https://crbug.com/1287297
-  FacadeMojoStatus mojo_status = FacadeMojoStatus::kOk;
-  if (!account_manager_remote_)
-    mojo_status = FacadeMojoStatus::kNoRemote;
-  else if (remote_version_ < RemoteMinVersions::kGetAccountsMinVersion)
-    mojo_status = FacadeMojoStatus::kVersionMismatch;
-  else if (!is_initialized_)
-    mojo_status = FacadeMojoStatus::kUninitialized;
-  base::UmaHistogramEnumeration(kGetAccountsMojoStatus, mojo_status);
-
   if (!account_manager_remote_ ||
       remote_version_ < RemoteMinVersions::kGetAccountsMinVersion) {
     // Remote side is disconnected or doesn't support GetAccounts. Do not return
@@ -404,8 +380,6 @@ void AccountManagerFacadeImpl::ShowAddAccountDialog(
     return;
   }
 
-  base::UmaHistogramEnumeration(kAccountAdditionSource, source);
-
   crosapi::mojom::AccountAdditionOptionsPtr options =
       crosapi::mojom::AccountAdditionOptions::New();
   options->is_available_in_arc = GetIsAvailableInArcBySource(source);
@@ -442,8 +416,6 @@ void AccountManagerFacadeImpl::ShowReauthAccountDialog(
             AccountUpsertionResult::Status::kIncompatibleMojoVersions));
     return;
   }
-
-  base::UmaHistogramEnumeration(kAccountAdditionSource, source);
 
   account_manager_remote_->ShowReauthAccountDialog(
       email,
@@ -562,7 +534,6 @@ void AccountManagerFacadeImpl::FinishUpsertAccount(
     base::OnceCallback<
         void(const account_manager::AccountUpsertionResult& result)> callback,
     const account_manager::AccountUpsertionResult& result) {
-  base::UmaHistogramEnumeration(kAccountUpsertionResultStatus, result.status());
   std::move(callback).Run(result);
 }
 

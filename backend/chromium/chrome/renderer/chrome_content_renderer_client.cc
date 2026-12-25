@@ -382,8 +382,6 @@ bool ChromeContentRendererClient::OverrideCreatePlugin(
   } else if (orig_mime_type == pdf::kPDFMimeType) {
     // Enabled PDFs are handled as frame navigations above. Preserve the
     // explicit download affordance when the viewer is disabled.
-    ReportPDFLoadStatus(
-        PDFLoadStatus::kShowedDisabledPluginPlaceholderForEmbeddedPdf);
     *plugin = PDFPluginPlaceholder::CreatePDFPlaceholder(render_frame, params)
                   ->plugin();
   } else if (orig_mime_type == "application/x-shockwave-flash" ||
@@ -487,8 +485,6 @@ bool ChromeContentRendererClient::IsLinkVisited(uint64_t link_hash) {
 void ChromeContentRendererClient::AddOrUpdateVisitedLinkSalt(
     const url::Origin& origin,
     uint64_t salt) {
-  base::UmaHistogramBoolean(
-      "Blink.History.VisitedLinks.IsSaltFromNavigationThrottle", true);
   return chrome_observer_->visited_link_reader()->AddOrUpdateSalt(origin, salt);
 }
 

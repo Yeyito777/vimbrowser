@@ -30,8 +30,7 @@ DocumentSubresourceFilter::DocumentSubresourceFilter(
     std::string_view uma_tag)
     : activation_state_(activation_state),
       ruleset_(std::move(ruleset)),
-      ruleset_matcher_(ruleset_->data()),
-      uma_tag_(uma_tag) {
+      ruleset_matcher_(ruleset_->data()) {
   CHECK_NE(activation_state_.activation_level,
            mojom::ActivationLevel::kDisabled);
   if (!activation_state_.filtering_disabled_for_document) {
@@ -67,28 +66,13 @@ LoadPolicy DocumentSubresourceFilter::GetLoadPolicy(
       [this](base::TimeDelta delta) {
         static bool first_run = true;
         statistics_.evaluation_total_wall_duration += delta;
-        // Here we use custom histograms to maintain subresource filter
-        // metrics, which used UMA_HISTOGRAM_MICRO_TIMES prior to introducing
-        // support for fingerprinting protection filter counterpart.
-        UmaHistogramCustomMicrosecondsTimes(
-            base::StrCat(
-                {uma_tag_, ".SubresourceLoad.Evaluation.WallDuration"}),
-            delta, base::Microseconds(1), base::Seconds(1), 50);
         if (first_run) {
-          UmaHistogramCustomMicrosecondsTimes(
-              base::StrCat(
-                  {uma_tag_,
-                   ".SubresourceLoad.Evaluation.WallDuration.FirstRun"}),
-              delta, base::Microseconds(1), base::Seconds(1), 50);
           first_run = false;
         }
       });
   auto cpu_duration_timer = ScopedThreadTimers::StartIf(
       activation_state_.measure_performance, [this](base::TimeDelta delta) {
         statistics_.evaluation_total_cpu_duration += delta;
-        UmaHistogramCustomMicrosecondsTimes(
-            base::StrCat({uma_tag_, ".SubresourceLoad.Evaluation.CPUDuration"}),
-            delta, base::Microseconds(1), base::Seconds(1), 50);
       });
 
   ++statistics_.num_loads_evaluated;

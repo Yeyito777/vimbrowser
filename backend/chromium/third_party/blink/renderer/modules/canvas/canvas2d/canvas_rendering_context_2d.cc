@@ -217,8 +217,6 @@ CanvasRenderingContext2D::~CanvasRenderingContext2D() = default;
 
 void CanvasRenderingContext2D::ResetInternal() {
   if (IsHibernating()) {
-    CanvasHibernationHandler::ReportHibernationEvent(
-        CanvasHibernationHandler::HibernationEvent::kHibernationEndedOnReset);
     GetHibernationHandler()->Clear();
   }
   BaseRenderingContext2D::ResetInternal();
@@ -259,9 +257,6 @@ void CanvasRenderingContext2D::Stop() {
     try_restore_context_event_timer_.Stop();
   } else {
     if (IsHibernating()) {
-      CanvasHibernationHandler::ReportHibernationEvent(
-          CanvasHibernationHandler::HibernationEvent::
-              kHibernationEndedWithTeardown);
       GetHibernationHandler()->Clear();
     }
     LoseContext(kCanvasDisposed);
@@ -747,10 +742,6 @@ ImageData* CanvasRenderingContext2D::getImageDataInternal(
     int sh,
     ImageDataSettings* image_data_settings,
     ExceptionState& exception_state) {
-  UMA_HISTOGRAM_BOOLEAN(
-      "Blink.Canvas.GetImageData.WillReadFrequently",
-      CreationAttributes().will_read_frequently ==
-          CanvasContextCreationAttributesCore::WillReadFrequently::kTrue);
   TRACE_EVENT0("blink", "GetImageData");
   return BaseRenderingContext2D::getImageDataInternal(
       sx, sy, sw, sh, image_data_settings, exception_state);
@@ -1217,10 +1208,6 @@ void CanvasRenderingContext2D::RecreateResourceProvider() {
   }
 
   CHECK(resource_provider_->IsValid());
-  base::UmaHistogramBoolean("Blink.Canvas.ResourceProviderIsAccelerated",
-                            resource_provider_->IsAccelerated());
-  base::UmaHistogramEnumeration("Blink.Canvas.ResourceProviderType",
-                                resource_provider_->GetType());
 
   if (GetHibernationHandler()->IsHibernating()) {
     WakeUpFromHibernation();
@@ -1229,22 +1216,6 @@ void CanvasRenderingContext2D::RecreateResourceProvider() {
 
 void CanvasRenderingContext2D::WakeUpFromHibernation() {
   TRACE_EVENT0("base", "Canvas2dWakeUpFromHibernation");
-
-  if (!canvas()->IsPageVisible()) {
-    CanvasHibernationHandler::ReportHibernationEvent(
-        CanvasHibernationHandler::HibernationEvent::
-            kHibernationEndedWithSwitchToBackgroundRendering);
-  } else {
-    if (resource_provider_->IsAccelerated()) {
-      CanvasHibernationHandler::ReportHibernationEvent(
-          CanvasHibernationHandler::HibernationEvent::
-              kHibernationEndedNormally);
-    } else {
-      CanvasHibernationHandler::ReportHibernationEvent(
-          CanvasHibernationHandler::HibernationEvent::
-              kHibernationEndedWithFallbackToSW);
-    }
-  }
 
   CanvasHibernationHandler* hibernation_handler = GetHibernationHandler();
   PaintImageBuilder builder = PaintImageBuilder::WithDefault();

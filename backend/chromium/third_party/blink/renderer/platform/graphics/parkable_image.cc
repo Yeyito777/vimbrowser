@@ -31,38 +31,6 @@ namespace blink {
 BASE_FEATURE(kDelayParkingImages, base::FEATURE_ENABLED_BY_DEFAULT);
 
 namespace {
-
-void RecordReadStatistics(size_t size,
-                          base::TimeDelta duration,
-                          base::TimeDelta time_since_freeze) {
-  int throughput_mb_s = duration.is_zero()
-                            ? INT_MAX
-                            : base::saturated_cast<int>(
-                                  size / duration.InSecondsF() / (1024 * 1024));
-
-  // Size is usually >1KiB, and at most ~10MiB, and throughput ranges from
-  // single-digit MB/s to ~1000MiB/s depending on the CPU/disk, hence the
-  // ranges.
-  base::UmaHistogramCustomMicrosecondsTimes("Memory.ParkableImage.Read.Latency",
-                                            duration, base::Microseconds(500),
-                                            base::Seconds(1), 100);
-  base::UmaHistogramCounts1000("Memory.ParkableImage.Read.Throughput",
-                               throughput_mb_s);
-}
-
-void RecordWriteStatistics(size_t size, base::TimeDelta duration) {
-  int size_kb = static_cast<int>(size / 1024);  // in KiB
-
-  // Size should be <1MiB in most cases.
-  base::UmaHistogramCounts10000("Memory.ParkableImage.Write.Size", size_kb);
-  // Size is usually >1KiB, and at most ~10MiB, and throughput ranges from
-  // single-digit MB/s to ~1000MiB/s depending on the CPU/disk, hence the
-  // ranges.
-  base::UmaHistogramCustomMicrosecondsTimes(
-      "Memory.ParkableImage.Write.Latency", duration, base::Microseconds(500),
-      base::Seconds(1), 100);
-}
-
 void AsanPoisonBuffer(RWBuffer* rw_buffer) {
 #if defined(ADDRESS_SANITIZER)
   if (!rw_buffer || !rw_buffer->size())
@@ -349,7 +317,6 @@ void ParkableImageImpl::WriteToDiskInBackground(
                         CrossThreadBindOnce(&NotifyWriteToDiskFinished,
                                             std::move(parkable_image)));
   } else {
-    RecordWriteStatistics(parkable_image->on_disk_metadata_->size(), elapsed);
     ParkableImageManager::Instance().RecordDiskWriteTime(elapsed);
     PostCrossThreadTask(
         *callback_task_runner, FROM_HERE,
@@ -468,9 +435,6 @@ void ParkableImageImpl::Unpark() {
       size());
 
   base::TimeDelta elapsed = timer.Elapsed();
-  base::TimeDelta time_since_freeze = base::TimeTicks::Now() - frozen_time_;
-
-  RecordReadStatistics(on_disk_metadata_->size(), elapsed, time_since_freeze);
 
   ParkableImageManager::Instance().RecordDiskReadTime(elapsed);
   ParkableImageManager::Instance().OnReadFromDisk(this);

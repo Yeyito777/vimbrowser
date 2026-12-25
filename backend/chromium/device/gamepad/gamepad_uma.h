@@ -12,20 +12,6 @@
 #include "device/gamepad/gamepad_pad_state_provider.h"
 
 namespace device {
-
-// Compare the |gamepad_id| of a connected USB or Bluetooth device against a
-// list of known gaming peripherals. If a match is found, record the GamepadId
-// enumeration value corresponding to the device. Does nothing if the device is
-// unknown.
-//
-// To preserve privacy, the vendor and product IDs are not recorded.
-void RecordConnectedGamepad(GamepadId gamepad_id);
-
-// Record that the gamepad data fetcher identified by |source| recognized a
-// device as a gamepad, but the device is not included on our list of known
-// gamepads.
-void RecordUnknownGamepad(GamepadSource source);
-
 }  // namespace device
 
 #endif  // DEVICE_GAMEPAD_GAMEPAD_UMA_H_

@@ -148,48 +148,6 @@ class AX_BASE_EXPORT AXMode {
 
   friend constexpr bool operator==(const AXMode&, const AXMode&) = default;
 
-  // IMPORTANT!
-  // These values are written to logs.  Do not renumber or delete
-  // existing items; add new entries to the end of the list.
-  enum class ModeFlagHistogramValue {
-    UMA_AX_MODE_NATIVE_APIS = 0,
-    UMA_AX_MODE_WEB_CONTENTS = 1,
-    UMA_AX_MODE_INLINE_TEXT_BOXES = 2,
-    UMA_AX_MODE_EXTENDED_PROPERTIES = 3,
-    UMA_AX_MODE_HTML = 4,
-    UMA_AX_MODE_HTML_METADATA = 5,
-    UMA_AX_MODE_LABEL_IMAGES = 6,
-    UMA_AX_MODE_PDF = 7,
-    UMA_AX_MODE_PDF_OCR = 8,  // Deprecated.
-    UMA_AX_MODE_ANNOTATE_MAIN_NODE = 9,
-    UMA_AX_MODE_FROM_PLATFORM = 10,
-    UMA_AX_MODE_SCREEN_READER = 11,
-
-    // This must always be the last enum. It's okay for its value to
-    // increase, but none of the other enum values may change.
-    UMA_AX_MODE_MAX
-  };
-
-  // IMPORTANT!
-  // These values are written to logs. Do not renumber or delete
-  // existing items; add new entries to the end of the list.
-  //
-  // LINT.IfChange
-  enum class BundleHistogramValue {
-    // The unnamed bucket is a catch all for modes that do not match one of the
-    // named sets.
-    kUnnamed = 0,
-    // See static constants below for a description of each context.
-    kBasic = 1,
-    kWebContentsOnly = 2,
-    kComplete = 3,
-    kCompleteNoHTML = 4,
-    kFormControls = 5,
-
-    // This must always be the last enum. It's okay for its value to
-    // increase, but none of the other enum values may change.
-    kMaxValue = 5
-  };
   // LINT.ThenChange(/tools/metrics/histograms/metadata/accessibility/enums.xml:AccessibilityModeBundleEnum)
 
   // Filter Flags

@@ -923,7 +923,6 @@ AXNode* AXTree::GetFromId(AXNodeID id) const {
 }
 
 void AXTree::Destroy() {
-  base::ElapsedThreadTimer timer;
 #if BUILDFLAG(IS_LINUX)
   ClearExtraAnnouncementNodes();
 #endif  // BUILDFLAG(IS_LINUX)
@@ -948,10 +947,6 @@ void AXTree::Destroy() {
     // raw_ptr instance that is allowed to dangle.
     DestroyNodeAndSubtree(root_.ExtractAsDangling(), nullptr);
   }  // tree_update_in_progress.
-
-  UMA_HISTOGRAM_CUSTOM_TIMES("Accessibility.Performance.AXTree.Destroy2",
-                             timer.Elapsed(), base::Microseconds(1),
-                             base::Seconds(1), 50);
 }
 
 gfx::RectF AXTree::RelativeToTreeBoundsInternal(const AXNode* node,
@@ -1214,10 +1209,6 @@ bool AXTree::Unserialize(const AXTreeUpdate& update) {
   // tree is still in a stable and unchanged state.
   if (!ComputePendingChanges(update, &update_state))
     return false;
-
-  // Log unserialize perf after early returns.
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-      "Accessibility.Performance.Tree.Unserialize2");
 
   // Notify observers of subtrees and nodes that are about to be destroyed or
   // reparented, this must be done before applying any updates to the tree.
@@ -1680,7 +1671,6 @@ bool AXTree::ComputePendingChanges(const AXTreeUpdate& update,
 
   // Populate |update_state| with all of the changes that will be performed
   // on the tree during the update.
-  int number_of_inline_textboxes = 0;
   for (const AXNodeData& new_data : update_state->pending_tree_update->nodes) {
     if (new_data.id == kInvalidAXNodeID)
       continue;
@@ -1691,18 +1681,6 @@ bool AXTree::ComputePendingChanges(const AXTreeUpdate& update,
           AXTreePendingStructureStatus::kFailed;
       return false;
     }
-    if (new_data.role == ax::mojom::Role::kInlineTextBox) {
-      number_of_inline_textboxes++;
-    }
-  }
-
-  // Track the number of inline text boxes for each AXTreeUpdate.
-  base::UmaHistogramBoolean("Accessibility.InlineTextBoxes.PresentInUpdate",
-                            number_of_inline_textboxes > 0);
-
-  if (number_of_inline_textboxes > 0) {
-    base::UmaHistogramCounts1000("Accessibility.InlineTextBoxes.Count",
-                                 number_of_inline_textboxes);
   }
 
   update_state->pending_update_status = AXTreePendingStructureStatus::kComplete;

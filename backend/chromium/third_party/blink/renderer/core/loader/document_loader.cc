@@ -274,21 +274,6 @@ void WarnIfSandboxIneffective(LocalDOMWindow* window) {
   // "allow-top-navigation" is set.
 }
 
-bool ShouldEmitNewNavigationHistogram(WebNavigationType navigation_type) {
-  switch (navigation_type) {
-    case kWebNavigationTypeBackForward:
-    case kWebNavigationTypeReload:
-    case kWebNavigationTypeRestore:
-    case kWebNavigationTypeFormResubmittedBackForward:
-    case kWebNavigationTypeFormResubmittedReload:
-      return false;
-    case kWebNavigationTypeLinkClicked:
-    case kWebNavigationTypeFormSubmitted:
-    case kWebNavigationTypeOther:
-      return true;
-  }
-}
-
 // Helpers to convert between base::flat_map and blink::HashMap
 std::optional<
     HashMap<mojom::blink::PermissionName, mojom::blink::PermissionStatus>>
@@ -2088,8 +2073,6 @@ void DocumentLoader::WillCommitNavigation() {
 
 void DocumentLoader::DidCommitNavigation() {
   TRACE_EVENT0("loading", "DocumentLoader::DidCommitNavigation");
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.DocumentLoader.DidCommitNavigation");
   if (commit_reason_ != CommitReason::kRegular)
     return;
 
@@ -2586,8 +2569,6 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
                               }
                               NOTREACHED();
                             }());
-  base::UmaHistogramBoolean("API.StorageAccess.DocumentInheritedStorageAccess",
-                            inherited_has_storage_access);
 
   frame_->DomWindow()->SetPolicyContainer(std::move(policy_container_));
   frame_->DomWindow()->SetContentSecurityPolicy(csp);
@@ -2640,9 +2621,6 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
 void DocumentLoader::CommitNavigation() {
   TRACE_EVENT("loading", "DocumentLoader::CommitNavigation",
               perfetto::Flow::FromPointer(this));
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.DocumentLoader.CommitNavigation");
-  base::ElapsedTimer timer;
   DCHECK_LT(state_, kCommitted);
   DCHECK(frame_->GetPage());
   DCHECK(!frame_->GetDocument() || !frame_->GetDocument()->IsActive());
@@ -2854,7 +2832,6 @@ void DocumentLoader::CommitNavigation() {
   // language for the document.
   if (url_.ProtocolIsInHttpFamily()) {
     RecordAcceptLanguageAndContentLanguageMetric();
-    RecordParentAndChildContentLanguageMetric();
   }
 
   bool is_same_origin_initiator = IsSameOriginInitiator();
@@ -2946,14 +2923,6 @@ void DocumentLoader::CommitNavigation() {
   // is available by tracking the execution context's lifetime.
   ProfilerGroup::InitializeIfEnabled(frame_->DomWindow());
 
-  if (Url().ProtocolIsInHttpFamily() && frame_->IsOutermostMainFrame() &&
-      ShouldEmitNewNavigationHistogram(navigation_type_)) {
-    base::UmaHistogramTimes(
-        "Blink.DocumentLoader.CommitNavigationToStartLoadingResponse.Time"
-        ".OutermostMainFrame.NewNavigation.IsHTTPOrHTTPS",
-        timer.Elapsed());
-  }
-
   // Load the document if needed.
   StartLoadingResponse();
 }
@@ -2961,7 +2930,6 @@ void DocumentLoader::CommitNavigation() {
 void DocumentLoader::CreateParserPostCommit() {
   TRACE_EVENT("loading", "DocumentLoader::CreateParserPostCommit",
               perfetto::Flow::FromPointer(this));
-  base::ElapsedTimer timer;
   SpeculationRulesHeader::ProcessHeadersForDocumentResponse(
       response_, *frame_->DomWindow());
 
@@ -3036,14 +3004,6 @@ void DocumentLoader::CreateParserPostCommit() {
 
   // The parser may have collected preloads in the background, flush them now.
   parser_->FlushPendingPreloads();
-
-  if (Url().ProtocolIsInHttpFamily() && frame_->IsOutermostMainFrame() &&
-      ShouldEmitNewNavigationHistogram(navigation_type_)) {
-    base::UmaHistogramTimes(
-        "Blink.DocumentLoader.CreateParserPostCommit.Time"
-        ".OutermostMainFrame.NewNavigation.IsHTTPOrHTTPS",
-        timer.Elapsed());
-  }
 }
 
 const AtomicString& DocumentLoader::MimeType() const {
@@ -3086,40 +3046,16 @@ void DocumentLoader::RecordAcceptLanguageAndContentLanguageMetric() {
   const AtomicString& content_language =
       frame_->GetDocument()->ContentLanguage();
   if (!content_language) {
-    base::UmaHistogramEnumeration(
-        language_histogram_name,
-        AcceptLanguageAndContentLanguageUsage::kContentLanguageEmpty);
     return;
   }
 
   if (content_language == "*") {
-    base::UmaHistogramEnumeration(
-        language_histogram_name,
-        AcceptLanguageAndContentLanguageUsage::kContentLanguageWildcard);
     return;
   }
 
   // Get Accept-Language header value from Prefs
   bool is_accept_language_dirty =
       frame_->DomWindow()->navigator()->IsLanguagesDirty();
-  const Vector<String>& accept_languages =
-      frame_->DomWindow()->navigator()->languages();
-
-  // Match content languages and accept languages list:
-  // 1. If any value in content languages matches the top-most accept languages
-  // 2. If there are any overlap between content languages and accept languages
-  if (accept_languages.front() == content_language) {
-    base::UmaHistogramEnumeration(
-        language_histogram_name,
-        AcceptLanguageAndContentLanguageUsage::
-            kContentLanguageMatchesPrimaryAcceptLanguage);
-  }
-
-  if (std::ranges::contains(accept_languages, content_language)) {
-    base::UmaHistogramEnumeration(language_histogram_name,
-                                  AcceptLanguageAndContentLanguageUsage::
-                                      kContentLanguageMatchesAnyAcceptLanguage);
-  }
 
   // navigator()->languages() is a potential update operation, it could set
   // |is_dirty_language| to false which causes future override operations
@@ -3127,24 +3063,6 @@ void DocumentLoader::RecordAcceptLanguageAndContentLanguageMetric() {
   // dirty if accept language is dirty before we read from Prefs.
   if (is_accept_language_dirty) {
     frame_->DomWindow()->navigator()->SetLanguagesDirty();
-  }
-}
-
-void DocumentLoader::RecordParentAndChildContentLanguageMetric() {
-  // Check child frame and parent frame content language value.
-  if (auto* parent = DynamicTo<LocalFrame>(frame_->Tree().Parent())) {
-    const AtomicString& content_language =
-        frame_->GetDocument()->ContentLanguage();
-
-    const AtomicString& parent_content_language =
-        parent->GetDocument()->ContentLanguage();
-
-    if (parent_content_language != content_language) {
-      base::UmaHistogramEnumeration(
-          "LanguageUsage.AcceptLanguageAndContentLanguageUsage",
-          AcceptLanguageAndContentLanguageUsage::
-              kContentLanguageSubframeDiffers);
-    }
   }
 }
 

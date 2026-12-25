@@ -140,9 +140,6 @@ BrowsingDataRemoverImpl::~BrowsingDataRemoverImpl() {
             << " pending tasks";
   }
 
-  UMA_HISTOGRAM_EXACT_LINEAR("History.ClearBrowsingData.TaskQueueAtShutdown",
-                             task_queue_.size(), 10);
-
   // If we are still removing data, notify observers that their task has been
   // (albeit unsuccessfully) processed, so they can unregister themselves.
   while (!task_queue_.empty()) {
@@ -277,7 +274,6 @@ void BrowsingDataRemoverImpl::RemoveInternal(
 void BrowsingDataRemoverImpl::RunNextTask() {
   DCHECK(!task_queue_.empty());
   RemovalTask& removal_task = task_queue_.front();
-  removal_task.task_started = base::TimeTicks::Now();
 
   // To detect tasks that are causing slow deletions, record running sub tasks
   // after a delay.
@@ -338,22 +334,6 @@ void BrowsingDataRemoverImpl::RemoveImpl(
   storage_partition_config_ = filter_builder->GetStoragePartitionConfig();
   failed_data_types_ = 0;
 
-  // Record the combined deletion of cookies and cache.
-  browsing_data::CookieOrCacheDeletionChoice choice =
-      browsing_data::CookieOrCacheDeletionChoice::kNeitherCookiesNorCache;
-  if (remove_mask & DATA_TYPE_COOKIES &&
-      origin_type_mask_ & ORIGIN_TYPE_UNPROTECTED_WEB) {
-    choice =
-        remove_mask & DATA_TYPE_CACHE
-            ? browsing_data::CookieOrCacheDeletionChoice::kBothCookiesAndCache
-            : browsing_data::CookieOrCacheDeletionChoice::kOnlyCookies;
-  } else if (remove_mask & DATA_TYPE_CACHE) {
-    choice = browsing_data::CookieOrCacheDeletionChoice::kOnlyCache;
-  }
-
-  base::UmaHistogramEnumeration(
-      "History.ClearBrowsingData.UserDeletedCookieOrCache", choice);
-
   //////////////////////////////////////////////////////////////////////////////
   // INITIALIZATION
   base::RepeatingCallback<bool(const GURL&)> url_filter =
@@ -370,7 +350,6 @@ void BrowsingDataRemoverImpl::RemoveImpl(
   // DATA_TYPE_DOWNLOADS
   if ((remove_mask & DATA_TYPE_DOWNLOADS) &&
       (!embedder_delegate_ || embedder_delegate_->MayRemoveDownloadHistory())) {
-    base::RecordAction(UserMetricsAction("ClearBrowsingData_Downloads"));
     DownloadManager* download_manager = browser_context_->GetDownloadManager();
     download_manager->RemoveDownloadsByURLAndTime(url_filter, delete_begin_,
                                                   delete_end_);
@@ -431,7 +410,6 @@ void BrowsingDataRemoverImpl::RemoveImpl(
     storage_partition_remove_mask |=
         StoragePartition::REMOVE_DATA_MASK_INTEREST_GROUP_PERMISSIONS_CACHE;
     // Tell the shader disk cache to clear.
-    base::RecordAction(UserMetricsAction("ClearBrowsingData_ShaderCache"));
     storage_partition_remove_mask |=
         StoragePartition::REMOVE_DATA_MASK_SHADER_CACHE;
   }
@@ -516,8 +494,6 @@ void BrowsingDataRemoverImpl::RemoveImpl(
   //////////////////////////////////////////////////////////////////////////////
   // CACHE
   if (remove_mask & DATA_TYPE_CACHE) {
-    base::RecordAction(UserMetricsAction("ClearBrowsingData_Cache"));
-
     network::mojom::NetworkContext* network_context =
         storage_partition->GetNetworkContext();
 
@@ -766,25 +742,6 @@ void BrowsingDataRemoverImpl::Notify() {
     }
   }
 
-  base::TimeDelta delta = base::TimeTicks::Now() - task.task_started;
-  if (task.filter_builder->MatchesMostOriginsAndDomains()) {
-    // Full, and time based and filtered deletions are often implemented
-    // differently, so we track them in separate metrics.
-    if (!task.filter_builder->MatchesAllOriginsAndDomains()) {
-      base::UmaHistogramMediumTimes(
-          "History.ClearBrowsingData.Duration.FilteredDeletion", delta);
-    } else if (task.delete_begin.is_null() && task.delete_end.is_max()) {
-      base::UmaHistogramMediumTimes(
-          "History.ClearBrowsingData.Duration.FullDeletion", delta);
-    } else {
-      base::UmaHistogramMediumTimes(
-          "History.ClearBrowsingData.Duration.TimeRangeDeletion", delta);
-    }
-  } else {
-    base::UmaHistogramMediumTimes(
-        "History.ClearBrowsingData.Duration.OriginDeletion", delta);
-  }
-
   task_queue_.pop_front();
 
   if (task_queue_.empty()) {
@@ -814,11 +771,6 @@ void BrowsingDataRemoverImpl::OnTaskComplete(TracingDataType data_type,
                   perfetto::NamedTrack("BrowsingDataRemoverImpl",
                                        static_cast<int>(data_type)),
                   "data_type", static_cast<int>(data_type));
-
-  base::UmaHistogramMediumTimes(
-      base::StrCat({"History.ClearBrowsingData.Duration.Task.",
-                    GetHistogramSuffix(data_type)}),
-      base::TimeTicks::Now() - started);
 
   if (!pending_sub_tasks_.empty())
     return;
@@ -898,10 +850,6 @@ base::OnceClosure BrowsingDataRemoverImpl::CreateTaskCompletionClosureForMojo(
 
 void BrowsingDataRemoverImpl::RecordUnfinishedSubTasks() {
   DCHECK(!pending_sub_tasks_.empty());
-  for (TracingDataType task : pending_sub_tasks_) {
-    UMA_HISTOGRAM_ENUMERATION(
-        "History.ClearBrowsingData.Duration.SlowTasks180s", task);
-  }
 }
 
 void BrowsingDataRemoverImpl::ClearClientHintCacheAndReply(

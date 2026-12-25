@@ -35,12 +35,6 @@ BrowserContext* BrowserContextFromFrameTreeNodeId(
   return web_content->GetBrowserContext();
 }
 
-void RecordWasFullRedirectChainServedHistogram(
-    bool was_full_redirect_chain_served) {
-  UMA_HISTOGRAM_BOOLEAN("PrefetchProxy.AfterClick.WasFullRedirectChainServed",
-                        was_full_redirect_chain_served);
-}
-
 PrefetchCompleteCallbackForTesting& GetPrefetchCompleteCallbackForTesting() {
   static base::NoDestructor<PrefetchCompleteCallbackForTesting>
       get_prefetch_complete_callback_for_testing;
@@ -156,7 +150,6 @@ void PrefetchURLLoaderInterceptor::MaybeCreateLoader(
   }
 
   if (redirect_serving_handle_) {
-    RecordWasFullRedirectChainServedHistogram(false);
     redirect_serving_handle_ = PrefetchServingHandle();
   }
 
@@ -277,9 +270,6 @@ void PrefetchURLLoaderInterceptor::OnGetPrefetchComplete(
   // |redirect_serving_handle_|, but otherwise cache it in
   // |redirect_serving_handle_|.
   if (serving_handle.IsEnd()) {
-    if (redirect_serving_handle_) {
-      RecordWasFullRedirectChainServedHistogram(true);
-    }
     redirect_serving_handle_ = PrefetchServingHandle();
   } else {
     CHECK_EQ(expected_service_worker_state_,

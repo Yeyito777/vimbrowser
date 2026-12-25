@@ -61,14 +61,6 @@ PartitionedLockManager::Lock& PartitionedLockManager::Lock::operator=(
 PartitionedLockManager::PartitionedLockManager() = default;
 PartitionedLockManager::~PartitionedLockManager() = default;
 
-int64_t PartitionedLockManager::RequestsWaitingForMetrics() const {
-  int64_t requests = 0;
-  for (const auto& [_, lock] : locks_) {
-    requests += lock.queue.size();
-  }
-  return requests;
-}
-
 void PartitionedLockManager::AcquireLocks(
     base::flat_set<PartitionedLockRequest> lock_requests,
     PartitionedLockHolder& locks_holder,

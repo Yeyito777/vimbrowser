@@ -349,8 +349,6 @@ void SpdyStream::OnHeadersReceived(
         return;
       }
 
-      base::UmaHistogramSparse("Net.SpdyResponseCode", status);
-
       // Include informational responses (1xx) in the TTFB as per the resource
       // timing spec for responseStart.
       if (recv_first_byte_time_.is_null())

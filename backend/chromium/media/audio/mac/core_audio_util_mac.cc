@@ -30,11 +30,6 @@ AudioObjectPropertyScope InputOutputScope(bool is_input) {
                   : kAudioObjectPropertyScopeOutput;
 }
 
-void RecordCompositionPropertyIsNull(bool is_null) {
-  base::UmaHistogramBoolean(
-      "Media.Audio.Mac.AggregateDeviceCompositionPropertyIsNull", is_null);
-}
-
 void SendLog(const LogCallback& log_callback,
              const char* func_name,
              const std::string& message,
@@ -402,14 +397,12 @@ bool CoreAudioUtilMac::IsPrivateAggregateDevice(AudioObjectID device_id) const {
   // It is possible that though the result was successful, the dictionary
   // might still be null.
   if (!dictionary) {
-    RecordCompositionPropertyIsNull(/*is_null=*/true);
     DLOG(WARNING) << "Property " << kAudioAggregateDevicePropertyComposition
                   << " is null for device " << device_id;
     return false;
   }
 
   CHECK_EQ(CFGetTypeID(dictionary), CFDictionaryGetTypeID());
-  RecordCompositionPropertyIsNull(/*is_null=*/false);
   bool is_private = false;
   CFTypeRef value = CFDictionaryGetValue(
       dictionary, CFSTR(kAudioAggregateDeviceIsPrivateKey));
@@ -417,8 +410,6 @@ bool CoreAudioUtilMac::IsPrivateAggregateDevice(AudioObjectID device_id) const {
   if (value && CFGetTypeID(value) == CFBooleanGetTypeID()) {
     CFBooleanRef boolean_ref = static_cast<CFBooleanRef>(value);
     is_private = CFBooleanGetValue(boolean_ref);
-    base::UmaHistogramBoolean("Media.Audio.Mac.AggregateDeviceIsPrivateBoolean",
-                              is_private);
   } else if (value && CFGetTypeID(value) == CFNumberGetTypeID()) {
     // TODO(413285324): Remove this and the UMA if we can confirm that the new
     // CFBoolean property is covering all cases. Otherwise, just remove the UMA.
@@ -427,8 +418,6 @@ bool CoreAudioUtilMac::IsPrivateAggregateDevice(AudioObjectID device_id) const {
                          &number)) {
       is_private = number != 0;
     }
-    base::UmaHistogramBoolean("Media.Audio.Mac.AggregateDeviceIsPrivateNumber",
-                              is_private);
   }
   CFRelease(dictionary);
 
@@ -439,7 +428,6 @@ bool CoreAudioUtilMac::IsInputDevice(AudioObjectID device_id) const {
   std::vector<AudioObjectID> streams =
       GetAudioObjectIDs(device_id, kAudioDevicePropertyStreams, log_callback_);
 
-  int num_voice_processing_input_streams = 0;
   int num_undefined_input_streams = 0;
   int num_defined_input_streams = 0;
   int num_output_streams = 0;
@@ -475,7 +463,6 @@ bool CoreAudioUtilMac::IsInputDevice(AudioObjectID device_id) const {
         ++num_undefined_input_streams;
       } else if (terminal.has_value() &&
                  (IsOutputTerminal(*terminal) || terminal == 0)) {
-        ++num_voice_processing_input_streams;
         // TODO(crbug.com/392938088): Remove this increment when we see that
         // the change is safe. See the TODO below for info.
         ++num_defined_input_streams;
@@ -484,31 +471,6 @@ bool CoreAudioUtilMac::IsInputDevice(AudioObjectID device_id) const {
       }
     }
   }
-
-  // TODO(crbug.com/392938088): The current filter will not remove all
-  // VoiceProcessing-generated input streams. To fully address
-  // crbug.com/392938088, we would also need to include
-  // num_voice_processing_input_streams in the filter (see details in the last
-  // section in this comment).
-  //
-  // Before we make that change, we're testing with UMA histogram to check for
-  // any unknown consequences, specifically whether it would ever
-  // exclude legitimate audio input devices.
-  //
-  // For now, we are just logging and maintaining the existing filter
-  // behavior.
-  //
-  // If the UMA histogram confirms that num_voice_processing_input_streams is
-  // always zero when VoiceProcessing AudioUnit is absent, then it is safe
-  // to include it in the filter (see details below).
-  // We will remove the `++num_defined_input_streams` increment under the TODO
-  // above, and treat the `num_voice_processing_input_streams` and
-  // `num_undefined_input_streams` the same in the return below, e.g. change
-  // `num_undefined_input_streams > 0` to
-  // `num_undefined_input_streams + num_voice_processing_input_streams > 0`.
-  base::UmaHistogramBoolean(
-      "Media.Audio.Mac.VoiceProcessedInputStreamDetectedWithoutNativeAEC",
-      num_voice_processing_input_streams > 0);
 
   // I've only seen INPUT_UNDEFINED introduced by the VoiceProcessing AudioUnit,
   // but to err on the side of caution, let's allow a device with only undefined
@@ -601,22 +563,6 @@ base::TimeDelta CoreAudioUtilMac::GetHardwareLatency(
   const base::TimeDelta total_latency =
       audio_unit_latency + (is_input ? base::TimeDelta() : device_latency) +
       stream_latency;
-
-  // This function is not currently not called on iOS, but guard against an
-  // accidental future change drastically changing these metrics.
-#if BUILDFLAG(IS_MAC)
-  const std::string uma_name = base::StringPrintf(
-      "Media.Audio.Mac.HardwareLatency.%s", is_input ? "Input" : "Output");
-
-  base::UmaHistogramTimes(base::StringPrintf("%s.AudioUnit", uma_name.c_str()),
-                          audio_unit_latency);
-  base::UmaHistogramTimes(base::StringPrintf("%s.Device", uma_name.c_str()),
-                          device_latency);
-  base::UmaHistogramTimes(base::StringPrintf("%s.Stream", uma_name.c_str()),
-                          stream_latency);
-  base::UmaHistogramTimes(base::StringPrintf("%s.Total", uma_name.c_str()),
-                          total_latency);
-#endif
 
   return total_latency;
 }

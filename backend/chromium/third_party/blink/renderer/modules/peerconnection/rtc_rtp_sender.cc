@@ -570,7 +570,6 @@ webrtc::RtpEncodingParameters ToRtpEncodingParameters(
       webrtc_encoding.scalability_mode = encoding->scalabilityMode().Utf8();
       WebRtcScalabilityMode scalability_mode =
           ScalabilityModeStringToUMAMode(*webrtc_encoding.scalability_mode);
-      UMA_HISTOGRAM_ENUMERATION("WebRtcScalabilityMode", scalability_mode);
     }
   } else if (kind == "audio") {
     webrtc_encoding.adaptive_ptime = encoding->adaptivePtime();

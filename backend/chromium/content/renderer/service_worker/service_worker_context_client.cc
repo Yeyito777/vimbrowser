@@ -79,10 +79,6 @@ namespace {
 constexpr char kServiceWorkerContextClientScope[] =
     "ServiceWorkerContextClient";
 
-std::string ComposeAlreadyInstalledString(bool is_starting_installed_worker) {
-  return is_starting_installed_worker ? "AlreadyInstalled" : "NewlyInstalled";
-}
-
 }  // namespace
 
 // Holds data that needs to be bound to the worker context on the
@@ -247,12 +243,6 @@ void ServiceWorkerContextClient::WorkerReadyForInspectionOnInitiatorThread(
 
 void ServiceWorkerContextClient::FailedToFetchClassicScript() {
   DCHECK(worker_task_runner_->RunsTasksInCurrentSequence());
-  base::UmaHistogramTimes(
-      base::StrCat(
-          {"ServiceWorker.LoadTopLevelScript.FailedToFetchClassicScript.",
-           ComposeAlreadyInstalledString(is_starting_installed_worker_),
-           ".Time"}),
-      base::TimeTicks::Now() - top_level_script_loading_start_time_);
   // End "LOAD_SCRIPT" trace event.
   TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this), "Status",
                   "FailedToFetchClassicScript");
@@ -262,12 +252,6 @@ void ServiceWorkerContextClient::FailedToFetchClassicScript() {
 
 void ServiceWorkerContextClient::FailedToFetchModuleScript() {
   DCHECK(worker_task_runner_->RunsTasksInCurrentSequence());
-  base::UmaHistogramTimes(
-      base::StrCat(
-          {"ServiceWorker.LoadTopLevelScript.FailedToFetchModuleScript.",
-           ComposeAlreadyInstalledString(is_starting_installed_worker_),
-           ".Time"}),
-      base::TimeTicks::Now() - top_level_script_loading_start_time_);
   // End "LOAD_SCRIPT" trace event.
   TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this), "Status",
                   "FailedToFetchModuleScript");
@@ -278,12 +262,6 @@ void ServiceWorkerContextClient::FailedToFetchModuleScript() {
 void ServiceWorkerContextClient::WorkerScriptLoadedOnWorkerThread() {
   DCHECK(worker_task_runner_->RunsTasksInCurrentSequence());
   instance_host_->OnScriptLoaded();
-  base::UmaHistogramTimes(
-      base::StrCat(
-          {"ServiceWorker.LoadTopLevelScript.Succeeded.",
-           ComposeAlreadyInstalledString(is_starting_installed_worker_),
-           ".Time"}),
-      base::TimeTicks::Now() - top_level_script_loading_start_time_);
   // End "LOAD_SCRIPT" trace event.
   TRACE_EVENT_END("ServiceWorker", perfetto::Track::FromPointer(this));
 }

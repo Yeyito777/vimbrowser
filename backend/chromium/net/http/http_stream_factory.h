@@ -173,17 +173,6 @@ class NET_EXPORT HttpStreamFactory {
   using JobControllerSet =
       std::set<std::unique_ptr<JobController>, base::UniquePtrComparator>;
 
-  // Values must not be changed or reused.  Keep in sync with identically named
-  // enum in histograms.xml.
-  enum AlternativeServiceType {
-    NO_ALTERNATIVE_SERVICE = 0,
-    QUIC_SAME_DESTINATION = 1,
-    QUIC_DIFFERENT_DESTINATION = 2,
-    NOT_QUIC_SAME_DESTINATION = 3,
-    NOT_QUIC_DIFFERENT_DESTINATION = 4,
-    MAX_ALTERNATIVE_SERVICE_TYPE
-  };
-
   std::unique_ptr<HttpStreamRequest> RequestStreamInternal(
       const HttpRequestInfo& info,
       RequestPriority priority,

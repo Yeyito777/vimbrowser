@@ -31,32 +31,7 @@
 #include "url/scheme_host_port.h"
 
 namespace network {
-
-constexpr char kCacheResultHistogramName[] =
-    "Network.SharedDictionary.DocumentRequestCacheResult";
-constexpr char kDocumentRequestMetadataResultHistogramName[] =
-    "Network.SharedDictionary.DocumentRequestMetadataResult";
-
 namespace {
-
-void RecordMetadataReadTimeMetrics(
-    const net::SQLitePersistentSharedDictionaryStore::DictionaryListOrError&
-        result,
-    base::TimeDelta time_delta) {
-  std::string result_string;
-  if (!result.has_value()) {
-    result_string = "Failure";
-  } else if (result.value().empty()) {
-    result_string = "Empty";
-  } else {
-    result_string = "NonEmpty";
-  }
-  base::UmaHistogramTimes(
-      base::StrCat({"Net.SharedDictionaryStorageOnDisk.MetadataReadTime.",
-                    result_string}),
-      time_delta);
-}
-
 std::set<mojom::RequestDestination> ToRequestDestinationSet(
     std::string_view input) {
   const std::vector<std::string_view> dest_strings = base::SplitStringPiece(
@@ -99,8 +74,7 @@ SharedDictionaryStorageOnDisk::SharedDictionaryStorageOnDisk(
     : manager_(manager),
       isolation_key_(isolation_key),
       on_deleted_closure_runner_(std::move(on_deleted_closure_runner)),
-      dictionary_cache_(dictionary_cache),
-      previous_eviction_reason_(previous_eviction_reason) {
+      dictionary_cache_(dictionary_cache) {
   memory_pressure_listener_registration_ =
       std::make_unique<base::AsyncMemoryPressureListenerRegistration>(
           FROM_HERE,
@@ -113,8 +87,6 @@ SharedDictionaryStorageOnDisk::SharedDictionaryStorageOnDisk(
              base::Time start_time,
              net::SQLitePersistentSharedDictionaryStore::DictionaryListOrError
                  result) {
-            RecordMetadataReadTimeMetrics(result,
-                                          base::Time::Now() - start_time);
             if (weak_ptr) {
               weak_ptr->OnDatabaseRead(std::move(result));
             }
@@ -131,11 +103,6 @@ SharedDictionaryStorageOnDisk::GetDictionarySync(
   scoped_refptr<net::SharedDictionary> dictionary =
       GetDictionarySyncInternal(url, destination);
   if (dictionary) {
-    if (destination == mojom::RequestDestination::kDocument) {
-      base::UmaHistogramEnumeration(
-          kDocumentRequestMetadataResultHistogramName,
-          SharedDictionaryDocumentRequestMetadataResult::kMetadataReady);
-    }
     return dictionary;
   }
 
@@ -148,10 +115,6 @@ SharedDictionaryStorageOnDisk::GetDictionarySync(
             return;
           }
           if (self->GetDictionarySyncInternal(url, destination)) {
-            base::UmaHistogramEnumeration(
-                kDocumentRequestMetadataResultHistogramName,
-                SharedDictionaryDocumentRequestMetadataResult::
-                    kMetadataPending);
           }
         },
         weak_factory_.GetWeakPtr(), url, destination));
@@ -165,30 +128,6 @@ SharedDictionaryStorageOnDisk::GetDictionarySyncInternal(
     mojom::RequestDestination destination) {
   if (!get_dictionary_called_) {
     get_dictionary_called_ = true;
-    base::UmaHistogramBoolean(
-        "Net.SharedDictionaryStorageOnDisk.IsMetadataReadyOnFirstUse",
-        is_metadata_ready_);
-
-    if (previous_eviction_reason_ !=
-        SharedDictionaryStorageEvictionReason::kNotEvicted) {
-      base::UmaHistogramBoolean(
-          "Net.SharedDictionaryStorageOnDisk.IsMetadataReadyOnFirstUse."
-          "PreviouslyEvicted",
-          is_metadata_ready_);
-      base::UmaHistogramEnumeration(
-          "Net.SharedDictionaryStorageOnDisk.MemoryCache."
-          "PreviousEvictionReason",
-          previous_eviction_reason_);
-    }
-    if (previous_eviction_reason_ ==
-            SharedDictionaryStorageEvictionReason::kMemoryPressureModerate ||
-        previous_eviction_reason_ ==
-            SharedDictionaryStorageEvictionReason::kMemoryPressureCritical) {
-      base::UmaHistogramBoolean(
-          "Net.SharedDictionaryStorageOnDisk.IsMetadataReadyOnFirstUse."
-          "PreviouslyEvictedByMemoryPressure",
-          is_metadata_ready_);
-    }
   }
 
   if (!is_metadata_ready_) {
@@ -220,10 +159,6 @@ SharedDictionaryStorageOnDisk::GetDictionarySyncInternal(
   if (dictionary) {
     CHECK_EQ(info->size(), dictionary->size());
     CHECK(info->hash() == dictionary->hash());
-    if (destination == mojom::RequestDestination::kDocument) {
-      base::UmaHistogramEnumeration(kCacheResultHistogramName,
-                                    CacheResult::kCacheHitLRU);
-    }
     return dictionary;
   }
 
@@ -231,16 +166,7 @@ SharedDictionaryStorageOnDisk::GetDictionarySyncInternal(
   if (it != dictionaries_.end()) {
     CHECK_EQ(info->size(), it->second->size());
     CHECK(info->hash() == it->second->hash());
-    if (destination == mojom::RequestDestination::kDocument) {
-      base::UmaHistogramEnumeration(kCacheResultHistogramName,
-                                    CacheResult::kCacheHitActive);
-    }
     return it->second.get();
-  }
-
-  if (destination == mojom::RequestDestination::kDocument) {
-    base::UmaHistogramEnumeration(kCacheResultHistogramName,
-                                  CacheResult::kCacheMiss);
   }
 
   auto shared_dictionary = base::MakeRefCounted<SharedDictionaryOnDisk>(

@@ -400,8 +400,6 @@ Status ChromiumWritableFile::Sync() {
                          kWritableFileSync, error);
   }
 
-  base::UmaHistogramExactLinear("LevelDBEnv.SyncResult", -error,
-                                -base::File::FILE_ERROR_MAX);
   return status;
 }
 

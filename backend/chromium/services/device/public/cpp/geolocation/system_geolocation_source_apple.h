@@ -133,9 +133,6 @@ class COMPONENT_EXPORT(GEOLOCATION) SystemGeolocationSourceApple
   // error encountered, or be empty to indicate a successful session with no
   // errors.
   std::optional<CoreLocationSessionResult> session_result_;
-  // Time when position watching started. Used to calculate the time to first
-  // position is updated.
-  base::TimeTicks watch_start_time_;
 #if BUILDFLAG(IS_IOS_TVOS)
   // This timer is used to throttle location requests to mitigate a client
   // control. Once the timer fires, OnRequestLocationThrottleTimerFiring() will

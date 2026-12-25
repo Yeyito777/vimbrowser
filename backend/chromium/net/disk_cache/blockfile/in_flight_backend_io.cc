@@ -84,26 +84,6 @@ void BackendIO::OnIOComplete(int result) {
 
 // Runs on the primary thread.
 void BackendIO::OnDone(bool cancel) {
-  if (IsEntryOperation() && backend_->GetCacheType() == net::DISK_CACHE) {
-    switch (operation_) {
-      case OP_READ:
-        base::UmaHistogramCustomTimes("DiskCache.0.TotalIOTimeRead",
-                                      ElapsedTime(), base::Milliseconds(1),
-                                      base::Seconds(10), 50);
-        break;
-
-      case OP_WRITE:
-        base::UmaHistogramCustomTimes("DiskCache.0.TotalIOTimeWrite",
-                                      ElapsedTime(), base::Milliseconds(1),
-                                      base::Seconds(10), 50);
-        break;
-
-      default:
-        // Other operations are not recorded.
-        break;
-    }
-  }
-
   if (ReturnsEntry() && result_ == net::OK) {
     static_cast<EntryImpl*>(out_entry_)->OnEntryCreated(backend_);
     if (cancel)
@@ -291,10 +271,6 @@ BackendIO::~BackendIO() {
 bool BackendIO::ReturnsEntry() {
   return operation_ == OP_OPEN || operation_ == OP_CREATE ||
          operation_ == OP_OPEN_NEXT || operation_ == OP_OPEN_OR_CREATE;
-}
-
-base::TimeDelta BackendIO::ElapsedTime() const {
-  return base::TimeTicks::Now() - start_time_;
 }
 
 // Runs on the background thread.

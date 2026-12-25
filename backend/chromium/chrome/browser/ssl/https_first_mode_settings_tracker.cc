@@ -108,10 +108,6 @@ HttpsFirstModeService::HttpsFirstModeService(Profile* profile,
       base::BindRepeating(&HttpsFirstModeService::OnHttpsFirstModePrefChanged,
                           base::Unretained(this)));
 
-  HttpsFirstModeSetting setting = GetCurrentSetting();
-  base::UmaHistogramEnumeration(
-      "Security.HttpsFirstMode.SettingEnabledAtStartup2", setting);
-
   content::GetUIThreadTaskRunner({base::TaskPriority::BEST_EFFORT})
       ->PostTask(FROM_HERE, base::BindOnce(&HttpsFirstModeService::AfterStartup,
                                            weak_factory_.GetWeakPtr()));
@@ -238,17 +234,6 @@ void HttpsFirstModeService::ProcessEngagedSitesList(
   if (!done_callback.is_null()) {
     std::move(done_callback).Run();
   }
-}
-
-HttpsFirstModeSetting HttpsFirstModeService::GetCurrentSetting() const {
-
-  if (profile_->GetPrefs()->GetBoolean(prefs::kHttpsOnlyModeEnabled)) {
-    return HttpsFirstModeSetting::kEnabledFull;
-  }
-  if (IsBalancedModeEnabled(profile_->GetPrefs())) {
-    return HttpsFirstModeSetting::kEnabledBalanced;
-  }
-  return HttpsFirstModeSetting::kDisabled;
 }
 
 void HttpsFirstModeService::SetClockForTesting(base::Clock* clock) {

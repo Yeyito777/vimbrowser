@@ -189,32 +189,6 @@ bool AreActionsCompatible(
   return true;
 }
 
-// These values are emitted in metrics. Entries should not be renumbered and
-// numeric values should never be reused. (See NsswitchIncompatibleReason in
-// tools/metrics/histograms/enums.xml.)
-enum class IncompatibleNsswitchReason {
-  kFilesMissing = 0,
-  kMultipleFiles = 1,
-  kBadFilesActions = 2,
-  kDnsMissing = 3,
-  kBadDnsActions = 4,
-  kBadMdnsMinimalActions = 5,
-  kBadOtherServiceActions = 6,
-  kUnknownService = 7,
-  kIncompatibleService = 8,
-  kMaxValue = kIncompatibleService
-};
-
-void RecordIncompatibleNsswitchReason(
-    IncompatibleNsswitchReason reason,
-    std::optional<NsswitchReader::Service> service_token) {
-  if (service_token) {
-    base::UmaHistogramEnumeration(
-        "Net.DNS.DnsConfig.Nsswitch.IncompatibleService",
-        service_token.value());
-  }
-}
-
 bool IsNsswitchConfigCompatible(
     const std::vector<NsswitchReader::ServiceSpecification>& nsswitch_hosts,
     ResolvReader& resolv_reader) {
@@ -223,15 +197,10 @@ bool IsNsswitchConfigCompatible(
        nsswitch_hosts) {
     switch (specification.service) {
       case NsswitchReader::Service::kUnknown:
-        RecordIncompatibleNsswitchReason(
-            IncompatibleNsswitchReason::kUnknownService, specification.service);
         return false;
 
       case NsswitchReader::Service::kFiles:
         if (files_found) {
-          RecordIncompatibleNsswitchReason(
-              IncompatibleNsswitchReason::kMultipleFiles,
-              specification.service);
           return false;
         }
         files_found = true;
@@ -246,9 +215,6 @@ bool IsNsswitchConfigCompatible(
                                     NsswitchReader::Action::kContinue},
                                    {NsswitchReader::Status::kTryAgain,
                                     NsswitchReader::Action::kContinue}})) {
-          RecordIncompatibleNsswitchReason(
-              IncompatibleNsswitchReason::kBadFilesActions,
-              specification.service);
           return false;
         }
         break;
@@ -258,9 +224,6 @@ bool IsNsswitchConfigCompatible(
         // the same as nss-dns. If it's not then consider the nsswitch
         // configuration incompatible.
         if (!resolv_reader.IsLikelySystemdResolved()) {
-          RecordIncompatibleNsswitchReason(
-              IncompatibleNsswitchReason::kIncompatibleService,
-              specification.service);
           return false;
         }
         // systemd-resolved also supports looking up records from /etc/hosts.
@@ -269,9 +232,6 @@ bool IsNsswitchConfigCompatible(
 
       case NsswitchReader::Service::kDns:
         if (!files_found) {
-          RecordIncompatibleNsswitchReason(
-              IncompatibleNsswitchReason::kFilesMissing,
-              /*service_token=*/std::nullopt);
           return false;
         }
         // Chrome will always stop if DNS finds a result or will otherwise
@@ -281,9 +241,6 @@ bool IsNsswitchConfigCompatible(
         if (!AreActionsCompatible(specification.actions,
                                   {{NsswitchReader::Status::kSuccess,
                                     NsswitchReader::Action::kReturn}})) {
-          RecordIncompatibleNsswitchReason(
-              IncompatibleNsswitchReason::kBadDnsActions,
-              specification.service);
           return false;
         }
 
@@ -295,9 +252,6 @@ bool IsNsswitchConfigCompatible(
       case NsswitchReader::Service::kMdns4:
       case NsswitchReader::Service::kMdns6:
       case NsswitchReader::Service::kNis:
-        RecordIncompatibleNsswitchReason(
-            IncompatibleNsswitchReason::kIncompatibleService,
-            specification.service);
         return false;
 
       case NsswitchReader::Service::kMdnsMinimal:
@@ -310,9 +264,6 @@ bool IsNsswitchConfigCompatible(
         if (!AreActionsCompatible(specification.actions,
                                   {{NsswitchReader::Status::kUnavailable,
                                     NsswitchReader::Action::kContinue}})) {
-          RecordIncompatibleNsswitchReason(
-              IncompatibleNsswitchReason::kBadMdnsMinimalActions,
-              specification.service);
           return false;
         }
         break;
@@ -328,17 +279,12 @@ bool IsNsswitchConfigCompatible(
                                     NsswitchReader::Action::kContinue},
                                    {NsswitchReader::Status::kTryAgain,
                                     NsswitchReader::Action::kContinue}})) {
-          RecordIncompatibleNsswitchReason(
-              IncompatibleNsswitchReason::kBadOtherServiceActions,
-              specification.service);
           return false;
         }
         break;
     }
   }
 
-  RecordIncompatibleNsswitchReason(IncompatibleNsswitchReason::kDnsMissing,
-                                   /*service_token=*/std::nullopt);
   return false;
 }
 
@@ -470,8 +416,6 @@ class DnsConfigServiceLinux::ConfigReader : public SerialWorker {
 
       if (!dns_config_.has_value())
         return;
-      base::UmaHistogramBoolean("Net.DNS.DnsConfig.Resolv.Compatible",
-                                !dns_config_->unhandled_options);
 
       // Override `fallback_period` value to match default setting on
       // Windows.
@@ -482,8 +426,6 @@ class DnsConfigServiceLinux::ConfigReader : public SerialWorker {
             nsswitch_reader_->ReadAndParseHosts();
         dns_config_->unhandled_options =
             !IsNsswitchConfigCompatible(nsswitch_hosts, *resolv_reader_);
-        base::UmaHistogramBoolean("Net.DNS.DnsConfig.Nsswitch.Compatible",
-                                  !dns_config_->unhandled_options);
       }
     }
 

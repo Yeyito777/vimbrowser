@@ -317,7 +317,6 @@ void ClipboardMac::ReadText(ClipboardBuffer buffer,
                             ReadTextCallback callback) const {
   DCHECK(CalledOnValidThread());
   DCHECK_EQ(buffer, ClipboardBuffer::kCopyPaste);
-  RecordRead(ClipboardFormatMetric::kText);
   NSString* contents = [GetPasteboard() stringForType:NSPasteboardTypeString];
 
   std::move(callback).Run(base::SysNSStringToUTF16(contents));
@@ -331,7 +330,6 @@ void ClipboardMac::ReadAsciiText(
     ReadAsciiTextCallback callback) const {
   DCHECK(CalledOnValidThread());
   DCHECK_EQ(buffer, ClipboardBuffer::kCopyPaste);
-  RecordRead(ClipboardFormatMetric::kText);
   NSString* contents = [GetPasteboard() stringForType:NSPasteboardTypeString];
 
   std::string result;
@@ -348,7 +346,6 @@ void ClipboardMac::ReadHTML(ClipboardBuffer buffer,
                             ReadHtmlCallback callback) const {
   DCHECK(CalledOnValidThread());
   DCHECK_EQ(buffer, ClipboardBuffer::kCopyPaste);
-  RecordRead(ClipboardFormatMetric::kHtml);
 
   std::u16string markup;
   NSPasteboard* pb = GetPasteboard();
@@ -377,7 +374,6 @@ void ClipboardMac::ReadSvg(ClipboardBuffer buffer,
                            ReadSvgCallback callback) const {
   DCHECK(CalledOnValidThread());
   DCHECK_EQ(buffer, ClipboardBuffer::kCopyPaste);
-  RecordRead(ClipboardFormatMetric::kSvg);
   NSString* contents = [GetPasteboard()
       stringForType:ClipboardFormatType::SvgType().ToNSString()];
 
@@ -391,7 +387,6 @@ void ClipboardMac::ReadRTF(ClipboardBuffer buffer,
                            ReadRTFCallback callback) const {
   DCHECK(CalledOnValidThread());
   DCHECK_EQ(buffer, ClipboardBuffer::kCopyPaste);
-  RecordRead(ClipboardFormatMetric::kRtf);
 
   ReadData(ClipboardFormatType::RtfType(), data_dst, std::move(callback));
 }
@@ -401,7 +396,6 @@ void ClipboardMac::ReadRTF(ClipboardBuffer buffer,
 void ClipboardMac::ReadPng(ClipboardBuffer buffer,
                            const std::optional<DataTransferEndpoint>& data_dst,
                            ReadPngCallback callback) const {
-  RecordRead(ClipboardFormatMetric::kPng);
   ReadPngInternal(buffer, GetPasteboard(), std::move(callback));
 }
 
@@ -414,7 +408,6 @@ void ClipboardMac::ReadDataTransferCustomData(
     ReadDataTransferCustomDataCallback callback) const {
   DCHECK(CalledOnValidThread());
   DCHECK_EQ(buffer, ClipboardBuffer::kCopyPaste);
-  RecordRead(ClipboardFormatMetric::kCustomData);
 
   std::u16string result;
   NSPasteboard* pb = GetPasteboard();
@@ -439,7 +432,6 @@ void ClipboardMac::ReadFilenames(
     ReadFilenamesCallback callback) const {
   DCHECK(CalledOnValidThread());
   DCHECK_EQ(buffer, ClipboardBuffer::kCopyPaste);
-  RecordRead(ClipboardFormatMetric::kFilenames);
 
   std::move(callback).Run(clipboard_util::FilesFromPasteboard(GetPasteboard()));
 }
@@ -450,7 +442,6 @@ void ClipboardMac::ReadBookmark(
     const std::optional<DataTransferEndpoint>& data_dst,
     ReadBookmarkCallback callback) const {
   DCHECK(CalledOnValidThread());
-  RecordRead(ClipboardFormatMetric::kBookmark);
   NSPasteboard* pb = GetPasteboard();
 
   std::u16string title =
@@ -469,7 +460,6 @@ void ClipboardMac::ReadData(const ClipboardFormatType& format,
                             const std::optional<DataTransferEndpoint>& data_dst,
                             ReadDataCallback callback) const {
   DCHECK(CalledOnValidThread());
-  RecordRead(ClipboardFormatMetric::kData);
   NSData* data = [GetPasteboard() dataForType:format.ToNSString()];
   std::string result;
   if ([data length]) {

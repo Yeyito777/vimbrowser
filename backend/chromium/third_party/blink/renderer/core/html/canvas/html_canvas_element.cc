@@ -238,38 +238,6 @@ void UmaHistogramCompressionRatio(
     // Don't log UMA after an encoding failure.
     return;
   }
-
-  // 4 base64 characters per 3 bytes.
-  base::ClampedNumeric<int32_t> encoded_bytes_count =
-      (size_of_data_uri - kPrefixSize) * 3 / 4;
-
-  // Assuming that canvas always uses RGBA (i.e. 4 channels).
-  constexpr int32_t kChannelsPerPixel = 4u;
-  int32_t bytes_per_pixel = 0u;
-  switch (canvas_attrs.pixel_format) {
-    case CanvasPixelFormat::kF16:
-      bytes_per_pixel = 2u * kChannelsPerPixel;
-      break;
-    case CanvasPixelFormat::kUint8:
-      bytes_per_pixel = 1u * kChannelsPerPixel;
-      break;
-  }
-
-  base::ClampedNumeric<int32_t> image_pixels_count = image_size.Area64();
-  base::ClampedNumeric<int32_t> image_bytes_count =
-      image_pixels_count * bytes_per_pixel;
-  base::ClampedNumeric<int32_t> encoded_bytes_per_100_image_bytes =
-      encoded_bytes_count * 100 / image_bytes_count;
-
-  // We are not just using `base::UmaHistogramPercentage` because the overhead
-  // of PNG metadata may result in `encoded_bytes_count` being more than 100% of
-  // `image_bytes_count`.  For example, a PNG encoding of an image with a single
-  // pixel will take at least 67 bytes, although below we ignore this extreme
-  // and only support buckets up to 120%.
-  base::HistogramBase* histogram = base::LinearHistogram::FactoryGet(
-      histogram_name, 1, 121, 60,
-      base::HistogramBase::kUmaTargetedHistogramFlag);
-  histogram->Add(encoded_bytes_per_100_image_bytes);
 }
 
 }  // namespace
@@ -651,8 +619,6 @@ void HTMLCanvasElement::InitializeLayerWithCSSProperties(cc::Layer* layer) {
 }
 
 void HTMLCanvasElement::PostFinalizeFrame() {
-  RecordCanvasSizeToUMA();
-
   if (IsWebGL()) {
     context_->ClearMarkedCanvasDirty();
   }
@@ -1072,7 +1038,6 @@ String HTMLCanvasElement::ToDataURLInternal(
     const String& mime_type,
     const double& quality,
     SourceDrawingBuffer source_buffer) const {
-  base::TimeTicks start_time = base::TimeTicks::Now();
   if (!IsPaintable())
     return String("data:,");
 
@@ -1088,37 +1053,7 @@ String HTMLCanvasElement::ToDataURLInternal(
       return String("data:,");
 
     String data_url = data_buffer->ToDataURL(encoding_mime_type, quality);
-    base::TimeDelta elapsed_time = base::TimeTicks::Now() - start_time;
-    float sqrt_pixels =
-        std::sqrt(image_bitmap->width()) * std::sqrt(image_bitmap->height());
-    float scaled_time_float = elapsed_time.InMicrosecondsF() /
-                              (sqrt_pixels == 0 ? 1.0f : sqrt_pixels);
 
-    // If scaled_time_float overflows as integer, CheckedNumeric will store it
-    // as invalid, then ValueOrDefault will return the maximum int.
-    base::CheckedNumeric<int> checked_scaled_time = scaled_time_float;
-    int scaled_time_int =
-        checked_scaled_time.ValueOrDefault(std::numeric_limits<int>::max());
-
-    if (encoding_mime_type == kMimeTypePng) {
-      UMA_HISTOGRAM_COUNTS_100000("Blink.Canvas.ToDataURLScaledDuration.PNG",
-                                  scaled_time_int);
-      const CanvasRenderingContext* context = RenderingContext();
-      if (context) {
-        UmaHistogramCompressionRatio(
-            "Blink.Canvas.ToDataURLCompressionRatio.PNG", data_url,
-            context->CreationAttributes(), image_bitmap->Size());
-      }
-    } else if (encoding_mime_type == kMimeTypeJpeg) {
-      UMA_HISTOGRAM_COUNTS_100000("Blink.Canvas.ToDataURLScaledDuration.JPEG",
-                                  scaled_time_int);
-    } else if (encoding_mime_type == kMimeTypeWebp) {
-      UMA_HISTOGRAM_COUNTS_100000("Blink.Canvas.ToDataURLScaledDuration.WEBP",
-                                  scaled_time_int);
-    } else {
-      // Currently we only support three encoding types.
-      NOTREACHED();
-    }
     return data_url;
   }
 
@@ -1336,8 +1271,6 @@ void HTMLCanvasElement::UpdatePreferred2DRasterMode() {
       context_ &&
       context_->CreationAttributes().will_read_frequently ==
           CanvasContextCreationAttributesCore::WillReadFrequently::kTrue;
-  UMA_HISTOGRAM_BOOLEAN("Blink.Canvas.2DLayerBridge.WillReadFrequently",
-                        will_read_frequently);
 
   RasterModeHint hint = ShouldAccelerate() && !will_read_frequently
                             ? RasterModeHint::kPreferGPU

@@ -196,19 +196,6 @@ void GuestOsEngagementMetrics::RecordEngagementTimeToUmaIfNeeded() {
   if (!ShouldRecordEngagementTimeToUma())
     return;
   VLOG(2) << "day changed, recording engagement time to UMA";
-  UmaHistogramCustomTimes(uma_name_ + ".EngagementTime.Total",
-                          engagement_time_total_, base::Seconds(1),
-                          base::Days(1) + kUpdateEngagementTimePeriod, 50);
-  UmaHistogramCustomTimes(
-      uma_name_ + ".EngagementTime." + uma_name_ + "Total",
-      engagement_time_foreground_ + engagement_time_background_,
-      base::Seconds(1), base::Days(1) + kUpdateEngagementTimePeriod, 50);
-  UmaHistogramCustomTimes(uma_name_ + ".EngagementTime.Foreground",
-                          engagement_time_foreground_, base::Seconds(1),
-                          base::Days(1) + kUpdateEngagementTimePeriod, 50);
-  UmaHistogramCustomTimes(uma_name_ + ".EngagementTime.Background",
-                          engagement_time_background_, base::Seconds(1),
-                          base::Days(1) + kUpdateEngagementTimePeriod, 50);
   ResetEngagementTimePrefs();
 }
 

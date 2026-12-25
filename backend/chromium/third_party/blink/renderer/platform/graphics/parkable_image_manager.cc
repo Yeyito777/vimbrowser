@@ -127,25 +127,6 @@ void ParkableImageManager::RecordStatisticsAfter5Minutes() const {
   DCHECK(IsMainThread());
 
   base::AutoLock lock(lock_);
-
-  Statistics stats = ComputeStatistics();
-
-  // In KiB
-  base::UmaHistogramCounts100000("Memory.ParkableImage.TotalSize.5min",
-                                 static_cast<int>(stats.total_size / 1024));
-  base::UmaHistogramCounts100000("Memory.ParkableImage.OnDiskSize.5min",
-                                 static_cast<int>(stats.on_disk_size / 1024));
-  base::UmaHistogramCounts100000("Memory.ParkableImage.UnparkedSize.5min",
-                                 static_cast<int>(stats.unparked_size / 1024));
-
-  // Metrics related to parking only should be recorded if the feature is
-  // enabled.
-  if (data_allocator().may_write()) {
-    base::UmaHistogramTimes("Memory.ParkableImage.TotalWriteTime.5min",
-                            total_disk_write_time_);
-    base::UmaHistogramTimes("Memory.ParkableImage.TotalReadTime.5min",
-                            total_disk_read_time_);
-  }
 }
 
 scoped_refptr<ParkableImageImpl> ParkableImageManager::CreateParkableImage(

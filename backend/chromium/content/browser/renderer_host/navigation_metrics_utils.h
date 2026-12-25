@@ -9,19 +9,6 @@ namespace content {
 
 class RenderFrameHostImpl;
 
-// Records the AdClickMainFrameNavigation use counter for `initiator_frame`, and
-// records the Navigation.MainFrame.FromAdClick UMA, if the inputs
-// (`started_with_transient_activation` and `started_by_ad`) indicate that the
-// navigation is from an ad click.
-//
-// Precondition: The navigation is targeting the outermost main frame.
-// It's only necessary to call this function for renderer-initiated navigations,
-// as browser-initiated navigations can never be initiated from ad.
-void MaybeRecordAdClickMainFrameNavigationMetrics(
-    RenderFrameHostImpl* initiator_frame,
-    bool started_with_transient_activation,
-    bool started_by_ad);
-
 }  // namespace content
 
 #endif  // CONTENT_BROWSER_RENDERER_HOST_NAVIGATION_METRICS_UTILS_H_

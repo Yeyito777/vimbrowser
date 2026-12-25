@@ -38,10 +38,6 @@ ScopedRasterTimer::~ScopedRasterTimer() {
       gpu_timer_->FinishedIssuingCommands(*raster_interface_,
                                           timer_->Elapsed());
       host_.AddGpuTimer(std::move(gpu_timer_));
-    } else {
-      UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-          kRasterDurationUnacceleratedHistogram, timer_->Elapsed(),
-          base::Microseconds(1), base::Milliseconds(100), 100);
     }
   }
 }
@@ -58,7 +54,6 @@ ScopedRasterTimer::AsyncGpuRasterTimer::AsyncGpuRasterTimer(
 void ScopedRasterTimer::AsyncGpuRasterTimer::FinishedIssuingCommands(
     gpu::raster::RasterInterface& raster_interface,
     base::TimeDelta cpu_raster_duration) {
-  cpu_raster_duration_ = cpu_raster_duration;
   raster_interface.EndQueryEXT(GL_COMMANDS_ISSUED_CHROMIUM);
 }
 
@@ -71,23 +66,6 @@ bool ScopedRasterTimer::AsyncGpuRasterTimer::CheckTimer(
     GLuint raw_gpu_duration = 0u;
     raster_interface.GetQueryObjectuivEXT(gl_query_id_, GL_QUERY_RESULT_EXT,
                                           &raw_gpu_duration);
-    base::TimeDelta gpu_duration_microseconds =
-        base::Microseconds(raw_gpu_duration);
-    base::TimeDelta total_time =
-        gpu_duration_microseconds + cpu_raster_duration_;
-
-    constexpr base::TimeDelta min = base::Microseconds(1);
-    constexpr base::TimeDelta max = base::Milliseconds(100);
-    constexpr int num_buckets = 100;
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        kRasterDurationAcceleratedGpuHistogram, gpu_duration_microseconds, min,
-        max, num_buckets);
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        kRasterDurationAcceleratedCpuHistogram, cpu_raster_duration_, min, max,
-        num_buckets);
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        kRasterDurationAcceleratedTotalHistogram, total_time, min, max,
-        num_buckets);
 
     raster_interface.DeleteQueriesEXT(1, &gl_query_id_);
   }

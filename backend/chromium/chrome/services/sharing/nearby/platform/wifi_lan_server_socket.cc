@@ -125,9 +125,6 @@ void WifiLanServerSocket::OnAccepted(
     mojo::ScopedDataPipeProducerHandle send_stream) {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
 
-  base::UmaHistogramSparse("Nearby.Connections.WifiLan.Socket.AcceptResult",
-                           -net_error);
-
   if (net_error == net::OK) {
     DCHECK(remote_addr);
     VLOG(1) << "WifiLanServerSocket::" << __func__

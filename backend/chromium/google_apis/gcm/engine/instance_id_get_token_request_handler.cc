@@ -52,25 +52,4 @@ void InstanceIDGetTokenRequestHandler::BuildRequestBody(std::string* body) {
   }
 }
 
-void InstanceIDGetTokenRequestHandler::ReportStatusToUMA(
-    RegistrationRequest::Status status,
-    const std::string& subtype) {
-  base::UmaHistogramEnumeration("InstanceID.GetToken.RequestStatus", status);
-
-  // For some specific subtypes, also record separate histograms. This makes
-  // sense for large users (who might want to look at the status of their
-  // requests specifically), or for deep dives into unexplained changes to the
-  // top-level "InstanceID.GetToken.RequestStatus" histogram.
-  if (subtype == "com.google.chrome.sync.invalidations") {
-    base::UmaHistogramEnumeration(
-        "InstanceID.GetToken.RequestStatus.SyncInvalidations", status);
-  }
-}
-
-void InstanceIDGetTokenRequestHandler::ReportNetErrorCodeToUMA(
-    int net_error_code) {
-  base::UmaHistogramSparse("InstanceID.GetToken.RequestNetErrorCode",
-                           std::abs(net_error_code));
-}
-
 }  // namespace gcm

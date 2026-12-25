@@ -182,9 +182,6 @@ class CONTENT_EXPORT RenderFrameDevToolsAgentHost
   bool render_frame_alive_ = false;
   bool render_frame_crashed_ = false;
 
-  // TODO(crbug.com/40269649): Remove these fields once we collect enough
-  // data.
-  bool is_debugger_paused_ = false;
   bool is_debugger_pause_situation_recorded_ = false;
 
   // The FrameTreeNode associated with this agent.

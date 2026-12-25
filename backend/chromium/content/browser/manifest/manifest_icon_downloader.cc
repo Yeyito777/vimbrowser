@@ -28,12 +28,6 @@ namespace {
 const SkBitmap& MeasureMetrics(const GURL& icon_url,
                                const SkBitmap& bitmap,
                                ManifestIconDownloader::Result icon_result) {
-  base::UmaHistogramEnumeration("WebApp.ManifestIconDownloader.Result",
-                                icon_result);
-  if (icon_url.SchemeIs(content::kChromeUIScheme)) {
-    base::UmaHistogramEnumeration(
-        "WebApp.ManifestIconDownloader.ChromeUrl.Result", icon_result);
-  }
   return bitmap;
 }
 

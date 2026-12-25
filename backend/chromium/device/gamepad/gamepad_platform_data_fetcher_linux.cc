@@ -271,11 +271,6 @@ void GamepadPlatformDataFetcherLinux::RefreshJoydevDevice(
   // If the device is on our list, record it by ID. If the device is unknown,
   // record that an unknown gamepad was enumerated.
 
-  if (is_recognized)
-    RecordUnknownGamepad(source());
-  else
-    RecordConnectedGamepad(gamepad_id);
-
   state->mapper = device->GetMappingFunction();
 
   Gamepad& pad = state->data;

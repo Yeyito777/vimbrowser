@@ -44,37 +44,6 @@ using base::Time;
 namespace disk_cache {
 
 namespace {
-
-void RecordSyncOpenResult(net::CacheType cache_type, OpenEntryResult result) {
-  DCHECK_LT(result, OPEN_ENTRY_MAX);
-  SIMPLE_CACHE_LOCAL(ENUMERATION, "SyncOpenResult", cache_type, result,
-                     OPEN_ENTRY_MAX);
-}
-
-void RecordWriteResult(net::CacheType cache_type, SyncWriteResult result) {
-  SIMPLE_CACHE_LOCAL(ENUMERATION, "SyncWriteResult", cache_type, result,
-                     SYNC_WRITE_RESULT_MAX);
-}
-
-void RecordCheckEOFResult(net::CacheType cache_type, CheckEOFResult result) {
-  SIMPLE_CACHE_LOCAL(ENUMERATION, "SyncCheckEOFResult", cache_type, result,
-                     CHECK_EOF_RESULT_MAX);
-}
-
-void RecordCloseResult(net::CacheType cache_type, CloseResult result) {
-  SIMPLE_CACHE_LOCAL(ENUMERATION, "SyncCloseResult", cache_type, result,
-                     CLOSE_RESULT_MAX);
-}
-
-void RecordOpenPrefetchMode(net::CacheType cache_type, OpenPrefetchMode mode) {
-  SIMPLE_CACHE_UMA(ENUMERATION, "SyncOpenPrefetchMode", cache_type, mode,
-                   OPEN_PREFETCH_MAX);
-}
-
-void RecordDiskCreateLatency(net::CacheType cache_type, base::TimeDelta delay) {
-  SIMPLE_CACHE_LOCAL(TIMES, "DiskCreateLatency", cache_type, delay);
-}
-
 bool CanOmitEmptyFile(int file_index) {
   DCHECK_GE(file_index, 0);
   DCHECK_LT(file_index, kSimpleEntryNormalFileCount);
@@ -320,8 +289,6 @@ void SimpleSynchronousEntry::OpenEntry(
     std::unique_ptr<UnboundBackendFileOperations> file_operations,
     uint32_t trailer_prefetch_size,
     SimpleEntryCreationResults* out_results) {
-  base::TimeTicks start_sync_open_entry = base::TimeTicks::Now();
-
   auto sync_entry = std::make_unique<SimpleSynchronousEntry>(
       cache_type, path, key, entry_hash, file_tracker,
       std::move(file_operations), trailer_prefetch_size);
@@ -343,8 +310,6 @@ void SimpleSynchronousEntry::OpenEntry(
     out_results->stream_prefetch_data[1].data = nullptr;
     return;
   }
-  SIMPLE_CACHE_UMA(TIMES, "DiskOpenLatency", cache_type,
-                   base::TimeTicks::Now() - start_sync_open_entry);
   out_results->sync_entry = sync_entry.release();
   out_results->computed_trailer_prefetch_size =
       out_results->sync_entry->computed_trailer_prefetch_size();
@@ -359,8 +324,6 @@ void SimpleSynchronousEntry::CreateEntry(
     SimpleFileTracker* file_tracker,
     std::unique_ptr<UnboundBackendFileOperations> file_operations,
     SimpleEntryCreationResults* out_results) {
-  base::TimeTicks start_sync_create_entry = base::TimeTicks::Now();
-
   auto sync_entry = std::make_unique<SimpleSynchronousEntry>(
       cache_type, path, key, entry_hash, file_tracker,
       std::move(file_operations), /*trailer_prefetch_size=*/0);
@@ -382,8 +345,6 @@ void SimpleSynchronousEntry::CreateEntry(
   }
   out_results->sync_entry = sync_entry.release();
   out_results->created = true;
-  RecordDiskCreateLatency(cache_type,
-                          base::TimeTicks::Now() - start_sync_create_entry);
 }
 
 // static
@@ -398,7 +359,6 @@ void SimpleSynchronousEntry::OpenOrCreateEntry(
     std::unique_ptr<UnboundBackendFileOperations> file_operations,
     uint32_t trailer_prefetch_size,
     SimpleEntryCreationResults* out_results) {
-  base::TimeTicks start = base::TimeTicks::Now();
   if (index_state == INDEX_MISS) {
     // Try to just create.
     auto sync_entry = std::make_unique<SimpleSynchronousEntry>(
@@ -415,7 +375,6 @@ void SimpleSynchronousEntry::OpenOrCreateEntry(
       case net::OK:
         out_results->sync_entry = sync_entry.release();
         out_results->created = true;
-        RecordDiskCreateLatency(cache_type, base::TimeTicks::Now() - start);
         return;
       case net::ERR_FILE_EXISTS:
         // Our index was messed up.
@@ -473,11 +432,8 @@ int SimpleSynchronousEntry::DeleteEntryFilesInternal(
     net::CacheType cache_type,
     uint64_t entry_hash,
     BackendFileOperations* file_operations) {
-  base::TimeTicks start = base::TimeTicks::Now();
   const bool deleted_well =
       DeleteFilesForEntryHash(path, entry_hash, file_operations);
-  SIMPLE_CACHE_UMA(TIMES, "DiskDoomLatency", cache_type,
-                   base::TimeTicks::Now() - start);
   return deleted_well ? net::OK : net::ERR_FAILED;
 }
 
@@ -495,7 +451,6 @@ int SimpleSynchronousEntry::DoomInternal(
   }
 
   if (have_open_files_) {
-    base::TimeTicks start = base::TimeTicks::Now();
     bool ok = true;
     SimpleFileTracker::EntryFileKey orig_key = entry_file_key_;
     file_tracker_->Doom(this, &entry_file_key_);
@@ -519,9 +474,6 @@ int SimpleSynchronousEntry::DoomInternal(
           path_.AppendASCII(GetSparseFilenameFromEntryFileKey(entry_file_key_));
       ok = file_operations->ReplaceFile(old_name, new_name, &out_error) && ok;
     }
-
-    SIMPLE_CACHE_UMA(TIMES, "DiskDoomLatency", cache_type_,
-                     base::TimeTicks::Now() - start);
 
     return ok ? net::OK : net::ERR_FAILED;
   } else {
@@ -621,7 +573,6 @@ void SimpleSynchronousEntry::WriteData(const WriteRequest& in_entry_op,
                                        WriteResult* out_write_result) {
   BackendFileOperations* file_operations = nullptr;
   ScopedFileOperationsBinding binding(this, &file_operations);
-  base::ElapsedTimer write_time;
   DCHECK(initialized_);
   DCHECK_NE(0, in_entry_op.index);
   int index = in_entry_op.index;
@@ -651,20 +602,16 @@ void SimpleSynchronousEntry::WriteData(const WriteRequest& in_entry_op,
     if (doomed) {
       DLOG(WARNING) << "Rejecting write to lazily omitted stream "
                     << in_entry_op.index << " of doomed cache entry.";
-      RecordWriteResult(cache_type_,
-                        SYNC_WRITE_RESULT_LAZY_STREAM_ENTRY_DOOMED);
       out_write_result->result = net::ERR_CACHE_WRITE_FAILURE;
       return;
     }
     base::File::Error error;
     if (!MaybeCreateFile(file_operations, file_index, FILE_REQUIRED, &error)) {
-      RecordWriteResult(cache_type_, SYNC_WRITE_RESULT_LAZY_CREATE_FAILURE);
       DoomInternal(file_operations);
       out_write_result->result = net::ERR_CACHE_WRITE_FAILURE;
       return;
     }
     if (!InitializeCreatedFile(file_operations, file_index)) {
-      RecordWriteResult(cache_type_, SYNC_WRITE_RESULT_LAZY_INITIALIZE_FAILURE);
       DoomInternal(file_operations);
       out_write_result->result = net::ERR_CACHE_WRITE_FAILURE;
       return;
@@ -687,7 +634,6 @@ void SimpleSynchronousEntry::WriteData(const WriteRequest& in_entry_op,
     const int64_t file_eof_offset =
         out_entry_stat->GetEOFOffsetInFile(key_size, index);
     if (!file->SetLength(file_eof_offset)) {
-      RecordWriteResult(cache_type_, SYNC_WRITE_RESULT_PRETRUNCATE_FAILURE);
       DoomInternal(file_operations);
       out_write_result->result = net::ERR_CACHE_WRITE_FAILURE;
       return;
@@ -696,7 +642,6 @@ void SimpleSynchronousEntry::WriteData(const WriteRequest& in_entry_op,
   if (buf_len > 0) {
     if (!file->WriteAndCheck(
             file_offset, in_buf->first(base::checked_cast<size_t>(buf_len)))) {
-      RecordWriteResult(cache_type_, SYNC_WRITE_RESULT_WRITE_FAILURE);
       DoomInternal(file_operations);
       out_write_result->result = net::ERR_CACHE_WRITE_FAILURE;
       return;
@@ -710,7 +655,6 @@ void SimpleSynchronousEntry::WriteData(const WriteRequest& in_entry_op,
     const int64_t file_eof_offset =
         out_entry_stat->GetLastEOFOffsetInFile(key_size, index);
     if (!file->SetLength(file_eof_offset)) {
-      RecordWriteResult(cache_type_, SYNC_WRITE_RESULT_TRUNCATE_FAILURE);
       DoomInternal(file_operations);
       out_write_result->result = net::ERR_CACHE_WRITE_FAILURE;
       return;
@@ -723,9 +667,6 @@ void SimpleSynchronousEntry::WriteData(const WriteRequest& in_entry_op,
     out_write_result->crc_updated = true;
   }
 
-  SIMPLE_CACHE_UMA(TIMES, "DiskWriteLatency", cache_type_,
-                   write_time.Elapsed());
-  RecordWriteResult(cache_type_, SYNC_WRITE_RESULT_SUCCESS);
   base::Time modification_time = Time::Now();
   out_entry_stat->set_last_used(modification_time);
   out_write_result->result = buf_len;
@@ -1000,11 +941,9 @@ int SimpleSynchronousEntry::CheckEOFRecord(
   if ((eof_record.flags & SimpleFileEOF::FLAG_HAS_CRC32) &&
       eof_record.data_crc32 != expected_crc32) {
     DVLOG(1) << "EOF record had bad crc.";
-    RecordCheckEOFResult(cache_type_, CHECK_EOF_RESULT_CRC_MISMATCH);
     DoomInternal(file_operations);
     return net::ERR_CACHE_CHECKSUM_MISMATCH;
   }
-  RecordCheckEOFResult(cache_type_, CHECK_EOF_RESULT_SUCCESS);
   return net::OK;
 }
 
@@ -1043,11 +982,9 @@ int SimpleSynchronousEntry::PreReadStreamPayload(
   if ((eof_record.flags & SimpleFileEOF::FLAG_HAS_CRC32) &&
       eof_record.data_crc32 != expected_crc32) {
     DVLOG(1) << "EOF record had bad crc.";
-    RecordCheckEOFResult(cache_type_, CHECK_EOF_RESULT_CRC_MISMATCH);
     return net::ERR_CACHE_CHECKSUM_MISMATCH;
   }
   out->stream_crc32 = expected_crc32;
-  RecordCheckEOFResult(cache_type_, CHECK_EOF_RESULT_SUCCESS);
   return net::OK;
 }
 
@@ -1061,7 +998,6 @@ void SimpleSynchronousEntry::Close(
       unbound_file_operations_->Bind(
           base::SequencedTaskRunner::GetCurrentDefault());
   unbound_file_operations_ = nullptr;
-  base::ElapsedTimer close_time;
   DCHECK(stream_0_data);
   const std::string& key = *key_;
 
@@ -1074,7 +1010,6 @@ void SimpleSynchronousEntry::Close(
     SimpleFileTracker::FileHandle file = file_tracker_->Acquire(
         file_operations.get(), this, SubFileForFileIndex(file_index));
     if (!file.IsOK()) {
-      RecordCloseResult(cache_type_, CLOSE_RESULT_WRITE_FAILURE);
       DoomInternal(file_operations.get());
       break;
     }
@@ -1087,14 +1022,12 @@ void SimpleSynchronousEntry::Close(
       if (!file->WriteAndCheck(stream_0_offset,
                                stream_0_data->first(static_cast<size_t>(
                                    entry_stat.data_size(0))))) {
-        RecordCloseResult(cache_type_, CLOSE_RESULT_WRITE_FAILURE);
         DVLOG(1) << "Could not write stream 0 data.";
         DoomInternal(file_operations.get());
       }
       auto hash_value = crypto::hash::Sha256(key);
       if (!file->WriteAndCheck(stream_0_offset + entry_stat.data_size(0),
                                hash_value)) {
-        RecordCloseResult(cache_type_, CLOSE_RESULT_WRITE_FAILURE);
         DVLOG(1) << "Could not write stream 0 data.";
         DoomInternal(file_operations.get());
       }
@@ -1130,14 +1063,12 @@ void SimpleSynchronousEntry::Close(
     // next open will yield wrong stream sizes. On stream 1 and stream 2 proper
     // resizing of the file is handled in SimpleSynchronousEntry::WriteData().
     if (stream_index == 0 && !file->SetLength(eof_offset)) {
-      RecordCloseResult(cache_type_, CLOSE_RESULT_WRITE_FAILURE);
       DVLOG(1) << "Could not truncate stream 0 file.";
       DoomInternal(file_operations.get());
       break;
     }
     if (!file->WriteAndCheck(eof_offset,
                              base::byte_span_from_ref(eof_record))) {
-      RecordCloseResult(cache_type_, CLOSE_RESULT_WRITE_FAILURE);
       DVLOG(1) << "Could not write eof record.";
       DoomInternal(file_operations.get());
       break;
@@ -1160,9 +1091,6 @@ void SimpleSynchronousEntry::Close(
     CloseSparseFile(file_operations.get());
   }
 
-  SIMPLE_CACHE_UMA(TIMES, "DiskCloseLatency", cache_type_,
-                   close_time.Elapsed());
-  RecordCloseResult(cache_type_, CLOSE_RESULT_SUCCESS);
   have_open_files_ = false;
   delete this;
 }
@@ -1263,9 +1191,6 @@ bool SimpleSynchronousEntry::OpenFiles(BackendFileOperations* file_operations,
     base::File::Error error;
 
     if (!MaybeOpenFile(file_operations, i, &error)) {
-      RecordSyncOpenResult(cache_type_, OPEN_ENTRY_PLATFORM_FILE_ERROR);
-      SIMPLE_CACHE_LOCAL(ENUMERATION, "SyncOpenPlatformFileError", cache_type_,
-                         -error, -base::File::FILE_ERROR_MAX);
       while (--i >= 0)
         CloseFile(file_operations, i);
       return false;
@@ -1315,8 +1240,6 @@ bool SimpleSynchronousEntry::CreateFiles(BackendFileOperations* file_operations,
   for (int i = 0; i < kSimpleEntryNormalFileCount; ++i) {
     base::File::Error error;
     if (!MaybeCreateFile(file_operations, i, FILE_NOT_REQUIRED, &error)) {
-      SIMPLE_CACHE_LOCAL(ENUMERATION, "SyncCreatePlatformFileError",
-                         cache_type_, -error, -base::File::FILE_ERROR_MAX);
       while (--i >= 0)
         CloseFile(file_operations, i);
       return false;
@@ -1370,7 +1293,6 @@ bool SimpleSynchronousEntry::CheckHeaderAndKey(CacheFile* file,
       file->Read(0, base::as_writable_byte_span(header_data));
 
   if (maybe_bytes_read.value_or(0) < sizeof(SimpleFileHeader)) {
-    RecordSyncOpenResult(cache_type_, OPEN_ENTRY_CANT_READ_HEADER);
     return false;
   }
 
@@ -1386,12 +1308,10 @@ bool SimpleSynchronousEntry::CheckHeaderAndKey(CacheFile* file,
   header_data.resize(bytes_read);
 
   if (header->initial_magic_number != kSimpleInitialMagicNumber) {
-    RecordSyncOpenResult(cache_type_, OPEN_ENTRY_BAD_MAGIC_NUMBER);
     return false;
   }
 
   if (header->version != kSimpleEntryVersionOnDisk) {
-    RecordSyncOpenResult(cache_type_, OPEN_ENTRY_BAD_VERSION);
     return false;
   }
 
@@ -1403,7 +1323,6 @@ bool SimpleSynchronousEntry::CheckHeaderAndKey(CacheFile* file,
     header_data.resize(expected_header_size);
     if (!file->ReadAndCheck(old_size, base::as_writable_byte_span(header_data)
                                           .subspan(old_size, bytes_to_read))) {
-      RecordSyncOpenResult(cache_type_, OPEN_ENTRY_CANT_READ_KEY);
       return false;
     }
 
@@ -1416,7 +1335,6 @@ bool SimpleSynchronousEntry::CheckHeaderAndKey(CacheFile* file,
   base::span key_span(base::as_byte_span(header_data)
                           .subspan(sizeof(*header), header->key_length));
   if (base::PersistentHash(key_span) != header->key_hash) {
-    RecordSyncOpenResult(cache_type_, OPEN_ENTRY_KEY_HASH_MISMATCH);
     return false;
   }
 
@@ -1425,7 +1343,6 @@ bool SimpleSynchronousEntry::CheckHeaderAndKey(CacheFile* file,
     key_.emplace(std::move(key_from_header));
   } else {
     if (*key_ != key_from_header) {
-      RecordSyncOpenResult(cache_type_, OPEN_ENTRY_KEY_MISMATCH);
       return false;
     }
   }
@@ -1505,7 +1422,6 @@ int SimpleSynchronousEntry::InitializeForOpen(
 
   uint64_t sparse_data_size = 0u;
   if (!OpenSparseFileIfExists(file_operations, &sparse_data_size)) {
-    RecordSyncOpenResult(cache_type_, OPEN_ENTRY_SPARSE_OPEN_FAILED);
     return net::ERR_FAILED;
   }
   out_entry_stat->set_sparse_data_size(sparse_data_size);
@@ -1520,7 +1436,6 @@ int SimpleSynchronousEntry::InitializeForOpen(
     empty_file_omitted_[stream2_file_index] = true;
   }
 
-  RecordSyncOpenResult(cache_type_, OPEN_ENTRY_SUCCESS);
   initialized_ = true;
   return net::OK;
 }
@@ -1601,18 +1516,13 @@ int SimpleSynchronousEntry::ReadAndValidateStream0AndMaybe1(
   // prefetch will contain at least stream 0 and its EOF record.
   const uint32_t trailer_prefetch_size = trailer_prefetch_size_;
 
-  OpenPrefetchMode prefetch_mode = OPEN_PREFETCH_NONE;
   if (u_file_size <= trailer_prefetch_size) {
     // Prefetch the entire file.
-    prefetch_mode = OPEN_PREFETCH_FULL;
-    RecordOpenPrefetchMode(cache_type_, prefetch_mode);
     if (!prefetch_data.PrefetchFromFile(&file, 0, u_file_size)) {
       return net::ERR_FAILED;
     }
   } else if (trailer_prefetch_size > 0) {
     // Prefetch trailer data from the end of the file.
-    prefetch_mode = OPEN_PREFETCH_TRAILER;
-    RecordOpenPrefetchMode(cache_type_, prefetch_mode);
     // `trailer_prefetch_size is in uint32_t range, so `length` is safe to cast
     // to size_t.
     size_t length = std::min<size_t>(
@@ -1621,9 +1531,6 @@ int SimpleSynchronousEntry::ReadAndValidateStream0AndMaybe1(
     if (!prefetch_data.PrefetchFromFile(&file, offset, length)) {
       return net::ERR_FAILED;
     }
-  } else {
-    // Do no prefetching.
-    RecordOpenPrefetchMode(cache_type_, prefetch_mode);
   }
 
   // Read stream 0 footer first --- it has size/feature info required to figure
@@ -1753,12 +1660,10 @@ int SimpleSynchronousEntry::GetEOFRecordData(CacheFile* file,
   if (!ReadFromFileOrPrefetched(file, prefetch_data, file_index, file_offset,
                                 sizeof(SimpleFileEOF),
                                 base::byte_span_from_ref(*eof_record))) {
-    RecordCheckEOFResult(cache_type_, CHECK_EOF_RESULT_READ_FAILURE);
     return net::ERR_CACHE_CHECKSUM_READ_FAILURE;
   }
 
   if (eof_record->final_magic_number != kSimpleFinalMagicNumber) {
-    RecordCheckEOFResult(cache_type_, CHECK_EOF_RESULT_MAGIC_NUMBER_MISMATCH);
     DVLOG(1) << "EOF record had bad magic number.";
     return net::ERR_CACHE_CHECKSUM_READ_FAILURE;
   }

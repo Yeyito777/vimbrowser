@@ -10,33 +10,6 @@
 namespace nearby::chrome {
 
 namespace {
-
-void LogWriteResult(connections::mojom::Medium medium, bool success) {
-  switch (medium) {
-    case connections::mojom::Medium::kBluetooth:
-      base::UmaHistogramBoolean(
-          "Nearby.Connections.Bluetooth.Socket.Write.Result", success);
-      break;
-    case connections::mojom::Medium::kWifiLan:
-      base::UmaHistogramBoolean(
-          "Nearby.Connections.WifiLan.Socket.Write.Result", success);
-      break;
-    case connections::mojom::Medium::kUnknown:
-    case connections::mojom::Medium::kMdns:
-    case connections::mojom::Medium::kWifiHotspot:
-    case connections::mojom::Medium::kBle:
-    case connections::mojom::Medium::kWifiAware:
-    case connections::mojom::Medium::kNfc:
-    case connections::mojom::Medium::kWifiDirect:
-    case connections::mojom::Medium::kWebRtc:
-    case connections::mojom::Medium::kBleL2Cap:
-    case connections::mojom::Medium::kUsb:
-    case connections::mojom::Medium::kWebRtcNonCellular:
-    case connections::mojom::Medium::kAwdl:
-      break;
-  }
-}
-
 }  // namespace
 
 OutputStreamImpl::OutputStreamImpl(
@@ -92,10 +65,6 @@ Exception OutputStreamImpl::Write(const ByteArray& data) {
   if (IsClosed()) {
     return {Exception::kIo};
   }
-
-  // Ignore a null |send_stream_| when logging since it might be an expected
-  // state as mentioned above.
-  LogWriteResult(medium_, result.Ok());
 
   return result;
 }

@@ -78,7 +78,6 @@ void Remove(uint64_t remove_mask,
     nonfilterable_mask =
         remove_mask & ~chrome_browsing_data_remover::IMPORTANT_SITES_DATA_TYPES;
   }
-  browsing_data::RecordDeletionForPeriod(time_period);
 
   if (nonfilterable_mask) {
     remover->RemoveAndReply(

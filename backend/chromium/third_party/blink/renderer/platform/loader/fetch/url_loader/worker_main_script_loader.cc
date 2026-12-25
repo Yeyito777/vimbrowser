@@ -156,8 +156,6 @@ void WorkerMainScriptLoader::OnUploadProgress(
 }
 
 void WorkerMainScriptLoader::OnTransferSizeUpdated(int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kWorkerMainScriptLoader);
 }
 
 void WorkerMainScriptLoader::OnComplete(

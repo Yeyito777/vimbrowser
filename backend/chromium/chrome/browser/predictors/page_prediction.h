@@ -79,9 +79,6 @@ class PagePrediction final {
   std::optional<GURL> commit_url_;
   std::optional<url::Origin> initiator_origin_;
 
-  // Flipped to true iff the navigation had associated non-empty LCPP hint data.
-  bool is_lcpp_hinted_navigation_ = false;
-
   // Every image candidate replaces it. `Finalize` learns the last one.
   std::string lcp_element_locator_;
 

@@ -49,16 +49,6 @@ class CONTENT_EXPORT RecentlyDestroyedHosts
   RecentlyDestroyedHosts& operator=(const RecentlyDestroyedHosts& other) =
       delete;
 
-  // Looks for a recently destroyed host matching |process_lock| and records
-  // metrics based on the |context|. For both main frames and subframes, this
-  // records two histograms: a boolean for whether a potential reuse candidate
-  // was found, and a timing histogram for the delay if one was found.
-  static void RecordMetricIfReusableHostRecentlyDestroyed(
-      Context context,
-      const base::TimeTicks& reusable_host_lookup_time,
-      const ProcessLock& process_lock,
-      BrowserContext* browser_context);
-
   // Adds |host|'s process lock to the list of recently destroyed hosts, or
   // updates its time if it's already present.
   static void Add(RenderProcessHost* host,
@@ -92,8 +82,6 @@ class CONTENT_EXPORT RecentlyDestroyedHosts
   // Removes all entries older than |kMainFrameStorageTimeout| from
   // |recently_destroyed_hosts_for_main_frame_reuse_|.
   void RemoveExpiredHostsForMainFrameReuse();
-
-  void AddReuseInterval(const base::TimeDelta& interval);
 
   // List of recent intervals between renderer-process destruction and the
   // creation of a renderer process for the same site. Sorted by interval, from

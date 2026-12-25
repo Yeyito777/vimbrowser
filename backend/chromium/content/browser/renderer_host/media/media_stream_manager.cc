@@ -2318,11 +2318,6 @@ bool MediaStreamManager::FindExistingRequestedDevice(
           const blink::MediaStreamDevice& device = device_ptr->value();
           bool is_same_device =
               device.id == hashed_source_id && device.type == new_device.type;
-          if (is_same_device) {
-            base::UmaHistogramBoolean(
-                "Media.MediaDevices.FindExistingRequestedDevice.NameMatched",
-                device.name == new_device.name);
-          }
           is_same_device = is_same_device && device.name == new_device.name;
           // If `audio_stream_selection_info` is `search_only_by_device_id`, the
           // search is performed only based on the `device.id`. If, however,
@@ -3008,7 +3003,6 @@ void MediaStreamManager::StopMediaStreamFromBrowser(const std::string& label) {
   }
 
   CancelRequest(request_it);
-  IncrementDesktopCaptureCounter(DESKTOP_CAPTURE_NOTIFICATION_STOP);
 }
 
 void MediaStreamManager::ChangeMediaStreamSourceFromBrowser(
@@ -3050,7 +3044,6 @@ void MediaStreamManager::ChangeMediaStreamSourceFromBrowser(
       "ChangeMediaStreamSourceFromBrowser({label=%s})", label.c_str()));
 
   SetUpDesktopCaptureChangeSourceRequest(request, label, media_id);
-  IncrementDesktopCaptureCounter(DESKTOP_CAPTURE_NOTIFICATION_CHANGE_SOURCE);
 }
 
 void MediaStreamManager::OnRequestStateChangeFromBrowser(

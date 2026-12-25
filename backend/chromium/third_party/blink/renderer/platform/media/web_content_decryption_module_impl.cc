@@ -31,7 +31,6 @@ namespace blink {
 
 namespace {
 
-const char kCreateSessionSessionTypeUMAName[] = "CreateSession.SessionType";
 const char kSetServerCertificateUMAName[] = "SetServerCertificate";
 const char kGetStatusForPolicyUMAName[] = "GetStatusForPolicy";
 
@@ -60,8 +59,6 @@ void WebContentDecryptionModuleImpl::Create(
   if (!key_systems->IsSupportedKeySystem(key_system)) {
     DVLOG(1) << __func__ << "Keysystem '" << key_system
              << "' is not supported.";
-    ReportCreateCdmStatusUMA(key_system_uma_prefix, false,
-                             media::CreateCdmStatus::kUnsupportedKeySystem);
     std::move(web_cdm_created_cb)
         .Run(nullptr, media::CreateCdmStatus::kUnsupportedKeySystem);
     return;
@@ -69,8 +66,6 @@ void WebContentDecryptionModuleImpl::Create(
 
   // If opaque security origin, don't try to create the CDM.
   if (security_origin.IsOpaque() || security_origin.ToString() == "null") {
-    ReportCreateCdmStatusUMA(key_system_uma_prefix, false,
-                             media::CreateCdmStatus::kNotAllowedOnUniqueOrigin);
     std::move(web_cdm_created_cb)
         .Run(nullptr, media::CreateCdmStatus::kNotAllowedOnUniqueOrigin);
     return;
@@ -95,9 +90,6 @@ WebContentDecryptionModuleImpl::~WebContentDecryptionModuleImpl() = default;
 std::unique_ptr<WebContentDecryptionModuleSession>
 WebContentDecryptionModuleImpl::CreateSession(
     WebEncryptedMediaSessionType session_type) {
-  base::UmaHistogramEnumeration(
-      adapter_->GetKeySystemUMAPrefix() + kCreateSessionSessionTypeUMAName,
-      session_type);
   return adapter_->CreateSession(session_type);
 }
 

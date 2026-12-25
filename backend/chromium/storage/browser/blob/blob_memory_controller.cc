@@ -53,8 +53,6 @@ using DiskSpaceFuncPtr = BlobMemoryController::DiskSpaceFuncPtr;
 File::Error CreateBlobDirectory(const FilePath& blob_storage_dir) {
   File::Error error = File::FILE_OK;
   base::CreateDirectoryAndGetError(blob_storage_dir, &error);
-  UMA_HISTOGRAM_ENUMERATION("Storage.Blob.CreateDirectoryResult", -error,
-                            -File::FILE_ERROR_MAX);
   DLOG_IF(ERROR, error != File::FILE_OK)
       << "Error creating blob storage directory '"
       << blob_storage_dir.LossyDisplayName() << "': " << error;

@@ -45,7 +45,6 @@ void ScreenlockMonitor::NotifyScreenLocked() {
                        "ScreenlockMonitor::NotifyScreenLocked",
                        TRACE_EVENT_SCOPE_GLOBAL);
   DVLOG(1) << "Screen Locked";
-  RecordAction(base::UserMetricsAction("ScreenlockMonitor_ScreenLocked"));
   ReportLockUnlockDuration(/*is_locked=*/true);
   observers_->Notify(FROM_HERE, &ScreenlockObserver::OnScreenLocked);
 }
@@ -55,7 +54,6 @@ void ScreenlockMonitor::NotifyScreenUnlocked() {
                        "ScreenlockMonitor::NotifyScreenUnlocked",
                        TRACE_EVENT_SCOPE_GLOBAL);
   DVLOG(1) << "Screen Unlocked";
-  RecordAction(base::UserMetricsAction("ScreenlockMonitor_ScreenUnlocked"));
   ReportLockUnlockDuration(/*is_locked=*/false);
   observers_->Notify(FROM_HERE, &ScreenlockObserver::OnScreenUnlocked);
 }
@@ -76,14 +74,6 @@ void ScreenlockMonitor::ReportLockUnlockDuration(bool is_locked) {
 
   is_locked_ = is_locked;
 
-  // Record metrics.
-  if (is_locked_) {
-    base::UmaHistogramLongTimes("ScreenLocker.Unlocked.Duration",
-                                now - last_lock_unlock_time_);
-  } else {
-    base::UmaHistogramLongTimes("ScreenLocker.Locked.Duration",
-                                now - last_lock_unlock_time_);
-  }
   last_lock_unlock_time_ = now;
 }
 

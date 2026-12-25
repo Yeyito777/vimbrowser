@@ -24,16 +24,6 @@
 namespace unexportable_keys {
 
 namespace {
-
-void RecordDurationHistogramWithAndWithoutSuffix(
-    const char* base_histogram_name,
-    std::string_view suffix,
-    base::TimeDelta duration) {
-  base::UmaHistogramMediumTimes(base_histogram_name, duration);
-  base::UmaHistogramMediumTimes(base::StrCat({base_histogram_name, suffix}),
-                                duration);
-}
-
 }  // namespace
 
 BackgroundLongTaskScheduler::BackgroundLongTaskScheduler(
@@ -68,14 +58,6 @@ void BackgroundLongTaskScheduler::OnTaskCompleted(BackgroundTask* task) {
       task->GetElapsedTimeSinceRun();
   // Task must have been run before being completed.
   CHECK(elapsed_time_since_run.has_value());
-  RecordDurationHistogramWithAndWithoutSuffix(
-      "Crypto.UnexportableKeys.BackgroundTaskRunDuration",
-      GetBackgroundTaskTypeSuffixForHistograms(task->GetType()),
-      *elapsed_time_since_run);
-  RecordDurationHistogramWithAndWithoutSuffix(
-      "Crypto.UnexportableKeys.BackgroundTaskDuration",
-      GetBackgroundTaskPrioritySuffixForHistograms(task->GetPriority()),
-      task->GetElapsedTimeSinceScheduled());
 
   if (running_task_->ShouldRetry()) {
     running_task_->ResetStateBeforeRetry();
@@ -103,11 +85,6 @@ void BackgroundLongTaskScheduler::MaybeRunNextPendingTask() {
       "browser",
       "unexportable_keys::BackgroundLongTaskScheduler::MaybeRunNextPendingTask",
       perfetto::Flow::FromPointer(running_task_.get()));
-  RecordDurationHistogramWithAndWithoutSuffix(
-      "Crypto.UnexportableKeys.BackgroundTaskQueueWaitDuration",
-      GetBackgroundTaskPrioritySuffixForHistograms(
-          running_task_->GetPriority()),
-      running_task_->GetElapsedTimeSinceScheduled());
   running_task_->Run(
       background_task_runner_,
       base::BindOnce(&BackgroundLongTaskScheduler::OnTaskCompleted,

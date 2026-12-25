@@ -141,22 +141,6 @@ void CrossProcessFrameConnector::RenderProcessGone() {
     MaybeLogCrash(CrashVisibility::kCrashedWhileVisible);
 
   frame_proxy_in_parent_renderer_->ChildProcessGone();
-
-  if (current_child_rfh->delegate()) {
-    // If a subframe crashed on a hidden tab, mark the tab for reload to avoid
-    // showing a sad frame to the user if they ever switch back to that tab. Do
-    // this for subframes that are either visible in viewport or visible but
-    // scrolled out of view, but skip subframes that are not rendered (e.g., via
-    // "display:none"), since in that case the user wouldn't see a sad frame
-    // anyway. Prerendering subframes do not enter this code since
-    // RenderFrameHostImpl immediately cancels prerender if a render process
-    // exits. We only mark the tab for reload for active subframes to exclude
-    // cases like crashed frames in the back/forward cache.
-    bool did_mark_for_reload = false;
-
-    UMA_HISTOGRAM_BOOLEAN("Stability.ChildFrameCrash.TabMarkedForReload",
-                          did_mark_for_reload);
-  }
 }
 
 void CrossProcessFrameConnector::SendIntrinsicSizingInfoToParent(
@@ -557,9 +541,6 @@ bool CrossProcessFrameConnector::MaybeLogCrash(CrashVisibility visibility) {
     return false;
   is_crash_already_logged_ = true;
 
-  // Actually log the UMA.
-  UMA_HISTOGRAM_ENUMERATION("Stability.ChildFrameCrash.Visibility", visibility);
-
   return true;
 }
 
@@ -595,9 +576,6 @@ void CrossProcessFrameConnector::MaybeLogShownCrash(
     else if (reason == ShownAfterCrashingReason::kVisibility)
       reason = ShownAfterCrashingReason::kVisibilityAfterTabWasShown;
   }
-
-  UMA_HISTOGRAM_ENUMERATION(
-      "Stability.ChildFrameCrash.ShownAfterCrashingReason", reason);
 }
 
 void CrossProcessFrameConnector::DelegateWasShown() {

@@ -16,7 +16,6 @@ namespace {
 
 void LogBadMessage(BadMessageReason reason) {
   LOG(ERROR) << "Terminating renderer for bad IPC message, reason " << reason;
-  base::UmaHistogramSparse("Stability.BadMessageTerminated.Chrome", reason);
 }
 
 }  // namespace

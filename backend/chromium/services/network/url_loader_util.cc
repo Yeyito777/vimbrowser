@@ -58,24 +58,6 @@ constexpr uint64_t kAllowedDevToolsCookieSettingOverrides =
     1u << static_cast<int>(
         net::CookieSettingOverride::kSkipTPCDHeuristicsGrant);
 
-const char* GetDestinationTypePartString(
-    network::mojom::RequestDestination destination) {
-  if (destination == network::mojom::RequestDestination::kDocument) {
-    return "MainFrame";
-  } else if (destination == network::mojom::RequestDestination::kFrame ||
-             destination == network::mojom::RequestDestination::kIframe) {
-    return "SubFrame";
-  }
-  return "Subresource";
-}
-
-const char* GetCertStatePartString(const net::SSLInfo& ssl_info) {
-  if (!ssl_info.cert.get()) {
-    return "NoCert";
-  }
-  return ssl_info.is_issued_by_known_root ? "KnownRootCert" : "UnknownRootCert";
-}
-
 // Returns true if the |credentials_mode| of the request allows sending
 // credentials.
 bool ShouldAllowCredentials(mojom::CredentialsMode credentials_mode) {
@@ -433,37 +415,6 @@ std::string GetCookiesFromHeaders(
     cookies = headers.GetHeader(net::HttpRequestHeaders::kCookie);
   }
   return std::move(cookies).value_or(std::string());
-}
-
-
-
-void MaybeRecordSharedDictionaryUsedResponseMetrics(
-    int error_code,
-    network::mojom::RequestDestination destination,
-    const net::HttpResponseInfo& response_info,
-    bool shared_dictionary_allowed_check_passed) {
-  if (response_info.was_cached) {
-    return;
-  }
-  if (response_info.did_use_shared_dictionary) {
-    base::UmaHistogramSparse(
-        base::StrCat({"Net.SharedDictionaryUsedResponseErrorCodes2.",
-                      GetDestinationTypePartString(destination), ".",
-                      GetCertStatePartString(response_info.ssl_info)}),
-        -error_code);
-  }
-
-  if (shared_dictionary_allowed_check_passed &&
-      destination == network::mojom::RequestDestination::kDocument) {
-    base::UmaHistogramBoolean(
-        base::StrCat(
-            {"Net.SharedDictionaryUsedByResponseWhenAvailable2.MainFrame.",
-             net::HttpConnectionInfoCoarseToString(
-                 net::HttpConnectionInfoToCoarse(
-                     response_info.connection_info)),
-             ".", GetCertStatePartString(response_info.ssl_info)}),
-        response_info.did_use_shared_dictionary);
-  }
 }
 
 void ConfigureUrlRequest(const ResourceRequest& request,

@@ -178,16 +178,6 @@ void BindDeviceNotifierFromUIThread(
   GetAudioService().BindDeviceNotifier(std::move(receiver));
 }
 
-void ReportVideoEnumerationStart() {
-  base::UmaHistogramBoolean(
-      "Media.MediaDevicesManager.VideoDeviceEnumeration.Start", true);
-}
-
-void ReportVideoEnumerationResult(DeviceEnumerationResult result_code) {
-  base::UmaHistogramEnumeration(
-      "Media.MediaDevicesManager.VideoDeviceEnumeration.Result", result_code);
-}
-
 BrowserContext* GetBrowserContextOnUIThread(
     GlobalRenderFrameHostId render_frame_host_id) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -1186,7 +1176,6 @@ void MediaDevicesManager::DoEnumerateDevices(uint64_t request_id,
       EnumerateAudioDevices(request_id, true /* is_input */);
       break;
     case MediaDeviceType::kMediaVideoInput:
-      ReportVideoEnumerationStart();
       video_capture_manager_->EnumerateDevices(
           base::BindOnce(&MediaDevicesManager::VideoInputDevicesEnumerated,
                          weak_factory_.GetWeakPtr(), request_id));
@@ -1222,7 +1211,6 @@ void MediaDevicesManager::VideoInputDevicesEnumerated(
     DeviceEnumerationResult result_code,
     const media::VideoCaptureDeviceDescriptors& descriptors) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  ReportVideoEnumerationResult(result_code);
 
   if (result_code != DeviceEnumerationResult::kSuccess) {
     std::string log_message = base::StringPrintf(

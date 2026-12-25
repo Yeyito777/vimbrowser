@@ -70,8 +70,6 @@ ResourceMultiBufferDataProvider::ResourceMultiBufferDataProvider(
 }
 
 ResourceMultiBufferDataProvider::~ResourceMultiBufferDataProvider() {
-  base::UmaHistogramCustomCounts("Media.Network.TotalBytesReceived.SRC",
-                                 total_bytes_received_, 1024, 1073741824, 100);
 }
 
 void ResourceMultiBufferDataProvider::Start() {
@@ -400,8 +398,6 @@ void ResourceMultiBufferDataProvider::DidReceiveData(
   DCHECK(!Available());
   DCHECK(active_loader_);
   DCHECK_GT(data.size(), 0u);
-
-  total_bytes_received_ += data.size();
 
   auto bytes_data = base::as_bytes(data);
   if (bytes_to_discard_) {

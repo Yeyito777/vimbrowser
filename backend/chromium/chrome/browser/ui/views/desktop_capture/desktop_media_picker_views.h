@@ -53,8 +53,6 @@ class DesktopMediaPickerDialogView : public views::DialogDelegateView,
       delete;
   ~DesktopMediaPickerDialogView() override;
 
-  void RecordUmaDismissal() const;
-
   // Called by parent (DesktopMediaPickerImpl) when it's destroyed.
   void DetachParent();
 
@@ -114,15 +112,6 @@ class DesktopMediaPickerDialogView : public views::DialogDelegateView,
   // Whether audio-capture is supported for display surfaces of type `type`.
   bool AudioSupported(DesktopMediaList::Type type) const;
 
-  // Whether audio-capture is requested for display surfaces of type `type`.
-  //
-  // While getDisplayMedia({audio: true}) would normally ask for audio for
-  // all display surfaces of types where audio-capture is supported,
-  // there are options that Web apps can use in order to specify that the
-  // user should only be prompted for audio if a specific type is used.
-  // (For example, excluding system-audio or window-audio.)
-  bool AudioRequestedForType(DesktopMediaList::Type type) const;
-
   void ConfigureUIForNewPane(int index);
   void StoreAudioCheckboxState();
   void RemoveCurrentPaneUI();
@@ -149,31 +138,6 @@ class DesktopMediaPickerDialogView : public views::DialogDelegateView,
   DesktopMediaList::Type GetSelectedSourceListType() const;
   bool IsAudioSharingApprovedByUser() const;
 
-  // Records the number of tabs, windows and screens that were available
-  // for the user to choose from when they eventually made their selection
-  // of which tab/window/screen to capture.
-  //
-  // Note: The number of sources available can flactuate over time while
-  // the media-picker is open. We only record the number at the end,
-  // when the user either chooses what to capture, or chooses
-  // not to capture anything.
-  void RecordSourceCountsUma();
-
-  // Records the state of the audio toggle at the time when the user approved
-  // the capture. If the audio toggle is not present, the histogram
-  // distinguishes the reason for its absence.
-  void RecordAudioToggleUma(const content::DesktopMediaID& source);
-
-  // Helper for UMA-tracking of how often a user shares a discarded tab.
-  void RecordTabDiscardedStatusUma(const content::DesktopMediaID& source);
-
-  // Counts the number of sources of a given type.
-  // * Returns nullopt if such sources are not offered to the user due to
-  //   a configuration of the picker.
-  // * Returns 0 if such sources were supposed to be offered to the user,
-  //   but no such sources were available.
-  std::optional<int> CountSourcesOfType(DesktopMediaList::Type type);
-
   int GetLabelForWindowPaneAudioToggle() const;
 
   // Returns true if `window_audio_type_offered_` is not
@@ -182,11 +146,8 @@ class DesktopMediaPickerDialogView : public views::DialogDelegateView,
 
 #if BUILDFLAG(IS_MAC)
   void OnPermissionUpdate(bool has_permission);
-  void RecordPermissionInteractionUma() const;
   void OnAudioSharingApprovedByUserUpdate();
   void OnAudioPermissionUpdate();
-  void RecordUserActionOnDeniedAudioPermissionUma(
-      std::optional<content::DesktopMediaID> source) const;
 #endif
 
   const raw_ptr<content::WebContents, AcrossTasksDanglingUntriaged>
@@ -194,8 +155,6 @@ class DesktopMediaPickerDialogView : public views::DialogDelegateView,
   const DesktopMediaPicker::Params::RequestSource request_source_;
   const std::u16string app_name_;
   const bool audio_requested_;
-  // JS-exposed as systemAudio.
-  const bool screen_exclude_system_audio_requested_;
   // Indicates whether audio is currently being offered for screen captures.
   const bool is_screen_audio_offered_;
   // JS-exposed as windowAudio.
@@ -226,7 +185,6 @@ class DesktopMediaPickerDialogView : public views::DialogDelegateView,
   std::unique_ptr<ScreenCapturePermissionChecker>
       screen_capture_permission_checker_;
   std::optional<bool> initial_permission_state_;
-  bool permission_pane_was_shown_ = false;
   std::unique_ptr<AudioCapturePermissionChecker>
       audio_capture_permission_checker_;
 #endif

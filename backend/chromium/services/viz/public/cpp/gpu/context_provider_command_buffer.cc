@@ -260,7 +260,6 @@ gpu::ContextResult ContextProviderCommandBuffer::BindToCurrentSequence() {
       command_buffer_metrics::ContextTypeToString(context_type_));
   if (bind_result_ != gpu::ContextResult::kSuccess) {
     DLOG(ERROR) << "GpuChannelHost failed to create command buffer.";
-    command_buffer_metrics::UmaRecordContextInitFailed(context_type_);
     return bind_result_;
   }
 
@@ -524,8 +523,6 @@ void ContextProviderCommandBuffer::OnLostContext() {
     observer.OnContextLost();
 
   gpu::CommandBuffer::State state = GetCommandBufferProxy()->GetLastState();
-  command_buffer_metrics::UmaRecordContextLost(context_type_, state.error,
-                                               state.context_lost_reason);
 }
 
 void ContextProviderCommandBuffer::AddObserver(ContextLostObserver* obs) {

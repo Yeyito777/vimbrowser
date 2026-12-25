@@ -168,8 +168,6 @@ class NET_EXPORT SharedDictionaryNetworkTransaction : public HttpTransaction {
   bool cert_is_issued_by_known_root_ = false;
   NextProto negotiated_protocol_ = NextProto::kProtoUnknown;
 
-  bool request_destination_is_document_ = false;
-
   base::RepeatingCallback<scoped_refptr<SharedDictionary>()>
       shared_dictionary_getter_;
 

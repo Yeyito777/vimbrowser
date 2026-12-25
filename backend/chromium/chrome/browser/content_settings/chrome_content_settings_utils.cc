@@ -9,8 +9,6 @@
 namespace content_settings {
 
 void RecordPopupsAction(PopupsAction action) {
-  UMA_HISTOGRAM_ENUMERATION("ContentSettings.Popups", action,
-                            POPUPS_ACTION_COUNT);
 }
 
 }  // namespace content_settings

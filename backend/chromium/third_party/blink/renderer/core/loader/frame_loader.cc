@@ -383,11 +383,6 @@ void FrameLoader::DispatchUnloadEventAndFillOldDocumentInfoIfNeeded(
     bool will_commit_new_document_in_this_frame) {
   TRACE_EVENT0("navigation",
                "FrameLoader::DispatchUnloadEventAndFillOldDocInfo");
-  const std::string_view histogram_suffix =
-      will_commit_new_document_in_this_frame ? "CommitInFrame" : "Other";
-  base::ScopedUmaHistogramTimer histogram_timer(base::StrCat(
-      {"Navigation.FrameLoader.DispatchUnloadEventAndFillOldDocInfo.",
-       histogram_suffix}));
   FrameNavigationDisabler navigation_disabler(*frame_);
   SaveScrollState();
 
@@ -1075,8 +1070,6 @@ void FrameLoader::CommitNavigation(
     std::unique_ptr<WebDocumentLoader::ExtraData> extra_data,
     CommitReason commit_reason) {
   TRACE_EVENT0("navigation", "FrameLoader::CommitNavigation");
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.FrameLoader.CommitNavigation");
   DCHECK(document_loader_);
   DCHECK(frame_->GetDocument());
   DCHECK(Client()->HasWebView());
@@ -1320,8 +1313,6 @@ void FrameLoader::DidAccessInitialDocument() {
 
 bool FrameLoader::DetachDocument() {
   TRACE_EVENT0("navigation", "FrameLoader::DetachDocument");
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.FrameLoader.DetachDocument");
   DCHECK(frame_->GetDocument());
   DCHECK(document_loader_);
 
@@ -1380,9 +1371,6 @@ void FrameLoader::CommitDocumentLoader(DocumentLoader* document_loader,
                                        HistoryItem* previous_history_item,
                                        CommitReason commit_reason) {
   TRACE_EVENT0("navigation", "FrameLoader::CommitDocumentLoader");
-  base::ScopedUmaHistogramTimer histogram_timer(
-      "Navigation.FrameLoader.CommitDocumentLoader");
-  base::ElapsedTimer timer;
   document_loader_ = document_loader;
   CHECK(document_loader_);
 
@@ -1421,8 +1409,6 @@ void FrameLoader::CommitDocumentLoader(DocumentLoader* document_loader,
   Client()->TransitionToCommittedForNewPage();
 
   document_loader_->CommitNavigation();
-
-  base::UmaHistogramTimes("Blink.CommitDocumentLoaderTime", timer.Elapsed());
 }
 
 void FrameLoader::RestoreScrollPositionAndViewState() {
@@ -1584,7 +1570,6 @@ bool FrameLoader::ShouldClose(
     base::TimeTicks& out_before_unload_dialog_opened_time,
     base::TimeTicks& out_before_unload_dialog_closed_time) {
   TRACE_EVENT1("loading", "FrameLoader::ShouldClose", "is_reload", is_reload);
-  const base::TimeTicks before_unload_events_start = base::TimeTicks::Now();
 
   Page* page = frame_->GetPage();
   if (!page || !page->GetChromeClient().CanOpenBeforeUnloadConfirmPanel())
@@ -1652,13 +1637,6 @@ bool FrameLoader::ShouldClose(
       continue;
     }
     descendant_frame->GetDocument()->BeforeUnloadDoneWillUnload();
-  }
-
-  if (!is_reload) {
-    // Records only when a non-reload navigation occurs.
-    base::UmaHistogramMediumTimes(
-        "Navigation.OnBeforeUnloadTotalTime",
-        base::TimeTicks::Now() - before_unload_events_start);
   }
 
   return true;

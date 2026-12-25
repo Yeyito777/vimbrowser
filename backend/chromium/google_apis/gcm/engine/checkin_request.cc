@@ -84,8 +84,6 @@ std::string GetCheckinRequestStatusString(CheckinRequestStatus status) {
 void RecordCheckinStatusAndReportUMA(CheckinRequestStatus status,
                                      GCMStatsRecorder* recorder,
                                      bool will_retry) {
-  base::UmaHistogramEnumeration("GCM.CheckinRequestStatus", status);
-
   if (status == CheckinRequestStatus::kSuccess)
     recorder->RecordCheckinSuccess();
   else {

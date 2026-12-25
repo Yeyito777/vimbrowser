@@ -53,37 +53,6 @@ enum class StreamStartResult {
   kMaxValue = kCallbackStartFailedAddingStream
 };
 
-void ReportStreamOpenResult(StreamOpenResult result) {
-  base::UmaHistogramEnumeration("Media.Audio.CrasInputStreamOpenSuccess",
-                                result);
-}
-
-void ReportStreamStartResult(StreamStartResult result) {
-  base::UmaHistogramEnumeration("Media.Audio.CrasInputStreamStartSuccess",
-                                result);
-}
-
-void ReportNotifyStreamErrors(int err) {
-  base::UmaHistogramSparse("Media.Audio.CrasInputStreamNotifyStreamError", err);
-}
-
-static constexpr char kVoiceIsolationEffectStateHistogramName[] =
-    "Cras.StreamEffectState.VoiceIsolation";
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// Used to log stream effects in `CrasInputStream::Start`.
-enum class StreamEffectState {
-  kForceDisable = 0,
-  kForceEnable = 1,
-  kPlatformDefault = 2,
-  kMaxValue = kPlatformDefault
-};
-
-void RecordVoiceIsolationState(StreamEffectState state) {
-  base::UmaHistogramEnumeration(kVoiceIsolationEffectStateHistogramName, state);
-}
-
 }  // namespace
 
 CrasInputStream::CrasInputStream(const AudioParameters& params,
@@ -126,16 +95,12 @@ AudioInputStream::OpenOutcome CrasInputStream::Open() {
   // Sanity check input values.
   if (params_.sample_rate() <= 0) {
     DLOG(WARNING) << "Unsupported audio frequency.";
-    ReportStreamOpenResult(
-        StreamOpenResult::kCallbackOpenUnsupportedAudioFrequency);
     return OpenOutcome::kFailed;
   }
 
   if (AudioParameters::AUDIO_PCM_LINEAR != params_.format() &&
       AudioParameters::AUDIO_PCM_LOW_LATENCY != params_.format()) {
     DLOG(WARNING) << "Unsupported audio format.";
-    ReportStreamOpenResult(
-        StreamOpenResult::kCallbackOpenUnsupportedAudioFormat);
     return OpenOutcome::kFailed;
   }
 
@@ -143,16 +108,12 @@ AudioInputStream::OpenOutcome CrasInputStream::Open() {
   client_ = libcras_client_create();
   if (!client_) {
     DLOG(WARNING) << "Couldn't create CRAS client.\n";
-    ReportStreamOpenResult(
-        StreamOpenResult::kCallbackOpenCrasClientCreationFailed);
     client_ = nullptr;
     return OpenOutcome::kFailed;
   }
 
   if (libcras_client_connect_timeout(client_, kCrasConnectTimeoutMs)) {
     DLOG(WARNING) << "Couldn't connect CRAS client.\n";
-    ReportStreamOpenResult(
-        StreamOpenResult::kCallbackOpenCannotConnectToCrasClient);
     libcras_client_destroy(client_.ExtractAsDangling());
     client_ = nullptr;
     return OpenOutcome::kFailed;
@@ -161,7 +122,6 @@ AudioInputStream::OpenOutcome CrasInputStream::Open() {
   // Then start running the client.
   if (libcras_client_run_thread(client_)) {
     DLOG(WARNING) << "Couldn't run CRAS client.\n";
-    ReportStreamOpenResult(StreamOpenResult::kCallbackOpenCannotRunCrasClient);
     libcras_client_destroy(client_.ExtractAsDangling());
     client_ = nullptr;
     return OpenOutcome::kFailed;
@@ -172,8 +132,6 @@ AudioInputStream::OpenOutcome CrasInputStream::Open() {
       DLOG(WARNING) << "Couldn't synchronize data.";
       // TODO(chinyue): Add a DestroyClientOnError method to de-duplicate the
       // cleanup code.
-      ReportStreamOpenResult(
-          StreamOpenResult::kCallbackOpenCannotSynchronizeData);
       libcras_client_destroy(client_.ExtractAsDangling());
       client_ = nullptr;
       return OpenOutcome::kFailed;
@@ -200,15 +158,12 @@ AudioInputStream::OpenOutcome CrasInputStream::Open() {
                     << (is_loopback_without_chrome_
                             ? " for non-chrome loopback."
                             : " for full loopback.");
-      ReportStreamOpenResult(
-          StreamOpenResult::kCallbackOpenCannotFindLoopbackDevice);
       libcras_client_destroy(client_.ExtractAsDangling());
       client_ = nullptr;
       return OpenOutcome::kFailed;
     }
   }
 
-  ReportStreamOpenResult(StreamOpenResult::kCallbackOpenSuccess);
   return OpenOutcome::kSuccess;
 }
 
@@ -294,8 +249,6 @@ void CrasInputStream::Start(AudioInputCallback* callback) {
   struct libcras_stream_params* stream_params = libcras_stream_params_create();
   if (!stream_params) {
     DLOG(ERROR) << "Error creating stream params";
-    ReportStreamStartResult(
-        StreamStartResult::kCallbackStartErrorCreatingStreamParameters);
     callback_->OnError();
     callback_ = nullptr;
     return;
@@ -309,8 +262,6 @@ void CrasInputStream::Start(AudioInputCallback* callback) {
 
   if (rc) {
     DLOG(WARNING) << "Error setting up stream parameters.";
-    ReportStreamStartResult(
-        StreamStartResult::kCallbackStartErrorSettingUpStreamParameters);
     callback_->OnError();
     callback_ = nullptr;
     libcras_stream_params_destroy(stream_params);
@@ -335,8 +286,6 @@ void CrasInputStream::Start(AudioInputCallback* callback) {
                                                 layout);
   if (rc) {
     DLOG(WARNING) << "Error setting up the channel layout.";
-    ReportStreamStartResult(
-        StreamStartResult::kCallbackStartErrorSettingUpChannelLayout);
     callback_->OnError();
     callback_ = nullptr;
     libcras_stream_params_destroy(stream_params);
@@ -359,13 +308,9 @@ void CrasInputStream::Start(AudioInputCallback* callback) {
     if (UseClientControlledVoiceIsolation()) {
       if (UseCrasVoiceIsolation()) {
         libcras_stream_params_enable_voice_isolation(stream_params);
-        RecordVoiceIsolationState(StreamEffectState::kForceEnable);
       } else {
         libcras_stream_params_disable_voice_isolation(stream_params);
-        RecordVoiceIsolationState(StreamEffectState::kForceDisable);
       }
-    } else {
-      RecordVoiceIsolationState(StreamEffectState::kPlatformDefault);
     }
   }
 
@@ -389,8 +334,6 @@ void CrasInputStream::Start(AudioInputCallback* callback) {
   if (libcras_client_add_pinned_stream(client_, pin_device_, &stream_id_,
                                        stream_params)) {
     DLOG(WARNING) << "Failed to add the stream.";
-    ReportStreamStartResult(
-        StreamStartResult::kCallbackStartFailedAddingStream);
     callback_->OnError();
     callback_ = nullptr;
   }
@@ -411,8 +354,6 @@ void CrasInputStream::Start(AudioInputCallback* callback) {
   started_ = true;
 
   audio_manager_->RegisterSystemAecDumpSource(this);
-
-  ReportStreamStartResult(StreamStartResult::kCallbackStartSuccess);
 }
 
 void CrasInputStream::Stop() {
@@ -506,7 +447,6 @@ void CrasInputStream::ReadAudio(size_t frames,
 }
 
 void CrasInputStream::NotifyStreamError(int err) {
-  ReportNotifyStreamErrors(err);
   if (callback_) {
     callback_->OnError();
   }

@@ -196,10 +196,6 @@ void MediaKeysListenerManagerImpl::SetIsMediaPlaying(bool is_playing) {
 void MediaKeysListenerManagerImpl::OnNext(
     system_media_controls::SystemMediaControls* sender) {
   if (ShouldActiveMediaSessionControllerReceiveKey(ui::VKEY_MEDIA_NEXT_TRACK)) {
-#if USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
-    MaybeSendWebAppControlsEvent(WebAppSystemMediaControlsEvent::kPwaSmcNext,
-                                 sender);
-#endif  // USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
     GetControllerForSystemMediaControls(sender)->OnNext();
     return;
   }
@@ -209,10 +205,6 @@ void MediaKeysListenerManagerImpl::OnNext(
 void MediaKeysListenerManagerImpl::OnPrevious(
     system_media_controls::SystemMediaControls* sender) {
   if (ShouldActiveMediaSessionControllerReceiveKey(ui::VKEY_MEDIA_PREV_TRACK)) {
-#if USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
-    MaybeSendWebAppControlsEvent(
-        WebAppSystemMediaControlsEvent::kPwaSmcPrevious, sender);
-#endif  // USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
     GetControllerForSystemMediaControls(sender)->OnPrevious();
     return;
   }
@@ -222,10 +214,6 @@ void MediaKeysListenerManagerImpl::OnPrevious(
 void MediaKeysListenerManagerImpl::OnPlay(
     system_media_controls::SystemMediaControls* sender) {
   if (ShouldActiveMediaSessionControllerReceiveKey(ui::VKEY_MEDIA_PLAY_PAUSE)) {
-#if USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
-    MaybeSendWebAppControlsEvent(WebAppSystemMediaControlsEvent::kPwaSmcPlay,
-                                 sender);
-#endif  // USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
     GetControllerForSystemMediaControls(sender)->OnPlay();
     return;
   }
@@ -236,10 +224,6 @@ void MediaKeysListenerManagerImpl::OnPlay(
 void MediaKeysListenerManagerImpl::OnPause(
     system_media_controls::SystemMediaControls* sender) {
   if (ShouldActiveMediaSessionControllerReceiveKey(ui::VKEY_MEDIA_PLAY_PAUSE)) {
-#if USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
-    MaybeSendWebAppControlsEvent(WebAppSystemMediaControlsEvent::kPwaSmcPause,
-                                 sender);
-#endif  // USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
     GetControllerForSystemMediaControls(sender)->OnPause();
     return;
   }
@@ -250,10 +234,6 @@ void MediaKeysListenerManagerImpl::OnPause(
 void MediaKeysListenerManagerImpl::OnPlayPause(
     system_media_controls::SystemMediaControls* sender) {
   if (ShouldActiveMediaSessionControllerReceiveKey(ui::VKEY_MEDIA_PLAY_PAUSE)) {
-#if USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
-    MaybeSendWebAppControlsEvent(
-        WebAppSystemMediaControlsEvent::kPwaSmcPlayPause, sender);
-#endif  // USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
     GetControllerForSystemMediaControls(sender)->OnPlayPause();
     return;
   }
@@ -263,10 +243,6 @@ void MediaKeysListenerManagerImpl::OnPlayPause(
 void MediaKeysListenerManagerImpl::OnStop(
     system_media_controls::SystemMediaControls* sender) {
   if (ShouldActiveMediaSessionControllerReceiveKey(ui::VKEY_MEDIA_STOP)) {
-#if USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
-    MaybeSendWebAppControlsEvent(WebAppSystemMediaControlsEvent::kPwaSmcStop,
-                                 sender);
-#endif  // USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
     GetControllerForSystemMediaControls(sender)->OnStop();
     return;
   }
@@ -278,10 +254,6 @@ void MediaKeysListenerManagerImpl::OnSeek(
     const base::TimeDelta& time) {
   if (!CanActiveMediaSessionControllerReceiveEvents())
     return;
-#if USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
-  MaybeSendWebAppControlsEvent(WebAppSystemMediaControlsEvent::kPwaSmcSeek,
-                               sender);
-#endif  // USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
   GetControllerForSystemMediaControls(sender)->OnSeek(time);
 }
 
@@ -290,10 +262,6 @@ void MediaKeysListenerManagerImpl::OnSeekTo(
     const base::TimeDelta& time) {
   if (!CanActiveMediaSessionControllerReceiveEvents())
     return;
-#if USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
-  MaybeSendWebAppControlsEvent(WebAppSystemMediaControlsEvent::kPwaSmcSeekTo,
-                               sender);
-#endif  // USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
   GetControllerForSystemMediaControls(sender)->OnSeekTo(time);
 }
 
@@ -533,21 +501,6 @@ bool MediaKeysListenerManagerImpl::IsDelegateForWebAppSession(
 #endif  // USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
   return false;
 }
-
-#if USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
-void MediaKeysListenerManagerImpl::MaybeSendWebAppControlsEvent(
-    WebAppSystemMediaControlsEvent event,
-    system_media_controls::SystemMediaControls* sender) {
-  if (web_app_system_media_controls_manager_ &&
-      web_app_system_media_controls_manager_
-          ->GetWebAppSystemMediaControlsForSystemMediaControls(sender)) {
-    // Since the sender is registered with the
-    // web_app_system_media_controls_manager we're good to go ahead and fire the
-    // histogram for instanced pwa controls.
-    base::UmaHistogramEnumeration("WebApp.Media.SystemMediaControls", event);
-  }
-}
-#endif  // USE_INSTANCED_SYSTEM_MEDIA_CONTROLS_FOR_WEB_APPS
 
 ActiveMediaSessionController*
 MediaKeysListenerManagerImpl::GetControllerForSystemMediaControls(

@@ -72,10 +72,6 @@ float WebContentsAutoScaler::GetDesiredCaptureScaleOverride() const {
   return desired_capture_scale_override_;
 }
 
-int WebContentsAutoScaler::GetScaleOverrideChangeCount() const {
-  return scale_override_change_count_;
-}
-
 void WebContentsAutoScaler::SetCaptureScaleOverride(float new_value) {
   // First, record the desired value for future lookup.
   desired_capture_scale_override_ = new_value;
@@ -86,11 +82,6 @@ void WebContentsAutoScaler::SetCaptureScaleOverride(float new_value) {
   const float bounded_value = std::min(new_value, DetermineMaxScaleOverride());
   if (bounded_value != current_value) {
     delegate_->SetCaptureScaleOverride(bounded_value);
-
-    ++scale_override_change_count_;
-    UMA_HISTOGRAM_CUSTOM_COUNTS("Media.VideoCapture.ScaleOverride",
-                                new_value * 100, kMinCaptureScaleOverride * 100,
-                                kMaxCaptureScaleOverride * 100 + 1, 50);
   }
 }
 

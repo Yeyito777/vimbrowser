@@ -296,9 +296,6 @@ ProfileImpl::ProfileImpl(
   if (IsGuestSession()) {
     PrefService* local_state = g_browser_process->local_state();
     DCHECK(local_state);
-    base::UmaHistogramBoolean(
-        "Profile.Guest.ForcedByPolicy",
-        local_state->GetBoolean(prefs::kBrowserGuestModeEnforced));
   }
 }
 

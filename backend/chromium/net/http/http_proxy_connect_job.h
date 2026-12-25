@@ -154,18 +154,6 @@ class NET_EXPORT_PRIVATE HttpProxyConnectJob : public ConnectJob,
       const HttpProxySocketParams& params,
       const NetworkQualityEstimator* network_quality_estimator);
 
-  enum class HttpConnectResult {
-    kSuccess,
-    kError,
-    kTimedOut,
-  };
-
-  // Emit a Net.HttpProxy.ConnectLatency.* metric.
-  static void EmitConnectLatency(NextProto http_version,
-                                 ProxyServer::Scheme scheme,
-                                 HttpConnectResult result,
-                                 base::TimeDelta latency);
-
  private:
   enum State {
     STATE_BEGIN_CONNECT,
@@ -215,7 +203,6 @@ class NET_EXPORT_PRIVATE HttpProxyConnectJob : public ConnectJob,
 
   // ConnectJob implementation.
   void ChangePriorityInternal(RequestPriority priority) override;
-  void OnTimedOutInternal() override;
 
   void OnAuthChallenge();
 
@@ -245,9 +232,6 @@ class NET_EXPORT_PRIVATE HttpProxyConnectJob : public ConnectJob,
   std::unique_ptr<SpdyStreamRequest> spdy_stream_request_;
 
   scoped_refptr<HttpAuthController> http_auth_controller_;
-
-  // Time when the connection to the proxy was started.
-  base::TimeTicks connect_start_time_;
 
   base::WeakPtrFactory<HttpProxyConnectJob> weak_ptr_factory_{this};
 };

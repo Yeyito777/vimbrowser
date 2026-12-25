@@ -151,7 +151,6 @@ class CONTENT_EXPORT BrowsingDataRemoverImpl
     uint64_t origin_type_mask;
     std::unique_ptr<BrowsingDataFilterBuilder> filter_builder;
     std::vector<raw_ptr<Observer, VectorExperimental>> observers;
-    base::TimeTicks task_started;
   };
 
   // Setter for |is_removing_|; DCHECKs that we can only start removing if we're

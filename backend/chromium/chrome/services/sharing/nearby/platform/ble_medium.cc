@@ -13,26 +13,6 @@ namespace nearby::chrome {
 namespace {
 // Client name for logging in BLE scanning.
 constexpr char kScanClientName[] = "Nearby Connections";
-
-void LogStartAdvertisingResult(bool success) {
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.Bluetooth.LEMedium.StartAdvertising.Result", success);
-}
-
-void LogStopAdvertisingResult(bool success) {
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.Bluetooth.LEMedium.StopAdvertising.Result", success);
-}
-
-void LogStartScanningResult(bool success) {
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.Bluetooth.LEMedium.StartScanning.Result", success);
-}
-
-void LogStopScanningResult(bool success) {
-  base::UmaHistogramBoolean(
-      "Nearby.Connections.Bluetooth.LEMedium.StopScanning.Result", success);
-}
 }  // namespace
 
 BleMedium::BleMedium(
@@ -69,7 +49,6 @@ bool BleMedium::StartAdvertising(
       /*use_scan_data=*/true, /*connectable=*/false, &pending_advertisement);
 
   if (!success || !pending_advertisement.is_valid()) {
-    LogStartAdvertisingResult(false);
     return false;
   }
 
@@ -83,7 +62,6 @@ bool BleMedium::StartAdvertising(
   remote_advertisement.set_disconnect_handler(base::BindOnce(
       &BleMedium::AdvertisementReleased, base::Unretained(this), service_uuid));
 
-  LogStartAdvertisingResult(true);
   return true;
 }
 
@@ -93,7 +71,6 @@ bool BleMedium::StopAdvertising(const std::string& service_id) {
           service_id);
   if (uuid_it ==
       registered_service_id_to_fast_advertisement_service_uuid_map_.end()) {
-    LogStopAdvertisingResult(true);
     return true;
   }
 
@@ -101,14 +78,12 @@ bool BleMedium::StopAdvertising(const std::string& service_id) {
   registered_service_id_to_fast_advertisement_service_uuid_map_.erase(uuid_it);
 
   if (advertisement_it == registered_advertisements_map_.end()) {
-    LogStopAdvertisingResult(true);
     return true;
   }
 
   bool success = advertisement_it->second->Unregister();
   registered_advertisements_map_.erase(advertisement_it);
 
-  LogStopAdvertisingResult(success);
   return success;
 }
 
@@ -128,7 +103,6 @@ bool BleMedium::StartScanning(
 
   if (IsScanning() &&
       discovered_peripheral_callbacks_map_.contains(service_uuid)) {
-    LogStartScanningResult(true);
     return true;
   }
 
@@ -145,7 +119,6 @@ bool BleMedium::StartScanning(
         adapter_->AddObserver(adapter_observer_.BindNewPipeAndPassRemote());
     if (!success) {
       adapter_observer_.reset();
-      LogStartScanningResult(false);
       return false;
     }
 
@@ -155,7 +128,6 @@ bool BleMedium::StartScanning(
 
     if (!success || !discovery_session.is_valid()) {
       adapter_observer_.reset();
-      LogStartScanningResult(false);
       return false;
     }
 
@@ -177,7 +149,6 @@ bool BleMedium::StartScanning(
         discovery_service_id_to_fast_advertisement_service_uuid_map_);
   }
 
-  LogStartScanningResult(true);
   return true;
 }
 
@@ -202,7 +173,6 @@ bool BleMedium::StopScanning(const std::string& service_id) {
       discovery_service_id_to_fast_advertisement_service_uuid_map_.empty());
 
   if (!discovered_peripheral_callbacks_map_.empty()) {
-    LogStopScanningResult(true);
     return true;
   }
 
@@ -215,7 +185,6 @@ bool BleMedium::StopScanning(const std::string& service_id) {
   adapter_observer_.reset();
   discovery_session_.reset();
 
-  LogStopScanningResult(stop_discovery_success);
   return stop_discovery_success;
 }
 

@@ -102,15 +102,6 @@ class ScopedAllowBlockingForViewAura : public base::ScopedAllowBlocking {};
 
 namespace {
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// LINT.IfChange(DragAndDropSurface)
-enum class DragAndDropSurface {
-  kDragBrowserDropSamePage = 0,
-  kDragBrowserDropOutOfPage = 1,
-  kDragSystemDropBrowser = 2,
-  kMaxValue = kDragSystemDropBrowser
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/event/enums.xml:DragAndDropSurface)
 
 using ::ui::mojom::DragOperation;
@@ -616,15 +607,6 @@ void WebContentsViewAura::EndDrag(
             client_loc,
             static_cast<RenderWidgetHostViewBase*>(source_rwh->GetView()),
             &transformed_point);
-  }
-
-  if (op != DragOperation::kNone) {
-    // TODO(crbug.com/467379870): Implement in non-aura platforms.
-    base::UmaHistogramEnumeration(
-        "Event.DragDrop.Surface",
-        (dropped_in_this_web_contents_
-             ? DragAndDropSurface::kDragBrowserDropSamePage
-             : DragAndDropSurface::kDragBrowserDropOutOfPage));
   }
 
   web_contents_->DragSourceEndedAt(transformed_point.x(), transformed_point.y(),
@@ -1159,7 +1141,6 @@ void WebContentsViewAura::DragEnteredCallback(
     base::WeakPtr<RenderWidgetHostViewBase> target,
     std::optional<gfx::PointF> transformed_pt) {
   drag_in_progress_ = true;
-  dropped_in_this_web_contents_ = false;
   if (!target) {
     return;
   }
@@ -1492,14 +1473,6 @@ WebContentsViewAura::GetDropCallback(const ui::DropTargetEvent& event) {
 
 void WebContentsViewAura::CompleteDrop(OnPerformingDropContext drop_context) {
   web_contents_->Focus();
-
-  dropped_in_this_web_contents_ = true;
-  // Drops that originated in a renderer process will be reported by the
-  // drag initiator.
-  if (!drop_context.drop_data->did_originate_from_renderer) {
-    base::UmaHistogramEnumeration("Event.DragDrop.Surface",
-                                  DragAndDropSurface::kDragSystemDropBrowser);
-  }
 
   const int key_modifiers =
       ui::EventFlagsToWebEventModifiers(drop_context.drop_metadata.flags);

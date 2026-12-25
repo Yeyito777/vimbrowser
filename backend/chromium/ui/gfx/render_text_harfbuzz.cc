@@ -1908,15 +1908,8 @@ void RenderTextHarfBuzz::ItemizeAndShapeText(std::u16string_view text,
     }
   }
 
-  // Now that potentially two passes to ItemizeAndShapeTextImpl have occurred,
-  // we can record the final type of fallback.
-  EmitShapeRunsFallback();
-
   run_list->InitIndexMap();
   run_list->ComputePrecedingRunWidths();
-
-  UMA_HISTOGRAM_COUNTS_1000("RenderTextHarfBuzz.MissingGlyphCount",
-                            run_list->MissingGlyphCount());
 }
 
 bool RenderTextHarfBuzz::ItemizeAndShapeTextImpl(
@@ -2109,7 +2102,6 @@ bool RenderTextHarfBuzz::ShapeRuns(
     bool fallback_found;
     internal::TextRunHarfBuzz* current_run = *runs.begin();
     {
-      SCOPED_UMA_HISTOGRAM_LONG_TIMER("RenderTextHarfBuzz.GetFallbackFontTime");
       TRACE_EVENT1("ui", "RenderTextHarfBuzz::GetFallbackFont", "script",
                    TRACE_STR_COPY(uscript_getShortName(font_params.script)));
       const std::u16string_view run_text =
@@ -2145,15 +2137,11 @@ bool RenderTextHarfBuzz::ShapeRuns(
 
   std::vector<Font> fallback_font_list;
   {
-    SCOPED_UMA_HISTOGRAM_LONG_TIMER("RenderTextHarfBuzz.GetFallbackFontsTime");
     TRACE_EVENT1("ui", "RenderTextHarfBuzz::GetFallbackFonts", "script",
                  TRACE_STR_COPY(uscript_getShortName(font_params.script)));
     fallback_font_list = GetFallbackFonts(primary_font);
   }
 
-  // Use a set to track the fallback fonts and avoid duplicate entries.
-  SCOPED_UMA_HISTOGRAM_LONG_TIMER(
-      "RenderTextHarfBuzz.ShapeRunsWithFallbackFontsTime");
   TRACE_EVENT1("ui", "RenderTextHarfBuzz::ShapeRunsWithFallbackFonts",
                "fonts_count", fallback_font_list.size());
 
@@ -2313,13 +2301,6 @@ bool RenderTextHarfBuzz::IsValidDisplayRange(Range display_range) {
 void RenderTextHarfBuzz::RecordShapeRunsFallback(
     internal::ShapeRunFallback fallback) {
   last_shape_run_metric_.emplace(fallback);
-}
-
-void RenderTextHarfBuzz::EmitShapeRunsFallback() {
-  if (last_shape_run_metric_.has_value()) {
-    UMA_HISTOGRAM_ENUMERATION("RenderTextHarfBuzz.ShapeRunsFallback",
-                              last_shape_run_metric_.value());
-  }
 }
 
 void RenderTextHarfBuzz::GetDecoratedTextForRange(

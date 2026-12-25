@@ -90,17 +90,6 @@ class DedicatedOrSharedWorkerGlobalScopeContextImpl::Factory
         can_create_sw_urlloader ? service_worker_loader_factory_
                                 : loader_factory_;
 
-    // Record only if a fetch is from SharedWorker.
-    // TODO(crbug.com/324939068): remove the code when the feature launched.
-    if (container_is_shared_worker_) {
-      base::UmaHistogramBoolean(
-          "ServiceWorker.SharedWorker.ResourceFetch.UseServiceWorker",
-          can_create_sw_urlloader);
-      base::UmaHistogramBoolean(
-          "ServiceWorker.SharedWorker.ResourceFetch.FromBlob",
-          can_create_sw_urlloader & container_is_blob_url_shared_worker_);
-    }
-
     return std::make_unique<URLLoader>(
         cors_exempt_header_list_, terminate_sync_load_event_,
         std::move(freezable_task_runner), std::move(unfreezable_task_runner),

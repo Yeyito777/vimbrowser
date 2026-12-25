@@ -48,9 +48,6 @@ void InitCdmHostVerification(
   cdm_host_files.Initialize(cdm_path, cdm_host_file_paths);
 
   auto status = cdm_host_files.InitVerification(cdm_library);
-
-  UMA_HISTOGRAM_ENUMERATION("Media.EME.CdmHostVerificationStatus", status,
-                            CdmHostFiles::Status::kStatusCount);
 }
 #endif  // BUILDFLAG(ENABLE_CDM_HOST_VERIFICATION)
 
@@ -108,9 +105,7 @@ bool CdmModule::Initialize(const base::FilePath& cdm_path) {
   cdm_path_ = cdm_path;
 
   // Load the CDM.
-  base::TimeTicks start = base::TimeTicks::Now();
   library_ = base::ScopedNativeLibrary(cdm_path);
-  base::TimeDelta load_time = base::TimeTicks::Now() - start;
   if (!library_.is_valid()) {
     LOG(ERROR) << "CDM at " << cdm_path.value() << " could not be loaded.";
     LOG(ERROR) << "Error: " << library_.GetError()->ToString();
@@ -120,9 +115,6 @@ bool CdmModule::Initialize(const base::FilePath& cdm_path) {
     ReportLoadErrorCode(kUmaPrefix, library_.GetError());
     return false;
   }
-
-  // Only report load time for success loads.
-  ReportLoadTime(kUmaPrefix, load_time);
 
   // Get function pointers.
   // TODO(xhwang): Define function names in macros to avoid typo errors.

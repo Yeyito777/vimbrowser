@@ -55,14 +55,6 @@ namespace {
 // Some extensions we'll tack on to copies of the Preferences files.
 const base::FilePath::CharType kBadExtension[] = FILE_PATH_LITERAL("bad");
 
-// Report a key that triggers a write into the Preferences files.
-void ReportKeyChangedToUMA(std::string_view key) {
-  // Truncate the sign bit. Even if the type is unsigned, UMA displays 32-bit
-  // negative numbers.
-  const uint32_t hash = base::PersistentHash(key) & 0x7FFFFFFF;
-  UMA_HISTOGRAM_SPARSE("Prefs.JSonStore.SetValueKey", hash);
-}
-
 bool BackupPrefsFile(const base::FilePath& path) {
   const base::FilePath bad = path.ReplaceExtension(kBadExtension);
   const bool bad_existed = base::PathExists(bad);
@@ -233,7 +225,6 @@ void JsonPrefStore::SetValue(std::string_view key,
   if (!old_value || value != *old_value) {
     prefs_.SetByDottedPath(key, std::move(value));
     ReportValueChanged(key, flags);
-    ReportKeyChangedToUMA(key);
   }
 }
 
@@ -246,7 +237,6 @@ void JsonPrefStore::SetValueSilently(std::string_view key,
   if (!old_value || value != *old_value) {
     prefs_.SetByDottedPath(key, std::move(value));
     ScheduleWrite(flags);
-    ReportKeyChangedToUMA(key);
   }
 }
 

@@ -125,26 +125,6 @@ class MojoVideoEncoderMetricsProviderService::EncoderMetricsHandler {
           {"Unknown use case",
            base::NumberToString(static_cast<int>(encoder_use_case_))}));
     }
-    const std::string uma_prefix =
-        base::StrCat({"Media.VideoEncoder.", use_case_str, ".",
-                      (is_hardware_encoder_ ? "HW" : "SW"), "."});
-
-    base::UmaHistogramEnumeration(
-        base::StrCat({uma_prefix, "Profile"}), codec_profile_,
-        static_cast<VideoCodecProfile>(VIDEO_CODEC_PROFILE_MAX + 1));
-    base::UmaHistogramEnumeration(base::StrCat({uma_prefix, "SVC"}), svc_mode_);
-    base::UmaHistogramCounts10000(base::StrCat({uma_prefix, "Width"}),
-                                  encode_size_.width());
-    base::UmaHistogramCounts10000(base::StrCat({uma_prefix, "Height"}),
-                                  encode_size_.height());
-    base::UmaHistogramCounts1M(base::StrCat({uma_prefix, "Area"}),
-                               encode_size_.GetArea() / 100);
-    base::UmaHistogramEnumeration(base::StrCat({uma_prefix, "Status"}),
-                                  encoder_status_.code());
-    // One million frames is about 9.25 hours in 30 fps. That should be enough
-    // thinking of the encoder is recreated often.
-    base::UmaHistogramCounts1M(base::StrCat({uma_prefix, "Frames"}),
-                               num_encoded_frames_);
   }
 
   const ukm::SourceId source_id_;

@@ -280,14 +280,6 @@ void ProcessCompletion(base::OnceCallback<void()> complete,
                           blink::BindOnce(
                               [](base::TimeTicks start_time,
                                  const std::string& operation_name) {
-                                // Measure actual delay to record as metrics.
-                                base::TimeDelta actual_delay =
-                                    base::TimeTicks::Now() - start_time;
-                                base::UmaHistogramTimes(
-                                    "ServiceWorkerCache.CacheStorage."
-                                    "Renderer." +
-                                        operation_name + ".AblationDelay",
-                                    actual_delay);
                               },
                               start_time, operation_name)
                               .Then(std::move(complete)),
@@ -402,10 +394,6 @@ void CacheStorage::OpenImpl(const String& cache_name,
              base::TimeTicks start_time, int64_t trace_id,
              ScriptPromiseResolver<Cache>* resolver,
              mojom::blink::CacheStorage::OpenResult result) {
-            base::UmaHistogramTimes(
-                "ServiceWorkerCache.CacheStorage.Renderer.Open",
-                base::TimeTicks::Now() - start_time);
-
             auto complete = resolver->WrapCallbackInScriptScope(blink::BindOnce(
                 &OpenComplete, WrapPersistent(fetcher),
                 WrapPersistent(blob_client_list), trace_id, std::move(result)));
@@ -462,9 +450,6 @@ void CacheStorage::HasImpl(const String& cache_name,
           [](base::TimeTicks start_time, int64_t trace_id,
              ScriptPromiseResolver<IDLBoolean>* resolver,
              mojom::blink::CacheStorageError result) {
-            base::UmaHistogramTimes(
-                "ServiceWorkerCache.CacheStorage.Renderer.Has",
-                base::TimeTicks::Now() - start_time);
             TRACE_EVENT("CacheStorage", "CacheStorage::Has::Callback",
                         perfetto::TerminatingFlow::Global(trace_id), "status",
                         CacheStorageTracedValue(result));
@@ -523,9 +508,6 @@ void CacheStorage::DeleteImpl(const String& cache_name,
           [](base::TimeTicks start_time, int64_t trace_id,
              ScriptPromiseResolver<IDLBoolean>* resolver,
              mojom::blink::CacheStorageError result) {
-            base::UmaHistogramTimes(
-                "ServiceWorkerCache.CacheStorage.Renderer.Delete",
-                base::TimeTicks::Now() - start_time);
             TRACE_EVENT("CacheStorage", "CacheStorage::Delete::Callback",
                         perfetto::TerminatingFlow::Global(trace_id), "status",
                         CacheStorageTracedValue(result));
@@ -583,9 +565,6 @@ void CacheStorage::KeysImpl(
           [](base::TimeTicks start_time, int64_t trace_id,
              ScriptPromiseResolver<IDLSequence<IDLString>>* resolver,
              const Vector<String>& keys) {
-            base::UmaHistogramTimes(
-                "ServiceWorkerCache.CacheStorage.Renderer.Keys",
-                base::TimeTicks::Now() - start_time);
             TRACE_EVENT("CacheStorage", "CacheStorage::Keys::Callback",
                         perfetto::TerminatingFlow::Global(trace_id), "key_list",
                         CacheStorageTracedValue(keys));
@@ -697,17 +676,6 @@ void CacheStorage::MatchImplHelper(
              int64_t trace_id, CacheStorage* self,
              ScriptPromiseResolver<Response>* resolver,
              mojom::blink::CacheStorage::MatchResult result) {
-            base::TimeDelta elapsed = base::TimeTicks::Now() - start_time;
-            if (!options->hasCacheName() || options->cacheName().empty()) {
-              base::UmaHistogramLongTimes(
-                  "ServiceWorkerCache.CacheStorage.Renderer.MatchAllCaches",
-                  elapsed);
-            } else {
-              base::UmaHistogramLongTimes(
-                  "ServiceWorkerCache.CacheStorage.Renderer.MatchOneCache",
-                  elapsed);
-            }
-
             auto complete = resolver->WrapCallbackInScriptScope(
                 blink::BindOnce(&MatchComplete, trace_id, std::move(result),
                                 WrapPersistent(self->blob_client_list_.Get())));

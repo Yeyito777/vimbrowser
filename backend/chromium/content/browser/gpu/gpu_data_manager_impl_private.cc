@@ -86,45 +86,6 @@
 namespace content {
 
 namespace {
-
-
-
-// These values are persistent to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// This should match enum CanvasOopRasterAndGpuAcceleration in
-//  \tools\metrics\histograms\enums.xml
-enum class CanvasOopRasterAndGpuAcceleration {
-  kAccelOop = 0,
-  kAccelNoOop = 1,  // obsolete
-  kNoAccelOop = 2,
-  kNoAccelNoOop = 3,
-  kMaxValue = kNoAccelNoOop,
-};
-
-void RecordCanvasAcceleratedOopRasterHistogram(
-    const gpu::GpuFeatureInfo& gpu_feature_info,
-    bool gpu_compositing_disabled) {
-  const base::CommandLine& command_line =
-      *base::CommandLine::ForCurrentProcess();
-  bool accelerated_canvas =
-      gpu_feature_info
-              .status_values[gpu::GPU_FEATURE_TYPE_ACCELERATED_2D_CANVAS] ==
-          gpu::kGpuFeatureStatusEnabled &&
-      !command_line.HasSwitch(switches::kDisableAccelerated2dCanvas);
-
-  CanvasOopRasterAndGpuAcceleration oop_acceleration_state =
-      CanvasOopRasterAndGpuAcceleration::kNoAccelNoOop;
-  if (!gpu_compositing_disabled) {
-    if (accelerated_canvas) {
-      oop_acceleration_state = CanvasOopRasterAndGpuAcceleration::kAccelOop;
-    } else {
-      oop_acceleration_state = CanvasOopRasterAndGpuAcceleration::kNoAccelOop;
-    }
-  }
-  UMA_HISTOGRAM_ENUMERATION("GPU.CanvasOopRaster.OopRasterAndGpuAcceleration",
-                            oop_acceleration_state);
-}
-
 // Send UMA histograms about the enabled features and GPU properties.
 void UpdateFeatureStats(const gpu::GpuFeatureInfo& gpu_feature_info) {
   constexpr char kGpuBlocklistHistogram[] = "GPU.BlocklistEntriesApplied";
@@ -133,11 +94,6 @@ void UpdateFeatureStats(const gpu::GpuFeatureInfo& gpu_feature_info) {
   std::unique_ptr<gpu::GpuBlocklist> blocklist(gpu::GpuBlocklist::Create());
   DCHECK(blocklist.get() && blocklist->max_entry_id() > 0);
   uint32_t max_entry_id = blocklist->max_entry_id();
-  // Use entry 0 to capture the total number of times that data
-  // was recorded in this histogram in order to have a convenient
-  // denominator to compute blocklist percentages for the rest of the
-  // entries.
-  base::UmaHistogramSparse(kGpuBlocklistHistogram, 0);
   if (!gpu_feature_info.applied_gpu_blocklist_entries.empty()) {
     std::vector<uint32_t> entry_ids = blocklist->GetEntryIDsFromIndices(
         gpu_feature_info.applied_gpu_blocklist_entries);
@@ -145,7 +101,6 @@ void UpdateFeatureStats(const gpu::GpuFeatureInfo& gpu_feature_info) {
               entry_ids.size());
     for (auto id : entry_ids) {
       DCHECK_GE(max_entry_id, id);
-      base::UmaHistogramSparse(kGpuBlocklistHistogram, id);
     }
   }
 
@@ -184,20 +139,10 @@ void UpdateFeatureStats(const gpu::GpuFeatureInfo& gpu_feature_info) {
         gpu_feature_info.status_values[kGpuFeatures[i]];
     if (value == gpu::kGpuFeatureStatusEnabled && kGpuFeatureUserFlags[i])
       value = gpu::kGpuFeatureStatusDisabled;
-    base::HistogramBase* histogram_pointer = base::LinearHistogram::FactoryGet(
-        kGpuBlocklistFeatureHistogramNames[i], 1, gpu::kGpuFeatureStatusMax,
-        gpu::kGpuFeatureStatusMax + 1,
-        base::HistogramBase::kUmaTargetedHistogramFlag);
-    histogram_pointer->Add(value);
   }
 }
 
 void UpdateDriverBugListStats(const gpu::GpuFeatureInfo& gpu_feature_info) {
-  // Use entry 0 to capture the total number of times that data was recorded
-  // in this histogram in order to have a convenient denominator to compute
-  // driver bug list percentages for the rest of the entries.
-  base::UmaHistogramSparse("GPU.DriverBugTestResultsPerEntry", 0);
-
   if (!gpu_feature_info.applied_gpu_driver_bug_list_entries.empty()) {
     std::unique_ptr<gpu::GpuDriverBugList> bug_list(
         gpu::GpuDriverBugList::Create());
@@ -208,7 +153,6 @@ void UpdateDriverBugListStats(const gpu::GpuFeatureInfo& gpu_feature_info) {
               entry_ids.size());
     for (auto id : entry_ids) {
       DCHECK_GE(bug_list->max_entry_id(), id);
-      base::UmaHistogramSparse("GPU.DriverBugTestResultsPerEntry", id);
     }
   }
 }
@@ -236,17 +180,6 @@ bool SoftwareGLAllowed() {
   return !command_line->HasSwitch(switches::kDisableSoftwareRasterizer) &&
          features::IsSwiftShaderAllowed(command_line);
 }
-
-// These values are logged to UMA. Entries should not be renumbered and numeric
-// values should never be reused. Please keep in sync with "CompositingMode" in
-// src/tools/metrics/histograms/enums.xml.
-enum class CompositingMode {
-  kSoftware = 0,
-  kGL = 1,
-  kVulkan = 2,
-  kMetal = 3,  // deprecated
-  kMaxValue = kMetal
-};
 
 // Intentionally crash with a very descriptive name.
 NOINLINE void IntentionallyCrashBrowserForUnusableGpuProcess() {
@@ -645,8 +578,6 @@ void GpuDataManagerImplPrivate::UpdateGpuFeatureInfo(
   if (update_histograms_) {
     UpdateFeatureStats(gpu_feature_info_);
     UpdateDriverBugListStats(gpu_feature_info_);
-    RecordCanvasAcceleratedOopRasterHistogram(gpu_feature_info_,
-                                              IsGpuCompositingDisabled());
   }
 
   is_gpu_rasterization_for_ui_enabled_ =
@@ -1010,15 +941,6 @@ void GpuDataManagerImplPrivate::FallBackToNextGpuModeDueToCrash() {
 }
 
 void GpuDataManagerImplPrivate::RecordCompositingMode() {
-  CompositingMode compositing_mode;
-  if (IsGpuCompositingDisabled()) {
-    compositing_mode = CompositingMode::kSoftware;
-  } else {
-    // TODO(penghuang): Record kVulkan here if we're using Vulkan.
-    compositing_mode = CompositingMode::kGL;
-  }
-
-  UMA_HISTOGRAM_ENUMERATION("GPU.CompositingMode", compositing_mode);
 }
 
 #if BUILDFLAG(IS_LINUX)

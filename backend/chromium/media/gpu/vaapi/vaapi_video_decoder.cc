@@ -195,8 +195,6 @@ void VaapiVideoDecoder::Initialize(const VideoDecoderConfig& config,
         VaapiWrapper::kDecode, profile,
         base::BindRepeating(&ReportVaapiErrorToUMA,
                             "Media.VaapiVideoDecoder.VAAPIError"));
-    UMA_HISTOGRAM_BOOLEAN("Media.VaapiVideoDecoder.VaapiWrapperCreationSuccess",
-                          vaapi_wrapper_or_error.has_value());
     if (!vaapi_wrapper_or_error.has_value()) {
       SetErrorState(base::StringPrintf(
           "failed initializing VaapiWrapper for profile %s, ",
@@ -332,7 +330,6 @@ void VaapiVideoDecoder::HandleDecodeTask() {
       SetState(State::kWaitingForOutput);
       break;
     case AcceleratedVideoDecoder::kDecodeError:
-      UMA_HISTOGRAM_BOOLEAN("Media.VaapiVideoDecoder.DecodeError", true);
       SetErrorState("error decoding stream");
       break;
   }

@@ -365,13 +365,6 @@ class SystemNetworkContextManager::NetworkProcessLaunchWatcher
       const content::ChildProcessTerminationInfo& info) override {
     CHECK(data.sandbox_type.has_value());
     if (data.sandbox_type == sandbox::mojom::Sandbox::kNetwork) {
-      // This histogram duplicates data recorded in
-      // ChildProcess.LaunchFailed.UtilityProcessErrorCode but is specific to
-      // the network service to make analysis easier.
-      base::UmaHistogramSparse(
-          "Chrome.SystemNetworkContextManager.NetworkSandboxLaunchFailed."
-          "ErrorCode",
-          info.exit_code);
       RecordLaunchFailure();
     }
   }
@@ -380,9 +373,6 @@ class SystemNetworkContextManager::NetworkProcessLaunchWatcher
       const content::ServiceProcessInfo& info) override {
     if (info.IsService<network::mojom::NetworkService>() &&
         *info.crashed_pre_ipc()) {
-      base::UmaHistogramBoolean(
-          "Chrome.SystemNetworkContextManager.NetworkSandboxEarlyLaunchCrashed",
-          true);
       RecordLaunchFailure();
     }
   }
@@ -920,9 +910,6 @@ void SystemNetworkContextManager::UpdateTrustAnchorIDs(
 // static
 bool SystemNetworkContextManager::IsNetworkSandboxEnabled() {
   NetworkSandboxState state = IsNetworkSandboxEnabledInternal();
-
-  base::UmaHistogramEnumeration(
-      "Chrome.SystemNetworkContextManager.NetworkSandboxState", state);
 
   bool enabled = true;
   switch (state) {

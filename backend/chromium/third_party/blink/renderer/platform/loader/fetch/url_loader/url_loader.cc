@@ -437,10 +437,7 @@ void URLLoader::LoadSynchronously(
     return;
   }
 
-  base::ElapsedTimer timer;
   absl::Cleanup record_time = [&]() {
-    base::UmaHistogramMediumTimes("Blink.LoadURLSynchronouslyDuration",
-                                  timer.Elapsed());
   };
 
   TRACE_EVENT0("loading", "URLLoader::loadSynchronously");

@@ -370,8 +370,6 @@ void PannerHandler::SetPanningModel(V8PanningModelType::Enum model) {
 
 // This method should only be called from setPanningModel(const String&)!
 bool PannerHandler::SetPanningModel(Panner::PanningModel model) {
-  base::UmaHistogramEnumeration("WebAudio.PannerNode.PanningModel", model);
-
   if (model == Panner::PanningModel::kHRTF) {
     // Load the HRTF database asynchronously so we don't block the
     // Javascript thread while creating the HRTF database. It's ok to call

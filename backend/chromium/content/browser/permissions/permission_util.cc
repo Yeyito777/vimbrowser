@@ -22,8 +22,6 @@ namespace content {
 
 #if BUILDFLAG(IS_ANDROID)
 namespace {
-constexpr const char* kIsFileURLHistogram =
-    "Permissions.GetLastCommittedOriginAsURL.IsFileURL";
 }
 #endif
 
@@ -56,10 +54,7 @@ GURL PermissionUtil::GetLastCommittedOriginAsURL(
   if (web_contents->GetOrCreateWebPreferences()
           .allow_universal_access_from_file_urls &&
       render_frame_host->GetLastCommittedOrigin().GetURL().SchemeIsFile()) {
-    base::UmaHistogramBoolean(kIsFileURLHistogram, true);
     return render_frame_host->GetLastCommittedURL().DeprecatedGetOriginAsURL();
-  } else {
-    base::UmaHistogramBoolean(kIsFileURLHistogram, false);
   }
 #endif
 

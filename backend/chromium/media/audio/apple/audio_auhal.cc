@@ -187,12 +187,6 @@ void SetAudioChannelLayout(int channels,
   }
 }
 
-void ReportFramesRequestedUma(int number_of_frames_requested) {
-  // A value of 0 indicates that we got the buffer size we asked for.
-  base::UmaHistogramCounts1M("Media.Audio.Render.FramesRequested",
-                             number_of_frames_requested);
-}
-
 }  // namespace
 
 AUHALStream::AUHALStream(AudioManagerApple* manager,
@@ -353,8 +347,6 @@ void AUHALStream::Stop() {
     source_ = nullptr;
 
     if (last_sample_time_) {  // Report stats if the stream has been active.
-      if (!audio_fifo_)  // Unexpected buffer size has never been requested.
-        ReportFramesRequestedUma(0);
 
       SystemGlitchReporter::Stats stats =
           glitch_reporter_.GetLongTermStatsAndReset();
@@ -433,8 +425,6 @@ OSStatus AUHALStream::Render(AudioUnitRenderActionFlags* flags,
           params_.channels(), params_.frames_per_buffer(),
           base::BindRepeating(&AUHALStream::ProvideInput,
                               base::Unretained(this)));
-      // Report it only once the first time the change happens.
-      ReportFramesRequestedUma(number_of_frames);
     } else if (last_number_of_frames_ != number_of_frames) {
       DVLOG(3) << __FUNCTION__ << " this " << this
                << "Audio frame size changed from " << last_number_of_frames_
@@ -491,8 +481,6 @@ void AUHALStream::ProvideInput(int frame_delay, AudioBus* dest) {
         data->set_source_request_playout_delay_us(delay.InMicroseconds());
       });
 
-  UMA_HISTOGRAM_COUNTS_1000("Media.Audio.Render.SystemDelay",
-                            delay.InMilliseconds());
   // Supply the input data and render the output data.
   source_->OnMoreData(BoundedDelay(delay), now,
                       glitch_info_accumulator_.GetAndReset(), dest);

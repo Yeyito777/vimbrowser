@@ -18,18 +18,4 @@ std::string GetUMAPrefixForCdm(const media::CdmConfig& cdm_config) {
   return key_system_uma_prefix;
 }
 
-void ReportCreateCdmStatusUMA(const std::string& uma_prefix,
-                              bool is_cdm_created,
-                              media::CreateCdmStatus status) {
-  DCHECK(uma_prefix.ends_with("."));
-  base::UmaHistogramBoolean(uma_prefix + "CreateCdm", is_cdm_created);
-  base::UmaHistogramEnumeration(uma_prefix + "CreateCdmStatus", status);
-}
-
-void ReportCreateCdmTimeUMA(const std::string& uma_prefix,
-                            base::TimeDelta delta) {
-  DCHECK(uma_prefix.ends_with("."));
-  base::UmaHistogramTimes(uma_prefix + "CreateCdmTime", delta);
-}
-
 }  // namespace blink

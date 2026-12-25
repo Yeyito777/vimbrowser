@@ -67,12 +67,6 @@ void ReportCdmResultUMA(const std::string& uma_name,
                         CdmResultForUMA result) {
   if (uma_name.empty())
     return;
-
-  // Only report system code on promise rejection.
-  if (result != CdmResultForUMA::SUCCESS)
-    base::UmaHistogramSparse(uma_name + ".SystemCode", system_code);
-
-  base::UmaHistogramEnumeration(uma_name, result, NUM_RESULT_CODES);
 }
 
 }  // namespace blink

@@ -8,18 +8,4 @@
 #include "content/browser/renderer_host/render_frame_host_impl.h"
 
 namespace content {
-
-void MaybeRecordAdClickMainFrameNavigationMetrics(
-    RenderFrameHostImpl* initiator_frame,
-    bool started_with_transient_activation,
-    bool started_by_ad) {
-  if (!initiator_frame) {
-    return;
-  }
-
-  if (started_with_transient_activation && started_by_ad) {
-    UMA_HISTOGRAM_BOOLEAN("Navigation.MainFrame.FromAdClick", true);
-  }
-}
-
 }  // namespace content

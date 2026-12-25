@@ -136,8 +136,6 @@ class BookmarkLoadDetails {
 
   const BookmarkNode* RootNodeForTest() const;
 
-  UserFolderLoadStats ComputeUserFolderStats() const;
-
  private:
   // Adds node to the various indices, recursing through all children as well.
   void AddNodeToIndexRecursive(BookmarkNode* node, UuidIndex& uuid_index);

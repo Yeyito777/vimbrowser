@@ -1930,8 +1930,6 @@ void InterceptionJob::OnUploadProgress(int64_t current_position,
 }
 
 void InterceptionJob::OnTransferSizeUpdated(int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kInterceptionJob);
   if (ShouldBypassForResponse())
     client_->OnTransferSizeUpdated(transfer_size_diff);
   else

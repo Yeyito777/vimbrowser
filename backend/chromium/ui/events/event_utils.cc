@@ -28,11 +28,6 @@
 namespace ui {
 
 namespace {
-
-#define UMA_HISTOGRAM_EVENT_LATENCY_TIMES(name, sample)           \
-  UMA_HISTOGRAM_CUSTOM_TIMES(name, sample, base::Milliseconds(1), \
-                             base::Minutes(1), 50)
-
 // Record a trace if the `current_time` - `time_stamp` is above a threshold.
 // `name` must be a static string so that the trace is not privacy filtered.
 void RecordEventLatencyTrace(perfetto::StaticString name,
@@ -121,8 +116,6 @@ void ComputeEventLatencyOS(EventType type,
   static constexpr char kTouchReleasedEventName[] =
       "Event.Latency.OS2.TOUCH_RELEASED";
 
-  base::TimeDelta delta = current_time - time_stamp;
-
   switch (type) {
 #if BUILDFLAG(IS_APPLE)
     // On Mac, EventType::kScroll and EventType::kMousewheel represent the same
@@ -130,39 +123,31 @@ void ComputeEventLatencyOS(EventType type,
     case EventType::kScroll:
 #endif
     case EventType::kMousewheel:
-      UMA_HISTOGRAM_EVENT_LATENCY_TIMES(kMouseWheelEventName, delta);
       // Do not record traces for wheel events to avoid spam.
       break;
     case EventType::kTouchMoved:
-      UMA_HISTOGRAM_EVENT_LATENCY_TIMES(kTouchMovedEventName, delta);
       // Do not record traces for move events to avoid spam.
       break;
     case EventType::kTouchPressed:
-      UMA_HISTOGRAM_EVENT_LATENCY_TIMES(kTouchPressedEventName, delta);
       RecordEventLatencyTrace(kTouchPressedEventName, time_stamp, current_time);
       break;
     case EventType::kTouchReleased:
-      UMA_HISTOGRAM_EVENT_LATENCY_TIMES(kTouchReleasedEventName, delta);
       RecordEventLatencyTrace(kTouchReleasedEventName, time_stamp,
                               current_time);
       break;
     case EventType::kTouchCancelled:
-      UMA_HISTOGRAM_EVENT_LATENCY_TIMES(kTouchCancelledEventName, delta);
       RecordEventLatencyTrace(kTouchCancelledEventName, time_stamp,
                               current_time);
       break;
     case EventType::kKeyPressed:
-      UMA_HISTOGRAM_EVENT_LATENCY_TIMES(kKeyPressedEventName, delta);
       RecordEventLatencyTrace(kKeyPressedEventName, time_stamp, current_time);
       break;
     case EventType::kMousePressed:
-      UMA_HISTOGRAM_EVENT_LATENCY_TIMES(kMousePressedEventName, delta);
       RecordEventLatencyTrace(kMousePressedEventName, time_stamp, current_time);
       break;
     default:
       return;
   }
-  UMA_HISTOGRAM_EVENT_LATENCY_TIMES("Event.Latency.OS2", delta);
 }
 
 

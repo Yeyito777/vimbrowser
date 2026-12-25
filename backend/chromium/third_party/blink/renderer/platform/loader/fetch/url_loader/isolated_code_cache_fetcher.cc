@@ -134,8 +134,6 @@ void IsolatedCodeCacheFetcher::Start() {
 void IsolatedCodeCacheFetcher::DidReceiveCachedCode(base::Time response_time,
                                                     mojo_base::BigBuffer data) {
   if (!time_of_last_fetch_start_.is_null()) {
-    base::UmaHistogramTimes("Blink.ResourceRequest.CodeFetchLatency",
-                            base::TimeTicks::Now() - time_of_last_fetch_start_);
     time_of_last_fetch_start_ = base::TimeTicks();
   }
 

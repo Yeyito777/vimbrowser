@@ -130,50 +130,6 @@ const char* RequestTypeToName(IDBRequest::TypeForMetrics type) {
 void RecordHistogram(IDBRequest::TypeForMetrics type,
                      bool success,
                      base::TimeDelta duration) {
-  switch (type) {
-    case IDBRequest::TypeForMetrics::kObjectStorePut:
-      UMA_HISTOGRAM_TIMES("WebCore.IndexedDB.RequestDuration2.ObjectStorePut",
-                          duration);
-      break;
-    case IDBRequest::TypeForMetrics::kObjectStoreAdd:
-      UMA_HISTOGRAM_TIMES("WebCore.IndexedDB.RequestDuration2.ObjectStoreAdd",
-                          duration);
-      break;
-    case IDBRequest::TypeForMetrics::kObjectStoreGet:
-      UMA_HISTOGRAM_TIMES("WebCore.IndexedDB.RequestDuration2.ObjectStoreGet",
-                          duration);
-      break;
-
-    case IDBRequest::TypeForMetrics::kFactoryOpen:
-      UMA_HISTOGRAM_TIMES("WebCore.IndexedDB.RequestDuration2.Open", duration);
-      break;
-
-    case IDBRequest::TypeForMetrics::kCursorAdvance:
-    case IDBRequest::TypeForMetrics::kCursorContinue:
-    case IDBRequest::TypeForMetrics::kCursorContinuePrimaryKey:
-    case IDBRequest::TypeForMetrics::kCursorDelete:
-    case IDBRequest::TypeForMetrics::kFactoryDeleteDatabase:
-    case IDBRequest::TypeForMetrics::kIndexOpenCursor:
-    case IDBRequest::TypeForMetrics::kIndexCount:
-    case IDBRequest::TypeForMetrics::kIndexOpenKeyCursor:
-    case IDBRequest::TypeForMetrics::kIndexGet:
-    case IDBRequest::TypeForMetrics::kIndexGetAll:
-    case IDBRequest::TypeForMetrics::kIndexGetAllKeys:
-    case IDBRequest::TypeForMetrics::kIndexGetKey:
-    case IDBRequest::TypeForMetrics::kObjectStoreGetKey:
-    case IDBRequest::TypeForMetrics::kObjectStoreGetAll:
-    case IDBRequest::TypeForMetrics::kObjectStoreGetAllKeys:
-    case IDBRequest::TypeForMetrics::kObjectStoreDelete:
-    case IDBRequest::TypeForMetrics::kObjectStoreClear:
-    case IDBRequest::TypeForMetrics::kObjectStoreCreateIndex:
-    case IDBRequest::TypeForMetrics::kObjectStoreUpdate:
-    case IDBRequest::TypeForMetrics::kObjectStoreOpenCursor:
-    case IDBRequest::TypeForMetrics::kObjectStoreOpenKeyCursor:
-    case IDBRequest::TypeForMetrics::kObjectStoreCount:
-    case IDBRequest::TypeForMetrics::kObjectStoreGetAllRecords:
-    case IDBRequest::TypeForMetrics::kIndexGetAllRecords:
-      break;
-  }
 }
 
 }  // namespace

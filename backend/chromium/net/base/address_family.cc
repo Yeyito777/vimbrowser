@@ -46,16 +46,4 @@ AddressFamily ToAddressFamily(int family) {
   NOTREACHED();
 }
 
-std::string_view AddressFamilyToString(AddressFamily address_family) {
-  switch (address_family) {
-    case ADDRESS_FAMILY_UNSPECIFIED:
-      return "Unspecified";
-    case ADDRESS_FAMILY_IPV4:
-      return "IPv4";
-    case ADDRESS_FAMILY_IPV6:
-      return "IPv6";
-  }
-  NOTREACHED();
-}
-
 }  // namespace net

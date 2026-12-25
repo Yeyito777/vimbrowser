@@ -85,8 +85,6 @@ class DocumentSubresourceFilter {
   std::unique_ptr<FirstPartyOrigin> document_origin_;
 
   mojom::DocumentLoadStatistics statistics_;
-
-  std::string_view uma_tag_;
 };
 
 }  // namespace subresource_filter

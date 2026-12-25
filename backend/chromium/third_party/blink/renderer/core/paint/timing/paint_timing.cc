@@ -561,41 +561,12 @@ void PaintTiming::ReportPresentationTime(
     case PaintEvent::kFirstContentfulPaint:
       SetFirstContentfulPaintPresentation(
           PaintTimingInfo{rendering_update_end_time, timestamp});
-      RecordFirstContentfulPaintTimingMetrics(presentation_details);
       return;
     case PaintEvent::kFirstImagePaint:
       SetFirstImagePaintPresentation(timestamp);
       return;
     default:
       NOTREACHED();
-  }
-}
-
-void PaintTiming::RecordFirstContentfulPaintTimingMetrics(
-    const viz::FrameTimingDetails& frame_timing_details) {
-  if (frame_timing_details.received_compositor_frame_timestamp ==
-          base::TimeTicks() ||
-      frame_timing_details.embedded_frame_timestamp == base::TimeTicks()) {
-    return;
-  }
-  bool frame_submitted_before_embed =
-      (frame_timing_details.received_compositor_frame_timestamp <
-       frame_timing_details.embedded_frame_timestamp);
-  base::UmaHistogramBoolean("Navigation.FCPFrameSubmittedBeforeSurfaceEmbed",
-                            frame_submitted_before_embed);
-
-  if (frame_submitted_before_embed) {
-    base::UmaHistogramCustomTimes(
-        "Navigation.FCPFrameSubmissionToSurfaceEmbed",
-        frame_timing_details.embedded_frame_timestamp -
-            frame_timing_details.received_compositor_frame_timestamp,
-        base::Milliseconds(1), base::Minutes(3), 50);
-  } else {
-    base::UmaHistogramCustomTimes(
-        "Navigation.SurfaceEmbedToFCPFrameSubmission",
-        frame_timing_details.received_compositor_frame_timestamp -
-            frame_timing_details.embedded_frame_timestamp,
-        base::Milliseconds(1), base::Minutes(3), 50);
   }
 }
 

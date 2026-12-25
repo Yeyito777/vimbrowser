@@ -60,8 +60,6 @@ const net::NetworkTrafficAnnotationTag kTrafficAnnotation =
       })");
 
 void RecordHistogram(QwacWebContentsObserver::QwacLinkProcessingResult result) {
-  base::UmaHistogramEnumeration("Net.CertVerifier.Qwac.2QwacLinkProcessing",
-                                result);
 }
 
 }  // namespace

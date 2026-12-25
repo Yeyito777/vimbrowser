@@ -73,10 +73,6 @@ class PartitionedLockManager {
 
   ~PartitionedLockManager();
 
-  // Note that this only gives a rough estimate, as an accurate figure would be
-  // computationally expensive.
-  int64_t RequestsWaitingForMetrics() const;
-
   // Acquires locks for the given requests. Lock partitions are treated as
   // completely independent domains.
   struct PartitionedLockRequest {

@@ -12,7 +12,6 @@
 #include "ui/base/l10n/l10n_util.h"
 
 void ShowProfileErrorDialog(ProfileErrorType type, int message_id) {
-  base::UmaHistogramEnumeration("Profile.ProfileError2", type);
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kNoErrorDialogs)) {
     return;

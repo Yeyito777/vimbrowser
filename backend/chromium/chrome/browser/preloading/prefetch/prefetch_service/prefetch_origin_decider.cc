@@ -62,9 +62,6 @@ void PrefetchOriginDecider::ReportOriginRetryAfter(
     return;
   }
 
-  UMA_HISTOGRAM_CUSTOM_TIMES("PrefetchProxy.Prefetch.Mainframe.RetryAfter",
-                             retry_after, base::Seconds(1), base::Days(7), 100);
-
   origin_retry_afters_.emplace(url::Origin::Create(url),
                                clock_->Now() + retry_after);
   SaveToPrefs();

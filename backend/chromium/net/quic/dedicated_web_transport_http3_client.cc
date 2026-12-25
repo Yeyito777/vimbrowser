@@ -271,34 +271,6 @@ bool IsTerminalState(WebTransportState state) {
          state == WebTransportState::FAILED;
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class NegotiatedHttpDatagramVersion {
-  kNone = 0,
-  kDraft04 = 1,
-  kRfc = 2,
-  kMaxValue = kRfc,
-};
-
-void RecordNegotiatedHttpDatagramSupport(quic::HttpDatagramSupport support) {
-  NegotiatedHttpDatagramVersion negotiated;
-  switch (support) {
-    case quic::HttpDatagramSupport::kNone:
-      negotiated = NegotiatedHttpDatagramVersion::kNone;
-      break;
-    case quic::HttpDatagramSupport::kDraft04:
-      negotiated = NegotiatedHttpDatagramVersion::kDraft04;
-      break;
-    case quic::HttpDatagramSupport::kRfc:
-      negotiated = NegotiatedHttpDatagramVersion::kRfc;
-      break;
-    case quic::HttpDatagramSupport::kRfcAndDraft04:
-      NOTREACHED();
-  }
-  base::UmaHistogramEnumeration(
-      "Net.WebTransport.NegotiatedHttpDatagramVersion", negotiated);
-}
-
 const char* WebTransportHttp3VersionString(
     quic::WebTransportHttp3Version version) {
   switch (version) {
@@ -314,21 +286,6 @@ enum class NegotiatedWebTransportVersion {
   kDraft07 = 1,
   kMaxValue = kDraft07,
 };
-
-void RecordNegotiatedWebTransportVersion(
-    quic::WebTransportHttp3Version version) {
-  NegotiatedWebTransportVersion negotiated;
-  switch (version) {
-    case quic::WebTransportHttp3Version::kDraft02:
-      negotiated = NegotiatedWebTransportVersion::kDraft02;
-      break;
-    case quic::WebTransportHttp3Version::kDraft07:
-      negotiated = NegotiatedWebTransportVersion::kDraft07;
-      break;
-  }
-  base::UmaHistogramEnumeration(
-      "Net.WebTransport.NegotiatedWebTransportVersion", negotiated);
-}
 
 }  // namespace
 
@@ -852,9 +809,6 @@ void DedicatedWebTransportHttp3Client::OnSessionReady() {
 
   session_ready_ = true;
 
-  RecordNegotiatedWebTransportVersion(
-      *session_->SupportedWebTransportVersion());
-  RecordNegotiatedHttpDatagramSupport(session_->http_datagram_support());
   net_log_.AddEvent(NetLogEventType::QUIC_SESSION_WEBTRANSPORT_SESSION_READY,
                     [&] {
                       base::DictValue dict;

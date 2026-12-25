@@ -408,19 +408,13 @@ class Cache::BarrierCallbackForPutComplete final
                int operation_count, int64_t trace_id, Cache* _,
                ScriptPromiseResolver<IDLUndefined>* resolver,
                mojom::blink::CacheStorageVerboseErrorPtr error) {
-              base::TimeDelta elapsed = base::TimeTicks::Now() - start_time;
               TRACE_EVENT(
                   "CacheStorage",
                   "Cache::BarrierCallbackForPutComplete::OnSuccess::Callback",
                   perfetto::TerminatingFlow::Global(trace_id), "status",
                   CacheStorageTracedValue(error->value));
-              if (operation_count > 1) {
-                UMA_HISTOGRAM_LONG_TIMES(
-                    "ServiceWorkerCache.Cache.Renderer.PutMany", elapsed);
-              } else {
+              if (!(operation_count > 1)) {
                 DCHECK_EQ(operation_count, 1);
-                UMA_HISTOGRAM_LONG_TIMES(
-                    "ServiceWorkerCache.Cache.Renderer.PutOne", elapsed);
               }
               if (error->value == mojom::blink::CacheStorageError::kSuccess) {
                 resolver->Resolve();
@@ -496,12 +490,6 @@ class Cache::BarrierCallbackForPutComplete final
               blob_data_handle->GetType())) {
         continue;
       }
-      uint64_t side_data_blob_size =
-          operation->response->side_data_blob_for_cache_put
-              ? operation->response->side_data_blob_for_cache_put->size()
-              : 0;
-      global_scope->CountCacheStorageInstalledScript(blob_data_handle->size(),
-                                                     side_data_blob_size);
     }
   }
 
@@ -915,22 +903,12 @@ ScriptPromise<V8UnionResponseOrUndefined> Cache::MatchImpl(
              int64_t trace_id, Cache* self,
              ScriptPromiseResolver<V8UnionResponseOrUndefined>* resolver,
              mojom::blink::CacheStorageCache::MatchResult result) {
-            base::TimeDelta elapsed = base::TimeTicks::Now() - start_time;
-            UMA_HISTOGRAM_LONG_TIMES("ServiceWorkerCache.Cache.Renderer.Match",
-                                     elapsed);
-            if (options->hasIgnoreSearch() && options->ignoreSearch()) {
-              UMA_HISTOGRAM_LONG_TIMES(
-                  "ServiceWorkerCache.Cache.Renderer.Match.IgnoreSearch",
-                  elapsed);
-            }
             if (!result.has_value()) {
               TRACE_EVENT("CacheStorage", "Cache::MatchImpl::Callback",
                           perfetto::TerminatingFlow::Global(trace_id), "status",
                           CacheStorageTracedValue(result.error()));
               switch (result.error()) {
                 case mojom::CacheStorageError::kErrorNotFound:
-                  UMA_HISTOGRAM_LONG_TIMES(
-                      "ServiceWorkerCache.Cache.Renderer.Match.Miss", elapsed);
                   resolver->Resolve();
                   break;
                 default:
@@ -939,8 +917,6 @@ ScriptPromise<V8UnionResponseOrUndefined> Cache::MatchImpl(
               }
             } else {
               auto& match_response = result.value();
-              UMA_HISTOGRAM_LONG_TIMES(
-                  "ServiceWorkerCache.Cache.Renderer.Match.Hit", elapsed);
               ScriptState::Scope scope(resolver->GetScriptState());
               if (match_response->is_eager_response()) {
                 TRACE_EVENT(
@@ -1009,9 +985,6 @@ ScriptPromise<IDLSequence<Response>> Cache::MatchAllImpl(
              int64_t trace_id, Cache* _,
              ScriptPromiseResolver<IDLSequence<Response>>* resolver,
              mojom::blink::CacheStorageCache::MatchAllResult result) {
-            UMA_HISTOGRAM_LONG_TIMES(
-                "ServiceWorkerCache.Cache.Renderer.MatchAll",
-                base::TimeTicks::Now() - start_time);
             if (!result.has_value()) {
               TRACE_EVENT("CacheStorage", "Cache::MatchAllImpl::Callback",
                           perfetto::TerminatingFlow::Global(trace_id), "status",
@@ -1127,9 +1100,6 @@ ScriptPromise<IDLBoolean> Cache::DeleteImpl(ScriptState* script_state,
              int64_t trace_id, Cache* _,
              ScriptPromiseResolver<IDLBoolean>* resolver,
              mojom::blink::CacheStorageVerboseErrorPtr error) {
-            UMA_HISTOGRAM_LONG_TIMES(
-                "ServiceWorkerCache.Cache.Renderer.DeleteOne",
-                base::TimeTicks::Now() - start_time);
             TRACE_EVENT("CacheStorage", "Cache::DeleteImpl::Callback",
                         perfetto::TerminatingFlow::Global(trace_id), "status",
                         CacheStorageTracedValue(error->value));
@@ -1249,8 +1219,6 @@ ScriptPromise<IDLSequence<Request>> Cache::KeysImpl(
              int64_t trace_id, Cache* _,
              ScriptPromiseResolver<IDLSequence<Request>>* resolver,
              mojom::blink::CacheStorageCache::KeysResult result) {
-            UMA_HISTOGRAM_LONG_TIMES("ServiceWorkerCache.Cache.Renderer.Keys",
-                                     base::TimeTicks::Now() - start_time);
             if (!result.has_value()) {
               TRACE_EVENT("CacheStorage", "Cache::KeysImpl::Callback",
                           perfetto::TerminatingFlow::Global(trace_id), "status",

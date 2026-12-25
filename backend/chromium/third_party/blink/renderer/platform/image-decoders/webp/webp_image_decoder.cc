@@ -93,18 +93,6 @@ void alphaBlendNonPremultiplied(blink::ImageFrame& src,
   }
 }
 
-// Do not rename entries nor reuse numeric values. See the following link for
-// descriptions: https://developers.google.com/speed/webp/docs/riff_container.
-enum class WebPFileFormat {
-  kSimpleLossy = 0,
-  kSimpleLossless = 1,
-  kExtendedAlpha = 2,
-  kExtendedAnimation = 3,
-  kExtendedAnimationWithAlpha = 4,
-  kUnknown = 5,
-  kMaxValue = kUnknown,
-};
-
 // Validates that |blob| is a simple lossy WebP image. Note that this explicitly
 // checks "WEBPVP8 " to exclude extended lossy WebPs that don't actually use any
 // extended features.
@@ -132,26 +120,6 @@ void UpdateWebPFileFormatUMA(const sk_sp<const SkData>& blob) {
       VP8_STATUS_OK) {
     return;
   }
-
-  // These constants are defined verbatim in
-  // webp_dec.c::ParseHeadersInternal().
-  constexpr int kLossyFormat = 1;
-  constexpr int kLosslessFormat = 2;
-
-  WebPFileFormat file_format = WebPFileFormat::kUnknown;
-  if (features.has_alpha && features.has_animation) {
-    file_format = WebPFileFormat::kExtendedAnimationWithAlpha;
-  } else if (features.has_animation) {
-    file_format = WebPFileFormat::kExtendedAnimation;
-  } else if (features.has_alpha) {
-    file_format = WebPFileFormat::kExtendedAlpha;
-  } else if (features.format == kLossyFormat) {
-    file_format = WebPFileFormat::kSimpleLossy;
-  } else if (features.format == kLosslessFormat) {
-    file_format = WebPFileFormat::kSimpleLossless;
-  }
-
-  UMA_HISTOGRAM_ENUMERATION("Blink.DecodedImage.WebPFileFormat", file_format);
 }
 
 }  // namespace

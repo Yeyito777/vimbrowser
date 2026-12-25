@@ -36,9 +36,6 @@ AudioContextManagerImpl::AudioContextManagerImpl(
     : DocumentService(render_frame_host, std::move(receiver)) {}
 
 AudioContextManagerImpl::~AudioContextManagerImpl() {
-  UMA_HISTOGRAM_EXACT_LINEAR("WebAudio.AudioContext.ConcurrentAudioContexts",
-                             max_concurrent_audio_contexts_,
-                             /*exclusive_max=*/101);
 }
 
 void AudioContextManagerImpl::AudioContextAudiblePlaybackStarted(

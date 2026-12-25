@@ -30,7 +30,6 @@ const char kPatternSeparator[] = ",";
 
 struct ContentSettingsStringMapping {
   ContentSetting content_setting;
-  const char* content_setting_str;
 };
 const auto kContentSettingsStringMapping =
     std::to_array<ContentSettingsStringMapping>({
@@ -75,15 +74,6 @@ static_assert(std::size(kContentSettingOrder) ==
 }  // namespace
 
 namespace content_settings {
-
-std::string ContentSettingToString(ContentSetting setting) {
-  if (setting >= CONTENT_SETTING_DEFAULT &&
-      setting < CONTENT_SETTING_NUM_SETTINGS) {
-    return kContentSettingsStringMapping[setting].content_setting_str;
-  }
-  return std::string();
-}
-
 std::string CreatePatternString(
     const ContentSettingsPattern& item_pattern,
     const ContentSettingsPattern& top_level_frame_pattern) {

@@ -90,7 +90,6 @@ void AliveChecker::Start() {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
 
   SetLastAliveNotificationTimeToNowOnTaskRunner();
-  detected_dead_ = false;
 
   DCHECK(!check_alive_timer_);
   check_alive_timer_ = std::make_unique<base::RepeatingTimer>();
@@ -102,11 +101,6 @@ void AliveChecker::Start() {
 void AliveChecker::Stop() {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
   check_alive_timer_.reset();
-}
-
-bool AliveChecker::DetectedDead() {
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  return detected_dead_;
 }
 
 void AliveChecker::NotifyAlive() {
@@ -139,7 +133,6 @@ void AliveChecker::CheckIfAlive() {
 
   if (base::TimeTicks::Now() - last_alive_notification_time_ > timeout_) {
     Stop();
-    detected_dead_ = true;
     dead_callback_.Run();
   }
 }

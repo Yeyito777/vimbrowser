@@ -23,40 +23,6 @@
 namespace blink {
 
 namespace {
-
-// This enum must match the numbering for RequestStorageResult in
-// histograms/enums.xml. Do not reorder or remove items, only add new items
-// at the end.
-//
-// This enum is used by both requestStorageAccess and requestStorageAccessFor
-// for but there is no guarantee that every enum value is used by each method.
-enum class RequestStorageResult {
-  APPROVED_EXISTING_ACCESS = 0,
-  // APPROVED_NEW_GRANT = 1,
-  REJECTED_NO_USER_GESTURE = 2,
-  REJECTED_NO_ORIGIN = 3,
-  REJECTED_OPAQUE_ORIGIN = 4,
-  REJECTED_EXISTING_DENIAL = 5,
-  REJECTED_SANDBOXED = 6,
-  REJECTED_GRANT_DENIED = 7,
-  REJECTED_INCORRECT_FRAME = 8,
-  REJECTED_INSECURE_CONTEXT = 9,
-  APPROVED_PRIMARY_FRAME = 10,
-  REJECTED_CREDENTIALLESS_IFRAME = 11,
-  APPROVED_NEW_OR_EXISTING_GRANT = 12,
-  REJECTED_FENCED_FRAME = 13,
-  REJECTED_INVALID_ORIGIN = 14,
-  kMaxValue = REJECTED_INVALID_ORIGIN,
-};
-
-void FireRequestStorageAccessForMetrics(RequestStorageResult result,
-                                        ExecutionContext* context) {
-  base::UmaHistogramEnumeration(
-      "API.TopLevelStorageAccess.RequestStorageAccessFor2", result);
-
-  CHECK(context);
-}
-
 }  // namespace
 
 // static
@@ -390,8 +356,6 @@ ScriptPromise<IDLUndefined> DocumentStorageAccess::requestStorageAccessFor(
     ScriptState* script_state,
     const AtomicString& origin) {
   if (!GetSupplementable()->GetFrame()) {
-    FireRequestStorageAccessForMetrics(RequestStorageResult::REJECTED_NO_ORIGIN,
-                                       ExecutionContext::From(script_state));
     // Note that in detached frames, resolvers are not able to return a promise.
     return ScriptPromise<IDLUndefined>::RejectWithDOMException(
         script_state, MakeGarbageCollected<DOMException>(
@@ -412,11 +376,6 @@ ScriptPromise<IDLUndefined> DocumentStorageAccess::requestStorageAccessFor(
         ConsoleMessage::Source::kSecurity, ConsoleMessage::Level::kError,
         "requestStorageAccessFor: Only supported in primary top-level "
         "browsing contexts."));
-    // RequestStorageResult values that only make sense from within an iframe
-    // are recorded as REJECTED_INCORRECT_FRAME.
-    FireRequestStorageAccessForMetrics(
-        RequestStorageResult::REJECTED_INCORRECT_FRAME,
-        ExecutionContext::From(script_state));
     resolver->Reject(V8ThrowDOMException::CreateOrEmpty(
         script_state->GetIsolate(), DOMExceptionCode::kNotAllowedError,
         "requestStorageAccessFor not allowed"));
@@ -428,9 +387,6 @@ ScriptPromise<IDLUndefined> DocumentStorageAccess::requestStorageAccessFor(
         ConsoleMessage::Source::kSecurity, ConsoleMessage::Level::kError,
         "requestStorageAccessFor: Cannot be used by opaque origins."));
 
-    FireRequestStorageAccessForMetrics(
-        RequestStorageResult::REJECTED_OPAQUE_ORIGIN,
-        ExecutionContext::From(script_state));
     resolver->Reject(V8ThrowDOMException::CreateOrEmpty(
         script_state->GetIsolate(), DOMExceptionCode::kNotAllowedError,
         "requestStorageAccessFor not allowed"));
@@ -446,9 +402,6 @@ ScriptPromise<IDLUndefined> DocumentStorageAccess::requestStorageAccessFor(
         ConsoleMessage::Source::kSecurity, ConsoleMessage::Level::kError,
         "requestStorageAccessFor: May not be used in an insecure "
         "context."));
-    FireRequestStorageAccessForMetrics(
-        RequestStorageResult::REJECTED_INSECURE_CONTEXT,
-        ExecutionContext::From(script_state));
 
     resolver->Reject(V8ThrowDOMException::CreateOrEmpty(
         script_state->GetIsolate(), DOMExceptionCode::kNotAllowedError,
@@ -461,9 +414,6 @@ ScriptPromise<IDLUndefined> DocumentStorageAccess::requestStorageAccessFor(
     GetSupplementable()->AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
         ConsoleMessage::Source::kSecurity, ConsoleMessage::Level::kError,
         "requestStorageAccessFor: Invalid origin."));
-    FireRequestStorageAccessForMetrics(
-        RequestStorageResult::REJECTED_INVALID_ORIGIN,
-        ExecutionContext::From(script_state));
     resolver->Reject(V8ThrowException::CreateTypeError(
         script_state->GetIsolate(), "Invalid origin"));
     return promise;
@@ -475,9 +425,6 @@ ScriptPromise<IDLUndefined> DocumentStorageAccess::requestStorageAccessFor(
     GetSupplementable()->AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
         ConsoleMessage::Source::kSecurity, ConsoleMessage::Level::kError,
         "requestStorageAccessFor: Invalid origin parameter."));
-    FireRequestStorageAccessForMetrics(
-        RequestStorageResult::REJECTED_OPAQUE_ORIGIN,
-        ExecutionContext::From(script_state));
     resolver->Reject(V8ThrowDOMException::CreateOrEmpty(
         script_state->GetIsolate(), DOMExceptionCode::kNotAllowedError,
         "requestStorageAccessFor not allowed"));
@@ -488,9 +435,6 @@ ScriptPromise<IDLUndefined> DocumentStorageAccess::requestStorageAccessFor(
           supplied_origin.get())) {
     // Access is not actually disabled, so accept the request.
     resolver->Resolve();
-    FireRequestStorageAccessForMetrics(
-        RequestStorageResult::APPROVED_EXISTING_ACCESS,
-        ExecutionContext::From(script_state));
     return promise;
   }
 
@@ -526,10 +470,6 @@ void DocumentStorageAccess::ProcessTopLevelStorageAccessPermissionState(
   ScriptState::Scope scope(script_state);
 
   if (status == mojom::blink::PermissionStatus::GRANTED) {
-    FireRequestStorageAccessForMetrics(
-        RequestStorageResult::APPROVED_NEW_OR_EXISTING_GRANT,
-        ExecutionContext::From(script_state));
-
     UseCounter::Count(
         GetSupplementable(),
         mojom::blink::WebFeature::
@@ -537,9 +477,6 @@ void DocumentStorageAccess::ProcessTopLevelStorageAccessPermissionState(
     resolver->Resolve();
   } else {
     LocalFrame::ConsumeTransientUserActivation(GetSupplementable()->GetFrame());
-    FireRequestStorageAccessForMetrics(
-        RequestStorageResult::REJECTED_GRANT_DENIED,
-        ExecutionContext::From(script_state));
     GetSupplementable()->AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
         ConsoleMessage::Source::kSecurity, ConsoleMessage::Level::kError,
         "requestStorageAccessFor: Permission denied."));

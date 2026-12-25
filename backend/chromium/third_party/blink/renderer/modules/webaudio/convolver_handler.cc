@@ -130,12 +130,6 @@ void ConvolverHandler::SetBuffer(AudioBuffer* buffer,
     return;
   }
 
-  {
-    // Get some statistics on the size of the impulse response.
-    UMA_HISTOGRAM_LONG_TIMES("WebAudio.ConvolverNode.ImpulseResponseLength",
-                             base::Seconds(buffer->duration()));
-  }
-
   // Wrap the AudioBuffer by an AudioBus. It's an efficient pointer set and not
   // a memcpy().  This memory is simply used in the Reverb constructor and no
   // reference to it is kept for later use in that class.

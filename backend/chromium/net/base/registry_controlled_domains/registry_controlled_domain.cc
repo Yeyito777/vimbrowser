@@ -119,13 +119,6 @@ class RegistryLookupCache {
       }
     }
 
-    // This method is called frequently, so we only record a small fraction of
-    // the results to avoid excessive overhead.
-    if (base::ShouldRecordSubsampledMetric(0.00001)) {
-      UMA_HISTOGRAM_BOOLEAN(
-          "Net.RegistryControlledDomains.GetDomainAndRegistry.CacheHit.Sampled",
-          result.has_value());
-    }
     return result;
   }
 

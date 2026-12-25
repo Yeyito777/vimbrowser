@@ -257,7 +257,6 @@ void NativeTheme::NotifyOnNativeThemeUpdated() {
     update_delay_subscription_ = {};
   }
 
-  base::ElapsedTimer timer;
   auto& color_provider_manager = ColorProviderManager::Get();
   const size_t initial_providers_initialized =
       color_provider_manager.num_providers_initialized();
@@ -273,7 +272,6 @@ void NativeTheme::NotifyOnNativeThemeUpdated() {
   RecordNumColorProvidersInitializedDuringOnNativeThemeUpdated(
       color_provider_manager.num_providers_initialized() -
       initial_providers_initialized);
-  RecordTimeSpentProcessingOnNativeThemeUpdatedEvent(timer.Elapsed());
 }
 
 void NativeTheme::NotifyOnCaptionStyleUpdated() {

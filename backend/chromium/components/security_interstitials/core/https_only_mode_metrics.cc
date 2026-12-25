@@ -35,40 +35,10 @@ const char kInterstitialReasonHistogram[] =
 void RecordHttpsFirstModeNavigation(
     Event event,
     const HttpInterstitialState& interstitial_state) {
-  base::UmaHistogramEnumeration(kEventHistogram, event);
-
-  if (!interstitial_state.enabled_by_pref &&
-      !interstitial_state.enabled_in_balanced_mode &&
-      interstitial_state.enabled_by_engagement_heuristic) {
-    // Only record the engagement heuristic histogram if HTTPS-First Mode wasn't
-    // enabled by the UI setting.
-    base::UmaHistogramEnumeration(kEventHistogramWithEngagementHeuristic,
-                                  event);
-  }
 }
 
 void RecordNavigationRequestSecurityLevel(
     NavigationRequestSecurityLevel level) {
-  base::UmaHistogramEnumeration(kNavigationRequestSecurityLevelHistogram,
-                                level);
-}
-
-void RecordSiteEngagementHeuristicState(SiteEngagementHeuristicState state) {
-  base::UmaHistogramEnumeration(kSiteEngagementHeuristicStateHistogram, state);
-}
-
-void RecordSiteEngagementHeuristicCurrentHostCounts(size_t current_count,
-                                                    size_t accumulated_count) {
-  base::UmaHistogramCounts1000(kSiteEngagementHeuristicHostCountHistogram,
-                               current_count);
-  base::UmaHistogramCounts1000(
-      kSiteEngagementHeuristicAccumulatedHostCountHistogram, accumulated_count);
-}
-
-void RecordSiteEngagementHeuristicEnforcementDuration(
-    base::TimeDelta enforcement_duration) {
-  base::UmaHistogramTimes(kSiteEngagementHeuristicEnforcementDurationHistogram,
-                          enforcement_duration);
 }
 
 InterstitialReason GetInterstitialReason(
@@ -98,11 +68,6 @@ InterstitialReason GetInterstitialReason(
     return InterstitialReason::kIncognito;
   }
   return InterstitialReason::kUnknown;
-}
-
-void RecordInterstitialReason(const HttpInterstitialState& interstitial_state) {
-  base::UmaHistogramEnumeration(kInterstitialReasonHistogram,
-                                GetInterstitialReason(interstitial_state));
 }
 
 }  // namespace security_interstitials::https_only_mode

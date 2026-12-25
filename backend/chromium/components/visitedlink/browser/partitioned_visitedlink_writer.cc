@@ -265,10 +265,6 @@ bool PartitionedVisitedLinkWriter::CreateVisitedLinkTableHelper(
 
   size_t alloc_size = allocation_size.ValueOrDie();
 
-  base::UmaHistogramCustomCounts(
-      "History.VisitedLinks.HashTableSizeOnTableCreate",
-      alloc_size / 1024 / 1024, 1, 10000, 100);
-
   // Create the shared memory object.
   *memory = base::ReadOnlySharedMemoryRegion::Create(alloc_size);
   if (!memory->IsValid()) {
@@ -359,8 +355,6 @@ VisitedLinkCommon::Hash PartitionedVisitedLinkWriter::AddFingerprint(
     Fingerprint fingerprint,
     bool send_notifications) {
   if (!hash_table_ || table_length_ == 0) {
-    base::UmaHistogramEnumeration("History.VisitedLinks.TryToAddFingerprint",
-                                  AddFingerprint::kTableError);
     NOTREACHED();  // Not initialized.
   }
 
@@ -369,8 +363,6 @@ VisitedLinkCommon::Hash PartitionedVisitedLinkWriter::AddFingerprint(
   while (true) {
     Fingerprint cur_fingerprint = FingerprintAt(cur_hash);
     if (cur_fingerprint == fingerprint) {
-      base::UmaHistogramEnumeration("History.VisitedLinks.TryToAddFingerprint",
-                                    AddFingerprint::kAlreadyVisited);
       return kNullHash;  // This fingerprint is already in there, do nothing.
     }
 
@@ -380,9 +372,6 @@ VisitedLinkCommon::Hash PartitionedVisitedLinkWriter::AddFingerprint(
       used_items_++;
       // If allowed, notify listener that a new visited link was added.
       if (send_notifications) {
-        base::UmaHistogramEnumeration(
-            "History.VisitedLinks.TryToAddFingerprint",
-            AddFingerprint::kNewVisit);
         listener_->Add(fingerprint);
       }
       return cur_hash;
@@ -391,11 +380,6 @@ VisitedLinkCommon::Hash PartitionedVisitedLinkWriter::AddFingerprint(
     // Advance in the probe sequence.
     cur_hash = IncrementHash(cur_hash);
     if (cur_hash == first_hash) {
-      // This means that we've wrapped around and are about to go into an
-      // infinite loop. Something was wrong with the hashtable resizing
-      // logic, so stop here.
-      base::UmaHistogramEnumeration("History.VisitedLinks.TryToAddFingerprint",
-                                    AddFingerprint::kTableError);
       NOTREACHED();
     }
   }
@@ -573,8 +557,6 @@ int32_t PartitionedVisitedLinkWriter::NewTableSizeForCount(int32_t item_count) {
 
 void PartitionedVisitedLinkWriter::AddVisitedLink(const VisitedLink& link) {
   TRACE_EVENT0("browser", "PartitionedVisitedLinkWriter::AddVisitedLink");
-  base::UmaHistogramCounts10M("History.VisitedLinks.HashTableUsageOnLinkAdded",
-                              used_items_);
   // Attempt to add the visited link to the in-memory partitioned hashtable and
   // record whether we returned a valid hash index.
   bool did_add_link = (TryToAddVisitedLink(link) != kNullHash);

@@ -110,7 +110,6 @@ class COMPONENT_EXPORT(EVDEV) GestureInterpreterLibevdevCros
   void ReleaseKeys(stime_t timestamp);
   bool SetMouseButtonState(unsigned int button, bool down);
   void ReleaseMouseButtons(stime_t timestamp);
-  void RecordClickMetric(stime_t duration, float movement);
 
   // The unique device id.
   int id_;

@@ -103,8 +103,6 @@ enum class FeatureResetMode {
   kResetForTesting,
 };
 
-const char kHistogramScanAndPreloadTime[] = "Blink.ScanAndPreloadTime2";
-
 bool ThreadedPreloadScannerEnabled(
     FeatureResetMode reset_mode = FeatureResetMode::kUseCached) {
   // Cache the feature value since checking for each parser regresses some micro
@@ -1286,29 +1284,9 @@ void HTMLDocumentParser::ScanAndPreload(HTMLPreloadScanner* scanner) {
   TRACE_EVENT("blink", "HTMLDocumentParser::ScanAndPreload",
               perfetto::Flow::FromPointer(this));
   CHECK(preloader_);
-  base::ElapsedTimer timer_before_scan;
   std::unique_ptr<PendingPreloadData> preload_data =
       scanner->Scan(GetDocument()->ValidBaseElementURL());
-  const base::TimeDelta scan_time = timer_before_scan.Elapsed();
-  base::UmaHistogramMicrosecondsTimes(
-      base::StrCat(
-          {kHistogramScanAndPreloadTime, ".Scan", GetPreloadHistogramSuffix()}),
-      scan_time);
-  base::ElapsedTimer timer_after_scan;
   ProcessPreloadData(std::move(preload_data));
-  const base::TimeDelta scan_and_preload_time = timer_before_scan.Elapsed();
-  const base::TimeDelta preload_time = timer_after_scan.Elapsed();
-  base::UmaHistogramMicrosecondsTimes(
-      base::StrCat({kHistogramScanAndPreloadTime, GetPreloadHistogramSuffix()}),
-      scan_and_preload_time);
-  // Keep old histogram until next expiry date.
-  base::UmaHistogramTimes(
-      base::StrCat({"Blink.ScanAndPreloadTime", GetPreloadHistogramSuffix()}),
-      scan_and_preload_time);
-  base::UmaHistogramMicrosecondsTimes(
-      base::StrCat({kHistogramScanAndPreloadTime, ".Preload",
-                    GetPreloadHistogramSuffix()}),
-      preload_time);
 }
 
 void HTMLDocumentParser::ProcessPreloadData(
@@ -1405,20 +1383,7 @@ void HTMLDocumentParser::MaybeFetchQueuedPreloads() {
               "HTMLDocumentParser::MaybeFetchQueuedPreloads",
               perfetto::Flow::FromPointer(this));
 
-  base::ElapsedTimer timer;
   preloader_->TakeAndPreload(queued_preloads_);
-  base::TimeDelta elapsed_time = timer.Elapsed();
-  base::UmaHistogramTimes(base::StrCat({"Blink.FetchQueuedPreloadsTime",
-                                        GetPreloadHistogramSuffix()}),
-                          elapsed_time);
-}
-
-std::string HTMLDocumentParser::GetPreloadHistogramSuffix() {
-  bool is_outermost_main_frame =
-      GetDocument() && GetDocument()->IsInOutermostMainFrame();
-  bool have_seen_first_byte = task_runner_state_->SeenFirstByte();
-  return base::StrCat({is_outermost_main_frame ? ".MainFrame" : ".Subframe",
-                       have_seen_first_byte ? ".NonInitial" : ".Initial"});
 }
 
 DocumentParser::BackgroundScanCallback

@@ -1560,18 +1560,9 @@ int SetupMain() {
     DoLegacyCleanups(installer_state, install_status);
   }
 
-  UMA_HISTOGRAM_ENUMERATION("Setup.Install.Result", install_status,
-                            installer::MAX_INSTALL_STATUS);
-
   // Dump peak memory usage.
   PROCESS_MEMORY_COUNTERS pmc;
   if (::GetProcessMemoryInfo(::GetCurrentProcess(), &pmc, sizeof(pmc))) {
-    UMA_HISTOGRAM_MEMORY_KB("Setup.Install.PeakPagefileUsage",
-                            base::saturated_cast<base::HistogramBase::Sample32>(
-                                pmc.PeakPagefileUsage / 1024));
-    UMA_HISTOGRAM_MEMORY_KB("Setup.Install.PeakWorkingSetSize",
-                            base::saturated_cast<base::HistogramBase::Sample32>(
-                                pmc.PeakWorkingSetSize / 1024));
   }
 
   int return_code = 0;

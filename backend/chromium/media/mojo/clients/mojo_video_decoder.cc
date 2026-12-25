@@ -277,8 +277,6 @@ void MojoVideoDecoder::OnVideoFrameDecoded(
                       perfetto::Track(timestamp), decode_start_time);
     TRACE_EVENT_END("media", perfetto::Track(timestamp), decode_end_time,
                     "timestamp", timestamp);
-    UMA_HISTOGRAM_TIMES("Media.MojoVideoDecoder.Decode",
-                        decode_end_time - decode_start_time);
   }
 
   output_cb_.Run(frame);

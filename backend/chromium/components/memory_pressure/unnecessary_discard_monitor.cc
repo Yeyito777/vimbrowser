@@ -10,10 +10,6 @@
 
 namespace memory_pressure {
 namespace {
-
-// Don't expect any unnecessary discard values above 10.
-constexpr size_t kUnnecessaryDiscardsExclusiveMax = 11;
-
 }  // namespace
 
 UnnecessaryDiscardMonitor::UnnecessaryDiscardMonitor() = default;
@@ -27,10 +23,6 @@ void UnnecessaryDiscardMonitor::OnReclaimTargetBegin(
   if (!reclaim_target.origin_time) {
     return;
   }
-
-  base::UmaHistogramMediumTimes(
-      "Discarding.ReclaimTargetAge",
-      base::TimeTicks::Now() - *reclaim_target.origin_time);
 
   // If the new reclaim event is younger than the most recent kill event, it
   // will have no unnecessary kills and the previous kill events list can be
@@ -91,8 +83,6 @@ void UnnecessaryDiscardMonitor::OnReclaimTargetEnd() {
     adjusted_target -= current_reclaim_event_kills_[i].kill_size;
   }
 
-  ReportUnnecessaryDiscards(current_reclaim_event_kills_.size() - i);
-
   // Now that the current reclaim event is finished, move its kills onto the
   // previous kills list.
   previous_kill_events_.reserve(previous_kill_events_.size() +
@@ -113,12 +103,6 @@ void UnnecessaryDiscardMonitor::OnDiscard(
     current_reclaim_event_kills_.emplace_back(memory_freed,
                                               discard_complete_time);
   }
-}
-
-void UnnecessaryDiscardMonitor::ReportUnnecessaryDiscards(size_t count) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::UmaHistogramExactLinear("Discarding.DiscardsDrivenByStaleSignal", count,
-                                kUnnecessaryDiscardsExclusiveMax);
 }
 
 }  // namespace memory_pressure

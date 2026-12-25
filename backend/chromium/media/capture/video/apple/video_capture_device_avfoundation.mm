@@ -1066,9 +1066,6 @@ AVCaptureDeviceFormat* FindBestCaptureFormat(
       // only calling GetImageBufferColorSpace() once.
       _colorSpaceAfterTransform =
           media::GetImageBufferColorSpace(final_pixel_buffer.get());
-      base::UmaHistogramBoolean(
-          "Media.VideoCapture.Mac.ValidColorSpaceAfterTransform",
-          _colorSpaceAfterTransform->IsValid());
 
       if (!_colorSpaceAfterTransform->IsValid()) {
         _colorSpaceAfterTransform = kColorSpaceRec709Apple;

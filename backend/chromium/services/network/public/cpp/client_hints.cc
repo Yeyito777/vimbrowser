@@ -200,14 +200,4 @@ ParseClientHintToDelegatedThirdPartiesHeader(const std::string& header,
   }
 }
 
-// static
-void LogClientHintsPersistenceMetrics(
-    const base::TimeTicks& persistence_started,
-    std::size_t hints_stored) {
-  base::UmaHistogramTimes("ClientHints.StoreLatency",
-                          base::TimeTicks::Now() - persistence_started);
-  base::UmaHistogramExactLinear("ClientHints.UpdateEventCount", 1, 2);
-  base::UmaHistogramCounts100("ClientHints.UpdateSize", hints_stored);
-}
-
 }  // namespace network

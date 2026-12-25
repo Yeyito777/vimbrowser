@@ -979,12 +979,6 @@ class NET_EXPORT URLRequest : public base::SupportsUserData {
   // the request if it's a value other than OK.
   void OnCallToDelegateComplete(int error = OK);
 
-  // Records the referrer policy of the given request, bucketed by
-  // whether the request is same-origin or not. To save computation,
-  // takes this fact as a boolean parameter rather than dynamically
-  // checking.
-  void RecordReferrerGranularityMetrics(bool request_is_same_origin) const;
-
   // Contextual information used for this request. Cannot be NULL. This contains
   // most of the dependencies which are shared between requests (disk cache,
   // cookie store, socket pool, etc.)

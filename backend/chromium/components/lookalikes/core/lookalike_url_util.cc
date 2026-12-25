@@ -338,38 +338,6 @@ bool GetSimilarDomainFromEngagedSites(
   return false;
 }
 
-std::optional<NavigationSuggestionEvent> ToNavigationSuggestionEvent(
-    LookalikeUrlMatchType match_type) {
-  switch (match_type) {
-    case LookalikeUrlMatchType::kSkeletonMatchSiteEngagement:
-      return NavigationSuggestionEvent::kMatchSiteEngagement;
-    case LookalikeUrlMatchType::kEditDistance:
-      return NavigationSuggestionEvent::kMatchEditDistance;
-    case LookalikeUrlMatchType::kEditDistanceSiteEngagement:
-      return NavigationSuggestionEvent::kMatchEditDistanceSiteEngagement;
-    case LookalikeUrlMatchType::kTargetEmbedding:
-      return NavigationSuggestionEvent::kMatchTargetEmbedding;
-    case LookalikeUrlMatchType::kSkeletonMatchTop500:
-      return NavigationSuggestionEvent::kMatchSkeletonTop500;
-    case LookalikeUrlMatchType::kSkeletonMatchTop5k:
-      return NavigationSuggestionEvent::kMatchSkeletonTop5k;
-    case LookalikeUrlMatchType::kTargetEmbeddingForSafetyTips:
-      return NavigationSuggestionEvent::kMatchTargetEmbeddingForSafetyTips;
-    case LookalikeUrlMatchType::kFailedSpoofChecks:
-      return NavigationSuggestionEvent::kFailedSpoofChecks;
-    case LookalikeUrlMatchType::kCharacterSwapSiteEngagement:
-      return NavigationSuggestionEvent::kMatchCharacterSwapSiteEngagement;
-    case LookalikeUrlMatchType::kCharacterSwapTop500:
-      return NavigationSuggestionEvent::kMatchCharacterSwapTop500;
-    case LookalikeUrlMatchType::kComboSquatting:
-      return NavigationSuggestionEvent::kComboSquatting;
-    case LookalikeUrlMatchType::kComboSquattingSiteEngagement:
-      return NavigationSuggestionEvent::kComboSquattingSiteEngagement;
-    case LookalikeUrlMatchType::kNone:
-      return std::nullopt;
-  }
-}
-
 // Returns the parts of the domain that are separated by "." or "-", not
 // including the eTLD.
 //
@@ -1072,20 +1040,6 @@ bool GetMatchingDomain(
   DCHECK(embedding_type == TargetEmbeddingType::kNone);
   DCHECK(combo_squatting_type == ComboSquattingType::kNone);
   return false;
-}
-
-void RecordUMAFromMatchType(LookalikeUrlMatchType match_type,
-                            bool is_incognito) {
-  std::optional<NavigationSuggestionEvent> event =
-      ToNavigationSuggestionEvent(match_type);
-  if (event) {
-    if (is_incognito) {
-      UMA_HISTOGRAM_ENUMERATION(lookalikes::kIncognitoInterstitialHistogramName,
-                                *event);
-    } else {
-      UMA_HISTOGRAM_ENUMERATION(lookalikes::kInterstitialHistogramName, *event);
-    }
-  }
 }
 
 TargetEmbeddingType GetTargetEmbeddingType(

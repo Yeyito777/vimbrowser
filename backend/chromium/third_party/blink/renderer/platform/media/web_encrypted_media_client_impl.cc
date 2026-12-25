@@ -118,9 +118,6 @@ class PerProcessReporter {
       return;
     }
 
-    base::UmaHistogramTimes(
-        uma_name_ + ".TimeTo.Resolve",
-        base::TimeTicks::Now() - report_status_.request_start_time);
     report_status_.is_result_reported = true;
   }
 
@@ -129,9 +126,6 @@ class PerProcessReporter {
       return;
     }
 
-    base::UmaHistogramTimes(
-        uma_name_ + ".TimeTo.Reject",
-        base::TimeTicks::Now() - report_status_.request_start_time);
     report_status_.is_result_reported = true;
   }
 
@@ -204,8 +198,6 @@ class WebEncryptedMediaClientImpl::Reporter {
 
  private:
   void Report(KeySystemSupportStatus status) {
-    base::UmaHistogramEnumeration(uma_name_, status,
-                                  KEY_SYSTEM_SUPPORT_STATUS_COUNT);
   }
 
   const std::string uma_name_;

@@ -131,8 +131,6 @@ class GpuMojoMediaClientLinux final : public GpuMojoMediaClient {
   GetPlatformSupportedVideoDecoderConfigs() final {
     VideoDecoderType decoder_implementation =
         GetActualPlatformDecoderImplementation(gpu_preferences_, gpu_info_);
-    base::UmaHistogramEnumeration("Media.VaapiLinux.SupportedVideoDecoder",
-                                  decoder_implementation);
     switch (decoder_implementation) {
       case VideoDecoderType::kVaapi:
       case VideoDecoderType::kV4L2:

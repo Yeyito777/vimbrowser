@@ -68,12 +68,10 @@ void WifiNetworkConfigurationHandler::OnConfigureWifiNetworkResult(
   if (network_guid) {
     CD_LOG(VERBOSE, Feature::NS)
         << __func__ << ": Successfully configured to network";
-    RecordNearbyShareWifiConfigurationResultMetric(/*success=*/true);
   } else {
     CD_LOG(WARNING, Feature::NS)
         << __func__ << ": Failed to configure network because "
         << error_message;
-    RecordNearbyShareWifiConfigurationResultMetric(/*success=*/false);
   }
   std::move(callback).Run(network_guid, error_message);
 }

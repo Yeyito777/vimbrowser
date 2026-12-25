@@ -162,13 +162,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   // accessibility integration is enabled.
   bool activation_from_platform_enabled_ = true;
 
-  // Timer used to track the time between start-up and engine first-use.
-  base::ElapsedTimer first_use_timer_;
-
-  // Counter used to track the number of page navigations between start-up
-  // and engine first-use.
-  uint32_t num_page_navs_before_first_use_ = 0;
-
   base::RepeatingCallbackList<void(const FocusedNodeDetails&)>
       focus_changed_callbacks_;
 

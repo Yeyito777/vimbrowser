@@ -48,11 +48,6 @@ NearbyShareSettings::NearbyShareSettings(
 
   local_device_data_manager_->AddObserver(this);
 
-  if (GetEnabled()) {
-    base::UmaHistogramEnumeration("Nearby.Share.VisibilityChoice",
-                                  GetVisibility());
-  }
-
   // In Quick Share v2, the 'Selected contacts' visibility is deprecated. Set
   // user visibility, if in 'Selected contacts', to 'Your devices'.
   if (chromeos::features::IsQuickShareV2Enabled()) {

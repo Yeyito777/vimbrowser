@@ -425,8 +425,6 @@ ImageData* BaseRenderingContext2D::getImageDataInternal(
       if (read_count_ >= kFallbackToCPUAfterReadbacks ||
           ShouldDisableAccelerationBecauseOfReadback()) {
         DisableAcceleration();
-        base::UmaHistogramEnumeration("Blink.Canvas.GPUFallbackToCPU",
-                                      GPUFallbackToCPUScenario::kGetImageData);
       }
     }
   }

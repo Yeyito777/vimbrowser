@@ -201,9 +201,6 @@ class PrefetchedNavigationLoaderInterceptor
                     const std::vector<net::CookieWithAccessResult>& results) {
     DCHECK_EQ(State::kCheckingCookies, state_);
     if (!results.empty()) {
-      signed_exchange_utils::RecordLoadResultHistogram(
-          SignedExchangeLoadResult::kHadCookieForCookielessOnlySXG);
-
       ResponseHeadUpdateParams head_update_params;
       head_update_params.load_timing_info =
           this->exchange_->outer_response()->load_timing;
@@ -466,8 +463,6 @@ void PrefetchedSignedExchangeCache::RecordHistograms() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   if (exchanges_.empty())
     return;
-  UMA_HISTOGRAM_COUNTS_100("PrefetchedSignedExchangeCache.Count",
-                           exchanges_.size());
 }
 
 std::vector<blink::mojom::PrefetchedSignedExchangeInfoPtr>

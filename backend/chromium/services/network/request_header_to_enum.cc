@@ -86,18 +86,4 @@ constexpr auto kHeaderMap =
 
 }  // namespace
 
-RequestHeader LowerCaseRequestHeaderToEnum(std::string_view name) {
-  auto it = kHeaderMap.find(name);
-  if (it != kHeaderMap.end()) {
-    return it->second;
-  }
-  return RequestHeader::kOther;
-}
-
-void LogLowerCaseRequestHeaderToUma(std::string_view histogram_name,
-                                    std::string_view header_name) {
-  base::UmaHistogramEnumeration(histogram_name,
-                                LowerCaseRequestHeaderToEnum(header_name));
-}
-
 }  // namespace network

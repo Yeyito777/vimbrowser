@@ -92,8 +92,6 @@ LevelDbTombstoneSweeper::LevelDbTombstoneSweeper(int round_iterations,
 }
 
 LevelDbTombstoneSweeper::~LevelDbTombstoneSweeper() {
-  base::UmaHistogramCounts1M(
-      "IndexedDB.LevelDbTombstoneSweeper.TombstonesFound", tombstones_found_);
 }
 
 bool LevelDbTombstoneSweeper::RequiresMetadata() const {
@@ -283,7 +281,6 @@ bool LevelDbTombstoneSweeper::IterateIndex(
             decoded_exists_version != index_data_version) {
           has_writes_ = true;
           round_deletion_batch_.Delete(key_slice);
-          ++tombstones_found_;
         }
       }
     }

@@ -41,9 +41,6 @@ base::Time CalculateBeginDeleteTime(TimePeriod time_period);
 // Calculate the end time for the deletion range specified by |time_period|.
 base::Time CalculateEndDeleteTime(TimePeriod time_period);
 
-// Records the UMA action of UI-triggered data deletion for |time_period|.
-void RecordDeletionForPeriod(TimePeriod time_period);
-
 }  // namespace browsing_data
 
 #endif  // COMPONENTS_BROWSING_DATA_CORE_BROWSING_DATA_UTILS_H_

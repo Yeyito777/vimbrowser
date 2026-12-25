@@ -108,10 +108,6 @@ void Frame::Trace(Visitor* visitor) const {
 
 bool Frame::Detach(FrameDetachType type) {
   TRACE_EVENT0("blink", "Frame::Detach");
-  const std::string_view histogram_suffix =
-      (type == FrameDetachType::kRemove) ? "Remove" : "Swap";
-  base::ScopedUmaHistogramTimer histogram_timer(
-      base::StrCat({"Navigation.Frame.Detach.", histogram_suffix}));
   DCHECK(client_);
   // Detach() can be re-entered, so this can't simply DCHECK(IsAttached()).
   DCHECK(!IsDetached());
@@ -365,7 +361,7 @@ bool Frame::ConsumeTransientUserActivationInFrameTree() {
   // To record UMA once per consumption, we arbitrarily picked the LocalFrame
   // for root.
   if (IsA<LocalFrame>(root))
-    root.user_activation_state_.RecordPreconsumptionUma();
+    {}
 
   for (Frame* node = &root; node; node = node->Tree().TraverseNext())
     node->user_activation_state_.ConsumeIfActive();
@@ -738,10 +734,6 @@ bool Frame::SwapImpl(
     mojo::PendingAssociatedReceiver<mojom::blink::RemoteFrame>
         remote_frame_receiver) {
   TRACE_EVENT0("navigation", "Frame::SwapImpl");
-  std::string_view histogram_suffix =
-      (new_web_frame->IsWebLocalFrame() ? "Local" : "Remote");
-  base::ScopedUmaHistogramTimer histogram_timer(
-      base::StrCat({"Navigation.Frame.SwapImpl.", histogram_suffix}));
   DCHECK(IsAttached());
 
   using std::swap;
@@ -858,8 +850,6 @@ bool Frame::SwapImpl(
   // Clone the state of the current Frame into the one being swapped in.
   if (auto* new_local_frame = DynamicTo<LocalFrame>(new_frame)) {
     TRACE_EVENT0("navigation", "Frame::SwapImpl.CloneState");
-    base::ScopedUmaHistogramTimer clone_state_timer(
-        "Navigation.Frame.SwapImpl.CloneState");
     // A `LocalFrame` being swapped in is created provisionally, so
     // `Page::MainFrame()` or `FrameOwner::ContentFrame()` needs to be updated
     // to point to the newly swapped-in frame.

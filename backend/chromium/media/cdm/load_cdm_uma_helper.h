@@ -29,10 +29,6 @@ void ReportLoadResult(const std::string& uma_prefix, CdmLoadResult load_result);
 void ReportLoadErrorCode(const std::string& uma_prefix,
                          const base::NativeLibraryLoadError* error);
 
-// Reports the loading time of CDM library to UMA.
-void ReportLoadTime(const std::string& uma_prefix,
-                    const base::TimeDelta load_time);
-
 }  // namespace media
 
 #endif  // MEDIA_CDM_LOAD_CDM_UMA_HELPER_H_

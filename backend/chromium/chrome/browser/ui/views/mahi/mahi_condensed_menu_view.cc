@@ -85,9 +85,6 @@ class MahiCondensedMenuButton : public views::LabelButton {
         /*question=*/std::u16string(),
         /*mahi_menu_bounds=*/
         parent() ? parent()->GetBoundsInScreen() : gfx::Rect());
-
-    base::UmaHistogramEnumeration(kMahiContextMenuButtonClickHistogram,
-                                  MahiMenuButton::kCondensedMenuButton);
   }
 
   void SetBackgroundHighlighted(bool background_highlighted) {

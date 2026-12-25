@@ -376,81 +376,7 @@ ScriptStreamer::TakeFrom(ScriptResource* script_resource,
 }
 
 namespace {
-
-enum class StreamedBoolean {
-  // Must match BooleanStreamed in enums.xml.
-  kNotStreamed = 0,
-  kStreamed = 1,
-  kMaxValue = kStreamed
-};
-
-void RecordStartedStreamingHistogram(ScriptSchedulingType type,
-                                     bool did_use_streamer) {
-  StreamedBoolean streamed = did_use_streamer ? StreamedBoolean::kStreamed
-                                              : StreamedBoolean::kNotStreamed;
-  switch (type) {
-    case ScriptSchedulingType::kParserBlocking: {
-      UMA_HISTOGRAM_ENUMERATION(
-          "WebCore.Scripts.ParsingBlocking.StartedStreaming", streamed);
-      break;
-    }
-    case ScriptSchedulingType::kDefer: {
-      UMA_HISTOGRAM_ENUMERATION("WebCore.Scripts.Deferred.StartedStreaming",
-                                streamed);
-      break;
-    }
-    case ScriptSchedulingType::kAsync: {
-      UMA_HISTOGRAM_ENUMERATION("WebCore.Scripts.Async.StartedStreaming",
-                                streamed);
-      break;
-    }
-    default: {
-      UMA_HISTOGRAM_ENUMERATION("WebCore.Scripts.Other.StartedStreaming",
-                                streamed);
-      break;
-    }
-  }
-}
-
-void RecordNotStreamingReasonHistogram(
-    ScriptSchedulingType type,
-    ScriptStreamer::NotStreamingReason reason) {
-  switch (type) {
-    case ScriptSchedulingType::kParserBlocking: {
-      UMA_HISTOGRAM_ENUMERATION(
-          "WebCore.Scripts.ParsingBlocking.NotStreamingReason", reason);
-      break;
-    }
-    case ScriptSchedulingType::kDefer: {
-      UMA_HISTOGRAM_ENUMERATION("WebCore.Scripts.Deferred.NotStreamingReason",
-                                reason);
-      break;
-    }
-    case ScriptSchedulingType::kAsync: {
-      UMA_HISTOGRAM_ENUMERATION("WebCore.Scripts.Async.NotStreamingReason",
-                                reason);
-      break;
-    }
-    default: {
-      UMA_HISTOGRAM_ENUMERATION("WebCore.Scripts.Other.NotStreamingReason",
-                                reason);
-      break;
-    }
-  }
-}
-
 }  // namespace
-
-void ScriptStreamer::RecordStreamingHistogram(
-    ScriptSchedulingType type,
-    bool can_use_streamer,
-    ScriptStreamer::NotStreamingReason reason) {
-  RecordStartedStreamingHistogram(type, can_use_streamer);
-  if (!can_use_streamer) {
-    DCHECK_NE(ScriptStreamer::NotStreamingReason::kInvalid, reason);
-    RecordNotStreamingReasonHistogram(type, reason);
-  }
-}
 
 bool ScriptStreamer::ConvertEncoding(
     const AtomicString& encoding_name,
@@ -654,11 +580,6 @@ bool ResourceScriptStreamer::TryStartStreamingTask() {
       SuppressStreaming(NotStreamingReason::kEncodingNotSupported);
       return false;
     }
-  }
-
-  if (script_resource_->CacheHandler()) {
-    // Exclude scripts for which we're not going to generate metadata.
-    V8CodeCache::RecordCacheGetStatistics(script_resource_->CacheHandler());
   }
 
   // Here we can't call Check on the cache handler because it requires the
@@ -1064,7 +985,6 @@ void BackgroundInlineScriptStreamer::Run() {
 v8::ScriptCompiler::StreamedSource* BackgroundInlineScriptStreamer::Source(
     v8::ScriptType expected_type) {
   TRACE_EVENT0("blink", "BackgroundInlineScriptStreamer::Source");
-  SCOPED_UMA_HISTOGRAM_TIMER_MICROS("WebCore.Scripts.InlineStreamerWaitTime");
   DCHECK(IsMainThread());
   DCHECK_EQ(expected_type, v8::ScriptType::kClassic);
   // Make sure the script has finished compiling in the background. See comment
@@ -1114,7 +1034,6 @@ BuildCompileHintsForStreaming(
       big_buffer ? CachedMetadata::CreateFromSerializedData(*big_buffer)
                  : nullptr;
 
-  V8CodeCache::RecordCacheGetStatistics(metadata.get(), encoding);
   std::unique_ptr<v8_compile_hints::CompileHintsForStreaming> result =
       std::move(*builder).Build(
           (metadata && V8CodeCache::HasHotCompileHints(*metadata, encoding))
@@ -1528,8 +1447,6 @@ bool BackgroundJSStreamManager::TryStartStreaming() {
                       details_->script_url_string);
                 });
     CHECK(features::kBackgroundCodeCacheDecoderStart.Get());
-    V8CodeCache::RecordCacheGetStatistics(
-        V8CodeCache::GetMetadataType::kCodeCache);
     SetState(BackgroundStreamingState::
                  kWaitingForConsumeCodeCacheResultAndDecodedScript);
     data_pipe_script_decoder_ = DataPipeScriptDecoder::Create(
@@ -1557,8 +1474,6 @@ bool BackgroundJSStreamManager::TryStartStreaming() {
   if (has_code_cache) {
     CHECK(!features::kBackgroundCodeCacheDecoderStart.Get());
     SuppressStreaming(NotStreamingReason::kHasCodeCacheBackground);
-    V8CodeCache::RecordCacheGetStatistics(
-        V8CodeCache::GetMetadataType::kCodeCache);
     return false;
   }
 

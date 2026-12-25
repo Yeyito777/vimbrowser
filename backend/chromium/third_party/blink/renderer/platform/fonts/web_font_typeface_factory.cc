@@ -126,8 +126,6 @@ bool WebFontTypefaceFactory::CreateTypeface(
       !format_check.IsCff2OutlineFont()) {
     typeface = instantiator.make_system(data);
     if (typeface) {
-      ReportInstantiationResult(
-          InstantiationResult::kSuccessConventionalWebFont);
       return true;
     }
     // Not UMA reporting general decoding errors as these are already recorded
@@ -145,8 +143,6 @@ bool WebFontTypefaceFactory::CreateTypeface(
   struct {
     CheckFunction check_function;
     InstantionFunctionWithInstantiator instantiation_function;
-    std::optional<InstantiationResult> reportSuccess;
-    std::optional<InstantiationResult> reportFailure;
   } instantiation_rules[] = {
       // We don't expect variable CBDT/CBLC or Sbix variable fonts for now.
       {&FontFormatCheck::IsCbdtCblcColorFont, &MakeFontationsFallbackPreferred,
@@ -172,21 +168,11 @@ bool WebFontTypefaceFactory::CreateTypeface(
   for (auto& rule : instantiation_rules) {
     if (std::invoke(rule.check_function, format_check)) {
       typeface = rule.instantiation_function(data, instantiator);
-      if (typeface && rule.reportSuccess.has_value()) {
-        ReportInstantiationResult(*rule.reportSuccess);
-      } else if (!typeface && rule.reportFailure.has_value()) {
-        ReportInstantiationResult(*rule.reportFailure);
-      }
       return typeface.get();
     }
   }
 
   return false;
-}
-
-void WebFontTypefaceFactory::ReportInstantiationResult(
-    InstantiationResult result) {
-  UMA_HISTOGRAM_ENUMERATION("Blink.Fonts.VariableFontsRatio", result);
 }
 
 }  // namespace blink

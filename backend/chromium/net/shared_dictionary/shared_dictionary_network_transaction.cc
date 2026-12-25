@@ -109,8 +109,6 @@ SharedDictionaryNetworkTransaction::~SharedDictionaryNetworkTransaction() =
 int SharedDictionaryNetworkTransaction::Start(const HttpRequestInfo* request,
                                               CompletionOnceCallback callback,
                                               const NetLogWithSource& net_log) {
-  request_destination_is_document_ = request->is_main_frame_navigation ||
-                                     request->is_subframe_document_resource;
   if (!(request->load_flags & LOAD_CAN_USE_SHARED_DICTIONARY) ||
       !request->dictionary_getter) {
     return network_transaction_->Start(request, std::move(callback), net_log);
@@ -155,12 +153,6 @@ void SharedDictionaryNetworkTransaction::OnStartCompleted(
     CompletionOnceCallback callback,
     int result) {
   if (shared_dictionary_) {
-    base::UmaHistogramSparse(
-        base::StrCat({"Net.SharedDictionaryTransaction.NetResultWithDict.",
-                      cert_is_issued_by_known_root_
-                          ? "KnownRootCert"
-                          : "UnknownRootCertOrNoCert"}),
-        -result);
     shared_dictionary_response_info_ = std::make_unique<HttpResponseInfo>(
         *network_transaction_->GetResponseInfo());
     shared_dictionary_response_info_->did_send_available_dictionary = true;
@@ -173,29 +165,6 @@ void SharedDictionaryNetworkTransaction::OnStartCompleted(
 
   shared_dictionary_encoding_type_ = ParseSharedDictionaryEncodingType(
       *network_transaction_->GetResponseInfo()->headers);
-
-  if (shared_dictionary_) {
-    // Log UMA for whether the server used the dictionary if one was advertised.
-    switch (shared_dictionary_encoding_type_) {
-      case SharedDictionaryEncodingType::kSharedBrotli:
-        base::UmaHistogramEnumeration(
-            "Net.SharedDictionary.Transaction.Outcome",
-            SharedDictionaryTransactionOutcome::kDictionaryUsedBrotli);
-        break;
-
-      case SharedDictionaryEncodingType::kSharedZstd:
-        base::UmaHistogramEnumeration(
-            "Net.SharedDictionary.Transaction.Outcome",
-            SharedDictionaryTransactionOutcome::kDictionaryUsedZstandard);
-        break;
-
-      case SharedDictionaryEncodingType::kNotUsed:
-        base::UmaHistogramEnumeration(
-            "Net.SharedDictionary.Transaction.Outcome",
-            SharedDictionaryTransactionOutcome::kDictionaryNotUsed);
-        break;
-    }
-  }
 
   if (shared_dictionary_encoding_type_ ==
       SharedDictionaryEncodingType::kNotUsed) {
@@ -263,12 +232,6 @@ void SharedDictionaryNetworkTransaction::ModifyRequestHeaders(
         [](base::WeakPtr<SharedDictionaryNetworkTransaction> self,
            base::Time read_start_time, int result) {
           if (!self) {
-            bool succeeded = result == OK;
-            base::UmaHistogramTimes(
-                base::StrCat({"Net.SharedDictionaryTransaction."
-                              "AbortedWhileReadingDictionary.",
-                              succeeded ? "Success" : "Failure"}),
-                base::Time::Now() - read_start_time);
             return;
           }
           self->OnReadSharedDictionary(read_start_time, result);
@@ -287,12 +250,6 @@ void SharedDictionaryNetworkTransaction::OnReadSharedDictionary(
     base::Time read_start_time,
     int result) {
   bool succeeded = result == OK;
-  base::UmaHistogramTimes(
-      base::StrCat(
-          {"Net.SharedDictionaryTransaction.DictionaryReadLatency.",
-           request_destination_is_document_ ? "Document." : "Subresource.",
-           succeeded ? "Success" : "Failure"}),
-      base::Time::Now() - read_start_time);
   if (!succeeded) {
     dictionary_status_ = DictionaryStatus::kFailed;
   } else {
@@ -377,23 +334,15 @@ int SharedDictionaryNetworkTransaction::Read(IOBuffer* buf,
                 shared_dictionary_->hash());
         if (shared_dictionary_encoding_type_ ==
             SharedDictionaryEncodingType::kSharedBrotli) {
-          SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-              "Network.SharedDictionary."
-              "CreateBrotliSourceStreamWithDictionary");
           shared_compression_stream_ = CreateBrotliSourceStreamWithDictionary(
               std::move(header_checker_source_stream),
               shared_dictionary_->data(), shared_dictionary_->size());
         } else if (shared_dictionary_encoding_type_ ==
                    SharedDictionaryEncodingType::kSharedZstd) {
-          SCOPED_UMA_HISTOGRAM_TIMER_MICROS(
-              "Network.SharedDictionary.CreateZstdSourceStreamWithDictionary");
           shared_compression_stream_ = CreateZstdSourceStreamWithDictionary(
               std::move(header_checker_source_stream),
               shared_dictionary_->data(), shared_dictionary_->size());
         }
-
-        UMA_HISTOGRAM_ENUMERATION("Network.SharedDictionary.EncodingType",
-                                  shared_dictionary_encoding_type_);
       }
       // When NET_DISABLE_BROTLI or NET_DISABLE_ZSTD is set,
       // `shared_compression_stream_` can be null.

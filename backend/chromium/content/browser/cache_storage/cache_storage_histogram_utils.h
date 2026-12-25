@@ -44,25 +44,6 @@ enum class ErrorStorageType {
 
 blink::mojom::CacheStorageError MakeErrorStorage(ErrorStorageType type);
 
-enum class CacheStorageSchedulerUMA {
-  kOperationDuration = 0,
-  kQueueDuration = 1,
-  kQueueLength = 2,
-};
-
-// The following functions are used to record UMA histograms for the
-// scheduler.  There are two functions to handle the different argument types
-// without triggering template code bloat.
-void RecordCacheStorageSchedulerUMA(CacheStorageSchedulerUMA uma_type,
-                                    CacheStorageSchedulerClient client_type,
-                                    CacheStorageSchedulerOp op_type,
-                                    int value);
-
-void RecordCacheStorageSchedulerUMA(CacheStorageSchedulerUMA uma_type,
-                                    CacheStorageSchedulerClient client_type,
-                                    CacheStorageSchedulerOp op_type,
-                                    base::TimeDelta value);
-
 }  // namespace content
 
 #endif  // CONTENT_BROWSER_CACHE_STORAGE_CACHE_STORAGE_HISTOGRAM_UTILS_H_

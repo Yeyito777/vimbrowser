@@ -192,9 +192,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
       const base::android::JavaRef<jobject>& jrender_frame_host_android);
 #endif
 
-  // Logs UMA metrics related to isolatable sandboxed iframes.
-  static void LogSandboxedIframesIsolationMetrics();
-
   ~RenderFrameHost() override = default;
 
   // Returns the storage key for the last committed document in this

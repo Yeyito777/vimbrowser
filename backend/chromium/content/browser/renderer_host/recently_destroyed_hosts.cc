@@ -30,67 +30,6 @@ constexpr base::TimeDelta RecentlyDestroyedHosts::kMainFrameStorageTimeout;
 RecentlyDestroyedHosts::~RecentlyDestroyedHosts() = default;
 
 // static
-void RecentlyDestroyedHosts::RecordMetricIfReusableHostRecentlyDestroyed(
-    Context context,
-    const base::TimeTicks& reusable_host_lookup_time,
-    const ProcessLock& process_lock,
-    BrowserContext* browser_context) {
-  auto* instance = GetInstance(browser_context);
-
-  switch (context) {
-    case Context::kMainFrame: {
-      instance->RemoveExpiredHostsForMainFrameReuse();
-      const auto iter =
-          instance->recently_destroyed_hosts_for_main_frame_reuse_.find(
-              process_lock);
-
-      const bool found =
-          iter !=
-          instance->recently_destroyed_hosts_for_main_frame_reuse_.end();
-      base::UmaHistogramBoolean(
-          "SiteIsolation.MissedReuseOpportunity.Found.MainFrame", found);
-
-      if (found) {
-        const base::TimeDelta reuse_interval =
-            reusable_host_lookup_time - iter->second;
-        base::UmaHistogramCustomTimes(
-            "SiteIsolation.ReusePendingOrCommittedSite."
-            "TimeSinceReusableProcessDestroyed.MainFrame2",
-            reuse_interval, base::Milliseconds(1), kMainFrameStorageTimeout,
-            50);
-        instance->recently_destroyed_hosts_for_main_frame_reuse_.erase(iter);
-      }
-      break;
-    }
-    case Context::kSubframe: {
-      instance->RemoveExpiredHostsForSubframeReuse();
-      const auto iter =
-          instance->recently_destroyed_hosts_for_subframe_reuse_.find(
-              process_lock);
-
-      const bool found =
-          iter != instance->recently_destroyed_hosts_for_subframe_reuse_.end();
-      base::UmaHistogramBoolean(
-          "SiteIsolation.MissedReuseOpportunity.Found.Subframe", found);
-
-      if (found) {
-        const base::TimeDelta reuse_interval =
-            reusable_host_lookup_time - iter->second;
-        base::UmaHistogramCustomTimes(
-            "SiteIsolation.ReusePendingOrCommittedSite."
-            "TimeSinceReusableProcessDestroyed.Subframe2",
-            reuse_interval, base::Milliseconds(1), kSubframeStorageTimeout, 50);
-        instance->recently_destroyed_hosts_for_subframe_reuse_.erase(iter);
-      }
-      break;
-    }
-  }
-  // Add zero to the list of recent reuse intervals to reduce the calculated
-  // delay when no reuse has been possible for a while.
-  instance->AddReuseInterval(base::TimeDelta());
-}
-
-// static
 void RecentlyDestroyedHosts::Add(
     RenderProcessHost* host,
     const base::TimeDelta& time_spent_running_unload_handlers,
@@ -177,23 +116,6 @@ void RecentlyDestroyedHosts::RemoveExpiredHostsForMainFrameReuse() {
       ++iter;
     }
   }
-}
-
-void RecentlyDestroyedHosts::AddReuseInterval(const base::TimeDelta& interval) {
-  // The maximum size of |reuse_intervals_|. Kept small to ensure that delay
-  // calculations that use |reuse_intervals_| are based on recent patterns.
-  static constexpr size_t kReuseIntervalsMaxSize = 5;
-
-  reuse_intervals_.insert({interval, base::TimeTicks::Now()});
-  if (reuse_intervals_.size() > kReuseIntervalsMaxSize) {
-    auto oldest_entry =
-        std::min_element(reuse_intervals_.begin(), reuse_intervals_.end(),
-                         [](ReuseInterval a, ReuseInterval b) {
-                           return a.time_added < b.time_added;
-                         });
-    reuse_intervals_.erase(oldest_entry);
-  }
-  DCHECK_LE(reuse_intervals_.size(), kReuseIntervalsMaxSize);
 }
 
 }  // namespace content

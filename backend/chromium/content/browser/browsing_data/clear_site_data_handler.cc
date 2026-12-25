@@ -43,39 +43,6 @@ enum LoggableEventMask {
   CLEAR_SITE_DATA_MAX_VALUE = 1 << 7,
 };
 
-void LogEvent(int event) {
-  UMA_HISTOGRAM_ENUMERATION("Storage.ClearSiteDataHeader.Parameters", event,
-                            static_cast<int>(CLEAR_SITE_DATA_MAX_VALUE));
-}
-
-// Represents the parameters as a single number to be recorded in a histogram.
-int ParametersMask(const ClearSiteDataTypeSet clear_site_data_types,
-                   bool has_buckets) {
-  int mask = CLEAR_SITE_DATA_NO_RECOGNIZABLE_TYPES;
-  if (clear_site_data_types.Has(ClearSiteDataType::kCookies)) {
-    mask = mask | CLEAR_SITE_DATA_COOKIES;
-  }
-  if (clear_site_data_types.Has(ClearSiteDataType::kStorage)) {
-    mask = mask | CLEAR_SITE_DATA_STORAGE;
-  }
-  if (clear_site_data_types.Has(ClearSiteDataType::kCache)) {
-    mask = mask | CLEAR_SITE_DATA_CACHE;
-  }
-  if (has_buckets) {
-    mask = mask | CLEAR_SITE_DATA_BUCKETS;
-  }
-  if (clear_site_data_types.Has(ClearSiteDataType::kClientHints)) {
-    mask = mask | CLEAR_SITE_DATA_CLIENT_HINTS;
-  }
-  if (clear_site_data_types.Has(ClearSiteDataType::kPrefetchCache)) {
-    mask = mask | CLEAR_SITE_DATA_PREFETCH_CACHE;
-  }
-  if (clear_site_data_types.Has(ClearSiteDataType::kPrerenderCache)) {
-    mask = mask | CLEAR_SITE_DATA_PRERENDER_CACHE;
-  }
-  return mask;
-}
-
 // Outputs a single |formatted_message| on the UI thread.
 void OutputFormattedMessage(WebContents* web_contents,
                             blink::mojom::ConsoleMessageLevel level,
@@ -263,7 +230,6 @@ bool ClearSiteDataHandler::ParseHeader(
   if (!base::IsStringASCII(header)) {
     delegate->AddMessage(current_url, "Must only contain ASCII characters.",
                          blink::mojom::ConsoleMessageLevel::kWarning);
-    LogEvent(CLEAR_SITE_DATA_NO_RECOGNIZABLE_TYPES);
     return false;
   }
 
@@ -351,7 +317,6 @@ bool ClearSiteDataHandler::ParseHeader(
   if (clear_site_data_types->empty() && storage_buckets_to_remove->empty()) {
     delegate->AddMessage(current_url, "No recognized types specified.",
                          blink::mojom::ConsoleMessageLevel::kWarning);
-    LogEvent(CLEAR_SITE_DATA_NO_RECOGNIZABLE_TYPES);
     return false;
   }
 
@@ -379,10 +344,6 @@ bool ClearSiteDataHandler::ParseHeader(
   }
   delegate->AddMessage(current_url, console_output,
                        blink::mojom::ConsoleMessageLevel::kInfo);
-
-  // Note that presence of headers is also logged in WebRequest.ResponseHeader
-  LogEvent(ParametersMask(*clear_site_data_types,
-                          !storage_buckets_to_remove->empty()));
 
   return true;
 }

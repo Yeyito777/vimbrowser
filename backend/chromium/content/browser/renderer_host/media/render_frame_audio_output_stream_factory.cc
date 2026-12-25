@@ -295,9 +295,6 @@ void RenderFrameAudioOutputStreamFactory::Core::AuthorizationCompleted(
       "%s => (authorization time=%" PRId64 " ms)", __func__,
       (base::TimeTicks::Now() - auth_start_time).InMilliseconds()));
 
-  AudioOutputAuthorizationHandler::UMALogDeviceAuthorizationTime(
-      auth_start_time);
-
   // If |status| is not OK, this call will be considered as an error signal by
   // the renderer.
   std::move(callback).Run(status, params, device_id_for_renderer);

@@ -98,16 +98,6 @@ bool SiteIsolationPolicy::AreIsolatedSandboxedIframesEnabled() {
 }
 
 // static
-bool SiteIsolationPolicy::IsSitePerProcessOrStricter() {
-  // !UseDedicatedProcessesForAllSites() guarantees
-  // !AreOriginKeyedProcessesEnabledByDefault() (as that causes an early
-  // return). If UseDedicatedProcessesForAllSites() is true, this function will
-  // early return true, so AreOriginKeyedProcessesEnabledByDefault() doesn't
-  // need to be checked here.
-  return UseDedicatedProcessesForAllSites();
-}
-
-// static
 bool SiteIsolationPolicy::AreIsolatedOriginsEnabled() {
   // NOTE: Because it is possible for --isolate-origins to be isolating origins
   // at a finer-than-site granularity, we do not suppress --isolate-origins when

@@ -30,11 +30,6 @@ namespace {
 // read.
 static const int kVersionNumber = 2;
 
-const char kDeleteForTimeFrameError[] = "DeleteForTimeFrameError.";
-const char kDeleteForStorageKeyError[] = "DeleteForStorageKeyError.";
-const char kDeleteForFilterError[] = "DeleteForFilterError.";
-const char kDeleteFileError[] = "DeleteFileError.";
-
 static bool DatabaseIsEmpty(sql::Database* db) {
   static constexpr char kSelectCountSql[] = "SELECT COUNT(*) FROM cdm_storage";
   DCHECK(db->IsSQLValid(kSelectCountSql));
@@ -129,12 +124,6 @@ bool CdmStorageDatabase::WriteFile(const blink::StorageKey& storage_key,
   bool success = statement.Run();
 
   DVLOG_IF(1, !success) << "Error writing Cdm storage data.";
-
-  if (success) {
-    bool large_write = data.size() > (15 * 1024);
-    base::UmaHistogramBoolean(
-        "Media.EME.CdmStorageDatabase.WriteFileForBigData", large_write);
-  }
 
   return success;
 }
@@ -306,10 +295,6 @@ bool CdmStorageDatabase::DeleteFile(const blink::StorageKey& storage_key,
   }
   DVLOG_IF(1, !success) << "Error deleting Cdm storage data.";
 
-  base::UmaHistogramBoolean(
-      GetCdmStorageManagerHistogramName(kDeleteFileError, in_memory()),
-      !success);
-
   return DeleteIfEmptyDatabase(success);
 }
 
@@ -342,10 +327,6 @@ bool CdmStorageDatabase::DeleteDataForFilter(
       DeleteDataForStorageKey(storage_key, begin, end);
     }
   }
-
-  base::UmaHistogramBoolean(
-      GetCdmStorageManagerHistogramName(kDeleteForFilterError, in_memory()),
-      false);
 
   return DeleteIfEmptyDatabase(true);
 }
@@ -380,10 +361,6 @@ bool CdmStorageDatabase::DeleteDataForStorageKey(
 
   DVLOG_IF(1, !success) << "Error deleting Cdm storage data.";
 
-  base::UmaHistogramBoolean(
-      GetCdmStorageManagerHistogramName(kDeleteForStorageKeyError, in_memory()),
-      !success);
-
   return DeleteIfEmptyDatabase(success);
 }
 
@@ -413,10 +390,6 @@ bool CdmStorageDatabase::DeleteDataForTimeFrame(const base::Time begin,
 
   DVLOG_IF(1, !success)
       << "Error deleting Cdm storage data for specified time frame.";
-
-  base::UmaHistogramBoolean(GetCdmStorageManagerHistogramName(
-                                kDeleteForTimeFrameError, path_.empty()),
-                            !success);
 
   return DeleteIfEmptyDatabase(success);
 }
@@ -566,10 +539,6 @@ bool CdmStorageDatabase::UpgradeDatabaseSchema(sql::MetaTable* meta_table) {
       meta_table->GetVersionNumber() == 2) {
     return meta_table->SetCompatibleVersionNumber(2);
   }
-
-  // Histogram to track when incompatible version schema detected.
-  base::UmaHistogramBoolean(
-      "Media.EME.CdmStorageDatabase.IncompatibleDatabaseDetected", true);
 
   static constexpr char kAlterFileSizeSql[] =
       "ALTER TABLE cdm_storage ADD COLUMN file_size INTEGER NOT NULL DEFAULT "

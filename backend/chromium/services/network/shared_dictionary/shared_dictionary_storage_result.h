@@ -7,21 +7,6 @@
 
 namespace network {
 
-// Used for UMA. Logged to "Net.SharedDictionaryOnDisk.StorageResult".
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(SharedDictionaryStorageResult)
-enum class SharedDictionaryStorageResult {
-  kSuccess = 0,
-  kErrorCreateEntryFailed = 1,
-  kErrorWriteDataFailed = 2,
-  kErrorSizeExceedsLimit = 3,
-  kErrorSizeZero = 4,
-  kErrorAborted = 5,
-  kErrorDatabaseWriteFailed = 6,
-  kMaxValue = kErrorDatabaseWriteFailed,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:SharedDictionaryStorageResult)
 
 }  // namespace network

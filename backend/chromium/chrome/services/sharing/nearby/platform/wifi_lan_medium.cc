@@ -622,9 +622,6 @@ void WifiLanMedium::FinishConnectAttempt(base::WaitableEvent* event,
   if (it == pending_connect_waitable_events_.end())
     return;
 
-  base::UmaHistogramEnumeration("Nearby.Connections.WifiLan.ConnectResult",
-                                result);
-
   base::WaitableEvent* event_copy = *it;
   pending_connect_waitable_events_.erase(it);
   event_copy->Signal();
@@ -636,9 +633,6 @@ void WifiLanMedium::FinishListenAttempt(base::WaitableEvent* event,
   auto it = pending_listen_waitable_events_.find(event);
   if (it == pending_listen_waitable_events_.end())
     return;
-
-  base::UmaHistogramEnumeration("Nearby.Connections.WifiLan.ListenResult",
-                                result);
 
   base::WaitableEvent* event_copy = *it;
   pending_listen_waitable_events_.erase(it);

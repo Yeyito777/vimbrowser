@@ -295,13 +295,8 @@ void CorsURLLoaderFactory::CreateLoaderAndStart(
   TRACE_EVENT("loading", "CorsURLLoaderFactory::CreateLoaderAndStart",
               perfetto::Flow::FromPointer(this));
 
-  std::optional<base::ElapsedTimer> timer;
-  std::optional<base::ElapsedThreadTimer> thread_timer;
-
   if (metrics_subsampler_.ShouldSample(0.001)) {
-    timer.emplace();
     if (base::ThreadTicks::IsSupported()) {
-      thread_timer.emplace();
     }
   }
 
@@ -394,19 +389,6 @@ void CorsURLLoaderFactory::CreateLoaderAndStart(
     inner_url_loader_factory->CreateLoaderAndStart(
         std::move(receiver), request_id, options, resource_request,
         std::move(client), traffic_annotation);
-  }
-
-  if (timer.has_value()) {
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "NetworkService.CorsURLLoaderFactory.CreateLoaderAndStart2.Duration",
-        timer->Elapsed(), base::Microseconds(1), base::Milliseconds(16), 100);
-  }
-  if (thread_timer.has_value()) {
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "NetworkService.CorsURLLoaderFactory.CreateLoaderAndStart2."
-        "ThreadDuration",
-        thread_timer->Elapsed(), base::Microseconds(1), base::Milliseconds(16),
-        100);
   }
 }
 

@@ -111,9 +111,6 @@ DPAPIKeyProvider::GetKeyInternal() {
 void DPAPIKeyProvider::GetKey(KeyCallback callback) {
   auto result = GetKeyInternal();
 
-  base::UmaHistogramEnumeration("OSCrypt.DPAPIProvider.Status",
-                                result.error_or(KeyStatus::kSuccess));
-
   if (result.has_value()) {
     std::move(callback).Run(kKeyTag, std::move(result.value()));
     return;

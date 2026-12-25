@@ -171,10 +171,6 @@ class NET_EXPORT TCPClientSocket : public TransportClientSocket,
   // disconnected.
   void EmitTCPMetricsHistogramsOnDisconnect();
 
-  // Emits histograms for the TCP connect attempt that just completed with
-  // |result|.
-  void EmitConnectAttemptHistograms(int result);
-
   std::unique_ptr<TCPSocket> socket_;
 
   // Local IP address and port we are bound to. Set to NULL if Bind()

@@ -35,7 +35,6 @@ class CacheStorageOperation {
   // Run the closure passed to the constructor.
   void Run();
 
-  base::TimeTicks creation_ticks() const { return creation_ticks_; }
   CacheStorageSchedulerId id() const { return id_; }
   CacheStorageSchedulerMode mode() const { return mode_; }
   CacheStorageSchedulerOp op_type() const { return op_type_; }
@@ -47,9 +46,6 @@ class CacheStorageOperation {
  private:
   // The operation's closure to run.
   base::OnceClosure closure_;
-
-  // Ticks at time of object creation.
-  base::TimeTicks creation_ticks_;
 
   // Ticks at time the operation's closure is run.
   base::TimeTicks start_ticks_;

@@ -34,24 +34,9 @@ enum class Usage {
   kMaxValue = ERROR_OBSERVED,
 };
 
-// Used to count events for transaction usage histogram. The item order should
-// not be changed, and new items should be just appended.
-enum class SendReceiveUsage {
-  NO_USE,
-  SENT,
-  RECEIVED,
-  SENT_AND_RECEIVED,
-  kMaxValue = SENT_AND_RECEIVED,
-};
-
-void ReportUsage(Usage usage) {
-  base::UmaHistogramEnumeration("Media.Midi.Usage", usage);
-}
-
 }  // namespace
 
 MidiManager::MidiManager(MidiService* service) : service_(service) {
-  ReportUsage(Usage::CREATED);
 }
 
 MidiManager::~MidiManager() {
@@ -62,36 +47,15 @@ MidiManager::~MidiManager() {
     DCHECK(session_thread_runner_->BelongsToCurrentThread());
     session_thread_runner_ = nullptr;
   }
-
-  if (result_ == Result::INITIALIZATION_ERROR) {
-    ReportUsage(Usage::ERROR_OBSERVED);
-  }
-
-  SendReceiveUsage usage =
-      data_sent_ ? (data_received_ ? SendReceiveUsage::SENT_AND_RECEIVED
-                                   : SendReceiveUsage::SENT)
-                 : (data_received_ ? SendReceiveUsage::RECEIVED
-                                   : SendReceiveUsage::NO_USE);
-
-  base::UmaHistogramEnumeration("Media.Midi.SendReceiveUsage", usage);
-  const char* backend_name = GetBackendName();
-  if (backend_name) {
-    base::UmaHistogramEnumeration(
-        base::StrCat({
-        "Media.Midi.SendReceiveUsage.", backend_name}), usage);
-  }
 }
 
 #if !BUILDFLAG(IS_APPLE) && !(defined(USE_ALSA) && defined(USE_UDEV))
 MidiManager* MidiManager::Create(MidiService* service) {
-  ReportUsage(Usage::CREATED_ON_UNSUPPORTED_PLATFORMS);
   return new MidiManager(service);
 }
 #endif
 
 void MidiManager::StartSession(MidiManagerClient* client) {
-  ReportUsage(Usage::SESSION_STARTED);
-
   bool needs_initialization = false;
 
   {
@@ -145,8 +109,6 @@ void MidiManager::StartSession(MidiManagerClient* client) {
 }
 
 bool MidiManager::EndSession(MidiManagerClient* client) {
-  ReportUsage(Usage::SESSION_ENDED);
-
   // At this point, |client| can be in the destruction process, and calling
   // any method of |client| is dangerous. Calls on clients *must* be protected
   // by |lock_| to prevent race conditions.
@@ -197,7 +159,6 @@ void MidiManager::CompleteInitialization(Result result) {
   DCHECK_EQ(InitializationState::STARTED, initialization_state_);
 
   TRACE_EVENT0("midi", "MidiManager::CompleteInitialization");
-  ReportUsage(Usage::INITIALIZED);
 
   base::AutoLock auto_lock(lock_);
   if (!session_thread_runner_)
@@ -223,7 +184,6 @@ void MidiManager::CompleteInitialization(Result result) {
 }
 
 void MidiManager::AddInputPort(const mojom::PortInfo& info) {
-  ReportUsage(Usage::INPUT_PORT_ADDED);
   base::AutoLock auto_lock(lock_);
   input_ports_.push_back(info);
   for (MidiManagerClient* client : clients_) {
@@ -232,7 +192,6 @@ void MidiManager::AddInputPort(const mojom::PortInfo& info) {
 }
 
 void MidiManager::AddOutputPort(const mojom::PortInfo& info) {
-  ReportUsage(Usage::OUTPUT_PORT_ADDED);
   base::AutoLock auto_lock(lock_);
   output_ports_.push_back(info);
   for (MidiManagerClient* client : clients_) {
@@ -266,7 +225,6 @@ mojom::PortState MidiManager::GetOutputPortState(uint32_t port_index) {
 
 void MidiManager::AccumulateMidiBytesSent(MidiManagerClient* client, size_t n) {
   base::AutoLock auto_lock(lock_);
-  data_sent_ = true;
   if (clients_.find(client) == clients_.end())
     return;
 

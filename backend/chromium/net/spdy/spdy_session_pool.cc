@@ -195,8 +195,6 @@ base::WeakPtr<SpdySession> SpdySessionPool::FindAvailableSession(
   }
 
   if (key == it->second->spdy_session_key()) {
-    UMA_HISTOGRAM_ENUMERATION("Net.SpdySessionGet", FOUND_EXISTING,
-                              SPDY_SESSION_GET_MAX);
     net_log.AddEventReferencingSource(
         NetLogEventType::HTTP2_SESSION_POOL_FOUND_EXISTING_SESSION,
         it->second->net_log().source());
@@ -204,8 +202,6 @@ base::WeakPtr<SpdySession> SpdySessionPool::FindAvailableSession(
   }
 
   if (enable_ip_based_pooling_for_h2) {
-    UMA_HISTOGRAM_ENUMERATION("Net.SpdySessionGet", FOUND_EXISTING_FROM_IP_POOL,
-                              SPDY_SESSION_GET_MAX);
     net_log.AddEventReferencingSource(
         NetLogEventType::HTTP2_SESSION_POOL_FOUND_EXISTING_SESSION_FROM_IP_POOL,
         it->second->net_log().source());
@@ -539,9 +535,6 @@ std::unique_ptr<SpdySession> SpdySessionPool::CreateSession(
     NetLog* net_log,
     const MultiplexedSessionCreationInitiator session_creation_initiator,
     SpdySessionInitiator spdy_session_initiator) {
-  UMA_HISTOGRAM_ENUMERATION("Net.SpdySessionGet", IMPORTED_FROM_SOCKET,
-                            SPDY_SESSION_GET_MAX);
-
   // If there's a pre-existing matching session, it has to be an alias. Remove
   // the alias.
   auto it = LookupAvailableSessionByKey(key);
@@ -736,11 +729,8 @@ bool SpdySessionPool::TryPoolToEndpoint(
       // |host_port_proxy_pair| too.
       if (!available_session->VerifyDomainAuthentication(
               key.host_port_pair().host())) {
-        UMA_HISTOGRAM_ENUMERATION("Net.SpdyIPPoolDomainMatch", 0, 2);
         continue;
       }
-
-      UMA_HISTOGRAM_ENUMERATION("Net.SpdyIPPoolDomainMatch", 1, 2);
 
       // Add this session to the map so that we can find it next time.
       MapKeyToAvailableSession(key, available_session, aliases);

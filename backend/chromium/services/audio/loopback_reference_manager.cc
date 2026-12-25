@@ -63,8 +63,6 @@ ReferenceOpenOutcome MapStreamOpenOutcomeToReferenceOpenOutcome(
 }
 
 ReferenceOpenOutcome ReportOpenResult(ReferenceOpenOutcome outcome) {
-  base::UmaHistogramEnumeration("Media.Audio.LoopbackReference.OpenResult",
-                                outcome);
   return outcome;
 }
 
@@ -126,8 +124,6 @@ class LoopbackReferenceManagerCore
     EnsureLoopbackStreamClosed();
     // If the error callback has been used, there has been an error.
     bool had_runtime_error = !on_error_callback_;
-    base::UmaHistogramBoolean("Media.Audio.LoopbackReference.HadRuntimeError",
-                              had_runtime_error);
     if (had_runtime_error) {
       for (ReferenceOutput::Listener* listener : listeners_) {
         listener->OnReferenceStreamError();

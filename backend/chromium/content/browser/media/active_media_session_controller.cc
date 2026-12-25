@@ -183,24 +183,18 @@ void ActiveMediaSessionController::PerformAction(MediaSessionAction action) {
   switch (action) {
     case MediaSessionAction::kPreviousTrack:
       media_controller_remote_->PreviousTrack();
-      ui::RecordMediaHardwareKeyAction(
-          ui::MediaHardwareKeyAction::kPreviousTrack);
       return;
     case MediaSessionAction::kPlay:
       media_controller_remote_->Resume();
-      ui::RecordMediaHardwareKeyAction(ui::MediaHardwareKeyAction::kPlay);
       return;
     case MediaSessionAction::kPause:
       media_controller_remote_->Suspend();
-      ui::RecordMediaHardwareKeyAction(ui::MediaHardwareKeyAction::kPause);
       return;
     case MediaSessionAction::kNextTrack:
       media_controller_remote_->NextTrack();
-      ui::RecordMediaHardwareKeyAction(ui::MediaHardwareKeyAction::kNextTrack);
       return;
     case MediaSessionAction::kStop:
       media_controller_remote_->Stop();
-      ui::RecordMediaHardwareKeyAction(ui::MediaHardwareKeyAction::kStop);
       return;
     case MediaSessionAction::kSeekBackward:
     case MediaSessionAction::kSeekForward:

@@ -42,15 +42,6 @@ namespace blink {
 
 class BrowserInterfaceBrokerProxy;
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class VideoCaptureStartOutcome {
-  kStarted = 0,
-  kTimedout = 1,
-  kFailed = 2,
-  kMaxValue = kFailed,
-};
-
 // VideoCaptureImpl represents a capture device in renderer process. It provides
 // an interface for clients to command the capture (Start, Stop, etc), and
 // communicates back to these clients e.g. the capture state or incoming
@@ -188,8 +179,6 @@ class PLATFORM_EXPORT VideoCaptureImpl
 
   void OnStartTimedout();
 
-  void RecordStartOutcomeUMA(media::VideoCaptureError error_code);
-
   // Callback for when GPU context lost is detected. The method fetches the new
   // GPU factories handle on |main_task_runner_| and sets |gpu_factories_| to
   // the new handle.
@@ -241,7 +230,6 @@ class PLATFORM_EXPORT VideoCaptureImpl
   base::TimeTicks first_frame_ref_time_;
 
   VideoCaptureState state_;
-  bool start_outcome_reported_ = false;
 
   int num_first_frame_logs_ = 0;
 

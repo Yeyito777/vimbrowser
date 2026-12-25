@@ -67,7 +67,6 @@ class ClientBounceDetectionState {
   // finishes and commits.
   GURL previous_url;
   std::string current_site;
-  base::TimeTicks page_load_time;
   std::optional<base::Time> last_activation_time;
   std::optional<base::Time> last_storage_time;
   std::optional<base::Time> last_successful_web_authn_assertion_time;

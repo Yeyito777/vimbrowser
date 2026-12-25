@@ -263,13 +263,6 @@ void FirstPartySetsHandlerImplInstance::InvokePendingQueries() {
     queue.swap(*on_sets_ready_callbacks_);
   }
 
-  base::UmaHistogramCounts10000(
-      "Cookie.FirstPartySets.Browser.DelayedQueriesCount", queue.size());
-  base::UmaHistogramTimes("Cookie.FirstPartySets.Browser.MostDelayedQueryDelta",
-                          first_async_task_timer_.has_value()
-                              ? first_async_task_timer_->Elapsed()
-                              : base::TimeDelta());
-
   while (!queue.empty()) {
     base::OnceCallback callback = std::move(queue.front());
     queue.pop_front();
@@ -423,8 +416,6 @@ void FirstPartySetsHandlerImplInstance::DidClearSiteDataOnChangedSetsForContext(
   // or is for all data types if the task is dropped at shutdown, which is not
   // for our interest.
   bool success = failed_data_types == 0;
-  base::UmaHistogramBoolean(
-      "FirstPartySets.Initialization.ClearSiteDataOutcome", success);
   if (success) {
     db_helper_
         .AsyncCall(
@@ -466,10 +457,6 @@ void FirstPartySetsHandlerImplInstance::ComputeFirstPartySetMetadataInternal(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   CHECK(global_sets_.has_value());
 
-  base::UmaHistogramTimes(
-      "Cookie.FirstPartySets.EnqueueingDelay.ComputeMetadata3",
-      timer.Elapsed());
-
   std::move(callback).Run(
       global_sets_->ComputeMetadata(site, top_frame_site, config));
 }
@@ -480,12 +467,6 @@ FirstPartySetsHandlerImplInstance::GetContextConfigForPolicyInternal(
     base::optional_ref<const base::ElapsedTimer> timer) const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   CHECK(global_sets_.has_value());
-
-  if (timer.has_value()) {
-    base::UmaHistogramTimes(
-        "Cookie.FirstPartySets.EnqueueingDelay.ContextConfig2",
-        timer->Elapsed());
-  }
 
   if (!enabled_) {
     return net::FirstPartySetsContextConfig();

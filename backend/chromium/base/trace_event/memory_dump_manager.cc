@@ -580,14 +580,6 @@ MemoryDumpManager::ProcessMemoryDumpAsyncState::ProcessMemoryDumpAsyncState(
     MeasuredMemoryDumpProviderInfo::LogProviderCountHistograms(
         provider_name, req_args.level_of_detail, count);
   }
-
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Memory.Dump.Type.",
-                    MeasuredMemoryDumpProviderInfo::LevelOfDetailString(
-                        req_args.level_of_detail)}),
-      req_args.dump_type);
-  base::UmaHistogramEnumeration("Memory.Dump.Type.AllDetailLevels",
-                                req_args.dump_type);
 }
 
 MemoryDumpManager::ProcessMemoryDumpAsyncState::~ProcessMemoryDumpAsyncState() =

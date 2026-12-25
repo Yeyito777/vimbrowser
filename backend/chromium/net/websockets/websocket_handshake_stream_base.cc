@@ -51,8 +51,6 @@ void WebSocketHandshakeStreamBase::AddVectorHeaders(
                             headers);
   const size_t protocol_header_size = AddVectorHeaderIfNonEmpty(
       websockets::kSecWebSocketProtocol, protocols, headers);
-  base::UmaHistogramCounts10000("Net.WebSocket.ProtocolHeaderSize",
-                                protocol_header_size);
 }
 
 // static
@@ -155,12 +153,6 @@ bool WebSocketHandshakeStreamBase::ValidateExtensions(
   *accepted_extensions_descriptor = base::JoinString(header_values, ", ");
   params->deflate_enabled = seen_permessage_deflate;
   return true;
-}
-
-void WebSocketHandshakeStreamBase::RecordHandshakeResult(
-    HandshakeResult result) {
-  UMA_HISTOGRAM_ENUMERATION("Net.WebSocket.HandshakeResult2", result,
-                            HandshakeResult::NUM_HANDSHAKE_RESULT_TYPES);
 }
 
 }  // namespace net

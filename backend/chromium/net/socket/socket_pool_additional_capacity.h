@@ -67,11 +67,6 @@ class NET_EXPORT_PRIVATE SocketPoolAdditionalCapacity {
  private:
   enum class SocketPoolAction { kAllocation, kRelease };
 
-  static void LogStateTransition(SocketPoolAction action,
-                                 SocketPoolState current_state,
-                                 SocketPoolState next_state,
-                                 size_t sockets_in_use);
-
   SocketPoolAdditionalCapacity() = default;
   SocketPoolAdditionalCapacity(double base,
                                size_t capacity,

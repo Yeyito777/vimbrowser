@@ -90,8 +90,6 @@ std::unique_ptr<PreloadRequest> PreloadRequest::CreateIfNeeded(
 
 Resource* PreloadRequest::Start(Document* document) {
   DCHECK(document->domWindow());
-  base::UmaHistogramTimes("Blink.PreloadRequestWaitTime",
-                          base::TimeTicks::Now() - creation_time_);
 
   FetchInitiatorInfo initiator_info;
   initiator_info.name = AtomicString(initiator_name_);

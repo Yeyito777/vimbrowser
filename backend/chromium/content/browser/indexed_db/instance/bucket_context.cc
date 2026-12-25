@@ -140,12 +140,6 @@ struct GetBucketSpaceRequestWrapper {
         "IndexedDB.QuotaCheckTime2.DroppedRequest";
     static const char kSuccess[] = "IndexedDB.QuotaCheckTime2.Success";
     static const char kQuotaError[] = "IndexedDB.QuotaCheckTime2.QuotaError";
-    const char* histogram =
-        result_value ? result_value->has_value() ? kSuccess : kQuotaError
-                     : kDroppedRequest;
-    base::UmaHistogramCustomTimes(
-        histogram, base::TimeTicks::Now() - start_time, base::Milliseconds(1),
-        kTimeoutDuration * 2, /*buckets=*/50U);
 
     std::move(wrapped_callback)
         .Run(result_value.value_or(
@@ -874,8 +868,6 @@ BucketContext::InitBackingStore(bool create_if_missing) {
     // Creates the base directory if necessary, e.g.
     // <user-data-dir>/<profile-name>/IndexedDB/
     if (!base::CreateDirectory(data_path_)) {
-      ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_FAILED_DIRECTORY,
-                       bucket_locator());
       return {Status::IOError("Unable to create IndexedDB data path"),
               CreateDefaultError(), IndexedDBDataLossInfo()};
     }
@@ -884,8 +876,6 @@ BucketContext::InitBackingStore(bool create_if_missing) {
     blob_path = data_path_.Append(GetBlobStoreFileName(bucket_locator()));
 
     if (IsPathTooLong(database_path)) {
-      ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_ORIGIN_TOO_LONG,
-                       bucket_locator());
       return {Status::IOError("File path too long"), CreateDefaultError(),
               IndexedDBDataLossInfo()};
     }
@@ -921,18 +911,8 @@ BucketContext::InitBackingStore(bool create_if_missing) {
     }
   }
 
-  // Record this here because the !create_if_missing && not_found case
-  // shouldn't count as either a success or failure.
-  base::UmaHistogramEnumeration(kBackingStoreActionUmaName,
-                                IndexedDBAction::kBackingStoreOpenAttempt);
-
-  first_try_status.LogLevelDbStatus(
-      "WebCore.IndexedDB.BackingStore.OpenFirstTryResult");
-
   if (!status.ok()) [[unlikely]] {
     if (disk_full) {
-      ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_DISK_FULL,
-                       bucket_locator());
       quota_manager()->OnClientWriteFailed(bucket_locator().storage_key);
       return {status,
               DatabaseError(blink::mojom::IDBException::kQuotaError,
@@ -940,16 +920,10 @@ BucketContext::InitBackingStore(bool create_if_missing) {
                             "backing store for indexedDB.open."),
               data_loss_info};
     }
-    ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_NO_RECOVERY,
-                     bucket_locator());
     return {status, CreateDefaultError(), data_loss_info};
   }
 
   backing_store_.emplace(std::move(backing_store), histogram_suffix);
-
-  if (!in_memory()) {
-    ReportOpenStatus(INDEXED_DB_BACKING_STORE_OPEN_SUCCESS, bucket_locator());
-  }
 
   lock_manager_ = std::move(lock_manager);
   delegate().on_files_written.Run(/*flushed=*/true);

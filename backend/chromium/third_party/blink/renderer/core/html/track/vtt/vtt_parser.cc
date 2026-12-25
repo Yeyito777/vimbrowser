@@ -61,8 +61,7 @@ VTTParser::VTTParser(VTTParserClient* client, Document& document)
           Utf8Encoding()))),
       current_start_time_(0),
       current_end_time_(0),
-      client_(client),
-      contains_style_block_(false) {
+      client_(client) {
   UseCounter::Count(document, WebFeature::kVTTCueParser);
 }
 
@@ -89,9 +88,6 @@ void VTTParser::Flush() {
   line_reader_.SetEndOfStream();
   Parse();
   FlushPendingCue();
-
-  base::UmaHistogramBoolean("Accessibility.VTTContainsStyleBlock",
-                            contains_style_block_);
 }
 
 void VTTParser::Parse() {
@@ -225,7 +221,6 @@ VTTParser::ParseState VTTParser::CollectWebVTTBlock(const String& line) {
     // (tab) characters expected other than these characters it is invalid.
     if (line.starts_with("STYLE") && StringView(line, kStyleIdentifierLength)
                                          .IsAllSpecialCharacters<IsASpace>()) {
-      contains_style_block_ = true;
       current_content_.Clear();
       return kStyle;
     }

@@ -670,8 +670,6 @@ void WorkerScriptFetcher::OnUploadProgress(int64_t current_position,
 }
 
 void WorkerScriptFetcher::OnTransferSizeUpdated(int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kWorkerScriptFetcher);
   NOTREACHED();
 }
 

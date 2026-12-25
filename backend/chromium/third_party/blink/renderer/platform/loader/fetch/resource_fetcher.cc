@@ -120,9 +120,6 @@ constexpr base::TimeDelta kKeepaliveLoadersTimeout = base::Seconds(30);
 // Timeout for link preloads to be used after window.onload
 static constexpr base::TimeDelta kUnusedPreloadTimeout = base::Seconds(3);
 
-static constexpr char kCrossDocumentCachedResource[] =
-    "Blink.MemoryCache.CrossDocumentCachedResource3";
-
 static constexpr char kEarlyHintsInitiatorType[] = "early-hints";
 
 #define RESOURCE_HISTOGRAM_PREFIX "Blink.MemoryCache.RevalidationPolicy2."
@@ -132,29 +129,6 @@ static constexpr char kEarlyHintsInitiatorType[] = "early-hints";
     return #name;                \
     break;                       \
   }
-
-std::string_view ResourceTypeName(ResourceType type) {
-  // `ResourceType` variants in
-  // tools/metrics/histograms/metadata/blink/histograms.xml
-  // should be updated when you update the followings.
-  switch (type) {
-    RESOURCE_TYPE_NAME(Image)             // 1
-    RESOURCE_TYPE_NAME(CSSStyleSheet)     // 2
-    RESOURCE_TYPE_NAME(Script)            // 3
-    RESOURCE_TYPE_NAME(Font)              // 4
-    RESOURCE_TYPE_NAME(Raw)               // 5
-    RESOURCE_TYPE_NAME(SVGDocument)       // 6
-    RESOURCE_TYPE_NAME(XSLStyleSheet)     // 7
-    RESOURCE_TYPE_NAME(LinkPrefetch)      // 8
-    RESOURCE_TYPE_NAME(TextTrack)         // 9
-    RESOURCE_TYPE_NAME(Audio)             // 10
-    RESOURCE_TYPE_NAME(Video)             // 11
-    RESOURCE_TYPE_NAME(Manifest)          // 12
-    RESOURCE_TYPE_NAME(SpeculationRules)  // 13
-    RESOURCE_TYPE_NAME(Mock)              // 14
-    RESOURCE_TYPE_NAME(Dictionary)        // 15
-  }
-}
 
 ResourceLoadPriority TypeToPriority(ResourceType type) {
   switch (type) {
@@ -312,10 +286,6 @@ constexpr int kBoostedImageTarget = 5;
 
 // Area (in pixels) below which an image is considered "small".
 constexpr int kSmallImageMaxSize = 10000;
-
-std::string_view LinkPreloadStrForHistogram(bool link_preload) {
-  return link_preload ? "LinkPreload" : "NoLinkPreload";
-}
 
 }  // namespace
 
@@ -1024,31 +994,11 @@ void ResourceFetcher::UpdateMemoryCacheStats(
     return;
   }
 
-  if (params.IsSpeculativePreload() || params.IsLinkPreload()) {
-    RecordResourceHistogram("Preload.", factory.GetType(), policy);
-  } else {
-    RecordResourceHistogram("", factory.GetType(), policy);
-  }
-
-  // Aims to count Resource only referenced from MemoryCache (i.e. what would be
-  // dead if MemoryCache holds weak references to Resource). Currently we check
-  // references to Resource from ResourceClient and `preloads_` only, because
-  // they are major sources of references.
-  if (resource && !resource->IsAlive() && !ContainsAsPreload(resource)) {
-    RecordResourceHistogram("Dead.", factory.GetType(), policy);
-  }
-
   // Async (and defer) scripts may have more cache misses, track them
   // separately. See https://crbug.com/1043679 for context.
   if (params.Defer() != FetchParameters::DeferOption::kNoDefer &&
       factory.GetType() == ResourceType::kScript) {
-    UMA_HISTOGRAM_ENUMERATION(RESOURCE_HISTOGRAM_PREFIX "AsyncScript", policy);
   }
-}
-
-bool ResourceFetcher::ContainsAsPreload(Resource* resource) const {
-  auto it = preloads_.find(PreloadKey(resource->Url(), resource->GetType()));
-  return it != preloads_.end() && it->value == resource;
 }
 
 void ResourceFetcher::RemovePreload(Resource* resource) {
@@ -1152,23 +1102,6 @@ Resource* ResourceFetcher::RequestResource(FetchParameters& params,
   TRACE_EVENT_BEGIN(TRACE_DISABLED_BY_DEFAULT("network"), "ResourceLoad",
                     perfetto::Track(identifier), "url", resource_request.Url());
   absl::Cleanup record_times = [start = base::TimeTicks::Now(), &params] {
-    base::TimeDelta elapsed = base::TimeTicks::Now() - start;
-    base::UmaHistogramMicrosecondsTimes("Blink.Fetch.RequestResourceTime2",
-                                        elapsed);
-    if (params.Url().ProtocolIsData()) {
-      base::UmaHistogramMicrosecondsTimes(
-          "Blink.Fetch.RequestResourceTime2.Data", elapsed);
-      if (params.GetResourceRequest()
-              .GetKnownTransparentPlaceholderImageIndex() != kNotFound) {
-        base::UmaHistogramMicrosecondsTimes(
-            "Blink.Fetch.RequestResourceTime2.TransparentPlaceholderImage",
-            elapsed);
-      }
-    }
-    if (params.IsSpeculativePreload() || params.IsLinkPreload()) {
-      base::UmaHistogramMicrosecondsTimes(
-          "Blink.Fetch.RequestResourceTime2.Preload", elapsed);
-    }
   };
   TRACE_EVENT1("blink,blink.resource", "ResourceFetcher::requestResource",
                "url", params.Url().ElidedString().Utf8());
@@ -1305,14 +1238,6 @@ Resource* ResourceFetcher::RequestResource(FetchParameters& params,
   }
   DCHECK(resource);
   DCHECK_EQ(resource->GetType(), resource_type);
-
-  // in_cached_resources_map is checked to detect Resources shared across
-  // Documents, in the same way as features::kScopeMemoryCachePerContext.
-  if (!is_static_data && policy == RevalidationPolicy::kUse &&
-      !in_cached_resources_map) {
-    base::UmaHistogramEnumeration(kCrossDocumentCachedResource,
-                                  resource->GetType());
-  }
 
   if (policy != RevalidationPolicy::kUse) {
     resource->VirtualTimePauser() = std::move(pauser);
@@ -2152,14 +2077,12 @@ void ResourceFetcher::ScheduleWarnUnusedPreloads() {
 }
 
 void ResourceFetcher::WarnUnusedPreloads() {
-  int unused_resource_count = 0;
   for (const auto& pair : preloads_) {
     Resource* resource = pair.value;
     if (!resource || !resource->IsUnusedPreload()) {
       continue;
     }
 
-    ++unused_resource_count;
     if (resource->IsLinkPreload()) {
       String message = StrCat(
           {"The resource ", resource->Url().GetString(),
@@ -2174,19 +2097,8 @@ void ResourceFetcher::WarnUnusedPreloads() {
                    CreateTracedValueForUnusedPreload(
                        resource->Url(), Resource::MatchStatus::kOk,
                        resource->GetResourceRequest().GetDevToolsId()));
-
-      base::UmaHistogramCounts100("Renderer.Preload.UnusedResource",
-                                  static_cast<int>(resource->GetType()));
     }
-    base::UmaHistogramEnumeration("Renderer.Preload.UnusedResource2",
-                                  resource->GetType());
-    base::UmaHistogramEnumeration(
-        base::StrCat({"Renderer.Preload.UnusedResource2.",
-                      LinkPreloadStrForHistogram(resource->IsLinkPreload())}),
-        resource->GetType());
   }
-  base::UmaHistogramCounts100("Renderer.Preload.UnusedResourceCount",
-                              unused_resource_count);
 
   for (auto& pair : unused_early_hints_preloaded_resources_) {
     if (pair.value.state == EarlyHintsPreloadEntry::State::kWarnedUnused) {
@@ -2219,17 +2131,6 @@ void ResourceFetcher::HandleLoaderFinish(Resource* resource,
                                          LoaderFinishType type,
                                          uint32_t inflight_keepalive_bytes) {
   DCHECK(resource);
-
-  if (IsControlledByServiceWorker() ==
-      mojom::blink::ControllerServiceWorkerMode::kControlled) {
-    if (resource->GetResponse().WasFetchedViaServiceWorker()) {
-      base::UmaHistogramEnumeration("ServiceWorker.Subresource.Handled.Type2",
-                                    resource->GetType());
-    } else {
-      base::UmaHistogramEnumeration(
-          "ServiceWorker.Subresource.Fallbacked.Type2", resource->GetType());
-    }
-  }
 
   DCHECK_LE(inflight_keepalive_bytes, inflight_keepalive_bytes_);
   inflight_keepalive_bytes_ -= inflight_keepalive_bytes;
@@ -2355,19 +2256,6 @@ void ResourceFetcher::MoveResourceLoaderToNonBlocking(ResourceLoader* loader) {
 bool ResourceFetcher::StartLoad(Resource* resource) {
   CHECK(resource->GetType() == ResourceType::kFont ||
         resource->GetType() == ResourceType::kImage);
-  // Currently the metrics collection codes are duplicated here and in
-  // UpdateMemoryCacheStats() because we have two calling paths for triggering a
-  // load here and RequestResource().
-  // TODO(https://crbug.com/1376866): Consider merging the duplicated code.
-  if (resource->GetType() == ResourceType::kFont) {
-    base::UmaHistogramEnumeration(
-        RESOURCE_HISTOGRAM_PREFIX "Font",
-        RevalidationPolicyForMetrics::kPreviouslyDeferredLoad);
-  } else if (resource->GetType() == ResourceType::kImage) {
-    base::UmaHistogramEnumeration(
-        RESOURCE_HISTOGRAM_PREFIX "Image",
-        RevalidationPolicyForMetrics::kPreviouslyDeferredLoad);
-  }
   return StartLoad(resource, ResourceRequestBody(),
                    ImageLoadBlockingPolicy::kDefault,
                    RenderBlockingBehavior::kNonBlocking);
@@ -2966,17 +2854,6 @@ void ResourceFetcher::Trace(Visitor* visitor) const {
 const ResourceFetcher::ResourceFetcherSet&
 ResourceFetcher::MainThreadFetchers() {
   return MainThreadFetchersSet();
-}
-
-// The followings should match with `ResourceType` in
-// `third_party/blink/renderer/platform/loader/fetch/resource.h`
-void ResourceFetcher::RecordResourceHistogram(
-    std::string_view prefix,
-    ResourceType type,
-    RevalidationPolicyForMetrics policy) const {
-  base::UmaHistogramEnumeration(
-      base::StrCat({RESOURCE_HISTOGRAM_PREFIX, prefix, ResourceTypeName(type)}),
-      policy);
 }
 
 ResourceFetcher::ResourcePrepareHelper::ResourcePrepareHelper(

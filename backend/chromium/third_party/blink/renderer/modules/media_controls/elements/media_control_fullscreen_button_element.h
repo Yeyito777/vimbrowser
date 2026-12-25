@@ -31,7 +31,6 @@ class MediaControlFullscreenButtonElement final
 
  private:
   void DefaultEventHandler(Event&) override;
-  void RecordClickMetrics();
 };
 
 }  // namespace blink

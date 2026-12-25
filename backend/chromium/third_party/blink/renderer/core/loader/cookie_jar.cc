@@ -33,20 +33,6 @@
 
 namespace blink {
 namespace {
-
-enum class CookieCacheLookupResult {
-  kCacheMissFirstAccess = 0,
-  kCacheHitAfterGet = 1,
-  kCacheHitAfterSet = 2,
-  kCacheMissAfterGet = 3,
-  kCacheMissAfterSet = 4,
-  kMaxValue = kCacheMissAfterSet,
-};
-
-// Histogram for tracking first cookie requests.
-constexpr char kFirstCookieRequestHistogram[] =
-    "Blink.Experimental.Cookies.FirstCookieRequest";
-
 }  // namespace
 
 // Controls whether we apply an artificial delay to priming the CookieJar access
@@ -107,15 +93,12 @@ void CookieJar::SetCookie(const String& value) {
     }
     backend_answered_ = true;
   }
-  last_operation_was_set_ = true;
 
   base::TimeDelta elapsed = timer.Elapsed();
-  base::UmaHistogramTimes("Blink.SetCookieTime", elapsed);
 
   if (base::FeatureList::IsEnabled(kCookieJarAblation)) {
     base::TimeDelta delay = elapsed * kCookieJarAblationDelayFactor.Get() +
                             kCookieJarAblationDelayOffset.Get();
-    base::UmaHistogramMediumTimes("Blink.SetCookieTime.AblationDelay", delay);
     if (delay.is_positive()) {
       base::PlatformThread::Sleep(delay);
     }
@@ -155,7 +138,6 @@ String CookieJar::Cookies() {
   uint64_t new_version = last_version_;
   bool should_apply_devtools_overrides = ShouldApplyDevtoolsOverrides();
   const bool ipc_needed = IPCNeeded(should_apply_devtools_overrides);
-  base::UmaHistogramBoolean("Blink.Experimental.Cookies.IpcNeeded", ipc_needed);
   if (ipc_needed) {
     base::ReadOnlySharedMemoryRegion new_mapped_region;
     const bool get_version_shared_memory =
@@ -182,49 +164,19 @@ String CookieJar::Cookies() {
   }
 
   base::TimeDelta elapsed = timer.Elapsed();
-  constexpr int kMinTimeMicros = 10;
-  constexpr int kMaxTimeMicros = 1 * 1000 * 1000;  // 1 second
-  if (ipc_needed) {
-    base::UmaHistogramCustomCounts("Blink.CookiesTime.IpcNeeded2",
-                                   elapsed.InMicroseconds(), kMinTimeMicros,
-                                   kMaxTimeMicros, 50);
-
-    // Temporary histograms to investigate https://crbug.com/414748254.
-    switch (pipe_state) {
-      case RequestCookieManagerPipeState::kNoOldPipe:
-        base::UmaHistogramTimes("Blink.CookiesTime.NoOldPipe", elapsed);
-        break;
-      case RequestCookieManagerPipeState::kDisconnectedOldPipe:
-        base::UmaHistogramTimes("Blink.CookiesTime.DisconnectedOldPipe",
-                                elapsed);
-        break;
-      case RequestCookieManagerPipeState::kConnectedOldPipe:
-        base::UmaHistogramTimes("Blink.CookiesTime.ConnectedOldPipe", elapsed);
-        break;
-    }
-  } else {
-    base::UmaHistogramCustomCounts("Blink.CookiesTime.IpcNotNeeded2",
-                                   elapsed.InMicroseconds(), kMinTimeMicros,
-                                   kMaxTimeMicros, 50);
-  }
 
   // We should run the ablation study only for scenarios with ipc.
   if (base::FeatureList::IsEnabled(kCookieJarAblation) && ipc_needed) {
     base::TimeDelta delay = elapsed * kCookieJarAblationDelayFactor.Get() +
                             kCookieJarAblationDelayOffset.Get();
-    base::UmaHistogramMediumTimes("Blink.CookiesTime.AblationDelay2", delay);
 
     if (delay.is_positive()) {
-      // Report the actual delay caused by PlatformThread::Sleep(). See
-      // https://crbug.com/412532502 for more details.
-      SCOPED_UMA_HISTOGRAM_TIMER_MICROS("Blink.CookiesTime.AblationSleepTime");
       base::PlatformThread::Sleep(delay);
     }
   }
 
   UpdateCacheAfterGetRequest(cookie_url, value, new_version);
 
-  last_operation_was_set_ = false;
   if (is_first_operation_) {
     LogFirstCookieRequest(FirstCookieRequest::kFirstOperationWasGet);
   }
@@ -236,14 +188,12 @@ bool CookieJar::CookiesEnabled() {
   if (cookie_url.IsEmpty())
     return false;
 
-  base::ElapsedTimer timer;
   RequestRestrictedCookieManagerIfNeeded();
   bool cookies_enabled = false;
   backend_->CookiesEnabledFor(
       cookie_url, document_->SiteForCookies(), document_->TopFrameOrigin(),
       document_->GetExecutionContext()->GetStorageAccessApiStatus(),
       ShouldApplyDevtoolsOverrides(), &cookies_enabled);
-  base::UmaHistogramTimes("Blink.CookiesEnabledTime", timer.Elapsed());
   if (is_first_operation_) {
     LogFirstCookieRequest(FirstCookieRequest::kFirstOperationWasCookiesEnabled);
   }
@@ -260,7 +210,6 @@ void CookieJar::SetCookieManager(
 }
 
 void CookieJar::InvalidateCache() {
-  last_cookies_hash_.reset();
   last_cookies_ = String();
   last_version_ = mojo::shared_memory_version::kInvalidVersion;
 }
@@ -330,42 +279,15 @@ void CookieJar::UpdateCacheAfterGetRequest(const KURL& cookie_url,
       HashInts(blink::GetHash(cookie_url),
                cookie_string.IsNull() ? 0 : blink::GetHash(cookie_string));
 
-  CookieCacheLookupResult result =
-      CookieCacheLookupResult::kCacheMissFirstAccess;
-
-  // An invalid version means no shared memory communication so assume changes
-  // happened.
-  const bool cookie_is_unchanged =
-      new_version != mojo::shared_memory_version::kInvalidVersion &&
-      last_version_ == new_version;
-
-  if (last_cookies_hash_.has_value() && cookie_is_unchanged) {
-    if (last_cookies_hash_ == new_hash) {
-      result = last_operation_was_set_
-                   ? CookieCacheLookupResult::kCacheHitAfterSet
-                   : CookieCacheLookupResult::kCacheHitAfterGet;
-    } else {
-      result = last_operation_was_set_
-                   ? CookieCacheLookupResult::kCacheMissAfterSet
-                   : CookieCacheLookupResult::kCacheMissAfterGet;
-    }
-  }
-
-  UMA_HISTOGRAM_ENUMERATION("Blink.Experimental.Cookies.CacheLookupResult2",
-                            result);
-
   // Update the version to what it was before getting the string, ignoring any
   // changes that could have happened since then. This ensures as "stale" a
   // version as possible is used. This is the desired effect to avoid inhibiting
   // IPCs when not desired.
   last_version_ = new_version;
-  last_cookies_hash_ = new_hash;
 }
 
 void CookieJar::LogFirstCookieRequest(FirstCookieRequest first_cookie_request) {
   is_first_operation_ = false;
-  base::UmaHistogramEnumeration(kFirstCookieRequestHistogram,
-                                first_cookie_request);
 }
 
 bool CookieJar::ShouldApplyDevtoolsOverrides() const {

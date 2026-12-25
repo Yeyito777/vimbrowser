@@ -112,39 +112,6 @@ void BindWakeLockProvider(
   GetDeviceService().BindWakeLockProvider(std::move(receiver));
 }
 
-void LogDesktopCaptureFrameIsRefresh(DesktopMediaID::Type capturer_type,
-                                     bool is_refresh_frame) {
-  if (capturer_type == DesktopMediaID::TYPE_SCREEN) {
-    UMA_HISTOGRAM_BOOLEAN("WebRTC.DesktopCapture.FrameIsRefresh.Screen",
-                          is_refresh_frame);
-  } else {
-    UMA_HISTOGRAM_BOOLEAN("WebRTC.DesktopCapture.FrameIsRefresh.Window",
-                          is_refresh_frame);
-  }
-}
-
-void LogDesktopCaptureFrameRate(DesktopMediaID::Type capturer_type,
-                                int frame_rate_fps) {
-  if (capturer_type == DesktopMediaID::TYPE_SCREEN) {
-    UMA_HISTOGRAM_COUNTS_100("WebRTC.DesktopCapture.FrameRate.Screen",
-                             frame_rate_fps);
-  } else {
-    UMA_HISTOGRAM_COUNTS_100("WebRTC.DesktopCapture.FrameRate.Window",
-                             frame_rate_fps);
-  }
-}
-
-void LogDesktopCaptureRequestRefreshRate(DesktopMediaID::Type capturer_type,
-                                         int rrf_rate_fps) {
-  if (capturer_type == DesktopMediaID::TYPE_SCREEN) {
-    UMA_HISTOGRAM_COUNTS_100("WebRTC.DesktopCapture.RefreshRate.Screen",
-                             rrf_rate_fps);
-  } else {
-    UMA_HISTOGRAM_COUNTS_100("WebRTC.DesktopCapture.RefreshRate.Window",
-                             rrf_rate_fps);
-  }
-}
-
 // Helper class which request that the system-global Windows timer interrupt
 // frequency be raised at construction. The corresponding deactivation is done
 // at destruction. How high the frequency is raised depends on the system's
@@ -458,8 +425,6 @@ void DesktopCaptureDevice::Core::RequestRefreshFrame() {
     last_rrf_time_ = now;
     VLOG(2) << " rrf_delta_ms=" << delta_ms.InMillisecondsF()
             << ", rrf_rate=" << frame_rate_ << " [fps]";
-    const int rrf_rate_fps = base::saturated_cast<int>(frame_rate_ + 0.5);
-    LogDesktopCaptureRequestRefreshRate(capturer_type_, rrf_rate_fps);
   }
 
   if (!capture_in_progress_) {
@@ -497,13 +462,6 @@ void DesktopCaptureDevice::Core::OnCaptureResult(
 
   if (!first_capture_returned_) {
     first_capture_returned_ = true;
-    if (capturer_type_ == DesktopMediaID::TYPE_SCREEN) {
-      IncrementDesktopCaptureCounter(success ? FIRST_SCREEN_CAPTURE_SUCCEEDED
-                                             : FIRST_SCREEN_CAPTURE_FAILED);
-    } else {
-      IncrementDesktopCaptureCounter(success ? FIRST_WINDOW_CAPTURE_SUCCEEDED
-                                             : FIRST_WINDOW_CAPTURE_FAILED);
-    }
   }
 
   if (!success) {
@@ -511,11 +469,6 @@ void DesktopCaptureDevice::Core::OnCaptureResult(
     if (result == webrtc::DesktopCapturer::Result::ERROR_PERMANENT) {
       if (!first_permanent_error_logged) {
         first_permanent_error_logged = true;
-        if (capturer_type_ == DesktopMediaID::TYPE_SCREEN) {
-          IncrementDesktopCaptureCounter(SCREEN_CAPTURER_PERMANENT_ERROR);
-        } else {
-          IncrementDesktopCaptureCounter(WINDOW_CAPTURER_PERMANENT_ERROR);
-        }
       }
       client_->OnError(media::VideoCaptureError::
                            kDesktopCaptureDeviceWebrtcDesktopCapturerHasFailed,
@@ -814,7 +767,6 @@ void DesktopCaptureDevice::Core::CaptureFrame(bool is_refresh_frame) {
   DCHECK(!capture_in_progress_);
   TRACE_EVENT1("webrtc", __func__, "is_refresh_frame", is_refresh_frame);
   VLOG(2) << __func__ << "(is_refresh_frame=" << is_refresh_frame << ")";
-  LogDesktopCaptureFrameIsRefresh(capturer_type_, is_refresh_frame);
 
   capture_start_time_ = NowTicks();
 
@@ -847,8 +799,6 @@ void DesktopCaptureDevice::Core::CaptureFrame(bool is_refresh_frame) {
       last_capture_time_ = capture_start_time_;
       VLOG(2) << " delta_ms=" << delta_ms.InMillisecondsF()
               << ", frame_rate=" << frame_rate_ << " [fps]";
-      const int frame_rate_fps = base::saturated_cast<int>(frame_rate_ + 0.5);
-      LogDesktopCaptureFrameRate(capturer_type_, frame_rate_fps);
     }
   }
 
@@ -934,10 +884,6 @@ std::unique_ptr<media::VideoCaptureDevice> DesktopCaptureDevice::Create(
       if (screen_capturer && screen_capturer->SelectSource(source.id)) {
         capturer = std::make_unique<webrtc::DesktopAndCursorComposer>(
             std::move(screen_capturer), options);
-        IncrementDesktopCaptureCounter(SCREEN_CAPTURER_CREATED);
-        IncrementDesktopCaptureCounter(
-            source.audio_share ? SCREEN_CAPTURER_CREATED_WITH_AUDIO
-                               : SCREEN_CAPTURER_CREATED_WITHOUT_AUDIO);
       } else if (device_client) {
         device_client->OnLog(
             "DesktopCaptureDevice::Create fails because either screen_capturer "
@@ -952,7 +898,6 @@ std::unique_ptr<media::VideoCaptureDevice> DesktopCaptureDevice::Create(
       if (window_capturer && window_capturer->SelectSource(source.id)) {
         capturer = std::make_unique<webrtc::DesktopAndCursorComposer>(
             std::move(window_capturer), options);
-        IncrementDesktopCaptureCounter(WINDOW_CAPTURER_CREATED);
       } else if (device_client) {
         device_client->OnLog(
             "DesktopCaptureDevice::Create fails because either window_capturer "

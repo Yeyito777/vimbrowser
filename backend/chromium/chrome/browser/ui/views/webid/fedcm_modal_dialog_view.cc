@@ -56,10 +56,6 @@ content::WebContents* FedCmModalDialogView::ShowPopupWindow(
   }
 
   if (!url.is_valid() || !url.SchemeIsHTTPOrHTTPS()) {
-    UMA_HISTOGRAM_ENUMERATION(
-        "Blink.FedCm.IdpSigninStatus.ShowPopupWindowResult",
-        ShowPopupWindowResult::kFailedByInvalidUrl);
-
     return nullptr;
   }
 
@@ -74,18 +70,11 @@ content::WebContents* FedCmModalDialogView::ShowPopupWindow(
   }
 
   if (!popup_window_) {
-    UMA_HISTOGRAM_ENUMERATION(
-        "Blink.FedCm.IdpSigninStatus.ShowPopupWindowResult",
-        ShowPopupWindowResult::kFailedForOtherReasons);
-
     return nullptr;
   }
 
   ResizeAndFocusPopupWindow();
   Observe(popup_window_);
-
-  UMA_HISTOGRAM_ENUMERATION("Blink.FedCm.IdpSigninStatus.ShowPopupWindowResult",
-                            ShowPopupWindowResult::kSuccess);
 
   return popup_window_;
 }
@@ -95,16 +84,7 @@ void FedCmModalDialogView::ClosePopupWindow() {
     return;
   }
 
-  std::string histogram_name =
-      active_mode_sheet_type_ == webid::SheetType::kLoading
-          ? "Blink.FedCm.Button.LoadingStatePopupInteraction"
-          : "Blink.FedCm.Button.UseOtherAccountPopupInteraction";
-  PopupInteraction metric =
-      num_lost_focus_ > 0
-          ? PopupInteraction::kLosesFocusAndIdpInitiatedClose
-          : PopupInteraction::kNeverLosesFocusAndIdpInitiatedClose;
   if (!popup_interaction_metric_recorded_) {
-    base::UmaHistogramEnumeration(histogram_name, metric);
     popup_interaction_metric_recorded_ = true;
   }
 
@@ -113,10 +93,6 @@ void FedCmModalDialogView::ClosePopupWindow() {
   content::WebContents* popup = popup_window_;
   popup_window_ = nullptr;
   popup->Close();
-
-  UMA_HISTOGRAM_ENUMERATION(
-      "Blink.FedCm.IdpSigninStatus.ClosePopupWindowReason",
-      FedCmModalDialogView::ClosePopupWindowReason::kIdpInitiatedClose);
 }
 
 void FedCmModalDialogView::ResizeAndFocusPopupWindow() {
@@ -133,18 +109,9 @@ void FedCmModalDialogView::ResizeAndFocusPopupWindow() {
 }
 
 void FedCmModalDialogView::WebContentsDestroyed() {
-  std::string histogram_name =
-      active_mode_sheet_type_ == webid::SheetType::kLoading
-          ? "Blink.FedCm.Button.LoadingStatePopupInteraction"
-          : "Blink.FedCm.Button.UseOtherAccountPopupInteraction";
   // Closing the window causes the focus to be lost so `num_lost_focus_` is at
   // least 1.
-  PopupInteraction metric =
-      num_lost_focus_ > 1
-          ? PopupInteraction::kLosesFocusAndPopupWindowDestroyed
-          : PopupInteraction::kNeverLosesFocusAndPopupWindowDestroyed;
   if (!popup_interaction_metric_recorded_) {
-    base::UmaHistogramEnumeration(histogram_name, metric);
     popup_interaction_metric_recorded_ = true;
   }
 
@@ -157,10 +124,6 @@ void FedCmModalDialogView::WebContentsDestroyed() {
   if (observer_) {
     observer_->OnPopupWindowDestroyed();
   }
-
-  UMA_HISTOGRAM_ENUMERATION(
-      "Blink.FedCm.IdpSigninStatus.ClosePopupWindowReason",
-      FedCmModalDialogView::ClosePopupWindowReason::kPopupWindowDestroyed);
 }
 
 void FedCmModalDialogView::SetCustomYPosition(int y) {
@@ -177,7 +140,6 @@ bool FedCmModalDialogView::UserCloseCancelsFlow() {
 
 void FedCmModalDialogView::OnWebContentsLostFocus(
     content::RenderWidgetHost* render_widget_host) {
-  ++num_lost_focus_;
 }
 
 void FedCmModalDialogView::ResetObserver() {

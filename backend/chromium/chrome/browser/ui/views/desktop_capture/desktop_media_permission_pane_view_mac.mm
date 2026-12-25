@@ -157,10 +157,6 @@ void DesktopMediaPermissionPaneViewMac::OpenScreenRecordingSettingsPane() {
   switch (type_) {
     case DesktopMediaList::Type::kScreen:
     case DesktopMediaList::Type::kWindow:
-      RecordAction(base::UserMetricsAction(
-          type_ == DesktopMediaList::Type::kScreen
-              ? "GetDisplayMedia.PermissionPane.Screen.ClickedButton"
-              : "GetDisplayMedia.PermissionPane.Window.ClickedButton"));
       base::ThreadPool::PostTask(FROM_HERE,
                                  open_screen_recording_settings_callback_);
       return;

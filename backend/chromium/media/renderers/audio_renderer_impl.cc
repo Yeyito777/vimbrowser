@@ -412,13 +412,6 @@ void AudioRendererImpl::OnDeviceInfoReceived(
   DCHECK(init_cb_);
   DCHECK_EQ(state_, kInitializing);
 
-  // Fall-back to a fake audio sink if the audio device can't be setup; this
-  // allows video playback in cases where there is no audio hardware.
-  //
-  // TODO(dalecurtis): We could disable the audio track here too.
-  UMA_HISTOGRAM_ENUMERATION("Media.AudioRendererImpl.SinkStatus",
-                            output_device_info.device_status(),
-                            OUTPUT_DEVICE_STATUS_MAX + 1);
   // We always populate `null_sink_` to simplify state checks elsewhere.
   null_sink_ = base::MakeRefCounted<NullAudioSink>(task_runner_);
   if (output_device_info.device_status() != OUTPUT_DEVICE_STATUS_OK) {

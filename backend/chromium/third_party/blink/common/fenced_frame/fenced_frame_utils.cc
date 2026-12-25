@@ -28,10 +28,4 @@ bool IsValidUrnUuidURL(const GURL& url) {
              .is_valid();
 }
 
-void RecordFencedFrameCreationOutcome(
-    const FencedFrameCreationOutcome outcome) {
-  base::UmaHistogramEnumeration(
-      kFencedFrameCreationOrNavigationOutcomeHistogram, outcome);
-}
-
 }  // namespace blink

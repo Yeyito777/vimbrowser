@@ -187,8 +187,6 @@ class FeedStream : public FeedApi,
   void ReportOtherUserAction(const StreamType& stream_type,
                              FeedUserActionType action_type) override;
   void ReportOtherUserAction(FeedUserActionType action_type) override;
-  void ReportInfoCardTrackViewStarted(SurfaceId surface_id,
-                                      int info_card_type) override;
   void ReportInfoCardViewed(SurfaceId surface_id,
                             int info_card_type,
                             int minimum_view_interval_seconds) override;
@@ -255,8 +253,6 @@ class FeedStream : public FeedApi,
   void SetMetadata(feedstore::Metadata metadata);
   bool SetMetadata(std::optional<feedstore::Metadata> metadata);
   void SetStreamStale(const StreamType& stream_type, bool is_stale);
-
-  MetricsReporter& GetMetricsReporter() const { return *metrics_reporter_; }
 
   void PrefetchImage(const GURL& url);
 

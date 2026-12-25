@@ -386,9 +386,6 @@ void CrxUpdateService::OnDemandUpdateInternal(const std::string& id,
                                               Callback callback) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  UMA_HISTOGRAM_ENUMERATION("ComponentUpdater.Calls", UPDATE_TYPE_MANUAL,
-                            UPDATE_TYPE_COUNT);
-
   auto crx_data_callback = base::BindOnce(&CrxUpdateService::GetCrxComponents,
                                           weak_ptr_factory_.GetWeakPtr());
   auto update_complete_callback = base::BindOnce(
@@ -409,9 +406,6 @@ void CrxUpdateService::OnDemandUpdateInternal(const std::string& id,
 bool CrxUpdateService::CheckForUpdates(
     UpdateScheduler::OnFinishedCallback on_finished) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  UMA_HISTOGRAM_ENUMERATION("ComponentUpdater.Calls", UPDATE_TYPE_AUTOMATIC,
-                            UPDATE_TYPE_COUNT);
 
   if (components_order_.empty()) {
     base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
@@ -478,12 +472,6 @@ void CrxUpdateService::OnUpdateComplete(Callback callback,
                                         update_client::Error error) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   VLOG(1) << "Update completed with error " << static_cast<int>(error);
-
-  UMA_HISTOGRAM_BOOLEAN("ComponentUpdater.UpdateCompleteResult",
-                        error != update_client::Error::NONE);
-  UMA_HISTOGRAM_ENUMERATION("ComponentUpdater.UpdateCompleteError", error);
-  UMA_HISTOGRAM_LONG_TIMES_100("ComponentUpdater.UpdateCompleteTime",
-                               base::TimeTicks::Now() - start_time);
 
   for (const auto& id : components_pending_unregistration_) {
     if (!update_client_->IsUpdating(id)) {

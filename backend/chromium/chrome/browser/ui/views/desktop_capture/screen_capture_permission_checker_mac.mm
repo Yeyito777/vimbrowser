@@ -75,9 +75,6 @@ void ScreenCapturePermissionCheckerMac::OnPermissionUpdate(
   has_pending_task_ = false;
 
   if (!has_recorded_uma_) {
-    base::UmaHistogramBoolean(
-        "Media.Ui.GetDisplayMedia.HasScreenRecordingPermission",
-        has_permission);
     has_recorded_uma_ = true;
   }
 

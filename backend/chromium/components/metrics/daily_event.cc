@@ -30,14 +30,6 @@ class CallbackObserver : public DailyEvent::Observer {
   base::RepeatingClosure closure_;
 };
 
-void RecordIntervalTypeHistogram(const std::string& histogram_name,
-                                 DailyEvent::IntervalType type) {
-  if (histogram_name.empty()) {
-    return;
-  }
-  base::UmaHistogramEnumeration(histogram_name, type);
-}
-
 }  // namespace
 
 DailyEvent::Observer::Observer() = default;
@@ -79,7 +71,6 @@ void DailyEvent::CheckInterval() {
     DVLOG(1) << "DailyEvent time loaded: " << last_fired_;
     if (last_fired_.is_null()) {
       DVLOG(1) << "DailyEvent first run.";
-      RecordIntervalTypeHistogram(histogram_name_, IntervalType::FIRST_RUN);
       OnInterval(now, IntervalType::FIRST_RUN);
       return;
     }
@@ -87,13 +78,11 @@ void DailyEvent::CheckInterval() {
   int days_elapsed = (now - last_fired_).InDays();
   if (days_elapsed >= 1) {
     DVLOG(1) << "DailyEvent day elapsed.";
-    RecordIntervalTypeHistogram(histogram_name_, IntervalType::DAY_ELAPSED);
     OnInterval(now, IntervalType::DAY_ELAPSED);
   } else if (days_elapsed <= -1) {
     // The "last fired" time is more than a day in the future, so the clock
     // must have been changed.
     DVLOG(1) << "DailyEvent clock change detected.";
-    RecordIntervalTypeHistogram(histogram_name_, IntervalType::CLOCK_CHANGED);
     OnInterval(now, IntervalType::CLOCK_CHANGED);
   }
 }

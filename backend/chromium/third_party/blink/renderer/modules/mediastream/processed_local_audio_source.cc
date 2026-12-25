@@ -67,21 +67,6 @@ std::string GetEnsureSourceIsStartedLogString(
       device.session_id().ToString().c_str());
 }
 
-void LogInputDeviceParametersToUma(
-    const media::AudioParameters& input_device_params) {
-  UMA_HISTOGRAM_ENUMERATION("WebRTC.AudioInputChannelLayout",
-                            input_device_params.channel_layout(),
-                            media::CHANNEL_LAYOUT_MAX + 1);
-  media::AudioSampleRate asr;
-  if (media::ToAudioSampleRate(input_device_params.sample_rate(), &asr)) {
-    UMA_HISTOGRAM_ENUMERATION("WebRTC.AudioInputSampleRate", asr,
-                              media::kAudioSampleRateMax + 1);
-  } else {
-    UMA_HISTOGRAM_COUNTS_1M("WebRTC.AudioInputSampleRateUnexpected",
-                            input_device_params.sample_rate());
-  }
-}
-
 }  // namespace
 
 ProcessedLocalAudioSource::ProcessedLocalAudioSource(
@@ -185,7 +170,6 @@ bool ProcessedLocalAudioSource::EnsureSourceIsStarted() {
 
   // Determine the audio format required of the AudioCapturerSource.
   const media::AudioParameters input_device_params = device().input;
-  LogInputDeviceParametersToUma(input_device_params);
   auto maybe_audio_capture_params = media::AudioProcessor::ComputeInputFormat(
       input_device_params, processing_layout_.webrtc_processing_settings());
 

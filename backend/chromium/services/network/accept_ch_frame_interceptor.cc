@@ -91,8 +91,6 @@ net::Error AcceptCHFrameInterceptor::OnConnected(
   // Find client hints that are in the ACCEPT_CH frame that were not already
   // included in the request
   const auto hints = ComputeAcceptCHFrameHints(accept_ch_frame, headers);
-  base::UmaHistogramBoolean("Net.URLLoader.AcceptCH.RunObserverCall",
-                            !hints.empty());
   if (hints.empty()) {
     return net::OK;
   }
@@ -105,9 +103,6 @@ net::Error AcceptCHFrameInterceptor::OnConnected(
   auto record = [](net::CompletionOnceCallback callback,
                    base::TimeTicks call_time, perfetto::Track track,
                    int status) {
-    base::UmaHistogramMicrosecondsTimes("Net.URLLoader.AcceptCH.RoundTripTime",
-                                        base::TimeTicks::Now() - call_time);
-    base::UmaHistogramSparse("Net.URLLoader.AcceptCH.Status", -status);
     TRACE_EVENT_END("loading", track, "status", status);
     std::move(callback).Run(status);
   };

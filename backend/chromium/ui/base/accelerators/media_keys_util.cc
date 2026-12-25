@@ -7,9 +7,4 @@
 #include "base/metrics/histogram_macros.h"
 
 namespace ui {
-
-void RecordMediaHardwareKeyAction(ui::MediaHardwareKeyAction action) {
-  UMA_HISTOGRAM_ENUMERATION(kMediaHardwareKeyActionHistogramName, action);
-}
-
 }  // namespace ui

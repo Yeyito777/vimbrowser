@@ -34,10 +34,6 @@ void ChromePDFDocumentHelperClient::UpdateContentRestrictions(
                                content_restrictions);
 }
 
-void ChromePDFDocumentHelperClient::OnSaveURL() {
-  RecordDownloadSource(DOWNLOAD_INITIATED_BY_PDF_SAVE);
-}
-
 void ChromePDFDocumentHelperClient::SetPluginCanSave(
     content::RenderFrameHost* render_frame_host,
     bool can_save) {

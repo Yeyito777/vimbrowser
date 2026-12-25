@@ -184,8 +184,6 @@ XrResult OpenXrPlatformHelper::CreateInstance(XrInstance* instance,
   if (local_floor_ext_supported) {
     extensions.push_back(XR_EXT_LOCAL_FLOOR_EXTENSION_NAME);
   }
-  UMA_HISTOGRAM_BOOLEAN("XR.OpenXR.LocalFloorExtAvailable",
-                        local_floor_ext_supported);
 
   // Enable any other platform-specific extensions that we don't just enable or
   // try to enable across the board.

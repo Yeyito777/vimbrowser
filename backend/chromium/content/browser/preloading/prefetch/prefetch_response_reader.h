@@ -206,8 +206,6 @@ class CONTENT_EXPORT PrefetchResponseReader final
 
   void OnServingURLLoaderMojoDisconnect();
 
-  PrefetchStreamingURLLoaderStatus GetStatusForRecording() const;
-
   // Stores info from the response head that will be needed later, before it is
   // stored into `head_` (for non-redirect responses) or `event_queue_` (or
   // redirect responses).
@@ -258,9 +256,6 @@ class CONTENT_EXPORT PrefetchResponseReader final
   // semantics for multiple client settings, but so far we don't have any
   // specific plans.
   std::optional<PrefetchErrorOnResponseReceived> failure_reason_;
-  bool served_before_completion_{false};
-  bool served_after_completion_{false};
-  bool should_record_metrics_{true};
 
   // If present, this includes the sorted and unique names of the cookies which
   // were specified in the Cookie-Indices header, and a hash of their values as

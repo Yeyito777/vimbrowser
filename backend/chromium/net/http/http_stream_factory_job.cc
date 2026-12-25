@@ -425,8 +425,6 @@ void HttpStreamFactory::Job::OnStreamReadyCallback(
   DCHECK_NE(job_type_, PRECONNECT_DNS_ALPN_H3);
   DCHECK(!is_websocket_ || try_websocket_over_http2_);
 
-  base::UmaHistogramTimes("Net.HttpStreamFactory.OnStreamReadyCallbackDelay",
-                          base::TimeTicks::Now() - stream_ready_time);
   MaybeCopyConnectionAttemptsFromHandle();
 
   delegate_->OnStreamReady(this);
@@ -499,7 +497,6 @@ void HttpStreamFactory::Job::OnNeedsClientAuthCallback(
 }
 
 void HttpStreamFactory::Job::OnPreconnectsComplete(int result) {
-  RecordPreconnectHistograms(result);
   delegate_->OnPreconnectsComplete(this, result);
   // |this| may be deleted after this call.
 }
@@ -1223,38 +1220,7 @@ bool HttpStreamFactory::Job::ShouldThrottleConnectForSpdy() const {
       SchemeHostPortForSupportsSpdy(), request_info_.network_anonymization_key);
 }
 
-void HttpStreamFactory::Job::RecordPreconnectHistograms(int result) {
-  CHECK(job_type_ == PRECONNECT || job_type_ == PRECONNECT_DNS_ALPN_H3);
-  constexpr std::string_view kHistogramBase =
-      "Net.SessionCreate.GoogleSearch.Preconnect2";
-  if (!IsGoogleHostWithAlpnH3(destination_.host())) {
-    return;
-  }
-  bool is_session_reuse = false;
-  if (using_quic_) {
-    auto completion_result_histogram =
-        base::StrCat({kHistogramBase, ".Quic.CompletionResult"});
-    // TODO(crbug.com/376304027): Expand this to non-Quic as well. Currently,
-    // H1 and H2 does not return precise failure reason.
-    base::UmaHistogramSparse(completion_result_histogram, -result);
-    base::UmaHistogramSparse(
-        base::StrCat({completion_result_histogram,
-                      job_type_ == PRECONNECT ? ".PreconnectJob"
-                                              : ".PreconnectDnsAlpnH3Job"}),
-        -result);
-    is_session_reuse = using_existing_quic_session_;
-  } else {
-    is_session_reuse = existing_spdy_session_ != nullptr;
-  }
-
-  base::UmaHistogramBoolean(
-      base::StrCat({kHistogramBase, using_quic_ ? ".Quic" : ".Spdy",
-                    ".IsSessionReused"}),
-      is_session_reuse);
-}
-
 void HttpStreamFactory::Job::RecordCompletionHistograms(int result) {
-  constexpr std::string_view kHistogramBase = "Net.SessionCreate";
   bool is_session_reuse = using_quic_ ? using_existing_quic_session_
                                       : existing_spdy_session_ != nullptr;
   // We only record session creation which succeeded and the ones that we
@@ -1262,20 +1228,6 @@ void HttpStreamFactory::Job::RecordCompletionHistograms(int result) {
   if (result != OK || is_session_reuse) {
     return;
   }
-  if (request_info_.traffic_annotation.is_valid()) {
-    base::UmaHistogramSparse(
-        base::StrCat(
-            {kHistogramBase, using_quic_ ? ".Quic" : ".Spdy",
-             ".TrafficAnnotation",
-             IsGoogleHostWithAlpnH3(destination_.host()) ? ".GoogleHost" : ""}),
-        request_info_.traffic_annotation.unique_id_hash_code);
-  }
-  base::UmaHistogramBoolean(
-      base::StrCat(
-          {kHistogramBase, using_quic_ ? ".Quic" : ".Spdy",
-           ".HasTrafficAnnotation",
-           IsGoogleHostWithAlpnH3(destination_.host()) ? ".GoogleHost" : ""}),
-      request_info_.traffic_annotation.is_valid());
 }
 
 }  // namespace net

@@ -41,13 +41,6 @@
 namespace content {
 
 namespace {
-
-void RecordSkipReason(
-    ServiceWorkerControlleeRequestHandler::FetchHandlerSkipReason skip_reason) {
-  base::UmaHistogramEnumeration("ServiceWorker.FetchHandler.SkipReason",
-                                skip_reason);
-}
-
 const char* FetchHandlerTypeToString(
     ServiceWorkerVersion::FetchHandlerType type) {
   switch (type) {
@@ -345,11 +338,6 @@ void ServiceWorkerControlleeRequestHandler::ContinueWithActivatedVersion(
   DCHECK_NE(active_version->fetch_handler_existence(),
             ServiceWorkerVersion::FetchHandlerExistence::UNKNOWN);
 
-  base::UmaHistogramEnumeration(
-      "ServiceWorker.FetchHandler."
-      "TypeAtContinueWithActivatedVersion",
-      active_version->fetch_handler_type());
-
   if (service_worker_client_->IsContainerForWindowClient()) {
     service_worker_client_->AddServiceWorkerToUpdate(active_version);
   }
@@ -363,7 +351,6 @@ void ServiceWorkerControlleeRequestHandler::ContinueWithActivatedVersion(
 
   switch (active_version->fetch_handler_type()) {
     case ServiceWorkerVersion::FetchHandlerType::kNoHandler: {
-      RecordSkipReason(FetchHandlerSkipReason::kNoFetchHandler);
       TRACE_EVENT(
           "ServiceWorker",
           "ServiceWorkerControlleeRequestHandler::ContinueWithActivatedVersion",
@@ -373,7 +360,6 @@ void ServiceWorkerControlleeRequestHandler::ContinueWithActivatedVersion(
       return;
     }
     case ServiceWorkerVersion::FetchHandlerType::kEmptyFetchHandler: {
-      RecordSkipReason(FetchHandlerSkipReason::kSkippedForEmptyFetchHandler);
       TRACE_EVENT(
           "ServiceWorker",
           "ServiceWorkerControlleeRequestHandler::ContinueWithActivatedVersion",
@@ -396,8 +382,6 @@ void ServiceWorkerControlleeRequestHandler::ContinueWithActivatedVersion(
       return;
     }
     case ServiceWorkerVersion::FetchHandlerType::kNotSkippable: {
-      // Otherwise, record the skip reason as kNotSkipped.
-      RecordSkipReason(FetchHandlerSkipReason::kNotSkipped);
       TRACE_EVENT(
           "ServiceWorker",
           "ServiceWorkerControlleeRequestHandler::ContinueWithActivatedVersion",

@@ -137,13 +137,9 @@ void MediaControlTimelineElement::DefaultEventHandler(Event& event) {
   RenderBarSegments();
 
   if (BeginScrubbingEvent(event)) {
-    Platform::Current()->RecordAction(
-        UserMetricsAction("Media.Controls.ScrubbingBegin"));
     is_scrubbing_ = true;
     GetMediaControls().BeginScrubbing(MediaControlsImpl::IsTouchEvent(&event));
   } else if (EndScrubbingEvent(event)) {
-    Platform::Current()->RecordAction(
-        UserMetricsAction("Media.Controls.ScrubbingEnd"));
     is_scrubbing_ = false;
     GetMediaControls().EndScrubbing();
   }
@@ -155,7 +151,6 @@ void MediaControlTimelineElement::DefaultEventHandler(Event& event) {
 
   if (IsA<MouseEvent>(event) || IsA<KeyboardEvent>(event) ||
       IsA<GestureEvent>(event) || IsA<PointerEvent>(event)) {
-    MaybeRecordInteracted();
   }
 
   // Update the value based on the touchmove event.

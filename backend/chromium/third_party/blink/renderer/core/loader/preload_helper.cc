@@ -772,9 +772,6 @@ void PreloadHelper::LoadLinksFromHeader(
   if (header_value.empty())
     return;
 
-  base::UmaHistogramEnumeration("Blink.LinkHeader.LoadLinksFromHeaderMode",
-                                mode);
-
   const bool is_subresource_load = IsSubresourceLoad(mode);
   const bool from_same_origin =
       document ? document->GetExecutionContext()
@@ -900,10 +897,6 @@ void PreloadHelper::LoadLinksFromHeader(
                               pending_preload);
       }
       if (is_compression_dictionary_load_allowed) {
-        if (params.rel.IsCompressionDictionary()) {
-          base::UmaHistogramEnumeration("Blink.SharedDictionary.Hint.Discovery",
-                                        SharedDictionaryHintType::kHttpHeader);
-        }
         FetchCompressionDictionaryIfNeeded(params, *document, pending_preload);
       }
     }
@@ -956,8 +949,6 @@ void PreloadHelper::FetchCompressionDictionaryIfNeeded(
 Resource* PreloadHelper::StartPreload(ResourceType type,
                                       FetchParameters& params,
                                       Document& document) {
-  base::ElapsedTimer timer;
-
   ResourceFetcher* resource_fetcher = document.Fetcher();
   Resource* resource = nullptr;
   switch (type) {
@@ -1006,9 +997,6 @@ Resource* PreloadHelper::StartPreload(ResourceType type,
     default:
       NOTREACHED();
   }
-
-  base::UmaHistogramMicrosecondsTimes("Blink.PreloadRequestStartDuration",
-                                      timer.Elapsed());
 
   return resource;
 }

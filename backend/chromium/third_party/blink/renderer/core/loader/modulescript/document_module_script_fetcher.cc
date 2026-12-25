@@ -72,9 +72,6 @@ void DocumentModuleScriptFetcher::NotifyFinished(Resource* resource) {
   std::tie(streamer, not_streamed_reason) = ScriptStreamer::TakeFrom(
       script_resource, mojom::blink::ScriptType::kModule);
 
-  ScriptStreamer::RecordStreamingHistogram(ScriptSchedulingType::kAsync,
-                                           streamer, not_streamed_reason);
-
   TRACE_EVENT(TRACE_DISABLED_BY_DEFAULT("v8.compile"),
               "DocumentModuleScriptFetcher::NotifyFinished",
               perfetto::TerminatingFlow::FromPointer(this),

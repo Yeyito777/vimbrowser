@@ -9,24 +9,4 @@
 #include "base/notreached.h"
 
 namespace unexportable_keys {
-
-std::string_view GetBackgroundTaskTypeSuffixForHistograms(
-    BackgroundTaskType type) {
-  switch (type) {
-    case BackgroundTaskType::kGetAllKeys:
-      return ".GetAllKeys";
-    case BackgroundTaskType::kGenerateKey:
-      return ".GenerateKey";
-    case BackgroundTaskType::kFromWrappedKey:
-      return ".FromWrappedKey";
-    case BackgroundTaskType::kSign:
-      return ".Sign";
-    case BackgroundTaskType::kDeleteKeys:
-      return ".DeleteKeys";
-    case BackgroundTaskType::kDeleteAllKeys:
-      return ".DeleteAllKeys";
-  }
-  NOTREACHED();
-}
-
 }  // namespace unexportable_keys

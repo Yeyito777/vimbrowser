@@ -103,9 +103,6 @@ class MOJO_SYSTEM_IMPL_EXPORT Channel
     };
 
     static constexpr size_t kMinIpczHeaderSize = offsetof(IpczHeader, v2);
-    static bool IsAtLeastV2(const IpczHeader& header) {
-      return header.size >= offsetof(IpczHeader, v2) + sizeof(header.v2);
-    }
 
 #pragma pack(pop)
 
@@ -277,18 +274,9 @@ class MOJO_SYSTEM_IMPL_EXPORT Channel
       std::vector<PlatformHandle>& handles) = 0;
 
  protected:
-  void RecordSentMessageMetrics(size_t payload_size);
 
  private:
   friend class base::RefCountedThreadSafe<Channel>;
-
-  // Records histograms counting sent messages per process type. Must be
-  // subsampled.
-  static void RecordSentMessageProcessType();
-
-  // Records histograms counting received messages per process type. Must be
-  // subsampled.
-  static void RecordReceivedMessageProcessType();
 
   class ReadBuffer;
 

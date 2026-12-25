@@ -147,23 +147,6 @@ NetLogWithSource CreateNetLogWithSource(
   return NetLogWithSource::Make(net_log, NetLogSourceType::URL_REQUEST);
 }
 
-// TODO(https://crbug.com/366284840): remove this, once the "retry" header is
-// handled in URLLoader.
-net::cookie_util::StorageAccessStatusOutcome
-ConvertSecFetchStorageAccessHeaderValueToOutcome(
-    net::cookie_util::StorageAccessStatus storage_access_status) {
-  using enum net::cookie_util::StorageAccessStatusOutcome;
-  switch (storage_access_status) {
-    case net::cookie_util::StorageAccessStatus::kInactive:
-      return kValueInactive;
-    case net::cookie_util::StorageAccessStatus::kActive:
-      return kValueActive;
-    case net::cookie_util::StorageAccessStatus::kNone:
-      return kValueNone;
-  }
-  NOTREACHED();
-}
-
 }  // namespace
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -736,8 +719,6 @@ void URLRequest::StartJob(std::unique_ptr<URLRequestJob> job) {
     }
   }
 
-  RecordReferrerGranularityMetrics(same_origin_for_metrics);
-
   // Start() always completes asynchronously.
   //
   // Status is generally set by URLRequestJob itself, but Start() calls
@@ -1286,31 +1267,6 @@ void URLRequest::OnCallToDelegateComplete(int error) {
   delegate_event_type_ = NetLogEventType::FAILED;
 }
 
-void URLRequest::RecordReferrerGranularityMetrics(
-    bool request_is_same_origin) const {
-  GURL referrer_url(referrer_);
-  bool referrer_more_descriptive_than_its_origin =
-      referrer_url.is_valid() && referrer_url.PathForRequestPiece().size() > 1;
-
-  // To avoid renaming the existing enum, we have to use the three-argument
-  // histogram macro.
-  if (request_is_same_origin) {
-    UMA_HISTOGRAM_ENUMERATION(
-        "Net.URLRequest.ReferrerPolicyForRequest.SameOrigin", referrer_policy_,
-        static_cast<int>(ReferrerPolicy::MAX) + 1);
-    UMA_HISTOGRAM_BOOLEAN(
-        "Net.URLRequest.ReferrerHasInformativePath.SameOrigin",
-        referrer_more_descriptive_than_its_origin);
-  } else {
-    UMA_HISTOGRAM_ENUMERATION(
-        "Net.URLRequest.ReferrerPolicyForRequest.CrossOrigin", referrer_policy_,
-        static_cast<int>(ReferrerPolicy::MAX) + 1);
-    UMA_HISTOGRAM_BOOLEAN(
-        "Net.URLRequest.ReferrerHasInformativePath.CrossOrigin",
-        referrer_more_descriptive_than_its_origin);
-  }
-}
-
 ConnectionAttempts URLRequest::GetConnectionAttempts() const {
   if (job_)
     return job_->GetConnectionAttempts();
@@ -1351,12 +1307,6 @@ StorageAccessStatusCache URLRequest::CalculateStorageAccessStatus() const {
   std::optional<net::cookie_util::StorageAccessStatus> storage_access_status =
       network_delegate()->GetStorageAccessStatus(*this,
                                                  deferred_redirect_info_);
-  base::UmaHistogramEnumeration(
-      "API.StorageAccessHeader.StorageAccessStatusOutcome",
-      storage_access_status
-          ? ConvertSecFetchStorageAccessHeaderValueToOutcome(
-                storage_access_status.value())
-          : net::cookie_util::StorageAccessStatusOutcome::kOmittedSameSite);
   return StorageAccessStatusCache(storage_access_status);
 }
 

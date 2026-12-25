@@ -379,8 +379,6 @@ Canvas2DRecorderContext::Canvas2DRecorderContext(float effective_zoom)
 }
 
 Canvas2DRecorderContext::~Canvas2DRecorderContext() {
-  UMA_HISTOGRAM_CUSTOM_COUNTS("Blink.Canvas.MaximumStateStackDepth",
-                              max_state_stack_depth_, 1, 33, 32);
 }
 
 void Canvas2DRecorderContext::save() {
@@ -1356,9 +1354,6 @@ void Canvas2DRecorderContext::fillRect(double x,
       !state.PatternIsAccelerated(
           CanvasRenderingContext2DState::kFillPaintType)) {
     DisableAcceleration();
-    base::UmaHistogramEnumeration(
-        "Blink.Canvas.GPUFallbackToCPU",
-        GPUFallbackToCPUScenario::kLargePatternDrawnToGPU);
   }
 
   // clamp to float to avoid float cast overflow when used as SkScalar
@@ -2318,11 +2313,6 @@ Canvas2DRecorderContext::UsageCounters::UsageCounters()
       num_frames_since_reset(0) {}
 
 namespace {
-
-void CanvasOverdrawHistogram(Canvas2DRecorderContext::OverdrawOp op) {
-  UMA_HISTOGRAM_ENUMERATION("Blink.Canvas.OverdrawOp", op);
-}
-
 }  // unnamed namespace
 
 void Canvas2DRecorderContext::WillOverwriteCanvas(
@@ -2331,8 +2321,6 @@ void Canvas2DRecorderContext::WillOverwriteCanvas(
   if (host) {  // CSS paint use cases not counted.
     UseCounter::Count(GetTopExecutionContext(),
                       WebFeature::kCanvasRenderingContext2DHasOverdraw);
-    CanvasOverdrawHistogram(op);
-    CanvasOverdrawHistogram(OverdrawOp::kTotal);
   }
 
   // We only hit the kHasTransform bucket if the op is affected by transforms.
@@ -2340,15 +2328,6 @@ void Canvas2DRecorderContext::WillOverwriteCanvas(
     const CanvasRenderingContext2DState& state = GetState();
     bool has_clip = state.HasClip();
     bool has_transform = !state.GetTransform().IsIdentity();
-    if (has_clip && has_transform) {
-      CanvasOverdrawHistogram(OverdrawOp::kHasClipAndTransform);
-    }
-    if (has_clip) {
-      CanvasOverdrawHistogram(OverdrawOp::kHasClip);
-    }
-    if (has_transform) {
-      CanvasOverdrawHistogram(OverdrawOp::kHasTransform);
-    }
   }
 
   if (MemoryManagedPaintRecorder* recorder = Recorder(); recorder != nullptr) {

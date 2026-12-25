@@ -97,142 +97,12 @@ const DesktopMediaSourceViewStyle& GetSingleScreenStyle() {
 }
 
 namespace {
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class AudioToggleStatus {
-  kAudioNotRequested = 0,
-  kAudioRequestedButNotSupported = 1,
-  kAudioRequestedButUserDidNotApprove = 2,
-  kAudioRequestedAndUserApproved = 3,
-  kMaxValue = kAudioRequestedAndUserApproved
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class SelectedTabDiscardStatus {
-  kNonDiscarded = 0,
-  kDiscarded = 1,
-  kMaxValue = kDiscarded
-};
-
 #if !BUILDFLAG(IS_CHROMEOS) && defined(USE_AURA)
 DesktopMediaID::Id AcceleratedWidgetToDesktopMediaId(
     gfx::AcceleratedWidget accelerated_widget) {
   return static_cast<DesktopMediaID::Id>(accelerated_widget);
 }
 #endif
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class GDMResult {
-  kDialogDismissed = 0,       // Tab/window closed, navigation, etc.
-  kUserCancelled = 1,         // User explicitly cancelled.
-  kUserSelectedScreen = 2,    // Screen selected.
-  kUserSelectedWindow = 3,    // Window selected.
-  kUserSelectedOtherTab = 4,  // Other tab selected from tab-list.
-  kUserSelectedThisTab = 5,   // Current tab selected from tab-list.
-  kMaxValue = kUserSelectedThisTab
-};
-
-void RecordUma(GDMResult result, base::TimeTicks dialog_open_time) {
-  base::UmaHistogramEnumeration(
-      "Media.Ui.GetDisplayMedia.BasicFlow.UserInteraction", result);
-
-  const base::TimeDelta elapsed = base::TimeTicks::Now() - dialog_open_time;
-  base::HistogramBase* histogram = base::LinearHistogram::FactoryTimeGet(
-      "Media.Ui.GetDisplayMedia.BasicFlow.DialogDuration",
-      /*minimum=*/base::Milliseconds(500), /*maximum=*/base::Seconds(45),
-      /*bucket_count=*/91, base::HistogramBase::kUmaTargetedHistogramFlag);
-  histogram->AddTime(elapsed);
-}
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class PermissionInteraction {
-  kNotShown = 0,
-  kShown = 1,
-  kClicked = 2,
-  kMaxValue = kClicked
-};
-
-void RecordUmaCancellation(base::TimeTicks dialog_open_time) {
-  RecordAction(base::UserMetricsAction("GetDisplayMedia.Cancel"));
-  RecordUma(GDMResult::kUserCancelled, dialog_open_time);
-}
-
-// Convenience function for recording UMA.
-void RecordUmaSelection(content::GlobalRenderFrameHostId capturer_global_id,
-                        const DesktopMediaID& selected_media,
-                        DesktopMediaList::Type source_type,
-                        base::TimeTicks dialog_open_time) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  switch (source_type) {
-    case DesktopMediaList::Type::kNone:
-    case DesktopMediaList::Type::kCurrentTab:
-      NOTREACHED();
-
-    case DesktopMediaList::Type::kScreen:
-      RecordAction(base::UserMetricsAction("GetDisplayMedia.SelectScreen"));
-      RecordUma(GDMResult::kUserSelectedScreen, dialog_open_time);
-      return;
-
-    case DesktopMediaList::Type::kWindow:
-      RecordAction(base::UserMetricsAction("GetDisplayMedia.SelectWindow"));
-      RecordUma(GDMResult::kUserSelectedWindow, dialog_open_time);
-      return;
-
-    case DesktopMediaList::Type::kWebContents: {
-      RecordAction(
-          base::UserMetricsAction("GetDisplayMedia.SelectWebContents"));
-      // Whether the current tab was selected. Note that this can happen
-      // through a non-explicit selection of the current tab through the
-      // list of all available tabs.
-
-      // TODO(crbug.com/379869738) Remove GetUnsafeValue.
-      const bool current_tab_selected =
-          capturer_global_id.child_id.GetUnsafeValue() ==
-              selected_media.web_contents_id.render_process_id &&
-          capturer_global_id.frame_routing_id ==
-              selected_media.web_contents_id.main_render_frame_id;
-
-      RecordUma(current_tab_selected ? GDMResult::kUserSelectedThisTab
-                                     : GDMResult::kUserSelectedOtherTab,
-                dialog_open_time);
-      return;
-    }
-  }
-  NOTREACHED();
-}
-
-#if BUILDFLAG(IS_MAC)
-void RecordUma(PermissionInteraction permission_interaction) {
-  base::UmaHistogramEnumeration(
-      "Media.Ui.GetDisplayMedia.PermissionInteractionMac",
-      permission_interaction);
-}
-
-void RecordPermissionButtonOpenedAction(DesktopMediaList::Type type) {
-  switch (type) {
-    case DesktopMediaList::Type::kScreen:
-      RecordAction(base::UserMetricsAction(
-          "GetDisplayMedia.PermissionPane.Screen.Opened"));
-      return;
-
-    case DesktopMediaList::Type::kWindow:
-      RecordAction(base::UserMetricsAction(
-          "GetDisplayMedia.PermissionPane.Window.Opened"));
-      return;
-
-    case DesktopMediaList::Type::kWebContents:
-    case DesktopMediaList::Type::kCurrentTab:
-    case DesktopMediaList::Type::kNone:
-      break;
-  }
-  NOTREACHED();
-}
-#endif  // BUILDFLAG(IS_MAC)
 
 std::u16string GetLabelForReselectButton(DesktopMediaList::Type type) {
   switch (type) {
@@ -375,21 +245,6 @@ bool DesktopMediaPickerDialogView::AudioSupported(
   NOTREACHED();
 }
 
-bool DesktopMediaPickerDialogView::AudioRequestedForType(
-    DesktopMediaList::Type type) const {
-  // TODO(crbug.com/397167331): Instead of special-casing kScreen, iterate
-  // over the `categories_`, find the one with the relevant `type` and
-  // return `category.audio_offered`.
-  if (type == DesktopMediaList::Type::kScreen) {
-    return audio_requested_ && !screen_exclude_system_audio_requested_;
-  } else if (type == DesktopMediaList::Type::kWindow) {
-    return audio_requested_ && (window_audio_type_requested_ !=
-                                blink::mojom::WindowAudioPreference::kExclude);
-  } else {
-    return audio_requested_;
-  }
-}
-
 DesktopMediaPickerDialogView::DisplaySurfaceCategory::DisplaySurfaceCategory(
     DesktopMediaList::Type type,
     std::unique_ptr<DesktopMediaListController> controller,
@@ -422,7 +277,6 @@ DesktopMediaPickerDialogView::DesktopMediaPickerDialogView(
       request_source_(params.request_source),
       app_name_(params.app_name),
       audio_requested_(params.request_audio),
-      screen_exclude_system_audio_requested_(params.exclude_system_audio),
       is_screen_audio_offered_(audio_requested_ &&
                                !params.exclude_system_audio &&
                                AudioSupported(DesktopMediaList::Type::kScreen)),
@@ -442,7 +296,6 @@ DesktopMediaPickerDialogView::DesktopMediaPickerDialogView(
       dialog_open_time_(base::TimeTicks::Now()) {
   CHECK(!params.force_audio_checkboxes_to_default_checked ||
         !params.exclude_system_audio);
-  RecordAction(base::UserMetricsAction("GetDisplayMedia.ShowDialog"));
 
 #if BUILDFLAG(IS_MAC)
   screen_capture_permission_checker_ =
@@ -453,10 +306,6 @@ DesktopMediaPickerDialogView::DesktopMediaPickerDialogView(
       AudioCapturePermissionChecker::MaybeCreate(base::BindRepeating(
           &DesktopMediaPickerDialogView::OnAudioPermissionUpdate,
           weak_factory_.GetWeakPtr()));
-  RecordUmaAudioCapturePermissionCheckerInteractions(
-      audio_capture_permission_checker_
-          ? AudioCapturePermissionCheckerInteractions::kEnabled
-          : AudioCapturePermissionCheckerInteractions::kDisabled);
 #endif
 
   SetModalType(params.modality);
@@ -678,13 +527,6 @@ DesktopMediaPickerDialogView::DesktopMediaPickerDialogView(
 }
 
 DesktopMediaPickerDialogView::~DesktopMediaPickerDialogView() {
-#if BUILDFLAG(IS_MAC)
-  RecordPermissionInteractionUma();
-#endif
-}
-
-void DesktopMediaPickerDialogView::RecordUmaDismissal() const {
-  RecordUma(GDMResult::kDialogDismissed, dialog_open_time_);
 }
 
 void DesktopMediaPickerDialogView::TabSelectedAt(int index) {
@@ -716,8 +558,6 @@ void DesktopMediaPickerDialogView::ConfigureUIForNewPane(int index) {
   }
 #if BUILDFLAG(IS_MAC)
   if (category.pane->IsPermissionPaneVisible()) {
-    permission_pane_was_shown_ = true;
-    RecordPermissionButtonOpenedAction(category.type);
   }
 #endif
 }
@@ -882,160 +722,6 @@ bool DesktopMediaPickerDialogView::IsAudioSharingApprovedByUser() const {
          categories_[index].pane->IsAudioSharingApprovedByUser();
 }
 
-void DesktopMediaPickerDialogView::RecordSourceCountsUma() {
-  // Note that tabs are counted up to 1000, and windows/screens up to 100.
-
-  const std::optional<int> tab_count =
-      CountSourcesOfType(DesktopMediaList::Type::kWebContents);
-  if (tab_count.has_value()) {
-    base::UmaHistogramCounts1000(
-        "Media.Ui.GetDisplayMedia.BasicFlow.SourceCount.Tabs",
-        tab_count.value());
-  }
-
-  const std::optional<int> window_count =
-      CountSourcesOfType(DesktopMediaList::Type::kWindow);
-  if (window_count.has_value()) {
-    base::UmaHistogramCounts100(
-        "Media.Ui.GetDisplayMedia.BasicFlow.SourceCount.Windows",
-        window_count.value());
-  }
-
-  const std::optional<int> screen_count =
-      CountSourcesOfType(DesktopMediaList::Type::kScreen);
-  if (screen_count.has_value()) {
-    base::UmaHistogramCounts100(
-        "Media.Ui.GetDisplayMedia.BasicFlow.SourceCount.Screens",
-        screen_count.value());
-  }
-}
-
-void DesktopMediaPickerDialogView::RecordAudioToggleUma(
-    const content::DesktopMediaID& source) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  if (request_source_ != RequestSource::kGetDisplayMedia) {
-    return;
-  }
-
-  const char* display_surface = nullptr;
-  switch (source.type) {
-    case DesktopMediaID::Type::TYPE_WEB_CONTENTS:
-      display_surface = "Tabs";
-      break;
-    case DesktopMediaID::Type::TYPE_WINDOW:
-      display_surface = "Windows";
-      break;
-    case DesktopMediaID::Type::TYPE_SCREEN:
-      display_surface = "Screens";
-      break;
-    case DesktopMediaID::Type::TYPE_NONE:
-      break;  // Should not happen - subsequent CHECK failure.
-  }
-  CHECK_NE(display_surface, nullptr);
-  const std::string name =
-      base::StrCat({"Media.Ui.GetDisplayMedia.BasicFlow.AudioToggleState.",
-                    display_surface});
-
-  const DesktopMediaList::Type type = AsDesktopMediaListType(source.type);
-  AudioToggleStatus status;
-  if (!AudioRequestedForType(type)) {
-    status = AudioToggleStatus::kAudioNotRequested;
-  } else if (!AudioSupported(type)) {
-    status = AudioToggleStatus::kAudioRequestedButNotSupported;
-  } else {
-    status = source.audio_share
-                 ? AudioToggleStatus::kAudioRequestedAndUserApproved
-                 : AudioToggleStatus::kAudioRequestedButUserDidNotApprove;
-  }
-
-  base::UmaHistogramEnumeration(name, status);
-
-  if (source.type == DesktopMediaID::Type::TYPE_WINDOW &&
-      window_audio_type_offered_ == DesktopMediaID::AudioType::kApplication) {
-    base::UmaHistogramEnumeration(
-        "Media.Ui.GetDisplayMedia.BasicFlow.AudioToggleState.WindowsAppAudio",
-        status);
-  }
-}
-
-void DesktopMediaPickerDialogView::RecordTabDiscardedStatusUma(
-    const DesktopMediaID& source) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  if (source.type != DesktopMediaID::Type::TYPE_WEB_CONTENTS) {
-    return;
-  }
-
-  const WebContentsMediaCaptureId& web_contents_id = source.web_contents_id;
-  RenderFrameHost* const rfh = RenderFrameHost::FromID(
-      web_contents_id.render_process_id, web_contents_id.main_render_frame_id);
-  WebContents* const wc = WebContents::FromRenderFrameHost(rfh);
-  if (!wc) {
-    return;
-  }
-
-  const SelectedTabDiscardStatus status =
-      wc->WasDiscarded() ? SelectedTabDiscardStatus::kDiscarded
-                         : SelectedTabDiscardStatus::kNonDiscarded;
-
-  // Note: For simplicty's sake, we count all invocations of the picker,
-  // regardless of whether getDisplayMedia() or extension-based.
-  base::UmaHistogramEnumeration(
-      "Media.Ui.GetDisplayMedia.BasicFlow.SelectedTabDiscardStatus", status);
-}
-
-#if BUILDFLAG(IS_MAC)
-void DesktopMediaPickerDialogView::RecordUserActionOnDeniedAudioPermissionUma(
-    std::optional<content::DesktopMediaID> source) const {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  if (request_source_ != RequestSource::kGetDisplayMedia) {
-    return;
-  }
-
-  if (!audio_capture_permission_checker_ ||
-      audio_capture_permission_checker_->GetState() !=
-          AudioCapturePermissionChecker::State::kDenied) {
-    return;
-  }
-
-  AudioCapturePermissionCheckerInteractions action;
-  if (!source) {
-    action =
-        AudioCapturePermissionCheckerInteractions::kCancelSharingAfterDenial;
-  } else if (source->type == DesktopMediaID::Type::TYPE_WEB_CONTENTS) {
-    action = AudioCapturePermissionCheckerInteractions::kShareTabAfterDenial;
-  } else {
-    action = source->audio_share
-                 ? AudioCapturePermissionCheckerInteractions::
-                       kShareWindowOrScreenWithAudioAfterDenial
-                 : AudioCapturePermissionCheckerInteractions::
-                       kShareWindowOrScreenWithoutAudioAfterDenial;
-  }
-
-  RecordUmaAudioCapturePermissionCheckerInteractions(action);
-}
-#endif  // BUILDFLAG(IS_MAC)
-
-std::optional<int> DesktopMediaPickerDialogView::CountSourcesOfType(
-    DesktopMediaList::Type type) {
-  std::optional<int> count;
-
-  for (const DisplaySurfaceCategory& category : categories_) {
-    if (category.type != type) {
-      continue;
-    }
-
-    if (!count.has_value()) {
-      count = 0;
-    }
-    *count += static_cast<int>(category.controller->GetSourceCount());
-  }
-
-  return count;
-}
-
 void DesktopMediaPickerDialogView::DetachParent() {
   parent_ = nullptr;
 }
@@ -1115,17 +801,6 @@ bool DesktopMediaPickerDialogView::Accept() {
     source.window_audio_type = window_audio_type_offered_;
   }
 
-  if (request_source_ == RequestSource::kGetDisplayMedia) {
-    RecordUmaSelection(capturer_global_id_, source, GetSelectedSourceListType(),
-                       dialog_open_time_);
-  }
-  RecordSourceCountsUma();
-  RecordAudioToggleUma(source);
-  RecordTabDiscardedStatusUma(source);
-#if BUILDFLAG(IS_MAC)
-  RecordUserActionOnDeniedAudioPermissionUma(source);
-#endif
-
   if (parent_) {
     parent_->NotifyDialogResult(source);
   }
@@ -1135,14 +810,6 @@ bool DesktopMediaPickerDialogView::Accept() {
 }
 
 bool DesktopMediaPickerDialogView::Cancel() {
-  if (request_source_ == RequestSource::kGetDisplayMedia) {
-    RecordUmaCancellation(dialog_open_time_);
-  }
-  RecordSourceCountsUma();
-#if BUILDFLAG(IS_MAC)
-  RecordUserActionOnDeniedAudioPermissionUma(std::nullopt);
-#endif
-
   return views::DialogDelegateView::Cancel();
 }
 
@@ -1181,7 +848,6 @@ void DesktopMediaPickerDialogView::AcceptSpecificSource(
 }
 
 void DesktopMediaPickerDialogView::Reject() {
-  RecordSourceCountsUma();
   CancelDialog();
 }
 
@@ -1255,27 +921,6 @@ void DesktopMediaPickerDialogView::OnPermissionUpdate(bool has_permission) {
   }
 }
 
-void DesktopMediaPickerDialogView::RecordPermissionInteractionUma() const {
-  if (initial_permission_state_.value_or(true)) {
-    return;
-  }
-
-  bool permission_button_was_clicked = false;
-  for (auto& category : categories_) {
-    if (category.pane->WasPermissionButtonClicked()) {
-      permission_button_was_clicked = true;
-      break;
-    }
-  }
-
-  const PermissionInteraction permission_interaction =
-      permission_button_was_clicked ? PermissionInteraction::kClicked
-      : permission_pane_was_shown_  ? PermissionInteraction::kShown
-                                    : PermissionInteraction::kNotShown;
-
-  RecordUma(permission_interaction);
-}
-
 void DesktopMediaPickerDialogView::OnAudioSharingApprovedByUserUpdate() {
   const int index = GetSelectedTabIndex();
   CHECK_GE(index, 0);
@@ -1329,9 +974,6 @@ DesktopMediaPickerImpl::DesktopMediaPickerImpl() : dialog_(nullptr) {}
 
 DesktopMediaPickerImpl::~DesktopMediaPickerImpl() {
   if (dialog_) {
-    if (request_source_ == RequestSource::kGetDisplayMedia) {
-      dialog_->RecordUmaDismissal();
-    }
     dialog_->DetachParent();
     dialog_->GetWidget()->Close();
   }

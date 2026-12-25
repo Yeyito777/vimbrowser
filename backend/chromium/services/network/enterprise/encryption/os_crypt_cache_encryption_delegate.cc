@@ -50,15 +50,11 @@ OSCryptCacheEncryptionDelegate::GetEncryptionFileOperationsFactory(
   std::optional<std::string> decrypted_primary_key =
       instance_->DecryptData(encrypted_primary_key_);
   if (!decrypted_primary_key.has_value()) {
-    base::UmaHistogramBoolean(
-        "Enterprise.EncryptedCache.FactoryCreationSuccess", false);
     LOG(ERROR) << "Failed to decrypt the primary key.";
     return nullptr;
   }
   crypto::ProcessBoundString primary_key(std::move(*decrypted_primary_key));
 
-  base::UmaHistogramBoolean("Enterprise.EncryptedCache.FactoryCreationSuccess",
-                            true);
   encrypted_file_operations_factory_ =
       base::MakeRefCounted<EncryptedBackendFileOperationsFactory>(
           file_operations_factory, std::move(primary_key));
@@ -72,15 +68,11 @@ OSCryptCacheEncryptionDelegate::GetCacheEntryHasher() {
   std::optional<std::string> decrypted_primary_key =
       instance_->DecryptData(encrypted_primary_key_);
   if (!decrypted_primary_key.has_value()) {
-    base::UmaHistogramBoolean(
-        "Enterprise.EncryptedCache.KeyHasherObtainSuccess", false);
     LOG(ERROR) << "Failed to decrypt the primary key.";
     return nullptr;
   }
   crypto::ProcessBoundString primary_key(std::move(*decrypted_primary_key));
 
-  base::UmaHistogramBoolean("Enterprise.EncryptedCache.KeyHasherObtainSuccess",
-                            true);
   return std::make_unique<EncryptedCacheEntryHasher>(std::move(primary_key));
 }
 

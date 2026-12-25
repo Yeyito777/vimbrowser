@@ -162,8 +162,6 @@ base::OnceCallback<void(ResultType)> WrapCallbackWithWeakPtrCheck(
 
 void RecordErrorHistogram(const char* method_name,
                           SQLitePersistentSharedDictionaryStore::Error error) {
-  base::UmaHistogramEnumeration(
-      base::StrCat({kHistogramPrefix, method_name, ".Error"}), error);
 }
 
 template <typename ResultType>
@@ -667,13 +665,6 @@ SQLitePersistentSharedDictionaryStore::Backend::
                    GetDictionarySizePerSite(top_frame_site));
   ASSIGN_OR_RETURN(uint64_t count_per_site,
                    GetDictionaryCountPerSite(top_frame_site));
-
-  base::UmaHistogramMemoryKB(
-      base::StrCat({kHistogramPrefix, "DictionarySizeKBPerSiteWhenAdded"}),
-      size_per_site);
-  base::UmaHistogramCounts1000(
-      base::StrCat({kHistogramPrefix, "DictionaryCountPerSiteWhenAdded"}),
-      count_per_site);
 
   if ((max_size_per_site == 0 || size_per_site <= max_size_per_site) &&
       count_per_site <= max_count_per_site) {

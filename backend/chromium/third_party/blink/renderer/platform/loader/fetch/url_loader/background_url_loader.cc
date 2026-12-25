@@ -650,8 +650,6 @@ bool BackgroundURLLoader::CanHandleRequest(
   CHECK(IsMainThread());
   auto result =
       CanHandleRequestInternal(request, options, is_prefech_only_document);
-  base::UmaHistogramEnumeration(
-      kBackgroundResourceFetchSupportStatusHistogramName, result);
   return result == BackgroundResourceFetchSupportStatus::kSupported;
 }
 

@@ -14,15 +14,6 @@ namespace blink {
 // Gets UMA prefix for CDM.
 std::string GetUMAPrefixForCdm(const media::CdmConfig& cdm_config);
 
-// Reports CreateCdmStatus UMA.
-void ReportCreateCdmStatusUMA(const std::string& uma_prefix,
-                              bool is_cdm_created,
-                              media::CreateCdmStatus status);
-
-// Reports CreateCdm time UMA.
-void ReportCreateCdmTimeUMA(const std::string& uma_prefix,
-                            base::TimeDelta sample);
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_MEDIA_CREATE_CDM_UMA_HELPER_H_

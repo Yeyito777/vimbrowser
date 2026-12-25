@@ -45,14 +45,6 @@ constexpr auto kTimeToInteractiveWindow = base::Seconds(5);
 // requests for this duration of time.
 constexpr int kNetworkQuietMaximumConnections = 2;
 
-const char kHistogramInputDelay[] = "PageLoad.InteractiveTiming.InputDelay3";
-const char kHistogramInputTimestamp[] =
-    "PageLoad.InteractiveTiming.InputTimestamp3";
-const char kHistogramProcessingTime[] =
-    "PageLoad.InteractiveTiming.ProcessingTime";
-const char kHistogramTimeToNextPaint[] =
-    "PageLoad.InteractiveTiming.TimeToNextPaint";
-
 // static
 const char InteractiveDetector::kSupplementName[] = "InteractiveDetector";
 
@@ -289,12 +281,6 @@ void InteractiveDetector::HandleForInputDelay(
     page_event_times_.first_input_delays_after_back_forward_cache_restore
         .back() = delay;
   }
-
-  UMA_HISTOGRAM_CUSTOM_TIMES(kHistogramInputDelay, delay, base::Milliseconds(1),
-                             base::Seconds(60), 50);
-  UMA_HISTOGRAM_CUSTOM_TIMES(kHistogramInputTimestamp,
-                             event_timestamp - page_event_times_.nav_start,
-                             base::Milliseconds(10), base::Minutes(10), 100);
 
 
   if (GetSupplementable()->Loader() && interactive_timing_metrics_changed) {
@@ -631,15 +617,6 @@ void InteractiveDetector::SetTickClockForTesting(const base::TickClock* clock) {
 void InteractiveDetector::SetTaskRunnerForTesting(
     scoped_refptr<base::SingleThreadTaskRunner> task_runner_for_testing) {
   time_to_interactive_timer_.MoveToNewTaskRunner(task_runner_for_testing);
-}
-
-void InteractiveDetector::RecordInputEventTimingUMA(
-    base::TimeDelta processing_time,
-    base::TimeDelta time_to_next_paint) {
-  UmaHistogramCustomTimes(kHistogramProcessingTime, processing_time,
-                          base::Milliseconds(1), base::Seconds(60), 50);
-  UmaHistogramCustomTimes(kHistogramTimeToNextPaint, time_to_next_paint,
-                          base::Milliseconds(1), base::Seconds(60), 50);
 }
 
 void InteractiveDetector::DidObserveFirstScrollDelay(

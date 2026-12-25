@@ -69,11 +69,6 @@ constexpr net::NetworkTrafficAnnotationTag kTrafficAnnotation =
 // https://developers.google.com/digital-asset-links/v1/getting-started.
 const char kAssetLinksAbsolutePath[] = ".well-known/assetlinks.json";
 
-void RecordNumFingerprints(size_t num_fingerprints) {
-  base::UmaHistogramExactLinear("DigitalAssetLinks.NumFingerprints",
-                                num_fingerprints, 5);
-}
-
 GURL GetUrlForAssetLinks(const url::Origin& origin) {
   return origin.GetURL().Resolve(kAssetLinksAbsolutePath);
 }
@@ -139,7 +134,6 @@ bool StatementHasMatchingFingerprint(
     return false;
   }
 
-  RecordNumFingerprints(fingerprints->size());
   for (const std::string& target_fingerprint : target_fingerprints) {
     bool verified_fingerprint = false;
     for (const auto& fingerprint : *fingerprints) {

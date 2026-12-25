@@ -69,9 +69,6 @@ class PLATFORM_EXPORT PageSchedulerImpl : public PageScheduler {
   void SetPageBackForwardCached(bool) override;
   bool IsMainFrameLocal() const override;
   void SetIsMainFrameLocal(bool is_local) override;
-  base::TimeTicks GetStoredInBackForwardCacheTimestamp() {
-    return stored_in_back_forward_cache_timestamp_;
-  }
   bool IsInBackForwardCache() const override {
     return is_stored_in_back_forward_cache_;
   }
@@ -294,7 +291,6 @@ class PLATFORM_EXPORT PageSchedulerImpl : public PageScheduler {
 
   bool is_stored_in_back_forward_cache_ = false;
   TaskHandle set_ipc_posted_handler_task_;
-  base::TimeTicks stored_in_back_forward_cache_timestamp_;
 
   base::WeakPtrFactory<PageSchedulerImpl> weak_factory_{this};
 };

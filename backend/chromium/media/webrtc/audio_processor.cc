@@ -479,8 +479,6 @@ std::optional<double> AudioProcessor::ProcessData(
     ++large_delay_log_count_;
   }
 
-  audio_delay_stats_reporter_.ReportDelay(capture_delay, playout_delay);
-
   webrtc::AudioProcessing* ap = webrtc_audio_processing_.get();
   DCHECK_LE(total_delay_ms, std::numeric_limits<int>::max());
   ap->set_stream_delay_ms(base::saturated_cast<int>(total_delay_ms));

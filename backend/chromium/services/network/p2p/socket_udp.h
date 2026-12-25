@@ -200,10 +200,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) P2PSocketUdp : public P2PSocket {
   // `ERR_NO_BUFFER_SPACE`.
   base::OneShotTimer send_retry_timer_;
 
-  // The timestamp for the first retry.  Used to measure the total delay
-  // introduced by all retry attempts.
-  base::Time send_retry_start_time_;
-
   // The number of consecutive retries for a packet.  Retries stop after
   // `kMaxSendRetries`.
   int send_retry_count_ = 0;

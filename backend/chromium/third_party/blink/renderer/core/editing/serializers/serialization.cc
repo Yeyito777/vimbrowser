@@ -152,13 +152,6 @@ class EmptyLocalFrameClientWithFailingLoaderFactory final
   }
 };
 
-void LogFastPathParserTotalTime(base::TimeDelta parse_time) {
-  // The time needed to parse is typically < 1ms (even at the 99%).
-  UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-      "Blink.HTMLFastPathParser.TotalParseTime2", parse_time,
-      base::Microseconds(1), base::Milliseconds(10), 100);
-}
-
 }  // namespace
 
 static void CompleteURLs(DocumentFragment& fragment, const String& base_url) {
@@ -705,7 +698,6 @@ DocumentFragment* CreateFragmentForInnerOuterHTML(
 
   if (IsA<HTMLDocument>(document) ||
       force_html == FragmentParserConfig::ForceHtml::kForce) {
-    base::ElapsedTimer parse_timer;
     HTMLFragmentParsingBehaviorSet parser_behavior;
     if (parse_declarative_shadows ==
         FragmentParserConfig::ParseDeclarativeShadowRoots::kParse) {
@@ -729,7 +721,6 @@ DocumentFragment* CreateFragmentForInnerOuterHTML(
           element.SetCustomElementRegistry(registry);
         }
       }
-      LogFastPathParserTotalTime(parse_timer.Elapsed());
 #if DCHECK_IS_ON()
       // As a sanity check for the fast-path, create another fragment using
       // the full parser and compare the results.
@@ -747,7 +738,6 @@ DocumentFragment* CreateFragmentForInnerOuterHTML(
     fragment = DocumentFragment::Create(document);
     fragment->ParseHTML(markup, context_element, registry,
                         parser_content_policy);
-    LogFastPathParserTotalTime(parse_timer.Elapsed());
     return fragment;
   }
 

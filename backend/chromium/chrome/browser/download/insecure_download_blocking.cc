@@ -42,142 +42,13 @@ const char kSafeExtensions[] =
     ("txt,css,json,csv,tsv,jpg,jpeg,png,gif,tif,tiff,ico,webp,aac,midi,ogg,"
      "wav,webm,mp3,webm,mp4,mpeg,mov,wmv");
 
-// Map the string file extension to the corresponding histogram enum.
-InsecureDownloadExtensions GetExtensionEnumFromString(
-    const std::string& extension) {
-  if (extension.empty())
-    return InsecureDownloadExtensions::kNone;
-
-  auto lower_extension = base::ToLowerASCII(extension);
-  for (auto candidate : kExtensionsToEnum) {
-    if (candidate.extension == lower_extension)
-      return candidate.value;
-  }
-  return InsecureDownloadExtensions::kUnknown;
-}
-
-// Get the appropriate histogram metric name for the initiator/download security
-// state combo.
-std::string GetDownloadBlockingExtensionMetricName(
-    InsecureDownloadSecurityStatus status) {
-  switch (status) {
-    case InsecureDownloadSecurityStatus::kInitiatorUnknownFileSecure:
-      return GetDLBlockingHistogramName(
-          kInsecureDownloadExtensionInitiatorUnknown,
-          kInsecureDownloadHistogramTargetSecure);
-    case InsecureDownloadSecurityStatus::kInitiatorUnknownFileInsecure:
-      return GetDLBlockingHistogramName(
-          kInsecureDownloadExtensionInitiatorUnknown,
-          kInsecureDownloadHistogramTargetInsecure);
-    case InsecureDownloadSecurityStatus::kInitiatorSecureFileSecure:
-      return GetDLBlockingHistogramName(
-          kInsecureDownloadExtensionInitiatorSecure,
-          kInsecureDownloadHistogramTargetSecure);
-    case InsecureDownloadSecurityStatus::kInitiatorSecureFileInsecure:
-      return GetDLBlockingHistogramName(
-          kInsecureDownloadExtensionInitiatorSecure,
-          kInsecureDownloadHistogramTargetInsecure);
-    case InsecureDownloadSecurityStatus::kInitiatorInsecureFileSecure:
-      return GetDLBlockingHistogramName(
-          kInsecureDownloadExtensionInitiatorInsecure,
-          kInsecureDownloadHistogramTargetSecure);
-    case InsecureDownloadSecurityStatus::kInitiatorInsecureFileInsecure:
-      return GetDLBlockingHistogramName(
-          kInsecureDownloadExtensionInitiatorInsecure,
-          kInsecureDownloadHistogramTargetInsecure);
-    case InsecureDownloadSecurityStatus::kInitiatorInferredSecureFileSecure:
-      return GetDLBlockingHistogramName(
-          kInsecureDownloadExtensionInitiatorInferredSecure,
-          kInsecureDownloadHistogramTargetSecure);
-    case InsecureDownloadSecurityStatus::kInitiatorInferredSecureFileInsecure:
-      return GetDLBlockingHistogramName(
-          kInsecureDownloadExtensionInitiatorInferredSecure,
-          kInsecureDownloadHistogramTargetInsecure);
-    case InsecureDownloadSecurityStatus::kInitiatorInferredInsecureFileSecure:
-      return GetDLBlockingHistogramName(
-          kInsecureDownloadExtensionInitiatorInferredInsecure,
-          kInsecureDownloadHistogramTargetSecure);
-    case InsecureDownloadSecurityStatus::kInitiatorInferredInsecureFileInsecure:
-      return GetDLBlockingHistogramName(
-          kInsecureDownloadExtensionInitiatorInferredInsecure,
-          kInsecureDownloadHistogramTargetInsecure);
-    case InsecureDownloadSecurityStatus::kDownloadIgnored:
-      NOTREACHED();
-    case InsecureDownloadSecurityStatus::kInitiatorInsecureNonUniqueFileSecure:
-      return GetDLBlockingHistogramName(
-          kInsecureDownloadExtensionInitiatorInsecureNonUnique,
-          kInsecureDownloadHistogramTargetSecure);
-    case InsecureDownloadSecurityStatus::
-        kInitiatorInsecureNonUniqueFileInsecure:
-      return GetDLBlockingHistogramName(
-          kInsecureDownloadExtensionInitiatorInsecureNonUnique,
-          kInsecureDownloadHistogramTargetInsecure);
-  }
-  NOTREACHED();
-}
-
-// Get appropriate enum value for the initiator/download security state combo
-// for histogram reporting. |dl_secure| signifies whether the download was
-// a secure source. |inferred| is whether the initiator value is our best guess.
-// |insecure_nonunique| indicates whether the download was initiated by an
-// insecure non-unique hostname.
-InsecureDownloadSecurityStatus GetDownloadBlockingEnum(
-    std::optional<url::Origin> initiator,
-    bool dl_secure,
-    bool inferred,
-    bool insecure_nonunique) {
-  if (insecure_nonunique) {
-    if (dl_secure) {
-      return InsecureDownloadSecurityStatus::
-          kInitiatorInsecureNonUniqueFileSecure;
-    }
-    return InsecureDownloadSecurityStatus::
-        kInitiatorInsecureNonUniqueFileInsecure;
-  }
-  if (inferred) {
-    if (network::IsUrlPotentiallyTrustworthy(initiator->GetURL())) {
-      if (dl_secure) {
-        return InsecureDownloadSecurityStatus::
-            kInitiatorInferredSecureFileSecure;
-      }
-      return InsecureDownloadSecurityStatus::
-          kInitiatorInferredSecureFileInsecure;
-    }
-
-    if (dl_secure) {
-      return InsecureDownloadSecurityStatus::
-          kInitiatorInferredInsecureFileSecure;
-    }
-    return InsecureDownloadSecurityStatus::
-        kInitiatorInferredInsecureFileInsecure;
-  }
-
-  if (!initiator.has_value()) {
-    if (dl_secure)
-      return InsecureDownloadSecurityStatus::kInitiatorUnknownFileSecure;
-    return InsecureDownloadSecurityStatus::kInitiatorUnknownFileInsecure;
-  }
-
-  if (network::IsUrlPotentiallyTrustworthy(initiator->GetURL())) {
-    if (dl_secure)
-      return InsecureDownloadSecurityStatus::kInitiatorSecureFileSecure;
-    return InsecureDownloadSecurityStatus::kInitiatorSecureFileInsecure;
-  }
-
-  if (dl_secure)
-    return InsecureDownloadSecurityStatus::kInitiatorInsecureFileSecure;
-  return InsecureDownloadSecurityStatus::kInitiatorInsecureFileInsecure;
-}
-
 struct InsecureDownloadData {
   InsecureDownloadData(const base::FilePath& path,
                        const download::DownloadItem* item)
       : item_(item) {
     // Configure initiator.
-    bool initiator_inferred = false;
     initiator_ = item->GetRequestInitiator();
     if (!initiator_.has_value() && item->GetTabUrl().is_valid()) {
-      initiator_inferred = true;
       initiator_ = url::Origin::Create(item->GetTabUrl());
     }
 
@@ -211,14 +82,6 @@ struct InsecureDownloadData {
         (network::IsUrlPotentiallyTrustworthy(dl_url) ||
          dl_url.SchemeIsBlob() || dl_url.SchemeIsFile());
 
-    // Check if the initiator is insecure and non-unique.
-    bool insecure_nonunique = false;
-    if (initiator_.has_value() &&
-        !network::IsUrlPotentiallyTrustworthy(initiator_->GetURL()) &&
-        net::IsHostnameNonUnique(initiator_->GetURL().GetHost())) {
-      insecure_nonunique = true;
-    }
-
     // Configure mixed content status.
     // Some downloads don't qualify for blocking, and are thus never
     // mixed-content. At a minimum, this includes:
@@ -247,26 +110,8 @@ struct InsecureDownloadData {
         download_source == DownloadSource::INTERNAL_API ||
         download_source == DownloadSource::EXTENSION_API ||
         download_source == DownloadSource::EXTENSION_INSTALLER) {
-      base::UmaHistogramEnumeration(
-          kInsecureDownloadHistogramName,
-          InsecureDownloadSecurityStatus::kDownloadIgnored);
       is_mixed_content_ = false;
     } else {  // Not ignorable download.
-      // Record some metrics first.
-      auto security_status =
-          GetDownloadBlockingEnum(initiator_, download_delivered_securely,
-                                  initiator_inferred, insecure_nonunique);
-      std::string metric_name =
-          GetDownloadBlockingExtensionMetricName(security_status);
-      base::UmaHistogramEnumeration(metric_name,
-                                    GetExtensionEnumFromString(extension_));
-      base::UmaHistogramEnumeration(kInsecureDownloadHistogramName,
-                                    security_status);
-      download::RecordDownloadValidationMetrics(
-          download::DownloadMetricsCallsite::kMixContentDownloadBlocking,
-          download::CheckDownloadConnectionSecurity(item->GetURL(),
-                                                    item->GetUrlChain()),
-          download::DownloadContentFromMimeType(item->GetMimeType(), false));
 
       // Mixed downloads are those initiated by a secure initiator but not
       // delivered securely.

@@ -489,50 +489,6 @@ bool ContainsOpusStereo(String sdp) {
   return sdp.contains("stereo=1");
 }
 
-// Keep in sync with tools/metrics/histograms/metadata/web_rtc/enums.xml
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class GenerateCertificateAlgorithms {
-  kEcDsaP256 = 0,
-  kRsa1024,
-  kRsa2048,
-  kRsa4096,
-  kRsa8192,
-  kRsaOther,
-  kMaxValue = kRsaOther,
-};
-
-void MeasureGenerateCertificateKeyType(
-    const std::optional<webrtc::KeyParams>& key_params) {
-  if (!key_params.has_value()) {
-    return;
-  }
-  GenerateCertificateAlgorithms bucket =
-      GenerateCertificateAlgorithms::kEcDsaP256;
-  if (key_params->type() == webrtc::KT_RSA) {
-    switch (key_params->rsa_params().mod_size) {
-      case 1024:
-        bucket = GenerateCertificateAlgorithms::kRsa1024;
-        break;
-      case 2048:
-        bucket = GenerateCertificateAlgorithms::kRsa2048;
-        break;
-      case 4096:
-        bucket = GenerateCertificateAlgorithms::kRsa4096;
-        break;
-      case 8192:
-        bucket = GenerateCertificateAlgorithms::kRsa8192;
-        break;
-      default:
-        bucket = GenerateCertificateAlgorithms::kRsaOther;
-        break;
-    }
-  }
-  UMA_HISTOGRAM_ENUMERATION(
-      "WebRTC.PeerConnection.GenerateCertificate.Algorithms", bucket,
-      GenerateCertificateAlgorithms::kMaxValue);
-}
-
 }  // namespace
 
 RTCPeerConnection::EventWrapper::EventWrapper(Event* event,
@@ -1432,7 +1388,6 @@ ScriptPromise<RTCCertificate> RTCPeerConnection::generateCertificate(
       return EmptyPromise();
   }
   DCHECK(key_params.has_value());
-  MeasureGenerateCertificateKeyType(key_params);
 
   auto certificate_generator = std::make_unique<RTCCertificateGenerator>();
 

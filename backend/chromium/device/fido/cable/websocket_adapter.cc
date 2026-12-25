@@ -68,9 +68,6 @@ void WebSocketAdapter::OnFailure(const std::string& message,
   LOG(ERROR) << "Tunnel server connection failed: " << message << " "
              << net_error << " " << response_code;
 
-  base::UmaHistogramSparse("WebAuthentication.CableV2.TunnelServerError",
-                           response_code > 0 ? response_code : net_error);
-
   if (response_code != net::HTTP_GONE) {
     // The callback will be cleaned up when the pipe disconnects.
     return;

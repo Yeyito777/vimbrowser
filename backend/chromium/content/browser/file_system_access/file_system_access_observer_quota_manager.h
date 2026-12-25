@@ -91,7 +91,6 @@ class CONTENT_EXPORT FileSystemAccessObserverQuotaManager
   const raw_ref<FileSystemAccessWatcherManager> watcher_manager_;
   size_t total_usage_ = 0;
   size_t high_water_mark_usage_ = 0;
-  bool reached_quota_limit_ = false;
 };
 
 }  // namespace content

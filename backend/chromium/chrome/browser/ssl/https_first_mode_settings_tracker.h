@@ -23,24 +23,6 @@ namespace base {
 class Clock;
 }
 
-// The set of valid states of the user-controllable HTTPS-First Mode setting.
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// Must be kept in sync with the HttpsFirstModeSetting enums located in
-// chrome/browser/resources/settings/privacy_page/security_page.ts,
-// chrome/browser/resources/settings/privacy_page/security/security_page_v2.ts,
-// and enums.xml
-// LINT.IfChange
-// A Java counterpart will be generated for this enum.
-// GENERATED_JAVA_ENUM_PACKAGE: org.chromium.chrome.browser.ssl
-enum class HttpsFirstModeSetting {
-  kDisabled = 0,
-  // DEPRECATED: A separate Incognito setting never shipped.
-  // kEnabledIncognito = 1,
-  kEnabledFull = 2,
-  kEnabledBalanced = 3,
-  kMaxValue = kEnabledBalanced,
-};
 // LINT.ThenChange(
 //      /chrome/browser/resources/settings/privacy_page/security/security_page.ts,
 //      /chrome/browser/resources/settings/privacy_page/security/security_page_v2.ts:HttpsFirstModeSetting,
@@ -71,8 +53,6 @@ class HttpsFirstModeService : public KeyedService {
   // `done_callback` before returning.
   void MaybeEnableHttpsFirstModeForEngagedSites(
       base::OnceClosure done_callback);
-
-  HttpsFirstModeSetting GetCurrentSetting() const;
 
   // Sets the clock for use in tests.
   void SetClockForTesting(base::Clock* clock);

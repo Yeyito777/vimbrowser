@@ -27,35 +27,6 @@ using SpareProcessMaybeTakeAction =
     content::RenderProcessHostImpl::SpareProcessMaybeTakeAction;
 
 namespace {
-
-constexpr char kSpareProcessMaybeTakeActionUmaName[] =
-    "BrowserRenderProcessHost.SpareProcessMaybeTakeAction";
-constexpr char kSpareRendererTakenTimeSinceCreation[] =
-    "BrowserRenderProcessHost.SpareRendererTaken.TimeSinceCreation";
-constexpr char kSpareRendererTakenIsReady[] =
-    "BrowserRenderProcessHost.SpareRendererTaken.IsReady";
-constexpr char kSpareRendererDispatchResultUmaName[] =
-    "BrowserRenderProcessHost.SpareRendererDispatchResult";
-constexpr char kPreviouslyTakenSourceUmaName[] =
-    "BrowserRenderProcessHost.SpareRendererPreviouslyTaken.Source";
-constexpr char kPreviouslyTakenStageUmaName[] =
-    "BrowserRenderProcessHost.SpareRendererPreviouslyTaken.Stage";
-constexpr char kPreviouslyTakenForCOOPUMAName[] =
-    "BrowserRenderProcessHost.SpareRendererPreviouslyTaken.ForCOOP";
-constexpr char kSameNavigationStageCombinationUMAName[] =
-    "BrowserRenderProcessHost.SpareRendererTakenInSameNavigation."
-    "StageCombination";
-constexpr char kSameNavigationForCOOPUMAName[] =
-    "BrowserRenderProcessHost.SpareRendererTakenInSameNavigation.ForCOOP";
-
-int ToStageCombinationValue(ProcessAllocationNavigationStage previous_stage,
-                            ProcessAllocationNavigationStage current_stage) {
-  static_assert(static_cast<int>(ProcessAllocationNavigationStage::kMaxValue) <
-                10);
-  return static_cast<int>(previous_stage) * 100 +
-         static_cast<int>(current_stage);
-}
-
 content::NoSpareRendererReason MapToNoSpareRendererReason(
     content::SpareRendererDispatchResult dispatch_result) {
   switch (dispatch_result) {
@@ -71,166 +42,6 @@ content::NoSpareRendererReason MapToNoSpareRendererReason(
       return content::NoSpareRendererReason::kProcessExited;
     case content::SpareRendererDispatchResult::kProcessHostDestroyed:
       return content::NoSpareRendererReason::kProcessHostDestroyed;
-  }
-}
-
-std::string GetCategorizedSpareProcessMaybeTakeTimeUMAName(
-    SpareProcessMaybeTakeAction action) {
-  std::string action_name;
-  switch (action) {
-    case SpareProcessMaybeTakeAction::kNoSparePresent:
-      action_name = "NoSparePresent";
-      break;
-    case SpareProcessMaybeTakeAction::kMismatchedBrowserContext:
-      action_name = "MismatchedBrowserContext";
-      break;
-    case SpareProcessMaybeTakeAction::kMismatchedStoragePartition:
-      action_name = "MismatchedStoragePartition";
-      break;
-    case SpareProcessMaybeTakeAction::kRefusedByEmbedder:
-      action_name = "RefusedByEmbedder";
-      break;
-    case SpareProcessMaybeTakeAction::kSpareTaken:
-      action_name = "SpareTaken";
-      break;
-    case SpareProcessMaybeTakeAction::kRefusedBySiteInstance:
-      action_name = "RefusedBySiteInstance";
-      break;
-    case SpareProcessMaybeTakeAction::kRefusedForPdfContent:
-      action_name = "RefusedForPdfContent";
-      break;
-    case SpareProcessMaybeTakeAction::kRefusedForJitMismatch:
-      action_name = "RefusedForJitMismatch";
-      break;
-    case SpareProcessMaybeTakeAction::kRefusedForV8OptimizationMismatch:
-      action_name = "RefusedForV8OptimizationMismatch";
-      break;
-  }
-  return base::StrCat(
-      {"BrowserRenderProcessHost.SpareProcessMaybeTakeTime.", action_name});
-}
-
-std::string_view GetNoSpareRendererReasonName(NoSpareRendererReason reason) {
-  switch (reason) {
-    case NoSpareRendererReason::kNotYetCreated:
-      return "NotYetCreated";
-    case NoSpareRendererReason::kTakenByPreviousNavigation:
-      return "TakenByPreviousNavigation";
-    case NoSpareRendererReason::kNotEnabled:
-      return "NotEnabled";
-    case NoSpareRendererReason::kProcessLimit:
-      return "ProcessLimit";
-    case NoSpareRendererReason::kMemoryPressure:
-      return "MemoryPressure";
-    case NoSpareRendererReason::kProcessExited:
-      return "ProcessExited";
-    case NoSpareRendererReason::kProcessHostDestroyed:
-      return "ProcessHostDestroyed";
-    case NoSpareRendererReason::kNotYetCreatedFirstLaunch:
-      return "NotYetCreatedFirstLaunch";
-    case NoSpareRendererReason::kNotYetCreatedAfterWarmup:
-      return "NotYetCreatedAfterWarmup";
-  }
-}
-
-std::string GetNoSpareRendererAllocationSourceUMAName(
-    NoSpareRendererReason reason) {
-  return base::StrCat(
-      {"BrowserRenderProcessHost.NoSpareRenderer.AllocationSource.",
-       GetNoSpareRendererReasonName(reason)});
-}
-
-std::string GetNoSpareRendererAllocationNavigationStageUMAName(
-    NoSpareRendererReason reason) {
-  return base::StrCat(
-      {"BrowserRenderProcessHost.NoSpareRenderer.NavigationStage.",
-       GetNoSpareRendererReasonName(reason)});
-}
-
-std::string GetNoSpareRendererAllocationForCOOPUMAName(
-    NoSpareRendererReason reason) {
-  return base::StrCat({"BrowserRenderProcessHost.NoSpareRenderer.ForCOOP.",
-                       GetNoSpareRendererReasonName(reason)});
-}
-
-void LogAllocationContext(const std::string& source_uma_name,
-                          const std::string& stage_uma_name,
-                          const std::string& for_coop_uma_name,
-                          const ProcessAllocationContext& context) {
-  base::UmaHistogramEnumeration(source_uma_name, context.source);
-  if (context.source == ProcessAllocationSource::kNavigationRequest) {
-    CHECK(context.navigation_context.has_value());
-    base::UmaHistogramEnumeration(stage_uma_name,
-                                  context.navigation_context->stage);
-    base::UmaHistogramBoolean(
-        for_coop_uma_name,
-        context.navigation_context->requires_new_process_for_coop);
-  }
-}
-
-void LogNoSparePresentUmas(
-    NoSpareRendererReason no_spare_renderer_reason,
-    const ProcessAllocationContext& allocation_context,
-    const std::optional<ProcessAllocationContext>& previous_taken_context) {
-  base::UmaHistogramEnumeration(
-      "BrowserRenderProcessHost.NoSparePresentReason2",
-      no_spare_renderer_reason);
-  // Log the allocation context, categorized by NoSpareRendererReason.
-  LogAllocationContext(
-      GetNoSpareRendererAllocationSourceUMAName(no_spare_renderer_reason),
-      GetNoSpareRendererAllocationNavigationStageUMAName(
-          no_spare_renderer_reason),
-      GetNoSpareRendererAllocationForCOOPUMAName(no_spare_renderer_reason),
-      allocation_context);
-  if (no_spare_renderer_reason ==
-          NoSpareRendererReason::kTakenByPreviousNavigation &&
-      previous_taken_context.has_value()) {
-    LogAllocationContext(
-        kPreviouslyTakenSourceUmaName, kPreviouslyTakenStageUmaName,
-        kPreviouslyTakenForCOOPUMAName, previous_taken_context.value());
-    const auto& previous_navigation_context =
-        previous_taken_context->navigation_context;
-    const auto& current_navigation_context =
-        allocation_context.navigation_context;
-    // Especially, if both the previous and the current allocation happens
-    // during the navigation. We will log the combination of the navigation
-    // stage and whether the allocation is caused by a COOP swap.
-    if (previous_navigation_context.has_value() &&
-        current_navigation_context.has_value() &&
-        previous_navigation_context->navigation_id ==
-            current_navigation_context->navigation_id) {
-      base::UmaHistogramSparse(
-          kSameNavigationStageCombinationUMAName,
-          ToStageCombinationValue(previous_navigation_context->stage,
-                                  current_navigation_context->stage));
-      // Local traces found that the spare renderer allocation tends to fail
-      // if we receive a COOP header in the response. The UMA is added to verify
-      // the frequency.
-      base::UmaHistogramBoolean(
-          kSameNavigationForCOOPUMAName,
-          current_navigation_context->requires_new_process_for_coop);
-    }
-  }
-}
-
-void LogSpareProcessTakeActionUMAs(
-    RenderProcessHost* host,
-    SpareProcessMaybeTakeAction action,
-    const ProcessAllocationContext& allocation_context) {
-  base::UmaHistogramEnumeration(kSpareProcessMaybeTakeActionUmaName, action);
-  if (allocation_context.source ==
-      ProcessAllocationSource::kNavigationRequest) {
-    base::UmaHistogramEnumeration(
-        base::StrCat(
-            {kSpareProcessMaybeTakeActionUmaName, ".NavigationRequest"}),
-        action);
-  }
-  if (action == SpareProcessMaybeTakeAction::kSpareTaken) {
-    CHECK(host);
-    base::UmaHistogramBoolean(kSpareRendererTakenIsReady, host->IsReady());
-    base::UmaHistogramLongTimes(
-        kSpareRendererTakenTimeSinceCreation,
-        base::TimeTicks::Now() - host->GetLastInitTime());
   }
 }
 
@@ -266,8 +77,6 @@ RenderProcessHost* SpareRenderProcessHostManagerImpl::WarmupSpare(
   if (delay_timer_) {
     // The delayed creation is no longer required since we will create the spare
     // renderer here.
-    UMA_HISTOGRAM_TIMES("BrowserRenderProcessHost.SpareProcessDelayTime",
-                        delay_timer_->Elapsed());
     delay_timer_.reset();
   }
 
@@ -280,13 +89,9 @@ RenderProcessHost* SpareRenderProcessHostManagerImpl::WarmupSpare(
     return nullptr;
   }
 
-  bool had_spare_renderer = !!spare_rph;
   CleanupSpares(SpareRendererDispatchResult::kOverridden);
   CHECK(no_spare_renderer_reason_ ==
         NoSpareRendererReason::kNotYetCreatedAfterWarmup);
-  UMA_HISTOGRAM_BOOLEAN(
-      "BrowserRenderProcessHost.SpareProcessEvictedOtherSpare",
-      had_spare_renderer);
 
   // Don't create a spare renderer for a BrowserContext that is in the
   // process of shutting down.
@@ -371,8 +176,6 @@ RenderProcessHost* SpareRenderProcessHostManagerImpl::MaybeTakeSpare(
   RenderProcessHost* next_spare_rph =
       !spare_rphs_.empty() ? spare_rphs_.at(0) : nullptr;
   if (!next_spare_rph) {
-    LogNoSparePresentUmas(no_spare_renderer_reason_, allocation_context,
-                          previous_taken_context_);
   } else if (browser_context != next_spare_rph->GetBrowserContext()) {
     action = SpareProcessMaybeTakeAction::kMismatchedBrowserContext;
   } else if (!next_spare_rph->InSameStoragePartition(site_storage)) {
@@ -380,9 +183,6 @@ RenderProcessHost* SpareRenderProcessHostManagerImpl::MaybeTakeSpare(
   } else if (auto refuse_reason =
                  DoesEmbedderAllowSpareUsage(browser_context, site_instance);
              refuse_reason.has_value()) {
-    base::UmaHistogramEnumeration(
-        "BrowserRenderProcessHost.SpareProcessRefusedByEmbedderReason",
-        refuse_reason.value());
     action = SpareProcessMaybeTakeAction::kRefusedByEmbedder;
   } else if (
       // We shouldn't use the spare if:
@@ -415,16 +215,6 @@ RenderProcessHost* SpareRenderProcessHostManagerImpl::MaybeTakeSpare(
     action = SpareProcessMaybeTakeAction::kRefusedForV8OptimizationMismatch;
   } else {
     action = SpareProcessMaybeTakeAction::kSpareTaken;
-  }
-  LogSpareProcessTakeActionUMAs(next_spare_rph, action, allocation_context);
-
-  if (spare_renderer_maybe_take_timer_) {
-    auto maybe_take_time = spare_renderer_maybe_take_timer_->Elapsed();
-    base::UmaHistogramLongTimes(
-        "BrowserRenderProcessHost.SpareProcessMaybeTakeTime", maybe_take_time);
-    base::UmaHistogramLongTimes(
-        GetCategorizedSpareProcessMaybeTakeTimeUMAName(action),
-        maybe_take_time);
   }
 
   // Decide whether to take or drop the spare process.
@@ -529,10 +319,6 @@ void SpareRenderProcessHostManagerImpl::CleanupSpares(
   std::vector<RenderProcessHost*> spare_rphs = std::move(spare_rphs_);
 
   for (RenderProcessHost* spare_rph : spare_rphs) {
-    if (dispatch_result.has_value()) {
-      base::UmaHistogramEnumeration(kSpareRendererDispatchResultUmaName,
-                                    dispatch_result.value());
-    }
     // Stop observing the process, to avoid getting notifications as a
     // consequence of the Cleanup call below - such notification could call
     // back into CleanupSpare leading to stack overflow.
@@ -555,8 +341,6 @@ void SpareRenderProcessHostManagerImpl::ReleaseSpare(
     SpareRendererDispatchResult dispatch_result) {
   // Erase while intentionally preserving the order of the other elements.
   size_t removed = std::erase(spare_rphs_, host);
-  base::UmaHistogramEnumeration(kSpareRendererDispatchResultUmaName,
-                                dispatch_result);
   CHECK_EQ(removed, 1u);
   host->RemoveObserver(this);
 
@@ -570,8 +354,6 @@ void SpareRenderProcessHostManagerImpl::RenderProcessReady(
   CHECK(std::ranges::contains(spare_rphs_, host));
 
   CHECK(process_startup_timer_);
-  UMA_HISTOGRAM_TIMES("BrowserRenderProcessHost.SpareProcessStartupTime",
-                      process_startup_timer_->Elapsed());
 
   process_startup_timer_.reset();
 }

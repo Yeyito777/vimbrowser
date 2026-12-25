@@ -83,8 +83,6 @@ base::expected<std::string, OSStatus> GetPasswordImpl(
     const std::string& account_name) {
   FindGenericPasswordResult uma_result;
   absl::Cleanup log_uma_result = [&uma_result] {
-    base::UmaHistogramEnumeration("OSCrypt.Mac.FindGenericPasswordResult",
-                                  uma_result);
   };
 
   auto password = keychain.FindGenericPassword(service_name, account_name);
@@ -101,8 +99,6 @@ base::expected<std::string, OSStatus> GetPasswordImpl(
 
   OSSTATUS_LOG(ERROR, password.error()) << "Keychain lookup failed";
   uma_result = FindGenericPasswordResult::kErrorOccurred;
-  base::UmaHistogramSparse("OSCrypt.Mac.FindGenericPasswordError",
-                           password.error());
   return base::unexpected(password.error());
 }
 
@@ -132,11 +128,6 @@ std::string KeychainPassword::GetPassword() const {
   OSStatus current_status = password.has_value() ? noErr : password.error();
   OSStatus previous_error =
       g_last_keychain_error.exchange(current_status, std::memory_order_relaxed);
-
-  if (current_status == noErr && previous_error != noErr) {
-    base::UmaHistogramSparse("OSCrypt.Mac.SuccessAfterPreviousError",
-                             previous_error);
-  }
 
   return password.value_or(std::string());
 }

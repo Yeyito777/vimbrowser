@@ -22,21 +22,6 @@
 namespace user_manager {
 
 namespace {
-
-// Must be in sync with histogram enum UserTypeChanged in enums.xml.
-// The values must never be changed (only new ones can be added) as they
-// are stored in UMA logs.
-enum class UserTypeChangeHistogram {
-  UNKNOWN_FATAL = 0,
-  REGULAR_TO_CHILD = 1,
-  CHILD_TO_REGULAR = 2,
-  COUNT,  // Not a value, just a count of other values.
-};
-void UMAUserTypeChanged(const UserTypeChangeHistogram value) {
-  UMA_HISTOGRAM_ENUMERATION("UserManager.UserTypeChanged", value,
-                            UserTypeChangeHistogram::COUNT);
-}
-
 // Returns account name portion of an email.
 std::string GetUserName(const std::string& email) {
   std::string::size_type i = email.find('@');
@@ -320,13 +305,9 @@ void User::SetType(UserType new_type) {
     LOG(WARNING) << "User type has changed: " << type_ << " -> " << new_type;
     type_ = new_type;
 
-    UMAUserTypeChanged(new_type == user_manager::UserType::kChild
-                           ? UserTypeChangeHistogram::REGULAR_TO_CHILD
-                           : UserTypeChangeHistogram::CHILD_TO_REGULAR);
     return;
   }
 
-  UMAUserTypeChanged(UserTypeChangeHistogram::UNKNOWN_FATAL);
   LOG(FATAL) << "Unsupported user type change " << type_ << "=>" << new_type;
 }
 

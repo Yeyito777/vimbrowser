@@ -57,10 +57,6 @@ class MemoryKillsMonitor : public ash::LoginState::Observer {
   // A flag set when StartMonitoring() is called to indicate that monitoring has
   // been started.
   base::AtomicFlag monitoring_started_;
-
-  // The number of low memory kills since monitoring is started. Accessed from
-  // UI thread only.
-  int low_memory_kills_count_ = 0;
 };
 
 }  // namespace memory

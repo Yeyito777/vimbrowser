@@ -179,9 +179,6 @@ void MojoVideoEncodeAccelerator::Encode(
             frame->layout().num_planes());
   DCHECK(vea_.is_bound());
 
-  UMA_HISTOGRAM_ENUMERATION("Media.MojoVideoEncodeAccelerator.InputStorageType",
-                            frame->storage_type(),
-                            static_cast<int>(VideoFrame::STORAGE_MAX) + 1);
   vea_->Encode(frame, options, base::DoNothingWithBoundArgs(frame));
 }
 

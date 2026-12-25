@@ -182,7 +182,6 @@ void ClientHints::PersistClientHints(
     return;
   }
 
-  const auto& persistence_started = base::TimeTicks::Now();
   base::ListValue client_hints_list;
   client_hints_list.reserve(client_hints.size());
 
@@ -201,8 +200,6 @@ void ClientHints::PersistClientHints(
   settings_map_->SetWebsiteSettingDefaultScope(
       primary_url, GURL(), ContentSettingsType::CLIENT_HINTS,
       base::Value(std::move(client_hints_dictionary)), constraints);
-  network::LogClientHintsPersistenceMetrics(persistence_started,
-                                            client_hints.size());
 }
 
 void ClientHints::SetAdditionalClientHints(

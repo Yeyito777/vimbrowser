@@ -45,8 +45,6 @@ BitmapImageMetrics::StringToDecodedImageType(const String& type) {
 }
 
 void BitmapImageMetrics::CountDecodedImageType(const String& type) {
-  UMA_HISTOGRAM_ENUMERATION("Blink.DecodedImageType",
-                            StringToDecodedImageType(type));
 }
 
 void BitmapImageMetrics::CountDecodedImageType(const String& type,

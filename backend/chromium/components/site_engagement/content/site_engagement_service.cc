@@ -473,22 +473,6 @@ void SiteEngagementService::RecordMetrics(
                const mojom::SiteEngagementDetails& rhs) {
               return lhs.total_score < rhs.total_score;
             });
-
-  int total_origins = details.size();
-
-  double total_engagement = 0;
-  for (const auto& detail : details) {
-    total_engagement += detail.total_score;
-  }
-
-  double mean_engagement =
-      (total_origins == 0 ? 0 : total_engagement / total_origins);
-
-  SiteEngagementMetrics::RecordTotalOriginsEngaged(total_origins);
-  SiteEngagementMetrics::RecordMeanEngagement(mean_engagement);
-  SiteEngagementMetrics::RecordMedianEngagement(
-      GetMedianEngagementFromSortedDetails(details));
-  SiteEngagementMetrics::RecordEngagementScores(details);
 }
 
 bool SiteEngagementService::ShouldRecordEngagement(const GURL& url) const {
@@ -523,21 +507,6 @@ base::TimeDelta SiteEngagementService::GetStalePeriod() const {
   return GetMaxDecayPeriod() +
          base::Hours(
              SiteEngagementScore::GetLastEngagementGracePeriodInHours());
-}
-
-double SiteEngagementService::GetMedianEngagementFromSortedDetails(
-    const std::vector<mojom::SiteEngagementDetails>& details) const {
-  if (details.empty())
-    return 0;
-
-  // Calculate the median as the middle value of the sorted engagement scores
-  // if there are an odd number of scores, or the average of the two middle
-  // scores otherwise.
-  size_t mid = details.size() / 2;
-  if (details.size() % 2 == 1)
-    return details[mid].total_score;
-  else
-    return (details[mid - 1].total_score + details[mid].total_score) / 2;
 }
 
 void SiteEngagementService::HandleMediaPlaying(

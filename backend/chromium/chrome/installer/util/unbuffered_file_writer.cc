@@ -54,12 +54,6 @@ std::string_view ToString(Operation operation) {
   }
 }
 
-void RecordFailure(Operation operation, DWORD error_code) {
-  base::UmaHistogramSparse(base::StrCat({"Setup.Install.UnbufferedFileWriter.",
-                                         ToString(operation), ".Error"}),
-                           static_cast<int>(error_code));
-}
-
 // Returns `value` rounded up to be an integral number of `chunk_size` chunks.
 size_t RoundUp(size_t value, size_t chunk_size) {
   if (auto remainder = base::CheckMod(value, chunk_size);
@@ -130,15 +124,6 @@ DWORD DeterminePhysicalSectorSize(const base::FilePath& path) {
   // Emit histograms and log only once per process.
   [[maybe_unused]] static const bool have_logged_once =
       [](Result result, std::optional<DWORD> reported_sector_size) {
-        base::UmaHistogramEnumeration(
-            "Setup.Install.UnbufferedFileWriter."
-            "DeterminePhysicalSectorSizeResult",
-            result);
-        if (reported_sector_size.has_value()) {
-          base::UmaHistogramSparse(
-              "Setup.Install.UnbufferedFileWriter.PhysicalSectorSize",
-              *reported_sector_size);
-        }
         switch (result) {
           case Result::kSuccess:
             break;
@@ -189,7 +174,6 @@ base::expected<UnbufferedFileWriter, DWORD> UnbufferedFileWriter::Create(
   if (!file.IsValid()) {
     auto error = ::GetLastError();
     PLOG(ERROR) << "CreateFileW failed";
-    RecordFailure(Operation::kCreate, error);
     return base::unexpected(error);
   }
 
@@ -207,7 +191,6 @@ base::expected<UnbufferedFileWriter, DWORD> UnbufferedFileWriter::Create(
   if (buffer_size && buffer.empty()) {
     auto error = ::GetLastError();
     PLOG(ERROR) << "Allocation failed";
-    RecordFailure(Operation::kAllocate, error);
     return base::unexpected(error);
   }
 
@@ -251,7 +234,6 @@ base::expected<void, DWORD> UnbufferedFileWriter::Commit(
             /*dwBufferSize=*/sizeof(information))) {
       auto error = ::GetLastError();
       PLOG(ERROR) << "SetFileInformationByHandle failed";
-      RecordFailure(Operation::kSetInfo, error);
       return base::unexpected(error);
     }
   }
@@ -261,7 +243,6 @@ base::expected<void, DWORD> UnbufferedFileWriter::Commit(
   if (!file_.DeleteOnClose(false)) {
     auto error = ::GetLastError();
     PLOG(ERROR) << "DeleteOnClose failed";
-    RecordFailure(Operation::kClearDelete, error);
     return base::unexpected(error);
   }
 
@@ -337,7 +318,6 @@ base::expected<int64_t, DWORD> UnbufferedFileWriter::Write(
     if (file_.Write(file_position_, this_write) != this_write_size) {
       auto error = ::GetLastError();
       PLOG(ERROR) << "Write failed";
-      RecordFailure(Operation::kWrite, error);
       return base::unexpected(error);
     }
     written_size_ += this_write_size;

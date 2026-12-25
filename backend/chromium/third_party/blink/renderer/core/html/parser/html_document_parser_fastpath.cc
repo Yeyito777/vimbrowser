@@ -1557,33 +1557,22 @@ class HTMLFastPathParser {
   }
 };
 
-void LogFastPathResult(HtmlFastPathResult result) {
-  UMA_HISTOGRAM_ENUMERATION("Blink.HTMLFastPathParser.ParseResult", result);
-  if (result != HtmlFastPathResult::kSucceeded) {
-    VLOG(2) << "innerHTML fast-path parser failed, "
-            << static_cast<int>(result);
-  }
-}
-
 bool CanUseFastPath(Document& document,
                     Element& context_element,
                     ParserContentPolicy policy,
                     HTMLFragmentParsingBehaviorSet behavior) {
   if (behavior.Has(HTMLFragmentParsingBehavior::kIncludeShadowRoots)) {
-    LogFastPathResult(HtmlFastPathResult::kFailedShadowRoots);
     return false;
   }
 
   // Disable when tracing is enabled to preserve trace behavior.
   if (TRACE_EVENT_CATEGORY_ENABLED("devtools.timeline")) {
-    LogFastPathResult(HtmlFastPathResult::kFailedTracingEnabled);
     return false;
   }
 
   // We could probably allow other content policies too, as we do not support
   // scripts or plugins anyway.
   if (policy != ParserContentPolicy::kAllowScriptingContent) {
-    LogFastPathResult(HtmlFastPathResult::kFailedParserContentPolicy);
     return false;
   }
   // If we are within a form element, we would need to create associations,
@@ -1594,7 +1583,6 @@ bool CanUseFastPath(Document& document,
   auto* template_element = DynamicTo<HTMLTemplateElement>(context_element);
   if (!template_element && Traversal<HTMLFormElement>::FirstAncestorOrSelf(
                                context_element) != nullptr) {
-    LogFastPathResult(HtmlFastPathResult::kFailedInForm);
     return false;
   }
 
@@ -1607,29 +1595,10 @@ bool TryParsingHTMLFragmentImpl(const base::span<const Char>& source,
                                 ContainerNode& root_node,
                                 Element& context_element,
                                 HTMLFragmentParsingBehaviorSet behavior) {
-  base::ElapsedTimer parse_timer;
   int number_of_bytes_parsed;
   HTMLFastPathParser<Char> parser{source, document, root_node};
   const bool success = parser.Run(context_element, behavior);
-  LogFastPathResult(parser.parse_result());
   number_of_bytes_parsed = parser.NumberOfBytesParsed();
-  // The time needed to parse is typically < 1ms (even at the 99%).
-  if (success) {
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Blink.HTMLFastPathParser.SuccessfulParseTime2", parse_timer.Elapsed(),
-        base::Microseconds(1), base::Milliseconds(10), 100);
-  } else {
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Blink.HTMLFastPathParser.AbortedParseTime2", parse_timer.Elapsed(),
-        base::Microseconds(1), base::Milliseconds(10), 100);
-  }
-  if (success) {
-    UMA_HISTOGRAM_COUNTS_10M("Blink.HTMLFastPathParser.SuccessfulParseSize",
-                             number_of_bytes_parsed);
-  } else {
-    UMA_HISTOGRAM_COUNTS_10M("Blink.HTMLFastPathParser.AbortedParseSize",
-                             number_of_bytes_parsed);
-  }
   return success;
 }
 

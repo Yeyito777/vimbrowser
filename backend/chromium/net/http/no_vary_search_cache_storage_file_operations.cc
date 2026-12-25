@@ -60,11 +60,6 @@ bool IsAcceptableFilename(std::string_view filename) {
          filename != "." && filename != "..";
 }
 
-// Logs `error` to histogram `name`.
-void UmaHistogramFileError(std::string_view name, base::File::Error error) {
-  base::UmaHistogramExactLinear(name, -error, -FILE_ERROR_MAX);
-}
-
 // Creates the directory `path` and all non-existent parent directories if
 // possible. Reports the results to histograms using `histogram_suffix`.
 bool CreateDirectoryIfNotExists(const base::FilePath& path,
@@ -90,20 +85,11 @@ bool CreateDirectoryIfNotExists(const base::FilePath& path,
 
     base::File::Error error;
     if (!base::CreateDirectoryAndGetError(path, &error)) {
-      UmaHistogramFileError(
-          base::StrCat({"HttpCache.NoVarySearch.DirectoryCreateError.",
-                        histogram_suffix}),
-          error);
       return CreateDirectoryResult::kCreateFailed;
     }
 
     return CreateDirectoryResult::kCreated;
   }();
-
-  base::UmaHistogramEnumeration(
-      base::StrCat(
-          {"HttpCache.NoVarySearch.DirectoryCreateResult.", histogram_suffix}),
-      result);
 
   return result != CreateDirectoryResult::kCreateFailed;
 }
@@ -117,9 +103,6 @@ bool DeleteLoggingErrors(
   if (base::DeleteFile(path)) {
     return true;
   }
-
-  UmaHistogramFileError(base::StrCat(histogram_name_parts),
-                        base::File::GetLastFileError());
 
   return false;
 }
@@ -165,20 +148,11 @@ void RenameOrDeleteIfExists(const base::FilePath& old_path,
       // just give up. This rename functionality is purely best-effort and it's
       // not critical if it fails, as the NoVarySearchCache will just be
       // recreated.
-      UmaHistogramFileError(
-          base::StrCat(
-              {"HttpCache.NoVarySearch.InitRenameError.", histogram_suffix}),
-          error);
       return RenameResult::kRenameFailed;
     }
 
     return RenameResult::kRenamed;
   }();
-
-  base::UmaHistogramEnumeration(
-      base::StrCat(
-          {"HttpCache.NoVarySearch.RenameOrDeleteResult.", histogram_suffix}),
-      result);
 }
 
 void DeleteIfExists(const base::FilePath& path,
@@ -226,11 +200,7 @@ void MoveOldFilesIfNeeded(const base::FilePath& legacy_path,
     // We should do a two-step move to ensure nothing is left behind.
     MoveOldFilesIfNeededBetween(legacy_path, legacy_subdirectory, "Parent");
     MoveOldFilesIfNeededBetween(legacy_subdirectory, path, "NoVarySearch");
-    if (!base::DeleteFile(legacy_subdirectory)) {
-      UmaHistogramFileError(
-          "HttpCache.NoVarySearch.LegacySubdirectoryDeleteError",
-          base::File::GetLastFileError());
-    }
+    base::DeleteFile(legacy_subdirectory);
   } else {
     // A one-step move is sufficient.
     MoveOldFilesIfNeededBetween(legacy_path, path, "Parent");
@@ -366,8 +336,6 @@ class RealFileOperations : public FileOperations {
     base::File::Error replace_error = FILE_OK;
 
     if (!replace_file_func(temp_path, path, &replace_error)) {
-      UmaHistogramFileError("HttpCache.NoVarySearch.ReplaceFileError",
-                            replace_error);
       return base::unexpected(replace_error);
     }
 

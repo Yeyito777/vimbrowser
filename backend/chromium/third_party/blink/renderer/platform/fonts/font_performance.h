@@ -23,13 +23,6 @@ class PLATFORM_EXPORT FontPerformance {
     system_fallback_ = base::TimeDelta();
   }
 
-  // The aggregated time spent in |DeterminePrimarySimpleFontData|.
-  static base::TimeDelta PrimaryFontTime() {
-    return primary_font_ + primary_font_in_style_;
-  }
-  static const base::TimeDelta& PrimaryFontTimeInStyle() {
-    return primary_font_in_style_;
-  }
   static void AddPrimaryFontTime(base::TimeDelta time) {
     if (!IsMainThread()) [[unlikely]] {
       return;
@@ -40,8 +33,6 @@ class PLATFORM_EXPORT FontPerformance {
       primary_font_ += time;
   }
 
-  // The aggregated time spent in |FallbackFontForCharacter|.
-  static base::TimeDelta SystemFallbackFontTime() { return system_fallback_; }
   static void AddSystemFallbackFontTime(base::TimeDelta time) {
     if (!IsMainThread()) [[unlikely]] {
       return;

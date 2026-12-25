@@ -28,9 +28,6 @@ namespace {
 // The minimum duration, in minutes, between download attempts.
 constexpr int kMinRetryDelayMins = 3;
 
-// Suffixes for the various histograms produced by the backend.
-const char kModelStatusHistogram[] = ".Model.Status2";
-
 std::string LoadFromFile(const base::FilePath& model_path) {
   DCHECK(!model_path.empty());
   DVLOG(2) << "Reading data from: " << model_path.value();
@@ -249,13 +246,6 @@ std::unique_ptr<RankerModel> RankerModelLoaderImpl::CreateAndValidateModel(
 RankerModelStatus RankerModelLoaderImpl::ReportModelStatus(
     RankerModelStatus model_status) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::HistogramBase* histogram = base::LinearHistogram::FactoryGet(
-      uma_prefix_ + kModelStatusHistogram, 1,
-      static_cast<int>(RankerModelStatus::kMaxValue) + 1,
-      static_cast<int>(RankerModelStatus::kMaxValue) + 2,
-      base::HistogramBase::kUmaTargetedHistogramFlag);
-  if (histogram)
-    histogram->Add(static_cast<int>(model_status));
   return model_status;
 }
 

@@ -176,8 +176,6 @@ void ConfigurePartitions(
     EnableFreeWithSize enable_free_with_size,
     EnableStrictFreeSizeCheck enable_strict_free_size_check);
 
-PA_COMPONENT_EXPORT(ALLOCATOR_SHIM) uint32_t GetMainPartitionRootExtrasSize();
-
 #endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
 
 }  // namespace allocator_shim

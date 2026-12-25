@@ -617,10 +617,6 @@ void MemoryCache::SaveStrongReference(Resource* resource) {
 }
 
 void MemoryCache::PruneTieredStrongReferences() {
-  // Monitor the performance of this new value-based pruning logic to ensure
-  // the O(N log N) sorting step is not a bottleneck in production.
-  SCOPED_UMA_HISTOGRAM_TIMER("MemoryCache.PruneTieredStrongReferences.Time");
-
   const size_t max_threshold = strong_references_max_size_;
 
   // Enforce a maximum lifetime for all strong references.
@@ -676,8 +672,6 @@ void MemoryCache::PruneStrongReferences() {
     PruneTieredStrongReferences();
     return;
   }
-  // Measures the execution time of the original pruning logic.
-  SCOPED_UMA_HISTOGRAM_TIMER("MemoryCache.PruneStrongReferences.Time");
 
   DCHECK(base::FeatureList::IsEnabled(features::kMemoryCacheStrongReference));
   const size_t max_threshold = strong_references_max_size_;

@@ -50,14 +50,6 @@ const char ChromeDevToolsManagerDelegate::kTypeBackgroundPage[] =
 const char ChromeDevToolsManagerDelegate::kTypePage[] = "page";
 
 namespace {
-
-// This enum is used for UMA histograms and should not be renumbered.
-enum class DevToolsRemoteDebuggingConnectionPermission {
-  kAllowed = 0,
-  kDenied = 1,
-  kMaxValue = kDenied,
-};
-
 ChromeDevToolsManagerDelegate* g_instance;
 
 }  // namespace
@@ -243,9 +235,6 @@ bool ChromeDevToolsManagerDelegate::HasBundledFrontendResources() {
 void ChromeDevToolsManagerDelegate::AcceptDebugging(AcceptCallback callback) {
   // vimbrowser: there is no window to ask in, so a connection that needs the
   // user's approval is denied.
-  base::UmaHistogramEnumeration(
-      "DevTools.RemoteDebugging.ConnectionPermission",
-      DevToolsRemoteDebuggingConnectionPermission::kDenied);
   std::move(callback).Run(AcceptConnectionResult::kDeny);
 }
 

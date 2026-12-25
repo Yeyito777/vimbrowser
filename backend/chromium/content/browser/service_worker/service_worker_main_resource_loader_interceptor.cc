@@ -157,8 +157,6 @@ ServiceWorkerMainResourceLoaderInterceptor::CreateForWorker(
   // TODO(crbug.com/324939068): remove this UMA after the launch.
   if (resource_request.destination ==
       network::mojom::RequestDestination::kSharedWorker) {
-    base::UmaHistogramBoolean("ServiceWorker.SharedWorkerScript.IsBlob",
-                              resource_request.url.SchemeIsBlob());
     if (resource_request.url.SchemeIsBlob() &&
         navigation_handle->service_worker_client() &&
         navigation_handle->service_worker_client()->controller()) {

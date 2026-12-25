@@ -54,8 +54,6 @@ enum class CableV2DiscoveryEvent {
 };
 
 void RecordEvent(CableV2DiscoveryEvent event) {
-  base::UmaHistogramEnumeration("WebAuthentication.CableV2.DiscoveryEvent",
-                                event);
 }
 
 }  // namespace

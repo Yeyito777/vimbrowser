@@ -4669,8 +4669,6 @@ bool AXNodeObject::OnNativeSetSelectedAction(bool selected) {
 }
 
 bool AXNodeObject::OnNativeSetValueAction(const String& string) {
-  base::UmaHistogramEnumeration("Accessibility.SetValue.Role", RoleValue());
-
   if (!GetNode() || !GetNode()->IsElementNode()) {
     return false;
   }

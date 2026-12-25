@@ -168,9 +168,6 @@ v8::MaybeLocal<v8::Script> CompileScriptInternal(
     // v8::ScriptCompiler::kFollowCompileHintsPerFunctionMagicComment.
 
     CHECK(base::FeatureList::IsEnabled(features::kLocalCompileHints));
-    base::UmaHistogramEnumeration(
-        v8_compile_hints::kStatusHistogram,
-        v8_compile_hints::Status::kConsumeLocalCompileHintsClassicNonStreaming);
     CachedMetadataHandler* cache_handler = classic_script.CacheHandler();
     CHECK(cache_handler);
     scoped_refptr<CachedMetadata> cached_metadata =
@@ -198,17 +195,11 @@ v8::MaybeLocal<v8::Script> CompileScriptInternal(
     // This compile option can be combined with
     // v8::ScriptCompiler::kFollowCompileHintsMagicComment and/or
     // v8::ScriptCompiler::kFollowCompileHintsPerFunctionMagicComment.
-    base::UmaHistogramEnumeration(
-        v8_compile_hints::kStatusHistogram,
-        v8_compile_hints::Status::kProduceCompileHintsClassicNonStreaming);
     v8::ScriptCompiler::Source source(code, origin);
     return v8::ScriptCompiler::Compile(script_state->GetContext(), &source,
                                        compile_options, no_cache_reason);
   } else if (compile_options == v8::ScriptCompiler::kConsumeCodeCache) {
     // This compile option cannot be combined with anything.
-    base::UmaHistogramEnumeration(
-        v8_compile_hints::kStatusHistogram,
-        v8_compile_hints::Status::kConsumeCodeCacheClassicNonStreaming);
     // Compile a script, and consume a V8 cache that was generated previously.
     CachedMetadataHandler* cache_handler = classic_script.CacheHandler();
     ScriptCacheConsumer* cache_consumer = classic_script.CacheConsumer();
@@ -245,9 +236,6 @@ v8::MaybeLocal<v8::Script> CompileScriptInternal(
     }
     return script;
   } else {
-    base::UmaHistogramEnumeration(
-        v8_compile_hints::kStatusHistogram,
-        v8_compile_hints::Status::kNoCompileHintsClassicNonStreaming);
     v8::ScriptCompiler::Source source(code, origin);
     return v8::ScriptCompiler::Compile(script_state->GetContext(), &source,
                                        compile_options, no_cache_reason);
@@ -358,9 +346,6 @@ v8::MaybeLocal<v8::Module> V8ScriptRunner::CompileModule(
           v8::ScriptCompiler::kFollowCompileHintsPerFunctionMagicComment:
       case v8::ScriptCompiler::kNoCompileOptions:
       case v8::ScriptCompiler::kEagerCompile: {
-        base::UmaHistogramEnumeration(
-            v8_compile_hints::kStatusHistogram,
-            v8_compile_hints::Status::kNoCompileHintsModuleNonStreaming);
         v8::ScriptCompiler::Source source(code, origin);
         script = v8::ScriptCompiler::CompileModule(
             isolate, &source, compile_options, no_cache_reason);
@@ -368,9 +353,6 @@ v8::MaybeLocal<v8::Module> V8ScriptRunner::CompileModule(
       }
 
       case v8::ScriptCompiler::kConsumeCodeCache: {
-        base::UmaHistogramEnumeration(
-            v8_compile_hints::kStatusHistogram,
-            v8_compile_hints::Status::kConsumeCodeCacheModuleNonStreaming);
         // Compile a script, and consume a V8 cache that was generated
         // previously.
         CachedMetadataHandler* cache_handler = params.CacheHandler();

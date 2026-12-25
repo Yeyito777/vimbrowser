@@ -75,8 +75,6 @@ class BrowsingDataRemoverObserver
 
   // content::BrowsingDataRemover::Observer:
   void OnBrowsingDataRemoverDone(uint64_t failed_data_types) override {
-    base::UmaHistogramMediumTimes(duration_histogram(),
-                                  base::TimeTicks::Now() - start_time_);
     // Having |keep_browser_alive_| being true means that the deletion that just
     // finished was happening at the browser exit, therefore
     // |kClearBrowsingDataOnExitDeletionPending| is no more necessary;
@@ -95,7 +93,6 @@ class BrowsingDataRemoverObserver
                               Profile* profile,
                               bool keep_browser_alive)
       : start_time_(base::TimeTicks::Now()),
-        filterable_deletion_(filterable_deletion),
         profile_(profile),
         keep_browser_alive_(keep_browser_alive) {
     if (keep_browser_alive) {
@@ -106,24 +103,10 @@ class BrowsingDataRemoverObserver
     browsing_data_remover_observer_.Observe(remover);
   }
 
-  const char* duration_histogram() const {
-    static constexpr char kDurationScheduledFilterableDeletion[] =
-        "History.BrowsingDataLifetime.Duration.ScheduledFilterableDeletion";
-    static constexpr char kDurationScheduledUnfilterableDeletion[] =
-        "History.BrowsingDataLifetime.Duration.ScheduledUnfilterableDeletion";
-    static constexpr char kDurationBrowserShutdownDeletion[] =
-        "History.BrowsingDataLifetime.Duration.BrowserShutdownDeletion";
-    return keep_browser_alive_
-               ? kDurationBrowserShutdownDeletion
-               : filterable_deletion_ ? kDurationScheduledFilterableDeletion
-                                      : kDurationScheduledUnfilterableDeletion;
-  }
-
   base::ScopedObservation<content::BrowsingDataRemover,
                           content::BrowsingDataRemover::Observer>
       browsing_data_remover_observer_{this};
   const base::TimeTicks start_time_;
-  const bool filterable_deletion_;
 
   const raw_ptr<Profile> profile_;
   bool keep_browser_alive_;

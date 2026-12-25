@@ -173,7 +173,6 @@ class CORE_EXPORT PaintTiming final : public GarbageCollected<PaintTiming>,
   void ReportPresentationTime(PaintEvent,
                               base::TimeTicks rendering_update_end_time,
                               const viz::FrameTimingDetails&);
-  void RecordFirstContentfulPaintTimingMetrics(const viz::FrameTimingDetails&);
   void ReportFirstPaintAfterBackForwardCacheRestorePresentationTime(
       wtf_size_t index,
       const viz::FrameTimingDetails&);

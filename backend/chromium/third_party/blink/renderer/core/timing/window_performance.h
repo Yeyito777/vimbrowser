@@ -309,8 +309,6 @@ class CORE_EXPORT WindowPerformance final : public Performance,
   mutable Member<PerformanceTiming> timing_;
   mutable Member<PerformanceTimingForReporting> timing_for_reporting_;
   base::TimeTicks pending_pointer_down_start_time_;
-  std::optional<base::TimeDelta> pending_pointer_down_processing_time_;
-  std::optional<base::TimeDelta> pending_pointer_down_time_to_next_paint_;
 
   // Set to true when text selection causes scrolling in the page. Reset when
   // the mouse button is released and autoscroll stops. Used to ignore

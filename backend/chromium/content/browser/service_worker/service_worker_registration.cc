@@ -725,9 +725,6 @@ void ServiceWorkerRegistration::OnActivateEventFinished(
 void ServiceWorkerRegistration::OnDeleteFinished(
     DeleteInitiator initiator,
     blink::ServiceWorkerStatusCode status) {
-  base::UmaHistogramEnumeration("ServiceWorker.Registration.Delete.Initiator",
-                                initiator);
-
   const char* initiator_string = nullptr;
   switch (initiator) {
     case DeleteInitiator::kUnregister:
@@ -753,10 +750,6 @@ void ServiceWorkerRegistration::OnDeleteFinished(
       CHECK_IS_TEST();
       break;
   }
-  base::UmaHistogramEnumeration(
-      base::StrCat(
-          {"ServiceWorker.Registration.Delete.Result", initiator_string}),
-      status);
 
   for (auto& listener : listeners_)
     listener.OnRegistrationDeleted(this);

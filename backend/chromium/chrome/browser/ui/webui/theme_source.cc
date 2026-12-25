@@ -282,7 +282,6 @@ void ThemeSource::SendColorsCss(
     const GURL& url,
     const content::WebContents::Getter& wc_getter,
     content::URLDataSource::GotDataCallback callback) {
-  base::ElapsedTimer timer;
   const ui::ColorProvider& color_provider = wc_getter.Run()->GetColorProvider();
 
   const auto* theme_service =
@@ -299,10 +298,6 @@ void ThemeSource::SendColorsCss(
 
   std::move(callback).Run(
       base::MakeRefCounted<base::RefCountedString>(std::move(*css_content)));
-
-  // Measures the time it takes to generate the colors.css and queue it for the
-  // renderer.
-  UmaHistogramTimes("WebUI.ColorsStylesheetServingDuration", timer.Elapsed());
 }
 
 std::string ThemeSource::GetAccessControlAllowOriginForOrigin(

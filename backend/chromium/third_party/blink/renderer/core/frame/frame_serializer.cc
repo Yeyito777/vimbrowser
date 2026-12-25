@@ -377,8 +377,6 @@ class MultiResourcePacker : public GarbageCollected<MultiResourcePacker> {
         }
       }
       resources_.clear();
-      base::UmaHistogramTimes("PageSerialization.Mhtml.FrameSerializerTime",
-                              timer_.Elapsed());
       std::move(resources_ready_callback_).Run(std::move(resources));
     }
   }
@@ -407,11 +405,6 @@ void ResourceWaiter::NotifyFinished(Resource* resource) {
     serialized_resource_ =
         SerializedResource(resource->Url(), resource->GetResponse().MimeType(),
                            resource->ResourceBuffer());
-  }
-  if (context_type_ == mojom::blink::RequestContextType::FONT) {
-    base::UmaHistogramBoolean("PageSerialization.Mhtml.Fetched.Font", fetched);
-  } else if (context_type_ == mojom::blink::RequestContextType::STYLE) {
-    base::UmaHistogramBoolean("PageSerialization.Mhtml.Fetched.Style", fetched);
   }
   packer_->ResourceFetchComplete();
   resource->RemoveClient(this);

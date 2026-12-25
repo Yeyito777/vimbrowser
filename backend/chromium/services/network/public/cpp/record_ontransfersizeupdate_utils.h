@@ -51,17 +51,6 @@ enum class OnTransferSizeUpdatedFrom {
   kMaxValue = kServiceWorkerRaceNetworkRequest,
 };
 
-COMPONENT_EXPORT(NETWORK_CPP)
-inline void RecordOnTransferSizeUpdatedUMA(
-    OnTransferSizeUpdatedFrom class_name) {
-// Disabled due to performance reasons but kept around as a diagnostic metric
-// to monitor number of OnTransferSizeUpdated IPCs in the future.
-#if 0
-  UMA_HISTOGRAM_ENUMERATION(
-      "Net.OnTransferSizeUpdated.Experimental.OverridenBy", class_name);
-#endif
-}
-
 }  // namespace network
 
 #endif  // SERVICES_NETWORK_PUBLIC_CPP_RECORD_ONTRANSFERSIZEUPDATE_UTILS_H_

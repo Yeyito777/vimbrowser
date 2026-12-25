@@ -645,7 +645,6 @@ void ServiceWorkerMainResourceLoader::DidDispatchFetchEvent(
     race_network_request_url_loader_client_->CancelWriteData(
         commit_responsibility());
   }
-  RecordFetchResponseFrom();
 
   DCHECK_EQ(status_, Status::kStarted);
 

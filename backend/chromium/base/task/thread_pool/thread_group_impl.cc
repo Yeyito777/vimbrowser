@@ -631,11 +631,6 @@ void ThreadGroupImpl::WorkerDelegate::OnWorkerBecomesIdleLockRequired(
 void ThreadGroupImpl::WorkerDelegate::RecordUnnecessaryWakeup() {
   DCHECK_CALLED_ON_VALID_THREAD(worker_thread_checker_);
 
-  base::BooleanHistogram::FactoryGet(
-      outer_->unnecessary_wakeup_histogram_label_,
-      base::Histogram::kUmaTargetedHistogramFlag)
-      ->Add(true);
-
   TRACE_EVENT_INSTANT("wakeup.flow", "ThreadPool.UnnecessaryWakeup");
 }
 

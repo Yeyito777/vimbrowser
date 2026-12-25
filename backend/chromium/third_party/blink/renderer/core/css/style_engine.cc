@@ -4058,7 +4058,6 @@ void StyleEngine::UpdateStyleAndLayoutTree() {
     NthIndexCache nth_index_cache(GetDocument());
     if (NeedsStyleRecalc()) {
       TRACE_EVENT0("blink,blink_style", "Document::recalcStyle");
-      SCOPED_BLINK_UMA_HISTOGRAM_TIMER_HIGHRES("Style.RecalcTime");
       Element* viewport_defining = GetDocument().ViewportDefiningElement();
       RecalcStyle();
       if (viewport_defining != GetDocument().ViewportDefiningElement()) {
@@ -4067,7 +4066,6 @@ void StyleEngine::UpdateStyleAndLayoutTree() {
     }
     if (NeedsLayoutTreeRebuild()) {
       TRACE_EVENT0("blink,blink_style", "Document::rebuildLayoutTree");
-      SCOPED_BLINK_UMA_HISTOGRAM_TIMER_HIGHRES("Style.RebuildLayoutTreeTime");
       RebuildLayoutTree();
     }
     // Update quotes only if there are any scopes marked dirty.

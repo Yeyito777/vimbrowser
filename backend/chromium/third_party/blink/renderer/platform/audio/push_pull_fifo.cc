@@ -40,20 +40,6 @@ PushPullFIFO::~PushPullFIFO() {
   // TODO(hongchan): The fast-shutdown process prevents the data below from
   // being collected correctly. Consider using "outside metric collector" that
   // survives the fast-shutdown.
-
-  // Capture the percentage of underflow happened based on the total pull count.
-  // (100 buckets of size 1) This is equivalent of
-  // "Media.AudioRendererMissedDeadline" metric for WebAudio.
-  base::UmaHistogramPercentageObsoleteDoNotUse(
-      "WebAudio.PushPullFIFO.UnderflowPercentage",
-      static_cast<int32_t>(100.0 * underflow_count_ / pull_count_));
-
-  // We only collect the underflow count because no overflow can happen in the
-  // current implementation. This is similar to
-  // "Media.AudioRendererAudioGlitches" metric for WebAudio, which is a simple
-  // flag indicates any instance of glitches during FIFO's lifetime.
-  base::UmaHistogramBoolean("WebAudio.PushPullFIFO.UnderflowGlitches",
-                            underflow_count_ > 0);
 }
 
 // Push the data from |input_bus| to FIFO. The size of push is determined by

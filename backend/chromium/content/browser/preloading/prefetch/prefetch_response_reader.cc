@@ -23,20 +23,6 @@
 namespace content {
 
 namespace {
-
-PrefetchStreamingURLLoaderStatus
-GetStatusForRecordingFromErrorOnResponseReceived(
-    PrefetchErrorOnResponseReceived status) {
-  switch (status) {
-    case PrefetchErrorOnResponseReceived::kPrefetchGone:
-      return PrefetchStreamingURLLoaderStatus::kPrefetchGone;
-    case PrefetchErrorOnResponseReceived::kFailedInvalidHeaders:
-      return PrefetchStreamingURLLoaderStatus::kFailedInvalidHeaders;
-    case PrefetchErrorOnResponseReceived::kFailedNon2XX:
-      return PrefetchStreamingURLLoaderStatus::kFailedNon2XX;
-  }
-}
-
 }  // namespace
 
 bool PrefetchResponseReader::Servable(
@@ -94,11 +80,6 @@ PrefetchResponseReader::PrefetchResponseReader(
 }
 
 PrefetchResponseReader::~PrefetchResponseReader() {
-  if (should_record_metrics_) {
-    base::UmaHistogramEnumeration(
-        "PrefetchProxy.Prefetch.StreamingURLLoaderFinalStatus",
-        GetStatusForRecording());
-  }
 }
 
 void PrefetchResponseReader::SetStreamingURLLoader(
@@ -141,12 +122,6 @@ PrefetchResponseReader::CreateRequestHandler() {
         body = body_tee_->Clone();
       }
       if (!body) {
-        // This might be because `CreateRequestHandler()` is called for the
-        // second time.
-        base::UmaHistogramBoolean(
-            "Preloading.Prefetch."
-            "PrefetchResponseReaderCreateRequestHandlerInvalidBody",
-            true);
         return {};
       }
       break;
@@ -182,12 +157,6 @@ void PrefetchResponseReader::BindAndStart(
       serving_url_loader_clients_.Add(std::move(client));
   if (!self_pointer_) {
     self_pointer_ = base::WrapRefCounted(this);
-  }
-
-  if (load_state() == LoadState::kCompleted) {
-    served_after_completion_ = true;
-  } else {
-    served_before_completion_ = true;
   }
 
   forward_body_ = std::move(body);
@@ -361,10 +330,6 @@ void PrefetchResponseReader::HandleRedirect(
 
   switch (redirect_status) {
     case PrefetchRedirectStatus::kFollow:
-      // To record only one UMA per `PrefetchStreamingURLLoader`, skip UMA
-      // recording if `this` is not the last `PrefetchResponseReader` of a
-      // `PrefetchStreamingURLLoader`. This is to keep the existing behavior.
-      should_record_metrics_ = false;
       break;
 
     case PrefetchRedirectStatus::kSwitchNetworkContext:
@@ -495,51 +460,6 @@ void PrefetchResponseReader::SetPriority(net::RequestPriority priority,
   // Forward calls from the serving URL loader to the prefetch URL loader.
   if (streaming_url_loader_) {
     streaming_url_loader_->SetPriority(priority, intra_priority_value);
-  }
-}
-
-PrefetchStreamingURLLoaderStatus PrefetchResponseReader::GetStatusForRecording()
-    const {
-  switch (load_state()) {
-    case LoadState::kStarted:
-      return PrefetchStreamingURLLoaderStatus::kWaitingOnHead;
-
-    case LoadState::kRedirectHandled:
-      if (served_before_completion_) {
-        return PrefetchStreamingURLLoaderStatus::
-            kServedSwitchInNetworkContextForRedirect;
-      } else {
-        return PrefetchStreamingURLLoaderStatus::
-            kStopSwitchInNetworkContextForRedirect;
-      }
-
-    case LoadState::kResponseReceived:
-      return PrefetchStreamingURLLoaderStatus::kHeadReceivedWaitingOnBody;
-
-    case LoadState::kCompleted:
-      if (served_before_completion_) {
-        return PrefetchStreamingURLLoaderStatus::
-            kSuccessfulServedBeforeCompletion;
-      } else if (served_after_completion_) {
-        return PrefetchStreamingURLLoaderStatus::
-            kSuccessfulServedAfterCompletion;
-      } else {
-        return PrefetchStreamingURLLoaderStatus::kSuccessfulNotServed;
-      }
-
-    case LoadState::kFailedRedirect:
-      return PrefetchStreamingURLLoaderStatus::kFailedInvalidRedirect;
-
-    case LoadState::kFailedResponseReceived:
-    case LoadState::kFailed:
-      if (failure_reason_) {
-        return GetStatusForRecordingFromErrorOnResponseReceived(
-            *failure_reason_);
-      } else if (served_before_completion_) {
-        return PrefetchStreamingURLLoaderStatus::kFailedNetErrorButServed;
-      } else {
-        return PrefetchStreamingURLLoaderStatus::kFailedNetError;
-      }
   }
 }
 

@@ -30,12 +30,6 @@ using blink::mojom::KeyboardLockRequestResult;
 namespace content {
 
 namespace {
-
-void LogKeyboardLockMethodCalled(KeyboardLockMethods method) {
-  UMA_HISTOGRAM_ENUMERATION(kKeyboardLockMethodCalledHistogramName, method,
-                            KeyboardLockMethods::kCount);
-}
-
 }  // namespace
 
 KeyboardLockServiceImpl::KeyboardLockServiceImpl(
@@ -57,11 +51,6 @@ void KeyboardLockServiceImpl::CreateMojoService(
 void KeyboardLockServiceImpl::RequestKeyboardLock(
     const std::vector<std::string>& key_codes,
     RequestKeyboardLockCallback callback) {
-  if (key_codes.empty()) {
-    LogKeyboardLockMethodCalled(KeyboardLockMethods::kRequestAllKeys);
-  } else {
-    LogKeyboardLockMethodCalled(KeyboardLockMethods::kRequestSomeKeys);
-  }
   if (render_frame_host().GetParentOrOuterDocument()) {
     std::move(callback).Run(KeyboardLockRequestResult::kChildFrameError);
     return;
@@ -127,7 +116,6 @@ void KeyboardLockServiceImpl::RequestKeyboardLock(
 }
 
 void KeyboardLockServiceImpl::CancelKeyboardLock() {
-  LogKeyboardLockMethodCalled(KeyboardLockMethods::kCancelLock);
   auto& frame_host_impl =
       static_cast<RenderFrameHostImpl&>(render_frame_host());
   frame_host_impl.GetRenderWidgetHost()->CancelKeyboardLock();

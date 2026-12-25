@@ -923,9 +923,6 @@ ChannelLayout ChannelLayoutToChromeChannelLayout(
     constexpr int kMaxAmbisonicsChannels = 32;
     static_assert(kMaxAmbisonicsChannels == media::limits::kMaxChannels,
                   "kMaxAmbisonicsChannels does not match kMaxChannels.");
-    base::UmaHistogramExactLinear("Media.Audio.Layouts.Ambisonic.ChannelCount",
-                                  layout.nb_channels,
-                                  kMaxAmbisonicsChannels + 1);
   }
 
   switch (layout.u.mask) {

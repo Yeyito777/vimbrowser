@@ -56,31 +56,7 @@ namespace ui {
 
 namespace {
 
-// IMPORTANT!
-// These values are written to logs.  Do not renumber or delete
-// existing items; add new entries to the end of the list.
-//
-// LINT.IfChange(UmaAtkApi)
-enum class UmaAtkApi {
-  kGetName = 0,
-  kGetDescription = 1,
-  kGetNChildren = 2,
-  kRefChild = 3,
-  kGetIndexInParent = 4,
-  kGetParent = 5,
-  kRefRelationSet = 6,
-  kGetAttributes = 7,
-  kGetRole = 8,
-  kRefStateSet = 9,
-  // This must always be the last enum. It's okay for its value to
-  // increase, but none of the other enum values may change.
-  kMaxValue = kRefStateSet,
-};
 // LINT.ThenChange(/tools/metrics/histograms/metadata/accessibility/enums.xml:AccessibilityATKAPIEnum)
-
-void RecordAccessibilityAtkApi(UmaAtkApi enum_value) {
-  UMA_HISTOGRAM_ENUMERATION("Accessibility.ATK-APIs", enum_value);
-}
 
 // When accepting input from clients calling the API, an ATK character offset
 // of -1 can often represent the length of the string.
@@ -2083,7 +2059,6 @@ const gchar* GetName(AtkObject* atk_object) {
 }
 
 const gchar* AtkGetName(AtkObject* atk_object) {
-  RecordAccessibilityAtkApi(UmaAtkApi::kGetName);
   return GetName(atk_object);
 }
 
@@ -2100,7 +2075,6 @@ const gchar* GetDescription(AtkObject* atk_object) {
 }
 
 const gchar* AtkGetDescription(AtkObject* atk_object) {
-  RecordAccessibilityAtkApi(UmaAtkApi::kGetDescription);
   return GetDescription(atk_object);
 }
 
@@ -2116,7 +2090,6 @@ gint GetNChildren(AtkObject* atk_object) {
 }
 
 gint AtkGetNChildren(AtkObject* atk_object) {
-  RecordAccessibilityAtkApi(UmaAtkApi::kGetNChildren);
   return GetNChildren(atk_object);
 }
 
@@ -2138,7 +2111,6 @@ AtkObject* RefChild(AtkObject* atk_object, gint index) {
 }
 
 AtkObject* AtkRefChild(AtkObject* atk_object, gint index) {
-  RecordAccessibilityAtkApi(UmaAtkApi::kRefChild);
   return RefChild(atk_object, index);
 }
 
@@ -2157,7 +2129,6 @@ gint GetIndexInParent(AtkObject* atk_object) {
 }
 
 gint AtkGetIndexInParent(AtkObject* atk_object) {
-  RecordAccessibilityAtkApi(UmaAtkApi::kGetIndexInParent);
   return GetIndexInParent(atk_object);
 }
 
@@ -2173,7 +2144,6 @@ AtkObject* GetParent(AtkObject* atk_object) {
 }
 
 AtkObject* AtkGetParent(AtkObject* atk_object) {
-  RecordAccessibilityAtkApi(UmaAtkApi::kGetParent);
   return GetParent(atk_object);
 }
 
@@ -2188,7 +2158,6 @@ AtkRelationSet* RefRelationSet(AtkObject* atk_object) {
 }
 
 AtkRelationSet* AtkRefRelationSet(AtkObject* atk_object) {
-  RecordAccessibilityAtkApi(UmaAtkApi::kRefRelationSet);
   // Enables AX mode. Most AT does not call AtkRefRelationSet, but Orca does,
   // which is why it's a good signal to enable accessibility for Orca users
   // without too many false positives.
@@ -2208,7 +2177,6 @@ AtkAttributeSet* GetAttributes(AtkObject* atk_object) {
 }
 
 AtkAttributeSet* AtkGetAttributes(AtkObject* atk_object) {
-  RecordAccessibilityAtkApi(UmaAtkApi::kGetAttributes);
   // Enables AX mode. Most AT does not call AtkGetAttributes, but Orca does,
   // which is why it's a good signal to enable accessibility for Orca users
   // without too many false positives.
@@ -2227,7 +2195,6 @@ AtkRole GetRole(AtkObject* atk_object) {
 }
 
 AtkRole AtkGetRole(AtkObject* atk_object) {
-  RecordAccessibilityAtkApi(UmaAtkApi::kGetRole);
   return GetRole(atk_object);
 }
 
@@ -2249,7 +2216,6 @@ AtkStateSet* RefStateSet(AtkObject* atk_object) {
 }
 
 AtkStateSet* AtkRefStateSet(AtkObject* atk_object) {
-  RecordAccessibilityAtkApi(UmaAtkApi::kRefStateSet);
   return RefStateSet(atk_object);
 }
 

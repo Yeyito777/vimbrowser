@@ -39,18 +39,6 @@ const char* GetHistogramSuffix(
   }
 }
 
-void RecordBackForwardCacheRestoreMetric(
-    const base::TimeTicks requested_time,
-    base::TimeTicks presentation_timestamp) {
-  const base::TimeDelta delta = presentation_timestamp - requested_time;
-  // Histogram to record the content to visible duration after restoring a page
-  // from back-forward cache. Here min, max bucket size are same as the
-  // "PageLoad.PaintTiming.NavigationToFirstContentfulPaint" metric.
-  base::UmaHistogramCustomTimes(
-      "BackForwardCache.Restore.NavigationToFirstPaint", delta,
-      base::Milliseconds(10), base::Minutes(10), 100);
-}
-
 bool IsLatencyTraceCategoryEnabled() {
   // Avoid unnecessary work to compute a track.
   return TRACE_EVENT_CATEGORY_ENABLED("latency");
@@ -116,10 +104,6 @@ void RecordUnfoldHistogramAndTraceEvent(
     TRACE_EVENT_BEGIN("latency", "Unfold.Latency", track, begin_timestamp);
     TRACE_EVENT_END("latency", track, presentation_timestamp);
   }
-
-  // Record the latency histogram.
-  base::UmaHistogramTimes("Android.UnfoldToTablet.Latency2",
-                          (presentation_timestamp - begin_timestamp));
 }
 
 }  // namespace
@@ -226,11 +210,6 @@ void ContentToVisibleTimeReporter::RecordHistogramsAndTraceEvents(
   // Make sure to reset tab switch information when this function returns.
   absl::Cleanup reset_state = [this] { ResetTabSwitchStartState(); };
 
-  if (show_reason_bfcache_restore) {
-    RecordBackForwardCacheRestoreMetric(
-        tab_switch_start_state_->event_start_time, presentation_timestamp);
-  }
-
   if (!show_reason_tab_switching) {
     return;
   }
@@ -241,39 +220,7 @@ void ContentToVisibleTimeReporter::RecordHistogramsAndTraceEvents(
       tab_switch_result, has_saved_frames_,
       tab_switch_start_state_->destination_is_loaded, event_id);
 
-  const auto tab_switch_duration =
-      presentation_timestamp - tab_switch_start_state_->event_start_time;
-
-  const char* suffix =
-      GetHistogramSuffix(has_saved_frames_, *tab_switch_start_state_);
   base::trace_event::HistogramScope scoped_event(event_id);
-
-  // Record result histogram.
-  base::UmaHistogramEnumeration("Browser.Tabs.TabSwitchResult3",
-                                tab_switch_result);
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Browser.Tabs.TabSwitchResult3.", suffix}),
-      tab_switch_result);
-
-  // Record latency histogram.
-  switch (tab_switch_result) {
-    case TabSwitchResult::kSuccess:
-      base::UmaHistogramMediumTimes("Browser.Tabs.TotalSwitchDuration3",
-                                    tab_switch_duration);
-      base::UmaHistogramMediumTimes(
-          base::StrCat({"Browser.Tabs.TotalSwitchDuration3.", suffix}),
-          tab_switch_duration);
-      break;
-    case TabSwitchResult::kMissedTabHide:
-    case TabSwitchResult::kIncomplete:
-      base::UmaHistogramMediumTimes(
-          "Browser.Tabs.TotalIncompleteSwitchDuration3", tab_switch_duration);
-      base::UmaHistogramMediumTimes(
-          base::StrCat(
-              {"Browser.Tabs.TotalIncompleteSwitchDuration3.", suffix}),
-          tab_switch_duration);
-      break;
-  }
 }
 
 void ContentToVisibleTimeReporter::OverwriteTabSwitchStartState(

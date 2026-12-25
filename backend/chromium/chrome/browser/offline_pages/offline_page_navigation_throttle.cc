@@ -15,10 +15,6 @@ const char kOfflinePagesDidNavigationThrottleCancelNavigation[] =
     "OfflinePages.DidNavigationThrottleCancelNavigation";
 
 namespace {
-void RecordWhetherNavigationWasCanceled(bool was_navigation_canceled) {
-  base::UmaHistogramBoolean(kOfflinePagesDidNavigationThrottleCancelNavigation,
-                            was_navigation_canceled);
-}
 }  // namespace
 
 OfflinePageNavigationThrottle::OfflinePageNavigationThrottle(
@@ -45,12 +41,10 @@ void OfflinePageNavigationThrottle::MaybeCreateAndAdd(
   content::NavigationHandle& navigation_handle = registry.GetNavigationHandle();
   if (navigation_handle.IsRendererInitiated() &&
       navigation_handle.GetRequestHeaders().HasHeader(kOfflinePageHeader)) {
-    RecordWhetherNavigationWasCanceled(true);
     registry.AddThrottle(
         std::make_unique<OfflinePageNavigationThrottle>(registry));
     return;
   }
-  RecordWhetherNavigationWasCanceled(false);
 }
 
 }  // namespace offline_pages

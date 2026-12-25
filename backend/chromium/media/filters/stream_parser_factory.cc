@@ -754,23 +754,6 @@ std::unique_ptr<StreamParser> StreamParserFactory::Create(
       type, codecs, media_log, &factory_function, &audio_codecs, &video_codecs);
 
   if (SupportsType::kSupported == supportsType) {
-    // Log the expected codecs.
-    for (size_t i = 0; i < audio_codecs.size(); ++i) {
-      UMA_HISTOGRAM_ENUMERATION("Media.MSE.AudioCodec", audio_codecs[i],
-                                CodecInfo::HISTOGRAM_MAX + 1);
-    }
-    for (size_t i = 0; i < video_codecs.size(); ++i) {
-      UMA_HISTOGRAM_ENUMERATION("Media.MSE.VideoCodec", video_codecs[i],
-                                CodecInfo::HISTOGRAM_MAX + 1);
-      if (type == "video/mp4") {
-        UMA_HISTOGRAM_ENUMERATION("Media.MSE.VideoCodec.MP4", video_codecs[i],
-                                  CodecInfo::HISTOGRAM_MAX + 1);
-      } else if (type == "video/webm") {
-        UMA_HISTOGRAM_ENUMERATION("Media.MSE.VideoCodec.WebM", video_codecs[i],
-                                  CodecInfo::HISTOGRAM_MAX + 1);
-      }
-    }
-
     stream_parser.reset(factory_function(codecs, media_log));
   }
 

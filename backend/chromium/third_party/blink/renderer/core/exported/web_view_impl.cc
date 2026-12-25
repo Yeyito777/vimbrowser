@@ -2108,8 +2108,6 @@ void WebViewImpl::SetPageLifecycleStateFromNewPageCommit(
     mojom::blink::PagehideDispatch pagehide_dispatch) {
   TRACE_EVENT0("navigation",
                "WebViewImpl::SetPageLifecycleStateFromNewPageCommit");
-  base::ScopedUmaHistogramTimer timer(
-      "Navigation.PageLifecycleStateFromNewPageCommit.Duration");
   mojom::blink::PageLifecycleStatePtr state =
       GetPage()->GetPageLifecycleState().Clone();
   state->visibility = visibility;
@@ -2418,12 +2416,6 @@ void WebViewImpl::DispatchPersistedPageshow(base::TimeTicks navigation_start) {
       LocalDOMWindow* window = frame->DomWindow()->ToLocalDOMWindow();
 
       window->DispatchPersistedPageshowEvent(navigation_start);
-
-      if (frame->IsOutermostMainFrame()) {
-        UMA_HISTOGRAM_BOOLEAN(
-            "BackForwardCache.MainFrameHasPageshowListenersOnRestore",
-            window->HasEventListeners(event_type_names::kPageshow));
-      }
     }
   }
 }

@@ -27,7 +27,6 @@ class TransferringOptimizer : public WritableStreamTransferringOptimizer {
       : source_broker_(std::move(source_broker)) {}
   UnderlyingSinkBase* PerformInProcessOptimization(
       ScriptState* script_state) override {
-    RecordBreakoutBoxUsage(BreakoutBoxUsage::kWritableAudioWorker);
     if (ExecutionContext::From(script_state)->IsWorkerGlobalScope()) {
       source_broker_->SetShouldDeliverAudioOnAudioTaskRunner(false);
     }
@@ -45,7 +44,6 @@ MediaStreamAudioTrackUnderlyingSink::MediaStreamAudioTrackUnderlyingSink(
     scoped_refptr<PushableMediaStreamAudioSource::Broker> source_broker)
     : source_broker_(std::move(source_broker)) {
   DCHECK(source_broker_);
-  RecordBreakoutBoxUsage(BreakoutBoxUsage::kWritableAudio);
 }
 
 ScriptPromise<IDLUndefined> MediaStreamAudioTrackUnderlyingSink::start(

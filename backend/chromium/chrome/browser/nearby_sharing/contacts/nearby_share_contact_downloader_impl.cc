@@ -13,79 +13,6 @@
 #include "components/cross_device/logging/logging.h"
 
 namespace {
-
-void RecordListContactPeopleResultMetrics(
-    ash::nearby::NearbyHttpResult result) {
-  base::UmaHistogramEnumeration("Nearby.Share.Contacts.HttpResult", result);
-}
-
-void RecordContactDownloadResultMetrics(bool success,
-                                        size_t current_page_number,
-                                        base::TimeTicks start_timestamp_) {
-  base::UmaHistogramBoolean("Nearby.Share.Contacts.DownloadResult", success);
-  if (success) {
-    base::UmaHistogramCounts100(
-        "Nearby.Share.Contacts.DownloadPageCount.Success", current_page_number);
-    base::UmaHistogramTimes("Nearby.Share.Contacts.TimeToDownload.Success",
-                            base::TimeTicks::Now() - start_timestamp_);
-  } else {
-    base::UmaHistogramCounts100(
-        "Nearby.Share.Contacts.DownloadPageCount.Failure", current_page_number);
-    base::UmaHistogramTimes("Nearby.Share.Contacts.TimeToDownload.Failure",
-                            base::TimeTicks::Now() - start_timestamp_);
-  }
-}
-
-void RecordContactDistributionMetrics(
-    const std::vector<nearby::sharing::proto::ContactRecord>&
-        unfiltered_contacts) {
-  size_t num_reachable = 0;
-  size_t num_unknown_type = 0;
-  size_t num_google_type = 0;
-  size_t num_device_type = 0;
-  for (const auto& contact : unfiltered_contacts) {
-    if (contact.is_reachable())
-      ++num_reachable;
-
-    switch (contact.type()) {
-      case nearby::sharing::proto::ContactRecord::UNKNOWN:
-        ++num_unknown_type;
-        break;
-      case nearby::sharing::proto::ContactRecord::GOOGLE_CONTACT:
-        ++num_google_type;
-        break;
-      case nearby::sharing::proto::ContactRecord::DEVICE_CONTACT:
-        ++num_device_type;
-        break;
-      case nearby::sharing::proto::
-          ContactRecord_Type_ContactRecord_Type_INT_MIN_SENTINEL_DO_NOT_USE_:
-      case nearby::sharing::proto::
-          ContactRecord_Type_ContactRecord_Type_INT_MAX_SENTINEL_DO_NOT_USE_:
-        NOTREACHED();
-    }
-  }
-  base::UmaHistogramCounts10000("Nearby.Share.Contacts.NumContacts.Unfiltered",
-                                unfiltered_contacts.size());
-  base::UmaHistogramCounts10000("Nearby.Share.Contacts.NumContacts.Reachable",
-                                num_reachable);
-  base::UmaHistogramCounts10000("Nearby.Share.Contacts.NumContacts.Unreachable",
-                                unfiltered_contacts.size() - num_reachable);
-  base::UmaHistogramCounts10000(
-      "Nearby.Share.Contacts.NumContacts.UnknownContactType", num_unknown_type);
-  base::UmaHistogramCounts10000(
-      "Nearby.Share.Contacts.NumContacts.GoogleContactType", num_google_type);
-  base::UmaHistogramCounts10000(
-      "Nearby.Share.Contacts.NumContacts.DeviceContactType", num_device_type);
-  if (!unfiltered_contacts.empty()) {
-    base::UmaHistogramPercentage(
-        "Nearby.Share.Contacts.PercentReachable",
-        std::lround(100.0f * num_reachable / unfiltered_contacts.size()));
-    base::UmaHistogramPercentage(
-        "Nearby.Share.Contacts.PercentDeviceContactType",
-        std::lround(100.0f * num_device_type / unfiltered_contacts.size()));
-  }
-}
-
 }  // namespace
 
 // static
@@ -177,7 +104,6 @@ void NearbyShareContactDownloaderImpl::OnListContactPeopleSuccess(
           ? std::nullopt
           : std::make_optional<std::string>(response.next_page_token());
   client_.reset();
-  RecordListContactPeopleResultMetrics(ash::nearby::NearbyHttpResult::kSuccess);
 
   if (next_page_token) {
     CallListContactPeople(next_page_token);
@@ -186,9 +112,6 @@ void NearbyShareContactDownloaderImpl::OnListContactPeopleSuccess(
 
   CD_LOG(VERBOSE, Feature::NS) << __func__ << ": Download of "
                                << contacts_.size() << " contacts succeeded.";
-  RecordContactDownloadResultMetrics(/*success=*/true, current_page_number_,
-                                     start_timestamp_);
-  RecordContactDistributionMetrics(contacts_);
 
   // Remove unreachable contacts.
   size_t initial_num_contacts = contacts_.size();
@@ -209,10 +132,6 @@ void NearbyShareContactDownloaderImpl::OnListContactPeopleFailure(
     ash::nearby::NearbyHttpError error) {
   timer_.Stop();
   client_.reset();
-  RecordListContactPeopleResultMetrics(
-      ash::nearby::NearbyHttpErrorToResult(error));
-  RecordContactDownloadResultMetrics(/*success=*/false, current_page_number_,
-                                     start_timestamp_);
 
   CD_LOG(ERROR, Feature::NS)
       << __func__ << ": Contact download RPC call failed with error " << error
@@ -222,9 +141,6 @@ void NearbyShareContactDownloaderImpl::OnListContactPeopleFailure(
 
 void NearbyShareContactDownloaderImpl::OnListContactPeopleTimeout() {
   client_.reset();
-  RecordListContactPeopleResultMetrics(ash::nearby::NearbyHttpResult::kTimeout);
-  RecordContactDownloadResultMetrics(/*success=*/false, current_page_number_,
-                                     start_timestamp_);
 
   CD_LOG(ERROR, Feature::NS)
       << __func__ << ": Contact download RPC call timed out.";

@@ -863,18 +863,6 @@ enum {
 };
 
 // static
-std::vector<int> HttpUtil::GetStatusCodesForHistogram() {
-  std::vector<int> codes;
-  codes.reserve(
-      HISTOGRAM_MAX_HTTP_STATUS_CODE - HISTOGRAM_MIN_HTTP_STATUS_CODE + 2);
-  codes.push_back(0);
-  for (int i = HISTOGRAM_MIN_HTTP_STATUS_CODE;
-       i <= HISTOGRAM_MAX_HTTP_STATUS_CODE; ++i)
-    codes.push_back(i);
-  return codes;
-}
-
-// static
 int HttpUtil::MapStatusCodeForHistogram(int code) {
   if (HISTOGRAM_MIN_HTTP_STATUS_CODE <= code &&
       code <= HISTOGRAM_MAX_HTTP_STATUS_CODE)

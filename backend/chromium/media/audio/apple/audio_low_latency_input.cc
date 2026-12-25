@@ -51,9 +51,6 @@ constexpr base::TimeDelta kMaxErrorTimeout = base::Seconds(1);
 // if input callbacks have started, and false otherwise.
 constexpr base::TimeDelta kInputCallbackStartTimeout = base::Seconds(5);
 
-constexpr char kChosenSampleFormatHistogram[] =
-    "Media.Audio.Capture.Mac.AUAudioInputStream.ChosenSampleFormat";
-
 // Returns true if the format flags in |format_flags| has the "non-interleaved"
 // flag (kAudioFormatFlagIsNonInterleaved) cleared (set to 0).
 static bool FormatIsInterleaved(UInt32 format_flags) {
@@ -372,12 +369,9 @@ bool AUAudioInputStream::OpenAUHAL() {
   result = ConfigureFormat();
 
   if (result != noErr) {
-    base::UmaHistogramEnumeration(kChosenSampleFormatHistogram,
-                                  kUnknownSampleFormat);
     HandleError(result);
     return false;
   }
-  base::UmaHistogramEnumeration(kChosenSampleFormatHistogram, sample_format_);
 
   // Finally, initialize the audio unit and ensure that it is ready to render.
   // Allocates memory according to the maximum number of audio frames
@@ -787,11 +781,6 @@ bool AUAudioInputStream::IsRunning() {
 
 void AUAudioInputStream::HandleError(OSStatus err,
                                      const base::Location& location) {
-  // Log the latest OSStatus error message and also change the sign of the
-  // error if no callbacks are active. I.e., the sign of the error message
-  // carries one extra level of information.
-  base::UmaHistogramSparse("Media.InputErrorMac",
-                           GetInputCallbackIsActive() ? err : (err * -1));
   LOG(ERROR) << "Input error " << logging::DescriptionFromOSStatus(err) << " ("
              << err << ") at line " << location.line_number();
   if (sink_)
@@ -816,8 +805,6 @@ void AUAudioInputStream::CheckInputStartupSuccess() {
     // started in time as they should. If that is not the case, we have a
     // problem and the stream is considered dead.
     const bool input_callback_is_active = GetInputCallbackIsActive();
-    base::UmaHistogramBoolean("Media.Audio.InputStartupSuccessMac",
-                              input_callback_is_active);
     DVLOG(1) << __FUNCTION__ << " this " << this
              << "input_callback_is_active: " << input_callback_is_active;
   }
@@ -843,11 +830,6 @@ void AUAudioInputStream::ReportAndResetStats() {
     log_callback_.Run(*log_message);
   }
 
-  if (number_of_frames_provided_) {
-    // A value of 0 indicates that we got the buffer size we asked for.
-    base::UmaHistogramCounts10000("Media.Audio.Capture.FramesProvided",
-                                  number_of_frames_provided_);
-  }
   number_of_frames_provided_ = 0;
 }
 

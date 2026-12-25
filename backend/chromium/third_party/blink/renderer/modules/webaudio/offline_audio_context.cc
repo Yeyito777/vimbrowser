@@ -118,7 +118,6 @@ OfflineAudioContext* OfflineAudioContext::Create(
     return nullptr;
   }
 
-  SCOPED_UMA_HISTOGRAM_TIMER("WebAudio.OfflineAudioContext.CreateTime");
   OfflineAudioContext* audio_context =
       MakeGarbageCollected<OfflineAudioContext>(
           window, number_of_channels, number_of_frames, sample_rate,

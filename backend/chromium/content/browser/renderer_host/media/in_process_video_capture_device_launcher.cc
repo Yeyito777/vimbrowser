@@ -62,28 +62,6 @@ namespace {
 // not on hardware performance.
 const int kMaxNumberOfBuffers = media::kVideoCaptureDefaultMaxBufferPoolSize;
 
-void IncrementDesktopCaptureCounters(const DesktopMediaID& device_id) {
-  switch (device_id.type) {
-    case DesktopMediaID::TYPE_SCREEN:
-      IncrementDesktopCaptureCounter(SCREEN_CAPTURER_CREATED);
-      IncrementDesktopCaptureCounter(
-          device_id.audio_share ? SCREEN_CAPTURER_CREATED_WITH_AUDIO
-                                : SCREEN_CAPTURER_CREATED_WITHOUT_AUDIO);
-      break;
-    case DesktopMediaID::TYPE_WINDOW:
-      IncrementDesktopCaptureCounter(WINDOW_CAPTURER_CREATED);
-      break;
-    case DesktopMediaID::TYPE_WEB_CONTENTS:
-      IncrementDesktopCaptureCounter(TAB_VIDEO_CAPTURER_CREATED);
-      IncrementDesktopCaptureCounter(
-          device_id.audio_share ? TAB_VIDEO_CAPTURER_CREATED_WITH_AUDIO
-                                : TAB_VIDEO_CAPTURER_CREATED_WITHOUT_AUDIO);
-      break;
-    case DesktopMediaID::TYPE_NONE:
-      NOTREACHED();
-  }
-}
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 enum DesktopCaptureImplementation {
@@ -95,51 +73,6 @@ enum DesktopCaptureImplementation {
   kNativeMacOSPickerCaptureDevice = 5,
   kImplementationCount = 6,
 };
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum DesktopCaptureImplementationAndType {
-  kNoImplementationTypeNone = 0,
-  kNoImplementationTypeScreen = 1,
-  kNoImplementationTypeWindow = 2,
-  kNoImplementationTypeWebContents = 3,
-  kScreenCaptureDeviceAndroidTypeNone = 4,
-  kScreenCaptureDeviceAndroidTypeScreen = 5,
-  kScreenCaptureDeviceAndroidTypeWindow = 6,
-  kScreenCaptureDeviceAndroidTypeWebContents = 7,
-  kScreenCaptureKitDeviceMacTypeNone = 8,
-  kScreenCaptureKitDeviceMacTypeScreen = 9,
-  kScreenCaptureKitDeviceMacTypeWindow = 10,
-  kScreenCaptureKitDeviceMacTypeWebContents = 11,
-  kDesktopCaptureDeviceMacTypeNone = 12,
-  kDesktopCaptureDeviceMacTypeScreen = 13,
-  kDesktopCaptureDeviceMacTypeWindow = 14,
-  kDesktopCaptureDeviceMacTypeWebContents = 15,
-  kLegacyDesktopCaptureDeviceTypeNone = 16,
-  kLegacyDesktopCaptureDeviceTypeScreen = 17,
-  kLegacyDesktopCaptureDeviceTypeWindow = 18,
-  kLegacyDesktopCaptureDeviceTypeWebContents = 19,
-  kNativeMacOSPickerCaptureDeviceTypeNone = 20,
-  kNativeMacOSPickerCaptureDeviceTypeScreen = 21,
-  kNativeMacOSPickerCaptureDeviceTypeWindow = 22,
-  kNativeMacOSPickerCaptureDeviceTypeWebContents = 23,
-  kMaxValue = kNativeMacOSPickerCaptureDeviceTypeWebContents,
-};
-
-void ReportDesktopCaptureImplementationAndType(
-    DesktopCaptureImplementation implementation,
-    DesktopMediaID::Type type) {
-  constexpr int kDesktopIdTypeCount = 4;
-  static_assert(kDesktopIdTypeCount * kImplementationCount ==
-                DesktopCaptureImplementationAndType::kMaxValue + 1);
-  DCHECK_LT(type, kDesktopIdTypeCount);
-  auto implementation_and_type =
-      static_cast<DesktopCaptureImplementationAndType>(
-          implementation * kDesktopIdTypeCount + type);
-  base::UmaHistogramEnumeration(
-      "Media.VideoCaptureManager.DesktopCaptureImplementationAndType",
-      implementation_and_type);
-}
 
 DesktopCaptureImplementation CreatePlatformDependentVideoCaptureDevice(
     const DesktopMediaID& desktop_id,
@@ -253,12 +186,6 @@ void InProcessVideoCaptureDeviceLauncher::LaunchDeviceAsync(
         after_start_capture_callback = base::BindOnce(
             [](const DesktopMediaID& device_id, ReceiveDeviceCallback callback,
                std::unique_ptr<media::VideoCaptureDevice> device) {
-              // Special case: Only call IncrementDesktopCaptureCounters()
-              // for WebContents capture if it was started from a desktop
-              // capture API.
-              if (device) {
-                IncrementDesktopCaptureCounters(device_id);
-              }
               std::move(callback).Run(std::move(device));
             },
             desktop_id, std::move(after_start_capture_callback));
@@ -418,7 +345,6 @@ void InProcessVideoCaptureDeviceLauncher::
   if (video_capture_device) {
     video_capture_device->AllocateAndStartWithReceiver(params,
                                                        std::move(receiver));
-    IncrementDesktopCaptureCounters(device_id);
   }
   std::move(result_callback).Run(std::move(video_capture_device));
 }
@@ -444,7 +370,6 @@ void InProcessVideoCaptureDeviceLauncher::DoStartDesktopCaptureOnDeviceThread(
   if (device_client) {
     device_client->OnLog(string_stream.str());
   }
-  ReportDesktopCaptureImplementationAndType(implementation, desktop_id.type);
   if (video_capture_device)
     video_capture_device->AllocateAndStart(params, std::move(device_client));
   std::move(result_callback).Run(std::move(video_capture_device));

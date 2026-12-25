@@ -9,18 +9,4 @@
 #include "base/notreached.h"
 
 namespace unexportable_keys {
-
-std::string_view GetBackgroundTaskPrioritySuffixForHistograms(
-    BackgroundTaskPriority priority) {
-  switch (priority) {
-    case BackgroundTaskPriority::kBestEffort:
-      return ".BestEffort";
-    case BackgroundTaskPriority::kUserVisible:
-      return ".UserVisible";
-    case BackgroundTaskPriority::kUserBlocking:
-      return ".UserBlocking";
-  }
-  NOTREACHED();
-}
-
 }  // namespace unexportable_keys

@@ -117,7 +117,6 @@ class Unpacker : public base::RefCountedThreadSafe<Unpacker> {
   base::OnceCallback<void(const Result& result)> callback_;
   base::FilePath unpack_path_;
   std::string public_key_;
-  base::TimeTicks unzip_begin_time_;
 
   // The compressed verified contents extracted from the CRX header.
   std::vector<uint8_t> compressed_verified_contents_;

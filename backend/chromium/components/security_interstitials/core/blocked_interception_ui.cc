@@ -25,17 +25,9 @@ BlockedInterceptionUI::BlockedInterceptionUI(const GURL& request_url,
       ssl_info_(ssl_info),
       controller_(controller),
       user_made_decision_(false) {
-  controller_->metrics_helper()->RecordUserInteraction(
-      security_interstitials::MetricsHelper::TOTAL_VISITS);
 }
 
 BlockedInterceptionUI::~BlockedInterceptionUI() {
-  // If the page is closing without an explicit decision, record it as not
-  // proceeding.
-  if (!user_made_decision_) {
-    controller_->metrics_helper()->RecordUserDecision(
-        MetricsHelper::DONT_PROCEED);
-  }
   controller_->metrics_helper()->RecordShutdownMetrics();
 }
 
@@ -81,7 +73,6 @@ void BlockedInterceptionUI::PopulateStringsForHTML(
 void BlockedInterceptionUI::HandleCommand(SecurityInterstitialCommand command) {
   switch (command) {
     case CMD_PROCEED: {
-      controller_->metrics_helper()->RecordUserDecision(MetricsHelper::PROCEED);
       controller_->Proceed();
       user_made_decision_ = true;
       break;
@@ -94,8 +85,6 @@ void BlockedInterceptionUI::HandleCommand(SecurityInterstitialCommand command) {
       controller_->SetReportingPreference(false);
       break;
     case CMD_SHOW_MORE_SECTION:
-      controller_->metrics_helper()->RecordUserInteraction(
-          security_interstitials::MetricsHelper::SHOW_ADVANCED);
       break;
     case CMD_OPEN_REPORTING_PRIVACY:
       controller_->OpenExtendedReportingPrivacyPolicy(true);

@@ -25,12 +25,6 @@ uint64_t GetUniqueId(uint32_t random_socket_id, uint32_t packet_id) {
   return uid;
 }
 
-void RecordNumberOfPacketsInBatch(int num_packets) {
-  DCHECK_GT(num_packets, 0);
-  UMA_HISTOGRAM_COUNTS("WebRTC.P2P.UDP.BatchingNumberOfSentPackets",
-                       num_packets);
-}
-
 }  // namespace
 
 namespace blink {
@@ -86,7 +80,6 @@ void P2PSocketClientImpl::DoSendBatch() {
   if (!batched_send_packets_.empty()) {
     Vector<network::mojom::blink::P2PSendPacketPtr> batched_send_packets;
     batched_send_packets_.swap(batched_send_packets);
-    RecordNumberOfPacketsInBatch(batched_send_packets.size());
     socket_->SendBatch(std::move(batched_send_packets));
     batched_packets_storage_.clear();
   }
@@ -119,7 +112,6 @@ void P2PSocketClientImpl::SendWithPacketId(
       DoSendBatch();
     }
   } else {
-    RecordNumberOfPacketsInBatch(1);
     awaiting_batch_complete_ = false;
     socket_->Send(data, network::P2PPacketInfo(address, options, packet_id));
   }

@@ -40,12 +40,6 @@ GURL SecurityInterstitialPage::request_url() const {
   return request_url_;
 }
 
-void SecurityInterstitialPage::OnInterstitialShown() {
-  if (controller_->metrics_helper()) {
-    controller_->metrics_helper()->RecordInterstitialShowDelay();
-  }
-}
-
 bool SecurityInterstitialPage::ShouldDisplayURL() const {
   return true;
 }

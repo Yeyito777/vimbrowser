@@ -51,9 +51,6 @@ class MahiMenuController : public chromeos::ReadWriteCardController,
   // Returns true if the current focused page is distillable.
   bool IsFocusedPageDistillable();
 
-  // Records metrics of whether the focus page is distillable or not.
-  void RecordPageDistillable();
-
   views::Widget* menu_widget_for_test() { return menu_widget_.get(); }
   base::WeakPtr<MahiMenuController> GetWeakPtr();
 

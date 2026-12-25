@@ -25,32 +25,6 @@
 namespace net {
 
 namespace {
-
-enum class JobProtocolErrorLocation {
-  kSessionStartReadingFailedAsync = 0,
-  kSessionStartReadingFailedSync = 1,
-  kCreateSessionFailedAsync = 2,
-  kCreateSessionFailedSync = 3,
-  kCryptoConnectFailedSync = 4,
-  kCryptoConnectFailedAsync = 5,
-  kMaxValue = kCryptoConnectFailedAsync,
-};
-
-void HistogramProtocolErrorLocation(enum JobProtocolErrorLocation location) {
-  UMA_HISTOGRAM_ENUMERATION("Net.QuicStreamFactory.DoConnectFailureLocation",
-                            location);
-}
-
-void LogStaleConnectionTime(base::TimeTicks start_time) {
-  UMA_HISTOGRAM_TIMES("Net.QuicSession.StaleConnectionTime",
-                      base::TimeTicks::Now() - start_time);
-}
-
-void LogValidConnectionTime(base::TimeTicks start_time) {
-  UMA_HISTOGRAM_TIMES("Net.QuicSession.ValidConnectionTime",
-                      base::TimeTicks::Now() - start_time);
-}
-
 }  // namespace
 
 QuicSessionAttempt::QuicSessionAttempt(
@@ -138,7 +112,6 @@ int QuicSessionAttempt::DoLoop(int rv) {
 }
 
 int QuicSessionAttempt::DoCreateSession() {
-  quic_connection_start_time_ = base::TimeTicks::Now();
   next_state_ = State::kCreateSessionComplete;
 
   const bool require_confirmation = was_alternative_service_recently_broken_;
@@ -153,8 +126,6 @@ int QuicSessionAttempt::DoCreateSession() {
                                      &session_, session_creation_initiator_);
   if (rv == ERR_QUIC_PROTOCOL_ERROR) {
     DCHECK(!session_);
-    HistogramProtocolErrorLocation(
-        JobProtocolErrorLocation::kCreateSessionFailedSync);
   }
   return rv;
 }
@@ -177,8 +148,6 @@ int QuicSessionAttempt::DoCreateSessionComplete(int rv) {
   CHECK(session_);
   session_->StartReading();
   if (!session_->connection()->connected()) {
-    HistogramProtocolErrorLocation(
-        JobProtocolErrorLocation::kSessionStartReadingFailedSync);
     return ERR_QUIC_PROTOCOL_ERROR;
   }
   return OK;
@@ -200,32 +169,17 @@ int QuicSessionAttempt::DoCryptoConnect(int rv) {
       base::BindOnce(&QuicSessionAttempt::OnCryptoConnectComplete,
                      weak_ptr_factory_.GetWeakPtr()));
 
-  if (rv != ERR_IO_PENDING) {
-    LogValidConnectionTime(quic_connection_start_time_);
-  }
-
   if (!session_->connection()->connected() &&
       session_->error() == quic::QUIC_PROOF_INVALID) {
     return ERR_QUIC_HANDSHAKE_FAILED;
-  }
-
-  if (rv == ERR_QUIC_PROTOCOL_ERROR) {
-    HistogramProtocolErrorLocation(
-        JobProtocolErrorLocation::kCryptoConnectFailedSync);
   }
 
   return rv;
 }
 
 int QuicSessionAttempt::DoConfirmConnection(int rv) {
-  UMA_HISTOGRAM_TIMES("Net.QuicSession.TimeFromResolveHostToConfirmConnection",
-                      base::TimeTicks::Now() - dns_resolution_start_time_);
   net_log().EndEventWithNetErrorCode(
       NetLogEventType::QUIC_SESSION_POOL_JOB_CONNECT, rv);
-
-  if (was_alternative_service_recently_broken_) {
-    UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.ConnectAfterBroken", rv == OK);
-  }
 
   if (rv != OK) {
     // Reset `session_` to avoid dangling pointer.
@@ -239,7 +193,6 @@ int QuicSessionAttempt::DoConfirmConnection(int rv) {
           pool()->HasMatchingIpSession(
               key(), {ToIPEndPoint(session_->connection()->peer_address())},
               /*aliases=*/{})) {
-    QuicSessionPool::LogConnectionIpPooling(true);
     session_->connection()->CloseConnection(
         quic::QUIC_CONNECTION_IP_POOLED,
         "An active session exists for the given IP.",
@@ -247,7 +200,6 @@ int QuicSessionAttempt::DoConfirmConnection(int rv) {
     session_ = matching_session;
     return OK;
   }
-  QuicSessionPool::LogConnectionIpPooling(false);
 
   pool()->ActivateSession(key(), session_, std::move(dns_aliases_));
 
@@ -257,21 +209,10 @@ int QuicSessionAttempt::DoConfirmConnection(int rv) {
 void QuicSessionAttempt::OnCryptoConnectComplete(int rv) {
   CHECK_EQ(next_state_, State::kConfirmConnection);
 
-  base::UmaHistogramTimes(
-      base::StrCat({"Net.QuicSessionAttempt.CryptoConnectTime.",
-                    rv == OK ? "Success" : "Failure"}),
-      base::TimeTicks::Now() - start_time_);
-
   // This early return will be triggered when CloseSessionOnError is called
   // before crypto handshake has completed.
   if (!session_) {
-    LogStaleConnectionTime(quic_connection_start_time_);
     return;
-  }
-
-  if (rv == ERR_QUIC_PROTOCOL_ERROR) {
-    HistogramProtocolErrorLocation(
-        JobProtocolErrorLocation::kCryptoConnectFailedAsync);
   }
 
   rv = DoLoop(rv);
@@ -280,10 +221,6 @@ void QuicSessionAttempt::OnCryptoConnectComplete(int rv) {
 
 void QuicSessionAttempt::MaybeInvokeCallback(int rv) {
   if (rv != ERR_IO_PENDING && !callback_.is_null()) {
-    base::UmaHistogramTimes(
-        base::StrCat({"Net.QuicSessionAttempt.CompleteTime.",
-                      rv == OK ? "Success" : "Failure"}),
-        base::TimeTicks::Now() - start_time_);
     std::move(callback_).Run(rv);
   }
 }

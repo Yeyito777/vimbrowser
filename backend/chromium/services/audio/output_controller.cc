@@ -90,10 +90,6 @@ OutputController::ErrorStatisticsTracker::ErrorStatisticsTracker(
 
 OutputController::ErrorStatisticsTracker::~ErrorStatisticsTracker() {
   base::TimeTicks now = base::TimeTicks::Now();
-  const base::TimeDelta duration = now - start_time_;
-  UMA_HISTOGRAM_LONG_TIMES("Media.OutputStreamDuration", duration);
-  UMA_HISTOGRAM_BOOLEAN("Media.AudioOutputController.CallbackError",
-                        error_during_callback_);
   if (controller_) {
     LogGlitchStats("StopStream", now);
     controller_->SendLogMessage(
@@ -124,8 +120,6 @@ void OutputController::ErrorStatisticsTracker::OnMoreDataCalled(
 }
 
 void OutputController::ErrorStatisticsTracker::WedgeCheck() {
-  UMA_HISTOGRAM_BOOLEAN("Media.AudioOutputControllerPlaybackStartupSuccess",
-                        on_more_io_data_called_.IsOne());
   if (on_more_io_data_called_.IsOne()) {
     if (controller_)
       controller_->SendLogMessage("WedgeCheck => (stream is alive)");
@@ -183,8 +177,6 @@ OutputController::~OutputController() {
   DCHECK_EQ(kClosed, state_);
   DCHECK_EQ(nullptr, stream_);
   DCHECK(snoopers_.empty());
-  UMA_HISTOGRAM_LONG_TIMES("Media.AudioOutputController.LifeTime",
-                           base::TimeTicks::Now() - construction_time_);
 }
 
 bool OutputController::CreateStream() {
@@ -195,27 +187,6 @@ bool OutputController::CreateStream() {
   SendLogMessage(
       base::StringPrintf("%s => (state=%s)", __func__, StateToString(state_)));
   return state_ == kCreated;
-}
-
-// static
-void OutputController::ReportStreamCreationUma(
-    OutputController::RecreateReason reason,
-    StreamCreationResult result) {
-  switch (reason) {
-    case RecreateReason::INITIAL_STREAM:
-      UMA_HISTOGRAM_ENUMERATION(
-          "Media.AudioOutputController."
-          "ProxyStreamCreationResultForDeviceChange",
-          result);
-      return;
-    case RecreateReason::DEVICE_CHANGE:
-      UMA_HISTOGRAM_ENUMERATION(
-          "Media.AudioOutputController.ProxyStreamCreationResult", result);
-      return;
-    case RecreateReason::LOCAL_OUTPUT_TOGGLE:
-      return;  // Not counted in UMAs.
-  }
-  return;
 }
 
 // static
@@ -286,7 +257,6 @@ void OutputController::RecreateStream(OutputController::RecreateReason reason) {
     SendLogMessage(base::StringPrintf(
         "%s => (ERROR: failed to create output stream)", __func__));
     state_ = kError;
-    ReportStreamCreationUma(reason, StreamCreationResult::kCreateFailed);
     handler_->OnControllerError();
     return;
   }
@@ -296,7 +266,6 @@ void OutputController::RecreateStream(OutputController::RecreateReason reason) {
         "%s => (ERROR: failed to open the created output stream)", __func__));
     StopCloseAndClearStream();
     state_ = kError;
-    ReportStreamCreationUma(reason, StreamCreationResult::kOpenFailed);
     handler_->OnControllerError();
     return;
   }
@@ -306,7 +275,6 @@ void OutputController::RecreateStream(OutputController::RecreateReason reason) {
   // output dispatcher which falls back to a fake stream if audio parameters
   // are invalid or if a physical stream can't be opened for some reason.
   state_ = kCreated;
-  ReportStreamCreationUma(reason, StreamCreationResult::kOk);
 
   // We have successfully opened the stream. Set the initial volume.
   stream_->SetVolume(volume_);

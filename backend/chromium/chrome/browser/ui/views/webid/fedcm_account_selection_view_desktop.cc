@@ -310,10 +310,6 @@ bool FedCmAccountSelectionView::Show(
   if (!idp_close_popup_time_.is_null()) {
     popup_window_state_ =
         PopupWindowResult::kAccountsReceivedAndPopupClosedByIdp;
-    DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-        "Blink.FedCm.IdpSigninStatus."
-        "IdpClosePopupToBrowserShowAccountsDuration",
-        base::TimeTicks::Now() - idp_close_popup_time_);
   }
 
   if (dialog_type_ == DialogType::MODAL &&
@@ -506,16 +502,6 @@ void FedCmAccountSelectionView::ShowUrl(LinkType link_type, const GURL& url) {
                              ui::PAGE_TRANSITION_LINK,
                              /*is_renderer_initiated=*/false),
       /*navigation_handle_callback=*/{});
-
-  switch (link_type) {
-    case LinkType::TERMS_OF_SERVICE:
-      UMA_HISTOGRAM_BOOLEAN("Blink.FedCm.SignUp.TermsOfServiceClicked", true);
-      break;
-
-    case LinkType::PRIVACY_POLICY:
-      UMA_HISTOGRAM_BOOLEAN("Blink.FedCm.SignUp.PrivacyPolicyClicked", true);
-      break;
-  }
 }
 
 std::string FedCmAccountSelectionView::GetTitle() const {
@@ -662,15 +648,6 @@ void FedCmAccountSelectionView::OnCloseButtonClicked(const ui::Event& event) {
     return;
   }
 
-  if (dialog_type_ == DialogType::BUBBLE) {
-    UMA_HISTOGRAM_BOOLEAN("Blink.FedCm.CloseVerifySheet.Desktop",
-                          state_ == State::VERIFYING);
-
-    // Record the sheet type that the user was closing.
-    UMA_HISTOGRAM_ENUMERATION("Blink.FedCm.ClosedSheetType.Desktop",
-                              GetSheetType());
-  }
-
   // Check that state_ at the time of closing is an account chooser, otherwise,
   // closing other dialogs can override the modal_account_chooser_state_.
   if (modal_account_chooser_state_ && (state_ == State::SINGLE_ACCOUNT_PICKER ||
@@ -702,9 +679,6 @@ void FedCmAccountSelectionView::OnLoginToIdP(const GURL& idp_config_url,
     is_mismatch_continue_clicked_ = true;
     popup_window_state_ =
         PopupWindowResult::kAccountsNotReceivedAndPopupNotClosedByIdp;
-    UMA_HISTOGRAM_ENUMERATION(
-        "Blink.FedCm.IdpSigninStatus.MismatchDialogResult",
-        MismatchDialogResult::kContinued);
   }
 
   if (modal_account_chooser_state_) {
@@ -1197,44 +1171,25 @@ void FedCmAccountSelectionView::OnOcclusionStateChanged(bool occluded) {
 
 void FedCmAccountSelectionView::LogDialogDismissal(
     DismissReason dismiss_reason) {
-  // Check is_mismatch_continue_clicked_ to ensure we don't record this metric
-  // after MismatchDialogResult::kContinued has been recorded.
-  if (state_ == State::IDP_SIGNIN_STATUS_MISMATCH &&
-      !is_mismatch_continue_clicked_ && dialog_widget_) {
-    UMA_HISTOGRAM_ENUMERATION(
-        "Blink.FedCm.IdpSigninStatus.MismatchDialogResult",
-        dismiss_reason == DismissReason::kCloseButton
-            ? MismatchDialogResult::kDismissedByCloseIcon
-            : MismatchDialogResult::kDismissedForOtherReasons);
-  }
-
   // Pop-up window can only be opened through clicking the "Continue" button on
   // the mismatch dialog. Hence, we record the outcome only after the dialog is
   // closed.
   if (is_mismatch_continue_clicked_ && popup_window_state_) {
-    UMA_HISTOGRAM_ENUMERATION("Blink.FedCm.IdpSigninStatus.PopupWindowResult",
-                              *popup_window_state_);
     popup_window_state_ = std::nullopt;
   }
 
   // If a modal account chooser was open, record the outcome.
   if (modal_account_chooser_state_) {
-    UMA_HISTOGRAM_ENUMERATION("Blink.FedCm.Button.AccountChooserResult",
-                              *modal_account_chooser_state_);
     modal_account_chooser_state_ = std::nullopt;
   }
 
   // If a modal loading dialog was open, record the outcome.
   if (modal_loading_dialog_state_) {
-    UMA_HISTOGRAM_ENUMERATION("Blink.FedCm.Button.LoadingDialogResult",
-                              *modal_loading_dialog_state_);
     modal_loading_dialog_state_ = std::nullopt;
   }
 
   // If a modal disclosure dialog was open, record the outcome.
   if (modal_disclosure_dialog_state_) {
-    UMA_HISTOGRAM_ENUMERATION("Blink.FedCm.Button.DisclosureDialogResult",
-                              *modal_disclosure_dialog_state_);
     modal_disclosure_dialog_state_ = std::nullopt;
   }
 }

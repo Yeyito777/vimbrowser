@@ -24,9 +24,6 @@ BadClockUI::BadClockUI(const GURL& request_url,
       time_triggered_(time_triggered),
       controller_(controller),
       clock_state_(clock_state) {
-  controller_->metrics_helper()->RecordUserInteraction(
-      security_interstitials::MetricsHelper::TOTAL_VISITS);
-
   ssl_errors::RecordUMAStatisticsForClockInterstitial(false, clock_state_,
                                                       cert_error_);
 }
@@ -89,15 +86,11 @@ void BadClockUI::HandleCommand(SecurityInterstitialCommand command) {
       controller_->SetReportingPreference(false);
       break;
     case CMD_SHOW_MORE_SECTION:
-      controller_->metrics_helper()->RecordUserInteraction(
-          security_interstitials::MetricsHelper::SHOW_ADVANCED);
       break;
     case CMD_OPEN_DATE_SETTINGS:
       if (!controller_->CanLaunchDateAndTimeSettings()) {
         NOTREACHED() << "This platform does not support date settings";
       }
-      controller_->metrics_helper()->RecordUserInteraction(
-          security_interstitials::MetricsHelper::OPEN_TIME_SETTINGS);
       controller_->LaunchDateAndTimeSettings();
       break;
     case CMD_OPEN_REPORTING_PRIVACY:

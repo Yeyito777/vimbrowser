@@ -269,9 +269,6 @@ void FaviconDatabase::ComputeDatabaseMetrics() {
   sql::Statement page_size(
       db_.GetCachedStatement(SQL_FROM_HERE, "PRAGMA page_size"));
   int64_t page_size_bytes = page_size.Step() ? page_size.ColumnInt64(0) : 0;
-  int size_mb =
-      static_cast<int>((page_count_bytes * page_size_bytes) / (1024 * 1024));
-  UMA_HISTOGRAM_MEMORY_MB("History.FaviconDatabaseSizeMB", size_mb);
 }
 
 void FaviconDatabase::BeginTransaction() {

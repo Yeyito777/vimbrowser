@@ -22,11 +22,6 @@ constexpr SkColor kPdfExtensionBackgroundColor = SkColorSetRGB(40, 40, 40);
 
 }  // namespace
 
-void ReportPDFLoadStatus(PDFLoadStatus status) {
-  UMA_HISTOGRAM_ENUMERATION("PDF.LoadStatus2", status,
-                            PDFLoadStatus::kPdfLoadStatusCount);
-}
-
 bool IsPdfExtensionOrigin(const url::Origin& origin) {
   static const base::NoDestructor<url::Origin> viewer(
       url::Origin::Create(GURL(pdf::kViewerUrl)));

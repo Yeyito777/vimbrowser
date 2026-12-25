@@ -26,31 +26,7 @@ const char SiteEngagementMetrics::kEngagementScoreHistogram[] =
 const char SiteEngagementMetrics::kEngagementTypeHistogram[] =
     "SiteEngagementService.EngagementType";
 
-void SiteEngagementMetrics::RecordTotalOriginsEngaged(int num_origins) {
-  UMA_HISTOGRAM_COUNTS_10000(kTotalOriginsHistogram, num_origins);
-}
-
-void SiteEngagementMetrics::RecordMeanEngagement(double mean_engagement) {
-  UMA_HISTOGRAM_COUNTS_100(kMeanEngagementHistogram, mean_engagement);
-}
-
-void SiteEngagementMetrics::RecordMedianEngagement(double median_engagement) {
-  UMA_HISTOGRAM_COUNTS_100(kMedianEngagementHistogram, median_engagement);
-}
-
-void SiteEngagementMetrics::RecordEngagementScores(
-    const std::vector<mojom::SiteEngagementDetails>& details) {
-  if (details.empty())
-    return;
-
-  for (const auto& detail : details) {
-    UMA_HISTOGRAM_COUNTS_100(kEngagementScoreHistogram, detail.total_score);
-  }
-}
-
 void SiteEngagementMetrics::RecordEngagement(EngagementType type) {
-  UMA_HISTOGRAM_ENUMERATION(kEngagementTypeHistogram, type,
-                            EngagementType::kLast);
 }
 
 }  // namespace site_engagement

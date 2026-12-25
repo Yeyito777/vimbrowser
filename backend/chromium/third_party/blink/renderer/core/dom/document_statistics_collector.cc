@@ -207,8 +207,6 @@ WebDistillabilityFeatures DocumentStatisticsCollector::CollectStatistics(
 
   features.is_mobile_friendly = IsMobileFriendly(document);
 
-  base::TimeTicks start_time = base::TimeTicks::Now();
-
   // This should be cheap since collectStatistics is only called right after
   // layout.
   document.UpdateStyleAndLayoutTree();
@@ -216,12 +214,6 @@ WebDistillabilityFeatures DocumentStatisticsCollector::CollectStatistics(
   // Traverse the DOM tree and collect statistics.
   CollectFeatures(*body, features);
   features.open_graph = HasOpenGraphArticle(*head);
-
-  base::TimeDelta elapsed_time = base::TimeTicks::Now() - start_time;
-
-  DEFINE_STATIC_LOCAL(CustomCountHistogram, distillability_histogram,
-                      ("WebCore.DistillabilityUs", 1, 1000000, 50));
-  distillability_histogram.CountMicroseconds(elapsed_time);
 
   return features;
 }

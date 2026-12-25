@@ -61,8 +61,6 @@ class CONTENT_EXPORT ServiceWorkerResourceLoader {
   ServiceWorkerResourceLoader();
   virtual ~ServiceWorkerResourceLoader();
 
-  void RecordFetchResponseFrom();
-
   FetchResponseFrom commit_responsibility() { return commit_responsibility_; }
   virtual void SetCommitResponsibility(FetchResponseFrom fetch_response_from);
 

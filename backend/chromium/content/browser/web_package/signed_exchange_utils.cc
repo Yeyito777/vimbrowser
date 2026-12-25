@@ -32,12 +32,7 @@ namespace content {
 namespace signed_exchange_utils {
 
 namespace {
-constexpr char kLoadResultHistogram[] = "SignedExchange.LoadResult2";
 }  // namespace
-
-void RecordLoadResultHistogram(SignedExchangeLoadResult result) {
-  base::UmaHistogramEnumeration(kLoadResultHistogram, result);
-}
 
 void ReportErrorAndTraceEvent(
     SignedExchangeDevToolsProxy* devtools_proxy,

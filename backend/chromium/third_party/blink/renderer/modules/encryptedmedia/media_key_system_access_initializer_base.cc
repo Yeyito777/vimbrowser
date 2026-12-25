@@ -168,12 +168,10 @@ void MediaKeySystemAccessInitializerBase::GenerateWarningAndReportMetrics()
   if (KeySystem() != kWidevineKeySystem)
     return;
 
-  bool has_video_capabilities = false;
   bool has_empty_robustness = false;
 
   for (const auto& config : supported_configurations_) {
     for (const auto& capability : config.video_capabilities) {
-      has_video_capabilities = true;
       if (capability.robustness.IsEmpty()) {
         has_empty_robustness = true;
       }
@@ -184,12 +182,6 @@ void MediaKeySystemAccessInitializerBase::GenerateWarningAndReportMetrics()
 
     if (has_empty_robustness)
       break;
-  }
-
-  if (has_video_capabilities) {
-    base::UmaHistogramBoolean(
-        "Media.EME.Widevine.VideoCapability.HasEmptyRobustness",
-        has_empty_robustness);
   }
 
   if (has_empty_robustness) {

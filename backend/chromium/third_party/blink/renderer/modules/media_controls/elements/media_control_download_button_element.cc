@@ -86,8 +86,6 @@ void MediaControlDownloadButtonElement::DefaultEventHandler(Event& event) {
   if ((event.type() == event_type_names::kClick ||
        event.type() == event_type_names::kGesturetap) &&
       !(url.IsNull() || url.IsEmpty())) {
-    Platform::Current()->RecordAction(
-        UserMetricsAction("Media.Controls.Download"));
     ResourceRequest request(url);
     request.SetSuggestedFilename(MediaElement().title());
     request.SetRequestContext(mojom::blink::RequestContextType::DOWNLOAD);

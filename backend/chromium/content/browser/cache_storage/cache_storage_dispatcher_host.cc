@@ -237,26 +237,6 @@ class CacheStorageDispatcherHost::CacheImpl
            blink::mojom::FetchAPIResponsePtr response) {
           if (!self)
             return;
-          base::TimeDelta elapsed = base::TimeTicks::Now() - start_time;
-          UMA_HISTOGRAM_LONG_TIMES("ServiceWorkerCache.Cache.Browser.Match",
-                                   elapsed);
-          if (ignore_search) {
-            UMA_HISTOGRAM_LONG_TIMES(
-                "ServiceWorkerCache.Cache.Browser.Match.IgnoreSearch", elapsed);
-          }
-          if (cache_initialized) {
-            UMA_HISTOGRAM_LONG_TIMES(
-                "ServiceWorkerCache.Cache.Browser.Match.Initialized", elapsed);
-          }
-          if (in_related_fetch_event) {
-            UMA_HISTOGRAM_LONG_TIMES(
-                "ServiceWorkerCache.Cache.Browser.Match.RelatedFetchEvent",
-                elapsed);
-          }
-          if (error == CacheStorageError::kErrorNotFound) {
-            UMA_HISTOGRAM_LONG_TIMES(
-                "ServiceWorkerCache.Cache.Browser.Match.Miss", elapsed);
-          }
           if (error != CacheStorageError::kSuccess) {
             TRACE_EVENT("CacheStorage",
                         "CacheStorageDispatchHost::CacheImpl::Match::Callback",
@@ -278,8 +258,6 @@ class CacheStorageDispatcherHost::CacheImpl
             return;
           }
 
-          UMA_HISTOGRAM_LONG_TIMES("ServiceWorkerCache.Cache.Browser.Match.Hit",
-                                   elapsed);
           TRACE_EVENT("CacheStorage",
                       "CacheStorageDispatchHost::CacheImpl::Match::Callback",
                       perfetto::Flow::Global(trace_id), "response",
@@ -330,9 +308,6 @@ class CacheStorageDispatcherHost::CacheImpl
            std::vector<blink::mojom::FetchAPIResponsePtr> responses) {
           if (!self)
             return;
-          base::TimeDelta elapsed = base::TimeTicks::Now() - start_time;
-          UMA_HISTOGRAM_LONG_TIMES("ServiceWorkerCache.Cache.Browser.MatchAll",
-                                   elapsed);
           if (error != CacheStorageError::kSuccess &&
               error != CacheStorageError::kErrorNotFound) {
             TRACE_EVENT(
@@ -393,8 +368,6 @@ class CacheStorageDispatcherHost::CacheImpl
            blink::mojom::CacheStorageCache::KeysCallback callback,
            blink::mojom::CacheStorageError error,
            std::unique_ptr<content::CacheStorageCache::Requests> requests) {
-          UMA_HISTOGRAM_LONG_TIMES("ServiceWorkerCache.Cache.Browser.Keys",
-                                   base::TimeTicks::Now() - start_time);
           if (error != CacheStorageError::kSuccess) {
             TRACE_EVENT("CacheStorage",
                         "CacheStorageDispatchHost::CacheImpl::Keys::Callback",
@@ -452,23 +425,16 @@ class CacheStorageDispatcherHost::CacheImpl
            int64_t trace_id,
            blink::mojom::CacheStorageCache::BatchCallback callback,
            blink::mojom::CacheStorageVerboseErrorPtr error) {
-          base::TimeDelta elapsed = base::TimeTicks::Now() - start_time;
           TRACE_EVENT("CacheStorage",
                       "CacheStorageDispatchHost::CacheImpl::Batch::Callback",
                       perfetto::Flow::Global(trace_id), "status",
                       CacheStorageTracedValue(error->value));
           if (operation_type == blink::mojom::OperationType::kDelete) {
             DCHECK_EQ(operation_count, 1);
-            UMA_HISTOGRAM_LONG_TIMES(
-                "ServiceWorkerCache.Cache.Browser.DeleteOne", elapsed);
           } else if (operation_count > 1) {
             DCHECK_EQ(operation_type, blink::mojom::OperationType::kPut);
-            UMA_HISTOGRAM_LONG_TIMES("ServiceWorkerCache.Cache.Browser.PutMany",
-                                     elapsed);
           } else {
             DCHECK_EQ(operation_type, blink::mojom::OperationType::kPut);
-            UMA_HISTOGRAM_LONG_TIMES("ServiceWorkerCache.Cache.Browser.PutOne",
-                                     elapsed);
           }
           std::move(callback).Run(std::move(error));
         },
@@ -588,9 +554,6 @@ class CacheStorageDispatcherHost::CacheStorageImpl final
         [](base::TimeTicks start_time, int64_t trace_id,
            blink::mojom::CacheStorage::KeysCallback callback,
            std::vector<std::u16string> cache_names) {
-          UMA_HISTOGRAM_LONG_TIMES(
-              "ServiceWorkerCache.CacheStorage.Browser.Keys",
-              base::TimeTicks::Now() - start_time);
           TRACE_EVENT(
               "CacheStorage",
               "CacheStorageDispatchHost::CacheStorageImpl::Keys::Callback",
@@ -632,9 +595,6 @@ class CacheStorageDispatcherHost::CacheStorageImpl final
         [](base::TimeTicks start_time, int64_t trace_id,
            blink::mojom::CacheStorage::DeleteCallback callback,
            CacheStorageError error) {
-          UMA_HISTOGRAM_LONG_TIMES(
-              "ServiceWorkerCache.CacheStorage.Browser.Delete",
-              base::TimeTicks::Now() - start_time);
           TRACE_EVENT(
               "CacheStorage",
               "CacheStorageDispatchHost::CacheStorageImpl::Delete::Callback",
@@ -686,9 +646,6 @@ class CacheStorageDispatcherHost::CacheStorageImpl final
               "CacheStorageDispatchHost::CacheStorageImpl::Has::Callback",
               perfetto::Flow::Global(trace_id), "status",
               CacheStorageTracedValue(error));
-          UMA_HISTOGRAM_LONG_TIMES(
-              "ServiceWorkerCache.CacheStorage.Browser.Has",
-              base::TimeTicks::Now() - start_time);
           std::move(callback).Run(error);
         },
         base::TimeTicks::Now(), trace_id, std::move(callback));
@@ -740,16 +697,6 @@ class CacheStorageDispatcherHost::CacheStorageImpl final
           if (!self)
             return;
 
-          base::TimeDelta elapsed = base::TimeTicks::Now() - start_time;
-          if (match_all_caches) {
-            UMA_HISTOGRAM_LONG_TIMES(
-                "ServiceWorkerCache.CacheStorage.Browser.MatchAllCaches",
-                elapsed);
-          } else {
-            UMA_HISTOGRAM_LONG_TIMES(
-                "ServiceWorkerCache.CacheStorage.Browser.MatchOneCache",
-                elapsed);
-          }
           if (error != CacheStorageError::kSuccess) {
             TRACE_EVENT(
                 "CacheStorage",
@@ -845,10 +792,6 @@ class CacheStorageDispatcherHost::CacheStorageImpl final
            CacheStorageCacheHandle cache_handle, CacheStorageError error) {
           if (!self)
             return;
-
-          UMA_HISTOGRAM_LONG_TIMES(
-              "ServiceWorkerCache.CacheStorage.Browser.Open",
-              base::TimeTicks::Now() - start_time);
 
           TRACE_EVENT(
               "CacheStorage",

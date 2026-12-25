@@ -189,7 +189,6 @@ void TouchSelectionMenuViews::WindowClosing() {
 
 void TouchSelectionMenuViews::ButtonPressed(int command,
                                             const ui::Event& event) {
-  ui::RecordTouchSelectionMenuCommandAction(command);
   CloseMenu();
   if (client_) {
     client_->ExecuteCommand(command, event.flags());
@@ -197,7 +196,6 @@ void TouchSelectionMenuViews::ButtonPressed(int command,
 }
 
 void TouchSelectionMenuViews::EllipsisPressed(const ui::Event& event) {
-  ui::RecordTouchSelectionMenuEllipsisAction();
   CloseMenu();
   if (client_) {
     client_->RunContextMenu();

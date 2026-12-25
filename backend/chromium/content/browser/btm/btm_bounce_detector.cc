@@ -67,16 +67,9 @@ ClientBounceDetectionState::ClientBounceDetectionState(
     base::TimeTicks load_time) {
   this->previous_url = std::move(url);
   this->current_site = std::move(site);
-  this->page_load_time = load_time;
 }
 
 namespace {
-
-inline void UmaHistogramTimeToBounce(base::TimeDelta sample) {
-  base::UmaHistogramTimes("Privacy.DIPS.TimeFromNavigationCommitToClientBounce",
-                          sample);
-}
-
 std::vector<BtmRedirectPtr> CloneRedirects(
     const std::vector<BtmRedirectPtr>& redirects) {
   std::vector<BtmRedirectPtr> clones;
@@ -604,13 +597,6 @@ void BtmBounceDetector::DidStartNavigation(
     return;
   }
 
-  // The delay between the previous navigation commit and the current
-  // client-redirect is only tracked for stateful bounces.
-  if (client_detection_state_->site_data_access_type >
-      BtmDataAccessType::kNone) {
-    UmaHistogramTimeToBounce(now - client_detection_state_->page_load_time);
-  }
-
   // We cannot append this client-redirect to |committed_redirect_context_|
   // immediately, because we don't know if the navigation will commit. We must
   // wait until DidFinishNavigation() is triggered.
@@ -859,8 +845,6 @@ void BtmBounceDetector::DidFinishNavigation(
   // the race is fixed.
   const bool were_all_accesses_matched = server_state->filter.Filter(
       navigation_handle->GetRedirectChain(), access_types);
-  base::UmaHistogramBoolean("Privacy.DIPS.BtmBounceDetector.AllAccessesMatched",
-                            were_all_accesses_matched);
 
   // The length of the redirect chain should be equal to the number of server
   // redirects observed by the `DidRedirectNavigation` handler (plus one

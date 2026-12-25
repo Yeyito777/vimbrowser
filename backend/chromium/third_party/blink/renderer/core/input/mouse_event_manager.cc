@@ -1172,7 +1172,6 @@ bool MouseEventManager::MouseDownMayStartDrag() {
 }
 
 void MouseEventManager::ReportDragEnd() {
-  base::UmaHistogramEnumeration("Event.DragDrop.Tool", drag_initiator_);
   drag_initiator_ = DragAndDropToolType::kUnknown;
 }
 

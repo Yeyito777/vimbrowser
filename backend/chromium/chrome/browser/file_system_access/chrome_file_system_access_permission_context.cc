@@ -487,7 +487,6 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
       if (content_setting == CONTENT_SETTING_ALLOW) {
         PermissionRequestOutcome outcome =
             PermissionRequestOutcome::kGrantedByContentSetting;
-        RecordPermissionRequestOutcome(outcome);
         // May destroy `this`.
         SetStatus(PermissionStatus::GRANTED,
                   PersistedPermissionOptions::kDoNotUpdatePersistedPermission);
@@ -499,7 +498,6 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
       if (content_setting == CONTENT_SETTING_BLOCK) {
         PermissionRequestOutcome outcome =
             PermissionRequestOutcome::kBlockedByContentSetting;
-        RecordPermissionRequestOutcome(outcome);
         // May destroy `this`.
         SetStatus(PermissionStatus::DENIED,
                   PersistedPermissionOptions::kDoNotUpdatePersistedPermission);
@@ -512,7 +510,6 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
                                                       handle_type_, type_)) {
       PermissionRequestOutcome outcome =
           PermissionRequestOutcome::kGrantedByPersistentPermission;
-      RecordPermissionRequestOutcome(outcome);
       // May destroy `this`.
       SetStatus(PermissionStatus::GRANTED,
                 PersistedPermissionOptions::kUpdatePersistedPermission);
@@ -524,7 +521,6 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
             origin_, path_info_.path, type_)) {
       PermissionRequestOutcome outcome =
           PermissionRequestOutcome::kGrantedByAncestorPersistentPermission;
-      RecordPermissionRequestOutcome(outcome);
       // May destroy `this`.
       SetStatus(PermissionStatus::GRANTED,
                 PersistedPermissionOptions::kUpdatePersistedPermission);
@@ -606,7 +602,6 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
       if (is_extension) {
         PermissionRequestOutcome outcome =
             PermissionRequestOutcome::kUserGranted;
-        RecordPermissionRequestOutcome(outcome);
         // May destroy `this`.
         SetStatus(PermissionStatus::GRANTED,
                   PersistedPermissionOptions::kUpdatePersistedPermission);
@@ -858,7 +853,6 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
       case PermissionAction::GRANTED: {
         PermissionRequestOutcome outcome =
             PermissionRequestOutcome::kUserGranted;
-        RecordPermissionRequestOutcome(outcome);
         // May destroy `this`.
         SetStatus(PermissionStatus::GRANTED,
                   PersistedPermissionOptions::kUpdatePersistedPermission);
@@ -868,7 +862,6 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
       case PermissionAction::DENIED: {
         PermissionRequestOutcome outcome =
             PermissionRequestOutcome::kUserDenied;
-        RecordPermissionRequestOutcome(outcome);
         // May destroy `this`.
         SetStatus(PermissionStatus::DENIED,
                   PersistedPermissionOptions::kUpdatePersistedPermission);
@@ -887,40 +880,9 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
     }
   }
 
-  void RecordPermissionRequestOutcome(PermissionRequestOutcome outcome) {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    if (type_ == GrantType::kWrite) {
-      base::UmaHistogramEnumeration(
-          "Storage.FileSystemAccess.WritePermissionRequestOutcome", outcome);
-      if (handle_type_ == HandleType::kDirectory) {
-        base::UmaHistogramEnumeration(
-            "Storage.FileSystemAccess.WritePermissionRequestOutcome.Directory",
-            outcome);
-      } else {
-        base::UmaHistogramEnumeration(
-            "Storage.FileSystemAccess.WritePermissionRequestOutcome.File",
-            outcome);
-      }
-    } else {
-      base::UmaHistogramEnumeration(
-          "Storage.FileSystemAccess.ReadPermissionRequestOutcome", outcome);
-      if (handle_type_ == HandleType::kDirectory) {
-        base::UmaHistogramEnumeration(
-            "Storage.FileSystemAccess.ReadPermissionRequestOutcome.Directory",
-            outcome);
-      } else {
-        base::UmaHistogramEnumeration(
-            "Storage.FileSystemAccess.ReadPermissionRequestOutcome.File",
-            outcome);
-      }
-    }
-  }
-
   void RunCallbackAndRecordPermissionRequestOutcome(
       base::OnceCallback<void(PermissionRequestOutcome)> callback,
       PermissionRequestOutcome outcome) {
-    RecordPermissionRequestOutcome(outcome);
-
     std::move(callback).Run(outcome);
   }
 
@@ -1620,10 +1582,6 @@ void ChromeFileSystemAccessPermissionContext::DidCheckPathAgainstBlocklist(
     base::OnceCallback<void(SensitiveEntryResult)> callback,
     bool should_block) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  base::UmaHistogramTimes(
-      "Storage.FileSystemAccess.ConfirmSensitiveEntryAccessDuration",
-      base::TimeTicks::Now() - start_time);
 
   if (user_action == UserAction::kNone) {
     std::move(callback).Run(should_block ? SensitiveEntryResult::kAbort

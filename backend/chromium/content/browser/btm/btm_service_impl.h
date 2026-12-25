@@ -42,8 +42,6 @@ class CONTENT_EXPORT BtmServiceImpl : public BtmService {
 
   base::SequenceBound<BtmStorage>* storage() { return &storage_; }
 
-  BtmCookieMode GetCookieMode() const;
-
   void RemoveEvents(const base::Time& delete_begin,
                     const base::Time& delete_end,
                     network::mojom::ClearDataFilterPtr filter,

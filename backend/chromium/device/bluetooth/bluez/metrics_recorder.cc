@@ -193,21 +193,4 @@ ConnectToServiceFailureReason ExtractFailureReasonFromErrorString(
   return ConnectToServiceFailureReason::kReasonUnknown;
 }
 
-void RecordConnectToServiceInsecurelyResult(
-    ConnectToServiceInsecurelyResult result) {
-  base::UmaHistogramEnumeration(
-      "Bluetooth.Linux.ConnectToServiceInsecurelyResult", result);
-}
-
-void RecordConnectToServiceFailureReason(ConnectToServiceFailureReason reason) {
-  base::UmaHistogramEnumeration(
-      "Bluetooth.Linux.ConnectToService.FailureReason", reason);
-}
-
-void RecordBondedConnectToServiceFailureReason(
-    ConnectToServiceFailureReason reason) {
-  base::UmaHistogramEnumeration(
-      "Bluetooth.Linux.ConnectToService.Bonded.FailureReason", reason);
-}
-
 }  // namespace bluetooth

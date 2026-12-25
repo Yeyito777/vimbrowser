@@ -2049,9 +2049,6 @@ void RTCPeerConnectionHandler::ReportFirstSessionDescriptions(
     rtcp_mux = RtcpMux::kDisabled;
   }
 
-  UMA_HISTOGRAM_ENUMERATION("WebRTC.PeerConnection.RtcpMux", rtcp_mux,
-                            RtcpMux::kMax);
-
   // TODO(pthatcher): Reports stats about whether we have audio and
   // video or not.
 }

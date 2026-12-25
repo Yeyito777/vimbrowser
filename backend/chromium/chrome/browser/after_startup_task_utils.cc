@@ -102,19 +102,7 @@ void SetBrowserStartupIsComplete() {
   TRACE_EVENT_INSTANT0("startup", "Startup.StartupComplete",
                        TRACE_EVENT_SCOPE_GLOBAL);
   GetStartupCompleteFlag().Set();
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  // Process::Current().CreationTime() is not available on all platforms.
-  const base::Time process_creation_time =
-      base::Process::Current().CreationTime();
-  if (!process_creation_time.is_null()) {
-    UMA_HISTOGRAM_LONG_TIMES("Startup.AfterStartupTaskDelayedUntilTime",
-                             base::Time::Now() - process_creation_time);
-  }
-#endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) ||
         // BUILDFLAG(IS_CHROMEOS)
-  UMA_HISTOGRAM_COUNTS_10000("Startup.AfterStartupTaskCount",
-                             GetAfterStartupTasks().size());
   for (AfterStartupTask* queued_task : GetAfterStartupTasks()) {
     ScheduleTask(base::WrapUnique(queued_task));
   }

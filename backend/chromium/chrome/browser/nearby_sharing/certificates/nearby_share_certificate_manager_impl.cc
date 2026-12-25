@@ -47,18 +47,6 @@ constexpr std::array<nearby_share::mojom::Visibility, 3> kVisibilities = {
     nearby_share::mojom::Visibility::kSelectedContacts,
     nearby_share::mojom::Visibility::kYourDevices};
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused. Keep in sync with the
-// NearbyShareCertificateManagerGetDecryptedPublicCertificateResult UMA enum
-// defined in //tools/metrics/histograms/metadata/nearby/enums.xml.
-//
-// LINT.IfChange(NearbyShareCertificateManagerGetDecryptedPublicCertificateResult)
-enum GetDecryptedPublicCertificateResult {
-  kSuccess = 0,
-  kNoMatch = 1,
-  kStorageFailure = 2,
-  kMaxValue = kStorageFailure
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/nearby/enums.xml:NearbyShareCertificateManagerGetDecryptedPublicCertificateResult)
 
 // Check for a command-line override for number of certificates, otherwise
@@ -145,10 +133,6 @@ std::optional<nearby::sharing::proto::EncryptedMetadata> BuildMetadata(
 
   std::optional<std::string> bluetooth_mac_address =
       GetBluetoothMacAddress(bluetooth_adapter);
-  base::UmaHistogramBoolean(
-      "Nearby.Share.Certificates.Manager."
-      "BluetoothMacAddressPresentForPrivateCertificateCreation",
-      bluetooth_mac_address.has_value());
   if (!bluetooth_mac_address) {
     CD_LOG(WARNING, Feature::NS)
         << __func__ << ": Failed to create private certificate metadata; "
@@ -161,41 +145,6 @@ std::optional<nearby::sharing::proto::EncryptedMetadata> BuildMetadata(
   return metadata;
 }
 
-void RecordGetDecryptedPublicCertificateResultMetric(
-    GetDecryptedPublicCertificateResult result) {
-  base::UmaHistogramEnumeration(
-      "Nearby.Share.Certificates.Manager.GetDecryptedPublicCertificateResult",
-      result);
-}
-
-void RecordDownloadPublicCertificatesResultMetrics(
-    bool success,
-    ash::nearby::NearbyHttpResult result,
-    size_t page_number,
-    size_t certificate_count) {
-  base::UmaHistogramBoolean(
-      "Nearby.Share.Certificates.Manager.DownloadPublicCertificatesSuccessRate",
-      success);
-  base::UmaHistogramEnumeration(
-      "Nearby.Share.Certificates.Manager.DownloadPublicCertificatesHttpResult",
-      result);
-  if (success) {
-    base::UmaHistogramExactLinear(
-        "Nearby.Share.Certificates.Manager."
-        "DownloadPublicCertificatesSuccessPageCount",
-        page_number, 20);
-    base::UmaHistogramCounts10000(
-        "Nearby.Share.Certificates.Manager."
-        "DownloadPublicCertificatesCount",
-        certificate_count);
-  } else {
-    base::UmaHistogramExactLinear(
-        "Nearby.Share.Certificates.Manager."
-        "DownloadPublicCertificatesFailuePageCount",
-        page_number, 20);
-  }
-}
-
 void TryDecryptPublicCertificates(
     const NearbyShareEncryptedMetadataKey& encrypted_metadata_key,
     NearbyShareCertificateManager::CertDecryptedCallback callback,
@@ -205,8 +154,6 @@ void TryDecryptPublicCertificates(
   if (!success || !public_certificates) {
     CD_LOG(ERROR, Feature::NS)
         << __func__ << ": Failed to read public certificates from storage.";
-    RecordGetDecryptedPublicCertificateResultMetric(
-        GetDecryptedPublicCertificateResult::kStorageFailure);
     std::move(callback).Run(std::nullopt);
     return;
   }
@@ -219,8 +166,6 @@ void TryDecryptPublicCertificates(
       CD_LOG(VERBOSE, Feature::NS)
           << __func__ << ": Successfully decrypted public certificate with ID "
           << base::HexEncode(decrypted->id());
-      RecordGetDecryptedPublicCertificateResultMetric(
-          GetDecryptedPublicCertificateResult::kSuccess);
       std::move(callback).Run(std::move(decrypted));
       return;
     }
@@ -228,8 +173,6 @@ void TryDecryptPublicCertificates(
   CD_LOG(VERBOSE, Feature::NS)
       << __func__
       << ": Metadata key could not decrypt any public certificates.";
-  RecordGetDecryptedPublicCertificateResultMetric(
-      GetDecryptedPublicCertificateResult::kNoMatch);
   std::move(callback).Run(std::nullopt);
 }
 
@@ -809,7 +752,5 @@ void NearbyShareCertificateManagerImpl::FinishDownloadPublicCertificates(
         << __func__ << ": Public certificates download failed with HTTP error: "
         << http_result;
   }
-  RecordDownloadPublicCertificatesResultMetrics(success, http_result,
-                                                page_number, certificate_count);
   download_public_certificates_scheduler_->HandleResult(success);
 }

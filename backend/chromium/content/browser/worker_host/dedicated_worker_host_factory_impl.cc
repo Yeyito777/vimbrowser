@@ -79,7 +79,6 @@ void DedicatedWorkerHostFactoryImpl::CreateWorkerHostAndStartScriptLoad(
       "DedicatedWorkerHostFactoryImpl::CreateWorkerHostAndStartScriptLoad",
       "script_url", script_url);
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  base::TimeTicks start_time = base::TimeTicks::Now();
 
   // This function is known to be heap allocation heavy and performance
   // critical. Extra memory safety checks can introduce regression
@@ -136,10 +135,7 @@ void DedicatedWorkerHostFactoryImpl::CreateWorkerHostAndStartScriptLoad(
       std::move(client));
   remote_client->OnWorkerHostCreated(
       std::move(broker), std::move(pending_remote_host), renderer_origin);
-  base::UmaHistogramTimes("Worker.BrowserProcess.WorkerHostCreateTime",
-                          base::TimeTicks::Now() - start_time);
 
-  base::TimeTicks host_created_time = base::TimeTicks::Now();
   auto devtools_throttle_handle =
       base::MakeRefCounted<DevToolsThrottleHandle>(base::BindOnce(
           &DedicatedWorkerHost::StartScriptLoad, host->GetWeakPtr(), script_url,
@@ -153,10 +149,6 @@ void DedicatedWorkerHostFactoryImpl::CreateWorkerHostAndStartScriptLoad(
   WorkerDevToolsManager::GetInstance().WorkerCreated(
       host, worker_process_host->GetDeprecatedID(),
       ancestor_render_frame_host_id_, std::move(devtools_throttle_handle));
-  base::UmaHistogramTimes("Worker.BrowserProcess.StartScriptLoadTime",
-                          base::TimeTicks::Now() - start_time);
-  base::UmaHistogramTimes("Worker.BrowserProcess.DevToolsCreateTime",
-                          base::TimeTicks::Now() - host_created_time);
 }
 
 }  // namespace content

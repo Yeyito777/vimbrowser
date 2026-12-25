@@ -115,13 +115,8 @@ GURL GURLWithNSURL(NSURL* url) {
     std::string_view data_url_string(
         reinterpret_cast<const char*>(data.bytes), data.length);
     bool mismatch = standard_url_string != data_url_string;
-    // TODO(crbug.com/474953367): Consider removing these histograms after
-    // evaluation.
-    UMA_HISTOGRAM_BOOLEAN("Net.Apple.NSURL.DataMismatch", mismatch);
     if (mismatch) {
       Scheme scheme = SchemeForURL(url);
-      UMA_HISTOGRAM_ENUMERATION("Net.Apple.NSURL.DataMismatch.Scheme",
-                                scheme);
 
       // For "about:" scheme, use the data representation to avoid the
       // encoding issue.

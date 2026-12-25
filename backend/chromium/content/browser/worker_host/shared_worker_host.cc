@@ -70,23 +70,7 @@ namespace {
 // Current value come from `ServiceWorkerVersion::kRequestTimeout`.
 constexpr base::TimeDelta kSharedWorkerDestructionDelay = base::Minutes(5);
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-// LINT.IfChange(SharedWorkerHostDestructionSource)
-enum class SharedWorkerHostDestructionSource {
-  kUnknown = 0,
-  kOnContextClosed = 1,
-  kRenderProcessHostDestroyed = 2,
-  kNoClients = 3,
-  kWorkerConnectionLost = 4,
-  kMaxValue = kWorkerConnectionLost,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/content/enums.xml:SharedWorkerHostDestructionSource)
-
-void RecordDestructionSource(SharedWorkerHostDestructionSource source) {
-  base::UmaHistogramEnumeration("Content.SharedWorker.Host.DestructionSource",
-                                source);
-}
 
 }  // namespace
 
@@ -761,7 +745,6 @@ void SharedWorkerHost::OnContextClosed() {
   // be called.
   DCHECK(started_);
 
-  RecordDestructionSource(SharedWorkerHostDestructionSource::kOnContextClosed);
   Destruct();
 }
 
@@ -802,8 +785,6 @@ void SharedWorkerHost::RenderProcessHostDestroyed(RenderProcessHost* host) {
   // also calls RemoveObserver, but the process may be cleared by the time that
   // call is reached, so call it here first.
   host->RemoveObserver(this);
-  RecordDestructionSource(
-      SharedWorkerHostDestructionSource::kRenderProcessHostDestroyed);
   Destruct();
 }
 
@@ -982,7 +963,6 @@ void SharedWorkerHost::OnClientStateChanged() {
 
 void SharedWorkerHost::FreezeIfNoActiveClient() {
   if (clients_.empty()) {
-    RecordDestructionSource(SharedWorkerHostDestructionSource::kNoClients);
     Destruct();
     return;
   }
@@ -1033,7 +1013,6 @@ void SharedWorkerHost::OnClientConnectionLost() {
 void SharedWorkerHost::DestructIfNoClients() {
   // If there are no clients left, then it's cleanup time.
   if (clients_.empty()) {
-    RecordDestructionSource(SharedWorkerHostDestructionSource::kNoClients);
     Destruct();
   }
 }
@@ -1041,8 +1020,6 @@ void SharedWorkerHost::DestructIfNoClients() {
 void SharedWorkerHost::OnWorkerConnectionLost() {
   // This will destroy |this| resulting in client's observing their mojo
   // connection being dropped.
-  RecordDestructionSource(
-      SharedWorkerHostDestructionSource::kWorkerConnectionLost);
   Destruct();
 }
 

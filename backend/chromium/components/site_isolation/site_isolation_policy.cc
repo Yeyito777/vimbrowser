@@ -283,9 +283,6 @@ void SiteIsolationPolicy::ApplyPersistedIsolatedOrigins(
       policy->AddFutureIsolatedOrigins(
           origins, IsolatedOriginSource::USER_TRIGGERED, browser_context);
     }
-
-    base::UmaHistogramCounts1000(
-        "SiteIsolation.SavedUserTriggeredIsolatedOrigins.Size", origins.size());
   }
 
   // Similarly, load saved web-triggered isolated origins only if isolation of
@@ -327,9 +324,6 @@ void SiteIsolationPolicy::ApplyPersistedIsolatedOrigins(
       policy->AddFutureIsolatedOrigins(
           origins, IsolatedOriginSource::WEB_TRIGGERED, browser_context);
     }
-
-    base::UmaHistogramCounts100(
-        "SiteIsolation.SavedWebTriggeredIsolatedOrigins.Size", origins.size());
   }
 }
 
@@ -350,11 +344,6 @@ void SiteIsolationPolicy::IsolateStoredOAuthSites(
       logged_in_sites,
       content::ChildProcessSecurityPolicy::IsolatedOriginSource::USER_TRIGGERED,
       browser_context);
-
-  // Note that the max count matches
-  // login_detection::GetOauthLoggedInSitesMaxSize().
-  base::UmaHistogramCounts100("SiteIsolation.SavedOAuthSites.Size",
-                              logged_in_sites.size());
 }
 
 // static

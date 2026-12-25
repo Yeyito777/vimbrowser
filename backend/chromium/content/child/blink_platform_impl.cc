@@ -141,8 +141,6 @@ BlinkPlatformImpl::BlinkPlatformImpl(
 BlinkPlatformImpl::~BlinkPlatformImpl() = default;
 
 void BlinkPlatformImpl::RecordAction(const blink::UserMetricsAction& name) {
-  if (ChildThread* child_thread = ChildThread::Get())
-    child_thread->RecordComputedAction(name.Action());
 }
 
 bool BlinkPlatformImpl::HasDataResource(int resource_id) const {

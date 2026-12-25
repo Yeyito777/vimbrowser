@@ -55,37 +55,6 @@ enum class SessionStorageCachePurgeReason {
   kAggressivePurgeTriggered
 };
 
-void RecordSessionStorageCachePurgedHistogram(
-    SessionStorageCachePurgeReason reason,
-    size_t purged_size_kib) {
-  UMA_HISTOGRAM_COUNTS_100000("SessionStorageContext.CachePurgedInKB",
-                              purged_size_kib);
-  switch (reason) {
-    case SessionStorageCachePurgeReason::kSizeLimitExceeded:
-      UMA_HISTOGRAM_COUNTS_100000(
-          "SessionStorageContext.CachePurgedInKB.SizeLimitExceeded",
-          purged_size_kib);
-      break;
-    case SessionStorageCachePurgeReason::kAreaCountLimitExceeded:
-      UMA_HISTOGRAM_COUNTS_100000(
-          "SessionStorageContext.CachePurgedInKB.AreaCountLimitExceeded",
-          purged_size_kib);
-      break;
-    case SessionStorageCachePurgeReason::kInactiveOnLowEndDevice:
-      UMA_HISTOGRAM_COUNTS_100000(
-          "SessionStorageContext.CachePurgedInKB.InactiveOnLowEndDevice",
-          purged_size_kib);
-      break;
-    case SessionStorageCachePurgeReason::kAggressivePurgeTriggered:
-      UMA_HISTOGRAM_COUNTS_100000(
-          "SessionStorageContext.CachePurgedInKB.AggressivePurgeTriggered",
-          purged_size_kib);
-      break;
-    case SessionStorageCachePurgeReason::kNotNeeded:
-      NOTREACHED();
-  }
-}
-
 }  // namespace
 
 SessionStorageImpl::SessionStorageImpl(
@@ -140,9 +109,6 @@ void SessionStorageImpl::BindNamespace(
 
   size_t total_cache_size, unused_area_count;
   GetStatistics(&total_cache_size, &unused_area_count);
-  // Track the total sessionStorage cache size.
-  UMA_HISTOGRAM_COUNTS_100000("SessionStorageContext.CacheSizeInKB",
-                              total_cache_size / 1024);
 }
 
 void SessionStorageImpl::BindStorageArea(
@@ -389,9 +355,6 @@ void SessionStorageImpl::ShutDown() {
     // Flush any uncommitted data.
     for (const auto& it : data_maps_) {
       auto* area = it.second->storage_area();
-      LOCAL_HISTOGRAM_BOOLEAN(
-          "SessionStorageContext.ShutDown.MaybeDroppedChanges",
-          area->has_pending_load_tasks());
       area->ScheduleImmediateCommit();
       // TODO(dmurph): Monitor the above histogram, and if dropping changes is
       // common then handle that here.
@@ -418,10 +381,6 @@ void SessionStorageImpl::PurgeMemory() {
   // Track the size of cache purged.
   size_t final_total_cache_size;
   GetStatistics(&final_total_cache_size, &unused_area_count);
-  size_t purged_size_kib = (total_cache_size - final_total_cache_size) / 1024;
-  RecordSessionStorageCachePurgedHistogram(
-      SessionStorageCachePurgeReason::kAggressivePurgeTriggered,
-      purged_size_kib);
 }
 
 void SessionStorageImpl::PurgeUnusedAreasIfNeeded() {
@@ -453,8 +412,6 @@ void SessionStorageImpl::PurgeUnusedAreasIfNeeded() {
 
   size_t final_total_cache_size;
   GetStatistics(&final_total_cache_size, &unused_area_count);
-  size_t purged_size_kib = (total_cache_size - final_total_cache_size) / 1024;
-  RecordSessionStorageCachePurgedHistogram(purge_reason, purged_size_kib);
 }
 
 void SessionStorageImpl::ScavengeUnusedNamespaces() {

@@ -8,10 +8,6 @@
 #include "base/metrics/histogram_functions.h"
 
 namespace {
-
-// Estimated upper limit of what we should record for cache size.
-constexpr int kCacheHistogramMax = 100;
-
 // Used to determine if we are running in the browser process for metrics
 // purposes.
 bool IsBrowserProcess() {
@@ -24,38 +20,4 @@ bool IsBrowserProcess() {
 }  // namespace
 
 namespace ui {
-
-void RecordColorProviderCacheSize(int cache_size) {
-  base::UmaHistogramExactLinear("Views.ColorProviderCacheSize", cache_size,
-                                kCacheHistogramMax);
-}
-
-void RecordNumColorProvidersInitializedDuringOnNativeThemeUpdated(
-    int num_providers) {
-  base::UmaHistogramCounts100(
-      IsBrowserProcess()
-          ? "Views.Browser."
-            "NumColorProvidersInitializedDuringOnNativeThemeUpdated"
-          : "Views.NonBrowser."
-            "NumColorProvidersInitializedDuringOnNativeThemeUpdated",
-      num_providers);
-}
-
-void RecordTimeSpentInitializingColorProvider(base::TimeDelta duration) {
-  base::UmaHistogramTimes(
-      IsBrowserProcess()
-          ? "Views.Browser.TimeSpentInitializingColorProvider"
-          : "Views.NonBrowser.TimeSpentInitializingColorProvider",
-      duration);
-}
-
-void RecordTimeSpentProcessingOnNativeThemeUpdatedEvent(
-    base::TimeDelta duration) {
-  base::UmaHistogramTimes(
-      IsBrowserProcess()
-          ? "Views.Browser.TimeSpentProcessingOnNativeThemeUpdatedEvent"
-          : "Views.NonBrowser.TimeSpentProcessingOnNativeThemeUpdatedEvent",
-      duration);
-}
-
 }  // namespace ui

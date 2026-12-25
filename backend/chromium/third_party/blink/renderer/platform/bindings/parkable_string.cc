@@ -69,52 +69,6 @@ ParkableStringImpl::Age MakeOlder(ParkableStringImpl::Age age) {
   }
 }
 
-enum class ParkingAction { kParked, kUnparked, kWritten, kRead };
-
-void RecordLatencyHistogram(const char* histogram_name,
-                            base::TimeDelta duration) {
-  // Size is at least 10kB, and at most ~10MB, and throughput ranges from
-  // single-digit MB/s to ~1000MB/s depending on the CPU/disk, hence the ranges.
-  base::UmaHistogramCustomMicrosecondsTimes(
-      histogram_name, duration, base::Microseconds(500), base::Seconds(1), 100);
-}
-
-void RecordThroughputHistogram(const char* histogram_name,
-                               int throughput_mb_s) {
-  base::UmaHistogramCounts1000(histogram_name, throughput_mb_s);
-}
-
-void RecordStatistics(size_t size,
-                      base::TimeDelta duration,
-                      ParkingAction action) {
-  int throughput_mb_s =
-      base::ClampRound(size / duration.InSecondsF() / 1000000);
-  int size_kb = static_cast<int>(size / 1000);
-
-  switch (action) {
-    case ParkingAction::kParked:
-      // Size should be <1MiB in most cases.
-      base::UmaHistogramCounts1000("Memory.ParkableString.Compression.SizeKb",
-                                   size_kb);
-      RecordLatencyHistogram("Memory.ParkableString.Compression.Latency",
-                             duration);
-      break;
-    case ParkingAction::kUnparked:
-      RecordLatencyHistogram("Memory.ParkableString.Decompression.Latency",
-                             duration);
-      RecordThroughputHistogram(
-          "Memory.ParkableString.Decompression.ThroughputMBps",
-          throughput_mb_s);
-      break;
-    case ParkingAction::kRead:
-      RecordLatencyHistogram("Memory.ParkableString.Read.Latency", duration);
-      break;
-    case ParkingAction::kWritten:
-      // No metric recorded.
-      break;
-  }
-}
-
 void AsanPoisonString(const String& string) {
 #if defined(ADDRESS_SANITIZER)
   if (string.IsNull())
@@ -687,8 +641,6 @@ String ParkableStringImpl::UnparkInternal() {
     manager.data_allocator().Read(*metadata_->on_disk_metadata_,
                                   *metadata_->compressed_);
     disk_elapsed = disk_read_timer.Elapsed();
-    RecordStatistics(metadata_->on_disk_metadata_->size(), disk_elapsed,
-                     ParkingAction::kRead);
   }
 
   TRACE_EVENT("blink", "ParkableStringImpl::Decompress");
@@ -761,7 +713,6 @@ String ParkableStringImpl::UnparkInternal() {
   }
 
   base::TimeDelta elapsed = timer.Elapsed();
-  RecordStatistics(CharactersSizeInBytes(), elapsed, ParkingAction::kUnparked);
   metadata_->state_ = State::kUnparked;
   manager.CompleteUnpark(this, elapsed, disk_elapsed);
   return uncompressed;
@@ -801,7 +752,6 @@ void ParkableStringImpl::CompressInBackground(
             base::saturated_cast<int32_t>(params->data.size()));
       });
 
-  base::ElapsedTimer timer;
 #if defined(ADDRESS_SANITIZER)
   // Lock the string to prevent a concurrent |Unlock()| on the main thread from
   // poisoning the string in the meantime.
@@ -913,7 +863,6 @@ void ParkableStringImpl::CompressInBackground(
                 std::move(params), std::move(compressed), parking_thread_time);
           },
           std::move(params), std::move(compressed), thread_elapsed));
-  RecordStatistics(size, timer.Elapsed(), ParkingAction::kParked);
 }
 
 void ParkableStringImpl::OnParkingCompleteOnMainThread(
@@ -949,10 +898,6 @@ void ParkableStringImpl::OnParkingCompleteOnMainThread(
   } else {
     metadata_->state_ = State::kUnparked;
   }
-  // Record the time no matter whether the string was parked or not, as the
-  // parking cost was paid.
-  ParkableStringManager::Instance().RecordParkingThreadTime(
-      parking_thread_time);
 
   if (params->parking_mode == ParkingMode::kCompressThenToDisk &&
       is_parked_no_lock()) {
@@ -988,7 +933,6 @@ void ParkableStringImpl::WriteToDiskInBackground(
   auto metadata =
       data_allocator->Write(std::move(params->reserved_chunk), params->data);
   base::TimeDelta elapsed = timer.Elapsed();
-  RecordStatistics(params->data.size(), elapsed, ParkingAction::kWritten);
 
   auto* task_runner = params->callback_task_runner.get();
   PostCrossThreadTask(

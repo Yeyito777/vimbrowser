@@ -57,12 +57,6 @@ enum class LinkGenerationError {
   kMaxValue = kNotGenerated
 };
 
-// Records the reason why the link generation failed.
-void LogLinkGenerationErrorReason(LinkGenerationError reason);
-
-// Records whether the link generation attempt was successful or not.
-void LogLinkGenerationStatus(LinkGenerationStatus status);
-
 }  // namespace shared_highlighting
 
 #endif  // COMPONENTS_SHARED_HIGHLIGHTING_CORE_COMMON_SHARED_HIGHLIGHTING_METRICS_H_

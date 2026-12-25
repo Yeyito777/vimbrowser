@@ -1233,8 +1233,6 @@ bool RenderWidgetHostViewMac::GetCachedFirstRectForCharacterRange(
     gfx::Rect* rect,
     gfx::Range* actual_range) {
   auto log_result = [](GetCachedFirstRectResult result) -> bool {
-    base::UmaHistogramEnumeration("TextInputClient.GetCachedFirstRectResult",
-                                  result);
     return result == GetCachedFirstRectResult::kFound;
   };
 

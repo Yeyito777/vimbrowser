@@ -64,15 +64,10 @@ const bookmarks::BookmarkNode* BookmarkClientBase::GetSuggestedSaveLocation(
   for (SuggestedSaveLocationProvider* provider : save_location_providers_) {
     std::string feature_name = provider->GetFeatureNameForMetrics();
     CHECK(!feature_name.empty());
-    std::string histogram_name = kSaveLocationStateHistogramBase + feature_name;
 
     // If we found a suggestion, iterate over the other providers and report
     // that they were superseded.
     if (suggestion) {
-      base::UmaHistogramEnumeration(
-          histogram_name, provider->GetSuggestion(url)
-                              ? SuggestedSaveLocationState::kSuperseded
-                              : SuggestedSaveLocationState::kNoSuggestion);
       continue;
     }
 
@@ -88,8 +83,6 @@ const bookmarks::BookmarkNode* BookmarkClientBase::GetSuggestedSaveLocation(
         if (it->second < base::Time::Now()) {
           temporarily_disallowed_suggestions_.erase(suggestion->uuid());
         } else {
-          base::UmaHistogramEnumeration(histogram_name,
-                                        SuggestedSaveLocationState::kBlocked);
           suggestion = nullptr;
           continue;
         }
@@ -97,11 +90,6 @@ const bookmarks::BookmarkNode* BookmarkClientBase::GetSuggestedSaveLocation(
 
       last_suggested_folder_uuid_ = suggestion->uuid();
       last_used_provider_ = provider;
-      base::UmaHistogramEnumeration(histogram_name,
-                                    SuggestedSaveLocationState::kUsed);
-    } else {
-      base::UmaHistogramEnumeration(histogram_name,
-                                    SuggestedSaveLocationState::kNoSuggestion);
     }
   }
 

@@ -86,14 +86,6 @@ std::string GetCookiesFromHeaders(
     const net::HttpRequestHeaders& headers,
     const net::HttpRequestHeaders& cors_exempt_headers);
 
-// Records UMA metrics related to shared dictionary usage for non-cached
-// responses.
-void MaybeRecordSharedDictionaryUsedResponseMetrics(
-    int error_code,
-    network::mojom::RequestDestination destination,
-    const net::HttpResponseInfo& response_info,
-    bool shared_dictionary_allowed_check_passed);
-
 // Configures the given `url_request` based on the properties specified in
 // `request` and context/factory parameters (`factory_params`,
 // `origin_access_list`).

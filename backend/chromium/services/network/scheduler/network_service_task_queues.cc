@@ -104,19 +104,6 @@ class NetworkServiceTaskObserver : public base::TaskObserver {
                       "NumberOfPendingTasksHighestQueue", pending_tasks);
         break;
     }
-
-    // Sample with a 0.001 probability to reduce metrics overhead.
-    if (sampler_.ShouldSample(0.001)) {
-      base::UmaHistogramCounts1000(
-          base::StrCat(
-              {"NetworkService.Scheduler.IOThread.NumberOfPendingTasks.",
-               queue_name_, "Queue"}),
-          pending_tasks);
-      base::UmaHistogramTimes(
-          base::StrCat({"NetworkService.Scheduler.IOThread.QueuingTime.",
-                        queue_name_, "Queue"}),
-          base::TimeTicks::Now() - pending_task.queue_time);
-    }
   }
   void DidProcessTask(const base::PendingTask& pending_task) override {}
 

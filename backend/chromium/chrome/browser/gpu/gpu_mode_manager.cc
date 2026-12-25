@@ -17,13 +17,6 @@
 using base::UserMetricsAction;
 
 namespace {
-
-bool GetPreviousGpuModePref() {
-  PrefService* service = g_browser_process->local_state();
-  DCHECK(service);
-  return service->GetBoolean(prefs::kHardwareAccelerationModePrevious);
-}
-
 void SetPreviousGpuModePref(bool enabled) {
   PrefService* service = g_browser_process->local_state();
   DCHECK(service);
@@ -50,15 +43,7 @@ GpuModeManager::GpuModeManager()
                         base::DoNothingAs<void()>());
 
     initial_gpu_mode_pref_ = IsGpuModePrefEnabled();
-    bool previous_gpu_mode_pref = GetPreviousGpuModePref();
     SetPreviousGpuModePref(initial_gpu_mode_pref_);
-
-    UMA_HISTOGRAM_BOOLEAN("GPU.HardwareAccelerationModeEnabled",
-                          initial_gpu_mode_pref_);
-    if (previous_gpu_mode_pref && !initial_gpu_mode_pref_)
-      base::RecordAction(UserMetricsAction("GpuAccelerationDisabled"));
-    if (!previous_gpu_mode_pref && initial_gpu_mode_pref_)
-      base::RecordAction(UserMetricsAction("GpuAccelerationEnabled"));
 
     if (!initial_gpu_mode_pref_) {
       content::GpuDataManager* gpu_data_manager =

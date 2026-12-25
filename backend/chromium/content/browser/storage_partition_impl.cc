@@ -887,16 +887,6 @@ class StoragePartitionImpl::ServiceWorkerCookieAccessObserver
   void OnCookiesAccessed(std::vector<network::mojom::CookieAccessDetailsPtr>
                              details_vector) override {
     DCHECK_CURRENTLY_ON(BrowserThread::UI);
-    // TODO(https://crbug.com/423472677): Group multiple cookie access details
-    // with the same RenderFrameHost. This UMA metrics is to decide whether to
-    // optimize this method or not.
-    base::UmaHistogramCounts1M(
-        "Cookie.OnCookiesAccessed.BatchSize.CookieAccessObserver",
-        details_vector.size());
-    std::optional<base::ElapsedTimer> timer;
-    if (base::ShouldRecordSubsampledMetric(0.01)) {
-      timer.emplace();
-    }
     for (auto& details : details_vector) {
       for (GlobalRenderFrameHostId frame_id : GetRoutingIdsForOrigin(
                storage_partition_, url::Origin::Create(details->url))) {
@@ -909,12 +899,6 @@ class StoragePartitionImpl::ServiceWorkerCookieAccessObserver
               CookieAccessDetails::Source::kNonNavigation);
         }
       }
-    }
-    if (timer) {
-      base::UmaHistogramCustomMicrosecondsTimes(
-          "Browser.CookieAccessObserver.StoragePartitionImpl.Duration."
-          "Subsampled",
-          timer->Elapsed(), base::Microseconds(1), base::Seconds(1), 100);
     }
   }
 
@@ -2235,11 +2219,6 @@ void StoragePartitionImpl::DataDeletionHelper::OnTaskComplete(
 
 void StoragePartitionImpl::DataDeletionHelper::RecordUnfinishedSubTasks() {
   DCHECK(!pending_tasks_.empty());
-  for (TracingDataType task : pending_tasks_) {
-    base::UmaHistogramEnumeration(
-        "History.ClearBrowsingData.Duration.SlowTasks180sStoragePartition",
-        task);
-  }
 }
 
 void StoragePartitionImpl::DataDeletionHelper::ClearData(

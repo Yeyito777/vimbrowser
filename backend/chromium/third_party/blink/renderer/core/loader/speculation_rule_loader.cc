@@ -35,9 +35,6 @@ void SpeculationRuleLoader::LoadResource(SpeculationRulesResource* resource) {
 void SpeculationRuleLoader::NotifyFinished() {
   DCHECK(resource_);
 
-  DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES("Blink.SpeculationRules.FetchTime",
-                                        base::TimeTicks::Now() - start_time_);
-
   const ResourceResponse& response = resource_->GetResponse();
   if (resource_->LoadFailedOrCanceled()) {
     StringBuilder message;
@@ -49,8 +46,6 @@ void SpeculationRuleLoader::NotifyFinished() {
     message.Append(") for rule set requested from \"");
     message.Append(resource_->GetResourceRequest().Url().ElidedString());
     message.Append("\" found in Speculation-Rules header.");
-    CountSpeculationRulesLoadOutcome(
-        SpeculationRulesLoadOutcome::kLoadFailedOrCanceled);
     document_->AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::blink::ConsoleMessageSource::kOther,
         mojom::blink::ConsoleMessageLevel::kWarning, message.ReleaseString()));
@@ -59,8 +54,6 @@ void SpeculationRuleLoader::NotifyFinished() {
 
   if (!EqualIgnoringAsciiCase(resource_->HttpContentType(),
                               "application/speculationrules+json")) {
-    CountSpeculationRulesLoadOutcome(
-        SpeculationRulesLoadOutcome::kInvalidMimeType);
     document_->AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::blink::ConsoleMessageSource::kOther,
         mojom::blink::ConsoleMessageLevel::kWarning,
@@ -72,8 +65,6 @@ void SpeculationRuleLoader::NotifyFinished() {
     return;
   }
   if (!resource_->HasData()) {
-    CountSpeculationRulesLoadOutcome(
-        SpeculationRulesLoadOutcome::kEmptyResponseBody);
     document_->AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::blink::ConsoleMessageSource::kOther,
         mojom::blink::ConsoleMessageLevel::kWarning,

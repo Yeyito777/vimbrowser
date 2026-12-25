@@ -74,19 +74,6 @@ void HttpssvcMetrics::SaveForHttps(enum HttpssvcDnsRcode rcode,
   https_resolve_time_ = https_resolve_time;
 }
 
-std::string HttpssvcMetrics::BuildMetricName(std::string_view leaf_name) const {
-  std::string_view type_str = "RecordHttps";
-  std::string_view secure = secure_ ? "Secure" : "Insecure";
-  // This part is just a legacy from old experiments but now meaningless.
-  std::string_view expectation = "ExpectNoerror";
-
-  // Example metric name:
-  // Net.DNS.HTTPSSVC.RecordHttps.Secure.ExpectNoerror.DnsRcode
-  // TODO(crbug.com/40239736): Simplify the metric names.
-  return base::JoinString(
-      {"Net.DNS.HTTPSSVC", type_str, secure, expectation, leaf_name}, ".");
-}
-
 void HttpssvcMetrics::RecordMetrics() {
   DCHECK(!already_recorded_);
   already_recorded_ = true;
@@ -99,17 +86,6 @@ void HttpssvcMetrics::RecordMetrics() {
   }
   if (disqualified_)
     return;
-
-  base::UmaHistogramMediumTimes(BuildMetricName("ResolveTimeExperimental"),
-                                *https_resolve_time_);
-
-  // Record the address resolve times.
-  const std::string kMetricResolveTimeAddressRecord =
-      BuildMetricName("ResolveTimeAddress");
-  for (base::TimeDelta resolve_time_other : address_resolve_times_) {
-    base::UmaHistogramMediumTimes(kMetricResolveTimeAddressRecord,
-                                  resolve_time_other);
-  }
 
   // ResolveTimeRatio is the HTTPS query resolve time divided by the slower of
   // the A or AAAA resolve times. Arbitrarily choosing precision at two decimal
@@ -124,39 +100,9 @@ void HttpssvcMetrics::RecordMetrics() {
   if (slowest_address_resolve->is_zero())
     return;
 
-  // Compute a percentage showing how much larger the HTTPS query resolve time
-  // was compared to the slowest A or AAAA query.
-  //
-  // Computation happens on TimeDelta objects, which use CheckedNumeric. This
-  // will crash if the system clock leaps forward several hundred millennia
-  // (numeric_limits<int64_t>::max() microseconds ~= 292,000 years).
-  //
-  // Then scale the value of the percent by dividing by `kPercentScale`. Sample
-  // values are bounded between 1 and 20. A recorded sample of 10 means that the
-  // HTTPS query resolve time took 100% of the slower A/AAAA resolve time. A
-  // sample of 20 means that the HTTPS query resolve time was 200% relative to
-  // the A/AAAA resolve time, twice as long.
-  constexpr int64_t kMaxRatio = 20;
-  constexpr int64_t kPercentScale = 10;
-  const int64_t resolve_time_percent = base::ClampFloor<int64_t>(
-      *https_resolve_time_ / *slowest_address_resolve * 100);
-  base::UmaHistogramExactLinear(BuildMetricName("ResolveTimeRatio"),
-                                resolve_time_percent / kPercentScale,
-                                kMaxRatio);
-
   if (num_https_records_ > 0) {
     DCHECK(rcode_https_.has_value());
-    if (*rcode_https_ == HttpssvcDnsRcode::kNoError) {
-      base::UmaHistogramBoolean(BuildMetricName("Parsable"),
-                                is_https_parsable_.value_or(false));
-    } else {
-      // Record boolean indicating whether we received an HTTPS record and
-      // an error simultaneously.
-      base::UmaHistogramBoolean(BuildMetricName("RecordWithError"), true);
-    }
   }
-
-  base::UmaHistogramEnumeration(BuildMetricName("DnsRcode"), *rcode_https_);
 }
 
 }  // namespace net

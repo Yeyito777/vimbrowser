@@ -314,9 +314,6 @@ LoadStatus GCMStoreImpl::Backend::OpenStoreAndLoadData(StoreOpenMode open_mode,
 
   leveldb::Status status =
       leveldb_env::OpenDB(options, path_.AsUTF8Unsafe(), &db_);
-  UMA_HISTOGRAM_ENUMERATION("GCM.Database.Open",
-                            leveldb_env::GetLevelDBStatusUMAValue(status),
-                            leveldb_env::LEVELDB_STATUS_MAX);
   if (!status.ok()) {
     LOG(ERROR) << "Failed to open database " << path_.value() << ": "
                << status.ToString();
@@ -375,15 +372,6 @@ void GCMStoreImpl::Backend::Load(StoreOpenMode open_mode,
       instance_id_token_count++;
     else
       gcm_registration_count++;
-  }
-
-  // Only record histograms if GCM had already been set up for this device.
-  if (result->device_android_id != 0 && result->device_security_token != 0) {
-    std::optional<int64_t> file_size = base::GetFileSize(path_);
-    if (file_size.has_value()) {
-      UMA_HISTOGRAM_COUNTS_1M("GCM.StoreSizeKB",
-                              static_cast<int>(file_size.value() / 1024));
-    }
   }
 
   DVLOG(1) << "Succeeded in loading "

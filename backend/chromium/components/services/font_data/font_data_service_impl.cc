@@ -40,16 +40,6 @@ enum class CreateResult {
   kMaxValue = kFailureSharingNewMemoryRegion,
 };
 
-// Recorded in Chrome.FontDataService.InvokedIPC, don't modify or re-order
-// without also changing FontDataServiceIPC.
-enum class FontDataServiceIPC {
-  kMatchFamilyName = 0,
-  kMatchFamilyNameCharacter = 1,
-  kGetAllFamilyNames = 2,
-  kLegacyMakeTypeface = 3,
-  kMaxValue = kLegacyMakeTypeface,
-};
-
 base::SequencedTaskRunner* GetFontDataServiceTaskRunner() {
   static base::NoDestructor<scoped_refptr<base::SequencedTaskRunner>>
       task_runner{base::ThreadPool::CreateSequencedTaskRunner(
@@ -107,8 +97,6 @@ std::tuple<base::File, uint64_t> FontDataServiceImpl::GetFileHandle(
     SkTypeface& typeface) {
   SkString font_path;
   typeface.getResourceName(&font_path);
-  base::UmaHistogramBoolean("Chrome.FontDataService.EmptyPathOnGetFileHandle",
-                            font_path.isEmpty());
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
   // TODO(crbug.com/463411679): `getResourceName()` is not implemented for
   // Linux nor ChromeOS, so the returned file will always be invalid and a
@@ -120,9 +108,6 @@ std::tuple<base::File, uint64_t> FontDataServiceImpl::GetFileHandle(
   }
 
   auto font_file_path = base::FilePath::FromUTF8Unsafe(font_path.c_str());
-  base::UmaHistogramBoolean(
-      "Chrome.FontDataService.FileHandlePathReferencesParent",
-      font_file_path.ReferencesParent());
 
   auto font_file =
       base::File(font_file_path, base::File::FLAG_OPEN | base::File::FLAG_READ |
@@ -181,8 +166,6 @@ void FontDataServiceImpl::MatchFamilyName(const std::string& family_name,
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT("fonts", "FontDataServiceImpl::MatchFamilyName", "family_name",
               family_name);
-  base::UmaHistogramEnumeration("Chrome.FontDataService.InvokedIPC",
-                                FontDataServiceIPC::kMatchFamilyName);
 
   // Call the font manager of the browser process to process the proxied match
   // family request.
@@ -204,8 +187,6 @@ void FontDataServiceImpl::MatchFamilyNameCharacter(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT("fonts", "FontDataServiceImpl::MatchFamilyNameCharacter",
               "family_name", family_name);
-  base::UmaHistogramEnumeration("Chrome.FontDataService.InvokedIPC",
-                                FontDataServiceIPC::kMatchFamilyNameCharacter);
 
   // Call the font manager of the browser process to process the proxied match
   // family request.
@@ -233,8 +214,6 @@ void FontDataServiceImpl::GetAllFamilyNames(
     GetAllFamilyNamesCallback callback) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT("fonts", "FontDataServiceImpl::GetAllFamilyNames");
-  base::UmaHistogramEnumeration("Chrome.FontDataService.InvokedIPC",
-                                FontDataServiceIPC::kGetAllFamilyNames);
 
   int family_count = font_manager_->countFamilies();
   std::vector<std::string> result;
@@ -253,8 +232,6 @@ void FontDataServiceImpl::LegacyMakeTypeface(
     const std::optional<std::string>& family_name,
     mojom::TypefaceStylePtr style,
     LegacyMakeTypefaceCallback callback) {
-  base::UmaHistogramEnumeration("Chrome.FontDataService.InvokedIPC",
-                                FontDataServiceIPC::kLegacyMakeTypeface);
   SkFontStyle sk_font_style(style->weight, style->width,
                             ConvertToFontStyle(style->slant));
 
@@ -322,8 +299,6 @@ FontDataServiceImpl::CreateMatchFamilyNameResult(
     const SkFontStyle& requested_style) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  CreateResult result_status = CreateResult::kNoTypeface;
-
   auto result = mojom::MatchFamilyNameResult::New();
 
   if (typeface) {
@@ -341,9 +316,6 @@ FontDataServiceImpl::CreateMatchFamilyNameResult(
       if (region.IsValid()) {
         result->typeface_data =
             mojom::TypefaceData::NewRegion(std::move(region));
-        result_status = CreateResult::kSuccessExistingSharedMemory;
-      } else {
-        result_status = CreateResult::kFailureExistingSharedMemory;
       }
     } else {
       // While the stream is not necessary for file handles, fetch the ttc_index
@@ -361,8 +333,6 @@ FontDataServiceImpl::CreateMatchFamilyNameResult(
         result->typeface_data =
             mojom::TypefaceData::NewFontFile(mojom::TypefaceFile::New(
                 std::move(font_file), font_file_unique_id));
-
-        result_status = CreateResult::kSuccessSharingFileHandle;
       } else {
         TRACE_EVENT("fonts", "FontDataServiceImpl - sharing memory region");
         // If it failed to share as an base::File, try sharing with shared
@@ -373,8 +343,6 @@ FontDataServiceImpl::CreateMatchFamilyNameResult(
         // TODO(crbug.com/335680565): Improve cache by transitioning to LRU.
         if (stream && stream->hasLength() && (stream->getLength() > 0u) &&
             stream->getMemoryBase()) {
-          UMA_HISTOGRAM_COUNTS_10000(
-              "Chrome.FontDataService.MemoryMapCacheSize", assets_.size());
           const size_t asset_index = GetOrCreateAssetIndex(std::move(stream));
           base::ReadOnlySharedMemoryRegion region =
               assets_[asset_index]->shared_memory.region.Duplicate();
@@ -383,17 +351,11 @@ FontDataServiceImpl::CreateMatchFamilyNameResult(
           if (region.IsValid()) {
             result->typeface_data =
                 mojom::TypefaceData::NewRegion(std::move(region));
-            result_status = CreateResult::kSuccessSharingNewMemoryRegion;
-          } else {
-            result_status = CreateResult::kFailureSharingNewMemoryRegion;
           }
         }
       }
     }
   }
-
-  UMA_HISTOGRAM_ENUMERATION("Chrome.FontDataService.CreateResult",
-                            result_status);
 
   if (!result->typeface_data) {
     return nullptr;

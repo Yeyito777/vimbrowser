@@ -104,7 +104,6 @@ void Unpacker::BeginUnzipping() {
               perfetto::Flow::FromPointer(this));
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  unzip_begin_time_ = base::TimeTicks::Now();
   if (!CreateTempDirectory(
           base::StrCat(
               {prod_id_, FILE_PATH_LITERAL("_chrome_Unpacker_BeginUnzipping")}),
@@ -123,10 +122,6 @@ void Unpacker::EndUnzipping(bool result) {
   TRACE_EVENT("update_client", "Unpacker::EndUnzipping",
               perfetto::Flow::FromPointer(this));
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (result) {
-    metrics::RecordCRXUnzipTime(base::TimeTicks::Now() - unzip_begin_time_,
-                                app_id_);
-  }
   if (!result) {
     VLOG(1) << "Unzipping failed.";
     EndUnpacking(UnpackerError::kUnzipFailed, 0);

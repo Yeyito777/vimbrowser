@@ -54,7 +54,6 @@ namespace {
 // UMA_HISTOGRAM_CUSTOM_COUNTS. Note that the histogram is log-scaled (rather
 // than linear).
 constexpr int kSizeKBMin = 1;
-constexpr int kSizeKBMax = 512 * 1024;  // 512MB
 constexpr int kSizeKBBuckets = 100;
 
 // Only support version 1 of Storage Id. However, the "latest" version can also
@@ -151,37 +150,8 @@ void* GetCdmHost(int host_interface_version, void* user_data) {
   }
 }
 
-void ReportSystemCodeUMA(const std::string& key_system, uint32_t system_code) {
-  base::UmaHistogramSparse(
-      "Media.EME." +
-          GetKeySystemNameForUMA(key_system, /*with_robustness=*/true) +
-          ".SystemCode",
-      system_code);
-}
-
-// These are reported to UMA server. Do not renumber or reuse values.
-enum OutputProtectionStatus {
-  kQueried = 0,
-  kNoExternalLink = 1,
-  kAllExternalLinksProtected = 2,
-  // Note: Only add new values immediately before this line.
-  kStatusCount
-};
-
-void ReportOutputProtectionUMA(OutputProtectionStatus status) {
-  UMA_HISTOGRAM_ENUMERATION("Media.EME.OutputProtection", status,
-                            OutputProtectionStatus::kStatusCount);
-}
-
 void ReportDecoderBypassBlockCountUMA(uint64_t bypass_count,
                                       uint64_t total_frames) {
-  // Keep track of the average number of decoder bypass blocks per frame. As
-  // `bypass_count` is typically expected to be low, multiply by 100. So if
-  // `bypass_count` == `total_frames`, then the reported value would be 100.
-  // Need to round-up so that if `bypass_count` is small then the value reported
-  // is at least 1. UMA has a maximum value of 10000.
-  constexpr std::string_view kDecoderBypassBlockCountUMAName =
-      "Media.EME.DecoderBypassBlockCount";
   int report_result = 0;
 
   if (bypass_count > 0u && total_frames > 0u) {
@@ -192,7 +162,6 @@ void ReportDecoderBypassBlockCountUMA(uint64_t bypass_count,
       report_result = 1;
     }
   }
-  base::UmaHistogramCounts10000(kDecoderBypassBlockCountUMAName, report_result);
 }
 
 }  // namespace
@@ -281,8 +250,6 @@ CdmWrapper* CdmAdapter::CreateCdmInstance(const std::string& key_system) {
     // The interface version is relatively small. So using normal histogram
     // instead of a sparse histogram is okay. The following CHECK asserts this.
     CHECK(cdm->GetInterfaceVersion() <= 30);
-    UMA_HISTOGRAM_ENUMERATION("Media.EME.CdmInterfaceVersion",
-                              cdm->GetInterfaceVersion(), 30);
   }
 
   return cdm;
@@ -837,18 +804,6 @@ void CdmAdapter::OnRejectPromise(uint32_t promise_id,
            << ", exception = " << exception << ", system_code = " << system_code
            << ", error_message = " << error_message_str;
 
-  // This is the central place for library CDM promise rejection. Cannot report
-  // this in more generic classes like CdmPromise or CdmPromiseAdapter because
-  // they may be used multiple times in one promise chain that involves IPC.
-  ReportSystemCodeUMA(cdm_config_.key_system, system_code);
-
-  // UMA to help track file related errors. See http://crbug.com/410630
-  if (system_code == 0x27) {
-    UMA_HISTOGRAM_CUSTOM_COUNTS("Media.EME.CdmFileIO.FileSizeKBOnError",
-                                last_read_file_size_kb_, kSizeKBMin, kSizeKBMax,
-                                kSizeKBBuckets);
-  }
-
   CHECK(task_runner_->BelongsToCurrentThread());
   cdm_promise_adapter_.RejectPromise(promise_id,
                                      ToMediaCdmPromiseException(exception),
@@ -972,7 +927,6 @@ void CdmAdapter::QueryOutputProtectionStatus() {
   CHECK(task_runner_->BelongsToCurrentThread());
   TRACE_EVENT0("media", "CdmAdapter::QueryOutputProtectionStatus");
 
-  ReportOutputProtectionQuery();
   helper_->QueryStatus(
       base::BindOnce(&CdmAdapter::OnQueryOutputProtectionStatusDone,
                      weak_factory_.GetWeakPtr()));
@@ -995,58 +949,12 @@ void CdmAdapter::OnQueryOutputProtectionStatusDone(bool success,
   cdm::QueryResult query_result;
   if (success) {
     query_result = cdm::kQuerySucceeded;
-    ReportOutputProtectionQueryResult(link_mask, protection_mask);
   } else {
     DVLOG(1) << __func__ << ": query output protection status failed";
     query_result = cdm::kQueryFailed;
   }
 
   cdm_->OnQueryOutputProtectionStatus(query_result, link_mask, protection_mask);
-}
-
-void CdmAdapter::ReportOutputProtectionQuery() {
-  if (uma_for_output_protection_query_reported_)
-    return;
-
-  ReportOutputProtectionUMA(OutputProtectionStatus::kQueried);
-  uma_for_output_protection_query_reported_ = true;
-}
-
-void CdmAdapter::ReportOutputProtectionQueryResult(uint32_t link_mask,
-                                                   uint32_t protection_mask) {
-  CHECK(uma_for_output_protection_query_reported_);
-
-  if (uma_for_output_protection_positive_result_reported_)
-    return;
-
-  // Report UMAs for output protection query result.
-
-  uint32_t external_links = (link_mask & ~cdm::kLinkTypeInternal);
-
-  if (!external_links) {
-    ReportOutputProtectionUMA(OutputProtectionStatus::kNoExternalLink);
-    uma_for_output_protection_positive_result_reported_ = true;
-    return;
-  }
-
-  const uint32_t kProtectableLinks =
-      cdm::kLinkTypeHDMI | cdm::kLinkTypeDVI | cdm::kLinkTypeDisplayPort;
-  bool is_unprotectable_link_connected =
-      (external_links & ~kProtectableLinks) != 0;
-  bool is_hdcp_enabled_on_all_protectable_links =
-      (protection_mask & cdm::kProtectionHDCP) != 0;
-
-  if (!is_unprotectable_link_connected &&
-      is_hdcp_enabled_on_all_protectable_links) {
-    ReportOutputProtectionUMA(
-        OutputProtectionStatus::kAllExternalLinksProtected);
-    uma_for_output_protection_positive_result_reported_ = true;
-    return;
-  }
-
-  // Do not report a negative result because it could be a false negative.
-  // Instead, we will calculate number of negatives using the total number of
-  // queries and positive results.
 }
 
 void CdmAdapter::OnDeferredInitializationDone(cdm::StreamType stream_type,
@@ -1180,14 +1088,10 @@ bool CdmAdapter::AudioFramesDataToAudioFrames(
 
 void CdmAdapter::OnFileRead(int file_size_bytes) {
   DCHECK_GE(file_size_bytes, 0);
-  last_read_file_size_kb_ = file_size_bytes / 1024;
 
   if (file_size_uma_reported_)
     return;
 
-  UMA_HISTOGRAM_CUSTOM_COUNTS("Media.EME.CdmFileIO.FileSizeKBOnFirstRead",
-                              last_read_file_size_kb_, kSizeKBMin, kSizeKBMax,
-                              kSizeKBBuckets);
   file_size_uma_reported_ = true;
 }
 

@@ -15,11 +15,6 @@ enum class EngagementType;
 // Helper class managing the UMA histograms for the Site Engagement Service.
 class SiteEngagementMetrics {
  public:
-  static void RecordTotalOriginsEngaged(int total_origins);
-  static void RecordMeanEngagement(double mean_engagement);
-  static void RecordMedianEngagement(double median_engagement);
-  static void RecordEngagementScores(
-      const std::vector<mojom::SiteEngagementDetails>& details);
   static void RecordEngagement(EngagementType type);
 
  private:

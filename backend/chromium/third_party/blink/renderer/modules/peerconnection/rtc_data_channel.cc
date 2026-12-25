@@ -67,123 +67,6 @@
 namespace blink {
 
 namespace {
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class DataChannelCounters {
-  kCreated = 0,
-  kOpened = 1,
-  kReliable = 2,
-  kOrdered = 3,
-  kNegotiated = 4,
-  kMaxValue = kNegotiated,
-};
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class DataChannelAggregateType {
-  kUnReliableUnordered = 0,
-  kUnReliableOrdered = 1,
-  kReliableUnordered = 2,
-  kReliableOrdered = 3,
-  kMaxValue = kReliableOrdered,
-};
-
-void IncrementCounter(DataChannelCounters counter) {
-  base::UmaHistogramEnumeration("WebRTC.DataChannelCounters", counter);
-}
-
-void IncrementCounters(const webrtc::DataChannelInterface& channel) {
-  int aggregate_type = 0;
-
-  IncrementCounter(DataChannelCounters::kCreated);
-  if (channel.reliable()) {
-    IncrementCounter(DataChannelCounters::kReliable);
-    aggregate_type += 2;
-  }
-  if (channel.ordered()) {
-    IncrementCounter(DataChannelCounters::kOrdered);
-    aggregate_type += 1;
-  }
-  if (channel.negotiated())
-    IncrementCounter(DataChannelCounters::kNegotiated);
-
-  base::UmaHistogramEnumeration(
-      "WebRTC.DataChannelAggregateType",
-      static_cast<DataChannelAggregateType>(aggregate_type));
-
-  // Only record max retransmits and max packet life time if set.
-  if (channel.maxRetransmitsOpt()) {
-    base::UmaHistogramCustomCounts("WebRTC.DataChannelMaxRetransmits",
-                                   *(channel.maxRetransmitsOpt()), 1,
-                                   std::numeric_limits<uint16_t>::max(), 50);
-  }
-  if (channel.maxPacketLifeTime()) {
-    base::UmaHistogramCustomCounts("WebRTC.DataChannelMaxPacketLifeTime",
-                                   *channel.maxPacketLifeTime(), 1,
-                                   std::numeric_limits<uint16_t>::max(), 50);
-  }
-}
-
-void RecordMessageSent(const webrtc::DataChannelInterface& channel,
-                       size_t num_bytes) {
-  // Currently, messages are capped at some fairly low limit (16 Kb?)
-  // but we may allow unlimited-size messages at some point, so making
-  // the histogram maximum quite large (100 Mb) to have some
-  // granularity at the higher end in that eventuality. The histogram
-  // buckets are exponentially growing in size, so we'll still have
-  // good granularity at the low end.
-
-  // This makes the last bucket in the histogram count messages from
-  // 100 Mb to infinity.
-  const int kMaxBucketSize = 100 * 1024 * 1024;
-  const int kNumBuckets = 50;
-
-  if (channel.reliable()) {
-    UMA_HISTOGRAM_CUSTOM_COUNTS("WebRTC.ReliableDataChannelMessageSize",
-                                base::checked_cast<int>(num_bytes), 1,
-                                kMaxBucketSize, kNumBuckets);
-  } else {
-    UMA_HISTOGRAM_CUSTOM_COUNTS("WebRTC.UnreliableDataChannelMessageSize",
-                                base::checked_cast<int>(num_bytes), 1,
-                                kMaxBucketSize, kNumBuckets);
-  }
-}
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class DataChannelSctpErrorCode {
-  kUnspecified = 0,
-  kInvalidStreamIdentifier = 1,
-  kMissingMandatoryParameter = 2,
-  kStaleCookieError = 3,
-  kOutOfResource = 4,
-  kUnresolvableAddress = 5,
-  kUnrecognizedChunkType = 6,
-  kInvalidMandatoryParameter = 7,
-  kUnrecognizedParameters = 8,
-  kNoUserData = 9,
-  kCookieReceivedWhileShuttingDown = 10,
-  kRestartWithNewAddresses = 11,
-  kUserInitiatedAbort = 12,
-  kProtocolViolation = 13,
-  kOther = 14,
-  kMaxValue = kOther,
-};
-
-void IncrementErrorCounter(const webrtc::RTCError& error) {
-  DataChannelSctpErrorCode uma_code;
-  auto code = error.sctp_cause_code();
-  if (!code.has_value()) {
-    uma_code = DataChannelSctpErrorCode::kUnspecified;
-  } else if (*code >= static_cast<int>(DataChannelSctpErrorCode::kOther)) {
-    uma_code = DataChannelSctpErrorCode::kOther;
-  } else {
-    uma_code = static_cast<DataChannelSctpErrorCode>(*code);
-  }
-  base::UmaHistogramEnumeration("WebRTC.DataChannelSctpErrorCode", uma_code);
-}
-
 }  // namespace
 
 static void ThrowNotOpenException(ExceptionState* exception_state) {
@@ -294,8 +177,6 @@ RTCDataChannel::RTCDataChannel(
   context->GetTaskRunner(TaskType::kNetworking)
       ->PostTask(FROM_HERE, BindOnce(&RTCDataChannel::RegisterObserver,
                                      WrapWeakPersistent(this)));
-
-  IncrementCounters(*channel().get());
 }
 
 RTCDataChannel::~RTCDataChannel() {
@@ -462,7 +343,6 @@ void RTCDataChannel::send(const String& data, ExceptionState& exception_state) {
     return;
 
   buffered_amount_ += data_buffer.size();
-  RecordMessageSent(*channel().get(), data_buffer.size());
   SendDataBuffer(std::move(data_buffer));
 }
 
@@ -630,7 +510,6 @@ void RTCDataChannel::Trace(Visitor* visitor) const {
 
 void RTCDataChannel::SetStateToOpenWithoutEvent() {
   DCHECK_NE(state_, webrtc::DataChannelInterface::kOpen);
-  IncrementCounter(DataChannelCounters::kOpened);
   state_ = webrtc::DataChannelInterface::kOpen;
   CreateFeatureHandleForScheduler();
 }
@@ -659,7 +538,6 @@ void RTCDataChannel::OnStateChange(
 
   switch (state_) {
     case webrtc::DataChannelInterface::kOpen:
-      IncrementCounter(DataChannelCounters::kOpened);
       CreateFeatureHandleForScheduler();
       DispatchEvent(*Event::Create(event_type_names::kOpen));
       break;
@@ -680,7 +558,6 @@ void RTCDataChannel::OnStateChange(
               webrtc::RTCErrorDetailType::DATA_CHANNEL_FAILURE);
         }
 
-        IncrementErrorCounter(error);
         DispatchEvent(*MakeGarbageCollected<RTCErrorEvent>(
             event_type_names::kError, error));
       }
@@ -759,7 +636,6 @@ void RTCDataChannel::SendRawData(const char* data, size_t length) {
   CHECK(!was_transferred_);
   webrtc::CopyOnWriteBuffer buffer(data, length);
   webrtc::DataBuffer data_buffer(buffer, true);
-  RecordMessageSent(*channel().get(), data_buffer.size());
 
   if (pending_messages_.empty()) {
     SendDataBuffer(std::move(data_buffer));

@@ -10,22 +10,6 @@
 #include "net/base/features.h"
 
 namespace net {
-
-static constexpr char kErrorHistogramName[] =
-    "Net.TcpSocketPoolLimitRandomization.Error";
-
-// These values are persisted to logs, entries should not be renumbered.
-// LINT.IfChange(SocketPoolAdditionalCapacityError)
-enum class SocketPoolAdditionalCapacityError {
-  kInvalidBase = 0,
-  kInvalidCapacity = 1,
-  kInvalidMinimum = 2,
-  kInvalidNoise = 3,
-  kInvalidSocketSoftCap = 4,
-  kInvalidSocketInUse = 5,
-  kInvalidSocketAllocation = 6,
-  kMaxValue = kInvalidSocketAllocation,
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:SocketPoolAdditionalCapacityError)
 
 // static
@@ -56,8 +40,6 @@ SocketPoolState SocketPoolAdditionalCapacity::NextStateBeforeAllocation(
     size_t socket_soft_cap) const {
   SocketPoolState next_state = NextStateBeforeAllocationImpl(
       current_state, sockets_in_use, socket_soft_cap);
-  LogStateTransition(SocketPoolAction::kAllocation, current_state, next_state,
-                     sockets_in_use);
   return next_state;
 }
 
@@ -67,24 +49,7 @@ SocketPoolState SocketPoolAdditionalCapacity::NextStateAfterRelease(
     size_t socket_soft_cap) const {
   SocketPoolState next_state =
       NextStateAfterReleaseImpl(current_state, sockets_in_use, socket_soft_cap);
-  LogStateTransition(SocketPoolAction::kRelease, current_state, next_state,
-                     sockets_in_use);
   return next_state;
-}
-
-// static
-void SocketPoolAdditionalCapacity::LogStateTransition(
-    SocketPoolAction action,
-    SocketPoolState current_state,
-    SocketPoolState next_state,
-    size_t sockets_in_use) {
-  base::UmaHistogramCounts1000(
-      base::StringPrintf(
-          "Net.TcpSocketPoolLimitRandomization.Transition.%s.%sTo%s",
-          action == SocketPoolAction::kAllocation ? "Allocation" : "Release",
-          current_state == SocketPoolState::kUncapped ? "Uncapped" : "Capped",
-          next_state == SocketPoolState::kUncapped ? "Uncapped" : "Capped"),
-      sockets_in_use);
 }
 
 SocketPoolAdditionalCapacity::SocketPoolAdditionalCapacity(double base,
@@ -94,25 +59,15 @@ SocketPoolAdditionalCapacity::SocketPoolAdditionalCapacity(double base,
     : base_(base), capacity_(capacity), minimum_(minimum), noise_(noise) {
   bool is_invalid = false;
   if (base_ < 0.0 || base_ > 1.0 || std::isnan(base_)) {
-    base::UmaHistogramEnumeration(
-        kErrorHistogramName, SocketPoolAdditionalCapacityError::kInvalidBase);
     is_invalid = true;
   }
   if (capacity_ > 256) {
-    base::UmaHistogramEnumeration(
-        kErrorHistogramName,
-        SocketPoolAdditionalCapacityError::kInvalidCapacity);
     is_invalid = true;
   }
   if (minimum_ < 0.0 || minimum_ > 1.0 || std::isnan(minimum_)) {
-    base::UmaHistogramEnumeration(
-        kErrorHistogramName,
-        SocketPoolAdditionalCapacityError::kInvalidMinimum);
     is_invalid = true;
   }
   if (noise_ < 0.0 || noise_ > 1.0 || std::isnan(noise_)) {
-    base::UmaHistogramEnumeration(
-        kErrorHistogramName, SocketPoolAdditionalCapacityError::kInvalidNoise);
     is_invalid = true;
   }
   // If any part of the config is invalid we should prevent use of additional
@@ -182,15 +137,9 @@ SocketPoolAdditionalCapacity::NextStateCommonImpl(
   // We don't want to throw in this code, so for range errors we simply log and
   // cap the pool to prevent overallocation of sockets.
   if (!base::IsValueInRangeForNumericType<uint16_t>(socket_soft_cap)) {
-    base::UmaHistogramEnumeration(
-        kErrorHistogramName,
-        SocketPoolAdditionalCapacityError::kInvalidSocketSoftCap);
     return SocketPoolState::kCapped;
   }
   if (!base::IsValueInRangeForNumericType<uint16_t>(sockets_in_use)) {
-    base::UmaHistogramEnumeration(
-        kErrorHistogramName,
-        SocketPoolAdditionalCapacityError::kInvalidSocketInUse);
     return SocketPoolState::kCapped;
   }
 
@@ -199,9 +148,6 @@ SocketPoolAdditionalCapacity::NextStateCommonImpl(
 
   // We cannot allow more sockets than the maximum allowed to be in use.
   if (sockets_in_use > (socket_soft_cap + capacity_)) {
-    base::UmaHistogramEnumeration(
-        kErrorHistogramName,
-        SocketPoolAdditionalCapacityError::kInvalidSocketAllocation);
     return SocketPoolState::kCapped;
   }
 
@@ -246,11 +192,6 @@ bool SocketPoolAdditionalCapacity::ShouldTransitionState(
   // Fourth, we calculate and log the bound probability.
   double bound_probability =
       std::max(minimum_, std::min(1.0, unbound_probability));
-  base::UmaHistogramPercentage(
-      base::StringPrintf(
-          "Net.TcpSocketPoolLimitRandomization.Probability.%s",
-          action == SocketPoolAction::kAllocation ? "Allocation" : "Release"),
-      static_cast<int>(bound_probability * 100));
 
   // Finally, we return the result.
   return base::RandDouble() < bound_probability;

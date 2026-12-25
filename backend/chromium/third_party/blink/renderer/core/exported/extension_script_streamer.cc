@@ -23,23 +23,6 @@ namespace {
 // Executed on the main thread only.
 void EmitCompilationHistograms(
     scoped_refptr<BackgroundInlineScriptStreamer> script_streamer) {
-  if (script_streamer->TimedOut()) {
-    UMA_HISTOGRAM_TIMES(
-        "Extensions.BackgroundCompileInjectedScripts."
-        "ScriptCompilationTimeTimedOut",
-        script_streamer->ElapsedTime());
-    UMA_HISTOGRAM_MEMORY_KB(
-        "Extensions.BackgroundCompileInjectedScripts.ScriptSizeTimedOut",
-        script_streamer->script_length());
-  } else {
-    UMA_HISTOGRAM_TIMES(
-        "Extensions.BackgroundCompileInjectedScripts."
-        "ScriptCompilationTimeSuccess",
-        script_streamer->ElapsedTime());
-    UMA_HISTOGRAM_MEMORY_KB(
-        "Extensions.BackgroundCompileInjectedScripts.ScriptSizeSuccess",
-        script_streamer->script_length());
-  }
 }
 }  // namespace
 

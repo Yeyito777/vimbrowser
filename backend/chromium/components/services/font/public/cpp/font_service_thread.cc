@@ -46,8 +46,6 @@ bool FontServiceThread::MatchFamilyName(
   DCHECK(!task_runner_->RunsTasksInCurrentSequence());
   bool out_valid = false;
 
-  base::ElapsedTimer timer;
-
   // This proxies to the other thread, which proxies to mojo. Only on the reply
   // from mojo do we return from this.
   base::WaitableEvent done_event;
@@ -57,9 +55,6 @@ bool FontServiceThread::MatchFamilyName(
                      family_name, requested_style, &out_valid,
                      out_font_identity, out_family_name, out_style));
   done_event.Wait();
-
-  base::UmaHistogramMicrosecondsTimes(
-      "Blink.Fonts.FontServiceThread.MatchFamilyNameTime", timer.Elapsed());
 
   return out_valid;
 }
@@ -154,8 +149,6 @@ scoped_refptr<MappedFontFile> FontServiceThread::OpenStream(
     const SkFontConfigInterface::FontIdentity& identity) {
   DCHECK(!task_runner_->RunsTasksInCurrentSequence());
 
-  base::ElapsedTimer timer;
-
   base::File stream_file;
   // This proxies to the other thread, which proxies to mojo. Only on the
   // reply from mojo do we return from this.
@@ -164,9 +157,6 @@ scoped_refptr<MappedFontFile> FontServiceThread::OpenStream(
       FROM_HERE, base::BindOnce(&FontServiceThread::OpenStreamImpl, this,
                                 &done_event, &stream_file, identity.fID));
   done_event.Wait();
-
-  base::UmaHistogramMicrosecondsTimes(
-      "Blink.Fonts.FontServiceThread.OpenStreamTime", timer.Elapsed());
 
   if (!stream_file.IsValid()) {
     // The font-service may have been killed.

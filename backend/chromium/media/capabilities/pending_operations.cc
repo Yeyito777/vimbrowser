@@ -33,7 +33,6 @@ PendingOperations::PendingOperation::~PendingOperation() {
   // operation has completed.
   if (timeout_closure_ && !timeout_closure_->IsCancelled()) {
     base::TimeDelta op_duration = base::TimeTicks::Now() - start_ticks_;
-    UmaHistogramOpTime(op_duration);
     DVLOG(3) << __func__ << " Completed " << uma_str_ << " ("
              << op_duration.InMilliseconds() << ")";
 
@@ -44,14 +43,7 @@ PendingOperations::PendingOperation::~PendingOperation() {
   }
 }
 
-void PendingOperations::PendingOperation::UmaHistogramOpTime(
-    base::TimeDelta duration) {
-  base::UmaHistogramCustomMicrosecondsTimes(
-      uma_str_, duration, base::Milliseconds(1), kPendingOpTimeout, 50);
-}
-
 void PendingOperations::PendingOperation::OnTimeout() {
-  UmaHistogramOpTime(kPendingOpTimeout);
   LOG(WARNING) << " Timeout performing " << uma_str_
                << " operation on WebrtcVideoStatsDB";
 

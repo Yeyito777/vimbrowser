@@ -103,22 +103,6 @@ class CORE_EXPORT CookieJar : public GarbageCollected<CookieJar> {
   HeapMojoRemote<network::mojom::blink::RestrictedCookieManager> backend_;
   Member<blink::Document> document_;
 
-  // Hash used to determine if the value returned by a call to
-  // RestrictedCookieManager::GetCookiesString is the same as a previous one.
-  // Used to answer the question: "had we keep the last cookie_string around
-  // would it have been possible to return that instead of making a new IPC?".
-  // Combines hashes for the `cookie_string` returned by the call and the
-  // `cookie_url` used as a parameter to the call.
-  //
-  // ATTENTION: Just use hashes for now to keep space overhead low, but more
-  // importantly, because keeping cookies around is tricky from a security
-  // perspective.
-  std::optional<unsigned> last_cookies_hash_;
-  // Whether the last operation performed on this jar was a set or get. Used
-  // along with `last_cookies_hash_` when updating the histogram that tracks
-  // cookie access results.
-  bool last_operation_was_set_{false};
-
   std::optional<mojo::SharedMemoryVersionClient> shared_memory_version_client_;
   uint64_t last_version_ = mojo::shared_memory_version::kInvalidVersion;
 

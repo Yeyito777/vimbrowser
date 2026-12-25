@@ -96,8 +96,6 @@ void AudioThreadHangMonitor::StartTimer() {
 
   last_check_time_ = clock_->NowTicks();
 
-  LogHistogramThreadStatus();
-
   // |this| owns |timer_|, so Unretained is safe.
   timer_.Start(
       FROM_HERE, ping_interval_,
@@ -137,7 +135,6 @@ void AudioThreadHangMonitor::CheckIfAudioThreadIsAlive() {
         recent_ping_state_ >= kMaxFailedPingsCount) {
       // Require just as many successful pings to recover from failure.
       audio_thread_status_ = ThreadStatus::kRecovered;
-      LogHistogramThreadStatus();
     }
   } else {
     recent_ping_state_ = std::min(recent_ping_state_, 0) - 1;
@@ -152,7 +149,6 @@ void AudioThreadHangMonitor::CheckIfAudioThreadIsAlive() {
              "your browser. Please file a bug at https://crbug.com/new";
 
       audio_thread_status_ = ThreadStatus::kHung;
-      LogHistogramThreadStatus();
 
       if (hang_action_ == HangAction::kDump ||
           hang_action_ == HangAction::kDumpAndTerminateCurrentProcess) {
@@ -172,11 +168,6 @@ void AudioThreadHangMonitor::CheckIfAudioThreadIsAlive() {
       base::BindOnce(
           [](scoped_refptr<SharedAtomicFlag> flag) { flag->flag_ = true; },
           alive_flag_));
-}
-
-void AudioThreadHangMonitor::LogHistogramThreadStatus() {
-  UMA_HISTOGRAM_ENUMERATION("Media.AudioThreadStatus",
-                            audio_thread_status_.load());
 }
 
 void AudioThreadHangMonitor::SetHangActionCallbacksForTesting(

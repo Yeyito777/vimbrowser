@@ -52,75 +52,6 @@
 namespace content {
 
 namespace {
-
-BtmRedirectCategory ClassifyRedirect(BtmDataAccessType access,
-                                     bool has_user_activation) {
-  using enum BtmRedirectCategory;
-
-  switch (access) {
-    case BtmDataAccessType::kUnknown:
-      return has_user_activation ? kUnknownCookies_HasEngagement
-                                 : kUnknownCookies_NoEngagement;
-    case BtmDataAccessType::kNone:
-      return has_user_activation ? kNoCookies_HasEngagement
-                                 : kNoCookies_NoEngagement;
-    case BtmDataAccessType::kRead:
-      return has_user_activation ? kReadCookies_HasEngagement
-                                 : kReadCookies_NoEngagement;
-    case BtmDataAccessType::kWrite:
-      return has_user_activation ? kWriteCookies_HasEngagement
-                                 : kWriteCookies_NoEngagement;
-    case BtmDataAccessType::kReadWrite:
-      return has_user_activation ? kReadWriteCookies_HasEngagement
-                                 : kReadWriteCookies_NoEngagement;
-  }
-}
-
-inline void UmaHistogramBounceCategory(BtmRedirectCategory category,
-                                       BtmCookieMode mode,
-                                       BtmRedirectType type) {
-  const std::string histogram_name =
-      base::StrCat({"Privacy.DIPS.BounceCategory", GetHistogramPiece(type),
-                    GetHistogramSuffix(mode)});
-  base::UmaHistogramEnumeration(histogram_name, category);
-}
-
-inline void UmaHistogramDeletionLatency(base::Time deletion_start) {
-  base::UmaHistogramLongTimes100("Privacy.DIPS.DeletionLatency2",
-                                 base::Time::Now() - deletion_start);
-}
-
-inline void UmaHistogramClearedSitesCount(BtmCookieMode mode, int size) {
-  base::UmaHistogramCounts1000(base::StrCat({"Privacy.DIPS.ClearedSitesCount",
-                                             GetHistogramSuffix(mode)}),
-                               size);
-}
-
-inline void UmaHistogramDeletion(BtmCookieMode mode, BtmDeletionAction action) {
-  base::UmaHistogramEnumeration(
-      base::StrCat({"Privacy.DIPS.Deletion", GetHistogramSuffix(mode)}),
-      action);
-}
-
-void RecordRedirectMetrics(const BtmRedirect& redirect,
-                           const BtmRedirectChain& chain) {
-  DCHECK(redirect.site_had_user_activation.has_value());
-  DCHECK(redirect.site_had_webauthn_assertion.has_value());
-
-  bool initial_site_same = (redirect.site == chain.initial_site);
-  bool final_site_same = (redirect.site == chain.final_site);
-
-  // Don't record UMA metrics for same-site redirects.
-  if (initial_site_same || final_site_same) {
-    return;
-  }
-
-  BtmRedirectCategory category = ClassifyRedirect(
-      redirect.access_type, redirect.site_had_user_activation.value());
-  UmaHistogramBounceCategory(category, chain.cookie_mode.value(),
-                             redirect.redirect_type);
-}
-
 net::CookiePartitionKeyCollection CookiePartitionKeyCollectionForSites(
     const std::vector<std::string>& sites) {
   std::vector<net::CookiePartitionKey> keys;
@@ -221,7 +152,6 @@ class StateClearer : public BrowsingDataRemover::Observer {
                int callback_count,
                base::OnceClosure callback)
       : remover_(remover),
-        deletion_start_(base::Time::Now()),
         expected_callback_count_(callback_count),
         callback_(std::move(callback)) {
     remover_->AddObserver(this);
@@ -231,14 +161,12 @@ class StateClearer : public BrowsingDataRemover::Observer {
   void OnBrowsingDataRemoverDone(uint64_t failed_data_types) override {
     CHECK_CURRENTLY_ON(BrowserThread::UI);
     if (++callback_count_ == expected_callback_count_) {
-      UmaHistogramDeletionLatency(deletion_start_);
       std::move(callback_).Run();
       delete this;  // Matches the new in DeleteState()
     }
   }
 
   raw_ptr<BrowsingDataRemover> remover_;
-  const base::Time deletion_start_;
   const int expected_callback_count_;
   int callback_count_ = 0;
   base::OnceClosure callback_;
@@ -348,10 +276,6 @@ BtmServiceImpl::CreateTaskRunnerForResource(const base::FilePath& path) {
       path);
 }
 
-BtmCookieMode BtmServiceImpl::GetCookieMode() const {
-  return GetBtmCookieMode(browser_context_->IsOffTheRecord());
-}
-
 void BtmServiceImpl::RemoveEvents(const base::Time& delete_begin,
                                   const base::Time& delete_end,
                                   network::mojom::ClearDataFilterPtr filter,
@@ -375,7 +299,6 @@ void BtmServiceImpl::HandleRedirectChain(std::vector<BtmRedirectPtr> redirects,
     redirect_sites.insert(GetSiteForBtm(redirect->redirector_url));
   }
 
-  chain->cookie_mode = GetCookieMode();
   storage_.AsyncCall(&BtmStorage::FilterSitesWithProtectiveEvent)
       .WithArgs(redirect_sites)
       .Then(base::BindOnce(&BtmServiceImpl::HandleRedirects,
@@ -399,7 +322,6 @@ void BtmServiceImpl::HandleRedirects(
     DCHECK(!redirect.site_had_webauthn_assertion.has_value());
     redirect.site_had_webauthn_assertion =
         sites_with_webauthn_assertion.contains(redirect.site);
-    RecordRedirectMetrics(redirect, *chain);
 
     bool initial_site_same = (redirect.site == chain->initial_site);
     bool final_site_same = (redirect.site == chain->final_site);
@@ -430,10 +352,8 @@ void BtmServiceImpl::RecordBounce(
       // site(s) in the `site_to_clear` list. Once this is fixed remove this
       // escape.
       if (url.is_empty()) {
-        UmaHistogramDeletion(GetCookieMode(), BtmDeletionAction::kIgnored);
         return;
       }
-      UmaHistogramDeletion(GetCookieMode(), BtmDeletionAction::kExcepted);
     }
 
     const std::set<std::string> site_to_clear{GetSiteForBtm(url)};
@@ -481,15 +401,12 @@ void BtmServiceImpl::DeleteBtmEligibleState(
     // site(s) in the `site_to_clear` list. Once this is fixed remove this loop
     // escape.
     if (site.empty()) {
-      UmaHistogramDeletion(GetCookieMode(), BtmDeletionAction::kIgnored);
       continue;
     }
-    UmaHistogramDeletion(GetCookieMode(), BtmDeletionAction::kEnforced);
 
     filtered_sites_to_clear.push_back(site);
   }
 
-  UmaHistogramClearedSitesCount(GetCookieMode(), sites_to_clear.size());
   base::OnceClosure finish_callback = base::BindOnce(
       std::move(callback), std::vector<std::string>(filtered_sites_to_clear));
   if (filtered_sites_to_clear.empty()) {

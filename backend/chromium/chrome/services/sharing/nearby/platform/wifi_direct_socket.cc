@@ -81,12 +81,8 @@ ExceptionOr<ByteArray> SocketInputStream::Read(std::int64_t size) {
   waitable_event.Wait();
 
   if (exception) {
-    UMA_HISTOGRAM_BOOLEAN("Nearby.Connections.WifiDirect.Socket.Read.Result",
-                          false);
     return ExceptionOr<ByteArray>(exception.value());
   } else {
-    UMA_HISTOGRAM_BOOLEAN("Nearby.Connections.WifiDirect.Socket.Read.Result",
-                          true);
     return ExceptionOr<ByteArray>(
         ByteArray(response_buffer->data(), bytes_read));
   }
@@ -159,8 +155,6 @@ Exception SocketOutputStream::Write(const ByteArray& data) {
                      &response_buffer, &waitable_event, &output));
   waitable_event.Wait();
 
-  UMA_HISTOGRAM_BOOLEAN("Nearby.Connections.WifiDirect.Socket.Write.Result",
-                        output.Ok());
   return output;
 }
 

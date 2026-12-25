@@ -87,8 +87,6 @@ class CONTENT_EXPORT Database {
 
   const std::list<Connection*>& connections() const { return connections_; }
 
-  size_t GetNumTransactionsAcrossAllConnections() const;
-
   Status RunTasks();
   void RegisterAndScheduleTransaction(Transaction* transaction);
 

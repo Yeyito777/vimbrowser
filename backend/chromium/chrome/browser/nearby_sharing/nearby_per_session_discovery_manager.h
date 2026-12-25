@@ -106,11 +106,6 @@ class NearbyPerSessionDiscoveryManager
   // std::nullopt if never called.
   std::optional<base::TimeTicks> discovery_start_time_;
 
-  // Used for metrics. Tracks the total number devices discovered and lost in a
-  // given discovery session.
-  size_t num_discovered_ = 0;
-  size_t num_lost_ = 0;
-
   mojo::RemoteSet<nearby_share::mojom::DiscoveryObserver> observers_set_;
 
   base::WeakPtrFactory<NearbyPerSessionDiscoveryManager> weak_ptr_factory_{

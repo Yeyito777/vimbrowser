@@ -59,21 +59,6 @@ constexpr char kApplicationXProtobuf[] = "application/x-protobuf";
 constexpr base::TimeDelta kNetworkTimeout = base::Seconds(30);
 constexpr char kDiscoverHost[] = "https://discover-pa.googleapis.com/";
 
-int EstimateFeedQueryRequestSize(const network::ResourceRequest& request) {
-  int total_size = 14 +  // GET <path> HTTP/1.1
-                   request.url.path().size() + request.url.query().size();
-  for (const net::HttpRequestHeaders::HeaderKeyValuePair& header :
-       request.headers.GetHeaderVector()) {
-    total_size += header.key.size() + header.value.size() + 2;
-  }
-  for (const net::HttpRequestHeaders::HeaderKeyValuePair& header :
-       request.cors_exempt_headers.GetHeaderVector()) {
-    total_size += header.key.size() + header.value.size() + 2;
-  }
-
-  return total_size;
-}
-
 GURL GetFeedQueryURL(feedwire::FeedQuery::RequestReason reason) {
   // Add URLs for Bling when it is supported.
   switch (reason) {
@@ -122,8 +107,6 @@ void ParseAndForwardQueryResponse(
     NetworkRequestType request_type,
     base::OnceCallback<void(FeedNetwork::QueryRequestResult)> result_callback,
     RawResponse raw_response) {
-  MetricsReporter::NetworkRequestComplete(request_type,
-                                          raw_response.response_info);
   FeedNetwork::QueryRequestResult result;
   result.response_info = raw_response.response_info;
   result.response_info.fetch_time_ticks = base::TimeTicks::Now();
@@ -204,7 +187,6 @@ class FeedNetworkImpl::NetworkFetch {
         entire_send_start_ticks_(base::TimeTicks::Now()),
         account_info_(account_info),
         headers_(std::move(headers)),
-        is_feed_query_(is_feed_query),
         allow_bless_auth_(allow_bless_auth) {}
   ~NetworkFetch() = default;
   NetworkFetch(const NetworkFetch&) = delete;
@@ -271,13 +253,6 @@ class FeedNetworkImpl::NetworkFetch {
       return;
     DVLOG(1) << "Feed access token fetch complete.";
     access_token_fetch_complete_ = true;
-    UMA_HISTOGRAM_ENUMERATION(
-        "ContentSuggestions.Feed.Network.TokenFetchStatus", error.state(),
-        GoogleServiceAuthError::NUM_STATES);
-
-    base::TimeDelta token_duration = base::TimeTicks::Now() - token_start_ticks;
-    DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-        "ContentSuggestions.Feed.Network.TokenDuration", token_duration);
 
     access_token_ = access_token_info.token;
 
@@ -364,12 +339,6 @@ class FeedNetworkImpl::NetworkFetch {
     DVLOG(1) << "Feed Request url=" << url;
     DVLOG(1) << "Feed Request headers=" << resource_request->headers.ToString();
 
-    if (is_feed_query_) {
-      base::UmaHistogramCustomCounts(
-          "ContentSuggestions.Feed.Network.FeedQueryRequestSize",
-          EstimateFeedQueryRequestSize(*resource_request), 1000, 50000, 50);
-    }
-
     auto simple_loader = network::SimpleURLLoader::Create(
         std::move(resource_request), traffic_annotation);
     simple_loader->SetAllowHttpErrorResults(true);
@@ -377,9 +346,6 @@ class FeedNetworkImpl::NetworkFetch {
 
     const int compressed_size =
         PopulateRequestBody(request_body_, simple_loader.get());
-    UMA_HISTOGRAM_COUNTS_1M(
-        "ContentSuggestions.Feed.Network.RequestSizeKB.Compressed",
-        compressed_size / 1024);
     return simple_loader;
   }
 
@@ -424,8 +390,6 @@ class FeedNetworkImpl::NetworkFetch {
       response_info.account_info = account_info_;
     }
     response_info.loader_start_time_ticks = loader_only_start_ticks_;
-    response_info.encoded_size_bytes =
-        completion_status ? completion_status->encoded_data_length : 0;
 
     if (loader_response_info) {
       size_t iter = 0;
@@ -470,23 +434,6 @@ class FeedNetworkImpl::NetworkFetch {
       }
     }
 
-    DEPRECATED_UMA_HISTOGRAM_MEDIUM_TIMES(
-        "ContentSuggestions.Feed.Network.Duration",
-        response_info.fetch_duration);
-
-    base::TimeDelta loader_only_duration =
-        base::TimeTicks::Now() - loader_only_start_ticks_;
-    // This histogram purposefully matches name and bucket size used in
-    // RemoteSuggestionsFetcherImpl.
-    UMA_HISTOGRAM_TIMES("NewTabPage.Snippets.FetchTime", loader_only_duration);
-
-    // The below is true even if there is a protocol error, so this will
-    // record response size as long as the request completed.
-    if (response_info.status_code >= 200) {
-      UMA_HISTOGRAM_COUNTS_1M("ContentSuggestions.Feed.Network.ResponseSizeKB",
-                              static_cast<int>(response_body.size() / 1024));
-    }
-
     RawResponse raw_response;
     raw_response.response_info = std::move(response_info);
     raw_response.response_bytes = std::move(response_body);
@@ -518,7 +465,6 @@ class FeedNetworkImpl::NetworkFetch {
   // Should be set right before the article fetch, and after the token fetch if
   // there is one.
   base::TimeTicks loader_only_start_ticks_;
-  bool is_feed_query_ = false;
   bool allow_bless_auth_ = false;
   base::WeakPtrFactory<NetworkFetch> weak_ptr_factory_{this};
 };

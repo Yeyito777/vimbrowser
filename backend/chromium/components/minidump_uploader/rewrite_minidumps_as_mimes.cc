@@ -35,18 +35,6 @@
 namespace minidump_uploader {
 
 namespace {
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class ProcessedMinidumpCounts {
-  kOther = 0,
-  kBrowser = 1,
-  kRenderer = 2,
-  kGpu = 3,
-  kUtility = 4,
-  kMaxValue = kUtility
-};
-
 bool MimeifyReportWithKeyValuePairs(
     const crashpad::CrashReportDatabase::UploadReport& report,
     crashpad::HTTPMultipartBuilder* http_multipart_builder,
@@ -85,30 +73,6 @@ bool MimeifyReportWithKeyValuePairs(
       if (crashes_key_value_arr) {
         crashes_key_value_arr->push_back(kv.first);
         crashes_key_value_arr->push_back(kv.second);
-      }
-      if (kv.first == kPtypeKey) {
-        const crashpad::ExceptionSnapshot* exception =
-            minidump_process_snapshot.Exception();
-        if (exception != nullptr) {
-          const uint32_t signo = exception->Exception();
-          ProcessedMinidumpCounts count_type;
-          if (kv.second == "browser") {
-            count_type = ProcessedMinidumpCounts::kBrowser;
-          } else if (kv.second == "renderer") {
-            count_type = ProcessedMinidumpCounts::kRenderer;
-          } else if (kv.second == "gpu-process") {
-            count_type = ProcessedMinidumpCounts::kGpu;
-          } else if (kv.second == "utility") {
-            count_type = ProcessedMinidumpCounts::kUtility;
-          } else {
-            count_type = ProcessedMinidumpCounts::kOther;
-          }
-          if (signo !=
-              static_cast<uint32_t>(crashpad::Signals::kSimulatedSigno)) {
-            UMA_HISTOGRAM_ENUMERATION(
-                "Stability.Android.ProcessedRealMinidumps", count_type);
-          }
-        }
       }
     }
   }
@@ -217,10 +181,6 @@ void RewriteMinidumpsAsMIMEs(const base::FilePath& src_dir,
   }
 }
 
-static void reportAnrUploadFailure(AnrSkippedReason reason) {
-  UMA_HISTOGRAM_ENUMERATION("Crashpad.AnrUpload.Skipped", reason);
-}
-
 void WriteAnrAsMime(crashpad::FileReader* anr_reader,
                     crashpad::FileWriterInterface* writer,
                     const std::string& version_number,
@@ -296,7 +256,6 @@ void WriteAnrAsMime(crashpad::FileReader* anr_reader,
                               "application/octet-stream");
   }
   if (!WriteBodyToFile(builder.GetBodyStream().get(), writer)) {
-    reportAnrUploadFailure(AnrSkippedReason::kFilesystemWriteFailure);
   }
 }
 
@@ -320,13 +279,11 @@ static void JNI_CrashReportMimeWriter_RewriteAnrsAsMIMEs(
     uuid.InitializeWithNew();
     std::string anr_file_name = uuid.ToString() + "_ANR.dmp";
     if (!reader.Open(base::FilePath(anr_proto_file_path))) {
-      reportAnrUploadFailure(AnrSkippedReason::kFilesystemReadFailure);
       continue;
     }
     if (!writer.Open(base::FilePath(dest_dir).Append(anr_file_name),
                      crashpad::FileWriteMode::kCreateOrFail,
                      crashpad::FilePermissions::kOwnerOnly)) {
-      reportAnrUploadFailure(AnrSkippedReason::kFilesystemWriteFailure);
       continue;
     }
 

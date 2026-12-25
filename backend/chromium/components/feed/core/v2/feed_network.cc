@@ -17,12 +17,4 @@ FeedNetwork::QueryRequestResult& FeedNetwork::QueryRequestResult::operator=(
 
 FeedNetwork::~FeedNetwork() = default;
 
-// static
-void FeedNetwork::ParseAndForwardApiResponseStarted(
-    NetworkRequestType request_type,
-    const RawResponse& raw_response) {
-  MetricsReporter::NetworkRequestComplete(request_type,
-                                          raw_response.response_info);
-}
-
 }  // namespace feed

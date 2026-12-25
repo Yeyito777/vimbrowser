@@ -228,8 +228,6 @@ void StartupLaunchManager::OnLaunchOnStartupPrefChanged() {
 
   constexpr char histogram_name[] =
       "Startup.Launch.Foreground.PreferenceChanged";
-  base::UmaHistogramBoolean(histogram_name,
-                            foreground_launch_on_login_.GetValue());
 }
 
 void StartupLaunchManager::UpdateForegroundLaunchRegistration() {

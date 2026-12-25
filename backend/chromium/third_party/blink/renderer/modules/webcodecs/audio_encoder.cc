@@ -498,9 +498,6 @@ void AudioEncoder::ProcessConfigure(Request* request) {
     if (!status.is_ok()) {
       self->HandleError(
           self->MakeOperationError("Encoding error.", std::move(status)));
-    } else {
-      base::UmaHistogramEnumeration("Blink.WebCodecs.AudioEncoder.Codec",
-                                    codec);
     }
 
     req->EndTracing();

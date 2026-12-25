@@ -32,12 +32,3 @@ void ContentMetricsHelper::StartRecordingCaptivePortalMetrics(
       captive_portal_service, overridable);
 }
 #endif
-
-void ContentMetricsHelper::RecordExtraShutdownMetrics() {
-#if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
-  // The captive portal metrics should be recorded when the interstitial is
-  // closing (or destructing).
-  if (captive_portal_recorder_)
-    captive_portal_recorder_->RecordCaptivePortalUMAStatistics();
-#endif
-}

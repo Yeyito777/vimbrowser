@@ -78,11 +78,6 @@ void SystemGeolocationSourceApple::PositionUpdated(
   // Record the time to first position update. This is only done once to capture
   // the initial position acquisition time.
   if (!position_received_) {
-    const base::TimeDelta time_to_first_position =
-        base::TimeTicks::Now() - watch_start_time_;
-    UmaHistogramCustomTimes(
-        "Geolocation.CoreLocationProvider.TimeToFirstPosition",
-        time_to_first_position, base::Milliseconds(1), base::Seconds(10), 100);
     position_received_ = true;
   }
 
@@ -118,7 +113,6 @@ void SystemGeolocationSourceApple::OnRequestLocationThrottleTimerFiring() {
 void SystemGeolocationSourceApple::StartWatchingPositionInternal(
     bool high_accuracy) {
   CHECK(main_task_runner_->BelongsToCurrentThread());
-  watch_start_time_ = base::TimeTicks::Now();
   if (high_accuracy) {
     location_manager_.desiredAccuracy = kCLLocationAccuracyBest;
   } else {
@@ -165,16 +159,6 @@ void SystemGeolocationSourceApple::StopWatchingPositionInternal() {
     net::NetworkChangeNotifier::RemoveNetworkChangeObserver(this);
   }
 
-  // Record the session result if either:
-  // 1. An error occurred (session_result_ is set).
-  // 2. At least one position update was received (position_received_ is true).
-  // This excludes short-lived sessions that start and stop immediately
-  // without obtaining any position updates.
-  if (session_result_ || position_received_) {
-    base::UmaHistogramSparse("Geolocation.CoreLocationProvider.SessionResult",
-                             static_cast<int>(session_result_.value_or(
-                                 CoreLocationSessionResult::kSuccess)));
-  }
   session_result_.reset();
   position_received_ = false;
 }

@@ -159,7 +159,6 @@ void LocalWindowProxy::Initialize() {
                GetFrame()->IsMainFrame(), "IsOutermostMainFrame",
                GetFrame()->IsOutermostMainFrame());
   CHECK(!GetFrame()->IsProvisional());
-  base::ElapsedTimer timer;
 
   ScriptForbiddenScope::AllowUserAgentScript allow_script;
   v8::HandleScope handle_scope(GetIsolate());
@@ -219,15 +218,12 @@ void LocalWindowProxy::Initialize() {
     probe::DidCreateMainWorldContext(GetFrame());
     GetFrame()->Loader().DispatchDidClearWindowObjectInMainWorld();
   }
-  base::UmaHistogramTimes("V8.LocalWindowProxy.InitializeTime",
-                          timer.Elapsed());
 }
 
 void LocalWindowProxy::CreateContext() {
   TRACE_EVENT2("v8", "LocalWindowProxy::CreateContext", "IsMainFrame",
                GetFrame()->IsMainFrame(), "IsOutermostMainFrame",
                GetFrame()->IsOutermostMainFrame());
-  base::ElapsedTimer timer;
 
   v8::ExtensionConfiguration extension_configuration =
       ScriptController::ExtensionsFor(GetFrame()->DomWindow());
@@ -285,8 +281,6 @@ void LocalWindowProxy::CreateContext() {
          lifecycle_ == Lifecycle::kGlobalObjectIsDetached);
   lifecycle_ = Lifecycle::kContextIsInitialized;
   DCHECK(script_state_->ContextIsValid());
-  base::UmaHistogramTimes("V8.LocalWindowProxy.CreateContextTime",
-                          timer.Elapsed());
 }
 
 void LocalWindowProxy::InstallConditionalFeatures() {

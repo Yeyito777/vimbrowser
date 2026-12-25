@@ -216,17 +216,6 @@ namespace content {
 
 namespace {
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(CrashRepHandlingOutcome)
-enum class CrashRepHandlingOutcome {
-  // Dialog wasn't suppressed and the crash report will be potentially queued.
-  kPotentiallyQueued = 0,
-  // Dialog was suppressed so the crash report was dropped.
-  kDropped = 1,
-  kMaxValue = kDropped,
-};
 // LINT.ThenChange(//tools/metrics/histograms/enums.xml:CrashRepHandlingOutcome)
 
 
@@ -346,11 +335,6 @@ bool AreValidRegisterProtocolHandlerArguments(
   }
 
   return true;
-}
-
-void RecordMaxFrameCountUMA(size_t max_frame_count) {
-  UMA_HISTOGRAM_COUNTS_10000("Navigation.MainFrame.MaxFrameCount",
-                             max_frame_count);
 }
 
 // Returns the set of all WebContentses that are reachable from |web_contents|
@@ -558,61 +542,6 @@ void RunCallback(RenderWidgetHostAtPointCallback callback,
   if (!callback.is_null()) {
     std::move(callback).Run(target ? target->GetWeakPtr() : nullptr, point);
   }
-}
-
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class RenderProcessHostPriority {
-  kBestEffort = 0,
-  kUserVisible = 1,
-  kUserBlocking = 2,
-  kMissingRenderProcessHost = 3,
-  kMaxValue = kMissingRenderProcessHost,
-};
-
-RenderProcessHostPriority GetRenderProcessHostPriority(
-    RenderProcessHost* render_process_host) {
-  if (!render_process_host) {
-    return RenderProcessHostPriority::kMissingRenderProcessHost;
-  }
-  switch (render_process_host->GetPriority()) {
-    case base::Process::Priority::kBestEffort:
-      return RenderProcessHostPriority::kBestEffort;
-    case base::Process::Priority::kUserVisible:
-      return RenderProcessHostPriority::kUserVisible;
-    case base::Process::Priority::kUserBlocking:
-      return RenderProcessHostPriority::kUserBlocking;
-  }
-  NOTREACHED();
-}
-
-void RecordRendererUnresponsiveMetrics(
-    bool web_contents_visible,
-    RenderWidgetHostImpl* render_widget_host) {
-  base::UmaHistogramBoolean("Renderer.Unresponsive.Visibility",
-                            web_contents_visible);
-
-  if (!web_contents_visible) {
-    return;
-  }
-
-  RenderProcessHostPriority rph_priority =
-      GetRenderProcessHostPriority(render_widget_host->GetProcess());
-  base::UmaHistogramEnumeration(
-      "Renderer.Unresponsive.PageVisible.RenderProcessHostPriority",
-      rph_priority);
-
-  bool widget_visible = !render_widget_host->IsHidden();
-  base::UmaHistogramBoolean(
-      "Renderer.Unresponsive.PageVisible.WidgetVisibility", widget_visible);
-
-  if (!widget_visible) {
-    return;
-  }
-
-  base::UmaHistogramEnumeration(
-      "Renderer.Unresponsive.WidgetVisible.RenderProcessHostPriority",
-      rph_priority);
 }
 
 // Helper function to simplify getting the correct HostZoomMapImpl for a
@@ -979,13 +908,6 @@ WebContentsImpl::~WebContentsImpl() {
   // This is used to watch for one-off observers (i.e. non-WebContentsObservers)
   // destroying WebContents, which they should not do.
   CHECK(!prevent_destruction_);
-
-  // We usually record `max_loaded_frame_count_` in `DidFinishNavigation()`
-  // for pages the user navigated away from other than the last one. We record
-  // it for the last page here.
-  if (first_primary_navigation_completed_) {
-    RecordMaxFrameCountUMA(max_loaded_frame_count_);
-  }
 
   FullscreenContentsSet(GetBrowserContext())->erase(this);
 
@@ -2176,8 +2098,6 @@ void WebContentsImpl::DispatchBeforeUnload(bool auto_cancel) {
 void WebContentsImpl::DidChangeVisibleSecurityState() {
   OPTIONAL_TRACE_EVENT0("content",
                         "WebContentsImpl::DidChangeVisibleSecurityState");
-  SCOPED_UMA_HISTOGRAM_TIMER(
-      "WebContentsObserver.DidChangeVisibleSecurityState");
   observers_.NotifyObservers(
       &WebContentsObserver::DidChangeVisibleSecurityState);
 }
@@ -3070,7 +2990,6 @@ void WebContentsImpl::UpdateVisibilityAndNotifyPageAndView(
 
   if (new_visibility != visibility_ ||
       (new_visibility == Visibility::VISIBLE && !did_first_set_visible_)) {
-    SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.OnVisibilityWillChange");
     observers_.NotifyObservers(&WebContentsObserver::OnVisibilityWillChange,
                                new_visibility);
   }
@@ -4179,7 +4098,6 @@ void WebContentsImpl::Undo() {
 
   last_interaction_time_ = ui::EventTimeForNow();
   input_handler->Undo();
-  RecordAction(base::UserMetricsAction("Undo"));
 }
 
 void WebContentsImpl::Redo() {
@@ -4191,7 +4109,6 @@ void WebContentsImpl::Redo() {
 
   last_interaction_time_ = ui::EventTimeForNow();
   input_handler->Redo();
-  RecordAction(base::UserMetricsAction("Redo"));
 }
 
 void WebContentsImpl::Cut() {
@@ -4203,7 +4120,6 @@ void WebContentsImpl::Cut() {
 
   last_interaction_time_ = ui::EventTimeForNow();
   input_handler->Cut();
-  RecordAction(base::UserMetricsAction("Cut"));
 }
 
 void WebContentsImpl::Copy() {
@@ -4215,7 +4131,6 @@ void WebContentsImpl::Copy() {
 
   last_interaction_time_ = ui::EventTimeForNow();
   input_handler->Copy();
-  RecordAction(base::UserMetricsAction("Copy"));
 }
 
 void WebContentsImpl::CopyToFindPboard() {
@@ -4229,7 +4144,6 @@ void WebContentsImpl::CopyToFindPboard() {
   last_interaction_time_ = ui::EventTimeForNow();
   // Windows/Linux don't have the concept of a find pasteboard.
   input_handler->CopyToFindPboard();
-  RecordAction(base::UserMetricsAction("CopyToFindPboard"));
 #endif
 }
 
@@ -4255,7 +4169,6 @@ void WebContentsImpl::Paste() {
 
   last_interaction_time_ = ui::EventTimeForNow();
   input_handler->Paste();
-  RecordAction(base::UserMetricsAction("Paste"));
 }
 
 void WebContentsImpl::PasteAndMatchStyle() {
@@ -4267,7 +4180,6 @@ void WebContentsImpl::PasteAndMatchStyle() {
 
   last_interaction_time_ = ui::EventTimeForNow();
   input_handler->PasteAndMatchStyle();
-  RecordAction(base::UserMetricsAction("PasteAndMatchStyle"));
 }
 
 void WebContentsImpl::Delete() {
@@ -4279,7 +4191,6 @@ void WebContentsImpl::Delete() {
 
   last_interaction_time_ = ui::EventTimeForNow();
   input_handler->Delete();
-  RecordAction(base::UserMetricsAction("DeleteSelection"));
 }
 
 void WebContentsImpl::SelectAll() {
@@ -4291,7 +4202,6 @@ void WebContentsImpl::SelectAll() {
 
   last_interaction_time_ = ui::EventTimeForNow();
   input_handler->SelectAll();
-  RecordAction(base::UserMetricsAction("SelectAll"));
 }
 
 void WebContentsImpl::CollapseSelection() {
@@ -4528,7 +4438,6 @@ void WebContentsImpl::SetVisibilityAndNotifyObservers(Visibility visibility) {
   // for the first time.
   if (visibility != previous_visibility ||
       (visibility == Visibility::VISIBLE && !did_first_set_visible_)) {
-    SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.OnVisibilityChanged");
     observers_.NotifyObservers(&WebContentsObserver::OnVisibilityChanged,
                                visibility);
   }
@@ -4864,16 +4773,8 @@ bool WebContentsImpl::FocusLocationBarByDefault() {
 void WebContentsImpl::DidStartNavigation(NavigationHandle* navigation_handle) {
   TRACE_EVENT1("navigation", "WebContentsImpl::DidStartNavigation",
                "navigation_handle", navigation_handle);
-  base::ElapsedTimer duration;
   observers_.NotifyObservers(&WebContentsObserver::DidStartNavigation,
                              navigation_handle);
-  base::TimeDelta elapsed = duration.Elapsed();
-  base::UmaHistogramTimes("WebContentsObserver.DidStartNavigation", elapsed);
-  base::UmaHistogramTimes(
-      base::StrCat(
-          {"WebContentsObserver.DidStartNavigation.",
-           navigation_handle->IsInMainFrame() ? "MainFrame" : "Subframe"}),
-      elapsed);
   if (navigation_handle->IsInPrimaryMainFrame()) {
     // From here on closing the contents may have to run beforeunload and unload
     // handlers, see NeedToFireBeforeUnloadOrUnloadEvents().
@@ -4902,7 +4803,6 @@ void WebContentsImpl::DidRedirectNavigation(
   TRACE_EVENT1("navigation", "WebContentsImpl::DidRedirectNavigation",
                "navigation_handle", navigation_handle);
   {
-    SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.DidRedirectNavigation");
     observers_.NotifyObservers(&WebContentsObserver::DidRedirectNavigation,
                                navigation_handle);
   }
@@ -4984,7 +4884,6 @@ void WebContentsImpl::DidFinishNavigation(NavigationHandle* navigation_handle) {
                "navigation_handle", navigation_handle);
 
   {
-    SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.DidFinishNavigation");
     observers_.NotifyObservers(&WebContentsObserver::DidFinishNavigation,
                                navigation_handle);
   }
@@ -5025,18 +4924,11 @@ void WebContentsImpl::DidFinishNavigation(NavigationHandle* navigation_handle) {
     should_focus_location_bar_by_default_ = false;
   }
 
-  if (navigation_handle->IsInPrimaryMainFrame() &&
-      first_primary_navigation_completed_) {
-    RecordMaxFrameCountUMA(max_loaded_frame_count_);
-  }
-
   // If navigation has successfully finished in the main frame, set
   // |first_primary_navigation_completed_| to true so that we will record
   // |max_loaded_frame_count_| above when future main frame navigations finish.
   if (navigation_handle->IsInPrimaryMainFrame() &&
       !navigation_handle->IsErrorPage()) {
-    first_primary_navigation_completed_ = true;
-
     // Navigation has completed in main frame. Reset |max_loaded_frame_count_|.
     // |max_loaded_frame_count_| is not necessarily 1 if the navigation was
     // served from BackForwardCache.
@@ -5379,8 +5271,6 @@ void WebContentsImpl::DidLoadResourceFromMemoryCache(
 void WebContentsImpl::PrimaryMainDocumentElementAvailable() {
   OPTIONAL_TRACE_EVENT0("content",
                         "WebContentsImpl::PrimaryMainDocumentElementAvailable");
-  SCOPED_UMA_HISTOGRAM_TIMER(
-      "WebContentsObserver.PrimaryMainDocumentElementAvailable");
   observers_.NotifyObservers(
       &WebContentsObserver::PrimaryMainDocumentElementAvailable);
 }
@@ -5577,7 +5467,6 @@ blink::ColorProviderColorMaps WebContentsImpl::GetColorProviderColorMaps()
 void WebContentsImpl::DOMContentLoaded(RenderFrameHostImpl* render_frame_host) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::DOMContentLoaded",
                         "render_frame_host", render_frame_host);
-  SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.DOMContentLoaded");
   observers_.NotifyObservers(&WebContentsObserver::DOMContentLoaded,
                              render_frame_host);
 }
@@ -5590,17 +5479,12 @@ void WebContentsImpl::OnDidFinishLoad(RenderFrameHostImpl* render_frame_host,
   render_frame_host->GetProcess()->FilterURL(false, &validated_url);
 
   {
-    SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.DidFinishLoad");
     observers_.NotifyObservers(&WebContentsObserver::DidFinishLoad,
                                render_frame_host, validated_url);
   }
   size_t tree_size = GetFrameTreeSize(&primary_frame_tree_);
   if (max_loaded_frame_count_ < tree_size) {
     max_loaded_frame_count_ = tree_size;
-  }
-
-  if (!render_frame_host->GetParentOrOuterDocument()) {
-    UMA_HISTOGRAM_COUNTS_1000("Navigation.MainFrame.FrameCount", tree_size);
   }
 }
 
@@ -5763,8 +5647,6 @@ void WebContentsImpl::OnFirstVisuallyNonEmptyPaint(PageImpl& page) {
   }
 
   {
-    SCOPED_UMA_HISTOGRAM_TIMER(
-        "WebContentsObserver.DidFirstVisuallyNonEmptyPaint");
     observers_.NotifyObservers(
         &WebContentsObserver::DidFirstVisuallyNonEmptyPaint);
   }
@@ -5831,7 +5713,6 @@ void WebContentsImpl::NotifyTitleUpdateForEntry(NavigationEntryImpl* entry) {
   }
 
   {
-    SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.TitleWasSet");
     observers_.NotifyObservers(&WebContentsObserver::TitleWasSet, entry);
   }
 
@@ -5908,7 +5789,6 @@ void WebContentsImpl::NotifyNavigationEntryCommitted(
     const LoadCommittedDetails& load_details) {
   OPTIONAL_TRACE_EVENT0("content",
                         "WebContentsImpl::NotifyNavigationEntryCommitted");
-  SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.NavigationEntryCommitted");
   observers_.NotifyObservers(&WebContentsObserver::NavigationEntryCommitted,
                              load_details);
 }
@@ -5935,7 +5815,6 @@ void WebContentsImpl::RenderFrameCreated(
   }
 
   {
-    SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.RenderFrameCreated");
     observers_.NotifyObservers(&WebContentsObserver::RenderFrameCreated,
                                render_frame_host);
   }
@@ -5952,7 +5831,6 @@ void WebContentsImpl::RenderFrameDeleted(
   TRACE_EVENT1("content", "WebContentsImpl::RenderFrameDeleted",
                "render_frame_host", render_frame_host);
   {
-    SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.RenderFrameDeleted");
     observers_.NotifyObservers(&WebContentsObserver::RenderFrameDeleted,
                                render_frame_host);
   }
@@ -6390,7 +6268,6 @@ void WebContentsImpl::RenderViewReady(RenderViewHost* rvh) {
   notify_disconnection_ = true;
 
   {
-    SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.RenderViewReady");
     observers_.NotifyObservers(&WebContentsObserver::RenderViewReady);
   }
   view_->RenderViewReady();
@@ -6565,7 +6442,6 @@ void WebContentsImpl::DidStartLoading(FrameTreeNode* frame_tree_node) {
                     perfetto::Track::FromPointer(this), "URL", "NULL",
                     "Primary Main FrameTreeNode id",
                     GetPrimaryFrameTree().root()->frame_tree_node_id());
-  SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.DidStartLoading");
   observers_.NotifyObservers(&WebContentsObserver::DidStartLoading);
 
   // Reset the focus state from DidStartNavigation to false if a new load starts
@@ -6600,7 +6476,6 @@ void WebContentsImpl::DidStopLoading() {
   // WebContentsImpl Loading
   TRACE_EVENT_END("browser,navigation", perfetto::Track::FromPointer(this),
                   "URL", url);
-  SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.DidStopLoading");
   observers_.NotifyObservers(&WebContentsObserver::DidStopLoading);
 
   GetPrimaryMainFrame()->ForEachRenderFrameHostImpl(
@@ -7025,7 +6900,6 @@ void WebContentsImpl::RendererUnresponsive(
   }
 
   bool visible = GetVisibility() == Visibility::VISIBLE;
-  RecordRendererUnresponsiveMetrics(visible, render_widget_host);
 
   // Do not report hangs (to task manager, to hang renderer dialog, etc.) for
   // invisible tabs (like extension background page, background tabs).  See
@@ -7038,14 +6912,6 @@ void WebContentsImpl::RendererUnresponsive(
   if (!render_widget_host->renderer_initialized()) {
     return;
   }
-
-  CrashRepHandlingOutcome outcome =
-      base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kNoErrorDialogs)
-          ? CrashRepHandlingOutcome::kDropped
-          : CrashRepHandlingOutcome::kPotentiallyQueued;
-  base::UmaHistogramEnumeration(
-      "ReportingAndNEL.UnresponsiveRenderer.CrashReportOutcome", outcome);
 
   if (this->GetLastCommittedURL().SchemeIsHTTPOrHTTPS()) {
     RenderProcessHost* rph = render_widget_host->GetProcess();

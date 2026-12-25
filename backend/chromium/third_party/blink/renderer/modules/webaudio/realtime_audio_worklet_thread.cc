@@ -88,10 +88,6 @@ RealtimeAudioWorkletThread::RealtimeAudioWorkletThread(
     dedicated_backing_thread_count++;
     if (peak_dedicated_backing_thread_count < dedicated_backing_thread_count) {
       peak_dedicated_backing_thread_count = dedicated_backing_thread_count;
-      base::UmaHistogramExactLinear(
-          "WebAudio.AudioWorklet.PeakDedicatedBackingThreadCount",
-          peak_dedicated_backing_thread_count,
-          kMaxDedicatedBackingThreadCount + 1);
     }
   } else {
     if (!shared_backing_thread_ref_count) {
@@ -101,9 +97,6 @@ RealtimeAudioWorkletThread::RealtimeAudioWorkletThread(
     if (peak_shared_backing_thread_ref_count <
         shared_backing_thread_ref_count) {
       peak_shared_backing_thread_ref_count = shared_backing_thread_ref_count;
-      base::UmaHistogramExactLinear(
-          "WebAudio.AudioWorklet.PeakSharedBackingThreadRefCount",
-          peak_shared_backing_thread_ref_count, 101);
     }
   }
 }

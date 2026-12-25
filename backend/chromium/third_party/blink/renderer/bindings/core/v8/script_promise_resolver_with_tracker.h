@@ -53,9 +53,7 @@ class CORE_EXPORT ScriptPromiseResolverWithTracker
       : ExecutionContextLifecycleObserver(nullptr),
         metric_name_prefix_(std::move(metric_name_prefix)),
         start_time_(base::TimeTicks::Now()),
-        min_latency_bucket_(min_latency_bucket),
-        max_latency_bucket_(max_latency_bucket),
-        n_buckets_(n_buckets) {
+        max_latency_bucket_(max_latency_bucket) {
     DCHECK(!metric_name_prefix_.empty());
     resolver_ = MakeGarbageCollected<ScriptPromiseResolver<IDLResolvedType>>(
         script_state);
@@ -128,7 +126,6 @@ class CORE_EXPORT ScriptPromiseResolverWithTracker
 
   void RecordResultAndLatency(ResultEnumType result) {
     RecordResult(result);
-    RecordLatency();
   }
 
   void RecordResult(ResultEnumType result) {
@@ -136,19 +133,6 @@ class CORE_EXPORT ScriptPromiseResolverWithTracker
       return;
 
     is_result_recorded_ = true;
-    base::UmaHistogramEnumeration(
-        StrCat({metric_name_prefix_, ".", result_suffix_}).Utf8(), result);
-  }
-
-  void RecordLatency() {
-    if (is_latency_recorded_)
-      return;
-
-    is_latency_recorded_ = true;
-    const base::TimeDelta elapsed = base::TimeTicks::Now() - start_time_;
-    base::UmaHistogramCustomTimes(
-        StrCat({metric_name_prefix_, ".", latency_suffix_}).Utf8(), elapsed,
-        min_latency_bucket_, max_latency_bucket_, n_buckets_);
   }
 
   ScriptState* GetScriptState() const { return resolver_->GetScriptState(); }
@@ -166,12 +150,9 @@ class CORE_EXPORT ScriptPromiseResolverWithTracker
   Member<ScriptPromiseResolver<IDLResolvedType>> resolver_;
   const String metric_name_prefix_;
   const base::TimeTicks start_time_;
-  const base::TimeDelta min_latency_bucket_;
   const base::TimeDelta max_latency_bucket_;
-  const size_t n_buckets_;
   String result_suffix_ = "Result";    // Mutable through SetResultSuffix().
   String latency_suffix_ = "Latency";  // Mutable through SetLatencySuffix().
-  bool is_latency_recorded_ = false;
   bool is_result_recorded_ = false;
 };
 

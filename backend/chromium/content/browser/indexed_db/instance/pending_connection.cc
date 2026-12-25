@@ -25,17 +25,6 @@ std::atomic_int64_t g_num_pending_connections = 0;
 void IncrementNumPendingConnections() {
   int64_t new_pending_connection_count =
       g_num_pending_connections.fetch_add(1, std::memory_order_relaxed) + 1;
-
-  // Report the number of pending connections when it's high. This will be used
-  // to determine the proportion of clients with elevated number of pending
-  // connections and as a trace trigger to understand how clients get into that
-  // state.
-  constexpr int64_t kHighPendingConnectionCount = 10000;
-  if (new_pending_connection_count > kHighPendingConnectionCount) {
-    base::UmaHistogramCounts100000(
-        "IndexedDB.NumPendingConnections.OnCreateAbove10k",
-        new_pending_connection_count);
-  }
 }
 
 void DecrementNumPendingConnections() {

@@ -50,14 +50,6 @@ bool CanTrigger(const NotificationDatabaseData& data) {
   return data.notification_data.show_trigger_timestamp && !data.has_triggered;
 }
 
-void RecordOldestNotificationTimeUMA(base::Time oldest_notification_time) {
-  base::TimeDelta delta = base::Time::Now() - oldest_notification_time;
-
-  base::UmaHistogramCustomCounts(
-      "Notifications.Database.OldestNotificationTimeInMinutes",
-      delta.InMinutes(), 0, base::Days(150).InMinutes(), 50);
-}
-
 // Returns if the notification described by |data| is currently visible.
 bool IsVisibleNotification(base::Time start_time,
                            const std::set<std::string>& displayed_notifications,
@@ -191,10 +183,6 @@ void PlatformNotificationContextImpl::DoSyncNotificationData(
   // Blow away the database if reading data failed due to corruption.
   if (status == NotificationDatabase::STATUS_ERROR_CORRUPTED)
     DestroyDatabase();
-
-  base::UmaHistogramCounts10000(
-      "Notifications.Database.ExpiredNotificationCount",
-      close_notification_ids.size());
 
   if (!has_shutdown_.load(std::memory_order_relaxed)) {
     // Schedule the next trigger timestamp.
@@ -464,9 +452,6 @@ void PlatformNotificationContextImpl::DoReadNotificationData(
       database_->ReadNotificationDataAndRecordInteraction(
           notification_id, origin, interaction, &database_data);
 
-  UMA_HISTOGRAM_ENUMERATION("Notifications.Database.ReadResult", status,
-                            NotificationDatabase::STATUS_COUNT);
-
   if (status == NotificationDatabase::STATUS_OK) {
     GetUIThreadTaskRunner({})->PostTask(
         FROM_HERE, base::BindOnce(std::move(callback), /* success= */ true,
@@ -652,9 +637,6 @@ void PlatformNotificationContextImpl::
           origin, service_worker_registration_id,
           /* is_shown_by_browser= */ false, &notification_datas);
 
-  UMA_HISTOGRAM_ENUMERATION("Notifications.Database.ReadForServiceWorkerResult",
-                            status, NotificationDatabase::STATUS_COUNT);
-
   std::vector<std::string> obsolete_notifications;
 
   if (status == NotificationDatabase::STATUS_OK) {
@@ -718,9 +700,6 @@ void PlatformNotificationContextImpl::
           base::BindRepeating(&CountVisibleNotifications, start_time,
                               displayed_notifications, supports_synchronization,
                               &notification_count, &oldest_notification_time));
-
-  if (!oldest_notification_time.is_null())
-    RecordOldestNotificationTimeUMA(oldest_notification_time);
 
   // Blow away the database if reading data failed due to corruption.
   if (status == NotificationDatabase::STATUS_ERROR_CORRUPTED)
@@ -799,10 +778,6 @@ void PlatformNotificationContextImpl::DoWriteNotificationData(
 
     replaces_existing = deleted_notification_ids.count(notification_id) != 0;
 
-    UMA_HISTOGRAM_ENUMERATION("Notifications.Database.DeleteBeforeWriteResult",
-                              delete_status,
-                              NotificationDatabase::STATUS_COUNT);
-
     // Unless the database was corrupted following this change, there is no
     // reason to bail out here in event of failure because the notification
     // display logic will handle notification replacement for the user.
@@ -837,9 +812,6 @@ void PlatformNotificationContextImpl::DoWriteNotificationData(
 
   NotificationDatabase::Status status =
       database_->WriteNotificationData(origin, write_database_data);
-
-  UMA_HISTOGRAM_ENUMERATION("Notifications.Database.WriteResult", status,
-                            NotificationDatabase::STATUS_COUNT);
 
   if (status == NotificationDatabase::STATUS_OK) {
     if (CanTrigger(write_database_data)) {
@@ -937,9 +909,6 @@ void PlatformNotificationContextImpl::DoDeleteNotificationData(
 
   NotificationDatabase::Status status =
       database_->DeleteNotificationData(notification_id, origin);
-
-  UMA_HISTOGRAM_ENUMERATION("Notifications.Database.DeleteResult", status,
-                            NotificationDatabase::STATUS_COUNT);
 
   bool success = status == NotificationDatabase::STATUS_OK;
 
@@ -1045,8 +1014,6 @@ void PlatformNotificationContextImpl::OpenDatabase(
 
   // Remember the database so we don't need to open it again.
   database_ = std::move(database);
-  UMA_HISTOGRAM_ENUMERATION("Notifications.Database.OpenResult", status,
-                            NotificationDatabase::STATUS_COUNT);
 
   // When the database could not be opened due to corruption, destroy it, blow
   // away the contents of the directory and try re-opening the database.
@@ -1061,10 +1028,6 @@ void PlatformNotificationContextImpl::OpenDatabase(
     // We've destroyed the corrupted database, now try to create a new one.
     database_ = std::make_unique<NotificationDatabase>(GetDatabasePath());
     status = database_->Open(create_if_missing);
-
-    UMA_HISTOGRAM_ENUMERATION(
-        "Notifications.Database.OpenAfterCorruptionResult", status,
-        NotificationDatabase::STATUS_COUNT);
   }
 
   // Failed to open a valid database. Clear it and try again next time.
@@ -1083,8 +1046,6 @@ bool PlatformNotificationContextImpl::DestroyDatabase() {
   DCHECK(database_);
 
   NotificationDatabase::Status status = database_->Destroy();
-  UMA_HISTOGRAM_ENUMERATION("Notifications.Database.DestroyResult", status,
-                            NotificationDatabase::STATUS_COUNT);
 
   database_.reset();
 

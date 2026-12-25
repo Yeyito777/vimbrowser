@@ -475,9 +475,6 @@ bool HasEnoughMemoryForAnotherMainFrame(RenderProcessHost* host,
   // nature of memory allocation we don't want to over-record it so we only
   // record it on the first time we determine we are over the limit.
   if (!host->GetUserData(kProcessPerSiteUmaLoggedKey)) {
-    base::UmaHistogramCounts1000(
-        "BrowserRenderProcessHost.ProcessPerSiteMainFrameLimit",
-        main_frame_count);
     host->SetUserData(kProcessPerSiteUmaLoggedKey,
                       std::make_unique<base::SupportsUserData::Data>());
   }
@@ -556,10 +553,6 @@ bool IsBelowReuseResourceThresholds(RenderProcessHost* host,
   // so to avoid over-recording only record this the first time the threshold
   // is exceeded.
   if (!host->GetUserData(kSubframeProcessReuseOverLimitUmaLoggedKey)) {
-    base::UmaHistogramCounts1000(
-        "BrowserRenderProcessHost.SubframeProcessReuseThreshold."
-        "TotalFrames",
-        total_frame_count);
     host->SetUserData(kSubframeProcessReuseOverLimitUmaLoggedKey,
                       std::make_unique<base::SupportsUserData::Data>());
   }
@@ -1084,30 +1077,6 @@ void InvokeBadMojoMessageCallbackForTesting(  // IN-TEST
     callback.Run(render_process_id, error);
 }
 
-void LogDelayReasonForFastShutdown(
-    const RenderProcessHostImpl::DelayShutdownReason& reason) {
-  UMA_HISTOGRAM_ENUMERATION(
-      "BrowserRenderProcessHost.FastShutdownIfPossible.DelayReason", reason);
-}
-
-void LogDelayReasonForCleanup(
-    const RenderProcessHostImpl::DelayShutdownReason& reason) {
-  UMA_HISTOGRAM_ENUMERATION("BrowserRenderProcessHost.Cleanup.DelayReason",
-                            reason);
-}
-
-
-// Please keep in sync with "RenderProcessHostBlockedURLReason" in
-// tools/metrics/histograms/metadata/browser/enums.xml. These values are
-// persisted to logs. Entries should not be renumbered and numeric values should
-// never be reused.
-enum class BlockedURLReason {
-  kInvalidURL = 0,
-  kFailedCanRequestURLCheck = 1,
-
-  kMaxValue = kFailedCanRequestURLCheck
-};
-
 // Helper to evaluate whether `host` is an unused RenderProcessHost, and whether
 // it's allowed to be reused by a WebUI navigation in a BrowsingContextGroup
 // represented by `isolation_context`.
@@ -1196,29 +1165,6 @@ bool IsRendererUnresponsive(RenderProcessHost* render_process_host) {
         }
       });
   return is_unresponsive;
-}
-
-void RecordMissedReuseOpportunityMetric(
-    SiteInstanceImpl* site_instance,
-    const ProcessAllocationContext& allocation_context) {
-  // This metric is only relevant for navigations. In other contexts,
-  // such as service worker creation, skip recording.
-  if (!allocation_context.IsForNavigation()) {
-    return;
-  }
-
-  // navigation_context is not guaranteed to be populated. In this case, we are
-  // creating a process for a main frame.
-  auto context =
-      (!allocation_context.navigation_context ||
-       allocation_context.navigation_context->is_outermost_main_frame)
-          ? RecentlyDestroyedHosts::Context::kMainFrame
-          : RecentlyDestroyedHosts::Context::kSubframe;
-
-  RecentlyDestroyedHosts::RecordMetricIfReusableHostRecentlyDestroyed(
-      context, base::TimeTicks::Now(),
-      ProcessLock::FromSiteInfo(site_instance->GetSiteInfo()),
-      site_instance->GetBrowserContext());
 }
 
 // Appends a `new_value` to a command-line switch that holds a comma-separated
@@ -1538,10 +1484,6 @@ RenderProcessHostImpl::~RenderProcessHostImpl() {
     }
   }
 
-  base::UmaHistogramCounts1000(
-      "BrowserRenderProcessHost.MaxOutermostMainFrames",
-      max_outermost_main_frames_);
-
   // "Cleanup in progress"
   TRACE_EVENT_END("shutdown", tracing_track_,
                   ChromeTrackEvent::kRenderProcessHost, *this);
@@ -1728,7 +1670,6 @@ bool RenderProcessHostImpl::Init() {
     TRACE_EVENT_BEGIN(
         "ipc", "RenderProcessHostImpl.Channel.ProcessLaunchPauseToFlush",
         tracing_track_, ChromeTrackEvent::kRenderProcessHost, *this);
-    pause_channel_on_process_launch_time_ = base::TimeTicks::Now();
     channel_->Pause();
 
     fast_shutdown_started_ = false;
@@ -1798,7 +1739,6 @@ void RenderProcessHostImpl::InitializeChannelProxy() {
   TRACE_EVENT_BEGIN(
       "ipc", "RenderProcessHostImpl.Channel.InitPauseToUnpauseTime",
       tracing_track_, ChromeTrackEvent::kRenderProcessHost, *this);
-  pause_channel_on_init_time_ = base::TimeTicks::Now();
   channel_->Pause();
   InitializeSharedMemoryRegionsOnceChannelIsUp();
 
@@ -3247,9 +3187,6 @@ bool RenderProcessHostImpl::FastShutdownIfPossible(
     bool ignore_keep_alive,
     bool ignore_pending_reuse,
     bool use_outermost_main_frame_check) {
-  base::UmaHistogramBoolean(
-      "BrowserRenderProcessHost.FastShutdownIfPossible.Total", true);
-
   // TODO(crbug.com/463513005): When switching to checking outermost main frame
   // counts by default consider eliminating `pending_views_` - capturing these
   // in the count returned by the function instead (`pending_views_` covers
@@ -3264,18 +3201,14 @@ bool RenderProcessHostImpl::FastShutdownIfPossible(
   // than the ones we're shutting down.
   if (page_count &&
       page_count != (view_or_outermost_frame_count + pending_views_)) {
-    LogDelayReasonForFastShutdown(
-        DelayShutdownReason::kOtherActiveOrPendingViews);
     return false;
   }
 
   if (run_renderer_in_process()) {
-    LogDelayReasonForFastShutdown(DelayShutdownReason::kSingleProcess);
     return false;  // Single process mode never shuts down the renderer.
   }
 
   if (!child_process_launcher_.get()) {
-    LogDelayReasonForFastShutdown(DelayShutdownReason::kNoProcess);
     return false;  // Render process hasn't started or is probably crashed.
   }
 
@@ -3289,14 +3222,11 @@ bool RenderProcessHostImpl::FastShutdownIfPossible(
     // TODO(crbug.com/432275395): This is gated by `!skip_unload_handlers` for
     // historical reasons, it shouldn't be like that.
     if (!sudden_termination_allowed_) {
-      LogDelayReasonForFastShutdown(
-          DelayShutdownReason::kFastShutdownDisallowedProcessLevel);
       return false;
     }
 
     constexpr struct {
       blink::mojom::SuddenTerminationDisablerType type;
-      DelayShutdownReason delay_reason;
     } kDisablers[] = {
         {blink::mojom::SuddenTerminationDisablerType::kBeforeUnloadHandler,
          DelayShutdownReason::kBeforeUnloadHandler},
@@ -3310,7 +3240,6 @@ bool RenderProcessHostImpl::FastShutdownIfPossible(
 
     for (const auto& disabler : kDisablers) {
       if (HasSuddenTerminationDisabler(disabler.type)) {
-        LogDelayReasonForFastShutdown(disabler.delay_reason);
         return false;
       }
     }
@@ -3319,29 +3248,24 @@ bool RenderProcessHostImpl::FastShutdownIfPossible(
   // TODO(crbug.com/40236167): Remove this block once the migration is launched.
   if (!ignore_keep_alive && keep_alive_ref_count_ != 0) {
     CHECK(IsKeepAliveRefCountAllowed());
-    LogDelayReasonForFastShutdown(DelayShutdownReason::kFetchKeepAlive);
     return false;
   }
 
   if (!ignore_workers && worker_ref_count_ != 0) {
-    LogDelayReasonForFastShutdown(DelayShutdownReason::kWorker);
     return false;
   }
 
   if (!ignore_pending_reuse && pending_reuse_ref_count_ != 0) {
-    LogDelayReasonForFastShutdown(DelayShutdownReason::kPendingReuse);
     return false;
   }
 
   // TODO(wjmaclean): This is probably unnecessary, but let's remove it in a
   // separate CL to be safe.
   if (shutdown_delay_ref_count_ != 0) {
-    LogDelayReasonForFastShutdown(DelayShutdownReason::kShutdownDelay);
     return false;
   }
 
   FastShutdown();
-  LogDelayReasonForFastShutdown(DelayShutdownReason::kNoDelay);
   return true;
 }
 
@@ -3492,10 +3416,8 @@ void RenderProcessHostImpl::Cleanup() {
   TRACE_EVENT("shutdown", "RenderProcessHostImpl::Cleanup",
               ChromeTrackEvent::kRenderProcessHost, *this);
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  base::UmaHistogramBoolean("BrowserRenderProcessHost.Cleanup.Total", true);
   // Keep the one renderer thread around forever in single process mode.
   if (run_renderer_in_process()) {
-    LogDelayReasonForCleanup(DelayShutdownReason::kSingleProcess);
     return;
   }
 
@@ -3509,7 +3431,6 @@ void RenderProcessHostImpl::Cleanup() {
                 "RenderProcessHostImpl::Cleanup : within_process_died_observer",
                 ChromeTrackEvent::kRenderProcessHost, *this);
     delayed_cleanup_needed_ = true;
-    LogDelayReasonForCleanup(DelayShutdownReason::kObserver);
     return;
   }
   delayed_cleanup_needed_ = false;
@@ -3532,7 +3453,6 @@ void RenderProcessHostImpl::Cleanup() {
               ctx.event<ChromeTrackEvent>()->set_render_process_host_cleanup();
           proto->set_listener_count(listeners_.size());
         });
-    LogDelayReasonForCleanup(DelayShutdownReason::kListener);
     return;
   }
   if (keep_alive_ref_count_ > 0) {
@@ -3545,7 +3465,6 @@ void RenderProcessHostImpl::Cleanup() {
               ctx.event<ChromeTrackEvent>()->set_render_process_host_cleanup();
           proto->set_keep_alive_ref_count(keep_alive_ref_count_);
         });
-    LogDelayReasonForCleanup(DelayShutdownReason::kFetchKeepAlive);
     return;
   }
   if (shutdown_delay_ref_count_ > 0) {
@@ -3557,7 +3476,6 @@ void RenderProcessHostImpl::Cleanup() {
               ctx.event<ChromeTrackEvent>()->set_render_process_host_cleanup();
           proto->set_shutdown_delay_ref_count(shutdown_delay_ref_count_);
         });
-    LogDelayReasonForCleanup(DelayShutdownReason::kShutdownDelay);
     return;
   }
   if (worker_ref_count_ > 0) {
@@ -3569,7 +3487,6 @@ void RenderProcessHostImpl::Cleanup() {
               ctx.event<ChromeTrackEvent>()->set_render_process_host_cleanup();
           proto->set_worker_ref_count(worker_ref_count_);
         });
-    LogDelayReasonForCleanup(DelayShutdownReason::kWorker);
     return;
   }
   if (pending_reuse_ref_count_ > 0) {
@@ -3581,7 +3498,6 @@ void RenderProcessHostImpl::Cleanup() {
               ctx.event<ChromeTrackEvent>()->set_render_process_host_cleanup();
           proto->set_pending_reuse_ref_count(pending_reuse_ref_count_);
         });
-    LogDelayReasonForCleanup(DelayShutdownReason::kPendingReuse);
     return;
   }
   if (navigation_state_keepalive_count_ > 0) {
@@ -3595,11 +3511,8 @@ void RenderProcessHostImpl::Cleanup() {
           proto->set_navigation_state_keepalive_count(
               navigation_state_keepalive_count_);
         });
-    LogDelayReasonForCleanup(DelayShutdownReason::kNavigationStateKeepAlive);
     return;
   }
-
-  LogDelayReasonForCleanup(DelayShutdownReason::kNoDelay);
 
   // If there are listeners but they do not include any live RenderFrameHosts
   // (and there aren't other reasons to keep the process around), then it is
@@ -3851,8 +3764,6 @@ RenderProcessHost::FilterURLResult RenderProcessHostImpl::FilterURL(
     TRACE_EVENT1("navigation", "RenderProcessHost::FilterURL - invalid URL",
                  "process_id", rph->GetDeprecatedID());
     VLOG(1) << "Blocked invalid URL";
-    base::UmaHistogramEnumeration("BrowserRenderProcessHost.BlockedByFilterURL",
-                                  BlockedURLReason::kInvalidURL);
 
     *url = GURL(kBlockedURL);
     return FilterURLResult::kBlocked;
@@ -3868,8 +3779,6 @@ RenderProcessHost::FilterURLResult RenderProcessHostImpl::FilterURL(
                  "RenderProcessHost::FilterURL - failed CanRequestURL",
                  "process_id", rph->GetDeprecatedID(), "url", url->spec());
     VLOG(1) << "Blocked URL " << url->spec();
-    base::UmaHistogramEnumeration("BrowserRenderProcessHost.BlockedByFilterURL",
-                                  BlockedURLReason::kFailedCanRequestURLCheck);
 
     *url = GURL(kBlockedURL);
     return FilterURLResult::kBlocked;
@@ -4215,8 +4124,6 @@ RenderProcessHost* RenderProcessHostImpl::GetSoleProcessHostForSite(
   if (host && !MayReuseAndIsSuitable(host, isolation_context, site_info)) {
     // The registered process does not have an appropriate set of bindings for
     // the url.  Remove it from the map so we can register a better one.
-    RecordAction(
-        base::UserMetricsAction("BindingsMismatch_GetProcessHostPerSite"));
     map->RemoveProcess(host);
     host = nullptr;
   }
@@ -4264,9 +4171,6 @@ RenderProcessHost* RenderProcessHostImpl::GetProcessHostForSiteInstance(
     case ProcessReusePolicy::kReusePendingOrCommittedSiteWorker: {
       render_process_host = FindReusableProcessHostForSiteInstance(
           site_instance, process_reuse_policy);
-      UMA_HISTOGRAM_BOOLEAN(
-          "SiteIsolation.ReusePendingOrCommittedSite.CouldReuse2",
-          render_process_host != nullptr);
       if (render_process_host) {
         is_unmatched_service_worker = false;
         render_process_host->StopTrackingProcessForShutdownDelay();
@@ -4328,12 +4232,6 @@ RenderProcessHost* RenderProcessHostImpl::GetProcessHostForSiteInstance(
     render_process_host = spare_process_manager.MaybeTakeSpare(
         browser_context, site_instance, allocation_context);
     if (render_process_host) {
-      // A spare process is being taken, which is a fallback from reusing an
-      // existing live process. Record this as a potential missed opportunity to
-      // have reused a recently destroyed process instead. This informs process
-      // keep-alive strategies.
-      RecordMissedReuseOpportunityMetric(site_instance, allocation_context);
-
       site_instance->set_process_assignment(
           SiteInstanceProcessAssignment::USED_SPARE_PROCESS);
       spare_was_taken = true;
@@ -4348,12 +4246,6 @@ RenderProcessHost* RenderProcessHostImpl::GetProcessHostForSiteInstance(
       site_instance->set_process_assignment(
           SiteInstanceProcessAssignment::REUSED_EXISTING_PROCESS);
     }
-  }
-
-  if (render_process_host) {
-    base::UmaHistogramBoolean(
-        "BrowserRenderProcessHost.ExistingRendererIsInitializedAndNotDead",
-        render_process_host->IsInitializedAndNotDead());
   }
 
   // If we found a process to reuse, double-check that it is suitable for
@@ -4371,12 +4263,6 @@ RenderProcessHost* RenderProcessHostImpl::GetProcessHostForSiteInstance(
 
   // Otherwise, create a new RenderProcessHost.
   if (!render_process_host) {
-    // All other process reuse strategies have failed. Before creating a new
-    // process, which is the most expensive fallback, check if a suitable
-    // process was recently destroyed. This metric helps evaluate the
-    // effectiveness of process keep-alive heuristics.
-    RecordMissedReuseOpportunityMetric(site_instance, allocation_context);
-
     // Pass a null StoragePartition. Tests with TestBrowserContext using a
     // RenderProcessHostFactory may not instantiate a StoragePartition, and
     // creating one here with GetStoragePartition() can run into cross-thread
@@ -4415,15 +4301,6 @@ RenderProcessHost* RenderProcessHostImpl::GetProcessHostForSiteInstance(
       browser_context->GetStoragePartition(site_instance,
                                            false /* can_create */)));
 
-  base::UmaHistogramEnumeration(
-      "BrowserRenderProcessHost.SiteInstanceRenderProcessAssignment",
-      site_instance->GetLastProcessAssignmentOutcome());
-  if (site_instance->GetLastProcessAssignmentOutcome() ==
-      SiteInstanceProcessAssignment::REUSED_EXISTING_PROCESS) {
-    base::UmaHistogramEnumeration(
-        "BrowserRenderProcessHost.ReuseExistingProcess.ReusePolicy",
-        process_reuse_policy);
-  }
   MAYBEVLOG(2) << __func__ << "(" << site_info << ") selected process host "
                << render_process_host->GetDeprecatedID()
                << " using assignment \""
@@ -4467,13 +4344,6 @@ void RenderProcessHostImpl::ProcessDied(
   // The OnChannelError notification can fire multiple times due to nested
   // sync calls to a renderer. If we don't have a valid channel here it means
   // we already handled the error.
-
-  // If the shutdown was intentional, record the time it took.
-  if (shutdown_requested_) {
-    base::UmaHistogramMediumTimes(
-        "Shutdown.Time.RenderProcess.Termination",
-        base::TimeTicks::Now() - shutdown_start_time_);
-  }
 
   // It should not be possible for us to be called re-entrantly.
   DCHECK(!within_process_died_observer_);
@@ -4598,7 +4468,6 @@ void RenderProcessHostImpl::SuddenTerminationAllowedChanged(bool allowed) {
 }
 
 void RenderProcessHostImpl::RecordUserMetricsAction(const std::string& action) {
-  base::RecordComputedAction(action);
 }
 
 
@@ -4817,12 +4686,6 @@ void RenderProcessHostImpl::OnProcessLaunched() {
     // yet to ensure that any initialization messages sent here (e.g., things
     // done in response to OnRenderProcessHostCreated; see below) preempt
     // already queued messages.
-    base::UmaHistogramMediumTimes(
-        "Mojo.Channel.ChannelInitPauseToUnpauseTime",
-        base::TimeTicks::Now() - pause_channel_on_init_time_);
-    base::UmaHistogramMediumTimes(
-        "Mojo.Channel.ProcessLaunchPauseToUnpauseTime",
-        base::TimeTicks::Now() - pause_channel_on_process_launch_time_);
     // "RenderProcessHostImpl.Channel.InitPauseToUnpauseTime"
     TRACE_EVENT_END("ipc", tracing_track_,
                     ChromeTrackEvent::kRenderProcessHost, *this);
@@ -4874,12 +4737,6 @@ void RenderProcessHostImpl::OnProcessLaunched() {
   }
 
   if (child_process_launcher_) {
-    base::UmaHistogramMediumTimes(
-        "Mojo.Channel.ChannelInitPauseToFlushTime",
-        base::TimeTicks::Now() - pause_channel_on_init_time_);
-    base::UmaHistogramMediumTimes(
-        "Mojo.Channel.ProcessLaunchPauseToFlushTime",
-        base::TimeTicks::Now() - pause_channel_on_process_launch_time_);
     // "RenderProcessHostImpl.Channel.ProcessLaunchPauseToFlush"
     TRACE_EVENT_END("ipc", tracing_track_, ChromeTrackEvent::kRenderProcessHost,
                     *this);

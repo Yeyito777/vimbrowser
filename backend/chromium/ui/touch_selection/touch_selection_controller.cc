@@ -57,7 +57,6 @@ TouchSelectionController::TouchSelectionController(
       active_status_(ActiveStatus::kInactive),
       temporarily_hidden_(false),
       anchor_drag_to_selection_start_(false),
-      selection_handle_dragged_(false),
       consume_touch_sequence_(false),
       show_touch_handles_(false) {
   DCHECK(client_);
@@ -332,7 +331,6 @@ bool TouchSelectionController::WillHandleTouchEventImpl(
 }
 
 void TouchSelectionController::OnSwipeToMoveCursorEnd() {
-  RecordTouchSelectionDrag(TouchSelectionDragType::kCursorDrag);
 }
 
 void TouchSelectionController::OnDragBegin(
@@ -358,11 +356,6 @@ void TouchSelectionController::OnDragBegin(
   gfx::PointF extent = GetEndPosition() + GetEndLineOffset();
   if (anchor_drag_to_selection_start_)
     std::swap(base, extent);
-
-  // If this is the first drag, log an action to allow user action sequencing.
-  if (!selection_handle_dragged_)
-    base::RecordAction(base::UserMetricsAction("SelectionChanged"));
-  selection_handle_dragged_ = true;
 
   // When moving the handle we want to move only the extent point. Before doing
   // so we must make sure that the base point is set correctly.
@@ -398,7 +391,6 @@ void TouchSelectionController::OnDragEnd(
   } else {
     client_->OnSelectionEvent(SELECTION_HANDLE_DRAG_STOPPED);
   }
-  LogDragType(draggable);
 }
 
 bool TouchSelectionController::IsWithinTapSlop(
@@ -523,7 +515,6 @@ bool TouchSelectionController::ActivateSelectionIfNecessary() {
       response_pending_input_event_ == InputEventType::kLongPress ||
       response_pending_input_event_ == InputEventType::kRepeatedTap) {
     active_status_ = ActiveStatus::kSelectionActive;
-    selection_handle_dragged_ = false;
     response_pending_input_event_ = InputEventType::kNone;
     return true;
   }
@@ -595,15 +586,6 @@ TouchHandle::AnimationStyle TouchSelectionController::GetAnimationStyle(
   return was_active && client_->SupportsAnimation()
              ? TouchHandle::ANIMATION_SMOOTH
              : TouchHandle::ANIMATION_NONE;
-}
-
-void TouchSelectionController::LogDragType(
-    const TouchSelectionDraggable& draggable) {
-  if (&draggable == insertion_handle_.get()) {
-    RecordTouchSelectionDrag(TouchSelectionDragType::kCursorHandleDrag);
-  } else {
-    RecordTouchSelectionDrag(TouchSelectionDragType::kSelectionHandleDrag);
-  }
 }
 
 }  // namespace ui

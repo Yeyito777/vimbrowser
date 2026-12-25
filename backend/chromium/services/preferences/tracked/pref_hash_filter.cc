@@ -59,29 +59,6 @@ void CleanupDeprecatedTrackedPreferences(
   }
 }
 
-const char* GetValueTypeString(base::Value::Type type) {
-  using Type = base::Value::Type;
-  switch (type) {
-    case Type::NONE:
-      return "None";
-    case Type::BOOLEAN:
-      return "Boolean";
-    case Type::INTEGER:
-      return "Integer";
-    case Type::DOUBLE:
-      return "Double";
-    case Type::STRING:
-      return "String";
-    case Type::BINARY:
-      return "Binary";
-    case Type::DICT:
-      return "Dictionary";
-    case Type::LIST:
-      return "List";
-  }
-  return "Unknown";
-}
-
 }  // namespace
 
 using PrefTrackingStrategy =
@@ -419,12 +396,6 @@ void PrefHashFilter::DeferredEncryptorRevalidation(
     const base::Value* value_at_load =
         pref_store_contents_at_load.FindByDottedPath(path);
     if (value_at_load && value_at_load->type() != pref->GetType()) {
-      const std::string histogram_name =
-          base::StrCat({"Settings.TrackedPreferences.TypeMismatch.Combination.",
-                        GetValueTypeString(pref->GetType()), "To",
-                        GetValueTypeString(value_at_load->type())});
-      base::UmaHistogramExactLinear(
-          histogram_name, preference->GetReportingId(), reporting_ids_count_);
       continue;
     } else {
       const base::Value* current_value = pref_service_->GetUserPrefValue(path);
@@ -468,9 +439,6 @@ void PrefHashFilter::DeferredEncryptorRevalidation(
   if (pref_to_write == user_prefs::kPreferenceResetTime) {
     UpdateTrackedPreferencesResetListInPrefStore(pref_store_contents_at_load);
   }
-
-  // This is the final validation pass. Log metrics if we haven't already.
-  MaybeRecordTrackedPreferenceResetCount(pref_store_contents_at_load);
 
   pref_service_->SetString(
       pref_to_write, base::NumberToString(base::Time::Now().ToInternalValue()));
@@ -603,16 +571,4 @@ PrefFilter::OnWriteCallbackPair PrefHashFilter::GetOnWriteSynchronousCallbacks(
                      base::Unretained(raw_changed_paths_macs)),
       base::BindOnce(&FlushToExternalStore, std::move(hash_store_contents_copy),
                      std::move(changed_paths_macs)));
-}
-
-void PrefHashFilter::MaybeRecordTrackedPreferenceResetCount(
-    const base::DictValue& pref_store_contents) {
-  if (reset_metric_recorded_) {
-    return;
-  }
-  const base::ListValue* reset_list =
-      pref_store_contents.FindList(user_prefs::kTrackedPreferencesReset);
-  UMA_HISTOGRAM_COUNTS_100("Settings.TrackedPreferenceResets.Count",
-                           reset_list ? reset_list->size() : 0);
-  reset_metric_recorded_ = true;
 }

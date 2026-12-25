@@ -47,12 +47,4 @@ bool IsValidHttpMethod(const std::string& method) {
   return false;
 }
 
-std::string ComposeHistogramName(const std::string& prefix_type,
-                                 const std::string& name) {
-  if (prefix_type.empty()) {
-    return std::string("Prerender.") + name;
-  }
-  return std::string("Prerender.") + prefix_type + std::string("_") + name;
-}
-
 }  // namespace prerender

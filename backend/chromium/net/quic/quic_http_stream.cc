@@ -574,8 +574,6 @@ int QuicHttpStream::DoSendBodyComplete(int rv) {
 int QuicHttpStream::ProcessResponseHeaders(
     const quiche::HttpHeaderBlock& headers) {
   const int rv = SpdyHeadersToHttpResponse(headers, response_info_);
-  base::UmaHistogramBoolean("Net.QuicHttpStream.ProcessResponseHeaderSuccess",
-                            rv == OK);
   if (rv != OK) {
     DLOG(WARNING) << "Invalid headers";
     return ERR_QUIC_PROTOCOL_ERROR;
@@ -692,10 +690,6 @@ int QuicHttpStream::ComputeResponseStatus() const {
   if (!response_info_) {
     return ERR_CONNECTION_CLOSED;
   }
-
-  base::UmaHistogramEnumeration("Net.QuicHttpStream.ResponseStatus",
-                                stream_->stream_error(),
-                                quic::QUIC_STREAM_LAST_ERROR);
 
   return ERR_QUIC_PROTOCOL_ERROR;
 }

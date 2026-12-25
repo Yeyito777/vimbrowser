@@ -74,45 +74,18 @@ using blink::mojom::MediaStreamType;
 using AudioSourceErrorCode = media::AudioCapturerSource::ErrorCode;
 
 namespace {
-void LogCameraCaptureCapability(CameraCaptureCapability capability) {
-  base::UmaHistogramEnumeration(
-      "Media.MediaDevices.GetUserMedia.CameraCaptureCapability", capability);
-}
-
-void LogEchoCancellationMode(EchoCancellationMode mode) {
-  base::UmaHistogramEnumeration(
-      "Media.MediaDevices.GetUserMedia.EchoCancellationMode", mode);
-}
-
 void UpdateRequestResult(UserMediaRequest* request,
                          MediaStreamRequestResult result) {
   UserMediaRequestType media_type = request->MediaRequestType();
   switch (media_type) {
     case UserMediaRequestType::kUserMedia: {
       if (request->IsGumExtensionRequest()) {
-        base::UmaHistogramEnumeration(
-            "WebRTC.UserMediaRequest.GetUserMedia.Extension.Result2", result);
         return;
       } else {
-        if (request->Audio() && !request->Video()) {
-          base::UmaHistogramEnumeration(
-              "WebRTC.UserMediaRequest.GetUserMedia.AudioCapture.Result2",
-              result);
-        }
-        if (!request->Audio() && request->Video()) {
-          base::UmaHistogramEnumeration(
-              "WebRTC.UserMediaRequest.GetUserMedia.VideoCapture.Result2",
-              result);
-        }
-        base::UmaHistogramEnumeration(
-            "WebRTC.UserMediaRequest.GetUserMedia.DeviceCapture.Result2",
-            result);
         return;
       }
     }
     case UserMediaRequestType::kDisplayMedia:
-      base::UmaHistogramEnumeration(
-          "WebRTC.UserMediaRequest.GetDisplayMedia.Result2", result);
       return;
   }
 }
@@ -629,12 +602,6 @@ void UserMediaProcessor::RequestInfo::OnTrackStarted(
     request_result_ = result;
     request_result_name_ = result_name;
   }
-  // Log to UMA to see on what platforms we get PERMISSION_DENIED_BY_SYSTEM.
-  if (source->device().type == MediaStreamType::DISPLAY_AUDIO_CAPTURE) {
-    base::UmaHistogramBoolean(
-        "Media.MediaDevices.GetDisplayMedia.Audio.PermissionDeniedBySystem",
-        result == MediaStreamRequestResult::PERMISSION_DENIED_BY_SYSTEM);
-  }
 
   if (IsAudioInputMediaType(source->device().type)) {
     EndTrace("CreateAudioTrack");
@@ -1023,49 +990,6 @@ void UserMediaProcessor::SelectVideoDeviceSettings(
   capabilities.noise_reduction_capabilities = {std::optional<bool>(),
                                                std::optional<bool>(true),
                                                std::optional<bool>(false)};
-
-  // Determine and log one CameraCaptureCapability per device.
-  if (user_media_request->MediaRequestType() ==
-          UserMediaRequestType::kUserMedia &&
-      user_media_request->VideoMediaStreamType() ==
-          MediaStreamType::DEVICE_VIDEO_CAPTURE) {
-    for (auto& device : capabilities.device_capabilities) {
-      bool has_360p = false;
-      bool has_480p = false;
-      bool has_720p_or_1080p = false;
-      for (const auto& format : device.formats) {
-        if (format.frame_size.width() == 640) {
-          has_360p |= format.frame_size.height() == 360;
-          has_480p |= format.frame_size.height() == 480;
-        }
-        has_720p_or_1080p |= format.frame_size.width() == 1280 &&
-                             format.frame_size.height() == 720;
-        has_720p_or_1080p |= format.frame_size.width() == 1920 &&
-                             format.frame_size.height() == 1080;
-      }
-      if (has_720p_or_1080p) {
-        if (has_360p) {
-          if (has_480p) {
-            LogCameraCaptureCapability(
-                CameraCaptureCapability::kHdOrFullHd_360p_480p);
-          } else {
-            LogCameraCaptureCapability(
-                CameraCaptureCapability::kHdOrFullHd_360p);
-          }
-        } else {
-          if (has_480p) {
-            LogCameraCaptureCapability(
-                CameraCaptureCapability::kHdOrFullHd_480p);
-          } else {
-            LogCameraCaptureCapability(CameraCaptureCapability::kHdOrFullHd);
-          }
-        }
-      } else {
-        LogCameraCaptureCapability(
-            CameraCaptureCapability::kHdAndFullHdMissing);
-      }
-    }
-  }
 
   // Do constraints processing.
   if (ShouldDeferDeviceSettingsSelection(
@@ -2013,7 +1937,6 @@ void UserMediaProcessor::OnCreateNativeTracksCompleted(
         audio_component->GetSettings(settings);
         if (settings.echo_cancellation.has_value()) {
           EchoCancellationMode ec_mode = *settings.echo_cancellation;
-          LogEchoCancellationMode(ec_mode);
           SendLogMessage(base::StringPrintf(
               "OnCreateNativeTracksCompleted({request_id=%d}, {label=%s}) => "
               "(SUCCESS: echoCancellationMode=[%s])",

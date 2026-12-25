@@ -12,15 +12,6 @@
 namespace content {
 
 namespace {
-
-// Reports whether the CDM is available.
-void ReportSoftwareSecureCdmAvailableUMA(const std::string& key_system) {
-  base::UmaHistogramBoolean("Media.EME." +
-                                media::GetKeySystemNameForUMA(key_system) +
-                                ".LibraryCdmAvailable",
-                            true);
-}
-
 }  // namespace
 
 // static
@@ -116,7 +107,6 @@ KeySystemCapabilities CdmRegistryImpl::GetKeySystemCapabilities() const {
     // The first registered CDM of a key system is the one that is used.
     if (key_system_capabilities.emplace(cdm.key_system, cdm.capability)
             .second) {
-      ReportSoftwareSecureCdmAvailableUMA(cdm.key_system);
     }
   }
   return key_system_capabilities;

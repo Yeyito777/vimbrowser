@@ -11,7 +11,6 @@
 namespace confirm_quit {
 
 void RecordHistogram(ConfirmQuitMetric sample) {
-  UMA_HISTOGRAM_ENUMERATION("OSX.ConfirmToQuit", sample, kSampleCount);
 }
 
 void RegisterLocalState(PrefRegistrySimple* registry) {

@@ -43,8 +43,6 @@ class URLLoaderStatusMonitor : public network::mojom::URLLoaderClient {
                         int64_t total_size,
                         OnUploadProgressCallback callback) override {}
   void OnTransferSizeUpdated(int32_t transfer_size_diff) override {
-    network::RecordOnTransferSizeUpdatedUMA(
-        network::OnTransferSizeUpdatedFrom::kURLLoaderStatusMonitor);
   }
   void OnComplete(const network::URLLoaderCompletionStatus& status) override;
 

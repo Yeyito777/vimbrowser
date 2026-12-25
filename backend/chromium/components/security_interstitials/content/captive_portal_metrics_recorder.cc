@@ -7,26 +7,6 @@
 #include "base/metrics/histogram_macros.h"
 
 namespace {
-
-// Events for UMA. Do not reorder or change!
-enum SSLInterstitialCauseCaptivePortal {
-  CAPTIVE_PORTAL_ALL,
-  CAPTIVE_PORTAL_DETECTION_ENABLED,
-  CAPTIVE_PORTAL_DETECTION_ENABLED_OVERRIDABLE,
-  CAPTIVE_PORTAL_PROBE_COMPLETED,
-  CAPTIVE_PORTAL_PROBE_COMPLETED_OVERRIDABLE,
-  CAPTIVE_PORTAL_NO_RESPONSE,
-  CAPTIVE_PORTAL_NO_RESPONSE_OVERRIDABLE,
-  CAPTIVE_PORTAL_DETECTED,
-  CAPTIVE_PORTAL_DETECTED_OVERRIDABLE,
-  UNUSED_CAPTIVE_PORTAL_EVENT,
-};
-
-void RecordCaptivePortalEventStats(SSLInterstitialCauseCaptivePortal event) {
-  UMA_HISTOGRAM_ENUMERATION("interstitial.ssl.captive_portal", event,
-                            UNUSED_CAPTIVE_PORTAL_EVENT);
-}
-
 }  // namespace
 
 CaptivePortalMetricsRecorder::CaptivePortalMetricsRecorder(
@@ -34,7 +14,6 @@ CaptivePortalMetricsRecorder::CaptivePortalMetricsRecorder(
     bool overridable)
     : overridable_(overridable),
       captive_portal_detection_enabled_(false),
-      captive_portal_probe_completed_(false),
       captive_portal_no_response_(false),
       captive_portal_detected_(false) {
   captive_portal_detection_enabled_ = captive_portal_service->enabled();
@@ -44,27 +23,6 @@ CaptivePortalMetricsRecorder::CaptivePortalMetricsRecorder(
 
 CaptivePortalMetricsRecorder::~CaptivePortalMetricsRecorder() = default;
 
-void CaptivePortalMetricsRecorder::RecordCaptivePortalUMAStatistics() const {
-  RecordCaptivePortalEventStats(CAPTIVE_PORTAL_ALL);
-  if (captive_portal_detection_enabled_)
-    RecordCaptivePortalEventStats(
-        overridable_ ? CAPTIVE_PORTAL_DETECTION_ENABLED_OVERRIDABLE
-                     : CAPTIVE_PORTAL_DETECTION_ENABLED);
-  if (captive_portal_probe_completed_)
-    RecordCaptivePortalEventStats(
-        overridable_ ? CAPTIVE_PORTAL_PROBE_COMPLETED_OVERRIDABLE
-                     : CAPTIVE_PORTAL_PROBE_COMPLETED);
-  // Log only one of portal detected and no response results.
-  if (captive_portal_detected_)
-    RecordCaptivePortalEventStats(overridable_
-                                      ? CAPTIVE_PORTAL_DETECTED_OVERRIDABLE
-                                      : CAPTIVE_PORTAL_DETECTED);
-  else if (captive_portal_no_response_)
-    RecordCaptivePortalEventStats(overridable_
-                                      ? CAPTIVE_PORTAL_NO_RESPONSE_OVERRIDABLE
-                                      : CAPTIVE_PORTAL_NO_RESPONSE);
-}
-
 void CaptivePortalMetricsRecorder::Observe(
     const captive_portal::CaptivePortalService::Results& results) {
   // When detection is disabled, captive portal service always sends
@@ -72,7 +30,6 @@ void CaptivePortalMetricsRecorder::Observe(
   if (!captive_portal_detection_enabled_)
     return;
 
-  captive_portal_probe_completed_ = true;
   // If a captive portal was detected at any point when the interstitial was
   // displayed, assume that the interstitial was caused by a captive portal.
   // Example scenario:

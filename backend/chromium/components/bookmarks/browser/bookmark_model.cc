@@ -69,28 +69,6 @@ const BookmarkPermanentNode* GetSelfOrAncestorPermanentNode(
   return static_cast<const BookmarkPermanentNode*>(node);
 }
 
-// Gets the number of user-generated folders from `node` (inclusive) along the
-// ancestor path till it hits a permanent node (which is not a user-generated
-// folder).
-int GetUserFolderDepth(const BookmarkNode* node) {
-  int result = 0;
-  if (!node) {
-    return result;
-  }
-
-  // Exit the loop if we have reached the root node, or a peremanent node.
-  // The root node is a non-permanent folder, but shouldn't be considered as
-  // user-generated.
-  while (node->parent() && !node->is_permanent_node()) {
-    if (node->is_folder()) {
-      result++;
-    }
-    node = node->parent();
-  }
-
-  return result;
-}
-
 // Comparator used when sorting permanent nodes. Nodes that are initially
 // visible are sorted before nodes that are initially hidden.
 class VisibilityComparator {
@@ -510,7 +488,6 @@ void BookmarkModel::Move(const BookmarkNode* node,
     // crash is identified and addressed, and new_parent->is_folder() is
     // checked at the top of this method.
     if (new_parent->is_folder()) {
-      metrics::RecordBookmarkMovedTo(GetFolderType(new_parent));
     }
   }
 }
@@ -524,11 +501,6 @@ void BookmarkModel::UpdateLastUsedTime(const BookmarkNode* node,
 
   base::Time last_used_time = node->date_last_used();
   UpdateLastUsedTimeImpl(node, time);
-  if (just_opened) {
-    metrics::RecordBookmarkOpened(time, last_used_time, node->date_added(),
-                                  GetStorageStateForUma(node), node->is_url(),
-                                  GetUserFolderDepth(node->parent()));
-  }
 }
 
 void BookmarkModel::UpdateLastUsedTimeImpl(const BookmarkNode* node,
@@ -611,7 +583,6 @@ void BookmarkModel::SetTitle(const BookmarkNode* node,
 
   ScheduleSaveForNode(node);
 
-  metrics::RecordTitleEdit(source);
   for (BookmarkModelObserver& observer : observers_) {
     observer.BookmarkNodeChanged(node);
   }
@@ -644,7 +615,6 @@ void BookmarkModel::SetURL(const BookmarkNode* node,
 
   ScheduleSaveForNode(node);
 
-  metrics::RecordURLEdit(source);
   for (BookmarkModelObserver& observer : observers_) {
     observer.BookmarkNodeChanged(node);
   }
@@ -850,19 +820,6 @@ std::vector<UrlAndTitle> BookmarkModel::GetUniqueUrls() const {
   return url_index_->GetUniqueUrls();
 }
 
-metrics::BookmarkFolderTypeForUMA BookmarkModel::GetFolderType(
-    const BookmarkNode* folder) const {
-  CHECK(folder->is_folder());
-  if (folder == bookmark_bar_node()) {
-    return metrics::BookmarkFolderTypeForUMA::kBookmarksBar;
-  } else if (folder == other_node()) {
-    return metrics::BookmarkFolderTypeForUMA::kOtherBookmarks;
-  } else if (folder == mobile_node()) {
-    return metrics::BookmarkFolderTypeForUMA::kMobileBookmarks;
-  }
-  return metrics::BookmarkFolderTypeForUMA::kUserGeneratedFolder;
-}
-
 const BookmarkNode* BookmarkModel::AddFolder(
     const BookmarkNode* parent,
     size_t index,
@@ -892,8 +849,6 @@ const BookmarkNode* BookmarkModel::AddFolder(
   if (meta_info) {
     new_node->SetMetaInfoMap(*meta_info);
   }
-  metrics::RecordBookmarkFolderAdded(GetFolderType(parent),
-                                     GetStorageStateForUma(parent));
   // TODO(mastiz): `added_by_user` should be true below or the parameter
   // renamed.
   return AddNode(AsMutable(parent), index, std::move(new_node),
@@ -907,9 +862,6 @@ const BookmarkNode* BookmarkModel::AddNewURL(
     const std::u16string& title,
     const GURL& url,
     const BookmarkNode::MetaInfoMap* meta_info) {
-  metrics::RecordUrlBookmarkAdded(GetFolderType(parent),
-                                  GetStorageStateForUma(parent),
-                                  GetUserFolderDepth(parent));
   return AddURL(parent, index, title, url, meta_info, std::nullopt,
                 std::nullopt, true);
 }
@@ -1224,7 +1176,6 @@ void BookmarkModel::DoneLoading(std::unique_ptr<BookmarkLoadDetails> details) {
 
   const base::TimeDelta load_duration =
       base::TimeTicks::Now() - details->load_start();
-  metrics::RecordTimeToLoadAtStartup(load_duration);
 
   loaded_ = true;
 
@@ -1333,10 +1284,6 @@ void BookmarkModel::RemoveChildAt(
   // Removing a node can change the visibility of permanent folders (if this
   // is the last bookmark in a permanent folder).
   RefreshPermanentFolderVisibility(notify_observers);
-
-  if (source.has_value()) {
-    metrics::RecordBookmarkRemoved(*source);
-  }
 }
 
 void BookmarkModel::RemoveAccountPermanentFoldersImpl(bool notify_observers) {
@@ -1598,26 +1545,6 @@ BookmarkStorage* BookmarkModel::GetStorageForNode(const BookmarkNode* node) {
   }
 
   return local_or_syncable_store_.get();
-}
-
-metrics::StorageStateForUma BookmarkModel::GetStorageStateForUma(
-    const BookmarkNode* node) const {
-  CHECK(node);
-  CHECK(!is_root_node(node));
-
-  const BookmarkNode* permanent_node = GetSelfOrAncestorPermanentNode(node);
-  CHECK(permanent_node);
-
-  if (permanent_node == account_bookmark_bar_node_ ||
-      permanent_node == account_other_node_ ||
-      permanent_node == account_mobile_node_) {
-    return metrics::StorageStateForUma::kAccount;
-  }
-
-  // The ancestor is a local-or-syncable permanent folder.
-  return client_->IsSyncFeatureEnabledIncludingBookmarks()
-             ? metrics::StorageStateForUma::kSyncEnabled
-             : metrics::StorageStateForUma::kLocalOnly;
 }
 
 void BookmarkModel::RefreshPermanentFolderVisibility(bool notify_observers) {

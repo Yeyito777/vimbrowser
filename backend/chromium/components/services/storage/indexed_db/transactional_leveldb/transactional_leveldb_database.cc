@@ -84,8 +84,6 @@ TransactionalLevelDBDatabase::TransactionalLevelDBDatabase(
 }
 
 TransactionalLevelDBDatabase::~TransactionalLevelDBDatabase() {
-  LOCAL_HISTOGRAM_COUNTS_10000("Storage.IndexedDB.LevelDB.MaxIterators",
-                               max_iterators_);
   base::trace_event::MemoryDumpManager::GetInstance()->UnregisterDumpProvider(
       this);
 }

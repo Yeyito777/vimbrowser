@@ -248,11 +248,6 @@ class SiteEngagementService : public KeyedService,
   base::TimeDelta GetMaxDecayPeriod() const;
   base::TimeDelta GetStalePeriod() const;
 
-  // Returns the median engagement score of all recorded origins. |details| must
-  // be sorted in ascending order of score.
-  double GetMedianEngagementFromSortedDetails(
-      const std::vector<mojom::SiteEngagementDetails>& details) const;
-
   // Update the engagement score of the origin loaded in |web_contents| for
   // media playing. The points awarded are discounted if the media is being
   // played in a non-visible tab.

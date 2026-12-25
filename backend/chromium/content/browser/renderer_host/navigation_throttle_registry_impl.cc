@@ -106,8 +106,6 @@ void NavigationThrottleRegistryImpl::RegisterNavigationThrottles() {
   throttles_.insert(throttles_.end(),
                     std::make_move_iterator(testing_throttles.begin()),
                     std::make_move_iterator(testing_throttles.end()));
-
-  base::UmaHistogramCounts100("Navigation.ThrottleCount", throttles_.size());
 }
 
 void NavigationThrottleRegistryImpl::

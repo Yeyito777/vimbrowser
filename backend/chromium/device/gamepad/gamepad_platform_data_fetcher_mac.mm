@@ -187,11 +187,6 @@ void GamepadPlatformDataFetcherMac::DeviceAdd(IOHIDDeviceRef device) {
   if (NintendoController::IsNintendoController(gamepad_id))
     return;
 
-  // Record the device before excluding Made for iOS gamepads. This allows us to
-  // recognize these devices even though the GameController API masks the vendor
-  // and product IDs. XInput devices are recorded elsewhere.
-  RecordConnectedGamepad(gamepad_id);
-
   // The SteelSeries Nimbus and other Made for iOS gamepads should be handled
   // through the GameController interface.
   if (gamepad_id == GamepadId::kSteelSeriesProduct1420) {

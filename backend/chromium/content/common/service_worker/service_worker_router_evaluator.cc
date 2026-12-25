@@ -36,18 +36,6 @@ base::Value ConditionToValue(
     const blink::ServiceWorkerRouterCondition& condition);
 
 void RecordSetupError(ServiceWorkerRouterEvaluatorErrorEnums e) {
-  base::UmaHistogramEnumeration("ServiceWorker.RouterEvaluator.Error", e);
-}
-
-void RecordMatchedSourceType(
-    const std::vector<blink::ServiceWorkerRouterSource>& sources) {
-  base::UmaHistogramEnumeration(
-      "ServiceWorker.RouterEvaluator.MatchedFirstSourceType", sources[0].type);
-}
-
-void RecordEvaluationTime(base::TimeDelta duration) {
-  base::UmaHistogramMicrosecondsTimes(
-      "ServiceWorker.RouterEvaluator.EvaluationTime", duration);
 }
 
 // TODO(crbug.com/40241479): consolidate code with blink::url_pattern.
@@ -758,12 +746,9 @@ ServiceWorkerRouterEvaluator::EvaluateInternal(
     const network::ResourceRequest& request,
     std::optional<blink::EmbeddedWorkerStatus> running_status) const {
   CHECK(is_valid_);
-  base::ElapsedTimer timer;
   for (const auto& rule : compiled_rules_) {
     if (rule->Match(request, running_status)) {
       VLOG(3) << "matched request url=" << request.url;
-      RecordEvaluationTime(timer.Elapsed());
-      RecordMatchedSourceType(rule->sources());
       ServiceWorkerRouterEvaluator::Result result;
       result.id = rule->id();
       result.sources = rule->sources();
@@ -771,7 +756,6 @@ ServiceWorkerRouterEvaluator::EvaluateInternal(
     }
   }
   VLOG(3) << "not matched request url=" << request.url;
-  RecordEvaluationTime(timer.Elapsed());
   return std::nullopt;
 }
 
@@ -845,14 +829,8 @@ std::string ServiceWorkerRouterEvaluator::ToString() const {
 }
 
 void ServiceWorkerRouterEvaluator::RecordRouterRuleInfo() const {
-  base::UmaHistogramCounts1000("ServiceWorker.RouterEvaluator.RuleCount",
-                               compiled_rules_.size());
   size_t depth, width;
   std::tie(depth, width) = GetMaxDepthAndWidth();
-  base::UmaHistogramCounts1000("ServiceWorker.RouterEvaluator.ConditionDepth",
-                               depth);
-  base::UmaHistogramCounts1000("ServiceWorker.RouterEvaluator.OrConditionWidth",
-                               width);
 }
 
 std::tuple<size_t, size_t> ServiceWorkerRouterEvaluator::GetMaxDepthAndWidth()

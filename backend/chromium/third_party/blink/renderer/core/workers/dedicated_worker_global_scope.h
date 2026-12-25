@@ -239,9 +239,6 @@ class CORE_EXPORT DedicatedWorkerGlobalScope final : public WorkerGlobalScope {
   // ExecutionContext).
   net::StorageAccessApiStatus storage_access_api_status_;
 
-  // The timestamp taken when FetchAndRunClassicScript() is called.
-  base::TimeTicks fetch_classic_script_start_time_;
-
   // The timestamp taken when DedicatedWorker::Start() was called.
   base::TimeTicks dedicated_worker_start_time_;
 };

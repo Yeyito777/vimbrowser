@@ -56,7 +56,6 @@ void MetricsMemoryDetails::UpdateHistograms() {
   // Reports a set of memory metrics to UMA.
 
   const ProcessData& browser = *ChromeBrowser();
-  int renderer_count = 0;
   for (auto& process : browser.processes) {
     if (process.process_type == content::PROCESS_TYPE_RENDERER) {
       ProcessMemoryInformation::RendererProcessType renderer_type =
@@ -69,7 +68,6 @@ void MetricsMemoryDetails::UpdateHistograms() {
           NOTREACHED() << "Unknown renderer process type.";
         case ProcessMemoryInformation::RENDERER_NORMAL:
         default:
-          renderer_count++;
           continue;
       }
     }
@@ -78,55 +76,4 @@ void MetricsMemoryDetails::UpdateHistograms() {
   size_t initialized_and_not_dead_rphs;
   size_t all_rphs;
   CountRenderProcessHosts(&initialized_and_not_dead_rphs, &all_rphs);
-  UpdateSiteIsolationMetrics(initialized_and_not_dead_rphs);
-
-  UMA_HISTOGRAM_COUNTS_1000("Memory.ProcessCount2",
-                            static_cast<int>(browser.processes.size()));
-  UMA_HISTOGRAM_COUNTS_1000("Memory.RendererProcessCount2", renderer_count);
-
-  UMA_HISTOGRAM_COUNTS_1000("Memory.RenderProcessHost.Count2.All", all_rphs);
-  UMA_HISTOGRAM_COUNTS_1000(
-      "Memory.RenderProcessHost.Count2.InitializedAndNotDead",
-      initialized_and_not_dead_rphs);
-}
-
-void MetricsMemoryDetails::UpdateSiteIsolationMetrics(
-    size_t live_process_count) {
-  DCHECK(content::BrowserThread::CurrentlyOn(content::BrowserThread::UI));
-
-  // Track site data for predicting process counts with out-of-process iframes.
-  // See site_details.h.
-  BrowserContextSiteDataMap site_data_map;
-
-  // First pass, collate the widgets by process ID.
-  std::unique_ptr<content::RenderWidgetHostIterator> widget_it(
-      content::RenderWidgetHost::GetRenderWidgetHosts());
-  while (content::RenderWidgetHost* widget = widget_it->GetNextHost()) {
-    // Ignore processes that don't have a connection, such as crashed tabs,
-    // or processes that are still launching.
-    if (!widget->GetProcess()->IsReady())
-      continue;
-
-    content::RenderViewHost* rvh = content::RenderViewHost::From(widget);
-    if (!rvh)
-      continue;
-
-    content::WebContents* contents =
-        content::WebContents::FromRenderViewHost(rvh);
-    if (!contents)
-      continue;
-
-    // Skip if this is not the RVH for the primary main frame of |contents|, as
-    // we want to call SiteDetails::CollectSiteInfo() once per WebContents.
-    if (rvh !=
-        contents->GetPrimaryPage().GetMainDocument().GetRenderViewHost()) {
-      // |rvh| is for a subframe document or a non primary page main document.
-      continue;
-    }
-
-    // The rest of this block will happen only once per WebContents.
-    SiteData& site_data = site_data_map[contents->GetBrowserContext()];
-    SiteDetails::CollectSiteInfo(contents->GetPrimaryPage(), &site_data);
-  }
-  SiteDetails::UpdateHistograms(site_data_map, live_process_count);
 }

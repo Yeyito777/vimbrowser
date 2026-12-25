@@ -471,8 +471,6 @@ ScopedJavaLocalRef<jobject> WebContentsState::AppendPendingNavigation(
       &navigations);
 
   bool safeToAppend = success && is_context_off_the_record == is_off_the_record;
-  base::UmaHistogramBoolean(
-      "Tabs.DeserializationResultForAppendPendingNavigation", safeToAppend);
   if (!safeToAppend) {
     LOG(WARNING) << "Failed to deserialize navigation entries, clobbering "
                     "previous navigation state.";

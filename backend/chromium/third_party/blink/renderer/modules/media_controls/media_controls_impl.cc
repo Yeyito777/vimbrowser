@@ -1572,13 +1572,9 @@ void MediaControlsImpl::TapTimerFired(TimerBase*) {
     // and there's nothing to do), or the user is playing by click (in which
     // case we need to start playing).
     if (is_paused_for_double_tap_) {
-      Platform::Current()->RecordAction(
-          UserMetricsAction("Media.Controls.ClickAnywhereToPause"));
       // TODO(https://crbug.com/896252): Show overlay pause animation.
       is_paused_for_double_tap_ = false;
     } else {
-      Platform::Current()->RecordAction(
-          UserMetricsAction("Media.Controls.ClickAnywhereToPlay"));
       // TODO(https://crbug.com/896252): Show overlay play animation.
       MediaElement().Play();
     }

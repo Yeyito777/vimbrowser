@@ -68,9 +68,6 @@ class PopupBlockerTabHelper
   void DidFinishNavigation(
       content::NavigationHandle* navigation_handle) override;
 
-  // Logs a histogram measuring popup blocker actions.
-  static void LogAction(Action action);
-
   blocked_content::UrlListManager* manager() { return &manager_; }
 
  private:

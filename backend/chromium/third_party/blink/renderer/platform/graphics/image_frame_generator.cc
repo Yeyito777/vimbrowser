@@ -244,14 +244,8 @@ void ImageFrameGenerator::RecordWhetherMultiDecoded(
   if (last_client_id_ == cc::PaintImage::kDefaultGeneratorClientId) {
     DCHECK(!has_logged_multi_clients_);
     last_client_id_ = client_id;
-    UMA_HISTOGRAM_ENUMERATION(
-        "Blink.ImageDecoders.ImageHasMultipleGeneratorClientIds",
-        DecodeTimesType::kRequestByAtLeastOneClient);
   } else if (last_client_id_ != client_id && !has_logged_multi_clients_) {
     has_logged_multi_clients_ = true;
-    UMA_HISTOGRAM_ENUMERATION(
-        "Blink.ImageDecoders.ImageHasMultipleGeneratorClientIds",
-        DecodeTimesType::kRequestByMoreThanOneClient);
   }
 }
 

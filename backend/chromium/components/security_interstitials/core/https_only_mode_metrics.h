@@ -199,20 +199,6 @@ void RecordHttpsFirstModeNavigation(
 // Helper to record a navigation request security level.
 void RecordNavigationRequestSecurityLevel(NavigationRequestSecurityLevel level);
 
-// Helper to record Site Engagement Heuristic enabled state.
-void RecordSiteEngagementHeuristicState(SiteEngagementHeuristicState state);
-
-// Helper to record metrics about the number of hosts affected by the Site
-// Engagement Heuristic.
-// `current_count` is the number of hosts that currently have HFM enabled.
-// `accumulated_count` is the number of accumulated hosts that had HFM enabled
-// at some point.
-void RecordSiteEngagementHeuristicCurrentHostCounts(size_t current_count,
-                                                    size_t accumulated_count);
-
-void RecordSiteEngagementHeuristicEnforcementDuration(
-    base::TimeDelta enforcement_duration);
-
 // Recorded by the HTTPS-First Mode logic when showing the HTTPS-First Mode
 // interstitial. Only one reason is recorded even though multiple flags may be
 // true for the given navigation (e.g. Site Engagement + Advanced Protection).
@@ -242,8 +228,6 @@ enum class InterstitialReason {
 
 InterstitialReason GetInterstitialReason(
     const HttpInterstitialState& interstitial_state);
-
-void RecordInterstitialReason(const HttpInterstitialState& interstitial_state);
 
 // Used for UKM. There is only a single BlockingResult per navigation.
 enum class BlockingResult {

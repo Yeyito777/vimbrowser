@@ -763,8 +763,6 @@ void BrowserProcessImpl::PreMainMessageLoopRun() {
   // Trigger async initialization of OSCrypt key providers.
   os_crypt_async_->GetInstance(base::BindOnce(
       [](base::TimeTicks start_time, os_crypt_async::Encryptor encryptor) {
-        base::UmaHistogramTimes("OSCrypt.AsyncInitialization.Time",
-                                base::TimeTicks::Now() - start_time);
       },
       base::TimeTicks::Now()));
 

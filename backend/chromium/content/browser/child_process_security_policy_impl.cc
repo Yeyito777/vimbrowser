@@ -459,9 +459,6 @@ class ChildProcessSecurityPolicyImpl::SecurityState {
          iter != filesystem_permissions_.end(); ++iter) {
       isolated_context->RemoveReference(iter->first);
     }
-    UMA_HISTOGRAM_COUNTS_10000(
-        "SiteIsolation.BrowsingInstance.MaxCountPerProcess",
-        max_browsing_instance_count_);
   }
 
   // Grant permission to request and commit URLs with the specified origin.

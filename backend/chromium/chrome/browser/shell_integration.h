@@ -156,14 +156,6 @@ class DefaultWebClientWorker
   // thread.
   // Note: Subclasses MUST make sure |on_finished_callback| is executed.
   virtual void SetAsDefaultImpl(base::OnceClosure on_finished_callback) = 0;
-
-  // Reports the result for the set-as-default operation.
-  void ReportSetDefaultResult(DefaultWebClientState state);
-
-  // Used to differentiate UMA metrics for setting the default browser and
-  // setting the default scheme client. The pointer must be valid for the
-  // lifetime of the worker.
-  const char* worker_name_;
 };
 
 // Worker for checking and setting the default browser.

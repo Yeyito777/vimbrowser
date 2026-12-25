@@ -215,9 +215,6 @@ class MEDIA_EXPORT HlsManifestDemuxerEngine : public ManifestDemuxer::Engine,
   void ForwardErrorToHost(PipelineStatus status);
   void CheckActionState(HlsDemuxerStatus status);
 
-  void RecordMidStreamError(HlsDemuxerStatus::Codes c);
-  void RecordParserFailure(hls::ParseStatus::Codes c);
-
   // Capture the stream before it gets posted to `cb` and update the internal
   // memory state and origin tainting.
   void UpdateHlsDataSourceStats(

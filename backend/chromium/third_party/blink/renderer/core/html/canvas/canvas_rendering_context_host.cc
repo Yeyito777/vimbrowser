@@ -59,25 +59,6 @@ void CanvasRenderingContextHost::Trace(Visitor* visitor) const {
   visitor->Trace(unique_font_selector_);
 }
 
-void CanvasRenderingContextHost::RecordCanvasSizeToUMA() {
-  if (did_record_canvas_size_to_uma_)
-    return;
-  did_record_canvas_size_to_uma_ = true;
-
-  switch (host_type_) {
-    case HostType::kNone:
-      NOTREACHED();
-    case HostType::kCanvasHost:
-      UMA_HISTOGRAM_CUSTOM_COUNTS("Blink.Canvas.SqrtNumberOfPixels",
-                                  std::sqrt(Size().Area64()), 1, 5000, 100);
-      break;
-    case HostType::kOffscreenCanvasHost:
-      UMA_HISTOGRAM_CUSTOM_COUNTS("Blink.OffscreenCanvas.SqrtNumberOfPixels",
-                                  std::sqrt(Size().Area64()), 1, 5000, 100);
-      break;
-  }
-}
-
 void CanvasRenderingContextHost::NotifyCachesOfSwitchingFrame() {
   if (plain_text_painter_) {
     plain_text_painter_->DidSwitchFrame();

@@ -99,8 +99,6 @@ void OpenXrSceneUnderstandingManagerMsftFactory::CheckAndUpdateEnabledState(
   }
 
   bool enabled = !supported_features_.empty();
-  UMA_HISTOGRAM_BOOLEAN("XR.OpenXR.SceneUnderstandingMSFTAvailability",
-                        enabled);
   SetEnabled(enabled);
 }
 

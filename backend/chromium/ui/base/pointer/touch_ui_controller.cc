@@ -21,58 +21,6 @@
 namespace ui {
 
 namespace {
-
-#if BUILDFLAG(USE_BLINK)
-void RecordPointerDigitizerTypeOnStartup(const PointerDevice& device) {
-  base::UmaHistogramEnumeration("Input.Digitizer.OnStartup", device.digitizer);
-}
-
-void RecordMaxTouchPointsHistogram(const char* histogram_name, int32_t sample) {
-  // Record max touch points. Maximum value is 30, after which the values will
-  // be recorded in an overflow bucket. The maximum of 30 is chosen based on 3
-  // people interacting with both hands on a screen simultaneously.
-  base::UmaHistogramExactLinear(histogram_name, sample, 30);
-}
-
-constexpr const char* GetMaxTouchPointsHistogramName(
-    PointerDigitizerType type) {
-  switch (type) {
-    case PointerDigitizerType::kUnknown:
-      return "Input.Digitizer.MaxTouchPoints.Unknown";
-    case PointerDigitizerType::kDirectPen:
-      return "Input.Digitizer.MaxTouchPoints.DirectPen";
-    case PointerDigitizerType::kIndirectPen:
-      return "Input.Digitizer.MaxTouchPoints.IndirectPen";
-    case PointerDigitizerType::kTouch:
-      return "Input.Digitizer.MaxTouchPoints.Touch";
-    case PointerDigitizerType::kTouchPad:
-      return "Input.Digitizer.MaxTouchPoints.TouchPad";
-  }
-  NOTREACHED();
-}
-
-void RecordPointerDigitizerTypeMaxTouchPoints(const PointerDevice& device) {
-  RecordMaxTouchPointsHistogram(
-      GetMaxTouchPointsHistogramName(device.digitizer),
-      device.max_active_contacts);
-}
-
-void RecordMaxTouchPointsSupportedBySystem(int max_touch_points) {
-  RecordMaxTouchPointsHistogram(
-      "Input.Digitizer.MaxTouchPointsSupportedBySystemAtStartup",
-      max_touch_points);
-}
-#endif  // BUILDFLAG(USE_BLINK)
-
-
-void RecordEnteredTouchMode() {
-  base::RecordAction(base::UserMetricsAction("TouchMode.EnteredTouchMode"));
-}
-
-void RecordEnteredNonTouchMode() {
-  base::RecordAction(base::UserMetricsAction("TouchMode.EnteredNonTouchMode"));
-}
-
 }  // namespace
 
 TouchUiController::TouchUiScoperForTesting::TouchUiScoperForTesting(
@@ -120,10 +68,6 @@ TouchUiController::TouchUiController(TouchUiState touch_ui_state)
 #endif  // BUILDFLAG(USE_BLINK)
 
   }
-  if (touch_ui())
-    RecordEnteredTouchMode();
-  else
-    RecordEnteredNonTouchMode();
 }
 
 TouchUiController::~TouchUiController() = default;
@@ -150,11 +94,6 @@ bool TouchUiController::SetTabletMode(bool tablet_mode_enabled) {
 }
 
 void TouchUiController::TouchUiChanged() {
-  if (touch_ui())
-    RecordEnteredTouchMode();
-  else
-    RecordEnteredNonTouchMode();
-
   TRACE_EVENT0("ui", "TouchUiController.NotifyListeners");
   touch_mode_callback_list_.Notify();
 }
@@ -176,11 +115,6 @@ std::vector<PointerDevice> TouchUiController::GetPointerDevices() const {
 
 void TouchUiController::OnInitializePointerDevices() {
   last_known_pointer_devices_ = GetPointerDevices();
-  for (const PointerDevice& device : last_known_pointer_devices_) {
-    RecordPointerDigitizerTypeOnStartup(device);
-    RecordPointerDigitizerTypeMaxTouchPoints(device);
-  }
-  RecordMaxTouchPointsSupportedBySystem(MaxTouchPoints());
 }
 #endif  // BUILDFLAG(USE_BLINK)
 

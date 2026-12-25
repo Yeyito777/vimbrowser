@@ -29,8 +29,6 @@ void URLLoaderClientCheckedRemote::Proxy::OnReceiveEarlyHints(
 
 void URLLoaderClientCheckedRemote::Proxy::OnTransferSizeUpdated(
     int32_t transfer_size_diff) {
-  network::RecordOnTransferSizeUpdatedUMA(
-      network::OnTransferSizeUpdatedFrom::kURLLoaderClientCheckedRemote);
   client_->OnTransferSizeUpdated(transfer_size_diff);
 }
 

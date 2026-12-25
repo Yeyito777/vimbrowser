@@ -165,18 +165,6 @@ void LogRoughness(
       break;
     }
   }
-
-  // Only report known FPS buckets, on 60Hz displays and at least HD quality.
-  if (suffix != nullptr && measurement.refresh_rate_hz == 60 &&
-      measurement.frame_size.height() > 700) {
-    base::UmaHistogramCustomTimes(
-        base::JoinString({kRoughnessHistogramName, suffix}, "."),
-        base::Milliseconds(measurement.roughness), base::Milliseconds(1),
-        base::Milliseconds(99), 100);
-    // TODO(liberato): Record freezing, once we're sure that we're computing the
-    // score we want.  For now, don't record anything so we don't have a mis-
-    // match of UMA values.
-  }
 }
 
 enum class MediaPlayerType {
