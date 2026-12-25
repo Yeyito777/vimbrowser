@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <string_view>
 
-#include "base/feature_list.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
@@ -118,11 +117,6 @@ bool IsValidCustomHandlerScheme(std::string_view scheme,
   }
   if (lower_scheme == "ftp" || lower_scheme == "ftps" ||
       lower_scheme == "sftp") {
-    return true;
-  }
-  if (base::FeatureList::IsEnabled(
-          features::kSafelistPaytoToRegisterProtocolHandler) &&
-      lower_scheme == "payto") {
     return true;
   }
   return false;

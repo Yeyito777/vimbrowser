@@ -254,10 +254,7 @@ class CONTENT_EXPORT NavigationRequest
       scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
       mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
       scoped_refptr<PrefetchedSignedExchangeCache>
-          prefetched_signed_exchange_cache,
-      mojo::PendingReceiver<
-          blink::mojom::NavigationResumeDeferredCommitListener>
-          deferred_commit_resume_listener);
+          prefetched_signed_exchange_cache);
 
   // Creates a NavigationRequest for synchronous navigation that have committed
   // in the renderer process. Those are:
@@ -1362,15 +1359,6 @@ class CONTENT_EXPORT NavigationRequest
       NavigationThrottleEvent event,
       NavigationThrottle::ThrottleCheckResult result);
 
-  bool HasResumeAfterDeferredCommitListener() const {
-    return resume_after_deferred_commit_listener_.is_valid();
-  }
-
-  mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-  TakeResumeAfterDeferredCommitListener() {
-    return std::move(resume_after_deferred_commit_listener_);
-  }
-
   // Checks whether the navigation request contains active view transition
   // resources.
   bool HasViewTransitionResources() const {
@@ -1424,10 +1412,7 @@ class CONTENT_EXPORT NavigationRequest
       int initiator_process_id,
       bool was_opener_suppressed,
       bool is_pdf,
-      bool is_embedder_initiated_fenced_frame_navigation = false,
-      mojo::PendingReceiver<
-          blink::mojom::NavigationResumeDeferredCommitListener>
-          deferred_commit_resume_listener = mojo::NullReceiver());
+      bool is_embedder_initiated_fenced_frame_navigation = false);
 
   // Called from BeginNavigation().
   void BeginNavigationImpl();
@@ -1990,15 +1975,6 @@ class CONTENT_EXPORT NavigationRequest
   url::Origin GetOriginForURLLoaderFactoryUnchecked();
 
   void ResetViewTransitionState();
-
-  // This check is to prevent a race condition where a parent fenced frame
-  // initiates a nested fenced frame navigation right before the entire frame
-  // tree has network access disabled. If such navigation is allowed to commit,
-  // the navigated fenced frame will have network access. This allows parent
-  // fenced frame to communicate cross-site data into child fenced frame, which
-  // is bad. So we need to disable navigations when both the embedder and nested
-  // frames have already disabled network.
-  bool IsDisabledEmbedderInitiatedFencedFrameNavigation();
 
   // Sets the expected process to the process of the current associated RFH.
   void SetExpectedProcessIfAssociated();
@@ -2724,8 +2700,6 @@ class CONTENT_EXPORT NavigationRequest
   // If true, any extra headers provided will be removed on a cross-origin
   // redirect.
   bool remove_extra_headers_on_cross_origin_redirect_ = false;
-  mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-      resume_after_deferred_commit_listener_;
 
   base::WeakPtrFactory<NavigationRequest> weak_factory_{this};
 };

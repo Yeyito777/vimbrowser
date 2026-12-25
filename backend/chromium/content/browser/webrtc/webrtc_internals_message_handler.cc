@@ -133,10 +133,6 @@ void WebRTCInternalsMessageHandler::OnSetEventLogRecordingsEnabled(
 void WebRTCInternalsMessageHandler::OnSetDataChannelRecordingsEnabled(
     bool enable,
     const base::ListValue& /* unused_list */) {
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kWebRtcAllowDataChannelRecordingInWebrtcInternals)) {
-    return;
-  }
   if (enable) {
     webrtc_internals_->EnableDataChannelRecordings(web_ui()->GetWebContents());
   } else {

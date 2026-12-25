@@ -49,8 +49,7 @@ class CORE_EXPORT HTMLImageElement
     : public HTMLElement,
       public ImageElementBase,
       public ActiveScriptWrappable<HTMLImageElement>,
-      public FormAssociated,
-      public LocalFrameView::LifecycleNotificationObserver {
+      public FormAssociated {
   DEFINE_WRAPPERTYPEINFO();
 
  public:
@@ -245,9 +244,6 @@ class CORE_EXPORT HTMLImageElement
   HTMLImageLoader& GetImageLoader() const override { return *image_loader_; }
   void NotifyViewportChanged();
   void CreateMediaQueryListIfDoesNotExist();
-
-  // LocalFrameView::LifecycleNotificationObserver
-  void DidFinishLayout() override;
 
   Member<HTMLImageLoader> image_loader_;
   Member<ViewportChangeListener> listener_;

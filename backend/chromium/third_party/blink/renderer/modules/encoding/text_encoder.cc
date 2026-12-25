@@ -40,11 +40,6 @@
 
 namespace blink {
 
-// Controls if TextEncode will throw an exception when failed to allocate
-// buffer.
-BASE_FEATURE(kThrowExceptionWhenTextEncodeOOM,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 TextEncoder* TextEncoder::Create(ExecutionContext* context,
                                  ExceptionState& exception_state) {
   return MakeGarbageCollected<TextEncoder>(Utf8Encoding());
@@ -74,17 +69,13 @@ NotShared<DOMUint8Array> TextEncoder::encode(const String& input,
   std::string result = VisitCharacters(input, [this](auto chars) {
     return codec_->Encode(chars, UnencodableHandling::kNoUnencodables);
   });
-  if (base::FeatureList::IsEnabled(kThrowExceptionWhenTextEncodeOOM)) {
-    NotShared<DOMUint8Array> result_array(
-        DOMUint8Array::CreateOrNull(base::as_byte_span(result)));
-    if (result_array.IsNull()) {
-      exception_state.ThrowDOMException(DOMExceptionCode::kUnknownError,
-                                        "Failed to allocate buffer.");
-    }
-    return result_array;
+  NotShared<DOMUint8Array> result_array(
+      DOMUint8Array::CreateOrNull(base::as_byte_span(result)));
+  if (result_array.IsNull()) {
+    exception_state.ThrowDOMException(DOMExceptionCode::kUnknownError,
+                                      "Failed to allocate buffer.");
   }
-  return NotShared<DOMUint8Array>(
-      DOMUint8Array::Create(base::as_byte_span(result)));
+  return result_array;
 }
 
 TextEncoderEncodeIntoResult* TextEncoder::encodeInto(

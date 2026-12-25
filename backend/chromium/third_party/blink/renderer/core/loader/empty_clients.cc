@@ -111,6 +111,8 @@ void EmptyLocalFrameClient::BeginNavigation(
     WebFrameLoadType,
     mojom::blink::ForceHistoryPush,
     bool,
+    // TODO(crbug.com/1315802): Refactor _unfencedTop handling.
+    bool,
     mojom::blink::TriggeringEventInfo,
     network::mojom::CSPDisposition,
     mojo::PendingRemote<mojom::blink::BlobURLToken>,

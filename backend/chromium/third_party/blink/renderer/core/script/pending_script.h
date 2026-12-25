@@ -143,8 +143,7 @@ class CORE_EXPORT PendingScript : public GarbageCollected<PendingScript>,
   // This is virtual only for testing.
   virtual void ExecuteScriptBlock();
 
-  // Check if this script is eligible for kLowPriorityAsyncScriptExecution
-  // feature (see crbug/1348467).
+  // Whether this async script may run at low priority (see crbug/1348467).
   virtual bool IsEligibleForLowPriorityAsyncScriptExecution() const {
     return false;
   }

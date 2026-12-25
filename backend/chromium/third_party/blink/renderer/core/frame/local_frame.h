@@ -422,6 +422,7 @@ class CORE_EXPORT LocalFrame final
   PositionForPoint(const PhysicalOffset& frame_point);
   Document* DocumentAtPoint(const PhysicalOffset&);
 
+
   bool ShouldThrottleRendering() const;
 
   // Returns frame scheduler for this frame.
@@ -477,6 +478,7 @@ class CORE_EXPORT LocalFrame final
 
   WebContentSettingsClient* GetContentSettingsClient();
   const mojom::RendererContentSettingsPtr& GetContentSettings() const;
+
 
   PerformanceMonitor* GetPerformanceMonitor() {
     return performance_monitor_.Get();
@@ -599,6 +601,9 @@ class CORE_EXPORT LocalFrame final
   //   the subresource filter).
   std::optional<AdScriptIdentifier> CreationAdScript() const;
 
+  // Updates the frame color overlay to match the highlight ad setting.
+  void UpdateAdHighlight();
+
   ClientHintsPreferences& GetClientHintsPreferences() {
     return client_hints_preferences_;
   }
@@ -626,6 +631,13 @@ class CORE_EXPORT LocalFrame final
   // main frame.
   void SetNavigationConfidence(double randomized_trigger_rate,
                                mojom::blink::ConfidenceLevel confidence);
+
+  // Overlays a color on top of this LocalFrameView.
+  void SetFrameColorOverlay(SkColor color);
+
+  void UpdateFrameColorOverlayPrePaint();
+
+  void PaintFrameColorOverlay(GraphicsContext&);
 
   // To be called from OomInterventionImpl.
   void ForciblyPurgeV8Memory();
@@ -721,14 +733,27 @@ class CORE_EXPORT LocalFrame final
 
   void SetEvictCachedSessionStorageOnFreezeOrUnload();
 
+  // Whether to maintain a trivial session history.
+  //
+  // Explainer:
+  // https://github.com/jeremyroman/alternate-loading-modes/blob/main/browsing-context.md#session-history
+  bool ShouldMaintainTrivialSessionHistory() const;
+
   // Invoked on first contentful paint on this frame.
   void OnFirstContentfulPaint(const base::TimeTicks& paint_time,
                               const base::TimeTicks& navigation_time);
 
   void WriteIntoTrace(perfetto::TracedValue ctx) const;
 
+  bool AncestorOrSelfHasCSPEE() const { return ancestor_or_self_has_cspee_; }
+  void SetAncestorOrSelfHasCSPEE(bool has_policy) {
+    ancestor_or_self_has_cspee_ = has_policy;
+  }
+
   void SetBackgroundColorPaintImageGeneratorForTesting(
       BackgroundColorPaintImageGenerator* generator);
+
+  std::optional<SkColor> GetFrameOverlayColor() const;
 
   // Returns a PendingRemote resolved via this frame's BrowserInterfaceBroker
   // for use when creating the PublicUrlManager instance in threaded worklets.
@@ -875,6 +900,7 @@ class CORE_EXPORT LocalFrame final
 
   bool ShouldThrottleDownload();
 
+
   void OnStorageAccessCallback(base::OnceCallback<void(bool)> callback,
                                mojom::blink::StorageTypeAccessed storage_type,
                                bool isAllowed);
@@ -947,6 +973,8 @@ class CORE_EXPORT LocalFrame final
 
   IsCapturingMediaCallback is_capturing_media_callback_;
 
+  Member<FrameOverlay> frame_color_overlay_;
+
   std::optional<base::UnguessableToken> embedding_token_;
 
   std::unique_ptr<WebPrescientNetworking> prescient_networking_;
@@ -995,6 +1023,8 @@ class CORE_EXPORT LocalFrame final
   // True if this frame is a frame that had a script tagged as an ad on the v8
   // stack at the time of creation. This is updated in `SetAdEvidence()`,
   // allowing the bit to be propagated when a frame navigates cross-origin.
+  // Fenced frames do not set this bit for the initial empty document, see
+  // SubresourceFilterAgent::Initialize.
   bool is_frame_created_by_ad_script_ = false;
 
   // The ancestry chain of ad script identifiers leading to this frame's
@@ -1009,6 +1039,12 @@ class CORE_EXPORT LocalFrame final
   AdTracker::AdScriptAncestry ad_script_ancestry_;
 
   bool evict_cached_session_storage_on_freeze_or_unload_ = false;
+
+
+  // Stores whether this frame is affected by a CSPEE policy (from any ancestor
+  // frame). Calculated browser-side and used to help determine if this frame
+  // is allowed to load a new child opaque-ads fenced frame.
+  bool ancestor_or_self_has_cspee_ = false;
 
   // Used to prevent signaling idle network notifications more than once for a
   // given document. Reset when a new document is committed.

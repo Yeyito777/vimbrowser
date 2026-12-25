@@ -365,6 +365,7 @@ void ChromeClientImpl::FinishScrollFocusedEditableIntoView(
     mojom::blink::ScrollIntoViewParamsPtr params) {
   DCHECK(web_view_);
   DCHECK(web_view_->MainFrameImpl());
+  DCHECK(!web_view_->IsFencedFrameRoot());
   web_view_->FinishScrollFocusedEditableIntoView(caret_rect_in_root_frame,
                                                  std::move(params));
 }
@@ -524,7 +525,7 @@ gfx::Rect ChromeClientImpl::LocalRootToScreenDIPs(
       WebLocalFrameImpl::FromFrame(frame)->LocalRootFrameWidget();
 
   gfx::Rect rect_in_widget;
-  if (widget->ForMainFrame()) {
+  if (widget->ForTopMostMainFrame()) {
     rect_in_widget = frame.GetPage()->GetVisualViewport().RootFrameToViewport(
         rect_in_local_root);
   } else {

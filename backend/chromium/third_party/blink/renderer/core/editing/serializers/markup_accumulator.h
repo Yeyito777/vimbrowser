@@ -92,10 +92,6 @@ class CORE_EXPORT MarkupAccumulator {
   // may emit markup here, i.e., if they want to provide a substitute for this
   // element.
   virtual EmitElementChoice WillProcessElement(const Element& element);
-  // Called just before closing a <template> element used to serialize a
-  // shadow root. `auxiliary_tree` is the shadow root that has just been
-  // serialized into the <template> element.
-  virtual void WillCloseSyntheticTemplateElement(ShadowRoot& auxiliary_tree) {}
 
   MarkupFormatter formatter_;
   StringBuilder markup_;

@@ -175,7 +175,6 @@
 #include "third_party/blink/renderer/core/layout/hit_test_result.h"
 #include "third_party/blink/renderer/core/layout/layout_object_inlines.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/layout/text_autosizer.h"
 #include "third_party/blink/renderer/core/lcp_critical_path_predictor/lcp_critical_path_predictor.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/loader/frame_load_request.h"
@@ -989,7 +988,6 @@ void LocalFrame::SetDOMWindow(LocalDOMWindow* dom_window) {
   GetWindowProxyManager()->ClearForNavigation();
   dom_window_ = dom_window;
   dom_window->Initialize();
-  GetFrameScheduler()->SetAgentClusterId(GetAgentClusterId());
 }
 
 Document* LocalFrame::GetDocument() const {
@@ -1042,12 +1040,6 @@ void LocalFrame::HookBackForwardCacheEviction() {
   // the frame must not be mutated e.g., by JavaScript execution, then the
   // frame must be evicted in such cases.
   DCHECK(RuntimeEnabledFeatures::BackForwardCacheEnabled());
-  if (base::FeatureList::IsEnabled(
-          features::kBackForwardCachePauseMicrotasks)) {
-    if (LocalDOMWindow* window = DomWindow()) {
-      microtasks_pauser_ = window->GetAgent()->event_loop()->PauseMicrotasks();
-    }
-  }
   static_cast<LocalWindowProxyManager*>(GetWindowProxyManager())
       ->SetAbortScriptExecution(
           [](v8::Isolate* isolate, v8::Local<v8::Context> context) {
@@ -1057,21 +1049,12 @@ void LocalFrame::HookBackForwardCacheEviction() {
             LocalFrame* frame = window->GetFrame();
             if (frame) {
               SourceLocation* source_location = nullptr;
-              if (base::FeatureList::IsEnabled(
-                      features::kCaptureJSExecutionLocation)) {
-                // Capture the source location of the JS execution if the flag
-                // is enabled.
-                source_location = CaptureSourceLocation();
-              }
+              // Capture the source location of the JS execution if the flag
+              // is enabled.
+              source_location = CaptureSourceLocation();
               frame->EvictFromBackForwardCache(
                   mojom::blink::RendererEvictionReason::kJavaScriptExecution,
                   source_location);
-              if (base::FeatureList::IsEnabled(
-                      features::kBackForwardCacheDWCOnJavaScriptExecution)) {
-                // Adding |DumpWithoutCrashing()| here to make sure this is not
-                // happening in any tests, except for when this is expected.
-                base::debug::DumpWithoutCrashing();
-              }
             }
           });
 }
@@ -1086,7 +1069,6 @@ void LocalFrame::RemoveBackForwardCacheEviction() {
   // for any reason. Change the deferring state from |kBufferIncoming| to
   // |kStrict| so that network related eviction cannot happen.
   GetDocument()->Fetcher()->SetDefersLoading(LoaderFreezeMode::kStrict);
-  microtasks_pauser_.reset();
 }
 
 void LocalFrame::SetTextDirection(base::i18n::TextDirection direction) {
@@ -1267,24 +1249,6 @@ int NumberOfSuddenTerminationEventListeners(const EventTarget& event_target,
 void LocalFrame::UpdateSuddenTerminationStatus(
     bool added_listener,
     mojom::blink::SuddenTerminationDisablerType disabler_type) {
-  if (features::IsUnloadBlocklisted()) {
-    // Block BFCache for using the unload handler. Originally unload handler was
-    // not a blocklisted feature, but we make them blocklisted so the source
-    // location will be captured. See https://crbug.com/1513120 for details.
-    if (disabler_type ==
-        mojom::blink::SuddenTerminationDisablerType::kUnloadHandler) {
-      if (added_listener) {
-        if (feature_handle_for_scheduler_) {
-          return;
-        }
-        feature_handle_for_scheduler_ = GetFrameScheduler()->RegisterFeature(
-            SchedulingPolicy::Feature::kUnloadHandler,
-            {SchedulingPolicy::DisableBackForwardCache()});
-      } else {
-        feature_handle_for_scheduler_.reset();
-      }
-    }
-  }
   GetLocalFrameHostRemote().SuddenTerminationDisablerChanged(added_listener,
                                                              disabler_type);
 }
@@ -2035,16 +1999,7 @@ LocalFrame::LazyLoadImageSetting LocalFrame::GetLazyLoadImageSetting() const {
     return LocalFrame::LazyLoadImageSetting::kDisabled;
   }
 
-  if (GetDocument()->IsPageVisible()) {
-    return LocalFrame::LazyLoadImageSetting::kEnabledExplicit;
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kEnableLazyLoadImageForInvisiblePage)) {
-    return LocalFrame::LazyLoadImageSetting::kEnabledExplicit;
-  }
-  // Disable lazyload for backgrounded pages including NoStatePrefetch.
-  return LocalFrame::LazyLoadImageSetting::kDisabled;
+  return LocalFrame::LazyLoadImageSetting::kEnabledExplicit;
 }
 
 scoped_refptr<network::SharedURLLoaderFactory>
@@ -2145,25 +2100,6 @@ void LocalFrame::SetViewportIntersectionFromParent(
     if (rect.IsEmpty())
       rect.set_origin(gfx::Point(0, 0));
     Client()->OnMainFrameIntersectionChanged(rect);
-  }
-
-  // Viewport intersection state needs to be updated when remote ancestor
-  // frames and their respective scroll positions, clips, etc change.
-  if (intersection_state_.viewport_intersection !=
-          intersection_state.viewport_intersection ||
-      intersection_state_.outermost_main_frame_size !=
-          intersection_state.outermost_main_frame_size) {
-    int viewport_intersect_area =
-        intersection_state.viewport_intersection.size()
-            .GetCheckedArea()
-            .ValueOrDefault(INT_MAX);
-    int outermost_main_frame_area =
-        intersection_state.outermost_main_frame_size.GetCheckedArea()
-            .ValueOrDefault(INT_MAX);
-    float ratio = 1.0f * viewport_intersect_area / outermost_main_frame_area;
-    const float ratio_threshold =
-        1.0f * features::kLargeFrameSizePercentThreshold.Get() / 100;
-    GetFrameScheduler()->SetVisibleAreaLarge(ratio > ratio_threshold);
   }
 
   // We only schedule an update if the viewport intersection or occlusion state
@@ -2401,13 +2337,6 @@ BlockingDetailsList LocalFrame::ConvertFeatureAndLocationToMojomStruct(
   return blocking_details_list;
 }
 
-const base::UnguessableToken& LocalFrame::GetAgentClusterId() const {
-  if (const LocalDOMWindow* window = DomWindow()) {
-    return window->GetAgentClusterID();
-  }
-  return base::UnguessableToken::Null();
-}
-
 void LocalFrame::OnTaskCompleted(base::TimeTicks start_time,
                                  base::TimeTicks end_time) {
   if (FrameWidget* widget = GetWidgetForLocalRoot()) {
@@ -2496,7 +2425,6 @@ void LocalFrame::SetHadUserInteraction(bool had_user_interaction) {
   DomWindow()->closewatcher_stack()->SetHadUserInteraction(
       had_user_interaction);
 
-  GetFrameScheduler()->SetHadUserActivation(had_user_interaction);
 }
 
 void LocalFrame::SetStorageAccessApiStatus(net::StorageAccessApiStatus status) {

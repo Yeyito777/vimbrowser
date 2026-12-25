@@ -384,8 +384,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
 
   bool WillBeDestroyed() const { return will_be_destroyed_; }
 
-  void OnDevToolsSessionConnectionChanged(bool attached);
-
   // Helper to get the non-emulated device scale factor.
   float GetOriginalDeviceScaleFactor() const;
 

@@ -145,9 +145,6 @@ struct CreateViewParams {
   // The ColorProviderColorMaps for this view.
   blink.mojom.ColorProviderColorMaps color_provider_colors;
 
-  // Indicates which browsing context group the page in this view belongs to.
-  mojo_base.mojom.UnguessableToken browsing_context_group_token;
-
   // A snapshot of the history information when this view was created.
   int32 history_index = -1;
   int32 history_length = 0;
@@ -222,7 +219,7 @@ struct CreateProvisionalLocalMainFrameParams {
 struct CreateRemoteMainFrameParams {
   blink.mojom.RemoteFrameToken token;
 
-  // The communication channels for the Remote/RemoteMainFrame in this view.
+  // The communication channels for the RemoteFrame in this view.
   blink.mojom.RemoteFrameInterfacesFromBrowser frame_interfaces;
   blink.mojom.RemoteMainFrameInterfaces main_frame_interfaces;
 };
@@ -653,9 +650,6 @@ struct CreateNewWindowReply {
   // response.
   blink.mojom.PolicyContainer policy_container;
 
-  // Indicates which browsing context group the page in this view belongs to.
-  mojo_base.mojom.UnguessableToken browsing_context_group_token;
-
   // The ColorProviderColorMaps for this view.
   blink.mojom.ColorProviderColorMaps color_provider_colors;
 
@@ -761,9 +755,7 @@ interface FrameHost {
       pending_remote<blink.mojom.BlobURLToken>? blob_url_token,
       pending_associated_remote<NavigationClient>? navigation_client,
       pending_remote<blink.mojom.NavigationStateKeepAliveHandle>?
-          initiator_navigation_state_keep_alive_handle,
-      pending_receiver<blink.mojom.NavigationResumeDeferredCommitListener>?
-          resume_deferred_commit_listener);
+          initiator_navigation_state_keep_alive_handle);
 
   // Sent when a subresource response has started.
   //

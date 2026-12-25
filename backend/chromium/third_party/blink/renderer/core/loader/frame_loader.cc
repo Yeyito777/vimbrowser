@@ -411,6 +411,7 @@ void FrameLoader::DispatchUnloadEventAndFillOldDocumentInfoIfNeeded(
   old_document_info->history_item = GetDocumentLoader()->GetHistoryItem();
   old_document_info->was_focused_frame =
       (frame_->GetPage()->GetFocusController().FocusedFrame() == frame_);
+  old_document_info->overlay_color = frame_->GetFrameOverlayColor();
 
   base::ElapsedTimer elapsed_timer;
   frame_->GetDocument()->DispatchUnloadEvents(
@@ -939,10 +940,11 @@ void FrameLoader::StartNavigation(FrameLoadRequest& request,
       CalculateClientRedirectPolicy(
           request.GetClientNavigationReason(), frame_load_type,
           IsOnInitialEmptyDocument()) == ClientRedirectPolicy::kClientRedirect,
-      request.GetTriggeringEventInfo(), should_check_main_world_csp,
-      request.GetBlobURLToken(), request.GetInputStartTime(),
-      request.GetCreationTime(), request.HrefTranslate().GetString(),
-      request.GetInitiatorFrameToken(), request.GetSourceLocation(),
+      request.IsUnfencedTopNavigation(), request.GetTriggeringEventInfo(),
+      should_check_main_world_csp, request.GetBlobURLToken(),
+      request.GetInputStartTime(), request.GetCreationTime(),
+      request.HrefTranslate().GetString(), request.GetInitiatorFrameToken(),
+      request.GetSourceLocation(),
       request.TakeInitiatorNavigationStateKeepAliveHandle(),
       request.IsContainerInitiated(),
       request.GetWindowFeatures().explicit_opener);

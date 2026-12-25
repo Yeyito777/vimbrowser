@@ -20,7 +20,7 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_url_pattern_result.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
 #include "third_party/blink/renderer/core/frame/web_feature.h"
-#include "third_party/blink/renderer/core/url_pattern/url_pattern_canon.h"
+#include "third_party/blink/renderer/core/url_pattern/url_pattern_dummy_url_canon.h"
 #include "third_party/blink/renderer/core/url_pattern/url_pattern_component.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/bindings/script_regexp.h"
@@ -40,7 +40,7 @@
 namespace blink {
 
 using url_pattern::Component;
-using url_pattern::ValueType;
+using url_pattern_dummy_url_canon::ValueType;
 
 namespace {
 
@@ -195,7 +195,7 @@ void ApplyInit(const URLPatternInit* init,
   // Apply the URLPatternInit component values on top of the default and
   // baseURL values.
   if (init->hasProtocol()) {
-    protocol = url_pattern::CanonicalizeProtocol(init->protocol(), type,
+    protocol = url_pattern_dummy_url_canon::CanonicalizeProtocol(init->protocol(), type,
                                                  exception_state);
     if (exception_state.HadException())
       return;
@@ -203,20 +203,20 @@ void ApplyInit(const URLPatternInit* init,
   if (init->hasUsername() || init->hasPassword()) {
     String init_username = init->hasUsername() ? init->username() : String();
     String init_password = init->hasPassword() ? init->password() : String();
-    url_pattern::CanonicalizeUsernameAndPassword(init_username, init_password,
+    url_pattern_dummy_url_canon::CanonicalizeUsernameAndPassword(init_username, init_password,
                                                  type, username, password,
                                                  exception_state);
     if (exception_state.HadException())
       return;
   }
   if (init->hasHostname()) {
-    hostname = url_pattern::CanonicalizeHostname(init->hostname(), type,
+    hostname = url_pattern_dummy_url_canon::CanonicalizeHostname(init->hostname(), type,
                                                  exception_state);
     if (exception_state.HadException())
       return;
   }
   if (init->hasPort()) {
-    port = url_pattern::CanonicalizePort(init->port(), type, protocol,
+    port = url_pattern_dummy_url_canon::CanonicalizePort(init->port(), type, protocol,
                                          exception_state);
     if (exception_state.HadException())
       return;
@@ -239,19 +239,19 @@ void ApplyInit(const URLPatternInit* init,
             StrCat({StringView(base_path, 0, slash_index + 1), pathname});
       }
     }
-    pathname = url_pattern::CanonicalizePathname(protocol, pathname, type,
+    pathname = url_pattern_dummy_url_canon::CanonicalizePathname(protocol, pathname, type,
                                                  exception_state);
     if (exception_state.HadException())
       return;
   }
   if (init->hasSearch()) {
     search =
-        url_pattern::CanonicalizeSearch(init->search(), type, exception_state);
+        url_pattern_dummy_url_canon::CanonicalizeSearch(init->search(), type, exception_state);
     if (exception_state.HadException())
       return;
   }
   if (init->hasHash()) {
-    hash = url_pattern::CanonicalizeHash(init->hash(), type, exception_state);
+    hash = url_pattern_dummy_url_canon::CanonicalizeHash(init->hash(), type, exception_state);
     if (exception_state.HadException())
       return;
   }

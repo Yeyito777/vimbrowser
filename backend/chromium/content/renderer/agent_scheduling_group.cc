@@ -55,8 +55,6 @@ void CreateRemoteMainFrame(
         remote_frame_receiver,
     mojo::PendingAssociatedRemote<blink::mojom::RemoteMainFrameHost>
         remote_main_frame_host,
-    mojo::PendingAssociatedReceiver<blink::mojom::RemoteMainFrame>
-        remote_main_frame_receiver,
     base::UnguessableToken& devtools_main_frame_token,
     blink::mojom::FrameReplicationStatePtr replication_state,
     blink::WebFrame* opener_frame,
@@ -69,8 +67,7 @@ void CreateRemoteMainFrame(
 
   // The WebRemoteFrame created here was already attached to the Page as its
   // main frame, so we can call WebView's DidAttachRemoteMainFrame().
-  web_view->DidAttachRemoteMainFrame(std::move(remote_main_frame_host),
-                                     std::move(remote_main_frame_receiver));
+  web_view->DidAttachRemoteMainFrame(std::move(remote_main_frame_host));
 }
 
 // Blink inappropriately makes decisions if there is a WebViewClient set,
@@ -170,8 +167,8 @@ blink::WebView* AgentSchedulingGroup::CreateWebView(
       opener_frame ? opener_frame->View() : nullptr,
       std::move(params->blink_page_broadcast), agent_group_scheduler(),
       params->session_storage_namespace_id, params->base_background_color,
-      params->browsing_context_group_token, &params->color_provider_colors,
-      params->history_index, params->history_length);
+      &params->color_provider_colors, params->history_index,
+      params->history_length);
 
   web_view->SetRendererPreferences(params->renderer_preferences);
   web_view->SetWebPreferences(params->web_preferences);
@@ -187,7 +184,6 @@ blink::WebView* AgentSchedulingGroup::CreateWebView(
           std::move(remote_params->frame_interfaces->frame_host),
           std::move(remote_params->frame_interfaces->frame_receiver),
           std::move(remote_params->main_frame_interfaces->main_frame_host),
-          std::move(remote_params->main_frame_interfaces->main_frame),
           params->devtools_main_frame_token,
           std::move(params->replication_state), opener_frame, web_view);
       break;
@@ -252,7 +248,7 @@ blink::WebView* AgentSchedulingGroup::CreateWebView(
       CreateRemoteMainFrame(
           remote_frame_token, mojo::NullAssociatedRemote(),
           mojo::NullAssociatedReceiver(), mojo::NullAssociatedRemote(),
-          mojo::NullAssociatedReceiver(), params->devtools_main_frame_token,
+          params->devtools_main_frame_token,
           params->replication_state.Clone(), nullptr, web_view);
 
       auto& provisional_local_params =

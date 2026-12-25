@@ -1035,8 +1035,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::Create(
       nullptr /* prefetched_signed_exchange_cache */,
       GetRenderFrameHostForBackForwardCacheRestore(frame_tree_node, entry),
       initiator_process_id, was_opener_suppressed, is_pdf,
-      is_embedder_initiated_fenced_frame_navigation,
-      mojo::NullReceiver() /* deferred_commit_resume_listener */));
+      is_embedder_initiated_fenced_frame_navigation));
 
   return navigation_request;
 }
@@ -1053,9 +1052,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateRendererInitiated(
     scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
     mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
     scoped_refptr<PrefetchedSignedExchangeCache>
-        prefetched_signed_exchange_cache,
-    mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-        deferred_commit_resume_listener) {
+        prefetched_signed_exchange_cache) {
   TRACE_EVENT("navigation", "NavigationRequest::CreateRendererInitiated");
   // Only normal navigations to a different document or reloads are expected.
   // - Renderer-initiated same document navigations never start in the browser.
@@ -1126,7 +1123,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateRendererInitiated(
           /*not_restored_reasons=*/nullptr,
           /*load_with_storage_access=*/
           net::StorageAccessApiStatus::kNone,
-          /*browsing_context_group_info=*/std::nullopt,
           /*lcpp_hint=*/nullptr, blink::CreateDefaultRendererContentSettings(),
           /*visited_link_salt=*/std::nullopt,
           /*local_surface_id=*/std::nullopt,
@@ -1159,8 +1155,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateRendererInitiated(
       std::nullopt,  // rfh_restored_from_back_forward_cache
       initiator_process_id,
       /*was_opener_suppressed=*/false, /*is_pdf=*/false,
-      /*is_embedder_initiated_fenced_frame_navigation=*/false,
-      std::move(deferred_commit_resume_listener)));
+      /*is_embedder_initiated_fenced_frame_navigation=*/false));
 
   return navigation_request;
 }
@@ -1271,7 +1266,6 @@ NavigationRequest::CreateForSynchronousRendererCommit(
           /*not_restored_reasons=*/nullptr,
           /*load_with_storage_access=*/
           net::StorageAccessApiStatus::kNone,
-          /*browsing_context_group_info=*/std::nullopt,
           /*lcpp_hint=*/nullptr, blink::CreateDefaultRendererContentSettings(),
           /*visited_link_salt=*/std::nullopt,
           /*local_surface_id=*/std::nullopt,
@@ -1356,9 +1350,7 @@ NavigationRequest::NavigationRequest(
     int initiator_process_id,
     bool was_opener_suppressed,
     bool is_pdf,
-    bool is_embedder_initiated_fenced_frame_navigation,
-    mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-        deferred_commit_resume_listener)
+    bool is_embedder_initiated_fenced_frame_navigation)
     : frame_tree_node_(frame_tree_node),
       is_synchronous_renderer_commit_(is_synchronous_renderer_commit),
       common_params_(std::move(common_params)),
@@ -1461,9 +1453,6 @@ NavigationRequest::NavigationRequest(
             : blink::mojom::ParentResourceTimingAccess::
                   kReportWithoutResponseDetails;
   }
-
-  resume_after_deferred_commit_listener_ =
-      std::move(deferred_commit_resume_listener);
 
   navigation_or_document_handle_ =
       NavigationOrDocumentHandle::CreateForNavigation(*this);
@@ -3628,25 +3617,6 @@ void NavigationRequest::OnResponseStarted(
   }
 
   const auto& url = common_params_->url;
-
-  if (IsDisabledEmbedderInitiatedFencedFrameNavigation()) {
-    frame_tree_node_->current_frame_host()->AddMessageToConsole(
-        blink::mojom::ConsoleMessageLevel::kError,
-        "Embedder-initiated navigations of fenced frames are not allowed after "
-        "both the embedder and embedded fenced frame network access has been "
-        "disabled.");
-    auto completion_status =
-        network::URLLoaderCompletionStatus(net::ERR_ABORTED);
-    error_navigation_trigger_ =
-        ErrorNavigationTrigger::kFencedFrameEmbedderInitiatedNavigation;
-    OnRequestFailedInternal(completion_status,
-                            /*skip_throttles=*/false,
-                            /*error_page_content=*/std::nullopt,
-                            /*collapse_frame=*/false);
-    // DO NOT ADD CODE after this. The previous call to
-    // OnRequestFailedInternal has destroyed the NavigationRequest.
-    return;
-  }
 
   // The fenced frame root and the nested iframes are required to have the
   // Supports-Loading-Mode HTTP response header "fenced-frame" to be able to
@@ -6925,20 +6895,6 @@ void NavigationRequest::ReadyToCommitNavigation(bool is_error) {
         fenced_frame_properties_->mapped_url().has_value()) {
       fenced_frame_properties_->UpdateMappedURL(GetURL());
     }
-
-    // For fenced frames with flexible permissions, pass in information needed
-    // to build a replica of the embedder's permissions policies. This does not
-    // happen for URN iframes as they can get their embedder's permissions
-    // policies directly in the renderer.
-    if (base::FeatureList::IsEnabled(
-            blink::features::kFencedFramesLocalUnpartitionedDataAccess) &&
-        GetNavigatingFrameType() == FrameType::kFencedFrameRoot &&
-        fenced_frame_properties_->effective_enabled_permissions().size() ==
-            0u) {
-      fenced_frame_properties_->UpdateParentParsedPermissionsPolicy(
-          GetParentFrameOrOuterDocument()->GetPermissionsPolicy(),
-          GetParentFrameOrOuterDocument()->GetLastCommittedOrigin());
-    }
   }
 }
 
@@ -8924,55 +8880,6 @@ void NavigationRequest::ResetViewTransitionState() {
     previous_rfh->GetAssociatedLocalFrame()
         ->NotifyViewTransitionAbortedToOldDocument();
   }
-}
-
-bool NavigationRequest::IsDisabledEmbedderInitiatedFencedFrameNavigation() {
-  // The untrusted network access check only applies to embedder-initiated
-  // fenced frame root navigations. Note that
-  // `is_embedder_initiated_fenced_frame_navigation_` being true includes fenced
-  // frame and urn iframe embedder initiated navigations, so we need the
-  // additional `IsFencedFrameRoot` check.
-  if (frame_tree_node_->IsFencedFrameRoot() &&
-      is_embedder_initiated_fenced_frame_navigation_ &&
-      base::FeatureList::IsEnabled(
-          blink::features::kFencedFramesLocalUnpartitionedDataAccess)) {
-    const std::optional<FencedFrameProperties>&
-        embedder_fenced_frame_properties = GetParentFrameOrOuterDocument()
-                                               ->frame_tree_node()
-                                               ->GetFencedFrameProperties();
-    const std::optional<FencedFrameProperties>& target_fenced_frame_properties =
-        frame_tree_node_->GetFencedFrameProperties(
-            FencedFramePropertiesNodeSource::kFrameTreeRoot);
-
-    if (target_fenced_frame_properties.has_value() &&
-        target_fenced_frame_properties
-            ->HasDisabledNetworkForCurrentFrameTree() &&
-        embedder_fenced_frame_properties.has_value() &&
-        embedder_fenced_frame_properties
-            ->HasDisabledNetworkForCurrentFrameTree()) {
-      // Navigation should be aborted if:
-      // 1. The nested fenced frame has disabled the untrusted network access.
-      // 2. The embedder fenced frame has disabled the untrusted network access
-      // after the navigation starts.
-      //
-      // Note: The navigation is allowed if only embedder fenced frame has
-      // disabled the untrusted network access. This allows the fenced frame
-      // to navigate its nested fenced frame to a nested config while the parent
-      // fenced frame disables its own network.
-      //
-      // After top-level FF disables its network, the nested FF's navigation
-      // may not have committed yet. Top-level FF has no way of knowing when it
-      // is safe to disable network for nested FF (and it would be a privacy
-      // violation for it to know), so nested FF has to disable network for
-      // itself if it wants to get shared storage access.
-      //
-      // For top-level FF, it does not have shared storage access until all
-      // its descendants have also disabled network.
-      return true;
-    }
-  }
-
-  return false;
 }
 
 const blink::RuntimeFeatureStateContext&

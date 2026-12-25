@@ -1113,6 +1113,7 @@ void DOMWindow::RecordWindowProxyAccessMetrics(
   if (!accessing_frame)
     return;
 
+    if (metrics_sub_sampler_.ShouldSample(0.0001)) {
   if (counter_it->second.property_access) {
     UseCounter::Count(accessing_window, *counter_it->second.property_access);
   }

@@ -416,28 +416,6 @@ void Navigator::DidNavigate(
         site_instance->group());
   }
 
-  // If this was the navigation of a top-level frame to another browsing context
-  // group, update the browsing context group in all the renderers that have a
-  // representation of this page. Do not update the page in the main frame's own
-  // process, as it was already updated during commit.
-  // TODO(crbug.com/40268712): See if that can be consolidated with other
-  // similar IPCs.
-  if (render_frame_host->is_main_frame() &&
-      navigation_request->browsing_context_group_swap().ShouldSwap()) {
-    SiteInstanceImpl* final_site_instance =
-        render_frame_host->GetSiteInstance();
-    base::UnguessableToken browsing_context_group_token =
-        final_site_instance->browsing_instance_token();
-    frame_tree.root()->render_manager()->ExecutePageBroadcastMethod(
-        [&browsing_context_group_token](RenderViewHostImpl* rvh) {
-          if (auto& broadcast = rvh->GetAssociatedPageBroadcast()) {
-            broadcast->UpdatePageBrowsingContextGroup(
-                browsing_context_group_token);
-          }
-        },
-        final_site_instance->group());
-  }
-
   // Send notification about committed provisional loads. This notification is
   // different from the NAV_ENTRY_COMMITTED notification which doesn't include
   // the actual URL navigated to.
@@ -771,9 +749,7 @@ void Navigator::OnBeginNavigation(
     mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
     scoped_refptr<PrefetchedSignedExchangeCache>
         prefetched_signed_exchange_cache,
-    int initiator_process_id,
-    mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-        deferred_commit_resume_listener) {
+    int initiator_process_id) {
   TRACE_EVENT0("navigation", "Navigator::OnBeginNavigation");
 
   if (common_params->is_history_navigation_in_new_child_frame) {
@@ -833,8 +809,7 @@ void Navigator::OnBeginNavigation(
           std::move(begin_params), controller_.GetLastCommittedEntryIndex(),
           controller_.GetEntryCount(), override_user_agent,
           std::move(blob_url_loader_factory), std::move(navigation_client),
-          std::move(prefetched_signed_exchange_cache),
-          std::move(deferred_commit_resume_listener)));
+          std::move(prefetched_signed_exchange_cache)));
   NavigationRequest* navigation_request = frame_tree_node->navigation_request();
 
   // This frame has already run beforeunload before it sent this IPC.  See if

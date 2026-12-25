@@ -141,9 +141,6 @@ using DocumentElementSetMap =
 
 namespace {
 
-// When enabled, CSS media queries are supported in <source> elements.
-BASE_FEATURE(kVideoSourceMediaQuerySupport, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // This enum is used to record histograms. Do not reorder.
 enum class MediaControlsShow {
   kAttribute = 0,
@@ -2278,9 +2275,7 @@ bool HTMLMediaElement::SupportsSave() const {
     return false;
 
   // It is not useful to offer a save feature on local files.
-  if (url.IsLocalFile() ||
-      (base::FeatureList::IsEnabled(blink::features::kContentSchemeIsLocal) &&
-       url.ProtocolIs(url::kContentScheme))) {
+  if (url.IsLocalFile()) {
     return false;
   }
 
@@ -3305,8 +3300,7 @@ KURL HTMLMediaElement::SelectNextSourceChild(
     // 3. If candidate has a media attribute whose value does not match the
     // environment, then end the synchronous section, and jump down to the
     // failed with elements step below.
-    if (!source->MediaQueryMatches() &&
-        base::FeatureList::IsEnabled(kVideoSourceMediaQuerySupport)) {
+    if (!source->MediaQueryMatches()) {
       goto checkAgain;
     }
 
@@ -4339,9 +4333,8 @@ void HTMLMediaElement::AudioSourceProviderImpl::Wrap(
     web_audio_source_provider_->SetClient(nullptr);
 
   web_audio_source_provider_ = std::move(provider);
-  if (web_audio_source_provider_) {
+  if (web_audio_source_provider_)
     web_audio_source_provider_->SetClient(client_.Get());
-  }
 }
 
 void HTMLMediaElement::AudioSourceProviderImpl::SetClient(

@@ -72,8 +72,6 @@ void StickyAdDetector::MaybeFireDetection(LocalFrame* outermost_main_frame) {
 
   base::Time current_time = base::Time::Now();
   if (last_detection_time_.has_value() &&
-      base::FeatureList::IsEnabled(
-          features::kFrequencyCappingForLargeStickyAdDetection) &&
       current_time < last_detection_time_.value() + kFireInterval) {
     return;
   }

@@ -707,10 +707,6 @@ WebLocalFrameImpl* WebViewHelper::LocalMainFrame() const {
   return To<WebLocalFrameImpl>(web_view_->MainFrame());
 }
 
-WebRemoteFrameImpl* WebViewHelper::RemoteMainFrame() const {
-  return To<WebRemoteFrameImpl>(web_view_->MainFrame());
-}
-
 TestWebFrameWidget* WebViewHelper::GetMainFrameWidget() const {
   return static_cast<TestWebFrameWidget*>(LocalMainFrame()->FrameWidgetImpl());
 }
@@ -728,12 +724,6 @@ void WebViewHelper::InitializeWebView(
     class WebView* opener,
     std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
         fenced_frame_mode) {
-  auto browsing_context_group_token = base::UnguessableToken::Create();
-  if (opener) {
-    WebViewImpl* opener_impl = To<WebViewImpl>(opener);
-    browsing_context_group_token =
-        opener_impl->GetPage()->BrowsingContextGroupToken();
-  }
   web_view_client =
       CreateDefaultClientIfNeeded(web_view_client, owned_web_view_client_);
 
@@ -746,7 +736,7 @@ void WebViewHelper::InitializeWebView(
       /*opener=*/opener, mojo::NullAssociatedReceiver(),
       *agent_group_scheduler_,
       /*session_storage_namespace_id=*/std::string(),
-      /*page_base_background_color=*/std::nullopt, browsing_context_group_token,
+      /*page_base_background_color=*/std::nullopt,
       /*color_provider_colors=*/nullptr,
       /*history_index=*/-1,
       /*history_length=*/0));
@@ -788,7 +778,6 @@ WebViewImpl* WebViewHelper::CreateWebView(WebViewClient* web_view_client,
       *agent_group_scheduler_,
       /*session_storage_namespace_id=*/std::string(),
       /*page_base_background_color=*/std::nullopt,
-      /*browsing_context_group_token=*/base::UnguessableToken::Create(),
       /*color_provider_colors=*/nullptr,
       /*history_index=*/-1,
       /*history_length=*/0));

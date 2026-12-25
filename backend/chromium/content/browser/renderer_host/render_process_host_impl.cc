@@ -1146,15 +1146,6 @@ bool IsUnusedAndTiedToBrowsingInstance(
   return stays_in_existing_browsing_instance;
 }
 
-// Returns true if `keep_alive_ref_count_` is allowed to be > 0.
-// When both of the features are enabled, fetch keepalive requests are expected
-// to be proxied via browser process, without increasing any
-// `keep_alive_ref_count_`.
-bool IsKeepAliveRefCountAllowed() {
-  return !base::FeatureList::IsEnabled(
-      blink::features::kKeepAliveInBrowserMigration);
-}
-
 static RenderProcessHost* FindEmptyBackgroundHostForReuse(
     BrowserContext* browser_context,
     SiteInstanceImpl* site_instance) {
@@ -2067,11 +2058,6 @@ RenderProcessHostImpl::GetInfoForBrowserContextDestructionCrashReporting() {
   if (delayed_cleanup_needed_)
     ret += " dcn";
 
-  if (keep_alive_ref_count_ != 0) {
-    CHECK(IsKeepAliveRefCountAllowed());
-    ret += " karc=" + base::NumberToString(keep_alive_ref_count_);
-  }
-
   if (shutdown_delay_ref_count_ != 0)
     ret += " sdrc=" + base::NumberToString(shutdown_delay_ref_count_);
 
@@ -2272,35 +2258,9 @@ base::Process::Priority RenderProcessHostImpl::GetPriority() const {
   return priority_.GetProcessPriority();
 }
 
-void RenderProcessHostImpl::IncrementKeepAliveRefCount(uint64_t handle_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  CHECK(!are_ref_counts_disabled_);
-  CHECK(!deleting_soon_);
-  CHECK(IsKeepAliveRefCountAllowed());
-  ++keep_alive_ref_count_;
-  DCHECK(!keep_alive_start_times_.contains(handle_id));
-  keep_alive_start_times_[handle_id] = base::Time::Now();
-}
-
 bool RenderProcessHostImpl::AreAllRefCountsZero() {
-  if (!IsKeepAliveRefCountAllowed()) {
-    CHECK_EQ(keep_alive_ref_count_, 0);
-  }
-  return keep_alive_ref_count_ == 0 && worker_ref_count_ == 0 &&
-         shutdown_delay_ref_count_ == 0 && pending_reuse_ref_count_ == 0 &&
+  return worker_ref_count_ == 0 && shutdown_delay_ref_count_ == 0 && pending_reuse_ref_count_ == 0 &&
          navigation_state_keepalive_count_ == 0;
-}
-
-void RenderProcessHostImpl::DecrementKeepAliveRefCount(uint64_t handle_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  CHECK(!are_ref_counts_disabled_);
-  CHECK(IsKeepAliveRefCountAllowed());
-  CHECK_GT(keep_alive_ref_count_, 0);
-  --keep_alive_ref_count_;
-  DCHECK(keep_alive_start_times_.contains(handle_id));
-  keep_alive_start_times_.erase(handle_id);
-  if (AreAllRefCountsZero())
-    Cleanup();
 }
 
 void RenderProcessHostImpl::IncrementPendingReuseRefCount() {
@@ -2318,17 +2278,6 @@ void RenderProcessHostImpl::DecrementPendingReuseRefCount() {
   if (AreAllRefCountsZero()) {
     Cleanup();
   }
-}
-
-std::string RenderProcessHostImpl::GetKeepAliveDurations() const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  std::stringstream result;
-  base::Time now = base::Time::Now();
-  result << keep_alive_start_times_.size() << " uid/time-deltas:";
-  for (auto entry : keep_alive_start_times_)
-    result << " " << entry.first << "/" << (now - entry.second);
-  result << ".";
-  return result.str();
 }
 
 size_t RenderProcessHostImpl::GetShutdownDelayRefCount() const {
@@ -2428,14 +2377,12 @@ void RenderProcessHostImpl::DisableRefCounts() {
     return;
   are_ref_counts_disabled_ = true;
 
-  keep_alive_ref_count_ = 0;
   worker_ref_count_ = 0;
   shutdown_delay_ref_count_ = 0;
   pending_reuse_ref_count_ = 0;
   navigation_state_keepalive_count_ = 0;
 
   // Cleaning up will also remove this from the SpareRenderProcessHostManager.
-  // (in this case |keep_alive_ref_count_| would be 0 even before).
   Cleanup();
 }
 
@@ -3183,7 +3130,6 @@ bool RenderProcessHostImpl::FastShutdownIfPossible(
     size_t page_count,
     bool skip_unload_handlers,
     bool ignore_workers,
-    bool ignore_keep_alive,
     bool ignore_pending_reuse,
     bool use_outermost_main_frame_check) {
   base::UmaHistogramBoolean(
@@ -3253,13 +3199,6 @@ bool RenderProcessHostImpl::FastShutdownIfPossible(
         return false;
       }
     }
-  }
-
-  // TODO(crbug.com/40236167): Remove this block once the migration is launched.
-  if (!ignore_keep_alive && keep_alive_ref_count_ != 0) {
-    CHECK(IsKeepAliveRefCountAllowed());
-    LogDelayReasonForFastShutdown(DelayShutdownReason::kFetchKeepAlive);
-    return false;
   }
 
   if (!ignore_workers && worker_ref_count_ != 0) {
@@ -3472,19 +3411,6 @@ void RenderProcessHostImpl::Cleanup() {
           proto->set_listener_count(listeners_.size());
         });
     LogDelayReasonForCleanup(DelayShutdownReason::kListener);
-    return;
-  }
-  if (keep_alive_ref_count_ > 0) {
-    CHECK(IsKeepAliveRefCountAllowed());
-    TRACE_EVENT(
-        "shutdown", "RenderProcessHostImpl::Cleanup : Have keep_alive_ref.",
-        ChromeTrackEvent::kRenderProcessHost, *this,
-        [&](perfetto::EventContext ctx) {
-          auto* proto =
-              ctx.event<ChromeTrackEvent>()->set_render_process_host_cleanup();
-          proto->set_keep_alive_ref_count(keep_alive_ref_count_);
-        });
-    LogDelayReasonForCleanup(DelayShutdownReason::kFetchKeepAlive);
     return;
   }
   if (shutdown_delay_ref_count_ > 0) {

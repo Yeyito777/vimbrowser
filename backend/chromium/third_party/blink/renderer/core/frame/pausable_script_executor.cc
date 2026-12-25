@@ -15,7 +15,6 @@
 #include "third_party/blink/public/mojom/frame/user_activation_notification_type.mojom-blink.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/task_type.h"
-#include "third_party/blink/public/web/extension_script_streamer.h"
 #include "third_party/blink/public/web/web_script_execution_callback.h"
 #include "third_party/blink/renderer/bindings/core/v8/sanitize_script_errors.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_evaluation_result.h"
@@ -143,15 +142,9 @@ class WebScriptExecutor : public PausableScriptExecutor::Executor {
   v8::LocalVector<v8::Value> Execute(ScriptState* script_state) override {
     v8::LocalVector<v8::Value> results(script_state->GetIsolate());
     for (const auto& source : sources_) {
-      // Note: An error event in an isolated world will never be dispatched to
-      // a foreign world.
-      InlineScriptStreamer* streamer =
-          source.script_streamer
-              ? source.script_streamer->GetInlineScriptStreamer()
-              : nullptr;
       ScriptEvaluationResult result =
           ClassicScript::CreateUnspecifiedScript(
-              source, SanitizeScriptErrors::kDoNotSanitize, streamer)
+              source, SanitizeScriptErrors::kDoNotSanitize)
               ->RunScriptOnScriptStateAndReturnValue(script_state,
                                                      execute_script_policy_);
       results.push_back(result.GetSuccessValueOrEmpty());

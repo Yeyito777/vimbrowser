@@ -6,10 +6,8 @@
 #define THIRD_PARTY_BLINK_PUBLIC_PLATFORM_WEB_NAVIGATION_BODY_LOADER_H_
 
 #include <optional>
-#include <variant>
 
 #include "base/containers/span.h"
-#include "base/containers/span_or_size.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "mojo/public/cpp/system/data_pipe.h"
@@ -19,12 +17,10 @@
 #include "third_party/blink/public/platform/web_common.h"
 #include "third_party/blink/public/platform/web_loader_freeze_mode.h"
 #include "third_party/blink/public/platform/web_url_error.h"
-#include "third_party/blink/renderer/platform/wtf/functional.h"
 
 namespace blink {
 
 class ResourceLoadInfoNotifierWrapper;
-struct WebEncodingData;
 struct WebNavigationParams;
 
 // This class is used to load the body of main resource during navigation.
@@ -37,20 +33,8 @@ class BLINK_EXPORT WebNavigationBodyLoader {
     virtual ~Client() {}
 
     // Notifies about more data available. Called multiple times.
-    // If main resource is empty, can be not called at all. This will not be
-    // called if DecodedBodyDataReceived() has been called.
+    // If main resource is empty, can be not called at all.
     virtual void BodyDataReceived(base::span<const char> data) = 0;
-
-    // Called with decoded data. This will be called instead of
-    // BodyDataReceived() if the data is able to be decoded off thread.
-    // |encoded_data| will contain the original data if
-    // |should_keep_encoded_data| was passed to StartLoadingBodyInBackground().
-    virtual void DecodedBodyDataReceived(
-        const WebString& data,
-        const WebEncodingData& encoding_data,
-        base::SpanOrSize<const char> encoded_data) {
-      NOTREACHED();
-    }
 
     // Called once at the end. If something went wrong, |error| will be set.
     // No more calls are issued after this one.
@@ -60,16 +44,6 @@ class BLINK_EXPORT WebNavigationBodyLoader {
         int64_t total_encoded_body_length,
         int64_t total_decoded_body_length,
         const std::optional<WebURLError>& error) = 0;
-
-    // The client can return a ProcessBackgroundDataCallback which will be
-    // called on a background thread with the decoded data. The returned
-    // callback will be called on a background thread with the same decoded data
-    // which will be given to DecodedBodyDataReceived().
-    using ProcessBackgroundDataCallback =
-        CrossThreadRepeatingFunction<void(const WebString&)>;
-    virtual ProcessBackgroundDataCallback TakeProcessBackgroundDataCallback() {
-      return ProcessBackgroundDataCallback();
-    }
   };
 
   // This method fills navigation params related to the navigation request,
@@ -99,12 +73,6 @@ class BLINK_EXPORT WebNavigationBodyLoader {
   // Starts loading the body. Client must be non-null, and will receive the
   // body, and final result.
   virtual void StartLoadingBody(Client*) = 0;
-
-  enum class BodyLoaderType {
-    kStatic,
-    kNetwork,
-  };
-  virtual BodyLoaderType GetType() const = 0;
 };
 
 }  // namespace blink

@@ -148,12 +148,6 @@ class CONTENT_EXPORT SiteInstanceGroup
     return browsing_instance_->isolation_context().browsing_instance_id();
   }
 
-  // Returns the token uniquely identifying the BrowsingInstance this
-  // SiteInstanceGroup belongs to.
-  base::UnguessableToken browsing_instance_token() const {
-    return browsing_instance_->token();
-  }
-
   AgentSchedulingGroupHost& agent_scheduling_group() {
     DCHECK_EQ(agent_scheduling_group_->GetProcess(), &*process_);
     return *agent_scheduling_group_;

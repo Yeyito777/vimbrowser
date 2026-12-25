@@ -279,11 +279,6 @@ class BLINK_PLATFORM_EXPORT WebURLResponse {
   // Whether this resource is from a MHTML archive.
   bool FromArchive() const;
 
-  // Sets any DNS aliases for the requested URL. The alias chain order is
-  // expected to be in reverse, from canonical name (i.e. address record name)
-  // through to query name.
-  void SetDnsAliases(const std::vector<WebString>&);
-
   void SetAuthChallengeInfo(const std::optional<net::AuthChallengeInfo>&);
   const std::optional<net::AuthChallengeInfo>& AuthChallengeInfo() const;
 

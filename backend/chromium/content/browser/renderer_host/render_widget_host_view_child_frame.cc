@@ -706,11 +706,6 @@ void RenderWidgetHostViewChildFrame::NotifyHitTestRegionUpdated(
   input_helper_->NotifyHitTestRegionUpdated(region);
 }
 
-bool RenderWidgetHostViewChildFrame::ScreenRectIsUnstableFor(
-    const blink::WebInputEvent& event) {
-  return input_helper_->ScreenRectIsUnstableFor(event);
-}
-
 bool RenderWidgetHostViewChildFrame::ScreenRectIsUnstableForIOv2For(
     const blink::WebInputEvent& event) {
   return input_helper_->ScreenRectIsUnstableForIOv2For(event);

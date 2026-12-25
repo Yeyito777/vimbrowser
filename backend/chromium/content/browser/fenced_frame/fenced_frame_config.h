@@ -171,14 +171,6 @@ class CONTENT_EXPORT FencedFrameProperties {
   // any server-side redirects.
   void UpdateMappedURL(GURL url);
 
-  // Stores information about a fenced frame's parent's permissions policy so
-  // that the fenced frame's renderer process can calculate permissions
-  // inheritance. This is called before the fenced frame-targeting navigation
-  // commits.
-  void UpdateParentParsedPermissionsPolicy(
-      const network::PermissionsPolicy* parent_policy,
-      const url::Origin& parent_origin);
-
   const std::optional<FencedFrameProperty<GURL>>& mapped_url() const {
     return mapped_url_;
   }

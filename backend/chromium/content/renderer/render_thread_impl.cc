@@ -1269,10 +1269,6 @@ RenderThreadImpl::GetMediaSequencedTaskRunner() {
   if (!media_thread_) {
     media_thread_ = std::make_unique<base::Thread>("Media");
     base::Thread::Options options;
-    if (base::FeatureList::IsEnabled(
-            blink::features::kWebRtcUseMediaThreadTypes)) {
-      options.thread_type = base::ThreadType::kPresentation;
-    }
     media_thread_->StartWithOptions(std::move(options));
   }
   return media_thread_->task_runner();

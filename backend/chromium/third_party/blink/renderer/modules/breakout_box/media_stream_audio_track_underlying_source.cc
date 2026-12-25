@@ -130,9 +130,7 @@ MediaStreamAudioTrackUnderlyingSource::MediaStreamAudioTrackUnderlyingSource(
     MediaStreamComponent* track,
     ScriptWrappable* media_stream_track_processor,
     wtf_size_t max_queue_size)
-    : AudioDataQueueUnderlyingSource(script_state,
-                                     max_queue_size,
-                                     base::ThreadType::kAudioProcessing),
+    : AudioDataQueueUnderlyingSource(script_state, max_queue_size),
       media_stream_track_processor_(media_stream_track_processor),
       track_(track),
       buffer_pool_(std::make_unique<AudioBufferPoolImpl>()) {

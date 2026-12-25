@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/core/timing/soft_navigation_context.h"
 
-#include "base/feature_list.h"
 #include "base/trace_event/trace_event.h"
 #include "third_party/blink/renderer/core/dom/container_node.h"
 #include "third_party/blink/renderer/core/dom/node.h"
@@ -257,12 +256,10 @@ void SoftNavigationContext::EmitSoftNavigation() {
   CHECK(SatisfiesSoftNavNonPaintCriteria());
   was_emitted_ = true;
 
-  if (base::FeatureList::IsEnabled(kSoftNavigationTraceEvents)) {
-    TRACE_EVENT_INSTANT(
-        "scheduler,devtools.timeline,loading", "SoftNavigationStart",
-        perfetto::Track::FromPointer(this), TimeOrigin(), "context", *this,
-        "frame", GetFrameIdForTracing(window_->GetFrame()));
-  }
+  TRACE_EVENT_INSTANT(
+      "scheduler,devtools.timeline,loading", "SoftNavigationStart",
+      perfetto::Track::FromPointer(this), TimeOrigin(), "context", *this,
+      "frame", GetFrameIdForTracing(window_->GetFrame()));
 
   if (!RuntimeEnabledFeatures::SoftNavigationHeuristicsEnabled(window_)) {
     return;
