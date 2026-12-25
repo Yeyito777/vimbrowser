@@ -44,6 +44,28 @@
 
 namespace gpu {
 
+#if BUILDFLAG(USE_DAWN) || BUILDFLAG(IS_APPLE)
+namespace {
+
+// `DCHECKS` and dumps without crashing that `backing`'s usage overlaps with
+// `usage`.
+void EnforceSharedImageUsage(const SharedImageBacking* backing,
+                             SharedImageUsageSet usage) {
+  if (!backing->usage().HasAny(usage)) {
+    SCOPED_CRASH_KEY_STRING32("SharedImageUsage", "debug_label",
+                              backing->debug_label());
+    SCOPED_CRASH_KEY_STRING32("SharedImageUsage", "name", backing->GetName());
+    SCOPED_CRASH_KEY_NUMBER("SharedImageUsage", "required_usage",
+                            static_cast<uint32_t>(usage));
+    SCOPED_CRASH_KEY_NUMBER("SharedImageUsage", "actual_usage",
+                            static_cast<uint32_t>(backing->usage()));
+    base::debug::DumpWithoutCrashing();
+  }
+}
+
+}  // namespace
+#endif  // BUILDFLAG(USE_DAWN) || BUILDFLAG(IS_APPLE)
+
 class SCOPED_LOCKABLE SharedImageManager::AutoLock {
   STACK_ALLOCATED();
 
