@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//services/device/public/cpp/compute_pressure/buildflags.gni")
 import("//ui/gl/features.gni")
 
 # Each entry selects the implementation target and its Web IDL surface.
@@ -1432,24 +1431,6 @@ blink_module_manifest = [
     name = "worklet"
   },
 ]
-
-if (enable_compute_pressure) {
-  blink_module_manifest += [
-    {
-      name = "compute_pressure"
-      interfaces = [
-        "pressure_observer",
-        "pressure_record",
-      ]
-      dictionaries = [ "pressure_observer_options" ]
-      callback_functions = [ "pressure_update_callback" ]
-      extra_enumerations = [
-        "pressure_source",
-        "pressure_state",
-      ]
-    },
-  ]
-}
 
 # The context typedefs are mutually exclusive inputs. They give the generated
 # union wrappers the same names with or without GPUCanvasContext.

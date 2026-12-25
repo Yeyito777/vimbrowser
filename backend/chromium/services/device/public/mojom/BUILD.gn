@@ -13,8 +13,6 @@ mojom("mojom") {
     "geolocation_control.mojom",
     "hid.mojom",
     "power_monitor.mojom",
-    "pressure_manager.mojom",
-    "pressure_update.mojom",
     "screen_orientation.mojom",
     "screen_orientation_lock_types.mojom",
     "time_zone_monitor.mojom",
