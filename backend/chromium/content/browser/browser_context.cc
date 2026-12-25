@@ -279,16 +279,10 @@ BrowserContext::CreateVideoDecodePerfHistory() {
     auto* db_provider =
         GetDefaultStoragePartition()->GetProtoDatabaseProvider();
 
-    stats_db = media::VideoDecodeStatsDBImpl::Create(
-        GetPath().Append(FILE_PATH_LITERAL("VideoDecodeStats")), db_provider);
+    stats_db = media::VideoDecodeStatsDBImpl::Create(db_provider);
   }
 
   return std::make_unique<media::VideoDecodePerfHistory>(std::move(stats_db));
-}
-
-std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>
-BrowserContext::TakeDefaultProtoDatabaseProvider() {
-  return nullptr;
 }
 
 

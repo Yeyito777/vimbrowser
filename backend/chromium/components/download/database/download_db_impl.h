@@ -5,10 +5,11 @@
 #ifndef COMPONENTS_DOWNLOAD_DATABASE_DOWNLOAD_DB_IMPL_H_
 #define COMPONENTS_DOWNLOAD_DATABASE_DOWNLOAD_DB_IMPL_H_
 
+#include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
-#include "base/files/file_path.h"
 #include "base/memory/weak_ptr.h"
 #include "components/download/database/download_db.h"
 #include "components/leveldb_proto/public/proto_database.h"
@@ -27,12 +28,7 @@ namespace download {
 class DownloadDBImpl : public DownloadDB {
  public:
   DownloadDBImpl(DownloadNamespace download_namespace,
-                 const base::FilePath& database_dir,
                  leveldb_proto::ProtoDatabaseProvider* db_provider);
-  DownloadDBImpl(
-      DownloadNamespace download_namespace,
-      std::unique_ptr<
-          leveldb_proto::ProtoDatabase<download_pb::DownloadDBEntry>> db);
 
   DownloadDBImpl(const DownloadDBImpl&) = delete;
   DownloadDBImpl& operator=(const DownloadDBImpl&) = delete;
@@ -48,21 +44,13 @@ class DownloadDBImpl : public DownloadDB {
   void Remove(const std::string& guid) override;
 
  private:
-  friend class DownloadDBTest;
-
   bool IsInitialized();
-
-  void DestroyAndReinitialize(DownloadDBCallback callback);
 
   // Returns the key of the db entry.
   std::string GetEntryKey(const std::string& guid) const;
 
   // Called when database is initialized.
-  void OnDatabaseInitialized(DownloadDBCallback callback,
-                             leveldb_proto::Enums::InitStatus status);
-
-  // Called when database is destroyed.
-  void OnDatabaseDestroyed(DownloadDBCallback callback, bool success);
+  void OnDatabaseInitialized(DownloadDBCallback callback, bool success);
 
   // Called when entry is removed.
   void OnRemoveDone(bool success);
@@ -71,7 +59,8 @@ class DownloadDBImpl : public DownloadDB {
   void OnAllEntriesLoaded(
       LoadEntriesCallback callback,
       bool success,
-      std::unique_ptr<std::vector<download_pb::DownloadDBEntry>> entries);
+      std::unique_ptr<std::map<std::string, download_pb::DownloadDBEntry>>
+          entries);
 
   // Proto db for storing all the entries.
   std::unique_ptr<leveldb_proto::ProtoDatabase<download_pb::DownloadDBEntry>>
@@ -82,9 +71,6 @@ class DownloadDBImpl : public DownloadDB {
 
   // Namespace of this db.
   DownloadNamespace download_namespace_;
-
-  // Number of initialize attempts.
-  int num_initialize_attempts_ = 0;
 
   base::WeakPtrFactory<DownloadDBImpl> weak_factory_{this};
 };

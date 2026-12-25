@@ -86,12 +86,10 @@ class COMPONENTS_DOWNLOAD_EXPORT InProgressDownloadManager
   using IsOriginSecureCallback = base::RepeatingCallback<bool(const GURL&)>;
   using WakeLockProviderBinder = base::RepeatingCallback<void(
       mojo::PendingReceiver<device::mojom::WakeLockProvider>)>;
-  // Creates a new InProgressDownloadManager instance. If |in_progress_db_dir|
-  // is empty then it will use an empty database and no history will be saved.
-  // |db_provider| can be nullptr if |in_progress_db_dir| is empty.
+  // Creates a new InProgressDownloadManager instance. If |db_provider| is
+  // nullptr then it will use an empty database and no history will be saved.
   // |wake_lock_provider_binder| may be null.
   InProgressDownloadManager(Delegate* delegate,
-                            const base::FilePath& in_progress_db_dir,
                             leveldb_proto::ProtoDatabaseProvider* db_provider,
                             const IsOriginSecureCallback& is_origin_secure_cb,
                             const URLSecurityPolicy& url_security_policy,
@@ -213,8 +211,7 @@ class COMPONENTS_DOWNLOAD_EXPORT InProgressDownloadManager
       std::unique_ptr<download::DownloadItemImpl> download);
 
  private:
-  void Initialize(const base::FilePath& in_progress_db_dir,
-                  leveldb_proto::ProtoDatabaseProvider* db_provider);
+  void Initialize(leveldb_proto::ProtoDatabaseProvider* db_provider);
 
   // UrlDownloadHandler::Delegate implementations.
   void OnUrlDownloadStarted(

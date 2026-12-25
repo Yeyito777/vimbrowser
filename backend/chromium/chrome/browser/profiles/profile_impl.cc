@@ -104,7 +104,6 @@
 #include "components/keyed_service/core/simple_key_map.h"
 #include "components/keyed_service/core/simple_keyed_service_factory.h"
 #include "components/language/core/browser/pref_names.h"
-#include "components/language/core/common/locale_util.h"
 #include "components/permissions/permission_manager.h"
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/pref_registry/pref_registry_syncable.h"
@@ -660,11 +659,6 @@ ProfileImpl::GetFederatedIdentityAutoReauthnPermissionContext() {
 content::FederatedIdentityPermissionContextDelegate*
 ProfileImpl::GetFederatedIdentityPermissionContext() {
   return FederatedIdentityPermissionContextFactory::GetForProfile(this);
-}
-
-std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>
-ProfileImpl::TakeDefaultProtoDatabaseProvider() {
-  return nullptr;
 }
 
 std::unique_ptr<download::InProgressDownloadManager>
