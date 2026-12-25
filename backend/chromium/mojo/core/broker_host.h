@@ -41,7 +41,7 @@ class BrokerHost : public Channel::Delegate,
   // base::CurrentThread::DestructionObserver:
   void WillDestroyCurrentMessageLoop() override;
 
-  void OnBufferRequest(uint32_t num_bytes);
+  void OnBufferRequest(uint32_t num_bytes, bool unsafe);
 
   scoped_refptr<Channel> channel_;
 };

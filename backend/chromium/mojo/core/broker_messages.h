@@ -33,6 +33,9 @@ static_assert(IsAlignedForChannelMessage(sizeof(BrokerMessageHeader)),
 
 struct BufferRequestData {
   uint32_t size;
+  // 1 for memory that never becomes read-only (UnsafeSharedMemoryRegion). The
+  // response has one handle then. 0 for a writable region, which has two.
+  uint32_t unsafe;
 };
 
 struct BufferResponseData {

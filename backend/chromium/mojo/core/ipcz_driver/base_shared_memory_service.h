@@ -5,7 +5,7 @@
 #ifndef MOJO_CORE_IPCZ_DRIVER_BASE_SHARED_MEMORY_SERVICE_H_
 #define MOJO_CORE_IPCZ_DRIVER_BASE_SHARED_MEMORY_SERVICE_H_
 
-#include "base/memory/writable_shared_memory_region.h"
+#include "base/memory/platform_shared_memory_region.h"
 #include "mojo/core/scoped_ipcz_handle.h"
 #include "mojo/core/system_impl_export.h"
 #include "third_party/ipcz/include/ipcz/ipcz.h"
@@ -44,7 +44,10 @@ class MOJO_SYSTEM_IMPL_EXPORT BaseSharedMemoryService {
   // Indirectly allocates a new shared memory region of `size` bytes using the
   // global client object to issue a request and block on its response. If
   // allocation fails for any reason, this returns an invalid region.
-  static base::WritableSharedMemoryRegion CreateWritableRegion(size_t size);
+  // `mode` is kWritable or kUnsafe.
+  static base::subtle::PlatformSharedMemoryRegion CreateRegion(
+      base::subtle::PlatformSharedMemoryRegion::Mode mode,
+      size_t size);
 };
 
 }  // namespace mojo::core::ipcz_driver

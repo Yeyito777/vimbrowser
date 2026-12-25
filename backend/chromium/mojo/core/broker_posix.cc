@@ -81,46 +81,51 @@ Broker::Broker(PlatformHandle handle) : sync_channel_(std::move(handle)) {
 
 Broker::~Broker() = default;
 
-base::WritableSharedMemoryRegion Broker::GetWritableSharedMemoryRegion(
+base::subtle::PlatformSharedMemoryRegion Broker::GetSharedMemoryRegion(
+    base::subtle::PlatformSharedMemoryRegion::Mode mode,
     size_t num_bytes) {
+  using Mode = base::subtle::PlatformSharedMemoryRegion::Mode;
+  CHECK_NE(mode, Mode::kReadOnly);
+  const bool unsafe = mode == Mode::kUnsafe;
+
   base::AutoLock lock(lock_);
 
   BufferRequestData* buffer_request;
   auto out_message =
       BrokerMessage::Create(BrokerMessageType::BUFFER_REQUEST, &buffer_request);
   buffer_request->size = num_bytes;
+  buffer_request->unsafe = unsafe;
   ssize_t write_result =
       SocketWrite(sync_channel_.GetFD().get(), out_message->data(),
                   out_message->data_num_bytes());
   if (write_result < 0) {
     PLOG(ERROR) << "Error sending sync broker message";
-    return base::WritableSharedMemoryRegion();
+    return {};
   } else if (static_cast<size_t>(write_result) !=
              out_message->data_num_bytes()) {
     LOG(ERROR) << "Error sending complete broker message";
-    return base::WritableSharedMemoryRegion();
+    return {};
   }
 
-  // A writable region takes two handles here.
   std::vector<PlatformHandle> handles;
   BufferResponseData* data;
-  std::unique_ptr<BrokerMessage> message = WaitForBufferResponse(
-      sync_channel_.GetFD().get(), /*num_handles=*/2, &data, &handles);
-  if (message) {
-    std::optional<base::UnguessableToken> guid =
-        base::UnguessableToken::Deserialize(data->guid_high, data->guid_low);
-    if (!guid.has_value()) {
-      return base::WritableSharedMemoryRegion();
-    }
-    return base::WritableSharedMemoryRegion::Deserialize(
-        base::subtle::PlatformSharedMemoryRegion::Take(
-            CreateSharedMemoryRegionHandleFromPlatformHandles(
-                std::move(handles[0]), std::move(handles[1])),
-            base::subtle::PlatformSharedMemoryRegion::Mode::kWritable,
-            num_bytes, guid.value()));
+  std::unique_ptr<BrokerMessage> message =
+      WaitForBufferResponse(sync_channel_.GetFD().get(),
+                            /*num_handles=*/unsafe ? 1 : 2, &data, &handles);
+  if (!message) {
+    return {};
   }
 
-  return base::WritableSharedMemoryRegion();
+  std::optional<base::UnguessableToken> guid =
+      base::UnguessableToken::Deserialize(data->guid_high, data->guid_low);
+  if (!guid.has_value()) {
+    return {};
+  }
+  return base::subtle::PlatformSharedMemoryRegion::Take(
+      CreateSharedMemoryRegionHandleFromPlatformHandles(
+          std::move(handles[0]),
+          unsafe ? PlatformHandle() : std::move(handles[1])),
+      mode, num_bytes, guid.value());
 }
 
 }  // namespace core
