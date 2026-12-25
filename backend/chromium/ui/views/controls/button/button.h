@@ -18,7 +18,6 @@
 #include "base/memory/weak_ptr.h"
 #include "build/build_config.h"
 #include "ui/accessibility/ax_enums.mojom.h"
-#include "ui/actions/actions.h"
 #include "ui/base/metadata/metadata_types.h"
 #include "ui/base/mojom/menu_source_type.mojom-forward.h"
 #include "ui/events/event_constants.h"
@@ -201,16 +200,10 @@ class VIEWS_EXPORT Button : public View, public AnimationDelegateViews {
 
   // See description above field.
   void SetAnimateOnStateChange(bool value);
-  bool GetAnimateOnStateChange() const;
-
-  void SetHideInkDropWhenShowingContextMenu(bool value);
-  bool GetHideInkDropWhenShowingContextMenu() const;
 
   void SetShowInkDropWhenHotTracked(bool value);
-  bool GetShowInkDropWhenHotTracked() const;
 
   void SetHasInkDropActionOnClick(bool value);
-  bool GetHasInkDropActionOnClick() const;
 
   void SetInstallFocusRingOnFocus(bool install_focus_ring_on_focus);
   bool GetInstallFocusRingOnFocus() const;
@@ -223,8 +216,6 @@ class VIEWS_EXPORT Button : public View, public AnimationDelegateViews {
   void SetTag(int value);
   int GetTag() const;
 
-  void SetFocusPainter(std::unique_ptr<Painter> focus_painter);
-
   // Highlights the ink drop for the button.
   void SetHighlighted(bool highlighted);
 
@@ -236,8 +227,6 @@ class VIEWS_EXPORT Button : public View, public AnimationDelegateViews {
 
   base::CallbackListSubscription AddStateChangedCallback(
       PropertyChangedCallback callback);
-  base::CallbackListSubscription AddAnchorCountChangedCallback(
-      base::RepeatingCallback<void(size_t)> callback);
 
   // Overridden from View:
   bool OnMousePressed(const ui::MouseEvent& event) override;
@@ -263,7 +252,6 @@ class VIEWS_EXPORT Button : public View, public AnimationDelegateViews {
       const ViewHierarchyChangedDetails& details) override;
   void OnFocus() override;
   void OnBlur() override;
-  std::unique_ptr<ActionViewInterface> GetActionViewInterface() override;
 
   // Overridden from views::AnimationDelegateViews:
   void AnimationProgressed(const gfx::Animation* animation) override;
@@ -279,8 +267,6 @@ class VIEWS_EXPORT Button : public View, public AnimationDelegateViews {
   }
 
   void SetButtonController(std::unique_ptr<ButtonController> button_controller);
-
-  gfx::Point GetMenuPosition() const;
 
   View* ink_drop_view() const { return ink_drop_view_; }
   void SetInkDropView(View* view);
@@ -426,26 +412,11 @@ class VIEWS_EXPORT Button : public View, public AnimationDelegateViews {
   base::WeakPtrFactory<Button> weak_ptr_factory_{this};
 };
 
-class VIEWS_EXPORT ButtonActionViewInterface : public BaseActionViewInterface {
- public:
-  explicit ButtonActionViewInterface(Button* action_view);
-  ~ButtonActionViewInterface() override = default;
-
-  // BaseActionViewInterface:
-  void ActionItemChangedImpl(actions::ActionItem* action_item) override;
-  void LinkActionInvocationToView(
-      base::RepeatingClosure invoke_action_callback) override;
-
- private:
-  raw_ptr<Button> action_view_;
-};
-
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, Button, View)
 VIEW_BUILDER_PROPERTY(Button::PressedCallback, Callback)
 VIEW_BUILDER_PROPERTY(base::TimeDelta, AnimationDuration)
 VIEW_BUILDER_PROPERTY(bool, AnimateOnStateChange)
 VIEW_BUILDER_PROPERTY(bool, HasInkDropActionOnClick)
-VIEW_BUILDER_PROPERTY(bool, HideInkDropWhenShowingContextMenu)
 VIEW_BUILDER_PROPERTY(bool, InstallFocusRingOnFocus)
 VIEW_BUILDER_PROPERTY(bool, RequestFocusOnPress)
 VIEW_BUILDER_PROPERTY(Button::ButtonState, State)

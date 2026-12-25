@@ -134,7 +134,6 @@ class DescriptorLookupCache;
 class EmbeddedFileWriterInterface;
 class EternalHandles;
 class GlobalHandles;
-class GlobalSafepoint;
 class HandleScopeImplementer;
 class HeapProfiler;
 class InnerPointerToCodeCache;
@@ -153,11 +152,9 @@ class RegExpStack;
 class RootIndexTable;
 class RootVisitor;
 class SetupIsolateDelegate;
-class SharedStructTypeRegistry;
 class Simulator;
 class SnapshotData;
 class StackFrame;
-class StringForwardingTable;
 class StringTable;
 class ThreadManager;
 class ThreadState;
@@ -760,22 +757,7 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   }
 
   // The isolate's string table.
-  StringTable* string_table() const {
-    return OwnsStringTables() ? string_table_.get()
-                              : shared_space_isolate()->string_table_.get();
-  }
-  StringForwardingTable* string_forwarding_table() const {
-    return OwnsStringTables()
-               ? string_forwarding_table_.get()
-               : shared_space_isolate()->string_forwarding_table_.get();
-  }
-
-  SharedStructTypeRegistry* shared_struct_type_registry() const {
-    return is_shared_space_isolate()
-               ? shared_struct_type_registry_.get()
-               : shared_space_isolate()->shared_struct_type_registry_.get();
-  }
-
+  StringTable* string_table() const { return string_table_.get(); }
   // Access to top context (where the current function object was created).
   Tagged<Context> context() const { return thread_local_top()->context_; }
   inline void set_context(Tagged<Context> context);
@@ -1896,15 +1878,11 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
     return &startup_object_cache_;
   }
 
-  // With a shared heap, this cache is shared among all isolates. Otherwise this
-  // object cache is per-Isolate like the startup object cache. TODO(372493838):
-  // This cache can only contain strings. Update name to reflect this.
+  // This object cache is per-Isolate like the startup object cache.
+  // TODO(372493838): This cache can only contain strings. Update name to
+  // reflect this.
   std::vector<Tagged<Object>>* shared_heap_object_cache() {
-    if (OwnsStringTables()) {
-      return &shared_heap_object_cache_;
-    } else {
-      return &shared_space_isolate()->shared_heap_object_cache_;
-    }
+    return &shared_heap_object_cache_;
   }
 
   bool IsGeneratingEmbeddedBuiltins() const {
@@ -2016,10 +1994,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
       HostInitializeImportMetaObjectCallback callback);
   MaybeHandle<JSObject> RunHostInitializeImportMetaObjectCallback(
       DirectHandle<SourceTextModule> module);
-
-  void SetHostCreateShadowRealmContextCallback(
-      HostCreateShadowRealmContextCallback callback);
-  MaybeDirectHandle<NativeContext> RunHostCreateShadowRealmContextCallback();
 
   bool IsJSApiWrapperNativeError(DirectHandle<JSReceiver> obj);
 
@@ -2325,25 +2299,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
     using IsDebugActive = HasAsyncEventDelegate::Next<bool, 1>;
   };
 
-  // Returns true when this isolate contains the shared spaces.
-  bool is_shared_space_isolate() const {
-    DCHECK(is_shared_space_isolate_initialized_);
-    return is_shared_space_isolate_;
-  }
-
-  // Returns the isolate that owns the shared spaces.
-  Isolate* shared_space_isolate() const {
-    DCHECK(has_shared_space());
-    Isolate* isolate = shared_space_isolate_.value();
-    DCHECK(has_shared_space());
-    return isolate;
-  }
-
-  // Returns true when this isolate supports allocation in shared spaces.
-  bool has_shared_space() const { return shared_space_isolate_.value(); }
-
-  GlobalSafepoint* global_safepoint() const { return global_safepoint_.get(); }
-
 #if V8_ENABLE_DRUMBRAKE
   void initialize_wasm_execution_timer();
 
@@ -2352,15 +2307,7 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   }
 #endif  // V8_ENABLE_DRUMBRAKE
 
-  bool owns_shareable_data() { return owns_shareable_data_; }
-
   bool log_object_relocation() const { return log_object_relocation_; }
-
-  // TODO(pthier): Unify with owns_shareable_data() once the flag
-  // --shared-string-table is removed.
-  bool OwnsStringTables() const {
-    return !v8_flags.shared_string_table || is_shared_space_isolate();
-  }
 
 #if USE_SIMULATOR
   SimulatorData* simulator_data() { return simulator_data_; }
@@ -2559,20 +2506,11 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   // handlers and optimized code).
   IsolateData isolate_data_;
 
-  // Set to true if this isolate is used as main isolate with a shared space.
-  bool is_shared_space_isolate_{false};
-
-#if DEBUG
-  bool is_shared_space_isolate_initialized_{false};
-#endif  // DEBUG
-
   IsolateGroup* isolate_group_;
   Heap heap_;
   ReadOnlyHeap* read_only_heap_ = nullptr;
 
-  // These are guaranteed empty when !OwnsStringTables().
   std::unique_ptr<StringTable> string_table_;
-  std::unique_ptr<StringForwardingTable> string_forwarding_table_;
 
   // Adopts the group's builtin table if it matches this isolate's.
   void ShareBuiltinTable();
@@ -2659,8 +2597,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
 
   HostInitializeImportMetaObjectCallback
       host_initialize_import_meta_object_callback_ = nullptr;
-  HostCreateShadowRealmContextCallback
-      host_create_shadow_realm_context_callback_ = nullptr;
 
 #ifdef V8_INTL_SUPPORT
   std::string default_locale_;
@@ -2695,10 +2631,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   // between memory usage and latency.
   std::atomic<v8::Isolate::Priority> priority_ =
       v8::Isolate::Priority::kUserBlocking;
-
-  // Indicates whether the isolate owns shareable data.
-  // Only false for client isolates attached to a shared isolate.
-  bool owns_shareable_data_ = true;
 
   bool log_object_relocation_ = false;
 
@@ -2804,10 +2736,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
 
   std::vector<Tagged<Object>> startup_object_cache_;
 
-  // When sharing data among Isolates (e.g. v8_flags.shared_string_table), only
-  // the shared Isolate populates this and client Isolates reference that copy.
-  //
-  // Otherwise this is populated for all Isolates.
   std::vector<Tagged<Object>> shared_heap_object_cache_;
 
   // Used during builtins compilation to build the builtins constants table,
@@ -2856,9 +2784,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
 
   base::Mutex managed_ptr_destructors_mutex_;
   ManagedPtrDestructor* managed_ptr_destructors_head_ = nullptr;
-  // This is only maintained by the shared-space isolate, otherwise it is
-  // always null.
-  ManagedPtrDestructor* shared_managed_ptr_destructors_head_ = nullptr;
 
   size_t total_regexp_code_generated_ = 0;
 
@@ -2884,14 +2809,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   base::Mutex thread_data_table_mutex_;
   ThreadDataTable thread_data_table_;
 
-  // Stores the isolate containing the shared space.
-  std::optional<Isolate*> shared_space_isolate_;
-
-  // Used to deduplicate registered SharedStructType shapes.
-  //
-  // This is guaranteed empty when !is_shared_space_isolate().
-  std::unique_ptr<SharedStructTypeRegistry> shared_struct_type_registry_;
-
 #ifdef V8_COMPRESS_POINTERS
   // Stores the external pointer table space for the shared external pointer
   // table.
@@ -2903,13 +2820,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   // table.
   TrustedPointerTable::Space* shared_trusted_pointer_space_ = nullptr;
 #endif  // V8_ENABLE_SANDBOX
-
-  // Used to track and safepoint all client isolates attached to this shared
-  // isolate.
-  std::unique_ptr<GlobalSafepoint> global_safepoint_;
-  // Client isolates list managed by GlobalSafepoint.
-  Isolate* global_safepoint_prev_client_isolate_ = nullptr;
-  Isolate* global_safepoint_next_client_isolate_ = nullptr;
 
   // A signal-safe vector of heap pages containing code. Used with the
   // v8::Unwinder API.
@@ -2961,7 +2871,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
 
   bool is_frozen_ = false;
 
-  friend class GlobalSafepoint;
   friend class heap::HeapTester;
   friend class IsolateForPointerCompression;
   friend class IsolateForSandbox;

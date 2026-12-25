@@ -21,8 +21,8 @@
 #include "components/viz/service/display/aggregated_frame.h"
 #include "components/viz/service/display/delegated_ink_point_renderer_skia.h"
 #include "components/viz/service/display/display_resource_provider.h"
+#include "components/viz/service/display/output_surface.h"
 #include "components/viz/service/display/overlay_candidate.h"
-#include "components/viz/service/display/overlay_processor_interface.h"
 #include "components/viz/service/display/render_pass_alpha_type.h"
 #include "components/viz/service/viz_service_export.h"
 #include "ui/gfx/ca_layer_result.h"
@@ -31,8 +31,11 @@
 #include "ui/gfx/geometry/axis_transform2d.h"
 #include "ui/gfx/geometry/quad_f.h"
 #include "ui/gfx/geometry/rect.h"
-#include "ui/gfx/gpu_fence_handle.h"
 #include "ui/latency/latency_info.h"
+
+#if BUILDFLAG(IS_APPLE)
+#include "components/viz/service/display/overlay_processor_mac.h"
+#endif
 
 namespace gfx {
 class ColorSpace;
@@ -45,7 +48,6 @@ struct SwapBuffersCompleteParams;
 namespace viz {
 class BspWalkActionDrawPolygon;
 class DrawPolygon;
-class OutputSurface;
 struct DebugRendererSettings;
 class RendererSettings;
 
@@ -62,8 +64,7 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   DirectRenderer(const RendererSettings* settings,
                  const DebugRendererSettings* debug_settings,
                  OutputSurface* output_surface,
-                 DisplayResourceProvider* resource_provider,
-                 OverlayProcessorInterface* overlay_processor);
+                 DisplayResourceProvider* resource_provider);
 
   DirectRenderer(const DirectRenderer&) = delete;
   DirectRenderer& operator=(const DirectRenderer&) = delete;
@@ -73,6 +74,9 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   void Initialize();
 
   bool use_partial_swap() const { return use_partial_swap_; }
+
+  // Quads that may be replaced by CALayers must not be split.
+  bool AllowsSplittingQuads() const;
 
   void SetVisible(bool visible);
   void DecideRenderPassAllocationsForFrame(
@@ -106,13 +110,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
     // Propagated to the gl::Presenter via gfx::FrameData.
     float display_hdr_headroom = 1.f;
 
-#if BUILDFLAG(IS_APPLE)
-    // The result of CoreAnimation delegated compositing from the overlay
-    // processor. Propagated to the gl::Presenter via gfx::FrameData for
-    // integration testing.
-    gfx::CALayerResult ca_layer_error_code = gfx::kCALayerSuccess;
-#endif
-
     bool is_handling_interaction = false;
     bool is_handling_animation = false;
 
@@ -120,9 +117,8 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   };
   virtual void SwapBuffers(SwapFrameData swap_frame_data) = 0;
   virtual void SwapBuffersSkipped() {}
-  virtual void SwapBuffersComplete(const gpu::SwapBuffersCompleteParams& params,
-                                   gfx::GpuFenceHandle release_fence) {}
-  virtual void BuffersPresented() {}
+  virtual void SwapBuffersComplete(
+      const gpu::SwapBuffersCompleteParams& params) {}
   virtual void DidReceiveReleasedOverlays(
       const std::vector<gpu::Mailbox>& released_overlays) {}
 
@@ -137,13 +133,14 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
     raw_ptr<const AggregatedRenderPass> current_render_pass = nullptr;
 
     gfx::Rect root_damage_rect;
-    std::vector<gfx::Rect> root_content_bounds;
     gfx::Size device_viewport_size;
     gfx::DisplayColorSpaces display_color_spaces;
 
     gfx::AxisTransform2d target_to_device_transform;
 
-    OverlayProcessorInterface::CandidateList overlay_list;
+#if BUILDFLAG(IS_APPLE)
+    OverlayCandidateList overlay_list;
+#endif
   };
   virtual DelegatedInkPointRendererBase* GetDelegatedInkPointRenderer(
       bool create_if_necessary);
@@ -286,10 +283,11 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   const raw_ptr<const DebugRendererSettings> debug_settings_;
   const raw_ptr<OutputSurface> output_surface_;
   const raw_ptr<DisplayResourceProvider> resource_provider_;
-  // This can be replaced by test implementations.
-  // TODO(weiliangc): For SoftwareRenderer and tests where overlay is not used,
-  // use OverlayProcessorStub so this pointer is never null.
-  raw_ptr<OverlayProcessorInterface> overlay_processor_;
+#if BUILDFLAG(IS_APPLE)
+  // Null if nothing is presented through CALayers: with software compositing
+  // and when drawing offscreen.
+  std::unique_ptr<OverlayProcessorMac> overlay_processor_;
+#endif
 
   // Whether partial swap can be used.
   bool use_partial_swap_ = false;

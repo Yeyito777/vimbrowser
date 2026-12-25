@@ -11,7 +11,6 @@
 #include "third_party/blink/renderer/core/scroll/scrollbar.h"
 #include "third_party/blink/renderer/platform/graphics/paint/drawing_recorder.h"
 #include "third_party/blink/renderer/platform/theme/web_theme_engine_helper.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 
@@ -30,12 +29,8 @@ ScrollbarThemeFluent::ScrollbarThemeFluent() {
   scrollbar_track_thickness_ =
       theme_engine->GetSize(WebThemeEngine::kPartScrollbarVerticalTrack)
           .width();
-  // Web tests expect buttons to be squares with the length of the track.
   scrollbar_button_length_ =
-      WebTestSupport::IsRunningWebTest()
-          ? scrollbar_track_thickness_
-          : theme_engine->GetSize(WebThemeEngine::kPartScrollbarUpArrow)
-                .height();
+      theme_engine->GetSize(WebThemeEngine::kPartScrollbarUpArrow).height();
 
   if (!OverlayScrollbarsEnabled()) {
     return;
@@ -45,10 +40,6 @@ ScrollbarThemeFluent::ScrollbarThemeFluent() {
 
   WebThemeEngineHelper::GetNativeThemeEngine()->GetOverlayScrollbarStyle(
       &style_);
-  if (WebTestSupport::IsRunningWebTest()) {
-    style_.fade_out_delay = base::TimeDelta::Max();
-    style_.fade_out_duration = base::TimeDelta();
-  }
 }
 
 int ScrollbarThemeFluent::ScrollbarThickness(
@@ -114,10 +105,6 @@ gfx::Size ScrollbarThemeFluent::ButtonSize(const Scrollbar& scrollbar) const {
 
 bool ScrollbarThemeFluent::UsesOverlayScrollbars() const {
   return OverlayScrollbarsEnabled();
-}
-
-bool ScrollbarThemeFluent::UsesFluentScrollbars() const {
-  return true;
 }
 
 bool ScrollbarThemeFluent::UsesFluentOverlayScrollbars() const {
@@ -187,7 +174,6 @@ ScrollbarThemeFluent::BuildScrollbarThumbExtraParams(
   }
   scrollbar_thumb.is_thumb_minimal_mode =
       scrollbar.IsFluentOverlayScrollbarMinimalMode();
-  scrollbar_thumb.is_web_test = WebTestSupport::IsRunningWebTest();
   return scrollbar_thumb;
 }
 

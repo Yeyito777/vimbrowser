@@ -158,47 +158,6 @@ EventLoopConnectingClientSocket::GetLocalAddress() {
   return socket_api::GetSocketAddress(descriptor_);
 }
 
-absl::StatusOr<quiche::QuicheMemSlice>
-EventLoopConnectingClientSocket::ReceiveBlocking(QuicByteCount max_size) {
-  QUICHE_DCHECK_GT(max_size, 0u);
-  QUICHE_DCHECK_NE(descriptor_, kInvalidSocketFd);
-  QUICHE_DCHECK(connect_status_ == ConnectStatus::kConnected);
-  QUICHE_DCHECK(!receive_max_size_.has_value());
-
-  absl::Status status =
-      socket_api::SetSocketBlocking(descriptor_, /*blocking=*/true);
-  if (!status.ok()) {
-    QUICHE_LOG_FIRST_N(WARNING, 100)
-        << "Failed to set socket to address: " << peer_address_.ToString()
-        << " as blocking for receive with error: " << status;
-    return status;
-  }
-
-  receive_max_size_ = max_size;
-  absl::StatusOr<quiche::QuicheMemSlice> buffer = ReceiveInternal();
-
-  if (!buffer.ok() && absl::IsUnavailable(buffer.status())) {
-    QUICHE_LOG_FIRST_N(ERROR, 100)
-        << "Non-blocking receive from should-be blocking socket to address:"
-        << peer_address_.ToString() << ".";
-    receive_max_size_.reset();
-  } else {
-    QUICHE_DCHECK(!receive_max_size_.has_value());
-  }
-
-  absl::Status set_non_blocking_status =
-      socket_api::SetSocketBlocking(descriptor_, /*blocking=*/false);
-  if (!set_non_blocking_status.ok()) {
-    QUICHE_LOG_FIRST_N(WARNING, 100)
-        << "Failed to return socket to address: " << peer_address_.ToString()
-        << " to non-blocking after receive with error: "
-        << set_non_blocking_status;
-    return set_non_blocking_status;
-  }
-
-  return buffer;
-}
-
 void EventLoopConnectingClientSocket::ReceiveAsync(QuicByteCount max_size) {
   QUICHE_DCHECK(async_visitor_);
   QUICHE_DCHECK_GT(max_size, 0u);

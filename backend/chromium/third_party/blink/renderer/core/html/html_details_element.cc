@@ -292,54 +292,6 @@ bool HTMLDetailsElement::IsInteractiveContent() const {
   return true;
 }
 
-bool HTMLDetailsElement::IsValidBuiltinCommand(HTMLElement& invoker,
-                                               CommandEventType command) {
-  bool parent_is_valid = HTMLElement::IsValidBuiltinCommand(invoker, command);
-  if (!RuntimeEnabledFeatures::HTMLCommandActionsV2Enabled()) {
-    return parent_is_valid;
-  }
-  return parent_is_valid || command == CommandEventType::kToggle ||
-         command == CommandEventType::kOpen ||
-         command == CommandEventType::kClose;
-}
-
-bool HTMLDetailsElement::HandleCommandInternal(HTMLElement& invoker,
-                                               CommandEventType command) {
-  if (!IsValidBuiltinCommand(invoker, command)) {
-    return false;
-  }
-  if (HTMLElement::HandleCommandInternal(invoker, command)) {
-    return true;
-  }
-
-  if (command == CommandEventType::kToggle) {
-    ToggleOpen();
-  } else if (command == CommandEventType::kClose) {
-    if (is_open_) {
-      setAttribute(html_names::kOpenAttr, g_null_atom);
-    }
-  } else if (command == CommandEventType::kOpen) {
-    if (!is_open_) {
-      setAttribute(html_names::kOpenAttr, g_empty_atom);
-    }
-  } else {
-    return false;
-  }
-
-  if (pending_toggle_event_) {
-    // pending_toggle_event_ is created inside the attribute handling code which
-    // we can't pass the invoker to, so we set it here instead.
-    pending_toggle_event_ = ToggleEvent::Create(
-        pending_toggle_event_->type(),
-        pending_toggle_event_->cancelable() ? Event::Cancelable::kYes
-                                            : Event::Cancelable::kNo,
-        pending_toggle_event_->oldState(), pending_toggle_event_->newState(),
-        &invoker);
-  }
-
-  return true;
-}
-
 bool HTMLDetailsElement::IsAssignedToContentSlot(const Node& node) const {
   return node.AssignedSlot() == content_slot_;
 }

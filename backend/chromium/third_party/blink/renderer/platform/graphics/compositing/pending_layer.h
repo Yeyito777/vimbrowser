@@ -81,8 +81,6 @@ class PLATFORM_EXPORT PendingLayer {
     chunks_.SetPaintArtifact(paint_artifact);
   }
 
-  std::optional<CanvasChildPaintRecord> GetCanvasChildPaintRecord() const;
-
   using IsCompositedScrollFunction =
       PropertyTreeState::IsCompositedScrollFunction;
 

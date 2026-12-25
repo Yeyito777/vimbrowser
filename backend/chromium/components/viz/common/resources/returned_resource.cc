@@ -6,19 +6,15 @@
 
 #include <utility>
 
-#include "ui/gfx/gpu_fence_handle.h"
-
 namespace viz {
 
 ReturnedResource::ReturnedResource(
     ResourceId id,
     gpu::SharedImageExportResult shared_image_export_result,
-    gfx::GpuFenceHandle release_fence,
     int count,
     bool lost)
     : id(id),
       shared_image_export_result(shared_image_export_result),
-      release_fence(std::move(release_fence)),
       count(count),
       lost(lost) {}
 
@@ -33,12 +29,10 @@ ReturnedResource& ReturnedResource::operator=(ReturnedResource&& other) =
 
 ReturnedResourceViz::ReturnedResourceViz(ResourceId id,
                                          gpu::SyncToken sync_token,
-                                         gfx::GpuFenceHandle release_fence,
                                          int count,
                                          bool lost)
     : id(id),
       sync_token(sync_token),
-      release_fence(std::move(release_fence)),
       count(count),
       lost(lost) {}
 

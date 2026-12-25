@@ -32,7 +32,7 @@
 
 
 namespace IPC {
-class SyncChannel;
+class ChannelProxy;
 class UrgentMessageObserver;
 }  // namespace IPC
 
@@ -78,7 +78,7 @@ class ChildThreadImpl : public IPC::Listener, virtual public ChildThread {
   void BindHostReceiver(mojo::GenericPendingReceiver receiver) override;
   scoped_refptr<base::SingleThreadTaskRunner> GetIOTaskRunner() override;
 
-  IPC::SyncChannel* channel() { return channel_.get(); }
+  IPC::ChannelProxy* channel() { return channel_.get(); }
 
   scoped_refptr<base::SingleThreadTaskRunner> main_thread_runner() const {
     return main_thread_runner_;
@@ -144,7 +144,7 @@ class ChildThreadImpl : public IPC::Listener, virtual public ChildThread {
   base::Thread mojo_ipc_thread_{"Mojo IPC"};
   std::unique_ptr<mojo::core::ScopedIPCSupport> mojo_ipc_support_;
 
-  std::unique_ptr<IPC::SyncChannel> channel_;
+  std::unique_ptr<IPC::ChannelProxy> channel_;
 
   // The OnChannelError() callback was invoked - the channel is dead, don't
   // attempt to communicate.

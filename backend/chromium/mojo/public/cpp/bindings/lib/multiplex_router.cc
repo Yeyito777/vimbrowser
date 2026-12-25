@@ -465,11 +465,6 @@ MultiplexRouter::~MultiplexRouter() {
   endpoints_.clear();
 }
 
-void MultiplexRouter::SetIncomingMessageFilter(
-    std::unique_ptr<MessageFilter> filter) {
-  dispatcher_.SetFilter(std::move(filter));
-}
-
 void MultiplexRouter::SetConnectionGroup(ConnectionGroupRef ref) {
   connector_.SetConnectionGroup(std::move(ref));
 }

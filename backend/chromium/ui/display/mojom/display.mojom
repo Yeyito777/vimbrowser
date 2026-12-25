@@ -40,7 +40,6 @@ struct Display {
   Rotation rotation;
   TouchSupport touch_support;
   AccelerometerSupport accelerometer_support;
-  gfx.mojom.Size maximum_cursor_size;
   gfx.mojom.DisplayColorSpaces color_spaces;
   int32 color_depth;
   int32 depth_per_component;

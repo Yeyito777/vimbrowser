@@ -149,14 +149,6 @@ void WebView::LoadInitialURL(const GURL& url,
   web_contents->GetController().LoadURLWithParams(params);
 }
 
-void WebView::SetFastResize(bool fast_resize) {
-  holder_->set_fast_resize(fast_resize);
-}
-
-bool WebView::GetFastResize() const {
-  return holder_->fast_resize();
-}
-
 void WebView::EnableSizingFromWebContents(const gfx::Size& min_size,
                                           const gfx::Size& max_size) {
   DCHECK(!max_size.IsEmpty());
@@ -247,36 +239,6 @@ void WebView::TakeCrashedOverlayViewImpl(
 std::nullptr_t WebView::TakeCrashedOverlayView(std::nullptr_t) {
   TakeCrashedOverlayView(std::unique_ptr<View>());
   return nullptr;
-}
-
-std::unique_ptr<View> WebView::DetachCrashedOverlayViewImpl() {
-  if (!crashed_overlay_view_) {
-    return nullptr;
-  }
-  std::unique_ptr<View> old_view =
-      RemoveChildViewT(crashed_overlay_view_.view());
-  return_crashed_overlay_to_owner_.Reset();
-  // Show the hosted web contents view iff the crashed
-  // overlay is NOT showing, to ensure hit testing is
-  // correct on Mac. See https://crbug.com/896508
-  holder_->SetVisible(true);
-  UpdateCrashedOverlayView();
-  return old_view;
-}
-
-base::CallbackListSubscription WebView::AddWebContentsAttachedCallback(
-    WebContentsAttachedCallback callback) {
-  return web_contents_attached_callbacks_.Add(callback);
-}
-
-base::CallbackListSubscription WebView::AddWebContentsDetachedCallback(
-    WebContentsDetachedCallback callback) {
-  return web_contents_detached_callbacks_.Add(callback);
-}
-
-base::CallbackListSubscription WebView::AddWebContentsFocusedCallback(
-    WebContentsFocusedCallback callback) {
-  return web_contents_focused_callbacks_.Add(callback);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -626,10 +588,6 @@ void WebView::NotifyAccessibilityWebContentsChanged() {
 
 bool WebView::IsWebContentsAlive() const {
   return web_contents() && !web_contents()->IsCrashed();
-}
-
-bool WebView::IsObservingAXModeForTesting() {
-  return ax_mode_observation_.IsObserving();
 }
 
 std::unique_ptr<content::WebContents> WebView::CreateWebContents(

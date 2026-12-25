@@ -207,7 +207,7 @@ void GbmSurfaceless::OnSubmission(gfx::SwapResult result,
   submitted_frame_->swap_result = result;
   if (!release_fence.is_null()) {
     std::move(submitted_frame_->completion_callback)
-        .Run(gfx::SwapCompletionResult(result, std::move(release_fence)));
+        .Run(gfx::SwapCompletionResult(result));
   }
 }
 

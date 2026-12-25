@@ -102,7 +102,6 @@ target(link_target_type, "gles2_sources") {
   defines = []
   sources = [
     "client_service_map.h",
-    "command_buffer_task_executor.h",
     "context_group.cc",
     "context_group.h",
     "copy_shared_image_helper.cc",
@@ -128,8 +127,6 @@ target(link_target_type, "gles2_sources") {
     "gles2_cmd_validation.h",
     "gles2_cmd_validation_autogen.h",
     "gles2_cmd_validation_implementation_autogen.h",
-    "gpu_task_scheduler_helper.cc",
-    "gpu_task_scheduler_helper.h",
     "gpu_tracer.cc",
     "gpu_tracer.h",
     "gr_cache_controller.cc",
@@ -219,7 +216,6 @@ target(link_target_type, "gles2_sources") {
     "shared_image_interface_in_process_base.h",
     "shared_memory_region_wrapper.cc",
     "shared_memory_region_wrapper.h",
-    "single_task_sequence.h",
     "skia_utils.cc",
     "skia_utils.h",
     "texture_manager.cc",

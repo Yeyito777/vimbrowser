@@ -29,7 +29,6 @@ class GtkUiPlatform;
 
 const char* GtkCssMenu();
 const char* GtkCssMenuItem();
-const char* GtkCssMenuScrollbar();
 
 [[nodiscard]] bool GtkInitFromCommandLine(int* argc, char** argv);
 
@@ -38,9 +37,6 @@ const char* GtkCssMenuScrollbar();
 void SetGtkTransientForAura(GtkWidget* dialog,
                             aura::Window* parent,
                             GtkUiPlatform* platform);
-
-// Gets the transient parent aura window for |dialog|.
-aura::Window* GetAuraTransientParent(GtkWidget* dialog);
 
 // Clears the transient parent for |dialog|.
 void ClearAuraTransientParent(GtkWidget* dialog,

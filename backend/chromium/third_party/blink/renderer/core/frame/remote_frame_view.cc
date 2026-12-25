@@ -321,7 +321,7 @@ void RemoteFrameView::Paint(const PaintInfo& paint_info,
   GraphicsContext& context = paint_info.context;
 
   const auto& owner_layout_object = *GetFrame().OwnerLayoutObject();
-  if (GetFrame().GetCcLayer() && !paint_info.IsPrivacyPreserving()) {
+  if (GetFrame().GetCcLayer()) {
     RecordForeignLayer(
         context, owner_layout_object, DisplayItem::kForeignLayerRemoteFrame,
         GetFrame().GetCcLayer(), FrameRect().origin() + paint_offset);

@@ -16,13 +16,6 @@ class Widget;
 
 class VIEWS_EXPORT ViewAccessibilityUtils {
  public:
-  // Returns a focused child widget if the view has a child that should be
-  // treated as a special case. For example, if a tab modal dialog is visible
-  // and focused, this will return the dialog when called on the BrowserView.
-  // This helper function is used to treat such widgets as separate windows for
-  // accessibility. Returns nullptr if no such widget is present.
-  static Widget* GetFocusedChildWidgetForAccessibility(const View* view);
-
   // Used by GetFocusedChildWidgetForAccessibility to determine if a Widget
   // should be handled separately.
   static bool IsFocusedChildWidget(Widget* widget, const View* focused_view);

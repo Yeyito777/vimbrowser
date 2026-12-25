@@ -67,7 +67,6 @@ class BASE_EXPORT MessagePumpEpoll : public MessagePump,
     // controller's exclusive interest. Any prior interest is dropped by the
     // controller and should be unregistered on the MessagePumpEpoll.
     const scoped_refptr<Interest>& AssignInterest(const InterestParams& params);
-    void ClearInterest();
 
     void OnFdReadable();
     void OnFdWritable();
@@ -213,7 +212,6 @@ class BASE_EXPORT MessagePumpEpoll : public MessagePump,
 
   void BeginNativeWorkBatch();
   void RecordPeriodicMetrics();
-
 
   // Null if Run() is not currently executing. Otherwise it's a pointer into the
   // stack of the innermost nested Run() invocation.

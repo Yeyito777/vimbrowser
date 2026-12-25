@@ -44,16 +44,6 @@ bool IsClass(const B* instance) {
   return !!child;
 }
 
-template <typename V, typename B>
-V* AsClass(B* instance) {
-  return IsClass<V, B>(instance) ? static_cast<V*>(instance) : nullptr;
-}
-
-template <typename V, typename B>
-const V* AsClass(const B* instance) {
-  return IsClass<V, B>(instance) ? static_cast<const V*>(instance) : nullptr;
-}
-
 }  // namespace ui::metadata
 
 #endif  // UI_BASE_METADATA_METADATA_UTILS_H_

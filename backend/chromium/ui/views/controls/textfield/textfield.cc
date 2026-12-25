@@ -94,7 +94,6 @@
 
 #if BUILDFLAG(IS_OZONE)
 #include "ui/ozone/public/ozone_platform.h"
-#include "ui/ozone/public/platform_gl_egl_utility.h"
 #endif
 
 
@@ -327,15 +326,6 @@ void Textfield::SetTextInputType(ui::TextInputType type) {
   UpdateAfterChange(TextChangeType::kInternal, false);
 }
 
-void Textfield::SetTextInputFlags(int flags) {
-  if (text_input_flags_ == flags) {
-    return;
-  }
-
-  text_input_flags_ = flags;
-  OnPropertyChanged(&text_input_flags_, PropertyEffects::kNone);
-}
-
 std::u16string_view Textfield::GetText() const {
   return model_->text();
 }
@@ -446,10 +436,6 @@ void Textfield::SetBackgroundColor(SkColor color) {
   }
 }
 
-bool Textfield::GetBackgroundEnabled() const {
-  return is_background_enabled_;
-}
-
 void Textfield::SetBackgroundEnabled(bool enabled) {
   is_background_enabled_ = enabled;
 }
@@ -478,10 +464,6 @@ void Textfield::SetSelectionBackgroundColor(SkColor color) {
   UpdateSelectionBackgroundColor();
 }
 
-bool Textfield::GetCursorEnabled() const {
-  return GetRenderText()->cursor_enabled();
-}
-
 void Textfield::SetCursorEnabled(bool enabled) {
   if (GetRenderText()->cursor_enabled() == enabled) {
     return;
@@ -502,16 +484,6 @@ void Textfield::SetFontList(const gfx::FontList& font_list) {
   GetRenderText()->SetFontList(font_list);
   OnCaretBoundsChanged();
   PreferredSizeChanged();
-}
-
-void Textfield::SetDefaultWidthInChars(int default_width) {
-  DCHECK_GE(default_width, 0);
-  default_width_in_chars_ = default_width;
-}
-
-void Textfield::SetMinimumWidthInChars(int minimum_width) {
-  DCHECK_GE(minimum_width, -1);
-  minimum_width_in_chars_ = minimum_width;
 }
 
 std::u16string_view Textfield::GetPlaceholderText() const {
@@ -540,17 +512,6 @@ void Textfield::SetHorizontalAlignment(gfx::HorizontalAlignment alignment) {
                     PropertyEffects::kNone);
 }
 
-void Textfield::ShowVirtualKeyboardIfEnabled() {
-  // GetInputMethod() may return nullptr in tests.
-  if (GetEnabledInViewsSubtree() && !GetReadOnly() && GetInputMethod()) {
-    GetInputMethod()->SetVirtualKeyboardVisibilityIfEnabled(true);
-  }
-}
-
-bool Textfield::IsIMEComposing() const {
-  return model_->HasCompositionText();
-}
-
 const gfx::Range& Textfield::GetSelectedRange() const {
   return GetRenderText()->selection();
 }
@@ -558,14 +519,6 @@ const gfx::Range& Textfield::GetSelectedRange() const {
 void Textfield::SetSelectedRange(const gfx::Range& range) {
   model_->SelectRange(range);
   UpdateAfterChange(TextChangeType::kNone, true);
-  OnPropertyChanged(
-      ui::metadata::MakeUniquePropertyKey(&model_, kTextfieldSelectedRange),
-      PropertyEffects::kPaint);
-  UpdateAccessibleTextSelection();
-}
-
-void Textfield::AddSecondarySelectedRange(const gfx::Range& range) {
-  model_->SelectRange(range, false);
   OnPropertyChanged(
       ui::metadata::MakeUniquePropertyKey(&model_, kTextfieldSelectedRange),
       PropertyEffects::kPaint);
@@ -649,11 +602,6 @@ void Textfield::SetObscuredGlyphSpacing(int spacing) {
   GetRenderText()->SetObscuredGlyphSpacing(spacing);
 }
 
-void Textfield::SetExtraInsets(const gfx::Insets& insets) {
-  extra_insets_ = insets;
-  UpdateDefaultBorder();
-}
-
 void Textfield::FitToLocalBounds() {
   // Textfield insets include a reasonable amount of whitespace on all sides of
   // the default font list. Fallback fonts with larger heights may paint over
@@ -674,13 +622,6 @@ void Textfield::FitToLocalBounds() {
   bounds.set_x(GetMirroredXForRect(bounds));
   GetRenderText()->SetDisplayRect(bounds);
   UpdateAfterChange(TextChangeType::kNone, true);
-}
-
-bool Textfield::GetUseDefaultBorder() const {
-  return use_default_border_;
-}
-void Textfield::SetUseDefaultBorder(bool use_default_border) {
-  use_default_border_ = use_default_border;
 }
 
 void Textfield::RemoveHoverEffect() {
@@ -748,7 +689,6 @@ bool Textfield::OnMousePressed(const ui::MouseEvent& event) {
     if (!had_focus) {
       RequestFocusWithPointer(ui::EventPointerType::kMouse);
     }
-    ShowVirtualKeyboardIfEnabled();
   }
 
   if (ui::Clipboard::IsSupportedClipboardBuffer(
@@ -974,9 +914,6 @@ bool Textfield::GetDropFormats(
   }
   // TODO(msw): Can we support URL, FILENAME, etc.?
   *formats = ui::OSExchangeData::STRING;
-  if (controller_) {
-    controller_->AppendDropFormats(formats, format_types);
-  }
   return true;
 }
 
@@ -1214,9 +1151,6 @@ void Textfield::WriteDragDataForView(View* sender,
   constexpr gfx::Vector2d kOffset(-15, 0);
   gfx::ImageSkia image = gfx::ImageSkia::CreateFromBitmap(bitmap, raster_scale);
   data->provider().SetDragImage(image, kOffset);
-  if (controller_) {
-    controller_->OnWriteDragData(data);
-  }
 }
 
 int Textfield::GetDragOperationsForView(View* sender, const gfx::Point& p) {
@@ -1228,9 +1162,6 @@ int Textfield::GetDragOperationsForView(View* sender, const gfx::Point& p) {
   } else if (sender == this && !GetReadOnly()) {
     drag_operations =
         ui::DragDropTypes::DRAG_MOVE | ui::DragDropTypes::DRAG_COPY;
-  }
-  if (controller_) {
-    controller_->OnGetDragOperationsForTextfield(&drag_operations);
   }
   return drag_operations;
 }
@@ -1567,12 +1498,6 @@ gfx::Rect Textfield::GetCaretBounds() const {
   return rect;
 }
 
-gfx::Rect Textfield::GetSelectionBoundingBox() const {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return gfx::Rect();
-}
-
-
 bool Textfield::GetCompositionCharacterBounds(size_t index,
                                               gfx::Rect* rect) const {
   DCHECK(rect);
@@ -1675,8 +1600,6 @@ bool Textfield::GetTextFromRange(const gfx::Range& range,
   return true;
 }
 
-void Textfield::OnInputMethodChanged() {}
-
 bool Textfield::ChangeTextDirectionAndLayoutAlignment(
     base::i18n::TextDirection direction) {
   DCHECK_NE(direction, base::i18n::UNKNOWN_DIRECTION);
@@ -1722,9 +1645,6 @@ void Textfield::ExtendSelectionAndDelete(size_t before, size_t after) {
     DeleteRange(range);
   }
   UpdateAccessibleTextSelection();
-}
-
-void Textfield::EnsureCaretNotInRect(const gfx::Rect& rect_in_screen) {
 }
 
 bool Textfield::IsTextEditCommandEnabled(ui::TextEditCommand command) const {
@@ -1893,10 +1813,6 @@ void Textfield::DoInsertChar(char16_t ch) {
 
 gfx::RenderText* Textfield::GetRenderText() const {
   return model_->render_text();
-}
-
-gfx::Point Textfield::GetLastClickRootLocation() const {
-  return selection_controller_.last_click_root_location();
 }
 
 void Textfield::ExecuteTextEditCommand(ui::TextEditCommand command) {
@@ -2187,12 +2103,7 @@ void Textfield::RequestFocusWithPointer(ui::EventPointerType pointer_type) {
 }
 
 void Textfield::RequestFocusForGesture(const ui::GestureEventDetails& details) {
-  bool show_virtual_keyboard = true;
-
   RequestFocusWithPointer(details.primary_pointer_type());
-  if (show_virtual_keyboard) {
-    ShowVirtualKeyboardIfEnabled();
-  }
 }
 
 base::CallbackListSubscription Textfield::AddTextChangedCallback(
@@ -2376,10 +2287,6 @@ void Textfield::SetTextBeingDragged(bool value) {
   initiating_drag_ = value;
 }
 
-int Textfield::GetViewHeight() const {
-  return height();
-}
-
 int Textfield::GetViewWidth() const {
   return width();
 }
@@ -2437,9 +2344,6 @@ void Textfield::UpdateSelectionClipboard() {
     if (text_input_type_ != ui::TEXT_INPUT_TYPE_PASSWORD) {
       ui::ScopedClipboardWriter(ui::ClipboardBuffer::kSelection)
           .WriteText(GetSelectedText());
-      if (controller_) {
-        controller_->OnAfterCutOrCopy(ui::ClipboardBuffer::kSelection);
-      }
     }
   }
 }
@@ -2603,10 +2507,6 @@ void Textfield::UpdateCursorVisibility() {
   }
 }
 
-bool Textfield::IsMenuShowing() const {
-  return context_menu_runner_ && context_menu_runner_->IsRunning();
-}
-
 gfx::Rect Textfield::CalculateCursorViewBounds() const {
   gfx::Rect location(GetRenderText()->GetUpdatedCursorBounds());
   location.set_x(GetMirroredXForRect(location));
@@ -2707,9 +2607,6 @@ void Textfield::OnCaretBoundsChanged() {
 void Textfield::OnBeforeUserAction() {
   DCHECK(!performing_user_action_);
   performing_user_action_ = true;
-  if (controller_) {
-    controller_->OnBeforeUserAction(this);
-  }
 }
 
 void Textfield::OnAfterUserAction() {
@@ -2736,9 +2633,6 @@ bool Textfield::Cut() {
     return false;
   }
 
-  if (controller_) {
-    controller_->OnAfterCutOrCopy(ui::ClipboardBuffer::kCopyPaste);
-  }
   UpdateAccessibleTextSelection();
   return true;
 }
@@ -2760,9 +2654,6 @@ bool Textfield::Copy() {
     return false;
   }
 
-  if (controller_) {
-    controller_->OnAfterCutOrCopy(ui::ClipboardBuffer::kCopyPaste);
-  }
   return true;
 }
 
@@ -2803,9 +2694,6 @@ void Textfield::OnTextReadForPaste(base::OnceCallback<void(bool)> callback,
   OnBeforeUserAction();
   bool pasted = model_->Paste(std::move(text));
   if (pasted) {
-    if (controller_) {
-      controller_->OnAfterPaste();
-    }
     UpdateAccessibleTextSelection();
   }
   OnAfterUserAction();
@@ -2834,12 +2722,6 @@ void Textfield::UpdateContextMenu() {
   context_menu_contents_->AddItemWithStringId(
       std::to_underlying(ui::TouchEditable::MenuCommands::kSelectAll),
       IDS_APP_SELECT_ALL);
-
-  // If the controller adds menu commands, also override ExecuteCommand() and
-  // IsCommandIdEnabled() as appropriate, for the commands added.
-  if (controller_) {
-    controller_->UpdateContextMenu(context_menu_contents_.get());
-  }
 
   text_services_context_menu_ =
       ViewsTextServicesContextMenu::Create(context_menu_contents_.get(), this);
@@ -3047,24 +2929,6 @@ void Textfield::UpdateAccessibleDefaultActionVerb() {
 }
 
 BEGIN_METADATA(Textfield)
-ADD_PROPERTY_METADATA(bool, ReadOnly)
-ADD_PROPERTY_METADATA(std::u16string_view, Text)
-ADD_PROPERTY_METADATA(ui::TextInputType, TextInputType)
-ADD_PROPERTY_METADATA(int, TextInputFlags)
-ADD_PROPERTY_METADATA(SkColor, TextColor, ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(SkColor,
-                      SelectionTextColor,
-                      ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(SkColor, BackgroundColor, ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(bool, BackgroundEnabled)
-ADD_PROPERTY_METADATA(SkColor,
-                      SelectionBackgroundColor,
-                      ui::metadata::SkColorConverter)
-ADD_PROPERTY_METADATA(bool, CursorEnabled)
-ADD_PROPERTY_METADATA(std::u16string_view, PlaceholderText)
-ADD_PROPERTY_METADATA(bool, Invalid)
-ADD_PROPERTY_METADATA(gfx::HorizontalAlignment, HorizontalAlignment)
-ADD_PROPERTY_METADATA(gfx::Range, SelectedRange)
 END_METADATA
 
 }  // namespace views

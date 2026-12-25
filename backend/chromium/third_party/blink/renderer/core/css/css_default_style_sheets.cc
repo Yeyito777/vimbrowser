@@ -172,7 +172,6 @@ void CSSDefaultStyleSheets::Reset() {
   marker_style_sheet_.Clear();
   scroll_button_style_sheet_.Clear();
   scroll_marker_style_sheet_.Clear();
-  overscroll_style_sheet_.Clear();
   permission_element_style_sheet_.Clear();
   view_source_style_sheet_.Clear();
   json_style_sheet_.Clear();
@@ -485,20 +484,6 @@ bool CSSDefaultStyleSheets::EnsureDefaultStyleSheetsForPseudoElement(
       rule_set_group_cache_.clear();
       return true;
     }
-    case kPseudoIdOverscrollAreaParent: {
-      if (overscroll_style_sheet_) {
-        return false;
-      }
-      overscroll_style_sheet_ = ParseUASheet(
-          UncompressResourceAsASCIIString(IDR_UASTYLE_OVERSCROLL_CSS));
-      if (!default_pseudo_element_style_) {
-        default_pseudo_element_style_ = MakeGarbageCollected<RuleSet>();
-      }
-      default_pseudo_element_style_->AddRulesFromSheet(OverscrollStyleSheet(),
-                                                       ScreenEval());
-      default_pseudo_element_style_->CompactRulesIfNeeded();
-      return true;
-    }
     case kPseudoIdMarker: {
       if (marker_style_sheet_) {
         return false;
@@ -671,7 +656,6 @@ void CSSDefaultStyleSheets::Trace(Visitor* visitor) const {
   visitor->Trace(marker_style_sheet_);
   visitor->Trace(scroll_button_style_sheet_);
   visitor->Trace(scroll_marker_style_sheet_);
-  visitor->Trace(overscroll_style_sheet_);
   visitor->Trace(view_source_style_sheet_);
   visitor->Trace(json_style_sheet_);
 

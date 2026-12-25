@@ -29,7 +29,6 @@
 #include "third_party/blink/renderer/core/layout/table/table_layout_utils.h"
 #include "third_party/blink/renderer/core/layout/text_autosizer.h"
 #include "third_party/blink/renderer/core/style/computed_style.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -56,9 +55,8 @@ class MulticolPartWalker {
     // the start.
     const BlockBreakToken* break_token = nullptr;
 
-    // The node to process (if this is either a column spanner or an out-of-flow
-    // positioned node contained by the multicol container), or null if we're
-    // dealing with regular column content.
+    // The node to process if this is a column spanner, or null if we're dealing
+    // with regular column content.
     BlockNode descendant_node = nullptr;
   };
 
@@ -167,9 +165,7 @@ void MulticolPartWalker::UpdateCurrent() {
       } else {
         current_.descendant_node =
             To<BlockNode>(child_break_token->InputNode());
-        DCHECK(current_.descendant_node.IsColumnSpanAll() ||
-               (current_.descendant_node.IsOutOfFlowPositioned() &&
-                RuntimeEnabledFeatures::FragmentedOofInCbEnabled()));
+        DCHECK(current_.descendant_node.IsColumnSpanAll());
       }
       current_.break_token = child_break_token;
       return;
@@ -490,7 +486,6 @@ const PhysicalBoxFragment& ColumnLayoutAlgorithm::CreateEmptyColumn(
     const BlockNode& node,
     const ConstraintSpace& parent_space,
     const PhysicalBoxFragment& previous_column) {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
   WritingMode writing_mode = parent_space.GetWritingMode();
   DCHECK(previous_column.IsColumnBox());
   const BlockBreakToken* break_token = previous_column.GetBreakToken();
@@ -593,17 +588,6 @@ BreakStatus ColumnLayoutAlgorithm::LayoutChildren() {
       break;
     }
 
-    if (entry.descendant_node.IsOutOfFlowPositioned()) {
-      // Resumed out-of-flow positioned node whose containing block is this
-      // multicol container.
-      DCHECK(RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
-      CHECK(child_break_token);
-      container_builder_.AddOutOfFlowChildCandidate(entry.descendant_node,
-                                                    *child_break_token);
-      walker.Next();
-      continue;
-    }
-
     DCHECK(entry.descendant_node.IsColumnSpanAll());
 
     // Attempt to lay out one column spanner.
@@ -616,11 +600,9 @@ BreakStatus ColumnLayoutAlgorithm::LayoutChildren() {
         IsEarlyBreakTarget(*early_break_, container_builder_, spanner_node))
       break;
 
-    if (!RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-      // Handle any OOF fragmentainer descendants that were found before the
-      // spanner.
-      OutOfFlowLayoutPart(&container_builder_).HandleFragmentation();
-    }
+    // Handle any OOF fragmentainer descendants that were found before the
+    // spanner.
+    OutOfFlowLayoutPart(&container_builder_).HandleFragmentation();
     walker.UpdateNextColumnBreakToken(container_builder_.Children());
 
     BreakStatus break_status =
@@ -1041,7 +1023,6 @@ const LayoutResult* ColumnLayoutAlgorithm::LayoutLine(
       if (!has_oof_fragmentainer_descendants && balance_columns &&
           FragmentedOofData::HasOutOfFlowPositionedFragmentainerDescendants(
               column)) {
-        DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
         has_oof_fragmentainer_descendants = true;
       }
 
@@ -1157,7 +1138,6 @@ const LayoutResult* ColumnLayoutAlgorithm::LayoutLine(
     // layout will affect column balancing in any way (without actually adding
     // the OOF results to the builder - this will be handled at a later point).
     if (has_oof_fragmentainer_descendants) {
-      DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
       // If, for example, the columns get split by a column spanner, the offset
       // of an OOF's containing block will be relative to the first
       // fragmentainer in the first line. However, we are only concerned about

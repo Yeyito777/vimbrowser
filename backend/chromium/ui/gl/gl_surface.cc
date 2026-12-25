@@ -4,12 +4,19 @@
 
 #include "ui/gl/gl_surface.h"
 
+#include <array>
+#include <vector>
+
 #include "base/check.h"
-#include "base/notimplemented.h"
-#include "base/notreached.h"
+#include "base/containers/heap_array.h"
+#include "base/logging.h"
 #include "ui/gfx/swap_result.h"
+#include "ui/gl/egl_util.h"
+#include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_context.h"
-#include "ui/gl/gl_surface_format.h"
+#include "ui/gl/gl_display_egl_util.h"
+
+using ui::GetLastEGLErrorString;
 
 namespace gl {
 
@@ -17,50 +24,109 @@ namespace {
 
 constinit thread_local GLSurface* current_surface = nullptr;
 
-}  // namespace
-
-// static
-GpuPreference GLSurface::forced_gpu_preference_ = GpuPreference::kDefault;
-
-GLSurface::GLSurface() = default;
-
-bool GLSurface::Initialize() {
-  return Initialize(GLSurfaceFormat());
-}
-
-bool GLSurface::Initialize(GLSurfaceFormat format) {
+bool ValidateEglConfig(EGLDisplay display,
+                       const EGLint* config_attribs,
+                       EGLint* num_configs) {
+  if (!eglChooseConfig(display, config_attribs, NULL, 0, num_configs)) {
+    LOG(ERROR) << "eglChooseConfig failed with error "
+               << GetLastEGLErrorString();
+    return false;
+  }
+  if (*num_configs == 0) {
+    return false;
+  }
   return true;
 }
 
-bool GLSurface::Resize(const gfx::Size& size,
-                       float scale_factor,
-                       const gfx::ColorSpace& color_space,
-                       bool has_alpha) {
-  NOTIMPLEMENTED();
-  return false;
+EGLConfig ChooseConfig(EGLDisplay display,
+                       bool surfaceless,
+                       bool offscreen,
+                       EGLint visual_id) {
+  // Choose an EGL configuration.
+  // On X this is only used for PBuffer surfaces.
+
+  std::vector<EGLint> renderable_types;
+  renderable_types.push_back(EGL_OPENGL_ES3_BIT);
+  renderable_types.push_back(EGL_OPENGL_ES2_BIT);
+
+  EGLint alpha_size = 8;
+  EGLint buffer_size = 32;
+
+  // Some platforms (eg. X11) may want to set custom values for alpha and buffer
+  // sizes.
+  if (auto* util = GLDisplayEglUtil::GetInstance()) {
+    util->ChoosePlatformCustomAlphaAndBufferSize(&alpha_size, &buffer_size);
+  }
+
+  EGLint surface_type = EGL_DONT_CARE;
+  if (!surfaceless) {
+    if (offscreen) {
+      surface_type = EGL_PBUFFER_BIT;
+    } else {
+      surface_type = EGL_WINDOW_BIT | EGL_PBUFFER_BIT;
+    }
+  }
+
+  for (auto renderable_type : renderable_types) {
+    const auto config_attribs = std::to_array<EGLint>(
+        {EGL_BUFFER_SIZE, buffer_size, EGL_ALPHA_SIZE, alpha_size,
+         EGL_BLUE_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_RED_SIZE, 8,
+         EGL_RENDERABLE_TYPE, renderable_type, EGL_SURFACE_TYPE, surface_type,
+         EGL_NONE});
+
+    EGLint num_configs;
+    EGLint config_size = 1;
+    EGLConfig config = nullptr;
+    EGLConfig* config_data = &config;
+    // Validate if there are any configs for given attribs.
+    if (!ValidateEglConfig(display, config_attribs.data(), &num_configs)) {
+      // Try the next renderable_type
+      continue;
+    }
+
+    auto matching_configs = base::HeapArray<EGLConfig>::Uninit(num_configs);
+    if (visual_id >= 0) {
+      config_size = num_configs;
+      config_data = matching_configs.data();
+    }
+
+    if (!eglChooseConfig(display, config_attribs.data(), config_data,
+                         config_size, &num_configs)) {
+      LOG(ERROR) << "eglChooseConfig failed with error "
+                 << GetLastEGLErrorString();
+      return config;
+    }
+
+    if (visual_id >= 0) {
+      for (int i = 0; i < num_configs; i++) {
+        EGLint id;
+        if (eglGetConfigAttrib(display, matching_configs[i],
+                               EGL_NATIVE_VISUAL_ID, &id) &&
+            id == visual_id) {
+          config = matching_configs[i];
+          break;
+        }
+      }
+    }
+    return config;
+  }
+
+  LOG(ERROR) << "No suitable EGL configs found.";
+  return nullptr;
 }
 
-bool GLSurface::Recreate() {
-  NOTIMPLEMENTED();
-  return false;
+}  // namespace
+
+GLSurface::GLSurface(GLDisplayEGL* display) : display_(display) {
+  DCHECK(display_);
+}
+
+bool GLSurface::Initialize() {
+  return true;
 }
 
 bool GLSurface::SupportsPostSubBuffer() {
   return false;
-}
-
-bool GLSurface::SupportsAsyncSwap() {
-  return false;
-}
-
-unsigned int GLSurface::GetBackingFramebufferObject() {
-  return 0;
-}
-
-void GLSurface::SwapBuffersAsync(SwapCompletionCallback completion_callback,
-                                 PresentationCallback presentation_callback,
-                                 gfx::FrameData data) {
-  NOTREACHED();
 }
 
 gfx::SwapResult GLSurface::PostSubBuffer(int x,
@@ -72,37 +138,24 @@ gfx::SwapResult GLSurface::PostSubBuffer(int x,
   return gfx::SwapResult::SWAP_FAILED;
 }
 
-void GLSurface::PostSubBufferAsync(int x,
-                                   int y,
-                                   int width,
-                                   int height,
-                                   SwapCompletionCallback completion_callback,
-                                   PresentationCallback presentation_callback,
-                                   gfx::FrameData data) {
-  NOTREACHED();
-}
-
 bool GLSurface::OnMakeCurrent(GLContext* context) {
   return true;
 }
 
-void* GLSurface::GetShareHandle() {
-  NOTIMPLEMENTED();
-  return NULL;
+GLDisplayEGL* GLSurface::GetGLDisplay() {
+  return display_;
 }
 
-GLDisplay* GLSurface::GetGLDisplay() {
-  NOTIMPLEMENTED();
-  return NULL;
+EGLConfig GLSurface::GetConfig() {
+  if (!config_) {
+    config_ = ChooseConfig(display_->GetDisplay(), IsSurfaceless(),
+                           IsOffscreen(), GetNativeVisualID());
+  }
+  return config_;
 }
 
-void* GLSurface::GetConfig() {
-  NOTIMPLEMENTED();
-  return NULL;
-}
-
-gfx::VSyncProvider* GLSurface::GetVSyncProvider() {
-  return NULL;
+EGLint GLSurface::GetNativeVisualID() const {
+  return -1;
 }
 
 void GLSurface::SetVSyncEnabled(bool enabled) {}
@@ -115,51 +168,8 @@ gfx::SurfaceOrigin GLSurface::GetOrigin() const {
   return gfx::SurfaceOrigin::kBottomLeft;
 }
 
-bool GLSurface::SupportsSwapTimestamps() const {
-  return false;
-}
-
-void GLSurface::SetEnableSwapTimestamps() {
-  NOTREACHED();
-}
-
-int GLSurface::GetBufferCount() const {
-  return 2;
-}
-
-bool GLSurface::SupportsPlaneGpuFences() const {
-  return false;
-}
-
-EGLTimestampClient* GLSurface::GetEGLTimestampClient() {
-  return nullptr;
-}
-
 GLSurface* GLSurface::GetCurrent() {
   return current_surface;
-}
-
-bool GLSurface::IsCurrent() {
-  return GetCurrent() == this;
-}
-
-// static
-void GLSurface::SetForcedGpuPreference(GpuPreference gpu_preference) {
-  DCHECK_EQ(GpuPreference::kDefault, forced_gpu_preference_);
-  forced_gpu_preference_ = gpu_preference;
-}
-
-// static
-GpuPreference GLSurface::AdjustGpuPreference(GpuPreference gpu_preference) {
-  switch (forced_gpu_preference_) {
-    case GpuPreference::kDefault:
-      return gpu_preference;
-    case GpuPreference::kLowPower:
-    case GpuPreference::kHighPerformance:
-      return forced_gpu_preference_;
-    default:
-      NOTREACHED();
-  }
 }
 
 GLSurface::~GLSurface() {
@@ -186,12 +196,8 @@ void GLSurface::InvalidateWeakPtrs() {
   weak_ptr_factory_.InvalidateWeakPtrs();
 }
 
-bool GLSurface::HasWeakPtrs() {
-  return weak_ptr_factory_.HasWeakPtrs();
-}
-
 scoped_refptr<GLSurface> InitializeGLSurface(scoped_refptr<GLSurface> surface) {
-  if (!surface->Initialize(GLSurfaceFormat())) {
+  if (!surface->Initialize()) {
     return nullptr;
   }
   return surface;

@@ -35,7 +35,6 @@ target(link_target_type, "service") {
     "//media:media_buildflags",
     "//media/gpu",
     "//media/gpu:buildflags",
-    "//media/gpu/ipc/common",
     "//ui/gl:gl_headers",
   ]
 

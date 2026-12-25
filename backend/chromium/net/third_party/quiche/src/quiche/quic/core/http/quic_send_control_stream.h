@@ -54,9 +54,6 @@ class QUICHE_EXPORT QuicSendControlStream : public QuicStream {
   // Track if a settings frame is already sent.
   bool settings_sent_;
 
-  // Track if an origin frame is already sent.
-  bool origin_frame_sent_;
-
   // SETTINGS values to send.
   const SettingsFrame settings_;
 

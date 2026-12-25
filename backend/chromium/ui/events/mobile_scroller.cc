@@ -303,35 +303,12 @@ void MobileScroller::Fling(float start_x,
   RecomputeDeltas();
 }
 
-void MobileScroller::ExtendDuration(base::TimeDelta extend) {
-  base::TimeDelta passed = GetTimePassed();
-  duration_ = passed + extend;
-  duration_seconds_reciprocal_ = 1.0 / duration_.InSecondsF();
-  finished_ = false;
-}
-
-void MobileScroller::SetFinalX(float new_x) {
-  final_x_ = new_x;
-  finished_ = false;
-  RecomputeDeltas();
-}
-
-void MobileScroller::SetFinalY(float new_y) {
-  final_y_ = new_y;
-  finished_ = false;
-  RecomputeDeltas();
-}
-
 void MobileScroller::AbortAnimation() {
   curr_x_ = final_x_;
   curr_y_ = final_y_;
   curr_velocity_ = 0;
   curr_time_ = start_time_ + duration_;
   finished_ = true;
-}
-
-void MobileScroller::ForceFinished(bool finished) {
-  finished_ = finished;
 }
 
 bool MobileScroller::IsFinished() const {
@@ -370,25 +347,12 @@ float MobileScroller::GetCurrVelocityY() const {
   return delta_y_norm_ * GetCurrVelocity();
 }
 
-float MobileScroller::GetStartX() const {
-  return start_x_;
-}
-
-float MobileScroller::GetStartY() const {
-  return start_y_;
-}
-
 float MobileScroller::GetFinalX() const {
   return final_x_;
 }
 
 float MobileScroller::GetFinalY() const {
   return final_y_;
-}
-
-bool MobileScroller::IsScrollingInDirection(float xvel, float yvel) const {
-  return !finished_ && Signum(xvel) == Signum(delta_x_) &&
-         Signum(yvel) == Signum(delta_y_);
 }
 
 bool MobileScroller::ComputeScrollOffsetInternal(base::TimeTicks time) {

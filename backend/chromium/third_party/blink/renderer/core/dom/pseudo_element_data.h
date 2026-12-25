@@ -76,7 +76,6 @@ class PseudoElementData final : public GarbageCollected<PseudoElementData>,
     visitor->Trace(generated_interest_hint_);
     visitor->Trace(generated_marker_);
     visitor->Trace(generated_first_letter_);
-    visitor->Trace(generated_overscroll_area_parent_);
     visitor->Trace(generated_scroll_marker_group_before_);
     visitor->Trace(generated_scroll_marker_group_after_);
     visitor->Trace(generated_scroll_marker_);
@@ -98,7 +97,6 @@ class PseudoElementData final : public GarbageCollected<PseudoElementData>,
   Member<PseudoElement> generated_interest_hint_;
   Member<PseudoElement> generated_marker_;
   Member<PseudoElement> generated_first_letter_;
-  Member<PseudoElement> generated_overscroll_area_parent_;
   Member<PseudoElement> generated_scroll_marker_group_before_;
   Member<PseudoElement> generated_scroll_marker_group_after_;
   Member<PseudoElement> generated_scroll_marker_;
@@ -121,8 +119,7 @@ inline bool PseudoElementData::HasPseudoElements() const {
   return generated_check_ || generated_before_ || generated_after_ ||
          generated_picker_icon_ || generated_interest_hint_ ||
          generated_marker_ || backdrop_ || generated_first_letter_ ||
-         transition_data_ || generated_overscroll_area_parent_ ||
-         generated_scroll_marker_group_before_ ||
+         transition_data_ || generated_scroll_marker_group_before_ ||
          generated_scroll_marker_group_after_ || generated_scroll_marker_ ||
          generated_scroll_button_block_start_ ||
          generated_scroll_button_inline_start_ ||
@@ -147,7 +144,6 @@ inline void PseudoElementData::ClearPseudoElements() {
   SetPseudoElement(kPseudoIdScrollButtonInlineStart, nullptr);
   SetPseudoElement(kPseudoIdScrollButtonInlineEnd, nullptr);
   SetPseudoElement(kPseudoIdScrollButtonBlockEnd, nullptr);
-  SetPseudoElement(kPseudoIdOverscrollAreaParent, nullptr);
   if (column_pseudo_elements_) {
     for (ColumnPseudoElement* column_pseudo_element : *column_pseudo_elements_) {
       column_pseudo_element->Dispose();
@@ -189,10 +185,6 @@ inline void PseudoElementData::SetPseudoElement(
     case kPseudoIdMarker:
       previous_element = generated_marker_;
       generated_marker_ = element;
-      break;
-    case kPseudoIdOverscrollAreaParent:
-      previous_element = generated_overscroll_area_parent_;
-      generated_overscroll_area_parent_ = element;
       break;
     case kPseudoIdScrollMarkerGroupBefore:
       previous_element = generated_scroll_marker_group_before_;
@@ -270,9 +262,6 @@ inline PseudoElement* PseudoElementData::GetPseudoElement(
   }
   if (kPseudoIdMarker == pseudo_id)
     return generated_marker_.Get();
-  if (kPseudoIdOverscrollAreaParent == pseudo_id) {
-    return generated_overscroll_area_parent_.Get();
-  }
   if (kPseudoIdScrollMarkerGroupBefore == pseudo_id) {
     return generated_scroll_marker_group_before_.Get();
   }

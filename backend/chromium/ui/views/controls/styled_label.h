@@ -127,21 +127,13 @@ class VIEWS_EXPORT StyledLabel : public View {
   // |range| must be contained in |text_|.
   void AddStyleRange(const gfx::Range& range, const RangeStyleInfo& style_info);
 
-  // Passes ownership of a custom view for use by RangeStyleInfo structs.
-  void AddCustomView(std::unique_ptr<View> custom_view);
-
   // Get/Set the context of this text. All ranges have the same context.
   // |text_context| must be a value from views::style::TextContext.
   int GetTextContext() const;
   void SetTextContext(int text_context);
 
-  // Set the default text style.
-  // |text_style| must be a value from views::style::TextStyle.
-  int GetDefaultTextStyle() const;
   void SetDefaultTextStyle(int text_style);
 
-  // Set the default enabled color id.
-  std::optional<ui::ColorId> GetDefaultEnabledColorId() const;
   void SetDefaultEnabledColorId(std::optional<ui::ColorId> enabled_color_id);
 
   // Get or set the distance in pixels between baselines of multi-line text.
@@ -150,16 +142,9 @@ class VIEWS_EXPORT StyledLabel : public View {
   int GetLineHeight() const;
   void SetLineHeight(int height);
 
-  // Gets/Sets the color or color id of the background on which the label is
-  // drawn. This won't be explicitly drawn, but the label will force the text
-  // color to be readable over it.
-  std::optional<ui::ColorVariant> GetDisplayedOnBackgroundColor() const;
-  void SetDisplayedOnBackgroundColor(ui::ColorVariant color);
-
   bool GetAutoColorReadabilityEnabled() const;
   void SetAutoColorReadabilityEnabled(bool auto_color_readability);
 
-  bool GetSubpixelRenderingEnabled() const;
   void SetSubpixelRenderingEnabled(bool subpixel_rendering_enabled);
 
   // Returns the layout size information that would be used to layout the label
@@ -189,16 +174,6 @@ class VIEWS_EXPORT StyledLabel : public View {
 
   // Sets the horizontal alignment; the argument value is mirrored in RTL UI.
   void SetHorizontalAlignment(gfx::HorizontalAlignment alignment);
-
-  // Clears all the styles applied to the label.
-  void ClearStyleRanges();
-
-  // Sends a space keypress to the first child that is a link.  Assumes at least
-  // one such child exists.
-  void ClickFirstLinkForTesting();
-
-  // Gets the first child that is a link. Returns nullptr if there isn't any.
-  views::Link* GetFirstLinkForTesting();
 
  private:
   struct StyleRange {
@@ -234,10 +209,6 @@ class VIEWS_EXPORT StyledLabel : public View {
       const RangeStyleInfo& style_info,
       const gfx::Range& range,
       LinkFragment** previous_link_component) const;
-
-  // Update the label background color from the theme or
-  // |displayed_on_background_color_| if set.
-  void UpdateLabelBackgroundColor();
 
   // Remove all child views. Place all custom views back into custom_views_ and
   // delete the rest.
@@ -306,7 +277,6 @@ VIEW_BUILDER_PROPERTY(const std::u16string&, Text)
 VIEW_BUILDER_PROPERTY(int, TextContext)
 VIEW_BUILDER_PROPERTY(int, DefaultTextStyle)
 VIEW_BUILDER_PROPERTY(int, LineHeight)
-VIEW_BUILDER_PROPERTY(ui::ColorVariant, DisplayedOnBackgroundColor)
 VIEW_BUILDER_PROPERTY(bool, AutoColorReadabilityEnabled)
 VIEW_BUILDER_PROPERTY(gfx::HorizontalAlignment, HorizontalAlignment)
 VIEW_BUILDER_PROPERTY(std::optional<ui::ColorId>, DefaultEnabledColorId)

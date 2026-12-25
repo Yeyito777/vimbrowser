@@ -23,18 +23,9 @@ class WEBVIEW_EXPORT SimpleWebViewDialogDelegate {
  public:
   virtual ~SimpleWebViewDialogDelegate() = default;
 
-  // Called when the navigation state changes.
-  virtual void OnNavigationStateChanged(
-      content::WebContents* source,
-      content::InvalidateTypes changed_flags) = 0;
-
   // Called when the loading state changes.
   virtual void OnLoadingStateChanged(content::WebContents* source,
                                      bool to_different_document) = 0;
-
-  // Allows the delegate to customize the widget delegate.
-  virtual std::unique_ptr<WidgetDelegate> MakeWidgetDelegate(
-      std::unique_ptr<WidgetDelegate> base_delegate) = 0;
 };
 
 }  // namespace views

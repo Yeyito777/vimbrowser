@@ -297,10 +297,6 @@ Http2DecoderAdapter::SpdyFramerError Http2DecoderAdapter::spdy_framer_error()
   return spdy_framer_error_;
 }
 
-bool Http2DecoderAdapter::probable_http_response() const {
-  return latched_probable_http_response_;
-}
-
 void Http2DecoderAdapter::StopProcessing() {
   SetSpdyErrorAndNotify(SpdyFramerError::SPDY_STOP_PROCESSING,
                         "Ignoring further events on this connection.");

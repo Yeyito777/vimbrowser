@@ -202,25 +202,13 @@ class BASE_EXPORT TraceConfig {
     return trace_buffer_size_in_bytes_;
   }
 
-  void SetTraceRecordMode(TraceRecordMode mode) { record_mode_ = mode; }
   void SetTraceBufferSizeInBytes(ByteSize bytes) {
     trace_buffer_size_in_bytes_ = bytes;
   }
-  void EnableHistogram(const std::string& histogram_name);
 
   // Writes the string representation of the TraceConfig. The string is JSON
   // formatted.
   std::string ToString() const;
-
-  // Returns a copy of the TraceConfig wrapped in a ConvertableToTraceFormat
-  std::unique_ptr<ConvertableToTraceFormat> AsConvertableToTraceFormat() const;
-
-  // Write the string representation of the CategoryFilter part.
-  std::string ToCategoryFilterString() const;
-
-  // Write the string representation of the trace options part (record mode).
-  // Does not include category filters or memory dump configs.
-  std::string ToTraceOptionsString() const;
 
   // Write the serialized perfetto::TrackEventConfig corresponding to this
   // TraceConfig.

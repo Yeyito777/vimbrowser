@@ -113,10 +113,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // WARNING: this may be NULL.
   Widget* owner() { return owner_; }
 
-  // Gets the most-current selected menu item, if any, including if the
-  // selection has not been committed yet.
-  views::MenuItemView* GetSelectedMenuItem() { return pending_state_.item; }
-
   // Selects a menu-item and opens its sub-menu (if one exists) if not already
   // so. Clears any selections within the submenu if it is already open.
   void SelectItemAndOpenSubmenu(MenuItemView* item);
@@ -167,16 +163,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // WidgetObserver overrides:
   void OnWidgetDestroying(Widget* widget) override;
   void OnWidgetShowStateChanged(Widget* widget) override;
-
-  // Only used for testing.
-  bool IsCancelAllTimerRunningForTest();
-
-  // Only used for testing. Clears |state_| and |pending_state_| without
-  // notifying any menu items.
-  void ClearStateForTest();
-
-  // Only used for testing.
-  static void TurnOffMenuSelectionHoldForTest();
 
   // Returns the separator color ID according to the menu layout type.
   ui::ColorId GetSeparatorColorId() const;

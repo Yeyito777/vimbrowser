@@ -54,7 +54,6 @@
 #include "third_party/blink/renderer/core/view_transition/view_transition_utils.h"
 #include "third_party/blink/renderer/platform/data_resource_helper.h"
 #include "third_party/blink/renderer/platform/graphics/paint/geometry_mapper.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/widget/frame_widget.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
@@ -539,17 +538,6 @@ ViewTransitionStyleTracker::ViewTransitionStyleTracker(
   if (transition_state.subframe_snapshot_id.IsValid()) {
     scope_snapshot_layer_ = cc::ViewTransitionContentLayer::Create(
         transition_state.subframe_snapshot_id, /*is_live_content_layer=*/false);
-  }
-
-  // The aim of this flag is to serialize/deserialize SPA state using MPA
-  // machinery. The intent is to use SPA tests to test MPA implementation as
-  // well. To that end, if the flag is enabled we should invalidate styles and
-  // clear the view transition names, because the "true" MPA implementation
-  // would not have any style or names set.
-  if (RuntimeEnabledFeatures::SerializeViewTransitionStateInSPAEnabled()) {
-    InvalidateHitTestingCache();
-    InvalidateStyleAndCompositing();
-    view_transition_names_.clear();
   }
 }
 
@@ -2482,7 +2470,7 @@ void ViewTransitionStyleTracker::SnapBrowserControlsToFullyShown() {
   if (root_scroller.ScrollPosition().y()) {
     float counter_scroll = controls.TopHeight() - controls.ContentOffset();
 
-    // Without FractionalScrollOffsets, the compositor commits only integer
+    // The compositor commits only integer
     // values of scroll delta, but it always sends exact browser controls
     // delta. This means our computed counter-scroll does not include the
     // fractional part remaining in the compositor delta. The full counter
@@ -2490,9 +2478,7 @@ void ViewTransitionStyleTracker::SnapBrowserControlsToFullyShown() {
     // offset, we round the counter-scroll as well which snaps it in the
     // opposing direction the compositor snapped to account for the missing
     // (or additional) pixel in the compositor's committed delta.
-    if (!RuntimeEnabledFeatures::FractionalScrollOffsetsEnabled()) {
-      counter_scroll = base::ClampRound(counter_scroll);
-    }
+    counter_scroll = base::ClampRound(counter_scroll);
 
     // Fully show the controls also ensures scroll bounds can accommodate the
     // counter-scroll so do this before scrolling.

@@ -37,7 +37,6 @@ class EvacuationVerifier final : public ObjectVisitorWithCageBases,
 
  private:
   V8_INLINE void VerifyHeapObjectImpl(Tagged<HeapObject> heap_object);
-  V8_INLINE bool ShouldVerifyObject(Tagged<HeapObject> heap_object);
 
   template <typename TSlot>
   void VerifyPointersImpl(TSlot start, TSlot end);

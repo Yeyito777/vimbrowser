@@ -5,63 +5,60 @@
 #ifndef COMPONENTS_VIZ_SERVICE_DISPLAY_OVERLAY_PROCESSOR_MAC_H_
 #define COMPONENTS_VIZ_SERVICE_DISPLAY_OVERLAY_PROCESSOR_MAC_H_
 
-#include <memory>
-#include <vector>
-
-#include "build/build_config.h"
 #include "components/viz/common/quads/aggregated_render_pass.h"
+#include "components/viz/common/resources/shared_image_format.h"
 #include "components/viz/service/display/ca_layer_overlay.h"
 #include "components/viz/service/display/overlay_candidate.h"
-#include "components/viz/service/display/overlay_processor_interface.h"
 #include "components/viz/service/viz_service_export.h"
-
-namespace cc {
-class DisplayResourceProvider;
-}
+#include "ui/gfx/ca_layer_result.h"
+#include "ui/gfx/color_space.h"
+#include "ui/gfx/geometry/rect.h"
+#include "ui/gfx/geometry/size.h"
 
 namespace viz {
-class VIZ_SERVICE_EXPORT OverlayProcessorMac
-    : public OverlayProcessorInterface {
+class DisplayResourceProvider;
+
+// This class is called inside the DirectRenderer to separate the contents that
+// should be sent into CoreAnimation and the contents that requires compositing
+// from the DirectRenderer.
+class VIZ_SERVICE_EXPORT OverlayProcessorMac {
  public:
-  using CandidateList = OverlayCandidateList;
+  struct PrimaryPlaneParams {
+    const gfx::Size viewport_size;
+    bool supports_hdr = false;
+    bool is_opaque = false;
+
+    const SharedImageFormat si_format;
+    const gfx::ColorSpace color_space;
+  };
 
   OverlayProcessorMac();
-  // For testing.
-  explicit OverlayProcessorMac(
-      std::unique_ptr<CALayerOverlayProcessor> ca_layer_overlay_processor);
 
   OverlayProcessorMac(const OverlayProcessorMac&) = delete;
   OverlayProcessorMac& operator=(const OverlayProcessorMac&) = delete;
 
-  ~OverlayProcessorMac() override;
+  ~OverlayProcessorMac();
 
-  bool DisableSplittingQuads() const override;
-
-  bool IsOverlaySupported() const override;
-  gfx::Rect GetAndResetOverlayDamage() override;
+  gfx::Rect GetAndResetOverlayDamage();
 
   // Attempt to replace quads from the specified root render pass with overlays
   // or CALayers. This must be called every frame.
-  void ProcessForOverlays(
-      DisplayResourceProvider* resource_provider,
-      AggregatedRenderPassList* render_passes,
-      const PrimaryPlaneParams& primary_plane_params,
-      CandidateList* overlay_candidates,
-      gfx::Rect* damage_rect,
-      std::vector<gfx::Rect>* content_bounds) override;
+  void ProcessForOverlays(DisplayResourceProvider* resource_provider,
+                          AggregatedRenderPassList* render_passes,
+                          const PrimaryPlaneParams& primary_plane_params,
+                          OverlayCandidateList* overlay_candidates,
+                          gfx::Rect* damage_rect);
 
-  gfx::CALayerResult GetCALayerErrorCode() const override;
+  gfx::CALayerResult GetCALayerErrorCode() const;
 
  private:
   // The damage that should be added the next frame for drawing to the output
   // surface.
   gfx::Rect ca_overlay_damage_rect_;
 
- protected:
-  // Protected for testing.
   // TODO(weiliangc): Eventually fold the CaLayerOverlayProcessor into this
   // class.
-  std::unique_ptr<CALayerOverlayProcessor> ca_layer_overlay_processor_;
+  CALayerOverlayProcessor ca_layer_overlay_processor_;
 };
 
 }  // namespace viz

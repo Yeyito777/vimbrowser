@@ -8,6 +8,8 @@
 #include <string>
 #include <type_traits>
 
+#include "ipc/param_traits.h"
+
 // Files that want to export their traits should do
 //   #undef IPC_MESSAGE_EXPORT
 //   #define IPC_MESSAGE_EXPORT VISIBILITY_MACRO

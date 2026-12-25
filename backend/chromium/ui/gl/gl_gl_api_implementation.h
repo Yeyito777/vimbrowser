@@ -22,9 +22,6 @@ GL_EXPORT GLenum GetInternalFormat(const GLVersionInfo* version,
 GL_EXPORT void InitializeStaticGLBindingsGL();
 GL_EXPORT void ClearBindingsGL();
 
-bool SetNullDrawGLBindingsEnabled(bool enabled);
-bool GetNullDrawBindingsEnabled();
-
 // This is exported from //ui/gl/gl_bindings.h to retrieve GL bindings.
 GL_EXPORT CurrentGL* GetThreadLocalCurrentGL();
 
@@ -127,13 +124,6 @@ class GL_EXPORT RealGLApi : public GLApiBase {
                       GLenum format,
                       GLenum type,
                       void* pixels) override;
-
-  void glClearFn(GLbitfield mask) override;
-  void glDrawArraysFn(GLenum mode, GLint first, GLsizei count) override;
-  void glDrawElementsFn(GLenum mode,
-                        GLsizei count,
-                        GLenum type,
-                        const void* indices) override;
 
   void glClearDepthFn(GLclampd depth) override;
   void glDepthRangeFn(GLclampd z_near, GLclampd z_far) override;

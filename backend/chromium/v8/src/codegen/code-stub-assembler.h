@@ -1489,8 +1489,7 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
   // non-computed case manually.
   TNode<Uint32T> LoadNameHashAssumeComputed(TNode<Name> name);
 
-  // Load the Name::RawHash() value of a name as an uint32 value. Follows
-  // through the forwarding table.
+  // Load the Name::RawHash() value of a name as an uint32 value.
   TNode<Uint32T> LoadNameRawHash(TNode<Name> name);
 
   // Load length field of a String object as Smi value.
@@ -2020,15 +2019,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
       WriteBarrierMode barrier_mode = UPDATE_WRITE_BARRIER,
       int additional_offset = 0);
 
-  void StoreSharedObjectField(TNode<HeapObject> object, TNode<IntPtrT> offset,
-                              TNode<Object> value);
-
-  void StoreJSSharedStructPropertyArrayElement(TNode<PropertyArray> array,
-                                               TNode<IntPtrT> index,
-                                               TNode<Object> value) {
-    StoreFixedArrayOrPropertyArrayElement(array, index, value);
-  }
-
   void StoreWeakFixedArrayElement(TNode<WeakFixedArray> array,
                                   TNode<IntPtrT> index,
                                   TNode<MaybeObject> value,
@@ -2080,7 +2070,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
   }
 
   // Allocate a shared HeapNumber with a specific value.
-  TNode<HeapNumber> AllocateSharedHeapNumberWithValue(TNode<Float64T> value);
 
   TNode<ContextCell> AllocateContextCell(TNode<Object> value);
 
@@ -2761,11 +2750,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
                       Label* if_bigint64, TVariable<BigInt>* var_bigint,
                       TVariable<Smi>* var_feedback);
 
-  // Ensures that {var_shared_value} is shareable across Isolates, and throws if
-  // not.
-  void SharedValueBarrier(TNode<Context> context,
-                          TVariable<Object>* var_shared_value);
-
   TNode<WordT> TimesSystemPointerSize(TNode<WordT> value);
   TNode<IntPtrT> TimesSystemPointerSize(TNode<IntPtrT> value) {
     return Signed(TimesSystemPointerSize(implicit_cast<TNode<WordT>>(value)));
@@ -2848,8 +2832,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
   TNode<BoolT> InstanceTypeEqual(TNode<Int32T> instance_type, int type);
   TNode<BoolT> IsNoElementsProtectorCellInvalid();
   TNode<BoolT> IsMegaDOMProtectorCellInvalid();
-  TNode<BoolT> IsAlwaysSharedSpaceJSObjectInstanceType(
-      TNode<Int32T> instance_type);
   TNode<BoolT> IsArrayIteratorProtectorCellInvalid();
   TNode<BoolT> IsBigIntInstanceType(TNode<Int32T> instance_type);
   TNode<BoolT> IsBigInt(TNode<HeapObject> object);
@@ -2915,7 +2897,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
   TNode<BoolT> IsJSPromise(TNode<HeapObject> object);
   TNode<BoolT> IsJSProxy(TNode<HeapObject> object);
   TNode<BoolT> IsJSStringIterator(TNode<HeapObject> object);
-  TNode<BoolT> IsJSShadowRealm(TNode<HeapObject> object);
   TNode<BoolT> IsJSRegExpStringIterator(TNode<HeapObject> object);
   TNode<BoolT> IsJSReceiverInstanceType(TNode<Int32T> instance_type);
   TNode<BoolT> IsJSReceiverMap(TNode<Map> map);
@@ -2939,15 +2920,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
   TNode<BoolT> IsJSPrimitiveWrapperInstanceType(TNode<Int32T> instance_type);
   TNode<BoolT> IsJSPrimitiveWrapperMap(TNode<Map> map);
   TNode<BoolT> IsJSPrimitiveWrapper(TNode<HeapObject> object);
-  TNode<BoolT> IsJSSharedArrayInstanceType(TNode<Int32T> instance_type);
-  TNode<BoolT> IsJSSharedArrayMap(TNode<Map> map);
-  TNode<BoolT> IsJSSharedArray(TNode<HeapObject> object);
-  TNode<BoolT> IsJSSharedArray(TNode<Object> object);
-  TNode<BoolT> IsJSSharedStructInstanceType(TNode<Int32T> instance_type);
-  TNode<BoolT> IsJSSharedStructMap(TNode<Map> map);
-  TNode<BoolT> IsJSSharedStruct(TNode<HeapObject> object);
-  TNode<BoolT> IsJSSharedStruct(TNode<Object> object);
-  TNode<BoolT> IsJSWrappedFunction(TNode<HeapObject> object);
   TNode<BoolT> IsMap(TNode<HeapObject> object);
   TNode<BoolT> IsName(TNode<HeapObject> object);
   TNode<BoolT> IsNameInstanceType(TNode<Int32T> instance_type);
@@ -2997,7 +2969,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
   TNode<BoolT> IsInternalizedStringInstanceType(TNode<Int32T> instance_type);
   TNode<BoolT> IsInternalizedStringMap(TNode<Map> map);
   TNode<BoolT> IsInternalizedString(TNode<HeapObject> object);
-  TNode<BoolT> IsSharedStringInstanceType(TNode<Int32T> instance_type);
 #ifdef V8_TEMPORAL_SUPPORT
   TNode<BoolT> IsTemporalInstantInstanceType(TNode<Int32T> instance_type);
 #endif  // V8_TEMPORAL_SUPPORT
@@ -3039,11 +3010,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
   TNode<BoolT> HasBuiltinSubclassingFlag() {
     return LoadRuntimeFlag(
         ExternalReference::address_of_builtin_subclassing_flag());
-  }
-
-  TNode<BoolT> HasSharedStringTableFlag() {
-    return LoadRuntimeFlag(
-        ExternalReference::address_of_shared_string_table_flag());
   }
 
   TNode<BoolT> IsAdditiveSafeIntegerFeedbackEnabled() {
@@ -3601,16 +3567,6 @@ class V8_EXPORT_PRIVATE CodeStubAssembler
                             TVariable<IntPtrT>* var_name_index,
                             Label* if_not_found,
                             LookupMode mode = kFindExisting);
-  // Slow lookup for unique_names with forwarding index.
-  // Both resolving the actual hash and the lookup are handled via runtime.
-  template <typename Dictionary>
-  void NameDictionaryLookupWithForwardIndex(TNode<Dictionary> dictionary,
-                                            TNode<Name> unique_name,
-                                            Label* if_found,
-                                            TVariable<IntPtrT>* var_name_index,
-                                            Label* if_not_found,
-                                            LookupMode mode = kFindExisting);
-
   TNode<Word32T> ComputeSeededHash(TNode<IntPtrT> key);
 
   // Looks up an entry in a NameDictionaryBase successor. If the entry is found

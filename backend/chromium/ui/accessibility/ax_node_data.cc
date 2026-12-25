@@ -509,18 +509,6 @@ void AXNodeData::RemoveAction(ax::mojom::Action action_enum) {
   actions = ModifyFlag(actions, static_cast<uint64_t>(action_enum), false);
 }
 
-void AXNodeData::AddTextStyle(ax::mojom::TextStyle text_style_enum) {
-  DCHECK_GE(static_cast<int>(text_style_enum),
-            static_cast<int>(ax::mojom::TextStyle::kMinValue));
-  DCHECK_LE(static_cast<int>(text_style_enum),
-            static_cast<int>(ax::mojom::TextStyle::kMaxValue));
-  int32_t style = GetIntAttribute(ax::mojom::IntAttribute::kTextStyle);
-  style = ModifyFlag(static_cast<uint32_t>(style),
-                     static_cast<uint32_t>(text_style_enum), true);
-  RemoveIntAttribute(ax::mojom::IntAttribute::kTextStyle);
-  AddIntAttribute(ax::mojom::IntAttribute::kTextStyle, style);
-}
-
 ax::mojom::CheckedState AXNodeData::GetCheckedState() const {
   return static_cast<ax::mojom::CheckedState>(
       GetIntAttribute(ax::mojom::IntAttribute::kCheckedState));
@@ -554,10 +542,6 @@ void AXNodeData::SetDefaultActionVerb(
   }
 }
 
-int AXNodeData::GetPaintOrder() const {
-  return GetIntAttribute(ax::mojom::IntAttribute::kPaintOrder);
-}
-
 ax::mojom::HasPopup AXNodeData::GetHasPopup() const {
   return static_cast<ax::mojom::HasPopup>(
       GetIntAttribute(ax::mojom::IntAttribute::kHasPopup));
@@ -570,11 +554,6 @@ void AXNodeData::SetHasPopup(ax::mojom::HasPopup has_popup) {
     AddIntAttribute(ax::mojom::IntAttribute::kHasPopup,
                     static_cast<int32_t>(has_popup));
   }
-}
-
-ax::mojom::IsPopup AXNodeData::GetIsPopup() const {
-  return static_cast<ax::mojom::IsPopup>(
-      GetIntAttribute(ax::mojom::IntAttribute::kIsPopup));
 }
 
 void AXNodeData::SetIsPopup(ax::mojom::IsPopup is_popup) {
@@ -630,11 +609,6 @@ void AXNodeData::SetDescriptionFrom(
   }
 }
 
-ax::mojom::DetailsFrom AXNodeData::GetDetailsFrom() const {
-  return static_cast<ax::mojom::DetailsFrom>(
-      GetIntAttribute(ax::mojom::IntAttribute::kDetailsFrom));
-}
-
 void AXNodeData::SetDetailsFrom(ax::mojom::DetailsFrom details_from) {
   if (HasIntAttribute(ax::mojom::IntAttribute::kDetailsFrom)) {
     RemoveIntAttribute(ax::mojom::IntAttribute::kDetailsFrom);
@@ -648,28 +622,9 @@ ax::mojom::TextPosition AXNodeData::GetTextPosition() const {
       GetIntAttribute(ax::mojom::IntAttribute::kTextPosition));
 }
 
-void AXNodeData::SetTextPosition(ax::mojom::TextPosition text_position) {
-  if (HasIntAttribute(ax::mojom::IntAttribute::kTextPosition))
-    RemoveIntAttribute(ax::mojom::IntAttribute::kTextPosition);
-  if (text_position != ax::mojom::TextPosition::kNone) {
-    AddIntAttribute(ax::mojom::IntAttribute::kTextPosition,
-                    static_cast<int32_t>(text_position));
-  }
-}
-
 ax::mojom::ImageAnnotationStatus AXNodeData::GetImageAnnotationStatus() const {
   return static_cast<ax::mojom::ImageAnnotationStatus>(
       GetIntAttribute(ax::mojom::IntAttribute::kImageAnnotationStatus));
-}
-
-void AXNodeData::SetImageAnnotationStatus(
-    ax::mojom::ImageAnnotationStatus status) {
-  if (HasIntAttribute(ax::mojom::IntAttribute::kImageAnnotationStatus))
-    RemoveIntAttribute(ax::mojom::IntAttribute::kImageAnnotationStatus);
-  if (status != ax::mojom::ImageAnnotationStatus::kNone) {
-    AddIntAttribute(ax::mojom::IntAttribute::kImageAnnotationStatus,
-                    static_cast<int32_t>(status));
-  }
 }
 
 ax::mojom::Restriction AXNodeData::GetRestriction() const {
@@ -739,20 +694,6 @@ bool AXNodeData::IsActiveLiveRegionRoot() const {
   return aria_live_status != "off";
 }
 
-bool AXNodeData::IsAtomicLiveRegionRoot() const {
-  return GetBoolAttribute(ax::mojom::BoolAttribute::kLiveAtomic);
-}
-
-bool AXNodeData::IsButtonPressed() const {
-  // Currently there is no internal representation for |aria-pressed|, and
-  // we map |aria-pressed="true"| to ax::mojom::CheckedState::kTrue for a native
-  // button or role="button".
-  // https://www.w3.org/TR/wai-aria-1.1/#aria-pressed
-  if (IsButton(role) && GetCheckedState() == ax::mojom::CheckedState::kTrue)
-    return true;
-  return false;
-}
-
 bool AXNodeData::IsClickable() const {
   // If it has a custom default action verb except for
   // ax::mojom::DefaultActionVerb::kClickAncestor, it's definitely clickable.
@@ -777,10 +718,6 @@ bool AXNodeData::IsContainedInActiveLiveRegion() const {
          HasStringAttribute(ax::mojom::StringAttribute::kName);
 }
 
-bool AXNodeData::IsContainedInAtomicLiveRegion() const {
-  return GetBoolAttribute(ax::mojom::BoolAttribute::kContainerLiveAtomic);
-}
-
 bool AXNodeData::IsSelectable() const {
   // It's selectable if it has the attribute, whether it's true or false.
   return HasBoolAttribute(ax::mojom::BoolAttribute::kSelected) &&
@@ -797,31 +734,6 @@ bool AXNodeData::IsInvisible() const {
 
 bool AXNodeData::IsInvisibleOrIgnored() const {
   return IsIgnored() || IsInvisible();
-}
-
-bool AXNodeData::IsInvocable() const {
-  // A control is "invocable" if it initiates an action when activated but
-  // does not maintain any state. A control that maintains state when activated
-  // would be considered a toggle or expand-collapse element - these elements
-  // are "clickable" but not "invocable". Similarly, if the action only involves
-  // activating the control, such as when clicking a text field, the control is
-  // not considered "invocable". However, all links are always invocable.
-  return IsLink(role) || (IsClickable() && !IsActivatable() &&
-                          !SupportsExpandCollapse() && !SupportsToggle(role));
-}
-
-bool AXNodeData::IsMenuButton() const {
-  // According to the WAI-ARIA spec, a menu button is a native button or an ARIA
-  // role="button" that opens a menu. Although ARIA does not include a role
-  // specifically for menu buttons, screen readers identify buttons that have
-  // aria-haspopup="true" or aria-haspopup="menu" as menu buttons, and Blink
-  // maps both to HasPopup::kMenu.
-  // https://www.w3.org/TR/wai-aria-practices/#menubutton
-  // https://www.w3.org/TR/wai-aria-1.1/#aria-haspopup
-  if (IsButton(role) && GetHasPopup() == ax::mojom::HasPopup::kMenu)
-    return true;
-
-  return false;
 }
 
 bool AXNodeData::IsTextField() const {

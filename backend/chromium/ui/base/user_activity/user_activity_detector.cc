@@ -72,10 +72,6 @@ void UserActivityDetector::OnDisplayPowerChanging() {
       GetCurrentTime() + base::Milliseconds(kDisplayPowerChangeIgnoreMouseMs);
 }
 
-void UserActivityDetector::HandleExternalUserActivity() {
-  HandleActivity(nullptr);
-}
-
 void UserActivityDetector::DidProcessEvent(
     const PlatformEvent& platform_event) {
   std::unique_ptr<ui::Event> event(ui::EventFromNative(platform_event));
@@ -95,10 +91,6 @@ void UserActivityDetector::ResetStateForTesting() {
   last_observer_notification_time_ = base::TimeTicks();
   now_for_test_ = base::TimeTicks();
   honor_mouse_events_time_ = base::TimeTicks();
-}
-
-void UserActivityDetector::InitPlatformEventSourceObservationForTesting() {
-  InitPlatformEventSourceObservation();
 }
 
 UserActivityDetector::UserActivityDetector() {

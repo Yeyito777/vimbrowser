@@ -344,10 +344,6 @@ class QUICHE_EXPORT QuicPacketCreator {
   // max packet length.
   void SetSoftMaxPacketLength(QuicByteCount length);
 
-  // Increases pending_padding_bytes by |size|. Pending padding will be sent by
-  // MaybeAddPadding().
-  void AddPendingPadding(QuicByteCount size);
-
   // Sets the retry token to be sent over the wire in IETF Initial packets.
   void SetRetryToken(absl::string_view retry_token);
 
@@ -358,9 +354,6 @@ class QUICHE_EXPORT QuicPacketCreator {
   // Given some data, may consume part or all of it and pass it to the
   // packet creator to be serialized into packets. If not in batch
   // mode, these packets will also be sent during this call.
-  // When |state| is FIN_AND_PADDING, random padding of size [1, 256] will be
-  // added after stream frames. If current constructed packet cannot
-  // accommodate, the padding will overflow to the next packet(s).
   QuicConsumedData ConsumeData(QuicStreamId id, size_t write_length,
                                QuicStreamOffset offset,
                                StreamSendingState state);
@@ -384,9 +377,6 @@ class QUICHE_EXPORT QuicPacketCreator {
   // Called to flush ACK frames, returns false if the flush
   // fails.
   bool FlushAckFrame(const QuicFrames& frames);
-
-  // Adds a random amount of padding (between 1 to 256 bytes).
-  void AddRandomPadding();
 
   // Attaches packet flusher.
   void AttachPacketFlusher();
@@ -434,14 +424,6 @@ class QUICHE_EXPORT QuicPacketCreator {
 
   // Indicates whether packet flusher is currently attached.
   bool PacketFlusherAttached() const;
-
-  void set_fully_pad_crypto_handshake_packets(bool new_value) {
-    fully_pad_crypto_handshake_packets_ = new_value;
-  }
-
-  bool fully_pad_crypto_handshake_packets() const {
-    return fully_pad_crypto_handshake_packets_;
-  }
 
   // Serialize a probing packet that uses IETF QUIC's PATH CHALLENGE frame. Also
   // fills the packet with padding.
@@ -631,7 +613,6 @@ class QUICHE_EXPORT QuicPacketCreator {
 
   size_t max_plaintext_size_;
   // Whether the server_connection_id is sent over the wire.
-  QuicConnectionIdIncluded server_connection_id_included_;
 
   // Frames to be added to the next SerializedPacket
   QuicFrames queued_frames_;
@@ -665,9 +646,6 @@ class QUICHE_EXPORT QuicPacketCreator {
 
   // True if packet flusher is currently attached.
   bool flusher_attached_;
-
-  // Whether crypto handshake packets should be fully padded.
-  bool fully_pad_crypto_handshake_packets_;
 
   // Packet number of the first packet of a write operation. This gets set
   // when the out-most flusher attaches and gets cleared when the out-most

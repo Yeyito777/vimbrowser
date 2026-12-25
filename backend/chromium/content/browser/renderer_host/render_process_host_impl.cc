@@ -156,7 +156,6 @@
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_switches.h"
 #include "ipc/constants.mojom.h"
-#include "ipc/ipc_channel_factory.h"
 #include "ipc/ipc_channel_proxy.h"
 #include "media/base/media_switches.h"
 #include "media/capture/capture_switches.h"
@@ -1767,19 +1766,14 @@ void RenderProcessHostImpl::InitializeChannelProxy() {
   // Bootstrap the IPC Channel.
   mojo::ScopedMessagePipeHandle bootstrap =
       mojo_invitation_.AttachMessagePipe(kLegacyIpcBootstrapAttachmentName);
-  std::unique_ptr<IPC::ChannelFactory> channel_factory =
-      IPC::ChannelFactory::CreateServerFactory(
-          std::move(bootstrap), io_task_runner,
-          base::SingleThreadTaskRunner::GetCurrentDefault());
-
   ResetChannelProxy();
 
   DCHECK(!channel_);
-  channel_ = IPC::ChannelProxy::Create(
-      std::move(channel_factory), this,
-      /*ipc_task_runner=*/io_task_runner.get(),
+  channel_ = std::make_unique<IPC::ChannelProxy>(
+      this, /*ipc_task_runner=*/std::move(io_task_runner),
       /*listener_task_runner=*/
       base::SingleThreadTaskRunner::GetCurrentDefault());
+  channel_->Init(std::move(bootstrap), IPC::Channel::MODE_SERVER);
 
   // Note that Channel send is effectively paused and unpaused at various points
   // during startup, and existing code relies on a fragile relative message

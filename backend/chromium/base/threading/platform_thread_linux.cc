@@ -121,19 +121,6 @@ void SetCurrentThreadTypeImpl(ThreadType thread_type,
   internal::SetThreadType(getpid(), thread_id, thread_type);
 }
 
-std::optional<ThreadType> GetCurrentEffectiveThreadTypeForPlatformForTest() {
-  int maybe_sched_rr = 0;
-  struct sched_param maybe_realtime_prio = {0};
-  if (pthread_getschedparam(pthread_self(), &maybe_sched_rr,
-                            &maybe_realtime_prio) == 0 &&
-      maybe_sched_rr == SCHED_RR &&
-      maybe_realtime_prio.sched_priority ==
-          PlatformThreadLinux::kRealTimeAudioPrio.sched_priority) {
-    return std::make_optional(ThreadType::kRealtimeAudio);
-  }
-  return std::nullopt;
-}
-
 PlatformPriorityOverride SetThreadTypeOverride(
     PlatformThreadHandle thread_handle,
     ThreadType thread_type) {
@@ -158,54 +145,6 @@ void RemoveThreadTypeOverride(
 }
 
 }  // namespace internal
-
-// Determine if thread_id is a background thread by looking up whether
-// it is in the urgent or non-urgent cpuset.
-bool PlatformThreadLinux::IsThreadBackgroundedForTest(
-    PlatformThreadId thread_id) {
-  FilePath cgroup_filepath(kCgroupDirectory);
-
-  FilePath urgent_cgroup_directory =
-      cgroup_filepath.Append(FILE_PATH_LITERAL("cpuset"))
-          .Append(FILE_PATH_LITERAL("chrome"))
-          .Append(FILE_PATH_LITERAL("urgent"));
-  FilePath non_urgent_cgroup_directory =
-      cgroup_filepath.Append(FILE_PATH_LITERAL("cpuset"))
-          .Append(FILE_PATH_LITERAL("chrome"))
-          .Append(FILE_PATH_LITERAL("non-urgent"));
-
-  // Silently ignore request if cgroup directory doesn't exist.
-  if (!DirectoryExists(urgent_cgroup_directory) ||
-      !DirectoryExists(non_urgent_cgroup_directory)) {
-    return false;
-  }
-
-  FilePath urgent_tasks_filepath =
-      urgent_cgroup_directory.Append(FILE_PATH_LITERAL("tasks"));
-  FilePath non_urgent_tasks_filepath =
-      non_urgent_cgroup_directory.Append(FILE_PATH_LITERAL("tasks"));
-
-  std::string tid = NumberToString(thread_id.raw());
-  // Check if thread_id is in the urgent cpuset
-  std::string urgent_tasks;
-  if (!ReadFileToString(urgent_tasks_filepath, &urgent_tasks)) {
-    return false;
-  }
-  if (urgent_tasks.find(tid) != std::string::npos) {
-    return false;
-  }
-
-  // Check if thread_id is in the non-urgent cpuset
-  std::string non_urgent_tasks;
-  if (!ReadFileToString(non_urgent_tasks_filepath, &non_urgent_tasks)) {
-    return false;
-  }
-  if (non_urgent_tasks.find(tid) != std::string::npos) {
-    return true;
-  }
-
-  return false;
-}
 
 void PlatformThreadBase::SetName(const std::string& name) {
   SetNameCommon(name);

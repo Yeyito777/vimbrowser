@@ -67,11 +67,6 @@ void AssertBlockingAllowed() {
       << "tls_blocking_disallowed " << tls_blocking_disallowed;
 }
 
-void AssertBlockingDisallowedForTesting() {
-  DCHECK(tls_blocking_disallowed)
-      << "tls_blocking_disallowed " << tls_blocking_disallowed;
-}
-
 void DisallowBlocking() {
   tls_blocking_disallowed = BooleanWithOptionalStack(true);
 }
@@ -172,13 +167,6 @@ void AssertBaseSyncPrimitivesAllowed() {
       << tls_base_sync_primitives_disallowed
       << "It can be useful to know that tls_blocking_disallowed is "
       << tls_blocking_disallowed;
-}
-
-void ResetThreadRestrictionsForTesting() {
-  tls_blocking_disallowed = BooleanWithOptionalStack(false);
-  tls_singleton_disallowed = BooleanWithOptionalStack(false);
-  tls_base_sync_primitives_disallowed = BooleanWithOptionalStack(false);
-  tls_cpu_intensive_work_disallowed = BooleanWithOptionalStack(false);
 }
 
 void AssertSingletonAllowed() {

@@ -33,17 +33,10 @@ class COMPONENT_EXPORT(EVENTS_OZONE_LAYOUT) XkbModifierConverter {
   // Instantiates the converter from |xkb_keymap|.
   static XkbModifierConverter CreateFromKeymap(xkb_keymap* keymap);
 
-  // Returns a bit-mask of the modifiers represented by the given |names|.
-  xkb_mod_mask_t MaskFromNames(
-      const std::vector<std::string_view>& names) const;
-
   // Returns the converted xkb_mod_mask_t corresponding to the given flags.
   // flags should be the bit-or of ui::EventFlags key modifiers.
   // All unrecognized bits set in flags will be ignored.
   xkb_mod_mask_t MaskFromUiFlags(int flags) const;
-
-  // Returns ui::EventFlags converted from the mask.
-  int UiFlagsFromMask(xkb_mod_mask_t mask) const;
 
  private:
   // Returns a bit mask of the xkb modifier of the given name.

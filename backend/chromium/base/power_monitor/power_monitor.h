@@ -87,23 +87,12 @@ class BASE_EXPORT PowerMonitor : public perfetto::TrackEventSessionObserver {
   // been initialized.
   PowerStateObserver::BatteryPowerStatus GetBatteryPowerStatus() const;
 
-  // Returns the time of the last system resume. If no system suspend/resume was
-  // observed, returns an empty time. If the system is currently suspended,
-  // returns TimeTicks::Max().
-  TimeTicks GetLastSystemResumeTime() const;
-
   // Read the current DeviceThermalState if known. Can be called on any thread.
   // May only be called if the PowerMonitor has been initialized.
   PowerThermalObserver::DeviceThermalState GetCurrentThermalState() const;
 
   // Update the result of thermal state.
   void SetCurrentThermalState(PowerThermalObserver::DeviceThermalState state);
-
-  // Uninitializes the PowerMonitor. Should be called at the end of any unit
-  // test that mocks out the PowerMonitor, to avoid affecting subsequent tests.
-  // There must be no live observers when invoked. Safe to call even if the
-  // PowerMonitor hasn't been initialized.
-  void ShutdownForTesting();
 
  private:
   friend class PowerMonitorSource;

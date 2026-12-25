@@ -47,7 +47,6 @@ class IllegalCharacters {
     return !!illegal_at_ends_.contains(ucs4);
   }
 
-
   bool IsAllowedName(const std::u16string& s) const {
     return s.empty() || (!!illegal_anywhere_.containsNone(icu::UnicodeString(
                              /*isTerminated=*/false, s.c_str(), s.size())) &&
@@ -150,7 +149,6 @@ void ReplaceIllegalCharactersInPath(FilePath::StringType* file_name,
 
   int cursor = 0;  // The ICU macros expect an int.
 
-
   cursor = 0;
   while (cursor < static_cast<int>(file_name->size())) {
     int char_begin = cursor;
@@ -227,9 +225,6 @@ bool LocaleAwareCompareFilenames(const FilePath& a, const FilePath& b) {
              *collator, WideToUTF16(SysNativeMBToWide(a.value())),
              WideToUTF16(SysNativeMBToWide(b.value()))) == UCOL_LESS;
 #endif
-}
-
-void NormalizeFileNameEncoding(FilePath* file_name) {
 }
 
 }  // namespace base::i18n

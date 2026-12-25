@@ -367,7 +367,6 @@ QuicStream::QuicStream(QuicStreamId id,
                                            session->IsIncomingStream(id_),
                                            session->version())
                 : type),
-      perspective_(session->perspective()),
       read_side_closed_(false),
       write_side_closed_(false),
       write_side_data_recvd_state_notified_(false),
@@ -380,7 +379,6 @@ QuicStream::QuicStream(QuicStreamId id,
       rst_received_(false),
       stop_sending_sent_(false),
       stream_contributes_to_connection_flow_control_(true),
-      add_random_padding_after_fin_(false),
       is_static_(is_static),
       was_draining_(false) {
   if (type_ == WRITE_UNIDIRECTIONAL) {
@@ -514,8 +512,7 @@ bool QuicStream::OnStopSending(QuicResetStreamError error) {
 
   stream_error_ = error;
   MaybeSendRstStream(error);
-  if (session()->enable_stop_sending_for_zombie_streams() &&
-      read_side_closed_ && write_side_closed_ && !IsWaitingForAcks()) {
+  if (read_side_closed_ && write_side_closed_ && !IsWaitingForAcks()) {
     session()->MaybeCloseZombieStream(id_);
   }
   return true;
@@ -1228,9 +1225,6 @@ void QuicStream::WriteBufferedData(EncryptionLevel level) {
   }
 
   StreamSendingState state = fin ? FIN : NO_FIN;
-  if (fin && add_random_padding_after_fin_) {
-    state = FIN_AND_PADDING;
-  }
   QuicConsumedData consumed_data =
       stream_delegate_->WritevData(id(), write_length, stream_bytes_written(),
                                    state, NOT_RETRANSMISSION, level);

@@ -164,10 +164,6 @@ class BASE_EXPORT PoissonAllocationSampler {
   // Returns the current mean sampling interval, in bytes.
   size_t SamplingInterval() const;
 
-  // Sets the max load factor before rebalancing the LockFreeAddressHashSet, or
-  // resets it to the default if `load_factor` is nulloptr.
-  void SetTargetHashSetLoadFactor(std::optional<float> load_factor);
-
   // Returns statistics about the allocation sampler, and resets the running
   // counts so that each call to this returns only stats about the period
   // between calls.
@@ -190,9 +186,6 @@ class BASE_EXPORT PoissonAllocationSampler {
     return profiling_state_.load(std::memory_order_relaxed) &
            ProfilingStateFlag::kHookedSamplesMutedForTesting;
   }
-
-  // Returns the number of allocated bytes that have been observed.
-  static intptr_t GetAccumulatedBytesForTesting();
 
  private:
   // Flags recording the state of the profiler. This does not use enum class so

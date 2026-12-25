@@ -20,8 +20,8 @@
 #include "base/location.h"
 #include "base/logging.h"
 #include "base/message_loop/message_pump_for_io.h"
-#include "base/rand_util.h"
 #include "base/metrics/histogram_macros.h"
+#include "base/rand_util.h"
 #include "base/synchronization/lock.h"
 #include "base/task/current_thread.h"
 #include "base/task/single_thread_task_runner.h"
@@ -78,9 +78,7 @@ class MessageView {
     }
   }
 
-  std::vector<PlatformHandle> TakeHandles() {
-    return std::move(handles_);
-  }
+  std::vector<PlatformHandle> TakeHandles() { return std::move(handles_); }
 
   void SetHandles(std::vector<PlatformHandle> handles) {
     handles_ = std::move(handles);
@@ -90,10 +88,6 @@ class MessageView {
 
   void set_num_handles_sent(size_t num_handles_sent) {
     num_handles_sent_ = num_handles_sent;
-  }
-
-  size_t num_handles_remaining() const {
-    return handles_.size() - num_handles_sent_;
   }
 
  private:
@@ -109,9 +103,7 @@ ChannelPosix::ChannelPosix(
     Delegate* delegate,
     PlatformChannelEndpoint endpoint,
     scoped_refptr<base::SingleThreadTaskRunner> io_task_runner)
-    : Channel(delegate),
-      self_(this),
-      io_task_runner_(io_task_runner) {
+    : Channel(delegate), self_(this), io_task_runner_(io_task_runner) {
   socket_ = endpoint.TakePlatformHandle().TakeFD();
   CHECK(socket_.is_valid());
 }
@@ -350,8 +342,7 @@ bool ChannelPosix::WriteNoLock(MessageView message_view) {
         // Message transmission failed, so pull the FDs back into |handles|
         // so they can be held by the Message again.
         for (size_t i = 0; i < fds.size(); ++i) {
-          handles[i + handles_written] =
-              PlatformHandle(std::move(fds[i]));
+          handles[i + handles_written] = PlatformHandle(std::move(fds[i]));
         }
       }
     } else {

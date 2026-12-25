@@ -66,26 +66,6 @@ float GetScaleForMaxSupportedResourceScaleFactor();
 COMPONENT_EXPORT(UI_DATA_PACK)
 bool IsScaleFactorSupported(ResourceScaleFactor scale_factor);
 
-namespace test {
-
-// Class which changes the value of GetSupportedResourceScaleFactors() to
-// `new_scale_factors` for the duration of its lifetime.
-class COMPONENT_EXPORT(UI_DATA_PACK) ScopedSetSupportedResourceScaleFactors {
- public:
-  explicit ScopedSetSupportedResourceScaleFactors(
-      const std::vector<ResourceScaleFactor>& new_scale_factors);
-  ScopedSetSupportedResourceScaleFactors(
-      const ScopedSetSupportedResourceScaleFactors&) = delete;
-  ScopedSetSupportedResourceScaleFactors& operator=(
-      const ScopedSetSupportedResourceScaleFactors&) = delete;
-  ~ScopedSetSupportedResourceScaleFactors();
-
- private:
-  std::unique_ptr<std::vector<ResourceScaleFactor>> original_scale_factors_;
-};
-
-}  // namespace test
-
 }  // namespace ui
 
 #endif  // UI_BASE_RESOURCE_RESOURCE_SCALE_FACTOR_H_

@@ -214,7 +214,6 @@ constexpr int kGearboxGenericBuiltinIdOffset = -2;
   ASM(CallFunction_ReceiverIsAny, CallTrampoline)                              \
   /* ES6 section 9.4.1.1 [[Call]] ( thisArgument, argumentsList) */            \
   ASM(CallBoundFunction, CallTrampoline)                                       \
-  TFC(CallWrappedFunction, CallTrampoline)                                     \
   /* ES6 section 7.3.12 Call(F, V, [argumentsList]) */                         \
   ASM(Call_ReceiverIsNullOrUndefined, CallTrampoline)                          \
   ASM(Call_ReceiverIsNotNullOrUndefined, CallTrampoline)                       \
@@ -386,7 +385,6 @@ constexpr int kGearboxGenericBuiltinIdOffset = -2;
   TFC(AllocateInOldGeneration, Allocate)                                       \
   IF_WASM(TFC, WasmAllocateInYoungGeneration, Allocate)                        \
   IF_WASM(TFC, WasmAllocateInOldGeneration, Allocate)                          \
-  IF_WASM(TFC, WasmAllocateInSharedHeap, WasmAllocateShared)                   \
                                                                                \
   TFC(NewHeapNumber, NewHeapNumber)                                            \
                                                                                \
@@ -1052,31 +1050,18 @@ constexpr int kGearboxGenericBuiltinIdOffset = -2;
   TFJ(SetIteratorPrototypeNext, kJSArgcReceiverSlots, kReceiver)               \
   TFS(SetOrSetIteratorToList, NeedsContext::kYes, kSource)                     \
                                                                                \
-  /* ShadowRealm */                                                            \
-  CPP(ShadowRealmConstructor, kDontAdaptArgumentsSentinel)                     \
-  TFS(ShadowRealmGetWrappedValue, NeedsContext::kYes, kCreationContext,        \
-      kTargetContext, kValue)                                                  \
-  CPP(ShadowRealmPrototypeEvaluate, JSParameterCount(1))                       \
-  TFJ(ShadowRealmPrototypeImportValue, kJSArgcReceiverSlots + 2, kReceiver,    \
-      kSpecifier, kExportName)                                                 \
-  TFJ(ShadowRealmImportValueFulfilled, kJSArgcReceiverSlots + 1, kReceiver,    \
-      kExports)                                                                \
-  TFJ(ShadowRealmImportValueRejected, kJSArgcReceiverSlots + 1, kReceiver,     \
-      kException)                                                              \
-                                                                               \
   /* SharedArrayBuffer */                                                      \
   CPP(SharedArrayBufferPrototypeGetByteLength, kDontAdaptArgumentsSentinel)    \
   CPP(SharedArrayBufferPrototypeSlice, JSParameterCount(2))                    \
   CPP(SharedArrayBufferPrototypeGrow, JSParameterCount(1))                     \
                                                                                \
-  TFJ(AtomicsLoad, kJSArgcReceiverSlots + 2, kReceiver, kArrayOrSharedObject,  \
-      kIndexOrFieldName)                                                       \
-  TFJ(AtomicsStore, kJSArgcReceiverSlots + 3, kReceiver, kArrayOrSharedObject, \
-      kIndexOrFieldName, kValue)                                               \
-  TFJ(AtomicsExchange, kJSArgcReceiverSlots + 3, kReceiver,                    \
-      kArrayOrSharedObject, kIndexOrFieldName, kValue)                         \
-  TFJ(AtomicsCompareExchange, kJSArgcReceiverSlots + 4, kReceiver,             \
-      kArrayOrSharedObject, kIndexOrFieldName, kOldValue, kNewValue)           \
+  TFJ(AtomicsLoad, kJSArgcReceiverSlots + 2, kReceiver, kArray, kIndex)        \
+  TFJ(AtomicsStore, kJSArgcReceiverSlots + 3, kReceiver, kArray, kIndex,       \
+      kValue)                                                                  \
+  TFJ(AtomicsExchange, kJSArgcReceiverSlots + 3, kReceiver, kArray, kIndex,    \
+      kValue)                                                                  \
+  TFJ(AtomicsCompareExchange, kJSArgcReceiverSlots + 4, kReceiver, kArray,     \
+      kIndex, kOldValue, kNewValue)                                            \
   TFJ(AtomicsAdd, kJSArgcReceiverSlots + 3, kReceiver, kArray, kIndex, kValue) \
   TFJ(AtomicsSub, kJSArgcReceiverSlots + 3, kReceiver, kArray, kIndex, kValue) \
   TFJ(AtomicsAnd, kJSArgcReceiverSlots + 3, kReceiver, kArray, kIndex, kValue) \
@@ -1380,23 +1365,6 @@ constexpr int kGearboxGenericBuiltinIdOffset = -2;
   /* WeakSet / WeakMap Helpers */                                              \
   TFS(WeakCollectionDelete, NeedsContext::kYes, kCollection, kKey)             \
   TFS(WeakCollectionSet, NeedsContext::kYes, kCollection, kKey, kValue)        \
-                                                                               \
-  /* JS Structs and friends */                                                 \
-  CPP(SharedSpaceJSObjectHasInstance, kDontAdaptArgumentsSentinel)             \
-  CPP(SharedStructTypeConstructor, kDontAdaptArgumentsSentinel)                \
-  CPP(SharedStructTypeIsSharedStruct, JSParameterCount(1))                     \
-  CPP(SharedStructConstructor, JSParameterCount(0))                            \
-  CPP(SharedArrayConstructor, JSParameterCount(0))                             \
-  CPP(SharedArrayIsSharedArray, JSParameterCount(1))                           \
-  CPP(AtomicsMutexConstructor, JSParameterCount(0))                            \
-  CPP(AtomicsMutexIsMutex, JSParameterCount(1))                                \
-  CPP(AtomicsMutexLock, JSParameterCount(2))                                   \
-  CPP(AtomicsMutexLockWithTimeout, JSParameterCount(3))                        \
-  CPP(AtomicsMutexTryLock, JSParameterCount(2))                                \
-  CPP(AtomicsConditionConstructor, JSParameterCount(0))                        \
-  CPP(AtomicsConditionIsCondition, JSParameterCount(1))                        \
-  CPP(AtomicsConditionWait, kDontAdaptArgumentsSentinel)                       \
-  CPP(AtomicsConditionNotify, kDontAdaptArgumentsSentinel)                     \
                                                                                \
   /* AsyncGenerator */                                                         \
                                                                                \

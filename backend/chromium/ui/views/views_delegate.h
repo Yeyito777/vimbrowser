@@ -100,14 +100,6 @@ class VIEWS_EXPORT ViewsDelegate {
       gfx::Rect* bounds,
       ui::mojom::WindowShowState* show_state) const;
 
-  // For accessibility, notify the delegate that a menu item was focused
-  // so that alternate feedback (speech / magnified text) can be provided.
-  virtual void NotifyMenuItemFocused(const std::u16string& menu_name,
-                                     const std::u16string& menu_item_name,
-                                     int item_index,
-                                     int item_count,
-                                     bool has_submenu);
-
   // If |accelerator| can be processed while a menu is showing, it will be
   // processed now and LEAVE_MENU_OPEN is returned. Otherwise, |accelerator|
   // will be reposted for processing later after the menu closes and CLOSE_MENU
@@ -159,11 +151,6 @@ class VIEWS_EXPORT ViewsDelegate {
 
  protected:
   ViewsDelegate();
-
-#if defined(USE_AURA)
-  void SetTouchSelectionMenuRunner(
-      std::unique_ptr<TouchSelectionMenuRunnerViews> menu_runner);
-#endif
 
  private:
 #if defined(USE_AURA)

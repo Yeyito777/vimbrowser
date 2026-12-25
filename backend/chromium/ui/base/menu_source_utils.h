@@ -14,9 +14,6 @@ namespace ui {
 
 class Event;
 
-COMPONENT_EXPORT(UI_BASE)
-mojom::MenuSourceType GetMenuSourceTypeForEvent(const Event& event);
-
 #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
 // Returns the menu source type based on `event_flags`.
 COMPONENT_EXPORT(UI_BASE)

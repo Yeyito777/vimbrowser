@@ -325,10 +325,6 @@ void TooltipController::OnCancelMode(ui::CancelModeEvent* event) {
   HideAndReset();
 }
 
-std::string_view TooltipController::GetLogContext() const {
-  return "TooltipController";
-}
-
 void TooltipController::OnCursorVisibilityChanged(bool is_visible) {
   if (is_visible && !state_manager_->tooltip_parent_window()) {
     // When there's no tooltip and the cursor becomes visible, the cursor might
@@ -384,11 +380,6 @@ void TooltipController::OnWindowActivated(ActivationReason reason,
   if (lost_active) {
     HideAndReset();
   }
-}
-
-void TooltipController::SetShowTooltipDelay(aura::Window* target,
-                                            base::TimeDelta delay) {
-  show_tooltip_delay_map_[target] = delay;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

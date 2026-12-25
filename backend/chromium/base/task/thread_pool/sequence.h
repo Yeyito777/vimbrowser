@@ -9,7 +9,6 @@
 
 #include "base/base_export.h"
 #include "base/compiler_specific.h"
-#include "base/containers/intrusive_heap.h"
 #include "base/containers/queue.h"
 #include "base/sequence_token.h"
 #include "base/task/task_traits.h"
@@ -23,15 +22,10 @@
 namespace base {
 namespace internal {
 
-// A Sequence is intended to hold delayed tasks and immediate tasks.
-// Delayed tasks are held in a prority_queue until they are ripe and
-// immediate tasks in a simple fifo queue.
-// When Sequence::TakeTask is called, we select the next appropriate task
-// from both queues and return it.
-// Each queue holds slots each containing up to a single Task that must be
-// executed in posting/runtime order.
+// A Sequence holds the tasks that are ready to run, in a simple fifo queue.
+// Delayed tasks wait in the DelayedTaskManager until they are ripe.
 //
-// In comments below, an "empty Sequence" is a Sequence with no slot.
+// In comments below, an "empty Sequence" is a Sequence with no task.
 //
 // Note: there is a known refcounted-ownership cycle in the Scheduler
 // architecture: Sequence -> Task -> TaskRunner -> Sequence -> ...
@@ -67,11 +61,6 @@ class BASE_EXPORT Sequence : public TaskSource {
     // Adds immediate |task| to the end of this sequence.
     void PushImmediateTask(Task task);
 
-    // Adds a delayed |task| in this sequence, and returns true if the sequence
-    // needs to be re-enqueued in the delayed queue as a result of this
-    // sequence's delayed sort key changing.
-    bool PushDelayedTask(Task task);
-
     Sequence* sequence() const { return static_cast<Sequence*>(task_source()); }
 
    private:
@@ -100,7 +89,6 @@ class BASE_EXPORT Sequence : public TaskSource {
   ExecutionEnvironment GetExecutionEnvironment() override;
   size_t GetRemainingConcurrency() const override;
   TaskSourceSortKey GetSortKey() const override;
-  TimeTicks GetDelayedSortKey() const override;
 
   // Returns a token that uniquely identifies this Sequence.
   const SequenceToken& token() const LIFETIME_BOUND { return token_; }
@@ -109,57 +97,25 @@ class BASE_EXPORT Sequence : public TaskSource {
     return &sequence_local_storage_;
   }
 
-  bool OnBecomeReady() override;
-
   bool has_worker_for_testing() const NO_THREAD_SAFETY_ANALYSIS {
     return has_worker_;
   }
-  bool is_immediate_for_testing() const { return is_immediate_; }
   bool IsEmptyForTesting() const NO_THREAD_SAFETY_ANALYSIS { return IsEmpty(); }
 
   // A reference to TaskRunner is only retained between
-  // PushImmediateTask()/PushDelayedTask() and when DidProcessTask() returns
-  // false, guaranteeing it is safe to dereference this pointer. Otherwise, the
+  // PushImmediateTask() and when DidProcessTask() returns false,
+  // guaranteeing it is safe to dereference this pointer. Otherwise, the
   // caller should guarantee such TaskRunner still exists before dereferencing.
   SequencedTaskRunner* task_runner() const { return task_runner_; }
 
  private:
   ~Sequence() override;
 
-  struct DelayedTaskGreater {
-    bool operator()(const Task& lhs, const Task& rhs) const;
-  };
-
   // TaskSource:
   RunStatus WillRunTask() override;
   Task TakeTask(TaskSource::Transaction* transaction) override;
   std::optional<Task> Clear(TaskSource::Transaction* transaction) override;
   bool DidProcessTask(TaskSource::Transaction* transaction) override;
-  bool WillReEnqueue(TimeTicks now,
-                     TaskSource::Transaction* transaction) override;
-
-  // Returns true if the delayed task to be posted will cause the delayed sort
-  // key to change.
-  bool DelayedSortKeyWillChange(const Task& delayed_task) const
-      EXCLUSIVE_LOCKS_REQUIRED(lock_);
-
-  // Selects the earliest task to run, either from immediate or
-  // delayed queue and return it.
-  // Expects this sequence to have at least one task that can run
-  // immediately.
-  Task TakeEarliestTask() EXCLUSIVE_LOCKS_REQUIRED(lock_);
-
-  // Get and return next task from immediate queue
-  Task TakeNextImmediateTask() EXCLUSIVE_LOCKS_REQUIRED(lock_);
-
-  // Update the next earliest/latest ready time.
-  void UpdateReadyTimes() EXCLUSIVE_LOCKS_REQUIRED(lock_);
-
-  // Returns true if there are immediate tasks
-  bool HasImmediateTasks() const EXCLUSIVE_LOCKS_REQUIRED(lock_);
-
-  // Returns true if tasks ready to be executed
-  bool HasReadyTasks(TimeTicks now) const override;
 
   bool IsEmpty() const EXCLUSIVE_LOCKS_REQUIRED(lock_);
 
@@ -177,30 +133,20 @@ class BASE_EXPORT Sequence : public TaskSource {
   // comment.
   raw_ptr<SequencedTaskRunner, DisableDanglingPtrDetection> task_runner_;
 
-  // Queues of tasks to execute.
+  // Queue of tasks to execute.
   base::queue<Task> queue_ GUARDED_BY(lock_);
-  base::IntrusiveHeap<Task, DelayedTaskGreater> delayed_queue_
-      GUARDED_BY(lock_);
 
-  // Caches the latest/earliest ready time for atomic access. Writes are
-  // protected by |lock_|, but allows atomic reads outside of |lock_|. If this
-  // sequence is empty, these are in an unknown state and shouldn't be read.
-
-  // Minimum of latest_delayed_run_time() of next delayed task if any, and
-  // |queue_time| of next immediate task if any.
-  std::atomic<TimeTicks> latest_ready_time_ GUARDED_BY(lock_){TimeTicks()};
-  // is_null() if there is an immediate task, or earliest_delayed_run_time() of
-  // next delayed task otherwise.
-  std::atomic<TimeTicks> earliest_ready_time_ GUARDED_BY(lock_){TimeTicks()};
+  // |queue_time| of the next task. Writes are protected by |lock_|, but allows
+  // atomic reads outside of |lock_|. If this sequence is empty, it is in an
+  // unknown state and shouldn't be read.
+  std::atomic<TimeTicks> ready_time_ GUARDED_BY(lock_){TimeTicks()};
 
   // True if a worker is currently associated with a Task from this Sequence.
   bool has_worker_ = false;
 
-  // True if the sequence has ready tasks and requested to be queued as such
-  // through WillPushImmediateTask() or OnBecomeReady(). Reset to false once all
-  // ready tasks are done being processed and either DidProcessTask() or
-  // WillReEnqueue() returned false. Normally, |is_immediate_| is protected by
-  // |lock_|, except in OnBecomeReady() hence the use of atomics.
+  // True if the sequence has tasks and requested to be queued as such through
+  // WillPushImmediateTask(). Reset to false once DidProcessTask() returned
+  // false.
   std::atomic_bool is_immediate_{false};
 
   // Holds data stored through the SequenceLocalStorageSlot API.

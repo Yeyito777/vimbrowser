@@ -192,7 +192,6 @@ Widget* CreateBubbleWidget(BubbleDialogDelegate* bubble,
   bubble_params.activatable = bubble->CanActivate()
                                   ? Widget::InitParams::Activatable::kYes
                                   : Widget::InitParams::Activatable::kNo;
-  bubble->OnBeforeBubbleWidgetInit(&bubble_params, bubble_widget.get());
   DCHECK(bubble_params.parent || !bubble->has_parent());
   bubble_widget->Init(std::move(bubble_params));
   return bubble_widget.release();
@@ -616,12 +615,6 @@ void BubbleDialogDelegate::OnBubbleWidgetActivationChanged(bool active) {
   }
 }
 
-void BubbleDialogDelegate::OnAnchorWidgetBoundsChanged() {
-  if (GetBubbleFrameView()) {
-    SizeToContents();
-  }
-}
-
 BubbleBorder::Shadow BubbleDialogDelegate::GetShadow() const {
   if (!Widget::IsWindowCompositingSupported()) {
     return BubbleBorder::Shadow::NO_SHADOW;
@@ -636,81 +629,8 @@ View* BubbleDialogDelegate::GetAnchorView() const {
   return anchor_view_observer_->anchor_view();
 }
 
-void BubbleDialogDelegate::SetMainImage(ui::ImageModel main_image) {
-  // Adding a main image while the bubble is showing is not supported (but
-  // changing it is). Adding an image while it's showing would require a jarring
-  // re-layout.
-  if (main_image_.IsEmpty()) {
-    DCHECK(!GetBubbleFrameView());
-  }
-  main_image_ = std::move(main_image);
-  if (GetBubbleFrameView()) {
-    GetBubbleFrameView()->UpdateMainImage();
-  }
-}
-
 bool BubbleDialogDelegate::ShouldCloseOnDeactivate() const {
   return close_on_deactivate_ && !close_on_deactivate_pins_->is_pinned();
-}
-
-std::unique_ptr<BubbleDialogDelegate::CloseOnDeactivatePin>
-BubbleDialogDelegate::PreventCloseOnDeactivate() {
-  return base::WrapUnique(
-      new CloseOnDeactivatePin(close_on_deactivate_pins_->GetWeakPtr()));
-}
-
-void BubbleDialogDelegate::SetHighlightedButton(Button* highlighted_button) {
-  // Destroy old highlights after creating the new one, so if it didn't
-  // change, this has no effect.
-  auto old_button_highlight = std::move(button_anchor_highlight_);
-  auto old_element_highlight = std::move(element_anchor_highlight_);
-
-  bool visible = GetWidget() && GetWidget()->IsVisible();
-
-  highlighted_button_tracker_.SetView(highlighted_button);
-  highlighted_element_tracker_ = nullptr;
-  highlighted_element_shown_subscription_ = std::nullopt;
-
-  if (visible) {
-    UpdateHighlightedButton(true);
-  }
-}
-
-void BubbleDialogDelegate::SetHighlightedElement(ui::ElementIdentifier id) {
-  auto* element_tracker = ui::ElementTracker::GetElementTracker();
-
-  auto* parent_widget =
-      anchor_widget() ? anchor_widget()
-                      : views::Widget::GetWidgetForNativeView(parent_window());
-  auto context = views::ElementTrackerViews::GetContextForWidget(parent_widget);
-
-  // `highlighted_button_tracker_` will deal with the hiding part.
-  // Unretained is safe because `highlighted_element_shown_` owns the
-  // callback subscription.
-  highlighted_element_shown_subscription_ =
-      element_tracker->AddElementShownCallback(
-          id, context,
-          base::BindRepeating(
-              &BubbleDialogDelegate::SetResolvedHighlightedElement,
-              base::Unretained(this)));
-  SetResolvedHighlightedElement(element_tracker->GetUniqueElement(id, context));
-}
-
-void BubbleDialogDelegate::SetResolvedHighlightedElement(
-    ui::TrackedElement* highlighted_element) {
-  // Destroy old highlights after creating the new one, so if it didn't
-  // change, this has no effect.
-  auto old_button_highlight = std::move(button_anchor_highlight_);
-  auto old_element_highlight = std::move(element_anchor_highlight_);
-
-  bool visible = GetWidget() && GetWidget()->IsVisible();
-
-  highlighted_button_tracker_.SetView(nullptr);
-  highlighted_element_tracker_ = highlighted_element;
-
-  if (visible) {
-    UpdateHighlightedButton(true);
-  }
 }
 
 void BubbleDialogDelegate::SetBackgroundColor(ui::ColorVariant color) {
@@ -787,80 +707,6 @@ gfx::Rect BubbleDialogDelegate::GetAnchorRect() const {
   }
 
   return anchor_rect_.value();
-}
-
-void BubbleDialogDelegate::UseCompactMargins() {
-  set_frame_margins({.contents = gfx::Insets(6)});
-}
-
-// static
-gfx::Size BubbleDialogDelegate::GetMaxAvailableScreenSpaceToPlaceBubble(
-    BubbleAnchor anchor,
-    BubbleBorder::Arrow arrow,
-    bool adjust_if_offscreen,
-    BubbleFrameView::PreferredArrowAdjustment arrow_adjustment) {
-  // TODO(sanchit.abrol@microsoft.com): Implement for other arrows.
-  DCHECK(arrow == BubbleBorder::TOP_LEFT || arrow == BubbleBorder::TOP_RIGHT ||
-         arrow == BubbleBorder::BOTTOM_RIGHT ||
-         arrow == BubbleBorder::BOTTOM_LEFT);
-  DCHECK_EQ(arrow_adjustment,
-            BubbleFrameView::PreferredArrowAdjustment::kMirror);
-
-#if BUILDFLAG(IS_OZONE)
-  // This function should not be called in ozone platforms where global screen
-  // coordinates are not available.
-  DCHECK(ui::OzonePlatform::GetInstance()
-             ->GetPlatformProperties()
-             .supports_global_screen_coordinates);
-#endif
-
-  gfx::Rect anchor_rect;
-  if (std::holds_alternative<View*>(anchor)) {
-    anchor_rect = std::get<View*>(anchor)->GetAnchorBoundsInScreen();
-  } else {
-    anchor_rect = std::get<ui::TrackedElement*>(anchor)->GetScreenBounds();
-  }
-  gfx::Rect screen_rect =
-      display::Screen::Get()
-          ->GetDisplayNearestPoint(anchor_rect.CenterPoint())
-          .work_area();
-
-  gfx::Size max_available_space;
-
-  if (adjust_if_offscreen) {
-    max_available_space = GetAvailableSpaceToPlaceBubble(
-        BubbleBorder::TOP_LEFT, anchor_rect, screen_rect);
-    max_available_space.SetToMax(GetAvailableSpaceToPlaceBubble(
-        BubbleBorder::TOP_RIGHT, anchor_rect, screen_rect));
-    max_available_space.SetToMax(GetAvailableSpaceToPlaceBubble(
-        BubbleBorder::BOTTOM_RIGHT, anchor_rect, screen_rect));
-    max_available_space.SetToMax(GetAvailableSpaceToPlaceBubble(
-        BubbleBorder::BOTTOM_LEFT, anchor_rect, screen_rect));
-  } else {
-    max_available_space =
-        GetAvailableSpaceToPlaceBubble(arrow, anchor_rect, screen_rect);
-  }
-
-  return max_available_space;
-}
-
-// static
-gfx::Size BubbleDialogDelegate::GetAvailableSpaceToPlaceBubble(
-    BubbleBorder::Arrow arrow,
-    gfx::Rect anchor_rect,
-    gfx::Rect screen_rect) {
-  int available_height_below = screen_rect.bottom() - anchor_rect.bottom();
-
-  int available_height_above = anchor_rect.y() - screen_rect.y();
-
-  int available_width_on_left = anchor_rect.right() - screen_rect.x();
-
-  int available_width_on_right = screen_rect.right() - anchor_rect.x();
-
-  return {BubbleBorder::is_arrow_on_left(arrow) ? available_width_on_right
-                                                : available_width_on_left,
-          BubbleBorder::is_arrow_on_top(arrow) ? available_height_below
-                                               : available_height_above};
 }
 
 void BubbleDialogDelegate::OnAnchorBoundsChanged() {
@@ -1076,30 +922,8 @@ std::u16string BubbleDialogDelegate::GetSubtitle() const {
   return subtitle_;
 }
 
-void BubbleDialogDelegate::SetSubtitle(const std::u16string& subtitle) {
-  if (subtitle_ == subtitle) {
-    return;
-  }
-  subtitle_ = subtitle;
-  BubbleFrameView* frame_view = GetBubbleFrameView();
-  if (frame_view) {
-    frame_view->UpdateSubtitle();
-  }
-}
-
 bool BubbleDialogDelegate::GetSubtitleAllowCharacterBreak() const {
   return subtitle_allow_character_break_;
-}
-
-void BubbleDialogDelegate::SetSubtitleAllowCharacterBreak(bool allow) {
-  if (subtitle_allow_character_break_ == allow) {
-    return;
-  }
-  subtitle_allow_character_break_ = allow;
-  BubbleFrameView* frame_view = GetBubbleFrameView();
-  if (frame_view) {
-    frame_view->UpdateSubtitle();
-  }
 }
 
 void BubbleDialogDelegate::UpdateFrameColor() {

@@ -91,9 +91,6 @@ class QUICHE_EXPORT SessionCache {
   virtual void OnNewTokenReceived(const QuicServerId& server_id,
                                   absl::string_view token) = 0;
 
-  // Called to remove expired entries.
-  virtual void RemoveExpiredEntries(QuicWallTime now) = 0;
-
   // Clear the session cache.
   virtual void Clear() = 0;
 

@@ -145,8 +145,7 @@ DOMWrapperWorld::DOMWrapperWorld(PassKey,
     case WorldType::kInspectorIsolated:
     case WorldType::kRegExp:
     case WorldType::kForV8ContextSnapshotNonMain:
-    case WorldType::kWorkerOrWorklet:
-    case WorldType::kShadowRealm: {
+    case WorldType::kWorkerOrWorklet: {
       WorldMap& map = GetWorldMap();
       DCHECK(!map.Contains(world_id_));
       map.insert(world_id_, this);
@@ -296,8 +295,7 @@ std::optional<int> DOMWrapperWorld::GenerateWorldIdForType(
     }
     case WorldType::kRegExp:
     case WorldType::kForV8ContextSnapshotNonMain:
-    case WorldType::kWorkerOrWorklet:
-    case WorldType::kShadowRealm: {
+    case WorldType::kWorkerOrWorklet: {
       CHECK_GE(next_world_id, kUnspecifiedWorldIdStart);
       return next_world_id++;
     }

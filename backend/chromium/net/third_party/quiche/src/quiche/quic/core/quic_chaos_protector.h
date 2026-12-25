@@ -67,7 +67,6 @@ class QUICHE_EXPORT QuicChaosProtector {
 
   size_t packet_size_;
   std::unique_ptr<char[]> crypto_frame_buffer_;
-  const char* crypto_data_buffer_ = nullptr;
   QuicByteCount crypto_data_length_ = 0;
   QuicStreamOffset crypto_buffer_offset_ = 0;
   EncryptionLevel level_;

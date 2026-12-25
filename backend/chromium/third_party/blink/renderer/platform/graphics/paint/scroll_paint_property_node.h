@@ -60,14 +60,6 @@ class PLATFORM_EXPORT ScrollPaintPropertyNode final
     bool user_scrollable_horizontal = false;
     bool user_scrollable_vertical = false;
 
-    // This bit tells the compositor whether the inner viewport should be
-    // scrolled using the full viewport mechanism (overscroll, top control
-    // movement, inner+outer panning, etc.). This can differ depending on
-    // whether the page has a non-default root scroller and is used to affect
-    // scroll chaining from fixed elements. See discussion on
-    // https://crbug.com/977954 for details.
-    bool prevent_viewport_scrolling_from_inner = false;
-
     bool max_scroll_offset_affected_by_page_scale = false;
     CompositedScrollingPreference composited_scrolling_preference =
         CompositedScrollingPreference::kDefault;
@@ -159,9 +151,6 @@ class PLATFORM_EXPORT ScrollPaintPropertyNode final
     return UserScrollableHorizontal() || UserScrollableVertical();
   }
 
-  bool PreventViewportScrollingFromInner() const {
-    return state_.prevent_viewport_scrolling_from_inner;
-  }
   bool MaxScrollOffsetAffectedByPageScale() const {
     return state_.max_scroll_offset_affected_by_page_scale;
   }

@@ -136,20 +136,10 @@ class CC_EXPORT LayerTreeSettings {
   // the device scale factor.
   bool use_painted_device_scale_factor = false;
 
-  // When false, scroll deltas accumulated on the impl thread are rounded to
-  // integer values when sent to Blink on commit. This flag should eventually
-  // go away and CC should send Blink fractional values:
-  // https://crbug.com/414283.
-  bool commit_fractional_scroll_deltas = false;
-
 #if DCHECK_IS_ON()
   // Whether to check if any double blur exists.
   bool log_on_ui_double_background_blur = false;
 #endif
-
-  // When enabled, enforces new interoperable semantics for 3D transforms.
-  // See crbug.com/1008483.
-  bool enable_backface_visibility_interop = false;
 
   // Whether it is a LayerTree for ui.
   bool is_layer_tree_for_ui = false;

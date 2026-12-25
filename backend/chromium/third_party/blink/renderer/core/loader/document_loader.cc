@@ -170,7 +170,6 @@
 #include "third_party/blink/renderer/platform/scheduler/public/task_attribution_info.h"
 #include "third_party/blink/renderer/platform/scheduler/public/task_attribution_tracker.h"
 #include "third_party/blink/renderer/platform/storage/blink_storage_key.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
 #include "third_party/blink/renderer/platform/weborigin/sandboxed_opaque_security_origin_creator.h"
 #include "third_party/blink/renderer/platform/weborigin/scheme_registry.h"
@@ -226,11 +225,6 @@ Vector<String> CopyForceEnabledOriginTrials(
 std::vector<WebString> CopyForceEnabledOriginTrials(
     const Vector<String>& force_enabled_origin_trials) {
   return base::ToVector(force_enabled_origin_trials, ToWebString);
-}
-
-bool IsPagePopupRunningInWebTest(LocalFrame* frame) {
-  return frame && frame->GetPage()->GetChromeClient().IsPopup() &&
-         WebTestSupport::IsRunningWebTest();
 }
 
 void WarnIfSandboxIneffective(LocalDOMWindow* window) {
@@ -868,7 +862,6 @@ void DocumentLoader::RunURLAndHistoryUpdateSteps(
     scoped_refptr<SerializedScriptValue> data,
     WebFrameLoadType type,
     FirePopstate fire_popstate,
-    bool should_skip_screenshot,
     UserNavigationInvolvement involvement,
     PerformanceTimelineEntryIdInfo interaction_id,
     bool is_browser_initiated,
@@ -883,8 +876,7 @@ void DocumentLoader::RunURLAndHistoryUpdateSteps(
       type, fire_popstate, frame_->DomWindow()->GetSecurityOrigin(),
       is_browser_initiated, is_synchronously_committed,
       LocalFrame::HasTransientUserActivation(frame_), involvement,
-      /*has_ua_visual_transition*/ false, should_skip_screenshot,
-      interaction_id);
+      /*has_ua_visual_transition*/ false, interaction_id);
 }
 
 void DocumentLoader::UpdateForSameDocumentNavigation(
@@ -900,7 +892,6 @@ void DocumentLoader::UpdateForSameDocumentNavigation(
     bool has_transient_user_activation,
     UserNavigationInvolvement involvement,
     bool has_ua_visual_transition,
-    bool should_skip_screenshot,
     PerformanceTimelineEntryIdInfo interaction_id) {
   CHECK_EQ(IsBackForwardOrRestore(type), !!history_item);
   TRACE_EVENT1("blink", "FrameLoader::updateForSameDocumentNavigation", "url",
@@ -988,8 +979,7 @@ void DocumentLoader::UpdateForSameDocumentNavigation(
   auto same_document_metrics_token = base::UnguessableToken::Create();
   GetLocalFrameClient().DidFinishSameDocumentNavigation(
       commit_type, is_synchronously_committed, same_document_navigation_type,
-      is_client_redirect_, is_browser_initiated, should_skip_screenshot,
-      same_document_metrics_token);
+      is_client_redirect_, is_browser_initiated, same_document_metrics_token);
   probe::DidNavigateWithinDocument(frame_, same_document_navigation_type);
 
   // If intercept() was called during this same-document navigation's
@@ -1479,8 +1469,7 @@ mojom::CommitResult DocumentLoader::CommitSameDocumentNavigation(
     mojom::blink::TriggeringEventInfo triggering_event_info,
     bool is_browser_initiated,
     bool has_ua_visual_transition,
-    std::optional<scheduler::TaskAttributionId> task_state_id,
-    bool should_skip_screenshot) {
+    std::optional<scheduler::TaskAttributionId> task_state_id) {
   DCHECK(!IsReloadLoadType(frame_load_type));
   DCHECK(frame_->GetDocument());
   DCHECK(!is_browser_initiated || !is_synchronously_committed);
@@ -1579,7 +1568,6 @@ mojom::CommitResult DocumentLoader::CommitSameDocumentNavigation(
     params->has_ua_visual_transition = has_ua_visual_transition;
     params->is_synchronously_committed_same_document =
         is_synchronously_committed;
-    params->should_skip_screenshot = should_skip_screenshot;
     auto dispatch_result =
         frame_->DomWindow()->navigation()->DispatchNavigateEvent(params);
     interaction_id = params->interaction_id;
@@ -1609,15 +1597,13 @@ mojom::CommitResult DocumentLoader::CommitSameDocumentNavigation(
                 client_redirect_policy, has_transient_user_activation,
                 blink::RetainedRef(initiator_origin), is_browser_initiated,
                 is_synchronously_committed, triggering_event_info, involvement,
-                has_ua_visual_transition, should_skip_screenshot,
-                interaction_id));
+                has_ua_visual_transition, interaction_id));
   } else {
     CommitSameDocumentNavigationInternal(
         url, frame_load_type, history_item, same_document_navigation_type,
         client_redirect_policy, has_transient_user_activation, initiator_origin,
         is_browser_initiated, is_synchronously_committed, triggering_event_info,
-        involvement, has_ua_visual_transition, should_skip_screenshot,
-        interaction_id);
+        involvement, has_ua_visual_transition, interaction_id);
   }
   return mojom::CommitResult::Ok;
 }
@@ -1635,7 +1621,6 @@ void DocumentLoader::CommitSameDocumentNavigationInternal(
     mojom::blink::TriggeringEventInfo triggering_event_info,
     UserNavigationInvolvement involvement,
     bool has_ua_visual_transition,
-    bool should_skip_screenshot,
     PerformanceTimelineEntryIdInfo interaction_id) {
   // If this function was scheduled to run asynchronously, this DocumentLoader
   // might have been detached before the task ran.
@@ -1689,7 +1674,7 @@ void DocumentLoader::CommitSameDocumentNavigationInternal(
       frame_load_type, FirePopstate::kYes, initiator_origin,
       is_browser_initiated, is_synchronously_committed,
       has_transient_user_activation, involvement, has_ua_visual_transition,
-      should_skip_screenshot, interaction_id);
+      interaction_id);
   if (!frame_)
     return;
 
@@ -2201,13 +2186,7 @@ scoped_refptr<SecurityOrigin> DocumentLoader::CalculateOrigin(
   // from an existing document's origin or from `origin_to_commit_`. If this is
   // true, we won't try to compare the nonce of this origin (if it's opaque) to
   // the browser-calculated origin later on.
-  if (IsPagePopupRunningInWebTest(frame_)) {
-    // If we are a page popup in LayoutTests ensure we use the popup
-    // owner's security origin so the tests can possibly access the
-    // document via internals API.
-    auto* owner_context = frame_->PagePopupOwner()->GetExecutionContext();
-    origin = owner_context->GetSecurityOrigin()->IsolatedCopy();
-  } else if (owner_document && owner_document->domWindow()) {
+  if (owner_document && owner_document->domWindow()) {
     // Prefer taking `origin` from `owner_document` if one is available - this
     // will correctly inherit/alias `SecurityOrigin::domain_` from the
     // `owner_document` (note that the
@@ -2509,21 +2488,8 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
   }
 
   AgentClusterKey agent_cluster_key = agent_cluster_key_;
-  if (IsPagePopupRunningInWebTest(frame_)) {
-    // Additionally, if we are a page popup in LayoutTests ensure we use the
-    // popup owner's AgentClusterKey so the tests can possibly access the
-    // document via internals API.
-    agent_cluster_key = frame_->PagePopupOwner()
-                            ->GetExecutionContext()
-                            ->GetAgent()
-                            ->GetAgentClusterKey();
-
-    // Note: this code must be kept in sync with
-    // WindowAgentFactory::GetAgentForOrigin(), as the two conditions below hand
-    // out universal WindowAgent objects, and thus override the AgentClusterKey
-    // provided by the browser process.
-  } else if (HasPotentialUniversalAccessPrivilege(frame_.Get()) ||
-             security_origin->IsLocal()) {
+  if (HasPotentialUniversalAccessPrivilege(frame_.Get()) ||
+      security_origin->IsLocal()) {
     // In this case we either have AllowUniversalAccessFromFileURLs enabled, or
     // WebSecurity is disabled, or it's a local scheme such as file://; any of
     // these cases forces us to use a common WindowAgent for all origins, so

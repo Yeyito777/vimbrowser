@@ -123,7 +123,6 @@ class KURL;
 class Locale;
 class MutableCSSPropertyValueSet;
 class NamedNodeMap;
-class OverscrollAreaTracker;
 class PointerLockOptions;
 class PopoverData;
 class PseudoElement;
@@ -237,39 +236,6 @@ enum class CommandEventType {
   kShowModal,
   kClose,
   kRequestClose,
-  // Details
-  kToggle,
-  kOpen,
-  // kClose
-  // Input / Select
-  kShowPicker,
-  // Number Input
-  kStepUp,
-  kStepDown,
-  // Fullscreen
-  kToggleFullscreen,
-  kRequestFullscreen,
-  kExitFullscreen,
-  // Audio/Video
-  kPlayPause,
-  kPause,
-  kPlay,
-  kToggleMuted,
-  // Menu
-  kToggleMenu,
-  kHideMenu,
-  kShowMenu,
-  // Scroll
-  kPageUp,
-  kPageDown,
-  kPageLeft,
-  kPageRight,
-  kPageBlockStart,
-  kPageBlockEnd,
-  kPageInlineStart,
-  kPageInlineEnd,
-  // Overscroll,
-  kToggleOverscroll,
 };
 
 // Defaults for the `interestfor` API's `normal` value.
@@ -966,7 +932,6 @@ class CORE_EXPORT Element : public ContainerNode {
 
   void HandleSubtreeModifications();
   void PseudoStateChanged(CSSSelector::PseudoType);
-  void PseudoStateChangedForTesting(CSSSelector::PseudoType);
   void SetAnimationStyleChange(bool);
   void SetNeedsAnimationStyleRecalc();
 
@@ -1078,8 +1043,6 @@ class CORE_EXPORT Element : public ContainerNode {
   bool IsCanvasOrInCanvasSubtree() const {
     return HasElementFlag(ElementFlags::kIsCanvasOrInCanvasSubtree);
   }
-  // Like `IsCanvasOrInCanvasSubtree()`, but excludes the outermost <canvas>.
-  bool IsInCanvasSubtree() const;
 
   bool IsDefined() const {
     // An element whose custom element state is "uncustomized" or "custom"
@@ -1143,7 +1106,6 @@ class CORE_EXPORT Element : public ContainerNode {
   void FocusWithinStateChanged();
   void ActiveViewTransitionStateChanged();
   void ActiveViewTransitionTypeStateChanged();
-  void OverscrollTargetStateChanged();
   void SetDragged(bool) override;
 
   void UpdateSelectionOnFocus(SelectionBehaviorOnFocus);
@@ -1240,21 +1202,6 @@ class CORE_EXPORT Element : public ContainerNode {
       Element* new_focused_element,
       InputDeviceCapabilities* source_capabilities = nullptr);
 
-  static bool IsScrollByPageCommand(CommandEventType command) {
-    return command == CommandEventType::kPageUp ||
-           command == CommandEventType::kPageDown ||
-           command == CommandEventType::kPageLeft ||
-           command == CommandEventType::kPageRight ||
-           command == CommandEventType::kPageBlockStart ||
-           command == CommandEventType::kPageBlockEnd ||
-           command == CommandEventType::kPageInlineStart ||
-           command == CommandEventType::kPageInlineEnd;
-  }
-
-  static bool IsOverscrollCommand(CommandEventType command) {
-    return command == CommandEventType::kToggleOverscroll;
-  }
-
   // This allows customization of how Invoker Commands are handled, per element.
   // See: crbug.com/1490919, https://open-ui.org/components/invokers.explainer/
   virtual bool IsValidBuiltinCommand(HTMLElement& invoker,
@@ -1266,16 +1213,8 @@ class CORE_EXPORT Element : public ContainerNode {
     CHECK(command != CommandEventType::kCustom &&
           command != CommandEventType::kNone);
 
-    // Handle scroll commands
-    if (IsScrollByPageCommand(command)) {
-      return HandleScrollByPageCommand(command);
-    }
-
     return false;
   }
-
-  // Helper method to handle scroll commands
-  bool HandleScrollByPageCommand(CommandEventType command);
 
   // These are slightly different than e.g. checking popover->popoverOpen(),
   // because they also catch the case where the element *was* open as a popover
@@ -1947,13 +1886,6 @@ class CORE_EXPORT Element : public ContainerNode {
   // appearance property, such as `base` or `base-select`.
   bool SupportsBaseAppearance(AppearanceValue) const;
 
-  OverscrollAreaTracker& EnsureOverscrollAreaTracker();
-  OverscrollAreaTracker* GetOverscrollAreaTracker() const;
-
-  Element* GetOverscrollContainer() const;
-  void SetOverscrollContainer(Element*);
-  void ClearOverscrollContainer();
-
   // This method matches the logic of the following UA style rule, and is used
   // in the case that the overlay property is not enabled. This is separate from
   // the IsInTopLayer() method which stores a flag on this element and
@@ -2194,7 +2126,6 @@ class CORE_EXPORT Element : public ContainerNode {
   void RebuildColumnLayoutTrees(WhitespaceAttacher&);
   void RebuildFirstLetterLayoutTree();
   void RebuildTransitionLayoutTree(WhitespaceAttacher&);
-  void RebuildOverscrollAreaLayoutTree(WhitespaceAttacher&);
   void RebuildShadowRootLayoutTree(WhitespaceAttacher&);
   inline void CheckForEmptyStyleChange(const Node* node_before_change,
                                        const Node* node_after_change);
@@ -2254,7 +2185,6 @@ class CORE_EXPORT Element : public ContainerNode {
 
   void AttachPrecedingPseudoElements(AttachContext& context) {
     AttachDocumentElementPrecedingPseudoElements(context);
-    AttachOverscrollPseudoElements(context);
     AttachPseudoElement(kPseudoIdScrollMarker, context);
     AttachPseudoElement(kPseudoIdMarker, context);
     AttachPseudoElement(kPseudoIdCheckMark, context);
@@ -2297,11 +2227,6 @@ class CORE_EXPORT Element : public ContainerNode {
     AttachPseudoElement(kPseudoIdScrollMarkerGroupAfter, context);
   }
 
-  // These pseudo-elements are added as siblings of the contents of this
-  // element's layout children.
-  void AttachOverscrollPseudoElements(AttachContext& context);
-  void DetachOverscrollPseudoElements(bool performing_reattach);
-
   void AttachColumnPseudoElements(AttachContext& context);
   void AttachTransitionPseudoElements(AttachContext& context);
 
@@ -2311,7 +2236,6 @@ class CORE_EXPORT Element : public ContainerNode {
     DetachPseudoElement(kPseudoIdMarker, performing_reattach);
     DetachPseudoElement(kPseudoIdCheckMark, performing_reattach);
     DetachPseudoElement(kPseudoIdBefore, performing_reattach);
-    DetachOverscrollPseudoElements(performing_reattach);
   }
 
   void DetachSucceedingPseudoElements(bool performing_reattach) {

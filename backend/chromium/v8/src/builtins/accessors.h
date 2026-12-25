@@ -49,10 +49,6 @@ class JavaScriptFrame;
     kHasSideEffectToReceiver)                                                  \
   V(_, value_unavailable, ValueUnavailable, kHasNoSideEffect,                  \
     kHasSideEffectToReceiver)                                                  \
-  V(_, wrapped_function_length, WrappedFunctionLength, kHasNoSideEffect,       \
-    kHasSideEffectToReceiver)                                                  \
-  V(_, wrapped_function_name, WrappedFunctionName, kHasNoSideEffect,           \
-    kHasSideEffectToReceiver)                                                  \
   V(_, lazy_closure, InstantiateLazyClosure, kHasNoSideEffect,                 \
     kHasSideEffectToReceiver)
 

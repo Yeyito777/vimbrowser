@@ -39,7 +39,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionControllerClient {
                             const gfx::PointF& position) = 0;
   virtual std::unique_ptr<TouchHandleDrawable> CreateDrawable() = 0;
   virtual void DidScroll() = 0;
-  virtual void ShowTouchSelectionContextMenu(const gfx::Point& location) {}
 };
 
 // Controller for manipulating text selection via touch input.
@@ -100,10 +99,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
   void HandleDoublePressEvent(base::TimeTicks event_time,
                               const gfx::PointF& location);
 
-  // To be called before forwarding a gesture scroll begin event to prevent
-  // long-press drag.
-  void OnScrollBeginEvent();
-
   // Hide the handles and suppress bounds updates until the next explicit
   // showing allowance.
   void HideAndDisallowShowingAutomatically();
@@ -121,11 +116,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
   // the caret bound. Should only be called when touch selection is active.
   const gfx::SelectionBound& GetFocusBound() const;
 
-  // Returns the rect between the two active selection bounds. If just one of
-  // the bounds is visible, or both bounds are visible and on the same line,
-  // the rect is simply a one-dimensional rect of that bound. If no selection
-  // is active, an empty rect will be returned.
-  gfx::RectF GetRectBetweenBounds() const;
   // Returns the rect between the selection bounds (as above) but clipped by
   // occluding layers.
   gfx::RectF GetVisibleRectBetweenBounds() const;
@@ -134,10 +124,6 @@ class UI_TOUCH_SELECTION_EXPORT TouchSelectionController
   // these values will be identical.
   gfx::RectF GetStartHandleRect() const;
   gfx::RectF GetEndHandleRect() const;
-
-  // Return the handle height of visible touch handle. This value will be zero
-  // when no handle is visible.
-  float GetTouchHandleHeight() const;
 
   // Returns the focal point of the start and end bounds, as defined by
   // their bottom coordinate.

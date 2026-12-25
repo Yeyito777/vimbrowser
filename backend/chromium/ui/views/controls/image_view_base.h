@@ -33,9 +33,6 @@ class VIEWS_EXPORT ImageViewBase : public View {
   // Returns the actual bounds of the visible image inside the view.
   gfx::Rect GetImageBounds() const;
 
-  // Reset the image size to the current image dimensions.
-  void ResetImageSize();
-
   // Set / Get the horizontal alignment.
   void SetHorizontalAlignment(Alignment ha);
   Alignment GetHorizontalAlignment() const;

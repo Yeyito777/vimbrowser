@@ -111,45 +111,9 @@ const char* DateFormatToString(DateFormat format) {
 
 }  // namespace
 
-std::u16string TimeFormatTimeOfDay(const Time& time) {
-  // We can omit the locale parameter because the default should match
-  // Chrome's application locale.
-  std::unique_ptr<icu::DateFormat> formatter(
-      icu::DateFormat::createTimeInstance(icu::DateFormat::kShort));
-  return TimeFormat(*formatter, time);
-}
-
-std::u16string TimeFormatTimeOfDayWithMilliseconds(const Time& time) {
-  icu::SimpleDateFormat formatter = CreateSimpleDateFormatter("HmsSSS");
-  return TimeFormatWithoutAmPm(&formatter, time);
-}
-
-std::u16string TimeFormatTimeOfDayWithHourClockType(const Time& time,
-                                                    HourClockType type,
-                                                    AmPmClockType ampm) {
-  // Just redirect to the normal function if the default type matches the
-  // given type.
-  HourClockType default_type = GetHourClockType();
-  if (default_type == type && (type == k24HourClock || ampm == kKeepAmPm)) {
-    return TimeFormatTimeOfDay(time);
-  }
-
-  const char* base_pattern = (type == k12HourClock ? "ahm" : "Hm");
-  icu::SimpleDateFormat formatter = CreateSimpleDateFormatter(base_pattern);
-
-  return (ampm == kKeepAmPm) ? TimeFormat(formatter, time)
-                             : TimeFormatWithoutAmPm(&formatter, time);
-}
-
 std::u16string TimeFormatShortDate(const Time& time) {
   std::unique_ptr<icu::DateFormat> formatter(
       icu::DateFormat::createDateInstance(icu::DateFormat::kMedium));
-  return TimeFormat(*formatter, time);
-}
-
-std::u16string TimeFormatShortDateNumeric(const Time& time) {
-  std::unique_ptr<icu::DateFormat> formatter(
-      icu::DateFormat::createDateInstance(icu::DateFormat::kShort));
   return TimeFormat(*formatter, time);
 }
 
@@ -166,28 +130,10 @@ std::u16string TimeFormatShortDateAndTimeWithTimeZone(const Time& time) {
   return TimeFormat(*formatter, time);
 }
 
-
-std::u16string TimeFormatMonthAndYear(const Time& time) {
-  return TimeFormat(
-      CreateSimpleDateFormatter(DateFormatToString(DATE_FORMAT_YEAR_MONTH)),
-      time);
-}
-
 std::u16string TimeFormatFriendlyDateAndTime(const Time& time) {
   std::unique_ptr<icu::DateFormat> formatter(
       icu::DateFormat::createDateTimeInstance(icu::DateFormat::kFull));
   return TimeFormat(*formatter, time);
-}
-
-std::u16string TimeFormatFriendlyDate(const Time& time) {
-  std::unique_ptr<icu::DateFormat> formatter(
-      icu::DateFormat::createDateInstance(icu::DateFormat::kFull));
-  return TimeFormat(*formatter, time);
-}
-
-std::u16string LocalizedTimeFormatWithPattern(const Time& time,
-                                              std::string_view pattern) {
-  return TimeFormat(CreateSimpleDateFormatter(pattern), time);
 }
 
 std::string UnlocalizedTimeFormatWithPattern(const Time& time,
@@ -266,88 +212,6 @@ std::string TimeFormatHTTP(const Time& time) {
                                           icu::TimeZone::getGMT());
 }
 
-bool TimeDurationFormat(TimeDelta time,
-                        DurationFormatWidth width,
-                        std::u16string* out) {
-  DCHECK(out);
-  UErrorCode status = U_ZERO_ERROR;
-  const int total_minutes = ClampRound(time / base::Minutes(1));
-  const int hours = total_minutes / 60;
-  const int minutes = total_minutes % 60;
-  UMeasureFormatWidth u_width = DurationWidthToMeasureWidth(width);
-
-  const icu::Measure measures[] = {
-      icu::Measure(hours, icu::MeasureUnit::createHour(status), status),
-      icu::Measure(minutes, icu::MeasureUnit::createMinute(status), status)};
-  icu::MeasureFormat measure_format(icu::Locale::getDefault(), u_width, status);
-  icu::UnicodeString formatted;
-  icu::FieldPosition ignore(icu::FieldPosition::DONT_CARE);
-  measure_format.formatMeasures(measures, 2, formatted, ignore, status);
-  *out = i18n::UnicodeStringToString16(formatted);
-  return U_SUCCESS(status);
-}
-
-bool TimeDurationFormatWithSeconds(TimeDelta time,
-                                   DurationFormatWidth width,
-                                   std::u16string* out) {
-  DCHECK(out);
-  UErrorCode status = U_ZERO_ERROR;
-  const int64_t total_seconds = ClampRound<int64_t>(time.InSecondsF());
-  const int64_t hours = total_seconds / base::Time::kSecondsPerHour;
-  const int64_t minutes =
-      (total_seconds - hours * base::Time::kSecondsPerHour) /
-      base::Time::kSecondsPerMinute;
-  const int64_t seconds = total_seconds % base::Time::kSecondsPerMinute;
-  UMeasureFormatWidth u_width = DurationWidthToMeasureWidth(width);
-
-  const icu::Measure measures[] = {
-      icu::Measure(hours, icu::MeasureUnit::createHour(status), status),
-      icu::Measure(minutes, icu::MeasureUnit::createMinute(status), status),
-      icu::Measure(seconds, icu::MeasureUnit::createSecond(status), status)};
-  icu::MeasureFormat measure_format(icu::Locale::getDefault(), u_width, status);
-  icu::UnicodeString formatted;
-  icu::FieldPosition ignore(icu::FieldPosition::DONT_CARE);
-  measure_format.formatMeasures(measures, 3, formatted, ignore, status);
-  *out = i18n::UnicodeStringToString16(formatted);
-  return U_SUCCESS(status);
-}
-
-bool TimeDurationCompactFormatWithSeconds(TimeDelta time,
-                                          DurationFormatWidth width,
-                                          std::u16string* out) {
-  DCHECK(out);
-  UErrorCode status = U_ZERO_ERROR;
-  const int64_t total_seconds = ClampRound<int64_t>(time.InSecondsF());
-  const int64_t hours = total_seconds / base::Time::kSecondsPerHour;
-  const int64_t minutes =
-      (total_seconds - hours * base::Time::kSecondsPerHour) /
-      base::Time::kSecondsPerMinute;
-  const int64_t seconds = total_seconds % base::Time::kSecondsPerMinute;
-  UMeasureFormatWidth u_width = DurationWidthToMeasureWidth(width);
-  const icu::Measure hours_measure =
-      icu::Measure(hours, icu::MeasureUnit::createHour(status), status);
-  const icu::Measure minutes_measure =
-      icu::Measure(minutes, icu::MeasureUnit::createMinute(status), status);
-  const icu::Measure seconds_measure =
-      icu::Measure(seconds, icu::MeasureUnit::createSecond(status), status);
-  icu::MeasureFormat measure_format(icu::Locale::getDefault(), u_width, status);
-  icu::UnicodeString formatted;
-  icu::FieldPosition ignore(icu::FieldPosition::DONT_CARE);
-  if (hours != 0 || width == DurationFormatWidth::DURATION_WIDTH_NUMERIC) {
-    icu::Measure input_measures[3]{hours_measure, minutes_measure,
-                                   seconds_measure};
-    measure_format.formatMeasures(input_measures, 3, formatted, ignore, status);
-  } else if (minutes != 0) {
-    icu::Measure input_measures[2]{minutes_measure, seconds_measure};
-    measure_format.formatMeasures(input_measures, 2, formatted, ignore, status);
-  } else {
-    icu::Measure input_measures[1]{seconds_measure};
-    measure_format.formatMeasures(input_measures, 1, formatted, ignore, status);
-  }
-  *out = i18n::UnicodeStringToString16(formatted);
-  return U_SUCCESS(status);
-}
-
 std::u16string DateIntervalFormat(const Time& begin_time,
                                   const Time& end_time,
                                   DateFormat format) {
@@ -364,42 +228,6 @@ std::u16string DateIntervalFormat(const Time& begin_time,
   icu::UnicodeString formatted;
   formatter->format(&interval, formatted, pos, status);
   return i18n::UnicodeStringToString16(formatted);
-}
-
-HourClockType GetHourClockType() {
-  // TODO(satorux,jshin): Rework this with ures_getByKeyWithFallback()
-  // once it becomes public. The short time format can be found at
-  // "calendar/gregorian/DateTimePatterns/3" in the resources.
-  std::unique_ptr<icu::SimpleDateFormat> formatter(
-      static_cast<icu::SimpleDateFormat*>(
-          icu::DateFormat::createTimeInstance(icu::DateFormat::kShort)));
-  // Retrieve the short time format.
-  icu::UnicodeString pattern_unicode;
-  formatter->toPattern(pattern_unicode);
-
-  // Determine what hour clock type the current locale uses, by checking
-  // "a" (am/pm marker) in the short time format. This is reliable as "a"
-  // is used by all of 12-hour clock formats, but not any of 24-hour clock
-  // formats, as shown below.
-  //
-  // % grep -A4 DateTimePatterns third_party/icu/source/data/locales/*.txt |
-  //   grep -B1 -- -- |grep -v -- '--' |
-  //   perl -nle 'print $1 if /^\S+\s+"(.*)"/' |sort -u
-  //
-  // H.mm
-  // H:mm
-  // HH.mm
-  // HH:mm
-  // a h:mm
-  // ah:mm
-  // ahh:mm
-  // h-mm a
-  // h:mm a
-  // hh:mm a
-  //
-  // See http://userguide.icu-project.org/formatparse/datetime for details
-  // about the date/time format syntax.
-  return pattern_unicode.indexOf('a') == -1 ? k24HourClock : k12HourClock;
 }
 
 }  // namespace base

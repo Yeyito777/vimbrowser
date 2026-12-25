@@ -159,13 +159,13 @@ class MEDIA_EXPORT Demuxer : public MediaResource {
   // Returns the memory usage in bytes for the demuxer.
   virtual int64_t GetMemoryUsage() const = 0;
 
-  // Ask the demuxer to switch the enabled track for the selected stream type.
+  // Ask the demuxer to switch to another video track, or to none.
   // `change_completed_cb` is fired after the appropriate stream changes are
   // made.
-  virtual void OnTracksChanged(DemuxerStream::Type track_type,
-                               std::optional<MediaTrack::Id> track_id,
-                               base::TimeDelta curr_time,
-                               TrackChangeCB change_completed_cb) = 0;
+  virtual void OnSelectedVideoTrackChanged(
+      std::optional<MediaTrack::Id> track_id,
+      base::TimeDelta curr_time,
+      TrackChangeCB change_completed_cb) = 0;
 
   // Allows a demuxer to change behavior based on the playback rate, including
   // but not limited to changing the amount of buffer space.

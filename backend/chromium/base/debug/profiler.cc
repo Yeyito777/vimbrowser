@@ -9,7 +9,6 @@
 #include "base/process/process_handle.h"
 #include "build/build_config.h"
 
-
 namespace base::debug {
 
 void StartProfiling(const std::string& name) {}
@@ -23,23 +22,5 @@ bool BeingProfiled() {
 }
 
 void RestartProfilingAfterFork() {}
-
-bool IsProfilingSupported() {
-  return false;
-}
-
-
-ReturnAddressLocationResolver GetProfilerReturnAddrResolutionFunc() {
-  return nullptr;
-}
-
-AddDynamicSymbol GetProfilerAddDynamicSymbolFunc() {
-  return nullptr;
-}
-
-MoveDynamicSymbol GetProfilerMoveDynamicSymbolFunc() {
-  return nullptr;
-}
-
 
 }  // namespace base::debug

@@ -118,28 +118,6 @@ std::string SysInfo::HardwareModelName() {
 }
 
 // static
-std::optional<SysInfo::HardwareModelNameSplit>
-SysInfo::SplitHardwareModelNameDoNotUse(std::string_view name) {
-  size_t number_loc = name.find_first_of("0123456789");
-  if (number_loc == std::string::npos) {
-    return std::nullopt;
-  }
-  size_t comma_loc = name.find(',', number_loc);
-  if (comma_loc == std::string::npos) {
-    return std::nullopt;
-  }
-
-  HardwareModelNameSplit split;
-  if (!StringToInt(name.substr(0u, comma_loc).substr(number_loc),
-                   &split.model) ||
-      !StringToInt(name.substr(comma_loc + 1), &split.variant)) {
-    return std::nullopt;
-  }
-  split.category = name.substr(0u, number_loc);
-  return split;
-}
-
-// static
 SysInfo::HardwareInfo SysInfo::GetHardwareInfoSync() {
   HardwareInfo info;
   info.manufacturer = "Apple Inc.";
@@ -157,12 +135,6 @@ void SysInfo::SetCpuSecurityMitigationsEnabled() {
   CHECK(!g_is_cpu_security_mitigation_enabled_read);
 
   g_is_cpu_security_mitigation_enabled = true;
-}
-
-// static
-void SysInfo::ResetCpuSecurityMitigationsEnabledForTesting() {
-  g_is_cpu_security_mitigation_enabled_read = false;
-  g_is_cpu_security_mitigation_enabled = false;
 }
 
 }  // namespace base

@@ -174,7 +174,6 @@ source_set("interface_base") {
 # an implementation.
 source_set("gles2_interface") {
   sources = [
-    "gles2_interface.cc",
     "gles2_interface.h",
     "gles2_interface_stub.cc",
     "gles2_interface_stub.h",

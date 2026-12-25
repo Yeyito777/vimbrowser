@@ -48,7 +48,6 @@
 #include "third_party/blink/renderer/core/view_transition/view_transition.h"
 #include "third_party/blink/renderer/core/view_transition/view_transition_utils.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/clear_collection_scope.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -514,7 +513,6 @@ OutOfFlowLayoutPart::OutOfFlowLayoutPart(BoxFragmentBuilder* container_builder)
       is_absolute_container_(container_builder->Node().IsAbsoluteContainer()),
       is_fixed_container_(container_builder->Node().IsFixedContainer()),
       should_add_outer_fragmentainer_children_(
-          !RuntimeEnabledFeatures::FragmentedOofInCbEnabled() &&
           InvolvedInBlockFragmentation(*container_builder)) {
   // If there are no OOFs inside, we can return early, except if this is the
   // root. There may be top-layer nodes still to be added.
@@ -573,9 +571,7 @@ OutOfFlowLayoutPart::OutOfFlowLayoutPart(BoxFragmentBuilder* container_builder)
 }
 
 void OutOfFlowLayoutPart::Run() {
-  if (!RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-    HandleFragmentation();
-  }
+  HandleFragmentation();
 
   // If the container is display-locked, then we skip the layout of descendants,
   // so we can early out immediately.
@@ -591,7 +587,7 @@ void OutOfFlowLayoutPart::Run() {
 
   if (!candidates.empty()) {
     LayoutCandidates(candidates);
-  } else if (!RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
+  } else {
     container_builder_
         ->AdjustFixedposContainingBlockForFragmentainerDescendants();
     container_builder_->AdjustFixedposContainingBlockForInnerMulticols();
@@ -623,9 +619,7 @@ void OutOfFlowLayoutPart::Run() {
       // With one top-layer node added, run through the machinery again. Note
       // that we need to do this separately for each node, as laying out a node
       // may cause top-layer nodes to be added or removed.
-      if (!RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-        HandleFragmentation();
-      }
+      HandleFragmentation();
       candidates.Shrink(0);
       container_builder_->SwapOutOfFlowPositionedCandidates(&candidates);
       LayoutCandidates(candidates);
@@ -634,8 +628,6 @@ void OutOfFlowLayoutPart::Run() {
 }
 
 void OutOfFlowLayoutPart::HandleFragmentation() {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
-
   // OOF fragmentation depends on LayoutBox data being up-to-date, which isn't
   // the case if side-effects are disabled. So we cannot safely do anything
   // here.
@@ -842,7 +834,6 @@ void OutOfFlowLayoutPart::ComputeInlineContainingBlocks(
 
 void OutOfFlowLayoutPart::ComputeInlineContainingBlocksForFragmentainer(
     const HeapVector<LogicalOofNodeForFragmentation>& descendants) {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
   struct InlineContainingBlockInfo {
     DISALLOW_NEW();
 
@@ -1096,7 +1087,6 @@ void OutOfFlowLayoutPart::LayoutCandidates(
     }
     if (IsContainingBlockForCandidate(candidate)) {
       if (should_add_outer_fragmentainer_children_) {
-        DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
         container_builder_->SetHasOutOfFlowInFragmentainerSubtree(true);
         if (!GetConstraintSpace().IsInitialColumnBalancingPass()) {
           LogicalOofNodeForFragmentation fragmentainer_descendant(candidate);
@@ -1109,39 +1099,11 @@ void OutOfFlowLayoutPart::LayoutCandidates(
         }
       }
 
-      bool is_inside_fragmentation_context =
-          InvolvedInBlockFragmentation(*container_builder_) &&
-          RuntimeEnabledFeatures::FragmentedOofInCbEnabled();
-
-      // TODO(crbug.com/40267498): Should CalculateOffset() be (fully or
-      // partially) avoided when resuming?
       NodeInfo node_info = SetupNodeInfo(candidate);
       NodeToLayout node_to_layout = {
           node_info,
-          CalculateOffset(node_info, is_inside_fragmentation_context)};
-
-      const BlockBreakToken* break_token = node_info.break_token;
-      if (GetConstraintSpace().HasKnownFragmentainerBlockSize() &&
-          !IsBreakInside(break_token) &&
-          RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-        LayoutUnit space_left = FragmentainerSpaceLeft(
-            *container_builder_, /*is_for_children=*/true);
-        LayoutUnit block_overflow =
-            node_to_layout.offset_info.offset.block_offset - space_left;
-        if (block_overflow > LayoutUnit()) {
-          // The block offset is past the end of this fragmentainer, so the OOF
-          // needs to be pushed to a subsequent one. Also store the inline
-          // offset. The value may be based on the hypothetically static offset,
-          // and that one cannot be recomputed in a subsequent fragmentainer, so
-          // we need to carry it with us.
-          LogicalOffset start_inset(
-              node_to_layout.offset_info.offset.inline_offset, block_overflow);
-          container_builder_->AddBreakBeforeChild(
-              node_info.node, /*appeal=*/std::nullopt,
-              /*is_forced_break=*/false, start_inset);
-          continue;
-        }
-      }
+          CalculateOffset(node_info,
+                          /*is_inside_fragmentation_context=*/false)};
 
       const LayoutResult* result = LayoutOOFNode(node_to_layout);
       PhysicalBoxStrut physical_margins =
@@ -1179,9 +1141,9 @@ void OutOfFlowLayoutPart::LayoutCandidates(
 
 void OutOfFlowLayoutPart::HandleMulticolsWithPendingOOFs(
     BoxFragmentBuilder* container_builder) {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
-  if (!container_builder->HasMulticolsWithPendingOOFs())
+  if (!container_builder->HasMulticolsWithPendingOOFs()) {
     return;
+  }
 
   FragmentBuilder::MulticolCollection multicols_handled;
   FragmentBuilder::MulticolCollection multicols_with_pending_oofs;
@@ -1211,7 +1173,6 @@ void OutOfFlowLayoutPart::HandleMulticolsWithPendingOOFs(
 void OutOfFlowLayoutPart::LayoutOOFsInMulticol(
     const BlockNode& multicol,
     const MulticolWithPendingOofs<LogicalOffset>* multicol_info) {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
   HeapVector<LogicalOofNodeForFragmentation> oof_nodes_to_layout;
   ClearCollectionScope<HeapVector<LogicalOofNodeForFragmentation>>
       oof_nodes_scope(&oof_nodes_to_layout);
@@ -1448,7 +1409,6 @@ void OutOfFlowLayoutPart::LayoutFragmentainerDescendants(
     LogicalOffset fragmentainer_progression,
     bool outer_context_has_fixedpos_container,
     HeapVector<MulticolChildInfo>* multicol_children) {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
   multicol_children_ = multicol_children;
   outer_context_has_fixedpos_container_ = outer_context_has_fixedpos_container;
   DCHECK(multicol_children_ || !outer_context_has_fixedpos_container_);
@@ -1629,11 +1589,7 @@ AnchorEvaluatorImpl OutOfFlowLayoutPart::CreateAnchorEvaluator(
 
   const AnchorMap* anchor_map = nullptr;
   const LayoutObject* actual_containing_block = nullptr;
-  if (is_inside_fragmentation_context &&
-      RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-    // TODO(crbug.com/40267498): Implement this.
-    return AnchorEvaluatorImpl(container_info.writing_direction);
-  } else if (is_inside_fragmentation_context) {
+  if (is_inside_fragmentation_context) {
     // The containing block of the OOF is part of the fragmentation context
     // established by this container. Imagine that fragmentainers are stitched
     // together, for the purpose of calculating the bounding box of anchors.
@@ -1755,7 +1711,7 @@ OutOfFlowLayoutPart::NodeInfo OutOfFlowLayoutPart::SetupNodeInfo(
                   GetConstraintSpace().GetWritingDirection(),
                   /* is_fragmentainer_descendant */ containing_block_fragment,
                   containing_block, fixedpos_containing_block,
-                  fixedpos_inline_container, oof_node.break_token,
+                  fixedpos_inline_container,
                   oof_node.requires_content_before_breaking);
 }
 
@@ -1834,10 +1790,7 @@ const LayoutResult* OutOfFlowLayoutPart::LayoutOOFNode(
         // token, causing major confusion everywhere.
         //
         // [1] https://drafts.csswg.org/css-break/#varying-size-boxes
-        bool is_inside_fragmentation_context =
-            (RuntimeEnabledFeatures::FragmentedOofInCbEnabled() &&
-             GetConstraintSpace().HasBlockFragmentation()) ||
-            fragmentainer_constraint_space;
+        bool is_inside_fragmentation_context = fragmentainer_constraint_space;
         offset_info =
             CalculateOffset(node_info, is_inside_fragmentation_context);
       }
@@ -2255,10 +2208,6 @@ OutOfFlowLayoutPart::TryCalculateOffset(
   LayoutUnit previously_consumed_block_size;
   const BlockBreakToken* container_break_token =
       container_builder_->PreviousBreakToken();
-  if (container_break_token &&
-      RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-    previously_consumed_block_size = container_break_token->ConsumedBlockSize();
-  }
 
   // Make the block-offset relative to the first fragment, in the stitched
   // coordinate space. That's also the coordinate space in which insets are
@@ -2391,47 +2340,36 @@ OutOfFlowLayoutPart::TryCalculateOffset(
       ToLogicalSize(container_physical_content_size,
                     candidate_writing_direction.GetWritingMode());
 
-  if (const BlockBreakToken* break_token = node_info.break_token) {
-    DCHECK(RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
-    // Calculate the offset for a resumed node.
-    //
-    // The inline offset is the same for every fragment.
-    offset_info.offset.inline_offset = break_token->OofInlineStartOffset();
-    offset_info.offset.block_offset = break_token->OofBlockStartOffset();
-  } else {
-    // Calculate the offsets for the first fragment.
-    const BoxStrut inset =
-        node_dimensions.inset.ConvertToPhysical(candidate_writing_direction)
-            .ConvertToLogical(node_info.default_writing_direction);
+  // Calculate the offsets for the first fragment.
+  const BoxStrut inset =
+      node_dimensions.inset.ConvertToPhysical(candidate_writing_direction)
+          .ConvertToLogical(node_info.default_writing_direction);
 
-    // |inset| is relative to the container's padding-box. Convert this to being
-    // relative to the default container's border-box.
-    offset_info.offset = container_rect.offset;
-    offset_info.offset.inline_offset += inset.inline_start;
-    offset_info.offset.block_offset += inset.block_start;
+  // |inset| is relative to the container's padding-box. Convert this to being
+  // relative to the default container's border-box.
+  offset_info.offset = container_rect.offset;
+  offset_info.offset.inline_offset += inset.inline_start;
+  offset_info.offset.block_offset += inset.block_start;
 
-    // Make it relative to the current containing block fragment.
-    offset_info.offset.block_offset -= previously_consumed_block_size;
+  // Make it relative to the current containing block fragment.
+  offset_info.offset.block_offset -= previously_consumed_block_size;
 
-    // Calculate the absolutized insets to be stored on |LayoutResult|.
-    // |node_dimensions.inset| doesn't include margins, but |insets| do. We add
-    // margins into |used_insets| for the calculation, and then remove them at
-    // the end.
-    const BoxStrut used_insets =
-        node_dimensions.inset - node_dimensions.margins;
-    BoxStrut insets_to_store;
-    insets_to_store.inline_start =
-        insets.inline_start.value_or(used_insets.inline_start);
-    insets_to_store.inline_end =
-        insets.inline_end.value_or(used_insets.inline_end);
-    insets_to_store.block_start =
-        insets.block_start.value_or(used_insets.block_start);
-    insets_to_store.block_end =
-        insets.block_end.value_or(used_insets.block_end);
-    offset_info.insets_for_get_computed_style =
-        insets_to_store.ConvertToPhysical(candidate_writing_direction)
-            .ConvertToLogical(node_info.default_writing_direction);
-  }
+  // Calculate the absolutized insets to be stored on |LayoutResult|.
+  // |node_dimensions.inset| doesn't include margins, but |insets| do. We add
+  // margins into |used_insets| for the calculation, and then remove them at
+  // the end.
+  const BoxStrut used_insets = node_dimensions.inset - node_dimensions.margins;
+  BoxStrut insets_to_store;
+  insets_to_store.inline_start =
+      insets.inline_start.value_or(used_insets.inline_start);
+  insets_to_store.inline_end =
+      insets.inline_end.value_or(used_insets.inline_end);
+  insets_to_store.block_start =
+      insets.block_start.value_or(used_insets.block_start);
+  insets_to_store.block_end = insets.block_end.value_or(used_insets.block_end);
+  offset_info.insets_for_get_computed_style =
+      insets_to_store.ConvertToPhysical(candidate_writing_direction)
+          .ConvertToLogical(node_info.default_writing_direction);
 
   bool anchor_center_x = anchor_center_position.inline_offset.has_value();
   bool anchor_center_y = anchor_center_position.block_offset.has_value();
@@ -2457,8 +2395,6 @@ const LayoutResult* OutOfFlowLayoutPart::Layout(
   // layout pass, if needed. Also do this if we're inside repeatable content, as
   // the pre-computed layout result is unusable then.
   if (fragmentainer_constraint_space ||
-      (RuntimeEnabledFeatures::FragmentedOofInCbEnabled() &&
-       GetConstraintSpace().HasBlockFragmentation()) ||
       GetConstraintSpace().IsInsideRepeatableContent()) {
     layout_result = nullptr;
   }
@@ -2492,13 +2428,6 @@ const LayoutResult* OutOfFlowLayoutPart::Layout(
   const auto& fragment =
       To<PhysicalBoxFragment>(layout_result->GetPhysicalFragment());
   const BlockBreakToken* break_token = fragment.GetBreakToken();
-  if (break_token && RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-    // If the node is to generate more fragments, store the inline offset on the
-    // outgoing break token. In case the offset is based on the static position,
-    // it cannot be recomputed in the next fragmentainer.
-    auto mutator = break_token->GetMutableForOofFragmentation();
-    mutator.SetInlineStartOffset(offset_info.offset.inline_offset);
-  }
 
   const BlockNode& node = oof_node_to_layout.node_info.node;
 
@@ -2513,18 +2442,6 @@ bool OutOfFlowLayoutPart::IsContainingBlockForCandidate(
   // Fragmentainers are not allowed to be containing blocks.
   if (container_builder_->IsFragmentainerBoxType())
     return false;
-
-  if (candidate.break_token && !candidate.break_token->IsForcedBreak()) {
-    // This OOF node was discovered in an earlier fragmentainer and is now
-    // resumed. Its break token is a direct child of the break token of its
-    // containing block. We are at the containing block now. No need to check
-    // any further. Besides, the inline container check below would always fail,
-    // since we don't bother to set up `inline_container` stuff when
-    // resuming. Forced breaks are excluded here, as those may not have bubbled
-    // up to their containing block.
-    DCHECK(RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
-    return true;
-  }
 
   EPosition position = candidate.Node().Style().GetPosition();
 
@@ -2567,10 +2484,7 @@ const LayoutResult* OutOfFlowLayoutPart::GenerateFragment(
       ToPhysicalSize(logical_size, style.GetWritingMode());
   LogicalSize available_size =
       ToLogicalSize(physical_size, GetConstraintSpace().GetWritingMode());
-  bool is_in_block_fragmentation =
-      (RuntimeEnabledFeatures::FragmentedOofInCbEnabled() &&
-       GetConstraintSpace().HasBlockFragmentation()) ||
-      fragmentainer_constraint_space;
+  bool is_in_block_fragmentation = fragmentainer_constraint_space;
 
   ConstraintSpaceBuilder builder(GetConstraintSpace(),
                                  style.GetWritingDirection(),
@@ -2601,18 +2515,12 @@ const LayoutResult* OutOfFlowLayoutPart::GenerateFragment(
     //
     // See https://github.com/w3c/csswg-drafts/issues/10553
 
-    if (RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-      DCHECK(!fragmentainer_constraint_space);
-      SetupSpaceBuilderForFragmentation(*container_builder_, node, block_offset,
-                                        &builder);
-    } else {
-      DCHECK(fragmentainer_constraint_space);
-      SetupSpaceBuilderForFragmentation(
-          *fragmentainer_constraint_space, node,
-          fragmentainer_constraint_space->FragmentainerOffset() + block_offset,
-          fragmentainer_constraint_space->FragmentainerBlockSize(),
-          node_info.requires_content_before_breaking, &builder);
-    }
+    DCHECK(fragmentainer_constraint_space);
+    SetupSpaceBuilderForFragmentation(
+        *fragmentainer_constraint_space, node,
+        fragmentainer_constraint_space->FragmentainerOffset() + block_offset,
+        fragmentainer_constraint_space->FragmentainerBlockSize(),
+        node_info.requires_content_before_breaking, &builder);
 
     // Out-of-flow positioned elements whose containing block is inside
     // clipped overflow shouldn't generate any additional fragmentainers. Just
@@ -2651,7 +2559,6 @@ void OutOfFlowLayoutPart::LayoutOOFsInFragmentainer(
     bool has_oofs_in_later_fragmentainer,
     bool* has_actual_break_inside,
     HeapVector<NodeToLayout>* fragmented_descendants) {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
   wtf_size_t num_children = ChildCount();
   bool is_new_fragment = index >= num_children;
   bool is_last_fragmentainer_so_far = index + 1 >= num_children;
@@ -2759,7 +2666,6 @@ void OutOfFlowLayoutPart::AddOOFToFragmentainer(
     bool* has_actual_break_inside,
     SimplifiedOofLayoutAlgorithm* algorithm,
     HeapVector<NodeToLayout>* fragmented_descendants) {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
   const LayoutResult* result = LayoutOOFNode(descendant, fragmentainer_space,
                                              is_last_fragmentainer_so_far);
   DCHECK_EQ(result->Status(), LayoutResult::kSuccess);
@@ -2872,7 +2778,6 @@ void OutOfFlowLayoutPart::AddOOFToFragmentainer(
 
 ConstraintSpace OutOfFlowLayoutPart::GetFragmentainerConstraintSpace(
     wtf_size_t index) {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
   DCHECK_LT(index, ChildCount());
   const PhysicalBoxFragment& fragment = GetChildFragment(index);
   DCHECK(fragment.IsFragmentainerBox());
@@ -2904,7 +2809,6 @@ void OutOfFlowLayoutPart::ComputeStartFragmentIndexAndRelativeOffset(
     LayoutUnit block_estimate,
     wtf_size_t* start_index,
     LogicalOffset* offset) const {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
   // The sum of all previous fragmentainers' block size.
   LayoutUnit used_block_size;
   // The sum of all previous fragmentainers' block size + the current one.
@@ -2970,13 +2874,11 @@ void OutOfFlowLayoutPart::SaveStaticPositionOnPaintLayer(
 
 const PhysicalBoxFragment& OutOfFlowLayoutPart::GetChildFragment(
     wtf_size_t index) const {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
   return To<PhysicalBoxFragment>(*FragmentationContextChildren()[index].get());
 }
 
 const BlockBreakToken* OutOfFlowLayoutPart::PreviousFragmentainerBreakToken(
     wtf_size_t index) const {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
   for (wtf_size_t i = index; i > 0; --i) {
     const PhysicalBoxFragment& previous_fragment = GetChildFragment(i - 1);
     if (previous_fragment.IsFragmentainerBox()) {

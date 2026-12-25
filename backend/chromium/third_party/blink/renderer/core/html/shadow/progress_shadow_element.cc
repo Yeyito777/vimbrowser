@@ -32,7 +32,6 @@
 
 #include "third_party/blink/renderer/core/html/html_progress_element.h"
 #include "third_party/blink/renderer/core/style/computed_style.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -49,9 +48,7 @@ void ProgressShadowElement::AdjustStyle(ComputedStyleBuilder& builder) {
   const ComputedStyle* progress_style = ProgressElement()->GetComputedStyle();
   DCHECK(progress_style);
   auto appearance = progress_style->EffectiveAppearance();
-  if (appearance != AppearanceValue::kNone &&
-      (!RuntimeEnabledFeatures::AppearanceBaseEnabled() ||
-       appearance != AppearanceValue::kBase)) {
+  if (appearance != AppearanceValue::kNone) {
     builder.SetDisplay(EDisplay::kNone);
   }
 }

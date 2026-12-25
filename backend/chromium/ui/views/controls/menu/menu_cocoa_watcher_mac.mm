@@ -105,11 +105,6 @@ MenuCocoaWatcherMac::~MenuCocoaWatcherMac() {
       removeObserver:objc_storage_->observer_token_app_change];
 }
 
-void MenuCocoaWatcherMac::SetNotificationFilterForTesting(
-    MacNotificationFilter filter) {
-  NotificationFilterInternal() = filter;
-}
-
 void MenuCocoaWatcherMac::ExecuteCallback() {
   __block base::OnceClosure callback = std::move(callback_);
   dispatch_async(dispatch_get_main_queue(), ^{

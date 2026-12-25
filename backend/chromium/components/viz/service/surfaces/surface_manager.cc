@@ -16,7 +16,6 @@
 #include "base/containers/queue.h"
 #include "base/debug/crash_logging.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/default_tick_clock.h"
@@ -54,14 +53,12 @@ constexpr uint64_t kInteractionCooldownFrames = 3;
 
 SurfaceManager::SurfaceManager(
     SurfaceManagerDelegate* delegate,
-    std::optional<uint32_t> activation_deadline_in_frames,
-    size_t max_uncommitted_frames)
+    std::optional<uint32_t> activation_deadline_in_frames)
     : delegate_(delegate),
       activation_deadline_in_frames_(activation_deadline_in_frames),
       root_surface_id_(FrameSinkId(0u, 0u),
                        LocalSurfaceId(1u, base::UnguessableToken::Create())),
-      tick_clock_(base::DefaultTickClock::GetInstance()),
-      max_uncommitted_frames_(max_uncommitted_frames) {
+      tick_clock_(base::DefaultTickClock::GetInstance()) {
   DETACH_FROM_SEQUENCE(sequence_checker_);
 
   // Android WebView doesn't have a task runner and doesn't need the timer.
@@ -101,8 +98,7 @@ void SurfaceManager::SetTickClockForTesting(const base::TickClock* tick_clock) {
 
 base::expected<Surface*, std::string> SurfaceManager::CreateSurface(
     base::WeakPtr<SurfaceClient> surface_client,
-    const SurfaceInfo& surface_info,
-    const SurfaceId& pending_copy_surface_id) {
+    const SurfaceInfo& surface_info) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(surface_info.is_valid());
   DCHECK(surface_client);
@@ -122,8 +118,7 @@ base::expected<Surface*, std::string> SurfaceManager::CreateSurface(
   }
 
   std::unique_ptr<Surface> surface = std::make_unique<Surface>(
-      surface_info, this, allocation_group, surface_client,
-      pending_copy_surface_id, max_uncommitted_frames_);
+      surface_info, this, allocation_group, surface_client);
   surface->SetDependencyDeadline(
       std::make_unique<SurfaceDependencyDeadline>(tick_clock_));
   surface_map_[surface_info.id()] = std::move(surface);
@@ -483,11 +478,6 @@ void SurfaceManager::FirstSurfaceActivation(const SurfaceInfo& surface_info) {
     observer.OnFirstSurfaceActivation(surface_info);
 }
 
-void SurfaceManager::OnSurfaceHasNewUncommittedFrame(Surface* surface) {
-  for (auto& observer : observer_list_)
-    observer.OnSurfaceHasNewUncommittedFrame(surface->surface_id());
-}
-
 void SurfaceManager::SurfaceActivated(Surface* surface) {
   // Trigger a display frame if necessary.
   const CompositorFrameMetadata& metadata = surface->GetActiveFrameMetadata();
@@ -711,35 +701,6 @@ bool SurfaceManager::FrameSinkManagerHasViewTransitionToken(
     return delegate_->HasViewTransitionToken(transition_token);
   }
   return false;
-}
-
-void SurfaceManager::CommitFramesInRangeRecursively(
-    const SurfaceRange& range,
-    const CommitPredicate& predicate) {
-  // Technically we need only latest active surface, but because activation will
-  // happen during commit, it's impossible to predict which one will be active,
-  // so we're committing all surfaces in range.
-
-  // If start of the range is in a different allocation group, process it first
-  // to keep activation in order.
-  if (range.start() && range.start()->local_surface_id().embed_token() !=
-                           range.end().local_surface_id().embed_token()) {
-    if (auto* allocation_group =
-            GetAllocationGroupForSurfaceId(*range.start())) {
-      for (Surface* surface : allocation_group->surfaces()) {
-        if (range.IsInRangeInclusive(surface->surface_id()))
-          surface->CommitFramesRecursively(predicate);
-      }
-    }
-  }
-
-  // Process the allocation group of the end of the range.
-  if (auto* allocation_group = GetAllocationGroupForSurfaceId(range.end())) {
-    for (Surface* surface : allocation_group->surfaces()) {
-      if (range.IsInRangeInclusive(surface->surface_id()))
-        surface->CommitFramesRecursively(predicate);
-    }
-  }
 }
 
 }  // namespace viz

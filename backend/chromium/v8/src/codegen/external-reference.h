@@ -42,8 +42,6 @@ enum class IsolateFieldId : uint8_t;
     "kNoHeapWrites)")                                                          \
   V(address_of_real_jslimit, "StackGuard::address_of_real_jslimit()")          \
   V(heap_is_marking_flag_address, "heap_is_marking_flag_address")              \
-  V(is_shared_space_isolate_flag_address,                                      \
-    "is_shared_space_isolate_flag_address")                                    \
   V(last_young_allocation_address, "last_young_allocation_address")            \
   V(array_buffer_max_allocation_address,                                       \
     "Heap::ArrayBufferMaxAllocationAddress")                                   \
@@ -105,7 +103,6 @@ enum class IsolateFieldId : uint8_t;
     "v8_flags.mock_arraybuffer_allocator")                                     \
   V(address_of_one_half, "LDoubleConstant::one_half")                          \
   V(address_of_runtime_stats_flag, "TracingFlags::runtime_stats")              \
-  V(address_of_shared_string_table_flag, "v8_flags.shared_string_table")       \
   V(address_of_the_hole_nan, "the_hole_nan")                                   \
   V(address_of_track_array_buffer_views_flag,                                  \
     "v8_flags.track_array_buffer_view")                                        \
@@ -236,24 +233,6 @@ enum class IsolateFieldId : uint8_t;
   V(replace_unpaired_surrogates, "Utf16::ReplaceUnpairedSurrogates")           \
   V(try_string_to_index_or_lookup_existing,                                    \
     "try_string_to_index_or_lookup_existing")                                  \
-  V(string_from_forward_table, "string_from_forward_table")                    \
-  V(raw_hash_from_forward_table, "raw_hash_from_forward_table")                \
-  V(name_dictionary_lookup_forwarded_string,                                   \
-    "name_dictionary_lookup_forwarded_string")                                 \
-  V(name_dictionary_find_insertion_entry_forwarded_string,                     \
-    "name_dictionary_find_insertion_entry_forwarded_string")                   \
-  V(global_dictionary_lookup_forwarded_string,                                 \
-    "global_dictionary_lookup_forwarded_string")                               \
-  V(global_dictionary_find_insertion_entry_forwarded_string,                   \
-    "global_dictionary_find_insertion_entry_forwarded_string")                 \
-  V(name_to_index_hashtable_lookup_forwarded_string,                           \
-    "name_to_index_hashtable_lookup_forwarded_string")                         \
-  V(name_to_index_hashtable_find_insertion_entry_forwarded_string,             \
-    "name_to_index_hashtable_find_insertion_entry_forwarded_string")           \
-  V(simple_name_dictionary_lookup_forwarded_string,                            \
-    "simple_name_dictionary_lookup_forwarded_string")                          \
-  V(simple_name_dictionary_find_insertion_entry_forwarded_string,              \
-    "simple_name_dictionary_find_insertion_entry_forwarded_string")            \
   V(verify_skipped_indirect_write_barrier,                                     \
     "Heap::VerifySkippedIndirectWriteBarrier")                                 \
   V(verify_skipped_write_barrier, "Heap::VerifySkippedWriteBarrier")           \
@@ -322,7 +301,6 @@ enum class IsolateFieldId : uint8_t;
   IF_WASM(V, wasm_array_fill, "wasm::array_fill")                              \
   IF_WASM(V, wasm_string_to_f64, "wasm_string_to_f64")                         \
   IF_WASM(V, wasm_atomic_notify, "wasm_atomic_notify")                         \
-  IF_WASM(V, wasm_managed_object_notify, "wasm_managed_object_notify")         \
   IF_WASM(V, wasm_WebAssemblyCompile, "wasm::WebAssemblyCompile")              \
   IF_WASM(V, wasm_WebAssemblyException, "wasm::WebAssemblyException")          \
   IF_WASM(V, wasm_WebAssemblyExceptionGetArg,                                  \
@@ -380,9 +358,6 @@ enum class IsolateFieldId : uint8_t;
   V(write_barrier_marking_from_code_function, "WriteBarrier::MarkingFromCode") \
   V(write_barrier_indirect_pointer_marking_from_code_function,                 \
     "WriteBarrier::IndirectPointerMarkingFromCode")                            \
-  V(write_barrier_shared_marking_from_code_function,                           \
-    "WriteBarrier::SharedMarkingFromCode")                                     \
-  V(shared_barrier_from_code_function, "WriteBarrier::SharedFromCode")         \
   V(call_enqueue_microtask_function, "MicrotaskQueue::CallEnqueueMicrotask")   \
   V(call_enter_context_function, "call_enter_context_function")                \
   V(int64_mul_high_function, "int64_mul_high_function")                        \

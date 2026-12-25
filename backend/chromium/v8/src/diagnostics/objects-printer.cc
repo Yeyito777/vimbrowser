@@ -219,8 +219,6 @@ void PrintHeapObjectHeaderWithoutMap(Tagged<HeapObject> object,
     os << " in ReadOnlySpace";
   } else if (Isolate::Current()->heap()->InOldSpace(object)) {
     os << " in OldSpace";
-  } else if (HeapLayout::InAnySharedSpace(object)) {
-    os << " in SharedSpace";
   }
 }
 
@@ -464,12 +462,6 @@ void HeapObject::HeapObjectPrint(std::ostream& os) {
     case THIN_ONE_BYTE_STRING_TYPE:
     case UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE:
     case UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE:
-    case SHARED_SEQ_TWO_BYTE_STRING_TYPE:
-    case SHARED_SEQ_ONE_BYTE_STRING_TYPE:
-    case SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE:
-    case SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE:
-    case SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE:
-    case SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE:
     case JS_LAST_DUMMY_API_OBJECT_TYPE:
       // TODO(all): Handle these types too.
       os << "UNKNOWN TYPE " << map()->instance_type();
@@ -2229,18 +2221,6 @@ void JSWeakRef::JSWeakRefPrint(std::ostream& os) {
   JSObjectPrintBody(os, *this);
 }
 
-void JSShadowRealm::JSShadowRealmPrint(std::ostream& os) {
-  JSObjectPrintHeader(os, *this, "JSShadowRealm");
-  os << "\n - native_context: " << Brief(native_context());
-  JSObjectPrintBody(os, *this);
-}
-
-void JSWrappedFunction::JSWrappedFunctionPrint(std::ostream& os) {
-  JSObjectPrintHeader(os, *this, "JSWrappedFunction");
-  os << "\n - wrapped_target_function: " << Brief(wrapped_target_function());
-  JSObjectPrintBody(os, *this);
-}
-
 void JSFinalizationRegistry::JSFinalizationRegistryPrint(std::ostream& os) {
   JSObjectPrintHeader(os, *this, "JSFinalizationRegistry");
   os << "\n - native_context: " << Brief(native_context());
@@ -2258,33 +2238,6 @@ void JSFinalizationRegistry::JSFinalizationRegistryPrint(std::ostream& os) {
     cleared_cell = Cast<WeakCell>(cleared_cell)->next();
   }
   os << "\n - key_map: " << Brief(key_map());
-  JSObjectPrintBody(os, *this);
-}
-
-void JSSharedArray::JSSharedArrayPrint(std::ostream& os) {
-  JSObjectPrintHeader(os, *this, "JSSharedArray");
-  if (HeapLayout::InWritableSharedSpace(*this)) os << " (shared)";
-  JSObjectPrintBody(os, *this);
-}
-
-void JSSharedStruct::JSSharedStructPrint(std::ostream& os) {
-  JSObjectPrintHeader(os, *this, "JSSharedStruct");
-  if (HeapLayout::InWritableSharedSpace(*this)) os << " (shared)";
-  JSObjectPrintBody(os, *this);
-}
-
-void JSAtomicsMutex::JSAtomicsMutexPrint(std::ostream& os) {
-  JSObjectPrintHeader(os, *this, "JSAtomicsMutex");
-  if (HeapLayout::InWritableSharedSpace(*this)) os << " (shared)";
-  os << "\n - state: " << this->state();
-  os << "\n - owner_thread_id: " << this->owner_thread_id();
-  JSObjectPrintBody(os, *this);
-}
-
-void JSAtomicsCondition::JSAtomicsConditionPrint(std::ostream& os) {
-  JSObjectPrintHeader(os, *this, "JSAtomicsCondition");
-  if (HeapLayout::InWritableSharedSpace(*this)) os << " (shared)";
-  os << "\n - state: " << this->state();
   JSObjectPrintBody(os, *this);
 }
 
@@ -2936,18 +2889,6 @@ void WasmStruct::WasmStructPrint(std::ostream& os) {
       case wasm::kI32:
         os << base::ReadUnalignedValue<int32_t>(field_address);
         break;
-      case wasm::kWaitQueue: {
-        os << base::ReadUnalignedValue<int32_t>(field_address) << ", ";
-        Tagged_t raw = base::ReadUnalignedValue<Tagged_t>(
-            field_address + wasm::kWaitQueueManagedOffset);
-#if V8_COMPRESS_POINTERS
-        Address obj = V8HeapCompressionScheme::DecompressTagged(raw);
-#else
-        Address obj = raw;
-#endif
-        os << Brief(Tagged<Object>(obj));
-        break;
-      }
       case wasm::kI64:
         os << base::ReadUnalignedValue<int64_t>(field_address);
         break;
@@ -3005,7 +2946,6 @@ void WasmArray::WasmArrayPrint(std::ostream& os) {
   Address data_ptr = ptr() + WasmArray::kHeaderSize - kHeapObjectTag;
   switch (element_type.kind()) {
     case wasm::kI32:
-    case wasm::kWaitQueue:
       PrintTypedArrayElements(os, reinterpret_cast<int32_t*>(data_ptr), len,
                               true);
       break;
@@ -3117,7 +3057,6 @@ void WasmTrustedInstanceData::WasmTrustedInstanceDataPrint(std::ostream& os) {
   PrintHeader(os, "WasmTrustedInstanceData");
   PRINT_OPTIONAL_WASM_INSTANCE_FIELD(instance_object, Brief);
   PRINT_OPTIONAL_WASM_INSTANCE_FIELD(native_context, Brief);
-  PRINT_WASM_INSTANCE_FIELD(shared_part, Brief);
   PRINT_WASM_INSTANCE_FIELD(memory_objects, Brief);
   PRINT_WASM_INSTANCE_FIELD(untagged_globals_buffer, Brief);
   PRINT_WASM_INSTANCE_FIELD(tagged_globals_buffer, Brief);
@@ -4377,9 +4316,7 @@ void Map::MapPrint(std::ostream& os) {
   // Read-only maps can't have transitions, which is fortunate because we need
   // the isolate to iterate over the transitions.
   if (!HeapLayout::InReadOnlySpace(*this)) {
-    Isolate* isolate = HeapLayout::InWritableSharedSpace(*this)
-                           ? Isolate::Current()->shared_space_isolate()
-                           : Isolate::Current();
+    Isolate* isolate = Isolate::Current();
     TransitionsAccessor transitions(isolate, *this);
     int nof_transitions = transitions.NumberOfTransitions();
     if (nof_transitions > 0 || transitions.HasPrototypeTransitions() ||

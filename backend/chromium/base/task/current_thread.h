@@ -40,9 +40,6 @@ class SingleThreadTaskRunner;
 
 namespace test {
 bool RunUntil(FunctionRef<bool(void)>);
-void TestPredicateOrRegisterOnNextIdleCallback(base::FunctionRef<bool(void)>,
-                                               CallbackListSubscription*,
-                                               OnceClosure);
 }  // namespace test
 
 namespace sequence_manager {
@@ -157,15 +154,10 @@ class BASE_EXPORT CurrentThread {
     friend autofill::NextIdleBarrier;
     friend content::BrowserMainLoop;
     friend bool test::RunUntil(FunctionRef<bool(void)>);
-    friend void test::TestPredicateOrRegisterOnNextIdleCallback(
-        base::FunctionRef<bool(void)>,
-        CallbackListSubscription*,
-        OnceClosure);
   };
   [[nodiscard]] CallbackListSubscription RegisterOnNextIdleCallback(
       RegisterOnNextIdleCallbackPasskey,
       OnceClosure on_next_idle_callback);
-
 
   // Enables nested task processing in scope of an upcoming native message loop.
   // Some unwanted message loops may occur when using common controls or printer
@@ -196,11 +188,6 @@ class BASE_EXPORT CurrentThread {
         sequence_manager_;
     const bool previous_state_;
   };
-
-  // Returns true if nestable tasks are allowed on the current thread at this
-  // time (i.e. if a native nested loop would start from the callee's point in
-  // the stack, would it be allowed to run application tasks).
-  bool ApplicationTasksAllowedInNativeNestedLoop() const;
 
   // Returns true if this instance is bound to the current thread.
   bool IsBoundToCurrentThread() const;
@@ -267,9 +254,6 @@ class BASE_EXPORT CurrentUIThread : public CurrentThread {
                            MessagePumpForUI::FdWatcher* delegate);
 #endif
 
-
-
-
  private:
   explicit CurrentUIThread(
       sequence_manager::internal::SequenceManagerImpl* current)
@@ -307,7 +291,6 @@ class BASE_EXPORT CurrentIOThread : public CurrentThread {
       MessagePumpForIO::MachPortWatchController* controller,
       MessagePumpForIO::MachPortWatcher* delegate);
 #endif
-
 
  private:
   explicit CurrentIOThread(

@@ -482,7 +482,7 @@ PhysicalFragment::OofData* PhysicalFragment::OofDataFromBuilder(
           converter.ToPhysical(descendant.inline_container.relative_offset,
                                PhysicalSize()));
       oof_data->OofPositionedDescendants().emplace_back(
-          descendant.Node(), descendant.break_token,
+          descendant.Node(),
           descendant.static_position.ConvertToPhysical(converter),
           descendant.requires_content_before_breaking, inline_container);
     }

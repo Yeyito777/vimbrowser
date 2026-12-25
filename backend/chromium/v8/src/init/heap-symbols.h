@@ -583,8 +583,6 @@
   V(_, as_string, "as")                                                       \
   V(_, assert_string, "assert")                                               \
   V(_, async_string, "async")                                                 \
-  V(_, AtomicsCondition_string, "Atomics.Condition")                          \
-  V(_, AtomicsMutex_string, "Atomics.Mutex")                                  \
   V(_, auto_string, "auto")                                                   \
   V(_, BigInt64Array_string, "BigInt64Array")                                 \
   V(_, BigInt_string, "BigInt")                                               \
@@ -820,10 +818,7 @@
   V(_, set_string, "set")                                                     \
   V(_, SetIterator_string, "Set Iterator")                                    \
   V(_, setPrototypeOf_string, "setPrototypeOf")                               \
-  V(_, ShadowRealm_string, "ShadowRealm")                                     \
-  V(_, SharedArray_string, "SharedArray")                                     \
   V(_, SharedArrayBuffer_string, "SharedArrayBuffer")                         \
-  V(_, SharedStruct_string, "SharedStruct")                                   \
   V(_, short_string, "short")                                                 \
   V(_, sign_string, "sign")                                                   \
   V(_, size_string, "size")                                                   \
@@ -925,8 +920,6 @@
   V(_, regexp_result_regexp_input_symbol)                 \
   V(_, regexp_result_regexp_last_index_symbol)            \
   V(_, sealed_symbol)                                     \
-  V(_, shared_struct_map_elements_template_symbol)        \
-  V(_, shared_struct_map_registry_key_symbol)             \
   V(_, strict_function_transition_symbol)                 \
   V(_, template_literal_function_literal_id_symbol)       \
   V(_, template_literal_slot_id_symbol)                   \
@@ -1035,9 +1028,7 @@
   F(MC_CLEAR_JOIN_JOB)                          \
   F(MC_CLEAR_JS_WEAK_REFERENCES)                \
   F(MC_CLEAR_MAPS)                              \
-  F(MC_CLEAR_SHARED_STRUCT_TYPE_REGISTRY)       \
   F(MC_CLEAR_SLOTS_BUFFER)                      \
-  F(MC_CLEAR_STRING_FORWARDING_TABLE)           \
   F(MC_CLEAR_SWEEP_CODE_POINTER_TABLE)          \
   F(MC_CLEAR_SWEEP_EXTERNAL_POINTER_TABLE)      \
   F(MC_CLEAR_SWEEP_JS_DISPATCH_TABLE)           \
@@ -1061,14 +1052,12 @@
   F(MC_EVACUATE_PROLOGUE)                       \
   F(MC_EVACUATE_REBALANCE)                      \
   F(MC_EVACUATE_UPDATE_POINTERS)                \
-  F(MC_EVACUATE_UPDATE_POINTERS_CLIENT_HEAPS)   \
   F(MC_EVACUATE_UPDATE_POINTERS_PARALLEL)       \
   F(MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN)     \
   F(MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS)   \
   F(MC_EVACUATE_UPDATE_POINTERS_WEAK)           \
   F(MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES) \
   F(MC_FINISH_SWEEP_ARRAY_BUFFERS)              \
-  F(MC_MARK_CLIENT_HEAPS)                       \
   F(MC_MARK_EMBEDDER_PROLOGUE)                  \
   F(MC_MARK_EMBEDDER_TRACING)                   \
   F(MC_MARK_FINISH_INCREMENTAL)                 \
@@ -1088,8 +1077,6 @@
   F(MC_SWEEP_NEW)                               \
   F(MC_SWEEP_NEW_LO)                            \
   F(MC_SWEEP_OLD)                               \
-  F(MC_SWEEP_SHARED)                            \
-  F(MC_SWEEP_SHARED_LO)                         \
   F(MC_SWEEP_TRUSTED)                           \
   F(MC_SWEEP_TRUSTED_LO)                        \
   F(MC_SWEEP_START_JOBS)                        \
@@ -1111,7 +1098,6 @@
   MC_MAIN_THREAD_SCOPES(F)               \
   F(SAFEPOINT)                           \
   SCAVENGER_MAIN_THREAD_SCOPES(F)        \
-  F(TIME_TO_GLOBAL_SAFEPOINT)            \
   F(TIME_TO_SAFEPOINT)                   \
   F(UNPARK)                              \
   F(YOUNG_ARRAY_BUFFER_SWEEP)            \

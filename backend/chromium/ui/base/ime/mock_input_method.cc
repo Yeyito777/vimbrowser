@@ -6,7 +6,6 @@
 
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
-#include "base/observer_list.h"
 #include "build/build_config.h"
 #include "ui/base/ime/ime_key_event_dispatcher.h"
 #include "ui/base/ime/text_input_client.h"
@@ -19,21 +18,12 @@ MockInputMethod::MockInputMethod(
     ImeKeyEventDispatcher* ime_key_event_dispatcher)
     : ime_key_event_dispatcher_(ime_key_event_dispatcher) {}
 
-MockInputMethod::~MockInputMethod() {
-  observer_list_.Notify(&InputMethodObserver::OnInputMethodDestroyed, this);
-}
-
-void MockInputMethod::SetImeKeyEventDispatcher(
-    ImeKeyEventDispatcher* ime_key_event_dispatcher) {
-  ime_key_event_dispatcher_ = ime_key_event_dispatcher;
-}
+MockInputMethod::~MockInputMethod() = default;
 
 void MockInputMethod::SetFocusedTextInputClient(TextInputClient* client) {
   if (text_input_client_ == client)
     return;
   text_input_client_ = client;
-  if (client)
-    OnTextInputTypeChanged(client);
 }
 
 void MockInputMethod::DetachTextInputClient(TextInputClient* client) {
@@ -48,30 +38,19 @@ TextInputClient* MockInputMethod::GetTextInputClient() const {
 
 ui::EventDispatchDetails MockInputMethod::DispatchKeyEvent(
     ui::KeyEvent* event) {
-  if (text_input_client_) {
-    text_input_client_->OnDispatchingKeyEventPostIME(event);
-    if (event->handled())
-      return EventDispatchDetails();
+  if (text_input_client_ && event->handled()) {
+    return EventDispatchDetails();
   }
   return ime_key_event_dispatcher_->DispatchKeyEventPostIME(event);
 }
 
-void MockInputMethod::OnFocus() {
-  observer_list_.Notify(&InputMethodObserver::OnFocus);
-}
+void MockInputMethod::OnFocus() {}
 
-void MockInputMethod::OnBlur() {
-  observer_list_.Notify(&InputMethodObserver::OnBlur);
-}
+void MockInputMethod::OnBlur() {}
 
+void MockInputMethod::OnTextInputTypeChanged(TextInputClient* client) {}
 
-void MockInputMethod::OnTextInputTypeChanged(TextInputClient* client) {
-  observer_list_.Notify(&InputMethodObserver::OnTextInputStateChanged, client);
-}
-
-void MockInputMethod::OnCaretBoundsChanged(const TextInputClient* client) {
-  observer_list_.Notify(&InputMethodObserver::OnCaretBoundsChanged, client);
-}
+void MockInputMethod::OnCaretBoundsChanged(const TextInputClient* client) {}
 
 void MockInputMethod::CancelComposition(const TextInputClient* client) {
 }
@@ -79,30 +58,5 @@ void MockInputMethod::CancelComposition(const TextInputClient* client) {
 TextInputType MockInputMethod::GetTextInputType() const {
   return TEXT_INPUT_TYPE_NONE;
 }
-
-bool MockInputMethod::IsCandidatePopupOpen() const {
-  return false;
-}
-
-void MockInputMethod::SetVirtualKeyboardVisibilityIfEnabled(bool should_show) {
-  observer_list_.Notify(
-      &InputMethodObserver::OnVirtualKeyboardVisibilityChangedIfEnabled,
-      should_show);
-}
-
-void MockInputMethod::AddObserver(InputMethodObserver* observer) {
-  observer_list_.AddObserver(observer);
-}
-
-void MockInputMethod::RemoveObserver(InputMethodObserver* observer) {
-  observer_list_.RemoveObserver(observer);
-}
-
-VirtualKeyboardController* MockInputMethod::GetVirtualKeyboardController() {
-  return &keyboard_controller_;
-}
-
-void MockInputMethod::SetVirtualKeyboardControllerForTesting(
-    std::unique_ptr<VirtualKeyboardController> controller) {}
 
 }  // namespace ui

@@ -64,8 +64,6 @@ class QUICHE_EXPORT WebTransportHttp3
   void OnStreamClosed(QuicStreamId stream_id) { streams_.erase(stream_id); }
   void OnConnectStreamClosing();
 
-  size_t NumberOfAssociatedStreams() { return streams_.size(); }
-
   void CloseSession(WebTransportSessionError error_code,
                     absl::string_view error_message) override;
   void OnCloseReceived(WebTransportSessionError error_code,
@@ -90,14 +88,10 @@ class QUICHE_EXPORT WebTransportHttp3
   QuicByteCount GetMaxDatagramSize() const override;
   void SetDatagramMaxTimeInQueue(absl::Duration max_time_in_queue) override;
 
-  webtransport::DatagramStats GetDatagramStats() override {
-    return WebTransportDatagramStatsForQuicSession(*session_);
-  }
   webtransport::SessionStats GetSessionStats() override {
     return WebTransportStatsForQuicSession(*session_);
   }
 
-  void NotifySessionDraining() override;
   void SetOnDraining(quiche::SingleUseCallback<void()> callback) override {
     drain_callback_ = std::move(callback);
   }
@@ -107,9 +101,6 @@ class QUICHE_EXPORT WebTransportHttp3
                        absl::string_view payload) override;
 
   bool close_received() const { return close_received_; }
-  WebTransportHttp3RejectionReason rejection_reason() const {
-    return rejection_reason_;
-  }
 
   void OnGoAwayReceived();
   void OnDrainSessionReceived();
@@ -155,7 +146,6 @@ class QUICHE_EXPORT WebTransportHttp3
 
   WebTransportHttp3RejectionReason rejection_reason_ =
       WebTransportHttp3RejectionReason::kNone;
-  bool drain_sent_ = false;
   // Those are set to default values, which are used if the session is not
   // closed cleanly using an appropriate capsule.
   WebTransportSessionError error_code_ = 0;

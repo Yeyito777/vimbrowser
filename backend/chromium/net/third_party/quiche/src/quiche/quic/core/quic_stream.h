@@ -228,10 +228,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   QuicRstStreamErrorCode stream_error() const {
     return stream_error_.internal_code();
   }
-  // Application error code of RESET_STREAM.
-  uint64_t ietf_application_error() const {
-    return stream_error_.ietf_application_code();
-  }
   QuicErrorCode connection_error() const { return connection_error_; }
 
   bool reading_stopped() const {
@@ -244,7 +240,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
     return read_side_closed_ && write_side_closed_ && IsWaitingForAcks();
   }
 
-  bool rst_received() const { return rst_received_; }
   bool rst_sent() const { return rst_sent_; }
   bool fin_received() const { return fin_received_; }
   bool fin_sent() const { return fin_sent_; }
@@ -476,9 +471,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
                               QuicTime::Delta ack_delay_time,
                               bool is_retransmission);
 
-  void set_rst_received(bool rst_received) { rst_received_ = rst_received; }
-  void set_stream_error(QuicResetStreamError error) { stream_error_ = error; }
-
   StreamDelegateInterface* stream_delegate() { return stream_delegate_; }
 
   const QuicSession* session() const { return session_; }
@@ -497,8 +489,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // data has been acknowledged.  This corresponds to the "Data Recvd" state of
   // RFC 9000.
   virtual void OnWriteSideInDataRecvdState() {}
-
-  bool notify_ack_listener_earlier() const { return true; }
 
  private:
   friend class test::QuicStreamPeer;
@@ -578,8 +568,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // write unidirectional.
   const StreamType type_;
 
-  Perspective perspective_;
-
   // True if the read side is closed and further frames should be rejected.
   bool read_side_closed_ : 1;
   // True if the write side is closed, and further writes should fail.
@@ -614,10 +602,6 @@ class QUICHE_EXPORT QuicStream : public QuicStreamSequencer::StreamInterface {
   // connection level flow control limits (but are stream level flow control
   // limited).
   bool stream_contributes_to_connection_flow_control_ : 1;
-
-  // Indicates whether paddings will be added after the fin is consumed for this
-  // stream.
-  bool add_random_padding_after_fin_ : 1;
 
   // If true, then this stream has precedence over other streams for write
   // scheduling.

@@ -46,18 +46,11 @@ bool WindowStateIs(const aura::Window* window,
 COMPONENT_EXPORT(UI_WM)
 ui::mojom::WindowShowState GetWindowState(const aura::Window* window);
 
-// Sets the window state to |state|.
-COMPONENT_EXPORT(UI_WM)
-void SetWindowState(aura::Window* window, ui::mojom::WindowShowState state);
-
 // Restores the window state from the current state to its previous applicable
 // state. As an example, if the current state is minimized, Restore() will
 // change the window's sate to its applicable pre-minimized state, which is the
 // same as calling Unminimize() function.
 COMPONENT_EXPORT(UI_WM) void Restore(aura::Window* window);
-
-// Changes a window's state to its pre-minimized state.
-COMPONENT_EXPORT(UI_WM) void Unminimize(aura::Window* window);
 
 // Retrieves the activatable window for |window|. If |window| is activatable,
 // this will just return it, otherwise it will climb the parent/transient parent
@@ -114,16 +107,12 @@ COMPONENT_EXPORT(UI_WM)
 void AddTransientChild(aura::Window* parent, aura::Window* child);
 COMPONENT_EXPORT(UI_WM)
 void RemoveTransientChild(aura::Window* parent, aura::Window* child);
-COMPONENT_EXPORT(UI_WM) aura::Window* GetTransientRoot(aura::Window* window);
 
 // Returns true if |window| has |ancestor| as a transient ancestor. A transient
 // ancestor is found by following the transient parent chain of the window.
 COMPONENT_EXPORT(UI_WM)
 bool HasTransientAncestor(const aura::Window* window,
                           const aura::Window* ancestor);
-
-// Snap the window's layer to physical pixel boundary.
-COMPONENT_EXPORT(UI_WM) void SnapWindowToPixelBoundary(aura::Window* window);
 
 }  // namespace wm
 

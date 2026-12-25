@@ -85,21 +85,16 @@
 #include "third_party/blink/renderer/core/html/media/media_source_handle.h"
 #include "third_party/blink/renderer/core/html/media/media_source_tracer.h"
 #include "third_party/blink/renderer/core/html/time_ranges.h"
-#include "third_party/blink/renderer/core/html/track/audio_track.h"
-#include "third_party/blink/renderer/core/html/track/audio_track_list.h"
 #include "third_party/blink/renderer/core/html/track/automatic_track_selection.h"
 #include "third_party/blink/renderer/core/html/track/cue_timeline.h"
 #include "third_party/blink/renderer/core/html/track/html_track_element.h"
 #include "third_party/blink/renderer/core/html/track/loadable_text_track.h"
 #include "third_party/blink/renderer/core/html/track/text_track_container.h"
 #include "third_party/blink/renderer/core/html/track/text_track_list.h"
-#include "third_party/blink/renderer/core/html/track/video_track.h"
-#include "third_party/blink/renderer/core/html/track/video_track_list.h"
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/core/intersection_observer/intersection_observer.h"
 #include "third_party/blink/renderer/core/layout/layout_media.h"
-#include "third_party/blink/renderer/core/loader/lazy_media_helper.h"
 #include "third_party/blink/renderer/core/loader/mixed_content_checker.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/page.h"
@@ -410,9 +405,6 @@ HTMLMediaElement::HTMLMediaElement(const QualifiedName& tag_name,
       load_timer_(document.GetTaskRunner(TaskType::kInternalMedia),
                   this,
                   &HTMLMediaElement::LoadTimerFired),
-      audio_tracks_timer_(document.GetTaskRunner(TaskType::kInternalMedia),
-                          this,
-                          &HTMLMediaElement::AudioTracksTimerFired),
       removed_from_document_timer_(
           document.GetTaskRunner(TaskType::kInternalMedia),
           this,
@@ -463,8 +455,6 @@ HTMLMediaElement::HTMLMediaElement(const QualifiedName& tag_name,
       should_perform_automatic_track_selection_(true),
       tracks_are_ready_(true),
       was_always_muted_(true),
-      audio_tracks_(MakeGarbageCollected<AudioTrackList>(*this)),
-      video_tracks_(MakeGarbageCollected<VideoTrackList>(*this)),
       audio_source_node_(nullptr),
       autoplay_policy_(MakeGarbageCollected<AutoplayPolicy>(this)),
       media_controls_(nullptr),
@@ -506,8 +496,6 @@ void HTMLMediaElement::DidMoveToNewDocument(Document& old_document) {
   progress_event_timer_.MoveToNewTaskRunner(
       GetDocument().GetTaskRunner(TaskType::kInternalMedia));
   playback_progress_timer_.MoveToNewTaskRunner(
-      GetDocument().GetTaskRunner(TaskType::kInternalMedia));
-  audio_tracks_timer_.MoveToNewTaskRunner(
       GetDocument().GetTaskRunner(TaskType::kInternalMedia));
   deferred_load_timer_.MoveToNewTaskRunner(
       GetDocument().GetTaskRunner(TaskType::kInternalMedia));
@@ -756,23 +744,9 @@ void HTMLMediaElement::ParseAttribute(
     }
   } else if (name == html_names::kPreloadAttr) {
     SetPlayerPreload();
-  } else if (name == html_names::kLatencyhintAttr &&
-             RuntimeEnabledFeatures::MediaLatencyHintEnabled()) {
-    if (web_media_player_)
-      web_media_player_->SetLatencyHint(latencyHint());
   } else if (name == html_names::kMutedAttr) {
     if (params.reason == AttributeModificationReason::kByParser) {
       muted_ = true;
-    }
-  } else if (name == html_names::kLoadingAttr &&
-             RuntimeEnabledFeatures::LazyLoadVideoAndAudioEnabled()) {
-    // If the loading attribute is changed to eager while deferred, load now.
-    LoadingAttributeValue loading = GetLoadingAttributeValue(params.new_value);
-    LoadingAttributeValue old_loading =
-        GetLoadingAttributeValue(params.old_value);
-    if (loading == LoadingAttributeValue::kEager &&
-        old_loading != LoadingAttributeValue::kEager) {
-      LoadDeferredMediaIfNeeded();
     }
   } else {
     HTMLElement::ParseAttribute(params);
@@ -813,14 +787,9 @@ Node::InsertionNotificationRequest HTMLMediaElement::InsertedInto(
   HTMLElement::InsertedInto(insertion_point);
   if (insertion_point.isConnected()) {
     UseCounter::Count(GetDocument(), WebFeature::kHTMLMediaElementInDocument);
-    // If the element was deferred due to lazy loading while disconnected,
-    // start IntersectionObserver monitoring now that it's in the document.
-    if (lazy_media_load_state_ == LazyMediaLoadState::kDeferred) {
-      LazyMediaHelper::StartMonitoring(this);
-    } else if ((!FastGetAttribute(html_names::kSrcAttr).empty() ||
-                src_object_stream_descriptor_ ||
-                src_object_media_source_handle_) &&
-               network_state_ == kNetworkEmpty) {
+    if ((!FastGetAttribute(html_names::kSrcAttr).empty() ||
+         src_object_stream_descriptor_ || src_object_media_source_handle_) &&
+        network_state_ == kNetworkEmpty) {
       ignore_preload_none_ = false;
       InvokeLoadAlgorithm();
     }
@@ -1207,32 +1176,6 @@ void HTMLMediaElement::SelectMediaResource() {
     return;
   }
 
-  // Check for lazy loading - defer resource selection if loading=lazy.
-  // We only defer when `lazy_media_load_state_` is kNone, which is the initial
-  // state before any lazy loading decision has been made. Once the element
-  // has been deferred (kDeferred) or has started full loading (kFullMedia),
-  // we should not re-enter the deferred state. This handles cases like
-  // load() being called after the element was already deferred and loaded.
-  if (RuntimeEnabledFeatures::LazyLoadVideoAndAudioEnabled() &&
-      lazy_media_load_state_ == LazyMediaLoadState::kNone &&
-      GetDocument().GetFrame() &&
-      LazyMediaHelper::ShouldDeferMediaLoad(*GetDocument().GetFrame(), this)) {
-    DVLOG(3) << "selectMediaResource(" << *this
-             << "), deferring due to lazy loading";
-    lazy_media_load_state_ = LazyMediaLoadState::kDeferred;
-    // Only start IntersectionObserver monitoring if the element is connected
-    // to the document. Disconnected elements remain deferred until they are
-    // inserted into the document (handled in InsertedInto).
-    if (isConnected()) {
-      LazyMediaHelper::StartMonitoring(this);
-    }
-    // Note: Autoplay is handled by existing AutoplayPolicy which already
-    // uses IntersectionObserver to defer muted autoplay until visible.
-    SetNetworkState(kNetworkIdle);
-    SetShouldDelayLoadEvent(false);
-    return;
-  }
-
   // 7 - Set the media element's networkState to NETWORK_LOADING.
   SetNetworkState(kNetworkLoading);
 
@@ -1467,75 +1410,6 @@ void HTMLMediaElement::LoadResource(const WebMediaPlayerSource& source,
 LocalFrame* HTMLMediaElement::LocalFrameForPlayer() {
   return opener_document_ ? opener_document_->GetFrame()
                           : GetDocument().GetFrame();
-}
-
-bool HTMLMediaElement::IsValidBuiltinCommand(HTMLElement& invoker,
-                                             CommandEventType command) {
-  if (!RuntimeEnabledFeatures::HTMLCommandActionsV2Enabled()) {
-    return HTMLElement::IsValidBuiltinCommand(invoker, command);
-  }
-
-  return HTMLElement::IsValidBuiltinCommand(invoker, command) ||
-         command == CommandEventType::kPlayPause ||
-         command == CommandEventType::kPause ||
-         command == CommandEventType::kPlay ||
-         command == CommandEventType::kToggleMuted;
-}
-
-bool HTMLMediaElement::HandleCommandInternal(HTMLElement& invoker,
-                                             CommandEventType command) {
-  if (!IsValidBuiltinCommand(invoker, command)) {
-    return false;
-  }
-  if (HTMLElement::HandleCommandInternal(invoker, command)) {
-    return true;
-  }
-
-  Document& document = GetDocument();
-  LocalFrame* frame = document.GetFrame();
-
-  if (command == CommandEventType::kPlayPause) {
-    if (paused_) {
-      if (LocalFrame::HasTransientUserActivation(frame)) {
-        Play();
-        return true;
-      } else {
-        String message = "Media cannot be played without a user gesture.";
-        document.AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
-            mojom::ConsoleMessageSource::kJavaScript,
-            mojom::ConsoleMessageLevel::kWarning, message));
-        return false;
-      }
-    } else {
-      pause();
-      return true;
-    }
-  } else if (command == CommandEventType::kPause) {
-    if (!paused_) {
-      pause();
-    }
-    return true;
-  } else if (command == CommandEventType::kPlay) {
-    if (paused_) {
-      if (LocalFrame::HasTransientUserActivation(frame)) {
-        Play();
-      } else {
-        String message = "Media cannot be played without a user gesture.";
-        document.AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
-            mojom::ConsoleMessageSource::kJavaScript,
-            mojom::ConsoleMessageLevel::kWarning, message));
-        return false;
-      }
-    }
-    return true;
-  } else if (command == CommandEventType::kToggleMuted) {
-    // No user activation check as `setMuted` already handles the autoplay
-    // policy check.
-    setMuted(!muted_);
-    return true;
-  }
-
-  return false;
 }
 
 void HTMLMediaElement::StartPlayerLoad() {
@@ -2227,7 +2101,7 @@ void HTMLMediaElement::SetReadyState(ReadyState state) {
   // Once enough of the media data has been fetched to determine the duration of
   // the media resource, its dimensions, and other metadata...
   if (ready_state_ >= kHaveMetadata && old_state < kHaveMetadata) {
-    CreatePlaceholderTracksIfNecessary();
+    CreatePlaceholderVideoTrackIfNecessary();
 
     MediaFragmentURIParser fragment_parser(current_src_.GetSource());
     fragment_end_time_ = fragment_parser.EndTime();
@@ -2242,39 +2116,6 @@ void HTMLMediaElement::SetReadyState(ReadyState state) {
     if (IsHTMLVideoElement())
       ScheduleNamedEvent(event_type_names::kResize);
     ScheduleNamedEvent(event_type_names::kLoadedmetadata);
-
-    if (RuntimeEnabledFeatures::AudioVideoTracksEnabled()) {
-      Vector<String> default_tracks = fragment_parser.DefaultTracks();
-      if (!default_tracks.empty()) {
-        AudioTrack* default_audio_track = nullptr;
-        VideoTrack* default_video_track = nullptr;
-        // http://www.w3.org/2008/WebVideo/Fragments/WD-media-fragments-spec/#error-uri-general
-        // Multiple occurrences of the same dimension: only the last valid
-        // occurrence of a dimension (e.g., t=10 in #t=2&t=10) is interpreted,
-        // all previous occurrences (valid or invalid) SHOULD be ignored by the
-        // UA. The track dimension is an exception to this rule: multiple track
-        // dimensions are allowed (e.g., #track=1&track=2 selects both tracks 1
-        // and 2).
-        // Because we can't actually play multiple tracks of the same type, we
-        // fall back to only selecting the one which is declared last.
-        for (const String& track_id : default_tracks) {
-          if (AudioTrack* maybe_track = audioTracks().getTrackById(track_id)) {
-            default_audio_track = maybe_track;
-          }
-          if (VideoTrack* maybe_track = videoTracks().getTrackById(track_id)) {
-            default_video_track = maybe_track;
-          }
-        }
-        if (default_audio_track) {
-          default_audio_track->setEnabled(true,
-                                          TrackBase::ChangeSource::kInitial);
-        }
-        if (default_video_track) {
-          default_video_track->setSelected(true,
-                                           TrackBase::ChangeSource::kInitial);
-        }
-      }
-    }
 
     bool jumped = false;
     if (default_playback_start_position_ > 0) {
@@ -2816,66 +2657,6 @@ void HTMLMediaElement::setPreload(const AtomicString& preload) {
   setAttribute(html_names::kPreloadAttr, preload);
 }
 
-bool HTMLMediaElement::HasLazyLoadingAttribute() const {
-  return GetLoadingAttributeValue(FastGetAttribute(html_names::kLoadingAttr)) ==
-         LoadingAttributeValue::kLazy;
-}
-
-void HTMLMediaElement::LoadDeferredMediaIfNeeded() {
-  DCHECK(RuntimeEnabledFeatures::LazyLoadVideoAndAudioEnabled());
-  if (lazy_media_load_state_ != LazyMediaLoadState::kDeferred) {
-    return;
-  }
-
-  DVLOG(3) << "LoadDeferredMediaIfNeeded(" << *this << ")";
-
-  lazy_media_load_state_ = LazyMediaLoadState::kFullMedia;
-  LazyMediaHelper::StopMonitoring(this);
-
-  // Post the resource selection to a microtask to avoid re-entrancy issues
-  // when the IntersectionObserver callback fires during SelectMediaResource.
-  GetDocument().GetAgent().event_loop()->EnqueueMicrotask(
-      BindOnce(&HTMLMediaElement::LoadDeferredMediaIfNeededInternal,
-               WrapWeakPersistent(this)));
-}
-
-void HTMLMediaElement::LoadDeferredMediaIfNeededInternal() {
-  DCHECK(RuntimeEnabledFeatures::LazyLoadVideoAndAudioEnabled());
-  // Check that we're still in the right state (element may have been removed
-  // or state changed since the microtask was queued).
-  if (lazy_media_load_state_ != LazyMediaLoadState::kFullMedia) {
-    return;
-  }
-
-  // Notify subclass (e.g., HTMLVideoElement for poster loading).
-  OnLazyLoadResumed();
-
-  // Continue with normal resource selection.
-  // Note: Autoplay is handled by existing AutoplayPolicy which already
-  // uses IntersectionObserver to defer muted autoplay until visible.
-  SelectMediaResource();
-
-  // Load any deferred track elements.
-  LoadDeferredTracks();
-}
-
-bool HTMLMediaElement::IsLazyLoadDeferred() const {
-  return lazy_media_load_state_ == LazyMediaLoadState::kDeferred;
-}
-
-void HTMLMediaElement::LoadDeferredTracks() {
-  for (HTMLTrackElement& track_element :
-       Traversal<HTMLTrackElement>::ChildrenOf(*this)) {
-    track_element.LoadIfDeferredForLazyMedia();
-  }
-}
-
-bool HTMLMediaElement::HasMediaSources() const {
-  return FastHasAttribute(html_names::kSrcAttr) ||
-         src_object_stream_descriptor_ || src_object_media_source_handle_ ||
-         Traversal<HTMLSourceElement>::FirstChild(*this);
-}
-
 WebMediaPlayer::Preload HTMLMediaElement::PreloadType() const {
   const AtomicString& preload = FastGetAttribute(html_names::kPreloadAttr);
   if (EqualIgnoringAsciiCase(preload, "none")) {
@@ -3036,7 +2817,6 @@ void HTMLMediaElement::PlayInternal() {
 
   can_autoplay_ = false;
 
-  OnPlay();
 
   SetIgnorePreloadNone();
   UpdatePlayState();
@@ -3096,10 +2876,6 @@ double HTMLMediaElement::latencyHint() const {
     return std::numeric_limits<double>::quiet_NaN();
 
   return seconds;
-}
-
-void HTMLMediaElement::setLatencyHint(double seconds) {
-  SetFloatingPointAttribute(html_names::kLatencyhintAttr, seconds);
 }
 
 void HTMLMediaElement::CloseMediaSource() {
@@ -3165,14 +2941,7 @@ void HTMLMediaElement::setVolume(double vol, ExceptionState& exception_state) {
   if (volume_ == vol)
     return;
 
-  if (RuntimeEnabledFeatures::MediaElementVolumeGreaterThanOneEnabled()) {
-    if (vol < 0.0f) {
-      exception_state.ThrowDOMException(
-          DOMExceptionCode::kIndexSizeError,
-          ExceptionMessages::IndexExceedsMinimumBound("volume", vol, 0.0));
-      return;
-    }
-  } else if (vol < 0.0f || vol > 1.0f) {
+  if (vol < 0.0f || vol > 1.0f) {
     exception_state.ThrowDOMException(
         DOMExceptionCode::kIndexSizeError,
         ExceptionMessages::IndexOutsideRange(
@@ -3307,132 +3076,60 @@ void HTMLMediaElement::TogglePlayState() {
     pause();
 }
 
-AudioTrackList& HTMLMediaElement::audioTracks() {
-  return *audio_tracks_;
+void HTMLMediaElement::AddVideoTrack(const String& id, bool selected) {
+  video_tracks_.push_back(VideoTrack{id, selected});
 }
 
-void HTMLMediaElement::AudioTrackChanged(AudioTrack* track,
-                                         TrackBase::ChangeSource source) {
-  DVLOG(3) << "audioTrackChanged(" << *this
-           << ") trackId= " << String(track->id())
-           << " enabled=" << base::ToString(track->enabled())
-           << " exclusive=" << base::ToString(track->IsExclusive());
-
-  if (track->enabled()) {
-    audioTracks().TrackEnabled(track->id(), track->IsExclusive());
-  }
-
-  audioTracks().ScheduleChangeEvent();
-
-  if (media_source_attachment_)
-    media_source_attachment_->OnTrackChanged(media_source_tracer_, track);
-
-  if (source != TrackBase::ChangeSource::kDemuxer &&
-      !audio_tracks_timer_.IsActive()) {
-    audio_tracks_timer_.StartOneShot(base::TimeDelta(), FROM_HERE);
+void HTMLMediaElement::RemoveVideoTrack(const String& id) {
+  // The track can be gone already, after NoneSupported() following a use of MSE
+  // that had added tracks. See https://crbug.com/1204656.
+  auto it = std::ranges::find(video_tracks_, id, &VideoTrack::id);
+  if (it != video_tracks_.end()) {
+    video_tracks_.erase(it);
   }
 }
 
-void HTMLMediaElement::AudioTracksTimerFired(TimerBase*) {
-  for (unsigned i = 0; i < audioTracks().length(); ++i) {
-    AudioTrack* track = audioTracks().AnonymousIndexedGetter(i);
-    if (track->enabled()) {
-      web_media_player_->EnabledAudioTracksChanged(track->id());
-      return;
-    }
-  }
-  web_media_player_->EnabledAudioTracksChanged(std::nullopt);
-}
-
-VideoTrackList& HTMLMediaElement::videoTracks() {
-  return *video_tracks_;
-}
-
-void HTMLMediaElement::SelectedVideoTrackChanged(
-    VideoTrack* track,
-    TrackBase::ChangeSource source) {
-  DVLOG(3) << "selectedVideoTrackChanged(" << *this << ") selectedTrackId="
-           << (track->selected() ? String(track->id()) : "none");
-
-  if (track->selected())
-    videoTracks().TrackSelected(track->id());
-
-  videoTracks().ScheduleChangeEvent();
-
-  if (media_source_attachment_) {
-    media_source_attachment_->OnTrackChanged(media_source_tracer_, track);
-  }
-
-  if (source != TrackBase::ChangeSource::kDemuxer) {
-    if (track->selected()) {
-      web_media_player_->SelectedVideoTrackChanged(track->id());
-    } else {
-      web_media_player_->SelectedVideoTrackChanged(std::nullopt);
-    }
-  }
+const HTMLMediaElement::VideoTrack* HTMLMediaElement::SelectedVideoTrack()
+    const {
+  auto it = std::ranges::find_if(video_tracks_, &VideoTrack::selected);
+  return it == video_tracks_.end() ? nullptr : &*it;
 }
 
 void HTMLMediaElement::AddTrack(const media::MediaTrack& track) {
-  switch (track.type()) {
-    case media::MediaTrack::Type::kVideo: {
-      bool enabled = track.enabled() && videoTracks().selectedIndex() == -1;
-      videoTracks().Add(MakeGarbageCollected<VideoTrack>(
-          String::FromUTF8(track.track_id().value()),
-          AtomicString(String::FromUTF8(track.kind().value())),
-          AtomicString(String::FromUTF8(track.label().value())),
-          AtomicString(String::FromUTF8(track.language().value())), enabled));
-      break;
-    }
-    case media::MediaTrack::Type::kAudio: {
-      audioTracks().Add(MakeGarbageCollected<AudioTrack>(
-          String::FromUTF8(track.track_id().value()),
-          AtomicString(String::FromUTF8(track.kind().value())),
-          AtomicString(String::FromUTF8(track.label().value())),
-          AtomicString(String::FromUTF8(track.language().value())),
-          track.enabled(), track.exclusive()));
-      break;
-    }
+  if (track.type() == media::MediaTrack::Type::kVideo) {
+    AddVideoTrack(String::FromUTF8(track.track_id().value()),
+                  track.enabled() && !SelectedVideoTrack());
   }
 }
 
 void HTMLMediaElement::RemoveTrack(const media::MediaTrack& track) {
-  switch (track.type()) {
-    case media::MediaTrack::Type::kVideo: {
-      videoTracks().Remove(String::FromUTF8(track.track_id().value()));
-      break;
-    }
-    case media::MediaTrack::Type::kAudio: {
-      audioTracks().Remove(String::FromUTF8(track.track_id().value()));
-      break;
-    }
+  if (track.type() == media::MediaTrack::Type::kVideo) {
+    RemoveVideoTrack(String::FromUTF8(track.track_id().value()));
   }
 }
 
 void HTMLMediaElement::SetTrackState(const media::MediaTrack& track,
                                      media::MediaTrack::State state) {
-  auto id = String::FromUTF8(track.track_id().value());
-  bool active = state == media::MediaTrack::State::kActive;
-  switch (track.type()) {
-    case media::MediaTrack::Type::kVideo: {
-      if (auto* impl = videoTracks().getTrackById(id)) {
-        impl->setSelected(active, TrackBase::ChangeSource::kDemuxer);
-      }
-      break;
-    }
-    case media::MediaTrack::Type::kAudio: {
-      if (auto* impl = audioTracks().getTrackById(id)) {
-        impl->setEnabled(active, TrackBase::ChangeSource::kDemuxer);
-      }
-      break;
+  if (track.type() != media::MediaTrack::Type::kVideo) {
+    return;
+  }
+  const auto id = String::FromUTF8(track.track_id().value());
+  const bool selected = state == media::MediaTrack::State::kActive;
+  auto it = std::ranges::find(video_tracks_, id, &VideoTrack::id);
+  if (it == video_tracks_.end() || it->selected == selected) {
+    return;
+  }
+  if (selected) {
+    // At most one video track is selected.
+    for (VideoTrack& other : video_tracks_) {
+      other.selected = false;
     }
   }
+  it->selected = selected;
 }
 
 void HTMLMediaElement::ForgetResourceSpecificTracks() {
-  audio_tracks_->RemoveAll();
-  video_tracks_->RemoveAll();
-
-  audio_tracks_timer_.Stop();
+  video_tracks_.clear();
 }
 
 TextTrack* HTMLMediaElement::addTextTrack(const V8TextTrackKind& kind,
@@ -3842,16 +3539,13 @@ void HTMLMediaElement::DurationChanged(double duration, bool request_seek) {
 }
 
 bool HTMLMediaElement::HasSelectedVideoTrack() {
-  return video_tracks_ && video_tracks_->selectedIndex() != -1;
+  return SelectedVideoTrack();
 }
 
 WebMediaPlayer::TrackId HTMLMediaElement::GetSelectedVideoTrackId() {
-  DCHECK(HasSelectedVideoTrack());
-
-  int selected_track_index = video_tracks_->selectedIndex();
-  VideoTrack* track =
-      video_tracks_->AnonymousIndexedGetter(selected_track_index);
-  return track->id();
+  const VideoTrack* track = SelectedVideoTrack();
+  CHECK(track);
+  return track->id;
 }
 
 bool HTMLMediaElement::WasAlwaysMuted() {
@@ -4446,7 +4140,6 @@ void HTMLMediaElement::BindMediaPlayerReceiver(
 void HTMLMediaElement::Trace(Visitor* visitor) const {
   visitor->Trace(audio_source_node_);
   visitor->Trace(load_timer_);
-  visitor->Trace(audio_tracks_timer_);
   visitor->Trace(removed_from_document_timer_);
   visitor->Trace(played_time_ranges_);
   visitor->Trace(async_event_queue_);
@@ -4455,8 +4148,6 @@ void HTMLMediaElement::Trace(Visitor* visitor) const {
   visitor->Trace(next_child_node_to_consider_);
   visitor->Trace(deferred_load_timer_);
   visitor->Trace(media_source_tracer_);
-  visitor->Trace(audio_tracks_);
-  visitor->Trace(video_tracks_);
   visitor->Trace(cue_timeline_);
   visitor->Trace(text_tracks_);
   visitor->Trace(text_tracks_when_resource_selection_began_);
@@ -4480,19 +4171,9 @@ void HTMLMediaElement::Trace(Visitor* visitor) const {
   ExecutionContextLifecycleStateObserver::Trace(visitor);
 }
 
-void HTMLMediaElement::CreatePlaceholderTracksIfNecessary() {
-  // Create a placeholder audio track if the player says it has audio but it
-  // didn't explicitly announce the tracks.
-  if (HasAudio() && !audioTracks().length()) {
-    AddTrack(media::MediaTrack::CreateAudioTrack(
-        "audio", media::MediaTrack::AudioKind::kMain, "Audio Track", "", true));
-  }
-
-  // Create a placeholder video track if the player says it has video but it
-  // didn't explicitly announce the tracks.
-  if (HasVideo() && !videoTracks().length()) {
-    AddTrack(media::MediaTrack::CreateVideoTrack(
-        "video", media::MediaTrack::VideoKind::kMain, "Video Track", "", true));
+void HTMLMediaElement::CreatePlaceholderVideoTrackIfNecessary() {
+  if (HasVideo() && video_tracks_.empty()) {
+    AddVideoTrack("video", /*selected=*/true);
   }
 }
 

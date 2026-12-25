@@ -53,9 +53,6 @@ class COMPOSITOR_EXPORT RecyclableCompositorMac
                      int64_t display_id);
 
  private:
-  // Invalidate the compositor's surface information.
-  void InvalidateSurface();
-
   // ui::CompositorObserver implementation:
   void OnCompositingDidCommit(ui::Compositor* compositor) override;
 
@@ -67,7 +64,7 @@ class COMPOSITOR_EXPORT RecyclableCompositorMac
 
   std::unique_ptr<ui::AcceleratedWidgetMac> accelerated_widget_mac_;
   ui::Compositor compositor_;
-  std::unique_ptr<ui::CompositorLock> compositor_suspended_lock_;
+  std::unique_ptr<cc::ScopedDeferMainFrameUpdate> suspended_;
 };
 
 }  // namespace ui

@@ -32,9 +32,7 @@
 #include "third_party/blink/renderer/platform/fonts/shaping/harfbuzz_face.h"
 #include "third_party/blink/renderer/platform/fonts/shaping/harfbuzz_font_cache.h"
 #include "third_party/blink/renderer/platform/fonts/shaping/harfbuzz_font_data.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/text/character.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "third_party/blink/renderer/platform/wtf/hash_map.h"
 #include "third_party/blink/renderer/platform/wtf/text/character_names.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_hash.h"
@@ -110,15 +108,6 @@ FontPlatformData::FontPlatformData(sk_sp<SkTypeface> typeface,
   WebFontRenderStyle system_style;
   system_style = QuerySystemRenderStyle(family, text_size,
                                         typeface_->fontStyle(), text_rendering);
-
-  // In web tests, ignore system preference for subpixel positioning,
-  // or explicitly disable if requested.
-  if (WebTestSupport::IsRunningWebTest()) {
-    system_style.use_subpixel_positioning =
-        WebTestSupport::IsTextSubpixelPositioningAllowedForTest()
-            ? WebFontRenderStyle::kNoPreference
-            : 0;
-  }
   style_.OverrideWith(system_style);
 #endif  // !BUILDFLAG(IS_MAC)
 }
@@ -268,11 +257,6 @@ SkFont FontPlatformData::CreateSkFont(const FontDescription*) const {
   font.setSkewX(synthetic_italic_ ? -SK_Scalar1 / 4 : 0);
 
   font.setEmbeddedBitmaps(!avoid_embedded_bitmaps_);
-
-  if (RuntimeEnabledFeatures::NoFontAntialiasingEnabled() &&
-      !WebTestSupport::IsFontAntialiasingEnabledForTest()) {
-    font.setEdging(SkFont::Edging::kAlias);
-  }
 
   return font;
 }

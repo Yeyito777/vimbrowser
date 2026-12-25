@@ -652,9 +652,6 @@ class BASE_EXPORT TraceArguments {
                      bool copy_all_strings,
                      const char** extra_string);
 
-  // Append debug string representation to |*out|.
-  void AppendDebugString(std::string* out);
-
  private:
   unsigned char size_ = 0;
   unsigned char types_[kMaxSize];

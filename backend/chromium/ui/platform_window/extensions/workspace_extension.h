@@ -31,11 +31,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) WorkspaceExtension {
   // workspaces.
   virtual bool IsVisibleOnAllWorkspaces() const = 0;
 
-  // Sets the delegate that is notified if the window has changed the workspace
-  // it's located in.
-  virtual void SetWorkspaceExtensionDelegate(
-      WorkspaceExtensionDelegate* delegate) = 0;
-
  protected:
   virtual ~WorkspaceExtension();
 

@@ -656,11 +656,6 @@ class CORE_EXPORT PaintLayer : public GarbageCollected<PaintLayer>,
                                    const HitTestLocation&) const;
   bool HitTestClippedOutByBorderShape(const PaintLayer& transform_container,
                                       const HitTestLocation&) const;
-  bool HitTestClippedOutByBorderRadius(
-      const PaintLayer& transform_container,
-      const PaintLayerFragment* container_fragment,
-      const HitTestLocation&,
-      const ClipRect&) const;
 
   bool ShouldBeSelfPaintingLayer() const;
 

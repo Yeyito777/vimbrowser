@@ -59,10 +59,6 @@ bool NativeThemeFluent::GetArrowIconsAvailable() const {
   return !!GetArrowIconTypeface();
 }
 
-void NativeThemeFluent::SetArrowIconsAvailableForTesting(bool available) {
-  typeface_ = available ? skia::DefaultTypeface() : nullptr;
-}
-
 NativeThemeFluent::NativeThemeFluent() {
   set_use_overlay_scrollbar(false);
 }
@@ -277,16 +273,10 @@ void NativeThemeFluent::PaintScrollbarThumb(
   cc::PaintFlags flags;
   flags.setAntiAlias(true);
   flags.setColor(GetScrollbarThumbColor(color_provider, state, extra_params));
-  const SkRect sk_rect = gfx::RectToSkRect(rect);
-  if (extra_params.is_web_test) {
-    // Web tests draw the thumb as a square to avoid trivial discrepancies due
-    // to rounding/AA.
-    canvas->drawRect(sk_rect, flags);
-  } else {
-    canvas->drawRRect(SkRRect::MakeRectXY(sk_rect, kScrollbarPartsRadius,
-                                          kScrollbarPartsRadius),
-                      flags);
-  }
+  canvas->drawRRect(
+      SkRRect::MakeRectXY(gfx::RectToSkRect(rect), kScrollbarPartsRadius,
+                          kScrollbarPartsRadius),
+      flags);
 }
 
 void NativeThemeFluent::PaintScrollbarTrack(

@@ -24,8 +24,6 @@ using FramePartImage = int;
 class WindowResources {
  public:
   virtual ~WindowResources() = default;
-
-  virtual gfx::ImageSkia* GetPartImage(FramePartImage part) const = 0;
 };
 
 }  // namespace views

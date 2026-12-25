@@ -21,10 +21,6 @@ class TreeView;
 // Controller for the treeview.
 class VIEWS_EXPORT TreeViewController {
  public:
-  // Notification that the selection of the tree view has changed. Use
-  // GetSelectedNode to find the current selection.
-  virtual void OnTreeViewSelectionChanged(TreeView* tree_view) = 0;
-
   // Returns true if the node can be edited. This is only used if the
   // TreeView is editable.
   virtual bool CanEdit(TreeView* tree_view, ui::TreeModelNode* node);

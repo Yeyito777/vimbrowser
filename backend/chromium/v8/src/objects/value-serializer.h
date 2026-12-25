@@ -30,11 +30,8 @@ class JSMap;
 class JSPrimitiveWrapper;
 class JSRegExp;
 class JSSet;
-class JSSharedArray;
-class JSSharedStruct;
 class Object;
 class Oddball;
-class SharedObjectConveyorHandles;
 class Smi;
 class WasmMemoryObject;
 class WasmModuleObject;
@@ -135,18 +132,12 @@ class ValueSerializer {
       V8_WARN_UNUSED_RESULT;
   Maybe<bool> WriteJSArrayBufferView(Tagged<JSArrayBufferView> array_buffer);
   Maybe<bool> WriteJSError(DirectHandle<JSObject> error) V8_WARN_UNUSED_RESULT;
-  Maybe<bool> WriteJSSharedArray(DirectHandle<JSSharedArray> shared_array)
-      V8_WARN_UNUSED_RESULT;
-  Maybe<bool> WriteJSSharedStruct(DirectHandle<JSSharedStruct> shared_struct)
-      V8_WARN_UNUSED_RESULT;
 #if V8_ENABLE_WEBASSEMBLY
   Maybe<bool> WriteWasmModule(DirectHandle<WasmModuleObject> object)
       V8_WARN_UNUSED_RESULT;
   Maybe<bool> WriteWasmMemory(DirectHandle<WasmMemoryObject> object)
       V8_WARN_UNUSED_RESULT;
 #endif  // V8_ENABLE_WEBASSEMBLY
-  Maybe<bool> WriteSharedObject(DirectHandle<HeapObject> object)
-      V8_WARN_UNUSED_RESULT;
   Maybe<bool> WriteHostObject(DirectHandle<JSObject> object)
       V8_WARN_UNUSED_RESULT;
 
@@ -191,9 +182,6 @@ class ValueSerializer {
 
   // A similar map, for transferred array buffers.
   IdentityMap<uint32_t, ZoneAllocationPolicy> array_buffer_transfer_map_;
-
-  // The conveyor used to keep shared objects alive.
-  SharedObjectConveyorHandles* shared_object_conveyor_ = nullptr;
 };
 
 /*
@@ -313,7 +301,6 @@ class ValueDeserializer {
   MaybeDirectHandle<JSObject> ReadWasmModuleTransfer() V8_WARN_UNUSED_RESULT;
   MaybeDirectHandle<WasmMemoryObject> ReadWasmMemory() V8_WARN_UNUSED_RESULT;
 #endif  // V8_ENABLE_WEBASSEMBLY
-  MaybeDirectHandle<HeapObject> ReadSharedObject() V8_WARN_UNUSED_RESULT;
   MaybeDirectHandle<JSObject> ReadHostObject() V8_WARN_UNUSED_RESULT;
 
   /*
@@ -341,9 +328,6 @@ class ValueDeserializer {
   // Always global handles.
   IndirectHandle<FixedArray> id_map_;
   MaybeIndirectHandle<SimpleNumberDictionary> array_buffer_transfer_map_;
-
-  // The conveyor used to keep shared objects alive.
-  const SharedObjectConveyorHandles* shared_object_conveyor_ = nullptr;
 };
 
 }  // namespace internal

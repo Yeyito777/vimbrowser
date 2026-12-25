@@ -133,11 +133,6 @@ struct EVENTS_BASE_EXPORT GestureEventDetails {
     return data_.pinch_update.scale;
   }
 
-  float pinch_angle() const {
-    DCHECK_EQ(EventType::kGesturePinchUpdate, type_);
-    return data_.pinch_update.angle;
-  }
-
   bool swipe_left() const {
     DCHECK_EQ(EventType::kGestureSwipe, type_);
     return data_.swipe.left;

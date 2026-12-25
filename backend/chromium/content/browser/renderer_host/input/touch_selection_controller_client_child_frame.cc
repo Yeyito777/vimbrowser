@@ -91,14 +91,6 @@ void TouchSelectionControllerClientChildFrame::UpdateSelectionBoundsIfNeeded(
   }
 }
 
-void TouchSelectionControllerClientChildFrame::ShowTouchSelectionContextMenu(
-    const gfx::Point& location) {
-  // |location| should be in root-view coordinates, and RenderWidgetHostImpl
-  // will do the conversion to renderer coordinates.
-  rwhv_->host()->ShowContextMenuAtPoint(
-      location, ui::mojom::MenuSourceType::kTouchHandle);
-}
-
 // Since an active touch selection in a child frame can have its screen position
 // changed by a scroll in a containing frame (and thus without the child frame
 // sending a new compositor frame), we must manually recompute the screen

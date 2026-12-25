@@ -21,7 +21,7 @@ class GLSurfaceEglReadbackX11 : public GLSurfaceEglReadback {
   GLSurfaceEglReadbackX11& operator=(const GLSurfaceEglReadbackX11&) = delete;
 
   // gl::GLSurface:
-  bool Initialize(gl::GLSurfaceFormat format) override;
+  bool Initialize() override;
   void Destroy() override;
 
  private:

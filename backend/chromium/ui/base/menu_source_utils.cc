@@ -9,14 +9,6 @@
 
 namespace ui {
 
-mojom::MenuSourceType GetMenuSourceTypeForEvent(const Event& event) {
-  if (event.IsKeyEvent())
-    return mojom::MenuSourceType::kKeyboard;
-  if (event.IsTouchEvent() || event.IsGestureEvent())
-    return mojom::MenuSourceType::kTouch;
-  return mojom::MenuSourceType::kMouse;
-}
-
 #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
 mojom::MenuSourceType GetMenuSourceType(int event_flags) {
   if (event_flags & EF_MOUSE_BUTTON) {

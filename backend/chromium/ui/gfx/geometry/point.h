@@ -120,11 +120,6 @@ inline Point TransposePoint(const gfx::Point& p) {
 // test. This should not be used in production code - call ToString() instead.
 void PrintTo(const Point& point, ::std::ostream* os);
 
-// Helper methods to scale a gfx::Point to a new gfx::Point.
-COMPONENT_EXPORT(GEOMETRY)
-Point ScaleToCeiledPoint(const Point& point, float x_scale, float y_scale);
-COMPONENT_EXPORT(GEOMETRY)
-Point ScaleToCeiledPoint(const Point& point, float scale);
 COMPONENT_EXPORT(GEOMETRY)
 Point ScaleToFlooredPoint(const Point& point, float x_scale, float y_scale);
 COMPONENT_EXPORT(GEOMETRY)

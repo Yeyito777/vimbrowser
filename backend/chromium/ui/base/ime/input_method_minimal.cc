@@ -44,8 +44,4 @@ void InputMethodMinimal::OnCaretBoundsChanged(const TextInputClient* client) {}
 
 void InputMethodMinimal::CancelComposition(const TextInputClient* client) {}
 
-bool InputMethodMinimal::IsCandidatePopupOpen() const {
-  return false;
-}
-
 }  // namespace ui

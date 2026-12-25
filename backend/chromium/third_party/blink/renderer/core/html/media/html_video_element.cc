@@ -60,7 +60,6 @@
 #include "third_party/blink/renderer/core/layout/layout_video.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
-#include "third_party/blink/renderer/core/loader/lazy_media_helper.h"
 #include "third_party/blink/renderer/core/loader/resource/video_timing.h"
 #include "third_party/blink/renderer/core/paint/timing/paint_timing_detector.h"
 #include "third_party/blink/renderer/platform/graphics/canvas_non2d_snapshot_provider_bitmap.h"
@@ -72,9 +71,7 @@
 #include "third_party/blink/renderer/platform/graphics/skia/skia_utils.h"
 #include "third_party/blink/renderer/platform/graphics/video_frame_image_util.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 
 namespace blink {
 
@@ -137,20 +134,7 @@ Node::InsertionNotificationRequest HTMLVideoElement::InsertedInto(
     }
   }
 
-  auto insertion_notification_request =
-      HTMLMediaElement::InsertedInto(insertion_point);
-
-  // For poster-only videos with loading=lazy that were created before being
-  // inserted, start monitoring now that we're in the document.
-  if (RuntimeEnabledFeatures::LazyLoadVideoAndAudioEnabled() &&
-      poster_deferred_for_lazy_load_ &&
-      GetLazyMediaLoadState() == LazyMediaLoadState::kNone &&
-      !HasMediaSources() && GetDocument().GetFrame()) {
-    SetLazyMediaLoadState(LazyMediaLoadState::kDeferred);
-    LazyMediaHelper::StartMonitoring(this);
-  }
-
-  return insertion_notification_request;
+  return HTMLMediaElement::InsertedInto(insertion_point);
 }
 
 void HTMLVideoElement::RemovedFrom(ContainerNode& insertion_point) {
@@ -185,61 +169,10 @@ void HTMLVideoElement::AttachLayoutTree(AttachContext& context) {
 }
 
 void HTMLVideoElement::UpdatePosterImage() {
-  if (RuntimeEnabledFeatures::LazyLoadVideoAndAudioEnabled()) {
-    if (poster_deferred_for_lazy_load_) {
-      return;
-    }
-
-    if (IsLazyLoadDeferred() || HasLazyLoadingAttribute()) {
-      poster_deferred_for_lazy_load_ = true;
-      return;
-    }
-
-    // Defer to microtask to ensure all attributes are parsed.
-    if (!image_loader_) {
-      GetDocument().GetAgent().event_loop()->EnqueueMicrotask(
-          BindOnce(&HTMLVideoElement::UpdatePosterImageInternal,
-                   WrapWeakPersistent(this)));
-      return;
-    }
-  } else {
-    if (!image_loader_) {
-      image_loader_ = MakeGarbageCollected<HTMLImageLoader>(this);
-    }
-  }
-  image_loader_->UpdateFromElement();
-}
-
-void HTMLVideoElement::UpdatePosterImageInternal() {
-  if (RuntimeEnabledFeatures::LazyLoadVideoAndAudioEnabled() &&
-      (poster_deferred_for_lazy_load_ || IsLazyLoadDeferred() ||
-       HasLazyLoadingAttribute())) {
-    poster_deferred_for_lazy_load_ = true;
-    // For poster-only videos (no src), SelectMediaResource exits early without
-    // starting lazy load monitoring. Start monitoring here so the poster loads
-    // when the element becomes visible. Also set the deferred state so
-    // LoadDeferredMediaIfNeeded doesn't return early.
-    if (!HasMediaSources() && GetDocument().GetFrame()) {
-      SetLazyMediaLoadState(LazyMediaLoadState::kDeferred);
-      LazyMediaHelper::StartMonitoring(this);
-    }
-    return;
-  }
-
   if (!image_loader_) {
     image_loader_ = MakeGarbageCollected<HTMLImageLoader>(this);
   }
   image_loader_->UpdateFromElement();
-}
-
-void HTMLVideoElement::OnLazyLoadResumed() {
-  if (poster_deferred_for_lazy_load_) {
-    poster_deferred_for_lazy_load_ = false;
-    if (!image_loader_) {
-      image_loader_ = MakeGarbageCollected<HTMLImageLoader>(this);
-    }
-    image_loader_->UpdateFromElement();
-  }
 }
 
 void HTMLVideoElement::CollectStyleForPresentationAttribute(
@@ -326,15 +259,6 @@ void HTMLVideoElement::ResetCache(TimerBase*) {
   sw_draw_surface_.reset();
 }
 
-void HTMLVideoElement::OnPlay() {
-  if (!RuntimeEnabledFeatures::VideoAutoFullscreenEnabled() ||
-      FastHasAttribute(html_names::kPlaysinlineAttr)) {
-    return;
-  }
-
-  EnterFullscreen();
-}
-
 void HTMLVideoElement::OnLoadStarted() {
   web_media_player_->BecameDominantVisibleContent(mostly_filling_viewport_);
 }
@@ -413,9 +337,7 @@ void HTMLVideoElement::DidEnterFullscreen() {
   }
 
   if (auto* wmp = GetWebMediaPlayer()) {
-    // FIXME: There is no embedder-side handling in web test mode.
-    if (!WebTestSupport::IsRunningWebTest())
-      wmp->EnteredFullscreen();
+    wmp->EnteredFullscreen();
     wmp->OnDisplayTypeChanged(GetDisplayType());
   }
 }
@@ -426,11 +348,6 @@ void HTMLVideoElement::DidExitFullscreen() {
   if (auto* wmp = GetWebMediaPlayer()) {
     wmp->ExitedFullscreen();
     wmp->OnDisplayTypeChanged(GetDisplayType());
-  }
-
-  if (RuntimeEnabledFeatures::VideoAutoFullscreenEnabled() &&
-      !FastHasAttribute(html_names::kPlaysinlineAttr)) {
-    pause();
   }
 }
 

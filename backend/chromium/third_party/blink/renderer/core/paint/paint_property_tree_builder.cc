@@ -14,7 +14,6 @@
 #include "cc/input/overscroll_behavior.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/core/animation/element_animations.h"
-#include "third_party/blink/renderer/core/css/clip_path_paint_image_generator.h"
 #include "third_party/blink/renderer/core/css/properties/css_bitset.h"
 #include "third_party/blink/renderer/core/dom/dom_node_ids.h"
 #include "third_party/blink/renderer/core/dom/pseudo_element.h"
@@ -353,10 +352,6 @@ class FragmentPaintPropertyTreeBuilder {
           oof_context) const {
     context_.current = oof_context;
 
-    if (RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-      return;
-    }
-
     // If we're not block-fragmented, simply setting a new context is all we
     // have to do.
     if (!oof_context.is_in_block_fragmentation)
@@ -451,7 +446,6 @@ class FragmentPaintPropertyTreeBuilder {
   // True if, among all transform-relaed properties, there is a
   // non-identity transform that *is not* a 2D scale.
   bool has_non_scale2d_transform_ = false;
-  std::optional<gfx::RectF> paint_clip_path_rect_;
   // Used for intersection observers, so that the current clip is available.
   std::optional<gfx::RectF> precise_clip_path_rect_;
 };
@@ -460,12 +454,6 @@ class FragmentPaintPropertyTreeBuilder {
 static bool NeedsScrollAndScrollTranslation(
     const LayoutObject& object,
     CompositingReasons direct_compositing_reasons) {
-  if (object.IsOverscrollContainer()) {
-    // Overscroll containing boxes require a scroll node in order to chain
-    // overscroll to their respective ::-internal-overscroll-area-parent
-    // pseudo-elements.
-    return true;
-  }
   if (!object.IsScrollContainer()) {
     return false;
   }
@@ -569,22 +557,6 @@ static bool NeedsPaintOffsetTranslation(
     return true;
   }
 
-  // TODO(crbug.com/349835587): Should Element or LayoutObject have a public
-  // IsCanvasDrawElementImage() function?
-  if (object.Parent() && object.Parent()->IsCanvas()) {
-    // The object may be drawn with drawElementImage and should ignore the paint
-    // offset.
-    return true;
-  }
-
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled()) {
-    if (const auto* canvas = DynamicTo<HTMLCanvasElement>(object.GetNode())) {
-      if (canvas->layoutSubtree()) {
-        return true;
-      }
-    }
-  }
-
   if (NeedsIsolationNodes(box_model)) {
     DCHECK(box_model.HasLayer());
     return true;
@@ -624,20 +596,6 @@ static bool NeedsPaintOffsetTranslation(
       direct_compositing_reasons != CompositingReason::kNone ||
       box_model.StyleRef().BackfaceVisibility() == EBackfaceVisibility::kHidden;
   if (has_paint_offset_compositing_reason) {
-    // Don't let paint offset cross composited layer boundaries when possible,
-    // to avoid unnecessary full layer paint/raster invalidation when paint
-    // offset in ancestor transform node changes which should not affect the
-    // descendants of the composited layer. Inline
-    // elements with backdrop-filter are also included to fix paint
-    // offset issue (see crbug.com/40716515). For now because of
-    // crbug.com/40547515, this is limited to LayoutBlocks and LayoutReplaceds
-    // that won't be escaped by floating objects and column spans when finding
-    // their containing blocks. TODO(crbug.com/40547515): This can be avoided if
-    // we have fully correct paint property tree states for floating objects
-    // and column spans.
-    if (RuntimeEnabledFeatures::PaintOffsetTranslationForCompositedEnabled()) {
-      return true;
-    }
     bool include_inline_for_backdrop_filter =
         !object.StyleRef().BackdropFilter().IsEmpty() &&
         object.IsLayoutInline();
@@ -787,20 +745,8 @@ void FragmentPaintPropertyTreeBuilder::UpdatePaintOffsetTranslation(
                     CompositorElementIdNamespace::kDOMNodeId)
               : cc::ElementId();
     }
-    // Skip the ScrollTranslation of the containing scroller for
-    // ::-internal-overscroll-area-parent.
-    bool skip_parent_scroll_translation =
-        object_.IsPseudoElement() &&
-        To<PseudoElement>(object_.GetNode())->GetPseudoId() ==
-            kPseudoIdOverscrollAreaParent;
-    const TransformPaintPropertyNodeOrAlias* parent =
-        skip_parent_scroll_translation ? context_.current.transform->Unalias()
-                                             .NearestScrollTranslationNode()
-                                             .Parent()
-                                       : context_.current.transform;
-
-    OnUpdateTransform(
-        properties_->UpdatePaintOffsetTranslation(*parent, std::move(state)));
+    OnUpdateTransform(properties_->UpdatePaintOffsetTranslation(
+        *context_.current.transform, std::move(state)));
     context_.current.transform = properties_->PaintOffsetTranslation();
     if (IsA<LayoutView>(object_)) {
       context_.absolute_position.transform =
@@ -1050,19 +996,6 @@ static void DirectlyUpdateCcOpacity(const LayoutObject& object,
   }
 }
 
-// TODO(dbaron): Remove this function when we can remove the
-// BackfaceVisibilityInteropEnabled() check, and have the caller use
-// CompositingReason::kDirectReasonsForTransformProperty directly.
-static CompositingReasons CompositingReasonsForTransformProperty() {
-  CompositingReasons reasons =
-      CompositingReason::kDirectReasonsForTransformProperty;
-
-  if (RuntimeEnabledFeatures::BackfaceVisibilityInteropEnabled())
-    reasons |= CompositingReason::kBackfaceInvisibility3DAncestor;
-
-  return reasons;
-}
-
 // TODO(crbug.com/1278452): Merge SVG handling into the primary codepath.
 static bool NeedsTransformForSVGChild(
     const LayoutObject& object,
@@ -1070,11 +1003,12 @@ static bool NeedsTransformForSVGChild(
   if (!object.IsSVGChild() || object.IsText())
     return false;
   if (direct_compositing_reasons &
-      (CompositingReasonsForTransformProperty() |
+      (CompositingReason::kDirectReasonsForTransformProperty |
        CompositingReason::kDirectReasonsForTranslateProperty |
        CompositingReason::kDirectReasonsForRotateProperty |
-       CompositingReason::kDirectReasonsForScaleProperty))
+       CompositingReason::kDirectReasonsForScaleProperty)) {
     return true;
+  }
   return !object.LocalToSVGParentTransform().IsIdentity();
 }
 
@@ -1129,7 +1063,8 @@ void FragmentPaintPropertyTreeBuilder::UpdateTransformForSVGChild(
       // FragmentPaintPropertyTreeBuilder::UpdateTransform that likely needs to
       // be included here, such as setting animation_is_axis_aligned.
       state.direct_compositing_reasons =
-          direct_compositing_reasons & CompositingReasonsForTransformProperty();
+          direct_compositing_reasons &
+          CompositingReason::kDirectReasonsForTransformProperty;
       state.flattens_inherited_transform =
           context_.should_flatten_inherited_transform;
       state.rendering_context_id = context_.rendering_context_id;
@@ -1240,8 +1175,10 @@ static bool NeedsTransform(const LayoutObject& object,
   if (object.StyleRef().BackfaceVisibility() == EBackfaceVisibility::kHidden)
     return true;
 
-  if (direct_compositing_reasons & CompositingReasonsForTransformProperty())
+  if (direct_compositing_reasons &
+      CompositingReason::kDirectReasonsForTransformProperty) {
     return true;
+  }
 
   if (!object.IsBox())
     return false;
@@ -1525,7 +1462,7 @@ void FragmentPaintPropertyTreeBuilder::UpdateTransform() {
             ComputedStyle::kExcludeMotionPath,
             ComputedStyle::kExcludeIndependentTransformProperties);
       },
-      CompositingReasonsForTransformProperty(),
+      CompositingReason::kDirectReasonsForTransformProperty,
       CompositorElementIdNamespace::kPrimaryTransform,
       &ComputedStyle::IsRunningTransformAnimationOnCompositor,
       &ObjectPaintProperties::Transform,
@@ -1556,22 +1493,11 @@ void FragmentPaintPropertyTreeBuilder::UpdateTransform() {
   }
 }
 
-static bool NeedsClipPathClipOrMask(
-    const LayoutObject& object,
-    bool fully_resolve_composited_state = false) {
-  // Ensure clip path status is populated even if the other checks fail.s
-  bool has_composite_clip_path_animation =
-      ClipPathClipper::HasCompositeClipPathAnimation(
-          object,
-          fully_resolve_composited_state
-              ? ClipPathClipper::CompositedStateResolutionType::kFullResolve
-              : ClipPathClipper::CompositedStateResolutionType::
-                    kInitialResolve);
+static bool NeedsClipPathClipOrMask(const LayoutObject& object) {
   // We only apply clip-path if the LayoutObject has a layer or is an SVG
   // child. See NeedsEffect() for additional information on the former.
-  return !object.IsText() && (has_composite_clip_path_animation ||
-                              (object.StyleRef().HasClipPath() &&
-                               (object.HasLayer() || object.IsSVGChild())));
+  return !object.IsText() && object.StyleRef().HasClipPath() &&
+         (object.HasLayer() || object.IsSVGChild());
 }
 
 static bool NeedsEffectForViewTransition(const LayoutObject& object) {
@@ -1858,9 +1784,7 @@ void FragmentPaintPropertyTreeBuilder::UpdateEffect() {
             *context_.current.clip,
             ClipPaintPropertyNode::State(
                 *context_.current.transform, combined_clip,
-                FloatRoundedRect(gfx::ToEnclosingRect(
-                    paint_clip_path_rect_.value_or(combined_clip))),
-                paint_clip_path_rect_)));
+                FloatRoundedRect(gfx::ToEnclosingRect(combined_clip)))));
         // We don't use MaskClip as the output clip of Effect, Mask and
         // ClipPathMask because we only want to apply MaskClip to the contents,
         // not the masks.
@@ -1926,17 +1850,6 @@ void FragmentPaintPropertyTreeBuilder::UpdateEffect() {
       if (state.direct_compositing_reasons) {
         state.compositor_element_id = GetCompositorElementId(
             CompositorElementIdNamespace::kPrimaryEffect);
-
-        if (state.direct_compositing_reasons &
-            CompositingReason::kCanvasChild) {
-          CHECK(IsA<LayoutBox>(object_));
-          auto& canvas_fragment = object_.Parent()->FirstFragment();
-          state.canvas_child_state = {
-              object_.GetNode()->GetDomNodeId(),
-              gfx::SizeF(DynamicTo<LayoutBox>(object_)->StitchedSize()),
-              object_.StyleRef().EffectiveZoom(),
-              canvas_fragment.ContentsEffect(), canvas_fragment.ContentsClip()};
-        }
       } else {
         // The effect node CompositorElementId is used to uniquely identify
         // renderpasses so even if we don't need one for animations we still
@@ -2301,12 +2214,7 @@ void FragmentPaintPropertyTreeBuilder::UpdateFilter() {
       state.local_transform_space = context_.current.transform;
       EffectPaintPropertyNode::FilterInfo filter_info;
       UpdateFilterEffect(object_, properties_->Filter(), filter_info);
-      bool is_filter_disallowed =
-          RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-          IsA<Element>(object_.GetNode()) &&
-          To<Element>(object_.GetNode())->IsInCanvasSubtree() &&
-          filter_info.operations.OriginTainted();
-      if (!(filter_info.operations.IsEmpty() || is_filter_disallowed)) {
+      if (!filter_info.operations.IsEmpty()) {
         state.filter_info =
             std::make_unique<EffectPaintPropertyNode::FilterInfo>(
                 std::move(filter_info));
@@ -2440,46 +2348,9 @@ static std::optional<FloatRoundedRect> PathToRRect(const Path& path) {
 void FragmentPaintPropertyTreeBuilder::UpdateClipPathClip() {
   if (NeedsPaintPropertyUpdate()) {
     DCHECK(!precise_clip_path_rect_.has_value());
-    if (NeedsClipPathClipOrMask(object_,
-                                /*fully_resolve_composited_state=*/true)) {
+    if (NeedsClipPathClipOrMask(object_)) {
       precise_clip_path_rect_ =
           ClipPathClipper::LocalClipPathBoundingBox(object_);
-
-      if (ClipPathClipper::HasCompositeClipPathAnimation(
-              object_,
-              ClipPathClipper::CompositedStateResolutionType::kReadCache)) {
-        needs_mask_based_clip_path_ = true;
-
-        // If there's a composited clip path animation, we use a larger bounding
-        // rect that can encompass the entire animation, that way no new main
-        // frames are needed to resize the clip area. If the mask image size is
-        // unconstrained, perf issues could result, so we fall back.
-        paint_clip_path_rect_ = object_.GetFrame()
-                                    ->GetClipPathPaintImageGenerator()
-                                    ->GetAnimationBoundingRect(object_);
-
-        // A null return indicates that neither the cull rect or the animation
-        // keyframes can be used to limit the mask image size. Additionally,
-        // fallback in the case of clip-path: none and perspective transform, as
-        // cull rects are set to infinite in that case as well.
-        bool has_any_perspective =
-            object_.StyleRef().HasPerspective() ||
-            object_.StyleRef().Transform().HasPerspective() ||
-            context_.current.transform->Unalias().Matrix().HasPerspective();
-
-        if (!paint_clip_path_rect_ ||
-            (has_any_perspective &&
-             gfx::ToEnclosingRect(*paint_clip_path_rect_) ==
-                 InfiniteIntRect())) {
-          paint_clip_path_rect_ = std::nullopt;
-          needs_mask_based_clip_path_ = false;
-          ClipPathClipper::FallbackClipPathAnimationDueToAbsentBounds(object_);
-        } else if (!precise_clip_path_rect_) {
-          // In the case where clip-path: none, it is okay for the precise clip
-          // path to equal the expanded rect, since we need to assign it a value
-          precise_clip_path_rect_ = paint_clip_path_rect_;
-        }
-      }
 
       if (precise_clip_path_rect_) {
         // SVG "children" does not have a paint offset, but for
@@ -2491,10 +2362,6 @@ void FragmentPaintPropertyTreeBuilder::UpdateClipPathClip() {
                 ? gfx::Vector2dF(context_.current.paint_offset)
                 : gfx::Vector2dF();
         precise_clip_path_rect_->Offset(paint_offset);
-
-        if (paint_clip_path_rect_) {
-          paint_clip_path_rect_->Offset(paint_offset);
-        }
 
         if (std::optional<Path> path =
                 ClipPathClipper::PathBasedClip(object_, paint_offset)) {
@@ -2587,12 +2454,9 @@ static bool NeedsOverflowClip(const LayoutObject& object) {
   if (!object.IsBox())
     return false;
 
-  if (object.IsOverscrollContainer()) {
-    return true;
-  }
-
-  if (!To<LayoutBox>(object).ShouldClipOverflowAlongEitherAxis())
+  if (!To<LayoutBox>(object).ShouldClipOverflowAlongEitherAxis()) {
     return false;
+  }
 
   if (IsA<LayoutView>(object) && !object.GetFrame()->ClipsContent())
     return false;
@@ -3178,11 +3042,6 @@ void FragmentPaintPropertyTreeBuilder::UpdateScrollNode() {
 
   OnUpdateScroll(
       properties_->UpdateScroll(*context_.current.scroll, std::move(state)));
-  if (object_.IsPseudoElement() &&
-      To<PseudoElement>(object_.GetNode())->GetPseudoId() ==
-          kPseudoIdOverscrollAreaParent) {
-    context_.current.SetOverscrollParent(*properties_->Scroll());
-  }
 }
 
 void FragmentPaintPropertyTreeBuilder::UpdateOverflowControlEffects() {
@@ -3659,9 +3518,6 @@ static bool IsLayoutShiftRoot(const LayoutObject& object,
     return false;
   if (IsA<LayoutView>(object))
     return true;
-  if (object.IsOverscrollContainer()) {
-    return true;
-  }
   for (const TransformPaintPropertyNode* transform :
        properties->AllCSSTransformPropertiesOutsideToInside()) {
     if (transform && IsLayoutShiftRootTransform(*transform))
@@ -4098,17 +3954,6 @@ void PaintPropertyTreeBuilder::UpdateForSelf() {
     }
   }
 
-  // Resolve the current composited clip path animation status. This is needed
-  // to determine whether we need to initialize paint properties for this
-  // object.
-  const bool is_in_fragment_container =
-      !RuntimeEnabledFeatures::FragmentedOofInCbEnabled() && pre_paint_info_ &&
-      pre_paint_info_->fragmentainer_is_oof_containing_block &&
-      IsA<LayoutBox>(object_) &&
-      (To<LayoutBox>(object_).PhysicalFragmentCount() > 1);
-  ClipPathClipper::FallbackClipPathAnimationIfNecessary(
-      object_, /* should_force_fallback = */ is_in_fragment_container);
-
   UpdatePaintingLayer();
   UpdateFragmentData();
   InitPaintProperties();
@@ -4117,11 +3962,6 @@ void PaintPropertyTreeBuilder::UpdateForSelf() {
                                            GetFragmentData());
   builder.UpdateForSelf();
   properties_changed_.Merge(builder.PropertiesChanged());
-
-  // Clip path status should have been resolved when initializing the paint
-  // properties or when updating ClipPathClip, via a call to
-  // NeedsClipPathClipOrMask.
-  CHECK(ClipPathClipper::ClipPathStatusResolved(object_));
 
   if (!PrePaintDisableSideEffectsScope::IsDisabled()) {
     object_.GetMutableForPainting()
@@ -4323,14 +4163,6 @@ void PaintPropertyTreeBuilder::IssueInvalidationsAfterUpdate() {
   }
 
   if (max_change > PaintPropertyChangeType::kChangedOnlyCompositedValues) {
-    // Elements under canvas can only be rendered with `drawElementImage` and
-    // need to use regular paint invalidation to ensure js is notified of
-    // invalidations.
-    if (RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-        IsA<Element>(object_.GetNode()) &&
-        To<Element>(object_.GetNode())->IsInCanvasSubtree()) {
-      context_.painting_layer->SetNeedsRepaint();
-    }
     object_.GetFrameView()->SetPaintArtifactCompositorNeedsUpdate();
   }
 
@@ -4377,14 +4209,6 @@ bool PaintPropertyTreeBuilder::CanDoDeferredTransformNodeUpdate(
     }
   }
 
-  // Elements under canvas can only be rendered with `drawElementImage` and need
-  // to use regular paint invalidation to ensure js is notified of
-  // invalidations.
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-      IsA<Element>(object.GetNode()) &&
-      To<Element>(object.GetNode())->IsInCanvasSubtree()) {
-    return false;
-  }
   return true;
 }
 
@@ -4426,15 +4250,6 @@ bool PaintPropertyTreeBuilder::CanDoDeferredOpacityNodeUpdate(
   bool old_opacity_is_zero = properties->Effect()->Opacity() == 0;
   bool new_opacity_is_zero = object.Style()->Opacity() == 0;
   if (old_opacity_is_zero != new_opacity_is_zero) {
-    return false;
-  }
-
-  // Elements under canvas can only be rendered with `drawElementImage` and need
-  // to use regular paint invalidation to ensure js is notified of
-  // invalidations.
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-      IsA<Element>(object.GetNode()) &&
-      To<Element>(object.GetNode())->IsInCanvasSubtree()) {
     return false;
   }
 

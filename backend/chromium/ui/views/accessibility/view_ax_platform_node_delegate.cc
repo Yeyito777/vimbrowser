@@ -469,26 +469,6 @@ bool ViewAXPlatformNodeDelegate::HasModalDialog() const {
   return GetChildWidgets().is_tab_modal_showing;
 }
 
-std::wstring ViewAXPlatformNodeDelegate::ComputeListItemNameFromContent()
-    const {
-  DCHECK_EQ(GetData().role, ax::mojom::Role::kListItem);
-
-  std::string str = "";
-  // The list item name will result in the concatenation of its children's
-  // accessible names, excluding the list item marker.
-  // TODO(accessibility): We're aware the accessible name might be computed
-  // incorrectly if there's a complex structure. Things might be missing for
-  // descendants of descendants.
-  for (size_t i = 0, child_count = GetChildCount(); i < child_count; ++i) {
-    auto* child = ui::AXPlatformNode::FromNativeViewAccessible(ChildAtIndex(i));
-    if (GetData().role != ax::mojom::Role::kListMarker) {
-      str += child->GetDelegate()->GetName();
-    }
-  }
-
-  return base::UTF8ToWide(str);
-}
-
 bool ViewAXPlatformNodeDelegate::IsChildOfLeaf() const {
   return AXPlatformNodeDelegate::IsChildOfLeaf();
 }
@@ -792,39 +772,14 @@ ui::AXPlatformNode* ViewAXPlatformNodeDelegate::GetFromNodeID(int32_t id) {
   return PlatformNodeFromNodeID(id);
 }
 
-ui::AXPlatformNode* ViewAXPlatformNodeDelegate::GetFromTreeIDAndNodeID(
-    const ui::AXTreeID& ax_tree_id,
-    int32_t id) {
-  if (atomic_view_ax_tree_manager_) {
-    return atomic_view_ax_tree_manager_->GetPlatformNodeFromTree(id);
-  }
-  return nullptr;
-}
-
 bool ViewAXPlatformNodeDelegate::AccessibilityPerformAction(
     const ui::AXActionData& data) {
   return view()->HandleAccessibleAction(data);
 }
 
-bool ViewAXPlatformNodeDelegate::ShouldIgnoreHoveredStateForTesting() {
-  return false;
-}
-
 bool ViewAXPlatformNodeDelegate::IsOffscreen() const {
   // TODO(katydek): need to implement.
   return false;
-}
-
-std::u16string ViewAXPlatformNodeDelegate::GetAuthorUniqueId() const {
-  const View* v = view();
-  if (v) {
-    const int view_id = v->GetID();
-    if (view_id) {
-      return u"view_" + base::NumberToString16(view_id);
-    }
-  }
-
-  return std::u16string();
 }
 
 bool ViewAXPlatformNodeDelegate::IsMinimized() const {
@@ -866,11 +821,6 @@ bool ViewAXPlatformNodeDelegate::IsReadOnlyOrDisabled() const {
 
 ui::AXPlatformNodeId ViewAXPlatformNodeDelegate::GetUniqueId() const {
   return ViewAccessibility::GetUniqueId();
-}
-
-AtomicViewAXTreeManager*
-ViewAXPlatformNodeDelegate::GetAtomicViewAXTreeManagerForTesting() const {
-  return atomic_view_ax_tree_manager_.get();
 }
 
 gfx::Point ViewAXPlatformNodeDelegate::ScreenToDIPPoint(
@@ -1022,14 +972,6 @@ void ViewAXPlatformNodeDelegate::GetViewsInGroupForSet(
   std::erase_if(*views_in_group, [](View* view) {
     return view->GetViewAccessibility().GetIsIgnored();
   });
-}
-
-bool ViewAXPlatformNodeDelegate::TableHasColumnOrRowHeaderNodeForTesting()
-    const {
-  if (!GetAncestorTableView()) {
-    return false;
-  }
-  return !GetAncestorTableView()->visible_columns().empty();
 }
 
 ViewAXPlatformNodeDelegate::ChildWidgetsResult

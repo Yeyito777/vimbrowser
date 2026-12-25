@@ -66,12 +66,6 @@ std::string Base64Encode(std::string_view input) {
   return Base64Encode(as_byte_span(input));
 }
 
-BASE_EXPORT std::string Base64EncodeEarlyStartup(span<const uint8_t> input) {
-  std::string output;
-  Base64EncodeAppendModpB64(input, &output);
-  return output;
-}
-
 bool Base64Decode(std::string_view input,
                   std::string* output,
                   Base64DecodePolicy policy) {

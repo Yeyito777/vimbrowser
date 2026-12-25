@@ -82,7 +82,6 @@
 #include "ui/base/ozone_buildflags.h"
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/geometry/skia_conversions.h"
-#include "ui/gfx/gpu_fence_handle.h"
 #include "ui/gl/gl_features.h"
 #include "ui/gl/gl_fence.h"
 #include "ui/gl/gl_surface.h"
@@ -439,8 +438,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame(
     std::unique_ptr<skgpu::graphite::Recording> graphite_recording,
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
     std::vector<raw_ptr<ImageContextImpl, VectorExperimental>> image_contexts,
-    base::OnceClosure on_finished,
-    base::OnceCallback<void(gfx::GpuFenceHandle)> return_release_fence_cb) {
+    base::OnceClosure on_finished) {
   TRACE_EVENT0("viz", "SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame");
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   DCHECK(!scoped_output_device_paint_);
@@ -473,7 +471,6 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame(
 
 #if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recording) {
-    CHECK(return_release_fence_cb.is_null());
     promise_image_access_helper_.BeginAccess(std::move(image_contexts),
                                              /*begin_semaphores=*/nullptr,
                                              /*end_semaphores=*/nullptr);
@@ -524,23 +521,6 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame(
     end_semaphores.insert(end_semaphores.end(), end_paint_semaphores.begin(),
                           end_paint_semaphores.end());
 
-#if BUILDFLAG(ENABLE_VULKAN)
-    // Semaphores for release fences for vulkan should be created before flush.
-    if (!return_release_fence_cb.is_null() && is_using_vulkan()) {
-      const bool result = CreateAndStoreExternalSemaphoreVulkan(end_semaphores);
-      // A release fence will be created on submit as some platforms may use
-      // VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT handle types for their
-      // external semaphore. That handle type has COPY transference. Vulkan spec
-      // says that semaphore has to be signaled, or have an associated semaphore
-      // signal operation pending execution. Thus, delay importing the handle
-      // and creating the fence until commands are submitted.
-      pending_release_fence_cbs_.emplace_back(
-          result ? end_semaphores.back() : GrBackendSemaphore(),
-          std::move(return_release_fence_cb));
-      return_release_fence_cb.Reset();
-    }
-#endif
-
     const bool end_semaphores_empty = end_semaphores.empty();
     auto result = scoped_output_device_paint_->Flush(vulkan_context_provider_,
                                                      std::move(end_semaphores),
@@ -548,26 +528,9 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame(
 
     if (result != GrSemaphoresSubmitted::kYes &&
         !(begin_semaphores.empty() && end_semaphores_empty)) {
-      if (!return_release_fence_cb.is_null()) {
-        std::move(return_release_fence_cb).Run(gfx::GpuFenceHandle());
-        return_release_fence_cb.Reset();
-      }
       // TODO(penghuang): handle vulkan device lost.
       FailedSkiaFlush("output_sk_surface()->flush() failed.");
       return;
-    }
-
-    gfx::GpuFenceHandle release_fence;
-    if (!return_release_fence_cb.is_null() && context_state_->IsUsingGL()) {
-      DCHECK(release_fence.is_null());
-      release_fence = CreateReleaseFenceForGL();
-    }
-
-    if (!return_release_fence_cb.is_null()) {
-      // Returning fences for Vulkan is delayed. See the comment above.
-      DCHECK(!is_using_vulkan());
-      std::move(return_release_fence_cb).Run(std::move(release_fence));
-      return_release_fence_cb.Reset();
     }
   }
 }
@@ -593,7 +556,6 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
     std::vector<raw_ptr<ImageContextImpl, VectorExperimental>> image_contexts,
     base::OnceClosure on_finished,
-    base::OnceCallback<void(gfx::GpuFenceHandle)> return_release_fence_cb,
     const gfx::Rect& update_rect,
     bool is_overlay) {
   TRACE_EVENT0("viz", "SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass");
@@ -708,22 +670,6 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
     DrawOverdraw(std::move(overdraw_ddl), *surface->getCanvas());
   }
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  // Semaphores for release fences for vulkan should be created before flush.
-  if (!return_release_fence_cb.is_null() && is_using_vulkan()) {
-    const bool result = CreateAndStoreExternalSemaphoreVulkan(end_semaphores);
-    // A release fence will be created on submit as some platforms may use
-    // VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT handle types for their
-    // external semaphore. That handle type has COPY transference. Vulkan spec
-    // says that semaphore has to be signaled, or have an associated semaphore
-    // signal operation pending execution. Thus, delay importing the handle
-    // and creating the fence until commands are submitted.
-    pending_release_fence_cbs_.emplace_back(
-        result ? end_semaphores.back() : GrBackendSemaphore(),
-        std::move(return_release_fence_cb));
-    return_release_fence_cb.Reset();
-  }
-#endif
   GrFlushInfo flush_info = {
       .fNumSemaphores = end_semaphores.size(),
       .fSignalSemaphores = end_semaphores.data(),
@@ -744,27 +690,9 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
 
   if (result != GrSemaphoresSubmitted::kYes &&
       !(begin_semaphores.empty() && end_semaphores.empty())) {
-    if (!return_release_fence_cb.is_null()) {
-      std::move(return_release_fence_cb).Run(gfx::GpuFenceHandle());
-      return_release_fence_cb.Reset();
-    }
     // TODO(penghuang): handle vulkan device lost.
     FailedSkiaFlush("offscreen.surface()->flush() failed.");
     return;
-  }
-
-  // If GL is used, create the release fence after flush.
-  gfx::GpuFenceHandle release_fence;
-  if (!return_release_fence_cb.is_null() && context_state_->IsUsingGL()) {
-    DCHECK(release_fence.is_null());
-    release_fence = CreateReleaseFenceForGL();
-  }
-
-  if (!return_release_fence_cb.is_null()) {
-    // Returning fences for Vulkan is delayed. See the comment above.
-    DCHECK(!is_using_vulkan());
-    std::move(return_release_fence_cb).Run(std::move(release_fence));
-    return_release_fence_cb.Reset();
   }
 
   bool sync_cpu =
@@ -1871,10 +1799,12 @@ void SkiaOutputSurfaceImplOnGpu::ReleaseImageContexts(
   image_contexts.clear();
 }
 
+#if BUILDFLAG(IS_APPLE)
 void SkiaOutputSurfaceImplOnGpu::ScheduleOverlays(
     SkiaOutputSurface::OverlayList overlays) {
   overlays_ = std::move(overlays);
 }
+#endif
 
 void SkiaOutputSurfaceImplOnGpu::SetVSyncDisplayID(int64_t display_id) {
   output_device_->SetVSyncDisplayID(display_id);
@@ -1941,16 +1871,11 @@ bool SkiaOutputSurfaceImplOnGpu::InitializeForGL() {
     }
     presenter->SetVSyncDisplayID(renderer_settings_.display_id);
 #else
-    gl::GLSurfaceFormat format;
-    gl_surface_ = dependency_->CreateGLSurface(format);
+    gl_surface_ = dependency_->CreateGLSurface();
     if (!gl_surface_) {
       return false;
     }
     DCHECK(!gl_surface_->IsSurfaceless());
-
-    if (gl_surface_->SupportsSwapTimestamps()) {
-      gl_surface_->SetEnableSwapTimestamps();
-    }
 #endif
 
     if (!MakeCurrent(/*need_framebuffer=*/true)) {
@@ -2137,32 +2062,6 @@ void SkiaOutputSurfaceImplOnGpu::PostSubmit(
   scoped_output_device_paint_.reset();
   overlay_pass_accesses_.clear();
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  std::vector<VkSemaphore> semaphores;
-  semaphores.reserve(pending_release_fence_cbs_.size());
-
-  while (!pending_release_fence_cbs_.empty()) {
-    auto& item = pending_release_fence_cbs_.front();
-    auto release_fence = CreateReleaseFenceForVulkan(item.first);
-    if (release_fence.is_null()) {
-      LOG(ERROR) << "Unable to create a release fence for Vulkan.";
-    } else {
-      semaphores.emplace_back(GrBackendSemaphores::GetVkSemaphore(item.first));
-    }
-    std::move(item.second).Run(std::move(release_fence));
-    pending_release_fence_cbs_.pop_front();
-  }
-
-  if (!semaphores.empty()) {
-    gpu::VulkanFenceHelper* fence_helper = context_state_->vk_context_provider()
-                                               ->GetDeviceQueue()
-                                               ->GetFenceHelper();
-    fence_helper->EnqueueSemaphoresCleanupForSubmittedWork(
-        std::move(semaphores));
-  }
-#else
-  DCHECK(pending_release_fence_cbs_.empty());
-#endif
   if (frame) {
     TRACE_EVENT(
         "viz,benchmark,graphics.pipeline", "Graphics.Pipeline",
@@ -2183,8 +2082,10 @@ void SkiaOutputSurfaceImplOnGpu::PostSubmit(
     }
   }
 
+#if BUILDFLAG(IS_APPLE)
   // Reset the overlay plane information even on skipped swap.
   overlays_.clear();
+#endif
 
   destroy_after_swap_.clear();
 }
@@ -2212,6 +2113,7 @@ bool SkiaOutputSurfaceImplOnGpu::PresentFrame(OutputSurfaceFrame frame) {
     }
   }
 
+#if BUILDFLAG(IS_APPLE)
   if (!overlays_.empty()) {
     for (auto& each : overlays_) {
       DBG_DRAW_RECT("output.overlay.rect", each.display_rect);
@@ -2222,8 +2124,8 @@ bool SkiaOutputSurfaceImplOnGpu::PresentFrame(OutputSurfaceFrame frame) {
     output_device_->SetOverlayStartTimings(base::TimeTicks::Now());
 
     output_device_->ScheduleOverlays(std::move(overlays_));
-
   }
+#endif
 
   DCHECK(!frame.sub_buffer_rect || capabilities().supports_post_sub_buffer);
   output_device_->Present(frame.sub_buffer_rect, buffer_presented_callback_,
@@ -2239,8 +2141,7 @@ const gpu::gles2::FeatureInfo* SkiaOutputSurfaceImplOnGpu::GetFeatureInfo()
 
 void SkiaOutputSurfaceImplOnGpu::DidSwapBuffersCompleteInternal(
     gpu::SwapBuffersCompleteParams params,
-    const gfx::Size& pixel_size,
-    gfx::GpuFenceHandle release_fence) {
+    const gfx::Size& pixel_size) {
   if (params.swap_response.result == gfx::SwapResult::SWAP_FAILED) {
     DLOG(ERROR) << "Context lost on SWAP_FAILED";
     if (!context_state_->IsCurrent(nullptr) ||
@@ -2260,9 +2161,8 @@ void SkiaOutputSurfaceImplOnGpu::DidSwapBuffersCompleteInternal(
     waiting_for_full_damage_ = true;
   }
 
-  PostTaskToClientThread(base::BindOnce(did_swap_buffer_complete_callback_,
-                                        params, pixel_size,
-                                        std::move(release_fence)));
+  PostTaskToClientThread(
+      base::BindOnce(did_swap_buffer_complete_callback_, params, pixel_size));
 }
 
 void SkiaOutputSurfaceImplOnGpu::ReleaseOverlays(
@@ -2365,60 +2265,6 @@ void SkiaOutputSurfaceImplOnGpu::DiscardBackbuffer() {
   // until it's removed we should keep true here.
   MakeCurrent(/*need_framebuffer=*/true);
   output_device_->DiscardBackbuffer();
-}
-
-#if BUILDFLAG(ENABLE_VULKAN)
-gfx::GpuFenceHandle SkiaOutputSurfaceImplOnGpu::CreateReleaseFenceForVulkan(
-    const GrBackendSemaphore& semaphore) {
-  DCHECK(is_using_vulkan());
-
-  if (GrBackendSemaphores::GetVkSemaphore(semaphore) == VK_NULL_HANDLE) {
-    return {};
-  }
-
-  auto* implementation = vulkan_context_provider_->GetVulkanImplementation();
-  VkDevice device =
-      vulkan_context_provider_->GetDeviceQueue()->GetVulkanDevice();
-
-  auto handle = implementation->GetSemaphoreHandle(
-      device, GrBackendSemaphores::GetVkSemaphore(semaphore));
-  if (!handle.is_valid()) {
-    vkDestroySemaphore(device, GrBackendSemaphores::GetVkSemaphore(semaphore),
-                       /*pAllocator=*/nullptr);
-    LOG(ERROR) << "Failed to create a release fence for Vulkan.";
-    return {};
-  }
-  return std::move(handle).ToGpuFenceHandle();
-}
-
-bool SkiaOutputSurfaceImplOnGpu::CreateAndStoreExternalSemaphoreVulkan(
-    std::vector<GrBackendSemaphore>& end_semaphores) {
-  DCHECK(is_using_vulkan());
-
-  auto* implementation = vulkan_context_provider_->GetVulkanImplementation();
-  VkDevice device =
-      vulkan_context_provider_->GetDeviceQueue()->GetVulkanDevice();
-
-  VkSemaphore semaphore = implementation->CreateExternalSemaphore(device);
-  if (semaphore == VK_NULL_HANDLE) {
-    LOG(ERROR)
-        << "Creation of an external semaphore for a release fence failed.";
-    return false;
-  }
-
-  end_semaphores.emplace_back(GrBackendSemaphores::MakeVk(semaphore));
-  return true;
-}
-#endif
-
-gfx::GpuFenceHandle SkiaOutputSurfaceImplOnGpu::CreateReleaseFenceForGL() {
-  if (gl::GLFence::IsGpuFenceSupported()) {
-    auto fence = gl::GLFence::CreateForGpuFence();
-    if (fence) {
-      return fence->GetGpuFence()->GetGpuFenceHandle().Clone();
-    }
-  }
-  return {};
 }
 
 void SkiaOutputSurfaceImplOnGpu::CreateSharedImage(

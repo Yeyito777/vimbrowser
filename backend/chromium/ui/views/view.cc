@@ -45,14 +45,12 @@
 #include "third_party/skia/include/core/SkScalar.h"
 #include "ui/accessibility/ax_action_data.h"
 #include "ui/accessibility/ax_enums.mojom.h"
-#include "ui/actions/actions.h"
 #include "ui/base/accelerators/accelerator_manager.h"
 #include "ui/base/cursor/cursor.h"
 #include "ui/base/dragdrop/drag_drop_types.h"
 #include "ui/base/dragdrop/mojom/drag_drop_types.mojom.h"
 #include "ui/base/dragdrop/os_exchange_data.h"
 #include "ui/base/interaction/element_identifier.h"
-#include "ui/base/metadata/base_type_conversion.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
 #include "ui/base/ui_base_features.h"
@@ -80,7 +78,6 @@
 #include "ui/views/accessibility/accessibility_paint_checks.h"
 #include "ui/views/accessibility/ax_virtual_view.h"
 #include "ui/views/accessibility/view_accessibility.h"
-#include "ui/views/actions/action_view_interface.h"
 #include "ui/views/background.h"
 #include "ui/views/border.h"
 #include "ui/views/buildflags.h"
@@ -683,10 +680,6 @@ bool View::IsDrawn() const {
   return visible_ && parent_ ? parent_->IsDrawn() : false;
 }
 
-bool View::GetIsDrawn() const {
-  return IsDrawn();
-}
-
 bool View::GetEnabled() const {
   return enabled_;
 }
@@ -871,35 +864,6 @@ std::unique_ptr<ui::Layer> View::RecreateLayer() {
   return old_layer;
 }
 
-bool View::GetClipLayerToVisibleBounds() const {
-  return clip_layer_to_visible_bounds_;
-}
-
-void View::SetClipLayerToVisibleBounds(bool clip_layer) {
-  if (clip_layer_to_visible_bounds_ == clip_layer) {
-    return;
-  }
-  bool remove_layer_clip = clip_layer_to_visible_bounds_;
-  clip_layer_to_visible_bounds_ = clip_layer;
-  auto* widget = GetWidget();
-  // Register / Unregister to visible bounds notification only when the view is
-  // already added to the widget. Otherwise this will registered when added to
-  // the widget. If the view still needs notifications after `clip_layer` is set
-  // to false, don't unregister for notifications.
-  if (!clip_layer && widget &&
-      !GetNeedsNotificationWhenVisibleBoundsChangeImpl()) {
-    UnregisterForVisibleBoundsNotification();
-  }
-
-  if (clip_layer_to_visible_bounds_ && widget) {
-    RegisterForVisibleBoundsNotification();
-  }
-
-  UpdateLayerClipForVisibleBounds(remove_layer_clip);
-
-  OnPropertyChanged(&clip_layer_to_visible_bounds_, PropertyEffects::kNone);
-}
-
 // RTL positioning -------------------------------------------------------------
 
 gfx::Rect View::GetMirroredBounds() const {
@@ -1031,10 +995,6 @@ void View::SetLayoutManager(std::nullptr_t) {
   SetLayoutManagerImpl(nullptr);
 }
 
-bool View::GetUseDefaultFillLayout() const {
-  return use_default_fill_layout_;
-}
-
 void View::SetUseDefaultFillLayout(bool value) {
   if (value == use_default_fill_layout_) {
     return;
@@ -1099,11 +1059,6 @@ View* View::GetViewByElementId(ui::ElementIdentifier element_id) {
       const_cast<const View*>(this)->GetViewByElementId(element_id));
 }
 
-base::CallbackListSubscription View::AddIDChangedCallback(
-    PropertyChangedCallback callback) {
-  return AddPropertyChangedCallback(&id_, callback);
-}
-
 void View::SetGroup(int gid) {
   // Don't change the group id once it's set.
   DCHECK(group_ == -1 || group_ == gid);
@@ -1113,26 +1068,12 @@ void View::SetGroup(int gid) {
   }
 }
 
-void View::SetOwnedGroup(int group_id) {
-  // Don't change the owned group once it's set.
-  DCHECK(owned_group_ == -1 || owned_group_ == group_id);
-  if (owned_group_ != group_id) {
-    owned_group_ = group_id;
-    OnPropertyChanged(&owned_group_, PropertyEffects::kNone);
-  }
-}
-
 int View::GetGroup() const {
   return group_;
 }
 
 int View::GetOwnedGroup() const {
   return owned_group_;
-}
-
-base::CallbackListSubscription View::AddGroupChangedCallback(
-    PropertyChangedCallback callback) {
-  return AddPropertyChangedCallback(&group_, callback);
 }
 
 bool View::IsGroupFocusTraversable() const {
@@ -1509,14 +1450,6 @@ Border* View::GetBorder() const {
   return border_.get();
 }
 
-const LayoutProvider* View::GetLayoutProvider() const {
-  if (!GetWidget()) {
-    return nullptr;
-  }
-  // TODO(pbos): Ask the widget for a layout provider.
-  return LayoutProvider::Get();
-}
-
 const ui::ColorProvider* View::GetColorProvider() const {
   const auto* widget = GetWidget();
   return widget ? widget->GetColorProvider() : nullptr;
@@ -1565,15 +1498,6 @@ View::AddFlipCanvasOnPaintForRTLUIChangedCallback(
     PropertyChangedCallback callback) {
   return AddPropertyChangedCallback(&flip_canvas_on_paint_for_rtl_ui_,
                                     std::move(callback));
-}
-
-void View::SetMirrored(bool is_mirrored) {
-  if (is_mirrored_ && is_mirrored_.value() == is_mirrored) {
-    return;
-  }
-  is_mirrored_ = is_mirrored;
-
-  OnPropertyChanged(&is_mirrored_, PropertyEffects::kPaint);
 }
 
 bool View::GetMirrored() const {
@@ -1633,12 +1557,6 @@ View* View::GetTooltipHandlerForPoint(const gfx::Point& point) {
 
 ui::Cursor View::GetCursor(const ui::MouseEvent& event) {
   return ui::Cursor();
-}
-
-bool View::IsHitInView(views::View* target, const gfx::Point& point) const {
-  gfx::Point point_in_target = point;
-  View::ConvertPointToTarget(this, target, &point_in_target);
-  return target->HitTestPoint(point_in_target);
 }
 
 bool View::HitTestPoint(const gfx::Point& point) const {
@@ -1783,10 +1701,6 @@ void View::OnTouchEvent(ui::TouchEvent* event) {
 
 void View::OnGestureEvent(ui::GestureEvent* event) {}
 
-std::string_view View::GetLogContext() const {
-  return GetClassName();
-}
-
 void View::SetNotifyEnterExitOnChild(bool notify) {
   notify_enter_exit_on_child_ = notify;
 }
@@ -1887,10 +1801,6 @@ void View::RemoveAccelerator(const ui::Accelerator& accelerator) {
   }
 }
 
-void View::ResetAccelerators() {
-  UnregisterAccelerators(false);
-}
-
 bool View::AcceleratorPressed(const ui::Accelerator& accelerator) {
   return false;
 }
@@ -1917,10 +1827,6 @@ bool View::CanHandleAccelerators() const {
   }
 #endif
   return true;
-}
-
-base::span<const ui::Accelerator> View::GetAccelerators() const {
-  return accelerators_ ? *accelerators_ : base::span<const ui::Accelerator>();
 }
 
 // Focus -----------------------------------------------------------------------
@@ -2136,11 +2042,6 @@ void View::OnTooltipTextChanged(const std::u16string& old_tooltip_text) {
   GetViewAccessibility().OnTooltipTextChanged(old_tooltip_text);
 }
 
-base::CallbackListSubscription View::AddTooltipTextChangedCallback(
-    PropertyChangedCallback callback) {
-  return AddPropertyChangedCallback(&cached_tooltip_text_, std::move(callback));
-}
-
 std::u16string View::GetRenderedTooltipText(const gfx::Point& p) const {
   return GetTooltipText();
 }
@@ -2177,10 +2078,6 @@ gfx::Point View::GetKeyboardContextMenuLocation() {
 
 bool View::GetDropFormats(int* formats,
                           std::set<ui::ClipboardFormatType>* format_types) {
-  return false;
-}
-
-bool View::AreDropTypesRequired() {
   return false;
 }
 
@@ -2232,10 +2129,6 @@ void View::SetAccessibleName(View* naming_view) {
   GetViewAccessibility().SetName(*naming_view);
 }
 
-std::u16string View::GetAccessibleName() const {
-  return GetViewAccessibility().GetCachedName();
-}
-
 void View::SetAccessibleRole(const ax::mojom::Role role) {
   GetViewAccessibility().SetRole(role);
 }
@@ -2243,10 +2136,6 @@ void View::SetAccessibleRole(const ax::mojom::Role role) {
 void View::SetAccessibleRole(const ax::mojom::Role role,
                              const std::u16string& role_description) {
   GetViewAccessibility().SetRole(role, role_description);
-}
-
-ax::mojom::Role View::GetAccessibleRole() const {
-  return GetViewAccessibility().GetCachedRole();
 }
 
 void View::SetAccessibleDescription(const std::u16string& description) {
@@ -2262,10 +2151,6 @@ void View::SetAccessibleDescription(
 void View::SetAccessibleDescription(View* describing_view) {
   DCHECK(describing_view);
   GetViewAccessibility().SetDescription(*describing_view);
-}
-
-std::u16string View::GetAccessibleDescription() const {
-  return GetViewAccessibility().GetCachedDescription();
 }
 
 bool View::HandleAccessibleAction(const ui::AXActionData& action_data) {
@@ -3957,14 +3842,6 @@ void View::UpdateTooltip() {
 
 bool View::kShouldDisableKeyboardTooltipsForTesting = false;
 
-void View::DisableKeyboardTooltipsForTesting() {
-  View::kShouldDisableKeyboardTooltipsForTesting = true;
-}
-
-void View::EnableKeyboardTooltipsForTesting() {
-  View::kShouldDisableKeyboardTooltipsForTesting = false;
-}
-
 // Drag and drop ---------------------------------------------------------------
 
 bool View::DoDrag(const ui::LocatedEvent& event,
@@ -3999,67 +3876,10 @@ bool View::DoDrag(const ui::LocatedEvent& event,
   return true;
 }
 
-std::unique_ptr<ActionViewInterface> View::GetActionViewInterface() {
-  return std::make_unique<BaseActionViewInterface>(this);
-}
-
-base::CallbackListSubscription View::RegisterNotifyViewControllerCallback(
-    base::RepeatingClosureList::CallbackType callback) {
-  return notify_view_controller_callback_list_.Add(std::move(callback));
-}
-
-void View::NotifyViewControllerCallback() {
-  notify_view_controller_callback_list_.Notify();
-}
-
-BaseActionViewInterface::BaseActionViewInterface(View* action_view)
-    : action_view_(action_view) {}
-
-void BaseActionViewInterface::ActionItemChangedImpl(
-    actions::ActionItem* action_item) {
-  action_view_->SetEnabled(action_item->GetEnabled());
-  action_view_->SetVisible(action_item->GetVisible());
-}
-
 // This block requires the existence of METADATA_HEADER_BASE(View) in the class
 // declaration for View.
 BEGIN_METADATA_BASE(View)
-ADD_PROPERTY_METADATA(std::unique_ptr<Background>, Background)
-ADD_PROPERTY_METADATA(std::unique_ptr<Border>, Border)
-ADD_READONLY_PROPERTY_METADATA(std::string_view, ClassName)
-ADD_PROPERTY_METADATA(bool, Enabled)
-ADD_READONLY_PROPERTY_METADATA(bool, EnabledInViewsSubtree)
-ADD_PROPERTY_METADATA(View::FocusBehavior, FocusBehavior)
-ADD_PROPERTY_METADATA(bool, FlipCanvasOnPaintForRTLUI)
-ADD_PROPERTY_METADATA(int, Group)
-ADD_PROPERTY_METADATA(int, OwnedGroup)
-ADD_PROPERTY_METADATA(int, Height)
-ADD_PROPERTY_METADATA(int, ID)
-ADD_READONLY_PROPERTY_METADATA(bool, IsDrawn);
-ADD_READONLY_PROPERTY_METADATA(gfx::Size, MaximumSize)
-ADD_READONLY_PROPERTY_METADATA(gfx::Size, MinimumSize)
-ADD_PROPERTY_METADATA(bool, Mirrored)
-ADD_PROPERTY_METADATA(bool, NotifyEnterExitOnChild)
-ADD_READONLY_PROPERTY_METADATA(std::string, ObjectName)
-ADD_READONLY_PROPERTY_METADATA(std::u16string, Tooltip)
-ADD_PROPERTY_METADATA(bool, Visible)
-ADD_PROPERTY_METADATA(bool, CanProcessEventsWithinSubtree)
-ADD_PROPERTY_METADATA(bool, UseDefaultFillLayout)
-ADD_PROPERTY_METADATA(int, Width)
-ADD_PROPERTY_METADATA(int, X)
-ADD_PROPERTY_METADATA(int, Y)
-ADD_PROPERTY_METADATA(std::u16string, TooltipText)
-ADD_PROPERTY_METADATA(bool, ClipLayerToVisibleBounds)
-ADD_CLASS_PROPERTY_METADATA(gfx::Insets, kMarginsKey)
-ADD_CLASS_PROPERTY_METADATA(gfx::Insets, kInternalPaddingKey)
-ADD_CLASS_PROPERTY_METADATA(LayoutAlignment, kCrossAxisAlignmentKey)
-ADD_CLASS_PROPERTY_METADATA(bool, kViewIgnoredByLayoutKey)
 END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(views::View::FocusBehavior,
-                       {views::View::FocusBehavior::ACCESSIBLE_ONLY,
-                        u"ACCESSIBLE_ONLY"},
-                       {views::View::FocusBehavior::ALWAYS, u"ALWAYS"},
-                       {views::View::FocusBehavior::NEVER, u"NEVER"})

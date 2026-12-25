@@ -44,7 +44,6 @@ class ComputedStyleBuilder;
 class DragData;
 class ExceptionState;
 class FileList;
-class OpaqueRange;
 class HTMLDataListElement;
 class HTMLImageLoader;
 class InputType;
@@ -112,7 +111,6 @@ class CORE_EXPORT HTMLInputElement
   // or url.
   bool IsTextField() const;
   // Returns true if type is text, search, url, tel, or password.
-  bool InputSupportsSelectionAPI() const;
   bool IsTelephone() const;
   // To override from TextControlElement
   bool IsAutoDirectionalityFormAssociated() const final;
@@ -279,9 +277,6 @@ class CORE_EXPORT HTMLInputElement
   // Associated <datalist> options which match to the current INPUT value.
   HeapVector<Member<HTMLOptionElement>> FilteredDataListOptions() const;
 
-  // Returns the select element associated via the filter attribute, if any.
-  HTMLSelectElement* FilterTarget() const;
-
   // Functions for InputType classes.
   void SetNonAttributeValue(const String&);
   void SetNonAttributeValueByUserEdit(const String&);
@@ -328,10 +323,6 @@ class CORE_EXPORT HTMLInputElement
                     const V8SelectionMode& selection_mode,
                     ExceptionState&) final;
 
-  OpaqueRange* createValueRange(unsigned start_offset,
-                                unsigned end_offset,
-                                ExceptionState&) final;
-
   HTMLImageLoader* ImageLoader() const { return image_loader_.Get(); }
   HTMLImageLoader& EnsureImageLoader();
 
@@ -341,8 +332,6 @@ class CORE_EXPORT HTMLInputElement
 
   void CapsLockStateMayHaveChanged();
   bool ShouldDrawCapsLockIndicator() const;
-  void SetShouldRevealPassword(bool value);
-  bool ShouldRevealPassword() const { return should_reveal_password_; }
   AXObject* PopupRootAXObject();
   void DidNotifySubtreeInsertionsToDocument() override;
 
@@ -372,16 +361,9 @@ class CORE_EXPORT HTMLInputElement
 
   ShadowRoot* EnsureShadowSubtree();
 
-  bool IsValidBuiltinCommand(HTMLElement& invoker,
-                             CommandEventType command) override;
-  bool HandleCommandInternal(HTMLElement& invoker,
-                             CommandEventType command) override;
-
   void SetFocused(bool is_focused, mojom::blink::FocusType) override;
   bool IsKeyboardFocusableSlow(UpdateBehavior update_behavior =
                                    UpdateBehavior::kStyleAndLayout) const final;
-
-  bool IsBaseAppearanceCombobox() const;
 
  protected:
   void DefaultEventHandler(Event&) override;
@@ -501,7 +483,6 @@ class CORE_EXPORT HTMLInputElement
   unsigned state_restored_ : 1;
   unsigned parsing_in_progress_ : 1;
   unsigned can_receive_dropped_files_ : 1;
-  unsigned should_reveal_password_ : 1;
   unsigned needs_to_update_view_value_ : 1;
   unsigned is_placeholder_visible_ : 1;
   unsigned has_been_password_field_ : 1;

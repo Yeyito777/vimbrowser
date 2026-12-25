@@ -107,23 +107,6 @@ std::string NormalizedSizeBounds::ToString() const {
 
 // NormalizedRect --------------------------------------------------------------
 
-Span NormalizedRect::GetMainSpan() const {
-  return Span(origin_main(), size_main());
-}
-
-void NormalizedRect::SetMainSpan(const Span& span) {
-  set_origin_main(span.start());
-  set_size_main(span.length());
-}
-
-void NormalizedRect::AlignMain(const Span& container,
-                               LayoutAlignment alignment,
-                               const Inset1D& margins) {
-  Span temp = GetMainSpan();
-  temp.Align(container, alignment, margins);
-  SetMainSpan(temp);
-}
-
 Span NormalizedRect::GetCrossSpan() const {
   return Span(origin_cross(), size_cross());
 }

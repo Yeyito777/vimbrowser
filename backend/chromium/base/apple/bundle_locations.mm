@@ -33,10 +33,6 @@ FilePath MainBundlePath() {
   return apple::NSStringToFilePath(MainBundle().bundlePath);
 }
 
-std::string MainBundleIdentifier() {
-  return base::SysNSStringToUTF8(MainBundle().bundleIdentifier);
-}
-
 NSBundle* OuterBundle() {
   if (g_override_outer_bundle) {
     return g_override_outer_bundle;
@@ -84,15 +80,6 @@ void SetOverrideMainBundle(NSBundle* bundle) {
 
 void SetOverrideOuterBundle(NSBundle* bundle) {
   g_override_outer_bundle = bundle;
-}
-
-void SetOverrideFrameworkBundle(NSBundle* bundle) {
-  g_override_framework_bundle = bundle;
-}
-
-void SetOverrideMainBundlePath(const FilePath& file_path) {
-  NSBundle* bundle = BundleFromPath(file_path);
-  g_override_main_bundle = bundle;
 }
 
 void SetOverrideOuterBundlePath(const FilePath& file_path) {

@@ -120,10 +120,6 @@ class BASE_EXPORT CancelableTaskTracker {
   // noops.
   void TryCancelAll();
 
-  // Returns true iff there are in-flight tasks that are still being
-  // tracked.
-  bool HasTrackedTasks() const;
-
  private:
   // Cancellation flags are ref-counted to ensure they remain valid even if the
   // tracker and its calling thread are torn down while there are still

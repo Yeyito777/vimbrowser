@@ -73,7 +73,6 @@ class COMPONENT_EXPORT(OZONE_BASE) InputController {
   // Keyboard settings.
   virtual bool IsCapsLockEnabled() = 0;
   virtual void SetCapsLockEnabled(bool enabled) = 0;
-  virtual void SetNumLockEnabled(bool enabled) = 0;
   virtual bool IsAutoRepeatEnabled() = 0;
   virtual void SetAutoRepeatEnabled(bool enabled) = 0;
   virtual void SetAutoRepeatRate(const base::TimeDelta& delay,
@@ -94,58 +93,10 @@ class COMPONENT_EXPORT(OZONE_BASE) InputController {
       base::flat_map<int, std::vector<uint64_t>> key_bits_mapping) = 0;
   virtual std::vector<uint64_t> GetKeyboardKeyBits(int id) = 0;
 
-  // Touchpad settings.
-  // If `nullopt` is passed instead of a `device_id`, settings will be applied
-  // to all touchpads instead of per-device.
-  virtual void SetThreeFingerClick(bool enabled) = 0;
-  virtual void SetTouchpadSensitivity(std::optional<int> device_id,
-                                      int value) = 0;
-  virtual void SetTouchpadScrollSensitivity(std::optional<int> device_id,
-                                            int value) = 0;
-  virtual void SetTapToClick(std::optional<int> device_id, bool enabled) = 0;
-  virtual void SetTapDragging(std::optional<int> device_id, bool enabled) = 0;
-  virtual void SetNaturalScroll(std::optional<int> device_id, bool enabled) = 0;
-  virtual void SetTouchpadAcceleration(std::optional<int> device_id,
-                                       bool enabled) = 0;
-  virtual void SetTouchpadScrollAcceleration(std::optional<int> device_id,
-                                             bool enabled) = 0;
-  virtual void SetTouchpadHapticFeedback(std::optional<int> device_id,
-                                         bool enabled) = 0;
-  virtual void SetTouchpadHapticClickSensitivity(std::optional<int> device_id,
-                                                 int value) = 0;
-
-  // Mouse settings.
-  // If `nullopt` is passed instead of a `device_id`, settings will be applied
-  // to all mice instead of per-device.
-  virtual void SetMouseSensitivity(std::optional<int> device_id, int value) = 0;
-  virtual void SetMouseScrollSensitivity(std::optional<int> device_id,
-                                         int value) = 0;
-
   // Sets the primary button for the mouse. Passing true sets the right button
   // as primary, while false (the default) sets the left as primary.
   virtual void SetPrimaryButtonRight(std::optional<int> device_id,
                                      bool right) = 0;
-  virtual void SetMouseReverseScroll(std::optional<int> device_id,
-                                     bool enabled) = 0;
-  virtual void SetMouseAcceleration(std::optional<int> device_id,
-                                    bool enabled) = 0;
-  virtual void SetMouseScrollAcceleration(std::optional<int> device_id,
-                                          bool enabled) = 0;
-  virtual void SuspendMouseAcceleration() = 0;
-  virtual void EndMouseAccelerationSuspension() = 0;
-
-  // Pointing stick settings.
-  // If `nullopt` is passed instead of a `device_id`, settings will be applied
-  // to all pointing sticks instead of per-device.
-  virtual void SetPointingStickSensitivity(std::optional<int> device_id,
-                                           int value) = 0;
-
-  // Sets the primary button for the pointing stick. Passing true sets the right
-  // button as primary, while false (the default) sets the left as primary.
-  virtual void SetPointingStickPrimaryButtonRight(std::optional<int> device_id,
-                                                  bool right) = 0;
-  virtual void SetPointingStickAcceleration(std::optional<int> device_id,
-                                            bool enabled) = 0;
 
   // Gamepad settings.
   virtual void SetGamepadKeyBitsMapping(
@@ -161,13 +112,6 @@ class COMPONENT_EXPORT(OZONE_BASE) InputController {
 
   // Describe internal state for system log.
   virtual void DescribeForLog(DescribeForLogReply) const = 0;
-
-  // Temporarily enable/disable Tap-to-click. Used to enhance the user
-  // experience in some use cases (e.g., typing, watching video).
-  virtual void SetTapToClickPaused(bool state) = 0;
-
-  virtual void SetInternalTouchpadEnabled(bool enabled) = 0;
-  virtual bool IsInternalTouchpadEnabled() const = 0;
 
   virtual void SetTouchscreensEnabled(bool enabled) = 0;
 
@@ -193,28 +137,15 @@ class COMPONENT_EXPORT(OZONE_BASE) InputController {
       HapticTouchpadEffect effect,
       HapticTouchpadEffectStrength strength) = 0;
 
-  // If |enable_filter| is true, all keys on the internal keyboard except
-  // |allowed_keys| are disabled.
-  virtual void SetInternalKeyboardFilter(bool enable_filter,
-                                         std::vector<DomCode> allowed_keys) = 0;
-
   virtual void GetGesturePropertiesService(
       mojo::PendingReceiver<ui::ozone::mojom::GesturePropertiesService>
           receiver) = 0;
-
-  virtual bool AreAnyKeysPressed() = 0;
-
-  // Blocks all modifiers from being emitted on devices with the given device
-  // ids.
-  virtual void BlockModifiersOnDevices(std::vector<int> device_ids) = 0;
 
   // Disable all input devices until the returned object is destroyed.
   // When called multiple times the input devices remain disabled until all
   // scoped return values are destroyed.
   [[nodiscard]] virtual std::unique_ptr<ScopedDisableInputDevices>
   DisableInputDevices() = 0;
-
-  virtual bool AreInputDevicesEnabled() const = 0;
 
   // Disable imposter check when a keyboard is connected to the device. When a
   // new keyboard is connected to the device it is checked for being an

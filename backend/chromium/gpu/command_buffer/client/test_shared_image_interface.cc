@@ -22,7 +22,6 @@
 #include "gpu/command_buffer/common/shared_image_capabilities.h"
 #include "gpu/ipc/common/command_buffer_id.h"
 #include "testing/gtest/include/gtest/gtest.h"
-#include "ui/gfx/gpu_fence.h"
 #include "ui/gfx/gpu_memory_buffer_handle.h"
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
@@ -299,14 +298,6 @@ void TestSharedImageInterface::UpdateSharedImage(
   base::AutoLock locked(lock_);
   DCHECK(shared_images_.find(mailbox) != shared_images_.end());
   num_update_shared_image_no_fence_calls_++;
-}
-
-void TestSharedImageInterface::UpdateSharedImage(
-    const SyncToken& sync_token,
-    std::unique_ptr<gfx::GpuFence> acquire_fence,
-    const Mailbox& mailbox) {
-  base::AutoLock locked(lock_);
-  DCHECK(shared_images_.find(mailbox) != shared_images_.end());
 }
 
 scoped_refptr<ClientSharedImage> TestSharedImageInterface::ImportSharedImage(

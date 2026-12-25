@@ -38,8 +38,6 @@ class AURA_EXPORT WindowTreeHostPlatform : public WindowTreeHost,
 
   static WindowTreeHostPlatform* GetHostForWindow(aura::Window* window);
 
-  // WindowTreeHost:
-  ui::EventSource* GetEventSource() override;
   gfx::AcceleratedWidget GetAcceleratedWidget() override;
   void ShowImpl() override;
   void HideImpl() override;
@@ -69,8 +67,6 @@ class AURA_EXPORT WindowTreeHostPlatform : public WindowTreeHost,
     virtual std::unique_ptr<ui::PlatformWindow> Create(
         WindowTreeHostPlatform*) = 0;
   };
-  static void SetPlatformWindowFactoryDelegateForTesting(
-      PlatformWindowFactoryDelegateForTesting* delegate);
 
  protected:
   // NOTE: this does not call CreateCompositor(); subclasses must call
@@ -93,7 +89,6 @@ class AURA_EXPORT WindowTreeHostPlatform : public WindowTreeHost,
                             ui::PlatformWindowState new_state) override;
   void OnLostCapture() override;
   void OnAcceleratedWidgetAvailable(gfx::AcceleratedWidget widget) override;
-  void OnWillDestroyAcceleratedWidget() override;
   void OnAcceleratedWidgetDestroyed() override;
   void OnActivationChanged(bool active) override;
   void OnCursorUpdate() override;

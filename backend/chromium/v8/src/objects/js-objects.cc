@@ -38,7 +38,6 @@
 #include "src/objects/heap-object.h"
 #include "src/objects/js-array-buffer-inl.h"
 #include "src/objects/js-array-inl.h"
-#include "src/objects/js-atomics-synchronization.h"
 #include "src/objects/js-collection.h"
 #include "src/objects/js-disposable-stack.h"
 #include "src/objects/js-generator-inl.h"
@@ -47,9 +46,6 @@
 #include "src/objects/js-raw-json-inl.h"
 #include "src/objects/js-regexp-inl.h"
 #include "src/objects/js-regexp-string-iterator.h"
-#include "src/objects/js-shadow-realm.h"
-#include "src/objects/js-shared-array-inl.h"
-#include "src/objects/js-struct-inl.h"
 #include "src/objects/property-details.h"
 #ifdef V8_TEMPORAL_SUPPORT
 #include "src/objects/js-temporal-objects-inl.h"
@@ -535,7 +531,7 @@ Maybe<bool> JSReceiver::SetOrCopyDataProperties(
 
 Tagged<String> JSReceiver::class_name() {
   ReadOnlyRoots roots = GetReadOnlyRoots();
-  if (IsJSFunctionOrBoundFunctionOrWrappedFunction(*this)) {
+  if (IsJSFunctionOrBoundFunction(*this)) {
     return roots.Function_string();
   }
   if (IsJSArgumentsObject(*this)) return roots.Arguments_string();
@@ -579,14 +575,6 @@ Tagged<String> JSReceiver::class_name() {
   }
   if (IsJSWeakMap(*this)) return roots.WeakMap_string();
   if (IsJSWeakSet(*this)) return roots.WeakSet_string();
-  if (IsShared(*this)) {
-    if (IsJSSharedStruct(*this)) return roots.SharedStruct_string();
-    if (IsJSSharedArray(*this)) return roots.SharedArray_string();
-    if (IsJSAtomicsMutex(*this)) return roots.AtomicsMutex_string();
-    if (IsJSAtomicsCondition(*this)) return roots.AtomicsCondition_string();
-    // Other shared values are primitives.
-    UNREACHABLE();
-  }
 
   return roots.Object_string();
 }
@@ -727,11 +715,6 @@ MaybeDirectHandle<NativeContext> JSReceiver::GetFunctionRealm(
     if (InstanceTypeChecker::IsJSBoundFunction(instance_type)) {
       Tagged<JSBoundFunction> function = Cast<JSBoundFunction>(current);
       current = function->bound_target_function();
-      continue;
-    }
-    if (InstanceTypeChecker::IsJSWrappedFunction(instance_type)) {
-      Tagged<JSWrappedFunction> function = Cast<JSWrappedFunction>(current);
-      current = function->wrapped_target_function();
       continue;
     }
     Tagged<JSObject> object = Cast<JSObject>(current);
@@ -1242,11 +1225,6 @@ Maybe<bool> JSReceiver::DefineOwnProperty(Isolate* isolate,
   if (IsWasmObject(*object)) {
     RETURN_FAILURE(isolate, kThrowOnError,
                    NewTypeError(MessageTemplate::kWasmObjectsAreOpaque));
-  }
-  if (IsAlwaysSharedSpaceJSObject(*object)) {
-    return AlwaysSharedSpaceJSObject::DefineOwnProperty(
-        isolate, Cast<AlwaysSharedSpaceJSObject>(object), key, desc,
-        should_throw);
   }
 
   // OrdinaryDefineOwnProperty, by virtue of calling
@@ -1844,7 +1822,6 @@ Maybe<bool> JSReceiver::AddPrivateField(LookupIterator* it,
                                         DirectHandle<Object> value,
                                         Maybe<ShouldThrow> should_throw) {
   DirectHandle<JSReceiver> receiver = Cast<JSReceiver>(it->GetReceiver());
-  DCHECK(!IsAlwaysSharedSpaceJSObject(*receiver));
   Isolate* isolate = it->isolate();
   DCHECK(it->GetName()->IsAnyPrivateName());
   DirectHandle<Symbol> symbol = Cast<Symbol>(it->GetName());
@@ -2623,8 +2600,6 @@ int JSObject::GetHeaderSize(InstanceType type,
       return JSMessageObject::kHeaderSize;
     case JS_EXTERNAL_OBJECT_TYPE:
       return JSExternalObject::kHeaderSize;
-    case JS_SHADOW_REALM_TYPE:
-      return JSShadowRealm::kHeaderSize;
     case JS_STRING_ITERATOR_TYPE:
       return JSStringIterator::kHeaderSize;
     case JS_ITERATOR_MAP_HELPER_TYPE:
@@ -2643,14 +2618,6 @@ int JSObject::GetHeaderSize(InstanceType type,
       return JSModuleNamespace::kHeaderSize;
     case JS_DEFERRED_MODULE_NAMESPACE_TYPE:
       return JSDeferredModuleNamespace::kHeaderSize;
-    case JS_SHARED_ARRAY_TYPE:
-      return JSSharedArray::kHeaderSize;
-    case JS_SHARED_STRUCT_TYPE:
-      return JSSharedStruct::kHeaderSize;
-    case JS_ATOMICS_MUTEX_TYPE:
-      return JSAtomicsMutex::kHeaderSize;
-    case JS_ATOMICS_CONDITION_TYPE:
-      return JSAtomicsCondition::kHeaderSize;
 #ifdef V8_TEMPORAL_SUPPORT
     case JS_TEMPORAL_DURATION_TYPE:
       return JSTemporalDuration::kHeaderSize;
@@ -2671,8 +2638,6 @@ int JSObject::GetHeaderSize(InstanceType type,
 #endif  // V8_TEMPORAL_SUPPORT
     case JS_VALID_ITERATOR_WRAPPER_TYPE:
       return JSValidIteratorWrapper::kHeaderSize;
-    case JS_WRAPPED_FUNCTION_TYPE:
-      return JSWrappedFunction::kHeaderSize;
     case JS_RAW_JSON_TYPE:
       return JSRawJson::kHeaderSize;
 #ifdef V8_INTL_SUPPORT
@@ -2981,18 +2946,6 @@ void JSObject::JSObjectShortPrint(StringStream* accumulator) {
       accumulator->Add("<JS AsyncGenerator>");
       break;
     }
-    case JS_SHARED_ARRAY_TYPE:
-      accumulator->Add("<JSSharedArray>");
-      break;
-    case JS_SHARED_STRUCT_TYPE:
-      accumulator->Add("<JSSharedStruct>");
-      break;
-    case JS_ATOMICS_MUTEX_TYPE:
-      accumulator->Add("<JSAtomicsMutex>");
-      break;
-    case JS_ATOMICS_CONDITION_TYPE:
-      accumulator->Add("<JSAtomicsCondition>");
-      break;
     case JS_MESSAGE_OBJECT_TYPE:
       accumulator->Add("<JSMessageObject>");
       break;
@@ -4523,17 +4476,6 @@ Maybe<bool> JSObject::PreventExtensionsWithTransition(
         isolate, PrototypeIterator::GetCurrent<JSObject>(iter), should_throw);
   }
 
-  // Shared objects are designed to have fixed layout, i.e. their maps are
-  // effectively immutable. They are constructed seal, but the semantics of
-  // ordinary ECMAScript objects allow sealed to be upgraded to frozen. This
-  // upgrade violates the fixed layout invariant and is disallowed.
-  if (IsAlwaysSharedSpaceJSObject(*object)) {
-    DCHECK(FastTestIntegrityLevel(isolate, *object, SEALED));
-    if (attrs != FROZEN) return Just(true);
-    RETURN_FAILURE(isolate, should_throw,
-                   NewTypeError(MessageTemplate::kCannotFreeze));
-  }
-
   if (object->map()->has_named_interceptor() ||
       object->map()->has_indexed_interceptor() ||
       (object->HasTypedArrayOrRabGsabTypedArrayElements() &&
@@ -4705,15 +4647,6 @@ Handle<JSAny> JSObject::FastPropertyAt(Isolate* isolate,
   return Object::WrapForRead(isolate, raw_value, representation);
 }
 
-DirectHandle<JSAny> JSObject::FastPropertyAt(Isolate* isolate,
-                                             DirectHandle<JSObject> object,
-                                             Representation representation,
-                                             FieldIndex index,
-                                             SeqCstAccessTag tag) {
-  Handle<JSAny> raw_value(object->RawFastPropertyAt(index, tag), isolate);
-  return Object::WrapForRead(isolate, raw_value, representation);
-}
-
 // static
 Handle<Object> JSObject::DictionaryPropertyAt(Isolate* isolate,
                                               DirectHandle<JSObject> object,
@@ -4753,8 +4686,7 @@ bool JSObject::HasEnumerableElements() {
     case PACKED_FROZEN_ELEMENTS:
     case PACKED_SEALED_ELEMENTS:
     case PACKED_NONEXTENSIBLE_ELEMENTS:
-    case PACKED_DOUBLE_ELEMENTS:
-    case SHARED_ARRAY_ELEMENTS: {
+    case PACKED_DOUBLE_ELEMENTS: {
       uint32_t length = IsJSArray(object)
                             ? Smi::ToUInt(Cast<JSArray>(object)->length())
                             : object->elements()->ulength().value();
@@ -5163,15 +5095,8 @@ void JSObject::LazyRegisterPrototypeUser(DirectHandle<Map> user,
       break;
     }
     DirectHandle<Object> maybe_proto = PrototypeIterator::GetCurrent(iter);
-    // This checks for both proxies and shared objects.
-    //
     // Proxies on the prototype chain are not supported. They make it
     // impossible to make any assumptions about the prototype chain anyway.
-    //
-    // Objects in the shared heap have fixed layouts and their maps never
-    // change, so they don't need to be tracked as prototypes
-    // anyway. Additionally, registering users of shared objects is not
-    // threadsafe.
     if (!IsAnyObjectThatCanBeTrackedAsPrototype(*maybe_proto)) continue;
     DirectHandle<JSReceiver> proto = Cast<JSReceiver>(maybe_proto);
     DirectHandle<PrototypeInfo> proto_info =
@@ -5706,7 +5631,6 @@ uint32_t JSObject::GetFastElementsUsage() {
     case PACKED_FROZEN_ELEMENTS:
     case PACKED_SEALED_ELEMENTS:
     case PACKED_NONEXTENSIBLE_ELEMENTS:
-    case SHARED_ARRAY_ELEMENTS:
       return IsJSArray(*this) ? Smi::ToUInt(Cast<JSArray>(*this)->length())
                               : store->ulength().value();
     case FAST_SLOPPY_ARGUMENTS_ELEMENTS:
@@ -5767,17 +5691,6 @@ Maybe<bool> JSObject::HasRealNamedCallbackProperty(
   Maybe<PropertyAttributes> maybe_result = GetPropertyAttributes(&it);
   return maybe_result.IsJust() ? Just(it.state() == LookupIterator::ACCESSOR)
                                : Nothing<bool>();
-}
-
-Tagged<Object> JSObject::RawFastPropertyAtCompareAndSwap(
-    FieldIndex index, Tagged<Object> expected, Tagged<Object> value,
-    SeqCstAccessTag tag) {
-  return HeapObject::SeqCst_CompareAndSwapField(
-      expected, value,
-      [=, this](Tagged<Object> expected_value, Tagged<Object> new_value) {
-        return RawFastPropertyAtCompareAndSwapInternal(index, expected_value,
-                                                       new_value, tag);
-      });
 }
 
 bool JSGlobalProxy::IsDetached() { return !GetCreationContext().has_value(); }

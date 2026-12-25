@@ -89,10 +89,6 @@ EVENTS_EXPORT base::TimeTicks EventLatencyTimeFromNative(
 EVENTS_EXPORT gfx::PointF EventLocationFromNative(
     const PlatformEvent& native_event);
 
-// Gets the location in native system coordinate space.
-EVENTS_EXPORT gfx::Point EventSystemLocationFromNative(
-    const PlatformEvent& native_event);
-
 // Returns the KeyboardCode from a native event.
 EVENTS_EXPORT KeyboardCode
 KeyboardCodeFromNative(const PlatformEvent& native_event);
@@ -158,21 +154,11 @@ EVENTS_EXPORT bool GetScrollOffsets(const PlatformEvent& native_event,
                                     int* finger_count,
                                     EventMomentumPhase* momentum_phase);
 
-// Returns whether natural scrolling should be used for touchpad.
-EVENTS_EXPORT bool ShouldDefaultToNaturalScroll();
-
-// Returns whether or not the internal display produces touch events.
-EVENTS_EXPORT display::Display::TouchSupport GetInternalDisplayTouchSupport();
-
 EVENTS_EXPORT void ComputeEventLatencyOS(const PlatformEvent& native_event);
 
 EVENTS_EXPORT void ComputeEventLatencyOS(ui::EventType type,
                                          base::TimeTicks time_stamp,
                                          base::TimeTicks current_time);
-
-
-// Registers a custom event type.
-EVENTS_EXPORT int RegisterCustomEventType();
 
 // Updates the location of |located_event| from |current_window_origin| to be in
 // |target_window_origin|'s coordinate system so that it can be dispatched to a
@@ -181,14 +167,6 @@ EVENTS_EXPORT void ConvertEventLocationToTargetWindowLocation(
     const gfx::Point& target_window_origin,
     const gfx::Point& current_window_origin,
     ui::LocatedEvent* located_event);
-
-// Converts a value of an unsigned integer type to an Event::PropertyValue.
-template <base::bits::UnsignedInteger T>
-Event::PropertyValue ConvertToEventPropertyValue(const T& value) {
-  Event::PropertyValue property_value(sizeof(T));
-  base::span(property_value).copy_from(base::byte_span_from_ref(value));
-  return property_value;
-}
 
 // The following utilities are useful for debugging and tracing.
 

@@ -41,8 +41,6 @@ class VIEWS_EXPORT AccessiblePaneView : public View,
   // the pane was able to receive focus.
   bool SetPaneFocus(View* initial_focus);
 
-  bool pane_has_focus() const { return pane_has_focus_; }
-
   // Set focus to the pane with complete keyboard access, with the
   // focus initially set to the default child. Focus will be restored
   // to the last focused view if the user escapes.
@@ -69,10 +67,7 @@ class VIEWS_EXPORT AccessiblePaneView : public View,
   FocusTraversable* GetFocusTraversableParent() override;
   View* GetFocusTraversableParentView() override;
 
-  // For testing only.
-  const ui::Accelerator& home_key() const { return home_key_; }
   const ui::Accelerator& end_key() const { return end_key_; }
-  const ui::Accelerator& escape_key() const { return escape_key_; }
   const ui::Accelerator& up_key() const { return up_key_; }
   const ui::Accelerator& down_key() const { return down_key_; }
   const ui::Accelerator& left_key() const { return left_key_; }
@@ -99,13 +94,6 @@ class VIEWS_EXPORT AccessiblePaneView : public View,
   View* GetLastFocusableChild();
 
   FocusManager* focus_manager() const { return focus_manager_; }
-
-  // When finishing navigation by pressing ESC, it is allowed to surrender the
-  // focus to another window if if |allow| is set and no previous view can be
-  // found.
-  void set_allow_deactivate_on_esc(bool allow) {
-    allow_deactivate_on_esc_ = allow;
-  }
 
  private:
   bool pane_has_focus_ = false;

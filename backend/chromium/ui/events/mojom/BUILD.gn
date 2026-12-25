@@ -78,7 +78,6 @@ mojom("mojom") {
         "//ui/gfx/geometry/mojom",
         "//ui/latency/mojom",
       ]
-      traits_deps = [ "//ipc:param_traits" ]
     },
   ]
 

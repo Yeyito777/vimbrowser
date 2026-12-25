@@ -121,10 +121,6 @@ void InkDropEventHandler::OnMouseEvent(ui::MouseEvent* event) {
   }
 }
 
-std::string_view InkDropEventHandler::GetLogContext() const {
-  return "InkDropEventHandler";
-}
-
 void InkDropEventHandler::OnViewVisibilityChanged(View* observed_view,
                                                   View* starting_view,
                                                   bool visible) {

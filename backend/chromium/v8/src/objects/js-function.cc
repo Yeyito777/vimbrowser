@@ -333,15 +333,14 @@ void JSFunction::SetInterruptBudget(
 }
 
 // static
-Maybe<bool> JSFunctionOrBoundFunctionOrWrappedFunction::CopyNameAndLength(
-    Isolate* isolate,
-    DirectHandle<JSFunctionOrBoundFunctionOrWrappedFunction> function,
+Maybe<bool> JSFunctionOrBoundFunction::CopyNameAndLength(
+    Isolate* isolate, DirectHandle<JSFunctionOrBoundFunction> function,
     DirectHandle<JSReceiver> target, DirectHandle<String> prefix,
     int arg_count) {
   // Setup the "length" property based on the "length" of the {target}.
   // If the targets length is the default JSFunction accessor, we can keep the
   // accessor that's installed by default on the
-  // JSBoundFunction/JSWrappedFunction. It lazily computes the value from the
+  // JSBoundFunction. It lazily computes the value from the
   // underlying internal length.
   DirectHandle<AccessorInfo> function_length_accessor =
       isolate->factory()->function_length_accessor();
@@ -377,7 +376,7 @@ Maybe<bool> JSFunctionOrBoundFunctionOrWrappedFunction::CopyNameAndLength(
   // Setup the "name" property based on the "name" of the {target}.
   // If the target's name is the default JSFunction accessor, we can keep the
   // accessor that's installed by default on the
-  // JSBoundFunction/JSWrappedFunction. It lazily computes the value from the
+  // JSBoundFunction. It lazily computes the value from the
   // underlying internal name.
   DirectHandle<AccessorInfo> function_name_accessor =
       isolate->factory()->function_name_accessor();
@@ -395,12 +394,8 @@ Maybe<bool> JSFunctionOrBoundFunctionOrWrappedFunction::CopyNameAndLength(
       ASSIGN_RETURN_ON_EXCEPTION(
           isolate, name,
           Name::ToFunctionName(isolate, Cast<String>(target_name)));
-      if (!prefix.is_null()) {
-        ASSIGN_RETURN_ON_EXCEPTION(
-            isolate, name, isolate->factory()->NewConsString(prefix, name));
-      }
-    } else if (prefix.is_null()) {
-      name = isolate->factory()->empty_string();
+      ASSIGN_RETURN_ON_EXCEPTION(
+          isolate, name, isolate->factory()->NewConsString(prefix, name));
     } else {
       name = prefix;
     }
@@ -427,14 +422,6 @@ MaybeHandle<String> JSBoundFunction::GetName(
                                factory->NewConsString(prefix, target_name));
     function = direct_handle(
         Cast<JSBoundFunction>(function->bound_target_function()), isolate);
-  }
-  if (IsJSWrappedFunction(function->bound_target_function())) {
-    DirectHandle<JSWrappedFunction> target(
-        Cast<JSWrappedFunction>(function->bound_target_function()), isolate);
-    Handle<String> name;
-    ASSIGN_RETURN_ON_EXCEPTION(isolate, name,
-                               JSWrappedFunction::GetName(isolate, target));
-    return factory->NewConsString(target_name, name);
   }
   if (IsJSFunction(function->bound_target_function())) {
     DirectHandle<JSFunction> target(
@@ -463,18 +450,6 @@ Maybe<uint32_t> JSBoundFunction::GetLength(
       nof_bound_arguments = Smi::kMaxValue;
     }
   }
-  if (IsJSWrappedFunction(function->bound_target_function())) {
-    DirectHandle<JSWrappedFunction> target(
-        Cast<JSWrappedFunction>(function->bound_target_function()), isolate);
-    uint32_t target_length = 0;
-    ASSIGN_RETURN_ON_EXCEPTION(isolate, target_length,
-                               JSWrappedFunction::GetLength(isolate, target));
-    uint32_t length = 0;
-    if (target_length > nof_bound_arguments) {
-      length = target_length - nof_bound_arguments;
-    }
-    return Just(length);
-  }
   // All non JSFunction targets get a direct property and don't use this
   // accessor.
   DirectHandle<JSFunction> target(
@@ -492,101 +467,6 @@ Maybe<uint32_t> JSBoundFunction::GetLength(
 DirectHandle<String> JSBoundFunction::ToString(
     Isolate* isolate, DirectHandle<JSBoundFunction> function) {
   return isolate->factory()->function_native_code_string();
-}
-
-// static
-MaybeHandle<String> JSWrappedFunction::GetName(
-    Isolate* isolate, DirectHandle<JSWrappedFunction> function) {
-  STACK_CHECK(isolate, MaybeHandle<String>());
-  Factory* factory = isolate->factory();
-  Handle<String> target_name = factory->empty_string();
-  DirectHandle<JSReceiver> target(function->wrapped_target_function(), isolate);
-  if (IsJSBoundFunction(*target)) {
-    return JSBoundFunction::GetName(
-        isolate, direct_handle(
-                     Cast<JSBoundFunction>(function->wrapped_target_function()),
-                     isolate));
-  } else if (IsJSFunction(*target)) {
-    return JSFunction::GetName(
-        isolate,
-        direct_handle(Cast<JSFunction>(function->wrapped_target_function()),
-                      isolate));
-  }
-  // This will omit the proper target name for bound JSProxies.
-  return target_name;
-}
-
-// static
-Maybe<uint32_t> JSWrappedFunction::GetLength(
-    Isolate* isolate, DirectHandle<JSWrappedFunction> function) {
-  STACK_CHECK(isolate, Nothing<uint32_t>());
-  DirectHandle<JSReceiver> target(function->wrapped_target_function(), isolate);
-  if (IsJSBoundFunction(*target)) {
-    return JSBoundFunction::GetLength(
-        isolate, direct_handle(
-                     Cast<JSBoundFunction>(function->wrapped_target_function()),
-                     isolate));
-  }
-  // All non JSFunction targets get a direct property and don't use this
-  // accessor.
-  return Just(Cast<JSFunction>(target)->length());
-}
-
-// static
-DirectHandle<String> JSWrappedFunction::ToString(
-    Isolate* isolate, DirectHandle<JSWrappedFunction> function) {
-  return isolate->factory()->function_native_code_string();
-}
-
-// static
-MaybeDirectHandle<Object> JSWrappedFunction::Create(
-    Isolate* isolate, DirectHandle<NativeContext> creation_context,
-    DirectHandle<JSReceiver> value) {
-  // The value must be a callable according to the specification.
-  DCHECK(IsCallable(*value));
-  // The intermediate wrapped functions are not user-visible. And calling a
-  // wrapped function won't cause a side effect in the creation realm.
-  // Unwrap here to avoid nested unwrapping at the call site.
-  if (IsJSWrappedFunction(*value)) {
-    auto target_wrapped = Cast<JSWrappedFunction>(value);
-    value = direct_handle(target_wrapped->wrapped_target_function(), isolate);
-  }
-
-  // 1. Let internalSlotsList be the internal slots listed in Table 2, plus
-  // [[Prototype]] and [[Extensible]].
-  // 2. Let wrapped be ! MakeBasicObject(internalSlotsList).
-  // 3. Set wrapped.[[Prototype]] to
-  // callerRealm.[[Intrinsics]].[[%Function.prototype%]].
-  // 4. Set wrapped.[[Call]] as described in 2.1.
-  // 5. Set wrapped.[[WrappedTargetFunction]] to Target.
-  // 6. Set wrapped.[[Realm]] to callerRealm.
-  DirectHandle<JSWrappedFunction> wrapped =
-      isolate->factory()->NewJSWrappedFunction(creation_context, value);
-
-  // 7. Let result be CopyNameAndLength(wrapped, Target, "wrapped").
-  Maybe<bool> is_abrupt =
-      JSFunctionOrBoundFunctionOrWrappedFunction::CopyNameAndLength(
-          isolate, wrapped, value, DirectHandle<String>(), 0);
-
-  // 8. If result is an Abrupt Completion, throw a TypeError exception.
-  if (is_abrupt.IsNothing()) {
-    DCHECK(isolate->has_exception());
-    DirectHandle<Object> exception(isolate->exception(), isolate);
-    isolate->clear_exception();
-
-    // The TypeError thrown is created with creation Realm's TypeError
-    // constructor instead of the executing Realm's.
-    DirectHandle<JSFunction> type_error_function(
-        creation_context->type_error_function(), isolate);
-    DirectHandle<String> string =
-        Object::NoSideEffectsToString(isolate, exception);
-    THROW_NEW_ERROR(isolate, NewError(type_error_function,
-                                      MessageTemplate::kCannotWrap, string));
-  }
-  DCHECK(is_abrupt.FromJust());
-
-  // 9. Return wrapped.
-  return wrapped;
 }
 
 // static
@@ -1021,7 +901,6 @@ bool CanSubclassHaveInobjectProperties(InstanceType instance_type) {
     case JS_PROMISE_TYPE:
     case JS_REG_EXP_TYPE:
     case JS_SET_TYPE:
-    case JS_SHADOW_REALM_TYPE:
     case JS_SPECIAL_API_OBJECT_TYPE:
     case JS_TYPED_ARRAY_TYPE:
     case JS_PRIMITIVE_WRAPPER_TYPE:
@@ -1074,7 +953,6 @@ bool CanSubclassHaveInobjectProperties(InstanceType instance_type) {
     case JS_GLOBAL_OBJECT_TYPE:
     case JS_GLOBAL_PROXY_TYPE:
     case JS_PROXY_TYPE:
-    case JS_WRAPPED_FUNCTION_TYPE:
     case MAP_TYPE:
     case ODDBALL_TYPE:
     case PROPERTY_CELL_TYPE:

@@ -9,7 +9,6 @@
 
 #include "base/component_export.h"
 #include "base/memory/raw_ptr.h"
-#include "base/observer_list.h"
 #include "ui/aura/client/capture_client.h"
 #include "ui/aura/window_observer.h"
 
@@ -52,8 +51,6 @@ class COMPONENT_EXPORT(UI_WM) CaptureController
   void ReleaseCapture(aura::Window* window) override;
   aura::Window* GetCaptureWindow() override;
   aura::Window* GetGlobalCaptureWindow() override;
-  void AddObserver(aura::client::CaptureClientObserver* observer) override;
-  void RemoveObserver(aura::client::CaptureClientObserver* observer) override;
 
  private:
   friend class ScopedCaptureClient;
@@ -77,14 +74,6 @@ class COMPONENT_EXPORT(UI_WM) CaptureController
   std::map<aura::Window*,
            raw_ptr<aura::client::CaptureDelegate, CtnExperimental>>
       delegates_;
-
-  // TODO(crbug.com/484371187): Investigate if reentrancy can be removed.
-  base::ObserverList<
-      aura::client::CaptureClientObserver,
-      /*check_empty=*/false,
-      /*reentrancy=*/
-      base::ObserverListReentrancyPolicy::kAllowReentrancyUntriaged>::Unchecked
-      observers_;
 };
 
 // ScopedCaptureClient is responsible for creating a CaptureClient for a

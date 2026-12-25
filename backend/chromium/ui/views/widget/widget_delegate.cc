@@ -69,10 +69,6 @@ void WidgetDelegate::SetCanActivate(bool can_activate) {
 
 void WidgetDelegate::OnWidgetMove() {}
 
-void WidgetDelegate::OnDisplayChanged() {}
-
-void WidgetDelegate::OnWorkAreaChanged() {}
-
 bool WidgetDelegate::OnCloseRequested(Widget::ClosedReason close_reason) {
   return true;
 }
@@ -132,14 +128,6 @@ std::u16string WidgetDelegate::GetWindowTitle() const {
 
 bool WidgetDelegate::ShouldShowWindowTitle() const {
   return params_.show_title;
-}
-
-bool WidgetDelegate::ShouldCenterWindowTitleText() const {
-#if defined(USE_AURA)
-  return params_.center_title;
-#else
-  return false;
-#endif
 }
 
 // TODO(ffred): refactor this method.
@@ -396,10 +384,6 @@ bool WidgetDelegate::ShouldDescendIntoChildForEventHandling(
   return true;
 }
 
-void WidgetDelegate::SetAccessibleWindowRole(ax::mojom::Role role) {
-  params_.accessible_role = role;
-}
-
 void WidgetDelegate::SetAccessibleTitle(std::u16string title) {
   params_.accessible_title = std::move(title);
 
@@ -445,20 +429,8 @@ void WidgetDelegate::SetFocusTraversesOut(bool focus_traverses_out) {
   params_.focus_traverses_out = focus_traverses_out;
 }
 
-void WidgetDelegate::SetEnableArrowKeyTraversal(
-    bool enable_arrow_key_traversal) {
-  params_.enable_arrow_key_traversal = enable_arrow_key_traversal;
-}
-
 void WidgetDelegate::SetIcon(ui::ImageModel icon) {
   params_.icon = std::move(icon);
-  if (GetWidget()) {
-    GetWidget()->UpdateWindowIcon();
-  }
-}
-
-void WidgetDelegate::SetAppIcon(ui::ImageModel icon) {
-  params_.app_icon = std::move(icon);
   if (GetWidget()) {
     GetWidget()->UpdateWindowIcon();
   }
@@ -476,13 +448,6 @@ void WidgetDelegate::SetModalType(ui::mojom::ModalType modal_type) {
 
 void WidgetDelegate::SetShowCloseButton(bool show_close_button) {
   params_.show_close_button = show_close_button;
-}
-
-void WidgetDelegate::SetShowIcon(bool show_icon) {
-  params_.show_icon = show_icon;
-  if (GetWidget()) {
-    GetWidget()->UpdateWindowIcon();
-  }
 }
 
 void WidgetDelegate::SetShowTitle(bool show_title) {
@@ -507,12 +472,6 @@ void WidgetDelegate::SetTitle(int title_message_id) {
   SetTitle(l10n_util::GetStringUTF16(title_message_id));
 }
 
-#if defined(USE_AURA)
-void WidgetDelegate::SetCenterTitle(bool center_title) {
-  params_.center_title = center_title;
-}
-#endif
-
 void WidgetDelegate::SetHasWindowSizeControls(bool has_controls) {
   SetCanFullscreen(has_controls);
   SetCanMaximize(has_controls);
@@ -526,10 +485,6 @@ void WidgetDelegate::RegisterWidgetInitializedCallback(
   widget_initialized_callbacks_->emplace_back(std::move(callback));
 }
 
-void WidgetDelegate::RegisterWindowClosingCallback(base::OnceClosure callback) {
-  window_closing_callbacks_.emplace_back(std::move(callback));
-}
-
 void WidgetDelegate::RegisterWindowWillCloseCallback(
     RegisterWillCloseCallbackPassKey,
     base::OnceClosure callback) {
@@ -540,21 +495,6 @@ void WidgetDelegate::RegisterDeleteDelegateCallback(
     RegisterDeleteCallbackPassKey,
     base::OnceClosure callback) {
   delete_delegate_callbacks_.emplace_back(std::move(callback));
-}
-
-void WidgetDelegate::SetClientViewFactory(ClientViewFactory factory) {
-  DCHECK(!GetWidget());
-  client_view_factory_ = std::move(factory);
-}
-
-void WidgetDelegate::SetFrameViewFactory(FrameViewFactory factory) {
-  DCHECK(!GetWidget());
-  frame_view_factory_ = std::move(factory);
-}
-
-void WidgetDelegate::SetOverlayViewFactory(OverlayViewFactory factory) {
-  DCHECK(!GetWidget());
-  overlay_view_factory_ = std::move(factory);
 }
 
 void WidgetDelegate::SetContentsViewImpl(std::unique_ptr<View> contents) {

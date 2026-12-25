@@ -143,7 +143,6 @@ class AX_BASE_EXPORT AXMode {
   constexpr AXMode operator~() const { return {~flags_, ~filter_flags_}; }
 
   bool HasFilterFlags(uint32_t filter_flag) const;
-  void SetFilterFlags(uint32_t filter_flag, bool value);
 
   std::string ToString() const;
 

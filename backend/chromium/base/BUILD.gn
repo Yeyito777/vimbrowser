@@ -261,15 +261,12 @@ component("base") {
     "functional/concurrent_callbacks.h",
     "functional/concurrent_closures.cc",
     "functional/concurrent_closures.h",
-    "functional/disallow_unretained.h",
     "functional/function_ref.h",
     "functional/is_callback.h",
     "functional/unretained_traits.h",
     "gtest_prod_util.h",
     "hash/hash.cc",
     "hash/hash.h",
-    "hash/legacy_hash.cc",
-    "hash/legacy_hash.h",
     "json/json_common.h",
     "json/json_reader.cc",
     "json/json_reader.h",
@@ -304,8 +301,6 @@ component("base") {
     "memory/aligned_memory.cc",
     "memory/aligned_memory.h",
     "memory/asan_interface.h",
-    "memory/available_memory_monitor.cc",
-    "memory/available_memory_monitor.h",
     "memory/free_deleter.h",
     "memory/memory_pressure_level.h",
     "memory/memory_pressure_listener.cc",
@@ -448,8 +443,6 @@ component("base") {
     "power_monitor/power_monitor.h",
     "power_monitor/power_monitor_device_source.cc",
     "power_monitor/power_monitor_device_source.h",
-    "power_monitor/power_monitor_features.cc",
-    "power_monitor/power_monitor_features.h",
     "power_monitor/power_monitor_source.cc",
     "power_monitor/power_monitor_source.h",
     "power_monitor/power_observer.h",
@@ -478,8 +471,6 @@ component("base") {
     "sampling_heap_profiler/poisson_allocation_sampler.h",
     "sampling_heap_profiler/sampling_heap_profiler.cc",
     "sampling_heap_profiler/sampling_heap_profiler.h",
-    "scoped_add_feature_flags.cc",
-    "scoped_add_feature_flags.h",
     "scoped_clear_last_error.h",
     "scoped_environment_variable_override.cc",
     "scoped_environment_variable_override.h",
@@ -501,8 +492,6 @@ component("base") {
     "strings/durable_string_view.h",
     "strings/escape.cc",
     "strings/escape.h",
-    "strings/lazy_string_builder.cc",
-    "strings/lazy_string_builder.h",
     "strings/levenshtein_distance.cc",
     "strings/levenshtein_distance.h",
     "strings/pattern.cc",
@@ -549,8 +538,6 @@ component("base") {
     "supports_user_data.h",
     "synchronization/atomic_flag.cc",
     "synchronization/atomic_flag.h",
-    "synchronization/cancelable_event.cc",
-    "synchronization/cancelable_event.h",
     "synchronization/condition_variable.h",
     "synchronization/lock.cc",
     "synchronization/lock.h",
@@ -597,8 +584,6 @@ component("base") {
     "task/post_job.cc",
     "task/post_job.h",
     "task/post_task_and_reply_with_result_internal.h",
-    "task/scoped_set_task_priority_for_current_thread.cc",
-    "task/scoped_set_task_priority_for_current_thread.h",
     "task/sequence_manager/associated_thread_id.cc",
     "task/sequence_manager/associated_thread_id.h",
     "task/sequence_manager/atomic_flag_set.cc",
@@ -664,8 +649,6 @@ component("base") {
     "task/task_traits.h",
     "task/thread_pool.cc",
     "task/thread_pool.h",
-    "task/thread_pool/delayed_priority_queue.cc",
-    "task/thread_pool/delayed_priority_queue.h",
     "task/thread_pool/delayed_task_manager.cc",
     "task/thread_pool/delayed_task_manager.h",
     "task/thread_pool/environment_config.cc",
@@ -773,12 +756,8 @@ component("base") {
     "timer/elapsed_timer.cc",
     "timer/elapsed_timer.h",
     "timer/hi_res_timer_manager.h",
-    "timer/lap_timer.cc",
-    "timer/lap_timer.h",
     "timer/timer.cc",
     "timer/timer.h",
-    "timer/wall_clock_timer.cc",
-    "timer/wall_clock_timer.h",
     "token.cc",
     "token.h",
     "trace_event/base_tracing_forward.h",
@@ -1120,8 +1099,6 @@ component("base") {
     "files/drive_info.h",
     "files/file_enumerator.cc",
     "files/file_enumerator.h",
-    "files/file_proxy.cc",
-    "files/file_proxy.h",
     "files/file_util.cc",
     "files/file_util.h",
     "files/important_file_writer.cc",
@@ -1216,13 +1193,6 @@ component("base") {
   if (is_posix && !is_ios) {
     sources += [ "process/process_posix.cc" ]
   }
-  if (!is_win && !is_chromeos && !is_linux) {
-    sources += [ "synchronization/cancelable_event_default.cc" ]
-  }
-
-  if (is_linux || is_chromeos) {
-    sources += [ "synchronization/cancelable_event_posix.cc" ]
-  }
 
   if (use_blink) {
     sources += [
@@ -1299,7 +1269,6 @@ component("base") {
       "apple/osstatus_logging.mm",
       "apple/owned_objc.h",
       "apple/owned_objc.mm",
-      "apple/scoped_cffiledescriptorref.h",
       "apple/scoped_cftyperef.h",
       "apple/scoped_dispatch_object.h",
       "apple/scoped_mach_port.cc",
@@ -1312,8 +1281,6 @@ component("base") {
       "apple/scoped_objc_class_swizzler.h",
       "apple/scoped_objc_class_swizzler.mm",
       "apple/scoped_typeref.h",
-      "apple/swift_callback_helpers.h",
-      "apple/swift_interop_util.h",
       "file_version_info_apple.h",
       "file_version_info_apple.mm",
       "files/file_util_apple.mm",
@@ -1368,14 +1335,8 @@ component("base") {
       "mac/launch_application.h",
       "mac/launch_application.mm",
       "mac/launch_services_spi.h",
-      "mac/launchd.cc",
-      "mac/launchd.h",
-      "mac/login_util.cc",
-      "mac/login_util.h",
       "mac/mac_util.h",
       "mac/mac_util.mm",
-      "mac/os_crash_dumps.cc",
-      "mac/os_crash_dumps.h",
       "mac/pasteboard_changed_observation.h",
       "mac/pasteboard_changed_observation.mm",
       "mac/process_requirement.cc",
@@ -1535,11 +1496,6 @@ component("base") {
     sources += [ "time/time_exploded_posix.cc" ]
   }
 
-  if ((is_posix && !is_apple) || is_fuchsia) {
-    sources += [
-        ]
-  }
-
   if ((is_posix && !is_apple && !is_chromeos) || is_fuchsia) {
     sources += [ "power_monitor/power_monitor_device_source_stub.cc" ]
   }
@@ -1559,8 +1515,6 @@ component("base") {
     "trace_event/heap_profiler.h",
     "trace_event/interned_args_helper.cc",
     "trace_event/interned_args_helper.h",
-    "trace_event/log_message.cc",
-    "trace_event/log_message.h",
     "trace_event/malloc_dump_provider.cc",
     "trace_event/malloc_dump_provider.h",
     "trace_event/measured_memory_dump_provider_info.cc",
@@ -1605,7 +1559,6 @@ component("base") {
     "trace_event/tracing_agent.cc",
     "trace_event/tracing_agent.h",
     "trace_event/typed_macros.h",
-    "trace_event/typed_macros_embedder_support.h",
     "tracing/perfetto_platform.cc",
     "tracing/perfetto_platform.h",
     "tracing/perfetto_task_runner.cc",
@@ -2153,7 +2106,6 @@ if (enable_nocompile_tests) {
       "safe_numerics_nocompile.nc",
       "sequence_checker_nocompile.nc",
       "strings/cstring_view_nocompile.nc",
-      "strings/lazy_string_builder_nocompile.nc",
       "strings/span_printf_nocompile.nc",
       "strings/string_split_nocompile.nc",
       "strings/string_view_util_nocompile.nc",

@@ -12,13 +12,13 @@ namespace v8 {
 namespace internal {
 
 class Isolate;
-class SafepointScope;
+class IsolateSafepointScope;
 
 class ReadOnlyPromotion final : public AllStatic {
  public:
-  V8_EXPORT_PRIVATE static void Promote(Isolate* isolate,
-                                        const SafepointScope& safepoint_scope,
-                                        const DisallowGarbageCollection& no_gc);
+  V8_EXPORT_PRIVATE static void Promote(
+      Isolate* isolate, const IsolateSafepointScope& safepoint_scope,
+      const DisallowGarbageCollection& no_gc);
 };
 
 }  // namespace internal

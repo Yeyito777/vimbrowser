@@ -4,14 +4,11 @@
 
 #include "ui/accessibility/ax_action_handler_base.h"
 
+#include "base/check_op.h"
 #include "ui/accessibility/ax_action_handler_registry.h"
 #include "ui/accessibility/ax_tree_id.h"
 
 namespace ui {
-
-bool AXActionHandlerBase::RequiresPerformActionPointInPixels() const {
-  return false;
-}
 
 AXActionHandlerBase::AXActionHandlerBase()
     : AXActionHandlerBase(AXTreeIDUnknown()) {}

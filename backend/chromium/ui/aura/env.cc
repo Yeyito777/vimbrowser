@@ -88,8 +88,6 @@ class EventObserverAdapter : public ui::EventHandler,
 // Env, public:
 
 Env::~Env() {
-  observers_.Notify(&EnvObserver::OnWillDestroyEnv);
-
   if (this == g_primary_instance)
     g_primary_instance = nullptr;
 }
@@ -147,28 +145,6 @@ void Env::SetTouchDown(bool is_touch_down) {
   is_touch_down_ = is_touch_down;
 }
 
-void Env::SetGestureRecognizer(
-    std::unique_ptr<ui::GestureRecognizer> gesture_recognizer) {
-  gesture_recognizer_ = std::move(gesture_recognizer);
-}
-
-gfx::Point Env::GetLastPointerPoint(ui::mojom::DragEventSource event_source,
-                                    Window* window,
-                                    std::optional<gfx::Point> fallback) {
-  if (event_source == ui::mojom::DragEventSource::kTouch) {
-    if (is_touch_down()) {
-      auto iter = last_touch_locations_.find(window);
-      if (iter != last_touch_locations_.end()) {
-        return iter->second;
-      }
-    }
-    if (fallback)
-      return *fallback;
-  }
-
-  return display::Screen::Get()->GetCursorScreenPoint();
-}
-
 WindowOcclusionTracker* Env::GetWindowOcclusionTracker() {
   if (!window_occlusion_tracker_) {
     // Use base::WrapUnique + new because of the constructor is private.
@@ -176,14 +152,6 @@ WindowOcclusionTracker* Env::GetWindowOcclusionTracker() {
   }
 
   return window_occlusion_tracker_.get();
-}
-
-void Env::PauseWindowOcclusionTracking() {
-  GetWindowOcclusionTracker()->Pause();
-}
-
-void Env::UnpauseWindowOcclusionTracking() {
-  GetWindowOcclusionTracker()->Unpause();
 }
 
 void Env::AddEventObserver(ui::EventObserver* observer,
@@ -257,7 +225,6 @@ void Env::NotifyHostInitialized(WindowTreeHost* host) {
 
 void Env::NotifyHostDestroyed(WindowTreeHost* host) {
   std::erase(window_tree_hosts_, host);
-  observers_.Notify(&EnvObserver::OnHostDestroyed, host);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

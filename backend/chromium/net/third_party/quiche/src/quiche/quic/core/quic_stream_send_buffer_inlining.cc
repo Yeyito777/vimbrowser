@@ -199,15 +199,6 @@ void QuicStreamSendBufferInlining::SetStreamOffsetForTest(
   stream_offset_ = new_offset;
 }
 
-absl::string_view QuicStreamSendBufferInlining::LatestWriteForTest() {
-  absl::string_view last_slice = "";
-  for (auto it = interval_deque_.DataBegin(); it != interval_deque_.DataEnd();
-       ++it) {
-    last_slice = it->slice.view();
-  }
-  return last_slice;
-}
-
 void QuicStreamSendBufferInlining::ClearSlice(BufferedSliceInlining& slice) {
   if (slice.slice.empty()) {
     return;
@@ -218,15 +209,6 @@ void QuicStreamSendBufferInlining::ClearSlice(BufferedSliceInlining& slice) {
     bool deleted = owned_slices_.erase(slice.offset);
     QUICHE_DCHECK(deleted);
   }
-}
-
-QuicByteCount QuicStreamSendBufferInlining::TotalDataBufferedForTest() {
-  QuicByteCount length = 0;
-  for (auto slice = interval_deque_.DataBegin();
-       slice != interval_deque_.DataEnd(); ++slice) {
-    length += slice->slice.size();
-  }
-  return length;
 }
 
 }  // namespace quic

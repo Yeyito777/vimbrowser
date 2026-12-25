@@ -88,10 +88,6 @@ struct IntegrityPolicy;
 struct URLLoaderCompletionStatus;
 }  // namespace network
 
-namespace ui {
-class CompositorLock;
-}  // namespace ui
-
 namespace content {
 
 class AgentClusterKey;
@@ -2574,10 +2570,6 @@ class CONTENT_EXPORT NavigationRequest
   // If the navigation doesn't commit (e.g. an HTTP 204 response), the fenced
   // frame properties will not be stored in the fenced frame root.
   std::optional<FencedFrameProperties> fenced_frame_properties_;
-
-  // Prevents the compositor from requesting main frame updates early in
-  // navigation.
-  std::unique_ptr<ui::CompositorLock> compositor_lock_;
 
   // This navigation request should swap browsing instances as part of a test
   // reset.

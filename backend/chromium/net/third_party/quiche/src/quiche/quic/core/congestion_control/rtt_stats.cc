@@ -28,7 +28,6 @@ RttStats::RttStats()
       smoothed_rtt_(QuicTime::Delta::Zero()),
       previous_srtt_(QuicTime::Delta::Zero()),
       mean_deviation_(QuicTime::Delta::Zero()),
-      calculate_standard_deviation_(false),
       initial_rtt_(QuicTime::Delta::FromMilliseconds(kInitialRttMs)),
       last_update_time_(QuicTime::Zero()) {}
 
@@ -70,9 +69,6 @@ bool RttStats::UpdateRtt(QuicTime::Delta send_delta, QuicTime::Delta ack_delay,
     QUIC_CODE_COUNT(quic_ack_delay_greater_than_rtt_sample);
   }
   latest_rtt_ = rtt_sample;
-  if (calculate_standard_deviation_) {
-    standard_deviation_calculator_.OnNewRttSample(rtt_sample, smoothed_rtt_);
-  }
   // First time call.
   if (smoothed_rtt_.IsZero()) {
     smoothed_rtt_ = rtt_sample;
@@ -95,17 +91,6 @@ void RttStats::OnConnectionMigration() {
   smoothed_rtt_ = QuicTime::Delta::Zero();
   mean_deviation_ = QuicTime::Delta::Zero();
   initial_rtt_ = QuicTime::Delta::FromMilliseconds(kInitialRttMs);
-}
-
-void RttStats::StandardDeviationCalculator::OnNewRttSample(
-    QuicTime::Delta rtt_sample, QuicTime::Delta smoothed_rtt) {
-  double new_value = rtt_sample.ToMicroseconds();
-  if (smoothed_rtt.IsZero()) {
-    return;
-  }
-  has_valid_standard_deviation = true;
-  const double delta = new_value - smoothed_rtt.ToMicroseconds();
-  m2 = kOneMinusBeta * m2 + kBeta * pow(delta, 2);
 }
 
 }  // namespace quic

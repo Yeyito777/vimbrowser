@@ -68,13 +68,6 @@ std::unique_ptr<ColorProvider> COMPONENT_EXPORT(COLOR)
 std::unique_ptr<ColorProvider> COMPONENT_EXPORT(COLOR)
     CreateEmulatedForcedColorsColorProvider(bool dark_mode);
 
-// TODO(samomekarajr): Forced colors web tests currently rely on specific set of
-// hardcoded colors for for determining which system colors to render. This
-// function should be updated once the web driver support spec for forced colors
-// mode is updated.
-std::unique_ptr<ColorProvider> COMPONENT_EXPORT(COLOR)
-    CreateEmulatedForcedColorsColorProviderForTest();
-
 // TODO(crbug.com/40779801): Enhance this function by incorporating platform
 // specific overrides, particularly for CSS system colors.
 // Creates a default fallback color provider for Blink Pages that are not

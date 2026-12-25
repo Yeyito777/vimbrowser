@@ -73,9 +73,6 @@ class QUICHE_EXPORT HandshakerDelegateInterface {
       const TransportParameters& params, bool is_resumption,
       std::string* error_details) = 0;
 
-  // Called at the end of an handshake operation callback.
-  virtual void OnHandshakeCallbackDone() = 0;
-
   // Whether a packet flusher is currently attached.
   virtual bool PacketFlusherAttached() const = 0;
 

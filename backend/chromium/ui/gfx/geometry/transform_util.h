@@ -39,12 +39,6 @@ DecomposedTransform AccumulateDecomposedTransforms(
     const DecomposedTransform& to,
     const DecomposedTransform& from);
 
-// Calculates a transform with a transformed origin. The resulting transform is
-// created by composing P * T * P^-1 where P is a constant transform to the new
-// origin.
-COMPONENT_EXPORT(GEOMETRY_SKIA)
-Transform TransformAboutPivot(const PointF& pivot, const Transform& transform);
-
 // Calculates a transform which would transform |src| to |dst|.
 COMPONENT_EXPORT(GEOMETRY_SKIA)
 Transform TransformBetweenRects(const RectF& src, const RectF& dst);

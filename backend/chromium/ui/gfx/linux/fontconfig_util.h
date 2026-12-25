@@ -27,7 +27,6 @@ COMPONENT_EXPORT(GFX) void InitializeGlobalFontConfigAsync();
 
 // Retrieve the global font config. Must be called on the main thread.
 COMPONENT_EXPORT(GFX) FcConfig* GetGlobalFontConfig();
-COMPONENT_EXPORT(GFX) void OverrideGlobalFontConfigForTesting(FcConfig* config);
 
 // FcPattern accessor wrappers.
 COMPONENT_EXPORT(GFX) std::string GetFontName(FcPattern* pattern);

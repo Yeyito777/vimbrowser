@@ -30,8 +30,7 @@ class PLATFORM_EXPORT BitmapImageMetrics {
     kBMP = 6,
     kAVIF = 7,
     kJXLDeprecated = 8,
-    kJXL = 9,
-    kMaxValue = kJXL,
+    kMaxValue = kJXLDeprecated,
   };
 
   // |type| is the return value of ImageDecoder::FilenameExtension().

@@ -13,7 +13,6 @@
 #include <utility>
 
 #include "base/check.h"
-#include "ui/base/metadata/base_type_conversion.h"
 #include "ui/gfx/geometry/insets.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/views/views_export.h"
@@ -158,12 +157,6 @@ constexpr bool operator<(const SizeBounds& lhs, const SizeBounds& rhs) {
          std::tie(rhs.height(), rhs.width());
 }
 
-// Returns true if the specified |size| can fit in the specified |bounds|.
-// Returns false if either the width or height of |bounds| is specified and is
-// smaller than the corresponding element of |size|.
-VIEWS_EXPORT bool CanFitInBounds(const gfx::Size& size,
-                                 const SizeBounds& bounds);
-
 // These are declared here for use in gtest-based unit tests but is defined in
 // the views_test_support target. Depend on that to use this in your unit test.
 // This should not be used in production code - call ToString() instead.
@@ -171,8 +164,5 @@ void PrintTo(const SizeBounds& size_bounds, ::std::ostream* os);
 void PrintTo(LayoutOrientation layout_orientation, ::std::ostream* os);
 
 }  // namespace views
-
-EXPORT_ENUM_CONVERTERS(views::LayoutAlignment, VIEWS_EXPORT)
-EXPORT_ENUM_CONVERTERS(views::LayoutOrientation, VIEWS_EXPORT)
 
 #endif  // UI_VIEWS_LAYOUT_LAYOUT_TYPES_H_

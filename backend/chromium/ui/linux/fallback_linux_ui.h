@@ -38,15 +38,10 @@ class FallbackLinuxUi : public LinuxUiAndTheme {
                                                  int text_flags) override;
   gfx::FontRenderParams GetDefaultFontRenderParams() override;
   bool AnimationsEnabled() const override;
-  void AddWindowButtonOrderObserver(
-      ui::WindowButtonOrderObserver* observer) override;
-  void RemoveWindowButtonOrderObserver(
-      ui::WindowButtonOrderObserver* observer) override;
   WindowFrameAction GetWindowFrameAction(
       WindowFrameActionSource source) override;
   bool PrimaryPasteEnabled() const override;
   int GetWindowDragThresholdPx() const override;
-  std::vector<std::string> GetCmdLineFlagsForCopy() const override;
 
   // ui::LinuxUiTheme:
   ui::NativeTheme* GetNativeTheme() const override;
@@ -55,13 +50,8 @@ class FallbackLinuxUi : public LinuxUiAndTheme {
   void GetActiveSelectionFgColor(SkColor* color) const override;
   void GetInactiveSelectionBgColor(SkColor* color) const override;
   void GetInactiveSelectionFgColor(SkColor* color) const override;
-  bool PreferDarkTheme() const override;
   void SetDarkTheme(bool dark) override;
   void SetAccentColor(std::optional<SkColor> accent_color) override;
-  std::unique_ptr<ui::NavButtonProvider> CreateNavButtonProvider() override;
-  ui::WindowFrameProvider* GetWindowFrameProvider(bool solid_frame,
-                                                  bool tiled,
-                                                  bool maximized) override;
 
  private:
   std::optional<gfx::FontRenderParams> default_font_render_params_;

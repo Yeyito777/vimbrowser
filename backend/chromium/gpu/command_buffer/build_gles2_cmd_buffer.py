@@ -1524,12 +1524,6 @@ _FUNCTION_INFO = {
     'unit_test': False,
     'extension': 'OES_draw_buffers_indexed',
   },
-  'ContextVisibilityHintCHROMIUM': {
-    'decoder_func': 'DoContextVisibilityHintCHROMIUM',
-    'extension': 'CHROMIUM_context_visibility_hint',
-    'unit_test': False,
-    'client_test': False,
-  },
   'CopyBufferSubData': {
     'decoder_func': 'DoCopyBufferSubData',
     'impl_func': False,

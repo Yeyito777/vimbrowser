@@ -7,9 +7,6 @@ module gl.mojom;
 // Maps to its namesake in ui/gl/gl_implementation.h.
 enum GLImplementation {
   kGLImplementationNone,
-  kGLImplementationEGLGLES2,
-  kGLImplementationMockGL,
-  kGLImplementationStubGL,
   kGLImplementationDisabled,
   kGLImplementationEGLANGLE,
 };
@@ -19,7 +16,6 @@ enum ANGLEImplementation {
   kNone,
   kOpenGL,
   kOpenGLES,
-  kNull,
   kVulkan,
   kSwiftShader,
   kMetal,

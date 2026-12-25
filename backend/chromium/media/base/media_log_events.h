@@ -71,7 +71,6 @@ enum class MediaLogEvent {
   kMediaLogCreated,
 
   // Triggered whenever WMPI handles a track change.
-  kAudioTrackChange,
   kVideoTrackChange,
 
   // Triggered when the media element starts and finishes fetching media data.
@@ -121,9 +120,6 @@ MEDIA_LOG_EVENT_NAMED_DATA(
     SerializableBufferingState<SerializableBufferingStateType::kPipeline>,
     "pipeline_buffering_state");
 
-MEDIA_LOG_EVENT_NAMED_DATA(kAudioTrackChange,
-                           std::optional<MediaTrack::Id>,
-                           "audio_tracks_enabled");
 MEDIA_LOG_EVENT_NAMED_DATA(kVideoTrackChange,
                            std::optional<MediaTrack::Id>,
                            "video_track_selected");

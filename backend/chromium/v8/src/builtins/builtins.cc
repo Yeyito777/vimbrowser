@@ -787,34 +787,6 @@ Builtins::JSBuiltinStateFlags Builtins::GetJSBuiltinState(Builtin builtin) {
     case Builtin::kAbstractModuleSourceToStringTag:
       RETURN_FLAG_DEPENDENT_BUILTIN_STATE(v8_flags.js_source_phase_imports);
 
-    // --harmony-shadow-realm
-    case Builtin::kShadowRealmConstructor:
-    case Builtin::kShadowRealmPrototypeEvaluate:
-    case Builtin::kShadowRealmPrototypeImportValue:
-    case Builtin::kShadowRealmImportValueRejected:
-      RETURN_FLAG_DEPENDENT_BUILTIN_STATE(v8_flags.harmony_shadow_realm);
-    case Builtin::kShadowRealmImportValueFulfilled:
-      RETURN_FLAG_DEPENDENT_LAZY_BUILTIN_STATE(v8_flags.harmony_shadow_realm);
-
-    // --harmony-struct
-    case Builtin::kSharedSpaceJSObjectHasInstance:
-    case Builtin::kSharedStructTypeConstructor:
-    case Builtin::kSharedStructTypeIsSharedStruct:
-    case Builtin::kSharedArrayConstructor:
-    case Builtin::kSharedArrayIsSharedArray:
-    case Builtin::kAtomicsMutexConstructor:
-    case Builtin::kAtomicsMutexLock:
-    case Builtin::kAtomicsMutexLockWithTimeout:
-    case Builtin::kAtomicsMutexTryLock:
-    case Builtin::kAtomicsMutexIsMutex:
-    case Builtin::kAtomicsConditionConstructor:
-    case Builtin::kAtomicsConditionWait:
-    case Builtin::kAtomicsConditionNotify:
-    case Builtin::kAtomicsConditionIsCondition:
-      RETURN_FLAG_DEPENDENT_BUILTIN_STATE(v8_flags.harmony_struct);
-    case Builtin::kSharedStructConstructor:
-      RETURN_FLAG_DEPENDENT_LAZY_BUILTIN_STATE(v8_flags.harmony_struct);
-
     // --js-promise-try
     case Builtin::kPromiseTry:
       RETURN_FLAG_DEPENDENT_BUILTIN_STATE(v8_flags.js_promise_try);
@@ -891,10 +863,6 @@ Builtins::JSBuiltinStateFlags Builtins::GetJSBuiltinState(Builtin builtin) {
     // --enable-queue-microtask
     case Builtin::kGlobalQueueMicrotask:
       RETURN_FLAG_DEPENDENT_BUILTIN_STATE(v8_flags.enable_queue_microtask);
-
-    // --js-iterator-join
-    case Builtin::kIteratorPrototypeJoin:
-      RETURN_FLAG_DEPENDENT_BUILTIN_STATE(v8_flags.js_iterator_join);
 
 #ifdef V8_INTL_SUPPORT
     // --js-intl-locale-variants
@@ -1040,11 +1008,11 @@ void Builtins::VerifyGetJSBuiltinState(bool allow_non_initial_state) {
   //  b) the builtin is supposed to be installed into JSFunction but it belongs
   //     to an experimental, incomplete or otherwise disabled feature
   //     controlled by a certain runtime flag (for example,
-  //     ShadowRealmConstructor),
+  //     PromiseTry),
   //  c) the builtin is supposed to be installed into JSFunction lazily and
   //     it belongs to an experimental, incomplete or otherwise disabled feature
   //     controlled by a certain runtime flag (for example,
-  //     SharedStructConstructor),
+  //     ArrayFromAsyncIterableOnFulfilled),
   //  d) the builtin belongs to a JavaScript language feature but respective
   //     JSFunction instances are created lazily (for example, Temporal
   //     builtins).
@@ -1062,7 +1030,6 @@ void Builtins::VerifyGetJSBuiltinState(bool allow_non_initial_state) {
   // If you are adding builtins for experimental or otherwise disabled feature
   // make sure you add a regression test for that flag too.
   // For example, see:
-  //  - test/mjsunit/harmony/shadowrealm-builtins.js
   //  - test/mjsunit/shared-memory/builtins.js
   //
   // This check might also fail for mandatory builtins if the JS code deleted

@@ -492,7 +492,6 @@ static_library("ui") {
     "//services/preferences/tracked",
     "//skia",
     "//third_party/blink/public/common:headers",
-    "//ui/actions:actions_headers",
     "//ui/base/dragdrop:types",
     "//ui/base/dragdrop/mojom",
     "//ui/base/idle",

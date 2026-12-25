@@ -137,8 +137,7 @@ class NodeConnectorForNonBrokerToBroker : public NodeConnector {
         node_, LinkSide::kB, connect.v0()->receiver_name,
         connect.v0()->broker_name, Node::Type::kBroker,
         connect.v0()->protocol_version, remote_features, transport_,
-        NodeLinkMemory::Create(node_, LinkSide::kB,
-                               std::move(mapping)));
+        NodeLinkMemory::Create(node_, LinkSide::kB, std::move(mapping)));
     if ((flags_ & IPCZ_CONNECT_NODE_TO_ALLOCATION_DELEGATE) != 0) {
       node_->SetAllocationDelegate(new_link);
     }
@@ -269,8 +268,7 @@ class NodeConnectorForReferredNonBroker : public NodeConnector {
         node_, LinkSide::kB, connect.v0()->name, connect.v0()->broker_name,
         Node::Type::kBroker, broker_protocol_version, broker_features,
         transport_,
-        NodeLinkMemory::Create(node_, LinkSide::kB,
-                               std::move(broker_mapping)));
+        NodeLinkMemory::Create(node_, LinkSide::kB, std::move(broker_mapping)));
     if ((flags_ & IPCZ_CONNECT_NODE_TO_ALLOCATION_DELEGATE) != 0) {
       node_->SetAllocationDelegate(broker_link);
     }

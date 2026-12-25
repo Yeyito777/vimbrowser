@@ -16,7 +16,6 @@
 #include "build/build_config.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 
-
 #define ENABLE_BEHAVIOUR_OVERRIDE_PROVIDER                                    \
   ((BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_ANDROID)) || \
    BUILDFLAG(IS_WIN))
@@ -63,7 +62,6 @@ Provider base_provider = {PathProvider, nullptr,
 #endif
                           true};
 
-
 #if BUILDFLAG(IS_MAC)
 Provider base_provider_mac = {PathProviderMac, &base_provider,
 #ifndef NDEBUG
@@ -71,9 +69,6 @@ Provider base_provider_mac = {PathProviderMac, &base_provider,
 #endif
                               true};
 #endif
-
-
-
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_ANDROID)
 Provider posix_provider = {PathProviderPosix, &base_provider,
@@ -256,42 +251,6 @@ bool PathService::OverrideAndCreateIfNeeded(int key,
 }
 
 // static
-bool PathService::OverrideWithoutCheckForTesting(int key,
-                                                 const FilePath& path) {
-  PathData* path_data = GetPathData();
-  DCHECK(path_data);
-
-  AutoLock scoped_lock(path_data->lock);
-
-  // Clear the cache now. Some of its entries could have depended
-  // on the value we are overriding, and are now out of sync with reality.
-  path_data->cache.clear();
-  path_data->overrides[key] = path;
-
-  return true;
-}
-
-// static
-bool PathService::RemoveOverrideForTests(int key) {
-  PathData* path_data = GetPathData();
-  DCHECK(path_data);
-
-  AutoLock scoped_lock(path_data->lock);
-
-  if (path_data->overrides.find(key) == path_data->overrides.end()) {
-    return false;
-  }
-
-  // Clear the cache now. Some of its entries could have depended on the value
-  // we are going to remove, and are now out of sync.
-  path_data->cache.clear();
-
-  path_data->overrides.erase(key);
-
-  return true;
-}
-
-// static
 bool PathService::IsOverriddenForTesting(int key) {
   PathData* path_data = GetPathData();
   DCHECK(path_data);
@@ -332,16 +291,6 @@ void PathService::RegisterProvider(ProviderFunc func,
 
   p->next = path_data->providers;
   path_data->providers = p;
-}
-
-// static
-void PathService::DisableCache() {
-  PathData* path_data = GetPathData();
-  DCHECK(path_data);
-
-  AutoLock scoped_lock(path_data->lock);
-  path_data->cache.clear();
-  path_data->cache_disabled = true;
 }
 
 }  // namespace base

@@ -65,15 +65,6 @@ class VIEWS_EXPORT Painter {
       SkBlendMode blend_mode = SkBlendMode::kSrcOver,
       bool antialias = true);
 
-  // Creates a painter that draws a RoundRect with a solid color and given
-  // corner radii.
-  static std::unique_ptr<Painter> CreateSolidRoundRectPainterWithVariableRadius(
-      SkColor color,
-      gfx::RoundedCornersF radii,
-      const gfx::Insets& insets = gfx::Insets(),
-      SkBlendMode blend_mode = SkBlendMode::kSrcOver,
-      bool antialias = true);
-
   // Creates a painter that draws a RoundRect with a solid color and a given
   // corner radius, and also adds a 1px border (inset) in the given color.
   // If should_border_scale is true, the 1px border will resize based on the
@@ -98,34 +89,12 @@ class VIEWS_EXPORT Painter {
       bool antialias = true,
       bool should_border_scale = false);
 
-  // Creates a painter that divides |image| into nine regions. The four corners
-  // are rendered at the size specified in insets (eg. the upper-left corner is
-  // rendered at 0 x 0 with a size of insets.left() x insets.top()). The center
-  // and edge images are stretched to fill the painted area.
-  static std::unique_ptr<Painter> CreateImagePainter(
-      const gfx::ImageSkia& image,
-      const gfx::Insets& insets);
-
   // Creates a painter that paints images in a scalable grid. The images must
   // share widths by column and heights by row. The corners are painted at full
   // size, while center and edge images are stretched to fill the painted area.
   // The center image may be zero (to be skipped). This ordering must be used:
   // Top-Left/Top/Top-Right/Left/[Center]/Right/Bottom-Left/Bottom/Bottom-Right.
   static std::unique_ptr<Painter> CreateImageGridPainter(const int image_ids[]);
-
-  // Deprecated: used the InsetsF version below.
-  static std::unique_ptr<Painter> CreateSolidFocusPainter(
-      SkColor color,
-      const gfx::Insets& insets);
-  // |thickness| is in dip.
-  static std::unique_ptr<Painter> CreateSolidFocusPainter(
-      SkColor color,
-      int thickness,
-      const gfx::InsetsF& insets);
-
-  // Creates and returns a texture layer that is painted by |painter|.
-  static std::unique_ptr<ui::LayerOwner> CreatePaintedLayer(
-      std::unique_ptr<Painter> painter);
 
   // Returns the minimum size this painter can paint without obvious graphical
   // problems (e.g. overlapping images).

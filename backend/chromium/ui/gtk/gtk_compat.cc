@@ -269,29 +269,6 @@ SkColor GtkStyleContextGetColor(GtkStyleContext* context) {
   return GdkRgbaToSkColor(color);
 }
 
-SkColor GtkStyleContextGetBackgroundColor(GtkStyleContext* context) {
-  DCHECK(!GtkCheckVersion(4));
-  static auto get_bg_color =
-      DlSym<void(GtkStyleContext*, GtkStateFlags, Gdk3Rgba*)>(
-          GetLibGtk(), "gtk_style_context_get_background_color");
-  Gdk3Rgba color;
-  get_bg_color(context, gtk_style_context_get_state(context), &color);
-  return GdkRgbaToSkColor(color);
-}
-
-std::optional<SkColor> GtkStyleContextLookupColor(GtkStyleContext* context,
-                                                  const gchar* color_name) {
-  DCHECK(!GtkCheckVersion(4));
-  static auto lookup_color =
-      DlSym<gboolean(GtkStyleContext*, const gchar*, Gdk3Rgba*)>(
-          GetLibGtk(), "gtk_style_context_lookup_color");
-  Gdk3Rgba color;
-  if (lookup_color(context, color_name, &color)) {
-    return GdkRgbaToSkColor(color);
-  }
-  return std::nullopt;
-}
-
 bool GtkImContextFilterKeypress(GtkIMContext* context, GdkEventKey* event) {
   if (GtkCheckVersion(4)) {
     static auto filter = DlSym<bool(GtkIMContext*, GdkEvent*)>(
@@ -315,27 +292,6 @@ bool GtkFileChooserSetCurrentFolder(GtkFileChooser* dialog,
   static auto set = DlSym<bool(GtkFileChooser*, const gchar*)>(
       GetLibGtk(), "gtk_file_chooser_set_current_folder");
   return set(dialog, path.value().c_str());
-}
-
-void GtkRenderIcon(GtkStyleContext* context,
-                   cairo_t* cr,
-                   GdkPixbuf* pixbuf,
-                   GdkTexture* texture,
-                   double x,
-                   double y) {
-  if (texture) {
-    DCHECK(GtkCheckVersion(4));
-    static auto render =
-        DlSym<void(GtkStyleContext*, cairo_t*, GdkTexture*, double, double)>(
-            GetLibGtk(), "gtk_render_icon");
-    render(context, cr, texture, x, y);
-  } else if (pixbuf) {
-    DCHECK(!GtkCheckVersion(4));
-    static auto render =
-        DlSym<void(GtkStyleContext*, cairo_t*, GdkPixbuf*, double, double)>(
-            GetLibGtk(), "gtk_render_icon");
-    render(context, cr, pixbuf, x, y);
-  }
 }
 
 GtkWidget* GtkToplevelWindowNew() {
@@ -378,13 +334,6 @@ void GtkStyleContextGet(GtkStyleContext* context, ...) {
   va_end(args);
 }
 
-void GtkStyleContextGetStyle(GtkStyleContext* context, ...) {
-  va_list args;
-  va_start(args, context);
-  gtk_style_context_get_style_valist(context, args);
-  va_end(args);
-}
-
 ScopedGObject<GtkIconInfo> Gtk3IconThemeLookupByGiconForScale(
     GtkIconTheme* theme,
     GIcon* icon,
@@ -396,22 +345,6 @@ ScopedGObject<GtkIconInfo> Gtk3IconThemeLookupByGiconForScale(
       DlSym<GtkIconInfo*(GtkIconTheme*, GIcon*, int, int, GtkIconLookupFlags)>(
           GetLibGtk(), "gtk_icon_theme_lookup_by_gicon_for_scale");
   return TakeGObject(lookup(theme, icon, size, scale, flags));
-}
-
-ScopedGObject<GtkIconPaintable> Gtk4IconThemeLookupIcon(
-    GtkIconTheme* theme,
-    const char* icon_name,
-    const char* fallbacks[],
-    int size,
-    int scale,
-    GtkTextDirection direction,
-    GtkIconLookupFlags flags) {
-  static auto lookup =
-      DlSym<GtkIconPaintable*(GtkIconTheme*, const char*, const char*[], int,
-                              int, GtkTextDirection, GtkIconLookupFlags)>(
-          GetLibGtk(), "gtk_icon_theme_lookup_icon");
-  return TakeGObject(
-      lookup(theme, icon_name, fallbacks, size, scale, direction, flags));
 }
 
 ScopedGObject<GtkIconPaintable> Gtk4IconThemeLookupByGicon(
@@ -440,12 +373,6 @@ GtkWidget* GtkFileChooserDialogNew(const gchar* title,
       GetLibGtk(), "gtk_file_chooser_dialog_new");
   return create(title, parent, action, first_button_text, first_response,
                 second_button_text, second_response, nullptr);
-}
-
-GtkTreeStore* GtkTreeStoreNew(GType type) {
-  static auto create =
-      DlSym<GtkTreeStore*(gint, ...)>(GetLibGtk(), "gtk_tree_store_new");
-  return create(1, type);
 }
 
 GdkEventType GdkEventGetEventType(GdkEvent* event) {

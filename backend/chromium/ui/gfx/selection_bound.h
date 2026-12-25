@@ -88,10 +88,6 @@ gfx::Rect RectBetweenSelectionBounds(const SelectionBound& b1,
                                      const SelectionBound& b2);
 
 COMPONENT_EXPORT(GFX)
-gfx::RectF RectFBetweenSelectionBounds(const SelectionBound& b1,
-                                       const SelectionBound& b2);
-
-COMPONENT_EXPORT(GFX)
 gfx::RectF RectFBetweenVisibleSelectionBounds(const SelectionBound& b1,
                                               const SelectionBound& b2);
 

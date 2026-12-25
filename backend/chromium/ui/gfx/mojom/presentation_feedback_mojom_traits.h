@@ -50,11 +50,6 @@ struct StructTraits<gfx::mojom::PresentationFeedbackDataView,
     return input.latch_timestamp;
   }
 
-  static base::TimeTicks writes_done_timestamp(
-      const gfx::PresentationFeedback& input) {
-    return input.writes_done_timestamp;
-  }
-
 #if BUILDFLAG(IS_APPLE)
   static gfx::CALayerResult ca_layer_error_code(
       const gfx::PresentationFeedback& input) {
@@ -75,11 +70,10 @@ struct StructTraits<gfx::mojom::PresentationFeedbackDataView,
            data.ReadInterval(&out->interval) &&
            data.ReadAvailableTimestamp(&out->available_timestamp) &&
            data.ReadReadyTimestamp(&out->ready_timestamp) &&
-           data.ReadLatchTimestamp(&out->latch_timestamp) &&
 #if BUILDFLAG(IS_APPLE)
            data.ReadCaLayerErrorCode(&out->ca_layer_error_code) &&
 #endif
-           data.ReadWritesDoneTimestamp(&out->writes_done_timestamp);
+           data.ReadLatchTimestamp(&out->latch_timestamp);
   }
 };
 

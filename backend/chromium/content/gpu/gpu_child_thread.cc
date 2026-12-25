@@ -76,7 +76,6 @@ viz::VizMainImpl::ExternalDependencies CreateVizMainDependencies() {
 
 
   auto* process = ChildProcess::current();
-  deps.shutdown_event = process->GetShutDownEvent();
   deps.io_thread_task_runner = process->io_task_runner();
 
   return deps;

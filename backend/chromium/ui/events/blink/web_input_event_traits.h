@@ -16,9 +16,6 @@ class WebInputEventTraits {
  public:
   static std::string ToString(const blink::WebInputEvent& event);
   static bool ShouldBlockEventStream(const blink::WebInputEvent& event);
-
-  // Return uniqueTouchEventId for WebTouchEvent, otherwise return 0.
-  static uint32_t GetUniqueTouchEventId(const blink::WebInputEvent& event);
 };
 
 }  // namespace ui

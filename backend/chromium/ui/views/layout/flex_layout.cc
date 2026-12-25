@@ -122,7 +122,6 @@ class FlexLayout::ChildViewSpacing {
   ChildViewSpacing& operator=(const ChildViewSpacing& other) = default;
 
   bool HasViewIndex(size_t view_index) const;
-  int GetLeadingInset() const;
   int GetTrailingInset() const;
   int GetLeadingSpace(size_t view_index) const;
   int GetTotalSpace() const;
@@ -169,13 +168,6 @@ FlexLayout::ChildViewSpacing::ChildViewSpacing(
 
 bool FlexLayout::ChildViewSpacing::HasViewIndex(size_t view_index) const {
   return leading_spacings_.find(view_index) != leading_spacings_.end();
-}
-
-int FlexLayout::ChildViewSpacing::GetLeadingInset() const {
-  if (leading_spacings_.empty()) {
-    return 0;
-  }
-  return leading_spacings_.begin()->second;
 }
 
 int FlexLayout::ChildViewSpacing::GetTrailingInset() const {

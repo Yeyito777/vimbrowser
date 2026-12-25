@@ -15,7 +15,7 @@
 #include "ui/gl/buildflags.h"
 
 namespace gl {
-class GLDisplay;
+class GLDisplayEGL;
 }
 
 namespace angle {
@@ -46,7 +46,7 @@ GPU_CONFIG_EXPORT bool CollectContextGraphicsInfo(GPUInfo* gpu_info);
 
 // Create a GL context and collect GL strings and versions.
 GPU_CONFIG_EXPORT bool CollectGraphicsInfoGL(GPUInfo* gpu_info,
-                                             gl::GLDisplay* display);
+                                             gl::GLDisplayEGL* display);
 
 // If more than one GPUs are identified, and GL strings are available,
 // identify the active GPU based on GL strings.

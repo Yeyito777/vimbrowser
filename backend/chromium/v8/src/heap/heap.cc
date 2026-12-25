@@ -283,8 +283,7 @@ Heap::Heap()
       safepoint_(std::make_unique<IsolateSafepoint>(this)),
       external_string_table_(this),
       allocation_type_for_in_place_internalizable_strings_(
-          v8_flags.shared_string_table ? AllocationType::kSharedOld
-                                       : AllocationType::kOld),
+          AllocationType::kOld),
       marking_state_(isolate_),
       non_atomic_marking_state_(isolate_),
       pretenuring_handler_(this),
@@ -477,9 +476,6 @@ size_t Heap::OldGenerationCapacity() const {
        space = spaces.Next()) {
     total += space->Capacity();
   }
-  if (shared_lo_space_) {
-    total += shared_lo_space_->SizeOfObjects();
-  }
   return total + lo_space_->SizeOfObjects() + code_lo_space_->SizeOfObjects() +
          trusted_lo_space_->SizeOfObjects();
 }
@@ -492,9 +488,6 @@ size_t Heap::CommittedOldGenerationMemory() {
   for (PagedSpace* space = spaces.Next(); space != nullptr;
        space = spaces.Next()) {
     total += space->CommittedMemory();
-  }
-  if (shared_lo_space_) {
-    total += shared_lo_space_->Size();
   }
   return total + lo_space_->Size() + code_lo_space_->Size() +
          trusted_lo_space_->Size();
@@ -658,20 +651,6 @@ bool Heap::CanShortcutStringsDuringGC(GarbageCollector collector) const {
       // Scavenger cannot short cut strings during incremental marking.
       DCHECK(!incremental_marking()->IsMajorMarking());
 
-      if (isolate()->has_shared_space() &&
-          !isolate()->is_shared_space_isolate() &&
-          isolate()
-              ->shared_space_isolate()
-              ->heap()
-              ->incremental_marking()
-              ->IsMarking()) {
-        DCHECK(isolate()
-                   ->shared_space_isolate()
-                   ->heap()
-                   ->incremental_marking()
-                   ->IsMajorMarking());
-        return false;
-      }
       break;
     default:
       UNREACHABLE();
@@ -1090,17 +1069,6 @@ void Heap::GarbageCollectionEpilogueInSafepoint(GarbageCollector collector) {
       local_heap->InvokeGCEpilogueCallbacksInSafepoint(
           GCCallbacksInSafepoint::GCType::kLocal);
     });
-
-    if (collector == GarbageCollector::MARK_COMPACTOR &&
-        isolate()->is_shared_space_isolate()) {
-      isolate()->global_safepoint()->IterateClientIsolates([](Isolate* client) {
-        client->heap()->safepoint()->IterateLocalHeaps(
-            [](LocalHeap* local_heap) {
-              local_heap->InvokeGCEpilogueCallbacksInSafepoint(
-                  GCCallbacksInSafepoint::GCType::kShared);
-            });
-      });
-    }
   }
 
   // Invoke global GCRootsProviders for all involved Heap.
@@ -1108,17 +1076,6 @@ void Heap::GarbageCollectionEpilogueInSafepoint(GarbageCollector collector) {
     GCType gc_type = GetGCTypeFromGarbageCollector(collector);
     for (GCRootsProvider* provider : global_gc_roots_providers_) {
       provider->GCEpilogueInSafepoint(gc_type);
-    }
-
-    if (collector == GarbageCollector::MARK_COMPACTOR &&
-        isolate()->is_shared_space_isolate()) {
-      isolate()->global_safepoint()->IterateClientIsolates(
-          [gc_type](Isolate* client) {
-            for (GCRootsProvider* provider :
-                 client->heap()->global_gc_roots_providers_) {
-              provider->GCEpilogueInSafepoint(gc_type);
-            }
-          });
     }
   }
 
@@ -1297,8 +1254,7 @@ void Heap::CollectAllAvailableGarbage(GarbageCollectionReason gc_reason) {
 
   // Stop background threads from running/allocating until all individual GCs
   // triggered by this function are done.
-  SafepointScope safepoint_scope(isolate(),
-                                 kGlobalSafepointForSharedSpaceIsolate);
+  IsolateSafepointScope safepoint_scope(this);
 
   collection_barrier_->StopTimeToCollectionTimer(RequestedGCKind::kLastResort);
 
@@ -1899,19 +1855,16 @@ void Heap::StartIncrementalMarking(GCFlags gc_flags,
   // starting marking again.
   CompleteSweepingFull(CompleteSweepingReason::kStartMajorMarking);
 
-  std::optional<SafepointScope> safepoint_scope;
+  std::optional<IsolateSafepointScope> safepoint_scope;
 
   {
-    AllowGarbageCollection allow_shared_gc;
-    safepoint_scope.emplace(isolate(), kGlobalSafepointForSharedSpaceIsolate);
+    AllowGarbageCollection allow_gc;
+    safepoint_scope.emplace(this);
   }
 
 #ifdef DEBUG
   VerifyCountersAfterSweeping();
 #endif
-
-  std::vector<Isolate*> paused_clients =
-      PauseConcurrentThreadsInClients();
 
   // Now that sweeping is completed, we can start the next full GC cycle.
   tracer()->StartCycle(GarbageCollector::MARK_COMPACTOR, gc_reason, nullptr,
@@ -1926,14 +1879,6 @@ void Heap::StartIncrementalMarking(GCFlags gc_flags,
   // allocation limits are at least at or above current sizes to not finalize
   // incremental marking prematurely.
   EnsureMinimumRemainingAllocationLimit(0);
-
-  if (isolate()->is_shared_space_isolate()) {
-    for (Isolate* client : paused_clients) {
-      client->heap()->concurrent_marking()->Resume();
-    }
-  } else {
-    DCHECK(paused_clients.empty());
-  }
 }
 
 void Heap::CompleteArrayBufferSweeping() {
@@ -2206,14 +2151,6 @@ void ClearStubCaches(Isolate* isolate) {
   isolate->load_stub_cache()->Clear();
   isolate->store_stub_cache()->Clear();
   isolate->define_own_stub_cache()->Clear();
-
-  if (isolate->is_shared_space_isolate()) {
-    isolate->global_safepoint()->IterateClientIsolates([](Isolate* client) {
-      client->load_stub_cache()->Clear();
-      client->store_stub_cache()->Clear();
-      client->define_own_stub_cache()->Clear();
-    });
-  }
 }
 
 }  // namespace
@@ -2237,10 +2174,10 @@ void Heap::PerformGarbageCollection(GarbageCollector collector,
 
   const base::TimeTicks atomic_pause_start_time = base::TimeTicks::Now();
 
-  std::optional<SafepointScope> safepoint_scope;
+  std::optional<IsolateSafepointScope> safepoint_scope;
   {
-    AllowGarbageCollection allow_shared_gc;
-    safepoint_scope.emplace(isolate(), kGlobalSafepointForSharedSpaceIsolate);
+    AllowGarbageCollection allow_gc;
+    safepoint_scope.emplace(this);
   }
 
   if (!incremental_marking_->IsMarking() ||
@@ -2259,9 +2196,6 @@ void Heap::PerformGarbageCollection(GarbageCollector collector,
   TRACE_GC_EPOCH(tracer(), CollectorScopeId(collector), ThreadKind::kMain);
 
   collection_barrier_->StopTimeToCollectionTimer(RequestedGCKind::kMajor);
-
-  std::vector<Isolate*> paused_clients =
-      PauseConcurrentThreadsInClients();
 
   FreeLinearAllocationAreas();
 
@@ -2310,14 +2244,6 @@ void Heap::PerformGarbageCollection(GarbageCollector collector,
   // Update relocatables.
   Relocatable::PostGarbageCollectionProcessing(isolate_);
 
-  if (isolate_->is_shared_space_isolate()) {
-    // Allows handle derefs for all threads/isolates from this thread.
-    AllowHandleUsageOnAllThreads allow_all_handle_derefs;
-    isolate()->global_safepoint()->IterateClientIsolates([](Isolate* client) {
-      Relocatable::PostGarbageCollectionProcessing(client);
-    });
-  }
-
   // First round weak callbacks are not supposed to allocate and trigger
   // nested GCs.
   isolate_->global_handles()->InvokeFirstPassWeakCallbacks();
@@ -2343,8 +2269,6 @@ void Heap::PerformGarbageCollection(GarbageCollector collector,
   const base::TimeTicks atomic_pause_end_time = base::TimeTicks::Now();
   tracer()->StopInSafepoint(atomic_pause_end_time);
 
-  ResumeConcurrentThreadsInClients(std::move(paused_clients));
-
   // After every full GC the old generation allocation limit should be
   // configured.
   DCHECK_IMPLIES(!IsYoungGenerationCollector(collector),
@@ -2353,66 +2277,6 @@ void Heap::PerformGarbageCollection(GarbageCollector collector,
 
 void Heap::PerformHeapVerification() {
   HeapVerifier::VerifyHeapIfEnabled(this);
-
-  if (isolate()->is_shared_space_isolate()) {
-    // Allow handle creation for client isolates even if they are parked. This
-    // is because some object verification methods create handles.
-    AllowHandleUsageOnAllThreads allow_handle_creation;
-    isolate()->global_safepoint()->IterateClientIsolates([](Isolate* client) {
-      HeapVerifier::VerifyHeapIfEnabled(client->heap());
-    });
-  }
-}
-
-std::vector<Isolate*> Heap::PauseConcurrentThreadsInClients() {
-  std::vector<Isolate*> paused_clients;
-
-  if (isolate()->is_shared_space_isolate()) {
-    isolate()->global_safepoint()->IterateClientIsolates(
-        [&paused_clients](Isolate* client) {
-          CHECK(client->heap()->deserialization_complete());
-
-          if (v8_flags.concurrent_marking &&
-              client->heap()->concurrent_marking()->Pause()) {
-            paused_clients.push_back(client);
-          }
-
-        });
-  }
-
-  return paused_clients;
-}
-
-void Heap::ResumeConcurrentThreadsInClients(
-    std::vector<Isolate*> paused_clients) {
-  if (isolate()->is_shared_space_isolate()) {
-    for (Isolate* client : paused_clients) {
-      client->heap()->concurrent_marking()->Resume();
-    }
-  } else {
-    DCHECK(paused_clients.empty());
-  }
-}
-
-bool Heap::CollectGarbageShared(LocalHeap* local_heap,
-                                GarbageCollectionReason gc_reason) {
-  DCHECK(isolate()->has_shared_space());
-
-  if (V8_UNLIKELY(!deserialization_complete_)) {
-    CHECK(always_allocate());
-    FatalProcessOutOfMemory("GC during deserialization");
-  }
-
-  Isolate* shared_space_isolate = isolate()->shared_space_isolate();
-  if (shared_space_isolate == isolate() && local_heap->is_main_thread()) {
-    shared_space_isolate->heap()->CollectAllGarbage(
-        current_gc_flags_, gc_reason, current_gc_callback_flags_);
-    return true;
-  } else {
-    return shared_space_isolate->heap()
-        ->TriggerAndWaitForGCFromBackgroundThread(local_heap,
-                                                  RequestedGCKind::kMajor);
-  }
 }
 
 bool Heap::TriggerAndWaitForGCFromBackgroundThread(LocalHeap* local_heap,
@@ -2573,7 +2437,7 @@ void Heap::Scavenge() {
 
   TRACE_GC(tracer(), GCTracer::Scope::SCAVENGER_SCAVENGE);
   SetGCState(SCAVENGE);
-  if (!v8_flags.shared_string_table) isolate_->string_table()->DropOldData();
+  isolate_->string_table()->DropOldData();
 
   // Implements Cheney's copying algorithm
   scavenger_collector_->CollectGarbage();
@@ -3127,10 +2991,9 @@ class LeftTrimmerVerifierRootVisitor : public RootVisitor {
   void VisitCompressedRootPointers(Root root, const char* description,
                                    OffHeapObjectSlot start,
                                    OffHeapObjectSlot end) override {
-    DCHECK(root == Root::kStringTable ||
-           root == Root::kSharedStructTypeRegistry);
-    // We can skip iterating the string table and shared struct type registry,
-    // they don't point to any fixed arrays.
+    DCHECK_EQ(root, Root::kStringTable);
+    // We can skip iterating the string table, it doesn't point to any fixed
+    // arrays.
   }
 
  private:
@@ -3240,25 +3103,17 @@ Tagged<FixedArrayBase> Heap::LeftTrimFixedArray(Tagged<FixedArrayBase> object,
     // Make sure the stack or other roots (e.g., Handles) don't contain pointers
     // to the original FixedArray (which is now the filler object).
 
-    // Iterating roots forces us to safepoint here. The safepoint allows a
-    // shared GC here though, while the JSArray holding the pointer to that
-    // FixedArray is still pointing to the old object start. To fix this we only
-    // safepoint here when we can grab the lock without blocking. This means we
-    // can also only conditionally verify roots.
-    std::optional<IsolateSafepointScope> safepoint_scope =
+    // Iterating roots forces us to safepoint here.
+    IsolateSafepointScope safepoint_scope =
         safepoint()->ReachSafepointWithoutTriggeringGC();
-    CHECK_IMPLIES(!isolate()->has_shared_space(), safepoint_scope.has_value());
+    LeftTrimmerVerifierRootVisitor root_visitor(object);
+    ReadOnlyRoots(this).Iterate(&root_visitor);
 
-    if (safepoint_scope.has_value()) {
-      LeftTrimmerVerifierRootVisitor root_visitor(object);
-      ReadOnlyRoots(this).Iterate(&root_visitor);
-
-      // Stale references are allowed in some locations. IterateRoots() uses
-      // ClearStaleLeftTrimmedPointerVisitor internally to clear such references
-      // beforehand.
-      IterateRoots(&root_visitor,
-                   base::EnumSet<SkipRoot>{SkipRoot::kConservativeStack});
-    }
+    // Stale references are allowed in some locations. IterateRoots() uses
+    // ClearStaleLeftTrimmedPointerVisitor internally to clear such references
+    // beforehand.
+    IterateRoots(&root_visitor,
+                 base::EnumSet<SkipRoot>{SkipRoot::kConservativeStack});
   }
 #endif  // ENABLE_SLOW_DCHECKS
 
@@ -3338,12 +3193,6 @@ void Heap::MakeLinearAllocationAreasIterable() {
   safepoint()->IterateLocalHeaps([](LocalHeap* local_heap) {
     local_heap->MakeLinearAllocationAreasIterable();
   });
-
-  if (isolate()->is_shared_space_isolate()) {
-    isolate()->global_safepoint()->IterateClientIsolates([](Isolate* client) {
-      client->heap()->MakeLinearAllocationAreasIterable();
-    });
-  }
 }
 
 void Heap::FreeLinearAllocationAreas() {
@@ -3351,24 +3200,10 @@ void Heap::FreeLinearAllocationAreas() {
 
   safepoint()->IterateLocalHeaps(
       [](LocalHeap* local_heap) { local_heap->FreeLinearAllocationAreas(); });
-
-  if (isolate()->is_shared_space_isolate()) {
-    isolate()->global_safepoint()->IterateClientIsolates(
-        [](Isolate* client) { client->heap()->FreeLinearAllocationAreas(); });
-  }
 }
 
 void Heap::FreeMainThreadLinearAllocationAreas() {
   allocator()->FreeLinearAllocationAreas();
-}
-
-void Heap::FreeSharedLinearAllocationAreasAndResetFreeLists() {
-  allocator()->FreeSharedLinearAllocationAreasAndResetFreeLists();
-  main_thread_local_heap()->FreeSharedLinearAllocationAreasAndResetFreeLists();
-
-  safepoint()->IterateLocalHeaps([](LocalHeap* local_heap) {
-    local_heap->FreeSharedLinearAllocationAreasAndResetFreeLists();
-  });
 }
 
 namespace {
@@ -3749,9 +3584,6 @@ void Heap::NotifyObjectLayoutChange(
       RememberedSet<OLD_TO_NEW_BACKGROUND>::RemoveRange(
           page, clear_range_start, clear_range_end,
           SlotSet::EmptyBucketMode::KEEP_EMPTY_BUCKETS);
-      RememberedSet<OLD_TO_SHARED>::RemoveRange(
-          page, clear_range_start, clear_range_end,
-          SlotSet::EmptyBucketMode::KEEP_EMPTY_BUCKETS);
     }
 
     DCHECK(!page->is_trusted());
@@ -4027,8 +3859,7 @@ Heap::CreateDefaultMeasureMemoryDelegate(
 
 void Heap::CollectCodeStatistics() {
   TRACE_EVENT0("v8", "Heap::CollectCodeStatistics");
-  SafepointScope safepoint_scope(isolate(),
-                                 kGlobalSafepointForSharedSpaceIsolate);
+  IsolateSafepointScope safepoint_scope(this);
   MakeHeapIterable(CompleteSweepingReason::kCollectCodeStatistics);
   CodeStatistics::ResetCodeAndMetadataStatistics(isolate());
   // We do not look for code in new space, or map space.  If code
@@ -4061,10 +3892,6 @@ bool Heap::Contains(Tagged<HeapObject> value) const {
   if (HeapLayout::InReadOnlySpace(value)) {
     return false;
   }
-  if (HeapLayout::InWritableSharedSpace(value) &&
-      !isolate()->is_shared_space_isolate()) {
-    return false;
-  }
 
   CHECK(HasBeenSetUp());
   // Must be somewhere on the heap.
@@ -4079,22 +3906,14 @@ bool Heap::Contains(Tagged<HeapObject> value) const {
       return old_space_->Contains(value);
     case CODE_SPACE:
       return code_space_->Contains(value);
-    case SHARED_SPACE:
-      return shared_space_->Contains(value);
     case TRUSTED_SPACE:
       return trusted_space_->Contains(value);
-    case SHARED_TRUSTED_SPACE:
-      return shared_trusted_space_->Contains(value);
     case LO_SPACE:
       return lo_space_->Contains(value);
     case CODE_LO_SPACE:
       return code_lo_space_->Contains(value);
     case NEW_LO_SPACE:
       return new_lo_space_->Contains(value);
-    case SHARED_LO_SPACE:
-      return shared_lo_space_->Contains(value);
-    case SHARED_TRUSTED_LO_SPACE:
-      return shared_trusted_lo_space_->Contains(value);
     case TRUSTED_LO_SPACE:
       return trusted_lo_space_->Contains(value);
     case RO_SPACE:
@@ -4113,26 +3932,6 @@ bool Heap::ContainsCode(Tagged<HeapObject> value) const {
          (code_space_->Contains(value) || code_lo_space_->Contains(value));
 }
 
-bool Heap::SharedHeapContains(Tagged<HeapObject> value) const {
-  if (shared_allocation_space_) {
-    if (shared_allocation_space_->Contains(value)) return true;
-    if (shared_lo_allocation_space_->Contains(value)) return true;
-    if (shared_trusted_allocation_space_->Contains(value)) return true;
-    if (shared_trusted_lo_allocation_space_->Contains(value)) return true;
-  }
-
-  return false;
-}
-
-bool Heap::MustBeInSharedOldSpace(Tagged<HeapObject> value) {
-  if (isolate()->OwnsStringTables()) return false;
-  if (ReadOnlyHeap::Contains(value)) return false;
-  if (HeapLayout::InYoungGeneration(value)) return false;
-  if (IsExternalString(value)) return false;
-  if (IsInternalizedString(value)) return true;
-  return false;
-}
-
 bool Heap::InSpace(Tagged<HeapObject> value, AllocationSpace space) const {
   if (memory_allocator()->IsOutsideAllocatedSpace(
           value.address(),
@@ -4148,22 +3947,14 @@ bool Heap::InSpace(Tagged<HeapObject> value, AllocationSpace space) const {
       return old_space_->Contains(value);
     case CODE_SPACE:
       return code_space_->Contains(value);
-    case SHARED_SPACE:
-      return shared_space_->Contains(value);
     case TRUSTED_SPACE:
       return trusted_space_->Contains(value);
-    case SHARED_TRUSTED_SPACE:
-      return shared_trusted_space_->Contains(value);
     case LO_SPACE:
       return lo_space_->Contains(value);
     case CODE_LO_SPACE:
       return code_lo_space_->Contains(value);
     case NEW_LO_SPACE:
       return new_lo_space_->Contains(value);
-    case SHARED_LO_SPACE:
-      return shared_lo_space_->Contains(value);
-    case SHARED_TRUSTED_LO_SPACE:
-      return shared_trusted_lo_space_->Contains(value);
     case TRUSTED_LO_SPACE:
       return trusted_lo_space_->Contains(value);
     case RO_SPACE:
@@ -4186,22 +3977,14 @@ bool Heap::InSpaceSlow(Address addr, AllocationSpace space) const {
       return old_space_->ContainsSlow(addr);
     case CODE_SPACE:
       return code_space_->ContainsSlow(addr);
-    case SHARED_SPACE:
-      return shared_space_->ContainsSlow(addr);
     case TRUSTED_SPACE:
       return trusted_space_->ContainsSlow(addr);
-    case SHARED_TRUSTED_SPACE:
-      return shared_trusted_space_->ContainsSlow(addr);
     case LO_SPACE:
       return lo_space_->ContainsSlow(addr);
     case CODE_LO_SPACE:
       return code_lo_space_->ContainsSlow(addr);
     case NEW_LO_SPACE:
       return new_lo_space_->ContainsSlow(addr);
-    case SHARED_LO_SPACE:
-      return shared_lo_space_->ContainsSlow(addr);
-    case SHARED_TRUSTED_LO_SPACE:
-      return shared_trusted_lo_space_->ContainsSlow(addr);
     case TRUSTED_LO_SPACE:
       return trusted_lo_space_->ContainsSlow(addr);
     case RO_SPACE:
@@ -4219,9 +4002,7 @@ bool Heap::CanReferenceHeapObject(Tagged<HeapObject> obj) {
   // `heap()` below is not necessarily `this` as the object may be on a shared
   // page.
   Heap* obj_heap = chunk->Metadata(isolate())->heap();
-  Heap* expected_heap = chunk->InWritableSharedSpace()
-                            ? isolate()->shared_space_isolate()->heap()
-                            : this;
+  Heap* expected_heap = this;
   return obj_heap == expected_heap;
 }
 
@@ -4268,14 +4049,11 @@ void Heap::IterateWeakRoots(RootVisitor* v, base::EnumSet<SkipRoot> options) {
   }
 
   if (!options.contains(SkipRoot::kOldGeneration) &&
-      !options.contains(SkipRoot::kUnserializable) &&
-      isolate()->OwnsStringTables()) {
+      !options.contains(SkipRoot::kUnserializable)) {
     // Do not visit for the following reasons.
     // - Serialization, since the string table is custom serialized.
     // - If we are skipping old generation, since all internalized strings
     //   are in old space.
-    // - If the string table is shared and this is not the shared heap,
-    //   since all internalized strings are in the shared heap.
     isolate()->string_table()->IterateElements(v);
   }
   v->Synchronize(VisitorSynchronization::kStringTable);
@@ -4287,13 +4065,6 @@ void Heap::IterateWeakRoots(RootVisitor* v, base::EnumSet<SkipRoot> options) {
     external_string_table_.Iterate(v);
   }
   v->Synchronize(VisitorSynchronization::kExternalStringsTable);
-  if (!options.contains(SkipRoot::kOldGeneration) &&
-      !options.contains(SkipRoot::kUnserializable) &&
-      isolate()->is_shared_space_isolate() &&
-      isolate()->shared_struct_type_registry()) {
-    isolate()->shared_struct_type_registry()->IterateElements(isolate(), v);
-  }
-  v->Synchronize(VisitorSynchronization::kSharedStructTypeRegistry);
 }
 
 void Heap::IterateSmiRoots(RootVisitor* v) {
@@ -4396,8 +4167,7 @@ void ClearStaleLeftTrimmedPointerVisitor::VisitRunningCode(
   visitor_->VisitRunningCode(code_slot, istream_or_smi_zero_slot);
 }
 
-void Heap::IterateRoots(RootVisitor* v, base::EnumSet<SkipRoot> options,
-                        IterateRootsMode roots_mode) {
+void Heap::IterateRoots(RootVisitor* v, base::EnumSet<SkipRoot> options) {
   v->VisitRootPointers(Root::kStrongRootList, nullptr,
                        roots_table().strong_roots_begin(),
                        roots_table().strong_roots_end());
@@ -4467,7 +4237,7 @@ void Heap::IterateRoots(RootVisitor* v, base::EnumSet<SkipRoot> options,
       ClearStaleLeftTrimmedPointerVisitor left_trim_visitor(this, v);
       IterateStackRoots(&left_trim_visitor);
       if (!options.contains(SkipRoot::kConservativeStack)) {
-        IterateConservativeStackRoots(v, roots_mode);
+        IterateConservativeStackRoots(v);
       }
       v->Synchronize(VisitorSynchronization::kStackRoots);
     }
@@ -4525,35 +4295,12 @@ void Heap::IterateRoots(RootVisitor* v, base::EnumSet<SkipRoot> options,
     SerializerDeserializer::IterateStartupObjectCache(isolate_, v);
     v->Synchronize(VisitorSynchronization::kStartupObjectCache);
 
-    // Iterate over shared heap object cache when the isolate owns this data
-    // structure. Isolates which own the shared heap object cache are:
-    //   * All isolates when not using --shared-string-table.
-    //   * Shared space/main isolate with --shared-string-table.
-    //
-    // Isolates which do not own the shared heap object cache should not iterate
-    // it.
-    if (isolate_->OwnsStringTables()) {
-      SerializerDeserializer::IterateSharedHeapObjectCache(isolate_, v);
-      v->Synchronize(VisitorSynchronization::kSharedHeapObjectCache);
-    }
+    SerializerDeserializer::IterateSharedHeapObjectCache(isolate_, v);
+    v->Synchronize(VisitorSynchronization::kSharedHeapObjectCache);
   }
 
   if (!options.contains(SkipRoot::kWeak)) {
     IterateWeakRoots(v, options);
-  }
-}
-
-void Heap::IterateRootsIncludingClients(RootVisitor* v,
-                                        base::EnumSet<SkipRoot> options) {
-  IterateRoots(v, options, IterateRootsMode::kMainIsolate);
-
-  if (isolate()->is_shared_space_isolate()) {
-    ClientRootVisitor<> client_root_visitor(v);
-    isolate()->global_safepoint()->IterateClientIsolates(
-        [v = &client_root_visitor, options](Isolate* client) {
-          client->heap()->IterateRoots(v, options,
-                                       IterateRootsMode::kClientIsolate);
-        });
   }
 }
 
@@ -4582,20 +4329,14 @@ void Heap::IterateBuiltins(RootVisitor* v) {
 
 void Heap::IterateStackRoots(RootVisitor* v) { isolate_->Iterate(v); }
 
-void Heap::IterateConservativeStackRoots(RootVisitor* root_visitor,
-                                         IterateRootsMode roots_mode) {
+void Heap::IterateConservativeStackRoots(RootVisitor* root_visitor) {
   const StackScanMode stack_scan_mode =
       ConservativeStackScanningModeForMajorGC();
   if (stack_scan_mode == StackScanMode::kNone || !IsGCWithStack()) {
     return;
   }
 
-  // In case of a shared GC, we're interested in the main isolate for CSS.
-  Isolate* main_isolate = roots_mode == IterateRootsMode::kClientIsolate
-                              ? isolate()->shared_space_isolate()
-                              : isolate();
-
-  ConservativeStackVisitor stack_visitor(main_isolate, root_visitor);
+  ConservativeStackVisitor stack_visitor(isolate(), root_visitor);
 
   IterateConservativeStackRoots(&stack_visitor, stack_scan_mode);
 }
@@ -5008,12 +4749,6 @@ size_t Heap::OldGenerationSizeOfObjects() const {
   total += lo_space()->SizeOfObjects();
   total += code_space()->SizeOfObjects();
   total += code_lo_space()->SizeOfObjects();
-  if (shared_space()) {
-    total += shared_space()->SizeOfObjects();
-  }
-  if (shared_lo_space()) {
-    total += shared_lo_space()->SizeOfObjects();
-  }
   total += trusted_space()->SizeOfObjects();
   total += trusted_lo_space()->SizeOfObjects();
   return total;
@@ -5325,13 +5060,8 @@ bool Heap::ShouldExpandOldGenerationOnSlowAllocation(LocalHeap* local_heap,
   // was initiated.
   if (gc_state() == TEAR_DOWN) return true;
 
-  // Allocations need to succeed during isolate deserialization. With shared
-  // heap allocations, a client isolate may perform shared heap allocations
-  // during isolate deserialization as well.
-  if (!deserialization_complete() ||
-      !local_heap->heap()->deserialization_complete()) {
-    return true;
-  }
+  // Allocations need to succeed during isolate deserialization.
+  if (!deserialization_complete()) return true;
 
   // Make it more likely that retry of allocations succeeds.
   if (local_heap->IsRetryOfFailedAllocation()) return true;
@@ -5853,34 +5583,6 @@ void Heap::SetUpSpaces() {
   trusted_lo_space_ =
       static_cast<TrustedLargeObjectSpace*>(space_[TRUSTED_LO_SPACE].get());
 
-  if (isolate()->is_shared_space_isolate()) {
-
-    space_[SHARED_SPACE] = std::make_unique<SharedSpace>(this);
-    shared_space_ = static_cast<SharedSpace*>(space_[SHARED_SPACE].get());
-
-    space_[SHARED_LO_SPACE] = std::make_unique<SharedLargeObjectSpace>(this);
-    shared_lo_space_ =
-        static_cast<SharedLargeObjectSpace*>(space_[SHARED_LO_SPACE].get());
-
-    space_[SHARED_TRUSTED_SPACE] = std::make_unique<SharedTrustedSpace>(this);
-    shared_trusted_space_ =
-        static_cast<SharedTrustedSpace*>(space_[SHARED_TRUSTED_SPACE].get());
-
-    space_[SHARED_TRUSTED_LO_SPACE] =
-        std::make_unique<SharedTrustedLargeObjectSpace>(this);
-    shared_trusted_lo_space_ = static_cast<SharedTrustedLargeObjectSpace*>(
-        space_[SHARED_TRUSTED_LO_SPACE].get());
-  }
-
-  if (isolate()->has_shared_space()) {
-    Heap* heap = isolate()->shared_space_isolate()->heap();
-    shared_allocation_space_ = heap->shared_space_;
-    shared_lo_allocation_space_ = heap->shared_lo_space_;
-
-    shared_trusted_allocation_space_ = heap->shared_trusted_space_;
-    shared_trusted_lo_allocation_space_ = heap->shared_trusted_lo_space_;
-  }
-
   main_thread_local_heap()->SetUpMainThread();
 
   base::TimeTicks startup_time = base::TimeTicks::Now();
@@ -6019,9 +5721,9 @@ void Heap::NotifyBootstrapComplete() {
   }
 }
 
-void Heap::NotifyOldGenerationExpansion(
-    LocalHeap* local_heap, AllocationSpace space, MutablePage* chunk_metadata,
-    OldGenerationExpansionNotificationOrigin notification_origin) {
+void Heap::NotifyOldGenerationExpansion(LocalHeap* local_heap,
+                                        AllocationSpace space,
+                                        MutablePage* chunk_metadata) {
   // Pages created during bootstrapping may contain immortal immovable objects.
   if (!deserialization_complete()) {
     DCHECK_NE(NEW_SPACE, chunk_metadata->owner()->identity());
@@ -6031,15 +5733,11 @@ void Heap::NotifyOldGenerationExpansion(
     isolate()->AddCodeMemoryChunk(chunk_metadata);
   }
 
-  // Don't notify MemoryReducer when calling from client heap as otherwise not
-  // thread safe.
   const size_t kMemoryReducerActivationThreshold = 1 * MB;
   if (local_heap->is_main_thread_for(this) && memory_reducer() != nullptr &&
       old_generation_capacity_after_bootstrap_ && ms_count_ == 0 &&
       OldGenerationCapacity() >= old_generation_capacity_after_bootstrap_ +
                                      kMemoryReducerActivationThreshold &&
-      (notification_origin ==
-       OldGenerationExpansionNotificationOrigin::kFromSameHeap) &&
       v8_flags.memory_reducer_for_small_heaps) {
     memory_reducer()->NotifyPossibleGarbage();
   }
@@ -6120,7 +5818,7 @@ void Heap::StartTearDown() {
   FreeMainThreadLinearAllocationAreas();
 }
 
-void Heap::TearDownWithSharedHeap() {
+void Heap::TearDownExternalStrings() {
   DCHECK_EQ(gc_state(), TEAR_DOWN);
 
   // Assert that there are no background threads left and no executable memory
@@ -6131,12 +5829,7 @@ void Heap::TearDownWithSharedHeap() {
   // heap/isolate.
   HeapVerifier::VerifyHeapIfEnabled(this);
 
-  // Might use the external pointer which might be in the shared heap.
   external_string_table_.TearDown();
-
-  // Publish shared object worklist for the main thread if incremental marking
-  // is enabled for the shared heap.
-  main_thread_local_heap()->marking_barrier()->PublishSharedIfNeeded();
 }
 
 void Heap::TearDown() {
@@ -6371,7 +6064,7 @@ void Heap::AddRetainedMaps(DirectHandle<NativeContext> context,
     DisallowGarbageCollection no_gc;
     Tagged<WeakArrayList> raw_array = *array;
     for (DirectHandle<Map> map : maps) {
-      DCHECK(!HeapLayout::InAnySharedSpace(*map));
+      DCHECK(!HeapLayout::InReadOnlySpace(*map));
 
       if (map->is_in_retained_map_list()) {
         continue;
@@ -6475,7 +6168,6 @@ void Heap::VerifySlotRangeHasNoRecordedSlots(Address start, Address end) {
   MutablePage* page = MutablePage::FromAddress(start);
   RememberedSet<OLD_TO_NEW>::CheckNoneInRange(page, start, end);
   RememberedSet<OLD_TO_NEW_BACKGROUND>::CheckNoneInRange(page, start, end);
-  RememberedSet<OLD_TO_SHARED>::CheckNoneInRange(page, start, end);
 #endif
 }
 #endif
@@ -6521,16 +6213,13 @@ void Heap::ClearRecordedSlotRange(Address start, Address end) {
     // This method will be invoked on objects in shared space for
     // internalization and string forwarding during GC.
     DCHECK(page->owner_identity() == OLD_SPACE ||
-           page->owner_identity() == TRUSTED_SPACE ||
-           page->owner_identity() == SHARED_SPACE);
+           page->owner_identity() == TRUSTED_SPACE);
 
     if (!page->SweepingDone()) {
       RememberedSet<OLD_TO_NEW>::RemoveRange(page, start, end,
                                              SlotSet::KEEP_EMPTY_BUCKETS);
       RememberedSet<OLD_TO_NEW_BACKGROUND>::RemoveRange(
           page, start, end, SlotSet::KEEP_EMPTY_BUCKETS);
-      RememberedSet<OLD_TO_SHARED>::RemoveRange(page, start, end,
-                                                SlotSet::KEEP_EMPTY_BUCKETS);
     }
   }
 #endif
@@ -6685,19 +6374,15 @@ class UnreachableObjectsFilter : public HeapObjectsFilter {
 
 HeapObjectIterator::HeapObjectIterator(
     Heap* heap, HeapObjectIterator::HeapObjectsFiltering filtering)
-    : HeapObjectIterator(
-          heap,
-          new SafepointScope(heap->isolate(),
-                             kGlobalSafepointForSharedSpaceIsolate),
-          filtering) {}
+    : HeapObjectIterator(heap, new IsolateSafepointScope(heap), filtering) {}
 
-HeapObjectIterator::HeapObjectIterator(Heap* heap,
-                                       const SafepointScope& safepoint_scope,
-                                       HeapObjectsFiltering filtering)
+HeapObjectIterator::HeapObjectIterator(
+    Heap* heap, const IsolateSafepointScope& safepoint_scope,
+    HeapObjectsFiltering filtering)
     : HeapObjectIterator(heap, nullptr, filtering) {}
 
 HeapObjectIterator::HeapObjectIterator(
-    Heap* heap, SafepointScope* safepoint_scope_or_nullptr,
+    Heap* heap, IsolateSafepointScope* safepoint_scope_or_nullptr,
     HeapObjectsFiltering filtering)
     : heap_(heap),
       safepoint_scope_(safepoint_scope_or_nullptr),
@@ -7113,18 +6798,12 @@ bool Heap::AllowedToBeMigrated(Tagged<Map> map, Tagged<HeapObject> object,
       return dst == OLD_SPACE;
     case CODE_SPACE:
       return dst == CODE_SPACE && type == INSTRUCTION_STREAM_TYPE;
-    case SHARED_SPACE:
-      return dst == SHARED_SPACE;
     case TRUSTED_SPACE:
       return dst == TRUSTED_SPACE;
-    case SHARED_TRUSTED_SPACE:
-      return dst == SHARED_TRUSTED_SPACE;
     case LO_SPACE:
     case CODE_LO_SPACE:
     case NEW_LO_SPACE:
-    case SHARED_LO_SPACE:
     case TRUSTED_LO_SPACE:
-    case SHARED_TRUSTED_LO_SPACE:
     case RO_SPACE:
       return false;
   }
@@ -7361,10 +7040,6 @@ void Heap::EnsureSweepingCompleted(SweepingForcedFinalizationMode mode,
 
     old_space()->RefillFreeList();
     code_space()->RefillFreeList();
-    if (shared_space()) {
-      shared_space()->RefillFreeList();
-      shared_trusted_space()->RefillFreeList();
-    }
 
     trusted_space()->RefillFreeList();
 

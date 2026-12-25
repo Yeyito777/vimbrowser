@@ -502,14 +502,11 @@ struct PLATFORM_EXPORT ShapeResultRun final
   friend class GlyphDataRange;
   friend class HarfBuzzShaper;
   friend class ShapeResult;
-  friend class ShapeResultCursor;
   friend class ShapeResultTest;
   friend class ShapeResultTestInfo;
   friend class ShapeResultView;
   friend class ShapeResultRunTest;
   FRIEND_TEST_ALL_PREFIXES(GlyphDataRangeTest, Data);
-  FRIEND_TEST_ALL_PREFIXES(ShapeResultCursorTest, Ltr);
-  FRIEND_TEST_ALL_PREFIXES(ShapeResultCursorTest, Rtl);
   FRIEND_TEST_ALL_PREFIXES(ShapeResultRunTest, GlyphDataCopyConstructor);
   FRIEND_TEST_ALL_PREFIXES(ShapeResultRunTest, GlyphDataCopyFromRange);
   FRIEND_TEST_ALL_PREFIXES(ShapeResultRunTest, GlyphDataReverse);

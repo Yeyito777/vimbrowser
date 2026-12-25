@@ -80,17 +80,6 @@ class WasmValue {
         reinterpret_cast<Address>(bit_pattern_), ref);
   }
 
-  // TODO(manoskouk): Do we have to somehow also represent a waitqueue's Managed
-  // object?
-  static WasmValue WaitQueue(int32_t value) {
-    return WasmValue(reinterpret_cast<const uint8_t*>(&value), kWasmWaitQueue);
-  }
-
-  int32_t to_wait_queue_value() const {
-    DCHECK_EQ(type_, kWasmWaitQueue);
-    return to_i32_unchecked();
-  }
-
   DirectHandle<Object> to_ref() const {
     DCHECK(type_.is_ref());
     return base::ReadUnalignedValue<DirectHandle<Object>>(
@@ -126,10 +115,6 @@ class WasmValue {
     if (packed_type == kWasmI16) {
       DCHECK_EQ(type_, kWasmI32);
       return WasmValue(static_cast<int16_t>(to_i32()));
-    }
-    if (packed_type == kWasmWaitQueue) {
-      DCHECK_EQ(type_, kWasmI32);
-      return WaitQueue(to_i32());
     }
     return *this;
   }
@@ -174,8 +159,6 @@ class WasmValue {
         }
         return stream.str();
       }
-      case kWaitQueue:
-        return "WaitQueue[" + std::to_string(to_wait_queue_value()) + "]";
       case kRefNull:
       case kRef:
         return "DirectHandle [" + std::to_string(to_ref().address()) + "]";

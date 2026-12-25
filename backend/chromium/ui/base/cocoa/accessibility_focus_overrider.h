@@ -53,9 +53,6 @@ class COMPONENT_EXPORT(UI_BASE) AccessibilityFocusOverrider {
   // if the view is the window's first responder (and its window is key).
   void SetViewIsFirstResponder(bool view_is_first_responder);
 
-  // Return the overridden focus, or nil if there is no overridden focus.
-  static id GetFocusedUIElement();
-
  private:
   void UpdateOverriddenKeyElement();
   bool app_is_remote_ = false;

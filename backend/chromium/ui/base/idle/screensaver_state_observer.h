@@ -33,9 +33,6 @@ class COMPONENT_EXPORT(UI_BASE_IDLE) ScreensaverStateObserver {
   ScreensaverStateObserver(const ScreensaverStateObserver&) = delete;
   ScreensaverStateObserver& operator=(const ScreensaverStateObserver&) = delete;
 
-  // Returns the cached screensaver running state.
-  bool IsScreensaverRunning() const;
-
   // Forces a refresh of the cached screensaver state from the system.
   // This is primarily for testing purposes.
   void RefreshScreensaverState();

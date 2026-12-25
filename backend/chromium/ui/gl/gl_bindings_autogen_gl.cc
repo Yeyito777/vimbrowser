@@ -16,8 +16,6 @@
 #include <string>
 
 #include "base/containers/span.h"
-#include "base/debug/crash_logging.h"
-#include "base/debug/dump_without_crashing.h"
 #include "base/trace_event/trace_event.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_context.h"
@@ -3961,164 +3959,98 @@ void GLApiBase::glWindowRectanglesEXTFn(GLenum mode,
   driver_->fn.glWindowRectanglesEXTFn(mode, n, box);
 }
 
-namespace {
-void NoContextHelper(const char* method_name) {
-  static auto* const crash_key = base::debug::AllocateCrashKeyString(
-      "gl_method_no_context_key", base::debug::CrashKeySize::Size32);
-  base::debug::ScopedCrashKeyString scoped_message_key(crash_key, method_name);
-  base::debug::DumpWithoutCrashing();
-}
-}  // namespace
-
 void NoContextGLApi::glAcquireTexturesANGLEFn(GLuint numTextures,
                                               const GLuint* textures,
-                                              const GLenum* layouts) {
-  NoContextHelper("glAcquireTexturesANGLE");
-}
+                                              const GLenum* layouts) {}
 
-void NoContextGLApi::glActiveTextureFn(GLenum texture) {
-  NoContextHelper("glActiveTexture");
-}
+void NoContextGLApi::glActiveTextureFn(GLenum texture) {}
 
-void NoContextGLApi::glAttachShaderFn(GLuint program, GLuint shader) {
-  NoContextHelper("glAttachShader");
-}
+void NoContextGLApi::glAttachShaderFn(GLuint program, GLuint shader) {}
 
 void NoContextGLApi::glBeginPixelLocalStorageANGLEFn(GLsizei n,
-                                                     const GLenum* loadops) {
-  NoContextHelper("glBeginPixelLocalStorageANGLE");
-}
+                                                     const GLenum* loadops) {}
 
-void NoContextGLApi::glBeginQueryFn(GLenum target, GLuint id) {
-  NoContextHelper("glBeginQuery");
-}
+void NoContextGLApi::glBeginQueryFn(GLenum target, GLuint id) {}
 
-void NoContextGLApi::glBeginTransformFeedbackFn(GLenum primitiveMode) {
-  NoContextHelper("glBeginTransformFeedback");
-}
+void NoContextGLApi::glBeginTransformFeedbackFn(GLenum primitiveMode) {}
 
 void NoContextGLApi::glBindAttribLocationFn(GLuint program,
                                             GLuint index,
-                                            const char* name) {
-  NoContextHelper("glBindAttribLocation");
-}
+                                            const char* name) {}
 
-void NoContextGLApi::glBindBufferFn(GLenum target, GLuint buffer) {
-  NoContextHelper("glBindBuffer");
-}
+void NoContextGLApi::glBindBufferFn(GLenum target, GLuint buffer) {}
 
 void NoContextGLApi::glBindBufferBaseFn(GLenum target,
                                         GLuint index,
-                                        GLuint buffer) {
-  NoContextHelper("glBindBufferBase");
-}
+                                        GLuint buffer) {}
 
 void NoContextGLApi::glBindBufferRangeFn(GLenum target,
                                          GLuint index,
                                          GLuint buffer,
                                          GLintptr offset,
-                                         GLsizeiptr size) {
-  NoContextHelper("glBindBufferRange");
-}
+                                         GLsizeiptr size) {}
 
 void NoContextGLApi::glBindFragDataLocationFn(GLuint program,
                                               GLuint colorNumber,
-                                              const char* name) {
-  NoContextHelper("glBindFragDataLocation");
-}
+                                              const char* name) {}
 
 void NoContextGLApi::glBindFragDataLocationIndexedFn(GLuint program,
                                                      GLuint colorNumber,
                                                      GLuint index,
-                                                     const char* name) {
-  NoContextHelper("glBindFragDataLocationIndexed");
-}
+                                                     const char* name) {}
 
 void NoContextGLApi::glBindFramebufferEXTFn(GLenum target, GLuint framebuffer) {
-  NoContextHelper("glBindFramebufferEXT");
 }
 
 void NoContextGLApi::glBindRenderbufferEXTFn(GLenum target,
-                                             GLuint renderbuffer) {
-  NoContextHelper("glBindRenderbufferEXT");
-}
+                                             GLuint renderbuffer) {}
 
-void NoContextGLApi::glBindSamplerFn(GLuint unit, GLuint sampler) {
-  NoContextHelper("glBindSampler");
-}
+void NoContextGLApi::glBindSamplerFn(GLuint unit, GLuint sampler) {}
 
-void NoContextGLApi::glBindTextureFn(GLenum target, GLuint texture) {
-  NoContextHelper("glBindTexture");
-}
+void NoContextGLApi::glBindTextureFn(GLenum target, GLuint texture) {}
 
-void NoContextGLApi::glBindTransformFeedbackFn(GLenum target, GLuint id) {
-  NoContextHelper("glBindTransformFeedback");
-}
+void NoContextGLApi::glBindTransformFeedbackFn(GLenum target, GLuint id) {}
 
 void NoContextGLApi::glBindUniformLocationCHROMIUMFn(GLuint program,
                                                      GLint location,
-                                                     const char* name) {
-  NoContextHelper("glBindUniformLocationCHROMIUM");
-}
+                                                     const char* name) {}
 
-void NoContextGLApi::glBindVertexArrayOESFn(GLuint array) {
-  NoContextHelper("glBindVertexArrayOES");
-}
+void NoContextGLApi::glBindVertexArrayOESFn(GLuint array) {}
 
-void NoContextGLApi::glBlendBarrierKHRFn(void) {
-  NoContextHelper("glBlendBarrierKHR");
-}
+void NoContextGLApi::glBlendBarrierKHRFn(void) {}
 
 void NoContextGLApi::glBlendColorFn(GLclampf red,
                                     GLclampf green,
                                     GLclampf blue,
-                                    GLclampf alpha) {
-  NoContextHelper("glBlendColor");
-}
+                                    GLclampf alpha) {}
 
-void NoContextGLApi::glBlendEquationFn(GLenum mode) {
-  NoContextHelper("glBlendEquation");
-}
+void NoContextGLApi::glBlendEquationFn(GLenum mode) {}
 
-void NoContextGLApi::glBlendEquationiOESFn(GLuint buf, GLenum mode) {
-  NoContextHelper("glBlendEquationiOES");
-}
+void NoContextGLApi::glBlendEquationiOESFn(GLuint buf, GLenum mode) {}
 
 void NoContextGLApi::glBlendEquationSeparateFn(GLenum modeRGB,
-                                               GLenum modeAlpha) {
-  NoContextHelper("glBlendEquationSeparate");
-}
+                                               GLenum modeAlpha) {}
 
 void NoContextGLApi::glBlendEquationSeparateiOESFn(GLuint buf,
                                                    GLenum modeRGB,
-                                                   GLenum modeAlpha) {
-  NoContextHelper("glBlendEquationSeparateiOES");
-}
+                                                   GLenum modeAlpha) {}
 
-void NoContextGLApi::glBlendFuncFn(GLenum sfactor, GLenum dfactor) {
-  NoContextHelper("glBlendFunc");
-}
+void NoContextGLApi::glBlendFuncFn(GLenum sfactor, GLenum dfactor) {}
 
 void NoContextGLApi::glBlendFunciOESFn(GLuint buf,
                                        GLenum sfactor,
-                                       GLenum dfactor) {
-  NoContextHelper("glBlendFunciOES");
-}
+                                       GLenum dfactor) {}
 
 void NoContextGLApi::glBlendFuncSeparateFn(GLenum srcRGB,
                                            GLenum dstRGB,
                                            GLenum srcAlpha,
-                                           GLenum dstAlpha) {
-  NoContextHelper("glBlendFuncSeparate");
-}
+                                           GLenum dstAlpha) {}
 
 void NoContextGLApi::glBlendFuncSeparateiOESFn(GLuint buf,
                                                GLenum srcRGB,
                                                GLenum dstRGB,
                                                GLenum srcAlpha,
-                                               GLenum dstAlpha) {
-  NoContextHelper("glBlendFuncSeparateiOES");
-}
+                                               GLenum dstAlpha) {}
 
 void NoContextGLApi::glBlitFramebufferFn(GLint srcX0,
                                          GLint srcY0,
@@ -4129,84 +4061,57 @@ void NoContextGLApi::glBlitFramebufferFn(GLint srcX0,
                                          GLint dstX1,
                                          GLint dstY1,
                                          GLbitfield mask,
-                                         GLenum filter) {
-  NoContextHelper("glBlitFramebuffer");
-}
+                                         GLenum filter) {}
 
 void NoContextGLApi::glBufferDataFn(GLenum target,
                                     GLsizeiptr size,
                                     const void* data,
-                                    GLenum usage) {
-  NoContextHelper("glBufferData");
-}
+                                    GLenum usage) {}
 
 void NoContextGLApi::glBufferSubDataFn(GLenum target,
                                        GLintptr offset,
                                        GLsizeiptr size,
-                                       const void* data) {
-  NoContextHelper("glBufferSubData");
-}
+                                       const void* data) {}
 
 GLenum NoContextGLApi::glCheckFramebufferStatusEXTFn(GLenum target) {
-  NoContextHelper("glCheckFramebufferStatusEXT");
   return static_cast<GLenum>(0);
 }
 
-void NoContextGLApi::glClearFn(GLbitfield mask) {
-  NoContextHelper("glClear");
-}
+void NoContextGLApi::glClearFn(GLbitfield mask) {}
 
 void NoContextGLApi::glClearBufferfiFn(GLenum buffer,
                                        GLint drawbuffer,
                                        const GLfloat depth,
-                                       GLint stencil) {
-  NoContextHelper("glClearBufferfi");
-}
+                                       GLint stencil) {}
 
 void NoContextGLApi::glClearBufferfvFn(GLenum buffer,
                                        GLint drawbuffer,
-                                       const GLfloat* value) {
-  NoContextHelper("glClearBufferfv");
-}
+                                       const GLfloat* value) {}
 
 void NoContextGLApi::glClearBufferivFn(GLenum buffer,
                                        GLint drawbuffer,
-                                       const GLint* value) {
-  NoContextHelper("glClearBufferiv");
-}
+                                       const GLint* value) {}
 
 void NoContextGLApi::glClearBufferuivFn(GLenum buffer,
                                         GLint drawbuffer,
-                                        const GLuint* value) {
-  NoContextHelper("glClearBufferuiv");
-}
+                                        const GLuint* value) {}
 
 void NoContextGLApi::glClearColorFn(GLclampf red,
                                     GLclampf green,
                                     GLclampf blue,
-                                    GLclampf alpha) {
-  NoContextHelper("glClearColor");
-}
+                                    GLclampf alpha) {}
 
-void NoContextGLApi::glClearDepthFn(GLclampd depth) {
-  NoContextHelper("glClearDepth");
-}
+void NoContextGLApi::glClearDepthFn(GLclampd depth) {}
 
-void NoContextGLApi::glClearDepthfFn(GLclampf depth) {
-  NoContextHelper("glClearDepthf");
-}
+void NoContextGLApi::glClearDepthfFn(GLclampf depth) {}
 
-void NoContextGLApi::glClearStencilFn(GLint s) {
-  NoContextHelper("glClearStencil");
-}
+void NoContextGLApi::glClearStencilFn(GLint s) {}
 
 void NoContextGLApi::glClearTexImageFn(GLuint texture,
                                        GLint level,
                                        GLenum format,
                                        GLenum type,
-                                       const GLvoid* data) {
-  NoContextHelper("glClearTexImage");
-}
+                                       const GLvoid* data) {}
 
 void NoContextGLApi::glClearTexSubImageFn(GLuint texture,
                                           GLint level,
@@ -4218,39 +4123,28 @@ void NoContextGLApi::glClearTexSubImageFn(GLuint texture,
                                           GLint depth,
                                           GLenum format,
                                           GLenum type,
-                                          const GLvoid* data) {
-  NoContextHelper("glClearTexSubImage");
-}
+                                          const GLvoid* data) {}
 
 GLenum NoContextGLApi::glClientWaitSyncFn(GLsync sync,
                                           GLbitfield flags,
                                           GLuint64 timeout) {
-  NoContextHelper("glClientWaitSync");
   return static_cast<GLenum>(0);
 }
 
-void NoContextGLApi::glClipControlEXTFn(GLenum origin, GLenum depth) {
-  NoContextHelper("glClipControlEXT");
-}
+void NoContextGLApi::glClipControlEXTFn(GLenum origin, GLenum depth) {}
 
 void NoContextGLApi::glColorMaskFn(GLboolean red,
                                    GLboolean green,
                                    GLboolean blue,
-                                   GLboolean alpha) {
-  NoContextHelper("glColorMask");
-}
+                                   GLboolean alpha) {}
 
 void NoContextGLApi::glColorMaskiOESFn(GLuint buf,
                                        GLboolean red,
                                        GLboolean green,
                                        GLboolean blue,
-                                       GLboolean alpha) {
-  NoContextHelper("glColorMaskiOES");
-}
+                                       GLboolean alpha) {}
 
-void NoContextGLApi::glCompileShaderFn(GLuint shader) {
-  NoContextHelper("glCompileShader");
-}
+void NoContextGLApi::glCompileShaderFn(GLuint shader) {}
 
 void NoContextGLApi::glCompressedTexImage2DFn(GLenum target,
                                               GLint level,
@@ -4259,9 +4153,7 @@ void NoContextGLApi::glCompressedTexImage2DFn(GLenum target,
                                               GLsizei height,
                                               GLint border,
                                               GLsizei imageSize,
-                                              const void* data) {
-  NoContextHelper("glCompressedTexImage2D");
-}
+                                              const void* data) {}
 
 void NoContextGLApi::glCompressedTexImage2DRobustANGLEFn(GLenum target,
                                                          GLint level,
@@ -4271,9 +4163,7 @@ void NoContextGLApi::glCompressedTexImage2DRobustANGLEFn(GLenum target,
                                                          GLint border,
                                                          GLsizei imageSize,
                                                          GLsizei dataSize,
-                                                         const void* data) {
-  NoContextHelper("glCompressedTexImage2DRobustANGLE");
-}
+                                                         const void* data) {}
 
 void NoContextGLApi::glCompressedTexImage3DRobustANGLEFn(GLenum target,
                                                          GLint level,
@@ -4284,9 +4174,7 @@ void NoContextGLApi::glCompressedTexImage3DRobustANGLEFn(GLenum target,
                                                          GLint border,
                                                          GLsizei imageSize,
                                                          GLsizei dataSize,
-                                                         const void* data) {
-  NoContextHelper("glCompressedTexImage3DRobustANGLE");
-}
+                                                         const void* data) {}
 
 void NoContextGLApi::glCompressedTexSubImage2DFn(GLenum target,
                                                  GLint level,
@@ -4296,9 +4184,7 @@ void NoContextGLApi::glCompressedTexSubImage2DFn(GLenum target,
                                                  GLsizei height,
                                                  GLenum format,
                                                  GLsizei imageSize,
-                                                 const void* data) {
-  NoContextHelper("glCompressedTexSubImage2D");
-}
+                                                 const void* data) {}
 
 void NoContextGLApi::glCompressedTexSubImage2DRobustANGLEFn(GLenum target,
                                                             GLint level,
@@ -4309,9 +4195,7 @@ void NoContextGLApi::glCompressedTexSubImage2DRobustANGLEFn(GLenum target,
                                                             GLenum format,
                                                             GLsizei imageSize,
                                                             GLsizei dataSize,
-                                                            const void* data) {
-  NoContextHelper("glCompressedTexSubImage2DRobustANGLE");
-}
+                                                            const void* data) {}
 
 void NoContextGLApi::glCompressedTexSubImage3DRobustANGLEFn(GLenum target,
                                                             GLint level,
@@ -4324,17 +4208,13 @@ void NoContextGLApi::glCompressedTexSubImage3DRobustANGLEFn(GLenum target,
                                                             GLenum format,
                                                             GLsizei imageSize,
                                                             GLsizei dataSize,
-                                                            const void* data) {
-  NoContextHelper("glCompressedTexSubImage3DRobustANGLE");
-}
+                                                            const void* data) {}
 
 void NoContextGLApi::glCopyBufferSubDataFn(GLenum readTarget,
                                            GLenum writeTarget,
                                            GLintptr readOffset,
                                            GLintptr writeOffset,
-                                           GLsizeiptr size) {
-  NoContextHelper("glCopyBufferSubData");
-}
+                                           GLsizeiptr size) {}
 
 void NoContextGLApi::glCopySubTextureCHROMIUMFn(
     GLuint sourceId,
@@ -4350,9 +4230,7 @@ void NoContextGLApi::glCopySubTextureCHROMIUMFn(
     GLsizei height,
     GLboolean unpackFlipY,
     GLboolean unpackPremultiplyAlpha,
-    GLboolean unpackUnmultiplyAlpha) {
-  NoContextHelper("glCopySubTextureCHROMIUM");
-}
+    GLboolean unpackUnmultiplyAlpha) {}
 
 void NoContextGLApi::glCopyTexImage2DFn(GLenum target,
                                         GLint level,
@@ -4361,9 +4239,7 @@ void NoContextGLApi::glCopyTexImage2DFn(GLenum target,
                                         GLint y,
                                         GLsizei width,
                                         GLsizei height,
-                                        GLint border) {
-  NoContextHelper("glCopyTexImage2D");
-}
+                                        GLint border) {}
 
 void NoContextGLApi::glCopyTexSubImage2DFn(GLenum target,
                                            GLint level,
@@ -4372,9 +4248,7 @@ void NoContextGLApi::glCopyTexSubImage2DFn(GLenum target,
                                            GLint x,
                                            GLint y,
                                            GLsizei width,
-                                           GLsizei height) {
-  NoContextHelper("glCopyTexSubImage2D");
-}
+                                           GLsizei height) {}
 
 void NoContextGLApi::glCopyTexSubImage3DFn(GLenum target,
                                            GLint level,
@@ -4384,9 +4258,7 @@ void NoContextGLApi::glCopyTexSubImage3DFn(GLenum target,
                                            GLint x,
                                            GLint y,
                                            GLsizei width,
-                                           GLsizei height) {
-  NoContextHelper("glCopyTexSubImage3D");
-}
+                                           GLsizei height) {}
 
 void NoContextGLApi::glCopyTextureCHROMIUMFn(GLuint sourceId,
                                              GLint sourceLevel,
@@ -4397,194 +4269,120 @@ void NoContextGLApi::glCopyTextureCHROMIUMFn(GLuint sourceId,
                                              GLenum destType,
                                              GLboolean unpackFlipY,
                                              GLboolean unpackPremultiplyAlpha,
-                                             GLboolean unpackUnmultiplyAlpha) {
-  NoContextHelper("glCopyTextureCHROMIUM");
-}
+                                             GLboolean unpackUnmultiplyAlpha) {}
 
 void NoContextGLApi::glCreateMemoryObjectsEXTFn(GLsizei n,
-                                                GLuint* memoryObjects) {
-  NoContextHelper("glCreateMemoryObjectsEXT");
-}
+                                                GLuint* memoryObjects) {}
 
 GLuint NoContextGLApi::glCreateProgramFn(void) {
-  NoContextHelper("glCreateProgram");
   return 0U;
 }
 
 GLuint NoContextGLApi::glCreateShaderFn(GLenum type) {
-  NoContextHelper("glCreateShader");
   return 0U;
 }
 
-void NoContextGLApi::glCullFaceFn(GLenum mode) {
-  NoContextHelper("glCullFace");
-}
+void NoContextGLApi::glCullFaceFn(GLenum mode) {}
 
 void NoContextGLApi::glDebugMessageCallbackKHRFn(GLDEBUGPROC callback,
-                                                 const void* userParam) {
-  NoContextHelper("glDebugMessageCallbackKHR");
-}
+                                                 const void* userParam) {}
 
 void NoContextGLApi::glDebugMessageControlKHRFn(GLenum source,
                                                 GLenum type,
                                                 GLenum severity,
                                                 GLsizei count,
                                                 const GLuint* ids,
-                                                GLboolean enabled) {
-  NoContextHelper("glDebugMessageControlKHR");
-}
+                                                GLboolean enabled) {}
 
 void NoContextGLApi::glDebugMessageInsertKHRFn(GLenum source,
                                                GLenum type,
                                                GLuint id,
                                                GLenum severity,
                                                GLsizei length,
-                                               const char* buf) {
-  NoContextHelper("glDebugMessageInsertKHR");
-}
+                                               const char* buf) {}
 
-void NoContextGLApi::glDeleteBuffersARBFn(GLsizei n, const GLuint* buffers) {
-  NoContextHelper("glDeleteBuffersARB");
-}
+void NoContextGLApi::glDeleteBuffersARBFn(GLsizei n, const GLuint* buffers) {}
 
-void NoContextGLApi::glDeleteFencesNVFn(GLsizei n, const GLuint* fences) {
-  NoContextHelper("glDeleteFencesNV");
-}
+void NoContextGLApi::glDeleteFencesNVFn(GLsizei n, const GLuint* fences) {}
 
 void NoContextGLApi::glDeleteFramebuffersEXTFn(GLsizei n,
-                                               const GLuint* framebuffers) {
-  NoContextHelper("glDeleteFramebuffersEXT");
-}
+                                               const GLuint* framebuffers) {}
 
 void NoContextGLApi::glDeleteMemoryObjectsEXTFn(GLsizei n,
-                                                const GLuint* memoryObjects) {
-  NoContextHelper("glDeleteMemoryObjectsEXT");
-}
+                                                const GLuint* memoryObjects) {}
 
-void NoContextGLApi::glDeleteProgramFn(GLuint program) {
-  NoContextHelper("glDeleteProgram");
-}
+void NoContextGLApi::glDeleteProgramFn(GLuint program) {}
 
-void NoContextGLApi::glDeleteQueriesFn(GLsizei n, const GLuint* ids) {
-  NoContextHelper("glDeleteQueries");
-}
+void NoContextGLApi::glDeleteQueriesFn(GLsizei n, const GLuint* ids) {}
 
 void NoContextGLApi::glDeleteRenderbuffersEXTFn(GLsizei n,
-                                                const GLuint* renderbuffers) {
-  NoContextHelper("glDeleteRenderbuffersEXT");
-}
+                                                const GLuint* renderbuffers) {}
 
-void NoContextGLApi::glDeleteSamplersFn(GLsizei n, const GLuint* samplers) {
-  NoContextHelper("glDeleteSamplers");
-}
+void NoContextGLApi::glDeleteSamplersFn(GLsizei n, const GLuint* samplers) {}
 
 void NoContextGLApi::glDeleteSemaphoresEXTFn(GLsizei n,
-                                             const GLuint* semaphores) {
-  NoContextHelper("glDeleteSemaphoresEXT");
-}
+                                             const GLuint* semaphores) {}
 
-void NoContextGLApi::glDeleteShaderFn(GLuint shader) {
-  NoContextHelper("glDeleteShader");
-}
+void NoContextGLApi::glDeleteShaderFn(GLuint shader) {}
 
-void NoContextGLApi::glDeleteSyncFn(GLsync sync) {
-  NoContextHelper("glDeleteSync");
-}
+void NoContextGLApi::glDeleteSyncFn(GLsync sync) {}
 
-void NoContextGLApi::glDeleteTexturesFn(GLsizei n, const GLuint* textures) {
-  NoContextHelper("glDeleteTextures");
-}
+void NoContextGLApi::glDeleteTexturesFn(GLsizei n, const GLuint* textures) {}
 
 void NoContextGLApi::glDeleteTransformFeedbacksFn(GLsizei n,
-                                                  const GLuint* ids) {
-  NoContextHelper("glDeleteTransformFeedbacks");
-}
+                                                  const GLuint* ids) {}
 
 void NoContextGLApi::glDeleteVertexArraysOESFn(GLsizei n,
-                                               const GLuint* arrays) {
-  NoContextHelper("glDeleteVertexArraysOES");
-}
+                                               const GLuint* arrays) {}
 
-void NoContextGLApi::glDepthFuncFn(GLenum func) {
-  NoContextHelper("glDepthFunc");
-}
+void NoContextGLApi::glDepthFuncFn(GLenum func) {}
 
-void NoContextGLApi::glDepthMaskFn(GLboolean flag) {
-  NoContextHelper("glDepthMask");
-}
+void NoContextGLApi::glDepthMaskFn(GLboolean flag) {}
 
-void NoContextGLApi::glDepthRangeFn(GLclampd zNear, GLclampd zFar) {
-  NoContextHelper("glDepthRange");
-}
+void NoContextGLApi::glDepthRangeFn(GLclampd zNear, GLclampd zFar) {}
 
-void NoContextGLApi::glDepthRangefFn(GLclampf zNear, GLclampf zFar) {
-  NoContextHelper("glDepthRangef");
-}
+void NoContextGLApi::glDepthRangefFn(GLclampf zNear, GLclampf zFar) {}
 
-void NoContextGLApi::glDetachShaderFn(GLuint program, GLuint shader) {
-  NoContextHelper("glDetachShader");
-}
+void NoContextGLApi::glDetachShaderFn(GLuint program, GLuint shader) {}
 
-void NoContextGLApi::glDisableFn(GLenum cap) {
-  NoContextHelper("glDisable");
-}
+void NoContextGLApi::glDisableFn(GLenum cap) {}
 
-void NoContextGLApi::glDisableiOESFn(GLenum target, GLuint index) {
-  NoContextHelper("glDisableiOES");
-}
+void NoContextGLApi::glDisableiOESFn(GLenum target, GLuint index) {}
 
-void NoContextGLApi::glDisableVertexAttribArrayFn(GLuint index) {
-  NoContextHelper("glDisableVertexAttribArray");
-}
+void NoContextGLApi::glDisableVertexAttribArrayFn(GLuint index) {}
 
 void NoContextGLApi::glDiscardFramebufferEXTFn(GLenum target,
                                                GLsizei numAttachments,
-                                               const GLenum* attachments) {
-  NoContextHelper("glDiscardFramebufferEXT");
-}
+                                               const GLenum* attachments) {}
 
-void NoContextGLApi::glDrawArraysFn(GLenum mode, GLint first, GLsizei count) {
-  NoContextHelper("glDrawArrays");
-}
+void NoContextGLApi::glDrawArraysFn(GLenum mode, GLint first, GLsizei count) {}
 
 void NoContextGLApi::glDrawArraysInstancedANGLEFn(GLenum mode,
                                                   GLint first,
                                                   GLsizei count,
-                                                  GLsizei primcount) {
-  NoContextHelper("glDrawArraysInstancedANGLE");
-}
+                                                  GLsizei primcount) {}
 
 void NoContextGLApi::glDrawArraysInstancedBaseInstanceANGLEFn(
     GLenum mode,
     GLint first,
     GLsizei count,
     GLsizei primcount,
-    GLuint baseinstance) {
-  NoContextHelper("glDrawArraysInstancedBaseInstanceANGLE");
-}
+    GLuint baseinstance) {}
 
-void NoContextGLApi::glDrawBufferFn(GLenum mode) {
-  NoContextHelper("glDrawBuffer");
-}
+void NoContextGLApi::glDrawBufferFn(GLenum mode) {}
 
-void NoContextGLApi::glDrawBuffersARBFn(GLsizei n, const GLenum* bufs) {
-  NoContextHelper("glDrawBuffersARB");
-}
+void NoContextGLApi::glDrawBuffersARBFn(GLsizei n, const GLenum* bufs) {}
 
 void NoContextGLApi::glDrawElementsFn(GLenum mode,
                                       GLsizei count,
                                       GLenum type,
-                                      const void* indices) {
-  NoContextHelper("glDrawElements");
-}
+                                      const void* indices) {}
 
 void NoContextGLApi::glDrawElementsInstancedANGLEFn(GLenum mode,
                                                     GLsizei count,
                                                     GLenum type,
                                                     const void* indices,
-                                                    GLsizei primcount) {
-  NoContextHelper("glDrawElementsInstancedANGLE");
-}
+                                                    GLsizei primcount) {}
 
 void NoContextGLApi::glDrawElementsInstancedBaseVertexBaseInstanceANGLEFn(
     GLenum mode,
@@ -4593,205 +4391,129 @@ void NoContextGLApi::glDrawElementsInstancedBaseVertexBaseInstanceANGLEFn(
     const void* indices,
     GLsizei primcount,
     GLint baseVertex,
-    GLuint baseInstance) {
-  NoContextHelper("glDrawElementsInstancedBaseVertexBaseInstanceANGLE");
-}
+    GLuint baseInstance) {}
 
 void NoContextGLApi::glDrawRangeElementsFn(GLenum mode,
                                            GLuint start,
                                            GLuint end,
                                            GLsizei count,
                                            GLenum type,
-                                           const void* indices) {
-  NoContextHelper("glDrawRangeElements");
-}
+                                           const void* indices) {}
 
 void NoContextGLApi::glEGLImageTargetTexture2DOESFn(GLenum target,
-                                                    GLeglImageOES image) {
-  NoContextHelper("glEGLImageTargetTexture2DOES");
-}
+                                                    GLeglImageOES image) {}
 
-void NoContextGLApi::glEnableFn(GLenum cap) {
-  NoContextHelper("glEnable");
-}
+void NoContextGLApi::glEnableFn(GLenum cap) {}
 
-void NoContextGLApi::glEnableiOESFn(GLenum target, GLuint index) {
-  NoContextHelper("glEnableiOES");
-}
+void NoContextGLApi::glEnableiOESFn(GLenum target, GLuint index) {}
 
-void NoContextGLApi::glEnableVertexAttribArrayFn(GLuint index) {
-  NoContextHelper("glEnableVertexAttribArray");
-}
+void NoContextGLApi::glEnableVertexAttribArrayFn(GLuint index) {}
 
 void NoContextGLApi::glEndPixelLocalStorageANGLEFn(GLsizei n,
-                                                   const GLenum* storeops) {
-  NoContextHelper("glEndPixelLocalStorageANGLE");
-}
+                                                   const GLenum* storeops) {}
 
-void NoContextGLApi::glEndQueryFn(GLenum target) {
-  NoContextHelper("glEndQuery");
-}
+void NoContextGLApi::glEndQueryFn(GLenum target) {}
 
-void NoContextGLApi::glEndTilingQCOMFn(GLbitfield preserveMask) {
-  NoContextHelper("glEndTilingQCOM");
-}
+void NoContextGLApi::glEndTilingQCOMFn(GLbitfield preserveMask) {}
 
-void NoContextGLApi::glEndTransformFeedbackFn(void) {
-  NoContextHelper("glEndTransformFeedback");
-}
+void NoContextGLApi::glEndTransformFeedbackFn(void) {}
 
 GLsync NoContextGLApi::glFenceSyncFn(GLenum condition, GLbitfield flags) {
-  NoContextHelper("glFenceSync");
   return nullptr;
 }
 
-void NoContextGLApi::glFinishFn(void) {
-  NoContextHelper("glFinish");
-}
+void NoContextGLApi::glFinishFn(void) {}
 
-void NoContextGLApi::glFinishFenceNVFn(GLuint fence) {
-  NoContextHelper("glFinishFenceNV");
-}
+void NoContextGLApi::glFinishFenceNVFn(GLuint fence) {}
 
-void NoContextGLApi::glFlushFn(void) {
-  NoContextHelper("glFlush");
-}
+void NoContextGLApi::glFlushFn(void) {}
 
 void NoContextGLApi::glFlushMappedBufferRangeFn(GLenum target,
                                                 GLintptr offset,
-                                                GLsizeiptr length) {
-  NoContextHelper("glFlushMappedBufferRange");
-}
+                                                GLsizeiptr length) {}
 
 void NoContextGLApi::glFramebufferParameteriMESAFn(GLenum target,
                                                    GLenum pname,
-                                                   GLint param) {
-  NoContextHelper("glFramebufferParameteriMESA");
-}
+                                                   GLint param) {}
 
 void NoContextGLApi::glFramebufferPixelLocalClearValuefvANGLEFn(
     GLint plane,
-    const GLfloat* value) {
-  NoContextHelper("glFramebufferPixelLocalClearValuefvANGLE");
-}
+    const GLfloat* value) {}
 
 void NoContextGLApi::glFramebufferPixelLocalClearValueivANGLEFn(
     GLint plane,
-    const GLint* value) {
-  NoContextHelper("glFramebufferPixelLocalClearValueivANGLE");
-}
+    const GLint* value) {}
 
 void NoContextGLApi::glFramebufferPixelLocalClearValueuivANGLEFn(
     GLint plane,
-    const GLuint* value) {
-  NoContextHelper("glFramebufferPixelLocalClearValueuivANGLE");
-}
+    const GLuint* value) {}
 
-void NoContextGLApi::glFramebufferPixelLocalStorageInterruptANGLEFn() {
-  NoContextHelper("glFramebufferPixelLocalStorageInterruptANGLE");
-}
+void NoContextGLApi::glFramebufferPixelLocalStorageInterruptANGLEFn() {}
 
-void NoContextGLApi::glFramebufferPixelLocalStorageRestoreANGLEFn() {
-  NoContextHelper("glFramebufferPixelLocalStorageRestoreANGLE");
-}
+void NoContextGLApi::glFramebufferPixelLocalStorageRestoreANGLEFn() {}
 
 void NoContextGLApi::glFramebufferRenderbufferEXTFn(GLenum target,
                                                     GLenum attachment,
                                                     GLenum renderbuffertarget,
-                                                    GLuint renderbuffer) {
-  NoContextHelper("glFramebufferRenderbufferEXT");
-}
+                                                    GLuint renderbuffer) {}
 
 void NoContextGLApi::glFramebufferTexture2DEXTFn(GLenum target,
                                                  GLenum attachment,
                                                  GLenum textarget,
                                                  GLuint texture,
-                                                 GLint level) {
-  NoContextHelper("glFramebufferTexture2DEXT");
-}
+                                                 GLint level) {}
 
 void NoContextGLApi::glFramebufferTexture2DMultisampleEXTFn(GLenum target,
                                                             GLenum attachment,
                                                             GLenum textarget,
                                                             GLuint texture,
                                                             GLint level,
-                                                            GLsizei samples) {
-  NoContextHelper("glFramebufferTexture2DMultisampleEXT");
-}
+                                                            GLsizei samples) {}
 
 void NoContextGLApi::glFramebufferTextureLayerFn(GLenum target,
                                                  GLenum attachment,
                                                  GLuint texture,
                                                  GLint level,
-                                                 GLint layer) {
-  NoContextHelper("glFramebufferTextureLayer");
-}
+                                                 GLint layer) {}
 
 void NoContextGLApi::glFramebufferTextureMultiviewOVRFn(GLenum target,
                                                         GLenum attachment,
                                                         GLuint texture,
                                                         GLint level,
                                                         GLint baseViewIndex,
-                                                        GLsizei numViews) {
-  NoContextHelper("glFramebufferTextureMultiviewOVR");
-}
+                                                        GLsizei numViews) {}
 
 void NoContextGLApi::glFramebufferTexturePixelLocalStorageANGLEFn(
     GLint plane,
     GLuint backingtexture,
     GLint level,
     GLint layer,
-    GLbitfield usage) {
-  NoContextHelper("glFramebufferTexturePixelLocalStorageANGLE");
-}
+    GLbitfield usage) {}
 
-void NoContextGLApi::glFrontFaceFn(GLenum mode) {
-  NoContextHelper("glFrontFace");
-}
+void NoContextGLApi::glFrontFaceFn(GLenum mode) {}
 
-void NoContextGLApi::glGenBuffersARBFn(GLsizei n, GLuint* buffers) {
-  NoContextHelper("glGenBuffersARB");
-}
+void NoContextGLApi::glGenBuffersARBFn(GLsizei n, GLuint* buffers) {}
 
-void NoContextGLApi::glGenerateMipmapEXTFn(GLenum target) {
-  NoContextHelper("glGenerateMipmapEXT");
-}
+void NoContextGLApi::glGenerateMipmapEXTFn(GLenum target) {}
 
-void NoContextGLApi::glGenFencesNVFn(GLsizei n, GLuint* fences) {
-  NoContextHelper("glGenFencesNV");
-}
+void NoContextGLApi::glGenFencesNVFn(GLsizei n, GLuint* fences) {}
 
-void NoContextGLApi::glGenFramebuffersEXTFn(GLsizei n, GLuint* framebuffers) {
-  NoContextHelper("glGenFramebuffersEXT");
-}
+void NoContextGLApi::glGenFramebuffersEXTFn(GLsizei n, GLuint* framebuffers) {}
 
-void NoContextGLApi::glGenQueriesFn(GLsizei n, GLuint* ids) {
-  NoContextHelper("glGenQueries");
-}
+void NoContextGLApi::glGenQueriesFn(GLsizei n, GLuint* ids) {}
 
 void NoContextGLApi::glGenRenderbuffersEXTFn(GLsizei n, GLuint* renderbuffers) {
-  NoContextHelper("glGenRenderbuffersEXT");
 }
 
-void NoContextGLApi::glGenSamplersFn(GLsizei n, GLuint* samplers) {
-  NoContextHelper("glGenSamplers");
-}
+void NoContextGLApi::glGenSamplersFn(GLsizei n, GLuint* samplers) {}
 
-void NoContextGLApi::glGenSemaphoresEXTFn(GLsizei n, GLuint* semaphores) {
-  NoContextHelper("glGenSemaphoresEXT");
-}
+void NoContextGLApi::glGenSemaphoresEXTFn(GLsizei n, GLuint* semaphores) {}
 
-void NoContextGLApi::glGenTexturesFn(GLsizei n, GLuint* textures) {
-  NoContextHelper("glGenTextures");
-}
+void NoContextGLApi::glGenTexturesFn(GLsizei n, GLuint* textures) {}
 
-void NoContextGLApi::glGenTransformFeedbacksFn(GLsizei n, GLuint* ids) {
-  NoContextHelper("glGenTransformFeedbacks");
-}
+void NoContextGLApi::glGenTransformFeedbacksFn(GLsizei n, GLuint* ids) {}
 
-void NoContextGLApi::glGenVertexArraysOESFn(GLsizei n, GLuint* arrays) {
-  NoContextHelper("glGenVertexArraysOES");
-}
+void NoContextGLApi::glGenVertexArraysOESFn(GLsizei n, GLuint* arrays) {}
 
 void NoContextGLApi::glGetActiveAttribFn(GLuint program,
                                          GLuint index,
@@ -4799,9 +4521,7 @@ void NoContextGLApi::glGetActiveAttribFn(GLuint program,
                                          GLsizei* length,
                                          GLint* size,
                                          GLenum* type,
-                                         char* name) {
-  NoContextHelper("glGetActiveAttrib");
-}
+                                         char* name) {}
 
 void NoContextGLApi::glGetActiveUniformFn(GLuint program,
                                           GLuint index,
@@ -4809,16 +4529,12 @@ void NoContextGLApi::glGetActiveUniformFn(GLuint program,
                                           GLsizei* length,
                                           GLint* size,
                                           GLenum* type,
-                                          char* name) {
-  NoContextHelper("glGetActiveUniform");
-}
+                                          char* name) {}
 
 void NoContextGLApi::glGetActiveUniformBlockivFn(GLuint program,
                                                  GLuint uniformBlockIndex,
                                                  GLenum pname,
-                                                 GLint* params) {
-  NoContextHelper("glGetActiveUniformBlockiv");
-}
+                                                 GLint* params) {}
 
 void NoContextGLApi::glGetActiveUniformBlockivRobustANGLEFn(
     GLuint program,
@@ -4826,55 +4542,40 @@ void NoContextGLApi::glGetActiveUniformBlockivRobustANGLEFn(
     GLenum pname,
     GLsizei bufSize,
     GLsizei* length,
-    GLint* params) {
-  NoContextHelper("glGetActiveUniformBlockivRobustANGLE");
-}
+    GLint* params) {}
 
 void NoContextGLApi::glGetActiveUniformBlockNameFn(GLuint program,
                                                    GLuint uniformBlockIndex,
                                                    GLsizei bufSize,
                                                    GLsizei* length,
-                                                   char* uniformBlockName) {
-  NoContextHelper("glGetActiveUniformBlockName");
-}
+                                                   char* uniformBlockName) {}
 
 void NoContextGLApi::glGetActiveUniformsivFn(GLuint program,
                                              GLsizei uniformCount,
                                              const GLuint* uniformIndices,
                                              GLenum pname,
-                                             GLint* params) {
-  NoContextHelper("glGetActiveUniformsiv");
-}
+                                             GLint* params) {}
 
 GLint NoContextGLApi::glGetAttribLocationFn(GLuint program, const char* name) {
-  NoContextHelper("glGetAttribLocation");
   return 0;
 }
 
-void NoContextGLApi::glGetBooleanvFn(GLenum pname, GLboolean* params) {
-  NoContextHelper("glGetBooleanv");
-}
+void NoContextGLApi::glGetBooleanvFn(GLenum pname, GLboolean* params) {}
 
 void NoContextGLApi::glGetBooleanvRobustANGLEFn(GLenum pname,
                                                 GLsizei bufSize,
                                                 GLsizei* length,
-                                                GLboolean* data) {
-  NoContextHelper("glGetBooleanvRobustANGLE");
-}
+                                                GLboolean* data) {}
 
 void NoContextGLApi::glGetBufferParameterivFn(GLenum target,
                                               GLenum pname,
-                                              GLint* params) {
-  NoContextHelper("glGetBufferParameteriv");
-}
+                                              GLint* params) {}
 
 void NoContextGLApi::glGetBufferParameterivRobustANGLEFn(GLenum target,
                                                          GLenum pname,
                                                          GLsizei bufSize,
                                                          GLsizei* length,
-                                                         GLint* params) {
-  NoContextHelper("glGetBufferParameterivRobustANGLE");
-}
+                                                         GLint* params) {}
 
 GLuint NoContextGLApi::glGetDebugMessageLogKHRFn(GLuint count,
                                                  GLsizei bufSize,
@@ -4884,29 +4585,22 @@ GLuint NoContextGLApi::glGetDebugMessageLogKHRFn(GLuint count,
                                                  GLenum* severities,
                                                  GLsizei* lengths,
                                                  char* messageLog) {
-  NoContextHelper("glGetDebugMessageLogKHR");
   return 0U;
 }
 
 GLenum NoContextGLApi::glGetErrorFn(void) {
-  NoContextHelper("glGetError");
   return static_cast<GLenum>(0);
 }
 
-void NoContextGLApi::glGetFloatvFn(GLenum pname, GLfloat* params) {
-  NoContextHelper("glGetFloatv");
-}
+void NoContextGLApi::glGetFloatvFn(GLenum pname, GLfloat* params) {}
 
 void NoContextGLApi::glGetFloatvRobustANGLEFn(GLenum pname,
                                               GLsizei bufSize,
                                               GLsizei* length,
-                                              GLfloat* data) {
-  NoContextHelper("glGetFloatvRobustANGLE");
-}
+                                              GLfloat* data) {}
 
 GLint NoContextGLApi::glGetFragDataLocationFn(GLuint program,
                                               const char* name) {
-  NoContextHelper("glGetFragDataLocation");
   return 0;
 }
 
@@ -4914,9 +4608,7 @@ void NoContextGLApi::glGetFramebufferAttachmentParameterivEXTFn(
     GLenum target,
     GLenum attachment,
     GLenum pname,
-    GLint* params) {
-  NoContextHelper("glGetFramebufferAttachmentParameterivEXT");
-}
+    GLint* params) {}
 
 void NoContextGLApi::glGetFramebufferAttachmentParameterivRobustANGLEFn(
     GLenum target,
@@ -4924,30 +4616,23 @@ void NoContextGLApi::glGetFramebufferAttachmentParameterivRobustANGLEFn(
     GLenum pname,
     GLsizei bufSize,
     GLsizei* length,
-    GLint* params) {
-  NoContextHelper("glGetFramebufferAttachmentParameterivRobustANGLE");
-}
+    GLint* params) {}
 
 void NoContextGLApi::glGetFramebufferPixelLocalStorageParameterfvRobustANGLEFn(
     GLint plane,
     GLenum pname,
     GLsizei bufSize,
     GLsizei* length,
-    GLfloat* params) {
-  NoContextHelper("glGetFramebufferPixelLocalStorageParameterfvRobustANGLE");
-}
+    GLfloat* params) {}
 
 void NoContextGLApi::glGetFramebufferPixelLocalStorageParameterivRobustANGLEFn(
     GLint plane,
     GLenum pname,
     GLsizei bufSize,
     GLsizei* length,
-    GLint* params) {
-  NoContextHelper("glGetFramebufferPixelLocalStorageParameterivRobustANGLE");
-}
+    GLint* params) {}
 
 GLenum NoContextGLApi::glGetGraphicsResetStatusARBFn(void) {
-  NoContextHelper("glGetGraphicsResetStatusARB");
   return static_cast<GLenum>(0);
 }
 
@@ -4955,175 +4640,125 @@ void NoContextGLApi::glGetInteger64i_vRobustANGLEFn(GLenum target,
                                                     GLuint index,
                                                     GLsizei bufSize,
                                                     GLsizei* length,
-                                                    GLint64* data) {
-  NoContextHelper("glGetInteger64i_vRobustANGLE");
-}
+                                                    GLint64* data) {}
 
-void NoContextGLApi::glGetInteger64vFn(GLenum pname, GLint64* params) {
-  NoContextHelper("glGetInteger64v");
-}
+void NoContextGLApi::glGetInteger64vFn(GLenum pname, GLint64* params) {}
 
 void NoContextGLApi::glGetInteger64vRobustANGLEFn(GLenum pname,
                                                   GLsizei bufSize,
                                                   GLsizei* length,
-                                                  GLint64* data) {
-  NoContextHelper("glGetInteger64vRobustANGLE");
-}
+                                                  GLint64* data) {}
 
 void NoContextGLApi::glGetIntegeri_vRobustANGLEFn(GLenum target,
                                                   GLuint index,
                                                   GLsizei bufSize,
                                                   GLsizei* length,
-                                                  GLint* data) {
-  NoContextHelper("glGetIntegeri_vRobustANGLE");
-}
+                                                  GLint* data) {}
 
-void NoContextGLApi::glGetIntegervFn(GLenum pname, GLint* params) {
-  NoContextHelper("glGetIntegerv");
-}
+void NoContextGLApi::glGetIntegervFn(GLenum pname, GLint* params) {}
 
 void NoContextGLApi::glGetIntegervRobustANGLEFn(GLenum pname,
                                                 GLsizei bufSize,
                                                 GLsizei* length,
-                                                GLint* data) {
-  NoContextHelper("glGetIntegervRobustANGLE");
-}
+                                                GLint* data) {}
 
 void NoContextGLApi::glGetInternalformativFn(GLenum target,
                                              GLenum internalformat,
                                              GLenum pname,
                                              GLsizei bufSize,
-                                             GLint* params) {
-  NoContextHelper("glGetInternalformativ");
-}
+                                             GLint* params) {}
 
 void NoContextGLApi::glGetInternalformativRobustANGLEFn(GLenum target,
                                                         GLenum internalformat,
                                                         GLenum pname,
                                                         GLsizei bufSize,
                                                         GLsizei* length,
-                                                        GLint* params) {
-  NoContextHelper("glGetInternalformativRobustANGLE");
-}
+                                                        GLint* params) {}
 
 void NoContextGLApi::glGetProgramBinaryFn(GLuint program,
                                           GLsizei bufSize,
                                           GLsizei* length,
                                           GLenum* binaryFormat,
-                                          GLvoid* binary) {
-  NoContextHelper("glGetProgramBinary");
-}
+                                          GLvoid* binary) {}
 
 void NoContextGLApi::glGetProgramInfoLogFn(GLuint program,
                                            GLsizei bufsize,
                                            GLsizei* length,
-                                           char* infolog) {
-  NoContextHelper("glGetProgramInfoLog");
-}
+                                           char* infolog) {}
 
 void NoContextGLApi::glGetProgramivFn(GLuint program,
                                       GLenum pname,
-                                      GLint* params) {
-  NoContextHelper("glGetProgramiv");
-}
+                                      GLint* params) {}
 
 void NoContextGLApi::glGetProgramivRobustANGLEFn(GLuint program,
                                                  GLenum pname,
                                                  GLsizei bufSize,
                                                  GLsizei* length,
-                                                 GLint* params) {
-  NoContextHelper("glGetProgramivRobustANGLE");
-}
+                                                 GLint* params) {}
 
 void NoContextGLApi::glGetQueryivFn(GLenum target,
                                     GLenum pname,
-                                    GLint* params) {
-  NoContextHelper("glGetQueryiv");
-}
+                                    GLint* params) {}
 
 void NoContextGLApi::glGetQueryObjecti64vFn(GLuint id,
                                             GLenum pname,
-                                            GLint64* params) {
-  NoContextHelper("glGetQueryObjecti64v");
-}
+                                            GLint64* params) {}
 
 void NoContextGLApi::glGetQueryObjectui64vFn(GLuint id,
                                              GLenum pname,
-                                             GLuint64* params) {
-  NoContextHelper("glGetQueryObjectui64v");
-}
+                                             GLuint64* params) {}
 
 void NoContextGLApi::glGetQueryObjectuivFn(GLuint id,
                                            GLenum pname,
-                                           GLuint* params) {
-  NoContextHelper("glGetQueryObjectuiv");
-}
+                                           GLuint* params) {}
 
 void NoContextGLApi::glGetRenderbufferParameterivEXTFn(GLenum target,
                                                        GLenum pname,
-                                                       GLint* params) {
-  NoContextHelper("glGetRenderbufferParameterivEXT");
-}
+                                                       GLint* params) {}
 
 void NoContextGLApi::glGetRenderbufferParameterivRobustANGLEFn(GLenum target,
                                                                GLenum pname,
                                                                GLsizei bufSize,
                                                                GLsizei* length,
-                                                               GLint* params) {
-  NoContextHelper("glGetRenderbufferParameterivRobustANGLE");
-}
+                                                               GLint* params) {}
 
 void NoContextGLApi::glGetSamplerParameterfvRobustANGLEFn(GLuint sampler,
                                                           GLenum pname,
                                                           GLsizei bufSize,
                                                           GLsizei* length,
-                                                          GLfloat* params) {
-  NoContextHelper("glGetSamplerParameterfvRobustANGLE");
-}
+                                                          GLfloat* params) {}
 
 void NoContextGLApi::glGetSamplerParameterivRobustANGLEFn(GLuint sampler,
                                                           GLenum pname,
                                                           GLsizei bufSize,
                                                           GLsizei* length,
-                                                          GLint* params) {
-  NoContextHelper("glGetSamplerParameterivRobustANGLE");
-}
+                                                          GLint* params) {}
 
 void NoContextGLApi::glGetShaderInfoLogFn(GLuint shader,
                                           GLsizei bufsize,
                                           GLsizei* length,
-                                          char* infolog) {
-  NoContextHelper("glGetShaderInfoLog");
-}
+                                          char* infolog) {}
 
 void NoContextGLApi::glGetShaderivFn(GLuint shader,
                                      GLenum pname,
-                                     GLint* params) {
-  NoContextHelper("glGetShaderiv");
-}
+                                     GLint* params) {}
 
 void NoContextGLApi::glGetShaderivRobustANGLEFn(GLuint shader,
                                                 GLenum pname,
                                                 GLsizei bufSize,
                                                 GLsizei* length,
-                                                GLint* params) {
-  NoContextHelper("glGetShaderivRobustANGLE");
-}
+                                                GLint* params) {}
 
 void NoContextGLApi::glGetShaderPrecisionFormatFn(GLenum shadertype,
                                                   GLenum precisiontype,
                                                   GLint* range,
-                                                  GLint* precision) {
-  NoContextHelper("glGetShaderPrecisionFormat");
-}
+                                                  GLint* precision) {}
 
 const GLubyte* NoContextGLApi::glGetStringFn(GLenum name) {
-  NoContextHelper("glGetString");
   return NULL;
 }
 
 const GLubyte* NoContextGLApi::glGetStringiFn(GLenum name, GLuint index) {
-  NoContextHelper("glGetStringi");
   return NULL;
 }
 
@@ -5131,23 +4766,17 @@ void NoContextGLApi::glGetTexParameterfvRobustANGLEFn(GLenum target,
                                                       GLenum pname,
                                                       GLsizei bufSize,
                                                       GLsizei* length,
-                                                      GLfloat* params) {
-  NoContextHelper("glGetTexParameterfvRobustANGLE");
-}
+                                                      GLfloat* params) {}
 
 void NoContextGLApi::glGetTexParameterivFn(GLenum target,
                                            GLenum pname,
-                                           GLint* params) {
-  NoContextHelper("glGetTexParameteriv");
-}
+                                           GLint* params) {}
 
 void NoContextGLApi::glGetTexParameterivRobustANGLEFn(GLenum target,
                                                       GLenum pname,
                                                       GLsizei bufSize,
                                                       GLsizei* length,
-                                                      GLint* params) {
-  NoContextHelper("glGetTexParameterivRobustANGLE");
-}
+                                                      GLint* params) {}
 
 void NoContextGLApi::glGetTransformFeedbackVaryingFn(GLuint program,
                                                      GLuint index,
@@ -5155,20 +4784,15 @@ void NoContextGLApi::glGetTransformFeedbackVaryingFn(GLuint program,
                                                      GLsizei* length,
                                                      GLsizei* size,
                                                      GLenum* type,
-                                                     char* name) {
-  NoContextHelper("glGetTransformFeedbackVarying");
-}
+                                                     char* name) {}
 
 void NoContextGLApi::glGetTranslatedShaderSourceANGLEFn(GLuint shader,
                                                         GLsizei bufsize,
                                                         GLsizei* length,
-                                                        char* source) {
-  NoContextHelper("glGetTranslatedShaderSourceANGLE");
-}
+                                                        char* source) {}
 
 GLuint NoContextGLApi::glGetUniformBlockIndexFn(GLuint program,
                                                 const char* uniformBlockName) {
-  NoContextHelper("glGetUniformBlockIndex");
   return 0U;
 }
 
@@ -5176,27 +4800,20 @@ void NoContextGLApi::glGetUniformfvRobustANGLEFn(GLuint program,
                                                  GLint location,
                                                  GLsizei bufSize,
                                                  GLsizei* length,
-                                                 GLfloat* params) {
-  NoContextHelper("glGetUniformfvRobustANGLE");
-}
+                                                 GLfloat* params) {}
 
 void NoContextGLApi::glGetUniformIndicesFn(GLuint program,
                                            GLsizei uniformCount,
                                            const char* const* uniformNames,
-                                           GLuint* uniformIndices) {
-  NoContextHelper("glGetUniformIndices");
-}
+                                           GLuint* uniformIndices) {}
 
 void NoContextGLApi::glGetUniformivRobustANGLEFn(GLuint program,
                                                  GLint location,
                                                  GLsizei bufSize,
                                                  GLsizei* length,
-                                                 GLint* params) {
-  NoContextHelper("glGetUniformivRobustANGLE");
-}
+                                                 GLint* params) {}
 
 GLint NoContextGLApi::glGetUniformLocationFn(GLuint program, const char* name) {
-  NoContextHelper("glGetUniformLocation");
   return 0;
 }
 
@@ -5204,89 +4821,63 @@ void NoContextGLApi::glGetUniformuivRobustANGLEFn(GLuint program,
                                                   GLint location,
                                                   GLsizei bufSize,
                                                   GLsizei* length,
-                                                  GLuint* params) {
-  NoContextHelper("glGetUniformuivRobustANGLE");
-}
+                                                  GLuint* params) {}
 
 void NoContextGLApi::glGetVertexAttribfvRobustANGLEFn(GLuint index,
                                                       GLenum pname,
                                                       GLsizei bufSize,
                                                       GLsizei* length,
-                                                      GLfloat* params) {
-  NoContextHelper("glGetVertexAttribfvRobustANGLE");
-}
+                                                      GLfloat* params) {}
 
 void NoContextGLApi::glGetVertexAttribIivRobustANGLEFn(GLuint index,
                                                        GLenum pname,
                                                        GLsizei bufSize,
                                                        GLsizei* length,
-                                                       GLint* params) {
-  NoContextHelper("glGetVertexAttribIivRobustANGLE");
-}
+                                                       GLint* params) {}
 
 void NoContextGLApi::glGetVertexAttribIuivRobustANGLEFn(GLuint index,
                                                         GLenum pname,
                                                         GLsizei bufSize,
                                                         GLsizei* length,
-                                                        GLuint* params) {
-  NoContextHelper("glGetVertexAttribIuivRobustANGLE");
-}
+                                                        GLuint* params) {}
 
 void NoContextGLApi::glGetVertexAttribivFn(GLuint index,
                                            GLenum pname,
-                                           GLint* params) {
-  NoContextHelper("glGetVertexAttribiv");
-}
+                                           GLint* params) {}
 
 void NoContextGLApi::glGetVertexAttribivRobustANGLEFn(GLuint index,
                                                       GLenum pname,
                                                       GLsizei bufSize,
                                                       GLsizei* length,
-                                                      GLint* params) {
-  NoContextHelper("glGetVertexAttribivRobustANGLE");
-}
+                                                      GLint* params) {}
 
 void NoContextGLApi::glGetVertexAttribPointervFn(GLuint index,
                                                  GLenum pname,
-                                                 void** pointer) {
-  NoContextHelper("glGetVertexAttribPointerv");
-}
+                                                 void** pointer) {}
 
 void NoContextGLApi::glGetVertexAttribPointervRobustANGLEFn(GLuint index,
                                                             GLenum pname,
                                                             GLsizei bufSize,
                                                             GLsizei* length,
-                                                            void** pointer) {
-  NoContextHelper("glGetVertexAttribPointervRobustANGLE");
-}
+                                                            void** pointer) {}
 
-void NoContextGLApi::glHintFn(GLenum target, GLenum mode) {
-  NoContextHelper("glHint");
-}
+void NoContextGLApi::glHintFn(GLenum target, GLenum mode) {}
 
 void NoContextGLApi::glImportMemoryFdEXTFn(GLuint memory,
                                            GLuint64 size,
                                            GLenum handleType,
-                                           GLint fd) {
-  NoContextHelper("glImportMemoryFdEXT");
-}
+                                           GLint fd) {}
 
 void NoContextGLApi::glImportSemaphoreFdEXTFn(GLuint semaphore,
                                               GLenum handleType,
-                                              GLint fd) {
-  NoContextHelper("glImportSemaphoreFdEXT");
-}
+                                              GLint fd) {}
 
 void NoContextGLApi::glInsertEventMarkerEXTFn(GLsizei length,
-                                              const char* marker) {
-  NoContextHelper("glInsertEventMarkerEXT");
-}
+                                              const char* marker) {}
 
 void NoContextGLApi::glInvalidateFramebufferFn(GLenum target,
                                                GLsizei numAttachments,
-                                               const GLenum* attachments) {
-  NoContextHelper("glInvalidateFramebuffer");
-}
+                                               const GLenum* attachments) {}
 
 void NoContextGLApi::glInvalidateSubFramebufferFn(GLenum target,
                                                   GLsizei numAttachments,
@@ -5294,80 +4885,61 @@ void NoContextGLApi::glInvalidateSubFramebufferFn(GLenum target,
                                                   GLint x,
                                                   GLint y,
                                                   GLint width,
-                                                  GLint height) {
-  NoContextHelper("glInvalidateSubFramebuffer");
-}
+                                                  GLint height) {}
 
 GLboolean NoContextGLApi::glIsBufferFn(GLuint buffer) {
-  NoContextHelper("glIsBuffer");
   return GL_FALSE;
 }
 
 GLboolean NoContextGLApi::glIsEnabledFn(GLenum cap) {
-  NoContextHelper("glIsEnabled");
   return GL_FALSE;
 }
 
 GLboolean NoContextGLApi::glIsFenceNVFn(GLuint fence) {
-  NoContextHelper("glIsFenceNV");
   return GL_FALSE;
 }
 
 GLboolean NoContextGLApi::glIsFramebufferEXTFn(GLuint framebuffer) {
-  NoContextHelper("glIsFramebufferEXT");
   return GL_FALSE;
 }
 
 GLboolean NoContextGLApi::glIsProgramFn(GLuint program) {
-  NoContextHelper("glIsProgram");
   return GL_FALSE;
 }
 
 GLboolean NoContextGLApi::glIsRenderbufferEXTFn(GLuint renderbuffer) {
-  NoContextHelper("glIsRenderbufferEXT");
   return GL_FALSE;
 }
 
 GLboolean NoContextGLApi::glIsSamplerFn(GLuint sampler) {
-  NoContextHelper("glIsSampler");
   return GL_FALSE;
 }
 
 GLboolean NoContextGLApi::glIsShaderFn(GLuint shader) {
-  NoContextHelper("glIsShader");
   return GL_FALSE;
 }
 
 GLboolean NoContextGLApi::glIsSyncFn(GLsync sync) {
-  NoContextHelper("glIsSync");
   return GL_FALSE;
 }
 
 GLboolean NoContextGLApi::glIsTextureFn(GLuint texture) {
-  NoContextHelper("glIsTexture");
   return GL_FALSE;
 }
 
 GLboolean NoContextGLApi::glIsTransformFeedbackFn(GLuint id) {
-  NoContextHelper("glIsTransformFeedback");
   return GL_FALSE;
 }
 
 GLboolean NoContextGLApi::glIsVertexArrayOESFn(GLuint array) {
-  NoContextHelper("glIsVertexArrayOES");
   return GL_FALSE;
 }
 
-void NoContextGLApi::glLineWidthFn(GLfloat width) {
-  NoContextHelper("glLineWidth");
-}
+void NoContextGLApi::glLineWidthFn(GLfloat width) {}
 
-void NoContextGLApi::glLinkProgramFn(GLuint program) {
-  NoContextHelper("glLinkProgram");
-}
+void NoContextGLApi::glLinkProgramFn(GLuint program) {}
 
 void* NoContextGLApi::glMapBufferFn(GLenum target, GLenum access) {
-  NoContextHelper("glMapBuffer");
   return NULL;
 }
 
@@ -5375,35 +4947,26 @@ void* NoContextGLApi::glMapBufferRangeFn(GLenum target,
                                          GLintptr offset,
                                          GLsizeiptr length,
                                          GLbitfield access) {
-  NoContextHelper("glMapBufferRange");
   return NULL;
 }
 
-void NoContextGLApi::glMaxShaderCompilerThreadsKHRFn(GLuint count) {
-  NoContextHelper("glMaxShaderCompilerThreadsKHR");
-}
+void NoContextGLApi::glMaxShaderCompilerThreadsKHRFn(GLuint count) {}
 
 void NoContextGLApi::glMemoryObjectParameterivEXTFn(GLuint memoryObject,
                                                     GLenum pname,
-                                                    const GLint* param) {
-  NoContextHelper("glMemoryObjectParameterivEXT");
-}
+                                                    const GLint* param) {}
 
 void NoContextGLApi::glMultiDrawArraysANGLEFn(GLenum mode,
                                               const GLint* firsts,
                                               const GLsizei* counts,
-                                              GLsizei drawcount) {
-  NoContextHelper("glMultiDrawArraysANGLE");
-}
+                                              GLsizei drawcount) {}
 
 void NoContextGLApi::glMultiDrawArraysInstancedANGLEFn(
     GLenum mode,
     const GLint* firsts,
     const GLsizei* counts,
     const GLsizei* instanceCounts,
-    GLsizei drawcount) {
-  NoContextHelper("glMultiDrawArraysInstancedANGLE");
-}
+    GLsizei drawcount) {}
 
 void NoContextGLApi::glMultiDrawArraysInstancedBaseInstanceANGLEFn(
     GLenum mode,
@@ -5411,17 +4974,13 @@ void NoContextGLApi::glMultiDrawArraysInstancedBaseInstanceANGLEFn(
     const GLsizei* counts,
     const GLsizei* instanceCounts,
     const GLuint* baseInstances,
-    GLsizei drawcount) {
-  NoContextHelper("glMultiDrawArraysInstancedBaseInstanceANGLE");
-}
+    GLsizei drawcount) {}
 
 void NoContextGLApi::glMultiDrawElementsANGLEFn(GLenum mode,
                                                 const GLsizei* counts,
                                                 GLenum type,
                                                 const GLvoid* const* indices,
-                                                GLsizei drawcount) {
-  NoContextHelper("glMultiDrawElementsANGLE");
-}
+                                                GLsizei drawcount) {}
 
 void NoContextGLApi::glMultiDrawElementsInstancedANGLEFn(
     GLenum mode,
@@ -5429,9 +4988,7 @@ void NoContextGLApi::glMultiDrawElementsInstancedANGLEFn(
     GLenum type,
     const GLvoid* const* indices,
     const GLsizei* instanceCounts,
-    GLsizei drawcount) {
-  NoContextHelper("glMultiDrawElementsInstancedANGLE");
-}
+    GLsizei drawcount) {}
 
 void NoContextGLApi::glMultiDrawElementsInstancedBaseVertexBaseInstanceANGLEFn(
     GLenum mode,
@@ -5441,95 +4998,57 @@ void NoContextGLApi::glMultiDrawElementsInstancedBaseVertexBaseInstanceANGLEFn(
     const GLsizei* instanceCounts,
     const GLint* baseVertices,
     const GLuint* baseInstances,
-    GLsizei drawcount) {
-  NoContextHelper("glMultiDrawElementsInstancedBaseVertexBaseInstanceANGLE");
-}
+    GLsizei drawcount) {}
 
 void NoContextGLApi::glObjectLabelKHRFn(GLenum identifier,
                                         GLuint name,
                                         GLsizei length,
-                                        const char* label) {
-  NoContextHelper("glObjectLabelKHR");
-}
+                                        const char* label) {}
 
-void NoContextGLApi::glPatchParameteriOESFn(GLenum pname, GLint value) {
-  NoContextHelper("glPatchParameteriOES");
-}
+void NoContextGLApi::glPatchParameteriOESFn(GLenum pname, GLint value) {}
 
-void NoContextGLApi::glPauseTransformFeedbackFn(void) {
-  NoContextHelper("glPauseTransformFeedback");
-}
+void NoContextGLApi::glPauseTransformFeedbackFn(void) {}
 
-void NoContextGLApi::glPixelLocalStorageBarrierANGLEFn() {
-  NoContextHelper("glPixelLocalStorageBarrierANGLE");
-}
+void NoContextGLApi::glPixelLocalStorageBarrierANGLEFn() {}
 
-void NoContextGLApi::glPixelStoreiFn(GLenum pname, GLint param) {
-  NoContextHelper("glPixelStorei");
-}
+void NoContextGLApi::glPixelStoreiFn(GLenum pname, GLint param) {}
 
-void NoContextGLApi::glPolygonModeFn(GLenum face, GLenum mode) {
-  NoContextHelper("glPolygonMode");
-}
+void NoContextGLApi::glPolygonModeFn(GLenum face, GLenum mode) {}
 
-void NoContextGLApi::glPolygonModeANGLEFn(GLenum face, GLenum mode) {
-  NoContextHelper("glPolygonModeANGLE");
-}
+void NoContextGLApi::glPolygonModeANGLEFn(GLenum face, GLenum mode) {}
 
-void NoContextGLApi::glPolygonOffsetFn(GLfloat factor, GLfloat units) {
-  NoContextHelper("glPolygonOffset");
-}
+void NoContextGLApi::glPolygonOffsetFn(GLfloat factor, GLfloat units) {}
 
 void NoContextGLApi::glPolygonOffsetClampEXTFn(GLfloat factor,
                                                GLfloat units,
-                                               GLfloat clamp) {
-  NoContextHelper("glPolygonOffsetClampEXT");
-}
+                                               GLfloat clamp) {}
 
-void NoContextGLApi::glPopDebugGroupKHRFn() {
-  NoContextHelper("glPopDebugGroupKHR");
-}
+void NoContextGLApi::glPopDebugGroupKHRFn() {}
 
-void NoContextGLApi::glPopGroupMarkerEXTFn(void) {
-  NoContextHelper("glPopGroupMarkerEXT");
-}
+void NoContextGLApi::glPopGroupMarkerEXTFn(void) {}
 
 void NoContextGLApi::glProgramBinaryFn(GLuint program,
                                        GLenum binaryFormat,
                                        const GLvoid* binary,
-                                       GLsizei length) {
-  NoContextHelper("glProgramBinary");
-}
+                                       GLsizei length) {}
 
 void NoContextGLApi::glProgramParameteriFn(GLuint program,
                                            GLenum pname,
-                                           GLint value) {
-  NoContextHelper("glProgramParameteri");
-}
+                                           GLint value) {}
 
-void NoContextGLApi::glProvokingVertexANGLEFn(GLenum provokeMode) {
-  NoContextHelper("glProvokingVertexANGLE");
-}
+void NoContextGLApi::glProvokingVertexANGLEFn(GLenum provokeMode) {}
 
 void NoContextGLApi::glPushDebugGroupKHRFn(GLenum source,
                                            GLuint id,
                                            GLsizei length,
-                                           const char* message) {
-  NoContextHelper("glPushDebugGroupKHR");
-}
+                                           const char* message) {}
 
 void NoContextGLApi::glPushGroupMarkerEXTFn(GLsizei length,
-                                            const char* marker) {
-  NoContextHelper("glPushGroupMarkerEXT");
-}
+                                            const char* marker) {}
 
-void NoContextGLApi::glQueryCounterFn(GLuint id, GLenum target) {
-  NoContextHelper("glQueryCounter");
-}
+void NoContextGLApi::glQueryCounterFn(GLuint id, GLenum target) {}
 
-void NoContextGLApi::glReadBufferFn(GLenum src) {
-  NoContextHelper("glReadBuffer");
-}
+void NoContextGLApi::glReadBufferFn(GLenum src) {}
 
 void NoContextGLApi::glReadPixelsFn(GLint x,
                                     GLint y,
@@ -5537,9 +5056,7 @@ void NoContextGLApi::glReadPixelsFn(GLint x,
                                     GLsizei height,
                                     GLenum format,
                                     GLenum type,
-                                    void* pixels) {
-  NoContextHelper("glReadPixels");
-}
+                                    void* pixels) {}
 
 void NoContextGLApi::glReadPixelsRobustANGLEFn(GLint x,
                                                GLint y,
@@ -5551,30 +5068,22 @@ void NoContextGLApi::glReadPixelsRobustANGLEFn(GLint x,
                                                GLsizei* length,
                                                GLsizei* columns,
                                                GLsizei* rows,
-                                               void* pixels) {
-  NoContextHelper("glReadPixelsRobustANGLE");
-}
+                                               void* pixels) {}
 
 void NoContextGLApi::glReleaseTexturesANGLEFn(GLuint numTextures,
                                               const GLuint* textures,
-                                              GLenum* layouts) {
-  NoContextHelper("glReleaseTexturesANGLE");
-}
+                                              GLenum* layouts) {}
 
 void NoContextGLApi::glRenderbufferStorageEXTFn(GLenum target,
                                                 GLenum internalformat,
                                                 GLsizei width,
-                                                GLsizei height) {
-  NoContextHelper("glRenderbufferStorageEXT");
-}
+                                                GLsizei height) {}
 
 void NoContextGLApi::glRenderbufferStorageMultisampleFn(GLenum target,
                                                         GLsizei samples,
                                                         GLenum internalformat,
                                                         GLsizei width,
-                                                        GLsizei height) {
-  NoContextHelper("glRenderbufferStorageMultisample");
-}
+                                                        GLsizei height) {}
 
 void NoContextGLApi::glRenderbufferStorageMultisampleAdvancedAMDFn(
     GLenum target,
@@ -5582,132 +5091,89 @@ void NoContextGLApi::glRenderbufferStorageMultisampleAdvancedAMDFn(
     GLsizei storageSamples,
     GLenum internalformat,
     GLsizei width,
-    GLsizei height) {
-  NoContextHelper("glRenderbufferStorageMultisampleAdvancedAMD");
-}
+    GLsizei height) {}
 
 void NoContextGLApi::glRenderbufferStorageMultisampleEXTFn(
     GLenum target,
     GLsizei samples,
     GLenum internalformat,
     GLsizei width,
-    GLsizei height) {
-  NoContextHelper("glRenderbufferStorageMultisampleEXT");
-}
+    GLsizei height) {}
 
-void NoContextGLApi::glRequestExtensionANGLEFn(const char* name) {
-  NoContextHelper("glRequestExtensionANGLE");
-}
+void NoContextGLApi::glRequestExtensionANGLEFn(const char* name) {}
 
-void NoContextGLApi::glResumeTransformFeedbackFn(void) {
-  NoContextHelper("glResumeTransformFeedback");
-}
+void NoContextGLApi::glResumeTransformFeedbackFn(void) {}
 
-void NoContextGLApi::glSampleCoverageFn(GLclampf value, GLboolean invert) {
-  NoContextHelper("glSampleCoverage");
-}
+void NoContextGLApi::glSampleCoverageFn(GLclampf value, GLboolean invert) {}
 
 void NoContextGLApi::glSamplerParameterfFn(GLuint sampler,
                                            GLenum pname,
-                                           GLfloat param) {
-  NoContextHelper("glSamplerParameterf");
-}
+                                           GLfloat param) {}
 
 void NoContextGLApi::glSamplerParameteriFn(GLuint sampler,
                                            GLenum pname,
-                                           GLint param) {
-  NoContextHelper("glSamplerParameteri");
-}
+                                           GLint param) {}
 
 void NoContextGLApi::glSamplerParameterivFn(GLuint sampler,
                                             GLenum pname,
-                                            const GLint* params) {
-  NoContextHelper("glSamplerParameteriv");
-}
+                                            const GLint* params) {}
 
 void NoContextGLApi::glScissorFn(GLint x,
                                  GLint y,
                                  GLsizei width,
-                                 GLsizei height) {
-  NoContextHelper("glScissor");
-}
+                                 GLsizei height) {}
 
-void NoContextGLApi::glSetFenceNVFn(GLuint fence, GLenum condition) {
-  NoContextHelper("glSetFenceNV");
-}
+void NoContextGLApi::glSetFenceNVFn(GLuint fence, GLenum condition) {}
 
 void NoContextGLApi::glShaderSourceFn(GLuint shader,
                                       GLsizei count,
                                       const char* const* str,
-                                      const GLint* length) {
-  NoContextHelper("glShaderSource");
-}
+                                      const GLint* length) {}
 
 void NoContextGLApi::glSignalSemaphoreEXTFn(GLuint semaphore,
                                             GLuint numBufferBarriers,
                                             const GLuint* buffers,
                                             GLuint numTextureBarriers,
                                             const GLuint* textures,
-                                            const GLenum* dstLayouts) {
-  NoContextHelper("glSignalSemaphoreEXT");
-}
+                                            const GLenum* dstLayouts) {}
 
 void NoContextGLApi::glStartTilingQCOMFn(GLuint x,
                                          GLuint y,
                                          GLuint width,
                                          GLuint height,
-                                         GLbitfield preserveMask) {
-  NoContextHelper("glStartTilingQCOM");
-}
+                                         GLbitfield preserveMask) {}
 
-void NoContextGLApi::glStencilFuncFn(GLenum func, GLint ref, GLuint mask) {
-  NoContextHelper("glStencilFunc");
-}
+void NoContextGLApi::glStencilFuncFn(GLenum func, GLint ref, GLuint mask) {}
 
 void NoContextGLApi::glStencilFuncSeparateFn(GLenum face,
                                              GLenum func,
                                              GLint ref,
-                                             GLuint mask) {
-  NoContextHelper("glStencilFuncSeparate");
-}
+                                             GLuint mask) {}
 
-void NoContextGLApi::glStencilMaskFn(GLuint mask) {
-  NoContextHelper("glStencilMask");
-}
+void NoContextGLApi::glStencilMaskFn(GLuint mask) {}
 
-void NoContextGLApi::glStencilMaskSeparateFn(GLenum face, GLuint mask) {
-  NoContextHelper("glStencilMaskSeparate");
-}
+void NoContextGLApi::glStencilMaskSeparateFn(GLenum face, GLuint mask) {}
 
-void NoContextGLApi::glStencilOpFn(GLenum fail, GLenum zfail, GLenum zpass) {
-  NoContextHelper("glStencilOp");
-}
+void NoContextGLApi::glStencilOpFn(GLenum fail, GLenum zfail, GLenum zpass) {}
 
 void NoContextGLApi::glStencilOpSeparateFn(GLenum face,
                                            GLenum fail,
                                            GLenum zfail,
-                                           GLenum zpass) {
-  NoContextHelper("glStencilOpSeparate");
-}
+                                           GLenum zpass) {}
 
 GLboolean NoContextGLApi::glTestFenceNVFn(GLuint fence) {
-  NoContextHelper("glTestFenceNV");
   return GL_FALSE;
 }
 
 void NoContextGLApi::glTexBufferOESFn(GLenum target,
                                       GLenum internalformat,
-                                      GLuint buffer) {
-  NoContextHelper("glTexBufferOES");
-}
+                                      GLuint buffer) {}
 
 void NoContextGLApi::glTexBufferRangeOESFn(GLenum target,
                                            GLenum internalformat,
                                            GLuint buffer,
                                            GLintptr offset,
-                                           GLsizeiptr size) {
-  NoContextHelper("glTexBufferRangeOES");
-}
+                                           GLsizeiptr size) {}
 
 void NoContextGLApi::glTexImage2DFn(GLenum target,
                                     GLint level,
@@ -5717,9 +5183,7 @@ void NoContextGLApi::glTexImage2DFn(GLenum target,
                                     GLint border,
                                     GLenum format,
                                     GLenum type,
-                                    const void* pixels) {
-  NoContextHelper("glTexImage2D");
-}
+                                    const void* pixels) {}
 
 void NoContextGLApi::glTexImage2DRobustANGLEFn(GLenum target,
                                                GLint level,
@@ -5730,9 +5194,7 @@ void NoContextGLApi::glTexImage2DRobustANGLEFn(GLenum target,
                                                GLenum format,
                                                GLenum type,
                                                GLsizei bufSize,
-                                               const void* pixels) {
-  NoContextHelper("glTexImage2DRobustANGLE");
-}
+                                               const void* pixels) {}
 
 void NoContextGLApi::glTexImage3DRobustANGLEFn(GLenum target,
                                                GLint level,
@@ -5744,50 +5206,36 @@ void NoContextGLApi::glTexImage3DRobustANGLEFn(GLenum target,
                                                GLenum format,
                                                GLenum type,
                                                GLsizei bufSize,
-                                               const void* pixels) {
-  NoContextHelper("glTexImage3DRobustANGLE");
-}
+                                               const void* pixels) {}
 
 void NoContextGLApi::glTexParameterfFn(GLenum target,
                                        GLenum pname,
-                                       GLfloat param) {
-  NoContextHelper("glTexParameterf");
-}
+                                       GLfloat param) {}
 
 void NoContextGLApi::glTexParameterfvFn(GLenum target,
                                         GLenum pname,
-                                        const GLfloat* params) {
-  NoContextHelper("glTexParameterfv");
-}
+                                        const GLfloat* params) {}
 
 void NoContextGLApi::glTexParameteriFn(GLenum target,
                                        GLenum pname,
-                                       GLint param) {
-  NoContextHelper("glTexParameteri");
-}
+                                       GLint param) {}
 
 void NoContextGLApi::glTexParameterivFn(GLenum target,
                                         GLenum pname,
-                                        const GLint* params) {
-  NoContextHelper("glTexParameteriv");
-}
+                                        const GLint* params) {}
 
 void NoContextGLApi::glTexStorage2DEXTFn(GLenum target,
                                          GLsizei levels,
                                          GLenum internalformat,
                                          GLsizei width,
-                                         GLsizei height) {
-  NoContextHelper("glTexStorage2DEXT");
-}
+                                         GLsizei height) {}
 
 void NoContextGLApi::glTexStorage3DFn(GLenum target,
                                       GLsizei levels,
                                       GLenum internalformat,
                                       GLsizei width,
                                       GLsizei height,
-                                      GLsizei depth) {
-  NoContextHelper("glTexStorage3D");
-}
+                                      GLsizei depth) {}
 
 void NoContextGLApi::glTexStorageMem2DEXTFn(GLenum target,
                                             GLsizei levels,
@@ -5795,9 +5243,7 @@ void NoContextGLApi::glTexStorageMem2DEXTFn(GLenum target,
                                             GLsizei width,
                                             GLsizei height,
                                             GLuint memory,
-                                            GLuint64 offset) {
-  NoContextHelper("glTexStorageMem2DEXT");
-}
+                                            GLuint64 offset) {}
 
 void NoContextGLApi::glTexStorageMemFlags2DANGLEFn(
     GLenum target,
@@ -5809,9 +5255,7 @@ void NoContextGLApi::glTexStorageMemFlags2DANGLEFn(
     GLuint64 offset,
     GLbitfield createFlags,
     GLbitfield usageFlags,
-    const void* imageCreateInfoPNext) {
-  NoContextHelper("glTexStorageMemFlags2DANGLE");
-}
+    const void* imageCreateInfoPNext) {}
 
 void NoContextGLApi::glTexSubImage2DFn(GLenum target,
                                        GLint level,
@@ -5821,9 +5265,7 @@ void NoContextGLApi::glTexSubImage2DFn(GLenum target,
                                        GLsizei height,
                                        GLenum format,
                                        GLenum type,
-                                       const void* pixels) {
-  NoContextHelper("glTexSubImage2D");
-}
+                                       const void* pixels) {}
 
 void NoContextGLApi::glTexSubImage2DRobustANGLEFn(GLenum target,
                                                   GLint level,
@@ -5834,9 +5276,7 @@ void NoContextGLApi::glTexSubImage2DRobustANGLEFn(GLenum target,
                                                   GLenum format,
                                                   GLenum type,
                                                   GLsizei bufSize,
-                                                  const void* pixels) {
-  NoContextHelper("glTexSubImage2DRobustANGLE");
-}
+                                                  const void* pixels) {}
 
 void NoContextGLApi::glTexSubImage3DRobustANGLEFn(GLenum target,
                                                   GLint level,
@@ -5849,348 +5289,233 @@ void NoContextGLApi::glTexSubImage3DRobustANGLEFn(GLenum target,
                                                   GLenum format,
                                                   GLenum type,
                                                   GLsizei bufSize,
-                                                  const void* pixels) {
-  NoContextHelper("glTexSubImage3DRobustANGLE");
-}
+                                                  const void* pixels) {}
 
 void NoContextGLApi::glTransformFeedbackVaryingsFn(GLuint program,
                                                    GLsizei count,
                                                    const char* const* varyings,
-                                                   GLenum bufferMode) {
-  NoContextHelper("glTransformFeedbackVaryings");
-}
+                                                   GLenum bufferMode) {}
 
-void NoContextGLApi::glUniform1fFn(GLint location, GLfloat x) {
-  NoContextHelper("glUniform1f");
-}
+void NoContextGLApi::glUniform1fFn(GLint location, GLfloat x) {}
 
 void NoContextGLApi::glUniform1fvFn(GLint location,
                                     GLsizei count,
-                                    const GLfloat* v) {
-  NoContextHelper("glUniform1fv");
-}
+                                    const GLfloat* v) {}
 
-void NoContextGLApi::glUniform1iFn(GLint location, GLint x) {
-  NoContextHelper("glUniform1i");
-}
+void NoContextGLApi::glUniform1iFn(GLint location, GLint x) {}
 
 void NoContextGLApi::glUniform1ivFn(GLint location,
                                     GLsizei count,
-                                    const GLint* v) {
-  NoContextHelper("glUniform1iv");
-}
+                                    const GLint* v) {}
 
-void NoContextGLApi::glUniform1uiFn(GLint location, GLuint v0) {
-  NoContextHelper("glUniform1ui");
-}
+void NoContextGLApi::glUniform1uiFn(GLint location, GLuint v0) {}
 
 void NoContextGLApi::glUniform1uivFn(GLint location,
                                      GLsizei count,
-                                     const GLuint* v) {
-  NoContextHelper("glUniform1uiv");
-}
+                                     const GLuint* v) {}
 
-void NoContextGLApi::glUniform2fFn(GLint location, GLfloat x, GLfloat y) {
-  NoContextHelper("glUniform2f");
-}
+void NoContextGLApi::glUniform2fFn(GLint location, GLfloat x, GLfloat y) {}
 
 void NoContextGLApi::glUniform2fvFn(GLint location,
                                     GLsizei count,
-                                    const GLfloat* v) {
-  NoContextHelper("glUniform2fv");
-}
+                                    const GLfloat* v) {}
 
-void NoContextGLApi::glUniform2iFn(GLint location, GLint x, GLint y) {
-  NoContextHelper("glUniform2i");
-}
+void NoContextGLApi::glUniform2iFn(GLint location, GLint x, GLint y) {}
 
 void NoContextGLApi::glUniform2ivFn(GLint location,
                                     GLsizei count,
-                                    const GLint* v) {
-  NoContextHelper("glUniform2iv");
-}
+                                    const GLint* v) {}
 
-void NoContextGLApi::glUniform2uiFn(GLint location, GLuint v0, GLuint v1) {
-  NoContextHelper("glUniform2ui");
-}
+void NoContextGLApi::glUniform2uiFn(GLint location, GLuint v0, GLuint v1) {}
 
 void NoContextGLApi::glUniform2uivFn(GLint location,
                                      GLsizei count,
-                                     const GLuint* v) {
-  NoContextHelper("glUniform2uiv");
-}
+                                     const GLuint* v) {}
 
 void NoContextGLApi::glUniform3fFn(GLint location,
                                    GLfloat x,
                                    GLfloat y,
-                                   GLfloat z) {
-  NoContextHelper("glUniform3f");
-}
+                                   GLfloat z) {}
 
 void NoContextGLApi::glUniform3fvFn(GLint location,
                                     GLsizei count,
-                                    const GLfloat* v) {
-  NoContextHelper("glUniform3fv");
-}
+                                    const GLfloat* v) {}
 
-void NoContextGLApi::glUniform3iFn(GLint location, GLint x, GLint y, GLint z) {
-  NoContextHelper("glUniform3i");
-}
+void NoContextGLApi::glUniform3iFn(GLint location, GLint x, GLint y, GLint z) {}
 
 void NoContextGLApi::glUniform3ivFn(GLint location,
                                     GLsizei count,
-                                    const GLint* v) {
-  NoContextHelper("glUniform3iv");
-}
+                                    const GLint* v) {}
 
 void NoContextGLApi::glUniform3uiFn(GLint location,
                                     GLuint v0,
                                     GLuint v1,
-                                    GLuint v2) {
-  NoContextHelper("glUniform3ui");
-}
+                                    GLuint v2) {}
 
 void NoContextGLApi::glUniform3uivFn(GLint location,
                                      GLsizei count,
-                                     const GLuint* v) {
-  NoContextHelper("glUniform3uiv");
-}
+                                     const GLuint* v) {}
 
 void NoContextGLApi::glUniform4fFn(GLint location,
                                    GLfloat x,
                                    GLfloat y,
                                    GLfloat z,
-                                   GLfloat w) {
-  NoContextHelper("glUniform4f");
-}
+                                   GLfloat w) {}
 
 void NoContextGLApi::glUniform4fvFn(GLint location,
                                     GLsizei count,
-                                    const GLfloat* v) {
-  NoContextHelper("glUniform4fv");
-}
+                                    const GLfloat* v) {}
 
 void NoContextGLApi::glUniform4iFn(GLint location,
                                    GLint x,
                                    GLint y,
                                    GLint z,
-                                   GLint w) {
-  NoContextHelper("glUniform4i");
-}
+                                   GLint w) {}
 
 void NoContextGLApi::glUniform4ivFn(GLint location,
                                     GLsizei count,
-                                    const GLint* v) {
-  NoContextHelper("glUniform4iv");
-}
+                                    const GLint* v) {}
 
 void NoContextGLApi::glUniform4uiFn(GLint location,
                                     GLuint v0,
                                     GLuint v1,
                                     GLuint v2,
-                                    GLuint v3) {
-  NoContextHelper("glUniform4ui");
-}
+                                    GLuint v3) {}
 
 void NoContextGLApi::glUniform4uivFn(GLint location,
                                      GLsizei count,
-                                     const GLuint* v) {
-  NoContextHelper("glUniform4uiv");
-}
+                                     const GLuint* v) {}
 
 void NoContextGLApi::glUniformBlockBindingFn(GLuint program,
                                              GLuint uniformBlockIndex,
-                                             GLuint uniformBlockBinding) {
-  NoContextHelper("glUniformBlockBinding");
-}
+                                             GLuint uniformBlockBinding) {}
 
 void NoContextGLApi::glUniformMatrix2fvFn(GLint location,
                                           GLsizei count,
                                           GLboolean transpose,
-                                          const GLfloat* value) {
-  NoContextHelper("glUniformMatrix2fv");
-}
+                                          const GLfloat* value) {}
 
 void NoContextGLApi::glUniformMatrix2x3fvFn(GLint location,
                                             GLsizei count,
                                             GLboolean transpose,
-                                            const GLfloat* value) {
-  NoContextHelper("glUniformMatrix2x3fv");
-}
+                                            const GLfloat* value) {}
 
 void NoContextGLApi::glUniformMatrix2x4fvFn(GLint location,
                                             GLsizei count,
                                             GLboolean transpose,
-                                            const GLfloat* value) {
-  NoContextHelper("glUniformMatrix2x4fv");
-}
+                                            const GLfloat* value) {}
 
 void NoContextGLApi::glUniformMatrix3fvFn(GLint location,
                                           GLsizei count,
                                           GLboolean transpose,
-                                          const GLfloat* value) {
-  NoContextHelper("glUniformMatrix3fv");
-}
+                                          const GLfloat* value) {}
 
 void NoContextGLApi::glUniformMatrix3x2fvFn(GLint location,
                                             GLsizei count,
                                             GLboolean transpose,
-                                            const GLfloat* value) {
-  NoContextHelper("glUniformMatrix3x2fv");
-}
+                                            const GLfloat* value) {}
 
 void NoContextGLApi::glUniformMatrix3x4fvFn(GLint location,
                                             GLsizei count,
                                             GLboolean transpose,
-                                            const GLfloat* value) {
-  NoContextHelper("glUniformMatrix3x4fv");
-}
+                                            const GLfloat* value) {}
 
 void NoContextGLApi::glUniformMatrix4fvFn(GLint location,
                                           GLsizei count,
                                           GLboolean transpose,
-                                          const GLfloat* value) {
-  NoContextHelper("glUniformMatrix4fv");
-}
+                                          const GLfloat* value) {}
 
 void NoContextGLApi::glUniformMatrix4x2fvFn(GLint location,
                                             GLsizei count,
                                             GLboolean transpose,
-                                            const GLfloat* value) {
-  NoContextHelper("glUniformMatrix4x2fv");
-}
+                                            const GLfloat* value) {}
 
 void NoContextGLApi::glUniformMatrix4x3fvFn(GLint location,
                                             GLsizei count,
                                             GLboolean transpose,
-                                            const GLfloat* value) {
-  NoContextHelper("glUniformMatrix4x3fv");
-}
+                                            const GLfloat* value) {}
 
 GLboolean NoContextGLApi::glUnmapBufferFn(GLenum target) {
-  NoContextHelper("glUnmapBuffer");
   return GL_FALSE;
 }
 
-void NoContextGLApi::glUseProgramFn(GLuint program) {
-  NoContextHelper("glUseProgram");
-}
+void NoContextGLApi::glUseProgramFn(GLuint program) {}
 
-void NoContextGLApi::glValidateProgramFn(GLuint program) {
-  NoContextHelper("glValidateProgram");
-}
+void NoContextGLApi::glValidateProgramFn(GLuint program) {}
 
-void NoContextGLApi::glVertexAttrib1fFn(GLuint indx, GLfloat x) {
-  NoContextHelper("glVertexAttrib1f");
-}
+void NoContextGLApi::glVertexAttrib1fFn(GLuint indx, GLfloat x) {}
 
-void NoContextGLApi::glVertexAttrib1fvFn(GLuint indx, const GLfloat* values) {
-  NoContextHelper("glVertexAttrib1fv");
-}
+void NoContextGLApi::glVertexAttrib1fvFn(GLuint indx, const GLfloat* values) {}
 
-void NoContextGLApi::glVertexAttrib2fFn(GLuint indx, GLfloat x, GLfloat y) {
-  NoContextHelper("glVertexAttrib2f");
-}
+void NoContextGLApi::glVertexAttrib2fFn(GLuint indx, GLfloat x, GLfloat y) {}
 
-void NoContextGLApi::glVertexAttrib2fvFn(GLuint indx, const GLfloat* values) {
-  NoContextHelper("glVertexAttrib2fv");
-}
+void NoContextGLApi::glVertexAttrib2fvFn(GLuint indx, const GLfloat* values) {}
 
 void NoContextGLApi::glVertexAttrib3fFn(GLuint indx,
                                         GLfloat x,
                                         GLfloat y,
-                                        GLfloat z) {
-  NoContextHelper("glVertexAttrib3f");
-}
+                                        GLfloat z) {}
 
-void NoContextGLApi::glVertexAttrib3fvFn(GLuint indx, const GLfloat* values) {
-  NoContextHelper("glVertexAttrib3fv");
-}
+void NoContextGLApi::glVertexAttrib3fvFn(GLuint indx, const GLfloat* values) {}
 
 void NoContextGLApi::glVertexAttrib4fFn(GLuint indx,
                                         GLfloat x,
                                         GLfloat y,
                                         GLfloat z,
-                                        GLfloat w) {
-  NoContextHelper("glVertexAttrib4f");
-}
+                                        GLfloat w) {}
 
-void NoContextGLApi::glVertexAttrib4fvFn(GLuint indx, const GLfloat* values) {
-  NoContextHelper("glVertexAttrib4fv");
-}
+void NoContextGLApi::glVertexAttrib4fvFn(GLuint indx, const GLfloat* values) {}
 
 void NoContextGLApi::glVertexAttribDivisorANGLEFn(GLuint index,
-                                                  GLuint divisor) {
-  NoContextHelper("glVertexAttribDivisorANGLE");
-}
+                                                  GLuint divisor) {}
 
 void NoContextGLApi::glVertexAttribI4iFn(GLuint indx,
                                          GLint x,
                                          GLint y,
                                          GLint z,
-                                         GLint w) {
-  NoContextHelper("glVertexAttribI4i");
-}
+                                         GLint w) {}
 
-void NoContextGLApi::glVertexAttribI4ivFn(GLuint indx, const GLint* values) {
-  NoContextHelper("glVertexAttribI4iv");
-}
+void NoContextGLApi::glVertexAttribI4ivFn(GLuint indx, const GLint* values) {}
 
 void NoContextGLApi::glVertexAttribI4uiFn(GLuint indx,
                                           GLuint x,
                                           GLuint y,
                                           GLuint z,
-                                          GLuint w) {
-  NoContextHelper("glVertexAttribI4ui");
-}
+                                          GLuint w) {}
 
-void NoContextGLApi::glVertexAttribI4uivFn(GLuint indx, const GLuint* values) {
-  NoContextHelper("glVertexAttribI4uiv");
-}
+void NoContextGLApi::glVertexAttribI4uivFn(GLuint indx, const GLuint* values) {}
 
 void NoContextGLApi::glVertexAttribIPointerFn(GLuint indx,
                                               GLint size,
                                               GLenum type,
                                               GLsizei stride,
-                                              const void* ptr) {
-  NoContextHelper("glVertexAttribIPointer");
-}
+                                              const void* ptr) {}
 
 void NoContextGLApi::glVertexAttribPointerFn(GLuint indx,
                                              GLint size,
                                              GLenum type,
                                              GLboolean normalized,
                                              GLsizei stride,
-                                             const void* ptr) {
-  NoContextHelper("glVertexAttribPointer");
-}
+                                             const void* ptr) {}
 
 void NoContextGLApi::glViewportFn(GLint x,
                                   GLint y,
                                   GLsizei width,
-                                  GLsizei height) {
-  NoContextHelper("glViewport");
-}
+                                  GLsizei height) {}
 
 void NoContextGLApi::glWaitSemaphoreEXTFn(GLuint semaphore,
                                           GLuint numBufferBarriers,
                                           const GLuint* buffers,
                                           GLuint numTextureBarriers,
                                           const GLuint* textures,
-                                          const GLenum* srcLayouts) {
-  NoContextHelper("glWaitSemaphoreEXT");
-}
+                                          const GLenum* srcLayouts) {}
 
 void NoContextGLApi::glWaitSyncFn(GLsync sync,
                                   GLbitfield flags,
-                                  GLuint64 timeout) {
-  NoContextHelper("glWaitSync");
-}
+                                  GLuint64 timeout) {}
 
 void NoContextGLApi::glWindowRectanglesEXTFn(GLenum mode,
                                              GLsizei n,
-                                             const GLint* box) {
-  NoContextHelper("glWindowRectanglesEXT");
-}
+                                             const GLint* box) {}
 
 }  // namespace gl

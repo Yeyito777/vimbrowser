@@ -4,27 +4,23 @@
 
 #include "ui/gl/init/gl_factory.h"
 
-#include <algorithm>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "base/command_line.h"
 #include "base/logging.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_util.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
-#include "ui/gl/gl_features.h"
+#include "ui/gl/gl_bindings.h"
+#include "ui/gl/gl_context.h"
+#include "ui/gl/gl_egl_api_implementation.h"
+#include "ui/gl/gl_gl_api_implementation.h"
 #include "ui/gl/gl_share_group.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gl_utils.h"
 #include "ui/gl/init/gl_initializer.h"
-
-#if BUILDFLAG(IS_OZONE)
-#include "ui/base/ui_base_features.h"
-#include "ui/ozone/public/ozone_platform.h"
-#endif
 
 namespace gl {
 namespace init {
@@ -48,39 +44,6 @@ GLImplementationParts GetRequestedGLImplementation() {
 
   std::vector<GLImplementationParts> allowed_impls =
       GetAllowedGLImplementations();
-
-  // Put ANGLE first if allowed.
-  std::vector<GLImplementationParts> angle_impls = {};
-  std::vector<GLImplementationParts> software_impls = {};
-  auto iter = allowed_impls.begin();
-  while (iter != allowed_impls.end()) {
-    // Filter out disabled software implementations
-    if (IsSwiftShaderGLImplementation(*iter) &&
-        !features::IsSwiftShaderAllowed(cmd)) {
-      iter = allowed_impls.erase(iter);
-      continue;
-    }
-    if (IsSoftwareGLImplementation(*iter)) {
-      software_impls.emplace_back(*iter);
-      iter = allowed_impls.erase(iter);
-    } else if (iter->gl == kGLImplementationEGLANGLE) {
-      angle_impls.emplace_back(*iter);
-      iter = allowed_impls.erase(iter);
-    } else {
-      iter++;
-    }
-  }
-  allowed_impls.insert(allowed_impls.begin(), angle_impls.begin(),
-                       angle_impls.end());
-  // Insert software implementations at the end, after all other hardware
-  // implementations.
-  allowed_impls.insert(allowed_impls.end(), software_impls.begin(),
-                       software_impls.end());
-
-  if (allowed_impls.empty()) {
-    LOG(ERROR) << "List of allowed GL implementations is empty.";
-    return GLImplementationParts(kGLImplementationNone);
-  }
 
   std::optional<GLImplementationParts> impl_from_cmdline =
       GetRequestedGLImplementationFromCommandLine(cmd);
@@ -107,34 +70,9 @@ GLImplementationParts GetRequestedGLImplementation() {
   return GLImplementationParts(kGLImplementationNone);
 }
 
-GLDisplay* InitializeGLOneOffPlatformHelper(bool init_extensions,
-                                            gl::GpuPreference gpu_preference) {
-  TRACE_EVENT1("gpu,startup", "gl::init::InitializeGLOneOffPlatformHelper",
-               "init_extensions", init_extensions);
-
-  const base::CommandLine* cmd = base::CommandLine::ForCurrentProcess();
-  bool disable_gl_drawing = cmd->HasSwitch(switches::kDisableGLDrawingForTests);
-
-  return InitializeGLOneOffPlatformImplementation(
-      disable_gl_drawing, init_extensions, gpu_preference);
-}
-
 }  // namespace
 
-GLDisplay* InitializeGLOneOff(gl::GpuPreference gpu_preference) {
-  TRACE_EVENT("gpu,startup", "gl::init::InitializeOneOff");
-
-  if (!InitializeStaticGLBindingsOneOff())
-    return nullptr;
-  if (GetGLImplementation() == kGLImplementationDisabled) {
-    return GetDefaultDisplayEGL();
-  }
-
-  return InitializeGLOneOffPlatformHelper(true, gpu_preference);
-}
-
-GLDisplay* InitializeGLNoExtensionsOneOff(bool init_bindings,
-                                          gl::GpuPreference gpu_preference) {
+GLDisplayEGL* InitializeGLNoExtensionsOneOff(bool init_bindings) {
   TRACE_EVENT1("gpu,startup", "gl::init::InitializeNoExtensionsOneOff",
                "init_bindings", init_bindings);
   if (init_bindings) {
@@ -145,7 +83,19 @@ GLDisplay* InitializeGLNoExtensionsOneOff(bool init_bindings,
     }
   }
 
-  return InitializeGLOneOffPlatformHelper(false, gpu_preference);
+  GLDisplayEGL* display = InitializeGLOneOffPlatform();
+  if (!display) {
+    DVLOG(1) << "Initialization failed. Trying once more.";
+    display = InitializeGLOneOffPlatform();
+  }
+  if (!display) {
+    ShutdownGL(nullptr, false);
+    return nullptr;
+  }
+
+  DVLOG(1) << "Using " << GetGLImplementationGLName(GetGLImplementationParts())
+           << " GL implementation.";
+  return display;
 }
 
 bool InitializeStaticGLBindingsOneOff() {
@@ -160,10 +110,6 @@ bool InitializeStaticGLBindingsOneOff() {
     return false;
   }
 
-  return InitializeStaticGLBindingsImplementation(impl);
-}
-
-bool InitializeStaticGLBindingsImplementation(GLImplementationParts impl) {
   if (!InitializeStaticGLBindings(impl)) {
     ShutdownGL(nullptr, /*due_to_fallback*/ false);
     return false;
@@ -171,60 +117,26 @@ bool InitializeStaticGLBindingsImplementation(GLImplementationParts impl) {
   return true;
 }
 
-GLDisplay* InitializeGLOneOffPlatformImplementation(
-    bool disable_gl_drawing,
-    bool init_extensions,
-    gl::GpuPreference gpu_preference) {
-  GLDisplay* display = InitializeGLOneOffPlatform(gpu_preference);
-  bool initialized = !!display;
-
-  if (!initialized) {
-    DVLOG(1) << "Initialization failed. Attempting to initialize default "
-                "GLDisplayEGL.";
-    RemoveGpuPreferenceEGL(gpu_preference);
-    display = InitializeGLOneOffPlatform(gl::GpuPreference::kDefault);
-    initialized = !!display;
+void ShutdownGL(GLDisplayEGL* display, bool due_to_fallback) {
+  if (display) {
+    display->Shutdown();
   }
-
-  if (initialized && init_extensions) {
-    initialized = InitializeExtensionSettingsOneOffPlatform(display);
-  }
-
-  if (!initialized) {
-    ShutdownGL(display, false);
-    return nullptr;
-  }
-
-  DVLOG(1) << "Using " << GetGLImplementationGLName(GetGLImplementationParts())
-           << " GL implementation.";
-  SetNullDrawGLBindings(disable_gl_drawing);
-  return display;
-}
-
-GLDisplay* GetOrInitializeGLOneOffPlatformImplementation(
-    bool fallback_to_software_gl,
-    bool disable_gl_drawing,
-    bool init_extensions,
-    gl::GpuPreference gpu_preference) {
-  gl::GLDisplay* display = gl::GetDisplay(gpu_preference);
-  DCHECK(display);
-
-  if (display->IsInitialized()) {
-    return display;
-  }
-
-  display = gl::init::InitializeGLOneOffPlatformImplementation(
-      /*disable_gl_drawing=*/false, /*init_extensions=*/true,
-      /*gpu_preference=*/gpu_preference);
-
-  return display;
-}
-
-void ShutdownGL(GLDisplay* display, bool due_to_fallback) {
-  ShutdownGLPlatform(display);
+  ClearBindingsGL();
+  ClearBindingsEGL();
 
   UnloadGLNativeLibraries(due_to_fallback);
   SetGLImplementation(kGLImplementationNone);
+}
+
+scoped_refptr<GLContext> CreateGLContext(GLShareGroup* share_group,
+                                         GLSurface* compatible_surface,
+                                         const GLContextAttribs& attribs) {
+  TRACE_EVENT0("gpu", "gl::init::CreateGLContext");
+  if (GetGLImplementation() != kGLImplementationEGLANGLE) {
+    return nullptr;
+  }
+  return InitializeGLContext(new GLContext(share_group), compatible_surface,
+                             attribs);
 }
 
 }  // namespace init

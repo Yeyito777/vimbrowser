@@ -145,11 +145,6 @@ class BASE_EXPORT TaskTracker {
   void BeginFizzlingBlockShutdownTasks();
   void EndFizzlingBlockShutdownTasks();
 
-  // Returns true if there are task sources that haven't completed their
-  // execution (still queued or in progress). If it returns false: the side-
-  // effects of all completed tasks are guaranteed to be visible to the caller.
-  bool HasIncompleteTaskSourcesForTesting() const;
-
  protected:
   // Runs and deletes `task`. `task` is deleted in the environment where it
   // runs. `task_source` is the task source from which `task` was extracted. The
@@ -172,8 +167,6 @@ class BASE_EXPORT TaskTracker {
  private:
   friend class RegisteredTaskSource;
   class State;
-
-  void PerformShutdown();
 
   // Called before WillPostTask() informs the tracing system that a task has
   // been posted. Updates |num_items_blocking_shutdown_| if necessary and

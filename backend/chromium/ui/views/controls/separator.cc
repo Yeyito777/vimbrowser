@@ -11,7 +11,6 @@
 #include "ui/color/color_provider.h"
 #include "ui/gfx/canvas.h"
 #include "ui/gfx/scoped_canvas.h"
-#include "ui/views/metadata/type_conversion.h"
 #include "ui/views/property_effects.h"
 
 namespace views {
@@ -35,33 +34,12 @@ void Separator::SetColorId(ui::ColorId color_id) {
   OnPropertyChanged(&color_id_, PropertyEffects::kPaint);
 }
 
-int Separator::GetPreferredLength() const {
-  return preferred_length_;
-}
-
-void Separator::SetPreferredLength(int length) {
-  if (preferred_length_ == length) {
-    return;
-  }
-
-  preferred_length_ = length;
-  OnPropertyChanged(&preferred_length_, PropertyEffects::kPreferredSizeChanged);
-}
-
 Separator::Orientation Separator::GetOrientation() const {
   return orientation_;
 }
 
 void Separator::SetOrientation(Orientation orientation) {
   orientation_ = orientation;
-}
-
-int Separator::GetBorderRadius() const {
-  return border_radius_;
-}
-
-void Separator::SetBorderRadius(int radius) {
-  border_radius_ = radius;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -126,15 +104,7 @@ void Separator::OnPaint(gfx::Canvas* canvas) {
 }
 
 BEGIN_METADATA(Separator)
-ADD_PROPERTY_METADATA(ui::ColorId, ColorId)
-ADD_PROPERTY_METADATA(int, PreferredLength)
-ADD_PROPERTY_METADATA(Separator::Orientation, Orientation)
-ADD_PROPERTY_METADATA(int, BorderRadius)
 END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(views::Separator::Orientation,
-                       {views::Separator::Orientation::kHorizontal,
-                        u"kHorizontal"},
-                       {views::Separator::Orientation::kVertical, u"kVertical"})

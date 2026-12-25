@@ -42,7 +42,6 @@
 #include "third_party/blink/renderer/platform/graphics/paint/clip_paint_property_node.h"
 #include "third_party/blink/renderer/platform/heap/cross_thread_handle.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
 #include "third_party/blink/renderer/platform/wtf/hash_map.h"
 #include "third_party/blink/renderer/platform/wtf/std_lib_extras.h"
@@ -577,14 +576,6 @@ void ViewTransition::ProcessCurrentState() {
         break;
 
       case State::kDOMCallbackFinished:
-        // For testing check: if the flag is enabled, re-create the style
-        // tracker with the serialized state that the current style tracker
-        // produces. This allows us to use SPA tests for MPA serialization.
-        if (RuntimeEnabledFeatures::
-                SerializeViewTransitionStateInSPAEnabled()) {
-          style_tracker_ = MakeGarbageCollected<ViewTransitionStyleTracker>(
-              *document_, style_tracker_->GetViewTransitionState());
-        }
 
         ResumeRendering();
 
@@ -1030,11 +1021,7 @@ void ViewTransition::PauseRendering() {
 
   TRACE_EVENT_BEGIN("blink", "ViewTransition::PauseRendering",
                     perfetto::Track::FromPointer(this));
-  static const base::TimeDelta timeout_delay =
-      RuntimeEnabledFeatures::
-              ViewTransitionLongCallbackTimeoutForTestingEnabled()
-          ? base::Seconds(15)
-          : base::Seconds(4);
+  static const base::TimeDelta timeout_delay = base::Seconds(4);
   document_->GetTaskRunner(TaskType::kInternalFrameLifecycleControl)
       ->PostDelayedTask(FROM_HERE,
                         BindOnce(&ViewTransition::OnRenderingPausedTimeout,

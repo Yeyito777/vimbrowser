@@ -22,7 +22,6 @@
 #include "components/viz/common/viz_utils.h"
 #include "components/viz/service/display/aggregated_frame.h"
 #include "components/viz/service/display/display_resource_provider.h"
-#include "components/viz/service/display/overlay_processor_interface.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 #include "ui/gfx/geometry/rect_f.h"
@@ -200,10 +199,10 @@ void MaybeReduceOccluderComplexity(cc::Region& occluder,
 
 }  // namespace
 
-OcclusionCuller::OcclusionCuller(OverlayProcessorInterface* overlay_processor,
-                                 DisplayResourceProvider* resource_provider)
-    : overlay_processor_(overlay_processor),
-      resource_provider_(resource_provider) {}
+OcclusionCuller::OcclusionCuller(DisplayResourceProvider* resource_provider,
+                                 bool allow_splitting_quads)
+    : resource_provider_(resource_provider),
+      allow_splitting_quads_(allow_splitting_quads) {}
 
 OcclusionCuller::~OcclusionCuller() = default;
 
@@ -408,7 +407,7 @@ void OcclusionCuller::RemoveOverdrawQuads(AggregatedFrame* frame) {
         // Split quad into multiple draw quads when area can be reduce by
         // more than X fragments.
         const bool should_split_quads =
-            !overlay_processor_->DisableSplittingQuads() &&
+            allow_splitting_quads_ &&
             ReduceComplexity(visible_region, kQuadSplitLimit,
                              reduced_visible_region) &&
             CanSplitDrawQuad(*quad, visible_region.bounds().size(),

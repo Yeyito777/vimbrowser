@@ -69,37 +69,6 @@ ScreenshotGrabber::ScreenshotGrabber() = default;
 
 ScreenshotGrabber::~ScreenshotGrabber() = default;
 
-void ScreenshotGrabber::TakeScreenshot(gfx::NativeWindow window,
-                                       const gfx::Rect& rect,
-                                       ScreenshotCallback callback) {
-  DCHECK(base::CurrentUIThread::IsSet());
-  last_screenshot_timestamp_ = base::TimeTicks::Now();
-
-  bool is_partial = true;
-  // Window identifier is used to log a message on failure to capture a full
-  // screen (i.e. non partial) screenshot. The only time is_partial can be
-  // false, we will also have an identification string for the window.
-  std::string window_identifier;
-#if defined(USE_AURA)
-  aura::Window* aura_window = static_cast<aura::Window*>(window);
-  is_partial = rect.size() != aura_window->bounds().size();
-  window_identifier = aura_window->GetBoundsInScreen().ToString();
-
-  cursor_hider_ = ScopedCursorHider::Create(aura_window->GetRootWindow());
-#endif
-  ui::GrabWindowSnapshotAsPNG(
-      window, rect,
-      base::BindOnce(&ScreenshotGrabber::GrabSnapshotImageCallback,
-                     factory_.GetWeakPtr(), window_identifier, is_partial,
-                     std::move(callback)));
-}
-
-bool ScreenshotGrabber::CanTakeScreenshot() {
-  return last_screenshot_timestamp_.is_null() ||
-         base::TimeTicks::Now() - last_screenshot_timestamp_ >
-             base::Milliseconds(kScreenshotMinimumIntervalInMS);
-}
-
 void ScreenshotGrabber::GrabSnapshotImageCallback(
     const std::string& window_identifier,
     bool is_partial,

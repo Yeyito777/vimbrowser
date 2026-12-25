@@ -68,7 +68,6 @@ component("services") {
     "//base",
     "//media",
     "//media/gpu",
-    "//media/gpu/ipc/common",
     "//media/mojo:buildflags",
     "//media/mojo/mojom",
     "//mojo/public/cpp/bindings",

@@ -101,7 +101,6 @@
 #include "src/objects/js-array-inl.h"
 #include "src/objects/js-function.h"
 #include "src/objects/js-generator-inl.h"
-#include "src/objects/js-struct-inl.h"
 #include "src/objects/js-weak-refs-inl.h"
 #include "src/objects/managed-inl.h"
 #include "src/objects/module-inl.h"
@@ -4118,9 +4117,6 @@ void Isolate::ReleaseSharedPtrs() {
   };
 
   delete_pointers(&managed_ptr_destructors_head_);
-  if (is_shared_space_isolate()) {
-    delete_pointers(&shared_managed_ptr_destructors_head_);
-  }
 }
 
 bool Isolate::IsBuiltinTableHandleLocation(Address* handle_location) {
@@ -4133,39 +4129,23 @@ bool Isolate::IsBuiltinTableHandleLocation(Address* handle_location) {
 }
 
 void Isolate::RegisterManagedPtrDestructor(ManagedPtrDestructor* destructor) {
-  if (destructor->shared_ && !is_shared_space_isolate()) {
-    shared_space_isolate()->RegisterManagedPtrDestructor(destructor);
-    return;
-  }
-
   base::MutexGuard lock(&managed_ptr_destructors_mutex_);
   DCHECK_NULL(destructor->prev_);
   DCHECK_NULL(destructor->next_);
-  ManagedPtrDestructor** list = destructor->shared_
-                                    ? &shared_managed_ptr_destructors_head_
-                                    : &managed_ptr_destructors_head_;
-  if (*list) {
-    (*list)->prev_ = destructor;
+  if (managed_ptr_destructors_head_) {
+    managed_ptr_destructors_head_->prev_ = destructor;
   }
-  destructor->next_ = *list;
-  *list = destructor;
+  destructor->next_ = managed_ptr_destructors_head_;
+  managed_ptr_destructors_head_ = destructor;
 }
 
 void Isolate::UnregisterManagedPtrDestructor(ManagedPtrDestructor* destructor) {
-  if (destructor->shared_ && !is_shared_space_isolate()) {
-    shared_space_isolate()->UnregisterManagedPtrDestructor(destructor);
-    return;
-  }
-
   base::MutexGuard lock(&managed_ptr_destructors_mutex_);
   if (destructor->prev_) {
     destructor->prev_->next_ = destructor->next_;
   } else {
-    ManagedPtrDestructor** list = destructor->shared_
-                                      ? &shared_managed_ptr_destructors_head_
-                                      : &managed_ptr_destructors_head_;
-    DCHECK_EQ(destructor, *list);
-    *list = destructor->next_;
+    DCHECK_EQ(destructor, managed_ptr_destructors_head_);
+    managed_ptr_destructors_head_ = destructor->next_;
   }
   if (destructor->next_) destructor->next_->prev_ = destructor->prev_;
   destructor->prev_ = nullptr;
@@ -4699,19 +4679,6 @@ void Isolate::Deinit() {
   PerfettoLogger::UnregisterIsolate(this);
 #endif  // defined(V8_USE_PERFETTO)
 
-  // All client isolates should already be detached when the shared heap isolate
-  // tears down.
-  if (is_shared_space_isolate()) {
-    global_safepoint()->AssertNoClientsOnTearDown();
-  }
-
-  if (has_shared_space() && !is_shared_space_isolate()) {
-    IgnoreLocalGCRequests ignore_gc_requests(heap());
-    main_thread_local_heap()->ExecuteMainThreadWhileParked([this]() {
-      shared_space_isolate()->global_safepoint()->clients_mutex_.Lock();
-    });
-  }
-
 #ifdef DEBUG
   // Don't run Builtins::VerifyGetJSBuiltinState() during snapshot creation.
   if (v8_flags.verify_get_js_builtin_state && !serializer_enabled()) {
@@ -4809,19 +4776,8 @@ void Isolate::Deinit() {
   // At this point there are no more background threads left in this isolate.
   heap_.safepoint()->AssertMainThreadIsOnlyThread();
 
-  // Tear down data that requires the shared heap before detaching.
-  heap_.TearDownWithSharedHeap();
+  heap_.TearDownExternalStrings();
   DumpAndResetBuiltinsProfileData();
-
-  // Detach from the shared heap isolate and then unlock the mutex.
-  if (has_shared_space() && !is_shared_space_isolate()) {
-    GlobalSafepoint* global_safepoint =
-        this->shared_space_isolate()->global_safepoint();
-    global_safepoint->RemoveClient(this);
-    global_safepoint->clients_mutex_.Unlock();
-  }
-
-  shared_space_isolate_.reset();
 
   // Since there are no other threads left, we can lock this mutex without any
   // ceremony. This signals to the tear down code that we are in a safepoint.
@@ -4894,17 +4850,6 @@ void Isolate::Deinit() {
 
   ClearSerializerData();
 
-  if (OwnsStringTables()) {
-    string_forwarding_table()->TearDown();
-  } else {
-    DCHECK_NULL(string_table_.get());
-    DCHECK_NULL(string_forwarding_table_.get());
-  }
-
-  if (!is_shared_space_isolate()) {
-    DCHECK_NULL(shared_struct_type_registry_.get());
-  }
-
 #ifdef V8_COMPRESS_POINTERS
   external_pointer_table().TearDownSpace(
       heap()->young_external_pointer_space());
@@ -4914,15 +4859,13 @@ void Isolate::Deinit() {
   external_pointer_table().TearDownSpace(
       heap()->read_only_external_pointer_space());
   external_pointer_table().TearDown();
-  if (owns_shareable_data()) {
-    shared_external_pointer_table().TearDownSpace(
-        shared_external_pointer_space());
-    shared_external_pointer_table().TearDown();
-    delete isolate_data_.shared_external_pointer_table_;
-    isolate_data_.shared_external_pointer_table_ = nullptr;
-    delete shared_external_pointer_space_;
-    shared_external_pointer_space_ = nullptr;
-  }
+  shared_external_pointer_table().TearDownSpace(
+      shared_external_pointer_space());
+  shared_external_pointer_table().TearDown();
+  delete isolate_data_.shared_external_pointer_table_;
+  isolate_data_.shared_external_pointer_table_ = nullptr;
+  delete shared_external_pointer_space_;
+  shared_external_pointer_space_ = nullptr;
   cpp_heap_pointer_table().TearDownSpace(heap()->cpp_heap_pointer_space());
   cpp_heap_pointer_table().TearDown();
 #endif  // V8_COMPRESS_POINTERS
@@ -4930,15 +4873,12 @@ void Isolate::Deinit() {
 #ifdef V8_ENABLE_SANDBOX
   trusted_pointer_table().TearDownSpace(heap()->trusted_pointer_space());
   trusted_pointer_table().TearDown();
-  if (owns_shareable_data()) {
-    shared_trusted_pointer_table().TearDownSpace(
-        shared_trusted_pointer_space());
-    shared_trusted_pointer_table().TearDown();
-    delete isolate_data_.shared_trusted_pointer_table_;
-    isolate_data_.shared_trusted_pointer_table_ = nullptr;
-    delete shared_trusted_pointer_space_;
-    shared_trusted_pointer_space_ = nullptr;
-  }
+  shared_trusted_pointer_table().TearDownSpace(shared_trusted_pointer_space());
+  shared_trusted_pointer_table().TearDown();
+  delete isolate_data_.shared_trusted_pointer_table_;
+  isolate_data_.shared_trusted_pointer_table_ = nullptr;
+  delete shared_trusted_pointer_space_;
+  shared_trusted_pointer_space_ = nullptr;
 
   IsolateGroup::current()->code_pointer_table()->TearDownSpace(
       heap()->code_pointer_space());
@@ -5730,8 +5670,6 @@ void Isolate::VerifyStaticRoots() {
                InstanceTypeChecker::IsOneByteString(map->instance_type()));
       CHECK_EQ(InstanceTypeChecker::IsTwoByteString(map),
                InstanceTypeChecker::IsTwoByteString(map->instance_type()));
-      CHECK_EQ(InstanceTypeChecker::IsSharedString(map),
-               InstanceTypeChecker::IsSharedString(map->instance_type()));
     }
   }
 
@@ -5769,13 +5707,6 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
       reinterpret_cast<v8::Isolate*>(this));
 
   isolate_group()->AddIsolate(this);
-  Isolate* const use_shared_space_isolate =
-      isolate_group()->shared_space_isolate();
-#if DEBUG
-  is_shared_space_isolate_initialized_ = true;
-#endif  // DEBUG
-
-  CHECK_IMPLIES(is_shared_space_isolate(), V8_CAN_CREATE_SHARED_HEAP_BOOL);
 
   force_slow_path_ = v8_flags.force_slow_path;
 
@@ -5805,10 +5736,6 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
   date_cache_ = new DateCache();
   interpreter_ = new interpreter::Interpreter(this);
   bigint_processor_ = bigint::Processor::New(new BigIntPlatform(this));
-
-  if (is_shared_space_isolate()) {
-    global_safepoint_ = std::make_unique<GlobalSafepoint>(this);
-  }
 
   if (v8_flags.lazy_compile_dispatcher) {
     lazy_compile_dispatcher_ = std::make_unique<LazyCompileDispatcher>(
@@ -5849,31 +5776,9 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
   // Requires a LocalHeap to be set up to register a GC epilogue callback.
   inner_pointer_to_code_cache_ = new InnerPointerToCodeCache(this);
 
-  // Lock clients_mutex_ in order to prevent shared GCs from other clients
-  // during deserialization.
-  std::optional<base::RecursiveMutexGuard> clients_guard;
-
-  if (use_shared_space_isolate && !is_shared_space_isolate()) {
-    clients_guard.emplace(
-        &use_shared_space_isolate->global_safepoint()->clients_mutex_);
-    use_shared_space_isolate->global_safepoint()->AppendClient(this);
-  }
-
-  shared_space_isolate_ = use_shared_space_isolate;
-
-  isolate_data_.is_shared_space_isolate_flag_ = is_shared_space_isolate();
-  isolate_data_.uses_shared_heap_flag_ = has_shared_space();
-
   isolate_data_.stress_deopt_count_ = v8_flags.deopt_every_n_times;
 
   isolate_data_.has_lazy_closures_ = v8_flags.proto_assign_seq_lazy_func_opt;
-
-  if (use_shared_space_isolate && !is_shared_space_isolate() &&
-      use_shared_space_isolate->heap()
-          ->incremental_marking()
-          ->IsMajorMarking()) {
-    heap_.SetIsMarkingFlag(true);
-  }
 
   // Set up the object heap.
   DCHECK(!heap_.HasBeenSetUp());
@@ -5925,16 +5830,7 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
   DCHECK_EQ(current_data->isolate(), this);
   SetIsolateThreadLocals(this, current_data);
 
-  if (OwnsStringTables()) {
-    string_table_ = std::make_unique<StringTable>(this);
-    string_forwarding_table_ = std::make_unique<StringForwardingTable>(this);
-  } else {
-    // Only refer to shared string table after attaching to the shared isolate.
-    DCHECK(has_shared_space());
-    DCHECK(!is_shared_space_isolate());
-    DCHECK_NOT_NULL(string_table());
-    DCHECK_NOT_NULL(string_forwarding_table());
-  }
+  string_table_ = std::make_unique<StringTable>(this);
 
 #ifdef V8_EXTERNAL_CODE_SPACE
   {
@@ -5976,37 +5872,21 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
   isolate_data_.external_reference_table()->Init(this);
 
 #ifdef V8_COMPRESS_POINTERS
-  if (owns_shareable_data()) {
-    isolate_data_.shared_external_pointer_table_ = new ExternalPointerTable();
-    shared_external_pointer_space_ = new ExternalPointerTable::Space();
-    shared_external_pointer_table().Initialize();
-    shared_external_pointer_table().InitializeSpace(
-        shared_external_pointer_space());
-  } else {
-    DCHECK(has_shared_space());
-    isolate_data_.shared_external_pointer_table_ =
-        shared_space_isolate()->isolate_data_.shared_external_pointer_table_;
-    shared_external_pointer_space_ =
-        shared_space_isolate()->shared_external_pointer_space_;
-  }
+  isolate_data_.shared_external_pointer_table_ = new ExternalPointerTable();
+  shared_external_pointer_space_ = new ExternalPointerTable::Space();
+  shared_external_pointer_table().Initialize();
+  shared_external_pointer_table().InitializeSpace(
+      shared_external_pointer_space());
 #endif  // V8_COMPRESS_POINTERS
 
 #ifdef V8_ENABLE_SANDBOX
   IsolateGroup::current()->code_pointer_table()->InitializeSpace(
       heap()->code_pointer_space());
-  if (owns_shareable_data()) {
-    isolate_data_.shared_trusted_pointer_table_ = new TrustedPointerTable();
-    shared_trusted_pointer_space_ = new TrustedPointerTable::Space();
-    shared_trusted_pointer_table().Initialize();
-    shared_trusted_pointer_table().InitializeSpace(
-        shared_trusted_pointer_space());
-  } else {
-    DCHECK(has_shared_space());
-    isolate_data_.shared_trusted_pointer_table_ =
-        shared_space_isolate()->isolate_data_.shared_trusted_pointer_table_;
-    shared_trusted_pointer_space_ =
-        shared_space_isolate()->shared_trusted_pointer_space_;
-  }
+  isolate_data_.shared_trusted_pointer_table_ = new TrustedPointerTable();
+  shared_trusted_pointer_space_ = new TrustedPointerTable::Space();
+  shared_trusted_pointer_table().Initialize();
+  shared_trusted_pointer_table().InitializeSpace(
+      shared_trusted_pointer_space());
 
 #endif  // V8_ENABLE_SANDBOX
   JSDispatchTable::Space* read_only_js_dispatch_table_space =
@@ -6179,16 +6059,6 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
 
   if (initialized_from_snapshot_) {
     SLOW_DCHECK(SharedFunctionInfo::UniqueIdsAreUnique(this));
-  }
-
-  if (v8_flags.harmony_struct) {
-    // Initialize or get the struct type registry shared by all isolates.
-    if (is_shared_space_isolate()) {
-      shared_struct_type_registry_ =
-          std::make_unique<SharedStructTypeRegistry>();
-    } else {
-      DCHECK_NOT_NULL(shared_struct_type_registry());
-    }
   }
 
 #ifdef V8_ENABLE_WEBASSEMBLY
@@ -7102,34 +6972,6 @@ MaybeHandle<JSObject> Isolate::RunHostInitializeImportMetaObjectCallback(
 void Isolate::SetHostInitializeImportMetaObjectCallback(
     HostInitializeImportMetaObjectCallback callback) {
   host_initialize_import_meta_object_callback_ = callback;
-}
-
-void Isolate::SetHostCreateShadowRealmContextCallback(
-    HostCreateShadowRealmContextCallback callback) {
-  host_create_shadow_realm_context_callback_ = callback;
-}
-
-MaybeDirectHandle<NativeContext>
-Isolate::RunHostCreateShadowRealmContextCallback() {
-  if (host_create_shadow_realm_context_callback_ == nullptr) {
-    DirectHandle<Object> exception =
-        factory()->NewError(error_function(), MessageTemplate::kUnsupported);
-    Throw(*exception);
-    return kNullMaybeHandle;
-  }
-
-  v8::Local<v8::Context> api_context = v8::Utils::ToLocal(native_context());
-  v8::Local<v8::Context> shadow_realm_context;
-  API_ASSIGN_RETURN_ON_EXCEPTION_VALUE(
-      this, shadow_realm_context,
-      host_create_shadow_realm_context_callback_(api_context),
-      MaybeDirectHandle<NativeContext>());
-  DirectHandle<Context> shadow_realm_context_handle =
-      v8::Utils::OpenDirectHandle(*shadow_realm_context);
-  DCHECK(IsNativeContext(*shadow_realm_context_handle));
-  shadow_realm_context_handle->set_scope_info(
-      ReadOnlyRoots(this).shadow_realm_scope_info());
-  return Cast<NativeContext>(shadow_realm_context_handle);
 }
 
 MaybeDirectHandle<Object> Isolate::RunPrepareStackTraceCallback(

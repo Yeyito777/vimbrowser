@@ -134,14 +134,6 @@ class StructuredSharedMemory {
     return *ptr;
   }
 
-  // Extracts and returns a read-only handle to the memory region that can be
-  // passed to other processes. After calling this, further calls to
-  // TakeReadOnlyRegion() or DuplicateReadOnlyRegion() will fail with a CHECK.
-  ReadOnlySharedMemoryRegion TakeReadOnlyRegion() {
-    CHECK(read_only_region_.IsValid());
-    return std::move(read_only_region_);
-  }
-
   // Duplicates and returns a read-only handle to the memory region that can be
   // passed to other processes. After calling this, further calls to
   // TakeReadOnlyRegion() or DuplicateReadOnlyRegion() will succeed.

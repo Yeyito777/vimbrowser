@@ -39,19 +39,6 @@ Tagged<JSAny> PropertyArray::get(PtrComprCageBase cage_base, int index) const {
                                           OffsetOfElementAt(index));
 }
 
-Tagged<JSAny> PropertyArray::get(int index, SeqCstAccessTag tag) const {
-  PtrComprCageBase cage_base = GetPtrComprCageBase(*this);
-  return get(cage_base, index, tag);
-}
-
-Tagged<JSAny> PropertyArray::get(PtrComprCageBase cage_base, int index,
-                                 SeqCstAccessTag tag) const {
-  DCHECK_LT(static_cast<unsigned>(index),
-            static_cast<unsigned>(this->length(kAcquireLoad)));
-  return TaggedField<JSAny>::SeqCst_Load(cage_base, *this,
-                                         OffsetOfElementAt(index));
-}
-
 void PropertyArray::set(int index, Tagged<Object> value) {
   DCHECK(IsPropertyArray(*this));
   DCHECK_LT(static_cast<unsigned>(index),
@@ -68,51 +55,6 @@ void PropertyArray::set(int index, Tagged<Object> value,
   int offset = OffsetOfElementAt(index);
   RELAXED_WRITE_FIELD(*this, offset, value);
   CONDITIONAL_WRITE_BARRIER(*this, offset, value, mode);
-}
-
-void PropertyArray::set(int index, Tagged<Object> value, SeqCstAccessTag tag) {
-  DCHECK(IsPropertyArray(*this));
-  DCHECK_LT(static_cast<unsigned>(index),
-            static_cast<unsigned>(this->length(kAcquireLoad)));
-  DCHECK(IsShared(value));
-  int offset = OffsetOfElementAt(index);
-  SEQ_CST_WRITE_FIELD(*this, offset, value);
-  CONDITIONAL_WRITE_BARRIER(*this, offset, value, UPDATE_WRITE_BARRIER);
-}
-
-Tagged<Object> PropertyArray::Swap(int index, Tagged<Object> value,
-                                   SeqCstAccessTag tag) {
-  PtrComprCageBase cage_base = GetPtrComprCageBase(*this);
-  return Swap(cage_base, index, value, tag);
-}
-
-Tagged<Object> PropertyArray::Swap(PtrComprCageBase cage_base, int index,
-                                   Tagged<Object> value, SeqCstAccessTag tag) {
-  DCHECK(IsPropertyArray(*this));
-  DCHECK_LT(static_cast<unsigned>(index),
-            static_cast<unsigned>(this->length(kAcquireLoad)));
-  DCHECK(IsShared(value));
-  Tagged<Object> result = TaggedField<Object>::SeqCst_Swap(
-      cage_base, *this, OffsetOfElementAt(index), value);
-  CONDITIONAL_WRITE_BARRIER(*this, OffsetOfElementAt(index), value,
-                            UPDATE_WRITE_BARRIER);
-  return result;
-}
-
-Tagged<Object> PropertyArray::CompareAndSwap(int index, Tagged<Object> expected,
-                                             Tagged<Object> value,
-                                             SeqCstAccessTag tag) {
-  DCHECK(IsPropertyArray(*this));
-  DCHECK_LT(static_cast<unsigned>(index),
-            static_cast<unsigned>(this->length(kAcquireLoad)));
-  DCHECK(IsShared(value));
-  Tagged<Object> result = TaggedField<Object>::SeqCst_CompareAndSwap(
-      *this, OffsetOfElementAt(index), expected, value);
-  if (result == expected) {
-    CONDITIONAL_WRITE_BARRIER(*this, OffsetOfElementAt(index), value,
-                              UPDATE_WRITE_BARRIER);
-  }
-  return result;
 }
 
 ObjectSlot PropertyArray::data_start() { return RawFieldOfElementAt(0); }

@@ -11,7 +11,7 @@
 #include "ui/gl/gl_bindings_autogen_gl.h"
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_display.h"
-#include "ui/gl/gl_surface_egl.h"
+#include "ui/gl/gl_utils.h"
 
 namespace gl {
 
@@ -83,7 +83,7 @@ EGLint GLFenceEGL::ClientWaitWithTimeoutNanos(EGLTimeKHR timeout) {
 }
 
 void GLFenceEGL::ServerWait() {
-  GLDisplayEGL* display = GLSurfaceEGL::GetGLDisplayEGL();
+  GLDisplayEGL* display = GetDefaultDisplayEGL();
   if (!display->ext->b_EGL_KHR_wait_sync) {
     ClientWait();
     return;

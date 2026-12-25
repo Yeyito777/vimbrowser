@@ -20,7 +20,6 @@ namespace logging {
   COMPACT_GOOGLE_LOG_EX_##severity(EventLogMessage).stream()
 #define SYSLOG(severity) SYSLOG_STREAM(severity)
 
-
 // Creates a formatted message on the system event log. That would be the
 // Application Event log on Windows and the messages log file on POSIX systems.
 class BASE_EXPORT EventLogMessage {
@@ -35,8 +34,6 @@ class BASE_EXPORT EventLogMessage {
  private:
   LogMessage log_message_;
 };
-
-void BASE_EXPORT SetSyslogLoggingForTesting(bool logging_enabled);
 
 }  // namespace logging
 

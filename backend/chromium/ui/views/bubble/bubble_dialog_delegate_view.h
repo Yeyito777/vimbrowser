@@ -280,7 +280,6 @@ class VIEWS_EXPORT BubbleDialogDelegate : public DialogDelegate {
   void SetAnchorView(View* view);
   View* GetAnchorView() const;
 
-  void SetMainImage(ui::ImageModel main_image);
   const ui::ImageModel& GetMainImage() const { return main_image_; }
 
   // GetAnchorRect() takes into account the presence of an anchor view, while
@@ -350,9 +349,6 @@ class VIEWS_EXPORT BubbleDialogDelegate : public DialogDelegate {
   // are also changing the anchor rect, or similar.
   void SetArrowWithoutResizing(BubbleBorder::Arrow arrow);
 
-  // Whether the arrow will be automatically adjusted if needed to fit the
-  // bubble on screen. Has no effect if the bubble has no arrow.
-  bool adjust_if_offscreen() const { return adjust_if_offscreen_; }
   void set_adjust_if_offscreen(bool adjust) { adjust_if_offscreen_ = adjust; }
 
   //////////////////////////////////////////////////////////////////////////////
@@ -383,10 +379,8 @@ class VIEWS_EXPORT BubbleDialogDelegate : public DialogDelegate {
   // This method is virtual for BubbleFrameViewUnitTest purposes.
   // Not intended to be overridden in production.
   virtual std::u16string GetSubtitle() const;
-  void SetSubtitle(const std::u16string& subtitle);
 
   bool GetSubtitleAllowCharacterBreak() const;
-  void SetSubtitleAllowCharacterBreak(bool allow);
 
   // No setter: autosize_ should not be changed after construction.
   bool is_autosized() const { return autosize_; }
@@ -420,23 +414,6 @@ class VIEWS_EXPORT BubbleDialogDelegate : public DialogDelegate {
   // `close_on_deactivate` if PreventCloseOnDeactivate() has been called.
   bool ShouldCloseOnDeactivate() const;
 
-  // Prevents close-on-deactivate for the duration of the lifetime of the pin
-  // that is returned. The pin does nothing after the widget is closed.
-  std::unique_ptr<CloseOnDeactivatePin> PreventCloseOnDeactivate();
-
-  // Explicitly set the button to automatically highlight when the bubble is
-  // shown. By default the anchor is highlighted, if it is a button.
-  //
-  // TODO(ellyjones): Is there ever a situation where this is the right thing to
-  // do UX-wise? It seems very odd to highlight something other than the anchor
-  // view.
-  // DEPRECATED: Please use SetHighlightedElement instead.
-  void SetHighlightedButton(Button* highlighted_button);
-
-  // Like SetHighlightedButton, but using a TrackedElement that's looked up
-  // by id, in the context based on the anchor widget.
-  void SetHighlightedElement(ui::ElementIdentifier id);
-
   // The bubble's parent window - this can only be usefully set before creating
   // the bubble's widget. If there is one, the bubble will be stacked above it,
   // and it will become the Views parent window for the bubble.
@@ -449,25 +426,9 @@ class VIEWS_EXPORT BubbleDialogDelegate : public DialogDelegate {
   void set_parent_window(gfx::NativeView window) { parent_window_ = window; }
 
   bool has_parent() { return has_parent_; }
-  void set_has_parent(bool has_parent) { has_parent_ = has_parent; }
 
   // Whether the bubble accepts mouse events or not.
   bool accept_events() const { return accept_events_; }
-  void set_accept_events(bool accept_events) { accept_events_ = accept_events; }
-
-  // Whether focus can traverse from the anchor view into the bubble. Only
-  // meaningful if there is an anchor view.
-  // TODO(pbos): See if this can be inferred from if the bubble is activatable
-  // or if there's anything focusable within the dialog. This is currently used
-  // for bubbles that should never receive focus and we should be able have
-  // focus go through a bubble if nothing's focusable within it. Without this
-  // set to `false`, the existence of an InfoBubble in the QR reader bubble will
-  // break focus order in the parent dialog. This is a bug for which
-  // set_focus_traversable_from_anchor_view(false) is used as a workaround. See
-  // if fixing that bug removes the need for this for other dialogs.
-  void set_focus_traversable_from_anchor_view(bool focusable) {
-    focus_traversable_from_anchor_view_ = focusable;
-  }
 
   // If this is true and either:
   // - The anchor View is a Button, or
@@ -494,37 +455,8 @@ class VIEWS_EXPORT BubbleDialogDelegate : public DialogDelegate {
     return frame_margins().footnote.value_or(gfx::Insets());
   }
 
-  // Sets the content margins to a default picked for smaller bubbles.
-  void UseCompactMargins();
-
   // Set/Get the layer type of the bubble widget and client view.
   ui::LayerType layer_type() const { return layer_type_; }
-  void set_layer_type(ui::LayerType layer_type) {
-    CHECK(layer_type == ui::LAYER_TEXTURED ||
-          layer_type == ui::LAYER_NOT_DRAWN);
-    layer_type_ = layer_type;
-  }
-
-  // Override to provide custom parameters before widget initialization.
-  virtual void OnBeforeBubbleWidgetInit(Widget::InitParams* params,
-                                        Widget* widget) const {}
-
-  // Get the maximum available screen space to place a bubble anchored to
-  // |anchor| at |arrow|. If offscreen adjustment is on, this would return
-  // the max space corresponding to the possible arrow positions of the bubble.
-  // NOTE: This function should not be called in ozone platforms where global
-  // screen coordinates are not available.
-  static gfx::Size GetMaxAvailableScreenSpaceToPlaceBubble(
-      BubbleAnchor anchor,
-      BubbleBorder::Arrow arrow,
-      bool adjust_if_offscreen,
-      BubbleFrameView::PreferredArrowAdjustment arrow_adjustment);
-
-  // Get the available space to place a bubble anchored to |anchor_rect| at
-  // |arrow| inside |screen_rect|.
-  static gfx::Size GetAvailableSpaceToPlaceBubble(BubbleBorder::Arrow arrow,
-                                                  gfx::Rect anchor_rect,
-                                                  gfx::Rect screen_rect);
 
   // Resize the bubble to fit its contents, and maybe move it if needed to keep
   // it anchored properly. This does not need to be invoked normally. This
@@ -588,7 +520,6 @@ class VIEWS_EXPORT BubbleDialogDelegate : public DialogDelegate {
   // Notify the BubbleDialogDelegate about changes in the anchor Widget. You do
   // not need to call these yourself.
   void OnAnchorWidgetDestroying();
-  void OnAnchorWidgetBoundsChanged();
 
   // Notify the BubbleDialogDelegate about changes in the bubble Widget. You do
   // not need to call these yourself.
@@ -610,9 +541,6 @@ class VIEWS_EXPORT BubbleDialogDelegate : public DialogDelegate {
   void SetAnchoredDialogKey();
 
   gfx::Rect GetDesiredBubbleBounds();
-
-  // Can be called with nullptr.
-  void SetResolvedHighlightedElement(ui::TrackedElement* element);
 
   BubbleBorder::Arrow arrow_ = BubbleBorder::NONE;
   BubbleBorder::Shadow shadow_;
@@ -880,7 +808,6 @@ class VIEWS_EXPORT BubbleDialogDelegateView : public View,
 };
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, BubbleDialogDelegateView, View)
-VIEW_BUILDER_PROPERTY(ax::mojom::Role, AccessibleWindowRole)
 VIEW_BUILDER_PROPERTY(std::u16string, AccessibleTitle)
 VIEW_BUILDER_PROPERTY(bool, CanMaximize)
 VIEW_BUILDER_PROPERTY(bool, CanMinimize)
@@ -888,22 +815,15 @@ VIEW_BUILDER_PROPERTY(bool, CanResize)
 VIEW_BUILDER_VIEW_TYPE_PROPERTY(views::View, ExtraView)
 VIEW_BUILDER_VIEW_TYPE_PROPERTY(views::View, FootnoteView)
 VIEW_BUILDER_PROPERTY(bool, FocusTraversesOut)
-VIEW_BUILDER_PROPERTY(bool, EnableArrowKeyTraversal)
 VIEW_BUILDER_PROPERTY(ui::ImageModel, Icon)
-VIEW_BUILDER_PROPERTY(ui::ImageModel, AppIcon)
-VIEW_BUILDER_PROPERTY(ui::ImageModel, MainImage)
 VIEW_BUILDER_PROPERTY(ui::mojom::ModalType, ModalType)
 VIEW_BUILDER_PROPERTY(WidgetDelegate::OwnedByWidgetPassKey, OwnedByWidget)
 VIEW_BUILDER_PROPERTY(bool, ShowCloseButton)
-VIEW_BUILDER_PROPERTY(bool, ShowIcon)
 VIEW_BUILDER_PROPERTY(bool, ShowTitle)
 VIEW_BUILDER_OVERLOAD_METHOD_CLASS(WidgetDelegate,
                                    SetTitle,
                                    const std::u16string&)
 VIEW_BUILDER_OVERLOAD_METHOD_CLASS(WidgetDelegate, SetTitle, int)
-#if defined(USE_AURA)
-VIEW_BUILDER_PROPERTY(bool, CenterTitle)
-#endif
 VIEW_BUILDER_PROPERTY(int, Buttons)
 VIEW_BUILDER_PROPERTY(int, DefaultButton)
 VIEW_BUILDER_METHOD(SetButtonLabel, ui::mojom::DialogButton, std::u16string)

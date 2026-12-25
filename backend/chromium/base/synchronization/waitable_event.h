@@ -66,7 +66,6 @@ class BASE_EXPORT WaitableEvent {
   WaitableEvent(ResetPolicy reset_policy = ResetPolicy::MANUAL,
                 InitialState initial_state = InitialState::NOT_SIGNALED);
 
-
   WaitableEvent(const WaitableEvent&) = delete;
   WaitableEvent& operator=(const WaitableEvent&) = delete;
 
@@ -103,7 +102,6 @@ class BASE_EXPORT WaitableEvent {
       TimeDelta wait_delta,
       const Location& location = Location::Current());
 
-
   // Declares that this WaitableEvent will only ever be used by a thread that is
   // idle at the bottom of its stack and waiting for work (in particular, it is
   // not synchronously waiting on this event before resuming ongoing work). This
@@ -127,10 +125,6 @@ class BASE_EXPORT WaitableEvent {
   // If more than one WaitableEvent is signaled to unblock WaitMany, the lowest
   // index among them is returned.
   NOT_TAIL_CALLED static size_t WaitMany(base::span<WaitableEvent*> waitables);
-
-  // Convenience method which returns a callback which calls Wait() on this
-  // object. The callback must *not* outlive this object.
-  OnceClosure GetWaitCallbackForTesting();
 
   // For asynchronous waiting, see WaitableEventWatcher
 

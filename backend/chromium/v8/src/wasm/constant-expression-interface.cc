@@ -121,10 +121,8 @@ void ConstantExpressionInterface::RefFunc(FullDecoder* decoder,
   }
   if (!generate_value()) return;
   ModuleTypeIndex sig_index = module_->functions[function_index].sig_index;
-  bool function_is_shared = module_->type(sig_index).is_shared;
-  CanonicalValueType type =
-      CanonicalValueType::Ref(module_->canonical_type_id(sig_index),
-                              function_is_shared, RefTypeKind::kFunction);
+  CanonicalValueType type = CanonicalValueType::Ref(
+      module_->canonical_type_id(sig_index), RefTypeKind::kFunction);
   // Imported functions can be subtypes of their static import type; for
   // non-imported or exactly imported functions we can return an exact type.
   if (decoder->enabled_.has_custom_descriptors() &&
@@ -134,10 +132,7 @@ void ConstantExpressionInterface::RefFunc(FullDecoder* decoder,
   }
   DirectHandle<WasmFuncRef> func_ref =
       WasmTrustedInstanceData::GetOrCreateFuncRef(
-          isolate_,
-          function_is_shared ? shared_trusted_instance_data_
-                             : trusted_instance_data_,
-          function_index);
+          isolate_, trusted_instance_data_, function_index);
   result->runtime_value = WasmValue(func_ref, type);
 }
 
@@ -146,8 +141,7 @@ void ConstantExpressionInterface::GlobalGet(FullDecoder* decoder, Value* result,
   if (!generate_value()) return;
   const WasmGlobal& global = module_->globals[imm.index];
   DCHECK(!global.mutability);
-  DirectHandle<WasmTrustedInstanceData> data =
-      global.shared ? shared_trusted_instance_data_ : trusted_instance_data_;
+  DirectHandle<WasmTrustedInstanceData> data = trusted_instance_data_;
   result->runtime_value = data->GetGlobalValue(isolate_, global);
 }
 
@@ -195,8 +189,6 @@ void ConstantExpressionInterface::StructNew(FullDecoder* decoder,
   DirectHandle<WasmStruct> obj;
   WriteBarrierMode mode = UPDATE_WRITE_BARRIER;
   if (type.is_descriptor()) {
-    // TODO(14616): Support shared custom descriptors.
-    if (type.is_shared) UNIMPLEMENTED();
     DirectHandle<Object> first_field =
         struct_type->first_field_can_be_prototype()
             ? args[0].runtime_value.to_ref()
@@ -205,9 +197,8 @@ void ConstantExpressionInterface::StructNew(FullDecoder* decoder,
                                                       rtt, first_field);
   } else {
     obj = isolate_->factory()->NewWasmStructUninitialized(
-        struct_type, rtt,
-        type.is_shared ? AllocationType::kSharedOld : AllocationType::kYoung);
-    if (!type.is_shared && !v8_flags.single_generation) {
+        struct_type, rtt, AllocationType::kYoung);
+    if (!v8_flags.single_generation) {
       mode = SKIP_WRITE_BARRIER;  // Object is in new space.
     }
   }
@@ -220,22 +211,10 @@ void ConstantExpressionInterface::StructNew(FullDecoder* decoder,
         uint8_t* address =
             reinterpret_cast<uint8_t*>(obj->RawFieldAddress(offset));
         args[i].runtime_value.Packed(struct_type->field(i)).CopyTo(address);
-        if (struct_type->field(i) == kWasmWaitQueue) {
-          // We have to allocate the Managed part of waitqueue after finishing
-          // initialization of the fresh struct object. Therefore we initialize
-          // it with 0 here.
-          obj->SetTaggedFieldValue(offset + kWaitQueueManagedOffset,
-                                   Smi::FromInt(0));
-        }
       } else {
         obj->SetTaggedFieldValue(offset, *args[i].runtime_value.to_ref(), mode);
       }
     }
-  }
-
-  for (uint32_t i = 0; i < struct_type->field_count(); i++) {
-    if (struct_type->field(i) != kWasmWaitQueue) continue;
-    WasmStruct::AllocateWaitQueue(isolate_, obj, struct_type->field_offset(i));
   }
 
   result->runtime_value = WasmValue(
@@ -272,7 +251,6 @@ WasmValue DefaultValueForType(ValueType type, Isolate* isolate,
     case kI32:
     case kI8:
     case kI16:
-    case kWaitQueue:
       return WasmValue(0);
     case kI64:
       return WasmValue(int64_t{0});
@@ -317,15 +295,12 @@ void ConstantExpressionInterface::StructNewDefault(
 
   DirectHandle<WasmStruct> obj;
   if (type.is_descriptor()) {
-    // TODO(14616): Implement shared custom descriptors.
-    if (type.is_shared) UNIMPLEMENTED();
     DirectHandle<Object> first_field(Smi::zero(), isolate_);
     obj = WasmStruct::AllocateDescriptorUninitialized(isolate_, data, imm.index,
                                                       rtt, first_field);
   } else {
     obj = isolate_->factory()->NewWasmStructUninitialized(
-        struct_type, rtt,
-        type.is_shared ? AllocationType::kSharedOld : AllocationType::kYoung);
+        struct_type, rtt, AllocationType::kYoung);
   }
 
   {
@@ -340,13 +315,6 @@ void ConstantExpressionInterface::StructNewDefault(
         DefaultValueForType(ftype, isolate_, module_)
             .Packed(ftype)
             .CopyTo(address);
-        if (struct_type->field(i) == kWasmWaitQueue) {
-          // We have to allocate the Managed part of waitqueue after finishing
-          // initialization of the fresh struct object. Therefore we initialize
-          // it with 0 here.
-          obj->SetTaggedFieldValue(offset + kWaitQueueManagedOffset,
-                                   Smi::FromInt(0));
-        }
       } else {
         // No write barrier needed, as read-only-space objects never move.
         TaggedField<Object, WasmStruct::kHeaderSize>::store(
@@ -354,11 +322,6 @@ void ConstantExpressionInterface::StructNewDefault(
             *DefaultValueForType(ftype, isolate_, module_).to_ref());
       }
     }
-  }
-
-  for (uint32_t i = 0; i < struct_type->field_count(); i++) {
-    if (struct_type->field(i) != kWasmWaitQueue) continue;
-    WasmStruct::AllocateWaitQueue(isolate_, obj, struct_type->field_offset(i));
   }
 
   result->runtime_value = WasmValue(
@@ -373,8 +336,7 @@ void ConstantExpressionInterface::ArrayNew(FullDecoder* decoder,
                                            const Value& initial_value,
                                            Value* result) {
   if (!generate_value()) return;
-  bool in_old_space =
-      decoder->module_->type(imm.index).is_shared || v8_flags.single_generation;
+  bool in_old_space = v8_flags.single_generation;
   ArrayNewImpl(decoder, imm, length, initial_value, result,
                in_old_space && imm.array_type->element_type().is_ref()
                    ? UPDATE_WRITE_BARRIER
@@ -427,8 +389,7 @@ void ConstantExpressionInterface::ArrayNewFixed(
   for (size_t i = 0; i < length_imm.index; i++) {
     element_values[i] = elements[i].runtime_value;
   }
-  bool in_old_space = decoder->module_->type(array_imm.index).is_shared ||
-                      v8_flags.single_generation;
+  bool in_old_space = v8_flags.single_generation;
   result->runtime_value = WasmValue(
       isolate_->factory()->NewWasmArrayFromElements(
           array_imm.array_type, element_values, rtt,
@@ -501,8 +462,8 @@ void ConstantExpressionInterface::ArrayNewSegment(
 
     DirectHandle<Object> array_object =
         isolate_->factory()->NewWasmArrayFromElementSegment(
-            trusted_instance_data_, shared_trusted_instance_data_,
-            segment_imm.index, offset, length, rtt, element_type);
+            trusted_instance_data_, segment_imm.index, offset, length, rtt,
+            element_type);
     if (IsSmi(*array_object)) {
       // A smi result stands for an error code.
       error_ = static_cast<MessageTemplate>(Cast<Smi>(*array_object).value());
@@ -546,9 +507,7 @@ void ConstantExpressionInterface::DoReturn(FullDecoder* decoder,
 DirectHandle<WasmTrustedInstanceData>
 ConstantExpressionInterface::GetTrustedInstanceDataForTypeIndex(
     ModuleTypeIndex index) {
-  bool type_is_shared = module_->type(index).is_shared;
-  return type_is_shared ? shared_trusted_instance_data_
-                        : trusted_instance_data_;
+  return trusted_instance_data_;
 }
 
 }  // namespace wasm

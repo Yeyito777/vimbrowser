@@ -28,10 +28,6 @@ PrefixSelector::PrefixSelector(PrefixDelegate* delegate, View* host_view)
 
 PrefixSelector::~PrefixSelector() = default;
 
-void PrefixSelector::OnViewBlur() {
-  ClearText();
-}
-
 bool PrefixSelector::ShouldContinueSelection() const {
   const base::TimeTicks now(tick_clock_->NowTicks());
   constexpr auto kTimeBeforeClearing = base::Seconds(1);
@@ -89,12 +85,6 @@ gfx::Rect PrefixSelector::GetCaretBounds() const {
   return rect;
 }
 
-gfx::Rect PrefixSelector::GetSelectionBoundingBox() const {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return gfx::Rect();
-}
-
-
 bool PrefixSelector::GetCompositionCharacterBounds(size_t index,
                                                    gfx::Rect* rect) const {
   // TextInputClient::GetCompositionCharacterBounds is expected to fill |rect|
@@ -143,18 +133,12 @@ bool PrefixSelector::GetTextFromRange(const gfx::Range& range,
   return false;
 }
 
-void PrefixSelector::OnInputMethodChanged() {
-  ClearText();
-}
-
 bool PrefixSelector::ChangeTextDirectionAndLayoutAlignment(
     base::i18n::TextDirection direction) {
   return true;
 }
 
 void PrefixSelector::ExtendSelectionAndDelete(size_t before, size_t after) {}
-
-void PrefixSelector::EnsureCaretNotInRect(const gfx::Rect& rect) {}
 
 bool PrefixSelector::IsTextEditCommandEnabled(
     ui::TextEditCommand command) const {

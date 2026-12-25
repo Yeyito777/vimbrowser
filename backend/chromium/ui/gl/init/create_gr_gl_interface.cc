@@ -130,11 +130,7 @@ struct FlushHelper {
   }
 };
 
-template <bool droppable,
-          bool slow,
-          bool need_flush,
-          typename R,
-          typename... Args>
+template <bool slow, bool need_flush, typename R, typename... Args>
 GrGLFunction<R GR_GL_FUNCTION_TYPE(Args...)> bind_impl(
     R(GL_BINDING_CALL* func)(Args...),
     gl::ProgressReporter* progress_reporter) {
@@ -142,14 +138,9 @@ GrGLFunction<R GR_GL_FUNCTION_TYPE(Args...)> bind_impl(
   if (!func)
     return nullptr;
 
-  constexpr bool need_wrap = droppable || slow || need_flush;
+  constexpr bool need_wrap = slow || need_flush;
   if constexpr (need_wrap) {
     return [func, progress_reporter](Args... args) -> R {
-      if constexpr (droppable) {
-        if (HasInitializedNullDrawGLBindings())
-          return R();
-      }
-
       std::optional<gl::ScopedProgressReporter> scoped_reporter;
       // Not using constexpr if here to avoid unused progress_reporter warning.
       if (slow && progress_reporter)
@@ -207,8 +198,6 @@ GrGLFunction<R GR_GL_FUNCTION_TYPE(GLuint, Args...)> bind_timed_link_function(
   };
 }
 
-// Call can be dropped for tests that setup null draw gl bindings.
-struct Droppable {};
 // Call needs to be wrapped with ProgressReporter.
 struct Slow {};
 // Call needs to be wrapped with glFlush call, used on MacOS.
@@ -229,8 +218,6 @@ struct BindWithTraits {
       R(GL_BINDING_CALL* func)(Args...),
       gl::ProgressReporter* progress_reporter,
       bool is_angle) {
-    constexpr bool droppable =
-        base::trait_helpers::HasTrait<Droppable, Traits...>();
     constexpr bool slow = base::trait_helpers::HasTrait<Slow, Traits...>();
     constexpr bool need_flush =
         base::trait_helpers::HasTrait<NeedFlush, Traits...>();
@@ -240,14 +227,12 @@ struct BindWithTraits {
     // perform this workaround. See https://crbug.com/1131312.
     if (need_flush && base::mac::GetCPUType() == base::mac::CPUType::kIntel &&
         !is_angle) {
-      return bind_impl<droppable, slow, /*need_flush=*/true>(func,
-                                                             progress_reporter);
+      return bind_impl<slow, /*need_flush=*/true>(func, progress_reporter);
     } else {
-      return bind_impl<droppable, slow, /*need_flush=*/false>(
-          func, progress_reporter);
+      return bind_impl<slow, /*need_flush=*/false>(func, progress_reporter);
     }
 #else
-    return bind_impl<droppable, slow, need_flush>(func, progress_reporter);
+    return bind_impl<slow, need_flush>(func, progress_reporter);
 #endif
   }
 };
@@ -353,7 +338,7 @@ sk_sp<GrGLInterface> CreateGrGLInterface(
   BIND(BlendFunc);
   BIND(BufferData);
   BIND(BufferSubData);
-  BIND(Clear, Droppable, SlowOnMac, NeedFlushOnMac);
+  BIND(Clear, SlowOnMac, NeedFlushOnMac);
   BIND(ClearColor);
   BIND(ClearStencil);
   BIND(ClearTexImage);
@@ -377,31 +362,27 @@ sk_sp<GrGLInterface> CreateGrGLInterface(
   BIND(Disable);
   BIND(DisableVertexAttribArray);
   BIND_EXTENSION(DiscardFramebuffer, DiscardFramebufferEXT);
-  BIND(DrawArrays, Droppable, SlowOnMac);
+  BIND(DrawArrays, SlowOnMac);
   BIND(DrawBuffer);
   BIND_EXTENSION(DrawBuffers, DrawBuffersARB);
-  BIND(DrawElements, Droppable, SlowOnMac);
-  BIND_EXTENSION(DrawArraysInstanced, DrawArraysInstancedANGLE, Droppable,
-                 SlowOnMac);
+  BIND(DrawElements, SlowOnMac);
+  BIND_EXTENSION(DrawArraysInstanced, DrawArraysInstancedANGLE, SlowOnMac);
   BIND_EXTENSION(DrawArraysInstancedBaseInstance,
-                 DrawArraysInstancedBaseInstanceANGLE, Droppable, SlowOnMac);
+                 DrawArraysInstancedBaseInstanceANGLE, SlowOnMac);
   BIND_EXTENSION(MultiDrawArraysInstancedBaseInstance,
-                 MultiDrawArraysInstancedBaseInstanceANGLE, Droppable,
-                 SlowOnMac);
-  BIND_EXTENSION(DrawElementsInstanced, DrawElementsInstancedANGLE, Droppable,
-                 SlowOnMac);
+                 MultiDrawArraysInstancedBaseInstanceANGLE, SlowOnMac);
+  BIND_EXTENSION(DrawElementsInstanced, DrawElementsInstancedANGLE, SlowOnMac);
   BIND_EXTENSION(DrawElementsInstancedBaseVertexBaseInstance,
-                 DrawElementsInstancedBaseVertexBaseInstanceANGLE, Droppable,
-                 SlowOnMac);
+                 DrawElementsInstancedBaseVertexBaseInstanceANGLE, SlowOnMac);
   BIND_EXTENSION(MultiDrawElementsInstancedBaseVertexBaseInstance,
                  MultiDrawElementsInstancedBaseVertexBaseInstanceANGLE,
-                 Droppable, SlowOnMac);
+                 SlowOnMac);
 
   // GL 4.0 or GL_ARB_draw_indirect or ES 3.1
-  // BIND(DrawArraysIndirect, Droppable, SlowOnMac);
-  // BIND(DrawElementsIndirect, Droppable, SlowOnMac);
+  // BIND(DrawArraysIndirect, SlowOnMac);
+  // BIND(DrawElementsIndirect, SlowOnMac);
 
-  BIND(DrawRangeElements, Droppable, SlowOnMac);
+  BIND(DrawRangeElements, SlowOnMac);
   BIND(Enable);
   BIND(EnableVertexAttribArray);
   BIND(EndQuery);

@@ -93,10 +93,6 @@ bool IsScreenCaptureAllowed() {
     return CGPreflightScreenCaptureAccess();
 }
 
-bool TryPromptUserForScreenCapture() {
-    return CGRequestScreenCaptureAccess();
-}
-
 void WarmScreenCapture() {
   if (!ShouldWarmScreenCapture()) {
     return;

@@ -11,22 +11,6 @@
 
 namespace views {
 
-// static
-void WebContentsSetBackgroundColor::CreateForWebContentsWithColor(
-    content::WebContents* web_contents,
-    SkColor color) {
-  if (FromWebContents(web_contents)) {
-    return;
-  }
-
-  // SupportsUserData::Data takes ownership over the
-  // WebContentsSetBackgroundColor instance and will destroy it when the
-  // WebContents instance is destroyed.
-  web_contents->SetUserData(
-      UserDataKey(),
-      base::WrapUnique(new WebContentsSetBackgroundColor(web_contents, color)));
-}
-
 WebContentsSetBackgroundColor::WebContentsSetBackgroundColor(
     content::WebContents* web_contents,
     SkColor color)

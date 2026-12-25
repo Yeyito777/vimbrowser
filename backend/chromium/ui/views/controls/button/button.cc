@@ -14,7 +14,6 @@
 #include "third_party/abseil-cpp/absl/functional/overload.h"
 #include "ui/accessibility/ax_enums.mojom.h"
 #include "ui/accessibility/ax_node_data.h"
-#include "ui/actions/actions.h"
 #include "ui/base/class_property.h"
 #include "ui/base/interaction/element_identifier.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
@@ -316,23 +315,6 @@ void Button::SetAnimateOnStateChange(bool value) {
   OnPropertyChanged(&animate_on_state_change_, PropertyEffects::kNone);
 }
 
-bool Button::GetAnimateOnStateChange() const {
-  return animate_on_state_change_;
-}
-
-void Button::SetHideInkDropWhenShowingContextMenu(bool value) {
-  if (value == hide_ink_drop_when_showing_context_menu_) {
-    return;
-  }
-  hide_ink_drop_when_showing_context_menu_ = value;
-  OnPropertyChanged(&hide_ink_drop_when_showing_context_menu_,
-                    PropertyEffects::kNone);
-}
-
-bool Button::GetHideInkDropWhenShowingContextMenu() const {
-  return hide_ink_drop_when_showing_context_menu_;
-}
-
 void Button::SetShowInkDropWhenHotTracked(bool value) {
   if (value == show_ink_drop_when_hot_tracked_) {
     return;
@@ -341,20 +323,12 @@ void Button::SetShowInkDropWhenHotTracked(bool value) {
   OnPropertyChanged(&show_ink_drop_when_hot_tracked_, PropertyEffects::kNone);
 }
 
-bool Button::GetShowInkDropWhenHotTracked() const {
-  return show_ink_drop_when_hot_tracked_;
-}
-
 void Button::SetHasInkDropActionOnClick(bool value) {
   if (value == has_ink_drop_action_on_click_) {
     return;
   }
   has_ink_drop_action_on_click_ = value;
   OnPropertyChanged(&has_ink_drop_action_on_click_, PropertyEffects::kNone);
-}
-
-bool Button::GetHasInkDropActionOnClick() const {
-  return has_ink_drop_action_on_click_;
 }
 
 void Button::SetInstallFocusRingOnFocus(bool install) {
@@ -392,10 +366,6 @@ bool Button::IsHotTracked() const {
   return state_ == STATE_HOVERED;
 }
 
-void Button::SetFocusPainter(std::unique_ptr<Painter> focus_painter) {
-  focus_painter_ = std::move(focus_painter);
-}
-
 void Button::SetHighlighted(bool highlighted) {
   // Do nothing if the ink drop's target state matches what we are trying to set
   // since same state transitions may restart animations.
@@ -421,11 +391,6 @@ base::CallbackListSubscription Button::AddStateChangedCallback(
   return AddPropertyChangedCallback(&state_, std::move(callback));
 }
 
-base::CallbackListSubscription Button::AddAnchorCountChangedCallback(
-    base::RepeatingCallback<void(size_t)> callback) {
-  return anchor_count_changed_callbacks_.Add(std::move(callback));
-}
-
 Button::KeyClickAction Button::GetKeyClickActionForEvent(
     const ui::KeyEvent& event) {
   if (event.key_code() == ui::VKEY_SPACE) {
@@ -446,35 +411,6 @@ void Button::SetButtonController(
     std::unique_ptr<ButtonController> button_controller) {
   button_controller_ = std::move(button_controller);
   UpdateAccessibleDefaultActionVerb();
-}
-
-gfx::Point Button::GetMenuPosition() const {
-  gfx::Rect lb = GetLocalBounds();
-
-  // Offset of the associated menu position.
-  constexpr gfx::Vector2d kMenuOffset{-2, -4};
-
-  // The position of the menu depends on whether or not the locale is
-  // right-to-left.
-  gfx::Point menu_position(lb.right(), lb.bottom());
-  if (base::i18n::IsRTL()) {
-    menu_position.set_x(lb.x());
-  }
-
-  View::ConvertPointToScreen(this, &menu_position);
-  if (base::i18n::IsRTL()) {
-    menu_position.Offset(-kMenuOffset.x(), kMenuOffset.y());
-  } else {
-    menu_position += kMenuOffset;
-  }
-
-  DCHECK(GetWidget());
-  const int max_x_coordinate =
-      GetWidget()->GetWorkAreaBoundsInScreen().right() - 1;
-  if (max_x_coordinate && max_x_coordinate <= menu_position.x()) {
-    menu_position.set_x(max_x_coordinate - 1);
-  }
-  return menu_position;
 }
 
 void Button::SetInkDropView(View* view) {
@@ -656,10 +592,6 @@ void Button::OnBlur() {
   }
 }
 
-std::unique_ptr<ActionViewInterface> Button::GetActionViewInterface() {
-  return std::make_unique<ButtonActionViewInterface>(this);
-}
-
 void Button::AnimationProgressed(const gfx::Animation* animation) {
   SchedulePaint();
 }
@@ -830,42 +762,8 @@ void Button::UpdateAccessibleDefaultActionVerb() {
   }
 }
 
-ButtonActionViewInterface::ButtonActionViewInterface(Button* action_view)
-    : BaseActionViewInterface(action_view), action_view_(action_view) {}
-
-void ButtonActionViewInterface::ActionItemChangedImpl(
-    actions::ActionItem* action_item) {
-  BaseActionViewInterface::ActionItemChangedImpl(action_item);
-  std::u16string tooltip_text(action_item->GetTooltipText());
-  if (!tooltip_text.empty()) {
-    action_view_->SetTooltipText(std::move(tooltip_text));
-  }
-}
-
-void ButtonActionViewInterface::LinkActionInvocationToView(
-    base::RepeatingClosure invoke_action_callback) {
-  if (!action_view_) {
-    return;
-  }
-  action_view_->SetCallback(invoke_action_callback);
-}
-
 BEGIN_METADATA(Button)
-ADD_PROPERTY_METADATA(PressedCallback, Callback)
-ADD_PROPERTY_METADATA(bool, AnimateOnStateChange)
-ADD_PROPERTY_METADATA(bool, HasInkDropActionOnClick)
-ADD_PROPERTY_METADATA(bool, HideInkDropWhenShowingContextMenu)
-ADD_PROPERTY_METADATA(bool, InstallFocusRingOnFocus)
-ADD_PROPERTY_METADATA(bool, RequestFocusOnPress)
-ADD_PROPERTY_METADATA(ButtonState, State)
-ADD_PROPERTY_METADATA(int, Tag)
-ADD_PROPERTY_METADATA(int, TriggerableEventFlags)
 END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(views::Button::ButtonState,
-                       {views::Button::STATE_NORMAL, u"STATE_NORMAL"},
-                       {views::Button::STATE_HOVERED, u"STATE_HOVERED"},
-                       {views::Button::STATE_PRESSED, u"STATE_PRESSED"},
-                       {views::Button::STATE_DISABLED, u"STATE_DISABLED"})

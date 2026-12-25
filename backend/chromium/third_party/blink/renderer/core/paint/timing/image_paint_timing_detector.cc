@@ -30,7 +30,6 @@
 #include "third_party/blink/renderer/core/timing/soft_navigation_context.h"
 #include "third_party/blink/renderer/core/timing/soft_navigation_heuristics.h"
 #include "third_party/blink/renderer/platform/heap/thread_state.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/widget/frame_widget.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 
@@ -71,21 +70,14 @@ uint64_t DownScaleIfIntrinsicSizeIsSmaller(
 // minimum required entropy. See crbug.com/434659232.
 bool ShouldIgnoreMediaEntropy(const MediaTiming& media_timing,
                               bool is_recording_lcp) {
-  // Always check entropy for images.
-  if (media_timing.GetFirstVideoFrameTime().is_null()) {
-    return false;
-  }
-  // Ignore the entropy check for soft navs. Since hard LCP stops on the first
-  // interaction and soft navs requires an interaction, we use
-  // `is_recording_lcp` as a signal for whether this is for a soft nav. This
-  // isn't quite perfect since pressing browser navigation buttons (back,
-  // forward) aren't considered navigations, but it should be good enough for
-  // soft navs, with the goal of eventually aligning hard and soft LCP.
-  if (!is_recording_lcp) {
-    return true;
-  }
-  // Otherwise, use the flag for hard LCP.
-  return RuntimeEnabledFeatures::EntropyIgnoredForFirstVideoFrameLCPEnabled();
+  // Always check entropy for images. Ignore the entropy check for soft navs.
+  // Since hard LCP stops on the first interaction and soft navs requires an
+  // interaction, we use `is_recording_lcp` as a signal for whether this is for
+  // a soft nav. This isn't quite perfect since pressing browser navigation
+  // buttons (back, forward) aren't considered navigations, but it should be
+  // good enough for soft navs, with the goal of eventually aligning hard and
+  // soft LCP.
+  return !media_timing.GetFirstVideoFrameTime().is_null() && !is_recording_lcp;
 }
 
 }  // namespace
@@ -210,8 +202,7 @@ void ImageRecordsManager::AssignPaintTimeToRegisteredQueuedRecords(
     // TODO(crbug.com/364860066): When cleaning up the flag, remove this whole
     // block. This re-enables the old behavior where animated images were not
     // reported until fully loaded.
-    if (!record->IsLoaded() &&
-        !RuntimeEnabledFeatures::ReportFirstFrameTimeAsRenderTimeEnabled()) {
+    if (!record->IsLoaded()) {
       continue;
     }
 
@@ -224,8 +215,7 @@ void ImageRecordsManager::AssignPaintTimeToRegisteredQueuedRecords(
       continue;
     }
 
-    // Set paint time if it hasn't been set. Note for first video frame with
-    // ReportFirstFrameTimeAsRenderTime enabled, this will already be set.
+    // Set paint time if it hasn't been set.
     if (!record->HasPaintTime()) {
       record->SetPaintTime(presentation_timestamp, paint_timing_info);
     }
@@ -501,17 +491,6 @@ bool ImageRecordsManager::OnFirstAnimatedFramePainted(
     // ImageRecord object.
     record->SetFirstAnimatedFrameTime(
         record->GetMediaTiming()->GetFirstVideoFrameTime());
-    if (RuntimeEnabledFeatures::ReportFirstFrameTimeAsRenderTimeEnabled()) {
-      base::TimeTicks paint_time = record->FirstAnimatedFrameTime();
-      // TODO(crbug.com/383568320): this timestamp it not specified, and it's
-      // not clear how it should be coarsened.
-      DOMHighResTimeStamp dom_timestamp =
-          DOMWindowPerformance::performance(
-              *frame_view_->GetFrame().GetDocument()->domWindow())
-              ->MonotonicTimeToDOMHighResTimeStamp(paint_time);
-      record->SetPaintTime(paint_time,
-                           DOMPaintTimingInfo{dom_timestamp, dom_timestamp});
-    }
   } else if (!record->HasFirstAnimatedFrameTime()) {
     // Otherwise, this is an animated image, and so we should wait for the
     // presentation callback to fire to set the first frame presentation time.

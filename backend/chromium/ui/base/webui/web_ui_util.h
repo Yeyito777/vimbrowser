@@ -33,13 +33,6 @@ COMPONENT_EXPORT(UI_BASE) std::string GetBitmapDataUrl(const SkBitmap& bitmap);
 COMPONENT_EXPORT(UI_BASE)
 std::string GetPngDataUrl(base::span<const uint8_t> data);
 
-// Extracts a disposition from click event arguments. |args| should contain
-// an integer button and booleans alt key, ctrl key, meta key, and shift key
-// (in that order), starting at |start_index|.
-COMPONENT_EXPORT(UI_BASE)
-WindowOpenDisposition GetDispositionFromClick(const base::ListValue& args,
-                                              size_t start_index);
-
 // Parse a formatted scale factor string into float and sets to |scale_factor|.
 COMPONENT_EXPORT(UI_BASE)
 bool ParseScaleFactor(std::string_view identifier, float* scale_factor);

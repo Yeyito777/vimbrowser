@@ -95,9 +95,6 @@ class CORE_EXPORT Editor final : public GarbageCollected<Editor> {
                  const scoped_refptr<Image>& image);
 
   void RespondToChangedContents(const Position&);
-  void NotifyAccessibilityOfDeletionOrInsertionInTextField(
-      const SelectionForUndoStep&,
-      bool is_deletion);
 
   void RegisterCommandGroup(CompositeEditCommand* command_group_wrapper);
 
@@ -185,8 +182,6 @@ class CORE_EXPORT Editor final : public GarbageCollected<Editor> {
   void ComputeAndSetTypingStyle(CSSPropertyValueSet*, InputEvent::InputType);
 
   EphemeralRange RangeForPoint(const gfx::Point&) const;
-  EphemeralRange RangeBetweenPoints(const gfx::Point& start_point,
-                                    const gfx::Point& end_point) const;
 
   void RespondToChangedSelection();
   void SyncSelection(blink::SyncCondition force_sync);

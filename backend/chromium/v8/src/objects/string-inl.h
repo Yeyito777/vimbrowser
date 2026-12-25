@@ -125,11 +125,6 @@ class V8_NODISCARD SharedStringAccessGuardIfNeeded {
 
     DCHECK(!ReadOnlyHeap::Contains(str));
     Isolate* isolate = Isolate::Current();
-    // For strings in the shared space we need the shared space isolate instead
-    // of the current isolate.
-    if (HeapLayout::InWritableSharedSpace(str)) {
-      isolate = isolate->shared_space_isolate();
-    }
     DCHECK_EQ(isolate->heap(), Heap::FromWritableHeapObject(str));
     return isolate;
   }
@@ -222,10 +217,6 @@ bool StringShape::IsUncachedExternal() const {
   return InstanceTypeChecker::IsUncachedExternalString(map_or_type());
 }
 
-bool StringShape::IsShared() const {
-  return InstanceTypeChecker::IsSharedString(map_or_type());
-}
-
 #ifdef DEBUG
 inline bool StringShape::IsValidFor(Tagged<String> string) const {
   Tagged<Map> map = string->map(kAcquireLoad);
@@ -235,45 +226,7 @@ inline bool StringShape::IsValidFor(Tagged<String> string) const {
   InstanceType type = map->instance_type();
   if (type_ == type) return true;
 #endif
-  if (!v8_flags.shared_string_table) return false;
-
-  // If the shared string table is enabled, we may observe a concurrent
-  // conversion from shared to internalized. Make sure that the two shapes are
-  // compatible.
-#if V8_STATIC_ROOTS_BOOL
-  // Since the two maps are not equal, one must be a shared string and the
-  // other an internalized string, in exactly that combination. All other
-  // properties (sequential vs external, one vs two byte) should be the same.
-  // The following transitions are the only possible ones -- in particular,
-  // shared uncached external strings cannot be internalized in-place.
-  Tagged_t before_map_val = V8HeapCompressionScheme::CompressObject(map_.ptr());
-  Tagged_t after_map_val = V8HeapCompressionScheme::CompressObject(map.ptr());
-  if (before_map_val == StaticReadOnlyRoot::kSharedSeqOneByteStringMap) {
-    return after_map_val == StaticReadOnlyRoot::kInternalizedOneByteStringMap;
-  }
-  if (before_map_val == StaticReadOnlyRoot::kSharedSeqTwoByteStringMap) {
-    return after_map_val == StaticReadOnlyRoot::kInternalizedTwoByteStringMap;
-  }
-  if (before_map_val == StaticReadOnlyRoot::kSharedExternalOneByteStringMap) {
-    return after_map_val ==
-           StaticReadOnlyRoot::kExternalInternalizedOneByteStringMap;
-  }
-  if (before_map_val == StaticReadOnlyRoot::kSharedExternalTwoByteStringMap) {
-    return after_map_val ==
-           StaticReadOnlyRoot::kExternalInternalizedTwoByteStringMap;
-  }
   return false;
-#else
-  // Since the two types are not equal, one must be a shared string and the
-  // other an internalized string, in exactly that combination. All other
-  // properties (sequential vs external, one vs two byte) should be the same,
-  // so the XOR of the two instance types should be precisely
-  // `kSharedStringTag | kNotInternalizedTag`.
-  static_assert(
-      (INTERNALIZED_ONE_BYTE_STRING_TYPE ^ SHARED_SEQ_ONE_BYTE_STRING_TYPE) ==
-      (kSharedStringTag | kNotInternalizedTag));
-  return (type_ ^ type) == (kSharedStringTag | kNotInternalizedTag);
-#endif
 }
 #endif
 
@@ -852,7 +805,7 @@ V8_EXPORT_PRIVATE HandleType<String> String::SlowFlatten(
     Isolate* isolate, HandleType<ConsString> cons, AllocationType allocation) {
   DCHECK(!cons->IsFlat());
   DCHECK_NE(cons->second()->length(), 0);  // Equivalent to !IsFlat.
-  DCHECK(!HeapLayout::InAnySharedSpace(*cons));
+  DCHECK(!HeapLayout::InReadOnlySpace(*cons));
 
   bool is_one_byte_representation;
   uint32_t length;
@@ -876,10 +829,8 @@ V8_EXPORT_PRIVATE HandleType<String> String::SlowFlatten(
       // need to continue below.
     }
 
-    if (V8_LIKELY(allocation != AllocationType::kSharedOld)) {
-      if (!HeapLayout::InYoungGeneration(raw_cons)) {
-        allocation = AllocationType::kOld;
-      }
+    if (!HeapLayout::InYoungGeneration(raw_cons)) {
+      allocation = AllocationType::kOld;
     }
     length = raw_cons->length();
     is_one_byte_representation = cons->IsOneByteRepresentation();
@@ -895,15 +846,6 @@ V8_EXPORT_PRIVATE HandleType<String> String::SlowFlatten(
         isolate->factory()
             ->NewRawOneByteString(length, allocation)
             .ToHandleChecked();
-    // When the ConsString had a forwarding index, it is possible that it was
-    // transitioned to a ThinString (and eventually shortcutted to
-    // InternalizedString) during GC.
-    if constexpr (v8_flags.always_use_string_forwarding_table.value()) {
-      if (!IsConsString(*cons)) {
-        DCHECK(IsInternalizedString(*cons) || IsThinString(*cons));
-        return String::Flatten(isolate, cons, allocation);
-      }
-    }
     DisallowGarbageCollection no_gc;
     Tagged<ConsString> raw_cons = *cons;
     WriteToFlat2(flat->GetChars(no_gc), raw_cons, 0, length,
@@ -916,15 +858,6 @@ V8_EXPORT_PRIVATE HandleType<String> String::SlowFlatten(
         isolate->factory()
             ->NewRawTwoByteString(length, allocation)
             .ToHandleChecked();
-    // When the ConsString had a forwarding index, it is possible that it was
-    // transitioned to a ThinString (and eventually shortcutted to
-    // InternalizedString) during GC.
-    if constexpr (v8_flags.always_use_string_forwarding_table.value()) {
-      if (!IsConsString(*cons)) {
-        DCHECK(IsInternalizedString(*cons) || IsThinString(*cons));
-        return String::Flatten(isolate, cons, allocation);
-      }
-    }
     DisallowGarbageCollection no_gc;
     Tagged<ConsString> raw_cons = *cons;
     WriteToFlat2(flat->GetChars(no_gc), raw_cons, 0, length,
@@ -953,7 +886,7 @@ HandleType<String> String::Flatten(Isolate* isolate, HandleType<T> string,
   if (V8_LIKELY(shape.IsDirect())) return string;
 
   if (shape.IsCons()) {
-    DCHECK(!HeapLayout::InAnySharedSpace(s));
+    DCHECK(!HeapLayout::InReadOnlySpace(s));
     Tagged<ConsString> cons = Cast<ConsString>(s);
     if (!cons->IsFlat()) {
       AllowGarbageCollection yes_gc;
@@ -1073,26 +1006,6 @@ String::FlatContent String::GetFlatContent(
   return SlowGetFlatContent(no_gc, access_guard);
 }
 
-template <typename T, template <typename> typename HandleType>
-  requires(std::is_convertible_v<HandleType<T>, DirectHandle<String>>)
-HandleType<String> String::Share(Isolate* isolate, HandleType<T> string) {
-  DCHECK(v8_flags.shared_strings);
-  MaybeDirectHandle<Map> new_map;
-  switch (
-      isolate->factory()->ComputeSharingStrategyForString(string, &new_map)) {
-    case StringTransitionStrategy::kCopy:
-      return SlowShare(isolate, string);
-    case StringTransitionStrategy::kInPlace:
-      // A relaxed write is sufficient here, because at this point the string
-      // has not yet escaped the current thread.
-      DCHECK(HeapLayout::InAnySharedSpace(*string));
-      string->set_map_no_write_barrier(isolate, *new_map.ToHandleChecked());
-      return string;
-    case StringTransitionStrategy::kAlreadyTransitioned:
-      return string;
-  }
-}
-
 uint16_t String::Get(uint32_t index) const {
   DCHECK(!SharedStringAccessGuardIfNeeded::IsNeeded(this));
   return GetImpl(index, SharedStringAccessGuardIfNeeded::NotNeeded());
@@ -1133,12 +1046,6 @@ void String::Set(uint32_t index, uint16_t value) {
 bool String::IsFlat() const {
   if (!StringShape(this).IsCons()) return true;
   return Cast<ConsString>(this)->IsFlat();
-}
-
-bool String::IsShared() const {
-  const bool result = StringShape(this).IsShared();
-  DCHECK_IMPLIES(result, HeapLayout::InAnySharedSpace(this));
-  return result;
 }
 
 Tagged<String> String::GetUnderlying() const {
@@ -1380,14 +1287,12 @@ inline int SeqTwoByteString::AllocatedSize() const {
 
 // static
 bool SeqOneByteString::IsCompatibleMap(Tagged<Map> map, ReadOnlyRoots roots) {
-  return map == roots.seq_one_byte_string_map() ||
-         map == roots.shared_seq_one_byte_string_map();
+  return map == roots.seq_one_byte_string_map();
 }
 
 // static
 bool SeqTwoByteString::IsCompatibleMap(Tagged<Map> map, ReadOnlyRoots roots) {
-  return map == roots.seq_two_byte_string_map() ||
-         map == roots.shared_seq_two_byte_string_map();
+  return map == roots.seq_two_byte_string_map();
 }
 
 inline Tagged<String> SlicedString::parent() const { return parent_.load(); }
@@ -1482,9 +1387,7 @@ void ExternalString::DisposeResource(Isolate* isolate) {
 
   // Dispose of the C++ object if it has not already been disposed.
   if (resource != nullptr) {
-    if (!IsShared() && !HeapLayout::InWritableSharedSpace(this)) {
-      resource->Unaccount(reinterpret_cast<v8::Isolate*>(isolate));
-    }
+    resource->Unaccount(reinterpret_cast<v8::Isolate*>(isolate));
     resource->Dispose();
     resource_.store(isolate, kNullAddress);
   }
@@ -1872,12 +1775,8 @@ bool String::IsInPlaceInternalizable(InstanceType instance_type) {
   switch (instance_type) {
     case SEQ_TWO_BYTE_STRING_TYPE:
     case SEQ_ONE_BYTE_STRING_TYPE:
-    case SHARED_SEQ_TWO_BYTE_STRING_TYPE:
-    case SHARED_SEQ_ONE_BYTE_STRING_TYPE:
     case EXTERNAL_TWO_BYTE_STRING_TYPE:
     case EXTERNAL_ONE_BYTE_STRING_TYPE:
-    case SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE:
-    case SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE:
       return true;
     default:
       return false;

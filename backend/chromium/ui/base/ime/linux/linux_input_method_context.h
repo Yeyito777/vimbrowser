@@ -29,7 +29,6 @@ namespace ui {
 struct CompositionText;
 class KeyEvent;
 struct ImeTextSpan;
-class VirtualKeyboardController;
 
 // An interface of input method context for input method frameworks on
 // GNU/Linux and likes.
@@ -66,20 +65,12 @@ class COMPONENT_EXPORT(UI_BASE_IME_LINUX) LinuxInputMethodContext {
   // before calling DispatchKeyEvent().
   virtual void Reset() = 0;
 
-  // Called when the text input focus is about to change.
-  virtual void WillUpdateFocus(TextInputClient* old_client,
-                               TextInputClient* new_client) {}
-
   // Called when text input focus is changed.
   virtual void UpdateFocus(
       bool has_client,
       TextInputType old_type,
       const TextInputClientAttributes& new_client_attributes,
       TextInputClient::FocusReason reason) = 0;
-
-  // Returns the corresponding VirtualKeyboardController instance.
-  // Or nullptr, if not supported.
-  virtual VirtualKeyboardController* GetVirtualKeyboardController() = 0;
 };
 
 // An interface of callback functions called from LinuxInputMethodContext.
@@ -87,18 +78,11 @@ class COMPONENT_EXPORT(UI_BASE_IME_LINUX) LinuxInputMethodContextDelegate {
  public:
   virtual ~LinuxInputMethodContextDelegate() {}
 
-  // Returns the key for the window containing the input method.
-  virtual gfx::AcceleratedWidget GetClientWindowKey() const = 0;
-
   // Commits the |text| to the text input client.
   virtual void OnCommit(const std::u16string& text) = 0;
 
   // Converts current composition text into final content.
   virtual void OnConfirmCompositionText(bool keep_selection) = 0;
-
-  // Deletes the surrounding text around selection. |before| and |after|
-  // are in UTF-16 code points.
-  virtual void OnDeleteSurroundingText(size_t before, size_t after) = 0;
 
   // Sets the composition text to the text input client.
   virtual void OnPreeditChanged(const CompositionText& composition_text) = 0;
@@ -109,18 +93,6 @@ class COMPONENT_EXPORT(UI_BASE_IME_LINUX) LinuxInputMethodContextDelegate {
 
   // Prepares things for a new composition session.
   virtual void OnPreeditStart() = 0;
-
-  // Sets the composition from the current text in the text input client.
-  // |range| is in UTF-16 code range.
-  virtual void OnSetPreeditRegion(const gfx::Range& range,
-                                  const std::vector<ImeTextSpan>& spans) = 0;
-
-  // Sets the virtual keyboard's occluded bounds in screen DIP.
-  virtual void OnSetVirtualKeyboardOccludedBounds(
-      const gfx::Rect& screen_bounds) = 0;
-
-  // Inserts an image.
-  virtual void OnInsertImage(const GURL& src) = 0;
 };
 
 }  // namespace ui

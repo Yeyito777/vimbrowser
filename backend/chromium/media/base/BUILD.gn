@@ -29,8 +29,6 @@ source_set("base") {
   }
 
   sources = [
-    "agtm.cc",
-    "agtm.h",
     "amplitude_peak_detector.cc",
     "amplitude_peak_detector.h",
     "async_destroy_video_decoder.h",

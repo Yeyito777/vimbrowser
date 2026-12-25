@@ -22,13 +22,6 @@ bool BASE_EXPORT IsMemoryDumpProviderInAllowlist(const char* mdp_name);
 // Checks if the given |name| matches any of the allowed patterns.
 bool BASE_EXPORT IsMemoryAllocatorDumpNameInAllowlist(const std::string& name);
 
-// The allow list is replaced with the given list for tests. The last element
-// of the list must be nullptr.
-void BASE_EXPORT
-SetDumpProviderAllowlistForTesting(base::span<const std::string_view> list);
-void BASE_EXPORT SetAllocatorDumpNameAllowlistForTesting(
-    base::span<const std::string_view> list);
-
 }  // namespace base::trace_event
 
 #endif  // BASE_TRACE_EVENT_MEMORY_INFRA_BACKGROUND_ALLOWLIST_H_

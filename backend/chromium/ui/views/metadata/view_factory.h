@@ -21,7 +21,7 @@
 #include "base/macros/remove_parens.h"
 #include "base/memory/raw_ptr.h"
 #include "ui/base/class_property.h"
-#include "ui/base/metadata/base_type_conversion.h"
+#include "ui/base/metadata/metadata_types.h"
 #include "ui/compositor/layer_type.h"
 #include "ui/views/background.h"
 #include "ui/views/border.h"
@@ -477,15 +477,12 @@ VIEW_BUILDER_PROPERTY(bool, Enabled)
 VIEW_BUILDER_PROPERTY(bool, FlipCanvasOnPaintForRTLUI)
 VIEW_BUILDER_PROPERTY(views::View::FocusBehavior, FocusBehavior)
 VIEW_BUILDER_PROPERTY(int, Group)
-VIEW_BUILDER_PROPERTY(int, OwnedGroup)
 VIEW_BUILDER_PROPERTY(int, ID)
-VIEW_BUILDER_PROPERTY(bool, Mirrored)
 VIEW_BUILDER_PROPERTY(bool, NotifyEnterExitOnChild)
 VIEW_BUILDER_PROPERTY(gfx::Transform, Transform)
 VIEW_BUILDER_PROPERTY(bool, Visible)
 VIEW_BUILDER_PROPERTY(bool, CanProcessEventsWithinSubtree)
 VIEW_BUILDER_PROPERTY(bool, UseDefaultFillLayout)
-VIEW_BUILDER_PROPERTY(bool, ClipLayerToVisibleBounds)
 END_VIEW_BUILDER
 
 }  // namespace views

@@ -889,21 +889,11 @@ SnapshotSpace GetSnapshotSpace(Isolate* isolate, Tagged<HeapObject> object) {
       // detail and isn't relevant to the snapshot.
       case NEW_LO_SPACE:
       case LO_SPACE:
-      // Shared objects are currently encoded as 'old' snapshot objects. This
-      // basically duplicates shared heap objects for each isolate again.
-      case SHARED_SPACE:
-      case SHARED_LO_SPACE:
         return SnapshotSpace::kOld;
       case CODE_SPACE:
         return SnapshotSpace::kCode;
       case TRUSTED_SPACE:
       case TRUSTED_LO_SPACE:
-        return SnapshotSpace::kTrusted;
-      // Shared objects are currently encoded as 'trusteds' snapshot objects.
-      // This basically duplicates shared trusted heap objects for each isolate
-      // again.
-      case SHARED_TRUSTED_SPACE:
-      case SHARED_TRUSTED_LO_SPACE:
         return SnapshotSpace::kTrusted;
       case CODE_LO_SPACE:
       case RO_SPACE:
@@ -1191,11 +1181,6 @@ void Serializer::ObjectSerializer::VisitExternalPointer(
         InstanceTypeChecker::IsExternalString(instance_type) ||
         // See ObjectSerializer::SanitizeNativeContextScope.
         InstanceTypeChecker::IsNativeContext(instance_type) ||
-        // Serialization of external pointers stored in
-        // JSSynchronizationPrimitive is not supported.
-        // TODO(v8:12547): JSSynchronizationPrimitives should also be sanitized
-        // to always be serialized in an unlocked state.
-        InstanceTypeChecker::IsJSSynchronizationPrimitive(instance_type) ||
         // See ContextSerializer::SerializeObjectWithEmbedderFields().
         (InstanceTypeChecker::IsJSObject(instance_type) &&
          Cast<JSObject>(host)->GetEmbedderFieldCount() > 0));

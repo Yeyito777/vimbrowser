@@ -62,20 +62,6 @@ inline void DispatchToMethod(const ObjT& obj, Method method, Tuple&& args) {
 
 // Static Dispatchers with no out params.
 
-template <typename Function, typename Tuple, size_t... Ns>
-inline void DispatchToFunctionImpl(Function function,
-                                   Tuple&& args,
-                                   std::index_sequence<Ns...>) {
-  (*function)(std::get<Ns>(std::forward<Tuple>(args))...);
-}
-
-template <typename Function, typename Tuple>
-inline void DispatchToFunction(Function function, Tuple&& args) {
-  constexpr size_t size = std::tuple_size_v<std::decay_t<Tuple>>;
-  DispatchToFunctionImpl(function, std::forward<Tuple>(args),
-                         std::make_index_sequence<size>());
-}
-
 // Dispatchers with out parameters.
 
 template <typename ObjT,

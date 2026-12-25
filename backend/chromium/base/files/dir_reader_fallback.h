@@ -26,8 +26,6 @@ class DirReaderFallback {
   // Return the file descriptor which is being used.
   int fd() const { return -1; }
 
-  // Returns true if this is a no-op fallback class (for testing).
-  static bool IsFallback() { return true; }
 };
 
 }  // namespace base

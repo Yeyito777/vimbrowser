@@ -205,23 +205,11 @@ class RootVisitor;
     UncachedExternalTwoByteStringMap)                                          \
   V(Map, uncached_external_one_byte_string_map,                                \
     UncachedExternalOneByteStringMap)                                          \
-  V(Map, shared_seq_one_byte_string_map, SharedSeqOneByteStringMap)            \
-  V(Map, shared_seq_two_byte_string_map, SharedSeqTwoByteStringMap)            \
-  V(Map, shared_external_one_byte_string_map, SharedExternalOneByteStringMap)  \
-  V(Map, shared_external_two_byte_string_map, SharedExternalTwoByteStringMap)  \
-  V(Map, shared_uncached_external_one_byte_string_map,                         \
-    SharedUncachedExternalOneByteStringMap)                                    \
-  V(Map, shared_uncached_external_two_byte_string_map,                         \
-    SharedUncachedExternalTwoByteStringMap)                                    \
   /* Oddball maps */                                                           \
   V(Map, undefined_map, UndefinedMap)                                          \
   V(Map, null_map, NullMap)                                                    \
   V(Map, boolean_map, BooleanMap)                                              \
   V(Map, hole_map, HoleMap)                                                    \
-  /* Shared space object maps */                                               \
-  V(Map, js_shared_array_map, JSSharedArrayMap)                                \
-  V(Map, js_atomics_mutex_map, JSAtomicsMutexMap)                              \
-  V(Map, js_atomics_condition_map, JSAtomicsConditionMap)                      \
   /* Canonical empty values */                                                 \
   V(ByteArray, empty_byte_array, EmptyByteArray)                               \
   V(ObjectBoilerplateDescription, empty_object_boilerplate_description,        \
@@ -255,7 +243,6 @@ class RootVisitor;
   V(ScopeInfo, global_this_binding_scope_info, GlobalThisBindingScopeInfo)     \
   V(ScopeInfo, empty_function_scope_info, EmptyFunctionScopeInfo)              \
   V(ScopeInfo, native_scope_info, NativeScopeInfo)                             \
-  V(ScopeInfo, shadow_realm_scope_info, ShadowRealmScopeInfo)                  \
   V(RegisteredSymbolTable, empty_symbol_table, EmptySymbolTable)               \
   V(ContextCell, undefined_context_cell, UndefinedContextCell)                 \
   /* Hash seed */                                                              \
@@ -322,8 +309,6 @@ class RootVisitor;
   APPLY(V, PromiseValueThunkFinally, promise_value_thunk_finally)              \
   APPLY(V, PromiseThenFinally, promise_then_finally)                           \
   APPLY(V, PromiseCatchFinally, promise_catch_finally)                         \
-  APPLY(V, ShadowRealmImportValueFulfilled,                                    \
-        shadow_realm_import_value_fulfilled)                                   \
   APPLY(V, AsyncIteratorPrototypeAsyncDisposeResolveClosure,                   \
         async_iterator_prototype_async_dispose_resolve_closure)
 
@@ -528,7 +513,7 @@ enum class RootIndex : uint16_t {
 
   // Keep this in sync with the first map allocated by
   // Heap::CreateLateReadOnlyJSReceiverMaps.
-  kFirstJSReceiverMapRoot = kJSSharedArrayMap,
+  kFirstJSReceiverMapRoot = kJSMessageObjectMap,
 
   kSingleCharacterStringRootsCount =
       SINGLE_CHARACTER_INTERNALIZED_STRING_LIST_GENERATOR(COUNT_ROOT, n/a),

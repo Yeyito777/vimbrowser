@@ -8,7 +8,6 @@
 #include "base/notreached.h"
 #include "base/time/time.h"
 #include "build/config/linux/dbus/buildflags.h"
-#include "ui/base/idle/idle_internal.h"
 #include "ui/display/screen.h"
 
 #if BUILDFLAG(USE_DBUS)
@@ -244,10 +243,6 @@ int CalculateIdleTime() {
 }
 
 bool CheckIdleStateIsLocked() {
-  if (IdleStateForTesting().has_value()) {
-    return IdleStateForTesting().value() == IDLE_STATE_LOCKED;
-  }
-
 #if BUILDFLAG(USE_DBUS)
   auto lock_state = DBusScreenSaverWatcher::GetInstance()->lock_state();
   if (lock_state != DBusScreenSaverWatcher::LockState::kUnknown) {

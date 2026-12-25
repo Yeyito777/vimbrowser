@@ -69,4 +69,3 @@
                            optional DOMString direction);
 };
 
-HTMLTextAreaElement includes OpaqueRangeCreation;

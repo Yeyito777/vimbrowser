@@ -102,7 +102,6 @@ class VIEWS_EXPORT RootView : public View,
   // See AXPlatformNode::AnnounceTextAs for documentation of this.
   void AnnounceTextAs(const std::u16string& text,
                       ui::AXPlatformNode::AnnouncementType announcement_type);
-  View* GetAnnounceViewForTesting();
 
   // FocusTraversable:
   FocusSearch* GetFocusSearch() override;
@@ -132,14 +131,6 @@ class VIEWS_EXPORT RootView : public View,
   void UpdateParentLayer() override;
 
   void UpdateAccessibleName();
-  void UpdateAccessibleURL(const GURL& url);
-
-  const views::View* gesture_handler_for_testing() const {
-    return gesture_handler_;
-  }
-  const views::View* mouse_pressed_handler_for_testing() const {
-    return mouse_pressed_handler_.get();
-  }
 
  protected:
   // View:

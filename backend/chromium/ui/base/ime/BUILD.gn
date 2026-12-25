@@ -63,16 +63,11 @@ component("ime") {
     "input_method_base.h",
     "input_method_minimal.cc",
     "input_method_minimal.h",
-    "input_method_observer.h",
     "mock_input_method.cc",
     "mock_input_method.h",
     "surrounding_text_tracker.h",
     "text_input_client.cc",
     "text_input_client.h",
-    "virtual_keyboard_controller.h",
-    "virtual_keyboard_controller_observer.h",
-    "virtual_keyboard_controller_stub.cc",
-    "virtual_keyboard_controller_stub.h",
   ]
 
   defines = [ "IS_UI_BASE_IME_IMPL" ]

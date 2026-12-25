@@ -78,8 +78,4 @@ std::optional<base::TimeDelta> TextInsertionCaretBlinkPeriodFromDefaults() {
   return blink_period;
 }
 
-bool& BlinkPeriodRefreshFlagForTesting() {
-  return BlinkPeriodNeedsRefresh();
-}
-
 }  // namespace ui

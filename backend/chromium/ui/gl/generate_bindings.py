@@ -1609,19 +1609,6 @@ EGL_FUNCTIONS = [
   'arguments':
       'EGLDisplay dpy, EGLSyncKHR sync' },
 { 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglGetCompositorTimingANDROID',
-                 'extensions': [
-                   'EGL_ANDROID_get_frame_timestamps'
-                 ] }],
-  'arguments': 'EGLDisplay dpy, EGLSurface surface, EGLint numTimestamps, '
-               'EGLint* names, EGLnsecsANDROID* values', },
-{ 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglGetCompositorTimingSupportedANDROID',
-                 'extensions': [
-                   'EGL_ANDROID_get_frame_timestamps'
-                 ] }],
-  'arguments': 'EGLDisplay dpy, EGLSurface surface, EGLint timestamp', },
-{ 'return_type': 'EGLBoolean',
   'names': ['eglGetConfigAttrib'],
   'arguments':
       'EGLDisplay dpy, EGLConfig config, EGLint attribute, EGLint* value', },
@@ -1640,34 +1627,6 @@ EGL_FUNCTIONS = [
 { 'return_type': 'EGLint',
   'names': ['eglGetError'],
   'arguments': 'void', },
- { 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglGetFrameTimestampsANDROID',
-                 'extensions': [
-                   'EGL_ANDROID_get_frame_timestamps'
-                 ] }],
-  'arguments': 'EGLDisplay dpy, EGLSurface surface, EGLuint64KHR frameId, '
-               'EGLint numTimestamps, EGLint* timestamps, '
-               'EGLnsecsANDROID* values', },
-{ 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglGetFrameTimestampSupportedANDROID',
-                 'extensions': [
-                   'EGL_ANDROID_get_frame_timestamps'
-                 ] }],
-  'arguments': 'EGLDisplay dpy, EGLSurface surface, EGLint timestamp', },
-{ 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglGetMscRateANGLE',
-                 'extensions': [
-                   'EGL_ANGLE_sync_control_rate'
-                 ] }],
-  'arguments':
-      'EGLDisplay dpy, EGLSurface surface, '
-      'EGLint* numerator, EGLint* denominator', },
-{ 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglGetNextFrameIdANDROID',
-                 'extensions': [
-                   'EGL_ANDROID_get_frame_timestamps'
-                 ] }],
-  'arguments': 'EGLDisplay dpy, EGLSurface surface, EGLuint64KHR* frameId', },
 { 'return_type': 'EGLDisplay',
   'names': ['eglGetPlatformDisplay'],
   'arguments': 'EGLenum platform, void* native_display, '
@@ -1683,19 +1642,6 @@ EGL_FUNCTIONS = [
                  ] }],
   'arguments': 'EGLDisplay dpy, EGLSyncKHR sync, EGLint attribute, '
       'EGLint* value' },
-{ 'return_type': 'EGLBoolean',
-  'versions': [{ 'name': 'eglGetSyncValuesCHROMIUM',
-                 'extensions': [
-                   'EGL_CHROMIUM_sync_control'
-                 ] }],
-  'arguments':
-      'EGLDisplay dpy, EGLSurface surface, '
-      'EGLuint64CHROMIUM* ust, EGLuint64CHROMIUM* msc, '
-      'EGLuint64CHROMIUM* sbc', },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'eglHandleGPUSwitchANGLE',
-                 'extensions': ['EGL_ANGLE_power_preference'] }],
-  'arguments': 'EGLDisplay dpy' },
 { 'return_type': 'EGLBoolean',
   'names': ['eglInitialize'],
   'arguments': 'EGLDisplay dpy, EGLint* major, EGLint* minor', },
@@ -1748,18 +1694,6 @@ EGL_FUNCTIONS = [
   'names': ['eglQuerySurface'],
   'arguments':
       'EGLDisplay dpy, EGLSurface surface, EGLint attribute, EGLint* value', },
-{ 'return_type': 'EGLBoolean',
-  'names': ['eglQuerySurfacePointerANGLE'],
-  'arguments':
-      'EGLDisplay dpy, EGLSurface surface, EGLint attribute, void** value', },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'eglReacquireHighPowerGPUANGLE',
-                 'extensions': ['EGL_ANGLE_power_preference'] }],
-  'arguments': 'EGLDisplay dpy, EGLContext ctx' },
-{ 'return_type': 'void',
-  'versions': [{ 'name': 'eglReleaseHighPowerGPUANGLE',
-                 'extensions': ['EGL_ANGLE_power_preference'] }],
-  'arguments': 'EGLDisplay dpy, EGLContext ctx' },
 { 'return_type': 'EGLBoolean',
   'names': ['eglReleaseTexImage'],
   'arguments': 'EGLDisplay dpy, EGLSurface surface, EGLint buffer', },
@@ -1816,7 +1750,6 @@ EGL_FUNCTIONS = [
 
 # EGL client extensions that may not add a function but are still queried.
 EGL_CLIENT_EXTENSIONS_EXTRA = [
-  'EGL_ANGLE_display_power_preference',
   'EGL_ANGLE_no_error',
   'EGL_ANGLE_platform_angle',
   'EGL_ANGLE_platform_angle_d3d',
@@ -1850,7 +1783,6 @@ EGL_EXTENSIONS_EXTRA = [
   'EGL_ANGLE_robust_resource_initialization',
   'EGL_ANGLE_surface_orientation',
   'EGL_ANGLE_vulkan_image',
-  'EGL_ANGLE_window_fixed_size',
   'EGL_ARM_implicit_external_sync',
   'EGL_CHROMIUM_create_context_bind_generates_resource',
   'EGL_EXT_create_context_robustness',
@@ -1887,8 +1819,6 @@ FUNCTION_SETS = [
       'EGL/eglext.h',
     ],
     [
-      'EGL_ANGLE_d3d_share_handle_client_buffer',
-      'EGL_ANGLE_surface_d3d_texture_2d_share_handle',
     ],
   ],
 ]
@@ -2123,59 +2053,6 @@ def GenerateMockHeader(file, functions, set_name):
 
   file.write('\n')
 
-def GenerateStubHeader(file, functions):
-  """Generates gl_stub_autogen_gl.h"""
-
-  # Write file header.
-  file.write(LICENSE_AND_HEADER +
-"""
-
-#ifndef UI_GL_GL_STUB_AUTOGEN_GL_H_
-#define UI_GL_GL_STUB_AUTOGEN_GL_H_
-
-""")
-
-
-  # Write API declaration.
-  for func in functions:
-    args = func['arguments']
-    if args == 'void':
-      args = ''
-    return_type = func['return_type'];
-    file.write('  %s gl%sFn(%s) override' % (return_type, func['known_as'][2:],
-                                             args))
-    if return_type == 'void':
-      file.write(' {}\n');
-    else:
-      file.write(';\n');
-
-  file.write('\n')
-  file.write('#endif  // UI_GL_GL_STUB_AUTOGEN_GL_H_')
-
-def GenerateStubSource(file, functions):
-  """Generates gl_stub_autogen_gl.cc"""
-
-  # Write file header.
-  file.write(LICENSE_AND_HEADER)
-  file.write('\n#include "ui/gl/gl_stub_api_base.h"\n\n')
-  file.write('namespace gl {\n\n')
-
-  # Write API declaration.
-  for func in functions:
-    return_type = func['return_type'];
-    if return_type == 'void':
-      continue
-    args = func['arguments']
-    if args == 'void':
-      args = ''
-    file.write('%s GLStubApiBase::gl%sFn(%s) {\n' % (return_type,
-                                                     func['known_as'][2:],
-                                                     args))
-    file.write('  return 0;\n');
-    file.write('}\n\n');
-
-  file.write('\n}  // namespace gl\n')
-
 
 def GenerateSource(file, functions, set_name, used_extensions,
                    used_client_extensions, options):
@@ -2183,8 +2060,6 @@ def GenerateSource(file, functions, set_name, used_extensions,
 
   set_header_name = "ui/gl/gl_" + set_name.lower() + "_api_implementation.h"
   include_list = [ 'base/containers/span.h',
-                   'base/debug/crash_logging.h',
-                   'base/debug/dump_without_crashing.h',
                    'base/trace_event/trace_event.h',
                    'ui/gl/gl_bindings.h',
                    'ui/gl/gl_context.h',
@@ -2420,18 +2295,6 @@ void DisplayExtensionsEGL::InitializeExtensionSettings(EGLDisplay display) {
 
   # Write NoContextGLApi functions
   if set_name.upper() == "GL":
-    file.write('\n')
-    file.write('namespace {\n')
-    file.write('void NoContextHelper(const char* method_name) {\n')
-    file.write('  static auto* const crash_key = '
-               'base::debug::AllocateCrashKeyString(\n')
-    file.write('      "gl_method_no_context_key", '
-               'base::debug::CrashKeySize::Size32);\n')
-    file.write('  base::debug::ScopedCrashKeyString '
-               'scoped_message_key(crash_key, method_name);\n')
-    file.write('  base::debug::DumpWithoutCrashing();\n')
-    file.write('}\n')
-    file.write('}  // namespace\n')
     for func in functions:
       function_name = func['known_as']
       return_type = func['return_type']
@@ -2439,8 +2302,6 @@ void DisplayExtensionsEGL::InitializeExtensionSettings(EGLDisplay display) {
       file.write('\n')
       file.write('%s NoContextGLApi::%sFn(%s) {\n' %
           (return_type, function_name, arguments))
-      argument_names = MakeArgNames(arguments)
-      file.write('  NoContextHelper("%s");\n' % function_name)
       default_value = { 'GLenum': 'static_cast<GLenum>(0)',
                         'GLuint': '0U',
                         'GLint': '0',
@@ -2991,18 +2852,6 @@ def main(argv):
                                     'gl_enums_implementation_autogen.h'),
                        'w')
     GenerateEnumUtils(header_file, enum_header_filenames)
-    header_file.close()
-    ClangFormat(header_file.name)
-
-    header_file = open(
-        os.path.join(directory, 'gl_stub_autogen_gl.h'), 'w')
-    GenerateStubHeader(header_file, GL_FUNCTIONS)
-    header_file.close()
-    ClangFormat(header_file.name)
-
-    header_file = open(
-        os.path.join(directory, 'gl_stub_autogen_gl.cc'), 'w')
-    GenerateStubSource(header_file, GL_FUNCTIONS)
     header_file.close()
     ClangFormat(header_file.name)
   return 0

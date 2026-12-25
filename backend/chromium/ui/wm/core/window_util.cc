@@ -149,21 +149,11 @@ ui::mojom::WindowShowState GetWindowState(const aura::Window* window) {
   return window->GetProperty(aura::client::kShowStateKey);
 }
 
-void SetWindowState(aura::Window* window, ui::mojom::WindowShowState state) {
-  window->SetProperty(aura::client::kShowStateKey, state);
-}
-
 void Restore(aura::Window* window) {
   window->SetProperty(aura::client::kIsRestoringKey, true);
   window->SetProperty(aura::client::kShowStateKey,
                       window->GetProperty(aura::client::kRestoreShowStateKey));
   window->ClearProperty(aura::client::kIsRestoringKey);
-}
-
-void Unminimize(aura::Window* window) {
-  DCHECK_EQ(window->GetProperty(aura::client::kShowStateKey),
-            ui::mojom::WindowShowState::kMinimized);
-  Restore(window);
 }
 
 aura::Window* GetActivatableWindow(aura::Window* window) {
@@ -228,12 +218,6 @@ GetTransientChildren(const aura::Window* window) {
   static std::vector<raw_ptr<aura::Window, VectorExperimental>>* shared =
       new std::vector<raw_ptr<aura::Window, VectorExperimental>>;
   return *shared;
-}
-
-aura::Window* GetTransientRoot(aura::Window* window) {
-  while (window && GetTransientParent(window))
-    window = GetTransientParent(window);
-  return window;
 }
 
 void AddTransientChild(aura::Window* parent, aura::Window* child) {

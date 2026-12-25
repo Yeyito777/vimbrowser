@@ -347,7 +347,7 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
   // and return kInPlace, along with the matching internalized string map for
   // string stored in internalized_map.
   //
-  // Internalized strings return kAlreadyTransitioned.
+  // The input string must not be internalized.
   //
   // All other strings are internalized by flattening and copying and return
   // kCopy.
@@ -360,20 +360,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
   template <class StringClass>
   DirectHandle<InternalizedString> InternalizeExternalString(
       DirectHandle<String> string);
-
-  // Compute the sharing strategy for the input string.
-  //
-  // Old-generation sequential and thin strings can be shared by mutating their
-  // map and return kInPlace, along with the matching shared string map for the
-  // string stored in shared_map.
-  //
-  // Already-shared strings return kAlreadyTransitioned.
-  //
-  // All other strings are shared by flattening and copying into a sequential
-  // string then sharing that sequential string, and return kCopy.
-  V8_WARN_UNUSED_RESULT StringTransitionStrategy
-  ComputeSharingStrategyForString(DirectHandle<String> string,
-                                  MaybeDirectHandle<Map>* shared_map);
 
   // Create or lookup a single character string made up of a utf16 surrogate
   // pair.
@@ -503,7 +489,7 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
   Handle<Foreign> NewForeign(
       Address addr, AllocationType allocation_type = AllocationType::kYoung);
 
-  Handle<TrustedForeign> NewTrustedForeign(Address addr, bool shared);
+  Handle<TrustedForeign> NewTrustedForeign(Address addr);
 
   Handle<Cell> NewCell(Tagged<Smi> value);
   Handle<Cell> NewCell();
@@ -738,10 +724,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
 
   DirectHandle<JSDeferredModuleNamespace> NewJSDeferredModuleNamespace();
 
-  DirectHandle<JSWrappedFunction> NewJSWrappedFunction(
-      DirectHandle<NativeContext> creation_context,
-      DirectHandle<Object> target);
-
   DirectHandle<JSDisposableStackBase> NewJSDisposableStackBase();
   DirectHandle<JSSyncDisposableStack> NewJSSyncDisposableStack(
       DirectHandle<Map> map);
@@ -749,20 +731,20 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
       DirectHandle<Map> map);
 
 #if V8_ENABLE_WEBASSEMBLY
-  DirectHandle<WasmTrustedInstanceData> NewWasmTrustedInstanceData(bool shared);
+  DirectHandle<WasmTrustedInstanceData> NewWasmTrustedInstanceData();
   DirectHandle<WasmDispatchTable> NewWasmDispatchTable(
-      int length, wasm::CanonicalValueType table_type, bool shared);
+      int length, wasm::CanonicalValueType table_type);
   DirectHandle<WasmDispatchTableForImports> NewWasmDispatchTableForImports(
-      int length, bool shared);
+      int length);
   DirectHandle<WasmTypeInfo> NewWasmTypeInfo(
       wasm::CanonicalValueType type, wasm::CanonicalValueType element_type,
-      DirectHandle<Map> opt_parent, int num_supertypes, bool shared);
+      DirectHandle<Map> opt_parent, int num_supertypes);
   DirectHandle<WasmInternalFunction> NewWasmInternalFunction(
-      DirectHandle<TrustedObject> ref, int function_index, bool shared,
+      DirectHandle<TrustedObject> ref, int function_index,
       WasmCodePointer call_target, const wasm::CanonicalSig* sig);
   DirectHandle<WasmFuncRef> NewWasmFuncRef(
       DirectHandle<WasmInternalFunction> internal_function,
-      DirectHandle<Map> rtt, bool shared);
+      DirectHandle<Map> rtt);
   DirectHandle<WasmCapiFunctionData> NewWasmCapiFunctionData(
       Address call_target, DirectHandle<Foreign> embedder_data,
       DirectHandle<Code> wrapper_code, DirectHandle<Map> rtt,
@@ -776,9 +758,9 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
   DirectHandle<WasmImportData> NewWasmImportData(
       DirectHandle<HeapObject> callable, wasm::Suspend suspend,
       MaybeDirectHandle<WasmTrustedInstanceData> instance_data,
-      const wasm::CanonicalSig* sig, bool shared);
+      const wasm::CanonicalSig* sig);
   DirectHandle<WasmImportData> NewWasmImportData(
-      DirectHandle<WasmImportData> ref, bool shared);
+      DirectHandle<WasmImportData> ref);
 
   DirectHandle<WasmFastApiCallData> NewWasmFastApiCallData(
       DirectHandle<HeapObject> signature, DirectHandle<Object> callback_data);
@@ -820,7 +802,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
   // {MessageTemplate} if computing the array's elements leads to an error.
   DirectHandle<Object> NewWasmArrayFromElementSegment(
       DirectHandle<WasmTrustedInstanceData> trusted_instance_data,
-      DirectHandle<WasmTrustedInstanceData> shared_trusted_instance_data,
       uint32_t segment_index, uint32_t start_offset, uint32_t length,
       DirectHandle<Map> map, wasm::CanonicalValueType element_type);
 
@@ -960,23 +941,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
                     base::VectorOf<DirectHandle<Object>>({args...}));
   }
 
-  // https://tc39.es/proposal-shadowrealm/#sec-create-type-error-copy
-  DirectHandle<JSObject> ShadowRealmNewTypeErrorCopy(
-      DirectHandle<Object> original, MessageTemplate template_index,
-      base::Vector<const DirectHandle<Object>> args);
-
-  template <typename... Args>
-  DirectHandle<JSObject> ShadowRealmNewTypeErrorCopy(
-      DirectHandle<Object> original, MessageTemplate template_index,
-      Args... args)
-    requires(
-        std::conjunction_v<std::is_convertible<Args, DirectHandle<Object>>...>)
-  {
-    return ShadowRealmNewTypeErrorCopy(
-        original, template_index,
-        base::VectorOf<DirectHandle<Object>>({args...}));
-  }
-
 #define DECLARE_ERROR(NAME)                                                  \
   Handle<JSObject> New##NAME(MessageTemplate template_index,                 \
                              base::Vector<const DirectHandle<Object>> args); \
@@ -1114,17 +1078,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
                                 AllocationType allocation) {
     return New(map, allocation);
   }
-
-  DirectHandle<JSSharedStruct> NewJSSharedStruct(
-      DirectHandle<JSFunction> constructor,
-      MaybeDirectHandle<NumberDictionary> maybe_elements_template);
-
-  DirectHandle<JSSharedArray> NewJSSharedArray(
-      DirectHandle<JSFunction> constructor, int length);
-
-  Handle<JSAtomicsMutex> NewJSAtomicsMutex();
-
-  Handle<JSAtomicsCondition> NewJSAtomicsCondition();
 
   DirectHandle<FunctionTemplateInfo> NewFunctionTemplateInfo(int length,
                                                              bool do_not_cache);

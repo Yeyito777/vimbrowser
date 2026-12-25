@@ -12,10 +12,9 @@ namespace internal {
 
 class HeapObject;
 
-// SharedHeapSerializer serializes objects that should be in the shared heap in
-// the shared Isolate during startup. Currently the shared heap is only in use
-// behind flags (e.g. --shared-string-table). When it is not in use, its
-// contents are deserialized into each Isolate.
+// SharedHeapSerializer serializes the string table and the internalized strings
+// that the startup and context snapshots have in common. Its contents are
+// deserialized into each Isolate.
 class V8_EXPORT_PRIVATE SharedHeapSerializer : public RootsSerializer {
  public:
   SharedHeapSerializer(Isolate* isolate, Snapshot::SerializerFlags flags);
@@ -39,10 +38,6 @@ class V8_EXPORT_PRIVATE SharedHeapSerializer : public RootsSerializer {
   static bool ShouldBeInSharedHeapObjectCache(Tagged<HeapObject> obj);
 
  private:
-  bool ShouldReconstructSharedHeapObjectCacheForTesting() const;
-
-  void ReconstructSharedHeapObjectCacheForTesting();
-
   void SerializeStringTable(StringTable* string_table);
 
   void SerializeObjectImpl(Handle<HeapObject> obj, SlotType slot_type) override;

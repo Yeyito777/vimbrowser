@@ -211,16 +211,6 @@ class basic_cstring_view final {
   PURE_FUNCTION constexpr reverse_iterator rend() const noexcept {
     return std::reverse_iterator(begin());
   }
-  // Produces a reverse iterator over the cstring view, excluding the
-  // terminating NUL.
-  PURE_FUNCTION constexpr const_reverse_iterator rcbegin() const noexcept {
-    return std::reverse_iterator(cend());
-  }
-  // Produces a reverse iterator over the cstring view, excluding the
-  // terminating NUL.
-  PURE_FUNCTION constexpr const_reverse_iterator rcend() const noexcept {
-    return std::reverse_iterator(cbegin());
-  }
 
   // Returns the character at offset `idx`.
   //
@@ -537,7 +527,6 @@ using u16cstring_view = basic_cstring_view<char16_t>;
 //
 // See basic_cstring_view for more.
 using u32cstring_view = basic_cstring_view<char32_t>;
-
 
 // Writes the contents of the cstring view to the stream.
 template <class Char, class Traits>

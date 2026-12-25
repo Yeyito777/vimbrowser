@@ -36,7 +36,6 @@
 #include "src/objects/instance-type.h"
 #include "src/objects/js-array-buffer-inl.h"
 #include "src/objects/js-array-inl.h"
-#include "src/objects/js-atomics-synchronization-inl.h"
 #include "src/objects/js-disposable-stack.h"
 #include "src/objects/literal-objects.h"
 #include "src/objects/objects-inl.h"
@@ -68,7 +67,6 @@
 #endif  // V8_INTL_SUPPORT
 #include "src/objects/js-regexp-inl.h"
 #include "src/objects/js-regexp-string-iterator-inl.h"
-#include "src/objects/js-shadow-realm-inl.h"
 #ifdef V8_INTL_SUPPORT
 #include "src/objects/js-relative-time-format-inl.h"
 #include "src/objects/js-segment-iterator-inl.h"
@@ -77,8 +75,6 @@
 #endif  // V8_INTL_SUPPORT
 #include "src/objects/hole.h"
 #include "src/objects/js-raw-json-inl.h"
-#include "src/objects/js-shared-array-inl.h"
-#include "src/objects/js-struct-inl.h"
 #ifdef V8_TEMPORAL_SUPPORT
 #include "src/objects/js-temporal-objects-inl.h"
 #endif  // V8_TEMPORAL_SUPPORT
@@ -91,7 +87,6 @@
 #include "src/objects/oddball-inl.h"
 #include "src/objects/promise-inl.h"
 #include "src/objects/property-descriptor-object-inl.h"
-#include "src/objects/string-forwarding-table-inl.h"
 #include "src/objects/struct-inl.h"
 #include "src/objects/swiss-name-dictionary-inl.h"
 #include "src/objects/synthetic-module-inl.h"
@@ -715,18 +710,13 @@ void Map::MapVerify(Isolate* isolate) {
       // native context field must already be initialized.
       CHECK(IsNativeContext(map()->native_context_or_null()));
     }
-  } else if (InstanceTypeChecker::IsAlwaysSharedSpaceJSObject(
-                 instance_type())) {
-    // Shared objects' maps must use the RO meta map.
-    CHECK_EQ(map(), GetReadOnlyRoots().meta_map());
   }
 
 #if V8_ENABLE_WEBASSEMBLY
   if (instance_type() == WASM_STRUCT_TYPE ||
       instance_type() == WASM_ARRAY_TYPE) {
-    // Wasm structs are sometimes shared. In this case, the meta map of this map
-    // has to be the context-free RO meta map.
-    if (HeapLayout::InAnySharedSpace(*this)) {
+    // The meta map of a read-only map has to be the context-free RO meta map.
+    if (HeapLayout::InReadOnlySpace(*this)) {
       CHECK_EQ(map(), GetReadOnlyRoots().meta_map());
     }
     // Wasm maps must have a WasmTypeInfo, which must contain all of their
@@ -761,38 +751,6 @@ void Map::MapVerify(Isolate* isolate) {
     CHECK_EQ(header_end_offset +
                  JSObject::GetEmbedderFieldCount(*this) * kEmbedderDataSlotSize,
              inobject_fields_start_offset);
-
-    if (IsJSSharedStructMap(*this) || IsJSSharedArrayMap(*this) ||
-        IsJSAtomicsMutex(*this) || IsJSAtomicsCondition(*this)) {
-      if (COMPRESS_POINTERS_IN_MULTIPLE_CAGES_BOOL) {
-        // TODO(v8:14089): Verify what should be checked in this configuration
-        // and again merge with the else-branch below.
-        // CHECK(InSharedHeap());
-        CHECK(IsUndefined(GetBackPointer(), isolate));
-        // Object maybe_cell = prototype_validity_cell(kRelaxedLoad);
-        // if (maybe_cell.IsCell()) CHECK(maybe_cell.InSharedHeap());
-        CHECK(!is_extensible());
-        CHECK(!is_prototype_map());
-        CHECK(OnlyHasSimpleProperties());
-        // CHECK(instance_descriptors(isolate).InSharedHeap());
-        if (IsJSSharedArrayMap(*this)) {
-          CHECK(has_shared_array_elements());
-        }
-      } else {
-        CHECK(HeapLayout::InAnySharedSpace(*this));
-        CHECK(IsUndefined(GetBackPointer(), isolate));
-        Tagged<Object> maybe_cell = prototype_validity_cell(kRelaxedLoad);
-        if (IsCell(maybe_cell))
-          CHECK(HeapLayout::InAnySharedSpace(Cast<Cell>(maybe_cell)));
-        CHECK(!is_extensible());
-        CHECK(!is_prototype_map());
-        CHECK(OnlyHasSimpleProperties());
-        CHECK(HeapLayout::InAnySharedSpace(instance_descriptors(isolate)));
-        if (IsJSSharedArrayMap(*this)) {
-          CHECK(has_shared_array_elements());
-        }
-      }
-    }
 
     // Check constructor value in JSFunction's maps.
     if (IsJSFunctionMap(*this) && !IsMap(constructor_or_back_pointer())) {
@@ -831,8 +789,7 @@ void Map::MapVerify(Isolate* isolate) {
       IsJSObjectMap(*this) && !CanHaveFastTransitionableElementsKind(),
       IsDictionaryElementsKind(elements_kind()) ||
           IsTerminalElementsKind(elements_kind()) ||
-          IsAnyHoleyNonextensibleElementsKind(elements_kind()) ||
-          IsSharedArrayElementsKind(elements_kind()));
+          IsAnyHoleyNonextensibleElementsKind(elements_kind()));
   CHECK_IMPLIES(is_deprecated(), !is_stable());
   if (is_prototype_map()) {
     CHECK(prototype_info() == Smi::zero() ||
@@ -1340,12 +1297,6 @@ void String::StringVerify(Isolate* isolate) {
     CHECK(HasHashCode());
     CHECK(!HeapLayout::InYoungGeneration(this));
   }
-  const uint32_t raw_hash = raw_hash_field();
-  if (IsForwardingIndex(raw_hash)) {
-    const int forwarding_index =
-        Name::ForwardingIndexValueBits::decode(raw_hash);
-    CHECK_LT(forwarding_index, isolate->string_forwarding_table()->size());
-  }
 }
 
 void ConsString::ConsStringVerify(Isolate* isolate) {
@@ -1364,7 +1315,6 @@ void ConsString::ConsStringVerify(Isolate* isolate) {
 void ThinString::ThinStringVerify(Isolate* isolate) {
   StringVerify(isolate);
   CHECK(IsThinString(this, isolate));
-  CHECK(!HasForwardingIndex(kAcquireLoad));
   CHECK(IsInternalizedString(actual()));
   CHECK(IsSeqString(actual()) || IsExternalString(actual()));
 }
@@ -1406,7 +1356,7 @@ void JSFunction::JSFunctionVerify(Isolate* isolate) {
   static_assert(JSFunction::TorqueGeneratedClass::kHeaderSize ==
                 8 * kTaggedSize);
 
-  JSFunctionOrBoundFunctionOrWrappedFunctionVerify(isolate);
+  JSFunctionOrBoundFunctionVerify(isolate);
   CHECK(IsJSFunction(*this));
   Object::VerifyPointer(isolate, shared(isolate));
   CHECK(IsSharedFunctionInfo(shared(isolate)));
@@ -1477,13 +1427,6 @@ void JSFunction::JSFunctionVerify(Isolate* isolate) {
                 Builtins::CheckFormalParameterCount(
                     shared()->builtin_id(), shared()->length(),
                     shared()->internal_formal_parameter_count_with_receiver()));
-}
-
-void JSWrappedFunction::JSWrappedFunctionVerify(Isolate* isolate) {
-  TorqueGeneratedClassVerifiers::JSWrappedFunctionVerify(*this, isolate);
-  CHECK(IsCallable(*this));
-  // Ensure that the function's meta map belongs to the same native context.
-  CHECK_EQ(map()->map()->native_context_or_null(), context());
 }
 
 namespace {
@@ -1703,7 +1646,7 @@ void ExposedTrustedObject::ExposedTrustedObjectVerify(Isolate* isolate) {
   IndirectPointerTag tag;
   if (IsPublished(isolate)) {
     InstanceType instance_type = map()->instance_type();
-    bool shared = HeapLayout::InAnySharedSpace(*this);
+    bool shared = HeapLayout::InReadOnlySpace(*this);
     tag = IndirectPointerTagFromInstanceType(instance_type, shared);
   } else {
     tag = kUnpublishedIndirectPointerTag;
@@ -1879,71 +1822,6 @@ void JSMapIterator::JSMapIteratorVerify(Isolate* isolate) {
   CHECK(IsSmi(index()));
 }
 
-USE_TORQUE_VERIFIER(JSShadowRealm)
-
-namespace {
-
-void VerifyElementIsShared(Tagged<Object> element) {
-  // Exception for ThinStrings:
-  // When storing a ThinString in a shared object, we want to store the actual
-  // string, which is shared when sharing the string table.
-  // It is possible that a stored shared string migrates to a ThinString later
-  // on, which is fine as the ThinString resides in shared space if the original
-  // string was in shared space.
-  if (IsThinString(element)) {
-    CHECK(v8_flags.shared_string_table);
-    CHECK(HeapLayout::InWritableSharedSpace(Cast<ThinString>(element)));
-  } else {
-    CHECK(IsShared(element));
-  }
-}
-
-}  // namespace
-
-void JSSharedStruct::JSSharedStructVerify(Isolate* isolate) {
-  CHECK(IsJSSharedStruct(*this));
-  CHECK(HeapLayout::InWritableSharedSpace(*this));
-  JSObjectVerify(isolate);
-  CHECK(HasFastProperties());
-  // Shared structs can only point to primitives or other shared HeapObjects,
-  // even internally.
-  Tagged<Map> struct_map = map();
-  CHECK(HeapLayout::InAnySharedSpace(property_array()));
-  Tagged<DescriptorArray> descriptors =
-      struct_map->instance_descriptors(isolate);
-  for (InternalIndex i : struct_map->IterateOwnDescriptors()) {
-    PropertyDetails details = descriptors->GetDetails(i);
-    CHECK_EQ(PropertyKind::kData, details.kind());
-
-    if (JSSharedStruct::IsRegistryKeyDescriptor(isolate, struct_map, i)) {
-      CHECK_EQ(PropertyLocation::kDescriptor, details.location());
-      CHECK(IsInternalizedString(descriptors->GetStrongValue(i)));
-    } else if (JSSharedStruct::IsElementsTemplateDescriptor(isolate, struct_map,
-                                                            i)) {
-      CHECK_EQ(PropertyLocation::kDescriptor, details.location());
-      CHECK(IsNumberDictionary(descriptors->GetStrongValue(i)));
-    } else {
-      CHECK_EQ(PropertyLocation::kField, details.location());
-      CHECK(details.representation().IsTagged());
-      CHECK(!IsNumberDictionary(descriptors->GetStrongValue(i)));
-      CHECK(!IsInternalizedString(descriptors->GetStrongValue(i)));
-      FieldIndex field_index = FieldIndex::ForDetails(struct_map, details);
-      VerifyElementIsShared(RawFastPropertyAt(field_index));
-    }
-  }
-}
-
-void JSAtomicsMutex::JSAtomicsMutexVerify(Isolate* isolate) {
-  CHECK(IsJSAtomicsMutex(*this));
-  CHECK(HeapLayout::InWritableSharedSpace(*this));
-  JSObjectVerify(isolate);
-}
-
-void JSAtomicsCondition::JSAtomicsConditionVerify(Isolate* isolate) {
-  CHECK(IsJSAtomicsCondition(*this));
-  CHECK(HeapLayout::InAnySharedSpace(*this));
-  JSObjectVerify(isolate);
-}
 
 void JSDisposableStackBase::JSDisposableStackBaseVerify(Isolate* isolate) {
   CHECK(IsJSDisposableStackBase(*this));
@@ -1962,20 +1840,6 @@ void JSSyncDisposableStack::JSSyncDisposableStackVerify(Isolate* isolate) {
 void JSAsyncDisposableStack::JSAsyncDisposableStackVerify(Isolate* isolate) {
   CHECK(IsJSAsyncDisposableStack(*this));
   JSDisposableStackBase::JSDisposableStackBaseVerify(isolate);
-}
-
-void JSSharedArray::JSSharedArrayVerify(Isolate* isolate) {
-  CHECK(IsJSSharedArray(*this));
-  JSObjectVerify(isolate);
-  CHECK(HasFastProperties());
-  // Shared arrays can only point to primitives or other shared HeapObjects,
-  // even internally.
-  Tagged<FixedArray> storage = Cast<FixedArray>(elements());
-  uint32_t length = storage->ulength().value();
-  for (uint32_t j = 0; j < length; j++) {
-    Tagged<Object> element_value = storage->get(j);
-    VerifyElementIsShared(element_value);
-  }
 }
 
 void JSIteratorMapHelper::JSIteratorMapHelperVerify(Isolate* isolate) {
@@ -3084,12 +2948,6 @@ class StringTableVerifier : public RootVisitor {
         Tagged<HeapObject> object = Cast<HeapObject>(o);
         // Check that the string is actually internalized.
         CHECK(IsInternalizedString(object));
-        CHECK_IMPLIES(v8_flags.shared_string_table,
-                      HeapLayout::InAnySharedSpace(object));
-        // Internalized forwarding indices are never allowed in the string
-        // table.
-        uint32_t raw_hash = Cast<Name>(object)->raw_hash_field();
-        CHECK(!Name::IsInternalizedForwardingIndex(raw_hash));
       }
     }
   }
@@ -3100,7 +2958,6 @@ class StringTableVerifier : public RootVisitor {
 
 void StringTable::VerifyIfOwnedBy(Isolate* isolate) {
   CHECK_EQ(isolate->string_table(), this);
-  if (!isolate->OwnsStringTables()) return;
   StringTableVerifier verifier(isolate);
   IterateElements(&verifier);
 }
@@ -3149,8 +3006,7 @@ void JSObject::IncrementSpillStatistics(Isolate* isolate,
     case PACKED_FROZEN_ELEMENTS:
     case PACKED_SEALED_ELEMENTS:
     case PACKED_NONEXTENSIBLE_ELEMENTS:
-    case FAST_STRING_WRAPPER_ELEMENTS:
-    case SHARED_ARRAY_ELEMENTS: {
+    case FAST_STRING_WRAPPER_ELEMENTS: {
       info->number_of_objects_with_fast_elements_++;
       int holes = 0;
       Tagged<FixedArray> e = Cast<FixedArray>(elements());

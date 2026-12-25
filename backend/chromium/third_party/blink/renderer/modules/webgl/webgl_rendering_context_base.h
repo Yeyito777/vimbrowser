@@ -415,94 +415,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
                   ImageBitmap*,
                   ExceptionState&);
 
-  void texElement2D(GLenum target,
-                    GLint level,
-                    GLint internalformat,
-                    GLenum format,
-                    GLenum type,
-                    Element* element,
-                    ExceptionState& exception_state);
-
-  void texElement2D(GLenum target,
-                    GLint level,
-                    GLint internalformat,
-                    GLsizei width,
-                    GLsizei height,
-                    GLenum format,
-                    GLenum type,
-                    Element* element,
-                    ExceptionState& exception_state);
-
-  void texElement2D(GLenum target,
-                    GLint level,
-                    GLint internalformat,
-                    GLfloat sx,
-                    GLfloat sy,
-                    GLfloat swidth,
-                    GLfloat sheight,
-                    GLenum format,
-                    GLenum type,
-                    Element* element,
-                    ExceptionState& exception_state);
-
-  void texElement2D(GLenum target,
-                    GLint level,
-                    GLint internalformat,
-                    GLfloat sx,
-                    GLfloat sy,
-                    GLfloat swidth,
-                    GLfloat sheight,
-                    GLsizei width,
-                    GLsizei height,
-                    GLenum format,
-                    GLenum type,
-                    Element* element,
-                    ExceptionState& exception_state);
-
-  void texElementImage2D(GLenum target,
-                         GLint level,
-                         GLint internalformat,
-                         GLenum format,
-                         GLenum type,
-                         Element* element,
-                         ExceptionState& exception_state);
-
-  void texElementImage2D(GLenum target,
-                         GLint level,
-                         GLint internalformat,
-                         GLsizei width,
-                         GLsizei height,
-                         GLenum format,
-                         GLenum type,
-                         Element* element,
-                         ExceptionState& exception_state);
-
-  void texElementImage2D(GLenum target,
-                         GLint level,
-                         GLint internalformat,
-                         GLfloat sx,
-                         GLfloat sy,
-                         GLfloat swidth,
-                         GLfloat sheight,
-                         GLenum format,
-                         GLenum type,
-                         Element* element,
-                         ExceptionState& exception_state);
-
-  void texElementImage2D(GLenum target,
-                         GLint level,
-                         GLint internalformat,
-                         GLfloat sx,
-                         GLfloat sy,
-                         GLfloat swidth,
-                         GLfloat sheight,
-                         GLsizei width,
-                         GLsizei height,
-                         GLenum format,
-                         GLenum type,
-                         Element* element,
-                         ExceptionState& exception_state);
-
   void texParameterf(GLenum target, GLenum pname, GLfloat param);
   void texParameteri(GLenum target, GLenum pname, GLint param);
 
@@ -702,13 +614,10 @@ class MODULES_EXPORT WebGLRenderingContextBase
   viz::SharedImageFormat GetSharedImageFormat() const override;
   gfx::ColorSpace GetColorSpace() const override;
   scoped_refptr<StaticBitmapImage> GetImage() override;
-  void SetHdrMetadata(const gfx::HDRMetadata& hdr_metadata) override;
 
   V8UnionHTMLCanvasElementOrOffscreenCanvas* getHTMLOrOffscreenCanvas() const;
 
   void drawingBufferStorage(GLenum sizedformat, GLsizei width, GLsizei height);
-
-  void UpdateNumberOfUserAllocatedMultisampledRenderbuffers(int delta);
 
   // The maximum supported size of an ArrayBuffer is the maximum size that can
   // be allocated in JavaScript. This maximum is defined by the maximum size
@@ -814,9 +723,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   void DrawingBufferClientRestoreFramebufferBinding() override;
   void DrawingBufferClientRestorePixelUnpackBufferBinding() override;
   void DrawingBufferClientRestorePixelPackBufferBinding() override;
-  bool DrawingBufferClientUserAllocatedMultisampledRenderbuffers() override;
-  void DrawingBufferClientForceLostContextWithAutoRecovery(
-      const char* reason) override;
   void DrawingBufferClientInitializeLayer(cc::Layer* layer) override;
 
   // All draw calls should go through this wrapper so that various
@@ -2042,20 +1948,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   // ExtenralCanvasResource.
   bool PushFrameNoCopy();
 
-  void TexElementImage2DInternal(GLenum target,
-                                 GLint level,
-                                 GLint internalformat,
-                                 std::optional<GLfloat> sx,
-                                 std::optional<GLfloat> sy,
-                                 std::optional<GLfloat> swidth,
-                                 std::optional<GLfloat> sheight,
-                                 std::optional<GLsizei> width,
-                                 std::optional<GLsizei> height,
-                                 GLenum format,
-                                 GLenum type,
-                                 Element* element,
-                                 ExceptionState& exception_state);
-
   // Used to provide accelerated snapshots and CanvasResources holding the
   // current content.
   std::unique_ptr<CanvasNon2DResourceProviderSharedImage> resource_provider_;
@@ -2091,8 +1983,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
   // convert these two fields to use that instead.
   HeapVector<Member<WebGLProgram>> program_completion_query_list_;
   HeapHashMap<Member<WebGLProgram>, GLuint> program_completion_query_map_;
-
-  int number_of_user_allocated_multisampled_renderbuffers_;
 
   bool has_been_drawn_to_ = false;
 

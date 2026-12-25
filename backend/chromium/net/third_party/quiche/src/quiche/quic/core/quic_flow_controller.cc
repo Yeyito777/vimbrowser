@@ -39,7 +39,6 @@ QuicFlowController::QuicFlowController(
       connection_(session->connection()),
       id_(id),
       is_connection_flow_controller_(is_connection_flow_controller),
-      perspective_(session->perspective()),
       bytes_sent_(0),
       send_window_offset_(send_window_offset),
       bytes_consumed_(0),

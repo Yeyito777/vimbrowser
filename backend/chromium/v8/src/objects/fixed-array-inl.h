@@ -150,13 +150,6 @@ TaggedArrayBase<D, S, P>::get(uint32_t index, AcquireLoadTag) const {
 }
 
 template <class D, class S, class P>
-Tagged<typename TaggedArrayBase<D, S, P>::ElementT>
-TaggedArrayBase<D, S, P>::get(uint32_t index, SeqCstAccessTag) const {
-  DCHECK(IsInBounds(index));
-  return objects()[index].SeqCst_Load();
-}
-
-template <class D, class S, class P>
 void TaggedArrayBase<D, S, P>::set(uint32_t index, Tagged<ElementT> value,
                                    WriteBarrierMode mode) {
   DCHECK(!IsCowArray());
@@ -199,42 +192,6 @@ template <typename, typename>
 void TaggedArrayBase<D, S, P>::set(uint32_t index, Tagged<Smi> value,
                                    ReleaseStoreTag tag) {
   set(index, value, tag, SKIP_WRITE_BARRIER);
-}
-
-template <class D, class S, class P>
-void TaggedArrayBase<D, S, P>::set(uint32_t index, Tagged<ElementT> value,
-                                   SeqCstAccessTag tag, WriteBarrierMode mode) {
-  DCHECK(!IsCowArray());
-  DCHECK(IsInBounds(index));
-  objects()[index].SeqCst_Store(this, value, mode);
-}
-
-template <class D, class S, class P>
-template <typename, typename>
-void TaggedArrayBase<D, S, P>::set(uint32_t index, Tagged<Smi> value,
-                                   SeqCstAccessTag tag) {
-  set(index, value, tag, SKIP_WRITE_BARRIER);
-}
-
-template <class D, class S, class P>
-Tagged<typename TaggedArrayBase<D, S, P>::ElementT>
-TaggedArrayBase<D, S, P>::swap(uint32_t index, Tagged<ElementT> value,
-                               SeqCstAccessTag, WriteBarrierMode mode) {
-  DCHECK(!IsCowArray());
-  DCHECK(IsInBounds(index));
-  return objects()[index].SeqCst_Swap(this, value, mode);
-}
-
-template <class D, class S, class P>
-Tagged<typename TaggedArrayBase<D, S, P>::ElementT>
-TaggedArrayBase<D, S, P>::compare_and_swap(uint32_t index,
-                                           Tagged<ElementT> expected,
-                                           Tagged<ElementT> value,
-                                           SeqCstAccessTag,
-                                           WriteBarrierMode mode) {
-  DCHECK(!IsCowArray());
-  DCHECK(IsInBounds(index));
-  return objects()[index].SeqCst_CompareAndSwap(this, expected, value, mode);
 }
 
 template <class D, class S, class P>
@@ -359,8 +316,7 @@ template <class IsolateT>
 Handle<TrustedFixedArray> TrustedFixedArray::New(IsolateT* isolate,
                                                  uint32_t capacity,
                                                  AllocationType allocation) {
-  DCHECK(allocation == AllocationType::kTrusted ||
-         allocation == AllocationType::kSharedTrusted);
+  DCHECK(allocation == AllocationType::kTrusted);
 
   if (V8_UNLIKELY(capacity > TrustedFixedArray::kMaxLength)) {
     base::FatalNoSecurityImpact(
@@ -382,8 +338,7 @@ Handle<TrustedFixedArray> TrustedFixedArray::New(IsolateT* isolate,
 // static
 template <class IsolateT>
 Handle<ProtectedFixedArray> ProtectedFixedArray::New(IsolateT* isolate,
-                                                     uint32_t capacity,
-                                                     bool shared) {
+                                                     uint32_t capacity) {
   if (V8_UNLIKELY(capacity > ProtectedFixedArray::kMaxLength)) {
     base::FatalNoSecurityImpact(
         "Fatal JavaScript invalid size error %d (see crbug.com/1201626)",
@@ -391,10 +346,8 @@ Handle<ProtectedFixedArray> ProtectedFixedArray::New(IsolateT* isolate,
   }
 
   std::optional<DisallowGarbageCollection> no_gc;
-  Handle<ProtectedFixedArray> result =
-      TrustedCast<ProtectedFixedArray>(Allocate(
-          isolate, capacity, &no_gc,
-          shared ? AllocationType::kSharedTrusted : AllocationType::kTrusted));
+  Handle<ProtectedFixedArray> result = TrustedCast<ProtectedFixedArray>(
+      Allocate(isolate, capacity, &no_gc, AllocationType::kTrusted));
   MemsetTagged((*result)->RawFieldOfFirstElement(), Smi::zero(), capacity);
   return result;
 }
@@ -896,8 +849,7 @@ void ByteArray::set_int(int offset, uint32_t value) {
 template <class IsolateT>
 Handle<TrustedByteArray> TrustedByteArray::New(IsolateT* isolate, int length,
                                                AllocationType allocation_type) {
-  DCHECK(allocation_type == AllocationType::kTrusted ||
-         allocation_type == AllocationType::kSharedTrusted);
+  DCHECK(allocation_type == AllocationType::kTrusted);
   if (V8_UNLIKELY(static_cast<uint32_t>(length) > kMaxLength)) {
     base::FatalNoSecurityImpact("Fatal JavaScript invalid size error %d",
                                 length);

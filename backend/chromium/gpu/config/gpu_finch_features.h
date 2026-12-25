@@ -9,7 +9,6 @@
 #define GPU_CONFIG_GPU_FINCH_FEATURES_H_
 
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
 #include "build/build_config.h"
 #include "gpu/config/gpu_config_export.h"
 

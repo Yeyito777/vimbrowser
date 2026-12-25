@@ -929,28 +929,10 @@ EScrollbarWidth Scrollbar::CSSScrollbarWidth() const {
   return EScrollbarWidth::kAuto;
 }
 
-std::optional<blink::Color> Scrollbar::RootScrollbarThemeColor() const {
-  if (RuntimeEnabledFeatures::RootScrollbarFollowsBrowserThemeEnabled() &&
-      scrollable_area_ && scrollable_area_->IsGlobalRootNonOverlayScroller()) {
-    if (const auto* layout_box = GetLayoutBox()) {
-      if (const auto theme_color = layout_box->GetDocument()
-                                       .GetSettings()
-                                       ->GetRootScrollbarThemeColor()) {
-        return blink::Color::FromRGBA32(theme_color.value());
-      }
-    }
-  }
-  return std::nullopt;
-}
-
 std::optional<blink::Color> Scrollbar::ScrollbarThumbColor() const {
   if (style_source_ &&
       style_source_->StyleRef().ScrollbarThumbColorResolved()) {
     return style_source_->StyleRef().ScrollbarThumbColorResolved();
-  }
-  if (theme_.UsesFluentScrollbars() && !InForcedColorsMode() &&
-      !ScrollbarTrackColor().has_value()) {
-    return RootScrollbarThemeColor();
   }
   return std::nullopt;
 }

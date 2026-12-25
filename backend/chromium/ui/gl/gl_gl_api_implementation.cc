@@ -23,7 +23,6 @@ static CurrentGL* g_no_context_current_gl = nullptr;
 
 // If the null draw bindings are currently enabled.
 // TODO: Consider adding a new GLApi that no-ops these functions
-static bool g_null_draw_bindings_enabled = false;
 
 namespace {
 
@@ -199,16 +198,6 @@ void ClearBindingsGL() {
   ThreadLocalCurrentGL() = nullptr;
 }
 
-bool SetNullDrawGLBindingsEnabled(bool enabled) {
-  bool old_value = g_null_draw_bindings_enabled;
-  g_null_draw_bindings_enabled = enabled;
-  return old_value;
-}
-
-bool GetNullDrawBindingsEnabled() {
-  return g_null_draw_bindings_enabled;
-}
-
 GLApi::GLApi() = default;
 
 GLApi::~GLApi() = default;
@@ -375,58 +364,17 @@ void RealGLApi::glReadPixelsFn(GLint x,
   GLApiBase::glReadPixelsFn(x, y, width, height, format, gl_type, pixels);
 }
 
-void RealGLApi::glClearFn(GLbitfield mask) {
-  if (!g_null_draw_bindings_enabled) {
-    GLApiBase::glClearFn(mask);
-  } else if (logging_enabled_) {
-    LOG(WARNING) << "Skipped glClear()";
-  }
-}
-
-void RealGLApi::glDrawArraysFn(GLenum mode, GLint first, GLsizei count) {
-  if (!g_null_draw_bindings_enabled) {
-    GLApiBase::glDrawArraysFn(mode, first, count);
-  } else if (logging_enabled_) {
-    LOG(WARNING) << "Skipped glDrawArrays()";
-  }
-}
-
-void RealGLApi::glDrawElementsFn(GLenum mode,
-                                 GLsizei count,
-                                 GLenum type,
-                                 const void* indices) {
-  if (!g_null_draw_bindings_enabled) {
-    GLApiBase::glDrawElementsFn(mode, count, type, indices);
-  } else if (logging_enabled_) {
-    LOG(WARNING) << "Skipped glDrawElements()";
-  }
-}
-
 void RealGLApi::glClearDepthFn(GLclampd depth) {
   // OpenGL ES only has glClearDepthf, forward the parameters from glClearDepth.
-  // Many mock tests expect only glClearDepth is called so don't make the
-  // interception when testing with mocks.
-  if (GetGLImplementation() != kGLImplementationMockGL) {
-    DCHECK(driver_->fn.glClearDepthfFn);
-    GLApiBase::glClearDepthfFn(static_cast<GLclampf>(depth));
-  } else {
-    DCHECK(driver_->fn.glClearDepthFn);
-    GLApiBase::glClearDepthFn(depth);
-  }
+  DCHECK(driver_->fn.glClearDepthfFn);
+  GLApiBase::glClearDepthfFn(static_cast<GLclampf>(depth));
 }
 
 void RealGLApi::glDepthRangeFn(GLclampd z_near, GLclampd z_far) {
   // OpenGL ES only has glDepthRangef, forward the parameters from glDepthRange.
-  // Many mock tests expect only glDepthRange is called so don't make the
-  // interception when testing with mocks.
-  if (GetGLImplementation() != kGLImplementationMockGL) {
-    DCHECK(driver_->fn.glDepthRangefFn);
-    GLApiBase::glDepthRangefFn(static_cast<GLclampf>(z_near),
-                               static_cast<GLclampf>(z_far));
-  } else {
-    DCHECK(driver_->fn.glDepthRangeFn);
-    GLApiBase::glDepthRangeFn(z_near, z_far);
-  }
+  DCHECK(driver_->fn.glDepthRangefFn);
+  GLApiBase::glDepthRangefFn(static_cast<GLclampf>(z_near),
+                             static_cast<GLclampf>(z_far));
 }
 
 void RealGLApi::InitializeFilteredExtensionsIfNeeded() {

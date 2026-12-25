@@ -59,8 +59,6 @@ BASE_EXPORT std::u16string NumberToString16(double value);
 // exactly `digits` digits after the decimal point.
 BASE_EXPORT std::string NumberToStringWithFixedPrecision(double value,
                                                          int digits);
-BASE_EXPORT std::u16string NumberToString16WithFixedPrecision(double value,
-                                                              int digits);
 
 // String -> number conversions ------------------------------------------------
 
@@ -182,6 +180,5 @@ BASE_EXPORT bool HexStringToSpan(std::string_view input,
                                  base::span<uint8_t> output);
 
 }  // namespace base
-
 
 #endif  // BASE_STRINGS_STRING_NUMBER_CONVERSIONS_H_

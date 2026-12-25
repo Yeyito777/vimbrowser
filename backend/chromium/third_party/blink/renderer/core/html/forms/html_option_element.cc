@@ -465,9 +465,6 @@ void HTMLOptionElement::DidChangeTextContent() {
 }
 
 HTMLDataListElement* HTMLOptionElement::OwnerDataListElement() const {
-  if (RuntimeEnabledFeatures::CustomizableComboboxEnabled()) {
-    return nearest_ancestor_datalist_;
-  }
   return Traversal<HTMLDataListElement>::FirstAncestor(*this);
 }
 
@@ -556,7 +553,6 @@ void HTMLOptionElement::UpdateAncestors() {
   nearest_ancestor_select_ = ancestors.select;
   nearest_ancestor_optgroup_ = ancestors.optgroup;
   nearest_ancestor_datalist_ = ancestors.datalist;
-  SetFiltered(false);
 }
 
 Node::InsertionNotificationRequest HTMLOptionElement::InsertedInto(
@@ -878,22 +874,6 @@ bool HTMLOptionElement::IsLabelContainerElement(const Element& element) {
   return IsA<HTMLOptionElement>(element.OwnerShadowHost()) &&
          element.ShadowPseudoId() ==
              shadow_element_names::kOptionLabelContainer;
-}
-
-bool HTMLOptionElement::SupportsActiveOptionPseudo() {
-  return GetLayoutObject() && !IsDisabledFormControl();
-}
-
-void HTMLOptionElement::SetFiltered(bool new_filtered) {
-  if (!RuntimeEnabledFeatures::CustomizableComboboxEnabled() &&
-      !RuntimeEnabledFeatures::FilterableSelectEnabled()) {
-    return;
-  }
-  if (is_filtered_ == new_filtered) {
-    return;
-  }
-  is_filtered_ = new_filtered;
-  PseudoStateChanged(CSSSelector::kPseudoFiltered);
 }
 
 }  // namespace blink

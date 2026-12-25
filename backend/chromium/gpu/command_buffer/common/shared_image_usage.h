@@ -236,11 +236,6 @@ inline constexpr bool operator==(gpu::SharedImageUsageSet set_a,
   return set_a.set_storage_ == set_b.set_storage_;
 }
 
-// This is used as the debug_label prefix for all shared images created by
-// importing buffers in Exo. This prefix is checked in the GPU process when
-// reporting if memory for shared images is attributed to exo imports or not.
-GPU_COMMAND_BUFFER_COMMON_EXPORT extern const char kExoTextureLabelPrefix[];
-
 // Returns true if usage is a valid client usage.
 GPU_COMMAND_BUFFER_COMMON_EXPORT bool IsValidClientUsage(
     SharedImageUsageSet usage);

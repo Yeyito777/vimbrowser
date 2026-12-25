@@ -59,7 +59,6 @@
 #include "third_party/blink/renderer/core/loader/resource_initiator_helper.h"
 #include "third_party/blink/renderer/core/loader/url_matcher.h"
 #include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/page/scrolling/root_scroller_controller.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/core/timing/dom_window_performance.h"
 #include "third_party/blink/renderer/core/timing/resource_timing_context.h"
@@ -589,8 +588,6 @@ void HTMLFrameOwnerElement::SetEmbeddedContentView(
   }
 
   FrameOwnerPropertiesChanged();
-
-  GetDocument().GetRootScrollerController().DidUpdateIFrameFrameView(*this);
 
   LayoutEmbeddedContent* layout_embedded_content = GetLayoutEmbeddedContent();
   if (!layout_embedded_content)

@@ -202,5 +202,4 @@ void DesktopMediaSourceView::UpdateAccessibleName() {
 }
 
 BEGIN_METADATA(DesktopMediaSourceView)
-ADD_PROPERTY_METADATA(bool, Selected)
 END_METADATA

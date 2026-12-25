@@ -19,7 +19,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
-#include "base/synchronization/waitable_event.h"
 #include "base/system/sys_info.h"
 #include "base/task/thread_pool/initialization_util.h"
 #include "base/task/thread_pool/thread_pool_instance.h"
@@ -127,8 +126,6 @@ RenderProcessImpl::~RenderProcessImpl() {
   if (count)
     DLOG(ERROR) << "WebFrame LEAKED " << count << " TIMES";
 #endif
-
-  GetShutDownEvent()->Signal();
 }
 
 std::unique_ptr<RenderProcess> RenderProcessImpl::Create() {

@@ -103,8 +103,6 @@ class MockPipeline : public Pipeline {
     OnResume(time, seek_cb);
   }
   MOCK_METHOD2(OnResume, void(base::TimeDelta, PipelineStatusCallback&));
-  MOCK_METHOD2(OnEnabledAudioTracksChanged,
-               void(std::optional<MediaTrack::Id>, base::OnceClosure));
   MOCK_METHOD2(OnSelectedVideoTrackChanged,
                void(std::optional<MediaTrack::Id>, base::OnceClosure));
   MOCK_METHOD0(OnExternalVideoFrameRequest, void());
@@ -185,9 +183,8 @@ class MockDemuxer : public Demuxer {
   MOCK_METHOD(base::Time, GetTimelineOffset, (), (const, override));
   MOCK_METHOD(int64_t, GetMemoryUsage, (), (const, override));
   MOCK_METHOD(void,
-              OnTracksChanged,
-              (DemuxerStream::Type,
-               std::optional<MediaTrack::Id>,
+              OnSelectedVideoTrackChanged,
+              (std::optional<MediaTrack::Id>,
                base::TimeDelta,
                TrackChangeCB),
               (override));
@@ -522,9 +519,7 @@ class MockRenderer : public Renderer {
   MOCK_METHOD2(OnSetCdm,
                void(CdmContext* cdm_context, CdmAttachedCB& cdm_attached_cb));
   MOCK_METHOD2(OnSelectedVideoTrackChanged,
-               void(std::vector<DemuxerStream*>, base::OnceClosure));
-  MOCK_METHOD2(OnSelectedAudioTracksChanged,
-               void(std::vector<DemuxerStream*>, base::OnceClosure));
+               void(DemuxerStream*, base::OnceClosure));
 
   base::WeakPtr<MockRenderer> AsWeakPtr() {
     return weak_ptr_factory_.GetWeakPtr();

@@ -29,7 +29,6 @@
 #include "third_party/blink/renderer/core/timing/window_performance.h"
 #include "third_party/blink/renderer/platform/graphics/paint/geometry_mapper.h"
 #include "third_party/blink/renderer/platform/graphics/paint/property_tree_state.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/widget/frame_widget.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/rect_conversions.h"
@@ -723,10 +722,8 @@ void LayoutShiftTracker::NotifyInput(const WebInputEvent& event) {
   if (should_trigger_shift_exclusion) {
     observed_input_or_scroll_ = true;
 
-    if (!RuntimeEnabledFeatures::TimestampBasedCLSTrackingEnabled()) {
-      // This cancels any previously scheduled task from the same timer.
-      timer_.StartOneShot(kTimerDelay, FROM_HERE);
-    }
+    // This cancels any previously scheduled task from the same timer.
+    timer_.StartOneShot(kTimerDelay, FROM_HERE);
     UpdateInputTimestamps(event.TimeStamp());
   }
 
@@ -751,21 +748,7 @@ void LayoutShiftTracker::UpdateInputTimestamps(base::TimeTicks timestamp) {
 }
 
 bool LayoutShiftTracker::HasRecentInput() {
-  if (!RuntimeEnabledFeatures::TimestampBasedCLSTrackingEnabled()) {
-    return timer_.IsActive();
-  }
-  if (most_recent_input_processing_timestamp_.is_null()) {
-    return false;
-  }
-  base::TimeDelta time_since_last_input =
-      blink::Thread::Current()->CurrentTaskStartTime() -
-      most_recent_input_processing_timestamp_;
-
-  bool has_recent_input = time_since_last_input <= kTimerDelay;
-  if (!has_recent_input) {
-    most_recent_input_processing_timestamp_ = base::TimeTicks();
-  }
-  return has_recent_input;
+  return timer_.IsActive();
 }
 
 void LayoutShiftTracker::NotifyScroll(mojom::blink::ScrollType scroll_type,
@@ -800,9 +783,7 @@ void LayoutShiftTracker::NotifyBrowserInitiatedSameDocumentNavigation() {
 void LayoutShiftTracker::UpdateTimerAndInputTimestamp() {
   // This cancels any previously scheduled task from the same timer.
   UpdateInputTimestamps(base::TimeTicks::Now());
-  if (!RuntimeEnabledFeatures::TimestampBasedCLSTrackingEnabled()) {
-    timer_.StartOneShot(kTimerDelay, FROM_HERE);
-  }
+  timer_.StartOneShot(kTimerDelay, FROM_HERE);
 }
 
 double LayoutShiftTracker::LastInputTimestamp() const {
@@ -879,9 +860,7 @@ void LayoutShiftTracker::SendLayoutShiftRectsToHud(
 }
 
 void LayoutShiftTracker::Dispose() {
-  if (!RuntimeEnabledFeatures::TimestampBasedCLSTrackingEnabled()) {
-    timer_.Stop();
-  }
+  timer_.Stop();
 }
 
 void LayoutShiftTracker::ResetTimerForTesting() {

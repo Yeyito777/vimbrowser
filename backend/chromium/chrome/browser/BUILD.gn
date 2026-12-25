@@ -1040,7 +1040,6 @@ static_library("browser") {
     "//third_party/zlib/google:compression_utils",
     "//third_party/zlib/google:zip",
     "//ui/accessibility",
-    "//ui/actions",
     "//ui/base",
     "//ui/base:ozone_buildflags",
     "//ui/base/clipboard",

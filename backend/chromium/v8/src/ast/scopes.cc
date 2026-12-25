@@ -1862,9 +1862,8 @@ const char* Header(ScopeType scope_type, FunctionKind function_kind,
     case BLOCK_SCOPE: return is_declaration_scope ? "varblock" : "block";
     case CLASS_SCOPE:
       return "class";
-    case WITH_SCOPE: return "with";
-    case SHADOW_REALM_SCOPE:
-      return "shadowrealm";
+    case WITH_SCOPE:
+      return "with";
   }
   UNREACHABLE();
 }

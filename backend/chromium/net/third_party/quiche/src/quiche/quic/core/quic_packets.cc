@@ -40,21 +40,6 @@ QuicConnectionId GetServerConnectionIdAsSender(const QuicPacketHeader& header,
   return header.destination_connection_id;
 }
 
-QuicConnectionIdIncluded GetServerConnectionIdIncludedAsSender(
-    const QuicPacketHeader& header, Perspective perspective) {
-  return header.destination_connection_id_included;
-}
-
-QuicConnectionId GetClientConnectionIdAsSender(const QuicPacketHeader& header,
-                                               Perspective perspective) {
-  return header.source_connection_id;
-}
-
-QuicConnectionIdIncluded GetClientConnectionIdIncludedAsSender(
-    const QuicPacketHeader& header, Perspective perspective) {
-  return header.source_connection_id_included;
-}
-
 uint8_t GetIncludedConnectionIdLength(
     QuicConnectionId connection_id,
     QuicConnectionIdIncluded connection_id_included) {

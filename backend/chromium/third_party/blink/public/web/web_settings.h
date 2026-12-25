@@ -165,7 +165,6 @@ class WebSettings {
   virtual void SetAriaModalPrunesAXTree(bool) = 0;
   virtual void SetSelectionClipboardBufferAvailable(bool) = 0;
   virtual void SetMiddleClickPasteAllowed(bool) = 0;
-  virtual void SetRootScrollbarThemeColor(std::optional<SkColor>) = 0;
 
  protected:
   ~WebSettings() = default;

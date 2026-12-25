@@ -16,7 +16,6 @@
 #include "mojo/public/c/system/platform_handle.h"
 #include "mojo/public/cpp/system/platform_handle.h"
 
-
 #if !BUILDFLAG(IS_FUCHSIA) && !BUILDFLAG(IS_IOS)
 #include "mojo/public/cpp/platform/platform_channel_server.h"
 #endif
@@ -303,31 +302,6 @@ IncomingInvitation IncomingInvitation::Accept(
   MojoHandle invitation_handle;
   MojoResult result =
       MojoAcceptInvitation(&transport_endpoint, &options, &invitation_handle);
-  if (result != MOJO_RESULT_OK) {
-    return IncomingInvitation();
-  }
-
-  return IncomingInvitation(
-      ScopedInvitationHandle(InvitationHandle(invitation_handle)));
-}
-
-// static
-IncomingInvitation IncomingInvitation::AcceptAsync(
-    PlatformChannelEndpoint channel_endpoint) {
-  MojoPlatformHandle endpoint_handle;
-  PlatformHandle::ToMojoPlatformHandle(channel_endpoint.TakePlatformHandle(),
-                                       &endpoint_handle);
-  CHECK_NE(endpoint_handle.type, MOJO_PLATFORM_HANDLE_TYPE_INVALID);
-
-  MojoInvitationTransportEndpoint transport_endpoint;
-  transport_endpoint.struct_size = sizeof(transport_endpoint);
-  transport_endpoint.type = MOJO_INVITATION_TRANSPORT_TYPE_CHANNEL_ASYNC;
-  transport_endpoint.num_platform_handles = 1;
-  transport_endpoint.platform_handles = &endpoint_handle;
-
-  MojoHandle invitation_handle;
-  MojoResult result =
-      MojoAcceptInvitation(&transport_endpoint, nullptr, &invitation_handle);
   if (result != MOJO_RESULT_OK) {
     return IncomingInvitation();
   }

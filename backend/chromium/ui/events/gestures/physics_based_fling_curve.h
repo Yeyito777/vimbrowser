@@ -40,15 +40,6 @@ class EVENTS_BASE_EXPORT PhysicsBasedFlingCurve : public GestureCurve {
                            gfx::Vector2dF* offset,
                            gfx::Vector2dF* velocity) override;
 
-  // TODO(crbug.com/40660860): Use base::TimeDelta for curve_duration()
-  // once crrev.com/c/1865928 is merged.
-  float curve_duration() const { return curve_duration_.InSecondsF(); }
-  const gfx::PointF& p1_for_testing() const { return p1_; }
-  const gfx::PointF& p2_for_testing() const { return p2_; }
-  static int default_bounds_multiplier_for_testing() {
-    return kDefaultBoundsMultiplier;
-  }
-
  private:
   // Default value used to scale the viewport when it is passed in as a
   // parameter in the generation of a physics based fling curve. This value

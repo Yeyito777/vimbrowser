@@ -108,39 +108,6 @@ AlignedHeapArray<T> AlignedUninit(size_t capacity,
       static_cast<T*>(AlignedAlloc(bytes, alignment)), capacity));
 }
 
-// Constructs a AlignedHeapArray<char> that is sized to hold `capacity` many
-// objects of type `T` and is aligned to `alignment`.
-//
-// The `alignment` defaults to `alignof(T)` and can be omitted, but the
-// alignment used will always be at least the alignment of a pointer.
-//
-// Returns a pair of `AlignedHeapArray<char>` and a `span<T>` for the entire
-// _uninitialized_ `AlignedHeapArray`.
-//
-// It is up to the caller to construct objects of type `T` in the array
-// in-place, and to destruct them before destroying the `AlignedHeapArray`.
-//
-// Note that using `span[index]` to make a reference to uninitialized memory is
-// undefined behaviour. In-place construction must use the unsafe `span.data() +
-// index` to avoid constructing a reference.
-template <class T>
-auto AlignedUninitCharArray(size_t capacity, size_t alignment = alignof(T)) {
-  alignment = std::max(alignment, alignof(void*));
-  CHECK_GE(alignment, alignof(T));
-  CHECK_LE(capacity, SIZE_MAX / sizeof(T));
-  const size_t bytes = capacity * sizeof(T);
-  // SAFETY: AlignedAlloc() allocates `bytes` many chars, and we give the same
-  // `bytes` as the size for `HeapArray`.
-  auto uninit_array =
-      UNSAFE_BUFFERS(HeapArray<char, AlignedFreeDeleter>::FromOwningPointer(
-          static_cast<char*>(AlignedAlloc(bytes, alignment)), bytes));
-  // SAFETY: `uninit_array` holds `capacity * sizeof(T)` bytes, so it has room
-  // for `capacity` many objects of type `T`.
-  auto uninit_span =
-      UNSAFE_BUFFERS(span(reinterpret_cast<T*>(uninit_array.data()), capacity));
-  return std::make_pair(std::move(uninit_array), std::move(uninit_span));
-}
-
 #ifdef __has_builtin
 #define SUPPORTS_BUILTIN_IS_ALIGNED (__has_builtin(__builtin_is_aligned))
 #else

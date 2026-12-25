@@ -8,7 +8,6 @@
 #include <optional>
 
 #include "base/component_export.h"
-#include "third_party/skia/include/core/SkColor.h"
 #include "ui/base/cursor/mojom/cursor_type.mojom-shared.h"
 #include "ui/display/display.h"
 
@@ -24,17 +23,14 @@ struct CursorData;
 
 namespace wm {
 
-// Draws the cursor for `type`. If `target_cursor_size_in_px` is present, the
-// bitmap and hotspot match that size, otherwise they match `scale`. Both are in
+// Draws the cursor for `type`. The bitmap and hotspot match `scale` and are in
 // physical pixels. The wait and progress cursors do not move: X11 always has a
 // platform cursor for them, so this drawing only appears in captured video.
 COMPONENT_EXPORT(UI_WM)
 std::optional<ui::CursorData> GetCursorData(
     ui::mojom::CursorType type,
     float scale,
-    std::optional<int> target_cursor_size_in_px,
-    display::Display::Rotation rotation,
-    SkColor color);
+    display::Display::Rotation rotation);
 
 // Scale and rotate the cursor's bitmap and hotpoint.
 // `bitmap_in_out` and `hotpoint_in_out` are used as
@@ -44,11 +40,6 @@ void ScaleAndRotateCursorBitmapAndHotpoint(float scale,
                                            display::Display::Rotation rotation,
                                            SkBitmap* bitmap_in_out,
                                            gfx::Point* hotpoint_in_out);
-
-// Applies `cursor_color` on black pixels only and recolors `bitmap`.
-// Used for cursors that are not drawn by `GetCursorData`.
-COMPONENT_EXPORT(UI_WM)
-SkBitmap GetColorAdjustedBitmap(const SkBitmap& bitmap, SkColor cursor_color);
 
 }  // namespace wm
 

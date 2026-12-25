@@ -75,8 +75,6 @@ class QUICHE_EXPORT QuicFlowController : public QuicFlowControllerInterface {
   // Returns the current available send window.
   QuicByteCount SendWindowSize() const;
 
-  QuicByteCount receive_window_size() const { return receive_window_size_; }
-
   // Sends a BLOCKED frame if needed.
   void MaybeSendBlocked();
 
@@ -97,11 +95,6 @@ class QUICHE_EXPORT QuicFlowController : public QuicFlowControllerInterface {
 
   QuicStreamOffset highest_received_byte_offset() const {
     return highest_received_byte_offset_;
-  }
-
-  void set_receive_window_size_limit(QuicByteCount receive_window_size_limit) {
-    QUICHE_DCHECK_GE(receive_window_size_limit, receive_window_size_limit_);
-    receive_window_size_limit_ = receive_window_size_limit;
   }
 
   // Should only be called before any data is received.
@@ -142,9 +135,6 @@ class QUICHE_EXPORT QuicFlowController : public QuicFlowControllerInterface {
   // Whether this flow controller is the connection level flow controller
   // instead of the flow controller for a stream. If true, |id_| is ignored.
   bool is_connection_flow_controller_;
-
-  // Tracks if this is owned by a server or a client.
-  Perspective perspective_;
 
   // Tracks number of bytes sent to the peer.
   QuicByteCount bytes_sent_;

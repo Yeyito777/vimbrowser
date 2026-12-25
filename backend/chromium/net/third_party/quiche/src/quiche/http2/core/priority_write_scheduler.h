@@ -151,43 +151,6 @@ class QUICHE_EXPORT PriorityWriteScheduler {
     stream_info->priority = std::move(priority);
   }
 
-  // Records time of a read/write event for the given stream.
-  //
-  // Preconditions: `stream_id` should be registered.
-  void RecordStreamEventTime(StreamIdType stream_id, absl::Time now) {
-    auto it = stream_infos_.find(stream_id);
-    if (it == stream_infos_.end()) {
-      QUICHE_BUG(spdy_bug_19_4) << "Stream " << stream_id << " not registered";
-      return;
-    }
-    PriorityInfo& priority_info =
-        priority_infos_[PriorityTypeToInt()(it->second->priority)];
-    priority_info.last_event_time =
-        std::max(priority_info.last_event_time, std::make_optional(now));
-  }
-
-  // Returns time of the last read/write event for a stream with higher priority
-  // than the priority of the given stream, or nullopt if there is no such
-  // event.
-  //
-  // Preconditions: `stream_id` should be registered.
-  std::optional<absl::Time> GetLatestEventWithPriority(
-      StreamIdType stream_id) const {
-    auto it = stream_infos_.find(stream_id);
-    if (it == stream_infos_.end()) {
-      QUICHE_BUG(spdy_bug_19_5) << "Stream " << stream_id << " not registered";
-      return std::nullopt;
-    }
-    std::optional<absl::Time> last_event_time;
-    const StreamInfo* const stream_info = it->second.get();
-    for (int p = kHighestPriority;
-         p < PriorityTypeToInt()(stream_info->priority); ++p) {
-      last_event_time =
-          std::max(last_event_time, priority_infos_[p].last_event_time);
-    }
-    return last_event_time;
-  }
-
   // If the scheduler has any ready streams, returns the next scheduled
   // ready stream, in the process transitioning the stream from ready to not
   // ready.
@@ -306,9 +269,6 @@ class QUICHE_EXPORT PriorityWriteScheduler {
 
   // Returns the number of streams currently marked ready.
   size_t NumReadyStreams() const { return num_ready_streams_; }
-
-  // Returns the number of registered streams.
-  size_t NumRegisteredStreams() const { return stream_infos_.size(); }
 
   // Returns summary of internal state, for logging/debugging.
   std::string DebugString() const {

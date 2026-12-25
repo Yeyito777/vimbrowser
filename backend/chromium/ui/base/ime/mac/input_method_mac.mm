@@ -28,9 +28,4 @@ void InputMethodMac::CancelComposition(const TextInputClient* client) {
   [NSTextInputContext.currentInputContext discardMarkedText];
 }
 
-bool InputMethodMac::IsCandidatePopupOpen() const {
-  // There seems to be no way to tell if a candidate window is open.
-  return false;
-}
-
 }  // namespace ui

@@ -21,7 +21,6 @@
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gl_utils.h"
-#include "ui/gl/gpu_switching_manager.h"
 #include "ui/gl/init/gl_display_initializer.h"
 
 namespace gl {
@@ -29,7 +28,6 @@ namespace init {
 
 namespace {
 
-#if !BUILDFLAG(USE_STATIC_ANGLE)
 const char kGLESv2ANGLELibraryName[] = "libGLESv2.dylib";
 const char kEGLANGLELibraryName[] = "libEGL.dylib";
 
@@ -87,20 +85,12 @@ bool InitializeStaticEGLInternalFromLibrary() {
 
   return true;
 }
-#endif  // !BUILDFLAG(USE_STATIC_ANGLE)
-
 bool InitializeStaticEGLInternal(GLImplementationParts implementation) {
   DCHECK(implementation.gl == kGLImplementationEGLANGLE);
 
-#if BUILDFLAG(USE_STATIC_ANGLE)
-  if (!InitializeStaticANGLEEGL()) {
-    return false;
-  }
-#else
   if (!InitializeStaticEGLInternalFromLibrary()) {
     return false;
   }
-#endif  // !BUILDFLAG(USE_STATIC_ANGLE)
 
   SetGLImplementationParts(implementation);
   InitializeStaticGLBindingsGL();
@@ -111,12 +101,11 @@ bool InitializeStaticEGLInternal(GLImplementationParts implementation) {
 
 }  // namespace
 
-GLDisplay* InitializeGLOneOffPlatform(gl::GpuPreference gpu_preference) {
-  GLDisplayEGL* display = GetDisplayEGL(gpu_preference);
+GLDisplayEGL* InitializeGLOneOffPlatform() {
+  GLDisplayEGL* display = GetDefaultDisplayEGL();
   switch (GetGLImplementation()) {
-    case kGLImplementationEGLGLES2:
     case kGLImplementationEGLANGLE:
-      if (!InitializeDisplay(display, EGLDisplayPlatform(0))) {
+      if (!InitializeDisplay(display, EGL_DEFAULT_DISPLAY)) {
         LOG(ERROR) << "GLDisplayEGL::Initialize failed.";
         return nullptr;
       }
@@ -129,9 +118,7 @@ GLDisplay* InitializeGLOneOffPlatform(gl::GpuPreference gpu_preference) {
 }
 
 bool InitializeStaticGLBindings(GLImplementationParts implementation) {
-  // Prevent reinitialization with a different implementation. Once the gpu
-  // unit tests have initialized with kGLImplementationMock, we don't want to
-  // later switch to another GL implementation.
+  // Prevent reinitialization with a different implementation.
   DCHECK_EQ(kGLImplementationNone, GetGLImplementation());
 
   // Allow the main thread or another to initialize these bindings
@@ -141,26 +128,12 @@ bool InitializeStaticGLBindings(GLImplementationParts implementation) {
   base::ScopedAllowBlocking allow_blocking;
 
   switch (implementation.gl) {
-    case kGLImplementationEGLGLES2:
     case kGLImplementationEGLANGLE:
       return InitializeStaticEGLInternal(implementation);
 
-    case kGLImplementationMockGL:
-    case kGLImplementationStubGL:
-      SetGLImplementationParts(implementation);
-      InitializeStaticGLBindingsGL();
-      return true;
     default:
       NOTREACHED();
   }
-}
-
-void ShutdownGLPlatform(GLDisplay* display) {
-  ClearBindingsGL();
-
-  if (display)
-    display->Shutdown();
-  ClearBindingsEGL();
 }
 
 }  // namespace init

@@ -28,23 +28,6 @@ namespace ui {
 
 namespace {
 
-void TransferConsumer(
-    GestureConsumer* current_consumer,
-    GestureConsumer* new_consumer,
-    std::set<raw_ptr<GestureConsumer, SetExperimental>>& consumers) {
-  consumers.erase(current_consumer);
-  if (!new_consumer) {
-    current_consumer->reset_gesture_provider();
-    return;
-  }
-  new_consumer->set_gesture_provider(current_consumer->TakeProvider());
-  if (new_consumer->provider()) {
-    consumers.insert(new_consumer);
-  } else {
-    consumers.erase(new_consumer);
-  }
-}
-
 // Generic function to remove every entry from a map having the given value.
 template <class Key, class T, class Value>
 bool RemoveValueFromMap(std::map<Key, T>* map, const Value& value) {
@@ -135,96 +118,6 @@ void GestureRecognizerImpl::CancelActiveTouchesOn(
       CancelActiveTouchesImpl(consumer);
     }
   }
-}
-
-void GestureRecognizerImpl::TransferEventsTo(
-    GestureConsumer* current_consumer,
-    GestureConsumer* new_consumer,
-    TransferTouchesBehavior transfer_touches_behavior) {
-  // This method transfers the gesture stream from |current_consumer| to
-  // |new_consumer|. If |transfer_touches_behavior| is kCancel, it ensures that
-  // both consumers retain a touch event stream which is reasonably valid. In
-  // order to do this we
-  // - record what pointers are currently down on |current_consumer|
-  // - cancel touches on consumers other than |current_consumer|
-  // - move the gesture provider from |current_consumer| to |new_consumer|
-  // - if |transfer_touches_behavior| is kCancel
-  //     - synchronize the state of the new gesture provider associated with
-  //       current_consumer with with the touch state of the consumer itself via
-  //       OnTouchEnter.
-  //     - synthesize touch cancels on |current_consumer|.
-  // - retarget the pointers that were previously targeted to
-  //   |current_consumer| to |new_consumer|.
-  // NOTE: This currently doesn't synthesize touch press events on
-  // |new_consumer|, so the event stream it sees is still invalid.
-  DCHECK(current_consumer);
-  DCHECK(new_consumer);
-  // The new consumer can be deleted while canceling active touches.
-  // See ash_unittests DragDropControllerTest.TabletSplitViewDragTwoBrowserTabs
-  // for an example where this happens.
-  base::WeakPtr<GestureConsumer> new_consumer_ptr = new_consumer->GetWeakPtr();
-  GestureEventHelper* helper = FindDispatchHelperForConsumer(current_consumer);
-
-  std::vector<int> touchids_targeted_at_current;
-
-  for (const auto& touch_id_target : touch_id_target_) {
-    if (touch_id_target.second == current_consumer)
-      touchids_targeted_at_current.push_back(touch_id_target.first);
-  }
-
-  CancelActiveTouchesExceptImpl(current_consumer);
-
-  std::vector<std::unique_ptr<TouchEvent>> cancelling_touches =
-      GetCancelledEventPerPointForConsumer(current_consumer);
-
-  TransferConsumer(current_consumer, new_consumer_ptr.get(), consumers_);
-
-  // We're now in a situation where current_consumer has no gesture recognizer,
-  // but has some pointers down which need cancelling. In order to ensure that
-  // the GR sees a valid event stream, inform it of these pointers via
-  // OnTouchEnter, and then synthesize a touch cancel per pointer.
-  if (transfer_touches_behavior == TransferTouchesBehavior::kCancel && helper) {
-    GestureProviderAura* gesture_provider =
-        GetGestureProviderForConsumer(current_consumer);
-
-    for (std::unique_ptr<TouchEvent>& event : cancelling_touches) {
-      gesture_provider->OnTouchEnter(*event);
-      helper->DispatchSyntheticTouchEvent(event.get());
-    }
-  }
-
-  // The underlying gesture provider for current_consumer might have filtered
-  // gesture detection for some reasons but that might not be applied to the new
-  // consumer. See also:
-  // https://docs.google.com/document/d/1AKeK8IuF-j2TJ-2sPsewORXdjnr6oAzy5nnR1zwrsfc/edit#
-  new_consumer = new_consumer_ptr.get();
-  GestureProviderAura* provider =
-      new_consumer ? new_consumer->provider() : nullptr;
-  if (provider) {
-    provider->ResetGestureHandlingState();
-  }
-
-  for (int touch_id : touchids_targeted_at_current) {
-    if (new_consumer) {
-      touch_id_target_[touch_id] = new_consumer_ptr.get();
-    } else {
-      touch_id_target_.erase(touch_id);
-    }
-  }
-}
-
-bool GestureRecognizerImpl::GetLastTouchPointForTarget(
-    GestureConsumer* consumer,
-    gfx::PointF* point) {
-  GestureProviderAura* provider = consumer->provider();
-  if (!provider) {
-    return false;
-  }
-  const MotionEvent& pointer_state = provider->pointer_state();
-  if (!pointer_state.GetPointerCount())
-    return false;
-  *point = gfx::PointF(pointer_state.GetX(), pointer_state.GetY());
-  return true;
 }
 
 std::vector<std::unique_ptr<TouchEvent>>

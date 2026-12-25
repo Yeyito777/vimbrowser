@@ -56,11 +56,6 @@ class TrackEventTokenizer {
                                TraceProcessorContext*,
                                TrackEventTracker*);
 
-  ModuleResult TokenizeRangeOfInterestPacket(
-      RefPtr<PacketSequenceStateGeneration> state,
-      const protos::pbzero::TracePacket_Decoder&,
-      TraceBlobView* packet,
-      int64_t packet_timestamp);
   ModuleResult TokenizeTrackDescriptorPacket(
       RefPtr<PacketSequenceStateGeneration> state,
       const protos::pbzero::TracePacket_Decoder&,

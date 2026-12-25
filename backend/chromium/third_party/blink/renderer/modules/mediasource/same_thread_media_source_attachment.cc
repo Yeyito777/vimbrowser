@@ -97,86 +97,21 @@ bool SameThreadMediaSourceAttachment::GetElementError(
   return current_element_error_state;
 }
 
-AudioTrackList* SameThreadMediaSourceAttachment::CreateAudioTrackList(
-    MediaSourceTracer* tracer) {
-  DVLOG(1) << __func__ << " this=" << this;
-
-  VerifyCalledWhileContextsAliveForDebugging();
-
-  HTMLMediaElement* element = GetMediaElement(tracer);
-  return MakeGarbageCollected<AudioTrackList>(*element);
-}
-
-VideoTrackList* SameThreadMediaSourceAttachment::CreateVideoTrackList(
-    MediaSourceTracer* tracer) {
-  DVLOG(1) << __func__ << " this=" << this;
-
-  VerifyCalledWhileContextsAliveForDebugging();
-
-  HTMLMediaElement* element = GetMediaElement(tracer);
-  return MakeGarbageCollected<VideoTrackList>(*element);
-}
-
-void SameThreadMediaSourceAttachment::AddAudioTrackToMediaElement(
-    MediaSourceTracer* tracer,
-    AudioTrack* track) {
-  DVLOG(3) << __func__ << " this=" << this;
-
-  VerifyCalledWhileContextsAliveForDebugging();
-
-  HTMLMediaElement* element = GetMediaElement(tracer);
-  element->audioTracks().Add(track);
-}
-
 void SameThreadMediaSourceAttachment::AddVideoTrackToMediaElement(
     MediaSourceTracer* tracer,
-    VideoTrack* track) {
+    String id,
+    bool selected) {
   DVLOG(3) << __func__ << " this=" << this;
 
   VerifyCalledWhileContextsAliveForDebugging();
 
-  HTMLMediaElement* element = GetMediaElement(tracer);
-  element->videoTracks().Add(track);
-}
-
-void SameThreadMediaSourceAttachment::RemoveAudioTracksFromMediaElement(
-    MediaSourceTracer* tracer,
-    Vector<String> audio_ids,
-    bool enqueue_change_event) {
-  DVLOG(3) << __func__ << " this=" << this << ", ids size=" << audio_ids.size()
-           << ", enqueue_change_event=" << enqueue_change_event;
-
-  if (element_context_destroyed_ || media_source_context_destroyed_) {
-    DVLOG(3) << __func__ << " this=" << this
-             << " -> skipping due to context(s) destroyed";
-    return;
-  }
-
-  HTMLMediaElement* element = GetMediaElement(tracer);
-  for (auto& audio_id : audio_ids) {
-    if (element->audioTracks().getTrackById(audio_id)) {
-      element->audioTracks().Remove(audio_id);
-    } else {
-      // This case can happen on element noneSupported() after MSE had added
-      // some track(s). See https://crbug.com/1204656.
-      DVLOG(3) << __func__ << " this=" << this
-               << ", skipping removal of missing audio track id " << audio_id;
-    }
-  }
-
-  if (enqueue_change_event) {
-    Event* event = Event::Create(event_type_names::kChange);
-    event->SetTarget(&element->audioTracks());
-    element->ScheduleEvent(event);
-  }
+  GetMediaElement(tracer)->AddVideoTrack(id, selected);
 }
 
 void SameThreadMediaSourceAttachment::RemoveVideoTracksFromMediaElement(
     MediaSourceTracer* tracer,
-    Vector<String> video_ids,
-    bool enqueue_change_event) {
-  DVLOG(3) << __func__ << " this=" << this << ", ids size=" << video_ids.size()
-           << ", enqueue_change_event=" << enqueue_change_event;
+    Vector<String> video_ids) {
+  DVLOG(3) << __func__ << " this=" << this << ", ids size=" << video_ids.size();
 
   if (element_context_destroyed_ || media_source_context_destroyed_) {
     DVLOG(3) << __func__ << " this=" << this
@@ -185,21 +120,8 @@ void SameThreadMediaSourceAttachment::RemoveVideoTracksFromMediaElement(
   }
 
   HTMLMediaElement* element = GetMediaElement(tracer);
-  for (auto& video_id : video_ids) {
-    if (element->videoTracks().getTrackById(video_id)) {
-      element->videoTracks().Remove(video_id);
-    } else {
-      // This case can happen on element noneSupported() after MSE had added
-      // some track(s). See https://crbug.com/1204656.
-      DVLOG(3) << __func__ << " this=" << this
-               << ", skipping removal of missing video track id " << video_id;
-    }
-  }
-
-  if (enqueue_change_event) {
-    Event* event = Event::Create(event_type_names::kChange);
-    event->SetTarget(&element->videoTracks());
-    element->ScheduleEvent(event);
+  for (const String& video_id : video_ids) {
+    element->RemoveVideoTrack(video_id);
   }
 }
 
@@ -298,18 +220,6 @@ WebTimeRanges SameThreadMediaSourceAttachment::SeekableInternal(
   // MediaSource to let it know it is safe to access the underlying demuxer to
   // tell us what is currently seekable.
   return GetMediaSource(tracer)->SeekableInternal(GetExclusiveKey());
-}
-
-void SameThreadMediaSourceAttachment::OnTrackChanged(MediaSourceTracer* tracer,
-                                                     TrackBase* track) {
-  // In this same thread implementation, the MSE side of the attachment can loop
-  // back into this from SourceBuffer's initialization segment received
-  // algorithm notifying the element, which then calls this. Regardless, we are
-  // not called as part of execution context teardown, so verification should be
-  // stable here.
-  VerifyCalledWhileContextsAliveForDebugging();
-
-  GetMediaSource(tracer)->OnTrackChanged(track);
 }
 
 void SameThreadMediaSourceAttachment::OnElementTimeUpdate(double time) {

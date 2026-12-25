@@ -97,21 +97,6 @@ bool IsHighPrecisionScrollingDisabled() {
       kDisableHighPrecisionScrolling);
 }
 
-// Identical to double_to_fp3232 from xserver's inpututils.c
-x11::Input::Fp3232 DoubleToFp3232(double in) {
-  x11::Input::Fp3232 ret;
-
-  double tmp = floor(in);
-  int32_t integral = tmp;
-
-  tmp = (in - integral) * (1ULL << 32);
-  uint32_t frac_d = tmp;
-
-  ret.integral = integral;
-  ret.frac = frac_d;
-  return ret;
-}
-
 // Identical to FP3232_TO_DOUBLE from libxi's XExtInt.c
 double Fp3232ToDouble(const x11::Input::Fp3232& x) {
   return static_cast<double>(x.integral) +
@@ -367,10 +352,6 @@ bool DeviceDataManagerX11::GetEventData(const x11::Event& x11_event,
   return false;
 }
 
-bool DeviceDataManagerX11::IsXIDeviceEvent(const x11::Event& x11_event) const {
-  return x11_event.As<x11::Input::DeviceEvent>();
-}
-
 bool DeviceDataManagerX11::IsStylusXInputEvent(
     const x11::Event& x11_event) const {
   uint16_t source_id;
@@ -592,30 +573,6 @@ void DeviceDataManagerX11::GetFlingData(const x11::Event& xev,
     *vy_ordinal = data[DT_CMT_ORDINAL_Y];
 }
 
-void DeviceDataManagerX11::GetMetricsData(const x11::Event& xev,
-                                          GestureMetricsType* type,
-                                          float* data1,
-                                          float* data2) {
-  *type = kGestureMetricsTypeUnknown;
-  *data1 = 0;
-  *data2 = 0;
-
-  EventData data;
-  GetEventRawData(xev, &data);
-
-  if (data.find(DT_CMT_METRICS_TYPE) != data.end()) {
-    int val = static_cast<int>(data[DT_CMT_METRICS_TYPE]);
-    if (val == 0)
-      *type = kGestureMetricsTypeNoisyGround;
-    else
-      *type = kGestureMetricsTypeUnknown;
-  }
-  if (data.find(DT_CMT_METRICS_DATA1) != data.end())
-    *data1 = data[DT_CMT_METRICS_DATA1];
-  if (data.find(DT_CMT_METRICS_DATA2) != data.end())
-    *data2 = data[DT_CMT_METRICS_DATA2];
-}
-
 int DeviceDataManagerX11::GetMappedButton(int button) {
   return button > 0 && static_cast<unsigned int>(button) <= button_map_.size()
              ? button_map_[button - 1]
@@ -670,76 +627,6 @@ bool DeviceDataManagerX11::GetDataRange(x11::Input::DeviceId deviceid,
   return false;
 }
 
-void DeviceDataManagerX11::SetDeviceListForTest(
-    const std::vector<int>& touchscreen,
-    const std::vector<int>& cmt_devices,
-    const std::vector<int>& other_devices) {
-  valuator_count_.clear();
-  valuator_lookup_.clear();
-  data_type_lookup_.clear();
-  last_seen_valuator_.clear();
-
-  for (auto deviceid : touchscreen) {
-    InitializeValuatorsForTest(static_cast<x11::Input::DeviceId>(deviceid),
-                               kTouchDataTypeStart, kTouchDataTypeEnd, 0, 1000);
-  }
-
-  cmt_devices_.clear();
-  for (auto deviceid : cmt_devices) {
-    cmt_devices_.insert(static_cast<x11::Input::DeviceId>(deviceid));
-    touchpads_.insert(static_cast<x11::Input::DeviceId>(deviceid));
-    InitializeValuatorsForTest(static_cast<x11::Input::DeviceId>(deviceid),
-                               kCMTDataTypeStart, kCMTDataTypeEnd, -1000, 1000);
-  }
-
-  for (auto deviceid : other_devices) {
-    InitializeValuatorsForTest(static_cast<x11::Input::DeviceId>(deviceid),
-                               kCMTDataTypeStart, kCMTDataTypeEnd, -1000, 1000);
-  }
-}
-
-void DeviceDataManagerX11::SetValuatorDataForTest(
-    x11::Input::DeviceEvent* devev,
-    DataType type,
-    double value) {
-  auto device = devev->deviceid;
-  int index = valuator_lookup_[device][type].number;
-  CHECK(!IsXinputMaskSet(devev->valuator_mask.data(), index));
-  CHECK(index >= 0 && index < valuator_count_[device]);
-  SetXinputMask(devev->valuator_mask.data(), index);
-
-  x11::Input::Fp3232* valuators = devev->axisvalues.data();
-  for (int i = 0; i < index; ++i) {
-    if (IsXinputMaskSet(devev->valuator_mask.data(), i))
-      UNSAFE_TODO(valuators++);
-  }
-  for (int i = DT_LAST_ENTRY - 1; i > valuators - devev->axisvalues.data();
-       --i) {
-    devev->axisvalues[i] = devev->axisvalues[i - 1];
-  }
-
-  *valuators = DoubleToFp3232(value);
-}
-
-void DeviceDataManagerX11::InitializeValuatorsForTest(
-    x11::Input::DeviceId deviceid,
-    int start_valuator,
-    int end_valuator,
-    double min_value,
-    double max_value) {
-  valuator_lookup_[deviceid].resize(DT_LAST_ENTRY);
-  data_type_lookup_[deviceid].resize(DT_LAST_ENTRY, DT_LAST_ENTRY);
-  last_seen_valuator_[deviceid].clear();
-  for (int j = start_valuator; j <= end_valuator; ++j) {
-    auto& valuator_info = valuator_lookup_[deviceid][j];
-    valuator_info.number = valuator_count_[deviceid];
-    valuator_info.min = min_value;
-    valuator_info.max = max_value;
-    data_type_lookup_[deviceid][valuator_count_[deviceid]] = j;
-    valuator_count_[deviceid]++;
-  }
-}
-
 DeviceDataManagerX11::DataType DeviceDataManagerX11::UpdateValuatorClassDevice(
     const x11::Input::DeviceClass::Valuator& valuator_class_info,
     const base::flat_map<x11::Atom, DataType>& atom_to_data_type,
@@ -790,36 +677,6 @@ double DeviceDataManagerX11::ExtractAndUpdateScrollOffset(
   axis->seen = true;
   axis->position = valuator;
   return offset / axis->increment;
-}
-
-void DeviceDataManagerX11::SetDisabledKeyboardAllowedKeys(
-    std::unique_ptr<std::set<KeyboardCode>> excepted_keys) {
-  DCHECK(!excepted_keys.get() || !blocked_keyboard_allowed_keys_.get());
-  blocked_keyboard_allowed_keys_ = std::move(excepted_keys);
-}
-
-void DeviceDataManagerX11::DisableDevice(x11::Input::DeviceId deviceid) {
-  blocked_devices_.insert(deviceid);
-  // TODO(rsadam@): Support blocking touchscreen devices.
-  std::vector<KeyboardDevice> keyboards = GetKeyboardDevices();
-  auto it = FindDeviceWithId(keyboards.begin(), keyboards.end(), deviceid);
-  if (it != std::end(keyboards)) {
-    blocked_keyboard_devices_.emplace(deviceid, *it);
-    keyboards.erase(it);
-    DeviceDataManager::OnKeyboardDevicesUpdated(keyboards);
-  }
-}
-
-void DeviceDataManagerX11::EnableDevice(x11::Input::DeviceId deviceid) {
-  blocked_devices_.erase(deviceid);
-  auto it = blocked_keyboard_devices_.find(deviceid);
-  if (it != blocked_keyboard_devices_.end()) {
-    std::vector<KeyboardDevice> devices = GetKeyboardDevices();
-    // Add device to current list of active devices.
-    devices.push_back((*it).second);
-    blocked_keyboard_devices_.erase(it);
-    DeviceDataManager::OnKeyboardDevicesUpdated(devices);
-  }
 }
 
 bool DeviceDataManagerX11::IsEventBlocked(const x11::Event& x11_event) {

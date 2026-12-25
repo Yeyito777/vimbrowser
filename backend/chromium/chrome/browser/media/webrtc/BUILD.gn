@@ -68,7 +68,6 @@ source_set("webrtc") {
     "//components/upload_list",
     "//components/webrtc:media_stream_device_enumerator",
     "//content/public/browser",
-    "//ipc:message_support",
     "//mojo/public/cpp/bindings",
     "//net",
     "//services/network/public/cpp",

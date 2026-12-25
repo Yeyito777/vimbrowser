@@ -6,7 +6,6 @@
 
 #include "build/build_config.h"
 
-
 #include <string.h>
 
 #include <memory>
@@ -28,13 +27,9 @@
 #include "third_party/icu/source/common/unicode/uclean.h"
 #include "third_party/icu/source/common/unicode/udata.h"
 
-
-
 #if BUILDFLAG(IS_APPLE)
 #include "base/apple/foundation_util.h"
 #endif
-
-
 
 #if BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CASTOS)
 #include "third_party/icu/source/i18n/unicode/timezone.h"
@@ -69,14 +64,12 @@ const char kIcuDataFileName[] = "icudtl.dat";
 // For now, only Fuchsia has a meaningful use case for this feature, so it is
 // only implemented for OS_FUCHSIA.
 
-
 // File handle intentionally never closed. Not using File here because its
 // Windows implementation guards against two instances owning the same
 // PlatformFile (which we allow since we know it is never freed).
 PlatformFile g_icudtl_pf = kInvalidPlatformFile;
 MemoryMappedFile* g_icudtl_mapped_file = nullptr;
 MemoryMappedFile::Region g_icudtl_region;
-
 
 void LazyInitIcuDataFile() {
   if (g_icudtl_pf != kInvalidPlatformFile) {
@@ -90,7 +83,6 @@ void LazyInitIcuDataFile() {
     return;
   }
   data_path = data_path.AppendASCII(kIcuDataFileName);
-
 
 #else  // !BUILDFLAG(IS_APPLE)
   // Assume it is in the framework bundle's Resources directory.
@@ -239,18 +231,6 @@ PlatformFile GetIcuDataFileHandle(MemoryMappedFile::Region* out_region) {
   return g_icudtl_pf;
 }
 
-void ResetGlobalsForTesting() {
-  // Reset ICU library internal state before tearing-down the mapped data
-  // file, or handle.
-  u_cleanup();
-
-  // `g_icudtl_pf` does not actually own the FD once ICU is initialized, so
-  // don't try to close it here.
-  g_icudtl_pf = kInvalidPlatformFile;
-  delete std::exchange(g_icudtl_mapped_file, nullptr);
-
-}
-
 #endif  // (ICU_UTIL_DATA_IMPL == ICU_UTIL_DATA_FILE)
 
 bool InitializeICU() {
@@ -270,12 +250,6 @@ bool InitializeICU() {
 #endif  // (ICU_UTIL_DATA_IMPL == ICU_UTIL_DATA_STATIC)
 
   return DoCommonInitialization();
-}
-
-void AllowMultipleInitializeCallsForTesting() {
-#if DCHECK_IS_ON()
-  g_check_called_once = false;
-#endif
 }
 
 }  // namespace base::i18n

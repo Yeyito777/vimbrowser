@@ -69,8 +69,6 @@ class CORE_EXPORT TextDecorationPainter {
                               TextDecorationLine lines_to_paint);
   void PaintOnlyLineThrough(TextDecorationInfo&, const TextPaintStyle&);
 
-  const InlinePaintContext* InlineContext() const { return inline_context_; }
-
   // Expand a rect to be suitable for clipping without affecting
   // decorations. This is currently an approximation only used for SVG
   // because SVG does not have correct InkOverflow.

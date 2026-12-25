@@ -40,9 +40,8 @@ class GPU_IPC_SERVICE_EXPORT ImageTransportSurface {
   // This will be implemented separately by each platform. On failure, a null
   // scoped_refptr should be returned.
   static scoped_refptr<gl::GLSurface> CreateNativeGLSurface(
-      gl::GLDisplay* display,
-      SurfaceHandle surface_handle,
-      gl::GLSurfaceFormat format);
+      gl::GLDisplayEGL* display,
+      SurfaceHandle surface_handle);
 
   ImageTransportSurface(const ImageTransportSurface&) = delete;
   ImageTransportSurface& operator=(const ImageTransportSurface&) = delete;

@@ -445,15 +445,6 @@ void BrowserAccessibilityManagerMac::FireGeneratedEvent(
   FireNativeMacNotification(mac_notification, *wrapper);
 }
 
-void BrowserAccessibilityManagerMac::FireSentinelEventForTesting() {
-  // The application deactivated event is used as an end-of-test signal because
-  // it never occurs in tests.
-  if (BrowserAccessibility* root = GetBrowserAccessibilityRoot()) {
-    FireNativeMacNotification(NSAccessibilityApplicationDeactivatedNotification,
-                              *root);
-  }
-}
-
 void BrowserAccessibilityManagerMac::FireAriaNotificationEvent(
     BrowserAccessibility* node,
     const std::string& announcement,

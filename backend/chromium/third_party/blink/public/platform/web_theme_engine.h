@@ -180,7 +180,6 @@ class WebThemeEngine {
     std::optional<SkColor> thumb_color;
     std::optional<SkColor> track_color;
     bool is_thumb_minimal_mode = false;
-    bool is_web_test = false;
   };
 
   struct ScrollbarButtonExtraParams {

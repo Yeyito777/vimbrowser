@@ -22,11 +22,6 @@ class LocalFrame;
 class MouseEventManager;
 class WebPointerProperties;
 
-// Width and height of area of rectangle to hit test for potentially important
-// input fields to write into. This improves the chances of writing into the
-// intended input if the user starts writing close to it.
-inline const size_t kStylusWritableAdjustmentSizeDip = 30;
-
 // This class takes care of dispatching all pointer events and keeps track of
 // properties of active pointer events.
 class CORE_EXPORT PointerEventManager final
@@ -74,9 +69,6 @@ class CORE_EXPORT PointerEventManager final
       const Vector<WebMouseEvent>& coalesced_events,
       const Vector<WebMouseEvent>& predicted_events);
 
-  void SendEffectivePanActionAtPointer(const WebPointerEvent& event,
-                                       const Node* node_at_pointer);
-
   // Resets the internal state of this object.
   void Clear();
 
@@ -84,7 +76,6 @@ class CORE_EXPORT PointerEventManager final
 
   void NodeChildrenWillBeRemoved(ContainerNode&);
   void NodeWillBeRemoved(Node&);
-  void SetHandwritingRadius(int handwriting_radius);
 
   // Starts capturing of all events with the given |PointerId| to the given
   // |Element|.
@@ -126,8 +117,6 @@ class CORE_EXPORT PointerEventManager final
 
   // See `PointerEventFactory::GetPointerIdForTouchGesture`.
   PointerId GetPointerIdForTouchGesture(const uint32_t unique_touch_event_id);
-
-  Element* CurrentTouchDownElement();
 
  private:
   // We use int64_t to cover the whole range for PointerId with no
@@ -241,9 +230,6 @@ class CORE_EXPORT PointerEventManager final
   // best touch clickable target or best stylus writable target.
   void AdjustPointerEvent(WebPointerEvent&);
 
-  // Adjust pointer event and set the best adjusted target.
-  void AdjustPointerEvent(WebPointerEvent& pointer_event, Node*& adjusted_node);
-
   bool HandleScrollbarTouchDrag(const WebPointerEvent&, Scrollbar*);
 
   bool HandleResizerDrag(const WebPointerEvent&,
@@ -292,10 +278,6 @@ class CORE_EXPORT PointerEventManager final
   Member<PointerEventFactory> pointer_event_factory_;
   Member<TouchEventManager> touch_event_manager_;
   Member<MouseEventManager> mouse_event_manager_;
-
-  // The area around an editable region where handwriting should still be
-  // possible.
-  int handwriting_radius_ = kStylusWritableAdjustmentSizeDip;
 
   struct {
     DOMNodeId target = kInvalidDOMNodeId;

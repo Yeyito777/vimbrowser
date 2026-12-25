@@ -123,17 +123,6 @@ void QuicClientSessionCache::OnNewTokenReceived(const QuicServerId& server_id,
   iter->second->token = std::string(token);
 }
 
-void QuicClientSessionCache::RemoveExpiredEntries(QuicWallTime now) {
-  auto iter = cache_.begin();
-  while (iter != cache_.end()) {
-    if (!IsValid(iter->second->PeekSession(), now.ToUNIXSeconds())) {
-      iter = cache_.Erase(iter);
-    } else {
-      ++iter;
-    }
-  }
-}
-
 void QuicClientSessionCache::Clear() { cache_.Clear(); }
 
 void QuicClientSessionCache::UpdateMaxSize(size_t max_entries) {

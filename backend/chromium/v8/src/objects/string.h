@@ -76,7 +76,6 @@ class StringShape {
   V8_INLINE bool IsSequentialOneByte() const;
   V8_INLINE bool IsSequentialTwoByte() const;
   V8_INLINE bool IsInternalized() const;
-  V8_INLINE bool IsShared() const;
 #ifdef DEBUG
   inline void invalidate() { valid_ = false; }
   inline bool valid() const { return valid_; }
@@ -320,14 +319,6 @@ V8_OBJECT class String : public Name {
   // Requires: StringShape(this).IsIndirect() && this->IsFlat()
   inline Tagged<String> GetUnderlying() const;
 
-  // Shares the string. Checks inline if the string is already shared or can be
-  // shared by transitioning its map in-place. If neither is possible, flattens
-  // and copies into a new shared sequential string.
-  template <typename T, template <typename> typename HandleType>
-    requires(std::is_convertible_v<HandleType<T>, DirectHandle<String>>)
-  static inline HandleType<String> Share(Isolate* isolate,
-                                         HandleType<T> string);
-
   // String relational comparison, implemented according to ES6 section 7.2.11
   // Abstract Relational Comparison (step 5): The comparison of Strings uses a
   // simple lexicographic ordering on sequences of code unit values. There is no
@@ -449,11 +440,6 @@ V8_OBJECT class String : public Name {
   V8_EXPORT_PRIVATE std::string ToStdString();
 
   // Externalization.
-  template <typename T>
-  bool MarkForExternalizationDuringGC(Isolate* isolate, T* resource);
-  template <typename T>
-  EXPORT_TEMPLATE_DECLARE(V8_EXPORT_PRIVATE)
-  void MakeExternalDuringGC(Isolate* isolate, T* resource);
   V8_EXPORT_PRIVATE bool MakeExternal(
       Isolate* isolate, v8::String::ExternalStringResource* resource);
   V8_EXPORT_PRIVATE bool MakeExternal(
@@ -507,7 +493,6 @@ V8_OBJECT class String : public Name {
   DECL_VERIFIER(String)
 
   inline bool IsFlat() const;
-  inline bool IsShared() const;
 
   // Max char codes.
   static const int32_t kMaxOneByteCharCode = unibrow::Latin1::kMaxChar;
@@ -698,7 +683,6 @@ V8_OBJECT class String : public Name {
   friend class Name;
   friend class CodeStubAssembler;
   friend class StringTableInsertionKey;
-  friend class SharedStringTableInsertionKey;
   friend class SandboxTesting;
   friend class InternalizedStringKey;
 
@@ -745,11 +729,6 @@ V8_OBJECT class String : public Name {
   SlowGetFlatContent(const DisallowGarbageCollection& no_gc,
                      const SharedStringAccessGuardIfNeeded&);
 
-  template <template <typename> typename HandleType>
-    requires(std::is_convertible_v<HandleType<String>, DirectHandle<String>>)
-  EXPORT_TEMPLATE_DECLARE(V8_EXPORT_PRIVATE) static HandleType<
-      String> SlowShare(Isolate* isolate, HandleType<String> source);
-
   // Slow case of String::Equals.  This implementation works on any strings
   // but it is most efficient on strings that are almost flat.
   V8_EXPORT_PRIVATE bool SlowEquals(Tagged<String> other) const;
@@ -773,8 +752,6 @@ V8_OBJECT class String : public Name {
   V8_EXPORT_PRIVATE bool SlowAsIntegerIndex(size_t* index);
 
   // Compute and set the hash code.
-  // The value returned is always a computed hash, even if the value stored is
-  // a forwarding index.
   V8_EXPORT_PRIVATE uint32_t ComputeAndSetRawHash();
   V8_EXPORT_PRIVATE uint32_t
   ComputeAndSetRawHash(const SharedStringAccessGuardIfNeeded&);
@@ -909,7 +886,6 @@ V8_OBJECT class SeqOneByteString : public SeqString {
 
   inline int AllocatedSize() const;
 
-  // A SeqOneByteString have different maps depending on whether it is shared.
   static inline bool IsCompatibleMap(Tagged<Map> map, ReadOnlyRoots roots);
 
   class BodyDescriptor;
@@ -981,7 +957,6 @@ V8_OBJECT class SeqTwoByteString : public SeqString {
 
   inline int AllocatedSize() const;
 
-  // A SeqTwoByteString have different maps depending on whether it is shared.
   static inline bool IsCompatibleMap(Tagged<Map> map, ReadOnlyRoots roots);
 
   class BodyDescriptor;
@@ -1122,7 +1097,6 @@ V8_OBJECT class ThinString : public String {
   friend class maglev::MaglevAssembler;
   friend class maglev::CheckedInternalizedString;
   friend class compiler::AccessBuilder;
-  friend class FullStringForwardingTableCleaner;
   friend class TorqueGeneratedThinStringAsserts;
 
   friend Tagged<String> String::GetUnderlying() const;

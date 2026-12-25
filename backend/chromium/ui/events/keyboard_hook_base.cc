@@ -38,8 +38,4 @@ bool KeyboardHookBase::ShouldCaptureKeyEvent(DomCode dom_code) const {
   return !dom_codes_ || dom_codes_.value().contains(dom_code);
 }
 
-void KeyboardHookBase::ForwardCapturedKeyEvent(KeyEvent* event) {
-  key_event_callback_.Run(event);
-}
-
 }  // namespace ui

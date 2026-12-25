@@ -96,8 +96,6 @@ class COMPONENT_EXPORT(X11) WindowCache : public EventObserver {
   // a time window.
   void BeginDestroyTimer(std::unique_ptr<WindowCache> self);
 
-  void SyncForTest();
-
   const std::unordered_map<Window, WindowInfo>& windows() const {
     return windows_;
   }

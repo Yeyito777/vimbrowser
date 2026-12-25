@@ -378,9 +378,7 @@ bool AngleVulkanImageBacking::UploadFromMemory(
   return updated;
 }
 
-void AngleVulkanImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {
-  DCHECK(!in_fence);
-}
+void AngleVulkanImageBacking::Update() {}
 
 std::unique_ptr<GLTexturePassthroughImageRepresentation>
 AngleVulkanImageBacking::ProduceGLTexturePassthrough(

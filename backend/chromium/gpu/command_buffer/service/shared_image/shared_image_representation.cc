@@ -791,14 +791,10 @@ std::string SkiaGraphiteImageRepresentation::WrappedTextureDebugLabel(
 
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
+#if BUILDFLAG(IS_APPLE)
 ///////////////////////////////////////////////////////////////////////////////
 // OverlayImageRepresentation
 
-#if BUILDFLAG(IS_OZONE)
-scoped_refptr<gfx::NativePixmap> OverlayImageRepresentation::GetNativePixmap() {
-  return backing()->GetNativePixmap();
-}
-#elif BUILDFLAG(IS_APPLE)
 gfx::ScopedIOSurface OverlayImageRepresentation::GetIOSurface() const {
   return gfx::ScopedIOSurface();
 }
@@ -809,17 +805,14 @@ OverlayImageRepresentation::GetBackpressureFences() const {
 bool OverlayImageRepresentation::IsInUseByWindowServer() const {
   return false;
 }
-#endif
 
 OverlayImageRepresentation::ScopedReadAccess::ScopedReadAccess(
     base::PassKey<OverlayImageRepresentation> pass_key,
-    OverlayImageRepresentation* representation,
-    gfx::GpuFenceHandle acquire_fence)
-    : ScopedAccessBase(representation, AccessMode::kRead),
-      acquire_fence_(std::move(acquire_fence)) {}
+    OverlayImageRepresentation* representation)
+    : ScopedAccessBase(representation, AccessMode::kRead) {}
 
 OverlayImageRepresentation::ScopedReadAccess::~ScopedReadAccess() {
-  representation()->EndReadAccess(std::move(release_fence_));
+  representation()->EndReadAccess();
 }
 
 std::unique_ptr<OverlayImageRepresentation::ScopedReadAccess>
@@ -831,15 +824,14 @@ OverlayImageRepresentation::BeginScopedReadAccess() {
     return nullptr;
   }
 
-  gfx::GpuFenceHandle acquire_fence;
-  if (!BeginReadAccess(acquire_fence)) {
+  if (!BeginReadAccess()) {
     return nullptr;
   }
 
   return std::make_unique<ScopedReadAccess>(
-      base::PassKey<OverlayImageRepresentation>(), this,
-      std::move(acquire_fence));
+      base::PassKey<OverlayImageRepresentation>(), this);
 }
+#endif  // BUILDFLAG(IS_APPLE)
 
 #if BUILDFLAG(USE_DAWN)
 ///////////////////////////////////////////////////////////////////////////////

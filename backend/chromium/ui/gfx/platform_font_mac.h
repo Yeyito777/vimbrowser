@@ -74,9 +74,6 @@ class COMPONENT_EXPORT(GFX) PlatformFontMac : public PlatformFont {
     return system_font_type_;
   }
 
-  // A utility function to get the weight of a CTFontRef. Used by the unit test.
-  static Font::Weight GetFontWeightFromCTFontForTesting(CTFontRef font);
-
  private:
   struct FontSpec {
     std::string name;  // Corresponds to -[NSFont fontFamily].

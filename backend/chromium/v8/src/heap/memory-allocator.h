@@ -187,16 +187,12 @@ class MemoryAllocator final {
       case CODE_LO_SPACE:
         return code_page_allocator_;
       case TRUSTED_SPACE:
-      case SHARED_TRUSTED_SPACE:
       case TRUSTED_LO_SPACE:
-      case SHARED_TRUSTED_LO_SPACE:
         return trusted_page_allocator_;
       case NEW_SPACE:
       case NEW_LO_SPACE:
       case OLD_SPACE:
       case LO_SPACE:
-      case SHARED_SPACE:
-      case SHARED_LO_SPACE:
         return data_page_allocator_;
     }
   }

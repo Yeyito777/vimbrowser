@@ -35,8 +35,7 @@ class GmbVideoFramePoolContext
 
     // TODO(vikassoni): Verify this is the right GPU thread/sequence for DrDC.
     sequence_ = std::make_unique<gpu::SchedulerSequence>(
-        gpu_service_->GetGpuScheduler(), gpu_service_->main_runner(),
-        /*target_thread_is_always_available=*/true);
+        gpu_service_->GetGpuScheduler(), gpu_service_->main_runner());
 
     base::WaitableEvent event;
 

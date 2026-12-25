@@ -166,8 +166,6 @@ struct ObjectTraits {
   using BodyDescriptor = typename T::BodyDescriptor;
 };
 
-enum InSharedSpace : bool { kInSharedSpace = true, kNotInSharedSpace = false };
-
 // HeapObject is the superclass for all classes describing heap allocated
 // objects.
 class HeapObject : public TaggedImpl<HeapObjectReferenceType::STRONG, Address> {
@@ -295,13 +293,6 @@ class HeapObject : public TaggedImpl<HeapObjectReferenceType::STRONG, Address> {
   inline T Acquire_ReadField(size_t offset) const
     requires((std::is_arithmetic_v<T> || std::is_enum_v<T>) &&
              !std::is_floating_point_v<T>);
-
-  // Atomically compares and swaps a field using seq cst memory ordering.
-  // Contains the required logic to properly handle number comparison.
-  template <typename CompareAndSwapImpl>
-  static Tagged<Object> SeqCst_CompareAndSwapField(
-      Tagged<Object> expected_value, Tagged<Object> new_value,
-      CompareAndSwapImpl compare_and_swap_impl);
 
   //
   // SandboxedPointer_t field accessors.
@@ -508,10 +499,7 @@ class HeapObject : public TaggedImpl<HeapObjectReferenceType::STRONG, Address> {
   static void VerifyCodePointer(Isolate* isolate, Tagged<Object> p);
 #endif
 
-  static inline AllocationAlignment RequiredAlignment(
-      InSharedSpace in_shared_space, Tagged<Map> map);
-  static inline AllocationAlignment RequiredAlignment(
-      AllocationSpace allocation_space, Tagged<Map> map);
+  static inline AllocationAlignment RequiredAlignment(Tagged<Map> map);
   bool inline CheckRequiredAlignment(PtrComprCageBase cage_base) const;
 
   // Whether the object needs rehashing. That is the case if the object's

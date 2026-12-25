@@ -87,10 +87,6 @@ class RoundedRectBackground : public Background {
     canvas->DrawPath(path, flags);
   }
 
-  std::optional<gfx::RoundedCornersF> GetRoundedCornerRadii() const override {
-    return radii_;
-  }
-
   void OnViewThemeChanged(View* view) override {
     if (color().IsLogical()) {
       view->SchedulePaint();
@@ -100,81 +96,6 @@ class RoundedRectBackground : public Background {
  private:
   const gfx::RoundedCornersF radii_;
   const gfx::Insets insets_;
-};
-
-class LayerBasedSolidBackground : public Background {
- public:
-  LayerBasedSolidBackground(ui::ColorVariant color,
-                            const std::optional<gfx::RoundedCornersF>& radii)
-      : radii_(radii) {
-    SetColor(color);
-  }
-
-  LayerBasedSolidBackground(const LayerBasedSolidBackground&) = delete;
-  LayerBasedSolidBackground& operator=(const LayerBasedSolidBackground&) =
-      delete;
-
-  void Paint(gfx::Canvas* canvas, View* view) const override { NOTREACHED(); }
-
-  void OnViewThemeChanged(View* view) override {
-    if (auto* layer = view->layer()) {
-      CHECK_EQ(layer->type(), ui::LAYER_SOLID_COLOR);
-    } else {
-      view->SetPaintToLayer(ui::LAYER_SOLID_COLOR);
-    }
-
-    auto* layer = view->layer();
-    const auto radii = GetRoundedCornerRadii();
-    if (radii && radii != layer->rounded_corner_radii()) {
-      layer->SetRoundedCornerRadius(*radii);
-      layer->SetIsFastRoundedCorner(!radii->IsEmpty());
-    }
-
-    if (internal_name_ && internal_name_ != layer->name()) {
-      layer->SetName(*internal_name_);
-    }
-
-    const SkColor resolved_color =
-        color().ResolveToSkColor(view->GetColorProvider());
-    if (resolved_color != layer->background_color()) {
-      layer->SetColor(resolved_color);
-    }
-  }
-
-  std::optional<gfx::RoundedCornersF> GetRoundedCornerRadii() const override {
-    return radii_;
-  }
-
-  void SetInternalName(const std::string& name) override {
-    internal_name_ = name;
-  }
-
- private:
-  const std::optional<gfx::RoundedCornersF> radii_;
-  std::optional<std::string> internal_name_;
-};
-
-// ThemedVectorIconBackground is an image drawn on the view's background using
-// ThemedVectorIcon to react to theme changes.
-class ThemedVectorIconBackground : public Background {
- public:
-  explicit ThemedVectorIconBackground(const ui::ThemedVectorIcon& icon)
-      : icon_(icon) {
-    DCHECK(!icon_.empty());
-  }
-
-  ThemedVectorIconBackground(const ThemedVectorIconBackground&) = delete;
-  ThemedVectorIconBackground& operator=(const ThemedVectorIconBackground&) =
-      delete;
-
-  void OnViewThemeChanged(View* view) override { view->SchedulePaint(); }
-
-  void Paint(gfx::Canvas* canvas, View* view) const override {
-    canvas->DrawImageInt(icon_.GetImageSkia(view->GetColorProvider()), 0, 0);
-  }
-
- private:
-  const ui::ThemedVectorIcon icon_;
 };
 
 class BackgroundPainter : public Background {
@@ -212,29 +133,12 @@ void Background::SetColor(ui::ColorVariant color) {
 
 void Background::OnViewThemeChanged(View* view) {}
 
-std::optional<gfx::RoundedCornersF> Background::GetRoundedCornerRadii() const {
-  return std::nullopt;
-}
-
-void Background::SetInternalName(const std::string& name) {}
-
 /////////////////////////////////////////////////////////////////////////////
 // Factory methods implementations:
 /////////////////////////////////////////////////////////////////////////////
 
 std::unique_ptr<Background> CreateSolidBackground(ui::ColorVariant color) {
   return std::make_unique<SolidBackground>(color);
-}
-
-std::unique_ptr<Background> CreateLayerBasedSolidBackground(
-    ui::ColorVariant color) {
-  return std::make_unique<LayerBasedSolidBackground>(color, std::nullopt);
-}
-
-std::unique_ptr<Background> CreateLayerBasedRoundedBackground(
-    ui::ColorVariant color,
-    const gfx::RoundedCornersF& radii) {
-  return std::make_unique<LayerBasedSolidBackground>(color, radii);
 }
 
 std::unique_ptr<Background> CreateRoundedRectBackground(
@@ -275,11 +179,6 @@ std::unique_ptr<Background> CreateRoundedRectBackground(
     return CreateSolidBackground(color);
   }
   return std::make_unique<RoundedRectBackground>(color, radii, insets);
-}
-
-std::unique_ptr<Background> CreateThemedVectorIconBackground(
-    const ui::ThemedVectorIcon& icon) {
-  return std::make_unique<ThemedVectorIconBackground>(icon);
 }
 
 std::unique_ptr<Background> CreateBackgroundFromPainter(

@@ -134,10 +134,6 @@ bool NewServerConnectionIdMightBeValid(const QuicPacketHeader& header,
          !connection_id_already_replaced;
 }
 
-CongestionControlType GetDefaultCongestionControlType() {
-  return kCubicBytes;
-}
-
 bool ContainsNonProbingFrame(const SerializedPacket& packet) {
   for (const QuicFrame& frame : packet.nonretransmittable_frames) {
     if (!QuicUtils::IsProbingFrame(frame.type)) {
@@ -160,11 +156,8 @@ QuicConnection::QuicConnection(
     QuicConnectionId server_connection_id,
     QuicSocketAddress initial_self_address,
     QuicSocketAddress initial_peer_address,
-    QuicConnectionHelperInterface* helper,
-    QuicAlarmFactory* alarm_factory,
-    QuicPacketWriter* writer,
-    bool owns_writer,
-    Perspective perspective,
+    QuicConnectionHelperInterface* helper, QuicAlarmFactory* alarm_factory,
+    QuicPacketWriter* writer, bool owns_writer, Perspective perspective,
     const ParsedQuicVersionVector& supported_versions)
     : framer_(supported_versions, perspective),
       helper_(helper),
@@ -173,8 +166,7 @@ QuicConnection::QuicConnection(
       clock_(helper->GetClock()),
       random_generator_(helper->GetRandomGenerator()),
       direct_peer_address_(initial_peer_address),
-      default_path_(initial_self_address,
-                    QuicSocketAddress(),
+      default_path_(initial_self_address, QuicSocketAddress(),
                     /*client_connection_id=*/EmptyQuicConnectionId(),
                     server_connection_id,
                     /*stateless_reset_token=*/std::nullopt),
@@ -188,15 +180,9 @@ QuicConnection::QuicConnection(
           this,
           QuicAlarmProxy(&alarms_, QuicAlarmSlot::kNetworkBlackholeDetector)),
       idle_network_detector_(
-          this,
-          clock_->ApproximateNow(),
+          this, clock_->ApproximateNow(),
           QuicAlarmProxy(&alarms_, QuicAlarmSlot::kIdleNetworkDetector)),
-      path_validator_(alarm_factory_,
-                      &arena_,
-                      this,
-                      random_generator_,
-                      clock_,
-                      &context_),
+      path_validator_(alarm_factory_, &arena_, this, random_generator_, clock_),
       ping_manager_(this, QuicAlarmProxy(&alarms_, QuicAlarmSlot::kPing)),
       perspective_(perspective),
       owns_writer_(owns_writer) {
@@ -401,8 +387,7 @@ void QuicConnection::SetFromConfig(const QuicConfig& config) {
 bool QuicConnection::MaybeTestLiveness() {
   QUICHE_DCHECK_EQ(perspective_, Perspective::IS_CLIENT);
   QUICHE_DCHECK(connected());
-  if (liveness_testing_disabled_ ||
-      encryption_level_ != ENCRYPTION_FORWARD_SECURE) {
+  if (encryption_level_ != ENCRYPTION_FORWARD_SECURE) {
     return false;
   }
   const QuicTime idle_network_deadline =
@@ -1836,11 +1821,6 @@ void QuicConnection::ProcessUdpPacket(const QuicSocketAddress& self_address,
   current_packet_data_ = nullptr;
 }
 
-void QuicConnection::OnBlockedWriterCanWrite() {
-  writer_->SetWritable();
-  OnCanWrite();
-}
-
 void QuicConnection::OnCanWrite() {
   if (!connected_) {
     return;
@@ -1932,7 +1912,7 @@ void QuicConnection::ReplaceInitialServerConnectionId(
       peer_issued_cid_manager_ =
           std::make_unique<QuicPeerIssuedConnectionIdManager>(
               kMinNumOfActiveConnectionIds, new_server_connection_id, clock_,
-              alarm_factory_, this, context());
+              alarm_factory_, this);
     }
   }
   default_path_.server_connection_id = new_server_connection_id;
@@ -4490,16 +4470,12 @@ void QuicConnection::OnPathValidationFailureAtClient(
   RetirePeerIssuedConnectionIdsNoLongerOnPath();
 }
 
-QuicConnectionId QuicConnection::GetOneActiveServerConnectionId() const {
-  return connection_id();
-}
-
 void QuicConnection::CreateConnectionIdManager() {
   if (!default_path_.server_connection_id.IsEmpty()) {
     peer_issued_cid_manager_ =
         std::make_unique<QuicPeerIssuedConnectionIdManager>(
             kMinNumOfActiveConnectionIds, default_path_.server_connection_id,
-            clock_, alarm_factory_, this, context());
+            clock_, alarm_factory_, this);
   }
 }
 

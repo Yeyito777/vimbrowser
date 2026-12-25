@@ -112,10 +112,6 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) MultiplexRouter
   MultiplexRouter(const MultiplexRouter&) = delete;
   MultiplexRouter& operator=(const MultiplexRouter&) = delete;
 
-  // Sets a MessageReceiver which can filter a message after validation but
-  // before dispatch.
-  void SetIncomingMessageFilter(std::unique_ptr<MessageFilter> filter);
-
   // Adds this object to a ConnectionGroup identified by |ref|. All receiving
   // pipe endpoints decoded from inbound messages on this MultiplexRouter will
   // be added to the same group.
@@ -196,10 +192,6 @@ class COMPONENT_EXPORT(MOJO_CPP_BINDINGS) MultiplexRouter
   MessagePipeHandle handle() const {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     return connector_.handle();
-  }
-
-  bool SimulateReceivingMessageForTesting(ScopedMessageHandle handle) {
-    return connector_.SimulateReadMessage(std::move(handle));
   }
 
  private:

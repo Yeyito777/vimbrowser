@@ -220,13 +220,6 @@ class CORE_EXPORT HighlightPainter {
   void PaintDecorationsOnlyLineThrough(const HighlightOverlay::HighlightPart&,
                                        const LineRelativeRect&);
 
-  // Paints originating text and decorations (again) with the given color.
-  // Used for composition markers only.
-  void PaintTextForCompositionMarker(const StringView& text,
-                                     const Color& text_color,
-                                     unsigned paint_start_offset,
-                                     unsigned paint_end_offset);
-
   const TextFragmentPaintInfo& fragment_paint_info_;
 
   // Offsets of the fragment in DOM space, or nullopt if |node_| is not Text or

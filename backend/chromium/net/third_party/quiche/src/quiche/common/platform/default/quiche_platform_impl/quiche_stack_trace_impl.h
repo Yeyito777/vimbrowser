@@ -15,7 +15,6 @@ namespace quiche {
 std::vector<void*> CurrentStackTraceImpl();
 std::string SymbolizeStackTraceImpl(absl::Span<void* const> stacktrace);
 std::string QuicheStackTraceImpl();
-bool QuicheShouldRunStackTraceTestImpl();
 
 }  // namespace quiche
 

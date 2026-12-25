@@ -18,7 +18,6 @@
 #include "ui/ozone/public/platform_keyboard_hook.h"
 #include "ui/ozone/public/platform_menu_utils.h"
 #include "ui/ozone/public/platform_screen.h"
-#include "ui/ozone/public/platform_session_manager.h"
 #include "ui/ozone/public/platform_user_input_monitor.h"
 
 namespace ui {
@@ -129,7 +128,7 @@ PlatformClipboard* OzonePlatform::GetPlatformClipboard() {
   return nullptr;
 }
 
-PlatformGLEGLUtility* OzonePlatform::GetPlatformGLEGLUtility() {
+gl::GLDisplayEglUtil* OzonePlatform::GetGLDisplayEglUtil() {
   return nullptr;
 }
 
@@ -152,10 +151,6 @@ std::unique_ptr<PlatformKeyboardHook> OzonePlatform::CreateKeyboardHook(
     base::RepeatingCallback<void(KeyEvent* event)> callback,
     std::optional<base::flat_set<DomCode>> dom_codes,
     gfx::AcceleratedWidget accelerated_widget) {
-  return nullptr;
-}
-
-PlatformSessionManager* OzonePlatform::GetSessionManager() {
   return nullptr;
 }
 
@@ -187,12 +182,6 @@ void OzonePlatform::AfterSandboxEntry() {
   DCHECK(!single_process_);
 }
 
-std::unique_ptr<PlatformUserInputMonitor>
-OzonePlatform::GetPlatformUserInputMonitor(
-    const scoped_refptr<base::SingleThreadTaskRunner>& io_task_runner) {
-  return {};
-}
-
 void OzonePlatform::PostCreateMainMessageLoop(
     base::OnceCallback<void()> shutdown_cb,
     scoped_refptr<base::SingleThreadTaskRunner> input_event_task_runner) {}
@@ -202,11 +191,6 @@ void OzonePlatform::PostMainMessageLoopRun() {}
 // static
 bool OzonePlatform::ShouldFailInitializeUIForTest() {
   return g_fail_initialize_ui_for_test;
-}
-
-// static
-void OzonePlatform::SetFailInitializeUIForTest(bool fail) {
-  g_fail_initialize_ui_for_test = fail;
 }
 
 void OzonePlatform::PreEarlyInitialize() {}

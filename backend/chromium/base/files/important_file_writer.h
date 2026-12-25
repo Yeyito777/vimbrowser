@@ -144,9 +144,6 @@ class BASE_EXPORT ImportantFileWriter {
 
   TimeDelta commit_interval() const { return commit_interval_; }
 
-  // Overrides the timer to use for scheduling writes with |timer_override|.
-  void SetTimerForTesting(OneShotTimer* timer_override);
-
 #if defined(UNIT_TEST)
   size_t previous_data_size() const { return previous_data_size_; }
 #endif
@@ -157,7 +154,6 @@ class BASE_EXPORT ImportantFileWriter {
   // Allows tests to call the given callback instead of ReplaceFile().
   using ReplaceFileCallback =
       RepeatingCallback<bool(const FilePath&, const FilePath&, File::Error*)>;
-  void SetReplaceFileCallbackForTesting(ReplaceFileCallback callback);
 
  private:
   const OneShotTimer& timer() const LIFETIME_BOUND {

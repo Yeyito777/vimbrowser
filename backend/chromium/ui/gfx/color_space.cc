@@ -147,13 +147,6 @@ bool ColorSpace::IsValid() const {
 }
 
 // static
-ColorSpace ColorSpace::CreateExtendedSRGB10Bit() {
-  return ColorSpace(PrimaryID::P3, TransferID::CUSTOM_HDR, MatrixID::RGB,
-                    RangeID::FULL, nullptr,
-                    &SkNamedTransferFnExt::kSRGBExtended1023Over510);
-}
-
-// static
 ColorSpace ColorSpace::CreateCustom(const skcms_Matrix3x3& to_XYZD50,
                                     const skcms_TransferFunction& fn) {
   ColorSpace result(ColorSpace::PrimaryID::CUSTOM,
@@ -551,19 +544,6 @@ ColorSpace ColorSpace::GetAsRGB() const {
   return result;
 }
 
-ColorSpace ColorSpace::GetScaledColorSpace(float factor) const {
-  ColorSpace result(*this);
-  skcms_Matrix3x3 to_XYZD50;
-  GetPrimaryMatrix(&to_XYZD50);
-  for (int row = 0; row < 3; ++row) {
-    for (int col = 0; col < 3; ++col) {
-      UNSAFE_TODO(to_XYZD50.vals[row][col]) *= factor;
-    }
-  }
-  result.SetCustomPrimaries(to_XYZD50);
-  return result;
-}
-
 bool ColorSpace::IsSuitableForBlending() const {
   switch (transfer_) {
     case TransferID::PQ:
@@ -610,21 +590,6 @@ ColorSpace ColorSpace::GetAsHDR() const {
   if (result.GetTransferFunction(&fn)) {
     result.SetCustomTransferFunction(fn, /*is_hdr=*/true);
   }
-  return result;
-}
-
-ColorSpace ColorSpace::GetWithTransferFunction(TransferID transfer) const {
-  DCHECK_NE(transfer, TransferID::CUSTOM);
-  DCHECK_NE(transfer, TransferID::CUSTOM_HDR);
-  ColorSpace result(*this);
-  result.transfer_ = transfer;
-  return result;
-}
-
-ColorSpace ColorSpace::GetWithTransferFunction(const skcms_TransferFunction& fn,
-                                               bool is_hdr) const {
-  ColorSpace result(*this);
-  result.SetCustomTransferFunction(fn, is_hdr);
   return result;
 }
 
@@ -712,10 +677,6 @@ sk_sp<SkColorSpace> ColorSpace::ToSkColorSpace(
   return sk_color_space;
 }
 
-const struct _GLcolorSpace* ColorSpace::AsGLColorSpace() const {
-  return reinterpret_cast<const struct _GLcolorSpace*>(this);
-}
-
 ColorSpace::PrimaryID ColorSpace::GetPrimaryID() const {
   return primaries_;
 }
@@ -730,28 +691,6 @@ ColorSpace::MatrixID ColorSpace::GetMatrixID() const {
 
 ColorSpace::RangeID ColorSpace::GetRangeID() const {
   return range_;
-}
-
-bool ColorSpace::HasExtendedSkTransferFn() const {
-  return matrix_ == MatrixID::RGB;
-}
-
-bool ColorSpace::IsTransferFunctionEqualTo(
-    const skcms_TransferFunction& fn) const {
-  if (transfer_ == TransferID::PQ)
-    return skcms_TransferFunction_isPQish(&fn) ||
-           skcms_TransferFunction_isPQ(&fn);
-  if (transfer_ == TransferID::HLG)
-    return skcms_TransferFunction_isHLGish(&fn) ||
-           skcms_TransferFunction_isHLG(&fn);
-  if (!skcms_TransferFunction_isSRGBish(&fn))
-    return false;
-  skcms_TransferFunction transfer_fn;
-  GetTransferFunction(&transfer_fn);
-  return fn.a == transfer_fn.a && fn.b == transfer_fn.b &&
-         fn.c == transfer_fn.c && fn.d == transfer_fn.d &&
-         fn.e == transfer_fn.e && fn.f == transfer_fn.f &&
-         fn.g == transfer_fn.g;
 }
 
 bool ColorSpace::Contains(const ColorSpace& other) const {

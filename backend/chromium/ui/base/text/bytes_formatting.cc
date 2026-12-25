@@ -26,11 +26,6 @@ constexpr int kByteStrings[] = {IDS_APP_BYTES,     IDS_APP_KIBIBYTES,
                                 IDS_APP_MEBIBYTES, IDS_APP_GIBIBYTES,
                                 IDS_APP_TEBIBYTES, IDS_APP_PEBIBYTES};
 
-constexpr int kSpeedStrings[] = {
-    IDS_APP_BYTES_PER_SECOND,     IDS_APP_KIBIBYTES_PER_SECOND,
-    IDS_APP_MEBIBYTES_PER_SECOND, IDS_APP_GIBIBYTES_PER_SECOND,
-    IDS_APP_TEBIBYTES_PER_SECOND, IDS_APP_PEBIBYTES_PER_SECOND};
-
 std::u16string FormatBytesInternal(base::ByteSize bytes,
                                    DataUnits units,
                                    bool show_units,
@@ -92,19 +87,8 @@ std::u16string FormatBytesWithUnits(base::ByteSize bytes,
   return FormatBytesInternal(bytes, units, show_units, kByteStrings);
 }
 
-std::u16string FormatSpeedWithUnits(base::ByteSize bytes,
-                                    DataUnits units,
-                                    bool show_units) {
-  return FormatBytesInternal(bytes, units, show_units, kSpeedStrings);
-}
-
 std::u16string FormatBytes(base::ByteSize bytes) {
   return FormatBytesWithUnits(bytes, GetByteDisplayUnits(bytes),
-                              /*show_units=*/true);
-}
-
-std::u16string FormatSpeed(base::ByteSize bytes) {
-  return FormatSpeedWithUnits(bytes, GetByteDisplayUnits(bytes),
                               /*show_units=*/true);
 }
 

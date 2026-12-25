@@ -11,7 +11,6 @@
 #include "gpu/command_buffer/common/shared_image_usage.h"
 #include "gpu/ipc/client/gpu_channel_host.h"
 #include "gpu/ipc/client/shared_image_interface_proxy.h"
-#include "ui/gfx/gpu_fence.h"
 #include "ui/gfx/gpu_memory_buffer_handle.h"
 
 
@@ -40,13 +39,6 @@ ClientSharedImageInterface::~ClientSharedImageInterface() {
 void ClientSharedImageInterface::UpdateSharedImage(const SyncToken& sync_token,
                                                    const Mailbox& mailbox) {
   proxy_->UpdateSharedImage(sync_token, mailbox);
-}
-
-void ClientSharedImageInterface::UpdateSharedImage(
-    const SyncToken& sync_token,
-    std::unique_ptr<gfx::GpuFence> acquire_fence,
-    const Mailbox& mailbox) {
-  proxy_->UpdateSharedImage(sync_token, std::move(acquire_fence), mailbox);
 }
 
 

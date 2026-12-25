@@ -498,10 +498,6 @@ PaintLayerType LayoutBox::LayerTypeRequired() const {
     return kOverflowClipPaintLayer;
   }
 
-  if (Style()->IsInternalOverscrollAreaAuto()) {
-    return kForcedPaintLayer;
-  }
-
   return kNoPaintLayer;
 }
 
@@ -2276,12 +2272,9 @@ PhysicalRect LayoutBox::OverflowClipRect(
   NOT_DESTROYED();
   PhysicalRect clip_rect;
 
-  if (IsEffectiveRootScroller()) {
-    // If this box is the effective root scroller, use the viewport clipping
-    // rect since it will account for the URL bar correctly which the border
-    // box does not. We can do this because the effective root scroller is
-    // restricted such that it exactly fills the viewport. See
-    // RootScrollerController::IsValidRootScroller()
+  if (IsLayoutView()) {
+    // Use the viewport clipping rect since it will account for the URL bar
+    // correctly which the border box does not.
     clip_rect = PhysicalRect(location, View()->ViewRect().size);
   } else {
     clip_rect = PhysicalBorderBoxRect();

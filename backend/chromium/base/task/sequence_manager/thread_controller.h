@@ -140,7 +140,6 @@ class BASE_EXPORT ThreadController {
   virtual void AttachToMessagePump() = 0;
 #endif
 
-
   // Initializes features for this class. See `base::features::Init()`.
   static void InitializeFeatures();
 
@@ -277,9 +276,6 @@ class BASE_EXPORT ThreadController {
       virtual void OnThreadControllerActiveEnd() = 0;
       virtual void OnPhaseRecorded(Phase phase) = 0;
     };
-
-    static void SetTraceObserverForTesting(
-        TraceObserverForTesting* trace_observer_for_testing);
 
    private:
     // Keeps track of the time spent in various Phases (ignores idle), reports

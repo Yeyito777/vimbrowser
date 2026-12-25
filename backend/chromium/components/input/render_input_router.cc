@@ -226,14 +226,6 @@ void RenderInputRouter::OnImeCancelComposition() {
   render_input_router_client_->OnImeCancelComposition();
 }
 
-StylusInterface* RenderInputRouter::GetStylusInterface() {
-  return delegate_->GetStylusInterface();
-}
-
-void RenderInputRouter::OnStartStylusWriting() {
-  render_input_router_client_->OnStartStylusWriting();
-}
-
 bool RenderInputRouter::IsWheelScrollInProgress() {
   if (gsb_filtered_for_paint_holding_) {
     // If the GestureScrollBegin was filtered for paint holding, report that we

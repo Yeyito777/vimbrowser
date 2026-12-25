@@ -121,15 +121,11 @@ class PagedSpace;
 class ReadOnlyHeap;
 class RootVisitor;
 class RwxMemoryWriteScope;
-class SafepointScope;
+class IsolateSafepointScope;
 class Scavenger;
 class ScavengerCollector;
 class SemiSpaceNewSpace;
-class SharedLargeObjectSpace;
 class SharedReadOnlySpace;
-class SharedSpace;
-class SharedTrustedLargeObjectSpace;
-class SharedTrustedSpace;
 class Space;
 class StressScavengeObserver;
 class TimedHistogram;
@@ -409,17 +405,8 @@ class Heap final {
 
   void NotifyBootstrapComplete();
 
-  enum class OldGenerationExpansionNotificationOrigin {
-    // Specifies that the notification is coming from the client heap.
-    kFromClientHeap,
-    // Specifies that the notification is done within the same heap.
-    kFromSameHeap,
-  };
-
-  void NotifyOldGenerationExpansion(
-      LocalHeap* local_heap, AllocationSpace space, MutablePage* chunk,
-      OldGenerationExpansionNotificationOrigin =
-          OldGenerationExpansionNotificationOrigin::kFromSameHeap);
+  void NotifyOldGenerationExpansion(LocalHeap* local_heap,
+                                    AllocationSpace space, MutablePage* chunk);
 
   size_t NewSpaceSize();
   size_t NewSpaceCapacity() const;
@@ -721,8 +708,8 @@ class Heap final {
   // Sets the TearDown state, so no new GC tasks get posted.
   void StartTearDown();
 
-  // Destroys all data that might require the shared heap.
-  void TearDownWithSharedHeap();
+  // Releases the resources of all external strings.
+  void TearDownExternalStrings();
 
   // Destroys all memory allocated by the heap.
   void TearDown();
@@ -741,34 +728,13 @@ class Heap final {
   inline SemiSpaceNewSpace* semi_space_new_space() const;
   OldSpace* old_space() const { return old_space_; }
   CodeSpace* code_space() const { return code_space_; }
-  SharedSpace* shared_space() const { return shared_space_; }
   OldLargeObjectSpace* lo_space() const { return lo_space_; }
   CodeLargeObjectSpace* code_lo_space() const { return code_lo_space_; }
-  SharedLargeObjectSpace* shared_lo_space() const { return shared_lo_space_; }
   NewLargeObjectSpace* new_lo_space() const { return new_lo_space_; }
   ReadOnlySpace* read_only_space() const { return read_only_space_; }
   TrustedSpace* trusted_space() const { return trusted_space_; }
-  SharedTrustedSpace* shared_trusted_space() const {
-    return shared_trusted_space_;
-  }
   TrustedLargeObjectSpace* trusted_lo_space() const {
     return trusted_lo_space_;
-  }
-  SharedTrustedLargeObjectSpace* shared_trusted_lo_space() const {
-    return shared_trusted_lo_space_;
-  }
-
-  PagedSpace* shared_allocation_space() const {
-    return shared_allocation_space_;
-  }
-  OldLargeObjectSpace* shared_lo_allocation_space() const {
-    return shared_lo_allocation_space_;
-  }
-  SharedTrustedSpace* shared_trusted_allocation_space() const {
-    return shared_trusted_allocation_space_;
-  }
-  SharedTrustedLargeObjectSpace* shared_trusted_lo_allocation_space() const {
-    return shared_trusted_lo_allocation_space_;
   }
 
   inline PagedSpace* paged_space(int index) const;
@@ -965,10 +931,6 @@ class Heap final {
       GCFlags gc_flags, GarbageCollectionReason gc_reason,
       const GCCallbackFlags gc_callback_flags = kNoGCCallbackFlags);
 
-  // Performs garbage collection operation for the shared heap.
-  V8_EXPORT_PRIVATE bool CollectGarbageShared(
-      LocalHeap* local_heap, GarbageCollectionReason gc_reason);
-
   // Requests garbage collection from some other thread.
   V8_EXPORT_PRIVATE bool TriggerAndWaitForGCFromBackgroundThread(
       LocalHeap* local_heap, RequestedGCKind kind);
@@ -998,21 +960,13 @@ class Heap final {
   // Iterators. ================================================================
   // ===========================================================================
 
-  // In the case of shared GC, kMainIsolate is used for the main isolate and
-  // kClientIsolate for the (other) client isolates.
-  enum class IterateRootsMode { kMainIsolate, kClientIsolate };
-
   // None of these methods iterate over the read-only roots. To do this use
   // ReadOnlyRoots::Iterate. Read-only root iteration is not necessary for
   // garbage collection and is usually only performed as part of
   // (de)serialization or heap verification.
 
   // Iterates over the strong roots and the weak roots.
-  void IterateRoots(
-      RootVisitor* v, base::EnumSet<SkipRoot> options,
-      IterateRootsMode roots_mode = IterateRootsMode::kMainIsolate);
-  void IterateRootsIncludingClients(RootVisitor* v,
-                                    base::EnumSet<SkipRoot> options);
+  void IterateRoots(RootVisitor* v, base::EnumSet<SkipRoot> options);
 
   // Iterates over entries in the smi roots list.  Only interesting to the
   // serializer/deserializer, since GC does not care about smis.
@@ -1024,9 +978,7 @@ class Heap final {
 
   void IterateStackRoots(RootVisitor* v);
 
-  void IterateConservativeStackRoots(
-      RootVisitor* root_visitor,
-      IterateRootsMode roots_mode = IterateRootsMode::kMainIsolate);
+  void IterateConservativeStackRoots(RootVisitor* root_visitor);
   void IterateConservativeStackRoots(::heap::base::StackVisitor* stack_visitor,
                                      StackScanMode stack_scan_mode);
 
@@ -1197,14 +1149,6 @@ class Heap final {
   // Same as above, but checks whether the object resides in any of the code
   // spaces.
   V8_EXPORT_PRIVATE bool ContainsCode(Tagged<HeapObject> value) const;
-
-  // Checks whether an address/object is in the non-read-only heap (including
-  // auxiliary area and unused area). Use IsValidHeapObject if checking both
-  // heaps is required.
-  V8_EXPORT_PRIVATE bool SharedHeapContains(Tagged<HeapObject> value) const;
-
-  // Returns whether the object must be in the shared old space.
-  V8_EXPORT_PRIVATE bool MustBeInSharedOldSpace(Tagged<HeapObject> value);
 
   // Checks whether an address/object in a space.
   // Currently used by tests, serialization and heap verification only.
@@ -1728,8 +1672,6 @@ class Heap final {
 
     size_t bytes_{0};
     std::vector<TaggedBase> old_strings_;
-    // Used to protect access with --shared-string-table.
-    base::Mutex mutex_;
   };
 
   static const int kInitialEvalCacheSize = 64;
@@ -1772,17 +1714,12 @@ class Heap final {
   // Make all LABs of all threads iterable.
   void MakeLinearAllocationAreasIterable();
 
-  // Free shared LABs and reset freelists.
-  void FreeSharedLinearAllocationAreasAndResetFreeLists();
-
   // Performs garbage collection in a safepoint.
   void PerformGarbageCollection(GarbageCollector collector,
                                 GarbageCollectionReason gc_reason,
                                 const char* collector_reason);
 
   void PerformHeapVerification();
-  std::vector<Isolate*> PauseConcurrentThreadsInClients();
-  void ResumeConcurrentThreadsInClients(std::vector<Isolate*> paused_clients);
 
   // For static-roots builds, pads the object to the required size.
   void StaticRootsEnsureAllocatedSize(DirectHandle<HeapObject> obj,
@@ -2111,23 +2048,12 @@ class Heap final {
   NewSpace* new_space_ = nullptr;
   OldSpace* old_space_ = nullptr;
   CodeSpace* code_space_ = nullptr;
-  SharedSpace* shared_space_ = nullptr;
   OldLargeObjectSpace* lo_space_ = nullptr;
   CodeLargeObjectSpace* code_lo_space_ = nullptr;
   NewLargeObjectSpace* new_lo_space_ = nullptr;
-  SharedLargeObjectSpace* shared_lo_space_ = nullptr;
   ReadOnlySpace* read_only_space_ = nullptr;
   TrustedSpace* trusted_space_ = nullptr;
-  SharedTrustedSpace* shared_trusted_space_ = nullptr;
   TrustedLargeObjectSpace* trusted_lo_space_ = nullptr;
-  SharedTrustedLargeObjectSpace* shared_trusted_lo_space_ = nullptr;
-
-  // Either pointer to owned shared spaces or pointer to unowned shared spaces
-  // in another isolate.
-  PagedSpace* shared_allocation_space_ = nullptr;
-  OldLargeObjectSpace* shared_lo_allocation_space_ = nullptr;
-  SharedTrustedSpace* shared_trusted_allocation_space_ = nullptr;
-  SharedTrustedLargeObjectSpace* shared_trusted_lo_allocation_space_ = nullptr;
 
   // Map from the space id to the space.
   std::unique_ptr<Space> space_[LAST_SPACE + 1];
@@ -2665,15 +2591,16 @@ class V8_EXPORT_PRIVATE HeapObjectIterator {
 
   explicit HeapObjectIterator(Heap* heap,
                               HeapObjectsFiltering filtering = kNoFiltering);
-  // .. when already in a SafepointScope:
-  HeapObjectIterator(Heap* heap, const SafepointScope& safepoint_scope,
+  // .. when already in an IsolateSafepointScope:
+  HeapObjectIterator(Heap* heap, const IsolateSafepointScope& safepoint_scope,
                      HeapObjectsFiltering filtering = kNoFiltering);
   ~HeapObjectIterator();
 
   Tagged<HeapObject> Next();
 
  private:
-  HeapObjectIterator(Heap* heap, SafepointScope* safepoint_scope_or_nullptr,
+  HeapObjectIterator(Heap* heap,
+                     IsolateSafepointScope* safepoint_scope_or_nullptr,
                      HeapObjectsFiltering filtering);
 
   Tagged<HeapObject> NextObject();
@@ -2684,7 +2611,7 @@ class V8_EXPORT_PRIVATE HeapObjectIterator {
   // The safepoint scope pointer is null if a scope already existed when the
   // iterator was created (i.e. when using the constructor that passes a
   // safepoint_scope reference).
-  std::unique_ptr<SafepointScope> safepoint_scope_;  // nullable
+  std::unique_ptr<IsolateSafepointScope> safepoint_scope_;  // nullable
   std::unique_ptr<HeapObjectsFilter> filter_;
   // Space iterator for iterating all the spaces.
   SpaceIterator space_iterator_;

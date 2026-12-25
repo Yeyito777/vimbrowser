@@ -108,11 +108,6 @@ class VIEWS_EXPORT TextfieldModel {
     ReplaceTextInternal(std::move(new_text), false);
   }
 
-  // Replaces the char at the current position with given character.
-  void ReplaceChar(char16_t c) {
-    ReplaceTextInternal(std::u16string(1, c), true);
-  }
-
   // Appends the text.
   // The current composition text will be confirmed.
   void Append(std::u16string new_text);
@@ -339,9 +334,6 @@ class VIEWS_EXPORT TextfieldModel {
   // Returns true if copying or cutting to the clipboard is allowed based on the
   // current state of the textfield.
   bool CutOrCopyAllowed() const;
-
-  // Clears the kill buffer. Used to clear global state between tests.
-  static void ClearKillBuffer();
 
   // The TextfieldModel::Delegate instance should be provided by the owner.
   raw_ptr<Delegate> delegate_;

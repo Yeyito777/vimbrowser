@@ -29,8 +29,6 @@ class COMPONENT_EXPORT(UI_WM) DefaultScreenPositionClient
                             gfx::PointF* point) override;
   void ConvertPointFromScreen(const aura::Window* window,
                               gfx::PointF* point) override;
-  void ConvertHostPointToScreen(aura::Window* window,
-                                gfx::Point* point) override;
   void SetBounds(aura::Window* window,
                  const gfx::Rect& bounds,
                  const display::Display& display) override;

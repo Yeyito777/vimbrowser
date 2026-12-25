@@ -51,7 +51,6 @@ class ScopedAllowBlockingForProcessMetrics : public ScopedAllowBlocking {};
 
 namespace {
 
-
 // Get the total CPU from a proc stat buffer. Return value is a TimeDelta
 // converted from a number of jiffies on success or an error code if parsing
 // failed.
@@ -103,32 +102,6 @@ ProcessMetrics::GetCumulativeCPUUsage() {
   }
 
   return ParseTotalCPUTimeFromStats(proc_stats);
-}
-
-bool ProcessMetrics::GetCumulativeCPUUsagePerThread(
-    CPUUsagePerThread& cpu_per_thread) {
-  cpu_per_thread.clear();
-
-  internal::ForEachProcessTask(
-      process_,
-      [&cpu_per_thread](PlatformThreadId tid, const FilePath& task_path) {
-        FilePath thread_stat_path = task_path.Append("stat");
-
-        std::string buffer;
-        std::vector<std::string_view> proc_stats;
-        if (!internal::ReadProcFile(thread_stat_path, &buffer) ||
-            !internal::ParseProcStats(buffer, &proc_stats)) {
-          return;
-        }
-
-        const base::expected<TimeDelta, ProcessCPUUsageError> thread_time =
-            ParseTotalCPUTimeFromStats(proc_stats);
-        if (thread_time.has_value()) {
-          cpu_per_thread.emplace_back(tid, thread_time.value());
-        }
-      });
-
-  return !cpu_per_thread.empty();
 }
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
@@ -657,7 +630,6 @@ bool GetSystemDiskInfo(SystemDiskInfo* diskinfo) {
 TimeDelta GetUserCpuTimeSinceBoot() {
   return internal::GetUserCpuTimeSinceBoot();
 }
-
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
 int ProcessMetrics::GetIdleWakeupsPerSecond() {

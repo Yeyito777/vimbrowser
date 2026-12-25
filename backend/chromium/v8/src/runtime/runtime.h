@@ -70,12 +70,7 @@ constexpr bool CanTriggerGC(T... properties) {
   F(AtomicsOr, 3, 1)                                   \
   F(AtomicsSub, 3, 1)                                  \
   F(AtomicsXor, 3, 1)                                  \
-  F(SetAllowAtomicsWait, 1, 1)                         \
-  F(AtomicsLoadSharedStructOrArray, 2, 1)              \
-  F(AtomicsStoreSharedStructOrArray, 3, 1)             \
-  F(AtomicsExchangeSharedStructOrArray, 3, 1)          \
-  F(AtomicsCompareExchangeSharedStructOrArray, 4, 1)   \
-  F(AtomicsSynchronizationPrimitiveNumWaitersForTesting, 1, 1)
+  F(SetAllowAtomicsWait, 1, 1)
 
 #define FOR_EACH_INTRINSIC_BIGINT(F, I)                               \
   F(BigIntCompareToNumber, 3, 1)                                      \
@@ -279,7 +274,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(AllocateByteArray, 1, 1)                               \
   F(AllocateInYoungGeneration, 2, 1)                       \
   F(AllocateInOldGeneration, 2, 1)                         \
-  F(AllocateInSharedHeap, 2, 1)                            \
   F(AllowDynamicFunction, 1, 1)                            \
   I(CreateAsyncFromSyncIterator, 1, 1)                     \
   F(CreateListFromArrayLike, 1, 1)                         \
@@ -308,7 +302,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(ReportMessageFromMicrotask, 1, 1)                      \
   F(RunMicrotaskCallback, 2, 1)                            \
   F(PerformMicrotaskCheckpoint, 0, 1)                      \
-  F(SharedValueBarrierSlow, 1, 1)                          \
   F(StackGuard, 0, 1)                                      \
   F(HandleNoHeapWritesInterrupts, 0, 1)                    \
   F(StackGuardWithGap, 1, 1)                               \
@@ -327,8 +320,7 @@ constexpr bool CanTriggerGC(T... properties) {
 #define FOR_EACH_INTRINSIC_MODULE(F, I)    \
   F(DynamicImportCall, -1 /* [3, 4] */, 1) \
   I(GetImportMetaObject, 0, 1)             \
-  F(GetModuleNamespace, 1, 1)              \
-  F(GetModuleNamespaceExport, 2, 1)
+  F(GetModuleNamespace, 1, 1)
 
 #define FOR_EACH_INTRINSIC_NUMBERS(F, I) \
   F(ArrayBufferMaxByteLength, 0, 1)      \
@@ -500,11 +492,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(StoreLookupSlot_SloppyHoisting, 2, 1)          \
   F(StoreLookupSlot_Strict, 2, 1)
 
-#define FOR_EACH_INTRINSIC_SHADOW_REALM(F, I) \
-  F(ShadowRealmWrappedFunctionCreate, 2, 1)   \
-  F(ShadowRealmImportValue, 1, 1)             \
-  F(ShadowRealmThrow, 2, 1)
-
 #define FOR_EACH_INTRINSIC_STRINGS(F, I)             \
   F(FlattenString, 1, 1)                             \
   F(GetSubstitution, 5, 1)                           \
@@ -636,8 +623,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(IsUndefinedDoubleEnabled, 0, 1)                                      \
   F(IsMaglevEnabled, 0, 1)                                               \
   F(IsSameHeapObject, 2, 1)                                              \
-  F(IsSharedString, 1, 1)                                                \
-  F(IsInWritableSharedSpace, 1, 1)                                       \
   F(IsSparkplugEnabled, 0, 1)                                            \
   F(IsTurbofanEnabled, 0, 1)                                             \
   F(IsWasmTieringPredictable, 0, 1)                                      \
@@ -669,8 +654,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(SetBatterySaverMode, 1, 1)                                           \
   F(SetForceSlowPath, 1, 1)                                              \
   F(SetIteratorProtector, 0, 1)                                          \
-  F(SharedGC, 0, 1)                                                      \
-  F(ShareObject, 1, 1)                                                   \
   F(SimulateNewspaceFull, 0, 1)                                          \
   F(StringIsFlat, 1, 1)                                                  \
   F(StringIteratorProtector, 0, 1)                                       \
@@ -712,8 +695,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(ThrowWasmStackOverflow, 0, 1)                                \
   F(WasmI32AtomicWait, 4, 1)                                     \
   F(WasmI64AtomicWait, 5, 1)                                     \
-  F(WasmManagedObjectWait, 4, 1)                                 \
-  F(WasmAllocateWaitQueue, 2, 1)                                 \
   F(WasmMemoryGrow, 2, 1)                                        \
   F(WasmStackGuard, 1, 1)                                        \
   F(WasmStackGuardLoop, 0, 1)                                    \
@@ -888,7 +869,6 @@ constexpr bool CanTriggerGC(T... properties) {
   FOR_EACH_INTRINSIC_PROXY(F, I)                                  \
   FOR_EACH_INTRINSIC_REGEXP(F, I)                                 \
   FOR_EACH_INTRINSIC_SCOPES(F, I)                                 \
-  FOR_EACH_INTRINSIC_SHADOW_REALM(F, I)                           \
   FOR_EACH_INTRINSIC_STRINGS(F, I)                                \
   FOR_EACH_INTRINSIC_SYMBOL(F, I)                                 \
   FOR_EACH_INTRINSIC_TEST(F, I)                                   \

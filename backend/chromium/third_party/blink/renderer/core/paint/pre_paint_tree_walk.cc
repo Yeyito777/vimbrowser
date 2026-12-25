@@ -35,7 +35,6 @@
 #include "third_party/blink/renderer/core/paint/pre_paint_disable_side_effects_scope.h"
 #include "third_party/blink/renderer/core/timing/soft_navigation_heuristics.h"
 #include "third_party/blink/renderer/core/timing/soft_navigation_paint_attribution_tracker.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -47,7 +46,6 @@ bool IsLinkHighlighted(const LayoutObject& object) {
 }
 
 bool IsInFragmentationContext(const PhysicalBoxFragment* fragment) {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
   return fragment && fragment->IsFragmentainerBox();
 }
 
@@ -427,8 +425,7 @@ PrePaintInfo PrePaintTreeWalk::CreatePrePaintInfo(
   return PrePaintInfo(fragment, child.offset, fragment->IsFirstForNode(),
                       !fragment->GetBreakToken(),
                       /* is_inside_fragment_child */ false,
-                      !RuntimeEnabledFeatures::FragmentedOofInCbEnabled() &&
-                          IsInFragmentationContext(context.current_container));
+                      IsInFragmentationContext(context.current_container));
 }
 
 FragmentData* PrePaintTreeWalk::GetOrCreateFragmentData(
@@ -582,8 +579,7 @@ void PrePaintTreeWalk::UpdateContextForOOFContainer(
   // contained by the object participates in the current block fragmentation
   // context. If we're not participating in block fragmentation, the containing
   // fragment of an OOF fragment is always simply the parent.
-  if (RuntimeEnabledFeatures::FragmentedOofInCbEnabled() ||
-      !IsInFragmentationContext(context.current_container) ||
+  if (!IsInFragmentationContext(context.current_container) ||
       (fragment && fragment->IsMonolithic())) {
     // Anonymous blocks are not allowed to be containing blocks, so we should
     // skip over any such elements.
@@ -621,13 +617,6 @@ void PrePaintTreeWalk::WalkInternal(const LayoutObject& object,
     if (!pre_paint_info->fragment_data)
       return;
   } else if (object.IsFragmentLessBox()) {
-    // CC Clip-path animations expect paint property updates to go through to
-    // update the composited paint status. However, because this box doesn't
-    // paint, we can safely mark the animation as non-composited. This is done
-    // for correctness and should have no material impact, at least until off-
-    // -screen / non-visible animations are handled more appropriately.
-    ClipPathClipper::FallbackClipPathAnimationIfNecessary(
-        object, /* should_force_fallback = */ true);
     return;
   }
 
@@ -743,8 +732,7 @@ const PhysicalBoxFragment* PrePaintTreeWalk::RebuildContextForMissedDescendant(
     PrePaintInfo pre_paint_info(
         box_fragment, paint_offset, /*is_first_for_node=*/false,
         /*is_last_for_node=*/false, /*is_inside_fragment_child=*/false,
-        !RuntimeEnabledFeatures::FragmentedOofInCbEnabled() &&
-            IsInFragmentationContext(context.current_container));
+        IsInFragmentationContext(context.current_container));
 
     // We're going to set up paint properties for the missing ancestors, and
     // update the context, but it should have no side-effects. That is, the
@@ -919,11 +907,9 @@ void PrePaintTreeWalk::WalkFragmentainer(
   fragmentainer_context.is_parent_first_for_node =
       fragmentainer.IsFirstForNode();
 
-  if (!RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-    // Always keep track of the current innermost fragmentainer we're handling,
-    // as they may serve as containing blocks for OOF descendants.
-    fragmentainer_context.current_container = &fragmentainer;
-  }
+  // Always keep track of the current innermost fragmentainer we're handling,
+  // as they may serve as containing blocks for OOF descendants.
+  fragmentainer_context.current_container = &fragmentainer;
 
   PaintPropertyTreeBuilderFragmentContext::ContainingBlockContext*
       containing_block_context = nullptr;
@@ -1149,8 +1135,7 @@ void PrePaintTreeWalk::WalkLayoutObjectChildren(
       PrePaintInfo pre_paint_info(
           box_fragment, paint_offset, is_first_for_node, is_last_for_node,
           is_inside_fragment_child,
-          !RuntimeEnabledFeatures::FragmentedOofInCbEnabled() &&
-              IsInFragmentationContext(container_for_child));
+          IsInFragmentationContext(container_for_child));
       Walk(*child, context, &pre_paint_info);
     } else {
       Walk(*child, context, /* pre_paint_info */ nullptr);
@@ -1299,8 +1284,6 @@ void PrePaintTreeWalk::Walk(const LayoutObject& object,
   // Early out from the tree walk if possible.
   if (!needs_tree_builder_context_update && !ObjectRequiresPrePaint(object) &&
       !ContextRequiresChildPrePaint(parent_context)) {
-    // The only time this should occur is if the object is a fragmentless box.
-    DCHECK(ClipPathClipper::ClipPathStatusResolved(object));
     return;
   }
 

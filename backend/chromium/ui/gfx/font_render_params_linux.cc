@@ -199,10 +199,6 @@ void SetForceDisableSubpixelFontRendering(bool disable) {
   force_disable_subpixel_font_rendering = disable;
 }
 
-bool GetFontRenderParamsSubpixelRenderingEnabledForTesting() {
-  return force_disable_subpixel_font_rendering;
-}
-
 FontRenderParams GetFontRenderParams(const FontRenderParamsQuery& query,
                                      std::string* family_out) {
   TRACE_EVENT0("fonts", "gfx::GetFontRenderParams");
@@ -274,12 +270,6 @@ FontRenderParams GetFontRenderParams(const FontRenderParamsQuery& query,
   }
 
   return params;
-}
-
-void ClearFontRenderParamsCacheForTest() {
-  SynchronizedCache& synchronized_cache = GetSynchronizedCache();
-  base::AutoLock lock(synchronized_cache.lock);
-  synchronized_cache.cache.Clear();
 }
 
 float GetFontRenderParamsDeviceScaleFactor() {

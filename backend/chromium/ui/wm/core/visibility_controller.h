@@ -68,15 +68,6 @@ class COMPONENT_EXPORT(UI_WM) SuspendChildWindowVisibilityAnimations {
   const bool original_enabled_;
 };
 
-// Enable visibility change animation for specific |window|. Use this if
-// you want to enable visibility change animation on a specific window without
-// affecting other windows in the same container. Calling this on a window
-// whose animation is already enabled either by this function, or
-// via SetChildWindowVisibilityChangesAnimatedbelow below is allowed and
-// the animation stays enabled.
-COMPONENT_EXPORT(UI_WM)
-void SetWindowVisibilityChangesAnimated(aura::Window* window);
-
 // Enable visibility change animation for all children of the |window|.
 // Typically applied to a container whose child windows should be animated
 // when their visibility changes.

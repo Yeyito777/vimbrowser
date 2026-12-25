@@ -257,13 +257,6 @@ InteractionSequence::Builder& InteractionSequence::Builder::SetContext(
   return *this;
 }
 
-InteractionSequence::Builder&
-InteractionSequence::Builder::SetDefaultStepStartMode(
-    StepStartMode step_start_mode) {
-  configuration_->step_start_mode = step_start_mode;
-  return *this;
-}
-
 std::unique_ptr<InteractionSequence> InteractionSequence::Builder::Build() {
   DCHECK(!configuration_->steps.empty());
   DCHECK(configuration_->context)
@@ -312,20 +305,6 @@ InteractionSequence::StepBuilder& InteractionSequence::StepBuilder::SetElement(
   DCHECK(element_spec);
   step_->id = element_spec.identifier();
   step_->element_name = element_spec.name();
-  return *this;
-}
-
-InteractionSequence::StepBuilder&
-InteractionSequence::StepBuilder::SetElementID(ElementIdentifier element_id) {
-  DCHECK(element_id);
-  step_->id = element_id;
-  return *this;
-}
-
-InteractionSequence::StepBuilder&
-InteractionSequence::StepBuilder::SetElementName(std::string_view name) {
-  step_->element_name = std::string(name);
-  step_->context = ContextMode::kAny;
   return *this;
 }
 
@@ -463,19 +442,6 @@ InteractionSequence::StepBuilder::SetStepStartMode(
 }
 
 InteractionSequence::StepBuilder&
-InteractionSequence::StepBuilder::SetEndCallback(StepEndCallback end_callback) {
-  step_->end_callback = std::move(end_callback);
-  return *this;
-}
-
-InteractionSequence::StepBuilder&
-InteractionSequence::StepBuilder::SetEndCallback(
-    base::OnceClosure end_callback) {
-  step_->end_callback = PushUnusedArg<TrackedElement*>(std::move(end_callback));
-  return *this;
-}
-
-InteractionSequence::StepBuilder&
 InteractionSequence::StepBuilder::SetDescription(
     std::string_view description) & {
   step_->description = std::string(description);
@@ -531,23 +497,6 @@ InteractionSequence::SubsequenceCondition InteractionSequence::AlwaysRun() {
       [](const InteractionSequence*, const TrackedElement*) { return true; });
 }
 
-// static
-std::unique_ptr<InteractionSequence::Step>
-InteractionSequence::WithInitialElement(TrackedElement* element,
-                                        StepStartCallback start_callback,
-                                        StepEndCallback end_callback) {
-  StepBuilder step;
-  step.step_->element = element;
-  step.SetType(StepType::kShown)
-      .SetElementID(element->identifier())
-      .SetContext(element->context())
-      .SetMustBeVisibleAtStart(true)
-      .SetMustRemainVisible(true)
-      .SetStartCallback(std::move(start_callback))
-      .SetEndCallback(std::move(end_callback));
-  return step.Build();
-}
-
 InteractionSequence::~InteractionSequence() {
   // We can abort during a step callback, but we cannot destroy this object.
   if (state_ != State::kNotStarted) {
@@ -564,18 +513,6 @@ void InteractionSequence::Start() {
     return;
   }
   StageNextStep();
-}
-
-void InteractionSequence::RunSynchronouslyForTesting() {
-  base::RunLoop run_loop;
-  quit_run_loop_closure_for_testing_ = run_loop.QuitClosure();
-  Start();
-  run_loop.Run();
-}
-
-bool InteractionSequence::IsCurrentStepInAnyContextForTesting() const {
-  CHECK(current_step_);
-  return current_step_->in_any_context;
 }
 
 bool InteractionSequence::IsCurrentStepImmediateForTesting() const {

@@ -665,9 +665,6 @@ void JSFunctionData::Cache(JSHeapBroker* broker) {
     if (has_instance_prototype_) {
       has_initial_map_ = prototype_or_initial_map_->IsMap();
       if (has_initial_map_) {
-        // MapData is not used for initial_map_ because some
-        // AlwaysSharedSpaceJSObject subclass constructors (e.g. SharedArray)
-        // have initial maps in RO space, which can be accessed directly.
         initial_map_ = prototype_or_initial_map_;
 
         MapRef initial_map_ref = TryMakeRef<Map>(broker, initial_map_).value();

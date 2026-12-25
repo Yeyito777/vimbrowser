@@ -36,7 +36,6 @@
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/layout/layout_object.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/overscroll/overscroll_area_tracker.h"
 #include "third_party/blink/renderer/core/style/computed_style_constants.h"
 #include "third_party/blink/renderer/core/view_transition/view_transition_pseudo_element_base.h"
 
@@ -48,8 +47,7 @@ inline static bool HasDisplayContentsStyle(const Node& node) {
 }
 
 static bool IsLayoutObjectReparented(const LayoutObject* layout_object) {
-  return layout_object->IsInTopOrViewTransitionLayer() ||
-         layout_object->Style()->IsInternalOverscrollPositionAuto();
+  return layout_object->IsInTopOrViewTransitionLayer();
 }
 
 static Node* PreviousLayoutSiblingOfElement(Element& element) {
@@ -184,16 +182,6 @@ Node* LayoutTreeBuilderTraversal::NextSibling(const Node& node) {
       }
       [[fallthrough]];
     case kPseudoIdScrollButtonBlockEnd:
-      if (Node* next =
-              parent_element->GetPseudoElement(kPseudoIdOverscrollAreaParent)) {
-        return next;
-      }
-      [[fallthrough]];
-    case kPseudoIdOverscrollAreaParent:
-      if (Node* next = parent_element->GetPseudoElement(kPseudoIdCheckMark)) {
-        return next;
-      }
-      [[fallthrough]];
     case kPseudoIdCheckMark:
       if (Node* next = parent_element->GetPseudoElement(kPseudoIdBefore))
         return next;
@@ -351,17 +339,6 @@ Node* LayoutTreeBuilderTraversal::PreviousSibling(const Node& node) {
       }
       [[fallthrough]];
     case kPseudoIdCheckMark:
-      if (Node* previous =
-              parent_element->GetPseudoElement(kPseudoIdOverscrollAreaParent)) {
-        return previous;
-      }
-      [[fallthrough]];
-    case kPseudoIdOverscrollAreaParent:
-      if (Node* previous =
-              parent_element->GetPseudoElement(kPseudoIdScrollButtonBlockEnd)) {
-        return previous;
-      }
-      [[fallthrough]];
     case kPseudoIdScrollButtonBlockEnd:
       if (Node* previous = parent_element->GetPseudoElement(
               kPseudoIdScrollButtonInlineEnd)) {
@@ -515,10 +492,6 @@ Node* LayoutTreeBuilderTraversal::FirstChild(const Node& node) {
   }
   if (Node* first =
           current_element->GetPseudoElement(kPseudoIdScrollButtonBlockEnd)) {
-    return first;
-  }
-  if (Node* first =
-          current_element->GetPseudoElement(kPseudoIdOverscrollAreaParent)) {
     return first;
   }
   if (const ColumnPseudoElementsVector* columns =

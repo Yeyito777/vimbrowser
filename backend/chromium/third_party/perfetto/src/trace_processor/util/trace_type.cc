@@ -27,8 +27,6 @@
 #include "perfetto/protozero/proto_utils.h"
 #include "src/trace_processor/importers/perf_text/perf_text_sample_line_parser.h"
 
-#include "protos/perfetto/trace/trace.pbzero.h"
-#include "protos/perfetto/trace/trace_packet.pbzero.h"
 #include "protos/third_party/pprof/profile.pbzero.h"
 
 namespace perfetto::trace_processor {
@@ -49,13 +47,6 @@ constexpr size_t kTarMagicOffset = 257;
 constexpr char kSimpleperfMagic[] = {'S', 'I', 'M', 'P', 'L',
                                      'E', 'P', 'E', 'R', 'F'};
 
-constexpr uint8_t kTracePacketTag =
-    protozero::proto_utils::MakeTagLengthDelimited(
-        protos::pbzero::Trace::kPacketFieldNumber);
-constexpr uint16_t kModuleSymbolsTag =
-    protozero::proto_utils::MakeTagLengthDelimited(
-        protos::pbzero::TracePacket::kModuleSymbolsFieldNumber);
-
 std::string RemoveWhitespace(std::string str) {
   str.erase(std::remove_if(str.begin(), str.end(), base::IsSpace), str.end());
   return str;
@@ -71,36 +62,6 @@ bool MatchesMagic(const uint8_t* data,
   }
 
   return memcmp(data + offset, magic, N) == 0;
-}
-
-bool IsProtoTraceWithSymbols(const uint8_t* ptr, size_t size) {
-  const uint8_t* const end = ptr + size;
-
-  uint64_t tag;
-  const uint8_t* next = protozero::proto_utils::ParseVarInt(ptr, end, &tag);
-
-  if (next == ptr || tag != kTracePacketTag) {
-    return false;
-  }
-
-  ptr = next;
-  uint64_t field_length;
-  next = protozero::proto_utils::ParseVarInt(ptr, end, &field_length);
-  if (next == ptr) {
-    return false;
-  }
-  ptr = next;
-
-  if (field_length == 0) {
-    return false;
-  }
-
-  next = protozero::proto_utils::ParseVarInt(ptr, end, &tag);
-  if (next == ptr) {
-    return false;
-  }
-
-  return tag == kModuleSymbolsTag;
 }
 
 bool IsPprofProfile(const uint8_t* data, size_t size) {
@@ -436,9 +397,6 @@ TraceType GuessTraceType(const uint8_t* data, size_t size) {
   // Systrace with no header or leading HTML.
   if (base::StartsWith(start, " "))
     return kSystraceTraceType;
-
-  if (IsProtoTraceWithSymbols(data, size))
-    return kSymbolsTraceType;
 
   if (IsPprofProfile(data, size))
     return kPprofTraceType;

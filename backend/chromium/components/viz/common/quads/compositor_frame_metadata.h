@@ -206,11 +206,6 @@ class VIZ_COMMON_EXPORT CompositorFrameMetadata {
   // be replaced with ResourceIds in the Viz process.
   bool has_shared_element_resources = false;
 
-  // When set, the compositor frame submission also informs viz to issue a
-  // screenshot against the previous surface.
-  std::optional<blink::SameDocNavigationScreenshotDestinationToken>
-      screenshot_destination;
-
   // When set, this frame contains software resources. See
   // TransferableResource::is_software for details.
   bool is_software = false;

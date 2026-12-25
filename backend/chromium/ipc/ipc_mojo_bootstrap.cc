@@ -1341,57 +1341,6 @@ bool ControllerMemoryDumpProvider::OnMemoryDump(
   return true;
 }
 
-class MojoBootstrapImpl : public MojoBootstrap {
- public:
-  MojoBootstrapImpl(
-      mojo::ScopedMessagePipeHandle handle,
-      const scoped_refptr<ChannelAssociatedGroupController> controller)
-      : controller_(controller),
-        associated_group_(controller),
-        handle_(std::move(handle)) {}
-
-  MojoBootstrapImpl(const MojoBootstrapImpl&) = delete;
-  MojoBootstrapImpl& operator=(const MojoBootstrapImpl&) = delete;
-
-  ~MojoBootstrapImpl() override {
-    controller_->ShutDown();
-  }
-
- private:
-  void Connect(
-      mojo::PendingAssociatedRemote<mojom::Channel>* sender,
-      mojo::PendingAssociatedReceiver<mojom::Channel>* receiver) override {
-    controller_->Bind(std::move(handle_), sender, receiver);
-  }
-
-  void StartReceiving() override { controller_->StartReceiving(); }
-
-  void Pause() override {
-    controller_->Pause();
-  }
-
-  void Unpause() override {
-    controller_->Unpause();
-  }
-
-  void Flush() override {
-    controller_->FlushOutgoingMessages();
-  }
-
-  mojo::AssociatedGroup* GetAssociatedGroup() override {
-    return &associated_group_;
-  }
-
-  void SetUrgentMessageObserver(UrgentMessageObserver* observer) override {
-    controller_->SetUrgentMessageObserver(observer);
-  }
-
-  scoped_refptr<ChannelAssociatedGroupController> controller_;
-  mojo::AssociatedGroup associated_group_;
-
-  mojo::ScopedMessagePipeHandle handle_;
-};
-
 }  // namespace
 
 ScopedAllowOffSequenceChannelAssociatedBindings::
@@ -1401,16 +1350,46 @@ ScopedAllowOffSequenceChannelAssociatedBindings::
 ScopedAllowOffSequenceChannelAssociatedBindings::
     ~ScopedAllowOffSequenceChannelAssociatedBindings() = default;
 
-// static
-std::unique_ptr<MojoBootstrap> MojoBootstrap::Create(
+MojoBootstrap::MojoBootstrap(
     mojo::ScopedMessagePipeHandle handle,
     Channel::Mode mode,
     const scoped_refptr<base::SingleThreadTaskRunner>& ipc_task_runner,
-    const scoped_refptr<base::SingleThreadTaskRunner>& proxy_task_runner) {
-  return std::make_unique<MojoBootstrapImpl>(
-      std::move(handle),
-      base::MakeRefCounted<ChannelAssociatedGroupController>(
-          mode == Channel::MODE_SERVER, ipc_task_runner, proxy_task_runner));
+    const scoped_refptr<base::SingleThreadTaskRunner>& proxy_task_runner)
+    : controller_(base::MakeRefCounted<ChannelAssociatedGroupController>(
+          mode == Channel::MODE_SERVER,
+          ipc_task_runner,
+          proxy_task_runner)),
+      associated_group_(controller_),
+      handle_(std::move(handle)) {}
+
+MojoBootstrap::~MojoBootstrap() {
+  controller_->ShutDown();
+}
+
+void MojoBootstrap::Connect(
+    mojo::PendingAssociatedRemote<mojom::Channel>* sender,
+    mojo::PendingAssociatedReceiver<mojom::Channel>* receiver) {
+  controller_->Bind(std::move(handle_), sender, receiver);
+}
+
+void MojoBootstrap::StartReceiving() {
+  controller_->StartReceiving();
+}
+
+void MojoBootstrap::Pause() {
+  controller_->Pause();
+}
+
+void MojoBootstrap::Unpause() {
+  controller_->Unpause();
+}
+
+void MojoBootstrap::Flush() {
+  controller_->FlushOutgoingMessages();
+}
+
+void MojoBootstrap::SetUrgentMessageObserver(UrgentMessageObserver* observer) {
+  controller_->SetUrgentMessageObserver(observer);
 }
 
 }  // namespace IPC

@@ -42,7 +42,6 @@
 #include "ui/gfx/native_ui_types.h"
 #include "ui/native_theme/native_theme_mac.h"
 #include "ui/views/bubble/bubble_dialog_delegate_view.h"
-#include "ui/views/cocoa/immersive_mode_reveal_client.h"
 #include "ui/views/cocoa/native_widget_mac_event_monitor.h"
 #include "ui/views/cocoa/text_input_host.h"
 #include "ui/views/cocoa/tooltip_manager_mac.h"
@@ -1556,28 +1555,13 @@ void NativeWidgetMacNSWindowHost::OnWindowStateRestorationDataChanged(
 }
 
 void NativeWidgetMacNSWindowHost::OnImmersiveFullscreenToolbarRevealChanged(
-    bool is_revealed) {
-  if (immersive_mode_reveal_client_) {
-    immersive_mode_reveal_client_->OnImmersiveModeToolbarRevealChanged(
-        is_revealed);
-  }
-}
+    bool is_revealed) {}
 
 void NativeWidgetMacNSWindowHost::OnImmersiveFullscreenMenuBarRevealChanged(
-    double reveal_amount) {
-  if (immersive_mode_reveal_client_) {
-    immersive_mode_reveal_client_->OnImmersiveModeMenuBarRevealChanged(
-        reveal_amount);
-  }
-}
+    double reveal_amount) {}
 
 void NativeWidgetMacNSWindowHost::OnAutohidingMenuBarHeightChanged(
-    int menu_bar_height) {
-  if (immersive_mode_reveal_client_) {
-    immersive_mode_reveal_client_->OnAutohidingMenuBarHeightChanged(
-        menu_bar_height);
-  }
-}
+    int menu_bar_height) {}
 
 void NativeWidgetMacNSWindowHost::DoDialogButtonAction(
     ui::mojom::DialogButton button) {

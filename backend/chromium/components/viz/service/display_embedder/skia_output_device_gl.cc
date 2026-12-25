@@ -8,7 +8,6 @@
 #include <utility>
 
 #include "base/debug/alias.h"
-#include "base/functional/callback_helpers.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/notreached.h"
 #include "base/time/time.h"
@@ -104,8 +103,7 @@ SkiaOutputDeviceGL::SkiaOutputDeviceGL(
                        std::move(memory_tracker),
                        std::move(did_swap_buffer_complete_callback)),
       context_state_(context_state),
-      gl_surface_(std::move(gl_surface)),
-      supports_async_swap_(gl_surface_->SupportsAsyncSwap()) {
+      gl_surface_(std::move(gl_surface)) {
   capabilities_.uses_default_gl_framebuffer = true;
   capabilities_.output_surface_origin = gl_surface_->GetOrigin();
   capabilities_.supports_post_sub_buffer = gl_surface_->SupportsPostSubBuffer();
@@ -113,7 +111,8 @@ SkiaOutputDeviceGL::SkiaOutputDeviceGL(
           .disable_post_sub_buffers_for_onscreen_surfaces) {
     capabilities_.supports_post_sub_buffer = false;
   }
-  capabilities_.max_pending_swaps = gl_surface_->GetBufferCount() - 1;
+  // The surface is double-buffered.
+  capabilities_.max_pending_swaps = 1;
 
   DCHECK(context_state_);
   DCHECK(gl_surface_);
@@ -133,8 +132,7 @@ SkiaOutputDeviceGL::SkiaOutputDeviceGL(
   auto color_type = kRGBA_8888_SkColorType;
 
   if (alpha_bits == 0) {
-    color_type = gl_surface_->GetFormat().IsRGB565() ? kRGB_565_SkColorType
-                                                     : kRGB_888x_SkColorType;
+    color_type = kRGB_888x_SkColorType;
     // Skia disables RGBx on some GPUs, fallback to RGBA if it's the
     // case. This doesn't change framebuffer itself, as we already allocated it,
     // but will change any temporary buffer Skia needs to allocate.
@@ -190,7 +188,6 @@ bool SkiaOutputDeviceGL::Reshape(const ReshapeParams& params) {
   SkSurfaceProps surface_props;
 
   GrGLFramebufferInfo framebuffer_info = {0};
-  DCHECK_EQ(gl_surface_->GetBackingFramebufferObject(), 0u);
 
   auto* gr_context = context_state_->gr_context();
 
@@ -229,7 +226,7 @@ bool SkiaOutputDeviceGL::Reshape(const ReshapeParams& params) {
   gpu::gles2::GLES2Util::ComputeImageDataSizes(
       size.width(), size.height(), 1 /* depth */, format, type,
       4 /* alignment */, &estimated_size, nullptr, nullptr);
-  backbuffer_estimated_size_ = estimated_size * gl_surface_->GetBufferCount();
+  backbuffer_estimated_size_ = estimated_size * 2;
   memory_type_tracker_->TrackMemAlloc(backbuffer_estimated_size_);
 
   return !!sk_surface_;
@@ -250,47 +247,16 @@ void SkiaOutputDeviceGL::Present(const std::optional<gfx::Rect>& update_rect,
       gfx::Size(sk_surface_->width(), sk_surface_->height());
 
   auto data = frame.data;
-  if (supports_async_swap_) {
-    auto callback = base::BindOnce(
-        &SkiaOutputDeviceGL::DoFinishSwapBuffersAsync,
-        weak_ptr_factory_.GetWeakPtr(), surface_size, std::move(frame));
-
-    if (update_rect) {
-      gl_surface_->PostSubBufferAsync(
-          update_rect->x(), update_rect->y(), update_rect->width(),
-          update_rect->height(), std::move(callback), std::move(feedback),
-          std::move(data));
-    } else {
-      gl_surface_->SwapBuffersAsync(std::move(callback), std::move(feedback),
-                                    std::move(data));
-    }
+  gfx::SwapResult result;
+  if (update_rect) {
+    result = gl_surface_->PostSubBuffer(
+        update_rect->x(), update_rect->y(), update_rect->width(),
+        update_rect->height(), std::move(feedback), std::move(data));
   } else {
-    gfx::SwapResult result;
-    if (update_rect) {
-      result = gl_surface_->PostSubBuffer(
-          update_rect->x(), update_rect->y(), update_rect->width(),
-          update_rect->height(), std::move(feedback), std::move(data));
-    } else {
-      result = gl_surface_->SwapBuffers(std::move(feedback), std::move(data));
-    }
-    DoFinishSwapBuffers(surface_size, std::move(frame),
-                        gfx::SwapCompletionResult(result));
+    result = gl_surface_->SwapBuffers(std::move(feedback), std::move(data));
   }
-}
-
-void SkiaOutputDeviceGL::DoFinishSwapBuffersAsync(
-    const gfx::Size& size,
-    OutputSurfaceFrame frame,
-    gfx::SwapCompletionResult result) {
-  DCHECK(result.release_fence.is_null());
-  FinishSwapBuffers(std::move(result), size, std::move(frame));
-}
-
-void SkiaOutputDeviceGL::DoFinishSwapBuffers(const gfx::Size& size,
-                                             OutputSurfaceFrame frame,
-                                             gfx::SwapCompletionResult result) {
-  DCHECK(result.release_fence.is_null());
-  FinishSwapBuffers(std::move(result), size, std::move(frame));
+  FinishSwapBuffers(gfx::SwapCompletionResult(result), surface_size,
+                    std::move(frame));
 }
 
 SkSurface* SkiaOutputDeviceGL::BeginPaint(

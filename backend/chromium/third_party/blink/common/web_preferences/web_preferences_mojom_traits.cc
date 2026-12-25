@@ -36,8 +36,7 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
       !data.ReadOutputDeviceUpdateAbilityType(
           &out->output_device_update_ability_type) ||
       !data.ReadPrimaryHoverType(&out->primary_hover_type) ||
-      !data.ReadViewportStyle(&out->viewport_style) ||
-      !data.ReadRootScrollbarThemeColor(&out->root_scrollbar_theme_color)) {
+      !data.ReadViewportStyle(&out->viewport_style)) {
     return false;
   }
 
@@ -101,7 +100,6 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->spatial_navigation_enabled = data.spatial_navigation_enabled();
   out->v8_cache_options = data.v8_cache_options();
   out->record_whole_document = data.record_whole_document();
-  out->stylus_handwriting_enabled = data.stylus_handwriting_enabled();
   out->cookie_enabled = data.cookie_enabled();
   out->double_tap_to_zoom_enabled = data.double_tap_to_zoom_enabled();
   out->text_autosizing_enabled = data.text_autosizing_enabled();

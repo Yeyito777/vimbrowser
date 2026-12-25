@@ -2882,15 +2882,13 @@ void RenderFrameImpl::CommitSameDocumentNavigation(
       initiator_origin =
           navigation_state->common_params().initiator_origin.value();
     }
-    bool should_skip_screenshot =
-        navigation_state->commit_params().should_skip_screenshot;
 
     // Load the request.
     commit_status = frame_->CommitSameDocumentNavigation(
         url, load_type, item_for_history_navigation, is_client_redirect,
         started_with_transient_activation, initiator_origin,
         is_browser_initiated, has_ua_visual_transition,
-        soft_navigation_heuristics_task_id, should_skip_screenshot);
+        soft_navigation_heuristics_task_id);
 
     // If `commit_status` is Ok, RunCommitSameDocumentNavigationCallback() was
     // called in DidCommitNavigationInternal() or the NavigationApi deferred the
@@ -3635,8 +3633,6 @@ void RenderFrameImpl::DidFinishSameDocumentNavigation(
     bool is_synchronously_committed,
     blink::mojom::SameDocumentNavigationType same_document_navigation_type,
     bool is_client_redirect,
-    const std::optional<blink::SameDocNavigationScreenshotDestinationToken>&
-        screenshot_destination,
     base::UnguessableToken same_document_metrics_token) {
   TRACE_EVENT1("navigation,rail",
                "RenderFrameImpl::didFinishSameDocumentNavigation",
@@ -3664,8 +3660,6 @@ void RenderFrameImpl::DidFinishSameDocumentNavigation(
       document_loader->LastNavigationHadTransientUserActivation();
   same_document_params->should_replace_current_entry =
       document_loader->ReplacesCurrentHistoryItem();
-  same_document_params->navigation_entry_screenshot_destination =
-      screenshot_destination;
   same_document_params->same_document_metrics_token =
       same_document_metrics_token;
 

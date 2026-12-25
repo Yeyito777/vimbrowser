@@ -35,7 +35,6 @@ class SingleThreadTaskRunner;
 
 namespace IPC {
 
-class ChannelFactory;
 class UrgentMessageObserver;
 
 //-----------------------------------------------------------------------------
@@ -69,44 +68,19 @@ class UrgentMessageObserver;
 //
 class COMPONENT_EXPORT(IPC) ChannelProxy {
  public:
-  // Initializes a channel proxy.  The channel_handle and mode parameters are
-  // passed directly to the underlying IPC::Channel.  The listener is called on
-  // the thread that creates the ChannelProxy.  The filter's OnMessageReceived
-  // method is called on the thread where the IPC::Channel is running.  The
-  // filter may be null if the consumer is not interested in handling messages
-  // on the background thread.  Any message not handled by the filter will be
-  // dispatched to the listener.  The given task runner correspond to a thread
-  // on which IPC::Channel is created and used (e.g. IO thread).
-  static std::unique_ptr<ChannelProxy> Create(
-      const mojo::MessagePipeHandle& channel_handle,
-      Channel::Mode mode,
-      Listener* listener,
-      const scoped_refptr<base::SingleThreadTaskRunner>& ipc_task_runner,
-      const scoped_refptr<base::SingleThreadTaskRunner>& listener_task_runner);
-
-  static std::unique_ptr<ChannelProxy> Create(
-      std::unique_ptr<ChannelFactory> factory,
-      Listener* listener,
-      const scoped_refptr<base::SingleThreadTaskRunner>& ipc_task_runner,
-      const scoped_refptr<base::SingleThreadTaskRunner>& listener_task_runner);
-
-  // Constructs a ChannelProxy without initializing it.
+  // The listener is called on `listener_task_runner`, which must belong to the
+  // thread that creates the ChannelProxy. `ipc_task_runner` corresponds to the
+  // thread on which IPC::Channel is used (e.g. IO thread).
   ChannelProxy(
       Listener* listener,
       const scoped_refptr<base::SingleThreadTaskRunner>& ipc_task_runner,
       const scoped_refptr<base::SingleThreadTaskRunner>& listener_task_runner);
 
-  virtual ~ChannelProxy();
+  ~ChannelProxy();
 
-  // Initializes the channel proxy. Only call this once to initialize a channel
-  // proxy that was not initialized in its constructor. If |create_pipe_now| is
-  // true, the pipe is created synchronously. Otherwise it's created on the IO
-  // thread.
-  void Init(const mojo::MessagePipeHandle& channel_handle,
-            Channel::Mode mode,
-            bool create_pipe_now);
-  void Init(std::unique_ptr<ChannelFactory> factory,
-            bool create_pipe_now);
+  // Creates the channel over `handle` and connects it on the IPC thread. Must
+  // be called exactly once.
+  void Init(mojo::ScopedMessagePipeHandle handle, Channel::Mode mode);
 
   // Pause the channel. Subsequent calls to Send() will be internally queued
   // until Unpause() is called. Queued messages will not be sent until the
@@ -171,12 +145,7 @@ class COMPONENT_EXPORT(IPC) ChannelProxy {
   // Called to clear the pointer to the IPC task runner when it's going away.
   void ClearIPCTaskRunner();
 
- protected:
-  class Context;
-  // A subclass uses this constructor if it needs to add more information
-  // to the internal state.
-  explicit ChannelProxy(Context* context);
-
+ private:
   // Used internally to hold state that is referenced on the IPC thread.
   class Context : public base::RefCountedThreadSafe<Context>,
                   public Listener {
@@ -190,11 +159,8 @@ class COMPONENT_EXPORT(IPC) ChannelProxy {
       return ipc_task_runner_.get();
     }
 
-    scoped_refptr<base::SingleThreadTaskRunner> listener_task_runner() {
-      return default_listener_task_runner_;
-    }
-
-   protected:
+   private:
+    friend class ChannelProxy;
     friend class base::RefCountedThreadSafe<Context>;
     ~Context() override;
 
@@ -210,19 +176,17 @@ class COMPONENT_EXPORT(IPC) ChannelProxy {
     void FlushChannel();
 
     // Like Open and Close, but called on the IPC thread.
-    virtual void OnChannelOpened();
-    virtual void OnChannelClosed();
+    void OnChannelOpened();
+    void OnChannelClosed();
 
     // Called on the consumers thread when the ChannelProxy is closed.  At that
     // point the consumer is telling us that they don't want to receive any
     // more messages, so we honor that wish by forgetting them!
-    virtual void Clear();
-
-   private:
-    friend class ChannelProxy;
+    void Clear();
 
     // Create the Channel
-    void CreateChannel(std::unique_ptr<ChannelFactory> factory);
+    void CreateChannel(mojo::ScopedMessagePipeHandle handle,
+                       Channel::Mode mode);
 
     // Methods called on the listener thread.
     void OnDispatchConnected();
@@ -282,9 +246,6 @@ class COMPONENT_EXPORT(IPC) ChannelProxy {
 
   Context* context() { return context_.get(); }
 
-  bool did_init() const { return did_init_; }
-
- private:
   template <typename Interface>
   static void BindPendingAssociatedReceiver(
       const AssociatedInterfaceFactory<Interface>& factory,

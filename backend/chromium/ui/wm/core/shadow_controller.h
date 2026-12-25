@@ -38,9 +38,6 @@ class COMPONENT_EXPORT(UI_WM) ShadowController
  public:
   // Returns the shadow for the |window|, or NULL if no shadow exists.
   static ui::Shadow* GetShadowForWindow(aura::Window* window);
-  // Generate an elevation to shadow colors map with given color provider.
-  static ui::Shadow::ElevationToColorsMap GenerateShadowColorsMap(
-      const ui::ColorProvider* color_provider);
 
   ShadowController(ActivationClient* activation_client,
                    std::unique_ptr<ShadowControllerDelegate> delegate,

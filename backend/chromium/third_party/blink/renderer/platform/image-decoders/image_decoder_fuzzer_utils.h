@@ -14,13 +14,9 @@ namespace blink {
 
 enum class DecoderType {
   kBmpDecoder,
-  kBmpRustDecoder,
   kJpegDecoder,
   kPngDecoder,
   kAvifDecoder,
-#if BUILDFLAG(ENABLE_JXL_DECODER)
-  kJxlDecoder,
-#endif
 };
 
 std::unique_ptr<ImageDecoder> CreateImageDecoder(DecoderType decoder_type,

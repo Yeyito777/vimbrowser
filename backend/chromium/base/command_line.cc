@@ -24,7 +24,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"
 
-
 namespace base {
 
 CommandLine* CommandLine::current_process_commandline_ = nullptr;
@@ -51,7 +50,6 @@ size_t switch_prefix_count = std::size(kSwitchPrefixes);
 bool IsSwitchNameValid(std::string_view switch_name) {
   return ToLowerASCII(switch_name) == switch_name;
 }
-
 
 size_t GetSwitchPrefixLength(CommandLine::StringViewType string) {
   for (size_t i = 0; i < switch_prefix_count; ++i) {
@@ -97,15 +95,7 @@ bool IsSwitchWithKey(CommandLine::StringViewType string,
          switch_key_without_prefix;
 }
 
-
 }  // namespace
-
-// static
-void CommandLine::SetDuplicateSwitchHandler(
-    std::unique_ptr<DuplicateSwitchHandler> new_duplicate_switch_handler) {
-  delete g_duplicate_switch_handler;
-  g_duplicate_switch_handler = new_duplicate_switch_handler.release();
-}
 
 CommandLine::CommandLine(NoProgram no_program) : argv_(1), begin_args_(1) {}
 
@@ -144,7 +134,6 @@ CommandLine& CommandLine::operator=(CommandLine&& other) noexcept {
   return *this;
 }
 CommandLine::~CommandLine() = default;
-
 
 // static
 bool CommandLine::Init(int argc, const char* const* argv) {
@@ -196,14 +185,6 @@ CommandLine* CommandLine::ForCurrentProcess() {
 bool CommandLine::InitializedForCurrentProcess() {
   return !!current_process_commandline_;
 }
-
-// static
-CommandLine CommandLine::FromArgvWithoutProgram(const StringVector& argv) {
-  CommandLine cmd(NO_PROGRAM);
-  cmd.AppendSwitchesAndArguments(argv);
-  return cmd;
-}
-
 
 void CommandLine::InitFromArgv(int argc,
                                const CommandLine::CharType* const* argv) {
@@ -454,7 +435,6 @@ void CommandLine::PrependWrapper(StringViewType wrapper) {
   begin_args_ += wrapper_argv.size();
 }
 
-
 void CommandLine::AppendSwitchesAndArguments(span<const StringType> argv) {
   bool parse_switches = true;
   for (StringType arg : argv) {
@@ -513,11 +493,9 @@ CommandLine::StringType CommandLine::GetCommandLineString() const {
   return string;
 }
 
-
 CommandLine::StringType CommandLine::GetArgumentsString() const {
   return GetArgumentsStringInternal(/*allow_unsafe_insert_sequences=*/false);
 }
-
 
 void CommandLine::DetachFromCurrentSequence() {
 #if BUILDFLAG(ENABLE_COMMANDLINE_SEQUENCE_CHECKS)

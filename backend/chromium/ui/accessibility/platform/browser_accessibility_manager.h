@@ -70,23 +70,6 @@ class BrowserAccessibilityManager;
 using GeneratedEventCallbackForTesting = base::RepeatingCallback<
     void(BrowserAccessibilityManager*, AXEventGenerator::Event, AXNodeID)>;
 
-COMPONENT_EXPORT(AX_PLATFORM)
-AXTreeUpdate MakeAXTreeUpdateForTesting(
-    const AXNodeData& node,
-    const AXNodeData& node2 = AXNodeData(),
-    const AXNodeData& node3 = AXNodeData(),
-    const AXNodeData& node4 = AXNodeData(),
-    const AXNodeData& node5 = AXNodeData(),
-    const AXNodeData& node6 = AXNodeData(),
-    const AXNodeData& node7 = AXNodeData(),
-    const AXNodeData& node8 = AXNodeData(),
-    const AXNodeData& node9 = AXNodeData(),
-    const AXNodeData& node10 = AXNodeData(),
-    const AXNodeData& node11 = AXNodeData(),
-    const AXNodeData& node12 = AXNodeData(),
-    const AXNodeData& node13 = AXNodeData(),
-    const AXNodeData& node14 = AXNodeData());
-
 // This is all of the information about the current find in page result,
 // so we can activate it if requested.
 struct BrowserAccessibilityFindInPageInfo {
@@ -173,15 +156,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
   // does not make a new reference.
   BrowserAccessibility* GetFromID(int32_t id) const;
 
-  // If this tree has a parent tree, return the parent node in that tree.
-  BrowserAccessibility* GetParentNodeFromParentTreeAsBrowserAccessibility()
-      const;
-
-  // In general, there is only a single node with the role of kRootWebArea,
-  // but if a popup is opened, a second nested "root" is created in the same
-  // tree as the "true" root. This will keep track of the nested root node.
-  BrowserAccessibility* GetPopupRoot() const;
-
   // Called to notify the accessibility manager that its associated native
   // view got focused.
   virtual void OnWindowFocused();
@@ -196,29 +170,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
   void NavigationSucceeded();
   void NavigationFailed();
   void DidStopLoading();
-
-  // For testing only, register a function to be called when
-  // a generated event is fired from this BrowserAccessibilityManager.
-  void SetGeneratedEventCallbackForTesting(
-      const GeneratedEventCallbackForTesting& callback);
-
-  // For testing only, register a function to be called when handling
-  // accessibility events.
-  void SetAccessibilityEventsCallbackForTesting(
-      const base::RepeatingClosure& callback);
-
-  // For testing only, register a function to be called when nodes
-  // change location / bounding box in this BrowserAccessibilityManager.
-  void SetLocationChangeCallbackForTesting(
-      const base::RepeatingClosure& callback);
-
-  // Normally we avoid firing accessibility focus events when the containing
-  // native window isn't focused, and we also delay some other events like
-  // live region events to improve screen reader compatibility.
-  // However, this can lead to test flakiness, so for testing, simplify
-  // this behavior and just fire all events with no delay as if the window
-  // had focus.
-  static void NeverSuppressOrDelayEventsForTesting();
 
   // Accessibility actions. All of these are implemented asynchronously
   // by sending a message to the renderer to perform the respective action
@@ -261,7 +212,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
   void SetSelection(const AXActionData& action_data);
   void SetSelection(const BrowserAccessibility::AXRange& range);
   void ShowContextMenu(const BrowserAccessibility& node);
-  void SignalEndOfTest();
   void StitchChildTree(const BrowserAccessibility& node,
                        const AXTreeID& child_tree_id);
 
@@ -322,14 +272,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
   // focused.
   BrowserAccessibility* GetActiveDescendant(BrowserAccessibility* node) const;
 
-  // Given a focused node |focus|, returns a list of nodes that the focused
-  // node controls.
-  std::vector<BrowserAccessibility*> GetAriaControls(
-      const BrowserAccessibility* focus) const;
-
-  // Returns true if native focus is anywhere in this WebContents or not.
-  bool NativeViewHasFocus();
-
   // True by default, but some platforms want to treat the root
   // scroll offsets separately.
   bool UseRootScrollOffsetsWhenComputingBounds();
@@ -337,8 +279,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
 
   // Walk the tree using depth-first pre-order traversal.
   static BrowserAccessibility* NextInTreeOrder(
-      const BrowserAccessibility* object);
-  static BrowserAccessibility* NextNonDescendantInTreeOrder(
       const BrowserAccessibility* object);
   static BrowserAccessibility* PreviousInTreeOrder(
       const BrowserAccessibility* object,
@@ -419,7 +359,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
   // AXPlatformTreeManager overrides.
   AXPlatformNode* GetPlatformNodeFromTree(AXNodeID node_id) const override;
   AXPlatformNode* GetPlatformNodeFromTree(const AXNode&) const override;
-  AXPlatformNodeDelegate* RootDelegate() const override;
 
   AXPlatformTreeManagerDelegate* delegate() const { return delegate_; }
 
@@ -440,12 +379,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
   // Returns whether this is the root frame.
   bool IsRootFrameManager() const;
 
-  // Get a snapshot of the current tree as an AXTreeUpdate.
-  AXTreeUpdate SnapshotAXTreeForTesting();
-
-  // Use a custom device scale factor for testing.
-  void UseCustomDeviceScaleFactorForTesting(float device_scale_factor);
-
   // Given a point in physical pixel coordinates, trigger an asynchronous hit
   // test but return the best possible match instantly.
   BrowserAccessibility* CachingAsyncHitTest(
@@ -460,11 +393,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
 
   // Returns the current page scale factor for this frame.
   float GetPageScaleFactor() const;
-
-  // Builds a cache for hit testing an AXTree. Note that the structure is cache
-  // from the last time this was called and must be updated if the underlying
-  // AXTree is modified.
-  void BuildAXTreeHitTestCache();
 
   // This is an approximate hit test that only uses the information in
   // the browser process to compute the correct result. It will not return

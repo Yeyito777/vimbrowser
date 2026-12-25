@@ -18,6 +18,7 @@
 #include "components/viz/common/resources/transferable_resource.h"
 #include "components/viz/service/display/direct_renderer.h"
 #include "components/viz/service/display/display_resource_provider_skia.h"
+#include "components/viz/service/display/resource_fence.h"
 #include "components/viz/service/viz_service_export.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "third_party/skia/include/core/SkCanvas.h"
@@ -51,7 +52,6 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
                const DebugRendererSettings* debug_settings,
                OutputSurface* output_surface,
                DisplayResourceProviderSkia* resource_provider,
-               OverlayProcessorInterface* overlay_processor,
                SkiaOutputSurface* skia_output_surface);
 
   SkiaRenderer(const SkiaRenderer&) = delete;
@@ -61,11 +61,12 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
 
   void SwapBuffers(SwapFrameData swap_frame_data) override;
   void SwapBuffersSkipped() override;
-  void SwapBuffersComplete(const gpu::SwapBuffersCompleteParams& params,
-                           gfx::GpuFenceHandle release_fence) override;
-  void BuffersPresented() override;
+#if BUILDFLAG(IS_APPLE)
+  void SwapBuffersComplete(
+      const gpu::SwapBuffersCompleteParams& params) override;
   void DidReceiveReleasedOverlays(
       const std::vector<gpu::Mailbox>& released_overlays) override;
+#endif
 
   DelegatedInkPointRendererBase* GetDelegatedInkPointRenderer(
       bool create_if_necessary) override;
@@ -231,8 +232,10 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
                            const DrawRPDQParams* rpdq_params,
                            DrawQuadParams* params);
 
+#if BUILDFLAG(IS_APPLE)
   // Schedule overlay candidates for presentation at next SwapBuffers().
   void ScheduleOverlays();
+#endif
 
   // skia_renderer can draw most single-quad passes directly, regardless of
   // blend mode or image filtering.
@@ -295,8 +298,7 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
       gfx::ColorSpace color_space,
       const gfx::Size& buffer_size);
 
-  void PrepareRenderPassOverlay(
-      OverlayProcessorInterface::PlatformOverlayCandidate* overlay);
+  void PrepareRenderPassOverlay(OverlayCandidate* overlay);
 #endif
 
   // Sets up callbacks for frame resource fences and passes them to
@@ -327,11 +329,7 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
   // Interface used for drawing. Common among different draw modes.
   raw_ptr<SkCanvas> current_canvas_ = nullptr;
 
-  class FrameResourceGpuCommandsCompletedFence;
-  scoped_refptr<FrameResourceGpuCommandsCompletedFence>
-      current_gpu_commands_completed_fence_;
-  class FrameResourceReleaseFence;
-  scoped_refptr<FrameResourceReleaseFence> current_release_fence_;
+  scoped_refptr<ResourceFence> current_gpu_commands_completed_fence_;
 
   // The rect for the current render pass containing pixels that we intend to
   // update this frame.
@@ -416,15 +414,11 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
     // The mailbox of the |RenderPassOverlayParams|'s backing.
     gpu::Mailbox mailbox_;
   };
-#endif  // BUILDFLAG(IS_APPLE)
 
   struct OverlayLock {
     OverlayLock(DisplayResourceProvider* resource_provider,
                 ResourceId resource_id);
-
-#if BUILDFLAG(IS_APPLE)
     OverlayLock(SkiaRenderer* renderer, const gpu::Mailbox& mailbox);
-#endif  // BUILDFLAG(IS_APPLE)
 
     ~OverlayLock();
 
@@ -435,11 +429,9 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
     OverlayLock& operator=(const OverlayLock&) = delete;
 
     const gpu::Mailbox& mailbox() const {
-#if BUILDFLAG(IS_APPLE)
       if (render_pass_lock.has_value()) {
         return render_pass_lock->mailbox();
       }
-#endif  // BUILDFLAG(IS_APPLE)
 
       DCHECK(resource_lock.has_value());
       return resource_lock->mailbox();
@@ -450,30 +442,11 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
       return resource_lock->sync_token();
     }
 
-    void MaybeCopyReleaseFence(const gfx::GpuFenceHandle& release_fence) {
-      if (resource_lock.has_value() &&
-          resource_lock->SynchronizationType() ==
-              TransferableResource::SynchronizationType::kReleaseFence) {
-        resource_lock->SetReleaseFence(release_fence.Clone());
-      }
-    }
-
-    bool HasReadLockFence() {
-      if (resource_lock.has_value()) {
-        return resource_lock->SynchronizationType() ==
-               TransferableResource::SynchronizationType::kGpuCommandsCompleted;
-      }
-      return false;
-    }
-
     // Either resource_lock is set for non render pass overlays (i.e. videos),
     // or render_pass_lock is set for render pass overlays.
     std::optional<DisplayResourceProviderSkia::ScopedReadLockSharedImage>
         resource_lock;
-
-#if BUILDFLAG(IS_APPLE)
     std::optional<ScopedInFlightRenderPassOverlayBackingRef> render_pass_lock;
-#endif  // BUILDFLAG(IS_APPLE)
   };
 
   // Locks for overlays that are pending for SwapBuffers().
@@ -483,11 +456,6 @@ class VIZ_SERVICE_EXPORT SkiaRenderer : public DirectRenderer {
   // be moved to |committed_overlay_locks_| after SwapBuffers() is completed.
   std::vector<OverlayLock> committed_overlay_locks_;
 
-  // Locks for overlays that have release fences and read lock fences.
-  base::circular_deque<std::vector<OverlayLock>>
-      read_lock_release_fence_overlay_locks_;
-
-#if BUILDFLAG(IS_APPLE)
   struct OverlayLockHash {
     using is_transparent = void;
     std::size_t operator()(const OverlayLock& o) const;

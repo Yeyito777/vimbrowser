@@ -12,7 +12,6 @@
 #include "third_party/blink/public/common/common_export.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
 #include "third_party/blink/public/mojom/webpreferences/web_preferences.mojom.h"
-#include "third_party/skia/include/core/SkColor.h"
 
 namespace mojo {
 
@@ -300,11 +299,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.record_whole_document;
   }
 
-  static bool stylus_handwriting_enabled(
-      const blink::web_pref::WebPreferences& r) {
-    return r.stylus_handwriting_enabled;
-  }
-
   static bool cookie_enabled(const blink::web_pref::WebPreferences& r) {
     return r.cookie_enabled;
   }
@@ -399,11 +393,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
   static bool is_forced_colors_disabled(
       const blink::web_pref::WebPreferences& r) {
     return r.is_forced_colors_disabled;
-  }
-
-  static std::optional<SkColor> root_scrollbar_theme_color(
-      const blink::web_pref::WebPreferences& r) {
-    return r.root_scrollbar_theme_color;
   }
 
   static blink::mojom::PreferredColorScheme

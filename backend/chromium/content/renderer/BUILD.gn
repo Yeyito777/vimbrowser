@@ -204,7 +204,6 @@ target(link_target_type, "renderer") {
     "//media:media_buildflags",
     "//media/capture",
     "//media/gpu",
-    "//media/gpu/ipc/common",
     "//media/midi:mojo",
     "//media/mojo:buildflags",
     "//media/mojo/clients",

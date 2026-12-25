@@ -11,10 +11,6 @@
 namespace ui {
 class ColorProvider;
 
-COMPONENT_EXPORT(UI_BASE)
-ImageModel GetDefaultDisabledIconFromImageModel(ImageModel icon,
-                                                const ColorProvider* = nullptr);
-
 }  // namespace ui
 
 #endif  // UI_BASE_MODELS_IMAGE_MODEL_UTILS_H_

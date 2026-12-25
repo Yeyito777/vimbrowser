@@ -55,11 +55,6 @@ class VIEWS_EXPORT SelectionController {
   void OnMouseReleased(const ui::MouseEvent& event);
   void OnMouseCaptureLost();
 
-  // Returns the latest click location in root coordinates.
-  const gfx::Point& last_click_root_location() const {
-    return last_click_root_location_;
-  }
-
   // Sets whether the SelectionController should update or paste the
   // selection clipboard on middle-click. Default is false.
   void set_handles_selection_clipboard(bool value) {

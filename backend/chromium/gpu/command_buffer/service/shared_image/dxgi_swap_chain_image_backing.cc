@@ -8,7 +8,6 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/strings/stringprintf.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/trace_event/trace_event.h"
@@ -179,10 +178,7 @@ SharedImageBackingType DXGISwapChainImageBacking::GetType() const {
   return SharedImageBackingType::kDXGISwapChain;
 }
 
-void DXGISwapChainImageBacking::Update(
-    std::unique_ptr<gfx::GpuFence> in_fence) {
-  DCHECK(!in_fence);
-}
+void DXGISwapChainImageBacking::Update() {}
 
 bool DXGISwapChainImageBacking::DidBeginWriteAccess(
     const gfx::Rect& swap_rect) {

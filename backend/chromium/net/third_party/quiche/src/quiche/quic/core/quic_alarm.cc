@@ -86,8 +86,6 @@ void QuicAlarm::Fire() {
 
   deadline_ = QuicTime::Zero();
   if (!IsPermanentlyCancelled()) {
-    QuicConnectionContextSwitcher context_switcher(
-        delegate_->GetConnectionContext());
     delegate_->OnAlarm();
   }
 }

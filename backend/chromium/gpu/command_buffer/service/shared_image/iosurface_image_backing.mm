@@ -21,7 +21,6 @@
 #include "base/bits.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/scoped_policy.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
 #include "base/trace_event/memory_dump_manager.h"
@@ -496,8 +495,8 @@ class IOSurfaceImageBacking::OverlayRepresentation final
   ~OverlayRepresentation() override = default;
 
  private:
-  bool BeginReadAccess(gfx::GpuFenceHandle& acquire_fence) override;
-  void EndReadAccess(gfx::GpuFenceHandle release_fence) override;
+  bool BeginReadAccess() override;
+  void EndReadAccess() override;
   gfx::ScopedIOSurface GetIOSurface() const override;
   std::vector<gfx::MTLSharedEventFence> GetBackpressureFences()
       const override;
@@ -506,8 +505,7 @@ class IOSurfaceImageBacking::OverlayRepresentation final
   gfx::ScopedIOSurface io_surface_;
 };
 
-bool IOSurfaceImageBacking::OverlayRepresentation::BeginReadAccess(
-    gfx::GpuFenceHandle& acquire_fence) {
+bool IOSurfaceImageBacking::OverlayRepresentation::BeginReadAccess() {
   auto* iosurface_backing = static_cast<IOSurfaceImageBacking*>(backing());
   AutoLock auto_lock(iosurface_backing);
 
@@ -521,11 +519,9 @@ bool IOSurfaceImageBacking::OverlayRepresentation::BeginReadAccess(
   return true;
 }
 
-void IOSurfaceImageBacking::OverlayRepresentation::EndReadAccess(
-    gfx::GpuFenceHandle release_fence) {
+void IOSurfaceImageBacking::OverlayRepresentation::EndReadAccess() {
   auto* iosurface_backing = static_cast<IOSurfaceImageBacking*>(backing());
   AutoLock auto_lock(iosurface_backing);
-  DCHECK(release_fence.is_null());
 
   iosurface_backing->EndAccess(/*readonly=*/true);
 }
@@ -1376,7 +1372,7 @@ bool IOSurfaceImageBacking::IsPurgeable() const {
   return purgeable_;
 }
 
-void IOSurfaceImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {
+void IOSurfaceImageBacking::Update() {
   AutoLock auto_lock(this);
   for (auto iter : egl_state_map_) {
     iter.second->set_bind_pending();

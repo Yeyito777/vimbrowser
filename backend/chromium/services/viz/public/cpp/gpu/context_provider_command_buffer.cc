@@ -118,13 +118,8 @@ ContextProviderCommandBuffer::CreateForWebGL(
     scoped_refptr<gpu::GpuChannelHost> channel,
     const GURL& active_url,
     WebGLContextType context_type,
-    bool prefer_low_power_gpu,
     bool fail_if_major_performance_caveat) {
   auto attributes = gpu::mojom::GLESCreationAttribs::New();
-  attributes->gpu_preference = prefer_low_power_gpu
-                                   ? gl::GpuPreference::kLowPower
-                                   : gl::GpuPreference::kHighPerformance;
-
   attributes->fail_if_major_perf_caveat = fail_if_major_performance_caveat;
 
   switch (context_type) {

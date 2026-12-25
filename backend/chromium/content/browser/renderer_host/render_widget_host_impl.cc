@@ -2985,35 +2985,10 @@ RenderWidgetHostViewBase* RenderWidgetHostImpl::GetRenderWidgetHostViewBase() {
   return GetView();
 }
 
-void RenderWidgetHostImpl::OnStartStylusWriting() {
-  if (view_) {
-    view_->OnStartStylusWriting();
-  }
-}
-
 void RenderWidgetHostImpl::OnUnconfirmedTapConvertedToTap() {
   if (view_) {
     view_->OnUnconfirmedTapConvertedToTap();
   }
-}
-
-void RenderWidgetHostImpl::UpdateElementFocusForStylusWriting(
-) {
-  if (blink_frame_widget_) {
-    auto callback = base::BindOnce(
-        &RenderWidgetHostImpl::OnUpdateElementFocusForStylusWritingHandled,
-        weak_factory_.GetWeakPtr());
-    blink_frame_widget_->OnStartStylusWriting(
-        std::move(callback));
-  }
-}
-
-void RenderWidgetHostImpl::OnUpdateElementFocusForStylusWritingHandled(
-    blink::mojom::StylusWritingFocusResultPtr focus_result) {
-  if (!view_) {
-    return;
-  }
-  view_->OnEditElementFocusedForStylusWriting(std::move(focus_result));
 }
 
 void RenderWidgetHostImpl::SetMouseCapture(bool capture) {
@@ -3183,10 +3158,6 @@ bool RenderWidgetHostImpl::KeyPressListenersHandleEvent(
 
 void RenderWidgetHostImpl::OnInputIgnored(const blink::WebInputEvent& event) {
   delegate_->OnInputIgnored(event);
-}
-
-input::StylusInterface* RenderWidgetHostImpl::GetStylusInterface() {
-  return static_cast<input::StylusInterface*>(GetView());
 }
 
 const mojo::AssociatedRemote<blink::mojom::FrameWidget>&

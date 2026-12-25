@@ -201,7 +201,6 @@
 #include "third_party/blink/public/platform/resource_request_blocked_reason.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
-#include "ui/compositor/compositor_lock.h"
 #include "url/origin.h"
 #include "url/url_constants.h"
 
@@ -1132,7 +1131,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateRendererInitiated(
           /*visited_link_salt=*/std::nullopt,
           /*local_surface_id=*/std::nullopt,
           frame_tree_node->current_frame_host()->GetCachedPermissionStatuses(),
-          /*should_skip_screenshot=*/false,
           /*force_new_document_sequence_number=*/false,
           /*commit_target_frame_token=*/std::nullopt,
           /*isolated_app_policy=*/std::nullopt,
@@ -1278,7 +1276,6 @@ NavigationRequest::CreateForSynchronousRendererCommit(
           /*visited_link_salt=*/std::nullopt,
           /*local_surface_id=*/std::nullopt,
           render_frame_host->GetCachedPermissionStatuses(),
-          /*should_skip_screenshot=*/false,
           /*force_new_document_sequence_number=*/false,
           /*commit_target_frame_token=*/std::nullopt,
           /*isolated_app_policy=*/std::nullopt,
@@ -4463,9 +4460,6 @@ void NavigationRequest::OnStartChecksComplete(
   // main frame navigation somehow.
   network::mojom::WebSandboxFlags sandbox_flags =
       commit_params_->frame_policy.sandbox_flags;
-
-  // Reset the compositor lock before starting the loader.
-  compositor_lock_.reset();
 
   BrowserContext* browser_context =
       frame_tree_node_->navigator().controller().GetBrowserContext();

@@ -45,7 +45,6 @@
 #endif  // V8_INTL_SUPPORT
 #include "src/objects/js-array-buffer-inl.h"
 #include "src/objects/js-array-inl.h"
-#include "src/objects/js-atomics-synchronization.h"
 #include "src/objects/js-disposable-stack.h"
 #include "src/objects/js-iterator-helpers.h"
 #ifdef V8_INTL_SUPPORT
@@ -61,7 +60,6 @@
 #endif  // V8_INTL_SUPPORT
 #include "src/objects/js-regexp-string-iterator.h"
 #include "src/objects/js-regexp.h"
-#include "src/objects/js-shadow-realm.h"
 #ifdef V8_INTL_SUPPORT
 #include "src/objects/js-relative-time-format.h"
 #include "src/objects/js-segment-iterator.h"
@@ -70,8 +68,6 @@
 #endif  // V8_INTL_SUPPORT
 #include "src/codegen/script-details.h"
 #include "src/objects/js-raw-json.h"
-#include "src/objects/js-shared-array.h"
-#include "src/objects/js-struct.h"
 #ifdef V8_TEMPORAL_SUPPORT
 #include "src/objects/js-temporal-objects-inl.h"
 #endif  // V8_TEMPORAL_SUPPORT
@@ -628,28 +624,6 @@ V8_NOINLINE Handle<JSFunction> InstallFunctionAtSymbol(
       SimpleCreateFunction(isolate, internalized_symbol, call, len, adapt);
   JSObject::AddProperty(isolate, base, symbol, fun, attrs);
   return fun;
-}
-
-V8_NOINLINE DirectHandle<JSFunction> CreateSharedObjectConstructor(
-    Isolate* isolate, DirectHandle<String> name, DirectHandle<Map> instance_map,
-    Builtin builtin, int len, AdaptArguments adapt) {
-  Factory* factory = isolate->factory();
-  DirectHandle<SharedFunctionInfo> info =
-      factory->NewSharedFunctionInfoForBuiltin(name, builtin, len, adapt);
-  info->set_language_mode(LanguageMode::kStrict);
-  DirectHandle<JSFunction> constructor =
-      Factory::JSFunctionBuilder{isolate, info, isolate->native_context()}
-          .set_map(isolate->strict_function_with_readonly_prototype_map())
-          .Build();
-  constructor->set_prototype_or_initial_map(*instance_map, kReleaseStore);
-
-  JSObject::AddProperty(
-      isolate, constructor, factory->has_instance_symbol(),
-      direct_handle(
-          isolate->native_context()->shared_space_js_object_has_instance(),
-          isolate),
-      static_cast<PropertyAttributes>(DONT_ENUM | DONT_DELETE | READ_ONLY));
-  return constructor;
 }
 
 V8_NOINLINE void SimpleInstallGetterSetter(Isolate* isolate,
@@ -4863,9 +4837,7 @@ void Genesis::InitializeGlobal(DirectHandle<JSGlobalObject> global_object,
     Map::EnsureDescriptorSlack(isolate_, map, 2);
 
     {  // length
-      static_assert(
-          JSFunctionOrBoundFunctionOrWrappedFunction::kLengthDescriptorIndex ==
-          0);
+      static_assert(JSFunctionOrBoundFunction::kLengthDescriptorIndex == 0);
       Descriptor d = Descriptor::AccessorConstant(
           factory->length_string(), factory->bound_function_length_accessor(),
           roc_attribs);
@@ -4873,9 +4845,7 @@ void Genesis::InitializeGlobal(DirectHandle<JSGlobalObject> global_object,
     }
 
     {  // name
-      static_assert(
-          JSFunctionOrBoundFunctionOrWrappedFunction::kNameDescriptorIndex ==
-          1);
+      static_assert(JSFunctionOrBoundFunction::kNameDescriptorIndex == 1);
       Descriptor d = Descriptor::AccessorConstant(
           factory->name_string(), factory->bound_function_name_accessor(),
           roc_attribs);
@@ -5521,7 +5491,6 @@ void Genesis::InitializeConsole(DirectHandle<JSObject> extras_binding) {
 EMPTY_INITIALIZE_GLOBAL_FOR_FEATURE(harmony_import_attributes)
 EMPTY_INITIALIZE_GLOBAL_FOR_FEATURE(js_regexp_modifiers)
 EMPTY_INITIALIZE_GLOBAL_FOR_FEATURE(js_regexp_duplicate_named_groups)
-EMPTY_INITIALIZE_GLOBAL_FOR_FEATURE(js_decorators)
 
 #ifdef V8_INTL_SUPPORT
 EMPTY_INITIALIZE_GLOBAL_FOR_FEATURE(harmony_intl_best_fit_matcher)
@@ -5615,174 +5584,6 @@ void Genesis::InitializeGlobal_js_upsert() {
                           Builtin::kWeakMapPrototypeGetOrInsertComputed, 2,
                           kAdapt);
     native_context()->set_initial_weakmap_prototype_map(prototype->map());
-  }
-}
-
-void Genesis::InitializeGlobal_js_iterator_join() {
-  if (!v8_flags.js_iterator_join) return;
-
-  DirectHandle<JSObject> iterator_prototype(
-      native_context()->initial_iterator_prototype(), isolate());
-  SimpleInstallFunction(isolate(), iterator_prototype, "join",
-                        Builtin::kIteratorPrototypeJoin, 1, kAdapt);
-}
-
-void Genesis::InitializeGlobal_harmony_shadow_realm() {
-  if (!v8_flags.harmony_shadow_realm) return;
-  Factory* factory = isolate()->factory();
-  // -- S h a d o w R e a l m
-  // https://tc39.es/ecma262/#sec-shadowrealm-objects
-  DirectHandle<JSGlobalObject> global(native_context()->global_object(),
-                                      isolate());
-  DirectHandle<JSFunction> shadow_realm_fun =
-      InstallFunction(isolate_, global, "ShadowRealm", JS_SHADOW_REALM_TYPE,
-                      JSShadowRealm::kHeaderSize, 0, factory->the_hole_value(),
-                      Builtin::kShadowRealmConstructor, 0, kDontAdapt);
-
-  // Setup %ShadowRealmPrototype%.
-  DirectHandle<JSObject> prototype(
-      Cast<JSObject>(shadow_realm_fun->instance_prototype()), isolate());
-
-  InstallToStringTag(isolate_, prototype, factory->ShadowRealm_string());
-
-  SimpleInstallFunction(isolate_, prototype, "evaluate",
-                        Builtin::kShadowRealmPrototypeEvaluate, 1, kAdapt);
-  SimpleInstallFunction(isolate_, prototype, "importValue",
-                        Builtin::kShadowRealmPrototypeImportValue, 2, kAdapt);
-
-  {  // --- W r a p p e d F u n c t i o n
-    DirectHandle<Map> map = factory->NewContextfulMapForCurrentContext(
-        JS_WRAPPED_FUNCTION_TYPE, JSWrappedFunction::kHeaderSize,
-        TERMINAL_FAST_ELEMENTS_KIND, 0);
-    map->SetConstructor(native_context()->object_function());
-    map->set_is_callable(true);
-    DirectHandle<JSObject> empty_function(
-        native_context()->function_prototype(), isolate());
-    Map::SetPrototype(isolate(), map, empty_function);
-
-    PropertyAttributes roc_attribs =
-        static_cast<PropertyAttributes>(DONT_ENUM | READ_ONLY);
-    Map::EnsureDescriptorSlack(isolate_, map, 2);
-    {  // length
-      static_assert(
-          JSFunctionOrBoundFunctionOrWrappedFunction::kLengthDescriptorIndex ==
-          0);
-      Descriptor d = Descriptor::AccessorConstant(
-          factory->length_string(), factory->wrapped_function_length_accessor(),
-          roc_attribs);
-      map->AppendDescriptor(isolate(), &d);
-    }
-
-    {  // name
-      static_assert(
-          JSFunctionOrBoundFunctionOrWrappedFunction::kNameDescriptorIndex ==
-          1);
-      Descriptor d = Descriptor::AccessorConstant(
-          factory->name_string(), factory->wrapped_function_name_accessor(),
-          roc_attribs);
-      map->AppendDescriptor(isolate(), &d);
-    }
-
-    native_context()->set_wrapped_function_map(*map);
-  }
-
-  // Internal steps of ShadowRealmImportValue
-  {
-    DirectHandle<JSFunction> shadow_realm_import_value_rejected =
-        SimpleCreateFunction(isolate(), factory->empty_string(),
-                             Builtin::kShadowRealmImportValueRejected, 1,
-                             kAdapt);
-    shadow_realm_import_value_rejected->shared()->set_native(false);
-    native_context()->set_shadow_realm_import_value_rejected(
-        *shadow_realm_import_value_rejected);
-  }
-}
-
-void Genesis::InitializeGlobal_harmony_struct() {
-  if (!v8_flags.harmony_struct) return;
-
-  ReadOnlyRoots roots(isolate());
-  DirectHandle<JSGlobalObject> global(native_context()->global_object(),
-                                      isolate());
-  DirectHandle<JSObject> atomics_object = Cast<JSObject>(
-      JSReceiver::GetProperty(isolate(), global, "Atomics").ToHandleChecked());
-
-  {
-    // Install shared objects @@hasInstance in the native context.
-    DirectHandle<JSFunction> has_instance = SimpleCreateFunction(
-        isolate(), factory()->empty_string(),
-        Builtin::kSharedSpaceJSObjectHasInstance, 1, kDontAdapt);
-    native_context()->set_shared_space_js_object_has_instance(*has_instance);
-  }
-
-  {  // SharedStructType
-    DirectHandle<String> name =
-        isolate()->factory()->InternalizeUtf8String("SharedStructType");
-    DirectHandle<JSFunction> shared_struct_type_fun = CreateFunctionForBuiltin(
-        isolate(), name,
-        isolate()->strict_function_with_readonly_prototype_map(),
-        Builtin::kSharedStructTypeConstructor, 1, kDontAdapt);
-    JSObject::MakePrototypesFast(shared_struct_type_fun, kStartAtReceiver,
-                                 isolate());
-    shared_struct_type_fun->shared()->set_native(true);
-    JSObject::AddProperty(isolate(), global, "SharedStructType",
-                          shared_struct_type_fun, DONT_ENUM);
-
-    SimpleInstallFunction(isolate(), shared_struct_type_fun, "isSharedStruct",
-                          Builtin::kSharedStructTypeIsSharedStruct, 1, kAdapt);
-  }
-
-  {  // SharedArray
-    DirectHandle<String> shared_array_str =
-        isolate()->factory()->InternalizeUtf8String("SharedArray");
-    DirectHandle<JSFunction> shared_array_fun = CreateSharedObjectConstructor(
-        isolate(), shared_array_str,
-        isolate()->factory()->js_shared_array_map(),
-        Builtin::kSharedArrayConstructor, 0, kAdapt);
-
-    // Install SharedArray constructor.
-    JSObject::AddProperty(isolate(), global, "SharedArray", shared_array_fun,
-                          DONT_ENUM);
-
-    SimpleInstallFunction(isolate(), shared_array_fun, "isSharedArray",
-                          Builtin::kSharedArrayIsSharedArray, 1, kAdapt);
-  }
-
-  {  // Atomics.Mutex
-    DirectHandle<String> mutex_str =
-        isolate()->factory()->InternalizeUtf8String("Mutex");
-    DirectHandle<JSFunction> mutex_fun = CreateSharedObjectConstructor(
-        isolate(), mutex_str, isolate()->factory()->js_atomics_mutex_map(),
-        Builtin::kAtomicsMutexConstructor, 0, kAdapt);
-    JSObject::AddProperty(isolate(), atomics_object, mutex_str, mutex_fun,
-                          DONT_ENUM);
-
-    SimpleInstallFunction(isolate(), mutex_fun, "lock",
-                          Builtin::kAtomicsMutexLock, 2, kAdapt);
-    SimpleInstallFunction(isolate(), mutex_fun, "lockWithTimeout",
-                          Builtin::kAtomicsMutexLockWithTimeout, 3, kAdapt);
-    SimpleInstallFunction(isolate(), mutex_fun, "tryLock",
-                          Builtin::kAtomicsMutexTryLock, 2, kAdapt);
-    SimpleInstallFunction(isolate(), mutex_fun, "isMutex",
-                          Builtin::kAtomicsMutexIsMutex, 1, kAdapt);
-  }
-
-  {  // Atomics.Condition
-    DirectHandle<String> condition_str =
-        isolate()->factory()->InternalizeUtf8String("Condition");
-    DirectHandle<JSFunction> condition_fun = CreateSharedObjectConstructor(
-        isolate(), condition_str,
-        isolate()->factory()->js_atomics_condition_map(),
-        Builtin::kAtomicsConditionConstructor, 0, kAdapt);
-    JSObject::AddProperty(isolate(), atomics_object, condition_str,
-                          condition_fun, DONT_ENUM);
-
-    SimpleInstallFunction(isolate(), condition_fun, "wait",
-                          Builtin::kAtomicsConditionWait, 2, kDontAdapt);
-    SimpleInstallFunction(isolate(), condition_fun, "notify",
-                          Builtin::kAtomicsConditionNotify, 2, kDontAdapt);
-    SimpleInstallFunction(isolate(), condition_fun, "isCondition",
-                          Builtin::kAtomicsConditionIsCondition, 1, kAdapt);
   }
 }
 

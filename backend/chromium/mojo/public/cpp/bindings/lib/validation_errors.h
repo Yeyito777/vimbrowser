@@ -93,14 +93,7 @@ void ReportValidationErrorForMessage(mojo::Message* message,
                                      bool is_response);
 
 COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
-bool GetIsValidationErrorLoggingSuppressedForTesting();
-
-COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
 void SetIsValidationErrorLoggingSuppressedForTesting(bool suppress_logging);
-
-COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
-void SetSerializationWarningCallbackForTesting(
-    base::RepeatingCallback<void(ValidationError, SendValidation)>* callback);
 
 COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
 void SetValidationErrorCallbackForTesting(

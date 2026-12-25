@@ -101,7 +101,6 @@
 #include "third_party/blink/renderer/core/page/focus_controller.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/page/scrolling/fragment_anchor.h"
-#include "third_party/blink/renderer/core/page/scrolling/root_scroller_controller.h"
 #include "third_party/blink/renderer/core/page/scrolling/scrolling_coordinator.h"
 #include "third_party/blink/renderer/core/page/scrolling/snap_coordinator.h"
 #include "third_party/blink/renderer/core/page/scrolling/sticky_position_scrolling_constraints.h"
@@ -2343,18 +2342,12 @@ void PaintLayerScrollableArea::EnqueueForSnapUpdateIfNeeded() {
     return;
   }
 
-  if (box->IsOverscrollAreaParent()) {
-    // ::-internal-overscroll-area-parent has implicit snap areas and should
-    // always be enqueued for pending snap updates.
-    box->GetFrameView()->AddPendingSnapUpdate(this);
-  } else {
-    // Enqueue ourselves for a snap update if we have any snap-areas, or if we
-    // currently have snap-data (and it needs to be cleared).
-    for (const auto& fragment : box->PhysicalFragments()) {
-      if (fragment.SnapAreas() || GetSnapContainerData()) {
-        box->GetFrameView()->AddPendingSnapUpdate(this);
-        break;
-      }
+  // Enqueue ourselves for a snap update if we have any snap-areas, or if we
+  // currently have snap-data (and it needs to be cleared).
+  for (const auto& fragment : box->PhysicalFragments()) {
+    if (fragment.SnapAreas() || GetSnapContainerData()) {
+      box->GetFrameView()->AddPendingSnapUpdate(this);
+      break;
     }
   }
 }
@@ -2656,27 +2649,6 @@ void PaintLayerScrollableArea::UpdateScrollableAreaSet() {
   if (auto* scrollbar = VerticalScrollbar())
     scrollbar->SetNeedsPaintInvalidation(kNoPart);
 
-  if (RuntimeEnabledFeatures::ImplicitRootScrollerEnabled() &&
-      scrolls_overflow_) {
-    if (IsA<LayoutView>(GetLayoutBox())) {
-      if (Element* owner = GetLayoutBox()->GetDocument().LocalOwner()) {
-        owner->GetDocument().GetRootScrollerController().ConsiderForImplicit(
-            *owner);
-      }
-    } else {
-      // In some cases, the LayoutBox may not be associated with a Node (e.g.
-      // <input> and <fieldset> can generate anonymous LayoutBoxes for their
-      // scrollers). We don't care about those cases for root scroller so
-      // simply avoid these. https://crbug.com/1125621.
-      if (GetLayoutBox()->GetNode()) {
-        GetLayoutBox()
-            ->GetDocument()
-            .GetRootScrollerController()
-            .ConsiderForImplicit(*GetLayoutBox()->GetNode());
-      }
-    }
-  }
-
   // The scroll and scroll offset properties depend on |scrollsOverflow| (see:
   // PaintPropertyTreeBuilder::updateScrollAndScrollTranslation).
   GetLayoutBox()->SetNeedsPaintPropertyUpdate();
@@ -2737,9 +2709,6 @@ bool PaintLayerScrollableArea::ShouldScrollOnMainThread() const {
 }
 
 bool PaintLayerScrollableArea::PrefersNonCompositedScrolling() const {
-  if (RuntimeEnabledFeatures::PreferNonCompositedScrollingEnabled()) {
-    return true;
-  }
   if (Node* node = GetLayoutBox()->GetNode()) {
     if (IsA<HTMLSelectElement>(node)) {
       return true;
@@ -2747,13 +2716,6 @@ bool PaintLayerScrollableArea::PrefersNonCompositedScrolling() const {
     if (TextControlElement* text_control = EnclosingTextControl(node)) {
       if (IsA<HTMLInputElement>(text_control)) {
         return true;
-      }
-    }
-    if (RuntimeEnabledFeatures::CanvasDrawElementEnabled()) {
-      if (auto* element = DynamicTo<Element>(node)) {
-        if (element->IsInCanvasSubtree()) {
-          return true;
-        }
       }
     }
   }

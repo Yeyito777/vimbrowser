@@ -506,24 +506,6 @@ RUNTIME_FUNCTION(Runtime_AllocateInOldGeneration) {
       size, alignment, AllocationType::kOld, AllocationOrigin::kGeneratedCode);
 }
 
-RUNTIME_FUNCTION(Runtime_AllocateInSharedHeap) {
-  HandleScope scope(isolate);
-  DCHECK_EQ(2, args.length());
-  // TODO(v8:13070): Align allocations in the builtins that call this.
-  int size = ALIGN_TO_ALLOCATION_ALIGNMENT(args.smi_value_at(0));
-  int flags = args.smi_value_at(1);
-  AllocationAlignment alignment = static_cast<AllocationAlignment>(flags);
-  CHECK(IsAligned(size, kTaggedSize));
-  CHECK_GT(size, 0);
-
-  Tagged<HeapObject> result = *isolate->factory()->NewFillerObject(
-      size, alignment, AllocationType::kSharedOld,
-      AllocationOrigin::kGeneratedCode);
-  DCHECK(IsAligned(result->address(),
-                   alignment == kDoubleAligned ? kDoubleSize : kTaggedSize));
-  return result;
-}
-
 RUNTIME_FUNCTION(Runtime_AllocateByteArray) {
   HandleScope scope(isolate);
   DCHECK_EQ(1, args.length());
@@ -790,16 +772,6 @@ RUNTIME_FUNCTION(Runtime_DoubleToStringWithRadix) {
   DirectHandle<String> result =
       isolate->factory()->NewStringFromAsciiChecked(str);
   return *result;
-}
-
-RUNTIME_FUNCTION(Runtime_SharedValueBarrierSlow) {
-  HandleScope scope(isolate);
-  DCHECK_EQ(1, args.length());
-  Handle<HeapObject> value = args.at<HeapObject>(0);
-  DirectHandle<Object> shared_value;
-  ASSIGN_RETURN_FAILURE_ON_EXCEPTION(
-      isolate, shared_value, Object::ShareSlow(isolate, value, kThrowOnError));
-  return *shared_value;
 }
 
 RUNTIME_FUNCTION(Runtime_NotifyContextCellStateWillChange) {

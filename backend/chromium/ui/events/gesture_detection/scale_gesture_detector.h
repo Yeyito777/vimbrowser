@@ -76,10 +76,8 @@ class GESTURE_DETECTION_EXPORT ScaleGestureDetector {
   float GetFocusX() const;
   float GetFocusY() const;
   float GetCurrentSpan() const;
-  float GetCurrentSpanX() const;
   float GetCurrentSpanY() const;
   float GetPreviousSpan() const;
-  float GetPreviousSpanX() const;
   float GetPreviousSpanY() const;
   float GetScaleFactor() const;
   float GetAngleChange() const;

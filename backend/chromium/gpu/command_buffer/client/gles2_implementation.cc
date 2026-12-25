@@ -59,7 +59,6 @@
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/rect_f.h"
-#include "ui/gl/gpu_preference.h"
 
 #if defined(GPU_CLIENT_DEBUG)
 #define GPU_CLIENT_SINGLE_THREAD_CHECK() \
@@ -352,19 +351,6 @@ void GLES2Implementation::OnGpuControlLostContextMaybeReentrant() {
 void GLES2Implementation::OnGpuControlErrorMessage(const char* message,
                                                    int32_t id) {
   SendErrorMessage(message, id);
-}
-
-void GLES2Implementation::OnGpuSwitched() {
-  gpu_switched_ = true;
-}
-
-GLboolean GLES2Implementation::DidGpuSwitch(gl::GpuPreference* active_gpu) {
-  if (gpu_switched_) {
-    *active_gpu = gl::GpuPreference::kDefault;
-  }
-  GLboolean result = gpu_switched_ ? GL_TRUE : GL_FALSE;
-  gpu_switched_ = false;
-  return result;
 }
 
 void GLES2Implementation::SendErrorMessage(std::string message, int32_t id) {

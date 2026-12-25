@@ -125,10 +125,7 @@ void PaintedScrollbarLayerImpl::AppendThumbQuads(
       visible_thumb_quad_rect, internal_contents_scale_);
 
   if (thumb_color_.has_value()) {
-    // Web tests draw the thumb as a square to avoid issues that come with the
-    // differences in calculation of anti-aliasing and rounding in different
-    // platforms.
-    if (!is_web_test() && IsFluentScrollbarEnabled()) {
+    if (IsFluentScrollbarEnabled()) {
       const int rounded_corner_radius =
           orientation() == ScrollbarOrientation::kHorizontal
               ? thumb_quad_rect.height()

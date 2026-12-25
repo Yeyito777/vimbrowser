@@ -53,9 +53,6 @@ class QuicServerIoHarness : public QuicSocketEventListener {
   void set_max_sessions_to_create_per_socket_event(size_t value) {
     max_sessions_to_create_per_socket_event_ = value;
   }
-  void OverridePacketReaderForTests(std::unique_ptr<QuicPacketReader> reader) {
-    reader_ = std::move(reader);
-  }
 
   // QuicSocketEventListener implementation.
   void OnSocketEvent(QuicEventLoop* event_loop, SocketFd fd,

@@ -28,7 +28,6 @@
 #include "third_party/blink/renderer/platform/graphics/paint/paint_record_builder.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/text/platform_locale.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 
 namespace blink {
 
@@ -199,15 +198,6 @@ void ValidationMessageOverlayDelegate::CreatePage(const FrameOverlay& overlay) {
   main_message.setTextContent(message_);
   Element& sub_message = GetElementById(AtomicString("sub-message"));
   sub_message.setTextContent(sub_message_);
-
-  Element& container = GetElementById(AtomicString("container"));
-  if (WebTestSupport::IsRunningWebTest()) {
-    container.SetInlineStyleProperty(CSSPropertyID::kTransition, "none");
-    GetElementById(AtomicString("icon"))
-        .SetInlineStyleProperty(CSSPropertyID::kTransition, "none");
-    main_message.SetInlineStyleProperty(CSSPropertyID::kTransition, "none");
-    sub_message.SetInlineStyleProperty(CSSPropertyID::kTransition, "none");
-  }
 }
 
 void ValidationMessageOverlayDelegate::WriteDocument(SegmentedBuffer& data) {

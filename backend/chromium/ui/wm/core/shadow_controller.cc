@@ -386,25 +386,6 @@ ui::Shadow* ShadowController::GetShadowForWindow(aura::Window* window) {
   return window->GetProperty(kShadowLayerKey);
 }
 
-ui::Shadow::ElevationToColorsMap ShadowController::GenerateShadowColorsMap(
-    const ui::ColorProvider* color_provider) {
-  ui::Shadow::ElevationToColorsMap color_map;
-  color_map[kShadowElevationPopup] = std::make_pair(
-      color_provider->GetColor(ui::kColorShadowValueKeyShadowElevationFour),
-      color_provider->GetColor(
-          ui::kColorShadowValueAmbientShadowElevationFour));
-  color_map[kShadowElevationInactiveWindow] = std::make_pair(
-      color_provider->GetColor(ui::kColorShadowValueKeyShadowElevationTwelve),
-      color_provider->GetColor(
-          ui::kColorShadowValueAmbientShadowElevationTwelve));
-  color_map[kShadowElevationActiveWindow] = std::make_pair(
-      color_provider->GetColor(
-          ui::kColorShadowValueKeyShadowElevationTwentyFour),
-      color_provider->GetColor(
-          ui::kColorShadowValueAmbientShadowElevationTwentyFour));
-  return color_map;
-}
-
 ShadowController::ShadowController(
     ActivationClient* activation_client,
     std::unique_ptr<ShadowControllerDelegate> delegate,

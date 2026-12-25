@@ -234,7 +234,6 @@ class CORE_EXPORT CSSSelector {
 
   enum PseudoType {
     kPseudoActive,
-    kPseudoActiveOption,
     kPseudoActiveViewTransition,
     kPseudoActiveViewTransitionType,
     kPseudoAfter,
@@ -260,7 +259,6 @@ class CORE_EXPORT CSSSelector {
     kPseudoEnabled,
     kPseudoEnd,
     kPseudoFileSelectorButton,
-    kPseudoFiltered,
     kPseudoFirstChild,
     kPseudoFirstLetter,
     kPseudoFirstLine,
@@ -367,8 +365,6 @@ class CORE_EXPORT CSSSelector {
     kPseudoHostHasNonAutoAppearance,
     kPseudoIsHtml,
     kPseudoListBox,
-    kPseudoMenulistPopoverWithMenubarAnchor,
-    kPseudoMenulistPopoverWithMenulistAnchor,
     kPseudoMultiSelectFocus,
     kPseudoOpen,
     kPseudoPastCue,
@@ -404,8 +400,6 @@ class CORE_EXPORT CSSSelector {
     kPseudoScrollButton,
 
     // Overscroll gesture support.
-    kPseudoOverscrollTarget,
-    kPseudoOverscrollAreaParent,
 
     // :link-to(<link-condition>)
 

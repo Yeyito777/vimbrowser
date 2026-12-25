@@ -80,11 +80,6 @@ class COMPONENT_EXPORT(UI_BASE_IME_TYPES) CandidateWindow {
     *property_ = property;
   }
 
-  // Gets the infolist entry models. Sets |has_highlighted| to true if |entries|
-  // contains highlighted entry.
-  void GetInfolistEntries(std::vector<InfolistEntry>* entries,
-                          bool* has_highlighted) const;
-
   // Returns the number of candidates in one page.
   uint32_t page_size() const { return property_->page_size; }
   void set_page_size(uint32_t page_size) { property_->page_size = page_size; }

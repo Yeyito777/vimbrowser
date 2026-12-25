@@ -26,7 +26,6 @@ class CORE_EXPORT ScrollbarThemeFluent : public ScrollbarThemeAura {
   int ScrollbarThickness(float scale_from_dip,
                          EScrollbarWidth scrollbar_width) const override;
   bool UsesOverlayScrollbars() const override;
-  bool UsesFluentScrollbars() const override;
   bool UsesFluentOverlayScrollbars() const override;
   // When scrollbars are main threaded the thumb size returned by ThumbRect()
   // is the expanded thumb size. This function shrinks the thumb and displaces

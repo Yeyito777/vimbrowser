@@ -26,7 +26,6 @@ bool g_logging_enabled = true;
 
 }  // namespace
 
-
 EventLogMessage::EventLogMessage(const char* file,
                                  int line,
                                  LogSeverity severity)
@@ -62,10 +61,6 @@ EventLogMessage::~EventLogMessage() {
   syslog(priority, "%s", log_message_.str().c_str());
   closelog();
 #endif  // BUILDFLAG(IS_WIN)
-}
-
-void SetSyslogLoggingForTesting(bool logging_enabled) {
-  g_logging_enabled = logging_enabled;
 }
 
 }  // namespace logging

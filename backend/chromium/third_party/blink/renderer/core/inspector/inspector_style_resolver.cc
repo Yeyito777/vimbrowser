@@ -78,10 +78,6 @@ InspectorStyleResolver::InspectorStyleResolver(
   for (PseudoId pseudo_id = kFirstPublicPseudoId;
        pseudo_id < kAfterLastInternalPseudoId;
        pseudo_id = static_cast<PseudoId>(pseudo_id + 1)) {
-    if (!PseudoElement::IsWebExposed(pseudo_id)) {
-      continue;
-    }
-
     if (IsTransitionPseudoElement(pseudo_id) && !has_active_view_transition) {
       continue;
     }
@@ -124,8 +120,7 @@ InspectorStyleResolver::InspectorStyleResolver(
          pseudo_id < kAfterLastInternalPseudoId;
          pseudo_id = static_cast<PseudoId>(pseudo_id + 1)) {
       // Only highlight pseudos can be inherited.
-      if (!PseudoElement::IsWebExposed(pseudo_id) ||
-          !IsHighlightPseudoElement(pseudo_id)) {
+      if (!IsHighlightPseudoElement(pseudo_id)) {
         continue;
       }
 

@@ -442,8 +442,7 @@ std::optional<int> ChromeMainDelegate::PostEarlyInitialization(
 
   // Initializes the resource bundle and determines the locale.
   std::string actual_locale = LoadLocalState(
-      chrome_feature_list_creator, GetResourceBundleDelegate(),
-      invoked_in_browser->is_running_test);
+      chrome_feature_list_creator, invoked_in_browser->is_running_test);
   chrome_feature_list_creator->SetApplicationLocale(actual_locale);
 
 #if BUILDFLAG(IS_MAC)
@@ -597,8 +596,7 @@ void ChromeMainDelegate::PreSandboxStartup() {
     std::string locale = command_line.GetSwitchValueASCII(switches::kLang);
     const std::string loaded_locale =
         ui::ResourceBundle::InitSharedInstanceWithLocale(
-            locale, GetResourceBundleDelegate(),
-            ui::ResourceBundle::LOAD_COMMON_RESOURCES);
+            locale, ui::ResourceBundle::LOAD_COMMON_RESOURCES);
 
     base::FilePath resources_pack_path;
     base::PathService::Get(chrome::FILE_RESOURCES_PACK, &resources_pack_path);

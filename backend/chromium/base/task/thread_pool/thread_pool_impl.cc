@@ -19,7 +19,6 @@
 #include "base/message_loop/message_pump_type.h"
 #include "base/strings/string_util.h"
 #include "base/system/sys_info.h"
-#include "base/task/scoped_set_task_priority_for_current_thread.h"
 #include "base/task/task_features.h"
 #include "base/task/task_traits.h"
 #include "base/task/thread_pool/pooled_parallel_task_runner.h"
@@ -241,7 +240,6 @@ ThreadPoolImpl::CreateSingleThreadTaskRunner(
       traits, thread_mode);
 }
 
-
 scoped_refptr<UpdateableSequencedTaskRunner>
 ThreadPoolImpl::CreateUpdateableSequencedTaskRunner(const TaskTraits& traits) {
   return MakeRefCounted<PooledSequencedTaskRunner>(traits, this);
@@ -263,18 +261,6 @@ ThreadPoolImpl::CreateSequencedTaskRunnerForResource(
       MakeRefCounted<PooledSequencedTaskRunner>(traits, this);
   sequences_for_resources_[path] = task_runner;
   return task_runner;
-}
-
-std::optional<TimeTicks> ThreadPoolImpl::NextScheduledRunTimeForTesting()
-    const {
-  if (task_tracker_->HasIncompleteTaskSourcesForTesting()) {
-    return TimeTicks::Now();
-  }
-  return delayed_task_manager_.NextScheduledRunTime();
-}
-
-void ThreadPoolImpl::ProcessRipeDelayedTasksForTesting() {
-  delayed_task_manager_.ProcessRipeTasks();
 }
 
 // static

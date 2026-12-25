@@ -53,7 +53,6 @@ enum ValueTypeCode : uint8_t {
   kStringViewWtf8Code = 0x66,   // -0x1a
   kStringViewWtf16Code = 0x60,  // -0x20
   kStringViewIterCode = 0x61,   // -0x1f
-  kWaitQueueCode = 0x5c,        // -0x24, packed type.
 
   // For decoding, we build an array for all heap types with these bounds:
   kFirstHeapTypeCode = kStringViewWtf16Code,  // Lowest assigned code.
@@ -61,7 +60,6 @@ enum ValueTypeCode : uint8_t {
 };
 
 // Binary encoding of type definitions.
-constexpr uint8_t kSharedFlagCode = 0x65;
 constexpr uint8_t kWasmFunctionTypeCode = 0x60;
 constexpr uint8_t kWasmStructTypeCode = 0x5f;
 constexpr uint8_t kWasmArrayTypeCode = 0x5e;

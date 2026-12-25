@@ -31,7 +31,6 @@
 #include "src/objects/heap-number.h"
 #include "src/objects/instance-type.h"
 #include "src/objects/js-array-buffer.h"
-#include "src/objects/js-atomics-synchronization-inl.h"
 #include "src/objects/js-collection.h"
 #include "src/objects/js-objects.h"
 #include "src/objects/js-weak-refs.h"
@@ -714,10 +713,7 @@ class Foreign::BodyDescriptor final : public BodyDescriptorBase {
   template <typename ObjectVisitor>
   static inline void IterateBody(Tagged<Map> map, Tagged<HeapObject> obj,
                                  int object_size, ObjectVisitor* v) {
-    ExternalPointerTagRange tag_range =
-        HeapLayout::InWritableSharedSpace(obj)
-            ? kAnySharedManagedExternalPointerTagRange
-            : kAnyForeignExternalPointerTagRange;
+    ExternalPointerTagRange tag_range = kAnyForeignExternalPointerTagRange;
     v->VisitExternalPointer(
         obj, obj->RawExternalPointerField(kForeignAddressOffset, tag_range));
   }
@@ -1013,23 +1009,6 @@ class JSWeakCollection::BodyDescriptorImpl final : public BodyDescriptorBase {
   }
 };
 
-class JSSynchronizationPrimitive::BodyDescriptor final
-    : public BodyDescriptorBase {
- public:
-  template <typename ObjectVisitor>
-  static inline void IterateBody(Tagged<Map> map, Tagged<HeapObject> obj,
-                                 int object_size, ObjectVisitor* v) {
-    IteratePointers(obj, kPropertiesOrHashOffset, kEndOfTaggedFieldsOffset, v);
-    v->VisitExternalPointer(obj,
-                            obj->RawExternalPointerField(kWaiterQueueHeadOffset,
-                                                         kWaiterQueueNodeTag));
-  }
-
-  static inline int SizeOf(Tagged<Map> map, Tagged<HeapObject> object) {
-    return map->instance_size();
-  }
-};
-
 class Hole::BodyDescriptor : public DataOnlyBodyDescriptor {
  public:
   static inline int SizeOf(Tagged<Map> map, Tagged<HeapObject> object) {
@@ -1077,7 +1056,7 @@ class WasmTrustedInstanceData::BodyDescriptor final
   template <typename ObjectVisitor>
   static inline void IterateBody(Tagged<Map> map, Tagged<HeapObject> obj,
                                  int object_size, ObjectVisitor* v) {
-    bool shared = HeapLayout::InAnySharedSpace(obj);
+    bool shared = HeapLayout::InReadOnlySpace(obj);
     IndirectPointerTag tag =
         shared ? kSharedWasmTrustedInstanceDataIndirectPointerTag
                : kWasmTrustedInstanceDataIndirectPointerTag;
@@ -1160,7 +1139,7 @@ class WasmDispatchTable::BodyDescriptor final : public BodyDescriptorBase {
   template <typename ObjectVisitor>
   static inline void IterateBody(Tagged<Map> map, Tagged<HeapObject> obj,
                                  int object_size, ObjectVisitor* v) {
-    bool shared = HeapLayout::InAnySharedSpace(obj);
+    bool shared = HeapLayout::InReadOnlySpace(obj);
     IndirectPointerTag tag = shared ? kSharedWasmDispatchTableIndirectPointerTag
                                     : kWasmDispatchTableIndirectPointerTag;
     IterateSelfIndirectPointer(obj, tag, v);
@@ -1229,10 +1208,6 @@ class WasmStruct::BodyDescriptor final : public BodyDescriptorBase {
       int offset = static_cast<int>(type->field_offset(i));
       if (type->field(i).is_ref()) {
         v->VisitPointer(wasm_struct, wasm_struct->RawField(offset));
-      } else if (type->field(i) == wasm::kWasmWaitQueue) {
-        v->VisitPointer(
-            wasm_struct,
-            wasm_struct->RawField(offset + wasm::kWaitQueueManagedOffset));
       }
     }
   }

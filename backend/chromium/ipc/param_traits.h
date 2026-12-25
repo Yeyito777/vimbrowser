@@ -17,11 +17,6 @@ struct ParamTraits {
                 "forget to include the corresponding header file?");
 };
 
-template <class P>
-struct SimilarTypeTraits {
-  typedef P Type;
-};
-
 }  // namespace IPC
 
 #endif  // IPC_PARAM_TRAITS_H_

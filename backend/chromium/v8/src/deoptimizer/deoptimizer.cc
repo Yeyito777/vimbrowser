@@ -59,7 +59,7 @@ class DeoptimizableCodeIterator {
 
  private:
   Isolate* const isolate_;
-  std::unique_ptr<SafepointScope> safepoint_scope_;
+  std::unique_ptr<IsolateSafepointScope> safepoint_scope_;
   std::unique_ptr<ObjectIterator> object_iterator_;
   enum { kIteratingCodeSpace, kIteratingCodeLOSpace, kDone } state_;
 
@@ -68,10 +68,8 @@ class DeoptimizableCodeIterator {
 
 DeoptimizableCodeIterator::DeoptimizableCodeIterator(Isolate* isolate)
     : isolate_(isolate),
-      safepoint_scope_(std::make_unique<SafepointScope>(
-          isolate, isolate->is_shared_space_isolate()
-                       ? SafepointKind::kGlobal
-                       : SafepointKind::kIsolate)),
+      safepoint_scope_(
+          std::make_unique<IsolateSafepointScope>(isolate->heap())),
       object_iterator_(
           isolate->heap()->code_space()->GetObjectIterator(isolate->heap())),
       state_(kIteratingCodeSpace) {}
@@ -956,11 +954,9 @@ CompileWithLiftoffAndGetDeoptInfo(wasm::NativeModule* native_module,
   // change any more. We can thus hold a non-owning vector here.
   base::Vector<const uint8_t> wire_bytes = native_module->wire_bytes();
   const wasm::WasmFunction* function = &env.module->functions[function_index];
-  bool is_shared = env.module->type(function->sig_index).is_shared;
   wasm::FunctionBody body{function->sig, function->code.offset(),
                           wire_bytes.begin() + function->code.offset(),
-                          wire_bytes.begin() + function->code.end_offset(),
-                          is_shared};
+                          wire_bytes.begin() + function->code.end_offset()};
   wasm::ForDebugging for_debugging = v8_flags.wasm_code_coverage
                                          ? wasm::ForDebugging::kForDebugging
                                          : wasm::ForDebugging::kNotForDebugging;

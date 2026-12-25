@@ -9,7 +9,6 @@
 
 #include "base/component_export.h"
 #include "base/time/time.h"
-#include "ui/gfx/gpu_fence_handle.h"
 
 namespace gfx {
 
@@ -68,8 +67,6 @@ struct SwapResponse {
 struct COMPONENT_EXPORT(GFX) SwapCompletionResult {
   explicit SwapCompletionResult(gfx::SwapResult swap_result);
   SwapCompletionResult(gfx::SwapResult swap_result,
-                       gfx::GpuFenceHandle release_fence);
-  SwapCompletionResult(gfx::SwapResult swap_result,
                        std::unique_ptr<gfx::CALayerParams> ca_layer_params);
   SwapCompletionResult(SwapCompletionResult&& other);
   ~SwapCompletionResult();
@@ -78,7 +75,6 @@ struct COMPONENT_EXPORT(GFX) SwapCompletionResult {
   SwapCompletionResult& operator=(const SwapCompletionResult other) = delete;
 
   gfx::SwapResult swap_result = SwapResult::SWAP_FAILED;
-  gfx::GpuFenceHandle release_fence;
   std::unique_ptr<CALayerParams> ca_layer_params;
 };
 

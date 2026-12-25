@@ -18,7 +18,6 @@
 #include "base/debug/crash_logging.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/time/tick_clock.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/traced_value.h"
@@ -117,15 +116,11 @@ void Surface::PresentationHelper::DidPresent(
 Surface::Surface(const SurfaceInfo& surface_info,
                  SurfaceManager* surface_manager,
                  SurfaceAllocationGroup* allocation_group,
-                 base::WeakPtr<SurfaceClient> surface_client,
-                 const SurfaceId& pending_copy_surface_id,
-                 size_t max_uncommitted_frames)
+                 base::WeakPtr<SurfaceClient> surface_client)
     : surface_info_(surface_info),
       surface_manager_(surface_manager),
       surface_client_(std::move(surface_client)),
-      pending_copy_surface_id_(pending_copy_surface_id),
-      allocation_group_(allocation_group),
-      max_uncommitted_frames_(max_uncommitted_frames) {
+      allocation_group_(allocation_group) {
   TRACE_EVENT_BEGIN(TRACE_DISABLED_BY_DEFAULT("viz.surface_lifetime"),
                     "Surface", perfetto::Track::FromPointer(this),
                     "surface_info", surface_info.ToString());
@@ -138,10 +133,6 @@ Surface::~Surface() {
   ClearCopyRequests();
 
   surface_manager_->SurfaceDestroyed(this);
-
-  for (auto& frame : uncommitted_frames_) {
-    UnrefFrameResourcesAndRunCallbacks(std::move(frame));
-  }
 
   pending_frame_data_change_reason_ =
       PendingFrameDataChangeReason::kSurfaceDestruction;
@@ -264,36 +255,8 @@ Surface::QueueFrameResult Surface::QueueFrame(
   // regardless of whether it's pending or active.
   surface_client_->ReceiveFromChild(frame.resource_list);
 
-  QueueFrameResult result = QueueFrameResult::ACCEPTED_PENDING;
-
-  if (!max_uncommitted_frames_) {
-    result = CommitFrame(FrameData(std::move(frame), frame_index));
-  } else {
-    // Return oldest frame if uncommitted queue is full.
-    DCHECK_LE(uncommitted_frames_.size(), max_uncommitted_frames_);
-    if (uncommitted_frames_.size() == max_uncommitted_frames_) {
-      TRACE_EVENT_INSTANT1("viz", "DropUncommitedFrame",
-                           TRACE_EVENT_SCOPE_THREAD, "queue_length",
-                           uncommitted_frames_.size());
-
-      UnrefFrameResourcesAndRunCallbacks(
-          std::move(uncommitted_frames_.front()));
-      uncommitted_frames_.pop_front();
-    }
-
-    uncommitted_frames_.push_back(FrameData(std::move(frame), frame_index));
-
-    // If we still have space in queue we should send ack the client because we
-    // can receive another frame without dropping it.
-    if (uncommitted_frames_.size() < max_uncommitted_frames_) {
-      TRACE_EVENT_INSTANT1("viz", "AckingUncommitedFrame",
-                           TRACE_EVENT_SCOPE_THREAD, "queue_length",
-                           uncommitted_frames_.size());
-      uncommitted_frames_.back().SendAckIfNeeded(surface_client_.get());
-    }
-
-    surface_manager_->OnSurfaceHasNewUncommittedFrame(this);
-  }
+  QueueFrameResult result =
+      CommitFrame(FrameData(std::move(frame), frame_index));
   // The frame should not fail to display beyond this point. Release the
   // callback so it is not called.
   std::ignore = frame_rejected_callback.Release();
@@ -518,62 +481,6 @@ void Surface::ActivatePendingFrame() {
   ActivateFrame(std::move(frame_data));
 }
 
-void Surface::CommitFramesRecursively(const CommitPredicate& predicate) {
-  TRACE_EVENT1("viz", "Surface::CommitFramesRecursively", "SurfaceId",
-               surface_id().ToString());
-
-  // This should only be called if we use uncommitted frames queue.
-  DCHECK_GT(max_uncommitted_frames_, 0u);
-
-  while (!uncommitted_frames_.empty()) {
-    const auto& ack =
-        uncommitted_frames_.front().frame.metadata.begin_frame_ack;
-
-    if (!predicate(surface_id(), ack.frame_id)) {
-      break;
-    }
-
-    CommitFrame(std::move(uncommitted_frames_.front()));
-    uncommitted_frames_.pop_front();
-  }
-
-  if (HasPendingFrame()) {
-    for (auto& range : pending_frame_data_->frame.metadata.referenced_surfaces)
-      surface_manager_->CommitFramesInRangeRecursively(range, predicate);
-  }
-
-  if (HasActiveFrame()) {
-    for (auto& range : active_frame_data_->frame.metadata.referenced_surfaces)
-      surface_manager_->CommitFramesInRangeRecursively(range, predicate);
-  }
-
-  // If we freed up some space in queue send ack for the last frame if it's
-  // still unacked, so client can continue producing frames.
-  if (uncommitted_frames_.size() < max_uncommitted_frames_) {
-    if (!uncommitted_frames_.empty())
-      uncommitted_frames_.back().SendAckIfNeeded(surface_client_.get());
-
-      // Only last frame can be unacked because we ack frames as we put them in
-      // queue if queue isn't full. If we acked frame above, now verify that
-      // they all are acked, to ensure we ack frame in order.
-#if DCHECK_IS_ON()
-    for (auto& frames : uncommitted_frames_) {
-      DCHECK(frames.frame_acked);
-    }
-#endif
-  }
-}
-
-void Surface::ResetPendingCopySurfaceId() {
-  CHECK(pending_copy_surface_id_.is_valid());
-  pending_copy_surface_id_ = SurfaceId();
-  // It's an error to compute the surface references if the current surface does
-  // not have an active frame.
-  if (HasActiveFrame()) {
-    RecomputeActiveReferencedSurfaces();
-  }
-}
-
 void Surface::ClearNonRootCopyRequests() {
   ClearCopyRequests(/*keep_root=*/true);
 }
@@ -634,12 +541,6 @@ void Surface::RecomputeActiveReferencedSurfaces() {
             *surface_range.start());
       }
     }
-  }
-
-  // Makes sure `pending_copy_surface_id_` is reachable from `this` during
-  // aggregation.
-  if (pending_copy_surface_id_.is_valid()) {
-    active_referenced_surfaces_.insert(pending_copy_surface_id_);
   }
 
   UpdateReferencedAllocationGroups(std::move(new_referenced_allocation_groups));

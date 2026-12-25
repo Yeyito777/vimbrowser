@@ -22,11 +22,6 @@
 
 #endif  // BUILDFLAG(IS_ANDROID)
 
-namespace IPC {
-template <class P>
-struct ParamTraits;
-}  // namespace IPC
-
 namespace mojo {
 template <typename DataViewType, typename T>
 struct StructTraits;
@@ -61,7 +56,6 @@ struct COMPONENT_EXPORT(MEDIA_SESSION_BASE_CPP) ChapterInformation {
   std::vector<MediaImage> artwork() const;
 
  private:
-  friend struct IPC::ParamTraits<media_session::ChapterInformation>;
   friend struct mojo::StructTraits<mojom::ChapterInformationDataView,
                                    ChapterInformation>;
 

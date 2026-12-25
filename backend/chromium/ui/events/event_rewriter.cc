@@ -87,12 +87,6 @@ EventRewriteStatus EventRewriter::NextDispatchEvent(
   NOTREACHED();
 }
 
-// TODO(kpschoedel): Remove old API.
-EventDispatchDetails EventRewriter::SendEventToEventSource(EventSource* source,
-                                                           Event* event) const {
-  return source->SendEventToSinkFromRewriter(event, this);
-}
-
 EventDispatchDetails EventRewriter::SendEvent(const Continuation continuation,
                                               const Event* event) {
   return continuation ? continuation->SendEvent(event) : DispatcherDestroyed();

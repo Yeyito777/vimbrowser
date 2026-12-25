@@ -18,7 +18,6 @@
 #include "src/handles/global-handles-inl.h"
 #include "src/handles/handles-inl.h"
 #include "src/handles/maybe-handles-inl.h"
-#include "src/handles/shared-object-conveyor-handles.h"
 #include "src/heap/factory.h"
 #include "src/numbers/conversions.h"
 #include "src/objects/heap-number-inl.h"
@@ -27,8 +26,6 @@
 #include "src/objects/js-array-inl.h"
 #include "src/objects/js-collection-inl.h"
 #include "src/objects/js-regexp-inl.h"
-#include "src/objects/js-shared-array-inl.h"
-#include "src/objects/js-struct-inl.h"
 #include "src/objects/map-updater.h"
 #include "src/objects/objects-inl.h"
 #include "src/objects/objects.h"
@@ -198,8 +195,6 @@ enum class SerializationTag : uint8_t {
   kArrayBufferView = 'V',
   // Shared array buffer. transferID:uint32_t
   kSharedArrayBuffer = 'u',
-  // A HeapObject shared across Isolates. sharedValueID:uint32_t
-  kSharedObject = 'p',
   // A wasm module object transfer. next value is its index.
   kWasmModuleTransfer = 'w',
   // The delegate is responsible for processing all following data.
@@ -669,24 +664,11 @@ Maybe<bool> ValueSerializer::WriteJSReceiver(
       }
       return WriteJSError(js_error);
     }
-    case JS_SHARED_ARRAY_TYPE:
-      return WriteJSSharedArray(Cast<JSSharedArray>(receiver));
-    case JS_SHARED_STRUCT_TYPE:
-      return WriteJSSharedStruct(Cast<JSSharedStruct>(receiver));
-    case JS_ATOMICS_MUTEX_TYPE:
-    case JS_ATOMICS_CONDITION_TYPE:
-      return WriteSharedObject(receiver);
 #if V8_ENABLE_WEBASSEMBLY
     case WASM_MODULE_OBJECT_TYPE:
       return WriteWasmModule(Cast<WasmModuleObject>(receiver));
     case WASM_MEMORY_OBJECT_TYPE:
       return WriteWasmMemory(Cast<WasmMemoryObject>(receiver));
-    case WASM_STRUCT_TYPE:
-    case WASM_ARRAY_TYPE:
-      if (HeapLayout::InAnySharedSpace(*receiver)) {
-        return WriteSharedObject(receiver);
-      }
-      break;
 #endif  // V8_ENABLE_WEBASSEMBLY
     default:
       break;
@@ -1191,17 +1173,6 @@ Maybe<bool> ValueSerializer::WriteJSError(DirectHandle<JSObject> error) {
   return ThrowIfOutOfMemory();
 }
 
-Maybe<bool> ValueSerializer::WriteJSSharedStruct(
-    DirectHandle<JSSharedStruct> shared_struct) {
-  // TODO(v8:12547): Support copying serialization for shared structs as well.
-  return WriteSharedObject(shared_struct);
-}
-
-Maybe<bool> ValueSerializer::WriteJSSharedArray(
-    DirectHandle<JSSharedArray> shared_array) {
-  return WriteSharedObject(shared_array);
-}
-
 #if V8_ENABLE_WEBASSEMBLY
 Maybe<bool> ValueSerializer::WriteWasmModule(
     DirectHandle<WasmModuleObject> object) {
@@ -1237,36 +1208,6 @@ Maybe<bool> ValueSerializer::WriteWasmMemory(
   return WriteJSReceiver(shared_ab);
 }
 #endif  // V8_ENABLE_WEBASSEMBLY
-
-Maybe<bool> ValueSerializer::WriteSharedObject(
-    DirectHandle<HeapObject> object) {
-  if (!delegate_ || !isolate_->has_shared_space()) {
-    return ThrowDataCloneError(MessageTemplate::kDataCloneError, object);
-  }
-
-  DCHECK(IsShared(*object));
-
-  // The first time a shared object is serialized, a new conveyor is made. This
-  // conveyor is used for every shared object in this serialization and
-  // subsequent deserialization sessions. The embedder owns the lifetime of the
-  // conveyor.
-  if (!shared_object_conveyor_) {
-    v8::Isolate* v8_isolate = reinterpret_cast<v8::Isolate*>(isolate_);
-    v8::SharedValueConveyor v8_conveyor(v8_isolate);
-    shared_object_conveyor_ = v8_conveyor.private_.get();
-    if (!delegate_->AdoptSharedValueConveyor(v8_isolate,
-                                             std::move(v8_conveyor))) {
-      shared_object_conveyor_ = nullptr;
-      RETURN_VALUE_IF_EXCEPTION(isolate_, Nothing<bool>());
-      return Nothing<bool>();
-    }
-  }
-
-  WriteTag(SerializationTag::kSharedObject);
-  WriteVarint(shared_object_conveyor_->Persist(*object));
-
-  return ThrowIfOutOfMemory();
-}
 
 Maybe<bool> ValueSerializer::WriteHostObject(DirectHandle<JSObject> object) {
   WriteTag(SerializationTag::kHostObject);
@@ -1760,11 +1701,6 @@ MaybeDirectHandle<Object> ValueDeserializer::ReadObjectInternal() {
 #endif  // V8_ENABLE_WEBASSEMBLY
     case SerializationTag::kHostObject:
       return ReadHostObject();
-    case SerializationTag::kSharedObject:
-      if (version_ >= 15) return ReadSharedObject();
-      // If the data doesn't support shared values because it is from an older
-      // version, treat the tag as unknown.
-      [[fallthrough]];
     default:
       // Before there was an explicit tag for host objects, all unknown tags
       // were delegated to the host.
@@ -2505,37 +2441,6 @@ void ThrowDeserializationExceptionIfNonePending(Isolate* isolate) {
 }
 
 }  // namespace
-
-MaybeDirectHandle<HeapObject> ValueDeserializer::ReadSharedObject() {
-  STACK_CHECK(isolate_, MaybeDirectHandle<HeapObject>());
-  DCHECK_GE(version_, 15);
-
-  uint32_t shared_object_id;
-  if (!ReadVarint<uint32_t>().To(&shared_object_id)) {
-    RETURN_EXCEPTION_IF_EXCEPTION(isolate_);
-    return MaybeDirectHandle<HeapObject>();
-  }
-
-  if (!delegate_) {
-    ThrowDeserializationExceptionIfNonePending(isolate_);
-    return MaybeDirectHandle<HeapObject>();
-  }
-
-  if (shared_object_conveyor_ == nullptr) {
-    const v8::SharedValueConveyor* conveyor = delegate_->GetSharedValueConveyor(
-        reinterpret_cast<v8::Isolate*>(isolate_));
-    if (!conveyor) {
-      RETURN_EXCEPTION_IF_EXCEPTION(isolate_);
-      return MaybeDirectHandle<HeapObject>();
-    }
-    shared_object_conveyor_ = conveyor->private_.get();
-  }
-
-  DirectHandle<HeapObject> shared_object(
-      shared_object_conveyor_->GetPersisted(shared_object_id), isolate_);
-  DCHECK(IsShared(*shared_object));
-  return shared_object;
-}
 
 MaybeDirectHandle<JSObject> ValueDeserializer::ReadHostObject() {
   if (!delegate_) return MaybeDirectHandle<JSObject>();

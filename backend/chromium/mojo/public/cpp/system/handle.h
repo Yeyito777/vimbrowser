@@ -208,11 +208,6 @@ static_assert(sizeof(ScopedHandle) == sizeof(Handle),
 template <class HandleType>
 inline void Close(ScopedHandleBase<HandleType> /*handle*/) {}
 
-// Most users should typically use |Close()| (above) instead.
-inline MojoResult CloseRaw(Handle handle) {
-  return MojoClose(handle.value());
-}
-
 // Strict weak ordering, so that |Handle|s can be used as keys in |std::map|s,
 inline bool operator<(const Handle a, const Handle b) {
   return a.value() < b.value();

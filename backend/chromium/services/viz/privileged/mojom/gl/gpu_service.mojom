@@ -65,19 +65,6 @@ interface GpuService {
              mojo_base.mojom.ByteString key,
              mojo_base.mojom.ByteString data);
 
-  // Tells GPU that host has seen a GPU switch. This can happen when the display
-  // is reconfigured, for example.
-  GpuSwitched();
-
-  // Tells GPU that host has seen a monitor being plugged in.
-  DisplayAdded();
-
-  // Tells GPU that host has seen a monitor being unplugged.
-  DisplayRemoved();
-
-  // Tells GPU that host has seen the display metrics changed.
-  DisplayMetricsChanged();
-
   // Tells GPU that all GPU channels are to be destroyed.
   DestroyAllChannels();
 

@@ -19,8 +19,6 @@ static_library("common") {
     ":mojo_bindings",
     "//content/public/common",
     "//ipc",
-    "//ipc:message_support",
-    "//ipc:param_traits",
     "//services/network/public/mojom",
     "//ui/gfx",
     "//url",

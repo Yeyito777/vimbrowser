@@ -114,7 +114,7 @@ ScrollManager::ScrollChainResult ScrollManager::RecomputeScrollChain(
         }
       }
 
-      if (cur_node->IsEffectiveRootScroller()) {
+      if (cur_box->IsLayoutView()) {
         break;
       }
     }

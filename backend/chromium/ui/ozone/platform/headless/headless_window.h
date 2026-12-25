@@ -56,7 +56,6 @@ class HeadlessWindow : public PlatformWindow {
   bool ShouldUseNativeFrame() const override;
   void SetCursor(scoped_refptr<PlatformCursor> cursor) override;
   void MoveCursorTo(const gfx::Point& location) override;
-  void ConfineCursorToBounds(const gfx::Rect& bounds) override;
   void SetRestoredBoundsInDIP(const gfx::Rect& bounds) override;
   gfx::Rect GetRestoredBoundsInDIP() const override;
   void SetWindowIcons(const gfx::ImageSkia& window_icon,

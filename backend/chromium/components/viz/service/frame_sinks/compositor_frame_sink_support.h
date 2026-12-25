@@ -67,12 +67,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
       public SurfaceClient,
       public CapturableFrameSink {
  public:
-  using AggregatedDamageCallback =
-      base::RepeatingCallback<void(const LocalSurfaceId& local_surface_id,
-                                   const gfx::Size& frame_size_in_pixels,
-                                   const gfx::Rect& damage_rect,
-                                   base::TimeTicks expected_display_time)>;
-
   // Determines maximum number of allowed undrawn frames. Once this limit is
   // exceeded, we throttle sBeginFrames to 1 per second. Limit must be at least
   // 1, as the relative ordering of renderer / browser frame submissions allows
@@ -115,16 +109,10 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
 
   bool needs_begin_frame() const { return needs_begin_frame_; }
 
-  [[nodiscard]] FrameTimingDetailsMap TakeFrameTimingDetailsMap();
-
   // Viz hit-test setup is only called when |is_root_| is true (except on
   // android webview).
   void SetUpHitTest(
       LatestLocalSurfaceIdLookupDelegate* local_surface_id_lookup_delegate);
-
-  // The provided callback will be run every time a surface owned by this object
-  // or one of its descendents is determined to be damaged at aggregation time.
-  void SetAggregatedDamageCallbackForTesting(AggregatedDamageCallback callback);
 
   // This allows the FrameSinkManagerImpl to pass a BeginFrameSource to use.
   void SetBeginFrameSource(BeginFrameSource* begin_frame_source);
@@ -235,22 +223,9 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
 
   HitTestAggregator* GetHitTestAggregator();
 
-  // Permits submitted CompositorFrames to contain CopyOutputRequests, for
-  // special-case testing purposes only.
-  void set_allow_copy_output_requests_for_testing() {
-    allow_copy_output_requests_ = true;
-  }
-
-  Surface* GetLastCreatedSurfaceForTesting();
-
   // Maps the |result| from MaybeSubmitCompositorFrame() to a human-readable
   // string.
   static const char* GetSubmitResultAsString(SubmitResult result);
-
-  const std::vector<std::unique_ptr<PendingCopyOutputRequest>>&
-  copy_output_requests_for_testing() const {
-    return copy_output_requests_;
-  }
 
   bool IsEvicted(const LocalSurfaceId& local_surface_id) const;
 
@@ -262,8 +237,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   const RegionCaptureBounds& current_capture_bounds() const {
     return current_capture_bounds_;
   }
-
-  void SetExternalReservedResourceDelegate(ReservedResourceDelegate* delegate);
 
  private:
   friend class AckOnSurfaceActivationWhenInteractiveTest;
@@ -382,15 +355,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
 
   const bool is_root_;
 
-  // By default, this is equivalent to |is_root_|, but may be overridden for
-  // testing. Generally, for non-roots, there must not be any CopyOutputRequests
-  // contained within submitted CompositorFrames. Otherwise, unprivileged
-  // clients would be able to capture content for which they are not authorized.
-  bool allow_copy_output_requests_;
-
-  // Used for tests only.
-  AggregatedDamageCallback aggregated_damage_callback_;
-
   uint32_t last_frame_index_ = kFrameIndexStart - 1;
 
   // The video capture clients hooking into this instance to observe frame
@@ -489,12 +453,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   base::flat_map<blink::ViewTransitionToken,
                  std::unique_ptr<SurfaceAnimationManager>>
       view_transition_token_to_animation_manager_;
-
-  // This is used for any viz side resources that are managed by viz. These
-  // resources must use the reserved resource range defined by
-  // `kVizReservedRangeStartId`.
-  raw_ptr<ReservedResourceDelegate> external_reserved_resource_delegate_ =
-      nullptr;
 
   // Number of frames skipped during throttling since last BeginFrame sent.
   uint64_t frames_throttled_since_last_ = 0;

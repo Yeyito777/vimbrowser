@@ -78,7 +78,6 @@
 #include "base/numerics/clamped_math.h"
 #include "build/build_config.h"
 
-
 #if BUILDFLAG(IS_APPLE)
 #include <CoreFoundation/CoreFoundation.h>
 #include <mach/mach_time.h>
@@ -86,12 +85,10 @@
 #undef TYPE_BOOL
 #endif
 
-
 #if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <sys/time.h>
 #include <unistd.h>
 #endif
-
 
 namespace base {
 
@@ -451,7 +448,6 @@ class TimeBase {
   ClampedNumeric<int64_t> us_;
 };
 
-
 }  // namespace time_internal
 
 template <class TimeClass>
@@ -473,7 +469,6 @@ class BASE_EXPORT Time : public time_internal::TimeBase<Time> {
   // 1800, and 1900.
   static constexpr int64_t kTimeTToMicrosecondsOffset =
       INT64_C(11644473600000000);
-
 
 // kExplodedMinYear and kExplodedMaxYear define the platform-specific limits
 // for values passed to FromUTCExploded() and FromLocalExploded(). Those
@@ -629,7 +624,6 @@ class BASE_EXPORT Time : public time_internal::TimeBase<Time> {
   struct timeval ToTimeVal() const;
 #endif
 
-
 #if BUILDFLAG(IS_APPLE)
   static Time FromCFAbsoluteTime(CFAbsoluteTime t);
   CFAbsoluteTime ToCFAbsoluteTime() const;
@@ -638,7 +632,6 @@ class BASE_EXPORT Time : public time_internal::TimeBase<Time> {
   NSDate* ToNSDate() const;
 #endif
 #endif
-
 
   // Converts an exploded structure representing either the local time or UTC
   // into a Time class. Returns false on a failure when, for example, a day of
@@ -731,10 +724,6 @@ class BASE_EXPORT Time : public time_internal::TimeBase<Time> {
   static void ExplodeUsingIcu(int64_t millis_since_unix_epoch,
                               bool is_local,
                               Exploded* exploded);
-  [[nodiscard]] static bool FromExplodedUsingIcu(
-      bool is_local,
-      const Exploded& exploded,
-      int64_t* millis_since_unix_epoch);
 
   // Rounds down the time to the nearest day in either local time
   // |is_local = true| or UTC |is_local = false|.
@@ -1103,8 +1092,6 @@ class BASE_EXPORT TimeTicks : public time_internal::TimeBase<TimeTicks> {
   // considered to have an ambiguous ordering.)
   [[nodiscard]] static bool IsConsistentAcrossProcesses();
 
-
-
 #if BUILDFLAG(IS_APPLE)
   static TimeTicks FromMachAbsoluteTime(uint64_t mach_absolute_time);
 
@@ -1122,7 +1109,6 @@ class BASE_EXPORT TimeTicks : public time_internal::TimeBase<TimeTicks> {
   static TimeTicks FromUptimeMillis(int64_t uptime_millis_value);
 
 #endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-
 
   // Get an estimate of the TimeTick value at the time of the UnixEpoch. Because
   // Time and TimeTicks respond differently to user-set time and NTP
@@ -1246,7 +1232,6 @@ class BASE_EXPORT ThreadTicks : public time_internal::TimeBase<ThreadTicks> {
   // object until the initialization is completed. If a clock reading is
   // absolutely needed, call WaitUntilInitialized() before this method.
   static ThreadTicks Now();
-
 
   // Converts an integer value representing ThreadTicks to a class. This may be
   // used when deserializing a |ThreadTicks| structure, using a value known to

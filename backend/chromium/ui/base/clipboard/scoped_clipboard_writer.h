@@ -44,10 +44,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) ScopedClipboardWriter {
   // Sets the clipboard's source metadata.
   void SetDataSource(std::unique_ptr<DataTransferEndpoint> data_src);
 
-  // Set the clipboards source URL.
-  // Typically used for attributing content originally copied from a web page.
-  void SetDataSourceURL(const GURL& main_frame, const GURL& frame);
-
   // Converts |text| to UTF-8 and adds it to the clipboard.
   void WriteText(std::u16string_view text);
 
@@ -81,10 +77,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) ScopedClipboardWriter {
   // Adds arbitrary pickled data to clipboard.
   void WritePickledData(const base::Pickle& pickle,
                         const ClipboardFormatType& format);
-
-  // Writes raw bytes to clipboard.
-  void WriteRawDataForTest(const ClipboardFormatType& format,
-                           std::vector<uint8_t> data);
 
   // Data is written to the system clipboard in the same order as WriteData
   // calls are received.
@@ -131,12 +123,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) ScopedClipboardWriter {
   // not set, or the source of the data can't be represented by
   // DataTransferEndpoint.
   std::unique_ptr<DataTransferEndpoint> data_src_;
-
-  // The URL of the mainframe the contents are from.
-  GURL main_frame_url_;
-
-  // The URL of the frame the contents are from.
-  GURL frame_url_;
 };
 
 }  // namespace ui

@@ -110,15 +110,6 @@ const char* UpdateAndGetThreadName(const char* name) {
   return thread_local_data->thread_name;
 }
 
-// Checks whether unwinding from this function works.
-[[maybe_unused]] StackUnwinder CheckForDefaultUnwindTables() {
-  const void* stack[kMaxStackEntries];
-  size_t frame_count = base::debug::CollectStackTrace(stack);
-  // First frame is the current function and can be found without unwind tables.
-  return frame_count > 1 ? StackUnwinder::kDefault
-                         : StackUnwinder::kUnavailable;
-}
-
 StackUnwinder ChooseStackUnwinder() {
 #if BUILDFLAG(CAN_UNWIND_WITH_FRAME_POINTERS)
   // Use frame pointers if available, since they can be faster than the default.
@@ -183,14 +174,6 @@ void SamplingHeapProfiler::Stop() {
 
 void SamplingHeapProfiler::SetSamplingInterval(size_t sampling_interval_bytes) {
   PoissonAllocationSampler::Get()->SetSamplingInterval(sampling_interval_bytes);
-}
-
-void SamplingHeapProfiler::EnableRecordThreadNames() {
-  bool was_enabled = record_thread_names_.exchange(/*desired=*/true,
-                                                   std::memory_order_acq_rel);
-  if (!was_enabled) {
-    base::ThreadIdNameManager::GetInstance()->AddObserver(this);
-  }
 }
 
 // static
@@ -326,22 +309,6 @@ SamplingHeapProfiler* SamplingHeapProfiler::Get() {
 
 void SamplingHeapProfiler::OnThreadNameChanged(const char* name) {
   UpdateAndGetThreadName(name);
-}
-
-PoissonAllocationSampler::ScopedMuteHookedSamplesForTesting
-SamplingHeapProfiler::MuteHookedSamplesForTesting() {
-  // Only one ScopedMuteHookedSamplesForTesting can exist at a time.
-  CHECK(!PoissonAllocationSampler::AreHookedSamplesMuted());
-  PoissonAllocationSampler::ScopedMuteHookedSamplesForTesting
-      mute_hooked_samples;
-
-  base::AutoLock lock(mutex_);
-  samples_.clear();
-  // Since hooked samples are muted, any samples that are waiting to take the
-  // lock in SampleAdded will be discarded. Tests can now call
-  // PoissonAllocationSampler::RecordAlloc with allocator type kManualForTesting
-  // to add samples cleanly.
-  return mute_hooked_samples;
 }
 
 }  // namespace base

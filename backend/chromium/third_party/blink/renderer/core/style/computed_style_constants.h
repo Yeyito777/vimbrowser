@@ -97,8 +97,6 @@ enum PseudoId : uint8_t {
   kPseudoIdViewTransitionOld,
   kPseudoIdViewTransitionNew,
 
-  kPseudoIdOverscrollAreaParent,
-
   // Internal IDs follow:
   kPseudoIdFirstLineInherited,
 
@@ -125,7 +123,7 @@ enum PseudoId : uint8_t {
   kPseudoIdInvalid,
   kFirstPublicPseudoId = kPseudoIdFirstLine,
   kLastTrackedPublicPseudoId = kPseudoIdGrammarError,
-  kLastPublicPseudoId = kPseudoIdOverscrollAreaParent,
+  kLastPublicPseudoId = kPseudoIdViewTransitionNew,
   kFirstInternalPseudoId = kPseudoIdFirstLineInherited,
 };
 

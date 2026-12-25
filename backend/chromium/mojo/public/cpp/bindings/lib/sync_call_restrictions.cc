@@ -120,11 +120,6 @@ void SyncCallRestrictions::DisableSyncCallInterrupts() {
 }
 
 // static
-void SyncCallRestrictions::EnableSyncCallInterruptsForTesting() {
-  g_enable_sync_call_interrupts = true;
-}
-
-// static
 bool SyncCallRestrictions::AreSyncCallInterruptsEnabled() {
   return g_enable_sync_call_interrupts;
 }

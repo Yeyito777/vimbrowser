@@ -54,7 +54,6 @@ class COMPONENT_EXPORT(UI_BASE) TouchUiController {
     // original state at destruction. Allows a test to change the mode
     // multiple times without creating multiple instances.
     void UpdateState(bool enabled);
-    void UpdateTabletMode(bool enabled);
 
    private:
     const raw_ptr<TouchUiController> controller_;
@@ -80,14 +79,6 @@ class COMPONENT_EXPORT(UI_BASE) TouchUiController {
   base::CallbackListSubscription RegisterCallback(
       const base::RepeatingClosure& closure);
 
-
-  void OnTabletModeToggled(bool enabled);
-
-#if BUILDFLAG(USE_BLINK)
-  void OnPointerDeviceConnected(PointerDevice::Key key);
-  void OnPointerDeviceDisconnected(PointerDevice::Key key);
-#endif  // BUILDFLAG(USE_BLINK)
-
  protected:
   TouchUiState SetTouchUiState(TouchUiState touch_ui_state);
   bool SetTabletMode(bool enable_tablet_mode);
@@ -97,8 +88,6 @@ class COMPONENT_EXPORT(UI_BASE) TouchUiController {
   virtual std::optional<PointerDevice> GetPointerDevice(
       PointerDevice::Key key) const;
   virtual std::vector<PointerDevice> GetPointerDevices() const;
-  const std::vector<PointerDevice>& GetLastKnownPointerDevicesForTesting()
-      const;
 #endif  // BUILDFLAG(USE_BLINK)
 
  private:

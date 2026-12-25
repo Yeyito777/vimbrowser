@@ -689,13 +689,4 @@ void GestureDetector::OnUnconfirmedTapConvertedToTap() {
   unconfirmed_tap_was_converted_to_tap_ = true;
 }
 
-void GestureDetector::SetGestureTimeoutHandlerTaskRunnerForTesting(  // IN-TEST
-    scoped_refptr<base::SequencedTaskRunner> task_runner) {
-  timeout_handler_->SetTaskRunnerForTesting(std::move(task_runner));  // IN-TEST
-}
-
-base::TimeDelta GestureDetector::GetDoubleTapTimeoutForTesting() const {
-  return timeout_handler_->GetTimeoutDelayForTesting(TAP);  // IN-TEST
-}
-
 }  // namespace ui

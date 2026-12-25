@@ -644,21 +644,11 @@ WebGLRenderingContextBase::CreateContextProviderInternal(
   ExecutionContext* execution_context = host->GetTopExecutionContext();
   DCHECK(execution_context);
 
-  bool prefer_low_power_gpu =
-      (PowerPreferenceToGpuPreference(attributes.power_preference) ==
-       gl::GpuPreference::kLowPower);
-  // To run our tests with Chrome rendering on the low power GPU and WebGL on
-  // the high performance GPU, we need to force the power preference attribute.
-  if (base::FeatureList::IsEnabled(
-          blink::features::kForceHighPerformanceGPUForWebGL)) {
-    prefer_low_power_gpu = false;
-  }
-
   const auto& url = execution_context->Url();
   std::unique_ptr<WebGraphicsContext3DProvider> context_provider =
       CreateWebGLGraphicsContextProvider(
-          prefer_low_power_gpu, attributes.fail_if_major_performance_caveat,
-          context_type, context_info, url);
+          attributes.fail_if_major_performance_caveat, context_type,
+          context_info, url);
   if (context_provider && !context_provider->BindToCurrentSequence()) {
     context_provider = nullptr;
     context_info->error_message = StrCat({"BindToCurrentSequence failed: ",
@@ -869,13 +859,6 @@ scoped_refptr<StaticBitmapImage> WebGLRenderingContextBase::GetImage() {
         kBackBuffer, viz::SharedImageFormat::N32Format(), kPremul_SkAlphaType,
         kTopLeft_GrSurfaceOrigin);
   }
-}
-
-void WebGLRenderingContextBase::
-    UpdateNumberOfUserAllocatedMultisampledRenderbuffers(int delta) {
-  DCHECK(delta >= -1 && delta <= 1);
-  number_of_user_allocated_multisampled_renderbuffers_ += delta;
-  DCHECK_GE(number_of_user_allocated_multisampled_renderbuffers_, 0);
 }
 
 namespace {
@@ -1101,8 +1084,7 @@ WebGLRenderingContextBase::WebGLRenderingContextBase(
                      this,
                      &WebGLRenderingContextBase::MaybeRestoreContext),
       num_gl_errors_to_console_allowed_(kMaxGLErrorsAllowedToConsole),
-      context_type_(context_type),
-      number_of_user_allocated_multisampled_renderbuffers_(0) {
+      context_type_(context_type) {
   DCHECK(context_provider);
 
   max_viewport_dims_ = {};
@@ -1312,8 +1294,6 @@ void WebGLRenderingContextBase::InitializeNewContext() {
   ADD_VALUES_TO_SET(supported_types_, kSupportedTypesES2);
   supported_tex_image_source_types_.clear();
   ADD_VALUES_TO_SET(supported_tex_image_source_types_, kSupportedTypesES2);
-
-  number_of_user_allocated_multisampled_renderbuffers_ = 0;
 
   // The DrawingBuffer was unable to store the state that dirtied when it was
   // initialized. Restore it now.
@@ -5023,8 +5003,6 @@ void WebGLRenderingContextBase::RenderbufferStorageImpl(
                         "invalid internalformat");
       break;
   }
-  UpdateNumberOfUserAllocatedMultisampledRenderbuffers(
-      renderbuffer_binding_->UpdateMultisampleState(false));
 }
 
 void WebGLRenderingContextBase::renderbufferStorage(GLenum target,
@@ -6504,195 +6482,6 @@ void WebGLRenderingContextBase::texParameteri(GLenum target,
   TexParameter(target, pname, 0, param, false);
 }
 
-void WebGLRenderingContextBase::texElement2D(GLenum target,
-                                             GLint level,
-                                             GLint internalformat,
-                                             GLenum format,
-                                             GLenum type,
-                                             Element* element,
-                                             ExceptionState& exception_state) {
-  texElementImage2D(target, level, internalformat, format, type, element,
-                    exception_state);
-}
-
-void WebGLRenderingContextBase::texElement2D(GLenum target,
-                                             GLint level,
-                                             GLint internalformat,
-                                             GLsizei width,
-                                             GLsizei height,
-                                             GLenum format,
-                                             GLenum type,
-                                             Element* element,
-                                             ExceptionState& exception_state) {
-  texElementImage2D(target, level, internalformat, width, height, format, type,
-                    element, exception_state);
-}
-
-void WebGLRenderingContextBase::texElement2D(GLenum target,
-                                             GLint level,
-                                             GLint internalformat,
-                                             GLfloat sx,
-                                             GLfloat sy,
-                                             GLfloat swidth,
-                                             GLfloat sheight,
-                                             GLenum format,
-                                             GLenum type,
-                                             Element* element,
-                                             ExceptionState& exception_state) {
-  texElementImage2D(target, level, internalformat, sx, sy, swidth, sheight,
-                    format, type, element, exception_state);
-}
-
-void WebGLRenderingContextBase::texElement2D(GLenum target,
-                                             GLint level,
-                                             GLint internalformat,
-                                             GLfloat sx,
-                                             GLfloat sy,
-                                             GLfloat swidth,
-                                             GLfloat sheight,
-                                             GLsizei width,
-                                             GLsizei height,
-                                             GLenum format,
-                                             GLenum type,
-                                             Element* element,
-                                             ExceptionState& exception_state) {
-  texElementImage2D(target, level, internalformat, sx, sy, swidth, sheight,
-                    width, height, format, type, element, exception_state);
-}
-void WebGLRenderingContextBase::texElementImage2D(
-    GLenum target,
-    GLint level,
-    GLint internalformat,
-    GLenum format,
-    GLenum type,
-    Element* element,
-    ExceptionState& exception_state) {
-  TexElementImage2DInternal(target, level, internalformat,
-                            /*sx*/ std::nullopt, /*sy*/ std::nullopt,
-                            /*swidth*/ std::nullopt, /*sheight*/ std::nullopt,
-                            /*width*/ std::nullopt, /*height*/ std::nullopt,
-                            format, type, element, exception_state);
-}
-
-void WebGLRenderingContextBase::texElementImage2D(
-    GLenum target,
-    GLint level,
-    GLint internalformat,
-    GLsizei width,
-    GLsizei height,
-    GLenum format,
-    GLenum type,
-    Element* element,
-    ExceptionState& exception_state) {
-  TexElementImage2DInternal(target, level, internalformat,
-                            /*sx*/ std::nullopt, /*sy*/ std::nullopt,
-                            /*swidth*/ std::nullopt, /*sheight*/ std::nullopt,
-                            width, height, format, type, element,
-                            exception_state);
-}
-
-void WebGLRenderingContextBase::texElementImage2D(
-    GLenum target,
-    GLint level,
-    GLint internalformat,
-    GLfloat sx,
-    GLfloat sy,
-    GLfloat swidth,
-    GLfloat sheight,
-    GLenum format,
-    GLenum type,
-    Element* element,
-    ExceptionState& exception_state) {
-  TexElementImage2DInternal(target, level, internalformat, sx, sy, swidth,
-                            sheight,
-                            /*width*/ std::nullopt, /*height*/ std::nullopt,
-                            format, type, element, exception_state);
-}
-
-void WebGLRenderingContextBase::texElementImage2D(
-    GLenum target,
-    GLint level,
-    GLint internalformat,
-    GLfloat sx,
-    GLfloat sy,
-    GLfloat swidth,
-    GLfloat sheight,
-    GLsizei width,
-    GLsizei height,
-    GLenum format,
-    GLenum type,
-    Element* element,
-    ExceptionState& exception_state) {
-  TexElementImage2DInternal(target, level, internalformat, sx, sy, swidth,
-                            sheight, width, height, format, type, element,
-                            exception_state);
-}
-
-void WebGLRenderingContextBase::TexElementImage2DInternal(
-    GLenum target,
-    GLint level,
-    GLint internalformat,
-    std::optional<GLfloat> sx,
-    std::optional<GLfloat> sy,
-    std::optional<GLfloat> swidth,
-    std::optional<GLfloat> sheight,
-    std::optional<GLsizei> width,
-    std::optional<GLsizei> height,
-    GLenum format,
-    GLenum type,
-    Element* element,
-    ExceptionState& exception_state) {
-  CHECK(RuntimeEnabledFeatures::CanvasDrawElementEnabled());
-
-  if (isContextLost()) {
-    return;
-  }
-
-  if (!ValidateTexture2DBinding("texElementImage2D", target, true)) {
-    return;
-  }
-
-  scoped_refptr<Image> image =
-      GetElementImage(element, sx, sy, swidth, sheight, width, height,
-                      "texElementImage2D()", exception_state);
-  if (!image) {
-    return;
-  }
-
-  TexImageParams params = {
-      .source_type = kSourceImageBitmap,
-      .function_id = kTexImage2D,
-      .target = target,
-      .level = level,
-      .internalformat = internalformat,
-      .width = image->Size().width(),
-      .height = image->Size().height(),
-      .format = format,
-      .type = type,
-  };
-  GetCurrentUnpackState(params);
-  if (!ValidateTexImageBinding(params)) {
-    exception_state.ThrowTypeError("ValidateTexImageBinding failure");
-    return;
-  }
-  if (!ValidateTexFunc(params, std::nullopt, std::nullopt)) {
-    exception_state.ThrowTypeError("ValidateTexFunc failure");
-    return;
-  }
-  ImageExtractor image_extractor(
-      image.get(), params.GetDestinationAlphaType(),
-      params.unpack_colorspace_conversion
-          ? PredefinedColorSpaceToSkColorSpace(unpack_color_space_)
-          : nullptr);
-  auto sk_image = image_extractor.GetSkImage();
-  if (!sk_image) {
-    exception_state.ThrowTypeError("GetSkImage failure");
-    return;
-  }
-
-  TexImageSkImage(params, std::move(sk_image));
-}
-
 void WebGLRenderingContextBase::texSubImage2D(
     GLenum target,
     GLint level,
@@ -7319,13 +7108,6 @@ cc::Layer* WebGLRenderingContextBase::CcLayer() const {
   return isContextLost() ? nullptr : GetDrawingBuffer()->CcLayer();
 }
 
-void WebGLRenderingContextBase::SetHdrMetadata(
-    const gfx::HDRMetadata& hdr_metadata) {
-  if (!isContextLost() && GetDrawingBuffer()) {
-    GetDrawingBuffer()->SetHdrMetadata(hdr_metadata);
-  }
-}
-
 Extensions3DUtil* WebGLRenderingContextBase::ExtensionsUtil() {
   if (!extensions_util_) {
     gpu::gles2::GLES2Interface* gl = ContextGL();
@@ -7469,20 +7251,6 @@ void WebGLRenderingContextBase::
     DrawingBufferClientRestorePixelUnpackBufferBinding() {}
 void WebGLRenderingContextBase::
     DrawingBufferClientRestorePixelPackBufferBinding() {}
-
-bool WebGLRenderingContextBase::
-    DrawingBufferClientUserAllocatedMultisampledRenderbuffers() {
-  return number_of_user_allocated_multisampled_renderbuffers_ > 0;
-}
-
-void WebGLRenderingContextBase::
-    DrawingBufferClientForceLostContextWithAutoRecovery(const char* reason) {
-  ForceLostContext(WebGLRenderingContextBase::kSyntheticLostContext,
-                   WebGLRenderingContextBase::kAuto);
-  if (reason) {
-    PrintWarningToConsole(reason);
-  }
-}
 
 void WebGLRenderingContextBase::DrawingBufferClientInitializeLayer(
     cc::Layer* layer) {
@@ -8622,15 +8390,11 @@ void WebGLRenderingContextBase::MaybeRestoreContext(TimerBase*) {
   DCHECK(!GetDrawingBuffer());
 
   const auto& creation_attributes = CreationAttributes();
-  bool prefer_low_power_gpu =
-      (PowerPreferenceToGpuPreference(creation_attributes.power_preference) ==
-       gl::GpuPreference::kLowPower);
   Platform::WebGLContextInfo gl_info;
   const auto& url = Host()->GetExecutionContextUrl();
 
   std::unique_ptr<WebGraphicsContext3DProvider> context_provider =
       CreateWebGLGraphicsContextProvider(
-          prefer_low_power_gpu,
           creation_attributes.fail_if_major_performance_caveat, context_type_,
           &gl_info, url);
   scoped_refptr<DrawingBuffer> buffer;

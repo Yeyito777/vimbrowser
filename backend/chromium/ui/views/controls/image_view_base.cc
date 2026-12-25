@@ -40,11 +40,6 @@ gfx::Rect ImageViewBase::GetImageBounds() const {
   return gfx::Rect(image_origin_, GetImageSize());
 }
 
-void ImageViewBase::ResetImageSize() {
-  image_size_.reset();
-  PreferredSizeChanged();
-}
-
 void ImageViewBase::SetHorizontalAlignment(Alignment alignment) {
   if (alignment != horizontal_alignment_) {
     horizontal_alignment_ = alignment;
@@ -147,14 +142,7 @@ void ImageViewBase::PreferredSizeChanged() {
 }
 
 BEGIN_METADATA(ImageViewBase)
-ADD_PROPERTY_METADATA(Alignment, HorizontalAlignment)
-ADD_PROPERTY_METADATA(Alignment, VerticalAlignment)
 END_METADATA
 
 }  // namespace views
 
-DEFINE_ENUM_CONVERTERS(views::ImageViewBase::Alignment,
-                       {views::ImageViewBase::Alignment::kLeading, u"kLeading"},
-                       {views::ImageViewBase::Alignment::kCenter, u"kCenter"},
-                       {views::ImageViewBase::Alignment::kTrailing,
-                        u"kTrailing"})

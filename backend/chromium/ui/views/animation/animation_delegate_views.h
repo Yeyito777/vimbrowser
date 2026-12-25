@@ -46,14 +46,7 @@ class VIEWS_EXPORT AnimationDelegateViews
   void AnimationContainerShuttingDown(
       gfx::AnimationContainer* container) override;
 
-  // Returns the expected animation duration for metrics reporting purposes.
-  // Should be overriden to provide a non-zero value and used with
-  // |set_animation_metrics_reporter()|.
-  virtual base::TimeDelta GetAnimationDurationForReporting() const;
-
   gfx::AnimationContainer* container() { return container_; }
-
-  const base::Location& location_for_test() const { return location_; }
 
  private:
   // Sets CompositorAnimationRunner to |container_| if possible. Otherwise,

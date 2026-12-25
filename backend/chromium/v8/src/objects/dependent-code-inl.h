@@ -33,9 +33,7 @@ template <typename ObjectT>
 void DependentCode::DeoptimizeDependencyGroups(Isolate* isolate,
                                                Tagged<ObjectT> object,
                                                DependencyGroups groups) {
-  // Shared objects are designed to never invalidate code.
-  DCHECK(!HeapLayout::InAnySharedSpace(object) &&
-         !HeapLayout::InReadOnlySpace(object));
+  DCHECK(!HeapLayout::InReadOnlySpace(object));
   object->dependent_code()->DeoptimizeDependencyGroups(isolate, groups);
 }
 
@@ -44,9 +42,7 @@ template <typename ObjectT>
 bool DependentCode::MarkCodeForDeoptimization(Isolate* isolate,
                                               Tagged<ObjectT> object,
                                               DependencyGroups groups) {
-  // Shared objects are designed to never invalidate code.
-  DCHECK(!HeapLayout::InAnySharedSpace(object) &&
-         !HeapLayout::InReadOnlySpace(object));
+  DCHECK(!HeapLayout::InReadOnlySpace(object));
   return object->dependent_code()->MarkCodeForDeoptimization(isolate, groups);
 }
 

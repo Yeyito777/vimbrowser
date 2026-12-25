@@ -79,11 +79,8 @@ class BASE_EXPORT JobTaskSource : public TaskSource {
   ExecutionEnvironment GetExecutionEnvironment() override;
   size_t GetRemainingConcurrency() const override;
   TaskSourceSortKey GetSortKey() const override;
-  TimeTicks GetDelayedSortKey() const override;
-  bool HasReadyTasks(TimeTicks now) const override;
 
   bool IsActive() const;
-  size_t GetWorkerCount() const;
 
   // Returns the maximum number of tasks from this TaskSource that can run
   // concurrently.
@@ -200,9 +197,6 @@ class BASE_EXPORT JobTaskSource : public TaskSource {
   Task TakeTask(TaskSource::Transaction* transaction) override;
   std::optional<Task> Clear(TaskSource::Transaction* transaction) override;
   bool DidProcessTask(TaskSource::Transaction* transaction) override;
-  bool WillReEnqueue(TimeTicks now,
-                     TaskSource::Transaction* transaction) override;
-  bool OnBecomeReady() override;
 
   // Synchronizes access to workers state.
   mutable CheckedLock worker_lock_{UniversalSuccessor()};

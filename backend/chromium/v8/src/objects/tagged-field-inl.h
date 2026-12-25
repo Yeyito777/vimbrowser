@@ -92,42 +92,6 @@ void TaggedMember<T, CompressionScheme>::Release_Store(HeapObjectLayout* host,
 }
 
 template <typename T, typename CompressionScheme>
-Tagged<T> TaggedMember<T, CompressionScheme>::SeqCst_Load() const {
-  return Tagged<T>(
-      tagged_to_full(AsAtomicTagged::SeqCst_Load(this->ptr_location())));
-}
-
-template <typename T, typename CompressionScheme>
-void TaggedMember<T, CompressionScheme>::SeqCst_Store(HeapObjectLayout* host,
-                                                      Tagged<T> value,
-                                                      WriteBarrierMode mode) {
-  SeqCst_Store_no_write_barrier(value);
-  WriteBarrier(host, value, mode);
-}
-
-template <typename T, typename CompressionScheme>
-Tagged<T> TaggedMember<T, CompressionScheme>::SeqCst_Swap(
-    HeapObjectLayout* host, Tagged<T> value, WriteBarrierMode mode) {
-  Tagged<T> old_value(tagged_to_full(AsAtomicTagged::SeqCst_Swap(
-      this->ptr_location(), full_to_tagged(value.ptr()))));
-  WriteBarrier(host, value, mode);
-  return old_value;
-}
-
-template <typename T, typename CompressionScheme>
-Tagged<T> TaggedMember<T, CompressionScheme>::SeqCst_CompareAndSwap(
-    HeapObjectLayout* host, Tagged<T> expected_value, Tagged<T> value,
-    WriteBarrierMode mode) {
-  Tagged<T> old_value(tagged_to_full(AsAtomicTagged::SeqCst_CompareAndSwap(
-      this->ptr_location(), full_to_tagged(expected_value.ptr()),
-      full_to_tagged(value.ptr()))));
-  if (old_value == expected_value) {
-    WriteBarrier(host, value, mode);
-  }
-  return old_value;
-}
-
-template <typename T, typename CompressionScheme>
 void TaggedMember<T, CompressionScheme>::store_no_write_barrier(
     Tagged<T> value) {
 #ifdef V8_ATOMIC_OBJECT_FIELD_WRITES
@@ -149,13 +113,6 @@ void TaggedMember<T, CompressionScheme>::Release_Store_no_write_barrier(
     Tagged<T> value) {
   AsAtomicTagged::Release_Store(this->ptr_location(),
                                 full_to_tagged(value.ptr()));
-}
-
-template <typename T, typename CompressionScheme>
-void TaggedMember<T, CompressionScheme>::SeqCst_Store_no_write_barrier(
-    Tagged<T> value) {
-  AsAtomicTagged::SeqCst_Store(this->ptr_location(),
-                               full_to_tagged(value.ptr()));
 }
 
 template <typename T, typename CompressionScheme>
@@ -392,85 +349,6 @@ TaggedField<T, kFieldOffset, CompressionScheme>::Relaxed_CompareAndSwap(
   Tagged_t result = AsAtomicTagged::Relaxed_CompareAndSwap(
       location(host), old_value, new_value);
   return result;
-}
-
-// static
-template <typename T, int kFieldOffset, typename CompressionScheme>
-typename TaggedField<T, kFieldOffset, CompressionScheme>::PtrType
-TaggedField<T, kFieldOffset, CompressionScheme>::SeqCst_Load(
-    Tagged<HeapObject> host, int offset) {
-  AtomicTagged_t value = AsAtomicTagged::SeqCst_Load(location(host, offset));
-  DCHECK_NE(kFieldOffset + offset, HeapObject::kMapOffset);
-  return PtrType(tagged_to_full(host.ptr(), value));
-}
-
-// static
-template <typename T, int kFieldOffset, typename CompressionScheme>
-typename TaggedField<T, kFieldOffset, CompressionScheme>::PtrType
-TaggedField<T, kFieldOffset, CompressionScheme>::SeqCst_Load(
-    PtrComprCageBase cage_base, Tagged<HeapObject> host, int offset) {
-  AtomicTagged_t value = AsAtomicTagged::SeqCst_Load(location(host, offset));
-  DCHECK_NE(kFieldOffset + offset, HeapObject::kMapOffset);
-  return PtrType(tagged_to_full(cage_base, value));
-}
-
-// static
-template <typename T, int kFieldOffset, typename CompressionScheme>
-void TaggedField<T, kFieldOffset, CompressionScheme>::SeqCst_Store(
-    Tagged<HeapObject> host, PtrType value) {
-  Address ptr = value.ptr();
-  DCHECK_NE(kFieldOffset, HeapObject::kMapOffset);
-  AsAtomicTagged::SeqCst_Store(location(host), full_to_tagged(ptr));
-}
-
-// static
-template <typename T, int kFieldOffset, typename CompressionScheme>
-void TaggedField<T, kFieldOffset, CompressionScheme>::SeqCst_Store(
-    Tagged<HeapObject> host, int offset, PtrType value) {
-  Address ptr = value.ptr();
-  DCHECK_NE(kFieldOffset + offset, HeapObject::kMapOffset);
-  AsAtomicTagged::SeqCst_Store(location(host, offset), full_to_tagged(ptr));
-}
-
-// static
-template <typename T, int kFieldOffset, typename CompressionScheme>
-
-typename TaggedField<T, kFieldOffset, CompressionScheme>::PtrType
-TaggedField<T, kFieldOffset, CompressionScheme>::SeqCst_Swap(
-    Tagged<HeapObject> host, int offset, PtrType value) {
-  Address ptr = value.ptr();
-  DCHECK_NE(kFieldOffset + offset, HeapObject::kMapOffset);
-  AtomicTagged_t old_value =
-      AsAtomicTagged::SeqCst_Swap(location(host, offset), full_to_tagged(ptr));
-  return PtrType(tagged_to_full(host.ptr(), old_value));
-}
-
-// static
-template <typename T, int kFieldOffset, typename CompressionScheme>
-
-typename TaggedField<T, kFieldOffset, CompressionScheme>::PtrType
-TaggedField<T, kFieldOffset, CompressionScheme>::SeqCst_Swap(
-    PtrComprCageBase cage_base, Tagged<HeapObject> host, int offset,
-    PtrType value) {
-  Address ptr = value.ptr();
-  DCHECK_NE(kFieldOffset + offset, HeapObject::kMapOffset);
-  AtomicTagged_t old_value =
-      AsAtomicTagged::SeqCst_Swap(location(host, offset), full_to_tagged(ptr));
-  return PtrType(tagged_to_full(cage_base, old_value));
-}
-
-// static
-template <typename T, int kFieldOffset, typename CompressionScheme>
-typename TaggedField<T, kFieldOffset, CompressionScheme>::PtrType
-TaggedField<T, kFieldOffset, CompressionScheme>::SeqCst_CompareAndSwap(
-    Tagged<HeapObject> host, int offset, PtrType old, PtrType value) {
-  Address ptr = value.ptr();
-  Address old_ptr = old.ptr();
-  DCHECK_NE(kFieldOffset + offset, HeapObject::kMapOffset);
-  AtomicTagged_t old_value = AsAtomicTagged::SeqCst_CompareAndSwap(
-      location(host, offset), full_to_tagged(old_ptr), full_to_tagged(ptr));
-  return TaggedField<T, kFieldOffset, CompressionScheme>::PtrType(
-      tagged_to_full(host.ptr(), old_value));
 }
 
 }  // namespace internal

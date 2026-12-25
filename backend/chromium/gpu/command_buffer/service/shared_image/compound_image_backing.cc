@@ -57,15 +57,10 @@ base::trace_event::MemoryAllocatorDumpGuid GetSubBackingGUIDForTracing(
                          mailbox.ToDebugString().c_str(), backing_index));
 }
 
-constexpr bool kAllowShmOverlays = false;
-
 gpu::SharedImageUsageSet GetShmSharedImageUsage(SharedImageUsageSet usage) {
   gpu::SharedImageUsageSet new_usage = SHARED_IMAGE_USAGE_CPU_WRITE_ONLY;
   if (usage.Has(SHARED_IMAGE_USAGE_CPU_READ)) {
     new_usage |= SHARED_IMAGE_USAGE_CPU_READ;
-  }
-  if (kAllowShmOverlays && usage.Has(gpu::SHARED_IMAGE_USAGE_SCANOUT)) {
-    new_usage |= SHARED_IMAGE_USAGE_SCANOUT;
   }
   return new_usage;
 }
@@ -294,6 +289,7 @@ class WrappedDawnCompoundImageRepresentation : public DawnImageRepresentation {
 };
 #endif  // BUILDFLAG(USE_DAWN)
 
+#if BUILDFLAG(IS_APPLE)
 class WrappedOverlayCompoundImageRepresentation
     : public OverlayImageRepresentation {
  public:
@@ -312,29 +308,28 @@ class WrappedOverlayCompoundImageRepresentation
   }
 
   // OverlayImageRepresentation implementation.
-  bool BeginReadAccess(gfx::GpuFenceHandle& acquire_fence) final {
+  bool BeginReadAccess() final {
     compound_backing()->NotifyBeginAccess(wrapped_->backing(),
                                           AccessMode::kRead,
                                           SharedImageAccessStream::kOverlay);
 
-    return wrapped_->BeginReadAccess(acquire_fence);
+    return wrapped_->BeginReadAccess();
   }
-  void EndReadAccess(gfx::GpuFenceHandle release_fence) final {
-    wrapped_->EndReadAccess(std::move(release_fence));
+  void EndReadAccess() final {
+    wrapped_->EndReadAccess();
     compound_backing()->NotifyEndAccess(wrapped_->backing(), AccessMode::kRead);
   }
-#if BUILDFLAG(IS_APPLE)
   gfx::ScopedIOSurface GetIOSurface() const final {
     return wrapped_->GetIOSurface();
   }
   bool IsInUseByWindowServer() const final {
     return wrapped_->IsInUseByWindowServer();
   }
-#endif
 
  private:
   std::unique_ptr<OverlayImageRepresentation> wrapped_;
 };
+#endif  // BUILDFLAG(IS_APPLE)
 
 class WrappedMemoryCompoundImageRepresentation
     : public MemoryImageRepresentation {
@@ -442,11 +437,6 @@ SharedImageUsageSet CompoundImageBacking::GetGpuSharedImageUsage(
   // Add allow copying from the shmem backing to the gpu backing.
   usage |= SHARED_IMAGE_USAGE_CPU_UPLOAD;
 
-  if (kAllowShmOverlays) {
-    // Remove SCANOUT usage since it was previously moved to the shmem backing.
-    // See: |GetShmSharedImageUsage|
-    usage.RemoveAll(SharedImageUsageSet(gpu::SHARED_IMAGE_USAGE_SCANOUT));
-  }
   if (usage.Has(SHARED_IMAGE_USAGE_CPU_READ)) {
     // Remove CPU_READ usage since it was previously moved to the shmem backing.
     // See: |GetShmSharedImageUsage|
@@ -597,9 +587,6 @@ CompoundImageBacking::CompoundImageBacking(
   // Create shared-memory element (stream = kMemory).
   ElementHolder shm_element;
   shm_element.access_streams = kMemoryStreamSet;
-  if (kAllowShmOverlays && usage.Has(gpu::SHARED_IMAGE_USAGE_SCANOUT)) {
-    shm_element.access_streams.Put(SharedImageAccessStream::kOverlay);
-  }
   shm_element.content_id_ = latest_content_id_;
   shm_element.backing = std::move(shm_backing);
   has_shm_backing_ = true;
@@ -775,7 +762,7 @@ SharedImageBackingType CompoundImageBacking::GetType() const {
   return SharedImageBackingType::kCompound;
 }
 
-void CompoundImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {
+void CompoundImageBacking::Update() {
   // Update() synchronizes CPU-side writes (from Shared Memory or GMB) with the
   // GPU. Hence it must target the backing which owns the CPU-mappable memory.
   //
@@ -790,7 +777,7 @@ void CompoundImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {
   CHECK(!elements_.empty());
   auto& element = elements_[0];
   CHECK(element.backing);
-  element.backing->Update(std::move(in_fence));
+  element.backing->Update();
 
   // Incrementing the content ID marks this backing as the new "source
   // of truth." Subsequent access to other backings will trigger an
@@ -907,20 +894,6 @@ gfx::GpuMemoryBufferHandle CompoundImageBacking::GetGpuMemoryBufferHandle() {
   return element.backing->GetGpuMemoryBufferHandle();
 }
 
-scoped_refptr<gfx::NativePixmap> CompoundImageBacking::GetNativePixmap() {
-  // The purpose of this function is to get NativePixmap for overlay testing,
-  // so it needs be the same NativePixmap that we would later get from the
-  // ProduceOverlay representation. Hence using Overlay stream backing here.
-  AutoLock auto_lock(this);
-  for (const auto& element : elements_) {
-    if (element.access_streams.Has(SharedImageAccessStream::kOverlay) &&
-        element.backing) {
-      return element.backing->GetNativePixmap();
-    }
-  }
-  return nullptr;
-}
-
 #if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> CompoundImageBacking::ProduceDawn(
     SharedImageManager* manager,
@@ -1013,6 +986,7 @@ CompoundImageBacking::ProduceSkiaGraphite(
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
+#if BUILDFLAG(IS_APPLE)
 std::unique_ptr<OverlayImageRepresentation>
 CompoundImageBacking::ProduceOverlay(SharedImageManager* manager,
                                      MemoryTypeTracker* tracker) {
@@ -1030,6 +1004,7 @@ CompoundImageBacking::ProduceOverlay(SharedImageManager* manager,
   return std::make_unique<WrappedOverlayCompoundImageRepresentation>(
       manager, this, tracker, std::move(real_rep));
 }
+#endif
 
 std::unique_ptr<MemoryImageRepresentation> CompoundImageBacking::ProduceMemory(
     SharedImageManager* manager,

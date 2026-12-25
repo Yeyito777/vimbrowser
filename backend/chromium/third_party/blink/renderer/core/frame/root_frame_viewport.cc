@@ -141,20 +141,14 @@ void RootFrameViewport::RestoreToAnchor(const ScrollOffset& target_offset) {
 
   delta = target_offset - GetScrollOffset();
 
-  if (RuntimeEnabledFeatures::FractionalScrollOffsetsEnabled()) {
-    LayoutViewport().SetScrollOffset(LayoutViewport().GetScrollOffset() + delta,
-                                     mojom::blink::ScrollType::kAnchoring,
-                                     cc::ScrollSourceType::kStationaryScroll);
-  } else {
-    gfx::Vector2d layout_delta(
-        delta.x() < 0 ? floor(delta.x()) : ceil(delta.x()),
-        delta.y() < 0 ? floor(delta.y()) : ceil(delta.y()));
+  gfx::Vector2d layout_delta(
+      delta.x() < 0 ? floor(delta.x()) : ceil(delta.x()),
+      delta.y() < 0 ? floor(delta.y()) : ceil(delta.y()));
 
-    LayoutViewport().SetScrollOffset(
-        ScrollOffset(LayoutViewport().ScrollOffsetInt() + layout_delta),
-        mojom::blink::ScrollType::kAnchoring,
-        cc::ScrollSourceType::kStationaryScroll);
-  }
+  LayoutViewport().SetScrollOffset(
+      ScrollOffset(LayoutViewport().ScrollOffsetInt() + layout_delta),
+      mojom::blink::ScrollType::kAnchoring,
+      cc::ScrollSourceType::kStationaryScroll);
 
   delta = target_offset - GetScrollOffset();
   GetVisualViewport().SetScrollOffset(

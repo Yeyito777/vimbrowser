@@ -20,7 +20,6 @@ class Code;
 #define ROOT_ID_LIST(V)                                        \
   V(kBootstrapper, "(Bootstrapper)")                           \
   V(kBuiltins, "(Builtins)")                                   \
-  V(kClientHeap, "(Client heap)")                              \
   V(kCodeFlusher, "(Code flusher)")                            \
   V(kCompilationCache, "(Compilation cache)")                  \
   V(kDebug, "(Debugger)")                                      \
@@ -35,7 +34,6 @@ class Code;
   V(kRelocatable, "(Relocatable)")                             \
   V(kRetainMaps, "(Retain maps)")                              \
   V(kSharedHeapObjectCache, "(Shareable object cache)")        \
-  V(kSharedStructTypeRegistry, "(SharedStruct type registry)") \
   V(kSmiRootList, "(Smi roots)")                               \
   V(kStackRoots, "(Stack roots)")                              \
   V(kStartupObjectCache, "(Startup object cache)")             \
@@ -85,9 +83,8 @@ class RootVisitor {
   // they are off-heap.
   //
   // This should be implemented for any visitor that visits off-heap data
-  // structures, of which there are currently only two: the string table and the
-  // shared struct type registry. Visitors for those structures are limited in
-  // scope.
+  // structures, of which there is currently only one: the string table. Visitors
+  // for it are limited in scope.
   //
   // If we ever add new off-heap data structures that we want to walk as roots
   // using this function, we should make it generic, by

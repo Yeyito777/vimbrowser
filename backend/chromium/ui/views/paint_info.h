@@ -54,10 +54,6 @@ class VIEWS_EXPORT PaintInfo {
     return paint_recording_bounds_.size();
   }
 
-  const gfx::Rect& paint_recording_bounds() const {
-    return paint_recording_bounds_;
-  }
-
  private:
   friend class PaintInfoTest;
   FRIEND_TEST_ALL_PREFIXES(PaintInfoTest, LayerPaintInfo);

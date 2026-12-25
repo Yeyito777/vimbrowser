@@ -26,7 +26,6 @@
 #include "components/viz/service/display/display_resource_provider.h"
 #include "components/viz/service/display/display_scheduler.h"
 #include "components/viz/service/display/output_surface_client.h"
-#include "components/viz/service/display/overlay_processor_interface.h"
 #include "components/viz/service/display/software_output_device_client.h"
 #include "components/viz/service/display/surface_aggregator.h"
 #include "components/viz/service/surfaces/latest_local_surface_id_lookup_delegate.h"
@@ -45,7 +44,6 @@ class Size;
 }
 
 namespace gpu {
-class ScopedAllowScheduleGpuTask;
 struct SwapBuffersCompleteParams;
 class SharedImageManager;
 class Scheduler;
@@ -85,7 +83,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
       const FrameSinkId& frame_sink_id,
       std::unique_ptr<DisplayCompositorMemoryAndTaskController> gpu_dependency,
       std::unique_ptr<OutputSurface> output_surface,
-      std::unique_ptr<OverlayProcessorInterface> overlay_processor,
       std::unique_ptr<DisplayScheduler> scheduler,
       scoped_refptr<base::SingleThreadTaskRunner> current_task_runner);
 
@@ -110,10 +107,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   // will fail to draw until SetLocalSurfaceId() is called.
   void InvalidateCurrentSurfaceId();
 
-  // This disallows resource provider to access GPU thread to unlock resources
-  // outside of Initialize, DrawAndSwap and dtor.
-  void DisableGPUAccessByDefault();
-
   // Stop drawing until Resize() is called with a new size. If the display
   // hasn't drawn a frame at the current size *and* it's possible to immediately
   // draw then this will run DrawAndSwap() first.
@@ -135,8 +128,8 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   void DidFinishFrame(const BeginFrameAck& ack) override;
 
   // OutputSurfaceClient implementation.
-  void DidReceiveSwapBuffersAck(const gpu::SwapBuffersCompleteParams& params,
-                                gfx::GpuFenceHandle release_fence) override;
+  void DidReceiveSwapBuffersAck(
+      const gpu::SwapBuffersCompleteParams& params) override;
   void DidReceiveCALayerParams(
       const gfx::CALayerParams& ca_layer_params) override;
   void DidSwapWithSize(const gfx::Size& pixel_size) override;
@@ -160,16 +153,11 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
 
   void ForceImmediateDrawAndSwapIfPossible();
 
-  bool IsRootFrameMissing() const;
   bool HasPendingSurfaces(const BeginFrameArgs& args) const;
 
   void InitDelegatedInkPointRendererReceiver(
       mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
           pending_receiver);
-
-  // `old_client` is used to guarantee that the callee is a correct owner of
-  // this Display instance.
-  void ResetDisplayClientForTesting(DisplayClient* old_client);
 
  protected:
   friend class DisplayTest;
@@ -233,10 +221,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   bool visible_ = false;
   bool swapped_since_resize_ = false;
 
-#if DCHECK_IS_ON()
-  std::unique_ptr<gpu::ScopedAllowScheduleGpuTask>
-      allow_schedule_gpu_task_during_destruction_;
-#endif
   std::unique_ptr<DisplayCompositorMemoryAndTaskController> gpu_dependency_;
   std::unique_ptr<OutputSurface> output_surface_;
   const raw_ptr<SkiaOutputSurface> skia_output_surface_;
@@ -254,14 +238,8 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
 
   // This may be null if the Display is on a thread without a MessageLoop.
   scoped_refptr<base::SingleThreadTaskRunner> current_task_runner_;
-  // Currently, this OverlayProcessor takes raw pointer to memory tracker, which
-  // is owned by the OutputSurface. This OverlayProcessor also takes resource
-  // locks which contains raw pointers to DisplayResourceProvider. Make sure
-  // both the OutputSurface and the DisplayResourceProvider outlive the
-  // Overlay Processor.
-  std::unique_ptr<OverlayProcessorInterface> overlay_processor_;
-  // `renderer_` depends on `overlay_processor_` and `resource_provider_`. It
-  // must be declared last and destroyed first.
+  // `renderer_` depends on `resource_provider_`. It must be declared last and
+  // destroyed first.
   std::unique_ptr<DirectRenderer> renderer_;
   // `software_renderer_` depends on `renderer_`. It must be declared last and
   // cleared first.

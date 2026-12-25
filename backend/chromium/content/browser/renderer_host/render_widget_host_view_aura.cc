@@ -298,12 +298,9 @@ void RenderWidgetHostViewAura::InitAsChild(gfx::NativeView parent_view) {
   device_scale_factor_ = GetDeviceScaleFactor();
 
   aura::Window* root = window_->GetRootWindow();
-  if (root) {
-    auto* cursor_client = aura::client::GetCursorClient(root);
-    if (cursor_client)
-      UpdateSystemCursorSize(cursor_client->GetSystemCursorSize());
+  if (root && aura::client::GetCursorClient(root)) {
+    UpdateScreenInfo();
   }
-
 }
 
 void RenderWidgetHostViewAura::InitAsPopup(
@@ -375,10 +372,9 @@ void RenderWidgetHostViewAura::InitAsPopup(
   SetScaleOverrideForCapture(
       popup_parent_host_view_->GetScaleOverrideForCapture());
 
-  auto* cursor_client = aura::client::GetCursorClient(root);
-  if (cursor_client)
-    UpdateSystemCursorSize(cursor_client->GetSystemCursorSize());
-
+  if (aura::client::GetCursorClient(root)) {
+    UpdateScreenInfo();
+  }
 }
 
 void RenderWidgetHostViewAura::Hide() {
@@ -449,8 +445,6 @@ void RenderWidgetHostViewAura::HandleBoundsInRootChanged() {
     else
       host_->SendScreenRects();
   }
-
-  UpdateInsetsWithVirtualKeyboardEnabled();
 }
 
 void RenderWidgetHostViewAura::ParentHierarchyChanged() {
@@ -1226,16 +1220,6 @@ void RenderWidgetHostViewAura::InsertChar(const ui::KeyEvent& event) {
       *event.latency(), nullptr);
 }
 
-bool RenderWidgetHostViewAura::CanInsertImage() {
-  RenderFrameHostImpl* render_frame_host = GetFocusedFrame();
-
-  if (!render_frame_host) {
-    return false;
-  }
-
-  return render_frame_host->has_focused_richly_editable_element();
-}
-
 void RenderWidgetHostViewAura::InsertImage(const GURL& src) {
   auto* input_handler = GetFrameWidgetInputHandlerForFocusedWidget();
 
@@ -1332,20 +1316,6 @@ gfx::Rect RenderWidgetHostViewAura::GetCaretBounds() const {
                caret_rect.ToString());
   return caret_rect;
 }
-
-gfx::Rect RenderWidgetHostViewAura::GetSelectionBoundingBox() const {
-  auto* focused_view = GetFocusedViewForTextSelection();
-  if (!focused_view)
-    return gfx::Rect();
-
-  const gfx::Rect bounding_box =
-      text_input_manager_->GetSelectionRegion(focused_view)->bounding_box;
-  if (bounding_box.IsEmpty())
-    return gfx::Rect();
-
-  return ConvertRectToScreen(bounding_box);
-}
-
 
 bool RenderWidgetHostViewAura::GetCompositionCharacterBounds(
     size_t index,
@@ -1470,12 +1440,6 @@ bool RenderWidgetHostViewAura::GetTextFromRange(const gfx::Range& range,
   return true;
 }
 
-void RenderWidgetHostViewAura::OnInputMethodChanged() {
-  // TODO(suzhe): implement the newly added "locale" property of HTML DOM
-  // TextEvent.
-
-}
-
 bool RenderWidgetHostViewAura::ChangeTextDirectionAndLayoutAlignment(
       base::i18n::TextDirection direction) {
   if (!GetTextInputManager() && !GetTextInputManager()->GetActiveWidget())
@@ -1492,30 +1456,6 @@ void RenderWidgetHostViewAura::ExtendSelectionAndDelete(
   if (!input_handler)
     return;
   input_handler->ExtendSelectionAndDelete(before, after);
-}
-
-
-void RenderWidgetHostViewAura::EnsureCaretNotInRect(
-    const gfx::Rect& rect_in_screen) {
-  keyboard_occluded_bounds_ = rect_in_screen;
-
-  // If keyboard is disabled, reset the insets_.
-  if (keyboard_occluded_bounds_.IsEmpty()) {
-    SetInsets(gfx::Insets());
-  } else {
-    UpdateInsetsWithVirtualKeyboardEnabled();
-  }
-
-  aura::Window* top_level_window = window_->GetToplevelWindow();
-
-  // Perform overscroll if the caret is still hidden by the keyboard.
-  const gfx::Rect hidden_window_bounds_in_screen = gfx::IntersectRects(
-      keyboard_occluded_bounds_, top_level_window->GetBoundsInScreen());
-
-  if (hidden_window_bounds_in_screen.IsEmpty())
-    return;
-
-  ScrollFocusedEditableNodeIntoView();
 }
 
 bool RenderWidgetHostViewAura::IsTextEditCommandEnabled(
@@ -1652,7 +1592,6 @@ void RenderWidgetHostViewAura::OnBoundsChanged(const gfx::Rect& old_bounds,
 
   if (GetInputMethod()) {
     GetInputMethod()->OnCaretBoundsChanged(this);
-    UpdateInsetsWithVirtualKeyboardEnabled();
   }
 }
 
@@ -1819,10 +1758,6 @@ void RenderWidgetHostViewAura::OnGestureEvent(ui::GestureEvent* event) {
   event_handler_->OnGestureEvent(event);
 }
 
-std::string_view RenderWidgetHostViewAura::GetLogContext() const {
-  return "RenderWidgetHostViewAura";
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // RenderWidgetHostViewAura, wm::ActivationDelegate implementation:
 
@@ -1839,11 +1774,6 @@ bool RenderWidgetHostViewAura::ShouldActivate() const {
 
 void RenderWidgetHostViewAura::OnCursorVisibilityChanged(bool is_visible) {
   NotifyRendererOfCursorVisibilityState(is_visible);
-}
-
-void RenderWidgetHostViewAura::OnSystemCursorSizeChanged(
-    const gfx::Size& system_cursor_size) {
-  UpdateSystemCursorSize(system_cursor_size);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2244,18 +2174,6 @@ void RenderWidgetHostViewAura::InternalSetBounds(const gfx::Rect& rect) {
 
 }
 
-void RenderWidgetHostViewAura::UpdateInsetsWithVirtualKeyboardEnabled() {
-  // Update insets if the keyboard is shown.
-  if (!keyboard_occluded_bounds_.IsEmpty()) {
-    SetInsets(gfx::Insets::TLBR(
-        0, 0,
-        gfx::IntersectRects(GetViewBounds(), keyboard_occluded_bounds_)
-            .height(),
-        0));
-  }
-}
-
-
 void RenderWidgetHostViewAura::AddedToRootWindow() {
   CHECK(delegated_frame_host_) << "Cannot be invoked during destruction.";
 
@@ -2406,18 +2324,6 @@ void RenderWidgetHostViewAura::OnUpdateTextInputStateCalled(
 
   const ui::mojom::TextInputState* state =
       text_input_manager_->GetTextInputState();
-
-
-  // Show the virtual keyboard if needed.
-  if (state && state->type != ui::TEXT_INPUT_TYPE_NONE &&
-      state->mode != ui::TEXT_INPUT_MODE_NONE) {
-    if (state->show_ime_if_needed &&
-        GetInputMethod()->GetTextInputClient() == this) {
-      GetInputMethod()->SetVirtualKeyboardVisibilityIfEnabled(true);
-    }
-// TODO(crbug.com/40110609): Remove this once TSF fix for input pane policy
-// is serviced
-  }
 
   // Ensure that selection bounds changes are sent to the IME.
   if (state && state->type != ui::TEXT_INPUT_TYPE_NONE) {

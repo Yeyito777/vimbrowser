@@ -363,46 +363,19 @@ bool PointerEventManager::ShouldAdjustStylusPointerEvent(
              WebPointerProperties::PointerType::kEraser;
 }
 
-void PointerEventManager::SetHandwritingRadius(int handwriting_radius) {
-  if (handwriting_radius_ != handwriting_radius) {
-    // TODO(crbug.com/455656777): On the cc side, we calculate the TouchAction
-    // based on kStylusWritingHitTestRadius. It needs to use
-    // handwriting_radius_. This is currently WIP.
-    handwriting_radius_ = handwriting_radius;
-  }
-}
-
 void PointerEventManager::AdjustPointerEvent(WebPointerEvent& pointer_event) {
   DCHECK(
       pointer_event.pointer_type == WebPointerProperties::PointerType::kTouch ||
       pointer_event.pointer_type == WebPointerProperties::PointerType::kPen ||
       pointer_event.pointer_type == WebPointerProperties::PointerType::kEraser);
 
-  Node* adjusted_node = nullptr;
-  AdjustPointerEvent(pointer_event, adjusted_node);
-}
-
-void PointerEventManager::AdjustPointerEvent(WebPointerEvent& pointer_event,
-                                             Node*& adjusted_node) {
+  // For a pen this stays empty, and GetHitTestRectForAdjustment() makes it the
+  // smallest adjustment area.
   float adjustment_width = 0.0f;
   float adjustment_height = 0.0f;
   if (pointer_event.pointer_type == WebPointerProperties::PointerType::kTouch) {
     adjustment_width = pointer_event.width;
     adjustment_height = pointer_event.height;
-  } else {
-    // Calculate adjustment size for stylus tool types.
-    ChromeClient& chrome_client = frame_->GetChromeClient();
-    auto& screen_info = chrome_client.GetScreenInfo(*frame_);
-    float device_scale_factor = screen_info.device_scale_factor;
-    SetHandwritingRadius(screen_info.handwriting_radius);
-
-    DCHECK(pointer_event.pointer_type ==
-               WebPointerProperties::PointerType::kPen ||
-           pointer_event.pointer_type ==
-               WebPointerProperties::PointerType::kEraser);
-    float page_scale_factor = frame_->GetPage()->PageScaleFactor();
-    adjustment_width = adjustment_height =
-        handwriting_radius_ * (device_scale_factor / page_scale_factor);
   }
 
   PhysicalSize hit_rect_size = GetHitTestRectForAdjustment(
@@ -425,6 +398,7 @@ void PointerEventManager::AdjustPointerEvent(WebPointerEvent& pointer_event,
   HitTestResult hit_test_result =
       root_frame.GetEventHandler().HitTestResultAtLocation(location, hit_type);
   gfx::Point adjusted_point;
+  Node* adjusted_node = nullptr;
 
   if (pointer_event.pointer_type == WebPointerProperties::PointerType::kTouch) {
     bool adjusted = frame_->GetEventHandler().BestNodeForHitTestResult(
@@ -906,51 +880,6 @@ WebInputEventResult PointerEventManager::DirectDispatchMousePointerEvent(
   return WebInputEventResult::kHandledSuppressed;
 }
 
-void PointerEventManager::SendEffectivePanActionAtPointer(
-    const WebPointerEvent& event,
-    const Node* node_at_pointer) {
-  if (IsAnyTouchActive())
-    return;
-
-  if (ShouldAdjustStylusPointerEvent(event)) {
-    Node* adjusted_node = nullptr;
-    // Check if node adjustment allows stylus writing. Use a cloned event to
-    // avoid adjusting actual pointer's position.
-    std::unique_ptr<WebInputEvent> cloned_event = event.Clone();
-    WebPointerEvent& cloned_pointer_event =
-        static_cast<WebPointerEvent&>(*cloned_event);
-    AdjustPointerEvent(cloned_pointer_event, adjusted_node);
-    if (adjusted_node) {
-      node_at_pointer = adjusted_node;
-    }
-  }
-
-  TouchAction effective_touch_action = TouchAction::kAuto;
-  if (node_at_pointer) {
-    effective_touch_action = touch_action_util::EffectiveTouchActionAtPointer(
-        event, node_at_pointer);
-  }
-
-  mojom::blink::PanAction effective_pan_action;
-  if ((effective_touch_action & TouchAction::kPan) == TouchAction::kNone) {
-    // Stylus writing or move cursor are applicable only when touch action
-    // allows panning in at least one direction.
-    effective_pan_action = mojom::blink::PanAction::kNone;
-  } else if ((effective_touch_action & TouchAction::kInternalNotWritable) !=
-             TouchAction::kInternalNotWritable) {
-    // kInternalNotWritable bit is re-enabled, if tool type is not stylus.
-    // Hence, if this bit is not set, stylus writing is possible.
-    effective_pan_action = mojom::blink::PanAction::kStylusWritable;
-  } else if ((effective_touch_action & TouchAction::kInternalPanXScrolls) !=
-             TouchAction::kInternalPanXScrolls) {
-    effective_pan_action = mojom::blink::PanAction::kMoveCursorOrScroll;
-  } else {
-    effective_pan_action = mojom::blink::PanAction::kScroll;
-  }
-
-  frame_->GetChromeClient().SetPanAction(frame_, effective_pan_action);
-}
-
 namespace {
 
 // Caution: We should avoid using this method!  This is called from
@@ -1421,10 +1350,6 @@ PointerId PointerEventManager::GetPointerIdForTouchGesture(
     const uint32_t unique_touch_event_id) {
   return pointer_event_factory_->GetPointerIdForTouchGesture(
       unique_touch_event_id);
-}
-
-Element* PointerEventManager::CurrentTouchDownElement() {
-  return touch_event_manager_->CurrentTouchDownElement();
 }
 
 }  // namespace blink

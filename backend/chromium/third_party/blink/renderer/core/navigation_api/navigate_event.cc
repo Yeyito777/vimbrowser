@@ -402,8 +402,8 @@ void NavigateEvent::CommitNow(ScriptState* script_state) {
       dispatch_params_->url, dispatch_params_->destination_item,
       mojom::blink::SameDocumentNavigationType::kNavigationApiIntercept,
       state_object, ToWebFrameLoadType(navigation_type_), fire_popstate,
-      dispatch_params_->should_skip_screenshot, dispatch_params_->involvement,
-      dispatch_params_->interaction_id, dispatch_params_->is_browser_initiated,
+      dispatch_params_->involvement, dispatch_params_->interaction_id,
+      dispatch_params_->is_browser_initiated,
       dispatch_params_->is_synchronously_committed_same_document);
 
   React(script_state);
@@ -516,6 +516,11 @@ void NavigateEvent::Abort(ScriptState* script_state, ScriptValue error) {
   }
   navigation->ongoing_navigate_event_ = nullptr;
   delayed_load_start_task_handle_.Cancel();
+  if (!DomWindow()) {
+    // An abort listener removed the frame while the page was being unloaded.
+    // Nothing is left to tell.
+    return;
+  }
   if (!defaultPrevented()) {
     switch (intercept_state_) {
       case InterceptState::kIntercepted:

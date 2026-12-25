@@ -88,7 +88,6 @@ component("x") {
     "//ui/gfx:gfx_switches",
     "//ui/gfx/geometry",
     "//ui/gfx/x",
-    "//ui/platform_window/common",
     "//ui/strings:ui_strings_grit",
   ]
 
@@ -113,22 +112,6 @@ component("x") {
       "//ui/base/dragdrop/mojom",
     ]
   }
-}
-
-source_set("gl") {
-  sources = [
-    "x11_gl_egl_utility.cc",
-    "x11_gl_egl_utility.h",
-  ]
-
-  configs += [ "//build/config/compiler:wexit_time_destructors" ]
-  deps = [
-    ":x",
-    "//base",
-    "//third_party/angle:includes",
-    "//ui/gfx/x",
-    "//ui/gl",
-  ]
 }
 
 fuzzer_test("ui_x11_cursor_loader_fuzzer") {

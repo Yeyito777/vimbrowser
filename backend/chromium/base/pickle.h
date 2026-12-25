@@ -150,21 +150,6 @@ class BASE_EXPORT PickleIterator {
 //
 class BASE_EXPORT Pickle {
  public:
-  // Auxiliary data attached to a Pickle. Pickle must be subclassed along with
-  // this interface in order to provide a concrete implementation of support
-  // for attachments. The base Pickle implementation does not accept
-  // attachments.
-  class BASE_EXPORT Attachment : public RefCountedThreadSafe<Attachment> {
-   public:
-    Attachment();
-    Attachment(const Attachment&) = delete;
-    Attachment& operator=(const Attachment&) = delete;
-
-   protected:
-    friend class RefCountedThreadSafe<Attachment>;
-    virtual ~Attachment();
-  };
-
   using iterator = CheckedContiguousIterator<const uint8_t>;
 
   // Initialize a Pickle object using the default header size.
@@ -225,11 +210,6 @@ class BASE_EXPORT Pickle {
   // conversion to `span`.
   span<const uint8_t> AsBytes() const { return span(*this); }
 
-  // Returns the data for this Pickle allowing its direct mutation. `this`
-  // must own the underlying buffer (i.e. must not have been constructed with
-  // `WithUnownedBuffer()`).
-  span<uint8_t> AsWritableBytes();
-
   // Handy method to access the underlying data in string_view form.
   std::string_view AsStringView() const { return as_string_view(AsBytes()); }
 
@@ -285,19 +265,6 @@ class BASE_EXPORT Pickle {
   // known size. See also WriteData.
   void WriteBytes(span<const uint8_t> data);
 
-  // WriteAttachment appends |attachment| to the pickle. It returns
-  // false iff the set is full or if the Pickle implementation does not support
-  // attachments.
-  virtual bool WriteAttachment(scoped_refptr<Attachment> attachment);
-
-  // ReadAttachment parses an attachment given the parsing state |iter| and
-  // writes it to |*attachment|. It returns true on success.
-  virtual bool ReadAttachment(PickleIterator* iter,
-                              scoped_refptr<Attachment>* attachment) const;
-
-  // Indicates whether the pickle has any attachments.
-  virtual bool HasAttachments() const;
-
   // Reserves space for upcoming writes when multiple writes will be made and
   // their sizes are computed in advance. It can be significantly faster to call
   // Reserve() before calling WriteFoo() multiple times.
@@ -350,18 +317,9 @@ class BASE_EXPORT Pickle {
   // calculated by passed raw data.
   size_t header_size() const { return header_size_; }
 
-  size_t capacity_after_header() const { return capacity_after_header_; }
-
   // Resize the capacity, note that the input value should not include the size
   // of the header.
   void Resize(size_t new_capacity);
-
-  // Claims |num_bytes| bytes of payload. This is similar to Reserve() in that
-  // it may grow the capacity, but it also advances the write offset of the
-  // pickle by |num_bytes|. Claimed memory, including padding, is zeroed.
-  //
-  // Returns the address of the first byte claimed.
-  void* ClaimBytes(size_t num_bytes);
 
   // Parse pickle header and return total size of the pickle. Data range
   // doesn't need to contain entire pickle.

@@ -102,10 +102,6 @@ enum SelectionMode { "select", "start", "end", "preserve" };
     [CEReactions, Reflect] attribute DOMString align;
     [CEReactions, Reflect] attribute DOMString useMap;
 
-    // HTML Media Capture
-    // https://w3c.github.io/html-media-capture/#the-capture-attribute
-    [Measure, RuntimeEnabled=MediaCapture, Reflect] attribute DOMString capture;
-
     // https://html.spec.whatwg.org/multipage/input.html#dom-input-showpicker
     [Measure, RaisesException] void showPicker();
 
@@ -115,4 +111,3 @@ enum SelectionMode { "select", "start", "end", "preserve" };
 };
 
 HTMLInputElement includes PopoverTargetAttributes;
-HTMLInputElement includes OpaqueRangeCreation;

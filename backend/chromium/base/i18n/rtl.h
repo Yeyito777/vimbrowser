@@ -89,10 +89,6 @@ BASE_I18N_EXPORT TextDirection GetForcedTextDirection();
 BASE_I18N_EXPORT TextDirection
 GetTextDirectionForLocaleInStartUp(const char* locale_name);
 
-// Returns the text direction for |locale_name|.
-BASE_I18N_EXPORT TextDirection
-GetTextDirectionForLocale(const char* locale_name);
-
 // Given the string in |text|, returns the directionality of the first or last
 // character with strong directionality in the string. If no character in the
 // text has strong directionality, LEFT_TO_RIGHT is returned. The Bidi
@@ -136,9 +132,6 @@ BASE_I18N_EXPORT TextDirection GetStringDirection(std::u16string_view text);
 // results in Windows displaying squares.
 BASE_I18N_EXPORT bool AdjustStringForLocaleDirection(std::u16string* text);
 
-// Undoes the actions of the above function (AdjustStringForLocaleDirection).
-BASE_I18N_EXPORT bool UnadjustStringForLocaleDirection(std::u16string* text);
-
 // Ensures |text| contains no unterminated directional formatting characters, by
 // appending the appropriate pop-directional-formatting characters to the end of
 // |text|.
@@ -164,23 +157,10 @@ BASE_I18N_EXPORT void WrapStringWithLTRFormatting(std::u16string* text);
 // strings are rendered properly in an LTR context.
 BASE_I18N_EXPORT void WrapStringWithRTLFormatting(std::u16string* text);
 
-// Wraps file path to get it to display correctly in RTL UI. All filepaths
-// should be passed through this function before display in UI for RTL locales.
-BASE_I18N_EXPORT void WrapPathWithLTRFormatting(const FilePath& path,
-                                                std::u16string* rtl_safe_path);
-
 // Return the string in |text| wrapped with LRE (Left-To-Right Embedding) and
 // PDF (Pop Directional Formatting) marks, if needed for UI display purposes.
 [[nodiscard]] BASE_I18N_EXPORT std::u16string
 GetDisplayStringInLTRDirectionality(std::u16string_view text);
-
-// Strip the beginning (U+202A..U+202B, U+202D..U+202E) and/or ending (U+202C)
-// explicit bidi control characters from |text|, if there are any. Otherwise,
-// return the text itself. Explicit bidi control characters display and have
-// semantic effect. They can be deleted so they might not always appear in a
-// pair.
-[[nodiscard]] BASE_I18N_EXPORT std::u16string
-StripWrappingBidiControlCharacters(std::u16string_view text);
 
 }  // namespace i18n
 }  // namespace base

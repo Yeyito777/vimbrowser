@@ -41,12 +41,6 @@ class COMPONENT_EXPORT(UI_BASE_X) X11CursorFactory
                                                   const SkBitmap& bitmap,
                                                   const gfx::Point& hotspot,
                                                   float scale) override;
-  scoped_refptr<PlatformCursor> CreateAnimatedCursor(
-      mojom::CursorType type,
-      const std::vector<SkBitmap>& bitmaps,
-      const gfx::Point& hotspot,
-      float scale,
-      base::TimeDelta frame_delay) override;
   void ObserveThemeChanges() override;
 
  private:

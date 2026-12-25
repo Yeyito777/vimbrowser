@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 #include "gpu/command_buffer/service/shared_image/gl_ozone_image_representation.h"
+
 #include <memory>
 
 #include "base/check.h"
@@ -13,6 +14,7 @@
 #include "gpu/command_buffer/service/shared_image/ozone_image_gl_textures_holder.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "gpu/command_buffer/service/texture_manager.h"
+#include "ui/gfx/gpu_fence.h"
 #include "ui/gl/gl_fence.h"
 
 namespace gpu {

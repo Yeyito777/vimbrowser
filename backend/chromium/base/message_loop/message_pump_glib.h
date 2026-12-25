@@ -135,7 +135,6 @@ class BASE_EXPORT MessagePumpGlib : public MessagePump,
       }
     }
   };
-  bool ShouldQuit() const;
 
   // We may make recursive calls to Run, so we save state that needs to be
   // separate between them in this structure type.

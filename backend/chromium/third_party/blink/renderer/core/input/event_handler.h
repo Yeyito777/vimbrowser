@@ -293,8 +293,6 @@ class CORE_EXPORT EventHandler final : public GarbageCollected<EventHandler> {
 
   Element* GetElementUnderMouse();
 
-  Element* CurrentTouchDownElement();
-
   void SetDelayedNavigationTaskHandle(TaskHandle task_handle);
 
   TaskHandle& GetDelayedNavigationTaskHandle();

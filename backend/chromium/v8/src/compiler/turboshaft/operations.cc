@@ -28,11 +28,6 @@
 #include "src/handles/maybe-handles-inl.h"
 #include "src/objects/code-inl.h"
 
-#ifdef DEBUG
-// For InWritableSharedSpace
-#include "src/objects/objects-inl.h"
-#endif
-
 namespace v8::internal::compiler::turboshaft {
 
 void Operation::Print() const { std::cout << *this << "\n"; }
@@ -1689,7 +1684,6 @@ const RegisterRepresentation& RepresentationFor(wasm::ValueType type) {
     case wasm::kI8:
     case wasm::kI16:
     case wasm::kI32:
-    case wasm::kWaitQueue:
       return kWord32;
     case wasm::kI64:
       return kWord64;
@@ -1954,8 +1948,7 @@ void Simd128LoadPairDeinterleaveOp::PrintOptions(std::ostream& os) const {
 
 
 void WasmAllocateArrayOp::PrintOptions(std::ostream& os) const {
-  os << '[' << array_type->element_type()
-     << ", is_shared: " << (is_shared ? "true" : "false") << "]";
+  os << '[' << array_type->element_type() << "]";
 }
 
 void StructGetOp::PrintOptions(std::ostream& os) const {
@@ -1965,46 +1958,22 @@ void StructGetOp::PrintOptions(std::ostream& os) const {
   } else {
     os << field_index << ", ";
   }
-  os << (is_signed ? "signed, " : "") << null_check << ", ";
-  if (memory_order.has_value()) {
-    os << *memory_order;
-  } else {
-    os << "non-atomic";
-  }
-  os << ']';
+  os << (is_signed ? "signed, " : "") << null_check << ']';
 }
 
 void StructSetOp::PrintOptions(std::ostream& os) const {
   os << '[' << type << ", " << type_index << ", " << field_index << ", "
-     << null_check << ", ";
-  if (memory_order.has_value()) {
-    os << *memory_order;
-  } else {
-    os << "non-atomic";
-  }
-  os << ", " << write_barrier << ']';
+     << null_check << ", " << write_barrier << ']';
 }
 
 void ArrayGetOp::PrintOptions(std::ostream& os) const {
   os << '[' << (is_signed ? "signed " : "")
      << (array_type->mutability() ? "" : "immutable ")
-     << array_type->element_type() << ", ";
-  if (memory_order.has_value()) {
-    os << *memory_order;
-  } else {
-    os << "non-atomic";
-  }
-  os << ']';
+     << array_type->element_type() << ']';
 }
 
 void ArraySetOp::PrintOptions(std::ostream& os) const {
-  os << '[' << element_type << ", ";
-  if (memory_order.has_value()) {
-    os << *memory_order;
-  } else {
-    os << "non-atomic";
-  }
-  os << ", " << write_barrier << ']';
+  os << '[' << element_type << ", " << write_barrier << ']';
 }
 
 #endif  // V8_ENABLE_WEBASSEBMLY

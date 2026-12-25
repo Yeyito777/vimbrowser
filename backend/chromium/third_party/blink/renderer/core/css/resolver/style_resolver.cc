@@ -688,7 +688,6 @@ bool IsPseudoElementWithUAStyle(PseudoId pseudo_id) {
     case kPseudoIdScrollButtonInlineEnd:
     case kPseudoIdScrollButtonBlockEnd:
     case kPseudoIdScrollMarker:
-    case kPseudoIdOverscrollAreaParent:
       return true;
     default:
       return false;

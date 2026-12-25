@@ -1722,7 +1722,7 @@ ScriptPromise<ScrollResult> LocalDOMWindow::scrollBy(
   std::unique_ptr<cc::SnapSelectionStrategy> strategy =
       cc::SnapSelectionStrategy::CreateForDisplacement(
           current_position, scaled_delta,
-          RuntimeEnabledFeatures::FractionalScrollOffsetsEnabled());
+          /*use_fractional_offsets=*/false);
   new_scaled_position =
       viewport->GetSnapPositionAndSetTarget(*strategy).value_or(
           new_scaled_position);
@@ -2505,13 +2505,6 @@ void LocalDOMWindow::UpdateEventListenerCountsToDocumentForReuseIfNeeded() {
         });
   }
   is_dom_window_reused_ = false;
-}
-
-void LocalDOMWindow::requestResize(ExceptionState& state) {
-  DCHECK(RuntimeEnabledFeatures::ResponsiveIframesEnabled());
-  if (document_) {
-    document_->RequestResizeResponsiveIframe(&state);
-  }
 }
 
 }  // namespace blink

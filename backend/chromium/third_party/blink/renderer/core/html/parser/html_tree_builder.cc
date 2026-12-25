@@ -755,29 +755,20 @@ void HTMLTreeBuilder::ProcessStartTagForInBody(AtomicHTMLToken* token) {
                             WebFeature::kInputParsedParentOptionOrOptgroup);
         }
 
-        bool add_select_end_tag =
-            !RuntimeEnabledFeatures::InputInSelectEnabled();
-
-        if (parent_select || parent_option_optgroup) {
-          if (RuntimeEnabledFeatures::InputInSelectEnabled()) {
-            add_select_end_tag = true;
-          }
-        } else {
+        if (!parent_select && !parent_option_optgroup) {
           UseCounter::Count(tree_.CurrentNode()->GetDocument(),
                             WebFeature::kInputParsedAncestorSelect);
         }
 
-        if (add_select_end_tag) {
-          tree_.OpenElements()->TopNode()->AddConsoleMessage(
-              mojom::blink::ConsoleMessageSource::kJavaScript,
-              mojom::blink::ConsoleMessageLevel::kWarning,
-              "An <input> tag was parsed within an open <select> tag which "
-              "caused a </select> end tag to automatically be inserted. Please "
-              "add the missing </select> end tag, since this behavior may "
-              "change in future versions of this browser, possibly causing "
-              "breakage on this page.");
-          ProcessFakeEndTag(HTMLTag::kSelect);
-        }
+        tree_.OpenElements()->TopNode()->AddConsoleMessage(
+            mojom::blink::ConsoleMessageSource::kJavaScript,
+            mojom::blink::ConsoleMessageLevel::kWarning,
+            "An <input> tag was parsed within an open <select> tag which "
+            "caused a </select> end tag to automatically be inserted. Please "
+            "add the missing </select> end tag, since this behavior may "
+            "change in future versions of this browser, possibly causing "
+            "breakage on this page.");
+        ProcessFakeEndTag(HTMLTag::kSelect);
       }
 
       Attribute* type_attribute =
@@ -1960,21 +1951,6 @@ void HTMLTreeBuilder::ProcessEndTagForInBody(AtomicHTMLToken* token) {
         if (tree_.CurrentElement() != node)
           ParseError(token);
         tree_.OpenElements()->Remove(node);
-        if (RuntimeEnabledFeatures::CorrectTemplateFormParsingEnabled()) {
-          return;
-        }
-      }
-      if (RuntimeEnabledFeatures::CorrectTemplateFormParsingEnabled()) {
-        if (!tree_.OpenElements()->InScope(tag)) {
-          ParseError(token);
-          return;
-        }
-        tree_.GenerateImpliedEndTags();
-        if (!tree_.CurrentStackItem()->MatchesHTMLTag(tag)) {
-          ParseError(token);
-        }
-        tree_.OpenElements()->PopUntilPopped(tag);
-        return;
       }
       break;
     case HTMLTag::kP:

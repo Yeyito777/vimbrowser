@@ -161,57 +161,22 @@ void CompoundEventFilter::FilterTouchEvent(ui::TouchEvent* event) {
   }
 }
 
-void CompoundEventFilter::SetCursorVisibilityOnEvent(aura::Window* target,
-                                                     ui::Event* event,
-                                                     bool show) {
+void CompoundEventFilter::ShowCursorOnEvent(aura::Window* target,
+                                            ui::Event* event) {
   if (event->flags() & ui::EF_IS_SYNTHESIZED)
     return;
 
   aura::client::CursorClient* client =
       aura::client::GetCursorClient(target->GetRootWindow());
-  if (!client)
-    return;
-
-  if (show)
+  if (client) {
     client->ShowCursor();
-  else
-    client->HideCursor();
-}
-
-void CompoundEventFilter::SetMouseEventsEnableStateOnEvent(aura::Window* target,
-                                                           ui::Event* event,
-                                                           bool enable) {
-  TRACE_EVENT2("ui,input",
-               "CompoundEventFilter::SetMouseEventsEnableStateOnEvent",
-               "event_flags", event->flags(), "enable", enable);
-  if (event->flags() & ui::EF_IS_SYNTHESIZED)
-    return;
-  aura::client::CursorClient* client =
-      aura::client::GetCursorClient(target->GetRootWindow());
-  if (!client) {
-    TRACE_EVENT_INSTANT0(
-        "ui,input",
-        "CompoundEventFilter::SetMouseEventsEnableStateOnEvent - No Client",
-        TRACE_EVENT_SCOPE_THREAD);
-    return;
   }
-
-  if (enable)
-    client->EnableMouseEvents();
-  else
-    client->DisableMouseEvents();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // CompoundEventFilter, ui::EventHandler implementation:
 
 void CompoundEventFilter::OnKeyEvent(ui::KeyEvent* event) {
-  aura::Window* target = static_cast<aura::Window*>(event->target());
-  aura::client::CursorClient* client =
-      aura::client::GetCursorClient(target->GetRootWindow());
-  if (client && client->ShouldHideCursorOnKeyEvent(*event))
-    SetCursorVisibilityOnEvent(target, event, false);
-
   FilterKeyEvent(event);
 }
 
@@ -233,8 +198,7 @@ void CompoundEventFilter::OnMouseEvent(ui::MouseEvent* event) {
        event->type() == ui::EventType::kMouseMoved ||
        event->type() == ui::EventType::kMousePressed ||
        event->type() == ui::EventType::kMousewheel)) {
-    SetMouseEventsEnableStateOnEvent(window, event, true);
-    SetCursorVisibilityOnEvent(window, event, true);
+    ShowCursorOnEvent(window, event);
     UpdateCursor(window, event);
   }
 
@@ -248,16 +212,6 @@ void CompoundEventFilter::OnTouchEvent(ui::TouchEvent* event) {
   TRACE_EVENT2("ui,input", "CompoundEventFilter::OnTouchEvent", "event_type",
                event->type(), "event_handled", event->handled());
   FilterTouchEvent(event);
-  if (!event->handled() && event->type() == ui::EventType::kTouchPressed) {
-    aura::Window* target = static_cast<aura::Window*>(event->target());
-    DCHECK(target);
-    auto* client = aura::client::GetCursorClient(target->GetRootWindow());
-    if (client && client->ShouldHideCursorOnTouchEvent(*event) &&
-        !aura::Env::GetInstance()->IsMouseButtonDown()) {
-      SetMouseEventsEnableStateOnEvent(target, event, false);
-      SetCursorVisibilityOnEvent(target, event, false);
-    }
-  }
 }
 
 void CompoundEventFilter::OnGestureEvent(ui::GestureEvent* event) {
@@ -266,10 +220,6 @@ void CompoundEventFilter::OnGestureEvent(ui::GestureEvent* event) {
       break;
     handler.OnGestureEvent(event);
   }
-}
-
-std::string_view CompoundEventFilter::GetLogContext() const {
-  return "CompoundEventFilter";
 }
 
 }  // namespace wm

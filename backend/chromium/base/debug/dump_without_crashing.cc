@@ -91,8 +91,4 @@ void SetDumpWithoutCrashingFunction(void (*function)()) {
   dump_without_crashing_function_ = function;
 }
 
-void ResetDumpWithoutCrashingThrottlingForTesting() {
-  LocationToTimestampMap().clear();
-}
-
 }  // namespace base::debug

@@ -78,7 +78,6 @@
 #include "third_party/blink/renderer/platform/scheduler/public/agent_group_scheduler.h"
 #include "third_party/blink/renderer/platform/scheduler/public/thread.h"
 #include "third_party/blink/renderer/platform/text/text_direction.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "third_party/blink/renderer/platform/widget/frame_widget.h"
 #include "third_party/blink/renderer/platform/widget/input/input_metrics.h"
 #include "third_party/blink/renderer/platform/widget/input/widget_input_handler_manager.h"
@@ -247,21 +246,6 @@ class PagePopupChromeClient final : public EmptyChromeClient {
     if (popup_->closing_)
       return;
 
-    // When the renderer has a compositor thread we need to follow the
-    // normal code path.
-    if (WebTestSupport::IsRunningWebTest() && !Thread::CompositorThread()) {
-      // In single-threaded web tests, the owner frame tree runs the composite
-      // step for the popup. Popup widgets don't run any composite step on their
-      // own. And we don't run popup tests with a compositor thread, so no need
-      // to check for that.
-      Document& opener_document =
-          popup_->popup_client_->OwnerElement().GetDocument();
-      if (Page* page = opener_document.GetPage()) {
-        page->GetChromeClient().ScheduleAnimation(
-            opener_document.GetFrame()->View(), delay);
-      }
-      return;
-    }
     popup_->widget_base_->RequestAnimationAfterDelay(delay, urgent);
   }
 
@@ -383,37 +367,18 @@ WebPagePopupImpl::WebPagePopupImpl(
   popup_client_->CreatePagePopupController(*page_, *this);
 
   // Creating new WindowAgentFactory because page popup content is owned by the
-  // user agent and should be isolated from the main frame. However, if we are a
-  // page popup in LayoutTests ensure we use the popup owner's frame for looking
-  // up the Agent so tests can possibly access the document via internals API.
-  WindowAgentFactory* window_agent_factory = nullptr;
-  if (WebTestSupport::IsRunningWebTest()) {
-    Document& owner_document = popup_client_->OwnerElement().GetDocument();
-    window_agent_factory = &owner_document.GetFrame()->window_agent_factory();
-  }
+  // user agent and should be isolated from the main frame.
 
   auto* frame = MakeGarbageCollected<LocalFrame>(
       local_frame_client_, *page_,
       /* FrameOwner* */ nullptr, /* Frame* parent */ nullptr,
       /* Frame* previous_sibling */ nullptr,
       FrameInsertType::kInsertInConstructor, LocalFrameToken(),
-      window_agent_factory,
+      /* WindowAgentFactory* */ nullptr,
       /* InterfaceRegistry* */ nullptr,
       /* BrowserInterfaceBroker */ mojo::NullRemote());
   frame->SetPagePopupOwner(popup_client_->OwnerElement());
   frame->SetView(MakeGarbageCollected<LocalFrameView>(*frame));
-
-  if (WebTestSupport::IsRunningWebTest()) {
-    // In order for the shared WindowAgentFactory for tests to work correctly,
-    // we need to also copy settings used in WindowAgent selection over to the
-    // popup frame.
-    Settings* owner_settings =
-        popup_client_->OwnerElement().GetDocument().GetFrame()->GetSettings();
-    frame->GetSettings()->SetWebSecurityEnabled(
-        owner_settings->GetWebSecurityEnabled());
-    frame->GetSettings()->SetAllowUniversalAccessFromFileURLs(
-        owner_settings->GetAllowUniversalAccessFromFileURLs());
-  }
 
   // TODO(https://crbug.com/1355751) Initialize `storage_key`.
   frame->Init(/*opener=*/nullptr, DocumentToken(), /*policy_container=*/nullptr,

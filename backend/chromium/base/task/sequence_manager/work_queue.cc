@@ -43,13 +43,6 @@ const Task* WorkQueue::GetFrontTask() const {
   return &tasks_.front();
 }
 
-const Task* WorkQueue::GetBackTask() const {
-  if (tasks_.empty()) {
-    return nullptr;
-  }
-  return &tasks_.back();
-}
-
 bool WorkQueue::BlockedByFence() const {
   if (!fence_) {
     return false;
@@ -338,13 +331,6 @@ bool WorkQueue::RemoveFence() {
     return true;
   }
   return false;
-}
-
-void WorkQueue::PopTaskForTesting() {
-  if (tasks_.empty()) {
-    return;
-  }
-  tasks_.pop_front();
 }
 
 void WorkQueue::CollectTasksOlderThan(TaskOrder reference,

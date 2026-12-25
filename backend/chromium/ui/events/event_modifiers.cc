@@ -51,15 +51,6 @@ void EventModifiers::UpdateModifier(unsigned int modifier, bool down) {
   UpdateFlags(modifier);
 }
 
-void EventModifiers::UpdateModifierLock(unsigned int modifier, bool down) {
-  DCHECK_LT(modifier, static_cast<unsigned int>(MODIFIER_NUM_MODIFIERS));
-
-  if (down)
-    modifier_flags_locked_ ^= kEventFlagFromModifiers[modifier];
-
-  UpdateFlags(modifier);
-}
-
 void EventModifiers::SetModifierLock(unsigned int modifier, bool locked) {
   DCHECK_LT(modifier, static_cast<unsigned int>(MODIFIER_NUM_MODIFIERS));
 

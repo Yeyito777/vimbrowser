@@ -59,7 +59,7 @@ class Committee final {
  public:
   static HeapObjectList DeterminePromotees(
       Isolate* isolate, const DisallowGarbageCollection& no_gc,
-      const SafepointScope& safepoint_scope) {
+      const IsolateSafepointScope& safepoint_scope) {
     return Committee(isolate).DeterminePromotees(safepoint_scope);
   }
 
@@ -69,7 +69,8 @@ class Committee final {
 
   const ExternalReferenceEncoder& ref_encoder() const { return ref_encoder_; }
 
-  HeapObjectList DeterminePromotees(const SafepointScope& safepoint_scope) {
+  HeapObjectList DeterminePromotees(
+      const IsolateSafepointScope& safepoint_scope) {
     DCHECK(promo_accepted_.empty());
     DCHECK(promo_rejected_.empty());
 
@@ -439,7 +440,7 @@ class ReadOnlyPromotionImpl final : public AllStatic {
   }
 
   static void UpdatePointers(Isolate* isolate,
-                             const SafepointScope& safepoint_scope,
+                             const IsolateSafepointScope& safepoint_scope,
                              const HeapObjectMap& moves) {
     Heap* heap = isolate->heap();
 #ifdef V8_COMPRESS_POINTERS
@@ -490,7 +491,7 @@ class ReadOnlyPromotionImpl final : public AllStatic {
   }
 
   static void DeleteDeadObjects(Isolate* isolate,
-                                const SafepointScope& safepoint_scope,
+                                const IsolateSafepointScope& safepoint_scope,
                                 const HeapObjectMap& moves) {
     // After moving a source object to a new destination, overwrite the source
     // memory with a filler. This is needed for moved objects that are verified
@@ -504,7 +505,8 @@ class ReadOnlyPromotionImpl final : public AllStatic {
     }
   }
 
-  static void Verify(Isolate* isolate, const SafepointScope& safepoint_scope) {
+  static void Verify(Isolate* isolate,
+                     const IsolateSafepointScope& safepoint_scope) {
 #ifdef DEBUG
     // Verify that certain objects were promoted as expected.
     //
@@ -621,9 +623,8 @@ class ReadOnlyPromotionImpl final : public AllStatic {
     void VisitCompressedRootPointers(Root root, const char* description,
                                      OffHeapObjectSlot start,
                                      OffHeapObjectSlot end) override {
-      // We shouldn't have moved any string table contents or SharedStructType
-      // registry contents (which is what OffHeapObjectSlot currently refers
-      // to).
+      // We shouldn't have moved any string table contents (which is what
+      // OffHeapObjectSlot currently refers to).
       for (OffHeapObjectSlot slot = start; slot < end; slot++) {
         Tagged<Object> o = slot.load(isolate_);
         if (!IsHeapObject(o)) continue;
@@ -802,7 +803,7 @@ class ReadOnlyPromotionImpl final : public AllStatic {
 
 // static
 void ReadOnlyPromotion::Promote(Isolate* isolate,
-                                const SafepointScope& safepoint_scope,
+                                const IsolateSafepointScope& safepoint_scope,
                                 const DisallowGarbageCollection& no_gc) {
   // Visit the mutable heap and determine the set of objects that can be
   // promoted to RO space.

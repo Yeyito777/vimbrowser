@@ -32,8 +32,7 @@ CreateRasterGraphicsContextProvider(const KURL& url,
                                     Platform::RasterContextType context_type);
 
 PLATFORM_EXPORT std::unique_ptr<WebGraphicsContext3DProvider>
-CreateWebGLGraphicsContextProvider(bool prefer_low_power_gpu,
-                                   bool fail_if_major_performance_caveat,
+CreateWebGLGraphicsContextProvider(bool fail_if_major_performance_caveat,
                                    Platform::WebGLContextType context_type,
                                    Platform::WebGLContextInfo* gl_info,
                                    const KURL& url);

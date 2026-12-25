@@ -640,8 +640,6 @@ int PropertyTreeManager::EnsureCompositorScrollNodeInternal(
       scroll_node.UserScrollableHorizontal();
   compositor_node.user_scrollable_vertical =
       scroll_node.UserScrollableVertical();
-  compositor_node.prevent_viewport_scrolling_from_inner =
-      scroll_node.PreventViewportScrollingFromInner();
 
   compositor_node.max_scroll_offset_affected_by_page_scale =
       scroll_node.MaxScrollOffsetAffectedByPageScale();

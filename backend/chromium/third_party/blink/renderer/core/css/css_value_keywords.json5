@@ -785,13 +785,6 @@
     "max-content",
     "fit-content",
 
-    // frame-sizing
-    // "auto",
-    "content-width",
-    "content-height",
-    "content-block-size",
-    "content-inline-size",
-
     //
     // text-autospace
     //
@@ -915,9 +908,6 @@
     "base",
     "base-select",
     "-internal-auto-base",
-    // Used to set the `content` property of the pseudo-element "hint" given to
-    // elements with partial interest (via `interestfor` keyboard activation).
-    "-internal-partial-interest-content",
 
     //
     // background-clip/background-origin
@@ -1189,7 +1179,6 @@
 
     // (hover:) media feature
     //  none
-    "on-demand",
     "hover",
 
     // blend modes
@@ -1285,25 +1274,9 @@
     "hanging",
     "mathematical",
 
-    // rule-overlap
-    "row-over-column",
-    "column-over-row",
-
-    // column-rule-break
-    // none
-    "intersection",
-    // normal
-
-    // row-rule-break
-    // none
-    // intersection
-    // normal
-
     // column-rule-visibility-items
     // auto
     // all
-    "around",
-    "between",
 
     // row-rule-visibility-items
     // auto
@@ -1470,10 +1443,6 @@
     "blur",
     "drop-shadow",
     "url",
-
-    // Route matching, such as @route, @navigation, and :link-to().
-    "url-pattern",
-    "navigation-param",
 
     // colors
     "rgb",
@@ -1667,7 +1636,6 @@
     "auto-fit",
 
     "var",
-    "-internal-variable-value",
     "env",
 
     // CSS Functions
@@ -1719,7 +1687,6 @@
     "only",
 
     // (prefers-reduced-motion:) media feature
-    // (prefers-reduced-data:) media feature
     // (prefers-reduced-transparency:) media feature
     "reduce",
 
@@ -1732,10 +1699,6 @@
     // none
     "preserve-parent-color",
 
-    // (navigation-controls) media feature
-    // none
-    "back-button",
-
     // -internal-empty-line-height
     // none
     "fabricated",
@@ -1743,10 +1706,6 @@
     // @supports selector(...)
     // https://drafts.csswg.org/css-conditional-4/#typedef-supports-selector-fn
     "selector",
-
-    // @supports at-rule(...)
-    // https://github.com/w3c/csswg-drafts/issues/2463#issuecomment-1016720310
-    "at-rule",
 
     // (device-posture) media feature
     "continuous",
@@ -1808,8 +1767,6 @@
 
     // supports in import rule: @import supports()
     "supports",
-    // @import scope()
-    "scope",
 
     // contrast-color()
     "contrast-color",
@@ -1859,10 +1816,6 @@
 
     // transition-behavior
     "allow-discrete",
-
-    // (inverted-colors:) media feature
-    "inverted",
-    // none
 
     // @view-transition navigation
     // auto
@@ -1995,14 +1948,6 @@
     "context-fill",
     "context-stroke",
 
-    // text-fit
-    "grow",
-    "shrink",
-    "per-line",
-    "per-line-all",
-    "consistent",
-
-
     "of",
 
     // @supports blink-feature(RuntimeEnabledFeatureName)
@@ -2045,12 +1990,6 @@
     "bar",
     "underscore",
 
-    // continue
-    "-webkit-legacy",
-
-    // block-ellipsis
-    "no-ellipsis",
-
     // text-indent
     "each-line",
     // "hanging",
@@ -2073,11 +2012,5 @@
     "play-pause",
     "replay",
     // "none",
-
-    // counter-reset
-
-    // https://drafts.csswg.org/css-conditional-5/#typedef-supports-named-feature-fn
-    "named-feature",
-    "align-content-on-display-block",
   ],
 }

@@ -238,7 +238,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
       scoped_refptr<SerializedScriptValue>,
       WebFrameLoadType,
       FirePopstate,
-      bool should_skip_screenshot,
       UserNavigationInvolvement involvement,
       PerformanceTimelineEntryIdInfo interaction_id =
           PerformanceTimelineEntryIdInfo::kNone,
@@ -260,7 +259,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
       bool has_transient_user_activation,
       UserNavigationInvolvement involvement,
       bool has_ua_visual_transition,
-      bool should_skip_screenshot,
       PerformanceTimelineEntryIdInfo interaction_id =
           PerformanceTimelineEntryIdInfo::kNone);
 
@@ -313,8 +311,7 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
       mojom::blink::TriggeringEventInfo,
       bool is_browser_initiated,
       bool has_ua_visual_transition,
-      std::optional<scheduler::TaskAttributionId> task_state_id,
-      bool should_skip_screenshot);
+      std::optional<scheduler::TaskAttributionId> task_state_id);
 
   void SetDefersLoading(LoaderFreezeMode);
 
@@ -526,7 +523,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
       mojom::blink::TriggeringEventInfo,
       UserNavigationInvolvement involvement,
       bool has_ua_visual_transition,
-      bool should_skip_screenshot,
       PerformanceTimelineEntryIdInfo interaction_id =
           PerformanceTimelineEntryIdInfo::kNone);
 

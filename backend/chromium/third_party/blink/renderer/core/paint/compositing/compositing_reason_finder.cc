@@ -57,15 +57,6 @@ bool ShouldPreferCompositingForLayoutView(const LayoutView& layout_view) {
 
 CompositingReasons BackfaceInvisibility3DAncestorReason(
     const PaintLayer& layer) {
-  if (RuntimeEnabledFeatures::BackfaceVisibilityInteropEnabled()) {
-    if (auto* painting_container = layer.PaintingContainer()) {
-      if (painting_container->GetLayoutObject()
-              .StyleRef()
-              .BackfaceVisibility() == EBackfaceVisibility::kHidden) {
-        return CompositingReason::kBackfaceInvisibility3DAncestor;
-      }
-    }
-  }
   return CompositingReason::kNone;
 }
 
@@ -356,21 +347,6 @@ CompositingReasons CompositingReasonFinder::DirectReasonsForPaintProperties(
   CompositingReasons reasons = CompositingReason::kNone;
 
   auto* element = DynamicTo<Element>(object.GetNode());
-  if (element && IsA<LayoutBox>(object) &&
-      RuntimeEnabledFeatures::CanvasDrawElementEnabled()) {
-    if (element->IsInCanvasSubtree()) [[unlikely]] {
-      auto* canvas_parent =
-          DynamicTo<HTMLCanvasElement>(element->parentElement());
-      if (canvas_parent && canvas_parent->layoutSubtree() &&
-          !canvas_parent->IsInCanvasSubtree()) {
-        reasons |= CompositingReason::kCanvasChild;
-      } else {
-        // Disable compositing for elements in canvas subtrees other than the
-        // direct children of the outermost canvas element.
-        return CompositingReason::kNone;
-      }
-    }
-  }
 
   reasons |= CompositingReasonsFor3DSceneLeaf(object);
 
@@ -452,13 +428,6 @@ bool CompositingReasonFinder::ShouldForcePreferCompositingToLCDText(
     const LayoutObject& object,
     CompositingReasons reasons) {
   DCHECK_EQ(reasons, DirectReasonsForPaintProperties(object));
-
-  if (RuntimeEnabledFeatures::CanvasDrawElementEnabled()) {
-    const auto* element = DynamicTo<Element>(object.GetNode());
-    if (element && element->IsInCanvasSubtree()) {
-      return false;
-    }
-  }
 
   if (reasons != CompositingReason::kNone) {
     return true;

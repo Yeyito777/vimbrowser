@@ -3572,10 +3572,6 @@ void Node::CheckSlotChange(SlotChangeType slot_change_type) {
   }
 }
 
-bool Node::IsEffectiveRootScroller() const {
-  return GetLayoutObject() && GetLayoutObject()->IsEffectiveRootScroller();
-}
-
 LayoutBox* Node::AutoscrollBox() {
   return nullptr;
 }

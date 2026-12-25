@@ -326,10 +326,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) Transform {
     return matrix_.IsScaleOrTranslation();
   }
 
-  // Returns true if, for 2d rects on the x/y plane, this matrix can be
-  // represented as a 2d affine transform on the x/y plane.
-  bool Preserves2dAffine() const;
-
   // Returns true if axis-aligned 2d rects will remain axis-aligned after being
   // transformed by this matrix.
   bool Preserves2dAxisAlignment() const;
@@ -586,9 +582,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) Transform {
   bool ApproximatelyEqual(const gfx::Transform& transform) const {
     return ApproximatelyEqual(transform, 1.0f, 0.1f, 0.0f);
   }
-
-  void EnsureFullMatrixForTesting() { EnsureFullMatrix(); }
-  bool IsFullMatrixForTesting() const { return full_matrix_; }
 
   // Returns a string in the format of "[ row0\n, row1\n, row2\n, row3 ]\n".
   std::string ToString() const;

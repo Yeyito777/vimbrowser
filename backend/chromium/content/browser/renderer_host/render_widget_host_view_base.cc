@@ -427,19 +427,8 @@ RenderWidgetHostViewBase::AccessibilityGetNativeViewAccessibleForWindow() {
   return gfx::NativeViewAccessible();
 }
 
-bool RenderWidgetHostViewBase::ShouldInitiateStylusWriting() {
-  return false;
-}
-
 bool RenderWidgetHostViewBase::RequestRepaintOnNewSurface() {
   return false;
-}
-
-// Send system cursor size to the renderer via UpdateScreenInfo().
-void RenderWidgetHostViewBase::UpdateSystemCursorSize(
-    const gfx::Size& cursor_size) {
-  system_cursor_size_ = cursor_size;
-  UpdateScreenInfo();
 }
 
 void RenderWidgetHostViewBase::UpdateScreenInfo() {
@@ -463,7 +452,6 @@ void RenderWidgetHostViewBase::UpdateScreenInfo() {
   }
 
   auto new_screen_infos = GetNewScreenInfosForUpdate();
-  new_screen_infos.mutable_current().handwriting_radius = handwriting_radius_;
 
   if (scale_override_for_capture_ != 1.0f) {
     // If HiDPI capture mode is active, adjust the device scale factor to
@@ -818,7 +806,6 @@ display::ScreenInfos RenderWidgetHostViewBase::GetNewScreenInfosForUpdate() {
 
   // Set system cursor size separately as it's not a property of screen or
   // display.
-  screen_infos.system_cursor_size = system_cursor_size_;
 
   return screen_infos;
 }

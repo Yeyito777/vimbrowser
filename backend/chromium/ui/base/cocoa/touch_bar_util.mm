@@ -15,9 +15,4 @@ NSString* GetTouchBarId(NSString* touch_bar_id) {
   return [NSString stringWithFormat:@"%@.%@", chrome_bundle_id, touch_bar_id];
 }
 
-NSString* GetTouchBarItemId(NSString* touch_bar_id, NSString* item_id) {
-  return [NSString
-      stringWithFormat:@"%@-%@", GetTouchBarId(touch_bar_id), item_id];
-}
-
 }  // namespace ui

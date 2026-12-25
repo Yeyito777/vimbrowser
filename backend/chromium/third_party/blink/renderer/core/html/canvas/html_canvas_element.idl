@@ -36,16 +36,9 @@
     [RaisesException=Setter, CEReactions] attribute unsigned long width;
     [RaisesException=Setter, CEReactions] attribute unsigned long height;
 
-    [RuntimeEnabled=CanvasDrawElement] attribute boolean layoutSubtree;
-    [RuntimeEnabled=CanvasDrawElement] attribute EventHandler onpaint;
-    [RuntimeEnabled=CanvasDrawElement] void requestPaint();
-    [RuntimeEnabled=CanvasDrawElement, RaisesException] DOMMatrix getElementTransform(Element element, DOMMatrix draw_transform);
-
     [MeasureAs=CanvasToDataURL, RaisesException] DOMString toDataURL(optional DOMString type = "image/png", optional any quality);
 
     [MeasureAs=CanvasToBlob, RaisesException] void toBlob(BlobCallback _callback, optional DOMString type = "image/png", optional any quality);
-
-    [RuntimeEnabled=CanvasHDR, RaisesException] void configureHighDynamicRange(CanvasHighDynamicRangeOptions options);
 };
 
 // https://html.spec.whatwg.org/C/#blobcallback

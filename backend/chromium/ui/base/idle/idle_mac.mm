@@ -8,7 +8,6 @@
 #import <Cocoa/Cocoa.h>
 
 #include "base/no_destructor.h"
-#include "ui/base/idle/idle_internal.h"
 
 namespace ui {
 // Forward declaration of the function.
@@ -109,9 +108,6 @@ int CalculateIdleTime() {
 }
 
 bool CheckIdleStateIsLocked() {
-  if (IdleStateForTesting().has_value())
-    return IdleStateForTesting().value() == IDLE_STATE_LOCKED;
-
   return g_screenMonitor.screensaverRunning || g_screenMonitor.screenLocked;
 }
 

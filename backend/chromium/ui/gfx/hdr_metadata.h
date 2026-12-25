@@ -119,11 +119,6 @@ struct COLOR_SPACE_EXPORT HdrMetadataExtendedRange {
                           const HdrMetadataExtendedRange&) = default;
 };
 
-// Return whether or not use of AGTM metadata is enabled by default or not.
-struct COLOR_SPACE_EXPORT HdrMetadataAgtm {
-  static bool IsEnabled();
-};
-
 // HDR metadata common for HDR10 and WebM/VP9-based HDR formats.
 struct COLOR_SPACE_EXPORT HDRMetadata {
   // Mastering display color volume (MDCV) metadata.
@@ -151,23 +146,13 @@ struct COLOR_SPACE_EXPORT HDRMetadata {
   // Return true if this structure holds no metadata.
   bool IsEmpty() const {
     return !smpte_st_2086.has_value() && !cta_861_3.has_value() &&
-           !ndwl.has_value() && !extended_range.has_value() && !agtm_;
+           !ndwl.has_value() && !extended_range.has_value();
   }
 
   bool IsValid() const {
     return (cta_861_3 && cta_861_3->IsValid()) ||
            (smpte_st_2086 && smpte_st_2086->IsValid()) || extended_range;
   }
-
-  // Compute the maximum luminance for the specified HDR metadata. This will
-  // - return the CTA 861.3 max content light level metadata, if present
-  // - return the SMPTE ST 2086 luminance max metadata, if present
-  // - otherwise return 1,000 nits
-  static float GetContentMaxLuminance(const HDRMetadata& metadata);
-
-  // Compute the reference luminance for use with Wayland color management.
-  static float GetWaylandReferenceLuminance(const ColorSpace& color_space,
-                                            const HDRMetadata& hdr_metadata);
 
   // Return a copy of `hdr_metadata` with its `smpte_st_2086` fully
   // populated. Any unspecified values are set to default values (in particular,
@@ -180,18 +165,8 @@ struct COLOR_SPACE_EXPORT HDRMetadata {
 
   std::string ToString() const;
 
-  // Accessors for AGTM metadata. These do not match the Chromium style guide
-  // because this structure will be replaced by skhdr::Metadata once all of
-  // the members are made private.
-  // https://crbug.com/395659818
-  void setSerializedAgtm(sk_sp<const SkData> agtm) { agtm_ = std::move(agtm); }
-  const SkData* getSerializedAgtm() const { return agtm_.get(); }
-
   bool operator==(const HDRMetadata&) const;
   std::partial_ordering operator<=>(const HDRMetadata&) const;
-
- private:
-  sk_sp<const SkData> agtm_;
 };
 
 // HDR metadata types as described in

@@ -60,13 +60,6 @@ struct VIEWS_EXPORT ProposedLayout {
   std::vector<ChildLayout> child_layouts;
 };
 
-// Returns a layout that's linearly interpolated between |start| and |target|
-// by |value|, which should be between 0 and 1. See
-// gfx::Tween::LinearIntValueBetween() for the exact math involved.
-VIEWS_EXPORT ProposedLayout ProposedLayoutBetween(double value,
-                                                  const ProposedLayout& start,
-                                                  const ProposedLayout& target);
-
 }  // namespace views
 
 #endif  // UI_VIEWS_LAYOUT_PROPOSED_LAYOUT_H_

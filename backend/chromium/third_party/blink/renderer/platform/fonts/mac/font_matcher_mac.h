@@ -36,11 +36,6 @@
 
 namespace blink {
 
-PLATFORM_EXPORT NSFont* MatchNSFontFamily(const AtomicString& desired_family,
-                                          NSFontTraitMask desired_traits,
-                                          FontSelectionValue desired_weight,
-                                          float size);
-
 PLATFORM_EXPORT
 base::apple::ScopedCFTypeRef<CTFontRef> MatchFontFamily(
     const AtomicString& desired_family,
@@ -60,13 +55,6 @@ base::apple::ScopedCFTypeRef<CTFontRef> MatchSystemUIFont(
     FontSelectionValue desired_slant,
     FontSelectionValue desired_width,
     float size);
-
-// Converts a blink::FontSelectionValue to the nearest AppKit font weight if
-// possible, otherwise returns the default font weight.
-int ToAppKitFontWeight(FontSelectionValue);
-
-PLATFORM_EXPORT
-int ToCSSFontWeight(float ct_font_weight);
 
 float ToCTFontWeight(int css_weight);
 

@@ -650,8 +650,6 @@ void PluginVmInstallerView::StartInstallation() {
 }
 
 BEGIN_METADATA(PluginVmInstallerView)
-ADD_READONLY_PROPERTY_METADATA(std::u16string, Title)
-ADD_READONLY_PROPERTY_METADATA(std::u16string, Message)
 END_METADATA
 
 #undef LOG_FUNCTION_CALL

@@ -35,10 +35,6 @@ class EnqueueOrder {
   // that some non-zero values have a special meaning.
   operator uint64_t() const { return value_; }
 
-  static EnqueueOrder FromIntForTesting(uint64_t value) {
-    return EnqueueOrder(value);
-  }
-
  private:
   // EnqueueOrderGenerator is the only class allowed to create an EnqueueOrder
   // with a non-default constructor.

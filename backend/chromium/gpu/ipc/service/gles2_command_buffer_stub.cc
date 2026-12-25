@@ -31,8 +31,6 @@
 #include "gpu/ipc/service/gpu_channel_manager_delegate.h"
 #include "gpu/ipc/service/gpu_watchdog_thread.h"
 #include "gpu/ipc/service/image_transport_surface.h"
-#include "ui/gfx/gpu_fence.h"
-#include "ui/gfx/gpu_fence_handle.h"
 #include "ui/gfx/switches.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_context.h"
@@ -110,57 +108,10 @@ gpu::ContextResult GLES2CommandBufferStub::Initialize(
       channel_->scheduler()->CreateSyncPointClientState(
           sequence_id_, CommandBufferNamespace::GPU_IO, command_buffer_id_);
 
-  // TODO(crbug.com/40198488): Remove this after testing.
-  // Only enable multiple displays on ANGLE/Metal and only behind a feature.
-  bool force_default_display = true;
-  if (gl::GetGLImplementation() == gl::kGLImplementationEGLANGLE &&
-      gl::GetANGLEImplementation() == gl::ANGLEImplementation::kMetal &&
-      features::SupportsEGLDualGPURendering()) {
-    force_default_display = false;
-  }
-  gl::GpuPreference gpu_preference = attribs.gpu_preference;
-  // If the user queries a low-power context, it's better to use whatever the
-  // default GPU used by Chrome is, which may be different than the low-power
-  // GPU determined by GLDisplayManager.
-  if (gpu_preference == gl::GpuPreference::kLowPower ||
-      gpu_preference == gl::GpuPreference::kNone || force_default_display) {
-    gpu_preference = gl::GpuPreference::kDefault;
-  }
-
-  // Query and initialize the default display for this GPU preference,
-  // ignoring any queried display key for now. For simplicity we need
-  // to initialize the default display per-GPU first.
-  // We may be requesting a new GPU/display, so get or initialize the display.
-  gl::GLDisplay* display =
-      gl::init::GetOrInitializeGLOneOffPlatformImplementation(
-          /*fallback_to_software_gl=*/false, /*disable_gl_drawing=*/false,
-          /*init_extensions=*/true,
-          /*gpu_preference=*/gpu_preference);
-
-  // If the user queries a key to create a distinct display on this GPU,
-  // check if this display already exists, and if not, initialize it from
-  // the default display on this GPU.
-  gl::DisplayKey display_key = gl::DisplayKey::kDefault;
-  if (manager->gpu_preferences().force_separate_egl_display_for_webgl_testing &&
-      features::SupportsEGLDualGPURendering()) {
-    display_key = gl::DisplayKey::kSeparateEGLDisplayForWebGLTesting;
-  }
-
-  if (display_key != gl::DisplayKey::kDefault) {
-    gl::GLDisplay* keyed_display = gl::GetDisplay(gpu_preference, display_key);
-    if (!keyed_display->IsInitialized()) {
-      keyed_display->Initialize(display);
-    }
-    display = keyed_display;
-  }
-
-  gl::GLSurface* default_surface = manager->default_offscreen_surface();
-  if (default_surface->GetGLDisplay() == display) {
-    surface_ = default_surface;
-  } else {
-    // The default surface was created on a different display, create a
-    // new surface on the requested display.
-    surface_ = gl::init::CreateOffscreenGLSurface(display, gfx::Size());
+  surface_ = manager->default_offscreen_surface();
+  if (!surface_) {
+    LOG(ERROR) << "ContextResult::kFatalFailure: GL is not available.";
+    return gpu::ContextResult::kFatalFailure;
   }
 
   // Only share with other contexts in the explicitly requested share group.
@@ -168,8 +119,8 @@ gpu::ContextResult GLES2CommandBufferStub::Initialize(
 
   scoped_refptr<gl::GLContext> context = gl::init::CreateGLContext(
       share_group.get(), surface_.get(),
-      GenerateGLContextAttribsForDecoder(
-          attribs.context_type, attribs.gpu_preference, context_group_.get()));
+      GenerateGLContextAttribsForDecoder(attribs.context_type,
+                                         context_group_.get()));
   if (!context) {
     // TODO(piman): This might not be fatal, we could recurse into
     // CreateGLContext to get more info, tho it should be exceedingly
@@ -225,10 +176,6 @@ gpu::ContextResult GLES2CommandBufferStub::Initialize(
 
 base::WeakPtr<CommandBufferStub> GLES2CommandBufferStub::AsWeakPtr() {
   return weak_ptr_factory_.GetWeakPtr();
-}
-
-void GLES2CommandBufferStub::OnGpuSwitched() {
-  client().OnGpuSwitched();
 }
 
 }  // namespace gpu

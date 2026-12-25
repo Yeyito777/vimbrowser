@@ -40,11 +40,6 @@ class VIEWS_EXPORT ExternalFocusTracker : public FocusChangeListener {
   void OnWillChangeFocus(View* focused_before, View* focused_now) override;
   void OnDidChangeFocus(View* focused_before, View* focused_now) override;
 
-  // Focuses last focused view which is not a child of parent view and is not
-  // parent view itself. Returns true if focus for a view was requested, false
-  // otherwise.
-  void FocusLastFocusedExternalView();
-
   // Sets the focus manager whose focus we are tracking. |focus_manager| can
   // be NULL, but no focus changes will be tracked. This is useful if the focus
   // manager went away, but you might later want to start tracking with a new

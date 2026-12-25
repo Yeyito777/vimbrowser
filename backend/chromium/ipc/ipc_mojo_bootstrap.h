@@ -82,49 +82,54 @@ class COMPONENT_EXPORT(IPC)
   const base::AutoReset<bool> resetter_;
 };
 
+class ChannelAssociatedGroupController;
+
 // MojoBootstrap establishes a pair of associated interfaces between two
 // processes in Chrome.
 //
-// Clients should implement MojoBootstrap::Delegate to get the associated pipes
-// from MojoBootstrap object.
-//
-// This lives on IO thread other than Create(), which can be called from
+// This lives on IO thread other than its constructor, which can be called from
 // UI thread as Channel::Create() can be.
 class COMPONENT_EXPORT(IPC) MojoBootstrap {
  public:
-  virtual ~MojoBootstrap() {}
-
-  // Create the MojoBootstrap instance, using |handle| as the message pipe, in
-  // mode as specified by |mode|. The result is passed to |delegate|.
-  static std::unique_ptr<MojoBootstrap> Create(
+  // Uses |handle| as the message pipe, in mode as specified by |mode|.
+  MojoBootstrap(
       mojo::ScopedMessagePipeHandle handle,
-      IPC::Channel::Mode mode,
+      Channel::Mode mode,
       const scoped_refptr<base::SingleThreadTaskRunner>& ipc_task_runner,
       const scoped_refptr<base::SingleThreadTaskRunner>& proxy_task_runner);
 
+  MojoBootstrap(const MojoBootstrap&) = delete;
+  MojoBootstrap& operator=(const MojoBootstrap&) = delete;
+
+  ~MojoBootstrap();
+
   // Initialize the Channel pipe and interface endpoints. This performs all
   // setup except actually starting to read messages off the pipe.
-  virtual void Connect(
-      mojo::PendingAssociatedRemote<mojom::Channel>* sender,
-      mojo::PendingAssociatedReceiver<mojom::Channel>* receiver) = 0;
+  void Connect(mojo::PendingAssociatedRemote<mojom::Channel>* sender,
+               mojo::PendingAssociatedReceiver<mojom::Channel>* receiver);
 
   // Enable incoming messages to start being read off the pipe and routed to
   // endpoints. Must not be called until the pending endpoints created by
   // Connect() are actually bound somewhere.
-  virtual void StartReceiving() = 0;
+  void StartReceiving();
 
   // Stop transmitting messages and start queueing them instead.
-  virtual void Pause() = 0;
+  void Pause();
 
   // Stop queuing new messages and start transmitting them instead.
-  virtual void Unpause() = 0;
+  void Unpause();
 
   // Flush outgoing messages which were queued before Start().
-  virtual void Flush() = 0;
+  void Flush();
 
-  virtual mojo::AssociatedGroup* GetAssociatedGroup() = 0;
+  mojo::AssociatedGroup* GetAssociatedGroup() { return &associated_group_; }
 
-  virtual void SetUrgentMessageObserver(UrgentMessageObserver* observer) = 0;
+  void SetUrgentMessageObserver(UrgentMessageObserver* observer);
+
+ private:
+  const scoped_refptr<ChannelAssociatedGroupController> controller_;
+  mojo::AssociatedGroup associated_group_;
+  mojo::ScopedMessagePipeHandle handle_;
 };
 
 }  // namespace IPC

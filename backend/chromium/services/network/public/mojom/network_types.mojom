@@ -14,6 +14,3 @@ enum ConnectionInfo;
 [Native]
 enum EffectiveConnectionType;
 
-[Native]
-enum CTPolicyCompliance;
-

@@ -2593,14 +2593,6 @@ void SetActiveURLCHROMIUM(GLuint url_bucket_id) {
   }
 }
 
-void ContextVisibilityHintCHROMIUM(GLboolean visibility) {
-  gles2::cmds::ContextVisibilityHintCHROMIUM* c =
-      GetCmdSpace<gles2::cmds::ContextVisibilityHintCHROMIUM>();
-  if (c) {
-    c->Init(visibility);
-  }
-}
-
 void SetReadbackBufferShadowAllocationINTERNAL(GLuint buffer_id,
                                                GLint shm_id,
                                                GLuint shm_offset,

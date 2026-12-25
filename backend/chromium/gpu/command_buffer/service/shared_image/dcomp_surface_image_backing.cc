@@ -4,7 +4,6 @@
 
 #include "gpu/command_buffer/service/shared_image/dcomp_surface_image_backing.h"
 
-#include "base/metrics/histogram_functions.h"
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
@@ -28,6 +27,7 @@
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/gl/gl_surface_egl.h"
+#include "ui/gl/gl_utils.h"
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "gpu/command_buffer/service/dawn_context_provider.h"
@@ -89,7 +89,7 @@ class DCompSurfaceImageBacking::D3DTextureGLSurfaceEGL
   D3DTextureGLSurfaceEGL& operator=(const D3DTextureGLSurfaceEGL&) = delete;
 
   // Implement GLSurface.
-  bool Initialize(gl::GLSurfaceFormat format) override {
+  bool Initialize() override {
     if (display_->GetDisplay() == EGL_NO_DISPLAY) {
       LOG(ERROR)
           << "Trying to create D3DTextureGLSurfaceEGL with invalid display.";
@@ -232,8 +232,7 @@ DCompSurfaceImageBacking::DCompSurfaceImageBacking(
                                       format.EstimatedSizeInBytes(size),
                                       /*is_thread_safe=*/false),
       gl_surface_(scoped_refptr(
-          new D3DTextureGLSurfaceEGL(gl::GLSurfaceEGL::GetGLDisplayEGL(),
-                                     size))),
+          new D3DTextureGLSurfaceEGL(gl::GetDefaultDisplayEGL(), size))),
       dcomp_surface_(std::move(dcomp_surface)) {
   const bool has_scanout = usage.Has(SHARED_IMAGE_USAGE_SCANOUT);
   const bool write_only = !usage.Has(SHARED_IMAGE_USAGE_DISPLAY_READ) &&
@@ -242,7 +241,7 @@ DCompSurfaceImageBacking::DCompSurfaceImageBacking(
   DCHECK(write_only);
   DCHECK(dcomp_surface_);
 
-  bool success = gl_surface_->Initialize(gl::GLSurfaceFormat());
+  bool success = gl_surface_->Initialize();
   DCHECK(success);
 }
 
@@ -256,9 +255,7 @@ SharedImageBackingType DCompSurfaceImageBacking::GetType() const {
   return SharedImageBackingType::kDCompSurface;
 }
 
-void DCompSurfaceImageBacking::Update(std::unique_ptr<gfx::GpuFence> in_fence) {
-  DCHECK(!in_fence);
-}
+void DCompSurfaceImageBacking::Update() {}
 
 std::unique_ptr<OverlayImageRepresentation>
 DCompSurfaceImageBacking::ProduceOverlay(SharedImageManager* manager,

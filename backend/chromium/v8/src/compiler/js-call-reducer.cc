@@ -3025,7 +3025,7 @@ Reduction JSCallReducer::ReduceFunctionPrototypeBind(Node* node) {
     // Check for consistency among the {receiver_maps}.
     if (!map_prototype.equals(prototype) ||
         receiver_map.is_constructor() != is_constructor ||
-        !InstanceTypeChecker::IsJSFunctionOrBoundFunctionOrWrappedFunction(
+        !InstanceTypeChecker::IsJSFunctionOrBoundFunction(
             receiver_map.instance_type())) {
       return inference.NoChange();
     }
@@ -3040,18 +3040,16 @@ Reduction JSCallReducer::ReduceFunctionPrototypeBind(Node* node) {
     // This mirrors the checks done in builtins-function-gen.cc at
     // runtime otherwise.
     int minimum_nof_descriptors =
-        std::max(
-            {JSFunctionOrBoundFunctionOrWrappedFunction::kLengthDescriptorIndex,
-             JSFunctionOrBoundFunctionOrWrappedFunction::
-                 kNameDescriptorIndex}) +
+        std::max({JSFunctionOrBoundFunction::kLengthDescriptorIndex,
+                  JSFunctionOrBoundFunction::kNameDescriptorIndex}) +
         1;
     if (receiver_map.NumberOfOwnDescriptors() < minimum_nof_descriptors) {
       return inference.NoChange();
     }
     const InternalIndex kLengthIndex(
-        JSFunctionOrBoundFunctionOrWrappedFunction::kLengthDescriptorIndex);
+        JSFunctionOrBoundFunction::kLengthDescriptorIndex);
     const InternalIndex kNameIndex(
-        JSFunctionOrBoundFunctionOrWrappedFunction::kNameDescriptorIndex);
+        JSFunctionOrBoundFunction::kNameDescriptorIndex);
     StringRef length_string = broker()->length_string();
     StringRef name_string = broker()->name_string();
 

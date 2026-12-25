@@ -27,14 +27,6 @@ std::u16string TimeFormat::Simple(TimeFormat::Format format,
   return Detailed(format, length, 0, delta);
 }
 
-std::u16string TimeFormat::SimpleWithMonthAndYear(TimeFormat::Format format,
-                                                  TimeFormat::Length length,
-                                                  const base::TimeDelta& delta,
-                                                  bool with_month_and_year) {
-  return DetailedWithMonthAndYear(format, length, 0, delta,
-                                  with_month_and_year);
-}
-
 // static
 std::u16string TimeFormat::Detailed(TimeFormat::Format format,
                                     TimeFormat::Length length,
@@ -141,25 +133,6 @@ std::u16string TimeFormat::DetailedWithMonthAndYear(
                       capacity, error);
   DCHECK(U_SUCCESS(error));
   return result;
-}
-
-// static
-std::u16string TimeFormat::RelativeDate(
-    base::Time time,
-    std::optional<base::Time> optional_midnight_today) {
-  const base::Time midnight_today = optional_midnight_today
-                                        ? *optional_midnight_today
-                                        : base::Time::Now().LocalMidnight();
-  constexpr base::TimeDelta kDay = base::Days(1);
-  const base::Time tomorrow = midnight_today + kDay;
-  const base::Time yesterday = midnight_today - kDay;
-  if (time >= tomorrow)
-    return std::u16string();
-  if (time >= midnight_today)
-    return l10n_util::GetStringUTF16(IDS_PAST_TIME_TODAY);
-  return (time >= yesterday)
-             ? l10n_util::GetStringUTF16(IDS_PAST_TIME_YESTERDAY)
-             : std::u16string();
 }
 
 }  // namespace ui

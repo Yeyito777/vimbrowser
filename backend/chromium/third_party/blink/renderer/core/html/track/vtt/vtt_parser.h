@@ -66,7 +66,6 @@ class VTTParser final : public GarbageCollected<VTTParser> {
     kId,
     kTimingsAndSettings,
     kCueText,
-    kRegion,
     kBadCue,
     kStyle
   };
@@ -92,11 +91,6 @@ class VTTParser final : public GarbageCollected<VTTParser> {
     return c == ' ' || c == '\t';
   }
   static bool CollectTimeStamp(const String&, double& time_stamp);
-
-  // Useful functions for parsing percentage settings.
-  static bool ParsePercentageValue(VTTScanner& value_scanner,
-                                   double& percentage);
-  static bool ParsePercentageValuePair(VTTScanner&, char, gfx::PointF&);
 
   // Create the DocumentFragment representation of the WebVTT cue text.
   static DocumentFragment* CreateDocumentFragmentFromCueText(Document&,
@@ -127,12 +121,9 @@ class VTTParser final : public GarbageCollected<VTTParser> {
   ParseState CollectCueText(const String&);
   ParseState RecoverCue(const String&);
   ParseState IgnoreBadCue(const String&);
-  ParseState CollectRegionSettings(const String&);
   ParseState CollectWebVTTBlock(const String&);
   ParseState CheckAndRecoverCue(const String& line);
   ParseState CollectStyleSheet(const String& line);
-  bool CheckAndCreateRegion(const String& line);
-  bool CheckAndStoreRegion(const String& line);
   void CreateNewCue();
   void ResetCueValues();
 
@@ -146,15 +137,12 @@ class VTTParser final : public GarbageCollected<VTTParser> {
   StringBuilder current_content_;
   String previous_line_;
   String current_settings_;
-  Member<VTTRegion> current_region_;
   Member<VTTParserClient> client_;
   HeapVector<Member<CSSStyleSheet>> style_sheets_;
   HeapVector<Member<TextTrackCue>> cue_list_;
 
   // Used for histogram metric logging only.
   bool contains_style_block_;
-
-  VTTRegionMap region_map_;
 };
 
 }  // namespace blink

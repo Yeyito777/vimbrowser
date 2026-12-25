@@ -107,9 +107,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) TextInputClient {
   // even if the current text input type is TEXT_INPUT_TYPE_NONE.
   virtual void InsertChar(const ui::KeyEvent& event) = 0;
 
-  // Returns whether the current insertion point supports images.
-  virtual bool CanInsertImage();
-
   // Inserts a given image at the insertion point. It should be only called when
   // CanInsertImage returns true.
   virtual void InsertImage(const GURL& src) {}
@@ -139,12 +136,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) TextInputClient {
   // coordinates in DIP (Density Independent Pixel).
   // If there is selection, then the selection bounds will be returned.
   virtual gfx::Rect GetCaretBounds() const = 0;
-
-  // Returns the bounds of the rectangle which encloses the selection region.
-  // Bounds are in the screen coordinates. An empty value should be returned if
-  // there is not any selection or this function is not implemented.
-  virtual gfx::Rect GetSelectionBoundingBox() const = 0;
-
 
   // Retrieves the composition character boundary rectangle in the universal
   // screen coordinates in DIP (Density Independent Pixel).
@@ -203,10 +194,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) TextInputClient {
 
   // Miscellaneous ------------------------------------------------------------
 
-  // Called whenever current keyboard layout or input method is changed,
-  // especially the change of input locale and text direction.
-  virtual void OnInputMethodChanged() = 0;
-
   // Called whenever the user requests to change the text direction and layout
   // alignment of the current text box. It's for supporting ctrl-shift on
   // Windows.
@@ -220,12 +207,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) TextInputClient {
   // GetEditableSelectionRange may not be the latest value due to asynchronous
   // of IPC between browser and renderer.
   virtual void ExtendSelectionAndDelete(size_t before, size_t after) = 0;
-
-
-  // Ensure the caret is not in |rect|.  |rect| is in screen coordinates in
-  // DIP (Density Independent Pixel) and may extend beyond the bounds of this
-  // TextInputClient.
-  virtual void EnsureCaretNotInRect(const gfx::Rect& rect) = 0;
 
   // Returns true if |command| is currently allowed to be executed.
   virtual bool IsTextEditCommandEnabled(TextEditCommand command) const = 0;
@@ -260,11 +241,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) TextInputClient {
   virtual void GetActiveTextInputControlLayoutBounds(
       std::optional<gfx::Rect>* control_bounds,
       std::optional<gfx::Rect>* selection_bounds) = 0;
-
-  // Called before ui::InputMethod dispatches a not-consumed event to PostIME
-  // phase. This method gives TextInputClient a chance to intercept event
-  // dispatching.
-  virtual void OnDispatchingKeyEventPostIME(ui::KeyEvent* event) {}
 };
 
 

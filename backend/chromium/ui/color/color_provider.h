@@ -48,8 +48,6 @@ class COMPONENT_EXPORT(COLOR) ColorProvider {
   SkColor GetColor(ColorId id) const;
 
   void SetColorForTesting(ColorId id, SkColor color);
-  void GenerateColorMapForTesting();
-  const ColorMap& color_map_for_testing() { return color_map_; }
 
  private:
   using Mixers = std::forward_list<ColorMixer>;

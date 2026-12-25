@@ -235,8 +235,6 @@ class COMPONENT_EXPORT(MOJO_BASE) BigBufferView {
     return shared_memory_.value();
   }
 
-  static BigBufferView CreateInvalidForTest();
-
  private:
   BigBuffer::StorageType storage_type_ = BigBuffer::StorageType::kBytes;
   base::raw_span<const uint8_t> bytes_;

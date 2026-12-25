@@ -10,8 +10,6 @@
 #include "base/functional/bind.h"
 #include "base/task/single_thread_task_runner.h"
 #include "ui/gl/gl_bindings.h"
-#include "ui/gl/gl_implementation.h"
-#include "ui/ozone/common/egl_util.h"
 
 namespace ui {
 namespace {
@@ -32,14 +30,6 @@ bool GLSurfaceEglReadback::Resize(const gfx::Size& size,
 
   if (!PbufferGLSurfaceEGL::Resize(size, scale_factor, color_space, has_alpha))
     return false;
-
-  // For NullDrawGLBindings, all draws will be skipped,
-  // so reading back pixels will causes use-of-uninitialized-value problem
-  // on MemorySanitizer enabled trybots, so don't allocate the pixel_ and skip
-  // pixels reading back.
-  // See crbug.com/1259170 for detail.
-  if (gl::HasInitializedNullDrawGLBindings())
-    return true;
 
   // Allocate a new buffer for readback.
   const size_t buffer_size = size.width() * size.height() * kBytesPerPixelBGRA;

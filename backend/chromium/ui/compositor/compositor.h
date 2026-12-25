@@ -43,7 +43,6 @@
 #include "ui/base/ozone_buildflags.h"
 #include "ui/compositor/compositor_animation_observer.h"
 #include "ui/compositor/compositor_export.h"
-#include "ui/compositor/compositor_lock.h"
 #include "ui/compositor/compositor_observer.h"
 #include "ui/compositor/host_begin_frame_observer.h"
 #include "ui/compositor/layer_animator_collection.h"
@@ -91,8 +90,6 @@ namespace ui {
 class Compositor;
 class Layer;
 class ScrollInputHandler;
-
-constexpr int kCompositorLockTimeoutMs = 67;
 
 // This class abstracts the creation of the 3D context for the compositor. It is
 // a global object.
@@ -172,14 +169,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   Layer* root_layer() { return root_layer_; }
   void SetRootLayer(Layer* root_layer);
 
-  // HideHelper temporarily hides the root layer and replaces it with a
-  // temporary layer, without calling SetRootLayer (but doing much of the work
-  // that SetRootLayer does).  During that time we must disable ticking
-  // of animations, since animations that animate layers that are not in
-  // cc's layer tree must not tick.  These methods make those changes
-  // and record/reflect that state.
-  void DisableAnimations();
-  void EnableAnimations();
   bool animations_are_enabled() const { return animations_are_enabled_; }
   bool IsAnimating() const { return animation_started_; }
 
@@ -188,11 +177,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   // The scale factor of the device that this compositor is
   // compositing layers on.
   float device_scale_factor() const { return device_scale_factor_; }
-
-  // Where possible, draws are scissored to a damage region calculated from
-  // changes to layer properties.  This bypasses that and indicates that
-  // the whole frame needs to be drawn.
-  void ScheduleFullRedraw();
 
   // Schedule redraw and append damage_rect to the damage region calculated
   // from changes to layer properties.
@@ -291,15 +275,9 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   void RemoveAnimationObserver(CompositorAnimationObserver* observer);
   bool HasAnimationObserver(const CompositorAnimationObserver* observer) const;
 
-  // Creates a compositor lock. Returns NULL if it is not possible to lock at
-  // this time (i.e. we're waiting to complete a previous unlock). If the
-  // timeout is null, then no timeout is used.
-  std::unique_ptr<CompositorLock> GetCompositorLock(
-      CompositorLockClient* client,
-      base::TimeDelta timeout = base::Milliseconds(kCompositorLockTimeoutMs)) {
-    return lock_manager_.GetCompositorLock(
-        client, timeout,
-        base::DoNothingWithBoundArgs(host_->DeferMainFrameUpdate()));
+  // No new main frame starts while the returned object is alive.
+  std::unique_ptr<cc::ScopedDeferMainFrameUpdate> DeferMainFrameUpdate() {
+    return host_->DeferMainFrameUpdate();
   }
 
   // Registers a callback that is run when the presentation feedback for the
@@ -327,7 +305,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
 
   // LayerTreeHostClient implementation.
   void WillBeginMainFrame() override {}
-  void WillBeginImplCommit() override {}
   void DidBeginMainFrame() override;
   void OnDeferMainFrameUpdatesChanged(bool) override {}
   void OnDeferCommitsChanged(
@@ -384,8 +361,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   void OnCompleteSwapWithNewSize(const gfx::Size& size);
 #endif  // BUILDFLAG(IS_LINUX) && BUILDFLAG(SUPPORTS_OZONE_X11)
 
-  bool IsLocked() { return lock_manager_.IsLocked(); }
-
   const cc::LayerTreeDebugState& GetLayerTreeDebugState() const;
   void SetLayerTreeDebugState(const cc::LayerTreeDebugState& debug_state);
 
@@ -399,10 +374,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   // Most recent complete submission sample, or zero before the first one.
   double submitted_fps() const { return submitted_fps_; }
 
-  void SetAllowLocksToExtendTimeout(bool allowed) {
-    lock_manager_.set_allow_locks_to_extend_timeout(allowed);
-  }
-
   ScrollInputHandler* scroll_input_handler() const {
     return scroll_input_handler_.get();
   }
@@ -411,8 +382,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
       mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer> receiver);
 
   const cc::LayerTreeSettings& GetLayerTreeSettings() const;
-
-  const cc::LayerTreeHost* host_for_testing() const { return host_.get(); }
 
   void AddSimpleBeginFrameObserver(
       ui::HostBeginFrameObserver::SimpleBeginFrameObserver* obs);
@@ -520,8 +489,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
 
   gfx::DisplayColorSpaces display_color_spaces_;
 
-
-  CompositorLockManager lock_manager_;
 
   std::unique_ptr<ScrollInputHandler> scroll_input_handler_;
 

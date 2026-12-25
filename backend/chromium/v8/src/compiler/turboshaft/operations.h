@@ -131,10 +131,8 @@ using Variable = SnapshotTable<OpIndex, VariableData>::Key;
   V(WasmTypeAnnotation)                   \
   V(StructGet)                            \
   V(StructSet)                            \
-  V(StructAtomicRMW)                      \
   V(ArrayGet)                             \
   V(ArraySet)                             \
-  V(ArrayAtomicRMW)                       \
   V(ArrayLength)                          \
   V(WasmAllocateArray)                    \
   V(WasmAllocateStruct)                   \
@@ -3445,10 +3443,7 @@ struct AllocateOp : FixedArityOperationT<1, AllocateOp> {
   auto options() const { return std::tuple{type, alignment}; }
 
   void Validate(const Graph& graph) const {
-    // Operations with different alignment than kTaggedAligned are currently
-    // only supported for shared old space allocations from wasm.
-    DCHECK_IMPLIES(alignment != kTaggedAligned,
-                   type == AllocationType::kSharedOld);
+    DCHECK_EQ(alignment, kTaggedAligned);
   }
 };
 
@@ -7154,14 +7149,11 @@ struct WasmTypeAnnotationOp : FixedArityOperationT<1, WasmTypeAnnotationOp> {
 };
 
 struct AnyConvertExternOp : FixedArityOperationT<1, AnyConvertExternOp> {
-  bool is_shared;
-
   static constexpr OpEffects effects =
       SmiValuesAre31Bits() ? OpEffects().CanReadMemory()
                            : OpEffects().CanReadMemory().CanAllocate();
 
-  explicit AnyConvertExternOp(V<Object> object, bool is_shared)
-      : Base(object), is_shared(is_shared) {}
+  explicit AnyConvertExternOp(V<Object> object) : Base(object) {}
 
   V<Object> object() const { return Base::input<Object>(0); }
 
@@ -7174,7 +7166,7 @@ struct AnyConvertExternOp : FixedArityOperationT<1, AnyConvertExternOp> {
     return MaybeRepVector<MaybeRegisterRepresentation::Tagged()>();
   }
 
-  auto options() const { return std::tuple(is_shared); }
+  auto options() const { return std::tuple{}; }
 };
 
 struct ExternConvertAnyOp : FixedArityOperationT<1, ExternConvertAnyOp> {
@@ -7207,7 +7199,6 @@ struct StructGetOp : FixedArityOperationT<1, StructGetOp> {
   const wasm::StructType* type;
   wasm::ModuleTypeIndex type_index;
   int field_index;
-  std::optional<AtomicMemoryOrder> memory_order;
 
   OpEffects Effects() const {
     OpEffects result =
@@ -7219,28 +7210,21 @@ struct StructGetOp : FixedArityOperationT<1, StructGetOp> {
       // This may trap.
       result = result.CanLeaveCurrentFunction();
     }
-    if (memory_order.has_value()) {
-      // Pretending that the op can write prevents reordering.
-      result = result.CanWriteMemory();
-    }
     return result;
   }
 
   StructGetOp(V<WasmStructNullable> object, const wasm::StructType* type,
               wasm::ModuleTypeIndex type_index, int field_index, bool is_signed,
-              CheckForNull null_check,
-              std::optional<AtomicMemoryOrder> memory_order)
+              CheckForNull null_check)
       : Base(object),
         is_signed(is_signed),
         null_check(null_check),
         type(type),
         type_index(type_index),
-        field_index(field_index),
-        memory_order(memory_order) {}
+        field_index(field_index) {}
 
   V<WasmStructNullable> object() const { return input<WasmStructNullable>(0); }
 
-  bool is_atomic() const { return memory_order.has_value(); }
   bool is_get_desc() const { return field_index == kDescFieldIndex; }
 
   base::Vector<const RegisterRepresentation> outputs_rep() const {
@@ -7268,8 +7252,7 @@ struct StructGetOp : FixedArityOperationT<1, StructGetOp> {
   }
 
   auto options() const {
-    return std::tuple{type,      type_index, field_index,
-                      is_signed, null_check, memory_order};
+    return std::tuple{type, type_index, field_index, is_signed, null_check};
   }
 
   void PrintOptions(std::ostream& os) const;
@@ -7282,7 +7265,6 @@ struct StructSetOp : FixedArityOperationT<2, StructSetOp> {
   // lookups later.
   wasm::ModuleTypeIndex type_index;
   int field_index;
-  std::optional<AtomicMemoryOrder> memory_order;
   WriteBarrierKind write_barrier;
 
   OpEffects Effects() const {
@@ -7301,14 +7283,12 @@ struct StructSetOp : FixedArityOperationT<2, StructSetOp> {
   StructSetOp(V<WasmStructNullable> object, V<Any> value,
               const wasm::StructType* type, wasm::ModuleTypeIndex type_index,
               int field_index, CheckForNull null_check,
-              std::optional<AtomicMemoryOrder> memory_order,
               WriteBarrierKind write_barrier)
       : Base(object, value),
         null_check(null_check),
         type(type),
         type_index(type_index),
         field_index(field_index),
-        memory_order(memory_order),
         write_barrier(write_barrier) {}
 
   V<WasmStructNullable> object() const { return input<WasmStructNullable>(0); }
@@ -7329,114 +7309,15 @@ struct StructSetOp : FixedArityOperationT<2, StructSetOp> {
   }
 
   auto options() const {
-    return std::tuple{type,       type_index,   field_index,
-                      null_check, memory_order, write_barrier};
+    return std::tuple{type, type_index, field_index, null_check, write_barrier};
   }
 
   void PrintOptions(std::ostream& os) const;
 };
 
-struct StructAtomicRMWOp : OperationT<StructAtomicRMWOp> {
-  using BinOp = AtomicRMWOp::BinOp;
-  BinOp bin_op;
-  CheckForNull null_check;
-  const wasm::StructType* type;
-  wasm::ModuleTypeIndex type_index;
-  int field_index;
-  AtomicMemoryOrder memory_order;
-
-  OpEffects Effects() const {
-    OpEffects result =
-        OpEffects()
-            // This should not float above a protective null check.
-            .CanDependOnChecks()
-            .CanReadMemory()
-            .CanWriteMemory();
-    if (null_check == kWithNullCheck) {
-      // This may trap.
-      result = result.CanLeaveCurrentFunction();
-    }
-    return result;
-  }
-
-  StructAtomicRMWOp(V<WasmStructNullable> object, OpIndex value,
-                    OptionalOpIndex expected, BinOp bin_op,
-                    const wasm::StructType* type,
-                    wasm::ModuleTypeIndex type_index, int field_index,
-                    CheckForNull null_check, AtomicMemoryOrder memory_order)
-      : Base(2 + expected.valid()),
-        bin_op(bin_op),
-        null_check(null_check),
-        type(type),
-        type_index(type_index),
-        field_index(field_index),
-        memory_order(memory_order) {
-    input(0) = object;
-    input(1) = value;
-    if (expected.valid()) {
-      input(2) = expected.value();
-    }
-  }
-
-  template <typename Fn, typename Mapper>
-  V8_INLINE auto Explode(Fn fn, Mapper& mapper) const {
-    return fn(mapper.Map(object()), mapper.Map(value()), mapper.Map(expected()),
-              bin_op, type, type_index, field_index, null_check, memory_order);
-  }
-
-  static StructAtomicRMWOp& New(Graph* graph, V<WasmStructNullable> object,
-                                V<Any> value, OptionalOpIndex expected,
-                                BinOp bin_op, const wasm::StructType* type,
-                                wasm::ModuleTypeIndex type_index,
-                                int field_index, CheckForNull null_check,
-                                AtomicMemoryOrder memory_order) {
-    return Base::New(graph, 2 + expected.valid(), object, value, expected,
-                     bin_op, type, type_index, field_index, null_check,
-                     memory_order);
-  }
-
-  V<WasmStructNullable> object() const { return input<WasmStructNullable>(0); }
-  V<Any> value() const { return input(1); }
-  OptionalOpIndex expected() const {
-    return input_count == 3 ? input(2) : OpIndex::Invalid();
-  }
-
-  base::Vector<const RegisterRepresentation> outputs_rep() const {
-    return base::VectorOf(&RepresentationFor(type->field(field_index)), 1);
-  }
-
-  base::Vector<const MaybeRegisterRepresentation> inputs_rep(
-      ZoneVector<MaybeRegisterRepresentation>& storage) const {
-    if (bin_op == BinOp::kCompareExchange) {
-      return InitVectorOf(storage,
-                          {RegisterRepresentation::Tagged(),
-                           RepresentationFor(type->field(field_index)),
-                           RepresentationFor(type->field(field_index))});
-    }
-    return InitVectorOf(storage, {RegisterRepresentation::Tagged(),
-                                  RepresentationFor(type->field(field_index))});
-  }
-
-  void Validate(const Graph& graph) const {
-    DCHECK_LT(field_index, type->field_count());
-    DCHECK(type->field(field_index) == wasm::kWasmI32 ||
-           type->field(field_index) == wasm::kWasmI64 ||
-           type->field(field_index) == wasm::kWasmWaitQueue ||
-           (type->field(field_index).is_ref() &&
-            (bin_op == BinOp::kExchange || bin_op == BinOp::kCompareExchange)));
-    DCHECK_EQ(bin_op == BinOp::kCompareExchange, expected().valid());
-  }
-
-  auto options() const {
-    return std::tuple{bin_op,      type,       type_index,
-                      field_index, null_check, memory_order};
-  }
-};
-
 struct ArrayGetOp : FixedArityOperationT<2, ArrayGetOp> {
   bool is_signed;
   const wasm::ArrayType* array_type;
-  std::optional<AtomicMemoryOrder> memory_order;
 
   // ArrayGetOp may never trap as it is always protected by a length check.
   static constexpr OpEffects effects =
@@ -7446,12 +7327,8 @@ struct ArrayGetOp : FixedArityOperationT<2, ArrayGetOp> {
           .CanReadMemory();
 
   ArrayGetOp(V<WasmArrayNullable> array, V<Word32> index,
-             const wasm::ArrayType* array_type, bool is_signed,
-             std::optional<AtomicMemoryOrder> memory_order)
-      : Base(array, index),
-        is_signed(is_signed),
-        array_type(array_type),
-        memory_order(memory_order) {}
+             const wasm::ArrayType* array_type, bool is_signed)
+      : Base(array, index), is_signed(is_signed), array_type(array_type) {}
 
   V<WasmArrayNullable> array() const { return input<WasmArrayNullable>(0); }
   V<Word32> index() const { return input<Word32>(1); }
@@ -7466,15 +7343,12 @@ struct ArrayGetOp : FixedArityOperationT<2, ArrayGetOp> {
                           MaybeRegisterRepresentation::Word32()>();
   }
 
-  auto options() const {
-    return std::tuple{array_type, is_signed, memory_order};
-  }
+  auto options() const { return std::tuple{array_type, is_signed}; }
   void PrintOptions(std::ostream& os) const;
 };
 
 struct ArraySetOp : FixedArityOperationT<3, ArraySetOp> {
   wasm::ValueType element_type;
-  std::optional<AtomicMemoryOrder> memory_order;
   WriteBarrierKind write_barrier;
 
   // ArraySetOp may never trap as it is always protected by a length check.
@@ -7485,12 +7359,9 @@ struct ArraySetOp : FixedArityOperationT<3, ArraySetOp> {
           .CanWriteMemory();
 
   ArraySetOp(V<WasmArrayNullable> array, V<Word32> index, V<Any> value,
-             wasm::ValueType element_type,
-             std::optional<AtomicMemoryOrder> memory_order,
-             WriteBarrierKind write_barrier)
+             wasm::ValueType element_type, WriteBarrierKind write_barrier)
       : Base(array, index, value),
         element_type(element_type),
-        memory_order(memory_order),
         write_barrier(write_barrier) {}
 
   V<WasmArrayNullable> array() const { return input<WasmArrayNullable>(0); }
@@ -7506,90 +7377,8 @@ struct ArraySetOp : FixedArityOperationT<3, ArraySetOp> {
                                   RepresentationFor(element_type)});
   }
 
-  auto options() const {
-    return std::tuple{element_type, memory_order, write_barrier};
-  }
+  auto options() const { return std::tuple{element_type, write_barrier}; }
   void PrintOptions(std::ostream& os) const;
-};
-
-struct ArrayAtomicRMWOp : OperationT<ArrayAtomicRMWOp> {
-  using BinOp = AtomicRMWOp::BinOp;
-  BinOp bin_op;
-  wasm::ValueType element_type;
-  AtomicMemoryOrder memory_order;
-
-  OpEffects Effects() const {
-    return OpEffects()
-        // This should not float above a protective null check.
-        .CanDependOnChecks()
-        .CanReadMemory()
-        .CanWriteMemory();
-  }
-
-  ArrayAtomicRMWOp(V<WasmArrayNullable> array, V<Word32> index, OpIndex value,
-                   OptionalV<Any> expected, BinOp bin_op,
-                   wasm::ValueType element_type, AtomicMemoryOrder memory_order)
-      : Base(3 + expected.valid()),
-        bin_op(bin_op),
-        element_type(element_type),
-        memory_order(memory_order) {
-    input(0) = array;
-    input(1) = index;
-    input(2) = value;
-    if (expected.valid()) {
-      input(3) = expected.value();
-    }
-  }
-
-  template <typename Fn, typename Mapper>
-  V8_INLINE auto Explode(Fn fn, Mapper& mapper) const {
-    return fn(mapper.Map(array()), mapper.Map(index()), mapper.Map(value()),
-              mapper.Map(expected()), bin_op, element_type, memory_order);
-  }
-
-  static ArrayAtomicRMWOp& New(Graph* graph, V<WasmArrayNullable> array,
-                               V<Word32> index, OpIndex value,
-                               OptionalV<Any> expected, BinOp bin_op,
-                               wasm::ValueType element_type,
-                               AtomicMemoryOrder memory_order) {
-    return Base::New(graph, 3 + expected.valid(), array, index, value, expected,
-                     bin_op, element_type, memory_order);
-  }
-
-  V<WasmArrayNullable> array() const { return input<WasmArrayNullable>(0); }
-  V<Word32> index() const { return input<Word32>(1); }
-  V<Any> value() const { return input<Any>(2); }
-  OptionalV<Any> expected() const {
-    return input_count == 4 ? input(3) : OpIndex::Invalid();
-  }
-
-  base::Vector<const RegisterRepresentation> outputs_rep() const {
-    return base::VectorOf(&RepresentationFor(element_type), 1);
-  }
-
-  base::Vector<const MaybeRegisterRepresentation> inputs_rep(
-      ZoneVector<MaybeRegisterRepresentation>& storage) const {
-    if (bin_op == BinOp::kCompareExchange) {
-      return InitVectorOf(
-          storage,
-          {RegisterRepresentation::Tagged(), RegisterRepresentation::Word32(),
-           RepresentationFor(element_type), RepresentationFor(element_type)});
-    }
-    return InitVectorOf(storage, {RegisterRepresentation::Tagged(),
-                                  RegisterRepresentation::Word32(),
-                                  RepresentationFor(element_type)});
-  }
-
-  void Validate(const Graph& graph) const {
-    DCHECK(element_type == wasm::kWasmI32 || element_type == wasm::kWasmI64 ||
-           (element_type.is_ref() &&
-            (bin_op == BinOp::kExchange || bin_op == BinOp::kCompareExchange)));
-    DCHECK_EQ(bin_op == BinOp::kCompareExchange, expected().valid());
-  }
-
-  auto options() const {
-    return std::tuple{bin_op, element_type, memory_order};
-  }
 };
 
 struct ArrayLengthOp : FixedArityOperationT<1, ArrayLengthOp> {
@@ -7631,12 +7420,10 @@ struct WasmAllocateArrayOp : FixedArityOperationT<2, WasmAllocateArrayOp> {
       OpEffects().CanAllocate().CanLeaveCurrentFunction();
 
   const wasm::ArrayType* array_type;
-  bool is_shared;
 
   explicit WasmAllocateArrayOp(V<Map> rtt, V<Word32> length,
-                               const wasm::ArrayType* array_type,
-                               bool is_shared)
-      : Base(rtt, length), array_type(array_type), is_shared(is_shared) {}
+                               const wasm::ArrayType* array_type)
+      : Base(rtt, length), array_type(array_type) {}
 
   V<Map> rtt() const { return Base::input<Map>(0); }
   V<Word32> length() const { return Base::input<Word32>(1); }
@@ -7651,7 +7438,7 @@ struct WasmAllocateArrayOp : FixedArityOperationT<2, WasmAllocateArrayOp> {
                           MaybeRegisterRepresentation::Word32()>();
   }
 
-  auto options() const { return std::tuple{array_type, is_shared}; }
+  auto options() const { return std::tuple{array_type}; }
   void PrintOptions(std::ostream& os) const;
 };
 
@@ -7660,11 +7447,9 @@ struct WasmAllocateStructOp : FixedArityOperationT<1, WasmAllocateStructOp> {
       OpEffects().CanAllocate().CanLeaveCurrentFunction();
 
   const wasm::StructType* struct_type;
-  bool is_shared;
 
-  explicit WasmAllocateStructOp(V<Map> rtt, const wasm::StructType* struct_type,
-                                bool is_shared)
-      : Base(rtt), struct_type(struct_type), is_shared(is_shared) {}
+  explicit WasmAllocateStructOp(V<Map> rtt, const wasm::StructType* struct_type)
+      : Base(rtt), struct_type(struct_type) {}
 
   V<Map> rtt() const { return Base::input<Map>(0); }
 
@@ -7677,7 +7462,7 @@ struct WasmAllocateStructOp : FixedArityOperationT<1, WasmAllocateStructOp> {
     return MaybeRepVector<MaybeRegisterRepresentation::Tagged()>();
   }
 
-  auto options() const { return std::tuple{struct_type, is_shared}; }
+  auto options() const { return std::tuple{struct_type}; }
 };
 
 struct WasmRefFuncOp : FixedArityOperationT<1, WasmRefFuncOp> {
@@ -8972,10 +8757,6 @@ inline OpEffects Operation::Effects() const {
       return Cast<StructGetOp>().Effects();
     case Opcode::kStructSet:
       return Cast<StructSetOp>().Effects();
-    case Opcode::kStructAtomicRMW:
-      return Cast<StructAtomicRMWOp>().Effects();
-    case Opcode::kArrayAtomicRMW:
-      return Cast<ArrayAtomicRMWOp>().Effects();
     case Opcode::kArrayLength:
       return Cast<ArrayLengthOp>().Effects();
     case Opcode::kSimd128LaneMemory:

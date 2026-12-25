@@ -755,10 +755,6 @@ ScopedPumpMessagesInPrivateModes::~ScopedPumpMessagesInPrivateModes() {
   g_app_pump->SetModeMask(kNSApplicationModalSafeModeMask);
 }
 
-int ScopedPumpMessagesInPrivateModes::GetModeMaskForTest() {
-  return g_app_pump ? g_app_pump->GetModeMask() : -1;
-}
-
 MessagePumpNSApplication::MessagePumpNSApplication()
     : MessagePumpCFRunLoopBase(kNSApplicationModalSafeModeMask),
       nested_event_mask_(NSEventMaskAny) {

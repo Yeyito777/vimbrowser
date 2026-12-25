@@ -97,7 +97,6 @@ class MEDIA_EXPORT RenditionManager {
 
   // A nullopt means that no preference is set, and automatic selection will
   // take over.
-  void SetPreferredAudioRendition(std::optional<MediaTrack::Id> track_id);
   void SetPreferredVideoRendition(std::optional<MediaTrack::Id> track_id);
 
   bool HasSelectableVariants() const { return !selectable_variants_.empty(); }
@@ -110,23 +109,9 @@ class MEDIA_EXPORT RenditionManager {
     return sequence::Reference(selectable_video_tracks_);
   }
 
-  sequence::Sequence<MediaTrack> auto GetSelectableAudioRenditions() const {
-    if (supported_streams_ == CodecSupportType::kSupportedAudioOnly) {
-      return sequence::Concat(sequence::EmptySinglet<const MediaTrack&>(),
-                              selectable_audio_tracks_);
-    }
-    if (active_variant_) {
-      return active_variant_->GetAudioRenditionGroup().GetTracks();
-    }
-    static const std::vector<MediaTrack> kEmpty;
-    return sequence::Concat(sequence::EmptySinglet<const MediaTrack&>(),
-                            kEmpty);
-  }
-
  private:
   const VariantStream* SelectBestVariant() const;
   void UpdateVideoRenditions();
-  void UpdateAudioRenditions(const VariantStream* best);
 
   // The playlist owns all VariantStream and Rendition instances, which is
   // what allows us to store raw_ptr references to those throughout the rest
@@ -141,13 +126,10 @@ class MEDIA_EXPORT RenditionManager {
   // A sorted list of variants from {least -> most} preferrential.
   std::vector<raw_ptr<const VariantStream>> selectable_variants_;
 
-  // Keep the active set of "selectable" audio and video tracks. At the moment
-  // we don't support multiple video renditions (which would be something like
-  // two separate camera angles for the same event), so for a playlist with
-  // video content, `selectable_video_tracks_` is always going to be just the
-  // default variant tracks. `selectable_audio_tracks_` might end up changing
-  // if the user switches to a variant with a different audio rendition group.
-  std::vector<MediaTrack> selectable_audio_tracks_;
+  // Keep the active set of "selectable" video tracks. At the moment we don't
+  // support multiple video renditions (which would be something like two
+  // separate camera angles for the same event), so for a playlist with video
+  // content, this is always going to be just the default variant tracks.
   std::vector<MediaTrack> selectable_video_tracks_;
 
   base::flat_map<MediaTrack::Id, RenditionGroup::RenditionTrack> track_map_;
@@ -157,7 +139,6 @@ class MEDIA_EXPORT RenditionManager {
 
   // User selection preferences. The selection algorithm attempts to respect
   // the choice here even if underlying conditions change.
-  std::optional<RenditionGroup::RenditionTrack> preferred_audio_rendition_;
   std::optional<RenditionGroup::RenditionTrack> preferred_video_rendition_;
 
   std::optional<raw_ptr<const VariantStream>> preferred_associated_variant_;

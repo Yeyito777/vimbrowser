@@ -98,7 +98,6 @@
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/agent_group_scheduler.h"
 #include "third_party/blink/renderer/platform/scheduler/public/frame_scheduler.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/color/color_provider.h"
 #include "ui/color/color_provider_utils.h"
@@ -578,9 +577,7 @@ void Page::ColorSchemeChanged() {
 
 void Page::EmulateForcedColors(bool is_dark_theme) {
   emulated_forced_colors_provider_ =
-      WebTestSupport::IsRunningWebTest()
-          ? ui::CreateEmulatedForcedColorsColorProviderForTest()
-          : ui::CreateEmulatedForcedColorsColorProvider(is_dark_theme);
+      ui::CreateEmulatedForcedColorsColorProvider(is_dark_theme);
 }
 
 void Page::DisableEmulatedForcedColors() {
@@ -600,10 +597,7 @@ class Page::ColorProviders : public base::RefCounted<ColorProviders> {
         colors,
         ui::CreateColorProviderFromRendererColorMap(colors.light_colors_map),
         ui::CreateColorProviderFromRendererColorMap(colors.dark_colors_map),
-        WebTestSupport::IsRunningWebTest()
-            ? ui::CreateEmulatedForcedColorsColorProviderForTest()
-            : ui::CreateColorProviderFromRendererColorMap(
-                  colors.forced_colors_map));
+        ui::CreateColorProviderFromRendererColorMap(colors.forced_colors_map));
     last_made_ = providers.get();
     return providers;
   }
@@ -662,14 +656,6 @@ bool Page::UpdateColorProviders(
 
 const ColorProviderColorMaps& Page::GetColorProviderColorMaps() const {
   return color_providers_->colors();
-}
-
-void Page::UpdateColorProvidersForTest() {
-  color_providers_ = base::MakeRefCounted<ColorProviders>(
-      color_providers_->colors(),
-      ui::CreateDefaultColorProviderForBlink(/*dark_mode=*/false),
-      ui::CreateDefaultColorProviderForBlink(/*dark_mode=*/true),
-      ui::CreateEmulatedForcedColorsColorProviderForTest());
 }
 
 const ui::ColorProvider* Page::GetColorProviderForPainting(

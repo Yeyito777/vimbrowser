@@ -862,7 +862,6 @@ QuicChromiumClientSession::QuicChromiumClientSession(
     MultiplexedSessionCreationInitiator session_creation_initiator,
     const NetLogWithSource& net_log)
     : quic::QuicSpdyClientSessionBase(connection,
-                                      /*visitor=*/nullptr,
                                       config,
                                       connection->supported_versions()),
       session_alias_key_(std::move(session_alias_key)),

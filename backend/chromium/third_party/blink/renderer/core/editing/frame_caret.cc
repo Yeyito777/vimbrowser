@@ -97,10 +97,7 @@ EffectPaintPropertyNode::State FrameCaret::CaretEffectNodeState(
       (CompositorElementIdFromUniqueObjectId(
           NewUniqueObjectId(), CompositorElementIdNamespace::kPrimaryEffect)));
   state.compositor_element_id = element_id;
-  if (!display_item_client_->IsInCanvasSubtree()) {
-    state.direct_compositing_reasons =
-        CompositingReason::kActiveOpacityAnimation;
-  }
+  state.direct_compositing_reasons = CompositingReason::kActiveOpacityAnimation;
   return state;
 }
 
@@ -261,13 +258,10 @@ void FrameCaret::SetVisibleIfActive(bool visible) {
       *effect_->Parent(),
       CaretEffectNodeState(visible, effect_->LocalTransformSpace()));
   if (auto* compositor = frame_->View()->GetPaintArtifactCompositor()) {
-    if (!display_item_client_->IsInCanvasSubtree()) {
-      if (compositor->DirectlyUpdateCompositedOpacityValue(*effect_)) {
-        effect_->CompositorSimpleValuesUpdated();
-        return;
-      }
+    if (compositor->DirectlyUpdateCompositedOpacityValue(*effect_)) {
+      effect_->CompositorSimpleValuesUpdated();
+      return;
     }
-    display_item_client_->SetNeedsNonCompositedPaintInvalidation();
   }
   // Fallback to full update if direct update is not available.
   frame_->View()->SetPaintArtifactCompositorNeedsUpdate();

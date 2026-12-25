@@ -335,14 +335,9 @@ HighlightPainter::HighlightPainter(
             *text_node, fragment_paint_info_.from, fragment_paint_info_.to);
         DCHECK(fragment_dom_offsets_);
         markers_ = controller->ComputeMarkersToPaint(*text_node);
-        if (!paint_info.IsPrivacyPreserving()) {
-          // When preserving privacy, only paint custom highlights and
-          // find-in-page. This check only protects markers painted with the
-          // highlight overlay system.
-          target_ = controller->MarkersFor(
-              *text_node, DocumentMarker::kTextFragment,
-              fragment_dom_offsets_->start, fragment_dom_offsets_->end);
-        }
+        target_ = controller->MarkersFor(
+            *text_node, DocumentMarker::kTextFragment,
+            fragment_dom_offsets_->start, fragment_dom_offsets_->end);
         if (!fragment_item_.IsSvgText()) {
           search_ = controller->MarkersFor(
               *text_node, DocumentMarker::kTextMatch,
@@ -468,12 +463,6 @@ void HighlightPainter::PaintNonCssMarkers(Phase phase) {
       } break;
 
       case DocumentMarker::kComposition: {
-        // Editing markers are transient and reflect uncommitted content, so do
-        // not draw them.
-        if (paint_info_.IsPrivacyPreserving()) {
-          break;
-        }
-
         const auto& styleable_marker = To<StyleableMarker>(*marker);
         if (phase == kBackground) {
           PaintRect(
@@ -492,11 +481,6 @@ void HighlightPainter::PaintNonCssMarkers(Phase phase) {
                                     paint_end_offset),
               LayoutUnit(font_data->GetFontMetrics().Height()),
               node_->GetDocument().InDarkMode());
-        }
-        if (!styleable_marker.TextColor().IsFullyTransparent() &&
-            RuntimeEnabledFeatures::CompositionForegroundMarkersEnabled()) {
-          PaintTextForCompositionMarker(text, styleable_marker.TextColor(),
-                                        paint_start_offset, paint_end_offset);
         }
         break;
       }
@@ -933,37 +917,6 @@ void HighlightPainter::PaintDecorationsOnlyLineThrough(
     decoration_painter_.PaintOnlyLineThrough(*decoration_info,
                                              decoration_layer.text_style.style);
   }
-}
-
-void HighlightPainter::PaintTextForCompositionMarker(
-    const StringView& text,
-    const Color& text_color,
-    unsigned paint_start_offset,
-    unsigned paint_end_offset) {
-  TextPaintStyle text_style;
-  text_style.current_color = text_style.fill_color = text_style.stroke_color =
-      text_style.emphasis_mark_color = text_color;
-  text_style.stroke_width = originating_style_.TextStrokeWidth();
-  text_style.color_scheme = originating_style_.UsedColorScheme();
-  text_style.shadow = nullptr;
-  text_style.paint_order = originating_style_.PaintOrder();
-
-  LineRelativeRect decoration_rect = LineRelativeLocalRect(
-      fragment_item_, text, paint_start_offset, paint_end_offset);
-  decoration_rect.Move(LineRelativeOffset::CreateFromBoxOrigin(box_origin_));
-  TextDecorationPainter decoration_painter(
-      text_painter_, decoration_painter_.InlineContext(), paint_info_,
-      originating_style_, text_style, decoration_rect, selection_);
-
-  decoration_painter.Begin(fragment_item_, TextDecorationPainter::kOriginating);
-  decoration_painter.PaintExceptLineThrough(
-      fragment_paint_info_.Slice(paint_start_offset, paint_end_offset));
-
-  text_painter_.Paint(
-      fragment_paint_info_.Slice(paint_start_offset, paint_end_offset),
-      text_style, foreground_auto_dark_mode_);
-
-  decoration_painter.PaintOnlyLineThrough();
 }
 
 }  // namespace blink

@@ -4,7 +4,6 @@
 
 #include "base/task/post_job.h"
 
-#include "base/task/scoped_set_task_priority_for_current_thread.h"
 #include "base/task/thread_pool/job_task_source.h"
 #include "base/task/thread_pool/pooled_task_runner_delegate.h"
 #include "base/task/thread_pool/thread_pool_impl.h"

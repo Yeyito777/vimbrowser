@@ -82,14 +82,6 @@ DecomposedTransform AccumulateDecomposedTransforms(
   return out;
 }
 
-Transform TransformAboutPivot(const PointF& pivot, const Transform& transform) {
-  Transform result;
-  result.Translate(pivot.x(), pivot.y());
-  result.PreConcat(transform);
-  result.Translate(-pivot.x(), -pivot.y());
-  return result;
-}
-
 Transform TransformBetweenRects(const RectF& src, const RectF& dst) {
   DCHECK(!src.IsEmpty());
   Transform result;

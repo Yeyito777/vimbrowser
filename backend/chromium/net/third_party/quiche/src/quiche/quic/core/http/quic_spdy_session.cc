@@ -183,13 +183,11 @@ Http3DebugVisitor::~Http3DebugVisitor() {}
 // https://tools.ietf.org/html/draft-ietf-quic-http-22#section-6.2.
 QuicSpdySession::QuicSpdySession(
     QuicConnection* connection,
-    QuicSession::Visitor* visitor,
     const QuicConfig& config,
     const ParsedQuicVersionVector& supported_versions,
     QuicPriorityType priority_type)
     : QuicSession(
           connection,
-          visitor,
           config,
           supported_versions,
           /*num_expected_unidirectional_static_streams = */
@@ -197,7 +195,6 @@ QuicSpdySession::QuicSpdySession(
           std::make_unique<DatagramObserver>(this),
           priority_type),
       allow_extended_connect_(false),
-      force_buffer_requests_until_settings_(false),
       destruction_indicator_(123456789),
       debug_visitor_(nullptr),
       qpack_maximum_dynamic_table_capacity_(
@@ -223,8 +220,7 @@ void QuicSpdySession::Initialize() {
   QuicSession::Initialize();
 
   FillSettingsFrame();
-  qpack_encoder_ = std::make_unique<QpackEncoder>(this, huffman_encoding_,
-                                                  cookie_crumbling_);
+  qpack_encoder_ = std::make_unique<QpackEncoder>(this);
   qpack_decoder_ =
       std::make_unique<QpackDecoder>(qpack_maximum_dynamic_table_capacity_,
                                      qpack_maximum_blocked_streams_, this);

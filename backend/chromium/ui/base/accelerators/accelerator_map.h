@@ -96,13 +96,6 @@ class COMPONENT_EXPORT(UI_BASE) AcceleratorMap {
 
   void Clear() { map_.clear(); }
 
-  // Inserts a new accelerator and value into the map. DCHECKs if the
-  // accelerator was already in the map.
-  void InsertNew(const std::pair<const Accelerator, V>& value) {
-    auto result = map_.insert(value);
-    DCHECK(result.second);
-  }
-
   // Iterators for the internal map.
   iterator begin() { return map_.begin(); }
   iterator end() { return map_.end(); }

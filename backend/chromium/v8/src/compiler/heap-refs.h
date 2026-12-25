@@ -290,8 +290,6 @@ template <>
 struct ref_traits<Smi> : public ref_traits<Object> {};
 template <>
 struct ref_traits<Boolean> : public ref_traits<HeapObject> {};
-template <>
-struct ref_traits<JSWrappedFunction> : public ref_traits<JSFunction> {};
 
 template <class... T>
 struct ref_traits<Union<T...>> {

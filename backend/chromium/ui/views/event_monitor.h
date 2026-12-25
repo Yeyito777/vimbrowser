@@ -22,25 +22,6 @@ namespace views {
 class VIEWS_EXPORT EventMonitor {
  public:
   virtual ~EventMonitor() = default;
-
-  // Create an instance for monitoring application events. This includes all
-  // events on ChromeOS, but only events targeting Chrome on desktop platforms.
-  // |context| is used to determine where to observe events from.
-  // |context| may be destroyed before the EventMonitor.
-  static std::unique_ptr<EventMonitor> CreateApplicationMonitor(
-      ui::EventObserver* event_observer,
-      gfx::NativeWindow context,
-      const std::set<ui::EventType>& types);
-
-  // Create an instance for monitoring events on a specific window.
-  // The EventMonitor instance must be destroyed before |target_window|.
-  static std::unique_ptr<EventMonitor> CreateWindowMonitor(
-      ui::EventObserver* event_observer,
-      gfx::NativeWindow target_window,
-      const std::set<ui::EventType>& types);
-
-  // Returns the last recorded mouse event location in screen coordinates.
-  virtual gfx::Point GetLastMouseLocation() = 0;
 };
 
 }  // namespace views

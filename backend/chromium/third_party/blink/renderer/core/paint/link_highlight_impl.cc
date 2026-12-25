@@ -59,7 +59,6 @@
 #include "third_party/blink/renderer/platform/graphics/paint/paint_recorder.h"
 #include "third_party/blink/renderer/platform/graphics/paint/scoped_display_item_fragment.h"
 #include "third_party/blink/renderer/platform/graphics/paint/transform_paint_property_node.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
 #include "ui/gfx/animation/keyframe/keyframed_animation_curve.h"
 #include "ui/gfx/geometry/rect.h"
@@ -71,10 +70,6 @@ namespace blink {
 static constexpr float kStartOpacity = 1;
 
 namespace {
-
-float GetTargetOpacity() {
-  return WebTestSupport::IsRunningWebTest() ? kStartOpacity : 0;
-}
 
 EffectPaintPropertyNode::State LinkHighlightEffectNodeState(
     float opacity,
@@ -168,8 +163,7 @@ void LinkHighlightImpl::StartCompositorAnimation() {
         extra_duration_required, kStartOpacity, timing_function.CloneToCC()));
   }
   curve->AddKeyframe(gfx::FloatKeyframe::Create(
-      kFadeDuration + extra_duration_required, GetTargetOpacity(),
-      timing_function.CloneToCC()));
+      kFadeDuration + extra_duration_required, 0, timing_function.CloneToCC()));
 
   auto keyframe_model = cc::KeyframeModel::Create(
       std::move(curve), cc::AnimationIdProvider::NextKeyframeModelId(),
@@ -232,7 +226,7 @@ void LinkHighlightImpl::UpdateOpacityAndRequestAnimation() {
   // Note it's also possible we may skip the animation if the property node
   // has not been composited in which case we immediately use the target
   // opacity.
-  UpdateOpacity(GetTargetOpacity());
+  UpdateOpacity(0);
 
   // We request a compositing update after which UpdateAfterPaint will start
   // the composited animation at the same time as PendingAnimations::Update

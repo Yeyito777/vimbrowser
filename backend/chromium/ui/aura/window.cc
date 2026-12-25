@@ -41,7 +41,6 @@
 #include "ui/aura/client/visibility_client.h"
 #include "ui/aura/client/window_stacking_client.h"
 #include "ui/aura/env.h"
-#include "ui/aura/layout_manager.h"
 #include "ui/aura/scoped_keyboard_hook.h"
 #include "ui/aura/window_delegate.h"
 #include "ui/aura/window_event_dispatcher.h"
@@ -51,8 +50,6 @@
 #include "ui/aura/window_tracker.h"
 #include "ui/aura/window_tree_host.h"
 #include "ui/base/layout.h"
-#include "ui/base/metadata/base_type_conversion.h"
-#include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/compositor/compositor.h"
 #include "ui/compositor/layer.h"
@@ -64,66 +61,6 @@
 #include "ui/events/keycodes/dom/dom_code.h"
 #include "ui/gfx/canvas.h"
 #include "ui/gfx/scoped_canvas.h"
-
-DEFINE_ENUM_CONVERTERS(
-    aura::client::WindowType,
-    {aura::client::WINDOW_TYPE_UNKNOWN, u"WINDOW_TYPE_UNKNOWN"},
-    {aura::client::WINDOW_TYPE_NORMAL, u"WINDOW_TYPE_NORMAL"},
-    {aura::client::WINDOW_TYPE_POPUP, u"WINDOW_TYPE_POPUP"},
-    {aura::client::WINDOW_TYPE_CONTROL, u"WINDOW_TYPE_CONTROL"},
-    {aura::client::WINDOW_TYPE_MENU, u"WINDOW_TYPE_MENU"},
-    {aura::client::WINDOW_TYPE_TOOLTIP, u"WINDOW_TYPE_TOOLTIP"})
-
-DEFINE_ENUM_CONVERTERS(aura::Window::OcclusionState,
-                       {aura::Window::OcclusionState::UNKNOWN, u"UNKNOWN"},
-                       {aura::Window::OcclusionState::VISIBLE, u"VISIBLE"},
-                       {aura::Window::OcclusionState::OCCLUDED, u"OCCLUDED"},
-                       {aura::Window::OcclusionState::HIDDEN, u"HIDDEN"})
-
-namespace ui {
-namespace metadata {
-
-template <>
-struct TypeConverter<viz::SurfaceId> : public BaseTypeConverter<true> {
-  static std::u16string ToString(const viz::SurfaceId& source_value);
-  static std::optional<viz::SurfaceId> FromString(
-      const std::u16string& source_value);
-  static ValidStrings GetValidStrings();
-};
-
-// static
-std::u16string TypeConverter<viz::SurfaceId>::ToString(
-    const viz::SurfaceId& source_value) {
-  return source_value.is_valid() ? base::UTF8ToUTF16(source_value.ToString())
-                                 : u"<none>";
-}
-
-// static
-std::optional<viz::SurfaceId> TypeConverter<viz::SurfaceId>::FromString(
-    const std::u16string& source_value) {
-  return std::nullopt;
-}
-
-// static
-ValidStrings TypeConverter<viz::SurfaceId>::GetValidStrings() {
-  return ValidStrings();
-}
-
-}  // namespace metadata
-}  // namespace ui
-
-namespace {
-
-// This enum is used to construct a unique property changed callback key from
-// the address of the `bounds_` field by using these values as an offset.
-enum BoundsCallbackIndex : int {
-  kBoundsX,
-  kBoundsY,
-  kBoundsWidth,
-  kBoundsHeight,
-};
-
-}  // namespace
 
 namespace aura {
 namespace {
@@ -238,10 +175,6 @@ Window::~Window() {
     observer.OnWindowDestroyed(this);
   }
 
-  // Delete the LayoutManager before properties. This way if the LayoutManager
-  // depends upon properties existing the properties are still valid.
-  layout_manager_.reset();
-
   ClearProperties();
 
   // The layer will either be destroyed by |layer_owner_|'s dtor, or by whoever
@@ -278,7 +211,6 @@ void Window::SetId(int id) {
   if (id == id_)
     return;
   id_ = id;
-  TriggerChangedCallback(&id_);
 }
 
 client::WindowType Window::GetType() const {
@@ -291,7 +223,6 @@ void Window::SetType(client::WindowType type) {
   if (type == type_)
     return;
   type_ = type;
-  TriggerChangedCallback(&type_);
 }
 
 const std::string& Window::GetName() const {
@@ -305,7 +236,6 @@ void Window::SetName(const std::string& name) {
   SetProperty(client::kNameKey, name);
   if (layer())
     UpdateLayerName();
-  TriggerChangedCallback(client::kNameKey);
 }
 
 const std::u16string& Window::GetTitle() const {
@@ -334,7 +264,6 @@ void Window::SetTransparent(bool transparent) {
   if (layer()->type() != ui::LAYER_SOLID_COLOR) {
     layer()->SetFillsBoundsOpaquely(!transparent_);
   }
-  TriggerChangedCallback(&transparent_);
 }
 
 void Window::SetFillsBoundsCompletely(bool fills_bounds) {
@@ -408,17 +337,6 @@ gfx::Rect Window::GetBoundsInRootWindow() const {
   return bounds_in_root;
 }
 
-gfx::Rect Window::GetActualBoundsInRootWindow() const {
-  if (!GetRootWindow())
-    return bounds();
-  gfx::Rect bounds_in_root(bounds().size());
-  gfx::PointF origin_f = gfx::PointF(bounds_in_root.origin());
-  ui::Layer::ConvertPointToLayer(layer(), GetRootWindow()->layer(),
-                                 /*use_target_transform=*/false, &origin_f);
-  bounds_in_root.set_origin(gfx::ToFlooredPoint(origin_f));
-  return bounds_in_root;
-}
-
 const gfx::Transform& Window::transform() const {
   CHECK(layer());
   return layer()->transform();
@@ -439,27 +357,12 @@ gfx::Rect Window::GetBoundsInScreen() const {
   return bounds;
 }
 
-gfx::Rect Window::GetActualBoundsInScreen() const {
-  gfx::Rect bounds(GetActualBoundsInRootWindow());
-  const Window* root = GetRootWindow();
-  if (root) {
-    gfx::Point origin_in_screen = root->GetBoundsInScreen().origin();
-    origin_in_screen += bounds.OffsetFromOrigin();
-    bounds.set_origin(origin_in_screen);
-  }
-  return bounds;
-}
-
 void Window::SetTransform(const gfx::Transform& transform) {
   CHECK(layer());
   WindowOcclusionTracker::ScopedPause pause_occlusion_tracking;
   for (WindowObserver& observer : observers_)
     observer.OnWindowTargetTransformChanging(this, transform);
   layer()->SetTransform(transform);
-}
-
-void Window::SetLayoutManager(std::nullptr_t) {
-  SetLayoutManagerImpl(nullptr);
 }
 
 std::unique_ptr<WindowTargeter> Window::SetEventTargeter(
@@ -475,19 +378,14 @@ std::unique_ptr<WindowTargeter> Window::SetEventTargeter(
 
 void Window::SetBounds(const gfx::Rect& new_bounds) {
   CHECK(layer());
-  if (parent_ && parent_->layout_manager()) {
-    parent_->layout_manager()->SetChildBounds(this, new_bounds);
-  } else {
-    // Ensure we don't go smaller than our minimum bounds.
-    gfx::Rect final_bounds(new_bounds);
-    if (delegate_) {
-      const gfx::Size& min_size = delegate_->GetMinimumSize();
-      final_bounds.set_width(std::max(min_size.width(), final_bounds.width()));
-      final_bounds.set_height(std::max(min_size.height(),
-                                       final_bounds.height()));
-    }
-    SetBoundsInternal(final_bounds);
+  // Ensure we don't go smaller than our minimum bounds.
+  gfx::Rect final_bounds(new_bounds);
+  if (delegate_) {
+    const gfx::Size& min_size = delegate_->GetMinimumSize();
+    final_bounds.set_width(std::max(min_size.width(), final_bounds.width()));
+    final_bounds.set_height(std::max(min_size.height(), final_bounds.height()));
   }
+  SetBoundsInternal(final_bounds);
 }
 
 void Window::SetBoundsInScreen(const gfx::Rect& new_bounds_in_screen,
@@ -557,8 +455,6 @@ void Window::AddChild(Window* child) {
   layer()->Add(child->layer());
 
   children_.push_back(child);
-  if (layout_manager_)
-    layout_manager_->OnWindowAddedToLayout(child);
   for (WindowObserver& observer : observers_)
     observer.OnWindowAdded(child);
   child->OnParentChanged();
@@ -912,80 +808,6 @@ void Window::UpdateVisualState() {
     delegate_->UpdateVisualState();
 }
 
-void Window::GetDebugInfo(const aura::Window* active_window,
-                          const aura::Window* focused_window,
-                          const aura::Window* capture_window,
-                          std::ostringstream* out) const {
-  std::string name(GetName());
-  if (name.empty())
-    name = "\"\"";
-  const gfx::Vector2dF& subpixel_position_offset = layer()->GetSubpixelOffset();
-  bool can_occlude_others = aura::Env::GetInstance()
-                                ->GetWindowOcclusionTracker()
-                                ->VisibleWindowCanOccludeOtherWindows(this);
-  bool has_opaque_regions = !opaque_regions_for_occlusion().empty();
-  *out << " " << name << "<" << GetId() << ">";
-  *out << " (" << this << ")"
-       << " type=" << aura::Window::WindowTypeToString(GetType());
-  *out << ((this == active_window) ? " [active]" : "")
-       << ((this == focused_window) ? " [focused]" : "")
-       << ((this == capture_window) ? " [capture]" : "")
-       << (GetTransparent() ? " [transparent]" : "")
-       << (IsVisible() ? " [visible]" : "")
-       << (has_opaque_regions ? " [opaque_regions]" : "")
-       << (can_occlude_others ? " [occlude others]" : "")
-       << (GetOcclusionState() != aura::Window::OcclusionState::UNKNOWN
-               ? (" " + base::UTF16ToUTF8(aura::Window::OcclusionStateToString(
-                            GetOcclusionState())))
-                     .c_str()
-               : "")
-       << " " << bounds().ToString()
-       << " scale=" + transform().To2dScale().ToString();
-
-  if (!subpixel_position_offset.IsZero()) {
-    *out << " subpixel offset=" + subpixel_position_offset.ToString();
-  }
-  *out << base::StringPrintf(" opacity=%.1f", layer()->opacity());
-
-  switch (layer()->type()) {
-    case ui::LAYER_NOT_DRAWN:
-      *out << " layer(not_drawn ";
-      break;
-    case ui::LAYER_TEXTURED:
-      *out << " layer(textured ";
-      if (layer()->fills_bounds_opaquely()) {
-        *out << " opaque ";
-      }
-      break;
-    case ui::LAYER_SOLID_COLOR:
-      *out << " layer(solid ";
-      break;
-    case ui::LAYER_NINE_PATCH:
-      *out << " layer(nine_patch ";
-      break;
-  }
-
-  *out << (layer()->GetTargetVisibility() ? " visible)" : " hidden)");
-}
-
-#if DCHECK_IS_ON()
-std::string Window::GetWindowHierarchy(int depth) const {
-  std::ostringstream out;
-  std::string indent_str(depth * 2, ' ');
-  out << indent_str;
-  GetDebugInfo(nullptr, nullptr, nullptr, &out);
-  out << std::endl;
-  for (Window* child : children_) {
-    out << child->GetWindowHierarchy(depth + 1);
-  }
-  return out.str();
-}
-
-void Window::PrintWindowHierarchy(int depth) const {
-  VLOG(0) << GetWindowHierarchy(depth);
-}
-#endif
-
 void Window::RemoveOrDestroyChildren() {
   while (!children_.empty()) {
     Window* child = children_[0];
@@ -1074,8 +896,6 @@ void Window::SetVisibleInternal(bool visible) {
     layer()->SetVisible(visible);
   visible_ = visible;
   SchedulePaint();
-  if (parent_ && parent_->layout_manager_)
-    parent_->layout_manager_->OnChildWindowVisibilityChanged(this, visible);
 
   if (delegate_)
     delegate_->OnWindowTargetVisibilityChanged(visible);
@@ -1110,8 +930,6 @@ void Window::Paint(const ui::PaintContext& context) {
 }
 
 void Window::RemoveChildImpl(Window* child, Window* new_parent) {
-  if (layout_manager_)
-    layout_manager_->OnWillRemoveWindowFromLayout(child);
   for (WindowObserver& observer : observers_)
     observer.OnWillRemoveWindow(child);
   Window* root_window = child->GetRootWindow();
@@ -1126,8 +944,6 @@ void Window::RemoveChildImpl(Window* child, Window* new_parent) {
   CHECK(i != children_.end());
   children_.erase(i);
   child->OnParentChanged();
-  if (layout_manager_)
-    layout_manager_->OnWindowRemovedFromLayout(child);
   for (WindowObserver& observer : observers_)
     observer.OnWindowRemoved(child);
 }
@@ -1452,69 +1268,8 @@ void Window::TrackOcclusionState() {
   Env::GetInstance()->GetWindowOcclusionTracker()->Track(this);
 }
 
-void Window::UntrackOcclusionState() {
-  Env::GetInstance()->GetWindowOcclusionTracker()->Untrack(this);
-}
-
 bool Window::RequiresDoubleTapGestureEvents() const {
   return delegate_ && delegate_->RequiresDoubleTapGestureEvents();
-}
-
-// static
-const std::u16string Window::OcclusionStateToString(OcclusionState state) {
-  return ui::metadata::TypeConverter<OcclusionState>::ToString(state);
-}
-
-// static
-std::string_view Window::WindowTypeToString(client::WindowType type) {
-  switch (type) {
-    case client::WINDOW_TYPE_UNKNOWN:
-      return "unknown";
-    case client::WINDOW_TYPE_NORMAL:
-      return "normal";
-    case client::WINDOW_TYPE_POPUP:
-      return "popup";
-    case client::WINDOW_TYPE_CONTROL:
-      return "control";
-    case client::WINDOW_TYPE_MENU:
-      return "menu";
-    case client::WINDOW_TYPE_TOOLTIP:
-      return "tooltip";
-  }
-}
-
-void Window::SetOpaqueRegionsForOcclusion(
-    const std::vector<gfx::Rect>& opaque_regions_for_occlusion) {
-  // Opaque regions for occlusion do not apply to opaque windows, so only
-  // allow opaque regions for occlusion to be set for them if they are the
-  // same as the window bounds size.
-  DCHECK(GetTransparent() || layer()->type() == ui::LAYER_NOT_DRAWN ||
-         opaque_regions_for_occlusion.empty() ||
-         (opaque_regions_for_occlusion.size() == 1 &&
-          opaque_regions_for_occlusion[0] == gfx::Rect(bounds().size())));
-  if (opaque_regions_for_occlusion == opaque_regions_for_occlusion_)
-    return;
-  opaque_regions_for_occlusion_ = opaque_regions_for_occlusion;
-  for (auto& observer : observers_)
-    observer.OnWindowOpaqueRegionsForOcclusionChanged(this);
-}
-
-void Window::NotifyResizeLoopStarted() {
-  for (auto& observer : observers_)
-    observer.OnResizeLoopStarted(this);
-}
-
-void Window::NotifyResizeLoopEnded() {
-  for (auto& observer : observers_)
-    observer.OnResizeLoopEnded(this);
-}
-
-void Window::NotifyMoveLoopStarted() {
-  observers_.Notify(&WindowObserver::OnMoveLoopStarted, this);
-}
-
-void Window::NotifyMoveLoopEnded() {
-  observers_.Notify(&WindowObserver::OnMoveLoopEnded, this);
 }
 
 void Window::OnPaintLayer(const ui::PaintContext& context) {
@@ -1535,22 +1290,10 @@ void Window::OnLayerBoundsChanged(const gfx::Rect& old_bounds,
     }
   }
 
-  if (layout_manager_)
-    layout_manager_->OnWindowResized();
   if (delegate_)
     delegate_->OnBoundsChanged(old_bounds, bounds_);
   for (auto& observer : observers_)
     observer.OnWindowBoundsChanged(this, old_bounds, bounds_, reason);
-
-  // Trigger the changed notification for each of the bounds "properties".
-  if (old_bounds.x() != bounds_.x())
-    TriggerChangedCallback(UNSAFE_TODO(&bounds_ + kBoundsX));
-  if (old_bounds.y() != bounds_.y())
-    TriggerChangedCallback(UNSAFE_TODO(&bounds_ + kBoundsY));
-  if (old_bounds.width() != bounds_.width())
-    TriggerChangedCallback(UNSAFE_TODO(&bounds_ + kBoundsWidth));
-  if (old_bounds.height() != bounds_.height())
-    TriggerChangedCallback(UNSAFE_TODO(&bounds_ + kBoundsHeight));
 }
 
 void Window::OnLayerOpacityChanged(ui::PropertyChangeReason reason) {
@@ -1841,22 +1584,6 @@ void Window::SetY(int y) {
   SetBounds({bounds().x(), y, bounds().width(), bounds().height()});
 }
 
-void Window::SetLayoutManagerImpl(
-    std::unique_ptr<LayoutManager> layout_manager) {
-  layout_manager_ = std::move(layout_manager);
-  if (!layout_manager_)
-    return;
-  // If we're changing to a new layout manager, ensure it is aware of all the
-  // existing child windows.
-  for (Windows::const_iterator it = children_.begin(); it != children_.end();
-       ++it)
-    layout_manager_->OnWindowAddedToLayout(*it);
-}
-
-bool Window::GetCapture() const {
-  return const_cast<Window*>(this)->HasCapture();
-}
-
 bool Window::GetVisible() const {
   return IsVisible();
 }
@@ -1872,25 +1599,5 @@ void Window::SetVisible(bool visible) {
     Hide();
   // Changed notification is handled in SetVisibleInternal().
 }
-
-BEGIN_METADATA_BASE(Window)
-ADD_READONLY_PROPERTY_METADATA(gfx::Rect, ActualBoundsInRootWindow)
-ADD_READONLY_PROPERTY_METADATA(gfx::Rect, ActualBoundsInScreen)
-ADD_READONLY_PROPERTY_METADATA(gfx::Rect, BoundsInRootWindow)
-ADD_READONLY_PROPERTY_METADATA(gfx::Rect, BoundsInScreen)
-ADD_READONLY_PROPERTY_METADATA(bool, Capture)
-ADD_PROPERTY_METADATA(int, Height)
-ADD_PROPERTY_METADATA(int, Width)
-ADD_PROPERTY_METADATA(int, X)
-ADD_PROPERTY_METADATA(int, Y)
-ADD_READONLY_PROPERTY_METADATA(Window::OcclusionState, OcclusionState)
-ADD_READONLY_PROPERTY_METADATA(viz::SurfaceId, SurfaceId)
-ADD_PROPERTY_METADATA(int, Id)
-ADD_PROPERTY_METADATA(std::string, Name)
-ADD_PROPERTY_METADATA(std::u16string, Title)
-ADD_PROPERTY_METADATA(bool, Transparent)
-ADD_PROPERTY_METADATA(client::WindowType, Type)
-ADD_PROPERTY_METADATA(bool, Visible)
-END_METADATA
 
 }  // namespace aura

@@ -23,11 +23,8 @@
 // WebAssembly proposals.
 
 // Experimental features (disabled by default).
-#define FOREACH_WASM_EXPERIMENTAL_FEATURE_FLAG(V) /*     (force 80 columns) */ \
-  /* Shared-Everything Threads proposal. */                                    \
-  /* https://github.com/WebAssembly/shared-everything-threads */               \
-  /* V8 side owner: manoskouk */                                               \
-  V(shared, "shared-everything threads", false)
+#define FOREACH_WASM_EXPERIMENTAL_FEATURE_FLAG(V) /*     (force 80 columns) */
+/* Shared-Everything Threads proposal. */
 
 // #############################################################################
 // Pre-staged features (disabled by default, but enabled via

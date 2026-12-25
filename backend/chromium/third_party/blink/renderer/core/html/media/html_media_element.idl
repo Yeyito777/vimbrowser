@@ -46,7 +46,6 @@ enum CanPlayTypeResult { "" /* empty string */, "maybe", "probably" };
     const unsigned short NETWORK_NO_SOURCE = 3;
     [ImplementedAs=getNetworkState] readonly attribute unsigned short networkState;
     [CEReactions] attribute DOMString preload;
-    [RuntimeEnabled=LazyLoadVideoAndAudio, CEReactions, Reflect, ReflectOnly=("lazy","eager"), ReflectMissing="eager", ReflectInvalid="eager"] attribute DOMString loading;
     readonly attribute TimeRanges buffered;
     void load();
     CanPlayTypeResult canPlayType(DOMString type);
@@ -75,8 +74,6 @@ enum CanPlayTypeResult { "" /* empty string */, "maybe", "probably" };
     [CEReactions, Reflect] attribute boolean loop;
     [CallWith=ScriptState, ImplementedAs=playForBindings] Promise<undefined> play();
     void pause();
-    [RuntimeEnabled=MediaLatencyHint, CEReactions]
-    attribute double latencyHint;
     attribute boolean preservesPitch;
 
     // controls
@@ -87,9 +84,6 @@ enum CanPlayTypeResult { "" /* empty string */, "maybe", "probably" };
     attribute boolean muted;
     [CEReactions, Reflect=muted] attribute boolean defaultMuted;
 
-    // tracks
-    [SameObject, RuntimeEnabled=AudioVideoTracks] readonly attribute AudioTrackList audioTracks;
-    [SameObject, RuntimeEnabled=AudioVideoTracks] readonly attribute VideoTrackList videoTracks;
     [SameObject] readonly attribute TextTrackList textTracks;
     [RaisesException] TextTrack addTextTrack(TextTrackKind kind, optional DOMString label = "", optional DOMString language = "");
 

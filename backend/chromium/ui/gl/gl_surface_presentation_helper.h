@@ -32,9 +32,6 @@ class GL_EXPORT GLSurfacePresentationHelper {
    public:
     ScopedSwapBuffers(GLSurfacePresentationHelper* helper,
                       GLSurface::PresentationCallback callback);
-    ScopedSwapBuffers(GLSurfacePresentationHelper* helper,
-                      GLSurface::PresentationCallback callback,
-                      int frame_id);
 
     ScopedSwapBuffers(const ScopedSwapBuffers&) = delete;
     ScopedSwapBuffers& operator=(const ScopedSwapBuffers&) = delete;
@@ -51,10 +48,6 @@ class GL_EXPORT GLSurfacePresentationHelper {
 
   explicit GLSurfacePresentationHelper(gfx::VSyncProvider* vsync_provider);
 
-  // For using fixed VSync provider.
-  GLSurfacePresentationHelper(const base::TimeTicks timebase,
-                              const base::TimeDelta interval);
-
   GLSurfacePresentationHelper(const GLSurfacePresentationHelper&) = delete;
   GLSurfacePresentationHelper& operator=(const GLSurfacePresentationHelper&) =
       delete;
@@ -62,13 +55,12 @@ class GL_EXPORT GLSurfacePresentationHelper {
   ~GLSurfacePresentationHelper();
 
   void OnMakeCurrent(GLContext* context, GLSurface* surface);
-  void PreSwapBuffers(GLSurface::PresentationCallback callback, int frame_id);
+  void PreSwapBuffers(GLSurface::PresentationCallback callback);
   void PostSwapBuffers(gfx::SwapResult result);
 
  private:
   struct Frame {
     Frame(Frame&& other);
-    Frame(int frame_id, GLSurface::PresentationCallback callback);
     Frame(std::unique_ptr<GPUTimer>&& timer,
           GLSurface::PresentationCallback callback);
     Frame(std::unique_ptr<GLFence>&& fence,
@@ -82,7 +74,6 @@ class GL_EXPORT GLSurfacePresentationHelper {
     std::unique_ptr<GPUTimer> timer;
     // GLFence is used only if gpu timers are not available.
     std::unique_ptr<GLFence> fence;
-    int frame_id = -1;
     GLSurface::PresentationCallback callback;
     gfx::SwapResult result = gfx::SwapResult::SWAP_ACK;
   };
@@ -90,7 +81,6 @@ class GL_EXPORT GLSurfacePresentationHelper {
   bool GetFrameTimestampInfoIfAvailable(const Frame& frame,
                                         base::TimeTicks* timestamp,
                                         base::TimeDelta* interval,
-                                        base::TimeTicks* writes_done,
                                         uint32_t* flags);
 
   // Check |pending_frames_| and run presentation callbacks.
@@ -99,10 +89,6 @@ class GL_EXPORT GLSurfacePresentationHelper {
   // Callback used by PostDelayedTask for running CheckPendingFrames().
   void CheckPendingFramesCallback();
 
-  void UpdateVSyncCallback(bool should_check_pending_frames,
-                           const base::TimeTicks timebase,
-                           const base::TimeDelta interval);
-
   void ScheduleCheckPendingFrames(bool align_with_next_vsync);
 
   const raw_ptr<gfx::VSyncProvider> vsync_provider_;
@@ -110,12 +96,9 @@ class GL_EXPORT GLSurfacePresentationHelper {
   raw_ptr<GLSurface> surface_ = nullptr;
   scoped_refptr<GPUTimingClient> gpu_timing_client_;
   base::circular_deque<Frame> pending_frames_;
-  base::TimeTicks vsync_timebase_;
   base::TimeDelta vsync_interval_;
   bool check_pending_frame_scheduled_ = false;
   bool gl_fence_supported_ = false;
-  raw_ptr<EGLTimestampClient> egl_timestamp_client_ = nullptr;
-  bool update_vsync_pending_ = false;
 
   base::WeakPtrFactory<GLSurfacePresentationHelper> weak_ptr_factory_{this};
 };

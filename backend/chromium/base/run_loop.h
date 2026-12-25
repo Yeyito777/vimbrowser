@@ -29,8 +29,6 @@ class ScopedRunLoopTimeout;
 class ScopedDisableRunLoopTimeout;
 }  // namespace test
 
-
-
 class SingleThreadTaskRunner;
 
 // Helper class to run the RunLoop::Delegate associated with the current thread.
@@ -258,13 +256,10 @@ class BASE_EXPORT RunLoop {
   FRIEND_TEST_ALL_PREFIXES(SingleThreadTaskExecutorTypedTest,
                            RunLoopQuitOrderAfter);
 
-
-
   // Support for //base/test/scoped_run_loop_timeout.h.
   friend class test::ScopedRunLoopTimeout;
   friend class test::ScopedDisableRunLoopTimeout;
 
-  static void SetTimeoutForCurrentThread(const RunLoopTimeout* timeout);
   static const RunLoopTimeout* GetTimeoutForCurrentThread();
 
   // Return false to abort the Run.

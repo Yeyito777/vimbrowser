@@ -10,7 +10,6 @@
 #include "base/synchronization/waitable_event.h"
 #include "base/threading/thread_restrictions.h"
 #include "components/viz/service/display_embedder/skia_output_surface_dependency_impl.h"
-#include "gpu/command_buffer/service/scheduler_sequence.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 
 namespace viz {
@@ -19,34 +18,31 @@ DisplayCompositorMemoryAndTaskController::
     DisplayCompositorMemoryAndTaskController(
         std::unique_ptr<SkiaOutputSurfaceDependencyImpl> skia_dependency)
     : skia_dependency_(std::move(skia_dependency)),
-      gpu_task_scheduler_(std::make_unique<gpu::GpuTaskSchedulerHelper>(
-          skia_dependency_->CreateSequence())) {
-  DCHECK(gpu_task_scheduler_);
+      gpu_task_sequence_(skia_dependency_->CreateSequence()) {
   base::ScopedAllowBaseSyncPrimitives allow_wait;
   base::WaitableEvent event(base::WaitableEvent::ResetPolicy::MANUAL,
                             base::WaitableEvent::InitialState::NOT_SIGNALED);
   auto callback =
       base::BindOnce(&DisplayCompositorMemoryAndTaskController::InitializeOnGpu,
                      base::Unretained(this), skia_dependency_.get(), &event);
-  gpu_task_scheduler_->ScheduleGpuTask(
-      std::move(callback), /*sync_token_fences=*/{}, gpu::SyncToken());
+  gpu_task_sequence_->ScheduleTask(std::move(callback),
+                                   /*sync_token_fences=*/{}, gpu::SyncToken());
   event.Wait();
 }
 
 DisplayCompositorMemoryAndTaskController::
     ~DisplayCompositorMemoryAndTaskController() {
   base::ScopedAllowBaseSyncPrimitives allow_wait;
-  gpu::ScopedAllowScheduleGpuTask allow_schedule_gpu_task;
 
-  // If we have a |gpu_task_scheduler_|, we must have started initializing
-  // a |controller_on_gpu_| on the |gpu_task_scheduler_|.
+  // We must have started initializing a |controller_on_gpu_| on the
+  // |gpu_task_sequence_|.
   base::WaitableEvent event(base::WaitableEvent::ResetPolicy::MANUAL,
                             base::WaitableEvent::InitialState::NOT_SIGNALED);
   auto callback =
       base::BindOnce(&DisplayCompositorMemoryAndTaskController::DestroyOnGpu,
                      base::Unretained(this), &event);
-  gpu_task_scheduler_->GetTaskSequence()->ScheduleTask(
-      std::move(callback), /*sync_token_fences=*/{}, gpu::SyncToken());
+  gpu_task_sequence_->ScheduleTask(std::move(callback),
+                                   /*sync_token_fences=*/{}, gpu::SyncToken());
   event.Wait();
 }
 

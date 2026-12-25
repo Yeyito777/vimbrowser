@@ -50,10 +50,6 @@ base::TimeTicks EventTimeForNow() {
   return g_tick_clock ? g_tick_clock->NowTicks() : base::TimeTicks::Now();
 }
 
-void SetEventTickClockForTesting(const base::TickClock* tick_clock) {
-  g_tick_clock = tick_clock;
-}
-
 double EventTimeStampToSeconds(base::TimeTicks time_stamp) {
   return (time_stamp - base::TimeTicks()).InSecondsF();
 }

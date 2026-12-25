@@ -74,32 +74,8 @@ void GlobalAcceleratorListener::UnregisterAccelerators(Observer* observer) {
   }
 }
 
-void GlobalAcceleratorListener::SetShortcutHandlingSuspended(bool suspended) {
-  if (shortcut_handling_suspended_ == suspended) {
-    return;
-  }
-
-  shortcut_handling_suspended_ = suspended;
-  for (auto& it : accelerator_map_) {
-    // On Linux, when shortcut handling is suspended we cannot simply early
-    // return in NotifyKeyPressed (similar to what we do for non-global
-    // shortcuts) because we'd eat the keyboard event thereby preventing the
-    // user from setting the shortcut. Therefore we must unregister while
-    // handling is suspended and register when handling resumes.
-    if (shortcut_handling_suspended_) {
-      StopListeningForAccelerator(it.first);
-    } else {
-      StartListeningForAccelerator(it.first);
-    }
-  }
-}
-
 bool GlobalAcceleratorListener::IsShortcutHandlingSuspended() const {
   return shortcut_handling_suspended_;
-}
-
-bool GlobalAcceleratorListener::IsRegistrationHandledExternally() const {
-  return false;
 }
 
 void GlobalAcceleratorListener::NotifyKeyPressed(

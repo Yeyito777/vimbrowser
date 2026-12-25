@@ -68,16 +68,14 @@ struct ManagedPtrDestructor
   ManagedPtrDestructor* next_ = nullptr;
   void* shared_ptr_ptr_ = nullptr;
   void (*destructor_)(void* shared_ptr) = nullptr;
-  bool shared_ = false;
   Address* global_handle_location_ = nullptr;
   V8_NO_UNIQUE_ADDRESS ExternalMemoryAccounter external_memory_accounter_;
 
   ManagedPtrDestructor(size_t estimated_size, void* shared_ptr_ptr,
-                       void (*destructor)(void*), bool shared)
+                       void (*destructor)(void*))
       : estimated_size_(estimated_size),
         shared_ptr_ptr_(shared_ptr_ptr),
-        destructor_(destructor),
-        shared_(shared) {}
+        destructor_(destructor) {}
 };
 
 // The GC finalizer of a managed object, which does not depend on
@@ -169,7 +167,7 @@ class TrustedManaged : public TrustedForeign {
   // {std::unique_ptr} (which will implicitly convert to {std::shared_ptr}).
   static DirectHandle<TrustedManaged<CppType>> From(
       Isolate* isolate, size_t estimated_size,
-      std::shared_ptr<CppType> shared_ptr, bool shared);
+      std::shared_ptr<CppType> shared_ptr);
 
  private:
   friend class Tagged<TrustedManaged>;

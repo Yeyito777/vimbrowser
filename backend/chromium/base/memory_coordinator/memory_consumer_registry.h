@@ -68,11 +68,6 @@ class BASE_EXPORT MemoryConsumerRegistry {
       MemoryConsumerRegistryDestructionObserver* observer);
 
  protected:
-  RegisteredMemoryConsumer CreateRegisteredMemoryConsumer(
-      MemoryConsumer* memory_consumer) {
-    return RegisteredMemoryConsumer(memory_consumer);
-  }
-
   // Implementations must call this at the beginning of their destructors.
   // Notifies all registered MemoryConsumerRegistryDestructionObservers.
   void NotifyDestruction();

@@ -47,7 +47,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/script_controller.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_value.h"
-#include "third_party/blink/renderer/bindings/core/v8/shadow_realm_context.h"
 #include "third_party/blink/renderer/bindings/core/v8/use_counter_callback.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_context_snapshot.h"
@@ -72,7 +71,6 @@
 #include "third_party/blink/renderer/core/inspector/main_thread_debugger.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/script/modulator.h"
-#include "third_party/blink/renderer/core/shadow_realm/shadow_realm_global_scope.h"
 #include "third_party/blink/renderer/core/trustedtypes/trusted_types_util.h"
 #include "third_party/blink/renderer/core/workers/worker_global_scope.h"
 #include "third_party/blink/renderer/core/workers/worklet_global_scope.h"
@@ -439,15 +437,10 @@ static void PromiseRejectHandlerInWorker(v8::PromiseRejectMessage data) {
   if (!execution_context)
     return;
 
-  ExecutionContext* root_worker_context =
-      execution_context->IsShadowRealmGlobalScope()
-          ? To<ShadowRealmGlobalScope>(execution_context)
-                ->GetRootInitiatorExecutionContext()
-          : execution_context;
-  DCHECK(root_worker_context->IsWorkerOrWorkletGlobalScope());
+  DCHECK(execution_context->IsWorkerOrWorkletGlobalScope());
 
   auto* script_controller =
-      To<WorkerOrWorkletGlobalScope>(root_worker_context)->ScriptController();
+      To<WorkerOrWorkletGlobalScope>(execution_context)->ScriptController();
   DCHECK(script_controller);
 
   PromiseRejectHandler(data, *script_controller->GetRejectedPromises(),
@@ -1025,9 +1018,6 @@ v8::Isolate* V8Initializer::InitializeMainThread() {
   V8PerIsolateData::From(isolate)->SetThreadDebugger(
       std::make_unique<MainThreadDebugger>(isolate));
 
-  isolate->SetHostCreateShadowRealmContextCallback(
-      OnCreateShadowRealmV8Context);
-
   // Crash key API is not thread-safe, so we only set it up on the main thread.
   isolate->SetAddCrashKeyCallback(AddCrashKey);
   isolate->SetCrashKeyStringCallbacks(AllocateCrashKeyString,
@@ -1066,8 +1056,6 @@ void V8Initializer::InitializeWorker(v8::Isolate* isolate) {
       CodeGenerationCheckCallbackInMainThread);
   isolate->SetAllowWasmCodeGenerationCallback(WasmCodeGenerationCheckCallback);
   isolate->SetWasmAsyncResolvePromiseCallback(WasmAsyncResolvePromiseCallback);
-  isolate->SetHostCreateShadowRealmContextCallback(
-      OnCreateShadowRealmV8Context);
 }
 
 }  // namespace blink

@@ -70,7 +70,6 @@ class ACCELERATED_WIDGET_MAC_EXPORT CATransactionCoordinator {
   CATransactionCoordinator& operator=(const CATransactionCoordinator&) = delete;
 
   void Synchronize();
-  void DisableForTesting() { disabled_for_testing_ = true; }
 
   void AddPreCommitObserver(PreCommitObserver*);
   void RemovePreCommitObserver(PreCommitObserver*);

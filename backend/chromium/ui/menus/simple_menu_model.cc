@@ -97,20 +97,6 @@ void SimpleMenuModel::AddItemWithStringId(int command_id, int string_id) {
   AddItem(command_id, l10n_util::GetStringUTF16(string_id));
 }
 
-void SimpleMenuModel::AddItemWithIcon(int command_id,
-                                      const std::u16string& label,
-                                      const ImageModel& icon) {
-  Item item(command_id, TYPE_COMMAND, label);
-  item.icon = icon;
-  AppendItem(std::move(item));
-}
-
-void SimpleMenuModel::AddItemWithStringIdAndIcon(int command_id,
-                                                 int string_id,
-                                                 const ImageModel& icon) {
-  AddItemWithIcon(command_id, l10n_util::GetStringUTF16(string_id), icon);
-}
-
 void SimpleMenuModel::AddCheckItem(int command_id,
                                    const std::u16string& label) {
   AppendItem(Item(command_id, TYPE_CHECK, label));
@@ -126,31 +112,6 @@ void SimpleMenuModel::AddRadioItem(int command_id,
   Item item(command_id, TYPE_RADIO, label);
   item.group_id = group_id;
   AppendItem(std::move(item));
-}
-
-void SimpleMenuModel::AddRadioItemWithStringId(int command_id,
-                                               int string_id,
-                                               int group_id) {
-  AddRadioItem(command_id, l10n_util::GetStringUTF16(string_id), group_id);
-}
-
-void SimpleMenuModel::AddHighlightedItemWithIcon(int command_id,
-                                                 const std::u16string& label,
-                                                 const ImageModel& icon) {
-  Item item(command_id, TYPE_HIGHLIGHTED, label);
-  item.icon = icon;
-  AppendItem(std::move(item));
-}
-
-void SimpleMenuModel::AddTitle(const std::u16string& label) {
-  Item item(kTitleId, TYPE_TITLE, label);
-  // Titles are non-interactive and should not be enabled.
-  item.enabled = false;
-  AppendItem(std::move(item));
-}
-
-void SimpleMenuModel::AddTitleWithStringId(int string_id) {
-  AddTitle(l10n_util::GetStringUTF16(string_id));
 }
 
 void SimpleMenuModel::AddSeparator(MenuSeparatorType separator_type) {
@@ -188,13 +149,6 @@ void SimpleMenuModel::AddSeparator(MenuSeparatorType separator_type) {
   AppendItem(std::move(item));
 }
 
-void SimpleMenuModel::AddButtonItem(int command_id,
-                                    ButtonMenuItemModel* model) {
-  Item item(command_id, TYPE_BUTTON_ITEM, std::u16string());
-  item.button_model = model;
-  AppendItem(std::move(item));
-}
-
 void SimpleMenuModel::AddSubMenu(int command_id,
                                  const std::u16string& label,
                                  MenuModel* model) {
@@ -209,46 +163,6 @@ void SimpleMenuModel::AddSubMenuWithStringId(int command_id,
   AddSubMenu(command_id, l10n_util::GetStringUTF16(string_id), model);
 }
 
-void SimpleMenuModel::AddSubMenuWithIcon(int command_id,
-                                         const std::u16string& label,
-                                         MenuModel* model,
-                                         const ImageModel& icon) {
-  Item item(command_id, TYPE_SUBMENU, label);
-  item.submenu = model;
-  item.icon = icon;
-  AppendItem(std::move(item));
-}
-
-void SimpleMenuModel::AddSubMenuWithStringIdAndIcon(int command_id,
-                                                    int string_id,
-                                                    MenuModel* model,
-                                                    const ImageModel& icon) {
-  Item item(command_id, TYPE_SUBMENU, l10n_util::GetStringUTF16(string_id));
-  item.submenu = model;
-  item.icon = icon;
-  AppendItem(std::move(item));
-}
-
-void SimpleMenuModel::AddActionableSubMenu(int command_id,
-                                           const std::u16string& label,
-                                           MenuModel* model) {
-  Item item(command_id, TYPE_ACTIONABLE_SUBMENU, label);
-  item.submenu = model;
-  AppendItem(std::move(item));
-}
-
-void SimpleMenuModel::AddActionableSubmenuWithStringIdAndIcon(
-    int command_id,
-    int string_id,
-    MenuModel* model,
-    const ImageModel& icon) {
-  Item item(command_id, TYPE_ACTIONABLE_SUBMENU,
-            l10n_util::GetStringUTF16(string_id));
-  item.submenu = model;
-  item.icon = icon;
-  AppendItem(std::move(item));
-}
-
 void SimpleMenuModel::InsertItemAt(size_t index,
                                    int command_id,
                                    const std::u16string& label) {
@@ -259,42 +173,6 @@ void SimpleMenuModel::InsertItemWithStringIdAt(size_t index,
                                                int command_id,
                                                int string_id) {
   InsertItemAt(index, command_id, l10n_util::GetStringUTF16(string_id));
-}
-
-void SimpleMenuModel::InsertCheckItemAt(size_t index,
-                                        int command_id,
-                                        const std::u16string& label) {
-  InsertItemAtIndex(Item(command_id, TYPE_CHECK, label), index);
-}
-
-void SimpleMenuModel::InsertCheckItemWithStringIdAt(size_t index,
-                                                    int command_id,
-                                                    int string_id) {
-  InsertCheckItemAt(index, command_id, l10n_util::GetStringUTF16(string_id));
-}
-
-void SimpleMenuModel::InsertRadioItemAt(size_t index,
-                                        int command_id,
-                                        const std::u16string& label,
-                                        int group_id) {
-  Item item(command_id, TYPE_RADIO, label);
-  item.group_id = group_id;
-  InsertItemAtIndex(std::move(item), index);
-}
-
-void SimpleMenuModel::InsertRadioItemWithStringIdAt(size_t index,
-                                                    int command_id,
-                                                    int string_id,
-                                                    int group_id) {
-  InsertRadioItemAt(index, command_id, l10n_util::GetStringUTF16(string_id),
-                    group_id);
-}
-
-void SimpleMenuModel::InsertTitleWithStringIdAt(size_t index, int string_id) {
-  Item item(kTitleId, TYPE_TITLE, l10n_util::GetStringUTF16(string_id));
-  // Titles are non-interactive and should not be enabled.
-  item.enabled = false;
-  InsertItemAtIndex(std::move(item), index);
 }
 
 void SimpleMenuModel::InsertSeparatorAt(size_t index,
@@ -309,29 +187,6 @@ void SimpleMenuModel::InsertSeparatorAt(size_t index,
   InsertItemAtIndex(std::move(item), index);
 }
 
-void SimpleMenuModel::InsertSubMenuAt(size_t index,
-                                      int command_id,
-                                      const std::u16string& label,
-                                      MenuModel* model) {
-  Item item(command_id, TYPE_SUBMENU, label);
-  item.submenu = model;
-  InsertItemAtIndex(std::move(item), index);
-}
-
-void SimpleMenuModel::InsertSubMenuWithStringIdAt(size_t index,
-                                                  int command_id,
-                                                  int string_id,
-                                                  MenuModel* model) {
-  InsertSubMenuAt(index, command_id, l10n_util::GetStringUTF16(string_id),
-                  model);
-}
-
-void SimpleMenuModel::RemoveItemAt(size_t index) {
-  items_.erase(items_.begin() +
-               static_cast<ptrdiff_t>(ValidateItemIndex(index)));
-  MenuItemsChanged();
-}
-
 void SimpleMenuModel::SetIcon(size_t index, const ui::ImageModel& icon) {
   items_[ValidateItemIndex(index)].icon = icon;
   MenuItemsChanged();
@@ -342,19 +197,9 @@ void SimpleMenuModel::SetLabel(size_t index, const std::u16string& label) {
   MenuItemsChanged();
 }
 
-void SimpleMenuModel::SetAcceleratorAt(size_t index,
-                                       const ui::Accelerator& accelerator) {
-  items_[ValidateItemIndex(index)].accelerator = accelerator;
-  MenuItemsChanged();
-}
-
 void SimpleMenuModel::SetMinorText(size_t index,
                                    const std::u16string& minor_text) {
   items_[ValidateItemIndex(index)].minor_text = minor_text;
-}
-
-void SimpleMenuModel::SetMinorTextIsUrlAt(size_t index, bool is_url) {
-  items_[ValidateItemIndex(index)].minor_text_is_url = is_url;
 }
 
 void SimpleMenuModel::SetMinorIcon(size_t index,
@@ -371,63 +216,9 @@ void SimpleMenuModel::SetEnabledAt(size_t index, bool enabled) {
   MenuItemsChanged();
 }
 
-void SimpleMenuModel::SetVisibleAt(size_t index, bool visible) {
-  if (items_[ValidateItemIndex(index)].visible == visible) {
-    return;
-  }
-
-  items_[index].visible = visible;
-  MenuItemsChanged();
-}
-
-void SimpleMenuModel::SetIsNewFeatureAt(size_t index,
-                                        IsNewFeatureAtValue is_new_feature,
-                                        NewBadgeType new_badge_type) {
-  items_[ValidateItemIndex(index)].new_badge_type =
-      is_new_feature ? std::make_optional(new_badge_type) : std::nullopt;
-}
-
-void SimpleMenuModel::SetMayHaveMnemonicsAt(size_t index,
-                                            bool may_have_mnemonics) {
-  items_[ValidateItemIndex(index)].may_have_mnemonics = may_have_mnemonics;
-}
-
-void SimpleMenuModel::SetAccessibleNameAt(size_t index,
-                                          std::u16string accessible_name) {
-  items_[ValidateItemIndex(index)].accessible_name = std::move(accessible_name);
-}
-
-void SimpleMenuModel::SetElementIdentifierAt(size_t index,
-                                             ElementIdentifier unique_id) {
-  items_[ValidateItemIndex(index)].unique_id = unique_id;
-}
-
-void SimpleMenuModel::SetExecuteCallbackAt(
-    size_t index,
-    base::RepeatingCallback<void(int)> callback) {
-  items_[ValidateItemIndex(index)].on_execute_callback = callback;
-}
-
 void SimpleMenuModel::Clear() {
   items_.clear();
   MenuItemsChanged();
-}
-
-std::optional<size_t> SimpleMenuModel::GetIndexOfCommandId(
-    int command_id) const {
-  for (auto i = items_.begin(); i != items_.end(); ++i) {
-    if (i->command_id == command_id) {
-      return static_cast<size_t>(std::distance(items_.begin(), i));
-    }
-  }
-  return std::nullopt;
-}
-
-void SimpleMenuModel::SetForceShowAcceleratorForItemAt(
-    size_t index,
-    bool force_show_accelerator_for_item) {
-  items_[ValidateItemIndex(index)].force_show_accelerator_for_item =
-      force_show_accelerator_for_item;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

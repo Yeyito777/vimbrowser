@@ -34,9 +34,6 @@ class COMPONENT_EXPORT(GFX) VSyncProvider {
 
   // Returns true, if GetVSyncParametersIfAvailable is supported.
   virtual bool SupportGetVSyncParametersIfAvailable() const = 0;
-
-  // Returns true, if VSyncProvider gets VSync timebase from HW.
-  virtual bool IsHWClock() const = 0;
 };
 
 // Provides a constant timebase and interval.
@@ -52,7 +49,6 @@ class COMPONENT_EXPORT(GFX) FixedVSyncProvider : public VSyncProvider {
   bool GetVSyncParametersIfAvailable(base::TimeTicks* timebase,
                                      base::TimeDelta* interval) override;
   bool SupportGetVSyncParametersIfAvailable() const override;
-  bool IsHWClock() const override;
 
  private:
   base::TimeTicks timebase_;

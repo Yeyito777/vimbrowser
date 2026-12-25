@@ -84,17 +84,6 @@ BLINK_EXPORT void InitializeWithoutIsolateForTesting(
 // must be called before this.
 BLINK_EXPORT v8::Isolate* CreateMainThreadIsolate();
 
-// Alters the rendering of content to conform to a fixed set of rules.
-BLINK_EXPORT void SetWebTestMode(bool);
-BLINK_EXPORT bool WebTestMode();
-
-// Alters whether the browser can handle focus events while running web tests.
-BLINK_EXPORT void SetBrowserCanHandleFocusForWebTest(bool);
-
-// Alters the rendering of fonts for web tests.
-BLINK_EXPORT void SetFontAntialiasingEnabledForTest(bool);
-BLINK_EXPORT bool FontAntialiasingEnabledForTest();
-
 // Send memory pressure notification to isolates.
 // This should be use as last resort only to prevent an OOM. Avoid using this
 // as a general way of reducing memory footprint.

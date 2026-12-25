@@ -88,8 +88,6 @@ class DirReaderLinux {
 
   int fd() const { return fd_; }
 
-  static bool IsFallback() { return false; }
-
  private:
   const int fd_;
   alignas(linux_dirent) std::array<unsigned char, 512> buf_ = {};

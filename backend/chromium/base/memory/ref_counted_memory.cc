@@ -75,15 +75,4 @@ base::span<const uint8_t> RefCountedSharedMemoryMapping::AsSpan() const {
   return mapping_.GetMemoryAsSpan<const uint8_t>();
 }
 
-// static
-scoped_refptr<RefCountedSharedMemoryMapping>
-RefCountedSharedMemoryMapping::CreateFromWholeRegion(
-    const ReadOnlySharedMemoryRegion& region) {
-  ReadOnlySharedMemoryMapping mapping = region.Map();
-  if (!mapping.IsValid()) {
-    return nullptr;
-  }
-  return MakeRefCounted<RefCountedSharedMemoryMapping>(std::move(mapping));
-}
-
 }  //  namespace base

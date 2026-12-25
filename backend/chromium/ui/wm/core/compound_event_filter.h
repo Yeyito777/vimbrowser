@@ -65,15 +65,8 @@ class COMPONENT_EXPORT(UI_WM) CompoundEventFilter : public ui::EventHandler {
   void FilterMouseEvent(ui::MouseEvent* event);
   void FilterTouchEvent(ui::TouchEvent* event);
 
-  // Sets the visibility of the cursor if the event is not synthesized.
-  void SetCursorVisibilityOnEvent(aura::Window* target,
-                                  ui::Event* event,
-                                  bool show);
-
-  // Enables or disables mouse events if the event is not synthesized.
-  void SetMouseEventsEnableStateOnEvent(aura::Window* target,
-                                        ui::Event* event,
-                                        bool enable);
+  // Shows the cursor if the event is not synthesized.
+  void ShowCursorOnEvent(aura::Window* target, ui::Event* event);
 
   // Overridden from ui::EventHandler:
   void OnKeyEvent(ui::KeyEvent* event) override;
@@ -81,7 +74,6 @@ class COMPONENT_EXPORT(UI_WM) CompoundEventFilter : public ui::EventHandler {
   void OnScrollEvent(ui::ScrollEvent* event) override;
   void OnTouchEvent(ui::TouchEvent* event) override;
   void OnGestureEvent(ui::GestureEvent* event) override;
-  std::string_view GetLogContext() const override;
 
   // Additional pre-target event handlers.
   base::ObserverList<ui::EventHandler, true>::Unchecked handlers_;

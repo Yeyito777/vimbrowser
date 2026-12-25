@@ -37,8 +37,6 @@ class ANIMATION_EXPORT AnimationRunner {
   // Called when subclasses don't need to call Step() anymore.
   virtual void Stop() = 0;
 
-  bool step_is_null_for_testing() const { return step_.is_null(); }
-
  protected:
   AnimationRunner();
 
@@ -52,9 +50,6 @@ class ANIMATION_EXPORT AnimationRunner {
 
  private:
   friend class AnimationContainerTestApi;
-
-  // Advances the animation manually for testing.
-  void SetAnimationTimeForTesting(base::TimeTicks time);
 
   base::RepeatingCallback<void(base::TimeTicks)> step_;
 };

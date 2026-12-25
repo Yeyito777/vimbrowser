@@ -102,10 +102,6 @@ void RadioButton::NotifyClick(const ui::Event& event) {
   LabelButton::NotifyClick(event);
 }
 
-ui::NativeTheme::Part RadioButton::GetThemePart() const {
-  return ui::NativeTheme::kRadio;
-}
-
 void RadioButton::SetChecked(bool checked) {
   if (checked == RadioButton::GetChecked()) {
     return;

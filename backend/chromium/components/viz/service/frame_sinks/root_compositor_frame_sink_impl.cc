@@ -160,15 +160,11 @@ RootCompositorFrameSinkImpl::Create(
   auto* output_surface_ptr = output_surface.get();
 #endif
 
-  auto overlay_processor = OverlayProcessorInterface::CreateOverlayProcessor(
-      output_surface->GetSurfaceHandle());
-
   auto display = std::make_unique<Display>(
       output_surface_provider->GetSharedImageManager(),
       output_surface_provider->GetGpuScheduler(), params->renderer_settings,
       debug_settings, params->frame_sink_id, std::move(display_controller),
-      std::move(output_surface), std::move(overlay_processor),
-      std::move(scheduler), std::move(task_runner));
+      std::move(output_surface), std::move(scheduler), std::move(task_runner));
 
   // base::WrapUnique instead of std::make_unique because the ctor is private.
   auto impl = base::WrapUnique(new RootCompositorFrameSinkImpl(

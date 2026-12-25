@@ -45,7 +45,6 @@ struct CORE_EXPORT NavigateEventDispatchParams
   bool has_ua_visual_transition = false;
   bool is_synchronously_committed_same_document = true;
   String download_filename;
-  bool should_skip_screenshot;
   mojo::PendingReceiver<mojom::blink::NavigationResumeDeferredCommitListener>
       resume_deferred_commit_listener;
   PerformanceTimelineEntryIdInfo interaction_id =

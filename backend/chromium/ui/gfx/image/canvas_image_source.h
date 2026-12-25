@@ -32,10 +32,6 @@ class COMPONENT_EXPORT(GFX) CanvasImageSource : public ImageSkiaSource {
     return ImageSkia(std::move(source), size);
   }
 
-  // Creates a Image containing |image| with transparent padding around the
-  // edges as specified by |insets|.
-  static ImageSkia CreatePadded(const ImageSkia& image, const Insets& insets);
-
   explicit CanvasImageSource(const Size& size);
 
   CanvasImageSource(const CanvasImageSource&) = delete;

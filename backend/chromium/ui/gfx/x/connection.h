@@ -206,10 +206,6 @@ class COMPONENT_EXPORT(X11) Connection final : public XProto,
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     return default_screen().root;
   }
-  const Depth& default_root_depth() const {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return *default_root_depth_;
-  }
   const VisualType& default_root_visual() const {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     return *default_root_visual_;
@@ -275,9 +271,6 @@ class COMPONENT_EXPORT(X11) Connection final : public XProto,
 
   // Flush and block until the server has responded to all requests.
   void Sync();
-
-  // If |synchronous| is true, this makes all requests Sync().
-  void SynchronizeForTest(bool synchronous);
 
   // Read all responses from the socket without blocking.  This function will
   // make non-blocking read() syscalls.
@@ -451,8 +444,6 @@ class COMPONENT_EXPORT(X11) Connection final : public XProto,
   std::string GetWmName() const;
 
   bool WmSupportsHint(Atom atom) const;
-
-  const std::map<std::string, std::string> GetXResources();
 
   // The viz compositor thread hangs a PlatformEventSource off the connection so
   // that it gets destroyed at the appropriate time.

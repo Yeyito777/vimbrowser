@@ -53,13 +53,11 @@ RecyclableCompositorMac::~RecyclableCompositorMac() {
 }
 
 void RecyclableCompositorMac::Suspend() {
-  // Requests a compositor lock without a timeout.
-  compositor_suspended_lock_ =
-      compositor_.GetCompositorLock(nullptr, base::TimeDelta());
+  suspended_ = compositor_.DeferMainFrameUpdate();
 }
 
 void RecyclableCompositorMac::Unsuspend() {
-  compositor_suspended_lock_ = nullptr;
+  suspended_ = nullptr;
 }
 
 void RecyclableCompositorMac::UpdateSurface(
@@ -78,17 +76,6 @@ void RecyclableCompositorMac::UpdateSurface(
   }
   compositor()->SetDisplayColorSpaces(display_color_spaces);
   compositor()->SetVSyncDisplayID(display_id);
-}
-
-void RecyclableCompositorMac::InvalidateSurface() {
-  size_pixels_ = gfx::Size();
-  scale_factor_ = 1.f;
-  local_surface_id_allocator_.Invalidate();
-  compositor()->SetScaleAndSize(
-      scale_factor_, size_pixels_,
-      local_surface_id_allocator_.GetCurrentLocalSurfaceId());
-  compositor()->SetDisplayColorSpaces(gfx::DisplayColorSpaces());
-  compositor()->SetVSyncDisplayID(display::kInvalidDisplayId);
 }
 
 void RecyclableCompositorMac::OnCompositingDidCommit(

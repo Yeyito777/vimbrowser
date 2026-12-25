@@ -277,11 +277,6 @@ class DummyDeserializerDelegate final : public v8::ValueDeserializer::Delegate {
     return v8::SharedArrayBuffer::New(isolate, contents.BackingStore());
   }
 
-  const v8::SharedValueConveyor* GetSharedValueConveyor(
-      v8::Isolate* isolate) override {
-    return serialized_script_value_.MaybeGetSharedValueConveyor();
-  }
-
   SerializedScriptValue& serialized_script_value_;
 };
 
@@ -928,17 +923,6 @@ V8ScriptValueDeserializer::GetSharedArrayBufferFromId(v8::Isolate* isolate,
   // a process boundary.
   CHECK(shared_array_buffers_contents.empty());
   return v8::MaybeLocal<v8::SharedArrayBuffer>();
-}
-
-const v8::SharedValueConveyor*
-V8ScriptValueDeserializer::GetSharedValueConveyor(v8::Isolate* isolate) {
-  if (auto* conveyor =
-          serialized_script_value_->MaybeGetSharedValueConveyor()) {
-    return conveyor;
-  }
-  V8ThrowDOMException::Throw(isolate, DOMExceptionCode::kDataCloneError,
-                             "Unable to deserialize shared JS value.");
-  return nullptr;
 }
 
 // static

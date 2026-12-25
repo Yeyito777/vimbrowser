@@ -21,22 +21,7 @@ WorkIdProvider* WorkIdProvider::GetForCurrentThread() {
   return instance->Get();
 }
 
-// This function must support being invoked while other threads are suspended so
-// must not take any locks, including indirectly through use of heap allocation,
-// LOG, CHECK, or DCHECK.
-unsigned int WorkIdProvider::GetWorkId() {
-  return work_id_.load(std::memory_order_acquire);
-}
-
 WorkIdProvider::~WorkIdProvider() = default;
-
-void WorkIdProvider::SetCurrentWorkIdForTesting(unsigned int id) {
-  work_id_.store(id, std::memory_order_relaxed);
-}
-
-void WorkIdProvider::IncrementWorkIdForTesting() {
-  IncrementWorkId();
-}
 
 WorkIdProvider::WorkIdProvider() : work_id_(0) {}
 

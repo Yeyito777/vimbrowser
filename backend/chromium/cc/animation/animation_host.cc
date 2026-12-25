@@ -20,14 +20,12 @@
 #include "cc/animation/animation_events.h"
 #include "cc/animation/animation_id_provider.h"
 #include "cc/animation/animation_timeline.h"
-#include "cc/animation/animation_trigger.h"
 #include "cc/animation/element_animations.h"
 #include "cc/animation/keyframe_effect.h"
 #include "cc/animation/scroll_offset_animation_curve.h"
 #include "cc/animation/scroll_offset_animations.h"
 #include "cc/animation/scroll_offset_animations_impl.h"
 #include "cc/animation/scroll_timeline.h"
-#include "cc/animation/timeline_trigger.h"
 #include "cc/trees/property_tree.h"
 #include "ui/gfx/animation/keyframe/timing_function.h"
 #include "ui/gfx/geometry/vector2d_f.h"
@@ -71,32 +69,10 @@ AnimationTimeline* AnimationHost::GetTimelineById(int timeline_id) {
                                                      : f->second.get();
 }
 
-scoped_refptr<AnimationTimeline> AnimationHost::GetScopedRefTimelineById(
-    int timeline_id) {
-  auto f = id_to_timeline_map_.Write(*this).find(timeline_id);
-  return f == id_to_timeline_map_.Write(*this).end() ? nullptr : f->second;
-}
-
-const AnimationTrigger* AnimationHost::GetTriggerById(int id) const {
-  const auto& it = id_to_trigger_map_.Read(*this).find(id);
-  return it == id_to_trigger_map_.Read(*this).end() ? nullptr
-                                                    : it->second.get();
-}
-
-AnimationTrigger* AnimationHost::GetTriggerById(int id) {
-  auto it = id_to_trigger_map_.Write(*this).find(id);
-  return it == id_to_trigger_map_.Write(*this).end() ? nullptr
-                                                     : it->second.get();
-}
-
 void AnimationHost::ClearMutators() {
   for (auto& kv : id_to_timeline_map_.Read(*this))
     EraseTimeline(kv.second);
   id_to_timeline_map_.Write(*this).clear();
-  for (auto& it : id_to_trigger_map_.Write(*this)) {
-    EraseTrigger(it.second);
-  }
-  id_to_trigger_map_.Write(*this).clear();
 }
 
 base::TimeDelta AnimationHost::MinimumTickInterval() const {
@@ -118,23 +94,12 @@ void AnimationHost::EraseTimeline(scoped_refptr<AnimationTimeline> timeline) {
   timeline->SetAnimationHost(nullptr);
 }
 
-void AnimationHost::EraseTrigger(scoped_refptr<AnimationTrigger> trigger) {
-  trigger->SetAnimationHost(nullptr);
-}
-
 void AnimationHost::AddAnimationTimeline(
     scoped_refptr<AnimationTimeline> timeline) {
   DCHECK(timeline->id());
   id_to_timeline_map_.Write(*this).insert(
       std::make_pair(timeline->id(), timeline));
   timeline->SetAnimationHost(this);
-  SetNeedsPushProperties();
-}
-
-void AnimationHost::AddTrigger(scoped_refptr<AnimationTrigger> trigger) {
-  trigger->SetAnimationHost(this);
-  id_to_trigger_map_.Write(*this).insert(
-      std::make_pair(trigger->id(), trigger));
   SetNeedsPushProperties();
 }
 
@@ -146,11 +111,6 @@ void AnimationHost::RemoveAnimationTimeline(
   SetNeedsPushProperties();
 }
 
-void AnimationHost::RemoveTrigger(scoped_refptr<AnimationTrigger> trigger) {
-  id_to_trigger_map_.Write(*this).erase(trigger->id());
-  SetNeedsPushProperties();
-}
-
 void AnimationHost::DetachAnimationTimeline(
     scoped_refptr<AnimationTimeline> timeline) {
   if (InProtectedSequence()) {
@@ -159,16 +119,6 @@ void AnimationHost::DetachAnimationTimeline(
         std::make_pair(timeline->id(), timeline));
   } else {
     RemoveAnimationTimeline(timeline);
-  }
-}
-
-void AnimationHost::DetachTrigger(scoped_refptr<AnimationTrigger> trigger) {
-  if (InProtectedSequence()) {
-    // Defer cleanup until post-commit.
-    detached_trigger_map_.Write(*this).insert(
-        std::make_pair(trigger->id(), trigger));
-  } else {
-    RemoveTrigger(trigger);
   }
 }
 
@@ -382,8 +332,6 @@ void AnimationHost::PushPropertiesTo(MutatorHost* mutator_host_impl,
     needs_push_properties_.Write(*this) = false;
     PushTimelinesToImplThread(host_impl);
     RemoveTimelinesFromImplThread(host_impl);
-    PushTriggersToImplThread(host_impl);
-    RemoveTriggersFromImplThread(host_impl);
     PushPropertiesToImplThread(host_impl);
 
     // When using a display tree this ensures that any new animation updates are
@@ -405,18 +353,6 @@ void AnimationHost::RemoveStaleTimelines() {
   detached_timeline_map_.Write(*this).clear();
 }
 
-void AnimationHost::RemoveStaleTriggers() {
-  DCHECK(!InProtectedSequence());
-  if (detached_trigger_map_.Read(*this).empty()) {
-    return;
-  }
-
-  for (auto& kv : detached_trigger_map_.Read(*this)) {
-    RemoveTrigger(kv.second);
-  }
-  detached_trigger_map_.Write(*this).clear();
-}
-
 void AnimationHost::PushTimelinesToImplThread(AnimationHost* host_impl) const {
   for (auto& kv : id_to_timeline_map_.Read(*this)) {
     auto& timeline = kv.second;
@@ -427,18 +363,6 @@ void AnimationHost::PushTimelinesToImplThread(AnimationHost* host_impl) const {
 
     scoped_refptr<AnimationTimeline> to_add = timeline->CreateImplInstance();
     host_impl->AddAnimationTimeline(std::move(to_add));
-  }
-}
-
-void AnimationHost::PushTriggersToImplThread(AnimationHost* host_impl) const {
-  for (auto& it : id_to_trigger_map_.Read(*this)) {
-    const scoped_refptr<AnimationTrigger>& trigger = it.second;
-    if (host_impl->GetTriggerById(trigger->id())) {
-      continue;
-    }
-
-    auto to_add = trigger->CreateImplInstance(*host_impl);
-    host_impl->AddTrigger(std::move(to_add));
   }
 }
 
@@ -462,19 +386,6 @@ void AnimationHost::RemoveTimelinesFromImplThread(
   }
 }
 
-void AnimationHost::RemoveTriggersFromImplThread(
-    AnimationHost* host_impl) const {
-  IdToTriggerMap& impl_list = host_impl->id_to_trigger_map_.Write(*host_impl);
-  // TODO(crbug.com/459538550): It might be too early to remove a trigger here
-  // as the trigger might still be relevant to the active tree until the pending
-  // tree becomes active.
-  std::erase_if(
-      impl_list,
-      [&](const std::pair<int, scoped_refptr<AnimationTrigger>>& pair) {
-        return !GetTriggerById(pair.second->id());
-      });
-}
-
 void AnimationHost::PushPropertiesToImplThread(AnimationHost* host_impl) {
   base::AutoReset<raw_ptr<const PropertyTrees>> properties(
       &host_impl->property_trees_, property_trees_);
@@ -495,14 +406,6 @@ void AnimationHost::PushPropertiesToImplThread(AnimationHost* host_impl) {
     if (auto element_animations_impl =
             host_impl->GetElementAnimationsForElementId(kv.first)) {
       element_animations->PushPropertiesTo(std::move(element_animations_impl));
-    }
-  }
-
-  for (auto& kv : id_to_trigger_map_.Read(*this)) {
-    AnimationTrigger* trigger = kv.second.get();
-    if (AnimationTrigger* trigger_impl =
-            host_impl->GetTriggerById(trigger->id())) {
-      trigger->PushPropertiesTo(trigger_impl);
     }
   }
 
@@ -578,13 +481,6 @@ bool AnimationHost::TickAnimations(base::TimeTicks monotonic_time,
 
   TRACE_EVENT_INSTANT0("cc", "NeedsTickAnimations", TRACE_EVENT_SCOPE_THREAD);
 
-  if (is_active_tree) {
-    // We update triggers first since they affect whether an animation is in
-    // effect or not.
-    auto* animation_events = static_cast<AnimationEvents*>(mutator_events);
-    UpdateTriggers(scroll_tree, animation_events);
-  }
-
   bool animated = false;
 
   std::vector<AnimationTimeline*> scroll_timelines;
@@ -640,26 +536,13 @@ void AnimationHost::SetAnimationEvents(
   auto events =
       base::WrapUnique(static_cast<AnimationEvents*>(mutator_events.release()));
 
-  for (const AnimationEvents::Event& event : events->events()) {
-    if (const auto* playback_event =
-            std::get_if<AnimationPlaybackEvent>(&event)) {
-      AnimationTimeline* timeline =
-          GetTimelineById(playback_event->uid.timeline_id);
-      if (timeline) {
-        Animation* animation =
-            timeline->GetAnimationById(playback_event->uid.animation_id);
-        if (animation) {
-          animation->DispatchAndDelegateAnimationEvent(*playback_event);
-        }
+  for (const AnimationPlaybackEvent& event : events->events()) {
+    AnimationTimeline* timeline = GetTimelineById(event.uid.timeline_id);
+    if (timeline) {
+      Animation* animation = timeline->GetAnimationById(event.uid.animation_id);
+      if (animation) {
+        animation->DispatchAndDelegateAnimationEvent(event);
       }
-    } else if (const auto* trigger_event =
-                   std::get_if<AnimationTriggerEvent>(&event)) {
-      AnimationTrigger* trigger = GetTriggerById(trigger_event->trigger_id);
-      if (trigger) {
-        trigger->DispatchAnimationTriggerEvent(*trigger_event);
-      }
-    } else {
-      NOTREACHED();  // Unhandled animation event type.
     }
   }
 }
@@ -852,16 +735,6 @@ bool AnimationHost::HasScrollLinkedAnimation(ElementId for_scroller) const {
     }
   }
   return false;
-}
-
-void AnimationHost::UpdateTriggers(const ScrollTree& scroll_tree,
-                                   AnimationEvents* events) const {
-  for (const auto& kv : id_to_trigger_map_.Read(*this)) {
-    AnimationTrigger* trigger = kv.second.get();
-    // NOTE(crbug.com/451238244): Only timeline triggers are supported for now.
-    DCHECK(trigger->IsTimelineTrigger());
-    static_cast<TimelineTrigger*>(trigger)->Update(scroll_tree, events);
-  }
 }
 
 }  // namespace cc

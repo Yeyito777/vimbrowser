@@ -149,8 +149,6 @@ namespace internal {
   V(JSAsyncFromSyncIterator)                    \
   V(JSAsyncFunctionObject)                      \
   V(JSAsyncGeneratorObject)                     \
-  V(JSAtomicsCondition)                         \
-  V(JSAtomicsMutex)                             \
   V(JSBoundFunction)                            \
   V(JSCollection)                               \
   V(JSCollectionIterator)                       \
@@ -164,7 +162,7 @@ namespace internal {
   V(JSExternalObject)                           \
   V(JSFinalizationRegistry)                     \
   V(JSFunction)                                 \
-  V(JSFunctionOrBoundFunctionOrWrappedFunction) \
+  V(JSFunctionOrBoundFunction)                  \
   V(JSGeneratorObject)                          \
   V(JSGlobalObject)                             \
   V(JSGlobalProxy)                              \
@@ -194,12 +192,8 @@ namespace internal {
   V(JSRegExpStringIterator)                     \
   V(JSSet)                                      \
   V(JSSetIterator)                              \
-  V(JSShadowRealm)                              \
-  V(JSSharedArray)                              \
-  V(JSSharedStruct)                             \
   V(JSSpecialObject)                            \
   V(JSStringIterator)                           \
-  V(JSSynchronizationPrimitive)                 \
   V(JSDetachedTypedArray)                       \
   V(JSTypedArray)                               \
   V(JSValidIteratorWrapper)                     \
@@ -207,7 +201,6 @@ namespace internal {
   V(JSWeakRef)                                  \
   V(JSWeakMap)                                  \
   V(JSWeakSet)                                  \
-  V(JSWrappedFunction)                          \
   V(LoadHandler)                                \
   V(Map)                                        \
   V(MegaDomHandler)                             \
@@ -297,7 +290,6 @@ namespace internal {
 // but exist for the sake of type checking, for example IsCallable().
 #define VIRTUAL_OBJECT_TYPE_LIST(V) \
   V(AccessCheckNeeded)              \
-  V(AlwaysSharedSpaceJSObject)      \
   V(BigIntWrapper)                  \
   V(BooleanWrapper)                 \
   V(Callable)                       \

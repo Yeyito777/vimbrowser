@@ -105,17 +105,6 @@ void PaintArtifactCompositor::SetTracksRasterInvalidations(bool should_track) {
   }
 }
 
-std::optional<CanvasChildPaintRecord>
-PaintArtifactCompositor::GetCanvasChildPaintRecord(DOMNodeId child_id) const {
-  auto it = canvas_child_layer_map_.find(child_id);
-  if (it == canvas_child_layer_map_.end()) {
-    return std::nullopt;
-  }
-  auto& pending_layer =
-      pending_layers_[canvas_child_layer_map_.find(child_id)->value];
-  return pending_layer.GetCanvasChildPaintRecord();
-}
-
 void PaintArtifactCompositor::WillBeRemovedFromFrame() {
   root_layer_->RemoveAllChildren();
 }
@@ -206,19 +195,6 @@ bool PaintArtifactCompositor::NeedsCompositedScrolling(
   // can still benefit performance by reducing raster invalidations.
   auto it = painted_scroll_translations_.find(&scroll_translation);
   if (it == painted_scroll_translations_.end()) {
-    // Negative z-index scrolling contents in a non-stacking-context scroller
-    // appear earlier than the ScrollHitTest of the scroller, and this
-    // method can be called before ComputeNeedsCompositedScrolling() for the
-    // ScrollHitTest. If LCD-text is strongly preferred, here we assume the
-    // scroller is not composited. Even if later the scroller is found to
-    // have an opaque background and composited, not compositing the negative
-    // z-index contents won't cause any problem because they (with possible
-    // wrong rendering) are obscured by the opaque background.
-    if (RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-        scroll_translation.ScrollNode()->GetCompositedScrollingPreference() ==
-            CompositedScrollingPreference::kNotPreferred) {
-      return false;
-    }
     return lcd_text_preference_ != LCDTextPreference::kStronglyPreferred;
   }
   return it->value.is_composited;
@@ -526,18 +502,6 @@ bool NeedsFullUpdateAfterPaintingChunk(
   }
 
   return false;
-}
-
-// When a child element of <canvas> is rendered via drawElementImage, its paint
-// must be recorded using the canvas element's content clip and effect state.
-PropertyTreeState GetPropertyTreeStateForPaint(
-    const PropertyTreeState& layer_state) {
-  PropertyTreeState result = layer_state;
-  if (layer_state.Effect().HasCanvasChildState()) {
-    result.SetClip(layer_state.Effect().CanvasChildContentClip());
-    result.SetEffect(layer_state.Effect().CanvasChildContentEffect());
-  }
-  return result;
 }
 
 }  // namespace
@@ -1049,7 +1013,6 @@ void PaintArtifactCompositor::Update(
 
   wtf_size_t old_size = pending_layers_.size();
   OldPendingLayerMatcher old_pending_layer_matcher(std::move(pending_layers_));
-  canvas_child_layer_map_.clear();
   CHECK(painted_scroll_translations_.empty());
 
   // Make compositing decisions, storing the result in |pending_layers_|.
@@ -1091,8 +1054,7 @@ void PaintArtifactCompositor::Update(
   for (wtf_size_t i = 0; i < pending_layers_.size(); i++) {
     auto& pending_layer = pending_layers_[i];
     const auto& property_state = pending_layer.GetPropertyTreeState();
-    PropertyTreeState property_state_for_paint =
-        GetPropertyTreeStateForPaint(property_state);
+    PropertyTreeState property_state_for_paint = property_state;
 
     pending_layer.UpdateCompositedLayer(
         old_pending_layer_matcher.Find(pending_layer), property_state_for_paint,
@@ -1154,14 +1116,9 @@ void PaintArtifactCompositor::Update(
     layer.SetEffectTreeIndex(effect_id);
     bool backface_hidden = transform.IsBackfaceHidden();
     layer.SetShouldCheckBackfaceVisibility(backface_hidden);
-    if (effect.CanvasChildId()) {
-      canvas_child_layer_map_.Set(effect.CanvasChildId(), i);
-      layer.SetCanvasChildId(
-          CompositorElementIdFromDOMNodeId(effect.CanvasChildId()));
-    }
-
-    if (layer.subtree_property_changed())
+    if (layer.subtree_property_changed()) {
       root_layer_->SetNeedsCommit();
+    }
   }
 
   root_layer_->layer_tree_host()->RegisterSelection(layer_selection);
@@ -1247,7 +1204,7 @@ bool PaintArtifactCompositor::TryFastPathUpdate(
       cc::LayerSelection layer_selection;
       for (auto& pending_layer : pending_layers_) {
         PropertyTreeState property_state_for_paint =
-            GetPropertyTreeStateForPaint(pending_layer.GetPropertyTreeState());
+            pending_layer.GetPropertyTreeState();
         pending_layer.UpdateCompositedLayerForRepaint(
             repainted_artifact, property_state_for_paint, layer_selection);
       }

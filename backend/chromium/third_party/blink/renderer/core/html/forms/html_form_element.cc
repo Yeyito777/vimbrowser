@@ -295,19 +295,6 @@ void HTMLFormElement::PrepareForSubmission(
     if (form_control_element && form_control_element->BlocksFormSubmission()) {
       UseCounter::Count(GetDocument(),
                         WebFeature::kFormSubmittedWithUnclosedFormControl);
-      if (RuntimeEnabledFeatures::UnclosedFormControlIsInvalidEnabled()) {
-        String tag_name = To<HTMLFormControlElement>(element)->tagName();
-        GetDocument().AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
-            mojom::ConsoleMessageSource::kSecurity,
-            mojom::ConsoleMessageLevel::kError,
-            StrCat({"Form submission failed, as the <", tag_name,
-                    "> element named '", element->GetName(),
-                    "' was implicitly closed by reaching the end of the "
-                    "file. Please add an explicit end tag ('</",
-                    tag_name, ">')"})));
-        DispatchEvent(*Event::Create(event_type_names::kError));
-        return;
-      }
     }
   }
 

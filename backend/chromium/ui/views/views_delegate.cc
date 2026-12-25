@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "base/command_line.h"
+#include "base/files/file_path.h"
 #include "build/build_config.h"
 #include "ui/accessibility/accessibility_features.h"
 #include "ui/base/mojom/window_show_state.mojom.h"
@@ -63,12 +64,6 @@ bool ViewsDelegate::GetSavedWindowPlacement(
   return false;
 }
 
-void ViewsDelegate::NotifyMenuItemFocused(const std::u16string& menu_name,
-                                          const std::u16string& menu_item_name,
-                                          int item_index,
-                                          int item_count,
-                                          bool has_submenu) {}
-
 ViewsDelegate::ProcessMenuAcceleratorResult
 ViewsDelegate::ProcessAcceleratorWhileMenuShowing(
     const ui::Accelerator& accelerator) {
@@ -116,13 +111,5 @@ std::string ViewsDelegate::GetApplicationName() {
   base::FilePath program = base::CommandLine::ForCurrentProcess()->GetProgram();
   return program.BaseName().AsUTF8Unsafe();
 }
-
-
-#if defined(USE_AURA)
-void ViewsDelegate::SetTouchSelectionMenuRunner(
-    std::unique_ptr<TouchSelectionMenuRunnerViews> menu_runner) {
-  touch_selection_menu_runner_ = std::move(menu_runner);
-}
-#endif
 
 }  // namespace views

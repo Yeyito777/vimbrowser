@@ -40,8 +40,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) ElementHighlighter {
 
   static ElementHighlighter* GetElementHighlighter();
 
-  static std::unique_ptr<ElementHighlighter> MakeInstanceForTesting();
-
   // Returns true if `element` can be actually highlighted; if so
   // AddHighlight() will return non-null.
   bool CanBeHighlighted(TrackedElement* element) const;
@@ -52,11 +50,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) ElementHighlighter {
   // Will return nullptr if it can't highlight `element` (or if `element` is
   // null).
   std::unique_ptr<Highlight> AddHighlight(TrackedElement* element);
-
-  template <class T, typename... Args>
-  void MaybeRegisterBackend(Args&&... args) {
-    backends_.MaybeRegister<T>(std::forward<Args>(args)...);
-  }
 
  private:
   friend class base::NoDestructor<ElementHighlighter>;

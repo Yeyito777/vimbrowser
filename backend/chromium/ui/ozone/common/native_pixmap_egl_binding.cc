@@ -11,7 +11,8 @@
 #include "base/notreached.h"
 #include "ui/gfx/linux/drm_util_linux.h"
 #include "ui/gl/gl_bindings.h"
-#include "ui/gl/gl_surface_egl.h"
+#include "ui/gl/gl_display.h"
+#include "ui/gl/gl_utils.h"
 #include "ui/gl/scoped_binders.h"
 
 namespace ui {
@@ -177,7 +178,7 @@ bool NativePixmapEGLBinding::InitializeFromNativePixmap(
     });
 
     bool has_dma_buf_import_modifier =
-        gl::GLSurfaceEGL::GetGLDisplayEGL()
+        gl::GetDefaultDisplayEGL()
             ->ext->b_EGL_EXT_image_dma_buf_import_modifiers;
     CHECK_LE(pixmap->GetNumberOfPlanes(), std::size(kPlaneFDAttrs));
     for (size_t attrs_plane = 0; attrs_plane < pixmap->GetNumberOfPlanes();

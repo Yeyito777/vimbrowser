@@ -98,17 +98,6 @@ class VIEWS_EXPORT InkDropHost {
   void SetCreateHighlightCallback(
       base::RepeatingCallback<std::unique_ptr<InkDropHighlight>()> callback);
 
-  // Callback replacement of CreateInkDropMask().
-  // TODO(pbos): Investigate removing this. It currently is only used by
-  // PieMenuView.
-  void SetCreateMaskCallback(
-      base::RepeatingCallback<std::unique_ptr<InkDropMask>()> callback);
-
-  // Toggles ink drop attention state on/off. If set on, a pulsing highlight
-  // is shown, prompting users to interact with `host_view_`.
-  // Called by components that want to call into user's attention, e.g. IPH.
-  void ToggleAttentionState(bool attention_on);
-
   // Returns the base color for the ink drop.
   SkColor GetBaseColor() const;
 
@@ -133,7 +122,6 @@ class VIEWS_EXPORT InkDropHost {
   // Set whether the ink drop layers should be placed into the region above or
   // below the view layer. The default is kBelow;
   void SetLayerRegion(LayerRegion region);
-  LayerRegion GetLayerRegion() const;
 
   void SetVisibleOpacity(float visible_opacity);
   float GetVisibleOpacity() const;
@@ -141,10 +129,8 @@ class VIEWS_EXPORT InkDropHost {
   void SetHighlightOpacity(std::optional<float> opacity);
 
   void SetSmallCornerRadius(int small_radius);
-  int GetSmallCornerRadius() const;
 
   void SetLargeCornerRadius(int large_radius);
-  int GetLargeCornerRadius() const;
 
   // Animates |ink_drop_| to the desired |ink_drop_state|. Caches |event| as the
   // last_ripple_triggering_event().
@@ -193,7 +179,6 @@ class VIEWS_EXPORT InkDropHost {
 
   View* host_view() { return host_view_; }
   const View* host_view() const { return host_view_; }
-  bool in_attention_state_for_testing() const { return in_attention_state_; }
 
   InkDropMode ink_drop_mode() const { return ink_drop_mode_; }
 

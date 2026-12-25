@@ -58,7 +58,6 @@
 #include "protos/perfetto/trace/track_event/chrome_thread_descriptor.pbzero.h"
 #include "protos/perfetto/trace/track_event/counter_descriptor.pbzero.h"
 #include "protos/perfetto/trace/track_event/process_descriptor.pbzero.h"
-#include "protos/perfetto/trace/track_event/range_of_interest.pbzero.h"
 #include "protos/perfetto/trace/track_event/thread_descriptor.pbzero.h"
 #include "protos/perfetto/trace/track_event/track_descriptor.pbzero.h"
 #include "protos/perfetto/trace/track_event/track_event.pbzero.h"
@@ -102,25 +101,6 @@ TrackEventTokenizer::TrackEventTokenizer(
                          context_->storage->InternString("count"),
                          context_->storage->InternString("bytes")}} {
   base::ignore_result(module_context_);
-}
-
-ModuleResult TrackEventTokenizer::TokenizeRangeOfInterestPacket(
-    RefPtr<PacketSequenceStateGeneration> /*state*/,
-    const protos::pbzero::TracePacket::Decoder& packet,
-    TraceBlobView* packet_blob,
-    int64_t /*packet_timestamp*/) {
-  protos::pbzero::TrackEventRangeOfInterest::Decoder range_of_interest(
-      packet.track_event_range_of_interest());
-  if (!range_of_interest.has_start_us()) {
-    RecordTokenizationError(
-        stats::track_event_range_of_interest_missing_start_us, packet_blob);
-    return ModuleResult::Handled();
-  }
-  track_event_tracker_->set_range_of_interest_us(range_of_interest.start_us());
-  context_->metadata_tracker->SetMetadata(
-      metadata::range_of_interest_start_us,
-      Variadic::Integer(range_of_interest.start_us()));
-  return ModuleResult::Handled();
 }
 
 ModuleResult TrackEventTokenizer::TokenizeTrackDescriptorPacket(

@@ -93,29 +93,10 @@ const char* RealEGLApi::eglQueryStringFn(EGLDisplay dpy, EGLint name) {
   return EGLApiBase::eglQueryStringFn(dpy, name);
 }
 
-bool GetGLWindowSystemBindingInfoEGL(GLWindowSystemBindingInfo* info) {
-  EGLDisplay display = eglGetCurrentDisplay();
-  const char* vendor = eglQueryString(display, EGL_VENDOR);
-  const char* version = eglQueryString(display, EGL_VERSION);
-  const char* extensions = eglQueryString(display, EGL_EXTENSIONS);
-  *info = GLWindowSystemBindingInfo();
-  if (vendor)
-    info->vendor = vendor;
-  if (version)
-    info->version = version;
-  if (extensions)
-    info->extensions = extensions;
-  return true;
-}
-
 void SetDisabledExtensionsEGL(const std::string& disabled_extensions) {
   DCHECK(g_current_egl_context);
   DCHECK(GLContext::TotalGLContexts() == 0);
   g_current_egl_context->SetDisabledExtensions(disabled_extensions);
-}
-
-bool InitializeExtensionSettingsOneOffEGL(GLDisplayEGL* display) {
-  return display->InitializeExtensionSettings();
 }
 
 }  // namespace gl

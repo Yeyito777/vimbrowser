@@ -156,7 +156,7 @@ class V8_EXPORT_PRIVATE IsolateGroup final {
    public:
     void CheckIfMetadataAccessibleFromIsolate(const Isolate* isolate) const {
       if (isolate_ ==
-          reinterpret_cast<Isolate*>(kReadOnlyOrSharedEntryIsolateSentinel)) {
+          reinterpret_cast<Isolate*>(kReadOnlyEntryIsolateSentinel)) {
         return;
       }
       // This should be a `SBXCHECK_EQ()` which doesn't currently work as we
@@ -175,8 +175,8 @@ class V8_EXPORT_PRIVATE IsolateGroup final {
 
    private:
     // This indicates that the metadata entry can be read from any isolates
-    // (in essence, for the read-only or shared pages).
-    static constexpr uintptr_t kReadOnlyOrSharedEntryIsolateSentinel = -1;
+    // (in essence, for the read-only pages).
+    static constexpr uintptr_t kReadOnlyEntryIsolateSentinel = -1;
 
     // Not initialized here: IsolateGroup::operator new() returns zeroed memory.
     BasePage* metadata_;
@@ -256,19 +256,6 @@ class V8_EXPORT_PRIVATE IsolateGroup final {
 #endif  // V8_COMPRESS_POINTERS_IN_MULTIPLE_CAGES
 
   MemorySpan<Address> external_ref_table() { return external_ref_table_; }
-
-  bool has_shared_space_isolate() const {
-    return shared_space_isolate_ != nullptr;
-  }
-
-  Isolate* shared_space_isolate() const {
-    return shared_space_isolate_;
-  }
-
-  void init_shared_space_isolate(Isolate* isolate) {
-    DCHECK(!has_shared_space_isolate());
-    shared_space_isolate_ = isolate;
-  }
 
   OptimizingCompileTaskExecutor* optimizing_compile_task_executor();
 
@@ -416,7 +403,6 @@ class V8_EXPORT_PRIVATE IsolateGroup final {
   base::Mutex mutex_;
   std::unique_ptr<ReadOnlyArtifacts> read_only_artifacts_;
   ReadOnlyHeap* shared_read_only_heap_ = nullptr;
-  Isolate* shared_space_isolate_ = nullptr;
   std::unique_ptr<OptimizingCompileTaskExecutor>
       optimizing_compile_task_executor_;
 

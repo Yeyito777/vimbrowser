@@ -165,9 +165,6 @@ void LayerAnimator::AttachLayerAndTimeline(Compositor* compositor) {
 
   DCHECK(delegate_->GetCcLayer());
   AttachLayerToAnimation(delegate_->GetCcLayer()->id());
-
-  for (auto& layer_animation_sequence : animation_queue_)
-    layer_animation_sequence->OnAnimatorAttached(delegate());
 }
 
 void LayerAnimator::DetachLayerAndTimeline(Compositor* compositor) {
@@ -178,9 +175,6 @@ void LayerAnimator::DetachLayerAndTimeline(Compositor* compositor) {
 
   DetachLayerFromAnimation();
   timeline->DetachAnimation(animation_);
-
-  for (auto& layer_animation_sequence : animation_queue_)
-    layer_animation_sequence->OnAnimatorDetached();
 }
 
 void LayerAnimator::AttachLayerToAnimation(int layer_id) {
@@ -208,10 +202,6 @@ void LayerAnimator::AddThreadedAnimation(
 
 void LayerAnimator::RemoveThreadedAnimation(int keyframe_model_id) {
   animation_->RemoveKeyframeModel(keyframe_model_id);
-}
-
-cc::Animation* LayerAnimator::GetAnimationForTesting() const {
-  return animation_.get();
 }
 
 void LayerAnimator::StartAnimation(LayerAnimationSequence* animation) {
@@ -302,44 +292,6 @@ void LayerAnimator::StartTogether(
   }
 
   adding_animations_ = false;
-  UpdateAnimationState();
-}
-
-
-void LayerAnimator::ScheduleTogether(
-    const std::vector<LayerAnimationSequence*>& animations) {
-  scoped_refptr<LayerAnimator> retain(this);
-
-  // Collect all the affected properties.
-  LayerAnimationElement::AnimatableProperties animated_properties =
-      LayerAnimationElement::UNKNOWN;
-
-  std::vector<LayerAnimationSequence*>::const_iterator iter;
-  for (iter = animations.begin(); iter != animations.end(); ++iter)
-    animated_properties |= (*iter)->properties();
-
-  // Scheduling a zero duration pause that affects all the animated properties
-  // will prevent any of the sequences from animating until there are no
-  // running animations that affect any of these properties.
-  ScheduleAnimation(new LayerAnimationSequence(
-      LayerAnimationElement::CreatePauseElement(animated_properties,
-                                                base::TimeDelta())));
-
-  bool wait_for_group_start = false;
-  for (iter = animations.begin(); iter != animations.end(); ++iter)
-    wait_for_group_start |=
-        delegate_ && (*iter)->IsFirstElementThreaded(delegate_);
-
-  int group_id = cc::AnimationIdProvider::NextGroupId();
-
-  // These animations (provided they don't animate any common properties) will
-  // now animate together if trivially scheduled.
-  for (iter = animations.begin(); iter != animations.end(); ++iter) {
-    (*iter)->set_animation_group_id(group_id);
-    (*iter)->set_waiting_for_group_start(wait_for_group_start);
-    ScheduleAnimation(*iter);
-  }
-
   UpdateAnimationState();
 }
 

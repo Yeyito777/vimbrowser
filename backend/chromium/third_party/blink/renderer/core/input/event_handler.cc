@@ -615,14 +615,10 @@ std::optional<ui::Cursor> EventHandler::SelectCursor(
       // one).
       CHECK(style_image->CachedImage());
 
-      // Compute the concrete object size in DIP based on the
-      // default cursor size obtained from the OS.
+      // Compute the concrete object size in DIP. There is no default cursor
+      // size to base it on.
       const gfx::SizeF size_in_css_pixels =
-          style_image->ImageSize(1,
-                                 gfx::SizeF(page->GetChromeClient()
-                                                .GetScreenInfos(*frame_)
-                                                .system_cursor_size),
-                                 kRespectImageOrientation);
+          style_image->ImageSize(1, gfx::SizeF(), kRespectImageOrientation);
 
       float scale = style_image->ImageScaleFactor();
       Image* image = style_image->CachedImage()->GetImage();
@@ -1129,12 +1125,6 @@ WebInputEventResult EventHandler::HandleMouseMoveOrLeaveEvent(
       scrollbar->MouseMoved(mev.Event());
     }
 
-    // Set Effective pan action before Pointer cursor is updated.
-    const WebPointerEvent web_pointer_event(WebInputEvent::Type::kPointerMove,
-                                            mev.Event().FlattenTransform());
-    pointer_event_manager_->SendEffectivePanActionAtPointer(web_pointer_event,
-                                                            mev.InnerNode());
-
     LocalFrameView* view = frame_->View();
     if (!is_remote_frame && view) {
       std::optional<ui::Cursor> optional_cursor =
@@ -1447,10 +1437,6 @@ void EventHandler::OnScrollbarDestroyed(const Scrollbar& scrollbar) {
 
 Element* EventHandler::GetElementUnderMouse() {
   return mouse_event_manager_->GetElementUnderMouse();
-}
-
-Element* EventHandler::CurrentTouchDownElement() {
-  return pointer_event_manager_->CurrentTouchDownElement();
 }
 
 void EventHandler::SetDelayedNavigationTaskHandle(TaskHandle task_handle) {

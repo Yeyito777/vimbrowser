@@ -84,16 +84,6 @@ static EGLBoolean GL_BINDING_CALL Mock_eglDestroySyncKHR(EGLDisplay dpy,
                                                          EGLSyncKHR sync);
 static EGLint GL_BINDING_CALL Mock_eglDupNativeFenceFDANDROID(EGLDisplay dpy,
                                                               EGLSyncKHR sync);
-static EGLBoolean GL_BINDING_CALL
-Mock_eglGetCompositorTimingANDROID(EGLDisplay dpy,
-                                   EGLSurface surface,
-                                   EGLint numTimestamps,
-                                   EGLint* names,
-                                   EGLnsecsANDROID* values);
-static EGLBoolean GL_BINDING_CALL
-Mock_eglGetCompositorTimingSupportedANDROID(EGLDisplay dpy,
-                                            EGLSurface surface,
-                                            EGLint timestamp);
 static EGLBoolean GL_BINDING_CALL Mock_eglGetConfigAttrib(EGLDisplay dpy,
                                                           EGLConfig config,
                                                           EGLint attribute,
@@ -104,25 +94,6 @@ static EGLSurface GL_BINDING_CALL Mock_eglGetCurrentSurface(EGLint readdraw);
 static EGLDisplay GL_BINDING_CALL
 Mock_eglGetDisplay(EGLNativeDisplayType display_id);
 static EGLint GL_BINDING_CALL Mock_eglGetError(void);
-static EGLBoolean GL_BINDING_CALL
-Mock_eglGetFrameTimestampSupportedANDROID(EGLDisplay dpy,
-                                          EGLSurface surface,
-                                          EGLint timestamp);
-static EGLBoolean GL_BINDING_CALL
-Mock_eglGetFrameTimestampsANDROID(EGLDisplay dpy,
-                                  EGLSurface surface,
-                                  EGLuint64KHR frameId,
-                                  EGLint numTimestamps,
-                                  EGLint* timestamps,
-                                  EGLnsecsANDROID* values);
-static EGLBoolean GL_BINDING_CALL Mock_eglGetMscRateANGLE(EGLDisplay dpy,
-                                                          EGLSurface surface,
-                                                          EGLint* numerator,
-                                                          EGLint* denominator);
-static EGLBoolean GL_BINDING_CALL
-Mock_eglGetNextFrameIdANDROID(EGLDisplay dpy,
-                              EGLSurface surface,
-                              EGLuint64KHR* frameId);
 static EGLDisplay GL_BINDING_CALL
 Mock_eglGetPlatformDisplay(EGLenum platform,
                            void* native_display,
@@ -133,13 +104,6 @@ static EGLBoolean GL_BINDING_CALL Mock_eglGetSyncAttribKHR(EGLDisplay dpy,
                                                            EGLSyncKHR sync,
                                                            EGLint attribute,
                                                            EGLint* value);
-static EGLBoolean GL_BINDING_CALL
-Mock_eglGetSyncValuesCHROMIUM(EGLDisplay dpy,
-                              EGLSurface surface,
-                              EGLuint64CHROMIUM* ust,
-                              EGLuint64CHROMIUM* msc,
-                              EGLuint64CHROMIUM* sbc);
-static void GL_BINDING_CALL Mock_eglHandleGPUSwitchANGLE(EGLDisplay dpy);
 static EGLBoolean GL_BINDING_CALL Mock_eglInitialize(EGLDisplay dpy,
                                                      EGLint* major,
                                                      EGLint* minor);
@@ -180,15 +144,6 @@ static EGLBoolean GL_BINDING_CALL Mock_eglQuerySurface(EGLDisplay dpy,
                                                        EGLSurface surface,
                                                        EGLint attribute,
                                                        EGLint* value);
-static EGLBoolean GL_BINDING_CALL
-Mock_eglQuerySurfacePointerANGLE(EGLDisplay dpy,
-                                 EGLSurface surface,
-                                 EGLint attribute,
-                                 void** value);
-static void GL_BINDING_CALL Mock_eglReacquireHighPowerGPUANGLE(EGLDisplay dpy,
-                                                               EGLContext ctx);
-static void GL_BINDING_CALL Mock_eglReleaseHighPowerGPUANGLE(EGLDisplay dpy,
-                                                             EGLContext ctx);
 static EGLBoolean GL_BINDING_CALL Mock_eglReleaseTexImage(EGLDisplay dpy,
                                                           EGLSurface surface,
                                                           EGLint buffer);

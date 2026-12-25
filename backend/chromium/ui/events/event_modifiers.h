@@ -56,9 +56,6 @@ class EVENTS_EXPORT EventModifiers {
   // Record key press or release for regular modifier key (shift, alt, etc).
   void UpdateModifier(unsigned int modifier, bool down);
 
-  // Record key press or release for locking modifier key (caps lock).
-  void UpdateModifierLock(unsigned int modifier, bool down);
-
   // Directly set the state of a locking modifier key (caps lock).
   void SetModifierLock(unsigned int modifier, bool locked);
 

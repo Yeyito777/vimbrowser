@@ -67,51 +67,6 @@ class QUICHE_EXPORT QuicSession
       public StreamDelegateInterface,
       public QuicControlFrameManager::DelegateInterface {
  public:
-  // An interface from the session to the entity owning the session.
-  // This lets the session notify its owner when the connection
-  // is closed, blocked, etc.
-  // TODO(danzh): split this visitor to separate visitors for client and server
-  // respectively as not all methods in this class are interesting to both
-  // perspectives.
-  class QUICHE_EXPORT Visitor {
-   public:
-    virtual ~Visitor() {}
-
-    // Called when the connection is closed after the streams have been closed.
-    virtual void OnConnectionClosed(QuicConnectionId server_connection_id,
-                                    QuicErrorCode error,
-                                    const std::string& error_details,
-                                    ConnectionCloseSource source) = 0;
-
-    // Called when the session has become write blocked.
-    virtual void OnWriteBlocked(QuicBlockedWriterInterface* blocked_writer) = 0;
-
-    // Called when the session receives reset on a stream from the peer.
-    virtual void OnRstStreamReceived(const QuicRstStreamFrame& frame) = 0;
-
-    // Called when the session receives a STOP_SENDING for a stream from the
-    // peer.
-    virtual void OnStopSendingReceived(const QuicStopSendingFrame& frame) = 0;
-
-    // Called when on whether a NewConnectionId frame can been sent.
-    virtual bool TryAddNewConnectionId(
-        const QuicConnectionId& server_connection_id,
-        const QuicConnectionId& new_connection_id) = 0;
-
-    // Called when a ConnectionId has been retired.
-    virtual void OnConnectionIdRetired(
-        const QuicConnectionId& server_connection_id) = 0;
-
-    virtual void OnServerPreferredAddressAvailable(
-        const QuicSocketAddress& /*server_preferred_address*/) = 0;
-
-    // Called when connection detected path degrading.
-    virtual void OnPathDegrading() = 0;
-
-    // Called when the config has been negotiated.
-    virtual void OnConfigNegotiated(const QuicConfig& config) = 0;
-  };
-
   // Wrapper around a `QuicConfig` which provides access to the underlying
   // config.
   class QUICHE_EXPORT SavedConfig {
@@ -266,13 +221,11 @@ class QUICHE_EXPORT QuicSession
     QuicTime::Delta idle_network_timeout_ = QuicTime::Delta::Zero();
   };
 
-  // Does not take ownership of |connection| or |visitor|.
-  QuicSession(QuicConnection* connection, Visitor* owner,
-              const QuicConfig& config,
+  // Does not take ownership of |connection|.
+  QuicSession(QuicConnection* connection, const QuicConfig& config,
               const ParsedQuicVersionVector& supported_versions,
               QuicStreamCount num_expected_unidirectional_static_streams);
-  QuicSession(QuicConnection* connection, Visitor* owner,
-              const QuicConfig& config,
+  QuicSession(QuicConnection* connection, const QuicConfig& config,
               const ParsedQuicVersionVector& supported_versions,
               QuicStreamCount num_expected_unidirectional_static_streams,
               std::unique_ptr<QuicDatagramQueue::Observer> datagram_observer,
@@ -345,7 +298,6 @@ class QUICHE_EXPORT QuicSession
   bool RetransmitFrames(const QuicFrames& frames,
                         TransmissionType type) override;
   bool IsFrameOutstanding(const QuicFrame& frame) const override;
-  bool HasUnackedCryptoData() const override;
   bool HasUnackedStreamData() const override;
 
   // QuicStreamIdManager::DelegateInterface
@@ -462,7 +414,6 @@ class QUICHE_EXPORT QuicSession
   QuicErrorCode ProcessTransportParameters(const TransportParameters& params,
                                            bool is_resumption,
                                            std::string* error_details) override;
-  void OnHandshakeCallbackDone() override;
   bool PacketFlusherAttached() const override;
   ParsedQuicVersion parsed_version() const override { return version(); }
   void OnEncryptedClientHelloSent(
@@ -622,9 +573,6 @@ class QUICHE_EXPORT QuicSession
 
   // Returns the Google QUIC error code
   QuicErrorCode error() const { return on_closed_frame_.quic_error_code; }
-  // The error code on the wire.  For Google QUIC frames, this has the same
-  // value as `error()`.
-  uint64_t wire_error() const { return on_closed_frame_.wire_error_code; }
   const std::string& error_details() const {
     return on_closed_frame_.error_details;
   }
@@ -729,10 +677,6 @@ class QUICHE_EXPORT QuicSession
     return connection()->helper()->GetClock();
   }
 
-  bool liveness_testing_in_progress() const {
-    return liveness_testing_in_progress_;
-  }
-
   virtual QuicSSLConfig GetSSLConfig() const { return QuicSSLConfig(); }
 
   // Start converting all pending streams to normal streams in the same order as
@@ -747,14 +691,6 @@ class QUICHE_EXPORT QuicSession
       const ParsedQuicVersionVector& client_original_supported_versions) {
     QUICHE_DCHECK_EQ(perspective_, Perspective::IS_CLIENT);
     client_original_supported_versions_ = client_original_supported_versions;
-  }
-
-  // Controls whether the default datagram queue used by the session actually
-  // queues the datagram.  If set to true, the datagrams in the default queue
-  // will be forcefully flushed, potentially bypassing congestion control and
-  // other limitations.
-  void SetForceFlushForDefaultQueue(bool force_flush) {
-    datagram_queue_.SetForceFlush(force_flush);
   }
 
   // Returns the total number of expired datagrams dropped in the default
@@ -777,12 +713,6 @@ class QUICHE_EXPORT QuicSession
 
   // Returns the priority type used by the streams in the session.
   QuicPriorityType priority_type() const { return priority_type_; }
-
-  bool enable_stop_sending_for_zombie_streams() const {
-    return enable_stop_sending_for_zombie_streams_;
-  }
-
-  bool notify_stream_soon_to_destroy() const { return true; }
 
  protected:
   using StreamMap =
@@ -846,15 +776,7 @@ class QUICHE_EXPORT QuicSession
     return false;
   }
 
-  spdy::SpdyPriority GetSpdyPriorityofStream(QuicStreamId stream_id) const {
-    return write_blocked_streams_->GetPriorityOfStream(stream_id)
-        .http()
-        .urgency;
-  }
-
   size_t pending_streams_size() const { return pending_stream_map_.size(); }
-
-  ClosedStreams* closed_streams() { return &closed_streams_; }
 
   QuicWriteBlockedListInterface* write_blocked_streams() {
     return write_blocked_streams_.get();
@@ -878,15 +800,7 @@ class QUICHE_EXPORT QuicSession
   virtual void HandleRstOnValidNonexistentStream(
       const QuicRstStreamFrame& frame);
 
-  QuicControlFrameManager& control_frame_manager() {
-    return control_frame_manager_;
-  }
-
   QuicDatagramQueue* datagram_queue() { return &datagram_queue_; }
-
-  size_t num_static_streams() const { return num_static_streams_; }
-
-  size_t num_zombie_streams() const { return num_zombie_streams_; }
 
   bool was_zero_rtt_rejected() const { return was_zero_rtt_rejected_; }
 
@@ -942,8 +856,6 @@ class QUICHE_EXPORT QuicSession
       QuicStreamCount max_streams_accepted_per_loop) {
     max_streams_accepted_per_loop_ = max_streams_accepted_per_loop;
   }
-
-  bool enforce_immediate_goaway() const { return true; }
 
   void set_delete_config(bool delete_config) {
     saved_config_.set_delete_config(delete_config);
@@ -1085,8 +997,6 @@ class QUICHE_EXPORT QuicSession
 
   QuicPriorityType priority_type_;
 
-  const bool enable_stop_sending_for_zombie_streams_ = true;
-
   // This indicates a liveness testing is in progress, and push back the
   // creation of new outgoing bidirectional streams.
   bool liveness_testing_in_progress_;
@@ -1114,9 +1024,6 @@ class QUICHE_EXPORT QuicSession
 
   // Clean up closed_streams_ when this alarm fires.
   std::unique_ptr<QuicAlarm> closed_streams_clean_up_alarm_;
-
-  // May be null.
-  Visitor* visitor_;
 
   // Total number of datagram frames declared lost within the session.
   uint64_t total_datagrams_lost_ = 0;

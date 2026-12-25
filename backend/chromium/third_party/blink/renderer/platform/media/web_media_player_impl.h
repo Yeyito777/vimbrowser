@@ -174,11 +174,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   bool HasVideo() const override;
   bool HasAudio() const override;
 
-  void EnabledAudioTracksChanged(
-      std::optional<WebMediaPlayer::TrackId> enabled_track_id) override;
-  void SelectedVideoTrackChanged(
-      std::optional<WebMediaPlayer::TrackId> selected_track_id) override;
-
   // Dimensions of the video.
   gfx::Size NaturalSize() const override;
 
@@ -490,6 +485,8 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   //   (see https://crbug.com/41293579),
   // - right after the pipeline has resumed if the video is not hidden.
   void EnableVideoTrackIfNeeded();
+  void SelectedVideoTrackChanged(
+      std::optional<WebMediaPlayer::TrackId> selected_track_id);
 
   // Overrides the pipeline statistics returned by GetPiplineStatistics() for
   // tests.

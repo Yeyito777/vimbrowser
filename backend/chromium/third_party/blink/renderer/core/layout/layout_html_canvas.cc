@@ -118,20 +118,4 @@ void LayoutHTMLCanvas::WillBeDestroyed() {
   To<HTMLCanvasElement>(GetNode())->LayoutObjectDestroyed();
 }
 
-void LayoutHTMLCanvas::Trace(Visitor* visitor) const {
-  visitor->Trace(children_);
-  LayoutReplaced::Trace(visitor);
-}
-
-bool LayoutHTMLCanvas::IsChildAllowed(LayoutObject* child,
-                                      const ComputedStyle& style) const {
-  NOT_DESTROYED();
-  if (!IsA<Element>(GetNode()) || child->IsText()) {
-    return false;
-  }
-
-  const auto* canvas = To<HTMLCanvasElement>(GetNode());
-  return canvas->layoutSubtree();
-}
-
 }  // namespace blink

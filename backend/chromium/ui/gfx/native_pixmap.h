@@ -15,8 +15,6 @@
 #include "ui/gfx/native_ui_types.h"
 
 namespace gfx {
-struct OverlayPlaneData;
-class GpuFence;
 
 // This represents a buffer that can be directly imported via GL for
 // rendering, or exported via dma-buf fds.
@@ -50,21 +48,6 @@ class COMPONENT_EXPORT(GFX) NativePixmap
   // TODO(posciak): crbug.com/771863, remove this once a different mechanism
   // for protected shared memory buffers is implemented.
   virtual uint32_t GetUniqueId() const = 0;
-
-  // Sets the overlay plane to switch to at the next page flip.
-  // |widget| specifies the screen to display this overlay plane on.
-  // |acquire_fences| specifies gpu fences to wait on before the pixmap is ready
-  // to be displayed. These fence are fired when the gpu has finished writing to
-  // the pixmap.
-  // |release_fences| specifies gpu fences that are signalled when the pixmap
-  // has been displayed and is ready for reuse.
-  // |overlay_plane_data| specifies overlay data such as opacity, z_order, size,
-  // etc.
-  virtual bool ScheduleOverlayPlane(
-      gfx::AcceleratedWidget widget,
-      const gfx::OverlayPlaneData& overlay_plane_data,
-      std::vector<gfx::GpuFence> acquire_fences,
-      std::vector<gfx::GpuFence> release_fences) = 0;
 
   // Export the buffer for sharing across processes.
   // Any file descriptors in the exported handle are owned by the caller.

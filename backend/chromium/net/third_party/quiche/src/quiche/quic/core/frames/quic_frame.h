@@ -123,10 +123,6 @@ QUICHE_EXPORT void DeleteFrames(QuicFrames* frames);
 // Delete the sub-frame contained in |frame|.
 QUICHE_EXPORT void DeleteFrame(QuicFrame* frame);
 
-// Deletes all the QuicStreamFrames for the specified |stream_id|.
-QUICHE_EXPORT void RemoveFramesForStream(QuicFrames* frames,
-                                         QuicStreamId stream_id);
-
 // Returns true if |frames| contains at least one message frame.
 QUICHE_EXPORT bool HasDatagramFrame(const QuicFrames& frames);
 

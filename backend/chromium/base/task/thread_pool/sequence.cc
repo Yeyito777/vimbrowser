@@ -92,7 +92,8 @@ void Sequence::Transaction::PushImmediateTask(Task task) {
   sequence()->queue_.push(std::move(task));
 
   if (queue_was_empty) {
-    sequence()->UpdateReadyTimes();
+    sequence()->ready_time_.store(sequence()->queue_.front().queue_time,
+                                  std::memory_order_relaxed);
   }
 
   // AddRef() matched by manual Release() when the sequence has no more tasks
@@ -102,47 +103,6 @@ void Sequence::Transaction::PushImmediateTask(Task task) {
   }
 }
 
-bool Sequence::Transaction::PushDelayedTask(Task task) {
-  // In a Transaction.
-  AnnotateLockAcquired annotate(sequence()->lock_);
-
-  // Use CHECK instead of DCHECK to crash earlier. See http://crbug.com/711167
-  // for details.
-  CHECK(task.task);
-  DCHECK(!task.queue_time.is_null());
-  DCHECK(!task.delayed_run_time.is_null());
-
-  bool top_will_change = sequence()->DelayedSortKeyWillChange(task);
-  bool was_empty = sequence()->IsEmpty();
-
-  MaybeMakeCriticalClosure(sequence()->traits_.shutdown_behavior(), task);
-
-  sequence()->delayed_queue_.insert(std::move(task));
-
-  if (sequence()->queue_.empty()) {
-    sequence()->UpdateReadyTimes();
-  }
-
-  // AddRef() matched by manual Release() when the sequence has no more tasks
-  // to run (in DidProcessTask() or Clear()).
-  if (was_empty && !sequence()->has_worker_ && sequence()->task_runner()) {
-    sequence()->task_runner()->AddRef();
-  }
-
-  return top_will_change;
-}
-
-// Delayed tasks are ordered by latest_delayed_run_time(). The top task may
-// not be the first task eligible to run, but tasks will always become ripe
-// before their latest_delayed_run_time().
-bool Sequence::DelayedTaskGreater::operator()(const Task& lhs,
-                                              const Task& rhs) const {
-  TimeTicks lhs_latest_delayed_run_time = lhs.latest_delayed_run_time();
-  TimeTicks rhs_latest_delayed_run_time = rhs.latest_delayed_run_time();
-  return std::tie(lhs_latest_delayed_run_time, lhs.sequence_num) >
-         std::tie(rhs_latest_delayed_run_time, rhs.sequence_num);
-}
-
 TaskSource::RunStatus Sequence::WillRunTask() {
   // There should never be a second call to WillRunTask() before DidProcessTask
   // since the RunStatus is always marked a saturated.
@@ -150,68 +110,14 @@ TaskSource::RunStatus Sequence::WillRunTask() {
 
   // It's ok to access |has_worker_| outside of a Transaction since
   // WillRunTask() is externally synchronized, always called in sequence with
-  // TakeTask() and DidProcessTask() and only called if HasReadyTasks(), which
-  // means it won't race with Push[Immediate/Delayed]Task().
+  // TakeTask() and DidProcessTask() and only called if there is a task,
+  // which means it won't race with PushImmediateTask().
   has_worker_ = true;
   return RunStatus::kAllowedSaturated;
 }
 
-bool Sequence::OnBecomeReady() {
-  DCHECK(!has_worker_);
-  // std::memory_order_relaxed is sufficient because no other state is
-  // synchronized with |is_immediate_| outside of |lock_|.
-  return !is_immediate_.exchange(true, std::memory_order_relaxed);
-}
-
 size_t Sequence::GetRemainingConcurrency() const {
   return 1;
-}
-
-Task Sequence::TakeNextImmediateTask() {
-  Task next_task = std::move(queue_.front());
-  queue_.pop();
-  return next_task;
-}
-
-Task Sequence::TakeEarliestTask() {
-  if (queue_.empty()) {
-    return delayed_queue_.take_top();
-  }
-
-  if (delayed_queue_.empty()) {
-    return TakeNextImmediateTask();
-  }
-
-  // Both queues contain at least a task. Decide from which one the task should
-  // be taken.
-  if (queue_.front().queue_time <=
-      delayed_queue_.top().latest_delayed_run_time()) {
-    return TakeNextImmediateTask();
-  }
-
-  return delayed_queue_.take_top();
-}
-
-void Sequence::UpdateReadyTimes() {
-  DCHECK(!IsEmpty());
-  if (queue_.empty()) {
-    latest_ready_time_.store(delayed_queue_.top().latest_delayed_run_time(),
-                             std::memory_order_relaxed);
-    earliest_ready_time_.store(delayed_queue_.top().earliest_delayed_run_time(),
-                               std::memory_order_relaxed);
-    return;
-  }
-
-  if (delayed_queue_.empty()) {
-    latest_ready_time_.store(queue_.front().queue_time,
-                             std::memory_order_relaxed);
-  } else {
-    latest_ready_time_.store(
-        std::min(queue_.front().queue_time,
-                 delayed_queue_.top().latest_delayed_run_time()),
-        std::memory_order_relaxed);
-  }
-  earliest_ready_time_.store(TimeTicks(), std::memory_order_relaxed);
 }
 
 Task Sequence::TakeTask(TaskSource::Transaction* transaction) {
@@ -220,12 +126,13 @@ Task Sequence::TakeTask(TaskSource::Transaction* transaction) {
 
   DCHECK(has_worker_);
   DCHECK(is_immediate_.load(std::memory_order_relaxed));
-  DCHECK(!queue_.empty() || !delayed_queue_.empty());
+  DCHECK(!IsEmpty());
 
-  auto next_task = TakeEarliestTask();
+  Task next_task = std::move(queue_.front());
+  queue_.pop();
 
   if (!IsEmpty()) {
-    UpdateReadyTimes();
+    ready_time_.store(queue_.front().queue_time, std::memory_order_relaxed);
   }
 
   return next_task;
@@ -253,55 +160,10 @@ bool Sequence::DidProcessTask(TaskSource::Transaction* transaction) {
   return true;
 }
 
-bool Sequence::WillReEnqueue(TimeTicks now,
-                             TaskSource::Transaction* transaction) {
-  CheckedAutoLockMaybe auto_lock(transaction ? nullptr : &lock_);
-  AnnotateLockAcquired annotate(lock_);
-
-  // This should always be called from a worker thread and it will be
-  // called after DidProcessTask().
-  DCHECK(is_immediate_.load(std::memory_order_relaxed));
-
-  bool has_ready_tasks = HasReadyTasks(now);
-  if (!has_ready_tasks) {
-    is_immediate_.store(false, std::memory_order_relaxed);
-  }
-
-  return has_ready_tasks;
-}
-
-bool Sequence::DelayedSortKeyWillChange(const Task& delayed_task) const {
-  // If sequence has already been picked up by a worker or moved, no need to
-  // proceed further here.
-  if (is_immediate_.load(std::memory_order_relaxed)) {
-    return false;
-  }
-
-  if (IsEmpty()) {
-    return true;
-  }
-
-  return delayed_task.latest_delayed_run_time() <
-         delayed_queue_.top().latest_delayed_run_time();
-}
-
-bool Sequence::HasReadyTasks(TimeTicks now) const {
-  return now >= TS_UNCHECKED_READ(earliest_ready_time_)
-                    .load(std::memory_order_relaxed);
-}
-
-bool Sequence::HasImmediateTasks() const {
-  return !queue_.empty();
-}
-
 TaskSourceSortKey Sequence::GetSortKey() const {
   return TaskSourceSortKey(
       thread_type_racy(),
-      TS_UNCHECKED_READ(latest_ready_time_).load(std::memory_order_relaxed));
-}
-
-TimeTicks Sequence::GetDelayedSortKey() const {
-  return TS_UNCHECKED_READ(latest_ready_time_).load(std::memory_order_relaxed);
+      TS_UNCHECKED_READ(ready_time_).load(std::memory_order_relaxed));
 }
 
 std::optional<Task> Sequence::Clear(TaskSource::Transaction* transaction) {
@@ -313,22 +175,16 @@ std::optional<Task> Sequence::Clear(TaskSource::Transaction* transaction) {
     ReleaseTaskRunner();
   }
 
-  return Task(
-      FROM_HERE,
-      base::BindOnce(
-          [](base::queue<Task> queue,
-             base::IntrusiveHeap<Task, DelayedTaskGreater> delayed_queue) {
-            while (!queue.empty()) {
-              queue.pop();
-            }
-
-            while (!delayed_queue.empty()) {
-              delayed_queue.pop();
-            }
-          },
-          std::move(queue_), std::move(delayed_queue_)),
-      TimeTicks(), TimeDelta(), TimeDelta(),
-      static_cast<int>(reinterpret_cast<intptr_t>(this)));
+  return Task(FROM_HERE,
+              base::BindOnce(
+                  [](base::queue<Task> queue) {
+                    while (!queue.empty()) {
+                      queue.pop();
+                    }
+                  },
+                  std::move(queue_)),
+              TimeTicks(), TimeDelta(), TimeDelta(),
+              static_cast<int>(reinterpret_cast<intptr_t>(this)));
 }
 
 void Sequence::ReleaseTaskRunner() {
@@ -362,7 +218,7 @@ ExecutionEnvironment Sequence::GetExecutionEnvironment() {
 }
 
 bool Sequence::IsEmpty() const {
-  return queue_.empty() && delayed_queue_.empty();
+  return queue_.empty();
 }
 
 }  // namespace base::internal

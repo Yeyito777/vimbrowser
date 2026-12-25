@@ -19,7 +19,6 @@
 
 namespace gfx {
 
-struct GpuFenceHandle;
 }  // namespace gfx
 
 namespace gpu {
@@ -66,9 +65,7 @@ class GPU_IPC_SERVICE_EXPORT SharedImageStub {
       std::string debug_label,
       std::optional<SharedImagePoolId> pool_id = std::nullopt);
 
-  bool UpdateSharedImage(const Mailbox& mailbox,
-                         gfx::GpuFenceHandle in_fence_handle);
-
+  bool UpdateSharedImage(const Mailbox& mailbox);
 
   bool MakeContextCurrent(bool needs_gl = false);
 
@@ -82,8 +79,7 @@ class GPU_IPC_SERVICE_EXPORT SharedImageStub {
       mojom::CreateSharedImageWithDataParamsPtr params);
   void OnCreateSharedImageWithBuffer(
       mojom::CreateSharedImageWithBufferParamsPtr params);
-  void OnUpdateSharedImage(const Mailbox& mailbox,
-                           gfx::GpuFenceHandle in_fence_handle);
+  void OnUpdateSharedImage(const Mailbox& mailbox);
   void OnAddReference(const Mailbox& mailbox);
 
   void OnDestroySharedImage(const Mailbox& mailbox);

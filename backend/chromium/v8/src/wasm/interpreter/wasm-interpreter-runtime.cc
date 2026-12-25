@@ -1754,11 +1754,10 @@ WasmInterpreterRuntime::CheckIndirectCallSignature(uint32_t table_index,
                                                    uint32_t entry_index,
                                                    uint32_t sig_index) const {
   const WasmTable& table = module_->tables[table_index];
-  bool needs_type_check =
-      !EquivalentTypes(table.type.AsNonNull(),
-                       ValueType::Ref(ModuleTypeIndex({sig_index}), false,
-                                      RefTypeKind::kFunction),
-                       module_, module_);
+  bool needs_type_check = !EquivalentTypes(
+      table.type.AsNonNull(),
+      ValueType::Ref(ModuleTypeIndex({sig_index}), RefTypeKind::kFunction),
+      module_, module_);
   bool needs_null_check = table.type.is_nullable();
 
   // Copied from Liftoff.
@@ -2410,11 +2409,7 @@ ExternalCallResult WasmInterpreterRuntime::CallExternalWasmFunction(
 }
 
 DirectHandle<Map> WasmInterpreterRuntime::RttCanon(uint32_t type_index) const {
-  bool type_is_shared = module_->types[type_index].is_shared;
-  DirectHandle<WasmTrustedInstanceData> data =
-      type_is_shared
-          ? direct_handle(wasm_trusted_instance_data()->shared_part(), isolate_)
-          : wasm_trusted_instance_data();
+  DirectHandle<WasmTrustedInstanceData> data = wasm_trusted_instance_data();
   DirectHandle<Map> rtt{
       TrustedCast<Map>(data->managed_object_maps()->get(type_index)), isolate_};
   return rtt;
@@ -2425,18 +2420,15 @@ WasmInterpreterRuntime::StructNewUninitialized(uint32_t index) const {
   const TypeDefinition& type = module_->types[index];
   const StructType* struct_type = module_->struct_type({index});
   DirectHandle<Map> rtt = RttCanon(index);
-  return {
-      isolate_->factory()->NewWasmStructUninitialized(
-          struct_type, rtt,
-          type.is_shared ? AllocationType::kSharedOld : AllocationType::kYoung),
-      struct_type};
+  return {isolate_->factory()->NewWasmStructUninitialized(
+              struct_type, rtt, AllocationType::kYoung),
+          struct_type};
 }
 
 WasmInterpreterRuntime::ArrayNewResult
 WasmInterpreterRuntime::ArrayNewUninitialized(uint32_t length,
                                               uint32_t array_index) const {
   const ArrayType* array_type = GetArrayType(array_index);
-  const bool is_shared = module_->type(ModuleTypeIndex{array_index}).is_shared;
   if (V8_UNLIKELY(static_cast<int>(length) < 0 ||
                   static_cast<int>(length) >
                       WasmArray::MaxLength(array_type))) {
@@ -2446,8 +2438,7 @@ WasmInterpreterRuntime::ArrayNewUninitialized(uint32_t length,
   DirectHandle<Map> rtt = RttCanon(array_index);
   return {
       {isolate_->factory()->NewWasmArrayUninitialized(length, rtt), isolate_},
-      array_type,
-      is_shared};
+      array_type};
 }
 
 WasmRef WasmInterpreterRuntime::WasmArrayNewSegment(uint32_t array_index,

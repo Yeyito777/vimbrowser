@@ -979,14 +979,6 @@ bool WebMediaPlayerImpl::HasAudio() const {
   return pipeline_metadata_.has_audio;
 }
 
-void WebMediaPlayerImpl::EnabledAudioTracksChanged(
-    std::optional<WebMediaPlayer::TrackId> enabled_track_id) {
-  DCHECK(main_task_runner_->BelongsToCurrentThread());
-  auto media_track_id = ConvertTrackType(std::move(enabled_track_id));
-  media_log_->AddEvent<MediaLogEvent::kAudioTrackChange>(media_track_id);
-  pipeline_controller_->OnEnabledAudioTracksChanged(media_track_id);
-}
-
 void WebMediaPlayerImpl::SelectedVideoTrackChanged(
     std::optional<WebMediaPlayer::TrackId> selected_track_id) {
   DCHECK(main_task_runner_->BelongsToCurrentThread());

@@ -58,14 +58,6 @@ void TaskSource::ClearImmediateHeapHandle() {
   immediate_pq_heap_handle_ = HeapHandle();
 }
 
-void TaskSource::SetDelayedHeapHandle(const HeapHandle& handle) {
-  delayed_pq_heap_handle_ = handle;
-}
-
-void TaskSource::ClearDelayedHeapHandle() {
-  delayed_pq_heap_handle_ = HeapHandle();
-}
-
 TaskSource::TaskSource(const TaskTraits& traits,
                        TaskSourceExecutionMode execution_mode,
                        ThreadType originating_thread_type)
@@ -173,15 +165,6 @@ bool RegisteredTaskSource::DidProcessTask(
   run_step_ = State::kInitial;
 #endif  // DCHECK_IS_ON()
   return task_source_->DidProcessTask(transaction);
-}
-
-bool RegisteredTaskSource::WillReEnqueue(TimeTicks now,
-                                         TaskSource::Transaction* transaction) {
-  DCHECK(!transaction || transaction->task_source() == get());
-#if DCHECK_IS_ON()
-  DCHECK_EQ(State::kInitial, run_step_);
-#endif  // DCHECK_IS_ON()
-  return task_source_->WillReEnqueue(now, transaction);
 }
 
 RegisteredTaskSource::RegisteredTaskSource(

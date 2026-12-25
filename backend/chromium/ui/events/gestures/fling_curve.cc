@@ -86,22 +86,4 @@ bool FlingCurve::ComputeScrollOffset(base::TimeTicks time,
   return still_active;
 }
 
-bool FlingCurve::ComputeScrollDeltaAtTime(base::TimeTicks current,
-                                          gfx::Vector2dF* delta) {
-  DCHECK(delta);
-  if (current <= previous_timestamp_) {
-    *delta = gfx::Vector2dF();
-    return true;
-  }
-
-  previous_timestamp_ = current;
-
-  gfx::Vector2dF offset, velocity;
-  bool still_active = ComputeScrollOffset(current, &offset, &velocity);
-
-  *delta = offset - cumulative_scroll_;
-  cumulative_scroll_ = offset;
-  return still_active;
-}
-
 }  // namespace ui

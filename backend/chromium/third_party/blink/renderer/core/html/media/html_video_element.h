@@ -152,10 +152,6 @@ class CORE_EXPORT HTMLVideoElement final
 
   VideoWakeLock* wake_lock_for_tests() const { return wake_lock_.Get(); }
 
-  bool poster_deferred_for_lazy_load_for_tests() const {
-    return poster_deferred_for_lazy_load_;
-  }
-
  protected:
   // EventTarget overrides.
   void AddedEventListener(const AtomicString& event_type,
@@ -178,7 +174,6 @@ class CORE_EXPORT HTMLVideoElement final
   LayoutObject* CreateLayoutObject(const ComputedStyle&) override;
   void AttachLayoutTree(AttachContext&) override;
   void UpdatePosterImage();
-  void UpdatePosterImageInternal();
   void ParseAttribute(const AttributeModificationParams&) override;
   bool IsPresentationAttribute(const QualifiedName&) const override;
   void CollectStyleForPresentationAttribute(
@@ -188,11 +183,8 @@ class CORE_EXPORT HTMLVideoElement final
   bool IsURLAttribute(const Attribute&) const override;
   const AtomicString ImageSourceURL() const override;
 
-  void OnPlay() final;
   void OnLoadStarted() final;
   void OnLoadFinished() final;
-  void OnLazyLoadResumed() final;
-
   void DidMoveToNewDocument(Document& old_document) override;
 
   void OnIntersectionChangedForLazyLoad(
@@ -218,9 +210,6 @@ class CORE_EXPORT HTMLVideoElement final
 
   // True, if the video element occupies most of the viewport.
   bool mostly_filling_viewport_ : 1 = false;
-
-  // True if poster loading was deferred because loading=lazy.
-  bool poster_deferred_for_lazy_load_ : 1 = false;
 
   // Used to fulfill blink::Image requests (CreateImage(),
   // GetSourceImageForCanvas(), etc). Created on demand.

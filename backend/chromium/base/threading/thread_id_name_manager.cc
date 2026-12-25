@@ -40,10 +40,6 @@ ThreadIdNameManager* ThreadIdNameManager::GetInstance() {
                    LeakySingletonTraits<ThreadIdNameManager>>::get();
 }
 
-const char* ThreadIdNameManager::GetDefaultInternedString() {
-  return g_default_name->c_str();
-}
-
 void ThreadIdNameManager::RegisterThread(PlatformThreadHandle::Handle handle,
                                          PlatformThreadId id) {
   AutoLock locked(lock_);

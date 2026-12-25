@@ -334,19 +334,6 @@ class ReceiverSetBase {
     return state_.RemoveWithReason(id, custom_reason_code, description);
   }
 
-  // Unbinds and takes all receivers in this set.
-  std::vector<PendingType> TakeReceivers() {
-    ReceiverSetState::EntryMap entries;
-    std::swap(state_.entries(), entries);
-    std::vector<PendingType> pending_receivers;
-    for (auto& entry : entries) {
-      ReceiverEntry& receiver =
-          static_cast<ReceiverEntry&>(entry.second->receiver());
-      pending_receivers.push_back(receiver.Unbind());
-    }
-    return pending_receivers;
-  }
-
   // Similar to the method above, but it also includes the receiver's context.
   std::vector<std::pair<PendingType, Context>> TakeReceiversWithContext() {
     static_assert(ContextTraits::SupportsContext(),

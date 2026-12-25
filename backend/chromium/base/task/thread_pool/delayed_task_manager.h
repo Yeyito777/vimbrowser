@@ -56,12 +56,6 @@ class BASE_EXPORT DelayedTaskManager {
   // Pop and post all the ripe tasks in the delayed task queue.
   void ProcessRipeTasks();
 
-  // Returns the |delayed_run_time| of the next scheduled task, if any.
-  std::optional<TimeTicks> NextScheduledRunTime() const;
-
-  // Returns the DelayPolicy for the next delayed task.
-  subtle::DelayPolicy TopTaskDelayPolicyForTesting() const;
-
   // Must be invoked before deleting the delayed task manager. The caller must
   // flush tasks posted to the service thread by this before deleting the
   // delayed task manager.

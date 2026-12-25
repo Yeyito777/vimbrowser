@@ -148,8 +148,4 @@ const ShadowDetails& ShadowDetails::Get(int radius,
   return inserted_item.second;
 }
 
-size_t ShadowDetails::GetDetailsCacheSizeForTest() {
-  return g_shadow_cache.Get().size();
-}
-
 }  // namespace gfx

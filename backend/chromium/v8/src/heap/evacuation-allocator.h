@@ -41,9 +41,6 @@ class EvacuationAllocator {
   MainAllocator* code_space_allocator() {
     return &code_space_allocator_.value();
   }
-  MainAllocator* shared_space_allocator() {
-    return &shared_space_allocator_.value();
-  }
   MainAllocator* trusted_space_allocator() {
     return &trusted_space_allocator_.value();
   }
@@ -54,7 +51,6 @@ class EvacuationAllocator {
   std::optional<MainAllocator> new_space_allocator_;
   std::optional<MainAllocator> old_space_allocator_;
   std::optional<MainAllocator> code_space_allocator_;
-  std::optional<MainAllocator> shared_space_allocator_;
   std::optional<MainAllocator> trusted_space_allocator_;
 };
 

@@ -559,7 +559,4 @@ void BruschettaInstallerView::UninstallBruschettaFinished(bool success) {
 }
 
 BEGIN_METADATA(BruschettaInstallerView)
-ADD_READONLY_PROPERTY_METADATA(std::u16string, PrimaryMessage)
-ADD_READONLY_PROPERTY_METADATA(std::u16string, SecondaryMessage)
-ADD_READONLY_PROPERTY_METADATA(int, CurrentDialogButtons)
 END_METADATA

@@ -38,34 +38,18 @@ class COMPONENT_EXPORT(UI_BASE) Command {
   Command(const Command& other) = default;
   virtual ~Command() = default;
 
-  // The platform value for the Command.
-  static std::string CommandPlatform();
-
-  // Parse a string as an accelerator. If the accelerator is unparsable then
-  // a generic ui::Accelerator object will be returns (with key_code Unknown).
-  static ui::Accelerator StringToAccelerator(std::string_view accelerator);
-
-  // Returns the string representation of an accelerator without localizing the
-  // shortcut text (like accelerator::GetShortcutText() does).
-  static std::string AcceleratorToString(const ui::Accelerator& accelerator);
-
   // Accessors:
   const std::string& command_name() const { return command_name_; }
   const ui::Accelerator& accelerator() const { return accelerator_; }
   const std::u16string& description() const { return description_; }
   bool global() const { return global_; }
 
-  // Setter:
-  void set_command_name(std::string_view command_name) {
-    command_name_ = command_name;
-  }
   void set_accelerator(const ui::Accelerator& accelerator) {
     accelerator_ = accelerator;
   }
   void set_description(std::u16string_view description) {
     description_ = description;
   }
-  void set_global(bool global) { global_ = global; }
 
  protected:
   // Parse an |accelerator| for a given platform (specified by |platform_key|)

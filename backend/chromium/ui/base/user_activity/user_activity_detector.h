@@ -48,17 +48,12 @@ class COMPONENT_EXPORT(UI_BASE) UserActivityDetector
   // Called when displays are about to be turned on or off.
   void OnDisplayPowerChanging();
 
-  // Handles reports of user activity originating from outside of
-  // PlatformEventSource (e.g. the window server).
-  void HandleExternalUserActivity();
-
   // PlatformEventObserver:
   void WillProcessEvent(const PlatformEvent& platform_event) override {}
   void DidProcessEvent(const PlatformEvent& platform_event) override;
   void PlatformEventSourceDestroying() override;
 
   void ResetStateForTesting();
-  void InitPlatformEventSourceObservationForTesting();
 
  private:
   friend class base::NoDestructor<UserActivityDetector>;

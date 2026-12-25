@@ -141,10 +141,6 @@ class VIEWS_EXPORT Textfield : public View,
   // e.g. TEXT_INPUT_TYPE_NUMBER should take only numbers.
   void SetTextInputType(ui::TextInputType type);
 
-  // Sets the input flags so that the system input methods can turn on/off some
-  // features. The flags is the bit map of ui::TextInputFlags.
-  void SetTextInputFlags(int flags);
-
   // Gets the text for the Textfield.
   // NOTE: Call sites should take care to not reveal the text for a password
   // textfield.
@@ -215,9 +211,6 @@ class VIEWS_EXPORT Textfield : public View,
   SkColor GetBackgroundColor() const;
   void SetBackgroundColor(SkColor color);
 
-  // Getter/Setter methods for `is_background_enabled_` which controls
-  // whether a background is drawn for this view.
-  bool GetBackgroundEnabled() const;
   void SetBackgroundEnabled(bool enabled);
 
   // Gets/sets the selection text color to be used when painting the Textfield.
@@ -229,19 +222,11 @@ class VIEWS_EXPORT Textfield : public View,
   SkColor GetSelectionBackgroundColor() const;
   void SetSelectionBackgroundColor(SkColor color);
 
-  // Gets/Sets whether or not the cursor is enabled.
-  bool GetCursorEnabled() const;
   void SetCursorEnabled(bool enabled);
 
   // Gets/Sets the fonts used when rendering the text within the Textfield.
   const gfx::FontList& GetFontList() const;
   void SetFontList(const gfx::FontList& font_list);
-
-  // Sets the default width of the text control. See default_width_in_chars_.
-  void SetDefaultWidthInChars(int default_width);
-
-  // Sets the minimum width of the text control. See minimum_width_in_chars_.
-  void SetMinimumWidthInChars(int minimum_width);
 
   // Gets/Sets the text to display when empty.
   std::u16string_view GetPlaceholderText() const;
@@ -249,10 +234,6 @@ class VIEWS_EXPORT Textfield : public View,
 
   void set_placeholder_text_color(SkColor color) {
     placeholder_text_color_ = color;
-  }
-
-  void set_placeholder_font_list(const gfx::FontList& font_list) {
-    placeholder_font_list_ = font_list;
   }
 
   int placeholder_text_draw_flags() const {
@@ -263,11 +244,6 @@ class VIEWS_EXPORT Textfield : public View,
   }
 
   bool force_text_directionality() const { return force_text_directionality_; }
-  void set_force_text_directionality(bool force) {
-    force_text_directionality_ = force;
-  }
-
-  bool drop_cursor_visible() const { return drop_cursor_visible_; }
 
   // Gets/Sets whether to indicate the textfield has invalid content.
   bool GetInvalid() const;
@@ -278,23 +254,11 @@ class VIEWS_EXPORT Textfield : public View,
   gfx::HorizontalAlignment GetHorizontalAlignment() const;
   void SetHorizontalAlignment(gfx::HorizontalAlignment alignment);
 
-  // Displays a virtual keyboard or alternate input view if enabled.
-  void ShowVirtualKeyboardIfEnabled();
-
-  // Returns whether or not an IME is composing text.
-  bool IsIMEComposing() const;
-
   // Gets the selected logical text range.
   const gfx::Range& GetSelectedRange() const;
 
   // Selects the specified logical text range.
   void SetSelectedRange(const gfx::Range& range);
-
-  // Without clearing the current selected range, adds |range| as an additional
-  // selection.
-  // NOTE: Unlike SetSelectedRange(), this will not fire any accessibility
-  // notifications.
-  void AddSecondarySelectedRange(const gfx::Range& range);
 
   // Gets the text selection model.
   const gfx::SelectionModel& GetSelectionModel() const;
@@ -322,19 +286,9 @@ class VIEWS_EXPORT Textfield : public View,
   // Set extra spacing placed between glyphs; used for obscured text styling.
   void SetObscuredGlyphSpacing(int spacing);
 
-  std::optional<size_t> GetPasswordCharRevealIndex() const {
-    return password_char_reveal_index_;
-  }
-
-  void SetExtraInsets(const gfx::Insets& insets);
-
   // Fits the textfield to the local bounds, applying internal padding and
   // updating the cursor position and visibility.
   void FitToLocalBounds();
-
-  // Getter/Setter methods for `use_default_border_`.
-  bool GetUseDefaultBorder() const;
-  void SetUseDefaultBorder(bool use_default_border);
 
   // Removes the Inkdrop hover effect.
   void RemoveHoverEffect();
@@ -443,7 +397,6 @@ class VIEWS_EXPORT Textfield : public View,
   int GetTextInputFlags() const override;
   bool CanComposeInline() const override;
   gfx::Rect GetCaretBounds() const override;
-  gfx::Rect GetSelectionBoundingBox() const override;
   bool GetCompositionCharacterBounds(size_t index,
                                      gfx::Rect* rect) const override;
   bool HasCompositionText() const override;
@@ -459,17 +412,12 @@ class VIEWS_EXPORT Textfield : public View,
 #endif
   bool GetTextFromRange(const gfx::Range& range,
                         std::u16string* text) const override;
-  void OnInputMethodChanged() override;
   bool ChangeTextDirectionAndLayoutAlignment(
       base::i18n::TextDirection direction) override;
   void ExtendSelectionAndDelete(size_t before, size_t after) override;
-  void EnsureCaretNotInRect(const gfx::Rect& rect) override;
   bool IsTextEditCommandEnabled(ui::TextEditCommand command) const override;
   void SetTextEditCommandForNextKeyEvent(ui::TextEditCommand command) override;
   bool ShouldDoLearning() override;
-
-  // Set whether the text should be used to improve typing suggestions.
-  void SetShouldDoLearning(bool value) { should_do_learning_ = value; }
 
 #if BUILDFLAG(IS_LINUX)
   bool SetCompositionFromExistingText(
@@ -497,9 +445,6 @@ class VIEWS_EXPORT Textfield : public View,
 
   // Returns the TextfieldModel's text/cursor/selection rendering model.
   gfx::RenderText* GetRenderText() const;
-
-  // Returns the last click root location (relative to the root window).
-  gfx::Point GetLastClickRootLocation() const;
 
   // Called when PasteSelectionClipboard() is done reading text from the
   // clipboard. The callback is passed the result of the paste operation, i.e.
@@ -553,12 +498,9 @@ class VIEWS_EXPORT Textfield : public View,
 
   void SetCursorColor(SkColor color);
 
-  // Returns true if a context menu for this view is showing.
-  bool IsMenuShowing() const;
-
   void AddedToWidget() override;
 
-  // Convenience method to call TextfieldController::OnBeforeUserAction();
+  // Marks the start of a user action that may change the text.
   void OnBeforeUserAction();
 
   // Convenience method to call TextfieldController::OnAfterUserAction();
@@ -586,7 +528,6 @@ class VIEWS_EXPORT Textfield : public View,
   bool IsReadOnly() const override;
   bool SupportsDrag() const override;
   void SetTextBeingDragged(bool value) override;
-  int GetViewHeight() const override;
   int GetViewWidth() const override;
   int GetDragSelectionDelay() const override;
   void OnBeforePointerAction() override;
@@ -890,11 +831,9 @@ VIEW_BUILDER_PROPERTY(SkColor, BackgroundColor)
 VIEW_BUILDER_PROPERTY(bool, BackgroundEnabled)
 VIEW_BUILDER_PROPERTY(TextfieldController*, Controller)
 VIEW_BUILDER_PROPERTY(bool, CursorEnabled)
-VIEW_BUILDER_PROPERTY(int, DefaultWidthInChars)
 VIEW_BUILDER_PROPERTY(gfx::FontList, FontList)
 VIEW_BUILDER_PROPERTY(gfx::HorizontalAlignment, HorizontalAlignment)
 VIEW_BUILDER_PROPERTY(bool, Invalid)
-VIEW_BUILDER_PROPERTY(int, MinimumWidthInChars)
 VIEW_BUILDER_PROPERTY(std::u16string, PlaceholderText)
 VIEW_BUILDER_PROPERTY(bool, ReadOnly)
 VIEW_BUILDER_PROPERTY(gfx::Range, SelectedRange)
@@ -902,9 +841,7 @@ VIEW_BUILDER_PROPERTY(SkColor, SelectionBackgroundColor)
 VIEW_BUILDER_PROPERTY(SkColor, SelectionTextColor)
 VIEW_BUILDER_PROPERTY(std::u16string, Text)
 VIEW_BUILDER_PROPERTY(SkColor, TextColor)
-VIEW_BUILDER_PROPERTY(int, TextInputFlags)
 VIEW_BUILDER_PROPERTY(ui::TextInputType, TextInputType)
-VIEW_BUILDER_PROPERTY(bool, UseDefaultBorder)
 END_VIEW_BUILDER
 
 }  // namespace views

@@ -31,7 +31,6 @@
 #include "third_party/blink/renderer/platform/graphics/touch_action.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_set.h"
 #include "third_party/blink/renderer/platform/heap/layout_spaces.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -375,16 +374,6 @@ class CORE_EXPORT PhysicalFragment : public GarbageCollected<PhysicalFragment> {
     return IsCSSBox() && layout_object_->IsScrollContainer();
   }
 
-  // Return true if the given object is the effective root scroller in its
-  // Document. See |effective root scroller| in page/scrolling/README.md.
-  // Note: a root scroller always establishes a PaintLayer.
-  // This bit is updated in
-  // RootScrollerController::RecomputeEffectiveRootScroller in the LayoutClean
-  // document lifecycle phase.
-  bool IsEffectiveRootScroller() const {
-    return IsCSSBox() && layout_object_->IsEffectiveRootScroller();
-  }
-
   bool ShouldApplyLayoutContainment() const {
     return IsCSSBox() && layout_object_->ShouldApplyLayoutContainment();
   }
@@ -686,8 +675,6 @@ class CORE_EXPORT PhysicalFragment : public GarbageCollected<PhysicalFragment> {
   // return true for all fragments in the chain from the OOF's CB to the
   // fragmentainer that the CB resides in.
   bool HasOutOfFlowInFragmentainerSubtree() const {
-    DCHECK(!has_out_of_flow_in_fragmentainer_subtree_ ||
-           !RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
     return has_out_of_flow_in_fragmentainer_subtree_;
   }
 

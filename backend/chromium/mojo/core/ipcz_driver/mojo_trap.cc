@@ -426,8 +426,8 @@ void MojoTrap::HandleEvent(const IpczTrapEvent& event) {
   };
   if (trigger->data_pipe) {
     // The event fires even if it now looks spurious: another thread may have
-    // flushed data out of the pipe since, and dropping the event would leave the
-    // trap armed for a moment, so that a thread trying to arm it fails to.
+    // flushed data out of the pipe since, and dropping the event would leave
+    // the trap armed for a moment, so that a thread trying to arm it fails to.
     PopulateEventForDataPipe(*trigger->data_pipe, trigger->signals, mojo_event);
   } else {
     PopulateEventForMessagePipe(trigger->signals, *event.status, mojo_event);

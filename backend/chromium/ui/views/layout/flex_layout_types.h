@@ -165,20 +165,10 @@ class VIEWS_EXPORT FlexSpecification {
 
   ~FlexSpecification();
 
-  // Makes a copy of this specification with a different order.
-  FlexSpecification WithOrder(int order) const;
-
   // Makes a copy of this specification with a different weight.
   // Specifying |weight| of zero means the view will take as much space as it
   // needs.
   FlexSpecification WithWeight(int weight) const;
-
-  // Makes a copy of this specification with a different alignment. The default
-  // is kStretch, which means the child view will always fill the bounds
-  // allocated for it; specifying kLeading, kTrailing, or kCenter will cause the
-  // view to grow to a maximum of its preferred size and then "float" to either
-  // the center, leading, or trailing edge of the allocated space.
-  FlexSpecification WithAlignment(LayoutAlignment alignment) const;
 
   const FlexRule& rule() const { return rule_; }
   int weight() const { return weight_; }

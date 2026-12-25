@@ -8,8 +8,9 @@ character with it at every width.
 
 Each text wraps at several widths. Lines must fit, and must not leave out a word
 that fits when the same words are measured on one line. Justified lines must fill
-the width with equal spaces. The narrowest width must be that of the longest word.
-A paragraph that was resized or edited must end up exactly like a new one.
+the width and widen every space by the same amount. The narrowest width must be
+that of the longest word. A paragraph that was resized or edited must end up
+exactly like a new one.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -136,7 +137,7 @@ function lines(text, positions) {
   });
   return result.filter(Boolean);
 }
-function checkLines(name, width, text, positions) {
+function checkLines(name, width, text, positions, ragged) {
   const errors = [], pieces = [];
   const found = lines(text, positions);
   found.forEach((line, i) => {
@@ -146,12 +147,15 @@ function checkLines(name, width, text, positions) {
       errors.push(`${width}px: line ${i} is ${line.right - line.left}px wide: ${content}`);
     const next = found[i + 1];
     if (CASES[name].style === 'justify' && next && content.includes(' ')) {
-      const spaces = positions.slice(line.start, line.end)
-                              .filter((_, k) => content[k] === ' ')
-                              .map(([left, right]) => right - left);
-      if (line.right - line.left < width - .5 || Math.max(...spaces) - Math.min(...spaces) > .5)
+      // Kerning gives the spaces different widths of their own.
+      const added = [];
+      for (let k = line.start; k < line.end; ++k) {
+        if (text[k] === ' ')
+          added.push(positions[k][1] - positions[k][0] - (ragged[k][1] - ragged[k][0]));
+      }
+      if (line.right - line.left < width - .5 || Math.max(...added) - Math.min(...added) > .5)
         errors.push(`${width}px: justified line ${i} is ${line.right - line.left}px wide ` +
-                    `with spaces of ${spaces}px`);
+                    `with ${added}px added to its spaces`);
     }
     // Pieces from inside a word may have other shapes.
     if (next && (!line.start || text[line.start - 1] === ' ')) {
@@ -181,7 +185,10 @@ function check(name) {
     main.append(fresh);
     const expected = characters(fresh), text = fresh.firstChild;
     if (!expected.some(Boolean)) errors.push(`${width}px: no characters`);
-    if (!free) errors.push(...checkLines(name, width, text.data, expected));
+    fresh.style.textAlign = 'start';
+    const ragged = characters(fresh);
+    fresh.style.textAlign = '';
+    if (!free) errors.push(...checkLines(name, width, text.data, expected, ragged));
     for (const other of [...WIDTHS, width]) {
       resized.style.width = other + 'px';
       resized.offsetHeight;

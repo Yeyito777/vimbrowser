@@ -47,12 +47,6 @@ void DeleteByType(void* data) {
   delete typed_data;
 }
 
-template<typename Type>
-void DeleteArrayByType(void* data) {
-  Type* typed_data = reinterpret_cast<Type*>(data);
-  delete[] typed_data;
-}
-
 // Outputs the |width| and |extents| of the glyph with index |codepoint| in
 // |paint|'s font.
 void GetGlyphWidthAndExtents(const SkFont& font,

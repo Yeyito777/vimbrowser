@@ -35,9 +35,6 @@ class QUICHE_EXPORT SpdyFrameSequence {
   // of bytes written to |output|.
   virtual size_t NextFrame(ZeroCopyOutputBuffer* output) = 0;
 
-  // Returns true iff there is at least one more frame in the sequence.
-  virtual bool HasNextFrame() const = 0;
-
   // Get SpdyFrameIR of the frame to be serialized.
   virtual const SpdyFrameIR* GetIR() const = 0;
 };
@@ -56,9 +53,6 @@ class QUICHE_EXPORT SpdyFramer {
   // Create a SpdyFrameSequence to serialize |frame_ir|.
   static std::unique_ptr<SpdyFrameSequence> CreateIterator(
       SpdyFramer* framer, std::unique_ptr<const SpdyFrameIR> frame_ir);
-
-  // Gets the serialized flags for the given |frame|.
-  static uint8_t GetSerializedFlags(const SpdyFrameIR& frame);
 
   // Serialize a data frame.
   static SpdySerializedFrame SerializeData(const SpdyDataIR& data_ir);
@@ -218,15 +212,8 @@ class QUICHE_EXPORT SpdyFramer {
   // Returns whether this SpdyFramer will compress header blocks using HPACK.
   CompressionOption compression_option() const { return compression_option_; }
 
-  void SetHpackIndexingPolicy(HpackEncoder::IndexingPolicy policy) {
-    GetHpackEncoder()->SetIndexingPolicy(std::move(policy));
-  }
-
   // Updates the maximum size of the header encoder compression table.
   void UpdateHeaderEncoderTableSize(uint32_t value);
-
-  // Returns the maximum size of the header encoder compression table.
-  size_t header_encoder_table_size() const;
 
   // Get (and lazily initialize) the HPACK encoder state.
   HpackEncoder* GetHpackEncoder();
@@ -261,9 +248,6 @@ class QUICHE_EXPORT SpdyFramer {
     // of bytes written to |output|.
     size_t NextFrame(ZeroCopyOutputBuffer* output) override;
 
-    // Returns true iff there is at least one more frame in the sequence.
-    bool HasNextFrame() const override;
-
     // SpdyFrameIterator is neither copyable nor movable.
     SpdyFrameIterator(const SpdyFrameIterator&) = delete;
     SpdyFrameIterator& operator=(const SpdyFrameIterator&) = delete;
@@ -272,8 +256,6 @@ class QUICHE_EXPORT SpdyFramer {
     virtual size_t GetFrameSizeSansBlock() const = 0;
     virtual bool SerializeGivenEncoding(const std::string& encoding,
                                         ZeroCopyOutputBuffer* output) const = 0;
-
-    SpdyFramer* GetFramer() const { return framer_; }
 
     void SetEncoder(const SpdyFrameWithHeaderBlockIR* ir) {
       encoder_ =
@@ -339,8 +321,6 @@ class QUICHE_EXPORT SpdyFramer {
     ~SpdyControlFrameIterator() override;
 
     size_t NextFrame(ZeroCopyOutputBuffer* output) override;
-
-    bool HasNextFrame() const override;
 
     const SpdyFrameIR* GetIR() const override;
 

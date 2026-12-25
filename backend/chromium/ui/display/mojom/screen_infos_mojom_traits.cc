@@ -12,9 +12,9 @@ namespace mojo {
 // static
 bool StructTraits<display::mojom::ScreenInfosDataView, display::ScreenInfos>::
     Read(display::mojom::ScreenInfosDataView data, display::ScreenInfos* out) {
-  if (!data.ReadScreenInfos(&out->screen_infos) ||
-      !data.ReadSystemCursorSize(&out->system_cursor_size))
+  if (!data.ReadScreenInfos(&out->screen_infos)) {
     return false;
+  }
   out->current_display_id = data.current_display_id();
 
   // Ensure ScreenInfo ids are unique and contain the `current_display_id`.

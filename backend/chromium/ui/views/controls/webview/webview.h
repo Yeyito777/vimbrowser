@@ -111,16 +111,6 @@ class WEBVIEW_EXPORT WebView : public View,
           HttpsUpgradePolicy::kAllowUpgrade,
       base::Location invoke_location = base::Location::Current());
 
-  // Controls how the attached WebContents is resized.
-  // false = WebContents' views' bounds are updated continuously as the
-  //         WebView's bounds change (default).
-  // true  = WebContents' views' position is updated continuously but its size
-  //         is not (which may result in some clipping or under-painting) until
-  //         a continuous size operation completes. This allows for smoother
-  //         resizing performance during interactive resizes and animations.
-  void SetFastResize(bool fast_resize);
-  bool GetFastResize() const;
-
   // If enabled, this will make the WebView's preferred size dependent on the
   // WebContents' size.
   void EnableSizingFromWebContents(const gfx::Size& min_size,
@@ -156,33 +146,6 @@ class WEBVIEW_EXPORT WebView : public View,
 
   std::nullptr_t TakeCrashedOverlayView(std::nullptr_t);
 
-  // Detaches and returns the current crash overlay view. null if unavailable.
-  // Because this is directly detaching the crash overlay view, ownership will
-  // NOT be returned to the caller of TakeCrashedOverlayView.
-  template <typename T = View>
-  std::unique_ptr<T> DetachCrashedOverlayView() {
-    std::unique_ptr<View> old_view = DetachCrashedOverlayViewImpl();
-    if (old_view) {
-      std::unique_ptr<T> typed_old_view =
-          views::AsViewClass<T>(std::move(old_view));
-      CHECK(typed_old_view);
-      return typed_old_view;
-    }
-    return nullptr;
-  }
-
-  // Adds a callback for when a WebContents is attached to this WebView.
-  base::CallbackListSubscription AddWebContentsAttachedCallback(
-      WebContentsAttachedCallback callback);
-
-  // Adds a callback for when a WebContents is detached from this WebView.
-  base::CallbackListSubscription AddWebContentsDetachedCallback(
-      WebContentsDetachedCallback callback);
-
-  // Adds a callback for when the attached WebContents is focused.
-  base::CallbackListSubscription AddWebContentsFocusedCallback(
-      WebContentsFocusedCallback callback);
-
   // Sets whether this is the primary web contents for the window.
   void set_is_primary_web_contents_for_window(bool is_primary) {
     is_primary_web_contents_for_window_ = is_primary;
@@ -192,12 +155,6 @@ class WEBVIEW_EXPORT WebView : public View,
   // processed. Default is false.
   void set_allow_accelerators(bool allow_accelerators) {
     allow_accelerators_ = allow_accelerators;
-  }
-
-  // When `lock = true` changes in web contents will not reset the override.
-  // Default is false.
-  void set_lock_child_ax_tree_id_override(bool lock) {
-    lock_child_ax_tree_id_override_ = lock;
   }
 
   // Overridden from content::WebContentsDelegate:
@@ -227,7 +184,6 @@ class WEBVIEW_EXPORT WebView : public View,
   // Called when letterboxing (scaling the native view to preserve aspect
   // ratio) is enabled or disabled.
   virtual void OnLetterboxingChanged() {}
-  bool is_letterboxing() const { return is_letterboxing_; }
 
   const gfx::Size& min_size() const { return min_size_; }
   const gfx::Size& max_size() const { return max_size_; }
@@ -267,9 +223,6 @@ class WEBVIEW_EXPORT WebView : public View,
   void TakeCrashedOverlayViewImpl(
       std::unique_ptr<View> crashed_overlay_view,
       ReturnCrashOverlayToOwnerCallback return_to_owner);
-  std::unique_ptr<View> DetachCrashedOverlayViewImpl();
-
-  bool IsObservingAXModeForTesting();
 
   void AttachWebContentsNativeView();
   void DetachWebContentsNativeView();
@@ -287,8 +240,6 @@ class WEBVIEW_EXPORT WebView : public View,
   // EnableSizingFromWebContents() has been called. This should only be called
   // for main frames; other frames can not have auto resize set.
   void MaybeEnableAutoResize(content::RenderFrameHost* frame_host);
-  void EnsureHostNodeReplacementRegistration();
-  void ClearHostNodeReplacementRegistration();
 
   // Create a regular or test web contents (based on whether we're running
   // in a unit test or not).
@@ -336,7 +287,6 @@ class WEBVIEW_EXPORT WebView : public View,
 BEGIN_VIEW_BUILDER(WEBVIEW_EXPORT, WebView, View)
 VIEW_BUILDER_PROPERTY(content::BrowserContext*, BrowserContext)
 VIEW_BUILDER_PROPERTY(content::WebContents*, WebContents)
-VIEW_BUILDER_PROPERTY(bool, FastResize)
 VIEW_BUILDER_METHOD(EnableSizingFromWebContents,
                     const gfx::Size&,
                     const gfx::Size&)

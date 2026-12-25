@@ -760,7 +760,9 @@ else:
 # Determine the build directory paths.
 out_dir = os.path.join(src_dir, 'out')
 build_dir_debug = os.path.join(out_dir, 'Debug' + build_dir_suffix)
-build_dir_release = os.path.join(out_dir, 'Release' + build_dir_suffix)
+build_dir_release = os.path.join(
+    out_dir,
+    os.environ.get('CHROMIUM_BUILD_DIR') or 'Release' + build_dir_suffix)
 
 if not mode.endswith('symbols'):
   # Transfer the about_credits.html file.

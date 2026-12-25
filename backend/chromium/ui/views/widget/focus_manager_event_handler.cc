@@ -31,8 +31,4 @@ void FocusManagerEventHandler::OnKeyEvent(ui::KeyEvent* event) {
   }
 }
 
-std::string_view FocusManagerEventHandler::GetLogContext() const {
-  return "FocusManagerEventHandler";
-}
-
 }  // namespace views

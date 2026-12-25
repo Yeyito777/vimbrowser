@@ -93,35 +93,10 @@ void GrabWindowSnapshotAura(aura::Window* window,
                      std::move(callback)));
 }
 
-
-void GrabWindowSnapshotAndScale(gfx::NativeWindow window,
-                                const gfx::Rect& source_rect,
-                                const gfx::Size& target_size,
-                                GrabSnapshotImageCallback callback) {
-  GrabWindowSnapshotAndScaleAura(window, source_rect, target_size,
-                                 std::move(callback));
-}
-
-void GrabWindowSnapshot(gfx::NativeWindow window,
-                        const gfx::Rect& source_rect,
-                        GrabSnapshotImageCallback callback) {
-  GrabWindowSnapshotAura(window, source_rect, std::move(callback));
-}
-
 void GrabViewSnapshot(gfx::NativeView view,
                       const gfx::Rect& source_rect,
                       GrabSnapshotImageCallback callback) {
   GrabWindowSnapshotAura(view, source_rect, std::move(callback));
 }
-
-void GrabLayerSnapshot(ui::Layer* layer,
-                       const gfx::Rect& source_rect,
-                       GrabSnapshotImageCallback callback) {
-  MakeAsyncCopyRequest(
-      layer, source_rect,
-      base::BindOnce(&SnapshotAsync::RunCallbackWithCopyOutputResult,
-                     std::move(callback)));
-}
-
 
 }  // namespace ui

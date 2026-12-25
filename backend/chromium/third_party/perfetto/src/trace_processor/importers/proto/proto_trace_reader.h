@@ -31,7 +31,6 @@
 #include "src/trace_processor/importers/proto/packet_sequence_state_builder.h"
 #include "src/trace_processor/importers/proto/proto_importer_module.h"
 #include "src/trace_processor/importers/proto/proto_trace_tokenizer.h"
-#include "src/trace_processor/importers/proto/protovm_incremental_tracing.h"
 #include "src/trace_processor/storage/trace_storage.h"
 #include "src/trace_processor/types/trace_processor_context.h"
 
@@ -70,15 +69,6 @@ class ProtoTraceReader : public ChunkedTraceReader {
   base::Status OnPushDataToSorter() override;
   void OnEventsFullyExtracted() override;
 
-  using SyncClockSnapshots = base::FlatHashMap<
-      uint32_t,
-      std::pair</*host ts*/ uint64_t, /*client ts*/ uint64_t>>;
-  static base::FlatHashMap<ClockTracker::ClockId, int64_t /*Offset*/>
-  CalculateClockOffsetsForTesting(
-      std::vector<SyncClockSnapshots>& sync_clock_snapshots) {
-    return CalculateClockOffsets(sync_clock_snapshots);
-  }
-
   std::optional<StringId> GetBuiltinClockNameOrNull(int64_t clock_id);
 
  private:
@@ -94,7 +84,6 @@ class ProtoTraceReader : public ChunkedTraceReader {
   base::Status TimestampTokenizeAndPushToSorter(TraceBlobView);
   base::Status ParseServiceEvent(int64_t ts, ConstBytes);
   base::Status ParseClockSnapshot(ConstBytes blob, uint32_t seq_id);
-  base::Status ParseRemoteClockSync(ConstBytes blob);
   void HandleIncrementalStateCleared(const protos::pbzero::TracePacket_Decoder&,
                                      const TraceBlobView& packet);
   void HandleFirstPacketOnSequence(uint32_t packet_sequence_id);
@@ -106,9 +95,6 @@ class ProtoTraceReader : public ChunkedTraceReader {
                          TraceBlobView interned_data);
   void ParseTraceConfig(ConstBytes);
   void ParseTraceStats(ConstBytes);
-
-  static base::FlatHashMap<ClockTracker::ClockId, int64_t /*Offset*/>
-  CalculateClockOffsets(std::vector<SyncClockSnapshots>&);
 
   PacketSequenceStateBuilder* GetIncrementalStateForPacketSequence(
       uint32_t sequence_id) {
@@ -126,7 +112,6 @@ class ProtoTraceReader : public ChunkedTraceReader {
   std::unique_ptr<ProtoTraceParserImpl> parser_;
   base::FlatHashMap<uint32_t, std::unique_ptr<ProtoTraceReader>>
       machine_to_proto_readers_;
-  ProtoVmIncrementalTracing protovm_;
 
   // Temporary. Currently trace packets do not have a timestamp, so the
   // timestamp given is latest_timestamp_.

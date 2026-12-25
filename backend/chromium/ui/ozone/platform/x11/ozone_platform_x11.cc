@@ -32,7 +32,6 @@
 #include "ui/gfx/x/atom_cache.h"
 #include "ui/gfx/x/visual_manager.h"
 #include "ui/linux/linux_ui_delegate.h"
-#include "ui/ozone/common/stub_overlay_manager.h"
 #include "ui/ozone/platform/x11/gl_egl_utility_x11.h"
 #include "ui/ozone/platform/x11/linux_ui_delegate_x11.h"
 #include "ui/ozone/platform/x11/x11_clipboard_ozone.h"
@@ -77,18 +76,8 @@ class OzonePlatformX11 : public OzonePlatform,
     return surface_factory_ozone_.get();
   }
 
-  ui::OverlayManagerOzone* GetOverlayManager() override {
-    return overlay_manager_.get();
-  }
-
-  CursorFactory* GetCursorFactory() override { return cursor_factory_.get(); }
-
   std::unique_ptr<SystemInputInjector> CreateSystemInputInjector() override {
     return nullptr;
-  }
-
-  InputController* GetInputController() override {
-    return input_controller_.get();
   }
 
   GpuPlatformSupportHost* GetGpuPlatformSupportHost() override {
@@ -122,7 +111,7 @@ class OzonePlatformX11 : public OzonePlatform,
     return clipboard_.get();
   }
 
-  PlatformGLEGLUtility* GetPlatformGLEGLUtility() override {
+  gl::GLDisplayEglUtil* GetGLDisplayEglUtil() override {
     if (!gl_egl_utility_)
       gl_egl_utility_ = std::make_unique<GLEGLUtilityX11>();
     return gl_egl_utility_.get();
@@ -246,7 +235,6 @@ class OzonePlatformX11 : public OzonePlatform,
 
     InitializeCommon(params);
     CreatePlatformEventSource();
-    overlay_manager_ = std::make_unique<StubOverlayManager>();
     input_controller_ = std::make_unique<StubInputController>();
     clipboard_ = std::make_unique<X11ClipboardOzone>();
     cursor_factory_ = std::make_unique<X11CursorFactory>();
@@ -312,12 +300,6 @@ class OzonePlatformX11 : public OzonePlatform,
     x11::Connection::Get()->SetIOErrorHandler(std::move(shutdown_cb));
   }
 
-  std::unique_ptr<PlatformUserInputMonitor> GetPlatformUserInputMonitor(
-      const scoped_refptr<base::SingleThreadTaskRunner>& io_task_runner)
-      override {
-    return std::make_unique<X11UserInputMonitor>(std::move(io_task_runner));
-  }
-
  private:
   // Performs initialization steps need by both UI and GPU.
   void InitializeCommon(const InitParams& params) {
@@ -340,7 +322,6 @@ class OzonePlatformX11 : public OzonePlatform,
 
   // Objects in the UI process.
   std::unique_ptr<KeyboardLayoutEngine> keyboard_layout_engine_;
-  std::unique_ptr<OverlayManagerOzone> overlay_manager_;
   std::unique_ptr<InputController> input_controller_;
   std::unique_ptr<X11ClipboardOzone> clipboard_;
   std::unique_ptr<CursorFactory> cursor_factory_;
@@ -365,10 +346,6 @@ class OzonePlatformX11 : public OzonePlatform,
 
 OzonePlatform* CreateOzonePlatformX11() {
   return new OzonePlatformX11;
-}
-
-void SetMultiThreadedMessageLoopX11() {
-  g_multi_threaded_message_loop = true;
 }
 
 }  // namespace ui

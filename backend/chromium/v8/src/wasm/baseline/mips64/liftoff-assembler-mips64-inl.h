@@ -773,26 +773,6 @@ void LiftoffAssembler::AtomicLoad(LiftoffRegister dst, Register src_addr,
   if (protected_load_pc) *protected_load_pc = pc_offset() - kInstrSize * 2;
 }
 
-void LiftoffAssembler::AtomicLoadTaggedPointer(
-    Register dst, Register src_addr, Register offset_reg, int32_t offset_imm,
-    AtomicMemoryOrder /* memory_order */, uint32_t* protected_load_pc,
-    bool needs_shift) {
-  BlockTrampolinePoolScope block_trampoline_pool(this);
-  MemOperand src_op = liftoff::GetMemOp(this, src_addr, offset_reg, offset_imm);
-  uint32_t pc_offset_of_load = 0;
-
-#if V8_COMPRESS_POINTERS
-  UNIMPLEMENTED();
-#else
-  Ld(dst, src_op);
-  pc_offset_of_load = pc_offset() - kInstrSize;
-  sync();
-#endif
-  if (protected_load_pc != nullptr) {
-    *protected_load_pc = pc_offset_of_load;
-  }
-}
-
 void LiftoffAssembler::AtomicStore(Register dst_addr, Register offset_reg,
                                    uintptr_t offset_imm, LiftoffRegister src,
                                    StoreType type, uint32_t* protected_store_pc,
@@ -838,15 +818,6 @@ void LiftoffAssembler::AtomicStore(Register dst_addr, Register offset_reg,
   // The MacroAssembler store may contain some instructions for adjusting
   // MemOperand, so use pc_offset - kInstrSize to locate.
   if (protected_store_pc) *protected_store_pc = pc_offset() - kInstrSize;
-}
-
-void LiftoffAssembler::AtomicStoreTaggedPointer(
-    Register dst_addr, Register offset_reg, int32_t offset_imm, Register src,
-    LiftoffRegList pinned, AtomicMemoryOrder memory_order,
-    uint32_t* protected_store_pc) {
-  AtomicStore(dst_addr, offset_reg, offset_imm, LiftoffRegister(src),
-              StoreType::kI32Store, protected_store_pc, memory_order, pinned,
-              false);
 }
 
 #define ASSEMBLE_ATOMIC_BINOP(load_linked, store_conditional, bin_instr) \
@@ -1006,49 +977,6 @@ void LiftoffAssembler::AtomicExchange(
   }
 }
 
-void LiftoffAssembler::AtomicExchangeTaggedPointer(
-    Register dst_addr, Register offset_reg, uintptr_t offset_imm,
-    LiftoffRegister value, LiftoffRegister result, uint32_t* protected_load_pc,
-    LiftoffRegList pinned) {
-  // Perform the atomic exchange.
-  {
-    LiftoffRegList pinned{dst_addr, value, result};
-    if (offset_reg != no_reg) pinned.set(offset_reg);
-    Register temp0 = pinned.set(GetUnusedRegister(kGpReg, pinned)).gp();
-    Register temp1 = pinned.set(GetUnusedRegister(kGpReg, pinned)).gp();
-    MemOperand dst_op =
-        liftoff::GetMemOp(this, dst_addr, offset_reg, offset_imm, false);
-    Daddu(temp0, dst_op.rm(), dst_op.offset());
-    if constexpr (COMPRESS_POINTERS_BOOL) {
-      UNREACHABLE();
-    } else {
-      ASSEMBLE_ATOMIC_EXCHANGE_INTEGER(Lld, Scd);
-    }
-  }
-
-  if (v8_flags.disable_write_barriers) return;
-  // Emit the write barrier.
-  UseScratchRegisterScope temps(this);
-  Register scratch = temps.Acquire();
-  Label exit;
-  JumpIfSmi(value.gp(), &exit);
-  CheckPageFlag(dst_addr, scratch,
-                MemoryChunk::kPointersFromHereAreInterestingMask, kZero, &exit);
-  CheckPageFlag(value.gp(), scratch,
-                MemoryChunk::kPointersToHereAreInterestingMask, kZero, &exit);
-
-  if (offset_reg.is_valid()) {
-    Dext(scratch, offset_reg, 0, 32);
-    if (offset_imm) {
-      Daddu(scratch, scratch, Operand(offset_imm));
-    }
-  } else {
-    li(scratch, offset_imm);
-  }
-  CallRecordWriteStubSaveRegisters(dst_addr, scratch, SaveFPRegsMode::kSave,
-                                   StubCallMode::kCallWasmRuntimeStub);
-  bind(&exit);
-}
 #undef ASSEMBLE_ATOMIC_EXCHANGE_INTEGER
 #undef ASSEMBLE_ATOMIC_EXCHANGE_INTEGER_EXT
 
@@ -1141,46 +1069,7 @@ void LiftoffAssembler::AtomicCompareExchange(
 #undef ASSEMBLE_ATOMIC_COMPARE_EXCHANGE_INTEGER
 #undef ASSEMBLE_ATOMIC_COMPARE_EXCHANGE_INTEGER_EXT
 
-void LiftoffAssembler::AtomicCompareExchangeTaggedPointer(
-    Register dst_addr, Register offset_reg, uintptr_t offset_imm,
-    LiftoffRegister expected, LiftoffRegister new_value, LiftoffRegister result,
-    uint32_t* protected_load_pc, LiftoffRegList pinned) {
-  AtomicCompareExchange(
-      dst_addr, offset_reg, offset_imm, expected, new_value, result,
-      COMPRESS_POINTERS_BOOL ? StoreType::kI32Store : StoreType::kI64Store,
-      protected_load_pc, false);
-
-  if constexpr (COMPRESS_POINTERS_BOOL) {
-    UNIMPLEMENTED();
-  }
-
-  if (v8_flags.disable_write_barriers) return;
-  // Emit the write barrier.
-  UseScratchRegisterScope temps(this);
-  Register scratch = temps.Acquire();
-  Label exit;
-  JumpIfSmi(new_value.gp(), &exit);
-  CheckPageFlag(dst_addr, scratch,
-                MemoryChunk::kPointersFromHereAreInterestingMask, kZero, &exit);
-  CheckPageFlag(new_value.gp(), scratch,
-                MemoryChunk::kPointersToHereAreInterestingMask, kZero, &exit);
-
-  if (offset_reg.is_valid()) {
-    Dext(scratch, offset_reg, 0, 32);
-    if (offset_imm) {
-      Daddu(scratch, scratch, Operand(offset_imm));
-    }
-  } else {
-    li(scratch, offset_imm);
-  }
-  CallRecordWriteStubSaveRegisters(dst_addr, scratch, SaveFPRegsMode::kSave,
-                                   StubCallMode::kCallWasmRuntimeStub);
-  bind(&exit);
-}
-
 void LiftoffAssembler::AtomicFence() { sync(); }
-
-void LiftoffAssembler::Pause() { sync(); }
 
 void LiftoffAssembler::LoadCallerFrameSlot(LiftoffRegister dst,
                                            uint32_t caller_slot_idx,

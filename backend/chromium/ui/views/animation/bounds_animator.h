@@ -52,30 +52,9 @@ class VIEWS_EXPORT BoundsAnimator : public AnimationDelegateViews {
 
   ~BoundsAnimator() override;
 
-  // Starts animating |view| from its current bounds to |target|. If there is
-  // already an animation running for the view it's stopped and a new one
-  // started. If an AnimationDelegate has been set for |view| it is removed
-  // (after being notified that the animation was canceled).
-  void AnimateViewTo(
-      View* view,
-      const gfx::Rect& target,
-      std::unique_ptr<gfx::AnimationDelegate> delegate = nullptr);
-
-  // Similar to |AnimateViewTo|, but does not reset the animation, only the
-  // target bounds. If |view| is not being animated this is the same as
-  // invoking |AnimateViewTo|.
-  void SetTargetBounds(View* view, const gfx::Rect& target);
-
   // Returns the target bounds for the specified view. If |view| is not
   // animating its current bounds is returned.
   gfx::Rect GetTargetBounds(const View* view) const;
-
-  // Returns the animation for the specified view. BoundsAnimator owns the
-  // returned Animation.
-  const gfx::SlideAnimation* GetAnimationForView(View* view);
-
-  // Stops animating the specified view.
-  void StopAnimatingView(View* view);
 
   // Sets the delegate for the animation for the specified view.
   void SetAnimationDelegate(View* view,
@@ -145,23 +124,6 @@ class VIEWS_EXPORT BoundsAnimator : public AnimationDelegateViews {
   using AnimationToViewMap =
       std::map<const gfx::Animation*, raw_ptr<View, CtnExperimental>>;
 
-  // Removes references to |view| and its animation. Returns the data for the
-  // caller to handle cleanup.
-  Data RemoveFromMaps(View* view);
-
-  // Does the necessary cleanup for |data|. If |send_cancel| is true and a
-  // delegate has been installed on |data| AnimationCanceled is invoked on it.
-  void CleanupData(bool send_cancel, Data* data);
-
-  // Used when changing the animation for a view. This resets the maps for
-  // the animation used by view and returns the current animation. Ownership
-  // of the returned animation passes to the caller.
-  std::unique_ptr<gfx::Animation> ResetAnimationForView(View* view);
-
-  // Invoked from AnimationEnded and AnimationCanceled.
-  void AnimationEndedOrCanceled(const gfx::Animation* animation,
-                                AnimationEndType type);
-
   // AnimationDelegateViews overrides.
   void AnimationProgressed(const gfx::Animation* animation) override;
   void AnimationEnded(const gfx::Animation* animation) override;
@@ -171,7 +133,6 @@ class VIEWS_EXPORT BoundsAnimator : public AnimationDelegateViews {
   void AnimationContainerEmpty(gfx::AnimationContainer* container) override;
   void OnChildViewRemoved(views::View* observed_view,
                           views::View* child) override;
-  base::TimeDelta GetAnimationDurationForReporting() const override;
 
   // Parent of all views being animated.
   raw_ptr<View> parent_;

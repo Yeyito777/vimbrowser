@@ -20,7 +20,6 @@
 #include "src/objects/field-index-inl.h"
 #include "src/objects/js-array-inl.h"
 #include "src/objects/js-function.h"
-#include "src/objects/js-shared-array-inl.h"
 #include "src/objects/literal-objects-inl.h"
 #include "src/objects/literal-objects.h"
 #include "src/objects/module-inl.h"
@@ -774,30 +773,6 @@ DirectHandle<AccessorInfo> Accessors::MakeBoundFunctionNameInfo(
 }
 
 //
-// Accessors::WrappedFunctionLength
-//
-
-void Accessors::WrappedFunctionLengthGetter(
-    v8::Local<v8::Name> name, const v8::PropertyCallbackInfo<v8::Value>& info) {
-  i::Isolate* isolate = reinterpret_cast<i::Isolate*>(info.GetIsolate());
-  RCS_SCOPE(isolate, RuntimeCallCounterId::kBoundFunctionLengthGetter);
-  auto function =
-      Cast<JSWrappedFunction>(Utils::OpenDirectHandle(*info.Holder()));
-
-  uint32_t length = 0;
-  if (!JSWrappedFunction::GetLength(isolate, function).To(&length)) {
-    return;
-  }
-  info.GetReturnValue().Set(length);
-}
-
-DirectHandle<AccessorInfo> Accessors::MakeWrappedFunctionLengthInfo(
-    Isolate* isolate) {
-  return MakeAccessor(isolate, isolate->factory()->length_string(),
-                      &WrappedFunctionLengthGetter, &ReconfigureToDataProperty);
-}
-
-//
 // Accessors::InstantiateLazyFunction
 //
 
@@ -872,30 +847,6 @@ DirectHandle<AccessorInfo> Accessors::MakeValueUnavailableInfo(
     Isolate* isolate) {
   return MakeAccessor(isolate, isolate->factory()->empty_string(),
                       &ValueUnavailableGetter, &ReconfigureToDataProperty);
-}
-
-//
-// Accessors::WrappedFunctionName
-//
-
-void Accessors::WrappedFunctionNameGetter(
-    v8::Local<v8::Name> name, const v8::PropertyCallbackInfo<v8::Value>& info) {
-  i::Isolate* isolate = reinterpret_cast<i::Isolate*>(info.GetIsolate());
-  RCS_SCOPE(isolate, RuntimeCallCounterId::kWrappedFunctionNameGetter);
-  HandleScope scope(isolate);
-  auto function =
-      Cast<JSWrappedFunction>(Utils::OpenDirectHandle(*info.Holder()));
-  DirectHandle<Object> result;
-  if (!JSWrappedFunction::GetName(isolate, function).ToHandle(&result)) {
-    return;
-  }
-  info.GetReturnValue().Set(Utils::ToLocal(result));
-}
-
-DirectHandle<AccessorInfo> Accessors::MakeWrappedFunctionNameInfo(
-    Isolate* isolate) {
-  return MakeAccessor(isolate, isolate->factory()->name_string(),
-                      &WrappedFunctionNameGetter, &ReconfigureToDataProperty);
 }
 
 //

@@ -40,12 +40,10 @@
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/html/track/text_track.h"
 #include "third_party/blink/renderer/core/html/track/vtt/vtt_element.h"
-#include "third_party/blink/renderer/core/html/track/vtt/vtt_region.h"
 #include "third_party/blink/renderer/core/html/track/vtt/vtt_scanner.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/loader/fetch/text_resource_decoder_options.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/text/segmented_string.h"
 #include "third_party/blink/renderer/platform/wtf/text/character_names.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
@@ -53,40 +51,7 @@
 namespace blink {
 
 const unsigned kFileIdentifierLength = 6;
-const unsigned kRegionIdentifierLength = 6;
 const unsigned kStyleIdentifierLength = 5;
-
-bool VTTParser::ParsePercentageValue(VTTScanner& value_scanner,
-                                     double& percentage) {
-  double number;
-  if (!value_scanner.ScanDouble(number))
-    return false;
-  // '%' must be present and at the end of the setting value.
-  if (!value_scanner.Scan('%'))
-    return false;
-  if (number < 0 || number > 100)
-    return false;
-  percentage = number;
-  return true;
-}
-
-bool VTTParser::ParsePercentageValuePair(VTTScanner& value_scanner,
-                                         char delimiter,
-                                         gfx::PointF& value_pair) {
-  double first_coord;
-  if (!ParsePercentageValue(value_scanner, first_coord))
-    return false;
-
-  if (!value_scanner.Scan(delimiter))
-    return false;
-
-  double second_coord;
-  if (!ParsePercentageValue(value_scanner, second_coord))
-    return false;
-
-  value_pair = gfx::PointF(first_coord, second_coord);
-  return true;
-}
 
 VTTParser::VTTParser(VTTParserClient* client, Document& document)
     : document_(&document),
@@ -96,7 +61,6 @@ VTTParser::VTTParser(VTTParserClient* client, Document& document)
           Utf8Encoding()))),
       current_start_time_(0),
       current_end_time_(0),
-      current_region_(nullptr),
       client_(client),
       contains_style_block_(false) {
   UseCounter::Count(document, WebFeature::kVTTCueParser);
@@ -125,7 +89,6 @@ void VTTParser::Flush() {
   line_reader_.SetEndOfStream();
   Parse();
   FlushPendingCue();
-  region_map_.clear();
 
   base::UmaHistogramBoolean("Accessibility.VTTContainsStyleBlock",
                             contains_style_block_);
@@ -152,11 +115,6 @@ void VTTParser::Parse() {
       case kHeader:
         // Steps 11 - 14 - Collect WebVTT block
         state_ = CollectWebVTTBlock(line);
-        break;
-
-      case kRegion:
-        // Collect Region settings
-        state_ = CollectRegionSettings(line);
         break;
 
       case kStyle:
@@ -232,15 +190,6 @@ bool VTTParser::HasRequiredFileIdentifier(const String& line) {
   return true;
 }
 
-VTTParser::ParseState VTTParser::CollectRegionSettings(const String& line) {
-  // End of region block
-  if (CheckAndStoreRegion(line))
-    return CheckAndRecoverCue(line);
-
-  current_region_->SetRegionSettings(line);
-  return kRegion;
-}
-
 VTTParser::ParseState VTTParser::CollectStyleSheet(const String& line) {
   if (line.empty() || line.contains("-->")) {
     auto* parser_context = MakeGarbageCollected<CSSParserContext>(
@@ -271,11 +220,6 @@ VTTParser::ParseState VTTParser::CollectWebVTTBlock(const String& line) {
   // collect a WebVTT block parsing. (WebVTT parser algorithm step 14)
 
   if (!previous_line_.contains("-->")) {
-    // If Region support is enabled.
-    if (RuntimeEnabledFeatures::WebVTTRegionsEnabled() &&
-        CheckAndCreateRegion(line))
-      return kRegion;
-
     // line starts with the substring "STYLE" and remaining characters
     // zero or more U+0020 SPACE characters or U+0009 CHARACTER TABULATION
     // (tab) characters expected other than these characters it is invalid.
@@ -315,29 +259,6 @@ VTTParser::ParseState VTTParser::CheckAndRecoverCue(const String& line) {
     }
   }
   return kHeader;
-}
-
-bool VTTParser::CheckAndCreateRegion(const String& line) {
-  // line starts with the substring "REGION" and remaining characters
-  // zero or more U+0020 SPACE characters or U+0009 CHARACTER TABULATION
-  // (tab) characters expected other than these characters it is invalid.
-  if (line.starts_with("REGION") && StringView(line, kRegionIdentifierLength)
-                                        .IsAllSpecialCharacters<IsASpace>()) {
-    current_region_ = VTTRegion::Create(*document_);
-    return true;
-  }
-  return false;
-}
-
-bool VTTParser::CheckAndStoreRegion(const String& line) {
-  if (!line.empty() && !line.contains("-->")) {
-    return false;
-  }
-
-  if (!current_region_->id().empty())
-    region_map_.Set(current_region_->id(), current_region_);
-  current_region_ = nullptr;
-  return true;
 }
 
 VTTParser::ParseState VTTParser::CollectCueId(const String& line) {
@@ -477,7 +398,7 @@ void VTTParser::CreateNewCue() {
   VTTCue* cue = VTTCue::Create(*document_, current_start_time_,
                                current_end_time_, current_content_.ToString());
   cue->setId(current_id_);
-  cue->ParseSettings(&region_map_, current_settings_);
+  cue->ParseSettings(current_settings_);
 
   cue_list_.push_back(cue);
   if (client_)
@@ -680,10 +601,8 @@ void VTTTreeBuilder::ConstructTreeFromToken(Document& document) {
 
 void VTTParser::Trace(Visitor* visitor) const {
   visitor->Trace(document_);
-  visitor->Trace(current_region_);
   visitor->Trace(client_);
   visitor->Trace(cue_list_);
-  visitor->Trace(region_map_);
   visitor->Trace(style_sheets_);
 }
 

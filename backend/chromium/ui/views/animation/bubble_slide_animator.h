@@ -55,40 +55,12 @@ class VIEWS_EXPORT BubbleSlideAnimator : public AnimationDelegateViews,
   // Sets the animation duration (a default is used if not set).
   void SetSlideDuration(base::TimeDelta duration);
 
-  View* desired_anchor_view() { return desired_anchor_view_; }
-  const View* desired_anchor_view() const { return desired_anchor_view_; }
-
   gfx::Tween::Type tween_type() const { return tween_type_; }
   void set_tween_type(gfx::Tween::Type tween_type) { tween_type_ = tween_type; }
-
-  // Animates to a new anchor view.
-  void AnimateToAnchorView(View* desired_anchor_view);
-
-  // Ends any ongoing animation and immediately snaps the bubble to its target
-  // bounds.
-  void SnapToAnchorView(View* desired_anchor_view);
-
-  // Retargets the current animation or snaps the bubble to its correct size
-  // and position if there is no current animation.
-  //
-  // Call if the bubble contents change size in a way that would require the
-  // bubble to be resized/repositioned. If you would like a new animation to
-  // always play to the new bounds, call AnimateToAnchorView() instead.
-  //
-  // Note: This method expects the bubble to have a valid anchor view.
-  void UpdateTargetBounds();
 
   // Stops the animation without snapping the widget to a particular anchor
   // view.
   void StopAnimation();
-
-  // Adds a listener for slide progressed events.
-  base::CallbackListSubscription AddSlideProgressedCallback(
-      SlideProgressedCallback callback);
-
-  // Adds a listener for slide complete events.
-  base::CallbackListSubscription AddSlideCompleteCallback(
-      SlideCompleteCallback callback);
 
  private:
   // AnimationDelegateViews:
@@ -98,9 +70,6 @@ class VIEWS_EXPORT BubbleSlideAnimator : public AnimationDelegateViews,
 
   // WidgetObserver:
   void OnWidgetDestroying(Widget* widget) override;
-
-  // Determines where to animate the bubble to during an animation.
-  gfx::Rect CalculateTargetBounds(const View* desired_anchor_view) const;
 
   // Returns the current value of the animation based on tween type.
   double GetCurrentValue() const;

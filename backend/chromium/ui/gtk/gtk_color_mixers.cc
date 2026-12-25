@@ -175,7 +175,6 @@ void AddGtkNativeColorMixer(ui::ColorProvider* provider,
       ui::kColorTreeNodeForegroundSelectedFocused};
   mixer[ui::kColorTableForegroundSelectedUnfocused] = {
       ui::kColorTreeNodeForegroundSelectedUnfocused};
-  mixer[ui::kColorTableGroupingIndicator] = {ui::kColorTableForeground};
   mixer[ui::kColorTableHeaderBackground] = {GetBgColor("treeview.view button")};
   mixer[ui::kColorTableHeaderForeground] = {
       GetFgColor("treeview.view button label")};

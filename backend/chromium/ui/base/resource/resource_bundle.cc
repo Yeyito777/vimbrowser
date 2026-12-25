@@ -262,9 +262,8 @@ ResourceBundle::SharedInstanceSwapperForTesting::
 // static
 std::string ResourceBundle::InitSharedInstanceWithLocale(
     const std::string& pref_locale,
-    Delegate* delegate,
     LoadResources load_resources) {
-  InitSharedInstance(delegate);
+  InitSharedInstance();
   if (load_resources == LOAD_COMMON_RESOURCES)
     g_shared_instance_->LoadCommonResources();
   std::string result =
@@ -275,35 +274,8 @@ std::string ResourceBundle::InitSharedInstanceWithLocale(
 }
 
 // static
-void ResourceBundle::InitSharedInstanceWithBuffer(
-    base::span<const uint8_t> buffer,
-    ResourceScaleFactor scale_factor) {
-  InitSharedInstance(nullptr);
-
-  auto data_pack = std::make_unique<DataPack>(scale_factor);
-  if (data_pack->LoadFromBuffer(buffer)) {
-    g_shared_instance_->locale_resources_data_.push_back(std::move(data_pack));
-  } else {
-    LOG(ERROR) << "Failed to load locale resource from buffer";
-  }
-  g_shared_instance_->InitDefaultFontList();
-}
-
-// static
-void ResourceBundle::InitSharedInstanceWithPakFileRegion(
-    base::File pak_file,
-    const base::MemoryMappedFile::Region& region) {
-  InitSharedInstance(nullptr);
-  auto data_pack = std::make_unique<DataPack>(k100Percent);
-  CHECK(data_pack->LoadFromFileRegion(std::move(pak_file), region))
-      << "failed to load pak file";
-  g_shared_instance_->locale_resources_data_.push_back(std::move(data_pack));
-  g_shared_instance_->InitDefaultFontList();
-}
-
-// static
 void ResourceBundle::InitSharedInstanceWithPakPath(const base::FilePath& path) {
-  InitSharedInstance(nullptr);
+  InitSharedInstance();
   g_shared_instance_->LoadTestResources(path, path);
 
   g_shared_instance_->InitDefaultFontList();
@@ -337,15 +309,6 @@ ResourceBundle& ResourceBundle::GetSharedInstance() {
   return *g_shared_instance_;
 }
 
-void ResourceBundle::LoadAdditionalLocaleDataWithPakFileRegion(
-    base::File pak_file,
-    const base::MemoryMappedFile::Region& region) {
-  auto data_pack = std::make_unique<DataPack>(k100Percent);
-  CHECK(data_pack->LoadFromFileRegion(std::move(pak_file), region))
-      << "failed to load additional pak file";
-  locale_resources_data_.push_back(std::move(data_pack));
-}
-
 // static
 bool ResourceBundle::LocaleDataPakExists(std::string_view locale,
                                          Gender gender) {
@@ -366,29 +329,6 @@ void ResourceBundle::AddOptionalDataPackFromPath(
     const base::FilePath& path,
     ResourceScaleFactor scale_factor) {
   AddDataPackFromPathInternal(path, scale_factor, true);
-}
-
-void ResourceBundle::AddDataPackFromBuffer(base::span<const uint8_t> buffer,
-                                           ResourceScaleFactor scale_factor) {
-  std::unique_ptr<DataPack> data_pack(new DataPack(scale_factor));
-  if (data_pack->LoadFromBuffer(buffer)) {
-    AddResourceHandle(std::move(data_pack));
-  } else {
-    LOG(ERROR) << "Failed to load data pack from buffer";
-  }
-}
-
-void ResourceBundle::AddDataPackFromFileRegion(
-    base::File file,
-    const base::MemoryMappedFile::Region& region,
-    ResourceScaleFactor scale_factor) {
-  auto data_pack = std::make_unique<DataPack>(scale_factor);
-  if (data_pack->LoadFromFileRegion(std::move(file), region)) {
-    AddResourceHandle(std::move(data_pack));
-  } else {
-    LOG(ERROR) << "Failed to load data pack from file."
-               << "\nSome features may not be available.";
-  }
 }
 
 #if !BUILDFLAG(IS_APPLE)
@@ -505,16 +445,6 @@ void ResourceBundle::UnloadLocaleResources() {
 
 }
 
-void ResourceBundle::OverrideLocalePakForTest(const base::FilePath& pak_path) {
-  overridden_pak_path_ = pak_path;
-}
-
-void ResourceBundle::OverrideLocaleStringResource(
-    int resource_id,
-    const std::u16string& string) {
-  overridden_locale_strings_[resource_id] = string;
-}
-
 const base::FilePath& ResourceBundle::GetOverriddenPakPath() const {
   return overridden_pak_path_;
 }
@@ -547,17 +477,6 @@ std::u16string ResourceBundle::MaybeMangleLocalizedString(
                           u" ");
 }
 
-std::string ResourceBundle::ReloadLocaleResources(
-    const std::string& pref_locale) {
-  base::AutoLock lock_scope(*locale_resources_data_lock_);
-
-  // Remove all overriden strings, as they will not be valid for the new locale.
-  overridden_locale_strings_.clear();
-
-  UnloadLocaleResources();
-  return LoadLocaleResources(pref_locale, /*crash_on_failure=*/false);
-}
-
 gfx::ImageSkia* ResourceBundle::GetImageSkiaNamed(int resource_id) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
@@ -573,20 +492,12 @@ gfx::Image& ResourceBundle::GetImageNamed(int resource_id) {
   if (found != images_.end())
     return found->second;
 
-  gfx::Image image;
-  if (delegate_)
-    image = delegate_->GetImageNamed(resource_id);
-
-  if (image.IsEmpty()) {
-    gfx::ImageSkia image_skia = CreateImageSkia(resource_id);
-    CHECK(!image_skia.isNull())
-        << "Unable to load image with id " << resource_id;
-    image_skia.SetReadOnly();
-    image = gfx::Image(image_skia);
-  }
+  gfx::ImageSkia image_skia = CreateImageSkia(resource_id);
+  CHECK(!image_skia.isNull()) << "Unable to load image with id " << resource_id;
+  image_skia.SetReadOnly();
 
   // The load was successful, so cache the image.
-  auto inserted = images_.emplace(resource_id, image);
+  auto inserted = images_.emplace(resource_id, gfx::Image(image_skia));
   DCHECK(inserted.second);
   return inserted.first->second;
 }
@@ -611,9 +522,6 @@ std::optional<ResourceBundle::LottieData> ResourceBundle::GetLottieData(
 constexpr uint8_t ResourceBundle::kBrotliConst[];
 
 bool ResourceBundle::HasDataResource(int resource_id) const {
-  if (delegate_ && delegate_->HasDataResource(resource_id)) {
-    return true;
-  }
   for (const auto& resource_handle : resource_handles_) {
     if (resource_handle->HasResource(static_cast<uint16_t>(resource_id))) {
       return true;
@@ -638,13 +546,6 @@ base::RefCountedMemory* ResourceBundle::LoadDataResourceBytesForScale(
                 data->set_resource_id(static_cast<uint32_t>(resource_id));
               });
 
-  if (delegate_) {
-    base::RefCountedMemory* bytes =
-        delegate_->LoadDataResourceBytes(resource_id, scale_factor);
-    if (bytes)
-      return bytes;
-  }
-
   std::string_view data = GetRawDataResourceForScale(resource_id, scale_factor);
   if (data.empty())
     return nullptr;
@@ -667,16 +568,6 @@ std::string_view ResourceBundle::GetRawDataResourceForScale(
     int resource_id,
     ResourceScaleFactor scale_factor,
     ResourceScaleFactor* loaded_scale_factor) const {
-  if (delegate_) {
-    std::string_view data;
-    if (delegate_->GetRawDataResource(resource_id, scale_factor, &data)) {
-      if (loaded_scale_factor) {
-        *loaded_scale_factor = scale_factor;
-      }
-      return data;
-    }
-  }
-
   if (scale_factor != ui::k100Percent) {
     for (const auto& resource_handle : resource_handles_) {
       if (resource_handle->GetResourceScaleFactor() == scale_factor) {
@@ -713,13 +604,6 @@ std::string_view ResourceBundle::GetRawDataResourceForScale(
 }
 
 std::string ResourceBundle::LoadDataResourceString(int resource_id) const {
-  if (delegate_) {
-    std::optional<std::string> data =
-        delegate_->LoadDataResourceString(resource_id);
-    if (data)
-      return data.value();
-  }
-
   return LoadDataResourceStringForScale(resource_id, ui::kScaleFactorNone);
 }
 
@@ -779,23 +663,6 @@ std::u16string ResourceBundle::GetLocalizedString(int resource_id) {
       << "Compressed string encountered, perhaps use "
          "ResourceBundle::LoadLocalizedResourceString instead";
   return GetLocalizedStringImpl(resource_id);
-}
-
-base::RefCountedMemory* ResourceBundle::LoadLocalizedResourceBytes(
-    int resource_id) const {
-  {
-    base::AutoLock lock_scope(*locale_resources_data_lock_);
-
-    for (auto& locale_data : locale_resources_data_) {
-      auto data =
-          locale_data->GetStringView(static_cast<uint16_t>(resource_id));
-      if (data.has_value() && !data->empty()) {
-        return new base::RefCountedStaticMemory(base::as_byte_span(*data));
-      }
-    }
-  }
-  // Release lock_scope and fall back to main data pack.
-  return LoadDataResourceBytes(resource_id);
 }
 
 const gfx::FontList& ResourceBundle::GetFontListWithDelta(int size_delta) {
@@ -874,12 +741,6 @@ const gfx::Font& ResourceBundle::GetFont(FontStyle style) {
   return GetFontList(style).GetPrimaryFont();
 }
 
-void ResourceBundle::ReloadFonts() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  InitDefaultFontList();
-  font_cache_.clear();
-}
-
 ResourceScaleFactor ResourceBundle::GetMaxResourceScaleFactor() const {
 #if BUILDFLAG(IS_LINUX)
   return max_scale_factor_;
@@ -888,16 +749,8 @@ ResourceScaleFactor ResourceBundle::GetMaxResourceScaleFactor() const {
 #endif
 }
 
-void ResourceBundle::CheckCanOverrideStringResources() {
-#if DCHECK_IS_ON()
-  base::AutoLock lock_scope(*locale_resources_data_lock_);
-  DCHECK(can_override_locale_string_resources_);
-#endif
-}
-
-ResourceBundle::ResourceBundle(Delegate* delegate)
-    : delegate_(delegate),
-      locale_resources_data_lock_(new base::Lock),
+ResourceBundle::ResourceBundle()
+    : locale_resources_data_lock_(new base::Lock),
       max_scale_factor_(k100Percent) {
   // With CEF's multi-threaded mode the ResourceBundle may be created on the
   // main thread and then accessed on the UI thread. Allow the SequenceChecker
@@ -920,9 +773,9 @@ void ResourceBundle::CleanupOnUIThread() {
 }
 
 // static
-void ResourceBundle::InitSharedInstance(Delegate* delegate) {
+void ResourceBundle::InitSharedInstance() {
   DCHECK(g_shared_instance_ == nullptr) << "ResourceBundle initialized twice";
-  g_shared_instance_ = new ResourceBundle(delegate);
+  g_shared_instance_ = new ResourceBundle();
   std::vector<ResourceScaleFactor> supported_scale_factors;
   // On platforms other than iOS, 100P is always a supported scale factor.
   supported_scale_factors.push_back(k100Percent);
@@ -963,19 +816,16 @@ void ResourceBundle::AddDataPackFromPathInternal(
   // unknown pass just the pack file name.
   DCHECK(!path.empty());
 
-  base::FilePath pack_path = path;
-  if (delegate_)
-    pack_path = delegate_->GetPathForResourcePack(pack_path, scale_factor);
-
   // Don't try to load empty values or values that are not absolute paths.
-  if (pack_path.empty() || !pack_path.IsAbsolute())
+  if (path.empty() || !path.IsAbsolute()) {
     return;
+  }
 
   auto data_pack = std::make_unique<DataPack>(scale_factor);
-  if (data_pack->LoadFromPath(pack_path)) {
+  if (data_pack->LoadFromPath(path)) {
     AddResourceHandle(std::move(data_pack));
   } else if (!optional) {
-    LOG(ERROR) << "Failed to load " << pack_path.value()
+    LOG(ERROR) << "Failed to load " << path.value()
                << "\nSome features may not be available.";
   }
 }
@@ -1084,12 +934,7 @@ gfx::Image& ResourceBundle::GetEmptyImage() {
   return empty_image_;
 }
 
-
 std::u16string ResourceBundle::GetLocalizedStringImpl(int resource_id) const {
-  std::u16string string;
-  if (delegate_ && delegate_->GetLocalizedString(resource_id, &string))
-    return MaybeMangleLocalizedString(string);
-
   // Ensure that ReloadLocaleResources() doesn't drop the resources while
   // we're using them.
   base::AutoLock lock_scope(*locale_resources_data_lock_);

@@ -66,16 +66,6 @@ double MediaFragmentURIParser::EndTime() {
   return end_time_;
 }
 
-Vector<String> MediaFragmentURIParser::DefaultTracks() {
-  if (!url_.IsValid()) {
-    return {};
-  }
-  if (!has_parsed_track_) {
-    ParseTrackFragment();
-  }
-  return default_tracks_;
-}
-
 void MediaFragmentURIParser::ParseFragments() {
   has_parsed_fragments_ = true;
   if (!url_.HasFragmentIdentifier()) {
@@ -138,27 +128,6 @@ void MediaFragmentURIParser::ParseFragments() {
       fragments_.emplace_back(std::move(utf8_name), std::move(utf8_value));
 
     offset = parameter_end + 1;
-  }
-}
-
-void MediaFragmentURIParser::ParseTrackFragment() {
-  has_parsed_track_ = true;
-  if (!has_parsed_fragments_) {
-    ParseFragments();
-  }
-
-  for (const auto& fragment : fragments_) {
-    // https://www.w3.org/2008/WebVideo/Fragments/WD-media-fragments-spec/#naming-track
-    // Track selection is denoted by the name 'track'. Allowed track names are
-    // determined by the original source media, this information has to be known
-    // before construction of the media fragment. There is no support for
-    // generic media type names.
-    if (fragment.first != "track") {
-      continue;
-    }
-
-    // The fragment value has already been URL-decoded.
-    default_tracks_.emplace_back(String::FromUTF8(fragment.second));
   }
 }
 

@@ -14,12 +14,6 @@ EnumTraits<gl::mojom::GLImplementation, gl::GLImplementation>::ToMojom(
   switch (impl) {
     case gl::kGLImplementationNone:
       return gl::mojom::GLImplementation::kGLImplementationNone;
-    case gl::kGLImplementationEGLGLES2:
-      return gl::mojom::GLImplementation::kGLImplementationEGLGLES2;
-    case gl::kGLImplementationMockGL:
-      return gl::mojom::GLImplementation::kGLImplementationMockGL;
-    case gl::kGLImplementationStubGL:
-      return gl::mojom::GLImplementation::kGLImplementationStubGL;
     case gl::kGLImplementationDisabled:
       return gl::mojom::GLImplementation::kGLImplementationDisabled;
     case gl::kGLImplementationEGLANGLE:
@@ -35,15 +29,6 @@ bool EnumTraits<gl::mojom::GLImplementation, gl::GLImplementation>::FromMojom(
   switch (input) {
     case gl::mojom::GLImplementation::kGLImplementationNone:
       *out = gl::kGLImplementationNone;
-      return true;
-    case gl::mojom::GLImplementation::kGLImplementationEGLGLES2:
-      *out = gl::kGLImplementationEGLGLES2;
-      return true;
-    case gl::mojom::GLImplementation::kGLImplementationMockGL:
-      *out = gl::kGLImplementationMockGL;
-      return true;
-    case gl::mojom::GLImplementation::kGLImplementationStubGL:
-      *out = gl::kGLImplementationStubGL;
       return true;
     case gl::mojom::GLImplementation::kGLImplementationDisabled:
       *out = gl::kGLImplementationDisabled;
@@ -66,8 +51,6 @@ EnumTraits<gl::mojom::ANGLEImplementation, gl::ANGLEImplementation>::ToMojom(
       return gl::mojom::ANGLEImplementation::kOpenGL;
     case gl::ANGLEImplementation::kOpenGLES:
       return gl::mojom::ANGLEImplementation::kOpenGLES;
-    case gl::ANGLEImplementation::kNull:
-      return gl::mojom::ANGLEImplementation::kNull;
     case gl::ANGLEImplementation::kVulkan:
       return gl::mojom::ANGLEImplementation::kVulkan;
     case gl::ANGLEImplementation::kSwiftShader:
@@ -93,9 +76,6 @@ bool EnumTraits<gl::mojom::ANGLEImplementation, gl::ANGLEImplementation>::
       return true;
     case gl::mojom::ANGLEImplementation::kOpenGLES:
       *out = gl::ANGLEImplementation::kOpenGLES;
-      return true;
-    case gl::mojom::ANGLEImplementation::kNull:
-      *out = gl::ANGLEImplementation::kNull;
       return true;
     case gl::mojom::ANGLEImplementation::kVulkan:
       *out = gl::ANGLEImplementation::kVulkan;

@@ -43,10 +43,11 @@
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/GrTypes.h"
 #include "ui/gl/gl_bindings.h"
+#include "ui/gl/gl_display.h"
 #include "ui/gl/gl_enums.h"
 #include "ui/gl/gl_features.h"
 #include "ui/gl/gl_share_group.h"
-#include "ui/gl/gl_surface_egl.h"
+#include "ui/gl/gl_utils.h"
 #include "ui/gl/gl_version_info.h"
 #include "ui/gl/init/gl_factory.h"
 
@@ -504,8 +505,7 @@ scoped_refptr<SharedContextState> GpuChannelManager::GetSharedContextState(
   // Disable robust resource initialization for raster decoder and compositor.
   // TODO(crbug.com/40174948): disable robust_resource_initialization for
   // SwANGLE.
-  if (gl::GLSurfaceEGL::GetGLDisplayEGL()->GetDisplayType() !=
-      gl::ANGLE_SWIFTSHADER) {
+  if (gl::GetDefaultDisplayEGL()->GetDisplayType() != gl::ANGLE_SWIFTSHADER) {
     attribs.robust_resource_initialization = false;
   }
 
@@ -527,12 +527,7 @@ scoped_refptr<SharedContextState> GpuChannelManager::GetSharedContextState(
   DCHECK(context->share_group() == share_group.get());
   gpu_feature_info_.ApplyToGLContext(context.get());
 
-  // This should be either:
-  // (1) a real GL context, or
-  // (2) a mock/stub context.
-  DCHECK(context->GetHandle() ||
-         gl::GetGLImplementation() == gl::kGLImplementationMockGL ||
-         gl::GetGLImplementation() == gl::kGLImplementationStubGL);
+  DCHECK(context->GetHandle());
 
   if (!context->MakeCurrent(surface.get())) {
     LOG(ERROR)
@@ -619,9 +614,7 @@ void GpuChannelManager::OnContextLost(
 
   context_lost_time_ = lost_time;
   // Lose all other contexts.
-  if (gl::GLContext::LosesAllContextsOnContextLost()) {
-    delegate_->LoseAllContexts();
-  }
+  delegate_->LoseAllContexts();
 
   // Allow a new GPU process to launch: ANGLE doesn't support recovering from
   // context lost very well.

@@ -74,9 +74,6 @@ class SharedImageInterfaceProxy {
 
 
   void UpdateSharedImage(const SyncToken& sync_token, const Mailbox& mailbox);
-  void UpdateSharedImage(const SyncToken& sync_token,
-                         std::unique_ptr<gfx::GpuFence> acquire_fence,
-                         const Mailbox& mailbox);
 
   void DestroySharedImage(const SyncToken& sync_token, const Mailbox& mailbox);
   void AddReferenceToSharedImage(const SyncToken& sync_token,

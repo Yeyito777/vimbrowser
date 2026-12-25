@@ -20,16 +20,15 @@
 #include "gpu/command_buffer/service/command_buffer_task_executor.h"
 #include "gpu/command_buffer/service/display_compositor_memory_and_task_controller_on_gpu.h"
 #include "gpu/command_buffer/service/gr_shader_cache.h"
+#include "gpu/command_buffer/service/scheduler_sequence.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_factory.h"
 #include "gpu/command_buffer/service/shared_image_interface_in_process_base.h"
-#include "gpu/command_buffer/service/single_task_sequence.h"
 #include "gpu/config/gpu_driver_bug_workarounds.h"
 #include "gpu/config/gpu_feature_info.h"
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/ipc/common/gpu_client_ids.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
-#include "ui/gfx/gpu_fence.h"
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_implementation.h"
 
@@ -64,7 +63,7 @@ struct SharedImageInterfaceInProcess::SetUpOnGpuParams {
 
 scoped_refptr<SharedImageInterfaceInProcess>
 SharedImageInterfaceInProcess::Create(
-    SingleTaskSequence* task_sequence,
+    SchedulerSequence* task_sequence,
     const GpuPreferences& gpu_preferences,
     const GpuDriverBugWorkarounds& gpu_workarounds,
     const GpuFeatureInfo& gpu_feature_info,
@@ -92,7 +91,7 @@ SharedImageInterfaceInProcess::Create(
 }
 
 SharedImageInterfaceInProcess::SharedImageInterfaceInProcess(
-    SingleTaskSequence* task_sequence,
+    SchedulerSequence* task_sequence,
     scoped_refptr<base::SingleThreadTaskRunner> gpu_task_runner)
     : SharedImageInterfaceInProcessBase(
           CommandBufferNamespace::IN_PROCESS,

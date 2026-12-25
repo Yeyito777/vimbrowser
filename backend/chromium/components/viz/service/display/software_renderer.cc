@@ -83,13 +83,11 @@ SoftwareRenderer::SoftwareRenderer(
     const RendererSettings* settings,
     const DebugRendererSettings* debug_settings,
     OutputSurface* output_surface,
-    DisplayResourceProviderSoftware* resource_provider,
-    OverlayProcessorInterface* overlay_processor)
+    DisplayResourceProviderSoftware* resource_provider)
     : DirectRenderer(settings,
                      debug_settings,
                      output_surface,
-                     resource_provider,
-                     overlay_processor),
+                     resource_provider),
       output_device_(output_surface->software_device()) {}
 
 SoftwareRenderer::~SoftwareRenderer() = default;

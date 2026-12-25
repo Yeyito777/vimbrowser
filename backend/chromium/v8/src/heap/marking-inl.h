@@ -309,19 +309,9 @@ MarkingHelper::LivenessMode MarkingHelper::GetLivenessMode(
     return MarkingHelper::LivenessMode::kAlwaysLive;
   }
   const auto* chunk = MemoryChunk::FromHeapObject(object);
-  if (chunk->IsBlackAllocatedOrWritableShared()) [[unlikely]] {
-    if (chunk->IsBlackAllocated()) {
-      DCHECK(!chunk->InYoungGeneration());
-      return MarkingHelper::LivenessMode::kAlwaysLive;
-    }
-    DCHECK(chunk->InWritableSharedSpace());
-    // Object in shared writable space. Only mark it if the Isolate is owning
-    // the shared space.
-    //
-    // TODO(340989496): Speed up check here by keeping the flag on Heap.
-    if (!heap->isolate()->is_shared_space_isolate()) {
-      return MarkingHelper::LivenessMode::kAlwaysLive;
-    }
+  if (chunk->IsBlackAllocated()) [[unlikely]] {
+    DCHECK(!chunk->InYoungGeneration());
+    return MarkingHelper::LivenessMode::kAlwaysLive;
   }
   return MarkingHelper::LivenessMode::kMarkbit;
 }

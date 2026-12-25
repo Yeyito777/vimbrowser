@@ -52,9 +52,7 @@ class HeapVerifier final {
   V8_EXPORT_PRIVATE static void VerifyObjectLayoutChange(
       Heap* heap, Tagged<HeapObject> object, Tagged<Map> new_map);
 
-  // Verifies that that the object is allowed to change layout. Checks that if
-  // the object is in shared space, it must be a string as no other objects in
-  // shared space change layouts.
+  // Verifies that that the object is allowed to change layout.
   static void VerifyObjectLayoutChangeIsAllowed(Heap* heap,
                                                 Tagged<HeapObject> object);
 
@@ -64,7 +62,6 @@ class HeapVerifier final {
 #else
   static void VerifyHeap(Heap* heap) {}
   static void VerifyReadOnlyHeap(Heap* heap) {}
-  static void VerifySharedHeap(Heap* heap, Isolate* initiator) {}
   static void VerifyRememberedSetFor(Heap* heap, Tagged<HeapObject> object) {}
   static void VerifySafeMapTransition(Heap* heap, Tagged<HeapObject> object,
                                       Tagged<Map> new_map) {}

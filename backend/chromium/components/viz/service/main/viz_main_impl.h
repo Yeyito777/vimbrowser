@@ -27,7 +27,6 @@
 
 namespace base {
 class PowerMonitorSource;
-class WaitableEvent;
 }
 
 namespace gpu {
@@ -79,7 +78,6 @@ class VizMainImpl : public mojom::VizMain {
     // We use a |PowerMonitorSource| here instead of a boolean flag so that
     // tests can use mocks and fakes for testing.
     mutable std::unique_ptr<base::PowerMonitorSource> power_monitor_source;
-    raw_ptr<base::WaitableEvent> shutdown_event = nullptr;
     scoped_refptr<base::SingleThreadTaskRunner> io_thread_task_runner;
   };
 

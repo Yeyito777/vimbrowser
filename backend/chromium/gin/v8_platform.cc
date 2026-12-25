@@ -148,9 +148,7 @@ class ScopedBoostablePriorityImpl : public v8::ScopedBoostablePriority {
 class ScopedBlockingCallImpl : public v8::ScopedBlockingCall {
  public:
   explicit ScopedBlockingCallImpl(v8::BlockingType blocking_type)
-      : scoped_blocking_call_(ToBaseBlockingType(blocking_type),
-                              base::internal::UncheckedScopedBlockingCall::
-                                  BlockingCallType::kRegular) {}
+      : scoped_blocking_call_(ToBaseBlockingType(blocking_type)) {}
   ~ScopedBlockingCallImpl() override = default;
 
   ScopedBlockingCallImpl(const ScopedBlockingCallImpl&) = delete;

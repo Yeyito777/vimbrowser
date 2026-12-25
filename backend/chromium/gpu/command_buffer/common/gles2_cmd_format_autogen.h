@@ -12908,39 +12908,6 @@ static_assert(offsetof(SetActiveURLCHROMIUM, header) == 0,
 static_assert(offsetof(SetActiveURLCHROMIUM, url_bucket_id) == 4,
               "offset of SetActiveURLCHROMIUM url_bucket_id should be 4");
 
-struct ContextVisibilityHintCHROMIUM {
-  typedef ContextVisibilityHintCHROMIUM ValueType;
-  static const CommandId kCmdId = kContextVisibilityHintCHROMIUM;
-  static const cmd::ArgFlags kArgFlags = cmd::kFixed;
-  static const uint8_t cmd_flags = CMD_FLAG_SET_TRACE_LEVEL(3);
-
-  static uint32_t ComputeSize() {
-    return static_cast<uint32_t>(sizeof(ValueType));  // NOLINT
-  }
-
-  void SetHeader() { header.SetCmd<ValueType>(); }
-
-  void Init(GLboolean _visibility) {
-    SetHeader();
-    visibility = _visibility;
-  }
-
-  void* Set(void* cmd, GLboolean _visibility) {
-    static_cast<ValueType*>(cmd)->Init(_visibility);
-    return NextCmdAddress<ValueType>(cmd);
-  }
-
-  gpu::CommandHeader header;
-  uint32_t visibility;
-};
-
-static_assert(sizeof(ContextVisibilityHintCHROMIUM) == 8,
-              "size of ContextVisibilityHintCHROMIUM should be 8");
-static_assert(offsetof(ContextVisibilityHintCHROMIUM, header) == 0,
-              "offset of ContextVisibilityHintCHROMIUM header should be 0");
-static_assert(offsetof(ContextVisibilityHintCHROMIUM, visibility) == 4,
-              "offset of ContextVisibilityHintCHROMIUM visibility should be 4");
-
 struct SetReadbackBufferShadowAllocationINTERNAL {
   typedef SetReadbackBufferShadowAllocationINTERNAL ValueType;
   static const CommandId kCmdId = kSetReadbackBufferShadowAllocationINTERNAL;

@@ -35,41 +35,9 @@ using GrabSnapshotDataCallback =
 // Returns the snapshot via the provided `callback`. In case of an error, an
 // empty image (`gfx::Image::IsEmpty()`) will be returned.
 
-SNAPSHOT_EXPORT void GrabWindowSnapshot(gfx::NativeWindow window,
-                                        const gfx::Rect& source_rect,
-                                        GrabSnapshotImageCallback callback);
-
 SNAPSHOT_EXPORT void GrabViewSnapshot(gfx::NativeView view,
                                       const gfx::Rect& source_rect,
                                       GrabSnapshotImageCallback callback);
-
-// Takes a snapshot as with `GrabWindowSnapshot()` and scales it to
-// `target_size` (in physical pixels).
-//
-// Returns the snapshot via the provided `callback`. In case of an error, an
-// empty image (`gfx::Image::IsEmpty()`) will be returned.
-SNAPSHOT_EXPORT void GrabWindowSnapshotAndScale(
-    gfx::NativeWindow window,
-    const gfx::Rect& source_rect,
-    const gfx::Size& target_size,
-    GrabSnapshotImageCallback callback);
-
-// Takes a snapshot as with `GrabWindowSnapshot()` and encodes it as PNG data.
-//
-// Returns the data via the provided `callback`. In case of an error, a null
-// pointer will be returned.
-SNAPSHOT_EXPORT void GrabWindowSnapshotAsPNG(gfx::NativeWindow window,
-                                             const gfx::Rect& source_rect,
-                                             GrabSnapshotDataCallback callback);
-
-// Takes a snapshot as with `GrabWindowSnapshot()` and encodes it as JPEG data.
-//
-// Returns the data via the provided `callback`. In case of an error, a null
-// pointer will be returned.
-SNAPSHOT_EXPORT void GrabWindowSnapshotAsJPEG(
-    gfx::NativeWindow window,
-    const gfx::Rect& source_rect,
-    GrabSnapshotDataCallback callback);
 
 }  // namespace ui
 

@@ -62,8 +62,6 @@ class QUICHE_EXPORT HpackDecoderStringBuffer {
   // be used to collect another string.
   std::string ReleaseString();
 
-  State state_for_testing() const { return state_; }
-  Backing backing_for_testing() const { return backing_; }
   void OutputDebugStringTo(std::ostream& out) const;
 
  private:

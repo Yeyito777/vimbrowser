@@ -35,23 +35,10 @@ class PropertyArray
 
   inline Tagged<JSAny> get(int index) const;
   inline Tagged<JSAny> get(PtrComprCageBase cage_base, int index) const;
-  inline Tagged<JSAny> get(int index, SeqCstAccessTag tag) const;
-  inline Tagged<JSAny> get(PtrComprCageBase cage_base, int index,
-                           SeqCstAccessTag tag) const;
 
   inline void set(int index, Tagged<Object> value);
-  inline void set(int index, Tagged<Object> value, SeqCstAccessTag tag);
   // Setter with explicit barrier mode.
   inline void set(int index, Tagged<Object> value, WriteBarrierMode mode);
-
-  inline Tagged<Object> Swap(int index, Tagged<Object> value,
-                             SeqCstAccessTag tag);
-  inline Tagged<Object> Swap(PtrComprCageBase cage_base, int index,
-                             Tagged<Object> value, SeqCstAccessTag tag);
-
-  inline Tagged<Object> CompareAndSwap(int index, Tagged<Object> expected,
-                                       Tagged<Object> value,
-                                       SeqCstAccessTag tag);
 
   // Signature must be in sync with FixedArray::CopyElements().
   inline static void CopyElements(Isolate* isolate, Tagged<PropertyArray> dst,

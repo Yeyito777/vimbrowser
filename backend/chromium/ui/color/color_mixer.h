@@ -58,9 +58,6 @@ class COMPONENT_EXPORT(COLOR) ColorMixer {
   // applicable recipe from |recipes_| to the relevant input color.
   SkColor GetResultColor(ColorId id) const;
 
-  // Returns the ColorIds defined for this mixer.
-  std::set<ColorId> GetDefinedColorIds() const;
-
  private:
   MixerGetter previous_mixer_getter_;
   MixerGetter input_mixer_getter_;

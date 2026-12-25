@@ -227,41 +227,6 @@ const char* GetDesktopEnvironmentName(Environment* env) {
   return GetDesktopEnvironmentName(GetDesktopEnvironment(env));
 }
 
-SessionType GetSessionType(Environment& env) {
-  std::optional<std::string> maybe_xdg_session_type =
-      env.GetVar(kXdgSessionTypeEnvVar);
-  if (!maybe_xdg_session_type.has_value()) {
-    return SessionType::kUnset;
-  }
-
-  std::string& xdg_session_type = maybe_xdg_session_type.value();
-  TrimWhitespaceASCII(ToLowerASCII(xdg_session_type), TrimPositions::TRIM_ALL,
-                      &xdg_session_type);
-
-  if (xdg_session_type == "wayland") {
-    return SessionType::kWayland;
-  }
-
-  if (xdg_session_type == "x11") {
-    return SessionType::kX11;
-  }
-
-  if (xdg_session_type == "tty") {
-    return SessionType::kTty;
-  }
-
-  if (xdg_session_type == "mir") {
-    return SessionType::kMir;
-  }
-
-  if (xdg_session_type == "unspecified") {
-    return SessionType::kUnspecified;
-  }
-
-  LOG(ERROR) << "Unknown XDG_SESSION_TYPE: " << xdg_session_type;
-  return SessionType::kOther;
-}
-
 std::optional<std::string> ExtractXdgActivationTokenFromEnv(Environment& env) {
   std::string token;
   if (token = env.GetVar(kXdgActivationTokenEnvVar).value_or("");
@@ -284,20 +249,6 @@ void ExtractXdgActivationTokenFromCmdLine(base::CommandLine& cmd_line) {
     GetXdgActivationToken() = std::move(token);
     cmd_line.RemoveSwitch(kXdgActivationTokenSwitch);
   }
-}
-
-void SetActivationToken(std::string token) {
-  GetXdgActivationToken() = std::move(token);
-}
-
-std::optional<std::string> TakeXdgActivationToken() {
-  auto token = GetXdgActivationToken();
-  GetXdgActivationToken().reset();
-  return token;
-}
-
-void SetXdgActivationTokenCreator(XdgActivationTokenCreator token_creator) {
-  GetXdgActivationTokenCreator() = std::move(token_creator);
 }
 
 void CreateLaunchOptionsWithXdgActivation(

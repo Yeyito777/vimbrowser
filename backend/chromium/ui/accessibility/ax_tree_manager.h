@@ -37,14 +37,7 @@ class AX_EXPORT AXTreeManager : public AXTreeObserver {
 
   // For testing only, get the registered focus change callback
   static base::RepeatingClosure& GetFocusChangeCallbackForTesting();
-  // For testing only, register a function to be called when focus changes
-  // in any AXTreeManager.
-  static void SetFocusChangeCallbackForTesting(base::RepeatingClosure callback);
 
-  // Ensure that any accessibility fatal error crashes the renderer. Once this
-  // is turned on, it stays on all renderers, because at this point it is
-  // assumed that the user is a developer.
-  static void AlwaysFailFast() { is_fail_fast_mode_ = true; }
   static bool IsFailFastMode() { return is_fail_fast_mode_; }
 
   // This default constructor does not create an empty accessibility tree. Call
@@ -115,10 +108,6 @@ class AX_EXPORT AXTreeManager : public AXTreeObserver {
   virtual AXNode* GetParentNodeFromParentTree() const;
 
   void Initialize(const AXTreeUpdate& initial_tree);
-
-  // Called when the tree manager is about to be removed from the tree map,
-  // `AXTreeManagerMap`.
-  void WillBeRemovedFromMap();
 
   // Returns a pointer to the managed tree, if any.
   AXTree* ax_tree() const { return ax_tree_.get(); }
