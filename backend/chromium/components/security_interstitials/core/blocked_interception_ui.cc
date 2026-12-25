@@ -5,6 +5,7 @@
 #include "components/security_interstitials/core/blocked_interception_ui.h"
 
 #include "base/i18n/number_formatting.h"
+#include "base/notreached.h"
 #include "base/strings/escape.h"
 #include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"

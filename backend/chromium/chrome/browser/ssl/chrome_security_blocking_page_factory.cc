@@ -29,13 +29,6 @@
 #endif
 
 
-#if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
-#include "chrome/browser/captive_portal/captive_portal_service_factory.h"
-#include "chrome/browser/net/system_network_context_manager.h"
-#include "net/base/net_errors.h"
-#include "net/dns/public/secure_dns_mode.h"
-#endif
-
 namespace {
 
 enum EnterpriseManaged {

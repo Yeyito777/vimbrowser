@@ -26,10 +26,6 @@
 namespace content {
 namespace {
 
-bool IsSecureScheme(const std::string& scheme) {
-  return std::ranges::contains(url::GetSecureSchemes(), scheme);
-}
-
 // Should return the same value as `SecurityOrigin::IsLocal()` and
 // `blink::SchemeRegistry::ShouldTreatURLSchemeAsCorsEnabled()`.
 bool ShouldTreatURLSchemeAsCorsEnabled(const GURL& url) {
@@ -295,28 +291,6 @@ RenderFrameHostImpl* MixedContentChecker::InWhichFrameIsContentMixed(
                    parent->GetLastCommittedOrigin())) {
       mixed_content_frame = parent;
     }
-  }
-
-  // Note: The code below should behave the same way as the two calls to
-  // `MeasureStricterVersionOfIsMixedContent()` from inside
-  // `blink::MixedContentChecker::InWhichFrameIsContentMixed()`.
-  if (mixed_content_frame) {
-    // We're currently only checking for mixed content in `https://*` contexts.
-    // What about other "secure" contexts the `SchemeRegistry` knows about?
-    // We'll use this method to measure the occurrence of non-webby mixed
-    // content to make sure we're not breaking the world without realizing it.
-    if (mixed_content_frame->GetLastCommittedOrigin().scheme() !=
-        url::kHttpsScheme) {
-      navigation_mixed_content_features_.insert(
-          blink::mojom::WebFeature::
-              kMixedContentInNonHTTPSFrameThatRestrictsMixedContent);
-    }
-  } else if (!network::IsUrlPotentiallyTrustworthy(url) &&
-             (IsSecureScheme(root->GetLastCommittedOrigin().scheme()) ||
-              IsSecureScheme(parent->GetLastCommittedOrigin().scheme()))) {
-    navigation_mixed_content_features_.insert(
-        blink::mojom::WebFeature::
-            kMixedContentInSecureFrameThatDoesNotRestrictMixedContent);
   }
   return mixed_content_frame;
 }
