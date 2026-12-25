@@ -18,9 +18,6 @@
 #include "gpu/command_buffer/common/constants.h"
 #include "gpu/gpu_gles2_export.h"
 #include "ui/gfx/buffer_types.h"
-#include "ui/gfx/geometry/rect.h"
-#include "ui/gfx/geometry/rrect_f.h"
-#include "ui/gfx/geometry/transform.h"
 #include "ui/gfx/overlay_transform.h"
 #include "ui/gl/gl_bindings.h"
 
@@ -46,22 +43,6 @@ namespace gles2 {
 class ErrorState;
 class FeatureInfo;
 class Logger;
-
-// clang-format off
-constexpr GLfloat kIdentityMatrix[16] = { 1.0f, 0.0f, 0.0f, 0.0f,
-                                          0.0f, 1.0f, 0.0f, 0.0f,
-                                          0.0f, 0.0f, 1.0f, 0.0f,
-                                          0.0f, 0.0f, 0.0f, 1.0f };
-// clang-format on
-
-struct CALayerSharedState {
-  float opacity;
-  bool is_clipped;
-  gfx::Rect clip_rect;
-  gfx::RRectF rounded_corner_bounds;
-  int sorting_context_id;
-  gfx::Transform transform;
-};
 
 bool PrecisionMeetsSpecForHighpFloat(GLint rangeMin,
                                      GLint rangeMax,

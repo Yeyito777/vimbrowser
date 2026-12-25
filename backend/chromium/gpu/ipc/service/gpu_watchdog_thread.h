@@ -194,7 +194,6 @@ class GPU_IPC_SERVICE_EXPORT GpuWatchdogThread
   std::unique_ptr<FILE, Deleter> tty_file_;
   int host_tty_ = -1;
   int active_tty_ = -1;
-  int last_active_tty_ = -1;
 #endif
 
   // The system has entered the power suspension mode.

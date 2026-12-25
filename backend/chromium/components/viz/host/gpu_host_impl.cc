@@ -506,10 +506,6 @@ void GpuHostImpl::DidDestroyChannel(int32_t client_id) {
   client_id_to_caches_.erase(client_id);
 }
 
-void GpuHostImpl::DidDestroyAllChannels() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-}
-
 void GpuHostImpl::DidLoseContext(gpu::error::ContextLostReason reason,
                                  const GURL& active_url) {
   TRACE_EVENT2("gpu", "GpuHostImpl::DidLoseContext", "reason", reason, "url",

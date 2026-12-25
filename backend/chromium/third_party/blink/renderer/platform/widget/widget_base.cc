@@ -196,7 +196,7 @@ void WidgetBase::InitializeCompositing(
 
   screen_infos_ = screen_infos;
   max_render_buffer_bounds_sw_ =
-      LayerTreeHost()->GetSettings().max_render_buffer_bounds_for_sw;
+      cc::LayerTreeSettings::kMaxRenderBufferBoundsForSoftware;
   FrameWidget* frame_widget = client_->FrameWidget();
 
   // Even if we have a |compositing_thread_scheduler| we do not process input

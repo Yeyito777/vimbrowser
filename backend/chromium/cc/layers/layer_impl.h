@@ -62,15 +62,6 @@ class PrioritizedTile;
 class SimpleEnclosedRegion;
 class Tile;
 
-enum ViewportLayerType {
-  NOT_VIEWPORT_LAYER,
-  INNER_VIEWPORT_CONTAINER,
-  OUTER_VIEWPORT_CONTAINER,
-  INNER_VIEWPORT_SCROLL,
-  OUTER_VIEWPORT_SCROLL,
-  LAST_VIEWPORT_LAYER_TYPE = OUTER_VIEWPORT_SCROLL,
-};
-
 class CC_EXPORT LayerImpl {
  public:
   static std::unique_ptr<LayerImpl> Create(LayerTreeImpl* tree_impl, int id) {

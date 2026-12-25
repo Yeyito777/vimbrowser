@@ -543,8 +543,6 @@ bool GpuWatchdogThread::WithinOneMinFromPowerResumed() {
 
 #if BUILDFLAG(IS_LINUX)
 void GpuWatchdogThread::UpdateActiveTTY() {
-  last_active_tty_ = active_tty_;
-
   active_tty_ = -1;
   char tty_string[8] = {};
   if (tty_file_ && !fseek(tty_file_.get(), 0, SEEK_SET) &&

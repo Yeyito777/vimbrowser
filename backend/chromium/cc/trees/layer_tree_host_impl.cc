@@ -147,6 +147,8 @@ namespace {
 // kHitTestAsk after the threshold is reached.
 const size_t kAssumeOverlapThreshold = 100;
 
+constexpr size_t kScheduledRasterTaskLimit = 32;
+
 constexpr auto kHasInputResetDelay = base::Milliseconds(250);
 
 // Threshold for accumulated scroll delta to trigger flash of scrollbars.
@@ -390,7 +392,7 @@ LayerTreeHostImpl::LayerTreeHostImpl(
                     std::move(image_worker_task_runner),
                     is_synchronous_single_threaded_
                         ? std::numeric_limits<size_t>::max()
-                        : settings.scheduled_raster_task_limit,
+                        : kScheduledRasterTaskLimit,
                     settings.ToTileManagerSettings()),
       memory_history_(MemoryHistory::Create()),
       debug_rect_history_(DebugRectHistory::Create()),
@@ -2555,7 +2557,8 @@ void LayerTreeHostImpl::UpdateRasterCapabilities() {
 
   if (!worker_context_provider) {
     // No context provider means software raster + compositing.
-    raster_caps_.max_texture_size = settings_.max_render_buffer_bounds_for_sw;
+    raster_caps_.max_texture_size =
+        LayerTreeSettings::kMaxRenderBufferBoundsForSoftware;
 
     // Software compositor always uses BGRA 8888 format for tiles.
     raster_caps_.tile_format = viz::SinglePlaneFormat::kBGRA_8888;
