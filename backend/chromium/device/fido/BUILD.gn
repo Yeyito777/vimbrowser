@@ -76,7 +76,6 @@ component("fido") {
       "//device/base",
       "//device/fido/strings",
       "//services/data_decoder/public/cpp",
-      "//third_party/blink/public/mojom:authenticator_mojo_bindings",
       "//ui/base",
     ]
 
@@ -287,7 +286,6 @@ if (use_blink) {
       "//components/cbor",
       "//components/device_event_log",
       "//services/network/public/mojom",
-      "//third_party/blink/public/mojom:authenticator_mojo_bindings",
     ]
     configs += [ "//build/config/compiler:wexit_time_destructors" ]
   }
