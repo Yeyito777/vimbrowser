@@ -107,7 +107,6 @@ source_set("common") {
     "../../tables",
     "../../types",
     "../../util:build_id",
-    "../../util:profiler_util",
     "../../util:trace_type",
     "../../util/elf",
     "../fuchsia:fuchsia_record",

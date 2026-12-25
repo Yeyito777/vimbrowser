@@ -42,7 +42,6 @@ class MetadataMinimalModule : public ProtoImporterModule {
       uint32_t field_id) override;
 
  private:
-  void ParseChromeBenchmarkMetadata(ConstBytes);
   void ParseChromeMetadataPacket(ConstBytes);
 
   TraceProcessorContext* context_;
