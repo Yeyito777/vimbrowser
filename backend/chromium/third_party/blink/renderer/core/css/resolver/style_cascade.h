@@ -751,16 +751,6 @@ class CORE_EXPORT StyleCascade {
   // Marks a CSSProperty as having a reference to a custom property. Needed to
   // disable the matched property cache in some cases.
   void MarkHasVariableReference(const CSSProperty&);
-  // Set ComputedStyle bits that require parsing unresolved env() variables.
-  void ApplyUnresolvedEnv(CascadeResolver& resolver);
-
-  // See comments on IsBottomRelativeToSafeAreaInset in
-  // computed_style_extra_fields.json5.
-  void ApplyIsBottomRelativeToSafeAreaInset(CascadeResolver& resolver);
-
-  // See comments on ReferencesSafeAreaInsetBottom in
-  // computed_style_extra_fields.json5.
-  void ApplyReferencesSafeAreaInsetBottom();
 
   // Declarations originating from @position-try rules are treated as
   // revert-layer if we're not out-of-flow positioned. Since such declarations

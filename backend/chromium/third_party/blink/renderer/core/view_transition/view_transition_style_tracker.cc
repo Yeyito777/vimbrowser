@@ -1919,16 +1919,6 @@ gfx::Outsets GetFixedToSnapshotViewportOutsets(Document& document) {
   int left = 0;
 
   if (document.GetFrame()->IsOutermostMainFrame()) {
-    BrowserControls& controls = document.GetPage()->GetBrowserControls();
-    // If Blink's size is currently smaller to accommodate the browser controls,
-    // outset the snapshot root to include the area occupied by browser
-    // controls. Note: for cross-document transitions, this relies on the
-    // browser resizing Blink before requesting the outgoing document snapshot.
-    if (controls.ShrinkViewport()) {
-      top += controls.TopHeight() - controls.TopMinHeight();
-      bottom += controls.BottomHeight() - controls.BottomMinHeight();
-    }
-
     bottom += document.GetFrame()
                   ->GetWidgetForLocalRoot()
                   ->GetVirtualKeyboardResizeHeight();
@@ -2482,7 +2472,7 @@ void ViewTransitionStyleTracker::SnapBrowserControlsToFullyShown() {
 
     // Fully show the controls also ensures scroll bounds can accommodate the
     // counter-scroll so do this before scrolling.
-    controls.SetShownRatio(1, 1);
+    controls.SetShownRatio(1);
     root_scroller.ScrollBy(ScrollOffset(0, counter_scroll),
                            mojom::blink::ScrollType::kCompositor);
 
@@ -2496,7 +2486,7 @@ void ViewTransitionStyleTracker::SnapBrowserControlsToFullyShown() {
     // be accounted for in snapshot transforms.
     root_scroller.DropCompositorScrollDeltaNextCommit();
   } else {
-    controls.SetShownRatio(1, 1);
+    controls.SetShownRatio(1);
   }
 }
 

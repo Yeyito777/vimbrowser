@@ -150,8 +150,7 @@ LayerTreeImpl::LayerTreeImpl(
     LayerTreeHostImpl& host_impl,
     viz::BeginFrameArgs begin_frame_args,
     scoped_refptr<SyncedScale> page_scale_factor,
-    scoped_refptr<SyncedBrowserControls> top_controls_shown_ratio,
-    scoped_refptr<SyncedBrowserControls> bottom_controls_shown_ratio)
+    scoped_refptr<SyncedBrowserControls> top_controls_shown_ratio)
     : host_impl_(&host_impl),
       created_begin_frame_args_(begin_frame_args),
       source_frame_number_(-1),
@@ -165,8 +164,7 @@ LayerTreeImpl::LayerTreeImpl(
       device_scale_factor_(1.f),
       painted_device_scale_factor_(1.f),
       event_listener_properties_(),
-      top_controls_shown_ratio_(std::move(top_controls_shown_ratio)),
-      bottom_controls_shown_ratio_(std::move(bottom_controls_shown_ratio)) {
+      top_controls_shown_ratio_(std::move(top_controls_shown_ratio)) {
   property_trees()->set_is_main_thread(false);
 }
 
@@ -440,59 +438,18 @@ void LayerTreeImpl::UpdateViewportContainerSizes() {
   ViewportAnchor anchor(InnerViewportScrollNode(), OuterViewportScrollNode(),
                         this);
 
-  const float top_controls_shown_ratio =
-      top_controls_shown_ratio_->Current(IsActiveTree());
-  const float bottom_controls_shown_ratio =
-      bottom_controls_shown_ratio_->Current(IsActiveTree());
-  const float top_controls_layout_height = browser_controls_shrink_blink_size()
-                                               ? top_controls_height()
-                                               : top_controls_min_height();
+  // Blink's size does not include the top controls, so the part of them that is
+  // shown comes off the viewport.
   const float top_content_offset =
-      top_controls_height() > 0
-          ? top_controls_height() * top_controls_shown_ratio
+      top_controls_height_ > 0
+          ? top_controls_height_ * CurrentTopControlsShownRatio()
           : 0.f;
-  float delta_from_top_controls =
-      top_controls_layout_height - top_content_offset;
-  const float bottom_controls_layout_height =
-      browser_controls_shrink_blink_size() ? bottom_controls_height()
-                                           : bottom_controls_min_height();
-  const float bottom_content_offset =
-      bottom_controls_height() > 0
-          ? bottom_controls_height() * bottom_controls_shown_ratio
-          : 0.f;
-  delta_from_top_controls +=
-      bottom_controls_layout_height - bottom_content_offset;
-
-  // The delta to be added to transform matrix if dynamic safe area is
-  // supported.
   auto* property_trees = this->property_trees();
-
-  // Blink SAI is based on bottom controls shown ratio. Subtract the delta
-  // added by Blink SAI.
-  const float blink_bottom_content_offset =
-      bottom_content_offset -
-      bottom_controls_height() * bottom_controls_shown_ratio_->Delta();
-
-  const float real_saib =
-      std::max(0.0f, max_safe_area_inset_bottom() - bottom_content_offset);
-  const float blink_saib = std::max(
-      0.0f, max_safe_area_inset_bottom() - blink_bottom_content_offset);
-  float transform_delta_by_safe_area_inset_bottom = -(real_saib - blink_saib);
-
-  if (min_page_scale_factor() > 0.f) {
-    transform_delta_by_safe_area_inset_bottom /= min_page_scale_factor();
-  }
-
-  if (property_trees->transform_delta_by_safe_area_inset_bottom() !=
-      transform_delta_by_safe_area_inset_bottom) {
-    property_trees->SetTransformDeltaBySafeAreaInsetBottom(
-        transform_delta_by_safe_area_inset_bottom);
-  }
 
   // Adjust the viewport layers by shrinking/expanding the container to account
   // for changes in the size (e.g. browser controls) since the last resize from
   // Blink.
-  gfx::Vector2dF bounds_delta(0.f, delta_from_top_controls);
+  gfx::Vector2dF bounds_delta(0.f, -top_content_offset);
   if (property_trees->inner_viewport_container_bounds_delta() == bounds_delta) {
     return;
   }
@@ -810,10 +767,9 @@ void LayerTreeImpl::PullLayerTreePropertiesFrom(CommitState& commit_state) {
                               commit_state.min_page_scale_factor,
                               commit_state.max_page_scale_factor);
 
-  SetBrowserControlsParams(commit_state.browser_controls_params);
+  SetTopControlsHeight(commit_state.top_controls_height);
   set_overscroll_behavior(commit_state.overscroll_behavior);
-  PushBrowserControlsFromMainThread(commit_state.top_controls_shown_ratio,
-                                    commit_state.bottom_controls_shown_ratio);
+  PushTopControlsFromMainThread(commit_state.top_controls_shown_ratio);
 
   SetDisplayColorSpaces(commit_state.display_color_spaces);
   SetExternalPageScaleFactor(commit_state.external_page_scale_factor);
@@ -822,7 +778,6 @@ void LayerTreeImpl::PullLayerTreePropertiesFrom(CommitState& commit_state) {
   SetDeviceScaleFactor(commit_state.device_scale_factor);
   SetDeviceViewportRect(commit_state.device_viewport_rect);
 
-  SetMaxSafeAreaInsetBottom(commit_state.max_safe_area_insets.bottom());
 
   if (commit_state.new_local_surface_id_request)
     RequestNewLocalSurfaceId();
@@ -923,8 +878,8 @@ void LayerTreeImpl::PushPropertiesTo(LayerTreeImpl* target_tree) {
                                             max_page_scale_factor());
   target_tree->SetExternalPageScaleFactor(external_page_scale_factor_);
 
-  target_tree->SetBrowserControlsParams(browser_controls_params_);
-  target_tree->PushBrowserControls(nullptr, nullptr);
+  target_tree->SetTopControlsHeight(top_controls_height_);
+  target_tree->PushTopControls(nullptr);
 
   target_tree->set_overscroll_behavior(overscroll_behavior_);
 
@@ -934,7 +889,6 @@ void LayerTreeImpl::PushPropertiesTo(LayerTreeImpl* target_tree) {
   target_tree->SetDeviceScaleFactor(device_scale_factor());
   target_tree->SetDeviceViewportRect(device_viewport_rect_);
 
-  target_tree->SetMaxSafeAreaInsetBottom(max_safe_area_inset_bottom_);
 
   if (TakeNewLocalSurfaceIdRequest())
     target_tree->RequestNewLocalSurfaceId();
@@ -1339,17 +1293,18 @@ void LayerTreeImpl::PushPageScaleFactorAndLimits(const float* page_scale_factor,
     DidUpdatePageScale();
 }
 
-void LayerTreeImpl::SetBrowserControlsParams(
-    const BrowserControlsParams& params) {
-  if (browser_controls_params_ == params)
+void LayerTreeImpl::SetTopControlsHeight(float height) {
+  if (top_controls_height_ == height) {
     return;
+  }
 
-  browser_controls_params_ = params;
+  const float old_height = top_controls_height_;
+  top_controls_height_ = height;
   UpdateViewportContainerSizes();
 
   if (IsActiveTree()) {
-    host_impl_->browser_controls_manager()->OnBrowserControlsParamsChanged(
-        params.animate_browser_controls_height_changes);
+    host_impl_->browser_controls_manager()->OnTopControlsHeightChanged(
+        old_height);
   }
 }
 
@@ -1359,69 +1314,35 @@ void LayerTreeImpl::set_overscroll_behavior(
 }
 
 bool LayerTreeImpl::ClampTopControlsShownRatio() {
-  float ratio = top_controls_shown_ratio_->Current(true);
-  auto range = std::make_pair(0.f, 1.f);
-  if (IsActiveTree()) {
-    // BCOM might need to set ratios outside the [0, 1] range (e.g. animation
-    // running). So, use the values it provides instead of clamping to [0, 1].
-    range =
-        host_impl_->browser_controls_manager()->TopControlsShownRatioRange();
-  }
   return top_controls_shown_ratio_->SetCurrent(
-      std::clamp(ratio, range.first, range.second));
+      std::clamp(top_controls_shown_ratio_->Current(true), 0.f, 1.f));
 }
 
-bool LayerTreeImpl::ClampBottomControlsShownRatio() {
-  float ratio = bottom_controls_shown_ratio_->Current(true);
-  auto range = std::make_pair(0.f, 1.f);
-  if (IsActiveTree()) {
-    // BCOM might need to set ratios outside the [0, 1] range (e.g. animation
-    // running). So, use the values it provides instead of clamping to [0, 1].
-    range =
-        host_impl_->browser_controls_manager()->BottomControlsShownRatioRange();
-  }
-  return bottom_controls_shown_ratio_->SetCurrent(
-      std::clamp(ratio, range.first, range.second));
-}
-
-bool LayerTreeImpl::SetCurrentBrowserControlsShownRatio(float top_ratio,
-                                                        float bottom_ratio) {
-  TRACE_EVENT2("cc", "LayerTreeImpl::SetCurrentBrowserControlsShownRatio",
-               "top_ratio", top_ratio, "bottom_ratio", bottom_ratio);
-  bool changed = top_controls_shown_ratio_->SetCurrent(top_ratio);
+bool LayerTreeImpl::SetCurrentTopControlsShownRatio(float ratio) {
+  TRACE_EVENT1("cc", "LayerTreeImpl::SetCurrentTopControlsShownRatio", "ratio",
+               ratio);
+  bool changed = top_controls_shown_ratio_->SetCurrent(ratio);
   changed |= ClampTopControlsShownRatio();
-  changed |= bottom_controls_shown_ratio_->SetCurrent(bottom_ratio);
-  changed |= ClampBottomControlsShownRatio();
   return changed;
 }
 
-void LayerTreeImpl::PushBrowserControlsFromMainThread(
-    float top_controls_shown_ratio,
-    float bottom_controls_shown_ratio) {
-  PushBrowserControls(&top_controls_shown_ratio, &bottom_controls_shown_ratio);
+void LayerTreeImpl::PushTopControlsFromMainThread(
+    float top_controls_shown_ratio) {
+  PushTopControls(&top_controls_shown_ratio);
 }
 
-void LayerTreeImpl::PushBrowserControls(
-    const float* top_controls_shown_ratio,
-    const float* bottom_controls_shown_ratio) {
-  DCHECK(top_controls_shown_ratio || bottom_controls_shown_ratio ||
-         IsActiveTree());
-  DCHECK(!top_controls_shown_ratio || bottom_controls_shown_ratio);
+void LayerTreeImpl::PushTopControls(const float* top_controls_shown_ratio) {
   DCHECK(top_controls_shown_ratio || IsActiveTree());
 
   if (top_controls_shown_ratio) {
     DCHECK(!IsActiveTree() || !host_impl_->pending_tree());
     top_controls_shown_ratio_->PushMainToPending(*top_controls_shown_ratio);
-    bottom_controls_shown_ratio_->PushMainToPending(
-        *bottom_controls_shown_ratio);
     if (!IsActiveTree())
       UpdateViewportContainerSizes();
   }
   if (IsActiveTree()) {
     bool changed_active = top_controls_shown_ratio_->PushPendingToActive();
     changed_active |= ClampTopControlsShownRatio();
-    changed_active |= bottom_controls_shown_ratio_->PushPendingToActive();
-    changed_active |= ClampBottomControlsShownRatio();
     if (changed_active)
       host_impl_->DidChangeBrowserControlsPosition();
   }
@@ -1510,11 +1431,6 @@ void LayerTreeImpl::SetDeviceViewportRect(
   host_impl_->SetViewportDamage(GetDeviceViewport());
 }
 
-void LayerTreeImpl::SetMaxSafeAreaInsetBottom(
-    float max_safe_area_inset_bottom) {
-  max_safe_area_inset_bottom_ = max_safe_area_inset_bottom;
-}
-
 void LayerTreeImpl::SetDisplayColorSpaces(
     const gfx::DisplayColorSpaces& display_color_spaces) {
   if (display_color_spaces_ == display_color_spaces)
@@ -1556,8 +1472,6 @@ void LayerTreeImpl::ApplySentScrollAndScaleDeltasFromAbortedCommit(
 
   page_scale_factor()->AbortCommit(next_bmf, main_frame_applied_deltas);
   top_controls_shown_ratio()->AbortCommit(next_bmf, main_frame_applied_deltas);
-  bottom_controls_shown_ratio()->AbortCommit(next_bmf,
-                                             main_frame_applied_deltas);
 
   if (layer_list_.empty())
     return;

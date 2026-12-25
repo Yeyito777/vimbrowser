@@ -1058,8 +1058,6 @@ InspectorEmulationAgent::setSmallViewportHeightDifferenceOverride(
         "Operation is only supported for the main frame");
   }
 
-  cc::BrowserControlsParams browser_controls_params =
-      GetWebViewImpl()->GetBrowserControls().Params();
   // Use same scale as in LocalFrameView::LargeViewportSizeForViewportUnits().
   gfx::Size viewport_size =
       GetWebViewImpl()->GetPage()->GetVisualViewport().Size();
@@ -1069,7 +1067,6 @@ InspectorEmulationAgent::setSmallViewportHeightDifferenceOverride(
                     ? viewport_size.width() / small_viewport_size.width()
                     : 1.0;
   float scaled_difference = difference * scale;
-  browser_controls_params.top_controls_height = scaled_difference;
 
   // Storing the scaled value allows us to easily apply the override in
   // `Restore()`.
@@ -1079,8 +1076,8 @@ InspectorEmulationAgent::setSmallViewportHeightDifferenceOverride(
       scaled_difference);
   // Ensure the override is applied immediately without having to wait for
   // `WebFrameWidgetImpl::UpdateVisualProperties()` to be called.
-  GetWebViewImpl()->ResizeWithBrowserControls(
-      GetWebViewImpl()->Size(), viewport_size, browser_controls_params);
+  GetWebViewImpl()->ResizeWithBrowserControls(GetWebViewImpl()->Size(),
+                                              viewport_size, scaled_difference);
 
   return protocol::Response::Success();
 }

@@ -9,7 +9,6 @@ include_rules = [
     "+base",
     "+build",
     "+crypto/hash.h",
-    "+cc/mojom/browser_controls_params.mojom.h",
     "+gpu/command_buffer/common/shared_image_usage.h",
     "+net",
     "+media",

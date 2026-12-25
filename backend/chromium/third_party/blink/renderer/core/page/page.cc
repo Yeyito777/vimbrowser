@@ -907,20 +907,12 @@ int Page::SubframeCount() const {
 }
 
 void Page::SetMaxSafeAreaInsets(LocalFrame* setter, gfx::Insets max_safe_area) {
-  // Update |scaled_max_safe_area_insets_| first.
   float dsf = chrome_client_->GetScreenInfo(*setter).device_scale_factor;
   gfx::InsetsF scaled_max_safe_area_insets =
       ScaleInsets(gfx::InsetsF(max_safe_area), dsf);
 
-  if (scaled_max_safe_area_insets_ != scaled_max_safe_area_insets) {
-    scaled_max_safe_area_insets_ = scaled_max_safe_area_insets;
-
-    // Update Chrome client CC for MaxSafeAreaInsets change.
-    GetChromeClient().DidUpdateMaxSafeAreaInsets(scaled_max_safe_area_insets);
-  }
-
-  SetSafeAreaEnvVariables(setter, scaled_max_safe_area_insets_);
-  SetSafeAreaMaxEnvVariables(setter, scaled_max_safe_area_insets_);
+  SetSafeAreaEnvVariables(setter, scaled_max_safe_area_insets);
+  SetSafeAreaMaxEnvVariables(setter, scaled_max_safe_area_insets);
 }
 
 void Page::SettingsChanged(ChangeType change_type) {

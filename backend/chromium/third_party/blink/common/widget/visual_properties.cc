@@ -24,7 +24,6 @@ bool VisualProperties::operator==(const VisualProperties& other) const {
              other.visible_viewport_size_device_px &&
          compositor_viewport_pixel_rect ==
              other.compositor_viewport_pixel_rect &&
-         browser_controls_params == other.browser_controls_params &&
          scroll_focused_node_into_view == other.scroll_focused_node_into_view &&
          local_surface_id == other.local_surface_id &&
          is_fullscreen_granted == other.is_fullscreen_granted &&

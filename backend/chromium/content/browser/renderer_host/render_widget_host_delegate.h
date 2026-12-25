@@ -75,13 +75,6 @@ enum class KeyboardEventProcessingResult;
 // WebContents type (see //renderer_host/DEPS).
 class CONTENT_EXPORT RenderWidgetHostDelegate {
  public:
-  // Functions for controlling the browser top controls slide behavior with page
-  // gesture scrolling.
-  virtual void SetTopControlsShownRatio(
-      RenderWidgetHostImpl* render_widget_host,
-      float ratio) {}
-  virtual void SetTopControlsGestureScrollInProgress(bool in_progress) {}
-
   // Returns true if the page's cursor should be left unchanged.
   virtual bool HandleCursorChange(const ui::Cursor& cursor);
 

@@ -36,7 +36,6 @@
 #include "base/time/time.h"
 #include "base/trace_event/traced_value.h"
 #include "base/trace_event/typed_macros.h"
-#include "base/types/optional_ref.h"
 #include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "cc/base/devtools_instrumentation.h"
@@ -46,7 +45,6 @@
 #include "cc/benchmarks/benchmark_instrumentation.h"
 #include "cc/debug/rendering_stats_instrumentation.h"
 #include "cc/input/browser_controls_offset_manager.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/input/page_scale_animation.h"
 #include "cc/input/scrollbar_animation_controller.h"
 #include "cc/layers/append_quads_context.h"
@@ -325,16 +323,6 @@ void LayerTreeHostImpl::SetDeferBeginMainFrame(
   client_->SetDeferBeginMainFrameFromImpl(defer_begin_main_frame);
 }
 
-void LayerTreeHostImpl::UpdateBrowserControlsState(
-    BrowserControlsState constraints,
-    BrowserControlsState current,
-    bool animate,
-    base::optional_ref<const BrowserControlsOffsetTagModifications>
-        offset_tag_modifications) {
-  browser_controls_offset_manager_->UpdateBrowserControlsState(
-      constraints, current, animate, offset_tag_modifications);
-}
-
 bool LayerTreeHostImpl::HasScrollLinkedAnimation(ElementId for_scroller) const {
   return mutator_host_->HasScrollLinkedAnimation(for_scroller);
 }
@@ -442,8 +430,7 @@ LayerTreeHostImpl::LayerTreeHostImpl(
 
   // LTHI always has an active tree.
   active_tree_ = std::make_unique<LayerTreeImpl>(
-      *this, viz::BeginFrameArgs(), new SyncedScale, new SyncedBrowserControls,
-      new SyncedBrowserControls);
+      *this, viz::BeginFrameArgs(), new SyncedScale, new SyncedBrowserControls);
   active_tree_->property_trees()->set_is_active(true);
 
   viewport_ = Viewport::Create(this);
@@ -451,9 +438,8 @@ LayerTreeHostImpl::LayerTreeHostImpl(
   TRACE_EVENT_OBJECT_CREATED_WITH_ID(TRACE_DISABLED_BY_DEFAULT("cc.debug"),
                                      "cc::LayerTreeHostImpl", id_);
 
-  browser_controls_offset_manager_ = BrowserControlsOffsetManager::Create(
-      this, settings.top_controls_show_threshold,
-      settings.top_controls_hide_threshold);
+  browser_controls_offset_manager_ =
+      std::make_unique<BrowserControlsOffsetManager>(this);
 
   SetDebugState(settings.initial_debug_state);
 }
@@ -530,21 +516,9 @@ void LayerTreeHostImpl::BeginMainFrameAborted(
       }
     }
   }
-
-  // Notify the browser controls manager that we have processed any
-  // controls constraint update.
-  if (scroll_and_viewport_changes_synced && browser_controls_manager()) {
-    browser_controls_manager()->NotifyConstraintSyncedToMainThread();
-  }
 }
 
 void LayerTreeHostImpl::ReadyToCommit(bool scroll_and_viewport_changes_synced) {
-  // Notify the browser controls manager that we have processed any
-  // controls constraint update.
-  if (scroll_and_viewport_changes_synced && browser_controls_manager()) {
-    browser_controls_manager()->NotifyConstraintSyncedToMainThread();
-  }
-
   // If the scroll offsets were not synchronized, undo the sending of offsets
   // similar to what's done when the commit is aborted.
   if (!scroll_and_viewport_changes_synced) {
@@ -2065,7 +2039,6 @@ viz::CompositorFrameMetadata LayerTreeHostImpl::MakeCompositorFrameMetadata() {
         browser_controls_offset_manager_->TopControlsHeight() *
         browser_controls_offset_manager_->TopControlsShownRatio();
     metadata.top_controls_visible_height.emplace(visible_height);
-
   }
 
   if (InnerViewportScrollNode()) {
@@ -2114,11 +2087,6 @@ RenderFrameMetadata LayerTreeHostImpl::MakeRenderFrameMetadata(
   metadata.external_page_scale_factor =
       active_tree_->external_page_scale_factor();
 
-  metadata.top_controls_height =
-      browser_controls_offset_manager_->TopControlsHeight();
-  metadata.top_controls_shown_ratio =
-      browser_controls_offset_manager_->TopControlsShownRatio();
-
   bool allocate_new_local_surface_id = false;
 
   if (frame->has_layers_with_tracked_element) {
@@ -2153,10 +2121,6 @@ RenderFrameMetadata LayerTreeHostImpl::MakeRenderFrameMetadata(
     }
 
     allocate_new_local_surface_id =
-        last_draw_render_frame_metadata_->top_controls_height !=
-            metadata.top_controls_height ||
-        last_draw_render_frame_metadata_->top_controls_shown_ratio !=
-            metadata.top_controls_shown_ratio ||
         last_draw_render_frame_metadata_->tracked_element_bounds !=
             metadata.tracked_element_bounds;
   }
@@ -2943,10 +2907,6 @@ void LayerTreeHostImpl::DidLoseLayerTreeFrameSink() {
   frame_sorter_.Reset();
 }
 
-bool LayerTreeHostImpl::OnlyExpandTopControlsAtPageTop() const {
-  return active_tree_->only_expand_top_controls_at_page_top();
-}
-
 bool LayerTreeHostImpl::HaveRootScrollNode() const {
   return InnerViewportScrollNode();
 }
@@ -3013,8 +2973,7 @@ void LayerTreeHostImpl::CreatePendingTree() {
   } else {
     pending_tree_ = std::make_unique<LayerTreeImpl>(
         *this, CurrentBeginFrameArgs(), active_tree()->page_scale_factor(),
-        active_tree()->top_controls_shown_ratio(),
-        active_tree()->bottom_controls_shown_ratio());
+        active_tree()->top_controls_shown_ratio());
   }
   pending_tree_fully_painted_ = false;
 
@@ -3586,33 +3545,14 @@ float LayerTreeHostImpl::TopControlsHeight() const {
   return active_tree_->top_controls_height();
 }
 
-float LayerTreeHostImpl::TopControlsMinHeight() const {
-  return active_tree_->top_controls_min_height();
-}
-
-float LayerTreeHostImpl::BottomControlsHeight() const {
-  return active_tree_->bottom_controls_height();
-}
-
-float LayerTreeHostImpl::BottomControlsMinHeight() const {
-  return active_tree_->bottom_controls_min_height();
-}
-
-void LayerTreeHostImpl::SetCurrentBrowserControlsShownRatio(
-    float top_ratio,
-    float bottom_ratio) {
-  if (active_tree_->SetCurrentBrowserControlsShownRatio(top_ratio,
-                                                        bottom_ratio)) {
+void LayerTreeHostImpl::SetCurrentTopControlsShownRatio(float ratio) {
+  if (active_tree_->SetCurrentTopControlsShownRatio(ratio)) {
     DidChangeBrowserControlsPosition();
   }
 }
 
 float LayerTreeHostImpl::CurrentTopControlsShownRatio() const {
   return active_tree_->CurrentTopControlsShownRatio();
-}
-
-float LayerTreeHostImpl::CurrentBottomControlsShownRatio() const {
-  return active_tree_->CurrentBottomControlsShownRatio();
 }
 
 gfx::PointF LayerTreeHostImpl::ViewportScrollOffset() const {
@@ -3969,21 +3909,12 @@ LayerTreeHostImpl::ProcessCompositorDeltas(
   commit_data->top_controls_delta =
       active_tree()->top_controls_shown_ratio()->PullDeltaForMainThread(
           main_thread_mutator_host);
-  commit_data->bottom_controls_delta =
-      active_tree()->bottom_controls_shown_ratio()->PullDeltaForMainThread(
-          main_thread_mutator_host);
   commit_data->swap_promises.swap(swap_promises_for_main_thread_scroll_update_);
 
   commit_data->ongoing_scroll_animation =
       mutator_host_->HasImplOnlyScrollAnimatingElement();
   commit_data->is_auto_scrolling =
       mutator_host_->HasImplOnlyAutoScrollAnimatingElement();
-
-  if (browser_controls_manager()) {
-    commit_data->browser_controls_constraint =
-        browser_controls_manager()->PullConstraintForMainThread(
-            &commit_data->browser_controls_constraint_changed);
-  }
 
   return commit_data;
 }
@@ -4032,8 +3963,7 @@ bool LayerTreeHostImpl::AnimateBrowserControls(base::TimeTicks time) {
     SetNeedsOneBeginImplFrame();
   }
 
-  if (active_tree_->TotalScrollOffset().y() == 0.f ||
-      OnlyExpandTopControlsAtPageTop()) {
+  if (active_tree_->TotalScrollOffset().y() == 0.f) {
     return false;
   }
 

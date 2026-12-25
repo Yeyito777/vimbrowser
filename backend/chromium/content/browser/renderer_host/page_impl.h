@@ -13,7 +13,6 @@
 #include "base/memory/raw_ref.h"
 #include "base/memory/weak_ptr.h"
 #include "base/time/time.h"
-#include "cc/input/browser_controls_state.h"
 #include "content/browser/renderer_host/stored_page.h"
 #include "content/common/content_export.h"
 #include "content/common/navigation_client.mojom.h"
@@ -34,7 +33,6 @@
 #endif
 
 namespace cc {
-struct BrowserControlsOffsetTagModifications;
 }  // namespace cc
 
 namespace content {
@@ -130,15 +128,6 @@ class CONTENT_EXPORT PageImpl : public Page {
     last_main_document_source_id_ = id;
   }
 
-  // Hide or show the browser controls for the given Page, based on allowed
-  // states, desired state and whether the transition should be animated or
-  // not.
-  void UpdateBrowserControlsState(
-      cc::BrowserControlsState constraints,
-      cc::BrowserControlsState current,
-      bool animate,
-      const std::optional<cc::BrowserControlsOffsetTagModifications>&
-          offset_tag_modifications);
 
   float GetPageScaleFactor() const;
 

@@ -475,10 +475,6 @@ int PropertyTreeManager::EnsureCompositorTransformNode(
     compositor_node.moved_by_outer_viewport_bounds_delta_y = true;
     transform_tree_.AddNodeAffectedByOuterViewportBoundsDelta(id);
   }
-  if (transform_node.IsAffectedBySafeAreaBottom()) {
-    compositor_node.moved_by_safe_area_bottom = true;
-    transform_tree_.AddNodeAffectedBySafeAreaInsetBottom(id);
-  }
 
   compositor_node.in_subtree_of_page_scale_layer =
       transform_node.IsInSubtreeOfPageScale();

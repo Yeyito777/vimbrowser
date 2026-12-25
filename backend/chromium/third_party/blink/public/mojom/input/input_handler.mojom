@@ -4,8 +4,6 @@
 
 module blink.mojom;
 
-import "cc/mojom/browser_controls_offset_tag_modifications.mojom";
-import "cc/mojom/browser_controls_state.mojom";
 import "cc/mojom/overscroll_behavior.mojom";
 import "cc/mojom/touch_action.mojom";
 import "mojo/public/mojom/base/big_buffer.mojom";
@@ -507,12 +505,4 @@ interface WidgetInputHandler {
   // serially.
   GetFrameWidgetInputHandler(
       pending_associated_receiver<FrameWidgetInputHandler> interface_request);
-
-  // see UpdateBrowserControlsState in
-  // third_party/blink/public/mojom/frame/frame.mojom for details
-  UpdateBrowserControlsState(
-      cc.mojom.BrowserControlsState constraints,
-      cc.mojom.BrowserControlsState current,
-      bool animate,
-      cc.mojom.BrowserControlsOffsetTagModifications? offset_tag_modifications);
 };

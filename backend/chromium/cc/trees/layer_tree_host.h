@@ -27,11 +27,8 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
-#include "base/types/optional_ref.h"
 #include "cc/base/completion_event.h"
 #include "cc/cc_export.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
-#include "cc/input/browser_controls_state.h"
 #include "cc/input/compositor_input_interfaces.h"
 #include "cc/input/event_listener_properties.h"
 #include "cc/input/input_handler.h"
@@ -42,7 +39,6 @@
 #include "cc/layers/layer_list_iterator.h"
 #include "cc/metrics/begin_main_frame_metrics.h"
 #include "cc/resources/ui_resource_request.h"
-#include "cc/trees/browser_controls_params.h"
 #include "cc/trees/commit_state.h"
 #include "cc/trees/compositor_mode.h"
 #include "cc/trees/layer_tree_frame_sink.h"
@@ -377,13 +373,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
 
   // Input Handling ---------------------------------------------
 
-  // Sets the state of the browser controls. (Used for URL bar animations).
-  void UpdateBrowserControlsState(
-      BrowserControlsState constraints,
-      BrowserControlsState current,
-      bool animate,
-      base::optional_ref<const BrowserControlsOffsetTagModifications>
-          offset_tag_modifications);
 
   // Returns the delegate that the input handler uses to communicate with the
   // LayerTreeHostImpl on the compositor thread. Must be dereferenced only on
@@ -491,7 +480,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // compositors. This is specified in device viewport coordinate space.
   void SetVisualDeviceViewportSize(const gfx::Size&);
 
-  void SetMaxSafeAreaInsets(const gfx::InsetsF& max_safe_area_insets);
   gfx::Rect device_viewport_rect() const {
     return pending_commit_state()->device_viewport_rect;
   }
@@ -506,8 +494,8 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   void SetMayThrottleIfUndrawnFrames(bool may_throttle_if_undrawn_frames);
   bool GetMayThrottleIfUndrawnFramesForTesting() const;
 
-  void SetBrowserControlsParams(const BrowserControlsParams& params);
-  void SetBrowserControlsShownRatio(float top_ratio, float bottom_ratio);
+  void SetTopControlsHeight(float height);
+  void SetTopControlsShownRatio(float ratio);
 
   void SetOverscrollBehavior(const OverscrollBehavior& overscroll_behavior);
   const OverscrollBehavior& overscroll_behavior() const {

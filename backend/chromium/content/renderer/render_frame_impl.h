@@ -35,7 +35,6 @@
 #include "base/unguessable_token.h"
 #include "base/uuid.h"
 #include "build/build_config.h"
-#include "cc/input/browser_controls_state.h"
 #include "content/common/buildflags.h"
 #include "content/common/content_export.h"
 #include "content/common/download/mhtml_file_writer.mojom.h"

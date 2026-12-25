@@ -48,7 +48,6 @@
 #include "build/build_config.h"
 #include "cc/animation/animation_host.h"
 #include "cc/base/features.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/trees/compositor_commit_data.h"
 #include "cc/trees/layer_tree_host.h"
 #include "cc/trees/swap_promise.h"
@@ -1531,13 +1530,7 @@ void WebFrameWidgetImpl::FocusChanged(mojom::blink::FocusState focus_state) {
 }
 
 void WebFrameWidgetImpl::UpdateVisualProperties(
-    const VisualProperties& properties) {
-  VisualProperties visual_properties(properties);
-  if (browser_controls_top_height_override_) {
-    visual_properties.browser_controls_params.top_controls_height =
-        *browser_controls_top_height_override_;
-  }
-
+    const VisualProperties& visual_properties) {
   SetZoomInternal(visual_properties.zoom_level,
                   visual_properties.css_zoom_factor);
 
@@ -1704,12 +1697,16 @@ void WebFrameWidgetImpl::ApplyVisualPropertiesSizing(
   DCHECK(!virtual_keyboard_resize_height_device_px_ || ForTopMostMainFrame());
 
   if (ForMainFrame()) {
+    const float top_controls_height =
+        browser_controls_top_height_override_.value_or(0.f);
+    SetTopControlsHeight(top_controls_height);
+
     if (!AutoResizeMode()) {
       size_ = new_size;
 
-      View()->ResizeWithBrowserControls(
-          size_.value(), widget_base_->VisibleViewportSize(),
-          visual_properties.browser_controls_params);
+      View()->ResizeWithBrowserControls(size_.value(),
+                                        widget_base_->VisibleViewportSize(),
+                                        top_controls_height);
     }
   } else {
     // Widgets in a WebView's frame tree without a local main frame
@@ -1751,17 +1748,6 @@ const cc::LayerTreeSettings* WebFrameWidgetImpl::GetLayerTreeSettings() {
     return nullptr;
   }
   return &widget_base_->LayerTreeHost()->GetSettings();
-}
-
-void WebFrameWidgetImpl::UpdateBrowserControlsState(
-    cc::BrowserControlsState constraints,
-    cc::BrowserControlsState current,
-    bool animate,
-    base::optional_ref<const cc::BrowserControlsOffsetTagModifications>
-        offset_tag_modifications) {
-  DCHECK(View()->does_composite());
-  widget_base_->LayerTreeHost()->UpdateBrowserControlsState(
-      constraints, current, animate, offset_tag_modifications);
 }
 
 void WebFrameWidgetImpl::SetHaveScrollEventHandlers(bool has_handlers) {
@@ -1870,20 +1856,12 @@ WebFrameWidgetImpl::DeferMainFrameUpdate() {
   return widget_base_->LayerTreeHost()->DeferMainFrameUpdate();
 }
 
-void WebFrameWidgetImpl::SetBrowserControlsShownRatio(float top_ratio,
-                                                      float bottom_ratio) {
-  widget_base_->LayerTreeHost()->SetBrowserControlsShownRatio(top_ratio,
-                                                              bottom_ratio);
+void WebFrameWidgetImpl::SetTopControlsShownRatio(float ratio) {
+  widget_base_->LayerTreeHost()->SetTopControlsShownRatio(ratio);
 }
 
-void WebFrameWidgetImpl::SetBrowserControlsParams(
-    cc::BrowserControlsParams params) {
-  widget_base_->LayerTreeHost()->SetBrowserControlsParams(params);
-}
-
-void WebFrameWidgetImpl::SetMaxSafeAreaInsets(
-    const gfx::InsetsF& max_safe_area_insets) {
-  widget_base_->LayerTreeHost()->SetMaxSafeAreaInsets(max_safe_area_insets);
+void WebFrameWidgetImpl::SetTopControlsHeight(float height) {
+  widget_base_->LayerTreeHost()->SetTopControlsHeight(height);
 }
 
 void WebFrameWidgetImpl::SynchronouslyCompositeForTesting(

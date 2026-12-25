@@ -12,12 +12,10 @@
 
 #include "base/feature_list.h"
 #include "base/notreached.h"
-#include "base/types/optional_ref.h"
 #include "build/build_config.h"
 #include "cc/base/features.h"
 #include "cc/base/math_util.h"
 #include "cc/input/browser_controls_offset_manager.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/input/scroll_elasticity_helper.h"
 #include "cc/input/scroll_snap_data.h"
 #include "cc/input/scroll_utils.h"
@@ -2349,16 +2347,6 @@ bool InputHandler::ScrollbarScrollIsActive() {
 
 void InputHandler::SetDeferBeginMainFrame(bool defer_begin_main_frame) const {
   compositor_delegate_->SetDeferBeginMainFrame(defer_begin_main_frame);
-}
-
-void InputHandler::UpdateBrowserControlsState(
-    BrowserControlsState constraints,
-    BrowserControlsState current,
-    bool animate,
-    base::optional_ref<const BrowserControlsOffsetTagModifications>
-        offset_tag_modifications) {
-  compositor_delegate_->UpdateBrowserControlsState(
-      constraints, current, animate, offset_tag_modifications);
 }
 
 void InputHandler::SetIsHandlingTouchSequence(bool is_handling_touch_sequence) {
