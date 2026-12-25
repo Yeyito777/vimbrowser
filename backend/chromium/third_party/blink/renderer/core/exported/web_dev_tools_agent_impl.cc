@@ -122,10 +122,6 @@ class ClientMessageLoopAdapter : public MainThreadDebugger::ClientMessageLoop {
         instance_->paused_frame_ == frame) {
       return;
     }
-    if (!base::FeatureList::IsEnabled(
-            features::kShowHudDisplayForPausedPages)) {
-      return;
-    }
     instance_->paused_frame_->DevToolsAgentImpl(/*create_if_necessary=*/true)
         ->GetDevToolsAgent()
         ->BringDevToolsWindowToFocus();
@@ -143,26 +139,18 @@ class ClientMessageLoopAdapter : public MainThreadDebugger::ClientMessageLoop {
   }
 
  private:
-  // A RAII class that disables input events for frames that belong to the
-  // same browsing context group. Note that this does not support nesting, as
-  // DevTools doesn't require nested pauses.
+  // A RAII class that disables input events for all frames of this process. Note
+  // that this does not support nesting, as DevTools doesn't require nested
+  // pauses.
   class ScopedInputEventsDisabler {
    public:
-    explicit ScopedInputEventsDisabler(WebLocalFrameImpl& frame)
-        : browsing_context_group_token_(WebFrame::ToCoreFrame(frame)
-                                            ->GetPage()
-                                            ->BrowsingContextGroupToken()) {
-      WebFrameWidgetImpl::SetIgnoreInputEvents(browsing_context_group_token_,
-                                               true);
+    ScopedInputEventsDisabler() {
+      WebFrameWidgetImpl::SetIgnoreInputEvents(true);
     }
 
     ~ScopedInputEventsDisabler() {
-      WebFrameWidgetImpl::SetIgnoreInputEvents(browsing_context_group_token_,
-                                               false);
+      WebFrameWidgetImpl::SetIgnoreInputEvents(false);
     }
-
-   private:
-    const base::UnguessableToken browsing_context_group_token_;
   };
 
   explicit ClientMessageLoopAdapter(
@@ -254,8 +242,7 @@ class ClientMessageLoopAdapter : public MainThreadDebugger::ClientMessageLoop {
 
     // 1. Disable input events.
     CHECK(!input_events_disabler_);
-    input_events_disabler_ =
-        std::make_unique<ScopedInputEventsDisabler>(*frame);
+    input_events_disabler_ = std::make_unique<ScopedInputEventsDisabler>();
     for (auto* const view : WebViewImpl::AllInstances())
       view->GetChromeClient().NotifyPopupOpeningObservers();
 
@@ -310,8 +297,6 @@ void WebDevToolsAgentImpl::AttachSession(DevToolsSession* session,
                                          bool restore) {
   if (!network_agents_.size()) {
     Thread::Current()->AddTaskObserver(this);
-    web_local_frame_impl_->OnDevToolsSessionConnectionChanged(
-        /*attached=*/true);
   }
 
   InspectedFrames* inspected_frames = inspected_frames_.Get();
@@ -467,8 +452,6 @@ void WebDevToolsAgentImpl::DetachSession(DevToolsSession* session) {
   overlay_agents_.erase(session);
   if (!network_agents_.size()) {
     Thread::Current()->RemoveTaskObserver(this);
-    web_local_frame_impl_->OnDevToolsSessionConnectionChanged(
-        /*attached=*/false);
   }
 }
 

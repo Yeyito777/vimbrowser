@@ -201,40 +201,6 @@ void DeferredTaskHandler::ProcessAutomaticPullNodes(
   }
 }
 
-void DeferredTaskHandler::RequestPullStatusUpdate(AudioHandler* handler) {
-  DCHECK(IsAudioThread());
-
-  deferred_pull_status_updates_.insert(handler);
-}
-
-void DeferredTaskHandler::UpdatePullStatusWithFeatureCheck(
-    AudioHandler* handler) {
-  DCHECK(IsAudioThread());
-
-  if (defer_pull_status_update_) {
-    RequestPullStatusUpdate(handler);
-  } else {
-    handler->UpdatePullStatusIfNeeded();
-  }
-}
-
-void DeferredTaskHandler::ProcessDeferredPullStatusUpdates() {
-  DCHECK(IsAudioThread());
-
-  if (deferred_pull_status_updates_.empty()) {
-    return;
-  }
-
-  // Move the set to a local variable so the member variable is clear for
-  // the upcoming rendering cycle.
-  HashSet<AudioHandler*> updates_to_process =
-      std::move(deferred_pull_status_updates_);
-
-  for (AudioHandler* handler : updates_to_process) {
-    handler->UpdatePullStatusIfNeeded();
-  }
-}
-
 void DeferredTaskHandler::AddTailProcessingHandler(
     scoped_refptr<AudioHandler> handler) {
   DCHECK(accepts_tail_processing_);
@@ -342,8 +308,6 @@ DeferredTaskHandler::DeferredTaskHandler(
     scoped_refptr<base::SingleThreadTaskRunner> task_runner,
     uint32_t render_quantum_frames)
     : render_quantum_frames_(render_quantum_frames),
-      defer_pull_status_update_(base::FeatureList::IsEnabled(
-          features::kWebAudioDeferPullStatusUpdate)),
       task_runner_(std::move(task_runner)),
       audio_thread_(base::kInvalidThreadId) {}
 
@@ -361,9 +325,6 @@ void DeferredTaskHandler::HandleDeferredTasks() {
   UpdateChangedChannelInterpretation();
   HandleDirtyAudioSummingJunctions();
   HandleDirtyAudioNodeOutputs();
-  if (defer_pull_status_update_) {
-    ProcessDeferredPullStatusUpdates();
-  }
   UpdateAutomaticPullNodes();
   UpdateTailProcessingHandlers();
 }

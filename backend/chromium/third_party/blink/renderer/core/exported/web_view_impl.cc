@@ -139,7 +139,6 @@
 #include "third_party/blink/renderer/core/inspector/dev_tools_emulator.h"
 #include "third_party/blink/renderer/core/layout/layout_embedded_content.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/layout/text_autosizer.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/loader/frame_load_request.h"
 #include "third_party/blink/renderer/core/loader/frame_loader.h"
@@ -393,17 +392,6 @@ void ForEachFrameWidgetControlledByView(
   }
 }
 
-void MaybePreloadSystemFonts(Page* page) {
-  static bool is_first_run = true;
-  if (!is_first_run) {
-    return;
-  }
-  is_first_run = false;
-
-  page->GetAgentGroupScheduler().DefaultTaskRunner()->PostTask(
-      FROM_HERE, BindOnce([]() { FontCache::MaybePreloadSystemFonts(); }));
-}
-
 }  // namespace
 
 // WebView ----------------------------------------------------------------
@@ -421,7 +409,6 @@ WebView* WebView::Create(
     scheduler::WebAgentGroupScheduler& agent_group_scheduler,
     const SessionStorageNamespaceId& session_storage_namespace_id,
     std::optional<SkColor> page_base_background_color,
-    const base::UnguessableToken& browsing_context_group_token,
     const ColorProviderColorMaps* color_provider_colors,
     int32_t history_index,
     int32_t history_length) {
@@ -432,7 +419,7 @@ WebView* WebView::Create(
       fenced_frame_mode, compositing_enabled, widgets_never_composited,
       To<WebViewImpl>(opener), std::move(page_handle), agent_group_scheduler,
       session_storage_namespace_id,
-      std::move(page_base_background_color), browsing_context_group_token,
+      std::move(page_base_background_color),
       color_provider_colors, history_index, history_length);
 }
 
@@ -448,7 +435,6 @@ WebViewImpl* WebViewImpl::Create(
     blink::scheduler::WebAgentGroupScheduler& agent_group_scheduler,
     const SessionStorageNamespaceId& session_storage_namespace_id,
     std::optional<SkColor> page_base_background_color,
-    const base::UnguessableToken& browsing_context_group_token,
     const ColorProviderColorMaps* color_provider_colors,
     int32_t history_index,
     int32_t history_length) {
@@ -457,7 +443,7 @@ WebViewImpl* WebViewImpl::Create(
       widgets_never_composited, opener,
       std::move(page_handle), agent_group_scheduler,
       session_storage_namespace_id, std::move(page_base_background_color),
-      browsing_context_group_token, color_provider_colors, history_index,
+      color_provider_colors, history_index,
       history_length);
 }
 
@@ -520,7 +506,6 @@ WebViewImpl::WebViewImpl(
     blink::scheduler::WebAgentGroupScheduler& agent_group_scheduler,
     const SessionStorageNamespaceId& session_storage_namespace_id,
     std::optional<SkColor> page_base_background_color,
-    const base::UnguessableToken& browsing_context_group_token,
     const ColorProviderColorMaps* color_provider_colors,
     int32_t history_index,
     int32_t history_length)
@@ -556,7 +541,7 @@ WebViewImpl::WebViewImpl(
   page_ = Page::CreateOrdinary(
       *chrome_client_, opener ? opener->GetPage() : nullptr,
       agent_group_scheduler.GetAgentGroupScheduler(),
-      browsing_context_group_token, color_provider_colors);
+      color_provider_colors);
   CoreInitializer::GetInstance().ProvideModulesToPage(
       *page_, session_storage_namespace_id_);
 
@@ -1235,9 +1220,6 @@ void WebViewImpl::ResizeViewWhileAnchored(
     MainFrameImpl()->GetFrameView()->DynamicViewportUnitsChanged();
 
   {
-    // Avoids unnecessary invalidations while various bits of state in
-    // TextAutosizer are updated.
-    TextAutosizer::DeferUpdatePageInfo defer_update_page_info(GetPage());
     LocalFrameView* frame_view = MainFrameImpl()->GetFrameView();
     gfx::Size old_size = frame_view->Size();
     UpdateICBAndResizeViewport(visible_viewport_size);
@@ -1825,20 +1807,15 @@ void WebViewImpl::DidAttachLocalMainFrame() {
 
 void WebViewImpl::DidAttachRemoteMainFrame(
     CrossVariantMojoAssociatedRemote<
-        mojom::blink::RemoteMainFrameHostInterfaceBase> main_frame_host,
-    CrossVariantMojoAssociatedReceiver<
-        mojom::blink::RemoteMainFrameInterfaceBase> main_frame) {
+        mojom::blink::RemoteMainFrameHostInterfaceBase> main_frame_host) {
   DCHECK(!MainFrameImpl());
   DCHECK(!local_main_frame_host_remote_);
-  // Note that we didn't DCHECK the `main_frame_host` and `main_frame`, because
-  // it's possible for those to be null, in case the remote main frame is a
+  // Note that we didn't DCHECK the `main_frame_host`, because it's possible for
+  // it to be null, in case the remote main frame is a
   // placeholder RemoteFrame that does not have any browser-side counterpart.
   // This is possible when the WebView is created in preparation for a main
   // frame LocalFrame <-> LocalFrame swap. See the comments in
   // `AgentSchedulingGroup::CreateWebView()` for more details.
-
-  RemoteFrame* remote_frame = DynamicTo<RemoteFrame>(GetPage()->MainFrame());
-  remote_frame->WasAttachedAsRemoteMainFrame(std::move(main_frame));
 
   remote_main_frame_host_remote_.Bind(std::move(main_frame_host));
 
@@ -2428,36 +2405,6 @@ void WebViewImpl::DispatchPersistedPageshow(base::TimeTicks navigation_start) {
   }
 }
 
-namespace {
-
-void ValidatePausedStateConsistency() {
-  if (!base::FeatureList::IsEnabled(
-          features::kBackForwardCachePauseMicrotasks)) {
-    return;
-  }
-  for (const auto& page : Page::OrdinaryPages()) {
-    if (page->GetPageScheduler()->IsInBackForwardCache()) {
-      continue;
-    }
-    for (Frame* frame = page->MainFrame(); frame;
-         frame = frame->Tree().TraverseNext()) {
-      auto* local_frame = DynamicTo<LocalFrame>(frame);
-      const LocalDOMWindow* window =
-          local_frame ? local_frame->DomWindow() : nullptr;
-      if (!window) {
-        continue;
-      }
-      const bool microtasks_are_paused = window->GetAgent()
-                                             ->event_loop()
-                                             ->microtask_queue()
-                                             ->GetMicrotasksScopeDepth();
-      CHECK(!microtasks_are_paused, base::NotFatalUntil::M148);
-    }
-  }
-}
-
-}  // namespace
-
 void WebViewImpl::HookBackForwardCacheEviction(bool hook) {
   DCHECK(GetPage());
   for (Frame* frame = GetPage()->MainFrame(); frame;
@@ -2470,7 +2417,6 @@ void WebViewImpl::HookBackForwardCacheEviction(bool hook) {
     else
       local_frame->RemoveBackForwardCacheEviction();
   }
-  ValidatePausedStateConsistency();
 }
 
 void WebViewImpl::EnableAutoResizeMode(const gfx::Size& min_size,
@@ -2639,7 +2585,6 @@ void WebViewImpl::UpdatePageDefinedViewportConstraints(
 
   UpdateMainFrameLayoutSize();
 
-  TextAutosizer::UpdatePageInfoInAllFrames(GetPage()->MainFrame());
 }
 
 void WebViewImpl::UpdateMainFrameLayoutSize() {
@@ -3129,7 +3074,6 @@ void WebViewImpl::UpdateRendererPreferences(
   ViewSourceLineWrappingPreference::Set(
       renderer_preferences_.view_source_line_wrap_enabled);
 
-  MaybePreloadSystemFonts(GetPage());
 }
 
 void WebViewImpl::SetHistoryIndexAndLength(int32_t history_index,
@@ -3349,13 +3293,6 @@ void WebViewImpl::OutermostMainFrameScrollOffsetChanged() {
         dev_tools_emulator_->OutermostMainFrameScrollOrScaleChanged();
     SetDeviceEmulationTransform(device_emulation_transform);
   }
-}
-
-void WebViewImpl::TextAutosizerPageInfoChanged(
-    const mojom::blink::TextAutosizerPageInfo& page_info) {
-  DCHECK(MainFrameImpl());
-  local_main_frame_host_remote_->TextAutosizerPageInfoChanged(
-      page_info.Clone());
 }
 
 void WebViewImpl::SetBackgroundColorOverrideForFullscreenController(
@@ -3686,20 +3623,11 @@ void WebViewImpl::CreateRemoteMainFrame(
   // The WebRemoteFrame created here was already attached to the Page as its
   // main frame, so we can call WebView's DidAttachRemoteMainFrame().
   DidAttachRemoteMainFrame(
-      std::move(remote_main_frame_interfaces->main_frame_host),
-      std::move(remote_main_frame_interfaces->main_frame));
+      std::move(remote_main_frame_interfaces->main_frame_host));
 }
 
 scheduler::WebAgentGroupScheduler& WebViewImpl::GetWebAgentGroupScheduler() {
   return web_agent_group_scheduler_;
-}
-
-void WebViewImpl::UpdatePageBrowsingContextGroup(
-    const base::UnguessableToken& browsing_context_group_token) {
-  Page* page = GetPage();
-  CHECK(page);
-
-  page->UpdateBrowsingContextGroup(browsing_context_group_token);
 }
 
 }  // namespace blink

@@ -58,7 +58,6 @@
 #include "content/browser/renderer_host/cookie_access_observers.h"
 #include "content/browser/renderer_host/document_associated_data.h"
 #include "content/browser/renderer_host/frame_navigation_entry.h"
-#include "content/browser/renderer_host/keep_alive_handle_factory.h"
 #include "content/browser/renderer_host/loading_state.h"
 #include "content/browser/renderer_host/media/render_frame_audio_input_stream_factory.h"
 #include "content/browser/renderer_host/media/render_frame_audio_output_stream_factory.h"
@@ -2122,8 +2121,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // blink::LocalMainFrameHost overrides:
   void ScaleFactorChanged(float scale) override;
   void ContentsPreferredSizeChanged(const gfx::Size& pref_size) override;
-  void TextAutosizerPageInfoChanged(
-      blink::mojom::TextAutosizerPageInfoPtr page_info) override;
   void FocusPage() override;
   void TakeFocus(bool reverse) override;
   void UpdateTargetURL(const GURL& url,
@@ -2866,9 +2863,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // mojom::FrameHost:
   void CreateNewWindow(mojom::CreateNewWindowParamsPtr params,
                        CreateNewWindowCallback callback) override;
-  void GetKeepAliveHandleFactory(
-      mojo::PendingReceiver<blink::mojom::KeepAliveHandleFactory> receiver)
-      override;
   void DidCommitProvisionalLoad(
       mojom::DidCommitProvisionalLoadParamsPtr params,
       mojom::DidCommitProvisionalLoadInterfaceParamsPtr interface_params)
@@ -2904,10 +2898,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
       mojo::PendingRemote<blink::mojom::BlobURLToken> blob_url_token,
       mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
       mojo::PendingRemote<blink::mojom::NavigationStateKeepAliveHandle>
-          initiator_navigation_state_keep_alive_handle,
-      mojo::PendingReceiver<
-          blink::mojom::NavigationResumeDeferredCommitListener>
-          deferred_commit_resume_listener) override;
+          initiator_navigation_state_keep_alive_handle) override;
   void SubresourceResponseStarted(const url::SchemeHostPort& final_response_url,
                                   net::CertStatus cert_status) override;
   void ResourceLoadComplete(
@@ -4149,8 +4140,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   base::SequenceBound<RenderAccessibilityHost> render_accessibility_host_;
   ui::AXTreeID render_accessibility_host_ax_tree_id_;
-
-  KeepAliveHandleFactory keep_alive_handle_factory_;
 
   // Watch the partition's existing NetworkContext rather than creating a
   // second URLLoaderFactory for every frame just to observe disconnection.

@@ -324,12 +324,6 @@ RenderFrameProxyHost::GetAssociatedRemoteFrame() {
   return remote_frame_;
 }
 
-const mojo::AssociatedRemote<blink::mojom::RemoteMainFrame>&
-RenderFrameProxyHost::GetAssociatedRemoteMainFrame() {
-  DCHECK(remote_main_frame_.is_bound());
-  return remote_main_frame_;
-}
-
 void RenderFrameProxyHost::SetInheritedEffectiveTouchAction(
     cc::TouchAction touch_action) {
   cross_process_frame_connector_->OnSetInheritedEffectiveTouchAction(
@@ -768,7 +762,6 @@ blink::mojom::RemoteMainFrameInterfacesPtr
 RenderFrameProxyHost::CreateAndBindRemoteMainFrameInterfaces() {
   auto params = blink::mojom::RemoteMainFrameInterfaces::New();
   BindRemoteMainFrameInterfaces(
-      params->main_frame.InitWithNewEndpointAndPassRemote(),
       params->main_frame_host.InitWithNewEndpointAndPassReceiver());
   return params;
 }
@@ -788,14 +781,10 @@ void RenderFrameProxyHost::BindRemoteFrameInterfaces(
 }
 
 void RenderFrameProxyHost::BindRemoteMainFrameInterfaces(
-    mojo::PendingAssociatedRemote<blink::mojom::RemoteMainFrame>
-        remote_main_frame,
     mojo::PendingAssociatedReceiver<blink::mojom::RemoteMainFrameHost>
         remote_main_frame_host_receiver) {
-  DCHECK(!remote_main_frame_.is_bound());
   DCHECK(!remote_main_frame_host_receiver_.is_bound());
 
-  remote_main_frame_.Bind(std::move(remote_main_frame));
   remote_main_frame_host_receiver_.Bind(
       std::move(remote_main_frame_host_receiver));
 
@@ -806,7 +795,6 @@ void RenderFrameProxyHost::BindRemoteMainFrameInterfaces(
 void RenderFrameProxyHost::TearDownMojoConnection() {
   remote_frame_.reset();
   remote_frame_host_receiver_.reset();
-  remote_main_frame_.reset();
   remote_main_frame_host_receiver_.reset();
 }
 

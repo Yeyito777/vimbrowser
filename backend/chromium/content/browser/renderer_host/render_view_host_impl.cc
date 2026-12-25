@@ -489,17 +489,6 @@ bool RenderViewHostImpl::CreateRenderView(
         frame_tree_->root()->GetDeprecatedFencedFrameMode();
   }
 
-  // Send the current page's browsing context group to the renderer. It is
-  // guaranteed to be consistent for the entire FrameTree, main frame and
-  // subframes. For this reason we simply use the main frame's browsing context
-  // group. Note that we cannot use this RenderViewHost's site_instance_group(),
-  // which may not match in a popup case. For example, if A opens a
-  // cross-browsing-context-group popup to B, the RenderViewHost for the opener
-  // in B's process should have A's Browsing Context Group Token, which is the
-  // current page in the opener.
-  params->browsing_context_group_token =
-      frame_tree_->GetMainFrame()->GetSiteInstance()->browsing_instance_token();
-
   // RenderViewHostImpl is reused after a crash, so reset any endpoint that
   // might be a leftover from a crash.
   page_broadcast_.reset();

@@ -179,12 +179,6 @@ base::debug::CrashKeyString* GetCanAccessDataFailureReasonKey() {
   return crash_key;
 }
 
-base::debug::CrashKeyString* GetCanAccessDataKeepAliveDurationKey() {
-  static auto* keep_alive_duration_key = base::debug::AllocateCrashKeyString(
-      "keep_alive_duration", base::debug::CrashKeySize::Size256);
-  return keep_alive_duration_key;
-}
-
 base::debug::CrashKeyString* GetCanAccessDataShutdownDelayRefCountKey() {
   static auto* shutdown_delay_key = base::debug::AllocateCrashKeyString(
       "shutdown_delay_ref_count", base::debug::CrashKeySize::Size32);
@@ -214,7 +208,6 @@ void LogCanAccessDataForOriginCrashKeys(
     const std::string& killed_process_origin_lock,
     const std::string& requested_origin,
     const std::string& failure_reason,
-    const std::string& keep_alive_durations,
     const std::string& shutdown_delay_ref_count,
     const std::string& process_rfh_count,
     const std::string& committed_origin_list,
@@ -227,8 +220,6 @@ void LogCanAccessDataForOriginCrashKeys(
                                  requested_origin);
   base::debug::SetCrashKeyString(GetCanAccessDataFailureReasonKey(),
                                  failure_reason);
-  base::debug::SetCrashKeyString(GetCanAccessDataKeepAliveDurationKey(),
-                                 keep_alive_durations);
   base::debug::SetCrashKeyString(GetCanAccessDataShutdownDelayRefCountKey(),
                                  shutdown_delay_ref_count);
   base::debug::SetCrashKeyString(GetCanAccessDataProcessRFHCount(),
@@ -410,8 +401,7 @@ bool ChildProcessSecurityPolicyImpl::Handle::CanAccessDataForOrigin(
   if (!child_id_) {
     LogCanAccessDataForOriginCrashKeys(
         "(unknown)", "(unknown)", origin.GetDebugString(), "handle_not_valid",
-        "no_keep_alive_durations", "no shutdown delay ref count",
-        "no process rfh count", "(unknown)",
+        "no shutdown delay ref count", "no process rfh count", "(unknown)",
         AccessTypeToString(AccessType::kCanAccessDataForCommittedOrigin));
     return false;
   }
@@ -2334,20 +2324,15 @@ bool ChildProcessSecurityPolicyImpl::CanAccessMaybeOpaqueOrigin(
     }
   }
 
-  // Record the duration of KeepAlive requests to include in the crash keys.
-  std::string keep_alive_durations;
   std::string shutdown_delay_ref_count;
   std::string process_rfh_count;
   if (BrowserThread::CurrentlyOn(BrowserThread::UI)) {
     if (auto* process = RenderProcessHostImpl::FromID(child_id)) {
-      keep_alive_durations = process->GetKeepAliveDurations();
       shutdown_delay_ref_count =
           base::NumberToString(process->GetShutdownDelayRefCount());
       process_rfh_count =
           base::NumberToString(process->GetRenderFrameHostCount());
     }
-  } else {
-    keep_alive_durations = "no durations available: on IO thread.";
   }
 
   // Returning false here will often result in a renderer kill.  Set some crash
@@ -2358,7 +2343,7 @@ bool ChildProcessSecurityPolicyImpl::CanAccessMaybeOpaqueOrigin(
       expected_process_lock.ToString(),
       GetKilledProcessOriginLock(security_state),
       url.DeprecatedGetOriginAsURL().spec(), failure_reason,
-      keep_alive_durations, shutdown_delay_ref_count, process_rfh_count,
+      shutdown_delay_ref_count, process_rfh_count,
       GetCommittedOriginsForCrashKey(security_state),
       AccessTypeToString(access_type));
   if (failure_reason == "no_security_state") {

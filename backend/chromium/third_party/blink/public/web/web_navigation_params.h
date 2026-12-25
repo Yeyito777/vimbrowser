@@ -205,11 +205,6 @@ struct BLINK_EXPORT WebNavigationInfo {
   // src. Only container-initiated navigation report resource timing to the
   // parent.
   bool is_container_initiated = false;
-
-  // Used by the navigation API to indicate that a deferred commit should be
-  // resumed.
-  mojo::PendingReceiver<mojom::NavigationResumeDeferredCommitListener>
-      resume_defer_commit_listener;
 };
 
 // This is a container for yet-unparsed permissions policies from the manifest
@@ -546,14 +541,6 @@ struct BLINK_EXPORT WebNavigationParams {
   // The Storage Access API status that the document should be loaded with.
   net::StorageAccessApiStatus load_with_storage_access =
       net::StorageAccessApiStatus::kNone;
-
-  // Indicates which browsing context group this frame belongs to. This starts
-  // as nullopt and is only set when we commit a main frame in another browsing
-  // context group. Same browsing context group navigations never set this
-  // because no update is required. Subframes navigations never set this,
-  // because they cannot change browsing context group.
-  std::optional<base::UnguessableToken> browsing_context_group_token =
-      std::nullopt;
 
   // For each document, the browser passes along state for each
   // renderer-enforced content setting.

@@ -173,10 +173,6 @@ void MouseWheelEventManager::UpdateWheelTarget(Node* wheel_target) {
 }
 
 void MouseWheelEventManager::FadeInChainedScrollbarsAndDeferFadeOut() {
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kFadeInScrollbarWhenMouseWheelMayBegin)) {
-    return;
-  }
   constexpr int kLeft = 0x1 << 0;
   constexpr int kRight = 0x1 << 1;
   constexpr int kUp = 0x1 << 2;

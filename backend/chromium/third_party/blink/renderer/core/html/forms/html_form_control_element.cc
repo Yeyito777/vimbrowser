@@ -24,7 +24,6 @@
 
 #include "third_party/blink/renderer/core/html/forms/html_form_control_element.h"
 
-#include "base/feature_list.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/core/accessibility/ax_object_cache.h"
 #include "third_party/blink/renderer/core/css/selector_checker.h"
@@ -264,14 +263,7 @@ bool HTMLFormControlElement::IsDisabledFormControl() const {
   // avoids modification of the original page, and more closely matches other
   // saved page formats.
   if (GetDocument().Fetcher()->Archive()) {
-    if (base::FeatureList::IsEnabled(blink::features::kMHTML_Improvements)) {
-      if (GetDocument().Url().ProtocolIsInHttpFamily()) {
-        return true;
-      }
-    } else {
-      // Without `kMHTML_Improvements`, MHTML forms are always disabled.
-      return true;
-    }
+    return true;
   }
 
   return IsActuallyDisabled();

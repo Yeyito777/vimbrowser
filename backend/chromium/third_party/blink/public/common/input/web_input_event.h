@@ -136,17 +136,9 @@ class BLINK_COMMON_EXPORT WebInputEvent {
     // in event sending.
     kFromDebugger = 1 << 23,
 
-    // Indicates this event is targeting an OOPIF, and the iframe or one of its
+    // Indicates this event is targeting an OOPIF that uses IntersectionObserver
+    // V2 features (i.e. occlusion detection), and the iframe or one of its
     // ancestor frames moved within its embedding page's viewport recently.
-    kTargetFrameMovedRecently = 1 << 24,
-
-    // TODO(szager): This is the same as kTargetFrameMovedRecently, but it
-    // overrides that value for iframes that are using IntersectionObserver V2
-    // features (i.e. occlusion detection). The purpose of this distinction is
-    // to preserve existing behavior for IOv2-using iframes while dialing in the
-    // feature parameters for kDiscardInputEventsToRecentlyMovedFrames, which is
-    // broader in scope. At the end of that process, this flag should be removed
-    // in favor of kTargetFrameMovedRecently.
     kTargetFrameMovedRecentlyForIOv2 = 1 << 25,
 
     // When an event is forwarded to the main thread, this modifier will tell if
@@ -353,10 +345,6 @@ class BLINK_COMMON_EXPORT WebInputEvent {
   base::TimeTicks QueuedTimeStamp() const { return queued_time_stamp_; }
   void SetQueuedTimeStamp(base::TimeTicks time_stamp) {
     queued_time_stamp_ = time_stamp;
-  }
-
-  void SetTargetFrameMovedRecently() {
-    modifiers_ |= kTargetFrameMovedRecently;
   }
 
   void SetTargetFrameMovedRecentlyForIOv2() {

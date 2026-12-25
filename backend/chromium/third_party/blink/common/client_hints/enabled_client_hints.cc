@@ -4,7 +4,6 @@
 
 #include "third_party/blink/public/common/client_hints/enabled_client_hints.h"
 
-#include "base/feature_list.h"
 #include "services/network/public/cpp/client_hints.h"
 #include "third_party/blink/public/common/features.h"
 
@@ -38,26 +37,12 @@ bool IsDisabledByFeature(const WebClientHintsType type) {
     case WebClientHintsType::kPrefersReducedTransparency:
       break;
     case WebClientHintsType::kDeviceMemory_DEPRECATED:
-      if (!base::FeatureList::IsEnabled(
-              features::kClientHintsDeviceMemory_DEPRECATED)) {
-        return true;
-      }
       break;
     case WebClientHintsType::kDpr_DEPRECATED:
-      if (!base::FeatureList::IsEnabled(features::kClientHintsDPR_DEPRECATED))
-        return true;
       break;
     case WebClientHintsType::kResourceWidth_DEPRECATED:
-      if (!base::FeatureList::IsEnabled(
-              features::kClientHintsResourceWidth_DEPRECATED)) {
-        return true;
-      }
       break;
     case WebClientHintsType::kViewportWidth_DEPRECATED:
-      if (!base::FeatureList::IsEnabled(
-              features::kClientHintsViewportWidth_DEPRECATED)) {
-        return true;
-      }
       break;
     default:
       break;

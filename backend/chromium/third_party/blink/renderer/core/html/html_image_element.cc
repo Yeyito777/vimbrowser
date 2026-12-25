@@ -68,7 +68,6 @@
 #include "third_party/blink/renderer/core/svg/graphics/svg_image_for_container.h"
 #include "third_party/blink/renderer/platform/network/mime/content_type.h"
 #include "third_party/blink/renderer/platform/network/mime/mime_type_registry.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/weborigin/security_policy.h"
 
 namespace blink {
@@ -475,9 +474,6 @@ LayoutObject* HTMLImageElement::CreateLayoutObject(const ComputedStyle& style) {
       LayoutImage* image = MakeGarbageCollected<LayoutImage>(this);
       image->SetImageResource(MakeGarbageCollected<LayoutImageResource>());
       image->SetImageDevicePixelRatio(image_device_pixel_ratio_);
-      if (base::FeatureList::IsEnabled(features::kSpeculativeImageDecodes)) {
-        GetDocument().View()->RegisterForLifecycleNotifications(this);
-      }
       return image;
     }
     case LayoutDisposition::kCollapsed:  // Falls through.
@@ -673,38 +669,6 @@ bool HTMLImageElement::IsURLAttribute(const Attribute& attribute) const {
 bool HTMLImageElement::HasLegalLinkAttribute(const QualifiedName& name) const {
   return name == html_names::kSrcAttr ||
          HTMLElement::HasLegalLinkAttribute(name);
-}
-
-void HTMLImageElement::DidFinishLayout() {
-  if (base::FeatureList::IsEnabled(features::kSpeculativeImageDecodes)) {
-    if (LayoutImage* layout_image = DynamicTo<LayoutImage>(GetLayoutObject())) {
-      // Populate cached values for speculative decode parameters.
-      // ComputeResourcePriority is expensive; only call it if the image is big
-      // enough to qualify for speculative decode.
-      bool should_compute_priority = false;
-      gfx::Size layout_size = layout_image->ComputeSpeculativeDecodeSize();
-      ImageResourceContent* content = GetImageLoader().GetContent();
-      if (content && content->IsSizeAvailable()) {
-        should_compute_priority =
-            ImageResource::IsAboveSpeculativeDecodeSizeThreshold(
-                content->GetImage()->Size());
-      } else {
-        // Intrinsic size isn't available, so use the layout size as an
-        // approximation.
-        should_compute_priority =
-            ImageResource::IsAboveSpeculativeDecodeSizeThreshold(layout_size);
-      }
-      if (should_compute_priority) {
-        layout_image->ComputeResourcePriority();
-        layout_image->ComputeSpeculativeDecodeQuality();
-      }
-      // Once the image has a source, ResourceFetcher will take over the
-      // updates.
-      if (content) {
-        GetDocument().View()->UnregisterFromLifecycleNotifications(this);
-      }
-    }
-  }
 }
 
 bool HTMLImageElement::draggable() const {

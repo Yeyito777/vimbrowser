@@ -67,12 +67,6 @@ class CORE_EXPORT DocumentParser : public GarbageCollected<DocumentParser>,
   virtual void SetHasAppendedData() {}
   virtual void AppendDecodedData(const String& data,
                                  const DocumentEncodingData& encoding_data) {}
-  using BackgroundScanCallback =
-      CrossThreadRepeatingFunction<void(const String&)>;
-  virtual BackgroundScanCallback TakeBackgroundScanCallback() {
-    return BackgroundScanCallback();
-  }
-
   // FIXME: append() should be private, but DocumentLoader and DOMPatchSupport
   // uses it for now.
   virtual void Append(const String&) = 0;
@@ -114,10 +108,6 @@ class CORE_EXPORT DocumentParser : public GarbageCollected<DocumentParser>,
   // Notifies the parser that any data which was added when preloading can now
   // be parsed.
   virtual void CommitPreloadedData() {}
-
-  // Notifies the parser that this is a good time to send requests for any
-  // preloads that may be pending.
-  virtual void FlushPendingPreloads() {}
 
   void SetDocumentWasLoadedAsPartOfNavigation() {
     document_was_loaded_as_part_of_navigation_ = true;

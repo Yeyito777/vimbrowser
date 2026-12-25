@@ -37,7 +37,6 @@
 
 namespace blink {
 class TextResourceDecoder;
-struct WebEncodingData;
 
 class CORE_EXPORT DocumentEncodingData {
   DISALLOW_NEW();
@@ -45,7 +44,6 @@ class CORE_EXPORT DocumentEncodingData {
  public:
   DocumentEncodingData();
   explicit DocumentEncodingData(const TextResourceDecoder&);
-  explicit DocumentEncodingData(const WebEncodingData&);
 
   const TextEncoding& Encoding() const { return encoding_; }
   void SetEncoding(const TextEncoding&);

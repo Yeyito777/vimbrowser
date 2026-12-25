@@ -94,7 +94,7 @@ class CONTENT_EXPORT RenderFrameProxyHost
     virtual void OnCreated(RenderFrameProxyHost* host) {}
     // Called when a RenderFrameProxyHost is deleted.
     virtual void OnDeleted(RenderFrameProxyHost* host) {}
-    // Called when Remote/RemoteMainFrame mojo channels are bound to a
+    // Called when RemoteFrame/RemoteMainFrameHost mojo channels are bound to a
     // RenderFrameProxyHost.
     virtual void OnRemoteFrameBound(RenderFrameProxyHost* host) {}
     virtual void OnRemoteMainFrameBound(RenderFrameProxyHost* host) {}
@@ -193,11 +193,6 @@ class CONTENT_EXPORT RenderFrameProxyHost
   const mojo::AssociatedRemote<blink::mojom::RemoteFrame>&
   GetAssociatedRemoteFrame();
 
-  // Returns associated remote for the blink::mojom::RemoteMainFrame Mojo
-  // interface.
-  const mojo::AssociatedRemote<blink::mojom::RemoteMainFrame>&
-  GetAssociatedRemoteMainFrame();
-
   // blink::mojom::RemoteFrameHost
   void SetInheritedEffectiveTouchAction(cc::TouchAction touch_action) override;
   void UpdateRenderThrottlingStatus(bool is_throttled,
@@ -245,7 +240,7 @@ class CONTENT_EXPORT RenderFrameProxyHost
 
   const blink::RemoteFrameToken& GetFrameToken() const { return frame_token_; }
 
-  // Bind mojo endpoints of the Remote/RemoteMainFrame in blink and pass unbound
+  // Bind mojo endpoints of the RemoteFrame in blink and pass unbound
   // corresponding endpoints. The corresponding endpoints should be transferred
   // and bound in blink.
   blink::mojom::RemoteFrameInterfacesFromBrowserPtr
@@ -253,13 +248,11 @@ class CONTENT_EXPORT RenderFrameProxyHost
   blink::mojom::RemoteMainFrameInterfacesPtr
   CreateAndBindRemoteMainFrameInterfaces();
 
-  // Bind mojo endpoints of the Remote/RemoteMainFrame in blink.
+  // Bind mojo endpoints of the RemoteFrame in blink.
   void BindRemoteFrameInterfaces(
       mojo::PendingAssociatedRemote<blink::mojom::RemoteFrame>,
       mojo::PendingAssociatedReceiver<blink::mojom::RemoteFrameHost>);
   void BindRemoteMainFrameInterfaces(
-      mojo::PendingAssociatedRemote<blink::mojom::RemoteMainFrame>
-          remote_main_frame,
       mojo::PendingAssociatedReceiver<blink::mojom::RemoteMainFrameHost>
           remote_main_frame_host_receiver);
 
@@ -328,10 +321,6 @@ class CONTENT_EXPORT RenderFrameProxyHost
 
   // Holder of Mojo connection with the Frame service in Blink.
   mojo::AssociatedRemote<blink::mojom::RemoteFrame> remote_frame_;
-
-  // Holder of Mojo connection with the RemoteMainFrame in Blink. This remote
-  // will be valid when the frame is the active main frame.
-  mojo::AssociatedRemote<blink::mojom::RemoteMainFrame> remote_main_frame_;
 
   mojo::AssociatedReceiver<blink::mojom::RemoteFrameHost>
       remote_frame_host_receiver_{this};

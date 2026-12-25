@@ -28,26 +28,6 @@
 namespace blink {
 
 namespace {
-// Enables conversion of input frames in RGB format to NV12 GMB-backed format
-// if GMB readback from texture is supported.
-BASE_FEATURE(kBreakoutBoxEagerConversion, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// If BreakoutBoxEagerConversion is enabled, this feature enables frame
-// conversion even if the sinks connected to the track backed by the
-// MediaStreamVideoTrackUnderlyingSink have not sent the RequireMappedFrame
-// signal.
-// This feature has no effect if BreakoutBoxEagerConversion is disabled.
-BASE_FEATURE(kBreakoutBoxConversionWithoutSinkSignal,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// If BreakoutBoxWriteVideoFrameCaptureTimestamp is enabled, the timestamp from
-// a blink::VideoFrame written to a MediaStreamVideoTrackUnderlyingSink is also
-// set as the capture timestamp for its underlying media::VideoFrame.
-// TODO(crbug.com/343870500): Remove this feature once WebCodec VideoFrames
-// expose the capture time as metadata.
-BASE_FEATURE(kBreakoutBoxWriteVideoFrameCaptureTimestamp,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 class TransferringOptimizer : public WritableStreamTransferringOptimizer {
  public:
   explicit TransferringOptimizer(
@@ -106,9 +86,7 @@ ScriptPromise<IDLUndefined> MediaStreamVideoTrackUnderlyingSink::write(
 
   static const base::TimeDelta kLongDelta = base::Minutes(1);
   base::TimeDelta now = base::TimeTicks::Now() - base::TimeTicks();
-  if (base::FeatureList::IsEnabled(
-          kBreakoutBoxWriteVideoFrameCaptureTimestamp) &&
-      should_try_to_write_capture_time_ &&
+  if (should_try_to_write_capture_time_ &&
       !media_frame->metadata().capture_begin_time && (now > kLongDelta)) {
     // If the difference between now and the frame's timestamp is large,
     // assume the stream is not using capture times as timestamps.
@@ -223,15 +201,11 @@ MediaStreamVideoTrackUnderlyingSink::MaybeConvertToNV12MappableVideoFrame(
   bool frame_can_be_converted =
       video_frame->HasSharedImage() &&
       (media::IsOpaque(format) || source_broker_->CanDiscardAlpha());
-  bool sink_wants_mapped_frame =
-      base::FeatureList::IsEnabled(kBreakoutBoxConversionWithoutSinkSignal) ||
-      source_broker_->RequireMappedFrame();
 
   bool should_eagerly_convert =
-      base::FeatureList::IsEnabled(kBreakoutBoxEagerConversion) &&
       WebGraphicsContext3DVideoFramePool::
           IsGpuMemoryBufferReadbackFromTextureEnabled() &&
-      frame_is_rgb && frame_can_be_converted && sink_wants_mapped_frame;
+      frame_is_rgb && frame_can_be_converted;
   if (!should_eagerly_convert) {
     return std::nullopt;
   }

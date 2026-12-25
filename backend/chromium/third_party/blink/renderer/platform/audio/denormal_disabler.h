@@ -63,11 +63,6 @@ class DenormalModifier {
     SetCsr(old_csr | 0x8040);
   }
 
-  static void EnableDenormals() {
-    unsigned old_csr = GetCsr();
-    SetCsr(old_csr & (~0x8040));
-  }
-
  protected:
   static inline unsigned GetCsr() {
     int result;
@@ -83,8 +78,6 @@ class DenormalModifier {
 #elif BUILDFLAG(IS_WIN) && defined(COMPILER_MSVC)
  public:
   static void DisableDenormals() { SetCsr(_DN_FLUSH); }
-
-  static void EnableDenormals() { SetCsr(_DN_SAVE); }
 
  protected:
   static inline unsigned GetCsr() {
@@ -106,11 +99,6 @@ class DenormalModifier {
     // Bit 24 is the flush-to-zero mode control bit. Setting it to 1 flushes
     // denormals to 0.
     SetCsr(old_csr | (1 << 24));
-  }
-
-  static void EnableDenormals() {
-    unsigned old_csr = GetCsr();
-    SetCsr(old_csr & (~(1 << 24)));
   }
 
  protected:
@@ -153,27 +141,12 @@ class DenormalDisabler final : public DenormalModifier {
   unsigned saved_csr_ = 0;
 };
 
-class DenormalEnabler final : public DenormalModifier {
-  DISALLOW_NEW();
-
- public:
-  DenormalEnabler() {
-    saved_csr_ = GetCsr();
-    EnableDenormals();
-  }
-  ~DenormalEnabler() final { SetCsr(saved_csr_); }
-
- private:
-  unsigned saved_csr_ = 0;
-};
-
 #else
 // FIXME: add implementations for other architectures and compilers
 class DenormalModifier final {
  public:
   virtual ~DenormalModifier() = default;
   static void DisableDenormals() {}
-  static void EnableDenormals() {}
 };
 
 class DenormalDisabler final {
@@ -188,14 +161,6 @@ class DenormalDisabler final {
   static inline float FlushDenormalFloatToZero(float f) {
     return (fabs(f) < FLT_MIN) ? 0.0f : f;
   }
-};
-
-class DenormalEnabler final {
-  STACK_ALLOCATED();
-
- public:
-  DenormalEnabler() = default;
-  ~DenormalEnabler() = default;
 };
 
 #endif

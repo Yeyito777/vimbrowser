@@ -2564,15 +2564,6 @@ _CONFIG = [
         ]
     },
     {
-        'paths': [
-            'third_party/blink/renderer/controller/blink_shutdown.cc',
-        ],
-        'allowed': [
-            'base::CommandLine',
-            'switches::kDumpRuntimeCallStats',
-        ]
-    },
-    {
         'paths':
         ['third_party/blink/renderer/bindings/core/v8/local_window_proxy.cc'],
         'allowed': [

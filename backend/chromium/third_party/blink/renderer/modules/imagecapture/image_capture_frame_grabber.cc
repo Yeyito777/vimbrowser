@@ -170,11 +170,6 @@ void ImageCaptureFrameGrabber::GrabFrame(
       MediaStreamVideoSink::UsesAlpha::kDefault);
 }
 
-// Killswitch guarding ImageCaptureFrameGrabber not caching the SkSurface used
-// for VideoFrame->StaticBitmapImage software draws.
-BASE_FEATURE(kImageCaptureFrameGrabberDrawCacheSkSurface,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 void ImageCaptureFrameGrabber::OnVideoFrame(
     media::VideoFrame* frame,
     ScriptPromiseResolver<ImageBitmap>* resolver) {
@@ -185,7 +180,6 @@ void ImageCaptureFrameGrabber::OnVideoFrame(
   if (!cached_draw_info_ ||
       !required_provider_info.Matches(*cached_draw_info_)) {
     cached_draw_info_.reset();
-    sw_draw_surface_.reset();
     snapshot_provider_.reset();
     if (ShouldCreateAcceleratedImages(GetRasterContextProvider().get())) {
       snapshot_provider_ = CanvasNon2DResourceProviderSharedImage::Create(
@@ -197,11 +191,6 @@ void ImageCaptureFrameGrabber::OnVideoFrame(
         cached_draw_info_ = required_provider_info;
       }
     } else {
-      if (base::FeatureList::IsEnabled(
-              kImageCaptureFrameGrabberDrawCacheSkSurface)) {
-        sw_draw_surface_ = CanvasNon2DSnapshotProviderBitmap::CreateSurface(
-            required_provider_info);
-      }
       cached_draw_info_ = required_provider_info;
     }
   }
@@ -214,7 +203,7 @@ void ImageCaptureFrameGrabber::OnVideoFrame(
           frame, snapshot_provider_.get(), &video_renderer_);
     } else {
       image = CreateUnacceleratedImageFromVideoFrame(
-          frame, required_provider_info, sw_draw_surface_, &video_renderer_);
+          frame, required_provider_info, &video_renderer_);
     }
   }
 

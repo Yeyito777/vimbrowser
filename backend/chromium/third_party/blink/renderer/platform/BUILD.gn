@@ -155,7 +155,6 @@ group("make_platform_generated") {
     "//third_party/blink/renderer/*",
   ]
   public_deps = [
-    ":bindings_buildflags",
     ":character_data",
     ":color_data",
     ":font_family_names",
@@ -232,34 +231,6 @@ group("blink_platform_public_deps") {
     "//v8",
   ]
   public_configs = [ "//third_party/blink/renderer:features" ]
-}
-
-declare_args() {
-  runtime_call_stats_count_everything = false
-
-  # Enable TRACE_EVENT instrumentation for Blink bindings.
-  # Disabled by default as it increases binary size.
-  enable_blink_bindings_tracing = extended_tracing_enabled
-}
-
-# ZSTD compression support has a binary size cost, don't include it on
-# size-constrained platforms.
-#
-# TODO(lizeb): Android is not as much size-constrained on high-end ARM64
-# devices, enable this later there as well. But since this is an experiment,
-# gather data on other platforms first.
-_is_size_constrained_platform = is_fuchsia
-has_zstd_compression = !_is_size_constrained_platform
-
-buildflag_header("bindings_buildflags") {
-  header = "buildflags.h"
-  header_dir = "third_party/blink/renderer/platform/bindings"
-
-  flags = [
-    "RCS_COUNT_EVERYTHING=$runtime_call_stats_count_everything",
-    "BLINK_BINDINGS_TRACE_ENABLED=$enable_blink_bindings_tracing",
-    "HAS_ZSTD_COMPRESSION=$has_zstd_compression",
-  ]
 }
 
 config("blink_platform_implementation") {
@@ -466,8 +437,6 @@ component("platform") {
     "bindings/parkable_string.h",
     "bindings/parkable_string_manager.cc",
     "bindings/parkable_string_manager.h",
-    "bindings/runtime_call_stats.cc",
-    "bindings/runtime_call_stats.h",
     "bindings/scoped_persistent.h",
     "bindings/script_forbidden_scope.cc",
     "bindings/script_forbidden_scope.h",
@@ -839,8 +808,6 @@ component("platform") {
     "graphics/canvas_2d_color_params.cc",
     "graphics/canvas_2d_color_params.h",
     "graphics/canvas_deferred_paint_record.h",
-    "graphics/canvas_hibernation_handler.cc",
-    "graphics/canvas_hibernation_handler.h",
     "graphics/canvas_non2d_snapshot_provider_bitmap.cc",
     "graphics/canvas_non2d_snapshot_provider_bitmap.h",
     "graphics/canvas_resource.cc",
@@ -1347,10 +1314,6 @@ component("platform") {
     "peerconnection/video_codec_factory.h",
     "peerconnection/video_encoder_state_observer.h",
     "peerconnection/video_encoder_state_observer_impl.h",
-    "peerconnection/vsync_provider.cc",
-    "peerconnection/vsync_provider.h",
-    "peerconnection/vsync_tick_provider.cc",
-    "peerconnection/vsync_tick_provider.h",
     "peerconnection/webrtc_audio_sink.cc",
     "peerconnection/webrtc_audio_sink.h",
     "peerconnection/webrtc_decoding_info_handler.cc",
@@ -1545,10 +1508,6 @@ component("platform") {
     "widget/input/main_thread_event_queue_task.h",
     "widget/input/main_thread_event_queue_task_list.cc",
     "widget/input/main_thread_event_queue_task_list.h",
-    "widget/input/prediction/filter_factory.cc",
-    "widget/input/prediction/filter_factory.h",
-    "widget/input/prediction/predictor_factory.cc",
-    "widget/input/prediction/predictor_factory.h",
     "widget/input/scroll_predictor.cc",
     "widget/input/scroll_predictor.h",
     "widget/input/widget_base_input_handler.cc",
@@ -1716,10 +1675,9 @@ component("platform") {
     "//third_party/icu",
     "//third_party/libgav1:libgav1_parser",
     "//third_party/libyuv",
-    "//third_party/one_euro_filter",
-    "//third_party/snappy",
     "//third_party/webrtc_overrides:webrtc_component",
-    "//third_party/zlib/google:compression_utils",
+    "//third_party/zstd:compress",
+    "//third_party/zstd:decompress",
     "//ui/base/cursor/mojom:cursor_type_blink",
     "//ui/base/prediction",
     "//ui/color",
@@ -1729,13 +1687,6 @@ component("platform") {
     "//ui/gfx/mojom",
     "//ui/native_theme",
   ]
-
-  if (has_zstd_compression) {
-    deps += [
-      "//third_party/zstd:compress",
-      "//third_party/zstd:decompress",
-    ]
-  }
 
   if (use_dawn) {
     sources += [

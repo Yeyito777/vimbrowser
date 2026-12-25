@@ -232,6 +232,10 @@ void WarnIfSandboxIneffective(LocalDOMWindow* window) {
     return;
   }
 
+  if (window->IsInFencedFrame()) {
+    return;
+  }
+
   const Frame* frame = window->GetFrame();
   if (!frame) {
     return;
@@ -414,6 +418,8 @@ struct SameSizeAsDocumentLoader
   std::unique_ptr<ExtraData> extra_data;
   network::mojom::NavigationDeliveryType navigation_delivery_type;
   std::optional<ViewTransitionState> view_transition_state;
+  std::optional<FencedFrame::RedactedFencedFrameProperties>
+      fenced_frame_properties;
   net::StorageAccessApiStatus storage_access_api_status;
   mojom::blink::ParentResourceTimingAccess parent_resource_timing_access;
   const base::flat_map<mojom::blink::RuntimeFeature, bool>
@@ -586,6 +592,15 @@ DocumentLoader::DocumentLoader(
 
   CHECK_EQ(IsBackForwardOrRestore(params_->frame_load_type), !!history_item_);
 
+  if (params_->fenced_frame_properties) {
+    fenced_frame_properties_ = std::move(params_->fenced_frame_properties);
+    if (frame_->GetPage()) {
+      frame_->GetPage()->SetDeprecatedFencedFrameMode(
+          fenced_frame_properties_->mode());
+    }
+  }
+
+  frame_->SetAncestorOrSelfHasCSPEE(params_->ancestor_or_self_has_cspee);
   frame_->Client()->DidCreateDocumentLoader(this);
 }
 
@@ -2574,8 +2589,9 @@ void DocumentLoader::CommitNavigation() {
     // PermissionsPolicy and DocumentPolicy require SecurityOrigin and origin
     // trials to be initialized.
     // TODO(iclelland): Add Permissions-Policy-Report-Only to Origin Policy.
-    security_init.ApplyPermissionsPolicy(
-        *frame_.Get(), response_, frame_policy_, isolated_app_policy_, url_);
+    security_init.ApplyPermissionsPolicy(*frame_.Get(), response_,
+                                         frame_policy_, isolated_app_policy_,
+                                         FencedFrameProperties(), url_);
 
     // |document_policy_| is parsed in document loader because it is
     // compared with |frame_policy.required_document_policy| to decide
@@ -2643,6 +2659,10 @@ void DocumentLoader::CommitNavigation() {
   if (old_document_info_for_commit) {
     frame_->GetPage()->GetFocusController().UpdateFocusOnNavigationCommit(
         frame_, old_document_info_for_commit->was_focused_frame);
+    if (old_document_info_for_commit->overlay_color.has_value()) {
+      frame_->SetFrameColorOverlay(
+          old_document_info_for_commit->overlay_color.value());
+    }
   }
 
   bool should_clear_window_name =

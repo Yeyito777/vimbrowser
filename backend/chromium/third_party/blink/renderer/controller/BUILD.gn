@@ -50,8 +50,6 @@ component("controller") {
     "javascript_call_stack_generator.h",
     "memory_coordinator/v8_heap_memory_signal_generator.cc",
     "memory_coordinator/v8_heap_memory_signal_generator.h",
-    "memory_saver_controller.cc",
-    "memory_saver_controller.h",
     "performance_manager/renderer_resource_coordinator_impl.cc",
     "performance_manager/renderer_resource_coordinator_impl.h",
     "performance_manager/v8_detailed_memory_reporter_impl.cc",

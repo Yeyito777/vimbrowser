@@ -101,12 +101,6 @@ ImageBitmap::ParsedOptions ParseOptions(const ImageBitmapOptions* options,
     parsed_options.flip_y = false;
     parsed_options.orientation_from_image = true;
     parsed_options.source_orientation = source_orientation;
-    if (base::FeatureList::IsEnabled(
-            features::kCreateImageBitmapOrientationNone) &&
-        options->imageOrientation() == V8ImageOrientation::Enum::kNone) {
-      parsed_options.orientation_from_image = false;
-      parsed_options.source_orientation = ImageOrientation();
-    }
   }
 
   switch (options->premultiplyAlpha().AsEnum()) {

@@ -1365,8 +1365,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   //   the worker's ancestor RenderFrameHost, which is always non-null, is set
   //   for preserving non-PlzDedicatedWorker behavior for WebViewClient.
   //   See: crbug.com/356827071.
-  //   However, if the feature flag kUseAncestorRenderFrameForWorker is
-  //   disabled, nullptr is set instead.
   // - For kNavigation type, it's the RenderFrameHost the navigation might
   //   commit in.
   // - Else, it's the initiating frame.

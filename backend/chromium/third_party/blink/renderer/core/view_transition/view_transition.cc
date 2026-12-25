@@ -271,8 +271,7 @@ void ViewTransition::SkipTransition(PromiseResponse response) {
       creation_type_ != CreationType::kForSnapshot) {
     delegate_->AddPendingRequest(ViewTransitionRequest::CreateRelease(
         transition_token_, MaybeCrossFrameSink(),
-        base::FeatureList::IsEnabled(
-            features::kDelayLayerTreeViewDeletionOnLocalSwap)));
+        true));
   }
 
   // We always need to call the transition state callback (mojo seems to require
@@ -509,8 +508,7 @@ void ViewTransition::ProcessCurrentState() {
             ConvertToBaseOnceCallback(
                 CrossThreadBindOnce(&ViewTransition::NotifyCaptureFinished,
                                     MakeUnwrappingCrossThreadWeakHandle(this))),
-            base::FeatureList::IsEnabled(
-                features::kDelayLayerTreeViewDeletionOnLocalSwap)));
+            true));
 
         if (document_->GetFrame()->IsLocalRoot()) {
           // We need to ensure commits aren't deferred since we rely on commits
@@ -624,8 +622,7 @@ void ViewTransition::ProcessCurrentState() {
         delegate_->AddPendingRequest(
             ViewTransitionRequest::CreateAnimateRenderer(
                 transition_token_, MaybeCrossFrameSink(),
-                base::FeatureList::IsEnabled(
-                    features::kDelayLayerTreeViewDeletionOnLocalSwap)));
+                true));
         process_next_state = AdvanceTo(State::kAnimating);
         DCHECK(!process_next_state);
 
@@ -669,8 +666,7 @@ void ViewTransition::ProcessCurrentState() {
 
         delegate_->AddPendingRequest(ViewTransitionRequest::CreateRelease(
             transition_token_, MaybeCrossFrameSink(),
-            base::FeatureList::IsEnabled(
-                features::kDelayLayerTreeViewDeletionOnLocalSwap)));
+            true));
         delegate_->OnTransitionFinished(this);
         LogIfDocumentElementChanged();
 

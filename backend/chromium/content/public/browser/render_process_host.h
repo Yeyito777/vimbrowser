@@ -245,10 +245,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   // If |ignore_workers| is false and this renderer has any workers, then this
   // function does nothing. Otherwise, the function will ignore checking for
   // worker references.
-  // If |ignore_keep_alive| is false and this renderer has any keep-alive ref
-  // counts, then this function does nothing. Otherwise, the function will
-  // ignore checking for keep-alive references. This can be removed once
-  // keep-alive migration has landed (see crbug.com/40236167).
   // If |ignore_pending_reuse| is false and this renderer has any pending reuse
   // ref counts, then this function does nothing. Otherwise, the function will
   // ignore checking for pending reuse references.
@@ -256,7 +252,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
       size_t page_count = 0,
       bool skip_unload_handlers = false,
       bool ignore_workers = false,
-      bool ignore_keep_alive = false,
       bool ignore_pending_reuse = false,
       bool use_outermost_main_frame_check = false) = 0;
 
@@ -406,11 +401,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   // Returns the priority of this process.
   virtual base::Process::Priority GetPriority() const = 0;
 
-  // Returns a list of durations for active KeepAlive requests.
-  // For debugging only. TODO(wjmaclean): Remove once the causes behind
-  // https://crbug.com/1148542 are known.
-  virtual std::string GetKeepAliveDurations() const = 0;
-
   // Returns the number of active Shutdown-Delay requests.
   // For debugging only. TODO(wjmaclean): Remove once the causes behind
   // https://crbug.com/1148542 are known.
@@ -438,10 +428,8 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
       const GlobalRenderFrameHostId& render_frame_host_id,
       bool is_outermost_main_frame) = 0;
 
-  // "Worker ref count" is similar to "Keep alive ref count", but is specific to
-  // workers since they do not have pre-defined timeouts. Also affected by
-  // DisableRefCounts() in the same manner as for
-  // Increment/DecrementKeepAliveRefCount() functions.
+  // "Worker ref count" is the number of workers that keep this process alive.
+  // They have no pre-defined timeouts. See also DisableRefCounts().
   //
   // List of users:
   //  - Service Worker:
@@ -473,20 +461,19 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   virtual void DecrementWorkerRefCount() = 0;
 
   // "Pending reuse" ref count may be used to keep a process alive because we
-  // know that it will be reused soon.  Unlike the keep alive ref count, it is
-  // not time-based, and unlike the worker ref count above, it is not used for
-  // workers.  It is intentionally kept separate from the other ref counts to
+  // know that it will be reused soon.  Unlike the worker ref count above, it is
+  // not used for workers.  It is intentionally kept separate from the other ref counts to
   // ease debugging, so that it's easier to tell what kept a particular process
   // alive.
   virtual void IncrementPendingReuseRefCount() = 0;
   virtual void DecrementPendingReuseRefCount() = 0;
 
-  // Sets all the various process lifetime ref counts to zero (e.g., keep alive,
-  // worker, etc). Called when the browser context will be destroyed so this
+  // Sets all the various process lifetime ref counts to zero (e.g., worker).
+  // Called when the browser context will be destroyed so this
   // RenderProcessHost can immediately die.
   //
-  // After this is called, the Increment/DecrementKeepAliveRefCount() functions
-  // and Increment/DecrementWorkerRefCount() functions must not be called.
+  // After this is called, the Increment/DecrementWorkerRefCount() functions
+  // must not be called.
   virtual void DisableRefCounts() = 0;
 
   // Returns true if DisableRefCounts() was called.

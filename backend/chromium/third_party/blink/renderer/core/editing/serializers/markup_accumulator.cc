@@ -716,7 +716,6 @@ void MarkupAccumulator::SerializeNodesWithNamespaces(
           SerializeNodesWithNamespaces<Strategy>(child, kIncludeNode);
         }
         if (enclosing_element) {
-          WillCloseSyntheticTemplateElement(*auxiliary_tree);
           AppendEndTag(*enclosing_element, enclosing_element_prefix);
         }
       }

@@ -440,7 +440,6 @@ class WebViewHelper : public ScopedMockOverlayScrollbars {
   WebViewImpl* GetWebView() const { return web_view_; }
   cc::LayerTreeHost* GetLayerTreeHost() const;
   WebLocalFrameImpl* LocalMainFrame() const;
-  WebRemoteFrameImpl* RemoteMainFrame() const;
   TestWebFrameWidget* GetMainFrameWidget() const;
   WidgetInputHandlerManager* GetWidgetInputHandlerManager() const;
 

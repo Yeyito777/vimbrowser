@@ -311,8 +311,6 @@ String UrlForFrame(LocalFrame* frame) {
 
 const char* NotStreamedReasonString(ScriptStreamer::NotStreamingReason reason) {
   switch (reason) {
-    case ScriptStreamer::NotStreamingReason::kNotHTTP:
-      return "not http/https protocol";
     case ScriptStreamer::NotStreamingReason::kRevalidate:
       return "revalidation event";
     case ScriptStreamer::NotStreamingReason::kContextNotValid:
@@ -345,8 +343,6 @@ const char* NotStreamedReasonString(ScriptStreamer::NotStreamingReason reason) {
       return "module script";
     case ScriptStreamer::NotStreamingReason::kNoDataPipe:
       return "no data pipe received";
-    case ScriptStreamer::NotStreamingReason::kDisabledByFeatureList:
-      return "streaming disabled from the feature list";
     case ScriptStreamer::NotStreamingReason::kErrorScriptTypeMismatch:
       return "wrong script type";
     case ScriptStreamer::NotStreamingReason::kNonJavascriptModule:
@@ -1552,18 +1548,7 @@ void inspector_time_stamp_event::Data(perfetto::TracedValue trace_context,
       dict.Add(perfetto::StaticString(name),
                ToCoreString(isolate, value.As<v8::String>()).Utf8());
     } else if (!value->IsNullOrUndefined()) {
-      if (i == 6 && base::FeatureList::IsEnabled(
-                        features::kEnableDevtoolsDeepLinkViaExtensibilityApi)) {
-        String dev_tools = "";
-        v8::Local<v8::String> v8_string;
-        if (v8::JSON::Stringify(isolate->GetCurrentContext(), value)
-                .ToLocal(&v8_string)) {
-          dev_tools = ToCoreString(isolate, v8_string);
-          dict.Add(perfetto::StaticString(name), dev_tools);
-        }
-      } else {
-        dict.Add(perfetto::StaticString(name), "");
-      }
+      dict.Add(perfetto::StaticString(name), "");
     }
   }
 }

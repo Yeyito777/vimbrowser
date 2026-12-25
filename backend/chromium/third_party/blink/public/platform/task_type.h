@@ -311,7 +311,8 @@ enum class TaskType : unsigned char {
   // Removed:
   // kMainThreadTaskQueueCleanup = 52,
   kMainThreadTaskQueueMemoryPurge = 62,
-  kMainThreadTaskQueueNonWaking = 69,
+  // Removed:
+  // kMainThreadTaskQueueNonWaking = 69,
   kMainThreadTaskQueueIPCTracking = 74,
   kCompositorThreadTaskQueueDefault = 45,
   kCompositorThreadTaskQueueInput = 49,

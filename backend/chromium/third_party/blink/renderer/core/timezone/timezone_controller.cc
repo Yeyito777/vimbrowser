@@ -31,11 +31,6 @@ namespace blink {
 
 namespace {
 
-// When enabled, the host timezone id is evaluated only when needed.
-// TODO(crbug.com/40287434): Cleanup the feature after running the experiment,
-// no later than January 2025.
-BASE_FEATURE(kLazyBlinkTimezoneInit, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Notify V8 that the date/time configuration of the system might have changed.
 void NotifyTimezoneChangeToV8(v8::Isolate* isolate) {
   DCHECK(isolate);
@@ -70,9 +65,7 @@ void NotifyTimezoneChangeOnMainThread() {
 
 TimeZoneController::TimeZoneController() {
   DCHECK(IsMainThread());
-  if (!base::FeatureList::IsEnabled(kLazyBlinkTimezoneInit)) {
-    host_timezone_id_ = GetCurrentTimezoneId();
-  }
+  host_timezone_id_ = GetCurrentTimezoneId();
 }
 
 TimeZoneController::~TimeZoneController() = default;
@@ -232,10 +225,7 @@ void TimeZoneController::OnTimeZoneChange(const String& timezone_id) {
 
 const String& TimeZoneController::GetHostTimezoneId() {
   lock_.AssertAcquired();
-  if (host_timezone_id_.IsNull()) {
-    CHECK(base::FeatureList::IsEnabled(kLazyBlinkTimezoneInit));
-    host_timezone_id_ = GetCurrentTimezoneId();
-  }
+  CHECK(!host_timezone_id_.IsNull());
   return host_timezone_id_;
 }
 
