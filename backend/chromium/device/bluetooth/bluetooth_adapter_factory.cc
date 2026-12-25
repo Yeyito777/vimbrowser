@@ -35,8 +35,7 @@ BluetoothAdapterFactory* BluetoothAdapterFactory::Get() {
 
 static constexpr bool kBluetoothSupportedByPlatform =
 #if !defined(NO_PLATFORM_BLUETOOTH)
-    BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) ||
-    BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_APPLE);
+    true;
 #else
     false;
 #endif

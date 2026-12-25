@@ -483,8 +483,7 @@ Widget* BubbleDialogDelegate::CreateBubble(
   }
   Widget* const bubble_widget = CreateBubbleWidget(bubble_delegate, ownership);
 
-  bubble_delegate->set_adjust_if_offscreen(
-      PlatformStyle::kAdjustBubbleIfOffscreen);
+  bubble_delegate->set_adjust_if_offscreen(false);
 
   bubble_delegate->SizeToContents();
   bubble_delegate->bubble_widget_observer_ =

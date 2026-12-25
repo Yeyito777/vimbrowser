@@ -256,13 +256,6 @@ GenerateBlockPaths(bool should_normalize_file_path) {
           // XDG_CONFIG_HOME when it is not set ~/.config?
       };
 
-  // ChromeOS supports multi-user sign-in. base::DIR_HOME only returns the
-  // profile path for the primary user, the first user to sign in. We want to
-  // use the `profile_path` instead since that's associated with user that
-  // initiated this blocklist check.
-  //
-  // TODO(crbug.com/375490221): Improve the ChromeOS blocklist logic.
-  constexpr bool kUseProfilePathForDirHome = BUILDFLAG(IS_CHROMEOS);
   // Populate the hard-coded rules.
   auto block_path_rules = std::make_unique<
       ChromeFileSystemAccessPermissionContext::BlockPathRules>();
@@ -270,13 +263,6 @@ GenerateBlockPaths(bool should_normalize_file_path) {
   for (const auto& blocked_path : kBlockPaths) {
     base::FilePath path;
     if (blocked_path.base_path_key != kNoBasePathKey) {
-      if (kUseProfilePathForDirHome &&
-          blocked_path.base_path_key == base::DIR_HOME) {
-        block_path_rules->profile_based_block_path_rules_.emplace_back(
-            blocked_path.path, blocked_path.type);
-        continue;
-      }
-
       if (!base::PathService::Get(blocked_path.base_path_key, &path)) {
         continue;
       }

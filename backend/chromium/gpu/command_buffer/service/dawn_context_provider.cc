@@ -392,14 +392,9 @@ class DawnSharedContext : public base::RefCountedThreadSafe<DawnSharedContext>,
   }
 
   void LogInitFailure(std::string_view reason,
-                      bool generate_crash_report,
                       wgpu::BackendType backend_type,
                       bool force_fallback_adapter) {
     LOG(ERROR) << reason;
-
-    if (!generate_crash_report) {
-      return;
-    }
 
     SCOPED_CRASH_KEY_STRING256("dawn-shared-context", "init-failure", reason);
     SCOPED_CRASH_KEY_STRING32("dawn-shared-context", "backend-type",
@@ -521,19 +516,15 @@ bool DawnSharedContext::Initialize(
   }
 
   if (adapters.empty()) {
-    // On Android, it's expected that some devices might not support Dawn atm.
-    // So don't generate report for it.
-    LogInitFailure("No adapters found.",
-                   /*generate_crash_report=*/!BUILDFLAG(IS_ANDROID),
-                   backend_type, force_fallback_adapter);
+    LogInitFailure("No adapters found.", backend_type,
+                   force_fallback_adapter);
     return false;
   }
   adapter_ = wgpu::Adapter(adapters[0].Get());
 
   if (!validate_adapter_fn(backend_type, adapter_)) {
-    LogInitFailure("Validate adapter failed.",
-                   /*generate_crash_report=*/!BUILDFLAG(IS_ANDROID),
-                   backend_type, force_fallback_adapter);
+    LogInitFailure("Validate adapter failed.", backend_type,
+                   force_fallback_adapter);
     return false;
   }
 
@@ -599,8 +590,7 @@ bool DawnSharedContext::Initialize(
   wgpu::Limits supportedLimits = {};
   if (adapter_.GetLimits(&supportedLimits) != wgpu::Status::Success) {
     LogInitFailure("Failed to call adapter.GetLimits().",
-                   /*generate_crash_report=*/true, backend_type,
-                   force_fallback_adapter);
+                   backend_type, force_fallback_adapter);
     return false;
   }
   descriptor.requiredLimits = &supportedLimits;
@@ -609,8 +599,8 @@ bool DawnSharedContext::Initialize(
       dawn::native::BackendValidationLevel::Disabled);
   device_ = adapter_.CreateDevice(&descriptor);
   if (!device_) {
-    LogInitFailure("Failed to create device.", /*generate_crash_report=*/true,
-                   backend_type, force_fallback_adapter);
+    LogInitFailure("Failed to create device.", backend_type,
+                   force_fallback_adapter);
     return false;
   }
 

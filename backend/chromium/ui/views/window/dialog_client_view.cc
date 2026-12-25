@@ -408,7 +408,7 @@ DialogClientView::GetButtonRowViews() {
   View* first = ShouldShow(extra_view_) ? extra_view_.get() : nullptr;
   View* second = cancel_button_;
   View* third = ok_button_;
-  if (cancel_button_ && (PlatformStyle::kIsOkButtonLeading == !!ok_button_)) {
+  if (cancel_button_ && !ok_button_) {
     std::swap(second, third);
   }
   return {{first, second, third}};
@@ -539,13 +539,8 @@ void DialogClientView::SetupLayout() {
 }
 
 void DialogClientView::UpdateButtonsFromModel() {
-  if constexpr (PlatformStyle::kIsOkButtonLeading) {
-    UpdateDialogButton(&ok_button_, ui::mojom::DialogButton::kOk);
-    UpdateDialogButton(&cancel_button_, ui::mojom::DialogButton::kCancel);
-  } else {
-    UpdateDialogButton(&cancel_button_, ui::mojom::DialogButton::kCancel);
-    UpdateDialogButton(&ok_button_, ui::mojom::DialogButton::kOk);
-  }
+  UpdateDialogButton(&cancel_button_, ui::mojom::DialogButton::kCancel);
+  UpdateDialogButton(&ok_button_, ui::mojom::DialogButton::kOk);
 }
 
 void DialogClientView::AddFillerView(size_t view_index) {

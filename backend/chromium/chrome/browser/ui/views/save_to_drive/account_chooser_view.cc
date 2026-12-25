@@ -208,15 +208,9 @@ std::unique_ptr<views::View> AccountChooserView::CreateFooterView() {
   save_button->SetAppearDisabledInInactiveWidget(true);
   save_button->SetFocusBehavior(FocusBehavior::ALWAYS);
 
-  if (views::PlatformStyle::kIsOkButtonLeading) {
-    // Primary button goes on the left.
-    footer->AddChildView(std::move(save_button));
-    footer->AddChildView(std::move(cancel_button));
-  } else {
-    // Primary button goes on the right.
-    footer->AddChildView(std::move(cancel_button));
-    footer->AddChildView(std::move(save_button));
-  }
+  // Primary button goes on the right.
+  footer->AddChildView(std::move(cancel_button));
+  footer->AddChildView(std::move(save_button));
 
   return footer;
 }

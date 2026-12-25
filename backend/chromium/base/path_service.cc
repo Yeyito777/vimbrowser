@@ -16,10 +16,6 @@
 #include "build/build_config.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 
-#define ENABLE_BEHAVIOUR_OVERRIDE_PROVIDER                                    \
-  ((BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_ANDROID)) || \
-   BUILDFLAG(IS_WIN))
-
 namespace base {
 
 // Custom behaviour providers.

@@ -28,10 +28,6 @@ class VIEWS_EXPORT PlatformStyle {
   PlatformStyle(const PlatformStyle&) = delete;
   PlatformStyle& operator=(const PlatformStyle&) = delete;
 
-  // Whether the ok button is in the leading position (left in LTR) in a
-  // typical Cancel/OK button group.
-  static constexpr bool kIsOkButtonLeading = BUILDFLAG(IS_WIN);
-
   // Whether the default button for a dialog can be the Cancel button.
   static constexpr bool kDialogDefaultButtonCanBeCancel = !BUILDFLAG(IS_MAC);
 
@@ -77,11 +73,6 @@ class VIEWS_EXPORT PlatformStyle {
   static constexpr bool kInactiveWidgetControlsAppearDisabled =
       BUILDFLAG(IS_MAC);
 
-  // Default setting at bubble creation time for whether arrow will be adjusted
-  // for bubbles going off-screen to bring more bubble area into view. Linux
-  // clips bubble windows that extend outside their parent window bounds.
-  static constexpr bool kAdjustBubbleIfOffscreen = BUILDFLAG(IS_WIN);
-
   // Default focus behavior on the platform.
   static constexpr View::FocusBehavior kDefaultFocusBehavior =
 #if BUILDFLAG(IS_MAC)
@@ -89,11 +80,6 @@ class VIEWS_EXPORT PlatformStyle {
 #else
       View::FocusBehavior::ALWAYS;
 #endif
-
-  // On Windows, the first menu item is automatically selected when a menu
-  // is opened with the keyboard.
-  static constexpr bool kAutoSelectFirstMenuItemFromKeyboard =
-      BUILDFLAG(IS_WIN);
 
   // Creates the default scrollbar for the given orientation.
   static std::unique_ptr<ScrollBar> CreateScrollBar(
