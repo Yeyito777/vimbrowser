@@ -9,7 +9,6 @@
 #include "ipc/param_traits_macros.h"
 #include "media/base/audio_codecs.h"
 #include "media/base/audio_parameters.h"
-#include "media/base/buffering_state.h"
 #include "media/base/cdm_promise.h"
 #include "media/base/channel_layout.h"
 #include "media/base/content_decryption_module.h"
@@ -20,14 +19,11 @@
 #include "media/base/encryption_scheme.h"
 #include "media/base/media_content_type.h"
 #include "media/base/media_log_record.h"
-#include "media/base/media_status.h"
 #include "media/base/output_device_info.h"
-#include "media/base/pipeline_status.h"
 #include "media/base/sample_format.h"
 #include "media/base/subsample_entry.h"
 #include "media/base/video_codecs.h"
 #include "media/base/video_color_space.h"
-#include "media/base/video_transformation.h"
 #include "media/base/video_types.h"
 #include "media/base/waiting.h"
 #include "media/media_buildflags.h"
@@ -52,13 +48,6 @@ IPC_ENUM_TRAITS_MAX_VALUE(media::AudioLatency::Type,
 
 IPC_ENUM_TRAITS_MAX_VALUE(media::AudioParameters::Format,
                           media::AudioParameters::AUDIO_FORMAT_LAST)
-
-IPC_ENUM_TRAITS_MAX_VALUE(media::BufferingState,
-                          media::BufferingState::BUFFERING_STATE_MAX)
-
-IPC_ENUM_TRAITS_MAX_VALUE(
-    media::BufferingStateChangeReason,
-    media::BufferingStateChangeReason::BUFFERING_STATE_CHANGE_REASON_MAX)
 
 IPC_ENUM_TRAITS_MAX_VALUE(media::CdmMessageType,
                           media::CdmMessageType::MESSAGE_TYPE_MAX)
@@ -97,14 +86,8 @@ IPC_ENUM_TRAITS_MAX_VALUE(media::MediaContentType, media::MediaContentType::kMax
 IPC_ENUM_TRAITS_MAX_VALUE(media::MediaLogRecord::Type,
                           media::MediaLogRecord::Type::kMaxValue)
 
-IPC_ENUM_TRAITS_MAX_VALUE(media::MediaStatus::State,
-                          media::MediaStatus::State::kStateMax)
-
 IPC_ENUM_TRAITS_MAX_VALUE(media::OutputDeviceStatus,
                           media::OUTPUT_DEVICE_STATUS_MAX)
-
-IPC_ENUM_TRAITS_MAX_VALUE(media::PipelineStatusCodes,
-                          media::PipelineStatusCodes::PIPELINE_STATUS_MAX)
 
 IPC_ENUM_TRAITS_MAX_VALUE(media::SampleFormat, media::SampleFormat::kMaxValue)
 
@@ -123,8 +106,6 @@ IPC_ENUM_TRAITS_MAX_VALUE(media::AudioDecoderType,
                           media::AudioDecoderType::kMaxValue)
 
 IPC_ENUM_TRAITS_MAX_VALUE(media::VideoPixelFormat, media::PIXEL_FORMAT_MAX)
-
-IPC_ENUM_TRAITS_MAX_VALUE(media::VideoRotation, media::VIDEO_ROTATION_MAX)
 
 IPC_ENUM_TRAITS_VALIDATE(
     media::VideoColorSpace::PrimaryID,

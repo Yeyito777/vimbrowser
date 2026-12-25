@@ -8,18 +8,38 @@
 #include "ipc/param_traits_utils.h"
 #include "media/base/audio_parameters.h"
 #include "media/base/audio_point.h"
-#include "media/base/encryption_pattern.h"
-#include "media/base/encryption_scheme.h"
 #include "media/base/limits.h"
 #include "media/base/media_switches.h"
-#include "ui/gfx/ipc/geometry/gfx_param_traits.h"
-#include "ui/gfx/ipc/gfx_param_traits.h"
 
 using media::AudioParameters;
 using media::AudioLatency;
 using media::ChannelLayout;
 
 namespace IPC {
+
+// Microphone positions in AudioParameters.
+template <>
+struct ParamTraits<media::Point> {
+  typedef media::Point param_type;
+  static void Write(base::Pickle* m, const param_type& p) {
+    WriteParam(m, p.x());
+    WriteParam(m, p.y());
+    WriteParam(m, p.z());
+  }
+  static bool Read(const base::Pickle* m,
+                   base::PickleIterator* iter,
+                   param_type* r) {
+    float x, y, z;
+    if (!ReadParam(m, iter, &x) || !ReadParam(m, iter, &y) ||
+        !ReadParam(m, iter, &z)) {
+      return false;
+    }
+    r->set_x(x);
+    r->set_y(y);
+    r->set_z(z);
+    return true;
+  }
+};
 
 void ParamTraits<AudioParameters>::Write(base::Pickle* m,
                                          const AudioParameters& p) {
@@ -112,25 +132,6 @@ bool ParamTraits<AudioParameters::HardwareCapabilities>::Read(
   r->bitstream_formats = bitstream_formats;
   r->require_encapsulation = require_encapsulation;
   r->require_audio_offload = require_audio_offload;
-  return true;
-}
-
-void ParamTraits<media::EncryptionPattern>::Write(base::Pickle* m,
-                                                  const param_type& p) {
-  WriteParam(m, p.crypt_byte_block());
-  WriteParam(m, p.skip_byte_block());
-}
-
-bool ParamTraits<media::EncryptionPattern>::Read(const base::Pickle* m,
-                                                 base::PickleIterator* iter,
-                                                 param_type* r) {
-  uint32_t crypt_byte_block, skip_byte_block;
-  if (!ReadParam(m, iter, &crypt_byte_block) ||
-      !ReadParam(m, iter, &skip_byte_block)) {
-    return false;
-  }
-
-  *r = media::EncryptionPattern(crypt_byte_block, skip_byte_block);
   return true;
 }
 

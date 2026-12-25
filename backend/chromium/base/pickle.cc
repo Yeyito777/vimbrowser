@@ -273,10 +273,6 @@ bool PickleIterator::ReadBytes(const char** data, size_t length) {
   return as_bytes(UNSAFE_TODO(span(ptr, length)));
 }
 
-Pickle::Attachment::Attachment() = default;
-
-Pickle::Attachment::~Attachment() = default;
-
 // Payload is uint32_t aligned.
 
 Pickle::Pickle()
@@ -415,19 +411,6 @@ void Pickle::Reserve(size_t length) {
   if (new_size > capacity_after_header_) {
     Resize(capacity_after_header_ * 2 + new_size);
   }
-}
-
-bool Pickle::WriteAttachment(scoped_refptr<Attachment> attachment) {
-  return false;
-}
-
-bool Pickle::ReadAttachment(base::PickleIterator* iter,
-                            scoped_refptr<Attachment>* attachment) const {
-  return false;
-}
-
-bool Pickle::HasAttachments() const {
-  return false;
 }
 
 void Pickle::Resize(size_t new_capacity) {

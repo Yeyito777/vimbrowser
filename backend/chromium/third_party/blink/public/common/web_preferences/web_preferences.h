@@ -34,9 +34,7 @@ BLINK_COMMON_EXPORT extern const char kCommonScript[];
 // A struct for managing blink's settings.
 //
 // Adding new values to this class probably involves updating
-// blink::WebSettings,
-// browser/profiles/profile.cc, and
-// content/public/common/common_param_traits_macros.h
+// blink::WebSettings and browser/profiles/profile.cc.
 struct BLINK_COMMON_EXPORT WebPreferences {
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
   static constexpr float kDefaultMinimumPageScaleFactor = 0.25f;

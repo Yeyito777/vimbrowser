@@ -9,9 +9,10 @@
 #include <stdint.h>
 
 #include "base/check_op.h"
+#include "base/compiler_specific.h"
 #include "base/component_export.h"
+#include "base/containers/span.h"
 #include "base/pickle.h"
-#include "ipc/ipc_message.h"
 #include "ipc/param_traits.h"
 #include "mojo/public/cpp/bindings/lib/array_internal.h"
 #include "mojo/public/cpp/bindings/lib/bindings_internal.h"
@@ -38,13 +39,8 @@ struct COMPONENT_EXPORT(MOJO_CPP_BINDINGS) UnmappedNativeStructSerializerImpl {
                           Message* message);
 
   static void SerializeMessageContents(
-      IPC::Message* ipc_message,
+      const base::Pickle& pickle,
       MessageFragment<native::internal::NativeStruct_Data>& fragment);
-
-  static bool DeserializeMessageAttachments(
-      native::internal::NativeStruct_Data* data,
-      Message* message,
-      IPC::Message* ipc_message);
 };
 
 template <typename MaybeConstUserType>
@@ -55,9 +51,9 @@ struct NativeStructSerializerImpl {
   static void Serialize(
       MaybeConstUserType& value,
       MessageFragment<native::internal::NativeStruct_Data>& fragment) {
-    IPC::Message ipc_message;
-    Traits::Write(&ipc_message, value);
-    UnmappedNativeStructSerializerImpl::SerializeMessageContents(&ipc_message,
+    base::Pickle pickle;
+    Traits::Write(&pickle, value);
+    UnmappedNativeStructSerializerImpl::SerializeMessageContents(pickle,
                                                                  fragment);
   }
 
@@ -88,15 +84,11 @@ struct NativeStructSerializerImpl {
       // Construct a view over the full Array_Data, including our hacked up
       // header. Pickle will infer from this that the header is 8 bytes long,
       // and the payload will contain all of the pickled bytes.
-      IPC::Message message_view(reinterpret_cast<const char*>(header),
-                                header->num_bytes + sizeof(ArrayHeader));
-      base::PickleIterator iter(message_view);
-      if (!UnmappedNativeStructSerializerImpl::DeserializeMessageAttachments(
-              data, message, &message_view)) {
-        return false;
-      }
-
-      if (!Traits::Read(&message_view, &iter, out)) {
+      base::Pickle pickle_view = base::Pickle::WithUnownedBuffer(
+          UNSAFE_TODO(base::span(reinterpret_cast<const uint8_t*>(header),
+                                 header->num_bytes + sizeof(ArrayHeader))));
+      base::PickleIterator iter(pickle_view);
+      if (!Traits::Read(&pickle_view, &iter, out)) {
         return false;
       }
     }

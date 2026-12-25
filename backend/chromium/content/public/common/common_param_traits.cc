@@ -2,33 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "content/public/common/common_param_traits.h"
+#include "content/public/common/common_param_traits_macros.h"
 
-#include <string>
-
-#include "content/public/common/content_constants.h"
-#include "content/public/common/referrer.h"
-#include "net/http/http_util.h"
-#include "third_party/blink/public/common/page_state/page_state.h"
-
-namespace IPC {
-
-void ParamTraits<blink::PageState>::Write(base::Pickle* m,
-                                          const param_type& p) {
-  WriteParam(m, p.ToEncodedData());
-}
-
-bool ParamTraits<blink::PageState>::Read(const base::Pickle* m,
-                                         base::PickleIterator* iter,
-                                         param_type* r) {
-  std::string data;
-  if (!ReadParam(m, iter, &data))
-    return false;
-  *r = blink::PageState::CreateFromEncodedData(std::move(data));
-  return true;
-}
-
-}  // namespace IPC
+#include "ipc/param_traits_utils.h"
 
 // Generate param traits write methods.
 #include "ipc/param_traits_write_macros.h"

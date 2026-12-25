@@ -9,63 +9,30 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <map>
-#include <memory>
 #include <optional>
-#include <set>
 #include <string>
 #include <string_view>
-#include <tuple>
 #include <unordered_map>
-#include <variant>
 #include <vector>
 
 #include "base/check.h"
 #include "base/compiler_specific.h"
 #include "base/component_export.h"
-#include "base/containers/flat_map.h"
-#include "base/files/file.h"
-#include "base/memory/platform_shared_memory_region.h"
-#include "base/memory/read_only_shared_memory_region.h"
-#include "base/memory/unsafe_shared_memory_region.h"
-#include "base/memory/writable_shared_memory_region.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/pickle.h"
 #include "base/types/id_type.h"
-#include "base/types/strong_alias.h"
 #include "base/values.h"
 #include "build/build_config.h"
-#include "ipc/mojo_param_traits.h"
 #include "ipc/param_traits.h"
-#include "mojo/public/cpp/system/message_pipe.h"
 #include "third_party/abseil-cpp/absl/container/inlined_vector.h"
-
-
-
 
 namespace base {
 class FilePath;
-class Time;
-class TimeDelta;
 class TimeTicks;
 class UnguessableToken;
-struct FileDescriptor;
 }  // namespace base
 
 namespace IPC {
-
-class Message;
-
-// A dummy struct to place first just to allow leading commas for all
-// members in the macro-generated constructor initializer lists.
-struct NoParams {};
-
-// Specializations are checked by 'IPC checker' part of find-bad-constructs
-// Clang plugin (see WriteParam() below for the details).
-template <typename... Ts>
-struct CheckedTuple {
-  typedef std::tuple<Ts...> Tuple;
-};
 
 // This function is checked by 'IPC checker' part of find-bad-constructs
 // Clang plugin to make it's not called on the following types:
@@ -76,16 +43,14 @@ struct CheckedTuple {
 // 3. Any template referencing types above (e.g. std::vector<size_t>)
 template <class P>
 inline void WriteParam(base::Pickle* m, const P& p) {
-  typedef typename SimilarTypeTraits<P>::Type Type;
-  ParamTraits<Type>::Write(m, static_cast<const Type&>(p));
+  ParamTraits<P>::Write(m, p);
 }
 
 template <class P>
 [[nodiscard]] inline bool ReadParam(const base::Pickle* m,
                                     base::PickleIterator* iter,
                                     P* p) {
-  typedef typename SimilarTypeTraits<P>::Type Type;
-  return ParamTraits<Type>::Read(m, iter, reinterpret_cast<Type*>(p));
+  return ParamTraits<P>::Read(m, iter, p);
 }
 
 // Primitive ParamTraits -------------------------------------------------------
@@ -99,15 +64,6 @@ struct ParamTraits<bool> {
                    param_type* r) {
     return iter->ReadBool(r);
   }
-};
-
-template <>
-struct COMPONENT_EXPORT(IPC) ParamTraits<signed char> {
-  typedef signed char param_type;
-  static void Write(base::Pickle* m, const param_type& p);
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r);
 };
 
 template <>
@@ -238,26 +194,6 @@ struct COMPONENT_EXPORT(IPC) ParamTraits<double> {
                    param_type* r);
 };
 
-template <class P, size_t Size>
-struct ParamTraits<P[Size]> {
-  using param_type = P[Size];
-  static void Write(base::Pickle* m, const param_type& p) {
-    for (const P& element : p) {
-      WriteParam(m, element);
-    }
-  }
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r) {
-    for (P& element : *r) {
-      if (!ReadParam(m, iter, &element)) {
-        return false;
-      }
-    }
-    return true;
-  }
-};
-
 // STL ParamTraits -------------------------------------------------------------
 
 template <>
@@ -300,30 +236,11 @@ inline void WriteParam(base::Pickle* m, std::u16string_view sv) {
   ParamTraits<std::u16string>::Write(m, sv);
 }
 
-
 template <>
 struct COMPONENT_EXPORT(IPC) ParamTraits<std::vector<char>> {
   typedef std::vector<char> param_type;
   static void Write(base::Pickle* m, const param_type& p);
   static bool Read(const base::Pickle*,
-                   base::PickleIterator* iter,
-                   param_type* r);
-};
-
-template <>
-struct COMPONENT_EXPORT(IPC) ParamTraits<std::vector<unsigned char>> {
-  typedef std::vector<unsigned char> param_type;
-  static void Write(base::Pickle* m, const param_type& p);
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r);
-};
-
-template <>
-struct COMPONENT_EXPORT(IPC) ParamTraits<std::vector<bool>> {
-  typedef std::vector<bool> param_type;
-  static void Write(base::Pickle* m, const param_type& p);
-  static bool Read(const base::Pickle* m,
                    base::PickleIterator* iter,
                    param_type* r);
 };
@@ -352,65 +269,6 @@ struct ParamTraits<std::vector<P>> {
     r->resize(size);
     for (size_t i = 0; i < size; i++) {
       if (!ReadParam(m, iter, &(*r)[i])) {
-        return false;
-      }
-    }
-    return true;
-  }
-};
-
-template <class P>
-struct ParamTraits<std::set<P>> {
-  typedef std::set<P> param_type;
-  static void Write(base::Pickle* m, const param_type& p) {
-    WriteParam(m, base::checked_cast<int>(p.size()));
-    typename param_type::const_iterator iter;
-    for (iter = p.begin(); iter != p.end(); ++iter) {
-      WriteParam(m, *iter);
-    }
-  }
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r) {
-    size_t size;
-    if (!iter->ReadLength(&size)) {
-      return false;
-    }
-    for (size_t i = 0; i < size; ++i) {
-      P item;
-      if (!ReadParam(m, iter, &item)) {
-        return false;
-      }
-      r->insert(item);
-    }
-    return true;
-  }
-};
-
-template <class K, class V, class C, class A>
-struct ParamTraits<std::map<K, V, C, A>> {
-  typedef std::map<K, V, C, A> param_type;
-  static void Write(base::Pickle* m, const param_type& p) {
-    WriteParam(m, base::checked_cast<int>(p.size()));
-    for (const auto& iter : p) {
-      WriteParam(m, iter.first);
-      WriteParam(m, iter.second);
-    }
-  }
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r) {
-    int size;
-    if (!ReadParam(m, iter, &size) || size < 0) {
-      return false;
-    }
-    for (int i = 0; i < size; ++i) {
-      K k;
-      if (!ReadParam(m, iter, &k)) {
-        return false;
-      }
-      V& value = (*r)[k];
-      if (!ReadParam(m, iter, &value)) {
         return false;
       }
     }
@@ -449,111 +307,11 @@ struct ParamTraits<std::unordered_map<K, V, C, A>> {
   }
 };
 
-template <class A, class B>
-struct ParamTraits<std::pair<A, B>> {
-  typedef std::pair<A, B> param_type;
-  static void Write(base::Pickle* m, const param_type& p) {
-    WriteParam(m, p.first);
-    WriteParam(m, p.second);
-  }
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r) {
-    return ReadParam(m, iter, &r->first) && ReadParam(m, iter, &r->second);
-  }
-};
-
 // Base ParamTraits ------------------------------------------------------------
 
 template <>
 struct COMPONENT_EXPORT(IPC) ParamTraits<base::DictValue> {
   typedef base::DictValue param_type;
-  static void Write(base::Pickle* m, const param_type& p);
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r);
-};
-
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-// FileDescriptors may be serialised over IPC channels on POSIX. On the
-// receiving side, the FileDescriptor is a valid duplicate of the file
-// descriptor which was transmitted: *it is not just a copy of the integer like
-// HANDLEs on Windows*. The only exception is if the file descriptor is < 0. In
-// this case, the receiving end will see a value of -1. *Zero is a valid file
-// descriptor*.
-//
-// The received file descriptor will have the |auto_close| flag set to true. The
-// code which handles the message is responsible for taking ownership of it.
-// File descriptors are OS resources and must be closed when no longer needed.
-//
-// When sending a file descriptor, the file descriptor must be valid at the time
-// of transmission. Since transmission is not synchronous, one should consider
-// dup()ing any file descriptors to be transmitted and setting the |auto_close|
-// flag, which causes the file descriptor to be closed after writing.
-template <>
-struct COMPONENT_EXPORT(IPC) ParamTraits<base::FileDescriptor> {
-  typedef base::FileDescriptor param_type;
-  static void Write(base::Pickle* m, const param_type& p);
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r);
-};
-
-template <>
-struct COMPONENT_EXPORT(IPC) ParamTraits<base::ScopedFD> {
-  typedef base::ScopedFD param_type;
-  static void Write(base::Pickle* m, const param_type& p);
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r);
-};
-
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-
-
-
-
-template <>
-struct COMPONENT_EXPORT(IPC) ParamTraits<base::ReadOnlySharedMemoryRegion> {
-  typedef base::ReadOnlySharedMemoryRegion param_type;
-  static void Write(base::Pickle* m, const param_type& p);
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r);
-};
-
-template <>
-struct COMPONENT_EXPORT(IPC) ParamTraits<base::WritableSharedMemoryRegion> {
-  typedef base::WritableSharedMemoryRegion param_type;
-  static void Write(base::Pickle* m, const param_type& p);
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r);
-};
-
-template <>
-struct COMPONENT_EXPORT(IPC) ParamTraits<base::UnsafeSharedMemoryRegion> {
-  typedef base::UnsafeSharedMemoryRegion param_type;
-  static void Write(base::Pickle* m, const param_type& p);
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r);
-};
-
-template <>
-struct COMPONENT_EXPORT(IPC)
-    ParamTraits<base::subtle::PlatformSharedMemoryRegion> {
-  typedef base::subtle::PlatformSharedMemoryRegion param_type;
-  static void Write(base::Pickle* m, const param_type& p);
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r);
-};
-
-template <>
-struct COMPONENT_EXPORT(IPC)
-    ParamTraits<base::subtle::PlatformSharedMemoryRegion::Mode> {
-  typedef base::subtle::PlatformSharedMemoryRegion::Mode param_type;
   static void Write(base::Pickle* m, const param_type& p);
   static bool Read(const base::Pickle* m,
                    base::PickleIterator* iter,
@@ -588,39 +346,6 @@ struct COMPONENT_EXPORT(IPC) ParamTraits<base::Value> {
 };
 
 template <>
-struct COMPONENT_EXPORT(IPC) ParamTraits<base::File::Info> {
-  typedef base::File::Info param_type;
-  static void Write(base::Pickle* m, const param_type& p);
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r);
-};
-
-template <>
-struct SimilarTypeTraits<base::File::Error> {
-  typedef int Type;
-};
-
-
-template <>
-struct COMPONENT_EXPORT(IPC) ParamTraits<base::Time> {
-  typedef base::Time param_type;
-  static void Write(base::Pickle* m, const param_type& p);
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r);
-};
-
-template <>
-struct COMPONENT_EXPORT(IPC) ParamTraits<base::TimeDelta> {
-  typedef base::TimeDelta param_type;
-  static void Write(base::Pickle* m, const param_type& p);
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r);
-};
-
-template <>
 struct COMPONENT_EXPORT(IPC) ParamTraits<base::TimeTicks> {
   typedef base::TimeTicks param_type;
   static void Write(base::Pickle* m, const param_type& p);
@@ -636,17 +361,6 @@ struct COMPONENT_EXPORT(IPC) ParamTraits<base::UnguessableToken> {
   static bool Read(const base::Pickle* m,
                    base::PickleIterator* iter,
                    param_type* r);
-};
-
-template <>
-struct ParamTraits<std::tuple<>> {
-  typedef std::tuple<> param_type;
-  static void Write(base::Pickle* m, const param_type& p) {}
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r) {
-    return true;
-  }
 };
 
 template <typename T, int index, int count>
@@ -668,23 +382,6 @@ struct TupleParamTraitsHelper<T, index, index> {
   static void Write(base::Pickle* m, const T& p) {}
   static bool Read(const base::Pickle* m, base::PickleIterator* iter, T* r) {
     return true;
-  }
-};
-
-template <typename... Args>
-struct ParamTraits<std::tuple<Args...>> {
-  using param_type = std::tuple<Args...>;
-  using Helper =
-      TupleParamTraitsHelper<param_type, 0, std::tuple_size<param_type>::value>;
-
-  static void Write(base::Pickle* m, const param_type& p) {
-    Helper::Write(m, p);
-  }
-
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r) {
-    return Helper::Read(m, iter, r);
   }
 };
 
@@ -719,77 +416,6 @@ struct ParamTraits<absl::InlinedVector<P, stack_capacity>> {
   }
 };
 
-template <class Key, class Mapped, class Compare>
-struct ParamTraits<base::flat_map<Key, Mapped, Compare>> {
-  using param_type = base::flat_map<Key, Mapped, Compare>;
-  static void Write(base::Pickle* m, const param_type& p) {
-    DCHECK(base::IsValueInRangeForNumericType<int>(p.size()));
-    WriteParam(m, base::checked_cast<int>(p.size()));
-    for (const auto& iter : p) {
-      WriteParam(m, iter.first);
-      WriteParam(m, iter.second);
-    }
-  }
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r) {
-    size_t size;
-    if (!iter->ReadLength(&size)) {
-      return false;
-    }
-
-    // Construct by creating in a vector and moving into the flat_map. Properly
-    // serialized flat_maps will be in-order so this will be O(n). Incorrectly
-    // serialized ones will still be handled properly.
-    std::vector<typename param_type::value_type> vect;
-    vect.resize(size);
-    for (size_t i = 0; i < size; ++i) {
-      if (!ReadParam(m, iter, &vect[i].first)) {
-        return false;
-      }
-      if (!ReadParam(m, iter, &vect[i].second)) {
-        return false;
-      }
-    }
-
-    *r = param_type(std::move(vect));
-    return true;
-  }
-};
-
-template <class P>
-struct ParamTraits<std::unique_ptr<P>> {
-  typedef std::unique_ptr<P> param_type;
-  static void Write(base::Pickle* m, const param_type& p) {
-    bool valid = !!p;
-    WriteParam(m, valid);
-    if (valid) {
-      WriteParam(m, *p);
-    }
-  }
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r) {
-    bool valid = false;
-    if (!ReadParam(m, iter, &valid)) {
-      return false;
-    }
-
-    if (!valid) {
-      r->reset();
-      return true;
-    }
-
-    param_type temp(new P());
-    if (!ReadParam(m, iter, temp.get())) {
-      return false;
-    }
-
-    r->swap(temp);
-    return true;
-  }
-};
-
 // absl types ParamTraits
 
 template <class P>
@@ -820,18 +446,7 @@ struct ParamTraits<std::optional<P>> {
   }
 };
 
-template <>
-struct ParamTraits<std::monostate> {
-  typedef std::monostate param_type;
-  static void Write(base::Pickle* m, const param_type& p) {}
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r) {
-    return true;
-  }
-};
-
-// base/util types ParamTraits
+// base/types ParamTraits
 
 template <typename TypeMarker, typename WrappedType, WrappedType kInvalidValue>
 struct ParamTraits<base::IdType<TypeMarker, WrappedType, kInvalidValue>> {
@@ -850,37 +465,6 @@ struct ParamTraits<base::IdType<TypeMarker, WrappedType, kInvalidValue>> {
     return true;
   }
 };
-
-template <typename TagType, typename UnderlyingType>
-struct ParamTraits<base::StrongAlias<TagType, UnderlyingType>> {
-  using param_type = base::StrongAlias<TagType, UnderlyingType>;
-  static void Write(base::Pickle* m, const param_type& p) {
-    WriteParam(m, p.value());
-  }
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   param_type* r) {
-    UnderlyingType value;
-    if (!ReadParam(m, iter, &value)) {
-      return false;
-    }
-    *r = param_type(value);
-    return true;
-  }
-};
-
-// IPC types ParamTraits -------------------------------------------------------
-
-template <>
-struct COMPONENT_EXPORT(IPC) ParamTraits<Message> {
-  static void Write(base::Pickle* m, const Message& p);
-  static bool Read(const base::Pickle* m,
-                   base::PickleIterator* iter,
-                   Message* r);
-};
-
-// Windows ParamTraits ---------------------------------------------------------
-
 
 }  // namespace IPC
 

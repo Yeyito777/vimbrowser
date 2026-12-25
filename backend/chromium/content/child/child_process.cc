@@ -10,7 +10,6 @@
 #include "base/functional/bind.h"
 #include "base/message_loop/message_pump_type.h"
 #include "base/process/process_handle.h"
-#include "base/synchronization/waitable_event.h"
 #include "base/task/thread_pool/thread_pool_instance.h"
 #include "base/threading/platform_thread_metrics.h"
 #include "base/threading/thread.h"
@@ -129,12 +128,6 @@ ChildProcess::ChildProcess(
 ChildProcess::~ChildProcess() {
   DCHECK_EQ(child_process, this);
 
-  // Signal this event before destroying the child process.  That way all
-  // background threads can cleanup.
-  // For example, in the renderer the RenderThread instances will be able to
-  // notice shutdown before the render process begins waiting for them to exit.
-  shutdown_event_.Signal();
-
   if (main_thread_) {  // null in unittests.
     main_thread_->Shutdown();
     if (main_thread_->ShouldBeDestroyed()) {
@@ -208,10 +201,6 @@ void ChildProcess::ReleaseProcess() {
 
 ChildProcess* ChildProcess::current() {
   return child_process;
-}
-
-base::WaitableEvent* ChildProcess::GetShutDownEvent() {
-  return &shutdown_event_;
 }
 
 }  // namespace content

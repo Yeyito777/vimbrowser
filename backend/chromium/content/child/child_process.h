@@ -9,7 +9,6 @@
 #include <vector>
 
 #include "base/auto_reset.h"
-#include "base/synchronization/waitable_event.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/thread_pool/thread_pool_instance.h"
 #include "base/threading/platform_thread.h"
@@ -82,16 +81,6 @@ class CONTENT_EXPORT ChildProcess {
   void SetIOThreadType(base::ThreadType thread_type);
 #endif
 
-  // A global event object that is signalled when the main thread's message
-  // loop exits.  This gives background threads a way to observe the main
-  // thread shutting down.  This can be useful when a background thread is
-  // waiting for some information from the browser process.  If the browser
-  // process goes away prematurely, the background thread can at least notice
-  // the child processes's main thread exiting to determine that it should give
-  // up waiting.
-  // For example, see the renderer code used to implement GetCookies().
-  base::WaitableEvent* GetShutDownEvent();
-
   // These are used for ref-counting the child process.  The process shuts
   // itself down when the ref count reaches 0.
   //
@@ -111,11 +100,6 @@ class CONTENT_EXPORT ChildProcess {
 
   int ref_count_ = 0;
 
-  // An event that will be signalled when we shutdown.
-  base::WaitableEvent shutdown_event_{
-      base::WaitableEvent::ResetPolicy::MANUAL,
-      base::WaitableEvent::InitialState::NOT_SIGNALED};
-
   // The thread that handles IO events. May be null if `io_thread_runner` was
   // passed to the constructor.
   std::unique_ptr<base::Thread> io_thread_;
@@ -123,9 +107,8 @@ class CONTENT_EXPORT ChildProcess {
   // The task runner to use for IO thread tasks.
   scoped_refptr<base::SingleThreadTaskRunner> io_thread_runner_;
 
-  // NOTE: make sure that main_thread_ is listed after shutdown_event_, since
-  // it depends on it (indirectly through IPC::SyncChannel).  Same for
-  // io_thread_.
+  // NOTE: make sure that main_thread_ is listed after io_thread_, since it
+  // depends on it.
   std::unique_ptr<ChildThreadImpl> main_thread_;
 
   // Whether this ChildProcess initialized ThreadPoolInstance.

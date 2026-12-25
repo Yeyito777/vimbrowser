@@ -16,7 +16,6 @@
 #include "base/observer_list.h"
 #include "base/process/process_handle.h"
 #include "base/synchronization/atomic_flag.h"
-#include "base/synchronization/waitable_event.h"
 #include "base/task/cancelable_task_tracker.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/thread.h"
@@ -111,8 +110,7 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
       mojo::PendingRemote<mojom::GpuHost> gpu_host,
       gpu::GpuProcessShmCount use_shader_cache_shm_count,
       scoped_refptr<gl::GLSurface> default_offscreen_surface,
-      mojom::GpuServiceCreationParamsPtr creation_params,
-      base::WaitableEvent* shutdown_event = nullptr);
+      mojom::GpuServiceCreationParamsPtr creation_params);
 
   void Bind(mojo::PendingReceiver<mojom::GpuService> pending_receiver);
 
@@ -271,8 +269,7 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
       mojom::GpuServiceCreationParamsPtr creation_params,
       gpu::SyncPointManager* sync_point_manager,
       gpu::SharedImageManager* shared_image_manager,
-      gpu::Scheduler* scheduler,
-      base::WaitableEvent* shutdown_event);
+      gpu::Scheduler* scheduler);
 
   friend class MockGpuServiceImpl;
   GpuServiceImpl();
@@ -284,7 +281,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
   gpu::SharedImageManager* CreateSharedImageManager(
       bool supports_overlays = false);
   gpu::Scheduler* CreateScheduler(gpu::SyncPointManager* sync_point_manager);
-  base::WaitableEvent* CreateShutdownEvent();
 
   void OnBackgroundedOnMainThread();
   void OnForegroundedOnMainThread();
@@ -366,11 +362,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
 #if BUILDFLAG(SKIA_USE_DAWN)
   std::unique_ptr<gpu::DawnContextProvider> dawn_context_provider_;
 #endif
-
-  // An event that will be signalled when we shutdown. On some platforms it
-  // comes from external sources.
-  std::unique_ptr<base::WaitableEvent> owned_shutdown_event_;
-  raw_ptr<base::WaitableEvent> shutdown_event_ = nullptr;
 
   base::AtomicFlag is_exiting_;
 

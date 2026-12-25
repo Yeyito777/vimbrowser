@@ -4,29 +4,19 @@
 
 #include "ipc/ipc_channel.h"
 
-#include <stddef.h>
 #include <stdint.h>
 
-#include <limits>
 #include <memory>
 #include <utility>
 
-#include "base/atomic_sequence_num.h"
-#include "base/command_line.h"
 #include "base/functional/bind.h"
-#include "base/functional/callback_helpers.h"
-#include "base/lazy_instance.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ref.h"
 #include "base/process/process_handle.h"
-#include "base/rand_util.h"
-#include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "ipc/ipc_listener.h"
-#include "ipc/ipc_message_attachment_set.h"
 #include "ipc/ipc_mojo_bootstrap.h"
-#include "ipc/ipc_mojo_handle_attachment.h"
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/associated_remote.h"
 #include "mojo/public/cpp/bindings/generic_pending_associated_receiver.h"
@@ -37,9 +27,6 @@
 namespace IPC {
 
 namespace {
-
-// Global atomic used to guarantee channel IDs are unique.
-base::AtomicSequenceNumber g_last_id;
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 
@@ -116,12 +103,6 @@ int Channel::GetGlobalPid() {
 }
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 
-void Channel::WillConnect() {
-  did_start_connect_ = true;
-}
-
-//------------------------------------------------------------------------------
-
 Channel::Channel(
     mojo::ScopedMessagePipeHandle handle,
     Mode mode,
@@ -130,8 +111,8 @@ Channel::Channel(
     const scoped_refptr<base::SingleThreadTaskRunner>& proxy_task_runner)
     : task_runner_(ipc_task_runner), pipe_(handle.get()), listener_(listener) {
   weak_ptr_ = weak_factory_.GetWeakPtr();
-  bootstrap_ = MojoBootstrap::Create(std::move(handle), mode, ipc_task_runner,
-                                     proxy_task_runner);
+  bootstrap_ = std::make_unique<MojoBootstrap>(
+      std::move(handle), mode, ipc_task_runner, proxy_task_runner);
 }
 
 void Channel::ForwardMessage(mojo::Message message) {
@@ -149,8 +130,6 @@ Channel::~Channel() {
 }
 
 bool Channel::Connect() {
-  WillConnect();
-
   mojo::PendingAssociatedRemote<mojom::Channel> sender;
   mojo::PendingAssociatedReceiver<mojom::Channel> receiver;
   bootstrap_->Connect(&sender, &receiver);
@@ -256,7 +235,7 @@ void Channel::GetRemoteAssociatedInterface(
     mojo::GenericPendingAssociatedReceiver receiver) {
   if (message_reader_) {
     if (!task_runner_->RunsTasksInCurrentSequence()) {
-      message_reader_->thread_safe_sender().GetAssociatedInterface(
+      CreateThreadSafeChannel()->proxy().GetAssociatedInterface(
           std::move(receiver));
       return;
     }

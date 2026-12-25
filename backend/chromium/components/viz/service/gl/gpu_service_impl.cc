@@ -50,8 +50,6 @@
 #include "gpu/ipc/service/gpu_channel_manager.h"
 #include "gpu/ipc/service/gpu_watchdog_thread.h"
 #include "gpu/vulkan/buildflags.h"
-#include "ipc/ipc_channel.h"
-#include "ipc/ipc_sync_channel.h"
 #include "media/base/media_log.h"
 #include "media/base/media_switches.h"
 #include "media/gpu/buildflags.h"
@@ -239,13 +237,6 @@ GpuServiceImpl::~GpuServiceImpl() {
   // The image decode accelerator worker must outlive the GPU channel manager so
   // that it doesn't get any decode requests during/after destruction.
   DCHECK(!gpu_channel_manager_);
-
-  // Signal this event before destroying the child process. That way all
-  // background threads can cleanup. For example, in the renderer the
-  // RenderThread instances will be able to notice shutdown before the render
-  // process begins waiting for them to exit.
-  if (owned_shutdown_event_)
-    owned_shutdown_event_->Signal();
 }
 
 void GpuServiceImpl::UpdateGPUInfo() {
@@ -277,8 +268,7 @@ void GpuServiceImpl::InitializeWithHost(
     mojo::PendingRemote<mojom::GpuHost> pending_gpu_host,
     gpu::GpuProcessShmCount use_shader_cache_shm_count,
     scoped_refptr<gl::GLSurface> default_offscreen_surface,
-    mojom::GpuServiceCreationParamsPtr creation_params,
-    base::WaitableEvent* shutdown_event) {
+    mojom::GpuServiceCreationParamsPtr creation_params) {
   gpu::SyncPointManager* sync_point_manager = CreateSyncPointManager();
 #if BUILDFLAG(IS_OZONE)
   gpu::SharedImageManager* shared_image_manager =
@@ -288,15 +278,10 @@ void GpuServiceImpl::InitializeWithHost(
 #endif
   gpu::Scheduler* scheduler = CreateScheduler(sync_point_manager);
 
-  if (!shutdown_event) {
-    shutdown_event = CreateShutdownEvent();
-  }
-
   InitializeWithHostInternal(
       std::move(pending_gpu_host), std::move(use_shader_cache_shm_count),
       default_offscreen_surface, std::move(creation_params), sync_point_manager,
-      shared_image_manager, scheduler, shutdown_event);
-
+      shared_image_manager, scheduler);
 }
 
 void GpuServiceImpl::InitializeWithHostInternal(
@@ -306,12 +291,10 @@ void GpuServiceImpl::InitializeWithHostInternal(
     mojom::GpuServiceCreationParamsPtr creation_params,
     gpu::SyncPointManager* sync_point_manager,
     gpu::SharedImageManager* shared_image_manager,
-    gpu::Scheduler* scheduler,
-    base::WaitableEvent* shutdown_event) {
+    gpu::Scheduler* scheduler) {
   DCHECK(main_runner_->BelongsToCurrentThread());
 
   scheduler_ = scheduler;
-  shutdown_event_ = shutdown_event;
 
   use_shader_cache_shm_count_ =
       base::MakeRefCounted<gpu::RefCountedGpuProcessShmCount>(
@@ -340,7 +323,6 @@ void GpuServiceImpl::InitializeWithHostInternal(
 
   media_gpu_channel_manager_ = std::make_unique<media::MediaGpuChannelManager>(
       gpu_channel_manager_.get());
-
 }
 
 void GpuServiceImpl::Bind(
@@ -566,7 +548,7 @@ void GpuServiceImpl::EstablishGpuChannel(int32_t client_id,
     return;
   }
   mojo::MessagePipe pipe;
-  gpu_channel->Init(pipe.handle0.release(), shutdown_event_);
+  gpu_channel->Init(std::move(pipe.handle0));
 
   media_gpu_channel_manager_->AddChannel(client_id, channel_token);
 
@@ -778,13 +760,6 @@ gpu::Scheduler* GpuServiceImpl::CreateScheduler(
     gpu::SyncPointManager* sync_point_manager) {
   owned_scheduler_ = std::make_unique<gpu::Scheduler>(sync_point_manager);
   return owned_scheduler_.get();
-}
-
-base::WaitableEvent* GpuServiceImpl::CreateShutdownEvent() {
-  owned_shutdown_event_ = std::make_unique<base::WaitableEvent>(
-      base::WaitableEvent::ResetPolicy::MANUAL,
-      base::WaitableEvent::InitialState::NOT_SIGNALED);
-  return owned_shutdown_event_.get();
 }
 
 #if BUILDFLAG(USE_DAWN)

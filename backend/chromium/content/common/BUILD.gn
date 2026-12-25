@@ -62,12 +62,10 @@ source_set("common") {
 
   sources = [
     "color_parser.cc",
-    "common_param_traits.h",
     "content_constants_internal.h",
     "content_export.h",
     "content_navigation_policy.cc",
     "content_navigation_policy.h",
-    "content_param_traits.h",
     "content_paths.cc",
     "content_switches_internal.cc",
     "content_switches_internal.h",
@@ -227,7 +225,6 @@ source_set("common") {
     "//media/base/ipc",
     "//media/capture",
     "//media/gpu:buildflags",
-    "//media/gpu/ipc/common",
     "//media/midi:mojo",
     "//mojo/public/cpp/system",
     "//net",
@@ -255,11 +252,8 @@ source_set("common") {
     "//ui/gfx",
     "//ui/gfx/geometry",
     "//ui/gfx/geometry/mojom:mojom_traits",
-    "//ui/gfx/ipc",
-    "//ui/gfx/ipc/geometry",
     "//ui/gl",
     "//ui/gl/init",
-    "//ui/latency/ipc",
     "//ui/native_theme",
     "//ui/shell_dialogs",
     "//url",
@@ -437,7 +431,7 @@ mojom("mojo_bindings") {
       ]
 
       traits_private_headers =
-          [ "//content/public/common/common_param_traits.h" ]
+          [ "//content/public/common/common_param_traits_macros.h" ]
 
       traits_sources = [
         "//content/common/frame_owner_element_type_mojom_traits.cc",
@@ -476,7 +470,7 @@ mojom("mojo_bindings") {
         },
       ]
       traits_headers = [
-        "//content/public/common/common_param_traits.h",
+        "//content/public/common/common_param_traits_macros.h",
         "//ui/base/page_transition_types.h",
       ]
     },
