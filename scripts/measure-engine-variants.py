@@ -193,7 +193,7 @@ def cpu_seconds(browser):
 @contextlib.contextmanager
 def opened(binary, url, *switches, **options):
     if MAC:  # The hidden window's pages would only run on the slow cores.
-        switches += ("--disable-features=MacAllowBackgroundingRenderProcesses",)
+        switches += ("--disable-renderer-backgrounding",)
     with launch(binary, url=url, switches=switches, **options) as browser:
         yield browser, browser.json("tabs")["active_tabid"]
 

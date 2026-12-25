@@ -19,7 +19,7 @@ import tempfile
 import threading
 from urllib.parse import parse_qs, urlsplit
 
-from engine_harness import launch, until
+from engine_harness import MAC, launch, until
 
 
 def account(signed_out=False):
@@ -79,7 +79,8 @@ def login_status(profile, origin):
 
 
 def check(binary):
-    with google() as (origin, asked, replies), tempfile.TemporaryDirectory() as tmp:
+    with google() as (origin, asked, replies), \
+            tempfile.TemporaryDirectory(ignore_cleanup_errors=MAC) as tmp:
         old = Path(tmp) / "cef/Default/Preferences"
         old.parent.mkdir(parents=True)
         old.write_text(json.dumps({"gaia_cookie": {
