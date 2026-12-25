@@ -11,7 +11,6 @@
 
 #if BUILDFLAG(IS_ANDROID)
 #include "components/download/internal/common/in_memory_download_file.h"
-#include "components/download/public/common/download_stats.h"
 #endif  // BUILDFLAG(IS_ANDROID)
 
 namespace download {

@@ -21,7 +21,6 @@
 #include "chrome/browser/download/chrome_download_manager_delegate.h"
 #include "chrome/browser/download/download_confirmation_reason.h"
 #include "chrome/browser/download/download_prefs.h"
-#include "chrome/browser/download/download_stats.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/plugins/pdf_viewer_policy.h"
 #include "chrome/browser/profiles/profile.h"

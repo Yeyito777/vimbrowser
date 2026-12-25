@@ -32,7 +32,6 @@ source_set("internal") {
     "download_job.cc",
     "download_path_reservation_tracker.cc",
     "download_response_handler.cc",
-    "download_stats.cc",
     "download_task_runner.cc",
     "download_utils.cc",
     "in_progress_download_manager.cc",

@@ -39,7 +39,6 @@ component("public") {
     "download_save_info.h",
     "download_source.h",
     "download_start_observer.h",
-    "download_stats.h",
     "download_target_info.cc",
     "download_target_info.h",
     "download_task_runner.h",

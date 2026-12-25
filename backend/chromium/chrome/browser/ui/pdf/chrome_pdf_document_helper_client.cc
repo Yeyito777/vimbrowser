@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/pdf/chrome_pdf_document_helper_client.h"
 
 #include "base/files/file_path.h"
-#include "chrome/browser/download/download_stats.h"
 #include "chrome/browser/pdf/pdf_extension_util.h"
 #include "chrome/browser/pdf/pdf_viewer_stream_manager.h"
 #include "chrome/browser/profiles/profile.h"

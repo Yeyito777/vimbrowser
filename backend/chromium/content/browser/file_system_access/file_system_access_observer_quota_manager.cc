@@ -43,13 +43,6 @@ FileSystemAccessObserverQuotaManager::FileSystemAccessObserverQuotaManager(
 
 FileSystemAccessObserverQuotaManager::~FileSystemAccessObserverQuotaManager() {
   CHECK(FileSystemAccessChangeSource::quota_limit() > 0);
-  if (high_water_mark_usage_ > 0) {
-    base::UmaHistogramPercentage(
-        "Storage.FileSystemAccess.ObserverUsageRate",
-        100 * high_water_mark_usage_ /
-            FileSystemAccessChangeSource::quota_limit());
-  }
-
   watcher_manager_->RemoveQuotaManager(storage_key_);
 }
 
@@ -72,9 +65,6 @@ FileSystemAccessObserverQuotaManager::OnUsageChange(size_t old_usage,
     return UsageChangeResult::kQuotaUnavailable;
   }
 
-  if (updated_total_usage > high_water_mark_usage_) {
-    high_water_mark_usage_ = updated_total_usage;
-  }
   total_usage_ = updated_total_usage;
   return UsageChangeResult::kOk;
 }

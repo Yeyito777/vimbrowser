@@ -50,7 +50,6 @@
 #include "components/download/public/common/download_interrupt_reasons.h"
 #include "components/download/public/common/download_item_impl_delegate.h"
 #include "components/download/public/common/download_item_rename_handler.h"
-#include "components/download/public/common/download_stats.h"
 #include "components/download/public/common/download_task_runner.h"
 #include "components/download/public/common/download_url_parameters.h"
 #include "components/download/public/common/download_utils.h"
@@ -1539,11 +1538,6 @@ void DownloadItemImpl::Start(
     return;
   }
 
-  if (state_ == INITIAL_INTERNAL) {
-    RecordNewDownloadStarted(net::NetworkChangeNotifier::GetConnectionType(),
-                             download_source_);
-  }
-
   // Successful download start.
   DCHECK(download_file_);
   DCHECK(job_);
@@ -2029,8 +2023,6 @@ void DownloadItemImpl::InterruptWithPartialState(
     return;
   }
 
-  RecordDownloadInterrupted(reason, GetReceivedBytes(), total_bytes_,
-                            download_source_);
 
   // TODO(asanka): This is not good. We can transition to interrupted from
   // target-pending, which is something we don't want to do. Perhaps we should

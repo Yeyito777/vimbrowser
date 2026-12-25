@@ -24,7 +24,6 @@
 #include "build/build_config.h"
 #include "components/download/public/common/download_interrupt_reasons_utils.h"
 #include "components/download/public/common/download_item.h"
-#include "components/download/public/common/download_stats.h"
 #include "components/services/quarantine/quarantine.h"
 #include "crypto/hash.h"
 #include "crypto/secure_hash.h"
