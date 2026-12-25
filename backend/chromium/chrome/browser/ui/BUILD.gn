@@ -445,7 +445,6 @@ static_library("ui") {
     "//chrome/browser/ui/tab_sharing:impl",
 
     # No reason for this dependencies be out of alphabetical order.
-    "//chrome/browser/download",
     "//chrome/browser/feedback:feedback_enum",
     "//chrome/browser/image_editor",
     "//chrome/browser/image_editor:image_editor_component_util",

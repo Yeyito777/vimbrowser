@@ -12,7 +12,6 @@ source_set("pdf") {
     "chrome_pdf_document_helper_client.h",
   ]
   deps = [
-    "//chrome/browser/download",
     "//chrome/browser/pdf",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/ui/tab_contents",

@@ -16,8 +16,6 @@
 #include <vector>
 
 #include "base/component_export.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/observer_list.h"
 #include "base/win/atl.h"
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
