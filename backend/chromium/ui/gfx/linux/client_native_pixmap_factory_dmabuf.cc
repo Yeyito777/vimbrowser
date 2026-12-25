@@ -76,10 +76,8 @@ class ClientNativePixmapFactoryDmabuf : public ClientNativePixmapFactory {
       case gfx::BufferUsage::SCANOUT_CPU_READ_WRITE:
       case gfx::BufferUsage::GPU_READ_CPU_READ_WRITE:
       case gfx::BufferUsage::SCANOUT_CAMERA_READ_WRITE:
-      case gfx::BufferUsage::CAMERA_AND_CPU_READ_WRITE:
       case gfx::BufferUsage::SCANOUT_VEA_CPU_READ:
-      case gfx::BufferUsage::VEA_READ_CAMERA_AND_CPU_READ_WRITE:
-      case gfx::BufferUsage::SCANOUT_FRONT_RENDERING: {
+      case gfx::BufferUsage::VEA_READ_CAMERA_AND_CPU_READ_WRITE: {
         if (!CanFitImageForSizeAndFormat(
                 handle, size, format, /*assume_single_memory_object=*/false)) {
           DLOG(ERROR) << "Failed to verify the size and format of the handle.";
@@ -125,8 +123,6 @@ class ClientNativePixmapFactoryDmabuf : public ClientNativePixmapFactory {
       case gfx::BufferUsage::GPU_READ:
       case gfx::BufferUsage::SCANOUT:
       case gfx::BufferUsage::SCANOUT_VDA_WRITE:
-      case gfx::BufferUsage::PROTECTED_SCANOUT:
-      case gfx::BufferUsage::PROTECTED_SCANOUT_VDA_WRITE:
         return base::WrapUnique(
             new ClientNativePixmapOpaque(std::move(handle)));
     }

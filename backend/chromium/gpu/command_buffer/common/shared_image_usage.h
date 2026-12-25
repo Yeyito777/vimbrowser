@@ -73,15 +73,6 @@ enum SharedImageUsage : uint32_t {
   // Image will be written by Dawn (for WebGPU)
   SHARED_IMAGE_USAGE_WEBGPU_WRITE = 1 << 19,
 
-  // Image will contain protected content to be scanned out. Note that this type
-  // of image
-  // won't necessarily be written to by a hardware video decoder, but will
-  // instead be written
-  // to by a preprocessing step that converts the image's pixel format into
-  // something the
-  // display controller understands.
-  SHARED_IMAGE_USAGE_PROTECTED_VIDEO = 1 << 20,
-
   // Image will be used only by the CPU for Read and Writes by the client.
   // Note that this flag is a special case and will be used in cases where
   // clients wants a MappableSharedImage which needs to be mapped in the

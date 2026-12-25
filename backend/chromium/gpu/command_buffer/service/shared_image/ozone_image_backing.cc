@@ -402,25 +402,22 @@ bool OzoneImageBacking::BeginAccess(bool readonly,
                                     AccessStream access_stream,
                                     std::vector<gfx::GpuFenceHandle>* fences,
                                     bool& need_end_fence) {
-  // Track reads and writes if not being used for concurrent read/writes.
-  if (!usage().Has(SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE)) {
-    if (is_write_in_progress_) {
-      DLOG(ERROR) << "Unable to begin read or write access because another "
-                     "write access is in progress";
-      return false;
-    }
+  if (is_write_in_progress_) {
+    DLOG(ERROR) << "Unable to begin read or write access because another "
+                   "write access is in progress";
+    return false;
+  }
 
-    if (reads_in_progress_ && !readonly) {
-      DLOG(ERROR) << "Unable to begin write access because a read access is in "
-                     "progress ";
-      return false;
-    }
+  if (reads_in_progress_ && !readonly) {
+    DLOG(ERROR) << "Unable to begin write access because a read access is in "
+                   "progress ";
+    return false;
+  }
 
-    if (readonly) {
-      ++reads_in_progress_;
-    } else {
-      is_write_in_progress_ = true;
-    }
+  if (readonly) {
+    ++reads_in_progress_;
+  } else {
+    is_write_in_progress_ = true;
   }
 
   // We don't wait for read-after-read.
@@ -473,22 +470,15 @@ bool OzoneImageBacking::BeginAccess(bool readonly,
 void OzoneImageBacking::EndAccess(bool readonly,
                                   AccessStream access_stream,
                                   gfx::GpuFenceHandle fence) {
-  // Track reads and writes if not being used for concurrent read/writes.
-  if (!usage().Has(SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE)) {
-    if (readonly) {
-      DCHECK_GT(reads_in_progress_, 0u);
-      --reads_in_progress_;
-    } else {
-      DCHECK(is_write_in_progress_);
-      is_write_in_progress_ = false;
-    }
-  }
-
   if (readonly) {
+    DCHECK_GT(reads_in_progress_, 0u);
+    --reads_in_progress_;
     if (!fence.is_null()) {
       read_fences_[access_stream] = std::move(fence);
     }
   } else {
+    DCHECK(is_write_in_progress_);
+    is_write_in_progress_ = false;
     DCHECK(!read_fences_.contains(access_stream));
     write_fence_ = std::move(fence);
     last_write_stream_ = access_stream;

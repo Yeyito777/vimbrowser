@@ -540,7 +540,7 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
                            SourceDrawingBuffer source_buffer);
 
   // Tries to create a CHROMIUM_image backed texture if
-  // SharedGpuContext::WebGLImageChromiumEnabled() is true. On failure,
+  // SharedGpuContext::UseOverlaysForCanvas() is true. On failure,
   // or if the flag is false, creates a default texture. Always returns a valid
   // ColorBuffer.
   scoped_refptr<ColorBuffer> CreateColorBuffer(const gfx::Size&);
@@ -663,7 +663,7 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
   Deque<scoped_refptr<ColorBuffer>> recycled_color_buffer_queue_;
   base::flat_set<scoped_refptr<ColorBuffer>> exported_color_buffers_;
 
-  // Allows the client to override the WebGLImageChromiumEnabled() codepath
+  // Allows the client to override the UseOverlaysForCanvas() codepath
   // being taken.
   ChromiumImageUsage chromium_image_usage_;
 

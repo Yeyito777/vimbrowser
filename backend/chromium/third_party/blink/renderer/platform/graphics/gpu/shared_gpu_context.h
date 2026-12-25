@@ -48,30 +48,10 @@ class PLATFORM_EXPORT SharedGpuContext {
   static WebGraphicsSharedImageInterfaceProvider*
   SharedImageInterfaceProvider();
 
-  // "ImageChromium" refers to putting a canvas into a hardware layer which is
-  // directly scanned out of display, bypassing chromium's own GPU composite.
-  // It is the same "ImageChromium" referenced by
-  // `WebGLImageChromiumEnabled` for example.
-  // The name is out of date and refers to the system that morphed into
-  // SharedImage.
-  // This method performs context-specific check that's not available when
-  // RuntimeEnabledFeatures is set.
-  static bool MaySupportWebGLImageChromium() { return true; }
-
-  static bool WebGLImageChromiumEnabled();
-
-  // Whether mappable SharedImages should be used for canvas2d content with CPU
-  // raster.
-  static bool UseMappableSharedImagesForCanvas2D();
-
-  // Whether SharedImages used for canvas2D content should be placed into
-  // overlays.
-  static bool UseOverlaysForCanvas2D();
-
-  // Whether SharedImages used for canvas2D content that is rasterized according
-  // to `raster_mode` may be given usage optimized for low-latency (SCANOUT and
-  // CONCURRENT_READ_WRITE).
-  static bool LowLatencyUsageSupportedForCanvas2D(RasterMode raster_mode);
+  // Whether the SharedImages of a canvas (2D and WebGL) go into overlays that
+  // the system composites, bypassing chromium's own GPU composite. Those for
+  // 2D content with CPU raster are then mappable.
+  static bool UseOverlaysForCanvas();
 
   using ContextProviderFactory =
       base::RepeatingCallback<std::unique_ptr<WebGraphicsContext3DProvider>()>;

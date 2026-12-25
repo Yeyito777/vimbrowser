@@ -11,7 +11,6 @@
 #include <optional>
 
 #include "base/command_line.h"
-#include "base/containers/fixed_flat_set.h"
 #include "base/dcheck_is_on.h"
 #include "base/files/file.h"
 #include "base/files/file_path.h"
@@ -213,13 +212,9 @@ class GbmDeviceWrapper {
     // For other use cases, GBM_BO_USE_SCANOUT may be preferred but is
     // ultimately optional, so we can fall back to allocation without that
     // flag.
-    constexpr auto kScanoutUsages = base::MakeFixedFlatSet<gfx::BufferUsage>(
-        {gfx::BufferUsage::SCANOUT,
-         gfx::BufferUsage::PROTECTED_SCANOUT,
-         gfx::BufferUsage::PROTECTED_SCANOUT_VDA_WRITE,
-         gfx::BufferUsage::SCANOUT_FRONT_RENDERING});
-    if (!kScanoutUsages.contains(buffer_usage))
+    if (buffer_usage != gfx::BufferUsage::SCANOUT) {
       flags &= ~GBM_BO_USE_SCANOUT;
+    }
     return gbm_device_->CreateBuffer(fourcc_format, size, flags);
   }
 

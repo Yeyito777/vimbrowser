@@ -63,17 +63,13 @@ gpu::SharedImageUsageSet SharedImageInterface::GetCpuSIUsage(
   switch (buffer_usage) {
     case gfx::BufferUsage::GPU_READ:
     case gfx::BufferUsage::SCANOUT:
-    case gfx::BufferUsage::SCANOUT_FRONT_RENDERING:
     case gfx::BufferUsage::SCANOUT_VDA_WRITE:
-    case gfx::BufferUsage::PROTECTED_SCANOUT:
-    case gfx::BufferUsage::PROTECTED_SCANOUT_VDA_WRITE:
       return gpu::SharedImageUsageSet();
     case gfx::BufferUsage::SCANOUT_VEA_CPU_READ:
       return gpu::SHARED_IMAGE_USAGE_CPU_READ;
     case gfx::BufferUsage::SCANOUT_CAMERA_READ_WRITE:
     case gfx::BufferUsage::SCANOUT_CPU_READ_WRITE:
     case gfx::BufferUsage::GPU_READ_CPU_READ_WRITE:
-    case gfx::BufferUsage::CAMERA_AND_CPU_READ_WRITE:
     case gfx::BufferUsage::VEA_READ_CAMERA_AND_CPU_READ_WRITE:
       return gpu::SHARED_IMAGE_USAGE_CPU_READ |
              gpu::SHARED_IMAGE_USAGE_CPU_WRITE_ONLY;

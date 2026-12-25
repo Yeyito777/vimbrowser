@@ -1140,13 +1140,11 @@ scoped_refptr<DrawingBuffer> WebGLRenderingContextBase::CreateDrawingBuffer(
   // IOSurfaces are only compatible with the GL_TEXTURE_RECTANGLE_ARB binding
   // target. So to avoid the knowledge of GL_TEXTURE_RECTANGLE_ARB type textures
   // being introduced into more areas of the code, we use the code path of
-  // non-WebGLImageChromium for OffscreenCanvas.
+  // non-overlay images for OffscreenCanvas.
   // See detailed discussion in crbug.com/649668.
   DrawingBuffer::ChromiumImageUsage chromium_image_usage =
-      SharedGpuContext::MaySupportWebGLImageChromium() &&
-              !Host()->IsOffscreenCanvas()
-          ? DrawingBuffer::kAllowChromiumImage
-          : DrawingBuffer::kDisallowChromiumImage;
+      Host()->IsOffscreenCanvas() ? DrawingBuffer::kDisallowChromiumImage
+                                  : DrawingBuffer::kAllowChromiumImage;
 
   gl::GpuPreference gpu_preference =
       PowerPreferenceToGpuPreference(attrs.power_preference);
@@ -1747,8 +1745,7 @@ WebGLRenderingContextBase::GetSharedImageResourceProvider() {
     gpu::SharedImageUsageSet shared_image_usage_flags =
         gpu::SHARED_IMAGE_USAGE_DISPLAY_READ;
 
-    if (SharedGpuContext::MaySupportWebGLImageChromium() &&
-        SharedGpuContext::WebGLImageChromiumEnabled()) {
+    if (SharedGpuContext::UseOverlaysForCanvas()) {
       shared_image_usage_flags |= gpu::SHARED_IMAGE_USAGE_SCANOUT;
     }
     resource_provider_ = CanvasNon2DResourceProviderSharedImage::Create(
@@ -1838,7 +1835,6 @@ bool WebGLRenderingContextBase::CopyRenderingResultsFromDrawingBuffer(
     CanvasNon2DResourceProviderSharedImage* resource_provider,
     SourceDrawingBuffer source_buffer) {
   DCHECK(resource_provider);
-  DCHECK(!resource_provider->IsSingleBuffered());
 
   // Early-out if the context has been lost.
   if (!GetDrawingBuffer())

@@ -14,8 +14,6 @@ namespace gfx {
 // by the CPU.
 // *_VDA_WRITE is for cases where a video decode accelerator writes into the
 // buffers.
-// PROTECTED_* are for HW protected buffers that cannot be read by the CPU and
-// can only be read in protected GPU contexts or scanned out to overlays.
 // At present, SCANOUT implies GPU_READ_WRITE. This doesn't apply to other
 // SCANOUT_* values.
 
@@ -26,14 +24,10 @@ enum class BufferUsage {
   SCANOUT,
   // SCANOUT_CAMERA_READ_WRITE implies CPU_READ_WRITE.
   SCANOUT_CAMERA_READ_WRITE,
-  CAMERA_AND_CPU_READ_WRITE,
   SCANOUT_CPU_READ_WRITE,
   SCANOUT_VDA_WRITE,
-  PROTECTED_SCANOUT,
-  PROTECTED_SCANOUT_VDA_WRITE,
   GPU_READ_CPU_READ_WRITE,
   SCANOUT_VEA_CPU_READ,
-  SCANOUT_FRONT_RENDERING,
   VEA_READ_CAMERA_AND_CPU_READ_WRITE,
 
   LAST = VEA_READ_CAMERA_AND_CPU_READ_WRITE

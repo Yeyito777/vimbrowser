@@ -31,18 +31,8 @@ namespace gpu {
 namespace {
 
 gfx::BufferUsage GetBufferUsage(SharedImageUsageSet usage) {
-  if (usage.Has(SHARED_IMAGE_USAGE_PROTECTED_VIDEO)) {
-    return gfx::BufferUsage::PROTECTED_SCANOUT;
-  } else if (usage.Has(SHARED_IMAGE_USAGE_SCANOUT)) {
-    if (usage.Has(SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE)) {
-      // Example usage here is low latency (desynchronized) 2d canvas. Note that
-      // this does not imply CPU read/write.
-      return gfx::BufferUsage::SCANOUT_FRONT_RENDERING;
-    }
-    return gfx::BufferUsage::SCANOUT;
-  } else {
-    return gfx::BufferUsage::GPU_READ;
-  }
+  return usage.Has(SHARED_IMAGE_USAGE_SCANOUT) ? gfx::BufferUsage::SCANOUT
+                                               : gfx::BufferUsage::GPU_READ;
 }
 
 // WebGPU import and fence synchronization are unsupported by this factory.
@@ -51,12 +41,9 @@ constexpr SharedImageUsageSet kSupportedUsage =
     SHARED_IMAGE_USAGE_GLES2_READ | SHARED_IMAGE_USAGE_GLES2_WRITE |
     SHARED_IMAGE_USAGE_DISPLAY_WRITE | SHARED_IMAGE_USAGE_DISPLAY_READ |
     SHARED_IMAGE_USAGE_RASTER_READ | SHARED_IMAGE_USAGE_RASTER_WRITE |
-    SHARED_IMAGE_USAGE_SCANOUT | SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE |
-    SHARED_IMAGE_USAGE_VIDEO_DECODE |
+    SHARED_IMAGE_USAGE_SCANOUT | SHARED_IMAGE_USAGE_VIDEO_DECODE |
     SHARED_IMAGE_USAGE_HIGH_PERFORMANCE_GPU | SHARED_IMAGE_USAGE_CPU_UPLOAD |
-    SHARED_IMAGE_USAGE_CPU_WRITE_ONLY |
-    SHARED_IMAGE_USAGE_PROTECTED_VIDEO |
-    SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE |
+    SHARED_IMAGE_USAGE_CPU_WRITE_ONLY | SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE |
     SHARED_IMAGE_USAGE_RASTER_COPY_SOURCE | SHARED_IMAGE_USAGE_CPU_READ;
 
 }  // namespace

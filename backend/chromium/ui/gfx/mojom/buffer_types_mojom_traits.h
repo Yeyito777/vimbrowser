@@ -29,24 +29,16 @@ struct COMPONENT_EXPORT(GFX_SHARED_MOJOM_TRAITS)
         return gfx::mojom::BufferUsage::SCANOUT;
       case gfx::BufferUsage::SCANOUT_CAMERA_READ_WRITE:
         return gfx::mojom::BufferUsage::SCANOUT_CAMERA_READ_WRITE;
-      case gfx::BufferUsage::CAMERA_AND_CPU_READ_WRITE:
-        return gfx::mojom::BufferUsage::CAMERA_AND_CPU_READ_WRITE;
       case gfx::BufferUsage::SCANOUT_CPU_READ_WRITE:
         return gfx::mojom::BufferUsage::SCANOUT_CPU_READ_WRITE;
       case gfx::BufferUsage::SCANOUT_VDA_WRITE:
         return gfx::mojom::BufferUsage::SCANOUT_VDA_WRITE;
-      case gfx::BufferUsage::PROTECTED_SCANOUT:
-        return gfx::mojom::BufferUsage::PROTECTED_SCANOUT;
-      case gfx::BufferUsage::PROTECTED_SCANOUT_VDA_WRITE:
-        return gfx::mojom::BufferUsage::PROTECTED_SCANOUT_VDA_WRITE;
       case gfx::BufferUsage::GPU_READ_CPU_READ_WRITE:
         return gfx::mojom::BufferUsage::GPU_READ_CPU_READ_WRITE;
       case gfx::BufferUsage::SCANOUT_VEA_CPU_READ:
         return gfx::mojom::BufferUsage::SCANOUT_VEA_CPU_READ;
       case gfx::BufferUsage::VEA_READ_CAMERA_AND_CPU_READ_WRITE:
         return gfx::mojom::BufferUsage::VEA_READ_CAMERA_AND_CPU_READ_WRITE;
-      case gfx::BufferUsage::SCANOUT_FRONT_RENDERING:
-        return gfx::mojom::BufferUsage::SCANOUT_FRONT_RENDERING;
     }
     NOTREACHED();
   }
@@ -62,20 +54,11 @@ struct COMPONENT_EXPORT(GFX_SHARED_MOJOM_TRAITS)
       case gfx::mojom::BufferUsage::SCANOUT_CAMERA_READ_WRITE:
         *out = gfx::BufferUsage::SCANOUT_CAMERA_READ_WRITE;
         return true;
-      case gfx::mojom::BufferUsage::CAMERA_AND_CPU_READ_WRITE:
-        *out = gfx::BufferUsage::CAMERA_AND_CPU_READ_WRITE;
-        return true;
       case gfx::mojom::BufferUsage::SCANOUT_CPU_READ_WRITE:
         *out = gfx::BufferUsage::SCANOUT_CPU_READ_WRITE;
         return true;
       case gfx::mojom::BufferUsage::SCANOUT_VDA_WRITE:
         *out = gfx::BufferUsage::SCANOUT_VDA_WRITE;
-        return true;
-      case gfx::mojom::BufferUsage::PROTECTED_SCANOUT:
-        *out = gfx::BufferUsage::PROTECTED_SCANOUT;
-        return true;
-      case gfx::mojom::BufferUsage::PROTECTED_SCANOUT_VDA_WRITE:
-        *out = gfx::BufferUsage::PROTECTED_SCANOUT_VDA_WRITE;
         return true;
       case gfx::mojom::BufferUsage::GPU_READ_CPU_READ_WRITE:
         *out = gfx::BufferUsage::GPU_READ_CPU_READ_WRITE;
@@ -85,9 +68,6 @@ struct COMPONENT_EXPORT(GFX_SHARED_MOJOM_TRAITS)
         return true;
       case gfx::mojom::BufferUsage::VEA_READ_CAMERA_AND_CPU_READ_WRITE:
         *out = gfx::BufferUsage::VEA_READ_CAMERA_AND_CPU_READ_WRITE;
-        return true;
-      case gfx::mojom::BufferUsage::SCANOUT_FRONT_RENDERING:
-        *out = gfx::BufferUsage::SCANOUT_FRONT_RENDERING;
         return true;
     }
     NOTREACHED();
