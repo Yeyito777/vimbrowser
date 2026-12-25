@@ -76,7 +76,6 @@
 #include "ui/latency/latency_info.h"
 #include "url/origin.h"
 
-
 #if BUILDFLAG(IS_MAC)
 #include "services/device/public/mojom/wake_lock.mojom.h"
 #endif
@@ -330,9 +329,7 @@ class CONTENT_EXPORT RenderWidgetHostImpl
           compositor_frame_sink_client) override;
   void RegisterRenderFrameMetadataObserver(
       mojo::PendingReceiver<cc::mojom::RenderFrameMetadataObserverClient>
-          render_frame_metadata_observer_client_receiver,
-      mojo::PendingRemote<cc::mojom::RenderFrameMetadataObserver>
-          render_frame_metadata_observer) override;
+          render_frame_metadata_observer_client_receiver) override;
 
   // blink::mojom::PopupWidgetHost implementation.
   void RequestClosePopup() override;
@@ -452,7 +449,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   void RequestSuccessfulPresentationTimeForNextFrame(
       blink::mojom::RecordContentToVisibleTimeRequestPtr visible_time_request);
   void CancelSuccessfulPresentationTimeRequest();
-
 
   // Called to notify the RenderWidget that its associated native window
   // got/lost focused.
@@ -859,7 +855,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
 
   SiteInstanceGroup* GetSiteInstanceGroup();
 
-
   // Updates the browser controls by directly IPCing onto the compositor thread.
   void UpdateBrowserControlsState(
       cc::BrowserControlsState constraints,
@@ -1112,7 +1107,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // TODO(oshima): Update the comment when the migration is completed.
   gfx::PointF ConvertWindowPointToViewport(const gfx::PointF& window_point);
 
-
   // Dispatch any buffered FrameSink requests from the renderer if the widget
   // has a view and is the owner for the FrameSinkId assigned to it.
   void MaybeDispatchBufferedFrameSinkRequest();
@@ -1228,7 +1222,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // then keep track of this value to handle passing focus to other frames.
   bool has_lost_focus_ = false;
 
-
   // True when waiting for visual_properties_ack.
   bool visual_properties_ack_pending_ = false;
 
@@ -1291,7 +1284,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // Input event callbacks.
   base::ObserverList<RenderWidgetHost::InputEventObserver>::Unchecked
       input_event_observers_;
-
 
   // The observers watching us.
   base::ObserverList<RenderWidgetHostObserver> observers_;
@@ -1401,7 +1393,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
 
   bool sent_autoscroll_scroll_begin_ = false;
   gfx::PointF autoscroll_start_position_;
-
 
   input::InputRouterImpl::RequestMouseLockCallback request_pointer_lock_callback_;
 
