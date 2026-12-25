@@ -13,14 +13,12 @@
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/sequence_checker.h"
 #include "base/task/thread_pool.h"
 #include "base/time/default_clock.h"
 #include "components/leveldb_proto/public/proto_database_provider.h"
-#include "media/base/media_switches.h"
 #include "media/capabilities/video_decode_stats.pb.h"
 
 namespace media {
@@ -29,54 +27,16 @@ using ProtoDecodeStatsEntry = leveldb_proto::ProtoDatabase<DecodeStatsProto>;
 
 namespace {
 
-const int kMaxFramesPerBufferDefault = 2500;
+// Number of decoded frames to keep in the rolling "window" for a given entry in
+// the database.
+constexpr uint64_t kMaxFramesPerBuffer = 2500;
 
-const int kMaxDaysToKeepStatsDefault = 30;
-
-const bool kEnableUnweightedEntriesDefault = false;
+// Number of days after which stats will be discarded if not updated. This
+// avoids users getting stuck with a bad capability prediction that may have
+// been due to one-off circumstances.
+constexpr int kMaxDaysToKeepStats = 30;
 
 }  // namespace
-
-const char VideoDecodeStatsDBImpl::kMaxFramesPerBufferParamName[] =
-    "db_frames_buffer_size";
-
-const char VideoDecodeStatsDBImpl::kMaxDaysToKeepStatsParamName[] =
-    "db_days_to_keep_stats";
-
-const char VideoDecodeStatsDBImpl::kEnableUnweightedEntriesParamName[] =
-    "db_enable_unweighted_entries";
-
-// static
-int VideoDecodeStatsDBImpl::GetMaxFramesPerBuffer() {
-  return base::GetFieldTrialParamByFeatureAsDouble(
-      kMediaCapabilitiesWithParameters, kMaxFramesPerBufferParamName,
-      kMaxFramesPerBufferDefault);
-}
-
-// static
-int VideoDecodeStatsDBImpl::GetMaxDaysToKeepStats() {
-  return base::GetFieldTrialParamByFeatureAsDouble(
-      kMediaCapabilitiesWithParameters, kMaxDaysToKeepStatsParamName,
-      kMaxDaysToKeepStatsDefault);
-}
-
-// static
-bool VideoDecodeStatsDBImpl::GetEnableUnweightedEntries() {
-  return base::GetFieldTrialParamByFeatureAsBool(
-      kMediaCapabilitiesWithParameters, kEnableUnweightedEntriesParamName,
-      kEnableUnweightedEntriesDefault);
-}
-
-// static
-base::FieldTrialParams VideoDecodeStatsDBImpl::GetFieldTrialParams() {
-  base::FieldTrialParams actual_trial_params;
-
-  const bool result = base::GetFieldTrialParamsByFeature(
-      kMediaCapabilitiesWithParameters, &actual_trial_params);
-  DCHECK(result);
-
-  return actual_trial_params;
-}
 
 // static
 std::unique_ptr<VideoDecodeStatsDBImpl> VideoDecodeStatsDBImpl::Create(
@@ -222,9 +182,6 @@ bool VideoDecodeStatsDBImpl::AreStatsUsable(
     last_write_date = default_write_time_.InMillisecondsFSinceUnixEpoch();
   }
 
-  const int kMaxDaysToKeepStats = GetMaxDaysToKeepStats();
-  DCHECK_GT(kMaxDaysToKeepStats, 0);
-
   return wall_clock_->Now() -
              base::Time::FromMillisecondsSinceUnixEpoch(last_write_date) <=
          base::Days(kMaxDaysToKeepStats);
@@ -271,9 +228,6 @@ void VideoDecodeStatsDBImpl::WriteUpdatedEntry(
   base::debug::Alias(&new_frames_decoded);
   base::debug::Alias(&new_frames_dropped);
   base::debug::Alias(&new_frames_power_efficient);
-
-  const uint64_t kMaxFramesPerBuffer = GetMaxFramesPerBuffer();
-  DCHECK_GT(kMaxFramesPerBuffer, 0UL);
 
   double new_entry_dropped_ratio = 0;
   double new_entry_efficient_ratio = 0;
@@ -335,35 +289,6 @@ void VideoDecodeStatsDBImpl::WriteUpdatedEntry(
                                             old_frames_power_efficient);
   }
 
-  if (GetEnableUnweightedEntries()) {
-    uint64_t old_num_unweighted_playbacks =
-        stats_proto->num_unweighted_playbacks();
-    double old_unweighted_drop_avg =
-        stats_proto->unweighted_average_frames_dropped();
-    double old_unweighted_efficient_avg =
-        stats_proto->unweighted_average_frames_efficient();
-
-    uint64_t new_num_unweighted_playbacks = old_num_unweighted_playbacks + 1;
-    double new_unweighted_drop_avg =
-        ((old_unweighted_drop_avg * old_num_unweighted_playbacks) +
-         new_entry_dropped_ratio) /
-        new_num_unweighted_playbacks;
-    double new_unweighted_efficient_avg =
-        ((old_unweighted_efficient_avg * old_num_unweighted_playbacks) +
-         new_entry_efficient_ratio) /
-        new_num_unweighted_playbacks;
-
-    stats_proto->set_num_unweighted_playbacks(new_num_unweighted_playbacks);
-    stats_proto->set_unweighted_average_frames_dropped(new_unweighted_drop_avg);
-    stats_proto->set_unweighted_average_frames_efficient(
-        new_unweighted_efficient_avg);
-
-    DVLOG(2) << __func__ << " Updating unweighted averages. dropped:"
-             << new_unweighted_drop_avg
-             << " efficient:" << new_unweighted_efficient_avg
-             << " num_playbacks:" << new_num_unweighted_playbacks;
-  }
-
   // Update the time stamp for the current write.
   stats_proto->set_last_write_date(
       wall_clock_->Now().InMillisecondsFSinceUnixEpoch());
@@ -411,47 +336,9 @@ void VideoDecodeStatsDBImpl::OnGotDecodeStats(
   if (stats_proto && AreStatsUsable(stats_proto.get())) {
     DCHECK(success);
 
-    if (GetEnableUnweightedEntries()) {
-      DCHECK_GE(stats_proto->unweighted_average_frames_dropped(), 0);
-      DCHECK_LE(stats_proto->unweighted_average_frames_dropped(), 1);
-      DCHECK_GE(stats_proto->unweighted_average_frames_efficient(), 0);
-      DCHECK_LE(stats_proto->unweighted_average_frames_efficient(), 1);
-
-      DVLOG(2) << __func__ << " Using unweighted averages. dropped:"
-               << stats_proto->unweighted_average_frames_dropped()
-               << " efficient:"
-               << stats_proto->unweighted_average_frames_efficient()
-               << " num_playbacks:" << stats_proto->num_unweighted_playbacks();
-
-      // The meaning of DecodStatsEntry is a little different for folks in the
-      // unweighted experiment group
-      // - The *ratios* of dropped / decoded and efficient / decoded are valid,
-      //   which means no change to any math in the upper layer. The ratio is
-      //   internally computed as an unweighted average of the dropped frames
-      //   ratio over all the playbacks in this bucket.
-      // - The denominator "decoded" is actually the number of entries
-      //   accumulated by this key scaled by 100,000. Scaling by 100,000
-      //   preserves the precision of the dropped / decoded ratio to the 5th
-      //   decimal place (i.e. 0.01234, or 1.234%)
-      // - The numerator "dropped" or "efficient" doesn't represent anything and
-      //   is simply chosen to create the correct ratio.
-      //
-      // This is obviously not the most efficient or readable way to do this,
-      // but  allows us to continue using the same proto and UKM reporting
-      // while we experiment with the unweighted approach. If this approach
-      // proves successful we will refactor the API and proto.
-      uint64_t frames_decoded_lie =
-          100000 * stats_proto->num_unweighted_playbacks();
-      entry = std::make_unique<DecodeStatsEntry>(
-          frames_decoded_lie,
-          frames_decoded_lie * stats_proto->unweighted_average_frames_dropped(),
-          frames_decoded_lie *
-              stats_proto->unweighted_average_frames_efficient());
-    } else {
-      entry = std::make_unique<DecodeStatsEntry>(
-          stats_proto->frames_decoded(), stats_proto->frames_dropped(),
-          stats_proto->frames_power_efficient());
-    }
+    entry = std::make_unique<DecodeStatsEntry>(
+        stats_proto->frames_decoded(), stats_proto->frames_dropped(),
+        stats_proto->frames_power_efficient());
   }
 
   DVLOG(3) << __func__ << " read " << (success ? "succeeded" : "FAILED!")

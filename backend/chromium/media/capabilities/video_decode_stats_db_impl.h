@@ -10,7 +10,6 @@
 #include "base/files/file_path.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/sequence_checker.h"
 #include "base/time/time.h"
 #include "components/leveldb_proto/public/proto_database.h"
@@ -38,10 +37,6 @@ class DecodeStatsProto;
 // construction. API callbacks will also occur on this sequence.
 class MEDIA_EXPORT VideoDecodeStatsDBImpl : public VideoDecodeStatsDB {
  public:
-  static const char kMaxFramesPerBufferParamName[];
-  static const char kMaxDaysToKeepStatsParamName[];
-  static const char kEnableUnweightedEntriesParamName[];
-
   // Create an instance! |db_dir| specifies where to store LevelDB files to
   // disk. LevelDB generates a handful of files, so its recommended to provide a
   // dedicated directory to keep them isolated.
@@ -76,22 +71,6 @@ class MEDIA_EXPORT VideoDecodeStatsDBImpl : public VideoDecodeStatsDB {
   // previous version will expire (unless new stats arrive) roughly 2 months
   // after the proto update hits the chrome Stable channel (M71).
   static constexpr char kDefaultWriteTime[] = "01-FEB-2019 12:00pm";
-
-  // Number of decoded frames to keep in the rolling "window" for a given entry
-  // in the database.
-  static int GetMaxFramesPerBuffer();
-
-  // Number of days after which stats will be discarded if not updated. This
-  // avoids users getting stuck with a bad capability prediction that may have
-  // been due to one-off circumstances.
-  static int GetMaxDaysToKeepStats();
-
-  // When true, each playback entry in the DB should be given equal weight
-  // regardless of how many frames were decoded.
-  static bool GetEnableUnweightedEntries();
-
-  // Returns current feature params.
-  static base::FieldTrialParams GetFieldTrialParams();
 
   // Called when the database has been initialized. Will immediately call
   // |init_cb| to forward |success|.

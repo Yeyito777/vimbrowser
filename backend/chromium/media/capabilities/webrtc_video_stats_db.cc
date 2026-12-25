@@ -7,23 +7,17 @@
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
 #include "base/format_macros.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
-#include "media/base/media_switches.h"
 #include "media/capabilities/bucket_utility.h"
 
 namespace media {
 
 namespace {
-// Default value for maximum number of days until a stats entry is considered
-// expired.
-constexpr int kMaxDaysToKeepStatsDefault = 30;
-// Default value for maximum number of stats entries per config.
-constexpr int kMaxEntriesPerConfigDefault = 10;
-// Field trial parameter names.
-constexpr char kMaxDaysToKeepStatsParamName[] = "db_days_to_keep_stats";
-constexpr char kMaxEntriesPerConfigParamName[] = "db_max_entries_per_cpnfig";
+// Maximum number of days until a stats entry is considered expired.
+constexpr int kMaxDaysToKeepStats = 30;
+// Maximum number of stats entries per config.
+constexpr int kMaxEntriesPerConfig = 10;
 
 // Group similar codec profiles to the same entry. Returns
 // VIDEO_CODEC_PROFILE_UNKNOWN if `codec_profile` is outside the valid range or
@@ -169,16 +163,12 @@ bool operator!=(const WebrtcVideoStatsDB::VideoStats& x,
 
 // static
 base::TimeDelta WebrtcVideoStatsDB::GetMaxTimeToKeepStats() {
-  return base::Days(base::GetFieldTrialParamByFeatureAsInt(
-      kWebrtcMediaCapabilitiesParameters, kMaxDaysToKeepStatsParamName,
-      kMaxDaysToKeepStatsDefault));
+  return base::Days(kMaxDaysToKeepStats);
 }
 
 // static
 int WebrtcVideoStatsDB::GetMaxEntriesPerConfig() {
-  return base::GetFieldTrialParamByFeatureAsInt(
-      kWebrtcMediaCapabilitiesParameters, kMaxEntriesPerConfigParamName,
-      kMaxEntriesPerConfigDefault);
+  return kMaxEntriesPerConfig;
 }
 
 }  // namespace media

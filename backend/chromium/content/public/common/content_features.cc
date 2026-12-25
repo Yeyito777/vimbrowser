@@ -12,15 +12,10 @@
 #include "build/config/chromebox_for_meetings/buildflags.h"
 #include "content/common/buildflags.h"
 #include "content/public/common/buildflags.h"
-#include "media/base/media_switches.h"
-
 
 namespace features {
 
 // All features in alphabetical order.
-
-// Launches the audio service on the browser startup.
-BASE_FEATURE(kAudioServiceLaunchOnStartup, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Runs the audio service in a separate process.
 BASE_FEATURE(kAudioServiceOutOfProcess,

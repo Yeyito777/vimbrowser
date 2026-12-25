@@ -93,10 +93,6 @@ class MediaEngagementScore final {
                        base::DictValue score_dict,
                        HostContentSettingsMap* settings);
 
-  static const char kScoreMinVisitsParamName[];
-  static const char kHighScoreLowerThresholdParamName[];
-  static const char kHighScoreUpperThresholdParamName[];
-
   void SetVisits(int visits);
   void SetMediaPlaybacks(int media_playbacks);
 

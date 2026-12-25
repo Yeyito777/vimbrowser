@@ -23,7 +23,6 @@
 #include "base/lazy_instance.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/weak_ptr.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/notreached.h"
 #include "base/trace_event/trace_event.h"
 #include "base/unguessable_token.h"
@@ -50,8 +49,6 @@
 #include "content/public/browser/storage_partition_config.h"
 #include "content/public/common/content_client.h"
 #include "content/public/common/content_switches.h"
-#include "media/base/media_switches.h"
-#include "media/capabilities/in_memory_video_decode_stats_db_impl.h"
 #include "media/capabilities/video_decode_stats_db_impl.h"
 #include "media/mojo/services/video_decode_perf_history.h"
 #include "media/mojo/services/webrtc_video_perf_history.h"
@@ -266,24 +263,10 @@ std::unique_ptr<media::VideoDecodePerfHistory>
 BrowserContext::CreateVideoDecodePerfHistory() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-  const char kUseInMemoryDBParamName[] = "db_in_memory";
-  const bool kUseInMemoryDBDefault = false;
-  bool use_in_memory_db = base::GetFieldTrialParamByFeatureAsBool(
-      media::kMediaCapabilitiesWithParameters, kUseInMemoryDBParamName,
-      kUseInMemoryDBDefault);
-
-  std::unique_ptr<media::VideoDecodeStatsDB> stats_db;
-  if (use_in_memory_db) {
-    stats_db = std::make_unique<media::InMemoryVideoDecodeStatsDBImpl>(nullptr);
-  } else {
-    auto* db_provider =
-        GetDefaultStoragePartition()->GetProtoDatabaseProvider();
-
-    stats_db = media::VideoDecodeStatsDBImpl::Create(
-        GetPath().Append(FILE_PATH_LITERAL("VideoDecodeStats")), db_provider);
-  }
-
-  return std::make_unique<media::VideoDecodePerfHistory>(std::move(stats_db));
+  return std::make_unique<media::VideoDecodePerfHistory>(
+      media::VideoDecodeStatsDBImpl::Create(
+          GetPath().Append(FILE_PATH_LITERAL("VideoDecodeStats")),
+          GetDefaultStoragePartition()->GetProtoDatabaseProvider()));
 }
 
 std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>

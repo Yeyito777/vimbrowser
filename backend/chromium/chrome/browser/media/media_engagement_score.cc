@@ -7,14 +7,12 @@
 #include <string_view>
 #include <utility>
 
-#include "base/metrics/field_trial_params.h"
 #include "base/time/time.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_types.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
 #include "components/site_engagement/content/site_engagement_metrics.h"
-#include "media/base/media_switches.h"
 
 const char MediaEngagementScore::kVisitsKey[] = "visits";
 const char MediaEngagementScore::kMediaPlaybacksKey[] = "mediaPlaybacks";
@@ -22,19 +20,9 @@ const char MediaEngagementScore::kLastMediaPlaybackTimeKey[] =
     "lastMediaPlaybackTime";
 const char MediaEngagementScore::kHasHighScoreKey[] = "hasHighScore";
 
-const char MediaEngagementScore::kScoreMinVisitsParamName[] = "min_visits";
-const char MediaEngagementScore::kHighScoreLowerThresholdParamName[] =
-    "lower_threshold";
-const char MediaEngagementScore::kHighScoreUpperThresholdParamName[] =
-    "upper_threshold";
-
 base::TimeDelta kScoreExpirationDuration = base::Days(90);
 
 namespace {
-
-const int kScoreMinVisitsParamDefault = 20;
-const double kHighScoreLowerThresholdParamDefault = 0.2;
-const double kHighScoreUpperThresholdParamDefault = 0.3;
 
 base::DictValue GetMediaEngagementScoreDictForSettings(
     const HostContentSettingsMap* settings,
@@ -63,23 +51,17 @@ void GetIntegerFromScore(const base::DictValue& dict,
 
 // static.
 double MediaEngagementScore::GetHighScoreLowerThreshold() {
-  return base::GetFieldTrialParamByFeatureAsDouble(
-      media::kMediaEngagementBypassAutoplayPolicies,
-      kHighScoreLowerThresholdParamName, kHighScoreLowerThresholdParamDefault);
+  return 0.2;
 }
 
 // static.
 double MediaEngagementScore::GetHighScoreUpperThreshold() {
-  return base::GetFieldTrialParamByFeatureAsDouble(
-      media::kMediaEngagementBypassAutoplayPolicies,
-      kHighScoreUpperThresholdParamName, kHighScoreUpperThresholdParamDefault);
+  return 0.3;
 }
 
 // static.
 int MediaEngagementScore::GetScoreMinVisits() {
-  return base::GetFieldTrialParamByFeatureAsInt(
-      media::kMediaEngagementBypassAutoplayPolicies, kScoreMinVisitsParamName,
-      kScoreMinVisitsParamDefault);
+  return 20;
 }
 
 MediaEngagementScore::MediaEngagementScore(base::Clock* clock,

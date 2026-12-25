@@ -906,7 +906,6 @@
     {
       name: "MediaElementVolumeGreaterThanOne",
     },
-    // Set to reflect the kMediaEngagementBypassAutoplayPolicies feature.
     {
       name: "MediaEngagementBypassAutoplayPolicies",
       base_feature: "none",

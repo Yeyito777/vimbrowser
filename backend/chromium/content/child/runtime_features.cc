@@ -25,7 +25,6 @@
 #include "device/base/features.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_switches.h"
-#include "media/base/media_switches.h"
 #include "net/base/features.h"
 #include "services/device/public/cpp/device_features.h"
 #include "services/network/public/cpp/features.h"
@@ -124,8 +123,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            raw_ref(features::kFedCmErrorAttribute), kDefault},
           {wf::EnableFractionalScrollOffsets,
            raw_ref(features::kFractionalScrollOffsets)},
-          {wf::EnableMediaEngagementBypassAutoplayPolicies,
-           raw_ref(media::kMediaEngagementBypassAutoplayPolicies)},
           {wf::EnableSharedArrayBuffer, raw_ref(features::kSharedArrayBuffer)},
           {wf::EnableWebBluetooth, raw_ref(features::kWebBluetooth),
            kSetOnlyIfOverridden},
@@ -156,6 +153,8 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
           wf::EnableFeatureFromString(mapping.feature_enabler, enabled);
         });
   }
+
+  wf::EnableMediaEngagementBypassAutoplayPolicies(true);
 
   // vimbrowser: the network service always supports these.
   wf::EnableFeatureFromString("CompressionDictionaryTransport", true);
