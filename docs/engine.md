@@ -108,11 +108,11 @@ The GPU process confines itself after it has loaded its driver. Mesa's drivers
 have started threads by then. Chromium leaves a GPU process with threads without
 a filter and only logs `InitializeSandbox() called with multiple threads`. Here
 the filter goes on all threads with AMD GPUs and with software rendering
-(`StartSandboxLinux` in `content/gpu/gpu_main.cc`). With other vendors' GPUs it
-is as in Chromium, because nobody has tried their drivers behind the filter.
-Mesa then can't use its shader cache in `~/.cache`, which all programs share.
-`--gpu-sandbox-start-early` confines it first, but then it cannot load the
-driver and the browser draws in software.
+(`StartSandboxLinux` in `content/gpu/gpu_main.cc`). With other vendors' GPUs,
+Apple's on Linux among them, it is as in Chromium, because nobody has tried
+their drivers behind the filter. Mesa then can't use its shader cache in
+`~/.cache`, which all programs share. `--gpu-sandbox-start-early` confines it
+first, but then it cannot load the driver and the browser draws in software.
 
 `--enable-features=NetworkServiceSandbox,AudioServiceSandbox` also puts a filter
 and a broker around the network and audio services. Chrome has both off on
@@ -416,7 +416,7 @@ faster, so it is not part of a release.
 x64 host. Set it for `make build-chromium-cef` and `make source-distrib`, and
 build the shell on the arm64 machine with the resulting `CEF_ROOT`. The engine
 reads the page size at run time, so it works with 4, 16 and 64 KiB pages. It
-has no SwiftShader: without a GPU it draws with Mesa's software renderer.
+has no SwiftShader: without a GPU driver it draws on the CPU, without WebGL.
 Google has no Widevine for Linux arm64.
 
 `scripts/measure-engine-builds.py` builds such settings side by side and

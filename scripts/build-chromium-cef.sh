@@ -148,7 +148,7 @@ skia_use_dawn=false
 EOF
     if [[ "${target_cpu}" == arm64 ]]; then
       cat <<'EOF'
-# Mesa has the software renderer. SwiftShader would need all of LLVM here.
+# SwiftShader would need all of LLVM here.
 enable_swiftshader=false
 angle_enable_swiftshader=false
 EOF

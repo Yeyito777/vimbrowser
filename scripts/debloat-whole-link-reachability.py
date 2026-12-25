@@ -246,7 +246,7 @@ def main():
             t = f[1]
             if t in ('U', 'w', 'v'):
                 acc[cur].append(h(f[0]))
-            elif t in 'TDBRACGSu':
+            elif t in 'TDBRACGSui':
                 add(strong, h(f[0]), cur)
             elif t in ('W', 'V'):
                 add(weak, h(f[0]), cur)
