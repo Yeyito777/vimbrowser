@@ -210,47 +210,6 @@ std::unique_ptr<gfx::TimingFunction> StepsTimingFunction::CloneToCC() const {
   return steps_->Clone();
 }
 
-scoped_refptr<TimingFunction> CreateCompositorTimingFunctionFromCC(
-    const gfx::TimingFunction* timing_function) {
-  if (!timing_function)
-    return LinearTimingFunction::Shared();
-
-  switch (timing_function->GetType()) {
-    case gfx::TimingFunction::Type::CUBIC_BEZIER: {
-      auto* cubic_timing_function =
-          static_cast<const gfx::CubicBezierTimingFunction*>(timing_function);
-      if (cubic_timing_function->ease_type() !=
-          gfx::CubicBezierTimingFunction::EaseType::CUSTOM)
-        return CubicBezierTimingFunction::Preset(
-            cubic_timing_function->ease_type());
-
-      const auto& bezier = cubic_timing_function->bezier();
-      return CubicBezierTimingFunction::Create(bezier.GetX1(), bezier.GetY1(),
-                                               bezier.GetX2(), bezier.GetY2());
-    }
-
-    case gfx::TimingFunction::Type::STEPS: {
-      auto* steps_timing_function =
-          static_cast<const gfx::StepsTimingFunction*>(timing_function);
-      return StepsTimingFunction::Create(
-          steps_timing_function->steps(),
-          steps_timing_function->step_position());
-    }
-
-    case gfx::TimingFunction::Type::LINEAR: {
-      auto* linear_timing_function =
-          static_cast<const gfx::LinearTimingFunction*>(timing_function);
-      if (linear_timing_function->IsTrivial()) {
-        return LinearTimingFunction::Shared();
-      }
-      return LinearTimingFunction::Create(linear_timing_function->Points());
-    }
-
-    default:
-      NOTREACHED();
-  }
-}
-
 // Equals operators
 bool operator==(const LinearTimingFunction& lhs, const TimingFunction& rhs) {
   if (auto* rhs_func = DynamicTo<LinearTimingFunction>(rhs)) {
