@@ -119,11 +119,6 @@ constexpr auto kSupportedNonImageTypes =
 
 bool IsSupportedImageMimeType(std::string_view mime_type) {
   std::string mime_lower = base::ToLowerASCII(mime_type);
-#if BUILDFLAG(ENABLE_JXL_DECODER)
-  if (mime_lower == "image/jxl") {
-    return base::FeatureList::IsEnabled(features::kJXLImageFormat);
-  }
-#endif
   return kSupportedImageTypes.contains(mime_lower);
 }
 

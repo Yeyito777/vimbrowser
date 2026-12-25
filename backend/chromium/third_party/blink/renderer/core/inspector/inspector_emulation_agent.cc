@@ -1031,16 +1031,6 @@ protocol::Response InspectorEmulationAgent::setDisabledImageTypes(
       disabled_image_types_.Set(StrCat({prefix, type}), true);
       continue;
     }
-#if BUILDFLAG(ENABLE_JXL_DECODER)
-    // Keep the compile-time guard in addition to the runtime feature check:
-    // some downstream builds have custom JXL integration tied to
-    // ENABLE_JXL_DECODER.
-    if (DisabledImageTypeEnum::Jxl == type &&
-        base::FeatureList::IsEnabled(features::kJXLImageFormat)) {
-      disabled_image_types_.Set(StrCat({prefix, type}), true);
-      continue;
-    }
-#endif
     disabled_image_types_.Clear();
     return protocol::Response::InvalidParams("Invalid image type");
   }

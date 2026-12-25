@@ -51,7 +51,6 @@ enum class ImageType {
   kICO,
   kBMP,
   kAVIF,
-  kJXL,
   kInvalid
 };
 

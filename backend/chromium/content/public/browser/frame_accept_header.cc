@@ -15,14 +15,7 @@ namespace content {
 
 std::string FrameAcceptHeaderValue(bool allow_sxg_responses,
                                    BrowserContext* browser_context) {
-#if BUILDFLAG(ENABLE_JXL_DECODER)
-  std::string header_value =
-      base::FeatureList::IsEnabled(blink::features::kJXLImageFormat)
-          ? kFrameAcceptHeaderValueWithJxl
-          : kFrameAcceptHeaderValue;
-#else
   std::string header_value = kFrameAcceptHeaderValue;
-#endif
 
   if (allow_sxg_responses &&
       content::signed_exchange_utils::IsSignedExchangeHandlingEnabled(

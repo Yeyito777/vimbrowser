@@ -41,12 +41,6 @@ BitmapImageMetrics::StringToDecodedImageType(const String& type) {
   if (type == "avif")
     return BitmapImageMetrics::DecodedImageType::kAVIF;
 #endif
-#if BUILDFLAG(ENABLE_JXL_DECODER)
-  if (type == "jxl" &&
-      base::FeatureList::IsEnabled(features::kJXLImageFormat)) {
-    return BitmapImageMetrics::DecodedImageType::kJXL;
-  }
-#endif
   return BitmapImageMetrics::DecodedImageType::kUnknown;
 }
 
@@ -63,11 +57,6 @@ void BitmapImageMetrics::CountDecodedImageType(const String& type,
 #if BUILDFLAG(ENABLE_AV1_DECODER)
     } else if (type == "avif") {
       use_counter->CountUse(WebFeature::kAVIFImage);
-#endif
-#if BUILDFLAG(ENABLE_JXL_DECODER)
-    } else if (type == "jxl" &&
-               base::FeatureList::IsEnabled(features::kJXLImageFormat)) {
-      use_counter->CountWebDXFeature(WebDXFeature::kJpegxl);
 #endif
     }
   }
