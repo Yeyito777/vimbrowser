@@ -199,10 +199,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
     // need never produce pixels for display.
     bool is_never_composited = false;
 
-    // True if newly created WebContents should defer all autofill to the
-    // platform.
-    bool initially_use_platform_autofill = false;
-
     // Used to specify the location context which display the new view should
     // belong. This can be unset if not needed.
     gfx::NativeView context = gfx::NativeView();

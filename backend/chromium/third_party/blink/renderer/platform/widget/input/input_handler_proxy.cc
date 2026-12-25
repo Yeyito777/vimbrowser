@@ -606,12 +606,6 @@ bool InputHandlerProxy::GenerateAndDispatchSyntheticScrollPrediction(
 
 void InputHandlerProxy::UpdateElasticOverscroll() {
   bool can_use_elastic_overscroll = true;
-#if BUILDFLAG(IS_ANDROID)
-  // On android, elastic overscroll introduces quite a bit of motion which can
-  // effect those sensitive to it. Disable when prefers_reduced_motion_ is
-  // disabled.
-  can_use_elastic_overscroll = !prefers_reduced_motion_;
-#endif
   if (!can_use_elastic_overscroll && elastic_overscroll_controller_) {
     elastic_overscroll_controller_.reset();
     input_handler_->DestroyScrollElasticityHelper();

@@ -13,15 +13,9 @@
 #include "third_party/skia/include/core/SkRefCnt.h"
 #include "third_party/skia/include/core/SkTypeface.h"
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN)
-#include "third_party/blink/public/common/font_unique_name_lookup/font_table_matcher.h"
-#endif
-
 #include <memory>
 
 namespace blink {
-
-class FontTableMatcher;
 
 class FontUniqueNameLookup {
   USING_FAST_MALLOC(FontUniqueNameLookup);
@@ -66,9 +60,6 @@ class FontUniqueNameLookup {
 
   // Windows and Android share the concept of connecting to a Mojo service for
   // retrieving a ReadOnlySharedMemoryRegion with the lookup table in it.
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
-  std::unique_ptr<FontTableMatcher> font_table_matcher_;
-#endif
 };
 
 }  // namespace blink

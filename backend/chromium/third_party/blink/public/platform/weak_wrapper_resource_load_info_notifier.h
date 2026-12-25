@@ -26,9 +26,6 @@ class BLINK_PLATFORM_EXPORT WeakWrapperResourceLoadInfoNotifier
 
   // blink::mojom::ResourceLoadInfoNotifier overrides, these methods should be
   // called from the same thread.
-#if BUILDFLAG(IS_ANDROID)
-  void NotifyUpdateUserGestureCarryoverInfo() override;
-#endif
   void NotifyResourceResponseReceived(
       const url::SchemeHostPort& final_response_url,
       uint32_t cert_status,

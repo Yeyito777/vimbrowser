@@ -23,9 +23,6 @@ class FakeResourceLoadInfoNotifier final
       delete;
 
   // blink::mojom::ResourceLoadInfoNotifier overrides.
-#if BUILDFLAG(IS_ANDROID)
-  void NotifyUpdateUserGestureCarryoverInfo() override;
-#endif
   void NotifyResourceResponseReceived(
       const url::SchemeHostPort& final_response_url,
       uint32_t cert_status,

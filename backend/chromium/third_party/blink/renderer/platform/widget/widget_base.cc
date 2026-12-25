@@ -65,11 +65,9 @@
 #include "ui/gfx/geometry/dip_util.h"
 #include "ui/gfx/presentation_feedback.h"
 
-
 namespace blink {
 
 namespace {
-
 
 // Used for renderer compositor thread context, WebGL (when high priority is
 // not requested by workaround), canvas, etc.
@@ -1065,17 +1063,7 @@ void WidgetBase::ClearTextInputState() {
 }
 
 void WidgetBase::ShowVirtualKeyboardOnElementFocus() {
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_IOS_TVOS)
-  // On ChromeOS, virtual keyboard is triggered only when users leave the
-  // mouse button or the finger and a text input element is focused at that
-  // time. Focus event itself shouldn't trigger virtual keyboard.
-  // On tvOS, the system keyboard takes the entire screen, so we want to show
-  // it only when an input field is explicitly tapped rather than when an
-  // element is focused.
-  UpdateTextInputState();
-#else
   ShowVirtualKeyboard();
-#endif
 }
 
 void WidgetBase::ProcessTouchAction(cc::TouchAction touch_action) {
@@ -1393,12 +1381,6 @@ void WidgetBase::OnImeEventGuardFinish(ImeEventGuard* guard) {
   // are ignored. These must explicitly be updated once finished handling the
   // ime event.
   UpdateSelectionBounds();
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  if (guard->show_virtual_keyboard())
-    ShowVirtualKeyboard();
-  else
-    UpdateTextInputState();
-#endif
 }
 
 void WidgetBase::RequestAnimationAfterDelay(const base::TimeDelta& delay,

@@ -241,8 +241,8 @@ void FrameView::UpdateViewportIntersection(unsigned flags,
   pixel_snapped_transform.Round2dTranslationComponents();
 
   SetViewportIntersection(mojom::blink::ViewportIntersectionState(
-      viewport_intersection, mainframe_intersection, gfx::Rect(),
-      occlusion_state, frame.GetOutermostMainFrameSize(),
+      viewport_intersection, mainframe_intersection, occlusion_state,
+      frame.GetOutermostMainFrameSize(),
       frame.GetOutermostMainFrameScrollPosition(), pixel_snapped_transform));
 
   UpdateFrameVisibility(!viewport_intersection.IsEmpty());

@@ -200,7 +200,7 @@ class CORE_EXPORT EmptyChromeClient : public ChromeClient {
   const display::ScreenInfo& GetOriginalScreenInfo(LocalFrame&) const override {
     return empty_screen_infos_.current();
   }
-  void ContentsSizeChanged(LocalFrame*, const gfx::Size&) const override {}
+  void ContentsSizeChanged() const override {}
   void ShowMouseOverURL(const HitTestResult&) override {}
   void UpdateTooltipUnderCursor(LocalFrame&,
                                 const String&,

@@ -169,7 +169,7 @@ bool ProvidesContextMenuItems(Node* node) {
 
 bool NodeRespondsToTapOrMove(Node* node) {
   // This method considers nodes from NodeRespondsToTapGesture, those where pan
-  // touch action is disabled, and ones that are stylus writable. We do this to
+  // touch action is disabled. We do this to
   // avoid adjusting the pointer position on drawable area or slidable control
   // to the nearby writable input node.
   node->GetDocument().UpdateStyleAndLayoutTree();
@@ -177,17 +177,8 @@ bool NodeRespondsToTapOrMove(Node* node) {
   if (NodeRespondsToTapGesture(node))
     return true;
 
-  TouchAction effective_touch_action =
-      touch_action_util::ComputeEffectiveTouchAction(*node);
-
-  if ((effective_touch_action & TouchAction::kPan) != TouchAction::kPan)
-    return true;
-
-  if ((effective_touch_action & TouchAction::kInternalNotWritable) !=
-      TouchAction::kInternalNotWritable) {
-    return true;
-  }
-  return false;
+  return (touch_action_util::ComputeEffectiveTouchAction(*node) &
+          TouchAction::kPan) != TouchAction::kPan;
 }
 
 static inline void AppendQuadsToSubtargetList(

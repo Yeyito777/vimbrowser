@@ -33,7 +33,6 @@
 #include <utility>
 
 #include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_gc_for_context_dispose.h"
 #include "third_party/blink/renderer/core/frame/dom_window.h"
 #include "third_party/blink/renderer/core/frame/frame.h"
 #include "third_party/blink/renderer/platform/bindings/v8_dom_wrapper.h"
@@ -64,20 +63,19 @@ WindowProxy::WindowProxy(v8::Isolate* isolate,
 void WindowProxy::ClearForClose() {
   DisposeContext(lifecycle_ == Lifecycle::kV8MemoryIsForciblyPurged
                      ? Lifecycle::kFrameIsDetachedAndV8MemoryIsPurged
-                     : Lifecycle::kFrameIsDetached,
-                 kFrameWillNotBeReused);
+                     : Lifecycle::kFrameIsDetached);
 }
 
 void WindowProxy::ClearForNavigation() {
-  DisposeContext(Lifecycle::kGlobalObjectIsDetached, kFrameWillBeReused);
+  DisposeContext(Lifecycle::kGlobalObjectIsDetached);
 }
 
 void WindowProxy::ClearForSwap() {
-  DisposeContext(Lifecycle::kGlobalObjectIsDetached, kFrameWillNotBeReused);
+  DisposeContext(Lifecycle::kGlobalObjectIsDetached);
 }
 
 void WindowProxy::ClearForV8MemoryPurge() {
-  DisposeContext(Lifecycle::kV8MemoryIsForciblyPurged, kFrameWillNotBeReused);
+  DisposeContext(Lifecycle::kV8MemoryIsForciblyPurged);
 }
 
 v8::Local<v8::Object> WindowProxy::GetGlobalProxy() {

@@ -33,7 +33,6 @@ class PLATFORM_EXPORT LayoutLocale : public RefCounted<LayoutLocale> {
  public:
   static const LayoutLocale* Get(const AtomicString& locale);
   static const LayoutLocale& GetDefault();
-  static const LayoutLocale& GetSystem();
   static const LayoutLocale& ValueOrDefault(const LayoutLocale* locale) {
     return locale ? *locale : GetDefault();
   }
@@ -52,14 +51,10 @@ class PLATFORM_EXPORT LayoutLocale : public RefCounted<LayoutLocale> {
   const hb_language_impl_t* HarfbuzzLanguage() const {
     return harfbuzz_language_;
   }
-  const char* LocaleForSkFontMgr() const;
   UScriptCode GetScript() const { return script_; }
 
   // Disambiguation of the Unified Han Ideographs.
   UScriptCode GetScriptForHan() const;
-  bool HasScriptForHan() const;
-  static const LayoutLocale* LocaleForHan(const LayoutLocale*);
-  const char* LocaleForHanForSkFontMgr() const;
 
   bool IsMacrolanguageChinese() const {
     return is_macrolanguage_chinese_computed_ ? is_macrolanguage_chinese_
@@ -84,8 +79,6 @@ class PLATFORM_EXPORT LayoutLocale : public RefCounted<LayoutLocale> {
   static void SetHyphenationForTesting(const AtomicString&,
                                        scoped_refptr<Hyphenation>);
 
-  static void AcceptLanguagesChanged(const String&);
-
   static void ClearForTesting();
 
  private:
@@ -97,7 +90,6 @@ class PLATFORM_EXPORT LayoutLocale : public RefCounted<LayoutLocale> {
   void ComputeCaseMapLocale() const;
 
   AtomicString string_;
-  mutable std::string string_for_sk_font_mgr_;
   mutable CaseMap::Locale locale_for_case_map_;
   mutable scoped_refptr<Hyphenation> hyphenation_;
   mutable scoped_refptr<QuotesData> quotes_data_;
@@ -108,7 +100,6 @@ class PLATFORM_EXPORT LayoutLocale : public RefCounted<LayoutLocale> {
   UScriptCode script_;
   mutable UScriptCode script_for_han_ = USCRIPT_COMMON;
 
-  mutable unsigned has_script_for_han_ : 1 = false;
   mutable unsigned hyphenation_computed_ : 1 = false;
   mutable unsigned quotes_data_computed_ : 1 = false;
   mutable unsigned case_map_computed_ : 1 = false;
