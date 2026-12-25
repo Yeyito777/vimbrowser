@@ -186,19 +186,6 @@ AtomicString SameOriginAttribution(Frame* observer_frame,
   return SameOriginKeyword();
 }
 
-base::TimeDelta TotalNonOverlappingProcessingDuration(
-    base::span<const Member<PerformanceEventTiming>> range) {
-  base::TimeDelta processing_duration;
-  for (const auto& entry : range) {
-    const auto& reporting_info = *entry->GetEventTimingReportingInfo();
-    if (!reporting_info.is_processing_fully_nested_in_another_event) {
-      processing_duration += reporting_info.processing_end_time -
-                             reporting_info.processing_start_time;
-    }
-  }
-  return processing_duration;
-}
-
 }  // namespace
 
 constexpr size_t kDefaultVisibilityStateEntrySize = 50;
@@ -881,14 +868,8 @@ void WindowPerformance::TryFlushEventTimingQueue() {
     }
 
     // Report all the events in this frame
-    bool had_interaction_in_animation_frame = false;
     for (const auto& entry : frame_entries) {
       FlushEventTiming(interactive_detector, entry);
-      if (auto interaction_id = entry->GetInteractionIdInfo();
-          interaction_id &&
-          interaction_id->id != PerformanceTimelineEntryIdInfo::kNoId) {
-        had_interaction_in_animation_frame = true;
-      }
     }
 
     if (tracing_enabled) {

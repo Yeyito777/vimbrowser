@@ -24,7 +24,6 @@
 #include "net/base/net_export.h"
 #include "net/base/request_priority.h"
 #include "net/dns/host_resolver.h"
-#include "net/dns/httpssvc_metrics.h"
 #include "net/dns/public/secure_dns_mode.h"
 #include "net/dns/resolve_context.h"
 #include "net/log/net_log_with_source.h"
@@ -144,10 +143,6 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
       int net_error,
       const DnsResponse* response);
 
-  void RecordHttpsTransactionError(int transaction_error,
-                                   const TransactionInfo& transaction_info,
-                                   const DnsResponse* response);
-
   void HandleTransactionResults(TransactionInfo transaction_info,
                                 Results transaction_results);
 
@@ -200,8 +195,6 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
 
   const raw_ptr<const base::TickClock> tick_clock_;
   base::TimeTicks task_start_time_;
-
-  std::optional<HttpssvcMetrics> httpssvc_metrics_;
 
   // Timer for task timeout. Generally started after completion of address
   // transactions to allow aborting experimental or supplemental transactions.

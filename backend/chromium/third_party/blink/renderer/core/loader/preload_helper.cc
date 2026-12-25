@@ -715,11 +715,6 @@ void PreloadHelper::LoadLinksFromHeader(
     return;
 
   const bool is_subresource_load = IsSubresourceLoad(mode);
-  const bool from_same_origin =
-      document ? document->GetExecutionContext()
-                     ->GetSecurityOrigin()
-                     ->IsSameOriginWith(SecurityOrigin::Create(base_url).get())
-               : false;
 
   LinkHeaderSet header_set(header_value);
   for (auto& header : header_set) {

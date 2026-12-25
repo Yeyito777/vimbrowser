@@ -6047,13 +6047,6 @@ void NavigationRequest::DidCommitNavigation(
         /*name=*/std::string(), /*unique_name=*/std::string());
   }
 
-  // Record metrics for the time it took to commit the navigation if it was to
-  // another document without error.
-  if (!IsSameDocument() && state_ != DID_COMMIT_ERROR_PAGE) {
-    ui::PageTransition transition =
-        ui::PageTransitionFromInt(common_params_->transition);
-  }
-
   DCHECK(!frame_tree_node_->IsMainFrame() || navigation_entry_committed)
       << "Only subframe navigations can get here without changing the "
       << "NavigationEntry";

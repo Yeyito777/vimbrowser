@@ -90,8 +90,6 @@ source_set("dns") {
     "host_resolver_system_task.cc",
     "host_resolver_system_task.h",
     "https_record_rdata.cc",
-    "httpssvc_metrics.cc",
-    "httpssvc_metrics.h",
     "loopback_only.cc",
     "loopback_only.h",
     "mapped_host_resolver.cc",

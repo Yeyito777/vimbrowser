@@ -92,7 +92,6 @@
 #include "net/dns/host_resolver_nat64_task.h"
 #include "net/dns/host_resolver_proc.h"
 #include "net/dns/host_resolver_system_task.h"
-#include "net/dns/httpssvc_metrics.h"
 #include "net/dns/loopback_only.h"
 #include "net/dns/mdns_client.h"
 #include "net/dns/public/dns_protocol.h"
