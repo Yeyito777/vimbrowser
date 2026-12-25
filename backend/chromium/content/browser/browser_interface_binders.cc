@@ -546,7 +546,8 @@ void PopulateFrameBinders(bool allow_p2p,
       &BindMediaPlayerObserverClientHandler);
 
   map->Add<blink::mojom::NotificationService>(
-      base::BindRepeating(&BlinkNotificationServiceImpl::Create));
+      base::IgnoreArgs<RenderFrameHost*>(
+          base::BindRepeating(&BlinkNotificationServiceImpl::Create)));
 
 #if BUILDFLAG(IS_P2P_ENABLED)
   // WebRTC p2p connections are disallowed in fenced frames. Creation of
@@ -1017,7 +1018,8 @@ void PopulateBinderMapWithContext(
       BindServiceWorkerReceiverForStorageKey(
           &RenderProcessHostImpl::BindQuotaManagerHost, host));
   map->Add<blink::mojom::NotificationService>(
-      base::BindRepeating(&BlinkNotificationServiceImpl::Create));
+      base::IgnoreArgs<const ServiceWorkerVersionBaseInfo&>(
+          base::BindRepeating(&BlinkNotificationServiceImpl::Create)));
   map->Add<blink::mojom::FileBackedBlobFactory>(
       BindServiceWorkerReceiverForOrigin(
           &RenderProcessHostImpl::BindFileBackedBlobFactory, host));

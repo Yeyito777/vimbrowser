@@ -31,6 +31,7 @@
 #include "services/device/public/mojom/time_zone_monitor.mojom.h"
 #include "services/network/public/cpp/network_service_buildflags.h"
 #include "services/resource_coordinator/public/mojom/memory_instrumentation/memory_instrumentation.mojom.h"
+#include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 #include "third_party/blink/public/public_buildflags.h"
 
 #if BUILDFLAG(IS_P2P_ENABLED)
