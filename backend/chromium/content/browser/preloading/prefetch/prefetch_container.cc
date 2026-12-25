@@ -1026,7 +1026,7 @@ void PrefetchContainer::MakeInitialResourceRequest() {
   //     (implemented in `MaybeApplyOverrideForDevtoolsUserAgentHeader()`)
 
   // ------------------------------------------------------------------------
-  // [1] `Accept`, `Upgrade-Insecure-Requests` and `Purpose`:
+  // [1] `Accept` and `Upgrade-Insecure-Requests`:
   CHECK(request().browser_context());
   resource_request->headers.SetHeader(
       net::HttpRequestHeaders::kAccept,
@@ -1034,12 +1034,6 @@ void PrefetchContainer::MakeInitialResourceRequest() {
                              request().browser_context()));
 
   resource_request->headers.SetHeader("Upgrade-Insecure-Requests", "1");
-
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kRemovePurposeHeaderForPrefetch)) {
-    resource_request->headers.SetHeader(blink::kPurposeHeaderName,
-                                        blink::kSecPurposePrefetchHeaderValue);
-  }
 
   // ------------------------------------------------------------------------
   // [2] `Sec-Purpose`:

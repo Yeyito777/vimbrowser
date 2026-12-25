@@ -32,9 +32,8 @@ enum class ThreadType {
   kRealtimeAudioWorkletThread = 19,
   kSemiRealtimeAudioWorkletThread = 20,
   kFontThread = 21,
-  kPreloadScannerThread = 22,
 
-  kMaxValue = kPreloadScannerThread,
+  kMaxValue = kFontThread,
 };
 
 BLINK_PLATFORM_EXPORT const char* GetNameForThreadType(ThreadType);

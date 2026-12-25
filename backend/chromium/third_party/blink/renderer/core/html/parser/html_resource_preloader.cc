@@ -27,7 +27,6 @@
 
 #include <memory>
 
-#include "base/feature_list.h"
 #include "base/metrics/field_trial_params.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/platform/platform.h"
@@ -42,49 +41,6 @@
 namespace blink {
 
 namespace {
-
-bool IsTypePreloadable(ResourceType type, bool no_defer) {
-  // When running lightweight prefetch, always skip image resources. Other
-  // resources are either classified into CSS (always fetched when not in the
-  // HTML only arm), JS (skip_script param), or other.
-  switch (type) {
-    case ResourceType::kRaw:
-    case ResourceType::kSVGDocument:
-    case ResourceType::kXSLStyleSheet:
-    case ResourceType::kLinkPrefetch:
-    case ResourceType::kTextTrack:
-    case ResourceType::kAudio:
-    case ResourceType::kVideo:
-    case ResourceType::kManifest:
-    case ResourceType::kMock:
-      return !GetFieldTrialParamByFeatureAsBool(
-          features::kLightweightNoStatePrefetch, "skip_other", true);
-    case ResourceType::kSpeculationRules:
-      return false;
-    case ResourceType::kImage:
-      return false;
-    case ResourceType::kCSSStyleSheet:
-      return true;
-    case ResourceType::kFont:
-      return false;
-    case ResourceType::kScript:
-      // We might skip all script.
-      if (GetFieldTrialParamByFeatureAsBool(
-              features::kLightweightNoStatePrefetch, "skip_script", false)) {
-        return false;
-      }
-
-      // Otherwise, we might skip async/deferred script.
-      return !GetFieldTrialParamByFeatureAsBool(
-                 features::kLightweightNoStatePrefetch, "skip_async_script",
-                 true) ||
-             no_defer;
-    case ResourceType::kDictionary:
-      return false;
-    default:
-      NOTREACHED();
-  }
-}
 
 }  // namespace
 
@@ -110,61 +66,17 @@ static void PreconnectHost(LocalFrame* local_frame, PreloadRequest* request) {
   }
 }
 
-// static
-bool HTMLResourcePreloader::ShouldPreload(
-    const Document* document,
-    ResourceType type,
-    bool is_preconnect,
-    FetchParameters::DeferOption defer_option,
-    mojom::blink::FetchPriorityHint priority_hint) {
-  // Preconnects are handled separately by HTMLResourcePreloader::Preload
-  // and should never be filtered by this logic.
-  if (is_preconnect) {
-    return true;
-  }
-
-  if (!base::FeatureList::IsEnabled(features::kLightweightNoStatePrefetch)) {
-    return true;
-  }
-  if (!document || !document->IsPrefetchOnly()) {
-    return true;
-  }
-
-  // For the "html_only" experiment arm, filter all resource preloads.
-  if (GetFieldTrialParamByFeatureAsBool(features::kLightweightNoStatePrefetch,
-                                        "html_only", false)) {
-    return false;
-  }
-
-  // Priority check
-  if (priority_hint == mojom::blink::FetchPriorityHint::kHigh) {
-    return true;
-  }
-
-  bool no_defer = (defer_option == FetchParameters::DeferOption::kNoDefer);
-  return IsTypePreloadable(type, no_defer);
-}
-
 void HTMLResourcePreloader::Preload(std::unique_ptr<PreloadRequest> preload) {
   if (preload->IsPreconnect()) {
     PreconnectHost(document_->GetFrame(), preload.get());
     return;
   }
 
-  if (!AllowPreloadRequest(preload.get())) {
-    return;
-  }
   if (!document_->Loader()) {
     return;
   }
 
   preload->Start(document_);
-}
-
-bool HTMLResourcePreloader::AllowPreloadRequest(PreloadRequest* preload) const {
-  return ShouldPreload(document_, preload->GetResourceType(),
-                       preload->IsPreconnect(), preload->DeferOption(),
-                       preload->FetchPriorityHint());
 }
 
 }  // namespace blink

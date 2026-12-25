@@ -12,7 +12,6 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/content_client.h"
 #include "content/public/common/origin_util.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom-shared.h"
 
 namespace content {
@@ -65,29 +64,6 @@ void MaybeWarmUpServiceWorker(const GURL& url,
   service_worker_context->WarmUpServiceWorker(url, key, base::DoNothing());
 }
 
-void MaybeWarmUpServiceWorkerOnPointerDown(const GURL& url,
-                                           RenderFrameHost& render_frame_host) {
-  static const bool enabled =
-      base::FeatureList::IsEnabled(
-          blink::features::kSpeculativeServiceWorkerWarmUp) &&
-      blink::features::kSpeculativeServiceWorkerWarmUpOnPointerdown.Get();
-  if (enabled) {
-    MaybeWarmUpServiceWorker(url, render_frame_host);
-  }
-}
-
-void MaybeWarmUpServiceWorkerOnPointerHover(
-    const GURL& url,
-    RenderFrameHost& render_frame_host) {
-  static const bool enabled =
-      base::FeatureList::IsEnabled(
-          blink::features::kSpeculativeServiceWorkerWarmUp) &&
-      blink::features::kSpeculativeServiceWorkerWarmUpOnPointerover.Get();
-  if (enabled) {
-    MaybeWarmUpServiceWorker(url, render_frame_host);
-  }
-}
-
 }  // namespace
 
 AnchorElementInteractionHostImpl::AnchorElementInteractionHostImpl(
@@ -109,7 +85,7 @@ void AnchorElementInteractionHostImpl::OnPointerDown(const GURL& url) {
   auto* preloading_decider =
       PreloadingDecider::GetOrCreateForCurrentDocument(&render_frame_host());
   preloading_decider->OnPointerDown(url);
-  MaybeWarmUpServiceWorkerOnPointerDown(url, render_frame_host());
+  MaybeWarmUpServiceWorker(url, render_frame_host());
 }
 
 void AnchorElementInteractionHostImpl::OnPointerHoverEager(const GURL& url) {
@@ -124,7 +100,7 @@ void AnchorElementInteractionHostImpl::OnPointerHoverModerate(const GURL& url) {
       PreloadingDecider::GetOrCreateForCurrentDocument(&render_frame_host());
   preloading_decider->OnPointerHover(
       url, blink::mojom::SpeculationEagerness::kModerate);
-  MaybeWarmUpServiceWorkerOnPointerHover(url, render_frame_host());
+  MaybeWarmUpServiceWorker(url, render_frame_host());
 }
 
 }  // namespace content

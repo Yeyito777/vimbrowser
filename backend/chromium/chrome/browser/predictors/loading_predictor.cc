@@ -16,7 +16,6 @@
 #include "content/public/browser/storage_partition.h"
 #include "content/public/common/origin_util.h"
 #include "net/base/network_anonymization_key.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "url/origin.h"
 
@@ -49,9 +48,6 @@ void AddInitialUrlToPreconnectPrediction(
 void MaybeWarmUpServiceWorker(const GURL& url, Profile* profile) {
   if (!base::FeatureList::IsEnabled(
           blink::features::kSpeculativeServiceWorkerWarmUp)) {
-    return;
-  }
-
   if (!profile) {
     return;
   }

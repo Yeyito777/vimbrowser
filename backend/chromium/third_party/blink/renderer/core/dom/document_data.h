@@ -45,7 +45,6 @@ class DocumentData final : public GarbageCollected<DocumentData> {
 
   // LCPP's LCP ElementLocator was matched against a tag against html
   // during preload scanning.
-  bool lcpp_encountered_lcp_in_html = false;
 
   // Measures SVGImage performance per document.
   int svg_image_processed_count_ = 0;

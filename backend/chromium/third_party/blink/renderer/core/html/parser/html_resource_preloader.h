@@ -52,8 +52,7 @@ class CORE_EXPORT HTMLResourcePreloader
 
   // Centralized logic to determine if a preload request should be
   // initiated. This is used by the parser to avoid queueing and by
-  // the preloader to filter requests, primarily for experiments
-  // like `kLightweightNoStatePrefetch`.
+  // the preloader to filter requests.
   static bool ShouldPreload(const Document* document,
                             ResourceType type,
                             bool is_preconnect,
@@ -64,9 +63,6 @@ class CORE_EXPORT HTMLResourcePreloader
   void Preload(std::unique_ptr<PreloadRequest>) override;
 
  private:
-  // Whether the request is allowed based on whether the doc is prefetch only
-  // and resource priority/type of |preload|.
-  bool AllowPreloadRequest(PreloadRequest* preload) const;
 
   Member<Document> document_;
 };
