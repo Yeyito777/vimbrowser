@@ -169,8 +169,6 @@ wgpu::TextureAspect ToDawnTextureAspect(bool is_yuv_plane, int plane_index);
 // SharedImageFormat.
 #if BUILDFLAG(IS_APPLE)
 // Returns MtlPixelFormat format for given `format`.
-GPU_GLES2_EXPORT unsigned int ToMTLPixelFormat(viz::SharedImageFormat format,
-                                               int plane_index = 0);
 // Return the expected four character code pixel format for an IOSurface with
 // the specified format.
 GPU_GLES2_EXPORT uint32_t

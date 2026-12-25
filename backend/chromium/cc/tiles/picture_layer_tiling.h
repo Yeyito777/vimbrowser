@@ -188,7 +188,6 @@ class CC_EXPORT PictureLayerTiling {
     CreateAllTilesForTesting(tiling_data_.tiling_rect());
   }
   void CreateAllTilesForTesting(const gfx::Rect& rect_to_raster);
-  const TilingData& TilingDataForTesting() const { return tiling_data_; }
   void SetTilePriorityRectsForTesting(const gfx::Rect& visible_rect,
                                       const gfx::Rect& skewport_rect,
                                       const gfx::Rect& soon_border_rect,

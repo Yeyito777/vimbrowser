@@ -144,29 +144,6 @@ CGAffineTransform SkMatrixToCGAffineTransform(const SkMatrix& matrix) {
                                matrix[SkMatrix::kMTransY]);
 }
 
-SkRect CGRectToSkRect(const CGRect& rect) {
-  SkRect sk_rect = {
-    rect.origin.x, rect.origin.y, CGRectGetMaxX(rect), CGRectGetMaxY(rect)
-  };
-  return sk_rect;
-}
-
-CGRect SkIRectToCGRect(const SkIRect& rect) {
-  CGRect cg_rect = {
-    { rect.fLeft, rect.fTop },
-    { rect.fRight - rect.fLeft, rect.fBottom - rect.fTop }
-  };
-  return cg_rect;
-}
-
-CGRect SkRectToCGRect(const SkRect& rect) {
-  CGRect cg_rect = {
-    { rect.fLeft, rect.fTop },
-    { rect.fRight - rect.fLeft, rect.fBottom - rect.fTop }
-  };
-  return cg_rect;
-}
-
 SkColor NSSystemColorToSkColor(NSColor* color) {
   // System colors use the an NSNamedColorSpace called "System", so first step
   // is to convert the color into something that can be worked with.
@@ -229,14 +206,6 @@ SkColor NSDeviceColorToSkColor(NSColor* color) {
   return SkColor4f{red, green, blue, alpha}.toSkColor();
 }
 
-// Converts ARGB to NSColor.
-NSColor* SkColorToCalibratedNSColor(SkColor color) {
-  return [NSColor colorWithCalibratedRed:SkColorGetR(color) / 255.0f
-                                   green:SkColorGetG(color) / 255.0f
-                                    blue:SkColorGetB(color) / 255.0f
-                                   alpha:SkColorGetA(color) / 255.0f];
-}
-
 NSColor* SkColorToDeviceNSColor(SkColor color) {
   return [NSColor colorWithDeviceRed:SkColorGetR(color) / 255.0f
                                green:SkColorGetG(color) / 255.0f
@@ -251,13 +220,6 @@ NSColor* SkColorToSRGBNSColor(SkColor color) {
   return [NSColor colorWithColorSpace:NSColorSpace.sRGBColorSpace
                            components:components
                                 count:4];
-}
-
-SkBitmap CGImageToSkBitmap(CGImageRef image) {
-  SkBitmap bitmap;
-  if (image && SkCreateBitmapFromCGImage(&bitmap, image))
-    return bitmap;
-  return SkBitmap();
 }
 
 SkBitmap NSImageToSkBitmap(NSImage* image, bool is_opaque) {

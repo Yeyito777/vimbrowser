@@ -145,11 +145,8 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   // SoftwareOutputDeviceClient implementation
   void SoftwareDeviceUpdatedCALayerParams(
       const gfx::CALayerParams& ca_layer_params) override;
-
-  bool has_scheduler() const { return !!scheduler_; }
   bool visible() const { return visible_; }
   const RendererSettings& settings() const { return settings_; }
-  DirectRenderer* renderer_for_testing() const { return renderer_.get(); }
 
   void ForceImmediateDrawAndSwapIfPossible();
 

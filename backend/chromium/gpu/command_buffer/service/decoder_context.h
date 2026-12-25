@@ -126,13 +126,6 @@ class GPU_GLES2_EXPORT DecoderContext : public AsyncAPIInterface {
   // Methods required by GpuTracer
   //
   virtual gles2::Outputter* outputter() const = 0;
-
-  //
-  // Methods required by ImageDecodeAcceleratorStub
-  //
-  // Returns the ID of a RasterDecoder. This is not applicable to other
-  // implementations and it returns a negative number in that case.
-  virtual int GetRasterDecoderId() const = 0;
 };
 
 }  // namespace gpu

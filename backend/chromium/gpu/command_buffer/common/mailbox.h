@@ -44,7 +44,6 @@ struct COMPONENT_EXPORT(GPU_MAILBOX) Mailbox {
   }
 
   bool IsZero() const;
-  void SetZero();
   void SetName(const int8_t* name);
 
   // Generate a unique unguessable mailbox name.

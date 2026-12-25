@@ -159,11 +159,9 @@ class VIZ_COMMON_EXPORT TextureDrawQuad : public DrawQuad {
   static const TextureDrawQuad* MaterialCast(const DrawQuad*);
 
  private:
-  // TODO(crbug.com/451876192): Remove friend classes after the refactor
+  // TODO(crbug.com/451876192): Remove the friend class after the refactor
   // to make TextureDrawQuad use unnormalized coordinates is complete
   friend struct mojo::StructTraits<mojom::TextureQuadStateDataView, DrawQuad>;
-  friend void TextureDrawQuadToDict(const TextureDrawQuad* draw_quad,
-                                    base::DictValue* dict);
 
   gfx::RectF tex_coord_rect_;
 

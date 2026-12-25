@@ -180,11 +180,6 @@ struct UnionTraits<viz::mojom::DrawQuadStateDataView, viz::DrawQuad> {
     return quad;
   }
 
-  static const viz::DrawQuad& stream_video_quad_state(
-      const viz::DrawQuad& quad) {
-    return quad;
-  }
-
   static const viz::DrawQuad& video_hole_quad_state(const viz::DrawQuad& quad) {
     return quad;
   }

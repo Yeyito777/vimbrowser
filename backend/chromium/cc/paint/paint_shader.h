@@ -194,8 +194,6 @@ class CC_PAINT_EXPORT PaintShader : public SkRefCnt {
 
   bool EqualsForTesting(const PaintShader& other) const;
 
-  uint32_t sk_runtime_effect_id() const { return sk_runtime_effect_id_; }
-
  private:
   friend class PaintFlags;
   friend class PaintOpHelper;

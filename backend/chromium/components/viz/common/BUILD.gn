@@ -112,8 +112,6 @@ viz_component("common") {
     "quads/render_pass_draw_quad_internal.h",
     "quads/render_pass_internal.cc",
     "quads/render_pass_internal.h",
-    "quads/render_pass_io.cc",
-    "quads/render_pass_io.h",
     "quads/selection.h",
     "quads/shared_element_draw_quad.cc",
     "quads/shared_element_draw_quad.h",

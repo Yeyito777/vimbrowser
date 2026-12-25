@@ -75,27 +75,6 @@ void CleanupAfterGraphiteRecording(void* context, skgpu::CallbackResult) {
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
-template <class T>
-void DeleteSkObject(SharedContextState* context_state, sk_sp<T> sk_object) {
-  DCHECK(sk_object && sk_object->unique());
-
-  if (context_state->context_lost())
-    return;
-  DCHECK(!context_state->gr_context()->abandoned());
-
-  if (!context_state->GrContextIsVulkan())
-    return;
-
-#if BUILDFLAG(ENABLE_VULKAN)
-  auto* fence_helper =
-      context_state->vk_context_provider()->GetDeviceQueue()->GetFenceHelper();
-  fence_helper->EnqueueCleanupTaskForSubmittedWork(base::BindOnce(
-      [](const sk_sp<GrDirectContext>& gr_context, sk_sp<T> sk_object,
-         gpu::VulkanDeviceQueue* device_queue, bool is_lost) {},
-      sk_ref_sp(context_state->gr_context()), std::move(sk_object)));
-#endif
-}
-
 #if BUILDFLAG(ENABLE_VULKAN)
 constexpr bool VkFormatNeedsYcbcrSampler(VkFormat format) {
   return format == VK_FORMAT_G8_B8R8_2PLANE_420_UNORM ||
@@ -365,15 +344,6 @@ void DeleteGrBackendTexture(SharedContextState* context_state,
 #endif
 }
 
-void DeleteSkImage(SharedContextState* context_state, sk_sp<SkImage> sk_image) {
-  DeleteSkObject(context_state, std::move(sk_image));
-}
-
-void DeleteSkSurface(SharedContextState* context_state,
-                     sk_sp<SkSurface> sk_surface) {
-  DeleteSkObject(context_state, std::move(sk_surface));
-}
-
 #if BUILDFLAG(ENABLE_VULKAN)
 GrVkImageInfo CreateGrVkImageInfo(VulkanImage* image,
                                   const viz::SharedImageFormat& si_format,
@@ -553,30 +523,6 @@ bool ShouldVulkanSyncCpuForSkiaSubmit(
   }
 #endif
   return false;
-}
-
-uint64_t GrBackendTextureTracingID(const GrBackendTexture& backend_texture) {
-  switch (backend_texture.backend()) {
-    case GrBackendApi::kOpenGL: {
-      GrGLTextureInfo tex_info;
-      if (GrBackendTextures::GetGLTextureInfo(backend_texture, &tex_info)) {
-        return tex_info.fID;
-      }
-      break;
-    }
-#if BUILDFLAG(ENABLE_VULKAN)
-    case GrBackendApi::kVulkan: {
-      GrVkImageInfo image_info;
-      if (GrBackendTextures::GetVkImageInfo(backend_texture, &image_info)) {
-        return reinterpret_cast<uint64_t>(image_info.fImage);
-      }
-      break;
-    }
-#endif
-    default:
-      break;
-  }
-  return 0;
 }
 
 }  // namespace gpu

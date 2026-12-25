@@ -197,7 +197,6 @@ class CC_EXPORT RenderSurfaceImpl {
     DCHECK_GE(num_contributors_, 0);
   }
   void reset_num_contributors() { num_contributors_ = 0; }
-  int num_contributors() const { return num_contributors_; }
 
   const Occlusion& occlusion_in_content_space() const {
     return occlusion_in_content_space_;

@@ -184,7 +184,6 @@ class GPU_GLES2_EXPORT GPUTrace : public base::RefCounted<GPUTrace> {
   void Start();
   void End();
   bool IsAvailable();
-  bool IsServiceTraceEnabled() const { return service_enabled_; }
   bool IsDeviceTraceEnabled() const { return device_enabled_; }
   void Process();
 

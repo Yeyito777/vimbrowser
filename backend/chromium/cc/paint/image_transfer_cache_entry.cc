@@ -450,20 +450,6 @@ sk_sp<SkImage> ReadImage(
 
 }  // namespace
 
-size_t NumberOfPlanesForYUVDecodeFormat(YUVDecodeFormat format) {
-  switch (format) {
-    case YUVDecodeFormat::kYUVA4:
-      return 4u;
-    case YUVDecodeFormat::kYUV3:
-    case YUVDecodeFormat::kYVU3:
-      return 3u;
-    case YUVDecodeFormat::kYUV2:
-      return 2u;
-    case YUVDecodeFormat::kUnknown:
-      return 0u;
-  }
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // ClientImageTransferCacheEntry::Image
 

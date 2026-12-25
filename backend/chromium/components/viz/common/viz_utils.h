@@ -23,8 +23,6 @@ class CompositorRenderPassDrawQuad;
 class CopyOutputRequest;
 class AggregatedRenderPassDrawQuad;
 
-VIZ_COMMON_EXPORT gfx::RectF ClippedQuadRectangleF(const DrawQuad* quad);
-
 // TODO(crbug.com/444264038): Remove this overload after
 // CompositorRenderPassDrawQuad is updated to contain filters. We should
 // consolidate the two overloads into one that accepts
@@ -72,13 +70,6 @@ VIZ_COMMON_EXPORT gfx::Transform GetViewTransitionTransform(
 VIZ_COMMON_EXPORT bool QuadRoundedCornersBoundsIntersects(
     const DrawQuad* quad,
     const gfx::RectF& target_quad);
-
-// Customizes the output sizes of a `CopyOutputRequest`.
-VIZ_COMMON_EXPORT void SetCopyOutputRequestResultSize(
-    CopyOutputRequest* request,
-    const gfx::Rect& src_rect,
-    const gfx::Size& output_size,
-    const gfx::Size& surface_size_in_pixels);
 
 }  // namespace viz
 

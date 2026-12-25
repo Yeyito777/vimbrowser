@@ -254,11 +254,6 @@ class CALayerOverlayProcessorInternal {
     return gfx::kCALayerFailedUnknown;
   }
 
-  bool video_with_odd_width() { return video_with_odd_width_; }
-  bool video_with_odd_height() { return video_with_odd_height_; }
-  bool video_with_odd_x() { return video_with_odd_x_; }
-  bool video_with_odd_y() { return video_with_odd_y_; }
-
  private:
   bool video_with_odd_width_ = false;
   bool video_with_odd_height_ = false;

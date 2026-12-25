@@ -44,7 +44,6 @@ class VIZ_SERVICE_EXPORT DisplayResourceProviderSoftware
         delete;
 
     const SkImage* sk_image() const { return sk_image_.get(); }
-    sk_sp<SkImage> TakeSkImage() { return std::move(sk_image_); }
 
     bool valid() const { return !!sk_image_; }
 

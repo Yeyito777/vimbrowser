@@ -37,9 +37,6 @@ struct CC_EXPORT TrackedElementRectData {
 using TrackedElementBounds =
     base::flat_map<TrackedElementId, TrackedElementRectData>;
 
-CC_EXPORT std::string TrackedElementBoundsToString(
-    const TrackedElementBounds& bounds);
-
 // Returns a reference to a global empty TrackedElementBounds. This should
 // only be used for functions that need to return a reference to a
 // TrackedElementBounds, not instead of the default constructor.

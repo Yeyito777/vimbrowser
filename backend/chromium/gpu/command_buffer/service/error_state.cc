@@ -9,8 +9,6 @@
 #include <string>
 
 #include "base/memory/raw_ptr.h"
-#include "base/strings/string_number_conversions.h"
-#include "base/strings/stringprintf.h"
 #include "gpu/command_buffer/common/gles2_cmd_utils.h"
 #include "gpu/command_buffer/service/logger.h"
 #include "ui/gl/gl_bindings.h"
@@ -50,22 +48,6 @@ class ErrorStateImpl : public ErrorState {
                              const char* function_name,
                              unsigned int value,
                              const char* label) override;
-  void SetGLErrorInvalidParami(const char* filename,
-                               int line,
-                               unsigned int error,
-                               const char* function_name,
-                               unsigned int pname,
-                               int param) override;
-  void SetGLErrorInvalidParamf(const char* filename,
-                               int line,
-                               unsigned int error,
-                               const char* function_name,
-                               unsigned int pname,
-                               float param) override;
-
-  unsigned int PeekGLError(const char* filename,
-                           int line,
-                           const char* function_name) override;
 
   void CopyRealGLErrorsToWrapper(const char* filename,
                                  int line,
@@ -131,15 +113,6 @@ GLenum ErrorStateImpl::GetErrorHandleContextLoss() {
   return error;
 }
 
-unsigned int ErrorStateImpl::PeekGLError(
-    const char* filename, int line, const char* function_name) {
-  GLenum error = GetErrorHandleContextLoss();
-  if (error != GL_NO_ERROR) {
-    SetGLError(filename, line, error, function_name, "");
-  }
-  return error;
-}
-
 void ErrorStateImpl::SetGLError(
     const char* filename,
     int line,
@@ -168,40 +141,6 @@ void ErrorStateImpl::SetGLErrorInvalidEnum(
   SetGLError(filename, line, GL_INVALID_ENUM, function_name,
              (std::string(label) + " was " +
              GLES2Util::GetStringEnum(value)).c_str());
-}
-
-void ErrorStateImpl::SetGLErrorInvalidParami(
-    const char* filename,
-    int line,
-    unsigned int error,
-    const char* function_name,
-    unsigned int pname, int param) {
-  if (error == GL_INVALID_ENUM) {
-    SetGLError(
-        filename, line, GL_INVALID_ENUM, function_name,
-        (std::string("trying to set ") +
-         GLES2Util::GetStringEnum(pname) + " to " +
-         GLES2Util::GetStringEnum(param)).c_str());
-  } else {
-    SetGLError(
-        filename, line, error, function_name,
-        (std::string("trying to set ") + GLES2Util::GetStringEnum(pname) +
-         " to " + base::NumberToString(param))
-            .c_str());
-  }
-}
-
-void ErrorStateImpl::SetGLErrorInvalidParamf(
-    const char* filename,
-    int line,
-    unsigned int error,
-    const char* function_name,
-    unsigned int pname, float param) {
-  SetGLError(
-      filename, line, error, function_name,
-      (std::string("trying to set ") +
-       GLES2Util::GetStringEnum(pname) + " to " +
-       base::StringPrintf("%G", param)).c_str());
 }
 
 void ErrorStateImpl::CopyRealGLErrorsToWrapper(

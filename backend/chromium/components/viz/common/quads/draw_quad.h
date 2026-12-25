@@ -83,8 +83,6 @@ class VIZ_COMMON_EXPORT DrawQuad {
   // set to `kInvalidResourceId` then the quad is resourceless.
   ResourceId resource_id = kInvalidResourceId;
 
-  bool IsDebugQuad() const { return material == Material::kDebugBorder; }
-
   bool ShouldDrawWithBlendingForReasonOtherThanMaskFilter() const {
     return needs_blending || shared_quad_state->opacity < 1.0f ||
            shared_quad_state->blend_mode != SkBlendMode::kSrcOver;
