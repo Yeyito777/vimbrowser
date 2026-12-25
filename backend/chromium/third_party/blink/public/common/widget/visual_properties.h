@@ -7,7 +7,6 @@
 
 #include <optional>
 
-#include "cc/trees/browser_controls_params.h"
 #include "components/viz/common/surfaces/local_surface_id.h"
 #include "third_party/blink/public/common/common_export.h"
 #include "third_party/blink/public/mojom/manifest/display_mode.mojom.h"
@@ -87,10 +86,6 @@ struct BLINK_COMMON_EXPORT VisualProperties {
   // creating a very confusing situation about which to use for what, and how
   // they should relate or not.
   gfx::Rect compositor_viewport_pixel_rect;
-
-  // Browser controls params such as top and bottom controls heights, whether
-  // controls shrink blink size etc.
-  cc::BrowserControlsParams browser_controls_params;
 
   // If shown and resizing the renderer, returns the height of the virtual
   // keyboard in device pixels. Otherwise, returns 0. Always 0 in a

@@ -24,7 +24,6 @@
 #include "base/types/optional_ref.h"
 #include "build/build_config.h"
 #include "cc/base/features.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/input/input_handler.h"
 #include "cc/input/main_thread_scrolling_reason.h"
 #include "cc/trees/latency_info_swap_promise_monitor.h"
@@ -1586,17 +1585,6 @@ void InputHandlerProxy::ScrollEndForSnapFling(bool did_finish) {
 
 void InputHandlerProxy::RequestAnimationForSnapFling() {
   RequestAnimation();
-}
-
-void InputHandlerProxy::UpdateBrowserControlsState(
-    cc::BrowserControlsState constraints,
-    cc::BrowserControlsState current,
-    bool animate,
-    base::optional_ref<const cc::BrowserControlsOffsetTagModifications>
-        offset_tag_modifications) {
-  DCHECK(input_handler_);
-  input_handler_->UpdateBrowserControlsState(constraints, current, animate,
-                                             offset_tag_modifications);
 }
 
 void InputHandlerProxy::FlushQueuedEventsForTesting() {

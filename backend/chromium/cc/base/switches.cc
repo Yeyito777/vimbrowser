@@ -25,14 +25,6 @@ const char kEnableMainFrameBeforeActivation[] =
 // DecodingMode preferences specified on PaintImage.
 const char kDisableCheckerImaging[] = "disable-checker-imaging";
 
-// Percentage of the browser controls need to be hidden before they will auto
-// hide.
-const char kBrowserControlsHideThreshold[] = "top-controls-hide-threshold";
-
-// Percentage of the browser controls need to be shown before they will auto
-// show.
-const char kBrowserControlsShowThreshold[] = "top-controls-show-threshold";
-
 // Re-rasters everything multiple times to simulate a much slower machine.
 // Give a scale factor to cause raster to take that many times longer to
 // complete, such as --slow-down-raster-scale-factor=25.

@@ -28,7 +28,6 @@
 #include "base/types/optional_ref.h"
 #include "base/types/pass_key.h"
 #include "cc/base/features.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/trees/layer_tree_host.h"
 #include "cc/trees/paint_holding_reason.h"
 #include "components/viz/common/features.h"
@@ -1013,21 +1012,6 @@ void WidgetInputHandlerManager::ClearClient() {
   first_paint_max_delay_timer_.reset();
   recorded_event_metric_for_paint_timing_ = false;
   input_event_queue_->ClearClient();
-}
-
-void WidgetInputHandlerManager::UpdateBrowserControlsState(
-    cc::BrowserControlsState constraints,
-    cc::BrowserControlsState current,
-    bool animate,
-    base::optional_ref<const cc::BrowserControlsOffsetTagModifications>
-        offset_tag_modifications) {
-  if (!input_handler_proxy_) {
-    return;
-  }
-
-  DCHECK(InputThreadTaskRunner()->BelongsToCurrentThread());
-  input_handler_proxy_->UpdateBrowserControlsState(
-      constraints, current, animate, offset_tag_modifications);
 }
 
 void WidgetInputHandlerManager::FlushCompositorQueueForTesting() {

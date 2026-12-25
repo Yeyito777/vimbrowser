@@ -920,14 +920,6 @@ void RenderWidgetHostViewAura::GestureEventAck(
   TRACE_EVENT1("input", "RenderWidgetHostViewAura::GestureEventAck", "type",
                blink::WebInputEvent::GetName(event.GetType()));
   const blink::WebInputEvent::Type event_type = event.GetType();
-  if (event_type == blink::WebGestureEvent::Type::kGestureScrollBegin ||
-      event_type == blink::WebGestureEvent::Type::kGestureScrollEnd) {
-    if (host()->delegate()) {
-      host()->delegate()->SetTopControlsGestureScrollInProgress(
-          event_type == blink::WebGestureEvent::Type::kGestureScrollBegin);
-    }
-  }
-
   // Stop flinging if a GSU event with momentum phase is sent to the renderer
   // but not consumed.
   StopFlingingIfNecessary(event, ack_result);
@@ -1969,11 +1961,6 @@ bool RenderWidgetHostViewAura::SynchronizeVisualProperties(
 void RenderWidgetHostViewAura::OnDidUpdateVisualPropertiesComplete(
     const cc::RenderFrameMetadata& metadata) {
   CHECK(window_);
-
-  if (host()->delegate()) {
-    host()->delegate()->SetTopControlsShownRatio(
-        host(), metadata.top_controls_shown_ratio);
-  }
 
   if (host()->IsHidden()) {
     // When an embedded child responds, we want to accept its changes to the

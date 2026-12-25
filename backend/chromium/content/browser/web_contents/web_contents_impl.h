@@ -462,12 +462,6 @@ class CONTENT_EXPORT WebContentsImpl
   const base::Location& GetCreatorLocation() override;
   const std::optional<blink::mojom::PictureInPictureWindowOptions>&
   GetPictureInPictureOptions() const override;
-  void UpdateBrowserControlsState(
-      cc::BrowserControlsState constraints,
-      cc::BrowserControlsState current,
-      bool animate,
-      const std::optional<cc::BrowserControlsOffsetTagModifications>&
-          offset_tag_modifications) override;
   void SetSupportsDraggableRegions(bool supports_draggable_regions) override;
 
   // Implementation of PageNavigator.
@@ -766,9 +760,6 @@ class CONTENT_EXPORT WebContentsImpl
 
   // RenderWidgetHostDelegate --------------------------------------------------
 
-  void SetTopControlsShownRatio(RenderWidgetHostImpl* render_widget_host,
-                                float ratio) override;
-  void SetTopControlsGestureScrollInProgress(bool in_progress) override;
   bool HandleCursorChange(const ui::Cursor& cursor) override;
   void RenderWidgetCreated(RenderWidgetHostImpl* render_widget_host) override;
   void RenderWidgetDeleted(RenderWidgetHostImpl* render_widget_host) override;

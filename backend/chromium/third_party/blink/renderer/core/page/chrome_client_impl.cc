@@ -854,12 +854,6 @@ void ChromeClientImpl::SetUseExternalPopupMenus(bool value) {
   use_external_popup_menus_ = value;
 }
 
-void ChromeClientImpl::SetBrowserControlsShownRatio(float top_ratio,
-                                                    float bottom_ratio) {
-  DCHECK(web_view_);
-  web_view_->GetBrowserControls().SetShownRatio(top_ratio, bottom_ratio);
-}
-
 bool ChromeClientImpl::ShouldOpenUIElementDuringPageDismissal(
     LocalFrame& frame,
     UIElementType ui_element_type,
@@ -1091,12 +1085,6 @@ gfx::Transform ChromeClientImpl::GetDeviceEmulationTransform() const {
 void ChromeClientImpl::DidUpdateBrowserControls() const {
   DCHECK(web_view_);
   web_view_->DidUpdateBrowserControls();
-}
-
-void ChromeClientImpl::DidUpdateMaxSafeAreaInsets(
-    const gfx::InsetsF& max_safe_area_insets) const {
-  DCHECK(web_view_);
-  web_view_->DidUpdateMaxSafeAreaInsets(max_safe_area_insets);
 }
 
 void ChromeClientImpl::RegisterPopupOpeningObserver(

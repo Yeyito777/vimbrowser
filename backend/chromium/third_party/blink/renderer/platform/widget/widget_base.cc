@@ -448,9 +448,6 @@ void WidgetBase::UpdateVisualProperties(
   Platform::Current()->SetRenderingColorSpace(
       screen_info.display_color_spaces.GetScreenInfoColorSpace());
 
-  LayerTreeHost()->SetBrowserControlsParams(
-      visual_properties.browser_controls_params);
-
   LayerTreeHost()->SetVisualDeviceViewportSize(
       gfx::ScaleToCeiledSize(visual_properties.visible_viewport_size_device_px,
                              screen_info.device_scale_factor));

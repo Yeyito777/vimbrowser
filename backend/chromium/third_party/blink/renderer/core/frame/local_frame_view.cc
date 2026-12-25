@@ -833,26 +833,19 @@ gfx::SizeF LocalFrameView::LargeViewportSizeForViewportUnits() const {
 
   gfx::SizeF layout_size = SmallViewportSizeForViewportUnits();
 
-  BrowserControls& browser_controls = frame_->GetPage()->GetBrowserControls();
-  if (browser_controls.PermittedState() != cc::BrowserControlsState::kHidden) {
-    // We use the layoutSize rather than frameRect to calculate viewport units
-    // so that we get correct results on mobile where the page is laid out into
-    // a rect that may be larger than the viewport (e.g. the 980px fallback
-    // width for desktop pages). Since the layout height is statically set to
-    // be the viewport with browser controls showing, we add the browser
-    // controls height, compensating for page scale as well, since we want to
-    // use the viewport with browser controls hidden for vh (to match Safari).
-    int viewport_width = frame_->GetPage()->GetVisualViewport().Size().width();
-    if (frame_->IsOutermostMainFrame() && layout_size.width() &&
-        viewport_width) {
-      // LINT.IfChange(LargeViewportSizeForViewportUnits)
-      float layout_to_viewport_width_scale_factor =
-          viewport_width / layout_size.width();
-      layout_size.Enlarge(0, (browser_controls.TotalHeight() -
-                              browser_controls.TotalMinHeight()) /
-                                 layout_to_viewport_width_scale_factor);
-      // LINT.ThenChange(//content/public/test/android/dom_utils.cc:GetTopControlsShrinkBlinkHeight)
-    }
+  // We use the layoutSize rather than frameRect to calculate viewport units
+  // so that we get correct results on mobile where the page is laid out into
+  // a rect that may be larger than the viewport (e.g. the 980px fallback
+  // width for desktop pages). Since the layout height is statically set to
+  // be the viewport with browser controls showing, we add the browser
+  // controls height, compensating for page scale as well, since we want to
+  // use the viewport with browser controls hidden for vh (to match Safari).
+  int viewport_width = frame_->GetPage()->GetVisualViewport().Size().width();
+  if (frame_->IsOutermostMainFrame() && layout_size.width() && viewport_width) {
+    float layout_to_viewport_width_scale_factor =
+        viewport_width / layout_size.width();
+    layout_size.Enlarge(0, frame_->GetPage()->GetBrowserControls().TopHeight() /
+                               layout_to_viewport_width_scale_factor);
   }
 
   return layout_size;
@@ -868,10 +861,7 @@ gfx::SizeF LocalFrameView::ViewportSizeForMediaQueries() const {
 }
 
 gfx::SizeF LocalFrameView::DynamicViewportSizeForViewportUnits() const {
-  BrowserControls& browser_controls = frame_->GetPage()->GetBrowserControls();
-  return browser_controls.ShrinkViewport()
-             ? SmallViewportSizeForViewportUnits()
-             : LargeViewportSizeForViewportUnits();
+  return LargeViewportSizeForViewportUnits();
 }
 
 DocumentLifecycle& LocalFrameView::Lifecycle() const {
@@ -1130,8 +1120,9 @@ void LocalFrameView::ViewportSizeChanged() {
   // Change of viewport size after browser controls showing/hiding may affect
   // painting of the background.
   if (layout_view && frame_->IsMainFrame() &&
-      frame_->GetPage()->GetBrowserControls().TotalHeight())
+      frame_->GetPage()->GetBrowserControls().TopHeight()) {
     layout_view->SetShouldCheckForPaintInvalidation();
+  }
 
   if (GetFrame().GetDocument() && !IsInPerformLayout()) {
     InvalidateLayoutForViewportConstrainedObjects();

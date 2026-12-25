@@ -21,12 +21,10 @@
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/traced_value.h"
 #include "base/trace_event/typed_macros.h"
-#include "base/types/optional_ref.h"
 #include "cc/base/devtools_instrumentation.h"
 #include "cc/base/features.h"
 #include "cc/benchmarks/benchmark_instrumentation.h"
 #include "cc/input/browser_controls_offset_manager.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/metrics/compositor_timing_history.h"
 #include "cc/paint/paint_image.h"
 #include "cc/paint/paint_worklet_layer_painter.h"
@@ -170,17 +168,6 @@ void ProxyImpl::InitializePaintWorkletLayerPainterOnImpl(
   TRACE_EVENT0("cc", "ProxyImpl::InitializePaintWorkletLayerPainterOnImpl");
   DCHECK(IsImplThread());
   host_impl_->SetPaintWorkletLayerPainter(std::move(painter));
-}
-
-void ProxyImpl::UpdateBrowserControlsStateOnImpl(
-    BrowserControlsState constraints,
-    BrowserControlsState current,
-    bool animate,
-    base::optional_ref<const BrowserControlsOffsetTagModifications>
-        offset_tag_modifications) {
-  DCHECK(IsImplThread());
-  host_impl_->browser_controls_manager()->UpdateBrowserControlsState(
-      constraints, current, animate, offset_tag_modifications);
 }
 
 void ProxyImpl::InitializeLayerTreeFrameSinkOnImpl(
