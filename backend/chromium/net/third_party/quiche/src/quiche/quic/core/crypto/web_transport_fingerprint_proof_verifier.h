@@ -81,7 +81,6 @@ class QUICHE_EXPORT WebTransportFingerprintProofVerifier
 
     Status status() const { return status_; }
     absl::string_view cert() const { return cert_; }
-    absl::string_view spki_sha256_hash() const { return spki_sha256_hash_; }
 
     ProofVerifyDetails* Clone() const override;
 

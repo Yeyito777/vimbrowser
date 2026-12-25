@@ -53,11 +53,6 @@ class QUICHE_EXPORT QuicPacketWriterWrapper : public QuicPacketWriter {
   using OnWriteDoneCallback =
       quiche::MultiUseCallback<void(size_t, const WriteResult&)>;
 
-  // If set, |on_write_done| will be called after each write.
-  void set_on_write_done(OnWriteDoneCallback on_write_done) {
-    on_write_done_ = std::move(on_write_done);
-  }
-
  private:
   void unset_writer();
 

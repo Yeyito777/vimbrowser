@@ -35,13 +35,6 @@ class QUICHE_EXPORT Http2HeaderBlockHpackListener
     hpack_error_ = true;
   }
 
-  quiche::HttpHeaderBlock release_header_block() {
-    quiche::HttpHeaderBlock block = std::move(header_block_);
-    header_block_ = {};
-    return block;
-  }
-  bool hpack_error() const { return hpack_error_; }
-
  private:
   quiche::HttpHeaderBlock header_block_;
   bool hpack_error_ = false;

@@ -258,27 +258,13 @@ class QUICHE_EXPORT QuicMMsgHdr {
 
 class QUICHE_EXPORT QuicLinuxSocketUtils {
  public:
-  // Return the UDP segment size of |fd|, 0 means segment size has not been set
-  // on this socket. If GSO is not supported, return -1.
-  static int GetUDPSegmentSize(int fd);
-
   // Enable release time on |fd|.
   static bool EnableReleaseTime(int fd, clockid_t clockid);
-
-  // If the msghdr contains an IP_TTL entry, this will set ttl to the correct
-  // value and return true. Otherwise it will return false.
-  static bool GetTtlFromMsghdr(struct msghdr* hdr, int* ttl);
 
   // Set IP(self_address) in |cmsg_data|. Does not touch other fields in the
   // containing cmsghdr.
   static void SetIpInfoInCmsgData(const QuicIpAddress& self_address,
                                   void* cmsg_data);
-
-  // A helper for WritePacket which fills in the cmsg with the supplied self
-  // address.
-  // Returns the length of the packet info structure used.
-  static size_t SetIpInfoInCmsg(const QuicIpAddress& self_address,
-                                cmsghdr* cmsg);
 
   // Writes the packet in |hdr| to the socket, using ::sendmsg.
   static WriteResult WritePacket(int fd, const QuicMsgHdr& hdr,

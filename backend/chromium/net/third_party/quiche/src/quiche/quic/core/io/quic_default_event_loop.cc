@@ -30,21 +30,4 @@ QuicEventLoopFactory* GetDefaultEventLoop() {
 #endif
 }
 
-std::vector<QuicEventLoopFactory*> GetAllSupportedEventLoops() {
-  std::vector<QuicEventLoopFactory*> loops = {QuicPollEventLoopFactory::Get()};
-#ifdef QUICHE_ENABLE_LIBEVENT
-  loops.push_back(QuicLibeventEventLoopFactory::Get());
-  if (QuicLibeventEventLoopFactory::Get()->GetName() !=
-      QuicLibeventEventLoopFactory::GetLevelTriggeredBackendForTests()
-          ->GetName()) {
-    loops.push_back(
-        QuicLibeventEventLoopFactory::GetLevelTriggeredBackendForTests());
-  }
-#endif
-  std::vector<QuicEventLoopFactory*> extra =
-      quiche::GetExtraEventLoopImplementations();
-  loops.insert(loops.end(), extra.begin(), extra.end());
-  return loops;
-}
-
 }  // namespace quic

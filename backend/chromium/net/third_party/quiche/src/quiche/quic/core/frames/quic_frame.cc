@@ -123,17 +123,6 @@ void DeleteFrame(QuicFrame* frame) {
   }
 }
 
-void RemoveFramesForStream(QuicFrames* frames, QuicStreamId stream_id) {
-  auto it = frames->begin();
-  while (it != frames->end()) {
-    if (it->type != STREAM_FRAME || it->stream_frame.stream_id != stream_id) {
-      ++it;
-      continue;
-    }
-    it = frames->erase(it);
-  }
-}
-
 bool HasDatagramFrame(const QuicFrames& frames) {
   for (const QuicFrame& frame : frames) {
     if (frame.type == DATAGRAM_FRAME) {

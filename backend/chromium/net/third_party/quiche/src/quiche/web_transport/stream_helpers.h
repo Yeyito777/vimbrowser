@@ -16,24 +16,6 @@
 
 namespace webtransport {
 
-// Calls `callback` for every contiguous chunk available inside the stream.
-// Returns true if the FIN has been reached.
-inline bool ProcessAllReadableRegions(
-    Stream& stream,
-    quiche::UnretainedCallback<void(absl::string_view)> callback) {
-  for (;;) {
-    Stream::PeekResult peek_result = stream.PeekNextReadableRegion();
-    if (!peek_result.has_data()) {
-      return false;
-    }
-    callback(peek_result.peeked_data);
-    bool fin = stream.SkipBytes(peek_result.peeked_data.size());
-    if (fin) {
-      return true;
-    }
-  }
-}
-
 // Convenience methods to write a single chunk of data into the stream.
 inline absl::Status WriteIntoStream(
     Stream& stream, quiche::QuicheMemSlice slice,

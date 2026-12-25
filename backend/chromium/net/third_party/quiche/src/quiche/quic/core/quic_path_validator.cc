@@ -14,12 +14,10 @@
 
 namespace quic {
 
-class RetryAlarmDelegate : public QuicAlarm::DelegateWithContext {
+class RetryAlarmDelegate : public QuicAlarm::Delegate {
  public:
-  explicit RetryAlarmDelegate(QuicPathValidator* path_validator,
-                              QuicConnectionContext* context)
-      : QuicAlarm::DelegateWithContext(context),
-        path_validator_(path_validator) {}
+  explicit RetryAlarmDelegate(QuicPathValidator* path_validator)
+      : path_validator_(path_validator) {}
   RetryAlarmDelegate(const RetryAlarmDelegate&) = delete;
   RetryAlarmDelegate& operator=(const RetryAlarmDelegate&) = delete;
 
@@ -38,13 +36,12 @@ std::ostream& operator<<(std::ostream& os,
 QuicPathValidator::QuicPathValidator(QuicAlarmFactory* alarm_factory,
                                      QuicConnectionArena* arena,
                                      SendDelegate* send_delegate,
-                                     QuicRandom* random, const QuicClock* clock,
-                                     QuicConnectionContext* context)
+                                     QuicRandom* random, const QuicClock* clock)
     : send_delegate_(send_delegate),
       random_(random),
       clock_(clock),
       retry_timer_(alarm_factory->CreateAlarm(
-          arena->New<RetryAlarmDelegate>(this, context), arena)),
+          arena->New<RetryAlarmDelegate>(this), arena)),
       retry_count_(0u) {}
 
 void QuicPathValidator::OnPathResponse(const QuicPathFrameBuffer& probing_data,

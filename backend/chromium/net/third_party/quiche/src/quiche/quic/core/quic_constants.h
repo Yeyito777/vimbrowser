@@ -237,10 +237,6 @@ inline constexpr QuicByteCount kMaxNumRandomPaddingBytes = 256;
 // contain data from multiple data slices.
 inline constexpr QuicByteCount kQuicStreamSendBufferSliceSize = 4 * 1024;
 
-// For When using Random Initial Packet Numbers, they can start
-// anyplace in the range 1...((2^31)-1) or 0x7fffffff
-QUICHE_EXPORT QuicPacketNumber MaxRandomInitialPacketNumber();
-
 // Used to represent an invalid or no control frame id.
 inline constexpr QuicControlFrameId kInvalidControlFrameId = 0;
 

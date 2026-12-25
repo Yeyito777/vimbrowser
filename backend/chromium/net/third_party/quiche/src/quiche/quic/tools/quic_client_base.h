@@ -39,7 +39,6 @@ class QUIC_EXPORT_PRIVATE PathMigrationContext
         alternative_writer_(std::move(writer)) {}
 
   QuicPacketWriter* WriterToUse() override { return alternative_writer_.get(); }
-  bool ShouldConnectionOwnWriter() const override { return false; }
 
   QuicPacketWriter* ReleaseWriter() { return alternative_writer_.release(); }
 
@@ -203,10 +202,6 @@ class QuicClientBase : public QuicSession::Visitor {
 
   const ParsedQuicVersionVector& supported_versions() const {
     return supported_versions_;
-  }
-
-  void SetSupportedVersions(const ParsedQuicVersionVector& versions) {
-    supported_versions_ = versions;
   }
 
   QuicConfig* config() { return &config_; }

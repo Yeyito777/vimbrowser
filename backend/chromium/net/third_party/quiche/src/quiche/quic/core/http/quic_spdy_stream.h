@@ -59,19 +59,6 @@ class QUICHE_EXPORT QuicSpdyStream
       public QpackDecodedHeadersAccumulator::Visitor {
  public:
   // Visitor receives callbacks from the stream.
-  class QUICHE_EXPORT Visitor {
-   public:
-    Visitor() {}
-    Visitor(const Visitor&) = delete;
-    Visitor& operator=(const Visitor&) = delete;
-
-    // Called when the stream is closed.
-    virtual void OnClose(QuicSpdyStream* stream) = 0;
-
-   protected:
-    virtual ~Visitor() {}
-  };
-
   class QUICHE_EXPORT Http3DatagramVisitor {
    public:
     virtual ~Http3DatagramVisitor() {}
@@ -171,8 +158,6 @@ class QUICHE_EXPORT QuicSpdyStream
   bool HasBytesToRead() const;
   QuicByteCount ReadableBytes() const;
 
-  void set_visitor(Visitor* visitor) { visitor_ = visitor; }
-
   bool headers_decompressed() const { return headers_decompressed_; }
 
   const QuicHeaderList& header_list() const { return header_list_; }
@@ -190,10 +175,6 @@ class QUICHE_EXPORT QuicSpdyStream
   // Returns true if FIN has been received and either trailers have been fully
   // read and consumed or there are no trailers.
   bool FinishedReadingTrailers() const;
-
-  // Returns true if the sequencer has delivered the FIN, and no more body bytes
-  // will be available.
-  bool IsSequencerClosed() { return sequencer()->IsClosed(); }
 
   // QpackDecodedHeadersAccumulator::Visitor implementation.
   void OnHeadersDecoded(QuicHeaderList headers,
@@ -292,17 +273,9 @@ class QUICHE_EXPORT QuicSpdyStream
                                        size_t* final_byte_offset,
                                        quiche::HttpHeaderBlock* trailers);
 
-  Visitor* visitor() { return visitor_; }
-
   void set_headers_decompressed(bool val) { headers_decompressed_ = val; }
 
   virtual bool uses_capsules() const { return capsule_parser_ != nullptr; }
-
-  void set_ack_listener(
-      quiche::QuicheReferenceCountedPointer<QuicAckListenerInterface>
-          ack_listener) {
-    ack_listener_ = std::move(ack_listener);
-  }
 
   void OnWriteSideInDataRecvdState() override;
 
@@ -389,8 +362,6 @@ class QUICHE_EXPORT QuicSpdyStream
   QuicSpdySession* spdy_session_;
 
   bool on_body_available_called_because_sequencer_is_closed_;
-
-  Visitor* visitor_;
 
   // True if read side processing is blocked while waiting for callback from
   // QPACK decoder.

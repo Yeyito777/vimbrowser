@@ -148,11 +148,6 @@ ParseQuicVersionString(absl::string_view version_string);
 QUICHE_EXPORT QuicVersionLabel
 CreateQuicVersionLabel(ParsedQuicVersion parsed_version);
 
-// Constructs a QuicVersionLabelVector from the provided
-// ParsedQuicVersionVector.
-QUICHE_EXPORT QuicVersionLabelVector
-CreateQuicVersionLabelVector(const ParsedQuicVersionVector& versions);
-
 // Helper function which translates from a QuicVersionLabel to a string.
 QUICHE_EXPORT std::string QuicVersionLabelToString(
     QuicVersionLabel version_label);

@@ -71,19 +71,6 @@ enum class SocketProtocol {
   kRawIp,
 };
 
-inline absl::string_view GetProtocolName(SocketProtocol protocol) {
-  switch (protocol) {
-    case SocketProtocol::kUdp:
-      return "UDP";
-    case SocketProtocol::kTcp:
-      return "TCP";
-    case SocketProtocol::kRawIp:
-      return "RAW_IP";
-  }
-
-  return "unknown";
-}
-
 struct AcceptResult {
   // Socket for interacting with the accepted connection.
   SocketFd fd;

@@ -37,21 +37,6 @@ class QUICHE_EXPORT QuicTimeAccumulator {
     QUICHE_DCHECK(!IsRunning());
   }
 
-  // Get total elapsed time between COMPLETED Start/Stop pairs.
-  QuicTime::Delta GetTotalElapsedTime() const { return total_elapsed_; }
-
-  // Get total elapsed time between COMPLETED Start/Stop pairs, plus, if it is
-  // running, the elapsed time between |last_start_time_| and |now|.
-  QuicTime::Delta GetTotalElapsedTime(QuicTime now) const {
-    if (!IsRunning()) {
-      return total_elapsed_;
-    }
-    if (now <= last_start_time_) {
-      return total_elapsed_;
-    }
-    return total_elapsed_ + (now - last_start_time_);
-  }
-
  private:
   //
   //                                       |last_start_time_|

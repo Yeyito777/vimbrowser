@@ -466,20 +466,6 @@ QUICHE_EXPORT std::ostream& operator<<(std::ostream& os,
   return os;
 }
 
-std::string EcnCodepointToString(QuicEcnCodepoint ecn) {
-  switch (ecn) {
-    case ECN_NOT_ECT:
-      return "Not-ECT";
-    case ECN_ECT0:
-      return "ECT(0)";
-    case ECN_ECT1:
-      return "ECT(1)";
-    case ECN_CE:
-      return "CE";
-  }
-  return "";  // Handle compilation on windows for invalid enums
-}
-
 bool operator==(const QuicSSLConfig& lhs, const QuicSSLConfig& rhs) {
   return lhs.early_data_enabled == rhs.early_data_enabled &&
          lhs.disable_ticket_support == rhs.disable_ticket_support &&

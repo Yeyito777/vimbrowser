@@ -65,13 +65,6 @@ class QUICHE_EXPORT WebTransportWriteBlockedList
   void AddStream(QuicStreamId stream_id) override;
   bool IsStreamBlocked(QuicStreamId stream_id) const override;
 
-  size_t NumRegisteredGroups() const {
-    return web_transport_session_schedulers_.size();
-  }
-  size_t NumRegisteredHttpStreams() const {
-    return main_schedule_.NumRegistered() - NumRegisteredGroups();
-  }
-
  private:
   // ScheduleKey represents anything that can be put into the main scheduler,
   // which is either:

@@ -269,20 +269,6 @@ const char* ErrorCodeToString(SpdyErrorCode error_code) {
   return "UNKNOWN_ERROR_CODE";
 }
 
-const char* WriteSchedulerTypeToString(WriteSchedulerType type) {
-  switch (type) {
-    case WriteSchedulerType::LIFO:
-      return "LIFO";
-    case WriteSchedulerType::SPDY:
-      return "SPDY";
-    case WriteSchedulerType::HTTP2:
-      return "HTTP2";
-    case WriteSchedulerType::FIFO:
-      return "FIFO";
-  }
-  return "UNKNOWN";
-}
-
 size_t GetNumberRequiredContinuationFrames(size_t size) {
   QUICHE_DCHECK_GT(size, kHttp2MaxControlFrameSendSize);
   size_t overflow = size - kHttp2MaxControlFrameSendSize;
@@ -303,8 +289,6 @@ const char* const kHttp2ProtocolHeader = ":protocol";
 const char* const kHttp2StatusHeader = ":status";
 
 bool SpdyFrameIR::fin() const { return false; }
-
-int SpdyFrameIR::flow_control_window_consumed() const { return 0; }
 
 bool SpdyFrameWithFinIR::fin() const { return fin_; }
 
@@ -336,10 +320,6 @@ void SpdyDataIR::Visit(SpdyFrameVisitor* visitor) const {
 }
 
 SpdyFrameType SpdyDataIR::frame_type() const { return SpdyFrameType::DATA; }
-
-int SpdyDataIR::flow_control_window_consumed() const {
-  return padded_ ? 1 + padding_payload_len_ + data_len_ : data_len_;
-}
 
 size_t SpdyDataIR::size() const {
   return kFrameHeaderSize +
@@ -576,14 +556,6 @@ SpdyFrameType SpdyUnknownIR::frame_type() const {
 
 size_t SpdyUnknownIR::size() const {
   return kFrameHeaderSize + payload_.size();
-}
-
-int SpdyUnknownIR::flow_control_window_consumed() const {
-  if (frame_type() == SpdyFrameType::DATA) {
-    return payload_.size();
-  } else {
-    return 0;
-  }
 }
 
 // Wire size of pad length field.

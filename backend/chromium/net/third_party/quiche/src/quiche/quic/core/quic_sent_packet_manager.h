@@ -201,13 +201,6 @@ class QUICHE_EXPORT QuicSentPacketManager {
     return send_algorithm_->BandwidthEstimate();
   }
 
-  // Returns the size of the current congestion window in number of
-  // kDefaultTCPMSS-sized segments. Note, this is not the *available* window.
-  // Some send algorithms may not use a congestion window and will return 0.
-  QuicPacketCount GetCongestionWindowInTcpMss() const {
-    return send_algorithm_->GetCongestionWindow() / kDefaultTCPMSS;
-  }
-
   // Returns the number of packets of length |max_packet_length| which fit in
   // the current congestion window. More packets may end up in flight if the
   // congestion window has been recently reduced, of if non-full packets are
@@ -220,10 +213,6 @@ class QUICHE_EXPORT QuicSentPacketManager {
   // Returns the size of the current congestion window size in bytes.
   QuicByteCount GetCongestionWindowInBytes() const {
     return send_algorithm_->GetCongestionWindow();
-  }
-
-  QuicBandwidth GetPacingRate() const {
-    return send_algorithm_->PacingRate(GetBytesInFlight());
   }
 
   // Returns the number of bytes that are considered in-flight, i.e. not lost or

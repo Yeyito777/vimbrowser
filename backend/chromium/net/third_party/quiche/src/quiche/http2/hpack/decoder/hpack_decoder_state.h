@@ -90,10 +90,6 @@ class QUICHE_EXPORT HpackDecoderState : public HpackWholeEntryListener {
     return decoder_tables_.current_header_table_size();
   }
 
-  const HpackDecoderTables& decoder_tables_for_test() const {
-    return decoder_tables_;
-  }
-
  private:
   friend class test::HpackDecoderStatePeer;
 

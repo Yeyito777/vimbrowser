@@ -165,7 +165,6 @@ class QUICHE_EXPORT QuicCryptoClientStream : public QuicCryptoClientStreamBase {
                                       size_t result_len,
                                       std::string* result) = 0;
 
-
   };
 
   // ProofHandler is an interface that handles callbacks from the crypto
@@ -226,10 +225,6 @@ class QUICHE_EXPORT QuicCryptoClientStream : public QuicCryptoClientStreamBase {
   bool ExportKeyingMaterial(absl::string_view label, absl::string_view context,
                             size_t result_len, std::string* result) override;
  protected:
-  void set_handshaker(std::unique_ptr<HandshakerInterface> handshaker) {
-    handshaker_ = std::move(handshaker);
-  }
-
  private:
   friend class test::QuicCryptoClientStreamPeer;
   std::unique_ptr<HandshakerInterface> handshaker_;

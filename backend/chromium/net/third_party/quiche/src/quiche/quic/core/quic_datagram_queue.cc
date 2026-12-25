@@ -36,7 +36,7 @@ DatagramStatus QuicDatagramQueue::SendOrQueueDatagram(
   // application.
   if (queue_.empty()) {
     DatagramResult result = session_->SendDatagram(absl::MakeSpan(&datagram, 1),
-                                                   /*flush=*/force_flush_);
+                                                   /*flush=*/false);
     if (result.status != DATAGRAM_STATUS_BLOCKED) {
       if (observer_) {
         observer_->OnDatagramProcessed(result.status);

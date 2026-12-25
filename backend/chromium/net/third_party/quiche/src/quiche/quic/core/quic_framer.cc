@@ -88,11 +88,6 @@ uint8_t PacketNumberLengthToOnWireValue(
   return packet_number_length - 1;
 }
 
-QuicPacketNumberLength GetShortHeaderPacketNumberLength(uint8_t type) {
-  QUICHE_DCHECK(!(type & FLAGS_LONG_HEADER));
-  return static_cast<QuicPacketNumberLength>((type & 0x03) + 1);
-}
-
 uint8_t LongHeaderTypeToOnWireValue(QuicLongHeaderType type,
                                     const ParsedQuicVersion& version) {
   switch (type) {
@@ -128,10 +123,6 @@ QuicLongHeaderType GetLongHeaderType(uint8_t type,
       QUIC_BUG(quic_bug_10850_4) << "Unreachable statement";
       return INVALID_PACKET_TYPE;
   }
-}
-
-QuicPacketNumberLength GetLongHeaderPacketNumberLength(uint8_t type) {
-  return static_cast<QuicPacketNumberLength>((type & 0x03) + 1);
 }
 
 // Used to get packet number space before packet gets decrypted.
@@ -302,12 +293,10 @@ QuicFramer::QuicFramer(const ParsedQuicVersionVector& supported_versions,
       potential_peer_key_update_attempt_count_(0),
       first_sending_packet_number_(FirstSendingPacketNumber()),
       data_producer_(nullptr),
-      expected_client_connection_id_length_(0),
       last_written_packet_number_length_(0),
       peer_ack_delay_exponent_(kDefaultAckDelayExponent),
       local_ack_delay_exponent_(kDefaultAckDelayExponent),
-      current_received_frame_type_(0),
-      previously_received_frame_type_(0) {
+      current_received_frame_type_(0) {
   QUICHE_DCHECK(!supported_versions.empty());
   version_ = supported_versions_[0];
   QUICHE_DCHECK(version_.IsKnown())
@@ -1100,10 +1089,8 @@ bool QuicFramer::ProcessIetfDataPacket(QuicDataReader* encrypted_reader,
 
   // Handle the payload.
   current_received_frame_type_ = 0;
-  previously_received_frame_type_ = 0;
   if (!ProcessIetfFrameData(&reader, *header, decrypted_level)) {
     current_received_frame_type_ = 0;
-    previously_received_frame_type_ = 0;
     QUICHE_DCHECK_NE(QUIC_NO_ERROR,
                      error_);  // ProcessIetfFrameData sets the error.
     QUICHE_DCHECK_NE("", detailed_error_);
@@ -1112,7 +1099,6 @@ bool QuicFramer::ProcessIetfDataPacket(QuicDataReader* encrypted_reader,
     return false;
   }
   current_received_frame_type_ = 0;
-  previously_received_frame_type_ = 0;
 
   visitor_->OnPacketComplete();
   return true;
@@ -1339,8 +1325,7 @@ bool QuicFramer::ValidateReceivedConnectionIds(const QuicPacketHeader& header) {
 
 bool QuicFramer::ProcessIetfPacketHeader(QuicDataReader* reader,
                                          QuicPacketHeader* header) {
-  uint8_t expected_destination_connection_id_length =
-      expected_client_connection_id_length_;
+  uint8_t expected_destination_connection_id_length = 0;
   QuicVersionLabel version_label;
   bool has_length_prefix;
   std::string detailed_error;
@@ -1449,7 +1434,6 @@ bool QuicFramer::ProcessIetfFrameData(QuicDataReader* reader,
           EncryptionLevelToString(decrypted_level)));
       return RaiseError(IETF_QUIC_PROTOCOL_VIOLATION);
     }
-    previously_received_frame_type_ = current_received_frame_type_;
     current_received_frame_type_ = frame_type;
 
     // Is now the number of bytes into which the frame type was encoded.
@@ -1816,11 +1800,6 @@ inline uint8_t GetMaskFromNumBits(uint8_t num_bits) {
 // Extract |num_bits| from |flags| offset by |offset|.
 uint8_t ExtractBits(uint8_t flags, uint8_t num_bits, uint8_t offset) {
   return (flags >> offset) & GetMaskFromNumBits(num_bits);
-}
-
-// Extract the bit at position |offset| from |flags| as a bool.
-bool ExtractBit(uint8_t flags, uint8_t offset) {
-  return ((flags >> offset) & GetMaskFromNumBits(1)) != 0;
 }
 
 // Set |num_bits|, offset by |offset| to |val| in |flags|.

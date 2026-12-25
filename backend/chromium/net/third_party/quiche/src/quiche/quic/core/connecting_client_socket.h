@@ -77,11 +77,6 @@ class QUICHE_EXPORT ConnectingClientSocket {
   // Gets the address assigned to a connected socket.
   virtual absl::StatusOr<QuicSocketAddress> GetLocalAddress() = 0;
 
-  // Blocking read. Receives and returns a buffer of up to `max_size` bytes from
-  // socket. Returns status on error.
-  virtual absl::StatusOr<quiche::QuicheMemSlice> ReceiveBlocking(
-      QuicByteCount max_size) = 0;
-
   // Asynchronous read. Receives up to `max_size` bytes from socket. If
   // no data is synchronously available to be read, waits until some data is
   // available or the socket is closed. On completion, calls ReceiveComplete()

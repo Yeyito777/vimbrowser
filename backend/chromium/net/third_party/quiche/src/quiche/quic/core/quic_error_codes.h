@@ -791,11 +791,6 @@ QUICHE_EXPORT inline std::string HistogramEnumString(QuicErrorCode enum_value) {
   return QuicErrorCodeToString(enum_value);
 }
 
-QUICHE_EXPORT inline std::string HistogramEnumDescription(
-    QuicErrorCode /*dummy*/) {
-  return "cause";
-}
-
 }  // namespace quic
 
 #endif  // QUICHE_QUIC_CORE_QUIC_ERROR_CODES_H_

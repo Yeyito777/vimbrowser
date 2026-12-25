@@ -328,10 +328,6 @@ size_t SpdyFramer::SpdyFrameIterator::NextFrame(ZeroCopyOutputBuffer* output) {
   return ok ? free_bytes_before - output->BytesFree() : 0;
 }
 
-bool SpdyFramer::SpdyFrameIterator::HasNextFrame() const {
-  return has_next_frame_;
-}
-
 SpdyFramer::SpdyHeaderFrameIterator::SpdyHeaderFrameIterator(
     SpdyFramer* framer, std::unique_ptr<const SpdyHeadersIR> headers_ir)
     : SpdyFrameIterator(framer), headers_ir_(std::move(headers_ir)) {
@@ -389,10 +385,6 @@ size_t SpdyFramer::SpdyControlFrameIterator::NextFrame(
   size_t size_written = framer_->SerializeFrame(*frame_ir_, output);
   has_next_frame_ = false;
   return size_written;
-}
-
-bool SpdyFramer::SpdyControlFrameIterator::HasNextFrame() const {
-  return has_next_frame_;
 }
 
 const SpdyFrameIR* SpdyFramer::SpdyControlFrameIterator::GetIR() const {
@@ -956,12 +948,6 @@ SpdySerializedFrame SpdyFramer::SerializeFrame(const SpdyFrameIR& frame) {
   return visitor.ReleaseSerializedFrame();
 }
 
-uint8_t SpdyFramer::GetSerializedFlags(const SpdyFrameIR& frame) {
-  FlagsSerializationVisitor visitor;
-  frame.Visit(&visitor);
-  return visitor.flags();
-}
-
 bool SpdyFramer::SerializeData(const SpdyDataIR& data_ir,
                                ZeroCopyOutputBuffer* output) const {
   uint8_t flags = DATA_FLAG_NONE;
@@ -1365,14 +1351,6 @@ HpackEncoder* SpdyFramer::GetHpackEncoder() {
 
 void SpdyFramer::UpdateHeaderEncoderTableSize(uint32_t value) {
   GetHpackEncoder()->ApplyHeaderTableSizeSetting(value);
-}
-
-size_t SpdyFramer::header_encoder_table_size() const {
-  if (hpack_encoder_ == nullptr) {
-    return kDefaultHeaderTableSizeSetting;
-  } else {
-    return hpack_encoder_->CurrentHeaderTableSizeSetting();
-  }
 }
 
 }  // namespace spdy

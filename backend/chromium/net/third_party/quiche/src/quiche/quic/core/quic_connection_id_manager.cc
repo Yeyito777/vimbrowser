@@ -29,13 +29,11 @@ QuicConnectionIdData::QuicConnectionIdData(
 
 namespace {
 
-class RetirePeerIssuedConnectionIdAlarm
-    : public QuicAlarm::DelegateWithContext {
+class RetirePeerIssuedConnectionIdAlarm : public QuicAlarm::Delegate {
  public:
   explicit RetirePeerIssuedConnectionIdAlarm(
-      QuicConnectionIdManagerVisitorInterface* visitor,
-      QuicConnectionContext* context)
-      : QuicAlarm::DelegateWithContext(context), visitor_(visitor) {}
+      QuicConnectionIdManagerVisitorInterface* visitor)
+      : visitor_(visitor) {}
   RetirePeerIssuedConnectionIdAlarm(const RetirePeerIssuedConnectionIdAlarm&) =
       delete;
   RetirePeerIssuedConnectionIdAlarm& operator=(
@@ -71,12 +69,11 @@ QuicPeerIssuedConnectionIdManager::QuicPeerIssuedConnectionIdManager(
     size_t active_connection_id_limit,
     const QuicConnectionId& initial_peer_issued_connection_id,
     const QuicClock* clock, QuicAlarmFactory* alarm_factory,
-    QuicConnectionIdManagerVisitorInterface* visitor,
-    QuicConnectionContext* context)
+    QuicConnectionIdManagerVisitorInterface* visitor)
     : active_connection_id_limit_(active_connection_id_limit),
       clock_(clock),
       retire_connection_id_alarm_(alarm_factory->CreateAlarm(
-          new RetirePeerIssuedConnectionIdAlarm(visitor, context))) {
+          new RetirePeerIssuedConnectionIdAlarm(visitor))) {
   QUICHE_DCHECK_GE(active_connection_id_limit_, 2u);
   QUICHE_DCHECK(!initial_peer_issued_connection_id.IsEmpty());
   active_connection_id_data_.emplace_back<const QuicConnectionId&, uint64_t,

@@ -41,8 +41,6 @@ class QUICHE_EXPORT QuicClientSessionCache : public SessionCache {
   void OnNewTokenReceived(const QuicServerId& server_id,
                           absl::string_view token) override;
 
-  void RemoveExpiredEntries(QuicWallTime now) override;
-
   void Clear() override;
 
   size_t GetSize() const override;

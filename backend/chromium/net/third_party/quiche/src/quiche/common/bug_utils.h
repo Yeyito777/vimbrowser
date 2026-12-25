@@ -48,11 +48,6 @@ struct QUICHE_NO_EXPORT GenericBugOptions {
     return *this;
   }
 
-  GenericBugOptions& SetBugListener(GenericBugListener* listener) {
-    this->bug_listener = listener;
-    return *this;
-  }
-
   absl::LogSeverity severity;
   const char* const file_name;
   const int line;
@@ -63,11 +58,6 @@ struct QUICHE_NO_EXPORT GenericBugOptions {
   // access from GenericBugStreamHandler, whose scope is strictly narrower.
   GenericBugListener* bug_listener = nullptr;
 };
-
-QUICHE_EXPORT inline GenericBugOptions DefaultBugOptions(const char* file_name,
-                                                         int line) {
-  return GenericBugOptions(absl::kLogDebugFatal, file_name, line);
-}
 
 // Called if a GENERIC_BUG is hit, but logging is omitted.
 QUICHE_EXPORT void GenericBugWithoutLog(const char* bug_id,
@@ -109,9 +99,6 @@ class QUICHE_EXPORT GenericBugStreamHandler {
                                     const char* file, int line,
                                     absl::string_view log_message);
 
-  // Allows overriding the internal implementation. Call with nullptr to make
-  // this class a no-op. This getter and setter are thread-safe.
-  static void SetOverrideFunction(OverrideFunction override_function);
   static OverrideFunction GetOverrideFunction();
 
  private:

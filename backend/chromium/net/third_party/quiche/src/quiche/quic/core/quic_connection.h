@@ -60,10 +60,8 @@
 #include "quiche/quic/core/frames/quic_window_update_frame.h"
 #include "quiche/quic/core/quic_alarm_factory.h"
 #include "quiche/quic/core/quic_bandwidth.h"
-#include "quiche/quic/core/quic_blocked_writer_interface.h"
 #include "quiche/quic/core/quic_coalesced_packet.h"
 #include "quiche/quic/core/quic_connection_alarms.h"
-#include "quiche/quic/core/quic_connection_context.h"
 #include "quiche/quic/core/quic_connection_id.h"
 #include "quiche/quic/core/quic_connection_id_manager.h"
 #include "quiche/quic/core/quic_connection_stats.h"
@@ -432,7 +430,6 @@ class QUICHE_EXPORT QuicConnectionHelperInterface {
 
 class QUICHE_EXPORT QuicConnection
     : public QuicFramerVisitorInterface,
-      public QuicBlockedWriterInterface,
       public QuicPacketCreator::DelegateInterface,
       public QuicSentPacketManager::NetworkChangeVisitor,
       public QuicNetworkBlackholeDetector::Delegate,
@@ -519,15 +516,6 @@ class QUICHE_EXPORT QuicConnection
   virtual void ProcessUdpPacket(const QuicSocketAddress& self_address,
                                 const QuicSocketAddress& peer_address,
                                 const QuicReceivedPacket& packet);
-
-  // QuicBlockedWriterInterface
-  // Called when the underlying connection becomes writable to allow queued
-  // writes to happen.
-  void OnBlockedWriterCanWrite() override;
-
-  bool IsWriterBlocked() const override {
-    return writer_ != nullptr && writer_->IsWriteBlocked();
-  }
 
   // Called when the caller thinks it's worth a try to write.
   // TODO(fayang): consider unifying this with QuicSession::OnCanWrite.
@@ -722,8 +710,6 @@ class QUICHE_EXPORT QuicConnection
   }
 
   bool HasQueuedPackets() const { return !buffered_packets_.empty(); }
-  // Testing only. TODO(ianswett): Use a peer instead.
-  size_t NumQueuedPackets() const { return buffered_packets_.size(); }
 
   // Returns true if the connection has queued packets or frames.
   bool HasQueuedData() const;
@@ -888,24 +874,6 @@ class QUICHE_EXPORT QuicConnection
     return last_received_packet_info_.decrypted_level;
   }
 
-  const QuicSocketAddress& last_packet_source_address() const {
-    return last_received_packet_info_.source_address;
-  }
-
-  // This setting may be changed during the crypto handshake in order to
-  // enable/disable padding of different packets in the crypto handshake.
-  //
-  // This setting should never be set to false in public facing endpoints. It
-  // can only be set to false if there is some other mechanism of preventing
-  // amplification attacks, such as ICE (plus its a non-standard quic).
-  void set_fully_pad_crypto_handshake_packets(bool new_value) {
-    packet_creator_.set_fully_pad_crypto_handshake_packets(new_value);
-  }
-
-  bool fully_pad_during_crypto_handshake() const {
-    return packet_creator_.fully_pad_crypto_handshake_packets();
-  }
-
   bool IsPathDegrading() const { return is_path_degrading_; }
 
   // Attempts to process any queued undecryptable packets.
@@ -1034,54 +1002,24 @@ class QUICHE_EXPORT QuicConnection
     SendPingAtLevel(framer().GetEncryptionLevelToSendApplicationData());
   }
 
-  // Returns one server connection ID that associates the current session in the
-  // session map.
-  virtual QuicConnectionId GetOneActiveServerConnectionId() const;
-
   // Instantiates connection ID manager.
   void CreateConnectionIdManager();
 
   // Log QUIC_BUG if there is pending frames for the stream with |id|.
   void QuicBugIfHasPendingFrames(QuicStreamId id) const;
 
-  QuicConnectionContext* context() override { return &context_; }
-
-  void set_context_listener(
-      std::unique_ptr<QuicConnectionContextListener> listener) {
-    context_.listener.swap(listener);
-  }
-
-  void set_tracer(std::unique_ptr<QuicConnectionTracer> tracer) {
-    context_.tracer.swap(tracer);
-  }
-
-  void set_bug_listener(std::unique_ptr<QuicBugListener> bug_listener) {
-    context_.bug_listener.swap(bug_listener);
-  }
-
   bool in_probe_time_out() const { return in_probe_time_out_; }
-
-  QuicNetworkBlackholeDetector& blackhole_detector() {
-    return blackhole_detector_;
-  }
 
   // Ensures the network blackhole delay is longer than path degrading delay.
   static QuicTime::Delta CalculateNetworkBlackholeDelay(
       QuicTime::Delta blackhole_delay, QuicTime::Delta path_degrading_delay,
       QuicTime::Delta pto_delay);
 
-  void DisableLivenessTesting() { liveness_testing_disabled_ = true; }
-
   void AddKnownServerAddress(const QuicSocketAddress& address);
 
   // Returns true if the client is validating the server preferred address which
   // hasn't been used before.
   bool IsValidatingServerPreferredAddress() const;
-
-  // True if received long packet header contains source connection ID.
-  bool PeerIssuesConnectionIds() const {
-    return peer_issued_cid_manager_ != nullptr;
-  }
 
   bool quic_close_on_idle_timeout() const { return false; }
 
@@ -1535,8 +1473,6 @@ class QUICHE_EXPORT QuicConnection
     return packet_info.destination_connection_id;
   }
 
-  QuicConnectionContext context_;
-
   QuicFramer framer_;
 
   QuicConnectionHelperInterface* helper_;           // Not owned.
@@ -1732,7 +1668,6 @@ class QUICHE_EXPORT QuicConnection
   // True if we are currently processing OnRetransmissionTimeout.
   bool in_probe_time_out_ : 1 = false;
   // If true, disable liveness testing.
-  bool liveness_testing_disabled_ : 1 = false;
   // Client side only.
   bool active_migration_disabled_ : 1 = false;
 };

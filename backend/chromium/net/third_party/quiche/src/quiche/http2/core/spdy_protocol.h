@@ -285,9 +285,6 @@ QUICHE_EXPORT SpdyErrorCode ParseErrorCode(uint32_t wire_error_code);
 // for logging/debugging.
 QUICHE_EXPORT const char* ErrorCodeToString(SpdyErrorCode error_code);
 
-// Serialize |type| to string for logging/debugging.
-QUICHE_EXPORT const char* WriteSchedulerTypeToString(WriteSchedulerType type);
-
 // Minimum size of a frame, in octets.
 inline constexpr size_t kFrameMinimumSize = kFrameHeaderSize;
 
@@ -381,19 +378,6 @@ class QUICHE_EXPORT StreamPrecedence {
     return std::holds_alternative<SpdyPriority>(precedence_);
   }
 
-  // Returns SPDY 3.x priority value. If |is_spdy3_priority()| is true, this is
-  // the value provided at construction, clamped to the legal priority
-  // range. Otherwise, it is the HTTP/2 stream weight mapped to a SPDY 3.x
-  // priority value, where minimum weight 1 corresponds to priority 7 (lowest
-  // precedence) and maximum weight 256 corresponds to priority 0 (highest
-  // precedence).
-  SpdyPriority spdy3_priority() const {
-    return is_spdy3_priority()
-               ? std::get<SpdyPriority>(precedence_)
-               : Http2WeightToSpdy3Priority(
-                     std::get<Http2StreamDependency>(precedence_).weight);
-  }
-
   // Returns HTTP/2 parent stream ID. If |is_spdy3_priority()| is false, this is
   // the value provided at construction, otherwise it is |kHttp2RootStreamId|.
   StreamIdType parent_id() const {
@@ -463,10 +447,6 @@ class QUICHE_EXPORT SpdyFrameIR {
   // value for a const frame.
   virtual size_t size() const = 0;
 
-  // Returns the number of bytes of flow control window that would be consumed
-  // by this frame if written to the wire.
-  virtual int flow_control_window_consumed() const;
-
  protected:
   SpdyFrameIR() : stream_id_(0) {}
   explicit SpdyFrameIR(SpdyStreamId stream_id) : stream_id_(stream_id) {}
@@ -502,10 +482,6 @@ class QUICHE_EXPORT SpdyFrameWithHeaderBlockIR : public SpdyFrameWithFinIR {
   ~SpdyFrameWithHeaderBlockIR() override;
 
   const quiche::HttpHeaderBlock& header_block() const { return header_block_; }
-  void set_header_block(quiche::HttpHeaderBlock header_block) {
-    // Deep copy.
-    header_block_ = std::move(header_block);
-  }
   void SetHeader(absl::string_view name, absl::string_view value) {
     header_block_[name] = value;
   }
@@ -564,8 +540,6 @@ class QUICHE_EXPORT SpdyDataIR : public SpdyFrameWithFinIR {
   void Visit(SpdyFrameVisitor* visitor) const override;
 
   SpdyFrameType frame_type() const override;
-
-  int flow_control_window_consumed() const override;
 
   size_t size() const override;
 
@@ -835,9 +809,6 @@ class QUICHE_EXPORT SpdyAltSvcIR : public SpdyFrameIR {
   }
 
   void set_origin(std::string origin) { origin_ = std::move(origin); }
-  void add_altsvc(const SpdyAltSvcWireFormat::AlternativeService& altsvc) {
-    altsvc_vector_.push_back(altsvc);
-  }
 
   void Visit(SpdyFrameVisitor* visitor) const override;
 
@@ -951,8 +922,6 @@ class QUICHE_EXPORT SpdyUnknownIR : public SpdyFrameIR {
   void Visit(SpdyFrameVisitor* visitor) const override;
 
   SpdyFrameType frame_type() const override;
-
-  int flow_control_window_consumed() const override;
 
   size_t size() const override;
 

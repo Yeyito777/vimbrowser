@@ -86,23 +86,4 @@ bool QuicheHostnameUtils::IsValidSNI(absl::string_view sni) {
          IsCanonicalizedHostCompliant(canonicalized_host);
 }
 
-// static
-std::string QuicheHostnameUtils::NormalizeHostname(absl::string_view hostname) {
-  url::CanonHostInfo host_info;
-  std::string host = CanonicalizeHost(hostname, &host_info);
-
-  // Walk backwards over the string, stopping at the first trailing dot.
-  size_t host_end = host.length();
-  while (host_end != 0 && host[host_end - 1] == '.') {
-    host_end--;
-  }
-
-  // Erase the trailing dots.
-  if (host_end != host.length()) {
-    host.erase(host_end, host.length() - host_end);
-  }
-
-  return host;
-}
-
 }  // namespace quiche

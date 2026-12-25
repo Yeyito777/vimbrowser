@@ -16,10 +16,8 @@
 
 namespace quic {
 
-QpackInstructionEncoder::QpackInstructionEncoder(
-    HuffmanEncoding huffman_encoding)
-    : huffman_encoding_(huffman_encoding),
-      use_huffman_(false),
+QpackInstructionEncoder::QpackInstructionEncoder()
+    : use_huffman_(false),
       string_length_(0),
       byte_(0),
       state_(State::kOpcode),
@@ -145,17 +143,16 @@ void QpackInstructionEncoder::DoStartString(absl::string_view name,
       (field_->type == QpackInstructionFieldType::kName) ? name : value;
   string_length_ = string_to_write.size();
 
-  if (huffman_encoding_ == HuffmanEncoding::kEnabled) {
-    size_t encoded_size = http2::HuffmanSize(string_to_write);
-    use_huffman_ = encoded_size < string_length_;
+  size_t encoded_size = http2::HuffmanSize(string_to_write);
+  use_huffman_ = encoded_size < string_length_;
 
-    if (use_huffman_) {
-      QUICHE_DCHECK_EQ(0, byte_ & (1 << field_->param));
-      byte_ |= (1 << field_->param);
+  if (use_huffman_) {
+    QUICHE_DCHECK_EQ(0, byte_ & (1 << field_->param));
+    byte_ |= (1 << field_->param);
 
-      string_length_ = encoded_size;
-    }
+    string_length_ = encoded_size;
   }
+
   state_ = State::kVarintEncode;
 }
 

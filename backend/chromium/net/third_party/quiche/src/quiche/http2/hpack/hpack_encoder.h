@@ -89,18 +89,6 @@ class QUICHE_EXPORT HpackEncoder {
     return header_table_.settings_size_bound();
   }
 
-  // This HpackEncoder will use |policy| to determine whether to insert header
-  // name-value pairs into the dynamic table.
-  void SetIndexingPolicy(IndexingPolicy policy) {
-    should_index_ = std::move(policy);
-  }
-
-  // |listener| will be invoked for each header name-value pair processed by
-  // this encoder.
-  void SetHeaderListener(HeaderListener listener) {
-    listener_ = std::move(listener);
-  }
-
   void DisableCompression() {
     enable_dynamic_table_ = false;
     enable_huffman_ = false;

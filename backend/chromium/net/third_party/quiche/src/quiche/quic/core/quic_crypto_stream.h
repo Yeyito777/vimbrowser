@@ -221,11 +221,6 @@ class QUICHE_EXPORT QuicCryptoStream : public QuicStream {
   virtual void OnDataAvailableInSequencer(QuicStreamSequencer* sequencer,
                                           EncryptionLevel level);
 
-  QuicStreamSequencer* GetStreamSequencerForPacketNumberSpace(
-      PacketNumberSpace packet_number_space) {
-    return &substreams_[packet_number_space].sequencer;
-  }
-
   // Called by OnCryptoFrame to check if a CRYPTO frame is received at an
   // expected `level`.
   virtual bool IsCryptoFrameExpectedForEncryptionLevel(

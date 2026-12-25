@@ -16,16 +16,6 @@
 
 namespace quiche {
 
-QuicheIpAddress QuicheIpAddress::Loopback4() {
-  QuicheIpAddress result;
-  result.family_ = IpAddressFamily::IP_V4;
-  result.address_.bytes[0] = 127;
-  result.address_.bytes[1] = 0;
-  result.address_.bytes[2] = 0;
-  result.address_.bytes[3] = 1;
-  return result;
-}
-
 QuicheIpAddress QuicheIpAddress::Loopback6() {
   QuicheIpAddress result;
   result.family_ = IpAddressFamily::IP_V6;
@@ -136,19 +126,6 @@ QuicheIpAddress QuicheIpAddress::Normalized() const {
   in_addr result;
   memcpy(&result, &address_.bytes[12], sizeof(result));
   return QuicheIpAddress(result);
-}
-
-QuicheIpAddress QuicheIpAddress::DualStacked() const {
-  if (!IsIPv4()) {
-    return *this;
-  }
-
-  QuicheIpAddress result;
-  result.family_ = IpAddressFamily::IP_V6;
-  memcpy(result.address_.bytes, kMappedAddressPrefix,
-         sizeof(kMappedAddressPrefix));
-  memcpy(result.address_.bytes + 12, address_.bytes, kIPv4AddressSize);
-  return result;
 }
 
 bool QuicheIpAddress::FromPackedString(const char* data, size_t length) {

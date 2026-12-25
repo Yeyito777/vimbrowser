@@ -176,22 +176,4 @@ void QuicStreamSendBufferOld::SetStreamOffsetForTest(
   stream_offset_ = new_offset;
 }
 
-absl::string_view QuicStreamSendBufferOld::LatestWriteForTest() {
-  absl::string_view last_slice = "";
-  for (auto it = interval_deque_.DataBegin(); it != interval_deque_.DataEnd();
-       ++it) {
-    last_slice = it->slice.AsStringView();
-  }
-  return last_slice;
-}
-
-QuicByteCount QuicStreamSendBufferOld::TotalDataBufferedForTest() {
-  QuicByteCount length = 0;
-  for (auto slice = interval_deque_.DataBegin();
-       slice != interval_deque_.DataEnd(); ++slice) {
-    length += slice->slice.length();
-  }
-  return length;
-}
-
 }  // namespace quic

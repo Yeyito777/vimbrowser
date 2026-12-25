@@ -89,9 +89,6 @@ class QUICHE_EXPORT LifetimeTracker {
     return *this;
   }
 
-  // Whether the tracked object is dead.
-  bool IsTrackedObjectDead() const { return info_->IsDead(); }
-
   template <typename Sink>
   friend void AbslStringify(Sink& sink, const LifetimeTracker& tracker) {
     if (tracker.info_->IsDead()) {
@@ -135,13 +132,6 @@ class QUICHE_EXPORT LifetimeTrackable {
   LifetimeTrackable& operator=(const LifetimeTrackable&) { return *this; }
   LifetimeTrackable(LifetimeTrackable&&) : LifetimeTrackable() {}
   LifetimeTrackable& operator=(LifetimeTrackable&&) { return *this; }
-
-  LifetimeTracker NewTracker() {
-    if (info_ == nullptr) {
-      info_ = std::make_shared<LifetimeInfo>();
-    }
-    return LifetimeTracker(info_);
-  }
 
   void Annotate(std::string annotation) {
     if (info_ != nullptr) {

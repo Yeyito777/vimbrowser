@@ -15,7 +15,6 @@
 #include "quiche/quic/core/quic_alarm_factory.h"
 #include "quiche/quic/core/quic_arena_scoped_ptr.h"
 #include "quiche/quic/core/quic_clock.h"
-#include "quiche/quic/core/quic_connection_context.h"
 #include "quiche/quic/core/quic_one_block_arena.h"
 #include "quiche/quic/core/quic_time.h"
 #include "quiche/common/platform/api/quiche_export.h"
@@ -35,7 +34,6 @@ class QUICHE_EXPORT QuicConnectionAlarmsDelegate {
   virtual void OnNetworkBlackholeDetectorAlarm() = 0;
   virtual void OnPingAlarm() = 0;
 
-  virtual QuicConnectionContext* context() = 0;
   virtual const QuicClock* clock() const = 0;
 };
 
