@@ -150,8 +150,6 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
 
   base::WeakPtr<CompositorFrameSinkSupport> client() { return surface_client_; }
 
-  bool has_deadline() const { return deadline_ && deadline_->has_deadline(); }
-
   void SetPreviousFrameSurface(Surface* surface);
 
   // Returns false if |frame| is invalid. |frame_rejected_callback| will be
