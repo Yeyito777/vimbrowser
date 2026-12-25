@@ -163,9 +163,8 @@ class QUICHE_EXPORT QuicSpdySession
       public QpackEncoder::DecoderStreamErrorDelegate,
       public QpackDecoder::EncoderStreamErrorDelegate {
  public:
-  // Does not take ownership of |connection| or |visitor|.
-  QuicSpdySession(QuicConnection* connection, QuicSession::Visitor* visitor,
-                  const QuicConfig& config,
+  // Does not take ownership of |connection|.
+  QuicSpdySession(QuicConnection* connection, const QuicConfig& config,
                   const ParsedQuicVersionVector& supported_versions,
                   QuicPriorityType priority_type = QuicPriorityType::kHttp);
   QuicSpdySession(const QuicSpdySession&) = delete;
@@ -249,25 +248,6 @@ class QUICHE_EXPORT QuicSpdySession
   void CloseConnectionWithDetails(QuicErrorCode error,
                                   const std::string& details);
 
-  // Must not be called after Initialize().
-  // TODO(bnc): Move to constructor argument.
-  void set_qpack_maximum_dynamic_table_capacity(
-      uint64_t qpack_maximum_dynamic_table_capacity) {
-    qpack_maximum_dynamic_table_capacity_ =
-        qpack_maximum_dynamic_table_capacity;
-  }
-
-  uint64_t qpack_maximum_dynamic_table_capacity() const {
-    return qpack_maximum_dynamic_table_capacity_;
-  }
-
-  // Must not be called after Initialize().
-  // TODO(bnc): Move to constructor argument.
-  void set_qpack_maximum_blocked_streams(
-      uint64_t qpack_maximum_blocked_streams) {
-    qpack_maximum_blocked_streams_ = qpack_maximum_blocked_streams;
-  }
-
   // Should only be used by IETF QUIC server side.
   // Must not be called after Initialize().
   // TODO(bnc): Move to constructor argument.
@@ -291,8 +271,6 @@ class QUICHE_EXPORT QuicSpdySession
   // Initialze HTTP/3 unidirectional streams if |unidirectional| is true and
   // those streams are not initialized yet.
   void OnCanCreateNewOutgoingStream(bool unidirectional) override;
-
-  int32_t destruction_indicator() const { return destruction_indicator_; }
 
   void set_debug_visitor(Http3DebugVisitor* debug_visitor) {
     debug_visitor_ = debug_visitor;
@@ -423,12 +401,6 @@ class QUICHE_EXPORT QuicSpdySession
 
   QuicSpdyStream* GetOrCreateSpdyDataStream(const QuicStreamId stream_id);
 
-  // Returns a pointer to the incoming QPACK encoder stream (the one that
-  // belongs to the local decoding context). Might return nullptr.
-  QpackReceiveStream* GetQpackEncoderReceiveStream() const {
-    return qpack_encoder_receive_stream_;
-  }
-
   void OnConfigNegotiated() override;
 
   // Returns true if the SETTINGS frame has been received from the peer.
@@ -476,10 +448,6 @@ class QUICHE_EXPORT QuicSpdySession
 
   bool IsConnected() { return connection()->connected(); }
 
-  const QuicReceiveControlStream* receive_control_stream() const {
-    return receive_control_stream_;
-  }
-
   const SettingsFrame& settings() const { return settings_; }
 
   // Initializes HTTP/3 unidirectional streams if not yet initialzed.
@@ -506,18 +474,6 @@ class QUICHE_EXPORT QuicSpdySession
   // Override to skip checking for qpack_decoder_send_stream_ given decoder data
   // is always bundled opportunistically.
   bool CheckStreamWriteBlocked(QuicStream* stream) const override;
-
-  // Disables the use of Huffman encoding for QPACK headers.
-  void DisableHuffmanEncoding() {
-    huffman_encoding_ = HuffmanEncoding::kDisabled;
-  }
-
-  // Disables cookie crumbling for QPACK headers.
-  void DisableCookieCrumbling() {
-    cookie_crumbling_ = CookieCrumbling::kDisabled;
-  }
-
-  QuicSendControlStream* send_control_stream() { return send_control_stream_; }
 
  private:
   friend class test::QuicSpdySessionPeer;
@@ -567,18 +523,13 @@ class QUICHE_EXPORT QuicSpdySession
   // On the server side, if true, advertise and accept extended CONNECT method.
   // On the client side, true if the peer advertised extended CONNECT.
   bool allow_extended_connect_;
-  // Allows forcing ShouldBufferRequestsUntilSettings() to true via
-  // a connection option.
-  bool force_buffer_requests_until_settings_;
 
   // WebTransport protocol versions supported by the peer.
   WebTransportHttp3VersionSet peer_web_transport_versions_;
-  CookieCrumbling cookie_crumbling_ = CookieCrumbling::kEnabled;
   // An integer used for live check. The indicator is assigned a value in
   // constructor. As long as it is not the assigned value, that would indicate
   // an use-after-free.
   int32_t destruction_indicator_;
-  HuffmanEncoding huffman_encoding_ = HuffmanEncoding::kEnabled;
 
   // Not owned by the session.
   Http3DebugVisitor* debug_visitor_;

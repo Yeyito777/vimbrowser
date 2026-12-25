@@ -37,12 +37,6 @@ GenericBugStreamHandler::~GenericBugStreamHandler() {
 }
 
 // static
-void GenericBugStreamHandler::SetOverrideFunction(
-    GenericBugStreamHandler::OverrideFunction override_function) {
-  atomic_override_function_.store(override_function);
-}
-
-// static
 GenericBugStreamHandler::OverrideFunction
 GenericBugStreamHandler::GetOverrideFunction() {
   return atomic_override_function_.load(std::memory_order_relaxed);

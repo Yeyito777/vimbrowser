@@ -49,8 +49,6 @@ class QUICHE_NO_EXPORT BTreeScheduler {
   bool HasScheduled() const { return !schedule_.empty(); }
   // Returns the number of currently scheduled streams.
   size_t NumScheduled() const { return schedule_.size(); }
-  // Returns the total number of currently registered streams.
-  size_t NumRegistered() const { return streams_.size(); }
 
   // Counts the number of scheduled entries in the range [min, max].  If either
   // min or max is omitted, negative or positive infinity is assumed.
@@ -60,15 +58,6 @@ class QUICHE_NO_EXPORT BTreeScheduler {
   // Returns true if there is a stream that would go before `id` in the
   // schedule.
   absl::StatusOr<bool> ShouldYield(Id id) const;
-
-  // Returns the priority for `id`, or nullopt if stream is not registered.
-  std::optional<Priority> GetPriorityFor(Id id) const {
-    auto it = streams_.find(id);
-    if (it == streams_.end()) {
-      return std::nullopt;
-    }
-    return it->second.priority;
-  }
 
   // Pops the highest priority stream.  Will fail if the schedule is empty.
   absl::StatusOr<Id> PopFront();

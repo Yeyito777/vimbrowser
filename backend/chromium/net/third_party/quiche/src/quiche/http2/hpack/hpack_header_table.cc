@@ -78,15 +78,6 @@ void HpackHeaderTable::SetSettingsHeaderTableSize(size_t settings_size) {
   SetMaxSize(settings_size_bound_);
 }
 
-void HpackHeaderTable::EvictionSet(absl::string_view name,
-                                   absl::string_view value,
-                                   DynamicEntryTable::iterator* begin_out,
-                                   DynamicEntryTable::iterator* end_out) {
-  size_t eviction_count = EvictionCountForEntry(name, value);
-  *begin_out = dynamic_entries_.end() - eviction_count;
-  *end_out = dynamic_entries_.end();
-}
-
 size_t HpackHeaderTable::EvictionCountForEntry(absl::string_view name,
                                                absl::string_view value) const {
   size_t available_size = max_size_ - size_;

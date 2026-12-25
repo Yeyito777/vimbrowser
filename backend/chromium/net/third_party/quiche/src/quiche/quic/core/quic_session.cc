@@ -22,7 +22,6 @@
 #include "quiche/quic/core/frames/quic_ack_frequency_frame.h"
 #include "quiche/quic/core/frames/quic_window_update_frame.h"
 #include "quiche/quic/core/quic_connection.h"
-#include "quiche/quic/core/quic_connection_context.h"
 #include "quiche/quic/core/quic_constants.h"
 #include "quiche/quic/core/quic_error_codes.h"
 #include "quiche/quic/core/quic_flow_controller.h"
@@ -55,12 +54,6 @@ class ClosedStreamsCleanUpDelegate : public QuicAlarm::Delegate {
   ClosedStreamsCleanUpDelegate& operator=(const ClosedStreamsCleanUpDelegate&) =
       delete;
 
-  QuicConnectionContext* GetConnectionContext() override {
-    return (session_->connection() == nullptr)
-               ? nullptr
-               : session_->connection()->context();
-  }
-
   void OnAlarm() override { session_->CleanUpClosedStreams(); }
 
  private:
@@ -74,12 +67,6 @@ class StreamCountResetAlarmDelegate : public QuicAlarm::Delegate {
   StreamCountResetAlarmDelegate(const StreamCountResetAlarmDelegate&) = delete;
   StreamCountResetAlarmDelegate& operator=(
       const StreamCountResetAlarmDelegate&) = delete;
-
-  QuicConnectionContext* GetConnectionContext() override {
-    return (session_->connection() == nullptr)
-               ? nullptr
-               : session_->connection()->context();
-  }
 
   void OnAlarm() override { session_->OnStreamCountReset(); }
 
@@ -152,15 +139,14 @@ void QuicSession::SavedConfig::DeleteConfig(ParsedQuicVersion version) {
 #define ENDPOINT ("Client: ")
 
 QuicSession::QuicSession(
-    QuicConnection* connection, Visitor* owner, const QuicConfig& config,
+    QuicConnection* connection, const QuicConfig& config,
     const ParsedQuicVersionVector& supported_versions,
     QuicStreamCount num_expected_unidirectional_static_streams)
-    : QuicSession(connection, owner, config, supported_versions,
+    : QuicSession(connection, config, supported_versions,
                   num_expected_unidirectional_static_streams, nullptr) {}
 
 QuicSession::QuicSession(
     QuicConnection* connection,
-    Visitor* owner,
     const QuicConfig& config,
     const ParsedQuicVersionVector& supported_versions,
     QuicStreamCount num_expected_unidirectional_static_streams,
@@ -191,7 +177,6 @@ QuicSession::QuicSession(
       currently_writing_stream_id_(0),
       num_outgoing_draining_streams_(0),
       closed_streams_clean_up_alarm_(nullptr),
-      visitor_(owner),
       stream_count_reset_alarm_(
           absl::WrapUnique<QuicAlarm>(connection->alarm_factory()->CreateAlarm(
               new StreamCountResetAlarmDelegate(this)))),
@@ -384,24 +369,15 @@ void QuicSession::OnStopSendingFrame(const QuicStopSendingFrame& frame) {
     return;
   }
 
-  if (visitor_) {
-    visitor_->OnStopSendingReceived(frame);
-  }
   if (ShouldProcessFrameByPendingStream(STOP_SENDING_FRAME, stream_id)) {
     PendingStreamOnStopSendingFrame(frame);
     return;
   }
 
-  QuicStream* stream = nullptr;
-  if (enable_stop_sending_for_zombie_streams_) {
-    stream = GetStream(stream_id);
-    if (stream != nullptr) {
-      if (stream->IsZombie()) {
-      } else {
-      }
-      stream->OnStopSending(frame.error());
-      return;
-    }
+  QuicStream* stream = GetStream(stream_id);
+  if (stream != nullptr) {
+    stream->OnStopSending(frame.error());
+    return;
   }
   stream = GetOrCreateStream(stream_id);
   if (!stream) {
@@ -473,10 +449,6 @@ void QuicSession::OnRstStream(const QuicRstStreamFrame& frame) {
     return;
   }
 
-  if (visitor_) {
-    visitor_->OnRstStreamReceived(frame);
-  }
-
   if (ShouldProcessFrameByPendingStream(RST_STREAM_FRAME, stream_id)) {
     PendingStreamOnRstStream(frame);
     return;
@@ -534,12 +506,6 @@ void QuicSession::OnConnectionClosed(const QuicConnectionCloseFrame& frame,
 
   closed_streams_clean_up_alarm_->Cancel();
   stream_count_reset_alarm_->Cancel();
-
-  if (visitor_) {
-    visitor_->OnConnectionClosed(connection_->GetOneActiveServerConnectionId(),
-                                 frame.quic_error_code, frame.error_details,
-                                 source);
-  }
 }
 
 void QuicSession::PrepareStreamForDestruction(StreamMap::iterator it) {
@@ -553,18 +519,12 @@ void QuicSession::OnWriteBlocked() {
   if (!connection_->connected()) {
     return;
   }
-  if (visitor_) {
-    visitor_->OnWriteBlocked(connection_);
-  }
 }
 
 void QuicSession::OnSuccessfulVersionNegotiation(
     const ParsedQuicVersion& /*version*/) {}
 
 void QuicSession::OnPathDegrading() {
-  if (visitor_) {
-    visitor_->OnPathDegrading();
-  }
 }
 
 void QuicSession::OnForwardProgressMadeAfterPathDegrading() {}
@@ -829,7 +789,6 @@ bool QuicSession::HasPendingHandshake() const {
 void QuicSession::ProcessUdpPacket(const QuicSocketAddress& self_address,
                                    const QuicSocketAddress& peer_address,
                                    const QuicReceivedPacket& packet) {
-  QuicConnectionContextSwitcher cs(connection_->context());
   connection_->ProcessUdpPacket(self_address, peer_address, packet);
 }
 
@@ -1131,9 +1090,6 @@ bool QuicSession::OneRttKeysAvailable() const {
 }
 
 void QuicSession::OnConfigNegotiated() {
-  if (visitor_) {
-    visitor_->OnConfigNegotiated(*config());
-  }
   // In versions with TLS, the configs will be set twice if 0-RTT is available.
   // In the second config setting, 1-RTT keys are guaranteed to be available.
   if (is_configured_ &&
@@ -1540,16 +1496,6 @@ QuicErrorCode QuicSession::ProcessTransportParameters(
     std::string* error_details) {
   return config()->ProcessTransportParameters(params, is_resumption,
                                               error_details);
-}
-
-void QuicSession::OnHandshakeCallbackDone() {
-  if (!connection_->connected()) {
-    return;
-  }
-
-  if (!connection()->is_processing_packet()) {
-    connection()->MaybeProcessUndecryptablePackets();
-  }
 }
 
 bool QuicSession::PacketFlusherAttached() const {
@@ -1989,11 +1935,6 @@ bool QuicSession::IsFrameOutstanding(const QuicFrame& frame) const {
                                           frame.stream_frame.fin);
 }
 
-bool QuicSession::HasUnackedCryptoData() const {
-  const QuicCryptoStream* crypto_stream = GetCryptoStream();
-  return crypto_stream->IsWaitingForAcks() || crypto_stream->HasBufferedData();
-}
-
 bool QuicSession::HasUnackedStreamData() const {
   for (const auto& it : stream_map_) {
     if (it.second->IsWaitingForAcks()) {
@@ -2301,9 +2242,6 @@ bool QuicSession::MigratePath(const QuicSocketAddress& self_address,
 void QuicSession::OnServerPreferredAddressAvailable(
     const QuicSocketAddress& server_preferred_address) {
   QUICHE_DCHECK_EQ(perspective_, Perspective::IS_CLIENT);
-  if (visitor_ != nullptr) {
-    visitor_->OnServerPreferredAddressAvailable(server_preferred_address);
-  }
 }
 
 bool QuicSession::MaybeMitigateWriteError(const WriteResult& /*write_result*/) {

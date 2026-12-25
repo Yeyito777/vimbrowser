@@ -26,8 +26,6 @@ QUICHE_EXPORT absl::StatusOr<std::string> SerializeSubprotocolRequestHeader(
     absl::Span<const std::string> subprotocols);
 QUICHE_EXPORT absl::StatusOr<std::string> ParseSubprotocolResponseHeader(
     absl::string_view value);
-QUICHE_EXPORT absl::StatusOr<std::string> SerializeSubprotocolResponseHeader(
-    absl::string_view subprotocol);
 QUICHE_EXPORT bool ValidateSubprotocolName(absl::string_view name);
 QUICHE_EXPORT bool ValidateSubprotocolList(
     absl::Span<const absl::string_view> list);
@@ -56,11 +54,6 @@ struct QUICHE_EXPORT WebTransportInitHeader {
            initial_outgoing_bidi_limit == other.initial_outgoing_bidi_limit;
   }
 };
-
-QUICHE_EXPORT absl::StatusOr<WebTransportInitHeader> ParseInitHeader(
-    absl::string_view header);
-QUICHE_EXPORT absl::StatusOr<std::string> SerializeInitHeader(
-    const WebTransportInitHeader& header);
 
 }  // namespace webtransport
 

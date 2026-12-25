@@ -108,13 +108,7 @@ class QUICHE_EXPORT QuicStreamSendBufferBase {
     return bytes_acked_;
   }
 
-  const QuicIntervalSet<QuicStreamOffset>& pending_retransmissions() const {
-    return pending_retransmissions_;
-  }
-
   virtual void SetStreamOffsetForTest(QuicStreamOffset new_offset);
-  virtual absl::string_view LatestWriteForTest() = 0;
-  virtual QuicByteCount TotalDataBufferedForTest() = 0;
 
  private:
   friend class test::QuicStreamSendBufferPeer;

@@ -451,11 +451,6 @@ class QUICHE_EXPORT QuicFramer {
   static QuicPacketNumberLength GetMinPacketNumberLength(
       QuicPacketNumber packet_number);
 
-  void SetSupportedVersions(const ParsedQuicVersionVector& versions) {
-    supported_versions_ = versions;
-    version_ = versions[0];
-  }
-
   // Returns true if |header| is considered as an stateless reset packet.
   bool IsIetfStatelessResetPacket(const QuicPacketHeader& header) const;
 
@@ -487,21 +482,6 @@ class QUICHE_EXPORT QuicFramer {
     return current_received_frame_type_;
   }
 
-  uint64_t previously_received_frame_type() const {
-    return previously_received_frame_type_;
-  }
-
-  // Change the expected destination connection ID length for short headers on
-  // the client.
-  void SetExpectedClientConnectionIdLength(
-      uint8_t expected_client_connection_id_length) {
-    expected_client_connection_id_length_ =
-        expected_client_connection_id_length;
-  }
-
-  void set_local_ack_delay_exponent(uint32_t exponent) {
-    local_ack_delay_exponent_ = exponent;
-  }
   uint32_t local_ack_delay_exponent() const {
     return local_ack_delay_exponent_;
   }
@@ -509,7 +489,6 @@ class QUICHE_EXPORT QuicFramer {
   void set_peer_ack_delay_exponent(uint32_t exponent) {
     peer_ack_delay_exponent_ = exponent;
   }
-  uint32_t peer_ack_delay_exponent() const { return peer_ack_delay_exponent_; }
 
   void set_drop_incoming_retry_packets(bool drop_incoming_retry_packets) {
     drop_incoming_retry_packets_ = drop_incoming_retry_packets;
@@ -782,8 +761,6 @@ class QUICHE_EXPORT QuicFramer {
   // Whether we are in the middle of a call to this->ProcessPacket.
   bool is_processing_packet_ = false;
 
-  uint8_t expected_client_connection_id_length_;
-
   // Indicates whether received RETRY packets should be dropped.
   bool drop_incoming_retry_packets_ = false;
 
@@ -806,10 +783,6 @@ class QUICHE_EXPORT QuicFramer {
   // processing.
   uint64_t current_received_frame_type_;
 
-  // TODO(haoyuewang) Remove this debug utility.
-  // The type of the IETF frame preceding the frame currently being processed. 0
-  // when not processing a frame or only 1 frame has been processed.
-  uint64_t previously_received_frame_type_;
 };
 
 // Look for and parse the error code from the "<quic_error_code>:" text that

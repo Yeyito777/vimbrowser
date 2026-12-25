@@ -97,10 +97,6 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
   // Returns the largest packet number that has been sent.
   QuicPacketNumber largest_sent_packet() const { return largest_sent_packet_; }
 
-  QuicPacketNumber largest_sent_largest_acked() const {
-    return largest_sent_largest_acked_;
-  }
-
   // Returns the largest packet number that has been acked.
   QuicPacketNumber largest_acked() const { return largest_acked_; }
 

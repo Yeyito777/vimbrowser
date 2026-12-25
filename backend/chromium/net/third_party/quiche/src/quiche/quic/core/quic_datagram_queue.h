@@ -64,11 +64,6 @@ class QUICHE_EXPORT QuicDatagramQueue {
     max_time_in_queue_ = max_time_in_queue;
   }
 
-  // If set to true, all datagrams added into the queue would be sent with the
-  // flush flag set to true, meaning that they will bypass congestion control
-  // and related logic.
-  void SetForceFlush(bool force_flush) { force_flush_ = force_flush; }
-
   size_t queue_size() const { return queue_.size(); }
   bool empty() const { return queue_.empty(); }
   uint64_t expired_datagram_count() const { return expired_datagram_count_; }
@@ -89,7 +84,6 @@ class QUICHE_EXPORT QuicDatagramQueue {
   quiche::QuicheCircularDeque<Datagram> queue_;
   std::unique_ptr<Observer> observer_;
   uint64_t expired_datagram_count_ = 0;
-  bool force_flush_ = false;
 };
 
 }  // namespace quic

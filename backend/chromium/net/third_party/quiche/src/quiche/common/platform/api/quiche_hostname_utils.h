@@ -22,10 +22,6 @@ class QUICHE_EXPORT QuicheHostnameUtils {
   //  (3) contains at least one dot.
   static bool IsValidSNI(absl::string_view sni);
 
-  // Canonicalizes the specified hostname.  This involves a wide variety of
-  // transformations, including lowercasing, removing trailing dots and IDNA
-  // conversion.
-  static std::string NormalizeHostname(absl::string_view hostname);
 };
 
 }  // namespace quiche

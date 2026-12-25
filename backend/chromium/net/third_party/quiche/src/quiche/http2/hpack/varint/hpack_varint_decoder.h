@@ -84,13 +84,6 @@ class QUICHE_EXPORT HpackVarintDecoder {
 
   std::string DebugString() const;
 
-  // For benchmarking, these methods ensure the decoder
-  // is NOT inlined into the caller.
-  DecodeStatus StartForTest(uint8_t prefix_value, uint8_t prefix_length,
-                            DecodeBuffer* db);
-  DecodeStatus StartExtendedForTest(uint8_t prefix_length, DecodeBuffer* db);
-  DecodeStatus ResumeForTest(DecodeBuffer* db);
-
  private:
   // Protection in case Resume is called when it shouldn't be.
   void MarkDone() {

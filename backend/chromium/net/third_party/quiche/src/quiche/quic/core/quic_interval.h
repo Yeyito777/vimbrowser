@@ -222,12 +222,6 @@ class QUICHE_NO_EXPORT QuicInterval {
   T max_;  // Exclusive upper bound.
 };
 
-// Constructs an QuicInterval by deducing the types from the function arguments.
-template <typename T>
-QuicInterval<T> MakeQuicInterval(T&& lhs, T&& rhs) {
-  return QuicInterval<T>(std::forward<T>(lhs), std::forward<T>(rhs));
-}
-
 // Note: ideally we'd use
 //   decltype(out << "[" << i.min() << ", " << i.max() << ")")
 // as return type of the function, but as of July 2017 this triggers g++

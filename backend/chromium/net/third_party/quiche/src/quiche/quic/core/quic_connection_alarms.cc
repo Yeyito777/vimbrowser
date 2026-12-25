@@ -17,7 +17,6 @@
 #include "absl/strings/str_format.h"
 #include "quiche/quic/core/quic_alarm.h"
 #include "quiche/quic/core/quic_alarm_factory.h"
-#include "quiche/quic/core/quic_connection_context.h"
 #include "quiche/quic/core/quic_one_block_arena.h"
 #include "quiche/quic/core/quic_time.h"
 #include "quiche/quic/platform/api/quic_flags.h"
@@ -37,10 +36,6 @@ class QuicConnectionAlarmDelegate : public QuicAlarm::Delegate {
   QuicConnectionAlarmDelegate& operator=(const QuicConnectionAlarmDelegate&) =
       delete;
 
-  QuicConnectionContext* GetConnectionContext() override {
-    return (connection_ == nullptr) ? nullptr : connection_->context();
-  }
-
  protected:
   QuicConnectionAlarmsDelegate* connection_;
 };
@@ -51,10 +46,6 @@ class MultiplexerAlarmDelegate : public QuicAlarm::Delegate {
       : multiplexer_(multiplexer) {}
   MultiplexerAlarmDelegate(const QuicConnectionAlarmDelegate&) = delete;
   MultiplexerAlarmDelegate& operator=(const MultiplexerAlarmDelegate&) = delete;
-
-  QuicConnectionContext* GetConnectionContext() override {
-    return multiplexer_->delegate()->context();
-  }
 
   void OnAlarm() override { multiplexer_->FireAlarms(); }
 

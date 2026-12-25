@@ -61,7 +61,6 @@ class QUICHE_EXPORT Http2FrameDecoder {
   // The decoder will reject frame's whose payload
   // length field exceeds the maximum payload size.
   void set_maximum_payload_size(size_t v) { maximum_payload_size_ = v; }
-  size_t maximum_payload_size() const { return maximum_payload_size_; }
 
   // Decodes the input up to the next frame boundary (i.e. at most one frame).
   //

@@ -73,7 +73,6 @@ class QUICHE_EXPORT QuicheDataWriter {
   bool WriteBytesToUInt64(size_t num_bytes, uint64_t value);
 
   bool WriteStringPiece(absl::string_view val);
-  bool WriteStringPiece16(absl::string_view val);
   bool WriteBytes(const void* data, size_t data_len);
   bool WriteRepeatedByte(uint8_t byte, size_t count);
   // Fills the remaining buffer with null characters.

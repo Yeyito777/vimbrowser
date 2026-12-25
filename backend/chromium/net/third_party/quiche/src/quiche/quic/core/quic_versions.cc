@@ -66,16 +66,6 @@ QuicVersionLabel CreateQuicVersionLabel(ParsedQuicVersion parsed_version) {
   return 0;
 }
 
-QuicVersionLabelVector CreateQuicVersionLabelVector(
-    const ParsedQuicVersionVector& versions) {
-  QuicVersionLabelVector out;
-  out.reserve(versions.size());
-  for (const auto& version : versions) {
-    out.push_back(CreateQuicVersionLabel(version));
-  }
-  return out;
-}
-
 ParsedQuicVersion ParseQuicVersionLabel(QuicVersionLabel version_label) {
   if (version_label == CreateQuicVersionLabel(ParsedQuicVersion::RFCv1())) {
     return ParsedQuicVersion::RFCv1();

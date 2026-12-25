@@ -111,12 +111,6 @@ class QUICHE_EXPORT QuicStreamIdManager {
   }
 
   QuicStreamCount outgoing_max_streams() const { return outgoing_max_streams_; }
-  QuicStreamCount incoming_actual_max_streams() const {
-    return incoming_actual_max_streams_;
-  }
-  QuicStreamCount incoming_advertised_max_streams() const {
-    return incoming_advertised_max_streams_;
-  }
   QuicStreamCount outgoing_stream_count() const {
     return outgoing_stream_count_;
   }

@@ -192,7 +192,6 @@ QuicSpdyStream::QuicSpdyStream(QuicStreamId id, QuicSpdySession* spdy_session,
     : QuicStream(id, spdy_session, /*is_static=*/false, type),
       spdy_session_(spdy_session),
       on_body_available_called_because_sequencer_is_closed_(false),
-      visitor_(nullptr),
       blocked_on_decoding_headers_(false),
       headers_decompressed_(false),
       header_list_size_limit_exceeded_(false),
@@ -219,7 +218,6 @@ QuicSpdyStream::QuicSpdyStream(PendingStream* pending,
     : QuicStream(pending, spdy_session, /*is_static=*/false),
       spdy_session_(spdy_session),
       on_body_available_called_because_sequencer_is_closed_(false),
-      visitor_(nullptr),
       blocked_on_decoding_headers_(false),
       headers_decompressed_(false),
       header_list_size_limit_exceeded_(false),
@@ -659,14 +657,6 @@ void QuicSpdyStream::OnClose() {
   QuicStream::OnClose();
 
   qpack_decoded_headers_accumulator_.reset();
-
-  if (visitor_) {
-    Visitor* visitor = visitor_;
-    // Calling Visitor::OnClose() may result the destruction of the visitor,
-    // so we need to ensure we don't call it again.
-    visitor_ = nullptr;
-    visitor->OnClose(this);
-  }
 
   if (web_transport_ != nullptr) {
     web_transport_->OnConnectStreamClosing();

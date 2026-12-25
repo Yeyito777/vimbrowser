@@ -52,24 +52,13 @@ class QUICHE_EXPORT CubicBytes {
  private:
   friend class test::CubicBytesTest;
 
-  static const QuicTime::Delta MaxCubicTimeInterval() {
-    return QuicTime::Delta::FromMilliseconds(30);
-  }
-
   // Compute the TCP Cubic alpha, beta, and beta-last-max based on the
   // current number of connections.
   float Alpha() const;
   float Beta() const;
   float BetaLastMax() const;
 
-  QuicByteCount last_max_congestion_window() const {
-    return last_max_congestion_window_;
-  }
-
   const QuicClock* clock_;
-
-  // Number of connections to simulate.
-  int num_connections_;
 
   // Time when this cycle started, after last loss event.
   QuicTime epoch_;
@@ -91,8 +80,6 @@ class QUICHE_EXPORT CubicBytes {
   // Time to origin point of cubic function in 2^10 fractions of a second.
   uint32_t time_to_origin_point_;
 
-  // Last congestion window in packets computed by cubic function.
-  QuicByteCount last_target_congestion_window_;
 };
 
 }  // namespace quic

@@ -17,12 +17,6 @@ namespace quiche {
 size_t QUICHE_EXPORT
 TotalStringViewSpanSize(absl::Span<const absl::string_view> span);
 
-// Copies data contained in `inputs` into `output`, up until either the `output`
-// is full or the `inputs` are copied fully; returns the actual number of bytes
-// copied.
-size_t QUICHE_EXPORT GatherStringViewSpan(
-    absl::Span<const absl::string_view> inputs, absl::Span<char> output);
-
 }  // namespace quiche
 
 #endif  // QUICHE_COMMON_VECTORIZED_IO_UTILS_H_

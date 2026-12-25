@@ -52,8 +52,7 @@ class QUICHE_EXPORT QuicPeerIssuedConnectionIdManager {
       size_t active_connection_id_limit,
       const QuicConnectionId& initial_peer_issued_connection_id,
       const QuicClock* clock, QuicAlarmFactory* alarm_factory,
-      QuicConnectionIdManagerVisitorInterface* visitor,
-      QuicConnectionContext* context);
+      QuicConnectionIdManagerVisitorInterface* visitor);
 
   ~QuicPeerIssuedConnectionIdManager();
 

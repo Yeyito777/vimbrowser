@@ -104,17 +104,6 @@ absl::StatusOr<std::string> ParseSubprotocolResponseHeader(
   return std::move(parsed->item).TakeString();
 }
 
-absl::StatusOr<std::string> SerializeSubprotocolResponseHeader(
-    absl::string_view subprotocol) {
-  Item item(std::string(subprotocol), Item::kStringType);
-  std::optional<std::string> serialized =
-      quiche::structured_headers::SerializeItem(item);
-  if (!serialized.has_value()) {
-    return absl::InvalidArgumentError("Invalid subprotocol name supplied");
-  }
-  return *std::move(serialized);
-}
-
 bool ValidateSubprotocolName(absl::string_view name) {
   return !name.empty() &&
          absl::c_all_of(name, [](char c) { return absl::ascii_isprint(c); });
@@ -139,51 +128,6 @@ bool ValidateSubprotocolList(absl::Span<const absl::string_view> list) {
 }
 bool ValidateSubprotocolList(absl::Span<const std::string> list) {
   return ValidateSubprotocolListBase(list);
-}
-
-absl::StatusOr<WebTransportInitHeader> ParseInitHeader(
-    absl::string_view header) {
-  std::optional<Dictionary> parsed =
-      quiche::structured_headers::ParseDictionary(header);
-  if (!parsed.has_value()) {
-    return absl::InvalidArgumentError(
-        "Failed to parse WebTransport-Init header as an sf-dictionary");
-  }
-  WebTransportInitHeader output;
-  for (const auto& [field_name_a, field_value] : *parsed) {
-    for (const auto& [field_name_b, field_accessor] : kInitHeaderFields) {
-      if (field_name_a != field_name_b) {
-        continue;
-      }
-      QUICHE_RETURN_IF_ERROR(CheckMemberType(field_value, Item::kIntegerType));
-      int64_t value = field_value.member[0].item.GetInteger();
-      if (value < 0) {
-        return absl::InvalidArgumentError(
-            absl::StrCat("Received negative value for ", field_name_a));
-      }
-      output.*field_accessor = value;
-    }
-  }
-  return output;
-}
-
-absl::StatusOr<std::string> SerializeInitHeader(
-    const WebTransportInitHeader& header) {
-  std::vector<DictionaryMember> members;
-  members.reserve(kInitHeaderFields.size());
-  for (const auto& [field_name, field_accessor] : kInitHeaderFields) {
-    Item item(static_cast<int64_t>(header.*field_accessor));
-    members.push_back(std::make_pair(
-        field_name, ParameterizedMember({ParameterizedItem(item, {})}, false,
-                                        /*parameters=*/{})));
-  }
-  std::optional<std::string> result =
-      quiche::structured_headers::SerializeDictionary(
-          Dictionary(std::move(members)));
-  if (!result.has_value()) {
-    return absl::InternalError("Failed to serialize the dictionary");
-  }
-  return *std::move(result);
 }
 
 }  // namespace webtransport

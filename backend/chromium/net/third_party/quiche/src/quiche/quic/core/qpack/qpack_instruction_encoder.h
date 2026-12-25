@@ -14,19 +14,12 @@
 
 namespace quic {
 
-// Enum which specifies if Huffman encoding should be used when sending
-// QPACK headers.
-enum class HuffmanEncoding {
-  kEnabled,
-  kDisabled,
-};
-
 // Generic instruction encoder class.  Takes a QpackLanguage that describes a
 // language, that is, a set of instruction opcodes together with a list of
 // fields that follow each instruction.
 class QUICHE_EXPORT QpackInstructionEncoder {
  public:
-  explicit QpackInstructionEncoder(HuffmanEncoding huffman_encoding);
+  QpackInstructionEncoder();
   QpackInstructionEncoder(const QpackInstructionEncoder&) = delete;
   QpackInstructionEncoder& operator=(const QpackInstructionEncoder&) = delete;
 
@@ -66,7 +59,6 @@ class QUICHE_EXPORT QpackInstructionEncoder {
 
   // If true then Huffman encoding will not be used, regardless of the
   // string size.
-  const HuffmanEncoding huffman_encoding_;
 
   // True if name or value should be Huffman encoded.
   bool use_huffman_;

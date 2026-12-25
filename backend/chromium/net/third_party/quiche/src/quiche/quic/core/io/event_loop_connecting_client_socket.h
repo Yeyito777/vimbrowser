@@ -45,8 +45,6 @@ class EventLoopConnectingClientSocket : public ConnectingClientSocket,
   void ConnectAsync() override;
   void Disconnect() override;
   absl::StatusOr<QuicSocketAddress> GetLocalAddress() override;
-  absl::StatusOr<quiche::QuicheMemSlice> ReceiveBlocking(
-      QuicByteCount max_size) override;
   void ReceiveAsync(QuicByteCount max_size) override;
   absl::Status SendBlocking(std::string data) override;
   absl::Status SendBlocking(quiche::QuicheMemSlice data) override;

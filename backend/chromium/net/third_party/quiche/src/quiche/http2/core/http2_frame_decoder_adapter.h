@@ -119,9 +119,6 @@ class QUICHE_EXPORT Http2DecoderAdapter
   // Set extension callbacks to be called from the framer or decoder. Optional.
   // If called multiple times, only the last visitor will be used.
   void set_extension_visitor(spdy::ExtensionVisitorInterface* visitor);
-  spdy::ExtensionVisitorInterface* extension_visitor() const {
-    return extension_;
-  }
 
   // Set debug callbacks to be called from the framer. The debug visitor is
   // completely optional and need not be set in order for normal operation.
@@ -148,11 +145,6 @@ class QUICHE_EXPORT Http2DecoderAdapter
 
   // Current error code (NO_ERROR if state != ERROR).
   SpdyFramerError spdy_framer_error() const;
-
-  // Has any frame header looked like the start of an HTTP/1.1 (or earlier)
-  // response? Used to detect if a backend/server that we sent a request to
-  // has responded with an HTTP/1.1 (or earlier) response.
-  bool probable_http_response() const;
 
   spdy::HpackDecoderAdapter& GetHpackDecoder() { return hpack_decoder_; }
   const spdy::HpackDecoderAdapter& GetHpackDecoder() const {
