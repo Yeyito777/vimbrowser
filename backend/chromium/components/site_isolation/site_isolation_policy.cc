@@ -6,9 +6,9 @@
 
 #include "base/feature_list.h"
 #include "base/json/values_util.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/system/sys_info.h"
+#include "base/time/time.h"
 #include "build/build_config.h"
 #include "components/prefs/pref_service.h"
 #include "components/prefs/scoped_user_pref_update.h"
@@ -19,7 +19,6 @@
 #include "content/public/browser/site_instance.h"
 #include "content/public/browser/site_isolation_mode.h"
 #include "content/public/browser/site_isolation_policy.h"
-#include "content/public/common/content_features.h"
 
 namespace site_isolation {
 
@@ -27,6 +26,11 @@ namespace {
 
 using IsolatedOriginSource =
     content::ChildProcessSecurityPolicy::IsolatedOriginSource;
+
+// Origins isolated because of a web page's headers: how many are remembered,
+// and for how long.
+constexpr size_t kMaxWebTriggeredIsolatedOrigins = 100;
+constexpr base::TimeDelta kWebTriggeredIsolatedOriginLifetime = base::Days(7);
 
 bool g_disallow_memory_threshold_caching_for_testing = false;
 
@@ -244,12 +248,8 @@ void SiteIsolationPolicy::PersistWebTriggeredIsolatedOrigin(
   dict.Set(origin.Serialize(), base::TimeToValue(base::Time::Now()));
 
   // Check whether the maximum number of stored sites was exceeded and remove
-  // one or more entries, starting with the oldest timestamp. Note that more
-  // than one entry may need to be removed, since the maximum number of entries
-  // could change over time (via a change in the field trial param).
-  size_t max_size =
-      ::features::kSiteIsolationForCrossOriginOpenerPolicyMaxSitesParam.Get();
-  while (dict.size() > max_size) {
+  // one or more entries, starting with the oldest timestamp.
+  while (dict.size() > kMaxWebTriggeredIsolatedOrigins) {
     auto oldest_site_time_pair = std::min_element(
         dict.begin(), dict.end(), [](auto pair_a, auto pair_b) {
           std::optional<base::Time> time_a = base::ValueToTime(pair_a.second);
@@ -302,12 +302,8 @@ void SiteIsolationPolicy::ApplyPersistedIsolatedOrigins(
       // Only isolate origins that haven't expired.
       std::optional<base::Time> timestamp =
           base::ValueToTime(site_time_pair.second);
-      base::TimeDelta expiration_timeout =
-          ::features::
-              kSiteIsolationForCrossOriginOpenerPolicyExpirationTimeoutParam
-                  .Get();
-      if (timestamp.has_value() &&
-          base::Time::Now() - timestamp.value() <= expiration_timeout) {
+      if (timestamp.has_value() && base::Time::Now() - timestamp.value() <=
+                                       kWebTriggeredIsolatedOriginLifetime) {
         origins.push_back(url::Origin::Create(GURL(site_time_pair.first)));
       } else {
         expired_entries.push_back(site_time_pair.first);
