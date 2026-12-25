@@ -91,11 +91,11 @@ void ProxyMain::BeginMainFrameNotExpectedUntil(base::TimeTicks time) {
   layer_tree_host_->BeginMainFrameNotExpectedUntil(time);
 }
 
-void ProxyMain::DidCommitAndDrawFrame(int source_frame_number) {
+void ProxyMain::DidCommitAndDrawFrame() {
   DCHECK(IsMainThread());
   main_frames_in_flight_--;
   begin_impl_frame_idle_ = true;
-  layer_tree_host_->DidCommitAndDrawFrame(source_frame_number);
+  layer_tree_host_->DidCommitAndDrawFrame();
 
   // After drawing the frame, the main thread might be able to go idle.
   MaybeIdleMainThread();
@@ -358,8 +358,7 @@ void ProxyMain::BeginMainFrame(
   // to corresponding  cc display list. An exception is for painted scrollbars,
   // which paint eagerly during layer update.
   bool updated = should_update_layers && layer_tree_host_->UpdateLayers();
-  if (layer_tree_host_->force_commit_for_propagation() ||
-      synchronous_composite_for_test_callback_) {
+  if (layer_tree_host_->force_commit_for_propagation()) {
     updated = true;
   }
 
@@ -415,18 +414,9 @@ void ProxyMain::BeginMainFrame(
     // detected to be a no-op.  From the perspective of an embedder, this commit
     // went through, and input should no longer be throttled, etc.
     layer_tree_host_->CommitComplete(
-        layer_tree_host_->SourceFrameNumber(),
         {base::TimeTicks(), base::TimeTicks::Now()});
     layer_tree_host_->RecordEndOfFrameMetrics();
     return;
-  }
-
-  if (synchronous_composite_for_test_callback_) {
-    commit_state->pending_presentation_callbacks.push_back(base::BindOnce(
-        [](base::OnceClosure callback, const gfx::PresentationFeedback&) {
-          std::move(callback).Run();
-        },
-        std::move(synchronous_composite_for_test_callback_)));
   }
 
   current_pipeline_stage_ = NO_PIPELINE_STAGE;
@@ -436,7 +426,6 @@ void ProxyMain::BeginMainFrame(
   // point of view, but asynchronously performed on the impl thread,
   // coordinated by the Scheduler.
   begin_impl_frame_idle_ = false;
-  int source_frame_number = commit_state->source_frame_number;
   CommitTimestamps commit_timestamps;
   {
     TRACE_EVENT("cc,benchmark", "ProxyMain::BeginMainFrame::commit",
@@ -467,7 +456,7 @@ void ProxyMain::BeginMainFrame(
   // blink::LocalFrameView::RunPostLifecycleSteps.
   layer_tree_host_->DidBeginMainFrame();
   if (blocking)
-    layer_tree_host_->CommitComplete(source_frame_number, commit_timestamps);
+    layer_tree_host_->CommitComplete(commit_timestamps);
   layer_tree_host_->RecordEndOfFrameMetrics();
 }
 
@@ -486,13 +475,12 @@ void ProxyMain::DidChangeBeginFrameSourcePaused(bool paused) {
   }
 }
 
-void ProxyMain::DidCompleteCommit(int source_frame_number,
-                                  CommitTimestamps commit_timestamps) {
+void ProxyMain::DidCompleteCommit(CommitTimestamps commit_timestamps) {
   needs_begin_main_frame_ = false;
   begin_impl_frame_idle_ = true;
 
   if (layer_tree_host_)
-    layer_tree_host_->CommitComplete(source_frame_number, commit_timestamps);
+    layer_tree_host_->CommitComplete(commit_timestamps);
 }
 
 void ProxyMain::DidPresentCompositorFrame(
@@ -509,11 +497,10 @@ void ProxyMain::DidPresentCompositorFrame(
 }
 
 void ProxyMain::DidObserveFirstScrollDelay(
-    int source_frame_number,
     base::TimeDelta first_scroll_delay,
     base::TimeTicks first_scroll_timestamp) {
-  layer_tree_host_->DidObserveFirstScrollDelay(
-      source_frame_number, first_scroll_delay, first_scroll_timestamp);
+  layer_tree_host_->DidObserveFirstScrollDelay(first_scroll_delay,
+                                               first_scroll_timestamp);
 }
 
 void ProxyMain::NotifyImageDecodeRequestFinished(int request_id,
@@ -729,7 +716,6 @@ bool ProxyMain::CommitRequested() const {
 
 void ProxyMain::Start() {
   DCHECK(IsMainThread());
-  DCHECK(layer_tree_host_->IsThreaded());
 
   {
     DebugScopedSetMainThreadBlocked main_thread_blocked(task_runner_provider_);
@@ -947,13 +933,6 @@ void ProxyMain::SetRenderFrameObserver(
       FROM_HERE,
       base::BindOnce(&ProxyImpl::SetRenderFrameObserver,
                      base::Unretained(proxy_impl_.get()), std::move(observer)));
-}
-
-void ProxyMain::CompositeImmediatelyForTest(base::TimeTicks frame_begin_time,
-                                            bool raster,
-                                            base::OnceClosure callback) {
-  synchronous_composite_for_test_callback_ = std::move(callback);
-  SetNeedsCommit();
 }
 
 double ProxyMain::GetAverageThroughput() const {

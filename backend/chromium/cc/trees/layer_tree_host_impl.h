@@ -102,7 +102,6 @@ class RenderFrameMetadataObserver;
 class RenderingStatsInstrumentation;
 class ResourcePool;
 class SwapPromise;
-class SynchronousTaskGraphRunner;
 class TaskGraphRunner;
 class TilesWithResourceIterator;
 class UIResourceBitmap;
@@ -176,8 +175,7 @@ class CC_EXPORT LayerTreeHostImpl : public LayerTreeFrameSinkClient,
   float CurrentTopControlsShownRatio() const;
   gfx::PointF ViewportScrollOffset() const;
   void DidChangeBrowserControlsPosition();
-  void DidObserveScrollDelay(int source_frame_number,
-                             base::TimeDelta scroll_delay,
+  void DidObserveScrollDelay(base::TimeDelta scroll_delay,
                              base::TimeTicks scroll_timestamp);
   bool HaveRootScrollNode() const;
   void SetNeedsCommit() override;
@@ -580,7 +578,6 @@ class CC_EXPORT LayerTreeHostImpl : public LayerTreeFrameSinkClient,
   bool RequiresHighResToDraw() const { return requires_high_res_to_draw_; }
 
   // Only valid for synchronous (non-scheduled) single-threaded case.
-  void SynchronouslyInitializeAllTiles();
 
   bool CommitsToActiveTree() const;
 
@@ -649,7 +646,6 @@ class CC_EXPORT LayerTreeHostImpl : public LayerTreeFrameSinkClient,
   Viewport& viewport() const { return *viewport_.get(); }
 
   // Returns true if the client is currently compositing synchronously.
-  bool IsInSynchronousComposite() const;
 
   bool IsReadyToActivate() const;
 
@@ -832,14 +828,6 @@ class CC_EXPORT LayerTreeHostImpl : public LayerTreeFrameSinkClient,
 
   const LayerTreeSettings settings_;
 
-  // This is set to true only if:
-  //  . The compositor is running single-threaded (i.e. there is no separate
-  //    compositor/impl thread).
-  //  . There is no scheduler (which means layer-update, composite, etc. steps
-  //    happen explicitly via. synchronous calls to appropriate functions).
-  // This is usually turned on only in some tests (e.g. web-tests).
-  const bool is_synchronous_single_threaded_;
-
   std::unique_ptr<viz::ClientResourceProvider> resource_provider_;
 
   std::unordered_map<UIResourceId, UIResourceData> ui_resource_map_;
@@ -932,8 +920,6 @@ class CC_EXPORT LayerTreeHostImpl : public LayerTreeFrameSinkClient,
   std::unordered_set<ElementId, ElementIdHash> flashed_scrollbars_;
 
   raw_ptr<RenderingStatsInstrumentation> rendering_stats_instrumentation_;
-  std::unique_ptr<SynchronousTaskGraphRunner>
-      single_thread_synchronous_task_graph_runner_;
 
   // Optional callback to notify of new tree activations.
   base::RepeatingClosure tree_activation_callback_;

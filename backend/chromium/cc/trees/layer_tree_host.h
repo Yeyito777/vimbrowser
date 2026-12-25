@@ -40,7 +40,6 @@
 #include "cc/metrics/begin_main_frame_metrics.h"
 #include "cc/resources/ui_resource_request.h"
 #include "cc/trees/commit_state.h"
-#include "cc/trees/compositor_mode.h"
 #include "cc/trees/layer_tree_frame_sink.h"
 #include "cc/trees/layer_tree_host_client.h"
 #include "cc/trees/layer_tree_settings.h"
@@ -350,13 +349,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   bool force_commit_for_propagation() const {
     return force_commit_for_propagation_;
   }
-
-  // Synchronously performs a complete main frame update, commit and compositor
-  // frame. Used only in single threaded mode when the compositor's internal
-  // scheduling is disabled.
-  void CompositeForTest(base::TimeTicks frame_begin_time,
-                        bool raster,
-                        base::OnceClosure callback);
 
   // Requests a redraw (compositor frame) for the given rect.
   void SetNeedsRedrawRect(const gfx::Rect& damage_rect);
@@ -677,16 +669,16 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
       std::unique_ptr<CompletionEvent> completion,
       bool has_updates);
   std::unique_ptr<CommitState> ActivateCommitState();
-  void CommitComplete(int source_frame_number, const CommitTimestamps&);
+  void CommitComplete(const CommitTimestamps&);
   void RequestNewLayerTreeFrameSink();
   void DidInitializeLayerTreeFrameSink();
   void DidFailToInitializeLayerTreeFrameSink();
   std::unique_ptr<LayerTreeHostImpl> CreateLayerTreeHostImpl(
       LayerTreeHostImplClient* client);
   void DidLoseLayerTreeFrameSink();
-  void DidCommitAndDrawFrame(int source_frame_number) {
+  void DidCommitAndDrawFrame() {
     DCHECK(IsMainThread());
-    client_->DidCommitAndDrawFrame(source_frame_number);
+    client_->DidCommitAndDrawFrame();
   }
   void DidReceiveCompositorFrameAckDeprecatedForCompositor() {
     DCHECK(IsMainThread());
@@ -730,9 +722,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
     DCHECK(IsMainThread());
     return proxy_.get();
   }
-
-  bool IsSingleThreaded() const;
-  bool IsThreaded() const;
 
   // Indicates whether this host is configured to use layer lists
   // rather than layer trees. This also implies that property trees
@@ -802,8 +791,7 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   void SetDelegatedInkMetadata(
       std::unique_ptr<gfx::DelegatedInkMetadata> metadata);
 
-  void DidObserveFirstScrollDelay(int source_frame_number,
-                                  base::TimeDelta first_scroll_delay,
+  void DidObserveFirstScrollDelay(base::TimeDelta first_scroll_delay,
                                   base::TimeTicks first_scroll_timestamp);
 
   void AddViewTransitionRequest(std::unique_ptr<ViewTransitionRequest> request);
@@ -811,18 +799,11 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // Returns a percentage of dropped frames as measured by the FrameSorter.
   double GetAverageThroughput() const;
 
-  // TODO(szager): Remove these once threaded compositing is enabled for all
-  // web_tests.
-  bool in_composite_for_test() const { return in_composite_for_test_; }
-  [[nodiscard]] base::AutoReset<bool> ForceSyncCompositeForTest() {
-    return base::AutoReset<bool>(&in_composite_for_test_, true);
-  }
-
   // See CommitState::scrollers_clobbering_active_value_.
   void DropActiveScrollDeltaNextCommit(ElementId scroll_element);
 
  protected:
-  LayerTreeHost(InitParams params, CompositorMode mode);
+  explicit LayerTreeHost(InitParams params);
 
   void InitializeThreaded(
       scoped_refptr<base::SingleThreadTaskRunner> main_task_runner,
@@ -900,7 +881,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
       ScrollSourceType type,
       const std::optional<TargetSnapAreaElementIds>&);
 
-  const CompositorMode compositor_mode_;
 
   std::unique_ptr<UIResourceManager> ui_resource_manager_;
 
@@ -998,7 +978,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   base::flat_map<uint32_t, ViewTransitionRequest::ViewTransitionCaptureCallback>
       view_transition_callbacks_;
 
-  bool in_composite_for_test_ = false;
 
 
   std::unique_ptr<PropertyTreeDelegate> property_tree_delegate_;

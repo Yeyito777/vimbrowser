@@ -94,13 +94,6 @@ class LayerTreeViewDelegate {
   // perform actual painting work.
   virtual void WillBeginMainFrame() = 0;
 
-  // Creates a RenderFrameMetadataObserver to track frame production in the
-  // compositor. Generally this is supplied with the LayerTreeFrameSink. This
-  // API is used if the compositor attaches to a new delegate, which requires a
-  // new observer bound to the new delegate.
-  virtual std::unique_ptr<cc::RenderFrameMetadataObserver>
-  CreateRenderFrameObserver() = 0;
-
  protected:
   virtual ~LayerTreeViewDelegate() {}
 };

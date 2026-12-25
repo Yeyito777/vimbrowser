@@ -50,7 +50,7 @@ class CC_EXPORT ProxyMain : public Proxy {
 
   void BeginMainFrameNotExpectedSoon();
   void BeginMainFrameNotExpectedUntil(base::TimeTicks time);
-  void DidCommitAndDrawFrame(int source_frame_number);
+  void DidCommitAndDrawFrame();
   void DidLoseLayerTreeFrameSink();
   void RequestNewLayerTreeFrameSink();
   void DidInitializeLayerTreeFrameSink(bool success);
@@ -58,7 +58,7 @@ class CC_EXPORT ProxyMain : public Proxy {
   void BeginMainFrame(
       std::unique_ptr<BeginMainFrameAndCommitState> begin_main_frame_state);
   void DidChangeBeginFrameSourcePaused(bool paused);
-  void DidCompleteCommit(int source_frame_number, CommitTimestamps);
+  void DidCompleteCommit(CommitTimestamps);
   void DidPresentCompositorFrame(
       uint32_t frame_token,
       std::vector<PresentationTimeCallbackBuffer::Callback>
@@ -66,8 +66,7 @@ class CC_EXPORT ProxyMain : public Proxy {
       std::vector<PresentationTimeCallbackBuffer::SuccessfulCallbackWithDetails>
           successful_presentation_callbacks,
       const viz::FrameTimingDetails& frame_timing_details);
-  void DidObserveFirstScrollDelay(int source_frame_number,
-                                  base::TimeDelta first_scroll_delay,
+  void DidObserveFirstScrollDelay(base::TimeDelta first_scroll_delay,
                                   base::TimeTicks first_scroll_timestamp);
   void NotifyImageDecodeRequestFinished(int request_id, bool decode_succeeded);
   void NotifyTransitionRequestFinished(
@@ -109,9 +108,6 @@ class CC_EXPORT ProxyMain : public Proxy {
   void SetSourceURL(const GURL& url) override;
   void SetRenderFrameObserver(
       std::unique_ptr<RenderFrameMetadataObserver> observer) override;
-  void CompositeImmediatelyForTest(base::TimeTicks frame_begin_time,
-                                   bool raster,
-                                   base::OnceClosure callback) override;
   double GetAverageThroughput() const override;
   bool IsRenderingPaused() const override;
   void NotifyNewLocalSurfaceIdExpectedWhilePaused() override;
@@ -186,8 +182,6 @@ class CC_EXPORT ProxyMain : public Proxy {
   // thread, since we control its lifetime. Any tasks posted to it are bound to
   // run before we destroy it on the impl thread.
   std::unique_ptr<ProxyImpl> proxy_impl_;
-
-  base::OnceClosure synchronous_composite_for_test_callback_;
 
   // TODO(crbug.com/467096732): Bundle newly-introduced state together.
   bool begin_frame_source_paused_ = false;

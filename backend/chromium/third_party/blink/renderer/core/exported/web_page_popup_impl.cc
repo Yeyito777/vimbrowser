@@ -361,8 +361,7 @@ WebPagePopupImpl::WebPagePopupImpl(
     }
   }
 
-  InitializeCompositing(screen_infos,
-                        /*settings=*/nullptr);
+  InitializeCompositing(screen_infos);
 
   popup_client_->AdjustSettings(page_->GetSettings());
   popup_client_->CreatePagePopupController(*page_, *this);
@@ -430,14 +429,11 @@ void WebPagePopupImpl::DidSetBounds() {
 }
 
 void WebPagePopupImpl::InitializeCompositing(
-    const display::ScreenInfos& screen_infos,
-    const cc::LayerTreeSettings* settings) {
+    const display::ScreenInfos& screen_infos) {
   // Careful Initialize() is called after InitializeCompositing, so don't do
   // much work here.
   widget_base_->InitializeCompositing(*page_->GetPageScheduler(), screen_infos,
-                                      settings,
-                                      /*frame_widget_input_handler=*/nullptr,
-                                      /*previous_widget=*/nullptr);
+                                      /*frame_widget_input_handler=*/nullptr);
   cc::LayerTreeDebugState debug_state =
       widget_base_->LayerTreeHost()->GetDebugState();
   debug_state.TurnOffHudInfoDisplay();

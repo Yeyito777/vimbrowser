@@ -40,13 +40,9 @@ WidgetCompositor::WidgetCompositor(
       swap_queue_(std::make_unique<WidgetSwapQueue>()) {}
 
 void WidgetCompositor::Shutdown() {
-  if (!compositor_task_runner_) {
-    ResetOnThread();
-  } else {
-    compositor_task_runner_->PostTask(
-        FROM_HERE, base::BindOnce(&WidgetCompositor::ResetOnThread,
-                                  scoped_refptr<WidgetCompositor>(this)));
-  }
+  compositor_task_runner_->PostTask(
+      FROM_HERE, base::BindOnce(&WidgetCompositor::ResetOnThread,
+                                scoped_refptr<WidgetCompositor>(this)));
 }
 
 void WidgetCompositor::BindOnThread(
@@ -73,16 +69,11 @@ void WidgetCompositor::VisualStateRequest(VisualStateRequestCallback callback) {
       base::BindOnce(&WidgetCompositor::DrainQueue, base::RetainedRef(this));
   auto swap_callback = base::BindOnce(&WidgetCompositor::VisualStateResponse,
                                       base::RetainedRef(this));
-  if (!compositor_task_runner_) {
-    CreateQueueSwapPromise(std::move(drain_callback), std::move(swap_callback),
-                           std::move(callback));
-  } else {
-    main_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&WidgetCompositor::CreateQueueSwapPromise,
-                       base::RetainedRef(this), std::move(drain_callback),
-                       std::move(swap_callback), std::move(callback)));
-  }
+  main_task_runner_->PostTask(
+      FROM_HERE,
+      base::BindOnce(&WidgetCompositor::CreateQueueSwapPromise,
+                     base::RetainedRef(this), std::move(drain_callback),
+                     std::move(swap_callback), std::move(callback)));
 }
 
 cc::LayerTreeHost* WidgetCompositor::LayerTreeHost() const {
@@ -114,7 +105,7 @@ void WidgetCompositor::CreateQueueSwapPromise(
     // be aborted early and the swap promises will be broken (see
     // EarlyOut_NoUpdates).
     LayerTreeHost()->SetNeedsAnimateIfNotInsideMainFrame();
-  } else if (compositor_task_runner_) {
+  } else {
     // Delete callbacks on the compositor thread.
     compositor_task_runner_->PostTask(
         FROM_HERE, base::DoNothingWithBoundArgs(std::move(drain_callback),
@@ -136,8 +127,7 @@ void WidgetCompositor::DrainQueue(int source_frame_number) {
 }
 
 bool WidgetCompositor::CalledOnValidCompositorThread() {
-  return !compositor_task_runner_ ||
-         compositor_task_runner_->BelongsToCurrentThread();
+  return compositor_task_runner_->BelongsToCurrentThread();
 }
 
 }  // namespace blink

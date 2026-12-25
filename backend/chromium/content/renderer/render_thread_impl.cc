@@ -471,9 +471,6 @@ void RenderThreadImpl::Init() {
 
   cc::SetClientNameForMetrics("Renderer");
 
-  is_threaded_animation_enabled_ =
-      !command_line.HasSwitch(switches::kDisableThreadedAnimation);
-
   is_elastic_overscroll_enabled_on_root_ =
       switches::IsElasticOverscrollEnabledOnRoot();
   is_elastic_overscroll_supported_ = switches::IsElasticOverscrollSupported();
@@ -697,8 +694,7 @@ void RenderThreadImpl::InitializeWebKit(mojo::BinderMap* binders) {
   blink::Initialize(blink_platform_impl_.get(), binders,
                     main_thread_scheduler_.get());
 
-  if (!command_line.HasSwitch(switches::kDisableThreadedCompositing))
-    InitializeCompositorThread();
+  InitializeCompositorThread();
 
   RenderThreadImpl::RegisterSchemes();
 
@@ -1020,10 +1016,6 @@ bool RenderThreadImpl::IsElasticOverscrollSupported() {
 blink::scheduler::WebThreadScheduler*
 RenderThreadImpl::GetWebMainThreadScheduler() {
   return main_thread_scheduler_.get();
-}
-
-bool RenderThreadImpl::IsThreadedAnimationEnabled() {
-  return is_threaded_animation_enabled_;
 }
 
 bool RenderThreadImpl::IsScrollAnimatorEnabled() {

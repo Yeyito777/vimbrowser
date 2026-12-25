@@ -2131,23 +2131,12 @@ void WebFrameWidgetImpl::ResetFirstPaintStateForMainFrame() {
 }
 
 void WebFrameWidgetImpl::InitializeCompositing(
-    const display::ScreenInfos& screen_infos,
-    const cc::LayerTreeSettings* settings) {
-  InitializeCompositingInternal(screen_infos, settings, nullptr);
-}
-
-void WebFrameWidgetImpl::InitializeCompositingInternal(
-    const display::ScreenInfos& screen_infos,
-    const cc::LayerTreeSettings* settings,
-    WebFrameWidget* previous_widget) {
+    const display::ScreenInfos& screen_infos) {
   DCHECK(View()->does_composite());
   DCHECK(!non_composited_client_);  // Assure only one initialize is called.
   widget_base_->InitializeCompositing(
-      *GetPage()->GetPageScheduler(), screen_infos, settings,
-      input_handler_weak_ptr_factory_.GetWeakPtr(),
-      previous_widget ? static_cast<WebFrameWidgetImpl*>(previous_widget)
-                            ->widget_base_.get()
-                      : nullptr);
+      *GetPage()->GetPageScheduler(), screen_infos,
+      input_handler_weak_ptr_factory_.GetWeakPtr());
 
   probe::DidInitializeFrameWidget(local_root_->GetFrame());
   local_root_->GetFrame()->NotifyFrameWidgetCreated();

@@ -112,7 +112,6 @@ cc::ManagedMemoryPolicy GetGpuMemoryPolicy(
 
 // static
 cc::LayerTreeSettings GenerateLayerTreeSettings(
-    bool is_threaded,
     bool is_for_embedded_frame,
     bool is_for_scalable_page,
     const gfx::Size& initial_screen_size,
@@ -122,18 +121,15 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
 
   Platform* platform = Platform::Current();
 
-  settings.commit_to_active_tree = !is_threaded;
+  settings.commit_to_active_tree = false;
   settings.is_for_embedded_frame = is_for_embedded_frame;
   settings.is_for_scalable_page = is_for_scalable_page;
 
   settings.main_frame_before_activation_enabled =
       cmd.HasSwitch(::switches::kEnableMainFrameBeforeActivation);
 
-  // Checkerimaging is not supported for synchronous single-threaded mode, which
-  // is what the renderer uses if its not threaded.
   settings.enable_checker_imaging =
-      !cmd.HasSwitch(::switches::kDisableCheckerImaging) && is_threaded;
-
+      !cmd.HasSwitch(::switches::kDisableCheckerImaging);
 
   auto switch_value_as_int = [](const base::CommandLine& command_line,
                                 const std::string& switch_string, int min_value,
@@ -230,13 +226,6 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
   settings.use_layer_lists = true;
 
   settings.enable_smooth_scroll = platform->IsScrollAnimatorEnabled();
-
-  // The means the renderer compositor has 2 possible modes:
-  // - Threaded compositing with a scheduler.
-  // - Single threaded compositing without a scheduler (for web tests only).
-  // Using the scheduler in web tests introduces additional composite steps
-  // that create flakiness.
-  settings.single_thread_proxy_scheduler = false;
 
   // These flags should be mirrored by UI versions in ui/compositor/.
   if (cmd.HasSwitch(::switches::kShowCompositedLayerBorders)) {

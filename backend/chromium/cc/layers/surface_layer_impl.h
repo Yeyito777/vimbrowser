@@ -9,7 +9,6 @@
 
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
-#include "base/synchronization/waitable_event.h"
 #include "cc/cc_export.h"
 #include "cc/layers/layer_impl.h"
 #include "components/viz/common/quads/surface_draw_quad.h"
@@ -20,8 +19,7 @@
 namespace cc {
 
 // This must match surface_layer.h's UpdateSubmissionStateCB.
-using UpdateSubmissionStateCB =
-    base::RepeatingCallback<void(bool is_visible, base::WaitableEvent*)>;
+using UpdateSubmissionStateCB = base::RepeatingCallback<void(bool is_visible)>;
 
 class CC_EXPORT SurfaceLayerImpl : public LayerImpl {
  public:

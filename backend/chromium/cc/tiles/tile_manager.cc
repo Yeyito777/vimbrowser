@@ -52,6 +52,9 @@
 namespace cc {
 namespace {
 
+// The most raster tasks scheduled at a time.
+constexpr size_t kScheduledRasterTaskLimit = 32;
+
 // Flag to indicate whether we should try and detect that
 // a tile is of solid color.
 const bool kUseColorEstimator = true;
@@ -338,13 +341,11 @@ TileManager::TileManager(
     LayerTreeHostImpl* client,
     base::SequencedTaskRunner* origin_task_runner,
     scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner,
-    size_t scheduled_raster_task_limit,
     const TileManagerSettings& tile_manager_settings)
     : client_(client),
       task_runner_(origin_task_runner),
       resource_pool_(nullptr),
       tile_task_manager_(nullptr),
-      scheduled_raster_task_limit_(scheduled_raster_task_limit),
       tile_manager_settings_(tile_manager_settings),
       use_gpu_rasterization_(false),
       all_tiles_that_need_to_be_rasterized_are_scheduled_(true),
@@ -737,8 +738,7 @@ TileManager::PrioritizedWorkToSchedule TileManager::AssignGpuMemoryToTiles() {
     }
 
     // We won't be able to schedule this tile, so break out early.
-    if (work_to_schedule.tiles_to_raster.size() >=
-        scheduled_raster_task_limit_) {
+    if (work_to_schedule.tiles_to_raster.size() >= kScheduledRasterTaskLimit) {
       all_tiles_that_need_to_be_rasterized_are_scheduled_ = false;
       break;
     }
@@ -1456,10 +1456,6 @@ void TileManager::OnRasterTaskCompleted(
     client_->NotifyTileStateChanged(tile, /*update_damage=*/true,
                                     /*set_needs_redraw=*/true);
   }
-}
-
-void TileManager::FlushImageControllerTasksForTesting() {
-  image_controller_.FlushDecodeTasksForTesting();  // IN-TEST
 }
 
 std::unique_ptr<Tile> TileManager::CreateTile(const Tile::CreateInfo& info,

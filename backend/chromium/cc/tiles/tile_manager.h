@@ -90,7 +90,6 @@ class CC_EXPORT TileManager : public base::trace_event::MemoryDumpProvider {
   TileManager(LayerTreeHostImpl* client,
               base::SequencedTaskRunner* origin_task_runner,
               scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner,
-              size_t scheduled_raster_task_limit,
               const TileManagerSettings& tile_manager_settings);
 
   TileManager(const TileManager&) = delete;
@@ -149,7 +148,6 @@ class CC_EXPORT TileManager : public base::trace_event::MemoryDumpProvider {
     return memory_stats_from_last_assign_;
   }
 
-  void FlushImageControllerTasksForTesting();
 
   void OnRasterTaskCompleted(Tile::Id tile_id,
                              ResourcePool::InUsePoolResource resource,
@@ -298,7 +296,6 @@ class CC_EXPORT TileManager : public base::trace_event::MemoryDumpProvider {
   std::unique_ptr<TileTaskManager> tile_task_manager_;
   raw_ptr<RasterBufferProvider> raster_buffer_provider_;
   GlobalStateThatImpactsTilePriority global_state_;
-  size_t scheduled_raster_task_limit_;
 
   const TileManagerSettings tile_manager_settings_;
   bool use_gpu_rasterization_;

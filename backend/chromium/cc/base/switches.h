@@ -16,7 +16,6 @@
 namespace switches {
 
 // Switches for the renderer compositor only.
-CC_BASE_EXPORT extern const char kDisableThreadedAnimation[];
 CC_BASE_EXPORT extern const char kDisableCompositedAntialiasing[];
 CC_BASE_EXPORT extern const char kDisableMainFrameBeforeActivation[];
 CC_BASE_EXPORT extern const char kEnableMainFrameBeforeActivation[];
