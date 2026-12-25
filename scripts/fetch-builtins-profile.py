@@ -4,9 +4,9 @@
 V8's embedded builtins are laid out after a profile that Google publishes for
 each V8 version; x64 and arm64 share it. A profile only fits a builtin whose
 code is unchanged. For the ones we changed, the entries come from
-changed-builtins.profile, recorded from our own V8. docs/engine.md says how to
-record it again. Builtins that fit neither are built without a profile, and
-mksnapshot lists them.
+changed-builtins.profile, recorded from our own V8 by
+record-builtins-profile.py. Builtins that fit neither are built without a
+profile, and mksnapshot lists them.
 """
 
 from __future__ import annotations
@@ -29,6 +29,10 @@ SHA256 = {
     "14.7.173.20":
         "ba7762fe2e2de1c08e31ca8ac297c9a4c3304b8536ea919938f8c472e5361028",
 }
+
+
+# Marks a changed builtin that the recording never ran.
+NO_DATA = "no_data"
 
 
 def v8_version() -> str:
@@ -75,15 +79,18 @@ def write(path: Path, data: bytes) -> None:
         Path(temporary).unlink(missing_ok=True)
 
 
+def builtin(line: str) -> str:
+    return line.rstrip("\n").split(",", 2)[1]
+
+
 def merge(chrome: str, ours: str) -> str:
     """Replaces everything Chrome's profile says about the builtins in ours."""
-    builtin = lambda line: line.split(",", 2)[1]
     own = ours.splitlines(keepends=True)
     changed = {builtin(line) for line in own}
-    return "".join(own + [
-        line for line in chrome.splitlines(keepends=True)
-        if builtin(line) not in changed
-    ])
+    return "".join(
+        [line for line in own if not line.startswith(NO_DATA)] +
+        [line for line in chrome.splitlines(keepends=True)
+         if builtin(line) not in changed])
 
 
 def main() -> int:
