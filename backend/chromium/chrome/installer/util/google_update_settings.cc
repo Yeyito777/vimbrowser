@@ -259,9 +259,6 @@ bool GoogleUpdateSettings::SetCollectStatsConsent(bool consented) {
         << reg_path << "; result: " << result;
   }
 
-  // When opting out, clear registry backup of client id and related values.
-  if (result == ERROR_SUCCESS && !consented)
-
   return (result == ERROR_SUCCESS);
 }
 
