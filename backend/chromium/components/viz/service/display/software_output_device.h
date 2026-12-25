@@ -10,7 +10,6 @@
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/task/sequenced_task_runner.h"
-#include "components/viz/service/display/software_output_device_client.h"
 #include "components/viz/service/viz_service_export.h"
 #include "third_party/skia/include/core/SkSurface.h"
 #include "ui/gfx/frame_data.h"
@@ -26,7 +25,7 @@ class VSyncProvider;
 
 namespace viz {
 
-class SoftwareOutputDeviceClient;
+class Display;
 
 // This is a "tear-off" class providing software drawing support to
 // OutputSurface, such as to a platform-provided window framebuffer.
@@ -43,7 +42,7 @@ class VIZ_SERVICE_EXPORT SoftwareOutputDevice {
   virtual ~SoftwareOutputDevice();
 
   // This may be called only once, and requires a non-nullptr argument.
-  void BindToClient(SoftwareOutputDeviceClient* client);
+  void BindToClient(Display* client);
 
   // Discards any pre-existing backing buffers and allocates memory for a
   // software device of |size|. This must be called before the
@@ -86,7 +85,7 @@ class VIZ_SERVICE_EXPORT SoftwareOutputDevice {
 
  protected:
   scoped_refptr<base::SequencedTaskRunner> task_runner_;
-  raw_ptr<SoftwareOutputDeviceClient> client_ = nullptr;
+  raw_ptr<Display> client_ = nullptr;
   gfx::Size viewport_pixel_size_;
   gfx::Rect damage_rect_;
   sk_sp<SkSurface> surface_;

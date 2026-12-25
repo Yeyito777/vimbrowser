@@ -284,7 +284,6 @@ cc_component("cc") {
     "tiles/tile_index.h",
     "tiles/tile_manager.cc",
     "tiles/tile_manager.h",
-    "tiles/tile_manager_client.h",
     "tiles/tile_manager_settings.h",
     "tiles/tile_priority.cc",
     "tiles/tile_priority.h",

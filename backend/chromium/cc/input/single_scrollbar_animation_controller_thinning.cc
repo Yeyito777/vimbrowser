@@ -12,6 +12,7 @@
 #include "cc/input/scrollbar_animation_controller.h"
 #include "cc/layers/layer_impl.h"
 #include "cc/layers/scrollbar_layer_impl_base.h"
+#include "cc/trees/layer_tree_host_impl.h"
 #include "cc/trees/layer_tree_impl.h"
 
 namespace cc {
@@ -46,7 +47,7 @@ std::unique_ptr<SingleScrollbarAnimationControllerThinning>
 SingleScrollbarAnimationControllerThinning::Create(
     ElementId scroll_element_id,
     ScrollbarOrientation orientation,
-    ScrollbarAnimationControllerClient* client,
+    LayerTreeHostImpl* client,
     base::TimeDelta thinning_duration,
     float idle_thickness_scale) {
   return base::WrapUnique(new SingleScrollbarAnimationControllerThinning(
@@ -58,7 +59,7 @@ SingleScrollbarAnimationControllerThinning::
     SingleScrollbarAnimationControllerThinning(
         ElementId scroll_element_id,
         ScrollbarOrientation orientation,
-        ScrollbarAnimationControllerClient* client,
+        LayerTreeHostImpl* client,
         base::TimeDelta thinning_duration,
         float idle_thickness_scale)
     : client_(client),

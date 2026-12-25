@@ -17,6 +17,7 @@
 
 namespace viz {
 
+class DisplayScheduler;
 class SurfaceAggregator;
 class SurfaceManager;
 
@@ -26,14 +27,6 @@ class SurfaceManager;
 // to Display damage. Used by DisplayScheduler to determine frame deadlines.
 class VIZ_SERVICE_EXPORT DisplayDamageTracker : public SurfaceObserver {
  public:
-  class VIZ_SERVICE_EXPORT Delegate {
-   public:
-    virtual ~Delegate() = default;
-    virtual void OnDisplayDamaged(SurfaceId surface_id) = 0;
-    virtual void OnRootFrameMissing(bool missing) = 0;
-    virtual void OnPendingSurfacesChanged() = 0;
-  };
-
   DisplayDamageTracker(SurfaceManager* surface_manager,
                        SurfaceAggregator* aggregator);
   ~DisplayDamageTracker() override;
@@ -46,7 +39,7 @@ class VIZ_SERVICE_EXPORT DisplayDamageTracker : public SurfaceObserver {
   // a begin frame from a different begin frame source after this is set.
   void SetDisplayBeginFrameSourceId(uint64_t begin_frame_source_id);
 
-  void SetDelegate(Delegate* delegate);
+  void SetDelegate(DisplayScheduler* delegate);
 
   // Notification that there was a resize and we should expect root surface
   // damage.
@@ -124,7 +117,7 @@ class VIZ_SERVICE_EXPORT DisplayDamageTracker : public SurfaceObserver {
   void NotifyRootFrameMissing(bool missing);
   void NotifyPendingSurfacesChanged();
 
-  raw_ptr<Delegate> delegate_ = nullptr;
+  raw_ptr<DisplayScheduler> delegate_ = nullptr;
   const raw_ptr<SurfaceManager> surface_manager_;
   const raw_ptr<SurfaceAggregator> aggregator_;
 

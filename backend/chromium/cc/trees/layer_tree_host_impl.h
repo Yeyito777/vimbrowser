@@ -40,7 +40,6 @@
 #include "cc/scheduler/commit_earlyout_reason.h"
 #include "cc/scheduler/draw_result.h"
 #include "cc/tiles/tile_manager.h"
-#include "cc/tiles/tile_manager_client.h"
 #include "cc/trees/animated_paint_worklet_tracker.h"
 #include "cc/trees/frame_data.h"
 #include "cc/trees/image_animation_controller.h"
@@ -107,9 +106,7 @@ class Viewport;
 
 // LayerTreeHostImpl owns the LayerImpl trees as well as associated rendering
 // state.
-class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
-                                    public LayerTreeFrameSinkClient,
-                                    public ScrollbarAnimationControllerClient,
+class CC_EXPORT LayerTreeHostImpl : public LayerTreeFrameSinkClient,
                                     public MutatorHostClient,
                                     public ImageAnimationController::Client,
                                     public CompositorDelegateForInput {
@@ -373,39 +370,33 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   bool PrioritizeNewContentDueToCheckerboarding() const {
     return prioritize_new_content_due_to_checkerboarding_;
   }
-
-  // TileManagerClient implementation.
-  void NotifyReadyToActivate() override;
-  void NotifyReadyToDraw() override;
-  void NotifyAllTileTasksCompleted() override;
+  void NotifyReadyToActivate();
+  void NotifyReadyToDraw();
+  void NotifyAllTileTasksCompleted();
   void NotifyTileStateChanged(const Tile* tile,
                               bool update_damage,
-                              bool set_needs_redraw) override;
+                              bool set_needs_redraw);
   std::unique_ptr<RasterTilePriorityQueue> BuildRasterQueue(
       TreePriority tree_priority,
-      RasterTilePriorityQueue::Type type) override;
-  std::unique_ptr<EvictionTilePriorityQueue> BuildEvictionQueue() override;
-  void SetIsLikelyToRequireADraw(bool is_likely_to_require_a_draw) override;
-  std::unique_ptr<TilesWithResourceIterator> CreateTilesWithResourceIterator()
-      override;
-  viz::SharedImageFormat GetTileFormat() const override;
+      RasterTilePriorityQueue::Type type);
+  std::unique_ptr<EvictionTilePriorityQueue> BuildEvictionQueue();
+  void SetIsLikelyToRequireADraw(bool is_likely_to_require_a_draw);
+  std::unique_ptr<TilesWithResourceIterator> CreateTilesWithResourceIterator();
+  viz::SharedImageFormat GetTileFormat() const;
   TargetColorParams GetTargetColorParams(
-      gfx::ContentColorUsage content_color_usage) const override;
-  void RequestImplSideInvalidationForCheckerImagedTiles() override;
+      gfx::ContentColorUsage content_color_usage) const;
+  void RequestImplSideInvalidationForCheckerImagedTiles();
   size_t GetFrameIndexForImage(const PaintImage& paint_image,
-                               WhichTree tree) const override;
-  int GetMSAASampleCountForRaster(
-      const DisplayItemList& display_list) const override;
+                               WhichTree tree) const;
+  int GetMSAASampleCountForRaster(const DisplayItemList& display_list) const;
 
-  bool HasPendingTree() override;
-
-  // ScrollbarAnimationControllerClient implementation.
+  bool HasPendingTree();
   void PostDelayedScrollbarAnimationTask(base::OnceClosure task,
-                                         base::TimeDelta delay) override;
-  void SetNeedsAnimateForScrollbarAnimation() override;
-  void SetNeedsRedrawForScrollbarAnimation() override;
-  ScrollbarSet ScrollbarsFor(ElementId scroll_element_id) const override;
-  void DidChangeScrollbarVisibility() override;
+                                         base::TimeDelta delay);
+  void SetNeedsAnimateForScrollbarAnimation();
+  void SetNeedsRedrawForScrollbarAnimation();
+  ScrollbarSet ScrollbarsFor(ElementId scroll_element_id) const;
+  void DidChangeScrollbarVisibility();
 
   // LayerTreeFrameSinkClient implementation.
   void SetBeginFrameSource(viz::BeginFrameSource* source) override;
@@ -517,7 +508,7 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   bool visible() const { return visible_; }
 
   void SetNeedsOneBeginImplFrame();
-  void SetNeedsRedraw(bool animation_only, bool skip_if_inside_draw) override;
+  void SetNeedsRedraw(bool animation_only, bool skip_if_inside_draw);
 
   ManagedMemoryPolicy ActualManagedMemoryPolicy() const;
 

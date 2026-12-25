@@ -25,13 +25,11 @@
 #include "components/viz/service/display/display_compositor_memory_and_task_controller.h"
 #include "components/viz/service/display/display_resource_provider.h"
 #include "components/viz/service/display/display_scheduler.h"
-#include "components/viz/service/display/output_surface_client.h"
-#include "components/viz/service/display/software_output_device_client.h"
 #include "components/viz/service/display/surface_aggregator.h"
-#include "components/viz/service/surfaces/latest_local_surface_id_lookup_delegate.h"
 #include "components/viz/service/surfaces/surface.h"
 #include "components/viz/service/surfaces/surface_manager.h"
 #include "components/viz/service/viz_service_export.h"
+#include "gpu/command_buffer/common/mailbox.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "ui/gfx/display_color_spaces.h"
 #include "ui/gfx/mojom/delegated_ink_point_renderer.mojom-forward.h"
@@ -40,8 +38,10 @@
 #include "ui/latency/latency_info.h"
 
 namespace gfx {
+struct CALayerParams;
+struct PresentationFeedback;
 class Size;
-}
+}  // namespace gfx
 
 namespace gpu {
 struct SwapBuffersCompleteParams;
@@ -63,10 +63,7 @@ class OcclusionCuller;
 // A Display produces a surface that can be used to draw to a physical display
 // (OutputSurface). The client is responsible for creating and sizing the
 // surface IDs used to draw into the display and deciding when to draw.
-class VIZ_SERVICE_EXPORT Display : public OutputSurfaceClient,
-                                   public ContextLostObserver,
-                                   public LatestLocalSurfaceIdLookupDelegate,
-                                   public SoftwareOutputDeviceClient {
+class VIZ_SERVICE_EXPORT Display : public ContextLostObserver {
  public:
   // The |begin_frame_source| and |scheduler| may be null (together). In that
   // case, DrawAndSwap must be called externally when needed.
@@ -125,25 +122,17 @@ class VIZ_SERVICE_EXPORT Display : public OutputSurfaceClient,
   // Called by DisplayScheduler.
   bool DrawAndSwap(const DrawAndSwapParams& params);
   void DidFinishFrame(const BeginFrameAck& ack);
-
-  // OutputSurfaceClient implementation.
-  void DidReceiveSwapBuffersAck(
-      const gpu::SwapBuffersCompleteParams& params) override;
-  void DidReceiveCALayerParams(
-      const gfx::CALayerParams& ca_layer_params) override;
-  void DidSwapWithSize(const gfx::Size& pixel_size) override;
+  void DidReceiveSwapBuffersAck(const gpu::SwapBuffersCompleteParams& params);
+  void DidReceiveCALayerParams(const gfx::CALayerParams& ca_layer_params);
+  void DidSwapWithSize(const gfx::Size& pixel_size);
   void DidReceivePresentationFeedback(
-      const gfx::PresentationFeedback& feedback) override;
+      const gfx::PresentationFeedback& feedback);
   void DidReceiveReleasedOverlays(
-      const std::vector<gpu::Mailbox>& released_overlays) override;
-
-  // LatestLocalSurfaceIdLookupDelegate implementation.
+      const std::vector<gpu::Mailbox>& released_overlays);
   LocalSurfaceId GetSurfaceAtAggregation(
-      const FrameSinkId& frame_sink_id) const override;
-
-  // SoftwareOutputDeviceClient implementation
+      const FrameSinkId& frame_sink_id) const;
   void SoftwareDeviceUpdatedCALayerParams(
-      const gfx::CALayerParams& ca_layer_params) override;
+      const gfx::CALayerParams& ca_layer_params);
   bool visible() const { return visible_; }
   const RendererSettings& settings() const { return settings_; }
 

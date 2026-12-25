@@ -19,18 +19,7 @@
 
 namespace cc {
 
-class CC_EXPORT ScrollbarAnimationControllerClient {
- public:
-  virtual void PostDelayedScrollbarAnimationTask(base::OnceClosure task,
-                                                 base::TimeDelta delay) = 0;
-  virtual void SetNeedsRedrawForScrollbarAnimation() = 0;
-  virtual void SetNeedsAnimateForScrollbarAnimation() = 0;
-  virtual void DidChangeScrollbarVisibility() = 0;
-  virtual ScrollbarSet ScrollbarsFor(ElementId scroll_element_id) const = 0;
-
- protected:
-  virtual ~ScrollbarAnimationControllerClient() {}
-};
+class LayerTreeHostImpl;
 
 // This class show scrollbars when scroll and fade out after an idle delay.
 // The fade animations works on both scrollbars and is controlled in this class
@@ -43,19 +32,18 @@ class CC_EXPORT ScrollbarAnimationController {
   // ScrollbarAnimationController for Android. It only has show & fade out
   // animation.
   static std::unique_ptr<ScrollbarAnimationController>
-  CreateScrollbarAnimationControllerAndroid(
-      ElementId scroll_element_id,
-      ScrollbarAnimationControllerClient* client,
-      base::TimeDelta fade_delay,
-      base::TimeDelta fade_duration,
-      float initial_opacity);
+  CreateScrollbarAnimationControllerAndroid(ElementId scroll_element_id,
+                                            LayerTreeHostImpl* client,
+                                            base::TimeDelta fade_delay,
+                                            base::TimeDelta fade_duration,
+                                            float initial_opacity);
 
   // ScrollbarAnimationController for Desktop Overlay Scrollbar. It has show &
   // fade out animation and thinning animation.
   static std::unique_ptr<ScrollbarAnimationController>
   CreateScrollbarAnimationControllerAuraOverlay(
       ElementId scroll_element_id,
-      ScrollbarAnimationControllerClient* client,
+      LayerTreeHostImpl* client,
       base::TimeDelta fade_delay,
       base::TimeDelta fade_duration,
       base::TimeDelta thinning_duration,
@@ -104,13 +92,13 @@ class CC_EXPORT ScrollbarAnimationController {
   enum class AnimationChange { kNone, kFadeIn, kFadeOut };
 
   ScrollbarAnimationController(ElementId scroll_element_id,
-                               ScrollbarAnimationControllerClient* client,
+                               LayerTreeHostImpl* client,
                                base::TimeDelta fade_delay,
                                base::TimeDelta fade_duration,
                                float initial_opacity);
 
   ScrollbarAnimationController(ElementId scroll_element_id,
-                               ScrollbarAnimationControllerClient* client,
+                               LayerTreeHostImpl* client,
                                base::TimeDelta fade_delay,
                                base::TimeDelta fade_duration,
                                base::TimeDelta thinning_duration,
@@ -137,7 +125,7 @@ class CC_EXPORT ScrollbarAnimationController {
 
   void ApplyOpacityToScrollbars(float opacity);
 
-  raw_ptr<ScrollbarAnimationControllerClient> client_;
+  raw_ptr<LayerTreeHostImpl> client_;
 
   base::TimeTicks last_awaken_time_;
 

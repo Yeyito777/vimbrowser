@@ -15,7 +15,7 @@
 #include "base/trace_event/typed_macros.h"
 #include "build/build_config.h"
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
-#include "components/viz/service/display/output_surface_client.h"
+#include "components/viz/service/display/display.h"
 #include "components/viz/service/display/output_surface_frame.h"
 #include "components/viz/service/display/software_output_device.h"
 #include "gpu/command_buffer/common/swap_buffers_complete_params.h"
@@ -34,7 +34,7 @@ SoftwareOutputSurface::SoftwareOutputSurface(
 
 SoftwareOutputSurface::~SoftwareOutputSurface() = default;
 
-void SoftwareOutputSurface::BindToClient(OutputSurfaceClient* client) {
+void SoftwareOutputSurface::BindToClient(Display* client) {
   DCHECK(client);
   DCHECK(!client_);
   client_ = client;

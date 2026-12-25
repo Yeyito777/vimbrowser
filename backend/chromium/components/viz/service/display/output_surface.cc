@@ -13,7 +13,7 @@
 #include "base/notimplemented.h"
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/features.h"
-#include "components/viz/service/display/output_surface_client.h"
+#include "components/viz/service/display/display.h"
 #include "components/viz/service/display/output_surface_frame.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/swap_result.h"

@@ -49,7 +49,7 @@ class Size;
 namespace viz {
 
 class CopyOutputResult;
-class FrameSinkVideoCapturerManager;
+class FrameSinkManagerImpl;
 class GmbVideoFramePoolContextProviderImpl;
 
 // Captures the frames of a CompositorFrameSink's surface as a video stream. See
@@ -85,7 +85,7 @@ class VIZ_SERVICE_EXPORT FrameSinkVideoCapturerImpl final
   // Mojo message pipe endpoint in `receiver`, but `receiver` may be empty for
   // unit testing.
   FrameSinkVideoCapturerImpl(
-      FrameSinkVideoCapturerManager& frame_sink_manager,
+      FrameSinkManagerImpl& frame_sink_manager,
       GmbVideoFramePoolContextProviderImpl*
           gmb_video_frame_pool_context_provider,
       mojo::PendingReceiver<mojom::FrameSinkVideoCapturer> receiver,
@@ -410,7 +410,7 @@ class VIZ_SERVICE_EXPORT FrameSinkVideoCapturerImpl final
   }
 
   // Owner/Manager of this instance.
-  const raw_ref<FrameSinkVideoCapturerManager> frame_sink_manager_;
+  const raw_ref<FrameSinkManagerImpl> frame_sink_manager_;
 
   // Mojo receiver for this instance.
   mojo::Receiver<mojom::FrameSinkVideoCapturer> receiver_{this};

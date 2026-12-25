@@ -17,7 +17,7 @@
 
 namespace cc {
 
-class ScrollbarAnimationControllerClient;
+class LayerTreeHostImpl;
 
 // ScrollbarAnimationControllerThinning for one scrollbar
 class CC_EXPORT SingleScrollbarAnimationControllerThinning {
@@ -25,7 +25,7 @@ class CC_EXPORT SingleScrollbarAnimationControllerThinning {
   static std::unique_ptr<SingleScrollbarAnimationControllerThinning> Create(
       ElementId scroll_element_id,
       ScrollbarOrientation orientation,
-      ScrollbarAnimationControllerClient* client,
+      LayerTreeHostImpl* client,
       base::TimeDelta thinning_duration,
       float idle_thickness_scale);
 
@@ -64,12 +64,11 @@ class CC_EXPORT SingleScrollbarAnimationControllerThinning {
   void UpdateTickmarksVisibility(bool show);
 
  private:
-  SingleScrollbarAnimationControllerThinning(
-      ElementId scroll_element_id,
-      ScrollbarOrientation orientation,
-      ScrollbarAnimationControllerClient* client,
-      base::TimeDelta thinning_duration,
-      float idle_thickness_scale);
+  SingleScrollbarAnimationControllerThinning(ElementId scroll_element_id,
+                                             ScrollbarOrientation orientation,
+                                             LayerTreeHostImpl* client,
+                                             base::TimeDelta thinning_duration,
+                                             float idle_thickness_scale);
 
   ScrollbarLayerImplBase* GetScrollbar() const;
   float AnimationProgressAtTime(base::TimeTicks now);
@@ -90,7 +89,7 @@ class CC_EXPORT SingleScrollbarAnimationControllerThinning {
   void UpdateThumbThicknessScale();
   void ApplyThumbThicknessScale(float thumb_thickness_scale);
 
-  raw_ptr<ScrollbarAnimationControllerClient> client_;
+  raw_ptr<LayerTreeHostImpl> client_;
 
   base::TimeTicks last_awaken_time_;
   bool is_animating_ = false;
