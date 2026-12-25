@@ -115,10 +115,6 @@ bool ShadowRealmGlobalScope::IsIsolatedContext() const {
   return false;
 }
 
-ukm::SourceId ShadowRealmGlobalScope::UkmSourceID() const {
-  NOTREACHED();
-}
-
 ExecutionContextToken ShadowRealmGlobalScope::GetExecutionContextToken() const {
   return token_;
 }

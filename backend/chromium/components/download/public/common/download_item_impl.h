@@ -395,8 +395,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
 
   bool fetch_error_body() const { return fetch_error_body_; }
 
-  uint64_t ukm_download_id() const { return ukm_download_id_; }
-
   void SetAutoResumeCountForTesting(int32_t auto_resume_count);
 
   std::pair<int64_t, int64_t> GetRangeRequestOffset() const;
@@ -816,9 +814,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
 
   DownloadCreationType download_type_ =
       DownloadCreationType::TYPE_ACTIVE_DOWNLOAD;
-
-  // UKM ID for reporting, default to 0 if uninitialized.
-  uint64_t ukm_download_id_ = 0;
 
   // The InsecureDownloadStatus if determined.
   InsecureDownloadStatus insecure_download_status_ =

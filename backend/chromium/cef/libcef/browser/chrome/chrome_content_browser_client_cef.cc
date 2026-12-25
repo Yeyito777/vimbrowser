@@ -349,7 +349,6 @@ void ChromeContentBrowserClientCef::WillCreateURLLoaderFactory(
     const url::Origin& request_initiator,
     const net::IsolationInfo& isolation_info,
     std::optional<int64_t> navigation_id,
-    ukm::SourceIdObj ukm_source_id,
     network::URLLoaderFactoryBuilder& factory_builder,
     mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>*
         header_client,
@@ -364,9 +363,9 @@ void ChromeContentBrowserClientCef::WillCreateURLLoaderFactory(
   if (!CefBrowserContext::FromProfile(profile)) {
     ChromeContentBrowserClient::WillCreateURLLoaderFactory(
         browser_context, frame, render_process_id, type, request_initiator,
-        isolation_info, navigation_id, ukm_source_id, factory_builder,
-        header_client, bypass_redirect_checks, disable_secure_dns,
-        factory_override, navigation_response_task_runner);
+        isolation_info, navigation_id, factory_builder, header_client,
+        bypass_redirect_checks, disable_secure_dns, factory_override,
+        navigation_response_task_runner);
     return;
   }
 
@@ -380,7 +379,7 @@ void ChromeContentBrowserClientCef::WillCreateURLLoaderFactory(
                             : &local_override;
   ChromeContentBrowserClient::WillCreateURLLoaderFactory(
       browser_context, frame, render_process_id, type, request_initiator,
-      isolation_info, navigation_id, ukm_source_id, factory_builder,
+      isolation_info, navigation_id, factory_builder,
       /*header_client=*/nullptr, bypass_redirect_checks, disable_secure_dns,
       override_slot, navigation_response_task_runner);
 

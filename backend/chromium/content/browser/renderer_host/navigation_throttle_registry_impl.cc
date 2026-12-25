@@ -36,8 +36,7 @@ NavigationThrottleRegistryImpl::NavigationThrottleRegistryImpl(
       weak_navigation_request_(navigation_request->GetWeakPtr()),
       navigation_throttle_runner_(std::make_unique<NavigationThrottleRunner>(
           this,
-          navigation_request->GetNavigationId(),
-          navigation_request->IsInPrimaryMainFrame())) {}
+          navigation_request->GetNavigationId())) {}
 
 NavigationThrottleRegistryImpl::~NavigationThrottleRegistryImpl() = default;
 

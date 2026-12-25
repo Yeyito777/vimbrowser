@@ -135,7 +135,6 @@ if (enable_vr) {
       "//gpu/ipc/common:interfaces",
       "//mojo/public/cpp/bindings",
       "//services/device/public/cpp/generic_sensor",
-      "//services/metrics/public/cpp:ukm_builders",
       "//ui/display",
       "//ui/gfx",
       "//ui/gfx/mojom",

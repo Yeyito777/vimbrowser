@@ -30,7 +30,6 @@ source_set("database") {
     "//components/download/database/proto:download_source_proto",
     "//components/leveldb_proto",
     "//net",
-    "//services/metrics/public/cpp:metrics_cpp",
     "//services/network/public/mojom",
   ]
 

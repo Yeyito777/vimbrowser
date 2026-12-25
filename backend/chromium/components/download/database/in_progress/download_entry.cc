@@ -15,12 +15,10 @@ DownloadEntry::DownloadEntry(
     const std::string& request_origin,
     DownloadSource download_source,
     bool fetch_error_body,
-    const DownloadUrlParameters::RequestHeadersType& request_headers,
-    int64_t ukm_download_id)
+    const DownloadUrlParameters::RequestHeadersType& request_headers)
     : guid(guid),
       request_origin(request_origin),
       download_source(download_source),
-      ukm_download_id(ukm_download_id),
       fetch_error_body(fetch_error_body),
       request_headers(request_headers) {}
 

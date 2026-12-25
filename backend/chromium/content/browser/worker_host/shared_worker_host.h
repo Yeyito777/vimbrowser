@@ -34,7 +34,6 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/cpp/bindings/unique_receiver_set.h"
 #include "net/base/network_isolation_key.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/cross_origin_embedder_policy.h"
 #include "services/network/public/mojom/client_security_state.mojom.h"
 #include "services/network/public/mojom/url_loader_factory.mojom-forward.h"
@@ -200,7 +199,6 @@ class CONTENT_EXPORT SharedWorkerHost
   }
 
 
-  ukm::SourceId ukm_source_id() const { return ukm_source_id_; }
 
   const base::UnguessableToken& GetDevToolsToken() const;
 
@@ -352,8 +350,6 @@ class CONTENT_EXPORT SharedWorkerHost
   bool is_frozen_ = false;
 
   GURL final_response_url_;
-
-  const ukm::SourceId ukm_source_id_;
 
   const base::UnguessableToken reporting_source_;
 

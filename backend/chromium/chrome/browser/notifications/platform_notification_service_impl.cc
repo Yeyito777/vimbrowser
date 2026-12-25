@@ -70,6 +70,3 @@ int64_t PlatformNotificationServiceImpl::ReadNextPersistentNotificationId() {
   prefs->SetInteger(prefs::kNotificationNextPersistentId, next_id);
   return next_id;
 }
-
-void PlatformNotificationServiceImpl::RecordNotificationUkmEvent(
-    const content::NotificationDatabaseData& data) {}

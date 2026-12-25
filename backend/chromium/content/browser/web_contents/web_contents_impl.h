@@ -54,7 +54,6 @@
 #include "content/public/browser/preloading.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
-#include "media/base/picture_in_picture_events_info.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
@@ -142,7 +141,6 @@ class TestWCDelegateForDialogsAndFullscreen;
 class TestWebContents;
 class TextInputManager;
 class TouchEmulatorImpl;
-class WakeLockContextHost;
 class WebContentsDelegate;
 class WebContentsImpl;
 class WebContentsView;
@@ -558,11 +556,6 @@ class CONTENT_EXPORT WebContentsImpl
       ui::AXLocationAndScrollUpdates& details) override;
   void UnrecoverableAccessibilityError() override;
   device::mojom::GeolocationContext* GetGeolocationContext() override;
-  device::mojom::WakeLockContext* GetWakeLockContext() override;
-#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
-  void GetNFC(RenderFrameHostImpl*,
-              mojo::PendingReceiver<device::mojom::NFC>) override;
-#endif
   bool CanEnterFullscreenMode(RenderFrameHostImpl* requesting_frame) override;
   void EnterFullscreenMode(
       RenderFrameHostImpl* requesting_frame,
@@ -690,8 +683,6 @@ class CONTENT_EXPORT WebContentsImpl
   void OnFirstContentfulPaintInPrimaryMainFrame() override;
   gfx::NativeWindow GetOwnerNativeWindow() override;
 
-  media::PictureInPictureEventsInfo::AutoPipInfo GetAutoPipInfo()
-      const override;
   void OnKeepAliveRequestCreated(
       const network::ResourceRequest& resource_request,
       RenderFrameHostImpl* initiator_rfh) override;
@@ -986,8 +977,6 @@ class CONTENT_EXPORT WebContentsImpl
                        int active_match_ordinal,
                        bool final_update);
 
-  // Called when the WebContents gains or loses a persistent video.
-  void SetHasPersistentVideo(bool has_persistent_video);
 
   // Whether the WebContents effectively fullscreen active player allows
   // Picture-in-Picture.
@@ -1051,8 +1040,6 @@ class CONTENT_EXPORT WebContentsImpl
 
   void NotifyOnJavaScriptDialogDismiss(base::OnceClosure callback);
 
-  bool has_persistent_video() { return has_persistent_video_; }
-
   // Returns the focused frame's input handler.
   blink::mojom::FrameWidgetInputHandler* GetFocusedFrameWidgetInputHandler();
 
@@ -1096,7 +1083,6 @@ class CONTENT_EXPORT WebContentsImpl
     return ownership_location_;
   }
 
-  bool IsPopup() const override;
 
  private:
   using FrameTreeIterationCallback = base::FunctionRef<void(FrameTree&)>;
@@ -1734,9 +1720,6 @@ class CONTENT_EXPORT WebContentsImpl
 
   mojo::AssociatedRemote<blink::mojom::ContextMenuClient> context_menu_client_;
 
-  std::unique_ptr<WakeLockContextHost> wake_lock_context_host_;
-  bool enable_wake_locks_ = true;
-
   // The last set/computed value of WebPreferences for this WebContents, either
   // set directly through SetWebPreferences, or set after recomputing values
   // from ComputeWebPreferences.
@@ -1797,8 +1780,6 @@ class CONTENT_EXPORT WebContentsImpl
   bool showing_context_menu_;
 
   base::flat_map<MediaPlayerId, gfx::Size> cached_video_sizes_;
-
-  bool has_persistent_video_ = false;
 
   bool is_spatial_navigation_disabled_ = false;
 
@@ -1908,9 +1889,6 @@ class CONTENT_EXPORT WebContentsImpl
 
   // Indicates accessibility had an unrecoverable error.
   bool unrecoverable_accessibility_error_ = false;
-
-  // Whether this contents represents a window initially opened as a new popup.
-  bool is_popup_{false};
 
   // Whether this contents has enabled draggable region calculation in the
   // primary main frame.

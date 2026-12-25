@@ -4,17 +4,11 @@
 
 source_set("blocked_content") {
   sources = [
-    "list_item_position.cc",
-    "list_item_position.h",
     "popup_blocker.cc",
     "popup_blocker.h",
     "popup_blocker_tab_helper.cc",
     "popup_blocker_tab_helper.h",
     "popup_navigation_delegate.h",
-    "popup_opener_tab_helper.cc",
-    "popup_opener_tab_helper.h",
-    "popup_tracker.cc",
-    "popup_tracker.h",
     "pref_names.cc",
     "pref_names.h",
     "url_list_manager.cc",
@@ -28,10 +22,8 @@ source_set("blocked_content") {
     "//components/embedder_support",
     "//components/pref_registry",
     "//components/prefs",
-    "//components/safe_browsing/core/browser/db:util",
     "//components/user_prefs",
     "//content/public/browser",
-    "//services/metrics/public/cpp:ukm_builders",
     "//third_party/blink/public/common",
   ]
 }

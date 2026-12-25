@@ -336,8 +336,6 @@ class CONTENT_EXPORT PlatformNotificationContextImpl
   // removed when either this class is destroyed or the Mojo pipe disconnects.
   std::vector<std::unique_ptr<BlinkNotificationServiceImpl>> services_;
 
-  NotificationDatabase::UkmCallback ukm_callback_;
-
   // Flag if the |browser_context_| has been shutdown already.
   std::atomic_bool has_shutdown_;
 };

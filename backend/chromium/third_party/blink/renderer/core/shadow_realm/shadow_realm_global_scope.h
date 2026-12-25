@@ -57,7 +57,6 @@ class CORE_EXPORT ShadowRealmGlobalScope final : public EventTarget,
   FrameOrWorkerScheduler* GetScheduler() override;
   bool CrossOriginIsolatedCapability() const override;
   bool IsIsolatedContext() const override;
-  ukm::SourceId UkmSourceID() const override;
   ExecutionContextToken GetExecutionContextToken() const override;
   bool IsSecureContext() const override;
 

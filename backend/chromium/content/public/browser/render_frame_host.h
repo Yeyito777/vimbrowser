@@ -27,7 +27,6 @@
 #include "ipc/ipc_listener.h"
 #include "net/cookies/cookie_setting_override.h"
 #include "net/storage_access_api/status.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/cross_origin_embedder_policy.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-forward.h"
@@ -910,17 +909,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // this somewhat (maybe //content would be responsible for maintaining the
   // state, with some content client method used to update it).
   virtual bool IsAdFrame() const = 0;
-
-  // Returns the UKM source id for the page load (last committed cross-document
-  // non-bfcache navigation in the outermost main frame).
-  // This id typically has an associated PageLoad UKM event.
-  // Note: this can be called on any frame, but this id for all subframes or
-  // fenced frames is the same as the id for the outermost main frame.
-  // Should not be called while prerendering as our data collection policy
-  // disallow recording UKMs until the page activation.
-  // See //content/browser/preloading/prerender/README.md#ukm-source-ids for
-  // more details to record UKMS for prerendering.
-  virtual ukm::SourceId GetPageUkmSourceId() = 0;
 
   // Report an inspector issue to devtools. Note that the issue is stored on the
   // browser-side, and may contain information that we don't want to share

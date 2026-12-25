@@ -104,7 +104,6 @@
 #include "cc/base/features.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_associated_remote.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-blink.h"
@@ -1734,13 +1733,13 @@ void WebLocalFrameImpl::InitializeCoreFrame(
     const KURL& creator_base_url,
     network::mojom::blink::WebSandboxFlags sandbox_flags,
     std::unique_ptr<base::UnguessableToken> sandbox_origin_token) {
-  InitializeCoreFrameInternal(
-      page, owner, parent, previous_sibling, insert_type, name,
-      window_agent_factory, opener, document_token, std::move(interface_broker),
-      PolicyContainer::CreateFromWebPolicyContainer(
-          std::move(policy_container)),
-      storage_key, ukm::kInvalidSourceId, creator_base_url, sandbox_flags,
-      std::move(sandbox_origin_token));
+  InitializeCoreFrameInternal(page, owner, parent, previous_sibling,
+                              insert_type, name, window_agent_factory, opener,
+                              document_token, std::move(interface_broker),
+                              PolicyContainer::CreateFromWebPolicyContainer(
+                                  std::move(policy_container)),
+                              storage_key, creator_base_url, sandbox_flags,
+                              std::move(sandbox_origin_token));
 }
 
 void WebLocalFrameImpl::InitializeCoreFrameInternal(
@@ -1756,7 +1755,6 @@ void WebLocalFrameImpl::InitializeCoreFrameInternal(
     mojo::PendingRemote<mojom::blink::BrowserInterfaceBroker> interface_broker,
     std::unique_ptr<PolicyContainer> policy_container,
     const StorageKey& storage_key,
-    ukm::SourceId document_ukm_source_id,
     const KURL& creator_base_url,
     network::mojom::blink::WebSandboxFlags sandbox_flags,
     std::unique_ptr<base::UnguessableToken> sandbox_origin_token) {
@@ -1796,8 +1794,7 @@ void WebLocalFrameImpl::InitializeCoreFrameInternal(
   // We must call init() after frame_ is assigned because it is referenced
   // during init().
   frame_->Init(opener_frame, document_token, std::move(policy_container),
-               storage_key, document_ukm_source_id, creator_base_url,
-               std::move(sandbox_origin_token));
+               storage_key, creator_base_url, std::move(sandbox_origin_token));
 
   if (!owner) {
     // This trace event is needed to detect the main frame of the
@@ -1847,17 +1844,13 @@ LocalFrame* WebLocalFrameImpl::CreateChildFrame(
   policy_container_data->sandbox_flags |= frame_policy.sandbox_flags;
   frame_policy.sandbox_flags = policy_container_data->sandbox_flags;
 
-  // No URL is associated with this frame, but we can still assign UKM events to
-  // this identifier.
-  ukm::SourceId document_ukm_source_id = ukm::NoURLSourceId();
-
   auto complete_initialization =
       [this, owner_element, &policy_container_remote, &policy_container_data,
-       &name, document_ukm_source_id](
-          WebLocalFrame* new_child_frame, const DocumentToken& document_token,
-          CrossVariantMojoRemote<mojom::BrowserInterfaceBrokerInterfaceBase>
-              interface_broker,
-          std::unique_ptr<base::UnguessableToken> sandbox_origin_token) {
+       &name](WebLocalFrame* new_child_frame,
+              const DocumentToken& document_token,
+              CrossVariantMojoRemote<mojom::BrowserInterfaceBrokerInterfaceBase>
+                  interface_broker,
+              std::unique_ptr<base::UnguessableToken> sandbox_origin_token) {
         // The initial empty document's credentialless bit is the union of:
         // - its parent's credentialless bit.
         // - its frame's credentialless attribute.
@@ -1876,8 +1869,7 @@ LocalFrame* WebLocalFrameImpl::CreateChildFrame(
                 FrameInsertType::kInsertInConstructor, name,
                 &GetFrame()->window_agent_factory(), nullptr, document_token,
                 std::move(interface_broker), std::move(policy_container),
-                GetFrame()->DomWindow()->GetStorageKey(),
-                document_ukm_source_id, creator_base_url,
+                GetFrame()->DomWindow()->GetStorageKey(), creator_base_url,
                 network::mojom::blink::WebSandboxFlags::kNone,
                 std::move(sandbox_origin_token));
       };
@@ -1893,7 +1885,7 @@ LocalFrame* WebLocalFrameImpl::CreateChildFrame(
               owner_element->SubResourceAttributeName()),
           std::move(frame_policy), owner_properties, owner_element->OwnerType(),
           WebPolicyContainerBindParams{std::move(policy_container_receiver)},
-          document_ukm_source_id, complete_initialization));
+          complete_initialization));
   if (!webframe_child)
     return nullptr;
 
@@ -2083,8 +2075,6 @@ void WebLocalFrameImpl::CommitNavigation(
   if (navigation_params->is_synchronous_commit_for_bug_778318) {
     DCHECK(WebDocumentLoader::WillLoadUrlAsEmpty(navigation_params->url));
     navigation_params->storage_key = GetFrame()->DomWindow()->GetStorageKey();
-    navigation_params->document_ukm_source_id =
-        GetFrame()->DomWindow()->UkmSourceID();
 
     // This corresponds to step 8 of
     // https://html.spec.whatwg.org/multipage/browsers.html#creating-a-new-browsing-context.

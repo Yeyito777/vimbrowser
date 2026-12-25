@@ -8,7 +8,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted.h"
 #include "base/time/time.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "url/origin.h"
 
 class MediaEngagementService;
@@ -30,8 +29,7 @@ class MediaEngagementSession : public base::RefCounted<MediaEngagementSession> {
 
   MediaEngagementSession(MediaEngagementService* service,
                          const url::Origin& origin,
-                         RestoreType restore_status,
-                         ukm::SourceId ukm_source_id);
+                         RestoreType restore_status);
 
   MediaEngagementSession(const MediaEngagementSession&) = delete;
   MediaEngagementSession& operator=(const MediaEngagementSession&) = delete;
@@ -46,9 +44,6 @@ class MediaEngagementSession : public base::RefCounted<MediaEngagementSession> {
   // Record that the session received a significant playback from an audio
   // context.
   void RecordSignificantAudioContextPlayback();
-
-  // Record the length of an ignored media playback.
-  void RecordShortPlaybackIgnored(int length_msec);
 
   // Register new audible/significant players. `significant_players` can't be
   // greater than `audible_players`.
@@ -73,9 +68,6 @@ class MediaEngagementSession : public base::RefCounted<MediaEngagementSession> {
   // context playback.
   void RecordSignificantPlayback();
 
-  // Record the score and change in score to UKM.
-  void RecordUkmMetrics();
-
   // Returns whether the session has a pending playback that needs to be
   // committed into the database.
   bool HasPendingPlaybackToCommit() const;
@@ -93,17 +85,9 @@ class MediaEngagementSession : public base::RefCounted<MediaEngagementSession> {
   // Origin associated with the session.
   url::Origin origin_;
 
-  // UKM source ID associated with the session. It will be used by all the
-  // session clients.
-  ukm::SourceId ukm_source_id_;
-
-  // Delta counts are counts to be added to the score while total counts are
-  // the sum of all the changes that happened during the session lifetime. The
-  // total count is recorded as delta with regards to UKM.
+  // Counts to be added to the score.
   int32_t audible_players_delta_ = 0;
   int32_t significant_players_delta_ = 0;
-  int32_t audible_players_total_ = 0;
-  int32_t significant_players_total_ = 0;
 
   bool significant_media_element_playback_recorded_ = false;
   bool significant_audio_context_playback_recorded_ = false;

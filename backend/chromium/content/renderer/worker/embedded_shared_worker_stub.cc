@@ -60,7 +60,6 @@ EmbeddedSharedWorkerStub::EmbeddedSharedWorkerStub(
     mojo::PendingReceiver<blink::mojom::SharedWorker> receiver,
     mojo::PendingRemote<blink::mojom::BrowserInterfaceBroker>
         browser_interface_broker,
-    ukm::SourceId ukm_source_id,
     bool require_cross_site_request_for_cookies,
     mojo::PendingReceiver<blink::mojom::ReportingObserver>
         coep_reporting_observer,
@@ -138,7 +137,7 @@ EmbeddedSharedWorkerStub::EmbeddedSharedWorkerStub(
       std::move(browser_interface_broker), pause_on_start,
       std::move(worker_main_script_load_params),
       ToWebPolicyContainer(std::move(policy_container)),
-      std::move(web_worker_fetch_context), std::move(host), this, ukm_source_id,
+      std::move(web_worker_fetch_context), std::move(host), this,
       require_cross_site_request_for_cookies,
       std::move(coep_reporting_observer), std::move(dip_reporting_observer),
       cross_origin_isolated);

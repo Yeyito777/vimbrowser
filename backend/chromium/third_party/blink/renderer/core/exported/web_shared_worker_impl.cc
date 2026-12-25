@@ -221,7 +221,6 @@ void WebSharedWorkerImpl::StartWorkerContext(
         worker_main_script_load_params,
     std::unique_ptr<blink::WebPolicyContainer> policy_container,
     scoped_refptr<WebWorkerFetchContext> web_worker_fetch_context,
-    ukm::SourceId ukm_source_id,
     bool require_cross_site_request_for_cookies,
     CrossVariantMojoReceiver<mojom::blink::ReportingObserverInterfaceBase>
         coep_reporting_observer,
@@ -280,7 +279,6 @@ void WebSharedWorkerImpl::StartWorkerContext(
       mojo::NullRemote() /* code_cache_host_interface */,
       mojo::NullRemote() /* blob_url_store */, BeginFrameProviderParams(),
       nullptr /* parent_permissions_policy */, base::UnguessableToken(),
-      ukm_source_id,
       /*parent_context_token=*/std::nullopt, is_cross_origin_isolated,
       /*parent_is_isolated_context=*/false,
       /*interface_registry=*/nullptr,
@@ -372,7 +370,6 @@ std::unique_ptr<WebSharedWorker> WebSharedWorker::CreateAndStart(
     scoped_refptr<WebWorkerFetchContext> web_worker_fetch_context,
     CrossVariantMojoRemote<mojom::SharedWorkerHostInterfaceBase> host,
     WebSharedWorkerClient* client,
-    ukm::SourceId ukm_source_id,
     bool require_cross_site_request_for_cookies,
     CrossVariantMojoReceiver<mojom::blink::ReportingObserverInterfaceBase>
         coep_reporting_observer,
@@ -389,7 +386,7 @@ std::unique_ptr<WebSharedWorker> WebSharedWorker::CreateAndStart(
       std::move(content_settings), std::move(browser_interface_broker),
       pause_worker_context_on_start, std::move(worker_main_script_load_params),
       std::move(policy_container), std::move(web_worker_fetch_context),
-      ukm_source_id, require_cross_site_request_for_cookies,
+      require_cross_site_request_for_cookies,
       std::move(coep_reporting_observer), std::move(dip_reporting_observer),
       is_cross_origin_isolated);
   return worker;

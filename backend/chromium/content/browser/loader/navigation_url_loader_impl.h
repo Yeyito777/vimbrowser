@@ -25,7 +25,6 @@
 #include "net/base/load_timing_info.h"
 #include "net/cookies/cookie_setting_override.h"
 #include "net/url_request/url_request.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/record_ontransfersizeupdate_utils.h"
 #include "services/network/public/cpp/single_request_url_loader_factory.h"
 #include "services/network/public/mojom/accept_ch_frame_observer.mojom.h"
@@ -132,7 +131,6 @@ class CONTENT_EXPORT NavigationURLLoaderImpl
       BrowserContext* browser_context,
       StoragePartitionImpl* storage_partition,
       FrameTreeNode* frame_tree_node,
-      const ukm::SourceIdObj& ukm_id,
       NavigationUIData* navigation_ui_data,
       const NavigationRequestInfo& request_info,
       base::RepeatingCallback<WebContents*()> web_contents_getter,
@@ -154,7 +152,6 @@ class CONTENT_EXPORT NavigationURLLoaderImpl
   CreateNetworkLoaderFactory(BrowserContext* browser_context,
                              StoragePartitionImpl* storage_partition,
                              FrameTreeNode* frame_tree_node,
-                             const ukm::SourceIdObj& ukm_id,
                              bool* bypass_redirect_checks);
 
   void CreateInterceptors();
@@ -557,9 +554,6 @@ class CONTENT_EXPORT NavigationURLLoaderImpl
 
   // The time this loader was created.
   base::TimeTicks loader_creation_time_;
-
-  // UKM source id used for recording events associated with navigation loading.
-  const ukm::SourceId ukm_source_id_;
 
   // If this navigation was intercepted by a worker but the worker didn't handle
   // it, we still expose some parameters like the worker timing as part of the

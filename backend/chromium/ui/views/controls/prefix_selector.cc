@@ -164,12 +164,6 @@ bool PrefixSelector::IsTextEditCommandEnabled(
 void PrefixSelector::SetTextEditCommandForNextKeyEvent(
     ui::TextEditCommand command) {}
 
-ukm::SourceId PrefixSelector::GetClientSourceForMetrics() const {
-  // TODO(shend): Implement this method.
-  NOTIMPLEMENTED_LOG_ONCE();
-  return ukm::SourceId();
-}
-
 bool PrefixSelector::ShouldDoLearning() {
   // TODO(https://crbug.com/311180): Implement this method.
   NOTIMPLEMENTED_LOG_ONCE();

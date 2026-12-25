@@ -48,7 +48,6 @@ void SharedWorkerFactoryImpl::CreateSharedWorker(
     mojo::PendingReceiver<blink::mojom::SharedWorker> receiver,
     mojo::PendingRemote<blink::mojom::BrowserInterfaceBroker>
         browser_interface_broker,
-    ukm::SourceId ukm_source_id,
     bool require_cross_site_request_for_cookies,
     mojo::PendingReceiver<blink::mojom::ReportingObserver>
         coep_reporting_observer,
@@ -65,7 +64,7 @@ void SharedWorkerFactoryImpl::CreateSharedWorker(
       std::move(main_script_load_params),
       std::move(subresource_loader_factories), std::move(controller_info),
       std::move(policy_container), std::move(host), std::move(receiver),
-      std::move(browser_interface_broker), ukm_source_id,
+      std::move(browser_interface_broker),
       require_cross_site_request_for_cookies,
       std::move(coep_reporting_observer), std::move(dip_reporting_observer),
       RenderThreadImpl::current()->cors_exempt_header_list(),

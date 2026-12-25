@@ -118,7 +118,6 @@ void MediaEngagementContentsObserver::RegisterAudiblePlayersWithSession() {
     const base::TimeDelta elapsed = player_state.playback_timer->Elapsed();
 
     if (elapsed < kMaxShortPlaybackTime && player_state.reached_end_of_stream) {
-      session_->RecordShortPlaybackIgnored(elapsed.InMilliseconds());
       continue;
     }
 
@@ -518,8 +517,5 @@ MediaEngagementContentsObserver::GetOrCreateSession(
           ? MediaEngagementSession::RestoreType::kNotRestored
           : MediaEngagementSession::RestoreType::kRestored;
 
-  return new MediaEngagementSession(
-      service_, origin, restore_type,
-      ukm::ConvertToSourceId(navigation_handle->GetNavigationId(),
-                             ukm::SourceIdType::NAVIGATION_ID));
+  return new MediaEngagementSession(service_, origin, restore_type);
 }

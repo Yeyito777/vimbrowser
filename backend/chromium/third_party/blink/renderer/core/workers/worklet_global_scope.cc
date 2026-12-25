@@ -143,11 +143,10 @@ WorkletGlobalScope::WorkletGlobalScope(
       this, creation_params->inherited_trial_features.get());
 
   // WorkletGlobalScopes are not currently provided with UKM source IDs.
-  DCHECK_EQ(creation_params->ukm_source_id, ukm::kInvalidSourceId);
 
   if (creation_params->code_cache_host_interface.is_valid()) {
-    code_cache_host_ =
-        CodeCacheHost::Create(mojo::Remote<mojom::blink::CodeCacheHost>(
+    code_cache_host_ = std::make_unique<CodeCacheHost>(
+        mojo::Remote<mojom::blink::CodeCacheHost>(
             std::move(creation_params->code_cache_host_interface)));
   }
 
@@ -316,10 +315,6 @@ bool WorkletGlobalScope::CrossOriginIsolatedCapability() const {
 
 bool WorkletGlobalScope::IsIsolatedContext() const {
   return parent_is_isolated_context_;
-}
-
-ukm::SourceId WorkletGlobalScope::UkmSourceID() const {
-  return ukm::kInvalidSourceId;
 }
 
 mojo::PendingRemote<mojom::blink::BlobURLStore>

@@ -50,7 +50,6 @@
 #include "mojo/public/cpp/system/message_pipe.h"
 #include "net/base/isolation_info.h"
 #include "net/storage_access_api/status.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/cross_origin_embedder_policy.h"
 #include "services/network/public/cpp/document_isolation_policy.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
@@ -548,8 +547,6 @@ void DedicatedWorkerHost::DidStartScriptLoad(
   blink::mojom::ServiceWorkerContainerInfoForClientPtr container_info;
   blink::mojom::ControllerServiceWorkerInfoPtr controller;
   if (service_worker_handle_->service_worker_client()) {
-    // TODO(crbug.com/40153087): Propagate dedicated worker ukm::SourceId
-    // here.
     mojo::PendingRemote<network::mojom::CrossOriginEmbedderPolicyReporter>
         coep_reporter;
     if (GetWorkerCoepReporter()) {
@@ -565,10 +562,8 @@ void DedicatedWorkerHost::DidStartScriptLoad(
     std::tie(container_info, controller) =
         service_worker_handle_->scoped_service_worker_client()
             ->CommitResponseAndRelease(
-                /*rfh_id=*/std::nullopt,
-                PolicyContainerPolicies(),
-                std::move(coep_reporter), std::move(dip_reporter),
-                ukm::kInvalidSourceId);
+                /*rfh_id=*/std::nullopt, PolicyContainerPolicies(),
+                std::move(coep_reporter), std::move(dip_reporter));
   }
 
   client_->OnScriptLoadStarted(
@@ -650,10 +645,7 @@ DedicatedWorkerHost::CreateNetworkFactoryForSubresources(
       url_loader_factory::ContentClientParams(
           worker_process_host_->GetBrowserContext(), frame,
           worker_process_host_->GetDeprecatedID(), GetStorageKey().origin(),
-          isolation_info_,
-          ukm::SourceIdObj::FromInt64(
-              ancestor_render_frame_host->GetPageUkmSourceId()),
-          bypass_redirect_checks),
+          isolation_info_, bypass_redirect_checks),
       devtools_instrumentation::WillCreateURLLoaderFactoryParams::ForFrame(
           ancestor_render_frame_host));
 }
@@ -813,15 +805,6 @@ void DedicatedWorkerHost::CreateBlobUrlStoreProvider(
   storage_partition_impl->GetBlobUrlRegistry()->AddReceiver(
       GetStorageKey(), renderer_origin_, GetProcessHost()->GetDeprecatedID(),
       std::move(receiver),
-      /*context_type_for_debugging=*/"Dedicated Worker",
-      base::BindRepeating(
-          [](base::WeakPtr<DedicatedWorkerHost> host) -> std::string {
-            if (!host) {
-              return "destroyed DedicatedWorkerHost";
-            }
-            return host->GetStorageKey().GetDebugString();
-          },
-          weak_factory_.GetWeakPtr()),
       base::BindRepeating(
           [](base::WeakPtr<DedicatedWorkerHost> host) -> bool {
             if (!host) {

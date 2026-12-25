@@ -1703,7 +1703,6 @@ component("platform") {
     "//media/mojo/clients",
     "//media/webrtc",
     "//mojo/public/cpp/bindings:wtf_support",
-    "//services/metrics/public/cpp:ukm_builders",
     "//services/network/public/mojom:mojom_shared",
     "//services/service_manager/public/cpp",
     "//services/viz/public/cpp/gpu",

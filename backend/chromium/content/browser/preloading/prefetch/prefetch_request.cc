@@ -13,16 +13,6 @@
 #include "content/public/browser/global_routing_id.h"
 
 namespace content {
-namespace {
-
-ukm::SourceId GetUkmSourceId(RenderFrameHostImpl& rfhi) {
-  // Prerendering page should not trigger prefetches.
-  CHECK(
-      !rfhi.IsInLifecycleState(RenderFrameHost::LifecycleState::kPrerendering));
-  return rfhi.GetPageUkmSourceId();
-}
-
-}  // namespace
 
 PrefetchRendererInitiatorInfo::PrefetchRendererInitiatorInfo(
     RenderFrameHostImpl& render_frame_host,
@@ -30,8 +20,11 @@ PrefetchRendererInitiatorInfo::PrefetchRendererInitiatorInfo(
     : render_frame_host_id_(render_frame_host.GetGlobalId()),
       prefetch_document_manager_(std::move(prefetch_document_manager)),
       devtools_navigation_token_(
-          render_frame_host.GetDevToolsNavigationToken()),
-      ukm_source_id_(GetUkmSourceId(render_frame_host)) {}
+          render_frame_host.GetDevToolsNavigationToken()) {
+  // Prerendering page should not trigger prefetches.
+  CHECK(!render_frame_host.IsInLifecycleState(
+      RenderFrameHost::LifecycleState::kPrerendering));
+}
 
 PrefetchRendererInitiatorInfo::PrefetchRendererInitiatorInfo(
     PrefetchRendererInitiatorInfo&&) = default;

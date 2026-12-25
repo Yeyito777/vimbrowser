@@ -30,7 +30,6 @@
 #include "net/base/net_errors.h"
 #include "net/dns/public/resolve_error_info.h"
 #include "net/http/http_connection_info.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-forward.h"
 #include "third_party/blink/public/common/runtime_feature_state/runtime_feature_state_context.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
@@ -65,7 +64,6 @@ struct GlobalRequestID;
 class NavigationEntry;
 class NavigationThrottle;
 class NavigationUIData;
-class ProcessSelectionUserData;
 class RenderFrameHost;
 class SiteInstance;
 class WebContents;
@@ -91,17 +89,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
 
   // Get a unique ID for this navigation.
   virtual int64_t GetNavigationId() const = 0;
-
-  // Get the page UKM ID that will be in use once this navigation fully commits
-  // (typically the eventual value of
-  // GetRenderFrameHost()->GetPageUkmSourceId()).
-  //
-  // WARNING: For prerender activations, this will return a UKM ID that is
-  // different from the eventual value of
-  // GetRenderFrameHost()->GetPageUkmSourceId(). See
-  // https://chromium.googlesource.com/chromium/src/+/main/content/browser/preloading/prerender/README.md#ukm-source-ids
-  // for more details.
-  virtual ukm::SourceId GetNextPageUkmSourceId() = 0;
 
   // The URL the frame is navigating to. This may change during the navigation
   // when encountering a server redirect.
@@ -512,12 +499,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // aliases, e.g. from A, AAAA, or HTTPS, not just from the address used for
   // the connection, in no particular order.
   virtual const std::vector<std::string>& GetDnsAliases() = 0;
-
-  // Returns a pointer to the ProcessSelectionUserData instance associated with
-  // this navigation. This object is a container for embedder-specific data that
-  // can be populated by a ProcessSelectionDeferringCondition and later used by
-  // the process selection logic.
-  virtual ProcessSelectionUserData& GetProcessSelectionUserData() = 0;
 
   // Returns the NavigationEntry associated with this, which may be null.
   virtual NavigationEntry* GetNavigationEntry() const = 0;

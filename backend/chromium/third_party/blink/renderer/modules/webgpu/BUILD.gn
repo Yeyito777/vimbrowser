@@ -106,7 +106,6 @@ blink_modules_sources("webgpu") {
   deps = [
     "//gpu/command_buffer/client:webgpu",
     "//gpu/command_buffer/client:webgpu_interface",
-    "//services/metrics/public/cpp:ukm_builders",
     "//skia",
     "//skia:skcms",
     "//third_party/blink/renderer/modules/webcodecs",

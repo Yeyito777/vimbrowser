@@ -45,7 +45,6 @@
 #include "base/unguessable_token.h"
 #include "base/uuid.h"
 #include "net/base/schemeful_site.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/referrer_policy.mojom-blink-forward.h"
 #include "services/network/public/mojom/restricted_cookie_manager.mojom-blink-forward.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-blink-forward.h"
@@ -1756,8 +1755,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   FontFaceSet* fonts();
 
-  ukm::SourceId UkmSourceID() const;
-
   void MaybeRecordSvgImageProcessingTime(
       int data_change_count,
       base::TimeDelta data_change_elapsed_time) const;
@@ -2714,8 +2711,6 @@ class CORE_EXPORT Document : public ContainerNode,
 #endif
 
   Member<PropertyRegistry> property_registry_;
-
-  const int64_t ukm_source_id_;
 
 #if DCHECK_IS_ON()
   unsigned slot_assignment_recalc_forbidden_recursion_depth_ = 0;

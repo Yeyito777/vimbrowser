@@ -136,10 +136,6 @@ void PlatformNotificationContextImpl::Initialize() {
     return;
   }
 
-  ukm_callback_ = base::BindRepeating(
-      &PlatformNotificationServiceProxy::RecordNotificationUkmEvent,
-      service_proxy_->AsWeakPtr());
-
   service->GetDisplayedNotifications(base::BindOnce(
       &PlatformNotificationContextImpl::DidGetNotifications, this));
 }
@@ -1037,8 +1033,7 @@ void PlatformNotificationContextImpl::OpenDatabase(
     return;
   }
 
-  auto database =
-      std::make_unique<NotificationDatabase>(GetDatabasePath(), ukm_callback_);
+  auto database = std::make_unique<NotificationDatabase>(GetDatabasePath());
   NotificationDatabase::Status status = database->Open(create_if_missing);
 
   // Bail if we don't want to create a new database and there isn't one already.
@@ -1064,8 +1059,7 @@ void PlatformNotificationContextImpl::OpenDatabase(
     }
 
     // We've destroyed the corrupted database, now try to create a new one.
-    database_ = std::make_unique<NotificationDatabase>(GetDatabasePath(),
-                                                       ukm_callback_);
+    database_ = std::make_unique<NotificationDatabase>(GetDatabasePath());
     status = database_->Open(create_if_missing);
 
     UMA_HISTOGRAM_ENUMERATION(

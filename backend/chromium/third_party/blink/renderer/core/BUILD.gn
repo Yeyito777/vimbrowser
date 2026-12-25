@@ -224,7 +224,6 @@ if (vimbrowser_use_engine_pch) {
       ":core_hot",
       "//base",
       "//cc",
-      "//services/metrics/public/cpp:ukm_builders",
       "//third_party/blink/public:image_resources_grit",
       "//third_party/blink/public/strings",
       "//third_party/blink/renderer/bindings:buildflags",
@@ -389,8 +388,6 @@ component("core") {
     "//gpu/config",
     "//mojo/public/cpp/bindings",
     "//mojo/public/cpp/system",
-    "//services/metrics/public/cpp:metrics_cpp",
-    "//services/metrics/public/cpp:ukm_builders",
     "//services/network/public/cpp",
     "//services/service_manager/public/cpp",
     "//skia",
@@ -481,7 +478,6 @@ blink_core_sources("core_hot") {
 
   deps = [
     ":buildflags",
-    "//services/metrics/public/cpp:ukm_builders",
     "//third_party/blink/public:image_resources_grit",
     "//third_party/blink/public/strings",
     "//third_party/blink/renderer/bindings:buildflags",
@@ -1154,7 +1150,6 @@ target(core_generated_target_type, "core_generated") {
     sources += get_target_outputs(current)
   }
   deps = [
-    "//services/metrics/public/cpp:ukm_builders",
     "//third_party/blink/renderer/core/probe",
   ]
   public_deps = [ ":all_generators" ]
@@ -1192,7 +1187,6 @@ target(core_generated_target_type, "core_generated") {
   }
 
   if (is_debug || dcheck_always_on) {
-    deps += [ "//components/crash/core/common:crash_key" ]
   }
 }
 

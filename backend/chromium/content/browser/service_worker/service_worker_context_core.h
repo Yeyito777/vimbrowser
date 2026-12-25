@@ -106,8 +106,7 @@ class CONTENT_EXPORT ScopedServiceWorkerClient final {
       mojo::PendingRemote<network::mojom::CrossOriginEmbedderPolicyReporter>
           coep_reporter,
       mojo::PendingRemote<network::mojom::DocumentIsolationPolicyReporter>
-          dip_reporter,
-      ukm::SourceId ukm_source_id);
+          dip_reporter);
 
   const base::WeakPtr<ServiceWorkerClient>& AsWeakPtr() const {
     return service_worker_client_;

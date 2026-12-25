@@ -20,7 +20,7 @@ message DownloadEntry {
   optional string guid = 1;
   optional string request_origin = 2;
   optional DownloadSource download_source = 3;
-  optional int64 ukm_download_id = 4;
+  reserved 4;
   optional int64 bytes_wasted = 5;
   optional bool fetch_error_body = 6;
   repeated HttpRequestHeader request_headers = 7;
@@ -31,10 +31,10 @@ message DownloadEntries {
   repeated DownloadEntry entries = 1;
 }
 
-// Information for ukm reporting
+// Information about where the download came from
 message UkmInfo {
   optional DownloadSource download_source = 1;
-  optional int64 ukm_download_id = 2;
+  reserved 2;
 }
 
 // Information about when to start the download, used by download later feature.

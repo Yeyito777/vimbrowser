@@ -11,7 +11,6 @@ source_set("blocked_content") {
   sources = [
     "blocked_window_params.h",
     "chrome_popup_navigation_delegate.h",
-    "tab_under_navigation_throttle.h",
   ]
 
   public_deps = [
@@ -24,17 +23,12 @@ source_set("blocked_content") {
     "//ui/base:types",
     "//url",
   ]
-
-  sources += [
-    "framebust_block_tab_helper.h",
-  ]
 }
 
 source_set("impl") {
   sources = [
     "blocked_window_params.cc",
     "chrome_popup_navigation_delegate.cc",
-    "tab_under_navigation_throttle.cc",
   ]
 
   deps = [
@@ -45,15 +39,7 @@ source_set("impl") {
     "//chrome/common:constants",
     "//chrome/common:mojo_bindings",
     "//components/content_settings/core/browser",
-    "//services/metrics/public/cpp:ukm_builders",
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
-
-  sources += [
-    "framebust_block_tab_helper.cc",
-  ]
-
-  deps += [
-  ]
 }

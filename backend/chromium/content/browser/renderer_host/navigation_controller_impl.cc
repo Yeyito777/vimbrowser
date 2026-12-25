@@ -102,9 +102,6 @@
 #include "media/base/mime_util.h"
 #include "net/base/net_errors.h"
 #include "net/http/http_status_code.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom-shared.h"
 #include "skia/ext/platform_canvas.h"
@@ -2145,8 +2142,7 @@ void NavigationControllerImpl::RendererDidNavigateToNewEntry(
 
   SetShouldSkipOnBackForwardUIIfNeeded(
       replace_entry, previous_document_had_history_intervention_activation,
-      request->IsRendererInitiated(), request->GetPreviousPageUkmSourceId(),
-      rfh);
+      request->IsRendererInitiated(), rfh);
 
   SetAdCreatorAndTargetEntryStatusIfNeeded(
       *new_entry, is_same_document, caused_by_ad, /*is_append=*/!replace_entry,
@@ -2420,8 +2416,7 @@ void NavigationControllerImpl::RendererDidNavigateNewSubframe(
 
   SetShouldSkipOnBackForwardUIIfNeeded(
       replace_entry, previous_document_had_history_intervention_activation,
-      request->IsRendererInitiated(), request->GetPreviousPageUkmSourceId(),
-      rfh);
+      request->IsRendererInitiated(), rfh);
 
   SetAdCreatorAndTargetEntryStatusIfNeeded(
       *new_entry, is_same_document, caused_by_ad, /*is_append=*/!replace_entry,
@@ -4108,9 +4103,7 @@ NavigationControllerImpl::CreateNavigationRequestFromLoadParams(
           /*navigation_token=*/base::UnguessableToken::Create(),
           std::vector<blink::mojom::PrefetchedSignedExchangeInfoPtr>(),
           /*is_browser_initiated=*/!params.is_renderer_initiated,
-          /*has_ua_visual_transition*/ false,
-          /*document_ukm_source_id=*/ukm::kInvalidSourceId,
-          node->pending_frame_policy(),
+          /*has_ua_visual_transition*/ false, node->pending_frame_policy(),
           /*force_enabled_origin_trials=*/std::vector<std::string>(),
           blink::mojom::AgentClusterKey::NewSiteKey(GURL()),
           /*enabled_client_hints=*/
@@ -4468,7 +4461,6 @@ void NavigationControllerImpl::SetShouldSkipOnBackForwardUIIfNeeded(
     bool replace_entry,
     bool previous_document_had_history_intervention_activation,
     bool is_renderer_initiated,
-    ukm::SourceId previous_page_load_ukm_source_id,
     RenderFrameHostImpl* source_rfh_for_report) {
   // Note that for a subframe,
   // previous_document_had_history_intervention_activation is true if the
@@ -4484,11 +4476,6 @@ void NavigationControllerImpl::SetShouldSkipOnBackForwardUIIfNeeded(
 
   SetSkippableForSameDocumentEntries(last_committed_entry_index_, true,
                                      source_rfh_for_report);
-
-  // Log UKM with the URL we are navigating away from.
-  ukm::builders::HistoryManipulationIntervention(
-      previous_page_load_ukm_source_id)
-      .Record(ukm::UkmRecorder::Get());
 }
 
 void NavigationControllerImpl::SetSkippableForSameDocumentEntries(
