@@ -66,17 +66,13 @@
 #include "third_party/blink/renderer/platform/wtf/vector.h"
 #include "ui/gfx/font_list.h"
 
-
 namespace blink {
 
 const char kColorEmojiLocale[] = "und-Zsye";
-const char kMonoEmojiLocale[] = "und-Zsym";
 
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 float FontCache::device_scale_factor_ = 1.0;
 #endif
-
 
 FontCache& FontCache::Get() {
   return FontGlobalContext::GetFontCache();
@@ -100,8 +96,7 @@ void FontCache::Trace(Visitor* visitor) const {
 const FontPlatformData* FontCache::SystemFontPlatformData(
     const FontDescription& font_description) {
   const AtomicString& family = FontCache::SystemFontFamily();
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FUCHSIA) || \
-    BUILDFLAG(IS_IOS)
+#if BUILDFLAG(IS_LINUX)
   if (family.empty() || family == font_family_names::kSystemUi)
     return nullptr;
 #else
@@ -132,10 +127,6 @@ const FontPlatformData* FontCache::GetFontPlatformData(
 
   return font_platform_data_cache_.GetOrCreateFontPlatformData(
       this, font_description, creation_params, alternate_font_name);
-}
-
-void FontCache::AcceptLanguagesChanged(const String& accept_languages) {
-  LayoutLocale::AcceptLanguagesChanged(accept_languages);
 }
 
 const SimpleFontData* FontCache::GetFontData(
@@ -253,31 +244,6 @@ sk_sp<SkTypeface> FontCache::CreateTypefaceFromUniqueName(
     return uniquely_identified_font;
   }
   return nullptr;
-}
-
-// static
-FontCache::Bcp47Vector FontCache::GetBcp47LocaleForRequest(
-    const FontDescription& font_description,
-    FontFallbackPriority fallback_priority) {
-  Bcp47Vector result;
-
-  // Fill in the list of locales in the reverse priority order.
-  // Skia expects the highest array index to be the first priority.
-  const LayoutLocale* content_locale = font_description.Locale();
-  if (const LayoutLocale* han_locale =
-          LayoutLocale::LocaleForHan(content_locale)) {
-    result.push_back(han_locale->LocaleForHanForSkFontMgr());
-  }
-  result.push_back(LayoutLocale::GetDefault().LocaleForSkFontMgr());
-  if (content_locale)
-    result.push_back(content_locale->LocaleForSkFontMgr());
-
-  if (IsEmojiPresentationEmoji(fallback_priority)) {
-    result.push_back(kColorEmojiLocale);
-  } else if (IsTextPresentationEmoji(fallback_priority)) {
-    result.push_back(kMonoEmojiLocale);
-  }
-  return result;
 }
 
 FontFallbackMap& FontCache::GetFontFallbackMap() {

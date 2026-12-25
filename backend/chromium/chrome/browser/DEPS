@@ -517,7 +517,6 @@ specific_include_rules = {
     "+content/common/content_navigation_policy.h",
   ],
   r"about_flags\.cc" : [
-    "+components/stylus_handwriting/win/features.h",
     "+sandbox/policy/features.h",
   ],
   "permission_element_browsertest.cc": [

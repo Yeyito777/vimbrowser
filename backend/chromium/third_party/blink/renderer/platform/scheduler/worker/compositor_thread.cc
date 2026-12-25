@@ -24,10 +24,6 @@ void CompositorThread::InitializeThreadName() {
   DCHECK(GetTaskRunner()->RunsTasksInCurrentSequence());
 
   mojo::InterfaceEndpointClient::SetThreadNameSuffixForMetrics("Compositor");
-#if BUILDFLAG(IS_ANDROID)
-  base::PlatformThreadPriorityMonitor::Get().RegisterCurrentThread(
-      "Compositor");
-#endif  // BUILDFLAG(IS_ANDROID)
 }
 
 std::unique_ptr<NonMainThreadSchedulerBase>

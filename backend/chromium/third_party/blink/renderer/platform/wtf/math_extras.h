@@ -43,11 +43,6 @@
 #include <stdint.h>
 #endif
 
-#if BUILDFLAG(IS_OPENBSD)
-#include <machine/ieee.h>
-#include <sys/types.h>
-#endif
-
 namespace blink {
 
 constexpr double kPiDouble = M_PI;

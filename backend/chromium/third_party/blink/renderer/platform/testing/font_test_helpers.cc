@@ -143,20 +143,5 @@ Font* CreateAhemFont(float size) {
                         size);
 }
 
-#if BUILDFLAG(IS_WIN)
-void TestFontPrewarmer::PrewarmFamily(const WebString& family_name) {
-  family_names_.push_back(family_name);
-}
-
-ScopedTestFontPrewarmer::ScopedTestFontPrewarmer()
-    : saved_(FontCache::GetFontPrewarmer()) {
-  FontCache::SetFontPrewarmer(&current_);
-}
-
-ScopedTestFontPrewarmer::~ScopedTestFontPrewarmer() {
-  FontCache::SetFontPrewarmer(saved_);
-}
-#endif
-
 }  // namespace test
 }  // namespace blink

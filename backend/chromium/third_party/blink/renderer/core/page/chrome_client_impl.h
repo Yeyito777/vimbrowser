@@ -156,7 +156,7 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   const display::ScreenInfos& GetScreenInfos(LocalFrame&) const override;
   const display::ScreenInfo& GetOriginalScreenInfo(LocalFrame&) const override;
   float InputEventsScaleForEmulation() const override;
-  void ContentsSizeChanged(LocalFrame*, const gfx::Size&) const override;
+  void ContentsSizeChanged() const override;
   bool DoubleTapToZoomEnabled() const override;
   void EnablePreferredSizeChangedMode() override;
   void ZoomToFindInPageRect(const gfx::Rect& rect_in_root_frame) override;

@@ -317,7 +317,6 @@ interface MediaStreamDispatcherHost {
   // the captured source (tab/window).
   // It is an error to set it to `true` for anything other than
   // a video track derived from tab/window screen-capture.
-  [EnableIfNot=is_android|is_ios]
   FocusCapturedSurface(string label, bool focus);
 
   // Cancels the request for a new media stream or opening a device.
@@ -366,7 +365,6 @@ interface MediaStreamDispatcherHost {
   //
   // `session_id` identifies the captured tab.
   // `action` is the action (wheel event) to be delivered.
-  [EnableIfNot=is_android|is_ios]
   SendWheel(mojo_base.mojom.UnguessableToken session_id,
             CapturedWheelAction action);
 
@@ -378,14 +376,12 @@ interface MediaStreamDispatcherHost {
   //
   // TODO(crbug.com/1512609): Create a new device mojo interface to replace the
   // use of the device_id token.
-  [EnableIfNot=is_android|is_ios]
   UpdateZoomLevel(
       mojo_base.mojom.UnguessableToken session_id, ZoomLevelAction action)
       => (CapturedSurfaceControlResult result);
 
   // Request permission to use Captured Surface Control.
   // `session_id` identifies the captured tab.
-  [EnableIfNot=is_android|is_ios]
   RequestCapturedSurfaceControlPermission(
       mojo_base.mojom.UnguessableToken session_id)
       => (CapturedSurfaceControlResult result);

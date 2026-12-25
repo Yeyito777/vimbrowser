@@ -1034,11 +1034,7 @@ v8::Isolate* V8Initializer::InitializeMainThread() {
 // reserved pages, followed by two guard pages, followed by the committed
 // memory for the stack, and the worker stack size need to be reduced
 // (https://crbug.com/1412239).
-#if defined(ARCH_CPU_32_BITS) && BUILDFLAG(IS_WIN)
-static const int kWorkerMaxStackSize = 492 * 1024;
-#else
 static const int kWorkerMaxStackSize = 500 * 1024;
-#endif
 
 void V8Initializer::InitializeWorker(v8::Isolate* isolate) {
   InitializeV8Common(isolate);

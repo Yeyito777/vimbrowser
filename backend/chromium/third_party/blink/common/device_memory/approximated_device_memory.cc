@@ -59,18 +59,9 @@ void ApproximatedDeviceMemory::CalculateAndSetApproximatedDeviceMemory() {
   float kMaxMemory = 8.0f;
 
   // We're rolling out improved limits. See: https://crbug.com/454354290.
-#if BUILDFLAG(IS_ANDROID)
-  // Allow smaller lower limits on Android where lower RAM is still common.
-  // Note: As of Jan-2026 some Google Search tests in our test suite
-  // (GoogleAmpSXGStory2019 and BackgroundGoogleStory2019) serve different
-  // content to 1GB and lower. So when increasing this lower limit you will
-  // likely see memory regressions.
-  kMinMemory = 1.0f;
-#else
   // Increased limits on other platforms where higher RAM is more common.
   kMinMemory = 2.0f;
   kMaxMemory = 32.0f;
-#endif
 
   if (approximated_device_memory_gb_ < kMinMemory) {
     approximated_device_memory_gb_ = kMinMemory;

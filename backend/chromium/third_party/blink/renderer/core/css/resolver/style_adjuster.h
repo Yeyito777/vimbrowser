@@ -58,7 +58,6 @@ class StyleAdjuster {
   static void AdjustStyleForHTMLElement(ComputedStyleBuilder&, HTMLElement&);
 
  private:
-  static bool IsEditableElement(Element*, const ComputedStyleBuilder&);
   static void AdjustEffectiveTouchAction(ComputedStyleBuilder&,
                                          const ComputedStyle& parent_style,
                                          Element* element,
