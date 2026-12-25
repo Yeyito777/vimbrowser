@@ -5,7 +5,6 @@
 
 #include "cef/libcef/browser/chrome/chrome_content_browser_client_cef.h"
 
-
 #include "base/command_line.h"
 #include "base/path_service.h"
 #include "cef/include/wrapper/cef_library_loader.h"
@@ -48,7 +47,6 @@
 #if !BUILDFLAG(IS_MAC)
 #include "cef/libcef/browser/chrome/chrome_web_contents_view_delegate_cef.h"
 #endif
-
 
 namespace {
 
@@ -437,7 +435,6 @@ bool ChromeContentBrowserClientCef::HandleExternalProtocol(
     content::FrameTreeNodeId frame_tree_node_id,
     content::NavigationUIData* navigation_data,
     bool is_primary_main_frame,
-    bool is_in_fenced_frame_tree,
     network::mojom::WebSandboxFlags sandbox_flags,
     ui::PageTransition page_transition,
     bool has_user_gesture,
@@ -455,7 +452,6 @@ bool ChromeContentBrowserClientCef::HandleExternalProtocol(
     content::FrameTreeNodeId frame_tree_node_id,
     content::NavigationUIData* navigation_data,
     bool is_primary_main_frame,
-    bool is_in_fenced_frame_tree,
     network::mojom::WebSandboxFlags sandbox_flags,
     const network::ResourceRequest& request,
     const std::optional<url::Origin>& initiating_origin,

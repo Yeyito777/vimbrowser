@@ -106,8 +106,7 @@ CSPCheckResult CheckContentSecurityPolicy(
     const GURL& url_before_redirects,
     bool has_followed_redirect,
     CSPContext* context,
-    const mojom::SourceLocationPtr& source_location,
-    bool is_opaque_fenced_frame);
+    const mojom::SourceLocationPtr& source_location);
 
 // Return true if the set of |policies| contains one "Upgrade-Insecure-request"
 // directive.

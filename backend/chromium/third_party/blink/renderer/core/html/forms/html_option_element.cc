@@ -687,7 +687,7 @@ void HTMLOptionElement::DefaultEventHandlerInternal(Event& event) {
   int tab_ignore_modifiers = WebInputEvent::kControlKey |
                              WebInputEvent::kAltKey | WebInputEvent::kMetaKey;
   int ignore_modifiers = WebInputEvent::kShiftKey | tab_ignore_modifiers;
-  FocusParams focus_params(FocusTrigger::kUserGesture);
+  FocusParams focus_params;
 
   bool (*is_option_focusable)(HTMLOptionElement&) =
       [](HTMLOptionElement& option) -> bool { return option.IsFocusable(); };

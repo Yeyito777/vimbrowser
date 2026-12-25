@@ -145,8 +145,7 @@ FrameTree::FrameTree(
     RenderViewHostDelegate* render_view_delegate,
     RenderWidgetHostDelegate* render_widget_delegate,
     RenderFrameHostManager::Delegate* manager_delegate,
-    PageDelegate* page_delegate,
-    Type type)
+    PageDelegate* page_delegate)
     : delegate_(delegate),
       render_frame_delegate_(render_frame_delegate),
       render_view_delegate_(render_view_delegate),
@@ -157,7 +156,6 @@ FrameTree::FrameTree(
                  *this,
                  navigator_delegate,
                  navigation_controller_delegate),
-      type_(type),
       root_(*this,
             nullptr,
             // The top-level frame must always be in a
@@ -306,8 +304,6 @@ FrameTreeNode* FrameTree::AddFrame(
       std::move(new_node), new_routing_id, std::move(frame_remote), frame_token,
       document_token, devtools_frame_token, frame_policy, frame_name,
       frame_unique_name, std::move(sandbox_origin_token));
-
-  added_node->SetFencedFramePropertiesIfNeeded();
 
   if (browser_interface_broker_receiver.is_valid()) {
     added_node->current_frame_host()->BindBrowserInterfaceBrokerReceiver(
@@ -625,7 +621,6 @@ void FrameTree::RegisterRenderViewHost(RenderViewHostMapId id,
                             reinterpret_cast<size_t>(rvh));
     SCOPED_CRASH_KEY_BOOL("rvh-double", "passed_rvh_bfcache",
                           rvh->is_in_back_forward_cache());
-    SCOPED_CRASH_KEY_BOOL("rvh-double", "frame_tree_primary", is_primary());
 
     if (rvh_id_already_in_map) {
       SCOPED_CRASH_KEY_BOOL(
@@ -799,7 +794,6 @@ void FrameTree::Init(SiteInstanceImpl* main_frame_site_instance,
   root_.render_manager()->InitRoot(main_frame_site_instance,
                                    renderer_initiated_creation, frame_policy,
                                    main_frame_name, devtools_frame_token);
-  root_.SetFencedFramePropertiesIfNeeded();
 
   // The initial empty document should inherit the origin (the origin may
   // change after the first commit) and other state (such as the

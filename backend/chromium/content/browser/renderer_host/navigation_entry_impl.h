@@ -220,7 +220,6 @@ class CONTENT_EXPORT NavigationEntryImpl : public NavigationEntry {
       int current_offset_to_send,
       int current_length_to_send,
       const blink::FramePolicy& frame_policy,
-      bool ancestor_or_self_has_cspee,
       std::optional<blink::scheduler::TaskAttributionId>
           soft_navigation_heuristics_task_id);
 

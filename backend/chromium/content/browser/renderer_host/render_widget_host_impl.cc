@@ -146,7 +146,6 @@
 #include "ui/gfx/skbitmap_operations.h"
 #include "ui/snapshot/snapshot.h"
 
-
 #if BUILDFLAG(IS_MAC)
 #include "content/browser/renderer_host/input/fling_scheduler_mac.h"
 #include "services/device/public/mojom/wake_lock_provider.mojom.h"
@@ -398,14 +397,10 @@ RenderWidgetHostImpl::RenderWidgetHostImpl(
           this),
       frame_sink_id_(frame_sink_id),
       compositor_metric_recorder_(
-          (frame_tree && frame_tree->is_primary())
-              ? std::make_unique<CompositorMetricRecorder>(this)
-              : nullptr) {
+          frame_tree ? std::make_unique<CompositorMetricRecorder>(this)
+                     : nullptr) {
   base::ScopedUmaHistogramTimer histogram_timer(
       "Navigation.RenderWidgetHostConstructor");
-
-  // The page should be hidden during prerendering.
-  CHECK(!frame_tree_ || !frame_tree_->is_prerendering() || hidden);
 
   CHECK(delegate_);
   CHECK_NE(IPC::mojom::kRoutingIdNone, routing_id_);
@@ -435,7 +430,7 @@ RenderWidgetHostImpl::RenderWidgetHostImpl(
   agent_scheduling_group_->GetProcess()->AddPriorityClient(this);
 
   SetupRenderInputRouter();
-  if (!frame_tree || !frame_tree->is_primary()) {
+  if (!frame_tree) {
     // We are preserving the old behavior for non-primary frames because the
     // paint-holding signal seems missing in non-primary frames, and more
     // importantly, releasing input early is fine in this case because the page
@@ -860,9 +855,6 @@ void RenderWidgetHostImpl::WasHidden() {
 void RenderWidgetHostImpl::WasShown(
     blink::mojom::RecordContentToVisibleTimeRequestPtr
         record_tab_switch_time_request) {
-  // The page should never be visible during prerendering.
-  CHECK(!frame_tree_ || !frame_tree_->is_prerendering());
-
   if (!is_hidden_) {
     return;
   }
@@ -972,7 +964,6 @@ void RenderWidgetHostImpl::CancelSuccessfulPresentationTimeRequest() {
   CHECK(!pending_show_params_);
   blink_widget_->CancelSuccessfulPresentationTimeRequest();
 }
-
 
 blink::VisualProperties RenderWidgetHostImpl::GetInitialVisualProperties() {
   blink::VisualProperties initial_props = GetVisualProperties();
@@ -1318,7 +1309,6 @@ void RenderWidgetHostImpl::LostFocus() {
   if (owner_delegate_) {
     owner_delegate_->RenderWidgetLostFocus();
   }
-  has_lost_focus_ = true;
 }
 
 void RenderWidgetHostImpl::Focus() {

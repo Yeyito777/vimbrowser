@@ -40,7 +40,6 @@
 #include "third_party/blink/public/mojom/runtime_feature_state/runtime_feature.mojom.h"
 #include "ui/gfx/text_elider.h"
 
-
 using base::UTF16ToUTF8;
 
 namespace content {
@@ -514,7 +513,6 @@ const GURL& NavigationEntryImpl::GetBaseURLForDataURL() const {
   return base_url_for_data_url_;
 }
 
-
 void NavigationEntryImpl::SetReferrer(const Referrer& referrer) {
   frame_tree_->frame_entry->set_referrer(referrer);
 }
@@ -655,7 +653,6 @@ const std::u16string& NavigationEntryImpl::GetTitleForDisplay() const {
     // embedding".)
     base::i18n::WrapStringWithLTRFormatting(&title);
   }
-
 
   gfx::ElideString(title, blink::mojom::kMaxTitleChars, &cached_display_title_);
   return cached_display_title_;
@@ -930,7 +927,6 @@ NavigationEntryImpl::ConstructCommitNavigationParams(
     int current_history_list_index,
     int current_history_list_length,
     const blink::FramePolicy& frame_policy,
-    bool ancestor_or_self_has_cspee,
     std::optional<blink::scheduler::TaskAttributionId>
         soft_navigation_heuristics_task_id) {
   // Set the redirect chain to the navigation's redirects, unless returning to a
@@ -986,14 +982,12 @@ NavigationEntryImpl::ConstructCommitNavigationParams(
           blink::mojom::NavigationApiHistoryEntryArrays::New(),
           std::vector<GURL>() /* early_hints_preloaded_resources */,
           std::string() /* srcdoc_value */, false /* should_load_data_url */,
-          ancestor_or_self_has_cspee,
           /*navigation_delivery_type=*/
           network::mojom::NavigationDeliveryType::kDefault,
           /*view_transition_state=*/std::nullopt,
           soft_navigation_heuristics_task_id,
           /*modified_runtime_features=*/
           base::flat_map<::blink::mojom::RuntimeFeature, bool>(),
-          /*fenced_frame_properties=*/std::nullopt,
           /*not_restored_reasons=*/nullptr,
           /*load_with_storage_access=*/
           net::StorageAccessApiStatus::kNone,

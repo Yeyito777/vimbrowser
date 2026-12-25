@@ -39,7 +39,6 @@ MixedContentSettingsTabHelper::~MixedContentSettingsTabHelper() = default;
 
 void MixedContentSettingsTabHelper::AllowRunningOfInsecureContent(
     RenderFrameHost& render_frame_host) {
-  DCHECK(!render_frame_host.IsNestedWithinFencedFrame());
   auto* main_frame = render_frame_host.GetOutermostMainFrame();
   auto [it, inserted] = settings_.try_emplace(main_frame->GetSiteInstance());
   if (inserted) {
@@ -53,8 +52,6 @@ void MixedContentSettingsTabHelper::RenderFrameCreated(
   if (!IsRunningInsecureContentAllowed(*render_frame_host))
     return;
 
-  // Fenced Frames should never allow insecure content.
-  DCHECK(!render_frame_host->IsNestedWithinFencedFrame());
   mojo::AssociatedRemote<content_settings::mojom::ContentSettingsAgent> agent;
   render_frame_host->GetRemoteAssociatedInterfaces()->GetInterface(&agent);
   agent->SetAllowRunningInsecureContent();
@@ -84,12 +81,7 @@ void MixedContentSettingsTabHelper::RenderFrameDeleted(RenderFrameHost* frame) {
 
 bool MixedContentSettingsTabHelper::IsRunningInsecureContentAllowed(
     RenderFrameHost& render_frame_host) {
-  // If render_frame_host is not nested in a Fenced Frame then the
-  // InsecureContent of the outermost main frame applies. If render_frame_host
-  // is a frame that is the root of a Fenced Frame or is nested inside a Fenced
-  // Frame the Insecure Content setting is ignored.
-  if (render_frame_host.IsNestedWithinFencedFrame())
-    return false;
+  // The InsecureContent setting of the outermost main frame applies.
   auto setting_it = settings_.find(
       render_frame_host.GetOutermostMainFrame()->GetSiteInstance());
   if (setting_it == settings_.end())

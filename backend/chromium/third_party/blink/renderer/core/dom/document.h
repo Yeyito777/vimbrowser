@@ -1784,7 +1784,7 @@ class CORE_EXPORT Document : public ContainerNode,
     return slot_assignment_recalc_depth_ == 1;
   }
 
-  bool IsFocusAllowed(FocusTrigger trigger) const;
+  bool IsFocusAllowed() const;
 
   LazyLoadMediaObserver& EnsureLazyLoadMediaObserver();
 

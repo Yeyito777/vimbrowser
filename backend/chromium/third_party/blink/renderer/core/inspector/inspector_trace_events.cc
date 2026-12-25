@@ -1211,7 +1211,7 @@ void inspector_target_rundown_event::Data(perfetto::TracedValue context,
 
   auto dict = std::move(context).WriteDictionary();
   String frameType = "page";
-  if (frame->Parent() || frame->IsFencedFrameRoot()) {
+  if (frame->Parent()) {
     frameType = "iframe";
   }
   dict.Add("frame", IdentifiersFactory::FrameId(frame));

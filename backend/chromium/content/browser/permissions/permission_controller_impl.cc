@@ -123,12 +123,6 @@ PermissionResult VerifyContextOfCurrentDocument(
 
   DCHECK(web_contents);
 
-  // Permissions are denied for fenced frames.
-  if (render_frame_host->IsNestedWithinFencedFrame()) {
-    return PermissionResult(PermissionStatus::DENIED,
-                            PermissionStatusSource::FENCED_FRAME);
-  }
-
 #if !BUILDFLAG(IS_ANDROID)
   // Check whether the feature is enabled for the frame by permissions policy.
   if (!PermissionAllowedByPermissionsPolicy(permission, render_frame_host)) {
@@ -173,14 +167,6 @@ bool IsRequestAllowed(
 
     if (result.status == PermissionStatus::DENIED) {
       switch (result.source) {
-        case PermissionStatusSource::FENCED_FRAME:
-          render_frame_host->GetOutermostMainFrame()->AddMessageToConsole(
-              blink::mojom::ConsoleMessageLevel::kWarning,
-              blink::GetPermissionString(permission_type) +
-                  " permission has been blocked because it was requested "
-                  "inside a fenced frame. Fenced frames don't currently "
-                  "support permission requests.");
-          break;
 #if !BUILDFLAG(IS_ANDROID)
         case PermissionStatusSource::FEATURE_POLICY:
           render_frame_host->GetOutermostMainFrame()->AddMessageToConsole(

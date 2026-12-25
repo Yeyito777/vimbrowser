@@ -36,7 +36,6 @@
 #include "services/network/public/mojom/web_sandbox_flags.mojom-shared.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/frame/fenced_frame_sandbox_flags.h"
 #include "third_party/blink/public/mojom/frame/user_activation_update_types.mojom.h"
 #include "third_party/blink/public/mojom/security_context/insecure_request_policy.mojom.h"
 
@@ -114,22 +113,6 @@ FrameTreeNode* FrameTreeNode::From(RenderFrameHost* rfh) {
   return static_cast<RenderFrameHostImpl*>(rfh)->frame_tree_node();
 }
 
-FrameTreeNode::FencedFrameStatus ComputeFencedFrameStatus(
-    const FrameTree& frame_tree,
-    RenderFrameHostImpl* parent,
-    const blink::FramePolicy& frame_policy) {
-  using FencedFrameStatus = FrameTreeNode::FencedFrameStatus;
-  if (blink::features::IsFencedFramesEnabled() &&
-      frame_tree.is_fenced_frame()) {
-    if (!parent) {
-      return FencedFrameStatus::kFencedFrameRoot;
-    }
-    return FencedFrameStatus::kIframeNestedWithinFencedFrame;
-  }
-
-  return FencedFrameStatus::kNotNestedInFencedFrame;
-}
-
 FrameTreeNode::FrameTreeNode(
     FrameTree& frame_tree,
     RenderFrameHostImpl* parent,
@@ -147,8 +130,6 @@ FrameTreeNode::FrameTreeNode(
       is_created_by_script_(is_created_by_script),
       frame_owner_properties_(frame_owner_properties),
       attributes_(blink::mojom::IframeAttributes::New()),
-      fenced_frame_status_(
-          ComputeFencedFrameStatus(frame_tree, parent_, frame_policy)),
       render_manager_(this, frame_tree.manager_delegate()) {
   TRACE_EVENT_BEGIN("navigation.debug", "FrameTreeNode",
                     perfetto::Track::FromPointer(this),
@@ -276,15 +257,7 @@ RenderFrameHostImpl* FrameTreeNode::GetParentOrOuterDocumentOrEmbedder() {
 }
 
 FrameType FrameTreeNode::GetFrameType() const {
-  if (!IsMainFrame())
-    return FrameType::kSubframe;
-
-  switch (frame_tree().type()) {
-    case FrameTree::Type::kPrimary:
-      return FrameType::kPrimaryMainFrame;
-    case FrameTree::Type::kFencedFrame:
-      return FrameType::kFencedFrameRoot;
-  }
+  return IsMainFrame() ? FrameType::kPrimaryMainFrame : FrameType::kSubframe;
 }
 
 void FrameTreeNode::SetOpener(FrameTreeNode* opener) {
@@ -331,7 +304,7 @@ void FrameTreeNode::SetOriginalOpener(FrameTreeNode* opener) {
 }
 
 void FrameTreeNode::SetCollapsed(bool collapsed) {
-  DCHECK(!IsMainFrame() || IsFencedFrameRoot());
+  DCHECK(!IsMainFrame());
   if (is_collapsed_ == collapsed)
     return;
 
@@ -340,24 +313,6 @@ void FrameTreeNode::SetCollapsed(bool collapsed) {
 }
 
 void FrameTreeNode::SetPendingFramePolicy(blink::FramePolicy frame_policy) {
-  // Inside of a fenced frame, the sandbox flags should not be able to change
-  // from its initial value. If the flags change, we have to assume the change
-  // came from a compromised renderer and terminate it.
-  // We will only do the check if the sandbox flags are already set to
-  // kFencedFrameForcedSandboxFlags. This is to allow the sandbox flags to
-  // be set initially (go from kNone -> kFencedFrameForcedSandboxFlags). Once
-  // it has been set, it cannot change to another value.
-  // If the flags do change via a compromised fenced frame, then
-  // `RenderFrameHostImpl::DidChangeFramePolicy()` will detect that the change
-  // wasn't initiated by the parent, and will terminate the renderer before we
-  // reach this point, so we can CHECK() here.
-  bool fenced_frame_sandbox_flags_changed =
-      (IsFencedFrameRoot() &&
-       pending_frame_policy_.sandbox_flags ==
-           blink::kFencedFrameForcedSandboxFlags &&
-       frame_policy.sandbox_flags != blink::kFencedFrameForcedSandboxFlags);
-  CHECK(!fenced_frame_sandbox_flags_changed);
-
   pending_frame_policy_.sandbox_flags = frame_policy.sandbox_flags;
 
   if (parent()) {
@@ -373,15 +328,6 @@ void FrameTreeNode::SetPendingFramePolicy(blink::FramePolicy frame_policy) {
 
   pending_frame_policy_.deferred_fetch_policy =
       frame_policy.deferred_fetch_policy;
-
-  // Fenced frame roots do not have a parent, so add an extra check here to
-  // still allow a fenced frame to properly set its container policy. The
-  // required document policy and sandbox flags should stay unmodified.
-  if (IsFencedFrameRoot()) {
-    DCHECK(pending_frame_policy_.required_document_policy.empty());
-    DCHECK_EQ(pending_frame_policy_.sandbox_flags, frame_policy.sandbox_flags);
-    pending_frame_policy_.container_policy = frame_policy.container_policy;
-  }
 }
 
 void FrameTreeNode::SetAttributes(
@@ -510,15 +456,6 @@ void FrameTreeNode::ResetNavigationRequest(NavigationDiscardReason reason) {
   // it created for the navigation. Also register that the load stopped.
   DidStopLoading();
   render_manager_.DiscardSpeculativeRFHIfUnused(reason);
-
-  // An ancestor's network revocation status could've changed as a result of
-  // the NavigationRequest getting reset. When fenced frames revoke network
-  // access by calling `window.fence.disableUntrustedNetwork`, the returned
-  // promise cannot be resolved until ongoing navigations in descendant frames
-  // complete.
-  current_frame_host()
-      ->GetOutermostMainFrame()
-      ->CalculateUntrustedNetworkStatus();
 }
 
 void FrameTreeNode::ResetNavigationRequestButKeepState(
@@ -842,93 +779,6 @@ bool FrameTreeNode::HasPendingCommitNavigation() {
   return false;
 }
 
-bool FrameTreeNode::IsFencedFrameRoot() const {
-  return fenced_frame_status_ == FencedFrameStatus::kFencedFrameRoot;
-}
-
-bool FrameTreeNode::IsInFencedFrameTree() const {
-  return fenced_frame_status_ != FencedFrameStatus::kNotNestedInFencedFrame;
-}
-
-FrameTreeNode* FrameTreeNode::GetClosestAncestorWithFencedFrameProperties() {
-  FrameTreeNode* node = this;
-  while (node) {
-    if (node->fenced_frame_properties_.has_value()) {
-      return node;
-    }
-    node = node->parent() ? node->parent()->frame_tree_node() : nullptr;
-  }
-
-  return nullptr;
-}
-
-std::optional<FencedFrameProperties>& FrameTreeNode::GetFencedFrameProperties(
-    FencedFramePropertiesNodeSource node_source) {
-  if (node_source == FencedFramePropertiesNodeSource::kFrameTreeRoot) {
-    return frame_tree().root()->fenced_frame_properties_;
-  }
-
-  // The only other option is `kClosestAncestor`. In this case the fenced frame
-  // properties are obtained by a bottom-up traversal.
-  CHECK_EQ(node_source, FencedFramePropertiesNodeSource::kClosestAncestor);
-
-  FrameTreeNode* node = GetClosestAncestorWithFencedFrameProperties();
-
-  return node ? node->fenced_frame_properties_ : fenced_frame_properties_;
-}
-
-std::optional<base::UnguessableToken> FrameTreeNode::GetFencedFrameNonce() {
-  // For partition nonce, all nested frame inside a fenced frame tree should
-  // operate on the partition nonce of the frame tree root.
-  auto& root_fenced_frame_properties = GetFencedFrameProperties(
-      /*node_source=*/FencedFramePropertiesNodeSource::kFrameTreeRoot);
-  if (!root_fenced_frame_properties.has_value()) {
-    return std::nullopt;
-  }
-  if (root_fenced_frame_properties->partition_nonce().has_value()) {
-    return root_fenced_frame_properties->partition_nonce()
-        ->GetValueIgnoringVisibility();
-  }
-  // It is only possible for there to be `FencedFrameProperties` but no
-  // partition nonce in urn iframes (when not nested inside a fenced frame).
-  CHECK(blink::features::IsAllowURNsInIframeEnabled());
-  CHECK(!IsInFencedFrameTree());
-  return std::nullopt;
-}
-
-void FrameTreeNode::SetFencedFramePropertiesIfNeeded() {
-  if (!IsFencedFrameRoot()) {
-    return;
-  }
-
-  // The fenced frame properties are set only on the fenced frame root.
-  // In the future, they will be set on the FrameTree instead.
-  fenced_frame_properties_ = FencedFrameProperties();
-}
-
-blink::FencedFrame::DeprecatedFencedFrameMode
-FrameTreeNode::GetDeprecatedFencedFrameMode() {
-  if (!IsInFencedFrameTree()) {
-    return blink::FencedFrame::DeprecatedFencedFrameMode::kDefault;
-  }
-
-  // See test "NestedUrnIframeUnderFencedFrameUnfencedTopNavigation" in
-  // "FencedFrameParameterizedBrowserTest" for why tree traversal is
-  // needed here to obtain the correct fenced frame properties.
-  // TODO(crbug.com/40279729): Now the fenced frame properties here are obtained
-  // via tree traversal, we should make sure it does not break things at
-  // renderers, for example, `_unfencedTop` navigation. Note these issues are
-  // pre-existing.
-  // TODO(crbug.com/40060657): Once navigation support for urn::uuid in iframes
-  // is deprecated, the issue above will no longer be relevant.
-  auto& root_fenced_frame_properties = GetFencedFrameProperties();
-  if (!root_fenced_frame_properties.has_value()) {
-    return blink::FencedFrame::DeprecatedFencedFrameMode::kDefault;
-  }
-
-  return root_fenced_frame_properties->mode();
-}
-
 bool FrameTreeNode::IsErrorPageIsolationEnabled() const {
   // Error page isolation is enabled for main frames only (crbug.com/1092524).
   return SiteIsolationPolicy::IsErrorPageIsolationEnabled(IsMainFrame());
@@ -951,11 +801,6 @@ void FrameTreeNode::ClearOpenerReferences() {
   // that manually.
   for (auto& observer : observers_)
     observer.OnFrameTreeNodeDisownedOpenee(this);
-}
-
-bool FrameTreeNode::AncestorOrSelfHasCSPEE() const {
-  // Check if CSPEE is set in this frame or any ancestor frames.
-  return csp_attribute() || (parent() && parent()->required_csp());
 }
 
 void FrameTreeNode::ResetAllNavigationsForFrameDetach() {

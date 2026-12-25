@@ -6,6 +6,7 @@
 
 #include "base/metrics/histogram_functions.h"
 #include "net/storage_access_api/status.h"
+#include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom-blink.h"
 #include "third_party/blink/public/mojom/permissions/permission_status.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink-forward.h"
@@ -303,13 +304,9 @@ ScriptPromise<T> DocumentStorageAccess::RequestStorageAccessImpl(
               kStorageAccessByUserActivation)) {
     GetSupplementable()->AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
         ConsoleMessage::Source::kSecurity, ConsoleMessage::Level::kError,
-        GetSupplementable()->dom_window_->GetFrame()->IsInFencedFrameTree()
-            ? "requestStorageAccess: Refused to execute request. The document "
-              "is in a fenced frame tree."
-            : "requestStorageAccess: Refused to execute request. The document "
-              "is sandboxed, and the 'allow-storage-access-by-user-activation' "
-              "keyword is not set."));
-
+        "requestStorageAccess: Refused to execute request. The document is "
+        "sandboxed, and the 'allow-storage-access-by-user-activation' keyword "
+        "is not set."));
 
     resolver->Reject(V8ThrowDOMException::CreateOrEmpty(
         script_state->GetIsolate(), DOMExceptionCode::kNotAllowedError,

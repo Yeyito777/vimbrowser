@@ -80,7 +80,7 @@ enum MapCoordinatesMode {
   //
   // NOTE: This is guaranteed to provide a correct value only if the iframe is
   // onscreen. This is because we don't sync scroll updates from the main
-  // frame's root scroller. See kSkipUnnecessaryRemoteFrameGeometryPropagation.
+  // frame's root scroller.
   kApplyRemoteViewportTransform = 1 << 8,
 };
 typedef unsigned MapCoordinatesFlags;

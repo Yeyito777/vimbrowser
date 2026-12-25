@@ -196,30 +196,10 @@ bool CheckCSPSource(const mojom::CSPSource& source,
                     const GURL& url,
                     const mojom::CSPSource& self_source,
                     CSPSourceContext context,
-                    bool has_followed_redirect,
-                    bool is_opaque_fenced_frame) {
-  // Opaque fenced frames only allow https urls.
-  // TODO(crbug.com/40195488): Update the DCHECK and the return condition below
-  // if opaque fenced frames can map to non-https potentially trustworthy urls.
-  if (is_opaque_fenced_frame)
-    DCHECK_EQ(url.GetScheme(), url::kHttpsScheme);
-
+                    bool has_followed_redirect) {
   if (CSPSourceIsSchemeOnly(source)) {
-    // Opaque fenced frames only match 'https:' scheme source. Returns true for
-    // 'https:' scheme source assuming that the url has been validated on the
-    // fenced frame side.
-    if (is_opaque_fenced_frame)
-      return source.scheme == url::kHttpsScheme;
-
     return SourceAllowScheme(source, url, self_source) !=
            SchemeMatchingResult::NotMatching;
-  }
-
-  // Only allow 'https://*:*' for opaque fenced frames. 'https://*' is not
-  // allowed as it could leak data about ports.
-  if (is_opaque_fenced_frame) {
-    return source.scheme == url::kHttpsScheme && source.is_host_wildcard &&
-           source.is_port_wildcard;
   }
 
   PortMatchingResult portResult = SourceAllowPort(source, url);

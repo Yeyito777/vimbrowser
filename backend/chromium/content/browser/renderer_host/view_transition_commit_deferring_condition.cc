@@ -25,14 +25,6 @@ ViewTransitionCommitDeferringCondition::MaybeCreate(
     return nullptr;
   }
 
-  switch (navigation_request.frame_tree_node()->frame_tree().type()) {
-    case FrameTree::Type::kPrimary:
-      break;
-    case FrameTree::Type::kFencedFrame:
-      // TODO(khushalsagar): Enable for fenced frames with a WPT.
-      return nullptr;
-  };
-
   RenderFrameHostImpl* old_rfh =
       navigation_request.frame_tree_node()->current_frame_host();
 

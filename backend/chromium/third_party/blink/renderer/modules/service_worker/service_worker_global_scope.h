@@ -45,7 +45,6 @@
 #include "third_party/blink/public/mojom/cache_storage/cache_storage.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/service_worker/controller_service_worker.mojom-blink.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker.mojom-blink.h"
-#include "third_party/blink/public/mojom/service_worker/service_worker_ancestor_frame_type.mojom-blink.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_fetch_handler_type.mojom-blink.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_stream_handle.mojom-blink-forward.h"
 #include "third_party/blink/renderer/core/workers/worker_global_scope.h"
@@ -118,7 +117,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   // ExecutionContext overrides:
   bool IsServiceWorkerGlobalScope() const override { return true; }
   bool ShouldInstallV8Extensions() const final;
-  bool IsInFencedFrame() const override;
   void NotifyWebSocketActivity() override;
 
   const blink::BlinkStorageKey& storage_key() const { return storage_key_; }
@@ -302,11 +300,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
     return token_;
   }
 
-  mojom::blink::AncestorFrameType GetAncestorFrameType() const {
-    DCHECK(global_scope_initialized_);
-    return ancestor_frame_type_;
-  }
-
   mojom::blink::ServiceWorkerFetchHandlerType FetchHandlerType();
 
   bool HasHidEventHandlers();
@@ -429,7 +422,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
       mojom::blink::ServiceWorkerRegistrationObjectInfoPtr registration_info,
       mojom::blink::ServiceWorkerObjectInfoPtr service_worker_info,
       mojom::blink::FetchHandlerExistence fetch_handler_existence,
-      mojom::blink::AncestorFrameType ancestor_frame_type,
       const blink::BlinkStorageKey& storage_key) override;
   void DispatchInstallEvent(DispatchInstallEventCallback callback) override;
   void AbortInstallEvent(int event_id,
@@ -626,11 +618,6 @@ class MODULES_EXPORT ServiceWorkerGlobalScope final
   // same value in the browser representation of this object. This is not
   // persistent across worker restarts.
   const ServiceWorkerToken token_;
-
-  // Ancestor frame type when the service worker was registered. This type is
-  // used to check if the service worker is registered in a fenced frame or not
-  // in order to block powerful API call in fenced frames.
-  mojom::blink::AncestorFrameType ancestor_frame_type_;
 
   blink::BlinkStorageKey storage_key_;
 

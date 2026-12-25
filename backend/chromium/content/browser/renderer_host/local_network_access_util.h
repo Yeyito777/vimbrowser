@@ -22,7 +22,6 @@ enum class LocalNetworkAccessRequestContext {
   kWorker,  // Worker script fetches/updates or fetches within worker scripts.
   kMainFrameNavigation,    // Main frame navigation fetches.
   kSubframeNavigation,     // Subframe navigation fetches (e.g., iframe).
-  kFencedFrameNavigation,  // Navigation of a fenced frame.
 };
 
 // Returns the policy to use for local network access requests fetched by a

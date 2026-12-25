@@ -153,7 +153,6 @@ class BLINK_EXPORT WebFrame {
   // Returns true if this frame is the top-level main frame (associated with
   // the root Document in a WebContents). See content::Page for detailed
   // documentation.
-  // This is false for main frames created for fenced-frames.
   bool IsOutermostMainFrame() const;
 
   // Scripting ----------------------------------------------------------

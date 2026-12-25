@@ -517,7 +517,7 @@ void DateTimeEditElement::FocusByOwner(Element* old_focused_element) {
     GetDocument().UpdateStyleAndLayoutTreeForElement(
         old_focused_field, DocumentUpdateReason::kFocus);
     if (index != kInvalidFieldIndex && old_focused_field->IsFocusable()) {
-      old_focused_field->Focus(FocusParams(FocusTrigger::kUserGesture));
+      old_focused_field->Focus(FocusParams());
       return;
     }
   }
@@ -548,7 +548,7 @@ bool DateTimeEditElement::FocusOnNextFocusableField(wtf_size_t start_index) {
   for (wtf_size_t field_index = start_index; field_index < fields_.size();
        ++field_index) {
     if (fields_[field_index]->IsFocusable()) {
-      fields_[field_index]->Focus(FocusParams(FocusTrigger::kUserGesture));
+      fields_[field_index]->Focus(FocusParams());
       return true;
     }
   }
@@ -572,7 +572,7 @@ bool DateTimeEditElement::FocusOnPreviousField(
   while (field_index > 0) {
     --field_index;
     if (fields_[field_index]->IsFocusable()) {
-      fields_[field_index]->Focus(FocusParams(FocusTrigger::kUserGesture));
+      fields_[field_index]->Focus(FocusParams());
       return true;
     }
   }
@@ -657,7 +657,7 @@ void DateTimeEditElement::GetLayout(const LayoutParameters& layout_parameters,
     }
     if (DateTimeFieldElement* field =
             FieldAt(std::min(focused_field_index, fields_.size() - 1)))
-      field->Focus(FocusParams(FocusTrigger::kUserGesture));
+      field->Focus(FocusParams());
   }
 
   if (last_child_to_be_removed) {

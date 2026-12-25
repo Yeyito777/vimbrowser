@@ -46,7 +46,6 @@
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/content_security_policy.mojom-blink-forward.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
-#include "third_party/blink/public/common/frame/fenced_frame_sandbox_flags.h"
 #include "third_party/blink/public/common/frame/frame_policy.h"
 #include "third_party/blink/public/common/page/color_provider_color_maps.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
@@ -422,14 +421,12 @@ WebViewHelper::WebViewHelper(
          scoped_refptr<base::SingleThreadTaskRunner> task_runner,
          const viz::FrameSinkId& frame_sink_id, bool hidden,
          bool never_composited, bool is_for_child_local_root,
-         bool is_for_nested_main_frame,
          bool is_for_scalable_page) -> WebFrameWidget* {
         return create_test_web_widget.Run(
             std::move(pass_key), std::move(frame_widget_host),
             std::move(frame_widget), std::move(widget_host), std::move(widget),
             std::move(task_runner), frame_sink_id, hidden, never_composited,
-            is_for_child_local_root, is_for_nested_main_frame,
-            is_for_scalable_page);
+            is_for_child_local_root, is_for_scalable_page);
       },
       std::move(create_callback));
 }
@@ -443,13 +440,10 @@ WebViewImpl* WebViewHelper::InitializeWithOpener(
     WebFrame* opener,
     TestWebFrameClient* web_frame_client,
     WebViewClient* web_view_client,
-    void (*update_settings_func)(WebSettings*),
-    std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-        fenced_frame_mode) {
+    void (*update_settings_func)(WebSettings*)) {
   Reset();
 
-  InitializeWebView(web_view_client, opener ? opener->View() : nullptr,
-                    fenced_frame_mode);
+  InitializeWebView(web_view_client, opener ? opener->View() : nullptr);
   if (update_settings_func)
     update_settings_func(web_view_->GetSettings());
 
@@ -462,9 +456,7 @@ WebViewImpl* WebViewHelper::InitializeWithOpener(
       // Passing a null policy_container will create an empty, default policy
       // container.
       /*policy_container=*/nullptr, opener,
-      /*name=*/WebString(),
-      fenced_frame_mode ? kFencedFrameForcedSandboxFlags
-                        : network::mojom::WebSandboxFlags::kNone);
+      /*name=*/WebString(), network::mojom::WebSandboxFlags::kNone);
   web_frame_client->Bind(frame, std::move(owned_web_frame_client));
 
   TestWebFrameWidget* frame_widget =
@@ -550,8 +542,7 @@ WebViewHelper::InitializeRemoteWithOpenerAndAssociatedRemoteAndReceivers(
     mojo::PendingAssociatedReceiver<mojom::blink::RemoteFrame> receiver) {
   Reset();
 
-  InitializeWebView(web_view_client, /*opener=*/nullptr,
-                    /*fenced_frame_mode=*/std::nullopt);
+  InitializeWebView(web_view_client, /*opener=*/nullptr);
 
   if (!security_origin)
     security_origin = SecurityOrigin::CreateUniqueOpaque();
@@ -719,18 +710,14 @@ void WebViewHelper::Resize(const gfx::Size& size) {
   GetMainFrameWidget()->SetWindowRectSynchronouslyForTesting(gfx::Rect(size));
 }
 
-void WebViewHelper::InitializeWebView(
-    WebViewClient* web_view_client,
-    class WebView* opener,
-    std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-        fenced_frame_mode) {
+void WebViewHelper::InitializeWebView(WebViewClient* web_view_client,
+                                      class WebView* opener) {
   web_view_client =
       CreateDefaultClientIfNeeded(web_view_client, owned_web_view_client_);
 
   web_view_ = To<WebViewImpl>(WebView::Create(
       web_view_client,
       /*is_hidden=*/false,
-      /*fenced_frame_mode=*/fenced_frame_mode,
       /*compositing_enabled=*/true,
       /*widgets_never_composited=*/false,
       /*opener=*/opener, mojo::NullAssociatedReceiver(),
@@ -769,18 +756,17 @@ void WebViewHelper::InitializeWebView(
 
 WebViewImpl* WebViewHelper::CreateWebView(WebViewClient* web_view_client,
                                           bool compositing_enabled) {
-  return To<WebViewImpl>(WebView::Create(
-      web_view_client,
-      /*is_hidden=*/false,
-      /*fenced_frame_mode=*/std::nullopt, compositing_enabled,
-      /*widgets_never_composited=*/false,
-      /*opener=*/nullptr, mojo::NullAssociatedReceiver(),
-      *agent_group_scheduler_,
-      /*session_storage_namespace_id=*/std::string(),
-      /*page_base_background_color=*/std::nullopt,
-      /*color_provider_colors=*/nullptr,
-      /*history_index=*/-1,
-      /*history_length=*/0));
+  return To<WebViewImpl>(
+      WebView::Create(web_view_client,
+                      /*is_hidden=*/false, compositing_enabled,
+                      /*widgets_never_composited=*/false,
+                      /*opener=*/nullptr, mojo::NullAssociatedReceiver(),
+                      *agent_group_scheduler_,
+                      /*session_storage_namespace_id=*/std::string(),
+                      /*page_base_background_color=*/std::nullopt,
+                      /*color_provider_colors=*/nullptr,
+                      /*history_index=*/-1,
+                      /*history_length=*/0));
 }
 
 int TestWebFrameClient::loads_in_progress_ = 0;

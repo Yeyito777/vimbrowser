@@ -71,22 +71,6 @@ bool VerifyBeginNavigationCommonParams(
 bool VerifyCreateNewWindowParams(const RenderFrameHostImpl& current_rfh,
                                  const mojom::CreateNewWindowParams& params);
 
-// Verify that the initiator frame identified by `initiator_frame_token` and
-// `initiator_process_id` can navigate `current_rfh`.
-//
-// This is best effort: the frame with the corresponding frame token may have
-// been deleted before the navigation begins.
-//
-// Returns true if the navigation is valid, or if the an initiator frame is not
-// found. Terminates the renderer the process associated with
-// |initiator_process_id| and returns false if the navigation is not allowed.
-//
-// This function has to be called on the UI thread.
-bool VerifyNavigationInitiator(
-    RenderFrameHostImpl* current_rfh,
-    const std::optional<blink::LocalFrameToken>& initiator_frame_token,
-    int initiator_process_id);
-
 }  // namespace content
 
 #endif  // CONTENT_BROWSER_RENDERER_HOST_IPC_UTILS_H_

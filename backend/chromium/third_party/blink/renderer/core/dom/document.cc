@@ -3980,13 +3980,6 @@ bool Document::DispatchBeforeUnloadEvent(
     return true;
   }
 
-  // Since we do not allow registering the beforeunload event handlers in
-  // fenced frames, it should not be fired by fencedframes.
-  DCHECK(!GetFrame() || !GetFrame()->IsInFencedFrameTree() ||
-         !GetEventTargetData() ||
-         !GetEventTargetData()->event_listener_map.Contains(
-             event_type_names::kBeforeunload));
-
   PageDismissalScope in_page_dismissal;
   auto& before_unload_event = *MakeGarbageCollected<BeforeUnloadEvent>();
   before_unload_event.initEvent(event_type_names::kBeforeunload, false, true);
@@ -4088,13 +4081,6 @@ void Document::DispatchUnloadEvents(UnloadEventTimingInfo* unload_timing_info) {
       load_event_progress_ > kUnloadEventInProgress) {
     return;
   }
-
-  // Since we do not allow registering the unload event handlers in
-  // fenced frames, it should not be fired by fencedframes.
-  DCHECK(!GetFrame() || !GetFrame()->IsInFencedFrameTree() ||
-         !GetEventTargetData() ||
-         !GetEventTargetData()->event_listener_map.Contains(
-             event_type_names::kUnload));
 
   // If we've dispatched the pagehide event with 'persisted' set to true, it
   // means we've dispatched the visibilitychange event before too. Also, we
@@ -6296,9 +6282,7 @@ void Document::setDomain(const String& raw_domain,
   if (dom_window_->IsSandboxed(
           network::mojom::blink::WebSandboxFlags::kDocumentDomain)) {
     exception_state.ThrowSecurityError(
-        dom_window_->GetFrame()->IsInFencedFrameTree()
-            ? "Assignment is forbidden in a fenced frame tree."
-            : "Assignment is forbidden for sandboxed iframes.");
+        "Assignment is forbidden for sandboxed iframes.");
     return;
   }
 
@@ -6367,9 +6351,6 @@ void Document::setDomain(const String& raw_domain,
   }
 
   if (GetFrame()) {
-    // This code should never fire for fenced frames because it should be
-    // blocked by permission policy.
-    DCHECK(!GetFrame()->IsInFencedFrameTree());
     UseCounter::Count(*this,
                       dom_window_->GetSecurityOrigin()->Port() == 0
                           ? WebFeature::kDocumentDomainSetWithDefaultPort
@@ -8440,7 +8421,7 @@ bool Document::IsSlotAssignmentDirty() const {
          slot_assignment_engine_->HasPendingSlotAssignmentRecalc();
 }
 
-bool Document::IsFocusAllowed(FocusTrigger trigger) const {
+bool Document::IsFocusAllowed() const {
   LocalFrame* frame = GetFrame();
   if (!frame || frame->IsMainFrame() ||
       LocalFrame::HasTransientUserActivation(frame)) {

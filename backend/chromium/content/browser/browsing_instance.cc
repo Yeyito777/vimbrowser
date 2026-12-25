@@ -28,13 +28,11 @@ BrowsingInstance::BrowsingInstance(
     BrowserContext* browser_context,
     const WebExposedIsolationInfo& web_exposed_isolation_info,
     bool is_guest,
-    bool is_fenced,
     bool is_fixed_storage_partition)
     : isolation_context_(
           BrowsingInstanceId::FromUnsafeValue(next_browsing_instance_id_++),
           browser_context,
           is_guest,
-          is_fenced,
           OriginAgentClusterIsolationState::CreateForDefaultIsolation(
               browser_context)),
       active_contents_count_(0u),

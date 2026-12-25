@@ -23,12 +23,11 @@ namespace {
 bool AllowFromSources(const GURL& url,
                       const std::vector<mojom::CSPSourcePtr>& sources,
                       const mojom::CSPSource& self_source,
-                      bool has_followed_redirect,
-                      bool is_opaque_fenced_frame) {
+                      bool has_followed_redirect) {
   for (const auto& source : sources) {
     if (CheckCSPSource(*source, url, self_source,
                        CSPSourceContext::ContentSecurityPolicy,
-                       has_followed_redirect, is_opaque_fenced_frame)) {
+                       has_followed_redirect)) {
       return true;
     }
   }
@@ -201,21 +200,12 @@ CSPCheckResult CheckCSPSourceList(mojom::CSPDirectiveName directive_name,
                                   const mojom::CSPSourceList& source_list,
                                   const GURL& url,
                                   const mojom::CSPSource& self_source,
-                                  bool has_followed_redirect,
-                                  bool is_opaque_fenced_frame) {
-  if (is_opaque_fenced_frame)
-    DCHECK_EQ(directive_name, mojom::CSPDirectiveName::FencedFrameSrc);
-
+                                  bool has_followed_redirect) {
   // Wildcards match network schemes ('http', 'https', 'ftp', 'ws', 'wss'), and
   // the scheme of the protected resource:
   // https://w3c.github.io/webappsec-csp/#match-url-to-source-expression. Other
   // schemes, including custom schemes, must be explicitly listed in a source
   // list.
-  // Note: Opaque fenced frames only allow https urls, therefore it's fine to
-  // allow '*'.
-  // TODO(crbug.com/40195488): Update the return condition below if opaque
-  // fenced frames can map to non-https potentially trustworthy urls to avoid
-  // privacy leak.
   if (source_list.allow_star) {
     if (url.SchemeIsHTTPOrHTTPS()) {
       return CSPCheckResult::Allowed();
@@ -227,12 +217,12 @@ CSPCheckResult CheckCSPSourceList(mojom::CSPDirectiveName directive_name,
   if (source_list.allow_self &&
       CheckCSPSource(self_source, url, self_source,
                      CSPSourceContext::ContentSecurityPolicy,
-                     has_followed_redirect, is_opaque_fenced_frame)) {
+                     has_followed_redirect)) {
     return CSPCheckResult::Allowed();
   }
 
   if (AllowFromSources(url, source_list.sources, self_source,
-                       has_followed_redirect, is_opaque_fenced_frame)) {
+                       has_followed_redirect)) {
     return CSPCheckResult::Allowed();
   }
 

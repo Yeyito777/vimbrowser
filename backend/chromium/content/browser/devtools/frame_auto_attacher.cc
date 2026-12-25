@@ -232,9 +232,7 @@ void FrameAutoAttacher::UpdateFrames() {
           // At this point, |rfh| is a local root that is in the subtree of
           // |root|.
           FrameTreeNode* node = rfh->frame_tree_node();
-          bool should_create =
-              !node->IsMainFrame() || node->IsFencedFrameRoot();
-          if (should_create) {
+          if (!node->IsMainFrame()) {
             scoped_refptr<DevToolsAgentHost> new_host =
                 RenderFrameDevToolsAgentHost::GetOrCreateFor(node);
             new_hosts.insert(new_host);

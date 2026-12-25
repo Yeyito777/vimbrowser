@@ -23,7 +23,6 @@
 #include "services/network/public/mojom/url_loader_factory.mojom-shared.h"
 #include "services/network/public/mojom/url_response_head.mojom-shared.h"
 #include "services/network/public/mojom/web_client_hints_types.mojom-shared.h"
-#include "third_party/blink/public/common/fenced_frame/redacted_fenced_frame_config.h"
 #include "third_party/blink/public/common/frame/frame_policy.h"
 #include "third_party/blink/public/common/frame/view_transition_state.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
@@ -127,13 +126,6 @@ struct BLINK_EXPORT WebNavigationInfo {
   // True if the initiator explicitly asked for opener relationships to be
   // preserved, via rel="opener".
   bool has_rel_opener = false;
-
-  // Whether this is a navigation to _unfencedTop, i.e. to the top-level frame
-  // from a renderer process that does not get a handle to the frame.
-  // The browser should ignore the specified target frame and pick (and
-  // validate) the top-level frame instead.
-  // TODO(crbug.com/1315802): Refactor _unfencedTop handling.
-  bool is_unfenced_top_navigation = false;
 
   // Event information. See TriggeringEventInfo.
   blink::mojom::TriggeringEventInfo triggering_event_info =
@@ -508,13 +500,6 @@ struct BLINK_EXPORT WebNavigationParams {
   // console messages when Early Hints preloaded resources are not used.
   std::vector<WebURL> early_hints_preloaded_resources;
 
-  // Whether the current context would be allowed to create an opaque-ads
-  //  frame (based on the browser-side calculations). See
-  // NavigatorAuction::canLoadAdAuctionFencedFrame for usage and
-  // ::blink::mojom::CommitNavigationParams::ancestor_or_self_has_cspee for
-  // where the value is coming from.
-  bool ancestor_or_self_has_cspee = false;
-
   // Carries on the `navigational_delivery_type` in `NavigationParam` on the
   // renderer side.
   network::mojom::NavigationDeliveryType navigation_delivery_type =
@@ -523,14 +508,6 @@ struct BLINK_EXPORT WebNavigationParams {
   // Provides cached state from the previous Document that will be replaced by
   // this navigation for a ViewTransition.
   std::optional<ViewTransitionState> view_transition_state;
-
-  // If this is a navigation to an "opaque-ads" fenced frame through an ad
-  // auction, this stores the collection of properties that were loaded into a
-  // fenced frame to specify its behavior. This is read into an inner
-  // `FencedFrameConfig` object to give a fenced frame access to the
-  // components associated with the winning bid in an auction.
-  std::optional<FencedFrame::RedactedFencedFrameProperties>
-      fenced_frame_properties;
 
   // Maps the blink runtime-enabled features modified in the browser process to
   // their new enabled/disabled status:

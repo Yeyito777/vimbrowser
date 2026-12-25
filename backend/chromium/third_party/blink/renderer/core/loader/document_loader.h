@@ -42,7 +42,6 @@
 #include "net/storage_access_api/status.h"
 #include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
-#include "third_party/blink/public/common/fenced_frame/redacted_fenced_frame_config.h"
 #include "third_party/blink/public/common/frame/view_transition_state.h"
 #include "third_party/blink/public/common/permissions_policy/document_policy.h"
 #include "third_party/blink/public/common/scheduler/task_attribution_id.h"
@@ -351,7 +350,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
     return devtools_navigation_token_;
   }
 
-
   PrefetchedSignedExchangeManager* GetPrefetchedSignedExchangeManager() const;
 
   void SetCommitReason(CommitReason reason) { commit_reason_ = reason; }
@@ -413,11 +411,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   mojo::PendingRemote<mojom::blink::CodeCacheHost> CreateCodeCacheHost();
 
   HashMap<KURL, EarlyHintsPreloadEntry> GetEarlyHintsPreloadedResources();
-
-  const std::optional<FencedFrame::RedactedFencedFrameProperties>&
-  FencedFrameProperties() const {
-    return fenced_frame_properties_;
-  }
 
   // Detect if the page is reloaded or after form submitted. This method is
   // called in order to disable some interventions or optimizations based on the
@@ -754,9 +747,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   // Provides state from the previous Document that will be replaced by this
   // navigation for a ViewTransition.
   std::optional<ViewTransitionState> view_transition_state_;
-
-  std::optional<FencedFrame::RedactedFencedFrameProperties>
-      fenced_frame_properties_;
 
   // The StorageAccessApiStatus that the document should be loaded with.
   const net::StorageAccessApiStatus storage_access_api_status_;

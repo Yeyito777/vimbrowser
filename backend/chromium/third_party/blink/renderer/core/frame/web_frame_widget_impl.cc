@@ -263,7 +263,6 @@ WebFrameWidgetImpl::WebFrameWidgetImpl(
     bool hidden,
     bool never_composited,
     bool is_for_child_local_root,
-    bool is_for_nested_main_frame,
     bool is_for_scalable_page)
     : widget_base_(std::make_unique<WidgetBase>(
           /*widget_base_client=*/this,
@@ -272,15 +271,13 @@ WebFrameWidgetImpl::WebFrameWidgetImpl(
           task_runner,
           hidden,
           never_composited,
-          /*is_embedded=*/is_for_child_local_root || is_for_nested_main_frame,
+          /*is_embedded=*/is_for_child_local_root,
           is_for_scalable_page)),
       frame_sink_id_(frame_sink_id),
       input_target_receivers_(this, nullptr),
       is_for_child_local_root_(is_for_child_local_root),
       is_for_scalable_page_(is_for_scalable_page) {
   DCHECK(task_runner);
-  if (is_for_nested_main_frame)
-    main_data().is_for_nested_main_frame = is_for_nested_main_frame;
   frame_widget_host_.Bind(std::move(frame_widget_host), task_runner);
   receiver_.Bind(std::move(frame_widget), task_runner);
 }
@@ -301,10 +298,6 @@ void WebFrameWidgetImpl::BindLocalRoot(WebLocalFrame& local_root) {
         MakeGarbageCollected<AnimationFrameTimingMonitor>(
             *this, local_root_->GetFrame()->GetProbeSink());
   }
-}
-
-bool WebFrameWidgetImpl::ForTopMostMainFrame() const {
-  return ForMainFrame() && !main_data().is_for_nested_main_frame;
 }
 
 void WebFrameWidgetImpl::Close(DetachReason detach_reason) {
@@ -1568,7 +1561,7 @@ void WebFrameWidgetImpl::UpdateVisualProperties(
   // All non-top-level Widgets (child local-root frames, GuestViews,
   // etc.) propagate and consume the page scale factor as "external", meaning
   // that it comes from the top level widget's page scale.
-  if (!ForTopMostMainFrame()) {
+  if (!ForMainFrame()) {
     // The main frame controls the page scale factor, from blink. For other
     // frame widgets, the page scale from pinch zoom and compositing scale is
     // received from its parent as part of the visual properties here. While
@@ -1665,7 +1658,7 @@ void WebFrameWidgetImpl::ApplyVisualPropertiesSizing(
 
   virtual_keyboard_resize_height_device_px_ =
       visual_properties.virtual_keyboard_resize_height_device_px;
-  DCHECK(!virtual_keyboard_resize_height_device_px_ || ForTopMostMainFrame());
+  DCHECK(!virtual_keyboard_resize_height_device_px_ || ForMainFrame());
 
   if (ForMainFrame()) {
     if (!AutoResizeMode()) {
@@ -2305,7 +2298,7 @@ void WebFrameWidgetImpl::BeginCommitCompositorFrame() {
   }
   GetPage()->GetChromeClient().WillCommitCompositorFrame();
   probe::LayerTreePainted(LocalRootImpl()->GetFrame());
-  if (ForTopMostMainFrame()) {
+  if (ForMainFrame()) {
     Document* doc = local_root_->GetFrame()->GetDocument();
     bool tap_delay_enabled = doc->GetSettings()->GetViewportMetaEnabled() &&
                              !LayerTreeHost()->IsMobileOptimized();
@@ -3264,13 +3257,6 @@ void WebFrameWidgetImpl::SetTextZoomFactor(float text_zoom_factor) {
 
 float WebFrameWidgetImpl::TextZoomFactor() {
   return local_root_->GetFrame()->TextZoomFactor();
-}
-
-void WebFrameWidgetImpl::SetMainFrameOverlayColor(SkColor color) {
-  DCHECK(!local_root_->Parent());
-  DCHECK(local_root_->GetFrame()->IsMainFrame() &&
-         !local_root_->GetFrame()->IsInFencedFrameTree());
-  local_root_->GetFrame()->SetFrameColorOverlay(color);
 }
 
 void WebFrameWidgetImpl::AddEditCommandForNextKeyEvent(const WebString& name,
@@ -4480,7 +4466,7 @@ void WebFrameWidgetImpl::SetMayThrottleIfUndrawnFrames(
 }
 
 int WebFrameWidgetImpl::GetVirtualKeyboardResizeHeight() const {
-  DCHECK(!virtual_keyboard_resize_height_device_px_ || ForTopMostMainFrame());
+  DCHECK(!virtual_keyboard_resize_height_device_px_ || ForMainFrame());
   return virtual_keyboard_resize_height_device_px_;
 }
 

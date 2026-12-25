@@ -93,7 +93,6 @@ bool MapKeyCodeForScroll(int key_code,
 #endif  // BUILDFLAG(IS_MAC)
   }
 
-
   switch (key_code) {
     case VKEY_LEFT:
       *scroll_direction =
@@ -179,7 +178,7 @@ bool KeyboardEventManager::HandleAccessKey(const WebKeyboardEvent& evt) {
     return false;
   elem->Focus(FocusParams(SelectionBehaviorOnFocus::kReset,
                           mojom::blink::FocusType::kAccessKey, nullptr,
-                          FocusOptions::Create(), FocusTrigger::kUserGesture));
+                          FocusOptions::Create()));
   elem->AccessKeyAction(SimulatedClickCreationScope::kFromUserAgent);
   return true;
 }
