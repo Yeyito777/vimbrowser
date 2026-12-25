@@ -34,6 +34,29 @@ import name_utilities
 import template_expander
 
 
+# The events document.createEvent() can make, matched case-insensitively.
+#
+# https://dom.spec.whatwg.org/#dom-document-createevent
+#
+# TODO(https://crbug.com/569690): The second group is not in the spec.
+def can_create_event(name):
+    return (name == 'HTMLEvents' or name == 'Event' or name == 'Events'
+            or name.startswith('UIEvent') or name.startswith('CustomEvent')
+            or name == 'KeyboardEvent' or name == 'MessageEvent'
+            or name.startswith('MouseEvent') or name == 'TouchEvent'
+            ) or (name == 'AnimationEvent' or name == 'BeforeUnloadEvent'
+            or name == 'CloseEvent' or name == 'CompositionEvent'
+            or name == 'DeviceMotionEvent' or name == 'DeviceOrientationEvent'
+            or name == 'DragEvent' or name == 'ErrorEvent'
+            or name == 'FocusEvent' or name == 'HashChangeEvent'
+            or name == 'IDBVersionChangeEvent' or name == 'KeyboardEvents'
+            or name == 'PageTransitionEvent' or name == 'PopStateEvent'
+            or name == 'StorageEvent' or name == 'SVGEvents'
+            or name == 'TextEvent' or name == 'TrackEvent'
+            or name == 'TransitionEvent' or name == 'WebGLContextEvent'
+            or name == 'WheelEvent')
+
+
 # All events that require ScriptState passed to their Create method.
 def needs_script_state(name):
     return name == 'ErrorEvent'
@@ -93,9 +116,8 @@ class EventFactoryWriter(json5_generator.Writer):
         'templates/event_factory.cc.tmpl', filters=filters)
     def generate_implementation(self):
         target_events = [
-            event for event in self.json5_file.name_dictionaries if
-            (create_event_ignore_case_list(event['name'].original) or
-             create_event_ignore_case_and_measure_list(event['name'].original))
+            event for event in self.json5_file.name_dictionaries
+            if can_create_event(event['name'].original)
         ]
         return {
             'include_header_paths':
