@@ -431,6 +431,37 @@ of `scripts/v8-conformance.py`:
 python3 scripts/record-builtins-profile.py --work W --jetstream JetStream
 ```
 
+Our V8 is upstream's without the experiments that were off in every product
+build: other compiler tiers and collectors, WebAssembly and JavaScript
+proposals that never shipped, the shared heap, live edit and the metrics
+recorder. `git log --grep '^V8'` names each. These look unused and are not:
+
+- The instruction scheduler (`--turbo_instruction_scheduling`) is off in the
+  browser, but mksnapshot turns it on to compile the builtins.
+- asm.js, legacy exception handling and secondary stacks (JSPI) are open to
+  every page. Custom descriptors have an origin trial.
+- The flags for tracing, debugging, fuzzing and tests stay, for `--js-flags`
+  and for V8's own tests.
+- The interpreter for WebAssembly, `Temporal`, the GDB server and the ports to
+  CPUs other than x64 and arm64 are not compiled, so removing them gains
+  nothing.
+
+`scripts/v8-conformance.py` runs upstream's V8 tests on both versions and
+lists what differs. Tests of a removed flag fail or pass by design; everything
+else on the list needs a reason. Run it for `release`, `dcheck` and `arm64`.
+Two files depend on the code and need care after a change:
+
+- `src/roots/static-roots-intl-wasm.h` has the addresses of the read-only
+  objects. mksnapshot stops when it no longer fits, for example after a map or
+  a constant string is added or removed. `tools/dev/gen-static-roots.py`
+  writes it. It also depends on the order of instance types. The other three
+  `static-roots-*.h` belong to configurations we don't build and are out of
+  date.
+- The profile of the builtins, described above. Adding or removing an instance
+  type or a root changes the code of builtins that nobody touched: removing
+  Turboshaft's types made mksnapshot reject 773 entries. The build only warns,
+  so record the profile again before such a change is merged.
+
 The stripped Linux x64 release retains frame pointers and uses them for
 native stack collection. For a profiler that needs unwind tables, pass
 `GN_DEFINES=exclude_unwind_tables=false`. Debug, sanitizer and profiling
