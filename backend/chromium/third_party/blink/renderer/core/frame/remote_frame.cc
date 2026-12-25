@@ -45,7 +45,6 @@
 #include "third_party/blink/renderer/core/layout/layout_embedded_content.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
 #include "third_party/blink/renderer/core/layout/natural_sizing_info.h"
-#include "third_party/blink/renderer/core/layout/text_autosizer.h"
 #include "third_party/blink/renderer/core/loader/frame_load_request.h"
 #include "third_party/blink/renderer/core/loader/frame_loader.h"
 #include "third_party/blink/renderer/core/loader/mixed_content_checker.h"
@@ -162,7 +161,6 @@ void RemoteFrame::Trace(Visitor* visitor) const {
   visitor->Trace(security_context_);
   visitor->Trace(remote_frame_host_remote_);
   visitor->Trace(receiver_);
-  visitor->Trace(main_frame_receiver_);
   Frame::Trace(visitor);
 }
 
@@ -316,10 +314,7 @@ void RemoteFrame::Navigate(FrameLoadRequest& frame_request,
 
 bool RemoteFrame::NavigationShouldReplaceCurrentHistoryEntry(
     WebFrameLoadType frame_load_type) const {
-  // Fenced Frame contexts do not create back/forward entries.
-  // TODO(https:/crbug.com/1197384, https://crbug.com/1190644): We may want to
-  // support a prerender in RemoteFrame.
-  return IsInFencedFrameTree();
+  return false;
 }
 
 bool RemoteFrame::DetachImpl(FrameDetachType type) {
@@ -342,7 +337,6 @@ bool RemoteFrame::DetachImpl(FrameDetachType type) {
   if (cc_layer_)
     SetCcLayer(nullptr, false);
   receiver_.reset();
-  main_frame_receiver_.reset();
 
   RemoteFramesByTokenMap& remote_frames_map = GetRemoteFramesMap();
   auto it =
@@ -839,25 +833,6 @@ void RemoteFrame::SetOpener(Frame* opener_frame) {
             : std::nullopt);
   }
   SetOpenerDoNotNotify(opener_frame);
-}
-
-void RemoteFrame::UpdateTextAutosizerPageInfo(
-    mojom::blink::TextAutosizerPageInfoPtr mojo_remote_page_info) {
-  TRACE_EVENT("navigation", "RemoteFrame::UpdateTextAutosizerPageInfo");
-  // Only propagate the remote page info if our main frame is remote.
-  DCHECK(IsMainFrame());
-  Frame* root_frame = GetPage()->MainFrame();
-  DCHECK(root_frame->IsRemoteFrame());
-  if (*mojo_remote_page_info == GetPage()->TextAutosizerPageInfo())
-    return;
-
-  GetPage()->SetTextAutosizerPageInfo(*mojo_remote_page_info);
-  TextAutosizer::UpdatePageInfoInAllFrames(root_frame);
-}
-
-void RemoteFrame::WasAttachedAsRemoteMainFrame(
-    mojo::PendingAssociatedReceiver<mojom::blink::RemoteMainFrame> main_frame) {
-  main_frame_receiver_.Bind(std::move(main_frame), task_runner_);
 }
 
 const viz::LocalSurfaceId& RemoteFrame::GetLocalSurfaceId() const {

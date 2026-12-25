@@ -24,7 +24,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/fingerprinting_protection/noise_token.h"
 #include "third_party/blink/public/mojom/favicon/favicon_url.mojom.h"
-#include "third_party/blink/public/mojom/frame/text_autosizer_page_info.mojom.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/base/ime/mojom/virtual_keyboard_types.mojom.h"
 #include "url/gurl.h"
@@ -118,13 +117,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   }
 
   void SetContentsMimeType(std::string mime_type);
-
-  void OnTextAutosizerPageInfoChanged(
-      blink::mojom::TextAutosizerPageInfoPtr page_info);
-
-  blink::mojom::TextAutosizerPageInfo text_autosizer_page_info() const {
-    return text_autosizer_page_info_;
-  }
 
   void set_last_main_document_source_id(ukm::SourceId id) {
     last_main_document_source_id_ = id;
@@ -254,11 +246,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   // This page is owned by the RenderFrameHostImpl, which in turn does not
   // outlive the delegate (the contents).
   const raw_ref<PageDelegate> delegate_;
-
-  // Stores information from the main frame's renderer that needs to be shared
-  // with OOPIF renderers.
-  blink::mojom::TextAutosizerPageInfo text_autosizer_page_info_;
-
 
   // The resizing mode requested by Blink for the virtual keyboard.
   ui::mojom::VirtualKeyboardMode virtual_keyboard_mode_ =
