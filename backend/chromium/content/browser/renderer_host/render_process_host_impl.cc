@@ -1391,7 +1391,7 @@ RenderProcessHostImpl::RenderProcessHostImpl(
       ChildProcessHostImpl::ChildProcessUniqueIdToTracingProcessId(id);
   gpu_client_ = std::make_unique<viz::GpuClient>(
       std::make_unique<BrowserGpuClientDelegate>(), id, tracing_id,
-      /*enable_extra_handles_validation=*/false, GetUIThreadTaskRunner({}));
+      GetUIThreadTaskRunner({}));
 }
 
 // static

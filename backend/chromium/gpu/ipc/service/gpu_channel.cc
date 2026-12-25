@@ -399,34 +399,21 @@ void GpuChannelMessageFilter::WaitForGetOffsetInRange(
 }
 
 GpuChannel::GpuChannel(
-    GpuChannelManager* gpu_channel_manager,
-    const base::UnguessableToken& channel_token,
-    Scheduler* scheduler,
-    SyncPointManager* sync_point_manager,
+    GpuChannelManager *gpu_channel_manager,
+    const base::UnguessableToken &channel_token, Scheduler *scheduler,
+    SyncPointManager *sync_point_manager,
     scoped_refptr<base::SingleThreadTaskRunner> task_runner,
     scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
-    int32_t client_id,
-    uint64_t client_tracing_id,
-    bool is_gpu_host,
-    bool enable_extra_handles_validation)
-    : gpu_channel_manager_(gpu_channel_manager),
-      scheduler_(scheduler),
-      sync_point_manager_(sync_point_manager),
-      client_id_(client_id),
-      client_tracing_id_(client_tracing_id),
-      task_runner_(task_runner),
-      io_task_runner_(io_task_runner),
-      is_gpu_host_(is_gpu_host),
-      enable_extra_handles_validation_(enable_extra_handles_validation),
+    int32_t client_id, uint64_t client_tracing_id, bool is_gpu_host)
+    : gpu_channel_manager_(gpu_channel_manager), scheduler_(scheduler),
+      sync_point_manager_(sync_point_manager), client_id_(client_id),
+      client_tracing_id_(client_tracing_id), task_runner_(task_runner),
+      io_task_runner_(io_task_runner), is_gpu_host_(is_gpu_host),
       filter_(base::MakeRefCounted<GpuChannelMessageFilter>(
-          this,
-          channel_token,
-          scheduler,
-          std::move(task_runner),
+          this, channel_token, scheduler, std::move(task_runner),
           std::move(io_task_runner))) {
   DCHECK(gpu_channel_manager_);
   DCHECK(client_id_);
-  DCHECK(!(is_gpu_host_ && enable_extra_handles_validation_));
 }
 
 GpuChannel::~GpuChannel() {
@@ -440,21 +427,18 @@ GpuChannel::~GpuChannel() {
     scheduler_->DestroySequence(kv.second);
 }
 
-std::unique_ptr<GpuChannel> GpuChannel::Create(
-    GpuChannelManager* gpu_channel_manager,
-    const base::UnguessableToken& channel_token,
-    Scheduler* scheduler,
-    SyncPointManager* sync_point_manager,
-    scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-    scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
-    int32_t client_id,
-    uint64_t client_tracing_id,
-    bool is_gpu_host,
-    bool enable_extra_handles_validation) {
+std::unique_ptr<GpuChannel>
+GpuChannel::Create(GpuChannelManager *gpu_channel_manager,
+                   const base::UnguessableToken &channel_token,
+                   Scheduler *scheduler, SyncPointManager *sync_point_manager,
+                   scoped_refptr<base::SingleThreadTaskRunner> task_runner,
+                   scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
+                   int32_t client_id, uint64_t client_tracing_id,
+                   bool is_gpu_host) {
   auto gpu_channel = base::WrapUnique(new GpuChannel(
       gpu_channel_manager, channel_token, scheduler, sync_point_manager,
       std::move(task_runner), std::move(io_task_runner), client_id,
-      client_tracing_id, is_gpu_host, enable_extra_handles_validation));
+      client_tracing_id, is_gpu_host));
 
   if (!gpu_channel->CreateSharedImageStub()) {
     LOG(ERROR) << "GpuChannel: Failed to create SharedImageStub";
