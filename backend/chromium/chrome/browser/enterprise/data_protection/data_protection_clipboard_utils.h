@@ -26,15 +26,6 @@ void IsClipboardCopyAllowedByPolicy(
     const content::ClipboardPasteData& data,
     content::ContentBrowserClient::IsClipboardCopyAllowedCallback callback);
 
-// This function checks if data dragged from a browser tab is allowed to be
-// dragged to the OS according to the following policies:
-// - DataControlsRules
-//
-// Returns true if the drag is allowed, false otherwise.
-bool IsDragAllowedByPolicy(const content::ClipboardEndpoint& source,
-                           const content::DropData& drop_data);
-
-
 }  // namespace enterprise_data_protection
 
 #endif  // CHROME_BROWSER_ENTERPRISE_DATA_PROTECTION_DATA_PROTECTION_CLIPBOARD_UTILS_H_
