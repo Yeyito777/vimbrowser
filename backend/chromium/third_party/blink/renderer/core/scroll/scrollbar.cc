@@ -372,7 +372,6 @@ void Scrollbar::SetPressedPart(ScrollbarPart part, WebInputEvent::Type type) {
         static_cast<ScrollbarPart>(pressed_part_ | hovered_part_ | part));
 
   if (scrollable_area_ && part != kNoPart) {
-    scrollable_area_->DidScrollWithScrollbar(part, Orientation(), type);
   }
 
   pressed_part_ = part;

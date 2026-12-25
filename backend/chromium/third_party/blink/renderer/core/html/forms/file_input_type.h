@@ -57,8 +57,6 @@ class CORE_EXPORT FileInputType final : public InputType,
                                   const FileChooserFileInfoList& files,
                                   const base::FilePath& base_dir);
 
-  void CountUsage() override;
-
   void SetFilesFromPaths(const Vector<String>&) override;
   bool CanSetStringValue() const;
   bool ValueMissing(const String&) const;

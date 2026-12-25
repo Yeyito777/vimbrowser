@@ -41,7 +41,6 @@ class TelephoneInputType final : public BaseTextInputType {
       : BaseTextInputType(Type::kTelephone, element) {}
 
  private:
-  void CountUsage() override;
 };
 
 template <>

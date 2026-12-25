@@ -19,7 +19,6 @@ class MODULES_EXPORT MediaControlDivElement : public HTMLDivElement,
  public:
   // Implements MediaControlElementBase.
   void SetOverflowElementIsWanted(bool) final;
-  void MaybeRecordDisplayed() final;
 
   // Get the size of the element in pixels or the default if we cannot get the
   // size because the element has not been laid out yet.

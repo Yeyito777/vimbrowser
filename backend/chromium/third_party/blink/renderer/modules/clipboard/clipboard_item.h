@@ -44,8 +44,7 @@ class MODULES_EXPORT ClipboardItem final : public ScriptWrappable {
   explicit ClipboardItem(
       const HeapVector<
           std::pair<String, MemberScriptPromise<V8UnionBlobOrString>>>&
-          representations,
-      absl::uint128 sequence_number = 0);
+          representations);
 
   // Returns the MIME types contained in the `ClipboardItem`.
   // Spec: https://w3c.github.io/clipboard-apis/#dom-clipboarditem-types
@@ -79,7 +78,6 @@ class MODULES_EXPORT ClipboardItem final : public ScriptWrappable {
   void Trace(Visitor*) const override;
 
  private:
-  void CaptureTelemetry(ExecutionContext* context, const String& type);
   // Stores built-in and web custom MIME types.
   HeapVector<std::pair<String, MemberScriptPromise<V8UnionBlobOrString>>>
       representations_;
@@ -87,9 +85,6 @@ class MODULES_EXPORT ClipboardItem final : public ScriptWrappable {
   // The vector of custom MIME types that have a "web " prefix.
   Vector<String> custom_format_types_;
 
-  absl::uint128 sequence_number_;
-  HashMap<String, base::TimeTicks> last_get_type_calls_;
-  base::TimeTicks creation_time_;
 };
 
 }  // namespace blink

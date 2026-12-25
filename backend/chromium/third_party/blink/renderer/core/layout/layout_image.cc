@@ -272,12 +272,6 @@ void LayoutImage::PaintReplaced(const PaintInfo& paint_info,
 void LayoutImage::Paint(const PaintInfo& paint_info) const {
   NOT_DESTROYED();
   ImagePainter(*this).Paint(paint_info);
-
-  if (image_resource_ && image_resource_->MaybeAnimated()) {
-    if (const auto* cached_image = image_resource_->CachedImage();
-        cached_image && (cached_image->NumberOfObservers() > 2)) {
-    }
-  }
 }
 
 void LayoutImage::AreaElementFocusChanged(HTMLAreaElement* area_element) {

@@ -3212,9 +3212,6 @@ void LayoutObject::StyleDidChange(
     const ComputedStyle* old_style,
     const StyleChangeContext& style_change_context) {
   NOT_DESTROYED();
-  if (HasHiddenBackface()) {
-  }
-
   // See the discussion at
   // https://github.com/w3c/csswg-drafts/issues/7144#issuecomment-1090933632
   // for more information.

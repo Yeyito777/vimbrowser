@@ -36,7 +36,4 @@
 
 namespace blink {
 
-void TelephoneInputType::CountUsage() {
-}
-
 }  // namespace blink

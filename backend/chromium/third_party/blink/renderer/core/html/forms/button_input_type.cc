@@ -36,9 +36,6 @@
 
 namespace blink {
 
-void ButtonInputType::CountUsage() {
-}
-
 bool ButtonInputType::SupportsValidation() const {
   return false;
 }

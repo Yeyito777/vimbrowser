@@ -496,7 +496,6 @@ cssvalue::CSSBasicShapeEllipseValue* ConsumeBasicShapeEllipse(
   // spec: https://drafts.csswg.org/css-shapes/#supported-basic-shapes
   // ellipse( [<shape-radius>{2}]? [at <position>]? )
   auto* shape = MakeGarbageCollected<cssvalue::CSSBasicShapeEllipseValue>();
-  WebFeature feature = WebFeature::kBasicShapeEllipseNoRadius;
   if (CSSValue* radius_x = ConsumeShapeRadius(args, context, local_context)) {
     CSSValue* radius_y = ConsumeShapeRadius(args, context, local_context);
     if (!radius_y) {
@@ -504,7 +503,6 @@ cssvalue::CSSBasicShapeEllipseValue* ConsumeBasicShapeEllipse(
     }
     shape->SetRadiusX(radius_x);
     shape->SetRadiusY(radius_y);
-    feature = WebFeature::kBasicShapeEllipseTwoRadius;
   }
   if (ConsumeIdent<CSSValueID::kAt>(args)) {
     CSSValue* center_x = nullptr;
@@ -516,7 +514,6 @@ cssvalue::CSSBasicShapeEllipseValue* ConsumeBasicShapeEllipse(
     shape->SetCenterX(center_x);
     shape->SetCenterY(center_y);
   }
-  context.Count(feature);
   return shape;
 }
 
@@ -1458,7 +1455,6 @@ static CSSPrimitiveValue* ConsumeNumericLiteralAngle(
   if (token.GetType() == kNumberToken && token.NumericValue() == 0 &&
       unitless_zero_feature) {
     stream.ConsumeIncludingWhitespace();
-    context.Count(*unitless_zero_feature);
     return CSSNumericLiteralValue::Create(
         0, CSSPrimitiveValue::UnitType::kDegrees);
   }
@@ -1996,8 +1992,6 @@ CSSValue* ConsumeContrastColorFunction(
     return nullptr;
   }
 
-  context.Count(WebDXFeature::kContrastColor);
-
   guard.Release();
   stream.ConsumeWhitespace();
 
@@ -2347,7 +2341,6 @@ bool ConsumePosition(CSSParserTokenStream& stream,
     }
     DCHECK_EQ(*three_value_position,
               WebFeature::kThreeValuedPositionBackground);
-    context.Count(*three_value_position);
   }
 
   std::array<CSSValue*, 5> values = {value1, value2, value3, value4, nullptr};
@@ -3197,16 +3190,6 @@ static CSSValue* ConsumeGeneratedImage(CSSParserTokenStream& stream,
   }
   stream.ConsumeWhitespace();
 
-  WebFeature feature;
-  if (id == CSSValueID::kWebkitCrossFade) {
-    feature = WebFeature::kWebkitCrossFade;
-  } else if (id == CSSValueID::kPaint) {
-    feature = WebFeature::kCSSPaintFunction;
-  } else {
-    feature = WebFeature::kCSSGradient;
-  }
-  context.Count(feature);
-
   return result;
 }
 
@@ -3473,58 +3456,8 @@ void CountKeywordOnlyPropertyUsage(CSSPropertyID property,
               WebFeature::kCSSValueAppearanceSliderVertical);
         }
       }
-      WebFeature feature;
-      if (value_id == CSSValueID::kNone) {
-        feature = WebFeature::kCSSValueAppearanceNone;
-      } else {
-        feature = WebFeature::kCSSValueAppearanceNotNone;
-        if (value_id == CSSValueID::kButton) {
-          feature = WebFeature::kCSSValueAppearanceButton;
-        } else if (value_id == CSSValueID::kCheckbox) {
-          feature = WebFeature::kCSSValueAppearanceCheckbox;
-        } else if (value_id == CSSValueID::kMenulist) {
-          feature = WebFeature::kCSSValueAppearanceMenulist;
-        } else if (value_id == CSSValueID::kMenulistButton) {
-          feature = WebFeature::kCSSValueAppearanceMenulistButton;
-        } else if (value_id == CSSValueID::kMeter) {
-          feature = WebFeature::kCSSValueAppearanceMeter;
-        } else if (value_id == CSSValueID::kListbox) {
-          feature = WebFeature::kCSSValueAppearanceListbox;
-        } else if (value_id == CSSValueID::kProgressBar) {
-          feature = WebFeature::kCSSValueAppearanceProgressBar;
-        } else if (value_id == CSSValueID::kRadio) {
-          feature = WebFeature::kCSSValueAppearanceRadio;
-        } else if (value_id == CSSValueID::kSearchfield) {
-          feature = WebFeature::kCSSValueAppearanceSearchField;
-        } else if (value_id == CSSValueID::kSliderVertical) {
-          feature = WebFeature::kCSSValueAppearanceSliderVertical;
-        } else if (value_id == CSSValueID::kTextarea) {
-          feature = WebFeature::kCSSValueAppearanceTextarea;
-        } else if (value_id == CSSValueID::kTextfield) {
-          feature = WebFeature::kCSSValueAppearanceTextField;
-        } else {
-          feature = WebFeature::kCSSValueAppearanceOthers;
-        }
-      }
-      context.Count(feature);
       break;
     }
-
-    case CSSPropertyID::kWebkitUserModify: {
-      break;
-    }
-    case CSSPropertyID::kDisplay:
-      break;
-    case CSSPropertyID::kOverflowX:
-    case CSSPropertyID::kOverflowY:
-      if (value_id == CSSValueID::kOverlay) {
-      } else if (value_id == CSSValueID::kClip) {
-        context.Count(WebDXFeature::kOverflowClip);
-      }
-      break;
-    case CSSPropertyID::kWritingMode:
-    case CSSPropertyID::kWebkitWritingMode:
-      break;
     default:
       break;
   }
@@ -5470,10 +5403,6 @@ CSSValueList* ConsumeFontFamily(CSSParserTokenStream& stream,
     CSSValue* parsed_value = ConsumeGenericFamily(stream);
     if (parsed_value) {
       list->Append(*parsed_value);
-      if (IsUseCounterEnabledForMode(context.Mode()) &&
-          IsIdent(*parsed_value, CSSValueID::kMath)) {
-        context.Count(WebDXFeature::kFontFamilyMath);
-      }
     } else {
       parsed_value = ConsumeFamilyName(stream);
       if (parsed_value) {
@@ -8107,7 +8036,6 @@ CSSValue* ConsumeContainerType(CSSParserTokenStream& stream,
     if (!scroll_state_value) {
       scroll_state_value = ConsumeIdent<CSSValueID::kScrollState>(stream);
       if (scroll_state_value) {
-        context.Count(WebDXFeature::kContainerScrollStateQueries);
         continue;
       }
     }

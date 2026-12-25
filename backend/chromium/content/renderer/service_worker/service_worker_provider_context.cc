@@ -136,8 +136,6 @@ ServiceWorkerProviderContext::GetSubresourceLoaderFactoryInternal() {
         blink::mojom::ServiceWorkerFetchHandlerType::kNotSkippable) {
       // The fetch handler can be skipped.  The service worker process should
       // not be ready for this case.
-      CountFeature(
-          blink::mojom::WebFeature::kServiceWorkerSkippedForSubresourceLoad);
       return nullptr;
     }
   }

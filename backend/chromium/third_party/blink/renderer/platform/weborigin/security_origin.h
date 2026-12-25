@@ -405,12 +405,6 @@ class PLATFORM_EXPORT SecurityOrigin : public RefCounted<SecurityOrigin> {
   // Returns true if this security origin is serialized to "null".
   bool SerializesAsNull() const;
 
-  // Whether document.open was called in between two different windows, causing
-  // the SecurityOrigin to be shared by both. This is only used to record
-  // metrics.
-  // To be removed after shipping DocumentOpenSandboxInheritanceRemoval feature.
-  void set_aliased_by_document_open() {  }
-
   bool block_local_access_from_local_origin() const {
     return block_local_access_from_local_origin_;
   }

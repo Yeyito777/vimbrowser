@@ -18,7 +18,6 @@ class MediaControlsImpl;
 class MODULES_EXPORT MediaControlInputElement : public HTMLInputElement,
                                                 public MediaControlElementBase {
  public:
-  static bool ShouldRecordDisplayStates(const HTMLMediaElement&);
 
   // Creates an overflow menu element with the given button as a child.
   HTMLElement* CreateOverflowElement(MediaControlInputElement*);
@@ -27,7 +26,6 @@ class MODULES_EXPORT MediaControlInputElement : public HTMLInputElement,
 
   // Implements MediaControlElementBase.
   void SetOverflowElementIsWanted(bool) final;
-  void MaybeRecordDisplayed() final;
 
   void Trace(Visitor*) const override;
 
@@ -119,7 +117,6 @@ class MODULES_EXPORT MediaControlInputElement : public HTMLInputElement,
 
   // Keeps track of whether the display/interaction have been recorded for the
   // CTR metrics.
-  bool display_recorded_ = false;
 };
 
 }  // namespace blink

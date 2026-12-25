@@ -40,7 +40,6 @@ class DateInputType final : public BaseTemporalInputType {
   explicit DateInputType(HTMLInputElement&);
 
  private:
-  void CountUsage() override;
   StepRange CreateStepRange(AnyStepHandling) const override;
   bool ParseToDateComponentsInternal(const String&,
                                      DateComponents*) const override;

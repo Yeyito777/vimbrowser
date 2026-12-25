@@ -245,10 +245,7 @@ void ManifestManager::ParseManifestFromPage(const KURL& document_url,
   ManifestParser parser(data, manifest_url.value_or(document_url), document_url,
                         GetExecutionContext());
 
-  // Monitoring whether the manifest has comments is temporary. Once
-  // warning/deprecation period is over, we should remove this as it's
-  // technically incorrect JSON syntax anyway. See crbug.com/1264024
-  bool has_comments = parser.Parse();
+  parser.Parse();
 
   const bool failed = parser.failed();
   Result result(

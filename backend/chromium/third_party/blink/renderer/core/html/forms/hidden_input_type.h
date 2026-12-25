@@ -46,7 +46,6 @@ class HiddenInputType final : public InputType, private InputTypeView {
   using InputType::GetElement;
 
  private:
-  void CountUsage() override;
   InputTypeView* CreateView() override;
   bool ShouldSaveAndRestoreFormControlState() const override;
   bool SupportsValidation() const override;

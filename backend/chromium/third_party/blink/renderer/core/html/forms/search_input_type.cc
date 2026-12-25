@@ -56,9 +56,6 @@ SearchInputType::SearchInputType(HTMLInputElement& element)
           this,
           &SearchInputType::SearchEventTimerFired) {}
 
-void SearchInputType::CountUsage() {
-}
-
 AppearanceValue SearchInputType::AutoAppearance() const {
   return AppearanceValue::kSearchField;
 }

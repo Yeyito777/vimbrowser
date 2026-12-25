@@ -264,8 +264,6 @@ class CORE_EXPORT InputType : public GarbageCollected<InputType> {
   // Miscellaneous functions
 
   virtual bool LayoutObjectIsNeeded();
-  virtual void CountUsage();
-  virtual void DidRecalcStyle(const StyleRecalcChange);
   virtual void SanitizeValueInResponseToMinOrMaxAttributeChange();
   virtual bool ShouldRespectAlignAttribute();
   virtual FileList* Files();

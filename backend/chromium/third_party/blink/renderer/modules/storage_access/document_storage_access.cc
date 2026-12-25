@@ -278,9 +278,6 @@ ScriptPromise<T> DocumentStorageAccess::RequestStorageAccessImpl(
         "requestStorageAccess not allowed"));
     return promise;
   }
-  if (GetSupplementable()->GetExecutionContext()->IsFeatureEnabled(
-          network::mojom::PermissionsPolicyFeature::kIdentityCredentialsGet)) {
-  }
 
   // All reasons why the storage key might forbid unpartitioned storage access
   // should have been covered above. If this check fails, a feature must have

@@ -65,7 +65,6 @@
 #include "third_party/blink/public/mojom/manifest/display_mode.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/page_state/page_state.mojom-blink.h"
 #include "third_party/blink/public/mojom/permissions/permission_status.mojom-blink-forward.h"
-#include "third_party/blink/public/mojom/use_counter/metrics/webdx_feature.mojom-blink.h"
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/public/platform/task_type.h"
@@ -3290,11 +3289,6 @@ void Document::open(LocalDOMWindow* entered_window,
       // https://developer.chrome.com/blog/document-domain-setter-deprecation/
       dom_window_->GetSecurityContext().SetSecurityOrigin(
           entered_window->GetMutableSecurityOrigin());
-
-      // The SecurityOrigin is now shared in between two different window. It
-      // means mutating one can have side effect on the other.
-      entered_window->GetMutableSecurityOrigin()
-          ->set_aliased_by_document_open();
 
       // Question: Should we remove the inheritance of the CookieURL via
       // document.open?

@@ -42,9 +42,6 @@
 
 namespace blink {
 
-void ResetInputType::CountUsage() {
-}
-
 bool ResetInputType::SupportsValidation() const {
   return false;
 }

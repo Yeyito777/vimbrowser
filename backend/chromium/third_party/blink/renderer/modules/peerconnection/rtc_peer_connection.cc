@@ -459,12 +459,6 @@ RTCPeerConnection* RTCPeerConnection::Create(
     return nullptr;
   }
 
-  // Count number of PeerConnections that could potentially be impacted by CSP
-  auto* content_security_policy = context->GetContentSecurityPolicy();
-  if (content_security_policy &&
-      content_security_policy->IsActiveForConnections()) {
-  }
-
   webrtc::PeerConnectionInterface::RTCConfiguration configuration =
       ParseConfiguration(context, rtc_configuration, &exception_state);
   if (exception_state.HadException())

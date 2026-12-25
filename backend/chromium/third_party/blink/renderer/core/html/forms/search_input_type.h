@@ -43,7 +43,6 @@ class SearchInputType final : public BaseTextInputType {
   void Trace(Visitor*) const final;
 
  private:
-  void CountUsage() override;
   AppearanceValue AutoAppearance() const override;
   bool NeedsContainer() const override;
   void CreateShadowSubtree() override;

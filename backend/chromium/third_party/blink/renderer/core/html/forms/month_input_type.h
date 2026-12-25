@@ -41,7 +41,6 @@ class MonthInputType final : public BaseTemporalInputType {
       : BaseTemporalInputType(Type::kMonth, element) {}
 
  private:
-  void CountUsage() override;
   double ValueAsDate() const override;
   String SerializeWithDate(const std::optional<base::Time>&) const override;
   Decimal ParseToNumber(const String&, const Decimal&) const override;

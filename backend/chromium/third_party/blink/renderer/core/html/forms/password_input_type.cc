@@ -46,9 +46,6 @@
 
 namespace blink {
 
-void PasswordInputType::CountUsage() {
-}
-
 bool PasswordInputType::ShouldSaveAndRestoreFormControlState() const {
   return false;
 }

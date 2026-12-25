@@ -139,7 +139,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebDocumentLoader* GetDocumentLoader() const override;
   void SetReferrerForRequest(WebURLRequest&, const WebURL& referrer) override;
   bool IsNavigationScheduledWithin(base::TimeDelta interval) const override;
-  void BlinkFeatureUsageReport(blink::mojom::WebFeature feature) override;
   void ExecuteScript(const WebScriptSource&) override;
   void ExecuteScriptInIsolatedWorld(
       int32_t world_id,
@@ -265,7 +264,6 @@ class CORE_EXPORT WebLocalFrameImpl final
       CrossVariantMojoAssociatedRemote<
           mojom::blink::ContextMenuClientInterfaceBase> context_menu_client)
       override;
-  void UsageCountChromeLoadTimes(const WebString& metric) override;
   void UsageCountChromeCSI(const WebString& metric) override;
   bool DispatchedPagehideAndStillHidden() const override;
   FrameScheduler* Scheduler() const override;

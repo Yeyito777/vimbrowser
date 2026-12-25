@@ -45,7 +45,6 @@ class NumberInputType final : public TextFieldInputType {
   CORE_EXPORT static String NormalizeFullWidthNumberChars(const String& input);
 
  private:
-  void CountUsage() override;
   void SetValue(const String&,
                 bool value_changed,
                 TextFieldEventBehavior,

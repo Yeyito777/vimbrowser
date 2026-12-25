@@ -48,9 +48,6 @@ ImageInputType::ImageInputType(HTMLInputElement& element)
     : BaseButtonInputType(Type::kImage, element),
       use_fallback_content_(false) {}
 
-void ImageInputType::CountUsage() {
-}
-
 bool ImageInputType::IsFormDataAppendable() const {
   return true;
 }

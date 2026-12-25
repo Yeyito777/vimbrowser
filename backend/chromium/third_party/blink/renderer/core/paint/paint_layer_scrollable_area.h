@@ -555,9 +555,6 @@ class CORE_EXPORT PaintLayerScrollableArea final
 
   void InvalidatePaintOfScrollControlsIfNeeded(const PaintInvalidatorContext&);
 
-  void DidScrollWithScrollbar(ScrollbarPart,
-                              ScrollbarOrientation,
-                              WebInputEvent::Type) override;
   CompositorElementId GetScrollElementId() const override;
 
   bool VisualViewportSuppliesScrollbars() const override;

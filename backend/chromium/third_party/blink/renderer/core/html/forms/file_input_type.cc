@@ -347,9 +347,6 @@ FileList* FileInputType::CreateFileList(ExecutionContext& context,
   return file_list;
 }
 
-void FileInputType::CountUsage() {
-}
-
 void FileInputType::CreateShadowSubtree() {
   DCHECK(IsShadowHost(GetElement()));
   Document& document = GetElement().GetDocument();

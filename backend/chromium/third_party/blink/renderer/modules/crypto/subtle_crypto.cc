@@ -37,7 +37,6 @@
 #include "third_party/blink/public/platform/web_crypto.h"
 #include "third_party/blink/public/platform/web_crypto_algorithm.h"
 #include "third_party/blink/public/platform/web_crypto_algorithm_params.h"
-#include "third_party/blink/public/web/web_crypto_histograms.h"
 #include "third_party/blink/renderer/bindings/core/v8/dictionary.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_json_web_key.h"
@@ -153,8 +152,6 @@ ScriptPromise<IDLAny> SubtleCrypto::encrypt(
                                   kWebCryptoKeyUsageEncrypt, result))
     return promise;
 
-  HistogramAlgorithmAndKey(ExecutionContext::From(script_state),
-                           normalized_algorithm, key->Key());
   scoped_refptr<base::SingleThreadTaskRunner> task_runner =
       ExecutionContext::From(script_state)
           ->GetTaskRunner(blink::TaskType::kInternalWebCrypto);
@@ -201,8 +198,6 @@ ScriptPromise<IDLAny> SubtleCrypto::decrypt(
                                   kWebCryptoKeyUsageDecrypt, result))
     return promise;
 
-  HistogramAlgorithmAndKey(ExecutionContext::From(script_state),
-                           normalized_algorithm, key->Key());
   scoped_refptr<base::SingleThreadTaskRunner> task_runner =
       ExecutionContext::From(script_state)
           ->GetTaskRunner(blink::TaskType::kInternalWebCrypto);
@@ -249,8 +244,6 @@ ScriptPromise<IDLAny> SubtleCrypto::sign(
                                   result))
     return promise;
 
-  HistogramAlgorithmAndKey(ExecutionContext::From(script_state),
-                           normalized_algorithm, key->Key());
   scoped_refptr<base::SingleThreadTaskRunner> task_runner =
       ExecutionContext::From(script_state)
           ->GetTaskRunner(blink::TaskType::kInternalWebCrypto);
@@ -302,8 +295,6 @@ ScriptPromise<IDLAny> SubtleCrypto::verifySignature(
                                   kWebCryptoKeyUsageVerify, result))
     return promise;
 
-  HistogramAlgorithmAndKey(ExecutionContext::From(script_state),
-                           normalized_algorithm, key->Key());
   scoped_refptr<base::SingleThreadTaskRunner> task_runner =
       ExecutionContext::From(script_state)
           ->GetTaskRunner(blink::TaskType::kInternalWebCrypto);
@@ -338,8 +329,6 @@ ScriptPromise<IDLAny> SubtleCrypto::digest(
       MakeGarbageCollected<ScriptPromiseResolver<IDLAny>>(script_state);
   auto* result = MakeGarbageCollected<CryptoResultImpl>(script_state, resolver);
 
-  HistogramAlgorithm(ExecutionContext::From(script_state),
-                     normalized_algorithm);
   scoped_refptr<base::SingleThreadTaskRunner> task_runner =
       ExecutionContext::From(script_state)
           ->GetTaskRunner(blink::TaskType::kInternalWebCrypto);
@@ -382,8 +371,6 @@ ScriptPromise<IDLAny> SubtleCrypto::generateKey(
   // keys. This normative requirement is enforced by the platform
   // implementation in the call below.
 
-  HistogramAlgorithm(ExecutionContext::From(script_state),
-                     normalized_algorithm);
   scoped_refptr<base::SingleThreadTaskRunner> task_runner =
       ExecutionContext::From(script_state)
           ->GetTaskRunner(blink::TaskType::kInternalWebCrypto);
@@ -484,8 +471,6 @@ ScriptPromise<CryptoKey> SubtleCrypto::importKey(
   auto* result = MakeGarbageCollected<CryptoResultImpl>(script_state, resolver);
   auto promise = resolver->Promise();
 
-  HistogramAlgorithm(ExecutionContext::From(script_state),
-                     normalized_algorithm);
   scoped_refptr<base::SingleThreadTaskRunner> task_runner =
       ExecutionContext::From(script_state)
           ->GetTaskRunner(blink::TaskType::kInternalWebCrypto);
@@ -520,7 +505,6 @@ ScriptPromise<IDLAny> SubtleCrypto::exportKey(ScriptState* script_state,
   auto* result = MakeGarbageCollected<CryptoResultImpl>(script_state, resolver);
   auto promise = resolver->Promise();
 
-  HistogramKey(ExecutionContext::From(script_state), key->Key());
   scoped_refptr<base::SingleThreadTaskRunner> task_runner =
       ExecutionContext::From(script_state)
           ->GetTaskRunner(blink::TaskType::kInternalWebCrypto);
@@ -585,9 +569,6 @@ ScriptPromise<IDLAny> SubtleCrypto::wrapKey(
     return promise;
   }
 
-  HistogramAlgorithmAndKey(ExecutionContext::From(script_state),
-                           normalized_algorithm, wrapping_key->Key());
-  HistogramKey(ExecutionContext::From(script_state), key->Key());
   scoped_refptr<base::SingleThreadTaskRunner> task_runner =
       ExecutionContext::From(script_state)
           ->GetTaskRunner(blink::TaskType::kInternalWebCrypto);
@@ -670,10 +651,6 @@ ScriptPromise<CryptoKey> SubtleCrypto::unwrapKey(
   // normative requirement is enforced by the platform implementation in the
   // call below.
 
-  HistogramAlgorithmAndKey(ExecutionContext::From(script_state),
-                           normalized_algorithm, unwrapping_key->Key());
-  HistogramAlgorithm(ExecutionContext::From(script_state),
-                     normalized_key_algorithm);
   scoped_refptr<base::SingleThreadTaskRunner> task_runner =
       ExecutionContext::From(script_state)
           ->GetTaskRunner(blink::TaskType::kInternalWebCrypto);
@@ -720,8 +697,6 @@ ScriptPromise<DOMArrayBuffer> SubtleCrypto::deriveBits(
   }
 
   auto* execution_context = ExecutionContext::From(script_state);
-  HistogramAlgorithmAndKey(execution_context, normalized_algorithm,
-                           base_key->Key());
   Platform::Current()->Crypto()->DeriveBits(
       normalized_algorithm, base_key->Key(), length_bits, result->Result(),
       execution_context->GetTaskRunner(blink::TaskType::kInternalWebCrypto));
@@ -799,10 +774,6 @@ ScriptPromise<IDLAny> SubtleCrypto::deriveKey(
   // normative requirement is enforced by the platform implementation in the
   // call below.
 
-  HistogramAlgorithmAndKey(ExecutionContext::From(script_state),
-                           normalized_algorithm, base_key->Key());
-  HistogramAlgorithm(ExecutionContext::From(script_state),
-                     normalized_derived_key_algorithm);
   scoped_refptr<base::SingleThreadTaskRunner> task_runner =
       ExecutionContext::From(script_state)
           ->GetTaskRunner(blink::TaskType::kInternalWebCrypto);

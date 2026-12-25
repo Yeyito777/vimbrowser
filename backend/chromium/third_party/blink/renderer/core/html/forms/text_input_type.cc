@@ -36,9 +36,6 @@
 
 namespace blink {
 
-void TextInputType::CountUsage() {
-}
-
 bool TextInputType::SupportsInputModeAttribute() const {
   return true;
 }

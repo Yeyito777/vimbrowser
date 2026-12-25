@@ -96,12 +96,6 @@ InputType::ValueMode RangeInputType::GetValueMode() const {
   return ValueMode::kValue;
 }
 
-void RangeInputType::CountUsage() {
-}
-
-void RangeInputType::DidRecalcStyle(const StyleRecalcChange) {
-}
-
 double RangeInputType::ValueAsDouble() const {
   return ParseToDoubleForNumberType(GetElement().Value());
 }

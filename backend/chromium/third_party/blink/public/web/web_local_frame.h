@@ -322,8 +322,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   // * form submission
   virtual bool IsNavigationScheduledWithin(base::TimeDelta interval) const = 0;
 
-  virtual void BlinkFeatureUsageReport(blink::mojom::WebFeature feature) = 0;
-
   // Scripting --------------------------------------------------------------
 
   // The following methods execute script within the frame synchronously, even
@@ -663,7 +661,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
 
   // Usage count for chrome.loadtimes deprecation.
   // This will be removed following the deprecation. See: crbug.com/621512
-  virtual void UsageCountChromeLoadTimes(const WebString& metric) = 0;
 
   // Usage count for chrome.csi deprecation.
   // This will be removed following the deprecation. See: crbug.com/113048

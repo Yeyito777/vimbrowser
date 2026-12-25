@@ -248,7 +248,6 @@ source_set("image_headers") {
   visibility = [ "//third_party/blink/renderer/platform/image-decoders/*" ]
 
   sources = [
-    "graphics/bitmap_image_metrics.h",
     "graphics/color_behavior.h",
     "graphics/image_orientation_enum.h",
     "graphics/paint/paint_image.h",
@@ -772,8 +771,6 @@ component("platform") {
     "graphics/begin_frame_provider_params.h",
     "graphics/bitmap_image.cc",
     "graphics/bitmap_image.h",
-    "graphics/bitmap_image_metrics.cc",
-    "graphics/bitmap_image_metrics.h",
     "graphics/blend_mode.cc",
     "graphics/blend_mode.h",
     "graphics/box_reflection.cc",

@@ -410,8 +410,6 @@ class CORE_EXPORT ContentSecurityPolicy final
   // Returns whether enforcing frame-ancestors CSP directives are present.
   bool HasEnforceFrameAncestorsDirectives();
 
-  void Count(WebFeature) const {}
-
  private:
   FRIEND_TEST_ALL_PREFIXES(ContentSecurityPolicyTest, NonceInline);
   FRIEND_TEST_ALL_PREFIXES(ContentSecurityPolicyTest, NonceSinglePolicy);

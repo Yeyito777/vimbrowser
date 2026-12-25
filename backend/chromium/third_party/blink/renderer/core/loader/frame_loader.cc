@@ -138,13 +138,6 @@ namespace blink {
 
 namespace {
 
-void LogJavaScriptUrlHistogram(LocalDOMWindow* origin_window,
-                               const StringView& script) {
-  if (script.length() > 6) {
-    return;
-  }
-}
-
 }  // namespace
 
 bool IsBackForwardLoadType(WebFrameLoadType type) {
@@ -816,12 +809,6 @@ void FrameLoader::StartNavigation(FrameLoadRequest& request,
     if (request.GetNavigationPolicy() == kNavigationPolicyCurrentTab) {
       if (!origin_window ||
           origin_window->CanExecuteScripts(kAboutToExecuteScript)) {
-        if (origin_window &&
-            request.GetFrameType() ==
-                mojom::blink::RequestContextFrameType::kNested) {
-          LogJavaScriptUrlHistogram(origin_window, url.GetPath());
-        }
-
         frame_->GetDocument()->ProcessJavaScriptUrl(url,
                                                     request.JavascriptWorld());
       } else {

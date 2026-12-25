@@ -54,9 +54,6 @@ HTMLInputElement* NextInputElement(const HTMLInputElement& element,
 
 }  // namespace
 
-void RadioInputType::CountUsage() {
-}
-
 AppearanceValue RadioInputType::AutoAppearance() const {
   return AppearanceValue::kRadio;
 }

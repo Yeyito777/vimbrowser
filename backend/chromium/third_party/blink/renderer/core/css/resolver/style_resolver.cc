@@ -1905,7 +1905,6 @@ const ComputedStyle* StyleResolver::ResolveStyle(
     if (IsA<MathMLElement>(element)) {
       ApplyMathMLCustomStyleProperties(element, state);
     }
-  } else if (IsHighlightPseudoElement(style_request.pseudo_id)) {
   }
 
   if (Element* animating_element = state.GetAnimatingElement()) {

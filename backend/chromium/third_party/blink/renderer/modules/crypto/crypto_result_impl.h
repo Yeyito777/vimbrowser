@@ -84,8 +84,6 @@ class MODULES_EXPORT CryptoResultImpl final
   void CompleteWithKey(const WebCryptoKey&) override;
   void CompleteWithKeyPair(const WebCryptoKey& public_key,
                            const WebCryptoKey& private_key) override;
-  WebCryptoWarningType GetWarning() override { return warning_code_; }
-  void SetWarning(WebCryptoWarningType code) override { warning_code_ = code; }
   ExecutionContext* GetExecutionContext() const override {
     return resolver_ ? resolver_->GetExecutionContext() : nullptr;
   }
@@ -114,8 +112,6 @@ class MODULES_EXPORT CryptoResultImpl final
   // cancellation status object for the purpose, which will outlive the
   // result object and can be safely accessed by multiple threads.
   scoped_refptr<CryptoResultCancel> cancel_;
-
-  WebCryptoWarningType warning_code_;
 };
 
 }  // namespace blink

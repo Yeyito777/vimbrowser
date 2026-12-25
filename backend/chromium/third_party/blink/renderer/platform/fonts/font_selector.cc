@@ -31,9 +31,9 @@ AtomicString FontSelector::FamilyNameFromSettings(
       generic_family_name != font_family_names::kWebkitStandard)
     return g_empty_atom;
 
-  if (IsWebkitBodyFamily(font_description)) {
-  } else if (generic_family_name == font_family_names::kWebkitStandard &&
-             !generic_family.FamilyIsGeneric()) {
+  if (!IsWebkitBodyFamily(font_description) &&
+      generic_family_name == font_family_names::kWebkitStandard &&
+      !generic_family.FamilyIsGeneric()) {
     // -webkit-standard is set internally only with a kGenericFamily type in
     // FontFallbackList::GetFontData. So that non-generic -webkit-standard has
     // been specified on the page. Don't treat it as <generic-family> keyword.

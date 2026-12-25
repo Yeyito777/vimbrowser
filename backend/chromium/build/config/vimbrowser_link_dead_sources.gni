@@ -1541,8 +1541,6 @@ vimbrowser_link_dead_sources = [
   "//out/*/gen/third_party/blink/public/mojom/use_counter/metrics/css_property_id.mojom.cc",
   "//out/*/gen/third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom-blink.cc",
   "//out/*/gen/third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom.cc",
-  "//out/*/gen/third_party/blink/public/mojom/use_counter/metrics/webdx_feature.mojom-blink.cc",
-  "//out/*/gen/third_party/blink/public/mojom/use_counter/metrics/webdx_feature.mojom.cc",
   "//out/*/gen/third_party/blink/public/mojom/use_counter/use_counter_feature.mojom-blink.cc",
   "//out/*/gen/third_party/blink/public/mojom/use_counter/use_counter_feature.mojom-shared.cc",
   "//out/*/gen/third_party/blink/public/mojom/use_counter/use_counter_feature.mojom.cc",

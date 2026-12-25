@@ -48,10 +48,6 @@ class ServiceWorkerNetworkProviderForFrame::NewDocumentObserver
     owner_->NotifyExecutionReady();
   }
 
-  void ReportFeatureUsage(blink::mojom::WebFeature feature) {
-    render_frame()->GetWebFrame()->BlinkFeatureUsageReport(feature);
-  }
-
   void OnDestruct() override {
     // Deletes |this|.
     owner_->observer_.reset();
@@ -131,15 +127,6 @@ ServiceWorkerNetworkProviderForFrame::GetSubresourceLoaderFactory(
   // We need SubresourceLoaderFactory populated.
   if (!context() || !context()->GetSubresourceLoaderFactory()) {
     return nullptr;
-  }
-
-  // Record use counter for intercepting requests from opaque stylesheets.
-  // TODO(crbug.com/40092842): Remove this feature usage once we have enough
-  // data.
-  if (observer_ && is_from_origin_dirty_style_sheet) {
-    observer_->ReportFeatureUsage(
-        blink::mojom::WebFeature::
-            kServiceWorkerInterceptedRequestFromOriginDirtyStyleSheet);
   }
 
   // Returns our own SubresourceLoader to route the request to the controller

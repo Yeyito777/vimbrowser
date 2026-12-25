@@ -44,7 +44,6 @@ class ImageInputType final : public BaseButtonInputType {
   void AdjustStyle(ComputedStyleBuilder&) override;
 
  private:
-  void CountUsage() override;
   bool IsFormDataAppendable() const override;
   void AppendToFormData(FormData&) const override;
   String ResultForDialogSubmit() const override;

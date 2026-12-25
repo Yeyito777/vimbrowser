@@ -34,43 +34,9 @@ import name_utilities
 import template_expander
 
 
-# All events on the following list are matched case-insensitively
-# in createEvent.
-#
-# https://dom.spec.whatwg.org/#dom-document-createevent
-def create_event_ignore_case_list(name):
-    return (name == 'HTMLEvents' or name == 'Event' or name == 'Events'
-            or name.startswith('UIEvent') or name.startswith('CustomEvent')
-            or name == 'KeyboardEvent' or name == 'MessageEvent'
-            or name.startswith('MouseEvent') or name == 'TouchEvent')
-
-
 # All events that require ScriptState passed to their Create method.
 def needs_script_state(name):
     return name == 'ErrorEvent'
-
-# All events on the following list are matched case-insensitively in createEvent
-# and are measured using UseCounter.
-#
-# TODO(https://crbug.com/569690): All events on this list should either be added
-# to the spec and moved to the above list (causing them to be matched
-# case-insensitively) or be deprecated/removed.
-def create_event_ignore_case_and_measure_list(name):
-    return (name == 'AnimationEvent' or name == 'BeforeUnloadEvent'
-            or name == 'CloseEvent' or name == 'CompositionEvent'
-            or name == 'DeviceMotionEvent' or name == 'DeviceOrientationEvent'
-            or name == 'DragEvent' or name == 'ErrorEvent'
-            or name == 'FocusEvent' or name == 'HashChangeEvent'
-            or name == 'IDBVersionChangeEvent' or name == 'KeyboardEvents'
-            or name == 'PageTransitionEvent' or name == 'PopStateEvent'
-            or name == 'StorageEvent' or name == 'SVGEvents'
-            or name == 'TextEvent' or name == 'TrackEvent'
-            or name == 'TransitionEvent' or name == 'WebGLContextEvent'
-            or name == 'WheelEvent')
-
-
-def measure_name(name):
-    return 'DocumentCreateEvent' + name
 
 
 class EventFactoryWriter(json5_generator.Writer):
@@ -87,8 +53,6 @@ class EventFactoryWriter(json5_generator.Writer):
     filters = {
         'cpp_name': name_utilities.cpp_name,
         'name': lambda entry: entry['name'].original,
-        'create_event_ignore_case_list': create_event_ignore_case_list,
-        'measure_name': measure_name,
         'needs_script_state': needs_script_state,
     }
 

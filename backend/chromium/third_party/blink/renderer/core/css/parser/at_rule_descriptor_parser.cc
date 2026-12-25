@@ -394,9 +394,6 @@ CSSValue* AtRuleDescriptorParser::ParseFontFaceDescriptor(
     case AtRuleDescriptorID::DescentOverride:
     case AtRuleDescriptorID::LineGapOverride:
       parsed_value = ConsumeFontMetricOverride(stream, context, local_context);
-      if (parsed_value && IsUseCounterEnabledForMode(context.Mode())) {
-        context.Count(WebDXFeature::kFontMetricOverrides);
-      }
       break;
     case AtRuleDescriptorID::SizeAdjust:
       parsed_value = css_parsing_utils::ConsumePercent(

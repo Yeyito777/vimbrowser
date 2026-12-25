@@ -403,13 +403,6 @@ DispatchEventResult MouseEvent::DispatchEvent(EventDispatcher& dispatcher) {
   if (type().empty())
     return DispatchEventResult::kNotCanceled;  // Shouldn't happen.
 
-  if (is_click) {
-    auto& path = GetEventPath();
-    for (unsigned i = 0; i < path.size(); i++) {
-      auto& node = path[i].GetNode();
-    }
-  }
-
   DCHECK(!RawTarget() || RawTarget() != relatedTarget());
 
   EventTarget* related_target = relatedTarget();

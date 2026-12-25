@@ -195,27 +195,6 @@
 namespace blink {
 namespace {
 
-// Logs a UseCounter for the size of the cursor that will be set. This will be
-// used for compatibility analysis to determine whether the maximum size can be
-// reduced.
-void LogCursorSizeCounter(LocalFrame* frame, const ui::Cursor& cursor) {
-  DCHECK(frame);
-  if (cursor.type() != ui::mojom::blink::CursorType::kCustom) {
-    return;
-  }
-
-  const SkBitmap& bitmap = cursor.custom_bitmap();
-  if (bitmap.isNull()) {
-    return;
-  }
-
-  // Should not overflow, this calculation is done elsewhere when determining
-  // whether the cursor exceeds its maximum size (see event_handler.cc).
-  auto scaled_size =
-      gfx::ScaleToFlooredSize(gfx::Size(bitmap.width(), bitmap.height()),
-                              1 / cursor.image_scale_factor());
-}
-
 // Default value for how long we want to delay the
 // compositor commit beyond the start of document lifecycle updates to avoid
 // flash between navigations. The delay should be small enough so that it won't
@@ -3433,7 +3412,6 @@ void LocalFrameView::SetCursor(const ui::Cursor& cursor) {
   Page* page = GetFrame().GetPage();
   if (!page || frame_->GetEventHandler().IsMousePositionUnknown())
     return;
-  LogCursorSizeCounter(&GetFrame(), cursor);
   page->GetChromeClient().SetCursor(cursor, frame_);
 }
 

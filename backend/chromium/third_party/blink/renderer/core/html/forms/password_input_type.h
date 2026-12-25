@@ -43,7 +43,6 @@ class PasswordInputType final : public BaseTextInputType {
       : BaseTextInputType(Type::kPassword, element) {}
 
  private:
-  void CountUsage() override;
   bool ShouldSaveAndRestoreFormControlState() const override;
   FormControlState SaveFormControlState() const override;
   void RestoreFormControlState(const FormControlState&) override;

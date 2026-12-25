@@ -1528,9 +1528,6 @@ bool CSSSelectorParser::ConsumePseudo(CSSParserTokenStream& stream,
   selector.UpdatePseudoType(token.Value().ToAtomicString(), *context_,
                             has_arguments, context_->Mode());
 
-  if (selector.Match() == CSSSelector::kPseudoElement) {
-  }
-
   if (selector.Match() == CSSSelector::kPseudoElement &&
       disallow_pseudo_elements_) {
     return false;

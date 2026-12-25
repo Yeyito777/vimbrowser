@@ -65,10 +65,7 @@ ClipboardItem* ClipboardItem::Create(
 ClipboardItem::ClipboardItem(
     const HeapVector<
         std::pair<String, MemberScriptPromise<V8UnionBlobOrString>>>&
-        representations,
-    absl::uint128 sequence_number)
-    : sequence_number_(sequence_number),
-      creation_time_(base::TimeTicks::Now()) {
+        representations) {
   for (const auto& representation : representations) {
     String web_custom_format =
         Clipboard::ParseWebCustomFormat(representation.first);
@@ -112,7 +109,6 @@ ScriptPromise<Blob> ClipboardItem::getType(ScriptState* script_state,
                                            ExceptionState& exception_state) {
   for (const auto& item : representations_) {
     if (type == item.first) {
-      CaptureTelemetry(ExecutionContext::From(script_state), type);
 
       return item.second.Unwrap().Then(
           script_state,
@@ -143,27 +139,6 @@ bool ClipboardItem::supports(const String& type) {
 void ClipboardItem::Trace(Visitor* visitor) const {
   visitor->Trace(representations_);
   ScriptWrappable::Trace(visitor);
-}
-
-void ClipboardItem::CaptureTelemetry(ExecutionContext* context,
-                                     const String& type) {
-  if (!context) {
-    return;
-  }
-  LocalDOMWindow& window = *To<LocalDOMWindow>(context);
-  SystemClipboard* system_clipboard =
-      window.GetFrame() ? window.GetFrame()->GetSystemClipboard() : nullptr;
-  // Case 3: Time difference between read() and getType() calls is more
-  // than threshold
-  const base::TimeTicks current_time = base::TimeTicks::Now();
-
-  // Case 4: Time difference between two getType() calls for the same
-  // types is more than threshold
-  auto it = last_get_type_calls_.find(type);
-  if (it == last_get_type_calls_.end()) {
-    // Update the last call time for this type
-    last_get_type_calls_.Set(type, current_time);
-  }
 }
 
 }  // namespace blink

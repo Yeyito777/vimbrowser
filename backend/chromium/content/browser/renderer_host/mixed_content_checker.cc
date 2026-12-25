@@ -60,8 +60,7 @@ bool IsMixedContent(const url::Origin& origin, const GURL& url) {
 // without reporting to renderer.
 // Unlike the other `InWhichFrameIsContentMixed` in this file, this function
 // should only be called to find the mixed content frame for fetch keepalive
-// requests, and it does not record any blink::mojom::WebFeature when
-// identifying mixed content frames.
+// requests.
 RenderFrameHostImpl* InWhichFrameIsContentMixedForFetchKeepAlive(
     RenderFrameHostImpl* initiator_frame,
     const GURL& url) {
@@ -110,64 +109,6 @@ void UpdateRendererOnMixedContentFound(NavigationRequest* navigation_request,
       navigation_request->common_params().source_location.Clone());
 }
 
-// Updates the renderer about any Blink feature usage.
-void MaybeSendBlinkFeatureUsageReport(
-    NavigationHandle& navigation_handle,
-    std::set<blink::mojom::WebFeature>& mixed_content_features) {
-  if (!mixed_content_features.empty()) {
-    NavigationRequest* request = NavigationRequest::From(&navigation_handle);
-    RenderFrameHostImpl* rfh = request->frame_tree_node()->current_frame_host();
-    rfh->GetAssociatedLocalFrame()->ReportBlinkFeatureUsage(
-        std::vector<blink::mojom::WebFeature>(mixed_content_features.begin(),
-                                              mixed_content_features.end()));
-    mixed_content_features.clear();
-  }
-}
-
-// Records basic mixed content "feature" usage when any kind of mixed content
-// is found.
-//
-// Based off of `blink::MixedContentChecker::Count()`.
-void ReportBasicMixedContentFeatures(
-    blink::mojom::RequestContextType request_context_type,
-    blink::mojom::MixedContentContextType mixed_content_context_type,
-    std::set<blink::mojom::WebFeature>& mixed_content_features) {
-  mixed_content_features.insert(blink::mojom::WebFeature::kMixedContentPresent);
-
-  // Report any blockable content.
-  if (mixed_content_context_type ==
-      blink::mojom::MixedContentContextType::kBlockable) {
-    mixed_content_features.insert(
-        blink::mojom::WebFeature::kMixedContentBlockable);
-    return;
-  }
-
-  // Note: as there's no mixed content checks for sub-resources on the browser
-  // side there should only be a subset of `RequestContextType` values that
-  // could ever be found here.
-  blink::mojom::WebFeature feature;
-  switch (request_context_type) {
-    case blink::mojom::RequestContextType::INTERNAL:
-      feature = blink::mojom::WebFeature::kMixedContentInternal;
-      break;
-    case blink::mojom::RequestContextType::PREFETCH:
-      feature = blink::mojom::WebFeature::kMixedContentPrefetch;
-      break;
-
-    case blink::mojom::RequestContextType::AUDIO:
-    case blink::mojom::RequestContextType::DOWNLOAD:
-    case blink::mojom::RequestContextType::FAVICON:
-    case blink::mojom::RequestContextType::IMAGE:
-    case blink::mojom::RequestContextType::PLUGIN:
-    case blink::mojom::RequestContextType::VIDEO:
-    default:
-      NOTREACHED() << "RequestContextType has value " << request_context_type
-                   << " and has MixedContentContextType of "
-                   << mixed_content_context_type;
-  }
-  mixed_content_features.insert(feature);
-}
-
 }  // namespace
 
 MixedContentChecker::MixedContentChecker() = default;
@@ -183,30 +124,21 @@ bool MixedContentChecker::ShouldBlockNavigation(
   RenderFrameHostImpl* mixed_content_frame =
       InWhichFrameIsContentMixed(node, request->GetURL());
   if (!mixed_content_frame) {
-    MaybeSendBlinkFeatureUsageReport(navigation_handle,
-                                     navigation_mixed_content_features_);
     return false;
   }
 
   // From this point on we know this is not a main frame navigation and that
   // there is mixed content. Now let's decide if it's OK to proceed with it.
 
-  ReportBasicMixedContentFeatures(request->request_context_type(),
-                                  request->mixed_content_context_type(),
-                                  navigation_mixed_content_features_);
-
   bool should_report_to_renderer = false;
   bool should_block = ShouldBlockInternal(
       mixed_content_frame, node, request->GetURL(), for_redirect,
-      request->mixed_content_context_type(),
-      &navigation_mixed_content_features_, &should_report_to_renderer);
+      request->mixed_content_context_type(), &should_report_to_renderer);
 
   if (should_report_to_renderer) {
     UpdateRendererOnMixedContentFound(
         request, mixed_content_frame->GetLastCommittedURL(),
         /*was_allowed=*/!should_block, for_redirect);
-    MaybeSendBlinkFeatureUsageReport(navigation_handle,
-                                     navigation_mixed_content_features_);
   }
   return should_block;
 }
@@ -218,7 +150,6 @@ bool MixedContentChecker::ShouldBlockInternal(
     const GURL& url,
     bool for_redirect,
     blink::mojom::MixedContentContextType mixed_content_context_type,
-    std::set<blink::mojom::WebFeature>* mixed_content_features,
     bool* should_report_to_renderer) {
   CHECK(mixed_content_frame);
 
@@ -279,10 +210,6 @@ bool MixedContentChecker::ShouldBlockInternal(
         const GURL& origin_url =
             mixed_content_frame->GetLastCommittedOrigin().GetURL();
         mixed_content_frame->OnDidRunInsecureContent(origin_url, url);
-        if (mixed_content_features) {
-          mixed_content_features->insert(
-              blink::mojom::WebFeature::kMixedContentBlockableAllowed);
-        }
       }
       break;
     }

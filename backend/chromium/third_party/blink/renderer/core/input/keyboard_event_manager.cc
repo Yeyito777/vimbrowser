@@ -64,8 +64,7 @@ bool IsPageUpOrDownKeyEvent(int key_code, WebInputEvent::Modifiers modifiers) {
 bool MapKeyCodeForScroll(int key_code,
                          WebInputEvent::Modifiers modifiers,
                          mojom::blink::ScrollDirection* scroll_direction,
-                         ui::ScrollGranularity* scroll_granularity,
-                         WebFeature* scroll_use_uma) {
+                         ui::ScrollGranularity* scroll_granularity) {
   if (modifiers & WebInputEvent::kShiftKey ||
       modifiers & WebInputEvent::kMetaKey)
     return false;
@@ -97,49 +96,41 @@ bool MapKeyCodeForScroll(int key_code,
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollLeftIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByLine;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardArrowKeys;
       break;
     case VKEY_RIGHT:
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollRightIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByLine;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardArrowKeys;
       break;
     case VKEY_UP:
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollUpIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByLine;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardArrowKeys;
       break;
     case VKEY_DOWN:
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollDownIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByLine;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardArrowKeys;
       break;
     case VKEY_HOME:
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollUpIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByDocument;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardHomeEndKeys;
       break;
     case VKEY_END:
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollDownIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByDocument;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardHomeEndKeys;
       break;
     case VKEY_PRIOR:  // page up
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollUpIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByPage;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardPageUpDownKeys;
       break;
     case VKEY_NEXT:  // page down
       *scroll_direction =
           mojom::blink::ScrollDirection::kScrollDownIgnoringWritingMode;
       *scroll_granularity = ui::ScrollGranularity::kScrollByPage;
-      *scroll_use_uma = WebFeature::kScrollByKeyboardPageUpDownKeys;
       break;
     default:
       return false;
@@ -479,10 +470,8 @@ void KeyboardEventManager::DefaultArrowEventHandler(
 
   mojom::blink::ScrollDirection scroll_direction;
   ui::ScrollGranularity scroll_granularity;
-  WebFeature scroll_use_uma;
   if (!MapKeyCodeForScroll(event->keyCode(), event->GetModifiers(),
-                           &scroll_direction, &scroll_granularity,
-                           &scroll_use_uma))
+                           &scroll_direction, &scroll_granularity))
     return;
 
   // See KeyboardEventManager::DefaultSpaceEventHandler for the reason for

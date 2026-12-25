@@ -89,7 +89,6 @@ class CORE_EXPORT Editor final : public GarbageCollected<Editor> {
   bool CanPaste() const;
   bool CanDelete() const;
 
-  static void CountEvent(ExecutionContext*, const Event&);
   void CopyImage(const HitTestResult&);
   void CopyImage(const HitTestResult& result,
                  const scoped_refptr<Image>& image);

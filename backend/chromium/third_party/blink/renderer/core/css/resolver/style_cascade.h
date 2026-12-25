@@ -777,9 +777,6 @@ class CORE_EXPORT StyleCascade {
   const TreeScope* GetTreeScope(CascadePriority) const;
   const CSSProperty& ResolveSurrogate(const CSSProperty& surrogate);
 
-  void CountUse(WebFeature) {}
-  void MaybeUseCountSummaryDisplayBlock();
-
   StyleResolverState& state_;
   MatchResult match_result_;
   CascadeInterpolations interpolations_;

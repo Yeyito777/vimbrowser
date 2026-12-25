@@ -43,7 +43,6 @@ class TextInputType final : public BaseTextInputType {
   bool SupportsBaseAppearance(Element::BaseAppearanceValue) const override;
 
  private:
-  void CountUsage() override;
   bool SupportsInputModeAttribute() const override;
 };
 

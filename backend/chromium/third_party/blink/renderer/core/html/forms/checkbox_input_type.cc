@@ -44,9 +44,6 @@
 
 namespace blink {
 
-void CheckboxInputType::CountUsage() {
-}
-
 AppearanceValue CheckboxInputType::AutoAppearance() const {
   return AppearanceValue::kCheckbox;
 }

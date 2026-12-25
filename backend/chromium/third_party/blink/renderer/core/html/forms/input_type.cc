@@ -773,10 +773,6 @@ bool InputType::MayTriggerVirtualKeyboard() const {
   return false;
 }
 
-void InputType::CountUsage() {}
-
-void InputType::DidRecalcStyle(const StyleRecalcChange) {}
-
 bool InputType::ShouldRespectAlignAttribute() {
   return false;
 }

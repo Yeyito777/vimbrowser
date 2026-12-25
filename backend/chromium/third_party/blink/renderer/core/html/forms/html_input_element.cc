@@ -973,7 +973,6 @@ void HTMLInputElement::AttachLayoutTree(AttachContext& context) {
   TextControlElement::AttachLayoutTree(context);
   if (GetLayoutObject())
     input_type_->OnAttachWithLayoutObject();
-  input_type_->CountUsage();
 }
 
 void HTMLInputElement::DetachLayoutTree(bool performing_reattach) {

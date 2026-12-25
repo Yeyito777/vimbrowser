@@ -950,16 +950,9 @@ def make_check_security_of_return_value(cg_context):
     if check_security != "ReturnValue":
         return None
 
-    web_feature = _format(
-        "WebFeature::{}",
-        name_style.constant("CrossOrigin", cg_context.class_like.identifier,
-                            cg_context.property_.identifier))
-    use_counter = _format(
-        "UseCounter::Count(${current_execution_context}, {});", web_feature)
     cond = T("!BindingSecurity::ShouldAllowAccessTo("
              "ToLocalDOMWindow(${current_context}), ${return_value})")
     body = [
-        T(use_counter),
         T("bindings::V8SetReturnValue(${info}, nullptr);\n"
           "return;"),
     ]
@@ -970,8 +963,6 @@ def make_check_security_of_return_value(cg_context):
     node.accumulate(
         CodeGenAccumulator.require_include_headers([
             "third_party/blink/renderer/bindings/core/v8/binding_security.h",
-            "third_party/blink/renderer/core/frame/web_feature.h",
-            "third_party/blink/renderer/platform/instrumentation/use_counter.h",
         ]))
     return node
 

@@ -148,66 +148,6 @@ void ReportBlockedEvent(EventTarget& target,
   registered_listener->SetBlockedEventWarningEmitted();
 }
 
-// UseCounts the event if it has the specified type. Returns true iff the event
-// type matches.
-bool CheckTypeThenUseCount(const Event& event,
-                           const AtomicString& event_type_to_count,
-                           const WebFeature feature,
-                           Document& document) {
-  if (event.type() != event_type_to_count)
-    return false;
-  return true;
-}
-
-void CountFiringEventListeners(const Event& event,
-                               const LocalDOMWindow* executing_window) {
-  if (!executing_window)
-    return;
-  if (!executing_window->document())
-    return;
-  Document& document = *executing_window->document();
-
-  if (event.type() == event_type_names::kToggle &&
-      document.ToggleDuringParsing()) {
-    return;
-  }
-  if (CheckTypeThenUseCount(event, event_type_names::kBeforeunload,
-                            WebFeature::kDocumentBeforeUnloadFired, document)) {
-    return;
-  }
-  if (CheckTypeThenUseCount(event, event_type_names::kPointerdown,
-                            WebFeature::kPointerDownFired, document)) {
-    return;
-  }
-
-  struct CountedEvent {
-    const AtomicString& event_type;
-    const WebFeature feature;
-  };
-  static const CountedEvent counted_events[] = {
-      {event_type_names::kUnload, WebFeature::kDocumentUnloadFired},
-      {event_type_names::kPagehide, WebFeature::kDocumentPageHideFired},
-      {event_type_names::kPageshow, WebFeature::kDocumentPageShowFired},
-      {event_type_names::kDOMFocusIn, WebFeature::kDOMFocusInOutEvent},
-      {event_type_names::kDOMFocusOut, WebFeature::kDOMFocusInOutEvent},
-      {event_type_names::kFocusin, WebFeature::kFocusInOutEvent},
-      {event_type_names::kFocusout, WebFeature::kFocusInOutEvent},
-      {event_type_names::kTextInput, WebFeature::kTextInputFired},
-      {event_type_names::kTouchstart, WebFeature::kTouchStartFired},
-      {event_type_names::kMousedown, WebFeature::kMouseDownFired},
-      {event_type_names::kPointerenter, WebFeature::kPointerEnterLeaveFired},
-      {event_type_names::kPointerleave, WebFeature::kPointerEnterLeaveFired},
-      {event_type_names::kPointerover, WebFeature::kPointerOverOutFired},
-      {event_type_names::kPointerout, WebFeature::kPointerOverOutFired},
-      {event_type_names::kSearch, WebFeature::kSearchEventFired},
-  };
-  for (const auto& counted_event : counted_events) {
-    if (CheckTypeThenUseCount(event, counted_event.event_type,
-                              counted_event.feature, document))
-      return;
-  }
-}
-
 // See documentation for `ObservableSubscribeDelegate` below.
 class ObservableEventListener final : public NativeEventListener {
  public:
@@ -827,11 +767,6 @@ DispatchEventResult EventTarget::FireEventListeners(Event& event) {
     event.SetType(unprefixed_type_name);
   }
 
-  // Only invoke the callback if event listeners were fired for this phase.
-  if (fired_event_listeners) {
-    // Only count uma metrics if we really fired an event listener.
-    Editor::CountEvent(GetExecutionContext(), event);
-  }
   return GetDispatchEventResult(event);
 }
 
@@ -848,8 +783,6 @@ bool EventTarget::FireEventListeners(Event& event,
   ExecutionContext* context = GetExecutionContext();
   if (!context)
     return false;
-
-  CountFiringEventListeners(event, ExecutingWindow());
 
   base::TimeDelta blocked_event_threshold =
       BlockedEventsWarningThreshold(context, event);

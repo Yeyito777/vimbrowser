@@ -63,30 +63,6 @@ using mojom::blink::MediaStreamType;
 using Result = mojom::blink::MediaStreamRequestResult;
 
 namespace {
-class FeatureCounter {
- public:
-  explicit FeatureCounter(ExecutionContext* context)
-      : context_(context), is_unconstrained_(true) {}
-
-  FeatureCounter(const FeatureCounter&) = delete;
-  FeatureCounter& operator=(const FeatureCounter&) = delete;
-
-  void Count(WebFeature feature) {
-    is_unconstrained_ = false;
-  }
-
-  void CountDeprecation(WebFeature feature) {
-    UseCounter::CountDeprecation(context_, feature);
-    is_unconstrained_ = false;
-  }
-
-  bool IsUnconstrained() { return is_unconstrained_; }
-
- private:
-  Persistent<ExecutionContext> context_;
-  bool is_unconstrained_;
-};
-
 MediaConstraints ParseOptions(
     ExecutionContext* execution_context,
     const V8UnionBooleanOrMediaTrackConstraints* options,
@@ -468,17 +444,15 @@ bool UserMediaRequest::IsSecureContextUse(String& error_message) {
   if (window->IsSecureContext(error_message)) {
     // Permissions policy deprecation messages.
     if (Audio()) {
-      if (!window->IsFeatureEnabled(
+      window->IsFeatureEnabled(
               network::mojom::PermissionsPolicyFeature::kMicrophone,
-              ReportOptions::kReportOnFailure)) {
-      }
+              ReportOptions::kReportOnFailure);
     }
     if (Video() &&
         VideoMediaStreamType() != MediaStreamType::DISPLAY_VIDEO_CAPTURE_SET) {
-      if (!window->IsFeatureEnabled(
+      window->IsFeatureEnabled(
               network::mojom::PermissionsPolicyFeature::kCamera,
-              ReportOptions::kReportOnFailure)) {
-      }
+              ReportOptions::kReportOnFailure);
     }
 
     return true;

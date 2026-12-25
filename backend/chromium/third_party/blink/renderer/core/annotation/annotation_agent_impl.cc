@@ -278,9 +278,7 @@ void AnnotationAgentImpl::PerformPreAttachDOMMutation() {
     // If the active match is hidden inside a <details> element or a
     // hidden=until-found element, then we should expand it so we can scroll to
     // it.
-    if (DisplayLockUtilities::RevealAutoExpandableAncestors(first_node)
-            .revealed_details) {
-    }
+    DisplayLockUtilities::RevealAutoExpandableAncestors(first_node);
 
     // Ensure we leave clean layout since we'll be applying markers after this.
     first_node.GetDocument().UpdateStyleAndLayout(

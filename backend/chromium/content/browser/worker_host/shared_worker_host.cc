@@ -307,19 +307,6 @@ void SharedWorkerHost::Start(
               ->cross_origin_embedder_policy;
     }
 
-    switch (worker_client_security_state_->cross_origin_embedder_policy.value) {
-      case network::mojom::CrossOriginEmbedderPolicyValue::kNone:
-        OnFeatureUsed(blink::mojom::WebFeature::kCoepNoneSharedWorker);
-        break;
-      case network::mojom::CrossOriginEmbedderPolicyValue::kCredentialless:
-        OnFeatureUsed(
-            blink::mojom::WebFeature::kCoepCredentiallessSharedWorker);
-        break;
-      case network::mojom::CrossOriginEmbedderPolicyValue::kRequireCorp:
-        OnFeatureUsed(blink::mojom::WebFeature::kCoepRequireCorpSharedWorker);
-        break;
-    }
-
     auto* storage_partition = GetStoragePartitionImpl();
     // Create a COEP reporter with worker's policy.
     coep_reporter_ = std::make_unique<CrossOriginEmbedderPolicyReporter>(

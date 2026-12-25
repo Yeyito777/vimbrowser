@@ -3212,47 +3212,6 @@ void PaintLayerScrollableArea::ScrollControlWasSetNeedsPaintInvalidation() {
   SetShouldCheckForPaintInvalidation();
 }
 
-void PaintLayerScrollableArea::DidScrollWithScrollbar(
-    ScrollbarPart part,
-    ScrollbarOrientation orientation,
-    WebInputEvent::Type type) {
-  WebFeature scrollbar_use_uma;
-  switch (part) {
-    case kBackButtonEndPart:
-    case kForwardButtonStartPart:
-      [[fallthrough]];
-    case kBackButtonStartPart:
-    case kForwardButtonEndPart:
-      scrollbar_use_uma =
-          (orientation == kVerticalScrollbar
-               ? WebFeature::kScrollbarUseVerticalScrollbarButton
-               : WebFeature::kScrollbarUseHorizontalScrollbarButton);
-      break;
-    case kThumbPart:
-      if (orientation == kVerticalScrollbar) {
-        scrollbar_use_uma =
-            (WebInputEvent::IsMouseEventType(type)
-                 ? WebFeature::kVerticalScrollbarThumbScrollingWithMouse
-                 : WebFeature::kVerticalScrollbarThumbScrollingWithTouch);
-      } else {
-        scrollbar_use_uma =
-            (WebInputEvent::IsMouseEventType(type)
-                 ? WebFeature::kHorizontalScrollbarThumbScrollingWithMouse
-                 : WebFeature::kHorizontalScrollbarThumbScrollingWithTouch);
-      }
-      break;
-    case kBackTrackPart:
-    case kForwardTrackPart:
-      scrollbar_use_uma =
-          (orientation == kVerticalScrollbar
-               ? WebFeature::kScrollbarUseVerticalScrollbarTrack
-               : WebFeature::kScrollbarUseHorizontalScrollbarTrack);
-      break;
-    default:
-      return;
-  }
-}
-
 CompositorElementId PaintLayerScrollableArea::GetScrollElementId() const {
   return CompositorElementIdFromUniqueObjectId(
       GetLayoutBox()->UniqueId(), CompositorElementIdNamespace::kScroll);

@@ -232,13 +232,6 @@ void ServiceWorkerMainResourceLoader::StartRequest(
     auto eval_result = active_worker->router_evaluator()->Evaluate(
         resource_request_, running_status);
     router_info->router_evaluation_time = router_evaluation_timer.Elapsed();
-    // ServiceWorkerStaticRouter_Evaluate is counted only here.
-    // That is because when the static routing API is used, this code will
-    // always be executed even for no fetch handler case and an empty fetch
-    // handler case.  Otherwise, the static routing API won't be applied for
-    // them not only here but also in the subresource load.
-    active_worker->CountFeature(
-        blink::mojom::WebFeature::kServiceWorkerStaticRouter_Evaluate);
     if (eval_result) {  // matched the rule.
       const auto& sources = eval_result->sources;
       source_type = sources[0].type;
@@ -334,9 +327,6 @@ void ServiceWorkerMainResourceLoader::StartRequest(
         NOTREACHED();
       case network::mojom::ServiceWorkerRouterSourceType::
           kRaceNetworkAndFetchEvent:
-        active_worker->CountFeature(
-            blink::mojom::WebFeature::
-                kServiceWorkerStaticRouter_RaceNetworkAndFetchHandlerImprovement);
         break;
       case network::mojom::ServiceWorkerRouterSourceType::kRaceNetworkAndCache:
         return;

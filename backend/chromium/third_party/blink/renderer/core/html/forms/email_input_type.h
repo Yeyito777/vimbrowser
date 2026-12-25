@@ -52,7 +52,6 @@ class EmailInputType final : public BaseTextInputType {
   bool TypeMismatchFor(const String&) const;
 
  private:
-  void CountUsage() override;
   bool TypeMismatch() const override;
   String TypeMismatchText() const override;
   bool SupportsSelectionAPI() const override;

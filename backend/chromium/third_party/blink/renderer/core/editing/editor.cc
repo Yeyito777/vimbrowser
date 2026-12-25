@@ -507,69 +507,6 @@ bool Editor::InsertParagraphSeparator() {
   return true;
 }
 
-static void CountEditingEvent(ExecutionContext* execution_context,
-                              const Event& event,
-                              WebFeature feature_on_input,
-                              WebFeature feature_on_text_area,
-                              WebFeature feature_on_content_editable,
-                              WebFeature feature_on_non_node) {
-  EventTarget* event_target = event.RawTarget();
-  Node* node = event_target->ToNode();
-  if (!node) {
-    return;
-  }
-
-  if (IsA<HTMLInputElement>(node)) {
-    return;
-  }
-
-  if (IsA<HTMLTextAreaElement>(node)) {
-    return;
-  }
-
-  TextControlElement* control = EnclosingTextControl(node);
-  if (IsA<HTMLInputElement>(control)) {
-    return;
-  }
-
-  if (IsA<HTMLTextAreaElement>(control)) {
-    return;
-  }
-}
-
-void Editor::CountEvent(ExecutionContext* execution_context,
-                        const Event& event) {
-  if (!execution_context)
-    return;
-
-  if (event.type() == event_type_names::kTextInput) {
-    CountEditingEvent(execution_context, event,
-                      WebFeature::kTextInputEventOnInput,
-                      WebFeature::kTextInputEventOnTextArea,
-                      WebFeature::kTextInputEventOnContentEditable,
-                      WebFeature::kTextInputEventOnNotNode);
-    return;
-  }
-
-  if (event.type() == event_type_names::kWebkitBeforeTextInserted) {
-    CountEditingEvent(execution_context, event,
-                      WebFeature::kWebkitBeforeTextInsertedOnInput,
-                      WebFeature::kWebkitBeforeTextInsertedOnTextArea,
-                      WebFeature::kWebkitBeforeTextInsertedOnContentEditable,
-                      WebFeature::kWebkitBeforeTextInsertedOnNotNode);
-    return;
-  }
-
-  if (event.type() == event_type_names::kWebkitEditableContentChanged) {
-    CountEditingEvent(
-        execution_context, event,
-        WebFeature::kWebkitEditableContentChangedOnInput,
-        WebFeature::kWebkitEditableContentChangedOnTextArea,
-        WebFeature::kWebkitEditableContentChangedOnContentEditable,
-        WebFeature::kWebkitEditableContentChangedOnNotNode);
-  }
-}
-
 void Editor::CopyImage(const HitTestResult& result) {
   WriteImageNodeToClipboard(*frame_->GetSystemClipboard(),
                             *result.InnerNodeOrImageMapImage(),

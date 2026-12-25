@@ -95,9 +95,6 @@ InputType::ValueMode ColorInputType::GetValueMode() const {
   return ValueMode::kValue;
 }
 
-void ColorInputType::CountUsage() {
-}
-
 bool ColorInputType::SupportsRequired() const {
   return false;
 }

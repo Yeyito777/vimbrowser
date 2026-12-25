@@ -44,9 +44,6 @@
 
 namespace blink {
 
-void HiddenInputType::CountUsage() {
-}
-
 void HiddenInputType::Trace(Visitor* visitor) const {
   InputTypeView::Trace(visitor);
   InputType::Trace(visitor);

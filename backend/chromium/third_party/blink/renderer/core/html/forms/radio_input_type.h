@@ -50,7 +50,6 @@ class RadioInputType final : public BaseCheckableInputType {
   bool SupportsBaseAppearance(Element::BaseAppearanceValue) const override;
 
  private:
-  void CountUsage() override;
   AppearanceValue AutoAppearance() const override;
   void WillUpdateCheckedness(bool new_checked) override;
   String ValueMissingText() const override;

@@ -11,16 +11,11 @@
 
 namespace blink {
 
-void IntegrityReport::AddUseCount(WebFeature feature) {
-  use_counts_.push_back(feature);
-}
-
 void IntegrityReport::AddConsoleErrorMessage(const String& message) {
   messages_.push_back(message);
 }
 
 void IntegrityReport::Clear() {
-  use_counts_.clear();
   messages_.clear();
 }
 

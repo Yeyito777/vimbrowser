@@ -668,7 +668,6 @@ void ViewTransition::ProcessCurrentState() {
             transition_token_, MaybeCrossFrameSink(),
             true));
         delegate_->OnTransitionFinished(this);
-        LogIfDocumentElementChanged();
 
         style_tracker_ = nullptr;
 
@@ -685,15 +684,6 @@ void ViewTransition::ProcessCurrentState() {
       case State::kTransitionStateCallbackDispatched:
         break;
     }
-  }
-}
-
-void ViewTransition::LogIfDocumentElementChanged() const {
-  if (!has_document_scope_ || !IsCreatedViaScriptAPI()) {
-    return;
-  }
-  if (scope_ && scope_->IsDocumentElement()) {
-    return;
   }
 }
 

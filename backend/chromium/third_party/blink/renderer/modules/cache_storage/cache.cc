@@ -390,7 +390,6 @@ class Cache::BarrierCallbackForPutComplete final
     batch_operations_[index] = std::move(batch_operation);
     if (--number_of_remaining_operations_ != 0)
       return;
-    MaybeReportInstalledScripts();
     int operation_count = batch_operations_.size();
     DCHECK_GE(operation_count, 1);
     // Make sure to bind the Cache object to keep the mojo remote alive during
@@ -464,28 +463,6 @@ class Cache::BarrierCallbackForPutComplete final
       return false;
 
     return true;
-  }
-
-  // Report the script stats if this cache storage is for service worker
-  // execution context and it's in installation phase.
-  void MaybeReportInstalledScripts() {
-    ExecutionContext* context = resolver_->GetExecutionContext();
-    auto* global_scope = DynamicTo<ServiceWorkerGlobalScope>(context);
-    if (!global_scope)
-      return;
-    if (!global_scope->IsInstalling())
-      return;
-
-    for (const auto& operation : batch_operations_) {
-      scoped_refptr<BlobDataHandle> blob_data_handle =
-          operation->response->blob;
-      if (!blob_data_handle)
-        continue;
-      if (!MIMETypeRegistry::IsSupportedJavaScriptMIMEType(
-              blob_data_handle->GetType())) {
-        continue;
-      }
-    }
   }
 
   bool completed_ = false;

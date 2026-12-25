@@ -62,20 +62,8 @@ SVGLayoutResult LayoutSVGViewportContainer::UpdateSVGLayout(
     float resolved_width;
     float resolved_height;
 
-    const SVGViewportResolver viewport_resolver(*this);
-    const ComputedStyle& parent_style = Parent()->StyleRef();
-    float resolved_width_from_parent_style =
-        ValueForLength(parent_style.Width(), viewport_resolver, parent_style,
-                       SVGLengthMode::kWidth);
-    float resolved_height_from_parent_style =
-        ValueForLength(parent_style.Height(), viewport_resolver, parent_style,
-                       SVGLengthMode::kHeight);
-
     resolved_width = svg->GetWidth()->CurrentValue()->Value(length_context);
     resolved_height = svg->GetHeight()->CurrentValue()->Value(length_context);
-
-    if (svg->InUseShadowTree() && IsAtShadowBoundary(svg)) {
-    }
 
     viewport_.SetRect(resolved_x, resolved_y, resolved_width, resolved_height);
 
