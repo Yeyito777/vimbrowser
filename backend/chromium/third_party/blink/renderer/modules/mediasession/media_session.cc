@@ -65,13 +65,6 @@ V8MediaSessionAction::Enum MojomActionToActionEnum(MediaSessionAction action) {
       return V8MediaSessionAction::Enum::kNextslide;
     case MediaSessionAction::kEnterPictureInPicture:
       return V8MediaSessionAction::Enum::kEnterpictureinpicture;
-    case MediaSessionAction::kScrubTo:
-    case MediaSessionAction::kExitPictureInPicture:
-    case MediaSessionAction::kSwitchAudioDevice:
-    case MediaSessionAction::kEnterAutoPictureInPicture:
-    case MediaSessionAction::kSetMute:
-    case MediaSessionAction::kRaise:
-      NOTREACHED();
   }
   NOTREACHED();
 }

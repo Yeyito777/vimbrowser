@@ -75,7 +75,6 @@
 #include "third_party/blink/renderer/core/fullscreen/fullscreen.h"
 #include "third_party/blink/renderer/core/html/html_source_element.h"
 #include "third_party/blink/renderer/core/html/loading_attribute.h"
-#include "third_party/blink/renderer/core/html/media/audio_output_device_controller.h"
 #include "third_party/blink/renderer/core/html/media/autoplay_policy.h"
 #include "third_party/blink/renderer/core/html/media/html_media_element_controls_list.h"
 #include "third_party/blink/renderer/core/html/media/html_video_element.h"
@@ -1766,12 +1765,6 @@ WebMediaPlayer::LoadType HTMLMediaElement::GetLoadType() const {
     return WebMediaPlayer::kLoadTypeMediaStream;
 
   return WebMediaPlayer::kLoadTypeURL;
-}
-
-void HTMLMediaElement::DidAudioOutputSinkChanged(
-    const String& hashed_device_id) {
-  for (auto& observer : media_player_observer_remote_set_->Value())
-    observer->OnAudioOutputSinkChanged(hashed_device_id);
 }
 
 void HTMLMediaElement::SetMediaPlayerHostForTesting(
@@ -4035,8 +4028,6 @@ void HTMLMediaElement::UpdatePlayState(
     web_media_player_->OnTimeUpdate();
 
   ReportCurrentTimeToMediaSource();
-
-  UpdateVideoVisibilityTracker();
 }
 
 void HTMLMediaElement::StopPeriodicTimers() {
@@ -4130,8 +4121,6 @@ void HTMLMediaElement::ContextDestroyed() {
 
   StopPeriodicTimers();
   removed_from_document_timer_.Stop();
-
-  UpdateVideoVisibilityTracker();
 }
 
 bool HTMLMediaElement::HasPendingActivity() const {
@@ -4795,11 +4784,6 @@ void HTMLMediaElement::DidPlayerMediaPositionStateChange(
   }
 }
 
-void HTMLMediaElement::DidDisableAudioOutputSinkChanges() {
-  for (auto& observer : media_player_observer_remote_set_->Value())
-    observer->OnAudioOutputSinkChangingDisabled();
-}
-
 void HTMLMediaElement::DidPlayerSizeChange(const gfx::Size& size) {
   for (auto& observer : media_player_observer_remote_set_->Value())
     observer->OnMediaSizeChanged(size);
@@ -4869,34 +4853,9 @@ void HTMLMediaElement::RequestSeekTo(base::TimeDelta seek_time) {
   setCurrentTime(seek_time.InSecondsF());
 }
 
-void HTMLMediaElement::RequestMute(bool mute) {
-  setMuted(mute);
-}
-
-void HTMLMediaElement::SetVolumeMultiplier(double multiplier) {
-  if (web_media_player_)
-    web_media_player_->SetVolumeMultiplier(multiplier);
-}
-
-void HTMLMediaElement::SetAudioSinkId(const String& sink_id) {
-  auto* audio_output_controller = AudioOutputDeviceController::From(*this);
-  DCHECK(audio_output_controller);
-
-  audio_output_controller->SetSinkId(sink_id);
-}
-
 void HTMLMediaElement::SuspendForFrameClosed() {
   if (web_media_player_)
     web_media_player_->SuspendForFrameClosed();
-}
-
-void HTMLMediaElement::RecordAutoPictureInPictureInfo(
-    const media::PictureInPictureEventsInfo::AutoPipInfo&
-        auto_picture_in_picture_info) {
-  if (web_media_player_) {
-    web_media_player_->RecordAutoPictureInPictureInfo(
-        auto_picture_in_picture_info);
-  }
 }
 
 bool HTMLMediaElement::MediaShouldBeOpaque() const {

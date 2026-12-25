@@ -10,8 +10,6 @@
 
 #include "base/memory/raw_ptr.h"
 #include "base/memory/singleton.h"
-#include "base/observer_list.h"
-#include "base/observer_list_types.h"
 #include "build/build_config.h"
 #include "third_party/blink/public/mojom/picture_in_picture_window_options/picture_in_picture_window_options.mojom.h"
 #include "ui/display/display.h"
@@ -52,12 +50,6 @@ struct NavigateParams;
 // instances regardless of the number of windows, tabs, profiles, etc.
 class PictureInPictureWindowManager {
  public:
-  // Observer for PictureInPictureWindowManager events.
-  class Observer : public base::CheckedObserver {
-   public:
-    virtual void OnEnterPictureInPicture() {}
-  };
-
   // Returns the singleton instance.
   static PictureInPictureWindowManager* GetInstance();
 
@@ -164,13 +156,6 @@ class PictureInPictureWindowManager {
   // Used for Document picture-in-picture windows only.
   static gfx::Size GetMaximumWindowSize(const display::Display& display);
 
-  void AddObserver(Observer* observer) { observers_.AddObserver(observer); }
-  void RemoveObserver(Observer* observer) {
-    observers_.RemoveObserver(observer);
-  }
-
-  // Notify observers that picture-in-picture window is created.
-  void NotifyObserversOnEnterPictureInPicture();
 
 #if !BUILDFLAG(IS_ANDROID)
   // Returns the PictureInPictureOcclusionTracker, which can inform observers
@@ -279,9 +264,6 @@ class PictureInPictureWindowManager {
 
   PictureInPictureWindowManager();
   ~PictureInPictureWindowManager();
-
-  // Observers that listen to updates of this instance.
-  base::ObserverList<Observer> observers_;
 
   std::unique_ptr<VideoWebContentsObserver> video_web_contents_observer_;
 

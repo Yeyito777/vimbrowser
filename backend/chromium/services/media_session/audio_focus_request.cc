@@ -17,7 +17,6 @@ AudioFocusRequest::AudioFocusRequest(
     mojom::AudioFocusType audio_focus_type,
     const base::UnguessableToken& id,
     const std::string& source_name,
-    const base::UnguessableToken& group_id,
     const base::UnguessableToken& identity)
     : session_(std::move(session)),
       session_info_(std::move(session_info)),
@@ -25,7 +24,6 @@ AudioFocusRequest::AudioFocusRequest(
       receiver_(this, std::move(receiver)),
       id_(id),
       source_name_(source_name),
-      group_id_(group_id),
       identity_(identity),
       owner_(std::move(owner)) {
   // Listen for mojo errors.
@@ -66,23 +64,7 @@ void AudioFocusRequest::AbandonAudioFocus() {
 
 void AudioFocusRequest::MediaSessionInfoChanged(
     mojom::MediaSessionInfoPtr info) {
-  bool suspended_change =
-      (info->state == mojom::MediaSessionInfo::SessionState::kSuspended ||
-       IsSuspended()) &&
-      info->state != session_info_->state;
-
   SetSessionInfo(std::move(info));
-
-  // If we have transitioned to/from a suspended state then we should
-  // re-enforce audio focus.
-  if (suspended_change) {
-    owner_->EnforceAudioFocus();
-  }
-}
-
-bool AudioFocusRequest::IsSuspended() const {
-  return session_info_->state ==
-         mojom::MediaSessionInfo::SessionState::kSuspended;
 }
 
 mojom::AudioFocusRequestStatePtr AudioFocusRequest::ToAudioFocusRequestState()
@@ -107,47 +89,7 @@ void AudioFocusRequest::BindToMediaController(
   controller_->BindToInterface(std::move(receiver));
 }
 
-void AudioFocusRequest::Suspend(const EnforcementState& state) {
-  DCHECK(!session_info_->force_duck);
-
-  // In most cases if we stop or suspend we should call the ::Suspend method
-  // on the media session. The only exception is if the session has the
-  // |prefer_stop_for_gain_focus_loss| bit set in which case we should use
-  // ::Stop and ::Suspend respectively.
-  if (state.should_stop && session_info_->prefer_stop_for_gain_focus_loss) {
-    session_->Stop(mojom::MediaSession::SuspendType::kSystem);
-  } else {
-    was_suspended_ = was_suspended_ || state.should_suspend;
-    session_->Suspend(mojom::MediaSession::SuspendType::kSystem);
-  }
-}
-
-void AudioFocusRequest::ReleaseTransientHold() {
-  DCHECK(!session_info_->force_duck);
-
-  if (!was_suspended_) {
-    return;
-  }
-
-  was_suspended_ = false;
-
-  if (delayed_action_) {
-    PerformUIAction(*delayed_action_);
-    delayed_action_.reset();
-    return;
-  }
-
-  session_->Resume(mojom::MediaSession::SuspendType::kSystem);
-}
-
 void AudioFocusRequest::PerformUIAction(mojom::MediaSessionAction action) {
-  // If the session was temporarily suspended by the service then we should
-  // delay the action until the session is resumed.
-  if (was_suspended_) {
-    delayed_action_ = action;
-    return;
-  }
-
   switch (action) {
     case mojom::MediaSessionAction::kPause:
       session_->Suspend(mojom::MediaSession::SuspendType::kUI);
@@ -173,10 +115,6 @@ void AudioFocusRequest::GetMediaImageBitmap(
       image, minimum_size_px, desired_size_px,
       base::BindOnce(&AudioFocusRequest::OnImageDownloaded,
                      base::Unretained(this), std::move(callback)));
-}
-
-void AudioFocusRequest::FlushForTesting() {
-  session_.FlushForTesting();  // IN-TEST
 }
 
 void AudioFocusRequest::SetSessionInfo(

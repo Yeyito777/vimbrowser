@@ -509,8 +509,6 @@ PseudoId CSSSelector::GetPseudoId(PseudoType type) {
     case kPseudoUserValid:
     case kPseudoValid:
     case kPseudoVertical:
-    case kPseudoVideoPersistent:
-    case kPseudoVideoPersistentAncestor:
     case kPseudoVisited:
     case kPseudoWebKitAutofill:
     case kPseudoWebKitCustomElement:
@@ -581,9 +579,6 @@ constexpr static NameToPseudoStruct kPseudoTypeWithoutArgumentsMap[] = {
     {"-internal-spatial-navigation-focus",
      CSSSelector::kPseudoSpatialNavigationFocus},
     {"-internal-text-field", CSSSelector::kPseudoTextField},
-    {"-internal-video-persistent", CSSSelector::kPseudoVideoPersistent},
-    {"-internal-video-persistent-ancestor",
-     CSSSelector::kPseudoVideoPersistentAncestor},
     {"-webkit-any-link", CSSSelector::kPseudoWebkitAnyLink},
     {"-webkit-autofill", CSSSelector::kPseudoWebKitAutofill},
     {"-webkit-drag", CSSSelector::kPseudoDrag},
@@ -908,8 +903,6 @@ void CSSSelector::UpdatePseudoType(const AtomicString& value,
     case kPseudoListBox:
     case kPseudoMultiSelectFocus:
     case kPseudoSpatialNavigationFocus:
-    case kPseudoVideoPersistent:
-    case kPseudoVideoPersistentAncestor:
       if (mode != kUASheetMode) {
         bits_.set<PseudoTypeField>(kPseudoUnknown);
         break;
@@ -1750,8 +1743,6 @@ bool CSSSelector::IsAllowedAfterPart() const {
     case kPseudoTargetBefore:
     case kPseudoTargetAfter:
     case kPseudoTextField:
-    case kPseudoVideoPersistent:
-    case kPseudoVideoPersistentAncestor:
       return true;
 
     // IsSimpleSelectorValidAfterPseudoElement allows these selectors after
@@ -2098,8 +2089,6 @@ bool CSSSelector::SupportsPseudoStateChange(PseudoType type) {
     case CSSSelector::kPseudoUserInvalid:
     case CSSSelector::kPseudoUserValid:
     case CSSSelector::kPseudoValid:
-    case CSSSelector::kPseudoVideoPersistent:
-    case CSSSelector::kPseudoVideoPersistentAncestor:
     case CSSSelector::kPseudoVisited:
     case CSSSelector::kPseudoWebKitAutofill:
     case CSSSelector::kPseudoWebkitAnyLink:

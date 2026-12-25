@@ -10698,26 +10698,6 @@ void Element::SetContainsFullScreenElementOnAncestorsCrossingFrameBoundaries(
   }
 }
 
-void Element::SetContainsPersistentVideo(bool value) {
-  SetElementFlag(ElementFlags::kContainsPersistentVideo, value);
-  PseudoStateChanged(CSSSelector::kPseudoVideoPersistentAncestor);
-
-  // In some rare situations, when the persistent video has been removed from
-  // the tree, part of the tree might still carry the flag.
-  if (!value && Fullscreen::IsFullscreenElement(*this)) {
-    for (Node* node = firstChild(); node;) {
-      auto* element = DynamicTo<Element>(node);
-      if (!element || !element->ContainsPersistentVideo()) {
-        node = node->nextSibling();
-        break;
-      }
-
-      element->SetContainsPersistentVideo(false);
-      node = node->firstChild();
-    }
-  }
-}
-
 void Element::SetIsInTopLayer(bool in_top_layer) {
   if (IsInTopLayer() == in_top_layer) {
     return;

@@ -379,8 +379,6 @@ class CORE_EXPORT CSSSelector {
     kPseudoSpatialNavigationFocus,
     kPseudoSpellingError,
     kPseudoTargetText,
-    kPseudoVideoPersistent,
-    kPseudoVideoPersistentAncestor,
 
     kPseudoTargetAfter,
     kPseudoTargetBefore,

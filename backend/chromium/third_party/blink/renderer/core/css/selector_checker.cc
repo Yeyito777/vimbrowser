@@ -650,8 +650,6 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
     case CSSSelector::kPseudoSpatialNavigationFocus:
     case CSSSelector::kPseudoSpellingError:
     case CSSSelector::kPseudoTargetText:
-    case CSSSelector::kPseudoVideoPersistent:
-    case CSSSelector::kPseudoVideoPersistentAncestor:
     case CSSSelector::kPseudoTargetCurrent:
     case CSSSelector::kPseudoTargetBefore:
     case CSSSelector::kPseudoTargetAfter:
@@ -2742,14 +2740,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
     }
     case CSSSelector::kPseudoPictureInPicture:
       return PictureInPictureController::IsElementInPictureInPicture(&element);
-    case CSSSelector::kPseudoVideoPersistent: {
-      DCHECK(is_ua_rule_);
-      auto* video_element = DynamicTo<HTMLVideoElement>(element);
-      return video_element && video_element->IsPersistent();
-    }
-    case CSSSelector::kPseudoVideoPersistentAncestor:
-      DCHECK(is_ua_rule_);
-      return element.ContainsPersistentVideo();
     case CSSSelector::kPseudoInRange: {
       probe::ForcePseudoState(&element, CSSSelector::kPseudoInRange,
                               &force_pseudo_state);

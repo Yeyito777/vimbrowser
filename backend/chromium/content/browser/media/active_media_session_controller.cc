@@ -206,18 +206,12 @@ void ActiveMediaSessionController::PerformAction(MediaSessionAction action) {
     case MediaSessionAction::kSeekForward:
     case MediaSessionAction::kSkipAd:
     case MediaSessionAction::kSeekTo:
-    case MediaSessionAction::kScrubTo:
     case MediaSessionAction::kEnterPictureInPicture:
-    case MediaSessionAction::kExitPictureInPicture:
-    case MediaSessionAction::kSwitchAudioDevice:
     case MediaSessionAction::kToggleMicrophone:
     case MediaSessionAction::kToggleCamera:
     case MediaSessionAction::kHangUp:
-    case MediaSessionAction::kRaise:
-    case MediaSessionAction::kSetMute:
     case MediaSessionAction::kPreviousSlide:
     case MediaSessionAction::kNextSlide:
-    case MediaSessionAction::kEnterAutoPictureInPicture:
       NOTREACHED();
   }
 }
@@ -260,18 +254,12 @@ ActiveMediaSessionController::MediaSessionActionToKeyCode(
     case MediaSessionAction::kSeekForward:
     case MediaSessionAction::kSkipAd:
     case MediaSessionAction::kSeekTo:
-    case MediaSessionAction::kScrubTo:
     case MediaSessionAction::kEnterPictureInPicture:
-    case MediaSessionAction::kExitPictureInPicture:
-    case MediaSessionAction::kSwitchAudioDevice:
     case MediaSessionAction::kToggleMicrophone:
     case MediaSessionAction::kToggleCamera:
     case MediaSessionAction::kHangUp:
-    case MediaSessionAction::kRaise:
-    case MediaSessionAction::kSetMute:
     case MediaSessionAction::kPreviousSlide:
     case MediaSessionAction::kNextSlide:
-    case MediaSessionAction::kEnterAutoPictureInPicture:
       return std::nullopt;
   }
 }

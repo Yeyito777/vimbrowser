@@ -70,40 +70,6 @@ void MediaSessionControllersManager::WebContentsMutedStateChanged(bool muted) {
     entry.second->WebContentsMutedStateChanged(muted);
 }
 
-void MediaSessionControllersManager::OnMediaMutedStatusChanged(
-    const MediaPlayerId& id,
-    bool mute) {
-  MediaSessionController* const controller = FindOrCreateController(id);
-  controller->OnMediaMutedStatusChanged(mute);
-}
-
-void MediaSessionControllersManager::OnPictureInPictureAvailabilityChanged(
-    const MediaPlayerId& id,
-    bool available) {
-  MediaSessionController* const controller = FindOrCreateController(id);
-  controller->OnPictureInPictureAvailabilityChanged(available);
-}
-
-void MediaSessionControllersManager::OnAudioOutputSinkChanged(
-    const MediaPlayerId& id,
-    const std::string& raw_device_id) {
-  MediaSessionController* const controller = FindOrCreateController(id);
-  controller->OnAudioOutputSinkChanged(raw_device_id);
-}
-
-void MediaSessionControllersManager::OnAudioOutputSinkChangingDisabled(
-    const MediaPlayerId& id) {
-  MediaSessionController* const controller = FindOrCreateController(id);
-  controller->OnAudioOutputSinkChangingDisabled();
-}
-
-void MediaSessionControllersManager::OnVideoVisibilityChanged(
-    const MediaPlayerId& id,
-    bool meets_visibility_threshold) {
-  MediaSessionController* const controller = FindOrCreateController(id);
-  controller->OnVideoVisibilityChanged(meets_visibility_threshold);
-}
-
 MediaSessionController* MediaSessionControllersManager::FindOrCreateController(
     const MediaPlayerId& id) {
   auto it = controllers_map_.find(id);

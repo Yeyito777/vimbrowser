@@ -362,10 +362,6 @@
       base_feature: "none",
       public: true,
     },
-    {
-      name: "AutoPictureInPictureVideoHeuristics",
-      status: "experimental",
-    },
     // When enabled, enforces new interoperable semantics for 3D transforms.
     // See crbug.com/1008483.
     {

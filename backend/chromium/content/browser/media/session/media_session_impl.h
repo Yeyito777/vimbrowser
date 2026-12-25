@@ -18,7 +18,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ptr_exclusion.h"
 #include "base/memory/weak_ptr.h"
-#include "base/timer/timer.h"
 #include "build/build_config.h"
 #include "content/browser/media/session/audio_focus_delegate.h"
 #include "content/common/content_export.h"
@@ -26,7 +25,6 @@
 #include "content/public/browser/page_user_data.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
-#include "media/base/picture_in_picture_events_info.h"
 #include "mojo/public/cpp/bindings/receiver_set.h"
 #include "mojo/public/cpp/bindings/remote_set.h"
 #include "services/media_session/public/mojom/audio_focus.mojom.h"
@@ -79,9 +77,6 @@ class MediaSessionImpl : public MediaSession,
 
   ~MediaSessionImpl() override;
 
-  CONTENT_EXPORT void SetDelegateForTests(
-      std::unique_ptr<AudioFocusDelegate> delegate);
-
   void NotifyMediaSessionMetadataChange();
 
   // Adds the given player to the current media session. Returns whether the
@@ -117,10 +112,8 @@ class MediaSessionImpl : public MediaSession,
   // WebContentsObserver implementation
   void WebContentsDestroyed() override;
   void RenderFrameDeleted(RenderFrameHost* rfh) override;
-  void PrimaryPageChanged(content::Page& page) override;
   void DidFinishNavigation(NavigationHandle* navigation_handle) override;
   void OnWebContentsFocused(RenderWidgetHost*) override;
-  void OnWebContentsLostFocus(RenderWidgetHost*) override;
   void TitleWasSet(NavigationEntry* entry) override;
   void DidUpdateFaviconURL(
       RenderFrameHost* rfh,
@@ -192,23 +185,11 @@ class MediaSessionImpl : public MediaSession,
 
   // Returns the current media session info synchronously for a one-off request.
   CONTENT_EXPORT media_session::mojom::MediaSessionInfoPtr
-  GetMediaSessionInfoSync() override;
+  GetMediaSessionInfoSync();
 
   // Suspend the media session.
   // |type| represents the origin of the request.
   CONTENT_EXPORT void Suspend(MediaSession::SuspendType suspend_type) override;
-
-  // Let the media session start ducking such that the volume multiplier is
-  // reduced.
-  CONTENT_EXPORT void StartDucking() override;
-
-  // Let the media session stop ducking such that the volume multiplier is
-  // recovered.
-  CONTENT_EXPORT void StopDucking() override;
-
-  // Returns information about the MediaSession. The sync method is not actually
-  // slower and should be used over the async one which is available over mojo.
-  void GetMediaSessionInfo(GetMediaSessionInfoCallback callback) override;
 
   // Returns debugging information to be displayed on chrome://media-internals.
   void GetDebugInfo(GetDebugInfoCallback) override;
@@ -242,27 +223,6 @@ class MediaSessionImpl : public MediaSession,
   // Seek the media session to a specific time.
   void SeekTo(base::TimeDelta seek_time) override;
 
-  // Scrub ("fast seek") the media session to a specific time.
-  void ScrubTo(base::TimeDelta seek_time) override;
-
-  // Enter picture-in-picture.
-  void EnterPictureInPicture() override;
-
-  // Exit picture-in-picture.
-  void ExitPictureInPicture() override;
-
-  // Automatically enter picture-in-picture from a non-user source (e.g. in
-  // reaction to content being hidden).
-  void EnterAutoPictureInPicture() override;
-
-  // Routes the audio from this Media Session to the given output device. If
-  // |id| is null, we will route to the default output device.
-  // Players created after this setting has been set will also have their audio
-  // rerouted. This setting persists until cross-origin navigation occurs, the
-  // renderer reports an audio sink change to a device different from |id|, or
-  // this method is called again.
-  void SetAudioSinkId(const std::optional<std::string>& id) override;
-
   // Mute/Unmute the microphone for a WebRTC session.
   void ToggleMicrophone() override;
 
@@ -272,14 +232,6 @@ class MediaSessionImpl : public MediaSession,
   // Hang up a WebRTC session.
   void HangUp() override;
 
-  // Brings the associated tab into focus.
-  void Raise() override;
-
-  // Mute or unmute the media player.
-  void SetMute(bool mute) override;
-
-  void RequestMediaRemoting() override;
-
   // Downloads the bitmap version of a MediaImage at least |minimum_size_px|
   // and closest to |desired_size_px|. If the download failed, was too small or
   // the image did not come from the media session then returns a null image.
@@ -288,29 +240,6 @@ class MediaSessionImpl : public MediaSession,
       int minimum_size_px,
       int desired_size_px,
       GetMediaImageBitmapCallback callback) override;
-
-  // Called to report to all players that the auto picture in picture
-  // information changed.
-  void ReportAutoPictureInPictureInfoChanged() override;
-
-  const base::UnguessableToken& audio_focus_group_id() const {
-    return audio_focus_group_id_;
-  }
-
-  void OnMediaMutedStatusChanged(bool mute);
-
-  void OnPictureInPictureAvailabilityChanged();
-
-  // Called when any of the normal players have switched to a different audio
-  // output device.
-  void OnAudioOutputSinkIdChanged();
-
-  // Called when any of the normal players can no longer support audio output
-  // device switching.
-  void OnAudioOutputSinkChangingDisabled();
-
-  // Called when any of the normal players video visibility changes.
-  CONTENT_EXPORT void OnVideoVisibilityChanged();
 
   // Returns whether the action should be routed to |routed_service_|.
   CONTENT_EXPORT bool ShouldRouteAction(
@@ -330,12 +259,6 @@ class MediaSessionImpl : public MediaSession,
   // Returns a WeakPtr to `this`.
   base::WeakPtr<MediaSessionImpl> GetWeakPtr();
 
-  CONTENT_EXPORT bool HasImageCacheForTest(const GURL& image_url) const;
-
-  // Make sure that all observers have received any pending callbacks from us,
-  // that might otherwise be sitting in a message pipe somewhere.
-  void flush_observers_for_testing() { observers_.FlushForTesting(); }
-
  private:
   friend class content::WebContentsUserData<MediaSessionImpl>;
   friend class MediaSessionImplBrowserTest;
@@ -349,8 +272,6 @@ class MediaSessionImpl : public MediaSession,
   friend class MediaSessionImplDurationThrottleTest;
   friend class MediaInternalsAudioFocusTest;
   friend class WebAppSystemMediaControlsBrowserTest;
-
-  CONTENT_EXPORT void RemoveAllPlayersForTest();
 
   // Representation of a player for the MediaSessionImpl.
   struct PlayerIdentifier {
@@ -386,10 +307,6 @@ class MediaSessionImpl : public MediaSession,
                                const std::vector<SkBitmap>& bitmaps,
                                const std::vector<gfx::Size>& sizes);
 
-  // Called when system audio focus has been requested and whether the request
-  // was granted.
-  void OnSystemAudioFocusRequested(bool result);
-
   CONTENT_EXPORT void OnSuspendInternal(MediaSession::SuspendType suspend_type,
                                         State new_state);
   CONTENT_EXPORT void OnResumeInternal(MediaSession::SuspendType suspend_type);
@@ -402,18 +319,8 @@ class MediaSessionImpl : public MediaSession,
   // It sets audio_focus_state_ and notifies observers about the state change.
   void SetAudioFocusState(State audio_focus_state);
 
-  // Flushes any mojo bindings for testing.
-  CONTENT_EXPORT void FlushForTesting();
-
   // Notifies |observers_| and |delegate_| that |MediaSessionInfo| has changed.
   void RebuildAndNotifyMediaSessionInfoChanged();
-
-  // Update the volume multiplier when ducking state changes.
-  void UpdateVolumeMultiplier();
-
-  // Get the volume multiplier, which depends on whether the media session is
-  // ducking.
-  double GetVolumeMultiplier() const;
 
   CONTENT_EXPORT bool AddOneShotPlayer(MediaSessionPlayerObserver* observer,
                                        int player_id);
@@ -450,27 +357,6 @@ class MediaSessionImpl : public MediaSession,
   void BuildMetadata(media_session::MediaMetadata& metadata,
                      std::vector<media_session::MediaImage>& artwork);
 
-  bool IsPictureInPictureAvailable() const;
-
-  // Iterates over all |normal_players_| and returns true if any of the players'
-  // videos is sufficiently visible, false otherwise.
-  CONTENT_EXPORT bool HasSufficientlyVisibleVideo() const;
-
-  // Iterates over all |normal_players_| and returns true if any of the players'
-  // videos is sufficiently visible, false otherwise.
-  //
-  // This is very similar to `HasSufficientlyVisibleVideo`, however this method
-  // is used to get notifications on demand, while `HasSufficientlyVisibleVideo`
-  // is constantly reporting visibility.
-  void GetVisibility(GetVisibilityCallback get_visibility_callback) override;
-
-  // Returns the device ID for the audio output device being used by all of the
-  // normal players. If the players are not all using the same audio output
-  // device, the id of the default device will be returned.
-  std::string GetSharedAudioOutputDeviceId() const;
-
-  bool IsAudioOutputDeviceSwitchingSupported() const;
-
   // Called when a MediaSessionAction is received. The action will be forwarded
   // to blink::MediaSession corresponding to the current routed service.
   void DidReceiveAction(media_session::mojom::MediaSessionAction action,
@@ -486,33 +372,6 @@ class MediaSessionImpl : public MediaSession,
   // Calls the callback with each |PlayerIdentifier| for every player associated
   // with this media session.
   void ForAllPlayers(base::RepeatingCallback<void(const PlayerIdentifier&)>);
-
-  // Restrict duration update under certain frequency.
-  std::optional<media_session::MediaPosition> MaybeGuardDurationUpdate(
-      std::optional<media_session::MediaPosition> position);
-
-  void IncreaseDurationUpdateAllowance();
-
-  void ResetDurationUpdateGuard();
-
-  CONTENT_EXPORT void SetShouldThrottleDurationUpdateForTest(
-      bool should_throttle);
-
-  // Notifies a player of the last known auto picture-in-picture information.
-  // This is used to keep newly added players updated with the latest
-  // information.
-  void NotifyPlayerOfAutoPictureInPictureInfo(
-      MediaSessionPlayerObserver* observer,
-      int player_id);
-
-  // Duration update allowance is inscreasing by 1 every 20 seconds, and
-  // capped at 3. Every duration updates will consume 1 allowance, and
-  // if updates happen when we have 0 allowance, we consider the media as
-  // a livestream and stop instreasing allowance until the time difference
-  // between two updates is greater than 20 seconds.
-  CONTENT_EXPORT static constexpr int kDurationUpdateMaxAllowance = 3;
-  CONTENT_EXPORT static constexpr base::TimeDelta
-      kDurationUpdateAllowanceIncreaseInterval = base::Seconds(20);
 
   // A set of actions supported by |routed_service_| and the current media
   // session.
@@ -549,32 +408,6 @@ class MediaSessionImpl : public MediaSession,
 
   // The last updated |MediaPosition| that was sent to |observers_|.
   std::optional<media_session::MediaPosition> position_;
-
-  // The ducking state of this media session. The initial value is |false|, and
-  // is set to |true| after StartDucking(), and will be set to |false| after
-  // StopDucking().
-  bool is_ducking_;
-
-  // True if we should unduck when we gain audio focus. This is set to true each
-  // time we request focus, and set to false if the AudioFocusManager tells us
-  // to duck. If our request is granted and this is still true, we will unduck.
-  // If false (because we were told to duck after our request began) we will
-  // remain ducked, as that is the intended state the AudioFocusManager expects.
-  bool should_unduck_on_focus_gained_ = true;
-
-  base::UnguessableToken audio_focus_group_id_ = base::UnguessableToken::Null();
-
-  double ducking_volume_multiplier_;
-
-  // True if the WebContents associated with this MediaSessionImpl is focused.
-  bool focused_ = false;
-
-  bool is_muted_ = false;
-
-  // Used to persist audio device selection between navigations on the same
-  // origin.
-  url::Origin origin_;
-  std::optional<std::string> audio_device_id_for_origin_;
 
   class PageData : public content::PageUserData<PageData> {
    public:
@@ -630,31 +463,10 @@ class MediaSessionImpl : public MediaSession,
 
   mojo::RemoteSet<media_session::mojom::MediaSessionObserver> observers_;
 
-  base::RepeatingTimer duration_update_allowance_timer_;
-
-  bool is_throttling_ = false;
-
-  // This is guaranteed to be reset to |kDurationUpdateMaxAllowance| at
-  // first update because |guarding_player_id_| is always a mismatch
-  // at first, and will trigger a reset.
-  int duration_update_allowance_ = 0;
-
-  bool should_throttle_duration_update_ = false;
-
-  std::optional<PlayerIdentifier> guarding_player_id_;
-
-  // Used by tests to force media sessions to be ignored when finding a new
-  // active session.
-  bool always_ignore_for_active_session_for_testing_ = false;
-
   // True if the given media has infinite duration OR has a duration that
   // changes often enough to be considered live. See
   // `MaybeGuardDurationUpdate()` for details on duration changes.
   bool is_considered_live_ = false;
-
-  // The last auto picture-in-picture information that was sent to players.
-  std::optional<media::PictureInPictureEventsInfo::AutoPipInfo>
-      last_auto_picture_in_picture_info_;
 
   base::WeakPtrFactory<MediaSessionImpl> weak_factory_{this};
 

@@ -66,7 +66,6 @@ class CORE_EXPORT PictureInPictureController
     kVideoTrackNotAvailable,
     kDisabledByPermissionsPolicy,
     kDisabledByAttribute,
-    kAutoPipAndroid,
 
     // An active document that's already a picture-in-picture document may not
     // re-enter picture-in-picture mode.

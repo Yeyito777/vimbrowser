@@ -169,17 +169,7 @@ class MODULES_EXPORT AudioContext final
   void RequestSeekForward(base::TimeDelta seek_time) override {}
   void RequestSeekBackward(base::TimeDelta seek_time) override {}
   void RequestSeekTo(base::TimeDelta seek_time) override {}
-  void RequestEnterPictureInPicture() override {}
-  void RequestMute(bool mute) override {}
-  void SetVolumeMultiplier(double multiplier) override;
-  void SetPersistentState(bool persistent) override {}
-  void SetAudioSinkId(const String&) override {}
   void SuspendForFrameClosed() override {}
-  void RequestVisibility(
-      RequestVisibilityCallback request_visibility_cb) override {}
-  void RecordAutoPictureInPictureInfo(
-      const media::PictureInPictureEventsInfo::AutoPipInfo&
-          auto_picture_in_picture_info) override {}
 
   // BaseAudioContext override to enable UseCounter.
   // https://webaudio.github.io/web-audio-api/#BaseAudioContext
@@ -215,10 +205,6 @@ class MODULES_EXPORT AudioContext final
   RealtimeAudioDestinationNode* GetRealtimeAudioDestinationNode() const;
 
   void HandleAudibility(AudioBus* destination_bus);
-
-  // Adjusts the output volume of the rendered audio in case we are being
-  // ducked.
-  void HandleVolumeMultiplier(AudioBus* destination_bus);
 
   AudioCallbackMetric GetCallbackMetric() const;
 
@@ -507,11 +493,6 @@ class MODULES_EXPORT AudioContext final
 
   // ID used for mojo communication with the MediaPlayerHost.
   const int player_id_;
-
-  // Volume multiplier applied to audio output. Used to duck audio when the
-  // MediaPlayerHost requests ducking. Only written on the main thread and only
-  // read on the audio thread.
-  std::atomic<double> volume_multiplier_ = 1.0;
 
   HeapMojoAssociatedRemote<media::mojom::blink::MediaPlayerHost>
       media_player_host_;

@@ -122,12 +122,10 @@ class WebAudioSourceProviderImpl::TeeFilter
 
 WebAudioSourceProviderImpl::WebAudioSourceProviderImpl(
     scoped_refptr<media::SwitchableAudioRendererSink> sink,
-    media::MediaLog* media_log,
-    base::OnceClosure on_set_client_callback /* = base::OnceClosure()*/)
+    media::MediaLog* media_log)
     : sink_(std::move(sink)),
       tee_filter_(std::make_unique<TeeFilter>()),
-      media_log_(media_log),
-      on_set_client_callback_(std::move(on_set_client_callback)) {}
+      media_log_(media_log) {}
 
 WebAudioSourceProviderImpl::~WebAudioSourceProviderImpl() = default;
 
@@ -161,9 +159,6 @@ void WebAudioSourceProviderImpl::SetClient(
     // ensures we have the same locking order when calling into |client_|.
     if (tee_filter_->initialized())
       set_format_cb_.Run();
-
-    if (on_set_client_callback_)
-      std::move(on_set_client_callback_).Run();
 
     return;
   }

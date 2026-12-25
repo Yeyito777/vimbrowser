@@ -14,7 +14,6 @@
 
 namespace content {
 
-class BrowserContext;
 class WebContents;
 class RenderFrameHost;
 
@@ -35,22 +34,8 @@ class MediaSession : public media_session::mojom::MediaSession {
   // exists. Returns null otherwise.
   CONTENT_EXPORT static MediaSession* GetIfExists(WebContents* contents);
 
-  // Returns the source identity for the given BrowserContext.
-  CONTENT_EXPORT static const base::UnguessableToken& GetSourceId(
-      BrowserContext* browser_context);
-
   CONTENT_EXPORT static WebContents* GetWebContentsFromRequestId(
       const base::UnguessableToken& request_id);
-
-  // Media item IDs have a shared namespace including both UnguessableTokens and
-  // strings.
-  // TODO(crbug.com/40798185): Use UnguessableToken only and remove this
-  // API.
-  CONTENT_EXPORT static WebContents* GetWebContentsFromRequestId(
-      const std::string& request_id);
-
-  CONTENT_EXPORT static const base::UnguessableToken&
-  GetRequestIdFromWebContents(WebContents* web_contents);
 
   // Tell the media session a user action has performed.
   virtual void DidReceiveAction(
@@ -61,13 +46,13 @@ class MediaSession : public media_session::mojom::MediaSession {
   // with an active media player.
   virtual RenderFrameHost* GetRoutedFrame() = 0;
 
-  // Returns the current media session info synchronously for a one-off request.
-  virtual media_session::mojom::MediaSessionInfoPtr
-  GetMediaSessionInfoSync() = 0;
-
-  // Report to all players that information related to automatic picture in
-  // picture has changed.
-  virtual void ReportAutoPictureInPictureInfoChanged() = 0;
+  // Pass an action to the page's handler for it.
+  virtual void SkipAd() = 0;
+  virtual void PreviousSlide() = 0;
+  virtual void NextSlide() = 0;
+  virtual void ToggleMicrophone() = 0;
+  virtual void ToggleCamera() = 0;
+  virtual void HangUp() = 0;
 
   // media_session.mojom.MediaSession overrides -------------------------------
 
@@ -78,17 +63,6 @@ class MediaSession : public media_session::mojom::MediaSession {
   // Resume the media session.
   // |type| represents the origin of the request.
   void Resume(SuspendType suspend_type) override = 0;
-
-  // Let the media session start ducking such that the volume multiplier is
-  // reduced.
-  void StartDucking() override = 0;
-
-  // Let the media session stop ducking such that the volume multiplier is
-  // recovered.
-  void StopDucking() override = 0;
-
-  // Returns information about the MediaSession.
-  void GetMediaSessionInfo(GetMediaSessionInfoCallback callback) override = 0;
 
   // Returns debug information about the MediaSession.
   void GetDebugInfo(GetDebugInfoCallback callback) override = 0;
@@ -105,9 +79,6 @@ class MediaSession : public media_session::mojom::MediaSession {
   // Skip to the next track. If there is no next track then this will be a
   // no-op.
   void NextTrack() override = 0;
-
-  // Skip ad.
-  void SkipAd() override = 0;
 
   // Seek the media session from the current position. If the media cannot
   // seek then this will be a no-op. The |seek_time| is the time delta that
@@ -132,26 +103,6 @@ class MediaSession : public media_session::mojom::MediaSession {
   // the current playing media. If the media cannot seek then this will be a
   // no-op.
   void SeekTo(base::TimeDelta seek_time) override = 0;
-
-  // Scrub ("fast seek") the media session to a non-negative |seek_time| from
-  // the beginning of the current playing media. If the media cannot scrub then
-  // this will be a no-op. The client should call |SeekTo| to finish the
-  // scrubbing operation.
-  void ScrubTo(base::TimeDelta seek_time) override = 0;
-
-  // Enter picture-in-picture.
-  void EnterPictureInPicture() override = 0;
-
-  // Exit picture-in-picture.
-  void ExitPictureInPicture() override = 0;
-
-  // Returns whether or not MediaSession has any players that contain a video
-  // that is sufficiently visible.
-  //
-  // A sufficiently visible video is one that meets the visibility threshold
-  // defined by |HTMLVideoElement| (kVisibilityThreshold). |HTMLVideoElement|
-  // visibility is computed by the |MediaVideoVisibilityTracker|.
-  void GetVisibility(GetVisibilityCallback callback) override = 0;
 
  protected:
   MediaSession() = default;

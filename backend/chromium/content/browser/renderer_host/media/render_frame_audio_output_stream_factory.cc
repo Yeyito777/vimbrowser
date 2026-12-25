@@ -76,8 +76,6 @@ class RenderFrameAudioOutputStreamFactory::Core final
       mojo::PendingReceiver<blink::mojom::RendererAudioOutputStreamFactory>
           receiver);
 
-  void SetAuthorizedDeviceIdForGlobalMediaControls(
-      std::string hashed_device_id);
 
  private:
   // This class implements media::mojom::AudioOutputStreamProvider for a single
@@ -209,12 +207,6 @@ RenderFrameAudioOutputStreamFactory::~RenderFrameAudioOutputStreamFactory() {
       FROM_HERE, base::DoNothingWithBoundArgs(std::move(core_)));
 }
 
-void RenderFrameAudioOutputStreamFactory::
-    SetAuthorizedDeviceIdForGlobalMediaControls(std::string hashed_device_id) {
-  core_->SetAuthorizedDeviceIdForGlobalMediaControls(
-      std::move(hashed_device_id));
-}
-
 RenderFrameAudioOutputStreamFactory::Core::Core(
     RenderFrameHost* frame,
     media::AudioSystem* audio_system,
@@ -252,12 +244,6 @@ void RenderFrameAudioOutputStreamFactory::Core::Init(
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
 
   receiver_.Bind(std::move(receiver));
-}
-
-void RenderFrameAudioOutputStreamFactory::Core::
-    SetAuthorizedDeviceIdForGlobalMediaControls(std::string hashed_device_id) {
-  authorization_handler_.SetAuthorizedDeviceIdForGlobalMediaControls(
-      std::move(hashed_device_id));
 }
 
 void RenderFrameAudioOutputStreamFactory::Core::RequestDeviceAuthorization(

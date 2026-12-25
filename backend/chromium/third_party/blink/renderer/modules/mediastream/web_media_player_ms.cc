@@ -342,7 +342,6 @@ WebMediaPlayerMS::WebMediaPlayerMS(
       initial_audio_output_device_id_(sink_id),
       volume_(1.0),
       volume_before_muted_(1.0),
-      volume_multiplier_(1.0),
       should_play_upon_shown_(false),
       create_bridge_callback_(std::move(create_bridge_callback)),
       stop_force_begin_frames_timer_(
@@ -868,7 +867,7 @@ void WebMediaPlayerMS::SetVolume(double volume) {
   }
 
   if (audio_renderer_.get())
-    audio_renderer_->SetVolume(volume_ * volume_multiplier_);
+    audio_renderer_->SetVolume(volume_);
   client_->DidPlayerMutedStatusChange(volume == 0.0);
 }
 
@@ -1182,11 +1181,6 @@ void WebMediaPlayerMS::OnFrameHidden() {
   OnPageHidden();
 }
 
-void WebMediaPlayerMS::SetVolumeMultiplier(double multiplier) {
-  volume_multiplier_ = multiplier;
-  SetVolume(volume_);
-}
-
 void WebMediaPlayerMS::ActivateSurfaceLayerForVideo(
     media::VideoTransformation video_transform) {
   DCHECK(!bridge_);
@@ -1244,9 +1238,8 @@ void WebMediaPlayerMS::OnOpacityChanged(bool is_opaque) {
 
 bool WebMediaPlayerMS::IsInPictureInPicture() const {
   DCHECK(client_);
-  return (!client_->IsInAutoPIP() &&
-          client_->GetDisplayType() ==
-              WebMediaPlayer::DisplayType::kVideoPictureInPicture);
+  return client_->GetDisplayType() ==
+         WebMediaPlayer::DisplayType::kVideoPictureInPicture;
 }
 
 void WebMediaPlayerMS::RepaintInternal() {

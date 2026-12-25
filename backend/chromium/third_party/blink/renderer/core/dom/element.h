@@ -191,11 +191,10 @@ enum class ElementFlags {
   kIsCanvasOrInCanvasSubtree = 1 << 2,
   kContainsFullScreenElement = 1 << 3,
   kIsInTopLayer = 1 << 4,
-  kContainsPersistentVideo = 1 << 5,
-  kIsEligibleForElementCapture = 1 << 6,
-  kHasCheckedElementCaptureEligibility = 1 << 7,
+  kIsEligibleForElementCapture = 1 << 5,
+  kHasCheckedElementCaptureEligibility = 1 << 6,
 
-  kNumberOfElementFlags = 8,  // Size of bitfield used to store the flags.
+  kNumberOfElementFlags = 7,  // Size of bitfield used to store the flags.
 };
 
 enum class ShadowRootMode;
@@ -1590,11 +1589,6 @@ class CORE_EXPORT Element : public ContainerNode {
   }
   void SetContainsFullScreenElement(bool);
   void SetContainsFullScreenElementOnAncestorsCrossingFrameBoundaries(bool);
-
-  bool ContainsPersistentVideo() const {
-    return HasElementFlag(ElementFlags::kContainsPersistentVideo);
-  }
-  void SetContainsPersistentVideo(bool);
 
   bool IsInTopLayer() const {
     return HasElementFlag(ElementFlags::kIsInTopLayer);

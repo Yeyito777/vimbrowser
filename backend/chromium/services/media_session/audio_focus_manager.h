@@ -24,19 +24,9 @@ class UnguessableToken;
 
 namespace media_session {
 
-namespace test {
-class MockMediaSession;
-}  // namespace test
-
 class AudioFocusRequest;
 class MediaController;
 class MediaPowerDelegate;
-
-struct EnforcementState {
-  bool should_duck = false;
-  bool should_stop = false;
-  bool should_suspend = false;
-};
 
 class AudioFocusManager : public mojom::AudioFocusManager,
                           public mojom::AudioFocusManagerDebug,
@@ -54,35 +44,18 @@ class AudioFocusManager : public mojom::AudioFocusManager,
 
   // mojom::AudioFocusManager.
   void RequestAudioFocus(
-      mojo::PendingReceiver<mojom::AudioFocusRequestClient> receiver,
-      mojo::PendingRemote<mojom::MediaSession> session,
-      mojom::MediaSessionInfoPtr session_info,
-      mojom::AudioFocusType type,
-      RequestAudioFocusCallback callback) override;
-  void RequestGroupedAudioFocus(
       const base::UnguessableToken& request_id,
       mojo::PendingReceiver<mojom::AudioFocusRequestClient> receiver,
       mojo::PendingRemote<mojom::MediaSession> session,
       mojom::MediaSessionInfoPtr session_info,
       mojom::AudioFocusType type,
-      const base::UnguessableToken& group_id,
-      RequestGroupedAudioFocusCallback callback) override;
+      RequestAudioFocusCallback callback) override;
   void GetFocusRequests(GetFocusRequestsCallback callback) override;
   void AddObserver(
       mojo::PendingRemote<mojom::AudioFocusObserver> observer) override;
   void SetSource(const base::UnguessableToken& identity,
                  const std::string& name) override;
-  void SetEnforcementMode(mojom::EnforcementMode mode) override;
-  void AddSourceObserver(
-      const base::UnguessableToken& source_id,
-      mojo::PendingRemote<mojom::AudioFocusObserver> observer) override;
-  void GetSourceFocusRequests(const base::UnguessableToken& source_id,
-                              GetFocusRequestsCallback callback) override;
   void RequestIdReleased(const base::UnguessableToken& request_id) override;
-  void StartDuckingAllAudio(const std::optional<base::UnguessableToken>&
-                                exempted_request_id) override;
-  void StopDuckingAllAudio() override;
-  void FlushForTesting(FlushForTestingCallback callback) override;
 
   // mojom::AudioFocusManagerDebug.
   void GetDebugInfoForRequest(const RequestId& request_id,
@@ -109,12 +82,7 @@ class AudioFocusManager : public mojom::AudioFocusManager,
       mojo::PendingReceiver<mojom::MediaControllerManager> receiver);
 
  private:
-  friend class AudioFocusManagerTest;
   friend class AudioFocusRequest;
-  friend class MediaControllerTest;
-  friend class test::MockMediaSession;
-
-  class SourceObserverHolder;
 
   // ReceiverContext stores associated metadata for mojo binding.
   struct ReceiverContext {
@@ -130,8 +98,6 @@ class AudioFocusManager : public mojom::AudioFocusManager,
   void RequestAudioFocusInternal(std::unique_ptr<AudioFocusRequest>,
                                  mojom::AudioFocusType);
   void AbandonAudioFocusInternal(RequestId);
-
-  void EnforceAudioFocus();
 
   void MaybeUpdateActiveSession();
 
@@ -149,17 +115,6 @@ class AudioFocusManager : public mojom::AudioFocusManager,
 
   bool IsSessionOnTopOfAudioFocusStack(RequestId id,
                                        mojom::AudioFocusType type) const;
-
-  bool ShouldSessionBeSuspended(const AudioFocusRequest* session,
-                                const EnforcementState& state) const;
-  bool ShouldSessionBeDucked(const AudioFocusRequest* session,
-                             const EnforcementState& state) const;
-
-  void EnforceSingleSession(AudioFocusRequest* session,
-                            const EnforcementState& state);
-
-  // Removes unbound or faulty source observers.
-  void CleanupSourceObservers();
 
   // This |MediaController| acts as a proxy for controlling the active
   // |MediaSession| over mojo.
@@ -179,21 +134,12 @@ class AudioFocusManager : public mojom::AudioFocusManager,
   // themselves before being destroyed.
   mojo::RemoteSet<mojom::AudioFocusObserver> observers_;
 
-  // Manages individual source observers.
-  std::vector<std::unique_ptr<SourceObserverHolder>> source_observers_;
-
   // A stack of Mojo interface pointers and their requested audio focus type.
   // A MediaSession must abandon audio focus before its destruction.
   std::list<std::unique_ptr<AudioFocusRequest>> audio_focus_stack_;
 
   // Controls media playback when device power events occur.
   std::unique_ptr<MediaPowerDelegate> power_delegate_;
-
-  mojom::EnforcementMode enforcement_mode_;
-
-  bool ducking_all_audio_ = false;
-
-  std::optional<base::UnguessableToken> ducking_exempted_request_id_;
 
   // Adding observers should happen on the same thread that the service is
   // running on.

@@ -73,8 +73,6 @@ class CONTENT_EXPORT VideoPictureInPictureWindowControllerImpl
   void PreviousSlide() override;
   void NextSlide() override;
   void SeekTo(base::TimeDelta time) override;
-  void SetOnWindowCreatedNotifyObserversCallback(
-      base::OnceClosure on_window_created_notify_observers_callback) override;
 
   void GetMediaImage(
       const media_session::MediaImage& image,
@@ -248,9 +246,6 @@ class CONTENT_EXPORT VideoPictureInPictureWindowControllerImpl
 
   // The origin of the initiator.
   std::optional<url::Origin> origin_;
-
-  // Callback to notify the observers about the video PiP window creation event.
-  base::OnceClosure on_window_created_notify_observers_callback_;
 
   WEB_CONTENTS_USER_DATA_KEY_DECL();
 };

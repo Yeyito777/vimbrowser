@@ -67,11 +67,6 @@ class VideoPictureInPictureWindowController
       int desired_size_px,
       MediaSession::GetMediaImageBitmapCallback callback) = 0;
 
-  // Called to set the callback to notify the observers that window has been
-  // created.
-  virtual void SetOnWindowCreatedNotifyObserversCallback(
-      base::OnceClosure on_window_created_notify_observers_callback) = 0;
-
  protected:
   // Use PictureInPictureWindowController::GetOrCreateForWebContents() to
   // create an instance.

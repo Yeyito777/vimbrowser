@@ -434,22 +434,10 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
   if (initial_cdm)
     SetCdmInternal(initial_cdm);
 
-  auto on_audio_source_provider_set_client_callback =
-      ConvertToBaseOnceCallback(CrossThreadBindOnce(
-          [](base::WeakPtr<WebMediaPlayerImpl> self,
-             MediaPlayerClient* const client) {
-            if (!self) {
-              return;
-            }
-            client->DidDisableAudioOutputSinkChanges();
-          },
-          weak_this_, CrossThreadUnretained(client_)));
-
   // TODO(xhwang): When we use an external Renderer, many methods won't work,
   // e.g. GetCurrentFrameFromCompositor(). See http://crbug.com/41143892.
   audio_source_provider_ = base::MakeRefCounted<WebAudioSourceProviderImpl>(
-      std::move(audio_renderer_sink), media_log_.get(),
-      std::move(on_audio_source_provider_set_client_callback));
+      std::move(audio_renderer_sink), media_log_.get());
 
   memory_usage_reporting_timer_.SetTaskRunner(
       frame_->GetTaskRunner(TaskType::kInternalMedia));
@@ -627,12 +615,8 @@ void WebMediaPlayerImpl::OnDisplayTypeChanged(
 
     if (display_type == WebMediaPlayer::DisplayType::kVideoPictureInPicture) {
       // In picture in picture mode, since the video is compositing in the PIP
-      // windows, stop composting it in the original window. One exception is
-      // for persistent video, where can happen in auto-pip mode, where the
-      // video is not playing in the regular Picture-in-Picture mode.
-      if (!client_->IsInAutoPIP()) {
-        client_->SetCcLayer(nullptr);
-      }
+      // windows, stop composting it in the original window.
+      client_->SetCcLayer(nullptr);
 
       // Resumes playback if it was paused when hidden.
       if (IsPausedBecauseFrameHidden() || IsPausedBecausePageHidden()) {
@@ -900,7 +884,7 @@ void WebMediaPlayerImpl::SetVolume(double volume) {
   DVLOG(1) << __func__ << "(" << volume << ")";
   DCHECK(main_task_runner_->BelongsToCurrentThread());
   volume_ = volume;
-  pipeline_controller_->SetVolume(volume_ * volume_multiplier_);
+  pipeline_controller_->SetVolume(volume_);
   client_->DidPlayerMutedStatusChange(volume == 0.0);
 
   if (delegate_has_audio_ != HasUnmutedAudio()) {
@@ -2071,11 +2055,6 @@ void WebMediaPlayerImpl::OnFrameHidden() {
   UpdatePlayState();
 }
 
-void WebMediaPlayerImpl::SetVolumeMultiplier(double multiplier) {
-  volume_multiplier_ = multiplier;
-  SetVolume(volume_);
-}
-
 void WebMediaPlayerImpl::SetPoster(const WebURL& poster) {
   has_poster_ = !poster.IsEmpty();
 }
@@ -2970,19 +2949,6 @@ void WebMediaPlayerImpl::RegisterFrameSinkHierarchy() {
 void WebMediaPlayerImpl::UnregisterFrameSinkHierarchy() {
   if (bridge_)
     bridge_->UnregisterFrameSinkHierarchy();
-}
-
-void WebMediaPlayerImpl::RecordVideoOcclusionState(
-    std::string_view occlusion_state) {
-  media_log_->AddEvent<MediaLogEvent::kVideoOcclusionState>(
-      std::string(occlusion_state));
-}
-
-void WebMediaPlayerImpl::RecordAutoPictureInPictureInfo(
-    const media::PictureInPictureEventsInfo::AutoPipInfo&
-        auto_picture_in_picture_info) {
-  media_log_->AddEvent<MediaLogEvent::kAutoPictureInPictureInfoChanged>(
-      auto_picture_in_picture_info);
 }
 
 void WebMediaPlayerImpl::DidMediaMetadataChange() {

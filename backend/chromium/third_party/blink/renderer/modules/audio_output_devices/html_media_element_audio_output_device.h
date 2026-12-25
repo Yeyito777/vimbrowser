@@ -7,10 +7,10 @@
 
 #include "third_party/blink/renderer/bindings/core/v8/script_promise.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context_lifecycle_observer.h"
-#include "third_party/blink/renderer/core/html/media/audio_output_device_controller.h"
 #include "third_party/blink/renderer/core/html/media/html_media_element.h"
 #include "third_party/blink/renderer/modules/modules_export.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
+#include "third_party/blink/renderer/platform/supplementable.h"
 
 namespace blink {
 
@@ -19,8 +19,10 @@ class ScriptState;
 
 class MODULES_EXPORT HTMLMediaElementAudioOutputDevice final
     : public GarbageCollected<HTMLMediaElementAudioOutputDevice>,
-      public AudioOutputDeviceController {
+      public Supplement<HTMLMediaElement> {
  public:
+  static const char kSupplementName[];
+
   HTMLMediaElementAudioOutputDevice(HTMLMediaElement&);
 
   static HTMLMediaElementAudioOutputDevice& From(HTMLMediaElement&);
@@ -30,9 +32,6 @@ class MODULES_EXPORT HTMLMediaElementAudioOutputDevice final
                                                HTMLMediaElement&,
                                                const String& sink_id);
   void setSinkId(const String&);
-
-  // AudioOutputDeviceController implementation.
-  void SetSinkId(const String&) override;
 
   void Trace(Visitor*) const override;
 

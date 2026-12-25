@@ -42,30 +42,17 @@ class MediaController : public mojom::MediaController,
   void Suspend() override;
   void Resume() override;
   void Stop() override;
-  void ToggleSuspendResume() override;
   void AddObserver(
       mojo::PendingRemote<mojom::MediaControllerObserver> observer) override;
   void PreviousTrack() override;
   void NextTrack() override;
   void Seek(base::TimeDelta seek_time) override;
-  void SkipAd() override;
   void ObserveImages(mojom::MediaSessionImageType type,
                      int minimum_size_px,
                      int desired_size_px,
                      mojo::PendingRemote<mojom::MediaControllerImageObserver>
                          observer) override;
   void SeekTo(base::TimeDelta seek_time) override;
-  void ScrubTo(base::TimeDelta seek_time) override;
-  void EnterPictureInPicture() override;
-  void ExitPictureInPicture() override;
-  void SetAudioSinkId(const std::optional<std::string>& id) override;
-  void ToggleMicrophone() override;
-  void ToggleCamera() override;
-  void HangUp() override;
-  void Raise() override;
-  void SetMute(bool mute) override;
-  void RequestMediaRemoting() override;
-  void EnterAutoPictureInPicture() override;
 
   // mojom::MediaSessionObserver overrides.
   void MediaSessionInfoChanged(
@@ -84,10 +71,8 @@ class MediaController : public mojom::MediaController,
   void ClearMediaSession();
 
   void BindToInterface(mojo::PendingReceiver<mojom::MediaController> receiver);
-  void FlushForTesting();
 
  private:
-  friend class MediaControllerTest;
 
   class ImageObserverHolder;
 
@@ -114,9 +99,6 @@ class MediaController : public mojom::MediaController,
   // The current images for |session_|.
   base::flat_map<mojom::MediaSessionImageType, std::vector<MediaImage>>
       session_images_;
-
-  // The current images for the chapter at the index of the chapter list.
-  base::flat_map<int, std::vector<MediaImage>> chapter_images_;
 
   // Raw pointer to the media session we are controlling.
   raw_ptr<AudioFocusRequest> session_ = nullptr;
