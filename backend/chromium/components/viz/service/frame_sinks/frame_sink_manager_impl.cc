@@ -721,119 +721,52 @@ void FrameSinkManagerImpl::UpdateDebugRendererSettings(
 
 void FrameSinkManagerImpl::UpdateThrottlingRecursively(
     FrameSinkId frame_sink_id) {
-  const base::TimeDelta default_throttle =
-      global_throttle_interval_.value_or(base::TimeDelta());
+  RecurseChildren(frame_sink_id, [this](const FrameSinkId& child_id) {
+    if (auto* support = GetFrameSinkForId(child_id)) {
+      support->SetAllowThrottling(true);
+    }
+  });
 
-  // Clear throttling on all children
-  RecurseChildren(frame_sink_id,
-                  [this, &default_throttle](const FrameSinkId& child_id) {
-                    if (auto* support = GetFrameSinkForId(child_id)) {
-                      support->SetThrottleInterval(default_throttle);
-                      support->SetAllowThrottling(true);
-                    }
-                  });
-
-  bool check_throttles = ThrottleIntervalHasEffect();
-  bool check_captures = !captured_frame_sink_ids_.empty();
-
-  if (!check_throttles && !check_captures) {
+  if (captured_frame_sink_ids_.empty()) {
     return;
   }
 
-  base::flat_set<FrameSinkId> throttles;
-  base::flat_set<FrameSinkId> captures;
-
-  // Identify anything which would affect throttling from ancestors or
-  // descendants.
-  auto collect_roots = [&](const FrameSinkId& id, bool is_ancestor) {
-    // If an ancestor is throttled/captured, the current `frame_sink_id` acts as
-    // the root of that effect for this subtree update.
-    //
-    // This ensures we limit updates to only the current subtree, while also
-    // inheriting capture or throttle effects from parents.
-    const FrameSinkId& root = is_ancestor ? frame_sink_id : id;
-
-    if (check_throttles && frame_sink_ids_to_throttle_.contains(id)) {
-      throttles.insert(root);
-    }
-    if (check_captures && captured_frame_sink_ids_.contains(id)) {
-      captures.insert(root);
-    }
-  };
-
+  // If an ancestor is captured, throttling is off for the whole subtree.
+  bool ancestor_captured = false;
   RecurseParents(frame_sink_id, [&](const FrameSinkId& parent) {
-    if (parent != frame_sink_id) {
-      collect_roots(parent, /*is_ancestor=*/true);
+    if (parent != frame_sink_id && captured_frame_sink_ids_.contains(parent)) {
+      ancestor_captured = true;
     }
   });
+  if (ancestor_captured) {
+    DisallowThrottling(frame_sink_id);
+    return;
+  }
 
-  RecurseChildren(frame_sink_id, [&](const FrameSinkId& child) {
-    collect_roots(child, /*is_ancestor=*/false);
-  });
-
-  // Apply the identified rules.
-  ApplyThrottlingRules(throttles, captures);
-}
-
-void FrameSinkManagerImpl::Throttle(const std::vector<FrameSinkId>& ids,
-                                    base::TimeDelta interval) {
-  frame_sink_ids_to_throttle_ = base::flat_set<FrameSinkId>(ids);
-  throttle_interval_ = interval;
-  UpdateThrottling();
-}
-
-void FrameSinkManagerImpl::StartThrottlingAllFrameSinks(
-    base::TimeDelta interval) {
-  global_throttle_interval_ = interval;
-  UpdateThrottling();
-}
-
-void FrameSinkManagerImpl::StopThrottlingAllFrameSinks() {
-  global_throttle_interval_ = std::nullopt;
-  UpdateThrottling();
-}
-
-void FrameSinkManagerImpl::ApplyThrottlingRules(
-    const base::flat_set<FrameSinkId>& throttled_roots,
-    const base::flat_set<FrameSinkId>& captured_roots) {
-  // Apply throttling
-  if (ThrottleIntervalHasEffect()) {
-    for (const auto& id : throttled_roots) {
-      RecurseChildren(id, [this](const FrameSinkId& frame_sink_id) {
-        if (auto* support = GetFrameSinkForId(frame_sink_id)) {
-          support->SetThrottleInterval(throttle_interval_);
-        }
-      });
+  RecurseChildren(frame_sink_id, [this](const FrameSinkId& child_id) {
+    if (captured_frame_sink_ids_.contains(child_id)) {
+      DisallowThrottling(child_id);
     }
-  }
+  });
+}
 
-  // Do not allow throttling on frame sinks currently being captured.
-  for (const auto& id : captured_roots) {
-    RecurseChildren(id, [this](const FrameSinkId& frame_sink_id) {
-      if (auto* support = GetFrameSinkForId(frame_sink_id)) {
-        support->SetAllowThrottling(false);
-      }
-    });
-  }
+void FrameSinkManagerImpl::DisallowThrottling(
+    const FrameSinkId& captured_root) {
+  RecurseChildren(captured_root, [this](const FrameSinkId& frame_sink_id) {
+    if (auto* support = GetFrameSinkForId(frame_sink_id)) {
+      support->SetAllowThrottling(false);
+    }
+  });
 }
 
 void FrameSinkManagerImpl::UpdateThrottling() {
-  // Update throttling on all frame sinks to an initial state, which is
-  // either the global state or the unthrottled state.
-  const base::TimeDelta gloabl_throttle =
-      global_throttle_interval_.value_or(base::TimeDelta());
-
   for (auto& [id, support] : support_map_) {
-    support->SetThrottleInterval(gloabl_throttle);
     support->SetAllowThrottling(true);
   }
 
-  ApplyThrottlingRules(frame_sink_ids_to_throttle_, captured_frame_sink_ids_);
-}
-
-bool FrameSinkManagerImpl::ThrottleIntervalHasEffect() const {
-  return !global_throttle_interval_ ||
-         throttle_interval_ > global_throttle_interval_;
+  for (const FrameSinkId& id : captured_frame_sink_ids_) {
+    DisallowThrottling(id);
+  }
 }
 
 void FrameSinkManagerImpl::CacheSurfaceAnimationManager(

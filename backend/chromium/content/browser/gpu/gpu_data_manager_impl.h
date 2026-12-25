@@ -60,8 +60,6 @@ class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager {
   gpu::GpuFeatureStatus GetFeatureStatus(gpu::GpuFeatureType feature) override;
   bool GpuAccessAllowed(std::string* reason) override;
   bool IsEssentialGpuInfoAvailable() override;
-  void RequestVideoMemoryUsageStatsUpdate(
-      VideoMemoryUsageStatsCallback callback) override;
   // TODO(kbr): the threading model for the GpuDataManagerObservers is
   // not well defined, and it's impossible for callers to correctly
   // delete observers from anywhere except in one of the observer's
@@ -165,10 +163,6 @@ class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager {
   // Returns false if the latest GPUInfo gl_renderer is from SwiftShader or
   // Disabled (in the viz case).
   bool IsGpuProcessUsingHardwareGpu() const;
-
-  // State tracking allows us to customize GPU process launch depending on
-  // whether we are in the foreground or background.
-  void SetApplicationVisible(bool is_visible);
 
 #if BUILDFLAG(IS_LINUX)
   bool IsGpuMemoryBufferNV12Supported();

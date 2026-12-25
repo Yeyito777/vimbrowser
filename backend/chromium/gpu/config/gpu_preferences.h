@@ -161,19 +161,10 @@ struct GPU_CONFIG_EXPORT GpuPreferences {
   // Ignores GPU blocklist.
   bool ignore_gpu_blocklist = false;
 
-  // Start the watchdog suspended, as the app is already backgrounded and won't
-  // send a background/suspend signal.
-  bool watchdog_starts_backgrounded = false;
-
   // ===================================
   // Settings from //gpu/command_buffer/service/gpu_switches.h
   // The type of the GrContext or Graphite Context.
   GrContextType gr_context_type = GrContextType::kGL;
-
-  // ===================================
-  // Settings from //cc/base/switches.h
-  // Enable the GPU benchmarking extension; used by tests only.
-  bool enable_gpu_benchmarking_extension = false;
 
   // Enable the WebGPU command buffer.
   bool enable_webgpu = false;

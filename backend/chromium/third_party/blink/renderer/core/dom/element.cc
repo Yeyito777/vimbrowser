@@ -6466,46 +6466,6 @@ const RegionCaptureCropId* Element::GetRegionCaptureCropId() const {
   return nullptr;
 }
 
-void Element::SetTrackedElementRect(std::unique_ptr<TrackedElementRect> rect) {
-  ElementRareDataVector& rare_data = EnsureRareData();
-  CHECK(!rare_data.GetTrackedElementRect());
-
-  data_ = rare_data.SetTrackedElementRect(std::move(rect));
-
-  // If a LayoutObject does not yet exist, this full paint invalidation
-  // will occur automatically after it is created.
-  if (LayoutObject* layout_object = GetLayoutObject()) {
-    // The highlight data needs to be propagated to the paint system.
-    layout_object->SetShouldDoFullPaintInvalidation();
-    if (auto* layout_inline = DynamicTo<LayoutInline>(layout_object)) {
-      layout_inline->UpdateShouldCreateBoxFragment();
-    }
-  }
-}
-
-const TrackedElementRect* Element::GetTrackedElementRect() const {
-  if (const ElementRareDataVector* data = RareData()) {
-    return data->GetTrackedElementRect();
-  }
-  return nullptr;
-}
-
-void Element::ClearTrackedElementRect() {
-  if (ElementRareDataVector* data = RareData()) {
-    data->ClearTrackedElementRect();
-  }
-
-  // If a LayoutObject does not yet exist, this full paint invalidation
-  // will occur automatically after it is created.
-  if (LayoutObject* layout_object = GetLayoutObject()) {
-    // The lack of highlight data needs to be propagated to the paint system.
-    layout_object->SetShouldDoFullPaintInvalidation();
-    if (auto* layout_inline = DynamicTo<LayoutInline>(layout_object)) {
-      layout_inline->UpdateShouldCreateBoxFragment();
-    }
-  }
-}
-
 void Element::SetRestrictionTargetId(std::unique_ptr<RestrictionTargetId> id) {
   ElementRareDataVector& rare_data = EnsureRareData();
   CHECK(!rare_data.GetRestrictionTargetId());

@@ -26,7 +26,6 @@
 #include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
 #include "components/viz/service/hit_test/hit_test_aggregator.h"
 #include "third_party/abseil-cpp/absl/functional/overload.h"
-#include "ui/base/ozone_buildflags.h"
 #include "ui/gfx/geometry/skia_conversions.h"
 
 #if BUILDFLAG(IS_MAC)
@@ -105,16 +104,6 @@ RootCompositorFrameSinkImpl::Create(
   // with a different compositing mode.
   if (!output_surface)
     return nullptr;
-
-  // If we need swap size notifications tell the output surface now.
-  output_surface->SetNeedsSwapSizeNotifications(
-      params->send_swap_size_notifications);
-
-#if BUILDFLAG(IS_LINUX) && BUILDFLAG(SUPPORTS_OZONE_X11)
-  // For X11, we need notify client about swap completion after resizing, so the
-  // client can use it for synchronize with X11 WM.
-  output_surface->SetNeedsSwapSizeNotifications(true);
-#endif  // BUILDFLAG(IS_LINUX) && BUILDFLAG(SUPPORTS_OZONE_X11)
 
   // Create some sort of a BeginFrameSource, depending on the platform and
   // |params|.
@@ -519,18 +508,16 @@ void RootCompositorFrameSinkImpl::DisplayDidReceiveCALayerParams(
 #endif
 }
 
+#if BUILDFLAG(IS_LINUX)
+// The client uses this to stay in step with the X11 window manager.
 void RootCompositorFrameSinkImpl::DisplayDidCompleteSwapWithSize(
     const gfx::Size& pixel_size) {
-#if BUILDFLAG(IS_LINUX) && BUILDFLAG(SUPPORTS_OZONE_X11)
   if (display_client_ && pixel_size != last_swap_pixel_size_) {
     last_swap_pixel_size_ = pixel_size;
     display_client_->DidCompleteSwapWithNewSize(last_swap_pixel_size_);
   }
-#else  // !BUILDFLAG(IS_ANDROID) && !(BUILDFLAG(IS_LINUX) &&
-       // BUILDFLAG(SUPPORTS_OZONE_X11))
-  NOTREACHED();
-#endif
 }
+#endif
 
 void RootCompositorFrameSinkImpl::SetPreferredFrameInterval(
     base::TimeDelta interval) {

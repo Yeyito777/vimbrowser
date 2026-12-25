@@ -50,7 +50,6 @@
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/geometry/vector2d.h"
 #include "ui/gfx/native_ui_types.h"
-#include "ui/gfx/overlay_transform.h"
 
 namespace base {
 class SingleThreadTaskRunner;
@@ -198,12 +197,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
 
   const gfx::DisplayColorSpaces& display_color_spaces() const {
     return display_color_spaces_;
-  }
-
-  // Set the transform/rotation info for the display output surface.
-  void SetDisplayTransformHint(gfx::OverlayTransform hint);
-  gfx::OverlayTransform display_transform_hint() const {
-    return host_->display_transform_hint();
   }
 
   const viz::LocalSurfaceId& local_surface_id_from_parent() const {

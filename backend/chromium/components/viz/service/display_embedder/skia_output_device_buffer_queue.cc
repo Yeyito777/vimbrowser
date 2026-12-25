@@ -146,16 +146,11 @@ SkiaOutputDeviceBufferQueue::SkiaOutputDeviceBufferQueue(
   capabilities_.number_of_buffers = 3;
   capabilities_.renderer_allocates_images = true;
 
-  capabilities_.orientation_mode = OutputSurface::OrientationMode::kHardware;
-
   capabilities_.max_pending_swaps = capabilities_.number_of_buffers - 1;
 
   DCHECK_LT(capabilities_.max_pending_swaps, capabilities_.number_of_buffers);
 
   presenter_->InitializeCapabilities(&capabilities_);
-
-  if (capabilities_.supports_post_sub_buffer)
-    capabilities_.supports_target_damage = true;
 
 #if BUILDFLAG(IS_MAC)
   presenter_->SetMaxPendingSwaps(capabilities_.max_pending_swaps);
@@ -253,8 +248,8 @@ void SkiaOutputDeviceBufferQueue::Present(
 
   presenter_->Present(
       base::BindOnce(&SkiaOutputDeviceBufferQueue::DoFinishSwapBuffers,
-                     weak_ptr_.GetWeakPtr(), GetSwapBuffersSize(),
-                     std::move(frame), std::move(committed_overlay_mailboxes_)),
+                     weak_ptr_.GetWeakPtr(), image_size_, std::move(frame),
+                     std::move(committed_overlay_mailboxes_)),
       std::move(feedback), frame.data);
   committed_overlay_mailboxes_.clear();
   std::swap(committed_overlay_mailboxes_, pending_overlay_mailboxes_);
@@ -320,7 +315,7 @@ void SkiaOutputDeviceBufferQueue::DoFinishSwapBuffers(
                 });
 
   FinishSwapBuffers(std::move(result), size, std::move(frame),
-                    /*damage_area=*/std::nullopt, std::move(released_overlays));
+                    std::move(released_overlays));
 
   if (has_in_use_overlays) {
     // Try again later, even if no further swaps happen.
@@ -378,22 +373,6 @@ void SkiaOutputDeviceBufferQueue::ReleaseOverlays() {
   }
 }
 
-gfx::Size SkiaOutputDeviceBufferQueue::GetSwapBuffersSize() {
-  switch (overlay_transform_) {
-    case gfx::OVERLAY_TRANSFORM_ROTATE_CLOCKWISE_90:
-    case gfx::OVERLAY_TRANSFORM_ROTATE_CLOCKWISE_270:
-    case gfx::OVERLAY_TRANSFORM_FLIP_VERTICAL_CLOCKWISE_90:
-    case gfx::OVERLAY_TRANSFORM_FLIP_VERTICAL_CLOCKWISE_270:
-      return gfx::Size(image_size_.height(), image_size_.width());
-    case gfx::OVERLAY_TRANSFORM_INVALID:
-    case gfx::OVERLAY_TRANSFORM_NONE:
-    case gfx::OVERLAY_TRANSFORM_FLIP_HORIZONTAL:
-    case gfx::OVERLAY_TRANSFORM_FLIP_VERTICAL:
-    case gfx::OVERLAY_TRANSFORM_ROTATE_CLOCKWISE_180:
-      return image_size_;
-  }
-}
-
 bool SkiaOutputDeviceBufferQueue::Reshape(const ReshapeParams& params) {
   DCHECK(pending_overlay_mailboxes_.empty());
   if (!presenter_->Reshape(params)) {
@@ -404,7 +383,6 @@ bool SkiaOutputDeviceBufferQueue::Reshape(const ReshapeParams& params) {
     return false;
   }
 
-  overlay_transform_ = params.transform;
   image_size_ = params.GfxSize();
 
   return true;

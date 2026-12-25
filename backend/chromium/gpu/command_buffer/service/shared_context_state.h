@@ -121,8 +121,6 @@ class GPU_GLES2_EXPORT SharedContextState
 
   void PurgeMemory(base::MemoryPressureLevel memory_pressure_level);
 
-  uint64_t GetMemoryUsage();
-
   void PessimisticallyResetGrContext() const;
 
   void UseShaderCache(

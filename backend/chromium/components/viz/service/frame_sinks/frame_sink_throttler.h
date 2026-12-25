@@ -22,16 +22,9 @@ class VIZ_SERVICE_EXPORT FrameSinkThrottler {
   FrameSinkThrottler() = default;
   ~FrameSinkThrottler() = default;
 
-  // Sets a throttling interval to be used. If |interval| is zero, any
-  // previously set interval is cleared. Note that the frame sink may still be
-  // throttled by other signals (e.g. cadence) unless SetAllowThrottling(false)
-  // is called.
-  void SetThrottleInterval(base::TimeDelta interval);
-
   // Disabling throttling will force the begin frame interval to be
-  // base::TimeDelta() regardless of any other throttling signals (e.g. cadence,
-  // background state, etc.). This is typically used for scenarios like screen
-  // capture where high fidelity is required.
+  // base::TimeDelta() regardless of the cadence. This is used for screen
+  // capture, where high fidelity is required.
   void SetAllowThrottling(bool allowed);
 
   // Sets the simple cadence the frame sink is allowed to throttle to. This will
@@ -55,10 +48,6 @@ class VIZ_SERVICE_EXPORT FrameSinkThrottler {
   // cadence. A simple cadence means the throttled interval is an integer
   // multiple of the display refresh rate.
   bool IsThrottledBySimpleCadence() const;
-
-  // Explicitly-set throttle_interval, used unless cadence throttling is
-  // possible.
-  base::TimeDelta throttle_interval_;
 
   // If false, the begin frame interval will be base::TimeDelta() regardless of
   // any other throttling.

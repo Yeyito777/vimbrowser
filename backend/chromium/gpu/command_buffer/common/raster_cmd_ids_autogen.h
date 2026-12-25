@@ -28,17 +28,15 @@
   OP(UnlockTransferCacheEntryINTERNAL)         /* 269 */ \
   OP(DeletePaintCachePathsINTERNALImmediate)   /* 270 */ \
   OP(DeletePaintCachePathsINTERNAL)            /* 271 */ \
-  OP(DeletePaintCacheEffectsINTERNALImmediate) /* 272 */ \
-  OP(DeletePaintCacheEffectsINTERNAL)          /* 273 */ \
-  OP(ClearPaintCacheINTERNAL)                  /* 274 */ \
-  OP(CopySharedImageINTERNALImmediate)         /* 275 */ \
-  OP(WritePixelsINTERNALImmediate)             /* 276 */ \
-  OP(WritePixelsYUVINTERNALImmediate)          /* 277 */ \
-  OP(ReadbackARGBImagePixelsINTERNALImmediate) /* 278 */ \
-  OP(ReadbackYUVImagePixelsINTERNALImmediate)  /* 279 */ \
-  OP(TraceBeginCHROMIUM)                       /* 280 */ \
-  OP(TraceEndCHROMIUM)                         /* 281 */ \
-  OP(SetActiveURLCHROMIUM)                     /* 282 */
+  OP(ClearPaintCacheINTERNAL)                  /* 272 */ \
+  OP(CopySharedImageINTERNALImmediate)         /* 273 */ \
+  OP(WritePixelsINTERNALImmediate)             /* 274 */ \
+  OP(WritePixelsYUVINTERNALImmediate)          /* 275 */ \
+  OP(ReadbackARGBImagePixelsINTERNALImmediate) /* 276 */ \
+  OP(ReadbackYUVImagePixelsINTERNALImmediate)  /* 277 */ \
+  OP(TraceBeginCHROMIUM)                       /* 278 */ \
+  OP(TraceEndCHROMIUM)                         /* 279 */ \
+  OP(SetActiveURLCHROMIUM)                     /* 280 */
 
 enum CommandId {
   kOneBeforeStartPoint =

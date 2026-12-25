@@ -134,10 +134,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
                            base::TimeDelta timeout) override;
   void UpdateDebugRendererSettings(
       const DebugRendererSettings& debug_settings) override;
-  void Throttle(const std::vector<FrameSinkId>& ids,
-                base::TimeDelta interval) override;
-  void StartThrottlingAllFrameSinks(base::TimeDelta interval) override;
-  void StopThrottlingAllFrameSinks() override;
   void ClearUnclaimedViewTransitionResources(
       const blink::ViewTransitionToken& transition_token) override;
   void DestroyFrameSinkBundle(const FrameSinkBundleId& id);
@@ -325,27 +321,18 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
                      const FrameSinkId& search_frame_sink_id) const;
 
   // Updates the throttling state for the hierarchy containing `frame_sink_id`.
-  // This ensures that `frame_sink_id` and its descendants are correctly
-  // throttled based on global settings, explicit throttle requests, and active
-  // video capture, while accounting for the current hierarchy.
+  // Frame sinks that are being captured, and their descendants, are not
+  // throttled.
   void UpdateThrottlingRecursively(FrameSinkId frame_sink_id);
 
   // Called when throttling needs to be updated. Some examples can trigger such
   // an update include: starting of video capturing requires throttling on the
   // frame sink being captured to be stopped; a frame sink hierarchical change
-  // requires throttling on affected frame sinks to be started or stopped.
+  // requires throttling on affected frame sinks to be allowed or not.
   void UpdateThrottling();
 
-  // Applies throttling to all descendants of `throttled_roots`, and disables
-  // throttling for all descendants of `captured_roots` (e.g. during video
-  // capture).
-  void ApplyThrottlingRules(const base::flat_set<FrameSinkId>& throttled_roots,
-                            const base::flat_set<FrameSinkId>& captured_roots);
-
-  // Check to see if |throttle_interval_| has any effect. For example if
-  // |global_throttle_interval_| is longer then |throttle_interval| it will
-  // never do anything, because the longer interval wins
-  bool ThrottleIntervalHasEffect() const;
+  // Disables throttling for `captured_root` and all its descendants.
+  void DisallowThrottling(const FrameSinkId& captured_root);
 
   // Provides an output surface for CreateRootCompositorFrameSink().
   const raw_ptr<OutputSurfaceProviderImpl> output_surface_provider_;
@@ -409,19 +396,6 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   // The ids of the frame sinks that are currently being captured.
   // These frame sinks should not be throttled.
   base::flat_set<FrameSinkId> captured_frame_sink_ids_;
-
-  // Ids of the frame sinks that have been requested to throttle.
-  base::flat_set<FrameSinkId> frame_sink_ids_to_throttle_;
-
-  // The throttling interval which defines how often BeginFrames are sent for
-  // frame sinks in `frame_sink_ids_to_throttle_`, if
-  // `global_throttle_interval_` is unset or if this interval is longer than
-  // `global_throttle_interval_`.
-  base::TimeDelta throttle_interval_ = BeginFrameArgs::DefaultInterval();
-
-  // If present, the throttling interval which defines the upper bound of how
-  // often BeginFrames are sent for all current and future frame sinks.
-  std::optional<base::TimeDelta> global_throttle_interval_ = std::nullopt;
 
   SEQUENCE_CHECKER(sequence_checker_);
 

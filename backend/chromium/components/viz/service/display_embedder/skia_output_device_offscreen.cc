@@ -65,7 +65,6 @@ SkiaOutputDeviceOffscreen::~SkiaOutputDeviceOffscreen() {
 }
 
 bool SkiaOutputDeviceOffscreen::Reshape(const ReshapeParams& params) {
-  DCHECK_EQ(params.transform, gfx::OVERLAY_TRANSFORM_NONE);
   DiscardBackbuffer();
   size_ = params.GfxSize();
   if (size_.width() > capabilities_.max_texture_size ||
@@ -77,7 +76,6 @@ bool SkiaOutputDeviceOffscreen::Reshape(const ReshapeParams& params) {
   }
   sk_color_type_ = params.image_info.colorType();
   sk_color_space_ = params.image_info.refColorSpace();
-  sample_count_ = params.sample_count;
   EnsureBackbuffer();
   return true;
 }
@@ -201,7 +199,7 @@ SkSurface* SkiaOutputDeviceOffscreen::BeginPaint() {
           capabilities_.output_surface_origin == gfx::SurfaceOrigin::kTopLeft
               ? kTopLeft_GrSurfaceOrigin
               : kBottomLeft_GrSurfaceOrigin,
-          sample_count_, sk_color_type_, sk_color_space_, &surface_props);
+          /*sampleCnt=*/1, sk_color_type_, sk_color_space_, &surface_props);
     } else {
 #if BUILDFLAG(SKIA_USE_DAWN)
       CHECK(context_state_->graphite_shared_context());

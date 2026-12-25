@@ -19,8 +19,6 @@ class MockGpuChannel : public mojom::GpuChannel {
   ~MockGpuChannel() override;
 
   // mojom::GpuChannel:
-  MOCK_METHOD0(CrashForTesting, void());
-  MOCK_METHOD0(TerminateForTesting, void());
   MOCK_METHOD1(GetChannelToken, void(GetChannelTokenCallback));
   MOCK_METHOD0(Flush, bool());
 

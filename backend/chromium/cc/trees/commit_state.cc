@@ -28,7 +28,6 @@ CommitState::CommitState(const CommitState& prev)
       top_controls_height(prev.top_controls_height),
       top_controls_shown_ratio(prev.top_controls_shown_ratio),
       display_color_spaces(prev.display_color_spaces),
-      display_transform_hint(prev.display_transform_hint),
       device_viewport_rect(prev.device_viewport_rect),
       visual_device_viewport_size(prev.visual_device_viewport_size),
       elastic_overscroll(prev.elastic_overscroll),

@@ -199,7 +199,7 @@ class CORE_EXPORT BoxFragmentPainter : public BoxPainterBase {
 
   bool ShouldRecordHitTestData(const PaintInfo&);
 
-  static void RecordRegionCaptureAndTrackedElementData(
+  static void RecordRegionCaptureData(
       Element* element,
       const PaintInfo& paint_info,
       const PhysicalRect& paint_rect,

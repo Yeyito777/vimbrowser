@@ -115,12 +115,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   // client.
   void SetBundle(const FrameSinkBundleId& bundle_id);
 
-  // Sets a throttling interval to be used. If |interval| is zero, any
-  // previously set interval is cleared. Note that the frame sink may still be
-  // throttled by other signals (e.g. cadence) unless SetAllowThrottling(false)
-  // is called.
-  void SetThrottleInterval(base::TimeDelta interval);
-
   // If |allowed| is false, the begin frame interval will be base::TimeDelta()
   // regardless of any other throttling.
   void SetAllowThrottling(bool allowed);

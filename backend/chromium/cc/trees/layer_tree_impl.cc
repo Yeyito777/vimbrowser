@@ -780,8 +780,6 @@ void LayerTreeImpl::PullLayerTreePropertiesFrom(CommitState& commit_state) {
   if (commit_state.force_send_metadata_request)
     RequestForceSendMetadata();
 
-  set_display_transform_hint(commit_state.display_transform_hint);
-
   if (commit_state.delegated_ink_metadata)
     set_delegated_ink_metadata(std::move(commit_state.delegated_ink_metadata));
   else

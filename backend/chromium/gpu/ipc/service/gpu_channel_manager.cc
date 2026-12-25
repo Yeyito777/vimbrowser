@@ -34,7 +34,6 @@
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_switches.h"
 #include "gpu/ipc/common/gpu_client_ids.h"
-#include "gpu/ipc/common/memory_stats.h"
 #include "gpu/ipc/service/gpu_channel.h"
 #include "gpu/ipc/service/gpu_channel_manager_delegate.h"
 #include "gpu/ipc/service/gpu_watchdog_thread.h"
@@ -372,68 +371,6 @@ void GpuChannelManager::DestroyAllChannels() {
   auto gpu_channels = std::move(gpu_channels_);
   gpu_channels_.clear();
   gpu_channels.clear();
-}
-
-void GpuChannelManager::GetVideoMemoryUsageStats(
-    VideoMemoryUsageStats* video_memory_usage_stats) const {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  // For each context group, assign its memory usage to its PID
-  video_memory_usage_stats->process_map.clear();
-  uint64_t total_size = 0;
-  for (const auto& entry : gpu_channels_) {
-    const GpuChannel* channel = entry.second.get();
-    if (channel->client_pid() == base::kNullProcessId)
-      continue;
-    uint64_t size = channel->GetMemoryUsage();
-    total_size += size;
-    video_memory_usage_stats->process_map[channel->client_pid()].video_memory +=
-        size;
-  }
-
-  // Add the SharedContextState memory from the CrGpuMain thread to the total.
-  // CompositorGpuThread::AddVideoMemoryUsageStatsOnCompositorGpu() adds the
-  // SharedContextState memory from CompositorGpuMain if DrDC is enabled.
-  if (shared_context_state_ && !shared_context_state_->context_lost()) {
-    total_size += shared_context_state_->GetMemoryUsage();
-  }
-
-  // Assign the total across all processes in the GPU process
-  video_memory_usage_stats->process_map[base::GetCurrentProcId()].video_memory =
-      total_size;
-  video_memory_usage_stats->process_map[base::GetCurrentProcId()]
-      .has_duplicates = true;
-
-  video_memory_usage_stats->bytes_allocated = total_size;
-}
-
-void GpuChannelManager::OnApplicationBackgrounded() {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  if (shared_context_state_) {
-    shared_context_state_->PurgeMemory(base::MEMORY_PRESSURE_LEVEL_CRITICAL);
-  }
-
-  // Release all skia caching when the application is backgrounded.
-  SkGraphics::PurgeAllCaches();
-  // At that point, no frames are going to be produced. Make sure that
-  // e.g. pending SharedImage deletions happens promptly.
-  PerformImmediateCleanup();
-
-  application_backgrounded_ = true;
-}
-
-void GpuChannelManager::OnApplicationForegounded() {
-  application_backgrounded_ = false;
-}
-
-void GpuChannelManager::PerformImmediateCleanup() {
-  TRACE_EVENT0("viz", __PRETTY_FUNCTION__);
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  if (!shared_context_state_) {
-    return;
-  }
-
 }
 
 void GpuChannelManager::OnMemoryPressure(

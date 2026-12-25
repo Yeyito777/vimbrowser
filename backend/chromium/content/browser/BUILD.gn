@@ -959,7 +959,6 @@ source_set("browser") {
     "origin_agent_cluster_isolation_state.cc",
     "origin_agent_cluster_isolation_state.h",
     "per_web_ui_browser_interface_broker.cc",
-    "performance_manager/frame_rate_throttling.cc",
     "permissions/embedded_permission_control_checker.cc",
     "permissions/embedded_permission_control_checker.h",
     "permissions/permission_controller_impl.cc",

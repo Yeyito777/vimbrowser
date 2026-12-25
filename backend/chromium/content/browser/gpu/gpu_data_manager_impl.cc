@@ -8,7 +8,6 @@
 #include "build/build_config.h"
 #include "content/browser/gpu/gpu_data_manager_impl_private.h"
 #include "content/public/browser/browser_thread.h"
-#include "gpu/ipc/common/memory_stats.h"
 #include "mojo/public/cpp/bindings/receiver_set.h"
 
 namespace content {
@@ -115,12 +114,6 @@ bool GpuDataManagerImpl::IsEssentialGpuInfoAvailable() {
 bool GpuDataManagerImpl::IsGpuFeatureInfoAvailable() const {
   base::AutoLock auto_lock(lock_);
   return private_->IsGpuFeatureInfoAvailable();
-}
-
-void GpuDataManagerImpl::RequestVideoMemoryUsageStatsUpdate(
-    VideoMemoryUsageStatsCallback callback) {
-  base::AutoLock auto_lock(lock_);
-  private_->RequestVideoMemoryUsageStatsUpdate(std::move(callback));
 }
 
 void GpuDataManagerImpl::AddObserver(GpuDataManagerObserver* observer) {
@@ -300,11 +293,6 @@ bool GpuDataManagerImpl::CanFallback() const {
 bool GpuDataManagerImpl::IsGpuProcessUsingHardwareGpu() const {
   base::AutoLock auto_lock(lock_);
   return private_->IsGpuProcessUsingHardwareGpu();
-}
-
-void GpuDataManagerImpl::SetApplicationVisible(bool is_visible) {
-  base::AutoLock auto_lock(lock_);
-  private_->SetApplicationVisible(is_visible);
 }
 
 #if BUILDFLAG(IS_LINUX)

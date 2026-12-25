@@ -10,7 +10,6 @@
 
 #include "base/memory/scoped_refptr.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/timer/timer.h"
 #include "build/build_config.h"
 #include "content/common/content_export.h"
 #include "gpu/ipc/client/gpu_channel_host.h"
@@ -35,10 +34,6 @@ class BrowserGpuChannelHostFactory : public gpu::GpuChannelEstablishFactory {
   // thread stops.
   CONTENT_EXPORT void CloseChannel();
 
-  // Notify the BrowserGpuChannelHostFactory of visibility, used to prevent
-  // timeouts while backgrounded.
-  void SetApplicationVisible(bool is_visible);
-
   // Overridden from gpu::GpuChannelEstablishFactory:
   // The factory will return a null GpuChannelHost in the callback during
   // shutdown.
@@ -56,15 +51,11 @@ class BrowserGpuChannelHostFactory : public gpu::GpuChannelEstablishFactory {
                            bool sync);
 
   void GpuChannelEstablished(EstablishRequest* request);
-  void RestartTimeout();
 
   const int gpu_client_id_;
   const uint64_t gpu_client_tracing_id_;
   scoped_refptr<gpu::GpuChannelHost> gpu_channel_;
   scoped_refptr<EstablishRequest> pending_request_;
-  bool is_visible_ = true;
-
-  base::OneShotTimer timeout_;
 
   // instance() might be inlined at a call site so instance_ must also be
   // exported.

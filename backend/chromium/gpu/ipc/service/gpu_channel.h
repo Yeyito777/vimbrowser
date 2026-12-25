@@ -135,7 +135,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
   // scheduled by the scheduler.
   void ExecuteDeferredRequest(mojom::DeferredRequestParamsPtr params,
                               FenceSyncReleaseDelegate* release_delegate);
-  void PerformImmediateCleanup();
 
   void WaitForTokenInRange(
       int32_t routing_id,

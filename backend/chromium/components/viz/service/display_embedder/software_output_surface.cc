@@ -112,8 +112,7 @@ void SoftwareOutputSurface::SwapBuffersCallback(base::TimeTicks swap_time,
   base::TimeDelta interval_to_next_refresh =
       now.SnappedToNextTick(refresh_timebase_, refresh_interval_) - now;
 #if BUILDFLAG(IS_LINUX)
-  if (needs_swap_size_notifications_)
-    client_->DidSwapWithSize(pixel_size);
+  client_->DidSwapWithSize(pixel_size);
 #endif
   gfx::PresentationFeedback feedback(now, interval_to_next_refresh, 0u);
   feedback.display_trace_id = swap_trace_id;
@@ -135,14 +134,4 @@ void SoftwareOutputSurface::SetUpdateVSyncParametersCallback(
   update_vsync_parameters_callback_ = std::move(callback);
 }
 
-gfx::OverlayTransform SoftwareOutputSurface::GetDisplayTransform() {
-  return gfx::OVERLAY_TRANSFORM_NONE;
-}
-
-#if BUILDFLAG(IS_LINUX)
-void SoftwareOutputSurface::SetNeedsSwapSizeNotifications(
-    bool needs_swap_size_notifications) {
-  needs_swap_size_notifications_ = needs_swap_size_notifications;
-}
-#endif
 }  // namespace viz

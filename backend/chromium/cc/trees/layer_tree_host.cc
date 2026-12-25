@@ -1361,10 +1361,6 @@ void LayerTreeHost::SetMayThrottleIfUndrawnFrames(
   SetNeedsCommit();
 }
 
-bool LayerTreeHost::GetMayThrottleIfUndrawnFramesForTesting() const {
-  return pending_commit_state()->may_throttle_if_undrawn_frames;
-}
-
 void LayerTreeHost::SetExternalPageScaleFactor(
     float page_scale_factor,
     bool is_external_pinch_gesture_active) {

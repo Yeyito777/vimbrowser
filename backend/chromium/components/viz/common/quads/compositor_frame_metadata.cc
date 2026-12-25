@@ -37,7 +37,6 @@ void CompositorFrameMetadata::AsValueInto(
                                  value);
   value->SetInteger("content_color_usage",
                     static_cast<int>(content_color_usage));
-  value->SetBoolean("may_contain_video", may_contain_video);
   value->SetBoolean("may_throttle_if_undrawn_frames",
                     may_throttle_if_undrawn_frames);
   value->SetBoolean("is_handling_interaction", is_handling_interaction);
@@ -79,8 +78,6 @@ void CompositorFrameMetadata::AsValueInto(
                      *top_controls_visible_height);
   }
 
-  value->SetInteger("display_transform_hint",
-                    static_cast<int>(display_transform_hint));
   value->SetBoolean("is_mobile_optimized", is_mobile_optimized);
 
   value->SetBoolean("has_delegated_ink_metadata", !!delegated_ink_metadata);
@@ -113,7 +110,6 @@ CompositorFrameMetadata::CompositorFrameMetadata(
       scrollable_viewport_size(other.scrollable_viewport_size),
       visible_viewport_size(other.visible_viewport_size),
       content_color_usage(other.content_color_usage),
-      may_contain_video(other.may_contain_video),
       is_handling_interaction(other.is_handling_interaction),
       is_handling_animation(other.is_handling_animation),
       root_background_color(other.root_background_color),
@@ -126,7 +122,6 @@ CompositorFrameMetadata::CompositorFrameMetadata(
       send_frame_token_to_embedder(other.send_frame_token_to_embedder),
       min_page_scale_factor(other.min_page_scale_factor),
       top_controls_visible_height(other.top_controls_visible_height),
-      display_transform_hint(other.display_transform_hint),
       is_mobile_optimized(other.is_mobile_optimized),
       transition_directives(other.transition_directives),
       has_shared_element_resources(other.has_shared_element_resources),

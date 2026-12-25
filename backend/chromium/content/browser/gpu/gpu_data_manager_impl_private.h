@@ -56,8 +56,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   bool IsEssentialGpuInfoAvailable() const;
   bool IsGpuFeatureInfoAvailable() const;
   gpu::GpuFeatureStatus GetFeatureStatus(gpu::GpuFeatureType feature) const;
-  void RequestVideoMemoryUsageStatsUpdate(
-      GpuDataManager::VideoMemoryUsageStatsCallback callback) const;
   void AddObserver(GpuDataManagerObserver* observer);
   void RemoveObserver(GpuDataManagerObserver* observer);
   void UnblockDomainFrom3DAPIs(const GURL& url);
@@ -114,8 +112,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   bool CanFallback() const { return !fallback_modes_.empty(); }
 
   bool IsGpuProcessUsingHardwareGpu() const;
-
-  void SetApplicationVisible(bool is_visible);
 
 #if BUILDFLAG(IS_LINUX)
   bool IsGpuMemoryBufferNV12Supported();
@@ -245,8 +241,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   // Implicitly sorted by increasing timestamp.
   mutable std::multimap<base::Time, DomainBlockingEntry> blocked_domains_;
   bool domain_blocking_enabled_ = true;
-
-  bool application_is_visible_ = true;
 
   bool disable_gpu_compositing_ = false;
 #if BUILDFLAG(IS_LINUX)

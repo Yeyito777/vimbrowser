@@ -7,7 +7,6 @@ module cc.mojom;
 import "services/viz/public/mojom/compositing/local_surface_id.mojom";
 import "services/viz/public/mojom/compositing/selection.mojom";
 import "services/viz/public/mojom/compositing/vertical_scroll_direction.mojom";
-import "cc/mojom/tracked_element_bounds.mojom";
 import "skia/public/mojom/skcolor4f.mojom";
 import "ui/gfx/geometry/mojom/geometry.mojom";
 
@@ -74,9 +73,6 @@ struct RenderFrameMetadata {
   float external_page_scale_factor;
 
   viz.mojom.VerticalScrollDirection new_vertical_scroll_direction;
-
-  // Screen-space bounds of 'tracked elements' attached to the document
-  cc.mojom.TrackedElementBounds tracked_element_bounds;
 };
 
 // This interface is provided by the browser. It is notified of changes to

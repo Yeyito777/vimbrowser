@@ -157,7 +157,6 @@ void SkiaOutputDevice::FinishSwapBuffers(
     gfx::SwapCompletionResult result,
     const gfx::Size& size,
     OutputSurfaceFrame frame,
-    const std::optional<gfx::Rect>& damage_area,
     std::vector<gpu::Mailbox> released_overlays) {
   DCHECK(!pending_swaps_.empty());
 
@@ -174,7 +173,7 @@ void SkiaOutputDevice::FinishSwapBuffers(
       });
 
   const gpu::SwapBuffersCompleteParams& params =
-      pending_swaps_.front().Complete(std::move(result), damage_area,
+      pending_swaps_.front().Complete(std::move(result),
                                       std::move(released_overlays),
                                       frame.data.swap_trace_id);
 
@@ -239,12 +238,10 @@ uint64_t SkiaOutputDevice::SwapInfo::SwapId() {
 
 const gpu::SwapBuffersCompleteParams& SkiaOutputDevice::SwapInfo::Complete(
     gfx::SwapCompletionResult result,
-    const std::optional<gfx::Rect>& damage_rect,
     std::vector<gpu::Mailbox> released_overlays,
     int64_t swap_trace_id) {
   params_.swap_response.result = result.swap_result;
   params_.swap_response.timings.swap_end = base::TimeTicks::Now();
-  params_.frame_buffer_damage_area = damage_rect;
   if (result.ca_layer_params)
     params_.ca_layer_params = *result.ca_layer_params;
 

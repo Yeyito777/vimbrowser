@@ -908,7 +908,6 @@ bool DrawingBuffer::Initialize(const gfx::Size& size, bool use_multisampling) {
 
   sample_count_ = std::min(
       static_cast<int>(webgl_preferences.msaa_sample_count), max_sample_count);
-  eqaa_storage_sample_count_ = webgl_preferences.eqaa_storage_sample_count;
   if (extensions_util_->SupportsExtension(
           "GL_AMD_framebuffer_multisample_advanced"))
     has_eqaa_support = true;
@@ -1590,8 +1589,9 @@ bool DrawingBuffer::ReallocateMultisampleRenderbuffer(const gfx::Size& size) {
   }
 
   if (has_eqaa_support) {
+    constexpr int kEqaaStorageSampleCount = 4;
     gl_->RenderbufferStorageMultisampleAdvancedAMD(
-        GL_RENDERBUFFER, sample_count_, eqaa_storage_sample_count_,
+        GL_RENDERBUFFER, sample_count_, kEqaaStorageSampleCount,
         internal_format, size.width(), size.height());
   } else {
     gl_->RenderbufferStorageMultisampleCHROMIUM(GL_RENDERBUFFER, sample_count_,

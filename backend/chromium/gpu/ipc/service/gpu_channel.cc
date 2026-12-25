@@ -113,8 +113,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelMessageFilter
   SequenceId GetSequenceId(int32_t route_id) const;
 
   // mojom::GpuChannel:
-  void CrashForTesting() override;
-  void TerminateForTesting() override;
   void GetChannelToken(GetChannelTokenCallback callback) override;
   void Flush(FlushCallback callback) override;
   void GetSharedMemoryForFlushId(
@@ -166,8 +164,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelMessageFilter
 
   base::ThreadChecker io_thread_checker_;
 
-  bool allow_process_kill_for_testing_ = false;
-
   mojo::SharedMemoryVersionController shared_memory_controller_;
 
   mojo::AssociatedReceiver<mojom::GpuChannel> receiver_{this};
@@ -188,9 +184,6 @@ GpuChannelMessageFilter::GpuChannelMessageFilter(
   // possible to simultaneously execute tasks on these two task runners.
   DCHECK_EQ(main_task_runner_, gpu_channel->task_runner());
   io_thread_checker_.DetachFromThread();
-  allow_process_kill_for_testing_ = gpu_channel->gpu_channel_manager()
-                                        ->gpu_preferences()
-                                        .enable_gpu_benchmarking_extension;
 }
 
 GpuChannelMessageFilter::~GpuChannelMessageFilter() {
@@ -277,20 +270,6 @@ void GpuChannelMessageFilter::FlushDeferredRequests(
         std::move(request->sync_token_fences), release);
   }
 
-  // Threading: GpuChannelManager outlives gpu_channel_, so even though it is a
-  // main thread object, we don't have a lifetime issue. However we may be
-  // reading something stale here, but we don't synchronize anything here.
-  if (gpu_channel_->gpu_channel_manager()->application_backgrounded()) {
-    // We expect to clean shared images, so put it on this sequence, to make
-    // sure that ordering is conserved, and we execute after.
-    auto it = route_sequences_.find(
-        static_cast<int32_t>(GpuChannelReservedRoutes::kSharedImageInterface));
-    tasks.emplace_back(it->second,
-                       base::BindOnce(&gpu::GpuChannel::PerformImmediateCleanup,
-                                      gpu_channel_->AsWeakPtr()),
-                       std::vector<::gpu::SyncToken>());
-  }
-
   scheduler_->ScheduleTasks(std::move(tasks));
 
   // Update version shared with clients.
@@ -325,23 +304,6 @@ void GpuChannelMessageFilter::CreateGpuMemoryBuffer(
     LOG(ERROR) << "Buffer Handle is null.";
   }
   std::move(callback).Run(std::move(handle));
-}
-
-void GpuChannelMessageFilter::CrashForTesting() {
-  if (allow_process_kill_for_testing_) {
-    gl::Crash();
-    return;
-  }
-
-  receiver_.ReportBadMessage("CrashForTesting is a test-only API");
-}
-
-void GpuChannelMessageFilter::TerminateForTesting() {
-  if (allow_process_kill_for_testing_) {
-    base::Process::TerminateCurrentProcessImmediately(0);
-  }
-
-  receiver_.ReportBadMessage("TerminateForTesting is a test-only API");
 }
 
 void GpuChannelMessageFilter::GetChannelToken(
@@ -588,10 +550,6 @@ void GpuChannel::ExecuteDeferredRequest(
           std::move(params->get_shared_image_request()));
       break;
   }
-}
-
-void GpuChannel::PerformImmediateCleanup() {
-  gpu_channel_manager()->PerformImmediateCleanup();
 }
 
 void GpuChannel::WaitForTokenInRange(

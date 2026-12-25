@@ -10,7 +10,6 @@
 #include "third_party/skia/include/core/SkRect.h"
 #include "third_party/skia/include/core/SkRegion.h"
 #include "ui/aura/env.h"
-#include "ui/aura/native_window_occlusion_tracker.h"
 #include "ui/aura/window_occlusion_change_builder.h"
 #include "ui/aura/window_tree_host.h"
 #include "ui/compositor/layer.h"
@@ -788,10 +787,6 @@ void WindowOcclusionTracker::TrackedWindowAddedToRoot(Window* window) {
     }
     AddObserverToWindowAndDescendants(root_window);
     window_tree_host_observations_.AddObservation(host);
-    if (!NativeWindowOcclusionTracker::
-            IsNativeWindowOcclusionTrackingAlwaysEnabled(host)) {
-      NativeWindowOcclusionTracker::EnableNativeWindowOcclusionTracking(host);
-    }
   }
   MaybeComputeOcclusion();
 }
@@ -821,12 +816,6 @@ void WindowOcclusionTracker::TrackedWindowRemovedFromRoot(Window* window) {
   RemoveObserverFromWindowAndDescendants(root_window);
   root_windows_.erase(root_window_state_it);
   window_tree_host_observations_.RemoveObservation(host_to_remove);
-
-  if (!NativeWindowOcclusionTracker::
-          IsNativeWindowOcclusionTrackingAlwaysEnabled(host_to_remove)) {
-    NativeWindowOcclusionTracker::DisableNativeWindowOcclusionTracking(
-        host_to_remove);
-  }
 }
 
 void WindowOcclusionTracker::RemoveObserverFromWindowAndDescendants(

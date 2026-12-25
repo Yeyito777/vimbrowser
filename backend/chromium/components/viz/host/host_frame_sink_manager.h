@@ -204,10 +204,6 @@ class VIZ_HOST_EXPORT HostFrameSinkManager
                            bool capture_exact_surface_id = false,
                            base::TimeDelta timeout = base::TimeDelta());
 
-  void Throttle(const std::vector<FrameSinkId>& ids, base::TimeDelta interval);
-  void StartThrottlingAllFrameSinks(base::TimeDelta interval);
-  void StopThrottlingAllFrameSinks();
-
   // HitTestDataProvider implementation.
   void AddHitTestRegionObserver(HitTestRegionObserver* observer) override;
   void RemoveHitTestRegionObserver(HitTestRegionObserver* observer) override;

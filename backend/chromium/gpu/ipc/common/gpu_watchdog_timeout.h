@@ -29,8 +29,8 @@ constexpr base::TimeDelta kGpuWatchdogTimeout = base::Seconds(15);
 #endif
 
 // It usually takes longer to finish a GPU task when the system just resumes
-// from power suspension or when the Android app switches from the background to
-// the foreground. This is the factor the original timeout will be multiplied.
+// from power suspension. This is the factor the original timeout will be
+// multiplied by.
 inline constexpr int kRestartFactor = 2;
 
 // Software rasterizer runs slower than hardware accelerated.

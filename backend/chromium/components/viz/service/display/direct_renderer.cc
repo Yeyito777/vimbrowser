@@ -235,7 +235,6 @@ void DirectRenderer::DrawFrame(
   // viewport size is never set.
   skipped_render_pass_ids_.clear();
   bool needs_full_frame_redraw = false;
-  auto display_transform = output_surface_->GetDisplayTransform();
   OutputSurface::ReshapeParams reshape_params;
   reshape_params.size = device_viewport_size;
   reshape_params.device_scale_factor = device_scale_factor;
@@ -245,11 +244,9 @@ void DirectRenderer::DrawFrame(
                                   ? RenderPassAlphaType::kPremul
                                   : RenderPassAlphaType::kOpaque;
   if (next_frame_needs_full_frame_redraw_ ||
-      reshape_params != reshape_params_ ||
-      display_transform != reshape_display_transform_) {
+      reshape_params != reshape_params_) {
     next_frame_needs_full_frame_redraw_ = false;
     reshape_params_ = reshape_params;
-    reshape_display_transform_ = display_transform;
     Reshape(reshape_params);
 #if BUILDFLAG(IS_APPLE)
     // For Mac, all render passes will be promoted to CALayer, the redraw full
@@ -315,11 +312,7 @@ void DirectRenderer::DrawFrame(
 }
 
 gfx::Rect DirectRenderer::GetCurrentFramebufferDamage() const {
-  return output_surface_->GetCurrentFramebufferDamage();
-}
-
-gfx::Rect DirectRenderer::GetTargetDamageBoundingRect() const {
-    return gfx::Rect();
+  return gfx::Rect();
 }
 
 gfx::Rect DirectRenderer::DeviceViewportRectInDrawSpace() const {

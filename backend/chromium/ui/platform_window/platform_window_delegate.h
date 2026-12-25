@@ -65,10 +65,9 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowDelegate {
   struct COMPONENT_EXPORT(PLATFORM_WINDOW) State {
     bool operator==(const State& rhs) const {
       return std::tie(window_state, tiled_edges, bounds_dip, size_px,
-                      window_scale, ui_scale, occlusion_state) ==
+                      window_scale, ui_scale) ==
              std::tie(rhs.window_state, tiled_edges, rhs.bounds_dip,
-                      rhs.size_px, rhs.window_scale, rhs.ui_scale,
-                      rhs.occlusion_state);
+                      rhs.size_px, rhs.window_scale, rhs.ui_scale);
     }
 
     // Current platform window state.
@@ -97,10 +96,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowDelegate {
     // matches the expected DPI used by the display server. Used only by the
     // Wayland backend for now.
     float ui_scale = 1.0;
-
-    // Occlusion state
-    PlatformWindowOcclusionState occlusion_state =
-        PlatformWindowOcclusionState::kUnknown;
 
     // Returns true if updating from the given State `old` to this state
     // should produce a frame.

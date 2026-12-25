@@ -5,7 +5,6 @@
 #ifndef COMPONENTS_VIZ_COMMON_HIT_TEST_HIT_TEST_QUERY_H_
 #define COMPONENTS_VIZ_COMMON_HIT_TEST_HIT_TEST_QUERY_H_
 
-#include <string>
 #include <vector>
 
 #include "components/viz/common/hit_test/aggregated_hit_test_region.h"
@@ -26,7 +25,6 @@ struct Target {
 enum class EventSource {
   MOUSE,
   TOUCH,
-  ANY,
 };
 
 // Finds the target for a given location based on the AggregatedHitTestRegion
@@ -39,14 +37,14 @@ class VIZ_COMMON_EXPORT HitTestQuery {
   HitTestQuery(const HitTestQuery&) = delete;
   HitTestQuery& operator=(const HitTestQuery&) = delete;
 
-  virtual ~HitTestQuery();
+  ~HitTestQuery();
 
   // HitTestAggregator has sent the most recent |hit_test_data| for targeting/
   // transforming requests.
   void OnAggregatedHitTestRegionListUpdated(
       const std::vector<AggregatedHitTestRegion>& hit_test_data);
 
-  // Finds Target for |location_in_root|, including the FrameSinkId of the
+  // Finds Target for |location|, including the FrameSinkId of the
   // target, updated location in the coordinate system of the target and
   // hit-test flags for the target.
   // Assumptions about the AggregatedHitTestRegion list received.
@@ -70,10 +68,6 @@ class VIZ_COMMON_EXPORT HitTestQuery {
   // then we get 2 in the coordinate system of a; apply the
   // transfrom-from-e-to-c and transform-from-c-to-b then we get 3 in the
   // coordinate system of b.
-  Target FindTargetForLocation(EventSource event_source,
-                               const gfx::PointF& location_in_root) const;
-
-  // Same as FindTargetForLocation(), but starts from |frame_sink_id|.
   // |location| is in the coordinate space of |frame_sink_id|. Returns an empty
   // target if |frame_sink_id| is not found.
   Target FindTargetForLocationStartingFrom(
@@ -101,33 +95,11 @@ class VIZ_COMMON_EXPORT HitTestQuery {
   bool GetTransformToTarget(const FrameSinkId& target,
                             gfx::Transform* transform) const;
 
-  // Returns whether client has submitted hit test data for |frame_sink_id|.
-  // Note that this returns false even if the embedder has submitted hit-test
-  // data for |frame_sink_id|.
-  bool ContainsActiveFrameSinkId(const FrameSinkId& frame_sink_id) const;
-
-  // Returns hit-test data, using indentation to visualize the tree structure.
-  std::string PrintHitTestData() const;
-  const std::vector<AggregatedHitTestRegion>& GetHitTestData() const {
-    return hit_test_data_;
-  }
-
+ private:
   // Returns true if |id| is present in |hit_test_data|. If |id| is present
   // |index| is set accordingly.
   bool FindIndexOfFrameSink(const FrameSinkId& id, size_t* index) const;
 
- protected:
-  // The FindTargetForLocation() functions call into this.
-  // If |is_location_relative_to_parent| is true, |location| is relative to
-  // the parent, otherwise it is in the coordinate space of |frame_sink_id|.
-  // Virtual for testing.
-  virtual Target FindTargetForLocationStartingFromImpl(
-      EventSource event_source,
-      const gfx::PointF& location,
-      const FrameSinkId& frame_sink_id,
-      bool is_location_relative_to_parent) const;
-
- private:
   // Helper function to find |target| for |location| in the |region_index|,
   // returns true if a target is found and false otherwise. If
   // |is_location_relative_to_parent| is true, |location| is in the coordinate

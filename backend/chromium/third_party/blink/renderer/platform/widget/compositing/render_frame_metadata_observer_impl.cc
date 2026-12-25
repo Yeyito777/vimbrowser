@@ -92,7 +92,6 @@ bool RenderFrameMetadataObserverImpl::ShouldSendRenderFrameMetadata(
       rfm1.device_scale_factor != rfm2.device_scale_factor ||
       rfm1.viewport_size_in_pixels != rfm2.viewport_size_in_pixels ||
       rfm1.local_surface_id != rfm2.local_surface_id ||
-      rfm1.tracked_element_bounds != rfm2.tracked_element_bounds ||
       rfm2.new_vertical_scroll_direction !=
           viz::VerticalScrollDirection::kNull) {
     *needs_activation_notification = true;

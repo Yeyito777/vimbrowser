@@ -21,7 +21,6 @@
 #include "services/viz/public/mojom/compositing/compositor_frame_metadata.mojom-shared.h"
 #include "ui/gfx/mojom/delegated_ink_metadata_mojom_traits.h"
 #include "ui/gfx/mojom/display_color_spaces_mojom_traits.h"
-#include "ui/gfx/mojom/overlay_transform_mojom_traits.h"
 
 namespace mojo {
 
@@ -56,10 +55,6 @@ struct StructTraits<viz::mojom::CompositorFrameMetadataDataView,
   static gfx::ContentColorUsage content_color_usage(
       const viz::CompositorFrameMetadata& metadata) {
     return metadata.content_color_usage;
-  }
-
-  static bool may_contain_video(const viz::CompositorFrameMetadata& metadata) {
-    return metadata.may_contain_video;
   }
 
   static bool may_throttle_if_undrawn_frames(
@@ -130,11 +125,6 @@ struct StructTraits<viz::mojom::CompositorFrameMetadataDataView,
   static std::optional<float> top_controls_visible_height(
       const viz::CompositorFrameMetadata& metadata) {
     return metadata.top_controls_visible_height;
-  }
-
-  static gfx::OverlayTransform display_transform_hint(
-      const viz::CompositorFrameMetadata& metadata) {
-    return metadata.display_transform_hint;
   }
 
   static bool is_mobile_optimized(

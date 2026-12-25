@@ -7,7 +7,6 @@ module viz.mojom;
 import "gpu/ipc/common/gpu_disk_cache_type.mojom";
 import "gpu/ipc/common/gpu_feature_info.mojom";
 import "gpu/ipc/common/gpu_info.mojom";
-import "gpu/ipc/common/memory_stats.mojom";
 import "gpu/ipc/common/shared_image_capabilities.mojom";
 [EnableIf=is_mac]
 import "media/mojo/mojom/video_encode_accelerator.mojom";
@@ -54,9 +53,6 @@ interface GpuService {
   CreateVideoEncodeAcceleratorProvider(
       pending_receiver<media.mojom.VideoEncodeAcceleratorProvider> vea_provider);
 
-  // Returns current video memory usage.
-  GetVideoMemoryUsageStats() => (gpu.mojom.VideoMemoryUsageStats stats);
-
   // Notify GPU that a cached blob was loaded from disk for the particular
   // handle. The handle is used to map 1:1 to an actual file path on disk in the
   // host since multiple clients may be using the same physical disk path. Note
@@ -67,18 +63,6 @@ interface GpuService {
 
   // Tells GPU that all GPU channels are to be destroyed.
   DestroyAllChannels();
-
-  // Called by the browser shortly after the application is backgrounded. The
-  // GPU can use this message to perform appropriate cleanup. Sent with a
-  // slight delay to prevent thrashing if the app is rapidly backgrounded
-  // foregrounded.
-  OnBackgroundCleanup();
-
-  // Called by the browser immediately after the application is backgrounded.
-  OnBackgrounded();
-
-  // Called by the browser immediately after the application is foregrounded.
-  OnForegrounded();
 
   // Begin a batch of layer tree changes.
   [EnableIf=is_apple]
@@ -101,6 +85,4 @@ interface GpuService {
   Crash();
 
   Hang();
-
-  ThrowJavaException();
 };

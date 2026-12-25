@@ -19,18 +19,6 @@ source_set("export") {
   sources = [ "gpu_ipc_common_export.h" ]
 }
 
-source_set("memory_stats_sources") {
-  sources = [
-    "memory_stats.cc",
-    "memory_stats.h",
-  ]
-  public_deps = [
-    ":export",
-    "//base",
-  ]
-  configs += [ "//gpu:gpu_implementation" ]
-}
-
 source_set("ipc_common_sources") {
   # External code should depend on this via //gpu/ipc/common above rather than
   # depending on this directly or the component build will break.
@@ -56,7 +44,6 @@ source_set("ipc_common_sources") {
     ":export",
     ":gpu_channel_mojom",
     ":interfaces_cpp_sources",
-    ":memory_stats_sources",
     ":shared_image_pool_client_interface",
     ":surface_handle_type",
     "//ipc",
@@ -189,7 +176,6 @@ mojom("interfaces") {
     "gpu_feature_info.mojom",
     "gpu_info.mojom",
     "mailbox.mojom",
-    "memory_stats.mojom",
     "shared_image_capabilities.mojom",
     "shared_image_metadata.mojom",
     "shared_image_pool_id.mojom",
@@ -390,19 +376,6 @@ mojom("interfaces") {
     },
     {
       types = [
-        {
-          mojom = "gpu.mojom.VideoMemoryProcessStats"
-          cpp = "::gpu::VideoMemoryUsageStats::ProcessStats"
-        },
-        {
-          mojom = "gpu.mojom.VideoMemoryUsageStats"
-          cpp = "::gpu::VideoMemoryUsageStats"
-        },
-      ]
-      traits_headers = [ "memory_stats_mojom_traits.h" ]
-    },
-    {
-      types = [
         # Each specific handle is declared here to ensure that nullable is set.
         {
           mojom = "gpu.mojom.GpuDiskCacheGlShaderHandle"
@@ -546,13 +519,11 @@ source_set("mojom_traits") {
     "context_type_mojom_traits.h",
     "mailbox_mojom_traits.cc",
     "mailbox_mojom_traits.h",
-    "memory_stats_mojom_traits.h",
     "surface_handle_mojom_traits.h",
     "sync_token_mojom_traits.h",
   ]
   public_deps = [
     ":interfaces_shared",
-    ":memory_stats_sources",
     ":surface_handle_type",
     "//base",
     "//gpu/command_buffer/common",

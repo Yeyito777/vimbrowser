@@ -55,7 +55,6 @@
 #include "gpu/config/gpu_switches.h"
 #include "gpu/config/gpu_util.h"
 #include "gpu/config/software_rendering_list_autogen.h"
-#include "gpu/ipc/common/memory_stats.h"
 #include "gpu/ipc/host/gpu_disk_cache.h"
 #include "media/gpu/gpu_video_accelerator_util.h"
 #include "media/media_buildflags.h"
@@ -150,22 +149,6 @@ void UpdateDriverBugListStats(const gpu::GpuFeatureInfo& gpu_feature_info) {
       DCHECK_GE(bug_list->max_entry_id(), id);
     }
   }
-}
-
-void OnVideoMemoryUsageStats(
-    GpuDataManager::VideoMemoryUsageStatsCallback callback,
-    const gpu::VideoMemoryUsageStats& stats) {
-  GetUIThreadTaskRunner({})->PostTask(
-      FROM_HERE, base::BindOnce(std::move(callback), stats));
-}
-
-void RequestVideoMemoryUsageStats(
-    GpuDataManager::VideoMemoryUsageStatsCallback callback,
-    GpuProcessHost* host) {
-  if (!host)
-    return;
-  host->gpu_service()->GetVideoMemoryUsageStats(
-      base::BindOnce(&OnVideoMemoryUsageStats, std::move(callback)));
 }
 
 // Determines if software GL is available as a fallback for WebGL.
@@ -407,13 +390,6 @@ gpu::GpuFeatureStatus GpuDataManagerImplPrivate::GetFeatureStatus(
   return gpu_feature_info_.status_values[feature];
 }
 
-void GpuDataManagerImplPrivate::RequestVideoMemoryUsageStatsUpdate(
-    GpuDataManager::VideoMemoryUsageStatsCallback callback) const {
-  GpuProcessHost::CallOnUI(
-      FROM_HERE, /*force_create=*/false,
-      base::BindOnce(&RequestVideoMemoryUsageStats, std::move(callback)));
-}
-
 void GpuDataManagerImplPrivate::AddObserver(GpuDataManagerObserver* observer) {
   observer_list_->AddObserver(observer);
 }
@@ -640,8 +616,6 @@ void GpuDataManagerImplPrivate::UpdateGpuPreferences(
 
   gpu_preferences->gpu_program_cache_size = gpu::GetDefaultGpuDiskCacheSize();
 
-  gpu_preferences->watchdog_starts_backgrounded = !application_is_visible_;
-
   const base::CommandLine* command_line =
       base::CommandLine::ForCurrentProcess();
   gpu_preferences->gpu_startup_dialog =
@@ -761,10 +735,6 @@ bool GpuDataManagerImplPrivate::IsGpuProcessUsingHardwareGpu() const {
     return false;
   }
   return true;
-}
-
-void GpuDataManagerImplPrivate::SetApplicationVisible(bool is_visible) {
-  application_is_visible_ = is_visible;
 }
 
 std::string GpuDataManagerImplPrivate::GetDomainFromURL(const GURL& url) const {

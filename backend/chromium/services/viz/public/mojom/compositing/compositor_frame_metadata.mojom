@@ -15,7 +15,6 @@ import "services/viz/public/mojom/compositing/surface_range.mojom";
 import "skia/public/mojom/skcolor4f.mojom";
 import "ui/gfx/geometry/mojom/geometry.mojom";
 import "ui/gfx/mojom/display_color_spaces.mojom";
-import "ui/gfx/mojom/overlay_transform.mojom";
 import "ui/latency/mojom/latency_info.mojom";
 
 // See cc/trees/render_frame_metadata.h
@@ -28,7 +27,6 @@ struct CompositorFrameMetadata {
   gfx.mojom.SizeF scrollable_viewport_size;
   gfx.mojom.Size visible_viewport_size;
   gfx.mojom.ContentColorUsage content_color_usage;
-  bool may_contain_video;
   bool may_throttle_if_undrawn_frames;
   bool is_handling_interaction;
   bool is_handling_animation;
@@ -43,8 +41,6 @@ struct CompositorFrameMetadata {
   float? top_controls_visible_height;
 
   float min_page_scale_factor;
-
-  gfx.mojom.OverlayTransform display_transform_hint;
 
   bool is_mobile_optimized;
 

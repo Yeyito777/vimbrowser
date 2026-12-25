@@ -47,7 +47,6 @@ bool StructTraits<viz::mojom::CompositorFrameMetadataDataView,
   if (!data.ReadRootBackgroundColor(&out->root_background_color))
     return false;
 
-  out->may_contain_video = data.may_contain_video();
   out->may_throttle_if_undrawn_frames = data.may_throttle_if_undrawn_frames();
   out->has_shared_element_resources = data.has_shared_element_resources();
   out->is_handling_interaction = data.is_handling_interaction();
@@ -63,7 +62,6 @@ bool StructTraits<viz::mojom::CompositorFrameMetadataDataView,
         data.ReadDeadline(&out->deadline) &&
         data.ReadActivationDependencies(&out->activation_dependencies) &&
         data.ReadBeginFrameAck(&out->begin_frame_ack) &&
-        data.ReadDisplayTransformHint(&out->display_transform_hint) &&
         data.ReadDelegatedInkMetadata(&out->delegated_ink_metadata) &&
         data.ReadTransitionDirectives(&out->transition_directives) &&
         data.ReadCaptureBounds(&out->capture_bounds) &&

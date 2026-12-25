@@ -1203,7 +1203,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
       /* for_view_transition_capture= */ true};
 
   // Avoid additional layer tree walk if there are not tracked elements
-  bool has_layers_with_tracked_element_bounds = false;
 
   for (EffectTreeLayerListIterator it(active_tree());
        it.state() != EffectTreeLayerListIterator::State::kEnd; ++it) {
@@ -1246,10 +1245,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
       }
     } else if (it.state() == EffectTreeLayerListIterator::State::kLayer) {
       LayerImpl* layer = it.current_layer();
-
-      has_layers_with_tracked_element_bounds |=
-          layer->tracked_element_bounds() &&
-          !layer->tracked_element_bounds()->empty();
 
       if (layer->WillDraw(context.draw_mode, resource_provider_.get())) {
         DCHECK_EQ(active_tree_.get(), layer->layer_tree_impl());
@@ -1296,9 +1291,6 @@ DrawResult LayerTreeHostImpl::CalculateRenderPasses(FrameData* frame) {
     frame->has_shared_element_resources |=
         append_quads_data.has_shared_element_resources;
   }
-
-  frame->has_layers_with_tracked_element =
-      has_layers_with_tracked_element_bounds;
 
   // If CommitsToActiveTree() is true, then we wait to draw until
   // NotifyReadyToDraw. That means we're in as good shape as is possible now,
@@ -1915,32 +1907,6 @@ void LayerTreeHostImpl::OnCanDrawStateChangedForTree() {
   client_->OnCanDrawStateChanged(CanDraw());
 }
 
-TrackedElementBounds LayerTreeHostImpl::CollectTrackedElementBounds() {
-  TrackedElementBounds bounds;
-  // Get the drawable content rect of the root surface. This will be used to
-  // determine if a clip_rect is effectively the full viewport and can be
-  // omitted.
-  for (const auto* layer : base::Reversed(*active_tree())) {
-    if (!layer->tracked_element_bounds() ||
-        layer->tracked_element_bounds()->empty()) {
-      continue;
-    }
-
-    for (const auto& element_pair : *layer->tracked_element_bounds()) {
-      gfx::Rect visible_layer_rect =
-          layer->draw_properties().visible_layer_rect;
-      visible_layer_rect.Intersect(element_pair.second.visible_bounds);
-      gfx::Rect visible_element_bounds_in_screen_space =
-          MathUtil::ProjectEnclosingClippedRect(layer->ScreenSpaceTransform(),
-                                                visible_layer_rect);
-
-      // Set the element data with screen space visible bound
-      bounds[element_pair.first] = {visible_element_bounds_in_screen_space};
-    }
-  }
-  return bounds;
-}
-
 viz::RegionCaptureBounds LayerTreeHostImpl::CollectRegionCaptureBounds() {
   viz::RegionCaptureBounds bounds;
   for (const auto* layer : base::Reversed(*active_tree())) {
@@ -2024,8 +1990,6 @@ viz::CompositorFrameMetadata LayerTreeHostImpl::MakeCompositorFrameMetadata() {
     metadata.root_scroll_offset = active_tree_->TotalScrollOffset();
   }
 
-  metadata.display_transform_hint = active_tree_->display_transform_hint();
-
   metadata.is_mobile_optimized = IsMobileOptimized(active_tree_.get());
 
   if (const gfx::DelegatedInkMetadata* delegated_ink_metadata_ptr =
@@ -2065,12 +2029,6 @@ RenderFrameMetadata LayerTreeHostImpl::MakeRenderFrameMetadata(
   metadata.external_page_scale_factor =
       active_tree_->external_page_scale_factor();
 
-  bool allocate_new_local_surface_id = false;
-
-  if (frame->has_layers_with_tracked_element) {
-    metadata.tracked_element_bounds = CollectTrackedElementBounds();
-  }
-
   if (last_draw_render_frame_metadata_) {
     const float last_root_scroll_offset_y =
         last_draw_render_frame_metadata_->root_scroll_offset
@@ -2097,16 +2055,9 @@ RenderFrameMetadata LayerTreeHostImpl::MakeRenderFrameMetadata(
         metadata.new_vertical_scroll_direction = new_vertical_scroll_direction;
       }
     }
-
-    allocate_new_local_surface_id =
-        last_draw_render_frame_metadata_->tracked_element_bounds !=
-            metadata.tracked_element_bounds;
   }
 
   if (GetCurrentLocalSurfaceId().is_valid()) {
-    if (allocate_new_local_surface_id) {
-      AllocateLocalSurfaceId();
-    }
     metadata.local_surface_id = GetCurrentLocalSurfaceId();
   }
 

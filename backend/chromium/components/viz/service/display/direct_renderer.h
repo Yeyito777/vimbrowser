@@ -90,7 +90,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   // The renderer might expand the damage (e.g: HW overlays were used,
   // invalidation rects on previous buffers). This function returns a
   // bounding rect of the area that might need to be recomposited.
-  gfx::Rect GetTargetDamageBoundingRect() const;
 
   // Public interface implemented by subclasses.
   struct VIZ_SERVICE_EXPORT SwapFrameData {
@@ -347,8 +346,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   // to prevent use of uninitialized values.
   std::optional<OutputSurface::ReshapeParams> reshape_params_;
 
-  gfx::OverlayTransform reshape_display_transform_ =
-      gfx::OVERLAY_TRANSFORM_INVALID;
 };
 
 }  // namespace viz

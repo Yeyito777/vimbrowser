@@ -8,7 +8,6 @@
 #include <string>
 #include <utility>
 
-#include "base/bit_cast.h"
 #include "base/command_line.h"
 #include "base/compiler_specific.h"
 #include "base/debug/alias.h"
@@ -19,16 +18,12 @@
 #include "base/functional/callback_helpers.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/native_library.h"
-#include "base/numerics/safe_conversions.h"
 #include "base/power_monitor/power_monitor.h"
 #include "base/process/process.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/task/current_thread.h"
-#include "base/threading/platform_thread.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_switches.h"
 #include "gpu/ipc/common/result_codes.h"
 
@@ -57,24 +52,9 @@ base::TimeDelta GetGpuWatchdogTimeout(bool software_rendering) {
 }
 
 GpuWatchdogThread::GpuWatchdogThread(base::TimeDelta timeout,
-                                     int restart_factor,
-                                     bool is_test_mode,
                                      const std::string& thread_name)
-    : base::Thread(thread_name),
-      watchdog_timeout_(timeout),
-      watchdog_restart_factor_(restart_factor),
-      is_test_mode_(is_test_mode) {
+    : base::Thread(thread_name), watchdog_timeout_(timeout) {
   base::CurrentThread::Get()->AddTaskObserver(this);
-
-  // DO NOT CHANGE |watched_thread_name_str_uma_|. It's used for UMA and crash
-  // report.
-  if (thread_name == "GpuWatchdog_Compositor")
-    watched_thread_name_str_uma_ = ".compositor";
-  else
-    watched_thread_name_str_uma_ = ".main";
-
-  watched_thread_id_str_ =
-      base::NumberToString(base::PlatformThread::CurrentId().raw());
 
 #if BUILDFLAG(IS_LINUX)
   tty_file_.reset(base::OpenFile(
@@ -102,57 +82,12 @@ GpuWatchdogThread::~GpuWatchdogThread() {
 
 // static
 std::unique_ptr<GpuWatchdogThread> GpuWatchdogThread::Create(
-    bool start_backgrounded,
-    base::TimeDelta timeout,
-    int restart_factor,
-    bool is_test_mode,
-    const std::string& thread_name) {
-  auto watchdog_thread = base::WrapUnique(new GpuWatchdogThread(
-      timeout, restart_factor, is_test_mode, thread_name));
-  watchdog_thread->Start();
-  if (start_backgrounded)
-    watchdog_thread->OnBackgrounded();
-  return watchdog_thread;
-}
-
-// static
-std::unique_ptr<GpuWatchdogThread> GpuWatchdogThread::Create(
-    bool start_backgrounded,
     bool software_rendering,
     const std::string& thread_name) {
-  return Create(start_backgrounded, GetGpuWatchdogTimeout(software_rendering),
-                kRestartFactor, /*test_mode=*/false, thread_name);
-}
-
-// static
-std::unique_ptr<GpuWatchdogThread> GpuWatchdogThread::Create(
-    bool start_backgrounded,
-    const GpuWatchdogThread* existing_watchdog,
-    const std::string& thread_name) {
-  DCHECK(existing_watchdog);
-  return Create(start_backgrounded, existing_watchdog->watchdog_timeout_,
-                existing_watchdog->watchdog_restart_factor_,
-                /*test_mode=*/false, thread_name);
-}
-
-// Android Chrome goes to the background. Called from the gpu io thread.
-void GpuWatchdogThread::OnBackgrounded() {
-  // Report progress first in case the Watchdog timeout task in the watchdog
-  // thread is not invalidated soon enough.
-  InProgress();
-
-  task_runner()->PostTask(
-      FROM_HERE,
-      base::BindOnce(&GpuWatchdogThread::StopWatchdogTimeoutTask,
-                     base::Unretained(this), kAndroidBackgroundForeground));
-}
-
-// Android Chrome goes to the foreground. Called from the gpu io thread.
-void GpuWatchdogThread::OnForegrounded() {
-  task_runner()->PostTask(
-      FROM_HERE,
-      base::BindOnce(&GpuWatchdogThread::RestartWatchdogTimeoutTask,
-                     base::Unretained(this), kAndroidBackgroundForeground));
+  auto watchdog_thread = base::WrapUnique(new GpuWatchdogThread(
+      GetGpuWatchdogTimeout(software_rendering), thread_name));
+  watchdog_thread->Start();
+  return watchdog_thread;
 }
 
 // Called from the gpu thread when gpu init has completed.
@@ -290,20 +225,11 @@ void GpuWatchdogThread::RestartWatchdogTimeoutTask(
   base::TimeDelta timeout;
 
   switch (source_of_request) {
-    case kAndroidBackgroundForeground:
-      if (!is_backgrounded_)
-        return;
-      is_backgrounded_ = false;
-      timeout = watchdog_timeout_ * watchdog_restart_factor_;
-      foregrounded_timeticks_ = base::TimeTicks::Now();
-      foregrounded_event_ = true;
-      num_of_timeout_after_foregrounded_ = 0;
-      break;
     case kPowerSuspendResume:
       if (!in_power_suspension_)
         return;
       in_power_suspension_ = false;
-      timeout = watchdog_timeout_ * watchdog_restart_factor_;
+      timeout = watchdog_timeout_ * kRestartFactor;
       power_resume_timeticks_ = base::TimeTicks::Now();
       power_resumed_event_ = true;
       num_of_timeout_after_power_resume_ = 0;
@@ -317,7 +243,7 @@ void GpuWatchdogThread::RestartWatchdogTimeoutTask(
       break;
   }
 
-  if (!is_backgrounded_ && !in_power_suspension_ && !is_paused_) {
+  if (!in_power_suspension_ && !is_paused_) {
     weak_ptr_ = weak_factory_.GetWeakPtr();
     task_runner()->PostDelayedTask(
         FROM_HERE,
@@ -334,13 +260,6 @@ void GpuWatchdogThread::StopWatchdogTimeoutTask(
   DCHECK(task_runner()->RunsTasksInCurrentSequence());
 
   switch (source_of_request) {
-    case kAndroidBackgroundForeground:
-      if (is_backgrounded_)
-        return;
-      is_backgrounded_ = true;
-      backgrounded_timeticks_ = base::TimeTicks::Now();
-      foregrounded_event_ = false;
-      break;
     case kPowerSuspendResume:
       if (in_power_suspension_)
         return;
@@ -416,14 +335,11 @@ int GpuWatchdogThread::ReadArmDisarmCounter() {
 // Running on the watchdog thread.
 void GpuWatchdogThread::OnWatchdogTimeout() {
   DCHECK(task_runner()->RunsTasksInCurrentSequence());
-  DCHECK(!is_backgrounded_);
   DCHECK(!in_power_suspension_);
   DCHECK(!is_paused_);
 
   if (power_resumed_event_)
     num_of_timeout_after_power_resume_++;
-  if (foregrounded_event_)
-    num_of_timeout_after_foregrounded_++;
 
 #if BUILDFLAG(IS_LINUX)
   UpdateActiveTTY();
@@ -435,10 +351,7 @@ void GpuWatchdogThread::OnWatchdogTimeout() {
   bool gpu_makes_progress = arm_disarm_counter != last_arm_disarm_counter_;
   bool no_gpu_hang = disarmed || gpu_makes_progress || SlowWatchdogThread();
 
-  bool watched_thread_needs_more_time =
-      WatchedThreadNeedsMoreThreadTime(no_gpu_hang);
-  no_gpu_hang = no_gpu_hang || watched_thread_needs_more_time ||
-                ContinueOnNonHostX11ServerTty();
+  no_gpu_hang = no_gpu_hang || ContinueOnNonHostX11ServerTty();
 
   // No gpu hang. Continue with another OnWatchdogTimeout task.
   if (no_gpu_hang) {
@@ -475,40 +388,22 @@ bool GpuWatchdogThread::SlowWatchdogThread() {
          kUnreasonableTimeoutDelay;
 }
 
-bool GpuWatchdogThread::WatchedThreadNeedsMoreThreadTime(
-    bool no_gpu_hang_detected) {
-  return false;
-}
-
-
 void GpuWatchdogThread::DeliberatelyTerminateToRecoverFromHang() {
   DCHECK(task_runner()->RunsTasksInCurrentSequence());
-
-  // If this is for gpu testing, do not terminate the gpu process.
-  // Just signal and quit.
-  if (is_test_mode_) {
-    test_result_timeout_and_gpu_hang_.Set();
-    return;
-  }
-
 
   // Store variables so they're available in crash dumps to help determine the
   // cause of any hang.
   base::TimeTicks function_begin_timeticks = base::TimeTicks::Now();
   base::debug::Alias(&in_gpu_initialization_);
   base::debug::Alias(&num_of_timeout_after_power_resume_);
-  base::debug::Alias(&num_of_timeout_after_foregrounded_);
   base::debug::Alias(&function_begin_timeticks);
   base::debug::Alias(&watchdog_start_timeticks_);
   base::debug::Alias(&power_suspend_timeticks_);
   base::debug::Alias(&power_resume_timeticks_);
-  base::debug::Alias(&backgrounded_timeticks_);
-  base::debug::Alias(&foregrounded_timeticks_);
   base::debug::Alias(&watchdog_pause_timeticks_);
   base::debug::Alias(&watchdog_resume_timeticks_);
   base::debug::Alias(&in_power_suspension_);
   base::debug::Alias(&in_gpu_process_teardown_);
-  base::debug::Alias(&is_backgrounded_);
   base::debug::Alias(&last_on_watchdog_timeout_timeticks_);
   base::TimeDelta timeticks_elapses =
       function_begin_timeticks - last_on_watchdog_timeout_timeticks_;

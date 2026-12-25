@@ -55,7 +55,6 @@ class GpuWatchdogThread;
 class Scheduler;
 class SharedImageManager;
 class SyncPointManager;
-struct VideoMemoryUsageStats;
 
 namespace gles2 {
 class Outputter;
@@ -138,12 +137,7 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
     return use_shader_cache_shm_count_;
   }
 
-  void OnApplicationBackgrounded();
-  void OnApplicationForegounded();
-  bool application_backgrounded() const { return application_backgrounded_; }
   // Make sure that delayed cleanup is happening now. Expensive.
-  void PerformImmediateCleanup();
-
   SyncPointManager* sync_point_manager() const { return sync_point_manager_; }
 
   SharedImageManager* shared_image_manager() const {
@@ -151,10 +145,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   }
 
   Scheduler* scheduler() const { return scheduler_; }
-
-  // Retrieve GPU Resource consumption statistics for the task manager
-  void GetVideoMemoryUsageStats(
-      VideoMemoryUsageStats* video_memory_usage_stats) const;
 
   scoped_refptr<SharedContextState> GetSharedContextState(
       ContextResult* result);
@@ -235,8 +225,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
 
   // Count of context lost.
   int context_lost_count_ = 0;
-
-  bool application_backgrounded_ = false;
 
   THREAD_CHECKER(thread_checker_);
 

@@ -5,6 +5,7 @@
 #ifndef COMPONENTS_VIZ_SERVICE_DISPLAY_DISPLAY_CLIENT_H_
 #define COMPONENTS_VIZ_SERVICE_DISPLAY_DISPLAY_CLIENT_H_
 
+#include "build/build_config.h"
 #include "components/viz/common/quads/aggregated_render_pass.h"
 #include "gpu/ipc/common/surface_handle.h"
 
@@ -26,7 +27,9 @@ class DisplayClient {
   virtual void DisplayDidDrawAndSwap() = 0;
   virtual void DisplayDidReceiveCALayerParams(
       const gfx::CALayerParams& ca_layer_params) = 0;
+#if BUILDFLAG(IS_LINUX)
   virtual void DisplayDidCompleteSwapWithSize(const gfx::Size& pixel_size) = 0;
+#endif
 };
 
 }  // namespace viz

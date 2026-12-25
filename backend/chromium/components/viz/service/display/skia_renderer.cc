@@ -3452,14 +3452,11 @@ void SkiaRenderer::SetDelegatedInkMetadata(
       ->SetDelegatedInkMetadata(std::move(metadata));
 }
 
-gfx::Rect SkiaRenderer::GetCurrentFramebufferDamage() const {
 #if BUILDFLAG(IS_APPLE)
-  if (buffer_queue_) {
-    return buffer_queue_->CurrentBufferDamage();
-  }
-#endif
-  return skia_output_surface_->GetCurrentFramebufferDamage();
+gfx::Rect SkiaRenderer::GetCurrentFramebufferDamage() const {
+  return buffer_queue_ ? buffer_queue_->CurrentBufferDamage() : gfx::Rect();
 }
+#endif
 
 void SkiaRenderer::Reshape(const OutputSurface::ReshapeParams& reshape_params) {
 #if BUILDFLAG(IS_APPLE)
