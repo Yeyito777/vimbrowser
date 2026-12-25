@@ -63,13 +63,6 @@ void FakeBlob::AsDataPipeGetter(
                               std::move(receiver));
 }
 
-void FakeBlob::ReadRange(uint64_t offset,
-                         uint64_t length,
-                         mojo::ScopedDataPipeProducerHandle,
-                         mojo::PendingRemote<mojom::blink::BlobReaderClient>) {
-  NOTREACHED();
-}
-
 void FakeBlob::ReadAll(
     mojo::ScopedDataPipeProducerHandle handle,
     mojo::PendingRemote<mojom::blink::BlobReaderClient> client) {
