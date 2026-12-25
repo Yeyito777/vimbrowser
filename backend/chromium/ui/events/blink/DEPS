@@ -22,7 +22,6 @@ include_rules = [
   "+ui/gfx",
   "+ui/gfx/geometry",
 
-  "+third_party/one_euro_filter/src/OneEuroFilter.h",
 
   "+services/tracing/public/cpp",
 ]
