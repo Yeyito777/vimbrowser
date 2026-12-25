@@ -48,7 +48,6 @@ class URLRequest;
 class URLRequestContext;
 class WebSocketBasicHandshakeStream;
 class WebSocketHttp2HandshakeStream;
-class WebSocketHttp3HandshakeStream;
 struct NetworkTrafficAnnotationTag;
 struct TransportInfo;
 struct WebSocketFrame;
@@ -74,8 +73,6 @@ class NET_EXPORT_PRIVATE WebSocketStreamRequestAPI
       WebSocketBasicHandshakeStream* handshake_stream) = 0;
   virtual void OnHttp2HandshakeStreamCreated(
       WebSocketHttp2HandshakeStream* handshake_stream) = 0;
-  virtual void OnHttp3HandshakeStreamCreated(
-      WebSocketHttp3HandshakeStream* handshake_stream) = 0;
   virtual void OnFailure(const std::string& message,
                          int net_error,
                          std::optional<int> response_code) = 0;

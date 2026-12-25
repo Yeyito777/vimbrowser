@@ -43,7 +43,6 @@ class URLRequest;
 class URLRequestContextBuilder;
 class WebSocketBasicHandshakeStream;
 class WebSocketHttp2HandshakeStream;
-class WebSocketHttp3HandshakeStream;
 struct SSLSocketDataProvider;
 struct WebSocketHandshakeRequestInfo;
 struct WebSocketHandshakeResponseInfo;
@@ -239,8 +238,6 @@ class TestWebSocketStreamRequestAPI : public WebSocketStreamRequestAPI {
       WebSocketBasicHandshakeStream* handshake_stream) override;
   void OnHttp2HandshakeStreamCreated(
       WebSocketHttp2HandshakeStream* handshake_stream) override;
-  void OnHttp3HandshakeStreamCreated(
-      WebSocketHttp3HandshakeStream* handshake_stream) override;
   void OnFailure(const std::string& message,
                  int net_error,
                  std::optional<int> response_code) override {}

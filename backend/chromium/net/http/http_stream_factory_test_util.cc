@@ -203,9 +203,6 @@ std::unique_ptr<HttpStreamFactory::Job> TestJobFactory::CreateJob(
       case HttpStreamFactory::PRECONNECT_DNS_ALPN_H3:
         main_job_ = mock_job.get();
         break;
-      case HttpStreamFactory::WS_OVER_H3:
-        ws_over_h3_job_ = mock_job.get();
-        break;
     }
     job = std::move(mock_job);
   }
