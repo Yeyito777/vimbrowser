@@ -30,7 +30,6 @@
 #include "third_party/blink/public/mojom/commit_result/commit_result.mojom-shared.h"
 #include "third_party/blink/public/mojom/context_menu/context_menu.mojom-shared.h"
 #include "third_party/blink/public/mojom/devtools/devtools_agent.mojom-shared.h"
-#include "third_party/blink/public/mojom/devtools/inspector_issue.mojom-shared.h"
 #include "third_party/blink/public/mojom/dom_storage/storage_area.mojom-shared.h"
 #include "third_party/blink/public/mojom/frame/lifecycle.mojom-shared.h"
 #include "third_party/blink/public/mojom/frame/user_activation_notification_type.mojom-shared.h"
@@ -390,30 +389,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
     AddMessageToConsoleImpl(message, discard_duplicates);
   }
 
-  void AddInspectorIssue(mojom::InspectorIssueCode code) {
-    AddInspectorIssueImpl(code);
-  }
-
-  // Adds a user re-identification issue to DevTools, which is a specific type
-  // of `InspectorIssue` with required details.
-  void AddUserReidentificationIssue(
-      std::optional<std::string> devtools_request_id,
-      const WebURL& affected_request_url) {
-    AddUserReidentificationIssueImpl(devtools_request_id, affected_request_url);
-  }
-
-  void AddGenericIssue(mojom::GenericIssueErrorType error_type,
-                       int violating_node_id,
-                       const WebString& violating_node_attribute) {
-    AddGenericIssueImpl(error_type, violating_node_id,
-                        violating_node_attribute);
-  }
-
-  void AddGenericIssue(mojom::GenericIssueErrorType error_type,
-                       int violating_node_id) {
-    AddGenericIssueImpl(error_type, violating_node_id);
-  }
-
   // Expose modal dialog methods to avoid having to go through JavaScript.
   virtual void Alert(const WebString& message) = 0;
   virtual bool Confirm(const WebString& message) = 0;
@@ -738,17 +713,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
 
   virtual void AddMessageToConsoleImpl(const WebConsoleMessage&,
                                        bool discard_duplicates) = 0;
-  virtual void AddInspectorIssueImpl(blink::mojom::InspectorIssueCode code) = 0;
-  virtual void AddUserReidentificationIssueImpl(
-      std::optional<std::string> devtools_request_id,
-      const WebURL& affected_request_url) = 0;
-  virtual void AddGenericIssueImpl(
-      blink::mojom::GenericIssueErrorType error_type,
-      int violating_node_id) = 0;
-  virtual void AddGenericIssueImpl(
-      blink::mojom::GenericIssueErrorType error_type,
-      int violating_node_id,
-      const WebString& violating_node_attribute) = 0;
   virtual void CreateFrameWidgetInternal(
       base::PassKey<WebLocalFrame> pass_key,
       CrossVariantMojoAssociatedRemote<mojom::FrameWidgetHostInterfaceBase>

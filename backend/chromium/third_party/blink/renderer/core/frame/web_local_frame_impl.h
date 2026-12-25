@@ -52,7 +52,6 @@
 #include "third_party/blink/public/mojom/blob/blob_url_store.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/context_menu/context_menu.mojom-blink.h"
 #include "third_party/blink/public/mojom/devtools/devtools_agent.mojom-blink-forward.h"
-#include "third_party/blink/public/mojom/devtools/inspector_issue.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/find_in_page.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/lifecycle.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/frame/tree_scope_type.mojom-blink.h"
@@ -459,16 +458,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   // WebLocalFrame protected overrides:
   void AddMessageToConsoleImpl(const WebConsoleMessage&,
                                bool discard_duplicates) override;
-
-  void AddInspectorIssueImpl(mojom::blink::InspectorIssueCode code) override;
-  void AddUserReidentificationIssueImpl(
-      std::optional<std::string> devtools_request_id,
-      const WebURL& affected_request_url) override;
-  void AddGenericIssueImpl(mojom::blink::GenericIssueErrorType error_type,
-                           int violating_node_id) override;
-  void AddGenericIssueImpl(mojom::blink::GenericIssueErrorType error_type,
-                           int violating_node_id,
-                           const WebString& violating_node_attribute) override;
 
  private:
   friend LocalFrameClientImpl;

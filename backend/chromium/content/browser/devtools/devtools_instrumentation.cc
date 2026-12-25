@@ -1738,64 +1738,6 @@ const protocol::Audits::InspectorIssue& AddIssueToIssueStorage(
 
 }  // namespace
 
-namespace {
-
-std::unique_ptr<protocol::Audits::InspectorIssue>
-BuildUserReidentificationIssue(
-    const blink::mojom::UserReidentificationIssueDetailsPtr& issue_details) {
-  auto affected_request = issue_details->request.is_null()
-                              ? nullptr
-                              : protocol::Audits::AffectedRequest::Create()
-                                    .SetUrl(issue_details->request->url)
-                                    .Build();
-  auto source_code_location =
-      issue_details->sourceCodeLocation.is_null()
-          ? nullptr
-          : protocol::Audits::SourceCodeLocation::Create()
-                .SetUrl(issue_details->sourceCodeLocation->url.value())
-                .SetLineNumber(issue_details->sourceCodeLocation->line)
-                .SetColumnNumber(issue_details->sourceCodeLocation->column)
-                .Build();
-  std::string issue_type;
-  switch (issue_details->type) {
-    case blink::mojom::UserReidentificationIssueType::kBlockedFrameNavigation:
-      issue_type = protocol::Audits::UserReidentificationIssueTypeEnum::
-          BlockedFrameNavigation;
-      break;
-    case blink::mojom::UserReidentificationIssueType::kBlockedSubresource:
-      issue_type = protocol::Audits::UserReidentificationIssueTypeEnum::
-          BlockedSubresource;
-      break;
-    case blink::mojom::UserReidentificationIssueType::kNoisedCanvasReadback:
-      issue_type = protocol::Audits::UserReidentificationIssueTypeEnum::
-          NoisedCanvasReadback;
-      break;
-    default:
-      NOTREACHED();
-  }
-  auto reidentification_issue_details =
-      protocol::Audits::UserReidentificationIssueDetails::Create()
-          .SetType(issue_type)
-          .SetRequest(std::move(affected_request))
-          .Build();
-
-  auto protocol_issue_details =
-      protocol::Audits::InspectorIssueDetails::Create()
-          .SetUserReidentificationIssueDetails(
-              std::move(reidentification_issue_details))
-          .Build();
-
-  auto issue = protocol::Audits::InspectorIssue::Create()
-                   .SetCode(protocol::Audits::InspectorIssueCodeEnum::
-                                UserReidentificationIssue)
-                   .SetDetails(std::move(protocol_issue_details))
-                   .Build();
-
-  return issue;
-}
-
-}  // namespace
-
 void ReportBrowserInitiatedIssue(
     RenderFrameHostImpl* frame,
     std::unique_ptr<protocol::Audits::InspectorIssue> issue) {
@@ -1837,10 +1779,6 @@ void BuildAndReportBrowserInitiatedIssue(
                                kFederatedAuthUserInfoRequestIssue) {
     issue = BuildFederatedAuthUserInfoRequestIssue(
         info->details->federated_auth_user_info_request_details);
-  } else if (info->code ==
-             blink::mojom::InspectorIssueCode::kUserReidentificationIssue) {
-    issue = BuildUserReidentificationIssue(
-        info->details->user_reidentification_issue_details);
   } else {
     NOTREACHED() << "Unsupported type of browser-initiated issue";
   }
@@ -2082,66 +2020,6 @@ void ApplyNetworkContextParamsOverrides(
       target_handler->ApplyNetworkContextParamsOverrides(browser_context,
                                                          context_params);
     }
-  }
-}
-
-protocol::Audits::GenericIssueErrorType GenericIssueErrorTypeToProtocol(
-    blink::mojom::GenericIssueErrorType error_type) {
-  switch (error_type) {
-    case blink::mojom::GenericIssueErrorType::kFormLabelForNameError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::FormLabelForNameError;
-    case blink::mojom::GenericIssueErrorType::kFormDuplicateIdForInputError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormDuplicateIdForInputError;
-    case blink::mojom::GenericIssueErrorType::kFormInputWithNoLabelError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormInputWithNoLabelError;
-    case blink::mojom::GenericIssueErrorType::
-        kFormAutocompleteAttributeEmptyError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormAutocompleteAttributeEmptyError;
-    case blink::mojom::GenericIssueErrorType::
-        kFormEmptyIdAndNameAttributesForInputError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormEmptyIdAndNameAttributesForInputError;
-    case blink::mojom::GenericIssueErrorType::
-        kFormAriaLabelledByToNonExistingIdError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormAriaLabelledByToNonExistingIdError;
-    case blink::mojom::GenericIssueErrorType::
-        kFormInputAssignedAutocompleteValueToIdOrNameAttributeError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormInputAssignedAutocompleteValueToIdOrNameAttributeError;
-    case blink::mojom::GenericIssueErrorType::
-        kFormLabelHasNeitherForNorNestedInputError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormLabelHasNeitherForNorNestedInputError;
-    case blink::mojom::GenericIssueErrorType::
-        kFormLabelForMatchesNonExistingIdError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormLabelForMatchesNonExistingIdError;
-    case blink::mojom::GenericIssueErrorType::
-        kFormInputHasWrongButWellIntendedAutocompleteValueError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormInputHasWrongButWellIntendedAutocompleteValueError;
-    case blink::mojom::GenericIssueErrorType::kResponseWasBlockedByORB:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          ResponseWasBlockedByORB;
-    case blink::mojom::GenericIssueErrorType::kNavigationEntryMarkedSkippable:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          NavigationEntryMarkedSkippable;
-    case blink::mojom::GenericIssueErrorType::
-        kAutofillAndManualTextPolicyControlledFeaturesInfo:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          AutofillAndManualTextPolicyControlledFeaturesInfo;
-    case blink::mojom::GenericIssueErrorType::
-        kAutofillPolicyControlledFeatureInfo:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          AutofillPolicyControlledFeatureInfo;
-    case blink::mojom::GenericIssueErrorType::
-        kManualTextPolicyControlledFeatureInfo:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          ManualTextPolicyControlledFeatureInfo;
   }
 }
 

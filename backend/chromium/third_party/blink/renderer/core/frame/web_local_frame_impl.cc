@@ -111,7 +111,6 @@
 #include "third_party/blink/public/common/page_state/page_state.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/blink/public/mojom/browser_interface_broker.mojom-blink.h"
-#include "third_party/blink/public/mojom/devtools/inspector_issue.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/frame_replication_state.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/tree_scope_type.mojom-blink.h"
 #include "third_party/blink/public/mojom/lcp_critical_path_predictor/lcp_critical_path_predictor.mojom.h"
@@ -208,8 +207,6 @@
 #include "third_party/blink/renderer/core/input/event_handler.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/core/inspector/inspector_audits_issue.h"
-#include "third_party/blink/renderer/core/inspector/inspector_issue.h"
-#include "third_party/blink/renderer/core/inspector/inspector_issue_conversion.h"
 #include "third_party/blink/renderer/core/layout/hit_test_result.h"
 #include "third_party/blink/renderer/core/layout/layout_embedded_content.h"
 #include "third_party/blink/renderer/core/layout/layout_object.h"
@@ -2186,41 +2183,6 @@ void WebLocalFrameImpl::AddMessageToConsoleImpl(
   GetFrame()->GetDocument()->AddConsoleMessage(
       MakeGarbageCollected<ConsoleMessage>(message, GetFrame()),
       discard_duplicates);
-}
-
-// This is only triggered by test_runner.cc
-void WebLocalFrameImpl::AddInspectorIssueImpl(
-    mojom::blink::InspectorIssueCode code) {
-  DCHECK(GetFrame());
-  auto info = mojom::blink::InspectorIssueInfo::New(
-      code, mojom::blink::InspectorIssueDetails::New());
-  GetFrame()->AddInspectorIssue(
-      AuditsIssue(ConvertInspectorIssueToProtocolFormat(
-          InspectorIssue::Create(std::move(info)))));
-}
-
-void WebLocalFrameImpl::AddUserReidentificationIssueImpl(
-    std::optional<std::string> devtools_request_id,
-    const WebURL& affected_request_url) {
-  DCHECK(GetFrame());
-  AuditsIssue::ReportUserReidentificationResourceBlockedIssue(
-      GetFrame(), devtools_request_id, affected_request_url);
-}
-
-void WebLocalFrameImpl::AddGenericIssueImpl(
-    mojom::blink::GenericIssueErrorType error_type,
-    int violating_node_id) {
-  DCHECK(GetFrame());
-  AuditsIssue::ReportGenericIssue(GetFrame(), error_type, violating_node_id);
-}
-
-void WebLocalFrameImpl::AddGenericIssueImpl(
-    mojom::blink::GenericIssueErrorType error_type,
-    int violating_node_id,
-    const WebString& violating_node_attribute) {
-  DCHECK(GetFrame());
-  AuditsIssue::ReportGenericIssue(GetFrame(), error_type, violating_node_id,
-                                  violating_node_attribute);
 }
 
 WebFrameWidgetImpl* WebLocalFrameImpl::LocalRootFrameWidget() {
