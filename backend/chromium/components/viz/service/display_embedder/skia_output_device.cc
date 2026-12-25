@@ -42,16 +42,11 @@ void ReportLatency(const gfx::SwapTimings& timings,
 
 }  // namespace
 
-SkiaOutputDevice::ScopedPaint::ScopedPaint(
-    std::vector<GrBackendSemaphore> end_semaphores,
-    SkiaOutputDevice* device,
-    SkSurface* sk_surface)
-    : end_semaphores_(std::move(end_semaphores)),
-      device_(device),
-      sk_surface_(sk_surface) {}
+SkiaOutputDevice::ScopedPaint::ScopedPaint(SkiaOutputDevice* device,
+                                           SkSurface* sk_surface)
+    : device_(device), sk_surface_(sk_surface) {}
 
 SkiaOutputDevice::ScopedPaint::~ScopedPaint() {
-  DCHECK(end_semaphores_.empty());
   device_->EndPaint();
 }
 
@@ -59,19 +54,8 @@ SkCanvas* SkiaOutputDevice::ScopedPaint::GetCanvas() {
   return device_->GetCanvas(sk_surface_);
 }
 
-GrSemaphoresSubmitted SkiaOutputDevice::ScopedPaint::Flush(
-    std::vector<GrBackendSemaphore> end_semaphores,
-    base::OnceClosure on_finished) {
-  return device_->Flush(sk_surface_, std::move(end_semaphores),
-                        std::move(on_finished));
-}
-
-bool SkiaOutputDevice::ScopedPaint::Wait(
-    int num_semaphores,
-    const GrBackendSemaphore wait_semaphores[],
-    bool delete_semaphores_after_wait) {
-  return device_->Wait(sk_surface_, num_semaphores, wait_semaphores,
-                       delete_semaphores_after_wait);
+void SkiaOutputDevice::ScopedPaint::Flush(base::OnceClosure on_finished) {
+  device_->Flush(sk_surface_, std::move(on_finished));
 }
 
 bool SkiaOutputDevice::ScopedPaint::Draw(
@@ -120,13 +104,11 @@ SkiaOutputDevice::~SkiaOutputDevice() = default;
 
 std::unique_ptr<SkiaOutputDevice::ScopedPaint>
 SkiaOutputDevice::BeginScopedPaint() {
-  std::vector<GrBackendSemaphore> end_semaphores;
-  SkSurface* sk_surface = BeginPaint(&end_semaphores);
+  SkSurface* sk_surface = BeginPaint();
   if (!sk_surface) {
     return nullptr;
   }
-  return std::make_unique<SkiaOutputDevice::ScopedPaint>(
-      std::move(end_semaphores), this, sk_surface);
+  return std::make_unique<SkiaOutputDevice::ScopedPaint>(this, sk_surface);
 }
 
 void SkiaOutputDevice::Submit(
@@ -293,30 +275,17 @@ SkCanvas* SkiaOutputDevice::GetCanvas(SkSurface* sk_surface) {
   return sk_surface->getCanvas();
 }
 
-GrSemaphoresSubmitted SkiaOutputDevice::Flush(
-    SkSurface* sk_surface,
-    std::vector<GrBackendSemaphore> end_semaphores,
-    base::OnceClosure on_finished) {
+void SkiaOutputDevice::Flush(SkSurface* sk_surface,
+                             base::OnceClosure on_finished) {
   CHECK(sk_surface);
-  GrFlushInfo flush_info = {
-      .fNumSemaphores = end_semaphores.size(),
-      .fSignalSemaphores = end_semaphores.data(),
-  };
-  if (on_finished)
+  GrFlushInfo flush_info;
+  if (on_finished) {
     gpu::AddCleanupTaskForSkiaFlush(std::move(on_finished), &flush_info);
+  }
   if (GrDirectContext* direct_context =
           GrAsDirectContext(sk_surface->recordingContext())) {
-    return direct_context->flush(sk_surface, flush_info);
+    direct_context->flush(sk_surface, flush_info);
   }
-  return {};
-}
-
-bool SkiaOutputDevice::Wait(SkSurface* sk_surface,
-                            int num_semaphores,
-                            const GrBackendSemaphore wait_semaphores[],
-                            bool delete_semaphores_after_wait) {
-  return sk_surface->wait(num_semaphores, wait_semaphores,
-                          delete_semaphores_after_wait);
 }
 
 bool SkiaOutputDevice::Draw(SkSurface* sk_surface,

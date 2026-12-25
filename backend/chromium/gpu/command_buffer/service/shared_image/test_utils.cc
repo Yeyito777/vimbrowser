@@ -11,7 +11,6 @@
 #include "testing/gtest/include/gtest/gtest.h"
 #include "third_party/skia/include/core/SkColorSpace.h"
 #include "third_party/skia/include/core/SkImage.h"
-#include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "third_party/skia/include/gpu/ganesh/SkImageGanesh.h"
 #include "third_party/skia/include/private/chromium/GrPromiseImageTexture.h"
 #include "ui/gfx/geometry/size.h"
@@ -29,14 +28,9 @@ std::vector<uint8_t> ReadPixels(
   auto skia_representation =
       representation_factory->ProduceSkia(mailbox, context_state);
   EXPECT_TRUE(skia_representation);
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
   std::unique_ptr<SkiaImageRepresentation::ScopedReadAccess> scoped_read_access;
-  scoped_read_access = skia_representation->BeginScopedReadAccess(
-      &begin_semaphores, &end_semaphores);
+  scoped_read_access = skia_representation->BeginScopedReadAccess();
   auto* promise_texture = scoped_read_access->promise_image_texture();
-  EXPECT_EQ(0u, begin_semaphores.size());
-  EXPECT_EQ(0u, end_semaphores.size());
   EXPECT_TRUE(promise_texture);
   GrBackendTexture backend_texture = promise_texture->backendTexture();
   EXPECT_TRUE(backend_texture.isValid());

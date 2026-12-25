@@ -28,7 +28,6 @@
 #include "gpu/command_buffer/service/shared_memory_region_wrapper.h"
 #include "gpu/command_buffer/service/skia_utils.h"
 #include "gpu/config/gpu_finch_features.h"
-#include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "third_party/skia/include/private/chromium/GrPromiseImageTexture.h"
 #include "ui/gfx/buffer_types.h"
 #include "ui/gfx/color_space.h"
@@ -345,21 +344,12 @@ bool OzoneImageBacking::UploadFromMemory(const std::vector<SkPixmap>& pixmaps) {
       nullptr, context_state_->memory_type_tracker(), context_state_);
   DCHECK_EQ(pixmaps.size(), representation->NumPlanesExpected());
 
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
   // Allow uncleared access, as we manually handle clear tracking.
   auto dest_scoped_access = representation->BeginScopedWriteAccess(
-      &begin_semaphores, &end_semaphores,
       SharedImageRepresentation::AllowUnclearedAccess::kYes,
       /*use_sk_surface=*/false);
   if (!dest_scoped_access) {
     return false;
-  }
-  if (!begin_semaphores.empty()) {
-    bool result = context_state_->gr_context()->wait(
-        begin_semaphores.size(), begin_semaphores.data(),
-        /*deleteSemaphoresAfterWait=*/false);
-    DCHECK(result);
   }
 
   bool written = true;
@@ -373,8 +363,7 @@ bool OzoneImageBacking::UploadFromMemory(const std::vector<SkPixmap>& pixmaps) {
     }
   }
 
-  dest_scoped_access->ApplyBackendSurfaceEndState();
-  FlushAndSubmitIfNecessary(std::move(end_semaphores), context_state_.get());
+  context_state_->gr_context()->flush(GrFlushInfo());
   if (written && !IsCleared()) {
     SetCleared();
   }
@@ -389,17 +378,13 @@ bool OzoneImageBacking::UploadFromMemoryGraphite(
       nullptr, context_state_->memory_type_tracker(), context_state_);
   DCHECK_EQ(pixmaps.size(), representation->NumPlanesExpected());
 
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
   // Allow uncleared access, as we manually handle clear tracking.
   auto dest_scoped_access = representation->BeginScopedWriteAccess(
-      &begin_semaphores, &end_semaphores,
       SharedImageRepresentation::AllowUnclearedAccess::kYes,
       /*use_sk_surface=*/false);
   if (!dest_scoped_access) {
     return false;
   }
-  CHECK(begin_semaphores.empty());
 
   bool written = true;
   for (int plane = 0; plane < format().NumberOfPlanes(); ++plane) {
@@ -424,23 +409,6 @@ bool OzoneImageBacking::UploadFromMemoryGraphite(
   return written;
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-
-void OzoneImageBacking::FlushAndSubmitIfNecessary(
-    std::vector<GrBackendSemaphore> signal_semaphores,
-    SharedContextState* const shared_context_state) {
-  GrFlushInfo flush_info = {};
-  if (!signal_semaphores.empty()) {
-    flush_info = {
-        .fNumSemaphores = signal_semaphores.size(),
-        .fSignalSemaphores = signal_semaphores.data(),
-    };
-  }
-
-  shared_context_state->gr_context()->flush(flush_info);
-  if (!signal_semaphores.empty()) {
-    shared_context_state->gr_context()->submit();
-  }
-}
 
 bool OzoneImageBacking::BeginAccess(bool readonly,
                                     AccessStream access_stream,

@@ -75,7 +75,6 @@ class GPU_GLES2_EXPORT CopySharedImageHelper {
       GLuint src_width,
       GLuint src_height,
       std::array<SkPixmap, SkYUVAInfo::kMaxPlanes> pixmaps,
-      std::vector<GrBackendSemaphore> end_semaphores,
       std::unique_ptr<SkiaImageRepresentation> dest_shared_image,
       std::unique_ptr<SkiaImageRepresentation::ScopedWriteAccess>
           dest_scoped_access);

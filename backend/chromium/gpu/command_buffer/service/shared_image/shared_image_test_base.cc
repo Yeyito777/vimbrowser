@@ -16,7 +16,6 @@
 #include "gpu/command_buffer/service/shared_image/copy_image_plane.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "third_party/skia/include/core/SkImage.h"
-#include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "third_party/skia/include/gpu/ganesh/SkImageGanesh.h"
 #include "third_party/skia/include/gpu/graphite/Context.h"
 #include "third_party/skia/include/gpu/graphite/Image.h"
@@ -207,16 +206,8 @@ void SharedImageTestBase::VerifyPixelsWithReadbackGanesh(
       shared_image_representation_factory_.ProduceSkia(mailbox, context_state_);
   ASSERT_TRUE(skia_representation);
 
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
-  auto scoped_read_access = skia_representation->BeginScopedReadAccess(
-      &begin_semaphores, &end_semaphores);
+  auto scoped_read_access = skia_representation->BeginScopedReadAccess();
   ASSERT_TRUE(scoped_read_access);
-
-  // If this function is used with a backing that produces semaphores or end
-  // state then code here needs to be updated to handle them.
-  EXPECT_TRUE(begin_semaphores.empty());
-  EXPECT_TRUE(end_semaphores.empty());
 
   viz::SharedImageFormat format = skia_representation->format();
   gfx::Size size = skia_representation->size();
@@ -249,7 +240,6 @@ void SharedImageTestBase::VerifyPixelsWithReadbackGanesh(
                                   cc::ExactPixelComparator()))
         << "plane_index=" << plane;
   }
-  scoped_read_access->ApplyBackendSurfaceEndState();
 }
 
 void SharedImageTestBase::VerifyPixelsWithReadbackGraphite(
@@ -260,8 +250,7 @@ void SharedImageTestBase::VerifyPixelsWithReadbackGraphite(
       shared_image_representation_factory_.ProduceSkia(mailbox, context_state_);
   ASSERT_TRUE(skia_representation);
 
-  auto scoped_read_access = skia_representation->BeginScopedReadAccess(
-      /*begin_semaphores=*/{}, /*end_semaphores=*/{});
+  auto scoped_read_access = skia_representation->BeginScopedReadAccess();
   ASSERT_TRUE(scoped_read_access);
 
   viz::SharedImageFormat format = skia_representation->format();

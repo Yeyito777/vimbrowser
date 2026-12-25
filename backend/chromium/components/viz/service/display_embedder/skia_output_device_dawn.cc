@@ -151,8 +151,7 @@ void SkiaOutputDeviceDawn::Present(const std::optional<gfx::Rect>& update_rect,
       gfx::PresentationFeedback(timestamp, vsync_interval, flags));
 }
 
-SkSurface* SkiaOutputDeviceDawn::BeginPaint(
-    std::vector<GrBackendSemaphore>* end_semaphores) {
+SkSurface* SkiaOutputDeviceDawn::BeginPaint() {
   wgpu::SurfaceTexture texture;
   surface_.GetCurrentTexture(&texture);
   auto backend_texture =

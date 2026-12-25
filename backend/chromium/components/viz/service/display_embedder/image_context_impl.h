@@ -78,25 +78,13 @@ class ImageContextImpl final : public ExternalUseClient::ImageContext {
     return graphite_textures_;
   }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-  bool HasAccessEndState() const {
-    return representation_scoped_read_access_
-               ? representation_scoped_read_access_->HasBackendSurfaceEndState()
-               : false;
-  }
-  void ApplyAccessEndState() const {
-    if (representation_scoped_read_access_) {
-      representation_scoped_read_access_->ApplyBackendSurfaceEndState();
-    }
-  }
 
   void SetPromiseImageTextures(
       std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures);
 
   void BeginAccessIfNecessary(
       gpu::SharedContextState* context_state,
-      gpu::SharedImageRepresentationFactory* representation_factory,
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores);
+      gpu::SharedImageRepresentationFactory* representation_factory);
   void EndAccessIfNecessary();
 
  private:
@@ -110,9 +98,7 @@ class ImageContextImpl final : public ExternalUseClient::ImageContext {
   void CreateFallbackImage(gpu::SharedContextState* context_state);
   bool BeginAccessIfNecessaryInternal(
       gpu::SharedContextState* context_state,
-      gpu::SharedImageRepresentationFactory* representation_factory,
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores);
+      gpu::SharedImageRepresentationFactory* representation_factory);
 
   const bool maybe_concurrent_reads_ = false;
   // Indicates that this will be used to refer to allocations that originate

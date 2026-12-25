@@ -48,7 +48,6 @@
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "third_party/skia/include/core/SkImageInfo.h"
 #include "third_party/skia/include/core/SkYUVAPixmaps.h"
-#include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/size.h"
@@ -140,15 +139,9 @@ void ReadbackTexturesOnGpuThread(
 
   SkSurfaceProps surface_props{0, kUnknown_SkPixelGeometry};
 
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
-
   auto scoped_write = representation->BeginScopedWriteAccess(
-      /*final_msaa_count=*/1, surface_props, &begin_semaphores, &end_semaphores,
+      /*final_msaa_count=*/1, surface_props,
       gpu::SharedImageRepresentation::AllowUnclearedAccess::kYes);
-
-  context_state->gr_context()->wait(begin_semaphores.size(),
-                                    begin_semaphores.data());
 
   for (size_t i = 0; i < readback_texture_infos.size(); i++) {
     auto* surface = scoped_write->surface(i);
@@ -175,18 +168,10 @@ void ReadbackTexturesOnGpuThread(
     DCHECK(success);
   }
 
-  GrFlushInfo flush_info;
-  flush_info.fNumSemaphores = end_semaphores.size();
-  flush_info.fSignalSemaphores = end_semaphores.data();
-
-  gpu::AddVulkanCleanupTaskForSkiaFlush(context_state->vk_context_provider(),
-                                        &flush_info);
-
   // Graphite surfaces do not need to be flushed, only Ganesh ones.
   if (GrDirectContext* direct_context = context_state->gr_context()) {
-    direct_context->flush(flush_info);
+    direct_context->flush(GrFlushInfo());
   }
-  scoped_write->ApplyBackendSurfaceEndState();
 }
 
 // Reads back NV12 planes from textures returned in the result.
