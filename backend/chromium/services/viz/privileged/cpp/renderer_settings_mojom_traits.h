@@ -51,10 +51,6 @@ struct StructTraits<viz::mojom::RendererSettingsDataView,
     return input.slow_down_compositing_scale_factor;
   }
 
-  static bool auto_resize_output_surface(const viz::RendererSettings& input) {
-    return input.auto_resize_output_surface;
-  }
-
 #if BUILDFLAG(IS_MAC)
   static int64_t display_id(const viz::RendererSettings& input) {
     return input.display_id;

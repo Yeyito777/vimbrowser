@@ -275,13 +275,9 @@ void AsyncLayerTreeFrameSink::OnBeginFrame(
     const viz::BeginFrameArgs& args,
     const viz::FrameTimingDetailsMap& timing_details,
     std::vector<viz::ReturnedResource> resources) {
-  viz::BeginFrameArgs adjusted_args = args;
-  adjusted_args.client_arrival_time = base::TimeTicks::Now();
-
   TRACE_EVENT(
       "viz,benchmark,graphics.pipeline", "Graphics.Pipeline",
-      perfetto::Flow::Global(adjusted_args.trace_id),
-      [&](perfetto::EventContext ctx) {
+      perfetto::Flow::Global(args.trace_id), [&](perfetto::EventContext ctx) {
         base::TaskAnnotator::EmitTaskTimingDetails(ctx);
         auto* event = ctx.event<perfetto::protos::pbzero::ChromeTrackEvent>();
         auto* data = event->set_chrome_graphics_pipeline();
@@ -291,9 +287,9 @@ void AsyncLayerTreeFrameSink::OnBeginFrame(
                            : perfetto::protos::pbzero::ChromeGraphicsPipeline::
                                  StepName::STEP_RECEIVE_BEGIN_FRAME_DISCARD);
         if (needs_begin_frames_) {
-          data->set_frame_sequence(adjusted_args.frame_id.sequence_number);
+          data->set_frame_sequence(args.frame_id.sequence_number);
         }
-        data->set_surface_frame_trace_id(adjusted_args.trace_id);
+        data->set_surface_frame_trace_id(args.trace_id);
       });
 
   if (!resources.empty()) {
@@ -315,13 +311,13 @@ void AsyncLayerTreeFrameSink::OnBeginFrame(
     // We had a race with SetNeedsBeginFrame(false) and still need to let the
     // sink know that we didn't use this BeginFrame. OnBeginFrame() can also be
     // called to deliver presentation feedback.
-    DidNotProduceFrame(viz::BeginFrameAck(adjusted_args, false),
+    DidNotProduceFrame(viz::BeginFrameAck(args, false),
                        FrameSkippedReason::kNoDamage);
     return;
   }
 
   if (begin_frame_source_)
-    begin_frame_source_->OnBeginFrame(adjusted_args);
+    begin_frame_source_->OnBeginFrame(args);
 }
 
 void AsyncLayerTreeFrameSink::OnBeginFramePausedChanged(bool paused) {

@@ -25,11 +25,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<
   }
 
 
-  static bool supports_luminance_shared_images(
-      const gpu::SharedImageCapabilities& input) {
-    return input.supports_luminance_shared_images;
-  }
-
   static bool supports_r16_shared_images(
       const gpu::SharedImageCapabilities& input) {
     return input.supports_r16_shared_images;
@@ -47,11 +42,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<
 
   static bool is_r16f_supported(const gpu::SharedImageCapabilities& input) {
     return input.is_r16f_supported;
-  }
-
-  static bool shared_image_swap_chain(
-      const gpu::SharedImageCapabilities& input) {
-    return input.shared_image_swap_chain;
   }
 
 #if BUILDFLAG(IS_MAC)

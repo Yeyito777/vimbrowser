@@ -9,7 +9,6 @@
 
 #include <vector>
 
-#include "base/containers/flat_map.h"
 #include "base/containers/flat_set.h"
 #include "components/viz/common/resources/shared_image_format.h"
 #include "gpu/command_buffer/common/gpu_command_buffer_common_export.h"
@@ -40,7 +39,6 @@ struct GPU_COMMAND_BUFFER_COMMON_EXPORT Capabilities {
   bool egl_image_external = false;
   bool egl_image_external_essl3 = false;
   bool texture_format_bgra8888 = false;
-  bool texture_format_etc1_npot = false;
   bool disable_mac_swangle_rgbx = false;
   bool sync_query = false;
   bool texture_rg = false;
@@ -59,9 +57,6 @@ struct GPU_COMMAND_BUFFER_COMMON_EXPORT Capabilities {
   // Used by GPU raster.
   bool context_supports_distance_field_text = true;
 
-
-  base::flat_map<uint32_t, std::vector<uint64_t>> drm_formats_and_modifiers;
-  uint64_t drm_device_id = 0;
 };
 
 // NOTE: When adding members to this struct, also add corresponding

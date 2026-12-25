@@ -86,11 +86,6 @@ struct StructTraits<viz::mojom::TransferableResourceDataView,
     return resource.synchronization_type;
   }
 
-  static bool is_low_latency_rendering(
-      const viz::TransferableResource& resource) {
-    return resource.is_low_latency_rendering;
-  }
-
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN)
   static bool wants_promotion_hint(const viz::TransferableResource& resource) {
