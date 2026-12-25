@@ -1177,6 +1177,7 @@ component("net") {
       "base/platform_mime_util_apple.mm",
       "cert/x509_util_apple.cc",
       "cert/x509_util_apple.h",
+      "proxy_resolution/multi_threaded_proxy_resolver.cc",
       "proxy_resolution/proxy_chain_util_apple.cc",
       "proxy_resolution/proxy_chain_util_apple.h",
       "proxy_resolution/proxy_resolver_apple.cc",
