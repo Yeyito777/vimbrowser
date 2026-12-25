@@ -145,26 +145,18 @@ class WrappedSkiaGaneshCompoundImageRepresentation
   std::vector<sk_sp<SkSurface>> BeginWriteAccess(
       int final_msaa_count,
       const SkSurfaceProps& surface_props,
-      const gfx::Rect& update_rect,
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
-      std::unique_ptr<skgpu::MutableTextureState>* end_state) final {
+      const gfx::Rect& update_rect) final {
     compound_backing()->NotifyBeginAccess(wrapped_->backing(),
                                           AccessMode::kWrite,
                                           SharedImageAccessStream::kSkia);
     return wrapped_->BeginWriteAccess(final_msaa_count, surface_props,
-                                      update_rect, begin_semaphores,
-                                      end_semaphores, end_state);
+                                      update_rect);
   }
-  std::vector<sk_sp<GrPromiseImageTexture>> BeginWriteAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
-      std::unique_ptr<skgpu::MutableTextureState>* end_state) final {
+  std::vector<sk_sp<GrPromiseImageTexture>> BeginWriteAccess() final {
     compound_backing()->NotifyBeginAccess(wrapped_->backing(),
                                           AccessMode::kWrite,
                                           SharedImageAccessStream::kSkia);
-    return wrapped_->BeginWriteAccess(begin_semaphores, end_semaphores,
-                                      end_state);
+    return wrapped_->BeginWriteAccess();
   }
   void EndWriteAccess() final {
     wrapped_->EndWriteAccess();
@@ -172,14 +164,10 @@ class WrappedSkiaGaneshCompoundImageRepresentation
                                         AccessMode::kWrite);
   }
 
-  std::vector<sk_sp<GrPromiseImageTexture>> BeginReadAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
-      std::unique_ptr<skgpu::MutableTextureState>* end_state) final {
+  std::vector<sk_sp<GrPromiseImageTexture>> BeginReadAccess() final {
     compound_backing()->NotifyBeginAccess(
         wrapped_->backing(), AccessMode::kRead, SharedImageAccessStream::kSkia);
-    return wrapped_->BeginReadAccess(begin_semaphores, end_semaphores,
-                                     end_state);
+    return wrapped_->BeginReadAccess();
   }
   void EndReadAccess() final {
     wrapped_->EndReadAccess();

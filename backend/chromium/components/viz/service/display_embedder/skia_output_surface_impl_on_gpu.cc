@@ -100,9 +100,6 @@
 #include "ui/ozone/public/surface_factory_ozone.h"
 #endif
 
-#if BUILDFLAG(SKIA_USE_DAWN) && BUILDFLAG(SUPPORTS_OZONE_X11)
-#include "components/viz/service/display_embedder/skia_output_device_x11.h"
-#endif
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "gpu/command_buffer/service/dawn_context_provider.h"
@@ -163,13 +160,10 @@ SkiaOutputSurfaceImplOnGpu::PromiseImageAccessHelper::
 }
 
 void SkiaOutputSurfaceImplOnGpu::PromiseImageAccessHelper::BeginAccess(
-    std::vector<raw_ptr<ImageContextImpl, VectorExperimental>> image_contexts,
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores) {
+    std::vector<raw_ptr<ImageContextImpl, VectorExperimental>> image_contexts) {
   image_contexts_.reserve(image_contexts.size() + image_contexts_.size());
   image_contexts_.insert(image_contexts.begin(), image_contexts.end());
-  impl_on_gpu_->BeginAccessImages(std::move(image_contexts), begin_semaphores,
-                                  end_semaphores);
+  impl_on_gpu_->BeginAccessImages(std::move(image_contexts));
 }
 
 void SkiaOutputSurfaceImplOnGpu::PromiseImageAccessHelper::EndAccess() {
@@ -424,9 +418,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame(
 
 #if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recording) {
-    promise_image_access_helper_.BeginAccess(std::move(image_contexts),
-                                             /*begin_semaphores=*/nullptr,
-                                             /*end_semaphores=*/nullptr);
+    promise_image_access_helper_.BeginAccess(std::move(image_contexts));
     bool draw_success = scoped_output_device_paint_->Draw(
         context_state_->graphite_shared_context(),
         std::move(graphite_recording), std::move(on_finished));
@@ -447,16 +439,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame(
     // TODO(crbug.com/40264581): Implement resource cleanup for Graphite.
     dependency_->ScheduleGrContextCleanup();
 
-    std::vector<GrBackendSemaphore> begin_semaphores;
-    std::vector<GrBackendSemaphore> end_semaphores;
-    promise_image_access_helper_.BeginAccess(
-        std::move(image_contexts), &begin_semaphores, &end_semaphores);
-    if (!begin_semaphores.empty()) {
-      auto result = scoped_output_device_paint_->Wait(
-          begin_semaphores.size(), begin_semaphores.data(),
-          /*delete_semaphores_after_wait=*/false);
-      DCHECK(result);
-    }
+    promise_image_access_helper_.BeginAccess(std::move(image_contexts));
 
     // Draw will only fail if the SkSurface and SkDDL are incompatible.
     bool draw_success = scoped_output_device_paint_->Draw(ddl);
@@ -469,21 +452,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame(
                    *scoped_output_device_paint_->GetCanvas());
     }
 
-    auto end_paint_semaphores =
-        scoped_output_device_paint_->TakeEndPaintSemaphores();
-    end_semaphores.insert(end_semaphores.end(), end_paint_semaphores.begin(),
-                          end_paint_semaphores.end());
-
-    const bool end_semaphores_empty = end_semaphores.empty();
-    auto result = scoped_output_device_paint_->Flush(std::move(end_semaphores),
-                                                     std::move(on_finished));
-
-    if (result != GrSemaphoresSubmitted::kYes &&
-        !(begin_semaphores.empty() && end_semaphores_empty)) {
-      // TODO(penghuang): handle vulkan device lost.
-      FailedSkiaFlush("output_sk_surface()->flush() failed.");
-      return;
-    }
+    scoped_output_device_paint_->Flush(std::move(on_finished));
   }
 }
 
@@ -534,8 +503,6 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
     return;
   }
 
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
 
   int sample_count = 0;
   SkSurfaceProps surface_props;
@@ -544,8 +511,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
     surface_props = ddl->characterization().surfaceProps();
   }
   auto local_scoped_access = skia_representation->BeginScopedWriteAccess(
-      sample_count, surface_props, update_rect, &begin_semaphores,
-      &end_semaphores,
+      sample_count, surface_props, update_rect,
       gpu::SharedImageRepresentation::AllowUnclearedAccess::kYes);
   if (!local_scoped_access) {
     MarkContextLost(CONTEXT_LOST_UNKNOWN);
@@ -559,14 +525,10 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
                       gpu::kDisplayCompositorClientId);
   }
 
-  // Only overlayed images require end_semaphore synchronization.
-  DCHECK(is_overlay || end_semaphores.empty());
-
   // If this render pass is an overlay we need to hang onto the scoped write
   // access until PostSubmit(), so we'll transfer ownership to a member
-  // variable. This is necessary because in Vulkan on Android we need to wait
-  // until submit is called before ending the ScopedWriteAccess. We'll also
-  // create a raw pointer to it first for use within this function.
+  // variable. We'll also create a raw pointer to it first for use within this
+  // function.
   gpu::SkiaImageRepresentation::ScopedWriteAccess* scoped_access =
       local_scoped_access.get();
   if (is_overlay) {
@@ -581,8 +543,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
   SkSurface* surface = scoped_access->surface();
   DCHECK(surface);
 
-  promise_image_access_helper_.BeginAccess(std::move(image_contexts),
-                                           &begin_semaphores, &end_semaphores);
+  promise_image_access_helper_.BeginAccess(std::move(image_contexts));
 
 #if BUILDFLAG(SKIA_USE_DAWN)
   if (graphite_recording) {
@@ -608,12 +569,6 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
   }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
-  if (!begin_semaphores.empty()) {
-    auto result =
-        surface->wait(begin_semaphores.size(), begin_semaphores.data(),
-                      /*deleteSemaphoresAfterWait=*/false);
-    DCHECK(result);
-  }
   skgpu::ganesh::DrawDDL(surface, ddl);
   skia_representation->SetCleared();
   destroy_after_swap_.emplace_back(std::move(ddl));
@@ -622,10 +577,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
     DrawOverdraw(std::move(overdraw_ddl), *surface->getCanvas());
   }
 
-  GrFlushInfo flush_info = {
-      .fNumSemaphores = end_semaphores.size(),
-      .fSignalSemaphores = end_semaphores.data(),
-  };
+  GrFlushInfo flush_info;
   if (on_finished) {
     gpu::AddCleanupTaskForSkiaFlush(std::move(on_finished), &flush_info);
   }
@@ -633,18 +585,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
   gl::ScopedProgressReporter scoped_process_reporter(
       context_state_->progress_reporter());
 
-  // This flushes paint ops first, then applies Vulkan transition layouts and
-  // then submit semaphores to signal.
-  gr_context()->flush(surface, {});
-  scoped_access->ApplyBackendSurfaceEndState();
-  auto result = gr_context()->flush(surface, flush_info, nullptr);
-
-  if (result != GrSemaphoresSubmitted::kYes &&
-      !(begin_semaphores.empty() && end_semaphores.empty())) {
-    // TODO(penghuang): handle vulkan device lost.
-    FailedSkiaFlush("offscreen.surface()->flush() failed.");
-    return;
-  }
+  gr_context()->flush(surface, flush_info);
 }
 
 std::unique_ptr<gpu::SkiaImageRepresentation>
@@ -852,12 +793,9 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputRGBAInTexture(
   }
 
   SkSurfaceProps surface_props;
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
 
   auto scoped_write = representation->BeginScopedWriteAccess(
-      /*final_msaa_count=*/1, surface_props, &begin_semaphores, &end_semaphores,
-      allow_unclear_access);
+      /*final_msaa_count=*/1, surface_props, allow_unclear_access);
   if (!scoped_write) {
     return;
   }
@@ -869,9 +807,6 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputRGBAInTexture(
                              static_cast<SkScalar>(request->scale_to().y()) /
                                  request->scale_from().y());
   }
-
-  scoped_write->surface()->wait(begin_semaphores.size(),
-                                begin_semaphores.data());
 
   gfx::Point dest_origin;
   if (request->has_blit_request()) {
@@ -891,8 +826,6 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputRGBAInTexture(
     BlendBitmapOverlays(scoped_write->surface()->getCanvas(),
                         request->blit_request());
   }
-
-  bool should_submit_gr_context = !end_semaphores.empty();
 
   // If we are not the ones allocating the textures, they may come from a
   // GMB, in which case we need to delay sending the results until we
@@ -921,14 +854,14 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputRGBAInTexture(
 
   bool flush_succeeded = false;
   if (gr_context()) {
-    flush_succeeded = FlushSurface(
-        scoped_write->surface(), end_semaphores, scoped_write.get(),
-        should_wait_for_gpu_work ? &ReadbackContextTexture::OnMailboxReady
-                                 : nullptr,
+    flush_succeeded = FlushSurface(scoped_write->surface(),
+                                   should_wait_for_gpu_work
+                                       ? &ReadbackContextTexture::OnMailboxReady
+                                       : nullptr,
 #if BUILDFLAG(SKIA_USE_DAWN)
-        /*graphite_finished_proc=*/nullptr,
+                                   /*graphite_finished_proc=*/nullptr,
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-        readback_context.release());
+                                   readback_context.release());
   } else {
 #if BUILDFLAG(SKIA_USE_DAWN)
     CHECK(graphite_shared_context());
@@ -936,24 +869,17 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputRGBAInTexture(
         [](void* context, skgpu::CallbackResult result) {
           ReadbackContextTexture::OnMailboxReady(context);
         };
-    flush_succeeded = FlushSurface(
-        scoped_write->surface(), end_semaphores, scoped_write.get(),
-        /*ganesh_finished_proc=*/nullptr,
-        should_wait_for_gpu_work ? graphite_proc : nullptr,
-        readback_context.release());
+    flush_succeeded =
+        FlushSurface(scoped_write->surface(), /*ganesh_finished_proc=*/nullptr,
+                     should_wait_for_gpu_work ? graphite_proc : nullptr,
+                     readback_context.release());
 #else
     NOTREACHED();
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
 
   if (!flush_succeeded) {
-    // TODO(penghuang): handle vulkan device lost.
     FailedSkiaFlush("CopyOutputRGBA FlushSurface(scoped_write->surface())");
-    return;
-  }
-
-  if (should_submit_gr_context && !gr_context()->submit()) {
-    DLOG(ERROR) << "CopyOutputRGBA gr_context->submit() failed";
     return;
   }
 
@@ -1029,8 +955,6 @@ void SkiaOutputSurfaceImplOnGpu::RenderSurface(
 
 bool SkiaOutputSurfaceImplOnGpu::FlushSurface(
     SkSurface* surface,
-    std::vector<GrBackendSemaphore>& end_semaphores,
-    gpu::SkiaImageRepresentation::ScopedWriteAccess* scoped_write_access,
     GrGpuFinishedProc ganesh_finished_proc,
 #if BUILDFLAG(SKIA_USE_DAWN)
     skgpu::graphite::GpuFinishedProc graphite_finished_proc,
@@ -1040,18 +964,14 @@ bool SkiaOutputSurfaceImplOnGpu::FlushSurface(
       context_state_->progress_reporter());
   if (gr_context()) {
     GrFlushInfo flush_info;
-    flush_info.fNumSemaphores = end_semaphores.size();
-    flush_info.fSignalSemaphores = end_semaphores.data();
     flush_info.fFinishedProc = ganesh_finished_proc;
     flush_info.fFinishedContext = finished_context;
-    GrSemaphoresSubmitted flush_result =
-        surface ? gr_context()->flush(surface, flush_info)
-                : gr_context()->flush(flush_info);
-    if (scoped_write_access) {
-      scoped_write_access->ApplyBackendSurfaceEndState();
+    if (surface) {
+      gr_context()->flush(surface, flush_info);
+    } else {
+      gr_context()->flush(flush_info);
     }
-    return flush_result == GrSemaphoresSubmitted::kYes ||
-           end_semaphores.empty();
+    return true;
   }
 
 #if BUILDFLAG(SKIA_USE_DAWN)
@@ -1129,25 +1049,11 @@ bool SkiaOutputSurfaceImplOnGpu::CreateDestinationImageIfNeededAndBeginAccess(
 
   std::unique_ptr<gpu::SkiaImageRepresentation::ScopedWriteAccess>
       scoped_write = representation->BeginScopedWriteAccess(
-          /*final_msaa_count=*/1, SkSurfaceProps(),
-          &mailbox_access_data.begin_semaphores,
-          &mailbox_access_data.end_semaphores, allow_unclear_access);
+          /*final_msaa_count=*/1, SkSurfaceProps(), allow_unclear_access);
   if (!scoped_write) {
     return false;
   }
 
-  if (gr_context()) {
-    // NOTE: For multiplanar SharedImage there is only one set of semaphores
-    // for all of the planes. Rather than waiting on one of the planes we
-    // wait on the context, which facilitates flushing later: we first flush
-    // the individual surfaces without signaling followed by
-    // flushing+signaling the context.
-    gr_context()->wait(mailbox_access_data.begin_semaphores.size(),
-                       mailbox_access_data.begin_semaphores.data());
-  }
-
-  // Semaphores have already been populated in `mailbox_access_data`.
-  // Set the remaining fields.
   mailbox_access_data.mailbox = representation->mailbox();
   mailbox_access_data.representation = std::move(representation);
   mailbox_access_data.scoped_write = std::move(scoped_write);
@@ -1335,7 +1241,6 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputNV12(
     ++num_readbacks_pending_;
   }
 
-  bool should_submit_gr_context = !mailbox_access_data.end_semaphores.empty();
   mailbox_access_data.representation->SetCleared();
 
   if (gr_context()) {
@@ -1347,15 +1252,14 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputNV12(
 
   bool flush_succeeded = false;
   if (gr_context()) {
-    flush_succeeded = FlushSurface(
-        nullptr, mailbox_access_data.end_semaphores,
-        mailbox_access_data.scoped_write.get(),
-        should_wait_for_gpu_work ? &ReadbackContextTexture::OnMailboxReady
-                                 : nullptr,
+    flush_succeeded = FlushSurface(nullptr,
+                                   should_wait_for_gpu_work
+                                       ? &ReadbackContextTexture::OnMailboxReady
+                                       : nullptr,
 #if BUILDFLAG(SKIA_USE_DAWN)
-        /*graphite_finished_proc=*/nullptr,
+                                   /*graphite_finished_proc=*/nullptr,
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-        readback_context.release());
+                                   readback_context.release());
   } else {
 #if BUILDFLAG(SKIA_USE_DAWN)
     CHECK(graphite_shared_context());
@@ -1364,9 +1268,7 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputNV12(
           ReadbackContextTexture::OnMailboxReady(context);
         };
     flush_succeeded =
-        FlushSurface(nullptr, mailbox_access_data.end_semaphores,
-                     mailbox_access_data.scoped_write.get(),
-                     /*ganesh_finished_proc=*/nullptr,
+        FlushSurface(nullptr, /*ganesh_finished_proc=*/nullptr,
                      should_wait_for_gpu_work ? graphite_proc : nullptr,
                      readback_context.release());
 #else
@@ -1374,13 +1276,7 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutputNV12(
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
   if (!flush_succeeded) {
-    // TODO(penghuang): handle vulkan device lost.
     FailedSkiaFlush("CopyOutputNV12 plane_surfaces[i]->flush()");
-    return;
-  }
-
-  if (should_submit_gr_context && !gr_context()->submit()) {
-    DLOG(ERROR) << "CopyOutputNV12 gr_context->submit() failed";
     return;
   }
 
@@ -1519,8 +1415,6 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutput(
   std::unique_ptr<gpu::SkiaImageRepresentation> backing_representation;
   std::unique_ptr<gpu::SkiaImageRepresentation::ScopedWriteAccess>
       scoped_access;
-  std::vector<GrBackendSemaphore> begin_semaphores;
-  std::vector<GrBackendSemaphore> end_semaphores;
   if (from_framebuffer) {
     surface = scoped_output_device_paint_->sk_surface();
   } else {
@@ -1536,20 +1430,13 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutput(
       SkSurfaceProps surface_props;
       // TODO(crbug.com/40776586): Use BeginScopedReadAccess instead
       scoped_access = backing_representation->BeginScopedWriteAccess(
-          /*final_msaa_count=*/1, surface_props, &begin_semaphores,
-          &end_semaphores,
+          /*final_msaa_count=*/1, surface_props,
           gpu::SharedImageRepresentation::AllowUnclearedAccess::kNo);
       if (!scoped_access) {
         DLOG(ERROR) << "Failed begin access to CopyOutputRequest source";
         return;
       }
       surface = scoped_access->surface();
-      if (!begin_semaphores.empty()) {
-        auto result =
-            surface->wait(begin_semaphores.size(), begin_semaphores.data(),
-                          /*deleteSemaphoresAfterWait=*/false);
-        DCHECK(result);
-      }
     }
   }
 
@@ -1572,7 +1459,7 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutput(
     paint.setColor(SK_ColorBLACK);
     paint.setBlendMode(SkBlendMode::kDstATop);
     surface->getCanvas()->drawPaint(paint);
-    if (!FlushSurface(surface, end_semaphores, scoped_access.get())) {
+    if (!FlushSurface(surface)) {
       FailedSkiaFlush("CopyOutputRGBA need_discard_alpha flush");
       return;
     }
@@ -1669,8 +1556,7 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutput(
     }
   }
 
-  if (!FlushSurface(surface, end_semaphores, scoped_access.get())) {
-    // TODO(penghuang): handle vulkan device lost.
+  if (!FlushSurface(surface)) {
     FailedSkiaFlush("surface->flush() failed.");
     return;
   }
@@ -1680,9 +1566,7 @@ void SkiaOutputSurfaceImplOnGpu::CopyOutput(
 
 void SkiaOutputSurfaceImplOnGpu::BeginAccessImages(
     const std::vector<raw_ptr<ImageContextImpl, VectorExperimental>>&
-        image_contexts,
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores) {
+        image_contexts) {
   TRACE_EVENT0("viz", "SkiaOutputSurfaceImplOnGpu::BeginAccessImages");
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
@@ -1690,11 +1574,7 @@ void SkiaOutputSurfaceImplOnGpu::BeginAccessImages(
   for (ImageContextImpl* context : image_contexts) {
     // Prepare for accessing render pass.
     context->BeginAccessIfNecessary(context_state_.get(),
-                                    shared_image_representation_factory_.get(),
-                                    begin_semaphores, end_semaphores);
-    if (context->HasAccessEndState()) {
-      image_contexts_to_apply_end_state_.emplace(context);
-    }
+                                    shared_image_representation_factory_.get());
 
     // Texture parameters can be modified by concurrent reads so reset them
     // before compositing from the texture. See https://crbug.com/1092080.
@@ -1708,19 +1588,11 @@ void SkiaOutputSurfaceImplOnGpu::BeginAccessImages(
   }
 }
 
-void SkiaOutputSurfaceImplOnGpu::ResetStateOfImages() {
-  for (ImageContextImpl* context : image_contexts_to_apply_end_state_) {
-    context->ApplyAccessEndState();
-  }
-  image_contexts_to_apply_end_state_.clear();
-}
-
 void SkiaOutputSurfaceImplOnGpu::EndAccessImages(
     const base::flat_set<raw_ptr<ImageContextImpl, CtnExperimental>>&
         image_contexts) {
   TRACE_EVENT0("viz", "SkiaOutputSurfaceImplOnGpu::EndAccessImages");
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  DCHECK(image_contexts_to_apply_end_state_.empty());
   for (ImageContextImpl* context : image_contexts) {
     context->EndAccessIfNecessary();
   }
@@ -1849,19 +1721,6 @@ bool SkiaOutputSurfaceImplOnGpu::InitializeForDawn() {
     return true;
   }
 
-#if BUILDFLAG(SUPPORTS_OZONE_X11)
-  // TODO(rivr): Set up a Vulkan swapchain so that Linux can also use
-  // SkiaOutputDeviceDawn.
-  if (MayFallBackToSkiaOutputDeviceX11()) {
-    output_device_ = SkiaOutputDeviceX11::Create(
-        context_state_, dependency_->GetSurfaceHandle(),
-        shared_gpu_deps_->memory_tracker(),
-        GetDidSwapBuffersCompleteCallback());
-    return !!output_device_;
-  }
-  NOTREACHED();
-
-#elif BUILDFLAG(IS_APPLE)
   scoped_refptr<gl::Presenter> presenter = dependency_->CreatePresenter();
   presenter->SetVSyncDisplayID(renderer_settings_.display_id);
   output_device_ = std::make_unique<SkiaOutputDeviceBufferQueue>(
@@ -1870,10 +1729,6 @@ bool SkiaOutputSurfaceImplOnGpu::InitializeForDawn() {
       shared_gpu_deps_->memory_tracker(), GetDidSwapBuffersCompleteCallback(),
       GetReleaseOverlaysCallback());
   return true;
-
-#else
-  NOTREACHED();
-#endif
 #else   // BUILDFLAG(SKIA_USE_DAWN)
   NOTREACHED();
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
@@ -1935,7 +1790,6 @@ void SkiaOutputSurfaceImplOnGpu::SwapBuffersInternal(
   bool skip_present = draw_render_pass_failed_;
   draw_render_pass_failed_ = false;
 
-  ResetStateOfImages();
   gl::ScopedProgressReporter scoped_process_reporter(
       context_state_->progress_reporter());
   output_device_->Submit(

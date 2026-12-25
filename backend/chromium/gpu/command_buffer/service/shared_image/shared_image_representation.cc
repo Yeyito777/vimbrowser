@@ -18,7 +18,6 @@
 #include "gpu/config/gpu_finch_features.h"
 #include "third_party/skia/include/core/SkColorSpace.h"
 #include "third_party/skia/include/core/SkImage.h"
-#include "third_party/skia/include/gpu/MutableTextureState.h"
 #include "third_party/skia/include/gpu/ganesh/GrDirectContext.h"
 #include "third_party/skia/include/gpu/ganesh/GrYUVABackendTextures.h"
 #include "third_party/skia/include/gpu/ganesh/SkImageGanesh.h"
@@ -282,70 +281,27 @@ SkiaGaneshImageRepresentation::SkiaGaneshImageRepresentation(
 SkiaGaneshImageRepresentation::ScopedGaneshWriteAccess::ScopedGaneshWriteAccess(
     base::PassKey<SkiaGaneshImageRepresentation> /* pass_key */,
     SkiaImageRepresentation* representation,
-    std::vector<sk_sp<SkSurface>> surfaces,
-    std::unique_ptr<skgpu::MutableTextureState> end_state)
-    : ScopedWriteAccess(representation, std::move(surfaces)),
-      end_state_(std::move(end_state)) {
+    std::vector<sk_sp<SkSurface>> surfaces)
+    : ScopedWriteAccess(representation, std::move(surfaces)) {
   DCHECK(!surfaces_.empty());
 }
 
 SkiaGaneshImageRepresentation::ScopedGaneshWriteAccess::ScopedGaneshWriteAccess(
     base::PassKey<SkiaGaneshImageRepresentation> /* pass_key */,
     SkiaImageRepresentation* representation,
-    std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures,
-    std::unique_ptr<skgpu::MutableTextureState> end_state)
-    : ScopedWriteAccess(representation, std::move(promise_image_textures)),
-      end_state_(std::move(end_state)) {
+    std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures)
+    : ScopedWriteAccess(representation, std::move(promise_image_textures)) {
   DCHECK(!promise_image_textures_.empty());
 }
 
 SkiaGaneshImageRepresentation::ScopedGaneshWriteAccess::
-    ~ScopedGaneshWriteAccess() {
-  if (end_state_) {
-    NOTREACHED() << "Before ending write access TakeEndState() must be called "
-                    "and the result passed to skia to make sure all layout and "
-                    "ownership transitions are done.";
-  }
-}
-
-bool SkiaGaneshImageRepresentation::ScopedGaneshWriteAccess::
-    HasBackendSurfaceEndState() {
-  return !!end_state_;
-}
-
-void SkiaGaneshImageRepresentation::ScopedGaneshWriteAccess::
-    ApplyBackendSurfaceEndState() {
-  if (!end_state_) {
-    return;
-  }
-  DCHECK(promise_image_textures_.empty() || surfaces_.empty());
-
-  int num_planes = representation()->format().NumberOfPlanes();
-  GrDirectContext* direct_context = ganesh_representation()->gr_context();
-  CHECK(direct_context);
-  if (!surfaces_.empty()) {
-    for (int plane = 0; plane < num_planes; plane++) {
-      direct_context->flush(surface(plane), /*info=*/{}, end_state_.get());
-    }
-  }
-  if (!promise_image_textures_.empty()) {
-    for (int plane = 0; plane < num_planes; plane++) {
-      if (!direct_context->setBackendTextureState(
-              promise_image_texture(plane)->backendTexture(), *end_state_)) {
-        LOG(ERROR) << "setBackendTextureState() failed for plane: " << plane;
-      }
-    }
-  }
-  end_state_ = nullptr;
-}
+    ~ScopedGaneshWriteAccess() = default;
 
 std::unique_ptr<SkiaImageRepresentation::ScopedWriteAccess>
 SkiaGaneshImageRepresentation::BeginScopedWriteAccess(
     int final_msaa_count,
     const SkSurfaceProps& surface_props,
     const gfx::Rect& update_rect,
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores,
     AllowUnclearedAccess allow_uncleared,
     bool use_sk_surface) {
   if (allow_uncleared != AllowUnclearedAccess::kYes && !IsCleared()) {
@@ -362,11 +318,9 @@ SkiaGaneshImageRepresentation::BeginScopedWriteAccess(
     return nullptr;
   }
 
-  std::unique_ptr<skgpu::MutableTextureState> end_state;
   if (use_sk_surface) {
     std::vector<sk_sp<SkSurface>> surfaces =
-        BeginWriteAccess(final_msaa_count, surface_props, update_rect,
-                         begin_semaphores, end_semaphores, &end_state);
+        BeginWriteAccess(final_msaa_count, surface_props, update_rect);
     if (surfaces.empty()) {
       LOG(ERROR) << "Unable to initialize SkSurface";
       return nullptr;
@@ -374,10 +328,10 @@ SkiaGaneshImageRepresentation::BeginScopedWriteAccess(
 
     return std::make_unique<ScopedGaneshWriteAccess>(
         base::PassKey<SkiaGaneshImageRepresentation>(), this,
-        std::move(surfaces), std::move(end_state));
+        std::move(surfaces));
   }
   std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures =
-      BeginWriteAccess(begin_semaphores, end_semaphores, &end_state);
+      BeginWriteAccess();
   if (promise_image_textures.empty()) {
     LOG(ERROR) << "Unable to initialize GrPromiseImageTexture";
     return nullptr;
@@ -385,51 +339,39 @@ SkiaGaneshImageRepresentation::BeginScopedWriteAccess(
 
   return std::make_unique<ScopedGaneshWriteAccess>(
       base::PassKey<SkiaGaneshImageRepresentation>(), this,
-      std::move(promise_image_textures), std::move(end_state));
+      std::move(promise_image_textures));
 }
 
 std::unique_ptr<SkiaImageRepresentation::ScopedWriteAccess>
 SkiaGaneshImageRepresentation::BeginScopedWriteAccess(
     int final_msaa_count,
     const SkSurfaceProps& surface_props,
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores,
     AllowUnclearedAccess allow_uncleared,
     bool use_sk_surface) {
-  return BeginScopedWriteAccess(
-      final_msaa_count, surface_props, gfx::Rect(size()), begin_semaphores,
-      end_semaphores, allow_uncleared, use_sk_surface);
+  return BeginScopedWriteAccess(final_msaa_count, surface_props,
+                                gfx::Rect(size()), allow_uncleared,
+                                use_sk_surface);
 }
 
 std::unique_ptr<SkiaImageRepresentation::ScopedWriteAccess>
 SkiaGaneshImageRepresentation::BeginScopedWriteAccess(
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores,
     AllowUnclearedAccess allow_uncleared,
     bool use_sk_surface) {
   return BeginScopedWriteAccess(
-      /*final_msaa_count=*/1, SkSurfaceProps(), begin_semaphores,
-      end_semaphores, allow_uncleared, use_sk_surface);
+      /*final_msaa_count=*/1, SkSurfaceProps(), allow_uncleared,
+      use_sk_surface);
 }
 
 SkiaGaneshImageRepresentation::ScopedGaneshReadAccess::ScopedGaneshReadAccess(
     base::PassKey<SkiaGaneshImageRepresentation> /* pass_key */,
     SkiaImageRepresentation* representation,
-    std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures,
-    std::unique_ptr<skgpu::MutableTextureState> end_state)
-    : ScopedReadAccess(representation, std::move(promise_image_textures)),
-      end_state_(std::move(end_state)) {
+    std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures)
+    : ScopedReadAccess(representation, std::move(promise_image_textures)) {
   DCHECK(!promise_image_textures_.empty());
 }
 
 SkiaGaneshImageRepresentation::ScopedGaneshReadAccess::
-    ~ScopedGaneshReadAccess() {
-  if (end_state_) {
-    NOTREACHED() << "Before ending read access TakeEndState() must be called "
-                    "and the result passed to skia to make sure all layout and "
-                    "ownership transitions are done.";
-  }
-}
+    ~ScopedGaneshReadAccess() = default;
 
 sk_sp<SkImage>
 SkiaGaneshImageRepresentation::ScopedGaneshReadAccess::CreateSkImage(
@@ -497,30 +439,8 @@ SkiaGaneshImageRepresentation::ScopedGaneshReadAccess::CreateSkImageForPlane(
       release_context);
 }
 
-bool SkiaGaneshImageRepresentation::ScopedGaneshReadAccess::
-    HasBackendSurfaceEndState() {
-  return !!end_state_;
-}
-
-void SkiaGaneshImageRepresentation::ScopedGaneshReadAccess::
-    ApplyBackendSurfaceEndState() {
-  if (!end_state_) {
-    return;
-  }
-  for (size_t plane = 0; plane < representation()->NumPlanesExpected();
-       plane++) {
-    if (!ganesh_representation()->gr_context()->setBackendTextureState(
-            promise_image_texture(plane)->backendTexture(), *end_state_)) {
-      LOG(ERROR) << "setBackendTextureState() failed for plane: " << plane;
-    }
-  }
-  end_state_ = nullptr;
-}
-
 std::unique_ptr<SkiaImageRepresentation::ScopedReadAccess>
-SkiaGaneshImageRepresentation::BeginScopedReadAccess(
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores) {
+SkiaGaneshImageRepresentation::BeginScopedReadAccess() {
   if (!IsCleared()) {
     auto cr = ClearedRect();
     LOG(ERROR) << base::StringPrintf(
@@ -531,9 +451,8 @@ SkiaGaneshImageRepresentation::BeginScopedReadAccess(
     return nullptr;
   }
 
-  std::unique_ptr<skgpu::MutableTextureState> end_state;
   std::vector<sk_sp<GrPromiseImageTexture>> promise_image_textures =
-      BeginReadAccess(begin_semaphores, end_semaphores, &end_state);
+      BeginReadAccess();
   if (promise_image_textures.empty()) {
     LOG(ERROR) << "Unable to initialize GrPromiseImageTexture";
     return nullptr;
@@ -541,7 +460,7 @@ SkiaGaneshImageRepresentation::BeginScopedReadAccess(
 
   return std::make_unique<ScopedGaneshReadAccess>(
       base::PassKey<SkiaGaneshImageRepresentation>(), this,
-      std::move(promise_image_textures), std::move(end_state));
+      std::move(promise_image_textures));
 }
 
 #if BUILDFLAG(SKIA_USE_DAWN)
@@ -575,23 +494,11 @@ SkiaGraphiteImageRepresentation::ScopedGraphiteWriteAccess::
 SkiaGraphiteImageRepresentation::ScopedGraphiteWriteAccess::
     ~ScopedGraphiteWriteAccess() = default;
 
-bool SkiaGraphiteImageRepresentation::ScopedGraphiteWriteAccess::
-    HasBackendSurfaceEndState() {
-  return false;
-}
-
-// Graphite-Dawn backend handles Vulkan transitions by itself, so nothing to do
-// here.
-void SkiaGraphiteImageRepresentation::ScopedGraphiteWriteAccess::
-    ApplyBackendSurfaceEndState() {}
-
 std::unique_ptr<SkiaImageRepresentation::ScopedWriteAccess>
 SkiaGraphiteImageRepresentation::BeginScopedWriteAccess(
     int final_msaa_count,
     const SkSurfaceProps& surface_props,
     const gfx::Rect& update_rect,
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores,
     AllowUnclearedAccess allow_uncleared,
     bool use_sk_surface) {
   if (allow_uncleared != AllowUnclearedAccess::kYes && !IsCleared()) {
@@ -636,24 +543,20 @@ std::unique_ptr<SkiaImageRepresentation::ScopedWriteAccess>
 SkiaGraphiteImageRepresentation::BeginScopedWriteAccess(
     int final_msaa_count,
     const SkSurfaceProps& surface_props,
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores,
     AllowUnclearedAccess allow_uncleared,
     bool use_sk_surface) {
-  return BeginScopedWriteAccess(
-      final_msaa_count, surface_props, gfx::Rect(size()), begin_semaphores,
-      end_semaphores, allow_uncleared, use_sk_surface);
+  return BeginScopedWriteAccess(final_msaa_count, surface_props,
+                                gfx::Rect(size()), allow_uncleared,
+                                use_sk_surface);
 }
 
 std::unique_ptr<SkiaImageRepresentation::ScopedWriteAccess>
 SkiaGraphiteImageRepresentation::BeginScopedWriteAccess(
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores,
     AllowUnclearedAccess allow_uncleared,
     bool use_sk_surface) {
   return BeginScopedWriteAccess(
-      /*final_msaa_count=*/1, SkSurfaceProps(), begin_semaphores,
-      end_semaphores, allow_uncleared, use_sk_surface);
+      /*final_msaa_count=*/1, SkSurfaceProps(), allow_uncleared,
+      use_sk_surface);
 }
 
 SkiaGraphiteImageRepresentation::ScopedGraphiteReadAccess::
@@ -737,20 +640,8 @@ sk_sp<SkImage> SkiaGraphiteImageRepresentation::ScopedGraphiteReadAccess::
                                wrapped_release_proc, wrapped_release_context);
 }
 
-bool SkiaGraphiteImageRepresentation::ScopedGraphiteReadAccess::
-    HasBackendSurfaceEndState() {
-  return false;
-}
-
-// Graphite-Dawn backend handles Vulkan transitions by itself, so nothing to do
-// here.
-void SkiaGraphiteImageRepresentation::ScopedGraphiteReadAccess::
-    ApplyBackendSurfaceEndState() {}
-
 std::unique_ptr<SkiaImageRepresentation::ScopedReadAccess>
-SkiaGraphiteImageRepresentation::BeginScopedReadAccess(
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores) {
+SkiaGraphiteImageRepresentation::BeginScopedReadAccess() {
   if (!IsCleared()) {
     auto cr = ClearedRect();
     LOG(ERROR) << base::StringPrintf(

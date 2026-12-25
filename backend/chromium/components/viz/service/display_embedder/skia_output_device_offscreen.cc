@@ -194,8 +194,7 @@ void SkiaOutputDeviceOffscreen::DiscardBackbuffer() {
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 }
 
-SkSurface* SkiaOutputDeviceOffscreen::BeginPaint(
-    std::vector<GrBackendSemaphore>* end_semaphores) {
+SkSurface* SkiaOutputDeviceOffscreen::BeginPaint() {
   DCHECK(HasBackbuffer());
   if (!sk_surface_) {
     SkSurfaceProps surface_props;

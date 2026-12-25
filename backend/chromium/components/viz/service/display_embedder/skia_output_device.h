@@ -21,7 +21,6 @@
 #include "gpu/command_buffer/common/swap_buffers_complete_params.h"
 #include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
-#include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "third_party/skia/include/private/chromium/GrDeferredDisplayList.h"
 #include "ui/gfx/swap_result.h"
 
@@ -53,9 +52,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
   // A helper class for defining a BeginPaint() and EndPaint() scope.
   class VIZ_SERVICE_EXPORT ScopedPaint {
    public:
-    ScopedPaint(std::vector<GrBackendSemaphore> end_semaphores,
-                SkiaOutputDevice* device,
-                SkSurface* sk_surface);
+    ScopedPaint(SkiaOutputDevice* device, SkSurface* sk_surface);
 
     ScopedPaint(const ScopedPaint&) = delete;
     ScopedPaint& operator=(const ScopedPaint&) = delete;
@@ -67,11 +64,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
     SkCanvas* GetCanvas();
 
     // Ganesh
-    GrSemaphoresSubmitted Flush(std::vector<GrBackendSemaphore> end_semaphores,
-                                base::OnceClosure on_finished);
-    bool Wait(int num_semaphores,
-              const GrBackendSemaphore wait_semaphores[],
-              bool delete_semaphores_after_wait);
+    void Flush(base::OnceClosure on_finished);
     bool Draw(sk_sp<const GrDeferredDisplayList> ddl);
 
 #if BUILDFLAG(SKIA_USE_DAWN)
@@ -81,16 +74,8 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
               base::OnceClosure on_finished);
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
-    std::vector<GrBackendSemaphore> TakeEndPaintSemaphores() {
-      std::vector<GrBackendSemaphore> semaphores;
-      semaphores.swap(end_semaphores_);
-      return semaphores;
-    }
-
    private:
-    std::vector<GrBackendSemaphore> end_semaphores_;
     const raw_ptr<SkiaOutputDevice, DanglingUntriaged> device_;
-    // Null when using vulkan secondary command buffer.
     const raw_ptr<SkSurface, DanglingUntriaged> sk_surface_;
   };
 
@@ -114,11 +99,8 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
 
   virtual ~SkiaOutputDevice();
 
-  // Begins a paint scope. The base implementation fails when the SkSurface
-  // cannot be initialized, but devices that don't draw to a SkSurface (i.e
-  // |SkiaOutputDeviceVulkanSecondaryCB|) can override this to bypass the
-  // check.
-  virtual std::unique_ptr<SkiaOutputDevice::ScopedPaint> BeginScopedPaint();
+  // Begins a paint scope. Fails when the SkSurface cannot be initialized.
+  std::unique_ptr<SkiaOutputDevice::ScopedPaint> BeginScopedPaint();
 
   // Changes the size of draw surface and invalidates it's contents.
   struct ReshapeParams {
@@ -206,30 +188,19 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
   };
 
   // Begin paint the back buffer.
-  virtual SkSurface* BeginPaint(
-      std::vector<GrBackendSemaphore>* end_semaphores) = 0;
+  virtual SkSurface* BeginPaint() = 0;
 
   // End paint the back buffer.
   virtual void EndPaint() = 0;
 
-  // Overridden by SkiaOutputDeviceVulkanSecondaryCB.
-  virtual SkCanvas* GetCanvas(SkSurface* sk_surface);
-  virtual GrSemaphoresSubmitted Flush(
-      SkSurface* sk_surface,
-      std::vector<GrBackendSemaphore> end_semaphores,
-      base::OnceClosure on_finished);
-  virtual bool Wait(SkSurface* sk_surface,
-                    int num_semaphores,
-                    const GrBackendSemaphore wait_semaphores[],
-                    bool delete_semaphores_after_wait);
-  virtual bool Draw(SkSurface* sk_surface,
-                    sk_sp<const GrDeferredDisplayList> ddl);
+  SkCanvas* GetCanvas(SkSurface* sk_surface);
+  void Flush(SkSurface* sk_surface, base::OnceClosure on_finished);
+  bool Draw(SkSurface* sk_surface, sk_sp<const GrDeferredDisplayList> ddl);
 #if BUILDFLAG(SKIA_USE_DAWN)
-  virtual bool Draw(
-      gpu::GraphiteSharedContext* graphite_shared_context,
-      SkSurface* sk_surface,
-      std::unique_ptr<skgpu::graphite::Recording> graphite_recording,
-      base::OnceClosure on_finished);
+  bool Draw(gpu::GraphiteSharedContext* graphite_shared_context,
+            SkSurface* sk_surface,
+            std::unique_ptr<skgpu::graphite::Recording> graphite_recording,
+            base::OnceClosure on_finished);
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
   // Helper method for SwapBuffers() and PostSubBuffer(). It should be called

@@ -53,8 +53,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputDeviceBufferQueue : public SkiaOutputDevice {
                BufferPresentedCallback feedback,
                OutputSurfaceFrame frame) override;
   bool Reshape(const ReshapeParams& params) override;
-  SkSurface* BeginPaint(
-      std::vector<GrBackendSemaphore>* end_semaphores) override;
+  SkSurface* BeginPaint() override;
   void EndPaint() override;
 
   void ScheduleOverlays(SkiaOutputSurface::OverlayList overlays) override;

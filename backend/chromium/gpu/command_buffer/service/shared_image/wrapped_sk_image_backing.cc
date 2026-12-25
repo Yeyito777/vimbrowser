@@ -60,10 +60,7 @@ class WrappedSkImageBacking::SkiaImageRepresentationImpl
   std::vector<sk_sp<SkSurface>> BeginWriteAccess(
       int final_msaa_count,
       const SkSurfaceProps& surface_props,
-      const gfx::Rect& update_rect,
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
-      std::unique_ptr<skgpu::MutableTextureState>* end_state) override {
+      const gfx::Rect& update_rect) override {
     write_surfaces_ = wrapped_sk_image()->GetSkSurfaces(
         final_msaa_count, surface_props, context_state_);
     for (auto& surface : write_surfaces_) {
@@ -73,10 +70,7 @@ class WrappedSkImageBacking::SkiaImageRepresentationImpl
     return write_surfaces_;
   }
 
-  std::vector<sk_sp<GrPromiseImageTexture>> BeginWriteAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
-      std::unique_ptr<skgpu::MutableTextureState>* end_state) override {
+  std::vector<sk_sp<GrPromiseImageTexture>> BeginWriteAccess() override {
     return wrapped_sk_image()->GetPromiseTextures();
   }
 
@@ -93,10 +87,7 @@ class WrappedSkImageBacking::SkiaImageRepresentationImpl
 #endif
   }
 
-  std::vector<sk_sp<GrPromiseImageTexture>> BeginReadAccess(
-      std::vector<GrBackendSemaphore>* begin_semaphores,
-      std::vector<GrBackendSemaphore>* end_semaphores,
-      std::unique_ptr<skgpu::MutableTextureState>* end_state) override {
+  std::vector<sk_sp<GrPromiseImageTexture>> BeginReadAccess() override {
     DCHECK(write_surfaces_.empty());
     return wrapped_sk_image()->GetPromiseTextures();
   }
