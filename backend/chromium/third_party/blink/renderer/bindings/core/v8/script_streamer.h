@@ -30,9 +30,6 @@ namespace mojo {
 class SimpleWatcher;
 }
 
-namespace v8 {
-}  // namespace v8
-
 namespace blink {
 
 namespace v8_compile_hints {
@@ -306,9 +303,7 @@ class CORE_EXPORT BackgroundInlineScriptStreamer final
   friend class ThreadSafeRefCounted<BackgroundInlineScriptStreamer>;
   ~BackgroundInlineScriptStreamer() = default;
 
-  const uint64_t script_length_;
   const base::TimeDelta wait_timeout_;
-  const std::string timeout_histogram_name_;
   std::unique_ptr<v8::ScriptCompiler::StreamedSource> source_;
   std::unique_ptr<v8::ScriptCompiler::ScriptStreamingTask> task_;
   base::WaitableEvent event_;

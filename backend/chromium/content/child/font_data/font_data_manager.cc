@@ -278,9 +278,8 @@ sk_sp<SkTypeface> FontDataManager::CreateTypefaceFromMatchResult(
     mojom::MatchFamilyNameResultPtr match_result) const {
   // Create the resulting typeface from the data received from the font
   // service.
-  std::unique_ptr<base::MemoryMappedFile> mapped_font_file;
   sk_sp<SkTypeface> typeface;
-  if (match_result && match_result->typeface_data) {
+  if (match_result) {
     // Attempt to create the SkFontArguments args.
     base::HeapArray<SkFontArguments::VariationPosition::Coordinate>
         typeface_axis;
@@ -305,71 +304,30 @@ sk_sp<SkTypeface> FontDataManager::CreateTypefaceFromMatchResult(
            .coordinateCount = base::checked_cast<int>(typeface_axis.size())});
     }
 
-    // Attempt to create the typeface data based on the match result.
-    if (match_result->typeface_data->is_font_file()) {
-      TRACE_EVENT("fonts", "FontDataManager - using mapped file");
+    // If the file's unique ID is already present in `mapped_files_`, we must
+    // reuse it to avoid re-creating a memory mapped file for each match
+    // request that resolves to the same font file.
+    base::MemoryMappedFile* file_mapping = nullptr;
+    {
+      base::AutoLock locked(mapped_files_lock_);
 
-      // If the file's unique ID is already present in `mapped_files_`, we must
-      // reuse it to avoid re-creating a memory mapped file for each match
-      // request that resolves to the same font file.
-      base::MemoryMappedFile* file_mapping = nullptr;
-      {
-        base::AutoLock locked(mapped_files_lock_);
-
-        std::unique_ptr<base::MemoryMappedFile>& mapped_files_entry =
-            mapped_files_[match_result->typeface_data->get_font_file()->id];
-        if (!mapped_files_entry) {
-          auto new_mapping = std::make_unique<base::MemoryMappedFile>();
-          if (new_mapping->Initialize(std::move(
-                  match_result->typeface_data->get_font_file()->file_handle))) {
-            mapped_files_entry = std::move(new_mapping);
-          }
-        }
-        file_mapping = mapped_files_entry.get();
-      }
-
-      if (file_mapping) {
-        typeface = onMakeFromStreamArgs(
-            SkMemoryStream::MakeDirect(file_mapping->data(),
-                                       file_mapping->length()),
-            args);
-      }
-    } else if (match_result->typeface_data->is_region() &&
-               match_result->typeface_data->get_region().IsValid()) {
-      TRACE_EVENT("fonts", "FontDataManager - using shared memory");
-      base::ReadOnlySharedMemoryRegion font_data_memory_region =
-          std::move(match_result->typeface_data->get_region());
-      const void* mapped_memory = nullptr;
-      size_t mapped_size = 0;
-      // Map the memory (if needed) and keep it alive for the lifetime of this
-      // process. A cache is used to avoid mapping the same memory space
-      // multiple time.
-      {
-        base::AutoLock locked(mapped_regions_lock_);
-
-        const auto iter =
-            mapped_regions_.find(font_data_memory_region.GetGUID());
-
-        if (iter != mapped_regions_.end()) {
-          mapped_memory = iter->second.memory();
-          mapped_size = iter->second.size();
-        } else {
-          base::ReadOnlySharedMemoryMapping mapping =
-              font_data_memory_region.Map();
-          if (mapping.IsValid()) {
-            mapped_memory = mapping.memory();
-            mapped_size = mapping.size();
-            mapped_regions_.emplace(font_data_memory_region.GetGUID(),
-                                    std::move(mapping));
-          }
+      std::unique_ptr<base::MemoryMappedFile>& mapped_files_entry =
+          mapped_files_[match_result->font_file->id];
+      if (!mapped_files_entry) {
+        auto new_mapping = std::make_unique<base::MemoryMappedFile>();
+        if (new_mapping->Initialize(
+                std::move(match_result->font_file->file_handle))) {
+          mapped_files_entry = std::move(new_mapping);
         }
       }
+      file_mapping = mapped_files_entry.get();
+    }
 
-      // Create the memory stream from the mapped memory.
-      if (mapped_memory && mapped_size > 0) {
-        typeface = onMakeFromStreamArgs(
-            SkMemoryStream::MakeDirect(mapped_memory, mapped_size), args);
-      }
+    if (file_mapping) {
+      typeface = onMakeFromStreamArgs(
+          SkMemoryStream::MakeDirect(file_mapping->data(),
+                                     file_mapping->length()),
+          args);
     }
   }
 

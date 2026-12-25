@@ -30,7 +30,7 @@ class ModuleMap::Entry final : public GarbageCollected<Entry>,
   }
 
   // Notify fetched |m_moduleScript| to the client asynchronously.
-  void AddClient(SingleModuleClient*, ModuleImportPhase);
+  void AddClient(SingleModuleClient*);
 
   // Set a module script that has been created outside of a fetch context.
   void SetModuleScript(ModuleScript*);
@@ -39,11 +39,10 @@ class ModuleMap::Entry final : public GarbageCollected<Entry>,
   ModuleScript* GetModuleScript() const;
 
  private:
-  void DispatchFinishedNotificationAsync(SingleModuleClient*,
-                                         ModuleImportPhase);
+  void DispatchFinishedNotificationAsync(SingleModuleClient*);
 
   // Implements ModuleScriptLoaderClient
-  void NotifyNewSingleModuleFinished(ModuleScript*, ModuleImportPhase) override;
+  void NotifyNewSingleModuleFinished(ModuleScript*) override;
 
   Member<ModuleScript> module_script_;
   Member<ModuleMap> map_;
@@ -65,21 +64,18 @@ void ModuleMap::Entry::Trace(Visitor* visitor) const {
 }
 
 void ModuleMap::Entry::DispatchFinishedNotificationAsync(
-    SingleModuleClient* client,
-    ModuleImportPhase import_phase) {
+    SingleModuleClient* client) {
   map_->GetModulator()->TaskRunner()->PostTask(
-      FROM_HERE,
-      blink::BindOnce(&SingleModuleClient::NotifyModuleLoadFinished,
-                      WrapPersistent(client),
-                      WrapPersistent(module_script_.Get()), import_phase));
+      FROM_HERE, blink::BindOnce(&SingleModuleClient::NotifyModuleLoadFinished,
+                                 WrapPersistent(client),
+                                 WrapPersistent(module_script_.Get())));
 }
 
-void ModuleMap::Entry::AddClient(SingleModuleClient* new_client,
-                                 ModuleImportPhase import_phase) {
+void ModuleMap::Entry::AddClient(SingleModuleClient* new_client) {
   DCHECK(!clients_.Contains(new_client));
   if (!is_fetching_) {
     DCHECK(clients_.empty());
-    DispatchFinishedNotificationAsync(new_client, import_phase);
+    DispatchFinishedNotificationAsync(new_client);
     return;
   }
 
@@ -87,14 +83,13 @@ void ModuleMap::Entry::AddClient(SingleModuleClient* new_client,
 }
 
 void ModuleMap::Entry::NotifyNewSingleModuleFinished(
-    ModuleScript* module_script,
-    ModuleImportPhase import_phase) {
+    ModuleScript* module_script) {
   CHECK(is_fetching_);
   module_script_ = module_script;
   is_fetching_ = false;
 
   for (const auto& client : clients_) {
-    DispatchFinishedNotificationAsync(client, import_phase);
+    DispatchFinishedNotificationAsync(client);
   }
   clients_.clear();
 }
@@ -157,7 +152,7 @@ void ModuleMap::FetchSingleModuleScript(
   // <spec step="14">Set moduleMap[url] to module script, and asynchronously
   // complete this algorithm with module script.</spec>
   if (client)
-    entry->AddClient(client, request.GetModuleImportPhase());
+    entry->AddClient(client);
 }
 
 ModuleScript* ModuleMap::GetFetchedModuleScript(const KURL& url,

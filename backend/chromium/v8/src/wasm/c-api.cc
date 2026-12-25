@@ -284,28 +284,19 @@ WASM_EXPORT auto Config::make() -> own<Config> {
 class Counter {
  public:
   static const int kMaxNameSize = 64;
-  int32_t* Bind(const char* name, bool is_histogram) {
+  int32_t* Bind(const char* name) {
     int i;
     for (i = 0; i < kMaxNameSize - 1 && name[i]; i++) {
       name_[i] = static_cast<char>(name[i]);
     }
     name_[i] = '\0';
-    is_histogram_ = is_histogram;
     return ptr();
   }
   int32_t* ptr() { return &count_; }
   int32_t count() { return count_; }
-  int32_t sample_total() { return sample_total_; }
-  bool is_histogram() { return is_histogram_; }
-  void AddSample(int32_t sample) {
-    count_++;
-    sample_total_ += sample;
-  }
 
  private:
   int32_t count_;
-  int32_t sample_total_;
-  bool is_histogram_;
   uint8_t name_[kMaxNameSize];
 };
 
@@ -336,7 +327,7 @@ struct EngineImpl {
   static CounterCollection counters_;
   static CounterMap* counter_map_;
 
-  static Counter* GetCounter(const char* name, bool is_histogram) {
+  static Counter* GetCounter(const char* name) {
     auto map_entry = counter_map_->find(name);
     Counter* counter =
         map_entry != counter_map_->end() ? map_entry->second : nullptr;
@@ -345,16 +336,14 @@ struct EngineImpl {
       counter = counters_.GetNextCounter();
       if (counter != nullptr) {
         (*counter_map_)[name] = counter;
-        counter->Bind(name, is_histogram);
+        counter->Bind(name);
       }
-    } else {
-      DCHECK(counter->is_histogram() == is_histogram);
     }
     return counter;
   }
 
   static int* LookupCounter(const char* name) {
-    Counter* counter = GetCounter(name, false);
+    Counter* counter = GetCounter(name);
 
     if (counter != nullptr) {
       return counter->ptr();
@@ -363,15 +352,6 @@ struct EngineImpl {
     }
   }
 
-  static void* CreateHistogram(const char* name, int min, int max,
-                               size_t buckets) {
-    return GetCounter(name, true);
-  }
-
-  static void AddHistogramSample(void* histogram, int sample) {
-    Counter* counter = reinterpret_cast<Counter*>(histogram);
-    counter->AddSample(sample);
-  }
 #endif
 
   EngineImpl() {
@@ -399,18 +379,9 @@ struct EngineImpl {
     for (const auto& pair : counters) {
       std::string key = pair.first;
       Counter* counter = pair.second;
-      if (counter->is_histogram()) {
-        std::cout << "| c:" << std::setw(kNameBoxSize - 4) << std::left << key
-                  << " | " << std::setw(kValueBoxSize - 2) << std::right
-                  << counter->count() << " |\n";
-        std::cout << "| t:" << std::setw(kNameBoxSize - 4) << std::left << key
-                  << " | " << std::setw(kValueBoxSize - 2) << std::right
-                  << counter->sample_total() << " |\n";
-      } else {
         std::cout << "| " << std::setw(kNameBoxSize - 2) << std::left << key
                   << " | " << std::setw(kValueBoxSize - 2) << std::right
                   << counter->count() << " |\n";
-      }
     }
     std::cout << "+" << std::string(kNameBoxSize, '-') << "+"
               << std::string(kValueBoxSize, '-') << "+\n";
@@ -540,9 +511,6 @@ WASM_EXPORT auto Store::make(Engine*) -> own<Store> {
 #endif
 #if DUMP_COUNTERS
   store->create_params_.counter_lookup_callback = EngineImpl::LookupCounter;
-  store->create_params_.create_histogram_callback = EngineImpl::CreateHistogram;
-  store->create_params_.add_histogram_sample_callback =
-      EngineImpl::AddHistogramSample;
 #endif
   v8::Isolate* isolate = v8::Isolate::New(store->create_params_);
   if (!isolate) return own<Store>();

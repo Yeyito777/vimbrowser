@@ -14,14 +14,12 @@ static_assert(
 
 #include "include/v8-callbacks.h"
 #include "include/v8-cppgc.h"
-#include "include/v8-metrics.h"
 #include "src/base/flags.h"
 #include "src/base/macros.h"
 #include "src/base/utils/random-number-generator.h"
 #include "src/heap/cppgc/heap-base.h"
 #include "src/heap/cppgc/marker.h"
 #include "src/heap/cppgc/stats-collector.h"
-#include "src/logging/metrics.h"
 #include "src/objects/cpp-heap-object-wrapper.h"
 #include "src/objects/js-objects.h"
 
@@ -39,6 +37,7 @@ class V8_EXPORT_PRIVATE CppHeap final
     : public cppgc::internal::HeapBase,
       public v8::CppHeap,
       public cppgc::internal::StatsCollector::AllocationObserver,
+      public cppgc::internal::StatsCollector::SweepingObserver,
       public cppgc::internal::GarbageCollector {
  public:
   enum GarbageCollectionFlagValues : uint8_t {
@@ -49,46 +48,6 @@ class V8_EXPORT_PRIVATE CppHeap final
 
   using GarbageCollectionFlags = base::Flags<GarbageCollectionFlagValues>;
   using StackState = cppgc::internal::StackState;
-
-  class MetricRecorderAdapter final : public cppgc::internal::MetricRecorder {
-   public:
-    static constexpr int kMaxBatchedEvents = 16;
-
-    explicit MetricRecorderAdapter(CppHeap& cpp_heap) : cpp_heap_(cpp_heap) {}
-
-    void AddMainThreadEvent(const GCCycle& cppgc_event) final;
-    void AddMainThreadEvent(const MainThreadIncrementalMark& cppgc_event) final;
-    void AddMainThreadEvent(
-        const MainThreadIncrementalSweep& cppgc_event) final;
-
-    void FlushBatchedIncrementalEvents();
-
-    // The following methods are only used for reporting nested cpp events
-    // through V8. Standalone events are reported directly.
-    bool FullGCMetricsReportPending() const;
-
-    const std::optional<cppgc::internal::MetricRecorder::GCCycle>
-    ExtractLastFullGcEvent();
-    const std::optional<
-        cppgc::internal::MetricRecorder::MainThreadIncrementalMark>
-    ExtractLastIncrementalMarkEvent();
-
-    void ClearCachedEvents();
-
-   private:
-    Isolate* GetIsolate() const;
-
-    v8::metrics::Recorder::ContextId GetContextId() const;
-
-    CppHeap& cpp_heap_;
-    v8::metrics::GarbageCollectionFullMainThreadBatchedIncrementalMark
-        incremental_mark_batched_events_;
-    v8::metrics::GarbageCollectionFullMainThreadBatchedIncrementalSweep
-        incremental_sweep_batched_events_;
-    std::optional<cppgc::internal::MetricRecorder::GCCycle> last_full_gc_event_;
-    std::optional<cppgc::internal::MetricRecorder::MainThreadIncrementalMark>
-        last_incremental_mark_event_;
-  };
 
   static void InitializeOncePerProcess();
 
@@ -155,7 +114,8 @@ class V8_EXPORT_PRIVATE CppHeap final
   void AllocatedObjectSizeDecreased(size_t) final;
   void ResetAllocatedObjectSize(size_t) final {}
 
-  MetricRecorderAdapter* GetMetricRecorder() const;
+  // StatsCollector::SweepingObserver interface.
+  void SweepingCompleted() final;
 
   Isolate* isolate() const { return isolate_; }
 
@@ -235,7 +195,6 @@ class V8_EXPORT_PRIVATE CppHeap final
 
   bool in_detached_testing_mode_ = false;
   bool force_incremental_marking_for_testing_ = false;
-  bool is_in_v8_marking_step_ = false;
 
   // Used size of objects. Reported to V8's regular heap growing strategy.
   std::atomic<size_t> used_size_{0};
@@ -256,8 +215,6 @@ class V8_EXPORT_PRIVATE CppHeap final
 
   bool already_terminated_ = false;
   bool is_detached_ = true;
-
-  friend class MetricRecorderAdapter;
 };
 
 DEFINE_OPERATORS_FOR_FLAGS(CppHeap::GarbageCollectionFlags)

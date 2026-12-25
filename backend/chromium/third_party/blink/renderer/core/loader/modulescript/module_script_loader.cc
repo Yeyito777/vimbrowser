@@ -14,7 +14,6 @@
 #include "third_party/blink/renderer/core/script/js_module_script.h"
 #include "third_party/blink/renderer/core/script/modulator.h"
 #include "third_party/blink/renderer/core/script/value_wrapper_synthetic_module_script.h"
-#include "third_party/blink/renderer/core/script/wasm_module_script.h"
 #include "third_party/blink/renderer/platform/bindings/script_forbidden_scope.h"
 #include "third_party/blink/renderer/platform/loader/fetch/fetch_client_settings_object_snapshot.h"
 #include "third_party/blink/renderer/platform/loader/fetch/fetch_initiator_type_names.h"
@@ -58,8 +57,7 @@ const char* ModuleScriptLoader::StateToString(ModuleScriptLoader::State state) {
 }
 #endif
 
-void ModuleScriptLoader::AdvanceState(ModuleScriptLoader::State new_state,
-                                      ModuleImportPhase load_type) {
+void ModuleScriptLoader::AdvanceState(ModuleScriptLoader::State new_state) {
   switch (state_) {
     case State::kInitial:
       DCHECK_EQ(new_state, State::kFetching);
@@ -80,7 +78,7 @@ void ModuleScriptLoader::AdvanceState(ModuleScriptLoader::State new_state,
 
   if (state_ == State::kFinished) {
     registry_->ReleaseFinishedLoader(this);
-    client_->NotifyNewSingleModuleFinished(module_script_, load_type);
+    client_->NotifyNewSingleModuleFinished(module_script_);
   }
 }
 
@@ -276,8 +274,7 @@ void ModuleScriptLoader::FetchInternal(
   module_fetcher_ =
       modulator_->CreateModuleScriptFetcher(custom_fetch_type, PassKey());
   module_fetcher_->Fetch(fetch_params, module_request.GetExpectedModuleType(),
-                         fetch_client_settings_object_fetcher, level, this,
-                         module_request.GetModuleImportPhase());
+                         fetch_client_settings_object_fetcher, level, this);
 }
 
 // <specdef href="https://html.spec.whatwg.org/C/#fetch-a-single-module-script">
@@ -352,16 +349,8 @@ void ModuleScriptLoader::NotifyFetchFinishedSuccess(
       //
       module_script_ = JSModuleScript::Create(params, modulator_, options_);
       break;
-    case ResolvedModuleType::kWasm: {
-      // <spec step="13.6">If mimeType's essence is "application/wasm" and
-      // moduleType is "javascript-or-wasm", then set moduleScript to the result
-      // of creating a WebAssembly module script given bodyBytes,
-      // settingsObject, response's URL, and options/</spec>
-      module_script_ = WasmModuleScript::Create(params, modulator_, options_);
-      break;
-    }
   }
-  AdvanceState(State::kFinished, params.GetModuleImportPhase());
+  AdvanceState(State::kFinished);
 }
 
 void ModuleScriptLoader::Trace(Visitor* visitor) const {

@@ -7,7 +7,7 @@
 
 #include <optional>
 
-#include "include/v8-metrics.h"
+#include "include/v8-isolate.h"
 #include "src/base/compiler-specific.h"
 #include "src/base/macros.h"
 #include "src/base/ring-buffer.h"
@@ -184,7 +184,7 @@ class V8_EXPORT_PRIVATE GCTracer {
     enum class State { NOT_RUNNING, MARKING, ATOMIC, SWEEPING };
 
     Event(Type type, State state, GarbageCollectionReason gc_reason,
-          const char* collector_reason, Priority priority);
+          const char* collector_reason);
 
     // Type of the event.
     Type type;
@@ -193,14 +193,7 @@ class V8_EXPORT_PRIVATE GCTracer {
     State state;
 
     GarbageCollectionReason gc_reason;
-    GarbageCollectionReason incremental_marking_reason{
-        GarbageCollectionReason::kUnknown};
     const char* collector_reason;
-
-    // The Isolate's priority during the current GC cycle. The priority is set
-    // when the cycle starts. If the priority changes before the cycle is
-    // finished, the priority will be reset to denote a mixed priority.
-    std::optional<Priority> priority;
 
     // Timestamp set in the constructor.
     base::TimeTicks start_time;
@@ -210,12 +203,6 @@ class V8_EXPORT_PRIVATE GCTracer {
 
     // Memory reduction flag set.
     bool reduce_memory = false;
-
-    // Currently in loading state.
-    bool is_loading = false;
-
-    // Currently in input state.
-    bool is_input_handling = false;
 
     // Size of objects in heap set in constructor.
     size_t start_object_size = 0;
@@ -228,21 +215,6 @@ class V8_EXPORT_PRIVATE GCTracer {
 
     // Size of memory allocated from OS set in destructor.
     size_t end_memory_size = 0;
-
-    // Consumed bytes used to evaluate old generation allocation limits.
-    size_t old_generation_consumed_baseline = 0;
-    size_t old_generation_consumed_limit = 0;
-    size_t old_generation_consumed_current = 0;
-    size_t max_old_generation_memory = 0;
-
-    // Consumed bytes used to evaluate global allocation limits.
-    size_t global_consumed_baseline = 0;
-    size_t global_consumed_limit = 0;
-    size_t global_consumed_current = 0;
-    size_t max_global_memory = 0;
-
-    // External memory at the start of GC.
-    size_t external_memory_bytes = 0;
 
     // Total amount of space either wasted or contained in one of free lists
     // before the current GC.
@@ -276,31 +248,11 @@ class V8_EXPORT_PRIVATE GCTracer {
 
     // Amounts of time spent in different scopes during GC.
     base::TimeDelta scopes[Scope::NUMBER_OF_SCOPES];
-
-    // Holds details for incremental marking scopes.
-    IncrementalInfos incremental_scopes[Scope::NUMBER_OF_INCREMENTAL_SCOPES];
   };
 
-  class RecordGCPhasesInfo final {
-   public:
-    RecordGCPhasesInfo(Heap* heap, GarbageCollector collector,
-                       GarbageCollectionReason reason);
-
-    enum class Mode { None, Scavenger, Finalize };
-
-    Mode mode() const { return mode_; }
-    const char* trace_event_name() const { return trace_event_name_; }
-
-    // The timers are based on Gc types and the kinds of GC being invoked.
-    TimedHistogram* type_timer() const { return type_timer_; }
-    TimedHistogram* type_priority_timer() const { return type_priority_timer_; }
-
-   private:
-    Mode mode_;
-    const char* trace_event_name_;
-    TimedHistogram* type_timer_;
-    TimedHistogram* type_priority_timer_;
-  };
+  // Name of the trace event for the main part of a garbage collection.
+  static const char* TraceEventName(Heap* heap, GarbageCollector collector,
+                                    GarbageCollectionReason reason);
 
   static constexpr base::TimeDelta kThroughputTimeFrame =
       base::TimeDelta::FromSeconds(5);
@@ -386,9 +338,6 @@ class V8_EXPORT_PRIVATE GCTracer {
   // Log an incremental marking step.
   void AddIncrementalMarkingStep(double duration, size_t bytes);
 
-  // Log an incremental marking step.
-  void AddIncrementalSweepingStep(double duration);
-
   // Compute the average incremental marking speed in bytes/millisecond.
   // Returns a conservative value if no events have been recorded.
   double IncrementalMarkingSpeedInBytesPerMillisecond() const;
@@ -470,8 +419,6 @@ class V8_EXPORT_PRIVATE GCTracer {
 
   V8_INLINE void AddScopeSample(Scope::ScopeId id, base::TimeDelta duration);
 
-  void RecordGCPhasesHistograms(RecordGCPhasesInfo::Mode mode);
-
   void RecordGCSizeCounters() const;
 
   void RecordEmbedderMarkingSpeed(size_t bytes, base::TimeDelta duration);
@@ -531,11 +478,6 @@ class V8_EXPORT_PRIVATE GCTracer {
   void PRINTF_FORMAT(2, 3) Output(const char* format, ...) const;
 
   void FetchBackgroundCounters();
-
-  void ReportFullCycleToRecorder();
-  void ReportIncrementalMarkingStepToRecorder(double v8_duration);
-  void ReportIncrementalSweepingStepToRecorder(double v8_duration);
-  void ReportYoungCycleToRecorder();
 
   // Pointer to the heap that owns this tracer.
   Heap* heap_;
@@ -633,11 +575,6 @@ class V8_EXPORT_PRIVATE GCTracer {
   // that corresponded to the full GC cycle, and this field is set to true.
   bool young_gc_during_full_gc_sweeping_ = false;
 
-  v8::metrics::GarbageCollectionFullMainThreadBatchedIncrementalMark
-      incremental_mark_batched_events_;
-  v8::metrics::GarbageCollectionFullMainThreadBatchedIncrementalSweep
-      incremental_sweep_batched_events_;
-
   mutable base::Mutex background_scopes_mutex_;
   base::TimeDelta background_scopes_[Scope::NUMBER_OF_SCOPES];
 
@@ -649,7 +586,6 @@ class V8_EXPORT_PRIVATE GCTracer {
   FRIEND_TEST(GCTracerTest, AllocationThroughput);
   FRIEND_TEST(GCTracerTest, BackgroundScavengerScope);
   FRIEND_TEST(GCTracerTest, BackgroundMajorMCScope);
-  FRIEND_TEST(GCTracerTest, CyclePriorities);
   FRIEND_TEST(GCTracerTest, EmbedderAllocationThroughput);
   FRIEND_TEST(GCTracerTest, MultithreadedBackgroundScope);
   FRIEND_TEST(GCTracerTest, NewSpaceAllocationThroughput);
@@ -660,8 +596,6 @@ class V8_EXPORT_PRIVATE GCTracer {
   FRIEND_TEST(GCTracerTest, IncrementalScope);
   FRIEND_TEST(GCTracerTest, IncrementalMarkingSpeed);
   FRIEND_TEST(GCTracerTest, MutatorUtilization);
-  FRIEND_TEST(GCTracerTest, RecordMarkCompactHistograms);
-  FRIEND_TEST(GCTracerTest, RecordScavengerHistograms);
 };
 
 const char* ToString(GCTracer::Event::Type type, bool short_name);

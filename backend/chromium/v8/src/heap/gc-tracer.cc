@@ -8,7 +8,6 @@
 #include <limits>
 #include <optional>
 
-#include "include/v8-metrics.h"
 #include "src/base/atomic-utils.h"
 #include "src/base/logging.h"
 #include "src/base/platform/time.h"
@@ -17,7 +16,6 @@
 #include "src/execution/thread-id.h"
 #include "src/heap/base/unsafe-json-emitter.h"
 #include "src/heap/cppgc-js/cpp-heap.h"
-#include "src/heap/cppgc/metric-recorder.h"
 #include "src/heap/gc-tracer-inl.h"
 #include "src/heap/heap-controller.h"
 #include "src/heap/heap-inl.h"
@@ -26,7 +24,6 @@
 #include "src/heap/memory-balancer.h"
 #include "src/heap/spaces.h"
 #include "src/logging/counters.h"
-#include "src/logging/metrics.h"
 #include "src/logging/tracing-flags.h"
 #include "src/tracing/tracing-category-observer.h"
 
@@ -96,13 +93,11 @@ const char* ToString(v8::Isolate::Priority priority) {
 
 GCTracer::Event::Event(Type type, State state,
                        GarbageCollectionReason gc_reason,
-                       const char* collector_reason,
-                       GCTracer::Priority priority)
+                       const char* collector_reason)
     : type(type),
       state(state),
       gc_reason(gc_reason),
-      collector_reason(collector_reason),
-      priority(priority) {}
+      collector_reason(collector_reason) {}
 
 const char* ToString(GCTracer::Event::Type type, bool short_name) {
   switch (type) {
@@ -117,84 +112,26 @@ const char* ToString(GCTracer::Event::Type type, bool short_name) {
   }
 }
 
-GCTracer::RecordGCPhasesInfo::RecordGCPhasesInfo(
-    Heap* heap, GarbageCollector collector, GarbageCollectionReason reason) {
-  if (Heap::IsYoungGenerationCollector(collector)) {
-    type_timer_ = nullptr;
-    type_priority_timer_ = nullptr;
-    mode_ = Mode::Scavenger;
-    trace_event_name_ = "V8.GCScavenger";
-  } else {
-    DCHECK_EQ(GarbageCollector::MARK_COMPACTOR, collector);
-    Counters* counters = heap->isolate()->counters();
-    const bool in_background = heap->isolate()->is_backgrounded();
-    const bool is_incremental = !heap->incremental_marking()->IsStopped();
-    mode_ = Mode::None;
-    // The following block selects histogram counters to emit. The trace event
-    // name should be changed when metrics are updated.
-    //
-    // Memory reducing GCs take priority over memory measurement GCs. They can
-    // happen at the same time when measuring memory is folded into a memory
-    // reducing GC.
-    if (is_incremental) {
-      if (heap->ShouldReduceMemory()) {
-        type_timer_ = counters->gc_finalize_incremental_memory_reducing();
-        type_priority_timer_ =
-            in_background
-                ? counters->gc_finalize_incremental_memory_reducing_background()
-                : counters
-                      ->gc_finalize_incremental_memory_reducing_foreground();
-        trace_event_name_ = "V8.GCFinalizeMCReduceMemory";
-      } else if (reason == GarbageCollectionReason::kMeasureMemory) {
-        type_timer_ = counters->gc_finalize_incremental_memory_measure();
-        type_priority_timer_ =
-            in_background
-                ? counters->gc_finalize_incremental_memory_measure_background()
-                : counters->gc_finalize_incremental_memory_measure_foreground();
-        trace_event_name_ = "V8.GCFinalizeMCMeasureMemory";
-      } else {
-        type_timer_ = counters->gc_finalize_incremental_regular();
-        type_priority_timer_ =
-            in_background
-                ? counters->gc_finalize_incremental_regular_background()
-                : counters->gc_finalize_incremental_regular_foreground();
-        trace_event_name_ = "V8.GCFinalizeMC";
-        mode_ = Mode::Finalize;
-      }
-    } else {
-      trace_event_name_ = "V8.GCCompactor";
-      if (heap->ShouldReduceMemory()) {
-        type_timer_ = counters->gc_finalize_non_incremental_memory_reducing();
-        type_priority_timer_ =
-            in_background
-                ? counters
-                      ->gc_finalize_non_incremental_memory_reducing_background()
-                : counters
-                      ->gc_finalize_non_incremental_memory_reducing_foreground();
-      } else if (reason == GarbageCollectionReason::kMeasureMemory) {
-        type_timer_ = counters->gc_finalize_non_incremental_memory_measure();
-        type_priority_timer_ =
-            in_background
-                ? counters
-                      ->gc_finalize_non_incremental_memory_measure_background()
-                : counters
-                      ->gc_finalize_non_incremental_memory_measure_foreground();
-      } else {
-        type_timer_ = counters->gc_finalize_non_incremental_regular();
-        type_priority_timer_ =
-            in_background
-                ? counters->gc_finalize_non_incremental_regular_background()
-                : counters->gc_finalize_non_incremental_regular_foreground();
-      }
-    }
+const char* GCTracer::TraceEventName(Heap* heap, GarbageCollector collector,
+                                     GarbageCollectionReason reason) {
+  if (Heap::IsYoungGenerationCollector(collector)) return "V8.GCScavenger";
+  DCHECK_EQ(GarbageCollector::MARK_COMPACTOR, collector);
+  if (heap->incremental_marking()->IsStopped()) return "V8.GCCompactor";
+  // Memory reducing GCs take priority over memory measurement GCs. They can
+  // happen at the same time when measuring memory is folded into a memory
+  // reducing GC.
+  if (heap->ShouldReduceMemory()) return "V8.GCFinalizeMCReduceMemory";
+  if (reason == GarbageCollectionReason::kMeasureMemory) {
+    return "V8.GCFinalizeMCMeasureMemory";
   }
+  return "V8.GCFinalizeMC";
 }
 
 GCTracer::GCTracer(Heap* heap, base::TimeTicks startup_time,
                    GarbageCollectionReason initial_gc_reason)
     : heap_(heap),
       current_(Event::Type::START, Event::State::NOT_RUNNING, initial_gc_reason,
-               nullptr, heap_->isolate()->priority()),
+               nullptr),
       previous_(current_),
       allocation_time_(startup_time),
       previous_mark_compact_end_time_(startup_time),
@@ -213,9 +150,10 @@ GCTracer::GCTracer(Heap* heap, base::TimeTicks startup_time,
   // event's end time to compute time spent in mutator.
   current_.end_time = previous_mark_compact_end_time_;
 
-  TRACE_EVENT_BEGIN(TRACE_DISABLED_BY_DEFAULT("v8.gc"),
-                    perfetto::StaticString(ToString(*current_.priority)),
-                    priority_track_);
+  TRACE_EVENT_BEGIN(
+      TRACE_DISABLED_BY_DEFAULT("v8.gc"),
+      perfetto::StaticString(ToString(heap_->isolate()->priority())),
+      priority_track_);
 }
 
 GCTracer::~GCTracer() {
@@ -241,8 +179,6 @@ void GCTracer::UpdateCurrentEvent(GarbageCollectionReason gc_reason,
   DCHECK_EQ(Event::Type::INCREMENTAL_MARK_COMPACTOR, current_.type);
   DCHECK_EQ(Event::State::ATOMIC, current_.state);
   DCHECK(IsInObservablePause());
-  DCHECK_NE(current_.incremental_marking_reason,
-            GarbageCollectionReason::kUnknown);
   current_.gc_reason = gc_reason;
   current_.collector_reason = collector_reason;
   // TODO(chromium:1154636): The start_time of the current event contains
@@ -300,8 +236,7 @@ void GCTracer::StartCycle(GarbageCollector collector,
   DCHECK_EQ(Event::State::NOT_RUNNING, previous_.state);
 
   previous_ = current_;
-  current_ = Event(type, Event::State::MARKING, gc_reason, collector_reason,
-                   heap_->isolate()->priority());
+  current_ = Event(type, Event::State::MARKING, gc_reason, collector_reason);
   TRACE_EVENT_BEGIN(TRACE_DISABLED_BY_DEFAULT("v8.gc"),
                     perfetto::StaticString(ToString(type, false)),
                     parent_track_);
@@ -328,29 +263,8 @@ void GCTracer::StartCycle(GarbageCollector collector,
       DCHECK(!(Heap::IsYoungGenerationCollector(collector)));
       DCHECK(!IsInObservablePause());
       DCHECK_NE(gc_reason, GarbageCollectionReason::kUnknown);
-      current_.incremental_marking_reason = gc_reason;
       break;
   }
-  current_.is_loading = heap_->IsLoading();
-  current_.is_input_handling = heap_->IsInputHandling();
-
-  if (collector == GarbageCollector::MARK_COMPACTOR) {
-    current_.old_generation_consumed_baseline =
-        heap_->limits()->OldGenerationConsumedBytesAtLastGC();
-    current_.old_generation_consumed_current =
-        heap_->OldGenerationConsumedBytes();
-    current_.old_generation_consumed_limit =
-        heap_->limits()->old_generation_allocation_limit();
-    current_.max_old_generation_memory =
-        heap_->limits()->max_old_generation_size();
-    current_.global_consumed_baseline =
-        heap_->limits()->GlobalConsumedBytesAtLastGC();
-    current_.global_consumed_current = heap_->GlobalConsumedBytes();
-    current_.global_consumed_limit = heap_->limits()->global_allocation_limit();
-    current_.max_global_memory = heap_->limits()->max_global_memory_size();
-    current_.external_memory_bytes = heap_->external_memory();
-  }
-
   epoch_ = next_epoch();
 }
 
@@ -408,13 +322,10 @@ void GCTracer::StopObservablePause(GarbageCollector collector,
   FetchBackgroundCounters();
 
   const base::TimeDelta duration = current_.end_time - current_.start_time;
-  auto* long_task_stats = heap_->isolate()->GetCurrentLongTaskStats();
   const bool is_young = Heap::IsYoungGenerationCollector(collector);
   if (is_young) {
     recorded_minor_gc_atomic_pause_.Push(
         BytesAndDuration(current_.survived_young_object_size, duration));
-    long_task_stats->gc_young_wall_clock_duration_us +=
-        duration.InMicroseconds();
   } else {
     if (current_.type == Event::Type::INCREMENTAL_MARK_COMPACTOR) {
       RecordIncrementalMarkingSpeed(current_.incremental_marking_bytes,
@@ -422,7 +333,6 @@ void GCTracer::StopObservablePause(GarbageCollector collector,
       recorded_incremental_mark_compacts_.Push(
           BytesAndDuration(current_.end_object_size, duration));
       for (int i = 0; i < Scope::NUMBER_OF_INCREMENTAL_SCOPES; i++) {
-        current_.incremental_scopes[i] = incremental_scopes_[i];
         current_.scopes[i] = incremental_scopes_[i].duration;
       }
     } else {
@@ -433,8 +343,6 @@ void GCTracer::StopObservablePause(GarbageCollector collector,
     }
     RecordGCSumCounters();
     combined_mark_compact_speed_cache_ = std::nullopt;
-    long_task_stats->gc_full_atomic_wall_clock_duration_us +=
-        duration.InMicroseconds();
     RecordMutatorUtilization(current_.end_time,
                              duration + current_.incremental_marking_duration);
   }
@@ -537,8 +445,6 @@ void GCTracer::StopCycle(GarbageCollector collector) {
   FetchBackgroundCounters();
 
   if (Heap::IsYoungGenerationCollector(collector)) {
-    ReportYoungCycleToRecorder();
-
     const v8::base::TimeDelta per_thread_wall_time =
         YoungGenerationWallTime(current_) / current_.concurrency_estimate;
     recorded_minor_gc_per_thread_.Push(BytesAndDuration(
@@ -557,11 +463,6 @@ void GCTracer::StopCycle(GarbageCollector collector) {
       young_gc_during_full_gc_sweeping_ = false;
     }
   } else {
-    ReportFullCycleToRecorder();
-
-    heap_->isolate()->counters()->mark_compact_reason()->AddSample(
-        static_cast<int>(current_.gc_reason));
-
     if (v8_flags.trace_gc_freelists) {
       PrintIsolate(heap_->isolate(),
                    "FreeLists statistics before collection:\n");
@@ -653,10 +554,6 @@ void GCTracer::NotifyFullCppGCCompleted() {
   // Stop a full GC cycle only when both v8 and cppgc (if available) GCs have
   // finished sweeping. This method is invoked by cppgc.
   DCHECK(heap_->cpp_heap());
-  const auto* metric_recorder =
-      CppHeap::From(heap_->cpp_heap())->GetMetricRecorder();
-  USE(metric_recorder);
-  DCHECK(metric_recorder->FullGCMetricsReportPending());
   DCHECK(!notified_full_cppgc_completed_);
   notified_full_cppgc_completed_ = true;
   // Cppgc sweeping may finalize during a young generation cycle. In that case,
@@ -776,11 +673,6 @@ void GCTracer::AddIncrementalMarkingStep(double duration, size_t bytes) {
     current_.incremental_marking_duration +=
         base::TimeDelta::FromMillisecondsD(duration);
   }
-  ReportIncrementalMarkingStepToRecorder(duration);
-}
-
-void GCTracer::AddIncrementalSweepingStep(double duration) {
-  ReportIncrementalSweepingStepToRecorder(duration);
 }
 
 void GCTracer::Output(const char* format, ...) const {
@@ -1293,45 +1185,6 @@ void GCTracer::FetchBackgroundCounters() {
   }
 }
 
-namespace {
-
-V8_INLINE int TruncateToMs(base::TimeDelta delta) {
-  return static_cast<int>(delta.InMilliseconds());
-}
-
-}  // namespace
-
-void GCTracer::RecordGCPhasesHistograms(RecordGCPhasesInfo::Mode mode) {
-  Counters* counters = heap_->isolate()->counters();
-  if (mode == RecordGCPhasesInfo::Mode::Finalize) {
-    DCHECK_EQ(Scope::FIRST_TOP_MC_SCOPE, Scope::MC_CLEAR);
-    counters->gc_finalize_clear()->AddSample(
-        TruncateToMs(current_.scopes[Scope::MC_CLEAR]));
-    counters->gc_finalize_epilogue()->AddSample(
-        TruncateToMs(current_.scopes[Scope::MC_EPILOGUE]));
-    counters->gc_finalize_evacuate()->AddSample(
-        TruncateToMs(current_.scopes[Scope::MC_EVACUATE]));
-    counters->gc_finalize_finish()->AddSample(
-        TruncateToMs(current_.scopes[Scope::MC_FINISH]));
-    counters->gc_finalize_mark()->AddSample(
-        TruncateToMs(current_.scopes[Scope::MC_MARK]));
-    counters->gc_finalize_prologue()->AddSample(
-        TruncateToMs(current_.scopes[Scope::MC_PROLOGUE]));
-    counters->gc_finalize_sweep()->AddSample(
-        TruncateToMs(current_.scopes[Scope::MC_SWEEP]));
-    if (!current_.incremental_marking_duration.IsZero()) {
-      heap_->isolate()->counters()->incremental_marking_sum()->AddSample(
-          TruncateToMs(current_.incremental_marking_duration));
-    }
-    DCHECK_EQ(Scope::LAST_TOP_MC_SCOPE, Scope::MC_SWEEP);
-  } else if (mode == RecordGCPhasesInfo::Mode::Scavenger) {
-    counters->gc_scavenger_scavenge_main()->AddSample(
-        TruncateToMs(current_.scopes[Scope::SCAVENGER_SCAVENGE_PARALLEL]));
-    counters->gc_scavenger_scavenge_roots()->AddSample(
-        TruncateToMs(current_.scopes[Scope::SCAVENGER_SCAVENGE_ROOTS]));
-  }
-}
-
 void GCTracer::RecordGCSumCounters() {
   const base::TimeDelta atomic_pause_duration =
       current_.scopes[Scope::MARK_COMPACTOR];
@@ -1392,393 +1245,6 @@ void GCTracer::RecordGCSizeCounters() const {
                 heap_->external_memory());
 }
 
-namespace {
-
-void CopyTimeMetrics(
-    ::v8::metrics::GarbageCollectionPhases& metrics,
-    const cppgc::internal::MetricRecorder::GCCycle::IncrementalPhases&
-        cppgc_metrics) {
-  // Allow for uninitialized values (-1), in case incremental marking/sweeping
-  // were not used.
-  DCHECK_LE(-1, cppgc_metrics.mark_duration_us);
-  metrics.mark_wall_clock_duration_in_us = cppgc_metrics.mark_duration_us;
-  DCHECK_LE(-1, cppgc_metrics.sweep_duration_us);
-  metrics.sweep_wall_clock_duration_in_us = cppgc_metrics.sweep_duration_us;
-  // The total duration is initialized, even if both incremental
-  // marking and sweeping were not used.
-  metrics.total_wall_clock_duration_in_us =
-      std::max(INT64_C(0), metrics.mark_wall_clock_duration_in_us) +
-      std::max(INT64_C(0), metrics.sweep_wall_clock_duration_in_us);
-}
-
-void CopyTimeMetrics(
-    ::v8::metrics::GarbageCollectionPhases& metrics,
-    const cppgc::internal::MetricRecorder::GCCycle::Phases& cppgc_metrics) {
-  DCHECK_NE(-1, cppgc_metrics.compact_duration_us);
-  metrics.compact_wall_clock_duration_in_us = cppgc_metrics.compact_duration_us;
-  DCHECK_NE(-1, cppgc_metrics.mark_duration_us);
-  metrics.mark_wall_clock_duration_in_us = cppgc_metrics.mark_duration_us;
-  DCHECK_NE(-1, cppgc_metrics.sweep_duration_us);
-  metrics.sweep_wall_clock_duration_in_us = cppgc_metrics.sweep_duration_us;
-  DCHECK_NE(-1, cppgc_metrics.weak_duration_us);
-  metrics.weak_wall_clock_duration_in_us = cppgc_metrics.weak_duration_us;
-  metrics.total_wall_clock_duration_in_us =
-      metrics.compact_wall_clock_duration_in_us +
-      metrics.mark_wall_clock_duration_in_us +
-      metrics.sweep_wall_clock_duration_in_us +
-      metrics.weak_wall_clock_duration_in_us;
-}
-
-void CopySizeMetrics(
-    ::v8::metrics::GarbageCollectionSizes& metrics,
-    const cppgc::internal::MetricRecorder::GCCycle::Sizes& cppgc_metrics) {
-  DCHECK_NE(-1, cppgc_metrics.after_bytes);
-  metrics.bytes_after = cppgc_metrics.after_bytes;
-  DCHECK_NE(-1, cppgc_metrics.before_bytes);
-  metrics.bytes_before = cppgc_metrics.before_bytes;
-  DCHECK_NE(-1, cppgc_metrics.freed_bytes);
-  metrics.bytes_freed = cppgc_metrics.freed_bytes;
-}
-
-::v8::metrics::Recorder::ContextId GetContextId(
-    v8::internal::Isolate* isolate) {
-  DCHECK_NOT_NULL(isolate);
-  if (isolate->context().is_null())
-    return v8::metrics::Recorder::ContextId::Empty();
-  HandleScope scope(isolate);
-  return isolate->GetOrRegisterRecorderContextId(isolate->native_context());
-}
-
-template <typename EventType>
-void FlushBatchedEvents(
-    v8::metrics::GarbageCollectionBatchedEvents<EventType>& batched_events,
-    Isolate* isolate) {
-  DCHECK_NOT_NULL(isolate->metrics_recorder());
-  DCHECK(!batched_events.events.empty());
-  isolate->metrics_recorder()->AddMainThreadEvent(std::move(batched_events),
-                                                  GetContextId(isolate));
-  batched_events = {};
-}
-
-}  // namespace
-
-void GCTracer::ReportFullCycleToRecorder() {
-  DCHECK(!Event::IsYoungGenerationEvent(current_.type));
-  DCHECK_EQ(Event::State::NOT_RUNNING, current_.state);
-  auto* cpp_heap = v8::internal::CppHeap::From(heap_->cpp_heap());
-  DCHECK_IMPLIES(cpp_heap,
-                 cpp_heap->GetMetricRecorder()->FullGCMetricsReportPending());
-  const std::shared_ptr<metrics::Recorder>& recorder =
-      heap_->isolate()->metrics_recorder();
-  DCHECK_NOT_NULL(recorder);
-  if (!recorder->HasEmbedderRecorder()) {
-    incremental_mark_batched_events_ = {};
-    incremental_sweep_batched_events_ = {};
-    if (cpp_heap) {
-      cpp_heap->GetMetricRecorder()->ClearCachedEvents();
-    }
-    return;
-  }
-  if (!incremental_mark_batched_events_.events.empty()) {
-    FlushBatchedEvents(incremental_mark_batched_events_, heap_->isolate());
-  }
-  if (!incremental_sweep_batched_events_.events.empty()) {
-    FlushBatchedEvents(incremental_sweep_batched_events_, heap_->isolate());
-  }
-
-  v8::metrics::GarbageCollectionFullCycle event;
-  event.reason = static_cast<int>(current_.gc_reason);
-  event.incremental_marking_reason =
-      static_cast<int>(current_.incremental_marking_reason);
-  event.priority = current_.priority;
-  event.reduce_memory = current_.reduce_memory;
-  event.is_loading = current_.is_loading;
-  event.is_input_handling = current_.is_input_handling;
-
-  // Managed C++ heap statistics:
-  if (cpp_heap) {
-    cpp_heap->GetMetricRecorder()->FlushBatchedIncrementalEvents();
-    const std::optional<cppgc::internal::MetricRecorder::GCCycle>
-        optional_cppgc_event =
-            cpp_heap->GetMetricRecorder()->ExtractLastFullGcEvent();
-    DCHECK(optional_cppgc_event.has_value());
-    DCHECK(!cpp_heap->GetMetricRecorder()->FullGCMetricsReportPending());
-    const cppgc::internal::MetricRecorder::GCCycle& cppgc_event =
-        optional_cppgc_event.value();
-    CopyTimeMetrics(event.total_cpp, cppgc_event.total);
-    CopyTimeMetrics(event.main_thread_cpp, cppgc_event.main_thread);
-    CopyTimeMetrics(event.main_thread_atomic_cpp,
-                    cppgc_event.main_thread_atomic);
-    CopyTimeMetrics(event.main_thread_incremental_cpp,
-                    cppgc_event.main_thread_incremental);
-    CopySizeMetrics(event.objects_cpp, cppgc_event.objects);
-    CopySizeMetrics(event.memory_cpp, cppgc_event.memory);
-    DCHECK_NE(-1, cppgc_event.collection_rate_in_percent);
-    event.collection_rate_cpp_in_percent =
-        cppgc_event.collection_rate_in_percent;
-    DCHECK_NE(-1, cppgc_event.efficiency_in_bytes_per_us);
-    event.efficiency_cpp_in_bytes_per_us =
-        cppgc_event.efficiency_in_bytes_per_us;
-    DCHECK_NE(-1, cppgc_event.main_thread_efficiency_in_bytes_per_us);
-    event.main_thread_efficiency_cpp_in_bytes_per_us =
-        cppgc_event.main_thread_efficiency_in_bytes_per_us;
-
-    if (total_duration_since_last_mark_compact_.IsZero()) {
-      event.collection_weight_cpp_in_percent = 0;
-      event.main_thread_collection_weight_cpp_in_percent = 0;
-    } else {
-      event.collection_weight_cpp_in_percent =
-          static_cast<double>(event.total_cpp.total_wall_clock_duration_in_us) /
-          total_duration_since_last_mark_compact_.InMicroseconds();
-      event.main_thread_collection_weight_cpp_in_percent =
-          static_cast<double>(
-              event.main_thread_cpp.total_wall_clock_duration_in_us) /
-          total_duration_since_last_mark_compact_.InMicroseconds();
-    }
-  }
-
-  // Unified heap statistics:
-  const base::TimeDelta atomic_pause_duration =
-      current_.scopes[Scope::MARK_COMPACTOR];
-  const base::TimeDelta incremental_marking =
-      current_.incremental_scopes[Scope::MC_INCREMENTAL_LAYOUT_CHANGE]
-          .duration +
-      current_.incremental_scopes[Scope::MC_INCREMENTAL_START].duration +
-      current_.incremental_marking_duration;
-  const base::TimeDelta incremental_sweeping =
-      current_.incremental_scopes[Scope::MC_INCREMENTAL_SWEEPING].duration;
-  const base::TimeDelta overall_duration =
-      atomic_pause_duration + incremental_marking + incremental_sweeping;
-  const base::TimeDelta marking_background_duration =
-      current_.scopes[Scope::MC_BACKGROUND_MARKING];
-  const base::TimeDelta sweeping_background_duration =
-      current_.scopes[Scope::MC_BACKGROUND_SWEEPING];
-  const base::TimeDelta compact_background_duration =
-      current_.scopes[Scope::MC_BACKGROUND_EVACUATE_COPY] +
-      current_.scopes[Scope::MC_BACKGROUND_EVACUATE_UPDATE_POINTERS];
-  const base::TimeDelta background_duration = marking_background_duration +
-                                              sweeping_background_duration +
-                                              compact_background_duration;
-  const base::TimeDelta atomic_marking_duration =
-      current_.scopes[Scope::MC_PROLOGUE] + current_.scopes[Scope::MC_MARK];
-  const base::TimeDelta marking_duration =
-      atomic_marking_duration + incremental_marking;
-  const base::TimeDelta weak_duration = current_.scopes[Scope::MC_CLEAR];
-  const base::TimeDelta compact_duration = current_.scopes[Scope::MC_EVACUATE] +
-                                           current_.scopes[Scope::MC_FINISH] +
-                                           current_.scopes[Scope::MC_EPILOGUE];
-  const base::TimeDelta atomic_sweeping_duration =
-      current_.scopes[Scope::MC_SWEEP];
-  const base::TimeDelta sweeping_duration =
-      atomic_sweeping_duration + incremental_sweeping;
-
-  event.main_thread_atomic.total_wall_clock_duration_in_us =
-      atomic_pause_duration.InMicroseconds();
-  event.main_thread.total_wall_clock_duration_in_us =
-      overall_duration.InMicroseconds();
-  event.total.total_wall_clock_duration_in_us =
-      (overall_duration + background_duration).InMicroseconds();
-  event.main_thread_atomic.mark_wall_clock_duration_in_us =
-      atomic_marking_duration.InMicroseconds();
-  event.main_thread.mark_wall_clock_duration_in_us =
-      marking_duration.InMicroseconds();
-  event.total.mark_wall_clock_duration_in_us =
-      (marking_duration + marking_background_duration).InMicroseconds();
-  event.main_thread_atomic.weak_wall_clock_duration_in_us =
-      event.main_thread.weak_wall_clock_duration_in_us =
-          event.total.weak_wall_clock_duration_in_us =
-              weak_duration.InMicroseconds();
-  event.main_thread_atomic.compact_wall_clock_duration_in_us =
-      event.main_thread.compact_wall_clock_duration_in_us =
-          compact_duration.InMicroseconds();
-  event.total.compact_wall_clock_duration_in_us =
-      (compact_duration + compact_background_duration).InMicroseconds();
-  event.main_thread_atomic.sweep_wall_clock_duration_in_us =
-      atomic_sweeping_duration.InMicroseconds();
-  event.main_thread.sweep_wall_clock_duration_in_us =
-      sweeping_duration.InMicroseconds();
-  event.total.sweep_wall_clock_duration_in_us =
-      (sweeping_duration + sweeping_background_duration).InMicroseconds();
-  if (current_.type == Event::Type::INCREMENTAL_MARK_COMPACTOR) {
-    event.main_thread_incremental.mark_wall_clock_duration_in_us =
-        incremental_marking.InMicroseconds();
-    event.incremental_marking_start_stop_wall_clock_duration_in_us =
-        (current_.start_time - current_.incremental_marking_start_time)
-            .InMicroseconds();
-  } else {
-    DCHECK(incremental_marking.IsZero());
-    event.main_thread_incremental.mark_wall_clock_duration_in_us = -1;
-  }
-  // TODO(chromium:1154636): We always report the value of incremental sweeping,
-  // even if it is zero.
-  event.main_thread_incremental.sweep_wall_clock_duration_in_us =
-      incremental_sweeping.InMicroseconds();
-
-  // Objects:
-  event.objects.bytes_before = current_.start_object_size;
-  event.objects.bytes_after = current_.end_object_size;
-  event.objects.bytes_freed =
-      current_.start_object_size - current_.end_object_size;
-  // Memory:
-  event.memory.bytes_before = current_.start_memory_size;
-  event.memory.bytes_after = current_.end_memory_size;
-  event.memory.bytes_freed =
-      current_.start_memory_size > current_.end_memory_size
-          ? current_.start_memory_size - current_.end_memory_size
-          : 0U;
-  // Old generation Consumed Bytes:
-  event.old_generation_consumed.bytes_baseline =
-      current_.old_generation_consumed_baseline;
-  event.old_generation_consumed.bytes_limit =
-      current_.old_generation_consumed_limit;
-  event.old_generation_consumed.bytes_current =
-      current_.old_generation_consumed_current;
-  event.old_generation_consumed.bytes_max = current_.max_old_generation_memory;
-  // Global Consumed Bytes:
-  event.global_consumed.bytes_baseline = current_.global_consumed_baseline;
-  event.global_consumed.bytes_limit = current_.global_consumed_limit;
-  event.global_consumed.bytes_current = current_.global_consumed_current;
-  event.global_consumed.bytes_max = current_.max_global_memory;
-  // External memory Bytes
-  event.external_memory_bytes = current_.external_memory_bytes;
-  // Collection Rate:
-  if (event.objects.bytes_before == 0) {
-    event.collection_rate_in_percent = 0;
-  } else {
-    event.collection_rate_in_percent =
-        static_cast<double>(event.objects.bytes_freed) /
-        event.objects.bytes_before;
-  }
-  // Efficiency:
-  if (event.objects.bytes_freed == 0) {
-    event.efficiency_in_bytes_per_us = 0;
-    event.main_thread_efficiency_in_bytes_per_us = 0;
-  } else {
-    // Here, event.main_thread or even event.total can be
-    // zero if the clock resolution is not small enough and the entire GC was
-    // very short, so the timed value was zero. This appears to happen on
-    // Windows, see crbug.com/1338256 and crbug.com/1339180. In this case, we
-    // are only here if the number of freed bytes is nonzero and the division
-    // below produces an infinite value.
-    event.efficiency_in_bytes_per_us =
-        static_cast<double>(event.objects.bytes_freed) /
-        event.total.total_wall_clock_duration_in_us;
-    event.main_thread_efficiency_in_bytes_per_us =
-        static_cast<double>(event.objects.bytes_freed) /
-        event.main_thread.total_wall_clock_duration_in_us;
-  }
-  if (total_duration_since_last_mark_compact_.IsZero()) {
-    event.collection_weight_in_percent = 0;
-    event.main_thread_collection_weight_in_percent = 0;
-  } else {
-    event.total_duration_since_last_mark_compact =
-        total_duration_since_last_mark_compact_.InMicroseconds();
-    event.collection_weight_in_percent =
-        static_cast<double>(event.total.total_wall_clock_duration_in_us) /
-        total_duration_since_last_mark_compact_.InMicroseconds();
-    event.main_thread_collection_weight_in_percent =
-        static_cast<double>(event.main_thread.total_wall_clock_duration_in_us) /
-        total_duration_since_last_mark_compact_.InMicroseconds();
-  }
-
-  recorder->AddMainThreadEvent(event, GetContextId(heap_->isolate()));
-}
-
-void GCTracer::ReportIncrementalMarkingStepToRecorder(double v8_duration) {
-  DCHECK_EQ(Event::Type::INCREMENTAL_MARK_COMPACTOR, current_.type);
-  static constexpr int kMaxBatchedEvents =
-      CppHeap::MetricRecorderAdapter::kMaxBatchedEvents;
-  const std::shared_ptr<metrics::Recorder>& recorder =
-      heap_->isolate()->metrics_recorder();
-  DCHECK_NOT_NULL(recorder);
-  if (!recorder->HasEmbedderRecorder()) return;
-  incremental_mark_batched_events_.events.emplace_back();
-  if (heap_->cpp_heap()) {
-    const std::optional<
-        cppgc::internal::MetricRecorder::MainThreadIncrementalMark>
-        cppgc_event = v8::internal::CppHeap::From(heap_->cpp_heap())
-                          ->GetMetricRecorder()
-                          ->ExtractLastIncrementalMarkEvent();
-    if (cppgc_event.has_value()) {
-      DCHECK_NE(-1, cppgc_event.value().duration_us);
-      incremental_mark_batched_events_.events.back()
-          .cpp_wall_clock_duration_in_us = cppgc_event.value().duration_us;
-    }
-  }
-  incremental_mark_batched_events_.events.back().wall_clock_duration_in_us =
-      static_cast<int64_t>(v8_duration *
-                           base::Time::kMicrosecondsPerMillisecond);
-  if (incremental_mark_batched_events_.events.size() == kMaxBatchedEvents) {
-    FlushBatchedEvents(incremental_mark_batched_events_, heap_->isolate());
-  }
-}
-
-void GCTracer::ReportIncrementalSweepingStepToRecorder(double v8_duration) {
-  static constexpr int kMaxBatchedEvents =
-      CppHeap::MetricRecorderAdapter::kMaxBatchedEvents;
-  const std::shared_ptr<metrics::Recorder>& recorder =
-      heap_->isolate()->metrics_recorder();
-  DCHECK_NOT_NULL(recorder);
-  if (!recorder->HasEmbedderRecorder()) return;
-  incremental_sweep_batched_events_.events.emplace_back();
-  incremental_sweep_batched_events_.events.back().wall_clock_duration_in_us =
-      static_cast<int64_t>(v8_duration *
-                           base::Time::kMicrosecondsPerMillisecond);
-  if (incremental_sweep_batched_events_.events.size() == kMaxBatchedEvents) {
-    FlushBatchedEvents(incremental_sweep_batched_events_, heap_->isolate());
-  }
-}
-
-void GCTracer::ReportYoungCycleToRecorder() {
-  DCHECK(Event::IsYoungGenerationEvent(current_.type));
-  DCHECK_EQ(Event::State::NOT_RUNNING, current_.state);
-  const std::shared_ptr<metrics::Recorder>& recorder =
-      heap_->isolate()->metrics_recorder();
-  DCHECK_NOT_NULL(recorder);
-  if (!recorder->HasEmbedderRecorder()) return;
-
-  v8::metrics::GarbageCollectionYoungCycle event;
-  // Reason:
-  event.reason = static_cast<int>(current_.gc_reason);
-  event.priority = current_.priority;
-
-  // Total:
-  const base::TimeDelta total_wall_clock_duration =
-      YoungGenerationWallTime(current_);
-
-  // TODO(chromium:1154636): Consider adding BACKGROUND_YOUNG_ARRAY_BUFFER_SWEEP.
-  event.total_wall_clock_duration_in_us =
-      total_wall_clock_duration.InMicroseconds();
-  // MainThread:
-  const base::TimeDelta main_thread_wall_clock_duration =
-      current_.scopes[Scope::SCAVENGER];
-  event.main_thread_wall_clock_duration_in_us =
-      main_thread_wall_clock_duration.InMicroseconds();
-  // Collection Rate:
-  if (current_.young_object_size == 0) {
-    event.collection_rate_in_percent = 0;
-  } else {
-    event.collection_rate_in_percent =
-        static_cast<double>(current_.survived_young_object_size) /
-        current_.young_object_size;
-  }
-  // Efficiency:
-  //
-  // It's possible that time durations are rounded/clamped to zero, in which
-  // case we report infinity efficiency.
-  const double freed_bytes = static_cast<double>(
-      current_.young_object_size - current_.survived_young_object_size);
-  event.efficiency_in_bytes_per_us =
-      total_wall_clock_duration.IsZero()
-          ? std::numeric_limits<double>::infinity()
-          : freed_bytes / total_wall_clock_duration.InMicroseconds();
-  event.main_thread_efficiency_in_bytes_per_us =
-      main_thread_wall_clock_duration.IsZero()
-          ? std::numeric_limits<double>::infinity()
-          : freed_bytes / main_thread_wall_clock_duration.InMicroseconds();
-  recorder->AddMainThreadEvent(event, GetContextId(heap_->isolate()));
-}
-
 GarbageCollector GCTracer::GetCurrentCollector() const {
   switch (current_.type) {
     case Event::Type::SCAVENGER:
@@ -1796,13 +1262,6 @@ void GCTracer::UpdateCurrentEventPriority(GCTracer::Priority priority) {
   TRACE_EVENT_BEGIN(TRACE_DISABLED_BY_DEFAULT("v8.gc"),
                     perfetto::StaticString(ToString(priority)),
                     priority_track_);
-
-  // If the priority is changed, reset the priority field to denote a mixed
-  // priority cycle.
-  if (!current_.priority.has_value() || (current_.priority == priority)) {
-    return;
-  }
-  current_.priority = std::nullopt;
 }
 
 #ifdef DEBUG

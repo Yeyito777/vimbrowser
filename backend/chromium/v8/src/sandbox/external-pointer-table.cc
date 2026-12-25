@@ -8,7 +8,6 @@
 
 #include "src/execution/isolate.h"
 #include "src/heap/read-only-spaces.h"
-#include "src/logging/counters.h"
 #include "src/sandbox/external-pointer-table-inl.h"
 
 #ifdef V8_COMPRESS_POINTERS
@@ -84,8 +83,7 @@ class SegmentsIterator {
 };
 
 uint32_t ExternalPointerTable::EvacuateAndSweepAndCompact(Space* space,
-                                                          Space* from_space,
-                                                          Counters* counters) {
+                                                          Space* from_space) {
   DCHECK(space->BelongsTo(this));
   DCHECK(!space->is_internal_read_only_space());
 
@@ -106,8 +104,7 @@ uint32_t ExternalPointerTable::EvacuateAndSweepAndCompact(Space* space,
                               std::memory_order_relaxed);
 
   SegmentsIterator<Segment, CompactionResult> segments_iter;
-  Histogram* counter = counters->external_pointer_table_compaction_outcome();
-  CompactionResult space_compaction = FinishCompaction(space, counter);
+  CompactionResult space_compaction = FinishCompaction(space);
   segments_iter.AddSegments(space->segments_, space_compaction);
 
   // If from_space is present, take its segments and add them to the sweep
@@ -123,7 +120,7 @@ uint32_t ExternalPointerTable::EvacuateAndSweepAndCompact(Space* space,
     DCHECK(from_space->segments_.empty());
 
     CompactionResult from_space_compaction =
-        FinishCompaction(from_space, counter);
+        FinishCompaction(from_space);
     segments_iter.AddSegments(from_space_segments, from_space_compaction);
 
     FreelistHead empty_freelist;
@@ -262,19 +259,16 @@ uint32_t ExternalPointerTable::EvacuateAndSweepAndCompact(Space* space,
   space->freelist_head_.store(new_freelist, std::memory_order_release);
   DCHECK_EQ(space->freelist_length(), current_freelist_length);
 
-  uint32_t num_live_entries = space->capacity() - current_freelist_length;
-  counters->external_pointers_count()->AddSample(num_live_entries);
-  return num_live_entries;
+  return space->capacity() - current_freelist_length;
 }
 
-uint32_t ExternalPointerTable::SweepAndCompact(Space* space,
-                                               Counters* counters) {
-  return EvacuateAndSweepAndCompact(space, nullptr, counters);
+uint32_t ExternalPointerTable::SweepAndCompact(Space* space) {
+  return EvacuateAndSweepAndCompact(space, nullptr);
 }
 
-uint32_t ExternalPointerTable::Sweep(Space* space, Counters* counters) {
+uint32_t ExternalPointerTable::Sweep(Space* space) {
   DCHECK(!space->IsCompacting());
-  return SweepAndCompact(space, counters);
+  return SweepAndCompact(space);
 }
 
 void ExternalPointerTable::Verify(Isolate* isolate, Space* space) {

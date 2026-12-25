@@ -40,7 +40,6 @@ class FunctionLiteral;
 class ParseInfo;
 class ProducedPreparseData;
 class SharedFunctionInfo;
-class TimedHistogram;
 class Utf16CharacterStream;
 class WorkerThreadRuntimeCallStats;
 class Zone;
@@ -182,7 +181,6 @@ class V8_EXPORT_PRIVATE LazyCompileDispatcher {
 
   Isolate* isolate_;
   WorkerThreadRuntimeCallStats* worker_thread_runtime_call_stats_;
-  TimedHistogram* background_compile_timer_;
   std::shared_ptr<TaskRunner> taskrunner_;
   Platform* platform_;
   size_t max_stack_size_;

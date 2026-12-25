@@ -75,6 +75,7 @@
 #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
 #include "third_party/blink/renderer/core/html/canvas/image_data.h"
 #include "third_party/blink/renderer/core/html/custom/element_internals.h"
+#include "third_party/blink/renderer/core/html/forms/data_list_popup.h"
 #include "third_party/blink/renderer/core/html/forms/html_button_element.h"
 #include "third_party/blink/renderer/core/html/forms/html_data_list_element.h"
 #include "third_party/blink/renderer/core/html/forms/html_field_set_element.h"
@@ -153,6 +154,7 @@
 #include "third_party/blink/renderer/core/mathml/mathml_element.h"
 #include "third_party/blink/renderer/core/mathml_names.h"
 #include "third_party/blink/renderer/core/navigation_api/navigation_api.h"
+#include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/focus_controller.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/style/computed_style_base_constants.h"
@@ -3170,6 +3172,14 @@ AccessibilityExpanded AXNodeObject::IsExpanded() const {
   bool expanded = false;
   if (AriaBooleanAttribute(html_names::kAriaExpandedAttr, &expanded)) {
     return expanded ? kExpandedExpanded : kExpandedCollapsed;
+  }
+
+  if (auto* input = DynamicTo<HTMLInputElement>(element);
+      input && input->DataList()) {
+    DataListPopup* popup =
+        element->GetDocument().GetPage()->GetChromeClient().GetDataListPopup();
+    return popup && popup->IsOpen(*input) ? kExpandedExpanded
+                                          : kExpandedCollapsed;
   }
 
   return kExpandedUndefined;

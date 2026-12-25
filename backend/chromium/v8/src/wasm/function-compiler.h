@@ -23,7 +23,6 @@
 #include "src/wasm/wasm-tier.h"
 
 namespace v8::internal {
-class Counters;
 class TurbofanCompilationJob;
 }  // namespace v8::internal
 
@@ -103,7 +102,6 @@ class V8_EXPORT_PRIVATE WasmCompilationUnit final {
 
   WasmCompilationResult ExecuteCompilation(CompilationEnv*,
                                            const WireBytesStorage*,
-                                           DelayedCounterUpdates*,
                                            WasmDetectedFeatures*);
 
   ExecutionTier tier() const { return tier_; }

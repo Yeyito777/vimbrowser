@@ -16,12 +16,6 @@ BUILTIN(Illegal) {
   FATAL("Called Illegal builtin");
 }
 
-BUILTIN(IllegalInvocationThrower) {
-  HandleScope scope(isolate);
-  THROW_NEW_ERROR_RETURN_FAILURE(
-      isolate, NewTypeError(MessageTemplate::kIllegalInvocation));
-}
-
 BUILTIN(EmptyFunction) { return ReadOnlyRoots(isolate).undefined_value(); }
 
 // TODO(366374966): remove this second version of EmptyFunction once the

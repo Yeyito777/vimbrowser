@@ -1308,7 +1308,6 @@ Handle<NativeContext> Factory::NewNativeContext() {
   context->set_scope_info(*native_scope_info());
   context->set_previous(Context());
   context->set_extension(*undefined_value());
-  context->set_errors_thrown(Smi::zero());
   context->set_is_wasm_js_installed(Smi::zero());
   context->set_is_wasm_jspi_installed(Smi::zero());
   context->set_math_random_index(Smi::zero());
@@ -3353,21 +3352,6 @@ DirectHandle<JSModuleNamespace> Factory::NewJSModuleNamespace() {
   return module_namespace;
 }
 
-DirectHandle<JSDeferredModuleNamespace>
-Factory::NewJSDeferredModuleNamespace() {
-  DirectHandle<Map> map = isolate()->js_deferred_module_namespace_map();
-  DirectHandle<JSDeferredModuleNamespace> deferred_namespace(
-      Cast<JSDeferredModuleNamespace>(NewJSObjectFromMap(
-          map, AllocationType::kYoung, DirectHandle<AllocationSite>::null(),
-          NewJSObjectType::kMaybeEmbedderFieldsAndApiWrapper)));
-  FieldIndex index = FieldIndex::ForDescriptor(
-      *map, InternalIndex(JSModuleNamespace::kToStringTagIndex));
-  deferred_namespace->FastPropertyAtPut(
-      index, read_only_roots().Deferred_Module_string(), SKIP_WRITE_BARRIER);
-
-  return deferred_namespace;
-}
-
 DirectHandle<JSGeneratorObject> Factory::NewJSGeneratorObject(
     DirectHandle<JSFunction> function) {
   DCHECK(IsResumableFunction(function->shared()->kind()));
@@ -3432,8 +3416,6 @@ DirectHandle<SourceTextModule> Factory::NewSourceTextModule(
   module->set_regular_imports(*regular_imports);
   module->set_hash(isolate()->GenerateIdentityHash(Smi::kMaxValue));
   module->set_module_namespace(roots.undefined_value(), SKIP_WRITE_BARRIER);
-  module->set_deferred_module_namespace(roots.undefined_value(),
-                                        SKIP_WRITE_BARRIER);
   module->set_requested_modules(*requested_modules);
   module->set_status(Module::kUnlinked);
   module->set_exception(roots.the_hole_value(), SKIP_WRITE_BARRIER);
@@ -3469,8 +3451,6 @@ Handle<SyntheticModule> Factory::NewSyntheticModule(
   DisallowGarbageCollection no_gc;
   module->set_hash(isolate()->GenerateIdentityHash(Smi::kMaxValue));
   module->set_module_namespace(roots.undefined_value(), SKIP_WRITE_BARRIER);
-  module->set_deferred_module_namespace(roots.undefined_value(),
-                                        SKIP_WRITE_BARRIER);
   module->set_status(Module::kUnlinked);
   module->set_exception(roots.the_hole_value(), SKIP_WRITE_BARRIER);
   module->set_top_level_capability(roots.undefined_value(), SKIP_WRITE_BARRIER);

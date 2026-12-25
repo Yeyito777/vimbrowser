@@ -101,6 +101,8 @@ blink_core_sources_html = [
   "forms/color_input_type.cc",
   "forms/color_input_type.h",
   "forms/control_key.h",
+  "forms/data_list_popup.cc",
+  "forms/data_list_popup.h",
   "forms/date_input_type.cc",
   "forms/date_input_type.h",
   "forms/date_time_chooser.cc",

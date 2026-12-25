@@ -18,9 +18,6 @@
 
 namespace blink {
 
-namespace {
-}  // namespace
-
 ExtensionScriptStreamer::ExtensionScriptStreamer(
     scoped_refptr<BackgroundInlineScriptStreamer>
         background_inline_script_streamer)
@@ -67,13 +64,10 @@ ExtensionScriptStreamer::PostStreamingTaskToBackgroundThread(
   auto script_streamer = base::MakeRefCounted<BackgroundInlineScriptStreamer>(
       web_frame->GetAgentGroupScheduler()->Isolate(), content_str,
       v8::ScriptCompiler::CompileOptions::kNoCompileOptions, wait_timeout);
-  scoped_refptr<base::SingleThreadTaskRunner> frame_task_runner =
-      web_frame->GetTaskRunner(TaskType::kInternalDefault);
   worker_pool::PostTask(
       FROM_HERE, {base::TaskPriority::USER_BLOCKING},
       CrossThreadBindOnce(
           [](scoped_refptr<BackgroundInlineScriptStreamer> script_streamer,
-             scoped_refptr<base::SingleThreadTaskRunner> frame_task_runner,
              uint64_t script_id, const std::string url) {
             TRACE_EVENT_BEGIN1(
                 "v8,devtools.timeline," TRACE_DISABLED_BY_DEFAULT("v8.compile"),
@@ -88,8 +82,7 @@ ExtensionScriptStreamer::PostStreamingTaskToBackgroundThread(
                 "v8,devtools.timeline," TRACE_DISABLED_BY_DEFAULT("v8.compile"),
                 "v8.parseOnBackground");
           },
-          script_streamer, std::move(frame_task_runner), script_id,
-          std::string(url)));
+          script_streamer, script_id, std::string(url)));
   return ExtensionScriptStreamer(std::move(script_streamer));
 }
 

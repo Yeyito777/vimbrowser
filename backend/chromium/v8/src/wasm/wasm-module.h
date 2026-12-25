@@ -266,10 +266,6 @@ struct WasmExport {
   uint32_t index = 0;         // index into the respective space.
 };
 
-#define SELECT_WASM_COUNTER(counters, origin, prefix, suffix)     \
-  ((origin) == kWasmOrigin ? (counters)->prefix##_wasm_##suffix() \
-                           : (counters)->prefix##_asm_##suffix())
-
 // Uses a map as backing storage when sparsely, or a vector when densely
 // populated. Requires {Value} to implement `bool is_set()` to identify
 // uninitialized objects.

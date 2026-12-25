@@ -60,9 +60,7 @@ class Module : public TorqueGeneratedModule<Module, HeapObject> {
 
   struct UserResolveCallbacks {
     v8::Module::ResolveModuleCallback module_callback = nullptr;
-    v8::Module::ResolveSourceCallback source_callback = nullptr;
     v8::Module::ResolveModuleByIndexCallback module_callback_by_index = nullptr;
-    v8::Module::ResolveSourceByIndexCallback source_callback_by_index = nullptr;
   };
 
   // Implementation of spec operation ModuleDeclarationInstantiation.
@@ -79,12 +77,10 @@ class Module : public TorqueGeneratedModule<Module, HeapObject> {
 
   // Get the namespace object for [module].  If it doesn't exist yet, it is
   // created.
-  static Handle<Cell> GetModuleNamespaceCell(
-      Isolate* isolate, Handle<Module> module,
-      ModuleImportPhase phase = ModuleImportPhase::kEvaluation);
+  static Handle<Cell> GetModuleNamespaceCell(Isolate* isolate,
+                                             Handle<Module> module);
   static DirectHandle<JSModuleNamespace> GetModuleNamespace(
-      Isolate* isolate, Handle<Module> module,
-      ModuleImportPhase phase = ModuleImportPhase::kEvaluation);
+      Isolate* isolate, Handle<Module> module);
 
   using BodyDescriptor =
       FixedBodyDescriptor<kExportsOffset, kHeaderSize, kHeaderSize>;
@@ -169,24 +165,6 @@ class JSModuleNamespace
       kHeaderSize + (kTaggedSize * kInObjectFieldCount);
 
   TQ_OBJECT_CONSTRUCTORS(JSModuleNamespace)
-};
-
-class JSDeferredModuleNamespace
-    : public TorqueGeneratedJSDeferredModuleNamespace<JSDeferredModuleNamespace,
-                                                      JSModuleNamespace> {
- public:
-  DECL_PRINTER(JSDeferredModuleNamespace)
-
-  static void EvaluateModuleSync(
-      Isolate* isolate, DirectHandle<JSDeferredModuleNamespace> holder);
-  static bool TriggersEvaluation(LookupIterator* it);
-
-  // We need to include in-object fields
-  // TODO(v8:8944): improve handling of in-object fields
-  static constexpr int kSize =
-      kHeaderSize + (kTaggedSize * kInObjectFieldCount);
-
-  TQ_OBJECT_CONSTRUCTORS(JSDeferredModuleNamespace)
 };
 
 V8_OBJECT class ScriptOrModule : public StructLayout {

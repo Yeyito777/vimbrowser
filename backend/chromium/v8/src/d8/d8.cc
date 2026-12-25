@@ -777,13 +777,6 @@ class ModuleEmbedderData {
     return module_it->second.Get(isolate_);
   }
 
-  Local<Object> GetModuleSource(
-      std::pair<std::string, ModuleType> module_specifier_and_type) {
-    auto module_source_it = module_source_map.find(module_specifier_and_type);
-    CHECK(module_source_it != module_source_map.end());
-    return module_source_it->second.Get(isolate_);
-  }
-
   Local<Value> GetJsonModuleValue(Local<Module> module) {
     auto json_value_it =
         json_module_to_parsed_json_map.find(Global<Module>(isolate_, module));
@@ -825,9 +818,6 @@ class ModuleEmbedderData {
   Isolate* isolate_;
   // Map from (normalized module specifier, module type) pair to Module.
   std::map<std::pair<std::string, ModuleType>, Global<Module>> module_map;
-  // Map from (normalized module specifier, module type) pair to ModuleSource.
-  std::map<std::pair<std::string, ModuleType>, Global<Object>>
-      module_source_map;
   // Map from Module to its URL as defined in the ScriptOrigin
   std::unordered_map<Global<Module>, std::string, ModuleGlobalHash>
       module_to_specifier_map;
@@ -1204,91 +1194,7 @@ MaybeLocal<Module> ResolveModuleCallback(Local<Context> context,
   return module_data->GetModule(std::make_pair(absolute_path, module_type));
 }
 
-MaybeLocal<Object> ResolveModuleSourceCallback(
-    Local<Context> context, Local<String> specifier,
-    Local<FixedArray> import_attributes, Local<Module> referrer) {
-  Isolate* isolate = Isolate::GetCurrent();
-  std::shared_ptr<ModuleEmbedderData> module_data =
-      GetModuleDataFromContext(context);
-  std::string referrer_specifier = module_data->GetModuleSpecifier(referrer);
-
-  std::string stl_specifier = ToSTLString(isolate, specifier);
-  std::string absolute_path =
-      NormalizeModuleSpecifier(stl_specifier, DirName(referrer_specifier));
-  ModuleType module_type =
-      ModuleEmbedderData::ModuleTypeFromImportSpecifierAndAttributes(
-          stl_specifier, import_attributes, true);
-  return module_data->GetModuleSource(
-      std::make_pair(absolute_path, module_type));
-}
-
 }  // anonymous namespace
-
-MaybeLocal<Object> Shell::FetchModuleSource(Local<Module> referrer,
-                                            Local<Context> context,
-                                            const std::string& module_specifier,
-                                            ModuleType module_type) {
-  Isolate* isolate = Isolate::GetCurrent();
-  std::shared_ptr<ModuleEmbedderData> module_data =
-      GetModuleDataFromContext(context);
-
-  // Loading modules is only allowed for local absolute paths.
-  if (!IsAbsolutePath(module_specifier)) {
-    std::ostringstream msg;
-    msg << "d8: Reading module from " << module_specifier
-        << " is not supported.";
-    if (!referrer.IsEmpty()) {
-      std::string referrer_specifier =
-          module_data->GetModuleSpecifier(referrer);
-      msg << "\n    imported by " << referrer_specifier;
-    }
-    ThrowError(isolate, msg.view());
-    return MaybeLocal<Object>();
-  }
-
-  auto file = ReadFileData(isolate, module_specifier.c_str());
-  if (!file) {
-    std::ostringstream msg;
-    msg << "d8: Error reading module from " << module_specifier;
-    if (!referrer.IsEmpty()) {
-      std::string referrer_specifier =
-          module_data->GetModuleSpecifier(referrer);
-      msg << "\n    imported by " + referrer_specifier;
-    }
-    ThrowError(isolate, msg.view());
-    return MaybeLocal<Object>();
-  }
-
-  Local<Object> module_source;
-  switch (module_type) {
-    case ModuleType::kWebAssembly: {
-      if (!v8::WasmModuleObject::Compile(
-               isolate,
-               MemorySpan<const uint8_t>(static_cast<uint8_t*>(file->memory()),
-                                         file->size()))
-               .ToLocal(&module_source)) {
-        return MaybeLocal<Object>();
-      }
-      break;
-    }
-    default:
-      // https://tc39.es/proposal-source-phase-imports/#table-abstract-methods-of-module-records
-      // For Module Records that do not have a source representation,
-      // GetModuleSource() must always return a throw completion whose [[Value]]
-      // is a ReferenceError.
-      ThrowException(
-          isolate, v8::Exception::SyntaxError(String::NewFromUtf8Literal(
-                       isolate, "Module source can not be imported for type")));
-      return MaybeLocal<Object>();
-  }
-
-  CHECK(
-      module_data->module_source_map
-          .insert(std::make_pair(std::make_pair(module_specifier, module_type),
-                                 Global<Object>(isolate, module_source)))
-          .second);
-  return module_source;
-}
 
 // file_name must be either an absolute path to the filesystem or a data URL.
 MaybeLocal<Module> Shell::FetchModuleTree(Local<Module> referrer,
@@ -1407,30 +1313,16 @@ MaybeLocal<Module> Shell::FetchModuleTree(Local<Module> referrer,
       break;
     }
 
-    if (module_request->GetPhase() == ModuleImportPhase::kSource) {
-      if (module_data->module_source_map.count(
-              std::make_pair(normalized_specifier, request_module_type))) {
-        continue;
-      }
+    if (module_data->module_map.count(
+            std::make_pair(normalized_specifier, request_module_type))) {
+      continue;
+    }
 
-      if (FetchModuleSource(module, context, normalized_specifier,
-                            request_module_type)
-              .IsEmpty()) {
-        result = {};
-        break;
-      }
-    } else {
-      if (module_data->module_map.count(
-              std::make_pair(normalized_specifier, request_module_type))) {
-        continue;
-      }
-
-      if (FetchModuleTree(module, context, normalized_specifier,
-                          request_module_type)
-              .IsEmpty()) {
-        result = {};
-        break;
-      }
+    if (FetchModuleTree(module, context, normalized_specifier,
+                        request_module_type)
+            .IsEmpty()) {
+      result = {};
+      break;
     }
   }
 
@@ -1471,10 +1363,9 @@ MaybeLocal<Value> Shell::JSONModuleEvaluationSteps(Local<Context> context,
 struct DynamicImportData {
   DynamicImportData(Isolate* isolate_, Local<Context> context_,
                     Local<Value> referrer_, Local<String> specifier_,
-                    ModuleImportPhase phase_,
                     Local<FixedArray> import_attributes_,
                     Local<Promise::Resolver> resolver_)
-      : isolate(isolate_), phase(phase_) {
+      : isolate(isolate_) {
     context.Reset(isolate, context_);
     referrer.Reset(isolate, referrer_);
     specifier.Reset(isolate, specifier_);
@@ -1487,7 +1378,6 @@ struct DynamicImportData {
   Global<Context> context;
   Global<Value> referrer;
   Global<String> specifier;
-  ModuleImportPhase phase;
   Global<FixedArray> import_attributes;
   Global<Promise::Resolver> resolver;
 };
@@ -1513,7 +1403,7 @@ void Shell::ModuleResolutionSuccessCallback(
       module_resolution_data->Get(context, ModuleResolutionDataIndex::kResolver)
           .ToLocalChecked()
           .As<Promise::Resolver>());
-  Local<Value> namespace_or_source(
+  Local<Value> module_namespace(
       module_resolution_data
           ->Get(context, ModuleResolutionDataIndex::kNamespaceOrSource)
           .ToLocalChecked());
@@ -1522,7 +1412,7 @@ void Shell::ModuleResolutionSuccessCallback(
   Local<Context> realm = data->realms_[data->realm_current_].Get(isolate);
   Context::Scope context_scope(realm);
 
-  resolver->Resolve(realm, namespace_or_source).ToChecked();
+  resolver->Resolve(realm, module_namespace).ToChecked();
 }
 
 void Shell::ModuleResolutionFailureCallback(
@@ -1550,15 +1440,6 @@ MaybeLocal<Promise> Shell::HostImportModuleDynamically(
     Local<Context> context, Local<Data> host_defined_options,
     Local<Value> resource_name, Local<String> specifier,
     Local<FixedArray> import_attributes) {
-  return HostImportModuleWithPhaseDynamically(
-      context, host_defined_options, resource_name, specifier,
-      ModuleImportPhase::kEvaluation, import_attributes);
-}
-
-MaybeLocal<Promise> Shell::HostImportModuleWithPhaseDynamically(
-    Local<Context> context, Local<Data> host_defined_options,
-    Local<Value> resource_name, Local<String> specifier,
-    ModuleImportPhase phase, Local<FixedArray> import_attributes) {
   Isolate* isolate = Isolate::GetCurrent();
 
   MaybeLocal<Promise::Resolver> maybe_resolver =
@@ -1575,7 +1456,7 @@ MaybeLocal<Promise> Shell::HostImportModuleWithPhaseDynamically(
         .ToChecked();
   } else {
     DynamicImportData* data =
-        new DynamicImportData(isolate, context, resource_name, specifier, phase,
+        new DynamicImportData(isolate, context, resource_name, specifier,
                               import_attributes, resolver);
     PerIsolateData::Get(isolate)->AddDynamicImportData(data);
     isolate->EnqueueMicrotask(Shell::DoHostImportModuleDynamically, data);
@@ -1616,7 +1497,7 @@ void RejectPromiseIfExecutionIsNotTerminating(Isolate* isolate,
 Maybe<bool> ChainDynamicImportPromise(Isolate* isolate, Local<Context> realm,
                                       v8::Local<v8::Promise::Resolver> resolver,
                                       Local<Promise> result_promise,
-                                      Local<Value> namespace_or_source) {
+                                      Local<Value> module_namespace) {
   Local<Array> module_resolution_data = v8::Array::New(isolate);
   if (module_resolution_data->SetPrototype(realm, v8::Null(isolate))
           .IsNothing()) {
@@ -1629,7 +1510,7 @@ Maybe<bool> ChainDynamicImportPromise(Isolate* isolate, Local<Context> realm,
   }
   if (module_resolution_data
           ->Set(realm, ModuleResolutionDataIndex::kNamespaceOrSource,
-                namespace_or_source)
+                module_namespace)
           .IsNothing()) {
     return Nothing<bool>();
   }
@@ -1664,7 +1545,7 @@ void Shell::DoHostImportModuleDynamically(void* data) {
   Global<Context> global_realm;
   Global<Promise::Resolver> global_resolver;
   Global<Promise> global_result_promise;
-  Global<Value> global_namespace_or_source;
+  Global<Value> global_namespace;
 
   TryCatch try_catch(isolate);
   try_catch.SetVerbose(true);
@@ -1674,7 +1555,6 @@ void Shell::DoHostImportModuleDynamically(void* data) {
     Local<Context> realm = import_data->context.Get(isolate);
     Local<Value> referrer = import_data->referrer.Get(isolate);
     Local<String> v8_specifier = import_data->specifier.Get(isolate);
-    ModuleImportPhase phase = import_data->phase;
     Local<FixedArray> import_attributes =
         import_data->import_attributes.Get(isolate);
     Local<Promise::Resolver> resolver = import_data->resolver.Get(isolate);
@@ -1708,61 +1588,23 @@ void Shell::DoHostImportModuleDynamically(void* data) {
         DirName(NormalizeModuleSpecifier(source_url, GetWorkingDirectory()));
     std::string absolute_path = NormalizeModuleSpecifier(specifier, dir_name);
 
-    switch (phase) {
-      case ModuleImportPhase::kSource: {
-        Local<Object> module_source;
-        auto module_it = module_data->module_source_map.find(
-            std::make_pair(absolute_path, module_type));
-        if (module_it != module_data->module_source_map.end()) {
-          module_source = module_it->second.Get(isolate);
-        } else if (!FetchModuleSource(Local<Module>(), realm, absolute_path,
-                                      module_type)
-                        .ToLocal(&module_source)) {
-          break;
-        }
-        Local<Promise::Resolver> module_resolver =
-            Promise::Resolver::New(realm).ToLocalChecked();
-        module_resolver->Resolve(realm, module_source).ToChecked();
-
-        global_namespace_or_source.Reset(isolate, module_source);
-        global_result_promise.Reset(isolate, module_resolver->GetPromise());
-        break;
-      }
-      case v8::ModuleImportPhase::kDefer:
-      case v8::ModuleImportPhase::kEvaluation: {
-        Local<Module> root_module;
-        auto module_it = module_data->module_map.find(
-            std::make_pair(absolute_path, module_type));
-        if (module_it != module_data->module_map.end()) {
-          root_module = module_it->second.Get(isolate);
-        } else if (!FetchModuleTree(Local<Module>(), realm, absolute_path,
-                                    module_type)
-                        .ToLocal(&root_module)) {
-          break;
-        }
-        if (root_module
-                ->InstantiateModule(realm, ResolveModuleCallback,
-                                    ResolveModuleSourceCallback)
-                .FromMaybe(false)) {
-          if (phase == v8::ModuleImportPhase::kEvaluation) {
-            MaybeLocal<Value> maybe_result = root_module->Evaluate(realm);
-            if (maybe_result.IsEmpty()) break;
-            global_result_promise.Reset(
-                isolate, maybe_result.ToLocalChecked().As<Promise>());
-            global_namespace_or_source.Reset(
-                isolate, root_module->GetModuleNamespace(phase));
-          } else {
-            DCHECK_EQ(phase, ModuleImportPhase::kDefer);
-            MaybeLocal<Value> maybe_result =
-                root_module->EvaluateForImportDefer(realm);
-            if (maybe_result.IsEmpty()) break;
-            global_result_promise.Reset(
-                isolate, maybe_result.ToLocalChecked().As<Promise>());
-            global_namespace_or_source.Reset(
-                isolate, root_module->GetModuleNamespace(phase));
-          }
-        }
-        break;
+    Local<Module> root_module;
+    auto module_it = module_data->module_map.find(
+        std::make_pair(absolute_path, module_type));
+    bool found = module_it != module_data->module_map.end();
+    if (found) {
+      root_module = module_it->second.Get(isolate);
+    } else {
+      found =
+          FetchModuleTree(Local<Module>(), realm, absolute_path, module_type)
+              .ToLocal(&root_module);
+    }
+    if (found && root_module->InstantiateModule(realm, ResolveModuleCallback)
+                     .FromMaybe(false)) {
+      Local<Value> result;
+      if (root_module->Evaluate(realm).ToLocal(&result)) {
+        global_result_promise.Reset(isolate, result.As<Promise>());
+        global_namespace.Reset(isolate, root_module->GetModuleNamespace());
       }
     }
   }
@@ -1793,7 +1635,7 @@ void Shell::DoHostImportModuleDynamically(void* data) {
   Local<Context> realm = global_realm.Get(isolate);
   Local<Promise::Resolver> resolver = global_resolver.Get(isolate);
   Local<Promise> result_promise = global_result_promise.Get(isolate);
-  Local<Value> namespace_or_source = global_namespace_or_source.Get(isolate);
+  Local<Value> module_namespace = global_namespace.Get(isolate);
 
   Context::Scope context_scope(realm);
 
@@ -1801,7 +1643,7 @@ void Shell::DoHostImportModuleDynamically(void* data) {
   // terminating (e.g. when within a worker being terminated). Check the return
   // value to display a helpful message.
   if (ChainDynamicImportPromise(isolate, realm, resolver, result_promise,
-                                namespace_or_source)
+                                module_namespace)
           .IsNothing()) {
     RejectPromiseIfExecutionIsNotTerminating(isolate, realm, resolver,
                                              try_catch);
@@ -1846,9 +1688,7 @@ bool Shell::ExecuteModule(Isolate* isolate, const char* file_name) {
     module_data->origin = absolute_path;
 
     MaybeLocal<Value> maybe_result;
-    if (root_module
-            ->InstantiateModule(realm, ResolveModuleCallback,
-                                ResolveModuleSourceCallback)
+    if (root_module->InstantiateModule(realm, ResolveModuleCallback)
             .FromMaybe(false)) {
       maybe_result = root_module->Evaluate(realm);
       CHECK(!maybe_result.IsEmpty());
@@ -4056,16 +3896,10 @@ void Shell::ReportException(v8::Isolate* isolate,
   }
 }
 
-void Counter::Bind(const char* name, bool is_histogram) {
+void Counter::Bind(const char* name) {
   base::OS::StrNCpy(name_, kMaxNameSize, name, kMaxNameSize);
   // Explicitly null-terminate, in case {name} is longer than {kMaxNameSize}.
   name_[kMaxNameSize - 1] = '\0';
-  is_histogram_ = is_histogram;
-}
-
-void Counter::AddSample(int sample) {
-  count_.fetch_add(1, std::memory_order_relaxed);
-  sample_total_.fetch_add(sample, std::memory_order_relaxed);
 }
 
 CounterCollection::CounterCollection() {
@@ -4092,7 +3926,7 @@ void Shell::MapCounters(v8::Isolate* isolate, const char* name) {
   counters_ = static_cast<CounterCollection*>(memory);
 }
 
-Counter* Shell::GetCounter(const char* name, bool is_histogram) {
+Counter* Shell::GetCounter(const char* name) {
   Counter* counter = nullptr;
   {
     base::MutexGuard mutex_guard(&counter_mutex_);
@@ -4114,27 +3948,16 @@ Counter* Shell::GetCounter(const char* name, bool is_histogram) {
         return nullptr;
       }
       (*counter_map_)[name] = counter;
-      counter->Bind(name, is_histogram);
+      counter->Bind(name);
     }
   }
 
-  DCHECK_EQ(is_histogram, counter->is_histogram());
   return counter;
 }
 
 int* Shell::LookupCounter(const char* name) {
-  Counter* counter = GetCounter(name, false);
+  Counter* counter = GetCounter(name);
   return counter ? counter->ptr() : nullptr;
-}
-
-void* Shell::CreateHistogram(const char* name, int min, int max,
-                             size_t buckets) {
-  return GetCounter(name, true);
-}
-
-void Shell::AddHistogramSample(void* histogram, int sample) {
-  Counter* counter = reinterpret_cast<Counter*>(histogram);
-  counter->AddSample(sample);
 }
 
 // Turn a value into a human-readable string.
@@ -4651,8 +4474,6 @@ void Shell::Initialize(Isolate* isolate, D8Console* console,
 
   isolate->SetHostImportModuleDynamicallyCallback(
       Shell::HostImportModuleDynamically);
-  isolate->SetHostImportModuleWithPhaseDynamicallyCallback(
-      Shell::HostImportModuleWithPhaseDynamically);
   isolate->SetHostInitializeImportMetaObjectCallback(
       Shell::HostInitializeImportMetaObject);
 
@@ -5035,12 +4856,7 @@ void Shell::DumpCounters() {
     for (const auto& pair : counters) {
       std::string key = pair.first;
       Counter* counter = pair.second;
-      if (counter->is_histogram()) {
-        std::cout << "\"c:" << key << "\"=" << counter->count() << "\n";
-        std::cout << "\"t:" << key << "\"=" << counter->sample_total() << "\n";
-      } else {
-        std::cout << "\"" << key << "\"=" << counter->count() << "\n";
-      }
+      std::cout << "\"" << key << "\"=" << counter->count() << "\n";
     }
     return;
   }
@@ -5057,18 +4873,9 @@ void Shell::DumpCounters() {
   for (const auto& pair : counters) {
     std::string key = pair.first;
     Counter* counter = pair.second;
-    if (counter->is_histogram()) {
-      std::cout << "c:" << std::setw(kNameBoxSize - 2) << std::left << key
-                << std::setw(kValueBoxSize) << std::right << counter->count()
-                << "\n";
-      std::cout << "t:" << std::setw(kNameBoxSize - 2) << std::left << key
-                << std::setw(kValueBoxSize) << std::right
-                << counter->sample_total() << "\n";
-    } else {
       std::cout << std::setw(kNameBoxSize) << std::left << key
                 << std::setw(kValueBoxSize) << std::right << counter->count()
                 << "\n";
-    }
   }
 }
 
@@ -7270,8 +7077,6 @@ int Shell::Main(int argc, char* argv[]) {
       i::TracingFlags::is_gc_stats_enabled() ||
       i::v8_flags.map_counters[0] != '\0') {
     create_params.counter_lookup_callback = LookupCounter;
-    create_params.create_histogram_callback = CreateHistogram;
-    create_params.add_histogram_sample_callback = AddHistogramSample;
   }
 
 #if V8_ENABLE_WEBASSEMBLY

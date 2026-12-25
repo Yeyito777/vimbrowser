@@ -65,8 +65,7 @@ ExternalCallbackScope::ExternalCallbackScope(
       callback_info_(callback_info),
       previous_scope_(isolate->external_callback_scope()),
       vm_state_(isolate),
-      exception_context_(exception_context),
-      pause_timed_histogram_scope_(isolate->counters()->execute()) {
+      exception_context_(exception_context) {
 #if USE_SIMULATOR || V8_USE_ADDRESS_SANITIZER || V8_USE_SAFE_STACK
   js_stack_comparable_address_ =
       i::SimulatorStack::RegisterJSStackComparableAddress(isolate);

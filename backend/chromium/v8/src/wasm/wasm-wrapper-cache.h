@@ -41,7 +41,7 @@ class WasmWrapperCache {
     base::MutexGuard guard_;
   };
 
-  WasmWrapperCache() : code_allocator_{&counter_updates_} {}
+  WasmWrapperCache() = default;
   ~WasmWrapperCache() = default;
 
   void Free(std::vector<WasmCode*>& wrappers);
@@ -54,12 +54,6 @@ class WasmWrapperCache {
   void LogForIsolate(Isolate* isolate);
 
   size_t EstimateCurrentMemoryConsumption() const;
-
-  // Call this from time to time (after creating / tiering up import wrappers)
-  // to publish delayed counter updates in the given isolate.
-  void PublishCounterUpdates(Isolate* isolate) {
-    counter_updates_.Publish(isolate);
-  }
 
  protected:
   virtual std::pair<WasmCompilationResult, WasmCode::Kind> CompileWrapper(
@@ -77,10 +71,6 @@ class WasmWrapperCache {
 
   // Lookup support. The map key is the instruction start address.
   std::map<Address, WasmCode*> codes_;
-
-  // Since the cache is not owned by a single isolate, we store histogram
-  // samples and publish them in the next best isolate.
-  DelayedCounterUpdates counter_updates_;
 
   friend class WasmWrapperHandle;
 };

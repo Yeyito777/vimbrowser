@@ -51,6 +51,7 @@ class Page;
 class PagePopup;
 class PagePopupController;
 class Settings;
+class WebKeyboardEvent;
 
 class CORE_EXPORT PagePopupClient {
  public:
@@ -91,6 +92,12 @@ class CORE_EXPORT PagePopupClient {
 
   // This is called by the content HTML of a PagePopup.
   virtual void CancelPopup() = 0;
+
+  // A passive popup leaves the focus, the keyboard and the pointer to the page.
+  // It gets the key presses in the owner element before the page, and returns
+  // whether the page must not see one.
+  virtual bool IsPassive() const { return false; }
+  virtual bool HandleOwnerKeyDown(const WebKeyboardEvent&) { return false; }
 
   // This is called whenever a PagePopup was closed.
   virtual void DidClosePopup() = 0;

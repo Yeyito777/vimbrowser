@@ -657,14 +657,8 @@ IrregexpInterpreter::Result RawMatch(
       registers[register_index] = backtrack_stack.pop();
       DISPATCH();
     }
-    BYTECODE(Fail) {
-      isolate->counters()->regexp_backtracks()->AddSample(
-          static_cast<int>(backtrack_count));
-      return IrregexpInterpreter::FAILURE;
-    }
+    BYTECODE(Fail) { return IrregexpInterpreter::FAILURE; }
     BYTECODE(Succeed) {
-      isolate->counters()->regexp_backtracks()->AddSample(
-          static_cast<int>(backtrack_count));
       registers.CopyToOutputRegisters();
       return IrregexpInterpreter::SUCCESS;
     }

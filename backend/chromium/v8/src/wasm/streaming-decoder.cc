@@ -475,21 +475,13 @@ class CallMoreFunctionsCanBeSerializedCallback
       std::weak_ptr<NativeModule> native_module,
       AsyncStreamingDecoder::MoreFunctionsCanBeSerializedCallback callback)
       : native_module_(std::move(native_module)),
-        callback_(std::move(callback)) {
-    // As a baseline we also count the modules that could be cached but
-    // never reach the threshold.
-    if (std::shared_ptr<NativeModule> module = native_module_.lock()) {
-      module->counter_updates()->AddSample(&Counters::wasm_cache_count, 0);
-    }
-  }
+        callback_(std::move(callback)) {}
 
   void call(CompilationEvent event) override {
     if (event != CompilationEvent::kFinishedCompilationChunk) return;
     // If the native module is still alive, get back a shared ptr and call the
     // callback.
     if (std::shared_ptr<NativeModule> native_module = native_module_.lock()) {
-      native_module->counter_updates()->AddSample(&Counters::wasm_cache_count,
-                                                  ++cache_count_);
       callback_(native_module);
     }
   }
@@ -501,7 +493,6 @@ class CallMoreFunctionsCanBeSerializedCallback
  private:
   const std::weak_ptr<NativeModule> native_module_;
   const AsyncStreamingDecoder::MoreFunctionsCanBeSerializedCallback callback_;
-  int cache_count_ = 0;
 };
 
 }  // namespace

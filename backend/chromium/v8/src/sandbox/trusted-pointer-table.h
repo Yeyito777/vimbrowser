@@ -18,7 +18,6 @@
 namespace v8 {
 namespace internal {
 
-class Counters;
 class Isolate;
 class TrustedPointerPublishingScope;
 
@@ -171,7 +170,7 @@ class V8_EXPORT_PRIVATE TrustedPointerTable
   // not safe to allocate table entries while a space is being swept.
   //
   // Returns the number of live entries after sweeping.
-  uint32_t Sweep(Space* space, Counters* counters);
+  uint32_t Sweep(Space* space);
 
   // Zaps the content of the entry referenced by the given handle.
   //

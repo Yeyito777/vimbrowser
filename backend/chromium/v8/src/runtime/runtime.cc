@@ -269,7 +269,6 @@ bool Runtime::IsEnabledForFuzzing(FunctionId id) {
     case Runtime::kDisassembleFunction:
     case Runtime::kGetFunctionForCurrentFrame:
     case Runtime::kGetCallable:
-    case Runtime::kGetAbstractModuleSource:
     case Runtime::kTurbofanStaticAssert:
     case Runtime::kClearFunctionFeedback:
     case Runtime::kStringIsFlat:

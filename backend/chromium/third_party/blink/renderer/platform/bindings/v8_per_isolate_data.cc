@@ -96,8 +96,6 @@ V8PerIsolateData::V8PerIsolateData(
                   V8PerIsolateData::V8ContextSnapshotMode::kTakeSnapshot
               ? gin::IsolateHolder::IsolateCreationMode::kCreateSnapshot
               : gin::IsolateHolder::IsolateCreationMode::kNormal,
-          /*create_histogram_callback=*/nullptr,
-          /*add_histogram_sample_callback=*/nullptr,
           std::move(user_visible_task_runner),
           std::move(best_effort_task_runner),
           std::move(cpp_heap)),

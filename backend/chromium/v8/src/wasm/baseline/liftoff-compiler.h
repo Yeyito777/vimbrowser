@@ -70,7 +70,6 @@ struct LiftoffOptions {
   const int func_index;
 
   ForDebugging for_debugging = kNotForDebugging;
-  DelayedCounterUpdates* counter_updates = nullptr;
   WasmDetectedFeatures* detected_features = nullptr;
   base::Vector<const int> breakpoints = {};
   std::unique_ptr<DebugSideTable>* debug_sidetable = nullptr;

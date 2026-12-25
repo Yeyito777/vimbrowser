@@ -50,23 +50,16 @@ struct DynamicImportData;
 class Counter {
  public:
   static const int kMaxNameSize = 64;
-  void Bind(const char* name, bool histogram);
+  void Bind(const char* name);
   // TODO(12482): Return pointer to an atomic.
   int* ptr() {
     static_assert(sizeof(int) == sizeof(count_));
     return reinterpret_cast<int*>(&count_);
   }
   int count() const { return count_.load(std::memory_order_relaxed); }
-  int sample_total() const {
-    return sample_total_.load(std::memory_order_relaxed);
-  }
-  bool is_histogram() const { return is_histogram_; }
-  void AddSample(int32_t sample);
 
  private:
   std::atomic<int> count_;
-  std::atomic<int> sample_total_;
-  bool is_histogram_;
   char name_[kMaxNameSize];
 };
 
@@ -584,9 +577,6 @@ class Shell : public i::AllStatic {
   static MaybeLocal<Value> DeserializeValue(
       Isolate* isolate, std::unique_ptr<SerializationData> data);
   static int* LookupCounter(const char* name);
-  static void* CreateHistogram(const char* name, int min, int max,
-                               size_t buckets);
-  static void AddHistogramSample(void* histogram, int sample);
   static void MapCounters(v8::Isolate* isolate, const char* name);
 
   static double GetTimestamp();
@@ -756,11 +746,6 @@ class Shell : public i::AllStatic {
       Local<Context> context, Local<Data> host_defined_options,
       Local<Value> resource_name, Local<String> specifier,
       Local<FixedArray> import_attributes);
-  static MaybeLocal<Promise> HostImportModuleWithPhaseDynamically(
-      Local<Context> context, Local<Data> host_defined_options,
-      Local<Value> resource_name, Local<String> specifier,
-      ModuleImportPhase phase, Local<FixedArray> import_attributes);
-
   static void ModuleResolutionSuccessCallback(
       const v8::FunctionCallbackInfo<v8::Value>& info);
   static void ModuleResolutionFailureCallback(
@@ -844,7 +829,7 @@ class Shell : public i::AllStatic {
   static void WriteIgnitionDispatchCountersFile(v8::Isolate* isolate);
   // Append LCOV coverage data to file.
   static void WriteLcovData(v8::Isolate* isolate, const char* file);
-  static Counter* GetCounter(const char* name, bool is_histogram);
+  static Counter* GetCounter(const char* name);
   static Local<String> Stringify(Isolate* isolate, Local<Value> value);
   static void RunShell(Isolate* isolate);
   static bool RunMainIsolate(Isolate* isolate, bool keep_context_alive);
@@ -872,9 +857,6 @@ class Shell : public i::AllStatic {
   static void DisposeRealm(const v8::FunctionCallbackInfo<v8::Value>& info,
                            int index);
 
-  static MaybeLocal<Object> FetchModuleSource(
-      v8::Local<v8::Module> origin_module, v8::Local<v8::Context> context,
-      const std::string& file_name, ModuleType module_type);
   static MaybeLocal<Module> FetchModuleTree(v8::Local<v8::Module> origin_module,
                                             v8::Local<v8::Context> context,
                                             const std::string& file_name,

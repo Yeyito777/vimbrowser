@@ -31,6 +31,7 @@
 #include "third_party/blink/renderer/core/frame/frame_console.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
+#include "third_party/blink/renderer/core/html/forms/data_list_popup.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/core/layout/hit_test_location.h"
 #include "third_party/blink/renderer/core/layout/hit_test_result.h"
@@ -48,6 +49,13 @@ namespace blink {
 
 void ChromeClient::Trace(Visitor* visitor) const {
   visitor->Trace(last_mouse_over_node_);
+  visitor->Trace(data_list_popup_);
+}
+
+DataListPopup& ChromeClient::EnsureDataListPopup() {
+  if (!data_list_popup_)
+    data_list_popup_ = MakeGarbageCollected<DataListPopup>(*this);
+  return *data_list_popup_;
 }
 
 void ChromeClient::InstallSupplements(LocalFrame& frame) {

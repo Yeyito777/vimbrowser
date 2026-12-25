@@ -9,7 +9,6 @@
 #include "src/execution/v8threads.h"
 #include "src/handles/handles-inl.h"
 #include "src/heap/paged-spaces-inl.h"
-#include "src/logging/counters-scopes.h"
 #include "src/logging/log.h"
 #include "src/objects/oddball.h"
 #include "src/roots/roots-inl.h"
@@ -22,8 +21,6 @@ void StartupDeserializer::DeserializeIntoIsolate() {
   RCS_SCOPE(isolate(), RuntimeCallCounterId::kDeserializeIsolate);
   base::ElapsedTimer timer;
   if (V8_UNLIKELY(v8_flags.profile_deserialization)) timer.Start();
-  NestedTimedHistogramScope histogram_timer(
-      isolate()->counters()->snapshot_deserialize_isolate());
   HandleScope scope(isolate());
 
   // No active threads.

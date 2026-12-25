@@ -4,6 +4,12 @@
 
 #include "base/task/thread_pool/thread_group_impl.h"
 
+#include <stdlib.h>
+
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
+
 #include <optional>
 #include <string_view>
 
@@ -165,6 +171,9 @@ class ThreadGroupImpl::WorkerDelegate : public WorkerThread::Delegate,
     // Associated WorkerThread, if any, initialized in OnMainEntry().
     raw_ptr<WorkerThread> worker_thread_;
 
+    // Whether this is the last worker to end after a burst of work, where all
+    // but one end when idle.
+    bool ends_burst_ = false;
   } worker_only_;
 
   // Writes from the worker thread protected by |outer_->lock_|. Reads from any
@@ -399,6 +408,14 @@ void ThreadGroupImpl::WorkerDelegate::OnMainExit(WorkerThread* worker_base) {
   }
 #endif
 
+#if defined(__GLIBC__)
+  // glibc keeps the pages of freed blocks unless they are at the end of a heap:
+  // 5 to 20 MB after loading a page. The burst that loaded it is over by now.
+  if (worker_only().ends_burst_) {
+    malloc_trim(/*pad=*/0);
+  }
+#endif
+
   // Count cleaned up workers for tests. It's important to do this here
   // instead of at the end of CleanupLockRequired() because some side-effects
   // of cleaning up happen outside the lock (e.g. recording histograms) and
@@ -611,6 +628,8 @@ void ThreadGroupImpl::WorkerDelegate::CleanupLockRequired(
   auto worker_iter = std::ranges::find(outer_->workers_, worker);
   CHECK(worker_iter != outer_->workers_.end());
   outer_->workers_.erase(worker_iter);
+  worker_only().ends_burst_ =
+      outer_->reclaim_all_but_one_worker_ && outer_->workers_.size() == 1;
 }
 
 void ThreadGroupImpl::WorkerDelegate::OnWorkerBecomesIdleLockRequired(

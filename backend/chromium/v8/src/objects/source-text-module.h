@@ -90,15 +90,6 @@ class SourceTextModule
             DirectHandleVector<JSMessageObject>>
   GetStalledTopLevelAwaitMessages(Isolate* isolate);
 
-  static void GatherAsynchronousTransitiveDependencies(
-      Isolate* isolate, Handle<Module> module,
-      UnorderedModuleSet* evaluation_set,
-      ZoneVector<Handle<SourceTextModule>>* evaluation_list,
-      UnorderedModuleSet* seen);
-
-  static bool ReadyForSyncExecution(Isolate* isolate, Handle<Module> module,
-                                    UnorderedModuleSet* seen);
-
  private:
   friend class Factory;
   friend class Module;
@@ -291,7 +282,6 @@ class ModuleRequest
   template <typename IsolateT>
   static Handle<ModuleRequest> New(IsolateT* isolate,
                                    DirectHandle<String> specifier,
-                                   ModuleImportPhase phase,
                                    DirectHandle<FixedArray> import_attributes,
                                    int position);
 
@@ -304,8 +294,6 @@ class ModuleRequest
   static_assert(PositionBits::kMax >= String::kMaxLength,
                 "String::kMaxLength should fit in PositionBits::kMax");
   DECL_PRIMITIVE_ACCESSORS(position, unsigned)
-  inline void set_phase(ModuleImportPhase phase);
-  inline ModuleImportPhase phase() const;
 
   using BodyDescriptor = StructBodyDescriptor;
 

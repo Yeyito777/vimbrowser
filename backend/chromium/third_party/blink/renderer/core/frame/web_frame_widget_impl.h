@@ -861,6 +861,7 @@ class CORE_EXPORT WebFrameWidgetImpl
 
   WebInputEventResult HandleCapturedMouseEvent(const WebCoalescedInputEvent&);
   void MouseContextMenu(const WebMouseEvent&);
+  void OpenDataListOfClickedField(Node*);
   void CancelDrag();
   void PresentationCallbackForFirstVisuallyNonEmptyLayout(
       const viz::FrameTimingDetails& first_paint_details);
@@ -1068,6 +1069,9 @@ class CORE_EXPORT WebFrameWidgetImpl
   // keyPress events to be suppressed if the associated keyDown event was
   // handled.
   bool suppress_next_keypress_event_ = false;
+
+  // Whether a passive popup used the last key pressed, instead of the page.
+  bool popup_took_last_key_ = false;
 
   // Whether drag and drop is supported by this widget. When disabled
   // any drag operation that is started will be canceled immediately.

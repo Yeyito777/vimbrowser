@@ -9783,28 +9783,6 @@ WasmCompilationResult ExecuteLiftoffCompilation(
   LiftoffCompiler* compiler = &decoder.interface();
   if (decoder.failed()) compiler->OnFirstError(&decoder);
 
-  // Statically check that the "liftoff_bailout_reasons" histogram configuration
-  // matches what we expect according to kNumBailoutReasons.
-  constexpr int kCheckedHistograms = ([]() {
-    int checked_histograms = 0;
-#define HR(name, caption, min, max, num_buckets)                        \
-  if constexpr (std::string_view(#name) == "liftoff_bailout_reasons") { \
-    checked_histograms += 1;                                            \
-    CHECK_EQ(0, min);                                                   \
-    CHECK_EQ(kNumBailoutReasons - 1, max);                              \
-    CHECK_EQ(kNumBailoutReasons, num_buckets);                          \
-  }
-    HISTOGRAM_RANGE_LIST(HR)
-#undef HR
-    return checked_histograms;
-  })();
-  static_assert(kCheckedHistograms == 1);
-
-  // Register the bailout reason (can also be {kSuccess}).
-  compiler_options.counter_updates->AddSample(
-      &Counters::liftoff_bailout_reasons,
-      static_cast<int>(compiler->bailout_reason()));
-
   if (compiler->did_bailout()) return WasmCompilationResult{};
 
   WasmCompilationResult result;

@@ -81,8 +81,6 @@
 #include "src/init/v8.h"
 #include "src/json/json-parser.h"
 #include "src/json/json-stringifier.h"
-#include "src/logging/counters-scopes.h"
-#include "src/logging/metrics.h"
 #include "src/logging/runtime-call-stats-scope.h"
 #include "src/logging/tracing-flags.h"
 #include "src/numbers/conversions-inl.h"
@@ -2003,10 +2001,6 @@ MaybeLocal<Value> Script::Run(Local<Context> context,
   EnterV8Scope<InternalEscapableScope> api_scope{i_isolate, context,
                                                  RCCId::kAPI_Script_Run};
   i::TimerEventScope<i::TimerEventExecute> timer_scope(i_isolate);
-  i::NestedTimedHistogramScope execute_timer(i_isolate->counters()->execute(),
-                                             i_isolate);
-  i::AggregatingHistogramTimerScope histogram_timer(
-      i_isolate->counters()->compile_lazy());
 
 #if defined(V8_ENABLE_ETW_STACK_WALKING)
   // In case ETW has been activated, tasks to log existing code are
@@ -2203,11 +2197,6 @@ Local<String> ModuleRequest::GetSpecifier() const {
   return ToApiHandle<String>(i::direct_handle(self->specifier(), i_isolate));
 }
 
-ModuleImportPhase ModuleRequest::GetPhase() const {
-  auto self = Utils::OpenDirectHandle(this);
-  return self->phase();
-}
-
 int ModuleRequest::GetSourceOffset() const {
   return Utils::OpenDirectHandle(this)->position();
 }
@@ -2299,7 +2288,7 @@ Location Module::SourceOffsetToLocation(int offset) const {
   return v8::Location(info.line, info.column);
 }
 
-Local<Value> Module::GetModuleNamespace(v8::ModuleImportPhase phase) {
+Local<Value> Module::GetModuleNamespace() {
   Utils::ApiCheck(
       GetStatus() >= kInstantiated, "v8::Module::GetModuleNamespace",
       "v8::Module::GetModuleNamespace must be used on an instantiated module");
@@ -2308,7 +2297,7 @@ Local<Value> Module::GetModuleNamespace(v8::ModuleImportPhase phase) {
   i::DisallowJavascriptExecutionDebugOnly no_execution(i_isolate);
   i::DisallowExceptionsDebugOnly no_exceptions(i_isolate);
   i::DirectHandle<i::JSModuleNamespace> module_namespace =
-      i::Module::GetModuleNamespace(i_isolate, self, phase);
+      i::Module::GetModuleNamespace(i_isolate, self);
   return ToApiHandle<Value>(module_namespace);
 }
 
@@ -2372,15 +2361,13 @@ int Module::GetIdentityHash() const {
 }
 
 Maybe<bool> Module::InstantiateModule(
-    Local<Context> context, ResolveModuleByIndexCallback module_callback,
-    ResolveSourceByIndexCallback source_callback) {
+    Local<Context> context, ResolveModuleByIndexCallback module_callback) {
   auto i_isolate = i::Isolate::Current();
   EnterV8Scope<> api_scope{i_isolate, context,
                            RCCId::kAPI_Module_InstantiateModule};
 
   i::Module::UserResolveCallbacks callbacks;
   callbacks.module_callback_by_index = module_callback;
-  callbacks.source_callback_by_index = source_callback;
   if (!i::Module::Instantiate(i_isolate, Utils::OpenHandle(this), context,
                               callbacks)) {
     return {};
@@ -2389,14 +2376,12 @@ Maybe<bool> Module::InstantiateModule(
 }
 
 Maybe<bool> Module::InstantiateModule(Local<Context> context,
-                                      ResolveModuleCallback module_callback,
-                                      ResolveSourceCallback source_callback) {
+                                      ResolveModuleCallback module_callback) {
   auto i_isolate = i::Isolate::Current();
   EnterV8Scope<> api_scope{i_isolate, context,
                            RCCId::kAPI_Module_InstantiateModule};
   i::Module::UserResolveCallbacks callbacks;
   callbacks.module_callback = module_callback;
-  callbacks.source_callback = source_callback;
   if (!i::Module::Instantiate(i_isolate, Utils::OpenHandle(this), context,
                               callbacks)) {
     return {};
@@ -2410,67 +2395,12 @@ MaybeLocal<Value> Module::Evaluate(Local<Context> context) {
   EnterV8Scope<InternalEscapableScope> api_scope{i_isolate, context,
                                                  RCCId::kAPI_Module_Evaluate};
   i::TimerEventScope<i::TimerEventExecute> timer_scope(i_isolate);
-  i::NestedTimedHistogramScope execute_timer(i_isolate->counters()->execute(),
-                                             i_isolate);
-  i::AggregatingHistogramTimerScope timer(
-      i_isolate->counters()->compile_lazy());
 
   auto self = Utils::OpenHandle(this);
   Utils::ApiCheck(self->status() >= i::Module::kLinked, "Module::Evaluate",
                   "Expected instantiated module");
 
   return api_scope.EscapeMaybe(i::Module::Evaluate(i_isolate, self));
-}
-
-MaybeLocal<Value> Module::EvaluateForImportDefer(Local<Context> context) {
-  auto i_isolate = i::Isolate::Current();
-  TRACE_EVENT_CALL_STATS_SCOPED(i_isolate, "v8", "V8.Execute");
-  EnterV8Scope<InternalEscapableScope> api_scope{i_isolate, context,
-                                                 RCCId::kAPI_Module_Evaluate};
-  auto self = Utils::OpenHandle(this);
-  i::Zone zone(i_isolate->allocator(), ZONE_NAME);
-  i::ZoneVector<i::Handle<i::SourceTextModule>> evaluation_list(&zone);
-  i::UnorderedModuleSet seen_modules(&zone);
-  i::UnorderedModuleSet evaluation_set(&zone);
-  if (i::IsSourceTextModule(*self)) {
-    i::SourceTextModule::GatherAsynchronousTransitiveDependencies(
-        i_isolate, self, &evaluation_set, &evaluation_list, &seen_modules);
-  }
-
-  if (evaluation_list.empty()) {
-    Local<Value> module_namespace =
-        this->GetModuleNamespace(ModuleImportPhase::kDefer);
-    Local<Promise::Resolver> module_resolver =
-        Promise::Resolver::New(context).ToLocalChecked();
-    module_resolver->Resolve(context, module_namespace).ToChecked();
-    return api_scope.Escape(module_resolver->GetPromise());
-  }
-
-  i::DirectHandleVector<i::JSPromise> promises(i_isolate);
-  for (size_t i = 0; i < evaluation_list.size(); i++) {
-    i::Handle<i::Module> dep_module = evaluation_list[i];
-    Local<Module> v8_dep_module = Utils::ToLocal(dep_module);
-    MaybeLocal<Value> maybe_eval_result = v8_dep_module->Evaluate(context);
-    if (maybe_eval_result.IsEmpty()) {
-      return api_scope.EscapeMaybe(MaybeLocal<Value>());
-    }
-    Local<Value> eval_result = maybe_eval_result.ToLocalChecked();
-    CHECK(eval_result->IsPromise());
-    i::DirectHandle<i::JSPromise> promise_handle =
-        Utils::OpenDirectHandle(*eval_result.As<Promise>());
-    promises.push_back(promise_handle);
-  }
-
-  // TODO(caiolima): The call to native Promise "then" is yet to be approved
-  // on https://github.com/tc39/proposal-defer-import-eval/pull/77. Revisit it
-  // after a decision is made.
-  i::MaybeHandle<i::JSPromise> maybe_promise_all_result =
-      i::JSPromise::PerformPromiseAll(i_isolate, promises);
-  if (maybe_promise_all_result.is_null()) {
-    return api_scope.EscapeMaybe(MaybeLocal<Value>());
-  }
-  return api_scope.Escape(
-      Utils::ToLocal(maybe_promise_all_result.ToHandleChecked()));
 }
 
 Local<Module> Module::CreateSyntheticModule(
@@ -2599,8 +2529,7 @@ MaybeLocal<UnboundScript> ScriptCompiler::CompileUnboundInternal(
       maybe_function_info =
           i::Compiler::GetSharedFunctionInfoForScriptWithDeserializeTask(
               i_isolate, str, script_details, deserialize_task.get(), options,
-              no_cache_reason, i::NOT_NATIVES_CODE,
-              &source->compilation_details);
+              i::NOT_NATIVES_CODE);
       source->cached_data->rejected = deserialize_task->rejected();
     } else {
       DCHECK(source->cached_data);
@@ -2610,21 +2539,18 @@ MaybeLocal<UnboundScript> ScriptCompiler::CompileUnboundInternal(
       maybe_function_info =
           i::Compiler::GetSharedFunctionInfoForScriptWithCachedData(
               i_isolate, str, script_details, cached_data.get(), options,
-              no_cache_reason, i::NOT_NATIVES_CODE,
-              &source->compilation_details);
+              i::NOT_NATIVES_CODE);
       source->cached_data->rejected = cached_data->rejected();
     }
   } else if (options & kConsumeCompileHints) {
     maybe_function_info =
         i::Compiler::GetSharedFunctionInfoForScriptWithCompileHints(
             i_isolate, str, script_details, source->compile_hint_callback,
-            source->compile_hint_callback_data, options, no_cache_reason,
-            i::NOT_NATIVES_CODE, &source->compilation_details);
+            source->compile_hint_callback_data, options, i::NOT_NATIVES_CODE);
   } else {
     // Compile without any cache.
     maybe_function_info = i::Compiler::GetSharedFunctionInfoForScript(
-        i_isolate, str, script_details, options, no_cache_reason,
-        i::NOT_NATIVES_CODE, &source->compilation_details);
+        i_isolate, str, script_details, options, i::NOT_NATIVES_CODE);
   }
 
   if (!maybe_function_info.ToHandle(&result)) return {};
@@ -2735,7 +2661,7 @@ V8_WARN_UNUSED_RESULT MaybeLocal<Function> ScriptCompiler::CompileFunction(
   bool has_exception =
       !i::Compiler::GetWrappedFunction(
            i_isolate, Utils::OpenHandle(*source->source_string), context,
-           script_details, cached_data.get(), options, no_cache_reason)
+           script_details, cached_data.get(), options)
            .ToHandle(&result);
   if (options & kConsumeCodeCache) {
     source->cached_data->rejected = cached_data->rejected();
@@ -2757,9 +2683,9 @@ ScriptCompiler::ScriptStreamingTask* ScriptCompiler::StartStreaming(
   i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(v8_isolate);
   i::ScriptStreamingData* data = source->impl();
   std::unique_ptr<i::BackgroundCompileTask> task =
-      std::make_unique<i::BackgroundCompileTask>(
-          data, i_isolate, type, options, &source->compilation_details(),
-          compile_hint_callback, compile_hint_callback_data);
+      std::make_unique<i::BackgroundCompileTask>(data, i_isolate, type, options,
+                                                 compile_hint_callback,
+                                                 compile_hint_callback_data);
   data->task = std::move(task);
   return new ScriptCompiler::ScriptStreamingTask(data);
 }
@@ -2834,8 +2760,7 @@ i::MaybeDirectHandle<i::SharedFunctionInfo> CompileStreamedSource(
   i::ScriptStreamingData* data = v8_source->impl();
   i::IsCompiledScope is_compiled_scope;
   return i::Compiler::GetSharedFunctionInfoForStreamedScript(
-      i_isolate, str, script_details, data, &is_compiled_scope,
-      &v8_source->compilation_details());
+      i_isolate, str, script_details, data, &is_compiled_scope);
 }
 
 }  // namespace
@@ -5444,8 +5369,6 @@ MaybeLocal<Value> Object::CallAsFunction(Local<Context> context,
   EnterV8Scope<InternalEscapableScope> api_scope{
       i_isolate, context, RCCId::kAPI_Object_CallAsFunction};
   i::TimerEventScope<i::TimerEventExecute> timer_scope(i_isolate);
-  i::NestedTimedHistogramScope execute_timer(i_isolate->counters()->execute(),
-                                             i_isolate);
   auto self = Utils::OpenDirectHandle(this);
   auto recv_obj = Utils::OpenDirectHandle(*recv);
   auto args = PrepareArguments(argc, argv);
@@ -5460,8 +5383,6 @@ MaybeLocal<Value> Object::CallAsConstructor(Local<Context> context, int argc,
   EnterV8Scope<InternalEscapableScope> api_scope{
       i_isolate, context, RCCId::kAPI_Object_CallAsConstructor};
   i::TimerEventScope<i::TimerEventExecute> timer_scope(i_isolate);
-  i::NestedTimedHistogramScope execute_timer(i_isolate->counters()->execute(),
-                                             i_isolate);
   auto self = Utils::OpenDirectHandle(this);
   auto args = PrepareArguments(argc, argv);
   return api_scope.EscapeMaybe(
@@ -5495,8 +5416,6 @@ MaybeLocal<Object> Function::NewInstanceWithSideEffectType(
   EnterV8Scope<InternalEscapableScope> api_scope{
       i_isolate, context, RCCId::kAPI_Function_NewInstance};
   i::TimerEventScope<i::TimerEventExecute> timer_scope(i_isolate);
-  i::NestedTimedHistogramScope execute_timer(i_isolate->counters()->execute(),
-                                             i_isolate);
   auto self = Utils::OpenDirectHandle(this);
   bool should_set_has_no_side_effect =
       side_effect_type == SideEffectType::kHasNoSideEffect &&
@@ -5527,8 +5446,6 @@ MaybeLocal<v8::Value> Function::Call(v8::Isolate* isolate,
   EnterV8Scope<InternalEscapableScope> api_scope{i_isolate, context,
                                                  RCCId::kAPI_Function_Call};
   i::TimerEventScope<i::TimerEventExecute> timer_scope(i_isolate);
-  i::NestedTimedHistogramScope execute_timer(i_isolate->counters()->execute(),
-                                             i_isolate);
   auto self = Utils::OpenDirectHandle(this);
   Utils::ApiCheck(!self.is_null(), "v8::Function::Call",
                   "Function to be called is a null pointer");
@@ -7139,25 +7056,6 @@ bool Context::HasTemplateLiteralObject(Local<Value> object) {
       ->HasTemplateLiteralObject(i::Cast<i::JSArray>(i_object));
 }
 
-MaybeLocal<Context> metrics::Recorder::GetContext(
-    Isolate* v8_isolate, metrics::Recorder::ContextId id) {
-  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(v8_isolate);
-  return i_isolate->GetContextFromRecorderContextId(id);
-}
-
-metrics::Recorder::ContextId metrics::Recorder::GetContextId(
-    Local<Context> context) {
-  auto i_context = Utils::OpenDirectHandle(*context);
-  i::Isolate* i_isolate = i::Isolate::Current();
-  return i_isolate->GetOrRegisterRecorderContextId(
-      direct_handle(i_context->native_context(), i_isolate));
-}
-
-metrics::LongTaskStats metrics::LongTaskStats::Get(v8::Isolate* v8_isolate) {
-  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(v8_isolate);
-  return *i_isolate->GetCurrentLongTaskStats();
-}
-
 namespace {
 i::ValueHelper::InternalRepresentationType GetSerializedDataFromFixedArray(
     i::Isolate* i_isolate, i::Tagged<i::FixedArray> list, size_t index) {
@@ -7555,7 +7453,7 @@ bool v8::String::MakeExternal(Isolate* isolate,
   CHECK(resource && resource->data());
 
   bool result = obj->MakeExternal(i_isolate, resource);
-  DCHECK_IMPLIES(result, HasExternalStringResource(obj));
+  DCHECK_IMPLIES(result, i::IsExternalString(obj));
   return result;
 }
 
@@ -7585,7 +7483,7 @@ bool v8::String::MakeExternal(
   CHECK(resource && resource->data());
 
   bool result = obj->MakeExternal(i_isolate, resource);
-  DCHECK_IMPLIES(result, HasExternalStringResource(obj));
+  DCHECK_IMPLIES(result, i::IsExternalString(obj));
   return result;
 }
 
@@ -9906,15 +9804,6 @@ void Isolate::Initialize(Isolate* v8_isolate,
     v8_isolate->SetCounterFunction(params.counter_lookup_callback);
   }
 
-  if (params.create_histogram_callback) {
-    v8_isolate->SetCreateHistogramFunction(params.create_histogram_callback);
-  }
-
-  if (params.add_histogram_sample_callback) {
-    v8_isolate->SetAddHistogramSampleFunction(
-        params.add_histogram_sample_callback);
-  }
-
   i_isolate->set_api_external_references(params.external_references);
   i_isolate->set_allow_atomics_wait(params.allow_atomics_wait);
 
@@ -10032,12 +9921,6 @@ void Isolate::SetHostImportModuleDynamicallyCallback(
     HostImportModuleDynamicallyCallback callback) {
   i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
   i_isolate->SetHostImportModuleDynamicallyCallback(callback);
-}
-
-void Isolate::SetHostImportModuleWithPhaseDynamicallyCallback(
-    HostImportModuleWithPhaseDynamicallyCallback callback) {
-  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
-  i_isolate->SetHostImportModuleWithPhaseDynamicallyCallback(callback);
 }
 
 void Isolate::SetHostInitializeImportMetaObjectCallback(
@@ -10468,25 +10351,6 @@ void Isolate::SetCounterFunction(CounterLookupCallback callback) {
   i_isolate->counters()->ResetCounterFunction(callback);
 }
 
-void Isolate::SetCreateHistogramFunction(CreateHistogramCallback callback) {
-  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
-  i_isolate->counters()->ResetCreateHistogramFunction(callback);
-}
-
-void Isolate::SetAddHistogramSampleFunction(
-    AddHistogramSampleCallback callback) {
-  reinterpret_cast<i::Isolate*>(this)
-      ->counters()
-      ->SetAddHistogramSampleFunction(callback);
-}
-
-void Isolate::SetMetricsRecorder(
-    const std::shared_ptr<metrics::Recorder>& metrics_recorder) {
-  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
-  i_isolate->metrics_recorder()->SetEmbedderRecorder(i_isolate,
-                                                     metrics_recorder);
-}
-
 void Isolate::SetAddCrashKeyCallback(AddCrashKeyCallback callback) {
   i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
   i_isolate->SetAddCrashKeyCallback(callback);
@@ -10501,8 +10365,6 @@ void Isolate::SetCrashKeyStringCallbacks(AllocateCrashKeyStringCallback alloc,
 void Isolate::LowMemoryNotification() {
   i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
   {
-    i::NestedTimedHistogramScope idle_notification_scope(
-        i_isolate->counters()->gc_low_memory_notification());
     TRACE_EVENT0("v8", "V8.GCLowMemoryNotification");
     i_isolate->heap()->CollectAllAvailableGarbage(
         i::GarbageCollectionReason::kLowMemoryNotification);

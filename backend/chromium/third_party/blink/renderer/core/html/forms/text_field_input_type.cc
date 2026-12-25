@@ -42,6 +42,7 @@
 #include "third_party/blink/renderer/core/events/mouse_event.h"
 #include "third_party/blink/renderer/core/events/text_event.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
+#include "third_party/blink/renderer/core/html/forms/data_list_popup.h"
 #include "third_party/blink/renderer/core/html/forms/html_data_list_element.h"
 #include "third_party/blink/renderer/core/html/forms/html_input_element.h"
 #include "third_party/blink/renderer/core/html/forms/html_select_element.h"
@@ -73,7 +74,8 @@ class DataListIndicatorElement final : public HTMLDivElement {
       return;
     HTMLInputElement* host = HostInput();
     if (host && !host->IsDisabledOrReadOnly()) {
-      GetDocument().GetPage()->GetChromeClient().OpenTextDataListChooser(*host);
+      GetDocument().GetPage()->GetChromeClient().EnsureDataListPopup().Open(
+          *host);
       event.SetDefaultHandled();
     }
   }
@@ -203,6 +205,20 @@ void TextFieldInputType::SetValue(const String& sanitized_value,
   }
 }
 
+void TextFieldInputType::HandleKeydownEvent(KeyboardEvent& event) {
+  if (!GetElement().IsFocused() || !GetElement().DataList() ||
+      !event.isTrusted() || event.ctrlKey() || event.metaKey()) {
+    return;
+  }
+  const AtomicString key(event.key());
+  ChromeClient* chrome_client = GetChromeClient();
+  if (chrome_client &&
+      (key == keywords::kArrowDown || key == keywords::kArrowUp) &&
+      chrome_client->EnsureDataListPopup().OpenFromKey(GetElement())) {
+    event.SetDefaultHandled();
+  }
+}
+
 void TextFieldInputType::HandleKeydownEventForSpinButton(KeyboardEvent& event) {
   if (GetElement().IsDisabledOrReadOnly())
     return;
@@ -267,6 +283,7 @@ void TextFieldInputType::ForwardEvent(Event& event) {
 
 void TextFieldInputType::HandleBlurEvent() {
   InputTypeView::HandleBlurEvent();
+  ClosePopupView();
   HTMLInputElement& input = GetElement();
 
   if (SpinButtonElement* spin_button = GetSpinButtonElement())
@@ -368,6 +385,9 @@ void TextFieldInputType::ListAttributeTargetChanged() {
   if (!HasCreatedShadowSubtree()) {
     return;
   }
+  ChromeClient* chrome_client = GetChromeClient();
+  if (auto* popup = chrome_client ? chrome_client->GetDataListPopup() : nullptr)
+    popup->OptionsChanged(GetElement());
   Element* picker = GetElement().UserAgentShadowRoot()->getElementById(
       shadow_element_names::kIdPickerIndicator);
   bool did_have_picker_indicator = picker;
@@ -414,6 +434,7 @@ void TextFieldInputType::ValueAttributeChanged() {
 }
 
 void TextFieldInputType::DisabledOrReadonlyAttributeChanged() {
+  ClosePopupView();
   if (SpinButtonElement* spin_button = GetSpinButtonElement())
     spin_button->ReleaseCapture();
 }
@@ -583,6 +604,11 @@ void TextFieldInputType::SubtreeHasChanged() {
   GetElement().PseudoStateChanged(CSSSelector::kPseudoOutOfRange);
 
   DidSetValueByUserEdit();
+
+  if (GetElement().DataList() && GetElement().IsFocused()) {
+    if (ChromeClient* chrome_client = GetChromeClient())
+      chrome_client->EnsureDataListPopup().FieldEdited(GetElement());
+  }
 }
 
 void TextFieldInputType::OpenPopupView() {
@@ -590,7 +616,19 @@ void TextFieldInputType::OpenPopupView() {
     return;
   }
   if (ChromeClient* chrome_client = GetChromeClient())
-    chrome_client->OpenTextDataListChooser(GetElement());
+    chrome_client->EnsureDataListPopup().Open(GetElement());
+}
+
+void TextFieldInputType::ClosePopupView() {
+  ChromeClient* chrome_client = GetChromeClient();
+  if (auto* popup = chrome_client ? chrome_client->GetDataListPopup() : nullptr)
+    popup->Close(GetElement());
+}
+
+AXObject* TextFieldInputType::PopupRootAXObject() {
+  ChromeClient* chrome_client = GetChromeClient();
+  auto* popup = chrome_client ? chrome_client->GetDataListPopup() : nullptr;
+  return popup ? popup->RootAXObject(GetElement()) : nullptr;
 }
 
 void TextFieldInputType::SpinButtonStepDown() {

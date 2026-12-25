@@ -4540,26 +4540,6 @@ void Genesis::InitializeGlobal(DirectHandle<JSGlobalObject> global_object,
     }
   }
 
-  {  // -- J S D e f e r r e d M o d u l e N a m e s p a c e
-    DirectHandle<Map> map = factory->NewContextfulMapForCurrentContext(
-        JS_DEFERRED_MODULE_NAMESPACE_TYPE, JSDeferredModuleNamespace::kSize,
-        TERMINAL_FAST_ELEMENTS_KIND,
-        JSDeferredModuleNamespace::kInObjectFieldCount);
-    map->SetConstructor(native_context()->object_function());
-    Map::SetPrototype(isolate(), map, isolate_->factory()->null_value());
-    Map::EnsureDescriptorSlack(isolate(), map, 1);
-    native_context()->set_js_deferred_module_namespace_map(*map);
-
-    {  // Install @@toStringTag.
-      PropertyAttributes attribs =
-          static_cast<PropertyAttributes>(DONT_DELETE | DONT_ENUM | READ_ONLY);
-      Descriptor d = Descriptor::DataField(
-          isolate(), factory->to_string_tag_symbol(),
-          map->GetInObjectPropertyOffset(JSModuleNamespace::kToStringTagIndex),
-          attribs, Representation::Tagged(), true);
-      map->AppendDescriptor(isolate(), &d);
-    }
-  }
 
   {  // -- I t e r a t o r and helpers
     DirectHandle<JSObject> iterator_prototype(
@@ -5140,12 +5120,10 @@ bool Genesis::CompileExtension(Isolate* isolate, v8::Extension* extension) {
   if (!cache->Lookup(isolate, name, &function_info)) {
     Handle<String> script_name =
         factory->NewStringFromUtf8(name).ToHandleChecked();
-    ScriptCompiler::CompilationDetails compilation_details;
     MaybeDirectHandle<SharedFunctionInfo> maybe_function_info =
         Compiler::GetSharedFunctionInfoForScriptWithExtension(
             isolate, source, ScriptDetails(script_name), extension,
-            ScriptCompiler::kNoCompileOptions, EXTENSION_CODE,
-            &compilation_details);
+            ScriptCompiler::kNoCompileOptions, EXTENSION_CODE);
     if (!maybe_function_info.ToHandle(&function_info)) return false;
     cache->Add(isolate, name, function_info);
   }
@@ -5735,34 +5713,6 @@ void Genesis::InitializeGlobal_js_regexp_escape() {
                                       isolate());
   SimpleInstallFunction(isolate(), regexp_fun, "escape", Builtin::kRegExpEscape,
                         1, kAdapt);
-}
-
-void Genesis::InitializeGlobal_js_defer_import_eval() {}
-
-void Genesis::InitializeGlobal_js_source_phase_imports() {
-  if (!v8_flags.js_source_phase_imports) return;
-  Factory* factory = isolate()->factory();
-  // -- %AbstractModuleSource%
-  // https://tc39.es/ecma262/#sec-%abstractmodulesource%
-  // https://tc39.es/proposal-source-phase-imports/#sec-%abstractmodulesource%
-  DirectHandle<JSFunction> abstract_module_source_fun =
-      CreateFunction(isolate_, "AbstractModuleSource", JS_OBJECT_TYPE,
-                     JSObject::kHeaderSize, 0, factory->the_hole_value(),
-                     Builtin::kIllegalInvocationThrower, 0, kDontAdapt);
-
-  native_context()->set_abstract_module_source_function(
-      *abstract_module_source_fun);
-
-  // Setup %AbstractModuleSourcePrototype%.
-  DirectHandle<JSObject> abstract_module_source_prototype(
-      Cast<JSObject>(abstract_module_source_fun->instance_prototype()),
-      isolate());
-  native_context()->set_abstract_module_source_prototype(
-      *abstract_module_source_prototype);
-
-  SimpleInstallGetter(isolate(), abstract_module_source_prototype,
-                      isolate()->factory()->to_string_tag_symbol(),
-                      Builtin::kAbstractModuleSourceToStringTag, kAdapt);
 }
 
 void Genesis::InitializeGlobal_js_base_64() {
@@ -6966,7 +6916,6 @@ Genesis::Genesis(Isolate* isolate,
     isolate->debug()->InstallDebugBreakTrampoline();
   }
 
-  native_context()->ResetErrorsThrown();
   result_ = native_context();
 }
 

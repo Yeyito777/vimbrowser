@@ -722,8 +722,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
 
   DirectHandle<JSModuleNamespace> NewJSModuleNamespace();
 
-  DirectHandle<JSDeferredModuleNamespace> NewJSDeferredModuleNamespace();
-
   DirectHandle<JSDisposableStackBase> NewJSDisposableStackBase();
   DirectHandle<JSSyncDisposableStack> NewJSSyncDisposableStack(
       DirectHandle<Map> map);

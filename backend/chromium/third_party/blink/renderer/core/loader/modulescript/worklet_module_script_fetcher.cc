@@ -21,8 +21,7 @@ void WorkletModuleScriptFetcher::Fetch(
     ModuleType expected_module_type,
     ResourceFetcher* fetch_client_settings_object_fetcher,
     ModuleGraphLevel level,
-    ModuleScriptFetcher::Client* client,
-    ModuleImportPhase import_phase) {
+    ModuleScriptFetcher::Client* client) {
   DCHECK_EQ(fetch_params.GetScriptType(), mojom::blink::ScriptType::kModule);
   if (global_scope_->GetModuleResponsesMap()->GetEntry(
           fetch_params.Url(), expected_module_type, client,
@@ -79,9 +78,8 @@ void WorkletModuleScriptFetcher::NotifyFinished(Resource* resource) {
     params.emplace(
         /*source_url=*/url, /*base_url=*/url,
         ScriptSourceLocationType::kExternalFile, resolved_module_type.value(),
-        script_resource->GetSourceTextOrWasmSource(
-            resolved_module_type.value()),
-        script_resource->CacheHandler(), response_referrer_policy,
+        script_resource->GetSourceText(), script_resource->CacheHandler(),
+        response_referrer_policy,
         script_resource->GetResponse().HttpHeaderField(http_names::kSourceMap));
   }
 

@@ -32,14 +32,12 @@ void DocumentModuleScriptFetcher::Fetch(
     ModuleType expected_module_type,
     ResourceFetcher* fetch_client_settings_object_fetcher,
     ModuleGraphLevel level,
-    ModuleScriptFetcher::Client* client,
-    ModuleImportPhase import_phase) {
+    ModuleScriptFetcher::Client* client) {
   DCHECK_EQ(fetch_params.GetScriptType(), mojom::blink::ScriptType::kModule);
   DCHECK(fetch_client_settings_object_fetcher);
   DCHECK(!client_);
   client_ = client;
   expected_module_type_ = expected_module_type;
-  import_phase_ = import_phase;
   // Streaming can currently only be triggered from the main thread. This
   // currently happens only for dynamic imports in worker modules.
   ScriptResource::StreamingAllowed streaming_allowed =
@@ -98,10 +96,10 @@ void DocumentModuleScriptFetcher::NotifyFinished(Resource* resource) {
   client_->NotifyFetchFinishedSuccess(ModuleScriptCreationParams(
       /*source_url=*/url, /*base_url=*/url,
       ScriptSourceLocationType::kExternalFile, resolved_module_type.value(),
-      script_resource->GetSourceTextOrWasmSource(resolved_module_type.value()),
-      script_resource->CacheHandler(), response_referrer_policy,
+      script_resource->GetSourceText(), script_resource->CacheHandler(),
+      response_referrer_policy,
       script_resource->GetResponse().HttpHeaderField(http_names::kSourceMap),
-      streamer, not_streamed_reason, import_phase_));
+      streamer, not_streamed_reason));
 }
 
 void DocumentModuleScriptFetcher::Trace(Visitor* visitor) const {

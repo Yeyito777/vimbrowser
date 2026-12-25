@@ -26,22 +26,18 @@ struct ImportAttribute {
 
 // An instance of a ModuleRequest record:
 // https://tc39.es/proposal-import-attributes/#sec-modulerequest-record
-// Represents a module script's request to import a module given a specifier, an
-// import phase and a list of import attributes.
+// Represents a module script's request to import a module given a specifier and
+// a list of import attributes.
 struct CORE_EXPORT ModuleRequest {
   String specifier;
   TextPosition position;
   Vector<ImportAttribute> import_attributes;
-  v8::ModuleImportPhase import_phase;
   ModuleRequest(const String& specifier,
                 const TextPosition& position,
-                const Vector<ImportAttribute>& import_attributes,
-                const v8::ModuleImportPhase& import_phase =
-                    v8::ModuleImportPhase::kEvaluation)
+                const Vector<ImportAttribute>& import_attributes)
       : specifier(specifier),
         position(position),
-        import_attributes(import_attributes),
-        import_phase(import_phase) {}
+        import_attributes(import_attributes) {}
 
   String GetModuleTypeString() const;
 

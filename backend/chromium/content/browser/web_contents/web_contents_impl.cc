@@ -199,6 +199,7 @@
 #include "ui/display/screen.h"
 #include "ui/display/types/display_constants.h"
 #include "ui/events/base_event_utils.h"
+#include "ui/events/keycodes/keyboard_codes.h"
 #include "ui/gfx/animation/animation.h"
 
 #if defined(USE_AURA)
@@ -2613,8 +2614,46 @@ KeyboardEventProcessingResult WebContentsImpl::PreHandleKeyboardEvent(
     const input::NativeWebKeyboardEvent& event) {
   OPTIONAL_TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("content.verbose"),
                         "WebContentsImpl::PreHandleKeyboardEvent");
+  if (passive_popup_) {
+    if (auto result = PreHandleKeyForPassivePopup(event)) {
+      return *result;
+    }
+  }
   return delegate_ ? delegate_->PreHandleKeyboardEvent(this, event)
                    : KeyboardEventProcessingResult::NOT_HANDLED;
+}
+
+// A popup such as the suggestions of a field gets its keys before the browser's
+// own commands. The renderer uses them, except for Escape.
+std::optional<KeyboardEventProcessingResult>
+WebContentsImpl::PreHandleKeyForPassivePopup(
+    const input::NativeWebKeyboardEvent& event) {
+  if (event.GetType() != blink::WebInputEvent::Type::kRawKeyDown ||
+      pointer_lock_widget_ ||
+      (event.GetModifiers() &
+       (blink::WebInputEvent::kControlKey | blink::WebInputEvent::kMetaKey |
+        blink::WebInputEvent::kShiftKey | blink::WebInputEvent::kAltKey))) {
+    return std::nullopt;
+  }
+  switch (event.windows_key_code) {
+    case ui::VKEY_ESCAPE:
+      // Not left to the renderer, which could keep the key by hanging.
+      passive_popup_->host()->ShutdownAndDestroyWidget(true);
+      return KeyboardEventProcessingResult::HANDLED;
+    case ui::VKEY_UP:
+    case ui::VKEY_DOWN:
+    case ui::VKEY_PRIOR:
+    case ui::VKEY_NEXT:
+      passive_popup_has_selection_ = true;
+      return KeyboardEventProcessingResult::NOT_HANDLED;
+    case ui::VKEY_RETURN:
+      if (passive_popup_has_selection_) {
+        return KeyboardEventProcessingResult::NOT_HANDLED;
+      }
+      return std::nullopt;
+    default:
+      return std::nullopt;
+  }
 }
 
 bool WebContentsImpl::HandleMouseEvent(const blink::WebMouseEvent& event) {
@@ -3598,6 +3637,11 @@ void WebContentsImpl::ShowCreatedWidget(int process_id,
       permission_exclusion_area_bounds->Intersects(initial_rect)) {
     render_widget_host_impl->ShutdownAndDestroyWidget(true);
     return;
+  }
+
+  if (widget_host_view->is_passive_popup()) {
+    passive_popup_ = widget_host_view->GetWeakPtr();
+    passive_popup_has_selection_ = false;
   }
 
   widget_host_view->InitAsPopup(GetRenderWidgetHostView(), initial_rect,

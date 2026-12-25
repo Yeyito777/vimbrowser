@@ -41,17 +41,12 @@ namespace {
 struct ModuleScriptFetchTarget {
   ModuleScriptFetchTarget(KURL url,
                           ModuleType module_type,
-                          TextPosition position,
-                          ModuleImportPhase import_phase)
-      : url(url),
-        module_type(module_type),
-        position(position),
-        import_phase(import_phase) {}
+                          TextPosition position)
+      : url(url), module_type(module_type), position(position) {}
 
   KURL url;
   ModuleType module_type;
   TextPosition position;
-  ModuleImportPhase import_phase;
 };
 
 }  // namespace
@@ -160,7 +155,6 @@ void ModuleTreeLinker::FetchRoot(const KURL& original_url,
                                  ModuleType module_type,
                                  const ScriptFetchOptions& options,
                                  base::PassKey<ModuleTreeLinkerRegistry>,
-                                 ModuleImportPhase import_phase,
                                  String referrer) {
 #if DCHECK_IS_ON()
   original_url_ = original_url;
@@ -231,9 +225,9 @@ void ModuleTreeLinker::FetchRoot(const KURL& original_url,
   // well, so we pass through `referrer` which is usually the client string
   // (`Referrer::ClientReferrerString()`), but isn't for the dynamic import
   // case.
-  ModuleScriptFetchRequest request(
-      url, module_type, context_type_, destination_, options, referrer,
-      TextPosition::MinimumPosition(), import_phase);
+  ModuleScriptFetchRequest request(url, module_type, context_type_,
+                                   destination_, options, referrer,
+                                   TextPosition::MinimumPosition());
   ++num_incomplete_fetches_;
 
   // <spec label="fetch-a-module-script-tree" step="2">Fetch a single module
@@ -287,9 +281,7 @@ void ModuleTreeLinker::FetchRootInline(
 // Returning from #fetch-a-single-module-script, calling from
 // #fetch-a-module-script-tree, #fetch-an-import()-module-script-graph, and
 // #fetch-a-module-worker-script-tree, and IMSGF.
-void ModuleTreeLinker::NotifyModuleLoadFinished(
-    ModuleScript* module_script,
-    ModuleImportPhase import_phase) {
+void ModuleTreeLinker::NotifyModuleLoadFinished(ModuleScript* module_script) {
   CHECK_GT(num_incomplete_fetches_, 0u);
   --num_incomplete_fetches_;
 
@@ -303,16 +295,10 @@ void ModuleTreeLinker::NotifyModuleLoadFinished(
   }
 #endif
 
-  const bool is_source_phase = import_phase == ModuleImportPhase::kSource;
   if (state_ == State::kFetchingSelf) {
     // non-IMSGF cases: |module_script| is the top-level module, and will be
     // instantiated and returned later.
     result_ = module_script;
-    if (is_source_phase) {
-      // This also handles the error path where `module_script` is nullptr.
-      AdvanceState(State::kFinished);
-      return;
-    }
     AdvanceState(State::kFetchingDependencies);
   }
 
@@ -354,18 +340,6 @@ void ModuleTreeLinker::NotifyModuleLoadFinished(
   //
   // <spec label="IMSGF" step="5">Fetch the descendants of result given fetch
   // client settings object, destination, and visited set.</spec>
-  if (is_source_phase) {
-    // Source phase imports don't load their descendants.
-    // TODO(https://crbug.com/42204365): Update with the real spec link once
-    // the PR is merged.
-    // See FinishLoadingIportedModule in
-    // https://arai-a.github.io/ecma262-compare/?pr=3492
-    if (AbortBeforeFinalizingIfNecessary(module_script)) {
-      return;
-    }
-    FinalizeFetchDescendantsForOneModuleScript();
-    return;
-  }
   FetchDescendants(module_script);
 }
 
@@ -411,8 +385,7 @@ void ModuleTreeLinker::FetchDescendants(const ModuleScript* module_script) {
     // then:</spec>
     if (!visited_set_.Contains(std::make_pair(url, module_type))) {
       // <spec step="5.4.1">Append (url, module type) to moduleRequests.</spec>
-      module_requests.emplace_back(url, module_type, requested.position,
-                                   requested.import_phase);
+      module_requests.emplace_back(url, module_type, requested.position);
 
       // <spec step="5.4.2">Append (url, module type) to visited set.</spec>
       visited_set_.insert(std::make_pair(url, module_type));
@@ -462,7 +435,7 @@ void ModuleTreeLinker::FetchDescendants(const ModuleScript* module_script) {
     ModuleScriptFetchRequest request(
         module_request.url, module_request.module_type, context_type_,
         destination_, options, module_script->BaseUrl().GetString(),
-        module_request.position, module_request.import_phase);
+        module_request.position);
 
     // <spec label="IMSGF" step="1">Assert: visited set contains url.</spec>
     DCHECK(visited_set_.Contains(

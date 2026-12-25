@@ -318,7 +318,7 @@ constexpr bool CanTriggerGC(T... properties) {
   F(CreateRegExpLiteral, 4, 1)
 
 #define FOR_EACH_INTRINSIC_MODULE(F, I)    \
-  F(DynamicImportCall, -1 /* [3, 4] */, 1) \
+  F(DynamicImportCall, -1 /* [2, 3] */, 1) \
   I(GetImportMetaObject, 0, 1)             \
   F(GetModuleNamespace, 1, 1)
 
@@ -569,7 +569,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(FinalizeOptimization, 0, 1)                                          \
   F(ForceFlush, 1, 1)                                                    \
   F(MajorGCForCompilerTesting, 0, 1)                                     \
-  F(GetAbstractModuleSource, 0, 1)                                       \
   F(GetBytecode, 1, 1)                                                   \
   F(GetCallable, 1, 1)                                                   \
   F(GetFeedback, 1, 1)                                                   \
@@ -796,10 +795,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(WasmTraceGlobal, 1, 1)                                      \
   F(WasmTriggerTierUpForTesting, 1, 1)
 
-#define FOR_EACH_INTRINSIC_WASM_DRUMBRAKE_TEST(F, I) \
-  F(WasmTraceBeginExecution, 0, 1)                   \
-  F(WasmTraceEndExecution, 0, 1)
-
 #define FOR_EACH_INTRINSIC_WEAKREF(F, I)                             \
   F(JSFinalizationRegistryRegisterWeakCellWithUnregisterToken, 2, 1) \
   F(JSWeakRefAddToKeptObjects, 1, 1)
@@ -875,7 +870,6 @@ constexpr bool CanTriggerGC(T... properties) {
   FOR_EACH_INTRINSIC_TYPEDARRAY(F, I)                             \
   IF_WASM(FOR_EACH_INTRINSIC_WASM, F, I)                          \
   IF_WASM(FOR_EACH_INTRINSIC_WASM_TEST, F, I)                     \
-  IF_WASM_DRUMBRAKE(FOR_EACH_INTRINSIC_WASM_DRUMBRAKE_TEST, F, I) \
   FOR_EACH_INTRINSIC_WEAKREF(F, I)
 
 #define FOR_EACH_THROWING_INTRINSIC(F)       \

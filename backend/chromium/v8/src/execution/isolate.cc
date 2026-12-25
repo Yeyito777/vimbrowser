@@ -86,7 +86,6 @@
 #include "src/libsampler/sampler.h"
 #include "src/logging/counters.h"
 #include "src/logging/log.h"
-#include "src/logging/metrics.h"
 #include "src/logging/runtime-call-stats-scope.h"
 #include "src/numbers/hash-seed-inl.h"
 #include "src/objects/backing-store.h"
@@ -2812,15 +2811,6 @@ Tagged<Object> Isolate::UnwindAndFindHandler() {
                             StandardFrameConstants::kFixedFrameSizeAboveFp -
                             stack_slots * kSystemPointerSize;
 
-#if V8_ENABLE_DRUMBRAKE
-        // Transitioning from JS To Wasm.
-        if (v8_flags.wasm_enable_exec_time_histograms &&
-            v8_flags.slow_histograms && !v8_flags.wasm_jitless) {
-          // Start measuring the time spent running Wasm for jitted Wasm.
-          wasm_execution_timer()->Start();
-        }
-#endif  // V8_ENABLE_DRUMBRAKE
-
         return FoundHandler(iter, Context(), wasm_code->instruction_start(),
                             offset, wasm_code->constant_pool(), return_sp,
                             frame->fp(), visited_frames);
@@ -4548,9 +4538,6 @@ void Isolate::CheckIsolateLayout() {
   static_assert(
       static_cast<int>(OFFSET_OF(Isolate, isolate_data_.cage_base_)) ==
       Internals::kIsolateCageBaseOffset);
-  static_assert(static_cast<int>(OFFSET_OF(
-                    Isolate, isolate_data_.long_task_stats_counter_)) ==
-                Internals::kIsolateLongTaskStatsCounterOffset);
   static_assert(
       static_cast<int>(OFFSET_OF(Isolate, isolate_data_.stack_guard_)) ==
       Internals::kIsolateStackGuardOffset);
@@ -4697,9 +4684,6 @@ void Isolate::Deinit() {
 #if V8_ENABLE_WEBASSEMBLY && V8_ENABLE_DRUMBRAKE
   if (v8_flags.wasm_jitless) {
     wasm::WasmInterpreter::NotifyIsolateDisposal(this);
-  } else if (v8_flags.wasm_enable_exec_time_histograms &&
-             v8_flags.slow_histograms) {
-    wasm_execution_timer_->Terminate();
   }
 #endif  // V8_ENABLE_WEBASSEMBLY && V8_ENABLE_DRUMBRAKE
 
@@ -4707,9 +4691,6 @@ void Isolate::Deinit() {
   if (v8_flags.stress_sampling_allocation_profiler > 0) {
     heap()->heap_profiler()->StopSamplingHeapProfiler();
   }
-
-  metrics_recorder_->NotifyIsolateDisposal();
-  recorder_context_id_map_.clear();
 
   FutexEmulation::IsolateDeinit(this);
 
@@ -5295,8 +5276,8 @@ void Isolate::SetExceptionPropagationCallback(
 }
 
 bool Isolate::InitializeCounters() {
-  if (async_counters_) return false;
-  async_counters_ = std::make_shared<Counters>(this);
+  if (counters_) return false;
+  counters_ = std::make_unique<Counters>();
   return true;
 }
 
@@ -5754,8 +5735,6 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
 
   // Enable logging before setting up the heap
   v8_file_logger_->SetUp(this);
-
-  metrics_recorder_ = std::make_shared<metrics::Recorder>();
 
   {
     // Ensure that the thread has a valid stack guard.  The v8::Locker object
@@ -6742,28 +6721,14 @@ MaybeDirectHandle<JSPromise> NewRejectedPromise(
 
 MaybeDirectHandle<JSPromise> Isolate::RunHostImportModuleDynamicallyCallback(
     MaybeDirectHandle<Script> maybe_referrer, Handle<Object> specifier,
-    ModuleImportPhase phase,
     MaybeDirectHandle<Object> maybe_import_options_argument) {
   DCHECK(!is_execution_terminating());
   v8::Local<v8::Context> api_context = v8::Utils::ToLocal(native_context());
 
-  switch (phase) {
-    case ModuleImportPhase::kDefer:
-    case ModuleImportPhase::kEvaluation:
-      if (host_import_module_dynamically_callback_ == nullptr &&
-          host_import_module_with_phase_dynamically_callback_ == nullptr) {
-        DirectHandle<Object> exception = factory()->NewError(
-            error_function(), MessageTemplate::kUnsupported);
-        return NewRejectedPromise(this, api_context, exception);
-      }
-      break;
-    case ModuleImportPhase::kSource:
-      if (host_import_module_with_phase_dynamically_callback_ == nullptr) {
-        DirectHandle<Object> exception = factory()->NewError(
-            error_function(), MessageTemplate::kUnsupported);
-        return NewRejectedPromise(this, api_context, exception);
-      }
-      break;
+  if (host_import_module_dynamically_callback_ == nullptr) {
+    DirectHandle<Object> exception =
+        factory()->NewError(error_function(), MessageTemplate::kUnsupported);
+    return NewRejectedPromise(this, api_context, exception);
   }
 
   DirectHandle<String> specifier_str;
@@ -6801,46 +6766,13 @@ MaybeDirectHandle<JSPromise> Isolate::RunHostImportModuleDynamicallyCallback(
     resource_name = direct_handle(referrer->name(), this);
   }
 
-  switch (phase) {
-    case ModuleImportPhase::kEvaluation:
-      // TODO(42204365): Deprecate HostImportModuleDynamicallyCallback once
-      // HostImportModuleWithPhaseDynamicallyCallback is stable.
-      if (host_import_module_with_phase_dynamically_callback_ != nullptr) {
-        API_ASSIGN_RETURN_ON_EXCEPTION_VALUE(
-            this, promise,
-            host_import_module_with_phase_dynamically_callback_(
-                api_context, v8::Utils::ToLocal(host_defined_options),
-                v8::Utils::ToLocal(resource_name),
-                v8::Utils::ToLocal(specifier_str), phase,
-                ToApiHandle<v8::FixedArray>(import_attributes_array)),
-            MaybeDirectHandle<JSPromise>());
-      } else {
-        API_ASSIGN_RETURN_ON_EXCEPTION_VALUE(
-            this, promise,
-            host_import_module_dynamically_callback_(
-                api_context, v8::Utils::ToLocal(host_defined_options),
-                v8::Utils::ToLocal(resource_name),
-                v8::Utils::ToLocal(specifier_str),
-                ToApiHandle<v8::FixedArray>(import_attributes_array)),
-            MaybeDirectHandle<JSPromise>());
-      }
-      break;
-    case ModuleImportPhase::kDefer:
-    case ModuleImportPhase::kSource:
-      CHECK(v8_flags.js_source_phase_imports || v8_flags.js_defer_import_eval);
-      CHECK_NOT_NULL(host_import_module_with_phase_dynamically_callback_);
-      API_ASSIGN_RETURN_ON_EXCEPTION_VALUE(
-          this, promise,
-          host_import_module_with_phase_dynamically_callback_(
-              api_context, v8::Utils::ToLocal(host_defined_options),
-              v8::Utils::ToLocal(resource_name),
-              v8::Utils::ToLocal(specifier_str), phase,
-              ToApiHandle<v8::FixedArray>(import_attributes_array)),
-          MaybeDirectHandle<JSPromise>());
-      break;
-    default:
-      UNREACHABLE();
-  }
+  API_ASSIGN_RETURN_ON_EXCEPTION_VALUE(
+      this, promise,
+      host_import_module_dynamically_callback_(
+          api_context, v8::Utils::ToLocal(host_defined_options),
+          v8::Utils::ToLocal(resource_name), v8::Utils::ToLocal(specifier_str),
+          ToApiHandle<v8::FixedArray>(import_attributes_array)),
+      MaybeDirectHandle<JSPromise>());
 
   return v8::Utils::OpenDirectHandle(*promise);
 }
@@ -6948,11 +6880,6 @@ void Isolate::ClearKeptObjects() { heap()->ClearKeptObjects(); }
 void Isolate::SetHostImportModuleDynamicallyCallback(
     HostImportModuleDynamicallyCallback callback) {
   host_import_module_dynamically_callback_ = callback;
-}
-
-void Isolate::SetHostImportModuleWithPhaseDynamicallyCallback(
-    HostImportModuleWithPhaseDynamicallyCallback callback) {
-  host_import_module_with_phase_dynamically_callback_ = callback;
 }
 
 MaybeHandle<JSObject> Isolate::RunHostInitializeImportMetaObjectCallback(
@@ -7381,7 +7308,6 @@ void Isolate::DetachGlobal(DirectHandle<NativeContext> env) {
         env->global_object()));
     return;
   }
-  counters()->errors_thrown_per_context()->AddSample(env->GetErrorsThrown());
 
   {
     // Create a copy of JSGlobalProxy that will be used as holder for contextual
@@ -7730,57 +7656,6 @@ bool Isolate::RequiresCodeRange() const {
   return kPlatformRequiresCodeRange && !jitless_;
 }
 
-v8::metrics::Recorder::ContextId Isolate::GetOrRegisterRecorderContextId(
-    DirectHandle<NativeContext> context) {
-  if (serializer_enabled_) return v8::metrics::Recorder::ContextId::Empty();
-  i::Tagged<i::Object> id = context->recorder_context_id();
-  if (IsNullOrUndefined(id)) {
-    CHECK_LT(last_recorder_context_id_, i::Smi::kMaxValue);
-    context->set_recorder_context_id(
-        i::Smi::FromIntptr(++last_recorder_context_id_));
-    v8::HandleScope handle_scope(reinterpret_cast<v8::Isolate*>(this));
-    auto result = recorder_context_id_map_.emplace(
-        std::piecewise_construct,
-        std::forward_as_tuple(last_recorder_context_id_),
-        std::forward_as_tuple(reinterpret_cast<v8::Isolate*>(this),
-                              ToApiHandle<v8::Context>(context)));
-    result.first->second.SetWeak(
-        reinterpret_cast<void*>(last_recorder_context_id_),
-        RemoveContextIdCallback, v8::WeakCallbackType::kParameter);
-    return v8::metrics::Recorder::ContextId(last_recorder_context_id_);
-  } else {
-    DCHECK(IsSmi(id));
-    return v8::metrics::Recorder::ContextId(
-        static_cast<uintptr_t>(i::Smi::ToInt(id)));
-  }
-}
-
-MaybeLocal<v8::Context> Isolate::GetContextFromRecorderContextId(
-    v8::metrics::Recorder::ContextId id) {
-  auto result = recorder_context_id_map_.find(id.id_);
-  if (result == recorder_context_id_map_.end() || result->second.IsEmpty())
-    return MaybeLocal<v8::Context>();
-  return result->second.Get(reinterpret_cast<v8::Isolate*>(this));
-}
-
-void Isolate::UpdateLongTaskStats() {
-  if (last_long_task_stats_counter_ != isolate_data_.long_task_stats_counter_) {
-    last_long_task_stats_counter_ = isolate_data_.long_task_stats_counter_;
-    long_task_stats_ = v8::metrics::LongTaskStats{};
-  }
-}
-
-v8::metrics::LongTaskStats* Isolate::GetCurrentLongTaskStats() {
-  UpdateLongTaskStats();
-  return &long_task_stats_;
-}
-
-void Isolate::RemoveContextIdCallback(const v8::WeakCallbackInfo<void>& data) {
-  Isolate* isolate = reinterpret_cast<Isolate*>(data.GetIsolate());
-  uintptr_t context_id = reinterpret_cast<uintptr_t>(data.GetParameter());
-  isolate->recorder_context_id_map_.erase(context_id);
-}
-
 LocalHeap* Isolate::main_thread_local_heap() {
   return main_thread_local_isolate()->heap();
 }
@@ -7815,15 +7690,6 @@ void Isolate::RemoveCodeMemoryChunk(MutablePage* chunk) {
   SetCodePages(new_code_pages);
 #endif  // !defined(V8_TARGET_ARCH_ARM)
 }
-
-#if V8_ENABLE_DRUMBRAKE
-void Isolate::initialize_wasm_execution_timer() {
-  DCHECK(v8_flags.wasm_enable_exec_time_histograms &&
-         v8_flags.slow_histograms && !v8_flags.wasm_jitless);
-  wasm_execution_timer_ =
-      std::make_unique<wasm::WasmExecutionTimer>(this, false);
-}
-#endif  // V8_ENABLE_DRUMBRAKE
 
 #undef TRACE_ISOLATE
 

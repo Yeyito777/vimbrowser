@@ -6,7 +6,6 @@
 
 #include "src/execution/isolate-inl.h"
 #include "src/logging/counters.h"
-#include "src/logging/metrics.h"
 #include "src/tracing/trace-event.h"
 #include "src/wasm/constant-expression.h"
 #include "src/wasm/decoder.h"
@@ -68,72 +67,6 @@ const char* SectionName(SectionCode code) {
     default:
       return "<unknown>";
   }
-}
-
-ModuleResult DecodeWasmModule(Isolate* isolate,
-                              WasmEnabledFeatures enabled_features,
-                              base::Vector<const uint8_t> wire_bytes,
-                              bool validate_functions, ModuleOrigin origin,
-                              DecodingMethod decoding_method,
-                              WasmDetectedFeatures* detected_features) {
-  DelayedCounterUpdates delayed_counters;
-  std::optional<v8::metrics::WasmModuleDecoded> metrics_event;
-  ModuleResult result = DecodeWasmModule(
-      enabled_features, wire_bytes, validate_functions, origin,
-      &delayed_counters, &metrics_event, decoding_method, detected_features);
-
-  delayed_counters.Publish(isolate);
-  isolate->metrics_recorder()->AddMainThreadEvent(
-      metrics_event.value(),
-      isolate->GetOrRegisterRecorderContextId(isolate->native_context()));
-
-  return result;
-}
-
-ModuleResult DecodeWasmModule(
-    WasmEnabledFeatures enabled_features,
-    base::Vector<const uint8_t> wire_bytes, bool validate_functions,
-    ModuleOrigin origin, DelayedCounterUpdates* delayed_counters,
-    std::optional<v8::metrics::WasmModuleDecoded>* metrics_event,
-    DecodingMethod decoding_method, WasmDetectedFeatures* detected_features) {
-  auto module_size_histogram = origin == kWasmOrigin
-                                   ? &Counters::wasm_wasm_module_size_bytes
-                                   : &Counters::wasm_asm_module_size_bytes;
-  static_assert(kV8MaxWasmModuleSize < kMaxInt);
-  delayed_counters->AddSample(module_size_histogram,
-                              static_cast<int>(wire_bytes.size()));
-
-  base::TimeTicks start;
-  if (base::TimeTicks::IsHighResolution()) start = base::TimeTicks::Now();
-
-  ModuleResult result =
-      DecodeWasmModule(enabled_features, wire_bytes, validate_functions, origin,
-                       detected_features);
-  if (result.ok()) {
-    auto histogram = origin == kWasmOrigin
-                         ? &Counters::wasm_functions_per_wasm_module
-                         : &Counters::wasm_functions_per_asm_module;
-    delayed_counters->AddSample(
-        histogram, static_cast<int>(result.value()->num_declared_functions));
-  }
-
-  // Record event metrics.
-  DCHECK(!metrics_event->has_value());
-  metrics_event->emplace(v8::metrics::WasmModuleDecoded{
-      .async = decoding_method == DecodingMethod::kAsync ||
-               decoding_method == DecodingMethod::kAsyncStream,
-      .streamed = decoding_method == DecodingMethod::kSyncStream ||
-                  decoding_method == DecodingMethod::kAsyncStream,
-      .success = result.ok(),
-      .module_size_in_bytes = wire_bytes.size(),
-      .function_count =
-          result.ok() ? result.value()->num_declared_functions : 0});
-  if (!start.IsNull()) {
-    base::TimeDelta duration = base::TimeTicks::Now() - start;
-    (*metrics_event)->wall_clock_duration_in_us = duration.InMicroseconds();
-  }
-
-  return result;
 }
 
 ModuleResult DecodeWasmModule(WasmEnabledFeatures enabled_features,

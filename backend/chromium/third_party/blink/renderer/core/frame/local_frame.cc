@@ -1666,8 +1666,7 @@ LocalFrame::LocalFrame(
     if (!page.IsSVGImage()) {
       // It observes every task. Images have no scripts to attribute tasks to
       // and nobody to report to.
-      performance_monitor_ =
-          MakeGarbageCollected<PerformanceMonitor>(this, isolate);
+      performance_monitor_ = MakeGarbageCollected<PerformanceMonitor>(this);
     }
 
     inspector_issue_reporter_ = MakeGarbageCollected<InspectorIssueReporter>(

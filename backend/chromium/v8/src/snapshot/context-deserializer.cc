@@ -7,7 +7,6 @@
 #include "src/api/api-inl.h"
 #include "src/base/logging.h"
 #include "src/common/assert-scope.h"
-#include "src/logging/counters-scopes.h"
 #include "src/snapshot/serializer-deserializer.h"
 
 namespace v8 {
@@ -22,8 +21,6 @@ MaybeDirectHandle<Context> ContextDeserializer::DeserializeContext(
   RCS_SCOPE(isolate, RuntimeCallCounterId::kDeserializeContext);
   base::ElapsedTimer timer;
   if (V8_UNLIKELY(v8_flags.profile_deserialization)) timer.Start();
-  NestedTimedHistogramScope histogram_timer(
-      isolate->counters()->snapshot_deserialize_context());
 
   ContextDeserializer d(isolate, data, can_rehash);
   MaybeDirectHandle<Object> maybe_result =

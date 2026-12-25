@@ -671,15 +671,6 @@ class WasmWrapperGraphBuilder : public WasmGraphBuilder {
       return;
     }
 
-#if V8_ENABLE_DRUMBRAKE
-    if (v8_flags.wasm_enable_exec_time_histograms && v8_flags.slow_histograms &&
-        !v8_flags.wasm_jitless) {
-      Node* runtime_call = BuildCallToRuntimeWithContext(
-          Runtime::kWasmTraceBeginExecution, js_context, nullptr, 0);
-      SetControl(runtime_call);
-    }
-#endif  // V8_ENABLE_DRUMBRAKE
-
     const int args_count = wasm_param_count + 1;  // +1 for wasm_code.
 
     // Prepare Param() nodes. Param() nodes can only be created once,
@@ -709,15 +700,6 @@ class WasmWrapperGraphBuilder : public WasmGraphBuilder {
 
     Node* jsval = BuildCallAndReturn(js_context, function_data, args,
                                      frame_state, set_in_wasm_flag);
-
-#if V8_ENABLE_DRUMBRAKE
-    if (v8_flags.wasm_enable_exec_time_histograms && v8_flags.slow_histograms &&
-        !v8_flags.wasm_jitless) {
-      Node* runtime_call = BuildCallToRuntimeWithContext(
-          Runtime::kWasmTraceEndExecution, js_context, nullptr, 0);
-      SetControl(runtime_call);
-    }
-#endif  // V8_ENABLE_DRUMBRAKE
 
     Return(jsval);
     if (ContainsInt64(wrapper_sig_)) LowerInt64(wasm::kCalledFromJS);

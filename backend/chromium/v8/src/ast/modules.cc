@@ -48,43 +48,37 @@ bool SourceTextModuleDescriptor::ModuleRequestComparer::operator()(
             rhs->import_attributes()->size());
   }
 
-  if (lhs->phase() != rhs->phase()) {
-    return lhs->phase() < rhs->phase();
-  }
-
   return false;
 }
 
 void SourceTextModuleDescriptor::AddImport(
     const AstRawString* import_name, const AstRawString* local_name,
-    const AstRawString* specifier, const ModuleImportPhase import_phase,
-    const ImportAttributes* import_attributes, const Scanner::Location loc,
-    const Scanner::Location specifier_loc, Zone* zone) {
+    const AstRawString* specifier, const ImportAttributes* import_attributes,
+    const Scanner::Location loc, const Scanner::Location specifier_loc,
+    Zone* zone) {
   Entry* entry = zone->New<Entry>(loc);
   entry->local_name = local_name;
   entry->import_name = import_name;
-  entry->module_request = AddModuleRequest(
-      specifier, import_phase, import_attributes, specifier_loc, zone);
+  entry->module_request =
+      AddModuleRequest(specifier, import_attributes, specifier_loc, zone);
   AddRegularImport(entry);
 }
 
 void SourceTextModuleDescriptor::AddStarImport(
     const AstRawString* local_name, const AstRawString* specifier,
-    const ModuleImportPhase import_phase,
     const ImportAttributes* import_attributes, const Scanner::Location loc,
     const Scanner::Location specifier_loc, Zone* zone) {
   Entry* entry = zone->New<Entry>(loc);
   entry->local_name = local_name;
-  entry->module_request = AddModuleRequest(
-      specifier, import_phase, import_attributes, specifier_loc, zone);
+  entry->module_request =
+      AddModuleRequest(specifier, import_attributes, specifier_loc, zone);
   AddNamespaceImport(entry, zone);
 }
 
 void SourceTextModuleDescriptor::AddEmptyImport(
     const AstRawString* specifier, const ImportAttributes* import_attributes,
     const Scanner::Location specifier_loc, Zone* zone) {
-  AddModuleRequest(specifier, ModuleImportPhase::kEvaluation, import_attributes,
-                   specifier_loc, zone);
+  AddModuleRequest(specifier, import_attributes, specifier_loc, zone);
 }
 
 void SourceTextModuleDescriptor::AddExport(const AstRawString* local_name,
@@ -107,8 +101,7 @@ void SourceTextModuleDescriptor::AddExport(
   entry->export_name = export_name;
   entry->import_name = import_name;
   entry->module_request =
-      AddModuleRequest(specifier, ModuleImportPhase::kEvaluation,
-                       import_attributes, specifier_loc, zone);
+      AddModuleRequest(specifier, import_attributes, specifier_loc, zone);
   AddSpecialExport(entry, zone);
 }
 
@@ -118,8 +111,7 @@ void SourceTextModuleDescriptor::AddStarExport(
     Zone* zone) {
   Entry* entry = zone->New<Entry>(loc);
   entry->module_request =
-      AddModuleRequest(specifier, ModuleImportPhase::kEvaluation,
-                       import_attributes, specifier_loc, zone);
+      AddModuleRequest(specifier, import_attributes, specifier_loc, zone);
   AddSpecialExport(entry, zone);
 }
 
@@ -157,8 +149,7 @@ SourceTextModuleDescriptor::AstModuleRequest::Serialize(
     }
   }
   return v8::internal::ModuleRequest::New(isolate, specifier()->string(),
-                                          phase_, import_attributes_array,
-                                          position());
+                                          import_attributes_array, position());
 }
 template DirectHandle<ModuleRequest>
 SourceTextModuleDescriptor::AstModuleRequest::Serialize(Isolate* isolate) const;

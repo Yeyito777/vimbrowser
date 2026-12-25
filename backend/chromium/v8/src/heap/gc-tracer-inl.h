@@ -59,14 +59,6 @@ GCTracer::Scope::~Scope() {
   const base::TimeDelta duration = base::TimeTicks::Now() - start_time_;
   tracer_->AddScopeSample(scope_, duration);
 
-  if (scope_ == ScopeId::MC_INCREMENTAL ||
-      scope_ == ScopeId::MC_INCREMENTAL_START) {
-    DCHECK_EQ(thread_kind_, ThreadKind::kMain);
-    auto* long_task_stats = tracer_->heap_->isolate_->GetCurrentLongTaskStats();
-    long_task_stats->gc_full_incremental_wall_clock_duration_us +=
-        duration.InMicroseconds();
-  }
-
 #ifdef V8_RUNTIME_CALL_STATS
   if (V8_LIKELY(runtime_stats_ == nullptr)) return;
   runtime_stats_->Leave(&timer_);

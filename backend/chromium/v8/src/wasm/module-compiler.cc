@@ -19,8 +19,6 @@
 #include "src/compiler/wasm-compiler.h"
 #include "src/debug/debug.h"
 #include "src/handles/global-handles-inl.h"
-#include "src/logging/counters-scopes.h"
-#include "src/logging/metrics.h"
 #include "src/tracing/trace-event.h"
 #include "src/wasm/code-space-access.h"
 #include "src/wasm/compilation-environment-inl.h"
@@ -1090,39 +1088,11 @@ bool IsLazyModule(const WasmModule* module) {
          (v8_flags.asm_wasm_lazy_compilation && is_asmjs_module(module));
 }
 
-class CompileLazyTimingScope {
- public:
-  CompileLazyTimingScope(Counters* counters, NativeModule* native_module)
-      : counters_(counters), native_module_(native_module) {
-    timer_.Start();
-  }
-
-  ~CompileLazyTimingScope() {
-    base::TimeDelta elapsed = timer_.Elapsed();
-    native_module_->AddLazyCompilationTimeSample(elapsed.InMicroseconds());
-    counters_->wasm_lazy_compile_time()->AddTimedSample(elapsed);
-  }
-
- private:
-  Counters* counters_;
-  NativeModule* native_module_;
-  base::ElapsedTimer timer_;
-};
-
 }  // namespace
 
 bool CompileLazy(Isolate* isolate, NativeModule* native_module,
                  int func_index) {
   DisallowGarbageCollection no_gc;
-  Counters* counters = isolate->counters();
-
-  // Put the timer scope around everything, including the {CodeSpaceWriteScope}
-  // and its destruction, to measure complete overhead (apart from the runtime
-  // function itself, which has constant overhead).
-  std::optional<CompileLazyTimingScope> lazy_compile_time_scope;
-  if (base::TimeTicks::IsHighResolution()) {
-    lazy_compile_time_scope.emplace(counters, native_module);
-  }
 
   DCHECK(!native_module->lazy_compile_frozen());
 
@@ -1142,8 +1112,7 @@ bool CompileLazy(Isolate* isolate, NativeModule* native_module,
   CompilationEnv env = CompilationEnv::ForModule(native_module);
   WasmDetectedFeatures detected_features;
   WasmCompilationResult result = baseline_unit.ExecuteCompilation(
-      &env, compilation_state->GetWireBytesStorage().get(),
-      native_module->counter_updates(), &detected_features);
+      &env, compilation_state->GetWireBytesStorage().get(), &detected_features);
   compilation_state->OnCompilationStopped(detected_features);
 
   // During lazy compilation, we can only get compilation errors when
@@ -1165,7 +1134,7 @@ bool CompileLazy(Isolate* isolate, NativeModule* native_module,
     GetWasmEngine()->LogOutstandingCodesForIsolate(isolate);
   }
 
-  counters->wasm_lazily_compiled_functions()->Increment();
+  isolate->counters()->wasm_lazily_compiled_functions()->Increment();
 
   const WasmModule* module = native_module->module();
   const bool lazy_module = IsLazyModule(module);
@@ -1899,10 +1868,6 @@ CompilationExecutionResult ExecuteCompilationUnits(
   DCHECK_LE(0, task_id);
   CompilationUnitQueues::Queue* queue;
   std::optional<WasmCompilationUnit> unit;
-  // Collect histogram samples per compilation thread and merge into the
-  // NativeModule on publication of the generated code. We can't directly use
-  // the field of the NativeModule as that could die while we compile.
-  DelayedCounterUpdates counter_updates;
 
   WasmDetectedFeatures global_detected_features;
 
@@ -1937,11 +1902,9 @@ CompilationExecutionResult ExecuteCompilationUnits(
       WasmDetectedFeatures per_function_detected_features;
       // (asynchronous): Execute the compilation.
       WasmCompilationResult result = unit->ExecuteCompilation(
-          &env.value(), wire_bytes.get(), &counter_updates,
-          &per_function_detected_features);
+          &env.value(), wire_bytes.get(), &per_function_detected_features);
       global_detected_features.Add(per_function_detected_features);
       bool compilation_succeeded = result.succeeded();
-      ExecutionTier result_tier = result.result_tier;
       // We don't eagerly compile import wrappers any more.
       DCHECK_GE(unit->func_index(), env->module->num_imported_functions);
       results_to_publish.emplace_back(std::move(result));
@@ -1957,10 +1920,6 @@ CompilationExecutionResult ExecuteCompilationUnits(
         return kNoMoreUnits;
       }
 
-      if (!unit->for_debugging() && result_tier != current_tier) {
-        compile_scope.native_module()->AddLiftoffBailout();
-      }
-
       // Yield or get next unit.
       if (yield ||
           !(unit = compile_scope.compilation_state()->GetNextCompilationUnit(
@@ -1968,9 +1927,6 @@ CompilationExecutionResult ExecuteCompilationUnits(
         std::vector<UnpublishedWasmCode> unpublished_code =
             compile_scope.native_module()->AddCompiledCode(
                 base::VectorOf(results_to_publish));
-        compile_scope.native_module()->counter_updates()->AddAll(
-            std::move(counter_updates));
-        DCHECK_EQ(0, counter_updates.NumOutstandingUpdates());
         results_to_publish.clear();
         compile_scope.compilation_state()->SchedulePublishCompilationResults(
             std::move(unpublished_code), tier);
@@ -2118,31 +2074,12 @@ std::shared_ptr<NativeModule> GetOrCompileNewNativeModule(
     WasmDetectedFeatures detected_features, CompileTimeImports compile_imports,
     ErrorThrower* thrower, std::shared_ptr<const WasmModule> module,
     base::OwnedVector<const uint8_t> wire_bytes, int compilation_id,
-    v8::metrics::Recorder::ContextId context_id, ProfileInformation* pgo_info) {
-  base::TimeTicks start_time;
-  if (base::TimeTicks::IsHighResolution()) start_time = base::TimeTicks::Now();
-
+    ProfileInformation* pgo_info) {
   std::shared_ptr<NativeModule> native_module =
       GetWasmEngine()->MaybeGetNativeModule(
           module->origin, wire_bytes.as_vector(), compile_imports);
   if (native_module) {
     GetWasmEngine()->UseNativeModuleInIsolate(native_module.get(), isolate);
-
-    v8::metrics::WasmModuleCompiled compile_event{
-        .async = false,
-        .streamed = false,
-        .cached = true,
-        .deserialized = false,
-        .lazy = v8_flags.wasm_lazy_compilation,
-        .success = true,
-        .code_size_in_bytes = native_module->generated_code_size(),
-        .liftoff_bailout_count = native_module->liftoff_bailout_count()};
-    if (!start_time.IsNull()) {
-      base::TimeDelta duration = base::TimeTicks::Now() - start_time;
-      compile_event.wall_clock_duration_in_us = duration.InMicroseconds();
-    }
-    isolate->metrics_recorder()->DelayMainThreadEvent(compile_event,
-                                                      context_id);
     return native_module;
   }
 
@@ -2166,26 +2103,6 @@ std::shared_ptr<NativeModule> GetOrCompileNewNativeModule(
   native_module = GetWasmEngine()->UpdateNativeModuleCache(
       failed, std::move(native_module), isolate);
 
-  v8::metrics::WasmModuleCompiled compile_event{
-      .async = false,
-      .streamed = false,
-      .cached = false,
-      .deserialized = false,
-      .lazy = v8_flags.wasm_lazy_compilation,
-      .success = !failed,
-      .code_size_in_bytes = native_module->generated_code_size(),
-      .liftoff_bailout_count = native_module->liftoff_bailout_count()};
-
-  if (!start_time.IsNull()) {
-    base::TimeDelta duration = base::TimeTicks::Now() - start_time;
-    SELECT_WASM_COUNTER(isolate->counters(), module->origin, wasm_compile,
-                        module_time)
-        ->AddTimedSample(duration);
-    compile_event.wall_clock_duration_in_us = duration.InMicroseconds();
-  }
-
-  isolate->metrics_recorder()->DelayMainThreadEvent(compile_event, context_id);
-
   if (failed) native_module = {};
   return native_module;
 }
@@ -2197,11 +2114,10 @@ std::shared_ptr<NativeModule> CompileToNativeModule(
     WasmDetectedFeatures detected_features, CompileTimeImports compile_imports,
     ErrorThrower* thrower, std::shared_ptr<const WasmModule> module,
     base::OwnedVector<const uint8_t> wire_bytes, int compilation_id,
-    v8::metrics::Recorder::ContextId context_id, ProfileInformation* pgo_info) {
+    ProfileInformation* pgo_info) {
   std::shared_ptr<NativeModule> native_module = GetOrCompileNewNativeModule(
       isolate, enabled_features, detected_features, std::move(compile_imports),
-      thrower, module, std::move(wire_bytes), compilation_id, context_id,
-      pgo_info);
+      thrower, module, std::move(wire_bytes), compilation_id, pgo_info);
   if (!native_module) return {};
 
   // Ensure that the code objects are logged before returning.
@@ -2285,8 +2201,6 @@ AsyncCompileJob::AsyncCompileJob(
     : api_method_name_(api_method_name),
       enabled_features_(enabled_features),
       compile_imports_(std::move(compile_imports)),
-      start_time_(base::TimeTicks::IsHighResolution() ? base::TimeTicks::Now()
-                                                      : base::TimeTicks{}),
       bytes_copy_(std::move(bytes)),
       wire_bytes_(bytes_copy_.as_vector()),
       resolver_(std::move(resolver)),
@@ -2308,7 +2222,6 @@ void AsyncCompileJob::InitializeIsolateSpecificInfo(Isolate* isolate) {
       .native_context_ = isolate->global_handles()->Create(*native_context),
       .incumbent_context_ =
           isolate->global_handles()->Create(*isolate->GetIncumbentContext()),
-      .context_id_ = isolate->GetOrRegisterRecorderContextId(native_context),
       .foreground_task_runner_ = platform->GetForegroundTaskRunner(v8_isolate)};
   CHECK(!has_isolate_specific_info_.exchange(true, std::memory_order_release));
 }
@@ -2601,52 +2514,7 @@ void AsyncCompileJob::FinishCompile(
 
   // We should only get here if compilation succeeded.
   DCHECK(!compilation_state->failed());
-  v8::metrics::WasmModuleCompiled compile_event{
-      .async = true,
-      .streamed = stream_ != nullptr,
-      .cached = cache_hit,
-      .deserialized = is_after_deserialization,
-      .lazy = v8_flags.wasm_lazy_compilation,
-      .success = true,
-      .code_size_in_bytes = native_module->generated_code_size(),
-      .liftoff_bailout_count = native_module->liftoff_bailout_count()};
-
-  if (!start_time_.IsNull()) {
-    Counters* counters = isolate->counters();
-    // We will only have a compilation time if we did not get the module from
-    // cache and if there was a code section.
-    if (!compilation_finished_time_.IsNull()) {
-      base::TimeDelta compile_time = compilation_finished_time_ - start_time_;
-      auto* histogram =
-          stream_ ? counters->wasm_streaming_compile_wasm_module_time()
-                  : counters->wasm_async_compile_wasm_module_time();
-      histogram->AddTimedSample(compile_time);
-    }
-
-    base::TimeDelta finish_time = base::TimeTicks::Now() - start_time_;
-    // For streaming compilation, we distinguish between "compile time" and
-    // "finish time" which in particular includes waiting for the download to
-    // finish (but also e.g. lookup in the native module cache).
-    if (stream_) {
-      counters->wasm_streaming_finish_wasm_module_time()->AddTimedSample(
-          finish_time);
-    }
-
-    // The UKM event reports the full time until the module is ready.
-    compile_event.wall_clock_duration_in_us = finish_time.InMicroseconds();
-  }
-  delayed_counters_.Publish(isolate);
-
   DCHECK(!isolate->context().is_null());
-  auto context_id =
-      isolate->GetOrRegisterRecorderContextId(isolate->native_context());
-  isolate->metrics_recorder()->AddMainThreadEvent(compile_event, context_id);
-  // If we have a decoding metrics event (from non-streaming compilation),
-  // publish it now.
-  if (decoding_metrics_event_.has_value()) {
-    isolate->metrics_recorder()->AddMainThreadEvent(
-        decoding_metrics_event_.value(), context_id);
-  }
 
   // Finish the wasm script now and make it public to the debugger.
   DirectHandle<Script> script(module_object->script(), isolate);
@@ -2673,8 +2541,6 @@ void AsyncCompileJob::FinishCompile(
   // is enabled.
   PublishDetectedFeatures(compilation_state->detected_features(), isolate,
                           true);
-  // Also publish any delayed counter updates in the isolate.
-  native_module->counter_updates()->Publish(isolate);
 
   // We might need debug code for the module, if the debugger was enabled while
   // streaming compilation was running. Since handling this while compiling via
@@ -2711,12 +2577,6 @@ void AsyncCompileJob::Failed() && {
   Isolate* isolate = isolate_specific_info_.isolate_;
   DCHECK_EQ(isolate, Isolate::Current());
 
-  if (new_native_module_) {
-    // Publish any delayed counter updates for the "unfinished" native module in
-    // the isolate.
-    new_native_module_->counter_updates()->Publish(isolate);
-  }
-
   // Revalidate the whole module to produce a deterministic error message.
   constexpr bool kValidate = true;
   WasmDetectedFeatures unused_detected_features;
@@ -2737,31 +2597,6 @@ void AsyncCompileJob::Failed() && {
     thrower.CompileError("%s", error.message().c_str());
   }
 
-  v8::metrics::WasmModuleCompiled compile_event{
-      .async = true,
-      .streamed = stream_ != nullptr,
-      .cached = false,
-      .deserialized = false,
-      .lazy = v8_flags.wasm_lazy_compilation,
-      .success = false,
-      .code_size_in_bytes = 0,
-      .liftoff_bailout_count = 0};
-  if (!start_time_.IsNull()) {
-    base::TimeDelta duration = base::TimeTicks::Now() - start_time_;
-    compile_event.wall_clock_duration_in_us = duration.InMicroseconds();
-  }
-  auto context_id =
-      isolate->GetOrRegisterRecorderContextId(isolate->native_context());
-  isolate->metrics_recorder()->AddMainThreadEvent(compile_event, context_id);
-  // If we have a decoding metrics event (from non-streaming compilation),
-  // publish it now.
-  if (decoding_metrics_event_.has_value()) {
-    isolate->metrics_recorder()->AddMainThreadEvent(
-        decoding_metrics_event_.value(), context_id);
-  }
-
-  job->delayed_counters_.Publish(isolate);
-
   resolver_->OnCompilationFailed(thrower.Reify());
 }
 
@@ -2774,9 +2609,6 @@ class AsyncCompileJob::CompilationStateCallback
     switch (event) {
       case CompilationEvent::kFinishedBaselineCompilation:
         DCHECK(!last_event_.has_value());
-        if (base::TimeTicks::IsHighResolution()) {
-          job_->compilation_finished_time_ = base::TimeTicks::Now();
-        }
         if (job_->DecrementAndCheckFinisherCount()) {
           // Install the native module in the cache, or reuse a conflicting one.
           std::shared_ptr<NativeModule> final_native_module =
@@ -2874,10 +2706,9 @@ class AsyncCompileJob::DecodeModule : public AsyncCompileJob::CompileStep {
     TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("v8.wasm.detailed"),
                  "wasm.DecodeModule");
     auto enabled_features = job->enabled_features_;
-    ModuleResult result = DecodeWasmModule(
-        enabled_features, job->wire_bytes_.module_bytes(), false, kWasmOrigin,
-        &job->delayed_counters_, &job->decoding_metrics_event_,
-        DecodingMethod::kAsync, &job->detected_features_);
+    ModuleResult result =
+        DecodeWasmModule(enabled_features, job->wire_bytes_.module_bytes(),
+                         false, kWasmOrigin, &job->detected_features_);
 
     // Validate lazy functions here if requested.
     if (result.ok() && !v8_flags.wasm_lazy_validation) {
@@ -3225,21 +3056,6 @@ void AsyncStreamingProcessor::OnFinishedStream(
     }
   }
 
-  // Record event metrics.
-  v8::metrics::WasmModuleDecoded decode_event{
-      .async = true,
-      .streamed = true,
-      .success = !after_error,
-      .module_size_in_bytes = job_->wire_bytes_.length(),
-      .function_count = static_cast<size_t>(num_functions_)};
-  if (!job_->start_time_.IsNull()) {
-    base::TimeDelta duration = base::TimeTicks::Now() - job_->start_time_;
-    decode_event.wall_clock_duration_in_us = duration.InMicroseconds();
-  }
-  Isolate* isolate = job_->isolate_specific_info_.isolate_;
-  isolate->metrics_recorder()->AddMainThreadEvent(
-      decode_event, job_->isolate_specific_info_.context_id_);
-
   if (after_error) {
     if (job_->new_native_module_ &&
         job_->new_native_module_->wire_bytes().empty()) {
@@ -3286,19 +3102,10 @@ void AsyncStreamingProcessor::OnFinishedStream(
   // We have to open a HandleScope and prepare the Context for
   // CreateNativeModule, PrepareRuntimeObjects and FinishCompile as this is a
   // callback from the embedder.
+  Isolate* isolate = job_->isolate_specific_info_.isolate_;
   HandleScope scope(isolate);
   SaveAndSwitchContext saved_context(
       isolate, *job_->isolate_specific_info_.native_context_);
-
-  // Record the size of the wire bytes and the number of functions. In
-  // synchronous and asynchronous (non-streaming) compilation, this happens in
-  // {DecodeWasmModule}.
-  auto* module_size_histogram =
-      isolate->counters()->wasm_wasm_module_size_bytes();
-  module_size_histogram->AddSample(job_->wire_bytes_.module_bytes().length());
-  auto* num_functions_histogram =
-      isolate->counters()->wasm_functions_per_wasm_module();
-  num_functions_histogram->AddSample(static_cast<int>(num_functions_));
 
   std::shared_ptr<NativeModule> final_native_module = job_->new_native_module_;
   bool cache_hit = false;
@@ -3356,11 +3163,6 @@ bool AsyncStreamingProcessor::Deserialize(
     base::OwnedVector<const uint8_t>& wire_bytes) {
   TRACE_EVENT0("v8.wasm", "wasm.Deserialize");
   Isolate* isolate = job_->isolate_specific_info_.isolate_;
-  std::optional<TimedHistogramScope> time_scope;
-  if (base::TimeTicks::IsHighResolution()) {
-    time_scope.emplace(isolate->counters()->wasm_deserialization_time(),
-                       isolate);
-  }
   // DeserializeNativeModule and FinishCompile assume that they are executed in
   // a HandleScope, and that a context is set on the isolate.
   HandleScope scope(isolate);
@@ -3650,10 +3452,6 @@ void CompilationStateImpl::InitializeCompilationProgressAfterDeserialization(
   TRACE_EVENT2("v8.wasm", "wasm.CompilationAfterDeserialization",
                "num_lazy_functions", lazy_functions.size(),
                "num_eager_functions", eager_functions.size());
-  base::ElapsedTimer lazy_compile_time;
-  if (base::TimeTicks::IsHighResolution()) {
-    lazy_compile_time.Start();
-  }
 
   auto* module = native_module_->module();
   {
@@ -3708,11 +3506,6 @@ void CompilationStateImpl::InitializeCompilationProgressAfterDeserialization(
   InitializeCompilationUnits(std::move(builder));
   if (!v8_flags.wasm_lazy_compilation) {
     WaitForBaselineCompileJob();
-  }
-
-  if (lazy_compile_time.IsStarted()) {
-    native_module_->counter_updates()->AddTimedSample(
-        &Counters::wasm_compile_after_deserialize, lazy_compile_time.Elapsed());
   }
 }
 

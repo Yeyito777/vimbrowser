@@ -102,6 +102,8 @@
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
+#include "third_party/blink/renderer/core/html/forms/data_list_popup.h"
+#include "third_party/blink/renderer/core/html/forms/html_input_element.h"
 #include "third_party/blink/renderer/core/html/forms/text_control_element.h"
 #include "third_party/blink/renderer/core/html/html_frame_owner_element.h"
 #include "third_party/blink/renderer/core/html/html_plugin_element.h"
@@ -118,6 +120,7 @@
 #include "third_party/blink/renderer/core/layout/layout_text.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/loader/interactive_detector.h"
+#include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/context_menu_controller.h"
 #include "third_party/blink/renderer/core/page/drag_actions.h"
 #include "third_party/blink/renderer/core/page/drag_data.h"
@@ -728,16 +731,33 @@ WebInputEventResult WebFrameWidgetImpl::HandleKeyEvent(
   // event and a keyUp event. We reset this flag here as this is a new keyDown
   // event.
   suppress_next_keypress_event_ = false;
+  const bool is_key_down = event.GetType() != WebInputEvent::Type::kKeyUp;
+  if (is_key_down) {
+    popup_took_last_key_ = false;
+  }
 
   // If there is a popup open, it should be the one processing the event,
   // not the page.
   scoped_refptr<WebPagePopupImpl> page_popup = View()->GetPagePopup();
-  if (page_popup) {
+  if (page_popup && page_popup->is_passive()) {
+    if (is_key_down) {
+      popup_took_last_key_ = page_popup->HandleOwnerKeyDown(event);
+      // The page's handlers may have detached the frame.
+      if (!LocalRootImpl()) {
+        return WebInputEventResult::kHandledApplication;
+      }
+    }
+  } else if (page_popup) {
     WebInputEventResult result = page_popup->HandleKeyEvent(event);
     if (event.GetType() == WebInputEvent::Type::kRawKeyDown) {
       suppress_next_keypress_event_ = true;
     }
     return result;
+  }
+  if (popup_took_last_key_) {
+    // Its release goes unseen too, even when the key closed the popup.
+    suppress_next_keypress_event_ = true;
+    return WebInputEventResult::kHandledSuppressed;
   }
 
   auto* frame = DynamicTo<LocalFrame>(FocusedCoreFrame());
@@ -808,8 +828,11 @@ void WebFrameWidgetImpl::HandleMouseDown(LocalFrame& local_root,
   scoped_refptr<WebPagePopupImpl> page_popup;
   if (event.button == WebMouseEvent::Button::kLeft) {
     page_popup = view_impl->GetPagePopup();
-    view_impl->CancelPagePopup();
+    if (page_popup && !page_popup->is_passive()) {
+      view_impl->CancelPagePopup();
+    }
   }
+  Node* clicked_node = nullptr;
 
   // Take capture on a mouse down on a plugin so we can send it mouse events.
   // If the hit node is a plugin but a scrollbar is over it don't start mouse
@@ -824,6 +847,14 @@ void WebFrameWidgetImpl::HandleMouseDown(LocalFrame& local_root,
             location));
     result.SetToShadowHostIfInUAShadowRoot();
     Node* hit_node = result.InnerNode();
+    clicked_node = hit_node;
+    // A passive popup stays while the user clicks in its own field.
+    if (page_popup && page_popup->is_passive()) {
+      if (!page_popup->IsOwnedBy(hit_node)) {
+        view_impl->CancelPagePopup();
+      }
+      page_popup = nullptr;
+    }
     auto* html_element = DynamicTo<HTMLElement>(hit_node);
     if (!result.GetScrollbar() && hit_node && hit_node->GetLayoutObject() &&
         hit_node->GetLayoutObject()->IsEmbeddedObject() && html_element &&
@@ -846,6 +877,7 @@ void WebFrameWidgetImpl::HandleMouseDown(LocalFrame& local_root,
     // closed.  It needs to be closed.
     view_impl->CancelPagePopup();
   }
+  OpenDataListOfClickedField(clicked_node);
 
   // Dispatch the contextmenu event regardless of if the click was swallowed.
 #if BUILDFLAG(IS_MAC)
@@ -859,6 +891,13 @@ void WebFrameWidgetImpl::HandleMouseDown(LocalFrame& local_root,
     MouseContextMenu(event);
   }
 #endif
+}
+
+void WebFrameWidgetImpl::OpenDataListOfClickedField(Node* node) {
+  auto* input = DynamicTo<HTMLInputElement>(node);
+  if (input && input->DataList() && input->IsFocused()) {
+    GetPage()->GetChromeClient().EnsureDataListPopup().Open(*input);
+  }
 }
 
 void WebFrameWidgetImpl::HandleMouseLeave(LocalFrame& local_root,
@@ -992,6 +1031,11 @@ WebInputEventResult WebFrameWidgetImpl::HandleGestureEvent(
       // Don't have this value persist outside of a single tap gesture, plus
       // we're done with it now.
       last_hidden_page_popup_ = nullptr;
+      if (LocalRootImpl()) {
+        HitTestResult result = targeted_event.GetHitTestResult();
+        result.SetToShadowHostIfInUAShadowRoot();
+        OpenDataListOfClickedField(result.InnerNode());
+      }
       break;
     }
     case WebInputEvent::Type::kGestureTwoFingerTap:
@@ -1026,6 +1070,9 @@ WebInputEventResult WebFrameWidgetImpl::HandleGestureEvent(
       // GestureTap (where it is used) and by GestureCancel.
       last_hidden_page_popup_ = web_view->GetPagePopup();
       web_view->CancelPagePopup();
+      if (last_hidden_page_popup_ && last_hidden_page_popup_->is_passive()) {
+        last_hidden_page_popup_ = nullptr;
+      }
       event_result =
           frame->GetEventHandler().HandleGestureEvent(targeted_event);
       break;
@@ -1071,7 +1118,7 @@ WebInputEventResult WebFrameWidgetImpl::HandleCharEvent(
   // If there is a popup open, it should be the one processing the event,
   // not the page.
   scoped_refptr<WebPagePopupImpl> page_popup = View()->GetPagePopup();
-  if (page_popup)
+  if (page_popup && !page_popup->is_passive())
     return page_popup->HandleKeyEvent(event);
 
   LocalFrame* frame = To<LocalFrame>(FocusedCoreFrame());
@@ -3692,7 +3739,7 @@ void WebFrameWidgetImpl::SetEditableSelectionOffsets(int32_t start,
 void WebFrameWidgetImpl::ExecuteEditCommand(const String& command,
                                             const String& value) {
   scoped_refptr<WebPagePopupImpl> page_popup = View()->GetPagePopup();
-  if (page_popup) {
+  if (page_popup && !page_popup->is_passive()) {
     page_popup->ExecuteEditCommand(command, value);
     return;
   }
@@ -4175,6 +4222,16 @@ bool WebFrameWidgetImpl::UpdateScreenRects(
   if (device_emulator_ && widget_base_ && !widget_base_->WillBeDestroyed()) {
     device_emulator_->OnUpdateScreenRects(widget_screen_rect,
                                           window_screen_rect);
+  }
+
+  // A popup that lets the page go on is not at its field any more.
+  WebPagePopupImpl* page_popup = View()->GetPagePopup();
+  if (page_popup && page_popup->is_passive() &&
+      (widget_base_->WidgetScreenRect().origin() !=
+           widget_screen_rect.origin() ||
+       widget_base_->WindowScreenRect().origin() !=
+           window_screen_rect.origin())) {
+    View()->CancelPagePopup();
   }
 
   return device_emulator_ != nullptr;

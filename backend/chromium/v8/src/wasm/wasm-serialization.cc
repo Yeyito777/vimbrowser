@@ -1130,9 +1130,9 @@ MaybeDirectHandle<WasmModuleObject> DeserializeNativeModule(
   if (!HeaderMatches(data, enabled_features, compile_imports)) return {};
 
   WasmDetectedFeatures detected_features;
-  ModuleResult decode_result = DecodeWasmModule(
-      isolate, enabled_features, wire_bytes_vec.as_vector(), false,
-      i::wasm::kWasmOrigin, DecodingMethod::kDeserialize, &detected_features);
+  ModuleResult decode_result =
+      DecodeWasmModule(enabled_features, wire_bytes_vec.as_vector(), false,
+                       i::wasm::kWasmOrigin, &detected_features);
   // The wire bytes were previously considered valid for the same enabled
   // features (checked above).
   CHECK(!decode_result.failed());
