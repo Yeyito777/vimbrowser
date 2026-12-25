@@ -67,10 +67,6 @@ const base::TimeDelta kEventCountsTimerDelay = base::Milliseconds(500);
 // 1.5x to avoid false positives on slow devices.
 const base::TimeDelta kFirstPaintMaxAcceptableDelay = base::Seconds(15);
 
-// If enabled, restrict continuous events from setting input event as pending to
-// the compositor.
-BASE_FEATURE(kRestrictPendingInputEventType, base::FEATURE_DISABLED_BY_DEFAULT);
-
 mojom::blink::DidOverscrollParamsPtr ToDidOverscrollParams(
     const InputHandlerProxy::DidOverscrollParams* overscroll_params) {
   if (!overscroll_params)
@@ -125,12 +121,6 @@ mojom::blink::InputEventResultState InputEventDispositionToAck(
   }
 }
 
-bool IgnoreHiddenInput() {
-  return base::FeatureList::IsEnabled(features::kIgnoreInputWhileHidden) &&
-         !base::CommandLine::ForCurrentProcess()->HasSwitch(
-             ::switches::kRunAllCompositorStagesBeforeDraw);
-}
-
 std::unique_ptr<base::trace_event::TracedValue> SuppressInputToTracedValue(
     uint16_t suppress_input) {
   auto dict = std::make_unique<base::trace_event::TracedValue>();
@@ -149,11 +139,6 @@ std::unique_ptr<base::trace_event::TracedValue> SuppressInputToTracedValue(
       (suppress_input &
        static_cast<uint16_t>(WidgetInputHandlerManager::
                                  SuppressingInputEventsBits::kHasNotPainted)));
-  dict->SetBoolean(
-      "Hidden",
-      (suppress_input &
-       static_cast<uint16_t>(
-           WidgetInputHandlerManager::SuppressingInputEventsBits::kHidden)));
   return dict;
 }
 
@@ -240,8 +225,7 @@ WidgetInputHandlerManager::WidgetInputHandlerManager(
           widget_scheduler_->InputTaskRunner(),
           widget_scheduler_,
           /*allow_raf_aligned_input=*/!never_composited)),
-      allow_scroll_resampling_(allow_scroll_resampling),
-      ignore_hidden_input_(IgnoreHiddenInput()) {}
+      allow_scroll_resampling_(allow_scroll_resampling) {}
 
 void WidgetInputHandlerManager::OnFirstContentfulPaint(
     const base::TimeTicks& first_paint_time) {
@@ -261,22 +245,6 @@ void WidgetInputHandlerManager::SetHost(
     host_ = mojo::SharedRemote<mojom::blink::WidgetInputHandlerHost>(
         std::move(host));
   }
-}
-
-void WidgetInputHandlerManager::SetHidden(bool hidden) {
-  if (hidden) {
-    hidden_received_ = base::TimeTicks::Now();
-    suppressing_input_events_state_ |=
-        static_cast<uint16_t>(SuppressingInputEventsBits::kHidden);
-  } else {
-    suppressing_input_events_state_ &=
-        ~static_cast<uint16_t>(SuppressingInputEventsBits::kHidden);
-  }
-}
-
-void WidgetInputHandlerManager::OnDevToolsSessionConnectionChanged(
-    bool attached) {
-  dev_tools_session_attached_ = attached;
 }
 
 void WidgetInputHandlerManager::InitInputHandler() {
@@ -326,14 +294,6 @@ bool WidgetInputHandlerManager::HandleInputEvent(
   if (!widget_) {
     // The `HandleInputEvent()` call above might result in deletion of
     // `widget_`.
-    return true;
-  }
-
-  if (base::FeatureList::IsEnabled(kRestrictPendingInputEventType) &&
-      scheduler::PendingUserInput::IsContinuousEventType(
-          event.Event().GetType())) {
-    // Restrict continuous events from setting input event as pending, since
-    // this blocks the main thread in `ProxyMain::BeginMainFrame()`.
     return true;
   }
 
@@ -579,22 +539,6 @@ void WidgetInputHandlerManager::DispatchEvent(
 
   suppress_input &=
       ~static_cast<uint16_t>(SuppressingInputEventsBits::kHasNotPainted);
-
-  bool remove_hidden_suppression = false;
-  if (dev_tools_session_attached_) {
-    remove_hidden_suppression = true;
-  } else {
-    remove_hidden_suppression = !ignore_hidden_input_;
-    if (suppress_input &
-        static_cast<uint16_t>(SuppressingInputEventsBits::kHidden)) {
-      base::UmaHistogramTimes("Event.ReceivedAfterHidden",
-                              base::TimeTicks::Now() - hidden_received_);
-    }
-  }
-  if (remove_hidden_suppression) {
-    suppress_input &=
-        ~static_cast<uint16_t>(SuppressingInputEventsBits::kHidden);
-  }
 
   if (suppress_input && !allow_pre_commit_input_ &&
       !event_is_mouse_or_pointer_move) {

@@ -43,12 +43,6 @@ gfx::PointF ComputeEventLocation(const blink::WebInputEvent& event) {
   return gfx::PointF();
 }
 
-bool IsMouseMiddleClick(const blink::WebInputEvent& event) {
-  return (event.GetType() == blink::WebInputEvent::Type::kMouseDown &&
-          static_cast<const blink::WebMouseEvent&>(event).button ==
-              blink::WebPointerProperties::Button::kMiddle);
-}
-
 constexpr base::TimeDelta kAsyncHitTestTimeout = base::Seconds(5);
 
 }  // namespace
@@ -191,28 +185,14 @@ void RenderWidgetTargeter::ResolveTargetingRequest(TargetingRequest request) {
   auto request_target_location = request.GetLocation();
 
   if (request.IsWebInputEventRequest()) {
-    result = is_autoscroll_in_progress_
-                 ? middle_click_result_
-                 : delegate_->FindTargetSynchronously(request_target,
-                                                      *request.GetEvent());
-    // |result.target_location| is utilized to update the position in widget for
-    // an event. If we are in autoscroll mode, we used cached data. So we need
-    // to update the target location of the |result|.
-    if (is_autoscroll_in_progress_) {
-      result.target_location = request_target_location;
-    }
-
-    if (!is_autoscroll_in_progress_ &&
-        IsMouseMiddleClick(*request.GetEvent())) {
-      if (!result.should_query_view)
-        middle_click_result_ = result;
-    }
+    result = delegate_->FindTargetSynchronously(request_target,
+                                                *request.GetEvent());
   } else {
     result = delegate_->FindTargetSynchronouslyAtPoint(request_target,
                                                        request_target_location);
   }
   RenderWidgetHostViewInput* target = result.view;
-  if (!is_autoscroll_in_progress_ && result.should_query_view) {
+  if (result.should_query_view) {
     TRACE_EVENT("viz,benchmark", "Event.Pipeline",
                 perfetto::Flow::Global(trace_id_), "step", "QueryClient(Start)",
                 "event_location", request.GetLocation().ToString());
@@ -235,23 +215,10 @@ void RenderWidgetTargeter::ResolveTargetingRequest(TargetingRequest request) {
 void RenderWidgetTargeter::ViewWillBeDestroyed(
     RenderWidgetHostViewInput* view) {
   unresponsive_views_.erase(view);
-
-  if (is_autoscroll_in_progress_ && middle_click_result_.view == view) {
-    SetIsAutoScrollInProgress(false);
-  }
 }
 
 bool RenderWidgetTargeter::HasEventsPendingDispatch() const {
   return request_in_flight_ || !requests_.empty();
-}
-
-void RenderWidgetTargeter::SetIsAutoScrollInProgress(
-    bool autoscroll_in_progress) {
-  is_autoscroll_in_progress_ = autoscroll_in_progress;
-
-  // If middle click autoscroll ends, reset |middle_click_result_|.
-  if (!autoscroll_in_progress)
-    middle_click_result_ = RenderWidgetTargetResult();
 }
 
 void RenderWidgetTargeter::QueryClient(
@@ -365,12 +332,6 @@ void RenderWidgetTargeter::FoundFrameSinkId(
       TRACE_EVENT("viz,benchmark", "Event.Pipeline",
                   perfetto::TerminatingFlow::Global(trace_id_), "step",
                   "FoundTarget");
-    }
-
-    if (request.IsWebInputEventRequest() &&
-        IsMouseMiddleClick(*request.GetEvent())) {
-      middle_click_result_ = {view, /*should_query_view=*/false,
-                              transformed_location};
     }
 
     FoundTarget(view, transformed_location, &request);

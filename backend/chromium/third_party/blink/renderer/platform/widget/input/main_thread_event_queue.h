@@ -129,9 +129,8 @@ class PLATFORM_EXPORT MainThreadEventQueue
   void RequestUnbufferedInputEvents();
 
   // Resampling event before dispatch it.
-  void HandleEventResampling(
-      const std::unique_ptr<MainThreadEventQueueTask>& item,
-      base::TimeTicks frame_time);
+  void AddPredictedEvents(
+      const std::unique_ptr<MainThreadEventQueueTask>& item);
 
   static bool IsForwardedAndSchedulerKnown(
       mojom::blink::InputEventResultState ack_state) {

@@ -124,8 +124,6 @@ ui::ScrollInputType GestureScrollInputType(WebGestureDevice device) {
       return ui::ScrollInputType::kWheel;
     case WebGestureDevice::kTouchscreen:
       return ui::ScrollInputType::kTouchscreen;
-    case WebGestureDevice::kSyntheticAutoscroll:
-      return ui::ScrollInputType::kAutoscroll;
     case WebGestureDevice::kScrollbar:
       return ui::ScrollInputType::kScrollbar;
     case WebGestureDevice::kUninitialized:
@@ -259,10 +257,8 @@ InputHandlerProxy::InputHandlerProxy(cc::InputHandler& input_handler,
   UpdateElasticOverscroll();
   compositor_event_queue_ = std::make_unique<CompositorThreadEventQueue>();
   scroll_predictor_ =
-      (base::FeatureList::IsEnabled(blink::features::kResamplingScrollEvents) &&
-       client->AllowsScrollResampling())
-          ? std::make_unique<ScrollPredictor>()
-          : nullptr;
+      client->AllowsScrollResampling() ? std::make_unique<ScrollPredictor>()
+                                       : nullptr;
 }
 
 InputHandlerProxy::~InputHandlerProxy() {}
@@ -348,7 +344,7 @@ void InputHandlerProxy::HandleInputEventWithLatencyInfo(
             scroll_predictor_->ResampleScrollEvents(
                 std::move(event_with_callback),
                 current_begin_frame_args_.frame_time,
-                current_begin_frame_args_.interval, nullptr /* next_event */);
+                /*next_event=*/nullptr);
         compositor_event_queue_->Queue(std::move(event_to_dispatch));
       } else {
         compositor_event_queue_->Queue(std::move(event_with_callback));
@@ -582,14 +578,13 @@ bool InputHandlerProxy::GenerateAndDispatchSyntheticScrollPrediction(
   // so far apart that we cannot reliably create predictions. When that occurs
   // we do not create any synthetic events.
   if (!currently_active_gesture_device_.has_value() || !scroll_predictor_ ||
-      !scroll_predictor_->HasPrediction(args.frame_time, args.interval) ||
+      !scroll_predictor_->HasPrediction(args.frame_time) ||
       scroll_begin_main_thread_hit_test_reasons_) {
     return false;
   }
   std::unique_ptr<EventWithCallback> event_with_callback =
       scroll_predictor_->GenerateSyntheticScrollUpdate(
-          args.frame_time, args.interval,
-          currently_active_gesture_device_.value(),
+          args.frame_time, currently_active_gesture_device_.value(),
           currently_active_gesture_scroll_modifiers_.value_or(0));
 
   if (!event_with_callback) {
@@ -941,12 +936,7 @@ void InputHandlerProxy::RecordScrollBegin(
 
 InputHandlerProxy::EventDisposition InputHandlerProxy::HandleMouseWheel(
     const WebMouseWheelEvent& wheel_event) {
-  const bool is_scrollbar_fade_in_at_may_begin_phase_enabled =
-      base::FeatureList::IsEnabled(
-          blink::features::kFadeInScrollbarWhenMouseWheelMayBegin);
-
-  if (is_scrollbar_fade_in_at_may_begin_phase_enabled &&
-      wheel_event.phase == WebMouseWheelEvent::kPhaseMayBegin) {
+  if (wheel_event.phase == WebMouseWheelEvent::kPhaseMayBegin) {
     mouse_wheel_result_ = DID_NOT_HANDLE_NON_BLOCKING;
     return *mouse_wheel_result_;
   }
@@ -1000,7 +990,7 @@ InputHandlerProxy::EventDisposition InputHandlerProxy::HandleMouseWheel(
     }
   }
 
-  if (is_scrollbar_fade_in_at_may_begin_phase_enabled && result == DROP_EVENT) {
+  if (result == DROP_EVENT) {
     // Do not drop began and cancelled events to ensure that the events are
     // forwarded to the main thread to start fading out scrollbars after a
     // MayBegin event.
@@ -1560,8 +1550,7 @@ void InputHandlerProxy::ProcessQueuedEventsUpToSampleTime(
     }
 
     auto event_to_dispatch = scroll_predictor_->ResampleScrollEvents(
-        std::move(event_with_callback), args.frame_time, args.interval,
-        next_event);
+        std::move(event_with_callback), args.frame_time, next_event);
     DispatchSingleInputEvent(std::move(event_to_dispatch));
   }
 }

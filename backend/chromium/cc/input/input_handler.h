@@ -551,8 +551,7 @@ class CC_EXPORT InputHandler : public InputDelegateForCompositor {
   // scroll_state and returns the first such node. If none is found, or if
   // starting_node is nullptr, returns nullptr;
   ScrollNode* FindNodeToLatch(ScrollState* scroll_state,
-                              ScrollNode* starting_node,
-                              ui::ScrollInputType type);
+                              ScrollNode* starting_node);
 
   bool CanPropagate(ScrollNode* scroll_node, float x, float y);
 
