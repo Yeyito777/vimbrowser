@@ -7555,7 +7555,7 @@ bool v8::String::MakeExternal(Isolate* isolate,
   CHECK(resource && resource->data());
 
   bool result = obj->MakeExternal(i_isolate, resource);
-  DCHECK_IMPLIES(result, HasExternalStringResource(obj));
+  DCHECK_IMPLIES(result, i::IsExternalString(obj));
   return result;
 }
 
@@ -7585,7 +7585,7 @@ bool v8::String::MakeExternal(
   CHECK(resource && resource->data());
 
   bool result = obj->MakeExternal(i_isolate, resource);
-  DCHECK_IMPLIES(result, HasExternalStringResource(obj));
+  DCHECK_IMPLIES(result, i::IsExternalString(obj));
   return result;
 }
 
