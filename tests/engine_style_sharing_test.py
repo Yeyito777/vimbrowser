@@ -320,7 +320,9 @@ function shaderChecks(on) {
   roots.forEach(root => root.remove());
   return errors;
 }
-function styleChecks() {
+// In steps, because one call may take 10 s at most and a memory-checked build
+// on a busy machine needs longer than that for all of them.
+function* styleSteps() {
   const errors = [], roots = styleBoxes();
   const check = (label, css) => {
     for (const name in STYLE_CASES)
@@ -328,6 +330,7 @@ function styleChecks() {
                              dump, 300, css));
   };
   check('initial');
+  yield;
   // Changing one element must not reach the others that had the same style.
   const last = (name, selector = 'p') =>
       roots[name].slice(-2).map(root => root.querySelector(selector));
@@ -353,6 +356,7 @@ function styleChecks() {
   alone('an SVG attribute', last('svg', 'rect'),
         rect => rect.setAttribute('fill', '#f80'), rect => rect.removeAttribute('fill'));
   check('after changing single elements');
+  yield;
   const moving = last('transition');
   moving[0].style.opacity = '0';
   if (getComputedStyle(moving[0]).opacity <= 0) errors.push('the transition did not start');
@@ -371,10 +375,17 @@ function styleChecks() {
     document.head.insertAdjacentHTML('beforeend', `<style>${rule}</style>`);
     sheets.push(document.head.lastChild);
     check(`after ${rule}`, late);
+    yield;
   }
   sheets.forEach(sheet => sheet.remove());
   for (const name in roots) roots[name].forEach(root => root.remove());
   return errors;
+}
+let styleRun;
+function styleChecks() {
+  styleRun ??= styleSteps();
+  const {done, value} = styleRun.next();
+  return done ? value : null;
 }
 // The bold text gets the size it already has, then loses it again. That only shows
 // on the first line, which Blink detects by comparing first-line styles. Stock
@@ -654,7 +665,9 @@ def main():
                     results["control styles"] = compare_builds(control, evaluate)
             results |= layout(evaluate)
             # These add ::first-line rules, which end sharing, so they come last.
-            results["styles"] = evaluate("styleChecks()")
+            while (errors := evaluate("styleChecks()")) is None:
+                pass
+            results["styles"] = errors
             results["first line"] = evaluate("firstLineChecks()")
         return results
 
