@@ -19,6 +19,5 @@ source_set("feedback") {
 }
 
 source_set("feedback_impl") {
-  sources = [ "show_feedback_page.cc" ]
   deps = [ ":feedback" ]
 }

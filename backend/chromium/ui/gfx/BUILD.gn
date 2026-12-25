@@ -122,6 +122,10 @@ component("gfx") {
     "vsync_provider.h",
   ]
 
+  # Only the macOS framework links this.
+  if (is_mac) {
+  }
+
   configs += [
     ":gfx_impl_define",
     "//build/config:precompiled_headers",

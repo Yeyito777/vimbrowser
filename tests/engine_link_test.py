@@ -21,6 +21,8 @@ def run(root):
     """)
     (root / "helper.c").write_text("int helper(void) {return 1;}")
     (root / "unused.c").write_text("int unused(void) {return 2;}")
+    (root / "checked.c").write_text("int checked(void) {return 5;}")
+    (root / "check.c").write_text("int checked(void); int main(void) {return checked();}")
     (root / "init.c").write_text("__attribute__((constructor)) static void init(void) {}")
     (root / "main.c").write_text("int shared(void); int main(void) {return shared();}")
     (root / "shared.c").write_text("int shared(void) {return 3;}")
@@ -42,27 +44,32 @@ build helper.o: cc ../../helper.c
 build init.o: cc ../../init.c
 build main.o: cc ../../main.c
 build unused.o: cc ../../unused.c
+build checked.o: cc ../../checked.c
+build check.o: cc ../../check.c
 build names.o: cc gen/names.c
 build app.o: cc ../../shared.c
 build tool.o: cc ../../shared.c
-build thin.a: thin helper.o unused.o
+build thin.a: thin helper.o unused.o checked.o
 build libcef.so: link entry.o thin.a init.o names.o app.o
   flags = -shared -Wl,--no-undefined
 build mksnapshot: link main.o tool.o
   flags = -Wl,-e,main
 build chrome_sandbox: link main.o tool.o
   flags = -Wl,-e,main
+build some_check: link check.o thin.a
+  flags = -Wl,-e,main
 build vimbrowser: phony libcef.so chrome_sandbox mksnapshot
+build vimbrowser_checks: phony some_check
 """)
     ninja = SRC / "third_party/ninja/ninja"
-    subprocess.run([ninja, "-j2", "vimbrowser"], cwd=out, check=True,
+    subprocess.run([ninja, "-j2", "vimbrowser", "vimbrowser_checks"], cwd=out, check=True,
                    stdout=subprocess.DEVNULL)
     # Ignore stale contents and prefer the real graph, even after an aborted build.
     (out / "libcef.so.rsp").write_text("unused.o")
     flags = out / "args.gn"
     flags.write_text("vimbrowser_drop_link_dead_sources=false\n")
     dest = root / "filter.gni"
-    command = [sys.executable, ANALYZE, out, "vimbrowser",
+    command = [sys.executable, ANALYZE, out, "vimbrowser,vimbrowser_checks",
                "--dump-dead", root / "dead.tsv", "--write-filter", dest]
     subprocess.run(command, check=True)
     entries = [line.strip() for line in dest.read_text().splitlines()
@@ -77,6 +84,10 @@ build vimbrowser: phony libcef.so chrome_sandbox mksnapshot
     assert subprocess.run(command, capture_output=True).returncode
     assert not dest.exists()
     flags.write_text("vimbrowser_drop_link_dead_sources=false\n")
+    # checked.c is unused only for a scan that leaves out the check programs.
+    assert subprocess.run([*command[:3], "vimbrowser", *command[4:]],
+                          capture_output=True).returncode
+    assert not dest.exists()
     (out / "helper.o").unlink()
     assert subprocess.run(command, capture_output=True).returncode
     assert not dest.exists()

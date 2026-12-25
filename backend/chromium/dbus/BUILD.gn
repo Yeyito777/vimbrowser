@@ -14,7 +14,6 @@ component("dbus") {
     "bus.cc",
     "bus.h",
     "dbus_export.h",
-    "dbus_result.cc",
     "dbus_result.h",
     "dbus_statistics.cc",
     "dbus_statistics.h",
@@ -38,7 +37,6 @@ component("dbus") {
     "string_util.h",
     "util.cc",
     "util.h",
-    "values_util.cc",
     "values_util.h",
   ]
 

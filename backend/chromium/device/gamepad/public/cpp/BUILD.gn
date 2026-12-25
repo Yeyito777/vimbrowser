@@ -16,7 +16,6 @@
 component("shared_with_blink") {
   sources = [
     "gamepad.h",
-    "gamepads.cc",
     "gamepads.h",
   ]
 
@@ -51,7 +50,6 @@ component("switches") {
   ]
   sources = [
     "gamepad_features_export.h",
-    "gamepad_switches.cc",
   ]
   public_deps = [ "//base" ]
   defines = [ "GAMEPAD_FEATURES_IMPLEMENTATION" ]

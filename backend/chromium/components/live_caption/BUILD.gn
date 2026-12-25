@@ -6,7 +6,6 @@ import("//build/config/ui.gni")
 
 source_set("constants") {
   sources = [
-    "pref_names.cc",
     "pref_names.h",
   ]
 

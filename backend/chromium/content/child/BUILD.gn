@@ -34,7 +34,6 @@ target(link_target_type, "child") {
     "child_thread_impl.h",
     "field_trial.cc",
     "field_trial.h",
-    "image_decoder_utils.cc",
     "runtime_features.cc",
     "runtime_features.h",
     "scoped_child_process_reference.h",

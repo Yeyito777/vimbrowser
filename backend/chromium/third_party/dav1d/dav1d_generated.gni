@@ -169,7 +169,6 @@ c_sources = [
   "libdav1d/src/itx_1d.c",
   "libdav1d/src/lf_mask.c",
   "libdav1d/src/lib.c",
-  "libdav1d/src/log.c",
   "libdav1d/src/mem.c",
   "libdav1d/src/msac.c",
   "libdav1d/src/obu.c",

@@ -66,7 +66,6 @@ source_set("base") {
     "audio_hash.h",
     "audio_latency.cc",
     "audio_latency.h",
-    "audio_limiter.cc",
     "audio_limiter.h",
     "audio_parameters.cc",
     "audio_parameters.h",
@@ -104,11 +103,9 @@ source_set("base") {
     "callback_timeout_helpers.h",
     "capture_version.cc",
     "capture_version.h",
-    "cdm_callback_promise.cc",
     "cdm_callback_promise.h",
     "cdm_capability.cc",
     "cdm_capability.h",
-    "cdm_config.cc",
     "cdm_config.h",
     "cdm_context.cc",
     "cdm_context.h",
@@ -165,8 +162,6 @@ source_set("base") {
     "demuxer_memory_limit.h",
     "demuxer_stream.cc",
     "demuxer_stream.h",
-    "djb2.cc",
-    "djb2.h",
     "eme_constants.h",
     "encoder_status.cc",
     "encoder_status.h",
@@ -194,7 +189,6 @@ source_set("base") {
     "key_systems_impl.h",
     "key_systems_support_registration.cc",
     "key_systems_support_registration.h",
-    "limiting_audio_queue.cc",
     "limiting_audio_queue.h",
     "limits.h",
     "localized_strings.cc",
@@ -228,7 +222,6 @@ source_set("base") {
     "media_resource.h",
     "media_serializers.h",
     "media_serializers_base.h",
-    "media_status.cc",
     "media_status.h",
     "media_status_observer.h",
     "media_switches.cc",
@@ -249,8 +242,6 @@ source_set("base") {
     "mime_util_internal.h",
     "multi_channel_resampler.cc",
     "multi_channel_resampler.h",
-    "null_video_sink.cc",
-    "null_video_sink.h",
     "offloading_audio_encoder.cc",
     "offloading_audio_encoder.h",
     "output_device_info.cc",
@@ -264,7 +255,6 @@ source_set("base") {
     "pipeline_status.h",
     "ranges.cc",
     "ranges.h",
-    "reentrancy_checker.cc",
     "reentrancy_checker.h",
     "remoting_constants.h",
     "renderer.cc",
@@ -306,8 +296,6 @@ source_set("base") {
     "supported_video_decoder_config.h",
     "svc_scalability_mode.cc",
     "svc_scalability_mode.h",
-    "time_delta_interpolator.cc",
-    "time_delta_interpolator.h",
     "time_source.h",
     "timestamp_constants.h",
     "use_after_free_checker.h",
@@ -345,8 +333,6 @@ source_set("base") {
     "video_renderer.cc",
     "video_renderer.h",
     "video_renderer_sink.h",
-    "video_thumbnail_decoder.cc",
-    "video_thumbnail_decoder.h",
     "video_transformation.cc",
     "video_transformation.h",
     "video_types.cc",
@@ -360,6 +346,14 @@ source_set("base") {
     "wall_clock_time_source.h",
     "webvtt_util.h",
   ]
+
+  # Only the macOS framework links these.
+  if (is_mac) {
+    sources += [
+      "audio_limiter.cc",
+      "limiting_audio_queue.cc",
+    ]
+  }
 
   defines = []
   public_deps = [

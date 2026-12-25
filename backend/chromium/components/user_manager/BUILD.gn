@@ -4,7 +4,6 @@
 
 component("common") {
   sources = [
-    "user_type.cc",
     "user_type.h",
   ]
 
@@ -15,11 +14,9 @@ component("common") {
 
 component("user_manager") {
   sources = [
-    "multi_user/multi_user_sign_in_policy.cc",
     "multi_user/multi_user_sign_in_policy.h",
     "user_manager_export.h",
     "user_manager_pref_names.h",
-    "user_names.cc",
     "user_names.h",
   ]
 

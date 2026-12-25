@@ -100,7 +100,6 @@ static_library("libxml_utils") {
     "//services/data_decoder:xml_parser_fuzzer_deps",
   ]
   sources = [
-    "chromium/libxml_utils.cc",
     "chromium/libxml_utils.h",
   ]
   deps = [ ":libxml" ]
@@ -196,7 +195,6 @@ static_library("libxml") {
     "src/list.c",
     "src/parser.c",
     "src/parserInternals.c",
-    "src/pattern.c",
 
     #"src/relaxng.c",
 
@@ -213,7 +211,6 @@ static_library("libxml") {
     "src/xmlmemory.c",
 
     #"src/xmlmodule.c",
-    "src/xmlreader.c",
 
     #"src/xmlregexp.c",
     "src/xmlsave.c",
@@ -248,8 +245,6 @@ static_library("libxml") {
       "mac/include/libxml/xmlversion.h",
     ]
   }
-
-  sources += [ "chromium/disabled_libxml_features.cc" ]
 
   public_configs = [ ":libxml_config" ]
   public_deps = [ "//third_party/icu:icuuc" ]

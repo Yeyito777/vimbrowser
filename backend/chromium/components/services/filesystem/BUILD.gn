@@ -6,11 +6,8 @@ import("//testing/test.gni")
 
 static_library("lib") {
   sources = [
-    "directory_impl.cc",
     "directory_impl.h",
-    "shared_temp_dir.cc",
     "shared_temp_dir.h",
-    "util.cc",
     "util.h",
   ]
 

@@ -42,10 +42,6 @@ mojom("mojom") {
         "//device/bluetooth/public/mojom/gatt_characteristic_mojom_traits.h",
         "//device/bluetooth/public/mojom/gatt_service_mojom_traits.h",
       ]
-      traits_sources = [
-        "//device/bluetooth/public/mojom/gatt_characteristic_mojom_traits.cc",
-        "//device/bluetooth/public/mojom/gatt_service_mojom_traits.cc",
-      ]
       traits_public_deps = [ "//device/bluetooth/public/cpp" ]
     },
   ]

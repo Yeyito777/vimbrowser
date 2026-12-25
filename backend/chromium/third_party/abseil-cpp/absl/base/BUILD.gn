@@ -30,7 +30,6 @@ absl_source_set("hardening") {
 }
 
 absl_source_set("log_severity") {
-  sources = [ "log_severity.cc" ]
   public = [ "log_severity.h" ]
   deps = [
     ":config",
@@ -170,7 +169,6 @@ absl_source_set("base_internal") {
 
 absl_source_set("base") {
   sources = [
-    "casts.cc",
     "internal/cycleclock.cc",
     "internal/spinlock.cc",
     "internal/sysinfo.cc",
@@ -283,7 +281,6 @@ absl_source_set("iterator_traits_internal") {
 
 absl_source_set("tracing_internal") {
   public = [ "internal/tracing.h" ]
-  sources = [ "internal/tracing.cc" ]
   deps = [
     ":config",
     ":core_headers",

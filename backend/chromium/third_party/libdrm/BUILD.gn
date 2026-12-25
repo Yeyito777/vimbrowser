@@ -61,7 +61,6 @@ static_library("libdrm") {
   sources = [
     "src/xf86drm.c",
     "src/xf86drmHash.c",
-    "src/xf86drmMode.c",
     "src/xf86drmRandom.c",
   ]
 

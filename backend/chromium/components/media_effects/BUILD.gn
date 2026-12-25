@@ -14,8 +14,4 @@ source_set("media_effects") {
     "//third_party/abseil-cpp:absl",
   ]
 
-  sources = [
-    "media_device_info.cc",
-    "media_device_info.h",
-  ]
 }

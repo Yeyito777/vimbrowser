@@ -19,11 +19,8 @@ source_set("formats") {
   ]
 
   sources = [
-    "ac3/ac3_util.cc",
-    "ac3/ac3_util.h",
     "common/offset_byte_queue.cc",
     "common/offset_byte_queue.h",
-    "common/opus_constants.cc",
     "common/opus_constants.h",
     "mp4/bitstream_converter.cc",
     "mp4/bitstream_converter.h",
@@ -58,7 +55,6 @@ source_set("formats") {
     "webm/webm_cluster_parser.h",
     "webm/webm_colour_parser.cc",
     "webm/webm_colour_parser.h",
-    "webm/webm_constants.cc",
     "webm/webm_constants.h",
     "webm/webm_content_encodings.cc",
     "webm/webm_content_encodings.h",
@@ -78,7 +74,6 @@ source_set("formats") {
     "webm/webm_tracks_parser.h",
     "webm/webm_video_client.cc",
     "webm/webm_video_client.h",
-    "webm/webm_webvtt_parser.cc",
     "webm/webm_webvtt_parser.h",
   ]
 

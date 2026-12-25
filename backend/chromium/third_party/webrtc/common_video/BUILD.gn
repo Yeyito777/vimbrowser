@@ -21,7 +21,6 @@ rtc_library("common_video") {
   visibility = [ "*" ]
 
   sources = [
-    "bitrate_adjuster.cc",
     "framerate_controller.cc",
     "framerate_controller.h",
     "h264/h264_bitstream_parser.cc",
@@ -50,7 +49,6 @@ rtc_library("common_video") {
       "h265/h265_bitstream_parser.h",
       "h265/h265_common.cc",
       "h265/h265_common.h",
-      "h265/h265_inline.cc",
       "h265/h265_inline.h",
       "h265/h265_pps_parser.cc",
       "h265/h265_pps_parser.h",

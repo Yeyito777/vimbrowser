@@ -30,7 +30,6 @@ leveldb_sources = [
   "src/db/db_iter.h",
   "src/db/dbformat.cc",
   "src/db/dbformat.h",
-  "src/db/dumpfile.cc",
   "src/db/filename.cc",
   "src/db/filename.h",
   "src/db/log_format.h",

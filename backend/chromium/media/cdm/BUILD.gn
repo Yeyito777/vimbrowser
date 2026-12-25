@@ -54,7 +54,6 @@ source_set("cdm") {
     "cenc_decryptor.h",
     "cenc_utils.cc",
     "cenc_utils.h",
-    "default_cdm_factory.cc",
     "default_cdm_factory.h",
     "json_web_key.cc",
     "json_web_key.h",

@@ -61,7 +61,6 @@ static_library("update_client") {
     "activity_data_service.h",
     "cancellation.cc",
     "cancellation.h",
-    "command_line_config_policy.cc",
     "command_line_config_policy.h",
     "component.cc",
     "component.h",

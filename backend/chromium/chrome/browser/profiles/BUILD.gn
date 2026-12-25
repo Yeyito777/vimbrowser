@@ -12,7 +12,6 @@ import("//components/enterprise/buildflags/buildflags.gni")
 # target (maybe both) for those eventually.
 source_set("profiles") {
   sources = [
-    "incognito_helpers.cc",
     "incognito_helpers.h",
     "profile_key.cc",
     "profile_key.h",
@@ -20,6 +19,11 @@ source_set("profiles") {
     "sql_init_error_message_ids.cc",
     "sql_init_error_message_ids.h",
   ]
+
+  # Only the macOS framework links this.
+  if (is_mac) {
+    sources += [ "incognito_helpers.cc" ]
+  }
 
   # Cannot depend on //chrome/browser:browser.
   deps = [

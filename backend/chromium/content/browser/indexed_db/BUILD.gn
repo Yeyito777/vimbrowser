@@ -66,8 +66,6 @@ source_set("indexed_db") {
     "instance/lock_request_data.h",
     "instance/pending_connection.cc",
     "instance/pending_connection.h",
-    "instance/record.cc",
-    "instance/record.h",
     "instance/transaction.cc",
     "instance/transaction.h",
     "status.cc",

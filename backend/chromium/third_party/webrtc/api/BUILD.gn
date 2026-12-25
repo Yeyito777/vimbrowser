@@ -262,7 +262,6 @@ rtc_library("rtp_sender_interface") {
   visibility = [ "*" ]
 
   sources = [
-    "rtp_sender_interface.cc",
     "rtp_sender_interface.h",
   ]
   deps = [
@@ -439,7 +438,6 @@ rtc_library("peer_connection_interface") {
 
 rtc_library("rtp_receiver_interface") {
   sources = [
-    "rtp_receiver_interface.cc",
     "rtp_receiver_interface.h",
   ]
   deps = [

@@ -55,14 +55,12 @@ source_set("internal") {
     "policy_bundle.cc",
     "policy_bundle.h",
     "policy_details.h",
-    "policy_loader_common.cc",
     "policy_loader_common.h",
     "policy_map.cc",
     "policy_map.h",
     "policy_merger.cc",
     "policy_merger.h",
     "policy_migrator.h",
-    "policy_service.cc",
     "policy_service.h",
     "policy_service_impl.cc",
     "policy_service_impl.h",
@@ -72,6 +70,11 @@ source_set("internal") {
     "values_util.cc",
     "values_util.h",
   ]
+
+  # Only the macOS framework links this.
+  if (is_mac) {
+    sources += [ "policy_loader_common.cc" ]
+  }
 
   configs += [ "//build/config:precompiled_headers" ]
 

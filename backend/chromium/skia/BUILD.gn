@@ -185,7 +185,6 @@ component("skia") {
     "ext/geometry.h",
     "ext/image_operations.h",
     "ext/legacy_display_globals.h",
-    "ext/opacity_filter_canvas.h",
     "ext/pmcolor_utils.h",
     "ext/rgba_to_yuva.h",
     "ext/skcms_ext.h",
@@ -213,11 +212,9 @@ component("skia") {
     "ext/google_logging.cc",
     "ext/image_operations.cc",
     "ext/legacy_display_globals.cc",
-    "ext/opacity_filter_canvas.cc",
     "ext/rgba_to_yuva.cc",
     "ext/skcms_ext.cc",
     "ext/skcolorspace_primaries.cc",
-    "ext/skcolorspace_trfn.cc",
     "ext/skia_memory_dump_provider.cc",
     "ext/skia_trace_memory_dump_impl.cc",
     "ext/skia_utils_base.cc",
@@ -229,7 +226,6 @@ component("skia") {
 
   if (use_blink) {
     public += [ "ext/platform_canvas.h" ]
-    sources += [ "ext/platform_canvas.cc" ]
   }
   if (!is_ios && (current_cpu == "x86" || current_cpu == "x64")) {
     sources += [
@@ -276,7 +272,6 @@ component("skia") {
   sources += skia_codec_png_base
   sources += skia_codec_rust_png
   sources += skia_utils_private
-  sources += skia_xps_sources
   sources += skia_encode_srcs
   sources += skia_encode_png_base
   sources += skia_encode_rust_png_srcs
@@ -310,10 +305,6 @@ component("skia") {
     sources += skia_xml_sources
     sources += skia_codec_xmp
     sources += skia_codec_jpeg_xmp
-    sources += [
-      "//third_party/skia/src/svg/SkSVGCanvas.cpp",
-      "//third_party/skia/src/svg/SkSVGDevice.cpp",
-    ]
     deps += [ "//third_party/expat" ]
     defines += [ "SK_CODEC_DECODES_JPEG_GAINMAPS" ]
   } else {

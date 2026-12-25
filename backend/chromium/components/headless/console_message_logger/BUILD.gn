@@ -3,10 +3,6 @@
 # found in the LICENSE file.
 
 source_set("console_message_logger") {
-  sources = [
-    "headless_console_message_logger.cc",
-    "headless_console_message_logger.h",
-  ]
 
   deps = [
     "//base",

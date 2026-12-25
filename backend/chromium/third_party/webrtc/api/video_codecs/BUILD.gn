@@ -52,7 +52,6 @@ rtc_library("video_codecs_api") {
     "video_codec.h",
     "video_decoder.cc",
     "video_decoder.h",
-    "video_decoder_factory.cc",
     "video_decoder_factory.h",
     "video_encoder.cc",
     "video_encoder.h",
@@ -107,7 +106,6 @@ rtc_library("video_codecs_api") {
 
 rtc_library("encoder_speed_controller_factory") {
   visibility = [ "*" ]
-  sources = [ "encoder_speed_controller.cc" ]
   deps = [
     ":video_codecs_api",
     "../../api/units:time_delta",
@@ -127,7 +125,6 @@ rtc_library("builtin_video_decoder_factory") {
     "software_video_codecs",
   ]
   sources = [
-    "builtin_video_decoder_factory.cc",
     "builtin_video_decoder_factory.h",
   ]
 

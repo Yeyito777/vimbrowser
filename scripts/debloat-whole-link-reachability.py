@@ -151,9 +151,11 @@ def main():
     if dest:
         flags = re.sub(r'#.*', '', Path('args.gn').read_text())
         enabled = re.findall(r'\bvimbrowser_drop_link_dead_sources\s*=\s*(\w+)', flags)
-        if replace or args.targets != 'vimbrowser' or enabled[-1:] != ['false']:
-            parser.error('Filter generation needs a full vimbrowser build with '
-                         'vimbrowser_drop_link_dead_sources=false and no substitutions')
+        # The check programs link sources that the engine itself never uses.
+        if (replace or set(args.targets.split(',')) != {'vimbrowser', 'vimbrowser_checks'} or
+                enabled[-1:] != ['false']):
+            parser.error('Filter generation needs a full build of vimbrowser,vimbrowser_checks '
+                         'with vimbrowser_drop_link_dead_sources=false and no substitutions')
     links, src_of = collect_links(args.targets.split(','))
     h = symbol_table()
 
