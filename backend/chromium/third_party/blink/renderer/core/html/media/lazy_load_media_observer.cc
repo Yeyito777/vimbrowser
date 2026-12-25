@@ -13,7 +13,6 @@
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/html/html_image_element.h"
-#include "third_party/blink/renderer/core/html/media/html_media_element.h"
 #include "third_party/blink/renderer/core/html_element_type_helpers.h"
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/intersection_observer/intersection_observer.h"
@@ -80,14 +79,8 @@ void LazyLoadMediaObserver::LoadIfNearViewport(
       continue;
     }
 
-    // Handle image elements.
     if (image_element) {
       image_element->LoadDeferredImageFromMicrotask();
-    }
-
-    // Handle video and audio elements.
-    if (auto* media_element = DynamicTo<HTMLMediaElement>(element)) {
-      media_element->LoadDeferredMediaIfNeeded();
     }
 
     lazy_load_intersection_observer_->unobserve(element);

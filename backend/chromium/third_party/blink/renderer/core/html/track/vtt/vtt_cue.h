@@ -45,12 +45,10 @@ class ExecutionContext;
 class HTMLMediaElement;
 class V8UnionAutoKeywordOrDouble;
 class VTTCueBox;
-class VTTRegion;
 class VTTScanner;
 class V8DirectionSetting;
 
 using AlignSetting = V8AlignSetting::Enum;
-using VTTRegionMap = HeapHashMap<String, Member<VTTRegion>>;
 
 struct VTTDisplayParameters {
   STACK_ALLOCATED();
@@ -105,9 +103,6 @@ class CORE_EXPORT VTTCue final : public TextTrackCue {
   VTTCue(Document&, double start_time, double end_time, const String& text);
   ~VTTCue() override;
 
-  VTTRegion* region() const { return region_.Get(); }
-  void setRegion(VTTRegion*);
-
   V8DirectionSetting vertical() const;
   void setVertical(const V8DirectionSetting&);
 
@@ -130,7 +125,7 @@ class CORE_EXPORT VTTCue final : public TextTrackCue {
   const String& text() const { return text_; }
   void setText(const String&);
 
-  void ParseSettings(const VTTRegionMap*, const String&);
+  void ParseSettings(const String&);
 
   // Applies CSS override style from user settings.
   void ApplyUserOverrideCSSProperties();
@@ -143,7 +138,7 @@ class CORE_EXPORT VTTCue final : public TextTrackCue {
 
   std::optional<double> GetNextIntraCueTime(double movie_time) const override;
 
-  void RemoveDisplayTree(RemovalNotification) override;
+  void RemoveDisplayTree() override;
 
   double CalculateComputedLinePosition() const;
 
@@ -188,7 +183,6 @@ class CORE_EXPORT VTTCue final : public TextTrackCue {
     kPosition,
     kSize,
     kAlign,
-    kRegionId
   };
   CueSetting SettingName(VTTScanner&) const;
 
@@ -199,7 +193,6 @@ class CORE_EXPORT VTTCue final : public TextTrackCue {
   WritingDirection writing_direction_;
   AlignSetting cue_alignment_ = AlignSetting::kCenter;
 
-  Member<VTTRegion> region_;
   Member<DocumentFragment> vtt_node_tree_;
   Member<VTTCueBackgroundBox> cue_background_box_;
   Member<VTTCueBox> display_tree_;

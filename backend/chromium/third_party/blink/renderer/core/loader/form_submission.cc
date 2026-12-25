@@ -57,7 +57,6 @@
 #include "third_party/blink/renderer/platform/network/encoded_form_data.h"
 #include "third_party/blink/renderer/platform/network/form_data_encoder.h"
 #include "third_party/blink/renderer/platform/network/http_names.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/text/strcat.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 #include "third_party/blink/renderer/platform/wtf/text/text_encoding.h"
@@ -355,12 +354,6 @@ FormSubmission* FormSubmission::Create(HTMLFormElement* form,
       (EqualIgnoringAsciiCase(target_or_base_target, "_blank") &&
        !form->HasRel(HTMLFormElement::kOpener))) {
     frame_request.SetNoOpener();
-  }
-  if (RuntimeEnabledFeatures::RelOpenerBcgDependencyHintEnabled(
-          document.domWindow()) &&
-      form->HasRel(HTMLFormElement::kOpener) &&
-      !frame_request.GetWindowFeatures().noopener) {
-    frame_request.SetExplicitOpener();
   }
 
   Frame* target_frame =

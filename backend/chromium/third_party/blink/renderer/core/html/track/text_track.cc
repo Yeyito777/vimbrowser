@@ -74,7 +74,9 @@ TextTrack::TextTrack(const V8TextTrackKind& kind,
                      HTMLElement& source_element,
                      const AtomicString& id,
                      TextTrackType type)
-    : TrackBase(WebMediaPlayer::kTextTrack, label, language, id),
+    : label_(label),
+      language_(language),
+      id_(id),
       active_cues_(nullptr),
       track_list_(nullptr),
       source_element_(source_element),
@@ -373,7 +375,6 @@ void TextTrack::Trace(Visitor* visitor) const {
   visitor->Trace(track_list_);
   visitor->Trace(style_sheets_);
   visitor->Trace(source_element_);
-  TrackBase::Trace(visitor);
   EventTarget::Trace(visitor);
 }
 

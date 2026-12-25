@@ -329,14 +329,6 @@ void LayerTreeHost::WillBeginMainFrame() {
   client_->WillBeginMainFrame();
 }
 
-void LayerTreeHost::WillBeginImplCommit() {
-  if (client_) {
-    base::AutoReset<bool> in_will_begin_impl_commit(
-        &inside_will_begin_impl_commit_, true);
-    client_->WillBeginImplCommit();
-  }
-}
-
 void LayerTreeHost::DidBeginMainFrame() {
   DCHECK(IsMainThread());
   inside_main_frame_ = false;
@@ -384,7 +376,6 @@ std::unique_ptr<CommitState> LayerTreeHost::WillCommit(
   thread_unsafe_commit_state().num_layers = layer_id_map_.size();
   swap_promise_manager_.WillCommit();
   mutator_host()->RemoveStaleTimelines();
-  mutator_host()->RemoveStaleTriggers();
   client_->WillCommit(has_updates ? *result : *pending_commit_state());
   pending_commit_state()->source_frame_number++;
   commit_completion_event_ = std::move(completion);
@@ -423,7 +414,6 @@ void LayerTreeHost::WaitForCommitCompletion(bool for_protected_sequence) const {
   DCHECK(IsMainThread());
   // We should not be running code that modifies commit state just prior to the
   // impl commit.
-  CHECK(!inside_will_begin_impl_commit_);
   if (commit_completion_event_) {
     TRACE_EVENT0("cc", "LayerTreeHost::WaitForCommitCompletion");
     commit_completion_event_->Wait();
@@ -460,7 +450,6 @@ void LayerTreeHost::CommitComplete(int source_frame_number,
   // already signaled.
   if (!in_commit()) {
     mutator_host()->RemoveStaleTimelines();
-    mutator_host()->RemoveStaleTriggers();
   }
   if (commit_completion_event_ && commit_completion_event_->IsSignaled())
     WaitForCommitCompletion(/* for_protected_sequence */ false);

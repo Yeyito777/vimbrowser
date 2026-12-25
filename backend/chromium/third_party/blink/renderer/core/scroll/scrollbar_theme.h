@@ -73,7 +73,6 @@ class CORE_EXPORT ScrollbarTheme {
 
   virtual bool IsSolidColor() const { return false; }
   virtual bool UsesOverlayScrollbars() const { return false; }
-  virtual bool UsesFluentScrollbars() const { return false; }
   virtual bool UsesFluentOverlayScrollbars() const { return false; }
   virtual gfx::Rect ShrinkMainThreadedMinimalModeThumbRect(
       const Scrollbar&,

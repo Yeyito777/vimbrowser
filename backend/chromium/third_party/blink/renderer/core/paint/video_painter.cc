@@ -25,26 +25,10 @@ void VideoPainter::PaintReplaced(const PaintInfo& paint_info,
 
   WebMediaPlayer* media_player =
       layout_video_.MediaElement()->GetWebMediaPlayer();
-  // TODO(crbug.com/419834322): Canvas drawElementImage does not yet draw video,
-  // so force the poster until it does.
-  bool force_video_poster =
-      RuntimeEnabledFeatures::CanvasDrawElementEnabled() &&
-      (paint_info.GetPaintFlags() & PaintFlag::kPrivacyPreserving);
   bool should_display_poster =
-      layout_video_.GetDisplayMode() == LayoutVideo::kPoster ||
-      force_video_poster;
+      layout_video_.GetDisplayMode() == LayoutVideo::kPoster;
   if (!should_display_poster && !media_player)
     return;
-
-  if (paint_info.IsPrivacyPreserving()) {
-    if (should_display_poster) {
-      if (!layout_video_.ImageResource()->IsAccessAllowed()) {
-        return;
-      }
-    } else if (media_player->WouldTaintOrigin()) {
-      return;
-    }
-  }
 
   PhysicalRect replaced_rect = layout_video_.ReplacedContentRect();
   replaced_rect.Move(paint_offset);
@@ -67,8 +51,7 @@ void VideoPainter::PaintReplaced(const PaintInfo& paint_info,
 
   // Video frames are only painted in software for capturing node images via web
   // APIs.
-  bool force_software_video_paint =
-      paint_info.ShouldOmitCompositingInfo() && !force_video_poster;
+  bool force_software_video_paint = paint_info.ShouldOmitCompositingInfo();
 
   bool paint_with_foreign_layer = paint_info.phase == PaintPhase::kForeground &&
                                   !should_display_poster &&

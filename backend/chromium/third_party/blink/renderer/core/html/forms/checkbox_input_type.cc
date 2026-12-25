@@ -130,10 +130,7 @@ bool CheckboxInputType::ShouldAppearIndeterminate() const {
 
 bool CheckboxInputType::SupportsBaseAppearance(
     Element::BaseAppearanceValue value) const {
-  if (!RuntimeEnabledFeatures::AppearanceBaseEnabled()) {
-    return false;
-  }
-  return value == Element::BaseAppearanceValue::kBase;
+  return false;
 }
 
 }  // namespace blink

@@ -1243,9 +1243,6 @@ class ComputedStyle final : public ComputedStyleBase {
     return IsHorizontalWritingMode() ? ContainIntrinsicHeight()
                                      : ContainIntrinsicWidth();
   }
-  bool IsResponsivelySized() const {
-    return FrameSizing() != EFrameSizing::kAuto;
-  }
 
   // Margin utility functions.
   bool HasMarginBlockStartQuirk() const {
@@ -1769,8 +1766,7 @@ class ComputedStyle final : public ComputedStyleBase {
     // https://html.spec.whatwg.org/multipage/interaction.html#focusable-area
     return !IsEnsuredInDisplayNone() && !IsInert() &&
            Visibility() == EVisibility::kVisible &&
-           (Display() != EDisplay::kContents ||
-            RuntimeEnabledFeatures::DisplayContentsFocusableEnabled());
+           (Display() != EDisplay::kContents);
   }
 
   // `text-box-trim` utility functions.
@@ -1964,16 +1960,12 @@ class ComputedStyle final : public ComputedStyleBase {
     return HasCurrentOpacityAnimation() ||
            HasCurrentTransformRelatedAnimation() ||
            HasCurrentFilterAnimation() || HasCurrentBackdropFilterAnimation() ||
-           (RuntimeEnabledFeatures::CompositeClipPathAnimationEnabled() &&
-            HasCurrentClipPathAnimation()) ||
            HasCurrentBackgroundColorAnimation();
   }
   bool ShouldCompositeForCurrentAnimations() const {
     return HasCurrentOpacityAnimation() ||
            HasCurrentTransformRelatedAnimation() ||
-           HasCurrentFilterAnimation() || HasCurrentBackdropFilterAnimation() ||
-           (RuntimeEnabledFeatures::CompositeClipPathAnimationEnabled() &&
-            HasCurrentClipPathAnimation());
+           HasCurrentFilterAnimation() || HasCurrentBackdropFilterAnimation();
   }
   bool IsRunningTransformRelatedAnimationOnCompositor() const {
     return IsRunningTransformAnimationOnCompositor() ||
@@ -2383,9 +2375,6 @@ class ComputedStyle final : public ComputedStyleBase {
         pseudo == kPseudoIdScrollButtonBlockEnd) {
       return HasPseudoElementStyle(kPseudoIdScrollButton);
     }
-    if (pseudo == kPseudoIdOverscrollAreaParent) {
-      return IsInternalOverscrollAreaAuto();
-    }
     if (!HasPseudoElementStyle(pseudo)) {
       return false;
     }
@@ -2498,13 +2487,6 @@ class ComputedStyle final : public ComputedStyleBase {
   bool HasAnimationTrigger() const;
 
   bool HasBaseEffectiveAppearance() const;
-
-  bool IsInternalOverscrollAreaAuto() const {
-    return InternalOverscrollArea() == EInternalOverscrollArea::kAuto;
-  }
-  bool IsInternalOverscrollPositionAuto() const {
-    return InternalOverscrollPosition() == EInternalOverscrollPosition::kAuto;
-  }
 
  private:
   bool IsInlineSizeContainer() const {
@@ -2827,8 +2809,7 @@ class ComputedStyleBuilder final : public ComputedStyleBuilderBase {
     return ComputedStyle::HasEffectiveAppearance(EffectiveAppearance());
   }
   bool HasBaseAppearance() const {
-    DCHECK(RuntimeEnabledFeatures::AppearanceBaseEnabled() ||
-           Appearance() != AppearanceValue::kBase);
+    DCHECK(Appearance() != AppearanceValue::kBase);
     return Appearance() == AppearanceValue::kBaseSelect ||
            Appearance() == AppearanceValue::kBase;
   }

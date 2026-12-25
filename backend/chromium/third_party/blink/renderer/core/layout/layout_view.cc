@@ -60,7 +60,6 @@
 #include "third_party/blink/renderer/core/layout/svg/layout_svg_text.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/page/scrolling/root_scroller_controller.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
 #include "third_party/blink/renderer/core/paint/view_painter.h"
@@ -97,13 +96,6 @@ LayoutView::LayoutView(ContainerNode* document)
   SetIntrinsicLogicalWidthsDirty(kMarkOnlyThis);
 
   SetPositionState(kIsOutOfFlowPositioned);
-
-  // Update the cached bit here since the Document is made the effective root
-  // scroller before we've created the layout tree.
-  if (GetDocument().GetRootScrollerController().EffectiveRootScroller() ==
-      GetDocument()) {
-    SetIsEffectiveRootScroller(true);
-  }
 }
 
 LayoutView::~LayoutView() = default;

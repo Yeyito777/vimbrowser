@@ -1034,10 +1034,6 @@ PseudoId CSSSelectorParser::ParsePseudoElement(const String& selector_string,
   }
 
   PseudoId pseudo_id = result.GetPseudoId(result.GetPseudoType());
-  if (!PseudoElement::IsWebExposed(pseudo_id)) {
-    return kPseudoIdInvalid;
-  }
-
   switch (pseudo_id) {
     case kPseudoIdHighlight: {
       argument = result.Argument();
@@ -1867,16 +1863,6 @@ bool CSSSelectorParser::ConsumePseudo(CSSParserTokenStream& stream,
       }
 
       selector.SetNth(ab.first, ab.second, sub_selectors);
-      output_.push_back(std::move(selector));
-      return true;
-    }
-    case CSSSelector::kPseudoOverscrollAreaParent: {
-      const CSSParserToken& ident = stream.Peek();
-      if (ident.GetType() == kDelimiterToken && ident.Delimiter() == '*') {
-        selector.SetArgument(AtomicString("*"));
-      } else {
-        return false;
-      }
       output_.push_back(std::move(selector));
       return true;
     }

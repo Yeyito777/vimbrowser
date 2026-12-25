@@ -46,6 +46,9 @@ UNUSED_MEMBERS = {
     "VideoEncoderEncodeOptions.referenceBuffers": "WebCodecsVideoEncoderBuffers",
     "VideoEncoderEncodeOptions.updateBuffer": "WebCodecsVideoEncoderBuffers",
 }
+# An interface without [Exposed], so on no global scope, that only code behind
+# a feature that was off and is gone made objects of.
+UNEXPOSED = {"CanvasPaintEvent": "CanvasDrawElement"}
 PLATFORMS = {"linux": "IS_LINUX", "mac": "IS_MAC"}
 
 STUBS = {
@@ -407,6 +410,8 @@ def compare_exposure(control, new, fixed, defaults):
     # seen only through the constructs that took it, which are checked here too.
     def unseen(key):
         owner, member, _ = re.fullmatch(r"(\w+)(\.\w*)?( .*)", key).groups()
+        if defaults.get(UNEXPOSED.get(owner)) is False:
+            return True
         if f"{owner} dictionary" in control:
             return f"{owner} dictionary" not in new or bool(member) and (
                 defaults.get(UNUSED_MEMBERS.get(owner + member)) is False or

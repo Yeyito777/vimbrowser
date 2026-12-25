@@ -32,7 +32,6 @@
 #include "third_party/blink/renderer/core/dom/element_traversal.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
 #include "third_party/blink/renderer/core/dom/focus_params.h"
-#include "third_party/blink/renderer/core/dom/opaque_range.h"
 #include "third_party/blink/renderer/core/dom/shadow_root.h"
 #include "third_party/blink/renderer/core/dom/text.h"
 #include "third_party/blink/renderer/core/editing/editing_behavior.h"
@@ -176,13 +175,6 @@ void TextControlElement::DispatchBlurEvent(
 }
 
 void TextControlElement::DefaultEventHandler(Event& event) {
-  // OpaqueRange snapshots on beforeinput and commits after the value
-  // mutation, ensuring updates are visible before input listeners run.
-  if (RuntimeEnabledFeatures::OpaqueRangeEnabled() &&
-      event.type() == event_type_names::kBeforeinput && event.IsInputEvent()) {
-    CaptureOpaqueRangePreEdit();
-  }
-
   if (event.type() == event_type_names::kWebkitEditableContentChanged &&
       GetLayoutObject() && GetLayoutObject()->IsTextControl()) {
     last_change_was_user_edit_ = !GetDocument().IsRunningExecCommand();
@@ -397,17 +389,8 @@ void TextControlElement::setRangeText(const String& replacement,
   text.Append(replacement);
   text.Append(StringView(original_text, end));
 
-  // Suppress SetValue()’s automatic full-value diff within this scope to avoid
-  // emitting a duplicate OpaqueRange update; then commit the precise
-  // programmatic edit.
-  {
-    ScopedSkipValueAutoDiff skip_value_auto_diff(*this);
-    SetValue(text.ToString(), TextFieldEventBehavior::kDispatchNoEvent,
-             TextControlSetValueSelection::kDoNotSet);
-    if (RuntimeEnabledFeatures::OpaqueRangeEnabled()) {
-      CommitProgrammaticOpaqueRangeEdit(original_text, start, end);
-    }
-  }
+  SetValue(text.ToString(), TextFieldEventBehavior::kDispatchNoEvent,
+           TextControlSetValueSelection::kDoNotSet);
 
   switch (selection_mode.AsEnum()) {
     case V8SelectionMode::Enum::kSelect:
@@ -1212,7 +1195,6 @@ void TextControlElement::ScheduleSelectionchangeEvent() {
 
 void TextControlElement::Trace(Visitor* visitor) const {
   visitor->Trace(inner_editor_);
-  visitor->Trace(opaque_ranges_);
   HTMLFormControlElementWithState::Trace(visitor);
 }
 
@@ -1233,163 +1215,8 @@ TextOverflowData TextControlElement::ValueForTextOverflow() const {
   return ComputedStyleRef().TextOverflow();
 }
 
-void TextControlElement::DisconnectAllOpaqueRanges() {
-  while (!opaque_ranges_.empty()) {
-    opaque_ranges_.back()->disconnect();
-  }
-}
-
 void TextControlElement::RemovedFrom(ContainerNode& insertion_point) {
-  if (insertion_point.isConnected() &&
-      RuntimeEnabledFeatures::OpaqueRangeEnabled()) {
-    DisconnectAllOpaqueRanges();
-  }
   HTMLFormControlElementWithState::RemovedFrom(insertion_point);
-}
-
-void TextControlElement::RegisterOpaqueRange(OpaqueRange* range) {
-  opaque_ranges_.push_back(range);
-}
-
-void TextControlElement::UnregisterOpaqueRange(OpaqueRange* range) {
-  auto iter = std::ranges::find(opaque_ranges_, range);
-  if (iter != opaque_ranges_.end()) {
-    opaque_ranges_.erase(iter);
-  }
-}
-
-OpaqueRange* TextControlElement::createValueRange(
-    unsigned start_offset,
-    unsigned end_offset,
-    ExceptionState& exception_state) {
-  CHECK(RuntimeEnabledFeatures::OpaqueRangeEnabled());
-
-  const String value = Value();
-  if (start_offset > value.length() || end_offset > value.length()) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kIndexSizeError,
-        "Start or end offset exceeds value length.");
-    return nullptr;
-  }
-
-  // Auto-collapse backwards ranges to match Range behavior.
-  if (start_offset > end_offset) {
-    end_offset = start_offset;
-  }
-
-  return OpaqueRange::Create(GetDocument(), this, start_offset, end_offset);
-}
-
-void TextControlElement::NotifyOpaqueRangesOfTextChange(
-    unsigned change_offset,
-    unsigned deleted_count,
-    unsigned inserted_count) const {
-  DCHECK(RuntimeEnabledFeatures::OpaqueRangeEnabled());
-  if (opaque_ranges_.empty()) {
-    return;
-  }
-  for (const auto& range : opaque_ranges_) {
-    range->UpdateOffsetsForTextChange(change_offset, deleted_count,
-                                      inserted_count);
-  }
-}
-
-void TextControlElement::CaptureOpaqueRangePreEdit() {
-  DCHECK(RuntimeEnabledFeatures::OpaqueRangeEnabled());
-  if (opaque_ranges_.empty()) {
-    return;
-  }
-  const String old_value = InnerEditorValue();
-  const unsigned old_length = old_value.length();
-  pending_user_edit_.emplace(
-      PendingUserEditSnapshot{old_value, std::min(selectionStart(), old_length),
-                              std::min(selectionEnd(), old_length)});
-}
-
-void TextControlElement::CommitOpaqueRangeEdit() {
-  DCHECK(RuntimeEnabledFeatures::OpaqueRangeEnabled());
-  if (opaque_ranges_.empty() || !pending_user_edit_) {
-    pending_user_edit_.reset();
-    return;
-  }
-
-  // After observable value mutation and before 'input' listeners, compute and
-  // apply a selection-bounded single replace using the pre-edit baseline.
-  ApplyOpaqueRangeUpdate(pending_user_edit_->old_value,
-                         pending_user_edit_->selection_start,
-                         pending_user_edit_->selection_end);
-  pending_user_edit_.reset();
-}
-
-void TextControlElement::ApplyOpaqueRangeUpdate(const String& old_value,
-                                                unsigned sel_start,
-                                                unsigned sel_end) {
-  const String new_value = InnerEditorValue();
-  if (old_value == new_value) {
-    return;
-  }
-
-  const unsigned old_length = old_value.length();
-  const unsigned new_length = new_value.length();
-
-  // Clamp selection to valid range.
-  unsigned selection_start = std::min(sel_start, old_length);
-  unsigned selection_end = std::min(sel_end, old_length);
-  if (selection_start > selection_end) {
-    std::swap(selection_start, selection_end);
-  }
-
-  // Longest common prefix that can't advance past the original selection start.
-  unsigned prefix = 0;
-  while (prefix < old_length && prefix < new_length &&
-         old_value[prefix] == new_value[prefix]) {
-    ++prefix;
-  }
-  prefix = std::min(prefix, selection_start);
-
-  // Longest common suffix that avoids overlapping the prefix and doesn't extend
-  // beyond the original selection end.
-  const unsigned max_old_suffix = old_length - prefix;
-  const unsigned max_new_suffix = new_length - prefix;
-  // Maximum suffix length bounded by the original selection end.
-  const unsigned maximum_suffix_length = old_length - selection_end;
-  const unsigned suffix_limit =
-      std::min(max_old_suffix, std::min(max_new_suffix, maximum_suffix_length));
-
-  unsigned suffix = 0;
-  while (suffix < suffix_limit && old_value[old_length - 1 - suffix] ==
-                                      new_value[new_length - 1 - suffix]) {
-    ++suffix;
-  }
-
-  // Compute net change as a delete + insert at the prefix.
-  const unsigned deleted_count = old_length - prefix - suffix;
-  const unsigned inserted_count = new_length - prefix - suffix;
-  if (deleted_count || inserted_count) {
-    NotifyOpaqueRangesOfTextChange(prefix, deleted_count, inserted_count);
-  }
-}
-
-void TextControlElement::CommitProgrammaticOpaqueRangeEdit(
-    const String& old_value,
-    unsigned old_sel_start,
-    unsigned old_sel_end) {
-  if (!RuntimeEnabledFeatures::OpaqueRangeEnabled() || opaque_ranges_.empty()) {
-    return;
-  }
-  // Clear any pending user pre-edit snapshot to avoid applying a user-driven
-  // diff after a programmatic value change.
-  pending_user_edit_.reset();
-
-  ApplyOpaqueRangeUpdate(old_value, old_sel_start, old_sel_end);
-}
-
-void TextControlElement::SetSkipNextSetValueAutoDiff(bool should_skip) {
-  skip_next_set_value_auto_diff_ = should_skip;
-}
-
-bool TextControlElement::ShouldSkipNextSetValueAutoDiff() const {
-  return skip_next_set_value_auto_diff_;
 }
 
 }  // namespace blink

@@ -449,9 +449,4 @@ void WebSettingsImpl::SetMiddleClickPasteAllowed(bool allowed) {
   settings_->SetMiddleClickPasteAllowed(allowed);
 }
 
-void WebSettingsImpl::SetRootScrollbarThemeColor(
-    std::optional<SkColor> theme_color) {
-  settings_->SetRootScrollbarThemeColor(theme_color);
-}
-
 }  // namespace blink

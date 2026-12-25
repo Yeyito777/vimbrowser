@@ -9,7 +9,6 @@
 
 #include "base/strings/string_number_conversions.h"
 #include "content/browser/log_console_message.h"
-#include "third_party/blink/public/common/features_generated.h"
 
 using blink::mojom::EmbeddedPermissionControlClient;
 using blink::mojom::PermissionName;
@@ -42,9 +41,7 @@ void EmbeddedPermissionControlChecker::CheckPageEmbeddedPermission(
   ClientKey key(client->source(), client->permissions());
   auto& queue = client_map_[key];
 
-  if (queue.size() < kMaxPEPCPerPage ||
-      base::FeatureList::IsEnabled(
-          blink::features::kBypassPepcSecurityForTesting)) {
+  if (queue.size() < kMaxPEPCPerPage) {
     client->OnEmbeddedPermissionControlRegistered(/*allow=*/true);
   }
   queue.push_back(std::move(client));

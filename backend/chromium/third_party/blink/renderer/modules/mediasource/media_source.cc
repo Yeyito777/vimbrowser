@@ -30,15 +30,12 @@
 #include "third_party/blink/renderer/core/dom/events/event_queue.h"
 #include "third_party/blink/renderer/core/frame/deprecation/deprecation.h"
 #include "third_party/blink/renderer/core/html/media/html_media_element.h"
-#include "third_party/blink/renderer/core/html/track/audio_track_list.h"
-#include "third_party/blink/renderer/core/html/track/video_track_list.h"
 #include "third_party/blink/renderer/modules/mediasource/attachment_creation_pass_key_provider.h"
 #include "third_party/blink/renderer/modules/mediasource/cross_thread_media_source_attachment.h"
 #include "third_party/blink/renderer/modules/mediasource/handle_attachment_provider.h"
 #include "third_party/blink/renderer/modules/mediasource/media_source_handle_impl.h"
 #include "third_party/blink/renderer/modules/mediasource/same_thread_media_source_attachment.h"
 #include "third_party/blink/renderer/modules/mediasource/same_thread_media_source_tracer.h"
-#include "third_party/blink/renderer/modules/mediasource/source_buffer_track_base_supplement.h"
 #include "third_party/blink/renderer/modules/webcodecs/audio_decoder.h"
 #include "third_party/blink/renderer/modules/webcodecs/video_decoder.h"
 #include "third_party/blink/renderer/platform/bindings/exception_messages.h"
@@ -886,34 +883,6 @@ WebTimeRanges MediaSource::SeekableInternal(
   // 3. Otherwise: Return a single range with a start time of 0 and an end time
   //    equal to duration.
   return WebTimeRanges(0, source_duration);
-}
-
-void MediaSource::OnTrackChanged(TrackBase* track) {
-  // TODO(https://crbug.com/878133): Support this in MSE-in-Worker once
-  // TrackBase and TrackListBase are usable on worker and do not explicitly
-  // require an HTMLMediaElement. The update to |active_source_buffers_| will
-  // also require sending updated buffered and seekable information to the main
-  // thread, though the CTMSA itself would best know when to do that since it is
-  // this method should only be called by an attachment.
-  DCHECK(IsMainThread());
-
-  SourceBuffer* source_buffer =
-      SourceBufferTrackBaseSupplement::sourceBuffer(*track);
-  if (!source_buffer)
-    return;
-
-  DCHECK(source_buffers_->Contains(source_buffer));
-  if (track->GetType() == WebMediaPlayer::kAudioTrack) {
-    source_buffer->audioTracks().ScheduleChangeEvent();
-  } else if (track->GetType() == WebMediaPlayer::kVideoTrack) {
-    if (static_cast<VideoTrack*>(track)->selected())
-      source_buffer->videoTracks().TrackSelected(track->id());
-    source_buffer->videoTracks().ScheduleChangeEvent();
-  }
-
-  bool is_active = (source_buffer->videoTracks().selectedIndex() != -1) ||
-                   source_buffer->audioTracks().HasEnabledTrack();
-  SetSourceBufferActive(source_buffer, is_active);
 }
 
 void MediaSource::setDuration(double duration,

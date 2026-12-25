@@ -37,8 +37,8 @@ bool LayoutBox::MayIntersect(const HitTestResult& result,
                              const PhysicalOffset& accumulated_offset) const {
   NOT_DESTROYED();
   // Check if we need to do anything at all.
-  // The root scroller always fills the whole view.
-  if (IsEffectiveRootScroller()) [[unlikely]] {
+  // The LayoutView always fills the whole view.
+  if (IsLayoutView()) [[unlikely]] {
     return true;
   }
 

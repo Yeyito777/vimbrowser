@@ -136,7 +136,6 @@
 #include "third_party/blink/renderer/core/dom/document_init.h"
 #include "third_party/blink/renderer/core/dom/document_lifecycle.h"
 #include "third_party/blink/renderer/core/dom/document_parser_timing.h"
-#include "third_party/blink/renderer/core/dom/document_resize_options.h"
 #include "third_party/blink/renderer/core/dom/document_type.h"
 #include "third_party/blink/renderer/core/dom/dom_implementation.h"
 #include "third_party/blink/renderer/core/dom/element.h"
@@ -301,7 +300,6 @@
 #include "third_party/blink/renderer/core/page/plugin_script_forbidden_scope.h"
 #include "third_party/blink/renderer/core/page/pointer_lock_controller.h"
 #include "third_party/blink/renderer/core/page/scrolling/fragment_anchor.h"
-#include "third_party/blink/renderer/core/page/scrolling/root_scroller_controller.h"
 #include "third_party/blink/renderer/core/page/scrolling/snap_coordinator.h"
 #include "third_party/blink/renderer/core/page/scrolling/top_document_root_scroller_controller.h"
 #include "third_party/blink/renderer/core/page/spatial_navigation_controller.h"
@@ -868,9 +866,6 @@ Document::Document(const DocumentInit& initializer,
   // CSSFontSelector, need to initialize |style_engine_| after initializing
   // |fetcher_|.
   style_engine_ = MakeGarbageCollected<StyleEngine>(*this);
-
-  root_scroller_controller_ =
-      MakeGarbageCollected<RootScrollerController>(*this);
 
   // We depend on the url getting immediately set in subframes, but we
   // also depend on the url NOT getting immediately set in opened windows.
@@ -1685,9 +1680,8 @@ void Document::SetContentFromDOMParser(const String& content) {
     // Set the state so that the attribute cache is enabled for fragments.
     // TODO(sesse): Should we do this also for the non-fastpath parser?
     SetParsingState(kParsing);
-    const bool success = TryParsingHTMLFragment(content, *this, *body, *body,
-                                                kAllowScriptingContent,
-                                                parser_behavior, nullptr);
+    const bool success = TryParsingHTMLFragment(
+        content, *this, *body, *body, kAllowScriptingContent, parser_behavior);
     SetParsingState(kFinishedParsing);
     if (success) {
       body->ParserFinishedBuildingDocumentFragment(
@@ -2133,8 +2127,7 @@ Document::CalculateStyleAndLayoutTreeUpdateForThisDocument() const {
   if (!IsActive() || !View())
     return StyleAndLayoutTreeUpdate::kNone;
 
-  if (style_engine_->NeedsFullStyleUpdate() ||
-      OverscrollCommandTargetsDirty()) {
+  if (style_engine_->NeedsFullStyleUpdate()) {
     return StyleAndLayoutTreeUpdate::kFull;
   }
   if (!use_elements_needing_update_.empty())
@@ -2154,10 +2147,7 @@ Document::CalculateStyleAndLayoutTreeUpdateForThisDocument() const {
     return StyleAndLayoutTreeUpdate::kAnalyzed;
   if (style_engine_->NeedsLayoutTreeRebuild()) {
     // TODO(futhark): there a couple of places where call back into the top
-    // frame while recursively doing a lifecycle update. One of them are for the
-    // RootScrollerController. These should probably be post layout tasks and
-    // make this test unnecessary since the layout tree rebuild dirtiness is
-    // internal to StyleEngine::UpdateStyleAndLayoutTree().
+    // frame while recursively doing a lifecycle update.
     DCHECK(InStyleRecalc());
     return StyleAndLayoutTreeUpdate::kAnalyzed;
   }
@@ -2465,8 +2455,6 @@ void Document::UpdateStyleAndLayoutTreeForThisDocument() {
   document_animations_->UpdateAnimationTimingIfNeeded();
   EvaluateMediaQueryListIfNeeded();
   UpdateUseShadowTreesIfNeeded();
-
-  UpdateOverscrollCommandTargets();
 
   style_engine.UpdateActiveStyle();
   style_engine.UpdateCounterStyles();
@@ -3002,7 +2990,6 @@ void Document::Shutdown() {
   }
 
   GetDocumentAnimations().DetachCompositorTimelines();
-  GetDocumentAnimations().DetachCompositorTriggers();
 
   if (GetFrame()->IsLocalRoot())
     GetPage()->GetChromeClient().AttachRootLayer(nullptr, GetFrame());
@@ -3865,10 +3852,6 @@ void Document::ImplicitClose() {
 
   if (SvgExtensions())
     AccessSVGExtensions().StartAnimations();
-
-  if (RuntimeEnabledFeatures::ResponsiveIframesEnabled()) {
-    RequestResizeResponsiveIframe();
-  }
 }
 
 static bool AllDescendantsAreComplete(Document* document) {
@@ -5126,7 +5109,7 @@ void Document::EvaluateMediaQueryList() {
     media_query_matcher_->MediaFeaturesChanged();
 }
 
-void Document::LayoutViewportWasResized(const DocumentResizeOptions options) {
+void Document::LayoutViewportWasResized() {
   if (!IsActive()) {
     return;
   }
@@ -5144,9 +5127,8 @@ void Document::LayoutViewportWasResized(const DocumentResizeOptions options) {
   // Note that in the case of the initial empty document, the load may hav
   // completed before performing the first layout. Also, we need to fire a
   // resize event if the window size changes during load event dispatch.
-  if (((View() && View()->DidFirstLayout()) ||
-       load_event_progress_ == kLoadEventInProgress || IsLoadCompleted()) &&
-      !options.should_suppress_events) {
+  if ((View() && View()->DidFirstLayout()) ||
+      load_event_progress_ == kLoadEventInProgress || IsLoadCompleted()) {
     EnqueueResizeEvent();
     EnqueueVisualViewportResizeEvent();
     if (GetFrame()->IsMainFrame())
@@ -7182,10 +7164,6 @@ void Document::FinishedParsing() {
       }
     }
 
-    if (RuntimeEnabledFeatures::ResponsiveIframesEnabled()) {
-      RequestResizeResponsiveIframe();
-    }
-
     BeginLifecycleUpdatesIfRenderingReady();
 
     frame->GetIdlenessDetector()->DomContentLoadedEventFired();
@@ -7396,46 +7374,6 @@ void Document::ColorSchemeMetaChanged() {
     }
   }
   GetStyleEngine().SetPageColorSchemes(color_scheme);
-}
-
-void Document::RequestResizeResponsiveIframe(ExceptionState* exception_state) {
-  DCHECK(RuntimeEnabledFeatures::ResponsiveIframesEnabled());
-  if (!IsHTMLDocument() || !responsive_embedded_sizing_) {
-    if (exception_state) {
-      exception_state->ThrowDOMException(
-          DOMExceptionCode::kNotAllowedError,
-          "Requesting resize is allowed only from HTML documents "
-          "with `responsive-embedded-sizing` meta tags.");
-    }
-    return;
-  }
-  if (auto* owner = GetFrame()->Owner()) {
-    LocalFrameView* view = View();
-    LocalFrameView::NaturalSizeLayoutScope natural_size_scope(view);
-    UpdateStyleAndLayout(DocumentUpdateReason::kUnknown);
-    if (view->RecordNaturalDimensions()) {
-      owner->NaturalSizingInfoChanged();
-    }
-  } else if (exception_state) {
-    exception_state->ThrowDOMException(
-        DOMExceptionCode::kNotAllowedError,
-        "Requesting resize is allowed only from IFRAME content.");
-  }
-}
-
-void Document::ResponsiveEmbeddedSizingChanged() {
-  DCHECK(RuntimeEnabledFeatures::ResponsiveIframesEnabled());
-  responsive_embedded_sizing_ = false;
-  if (const auto* root_element = documentElement()) {
-    for (const HTMLMetaElement& meta_element :
-         Traversal<HTMLMetaElement>::DescendantsOf(*root_element)) {
-      if (EqualIgnoringAsciiCase(meta_element.GetName(),
-                                 keywords::kResponsiveEmbeddedSizing)) {
-        responsive_embedded_sizing_ = true;
-        break;
-      }
-    }
-  }
 }
 
 bool Document::TextScaleMetaTagPresent() const {
@@ -8086,14 +8024,7 @@ bool Document::HaveRenderBlockingResourcesLoaded() const {
 
 Locale& Document::GetCachedLocale(const AtomicString& locale) {
   AtomicString locale_key = locale;
-  if (locale.empty() ||
-      !RuntimeEnabledFeatures::LangAttributeAwareFormControlUIEnabled())
-    return Locale::DefaultLocale();
-  LocaleIdentifierToLocaleMap::AddResult result =
-      locale_cache_.insert(locale_key, nullptr);
-  if (result.is_new_entry)
-    result.stored_value->value = Locale::Create(locale_key);
-  return *(result.stored_value->value);
+  return Locale::DefaultLocale();
 }
 
 DocumentTimeline& Document::Timeline() const {
@@ -8533,7 +8464,6 @@ void Document::Trace(Visitor* visitor) const {
   visitor->Trace(hover_element_);
   visitor->Trace(active_element_);
   visitor->Trace(document_element_);
-  visitor->Trace(root_scroller_controller_);
   visitor->Trace(title_element_);
   visitor->Trace(ax_object_cache_);
   visitor->Trace(markers_);
@@ -8608,8 +8538,6 @@ void Document::Trace(Visitor* visitor) const {
   visitor->Trace(pending_link_header_preloads_);
   visitor->Trace(elements_needing_shadow_tree_);
   visitor->Trace(view_transitions_);
-  visitor->Trace(overscroll_command_targets_);
-  visitor->Trace(overscroll_command_invokers_);
   Supplementable<Document>::Trace(visitor);
   TreeScope::Trace(visitor);
   ContainerNode::Trace(visitor);
@@ -9071,65 +8999,6 @@ CustomElementRegistry* Document::EffectiveGlobalCustomElementRegistry() const {
     return registry;
   }
   return nullptr;
-}
-
-const HeapHashSet<Member<const Element>>& Document::OverscrollCommandTargets() {
-  UpdateOverscrollCommandTargets();
-  return overscroll_command_targets_;
-}
-
-void Document::UpdateOverscrollCommandTargets() {
-  if (!overscroll_command_targets_dirty_) {
-    return;
-  }
-
-  if (overscroll_command_invokers_.empty() &&
-      overscroll_command_targets_.empty()) {
-    overscroll_command_targets_dirty_ = false;
-    return;
-  }
-
-  HeapHashSet<Member<const Element>> new_targets;
-  for (Element* element : overscroll_command_invokers_) {
-    if (auto* html_element = DynamicTo<HTMLElement>(element)) {
-      if (Element* target = html_element->commandForElement()) {
-        new_targets.insert(target);
-      }
-    }
-  }
-
-  // Calculate the difference and call OverscrollTargetStateChanged.
-  for (auto& entry : overscroll_command_targets_) {
-    if (!new_targets.Contains(entry)) {
-      const_cast<Element*>(entry.Get())->OverscrollTargetStateChanged();
-    }
-  }
-  for (auto& entry : new_targets) {
-    if (!overscroll_command_targets_.Contains(entry)) {
-      const_cast<Element*>(entry.Get())->OverscrollTargetStateChanged();
-    }
-  }
-
-  overscroll_command_targets_ = std::move(new_targets);
-  overscroll_command_targets_dirty_ = false;
-}
-
-// We require either the invokers list to be non-empty (so we have some invokers
-// to process) or the existing targets list to be non-empty (because we might
-// have some "old" targets that need re-processing).
-bool Document::OverscrollCommandTargetsDirty() const {
-  return overscroll_command_targets_dirty_ &&
-         (!overscroll_command_invokers_.empty() ||
-          !overscroll_command_targets_.empty());
-}
-void Document::MarkOverscrollCommandTargetsDirty() {
-  overscroll_command_targets_dirty_ = true;
-}
-void Document::AddOverscrollCommandInvoker(Element& invoker) {
-  overscroll_command_invokers_.insert(&invoker);
-}
-void Document::RemoveOverscrollCommandInvoker(Element& invoker) {
-  overscroll_command_invokers_.erase(&invoker);
 }
 
 template class CORE_TEMPLATE_EXPORT Supplement<Document>;

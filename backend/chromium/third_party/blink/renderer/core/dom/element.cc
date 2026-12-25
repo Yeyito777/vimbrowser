@@ -198,8 +198,6 @@
 #include "third_party/blink/renderer/core/html/html_html_element.h"
 #include "third_party/blink/renderer/core/html/html_image_element.h"
 #include "third_party/blink/renderer/core/html/html_link_element.h"
-#include "third_party/blink/renderer/core/html/html_menu_item_element.h"
-#include "third_party/blink/renderer/core/html/html_menu_list_element.h"
 #include "third_party/blink/renderer/core/html/html_plugin_element.h"
 #include "third_party/blink/renderer/core/html/html_quote_element.h"
 #include "third_party/blink/renderer/core/html/html_script_element.h"
@@ -230,13 +228,11 @@
 #include "third_party/blink/renderer/core/layout/layout_view.h"
 #include "third_party/blink/renderer/core/layout/svg/layout_svg_root.h"
 #include "third_party/blink/renderer/core/loader/render_blocking_resource_manager.h"
-#include "third_party/blink/renderer/core/overscroll/overscroll_area_tracker.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/focus_controller.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/page/page_animator.h"
 #include "third_party/blink/renderer/core/page/pointer_lock_controller.h"
-#include "third_party/blink/renderer/core/page/scrolling/root_scroller_controller.h"
 #include "third_party/blink/renderer/core/page/spatial_navigation.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
@@ -363,38 +359,6 @@ class DisplayLockStyleScope {
   bool did_update_children_ = false;
 };
 
-ScrollDirectionPhysical GetPhysicalDirectionForCommand(
-    CommandEventType command,
-    const ComputedStyle& style) {
-  if (command == CommandEventType::kPageUp) {
-    return kScrollUp;
-  } else if (command == CommandEventType::kPageDown) {
-    return kScrollDown;
-  } else if (command == CommandEventType::kPageLeft) {
-    return kScrollLeft;
-  } else if (command == CommandEventType::kPageRight) {
-    return kScrollRight;
-  } else {
-    LogicalToPhysical<bool> mapping(
-        style.GetWritingDirection(),
-        command == CommandEventType::kPageInlineStart,
-        command == CommandEventType::kPageInlineEnd,
-        command == CommandEventType::kPageBlockStart,
-        command == CommandEventType::kPageBlockEnd);
-
-    if (mapping.Top()) {
-      return kScrollUp;
-    } else if (mapping.Bottom()) {
-      return kScrollDown;
-    } else if (mapping.Left()) {
-      return kScrollLeft;
-    } else if (mapping.Right()) {
-      return kScrollRight;
-    }
-  }
-  NOTREACHED();
-}
-
 bool IsRootEditableElementWithCounting(const Element& element) {
   bool is_editable = IsRootEditableElement(element);
   Document& doc = element.GetDocument();
@@ -502,9 +466,6 @@ bool IsElementReflectionAttribute(const QualifiedName& name) {
     return true;
   }
   if (name == html_names::kInterestforAttr) {
-    return true;
-  }
-  if (name == html_names::kSelectedcontentelementAttr) {
     return true;
   }
   return false;
@@ -944,14 +905,6 @@ bool Element::IsFocusableStyle(UpdateBehavior update_behavior) const {
     return layout_object->StyleRef().IsFocusable();
   }
 
-  if (HasDisplayContentsStyle() &&
-      RuntimeEnabledFeatures::DisplayContentsFocusableEnabled()) {
-    if (const ComputedStyle* style =
-            ComputedStyle::NullifyEnsured(GetComputedStyle())) {
-      return style->IsFocusable();
-    }
-  }
-
   // If a canvas represents embedded content, its descendants are not rendered.
   // But they are still allowed to be focusable as long as their style allows
   // focus, their canvas is rendered, and its style allows focus.
@@ -1230,9 +1183,6 @@ void Element::SetElementAttribute(const QualifiedName& name, Element* element) {
   if (isConnected()) {
     if (AXObjectCache* cache = GetDocument().ExistingAXObjectCache()) {
       cache->HandleAttributeChanged(name, this);
-    }
-    if (name == html_names::kCommandforAttr) {
-      GetDocument().MarkOverscrollCommandTargetsDirty();
     }
   }
 }
@@ -2848,7 +2798,7 @@ bool Element::ScrollLayoutBoxBy(
   std::unique_ptr<cc::SnapSelectionStrategy> strategy =
       cc::SnapSelectionStrategy::CreateForDisplacement(
           current_position, displacement,
-          RuntimeEnabledFeatures::FractionalScrollOffsetsEnabled());
+          /*use_fractional_offsets=*/false);
   new_position =
       scrollable_area->GetSnapPositionAndSetTarget(*strategy).value_or(
           new_position);
@@ -2953,7 +2903,7 @@ bool Element::ScrollFrameBy(
   std::unique_ptr<cc::SnapSelectionStrategy> strategy =
       cc::SnapSelectionStrategy::CreateForDisplacement(
           current_position, displacement,
-          RuntimeEnabledFeatures::FractionalScrollOffsetsEnabled());
+          /*use_fractional_offsets=*/false);
   new_position =
       viewport->GetSnapPositionAndSetTarget(*strategy).value_or(new_position);
 
@@ -2999,33 +2949,6 @@ bool Element::ScrollFrameTo(
 
   return viewport->SetProgrammaticScrollOffset(
       new_offset, cc::ScrollSourceType::kAbsoluteScroll, scroll_behavior);
-}
-
-bool Element::HandleScrollByPageCommand(CommandEventType command) {
-  DCHECK(RuntimeEnabledFeatures::HTMLCommandForScrollCommandsEnabled());
-
-  if (!InActiveDocument()) {
-    return false;
-  }
-
-  GetDocument().UpdateStyleAndLayoutForNode(this,
-                                            DocumentUpdateReason::kJavaScript);
-
-  LayoutBox* box = GetLayoutBoxForScrolling();
-  if (!box) {
-    return false;
-  }
-
-  // TODO(457939344): Support root scroller.
-  PaintLayerScrollableArea* scrollable_area = box->GetScrollableArea();
-  if (!scrollable_area) {
-    return false;
-  }
-
-  ScrollDirectionPhysical physical_direction =
-      GetPhysicalDirectionForCommand(command, *box->Style());
-
-  return scrollable_area->ScrollByPageWithSnap(physical_direction);
 }
 
 gfx::Rect Element::BoundsInWidget() const {
@@ -3536,11 +3459,6 @@ void Element::AttributeChanged(const AttributeModificationParams& params) {
           .GetRenderBlockingResourceManager()
           ->RemovePendingParsingElement(GetIdAttribute(), this);
     }
-
-    if (isConnected() &&
-        (!params.old_value.empty() || !params.new_value.empty())) {
-      GetDocument().MarkOverscrollCommandTargetsDirty();
-    }
   } else if (name == html_names::kClassAttr) {
     if (params.old_value == params.new_value &&
         params.reason != AttributeModificationReason::kByMoveToNewDocument &&
@@ -3596,17 +3514,6 @@ void Element::AttributeChanged(const AttributeModificationParams& params) {
     // any.
     if (parentNode()) {
       UpdateFocusgroup(params.new_value);
-    }
-  } else if (RuntimeEnabledFeatures::OverscrollGesturesEnabled() &&
-             name == html_names::kOverscrollcontainerAttr) {
-    if (params.new_value.IsNull() || params.old_value.IsNull()) {
-      // TODO(crbug.com/467968812): We can optimize this in some cases since a
-      // container that disappears necessarily adds its elements to the
-      // ancestor container. However, if the container appears, it's harder to
-      // figure out which elements are contained by it without doing a subtree
-      // recalc.
-      SetNeedsStyleRecalc(kSubtreeStyleChange,
-                          StyleChangeReasonForTracing::FromAttribute(name));
     }
   } else if (IsStyledElement()) {
     if (name == html_names::kStyleAttr) {
@@ -4048,10 +3955,6 @@ Node::InsertionNotificationRequest Element::InsertedInto(
     }
   }
 
-  if (insertion_point.isConnected() && !GetIdAttribute().empty()) {
-    GetDocument().MarkOverscrollCommandTargetsDirty();
-  }
-
   return kInsertionDone;
 }
 
@@ -4173,8 +4076,6 @@ void Element::RemovedFrom(ContainerNode& insertion_point) {
 
   RecomputeDirectionFromParent();
 
-  document.GetRootScrollerController().ElementRemoved(*this);
-
   if (IsInTopLayer() && !document.StatePreservingAtomicMoveInProgress()) {
     Fullscreen::ElementRemoved(*this);
     document.RemoveFromTopLayerImmediately(this);
@@ -4221,27 +4122,6 @@ void Element::RemovedFrom(ContainerNode& insertion_point) {
     frame->GetEditor().ElementRemoved(this);
     frame->GetEventHandler().ElementRemoved(this);
   }
-
-  // Removing an element means that we should remove this overscroll area,
-  // since we won't visit this node during style when we typically would do
-  // this. There may be another element with the same ID that we discover
-  // during the style walk, but that's OK since we will just add it back to
-  // the overscroll area.
-  // We do this outside of the OverscrollCommandTargets check since we could,
-  // for instance, remove the element's id first and then remove it from the
-  // DOM.
-  if (auto* container = GetOverscrollContainer()) {
-    container->GetOverscrollAreaTracker()->RemoveOverscroll(this);
-  }
-
-  // Remove all of the overscroll areas from this tracker.
-  if (auto* tracker = GetOverscrollAreaTracker()) {
-    tracker->RemoveAllOverscroll();
-  }
-
-  if (was_in_document && !GetIdAttribute().empty()) {
-    document.MarkOverscrollCommandTargetsDirty();
-  }
 }
 
 void Element::AttachColumnPseudoElements(AttachContext& context) {
@@ -4263,31 +4143,6 @@ void Element::DetachColumnPseudoElements(bool performing_reattach) {
 void Element::AttachLayoutTree(AttachContext& context) {
   DCHECK(GetDocument().InStyleRecalc() ||
          GetDocument().GetStyleEngine().InScrollMarkersAttachment());
-
-  // Elements that are the targets of toggle-overscroll buttons are added
-  // as direct children of the ::-internal-overscroll-area-parent
-  // pseudo-element generated for them. E.g.
-  // <div id=container overscrollcontainer>
-  //   <div id=menu></div>
-  //   <button id=button command=toggle-overscroll commandfor=menu></button>
-  // </div>
-  // Generates the following layout structure:
-  // - #container
-  //   - ::-internal-overscroll-area-parent
-  //     - #menu
-  //   - #button
-  if (PseudoElement* pseudo_element =
-          GetPseudoElement(kPseudoIdOverscrollAreaParent)) {
-    if (context.parent != pseudo_element->GetLayoutObject()) {
-      AttachContext overscroll_area_context(context);
-      overscroll_area_context.parent = pseudo_element->GetLayoutObject();
-      overscroll_area_context.previous_in_flow = nullptr;
-      overscroll_area_context.next_sibling = nullptr;
-      overscroll_area_context.next_sibling_valid = true;
-      AttachLayoutTree(overscroll_area_context);
-      return;
-    }
-  }
 
   StyleEngine& style_engine = GetDocument().GetStyleEngine();
 
@@ -4903,18 +4758,7 @@ void Element::RecalcStyle(const StyleRecalcChange change,
                         child_recalc_context);
     UpdateColumnPseudoElements(child_change, child_recalc_context);
 
-    if (IsA<HTMLMenuItemElement>(this)) {
-      UpdatePseudoElement(kPseudoIdCheckMark, child_change,
-                          child_recalc_context);
-    }
-
     if (DynamicTo<HTMLOptionElement>(this)) {
-      UpdatePseudoElement(kPseudoIdCheckMark, child_change,
-                          child_recalc_context);
-    }
-
-    if (DynamicTo<HTMLInputElement>(this) &&
-        RuntimeEnabledFeatures::AppearanceBaseEnabled()) {
       UpdatePseudoElement(kPseudoIdCheckMark, child_change,
                           child_recalc_context);
     }
@@ -4973,8 +4817,6 @@ void Element::RecalcStyle(const StyleRecalcChange change,
                                      child_recalc_context);
     }
 
-    UpdatePseudoElement(kPseudoIdOverscrollAreaParent, child_change,
-                        child_recalc_context);
     UpdateTransitionPseudoElements(child_change, child_recalc_context);
   }
 
@@ -5250,36 +5092,6 @@ StyleRecalcChange Element::RecalcOwnStyle(
     // null to make sure we don't mark for re-attachment if the new style is
     // null.
     old_style = nullptr;
-  }
-
-  // If we have an overscroll container, but it's the wrong one or we shouldn't
-  // have one, remove this element from the overscroll container (which should
-  // also clear GetOverscrollContainer() on `this`).
-  if (GetOverscrollContainer() &&
-      (!new_style || !new_style->IsInternalOverscrollPositionAuto() ||
-       GetOverscrollContainer() != style_recalc_context.overscroll_container)) {
-    auto* tracker = GetOverscrollContainer()->GetOverscrollAreaTracker();
-    // We should've created a tracker when we set the GetOverscrollContainer on
-    // `this`.
-    CHECK(tracker);
-    tracker->RemoveOverscroll(this);
-    // We may need to remove this element's ::-internal-overscroll-area-parent.
-    child_change =
-        child_change.EnsureAtLeast(StyleRecalcChange::kUpdatePseudoElements);
-  }
-  // If we no longer an overscroll container, but need one, add this element to
-  // the context overscroll container.
-  if (!GetOverscrollContainer() && new_style &&
-      new_style->IsInternalOverscrollPositionAuto()) {
-    // Note that we don't do anything special if there is no overscroll
-    // container.
-    if (style_recalc_context.overscroll_container) {
-      style_recalc_context.overscroll_container->EnsureOverscrollAreaTracker()
-          .AddOverscroll(this);
-      // We need to add a ::-internal-overscroll-area-parent for this element.
-      child_change =
-          child_change.EnsureAtLeast(StyleRecalcChange::kUpdatePseudoElements);
-    }
   }
 
   if (!new_style) {
@@ -5663,7 +5475,6 @@ void Element::RebuildLayoutTree(WhitespaceAttacher& whitespace_attacher) {
       child_attacher = &whitespace_attacher;
     }
     RebuildTransitionLayoutTree(*child_attacher);
-    RebuildOverscrollAreaLayoutTree(*child_attacher);
     RebuildPseudoElementLayoutTree(kPseudoIdAfter, *child_attacher);
     RebuildPseudoElementLayoutTree(kPseudoIdPickerIcon, *child_attacher);
     RebuildPseudoElementLayoutTree(kPseudoIdInterestHint, *child_attacher);
@@ -5779,51 +5590,6 @@ void Element::RebuildTransitionLayoutTree(
       };
   ViewTransitionUtils::ForEachTransitionPseudo(
       *this, rebuild_pseudo_tree, ViewTransitionUtils::Filter::kDirectChildren);
-}
-
-void Element::RebuildOverscrollAreaLayoutTree(
-    WhitespaceAttacher& whitespace_attacher) {
-  OverscrollAreaTracker* overscroll_area_tracker = GetOverscrollAreaTracker();
-  if (!overscroll_area_tracker) {
-    return;
-  }
-
-  for (Element* overscroll_area :
-       overscroll_area_tracker->DOMSortedElements()) {
-    PseudoElement* pseudo_element =
-        overscroll_area->GetPseudoElement(kPseudoIdOverscrollAreaParent);
-    pseudo_element->RebuildLayoutTree(whitespace_attacher);
-    CHECK(pseudo_element->GetLayoutObject());
-  }
-}
-
-void Element::AttachOverscrollPseudoElements(AttachContext& context) {
-  OverscrollAreaTracker* overscroll_area_tracker = GetOverscrollAreaTracker();
-  if (!overscroll_area_tracker) {
-    return;
-  }
-
-  for (Element* overscroll_area :
-       overscroll_area_tracker->DOMSortedElements()) {
-    PseudoElement* pseudo_element =
-        overscroll_area->GetPseudoElement(kPseudoIdOverscrollAreaParent);
-    pseudo_element->AttachLayoutTree(context);
-    CHECK(pseudo_element->GetLayoutObject());
-  }
-}
-
-void Element::DetachOverscrollPseudoElements(bool performing_reattach) {
-  OverscrollAreaTracker* overscroll_area_tracker = GetOverscrollAreaTracker();
-  if (!overscroll_area_tracker) {
-    return;
-  }
-
-  for (Element* overscroll_area :
-       overscroll_area_tracker->DOMSortedElements()) {
-    PseudoElement* pseudo_element =
-        overscroll_area->GetPseudoElement(kPseudoIdOverscrollAreaParent);
-    pseudo_element->DetachLayoutTree(performing_reattach);
-  }
 }
 
 void Element::AttachTransitionPseudoElements(AttachContext& context) {
@@ -8395,14 +8161,6 @@ void Element::ActiveViewTransitionTypeStateChanged() {
   PseudoStateChanged(CSSSelector::kPseudoActiveViewTransitionType);
 }
 
-void Element::OverscrollTargetStateChanged() {
-  SetNeedsStyleRecalc(kLocalStyleChange,
-                      StyleChangeReasonForTracing::CreateWithExtraData(
-                          style_change_reason::kPseudoClass,
-                          style_change_extra_data::g_overscroll_target));
-  PseudoStateChanged(CSSSelector::kPseudoOverscrollTarget);
-}
-
 void Element::FocusWithinStateChanged() {
   if (GetComputedStyle() && GetComputedStyle()->AffectedByFocusWithin()) {
     StyleChangeType change_type =
@@ -9696,22 +9454,7 @@ bool Element::ShouldStoreComputedStyle(const ComputedStyle& style) const {
     }
   }
 
-  // The base appearance datalist element is display:none by default but also
-  // needs to have a computed appearance value, so it is given the same
-  // treatment as the select element's popover above.
-  if (RuntimeEnabledFeatures::CustomizableComboboxEnabled()) {
-    if (IsA<HTMLDataListElement>(this) &&
-        SupportsBaseAppearance(style.EffectiveAppearance())) {
-      return true;
-    }
-  }
-
   return style.Display() == EDisplay::kContents;
-}
-
-bool Element::IsInCanvasSubtree() const {
-  auto* parent = ParentOrShadowHostElement();
-  return parent && parent->IsCanvasOrInCanvasSubtree();
 }
 
 AtomicString Element::ComputeInheritedLanguage() const {
@@ -10437,11 +10180,6 @@ bool Element::CanGeneratePseudoElement(PseudoId pseudo_id) const {
   if (pseudo_id == kPseudoIdFirstLetter && IsSVGElement()) {
     return false;
   }
-  if (pseudo_id == kPseudoIdOverscrollAreaParent) {
-    // We set or remove our overscroll container in RecalcOwnStyle. Its presence
-    // indicates if we need an overscroll area parent for this element.
-    return GetOverscrollContainer();
-  }
   if (pseudo_id == kPseudoIdCheckMark) {
     // We want to avoid the performance cost of generating the checkmark for
     // old-style selects.
@@ -10457,14 +10195,7 @@ bool Element::CanGeneratePseudoElement(PseudoId pseudo_id) const {
       }
       return false;
     };
-    const HTMLMenuItemElement* menu_item = DynamicTo<HTMLMenuItemElement>(this);
-    const bool checkable_menu_item = menu_item && menu_item->IsCheckable();
-    const HTMLInputElement* input = DynamicTo<HTMLInputElement>(this);
-    const bool base_checkable_input =
-        RuntimeEnabledFeatures::AppearanceBaseEnabled() && input &&
-        input->IsAppearanceBase() && input->IsCheckable();
-    if (!is_option_in_appearance_base_select(this) && !checkable_menu_item &&
-        !base_checkable_input) {
+    if (!is_option_in_appearance_base_select(this)) {
       return false;
     }
   }
@@ -11803,16 +11534,6 @@ Element* Element::InterestForElement() const {
   Element* target =
       GetElementAttributeResolvingReferenceTarget(html_names::kInterestforAttr);
 
-  // A `<menuitem>` can be an implicit interest invoker, if it has a command
-  // invoker pointing to a `<menulist>`. If the element has an explicit
-  // `interestfor` attribute, that overrides the implicit one provided by menus.
-  if (!target) {
-    if (auto* menu_item = DynamicTo<HTMLMenuItemElement>(this)) {
-      if (HTMLMenuListElement* sub_menu = menu_item->GetInvokedSubmenu()) {
-        target = sub_menu;
-      }
-    }
-  }
   if (!target) {
     return nullptr;
   }
@@ -12784,7 +12505,6 @@ Element* Element::ImplicitAnchorElement() const {
       case kPseudoIdScrollButtonInlineStart:
       case kPseudoIdScrollButtonInlineEnd:
       case kPseudoIdScrollButtonBlockEnd:
-      case kPseudoIdOverscrollAreaParent:
         return parentElement();
       default:
         return nullptr;
@@ -12991,34 +12711,6 @@ bool Element::SupportsBaseAppearance(AppearanceValue appearance_value) const {
     return SupportsBaseAppearanceInternal(*base_appearance_value);
   }
   return false;
-}
-
-OverscrollAreaTracker& Element::EnsureOverscrollAreaTracker() {
-  return UnpackAndRefresh(EnsureRareData().EnsureOverscrollAreaTracker(this));
-}
-
-OverscrollAreaTracker* Element::GetOverscrollAreaTracker() const {
-  if (const ElementRareDataVector* data = RareData()) {
-    return data->OverscrollAreaTracker();
-  }
-  return nullptr;
-}
-
-Element* Element::GetOverscrollContainer() const {
-  if (const ElementRareDataVector* data = RareData()) {
-    return data->GetOverscrollContainer();
-  }
-  return nullptr;
-}
-
-void Element::SetOverscrollContainer(Element* element) {
-  data_ = EnsureRareData().SetOverscrollContainer(element);
-}
-
-void Element::ClearOverscrollContainer() {
-  if (ElementRareDataVector* data = RareData()) {
-    data->ClearOverscrollContainer();
-  }
 }
 
 }  // namespace blink

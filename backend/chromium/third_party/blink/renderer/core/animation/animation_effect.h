@@ -90,7 +90,6 @@ class CORE_EXPORT AnimationEffect : public ScriptWrappable {
   Timing::Phase GetPhase() const { return EnsureCalculated().phase; }
   bool IsCurrent() const { return EnsureCalculated().is_current; }
   bool IsInEffect() const { return EnsureCalculated().is_in_effect; }
-  bool IsInPlay() const { return EnsureCalculated().is_in_play; }
   std::optional<double> CurrentIteration() const {
     return EnsureCalculated().current_iteration;
   }

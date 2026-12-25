@@ -363,10 +363,6 @@ void DrawingBuffer::SetIsInHiddenPage(bool hidden) {
   gl_->Flush();
 }
 
-void DrawingBuffer::SetHdrMetadata(const gfx::HDRMetadata& hdr_metadata) {
-  hdr_metadata_ = hdr_metadata;
-}
-
 bool DrawingBuffer::RequiresAlphaChannelToBePreserved() {
   return client_->DrawingBufferClientIsBoundForDraw() &&
          DefaultBufferRequiresAlphaChannelToBePreserved();
@@ -462,7 +458,6 @@ bool DrawingBuffer::PrepareTransferableResource(
     *out_resource = viz::TransferableResource::Make(
         shared_image, viz::TransferableResource::ResourceSource::kDrawingBuffer,
         sync_token);
-    out_resource->hdr_metadata = hdr_metadata_;
     out_resource->is_low_latency_rendering = shared_image->usage().Has(
         gpu::SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE);
   } else {
@@ -484,7 +479,6 @@ bool DrawingBuffer::PrepareTransferableResource(
         viz::TransferableResource::ResourceSource::kDrawingBuffer,
         resource.sync_token);
 
-    out_resource->hdr_metadata = hdr_metadata_;
     out_resource->is_low_latency_rendering = resource.shared_image->usage().Has(
         gpu::SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE);
 
@@ -800,8 +794,9 @@ DrawingBuffer::ExportLowLatencyCanvasResource() {
 
   return ExternalCanvasResource::Create(
       back_color_buffer_->shared_image, sync_token,
-      viz::TransferableResource::ResourceSource::kDrawingBuffer, hdr_metadata_,
-      viz::ReleaseCallback(), context_provider_->GetWeakPtr());
+      viz::TransferableResource::ResourceSource::kDrawingBuffer,
+      gfx::HDRMetadata(), viz::ReleaseCallback(),
+      context_provider_->GetWeakPtr());
 }
 
 scoped_refptr<CanvasResource> DrawingBuffer::ExportCanvasResource() {
@@ -824,8 +819,9 @@ scoped_refptr<CanvasResource> DrawingBuffer::ExportCanvasResource() {
 
   return ExternalCanvasResource::Create(
       client_si, sync_token,
-      viz::TransferableResource::ResourceSource::kDrawingBuffer, hdr_metadata_,
-      std::move(out_release_callback), context_provider_->GetWeakPtr());
+      viz::TransferableResource::ResourceSource::kDrawingBuffer,
+      gfx::HDRMetadata(), std::move(out_release_callback),
+      context_provider_->GetWeakPtr());
 }
 
 DrawingBuffer::ColorBuffer::ColorBuffer(

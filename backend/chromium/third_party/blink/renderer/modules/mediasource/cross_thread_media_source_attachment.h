@@ -12,10 +12,6 @@
 #include "base/thread_annotations.h"
 #include "base/types/pass_key.h"
 #include "third_party/blink/public/platform/web_time_range.h"
-#include "third_party/blink/renderer/core/html/track/audio_track.h"
-#include "third_party/blink/renderer/core/html/track/audio_track_list.h"
-#include "third_party/blink/renderer/core/html/track/video_track.h"
-#include "third_party/blink/renderer/core/html/track/video_track_list.h"
 #include "third_party/blink/renderer/modules/mediasource/attachment_creation_pass_key_provider.h"
 #include "third_party/blink/renderer/modules/mediasource/media_source.h"
 #include "third_party/blink/renderer/modules/mediasource/media_source_attachment_supplement.h"
@@ -29,10 +25,6 @@ namespace blink {
 class CrossThreadMediaSourceAttachment final
     : public MediaSourceAttachmentSupplement {
  public:
-  // For use by Remove{Audio,Video}TracksFromMediaElements' and
-  // AddMainThread{Audio,Video}TrackToMediaElements' internal helpers.
-  enum class TrackAddRemovalType { kAudio, kVideo };
-
   // The only intended callers of this constructor are restricted to those able
   // to obtain an AttachmentCreationPasskeyProvider's pass key. This method is
   // expected to only be called in a worker thread context. The raw pointer is
@@ -63,31 +55,12 @@ class CrossThreadMediaSourceAttachment final
       EXCLUSIVE_LOCKS_REQUIRED(attachment_state_lock_);
   bool GetElementError(MediaSourceTracer* tracer) final
       EXCLUSIVE_LOCKS_REQUIRED(attachment_state_lock_);
-  AudioTrackList* CreateAudioTrackList(MediaSourceTracer* tracer) final;
-  VideoTrackList* CreateVideoTrackList(MediaSourceTracer* tracer) final;
-  void AddAudioTrackToMediaElement(MediaSourceTracer* tracer,
-                                   AudioTrack* track) final;
   void AddVideoTrackToMediaElement(MediaSourceTracer* tracer,
-                                   VideoTrack* track) final;
-  void RemoveAudioTracksFromMediaElement(MediaSourceTracer* tracer,
-                                         Vector<String> audio_ids,
-                                         bool enqueue_change_event) final
+                                   String id,
+                                   bool selected) final
       EXCLUSIVE_LOCKS_REQUIRED(attachment_state_lock_);
   void RemoveVideoTracksFromMediaElement(MediaSourceTracer* tracer,
-                                         Vector<String> video_ids,
-                                         bool enqueue_change_event) final
-      EXCLUSIVE_LOCKS_REQUIRED(attachment_state_lock_);
-  void AddMainThreadAudioTrackToMediaElement(String id,
-                                             String kind,
-                                             String label,
-                                             String language,
-                                             bool enabled) final
-      EXCLUSIVE_LOCKS_REQUIRED(attachment_state_lock_);
-  void AddMainThreadVideoTrackToMediaElement(String id,
-                                             String kind,
-                                             String label,
-                                             String language,
-                                             bool selected) final
+                                         Vector<String> video_ids) final
       EXCLUSIVE_LOCKS_REQUIRED(attachment_state_lock_);
   void OnMediaSourceContextDestroyed() final
       EXCLUSIVE_LOCKS_REQUIRED(attachment_state_lock_);
@@ -134,8 +107,6 @@ class CrossThreadMediaSourceAttachment final
 
   WebTimeRanges SeekableInternal(MediaSourceTracer* tracer) const final
       LOCKS_EXCLUDED(attachment_state_lock_);
-  void OnTrackChanged(MediaSourceTracer* tracer, TrackBase*) final
-      LOCKS_EXCLUDED(attachment_state_lock_);
 
   void OnElementTimeUpdate(double time) final
       LOCKS_EXCLUDED(attachment_state_lock_);
@@ -152,28 +123,9 @@ class CrossThreadMediaSourceAttachment final
  private:
   ~CrossThreadMediaSourceAttachment() override;
 
-  void RemoveTracksFromMediaElementInternal(TrackAddRemovalType track_type,
-                                            Vector<String> track_ids,
-                                            bool enqueue_change_event)
-      EXCLUSIVE_LOCKS_REQUIRED(attachment_state_lock_);
-  void RemoveTracksFromMediaElementOnMainThread(TrackAddRemovalType track_type,
-                                                Vector<String> track_ids,
-                                                bool enqueue_change_event)
+  void RemoveVideoTracksFromMediaElementOnMainThread(Vector<String> video_ids)
       LOCKS_EXCLUDED(attachment_state_lock_);
-
-  void AddTrackToMediaElementInternal(TrackAddRemovalType track_type,
-                                      String id,
-                                      String kind,
-                                      String label,
-                                      String language,
-                                      bool enable_or_select)
-      EXCLUSIVE_LOCKS_REQUIRED(attachment_state_lock_);
-  void AddTrackToMediaElementOnMainThread(TrackAddRemovalType track_type,
-                                          String id,
-                                          String kind,
-                                          String label,
-                                          String language,
-                                          bool enable_or_select)
+  void AddVideoTrackToMediaElementOnMainThread(String id, bool selected)
       LOCKS_EXCLUDED(attachment_state_lock_);
 
   void CompleteAttachingToMediaElementOnWorkerThread(

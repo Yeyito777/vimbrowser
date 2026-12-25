@@ -498,9 +498,7 @@ void DisplayLockContext::UpgradeForcedScope(ForcedPhase old_phase,
 
     if (emit_warnings && document_ &&
         document_->GetAgent().isolate()->InContext() && element_ &&
-        (!IsActivatable(DisplayLockActivationReason::kAny) ||
-         RuntimeEnabledFeatures::
-             WarnOnContentVisibilityRenderAccessEnabled())) {
+        (!IsActivatable(DisplayLockActivationReason::kAny))) {
       document_->GetDisplayLockDocumentState().IssueForcedRenderWarning(
           element_);
     }

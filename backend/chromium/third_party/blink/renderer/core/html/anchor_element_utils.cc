@@ -147,12 +147,6 @@ void AnchorElementUtils::HandleRelAttribute(FrameLoadRequest& frame_request,
        !HasRel(link_relations, kRelationOpener))) {
     frame_request.SetNoOpener();
   }
-  if (RuntimeEnabledFeatures::RelOpenerBcgDependencyHintEnabled(
-          execution_context) &&
-      HasRel(link_relations, kRelationOpener) &&
-      !frame_request.GetWindowFeatures().noopener) {
-    frame_request.SetExplicitOpener();
-  }
 }
 
 bool AnchorElementUtils::HasRel(uint32_t link_relations, uint32_t relation) {

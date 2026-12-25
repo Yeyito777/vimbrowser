@@ -10,5 +10,4 @@ enum TimelinePhase { "inactive", "before", "active", "after" };
 ] interface AnimationTimeline {
     readonly attribute CSSNumberish? currentTime;
     readonly attribute CSSNumberish? duration;
-    [RuntimeEnabled=ScrollTimelineCurrentTime] CSSNumericValue? getCurrentTime(optional DOMString rangeName = "cover");
 };

@@ -39,7 +39,6 @@
 #include "third_party/blink/renderer/platform/graphics/paint/scoped_paint_chunk_properties.h"
 #include "third_party/blink/renderer/platform/graphics/static_bitmap_image.h"
 #include "third_party/blink/renderer/platform/loader/fetch/media_timing.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_copier_std.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
 #include "third_party/blink/renderer/platform/wtf/functional.h"
@@ -183,13 +182,12 @@ void PaintTimingDetector::NotifyFirstVideoFrame(
     LocalFrameView* frame_view = object.GetFrameView();
     CHECK(frame_view);
     // crbug.com/434659231: Recording this as an LCP candidate and setting the
-    // presentation time (without ReportFirstFrameTimeAsRenderTime) depends on
+    // presentation time depends on
     // the next main frame, which we request here. This is flag-guarded for hard
     // LCP, since it might move metrics; for soft navs, do this unconditionally
     // since this is still experimental and we want accurate behavior for origin
     // trial along with attributing video src changes (crbug.com/434215966).
-    if (RuntimeEnabledFeatures::RequestMainFrameAfterFirstVideoFrameEnabled() ||
-        !frame_view->GetPaintTimingDetector()
+    if (!frame_view->GetPaintTimingDetector()
              .GetImagePaintTimingDetector()
              .IsRecordingLargestImagePaint()) {
       frame_view->ScheduleAnimation();

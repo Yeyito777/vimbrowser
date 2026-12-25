@@ -1834,14 +1834,8 @@ gfx::PointF ScrollTree::GetScrollOffsetForScrollTimeline(
 
 gfx::Vector2dF ScrollTree::PullDeltaForMainThread(
     SyncedScrollOffset* scroll_offset,
-    bool use_fractional_deltas,
     bool next_bmf) {
   DCHECK(property_trees()->is_active());
-
-  // Once this setting is enabled, all the complicated rounding logic below can
-  // go away.
-  if (use_fractional_deltas)
-    return scroll_offset->PullDeltaForMainThread(next_bmf);
 
   // TODO(flackr): We should pass the fractional scroll deltas when Blink fully
   // supports fractional scrolls. crbug.com/414283.
@@ -1865,7 +1859,6 @@ gfx::Vector2dF ScrollTree::PullDeltaForMainThread(
 void ScrollTree::CollectScrollDeltas(
     CompositorCommitData* commit_data,
     ElementId inner_viewport_scroll_element_id,
-    bool use_fractional_deltas,
     const base::flat_map<ElementId, TargetSnapAreaElementIds>& snapped_elements,
     const MutatorHost* main_thread_mutator_host) {
   DCHECK(!property_trees()->is_main_thread());
@@ -1883,8 +1876,7 @@ void ScrollTree::CollectScrollDeltas(
         main_thread_mutator_host->ScrollOffsetAnimationWasInterrupted(
             map_entry.first);
     if (!clobber) {
-      scroll_delta = PullDeltaForMainThread(map_entry.second.get(),
-                                            use_fractional_deltas, pipeline);
+      scroll_delta = PullDeltaForMainThread(map_entry.second.get(), pipeline);
     }
 
     ElementId id = map_entry.first;
@@ -1916,8 +1908,7 @@ void ScrollTree::CollectScrollDeltas(
 
 void ScrollTree::PushScrollUpdatesFromMainThread(
     const PropertyTrees& main_property_trees,
-    LayerTreeImpl* sync_tree,
-    bool use_fractional_deltas) {
+    LayerTreeImpl* sync_tree) {
   DCHECK(!property_trees()->is_main_thread());
   const ScrollOffsetMap& main_scroll_offset_map =
       main_property_trees.scroll_tree().scroll_offset_map_;
@@ -1950,18 +1941,13 @@ void ScrollTree::PushScrollUpdatesFromMainThread(
 
     // If the value on the main thread differs from the value on the pending
     // tree after state sync, we need to update the scroll state on the newly
-    // committed PropertyTrees.
-    bool needs_scroll_update =
-        synced_scroll_offset->PushMainToPending(map_entry.second);
-    // If `use_fractional_deltas` is false, then check against the rounded
-    // pending offset instead of the offset directly. This matches
-    // PullDeltaForMainThread where only an integer delta is extracted and
-    // prevents unnecessary property change in this case.
-    if (!use_fractional_deltas) {
-      gfx::PointF pending_offset = synced_scroll_offset->Current(false);
-      gfx::PointF rounded_offset(gfx::ToRoundedPoint(pending_offset));
-      needs_scroll_update = map_entry.second != rounded_offset;
-    }
+    // committed PropertyTrees. Check against the rounded pending offset instead
+    // of the offset directly. This matches PullDeltaForMainThread where only an
+    // integer delta is extracted and prevents unnecessary property change.
+    synced_scroll_offset->PushMainToPending(map_entry.second);
+    gfx::PointF pending_offset = synced_scroll_offset->Current(false);
+    gfx::PointF rounded_offset(gfx::ToRoundedPoint(pending_offset));
+    bool needs_scroll_update = map_entry.second != rounded_offset;
 
     // If we are committing directly to the active tree, push pending to active
     // here. If the value differs between the pending and active trees, we need

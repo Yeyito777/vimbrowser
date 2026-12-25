@@ -56,10 +56,8 @@ ElementAnimations::CompositedPaintStatus CalculateStatusFromNativePaintReasons(
 
 ElementAnimations::ElementAnimations()
     : animation_style_change_(false),
-      composited_background_color_status_(static_cast<unsigned>(
-          CompositedPaintStatus::kNoAnimation)),
-      composited_clip_path_status_(static_cast<unsigned>(
-          CompositedPaintStatus::kNoAnimation)) {}
+      composited_background_color_status_(
+          static_cast<unsigned>(CompositedPaintStatus::kNoAnimation)) {}
 
 ElementAnimations::~ElementAnimations() = default;
 
@@ -72,7 +70,6 @@ void ElementAnimations::Trace(Visitor* visitor) const {
   visitor->Trace(css_animations_);
   visitor->Trace(effect_stack_);
   visitor->Trace(animations_);
-  visitor->Trace(clip_path_paint_worklet_candidate_);
   ElementRareDataField::Trace(visitor);
 }
 
@@ -105,9 +102,7 @@ bool ElementAnimations::IsIdentityOrTranslation() const {
 
 bool ElementAnimations::HasCompositedPaintWorkletAnimation() {
   return CompositedBackgroundColorStatus() ==
-             ElementAnimations::CompositedPaintStatus::kComposited ||
-         CompositedClipPathStatus() ==
-             ElementAnimations::CompositedPaintStatus::kComposited;
+         ElementAnimations::CompositedPaintStatus::kComposited;
 }
 
 void ElementAnimations::RecalcCompositedStatusForKeyframeChange(
@@ -132,21 +127,9 @@ void ElementAnimations::RecalcCompositedStatusForKeyframeChange(
         ElementAnimations::CompositedPaintStatus::kNeedsRepaint);
     element.GetLayoutObject()->SetShouldDoFullPaintInvalidation();
   }
-  if ((CompositedClipPathStatus() ==
-       ElementAnimations::CompositedPaintStatus::kComposited) &&
-      (properties &
-       Animation::NativePaintWorkletProperties::kClipPathPaintWorklet)) {
-    SetCompositedClipPathStatus(
-        ElementAnimations::CompositedPaintStatus::kNeedsRepaint);
-    element.GetLayoutObject()->SetShouldDoFullPaintInvalidation();
-    // For clip paths, we also need to update the paint properties to switch
-    // from path based to mask based clip.
-    element.GetLayoutObject()->SetNeedsPaintPropertyUpdate();
-  }
 }
 
 void ElementAnimations::RecalcCompositedStatus(Element* element) {
-  clip_path_paint_worklet_candidate_ = nullptr;
   Animation::NativePaintWorkletReasons reasons = Animation::kNoPaintWorklet;
   // Multiple animations targeting the same property cannot be compsoited as
   // the compositor does not support composite-ordering.
@@ -160,11 +143,6 @@ void ElementAnimations::RecalcCompositedStatus(Element* element) {
 
     overlapping_reasons |= reasons & entry.key->GetNativePaintWorkletReasons();
     reasons |= entry.key->GetNativePaintWorkletReasons();
-
-    if (entry.key->GetNativePaintWorkletReasons() &
-        Animation::kClipPathPaintWorklet) {
-      clip_path_paint_worklet_candidate_ = entry.key;
-    }
   }
 
   ElementAnimations::CompositedPaintStatus status =
@@ -175,56 +153,6 @@ void ElementAnimations::RecalcCompositedStatus(Element* element) {
       element->GetLayoutObject()) {
     element->GetLayoutObject()->SetShouldDoFullPaintInvalidation();
   }
-  if (RuntimeEnabledFeatures::CompositeClipPathAnimationEnabled()) {
-    ElementAnimations::CompositedPaintStatus status =
-        CalculateStatusFromNativePaintReasons(Animation::kClipPathPaintWorklet,
-                                              reasons, overlapping_reasons);
-    // Must not run during paint or pre-paint. Can be run post-paint via JS,
-    // during stop due to detach, and post-layout from the post style animation
-    // update.
-    if ((element->GetDocument().Lifecycle().GetState() ==
-         DocumentLifecycle::kInPaint) ||
-        (((composited_clip_path_status_ ==
-           static_cast<unsigned>(
-               ElementAnimations::CompositedPaintStatus::kComposited)) ||
-          (composited_clip_path_status_ ==
-           static_cast<unsigned>(
-               ElementAnimations::CompositedPaintStatus::kNotComposited))) &&
-         (element->GetDocument().Lifecycle().GetState() ==
-          DocumentLifecycle::kInPrePaint))) {
-      DCHECK(false) << "Composited clip path status must not be reset "
-                    << "once it has been resolved in pre-paint.";
-      base::debug::DumpWithoutCrashing();
-    }
-    if (SetCompositedClipPathStatus(status) && element->GetLayoutObject()) {
-      element->GetLayoutObject()->SetShouldDoFullPaintInvalidation();
-      // For clip paths, we also need to update the paint properties to switch
-      // from path based to mask based clip.
-      element->GetLayoutObject()->SetNeedsPaintPropertyUpdate();
-    }
-  }
-}
-
-bool ElementAnimations::SetCompositedClipPathStatus(
-    CompositedPaintStatus status) {
-  if (status == ElementAnimations::CompositedPaintStatus::kNotComposited ||
-      status == ElementAnimations::CompositedPaintStatus::kNoAnimation) {
-    if (clip_path_paint_worklet_candidate_ &&
-        clip_path_paint_worklet_candidate_->HasActiveAnimationsOnCompositor()) {
-      // This can some times be called during pre-paint, we need to ensure the
-      // animation is kept in sync!
-      clip_path_paint_worklet_candidate_->SetCompositorPending(
-          Animation::CompositorPendingReason::kPendingDowngrade);
-    }
-
-    clip_path_paint_worklet_candidate_ = nullptr;
-  }
-
-  if (static_cast<unsigned>(status) != composited_clip_path_status_) {
-    composited_clip_path_status_ = static_cast<unsigned>(status);
-    return true;
-  }
-  return false;
 }
 
 bool ElementAnimations::SetCompositedBackgroundColorStatus(

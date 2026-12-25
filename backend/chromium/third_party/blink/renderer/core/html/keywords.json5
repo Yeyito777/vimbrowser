@@ -78,39 +78,6 @@
     "show-modal",
     "close",
     "request-close",
-    // command for details
-    "toggle",
-    "close",
-    "open",
-    // command for input and select
-    "show-picker",
-    // command for number input
-    "step-up",
-    "step-down",
-    // command for fullscreen
-    "toggle-fullscreen",
-    "request-fullscreen",
-    "exit-fullscreen",
-    // command for audio and video
-    "play-pause",
-    "pause",
-    "play",
-    "toggle-muted",
-    // command for menu elements
-    "toggle-menu",
-    "hide-menu",
-    "show-menu",
-    // command for scroll
-    {name: "page-up", Symbol: "kPage_Up"},
-    {name: "page-down", Symbol: "kPage_Down"},
-    "page-left",
-    "page-right",
-    "page-block-start",
-    "page-block-end",
-    "page-inline-start",
-    "page-inline-end",
-    // command for overscroll
-    "toggle-overscroll",
 
     // loading attribute
     // https://github.com/scott-little/lazyload#ways-the-loading-attribute-can-be-used

@@ -34,8 +34,6 @@ PaintPropertyChangeType ScrollPaintPropertyNode::State::ComputeChange(
       overflow_clip_node != other.overflow_clip_node ||
       user_scrollable_horizontal != other.user_scrollable_horizontal ||
       user_scrollable_vertical != other.user_scrollable_vertical ||
-      prevent_viewport_scrolling_from_inner !=
-          other.prevent_viewport_scrolling_from_inner ||
       max_scroll_offset_affected_by_page_scale !=
           other.max_scroll_offset_affected_by_page_scale ||
       composited_scrolling_preference !=

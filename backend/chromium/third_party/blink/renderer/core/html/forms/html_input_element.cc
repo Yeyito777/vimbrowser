@@ -50,7 +50,6 @@
 #include "third_party/blink/renderer/core/dom/events/scoped_event_queue.h"
 #include "third_party/blink/renderer/core/dom/events/simulated_click_options.h"
 #include "third_party/blink/renderer/core/dom/id_target_observer.h"
-#include "third_party/blink/renderer/core/dom/opaque_range.h"
 #include "third_party/blink/renderer/core/dom/shadow_root.h"
 #include "third_party/blink/renderer/core/editing/editing_utilities.h"
 #include "third_party/blink/renderer/core/editing/frame_selection.h"
@@ -142,7 +141,6 @@ HTMLInputElement::HTMLInputElement(Document& document,
       state_restored_(false),
       parsing_in_progress_(flags.IsCreatedByParser()),
       can_receive_dropped_files_(false),
-      should_reveal_password_(false),
       needs_to_update_view_value_(true),
       is_placeholder_visible_(false),
       has_been_password_field_(false),
@@ -190,14 +188,9 @@ Vector<String> HTMLInputElement::FilesFromFileInputFormControlState(
 }
 
 bool HTMLInputElement::ShouldAutocomplete() const {
-  if (IsBaseAppearanceCombobox()) {
-    // If we are rendering the combobox's options inside the document using a
-    // popover, then we don't need to show the same options in the browser
-    // autofill popup.
-    return false;
-  }
-  if (autocomplete_ != kUninitialized)
+  if (autocomplete_ != kUninitialized) {
     return autocomplete_ == kOn;
+  }
   return TextControlElement::ShouldAutocomplete();
 }
 
@@ -613,11 +606,6 @@ void HTMLInputElement::UpdateType(const AtomicString& type_attribute_value) {
   // and set its selection direction to "none".
   if (!previously_selectable && now_selectable)
     SetSelectionRange(0, 0, kSelectionHasNoDirection);
-
-  // Disconnect all OpaqueRanges on any type change.
-  if (previously_selectable && RuntimeEnabledFeatures::OpaqueRangeEnabled()) {
-    DisconnectAllOpaqueRanges();
-  }
 
   UpdateHasBeenPasswordField(new_type_name);
 
@@ -1064,10 +1052,6 @@ void HTMLInputElement::ResetImpl() {
 
 bool HTMLInputElement::IsTextField() const {
   return input_type_->IsTextFieldInputType();
-}
-
-bool HTMLInputElement::InputSupportsSelectionAPI() const {
-  return input_type_->SupportsSelectionAPI();
 }
 
 bool HTMLInputElement::IsTelephone() const {
@@ -1822,14 +1806,6 @@ HTMLInputElement::FilteredDataListOptions() const {
   if (!data_list)
     return filtered;
 
-  if (IsBaseAppearanceCombobox()) {
-    // This method is only used for the "native" autofill popup, which we don't
-    // want to render at all when we are also rendering the same datalist
-    // options in the base appearance datalist. Returning zero options here will
-    // prevent the autofill popup from rendering.
-    return filtered;
-  }
-
   // Ensure the editor has been created as InnerEditorValue() returns an empty
   // string if the editor wasn't created.
   EnsureInnerEditorElement();
@@ -2116,22 +2092,6 @@ void HTMLInputElement::setRangeText(const String& replacement,
                                    exception_state);
 }
 
-OpaqueRange* HTMLInputElement::createValueRange(
-    unsigned start_offset,
-    unsigned end_offset,
-    ExceptionState& exception_state) {
-  CHECK(RuntimeEnabledFeatures::OpaqueRangeEnabled());
-  if (!InputSupportsSelectionAPI()) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kNotSupportedError,
-        "<input> element must be of a text field type: text, search, url, tel, "
-        "or password.");
-    return nullptr;
-  }
-  return TextControlElement::createValueRange(start_offset, end_offset,
-                                              exception_state);
-}
-
 bool HTMLInputElement::SetupDateTimeChooserParameters(
     DateTimeChooserParameters& parameters) {
   if (!GetDocument().View())
@@ -2141,13 +2101,7 @@ bool HTMLInputElement::SetupDateTimeChooserParameters(
   parameters.minimum = Minimum();
   parameters.maximum = Maximum();
   parameters.required = IsRequired();
-  if (!RuntimeEnabledFeatures::LangAttributeAwareFormControlUIEnabled()) {
-    parameters.locale = DefaultLanguage();
-  } else {
-    AtomicString computed_locale = ComputeInheritedLanguage();
-    parameters.locale =
-        computed_locale.empty() ? DefaultLanguage() : computed_locale;
-  }
+  parameters.locale = DefaultLanguage();
 
   StepRange step_range = CreateStepRange(kRejectAny);
   if (step_range.HasStep()) {
@@ -2196,18 +2150,6 @@ void HTMLInputElement::CapsLockStateMayHaveChanged() {
 
 bool HTMLInputElement::ShouldDrawCapsLockIndicator() const {
   return input_type_view_->ShouldDrawCapsLockIndicator();
-}
-
-void HTMLInputElement::SetShouldRevealPassword(bool value) {
-  if (!!should_reveal_password_ == value)
-    return;
-  should_reveal_password_ = value;
-  if (HTMLElement* inner_editor = InnerEditorElement()) {
-    // Update -webkit-text-security style.
-    inner_editor->SetNeedsStyleRecalc(
-        kLocalStyleChange,
-        StyleChangeReasonForTracing::Create(style_change_reason::kControl));
-  }
 }
 
 bool HTMLInputElement::IsInteractiveContent() const {
@@ -2321,81 +2263,6 @@ bool HTMLInputElement::IsPickerVisible() const {
   return input_type_view_->IsPickerVisible();
 }
 
-bool HTMLInputElement::IsValidBuiltinCommand(HTMLElement& invoker,
-                                             CommandEventType command) {
-  bool parent_is_valid = HTMLElement::IsValidBuiltinCommand(invoker, command);
-  if (!RuntimeEnabledFeatures::HTMLCommandActionsV2Enabled() ||
-      parent_is_valid) {
-    return parent_is_valid;
-  }
-
-  if (input_type_->IsNumberInputType()) {
-    if (command == CommandEventType::kStepUp ||
-        command == CommandEventType::kStepDown) {
-      return true;
-    }
-  }
-
-  return command == CommandEventType::kShowPicker;
-}
-
-bool HTMLInputElement::HandleCommandInternal(HTMLElement& invoker,
-                                             CommandEventType command) {
-  CHECK(IsValidBuiltinCommand(invoker, command));
-
-  if (HTMLElement::HandleCommandInternal(invoker, command)) {
-    return true;
-  }
-
-  // Step 1. If this is not mutable, then return.
-  if (!isMutable()) {
-    return false;
-  }
-
-  if (command == CommandEventType::kShowPicker) {
-    // Step 2. If this's relevant settings object's origin is not same origin
-    // with this's relevant settings object's top-level origin, [...], then
-    // return.
-    Document& document = GetDocument();
-    LocalFrame* frame = document.GetFrame();
-    if (frame && !frame->IsSameOrigin()) {
-      String message = "Input cannot be invoked from cross-origin iframe.";
-      document.AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
-          mojom::ConsoleMessageSource::kJavaScript,
-          mojom::ConsoleMessageLevel::kWarning, message));
-      return false;
-    }
-
-    // If this's relevant global object does not have transient
-    // activation, then return.
-    if (!LocalFrame::HasTransientUserActivation(frame)) {
-      String message = "Input cannot be invoked without a user gesture.";
-      document.AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
-          mojom::ConsoleMessageSource::kJavaScript,
-          mojom::ConsoleMessageLevel::kWarning, message));
-      return false;
-    }
-
-    // Step 3. ... show the picker, if applicable, for this.
-    input_type_view_->OpenPopupView();
-    return true;
-  }
-
-  if (input_type_->IsNumberInputType()) {
-    if (command == CommandEventType::kStepUp) {
-      input_type_->StepUp(1.0, ASSERT_NO_EXCEPTION);
-      return true;
-    }
-
-    if (command == CommandEventType::kStepDown) {
-      input_type_->StepUp(-1.0, ASSERT_NO_EXCEPTION);
-      return true;
-    }
-  }
-
-  return false;
-}
-
 void HTMLInputElement::SetFocused(bool is_focused,
                                   mojom::blink::FocusType focus_type) {
   TextControlElement::SetFocused(is_focused, focus_type);
@@ -2418,30 +2285,6 @@ void HTMLInputElement::SetFocused(bool is_focused,
 bool HTMLInputElement::SupportsBaseAppearanceInternal(
     BaseAppearanceValue value) const {
   return input_type_->SupportsBaseAppearance(value);
-}
-
-bool HTMLInputElement::IsBaseAppearanceCombobox() const {
-  if (!RuntimeEnabledFeatures::CustomizableComboboxEnabled() || !IsTextField()) {
-    return false;
-  }
-  if (HTMLDataListElement* datalist = DataList()) {
-    return IsAppearanceBase() && datalist->IsAppearanceBase();
-  }
-  return false;
-}
-
-HTMLSelectElement* HTMLInputElement::FilterTarget() const {
-  if (!RuntimeEnabledFeatures::FilterableSelectEnabled()) {
-    return nullptr;
-  }
-  if (auto* select = DynamicTo<HTMLSelectElement>(
-          GetElementAttributeResolvingReferenceTarget(
-              html_names::kFilterAttr))) {
-    if (!select->UsesMenuList()) {
-      return select;
-    }
-  }
-  return nullptr;
 }
 
 }  // namespace blink

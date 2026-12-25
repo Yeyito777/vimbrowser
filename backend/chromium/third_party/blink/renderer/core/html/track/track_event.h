@@ -28,12 +28,11 @@
 
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
-#include "third_party/blink/renderer/core/html/track/track_base.h"
+#include "third_party/blink/renderer/core/html/track/text_track.h"
 
 namespace blink {
 
 class TrackEventInit;
-class V8UnionAudioTrackOrTextTrackOrVideoTrack;
 
 class CORE_EXPORT TrackEvent final : public Event {
   DEFINE_WRAPPERTYPEINFO();
@@ -41,7 +40,7 @@ class CORE_EXPORT TrackEvent final : public Event {
  public:
   TrackEvent();
   TrackEvent(const AtomicString& type, const TrackEventInit* initializer);
-  TrackEvent(const AtomicString& type, TrackBase* track)
+  TrackEvent(const AtomicString& type, TextTrack* track)
       : Event(type, Bubbles::kNo, Cancelable::kNo), track_(track) {}
   ~TrackEvent() override;
 
@@ -52,18 +51,18 @@ class CORE_EXPORT TrackEvent final : public Event {
     return MakeGarbageCollected<TrackEvent>(type, initializer);
   }
 
-  static TrackEvent* Create(const AtomicString& type, TrackBase* track) {
+  static TrackEvent* Create(const AtomicString& type, TextTrack* track) {
     return MakeGarbageCollected<TrackEvent>(type, track);
   }
 
   const AtomicString& InterfaceName() const override;
 
-  V8UnionAudioTrackOrTextTrackOrVideoTrack* track();
+  TextTrack* track() const { return track_.Get(); }
 
   void Trace(Visitor*) const override;
 
  private:
-  Member<TrackBase> track_;
+  Member<TextTrack> track_;
 };
 
 }  // namespace blink

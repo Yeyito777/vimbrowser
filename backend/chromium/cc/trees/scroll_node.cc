@@ -31,8 +31,6 @@ void ScrollNode::AsValueInto(base::trace_event::TracedValue* value) const {
 
   value->SetBoolean("scrolls_inner_viewport", scrolls_inner_viewport);
   value->SetBoolean("scrolls_outer_viewport", scrolls_outer_viewport);
-  value->SetBoolean("prevent_viewport_scrolling_from_inner",
-                    prevent_viewport_scrolling_from_inner);
 
   element_id.AddToTracedValue(value);
   value->SetInteger("transform_id", transform_id);

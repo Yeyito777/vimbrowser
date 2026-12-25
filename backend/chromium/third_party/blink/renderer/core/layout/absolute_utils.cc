@@ -16,7 +16,6 @@
 #include "third_party/blink/renderer/core/layout/length_utils.h"
 #include "third_party/blink/renderer/core/style/computed_style.h"
 #include "third_party/blink/renderer/platform/geometry/length_functions.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -890,10 +889,6 @@ const LayoutResult* ComputeOofBlockDimensions(
     // TODO(crbug.com/40267498): Maybe we really shouldn't be here more than
     // once per node, and not visit for every fragment?
     std::optional<DisableLayoutSideEffectsScope> disable_side_effects;
-    if (break_token && !break_token->IsBreakBefore() &&
-        RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-      disable_side_effects.emplace();
-    }
 
     result = node.Layout(builder.ToConstraintSpace());
     block_size = LogicalFragment(style.GetWritingDirection(),

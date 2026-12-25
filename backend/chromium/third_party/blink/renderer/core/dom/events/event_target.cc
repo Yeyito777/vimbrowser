@@ -999,27 +999,7 @@ bool EventTarget::FireEventListeners(Event& event,
   }
   bool fired_listener = false;
 
-  // Animation triggers are processed first
-  {
-    ScriptForbiddenScope no_script;
-    for (auto& registered_listener : entry) {
-      if (registered_listener->IsAnimationTrigger() &&
-          registered_listener->ShouldFire(event)) {
-        EventListener* listener = registered_listener->Callback();
-        if (registered_listener->Once()) {
-          removeEventListener(event.type(), listener,
-                              registered_listener->Capture());
-        }
-        listener->Invoke(context, &event);
-      }
-    }
-  }
-
   for (auto& registered_listener : entry) {
-    if (registered_listener->IsAnimationTrigger()) {
-      continue;
-    }
-
     if (registered_listener->Removed()) [[unlikely]] {
       continue;
     }

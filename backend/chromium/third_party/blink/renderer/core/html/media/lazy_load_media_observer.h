@@ -18,7 +18,7 @@ class Element;
 class IntersectionObserver;
 class IntersectionObserverEntry;
 
-// Shared observer for lazy loading of images, video, and audio elements.
+// Shared observer for lazy loading of images.
 // Uses a single IntersectionObserver to detect when any lazy-loaded element
 // approaches the viewport and triggers loading.
 class CORE_EXPORT LazyLoadMediaObserver final

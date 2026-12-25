@@ -49,7 +49,6 @@ class InterestInvokerTargetData;
 class OutOfFlowData;
 class HTMLElement;
 class Element;
-class OverscrollAreaTracker;
 enum class DynamicRestyleFlags;
 enum class ElementFlags;
 class FlatTreeNodeData;
@@ -455,12 +454,6 @@ class CORE_EXPORT ElementRareDataVector final
     SetFieldToNullIfExists(FieldId::kFocusgroupLastFocused);
   }
 
-  [[nodiscard]] ElementRareDataVector* SetOverscrollContainer(Element* element);
-  Element* GetOverscrollContainer() const;
-  void ClearOverscrollContainer() {
-    SetFieldToNullIfExists(FieldId::kOverscrollContainer);
-  }
-
   void SetAffectedByStartingStyles() {
     flags_.affected_by_starting_styles = true;
   }
@@ -540,11 +533,6 @@ class CORE_EXPORT ElementRareDataVector final
     flags_.was_last_focus_from_user_gesture = value;
   }
 
-  std::pair<std::reference_wrapper<OverscrollAreaTracker>,
-            ElementRareDataVector*>
-  EnsureOverscrollAreaTracker(Element*);
-  OverscrollAreaTracker* OverscrollAreaTracker() const;
-
   void Trace(Visitor*) const;
 
   explicit ElementRareDataVector(PassKey) {}
@@ -607,9 +595,7 @@ class CORE_EXPORT ElementRareDataVector final
     kAnimationTriggerData = 37,
     kFocusgroupLastFocused = 38,
     kDisplayAdElementMonitor = 39,
-    kOverscrollAreaTracker = 40,
     kAltContentData = 41,
-    kOverscrollContainer = 42,
     kTrackedElementRect = 43,
     kNodeLists = 44,
     kMutationObserverData = 45,

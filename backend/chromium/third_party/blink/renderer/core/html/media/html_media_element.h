@@ -43,7 +43,6 @@
 #include "third_party/blink/renderer/core/execution_context/execution_context_lifecycle_state_observer.h"
 #include "third_party/blink/renderer/core/html/html_element.h"
 #include "third_party/blink/renderer/core/html/media/media_controls.h"
-#include "third_party/blink/renderer/core/html/track/track_base.h"
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/intersection_observer/intersection_observer.h"
 #include "third_party/blink/renderer/platform/audio/audio_source_provider.h"
@@ -74,8 +73,6 @@ enum class MediaContentType;
 namespace blink {
 
 class AudioSourceProviderClient;
-class AudioTrack;
-class AudioTrackList;
 class AutoplayPolicy;
 class ContentType;
 class CueTimeline;
@@ -96,8 +93,6 @@ class TextTrack;
 class TextTrackContainer;
 class TextTrackList;
 class TimeRanges;
-class VideoTrack;
-class VideoTrackList;
 class V8CanPlayTypeResult;
 class V8TextTrackKind;
 
@@ -207,16 +202,6 @@ class CORE_EXPORT HTMLMediaElement
   String EffectivePreload() const;
   WebMediaPlayer::Preload EffectivePreloadType() const;
 
-  // Lazy loading support.
-  bool HasLazyLoadingAttribute() const;
-  bool IsLazyLoadDeferred() const;
-  void LoadDeferredMediaIfNeeded();
-  void LoadDeferredTracks();
-
-  // Returns true if the element has a src attribute, srcObject, or <source>
-  // child elements that could provide media.
-  bool HasMediaSources() const;
-
   WebTimeRanges BufferedInternal() const;
   TimeRanges* buffered() const;
   void load();
@@ -254,7 +239,6 @@ class CORE_EXPORT HTMLMediaElement
 
   void pause();
   double latencyHint() const;
-  void setLatencyHint(double);
   bool preservesPitch() const;
   void setPreservesPitch(bool);
 
@@ -279,11 +263,9 @@ class CORE_EXPORT HTMLMediaElement
 
   void TogglePlayState();
 
-  AudioTrackList& audioTracks();
-  void AudioTrackChanged(AudioTrack*, TrackBase::ChangeSource);
-
-  VideoTrackList& videoTracks();
-  void SelectedVideoTrackChanged(VideoTrack*, TrackBase::ChangeSource);
+  // Keep the list of video tracks, for the player to find the selected one.
+  void AddVideoTrack(const String& id, bool selected);
+  void RemoveVideoTrack(const String& id);
 
   TextTrack* addTextTrack(const V8TextTrackKind& kind,
                           const AtomicString& label,
@@ -407,11 +389,6 @@ class CORE_EXPORT HTMLMediaElement
   // reason while in picture in picture mode.
   LocalFrame* LocalFrameForPlayer();
 
-  bool IsValidBuiltinCommand(HTMLElement& invoker,
-                             CommandEventType command) override;
-  bool HandleCommandInternal(HTMLElement& invoker,
-                             CommandEventType command) override;
-
   // Returns the execution context for player creation. This will be the
   // execution context of the opener document if available, otherwise the
   // execution context of the current document.
@@ -466,33 +443,12 @@ class CORE_EXPORT HTMLMediaElement
 
   void UpdateLayoutObject();
 
-  virtual void RecordVideoOcclusionState(
-      std::string_view occlusion_state) const {}
-
-  // "Lazy loading" state (for loading=lazy).
-  enum class LazyMediaLoadState {
-    // Not using lazy loading.
-    kNone,
-    // Deferred, waiting for viewport intersection.
-    kDeferred,
-    // Full media loading initiated.
-    kFullMedia,
-  };
-  void SetLazyMediaLoadState(LazyMediaLoadState state) {
-    lazy_media_load_state_ = state;
-  }
-  LazyMediaLoadState GetLazyMediaLoadState() const {
-    return lazy_media_load_state_;
-  }
-
  private:
   // Friend class for testing.
   friend class ContextMenuControllerTest;
   friend class HTMLMediaElementTest;
   friend class PictureInPictureControllerTestWithWidget;
   friend class VideoWakeLockTest;
-
-  void LoadDeferredMediaIfNeededInternal();
 
   class SourceMetadata {
     DISALLOW_NEW();
@@ -544,11 +500,6 @@ class CORE_EXPORT HTMLMediaElement
   virtual void OnPlay() {}
   virtual void OnLoadStarted() {}
   virtual void OnLoadFinished() {}
-  virtual void OnLazyLoadResumed() {}
-
-  // Updates the `MediaVideoVisibilityTracker` state whenever the media play
-  // state is updated. This is typically handled during `UpdatePlayState`.
-  virtual void UpdateVideoVisibilityTracker() {}
 
   void SetShowPosterFlag(bool value);
 
@@ -616,7 +567,10 @@ class CORE_EXPORT HTMLMediaElement
   void SetAudioSinkId(const String&) override;
   void SuspendForFrameClosed() override;
   void RequestVisibility(
-      RequestVisibilityCallback request_visibility_cb) override {}
+      RequestVisibilityCallback request_visibility_cb) override {
+    // Visibility isn't tracked.
+    std::move(request_visibility_cb).Run(false);
+  }
   void RecordAutoPictureInPictureInfo(
       const media::PictureInPictureEventsInfo::AutoPipInfo&
           auto_picture_in_picture_info) override;
@@ -708,16 +662,11 @@ class CORE_EXPORT HTMLMediaElement
   enum DirectionOfPlayback { kBackward, kForward };
   DirectionOfPlayback GetDirectionOfPlayback() const;
 
-  // Creates placeholder AudioTrack and/or VideoTrack objects when
-  // WebMediaPlayer objects advertise they have audio and/or video, but don't
-  // explicitly signal them via addAudioTrack() and addVideoTrack().
-  // FIXME: Remove this once all WebMediaPlayer implementations properly report
-  // their track info.
-  void CreatePlaceholderTracksIfNecessary();
+  // Adds a placeholder video track when the WebMediaPlayer advertises that it
+  // has video, but didn't announce its tracks.
+  void CreatePlaceholderVideoTrackIfNecessary();
 
   void SetNetworkState(NetworkState, bool update_media_controls = true);
-
-  void AudioTracksTimerFired(TimerBase*);
 
   void ScheduleResolvePlayPromises();
   void ScheduleRejectPlayPromises(PlayPromiseError);
@@ -753,7 +702,6 @@ class CORE_EXPORT HTMLMediaElement
 
   // Timers used to schedule one-shot tasks with no delay.
   HeapTaskRunnerTimer<HTMLMediaElement> load_timer_;
-  HeapTaskRunnerTimer<HTMLMediaElement> audio_tracks_timer_;
   HeapTaskRunnerTimer<HTMLMediaElement> removed_from_document_timer_;
   // Use a low precision timer for repeating tasks to avoid excessive Idle Wake
   // Up frequency, especially when WebRTC is used and the page contains many
@@ -821,8 +769,6 @@ class CORE_EXPORT HTMLMediaElement
   DeferredLoadState deferred_load_state_;
   HeapTaskRunnerTimer<HTMLMediaElement> deferred_load_timer_;
 
-  LazyMediaLoadState lazy_media_load_state_ = LazyMediaLoadState::kNone;
-
   std::unique_ptr<WebMediaPlayer> web_media_player_;
   cc::Layer* cc_layer_;
 
@@ -875,8 +821,12 @@ class CORE_EXPORT HTMLMediaElement
   // Whether the media content is encrypted.
   bool is_encrypted_media_ = false;
 
-  Member<AudioTrackList> audio_tracks_;
-  Member<VideoTrackList> video_tracks_;
+  struct VideoTrack {
+    String id;
+    bool selected;
+  };
+  const VideoTrack* SelectedVideoTrack() const;
+  Vector<VideoTrack> video_tracks_;
   Member<TextTrackList> text_tracks_;
   HeapVector<Member<TextTrack>> text_tracks_when_resource_selection_began_;
 

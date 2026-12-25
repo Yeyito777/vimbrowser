@@ -30,14 +30,4 @@
   // A user-friendly label for the screen, determined by the user agent and OS.
   [Measure] readonly attribute DOMString label;
 
-  // TODO(crbug.com/428357629): Remove obsolete hdr prototype member.
-  [RuntimeEnabled=CanvasHDR] readonly attribute float highDynamicRangeHeadroom;
-  [RuntimeEnabled=CanvasHDR] readonly attribute float redPrimaryX;
-  [RuntimeEnabled=CanvasHDR] readonly attribute float redPrimaryY;
-  [RuntimeEnabled=CanvasHDR] readonly attribute float greenPrimaryX;
-  [RuntimeEnabled=CanvasHDR] readonly attribute float greenPrimaryY;
-  [RuntimeEnabled=CanvasHDR] readonly attribute float bluePrimaryX;
-  [RuntimeEnabled=CanvasHDR] readonly attribute float bluePrimaryY;
-  [RuntimeEnabled=CanvasHDR] readonly attribute float whitePointX;
-  [RuntimeEnabled=CanvasHDR] readonly attribute float whitePointY;
 };

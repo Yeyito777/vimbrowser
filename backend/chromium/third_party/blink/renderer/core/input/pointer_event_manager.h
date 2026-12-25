@@ -129,6 +129,7 @@ class CORE_EXPORT PointerEventManager final
 
   Element* CurrentTouchDownElement();
 
+
  private:
   // We use int64_t to cover the whole range for PointerId with no
   // deleted hash value.

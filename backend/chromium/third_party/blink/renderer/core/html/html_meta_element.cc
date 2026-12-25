@@ -522,10 +522,6 @@ void HTMLMetaElement::NameRemoved(const AtomicString& name_value) {
   } else if (RuntimeEnabledFeatures::AppTitleEnabled(GetExecutionContext()) &&
              EqualIgnoringAsciiCase(name_value, "application-title")) {
     GetDocument().UpdateApplicationTitle();
-  } else if (RuntimeEnabledFeatures::ResponsiveIframesEnabled() &&
-             EqualIgnoringAsciiCase(name_value,
-                                    keywords::kResponsiveEmbeddedSizing)) {
-    GetDocument().ResponsiveEmbeddedSizingChanged();
   } else if (EqualIgnoringAsciiCase(name_value, "text-scale")) {
     GetDocument().TextScaleMetaChanged();
   }
@@ -641,11 +637,6 @@ void HTMLMetaElement::ProcessContent() {
   const AtomicString& name_value = FastGetAttribute(html_names::kNameAttr);
   if (name_value.empty())
     return;
-
-  if (RuntimeEnabledFeatures::ResponsiveIframesEnabled() &&
-      EqualIgnoringAsciiCase(name_value, keywords::kResponsiveEmbeddedSizing)) {
-    GetDocument().SetResponsiveEmbeddedSizing();
-  }
 
   if (EqualIgnoringAsciiCase(name_value, "text-scale")) {
     GetDocument().TextScaleMetaChanged();

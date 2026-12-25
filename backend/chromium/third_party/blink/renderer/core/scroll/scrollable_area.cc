@@ -63,7 +63,6 @@
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
-#include "third_party/blink/renderer/core/paint/text_overflow_post_layout_snapshot.h"
 #include "third_party/blink/renderer/core/paint/timing/paint_timing_detector.h"
 #include "third_party/blink/renderer/core/scroll/mac_scrollbar_animator.h"
 #include "third_party/blink/renderer/core/scroll/programmatic_scroll_animator.h"
@@ -1172,7 +1171,7 @@ bool ScrollableArea::SnapForDirection(ScrollDirectionPhysical direction) {
   std::unique_ptr<cc::SnapSelectionStrategy> strategy =
       cc::SnapSelectionStrategy::CreateForDirection(
           current_position, delta,
-          RuntimeEnabledFeatures::FractionalScrollOffsetsEnabled());
+          /*use_fractional_offsets=*/false);
   // Only called for arrow key press scrolls, which are relative scrolls.
   // https://drafts.csswg.org/css-scroll-snap-1/#scroll-types
   return PerformSnapping(*strategy, cc::ScrollSourceType::kRelativeScroll,
@@ -1209,7 +1208,7 @@ ScrollableArea::PageScrollSnapStrategy(
     ScrollDirectionPhysical direction) const {
   return cc::SnapSelectionStrategy::CreateForPageScroll(
       ScrollPosition(), ToScrollDelta(direction, 1), PageSize(),
-      RuntimeEnabledFeatures::FractionalScrollOffsetsEnabled());
+      /*use_fractional_offsets=*/false);
 }
 
 void ScrollableArea::SnapAfterLayout() {
@@ -1298,7 +1297,6 @@ void ScrollableArea::Trace(Visitor* visitor) const {
   visitor->Trace(mac_scrollbar_animator_);
   visitor->Trace(programmatic_scroll_animator_);
   visitor->Trace(fade_overlay_scrollbars_timer_);
-  visitor->Trace(text_overflow_snapshot_);
 }
 
 void ScrollableArea::InjectScrollbarGestureScroll(
@@ -1437,8 +1435,7 @@ ScrollableArea* GetNearestScrollableArea(LayoutBox* current_box) {
     if (next_box->IsGlobalRootScroller() ||
         (next_box->IsScrollContainer() &&
          (next_box->GetScrollableArea()->ScrollsOverflow() ||
-          !next_box->GetScrollableArea()->CanPropagateScroll())) ||
-        next_box->IsOverscrollContainer()) {
+          !next_box->GetScrollableArea()->CanPropagateScroll()))) {
       CHECK(next_box->GetScrollableArea());
       return next_box->GetScrollableArea();
     }

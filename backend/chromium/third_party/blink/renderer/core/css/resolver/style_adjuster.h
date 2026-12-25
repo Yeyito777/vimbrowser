@@ -59,7 +59,6 @@ class StyleAdjuster {
 
  private:
   static bool IsEditableElement(Element*, const ComputedStyleBuilder&);
-  static bool IsPasswordFieldWithUnrevealedPassword(Element*);
   static void AdjustEffectiveTouchAction(ComputedStyleBuilder&,
                                          const ComputedStyle& parent_style,
                                          Element* element,

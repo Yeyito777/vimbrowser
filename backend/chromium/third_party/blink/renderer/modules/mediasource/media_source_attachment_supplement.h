@@ -8,17 +8,13 @@
 #include "base/types/pass_key.h"
 #include "third_party/blink/renderer/core/html/media/media_source_attachment.h"
 #include "third_party/blink/renderer/core/html/media/media_source_tracer.h"
-#include "third_party/blink/renderer/core/html/track/audio_track.h"
-#include "third_party/blink/renderer/core/html/track/video_track.h"
 #include "third_party/blink/renderer/platform/wtf/forward.h"
 #include "third_party/blink/renderer/platform/wtf/functional.h"
 
 namespace blink {
 
-class AudioTrackList;
 class MediaSource;
 class SourceBuffer;
-class VideoTrackList;
 
 // Modules-specific common extension of the core MediaSourceAttachment
 // interface. Includes extra interface methods used by concrete attachments to
@@ -61,44 +57,15 @@ class MediaSourceAttachmentSupplement : public MediaSourceAttachment {
   // attachment (in a cross-thread implementation).
   virtual bool GetElementError(MediaSourceTracer* tracer) = 0;
 
-  // Construct track lists for use by a SourceBuffer.
-  // TODO(https://crbug.com/878133): Update these to support worker-owned
-  // SourceBuffer lists when completing AudioVideoTracks feature support with
-  // MSE-in-Workers.
-  virtual AudioTrackList* CreateAudioTrackList(MediaSourceTracer* tracer) = 0;
-  virtual VideoTrackList* CreateVideoTrackList(MediaSourceTracer* tracer) = 0;
-
-  // Add/Remove tracks to/from the media Element's audioTracks() or
-  // videoTracks() list. Note that this is synchronous in
-  // SameThreadMediaSourceAttachment, but the CrossThreadMediaSourceAttachment
-  // does a cross-thread task post and performs the operations on the main
-  // thread to enable correct context ownership of created tracks and correct
-  // context for track list operations.
-  virtual void AddAudioTrackToMediaElement(MediaSourceTracer* tracer,
-                                           AudioTrack* track) = 0;
+  // Add/Remove video tracks to/from the media element's list. Note that this is
+  // synchronous in SameThreadMediaSourceAttachment, but the
+  // CrossThreadMediaSourceAttachment does a cross-thread task post and performs
+  // the operations on the main thread.
   virtual void AddVideoTrackToMediaElement(MediaSourceTracer* tracer,
-                                           VideoTrack* track) = 0;
-  virtual void RemoveAudioTracksFromMediaElement(MediaSourceTracer* tracer,
-                                                 Vector<String> audio_ids,
-                                                 bool enqueue_change_event) = 0;
+                                           String id,
+                                           bool selected) = 0;
   virtual void RemoveVideoTracksFromMediaElement(MediaSourceTracer* tracer,
-                                                 Vector<String> video_ids,
-                                                 bool enqueue_change_event) = 0;
-  // TODO(https://crbug.com/878133): Update the implementations to remove these
-  // short-term cross-thread helpers and instead use the methods, above, once
-  // track creation outside of main thread is supported. These helpers create
-  // the tracks on the main thread from parameters (not from a currently-
-  // uncreatable worker thread track).
-  virtual void AddMainThreadAudioTrackToMediaElement(String id,
-                                                     String kind,
-                                                     String label,
-                                                     String language,
-                                                     bool enabled);
-  virtual void AddMainThreadVideoTrackToMediaElement(String id,
-                                                     String kind,
-                                                     String label,
-                                                     String language,
-                                                     bool selected);
+                                                 Vector<String> video_ids) = 0;
 
   virtual void OnMediaSourceContextDestroyed() = 0;
 

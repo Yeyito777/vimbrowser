@@ -377,10 +377,7 @@ void RadioInputType::WillUpdateCheckedness(bool new_checked) {
 
 bool RadioInputType::SupportsBaseAppearance(
     Element::BaseAppearanceValue value) const {
-  if (!RuntimeEnabledFeatures::AppearanceBaseEnabled()) {
-    return false;
-  }
-  return value == Element::BaseAppearanceValue::kBase;
+  return false;
 }
 
 }  // namespace blink

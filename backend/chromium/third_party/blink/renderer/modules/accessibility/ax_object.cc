@@ -86,7 +86,6 @@
 #include "third_party/blink/renderer/core/html/html_html_element.h"
 #include "third_party/blink/renderer/core/html/html_image_element.h"
 #include "third_party/blink/renderer/core/html/html_map_element.h"
-#include "third_party/blink/renderer/core/html/html_menu_item_element.h"
 #include "third_party/blink/renderer/core/html/html_no_script_element.h"
 #include "third_party/blink/renderer/core/html/html_progress_element.h"
 #include "third_party/blink/renderer/core/html/html_script_element.h"
@@ -108,7 +107,6 @@
 #include "third_party/blink/renderer/core/layout/layout_box_model_object.h"
 #include "third_party/blink/renderer/core/layout/layout_image.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/overscroll/overscroll_area_tracker.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/focus_controller.h"
 #include "third_party/blink/renderer/core/page/focusgroup_controller_utils.h"
@@ -716,21 +714,6 @@ Node* AXObject::GetParentNodeForComputeParent(AXObjectCacheImpl& cache,
     if (parent_object) {
       parent = parent_object->GetNode();
     }
-  }
-
-  // Targets of toggle-overscroll actions are reparented under their
-  // corresponding ::-internal-overscroll-area on their overscroll container.
-  if (Element* element = DynamicTo<Element>(node)) {
-    if (PseudoElement* overscroll_area_parent =
-            element->GetPseudoElement(kPseudoIdOverscrollAreaParent)) {
-      return overscroll_area_parent;
-    }
-  }
-  if (PseudoElement* pseudo_element = DynamicTo<PseudoElement>(node);
-      pseudo_element &&
-      pseudo_element->GetPseudoId() == kPseudoIdOverscrollAreaParent) {
-    return pseudo_element->UltimateOriginatingElement()
-        .GetOverscrollContainer();
   }
 
   // Use LayoutTreeBuilderTraversal::Parent(), which handles pseudo content.
@@ -2462,10 +2445,7 @@ AXObject* AXObject::GetCommandForElementForDetailsRelation() const {
       html_element->command(), html_element->GetExecutionContext());
   if (action != CommandEventType::kTogglePopover &&
       action != CommandEventType::kShowPopover &&
-      action != CommandEventType::kHidePopover &&
-      action != CommandEventType::kToggleMenu &&
-      action != CommandEventType::kShowMenu &&
-      action != CommandEventType::kHideMenu) {
+      action != CommandEventType::kHidePopover) {
     return nullptr;
   }
 
@@ -3046,10 +3026,6 @@ ax::mojom::blink::CheckedState AXObject::CheckedState() const {
                  ? ax::mojom::blink::CheckedState::kTrue
                  : ax::mojom::blink::CheckedState::kFalse;
     }
-  } else if (auto* menu_item = DynamicTo<HTMLMenuItemElement>(node)) {
-    return menu_item->ShouldAppearChecked()
-               ? ax::mojom::blink::CheckedState::kTrue
-               : ax::mojom::blink::CheckedState::kFalse;
   }
 
   // Try ARIA checked/pressed state

@@ -23,9 +23,6 @@ class CSSShapeInterpolationType : public CSSInterpolationType {
                  const InterpolationValue&,
                  double interpolation_fraction) const final;
 
-  static CORE_EXPORT bool IsShapeNonInterpolableValue(
-      const NonInterpolableValue*);
-
   static CORE_EXPORT BasicShape* CreateShape(const InterpolableValue&,
                                              const NonInterpolableValue*,
                                              const CSSToLengthConversionData&);

@@ -96,7 +96,6 @@ class CC_ANIMATION_EXPORT Animation final
 
   void AddKeyframeModel(std::unique_ptr<KeyframeModel> keyframe_model);
   void PauseKeyframeModel(int keyframe_model_id, base::TimeDelta time_offset);
-  void PauseKeyframeModels(base::TimeDelta time_offset);
   void RemoveKeyframeModel(int keyframe_model_id);
   void AbortKeyframeModel(int keyframe_model_id);
 

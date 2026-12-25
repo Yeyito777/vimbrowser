@@ -46,13 +46,11 @@
 #include "third_party/blink/renderer/core/html/track/vtt/vtt_cue_box.h"
 #include "third_party/blink/renderer/core/html/track/vtt/vtt_element.h"
 #include "third_party/blink/renderer/core/html/track/vtt/vtt_parser.h"
-#include "third_party/blink/renderer/core/html/track/vtt/vtt_region.h"
 #include "third_party/blink/renderer/core/html/track/vtt/vtt_scanner.h"
 #include "third_party/blink/renderer/platform/bindings/exception_messages.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/text/bidi_paragraph.h"
 #include "third_party/blink/renderer/platform/wtf/math_extras.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
@@ -361,14 +359,6 @@ DocumentFragment* VTTCue::getCueAsHTML() {
   DocumentFragment* cloned_fragment = DocumentFragment::Create(GetDocument());
   CopyVTTNodeToDOMTree(vtt_node_tree_.Get(), cloned_fragment);
   return cloned_fragment;
-}
-
-void VTTCue::setRegion(VTTRegion* region) {
-  if (region_ == region)
-    return;
-  CueWillChange();
-  region_ = region;
-  CueDidChange();
 }
 
 double VTTCue::CalculateComputedLinePosition() const {
@@ -699,27 +689,16 @@ VTTCueBox* VTTCue::GetDisplayTree() {
   cue_background_box_->CloneChildNodesFrom(*vtt_node_tree_, data,
                                            /*fallback_registry*/ nullptr);
 
-  if (!region()) {
-    VTTDisplayParameters display_parameters = CalculateDisplayParameters();
-    display_tree_->ApplyCSSProperties(display_parameters);
-  } else {
-    display_tree_->SetInlineStyleProperty(CSSPropertyID::kPosition,
-                                          CSSValueID::kRelative);
-  }
+  display_tree_->ApplyCSSProperties(CalculateDisplayParameters());
 
   display_tree_should_change_ = false;
 
   return display_tree_.Get();
 }
 
-void VTTCue::RemoveDisplayTree(RemovalNotification removal_notification) {
+void VTTCue::RemoveDisplayTree() {
   if (!display_tree_)
     return;
-  if (removal_notification == kNotifyRegion) {
-    // The region needs to be informed about the cue removal.
-    if (region())
-      region()->WillRemoveVTTCueBox(display_tree_);
-  }
   display_tree_->remove(ASSERT_NO_EXCEPTION);
 }
 
@@ -747,20 +726,10 @@ void VTTCue::UpdateDisplay(HTMLDivElement& container) {
     UseCounter::Count(GetDocument(), WebFeature::kVTTCueRenderAlignNotCenter);
 
   VTTCueBox* display_box = GetDisplayTree();
-  if (!region()) {
-    if (display_box->HasChildren() && !container.contains(display_box)) {
-      // Note: the display tree of a cue is removed when the active flag of the
-      // cue is unset.
-      container.AppendChild(display_box);
-    }
-  } else {
-    HTMLDivElement* region_node = region()->GetDisplayTree(GetDocument());
-
-    // Append the region to the viewport, if it was not already.
-    if (!container.contains(region_node))
-      container.AppendChild(region_node);
-
-    region()->AppendVTTCueBox(display_box);
+  if (display_box->HasChildren() && !container.contains(display_box)) {
+    // Note: the display tree of a cue is removed when the active flag of the
+    // cue is unset.
+    container.AppendChild(display_box);
   }
 }
 
@@ -776,9 +745,6 @@ VTTCue::CueSetting VTTCue::SettingName(VTTScanner& input) const {
     parsed_setting = CueSetting::kSize;
   } else if (input.Scan("align")) {
     parsed_setting = CueSetting::kAlign;
-  } else if (RuntimeEnabledFeatures::WebVTTRegionsEnabled() &&
-             input.Scan("region")) {
-    parsed_setting = CueSetting::kRegionId;
   }
   // Verify that a ':' follows.
   if (parsed_setting != CueSetting::kNone && input.Scan(':'))
@@ -806,8 +772,7 @@ static bool ScanPercentage(VTTScanner& input, double& number) {
   return input.ScanPercentage(number) && !IsInvalidPercentage(number);
 }
 
-void VTTCue::ParseSettings(const VTTRegionMap* region_map,
-                           const String& input_string) {
+void VTTCue::ParseSettings(const String& input_string) {
   VTTScanner input(input_string);
 
   while (!input.IsAtEnd()) {
@@ -986,12 +951,6 @@ void VTTCue::ParseSettings(const VTTRegionMap* region_map,
         }
         break;
       }
-      case CueSetting::kRegionId:
-        if (region_map) {
-          auto it = region_map->find(value_input.RestOfInputAsString());
-          region_ = it != region_map->end() ? it->value : nullptr;
-        }
-        break;
       case CueSetting::kNone:
         break;
     }
@@ -1009,7 +968,6 @@ Document& VTTCue::GetDocument() const {
 }
 
 void VTTCue::Trace(Visitor* visitor) const {
-  visitor->Trace(region_);
   visitor->Trace(vtt_node_tree_);
   visitor->Trace(cue_background_box_);
   visitor->Trace(display_tree_);
