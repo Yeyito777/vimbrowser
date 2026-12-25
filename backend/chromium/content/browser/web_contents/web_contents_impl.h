@@ -70,7 +70,6 @@
 #include "third_party/blink/public/mojom/choosers/popup_menu.mojom-forward.h"
 #include "third_party/blink/public/mojom/frame/blocked_navigation_types.mojom-shared.h"
 #include "third_party/blink/public/mojom/frame/frame.mojom-forward.h"
-#include "third_party/blink/public/mojom/frame/text_autosizer_page_info.mojom.h"
 #include "third_party/blink/public/mojom/input/input_handler.mojom-shared.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom-forward.h"
 #include "third_party/blink/public/mojom/media/capture_handle_config.mojom.h"
@@ -89,7 +88,6 @@
 #include "ui/color/color_provider_source_observer.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/native_theme/native_theme_observer.h"
-
 
 namespace base {
 class FilePath;
@@ -152,7 +150,6 @@ struct MHTMLGenerationParams;
 namespace mojom {
 class CreateNewWindowParams;
 }  // namespace mojom
-
 
 // CreatedWindow holds the WebContentsImpl and target url between IPC calls to
 // CreateNewWindow and ShowCreatedWindow.
@@ -282,7 +279,6 @@ class CONTENT_EXPORT WebContentsImpl
   // user-visible, and broadcasts it to all of its frames if it differs from the
   // previous mode.
   void SetAccessibilityMode(ui::AXMode mode);
-
 
   // WebContents ------------------------------------------------------
   WebContentsDelegate* GetDelegate() final;
@@ -745,7 +741,6 @@ class CONTENT_EXPORT WebContentsImpl
       std::optional<base::Location> owner_location) override;
   blink::ColorProviderColorMaps GetColorProviderColorMaps() const override;
 
-
   // NavigatorDelegate ---------------------------------------------------------
 
   void DidStartNavigation(NavigationHandle* navigation_handle) override;
@@ -786,7 +781,6 @@ class CONTENT_EXPORT WebContentsImpl
       NavigationRequest* navigation_request_to_exclude) override;
   bool MaybeCopyContentAreaAsBitmap(
       base::OnceCallback<void(const SkBitmap&)> callback) override;
-
 
   // RenderWidgetHostDelegate --------------------------------------------------
 
@@ -1018,7 +1012,6 @@ class CONTENT_EXPORT WebContentsImpl
   // Sets the spatial navigation state.
   void SetSpatialNavigationDisabled(bool disabled);
 
-
   // Called when a file selection is to be done.
   void RunFileChooser(
       base::WeakPtr<FileChooserImpl> file_chooser,
@@ -1034,8 +1027,6 @@ class CONTENT_EXPORT WebContentsImpl
       RenderFrameHost* render_frame_host,
       scoped_refptr<FileChooserImpl::FileSelectListenerImpl> listener,
       const base::FilePath& directory_path);
-
-
 
   // Notify observers that the viewport fit value changed. This is called by
   // |SafeAreaInsetsHost|.
@@ -1154,16 +1145,12 @@ class CONTENT_EXPORT WebContentsImpl
                            ForEachFrameTreeInnerContents);
   FRIEND_TEST_ALL_PREFIXES(WebContentsImplBrowserTest,
                            UserAgentOverrideDuringDeferredNavigation);
-  FRIEND_TEST_ALL_PREFIXES(FencedFrameMPArchBrowserTest, FrameIteration);
-  FRIEND_TEST_ALL_PREFIXES(FencedFrameParameterizedBrowserTest,
-                           ShouldIgnoreJsDialog);
   FRIEND_TEST_ALL_PREFIXES(FormStructureBrowserTest, HTMLFiles);
   FRIEND_TEST_ALL_PREFIXES(NavigationControllerTest, HistoryNavigate);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameHostManagerTest, PageDoesBackAndReload);
   FRIEND_TEST_ALL_PREFIXES(SitePerProcessBrowserTest, CrossSiteIframe);
   FRIEND_TEST_ALL_PREFIXES(SitePerProcessBrowserTest,
                            TwoSubframesCreatePopupsSimultaneously);
-  FRIEND_TEST_ALL_PREFIXES(SitePerProcessBrowserTest, TextAutosizerPageInfo);
   FRIEND_TEST_ALL_PREFIXES(SitePerProcessBrowserTest,
                            TwoSubframesCreatePopupMenuWidgetsSimultaneously);
   FRIEND_TEST_ALL_PREFIXES(SitePerProcessAccessibilityBrowserTest,
@@ -1470,7 +1457,6 @@ class CONTENT_EXPORT WebContentsImpl
                               bool stay_awake,
                               bool is_activity = true);
 
-
   // Calculates the PageVisibilityState for |visibility|, taking the capturing
   // state into account.
   PageVisibilityState CalculatePageVisibilityState(Visibility visibility) const;
@@ -1518,7 +1504,6 @@ class CONTENT_EXPORT WebContentsImpl
   void HandleUserInteractionForInputEvent(
       RenderWidgetHostImpl* render_widget_host,
       const blink::WebInputEvent& event);
-
 
   // Data for core operation ---------------------------------------------------
 
@@ -1571,7 +1556,6 @@ class CONTENT_EXPORT WebContentsImpl
   bool prevent_destruction_ = false;
 
   bool is_being_destroyed_ = false;
-
 
   // Helper classes ------------------------------------------------------------
 
@@ -1763,8 +1747,6 @@ class CONTENT_EXPORT WebContentsImpl
   // Coordinates all the audio streams for this WebContents. Lazily initialized.
   std::unique_ptr<ForwardingAudioStreamFactory> audio_stream_factory_;
 
-
-
   bool has_picture_in_picture_video_ = false;
   bool has_picture_in_picture_document_ = false;
 
@@ -1797,7 +1779,6 @@ class CONTENT_EXPORT WebContentsImpl
   // instructions are displayed to the user in fullscreen mode.
   bool esc_key_locked_ = false;
 
-
   // Whether this WebContents is for content overlay.
   bool is_overlay_content_;
 
@@ -1808,7 +1789,6 @@ class CONTENT_EXPORT WebContentsImpl
   bool has_persistent_video_ = false;
 
   bool is_spatial_navigation_disabled_ = false;
-
 
   bool is_currently_audible_ = false;
   bool was_ever_audible_ = false;
@@ -1890,7 +1870,6 @@ class CONTENT_EXPORT WebContentsImpl
 
   // Stores WebContents::CreateParams::creator_location.
   base::Location creator_location_;
-
 
   // The options used for WebContents associated with a PictureInPicture window.
   // This value is the parameter given in

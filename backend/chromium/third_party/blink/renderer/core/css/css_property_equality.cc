@@ -392,12 +392,6 @@ bool CSSPropertyEquality::PropertiesEqual(const PropertyHandle& property,
       return a.GetFontDescription().FeatureSettings() ==
              b.GetFontDescription().FeatureSettings();
     case CSSPropertyID::kFontSize:
-      // CSSPropertyID::kFontSize: Must pass a specified size to setFontSize if
-      // Text Autosizing is enabled, but a computed size if text zoom is enabled
-      // (if neither is enabled it's irrelevant as they're probably the same).
-      // FIXME: Should we introduce an option to pass the computed font size
-      // here, allowing consumers to enable text zoom rather than Text
-      // Autosizing? See http://crbug.com/227545.
       return a.SpecifiedFontSize() == b.SpecifiedFontSize();
     case CSSPropertyID::kFontSizeAdjust:
       return a.FontSizeAdjust() == b.FontSizeAdjust();
