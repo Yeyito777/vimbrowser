@@ -15,8 +15,6 @@
 #include "build/build_config.h"
 #include "content/browser/posix_file_descriptor_info_impl.h"
 #include "content/common/shared_file_util.h"
-#include "content/public/browser/content_browser_client.h"
-#include "content/public/common/content_client.h"
 #include "content/public/common/content_descriptors.h"
 #include "content/public/common/content_switches.h"
 #include "mojo/public/cpp/platform/platform_channel_endpoint.h"
@@ -51,7 +49,6 @@ base::PlatformFile OpenFileIfNecessary(const base::FilePath& path,
 }  // namespace
 
 std::unique_ptr<PosixFileDescriptorInfo> CreateDefaultPosixFilesToMap(
-    ChildProcessId child_process_id,
     const mojo::PlatformChannelEndpoint& mojo_channel_remote_endpoint,
     const std::map<std::string, std::variant<base::FilePath, base::ScopedFD>>&
         files_to_preload,
@@ -62,18 +59,10 @@ std::unique_ptr<PosixFileDescriptorInfo> CreateDefaultPosixFilesToMap(
 
 // Mac shared memory doesn't use file descriptors.
 #if !BUILDFLAG(IS_APPLE)
-  const bool share_channel_fd = true;
-  if (share_channel_fd) {
-    DCHECK(mojo_channel_remote_endpoint.is_valid());
-    files_to_register->Share(
-        kMojoIPCChannel,
-        mojo_channel_remote_endpoint.platform_handle().GetFD().get());
-  }
-
-  // TODO(jcivelli): remove this "if defined" by making
-  // GetAdditionalMappedFilesForChildProcess a no op on Mac.
-  GetContentClient()->browser()->GetAdditionalMappedFilesForChildProcess(
-      *command_line, child_process_id.value(), files_to_register.get());
+  DCHECK(mojo_channel_remote_endpoint.is_valid());
+  files_to_register->Share(
+      kMojoIPCChannel,
+      mojo_channel_remote_endpoint.platform_handle().GetFD().get());
 #endif
 
   // Also include the files specified explicitly by |files_to_preload|.

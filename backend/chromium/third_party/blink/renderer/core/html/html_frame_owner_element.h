@@ -63,10 +63,6 @@ class CORE_EXPORT HTMLFrameOwnerElement : public HTMLElement,
   // return any LayoutObject when using fallback content.
   LayoutEmbeddedContent* GetLayoutEmbeddedContent() const;
 
-  // Whether to collapse the frame owner element in the embedder document. That
-  // is, to remove it from the layout as if it did not exist.
-  virtual void SetCollapsed(bool) {}
-
   virtual FrameOwnerElementType OwnerType() const = 0;
 
   virtual const QualifiedName& SubResourceAttributeName() const;

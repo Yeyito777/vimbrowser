@@ -41,8 +41,7 @@ bool URLLoaderCompletionStatus::operator==(
          decoded_body_length == rhs.decoded_body_length &&
          cors_error_status == rhs.cors_error_status &&
          blocked_by_response_reason == rhs.blocked_by_response_reason &&
-         should_report_orb_blocking == rhs.should_report_orb_blocking &&
-         should_collapse_initiator == rhs.should_collapse_initiator;
+         should_report_orb_blocking == rhs.should_report_orb_blocking;
 }
 
 void URLLoaderCompletionStatus::WriteIntoTrace(

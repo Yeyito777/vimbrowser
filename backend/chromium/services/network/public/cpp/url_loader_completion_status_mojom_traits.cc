@@ -36,7 +36,6 @@ bool StructTraits<network::mojom::URLLoaderCompletionStatusDataView,
   out->encoded_body_length = data.encoded_body_length();
   out->decoded_body_length = data.decoded_body_length();
   out->should_report_orb_blocking = data.should_report_orb_blocking();
-  out->should_collapse_initiator = data.should_collapse_initiator();
   return true;
 }
 

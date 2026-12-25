@@ -56,7 +56,4 @@ struct URLLoaderCompletionStatus {
 
   // Host resolution error info for this request.
   ResolveErrorInfo resolve_error_info;
-
-  // Whether the initiator of this request should be collapsed.
-  bool should_collapse_initiator = false;
 };

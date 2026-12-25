@@ -485,11 +485,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // NavigationHandle. The same caveats apply here as for GetInitiatorOrigin().
   virtual const std::optional<GURL>& GetInitiatorBaseUrl() = 0;
 
-  // Retrieves any DNS aliases for the requested URL. Includes all known
-  // aliases, e.g. from A, AAAA, or HTTPS, not just from the address used for
-  // the connection, in no particular order.
-  virtual const std::vector<std::string>& GetDnsAliases() = 0;
-
   // Returns the NavigationEntry associated with this, which may be null.
   virtual NavigationEntry* GetNavigationEntry() const = 0;
 
