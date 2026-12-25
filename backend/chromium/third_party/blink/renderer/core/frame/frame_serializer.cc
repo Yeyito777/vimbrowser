@@ -30,13 +30,8 @@
 
 #include "third_party/blink/renderer/core/frame/frame_serializer.h"
 
-#include <optional>
-
 #include "base/timer/elapsed_timer.h"
-#include "services/network/public/cpp/resource_request.h"
-#include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
 #include "third_party/blink/public/web/web_frame_serializer.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_observable_array_css_style_sheet.h"
 #include "third_party/blink/renderer/core/css/css_font_face_rule.h"
 #include "third_party/blink/renderer/core/css/css_font_face_src_value.h"
 #include "third_party/blink/renderer/core/css/css_grouping_rule.h"
@@ -60,8 +55,6 @@
 #include "third_party/blink/renderer/core/frame/frame.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/html/custom/custom_element.h"
-#include "third_party/blink/renderer/core/html/custom/custom_element_registry.h"
 #include "third_party/blink/renderer/core/html/forms/html_input_element.h"
 #include "third_party/blink/renderer/core/html/html_anchor_element.h"
 #include "third_party/blink/renderer/core/html/html_frame_element_base.h"
@@ -97,9 +90,6 @@
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_vector.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
-#include "third_party/blink/renderer/platform/loader/fetch/fetch_parameters.h"
-#include "third_party/blink/renderer/platform/loader/fetch/raw_resource.h"
-#include "third_party/blink/renderer/platform/loader/fetch/resource_fetcher.h"
 #include "third_party/blink/renderer/platform/mhtml/mhtml_parser.h"
 #include "third_party/blink/renderer/platform/mhtml/serialized_resource.h"
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
@@ -113,32 +103,6 @@
 
 namespace blink {
 
-namespace internal {
-// TODO(crbug.com/363289333): Try to add this functionality to blink::String.
-String ReplaceAllCaseInsensitive(
-    String source,
-    const String& from,
-    base::FunctionRef<String(const String&)> transform) {
-  size_t offset = 0;
-  size_t pos;
-  StringBuilder builder;
-  for (;;) {
-    pos = source.FindIgnoringAsciiCase(from, offset);
-    if (pos == kNotFound) {
-      break;
-    }
-    builder.Append(source.Substring(offset, pos - offset));
-    builder.Append(transform(source.Substring(pos, from.length())));
-    offset = pos + from.length();
-  }
-  if (builder.empty()) {
-    return source;
-  }
-  builder.Append(source.Substring(offset));
-  return builder.ToString();
-}
-}  // namespace internal
-
 namespace {
 
 const int kPopupOverlayZIndexThreshold = 50;
@@ -150,13 +114,8 @@ const char kShadowDelegatesFocusAttributeName[] = "shadowdelegatesfocus";
 
 using mojom::blink::FormControlType;
 
-KURL MakePseudoUrl(StringView type) {
-  return KURL(
-      StrCat({"cid:", type, "-", CreateCanonicalUUIDString(), "@mhtml.blink"}));
-}
-
 KURL MakePseudoCSSUrl() {
-  return MakePseudoUrl("css");
+  return KURL(StrCat({"cid:css-", CreateCanonicalUUIDString(), "@mhtml.blink"}));
 }
 
 void AppendLinkElement(StringBuilder& markup, const KURL& url) {
@@ -165,44 +124,7 @@ void AppendLinkElement(StringBuilder& markup, const KURL& url) {
   markup.Append("\" />");
 }
 
-// There are several improvements being added behind this flag. So far, it
-// covers:
-// * Serialize adopted stylesheets
-// * Serialize styleSheets on shadow roots
-// * Retain stylesheet order, previously order of stylesheets
-//   was sometimes wrong.
-// * Serialize <style> nodes as <style> nodes instead of <link> nodes.
-// * Leave <style> nodes alone if their stylesheet is unmodified.
-// * Injects a script into the serialized HTML to define custom elements to
-//   ensure the same custom element names are defined.
-// * Fonts are fetched.
-bool MHTMLImprovementsEnabled() {
-  return base::FeatureList::IsEnabled(blink::features::kMHTML_Improvements);
-}
-
-class MultiResourcePacker;
-
-// A `RawResourceClient` that waits for the resource to load.
-class ResourceWaiter : public GarbageCollected<ResourceWaiter>,
-                       public RawResourceClient {
- public:
   explicit ResourceWaiter(MultiResourcePacker* packer) : packer_(packer) {}
-
-  void NotifyFinished(Resource* resource) override;
-
-  void Trace(Visitor* visitor) const override;
-
-  std::optional<SerializedResource> TakeResource() {
-    return std::move(serialized_resource_);
-  }
-
-  String DebugName() const override { return "FrameSerializerResourceWaiter"; }
-
- private:
-  Member<MultiResourcePacker> packer_;
-  std::optional<SerializedResource> serialized_resource_;
-};
-
 // Stores the list of serialized resources which constitute the frame. The
 // first resource should be the frame's content (usually HTML).
 class MultiResourcePacker : public GarbageCollected<MultiResourcePacker> {
@@ -211,7 +133,7 @@ class MultiResourcePacker : public GarbageCollected<MultiResourcePacker> {
       WebFrameSerializer::MHTMLPartsGenerationDelegate* web_delegate)
       : web_delegate_(web_delegate) {}
 
-  void Trace(Visitor* visitor) const { visitor->Trace(resource_waiters_); }
+  void Trace(Visitor* visitor) const {}
 
   bool HasResource(const KURL& url) const {
     return resource_urls_.Contains(url);
@@ -272,7 +194,7 @@ class MultiResourcePacker : public GarbageCollected<MultiResourcePacker> {
     return should_add;
   }
 
-  void OldAddFontToResources(FontResource& font) {
+  void AddFontToResources(FontResource& font) {
     if (!font.IsLoaded() || !font.ResourceBuffer()) {
       return;
     }
@@ -284,127 +206,21 @@ class MultiResourcePacker : public GarbageCollected<MultiResourcePacker> {
                    font.Url());
   }
 
-  // Fetch `url` and add it to the list of resources. Only adds the resource if
-  // `ShouldAddURL()` returns true. The resource is fetched async, and won't be
-  // available until after `Finish()` completes. If the fetch fails, no resource
-  // is added.
-  void FetchAndAddResource(Document& document,
-                           const KURL& url,
-                           mojom::blink::RequestContextType context_type,
-                           mojom::blink::FetchCacheMode fetch_cache_mode) {
-    if (!ShouldAddURL(url)) {
-      return;
-    }
-    // Add a resource entry pointing to the new `ResourceWaiter`.
-    ResourceEntry entry;
-    entry.waiter_index = resource_waiters_.size();
-    resources_.push_back(std::move(entry));
-
-    // Start fetching the resource data.
-    ResourceLoaderOptions loader_options(
-        document.GetExecutionContext()->GetCurrentWorld());
-    ResourceRequest request(url);
-    request.SetCacheMode(fetch_cache_mode);
-    request.SetRequestContext(context_type);
-    FetchParameters fetch_params(std::move(request), loader_options);
     auto* waiter = MakeGarbageCollected<ResourceWaiter>(this);
-    RawResource::Fetch(fetch_params, document.Fetcher(), waiter);
-    resource_waiters_.push_back(waiter);
-  }
-
-  void AddFontToResources(Document& document, FontResource& font) {
-    if (!MHTMLImprovementsEnabled()) {
-      OldAddFontToResources(font);
-      return;
-    }
-
-    // Check if the font is loaded. Loaded fonts may not have raw resource data,
-    // so we ignore `font.ResourceBuffer()`.
-    if (!font.GetCustomFontData()) {
-      return;
-    }
-
-    // MHTML serialization is run frequently on Android Chrome to save pages
-    // after they are loaded, so that they can be restored later without an
-    // internet connection. `kForceCache` avoids adding additional network
-    // requests that could impact performance. If a font isn't cached, the
-    // fallback font is typically usable.
-    FetchAndAddResource(document, font.Url(),
-                        mojom::blink::RequestContextType::FONT,
-                        mojom::blink::FetchCacheMode::kForceCache);
-  }
-
   void Finish(base::OnceCallback<void(Deque<SerializedResource>)>
                   resources_ready_callback) {
-    resources_ready_callback_ = std::move(resources_ready_callback);
-    finished_ = true;
-    CallReadyIfFinished();
-  }
-
-  void ResourceFetchComplete() {
-    ++resource_done_count_;
-    CallReadyIfFinished();
+    base::UmaHistogramTimes("PageSerialization.Mhtml.FrameSerializerTime",
+                            timer_.Elapsed());
+    std::move(resources_ready_callback).Run(std::move(resources_));
   }
 
  private:
-  struct ResourceEntry {
-    ResourceEntry() = default;
-    explicit ResourceEntry(std::optional<SerializedResource> r)
-        : resource(std::move(r)) {}
-
-    // The serialized resource. May be nullopt for resources loaded
-    // asynchronously.
-    std::optional<SerializedResource> resource;
-    // For asynchronously loaded resources, this is the index into
-    // `resource_waiters_`.
-    std::optional<wtf_size_t> waiter_index;
-  };
-
-  void CallReadyIfFinished() {
-    if (finished_ && resource_done_count_ == resource_waiters_.size()) {
-      Deque<SerializedResource> resources;
-      for (ResourceEntry& entry : resources_) {
-        if (entry.waiter_index) {
-          entry.resource =
-              resource_waiters_[*entry.waiter_index]->TakeResource();
-        }
-        if (entry.resource) {
-          resources.push_back(std::move(*entry.resource));
-        }
-      }
-      resources_.clear();
-      std::move(resources_ready_callback_).Run(std::move(resources));
-    }
-  }
-
   base::ElapsedTimer timer_;
   // This hashset is only used for de-duplicating resources to be serialized.
   HashSet<KURL> resource_urls_;
-  Deque<ResourceEntry> resources_;
+  Deque<SerializedResource> resources_;
   WebFrameSerializer::MHTMLPartsGenerationDelegate* web_delegate_;
-  // Whether `Finish()` has been called.
-  bool finished_ = false;
-  // Number of `ResourceWaiter`s that have completed.
-  wtf_size_t resource_done_count_ = 0;
-  HeapVector<Member<ResourceWaiter>> resource_waiters_;
-  base::OnceCallback<void(Deque<SerializedResource>)> resources_ready_callback_;
 };
-
-void ResourceWaiter::Trace(Visitor* visitor) const {
-  RawResourceClient::Trace(visitor);
-  visitor->Trace(packer_);
-}
-
-void ResourceWaiter::NotifyFinished(Resource* resource) {
-  bool fetched = !resource->ErrorOccurred() && resource->ResourceBuffer();
-  if (fetched) {
-    serialized_resource_ =
-        SerializedResource(resource->Url(), resource->GetResponse().MimeType(),
-                           resource->ResourceBuffer());
-  }
-  packer_->ResourceFetchComplete();
-  resource->RemoveClient(this);
-}
 
 class SerializerMarkupAccumulator : public MarkupAccumulator {
   STACK_ALLOCATED();
@@ -491,8 +307,6 @@ class SerializerMarkupAccumulator : public MarkupAccumulator {
     if (box->Style()->EffectiveZIndex() < kPopupOverlayZIndexThreshold) {
       return false;
     }
-
-    popup_overlays_skipped_ = true;
 
     return true;
   }
@@ -666,33 +480,10 @@ class SerializerMarkupAccumulator : public MarkupAccumulator {
       return EmitElementChoice::kIgnore;
     }
 
-    if (MHTMLImprovementsEnabled()) {
-      // When `MHTMLImprovementsEnabled()`, we replace <style> with a <link> to
-      // the serialized style sheet.
-      if (const HTMLStyleElement* style_element =
-              DynamicTo<HTMLStyleElement>(element)) {
-        CSSStyleSheet* sheet = style_element->sheet();
-        if (sheet) {
-          // JS may update styles programmatically for a <style> node. We detect
-          // whether this has happened, and serialize the stylesheet if it has.
-          // Otherwise, we leave the <style> node unmodified. Because CSS
-          // serialization isn't perfect, it's better to leave the original
-          // <style> element if possible.
-          SerializeCSSResources(*sheet);
-          if (!sheet->Contents()->IsMutable()) {
-            return EmitElementChoice::kEmit;
-          } else {
-            style_elements_to_replace_contents_.insert(style_element);
-            return EmitElementChoice::kEmitButIgnoreChildren;
-          }
-        }
-      }
-    } else {
-      // A <link> element is inserted in `AppendExtraForHeadElement()` as a
-      // substitute for this element.
-      if (IsA<HTMLStyleElement>(element)) {
-        return EmitElementChoice::kIgnore;
-      }
+    // A <link> element is inserted in `AppendExtraForHeadElement()` as a
+    // substitute for this element.
+    if (IsA<HTMLStyleElement>(element)) {
+      return EmitElementChoice::kIgnore;
     }
 
     if (ShouldIgnoreHiddenElement(element)) {
@@ -714,12 +505,6 @@ class SerializerMarkupAccumulator : public MarkupAccumulator {
     return MarkupAccumulator::WillProcessElement(element);
   }
 
-  void WillCloseSyntheticTemplateElement(ShadowRoot& auxiliary_tree) override {
-    if (MHTMLImprovementsEnabled()) {
-      AppendAdoptedStyleSheets(&auxiliary_tree);
-    }
-  }
-
   AtomicString AppendElement(const Element& element) override {
     AtomicString prefix = MarkupAccumulator::AppendElement(element);
 
@@ -732,26 +517,6 @@ class SerializerMarkupAccumulator : public MarkupAccumulator {
     // an image of their current contents.
 
     return prefix;
-  }
-
-  void AppendEndTag(const Element& element,
-                    const AtomicString& prefix) override {
-    if (MHTMLImprovementsEnabled()) {
-      // Add adopted stylesheets to the very end of the document, so they
-      // processed after other stylesheets.
-      if (IsA<HTMLHtmlElement>(element)) {
-        AppendAdoptedStyleSheets(document_);
-      }
-
-      if (const HTMLStyleElement* style_element =
-              DynamicTo<HTMLStyleElement>(element)) {
-        if (style_elements_to_replace_contents_.Contains(style_element)) {
-          CSSStyleSheet* sheet = style_element->sheet();
-          markup_.Append(SerializeInlineCSSStyleSheet(*sheet));
-        }
-      }
-    }
-    MarkupAccumulator::AppendEndTag(element, prefix);
   }
 
   void AppendExtraForHeadElement(const Element& element) {
@@ -775,102 +540,7 @@ class SerializerMarkupAccumulator : public MarkupAccumulator {
     // working CSS rules in document.stylesheets and document.adoptedStyleSheets
     // and wrap them in link elements.
     // Adopted stylesheets are evaluated last, so we append them last.
-    if (!MHTMLImprovementsEnabled()) {
-      AppendStylesheets(document_->StyleSheets(), true /*style_element_only*/);
-    }
-
-    if (MHTMLImprovementsEnabled()) {
-      markup_.Append("<script src=\"");
-      KURL script_url = MakePseudoUrl("js");
-      markup_.Append(script_url.GetString());
-      markup_.Append("\"></script>");
-      AddScriptResource(*document_, script_url);
-    }
-  }
-
-  // Adds a script resource to restore some functionality to the serialized
-  // HTML. We're including this self-contained blob of JS in the MHTML file
-  // instead of compiling it into Chromium because it requires additional
-  // information about custom elements, and packaging the metadata in another
-  // format would require versioning, whereas JS allows it to be all
-  // encapsulated.
-  void AddScriptResource(Document& document, const KURL& script_url) {
-    // Currently, the embedded JS here has one job. It restores the custom
-    // element registry when loading the saved page, to enough fidelity to
-    // ensure the CSS 'defined' selector works.
-    // https://html.spec.whatwg.org/multipage/semantics-other.html#selector-defined.
-    // Note that we do not need to actually restore any other functionality to
-    // the custom elements because we are already saving a snapshot of the
-    // element's shadow DOM, and our goal is to save a static snapshot of the
-    // page.
-    auto metadata = std::make_unique<JSONObject>();
-    auto custom_elements = std::make_unique<JSONArray>();
-    CustomElementRegistry* custom_registry = document.customElementRegistry();
-    if (custom_registry) {
-      for (const AtomicString& name : custom_registry->DefinedNames()) {
-        CustomElementDefinition* definition =
-            custom_registry->DefinitionForName(name);
-        auto saved_definition = std::make_unique<JSONObject>();
-        // There are two types of custom elements.
-        // 1. autonomous elements, which always extend HTMLElement.
-        // 2. customized built-in elements, which can extend standard HTML
-        // elements. Here, "local_name" is the name of the extended element,
-        // i.e. HTMLParagraphElement.
-        saved_definition->SetString("name", name);
-        saved_definition->SetBoolean("is_autonomous",
-                                     definition->Descriptor().IsAutonomous());
-        if (!definition->Descriptor().IsAutonomous()) {
-          saved_definition->SetString("local_name",
-                                      definition->Descriptor().LocalName());
-        }
-        custom_elements->PushObject(std::move(saved_definition));
-      }
-    }
-    metadata->SetArray("custom_elements", std::move(custom_elements));
-
-    // Note that we try/catch for addCustomElement below because it's possible
-    // but not expected for it to fail, i.e. if standard HTML element type is
-    // removed.
-    StringView main_script = R"js(
-function addCustomElement(def) {
-  if (def.is_autonomous) {
-      window.customElements.define(def.name, class extends HTMLElement{});
-  } else {
-    const templateElement = document.createElement(def.local_name);
-    const baseName = Object.getPrototypeOf(templateElement).constructor.name;
-    const ElementBase = window[baseName];
-    window.customElements.define(def.name, class extends ElementBase {},
-      {extends: def.local_name});
-  }
-}
-
-function addCustomElements(metadata) {
-  for (const def of metadata.custom_elements) {
-    try {
-      addCustomElement(def);
-    } catch (e) {
-      console.log(e);
-    }
-  }
-}
-
-function main(metadata) {
-  addCustomElements(metadata);
-}
-)js";
-
-    StringBuilder builder;
-    builder.Append("(()=>{");
-    {
-      builder.Append(main_script);
-      builder.Append("main(");
-      metadata->WriteJSON(&builder);
-      builder.Append(");");
-    }
-    builder.Append("})();");
-    resource_serializer_->AddToResources(SerializedResource(
-        script_url, "text/javascript",
-        SharedBuffer::Create(builder.ToString().RawByteSpan())));
+    AppendStylesheets(document_->StyleSheets(), true /*style_element_only*/);
   }
 
   // Add `sheet` as a new resource and emit a <link> element to load it.
@@ -892,49 +562,6 @@ function main(metadata) {
         continue;
       }
       AppendStylesheet(*sheet);
-    }
-  }
-
-  // Appends <link> elements to construct the same styles from `root`'s
-  // `AdoptedStyleSheets()`.
-  void AppendAdoptedStyleSheets(TreeScope* root) {
-    auto* sheets = root->AdoptedStyleSheets();
-    if (!sheets) {
-      return;
-    }
-
-    for (blink::CSSStyleSheet* sheet : *sheets) {
-      // Serialize the stylesheet only the first time it's visited.
-      KURL pseudo_sheet_url;
-      auto iter = stylesheet_pseudo_urls_.find(sheet);
-      if (iter != stylesheet_pseudo_urls_.end()) {
-        pseudo_sheet_url = iter->value;
-      } else {
-        pseudo_sheet_url = MakePseudoCSSUrl();
-        SerializeCSSStyleSheet(static_cast<CSSStyleSheet&>(*sheet),
-                               pseudo_sheet_url);
-        stylesheet_pseudo_urls_.insert(sheet, pseudo_sheet_url);
-      }
-
-      AppendLinkElement(markup_, pseudo_sheet_url);
-    }
-  }
-
-  void AppendStylesheets(Document* document, bool style_element_only) {
-    StyleSheetList& sheets = document->StyleSheets();
-    for (unsigned i = 0; i < sheets.length(); ++i) {
-      StyleSheet* sheet = sheets.item(i);
-      if (!sheet->IsCSSStyleSheet() || sheet->disabled()) {
-        continue;
-      }
-      if (style_element_only && !IsA<HTMLStyleElement>(sheet->ownerNode())) {
-        continue;
-      }
-
-      KURL pseudo_sheet_url = MakePseudoCSSUrl();
-      AppendLinkElement(markup_, pseudo_sheet_url);
-      SerializeCSSStyleSheet(static_cast<CSSStyleSheet&>(*sheet),
-                             pseudo_sheet_url);
     }
   }
 
@@ -1017,15 +644,6 @@ function main(metadata) {
       ImageResourceContent* cached_image = image->CachedImage();
       resource_serializer_->AddImageToResources(
           cached_image, document.CompleteURL(image_url_value));
-    } else if (const auto* svg_image = DynamicTo<SVGImageElement>(element)) {
-      if (MHTMLImprovementsEnabled()) {
-        ImageResourceContent* cached_image = svg_image->CachedImage();
-        if (cached_image) {
-          resource_serializer_->AddImageToResources(
-              cached_image,
-              document.CompleteURL(svg_image->SourceURL().GetString()));
-        }
-      }
     } else if (const auto* input = DynamicTo<HTMLInputElement>(element)) {
       if (input->FormControlType() == FormControlType::kInputImage &&
           input->ImageLoader()) {
@@ -1037,12 +655,7 @@ function main(metadata) {
       if (CSSStyleSheet* sheet = link->sheet()) {
         KURL sheet_url =
             document.CompleteURL(link->FastGetAttribute(html_names::kHrefAttr));
-        if (MHTMLImprovementsEnabled()) {
-          SerializeCSSResources(*sheet);
-          SerializeCSSFile(document, sheet_url);
-        } else {
-          SerializeCSSStyleSheet(*sheet, sheet_url);
-        }
+        SerializeCSSStyleSheet(*sheet, sheet_url);
       }
     } else if (const auto* style = DynamicTo<HTMLStyleElement>(element)) {
       if (CSSStyleSheet* sheet = style->sheet()) {
@@ -1056,49 +669,6 @@ function main(metadata) {
         resource_serializer_->AddImageToResources(cached_image, image_url);
       }
     }
-  }
-
-  // Serializes `style_sheet` as text that can be added to an inline <style>
-  // tag. Ensures the style sheet does not include the </style> end tag.
-  String SerializeInlineCSSStyleSheet(CSSStyleSheet& style_sheet) {
-    StringBuilder css_text;
-    for (unsigned i = 0; i < style_sheet.length(); ++i) {
-      CSSRule* rule = style_sheet.ItemInternal(i);
-      String item_text = rule->cssText();
-      if (!item_text.empty()) {
-        css_text.Append(item_text);
-        if (i < style_sheet.length() - 1) {
-          css_text.Append("\n\n");
-        }
-      }
-    }
-
-    // `css_text` is the text that has already been parsed from the <style> tag,
-    // so it does not retain escape sequences. The only time we would need to
-    // emit an escape sequence is if the </style> tag appears within `css_text`.
-    // Parsing <style> contents is described in
-    // https://html.spec.whatwg.org/multipage/parsing.html#rawtext-state.
-    // Note that when replacing the "style" text. HTML tags are case
-    // insensitive, but this is escaped, so it's not not actually an HTML end
-    // tag.
-    return blink::internal::ReplaceAllCaseInsensitive(
-        css_text.ToString(), "</style", [](const String& text) {
-          // \3C = '<'.
-          return StrCat({"\\3C/", text.Substring(2)});
-        });
-  }
-
-  void SerializeCSSFile(Document& document, const KURL& url) {
-    if (!url.IsValid() || !url.ProtocolIsInHttpFamily()) {
-      return;
-    }
-
-    resource_serializer_->FetchAndAddResource(
-        document, url, mojom::blink::RequestContextType::STYLE,
-        // A missing CSS file will usually have a large impact on page
-        // appearance. Allow fetching from the cache or network to improve the
-        // chances of getting the resource.
-        mojom::blink::FetchCacheMode::kDefault);
   }
 
   // Attempts to serialize a stylesheet, if necessary. Does a couple things:
@@ -1192,12 +762,7 @@ function main(metadata) {
         DCHECK(sheet_base_url.IsValid());
         KURL import_url = KURL(sheet_base_url, import_rule->href());
         if (import_rule->styleSheet()) {
-          if (MHTMLImprovementsEnabled()) {
-            SerializeCSSResources(*import_rule->styleSheet());
-            SerializeCSSFile(document, import_url);
-          } else {
-            SerializeCSSStyleSheet(*import_rule->styleSheet(), import_url);
-          }
+          SerializeCSSStyleSheet(*import_rule->styleSheet(), import_url);
         }
         break;
       }
@@ -1307,7 +872,6 @@ function main(metadata) {
       }
 
       resource_serializer_->AddFontToResources(
-          document,
           font_face_src_value->Fetch(document.GetExecutionContext(), nullptr));
     } else if (const auto* css_value_list =
                    DynamicTo<CSSValueList>(css_value)) {
@@ -1322,18 +886,9 @@ function main(metadata) {
   Document* document_;
 
   mutable HeapHashSet<WeakMember<const Element>> shadow_template_elements_;
-  mutable bool popup_overlays_skipped_ = false;
 
   // Elements with links rewritten via appendAttribute method.
   HeapHashSet<Member<const Element>> elements_with_rewritten_links_;
-  // Adopted stylesheets can be reused. This stores the set of stylesheets
-  // already serialized as resources, along with their URL.
-  HeapHashMap<Member<blink::CSSStyleSheet>, KURL> stylesheet_pseudo_urls_;
-
-  // Style elements whose contents will be serialized just before inserting
-  // </style>.
-  HeapHashSet<Member<const HTMLStyleElement>>
-      style_elements_to_replace_contents_;
 };
 
 }  // namespace
@@ -1356,12 +911,11 @@ void FrameSerializer::SerializeFrame(
   KURL url = document.Url();
   auto* resource_serializer =
       MakeGarbageCollected<MultiResourcePacker>(&web_delegate);
-  auto callback = std::move(done_callback);
   // If frame is an image document, add the image and don't continue
   if (auto* image_document = DynamicTo<ImageDocument>(document)) {
     resource_serializer->AddImageToResources(image_document->CachedImage(),
                                              url);
-    resource_serializer->Finish(std::move(callback));
+    resource_serializer->Finish(std::move(done_callback));
     return;
   }
 
@@ -1376,7 +930,7 @@ void FrameSerializer::SerializeFrame(
         text, UnencodableHandling::kEntitiesForUnencodables);
     resource_serializer->AddMainResource(document.SuggestedMIMEType(),
                                          SharedBuffer::Create(frame_html), url);
-    resource_serializer->Finish(std::move(callback));
+    resource_serializer->Finish(std::move(done_callback));
   }
 }
 

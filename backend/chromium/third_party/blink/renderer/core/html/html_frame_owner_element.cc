@@ -188,8 +188,8 @@ const QualifiedName& HTMLFrameOwnerElement::SubResourceAttributeName() const {
   // that may or may not matter for the one caller of this method.
 
   // It might make more sense for this to be pure virtual and the
-  // remaining subclasses that don't override this (frame, iframe,
-  // fenced frame) to do so.
+  // remaining subclasses that don't override this (frame, iframe)
+  // to do so.
   return QualifiedName::Null();
 }
 

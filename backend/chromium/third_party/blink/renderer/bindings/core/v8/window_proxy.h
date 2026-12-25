@@ -165,8 +165,6 @@ class CORE_EXPORT WindowProxy : public GarbageCollected<WindowProxy> {
 
   virtual bool IsLocal() const { return false; }
 
-  enum FrameReuseStatus { kFrameWillNotBeReused, kFrameWillBeReused };
-
  protected:
   // Lifecycle represents the following four states.
   //
@@ -257,7 +255,7 @@ class CORE_EXPORT WindowProxy : public GarbageCollected<WindowProxy> {
 
   virtual void Initialize() = 0;
 
-  virtual void DisposeContext(Lifecycle next_status, FrameReuseStatus) = 0;
+  virtual void DisposeContext(Lifecycle next_status) = 0;
 
   v8::Isolate* GetIsolate() const { return isolate_; }
   Frame* GetFrame() const { return frame_.Get(); }

@@ -175,22 +175,6 @@ class CONTENT_EXPORT FrameTree {
     virtual FrameTree* GetDocumentPictureInPictureOpenerFrameTree() = 0;
   };
 
-  // Type of FrameTree instance.
-  enum class Type {
-    // This FrameTree is the primary frame tree for the WebContents, whose main
-    // document URL is shown in the Omnibox.
-    kPrimary,
-
-    // This FrameTree is used to host the contents of a <fencedframe> element.
-    //
-    // Note that the FrameTree's Type should not be confused for
-    // `RenderFrameHost::LifecycleState`. For example, when a <fencedframe> is
-    // nested in a page in the bfcache, the FrameTree associated with the fenced
-    // frame will be kFencedFrame, but the RenderFrameHosts inside of it will
-    // have their lifecycle state indicate that they are bfcached.
-    kFencedFrame,
-  };
-
   // A set of delegates are remembered here so that we can create
   // RenderFrameHostManagers.
   FrameTree(BrowserContext* browser_context,
@@ -201,8 +185,7 @@ class CONTENT_EXPORT FrameTree {
             RenderViewHostDelegate* render_view_delegate,
             RenderWidgetHostDelegate* render_widget_delegate,
             RenderFrameHostManager::Delegate* manager_delegate,
-            PageDelegate* page_delegate,
-            Type type);
+            PageDelegate* page_delegate);
 
   FrameTree(const FrameTree&) = delete;
   FrameTree& operator=(const FrameTree&) = delete;
@@ -225,15 +208,8 @@ class CONTENT_EXPORT FrameTree {
             const blink::FramePolicy& frame_policy,
             const base::UnguessableToken& devtools_frame_token);
 
-  Type type() const { return type_; }
-
   FrameTreeNode* root() { return &root_; }
   const FrameTreeNode* root() const { return &root_; }
-
-  bool is_primary() const { return type_ == Type::kPrimary; }
-  // Pages are never prerendered in this browser.
-  static constexpr bool is_prerendering() { return false; }
-  bool is_fenced_frame() const { return type_ == Type::kFencedFrame; }
 
   Delegate* delegate() { return delegate_; }
 
@@ -501,14 +477,13 @@ class CONTENT_EXPORT FrameTree {
   // Popups and guests have independent trees.
   bool has_vimbrowser_activity() const { return has_vimbrowser_activity_; }
   void set_has_vimbrowser_activity(bool active) {
-    DCHECK(is_primary());
     has_vimbrowser_activity_ = active;
   }
 
   // LoadingTree returns the following for different frame trees to direct
   // loading related events. Please see FrameTree::Delegate::LoadingTree for
   // more comments.
-  // - For fenced frame and primary frame tree -> returns
+  // - For the primary frame tree -> returns
   // the delegate's primary frame tree.
   FrameTree* LoadingTree();
 
@@ -527,7 +502,6 @@ class CONTENT_EXPORT FrameTree {
  private:
   friend class FrameTreeTest;
   FRIEND_TEST_ALL_PREFIXES(RenderFrameHostImplBrowserTest, RemoveFocusedFrame);
-  FRIEND_TEST_ALL_PREFIXES(FencedFrameMPArchBrowserTest, NodesForIsLoading);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameHostManagerTest,
                            CreateRenderViewAfterProcessKillAndClosedProxy);
 
@@ -588,9 +562,6 @@ class CONTENT_EXPORT FrameTree {
   // main-frame navigations, so all main-frame navigations use speculative
   // RenderViewHost.
   base::WeakPtr<RenderViewHostImpl> speculative_render_view_host_;
-
-  // Indicates type of frame tree.
-  const Type type_;
 
   FrameTreeNodeId focused_frame_tree_node_id_;
 

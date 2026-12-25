@@ -162,8 +162,6 @@ class CORE_EXPORT LocalFrameClient : public FrameClient {
       WebFrameLoadType,
       mojom::blink::ForceHistoryPush,
       bool is_client_redirect,
-      // TODO(crbug.com/1315802): Refactor _unfencedTop handling.
-      bool is_unfenced_top_navigation,
       mojom::blink::TriggeringEventInfo,
       network::mojom::CSPDisposition
           should_check_main_world_content_security_policy,
@@ -176,11 +174,7 @@ class CORE_EXPORT LocalFrameClient : public FrameClient {
       mojo::PendingRemote<mojom::blink::NavigationStateKeepAliveHandle>
           initiator_navigation_state_keep_alive_handle,
       bool is_container_initiated,
-      bool has_rel_opener,
-      mojo::PendingReceiver<
-          mojom::blink::NavigationResumeDeferredCommitListener>
-          resume_defer_commit_listener) = 0;
-
+      bool has_rel_opener) = 0;
 
   virtual void DidStartLoading() = 0;
   virtual void DidStopLoading() = 0;
@@ -274,10 +268,7 @@ class CORE_EXPORT LocalFrameClient : public FrameClient {
   virtual AssociatedInterfaceProvider*
   GetRemoteNavigationAssociatedInterfaces() = 0;
 
-
   virtual void AbortClientNavigation(bool for_new_navigation) {}
-
-
 
   virtual scoped_refptr<network::SharedURLLoaderFactory>
   GetURLLoaderFactory() = 0;

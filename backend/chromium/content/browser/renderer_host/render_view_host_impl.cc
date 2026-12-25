@@ -116,7 +116,6 @@ RoutingIDViewMap& GetRoutingIDViewMap() {
   return *routing_id_view_map;
 }
 
-
 // Set of RenderViewHostImpl* that can be attached as UserData to a
 // RenderProcessHost. Used to keep track of whether any RenderViewHostImpl
 // instances are in the bfcache.
@@ -388,7 +387,6 @@ bool RenderViewHostImpl::CreateRenderView(
       frame_tree_node->current_frame_host()->devtools_frame_token();
   DCHECK_EQ(&frame_tree_node->frame_tree(), frame_tree_);
 
-
   if (main_rfh) {
     auto local_frame_params = mojom::CreateLocalMainFrameParams::New();
     local_frame_params->frame_token = main_rfh->GetFrameToken();
@@ -468,23 +466,6 @@ bool RenderViewHostImpl::CreateRenderView(
   params->window_was_opened_by_another_window =
       window_was_opened_by_another_window;
   params->base_background_color = delegate_->GetBaseBackgroundColor();
-  params->type = ViewWidgetType();
-  if (params->type == mojom::ViewWidgetType::kFencedFrame) {
-    params->fenced_frame_mode =
-        frame_tree_->root()->GetDeprecatedFencedFrameMode();
-  }
-
-  // Send the current page's browsing context group to the renderer. It is
-  // guaranteed to be consistent for the entire FrameTree, main frame and
-  // subframes. For this reason we simply use the main frame's browsing context
-  // group. Note that we cannot use this RenderViewHost's site_instance_group(),
-  // which may not match in a popup case. For example, if A opens a
-  // cross-browsing-context-group popup to B, the RenderViewHost for the opener
-  // in B's process should have A's Browsing Context Group Token, which is the
-  // current page in the opener.
-  params->browsing_context_group_token =
-      frame_tree_->GetMainFrame()->GetSiteInstance()->browsing_instance_token();
-
   // RenderViewHostImpl is reused after a crash, so reset any endpoint that
   // might be a leftover from a crash.
   page_broadcast_.reset();
@@ -527,13 +508,8 @@ void RenderViewHostImpl::EnterBackForwardCache() {
   TRACE_EVENT("navigation", "RenderViewHostImpl::EnterBackForwardCache",
               ChromeTrackEvent::kRenderViewHost, *this);
   DCHECK(registered_with_frame_tree_);
-  // Only unregister the RenderViewHost if the FrameTree is the primary
-  // FrameTree, inner FrameTrees hold their state when they enter back/forward
-  // cache.
-  if (frame_tree_->is_primary()) {
-    frame_tree_->UnregisterRenderViewHost(render_view_host_map_id_, this);
-    registered_with_frame_tree_ = false;
-  }
+  frame_tree_->UnregisterRenderViewHost(render_view_host_map_id_, this);
+  registered_with_frame_tree_ = false;
   is_in_back_forward_cache_ = true;
   page_lifecycle_state_manager_->SetIsInBackForwardCache(
       is_in_back_forward_cache_, /*page_restore_params=*/nullptr);
@@ -833,22 +809,6 @@ void RenderViewHostImpl::WriteIntoTrace(
 
 base::SafeRef<RenderViewHostImpl> RenderViewHostImpl::GetSafeRef() {
   return weak_factory_.GetSafeRef();
-}
-
-mojom::ViewWidgetType RenderViewHostImpl::ViewWidgetType() {
-  if (view_widget_type_) {
-    return *view_widget_type_;
-  }
-
-  bool is_fenced_frame = frame_tree_->is_fenced_frame();
-
-  if (is_fenced_frame) {
-    view_widget_type_ = mojom::ViewWidgetType::kFencedFrame;
-  } else {
-    view_widget_type_ = mojom::ViewWidgetType::kTopLevel;
-  }
-
-  return *view_widget_type_;
 }
 
 }  // namespace content

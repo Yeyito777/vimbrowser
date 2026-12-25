@@ -173,9 +173,6 @@ class CORE_EXPORT LayoutReplaced : public LayoutBox {
     return false;
   }
 
-  // ImageResourceObserver
-  gfx::Size ComputeSpeculativeDecodeSize() const override;
-
  private:
   // Computes a rect, relative to the element's content's natural size, that
   // should be used as the content source when rendering this element. This

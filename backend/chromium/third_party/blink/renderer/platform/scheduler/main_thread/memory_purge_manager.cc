@@ -69,17 +69,12 @@ void MemoryPurgeManager::OnPageDestroyed(bool is_frozen) {
   DCHECK_LE(frozen_page_count_, total_page_count_);
 }
 
-void MemoryPurgeManager::OnPageFrozen(
-    base::MemoryReductionTaskContext called_from) {
+void MemoryPurgeManager::OnPageFrozen() {
   DCHECK_LT(frozen_page_count_, total_page_count_);
   frozen_page_count_++;
 
   if (CanPurge()) {
-    if (called_from == base::MemoryReductionTaskContext::kProactive) {
-      PerformMemoryPurge();
-    } else {
-      RequestMemoryPurgeWithDelay(kFreezePurgeDelay);
-    }
+    RequestMemoryPurgeWithDelay(kFreezePurgeDelay);
   }
 }
 
@@ -108,10 +103,6 @@ void MemoryPurgeManager::OnRendererBackgrounded() {
     return;
   }
 
-  if (!kPurgeOnBackgroundingEnabled) {
-    return;
-  }
-
   // Do not purge memory on an empty renderer (e.g. spare renderer).
   if (total_page_count_ == 0) {
     return;
@@ -125,7 +116,6 @@ void MemoryPurgeManager::OnRendererBackgrounded() {
 
 void MemoryPurgeManager::OnRendererForegrounded() {
   backgrounded_purge_pending_ = false;
-  did_purge_with_page_frozen_since_backgrounded_ = false;
   purge_timer_.Stop();
 }
 
@@ -140,20 +130,9 @@ void MemoryPurgeManager::PerformMemoryPurge() {
   TRACE_EVENT0("blink", "MemoryPurgeManager::PerformMemoryPurge()");
   DCHECK(CanPurge());
 
-  // Don't purge if "purge on freeze" is disabled and this is not a
-  // "backgrounded purge".
-  const bool purge_inhibited_because_purge_on_freeze_disabled =
-      !backgrounded_purge_pending_ &&
-      !base::FeatureList::IsEnabled(features::kMemoryPurgeOnFreeze);
-
-  // Don't purge if not the first purge with a frozen page in the current
-  // background session, and we have a limit of purges with a frozen page.
-  const bool purge_inhibited_because_already_purged_with_frozen_page =
-      did_purge_with_page_frozen_since_backgrounded_ &&
-      base::FeatureList::IsEnabled(features::kMemoryPurgeOnFreezeLimit);
-
-  if (!purge_inhibited_because_purge_on_freeze_disabled &&
-      !purge_inhibited_because_already_purged_with_frozen_page) {
+  // Freezing a page alone does not purge memory; it only suppresses later memory
+  // pressure notifications.
+  if (backgrounded_purge_pending_) {
     // In --single-process mode, `PerformMemoryPurge()` does not run on the main
     // thread.
     base::MemoryPressureListenerRegistry::NotifyMemoryPressureFromAnyThread(
@@ -162,10 +141,6 @@ void MemoryPurgeManager::PerformMemoryPurge() {
 
   if (AreAllPagesFrozen()) {
     memory_pressure_suppression_token_.emplace();
-  }
-
-  if (frozen_page_count_ > 0) {
-    did_purge_with_page_frozen_since_backgrounded_ = true;
   }
 
   backgrounded_purge_pending_ = false;

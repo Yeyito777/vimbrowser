@@ -34,8 +34,7 @@ class CORE_EXPORT ClassicScript final : public Script {
       CachedMetadataHandler* = nullptr,
       const TextPosition& start_position = TextPosition::MinimumPosition(),
       ScriptStreamer::NotStreamingReason =
-          ScriptStreamer::NotStreamingReason::kInlineScript,
-      InlineScriptStreamer* = nullptr);
+          ScriptStreamer::NotStreamingReason::kInlineScript);
   static ClassicScript* CreateFromResource(ScriptResource*,
                                            const ScriptFetchOptions&);
 
@@ -52,8 +51,7 @@ class CORE_EXPORT ClassicScript final : public Script {
       SanitizeScriptErrors = SanitizeScriptErrors::kSanitize);
   static ClassicScript* CreateUnspecifiedScript(
       const WebScriptSource&,
-      SanitizeScriptErrors = SanitizeScriptErrors::kSanitize,
-      ScriptStreamer* = nullptr);
+      SanitizeScriptErrors = SanitizeScriptErrors::kSanitize);
 
   // Use Create*() helpers above.
   ClassicScript(

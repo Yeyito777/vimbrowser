@@ -122,50 +122,6 @@ base::FilePath GetStoragePartitionDomainPath(
       .Append(base::FilePath::FromUTF8Unsafe(partition_domain));
 }
 
-// Helper function for doing a depth-first deletion of the data on disk.
-// Examines paths directly in |current_dir| (no recursion) and tries to
-// delete from disk anything that is in, or isn't a parent of something in
-// |paths_to_keep|. Paths that need further expansion are added to
-// |paths_to_consider|.
-void ObliterateOneDirectory(const base::FilePath& current_dir,
-                            const std::vector<base::FilePath>& paths_to_keep,
-                            std::vector<base::FilePath>* paths_to_consider) {
-  CHECK(current_dir.IsAbsolute());
-
-  base::FileEnumerator enumerator(current_dir, false, kAllFileTypes);
-  for (base::FilePath to_delete = enumerator.Next(); !to_delete.empty();
-       to_delete = enumerator.Next()) {
-    // Enum tracking which of the 3 possible actions to take for |to_delete|.
-    enum { kSkip, kEnqueue, kDelete } action = kDelete;
-
-    for (auto to_keep = paths_to_keep.begin(); to_keep != paths_to_keep.end();
-         ++to_keep) {
-      if (to_delete == *to_keep) {
-        action = kSkip;
-        break;
-      } else if (to_delete.IsParent(*to_keep)) {
-        // |to_delete| contains a path to keep. Add to stack for further
-        // processing.
-        action = kEnqueue;
-        break;
-      }
-    }
-
-    switch (action) {
-      case kDelete:
-        base::DeletePathRecursively(to_delete);
-        break;
-
-      case kEnqueue:
-        paths_to_consider->push_back(to_delete);
-        break;
-
-      case kSkip:
-        break;
-    }
-  }
-}
-
 // Ensures each path in |active_paths| is a direct child of storage_root.
 void NormalizeActivePaths(const base::FilePath& storage_root,
                           std::unordered_set<base::FilePath>* active_paths) {

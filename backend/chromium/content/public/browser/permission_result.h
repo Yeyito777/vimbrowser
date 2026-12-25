@@ -42,10 +42,6 @@ enum class PermissionStatusSource {
   // permissions request.
   VIRTUAL_URL_DIFFERENT_ORIGIN,
 
-  // The status is the result of a permission being requested inside a fenced
-  // frame. Permissions are currently always denied inside a fenced frame.
-  FENCED_FRAME,
-
   // The status is the result of being blocked due to having recently displayed
   // the prompt to the user.
   RECENT_DISPLAY,

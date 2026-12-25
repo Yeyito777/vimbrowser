@@ -43,9 +43,6 @@ class MODULES_EXPORT MediaCapabilities final
   DEFINE_WRAPPERTYPEINFO();
 
  public:
-  static const char kWebrtcDecodeSmoothIfPowerEfficientParamName[];
-  static const char kWebrtcEncodeSmoothIfPowerEfficientParamName[];
-
   static const char kSupplementName[];
 
   // Getter for navigator.mediaCapabilities

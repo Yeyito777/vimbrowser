@@ -735,12 +735,8 @@ void RenderWidgetHostInputEventRouter::DispatchMouseWheelEvent(
       wheel_target_ = target;
     } else {
       if (wheel_target_) {
-        // If middle click autoscroll is in progress, browser routes all input
-        // events to single renderer. So if autoscroll is in progress, route
-        // mouse wheel events to the |target| instead of |wheel_target_|.
-        DCHECK(!target || event_targeter_->is_auto_scroll_in_progress());
-        if (!event_targeter_->is_auto_scroll_in_progress())
-          target = wheel_target_;
+        DCHECK(!target);
+        target = wheel_target_;
       } else if ((mouse_wheel_event.phase ==
                       blink::WebMouseWheelEvent::kPhaseEnded ||
                   mouse_wheel_event.momentum_phase ==
@@ -788,9 +784,6 @@ void RenderWidgetHostInputEventRouter::RouteGestureEvent(
   switch (event->SourceDevice()) {
     case blink::WebGestureDevice::kUninitialized:
       NOTREACHED() << "Uninitialized device type is not allowed";
-    case blink::WebGestureDevice::kSyntheticAutoscroll:
-      NOTREACHED() << "Only target_viewport synthetic autoscrolls are "
-                      "currently supported";
     case blink::WebGestureDevice::kTouchpad:
       RouteTouchpadGestureEvent(root_view, event, latency);
       break;
@@ -1659,19 +1652,16 @@ void RenderWidgetHostInputEventRouter::DispatchTouchscreenGestureEvent(
   }
 
   if (gesture_event.unique_touch_event_id == 0 || is_gesture_start) {
-    bool moved_recently = touchscreen_gesture_target_moved_recently_;
     bool moved_recently_for_iov2 =
         touchscreen_gesture_target_moved_recently_for_iov2_;
     // It seem that |target| can be nullptr here, not sure why. Until we know
     // why, let's avoid dereferencing it in that case.
     // https://bugs.chromium.org/p/chromium/issues/detail?id=1155297
     if (is_gesture_start && target) {
-      moved_recently = target->ScreenRectIsUnstableFor(gesture_event);
       moved_recently_for_iov2 =
           target->ScreenRectIsUnstableForIOv2For(gesture_event);
     }
-    SetTouchscreenGestureTarget(target, moved_recently,
-                                moved_recently_for_iov2);
+    SetTouchscreenGestureTarget(target, moved_recently_for_iov2);
   }
   if (touchscreen_gesture_target_) {
     touchscreen_gesture_event_debug_queue_.emplace_back(
@@ -1692,9 +1682,6 @@ void RenderWidgetHostInputEventRouter::DispatchTouchscreenGestureEvent(
   }
 
   blink::WebGestureEvent event(gesture_event);
-  if (touchscreen_gesture_target_moved_recently_) {
-    event.SetTargetFrameMovedRecently();
-  }
   if (touchscreen_gesture_target_moved_recently_for_iov2_) {
     event.SetTargetFrameMovedRecentlyForIOv2();
   }
@@ -1944,18 +1931,16 @@ void RenderWidgetHostInputEventRouter::SetEventsBeingFlushed(
 
 void RenderWidgetHostInputEventRouter::SetTouchscreenGestureTarget(
     RenderWidgetHostViewInput* target,
-    bool moved_recently,
     bool moved_recently_for_iov2) {
   TRACE_EVENT1("input",
                "RenderWidgetHostInputEventRouter::SetTouchscreenGestureTarget",
                "target", static_cast<const void*>(target));
   touchscreen_gesture_target_ = target ? target->GetInputWeakPtr() : nullptr;
-  touchscreen_gesture_target_moved_recently_ = moved_recently;
   touchscreen_gesture_target_moved_recently_for_iov2_ = moved_recently_for_iov2;
 }
 
 void RenderWidgetHostInputEventRouter::ClearTouchscreenGestureTarget() {
-  SetTouchscreenGestureTarget(nullptr, false, false);
+  SetTouchscreenGestureTarget(nullptr, false);
   touchscreen_gesture_event_debug_queue_.clear();
 }
 
@@ -1966,8 +1951,6 @@ void RenderWidgetHostInputEventRouter::DispatchEventToTarget(
     const ui::LatencyInfo& latency,
     const std::optional<gfx::PointF>& target_location) {
   DCHECK(event);
-  if (target && target->ScreenRectIsUnstableFor(*event))
-    event->SetTargetFrameMovedRecently();
   if (blink::WebInputEvent::IsMouseEventType(event->GetType())) {
     if (target && event->GetType() == blink::WebInputEvent::Type::kMouseDown) {
       mouse_down_post_transformed_coordinate_.SetPoint(target_location->x(),
@@ -2123,11 +2106,6 @@ void RenderWidgetHostInputEventRouter::SetMouseCaptureTarget(
 void RenderWidgetHostInputEventRouter::RootViewReceivesMouseUpIfNecessary(
     bool root_view_receives_mouse_up) {
   root_view_receive_additional_mouse_up_ = root_view_receives_mouse_up;
-}
-
-void RenderWidgetHostInputEventRouter::SetAutoScrollInProgress(
-    bool is_autoscroll_in_progress) {
-  event_targeter_->SetIsAutoScrollInProgress(is_autoscroll_in_progress);
 }
 
 bool IsMoveEvent(ui::EventType type) {

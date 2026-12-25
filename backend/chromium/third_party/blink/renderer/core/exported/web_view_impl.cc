@@ -137,7 +137,6 @@
 #include "third_party/blink/renderer/core/inspector/dev_tools_emulator.h"
 #include "third_party/blink/renderer/core/layout/layout_embedded_content.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/layout/text_autosizer.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/loader/frame_load_request.h"
 #include "third_party/blink/renderer/core/loader/frame_loader.h"
@@ -165,7 +164,6 @@
 #include "third_party/blink/renderer/core/timing/performance.h"
 #include "third_party/blink/renderer/core/timing/window_performance.h"
 #include "third_party/blink/renderer/core/view_transition/view_transition_supplement.h"
-#include "third_party/blink/renderer/platform/fonts/font_cache.h"
 #include "third_party/blink/renderer/platform/fonts/generic_font_family_settings.h"
 #include "third_party/blink/renderer/platform/graphics/image.h"
 #include "third_party/blink/renderer/platform/graphics/paint/cull_rect.h"
@@ -187,13 +185,11 @@
 #include "ui/base/ui_base_features.h"
 #include "ui/gfx/geometry/skia_conversions.h"
 
-
 #if !BUILDFLAG(IS_MAC)
 #include "skia/ext/legacy_display_globals.h"
 #include "third_party/blink/public/platform/web_font_render_style.h"
 #include "ui/gfx/font_render_params.h"
 #endif
-
 
 // Get rid of WTF's pow define so we can use std::pow.
 #undef pow
@@ -339,7 +335,7 @@ void ApplyCommandLineToSettings(WebSettings* settings) {
   }
 }
 
-#if !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_WIN)
+#if !BUILDFLAG(IS_MAC)
 SkFontHinting RendererPreferencesToSkiaHinting(
     const blink::RendererPreferences& prefs) {
 #if BUILDFLAG(IS_LINUX)
@@ -373,7 +369,7 @@ SkFontHinting RendererPreferencesToSkiaHinting(
       NOTREACHED();
   }
 }
-#endif  // !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_WIN)
+#endif  // !BUILDFLAG(IS_MAC)
 
 void ForEachFrameWidgetControlledByView(
     WebViewImpl& web_view,
@@ -390,17 +386,6 @@ void ForEachFrameWidgetControlledByView(
   }
 }
 
-void MaybePreloadSystemFonts(Page* page) {
-  static bool is_first_run = true;
-  if (!is_first_run) {
-    return;
-  }
-  is_first_run = false;
-
-  page->GetAgentGroupScheduler().DefaultTaskRunner()->PostTask(
-      FROM_HERE, BindOnce([]() { FontCache::MaybePreloadSystemFonts(); }));
-}
-
 }  // namespace
 
 // WebView ----------------------------------------------------------------
@@ -408,8 +393,6 @@ void MaybePreloadSystemFonts(Page* page) {
 WebView* WebView::Create(
     WebViewClient* client,
     bool is_hidden,
-    std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-        fenced_frame_mode,
     bool compositing_enabled,
     bool widgets_never_composited,
     WebView* opener,
@@ -418,7 +401,6 @@ WebView* WebView::Create(
     scheduler::WebAgentGroupScheduler& agent_group_scheduler,
     const SessionStorageNamespaceId& session_storage_namespace_id,
     std::optional<SkColor> page_base_background_color,
-    const base::UnguessableToken& browsing_context_group_token,
     const ColorProviderColorMaps* color_provider_colors,
     int32_t history_index,
     int32_t history_length) {
@@ -426,18 +408,15 @@ WebView* WebView::Create(
       client,
       is_hidden ? mojom::blink::PageVisibilityState::kHidden
                 : mojom::blink::PageVisibilityState::kVisible,
-      fenced_frame_mode, compositing_enabled, widgets_never_composited,
-      To<WebViewImpl>(opener), std::move(page_handle), agent_group_scheduler,
-      session_storage_namespace_id,
-      std::move(page_base_background_color), browsing_context_group_token,
+      compositing_enabled, widgets_never_composited, To<WebViewImpl>(opener),
+      std::move(page_handle), agent_group_scheduler,
+      session_storage_namespace_id, std::move(page_base_background_color),
       color_provider_colors, history_index, history_length);
 }
 
 WebViewImpl* WebViewImpl::Create(
     WebViewClient* client,
     mojom::blink::PageVisibilityState visibility,
-    std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-        fenced_frame_mode,
     bool compositing_enabled,
     bool widgets_never_composited,
     WebViewImpl* opener,
@@ -445,17 +424,14 @@ WebViewImpl* WebViewImpl::Create(
     blink::scheduler::WebAgentGroupScheduler& agent_group_scheduler,
     const SessionStorageNamespaceId& session_storage_namespace_id,
     std::optional<SkColor> page_base_background_color,
-    const base::UnguessableToken& browsing_context_group_token,
     const ColorProviderColorMaps* color_provider_colors,
     int32_t history_index,
     int32_t history_length) {
   return new WebViewImpl(
-      client, visibility, fenced_frame_mode, compositing_enabled,
-      widgets_never_composited, opener,
+      client, visibility, compositing_enabled, widgets_never_composited, opener,
       std::move(page_handle), agent_group_scheduler,
       session_storage_namespace_id, std::move(page_base_background_color),
-      browsing_context_group_token, color_provider_colors, history_index,
-      history_length);
+      color_provider_colors, history_index, history_length);
 }
 
 size_t WebView::GetWebViewCount() {
@@ -479,8 +455,6 @@ void WebViewImpl::SetNoStatePrefetchClient(
 }
 
 void WebViewImpl::CloseWindow() {
-#if !(BUILDFLAG(IS_ANDROID) || \
-      (BUILDFLAG(IS_CHROMEOS) && defined(ARCH_CPU_ARM64)))
   auto close_task_trace = close_task_posted_stack_trace_;
   base::debug::Alias(&close_task_trace);
   auto close_trace = close_called_stack_trace_;
@@ -490,7 +464,6 @@ void WebViewImpl::CloseWindow() {
   close_window_called_stack_trace_.emplace();
   auto cur_close_window_trace = close_window_called_stack_trace_;
   base::debug::Alias(&cur_close_window_trace);
-#endif
   SCOPED_CRASH_KEY_BOOL("Bug1499519", "page_exists", !!page_);
 
   // Have the browser process a close request. We should have either a
@@ -508,8 +481,6 @@ void WebViewImpl::CloseWindow() {
 WebViewImpl::WebViewImpl(
     WebViewClient* client,
     mojom::blink::PageVisibilityState visibility,
-    std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-        fenced_frame_mode,
     bool does_composite,
     bool widgets_never_composited,
     WebViewImpl* opener,
@@ -517,7 +488,6 @@ WebViewImpl::WebViewImpl(
     blink::scheduler::WebAgentGroupScheduler& agent_group_scheduler,
     const SessionStorageNamespaceId& session_storage_namespace_id,
     std::optional<SkColor> page_base_background_color,
-    const base::UnguessableToken& browsing_context_group_token,
     const ColorProviderColorMaps* color_provider_colors,
     int32_t history_index,
     int32_t history_length)
@@ -553,20 +523,11 @@ WebViewImpl::WebViewImpl(
   page_ = Page::CreateOrdinary(
       *chrome_client_, opener ? opener->GetPage() : nullptr,
       agent_group_scheduler.GetAgentGroupScheduler(),
-      browsing_context_group_token, color_provider_colors);
+      color_provider_colors);
   CoreInitializer::GetInstance().ProvideModulesToPage(
       *page_, session_storage_namespace_id_);
 
   SetVisibilityState(visibility, /*is_initial_state=*/true);
-
-  if (fenced_frame_mode && features::IsFencedFramesEnabled()) {
-    page_->SetIsMainFrameFencedFrameRoot();
-    page_->SetDeprecatedFencedFrameMode(*fenced_frame_mode);
-  } else {
-    // `fenced_frame_mode` should only be set if creating an MPArch
-    // fenced frame.
-    DCHECK(!fenced_frame_mode);
-  }
 
   // When not compositing, keep the Page in the loop so that it will paint all
   // content into the root layer, as multiple layers can only be used when
@@ -1045,8 +1006,6 @@ Frame* WebViewImpl::FocusedCoreFrame() const {
 // WebWidget ------------------------------------------------------------------
 
 void WebViewImpl::Close() {
-#if !(BUILDFLAG(IS_ANDROID) || \
-      (BUILDFLAG(IS_CHROMEOS) && defined(ARCH_CPU_ARM64)))
   auto close_task_trace = close_task_posted_stack_trace_;
   base::debug::Alias(&close_task_trace);
   auto prev_close_trace = close_called_stack_trace_;
@@ -1056,7 +1015,6 @@ void WebViewImpl::Close() {
   base::debug::Alias(&cur_close_trace);
   auto close_window_trace = close_window_called_stack_trace_;
   base::debug::Alias(&close_window_trace);
-#endif
   SCOPED_CRASH_KEY_BOOL("Bug1499519", "page_exists", !!page_);
 
   // Closership is a single relationship, so only 1 call to Close() should
@@ -1232,9 +1190,6 @@ void WebViewImpl::ResizeViewWhileAnchored(
     MainFrameImpl()->GetFrameView()->DynamicViewportUnitsChanged();
 
   {
-    // Avoids unnecessary invalidations while various bits of state in
-    // TextAutosizer are updated.
-    TextAutosizer::DeferUpdatePageInfo defer_update_page_info(GetPage());
     LocalFrameView* frame_view = MainFrameImpl()->GetFrameView();
     gfx::Size old_size = frame_view->Size();
     UpdateICBAndResizeViewport(visible_viewport_size);
@@ -1503,8 +1458,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   // ChromeClient::tabsToLinks which is part of the glue code.
   web_view_impl->SetTabsToLinks(prefs.tabs_to_links);
 
-  DCHECK(!(web_view_impl->IsFencedFrameRoot() &&
-           prefs.allow_running_insecure_content));
   settings->SetAllowRunningOfInsecureContent(
       prefs.allow_running_insecure_content);
   settings->SetDisableReadingFromCanvas(prefs.disable_reading_from_canvas);
@@ -1603,7 +1556,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   web_view_impl->SetMaximumLegibleScale(
       prefs.default_maximum_page_scale_factor);
 #endif
-
 
   RuntimeEnabledFeatures::SetTranslateServiceEnabled(
       prefs.translate_service_available);
@@ -1821,20 +1773,15 @@ void WebViewImpl::DidAttachLocalMainFrame() {
 
 void WebViewImpl::DidAttachRemoteMainFrame(
     CrossVariantMojoAssociatedRemote<
-        mojom::blink::RemoteMainFrameHostInterfaceBase> main_frame_host,
-    CrossVariantMojoAssociatedReceiver<
-        mojom::blink::RemoteMainFrameInterfaceBase> main_frame) {
+        mojom::blink::RemoteMainFrameHostInterfaceBase> main_frame_host) {
   DCHECK(!MainFrameImpl());
   DCHECK(!local_main_frame_host_remote_);
-  // Note that we didn't DCHECK the `main_frame_host` and `main_frame`, because
-  // it's possible for those to be null, in case the remote main frame is a
+  // Note that we didn't DCHECK the `main_frame_host`, because it's possible for
+  // it to be null, in case the remote main frame is a
   // placeholder RemoteFrame that does not have any browser-side counterpart.
   // This is possible when the WebView is created in preparation for a main
   // frame LocalFrame <-> LocalFrame swap. See the comments in
   // `AgentSchedulingGroup::CreateWebView()` for more details.
-
-  RemoteFrame* remote_frame = DynamicTo<RemoteFrame>(GetPage()->MainFrame());
-  remote_frame->WasAttachedAsRemoteMainFrame(std::move(main_frame));
 
   remote_main_frame_host_remote_.Bind(std::move(main_frame_host));
 
@@ -1878,7 +1825,6 @@ void WebViewImpl::FinishScrollFocusedEditableIntoView(
     const gfx::RectF& caret_rect_in_root_frame,
     mojom::blink::ScrollIntoViewParamsPtr params) {
   DCHECK(MainFrameImpl());
-  DCHECK(!IsFencedFrameRoot());
   DCHECK(!caret_rect_in_root_frame.IsEmpty());
   DCHECK(params->for_focused_editable);
 
@@ -2416,36 +2362,6 @@ void WebViewImpl::DispatchPersistedPageshow(base::TimeTicks navigation_start) {
   }
 }
 
-namespace {
-
-void ValidatePausedStateConsistency() {
-  if (!base::FeatureList::IsEnabled(
-          features::kBackForwardCachePauseMicrotasks)) {
-    return;
-  }
-  for (const auto& page : Page::OrdinaryPages()) {
-    if (page->GetPageScheduler()->IsInBackForwardCache()) {
-      continue;
-    }
-    for (Frame* frame = page->MainFrame(); frame;
-         frame = frame->Tree().TraverseNext()) {
-      auto* local_frame = DynamicTo<LocalFrame>(frame);
-      const LocalDOMWindow* window =
-          local_frame ? local_frame->DomWindow() : nullptr;
-      if (!window) {
-        continue;
-      }
-      const bool microtasks_are_paused = window->GetAgent()
-                                             ->event_loop()
-                                             ->microtask_queue()
-                                             ->GetMicrotasksScopeDepth();
-      CHECK(!microtasks_are_paused, base::NotFatalUntil::M148);
-    }
-  }
-}
-
-}  // namespace
-
 void WebViewImpl::HookBackForwardCacheEviction(bool hook) {
   DCHECK(GetPage());
   for (Frame* frame = GetPage()->MainFrame(); frame;
@@ -2458,7 +2374,6 @@ void WebViewImpl::HookBackForwardCacheEviction(bool hook) {
     else
       local_frame->RemoveBackForwardCacheEviction();
   }
-  ValidatePausedStateConsistency();
 }
 
 void WebViewImpl::EnableAutoResizeMode(const gfx::Size& min_size,
@@ -2627,7 +2542,6 @@ void WebViewImpl::UpdatePageDefinedViewportConstraints(
 
   UpdateMainFrameLayoutSize();
 
-  TextAutosizer::UpdatePageInfoInAllFrames(GetPage()->MainFrame());
 }
 
 void WebViewImpl::UpdateMainFrameLayoutSize() {
@@ -3089,8 +3003,6 @@ void WebViewImpl::UpdateRendererPreferences(
   }
 
   if (old_accept_languages != renderer_preferences_.accept_languages) {
-    FontCache::AcceptLanguagesChanged(
-        String::FromUTF8(renderer_preferences_.accept_languages));
     if (GetPage()) {
       GetPage()->GetSettings().SetAcceptLanguages(
           String::FromUTF8(renderer_preferences_.accept_languages));
@@ -3113,11 +3025,9 @@ void WebViewImpl::UpdateRendererPreferences(
   SetExplicitlyAllowedPorts(
       renderer_preferences_.explicitly_allowed_network_ports);
 
-
   ViewSourceLineWrappingPreference::Set(
       renderer_preferences_.view_source_line_wrap_enabled);
 
-  MaybePreloadSystemFonts(GetPage());
 }
 
 void WebViewImpl::SetHistoryIndexAndLength(int32_t history_index,
@@ -3170,26 +3080,6 @@ const web_pref::WebPreferences& WebViewImpl::GetWebPreferences() {
 void WebViewImpl::UpdateWebPreferences(
     const blink::web_pref::WebPreferences& preferences) {
   web_preferences_ = preferences;
-
-  if (IsFencedFrameRoot()) {
-    // The main frame of a fenced frame should not behave like a top level
-    // frame in terms of viewport behavior. i.e. It shouldn't allow zooming,
-    // either explicitly or to fit content, and it should not interpret the
-    // viewport <meta> tag. Text autosizing is disabled since it is only
-    // determined by the outermost page and having the outermost page pass
-    // it into the fenced frame can create a communication channel.
-    web_preferences_.viewport_enabled = false;
-    web_preferences_.viewport_meta_enabled = false;
-    web_preferences_.default_minimum_page_scale_factor = 1.f;
-    web_preferences_.default_maximum_page_scale_factor = 1.f;
-    web_preferences_.shrinks_viewport_contents_to_fit = false;
-    web_preferences_.main_frame_resizes_are_orientation_changes = false;
-    web_preferences_.text_autosizing_enabled = false;
-
-    // Insecure content should not be allowed in a fenced frame.
-    web_preferences_.allow_running_insecure_content = false;
-
-  }
 
   if (MainFrameImpl()) {
     MainFrameImpl()->FrameWidgetImpl()->SetPrefersReducedMotion(
@@ -3337,13 +3227,6 @@ void WebViewImpl::OutermostMainFrameScrollOffsetChanged() {
         dev_tools_emulator_->OutermostMainFrameScrollOrScaleChanged();
     SetDeviceEmulationTransform(device_emulation_transform);
   }
-}
-
-void WebViewImpl::TextAutosizerPageInfoChanged(
-    const mojom::blink::TextAutosizerPageInfo& page_info) {
-  DCHECK(MainFrameImpl());
-  local_main_frame_host_remote_->TextAutosizerPageInfoChanged(
-      page_info.Clone());
 }
 
 void WebViewImpl::SetBackgroundColorOverrideForFullscreenController(
@@ -3575,10 +3458,6 @@ const SessionStorageNamespaceId& WebViewImpl::GetSessionStorageNamespaceId() {
   return session_storage_namespace_id_;
 }
 
-bool WebViewImpl::IsFencedFrameRoot() const {
-  return GetPage()->IsMainFrameFencedFrameRoot();
-}
-
 void WebViewImpl::SetSupportsDraggableRegions(bool supports_draggable_regions) {
   supports_draggable_regions_ = supports_draggable_regions;
   if (!MainFrameImpl() || !MainFrameImpl()->GetFrame()) {
@@ -3631,8 +3510,6 @@ void WebViewImpl::DraggableRegionsChanged() {
 }
 
 void WebViewImpl::MojoDisconnected() {
-#if !(BUILDFLAG(IS_ANDROID) || \
-      (BUILDFLAG(IS_CHROMEOS) && defined(ARCH_CPU_ARM64)))
   auto prev_close_task_trace = close_task_posted_stack_trace_;
   base::debug::Alias(&prev_close_task_trace);
   close_task_posted_stack_trace_.emplace();
@@ -3642,7 +3519,6 @@ void WebViewImpl::MojoDisconnected() {
   base::debug::Alias(&close_trace);
   auto close_window_trace = close_window_called_stack_trace_;
   base::debug::Alias(&close_window_trace);
-#endif
   // This IPC can be called from re-entrant contexts. We can't destroy a
   // RenderViewImpl while references still exist on the stack, so we dispatch a
   // non-nestable task. This method is called exactly once by the browser
@@ -3674,20 +3550,11 @@ void WebViewImpl::CreateRemoteMainFrame(
   // The WebRemoteFrame created here was already attached to the Page as its
   // main frame, so we can call WebView's DidAttachRemoteMainFrame().
   DidAttachRemoteMainFrame(
-      std::move(remote_main_frame_interfaces->main_frame_host),
-      std::move(remote_main_frame_interfaces->main_frame));
+      std::move(remote_main_frame_interfaces->main_frame_host));
 }
 
 scheduler::WebAgentGroupScheduler& WebViewImpl::GetWebAgentGroupScheduler() {
   return web_agent_group_scheduler_;
-}
-
-void WebViewImpl::UpdatePageBrowsingContextGroup(
-    const base::UnguessableToken& browsing_context_group_token) {
-  Page* page = GetPage();
-  CHECK(page);
-
-  page->UpdateBrowsingContextGroup(browsing_context_group_token);
 }
 
 }  // namespace blink

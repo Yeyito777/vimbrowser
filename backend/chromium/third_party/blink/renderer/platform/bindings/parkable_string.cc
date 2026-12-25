@@ -10,7 +10,6 @@
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
 #include "base/containers/checked_iterators.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/memory/asan_interface.h"
 #include "base/memory/raw_ptr.h"
@@ -28,7 +27,6 @@
 #include "partition_alloc/partition_alloc.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/renderer/platform/bindings/buildflags.h"
 #include "third_party/blink/renderer/platform/bindings/parkable_string_manager.h"
 #include "third_party/blink/renderer/platform/crypto.h"
 #include "third_party/blink/renderer/platform/disk_data_allocator.h"
@@ -44,14 +42,7 @@
 #include "third_party/blink/renderer/platform/wtf/functional.h"
 #include "third_party/blink/renderer/platform/wtf/thread_specific.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
-#include "third_party/snappy/src/snappy.h"
-#include "third_party/zlib/google/compression_utils.h"
-
-#if BUILDFLAG(HAS_ZSTD_COMPRESSION)
-// "GN check" doesn't know that this file is only included when
-// BUILDFLAG(HAS_ZSTD_COMPRESSION) is true. Disable it here.
-#include "third_party/zstd/src/lib/zstd.h"  // nogncheck
-#endif
+#include "third_party/zstd/src/lib/zstd.h"
 
 namespace blink {
 
@@ -269,20 +260,6 @@ scoped_refptr<ParkableStringImpl> ParkableStringImpl::MakeParkable(
   DCHECK(!!digest);
   return base::AdoptRef(
       new ParkableStringImpl(std::move(impl), std::move(digest)));
-}
-
-// static
-ParkableStringImpl::CompressionAlgorithm
-ParkableStringImpl::GetCompressionAlgorithm() {
-#if BUILDFLAG(HAS_ZSTD_COMPRESSION)
-  if (base::FeatureList::IsEnabled(features::kUseZstdForParkableStrings)) {
-    return CompressionAlgorithm::kZstd;
-  }
-#endif  // BUILDFLAG(HAS_ZSTD_COMPRESSION)
-  if (features::ParkableStringsUseSnappy()) {
-    return CompressionAlgorithm::kSnappy;
-  }
-  return CompressionAlgorithm::kZlib;
 }
 
 ParkableStringImpl::ParkableStringImpl(scoped_refptr<StringImpl>&& impl,
@@ -655,60 +632,18 @@ String ParkableStringImpl::UnparkInternal() {
     chars = base::as_writable_chars(data);
   }
 
-  switch (GetCompressionAlgorithm()) {
-    case CompressionAlgorithm::kZlib: {
-      const auto uncompressed_span = chars;
-      // If the buffer size is incorrect, then we have a corrupted data issue,
-      // and in such case there is nothing else to do than crash.
-      CHECK_EQ(compression::GetUncompressedSize(compressed_string_piece),
-               uncompressed_span.size());
-      // If decompression fails, this is either because:
-      // 1. Compressed data is corrupted
-      // 2. Cannot allocate memory in zlib
-      //
-      // (1) is data corruption, and (2) is OOM. In all cases, we cannot
-      // recover the string we need, nothing else to do than to abort.
-      if (!compression::GzipUncompress(compressed_string_piece,
-                                       uncompressed_span)) {
-        // Since this is almost always OOM, report it as such. We don't have
-        // certainty, but memory corruption should be much rarer, and could make
-        // us crash anywhere else.
-        OOM_CRASH(uncompressed_span.size());
-      }
-      break;
-    }
-    case CompressionAlgorithm::kSnappy: {
-      size_t uncompressed_size;
+  uint64_t content_size = ZSTD_getFrameContentSize(
+      compressed_string_piece.data(), compressed_string_piece.size());
+  // The CHECK()s below indicate memory corruption, terminate.
+  CHECK_NE(content_size, ZSTD_CONTENTSIZE_UNKNOWN);
+  CHECK_NE(content_size, ZSTD_CONTENTSIZE_ERROR);
+  CHECK_EQ(content_size, static_cast<uint64_t>(chars.size()));
 
-      // As above, if size is incorrect, or if data is corrupted, prefer
-      // crashing.
-      CHECK(snappy::GetUncompressedLength(compressed_string_piece.data(),
-                                          compressed_string_piece.size(),
-                                          &uncompressed_size));
-      CHECK_EQ(uncompressed_size, chars.size());
-      CHECK(snappy::RawUncompress(compressed_string_piece.data(),
-                                  compressed_string_piece.size(), chars.data()))
-          << "Decompression failed, corrupted data?";
-      break;
-    }
-#if BUILDFLAG(HAS_ZSTD_COMPRESSION)
-    case CompressionAlgorithm::kZstd: {
-      uint64_t content_size = ZSTD_getFrameContentSize(
-          compressed_string_piece.data(), compressed_string_piece.size());
-      // The CHECK()s below indicate memory corruption, terminate.
-      CHECK_NE(content_size, ZSTD_CONTENTSIZE_UNKNOWN);
-      CHECK_NE(content_size, ZSTD_CONTENTSIZE_ERROR);
-      CHECK_EQ(content_size, static_cast<uint64_t>(chars.size()));
-
-      size_t uncompressed_size = ZSTD_decompress(
-          chars.data(), chars.size(), compressed_string_piece.data(),
-          compressed_string_piece.size());
-      CHECK(!ZSTD_isError(uncompressed_size));
-      CHECK_EQ(uncompressed_size, chars.size());
-      break;
-    }
-#endif  // BUILDFLAG(HAS_ZSTD_COMPRESSION)
-  }
+  size_t uncompressed_size = ZSTD_decompress(
+      chars.data(), chars.size(), compressed_string_piece.data(),
+      compressed_string_piece.size());
+  CHECK(!ZSTD_isError(uncompressed_size));
+  CHECK_EQ(uncompressed_size, chars.size());
 
   base::TimeDelta elapsed = timer.Elapsed();
   metadata_->state_ = State::kUnparked;
@@ -775,11 +710,7 @@ void ParkableStringImpl::CompressInBackground(
     // discovered compressed size. This is done as a memory saving measure
     // because Vector::Shrink() does not resize the memory allocation.
     //
-    // For zlib: the temporary buffer has the same size as the initial data.
-    // Compression will fail if this is not large enough.
-    // For snappy: the temporary buffer has size
-    // GetMaxCompressedLength(inital_data_size). If the compression does not
-    // compress, the result is discarded.
+    // If the compression does not compress, the result is discarded.
     //
     // This is not using:
     // - malloc() or any STL container: this is discouraged in blink, and there
@@ -788,50 +719,14 @@ void ParkableStringImpl::CompressInBackground(
     //   we can fail gracefully. See crbug.com/905777 for an example of OOM
     //   triggered from there.
 
-    size_t buffer_size;
-    switch (GetCompressionAlgorithm()) {
-      case CompressionAlgorithm::kZlib:
-        buffer_size = data.size();
-        break;
-      case CompressionAlgorithm::kSnappy:
-        // Contrary to other compression algorithms, snappy requires the buffer
-        // to be at least this size, rather than aborting if the provided buffer
-        // is too small.
-        buffer_size = snappy::MaxCompressedLength(data.size());
-        break;
-#if BUILDFLAG(HAS_ZSTD_COMPRESSION)
-      case CompressionAlgorithm::kZstd:
-        buffer_size = ZSTD_compressBound(data.size());
-        break;
-#endif
-    }
-
-    NullableCharBuffer buffer(buffer_size);
+    NullableCharBuffer buffer(ZSTD_compressBound(data.size()));
     ok = buffer.data();
     size_t compressed_size;
     if (ok) {
-      switch (GetCompressionAlgorithm()) {
-        case CompressionAlgorithm::kZlib:
-          ok = compression::GzipCompress(data, buffer.data(), buffer.size(),
-                                         &compressed_size, nullptr, nullptr);
-          break;
-        case CompressionAlgorithm::kSnappy:
-          snappy::RawCompress(data.data(), data.size(), buffer.data(),
-                              &compressed_size);
-          if (compressed_size > data.size()) {
-            ok = false;
-          }
-          break;
-#if BUILDFLAG(HAS_ZSTD_COMPRESSION)
-        case CompressionAlgorithm::kZstd:
-          compressed_size =
-              ZSTD_compress(buffer.data(), buffer.size(), data.data(),
-                            data.size(), features::kZstdCompressionLevel.Get());
-          ok =
-              !ZSTD_isError(compressed_size) && (compressed_size < data.size());
-          break;
-#endif  // BUILDFLAG(HAS_ZSTD_COMPRESSION)
-      }
+      compressed_size =
+          ZSTD_compress(buffer.data(), buffer.size(), data.data(), data.size(),
+                        /*compressionLevel=*/1);
+      ok = !ZSTD_isError(compressed_size) && compressed_size < data.size();
     }
 
 #if defined(ADDRESS_SANITIZER)

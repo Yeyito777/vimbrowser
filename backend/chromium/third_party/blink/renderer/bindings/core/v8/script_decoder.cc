@@ -140,9 +140,7 @@ DataPipeScriptDecoder::DataPipeScriptDecoder(
       client_task_runner_(std::move(client_task_runner)),
       on_decode_finished_callback_(std::move(on_decode_finished_callback)),
       decoding_task_runner_(worker_pool::CreateSequencedTaskRunner(
-          {base::TaskPriority::USER_BLOCKING})) {
-  CHECK(features::kBackgroundCodeCacheDecoderStart.Get());
-}
+          {base::TaskPriority::USER_BLOCKING})) {}
 
 void DataPipeScriptDecoder::Start(mojo::ScopedDataPipeConsumerHandle source) {
   if (!decoding_task_runner_->RunsTasksInCurrentSequence()) {

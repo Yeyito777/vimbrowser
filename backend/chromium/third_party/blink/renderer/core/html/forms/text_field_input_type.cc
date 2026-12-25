@@ -284,8 +284,6 @@ void TextFieldInputType::ForwardEvent(Event& event) {
 void TextFieldInputType::HandleBlurEvent() {
   InputTypeView::HandleBlurEvent();
   ClosePopupView();
-  HTMLInputElement& input = GetElement();
-
   if (SpinButtonElement* spin_button = GetSpinButtonElement())
     spin_button->ReleaseCapture();
 }
@@ -653,7 +651,7 @@ void TextFieldInputType::UpdateView() {
 }
 
 void TextFieldInputType::FocusAndSelectSpinButtonOwner() {
-  GetElement().Focus(FocusParams(FocusTrigger::kUserGesture));
+  GetElement().Focus(FocusParams());
   GetElement().SetSelectionRange(0, std::numeric_limits<int>::max());
 }
 

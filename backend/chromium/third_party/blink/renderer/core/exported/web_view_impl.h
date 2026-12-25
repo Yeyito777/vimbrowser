@@ -106,7 +106,6 @@ enum class FullscreenRequestType;
 
 namespace mojom {
 namespace blink {
-class TextAutosizerPageInfo;
 }
 }  // namespace mojom
 
@@ -118,8 +117,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   static WebViewImpl* Create(
       WebViewClient*,
       mojom::blink::PageVisibilityState visibility,
-      std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-          fenced_frame_mode,
       bool compositing_enabled,
       bool widgets_never_composited,
       WebViewImpl* opener,
@@ -127,7 +124,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
       scheduler::WebAgentGroupScheduler& agent_group_scheduler,
       const SessionStorageNamespaceId& session_storage_namespace_id,
       std::optional<SkColor> page_base_background_color,
-      const base::UnguessableToken& browsing_context_group_token,
       const ColorProviderColorMaps* color_provider_colors,
       int32_t history_index,
       int32_t history_length);
@@ -145,9 +141,7 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   void DidDetachLocalMainFrame() override;
   void DidAttachRemoteMainFrame(
       CrossVariantMojoAssociatedRemote<
-          mojom::blink::RemoteMainFrameHostInterfaceBase>,
-      CrossVariantMojoAssociatedReceiver<
-          mojom::blink::RemoteMainFrameInterfaceBase>) override;
+          mojom::blink::RemoteMainFrameHostInterfaceBase>) override;
   void DidDetachRemoteMainFrame() override;
   void SetNoStatePrefetchClient(WebNoStatePrefetchClient*) override;
   WebSettings* GetSettings() override;
@@ -230,7 +224,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   int32_t HistoryForwardListCount() const override;
   int32_t HistoryListLength() const { return history_list_length_; }
   const SessionStorageNamespaceId& GetSessionStorageNamespaceId() override;
-  bool IsFencedFrameRoot() const override;
 
   // Functions to add and remove observers for this object.
   void AddObserver(WebViewObserver* observer);
@@ -307,8 +300,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
       mojom::blink::RemoteFrameInterfacesFromBrowserPtr remote_frame_interfaces,
       mojom::blink::RemoteMainFrameInterfacesPtr remote_main_frame_interfaces)
       override;
-  void UpdatePageBrowsingContextGroup(
-      const base::UnguessableToken& browsing_context_group_token) override;
   void UpdateColorProviders(
       const ColorProviderColorMaps& color_provider_colors) override;
   void SetSupportsDraggableRegions(bool supports_draggable_regions) override;
@@ -427,8 +418,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   void DidChangeContentsSize();
   void PageScaleFactorChanged();
   void OutermostMainFrameScrollOffsetChanged();
-  void TextAutosizerPageInfoChanged(
-      const mojom::blink::TextAutosizerPageInfo& page_info);
 
   bool ShouldAutoResize() const { return should_auto_resize_; }
 
@@ -693,12 +682,9 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   // browser.
   void DoDeferredCloseWindowSoon();
 
-
   WebViewImpl(
       WebViewClient*,
       mojom::blink::PageVisibilityState visibility,
-      std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-          fenced_frame_mode,
       bool does_composite,
       bool widgets_never_composite,
       WebViewImpl* opener,
@@ -706,7 +692,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
       scheduler::WebAgentGroupScheduler& agent_group_scheduler,
       const SessionStorageNamespaceId& session_storage_namespace_id,
       std::optional<SkColor> page_base_background_color,
-      const base::UnguessableToken& browsing_context_group_token,
       const ColorProviderColorMaps* color_provider_colors,
       int32_t history_index,
       int32_t history_length);

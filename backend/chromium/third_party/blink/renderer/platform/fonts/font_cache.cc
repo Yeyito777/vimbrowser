@@ -33,7 +33,6 @@
 #include <memory>
 
 #include "base/debug/alias.h"
-#include "base/feature_list.h"
 #include "base/notreached.h"
 #include "base/strings/escape.h"
 #include "base/system/sys_info.h"
@@ -67,17 +66,13 @@
 #include "third_party/blink/renderer/platform/wtf/vector.h"
 #include "ui/gfx/font_list.h"
 
-
 namespace blink {
 
 const char kColorEmojiLocale[] = "und-Zsye";
-const char kMonoEmojiLocale[] = "und-Zsym";
 
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 float FontCache::device_scale_factor_ = 1.0;
 #endif
-
 
 FontCache& FontCache::Get() {
   return FontGlobalContext::GetFontCache();
@@ -101,8 +96,7 @@ void FontCache::Trace(Visitor* visitor) const {
 const FontPlatformData* FontCache::SystemFontPlatformData(
     const FontDescription& font_description) {
   const AtomicString& family = FontCache::SystemFontFamily();
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FUCHSIA) || \
-    BUILDFLAG(IS_IOS)
+#if BUILDFLAG(IS_LINUX)
   if (family.empty() || family == font_family_names::kSystemUi)
     return nullptr;
 #else
@@ -133,10 +127,6 @@ const FontPlatformData* FontCache::GetFontPlatformData(
 
   return font_platform_data_cache_.GetOrCreateFontPlatformData(
       this, font_description, creation_params, alternate_font_name);
-}
-
-void FontCache::AcceptLanguagesChanged(const String& accept_languages) {
-  LayoutLocale::AcceptLanguagesChanged(accept_languages);
 }
 
 const SimpleFontData* FontCache::GetFontData(
@@ -254,107 +244,6 @@ sk_sp<SkTypeface> FontCache::CreateTypefaceFromUniqueName(
     return uniquely_identified_font;
   }
   return nullptr;
-}
-
-// static
-FontCache::Bcp47Vector FontCache::GetBcp47LocaleForRequest(
-    const FontDescription& font_description,
-    FontFallbackPriority fallback_priority) {
-  Bcp47Vector result;
-
-  // Fill in the list of locales in the reverse priority order.
-  // Skia expects the highest array index to be the first priority.
-  const LayoutLocale* content_locale = font_description.Locale();
-  if (const LayoutLocale* han_locale =
-          LayoutLocale::LocaleForHan(content_locale)) {
-    result.push_back(han_locale->LocaleForHanForSkFontMgr());
-  }
-  result.push_back(LayoutLocale::GetDefault().LocaleForSkFontMgr());
-  if (content_locale)
-    result.push_back(content_locale->LocaleForSkFontMgr());
-
-  if (IsEmojiPresentationEmoji(fallback_priority)) {
-    result.push_back(kColorEmojiLocale);
-  } else if (IsTextPresentationEmoji(fallback_priority)) {
-    result.push_back(kMonoEmojiLocale);
-  }
-  return result;
-}
-
-// TODO(crbug/342967843): In WebTest, Fuchsia initializes fonts by calling
-// `skia::InitializeSkFontMgrForTest();` expecting that other code doesn't
-// initialize SkFontMgr beforehand. But `FontCache::MaybePreloadSystemFonts()`
-// breaks this expectation. So we don't provide
-// `FontCache::MaybePreloadSystemFonts()` feature for Fuchsia for now.
-// static
-void FontCache::MaybePreloadSystemFonts() {
-  static bool initialized = false;
-  if (initialized) {
-    return;
-  }
-
-  initialized = true;
-  CHECK(IsMainThread());
-
-  if (!base::FeatureList::IsEnabled(features::kPreloadSystemFonts)) {
-    return;
-  }
-
-  if (base::SysInfo::AmountOfPhysicalMemory().InGiB() <
-      features::kPreloadSystemFontsRequiredMemoryGB.Get()) {
-    return;
-  }
-
-  std::unique_ptr<JSONArray> targets =
-      JSONArray::From(ParseJSON(String::FromUTF8(
-          base::UnescapeURLComponent(features::kPreloadSystemFontsTargets.Get(),
-                                     base::UnescapeRule::SPACES))));
-
-  if (!targets) {
-    return;
-  }
-
-  const LayoutLocale& locale = LayoutLocale::GetDefault();
-
-  for (wtf_size_t i = 0; i < targets->size(); ++i) {
-    JSONObject* target = JSONObject::Cast(targets->at(i));
-    bool success = true;
-    String family;
-    success &= target->GetString("family", &family);
-    int weight;
-    success &= target->GetInteger("weight", &weight);
-    double specified_size;
-    success &= target->GetDouble("size", &specified_size);
-    double computed_size;
-    success &= target->GetDouble("csize", &computed_size);
-    String text;
-    success &= target->GetString("text", &text);
-    if (success) {
-      TRACE_EVENT("fonts", "PreloadSystemFonts", "family", family, "weight",
-                  weight, "specified_size", specified_size, "computed_size",
-                  computed_size, "text", text);
-      FontDescription font_description;
-      const AtomicString family_atomic_string(family);
-      FontFamily font_family(family_atomic_string,
-                             FontFamily::Type::kFamilyName);
-      font_description.SetFamily(font_family);
-      font_description.SetWeight(FontSelectionValue(weight));
-      font_description.SetLocale(&locale);
-      font_description.SetSpecifiedSize(
-          base::saturated_cast<float>(specified_size));
-      font_description.SetComputedSize(
-          base::saturated_cast<float>(computed_size));
-      font_description.SetGenericFamily(FontDescription::kSansSerifFamily);
-      const SimpleFontData* simple_font_data =
-          FontCache::Get().GetFontData(font_description, AtomicString(family));
-      if (simple_font_data) {
-        for (UChar32 c : text) {
-          Glyph glyph = simple_font_data->GlyphForCharacter(c);
-          std::ignore = simple_font_data->BoundsForGlyph(glyph);
-        }
-      }
-    }
-  }
 }
 
 FontFallbackMap& FontCache::GetFontFallbackMap() {

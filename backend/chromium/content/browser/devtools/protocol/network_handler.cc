@@ -3762,8 +3762,7 @@ void NetworkHandler::LoadNetworkResource(
         frame->policy_container_host()->policies().content_security_policies,
         network::mojom::CSPDirectiveName::ConnectSrc, gurl, gurl,
         /*has_followed_redirect=*/false, /*source_location=*/nullptr,
-        network::CSPContext::CHECK_ENFORCED_CSP,
-        /*is_opaque_fenced_frame=*/false);
+        network::CSPContext::CHECK_ENFORCED_CSP);
     if (!result.IsAllowed()) {
       callback->sendFailure(Response::ServerError("CSP violation"));
       return;

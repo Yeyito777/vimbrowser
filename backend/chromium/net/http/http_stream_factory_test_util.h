@@ -163,7 +163,6 @@ class TestJobFactory : public HttpStreamFactory::JobFactory {
   MockHttpStreamFactoryJob* main_job() const { return main_job_; }
   MockHttpStreamFactoryJob* alternative_job() const { return alternative_job_; }
   MockHttpStreamFactoryJob* dns_alpn_h3_job() const { return dns_alpn_h3_job_; }
-  MockHttpStreamFactoryJob* ws_over_h3_job() const { return ws_over_h3_job_; }
 
   void set_use_real_jobs() { use_real_jobs_ = true; }
 
@@ -183,8 +182,6 @@ class TestJobFactory : public HttpStreamFactory::JobFactory {
       alternative_job_ = nullptr;
   raw_ptr<MockHttpStreamFactoryJob, AcrossTasksDanglingUntriaged>
       dns_alpn_h3_job_ = nullptr;
-  raw_ptr<MockHttpStreamFactoryJob, AcrossTasksDanglingUntriaged>
-      ws_over_h3_job_ = nullptr;
 
   // When set to true, creates real jobs, and accessors don't work.
   bool use_real_jobs_ = false;

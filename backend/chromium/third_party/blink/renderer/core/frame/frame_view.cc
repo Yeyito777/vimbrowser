@@ -128,34 +128,10 @@ void FrameView::UpdateViewportIntersection(unsigned flags,
         frame.GetChromeClient().GetScreenInfo(*owner_document.GetFrame());
     new_rect_in_parent.Scale(1. / screen_info.device_scale_factor);
 
-    // Movement as a proportion of frame size
-    double horizontal_movement =
-        new_rect_in_parent.Width()
-            ? (new_rect_in_parent.X() - rect_in_parent_.X()).Abs() /
-                  new_rect_in_parent.Width()
-            : 0.0;
-    double vertical_movement =
-        new_rect_in_parent.Height()
-            ? (new_rect_in_parent.Y() - rect_in_parent_.Y()).Abs() /
-                  new_rect_in_parent.Height()
-            : 0.0;
-    if (new_rect_in_parent.size != rect_in_parent_.size ||
-        horizontal_movement >
-            FrameVisualProperties::MaxChildFrameScreenRectMovement() ||
-        vertical_movement >
-            FrameVisualProperties::MaxChildFrameScreenRectMovement()) {
-      rect_in_parent_ = new_rect_in_parent;
-      if (Page* page = GetFrame().GetPage()) {
-        rect_in_parent_stable_since_ = page->Animator().Clock().CurrentTime();
-      } else {
-        rect_in_parent_stable_since_ = base::TimeTicks::Now();
-      }
-    }
     if (new_rect_in_parent.size != rect_in_parent_for_iov2_.size ||
         ((new_rect_in_parent.X() - rect_in_parent_for_iov2_.X()).Abs() +
              (new_rect_in_parent.Y() - rect_in_parent_for_iov2_.Y()).Abs() >
-         LayoutUnit(FrameVisualProperties::
-                        MaxChildFrameScreenRectMovementForIOv2()))) {
+         LayoutUnit(FrameVisualProperties::kMaxChildFrameScreenRectMovementForIOv2))) {
       rect_in_parent_for_iov2_ = new_rect_in_parent;
       if (Page* page = GetFrame().GetPage()) {
         rect_in_parent_stable_since_for_iov2_ =
@@ -265,8 +241,8 @@ void FrameView::UpdateViewportIntersection(unsigned flags,
   pixel_snapped_transform.Round2dTranslationComponents();
 
   SetViewportIntersection(mojom::blink::ViewportIntersectionState(
-      viewport_intersection, mainframe_intersection, gfx::Rect(),
-      occlusion_state, frame.GetOutermostMainFrameSize(),
+      viewport_intersection, mainframe_intersection, occlusion_state,
+      frame.GetOutermostMainFrameSize(),
       frame.GetOutermostMainFrameScrollPosition(), pixel_snapped_transform));
 
   UpdateFrameVisibility(!viewport_intersection.IsEmpty());
@@ -343,24 +319,11 @@ void FrameView::UpdateRenderThrottlingStatus(bool hidden_for_throttling,
   }
 }
 
-bool FrameView::RectInParentIsStable(
-    const base::TimeTicks& event_timestamp) const {
-  if (event_timestamp - rect_in_parent_stable_since_ <
-      base::Milliseconds(
-          blink::FrameVisualProperties::MinScreenRectStableTimeMs())) {
-    return false;
-  }
-  LocalFrameView* parent = ParentFrameView();
-  if (!parent)
-    return true;
-  return parent->RectInParentIsStable(event_timestamp);
-}
-
 bool FrameView::RectInParentIsStableForIOv2(
     const base::TimeTicks& event_timestamp) const {
   if (event_timestamp - rect_in_parent_stable_since_for_iov2_ <
       base::Milliseconds(
-          blink::FrameVisualProperties::MinScreenRectStableTimeMsForIOv2())) {
+          blink::FrameVisualProperties::kMinScreenRectStableTimeMsForIOv2)) {
     return false;
   }
   LocalFrameView* parent = ParentFrameView();

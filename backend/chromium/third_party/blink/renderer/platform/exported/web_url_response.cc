@@ -166,8 +166,6 @@ WebURLResponse WebURLResponse::Create(
           ? WebString::FromUTF8(head.cache_storage_cache_name)
           : WebString());
 
-  response.SetDnsAliases(
-      base::ToVector(head.dns_aliases, &WebString::FromASCII));
   response.SetRemoteIPEndpoint(head.remote_endpoint);
   response.SetAddressSpace(head.response_address_space);
   response.SetClientAddressSpace(head.client_address_space);
@@ -690,13 +688,6 @@ void WebURLResponse::SetNetworkAccessed(bool network_accessed) {
 
 bool WebURLResponse::FromArchive() const {
   return resource_response_->FromArchive();
-}
-
-void WebURLResponse::SetDnsAliases(const std::vector<WebString>& aliases) {
-  Vector<String> dns_aliases(base::checked_cast<wtf_size_t>(aliases.size()));
-  std::ranges::transform(aliases, dns_aliases.begin(),
-                         &WebString::operator String);
-  resource_response_->SetDnsAliases(std::move(dns_aliases));
 }
 
 void WebURLResponse::SetAuthChallengeInfo(

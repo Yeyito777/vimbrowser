@@ -7,7 +7,6 @@
 #include <optional>
 #include <utility>
 
-#include "base/feature_list.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/trace_id_helper.h"
 #include "base/trace_event/typed_macros.h"
@@ -451,28 +450,6 @@ void DedicatedWorker::ContinueStart(
     mojo::PendingReceiver<mojom::blink::ReportingObserver>
         dip_reporting_observer) {
   TRACE_EVENT("blink.worker", "DedicatedWorker::ContinueStart");
-  if (base::FeatureList::IsEnabled(
-          features::kDedicatedWorkerAblationStudyEnabled)) {
-    CHECK(GetExecutionContext());
-    TRACE_EVENT("blink.worker", "DedicatedWorkerAblationStudyEnabled",
-                "DedicatedWorkerStartDelayInMs",
-                features::kDedicatedWorkerStartDelayInMs.Get());
-    GetExecutionContext()
-        ->GetTaskRunner(TaskType::kInternalDefault)
-        ->PostDelayedTask(
-            FROM_HERE,
-            BindOnce(&DedicatedWorker::ContinueStartInternal,
-                     WrapWeakPersistent(this), script_url,
-                     std::move(worker_main_script_load_params),
-                     std::move(referrer_policy),
-                     std::move(response_content_security_policies),
-                     std::move(response_document_policy),
-                     std::move(back_forward_cache_controller_host),
-                     std::move(coep_reporting_observer),
-                     std::move(dip_reporting_observer)),
-            base::Milliseconds(features::kDedicatedWorkerStartDelayInMs.Get()));
-    return;
-  }
   ContinueStartInternal(
       script_url, std::move(worker_main_script_load_params),
       std::move(referrer_policy), std::move(response_content_security_policies),

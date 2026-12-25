@@ -6,7 +6,6 @@
 
 #include "chrome/browser/preloading/preloading_prefs.h"
 #include "chrome/browser/profiles/profile.h"
-#include "third_party/blink/public/common/features.h"
 
 namespace predictors {
 
@@ -30,15 +29,10 @@ LoadingPredictorConfig::LoadingPredictorConfig()
       max_consecutive_misses(3),
       max_redirect_consecutive_misses(5),
       flush_data_to_disk_delay_seconds(30),
-      lcpp_multiple_key_histogram_sliding_window_size(
-          blink::features::kLcppMultipleKeyHistogramSlidingWindowSize.Get()),
-      lcpp_multiple_key_max_histogram_buckets(
-          blink::features::kLcppMultipleKeyMaxHistogramBuckets.Get()),
-      lcpp_initiator_origin_histogram_sliding_window_size(
-          blink::features::kLcppInitiatorOriginHistogramSlidingWindowSize
-              .Get()),
-      lcpp_initiator_origin_max_histogram_buckets(
-          blink::features::kLcppInitiatorOriginMaxHistogramBuckets.Get()) {}
+      lcpp_multiple_key_histogram_sliding_window_size(1000),
+      lcpp_multiple_key_max_histogram_buckets(10),
+      lcpp_initiator_origin_histogram_sliding_window_size(10000),
+      lcpp_initiator_origin_max_histogram_buckets(100) {}
 
 LoadingPredictorConfig::LoadingPredictorConfig(
     const LoadingPredictorConfig& other) = default;

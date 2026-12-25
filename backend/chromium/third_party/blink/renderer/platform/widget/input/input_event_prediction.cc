@@ -4,9 +4,6 @@
 
 #include "third_party/blink/renderer/platform/widget/input/input_event_prediction.h"
 
-#include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
-#include "third_party/blink/public/common/features.h"
 
 namespace blink {
 
@@ -29,34 +26,13 @@ WebPointerProperties* ToWebPointerProperties(WebInputEvent* event) {
 
 }  // namespace
 
-InputEventPrediction::InputEventPrediction(bool enable_resampling)
-    : enable_resampling_(enable_resampling) {
-  // When resampling is enabled, set predictor type by resampling flag params;
-  // otherwise, get predictor type parameters from kInputPredictorTypeChoice
-  // flag.
-  std::string predictor_name =
-      enable_resampling_
-          ? GetFieldTrialParamValueByFeature(
-                blink::features::kResamplingInputEvents, "predictor")
-          : GetFieldTrialParamValueByFeature(
-                blink::features::kInputPredictorTypeChoice, "predictor");
-
-  if (predictor_name.empty()) {
-    selected_predictor_type_ =
-        input_prediction::PredictorType::kScrollPredictorTypeKalman;
-  } else {
-    selected_predictor_type_ =
-        PredictorFactory::GetPredictorTypeFromName(predictor_name);
-  }
-
-  mouse_predictor_ = CreatePredictor();
-}
+InputEventPrediction::InputEventPrediction()
+    : mouse_predictor_(std::make_unique<ui::KalmanPredictor>()) {}
 
 InputEventPrediction::~InputEventPrediction() {}
 
 void InputEventPrediction::HandleEvents(
-    blink::WebCoalescedInputEvent& coalesced_event,
-    base::TimeTicks frame_time) {
+    blink::WebCoalescedInputEvent& coalesced_event) {
   switch (coalesced_event.Event().GetType()) {
     case WebInputEvent::Type::kMouseMove:
     case WebInputEvent::Type::kTouchMove:
@@ -64,9 +40,6 @@ void InputEventPrediction::HandleEvents(
       size_t coalesced_size = coalesced_event.CoalescedEventSize();
       for (size_t i = 0; i < coalesced_size; i++)
         UpdatePrediction(coalesced_event.CoalescedEvent(i));
-
-      if (enable_resampling_)
-        ApplyResampling(frame_time, coalesced_event.EventPointer());
 
       AddPredictedEvents(coalesced_event);
       break;
@@ -78,11 +51,6 @@ void InputEventPrediction::HandleEvents(
     default:
       ResetPredictor(coalesced_event.Event());
   }
-}
-
-std::unique_ptr<ui::InputPredictor> InputEventPrediction::CreatePredictor()
-    const {
-  return PredictorFactory::GetPredictor(selected_predictor_type_);
 }
 
 void InputEventPrediction::UpdatePrediction(const WebInputEvent& event) {
@@ -101,43 +69,6 @@ void InputEventPrediction::UpdatePrediction(const WebInputEvent& event) {
     UpdateSinglePointer(*ToWebPointerProperties(&event), event.TimeStamp());
   }
   last_event_timestamp_ = event.TimeStamp();
-}
-
-void InputEventPrediction::ApplyResampling(base::TimeTicks frame_time,
-                                           WebInputEvent* event) {
-  base::TimeDelta prediction_delta = frame_time - event->TimeStamp();
-  base::TimeTicks predict_time;
-
-  if (event->GetType() == WebInputEvent::Type::kTouchMove) {
-    WebTouchEvent* touch_event = static_cast<WebTouchEvent*>(event);
-    for (unsigned i = 0; i < touch_event->touches_length; ++i) {
-      if (touch_event->touches[i].state ==
-          blink::WebTouchPoint::State::kStateMoved) {
-        if (auto* predictor = GetPredictor(touch_event->touches[i])) {
-          // When resampling, we don't want to predict too far away because the
-          // result will likely be inaccurate in that case. We then cut off the
-          // prediction to the MaxResampleTime for the predictor.
-          prediction_delta =
-              std::min(prediction_delta, predictor->MaxResampleTime());
-          predict_time = event->TimeStamp() + prediction_delta;
-
-          if (GetPointerPrediction(predict_time, &touch_event->touches[i]))
-            event->SetTimeStamp(predict_time);
-        }
-      }
-    }
-  } else {
-    WebPointerProperties* pointer_event = ToWebPointerProperties(event);
-    if (auto* predictor = GetPredictor(*pointer_event)) {
-      // Cutoff prediction if delta > MaxResampleTime
-      prediction_delta =
-          std::min(prediction_delta, predictor->MaxResampleTime());
-      predict_time = event->TimeStamp() + prediction_delta;
-
-      if (GetPointerPrediction(predict_time, pointer_event))
-        event->SetTimeStamp(predict_time);
-    }
-  }
 }
 
 void InputEventPrediction::ResetPredictor(const WebInputEvent& event) {
@@ -200,7 +131,7 @@ void InputEventPrediction::AddPredictedEvents(
   }
 }
 
-ui::InputPredictor* InputEventPrediction::GetPredictor(
+ui::KalmanPredictor* InputEventPrediction::GetPredictor(
     const WebPointerProperties& event) const {
   if (event.pointer_type == WebPointerProperties::PointerType::kMouse)
     return mouse_predictor_.get();
@@ -227,7 +158,7 @@ void InputEventPrediction::UpdateSinglePointer(
     predictor->Update(data);
   } else {
     // Create new predictor.
-    auto pair = std::make_pair(event.id, CreatePredictor());
+    auto pair = std::make_pair(event.id, std::make_unique<ui::KalmanPredictor>());
     pointer_id_predictor_map_.insert(std::move(pair));
     pointer_id_predictor_map_[event.id]->Update(data);
   }

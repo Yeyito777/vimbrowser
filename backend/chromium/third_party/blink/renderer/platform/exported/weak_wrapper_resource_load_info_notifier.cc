@@ -16,14 +16,6 @@ WeakWrapperResourceLoadInfoNotifier::WeakWrapperResourceLoadInfoNotifier(
   DETACH_FROM_THREAD(thread_checker_);
 }
 
-#if BUILDFLAG(IS_ANDROID)
-void WeakWrapperResourceLoadInfoNotifier::
-    NotifyUpdateUserGestureCarryoverInfo() {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  resource_load_info_notifier_->NotifyUpdateUserGestureCarryoverInfo();
-}
-#endif
-
 void WeakWrapperResourceLoadInfoNotifier::NotifyResourceResponseReceived(
     const url::SchemeHostPort& final_response_url,
     uint32_t cert_status,

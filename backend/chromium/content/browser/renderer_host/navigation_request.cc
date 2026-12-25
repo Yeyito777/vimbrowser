@@ -47,7 +47,6 @@
 #include "content/browser/devtools/devtools_instrumentation.h"
 #include "content/browser/devtools/network_service_devtools_observer.h"
 #include "content/browser/download/download_manager_impl.h"
-#include "content/browser/fenced_frame/fenced_frame_config.h"
 #include "content/browser/loader/browser_initiated_resource_request.h"
 #include "content/browser/loader/cached_navigation_url_loader.h"
 #include "content/browser/loader/navigation_early_hints_manager.h"
@@ -115,7 +114,6 @@
 #include "content/public/browser/network_service_util.h"
 #include "content/public/browser/page_user_data.h"
 #include "content/public/browser/render_view_host.h"
-#include "content/public/browser/runtime_feature_state/runtime_feature_state_document_data.h"
 #include "content/public/browser/site_isolation_policy.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/weak_document_ptr.h"
@@ -149,16 +147,13 @@
 #include "services/network/public/cpp/header_util.h"
 #include "services/network/public/cpp/integrity_policy.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
-#include "services/network/public/cpp/permissions_policy/fenced_frame_permissions_policies.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_features.h"
 #include "services/network/public/cpp/resource_request_body.h"
-#include "services/network/public/cpp/supports_loading_mode/supports_loading_mode_parser.h"
 #include "services/network/public/cpp/url_loader_completion_status.h"
 #include "services/network/public/cpp/web_sandbox_flags.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-shared.h"
-#include "services/network/public/mojom/supports_loading_mode.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "services/network/public/mojom/web_client_hints_types.mojom.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom.h"
@@ -168,9 +163,6 @@
 #include "third_party/blink/public/common/chrome_debug_urls.h"
 #include "third_party/blink/public/common/client_hints/client_hints.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/fenced_frame/fenced_frame_utils.h"
-#include "third_party/blink/public/common/fenced_frame/redacted_fenced_frame_config.h"
-#include "third_party/blink/public/common/frame/fenced_frame_sandbox_flags.h"
 #include "third_party/blink/public/common/frame/frame_owner_element_type.h"
 #include "third_party/blink/public/common/navigation/navigation_params.h"
 #include "third_party/blink/public/common/navigation/navigation_params_mojom_traits.h"
@@ -180,7 +172,6 @@
 #include "third_party/blink/public/common/permissions_policy/document_policy.h"
 #include "third_party/blink/public/common/permissions_policy/policy_helper_public.h"
 #include "third_party/blink/public/common/renderer_preferences/renderer_preferences.h"
-#include "third_party/blink/public/common/runtime_feature_state/runtime_feature_state_context.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom.h"
@@ -189,7 +180,6 @@
 #include "third_party/blink/public/mojom/loader/transferrable_url_loader.mojom.h"
 #include "third_party/blink/public/mojom/navigation/navigation_params.mojom.h"
 #include "third_party/blink/public/mojom/navigation/prefetched_signed_exchange_info.mojom.h"
-#include "third_party/blink/public/mojom/runtime_feature_state/runtime_feature.mojom.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_provider.mojom.h"
 #include "third_party/blink/public/mojom/storage_key/ancestor_chain_bit.mojom.h"
 #include "third_party/blink/public/mojom/timing/resource_timing.mojom-forward.h"
@@ -198,7 +188,6 @@
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
 #include "url/origin.h"
 #include "url/url_constants.h"
-
 
 namespace content {
 
@@ -425,9 +414,6 @@ void EnterChildTraceEvent(perfetto::StaticString name,
 
 network::mojom::RequestDestination GetDestinationFromFrameTreeNode(
     FrameTreeNode* frame_tree_node) {
-  if (frame_tree_node->IsInFencedFrameTree())
-    return network::mojom::RequestDestination::kFencedframe;
-
   if (frame_tree_node->IsMainFrame()) {
     return network::mojom::RequestDestination::kDocument;
   }
@@ -477,11 +463,6 @@ int EstimateHistoryOffset(NavigationController& controller,
 
 bool IsDocumentToCommitAnonymous(FrameTreeNode* frame,
                                  bool is_synchronous_about_blank_navigation) {
-  // FencedFrame do not propagate the credentialless bit deeper.
-  // In particular, it means their future response will have to adhere to COEP.
-  if (frame->IsFencedFrameRoot())
-    return false;
-
   RenderFrameHostImpl* current_document = frame->current_frame_host();
   RenderFrameHostImpl* parent_document = frame->parent();
 
@@ -524,14 +505,6 @@ const GURL& GetLastLoadingURLInRendererForNavigationReplacement(
 
   // Otherwise, return the last document URL.
   return rfh->last_document_url_in_renderer();
-}
-
-bool IsOptedInFencedFrame(const net::HttpResponseHeaders& http_headers) {
-  network::mojom::SupportsLoadingModePtr result =
-      network::ParseSupportsLoadingMode(http_headers);
-  return !result.is_null() &&
-         std::ranges::contains(result->supported_modes,
-                               network::mojom::LoadingMode::kFencedFrame);
 }
 
 bool IsMhtmlMimeType(const std::string& mime_type) {
@@ -731,7 +704,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::Create(
     bool started_with_transient_activation,
     bool started_by_ad,
     bool is_pdf,
-    bool is_embedder_initiated_fenced_frame_navigation,
     bool is_container_initiated,
     bool has_rel_opener,
     net::StorageAccessApiStatus storage_access_api_status) {
@@ -785,33 +757,6 @@ std::unique_ptr<NavigationRequest> NavigationRequest::Create(
     }
   }
 
-  // Ensure that top-level navigations initiated from fenced frames (such as
-  // _unfencedTop, pop-ups, and "Open Link in...") fail if the fenced frame's
-  // network access is revoked. Some of these paths have additional checks for
-  // UX reasons (see: RenderFrameHostImpl::CreateNewWindow and
-  // RenderViewContextMenu::IsCommandIdEnabled). This check is only needed for
-  // navigations that escape the fenced frame boundary, as the target will have
-  // no knowledge of the fenced frame's network revocation nonce. This check
-  // does not exist in CreateRendererInitiated() because that path is not hit
-  // for navigations that cross fenced frame boundaries.
-  if (initiator_frame_token) {
-    // It is okay to use the current frame host's storage partition because
-    // the storage partition does not change over the lifetime of the fenced
-    // frame.
-    std::optional<bool> is_untrusted_network_disabled =
-        RenderFrameHostImpl::GetIsUntrustedNetworkDisabled(
-            base::OptionalToPtr(initiator_frame_token), initiator_process_id,
-            static_cast<StoragePartitionImpl*>(
-                frame_tree_node->current_frame_host()->GetStoragePartition()));
-    if (is_untrusted_network_disabled == true) {
-      frame_tree_node->current_frame_host()->AddMessageToConsole(
-          blink::mojom::ConsoleMessageLevel::kError,
-          "Navigations cannot be initiated from a fenced frame after its "
-          "network has been disabled.");
-      return nullptr;
-    }
-  }
-
   std::unique_ptr<NavigationRequest> navigation_request(new NavigationRequest(
       frame_tree_node, std::move(common_params), std::move(navigation_params),
       std::move(commit_params), browser_initiated,
@@ -821,9 +766,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::Create(
       mojo::NullAssociatedRemote(),
       nullptr /* prefetched_signed_exchange_cache */,
       GetRenderFrameHostForBackForwardCacheRestore(frame_tree_node, entry),
-      initiator_process_id, was_opener_suppressed, is_pdf,
-      is_embedder_initiated_fenced_frame_navigation,
-      mojo::NullReceiver() /* deferred_commit_resume_listener */));
+      initiator_process_id, was_opener_suppressed, is_pdf));
 
   return navigation_request;
 }
@@ -840,9 +783,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateRendererInitiated(
     scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
     mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
     scoped_refptr<PrefetchedSignedExchangeCache>
-        prefetched_signed_exchange_cache,
-    mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-        deferred_commit_resume_listener) {
+        prefetched_signed_exchange_cache) {
   TRACE_EVENT("navigation", "NavigationRequest::CreateRendererInitiated");
   // Only normal navigations to a different document or reloads are expected.
   // - Renderer-initiated same document navigations never start in the browser.
@@ -901,19 +842,13 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateRendererInitiated(
           /*early_hints_preloaded_resources=*/std::vector<GURL>(),
           /*srcdoc_value=*/std::string(),
           /*should_load_data_url=*/false,
-          /*ancestor_or_self_has_cspee=*/
-          frame_tree_node->AncestorOrSelfHasCSPEE(),
           /*navigation_delivery_type=*/
           network::mojom::NavigationDeliveryType::kDefault,
           /*view_transition_state=*/std::nullopt,
           /*soft_navigation_heuristics_task_id=*/std::nullopt,
-          /*modified_runtime_features=*/
-          base::flat_map<::blink::mojom::RuntimeFeature, bool>(),
-          /*fenced_frame_properties=*/std::nullopt,
           /*not_restored_reasons=*/nullptr,
           /*load_with_storage_access=*/
           net::StorageAccessApiStatus::kNone,
-          /*browsing_context_group_info=*/std::nullopt,
           /*lcpp_hint=*/nullptr, blink::CreateDefaultRendererContentSettings(),
           /*visited_link_salt=*/std::nullopt,
           /*local_surface_id=*/std::nullopt,
@@ -945,9 +880,7 @@ std::unique_ptr<NavigationRequest> NavigationRequest::CreateRendererInitiated(
       std::move(prefetched_signed_exchange_cache),
       std::nullopt,  // rfh_restored_from_back_forward_cache
       initiator_process_id,
-      /*was_opener_suppressed=*/false, /*is_pdf=*/false,
-      /*is_embedder_initiated_fenced_frame_navigation=*/false,
-      std::move(deferred_commit_resume_listener)));
+      /*was_opener_suppressed=*/false, /*is_pdf=*/false));
 
   return navigation_request;
 }
@@ -1046,19 +979,13 @@ NavigationRequest::CreateForSynchronousRendererCommit(
           /*early_hints_preloaded_resources=*/std::vector<GURL>(),
           /*srcdoc_value=*/std::string(),
           /*should_load_data_url=*/false,
-          /*ancestor_or_self_has_cspee=*/
-          frame_tree_node->AncestorOrSelfHasCSPEE(),
           /*navigation_delivery_type=*/
           network::mojom::NavigationDeliveryType::kDefault,
           /*view_transition_state=*/std::nullopt,
           /*soft_navigation_heuristics_task_id=*/std::nullopt,
-          /*modified_runtime_features=*/
-          base::flat_map<::blink::mojom::RuntimeFeature, bool>(),
-          /*fenced_frame_properties=*/std::nullopt,
           /*not_restored_reasons=*/nullptr,
           /*load_with_storage_access=*/
           net::StorageAccessApiStatus::kNone,
-          /*browsing_context_group_info=*/std::nullopt,
           /*lcpp_hint=*/nullptr, blink::CreateDefaultRendererContentSettings(),
           /*visited_link_salt=*/std::nullopt,
           /*local_surface_id=*/std::nullopt,
@@ -1082,9 +1009,8 @@ NavigationRequest::CreateForSynchronousRendererCommit(
       ChildProcessHost::kInvalidUniqueID /* initiator_process_id */,
       false /* was_opener_suppressed */, false /* is_pdf */));
 
-  std::optional<base::UnguessableToken> nonce = render_frame_host->ComputeNonce(
-      navigation_request->is_credentialless(),
-      navigation_request->ComputeFencedFrameNonce());
+  std::optional<base::UnguessableToken> nonce =
+      render_frame_host->ComputeNonce(navigation_request->is_credentialless());
   url::Origin top_level_origin =
       render_frame_host->ComputeTopFrameOrigin(origin);
   if (nonce) {
@@ -1142,10 +1068,7 @@ NavigationRequest::NavigationRequest(
         rfh_restored_from_back_forward_cache,
     int initiator_process_id,
     bool was_opener_suppressed,
-    bool is_pdf,
-    bool is_embedder_initiated_fenced_frame_navigation,
-    mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-        deferred_commit_resume_listener)
+    bool is_pdf)
     : frame_tree_node_(frame_tree_node),
       is_synchronous_renderer_commit_(is_synchronous_renderer_commit),
       common_params_(std::move(common_params)),
@@ -1191,12 +1114,6 @@ NavigationRequest::NavigationRequest(
           base::BindRepeating(&NavigationRequest::NotifyCookiesAccessed,
                               base::Unretained(this)))),
       is_pdf_(is_pdf),
-      is_embedder_initiated_fenced_frame_navigation_(
-          is_embedder_initiated_fenced_frame_navigation),
-      fenced_frame_properties_(
-          is_embedder_initiated_fenced_frame_navigation
-              ? std::make_optional(FencedFrameProperties(common_params_->url))
-              : std::nullopt),
       request_method_(common_params_->method) {
   TRACE_EVENT("navigation", "NavigationRequest::NavigationRequest",
               perfetto::Flow::FromPointer(this), "navigation_request", this);
@@ -1215,9 +1132,6 @@ NavigationRequest::NavigationRequest(
   ScopedCrashKeys crash_keys(*this);
 
   ComputeDownloadPolicy();
-
-  // Ensure the blink::RuntimeFeatureStateContext is initialized.
-  runtime_feature_state_context_ = blink::RuntimeFeatureStateContext();
 
   TRACE_EVENT_BEGIN("navigation", "NavigationRequest",
                     perfetto::Track(navigation_id_), "navigation_request",
@@ -1249,9 +1163,6 @@ NavigationRequest::NavigationRequest(
                   kReportWithoutResponseDetails;
   }
 
-  resume_after_deferred_commit_listener_ =
-      std::move(deferred_commit_resume_listener);
-
   navigation_or_document_handle_ =
       NavigationOrDocumentHandle::CreateForNavigation(*this);
 
@@ -1272,11 +1183,6 @@ NavigationRequest::NavigationRequest(
   // Sanitize the referrer.
   common_params_->referrer = Referrer::SanitizeForRequest(
       common_params_->url, *common_params_->referrer);
-
-  if (frame_tree_node_->IsInFencedFrameTree()) {
-    commit_params_->frame_policy.sandbox_flags |=
-        blink::kFencedFrameForcedSandboxFlags;
-  }
 
   if (from_begin_navigation_) {
     // This is needed to commit data: and about: URLs in the same SiteInstance
@@ -1429,7 +1335,6 @@ NavigationRequest::NavigationRequest(
 
   begin_params_->headers = headers.ToString();
 
-
   if (NeedsUrlLoader() && common_params_->url.SchemeIsHTTPOrHTTPS()) {
     if (GetContentClient()->browser()->ShouldPreconnectNavigation(
             frame_tree_node_->current_frame_host())) {
@@ -1544,7 +1449,6 @@ NavigationRequest::~NavigationRequest() {
 
   ResetExpectedProcess();
 
-
   if (HasCommitted()) {
     CHECK(!navigation_discard_reason_.has_value());
   } else {
@@ -1651,58 +1555,6 @@ void NavigationRequest::BeginNavigation() {
   DCHECK(!loader_);
   DCHECK(!HasRenderFrameHost());
   ScopedCrashKeys crash_keys(*this);
-
-  // Fenced frames are not allowed to load if nested in iframes with CSPEE.
-  bool is_fenced_frame = frame_tree_node_->IsFencedFrameRoot();
-  if (is_fenced_frame) {
-    DCHECK(!frame_tree_node_->csp_attribute());
-    if (GetParentFrameOrOuterDocument()->required_csp()) {
-      GURL sanitized_blocked_url =
-          common_params_->url.DeprecatedGetOriginAsURL();
-      AddDeferredConsoleMessage(
-          blink::mojom::ConsoleMessageLevel::kError,
-          base::StringPrintf(
-              "Refused to frame '%s' as a fenced frame because "
-              "CSP Embedded Enforcement is specified by the embedder",
-              sanitized_blocked_url.spec().c_str()));
-
-      StartNavigation();
-      OnRequestFailedInternal(
-          network::URLLoaderCompletionStatus(net::ERR_BLOCKED_BY_CSP),
-          false /*skip_throttles*/, std::nullopt /*error_page_content*/,
-          false /*collapse_frame*/);
-      // DO NOT ADD CODE after this. The previous call to
-      // OnRequestFailedInternal has destroyed the NavigationRequest.
-      return;
-    }
-  }
-
-  // Nothing maps a urn:uuid to a URL, so these navigations always fail. In an
-  // iframe the urn goes on as it is and fails as an unresolvable URL.
-  if (blink::IsValidUrnUuidURL(common_params_->url)) {
-    if (blink::features::IsAllowURNsInIframeEnabled() &&
-        !frame_tree_node_->IsMainFrame() && !is_fenced_frame) {
-      is_embedder_initiated_fenced_frame_navigation_ = true;
-      if (blink::features::DisplayWarningDeprecateURNIframesUseFencedFrames()) {
-        AddDeferredConsoleMessage(
-            blink::mojom::ConsoleMessageLevel::kWarning,
-            "Protected Audience/selectURL will deprecate supporting iframes to "
-            "render the winning ad/selected URL. "
-            "Please use fenced frames instead. See "
-            "https://developer.chrome.com/en/docs/privacy-sandbox/fenced-frame/"
-            "#examples");
-      }
-    } else if (is_embedder_initiated_fenced_frame_navigation_) {
-      StartNavigation();
-      OnRequestFailedInternal(
-          network::URLLoaderCompletionStatus(net::ERR_INVALID_URL),
-          false /* skip_throttles */, std::nullopt /* error_page_content*/,
-          false /* collapse_frame */);
-      // DO NOT ADD CODE after this. The previous call to
-      // OnRequestFailedInternal has destroyed the NavigationRequest.
-      return;
-    }
-  }
 
   BeginNavigationImpl();
 }
@@ -2151,7 +2003,6 @@ void NavigationRequest::ResetForCrossDocumentRestart() {
   // same-document. Ensure |loader_| does not exist as it can hold raw pointers
   // to objects owned by the handle (see the comment in the header).
   DCHECK(!loader_);
-
 
   // Set this bit so the observers on `DidFinishNavigation()` are also aware of
   // the restart.
@@ -3390,47 +3241,6 @@ void NavigationRequest::OnResponseStarted(
 
   const auto& url = common_params_->url;
 
-  if (IsDisabledEmbedderInitiatedFencedFrameNavigation()) {
-    frame_tree_node_->current_frame_host()->AddMessageToConsole(
-        blink::mojom::ConsoleMessageLevel::kError,
-        "Embedder-initiated navigations of fenced frames are not allowed after "
-        "both the embedder and embedded fenced frame network access has been "
-        "disabled.");
-    auto completion_status =
-        network::URLLoaderCompletionStatus(net::ERR_ABORTED);
-    error_navigation_trigger_ =
-        ErrorNavigationTrigger::kFencedFrameEmbedderInitiatedNavigation;
-    OnRequestFailedInternal(completion_status,
-                            /*skip_throttles=*/false,
-                            /*error_page_content=*/std::nullopt,
-                            /*collapse_frame=*/false);
-    // DO NOT ADD CODE after this. The previous call to
-    // OnRequestFailedInternal has destroyed the NavigationRequest.
-    return;
-  }
-
-  // The fenced frame root and the nested iframes are required to have the
-  // Supports-Loading-Mode HTTP response header "fenced-frame" to be able to
-  // load. Otherwise a console error is emitted.
-  const bool should_enforce_fenced_frame_opt_in =
-      response_head_->headers && frame_tree_node_->IsInFencedFrameTree() &&
-      !(url.IsAboutBlank() || url.SchemeIsBlob() ||
-        url.SchemeIs(url::kDataScheme));
-  if (should_enforce_fenced_frame_opt_in &&
-      !IsOptedInFencedFrame(*response_head_->headers)) {
-    AddDeferredConsoleMessage(
-        blink::mojom::ConsoleMessageLevel::kError,
-        "Supports-Loading-Mode HTTP response header 'fenced-frame' is required "
-        "to load the fenced frame root and its nested iframes.");
-    OnRequestFailedInternal(
-        network::URLLoaderCompletionStatus(net::ERR_BLOCKED_BY_RESPONSE),
-        false /* skip_throttles */, std::nullopt /* error_page_content */,
-        false /* collapse_frame */);
-    // DO NOT ADD CODE after this. The previous call to
-    // OnRequestFailedInternal has destroyed the NavigationRequest.
-    return;
-  }
-
   // [spec]: https://html.spec.whatwg.org/C/#process-a-navigate-response
   // 4. if [...] the result of checking a navigation response's adherence to its
   // embedder policy [...], then set failure to true.
@@ -3711,20 +3521,6 @@ void NavigationRequest::SelectFrameHostForOnResponseStarted(
 
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
-    return;
-  }
-
-  if (HasRenderFrameHost() &&
-      !CheckPermissionsPoliciesForFencedFrames(GetOriginToCommit().value())) {
-    auto completion_status =
-        network::URLLoaderCompletionStatus(net::ERR_ABORTED);
-    error_navigation_trigger_ =
-        ErrorNavigationTrigger::kFencedFramesPermissionPolicyBlocked;
-    OnRequestFailedInternal(completion_status, false /*skip_throttles*/,
-                            std::nullopt /*error_page_content*/,
-                            false /*collapse_frame*/);
-    // DO NOT ADD CODE after this. The previous call to
-    // OnRequestFailedInternal has destroyed the NavigationRequest.
     return;
   }
 
@@ -4848,7 +4644,7 @@ void NavigationRequest::CommitNavigation() {
   url::Origin origin_to_commit = GetOriginToCommit().value();
   isolation_info_for_subresources_ =
       GetRenderFrameHost()->ComputeIsolationInfoForSubresourcesForPendingCommit(
-          origin_to_commit, is_credentialless(), ComputeFencedFrameNonce());
+          origin_to_commit, is_credentialless());
   DCHECK(!isolation_info_for_subresources_.IsEmpty());
 
   // If this is a srcdoc document, the content comes from the parent frame, so
@@ -4873,8 +4669,7 @@ void NavigationRequest::CommitNavigation() {
   // moment. We will be able to use it once the browser can compute the origin
   // to commit.
   std::optional<base::UnguessableToken> nonce =
-      GetRenderFrameHost()->ComputeNonce(is_credentialless(),
-                                         ComputeFencedFrameNonce());
+      GetRenderFrameHost()->ComputeNonce(is_credentialless());
 
   commit_params_->storage_key = GetRenderFrameHost()->CalculateStorageKey(
       origin_to_commit, base::OptionalToPtr(nonce));
@@ -5038,76 +4833,6 @@ void NavigationRequest::CommitNavigation() {
   if (response_head_) {
     commit_params_->navigation_delivery_type =
         response_head_->navigation_delivery_type;
-  }
-
-  // Add our map of modified blink runtime-enabled features to
-  // the commit params so they can be communicated to the renderer process.
-  commit_params_->modified_runtime_features =
-      runtime_feature_state_context_.GetFeatureOverrides();
-
-  // Documents loaded from fenced frame configs can opt into allowing
-  // cross-origin subframes to use their reporting metadata to send
-  // `reportEvent()` beacons. The cross-origin subframes still require a
-  // separate per-report opt-in.
-  if (fenced_frame_properties_.has_value() && response_head_ &&
-      response_head_->parsed_headers->allow_cross_origin_event_reporting) {
-    fenced_frame_properties_->SetAllowCrossOriginEventReporting();
-  }
-
-  if (base::FeatureList::IsEnabled(
-          blink::features::kFencedFramesSrcPermissionsPolicy)) {
-    std::optional<url::Origin> mapped_origin;
-    if (fenced_frame_properties_.has_value()) {
-      mapped_origin = url::Origin::Create(
-          fenced_frame_properties_->mapped_url()->GetValueIgnoringVisibility());
-    } else if (frame_tree_node_->HasFencedFrameProperties() &&
-               frame_tree_node_->GetFencedFrameProperties()->mapped_url()) {
-      mapped_origin =
-          url::Origin::Create(frame_tree_node_->GetFencedFrameProperties()
-                                  ->mapped_url()
-                                  ->GetValueIgnoringVisibility());
-    }
-
-    // Container policy allowlists are first calculated by the embedder where
-    // origin of the fenced frame is opaque. Now that the mapped URL is known,
-    // update the container policy allowlists so that any allowlist with
-    // "matches_opaque_src=true" points to the final mapped origin. This will be
-    // the container policy that is sent to the inner root to construct the
-    // final permissions policy.
-    if (mapped_origin.has_value()) {
-      for (auto& declaration : commit_params_->frame_policy.container_policy) {
-        if (declaration.matches_opaque_src) {
-          CHECK(!declaration.self_if_matches.has_value());
-          declaration.matches_opaque_src = false;
-          declaration.self_if_matches = mapped_origin.value();
-        }
-      }
-    }
-  }
-
-  // Create a view of the fenced frame properties from the perspective of the
-  // fenced frame content, which will be sent to its renderer.
-  // On each navigation commit within the fenced frame tree:
-  // * If the properties have no mapped url, the browser will send the renderer
-  //   the `RedactedFencedFrameProperties` unconditionally.
-  // * If the properties do have a mapped url, the browser will send the
-  //   renderer the `RedactedFencedFrameProperties`, redacting extra information
-  //   based on whether the origin is same-origin to the urn's mapped_url (after
-  //   redirects).
-  // This is because we want to make fenced frame APIs available only
-  // in same-origin contexts, when "same-origin" has a coherent definition.
-  const auto& computed_fenced_frame_properties = ComputeFencedFrameProperties();
-  if (computed_fenced_frame_properties.has_value()) {
-    content::FencedFrameEntity entity =
-        content::FencedFrameEntity::kSameOriginContent;
-    if (computed_fenced_frame_properties->mapped_url().has_value() &&
-        !origin_to_commit.IsSameOriginWith(
-            computed_fenced_frame_properties->mapped_url()
-                ->GetValueIgnoringVisibility())) {
-      entity = content::FencedFrameEntity::kCrossOriginContent;
-    }
-    commit_params_->fenced_frame_properties =
-        computed_fenced_frame_properties->RedactFor(entity);
   }
 
   commit_params_->load_with_storage_access = ShouldLoadWithStorageAccess(
@@ -5347,7 +5072,6 @@ bool NavigationRequest::IsAllowedByCSPDirective(
     network::mojom::CSPDirectiveName directive,
     bool has_followed_redirect,
     bool url_upgraded_after_redirect,
-    bool is_opaque_fenced_frame,
     network::CSPContext::CheckCSPDisposition disposition) {
   GURL url;
   // If this request was upgraded in the net stack, downgrade the URL back to
@@ -5365,7 +5089,7 @@ bool NavigationRequest::IsAllowedByCSPDirective(
   return context
       ->IsAllowedByCsp(policies, directive, url, commit_params_->original_url,
                        has_followed_redirect, common_params_->source_location,
-                       disposition, is_opaque_fenced_frame)
+                       disposition)
       .IsAllowed();
 }
 
@@ -5388,8 +5112,7 @@ net::Error NavigationRequest::CheckCSPDirectives(
         !IsAllowedByCSPDirective(
             initiator_policies->content_security_policies, &initiator_context,
             network::mojom::CSPDirectiveName::FormAction, has_followed_redirect,
-            url_upgraded_after_redirect,
-            /*is_opaque_fenced_frame=*/false, disposition)) {
+            url_upgraded_after_redirect, disposition)) {
       // net::ERR_ABORTED is used instead of net::ERR_BLOCKED_BY_CSP. This is
       // a better user experience as the user is not presented with an error
       // page. However if other CSP directives like frame-src are violated, it
@@ -5399,22 +5122,12 @@ net::Error NavigationRequest::CheckCSPDirectives(
     }
   }
 
-  // [frame-src] or [fenced-frame-src]
+  // [frame-src]
   if (parent_policies) {
-    bool is_opaque_fenced_frame_root_navigation =
-        frame_tree_node_->IsFencedFrameRoot() &&
-        fenced_frame_properties_.has_value() &&
-        fenced_frame_properties_->mapped_url().has_value() &&
-        !fenced_frame_properties_->mapped_url()
-             ->GetValueForEntity(FencedFrameEntity::kEmbedder)
-             .has_value();
     if (!IsAllowedByCSPDirective(
             parent_policies->content_security_policies, &parent_context,
-            frame_tree_node_->IsFencedFrameRoot()
-                ? network::mojom::CSPDirectiveName::FencedFrameSrc
-                : network::mojom::CSPDirectiveName::FrameSrc,
-            has_followed_redirect, url_upgraded_after_redirect,
-            is_opaque_fenced_frame_root_navigation, disposition)) {
+            network::mojom::CSPDirectiveName::FrameSrc, has_followed_redirect,
+            url_upgraded_after_redirect, disposition)) {
       error = net::ERR_BLOCKED_BY_CSP;
     }
   }
@@ -5476,10 +5189,6 @@ net::Error NavigationRequest::CheckContentSecurityPolicy(
 
   // upgrade-insecure-requests is handled in the network code for redirects,
   // only do the upgrade here if this is not a redirect.
-  // Note that `FrameTreeNode::IsMainFrame()` returns true for fenced frames
-  // based on MPArch, but it's fine to skip the logic below as
-  // `network::UpgradeInsecureRequest()` does not apply to fenced frame
-  // navigation requests. (See https://github.com/WICG/fenced-frame/issues/23)
   if (!has_followed_redirect && !frame_tree_node()->IsMainFrame()) {
     DCHECK(parent_policies);
     if (parent_policies && network::ShouldUpgradeInsecureRequest(
@@ -6352,9 +6061,7 @@ void NavigationRequest::DidCommitNavigation(
 
   // For successful navigations, ensure the frame owner element is no longer
   // collapsed as a result of a prior navigation.
-  if (state_ != DID_COMMIT_ERROR_PAGE &&
-      (!frame_tree_node()->IsMainFrame() ||
-       frame_tree_node()->IsFencedFrameRoot())) {
+  if (state_ != DID_COMMIT_ERROR_PAGE && !frame_tree_node()->IsMainFrame()) {
     // The last committed load in collapsed frames will be an error page with
     // |kUnreachableWebDataURL|. Same-document navigation should not be
     // possible.
@@ -6380,14 +6087,6 @@ void NavigationRequest::DidCommitNavigation(
     fetch_later_loader_factory_context_->OnDidCommitNavigation(this);
   }
 
-  // Network status of the entire frame tree needs to be updated once a
-  // NavigationRequest commits. When fenced frames revoke network access by
-  // calling `window.fence.disableUntrustedNetwork`, the returned promise cannot
-  // be resolved until ongoing navigations in descendant frames complete.
-  GetRenderFrameHost()
-      ->GetOutermostMainFrame()
-      ->CalculateUntrustedNetworkStatus();
-
   // DO NOT ADD CODE after this.
   // UnblockPendingSubframeNavigationRequestsIfNeeded() resumes throttles, which
   // may cause the destruction of this NavigationRequest.
@@ -6412,10 +6111,6 @@ void NavigationRequest::UpdateStateFollowingRedirect(
   // Note: the |common_params_->url| below is the post-redirect URL.
   // See https://crbug.com/728398.
   CHECK(!blink::IsRendererDebugURL(common_params_->url));
-
-  // Re-generate the feature context to ensure that the runtime-enabled features
-  // have the correct state values.
-  runtime_feature_state_context_ = blink::RuntimeFeatureStateContext();
 
   // Update the navigation parameters.
   if (!(common_params_->transition & ui::PAGE_TRANSITION_CLIENT_REDIRECT)) {
@@ -6598,34 +6293,6 @@ void NavigationRequest::ReadyToCommitNavigation(bool is_error) {
     if (entry && entry->IsViewSourceMode()) {
       // Put the renderer in view source mode.
       GetRenderFrameHost()->GetAssociatedLocalFrame()->EnableViewSourceMode();
-    }
-  }
-
-  // For fenced frames, update the mapped URL to be the URL from navigation
-  // commit (after redirects), because we want future same-origin checks to be
-  // performed with respect to the first origin committed in the fenced frame.
-  if (is_embedder_initiated_fenced_frame_navigation_) {
-    // In certain circumstances, the FencedFrameProperties will not have a
-    // mapped url.
-    // * The initial about:blank navigation in a fenced frame.
-    // In those cases, we skip this step.
-    if (fenced_frame_properties_.has_value() &&
-        fenced_frame_properties_->mapped_url().has_value()) {
-      fenced_frame_properties_->UpdateMappedURL(GetURL());
-    }
-
-    // For fenced frames with flexible permissions, pass in information needed
-    // to build a replica of the embedder's permissions policies. This does not
-    // happen for URN iframes as they can get their embedder's permissions
-    // policies directly in the renderer.
-    if (base::FeatureList::IsEnabled(
-            blink::features::kFencedFramesLocalUnpartitionedDataAccess) &&
-        GetNavigatingFrameType() == FrameType::kFencedFrameRoot &&
-        fenced_frame_properties_->effective_enabled_permissions().size() ==
-            0u) {
-      fenced_frame_properties_->UpdateParentParsedPermissionsPolicy(
-          GetParentFrameOrOuterDocument()->GetPermissionsPolicy(),
-          GetParentFrameOrOuterDocument()->GetLastCommittedOrigin());
     }
   }
 }
@@ -7065,13 +6732,8 @@ bool NavigationRequest::IsInOutermostMainFrame() const {
     case FrameType::kPrimaryMainFrame:
       return true;
     case FrameType::kSubframe:
-    case FrameType::kFencedFrameRoot:
       return false;
   }
-}
-
-bool NavigationRequest::IsInFencedFrameTree() const {
-  return frame_tree_node()->IsInFencedFrameTree();
 }
 
 FrameType NavigationRequest::GetNavigatingFrameType() const {
@@ -7243,8 +6905,8 @@ net::IsolationInfo NavigationRequest::GetIsolationInfo() {
   // TODO(crbug.com/40634002): Consider changing this code to copy an origin
   // instead of creating one from a URL which lacks opacity information.
   return frame_tree_node_->current_frame_host()
-      ->ComputeIsolationInfoForNavigation(
-          common_params_->url, is_credentialless(), ComputeFencedFrameNonce());
+      ->ComputeIsolationInfoForNavigation(common_params_->url,
+                                          is_credentialless());
 }
 
 bool NavigationRequest::HasSubframeNavigationEntryCommitted() {
@@ -7478,18 +7140,13 @@ void NavigationRequest::SetSourceSiteInstanceToInitiatorIfNeeded() {
 network::CrossOriginEmbedderPolicy
 NavigationRequest::ComputeCrossOriginEmbedderPolicy() {
   const auto& url = common_params_->url;
-  // Fenced Frames should respect the outer frame's COEP.
   RenderFrameHostImpl* const parent = GetParentFrameOrOuterDocument();
-  bool is_fenced_frame_from_local_scheme =
-      GetNavigatingFrameType() == FrameType::kFencedFrameRoot &&
-      (url.SchemeIsBlob() || url.SchemeIs(url::kDataScheme));
 
   // Some special URLs not loaded using the network inherit the
   // Cross-Origin-Embedder-Policy header from their parent.
-  if (parent && (GetContentClient()
-                     ->browser()
-                     ->ShouldInheritCrossOriginEmbedderPolicyImplicitly(url) ||
-                 is_fenced_frame_from_local_scheme)) {
+  if (parent && GetContentClient()
+                    ->browser()
+                    ->ShouldInheritCrossOriginEmbedderPolicyImplicitly(url)) {
     return parent->cross_origin_embedder_policy();
   }
 
@@ -7505,11 +7162,8 @@ NavigationRequest::ComputeCrossOriginEmbedderPolicy() {
   //        URL.
   //
   // TODO(arthursonzogni): It would be good to clarify what
-  // |topLevelCreationURL| means when loading FencedFrame//GuestView, and how it
-  // should affect COEP.
-  // Tracking bug:
-  // - FencedFrame: https://crbug.com/1277430
-  // - GuestView: XXX or slightly related https://crbug.com/1260747
+  // |topLevelCreationURL| means when loading GuestView, and how it should
+  // affect COEP. Slightly related: https://crbug.com/1260747
   const GURL& top_level_creation_url = GetParentFrameOrOuterDocument()
                                            ? GetParentFrameOrOuterDocument()
                                                  ->GetOutermostMainFrame()
@@ -7547,7 +7201,6 @@ bool NavigationRequest::CheckResponseAdherenceToCoep(const GURL& url) {
   const auto& coep =
       policy_container_builder_->FinalPolicies().cross_origin_embedder_policy;
 
-  // Fenced Frames should respect the outer frame's COEP.
   RenderFrameHostImpl* const parent = GetParentFrameOrOuterDocument();
 
   // [spec]: 1. If target is not a child browsing context, then return true.
@@ -7592,10 +7245,6 @@ bool NavigationRequest::CheckResponseAdherenceToCoep(const GURL& url) {
 std::optional<network::mojom::BlockedByResponseReason>
 NavigationRequest::EnforceCOEP() {
   // https://html.spec.whatwg.org/C/#check-a-navigation-response's-adherence-to-its-embedder-policy
-  // Spec should be updated:
-  // https://github.com/shivanigithub/fenced-frame/issues/11
-
-  // Fenced frames should be treated as an embedded frame, thus COEP must apply.
   RenderFrameHostImpl* const parent_frame = GetParentFrameOrOuterDocument();
   if (!parent_frame) {
     return std::nullopt;
@@ -7648,81 +7297,6 @@ void NavigationRequest::CoopCoepSanityCheck() {
           policies.cross_origin_embedder_policy)) {
     NOTREACHED();
   }
-}
-
-bool NavigationRequest::IsFencedFrameRequiredPolicyFeatureAllowed(
-    const url::Origin& origin,
-    const network::mojom::PermissionsPolicyFeature feature) {
-  const network::PermissionsPolicyFeatureList& feature_list =
-      network::GetPermissionsPolicyFeatureList(origin);
-
-  // Check if the outer document's permissions policies allow all of the
-  // required policies.
-  std::optional<const network::PermissionsPolicy::Allowlist>
-      embedder_allowlist = GetParentFrameOrOuterDocument()
-                               ->GetPermissionsPolicy()
-                               ->GetAllowlistForFeatureIfExists(feature);
-  if (embedder_allowlist && !embedder_allowlist->MatchesAll()) {
-    return false;
-  }
-
-  // Check if the container policies to be committed allow all of the required
-  // policies for `origin`. This means that the policy must be either
-  // explicitly enabled for `origin`, or the policy must by default
-  // be enabled for all origins. Note: because the policies have not been
-  // read into a RenderFrameHost's permissions_policy_ yet, we need to check
-  // the network::ParsedPermissionsPolicyDeclaration object directly.
-  auto policy_iter = std::find_if(
-      commit_params_->frame_policy.container_policy.begin(),
-      commit_params_->frame_policy.container_policy.end(),
-      [feature](const network::ParsedPermissionsPolicyDeclaration& d) {
-        return d.feature == feature;
-      });
-  if (policy_iter == commit_params_->frame_policy.container_policy.end()) {
-    return feature_list.at(feature) ==
-           network::PermissionsPolicyFeatureDefault::EnableForAll;
-  }
-
-  return policy_iter->Contains(origin);
-}
-
-bool NavigationRequest::CheckPermissionsPoliciesForFencedFrames(
-    const url::Origin& origin) {
-  // These checks only apply to fenced frames.
-  if (!frame_tree_node_->IsFencedFrameRoot())
-    return true;
-
-  const std::optional<FencedFrameProperties>& computed_fenced_frame_properties =
-      ComputeFencedFrameProperties();
-
-  // Permissions policies only need to be checked for fenced frames created from
-  // an API like FLEDGE or Shared Storage.
-  if (!computed_fenced_frame_properties) {
-    return true;
-  }
-
-  // Check that all of the required policies for a new document with origin
-  // `origin` in the fenced frame are allowed. This looks at the outer
-  // document's policies and the "allow" attribute. Note that the document will
-  // eventually only use the required policies without policy inheritance, so
-  // extra policies defined in the outer document/"allow" attribute won't have
-  // any effect.
-  for (const network::mojom::PermissionsPolicyFeature feature :
-       computed_fenced_frame_properties->effective_enabled_permissions()) {
-    if (!IsFencedFrameRequiredPolicyFeatureAllowed(origin, feature)) {
-      const blink::PermissionsPolicyFeatureToNameMap& feature_to_name_map =
-          blink::GetPermissionsPolicyFeatureToNameMap();
-      const std::string feature_string(feature_to_name_map.at(feature));
-      frame_tree_node_->current_frame_host()->AddMessageToConsole(
-          blink::mojom::ConsoleMessageLevel::kError,
-          base::StringPrintf(
-              "Refused to frame '%s' as a fenced frame because permissions "
-              "policy '%s' is not allowed for the frame's origin.",
-              origin.Serialize().c_str(), feature_string.c_str()));
-      return false;
-    }
-  }
-  return true;
 }
 
 std::unique_ptr<NavigationEarlyHintsManager>
@@ -7792,38 +7366,6 @@ NavigationRequest::BuildClientSecurityStateForNavigationFetch() {
       return state;
     }
 
-    // Fenced frames can only be navigated in two ways:
-    //
-    // 1. By the embedder document, via the fencedframe.config attribute.
-    //    The implementation uses the parent policies directly, because
-    //    initiator policies are not currently plumbed in this case. This is
-    //    correct anyway because the initiator is the parent.
-    //    Note: contrary to an iframe, the navigation can never happens at
-    //    distance, using e.g. `window.open(url, target)` or `<a target>`.
-    //
-    // 2. By a document in the <fencedframe> frame tree. In this case the
-    //    initiator policies are properly plumbed and should be used.
-    //
-    // TODO(crbug.com/40258851): Use the initiator policies. On can use
-    // `is_embedder_initiated_fenced_frame_navigation_` to discriminate (1) from
-    // (2).
-    //
-    // NOTE: Fenced frames always have an outer document,
-    // `GetParentFrameOrOuterDocument()` is never nullptr.
-    case FrameType::kFencedFrameRoot: {
-      auto client_security_state =
-          GetParentFrameOrOuterDocument()->BuildClientSecurityState();
-
-      // TODO(crbug.com/40258851): Remove COEP from
-      // `client_security_state`, see the reasoning for subframes above.
-      client_security_state->local_network_access_request_policy =
-          DeriveLocalNetworkAccessRequestPolicy(
-              client_security_state->ip_address_space,
-              client_security_state->is_web_secure_context, false,
-              LocalNetworkAccessRequestContext::kFencedFrameNavigation);
-
-      return client_security_state;
-    }
   }
 }
 
@@ -8274,46 +7816,6 @@ bool NavigationRequest::ShouldReplaceCurrentEntryForFailedNavigation() const {
               frame_tree_node_->current_frame_host()));
 }
 
-const std::optional<FencedFrameProperties>&
-NavigationRequest::ComputeFencedFrameProperties(
-    FencedFramePropertiesNodeSource node_source) const {
-  if (node_source == FencedFramePropertiesNodeSource::kFrameTreeRoot &&
-      !frame_tree_node_->IsFencedFrameRoot()) {
-    // Sometimes nodes other than the frame tree root (urn iframes) have
-    // FencedFrameProperties in their navigation requests. When the node source
-    // is kFrameTreeRoot and this navigation request is not for the frame tree
-    // root, get the properties from the frame tree root.
-    return frame_tree_node_->GetFencedFrameProperties(node_source);
-  }
-
-  if (fenced_frame_properties_) {
-    return fenced_frame_properties_;
-  }
-
-  return frame_tree_node_->GetFencedFrameProperties(node_source);
-}
-
-const std::optional<base::UnguessableToken>
-NavigationRequest::ComputeFencedFrameNonce() const {
-  // For partition nonce, all nested frame inside a fenced frame tree should
-  // operate on the partition nonce of the frame tree root.
-  const std::optional<FencedFrameProperties>& computed_fenced_frame_properties =
-      ComputeFencedFrameProperties(
-          /*node_source=*/FencedFramePropertiesNodeSource::kFrameTreeRoot);
-  if (!computed_fenced_frame_properties.has_value()) {
-    return std::nullopt;
-  }
-  if (!computed_fenced_frame_properties->partition_nonce().has_value()) {
-    // It is only possible for there to be `FencedFrameProperties` but no
-    // partition nonce in urn iframes (which could indeed be nested inside a
-    // fenced frame).
-    CHECK(blink::features::IsAllowURNsInIframeEnabled());
-    return std::nullopt;
-  }
-  return computed_fenced_frame_properties->partition_nonce()
-      ->GetValueIgnoringVisibility();
-}
-
 void NavigationRequest::RenderFallbackContentForObjectTag() {
   // https://whatwg.org/C/iframe-embed-object.html#the-object-element:fallback-content-5:
   // Fallback content is represented by the children of the <object> tag, so it
@@ -8605,60 +8107,6 @@ void NavigationRequest::ResetViewTransitionState() {
   }
 }
 
-bool NavigationRequest::IsDisabledEmbedderInitiatedFencedFrameNavigation() {
-  // The untrusted network access check only applies to embedder-initiated
-  // fenced frame root navigations. Note that
-  // `is_embedder_initiated_fenced_frame_navigation_` being true includes fenced
-  // frame and urn iframe embedder initiated navigations, so we need the
-  // additional `IsFencedFrameRoot` check.
-  if (frame_tree_node_->IsFencedFrameRoot() &&
-      is_embedder_initiated_fenced_frame_navigation_ &&
-      base::FeatureList::IsEnabled(
-          blink::features::kFencedFramesLocalUnpartitionedDataAccess)) {
-    const std::optional<FencedFrameProperties>&
-        embedder_fenced_frame_properties = GetParentFrameOrOuterDocument()
-                                               ->frame_tree_node()
-                                               ->GetFencedFrameProperties();
-    const std::optional<FencedFrameProperties>& target_fenced_frame_properties =
-        frame_tree_node_->GetFencedFrameProperties(
-            FencedFramePropertiesNodeSource::kFrameTreeRoot);
-
-    if (target_fenced_frame_properties.has_value() &&
-        target_fenced_frame_properties
-            ->HasDisabledNetworkForCurrentFrameTree() &&
-        embedder_fenced_frame_properties.has_value() &&
-        embedder_fenced_frame_properties
-            ->HasDisabledNetworkForCurrentFrameTree()) {
-      // Navigation should be aborted if:
-      // 1. The nested fenced frame has disabled the untrusted network access.
-      // 2. The embedder fenced frame has disabled the untrusted network access
-      // after the navigation starts.
-      //
-      // Note: The navigation is allowed if only embedder fenced frame has
-      // disabled the untrusted network access. This allows the fenced frame
-      // to navigate its nested fenced frame to a nested config while the parent
-      // fenced frame disables its own network.
-      //
-      // After top-level FF disables its network, the nested FF's navigation
-      // may not have committed yet. Top-level FF has no way of knowing when it
-      // is safe to disable network for nested FF (and it would be a privacy
-      // violation for it to know), so nested FF has to disable network for
-      // itself if it wants to get shared storage access.
-      //
-      // For top-level FF, it does not have shared storage access until all
-      // its descendants have also disabled network.
-      return true;
-    }
-  }
-
-  return false;
-}
-
-const blink::RuntimeFeatureStateContext&
-NavigationRequest::GetRuntimeFeatureStateContext() const {
-  return runtime_feature_state_context_;
-}
-
 // The NavigationDownloadPolicy is currently computed by the renderer process.
 // The problem: not every navigation are initiated from the renderer. Most
 // fields from the bitfield can be computed from the browser process. This
@@ -8737,7 +8185,6 @@ void NavigationRequest::CheckSoftNavigationHeuristicsInvariants() {
   // the navigated RFH.
   DCHECK(IsSameDocument());
   DCHECK(IsInMainFrame());
-  DCHECK(!frame_tree_node()->IsFencedFrameRoot());
 }
 
 StoragePartition* NavigationRequest::GetStoragePartitionWithCurrentSiteInfo() {

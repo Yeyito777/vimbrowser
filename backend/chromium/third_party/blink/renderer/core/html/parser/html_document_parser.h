@@ -53,13 +53,11 @@
 #include "third_party/blink/renderer/platform/heap/prefinalizer.h"
 #include "third_party/blink/renderer/platform/scheduler/public/thread_scheduler.h"
 #include "third_party/blink/renderer/platform/wtf/deque.h"
-#include "third_party/blink/renderer/platform/wtf/sequence_bound.h"
 #include "third_party/blink/renderer/platform/wtf/text/text_position.h"
 
 namespace blink {
 
 class AtomicHTMLToken;
-class BackgroundHTMLScanner;
 class ContainerNode;
 class Document;
 class DocumentFragment;
@@ -127,11 +125,6 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
   void Flush() final;
   void SetDecoder(std::unique_ptr<TextResourceDecoder>) final;
 
-  static void ResetCachedFeaturesForTesting();
-  static void FlushPreloadScannerThreadForTesting();
-
-  bool HasPendingPreloads();
-
   // Start pausing the parser while waiting for the performance.mark() call.
 
  protected:
@@ -145,7 +138,6 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
 
  private:
   enum NextTokenStatus { kNoTokens, kHaveTokens, kHaveTokensAfterScript };
-  class PendingPreloads;
 
   HTMLDocumentParser(Document&,
                      ParserContentPolicy,
@@ -169,14 +161,12 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
   void CheckIfBlockingStylesheetAdded();
   void DocumentElementAvailable() override;
   void CommitPreloadedData() override;
-  void FlushPendingPreloads() override;
-  BackgroundScanCallback TakeBackgroundScanCallback() override;
 
   // HTMLParserScriptRunnerHost
   void NotifyScriptLoaded() final;
   HTMLInputStream& InputStream() final { return input_; }
   bool HasPreloadScanner() const final {
-    return preload_scanner_.get() || background_scanner_;
+    return preload_scanner_.get();
   }
   void AppendCurrentInputStreamToPreloadScannerAndScan() final;
 
@@ -234,15 +224,6 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
   void ProcessPreloadData(std::unique_ptr<PendingPreloadData> preload_data);
   void MaybeFetchQueuedPreloads();
   void FinishAppend();
-  void ScanInBackground(const String& source);
-
-  // Called on the background thread by |background_scanner_|.
-  static void AddPreloadDataOnBackgroundThread(
-      CrossThreadWeakHandle<HTMLDocumentParser> parser_handle,
-      scoped_refptr<PendingPreloads> pending_preloads,
-      scoped_refptr<base::SequencedTaskRunner> task_runner,
-      std::unique_ptr<PendingPreloadData> preload_data);
-
   // Returns true if the data should be processed (tokenizer pumped) now. If
   // this returns false, SchedulePumpTokenizer() should be called. This is
   // called when data is available.
@@ -275,22 +256,11 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
   std::unique_ptr<HTMLPreloadScanner> preload_scanner_;
   // A scanner used only for input provided to the insert() method.
   std::unique_ptr<HTMLPreloadScanner> insertion_preload_scanner_;
-  SequenceBound<BackgroundHTMLScanner> background_script_scanner_;
-  HTMLPreloadScanner::BackgroundPtr background_scanner_;
-  using BackgroundScanFn =
-      CrossThreadRepeatingFunction<void(const KURL&, const String&)>;
-  BackgroundScanFn background_scan_fn_;
-
   scoped_refptr<base::SingleThreadTaskRunner> loading_task_runner_;
 
   Member<HTMLResourcePreloader> preloader_;
   Member<HTMLDocumentParserState> task_runner_state_;
   PreloadRequestStream queued_preloads_;
-
-  // If ThreadedPreloadScanner is enabled, preload data will be added to
-  // `pending_preloads_` from a background thread. The main thread will
-  // take this preload data and send out the requests.
-  scoped_refptr<PendingPreloads> pending_preloads_;
 
   ThreadScheduler* scheduler_;
 

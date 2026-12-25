@@ -306,17 +306,6 @@ v8::MaybeLocal<v8::Value> CallMethodOnFrame(LocalFrame* local_frame,
                                  static_cast<int>(args.size()), args.data());
 }
 
-HitTestResult HitTestResultForRootFramePos(
-    LocalFrame* frame,
-    const PhysicalOffset& pos_in_root_frame) {
-  HitTestLocation location(
-      frame->View()->ConvertFromRootFrame(pos_in_root_frame));
-  HitTestResult result = frame->GetEventHandler().HitTestResultAtLocation(
-      location, HitTestRequest::kReadOnly | HitTestRequest::kActive);
-  result.SetToShadowHostIfInUAShadowRoot();
-  return result;
-}
-
 void ParseOpenGraphProperty(const HTMLMetaElement& element,
                             const Document& document,
                             mojom::blink::OpenGraphMetadata* metadata) {
@@ -1650,8 +1639,5 @@ void LocalFrameMojoHandler::AddResourceTimingEntryForFailedSubframeNavigation(
   info->timing = std::move(load_timing_info);
   subframe->Owner()->AddResourceTiming(std::move(info));
 }
-
-#if BUILDFLAG(IS_ANDROID)
-#endif
 
 }  // namespace blink

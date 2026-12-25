@@ -146,7 +146,7 @@ blink::mojom::ServiceWorkerClientInfoPtr GetWindowClientInfo(
   bool page_hidden = visibility != PageVisibilityState::kVisible;
   return blink::mojom::ServiceWorkerClientInfo::New(
       url,
-      render_frame_host->GetParent() && !render_frame_host->IsFencedFrameRoot()
+      render_frame_host->GetParent()
           ? blink::mojom::RequestContextFrameType::kNested
           : blink::mojom::RequestContextFrameType::kTopLevel,
       client_uuid, blink::mojom::ServiceWorkerClientType::kWindow, page_hidden,

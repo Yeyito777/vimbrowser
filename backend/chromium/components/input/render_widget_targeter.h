@@ -126,10 +126,6 @@ class RenderWidgetTargeter {
     return request_in_flight_.has_value();
   }
 
-  void SetIsAutoScrollInProgress(bool autoscroll_in_progress);
-
-  bool is_auto_scroll_in_progress() const { return is_autoscroll_in_progress_; }
-
  private:
   class TargetingRequest {
    public:
@@ -232,12 +228,6 @@ class RenderWidgetTargeter {
 
   std::unordered_set<raw_ptr<RenderWidgetHostViewInput, CtnExperimental>>
       unresponsive_views_;
-
-  // Target to send events to if autoscroll is in progress
-  RenderWidgetTargetResult middle_click_result_;
-
-  // True when the user middle click's mouse for autoscroll
-  bool is_autoscroll_in_progress_ = false;
 
   // This value limits how long to wait for a response from the renderer
   // process before giving up and resuming event processing.

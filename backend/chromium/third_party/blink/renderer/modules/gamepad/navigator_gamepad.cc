@@ -27,6 +27,7 @@
 
 #include "base/auto_reset.h"
 #include "device/gamepad/public/cpp/gamepads.h"
+#include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "third_party/blink/public/mojom/frame/user_activation_notification_type.mojom-blink.h"
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_gamepad_mapping_type.h"
@@ -143,10 +144,7 @@ void NavigatorGamepad::SampleGamepads() {
   for (uint32_t i = 0; i < device::Gamepads::kItemsLengthCap; ++i) {
     device::Gamepad& device_gamepad = gamepads.items[i];
 
-    // All WebXR gamepads should be hidden
-    if (device_gamepad.is_xr) {
-      gamepads_back_[i] = nullptr;
-    } else if (device_gamepad.connected) {
+    if (device_gamepad.connected) {
       Gamepad* gamepad = gamepads_back_[i];
       if (!gamepad) {
         gamepad = MakeGarbageCollected<Gamepad>(this, i, navigation_start_,

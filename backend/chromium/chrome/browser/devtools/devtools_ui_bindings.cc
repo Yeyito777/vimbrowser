@@ -1457,20 +1457,11 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
   response_dict.Set("devToolsAnimationStylesInStylesTab",
                     base::DictValue().Set("enabled", true));
 
-  base::DictValue deep_links_via_extensibility_api_dict;
-  deep_links_via_extensibility_api_dict.Set(
-      "enabled",
-      base::FeatureList::IsEnabled(
-          ::blink::features::kEnableDevtoolsDeepLinkViaExtensibilityApi));
   response_dict.Set("devToolsDeepLinksViaExtensibilityApi",
-                    std::move(deep_links_via_extensibility_api_dict));
+                    base::DictValue().Set("enabled", false));
 
-  base::DictValue devtools_force_popover_dict;
-  devtools_force_popover_dict.Set(
-      "enabled", base::FeatureList::IsEnabled(
-                     blink::features::kDevToolsAllowPopoverForcing));
   response_dict.Set("devToolsAllowPopoverForcing",
-                    std::move(devtools_force_popover_dict));
+                    base::DictValue().Set("enabled", true));
 
   response_dict.Set("devToolsFlexibleLayout",
                     base::DictValue().Set("verticalDrawerEnabled", true));

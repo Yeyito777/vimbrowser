@@ -307,8 +307,7 @@ SharedWorkerHost* SharedWorkerServiceImpl::CreateWorker(
                     .WithStoragePartitionConfig(partition->GetConfig())
                     .WithWebExposedIsolationInfo(
                         WebExposedIsolationInfo::CreateNonIsolated())),
-        partition->is_guest(), site_instance->GetIsolationContext().is_fenced(),
-        site_instance->IsFixedStoragePartition());
+        partition->is_guest(), site_instance->IsFixedStoragePartition());
   }
 
   RenderProcessHost* worker_process_host = site_instance->GetOrCreateProcess(
@@ -495,16 +494,6 @@ bool SharedWorkerServiceImpl::EvictBFCachedClientsIfLastActive(
     }
   }
   return was_last_active_for_any_worker;
-}
-
-void SharedWorkerServiceImpl::OnClientStateChanged(
-    RenderFrameHostImpl* render_frame_host) {
-  // Notify all workers that have this frame as a client.
-  for (const auto& host : worker_hosts_) {
-    if (host->ContainsClient(render_frame_host)) {
-      host->OnClientStateChanged();
-    }
-  }
 }
 
 }  // namespace content

@@ -23,11 +23,6 @@ bool GetFirstRunSentinelFilePath(base::FilePath* path) {
   return true;
 }
 
-// Creates the first run sentinel file unless it exists.
-void CreateSentinel() {
-  if (GetFirstRunSentinelFilePath(&first_run_sentinel) &&
-      !base::PathExists(first_run_sentinel)) {
-    base::WriteFile(first_run_sentinel, "");
 // Returns true if the sentinel file exists (or the path cannot be obtained).
 bool IsFirstRunSentinelPresent() {
   base::FilePath sentinel;
@@ -54,7 +49,6 @@ void CreateSentinelIfNeeded() {
   if (IsChromeFirstRun() && GetFirstRunSentinelFilePath(&sentinel) &&
       !base::PathExists(sentinel)) {
     base::WriteFile(sentinel, "");
-    CreateSentinel();
   }
 }
 

@@ -113,9 +113,6 @@ ui::ScrollInputType WebGestureEvent::GetScrollInputType() const {
     case WebGestureDevice::kTouchscreen:
       DCHECK(IsGestureScroll() || IsPinchGestureEventType(GetType()));
       return ui::ScrollInputType::kTouchscreen;
-    case WebGestureDevice::kSyntheticAutoscroll:
-      DCHECK(IsGestureScroll());
-      return ui::ScrollInputType::kAutoscroll;
     case WebGestureDevice::kScrollbar:
       DCHECK(IsGestureScroll());
       return ui::ScrollInputType::kScrollbar;

@@ -451,26 +451,6 @@ bool QuicSessionPool::CanUseExistingSession(
   return FindExistingSession(session_key, destination) != nullptr;
 }
 
-bool QuicSessionPool::CanUseExistingSessionForWebSocket(
-    const QuicSessionKey& session_key,
-    const url::SchemeHostPort& destination,
-    quic::ParsedQuicVersion* quic_version) const {
-  QuicChromiumClientSession* session =
-      FindExistingSession(session_key, destination);
-  if (!session) {
-    return false;
-  }
-  // The server must have sent SETTINGS_ENABLE_CONNECT_PROTOCOL=1 in its
-  // SETTINGS frame, which enables Extended CONNECT for WebSocket-over-HTTP/3.
-  if (!session->allow_extended_connect()) {
-    return false;
-  }
-  if (quic_version) {
-    *quic_version = session->GetQuicVersion();
-  }
-  return true;
-}
-
 QuicChromiumClientSession* QuicSessionPool::FindExistingSession(
     const QuicSessionKey& session_key,
     const url::SchemeHostPort& destination) const {
@@ -1166,7 +1146,8 @@ QuicSessionPool::CreateSessionHelper(
       clock_, transport_security_state_, ssl_config_service_, std::move(key),
       require_confirmation, yield_after_packets_, yield_after_duration_,
       cert_verify_flags, config, std::move(crypto_config_handle),
-      dns_resolution_start_time, dns_resolution_end_time, tick_clock_, task_runner_.get(),
+      dns_resolution_start_time, dns_resolution_end_time, tick_clock_,
+      task_runner_.get(),
       std::move(socket_performance_watcher), metadata,
       session_creation_initiator, net_log);
   QuicChromiumClientSession* session = new_session.get();

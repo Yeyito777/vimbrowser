@@ -10,10 +10,8 @@
 #include <utility>
 
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/single_thread_task_runner.h"
-#include "media/base/media_switches.h"
 #include "media/base/media_util.h"
 #include "media/base/mime_util.h"
 #include "media/base/supported_types.h"
@@ -78,29 +76,10 @@ namespace blink {
 
 namespace {
 
-const bool kWebrtcDecodeSmoothIfPowerEfficientDefault = true;
-const bool kWebrtcEncodeSmoothIfPowerEfficientDefault = true;
-
 constexpr const char* kApplicationMimeTypePrefix = "application/";
 constexpr const char* kAudioMimeTypePrefix = "audio/";
 constexpr const char* kVideoMimeTypePrefix = "video/";
 constexpr const char* kCodecsMimeTypeParam = "codecs";
-
-// static
-bool WebrtcDecodeForceSmoothIfPowerEfficient() {
-  return base::GetFieldTrialParamByFeatureAsBool(
-      media::kWebrtcMediaCapabilitiesParameters,
-      MediaCapabilities::kWebrtcDecodeSmoothIfPowerEfficientParamName,
-      kWebrtcDecodeSmoothIfPowerEfficientDefault);
-}
-
-// static
-bool WebrtcEncodeForceSmoothIfPowerEfficient() {
-  return base::GetFieldTrialParamByFeatureAsBool(
-      media::kWebrtcMediaCapabilitiesParameters,
-      MediaCapabilities::kWebrtcEncodeSmoothIfPowerEfficientParamName,
-      kWebrtcEncodeSmoothIfPowerEfficientDefault);
-}
 
 // static
 bool UseGpuFactoriesForPowerEfficient(
@@ -627,12 +606,6 @@ bool IsDolbyVisionVideoCodec(const String& video_codec_str) {
 #endif  // BUILDFLAG(ENABLE_PLATFORM_ENCRYPTED_DOLBY_VISION)
 
 }  // anonymous namespace
-
-const char MediaCapabilities::kWebrtcDecodeSmoothIfPowerEfficientParamName[] =
-    "webrtc_decode_smooth_if_power_efficient";
-
-const char MediaCapabilities::kWebrtcEncodeSmoothIfPowerEfficientParamName[] =
-    "webrtc_encode_smooth_if_power_efficient";
 
 // static
 const char MediaCapabilities::kSupplementName[] = "MediaCapabilities";
@@ -1392,15 +1365,11 @@ void MediaCapabilities::OnWebrtcSupportInfo(
   // Special treatment if the config is not supported, or if only audio was
   // specified which is indicated by the fact that `video_pixels` equals 0,
   // or if we fail to access the WebrtcPerfHistoryService.
-  // If enabled through default setting or field trial, we also set
-  // smooth=true if the configuration is power efficient.
+  // We also set smooth=true if the configuration is power efficient.
   if (!is_supported || features->video_pixels == 0 ||
       !EnsureWebrtcPerfHistoryService(
           pending_cb->resolver->GetExecutionContext()) ||
-      (is_power_efficient && features->is_decode_stats &&
-       WebrtcDecodeForceSmoothIfPowerEfficient()) ||
-      (is_power_efficient && !features->is_decode_stats &&
-       WebrtcEncodeForceSmoothIfPowerEfficient())) {
+      is_power_efficient) {
     MediaCapabilitiesDecodingInfo* info =
         MediaCapabilitiesDecodingInfo::Create();
     info->setSupported(is_supported);

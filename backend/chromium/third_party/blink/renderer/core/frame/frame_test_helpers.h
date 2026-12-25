@@ -318,7 +318,6 @@ using CreateTestWebFrameWidgetCallback =
         bool hidden,
         bool never_composited,
         bool is_for_child_local_root,
-        bool is_for_nested_main_frame,
         bool is_for_scalable_page)>;
 
 // Convenience class for handling the lifetime of a WebView and its associated
@@ -344,9 +343,7 @@ class WebViewHelper : public ScopedMockOverlayScrollbars {
       WebFrame* opener,
       TestWebFrameClient* = nullptr,
       WebViewClient* = nullptr,
-      void (*update_settings_func)(WebSettings*) = nullptr,
-      std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-          fenced_frame_mode = std::nullopt);
+      void (*update_settings_func)(WebSettings*) = nullptr);
 
   // Same as InitializeWithOpener(), but always sets the opener to null.
   WebViewImpl* Initialize(TestWebFrameClient* = nullptr,
@@ -438,7 +435,6 @@ class WebViewHelper : public ScopedMockOverlayScrollbars {
   WebViewImpl* GetWebView() const { return web_view_; }
   cc::LayerTreeHost* GetLayerTreeHost() const;
   WebLocalFrameImpl* LocalMainFrame() const;
-  WebRemoteFrameImpl* RemoteMainFrame() const;
   TestWebFrameWidget* GetMainFrameWidget() const;
   WidgetInputHandlerManager* GetWidgetInputHandlerManager() const;
 
@@ -464,14 +460,12 @@ class WebViewHelper : public ScopedMockOverlayScrollbars {
       bool hidden,
       bool never_composited,
       bool is_for_child_local_root,
-      bool is_for_nested_main_frame,
       bool is_for_scalable_page) {
     return MakeGarbageCollected<C>(
         std::move(pass_key), std::move(frame_widget_host),
         std::move(frame_widget), std::move(widget_host), std::move(widget),
         std::move(task_runner), frame_sink_id, hidden, never_composited,
-        is_for_child_local_root, is_for_nested_main_frame,
-        is_for_scalable_page);
+        is_for_child_local_root, is_for_scalable_page);
   }
 
   AgentGroupScheduler& GetAgentGroupScheduler() {
@@ -479,11 +473,7 @@ class WebViewHelper : public ScopedMockOverlayScrollbars {
   }
 
  private:
-  void InitializeWebView(
-      WebViewClient*,
-      class WebView* opener,
-      std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-          fenced_frame_mode);
+  void InitializeWebView(WebViewClient*, class WebView* opener);
   void CheckFrameIsAssociatedWithWebView(WebFrame* frame);
 
   bool viewport_enabled_ = false;

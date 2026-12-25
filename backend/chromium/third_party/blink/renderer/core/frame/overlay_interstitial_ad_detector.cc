@@ -80,8 +80,6 @@ void OverlayInterstitialAdDetector::MaybeFireDetection(
 
   base::Time current_time = base::Time::Now();
   if (started_detection_ &&
-      base::FeatureList::IsEnabled(
-          features::kFrequencyCappingForOverlayPopupDetection) &&
       current_time < last_detection_time_ + kFireInterval)
     return;
 

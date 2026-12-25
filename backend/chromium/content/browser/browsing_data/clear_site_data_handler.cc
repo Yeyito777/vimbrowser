@@ -287,20 +287,6 @@ bool ClearSiteDataHandler::ParseHeader(
       continue;
     }
 
-    if (!base::FeatureList::IsEnabled(
-            blink::features::kClearSiteDataPrefetchPrerenderCache)) {
-      if (data_type == ClearSiteDataType::kPrefetchCache ||
-          data_type == ClearSiteDataType::kPrerenderCache) {
-        delegate->AddMessage(
-            current_url,
-            base::StringPrintf(
-                "prefetchCache and prerenderCache not enabled: %s.",
-                input_type.c_str()),
-            blink::mojom::ConsoleMessageLevel::kWarning);
-        continue;
-      }
-    }
-
     DCHECK_NE(data_type, ClearSiteDataType::kUndefined);
 
     if (clear_site_data_types->Has(data_type)) {

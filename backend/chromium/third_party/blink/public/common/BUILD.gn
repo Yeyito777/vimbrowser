@@ -35,33 +35,6 @@ blink_python_runner("make_generated_permissions_policy_helper") {
   ]
 }
 
-blink_python_runner("make_runtime_feature_state_contexts_headers") {
-  script = "../../renderer/build/scripts/make_runtime_feature_state_contexts_headers.py"
-
-  inputs = scripts_for_json5_files + [
-             "../../renderer/build/scripts/make_runtime_features_utilities.py",
-             "../../renderer/build/scripts/make_runtime_features.py",
-             "../../renderer/build/scripts/templates/runtime_feature_state_context.h.tmpl",
-             "../../renderer/build/scripts/templates/runtime_feature_state_read_context.h.tmpl",
-             "../../renderer/platform/runtime_enabled_features.json5",
-             "../../renderer/platform/runtime_enabled_features.override.json5",
-           ]
-
-  outputs = [
-    "$root_gen_dir/third_party/blink/public/common/runtime_feature_state/runtime_feature_state_context.h",
-    "$root_gen_dir/third_party/blink/public/common/runtime_feature_state/runtime_feature_state_read_context.h",
-  ]
-
-  args = [
-    rebase_path("../../renderer/platform/runtime_enabled_features.json5",
-                root_build_dir),
-    "--output_dir",
-    rebase_path(
-        "$root_gen_dir/third_party/blink/public/common/runtime_feature_state/",
-        root_build_dir),
-  ]
-}
-
 # Public common API headers, mojom and libraries that can be linked and
 # referenced both by browser-side and renderer-side components.
 component("common") {
@@ -135,15 +108,11 @@ source_set("headers") {
     "device_memory/approximated_device_memory.h",
     "dom_storage/session_storage_namespace_id.h",
     "features.h",
-    "fenced_frame/fenced_frame_utils.h",
-    "fenced_frame/redacted_fenced_frame_config.h",
-    "fenced_frame/redacted_fenced_frame_config_mojom_traits.h",
     "fetch/fetch_api_request_headers_map.h",
     "fetch/fetch_api_request_headers_mojom_traits.h",
     "fingerprinting_protection/noise_token.h",
     "fingerprinting_protection/noise_token_mojom_traits.h",
     "frame/delegated_capability_request_token.h",
-    "frame/fenced_frame_sandbox_flags.h",
     "frame/frame_ad_evidence.h",
     "frame/frame_owner_element_type.h",
     "frame/frame_owner_element_type_mojom_traits.h",
@@ -286,11 +255,9 @@ source_set("headers") {
   ]
 
   sources += get_target_outputs(":make_generated_permissions_policy_helper")
-  sources += get_target_outputs(":make_runtime_feature_state_contexts_headers")
 
   public_deps = [
     ":make_generated_permissions_policy_helper",
-    ":make_runtime_feature_state_contexts_headers",
     ":preloading_headers",
     "//base",
     "//mojo/public/cpp/bindings",

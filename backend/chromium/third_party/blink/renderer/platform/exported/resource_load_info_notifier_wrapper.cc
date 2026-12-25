@@ -46,24 +46,6 @@ ResourceLoadInfoNotifierWrapper::ResourceLoadInfoNotifierWrapper(
 
 ResourceLoadInfoNotifierWrapper::~ResourceLoadInfoNotifierWrapper() = default;
 
-#if BUILDFLAG(IS_ANDROID)
-void ResourceLoadInfoNotifierWrapper::NotifyUpdateUserGestureCarryoverInfo() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (task_runner_->BelongsToCurrentThread()) {
-    if (weak_wrapper_resource_load_info_notifier_) {
-      weak_wrapper_resource_load_info_notifier_
-          ->NotifyUpdateUserGestureCarryoverInfo();
-    }
-    return;
-  }
-  PostCrossThreadTask(
-      *task_runner_, FROM_HERE,
-      CrossThreadBindOnce(&mojom::ResourceLoadInfoNotifier::
-                              NotifyUpdateUserGestureCarryoverInfo,
-                          weak_wrapper_resource_load_info_notifier_));
-}
-#endif
-
 void ResourceLoadInfoNotifierWrapper::NotifyResourceLoadInitiated(
     int64_t request_id,
     const GURL& request_url,
@@ -164,8 +146,6 @@ void ResourceLoadInfoNotifierWrapper::NotifyResourceLoadCompleted(
   resource_load_info_->net_error = status.error_code;
   resource_load_info_->total_received_bytes =
       base::ByteCount(status.encoded_data_length);
-  resource_load_info_->raw_body_bytes =
-      base::ByteCount(status.encoded_body_length);
 
   if (task_runner_->BelongsToCurrentThread()) {
     if (weak_wrapper_resource_load_info_notifier_) {

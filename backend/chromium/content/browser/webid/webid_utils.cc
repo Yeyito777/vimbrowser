@@ -13,7 +13,6 @@
 #include "content/browser/webid/request_page_data.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/navigation_handle.h"
-#include "content/public/browser/runtime_feature_state/runtime_feature_state_document_data.h"
 #include "content/public/browser/webid/federated_identity_api_permission_context_delegate.h"
 #include "content/public/browser/webid/federated_identity_permission_context_delegate.h"
 #include "content/public/common/web_identity.h"
@@ -65,10 +64,6 @@ void SetIdpSigninStatus(content::BrowserContext* context,
   }
   // Make sure we're same-origin with our ancestors.
   if (frame_tree_node) {
-    if (frame_tree_node->IsInFencedFrameTree()) {
-      return;
-    }
-
     if (!IsSameSiteWithAncestors(origin, frame_tree_node->parent())) {
       return;
     }

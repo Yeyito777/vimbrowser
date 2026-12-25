@@ -18,7 +18,6 @@
 #include "content/public/browser/global_routing_id.h"
 #include "third_party/blink/public/common/service_worker/service_worker_status_code.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
-#include "third_party/blink/public/mojom/service_worker/service_worker_ancestor_frame_type.mojom.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_event_status.mojom.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_registration.mojom-forward.h"
 #include "third_party/blink/public/mojom/worker/worker_main_script_load_params.mojom.h"
@@ -58,7 +57,6 @@ class ServiceWorkerRegisterJob : public ServiceWorkerRegisterJobBase {
       blink::mojom::FetchClientSettingsObjectPtr
           outside_fetch_client_settings_object,
       const GlobalRenderFrameHostId& requesting_frame_id,
-      blink::mojom::AncestorFrameType ancestor_frame_type,
       PolicyContainerPolicies policy_container_policies);
 
   // For update jobs.
@@ -225,7 +223,6 @@ class ServiceWorkerRegisterJob : public ServiceWorkerRegisterJobBase {
   std::string promise_resolved_status_message_;
   scoped_refptr<ServiceWorkerRegistration> promise_resolved_registration_;
   const GlobalRenderFrameHostId requesting_frame_id_;
-  const blink::mojom::AncestorFrameType ancestor_frame_type_;
   PolicyContainerPolicies creator_policy_container_policies_;
 
   base::WeakPtrFactory<ServiceWorkerRegisterJob> weak_factory_{this};

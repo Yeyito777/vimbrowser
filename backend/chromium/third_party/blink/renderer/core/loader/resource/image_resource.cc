@@ -591,23 +591,8 @@ void ImageResource::UpdateResourceInfoFromObservers() {
   GetContent()->UpdateResourceInfoFromObservers();
 }
 
-std::pair<std::optional<ResourcePriority>, std::optional<ResourcePriority>>
-ImageResource::PriorityFromObservers() const {
+std::optional<ResourcePriority> ImageResource::PriorityFromObservers() const {
   return GetContent()->PriorityFromObservers();
-}
-
-// static
-bool ImageResource::IsAboveSpeculativeDecodeSizeThreshold(
-    const gfx::Size& size) {
-  return size.GetCheckedArea().ValueOrDefault(0) >=
-         ImageResource::kSpeculativeDecodeMinImageSize;
-}
-
-bool ImageResource::IsAboveSpeculativeDecodeSizeThreshold() const {
-  // Images with too few pixels will not be speculatively decoded.
-  CHECK(GetContent()->GetImage());
-  return IsAboveSpeculativeDecodeSizeThreshold(
-      GetContent()->GetImage()->Size());
 }
 
 void ImageResource::OnePartInMultipartReceived(

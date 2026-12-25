@@ -37,11 +37,6 @@ namespace blink {
 
 // Define HAVE_DENORMAL if we support flushing denormals to zero.
 
-#if BUILDFLAG(IS_WIN) && defined(COMPILER_MSVC)
-// Windows compiled using MSVC with SSE2
-#define HAVE_DENORMAL 1
-#endif
-
 #if defined(COMPILER_GCC) && defined(ARCH_CPU_X86_FAMILY)
 // X86 chips can flush denormals
 #define HAVE_DENORMAL 1
@@ -63,11 +58,6 @@ class DenormalModifier {
     SetCsr(old_csr | 0x8040);
   }
 
-  static void EnableDenormals() {
-    unsigned old_csr = GetCsr();
-    SetCsr(old_csr & (~0x8040));
-  }
-
  protected:
   static inline unsigned GetCsr() {
     int result;
@@ -80,25 +70,6 @@ class DenormalModifier {
     asm volatile("ldmxcsr %0" : : "m"(temp));
   }
 
-#elif BUILDFLAG(IS_WIN) && defined(COMPILER_MSVC)
- public:
-  static void DisableDenormals() { SetCsr(_DN_FLUSH); }
-
-  static void EnableDenormals() { SetCsr(_DN_SAVE); }
-
- protected:
-  static inline unsigned GetCsr() {
-    unsigned result;
-    _controlfp_s(&result, 0, 0);
-    return result;
-  }
-
-  static inline void SetCsr(unsigned a) {
-    // http://stackoverflow.com/questions/637175/possible-bug-in-controlfp-s-may-not-restore-control-word-correctly
-    unsigned unused;
-    _controlfp_s(&unused, a, _MCW_DN);
-  }
-
 #elif defined(ARCH_CPU_ARM_FAMILY)
  public:
   static void DisableDenormals() {
@@ -106,11 +77,6 @@ class DenormalModifier {
     // Bit 24 is the flush-to-zero mode control bit. Setting it to 1 flushes
     // denormals to 0.
     SetCsr(old_csr | (1 << 24));
-  }
-
-  static void EnableDenormals() {
-    unsigned old_csr = GetCsr();
-    SetCsr(old_csr & (~(1 << 24)));
   }
 
  protected:
@@ -153,27 +119,12 @@ class DenormalDisabler final : public DenormalModifier {
   unsigned saved_csr_ = 0;
 };
 
-class DenormalEnabler final : public DenormalModifier {
-  DISALLOW_NEW();
-
- public:
-  DenormalEnabler() {
-    saved_csr_ = GetCsr();
-    EnableDenormals();
-  }
-  ~DenormalEnabler() final { SetCsr(saved_csr_); }
-
- private:
-  unsigned saved_csr_ = 0;
-};
-
 #else
 // FIXME: add implementations for other architectures and compilers
 class DenormalModifier final {
  public:
   virtual ~DenormalModifier() = default;
   static void DisableDenormals() {}
-  static void EnableDenormals() {}
 };
 
 class DenormalDisabler final {
@@ -188,14 +139,6 @@ class DenormalDisabler final {
   static inline float FlushDenormalFloatToZero(float f) {
     return (fabs(f) < FLT_MIN) ? 0.0f : f;
   }
-};
-
-class DenormalEnabler final {
-  STACK_ALLOCATED();
-
- public:
-  DenormalEnabler() = default;
-  ~DenormalEnabler() = default;
 };
 
 #endif

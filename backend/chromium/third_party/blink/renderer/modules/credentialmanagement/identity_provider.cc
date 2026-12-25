@@ -4,6 +4,7 @@
 
 #include "third_party/blink/renderer/modules/credentialmanagement/identity_provider.h"
 
+#include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "third_party/blink/public/common/messaging/message_port_descriptor.h"
 #include "third_party/blink/public/mojom/webid/federated_auth_request.mojom-blink.h"
 #include "third_party/blink/public/platform/platform.h"
@@ -30,7 +31,6 @@ namespace blink {
 
 namespace {
 
-using mojom::blink::RegisterIdpStatus;
 using mojom::blink::RequestUserInfoStatus;
 
 void OnRequestUserInfo(

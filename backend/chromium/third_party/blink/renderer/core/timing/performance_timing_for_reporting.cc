@@ -365,33 +365,6 @@ uint64_t PerformanceTimingForReporting::
       cross_origin_isolated_capability_);
 }
 
-std::optional<base::TimeTicks> PerformanceTimingForReporting::UnloadStart()
-    const {
-  DocumentLoadTiming* timing = GetDocumentLoadTiming();
-  if (!timing)
-    return std::nullopt;
-
-  return timing->UnloadEventStart();
-}
-
-std::optional<base::TimeTicks> PerformanceTimingForReporting::UnloadEnd()
-    const {
-  DocumentLoadTiming* timing = GetDocumentLoadTiming();
-  if (!timing)
-    return std::nullopt;
-
-  return timing->UnloadEventEnd();
-}
-
-std::optional<base::TimeTicks>
-PerformanceTimingForReporting::CommitNavigationEnd() const {
-  DocumentLoadTiming* timing = GetDocumentLoadTiming();
-  if (!timing)
-    return std::nullopt;
-
-  return timing->CommitNavigationEnd();
-}
-
 std::optional<base::TimeDelta>
 PerformanceTimingForReporting::UserTimingMarkFullyLoaded() const {
   DocumentLoadTiming* timing = GetDocumentLoadTiming();

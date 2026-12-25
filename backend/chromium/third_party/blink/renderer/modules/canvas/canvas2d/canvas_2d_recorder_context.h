@@ -622,7 +622,6 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
   cc::PaintFlags GetClearFlags() const;
 
   bool origin_tainted_by_content_ = false;
-  cc::UsePaintCache path2d_use_paint_cache_;
   mojom::blink::ColorScheme color_scheme_ = mojom::blink::ColorScheme::kLight;
   // Cache of recently used colors. Maintains LRU semantics.
   HeapLinkedHashSet<Member<CachedColor>, CachedColorTraits> color_cache_;

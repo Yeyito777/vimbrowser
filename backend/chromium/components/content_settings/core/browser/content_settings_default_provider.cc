@@ -8,7 +8,6 @@
 #include <string>
 
 #include "base/auto_reset.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
 #include "base/trace_event/trace_event.h"
@@ -34,7 +33,6 @@
 #include "components/prefs/pref_registry.h"
 #include "components/prefs/pref_service.h"
 #include "components/prefs/scoped_user_pref_update.h"
-#include "services/network/public/cpp/features.h"
 #include "url/gurl.h"
 
 #include "services/device/public/cpp/device_features.h"
@@ -431,12 +429,10 @@ void DefaultProvider::MigrateLocalNetworkAccessDefaultValue() {
     return;
   }
 
-  // Migrate when the feature gets enabled the first time.
+  // Migrate a profile that still has the single permission, once.
   // Only the default for LOCAL_NETWORK is changed, as the old prompt language
   // was biased towards that.
-  if (base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecksSplitPermissions) &&
-      !prefs_->GetBoolean(kLocalNetworkAccessMigrateDefaultValuePref)) {
+  if (!prefs_->GetBoolean(kLocalNetworkAccessMigrateDefaultValuePref)) {
     ChangeSetting(ContentSettingsType::LOCAL_NETWORK,
                   std::move(default_settings_.at(
                       ContentSettingsType::LOCAL_NETWORK_ACCESS)));
@@ -445,16 +441,6 @@ void DefaultProvider::MigrateLocalNetworkAccessDefaultValue() {
         ContentSettingsType::LOCAL_NETWORK_ACCESS,
         ContentSettingToValue(ContentSetting::CONTENT_SETTING_DEFAULT));
     prefs_->SetBoolean(kLocalNetworkAccessMigrateDefaultValuePref, true);
-  }
-
-  // If the feature is turned off, then don't attempt to migrate back, as we'd
-  // be unsure of how to reconcile the differences. But make sure to unset the
-  // migration pref so that when the feature gets turned back on we'll migrate
-  // again.
-  if (!base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecksSplitPermissions) &&
-      prefs_->GetBoolean(kLocalNetworkAccessMigrateDefaultValuePref)) {
-    prefs_->SetBoolean(kLocalNetworkAccessMigrateDefaultValuePref, false);
   }
 }
 

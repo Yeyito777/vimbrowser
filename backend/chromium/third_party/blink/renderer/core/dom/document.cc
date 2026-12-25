@@ -269,7 +269,6 @@
 #include "third_party/blink/renderer/core/layout/hit_test_result.h"
 #include "third_party/blink/renderer/core/layout/layout_embedded_content.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/layout/text_autosizer.h"
 #include "third_party/blink/renderer/core/loader/cookie_jar.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/loader/frame_fetch_context.h"
@@ -383,7 +382,6 @@
 namespace blink {
 
 namespace {
-
 
 class IntrinsicSizeResizeObserverDelegate : public ResizeObserver::Delegate {
  public:
@@ -667,17 +665,15 @@ bool IntrinsicSizeResizeObserverDelegate::SkipNonAtomicInlineObservations()
 }
 
 Document::URLCache::URLCache()
-    : cache_(features::kDocumentURLCacheSize.Get()) {}
+    : cache_(500) {}
 
 Document::URLCache::~URLCache() = default;
 
 KURL Document::URLCache::Get(const KURL& base, const String& relative) {
-  if (base::FeatureList::IsEnabled(features::kOptimizeHTMLElementUrls)) {
-    CHECK(IsMainThread());
-    const auto it = cache_.Get(std::make_pair(base, relative));
+  CHECK(IsMainThread());
+  const auto it = cache_.Get(std::make_pair(base, relative));
     if (it != cache_.end()) {
-      return it->second;
-    }
+    return it->second;
   }
   return KURL();
 }
@@ -685,23 +681,19 @@ KURL Document::URLCache::Get(const KURL& base, const String& relative) {
 void Document::URLCache::Put(const KURL& base,
                              const String& relative,
                              KURL url) {
-  if (base::FeatureList::IsEnabled(features::kOptimizeHTMLElementUrls)) {
-    CHECK(IsMainThread());
-    cache_.Put(std::make_pair(base, relative), url);
-  }
+  CHECK(IsMainThread());
+  cache_.Put(std::make_pair(base, relative), url);
 }
 
 void Document::URLCache::RemoveOldEntries(const KURL& base) {
-  if (base::FeatureList::IsEnabled(features::kOptimizeHTMLElementUrls)) {
-    CHECK(IsMainThread());
-    for (auto it = cache_.rbegin(); it != cache_.rend();) {
-      if (it->first.first != base) {
-        ++it;
-        continue;
-      }
-
-      it = cache_.Erase(it);
+  CHECK(IsMainThread());
+  for (auto it = cache_.rbegin(); it != cache_.rend();) {
+    if (it->first.first != base) {
+      ++it;
+      continue;
     }
+
+    it = cache_.Erase(it);
   }
 }
 
@@ -817,10 +809,6 @@ Document::Document(const DocumentInit& initializer,
       data_(MakeGarbageCollected<DocumentData>(GetExecutionContext())) {
   TRACE_EVENT("blink", "Document::Document", perfetto::Flow::FromPointer(this));
   DCHECK(agent_);
-  if (base::FeatureList::IsEnabled(features::kDelayAsyncScriptExecution) &&
-      features::kDelayAsyncScriptExecutionDelayByDefaultParam.Get()) {
-    DelayAsyncScriptExecution();
-  }
   if (LocalFrame* frame = GetFrame()) {
     DCHECK(frame->GetPage());
     fetcher_ = FrameFetchContext::CreateFetcherForCommittedDocument(
@@ -828,12 +816,6 @@ Document::Document(const DocumentInit& initializer,
     cookie_jar_ = MakeGarbageCollected<CookieJar>(this);
     cached_top_frame_site_for_visited_links_ =
         net::SchemefulSite(TopFrameOrigin()->ToUrlOrigin());
-    // The WidgetCreationObserver can be only added during initialization
-    // of the local root. The observer is added to lower the frate rate
-    // during the loading of the page.
-    if (frame->IsLocalRoot() && !frame->GetWidgetForLocalRoot()) {
-      frame->AddWidgetCreationObserver(this);
-    }
   } else {
     // We disable fetches for frame-less Documents.
     // See https://crbug.com/961614 for details.
@@ -2475,8 +2457,6 @@ void Document::InvalidateStyleAndLayoutForFontUpdates() {
 void Document::UpdateStyle() {
   DCHECK(!View()->ShouldThrottleRendering());
   TRACE_EVENT_BEGIN0("blink,blink_style", "Document::updateStyle");
-  RUNTIME_CALL_TIMER_SCOPE(GetAgent().isolate(),
-                           RuntimeCallStats::CounterId::kUpdateStyle);
 
   StyleEngine& style_engine = GetStyleEngine();
   unsigned initial_element_count = style_engine.StyleForElementCount();
@@ -2868,11 +2848,6 @@ void Document::Initialize() {
 
   AttachContext context;
   AttachLayoutTree(context);
-
-  // The TextAutosizer can't update layout view info while the Document is
-  // detached, so update now in case anything changed.
-  if (TextAutosizer* autosizer = GetTextAutosizer())
-    autosizer->UpdatePageInfo();
 
   GetFrame()->DidAttachDocument();
   lifecycle_.AdvanceTo(DocumentLifecycle::kStyleClean);
@@ -3967,13 +3942,6 @@ bool Document::DispatchBeforeUnloadEvent(
     return true;
   }
 
-  // Since we do not allow registering the beforeunload event handlers in
-  // fenced frames, it should not be fired by fencedframes.
-  DCHECK(!GetFrame() || !GetFrame()->IsInFencedFrameTree() ||
-         !GetEventTargetData() ||
-         !GetEventTargetData()->event_listener_map.Contains(
-             event_type_names::kBeforeunload));
-
   PageDismissalScope in_page_dismissal;
   auto& before_unload_event = *MakeGarbageCollected<BeforeUnloadEvent>();
   before_unload_event.initEvent(event_type_names::kBeforeunload, false, true);
@@ -4057,13 +4025,6 @@ void Document::DispatchUnloadEvents(UnloadEventTimingInfo* unload_timing_info) {
       load_event_progress_ > kUnloadEventInProgress) {
     return;
   }
-
-  // Since we do not allow registering the unload event handlers in
-  // fenced frames, it should not be fired by fencedframes.
-  DCHECK(!GetFrame() || !GetFrame()->IsInFencedFrameTree() ||
-         !GetEventTargetData() ||
-         !GetEventTargetData()->event_listener_map.Contains(
-             event_type_names::kUnload));
 
   // If we've dispatched the pagehide event with 'persisted' set to true, it
   // means we've dispatched the visibilitychange event before too. Also, we
@@ -6265,9 +6226,7 @@ void Document::setDomain(const String& raw_domain,
   if (dom_window_->IsSandboxed(
           network::mojom::blink::WebSandboxFlags::kDocumentDomain)) {
     exception_state.ThrowSecurityError(
-        dom_window_->GetFrame()->IsInFencedFrameTree()
-            ? "Assignment is forbidden in a fenced frame tree."
-            : "Assignment is forbidden for sandboxed iframes.");
+        "Assignment is forbidden for sandboxed iframes.");
     return;
   }
 
@@ -6336,9 +6295,6 @@ void Document::setDomain(const String& raw_domain,
   }
 
   if (GetFrame()) {
-    // This code should never fire for fenced frames because it should be
-    // blocked by permission policy.
-    DCHECK(!GetFrame()->IsInFencedFrameTree());
     UseCounter::Count(*this,
                       dom_window_->GetSecurityOrigin()->Port() == 0
                           ? WebFeature::kDocumentDomainSetWithDefaultPort
@@ -6980,52 +6936,6 @@ void Document::setAllowDeclarativeShadowRoots(bool val) {
       val ? AllowState::kAllow : AllowState::kDeny;
 }
 
-void Document::MaybeExecuteDelayedAsyncScripts(
-    MilestoneForDelayedAsyncScript milestone) {
-  // A document with no active milestone delay has no work on paint.
-  if (!script_runner_ ||
-      !script_runner_->IsActive(ScriptRunner::DelayReason::kMilestone)) {
-    return;
-  }
-
-  const features::DelayAsyncScriptDelayType delay_async_script_delay_type =
-      features::kDelayAsyncScriptExecutionDelayParam.Get();
-  switch (delay_async_script_delay_type) {
-    case features::DelayAsyncScriptDelayType::kFirstPaintOrFinishedParsing:
-      // Notify the ScriptRunner if the first paint has been recorded and
-      // we're delaying async scripts until first paint or finished parsing
-      // (whichever comes first).
-      if (milestone == MilestoneForDelayedAsyncScript::kFirstPaint ||
-          milestone == MilestoneForDelayedAsyncScript::kFinishedParsing) {
-        ResumeAsyncScriptExecution();
-      }
-      break;
-    case features::DelayAsyncScriptDelayType::kFinishedParsing:
-      // Notify the ScriptRunner if we're finished parsing and we're delaying
-      // async scripts until finished parsing occurs.
-      if (milestone == MilestoneForDelayedAsyncScript::kFinishedParsing)
-        ResumeAsyncScriptExecution();
-      break;
-    case features::DelayAsyncScriptDelayType::kTillFirstLcpCandidate:
-      // Notify the ScriptRunner if a LCP candidate is reported.
-      if (milestone == MilestoneForDelayedAsyncScript::kLcpCandidate) {
-        // Flush all async scripts that are already prepared but forced to be
-        // delayed.
-        ResumeAsyncScriptExecution();
-      }
-      break;
-  }
-}
-
-void Document::MarkFirstPaint() {
-  MaybeExecuteDelayedAsyncScripts(MilestoneForDelayedAsyncScript::kFirstPaint);
-}
-
-void Document::OnLargestContentfulPaintUpdated() {
-  MaybeExecuteDelayedAsyncScripts(
-      MilestoneForDelayedAsyncScript::kLcpCandidate);
-}
-
 void Document::OnPrepareToStopParsing() {
   if (render_blocking_resource_manager_) {
     render_blocking_resource_manager_->ClearPendingParsingElements();
@@ -7037,8 +6947,6 @@ void Document::OnPrepareToStopParsing() {
           false, *GetFrame());
     }
   }
-  MaybeExecuteDelayedAsyncScripts(
-      MilestoneForDelayedAsyncScript::kFinishedParsing);
 }
 
 void Document::FinishedParsing() {
@@ -7998,12 +7906,6 @@ float Document::DevicePixelRatio() const {
   return GetFrame() ? GetFrame()->DevicePixelRatio() : 1.0;
 }
 
-TextAutosizer* Document::GetTextAutosizer() {
-  if (!text_autosizer_)
-    text_autosizer_ = MakeGarbageCollected<TextAutosizer>(this);
-  return text_autosizer_.Get();
-}
-
 void Document::EnqueueAutofocusCandidate(Element& element) {
   // https://html.spec.whatwg.org/C#the-autofocus-attribute
   // 7. If topDocument's autofocus processed flag is false, then remove the
@@ -8342,16 +8244,6 @@ ScriptRunner* Document::GetScriptRunner() {
   return script_runner_.Get();
 }
 
-void Document::DelayAsyncScriptExecution() {
-  GetScriptRunner()->AddDelayReason(ScriptRunner::DelayReason::kMilestone);
-}
-
-void Document::ResumeAsyncScriptExecution() {
-  if (script_runner_) {
-    script_runner_->RemoveDelayReason(ScriptRunner::DelayReason::kMilestone);
-  }
-}
-
 void Document::Trace(Visitor* visitor) const {
   visitor->Trace(doc_type_);
   visitor->Trace(implementation_);
@@ -8400,7 +8292,6 @@ void Document::Trace(Visitor* visitor) const {
   visitor->Trace(document_timing_);
   visitor->Trace(media_query_matcher_);
   visitor->Trace(scripted_animation_controller_);
-  visitor->Trace(text_autosizer_);
   visitor->Trace(element_data_cache_clear_timer_);
   visitor->Trace(element_data_cache_);
   visitor->Trace(use_elements_needing_update_);
@@ -8452,7 +8343,7 @@ bool Document::IsSlotAssignmentDirty() const {
          slot_assignment_engine_->HasPendingSlotAssignmentRecalc();
 }
 
-bool Document::IsFocusAllowed(FocusTrigger trigger) const {
+bool Document::IsFocusAllowed() const {
   LocalFrame* frame = GetFrame();
   if (!frame || frame->IsMainFrame() ||
       LocalFrame::HasTransientUserActivation(frame)) {
@@ -8705,32 +8596,12 @@ Resource* Document::GetPendingLinkPreloadForTesting(const KURL& url) {
   return nullptr;
 }
 
-void Document::SetLcpElementFoundInHtml(bool found) {
-  data_->lcpp_encountered_lcp_in_html = found;
-}
-
-bool Document::IsLcpElementFoundInHtml() {
-  return data_->lcpp_encountered_lcp_in_html;
-}
-
 void Document::ScheduleShadowTreeCreation(HTMLInputElement& element) {
   elements_needing_shadow_tree_.insert(&element);
 }
 
 void Document::UnscheduleShadowTreeCreation(HTMLInputElement& element) {
   elements_needing_shadow_tree_.erase(&element);
-}
-
-void Document::OnLocalRootWidgetCreated() {
-  if (!features::kThrottleFrameRateOnInitialization.Get() || !GetFrame() ||
-      !GetFrame()->GetPage() || !GetFrame()->IsAttached()) {
-    return;
-  }
-  bool allowed_by_security = CanThrottleFrameRate();
-  if (allowed_by_security) {
-    GetFrame()->GetPage()->GetChromeClient().SetShouldThrottleFrameRate(
-        true, *GetFrame());
-  }
 }
 
 void Document::ProcessScheduledShadowTreeCreationsNow() {

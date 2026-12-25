@@ -82,14 +82,6 @@ namespace blink {
 
 namespace {
 
-// Controls whether the canvas resource in ExportLowLatencyCanvasResource()
-// should be created with the SyncToken returned from back color buffer
-// (when enabled) or with an empty SyncToken (when disabled). Enabling this
-// feature would prevent flickering in some cases where desynchronized canvas
-// are periodically refreshed on Windows.
-BASE_FEATURE(kUseNonEmptySyncTokenForLowLatencyCanvas,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 const float kResourceAdjustedRatio = 0.5;
 
 bool g_should_fail_drawing_buffer_creation_for_testing = false;
@@ -598,7 +590,7 @@ DrawingBuffer::ExportSharedImageFromBackBuffer(
     color_buffer_for_mailbox->produce_sync_token =
         color_buffer_for_mailbox->EndAccess();
     sync_token = color_buffer_for_mailbox->produce_sync_token;
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_MAC)
     // Needed for GPU back-pressure on macOS and Android. Used to be in the
     // middle of the commands above; try to move it to the bottom to allow them
     // to be treated atomically.
@@ -695,10 +687,6 @@ scoped_refptr<StaticBitmapImage> DrawingBuffer::TransferToStaticBitmapImage() {
   if (CheckForDestructionAndChangeAndResolveIfNeeded(kDiscardAllowed) ==
       kContentsResolvedIfNeeded) {
     // NOTE: GPU compositing is always used on Android and ChromeOS.
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-    shared_image =
-        ExportSharedImageFromBackBuffer(sync_token, &release_callback);
-#else
     if (IsUsingGpuCompositing()) {
       shared_image =
           ExportSharedImageFromBackBuffer(sync_token, &release_callback);
@@ -723,7 +711,6 @@ scoped_refptr<StaticBitmapImage> DrawingBuffer::TransferToStaticBitmapImage() {
       }
       return image;
     }
-#endif
   }
 
   if (!shared_image) {
@@ -781,12 +768,7 @@ DrawingBuffer::ExportLowLatencyCanvasResource() {
     // Restart SharedImage access on the back buffer to ensure a write fence is
     // generated on it to guarantee display reads this frame completely.
     // Display may still read parts of subsequent frames, which is okay.
-    if (base::FeatureList::IsEnabled(
-            kUseNonEmptySyncTokenForLowLatencyCanvas)) {
-      sync_token = back_color_buffer_->EndAccess();
-    } else {
-      back_color_buffer_->EndAccess();
-    }
+    sync_token = back_color_buffer_->EndAccess();
     back_color_buffer_->BeginAccess(gpu::SyncToken(), /*readonly=*/false);
   }
 
@@ -927,7 +909,7 @@ bool DrawingBuffer::Initialize(const gfx::Size& size, bool use_multisampling) {
       gpu_feature_info.status_values[gpu::GPU_FEATURE_TYPE_SKIA_GRAPHITE] !=
           gpu::kGpuFeatureStatusEnabled;
 
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_IOS)
+#if BUILDFLAG(IS_MAC)
   // crbug.com/376174085: On Mac using implicit resolve causes flickering due to
   // losses of precision when render passes are interleaved. So disabling it.
   supports_implicit_resolve = false;
@@ -1905,10 +1887,7 @@ scoped_refptr<DrawingBuffer::ColorBuffer> DrawingBuffer::CreateColorBuffer(
     if (SharedGpuContext::IsGpuCompositingEnabled() &&
         chromium_image_usage_ == kAllowChromiumImage) {
       should_use_chromium_image =
-          SharedGpuContext::WebGLImageChromiumEnabled() ||
-          (low_latency_enabled() &&
-           base::FeatureList::IsEnabled(
-               features::kLowLatencyWebGLImageChromium));
+          SharedGpuContext::WebGLImageChromiumEnabled();
     }
     if (should_use_chromium_image) {
       // Android's SharedImage backing for ChromiumImage does not support BGRX.

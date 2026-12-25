@@ -35,7 +35,6 @@ class CONTENT_EXPORT IsolationContext {
   IsolationContext(BrowsingInstanceId browsing_instance_id,
                    BrowserContext* browser_context,
                    bool is_guest,
-                   bool is_fenced,
                    OriginAgentClusterIsolationState default_isolation_state);
 
   // Also temporarily allow constructing an IsolationContext not associated
@@ -71,8 +70,6 @@ class CONTENT_EXPORT IsolationContext {
   // <webview> guest.
   bool is_guest() const { return is_guest_; }
 
-  bool is_fenced() const { return is_fenced_; }
-
   // Returns the default isolation state used in this BrowsingInstance, which is
   // a snapshot of the default isolation within the BrowserContext at the time
   // when this BrowsingInstance was created. Since the BrowserContext's default
@@ -97,10 +94,6 @@ class CONTENT_EXPORT IsolationContext {
   // Specifies whether the BrowsingInstance associated with this context is for
   // a <webview> guest.
   const bool is_guest_;
-
-  // Specifies whether the BrowsingInstance associated with this context is for
-  // a <fencedframe>.
-  const bool is_fenced_;
 
   // A snapshot of the default OriginAgentClusterIsolationState at the time this
   // IsolationContext was created.

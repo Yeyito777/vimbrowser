@@ -18,7 +18,6 @@
 #include "third_party/blink/public/mojom/renderer_preference_watcher.mojom-blink.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_container.mojom-shared.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_worker_client.mojom-blink.h"
-#include "third_party/blink/public/mojom/service_worker/service_worker_worker_client_registry.mojom-blink.h"
 #include "third_party/blink/public/mojom/worker/subresource_loader_updater.mojom-blink.h"
 #include "third_party/blink/public/platform/web_common.h"
 #include "third_party/blink/public/platform/web_dedicated_or_shared_worker_global_scope_context.h"
@@ -50,9 +49,6 @@ class BLINK_PLATFORM_EXPORT DedicatedOrSharedWorkerGlobalScopeContextImpl final
  public:
   // - |service_worker_client_receiver| receives OnControllerChanged()
   //   notifications.
-  // - |service_worker_worker_client_registry| is used to register new
-  //   ServiceWorkerWorkerClients, which is needed when creating a
-  //   nested worker.
   //
   // Regarding the rest of params, see the comments on Create().
   DedicatedOrSharedWorkerGlobalScopeContextImpl(
@@ -61,8 +57,6 @@ class BLINK_PLATFORM_EXPORT DedicatedOrSharedWorkerGlobalScopeContextImpl final
           preference_watcher_receiver,
       mojo::PendingReceiver<mojom::blink::ServiceWorkerWorkerClient>
           service_worker_client_receiver,
-      mojo::PendingRemote<mojom::blink::ServiceWorkerWorkerClientRegistry>
-          pending_service_worker_worker_client_registry,
       CrossVariantMojoRemote<mojom::ServiceWorkerContainerHostInterfaceBase>
           service_worker_container_host,
       std::unique_ptr<network::PendingSharedURLLoaderFactory>
@@ -169,8 +163,6 @@ class BLINK_PLATFORM_EXPORT DedicatedOrSharedWorkerGlobalScopeContextImpl final
   CloneForNestedWorkerInternal(
       mojo::PendingReceiver<mojom::blink::ServiceWorkerWorkerClient>
           service_worker_client_receiver,
-      mojo::PendingRemote<mojom::blink::ServiceWorkerWorkerClientRegistry>
-          service_worker_worker_client_registry,
       CrossVariantMojoRemote<mojom::ServiceWorkerContainerHostInterfaceBase>
           service_worker_container_host,
       std::unique_ptr<network::PendingSharedURLLoaderFactory>
@@ -197,20 +189,13 @@ class BLINK_PLATFORM_EXPORT DedicatedOrSharedWorkerGlobalScopeContextImpl final
 
   void ResetWeakWrapperResourceLoadInfoNotifier();
 
-  // |receiver_| and |service_worker_worker_client_registry_| may be null if
-  // this context can't use service workers. See comments for Create().
+  // |receiver_| may be null if this context can't use service workers. See
+  // comments for Create().
   mojo::Receiver<mojom::blink::ServiceWorkerWorkerClient> receiver_{this};
-  mojo::Remote<mojom::blink::ServiceWorkerWorkerClientRegistry>
-      service_worker_worker_client_registry_;
 
   // Bound to |this| on the worker thread.
   mojo::PendingReceiver<mojom::blink::ServiceWorkerWorkerClient>
       service_worker_client_receiver_;
-
-  // Consumed on the worker thread to create
-  // |service_worker_worker_client_registry_|.
-  mojo::PendingRemote<mojom::blink::ServiceWorkerWorkerClientRegistry>
-      pending_service_worker_worker_client_registry_;
 
   // Consumed on the worker thread to create |loader_factory_|.
   std::unique_ptr<network::PendingSharedURLLoaderFactory>

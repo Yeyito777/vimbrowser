@@ -107,7 +107,6 @@ struct WebIsolatedWorldInfo;
 struct WebPolicyContainer;
 struct WebScriptSource;
 
-
 namespace mojom {
 enum class TreeScopeType;
 }
@@ -257,7 +256,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
           widget_host,
       CrossVariantMojoAssociatedReceiver<mojom::WidgetInterfaceBase> widget,
       const viz::FrameSinkId& frame_sink_id,
-      bool is_for_nested_main_frame = false,
       bool is_for_scalable_page = true,
       bool hidden = false);
 
@@ -272,15 +270,9 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   virtual void SetEmbeddingToken(
       const base::UnguessableToken& embedding_token) = 0;
 
-  // "Returns true if the frame the document belongs to, or any of its ancestor
-  // nodes (within the frame tree) is a fenced frame. See
-  // blink::Frame::IsInFencedFrameTree() for more details.
-  virtual bool IsInFencedFrameTree() const = 0;
-
   // Navigation Ping --------------------------------------------------------
 
   virtual void SendPings(const WebURL& destination_url) = 0;
-
 
   // Navigation ----------------------------------------------------------
 
@@ -802,7 +794,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
 
   // Fonts --------------------------------------------------------------------
 
-
   // Testing ------------------------------------------------------------------
 
   // Returns the bounds rect for current selection. If selection is performed
@@ -895,7 +886,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
           widget_host,
       CrossVariantMojoAssociatedReceiver<mojom::WidgetInterfaceBase> widget,
       const viz::FrameSinkId& frame_sink_id,
-      bool is_for_nested_main_frame,
       bool is_for_scalable_page,
       bool hidden) = 0;
 };

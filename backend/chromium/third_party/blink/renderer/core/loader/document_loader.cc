@@ -162,7 +162,6 @@
 #include "third_party/blink/renderer/platform/network/http_names.h"
 #include "third_party/blink/renderer/platform/network/http_parsers.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
-#include "third_party/blink/renderer/platform/runtime_feature_state/runtime_feature_state_override_context.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
 #include "third_party/blink/renderer/platform/scheduler/public/frame_scheduler.h"
 #include "third_party/blink/renderer/platform/scheduler/public/task_attribution_info.h"
@@ -227,10 +226,6 @@ std::vector<WebString> CopyForceEnabledOriginTrials(
 
 void WarnIfSandboxIneffective(LocalDOMWindow* window) {
   if (window->document()->IsInitialEmptyDocument()) {
-    return;
-  }
-
-  if (window->IsInFencedFrame()) {
     return;
   }
 
@@ -360,7 +355,6 @@ struct SameSizeAsDocumentLoader
   bool finish_loading_when_parser_resumed;
   bool in_commit_data;
   scoped_refptr<SharedBuffer> data_buffer;
-  Vector<DocumentLoader::DecodedBodyData> decoded_data_buffer_;
   base::UnguessableToken devtools_navigation_token;
   base::Uuid base_auction_nonce;
   LoaderFreezeMode defers_loading;
@@ -401,13 +395,8 @@ struct SameSizeAsDocumentLoader
   std::unique_ptr<ExtraData> extra_data;
   network::mojom::NavigationDeliveryType navigation_delivery_type;
   std::optional<ViewTransitionState> view_transition_state;
-  std::optional<FencedFrame::RedactedFencedFrameProperties>
-      fenced_frame_properties;
   net::StorageAccessApiStatus storage_access_api_status;
   mojom::blink::ParentResourceTimingAccess parent_resource_timing_access;
-  const std::optional<base::UnguessableToken> browsing_context_group_token;
-  const base::flat_map<mojom::blink::RuntimeFeature, bool>
-      modified_runtime_features;
   mojom::RendererContentSettingsPtr content_settings;
   int64_t body_size_from_service_worker;
   const std::optional<
@@ -423,68 +412,6 @@ struct SameSizeAsDocumentLoader
 // please ensure that the attribute is copied correctly (if appropriate) in
 // DocumentLoader::CreateWebNavigationParamsToCloneDocument().
 ASSERT_SIZE(DocumentLoader, SameSizeAsDocumentLoader);
-
-// Base class for body data received by the loader. This allows abstracting away
-// whether encoded or decoded data was received by the loader.
-class DocumentLoader::BodyData {
- public:
-  virtual ~BodyData() = default;
-  virtual void AppendToParser(DocumentLoader* loader) = 0;
-  virtual void Buffer(DocumentLoader* loader) = 0;
-  virtual base::SpanOrSize<const char> EncodedData() const = 0;
-};
-
-// Wraps encoded data received by the loader.
-class DocumentLoader::EncodedBodyData : public BodyData {
- public:
-  explicit EncodedBodyData(base::span<const char> data) : data_(data) {
-    DCHECK(data.data());
-    DCHECK(data.size());
-  }
-
-  void AppendToParser(DocumentLoader* loader) override {
-    loader->parser_->AppendBytes(base::as_bytes(data_));
-  }
-
-  void Buffer(DocumentLoader* loader) override {
-    loader->data_buffer_->Append(data_);
-  }
-
-  base::SpanOrSize<const char> EncodedData() const override {
-    return base::SpanOrSize(data_);
-  }
-
- private:
-  base::span<const char> data_;
-};
-
-// Wraps decoded data received by the loader.
-class DocumentLoader::DecodedBodyData : public BodyData {
- public:
-  DecodedBodyData(const String& data,
-                  const DocumentEncodingData& encoding_data,
-                  base::SpanOrSize<const char> encoded_data)
-      : data_(data),
-        encoding_data_(encoding_data),
-        encoded_data_(encoded_data) {}
-
-  void AppendToParser(DocumentLoader* loader) override {
-    loader->parser_->AppendDecodedData(data_, encoding_data_);
-  }
-
-  void Buffer(DocumentLoader* loader) override {
-    loader->decoded_data_buffer_.push_back(*this);
-  }
-
-  base::SpanOrSize<const char> EncodedData() const override {
-    return encoded_data_;
-  }
-
- private:
-  String data_;
-  DocumentEncodingData encoding_data_;
-  base::SpanOrSize<const char> encoded_data_;
-};
 
 DocumentLoader::DocumentLoader(
     LocalFrame* frame,
@@ -570,8 +497,6 @@ DocumentLoader::DocumentLoader(
       navigation_delivery_type_(params_->navigation_delivery_type),
       view_transition_state_(std::move(params_->view_transition_state)),
       storage_access_api_status_(params_->load_with_storage_access),
-      browsing_context_group_token_(params_->browsing_context_group_token),
-      modified_runtime_features_(std::move(params_->modified_runtime_features)),
       content_settings_(std::move(params_->content_settings)),
       initial_permission_statuses_(ConvertPermissionStatusFlatMapToHashMap(
           params_->initial_permission_statuses)),
@@ -638,15 +563,6 @@ DocumentLoader::DocumentLoader(
 
   CHECK_EQ(IsBackForwardOrRestore(params_->frame_load_type), !!history_item_);
 
-  if (params_->fenced_frame_properties) {
-    fenced_frame_properties_ = std::move(params_->fenced_frame_properties);
-    if (frame_->GetPage()) {
-      frame_->GetPage()->SetDeprecatedFencedFrameMode(
-          fenced_frame_properties_->mode());
-    }
-  }
-
-  frame_->SetAncestorOrSelfHasCSPEE(params_->ancestor_or_self_has_cspee);
   frame_->Client()->DidCreateDocumentLoader(this);
 }
 
@@ -719,7 +635,6 @@ DocumentLoader::CreateWebNavigationParamsToCloneDocument() {
     params->early_hints_preloaded_resources.push_back(pair.key);
   params->navigation_delivery_type = navigation_delivery_type_;
   params->load_with_storage_access = storage_access_api_status_;
-  params->modified_runtime_features = modified_runtime_features_;
   params->visited_link_salt = visited_link_salt_;
   params->content_settings = content_settings_->Clone();
   params->sandbox_origin_token = std::move(sandbox_origin_token_);
@@ -1116,48 +1031,21 @@ void DocumentLoader::SetHistoryItemStateForCommit(
 }
 
 void DocumentLoader::BodyDataReceived(base::span<const char> data) {
-  EncodedBodyData body_data(data);
-  BodyDataReceivedImpl(body_data);
-}
-
-void DocumentLoader::DecodedBodyDataReceived(
-    const WebString& data,
-    const WebEncodingData& encoding_data,
-    base::SpanOrSize<const char> encoded_data) {
-  // Decoding has already happened, we don't need the decoder anymore.
-  parser_->SetDecoder(nullptr);
-  DecodedBodyData body_data(data, DocumentEncodingData(encoding_data),
-                            encoded_data);
-  BodyDataReceivedImpl(body_data);
-}
-
-DocumentLoader::ProcessBackgroundDataCallback
-DocumentLoader::TakeProcessBackgroundDataCallback() {
-  auto callback = parser_->TakeBackgroundScanCallback();
-  if (!callback)
-    return ProcessBackgroundDataCallback();
-  return CrossThreadBindRepeating(
-      [](const DocumentParser::BackgroundScanCallback& callback,
-         const WebString& data) { callback.Run(data); },
-      std::move(callback));
-}
-
-void DocumentLoader::BodyDataReceivedImpl(BodyData& data) {
-  TRACE_EVENT("loading", "DocumentLoader::BodyDataReceivedImpl",
+  TRACE_EVENT("loading", "DocumentLoader::BodyDataReceived",
               perfetto::Flow::FromPointer(this));
-  base::SpanOrSize<const char> encoded_data = data.EncodedData();
-  if (encoded_data.size()) {
+  if (data.size()) {
     if (response_.WasFetchedViaServiceWorker()) {
-      total_body_size_from_service_worker_ += encoded_data.size();
+      total_body_size_from_service_worker_ += data.size();
     }
     GetFrameLoader().Progress().IncrementProgress(main_resource_identifier_,
-                                                  encoded_data.size());
+                                                  data.size());
     probe::DidReceiveData(probe::ToCoreProbeSink(GetFrame()),
-                          main_resource_identifier_, this, encoded_data);
+                          main_resource_identifier_, this,
+                          base::SpanOrSize(data));
   }
 
   TRACE_EVENT("loading", "DocumentLoader::HandleData",
-              perfetto::Flow::FromPointer(this), "length", encoded_data.size());
+              perfetto::Flow::FromPointer(this), "length", data.size());
 
   DCHECK(!frame_->GetPage()->Paused());
   time_of_last_data_received_ = clock_->NowTicks();
@@ -1167,11 +1055,11 @@ void DocumentLoader::BodyDataReceivedImpl(BodyData& data) {
     //    to the actual document content.
     // 2) Mhtml archives accumulate data buffer and parse it as mhtml later
     //    to retrieve the actual document content.
-    data.Buffer(this);
+    data_buffer_->Append(data);
     return;
   }
 
-  ProcessDataBuffer(&data);
+  ProcessDataBuffer(data);
 }
 
 void DocumentLoader::BodyLoadingFinished(
@@ -1421,10 +1309,10 @@ void DocumentLoader::HandleResponse() {
   }
 }
 
-void DocumentLoader::CommitData(BodyData& data) {
+void DocumentLoader::CommitData(base::span<const char> data) {
   TRACE_EVENT("loading", "DocumentLoader::CommitData",
               perfetto::Flow::FromPointer(this), "length",
-              data.EncodedData().size());
+              data.size());
 
   // This can happen if document.close() is called by an event handler while
   // there's still pending incoming data.
@@ -1435,9 +1323,10 @@ void DocumentLoader::CommitData(BodyData& data) {
     return;
 
   base::AutoReset<bool> reentrancy_protector(&in_commit_data_, true);
-  if (data.EncodedData().size())
+  if (!data.empty()) {
     data_received_ = true;
-  data.AppendToParser(this);
+  }
+  parser_->AppendBytes(base::as_bytes(data));
 }
 
 mojom::CommitResult DocumentLoader::CommitSameDocumentNavigation(
@@ -1704,7 +1593,7 @@ void DocumentLoader::CommitSameDocumentNavigationInternal(
       scroll_behavior);
 }
 
-void DocumentLoader::ProcessDataBuffer(BodyData* data) {
+void DocumentLoader::ProcessDataBuffer(base::span<const char> data) {
   DCHECK_GE(state_, kCommitted);
   if (parser_blocked_count_ || in_commit_data_) {
     // 1) If parser is blocked, we buffer data and process it upon resume.
@@ -1714,28 +1603,25 @@ void DocumentLoader::ProcessDataBuffer(BodyData* data) {
     //    - alert(), confirm(), prompt()
     //    - Detach of plugin elements.
     //    - Synchronous XMLHTTPRequest
-    if (data)
-      data->Buffer(this);
+    if (!data.empty()) {
+      data_buffer_->Append(data);
+    }
     return;
   }
 
-  if (data)
-    CommitData(*data);
+  if (!data.empty()) {
+    CommitData(data);
+  }
 
   // Process data received in reentrant invocations. Note that the invocations
   // of CommitData() may queue more data in reentrant invocations, so iterate
   // until it's empty.
-  DCHECK(data_buffer_->empty() || decoded_data_buffer_.empty());
   for (const auto& span : *data_buffer_) {
-    EncodedBodyData body_data(span);
-    CommitData(body_data);
+    CommitData(span);
   }
-  for (auto& decoded_data : decoded_data_buffer_)
-    CommitData(decoded_data);
 
   // All data has been consumed, so flush the buffer.
   data_buffer_->Clear();
-  decoded_data_buffer_.clear();
 }
 
 void DocumentLoader::StopLoading() {
@@ -1915,23 +1801,6 @@ void DocumentLoader::StartLoadingResponse() {
   // TODO(dcheng): Clean up the null checks in this helper.
   if (!frame_)
     return;
-
-  // TODO(crbug.com/332706093): See if this optimization can be enabled for
-  // non-main frames after fixing failing tests.
-  if (base::FeatureList::IsEnabled(features::kStreamlineRendererInit) &&
-      frame_->IsMainFrame() && loading_url_as_empty_document_ &&
-      commit_reason_ == CommitReason::kInitialization) {
-    // We know this is an empty document, so explicitly set empty content
-    // without going through the parser, which has a lot of overhead.
-    Document* document = frame_->GetDocument();
-    auto* html = MakeGarbageCollected<HTMLHtmlElement>(*document);
-    html->AppendChild(MakeGarbageCollected<HTMLHeadElement>(*document));
-    document->AppendChild(html);
-    html->AppendChild(MakeGarbageCollected<HTMLBodyElement>(*document));
-
-    FinishedLoading(base::TimeTicks::Now());
-    return;
-  }
 
   CHECK_GE(state_, kCommitted);
 
@@ -2621,10 +2490,6 @@ void DocumentLoader::CommitNavigation() {
   LocalDOMWindow* previous_window = frame_->DomWindow();
   InitializeWindow(owner_document);
 
-  frame_->DomWindow()
-      ->GetRuntimeFeatureStateOverrideContext()
-      ->ApplyOverrideValuesFromParams(modified_runtime_features_);
-
   frame_->DomWindow()->SetCanvasNoiseToken(std::nullopt);
 
   // Previous same-document navigation tasks are not relevant once a
@@ -2633,9 +2498,6 @@ void DocumentLoader::CommitNavigation() {
           frame_->DomWindow()->GetIsolate())) {
     tracker->ResetSameDocumentNavigationTasks();
   }
-
-  MaybeStartLoadingBodyInBackground(body_loader_.get(), frame_, url_,
-                                    response_);
 
   SecurityContextInit security_init(frame_->DomWindow());
 
@@ -2655,9 +2517,8 @@ void DocumentLoader::CommitNavigation() {
     // PermissionsPolicy and DocumentPolicy require SecurityOrigin and origin
     // trials to be initialized.
     // TODO(iclelland): Add Permissions-Policy-Report-Only to Origin Policy.
-    security_init.ApplyPermissionsPolicy(*frame_.Get(), response_,
-                                         frame_policy_, isolated_app_policy_,
-                                         FencedFrameProperties(), url_);
+    security_init.ApplyPermissionsPolicy(
+        *frame_.Get(), response_, frame_policy_, isolated_app_policy_, url_);
 
     // |document_policy_| is parsed in document loader because it is
     // compared with |frame_policy.required_document_policy| to decide
@@ -2724,10 +2585,6 @@ void DocumentLoader::CommitNavigation() {
   if (old_document_info_for_commit) {
     frame_->GetPage()->GetFocusController().UpdateFocusOnNavigationCommit(
         frame_, old_document_info_for_commit->was_focused_frame);
-    if (old_document_info_for_commit->overlay_color.has_value()) {
-      frame_->SetFrameColorOverlay(
-          old_document_info_for_commit->overlay_color.value());
-    }
   }
 
   bool should_clear_window_name =
@@ -2789,16 +2646,6 @@ void DocumentLoader::CommitNavigation() {
   if (commit_reason_ == CommitReason::kXSLT)
     DocumentXSLT::SetHasTransformSource(*document);
 
-  // If we've received browsing context group information, update the Page's
-  // browsing context group. This can only ever happen for a top-level frame,
-  // because subframes can never change browsing context group, and the
-  // value is omitted by the browser process at commit time.
-  if (browsing_context_group_token_.has_value()) {
-    CHECK(frame_->IsMainFrame());
-    frame_->GetPage()->UpdateBrowsingContextGroup(
-        browsing_context_group_token_.value());
-  }
-
   DidInstallNewDocument(document);
 
   // This must be called before the document is opened, otherwise HTML parser
@@ -2816,8 +2663,7 @@ void DocumentLoader::CommitNavigation() {
   // The PaintHolding feature defers compositor commits until content has been
   // painted or 500ms have passed, whichever comes first. We require that this
   // be an html document served via http.
-  if (base::FeatureList::IsEnabled(blink::features::kPaintHolding) &&
-      IsA<HTMLDocument>(document) && Url().ProtocolIsInHttpFamily()) {
+  if (IsA<HTMLDocument>(document) && Url().ProtocolIsInHttpFamily()) {
     document->SetDeferredCompositorCommitIsAllowed(true);
   } else {
     document->SetDeferredCompositorCommitIsAllowed(false);
@@ -2974,7 +2820,6 @@ void DocumentLoader::CreateParserPostCommit() {
       Document::kHttpRefreshFromHeader);
 
   // The parser may have collected preloads in the background, flush them now.
-  parser_->FlushPendingPreloads();
 }
 
 const AtomicString& DocumentLoader::MimeType() const {
@@ -3074,13 +2919,11 @@ base::TimeDelta DocumentLoader::RemainingTimeToLCPLimit() const {
 
 base::TimeDelta
 DocumentLoader::RemainingTimeToRenderBlockingFontMaxBlockingTime() const {
-  DCHECK(base::FeatureList::IsEnabled(features::kRenderBlockingFonts));
   // We shouldn't call this function before navigation start
   DCHECK(!document_load_timing_.NavigationStart().is_null());
   base::TimeTicks max_blocking_time =
       document_load_timing_.NavigationStart() +
-      base::Milliseconds(
-          features::kMaxBlockingTimeMsForRenderBlockingFonts.Get());
+      base::Milliseconds(1500);
   base::TimeTicks now = clock_->NowTicks();
   if (now < max_blocking_time) {
     return max_blocking_time - now;
@@ -3127,30 +2970,6 @@ bool DocumentLoader::IsReloadedOrFormSubmitted() const {
     default:
       return false;
   }
-}
-
-// static
-void DocumentLoader::MaybeStartLoadingBodyInBackground(
-    WebNavigationBodyLoader* body_loader,
-    LocalFrame* frame,
-    const KURL& url,
-    const ResourceResponse& response) {
-  if (!body_loader ||
-      !base::FeatureList::IsEnabled(features::kThreadedBodyLoader) ||
-      !EqualIgnoringAsciiCase(response.MimeType(), "text/html")) {
-    return;
-  }
-
-  auto* navigation_body_loader = DynamicTo<NavigationBodyLoader>(*body_loader);
-  if (!navigation_body_loader)
-    return;
-
-  auto decoder = BuildTextResourceDecoder(frame, url, response.MimeType(),
-                                          response.TextEncodingName());
-  navigation_body_loader->StartLoadingBodyInBackground(
-      std::move(decoder),
-      // The network inspector needs the raw data.
-      probe::ToCoreProbeSink(frame)->HasInspectorNetworkAgents());
 }
 
 ContentSecurityPolicy* DocumentLoader::CreateCSP() {

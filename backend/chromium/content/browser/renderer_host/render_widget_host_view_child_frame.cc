@@ -393,7 +393,6 @@ gfx::Size RenderWidgetHostViewChildFrame::GetCompositorViewportPixelSize() {
   return gfx::Size();
 }
 
-
 RenderWidgetHostViewBase* RenderWidgetHostViewChildFrame::GetRootView() {
   return frame_connector_ ? frame_connector_->GetRootRenderWidgetHostView()
                           : nullptr;
@@ -538,8 +537,7 @@ void RenderWidgetHostViewChildFrame::UpdateViewportIntersection(
     // Do not send |visual_properties| to main frames.
     DCHECK(!visual_properties.has_value() || !host()->owner_delegate());
 
-    bool is_fenced_frame = host()->frame_tree()->is_fenced_frame();
-    if (!host()->owner_delegate() || is_fenced_frame) {
+    if (!host()->owner_delegate()) {
       host()->GetAssociatedFrameWidget()->SetViewportIntersection(
           intersection_state.Clone(), visual_properties);
     }
@@ -703,11 +701,6 @@ void RenderWidgetHostViewChildFrame::NotifyHitTestRegionUpdated(
     selection_controller_client_->OnHitTestRegionUpdated();
   }
   input_helper_->NotifyHitTestRegionUpdated(region);
-}
-
-bool RenderWidgetHostViewChildFrame::ScreenRectIsUnstableFor(
-    const blink::WebInputEvent& event) {
-  return input_helper_->ScreenRectIsUnstableFor(event);
 }
 
 bool RenderWidgetHostViewChildFrame::ScreenRectIsUnstableForIOv2For(

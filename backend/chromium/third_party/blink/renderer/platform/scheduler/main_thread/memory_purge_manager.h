@@ -41,11 +41,8 @@ class PLATFORM_EXPORT MemoryPurgeManager {
   void OnPageCreated();
   void OnPageDestroyed(bool frozen);
 
-  // Called when a page is frozen. This may schedule a purge if the renderer is
-  // backgrounded and, if the `kMemoryPurgeOnFreezeLimit` feature is enabled, no
-  // purge occurred while a page was frozen in the current background session.
-  void OnPageFrozen(base::MemoryReductionTaskContext called_from =
-                        base::MemoryReductionTaskContext::kDelayExpired);
+  // Called when a page is frozen.
+  void OnPageFrozen();
 
   // Called when a page is resumed (unfrozen). This cancels a delayed purge
   // scheduled by OnPageFrozen(), unsuppresses memory pressure notifications and
@@ -65,22 +62,6 @@ class PLATFORM_EXPORT MemoryPurgeManager {
   void SetPurgeDisabledForTesting(bool disabled) {
     purge_disabled_for_testing_ = disabled;
   }
-
-  // Purge on renderer backgrounding is disabled on Android. On mobile Android,
-  // it's redundant with the purge that occurs on page freezing (unlike on
-  // desktop, freezing is applied to most background pages on mobile Android). A
-  // field trial confirmed that an additional purge is not necessary. See
-  // https://bugs.chromium.org/p/chromium/issues/detail?id=1335069#c3.
-  //
-  // TODO(thiabaud): Since freezing is disabled on desktop Android, maybe the
-  // purge on backgrounding should be enabled?
-  static constexpr bool kPurgeOnBackgroundingEnabled =
-#if BUILDFLAG(IS_ANDROID)
-      false
-#else
-      true
-#endif
-      ;
 
   // Default maximum time to purge after the renderer is backgrounded. Can be
   // modified by field trials. Exposed for testing.
@@ -122,12 +103,6 @@ class PLATFORM_EXPORT MemoryPurgeManager {
 
   int total_page_count_ = 0;
   int frozen_page_count_ = 0;
-
-  // True if a memory purge has been performed while at least one page was
-  // frozen since the last time the renderer was backgrounded. This is used to
-  // limit purges triggered by OnPageFrozen to once per background session when
-  // the `kMemoryPurgeOnFreezeLimit` feature is enabled.
-  bool did_purge_with_page_frozen_since_backgrounded_ = false;
 
   base::OneShotTimer purge_timer_;
 

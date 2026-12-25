@@ -476,15 +476,6 @@ NavigationResult* NavigationApi::navigate(ScriptState* script_state,
           "URL.");
     }
 
-    if (frame->ShouldMaintainTrivialSessionHistory()) {
-      return EarlyErrorResult(
-          script_state, DOMExceptionCode::kNotSupportedError,
-          "A \"push\" navigation was explicitly requested, but only a "
-          "\"replace\" navigation is possible when navigating in a trivial "
-          "session history context, which maintains only one session history "
-          "entry.");
-    }
-
     request.SetForceHistoryPush();
   }
 

@@ -48,7 +48,6 @@
 #include "third_party/blink/renderer/platform/bindings/script_wrappable.h"
 #include "third_party/blink/renderer/platform/fonts/font_description.h"
 #include "third_party/blink/renderer/platform/geometry/path.h"
-#include "third_party/blink/renderer/platform/graphics/canvas_hibernation_handler.h"
 #include "third_party/blink/renderer/platform/graphics/color.h"
 #include "third_party/blink/renderer/platform/graphics/image_orientation.h"
 #include "third_party/blink/renderer/platform/graphics/paint/paint_filter.h"
@@ -92,8 +91,7 @@ enum class PredefinedColorSpace;
 class MODULES_EXPORT CanvasRenderingContext2D final
     : public ScriptWrappable,
       public BaseRenderingContext2D,
-      public SVGResourceClient,
-      public CanvasHibernationHandler::Delegate {
+      public SVGResourceClient {
   DEFINE_WRAPPERTYPEINFO();
 
  public:
@@ -157,23 +155,6 @@ class MODULES_EXPORT CanvasRenderingContext2D final
   void DisableAcceleration() override;
   bool ShouldDisableAccelerationBecauseOfReadback() const override;
 
-  // CanvasHibernationHandler::Delegate implementation
-  bool IsContextLost() const override { return isContextLost(); }
-  bool IsPageVisible() const override {
-    return canvas() && canvas()->IsPageVisible();
-  }
-  void ResetResourceProvider() override { ReplaceResourceProvider(nullptr); }
-  void SetNeedsCompositingUpdate() override {
-    if (canvas()) {
-      canvas()->SetNeedsCompositingUpdate();
-    }
-  }
-  void ClearCanvas2DLayerTexture() override {
-    if (canvas()) {
-      canvas()->ClearCanvas2DLayerTexture();
-    }
-  }
-
   // CanvasRenderingContext implementation
   bool IsComposited() const override;
   scoped_refptr<CanvasResource> PaintRenderingResultsToResource(
@@ -207,7 +188,6 @@ class MODULES_EXPORT CanvasRenderingContext2D final
   ExecutionContext* GetTopExecutionContext() const override;
 
   bool IsPaintable() const final;
-  bool IsHibernating() const final;
 
   void WillDrawImage(CanvasImageSource*, bool image_is_texture_backed) final;
 
@@ -228,10 +208,6 @@ class MODULES_EXPORT CanvasRenderingContext2D final
   void SetCanvas2DResourceProviderForTesting(
       std::unique_ptr<CanvasResourceProvider> provider,
       const gfx::Size& size);
-
-  // TODO(crbug.com/352263194): Migrate canvas_rendering_context_2d_test.cc
-  // callsites and make this method private.
-  CanvasHibernationHandler* GetHibernationHandler() const;
 
   CanvasResourceProvider* GetResourceProviderForTesting() const {
     return GetResourceProvider();
@@ -295,14 +271,11 @@ class MODULES_EXPORT CanvasRenderingContext2D final
   // This method should be called only when `resource_provider_` is null.
   void RecreateResourceProvider();
 
-  void WakeUpFromHibernation();
-
   FilterOperations filter_operations_;
   HashMap<String, FontDescription> fonts_resolved_using_current_style_;
   bool should_prune_local_font_cache_;
   LinkedHashSet<String> font_lru_list_;
 
-  std::unique_ptr<CanvasHibernationHandler> hibernation_handler_;
   std::unique_ptr<CanvasResourceProvider> resource_provider_;
 
   // `did_fail_to_create_resource_provider_` prevents repeated attempts in

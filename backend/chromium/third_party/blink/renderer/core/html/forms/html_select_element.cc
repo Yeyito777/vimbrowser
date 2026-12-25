@@ -423,7 +423,7 @@ void HTMLSelectElement::OptionElementChildrenChanged(
 
 void HTMLSelectElement::AccessKeyAction(
     SimulatedClickCreationScope creation_scope) {
-  Focus(FocusParams(FocusTrigger::kUserGesture));
+  Focus(FocusParams());
   DispatchSimulatedClick(nullptr, creation_scope);
 }
 
@@ -1253,7 +1253,7 @@ void HTMLSelectElement::TypeAheadFind(const KeyboardEvent& event) {
       !UsesMenuList() && IsAppearanceBase();
 
   if (customizable_select_popup || customizable_select_in_page) {
-    option_at_index->Focus(FocusParams(FocusTrigger::kScript));
+    option_at_index->Focus(FocusParams());
     return;
   }
 

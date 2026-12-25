@@ -32,7 +32,6 @@
 #include "third_party/blink/renderer/core/workers/worklet_global_scope.h"
 #include "third_party/blink/renderer/platform/bindings/origin_trial_features.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
-#include "third_party/blink/renderer/platform/runtime_feature_state/runtime_feature_state_override_context.h"
 #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_utf8_adaptor.h"
@@ -408,17 +407,6 @@ bool OriginTrialContext::InstallFeatures(
     ScriptState* script_state) {
   bool added_binding_features = false;
   for (mojom::blink::OriginTrialFeature enabled_feature : features) {
-    // TODO(https://crbug.com/40243430): add support for workers/non-frames that
-    // are enabling origin trials to send their information to the browser too.
-    if (context_->IsWindow() && feature_to_tokens_.Contains(enabled_feature)) {
-      // Note that, as we support third-party origin trials, the tokens must be
-      // sent anytime there is an update. We cannot depend on sending once as
-      // not all tokens activate the feature for the same scope.
-      context_->GetRuntimeFeatureStateOverrideContext()
-          ->ApplyOriginTrialOverride(
-              enabled_feature, feature_to_tokens_.find(enabled_feature)->value);
-    }
-
     if (installed_features_.Contains(enabled_feature))
       continue;
 
@@ -487,8 +475,8 @@ void OriginTrialContext::AddForceEnabledTrials(
   for (const auto& trial_name : trial_names) {
     DCHECK(origin_trials::IsTrialValid(trial_name.Utf8()));
     is_valid |=
-        EnableTrialFromName(trial_name, /*expiry_time=*/base::Time::Max())
-            .status == OriginTrialStatus::kEnabled;
+        EnableTrialFromName(trial_name, /*expiry_time=*/base::Time::Max()) ==
+        OriginTrialStatus::kEnabled;
   }
 
   if (is_valid) {
@@ -501,9 +489,7 @@ void OriginTrialContext::AddForceEnabledTrials(
 bool OriginTrialContext::CanEnableTrialFromName(const StringView& trial_name) {
   if (trial_name == "FledgeBiddingAndAuctionServer") {
     return base::FeatureList::IsEnabled(
-               network::features::kInterestGroupStorage) &&
-           base::FeatureList::IsEnabled(
-               features::kFledgeBiddingAndAuctionServer);
+               network::features::kInterestGroupStorage);
   }
 
   if (trial_name == "AdInterestGroupAPI") {
@@ -541,8 +527,7 @@ bool OriginTrialContext::CanEnableTrialFromName(const StringView& trial_name) {
   }
 
   if (trial_name == "WebAppInstallation") {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
     return base::FeatureList::IsEnabled(blink::features::kWebAppInstallation);
 #else
     return false;
@@ -551,17 +536,15 @@ bool OriginTrialContext::CanEnableTrialFromName(const StringView& trial_name) {
   return true;
 }
 
-OriginTrialFeaturesEnabled OriginTrialContext::EnableTrialFromName(
+OriginTrialStatus OriginTrialContext::EnableTrialFromName(
     const String& trial_name,
     base::Time expiry_time) {
   if (!CanEnableTrialFromName(trial_name)) {
     DVLOG(1) << "EnableTrialFromName: cannot enable trial " << trial_name;
-    return {OriginTrialStatus::kTrialNotAllowed,
-            Vector<mojom::blink::OriginTrialFeature>()};
+    return OriginTrialStatus::kTrialNotAllowed;
   }
 
   bool did_enable_feature = false;
-  Vector<mojom::blink::OriginTrialFeature> origin_trial_features;
   for (mojom::blink::OriginTrialFeature feature :
        origin_trials::FeaturesForTrial(trial_name.Utf8())) {
     if (!origin_trials::FeatureEnabledForOS(feature)) {
@@ -572,7 +555,6 @@ OriginTrialFeaturesEnabled OriginTrialContext::EnableTrialFromName(
 
     did_enable_feature = true;
     enabled_features_.insert(feature);
-    origin_trial_features.push_back(feature);
 
     // Use the latest expiry time for the feature.
     if (GetFeatureExpiry(feature) < expiry_time)
@@ -582,17 +564,14 @@ OriginTrialFeaturesEnabled OriginTrialContext::EnableTrialFromName(
     for (mojom::blink::OriginTrialFeature implied_feature :
          origin_trials::GetImpliedFeatures(feature)) {
       enabled_features_.insert(implied_feature);
-      origin_trial_features.push_back(implied_feature);
 
       // Use the latest expiry time for the implied feature.
       if (GetFeatureExpiry(implied_feature) < expiry_time)
         feature_expiry_times_.Set(implied_feature, expiry_time);
     }
   }
-  OriginTrialStatus status = did_enable_feature
-                                 ? OriginTrialStatus::kEnabled
-                                 : OriginTrialStatus::kOSNotSupported;
-  return {status, std::move(origin_trial_features)};
+  return did_enable_feature ? OriginTrialStatus::kEnabled
+                            : OriginTrialStatus::kOSNotSupported;
 }
 
 bool OriginTrialContext::EnableTrialFromToken(const String& token,
@@ -631,23 +610,8 @@ bool OriginTrialContext::EnableTrialFromToken(
   if (token_result.Status() == OriginTrialTokenStatus::kSuccess) {
     String trial_name =
         String::FromUTF8(token_result.ParsedToken()->feature_name());
-    OriginTrialFeaturesEnabled result = EnableTrialFromName(
+    trial_status = EnableTrialFromName(
         trial_name, token_result.ParsedToken()->expiry_time());
-    trial_status = result.status;
-    // Go through the features and map them to the token that enabled them.
-    for (mojom::blink::OriginTrialFeature const& feature : result.features) {
-      auto feature_iter = feature_to_tokens_.find(feature);
-      // A feature may have 0 to many tokens associated with it.
-      if (feature_iter == feature_to_tokens_.end()) {
-        auto token_vector = Vector<String>();
-        token_vector.push_back(token);
-        feature_to_tokens_.insert(feature, token_vector);
-      } else {
-        auto mapped_tokens = feature_to_tokens_.at(feature);
-        mapped_tokens.push_back(token);
-        feature_to_tokens_.Set(feature, mapped_tokens);
-      }
-    }
   }
 
   CacheToken(token, token_result, trial_status);

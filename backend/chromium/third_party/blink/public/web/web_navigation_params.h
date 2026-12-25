@@ -22,7 +22,6 @@
 #include "services/network/public/mojom/url_loader_factory.mojom-shared.h"
 #include "services/network/public/mojom/url_response_head.mojom-shared.h"
 #include "services/network/public/mojom/web_client_hints_types.mojom-shared.h"
-#include "third_party/blink/public/common/fenced_frame/redacted_fenced_frame_config.h"
 #include "third_party/blink/public/common/frame/frame_policy.h"
 #include "third_party/blink/public/common/frame/view_transition_state.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
@@ -33,7 +32,6 @@
 #include "third_party/blink/public/mojom/frame/triggering_event_info.mojom-shared.h"
 #include "third_party/blink/public/mojom/navigation/navigation_params.mojom-shared.h"
 #include "third_party/blink/public/mojom/navigation/renderer_content_settings.mojom.h"
-#include "third_party/blink/public/mojom/runtime_feature_state/runtime_feature.mojom-shared.h"
 #include "third_party/blink/public/platform/cross_variant_mojo_util.h"
 #include "third_party/blink/public/platform/web_common.h"
 #include "third_party/blink/public/platform/web_content_security_policy_struct.h"
@@ -127,13 +125,6 @@ struct BLINK_EXPORT WebNavigationInfo {
   // preserved, via rel="opener".
   bool has_rel_opener = false;
 
-  // Whether this is a navigation to _unfencedTop, i.e. to the top-level frame
-  // from a renderer process that does not get a handle to the frame.
-  // The browser should ignore the specified target frame and pick (and
-  // validate) the top-level frame instead.
-  // TODO(crbug.com/1315802): Refactor _unfencedTop handling.
-  bool is_unfenced_top_navigation = false;
-
   // Event information. See TriggeringEventInfo.
   blink::mojom::TriggeringEventInfo triggering_event_info =
       blink::mojom::TriggeringEventInfo::kUnknown;
@@ -204,11 +195,6 @@ struct BLINK_EXPORT WebNavigationInfo {
   // src. Only container-initiated navigation report resource timing to the
   // parent.
   bool is_container_initiated = false;
-
-  // Used by the navigation API to indicate that a deferred commit should be
-  // resumed.
-  mojo::PendingReceiver<mojom::NavigationResumeDeferredCommitListener>
-      resume_defer_commit_listener;
 };
 
 // This is a container for yet-unparsed permissions policies from the manifest
@@ -508,13 +494,6 @@ struct BLINK_EXPORT WebNavigationParams {
   // console messages when Early Hints preloaded resources are not used.
   std::vector<WebURL> early_hints_preloaded_resources;
 
-  // Whether the current context would be allowed to create an opaque-ads
-  //  frame (based on the browser-side calculations). See
-  // NavigatorAuction::canLoadAdAuctionFencedFrame for usage and
-  // ::blink::mojom::CommitNavigationParams::ancestor_or_self_has_cspee for
-  // where the value is coming from.
-  bool ancestor_or_self_has_cspee = false;
-
   // Carries on the `navigational_delivery_type` in `NavigationParam` on the
   // renderer side.
   network::mojom::NavigationDeliveryType navigation_delivery_type =
@@ -524,31 +503,9 @@ struct BLINK_EXPORT WebNavigationParams {
   // this navigation for a ViewTransition.
   std::optional<ViewTransitionState> view_transition_state;
 
-  // If this is a navigation to an "opaque-ads" fenced frame through an ad
-  // auction, this stores the collection of properties that were loaded into a
-  // fenced frame to specify its behavior. This is read into an inner
-  // `FencedFrameConfig` object to give a fenced frame access to the
-  // components associated with the winning bid in an auction.
-  std::optional<FencedFrame::RedactedFencedFrameProperties>
-      fenced_frame_properties;
-
-  // Maps the blink runtime-enabled features modified in the browser process to
-  // their new enabled/disabled status:
-  // <enum_representing_runtime_enabled_feature, enabled/disabled>
-  base::flat_map<::blink::mojom::RuntimeFeature, bool>
-      modified_runtime_features;
-
   // The Storage Access API status that the document should be loaded with.
   net::StorageAccessApiStatus load_with_storage_access =
       net::StorageAccessApiStatus::kNone;
-
-  // Indicates which browsing context group this frame belongs to. This starts
-  // as nullopt and is only set when we commit a main frame in another browsing
-  // context group. Same browsing context group navigations never set this
-  // because no update is required. Subframes navigations never set this,
-  // because they cannot change browsing context group.
-  std::optional<base::UnguessableToken> browsing_context_group_token =
-      std::nullopt;
 
   // For each document, the browser passes along state for each
   // renderer-enforced content setting.

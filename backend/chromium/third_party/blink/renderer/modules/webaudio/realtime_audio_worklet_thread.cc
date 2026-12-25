@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/modules/webaudio/realtime_audio_worklet_thread.h"
 
-#include "base/feature_list.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/core/workers/global_scope_creation_params.h"
 #include "third_party/blink/renderer/modules/webaudio/audio_worklet_global_scope.h"
@@ -59,30 +58,19 @@ RealtimeAudioWorkletThread::RealtimeAudioWorkletThread(
 
   // The real-time priority thread is enabled by default. A normal priority
   // thread is used when it is blocked by a field trial.
-  if (base::FeatureList::IsEnabled(
-          features::kAudioWorkletThreadRealtimePriority)) {
-    // TODO(crbug.com/1022888): The worklet thread priority is always NORMAL on
-    // Linux and Chrome OS regardless of this thread priority setting.
-    params.base_thread_type = base::ThreadType::kRealtimeAudio;
-    TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("audio-worklet"),
-                 "RealtimeAudioWorkletThread() - kRealtimeAudio");
+  // TODO(crbug.com/1022888): The worklet thread priority is always NORMAL on
+  // Linux and Chrome OS regardless of this thread priority setting.
+  params.base_thread_type = base::ThreadType::kRealtimeAudio;
+  TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("audio-worklet"),
+               "RealtimeAudioWorkletThread() - kRealtimeAudio");
 #if BUILDFLAG(IS_APPLE)
-    if (base::FeatureList::IsEnabled(
-            features::kAudioWorkletThreadRealtimePeriodMac)) {
-      params.realtime_period = realtime_buffer_duration;
-      TRACE_EVENT1(TRACE_DISABLED_BY_DEFAULT("audio-worklet"),
-                   "RealtimeAudioWorkletThread()", "realtime period",
-                   realtime_buffer_duration);
-    }
+  params.realtime_period = realtime_buffer_duration;
+  TRACE_EVENT1(TRACE_DISABLED_BY_DEFAULT("audio-worklet"),
+               "RealtimeAudioWorkletThread()", "realtime period",
+               realtime_buffer_duration);
 #endif
-  } else {
-    params.base_thread_type = base::ThreadType::kDefault;
-    TRACE_EVENT0(TRACE_DISABLED_BY_DEFAULT("audio-worklet"),
-                 "RealtimeAudioWorkletThread() - kDefault");
-  }
 
-  if (base::FeatureList::IsEnabled(features::kAudioWorkletThreadPool) &&
-      dedicated_backing_thread_count < kMaxDedicatedBackingThreadCount) {
+  if (dedicated_backing_thread_count < kMaxDedicatedBackingThreadCount) {
     worker_backing_thread_ = std::make_unique<WorkerBackingThread>(params);
     dedicated_backing_thread_count++;
     if (peak_dedicated_backing_thread_count < dedicated_backing_thread_count) {

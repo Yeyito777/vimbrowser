@@ -157,7 +157,7 @@ void MediaStreamAudioDestinationHandler::CheckNumberOfChannelsForInput(
 
   AudioHandler::CheckNumberOfChannelsForInput(input);
 
-  Context()->GetDeferredTaskHandler().UpdatePullStatusWithFeatureCheck(this);
+  UpdatePullStatusIfNeeded();
 }
 
 void MediaStreamAudioDestinationHandler::UpdatePullStatusIfNeeded() {

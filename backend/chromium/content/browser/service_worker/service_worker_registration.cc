@@ -56,8 +56,7 @@ scoped_refptr<ServiceWorkerRegistration> ServiceWorkerRegistration::Create(
     const blink::mojom::ServiceWorkerRegistrationOptions& options,
     const blink::StorageKey& key,
     int64_t registration_id,
-    base::WeakPtr<ServiceWorkerContextCore> context,
-    blink::mojom::AncestorFrameType ancestor_frame_type) {
+    base::WeakPtr<ServiceWorkerContextCore> context) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DCHECK_NE(blink::mojom::kInvalidServiceWorkerRegistrationId, registration_id);
   DCHECK(context);
@@ -65,9 +64,8 @@ scoped_refptr<ServiceWorkerRegistration> ServiceWorkerRegistration::Create(
   // A scoped ref pointer of `ServiceWorkerRegistration` is explicitly created
   // here so that the instance won't be unexpectedly destroyed due to a
   // scoped_refptr operation on the registration inside `AddLiveRegistration()`.
-  auto registration_ref =
-      base::WrapRefCounted(std::move(new ServiceWorkerRegistration(
-          options, key, registration_id, context, ancestor_frame_type)));
+  auto registration_ref = base::WrapRefCounted(std::move(
+      new ServiceWorkerRegistration(options, key, registration_id, context)));
 
   registration_ref->context_->AddLiveRegistration(registration_ref.get());
   return registration_ref;
@@ -77,8 +75,7 @@ ServiceWorkerRegistration::ServiceWorkerRegistration(
     const blink::mojom::ServiceWorkerRegistrationOptions& options,
     const blink::StorageKey& key,
     int64_t registration_id,
-    base::WeakPtr<ServiceWorkerContextCore> context,
-    blink::mojom::AncestorFrameType ancestor_frame_type)
+    base::WeakPtr<ServiceWorkerContextCore> context)
     : scope_(options.scope),
       key_(key),
       update_via_cache_(options.update_via_cache),
@@ -87,9 +84,7 @@ ServiceWorkerRegistration::ServiceWorkerRegistration(
       store_state_(StoreState::kNotStored),
       should_activate_when_ready_(false),
       context_(context),
-      task_runner_(base::SingleThreadTaskRunner::GetCurrentDefault()),
-      ancestor_frame_type_(ancestor_frame_type) {
-}
+      task_runner_(base::SingleThreadTaskRunner::GetCurrentDefault()) {}
 
 ServiceWorkerRegistration::~ServiceWorkerRegistration() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);

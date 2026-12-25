@@ -46,7 +46,6 @@
 #include "third_party/blink/renderer/core/editing/editing_utilities.h"
 #include "third_party/blink/renderer/core/editing/editor.h"
 #include "third_party/blink/renderer/core/editing/ephemeral_range.h"
-#include "third_party/blink/renderer/core/editing/finder/find_in_page_coordinates.h"
 #include "third_party/blink/renderer/core/editing/finder/find_options.h"
 #include "third_party/blink/renderer/core/editing/finder/find_task_controller.h"
 #include "third_party/blink/renderer/core/editing/frame_selection.h"
@@ -67,19 +66,11 @@
 #include "third_party/blink/renderer/core/layout/layout_object.h"
 #include "third_party/blink/renderer/core/layout/layout_shift_tracker.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/layout/text_autosizer.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/scroll/scroll_into_view_util.h"
 #include "third_party/blink/renderer/platform/timer.h"
 
 namespace blink {
-
-TextFinder::FindMatch::FindMatch(Range* range, int ordinal)
-    : range_(range), ordinal_(ordinal) {}
-
-void TextFinder::FindMatch::Trace(Visitor* visitor) const {
-  visitor->Trace(range_);
-}
 
 static void AutoExpandSearchableHiddenElementsUpFrameTree(Range* range) {
   const Node& first_node = *range->FirstNode();
@@ -247,11 +238,6 @@ bool TextFinder::FindInternal(int identifier,
   if (!active_match_) {
     if (current_active_match_frame_ && options.new_session)
       should_locate_active_rect_ = true;
-    // In an existing session the next active match might not be in
-    // frame.  In this case we don't want to clear the matches cache.
-    if (options.new_session)
-      ClearFindMatchesCache();
-
     InvalidatePaintForTickmarks();
     return false;
   }
@@ -446,7 +432,6 @@ void TextFinder::StopFindingAndClearSelection() {
   // Remove all markers for matches found and turn off the highlighting.
   OwnerFrame().GetFrame()->GetDocument()->Markers().RemoveMarkersOfTypes(
       DocumentMarker::MarkerTypes::TextMatch());
-  ClearFindMatchesCache();
   ResetActiveMatch();
 
   // Let the frame know that we don't want tickmarks anymore.
@@ -501,10 +486,7 @@ void TextFinder::StartScopingStringMatches(
   // Clear highlighting for this frame.
   UnmarkAllTextMatches();
 
-  // Clear the tickmarks and results cache.
-  ClearFindMatchesCache();
-
-  // Clear the total match count and increment markers version.
+  // Clear the total match count.
   ResetMatchCount();
 
   // Clear the counter from last operation.
@@ -568,8 +550,6 @@ void TextFinder::DidFindMatch(int identifier,
         found_active_match ? TextMatchMarker::MatchStatus::kActive
                            : TextMatchMarker::MatchStatus::kInactive);
   }
-
-  find_matches_cache_.push_back(FindMatch(result_range, current_total_matches));
 }
 
 void TextFinder::UpdateMatches(int identifier,
@@ -605,9 +585,6 @@ void TextFinder::CancelPendingScopingEffort() {
 }
 
 void TextFinder::IncreaseMatchCount(int identifier, int count) {
-  if (count)
-    ++find_match_markers_version_;
-
   total_match_count_ += count;
 
   // Update the UI with the latest findings.
@@ -628,192 +605,9 @@ void TextFinder::ReportFindInPageSelection(const gfx::Rect& selection_rect,
 }
 
 void TextFinder::ResetMatchCount() {
-  if (total_match_count_ > 0)
-    ++find_match_markers_version_;
-
   total_match_count_ = 0;
   frame_scoping_ = false;
 }
-
-void TextFinder::ClearFindMatchesCache() {
-  if (!find_matches_cache_.empty())
-    ++find_match_markers_version_;
-
-  find_matches_cache_.clear();
-  find_match_rects_are_valid_ = false;
-}
-
-void TextFinder::InvalidateFindMatchRects() {
-  // Increase version number is required to trigger FindMatchRects update when
-  // next find.
-  if (!find_matches_cache_.empty())
-    ++find_match_markers_version_;
-
-  // For subframes, we need to recalculate the FindMatchRects when the
-  // document size of mainframe changed even if the document size of current
-  // frame has not changed because Find-in-page coordinates are represented as
-  // normalized fractions of the main frame document. So we need to force the
-  // FindMatchRects to be updated instead of changing according to the current
-  // document size.
-  find_match_rects_are_valid_ = false;
-}
-
-void TextFinder::UpdateFindMatchRects() {
-  gfx::Size current_document_size = OwnerFrame().DocumentSize();
-  if (document_size_for_current_find_match_rects_ != current_document_size) {
-    document_size_for_current_find_match_rects_ = current_document_size;
-    find_match_rects_are_valid_ = false;
-  }
-
-  wtf_size_t dead_matches = 0;
-  for (FindMatch& match : find_matches_cache_) {
-    if (!match.range_->BoundaryPointsValid() ||
-        !match.range_->startContainer()->isConnected())
-      match.rect_ = gfx::RectF();
-    else if (!find_match_rects_are_valid_)
-      match.rect_ = FindInPageRectFromRange(EphemeralRange(match.range_.Get()));
-
-    if (match.rect_.IsEmpty())
-      ++dead_matches;
-  }
-
-  // Remove any invalid matches from the cache.
-  if (dead_matches) {
-    HeapVector<FindMatch> filtered_matches;
-    filtered_matches.reserve(find_matches_cache_.size() - dead_matches);
-
-    for (const FindMatch& match : find_matches_cache_) {
-      if (!match.rect_.IsEmpty())
-        filtered_matches.push_back(match);
-    }
-
-    find_matches_cache_.swap(filtered_matches);
-  }
-
-  find_match_rects_are_valid_ = true;
-}
-
-#if BUILDFLAG(IS_ANDROID)
-gfx::RectF TextFinder::ActiveFindMatchRect() {
-  if (!current_active_match_frame_ || !active_match_)
-    return gfx::RectF();
-
-  return FindInPageRectFromRange(EphemeralRange(ActiveMatch()));
-}
-
-Vector<gfx::RectF> TextFinder::FindMatchRects() {
-  UpdateFindMatchRects();
-
-  Vector<gfx::RectF> match_rects;
-  match_rects.reserve(match_rects.size() + find_matches_cache_.size());
-  for (const FindMatch& match : find_matches_cache_) {
-    DCHECK(!match.rect_.IsEmpty());
-    match_rects.push_back(match.rect_);
-  }
-
-  return match_rects;
-}
-
-int TextFinder::SelectNearestFindMatch(const gfx::PointF& point,
-                                       gfx::Rect* selection_rect) {
-  int index = NearestFindMatch(point, nullptr);
-  if (index != -1)
-    return SelectFindMatch(static_cast<unsigned>(index), selection_rect);
-
-  return -1;
-}
-
-int TextFinder::NearestFindMatch(const gfx::PointF& point,
-                                 float* distance_squared) {
-  UpdateFindMatchRects();
-
-  int nearest = -1;
-  float nearest_distance_squared = FLT_MAX;
-  for (wtf_size_t i = 0; i < find_matches_cache_.size(); ++i) {
-    DCHECK(!find_matches_cache_[i].rect_.IsEmpty());
-    gfx::Vector2dF offset = point - find_matches_cache_[i].rect_.CenterPoint();
-    float current_distance_squared = offset.LengthSquared();
-    if (current_distance_squared < nearest_distance_squared) {
-      nearest = i;
-      nearest_distance_squared = current_distance_squared;
-    }
-  }
-
-  if (distance_squared)
-    *distance_squared = nearest_distance_squared;
-
-  return nearest;
-}
-
-int TextFinder::SelectFindMatch(unsigned index, gfx::Rect* selection_rect) {
-  SECURITY_DCHECK(index < find_matches_cache_.size());
-
-  Range* range = find_matches_cache_[index].range_;
-  if (!range->BoundaryPointsValid() || !range->startContainer()->isConnected())
-    return -1;
-
-  // Check if the match is already selected.
-  if (!current_active_match_frame_ || !active_match_ ||
-      !AreRangesEqual(active_match_.Get(), range)) {
-    active_match_index_ = find_matches_cache_[index].ordinal_ - 1;
-
-    // Set this frame as the active frame (the one with the active highlight).
-    current_active_match_frame_ = true;
-    OwnerFrame().ViewImpl()->SetFocusedFrame(&OwnerFrame());
-
-    if (active_match_)
-      SetMarkerActive(active_match_.Get(), false);
-    active_match_ = range;
-    SetMarkerActive(active_match_.Get(), true);
-
-    // Clear any user selection, to make sure Find Next continues on from the
-    // match we just activated.
-    OwnerFrame().GetFrame()->Selection().Clear();
-
-    // Make sure no node is focused. See http://crbug.com/38700.
-    OwnerFrame().GetFrame()->GetDocument()->ClearFocusedElement();
-  }
-
-  gfx::Rect active_match_rect;
-  gfx::Rect active_match_bounding_box =
-      ComputeTextRect(EphemeralRange(active_match_.Get()));
-
-  if (!active_match_bounding_box.IsEmpty()) {
-    if (active_match_->FirstNode() &&
-        active_match_->FirstNode()->GetLayoutObject()) {
-      scroll_into_view_util::ScrollRectToVisible(
-          *active_match_->FirstNode()->GetLayoutObject(),
-          PhysicalRect(active_match_bounding_box),
-          scroll_into_view_util::CreateScrollIntoViewParams(
-              ScrollAlignment::CenterIfNeeded(),
-              ScrollAlignment::CenterIfNeeded(),
-              mojom::blink::ScrollType::kUser));
-
-      // Absolute coordinates are scroll-variant so the bounding box will change
-      // if the page is scrolled by ScrollRectToVisible above. Recompute the
-      // bounding box so we have the updated location for the zoom below.
-      // TODO(bokan): This should really use the return value from
-      // ScrollRectToVisible which returns the updated position of the
-      // scrolled rect. However, this was recently added and this is a fix
-      // that needs to be merged to a release branch.
-      // https://crbug.com/823365.
-      active_match_bounding_box =
-          ComputeTextRect(EphemeralRange(active_match_.Get()));
-    }
-
-    // Zoom to the active match.
-    active_match_rect = OwnerFrame().GetFrameView()->ConvertToRootFrame(
-        active_match_bounding_box);
-    OwnerFrame().LocalRoot()->FrameWidgetImpl()->ZoomToFindInPageRect(
-        active_match_rect);
-  }
-
-  if (selection_rect)
-    *selection_rect = active_match_rect;
-
-  return active_match_index_ + 1;
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 TextFinder::TextFinder(WebLocalFrameImpl& owner_frame)
     : owner_frame_(&owner_frame),
@@ -825,10 +619,8 @@ TextFinder::TextFinder(WebLocalFrameImpl& owner_frame)
       frame_scoping_(false),
       find_request_identifier_(-1),
       next_invalidate_after_(0),
-      find_match_markers_version_(0),
       should_locate_active_rect_(false),
-      scoping_in_progress_(false),
-      find_match_rects_are_valid_(false) {}
+      scoping_in_progress_(false) {}
 
 bool TextFinder::SetMarkerActive(Range* range, bool active) {
   if (!range || range->collapsed())
@@ -879,7 +671,6 @@ void TextFinder::Trace(Visitor* visitor) const {
   visitor->Trace(owner_frame_);
   visitor->Trace(find_task_controller_);
   visitor->Trace(active_match_);
-  visitor->Trace(find_matches_cache_);
 }
 
 void TextFinder::Scroll(std::unique_ptr<AsyncScrollContext> context) {
@@ -915,15 +706,6 @@ void TextFinder::Scroll(std::unique_ptr<AsyncScrollContext> context) {
 
   ScrollToVisible(context->range);
 
-  // If the user is browsing a page with autosizing, adjust the zoom to the
-  // column where the next hit has been found. Doing this when autosizing is
-  // not set will result in a zoom reset on small devices.
-  if (GetFrame()->GetDocument()->GetTextAutosizer()->PageNeedsAutosizing()) {
-    OwnerFrame().LocalRoot()->FrameWidgetImpl()->ZoomToFindInPageRect(
-        OwnerFrame().GetFrameView()->ConvertToRootFrame(
-            ComputeTextRect(EphemeralRange(context->range))));
-  }
-
   // DidFindMatch will race against this to add a text match marker to this
   // range. In the case where the match is hidden and the beforematch event (or
   // anything else) reveals the range in between DidFindMatch and this function,
@@ -937,30 +719,6 @@ void TextFinder::Scroll(std::unique_ptr<AsyncScrollContext> context) {
     marker_controller.AddTextMatchMarker(ephemeral_range,
                                          TextMatchMarker::MatchStatus::kActive);
     SetMarkerActive(context->range, true);
-  }
-}
-
-void TextFinder::IncreaseMarkerVersion() {
-  ++find_match_markers_version_;
-
-  // This is called when the size of the content changes. Normally, the check
-  // for the document size changed at the beginning of UpdateFindMatchRects()
-  // would be responsible for invalidating the cached matches as well.
-  // However, a subframe might not change size but its match rects may still be
-  // affected because Find-in-page coordinates are represented as normalized
-  // fractions of the main frame document, so invalidate the cached matches of
-  // subframes as well.
-  for (Frame* frame = GetFrame()->Tree().TraverseNext(GetFrame()); frame;
-       frame = frame->Tree().TraverseNext(GetFrame())) {
-    // TODO(https://crbug.com/1147796) In OOPIFs mode, the text finder
-    // corresponding to the remote frame also needs to be notified, the
-    // match rects are invalid and need to be recalculated.
-    auto* web_local_frame_impl =
-        WebLocalFrameImpl::FromFrame(DynamicTo<LocalFrame>(frame));
-    if (web_local_frame_impl && web_local_frame_impl->GetTextFinder() &&
-        web_local_frame_impl->GetTextFinder()->TotalMatchCount() > 0) {
-      web_local_frame_impl->GetTextFinder()->InvalidateFindMatchRects();
-    }
   }
 }
 

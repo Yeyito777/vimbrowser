@@ -62,9 +62,6 @@
 #include "url/gurl.h"
 #include "url/origin.h"
 
-
-
-
 namespace {
 
 using FileRequestData =
@@ -135,8 +132,6 @@ void ShowFileSystemAccessRestrictedDirectoryDialogOnUIThread(
   ShowFileSystemAccessRestrictedDirectoryDialog(
       origin, handle_type, std::move(callback), web_contents);
 }
-
-
 
 // Sentinel used to indicate that no PathService key is specified for a path in
 // the struct below.
@@ -327,7 +322,6 @@ bool ShouldBlockAccessToPath(
     }
   }
 
-
   base::FilePath nearest_ancestor;
   BlockType nearest_ancestor_block_type = BlockType::kDontBlockChildren;
   auto should_block_with_rule = [&](const base::FilePath& block_path,
@@ -387,7 +381,6 @@ bool ShouldBlockAccessToPath(
   return true;
 }
 
-
 std::string GenerateLastPickedDirectoryKey(const std::string& id) {
   return id.empty() ? kDefaultLastPickedDirectoryKey
                     : base::StrCat({kCustomLastPickedDirectoryKey, "-", id});
@@ -403,7 +396,6 @@ std::string_view GetGrantKeyFromGrantType(GrantType type) {
   return type == GrantType::kWrite ? kPermissionWritableKey
                                    : kPermissionReadableKey;
 }
-
 
 std::string StringOrEmpty(const std::string* s) {
   return s ? *s : std::string();
@@ -552,13 +544,6 @@ class ChromeFileSystemAccessPermissionContext::PermissionGrantImpl
           std::move(callback), PermissionRequestOutcome::kInvalidFrame);
       return;
     }
-    // We don't allow file system access from fenced frames.
-    if (rfh->IsNestedWithinFencedFrame()) {
-      RunCallbackAndRecordPermissionRequestOutcome(
-          std::move(callback), PermissionRequestOutcome::kInvalidFrame);
-      return;
-    }
-
     if (user_activation_state == UserActivationState::kRequired &&
         !rfh->HasTransientUserActivation()) {
       // No permission prompts without user activation.
@@ -1472,7 +1457,6 @@ void ChromeFileSystemAccessPermissionContext::CheckPathsAgainstEnterprisePolicy(
   std::move(callback).Run(std::move(entries));
 }
 
-
 void ChromeFileSystemAccessPermissionContext::
     CheckShouldBlockAccessToPathAndReply(
         base::FilePath path,
@@ -1497,7 +1481,6 @@ void ChromeFileSystemAccessPermissionContext::CheckPathAgainstBlocklist(
     std::move(callback).Run(/*should_block=*/false);
     return;
   }
-
 
   // Unlike the DIR_USER_DATA check, this handles the --user-data-dir override.
   // We check for the user data dir in two different ways: directly, via the
@@ -1598,7 +1581,6 @@ void ChromeFileSystemAccessPermissionContext::DidCheckPathAgainstBlocklist(
                        std::move(result_callback)));
     return;
   }
-
 
   std::move(callback).Run(SensitiveEntryResult::kAllowed);
 }

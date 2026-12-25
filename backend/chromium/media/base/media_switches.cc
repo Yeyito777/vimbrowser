@@ -161,15 +161,6 @@ namespace media {
 BASE_FEATURE(kPlatformHEVCDecoderSupport, base::FEATURE_ENABLED_BY_DEFAULT);
 #endif  // BUILDFLAG(ENABLE_PLATFORM_HEVC)
 
-// Enable Media Capabilities with finch-parameters.
-BASE_FEATURE(kMediaCapabilitiesWithParameters,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Used to set a few tunable parameters for the WebRTC Media Capabilities
-// implementation.
-BASE_FEATURE(kWebrtcMediaCapabilitiesParameters,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Allows usage of OS-level (platform) audio encoders.
 BASE_FEATURE(kPlatformAudioEncoder,
 #if BUILDFLAG(IS_MAC)
@@ -226,17 +217,6 @@ std::string GetEffectiveAutoplayPolicy(const base::CommandLine& command_line) {
 
   return switches::autoplay::kDocumentUserActivationRequiredPolicy;
 }
-
-// The following Media Engagement flags are not enabled on mobile platforms:
-// - MediaEngagementBypassAutoplayPolicies: enables the Media Engagement Index
-//   data to be esude to override autoplay policies. An origin with a high MEI
-//   will be allowed to autoplay.
-// - PreloadMediaEngagementData: enables a list of origins to be considered as
-//   having a high MEI until there is enough local data to determine the user's
-//   preferred behaviour.
-BASE_FEATURE(kMediaEngagementBypassAutoplayPolicies,
-             base::FEATURE_ENABLED_BY_DEFAULT
-);
 
 #if BUILDFLAG(IS_MAC)
 bool IsMacCatapSystemLoopbackCaptureSupported() {

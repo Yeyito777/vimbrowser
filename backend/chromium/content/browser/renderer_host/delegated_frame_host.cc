@@ -34,15 +34,6 @@
 #include "ui/gfx/geometry/dip_util.h"
 
 namespace content {
-namespace {
-
-// Normalized value [0..1] where 1 is full quality and 0 is empty. This sets
-// the quality of the captured texture by reducing its dimensions by this
-// factor.
-constexpr float kFrameContentCaptureQuality = 0.4f;
-
-}  // namespace
-
 ////////////////////////////////////////////////////////////////////////////////
 // DelegatedFrameHostClient
 

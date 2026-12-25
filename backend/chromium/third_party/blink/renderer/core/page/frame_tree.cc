@@ -213,7 +213,7 @@ FrameTree::FindResult FrameTree::FindOrCreateFrameForNavigation(
     return FindResult(current_frame, false);
 
   const KURL& url = request.GetResourceRequest().Url();
-  Frame* frame = FindFrameForNavigationInternal(name, url, &request);
+  Frame* frame = FindFrameForNavigationInternal(name, url);
   bool new_window = false;
   if (!frame) {
     frame = CreateNewWindow(*current_frame, request, name);
@@ -246,10 +246,8 @@ FrameTree::FindResult FrameTree::FindOrCreateFrameForNavigation(
   return FindResult(frame, new_window);
 }
 
-Frame* FrameTree::FindFrameForNavigationInternal(
-    const AtomicString& name,
-    const KURL& url,
-    FrameLoadRequest* request) const {
+Frame* FrameTree::FindFrameForNavigationInternal(const AtomicString& name,
+                                                 const KURL& url) const {
   LocalFrame* current_frame = To<LocalFrame>(this_frame_.Get());
 
   if (EqualIgnoringAsciiCase(name, "_current")) {
@@ -263,17 +261,6 @@ Frame* FrameTree::FindFrameForNavigationInternal(
 
   if (EqualIgnoringAsciiCase(name, "_top")) {
     return &Top();
-  }
-
-  if (EqualIgnoringAsciiCase(name, "_unfencedTop")) {
-    // In fenced frames, we set a flag that will later indicate to the browser
-    // that this is an _unfencedTop navigation, and return the current frame
-    // so that the renderer-side checks will succeed.
-    // TODO(crbug.com/1315802): Refactor MPArch _unfencedTop handling.
-    if (current_frame->IsInFencedFrameTree() && request != nullptr) {
-      request->SetIsUnfencedTopNavigation(true);
-      return current_frame;
-    }
   }
 
   if (EqualIgnoringAsciiCase(name, "_parent")) {
@@ -313,14 +300,6 @@ Frame* FrameTree::FindFrameForNavigationInternal(
         current_frame->CanNavigate(*frame, url)) {
       return frame;
     }
-  }
-
-  // In fenced frames, only resolve target names using the above lookup methods
-  // (keywords, descendants, and the rest of the frame tree within the fence).
-  // TODO(crbug.com/1262022): Remove this early return when we get rid of
-  // ShadowDOM fenced frames, because it is unnecessary in MPArch.
-  if (current_frame->IsInFencedFrameTree()) {
-    return nullptr;
   }
 
   // Search the entire tree of each of the other pages in this namespace.

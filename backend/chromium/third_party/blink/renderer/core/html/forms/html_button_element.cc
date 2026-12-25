@@ -295,7 +295,7 @@ void HTMLButtonElement::AppendToFormData(FormData& form_data) {
 
 void HTMLButtonElement::AccessKeyAction(
     SimulatedClickCreationScope creation_scope) {
-  Focus(FocusParams(FocusTrigger::kUserGesture));
+  Focus(FocusParams());
   DispatchSimulatedClick(nullptr, creation_scope);
 }
 

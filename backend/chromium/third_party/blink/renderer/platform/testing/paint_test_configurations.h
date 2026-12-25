@@ -8,52 +8,29 @@
 #include <gtest/gtest.h>
 
 #include "base/task/thread_pool/thread_pool_instance.h"
-#include "base/test/scoped_feature_list.h"
 #include "base/test/task_environment.h"
 #include "cc/base/features.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/web/web_heap.h"
 #include "third_party/blink/renderer/platform/testing/runtime_enabled_features_test_helpers.h"
 #include "ui/native_theme/features/native_theme_features.h"
 
 namespace blink {
 
-class CullRectTestConfig {
- public:
-  CullRectTestConfig() {
-    feature_.InitAndEnableFeatureWithParameters(
-        features::kExpandCompositedCullRect,
-        {{"pixels", "4000"}, {"changed_enough", "512"}});
-  }
-
- private:
-  base::test::ScopedFeatureList feature_;
-};
-
 inline constexpr unsigned kUnderInvalidationChecking = 1 << 0;
 inline constexpr unsigned kElementCapture = 1 << 1;
 inline constexpr unsigned kRasterInducingScroll = 1 << 2;
-inline constexpr unsigned kSpeculativeImageDecodes = 1 << 3;
 
 class PaintTestConfigurations
     : public testing::WithParamInterface<unsigned>,
       private ScopedPaintUnderInvalidationCheckingForTest,
       private ScopedElementCaptureForTest,
-      private ScopedRasterInducingScrollForTest,
-      private CullRectTestConfig {
+      private ScopedRasterInducingScrollForTest {
  public:
   PaintTestConfigurations()
       : ScopedPaintUnderInvalidationCheckingForTest(GetParam() &
                                                     kUnderInvalidationChecking),
         ScopedElementCaptureForTest(GetParam() & kElementCapture),
         ScopedRasterInducingScrollForTest(GetParam() & kRasterInducingScroll) {
-    std::vector<base::test::FeatureRef> enabled_features = {};
-    std::vector<base::test::FeatureRef> disabled_features = {};
-    if (GetParam() & kSpeculativeImageDecodes) {
-      enabled_features.push_back(features::kSpeculativeImageDecodes);
-      enabled_features.push_back(::features::kPreventDuplicateImageDecodes);
-    }
-    feature_list_.InitWithFeatures(enabled_features, disabled_features);
   }
   ~PaintTestConfigurations() override {
     // Must destruct all objects before toggling back feature flags.
@@ -65,12 +42,10 @@ class PaintTestConfigurations
     WebHeap::CollectAllGarbageForTesting();
   }
 
- private:
-  base::test::ScopedFeatureList feature_list_;
 };
 
 #define PAINT_TEST_SUITE_P_VALUES \
-  0, kRasterInducingScroll, kSpeculativeImageDecodes
+  0, kRasterInducingScroll
 
 #define INSTANTIATE_PAINT_TEST_SUITE_P(test_class) \
   INSTANTIATE_TEST_SUITE_P(All, test_class,        \

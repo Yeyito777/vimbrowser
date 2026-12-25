@@ -57,8 +57,6 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
     kDeferMainFrameUpdates = 1 << 0,
     // if set, suppress events because pipeline is deferring commits
     kDeferCommits = 1 << 1,
-    // if set, we are not visible, and should not accept any input
-    kHidden = 1 << 3,
   };
 
   // The `widget` and `frame_widget_input_handler` should be invalidated
@@ -98,8 +96,6 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
   void SetNeedsMainFrame(bool urgent) override;
   bool RequestedMainFramePending() override;
 
-  void SetHidden(bool hidden);
-  void OnDevToolsSessionConnectionChanged(bool attached);
 
   // InputHandlerProxyClient overrides.
   void WillShutdown() override;
@@ -329,9 +325,6 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
   // Whether to use ScrollPredictor to resample scroll events. This is false for
   // web_tests to ensure that scroll deltas are not timing-dependent.
   const bool allow_scroll_resampling_ = true;
-
-  std::atomic<bool> dev_tools_session_attached_ = false;
-  const bool ignore_hidden_input_;
 
   base::WeakPtrFactory<WidgetInputHandlerManager> weak_ptr_factory_{this};
 };

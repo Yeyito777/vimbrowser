@@ -33,7 +33,6 @@
 
 #include "base/auto_reset.h"
 #include "base/containers/adapters.h"
-#include "base/feature_list.h"
 #include "base/hash/hash.h"
 #include "base/rand_util.h"
 #include "third_party/blink/public/common/features.h"
@@ -3223,10 +3222,8 @@ bool StyleEngine::UpdateRootFontRelativeUnits(
   bool root_font_glyphs_changed =
       !old_root_style ||
       (UsesGlyphRelativeUnits() &&
-       (base::FeatureList::IsEnabled(blink::features::kCSSFontComparisonFix)
-            ? !base::ValuesEquivalent<Font>(old_root_style->GetFont(),
-                                            new_root_style->GetFont())
-            : old_root_style->GetFont() != new_root_style->GetFont()));
+       (!base::ValuesEquivalent<Font>(old_root_style->GetFont(),
+                                            new_root_style->GetFont())));
   bool root_line_height_changed =
       !old_root_style ||
       (UsesLineHeightUnits() &&

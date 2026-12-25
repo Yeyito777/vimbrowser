@@ -127,7 +127,6 @@
 #include "third_party/blink/renderer/core/frame/csp/content_security_policy.h"
 #include "third_party/blink/renderer/core/frame/event_handler_registry.h"
 #include "third_party/blink/renderer/core/frame/frame_console.h"
-#include "third_party/blink/renderer/core/frame/frame_overlay.h"
 #include "third_party/blink/renderer/core/frame/frame_serializer.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
@@ -174,7 +173,6 @@
 #include "third_party/blink/renderer/core/layout/hit_test_result.h"
 #include "third_party/blink/renderer/core/layout/layout_object_inlines.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/layout/text_autosizer.h"
 #include "third_party/blink/renderer/core/lcp_critical_path_predictor/lcp_critical_path_predictor.h"
 #include "third_party/blink/renderer/core/loader/document_loader.h"
 #include "third_party/blink/renderer/core/loader/frame_load_request.h"
@@ -465,7 +463,6 @@ LocalFrame::~LocalFrame() {
   // Verify that the LocalFrameView has been cleared as part of detaching
   // the frame owner.
   DCHECK(!view_);
-  DCHECK(!frame_color_overlay_);
   if (IsAdFrame())
     InstanceCounters::DecrementCounter(InstanceCounters::kAdSubframeCounter);
 
@@ -491,7 +488,6 @@ void LocalFrame::Trace(Visitor* visitor) const {
   visitor->Trace(system_clipboard_);
   visitor->Trace(virtual_keyboard_overlay_changed_observers_);
   visitor->Trace(widget_creation_observers_);
-  visitor->Trace(frame_color_overlay_);
   visitor->Trace(mojo_handler_);
   visitor->Trace(post_layout_snapshot_clients_);
   visitor->Trace(background_color_paint_image_generator_);
@@ -594,12 +590,7 @@ bool LocalFrame::NavigationShouldReplaceCurrentHistoryEntry(
   // { history: "push" } specified, this should override all implicit
   // conversions to a replacing navigation.
   if (request.ForceHistoryPush() == mojom::blink::ForceHistoryPush::kYes) {
-    CHECK(!ShouldMaintainTrivialSessionHistory());
     return false;
-  }
-
-  if (ShouldMaintainTrivialSessionHistory()) {
-    return true;
   }
 
   // In most cases, we will treat a navigation to the current URL as replacing.
@@ -627,12 +618,6 @@ bool LocalFrame::NavigationShouldReplaceCurrentHistoryEntry(
     return false;
   }
   return true;
-}
-
-bool LocalFrame::ShouldMaintainTrivialSessionHistory() const {
-  // This should be kept in sync with
-  // NavigationControllerImpl::ShouldMaintainTrivialSessionHistory.
-  return IsInFencedFrameTree();
 }
 
 bool LocalFrame::DetachImpl(FrameDetachType type) {
@@ -722,9 +707,6 @@ bool LocalFrame::DetachImpl(FrameDetachType type) {
   // returned false.
   // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
   DCHECK(!IsDetached());
-
-  if (frame_color_overlay_)
-    frame_color_overlay_.Release()->Destroy();
 
   if (IsLocalRoot()) {
     if (performance_monitor_) {
@@ -980,7 +962,6 @@ void LocalFrame::SetDOMWindow(LocalDOMWindow* dom_window) {
   GetWindowProxyManager()->ClearForNavigation();
   dom_window_ = dom_window;
   dom_window->Initialize();
-  GetFrameScheduler()->SetAgentClusterId(GetAgentClusterId());
 }
 
 Document* LocalFrame::GetDocument() const {
@@ -1033,12 +1014,6 @@ void LocalFrame::HookBackForwardCacheEviction() {
   // the frame must not be mutated e.g., by JavaScript execution, then the
   // frame must be evicted in such cases.
   DCHECK(RuntimeEnabledFeatures::BackForwardCacheEnabled());
-  if (base::FeatureList::IsEnabled(
-          features::kBackForwardCachePauseMicrotasks)) {
-    if (LocalDOMWindow* window = DomWindow()) {
-      microtasks_pauser_ = window->GetAgent()->event_loop()->PauseMicrotasks();
-    }
-  }
   static_cast<LocalWindowProxyManager*>(GetWindowProxyManager())
       ->SetAbortScriptExecution(
           [](v8::Isolate* isolate, v8::Local<v8::Context> context) {
@@ -1048,21 +1023,12 @@ void LocalFrame::HookBackForwardCacheEviction() {
             LocalFrame* frame = window->GetFrame();
             if (frame) {
               SourceLocation* source_location = nullptr;
-              if (base::FeatureList::IsEnabled(
-                      features::kCaptureJSExecutionLocation)) {
-                // Capture the source location of the JS execution if the flag
-                // is enabled.
-                source_location = CaptureSourceLocation();
-              }
+              // Capture the source location of the JS execution if the flag
+              // is enabled.
+              source_location = CaptureSourceLocation();
               frame->EvictFromBackForwardCache(
                   mojom::blink::RendererEvictionReason::kJavaScriptExecution,
                   source_location);
-              if (base::FeatureList::IsEnabled(
-                      features::kBackForwardCacheDWCOnJavaScriptExecution)) {
-                // Adding |DumpWithoutCrashing()| here to make sure this is not
-                // happening in any tests, except for when this is expected.
-                base::debug::DumpWithoutCrashing();
-              }
             }
           });
 }
@@ -1077,7 +1043,6 @@ void LocalFrame::RemoveBackForwardCacheEviction() {
   // for any reason. Change the deferring state from |kBufferIncoming| to
   // |kStrict| so that network related eviction cannot happen.
   GetDocument()->Fetcher()->SetDefersLoading(LoaderFreezeMode::kStrict);
-  microtasks_pauser_.reset();
 }
 
 void LocalFrame::SetTextDirection(base::i18n::TextDirection direction) {
@@ -1258,24 +1223,6 @@ int NumberOfSuddenTerminationEventListeners(const EventTarget& event_target,
 void LocalFrame::UpdateSuddenTerminationStatus(
     bool added_listener,
     mojom::blink::SuddenTerminationDisablerType disabler_type) {
-  if (features::IsUnloadBlocklisted()) {
-    // Block BFCache for using the unload handler. Originally unload handler was
-    // not a blocklisted feature, but we make them blocklisted so the source
-    // location will be captured. See https://crbug.com/1513120 for details.
-    if (disabler_type ==
-        mojom::blink::SuddenTerminationDisablerType::kUnloadHandler) {
-      if (added_listener) {
-        if (feature_handle_for_scheduler_) {
-          return;
-        }
-        feature_handle_for_scheduler_ = GetFrameScheduler()->RegisterFeature(
-            SchedulingPolicy::Feature::kUnloadHandler,
-            {SchedulingPolicy::DisableBackForwardCache()});
-      } else {
-        feature_handle_for_scheduler_.reset();
-      }
-    }
-  }
   GetLocalFrameHostRemote().SuddenTerminationDisablerChanged(added_listener,
                                                              disabler_type);
 }
@@ -1610,7 +1557,6 @@ LocalFrame::LocalFrame(
       frame_scheduler_(page.GetPageScheduler()->CreateFrameScheduler(
           this,
           frame_token,
-          IsInFencedFrameTree(),
           IsMainFrame() ? FrameScheduler::FrameType::kMainFrame
                         : FrameScheduler::FrameType::kSubframe)),
       loader_(this),
@@ -1689,8 +1635,6 @@ LocalFrame::LocalFrame(
 
   DCHECK(!ad_tracker_);
 
-  // See SubresourceFilterAgent::Initialize for why we don't set this here for
-  // fenced frames.
   is_frame_created_by_ad_script_ =
       !IsMainFrame() && ad_tracker_ &&
       ad_tracker_->IsAdScriptInStack(
@@ -1783,22 +1727,15 @@ bool LocalFrame::CanNavigate(const Frame& target_frame,
   if (GetSecurityContext()->IsSandboxed(
           network::mojom::blink::WebSandboxFlags::kNavigation)) {
     // 'allow-top-navigation' and 'allow-top-navigation-by-user-activation'
-    // allow the outermost frame navigations. They don't allow root fenced frame
-    // navigations from the descendant frames.
-    const bool target_is_outermost_frame =
-        target_frame.IsMainFrame() &&
-        !target_frame.GetPage()->IsMainFrameFencedFrameRoot();
+    // allow the outermost frame navigations.
+    const bool target_is_outermost_frame = target_frame.IsMainFrame();
 
     if (!target_frame.Tree().IsDescendantOf(this) &&
         !target_is_outermost_frame) {
       PrintNavigationErrorMessage(
           target_frame,
-          IsInFencedFrameTree()
-              ? "The frame attempting navigation is in a fenced frame tree, "
-                "and is therefore disallowed from navigating its ancestors."
-              : "The frame attempting navigation is sandboxed, and is "
-                "therefore "
-                "disallowed from navigating its ancestors.");
+          "The frame attempting navigation is sandboxed, and is therefore "
+          "disallowed from navigating its ancestors.");
       return false;
     }
 
@@ -1822,10 +1759,7 @@ bool LocalFrame::CanNavigate(const Frame& target_frame,
 
     // Top navigation is forbidden in sandboxed frames unless opted-in, and only
     // then if the ancestor chain allowed to navigate the top frame.
-    // Note: We don't check root fenced frames for kTop* flags since the kTop*
-    // flags imply the actual top-level page.
-    if ((target_frame == Tree().Top()) &&
-        !target_frame.GetPage()->IsMainFrameFencedFrameRoot()) {
+    if (target_frame == Tree().Top()) {
       if (GetSecurityContext()->IsSandboxed(
               network::mojom::blink::WebSandboxFlags::kTopNavigation) &&
           GetSecurityContext()->IsSandboxed(
@@ -2026,16 +1960,7 @@ LocalFrame::LazyLoadImageSetting LocalFrame::GetLazyLoadImageSetting() const {
     return LocalFrame::LazyLoadImageSetting::kDisabled;
   }
 
-  if (GetDocument()->IsPageVisible()) {
-    return LocalFrame::LazyLoadImageSetting::kEnabledExplicit;
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kEnableLazyLoadImageForInvisiblePage)) {
-    return LocalFrame::LazyLoadImageSetting::kEnabledExplicit;
-  }
-  // Disable lazyload for backgrounded pages including NoStatePrefetch.
-  return LocalFrame::LazyLoadImageSetting::kDisabled;
+  return LocalFrame::LazyLoadImageSetting::kEnabledExplicit;
 }
 
 scoped_refptr<network::SharedURLLoaderFactory>
@@ -2136,25 +2061,6 @@ void LocalFrame::SetViewportIntersectionFromParent(
     if (rect.IsEmpty())
       rect.set_origin(gfx::Point(0, 0));
     Client()->OnMainFrameIntersectionChanged(rect);
-  }
-
-  // Viewport intersection state needs to be updated when remote ancestor
-  // frames and their respective scroll positions, clips, etc change.
-  if (intersection_state_.viewport_intersection !=
-          intersection_state.viewport_intersection ||
-      intersection_state_.outermost_main_frame_size !=
-          intersection_state.outermost_main_frame_size) {
-    int viewport_intersect_area =
-        intersection_state.viewport_intersection.size()
-            .GetCheckedArea()
-            .ValueOrDefault(INT_MAX);
-    int outermost_main_frame_area =
-        intersection_state.outermost_main_frame_size.GetCheckedArea()
-            .ValueOrDefault(INT_MAX);
-    float ratio = 1.0f * viewport_intersect_area / outermost_main_frame_area;
-    const float ratio_threshold =
-        1.0f * features::kLargeFrameSizePercentThreshold.Get() / 100;
-    GetFrameScheduler()->SetVisibleAreaLarge(ratio > ratio_threshold);
   }
 
   // We only schedule an update if the viewport intersection or occlusion state
@@ -2282,7 +2188,7 @@ bool LocalFrame::IsAdRoot() const {
 }
 
 void LocalFrame::SetAdEvidence(const FrameAdEvidence& ad_evidence) {
-  DCHECK(!IsMainFrame() || IsInFencedFrameTree());
+  DCHECK(!IsMainFrame());
   DCHECK(ad_evidence.is_complete());
 
   // Once set, `is_frame_created_by_ad_script_` should not be unset.
@@ -2321,7 +2227,6 @@ void LocalFrame::SetAdEvidence(const FrameAdEvidence& ad_evidence) {
       document_resource_coordinator->SetIsAdFrame(is_ad_frame);
   }
 
-  UpdateAdHighlight();
   frame_scheduler_->SetIsAdFrame(is_ad_frame);
 
   // TODO(yaoxia): Determine whether we can DCHECK(owner).
@@ -2350,23 +2255,6 @@ std::optional<AdScriptIdentifier> LocalFrame::CreationAdScript() const {
   return ad_script_ancestry_.ancestry_chain[0];
 }
 
-void LocalFrame::UpdateAdHighlight() {
-  // Ad highlighting is now primarily handled by `BoxFragmentPainter` on the
-  // owner element. We retain this legacy path solely for fenced frame trees, as
-  // a <fencedframe> owner element does not know its ad status.
-  if (!IsInFencedFrameTree()) {
-    return;
-  }
-
-  // TODO(bokan): Fenced frames may need some work to propagate the ad
-  // highlighting setting to the inner tree.
-  if (IsAdRoot() && GetPage()->GetSettings().GetHighlightAds()) {
-    SetFrameColorOverlay(SkColorSetARGB(128, 255, 0, 0));
-  } else {
-    SetFrameColorOverlay(SK_ColorTRANSPARENT);
-  }
-}
-
 void LocalFrame::UpdateBackForwardCacheDisablingFeatures(
     BlockingDetails details) {
   auto mojom_details = ConvertFeatureAndLocationToMojomStruct(
@@ -2390,13 +2278,6 @@ BlockingDetailsList LocalFrame::ConvertFeatureAndLocationToMojomStruct(
     blocking_details_list.push_back(std::move(blocking_details));
   }
   return blocking_details_list;
-}
-
-const base::UnguessableToken& LocalFrame::GetAgentClusterId() const {
-  if (const LocalDOMWindow* window = DomWindow()) {
-    return window->GetAgentClusterID();
-  }
-  return base::UnguessableToken::Null();
 }
 
 void LocalFrame::OnTaskCompleted(base::TimeTicks start_time,
@@ -2487,84 +2368,10 @@ void LocalFrame::SetHadUserInteraction(bool had_user_interaction) {
   DomWindow()->closewatcher_stack()->SetHadUserInteraction(
       had_user_interaction);
 
-  GetFrameScheduler()->SetHadUserActivation(had_user_interaction);
 }
 
 void LocalFrame::SetStorageAccessApiStatus(net::StorageAccessApiStatus status) {
   GetLocalFrameHostRemote().SetStorageAccessApiStatus(status);
-}
-
-namespace {
-
-class FrameColorOverlay final : public FrameOverlay::Delegate {
- public:
-  explicit FrameColorOverlay(SkColor color) : color_(color) {}
-  SkColor GetColor() const { return color_; }
-
- private:
-  void PaintFrameOverlay(const FrameOverlay& frame_overlay,
-                         GraphicsContext& graphics_context,
-                         const gfx::Size& view_size) const override {
-    const LocalFrameView* view = frame_overlay.Frame().View();
-    DCHECK(view);
-    const gfx::Rect view_rect(view->Size());
-    if (view_rect.IsEmpty()) {
-      return;
-    }
-    const LayoutView* layout_view = view->GetLayoutView();
-    ScopedPaintChunkProperties properties(
-        graphics_context.GetPaintController(),
-        layout_view->FirstFragment().LocalBorderBoxProperties(), frame_overlay,
-        DisplayItem::kFrameOverlay);
-    if (DrawingRecorder::UseCachedDrawingIfPossible(
-            graphics_context, frame_overlay, DisplayItem::kFrameOverlay))
-      return;
-    DrawingRecorder recorder(graphics_context, frame_overlay,
-                             DisplayItem::kFrameOverlay, view_rect);
-    graphics_context.FillRect(
-        view_rect, Color::FromSkColor(color_),
-        PaintAutoDarkMode(layout_view->StyleRef(),
-                          DarkModeFilter::ElementRole::kBackground));
-  }
-
-  // TODO(https://crbug.com/1351544): This should be an SkColor4f or a Color.
-  const SkColor color_;
-};
-
-}  // namespace
-
-template <>
-struct DowncastTraits<FrameColorOverlay> {
-  static bool AllowFrom(const FrameOverlay::Delegate& frame_overlay) {
-    return true;
-  }
-};
-
-std::optional<SkColor> LocalFrame::GetFrameOverlayColor() const {
-  if (!frame_color_overlay_)
-    return std::nullopt;
-  return To<FrameColorOverlay>(*frame_color_overlay_->GetDelegate()).GetColor();
-}
-
-void LocalFrame::SetFrameColorOverlay(SkColor color) {
-  if (frame_color_overlay_)
-    frame_color_overlay_.Release()->Destroy();
-
-  if (color == SK_ColorTRANSPARENT)
-    return;
-
-  frame_color_overlay_ = MakeGarbageCollected<FrameOverlay>(
-      this, std::make_unique<FrameColorOverlay>(color));
-}
-
-void LocalFrame::UpdateFrameColorOverlayPrePaint() {
-  if (frame_color_overlay_)
-    frame_color_overlay_->UpdatePrePaint();
-}
-
-void LocalFrame::PaintFrameColorOverlay(GraphicsContext& context) {
-  if (frame_color_overlay_)
-    frame_color_overlay_->Paint(context);
 }
 
 void LocalFrame::ForciblyPurgeV8Memory() {

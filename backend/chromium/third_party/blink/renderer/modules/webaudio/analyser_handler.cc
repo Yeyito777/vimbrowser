@@ -212,7 +212,7 @@ void AnalyserHandler::CheckNumberOfChannelsForInput(AudioNodeInput* input) {
 
   AudioHandler::CheckNumberOfChannelsForInput(input);
 
-  Context()->GetDeferredTaskHandler().UpdatePullStatusWithFeatureCheck(this);
+  UpdatePullStatusIfNeeded();
 }
 
 }  // namespace blink

@@ -104,7 +104,7 @@ dictionary SetHTMLUnsafeOptions {
 
     // DOM Parsing and Serialization
     // https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#the-innerhtml-property
-    [CEReactions, RuntimeCallStatsCounter=ElementInnerHTML, RaisesException=Setter] attribute (TrustedHTML or [LegacyNullToEmptyString] DOMString) innerHTML;
+    [CEReactions, RaisesException=Setter] attribute (TrustedHTML or [LegacyNullToEmptyString] DOMString) innerHTML;
     [CEReactions, RaisesException=Setter] attribute (TrustedHTML or [LegacyNullToEmptyString] DOMString) outerHTML;
     [CEReactions, RaisesException] void insertAdjacentHTML(DOMString position, (TrustedHTML or DOMString) text);
 
@@ -127,7 +127,7 @@ dictionary SetHTMLUnsafeOptions {
     // CSSOM View Module
     // https://drafts.csswg.org/cssom-view/#extension-to-the-element-interface
     [Measure] DOMRectList getClientRects();
-    [Affects=Nothing, Measure, RuntimeCallStatsCounter=ElementGetBoundingClientRect, ImplementedAs=GetBoundingClientRectForBinding] DOMRect getBoundingClientRect();
+    [Affects=Nothing, Measure, ImplementedAs=GetBoundingClientRectForBinding] DOMRect getBoundingClientRect();
 
     // https://drafts.csswg.org/cssom-view/#dom-element-checkvisibility
     [MeasureAs=ElementCheckVisibility] boolean checkVisibility(optional CheckVisibilityOptions options = {});

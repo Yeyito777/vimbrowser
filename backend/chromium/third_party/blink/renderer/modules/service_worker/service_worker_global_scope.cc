@@ -717,8 +717,7 @@ bool ServiceWorkerGlobalScope::FetchClassicImportedScript(
 
 ResourceLoadScheduler::ThrottleOptionOverride
 ServiceWorkerGlobalScope::GetThrottleOptionOverride() const {
-  if (is_installing_ && base::FeatureList::IsEnabled(
-                            features::kThrottleInstallingServiceWorker)) {
+  if (is_installing_) {
     return ResourceLoadScheduler::ThrottleOptionOverride::
         kStoppableAsThrottleable;
   }
@@ -782,7 +781,9 @@ bool ServiceWorkerGlobalScope::HasRangeFetchEvent(
 }
 
 int ServiceWorkerGlobalScope::GetOutstandingThrottledLimit() const {
-  return features::kInstallingServiceWorkerOutstandingThrottledLimit.Get();
+  // The same as for background main frames. In trials it did not cause many
+  // timeouts and more installs succeeded.
+  return 3;
 }
 
 // Note that ServiceWorkers can be for cross-origin iframes, and that it might
@@ -1037,21 +1038,15 @@ void ServiceWorkerGlobalScope::SetIsInstalling(bool is_installing) {
   if (is_installing) {
     // Mark the scheduler as "hidden" to enable network throttling while the
     // service worker is installing.
-    if (base::FeatureList::IsEnabled(
-            features::kThrottleInstallingServiceWorker)) {
-      GetThread()->GetScheduler()->OnLifecycleStateChanged(
+    GetThread()->GetScheduler()->OnLifecycleStateChanged(
           scheduler::SchedulingLifecycleState::kHidden);
-    }
     return;
   }
 
   // Disable any network throttling that was enabled while the service worker
   // was in the installing state.
-  if (base::FeatureList::IsEnabled(
-          features::kThrottleInstallingServiceWorker)) {
-    GetThread()->GetScheduler()->OnLifecycleStateChanged(
+  GetThread()->GetScheduler()->OnLifecycleStateChanged(
         scheduler::SchedulingLifecycleState::kNotThrottled);
-  }
 }
 
 mojo::PendingRemote<mojom::blink::CacheStorage>
@@ -1354,7 +1349,6 @@ void ServiceWorkerGlobalScope::InitializeGlobalScope(
     mojom::blink::ServiceWorkerRegistrationObjectInfoPtr registration_info,
     mojom::blink::ServiceWorkerObjectInfoPtr service_worker_info,
     mojom::blink::FetchHandlerExistence fetch_hander_existence,
-    mojom::blink::AncestorFrameType ancestor_frame_type,
     const blink::BlinkStorageKey& storage_key) {
   DCHECK(IsContextThread());
   DCHECK(!global_scope_initialized_);
@@ -1381,8 +1375,6 @@ void ServiceWorkerGlobalScope::InitializeGlobalScope(
       GetExecutionContext(), std::move(service_worker_info));
 
   SetFetchHandlerExistence(fetch_hander_existence);
-
-  ancestor_frame_type_ = ancestor_frame_type;
 
   global_scope_initialized_ = true;
   if (!pause_evaluation_)
@@ -1750,11 +1742,6 @@ void ServiceWorkerGlobalScope::NoteRespondedToFetchEvent(
   }
   if (it->value.total_count == 0)
     unresponded_fetch_event_counts_.erase(it);
-}
-
-bool ServiceWorkerGlobalScope::IsInFencedFrame() const {
-  return GetAncestorFrameType() ==
-         mojom::blink::AncestorFrameType::kFencedFrame;
 }
 
 void ServiceWorkerGlobalScope::NotifyWebSocketActivity() {

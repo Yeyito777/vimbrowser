@@ -61,7 +61,6 @@ struct MenuItemInfo {
   base::i18n::TextDirection text_direction =
       base::i18n::TextDirection::UNKNOWN_DIRECTION;
   std::vector<MenuItemInfo> sub_menu_items;
-  bool has_text_direction_override = false;
   bool enabled = false;
   bool checked = false;
   bool force_show_accelerator_for_item;

@@ -173,7 +173,6 @@ void ResetWheelAndTouchEventHandlerProperties(LocalFrame& frame) {
 
 bool IsCompositedOutermostMainFrame(WebLocalFrameImpl* web_frame) {
   return web_frame->GetFrame()->IsMainFrame() &&
-         !web_frame->IsInFencedFrameTree() &&
          web_frame->ViewImpl()->does_composite();
 }
 
@@ -406,15 +405,6 @@ void LocalFrameClientImpl::DidFinishSameDocumentNavigation(
   // TODO(dglazkov): Does this need to be called for subframes?
   web_frame_->ViewImpl()->DidCommitLoad(should_create_history_entry, true);
   if (web_frame_->Client()) {
-    // The history sequence number always goes to the compositor, for
-    // correctness in CompositedOuterMainFrame cases.
-    if (IsCompositedOutermostMainFrame(web_frame_)) {
-      WebFrameWidgetImpl* frame_widget = web_frame_->FrameWidgetImpl();
-      // The outermost mainframe must have a frame widget.
-      CHECK(frame_widget);
-      frame_widget->PropagateHistorySequenceNumberToCompositor();
-    }
-
     web_frame_->Client()->DidFinishSameDocumentNavigation(
         commit_type, is_synchronously_committed, same_document_navigation_type,
         is_client_redirect, same_document_metrics_token);
@@ -511,7 +501,6 @@ void LocalFrameClientImpl::BeginNavigation(
     WebFrameLoadType frame_load_type,
     mojom::blink::ForceHistoryPush force_history_push,
     bool is_client_redirect,
-    bool is_unfenced_top_navigation,
     mojom::blink::TriggeringEventInfo triggering_event_info,
     network::mojom::CSPDisposition
         should_check_main_world_content_security_policy,
@@ -524,9 +513,7 @@ void LocalFrameClientImpl::BeginNavigation(
     mojo::PendingRemote<mojom::blink::NavigationStateKeepAliveHandle>
         initiator_navigation_state_keep_alive_handle,
     bool is_container_initiated,
-    bool has_rel_opener,
-    mojo::PendingReceiver<mojom::blink::NavigationResumeDeferredCommitListener>
-        resume_defer_commit_listener) {
+    bool has_rel_opener) {
   if (!web_frame_->Client()) {
     return;
   }
@@ -544,7 +531,6 @@ void LocalFrameClientImpl::BeginNavigation(
   navigation_info->navigation_type = type;
   navigation_info->navigation_policy = static_cast<WebNavigationPolicy>(policy);
   navigation_info->has_transient_user_activation = request.HasUserGesture();
-  navigation_info->is_unfenced_top_navigation = is_unfenced_top_navigation;
   navigation_info->frame_load_type = frame_load_type;
   navigation_info->is_client_redirect = is_client_redirect;
   navigation_info->triggering_event_info = triggering_event_info;
@@ -684,9 +670,6 @@ void LocalFrameClientImpl::BeginNavigation(
 
   navigation_info->href_translate = href_translate;
   navigation_info->is_container_initiated = is_container_initiated;
-  navigation_info->resume_defer_commit_listener = CrossVariantMojoReceiver<
-      mojom::NavigationResumeDeferredCommitListenerInterfaceBase>(
-      std::move(resume_defer_commit_listener));
 
   web_frame_->Client()->BeginNavigation(std::move(navigation_info));
 }

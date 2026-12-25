@@ -364,7 +364,6 @@ void ChromeClientImpl::FinishScrollFocusedEditableIntoView(
     mojom::blink::ScrollIntoViewParamsPtr params) {
   DCHECK(web_view_);
   DCHECK(web_view_->MainFrameImpl());
-  DCHECK(!web_view_->IsFencedFrameRoot());
   web_view_->FinishScrollFocusedEditableIntoView(caret_rect_in_root_frame,
                                                  std::move(params));
 }
@@ -524,7 +523,7 @@ gfx::Rect ChromeClientImpl::LocalRootToScreenDIPs(
       WebLocalFrameImpl::FromFrame(frame)->LocalRootFrameWidget();
 
   gfx::Rect rect_in_widget;
-  if (widget->ForTopMostMainFrame()) {
+  if (widget->ForMainFrame()) {
     rect_in_widget = frame.GetPage()->GetVisualViewport().RootFrameToViewport(
         rect_in_local_root);
   } else {
@@ -580,13 +579,9 @@ float ChromeClientImpl::InputEventsScaleForEmulation() const {
   return web_view_->GetDevToolsEmulator()->InputEventsScaleForEmulation();
 }
 
-void ChromeClientImpl::ContentsSizeChanged(LocalFrame* frame,
-                                           const gfx::Size& size) const {
+void ChromeClientImpl::ContentsSizeChanged() const {
   DCHECK(web_view_);
   web_view_->DidChangeContentsSize();
-
-  WebLocalFrameImpl* webframe = WebLocalFrameImpl::FromFrame(frame);
-  webframe->DidChangeContentsSize(size);
 }
 
 bool ChromeClientImpl::DoubleTapToZoomEnabled() const {
@@ -1158,12 +1153,6 @@ void ChromeClientImpl::NotifyPopupOpeningObservers() const {
 gfx::Vector2dF ChromeClientImpl::ElasticOverscroll() const {
   DCHECK(web_view_);
   return web_view_->ElasticOverscroll();
-}
-
-void ChromeClientImpl::DidUpdateTextAutosizerPageInfo(
-    const mojom::blink::TextAutosizerPageInfo& page_info) {
-  DCHECK(web_view_);
-  web_view_->TextAutosizerPageInfoChanged(page_info);
 }
 
 void ChromeClientImpl::DocumentDetached(Document& document) {

@@ -80,8 +80,6 @@
 #include "third_party/blink/renderer/platform/p2p/socket_dispatcher.h"
 #include "third_party/blink/renderer/platform/peerconnection/audio_codec_factory.h"
 #include "third_party/blink/renderer/platform/peerconnection/video_codec_factory.h"
-#include "third_party/blink/renderer/platform/peerconnection/vsync_provider.h"
-#include "third_party/blink/renderer/platform/peerconnection/vsync_tick_provider.h"
 #include "third_party/blink/renderer/platform/peerconnection/webrtc_util.h"
 #include "third_party/blink/renderer/platform/scheduler/public/post_cross_thread_task.h"
 #include "third_party/blink/renderer/platform/wtf/bind_post_task.h"
@@ -163,11 +161,6 @@ class PeerConnectionStaticDeps {
     if (chrome_worker_thread_.IsRunning()) {
       chrome_worker_thread_.task_runner()->DeleteSoon(
           FROM_HERE, std::move(decode_metronome_source_));
-
-      if (encode_metronome_source_) {
-        chrome_worker_thread_.task_runner()->DeleteSoon(
-            FROM_HERE, std::move(encode_metronome_source_));
-      }
     }
   }
 
@@ -176,63 +169,22 @@ class PeerConnectionStaticDeps {
     return decode_metronome_source_->CreateWebRtcMetronome();
   }
 
-  std::unique_ptr<webrtc::Metronome> MaybeCreateEncodeMetronome() {
-    if (encode_metronome_source_) {
-      return encode_metronome_source_->CreateWebRtcMetronome();
-    } else {
-      return nullptr;
-    }
-  }
-
-  void EnsureVsyncProvider(ExecutionContext& context) {
-    if (!vsync_tick_provider_) {
-      vsync_provider_.emplace(
-          Platform::Current()->VideoFrameCompositorTaskRunner(),
-          To<LocalDOMWindow>(context)
-              .GetFrame()
-              ->GetPage()
-              ->GetChromeClient()
-              .GetFrameSinkId(To<LocalDOMWindow>(context).GetFrame())
-              .client_id());
-      vsync_tick_provider_ = VSyncTickProvider::Create(
-          *vsync_provider_, chrome_worker_thread_.task_runner(),
-          base::MakeRefCounted<TimerBasedTickProvider>(
-              features::kVSyncDecodingHiddenOccludedTickDuration.Get()));
-    }
-  }
-
   void EnsureChromeThreadsStarted(ExecutionContext& context) {
     if (!chrome_signaling_thread_.IsRunning()) {
-      chrome_signaling_thread_.StartWithOptions(
-          base::Thread::Options(base::ThreadType::kDefault));
+      chrome_signaling_thread_.Start();
     }
 
     if (!chrome_worker_thread_.IsRunning()) {
-      chrome_worker_thread_.StartWithOptions(base::Thread::Options(
-          base::FeatureList::IsEnabled(features::kWebRtcUseMediaThreadTypes)
-              ? base::ThreadType::kAudioProcessing
-              : base::ThreadType::kDefault));
+      chrome_worker_thread_.Start();
     }
     // To allow sending to the signaling/worker threads.
     webrtc::ThreadWrapper::EnsureForCurrentMessageLoop();
     webrtc::ThreadWrapper::current()->set_send_allowed(true);
     if (!decode_metronome_source_) {
-      if (base::FeatureList::IsEnabled(features::kVSyncDecoding)) {
-        EnsureVsyncProvider(context);
-        decode_metronome_source_ =
-            std::make_unique<MetronomeSource>(vsync_tick_provider_);
-      } else {
-        auto tick_provider = base::MakeRefCounted<TimerBasedTickProvider>(
-            TimerBasedTickProvider::kDefaultPeriod);
-        decode_metronome_source_ =
-            std::make_unique<MetronomeSource>(std::move(tick_provider));
-      }
-    }
-    if (base::FeatureList::IsEnabled(features::kVSyncEncoding) &&
-        !encode_metronome_source_) {
-      EnsureVsyncProvider(context);
-      encode_metronome_source_ =
-          std::make_unique<MetronomeSource>(vsync_tick_provider_);
+      auto tick_provider = base::MakeRefCounted<TimerBasedTickProvider>(
+          TimerBasedTickProvider::kDefaultPeriod);
+      decode_metronome_source_ =
+          std::make_unique<MetronomeSource>(std::move(tick_provider));
     }
   }
 
@@ -287,10 +239,9 @@ class PeerConnectionStaticDeps {
   base::Thread chrome_signaling_thread_;
   base::Thread chrome_worker_thread_;
 
-  // Metronome source used for driving decoding and encoding, created from
+  // Metronome source used for driving decoding, created from
   // renderer main thread, always used and destroyed on `chrome_worker_thread_`.
   std::unique_ptr<MetronomeSource> decode_metronome_source_;
-  std::unique_ptr<MetronomeSource> encode_metronome_source_;
 
   // WaitableEvents for observing thread initialization.
   base::WaitableEvent init_signaling_event{
@@ -302,10 +253,6 @@ class PeerConnectionStaticDeps {
   base::WaitableEvent init_network_event{
       base::WaitableEvent::ResetPolicy::MANUAL,
       base::WaitableEvent::InitialState::NOT_SIGNALED};
-
-  // Generates VSync ticks, these two are always allocated together.
-  std::optional<VSyncProviderImpl> vsync_provider_;
-  scoped_refptr<MetronomeSource::TickProvider> vsync_tick_provider_;
 
   THREAD_CHECKER(thread_checker_);
 };
@@ -572,7 +519,6 @@ void PeerConnectionDependencyFactory::InitializeSignalingThread(
   }
   pcf_deps.env = WebRtcEnvironment();
   pcf_deps.decode_metronome = StaticDeps().CreateDecodeMetronome();
-  pcf_deps.encode_metronome = StaticDeps().MaybeCreateEncodeMetronome();
   pcf_deps.event_log_factory = std::make_unique<webrtc::RtcEventLogFactory>();
   pcf_deps.adm = audio_device_.get();
   pcf_deps.audio_encoder_factory = blink::CreateWebrtcAudioEncoderFactory();

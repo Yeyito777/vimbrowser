@@ -59,10 +59,6 @@ extern "C" {
 #include "jpeglib.h"
 }
 
-#if defined(ARCH_CPU_BIG_ENDIAN)
-#error Blink assumes a little-endian target.
-#endif
-
 #if defined(JCS_ALPHA_EXTENSIONS)
 #define TURBO_JPEG_RGB_SWIZZLE
 #if SK_B32_SHIFT  // Output little-endian RGBA pixels (Android).

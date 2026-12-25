@@ -395,12 +395,8 @@ RenderWidgetHostImpl::RenderWidgetHostImpl(
           this),
       frame_sink_id_(frame_sink_id),
       compositor_metric_recorder_(
-          (frame_tree && frame_tree->is_primary())
-              ? std::make_unique<CompositorMetricRecorder>(this)
-              : nullptr) {
-  // The page should be hidden during prerendering.
-  CHECK(!frame_tree_ || !frame_tree_->is_prerendering() || hidden);
-
+          frame_tree ? std::make_unique<CompositorMetricRecorder>(this)
+                     : nullptr) {
   CHECK(delegate_);
   CHECK_NE(IPC::mojom::kRoutingIdNone, routing_id_);
   CHECK(base::ThreadPoolInstance::Get());
@@ -429,7 +425,7 @@ RenderWidgetHostImpl::RenderWidgetHostImpl(
   agent_scheduling_group_->GetProcess()->AddPriorityClient(this);
 
   SetupRenderInputRouter();
-  if (!frame_tree || !frame_tree->is_primary()) {
+  if (!frame_tree) {
     // We are preserving the old behavior for non-primary frames because the
     // paint-holding signal seems missing in non-primary frames, and more
     // importantly, releasing input early is fine in this case because the page
@@ -805,9 +801,6 @@ void RenderWidgetHostImpl::WasHidden() {
 void RenderWidgetHostImpl::WasShown(
     blink::mojom::RecordContentToVisibleTimeRequestPtr
         record_tab_switch_time_request) {
-  // The page should never be visible during prerendering.
-  CHECK(!frame_tree_ || !frame_tree_->is_prerendering());
-
   if (!is_hidden_) {
     return;
   }
@@ -1261,7 +1254,6 @@ void RenderWidgetHostImpl::LostFocus() {
   if (owner_delegate_) {
     owner_delegate_->RenderWidgetLostFocus();
   }
-  has_lost_focus_ = true;
 }
 
 void RenderWidgetHostImpl::Focus() {
@@ -2809,68 +2801,6 @@ bool RenderWidgetHostImpl::StoredVisualPropertiesNeedsUpdate(
              new_visual_properties.is_pinch_gesture_active ||
          old_visual_properties->root_widget_viewport_segments !=
              new_visual_properties.root_widget_viewport_segments;
-}
-
-void RenderWidgetHostImpl::AutoscrollStart(const gfx::PointF& position) {
-  GetView()->OnAutoscrollStart();
-  sent_autoscroll_scroll_begin_ = false;
-  autoscroll_in_progress_ = true;
-  delegate()->GetInputEventRouter()->SetAutoScrollInProgress(
-      autoscroll_in_progress_);
-  autoscroll_start_position_ = position;
-}
-
-void RenderWidgetHostImpl::AutoscrollFling(const gfx::Vector2dF& velocity) {
-  CHECK(autoscroll_in_progress_);
-  if (!sent_autoscroll_scroll_begin_ && velocity != gfx::Vector2dF()) {
-    // Send a GSB event with valid delta hints.
-    WebGestureEvent scroll_begin =
-        blink::SyntheticWebGestureEventBuilder::Build(
-            WebInputEvent::Type::kGestureScrollBegin,
-            blink::WebGestureDevice::kSyntheticAutoscroll);
-    scroll_begin.SetPositionInWidget(autoscroll_start_position_);
-    scroll_begin.data.scroll_begin.delta_x_hint = velocity.x();
-    scroll_begin.data.scroll_begin.delta_y_hint = velocity.y();
-
-    GetRenderInputRouter()->ForwardGestureEventWithLatencyInfo(
-        scroll_begin, ui::LatencyInfo());
-    sent_autoscroll_scroll_begin_ = true;
-  }
-
-  WebGestureEvent event = blink::SyntheticWebGestureEventBuilder::Build(
-      WebInputEvent::Type::kGestureFlingStart,
-      blink::WebGestureDevice::kSyntheticAutoscroll);
-  event.SetPositionInWidget(autoscroll_start_position_);
-  event.data.fling_start.velocity_x = velocity.x();
-  event.data.fling_start.velocity_y = velocity.y();
-
-  GetRenderInputRouter()->ForwardGestureEventWithLatencyInfo(event,
-                                                             ui::LatencyInfo());
-}
-
-void RenderWidgetHostImpl::AutoscrollEnd() {
-  autoscroll_in_progress_ = false;
-
-  delegate()->GetInputEventRouter()->SetAutoScrollInProgress(
-      autoscroll_in_progress_);
-  // Don't send a GFC if no GSB is sent.
-  if (!sent_autoscroll_scroll_begin_) {
-    return;
-  }
-
-  sent_autoscroll_scroll_begin_ = false;
-  WebGestureEvent cancel_event = blink::SyntheticWebGestureEventBuilder::Build(
-      WebInputEvent::Type::kGestureFlingCancel,
-      blink::WebGestureDevice::kSyntheticAutoscroll);
-  cancel_event.data.fling_cancel.prevent_boosting = true;
-  cancel_event.SetPositionInWidget(autoscroll_start_position_);
-
-  GetRenderInputRouter()->ForwardGestureEventWithLatencyInfo(cancel_event,
-                                                             ui::LatencyInfo());
-}
-
-bool RenderWidgetHostImpl::IsAutoscrollInProgress() {
-  return autoscroll_in_progress_;
 }
 
 TouchEmulatorImpl* RenderWidgetHostImpl::GetTouchEmulator(

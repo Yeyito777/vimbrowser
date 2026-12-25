@@ -122,25 +122,6 @@ net::Error ConvertMojoResultToNetError(MojoResult result) {
   }
 }
 
-MojoResult ConvertNetErrorToMojoResult(net::Error net_error) {
-  // Note: For now, only return specific errors that our obervers care about.
-  switch (net_error) {
-    case net::OK:
-      return MOJO_RESULT_OK;
-    case net::ERR_FILE_NOT_FOUND:
-      return MOJO_RESULT_NOT_FOUND;
-    case net::ERR_ACCESS_DENIED:
-      return MOJO_RESULT_PERMISSION_DENIED;
-    case net::ERR_INSUFFICIENT_RESOURCES:
-      return MOJO_RESULT_RESOURCE_EXHAUSTED;
-    case net::ERR_ABORTED:
-    case net::ERR_CONNECTION_ABORTED:
-      return MOJO_RESULT_ABORTED;
-    default:
-      return MOJO_RESULT_UNKNOWN;
-  }
-}
-
 class FileURLDirectoryLoader
     : public network::mojom::URLLoader,
       public net::DirectoryLister::DirectoryListerDelegate {

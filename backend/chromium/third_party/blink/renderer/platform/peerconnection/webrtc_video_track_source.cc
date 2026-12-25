@@ -23,11 +23,6 @@
 
 namespace {
 
-// Enables premapping of GMBs if the consumer wants mapped frames.
-// This helps with webrtc encode time measurements reducing unnecessary
-// adaptations.
-BASE_FEATURE(kWebrtcVideoTrackSourcePremap, base::FEATURE_ENABLED_BY_DEFAULT);
-
 constexpr int kMaxPendingFrames = 5;
 
 gfx::Rect CropRectangle(const gfx::Rect& input_rect,
@@ -218,8 +213,7 @@ void WebRtcVideoTrackSource::OnFrameCaptured(
   // If the feedback has reached the capturer, this is a no-op as the frame is
   // premapped. Otherwise it moves the mapping out of the encode operation,
   // thus not inflating the encode time metrics.
-  if (base::FeatureList::IsEnabled(kWebrtcVideoTrackSourcePremap) &&
-      adapter_resources_->GetFeedback().require_mapped_frame &&
+  if (adapter_resources_->GetFeedback().require_mapped_frame &&
       current_frame->HasMappableSharedImage() &&
       current_frame->AsyncMappingIsNonBlocking()) {
     using CallbackWithFrame =
@@ -294,17 +288,13 @@ void WebRtcVideoTrackSource::ComputeMetadataAndDeliverFrame(
   int64_t timestamp_us = timestamp_aligner_.TranslateTimestamp(
       frame->timestamp().InMicroseconds(), time_posted_us);
   if (frame->metadata().capture_begin_time.has_value()) {
-    if (base::FeatureList::IsEnabled(
-            features::kWebRtcUseCaptureBeginTimestamp)) {
-      timestamp_us = frame->metadata().capture_begin_time->ToInternalValue();
-    }
+    timestamp_us = frame->metadata().capture_begin_time->ToInternalValue();
   }
 
   std::optional<webrtc::Timestamp> presentation_timestamp;
   // Set |presentation_timestamp| to capture_begin_time if available, else use
   // frame->timestamp().
-  if (base::FeatureList::IsEnabled(features::kWebRtcUseCaptureBeginTimestamp) &&
-      frame->metadata().capture_begin_time) {
+  if (frame->metadata().capture_begin_time) {
     presentation_timestamp = webrtc::Timestamp::Micros(
         frame->metadata().capture_begin_time->ToInternalValue());
   } else if (!frame->timestamp().is_inf()) {

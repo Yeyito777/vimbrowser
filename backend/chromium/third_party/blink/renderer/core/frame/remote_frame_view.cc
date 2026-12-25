@@ -6,7 +6,6 @@
 
 #include <algorithm>
 
-#include "base/feature_list.h"
 #include "base/trace_event/trace_event.h"
 #include "third_party/blink/public/common/frame/frame_owner_element_type.h"
 #include "third_party/blink/public/common/page/page_zoom.h"
@@ -28,11 +27,7 @@
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/transform_util.h"
 
-
 namespace blink {
-
-BASE_FEATURE(kSkipUnnecessaryRemoteFrameGeometryPropagation,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 
 RemoteFrameView::RemoteFrameView(RemoteFrame* remote_frame)
     : FrameView(gfx::Rect()), remote_frame_(remote_frame) {
@@ -96,7 +91,6 @@ void RemoteFrameView::SetViewportIntersection(
     const mojom::blink::ViewportIntersectionState& intersection_state) {
   TRACE_EVENT0("blink", __PRETTY_FUNCTION__);
   mojom::blink::ViewportIntersectionState new_state(intersection_state);
-  new_state.compositor_visible_rect = compositing_rect_;
 
   auto is_equal = [](mojom::blink::ViewportIntersectionState& a,
                      mojom::blink::ViewportIntersectionState& b,
@@ -111,26 +105,21 @@ void RemoteFrameView::SetViewportIntersection(
   };
 
   bool needs_update;
-  if (base::FeatureList::IsEnabled(
-          kSkipUnnecessaryRemoteFrameGeometryPropagation)) {
-    // When the remote frame is not intersecting with the viewport, we don't
-    // need to propagate up to date outermost frame scroll offsets, since they
-    // are not relevant in this case. This is a non-trivial saving, since
-    // common pages can have 10+ remote frames, and the scroll offset changes at
-    // every frame while scrolling. Since the interface used to talk to the
-    // remote frames is (a) a Channel-assocaited interface, and (b) goes through
-    // CrossProcessFrameConnector in the browser process, this incurs a *lot* of
-    // context switches.
-    bool outside_viewport =
-        frame_visibility() &&
-        (*frame_visibility() == mojom::blink::FrameVisibility::kNotRendered ||
-         *frame_visibility() ==
-             mojom::blink::FrameVisibility::kRenderedOutOfViewport);
-    needs_update =
-        !is_equal(last_intersection_state_, new_state, outside_viewport);
-  } else {
-    needs_update = !last_intersection_state_.Equals(new_state);
-  }
+  // When the remote frame is not intersecting with the viewport, we don't
+  // need to propagate up to date outermost frame scroll offsets, since they
+  // are not relevant in this case. This is a non-trivial saving, since
+  // common pages can have 10+ remote frames, and the scroll offset changes at
+  // every frame while scrolling. Since the interface used to talk to the
+  // remote frames is (a) a Channel-assocaited interface, and (b) goes through
+  // CrossProcessFrameConnector in the browser process, this incurs a *lot* of
+  // context switches.
+  bool outside_viewport =
+      frame_visibility() &&
+      (*frame_visibility() == mojom::blink::FrameVisibility::kNotRendered ||
+       *frame_visibility() ==
+           mojom::blink::FrameVisibility::kRenderedOutOfViewport);
+  needs_update =
+      !is_equal(last_intersection_state_, new_state, outside_viewport);
 
   if (needs_update) {
     last_intersection_state_ = new_state;

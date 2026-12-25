@@ -36,6 +36,7 @@
 
 #include "base/format_macros.h"
 #include "base/time/time.h"
+#include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "third_party/blink/renderer/bindings/core/v8/js_based_event_listener.h"
 #include "third_party/blink/renderer/bindings/core/v8/js_event_listener.h"
 #include "third_party/blink/renderer/bindings/core/v8/to_v8_traits.h"
@@ -593,20 +594,6 @@ bool EventTarget::AddEventListenerInternal(
   auto* execution_context = GetExecutionContext();
   if (!execution_context)
     return false;
-
-  // Unload/Beforeunload handlers are not allowed in fenced frames.
-  if (event_type == event_type_names::kUnload ||
-      event_type == event_type_names::kBeforeunload) {
-    if (const LocalDOMWindow* window = ExecutingWindow()) {
-      if (const LocalFrame* frame = window->GetFrame()) {
-        if (frame->IsInFencedFrameTree()) {
-          window->PrintErrorMessage(
-              "unload/beforeunload handlers are prohibited in fenced frames.");
-          return false;
-        }
-      }
-    }
-  }
 
   // Consider `Permissions-Policy: unload` unless the deprecation trial is in
   // effect.

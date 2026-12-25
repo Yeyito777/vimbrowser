@@ -238,7 +238,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequest(
   new_request->headers.AddHeadersFromString(request_info.begin_params->headers);
   new_request->devtools_accepted_stream_types =
       request_info.devtools_accepted_stream_types;
-  // For ResourceType purposes, fenced frames are considered a kSubFrame.
   new_request->resource_type =
       static_cast<int>(request_info.is_outermost_main_frame
                            ? blink::mojom::ResourceType::kMainFrame
@@ -310,10 +309,6 @@ bool IsSameOriginRedirect(const std::vector<GURL>& url_chain) {
 // contains the 'allow-same-site-none-cookies' value and the override should be
 // applied as the frame's ancestors are all same-site.
 bool ShouldAllowSameSiteNoneCookiesInSandbox(FrameTreeNode& frame_tree_node) {
-  if (frame_tree_node.IsInFencedFrameTree()) {
-    return false;
-  }
-
   RenderFrameHostImpl* frame = frame_tree_node.current_frame_host();
   return frame &&
          frame->active_sandbox_flags() !=
@@ -386,15 +381,11 @@ void CheckParsedHeadersEquals(const network::mojom::ParsedHeadersPtr& lhs,
   CHECK(mojo::Equals(adjusted_lhs->link_headers, rhs->link_headers));
   CHECK(mojo::Equals(adjusted_lhs->timing_allow_origin,
                      rhs->timing_allow_origin));
-  CHECK(mojo::Equals(adjusted_lhs->supports_loading_mode,
-                     rhs->supports_loading_mode));
   CHECK(mojo::Equals(adjusted_lhs->reporting_endpoints,
                      rhs->reporting_endpoints));
   CHECK(mojo::Equals(adjusted_lhs->cookie_indices, rhs->cookie_indices));
   CHECK(mojo::Equals(adjusted_lhs->no_vary_search_with_parse_error,
                      rhs->no_vary_search_with_parse_error));
-  CHECK(mojo::Equals(adjusted_lhs->allow_cross_origin_event_reporting,
-                     rhs->allow_cross_origin_event_reporting));
   NOTREACHED() << "The parsed headers don't match, but we don't know which "
                   "field does not match. Please add a DCHECK before this one "
                   "checking for the missing field.";
@@ -464,9 +455,7 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequestForNavigation(
   if (is_main_frame) {
     // When set, `update_first_party_url_on_redirect` will cause a
     // server-redirect to update the URL used to determine if cookies are
-    // first-party. Since fenced frames are main frames in terms of cookie
-    // partitioning, this needs to be `is_main_frame` rather than
-    // `is_outermost_main_frame`.
+    // first-party.
     new_request->update_first_party_url_on_redirect = true;
 
     // Navigation responses for the top-level document are able to be used as
@@ -1123,8 +1112,7 @@ NavigationURLLoaderImpl::CreateNonNetworkLoaderFactory(
   bool handled = GetContentClient()->browser()->HandleExternalProtocol(
       resource_request.url, web_contents_getter,
       frame_tree_node->frame_tree_node_id(), navigation_ui_data,
-      request_info.is_primary_main_frame,
-      frame_tree_node->IsInFencedFrameTree(), request_info.sandbox_flags,
+      request_info.is_primary_main_frame, request_info.sandbox_flags,
       static_cast<ui::PageTransition>(resource_request.transition_type),
       resource_request.has_user_gesture, initiating_origin,
       request_info.initiator_document_token
@@ -1138,8 +1126,7 @@ NavigationURLLoaderImpl::CreateNonNetworkLoaderFactory(
     handled = GetContentClient()->browser()->HandleExternalProtocol(
         web_contents_getter, frame_tree_node->frame_tree_node_id(),
         navigation_ui_data, request_info.is_primary_main_frame,
-        frame_tree_node->IsInFencedFrameTree(), request_info.sandbox_flags,
-        resource_request, initiating_origin,
+        request_info.sandbox_flags, resource_request, initiating_origin,
         request_info.initiator_document_token
             ? RenderFrameHostImpl::FromDocumentToken(
                   request_info.initiator_process_id,

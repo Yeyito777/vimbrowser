@@ -40,7 +40,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/to_v8_traits.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_context_snapshot.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_gc_for_context_dispose.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_html_document.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_initializer.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_page_popup_controller_binding.h"
@@ -84,8 +83,7 @@ void LocalWindowProxy::Trace(Visitor* visitor) const {
   WindowProxy::Trace(visitor);
 }
 
-void LocalWindowProxy::DisposeContext(Lifecycle next_status,
-                                      FrameReuseStatus frame_reuse_status) {
+void LocalWindowProxy::DisposeContext(Lifecycle next_status) {
   DCHECK(next_status == Lifecycle::kV8MemoryIsForciblyPurged ||
          next_status == Lifecycle::kGlobalObjectIsDetached ||
          next_status == Lifecycle::kFrameIsDetached ||
@@ -145,9 +143,8 @@ void LocalWindowProxy::DisposeContext(Lifecycle next_status,
   // It's likely that disposing the context has created a lot of
   // garbage. Notify V8 about this so it'll have a chance of cleaning
   // it up when idle.
-  V8GCForContextDispose::Instance().NotifyContextDisposed(
-      script_state_->GetIsolate(), GetFrame()->IsMainFrame(),
-      frame_reuse_status);
+  script_state_->GetIsolate()->ContextDisposedNotification(
+      !GetFrame()->IsMainFrame());
 
   DCHECK_EQ(lifecycle_, Lifecycle::kContextIsInitialized);
   lifecycle_ = next_status;

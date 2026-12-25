@@ -23,7 +23,6 @@ import "third_party/blink/public/mojom/frame/fullscreen.mojom";
 import "third_party/blink/public/mojom/frame/intrinsic_sizing_info.mojom";
 import "third_party/blink/public/mojom/frame/lifecycle.mojom";
 import "third_party/blink/public/mojom/frame/policy_container.mojom";
-import "third_party/blink/public/mojom/frame/text_autosizer_page_info.mojom";
 import "third_party/blink/public/mojom/frame/tree_scope_type.mojom";
 import "third_party/blink/public/mojom/frame/triggering_event_info.mojom";
 import "third_party/blink/public/mojom/frame/user_activation_notification_type.mojom";
@@ -45,10 +44,9 @@ import "ui/gfx/geometry/mojom/geometry.mojom";
 import "url/mojom/origin.mojom";
 import "url/mojom/url.mojom";
 
-// Struct for communication channels of the RemoteMainFrame in blink.
+// Struct for communication channels of a remote main frame.
 struct RemoteMainFrameInterfaces {
   pending_associated_remote<blink.mojom.RemoteMainFrameHost> main_frame_host;
-  pending_associated_receiver<blink.mojom.RemoteMainFrame> main_frame;
 };
 
 // Struct for passing RemoteFrame interfaces from renderer.
@@ -123,14 +121,6 @@ struct OpenURLParams {
   ui.mojom.WindowOpenDisposition disposition;
   bool should_replace_current_entry;
   bool user_gesture;
-
-  // Whether this should be interpreted as a navigation to _unfencedTop,
-  // i.e. to the outermost frame from a fenced frame in a renderer process that
-  // doesn't get a handle to that frame.
-  // The disposition should always be CURRENT_TAB when this flag is set;
-  // the browser will target the outermost frame instead of the current frame.
-  // TODO(crbug.com/1315802): Refactor _unfencedTop handling.
-  bool is_unfenced_top_navigation = false;
 
   // Extra information about the triggering of the OpenURL.
   blink.mojom.TriggeringEventInfo triggering_event_info;
@@ -474,20 +464,6 @@ interface RemoteFrame {
   //
   // `params`: An array of the root's immediate children.
   CreateRemoteChildren(array<CreateRemoteChildParams> params);
-};
-
-// Implemented in Blink, this interface defines remote main-frame-specific
-// methods that will be invoked from the browser process (e.g.
-// content::RenderFrameProxyHost).
-//
-// There is only ever one remote main frame for a given tab in all renderer
-// processes.
-//
-// This interface will only be provided when the RemoteFrame is a main frame.
-interface RemoteMainFrame {
-  // Makes the TextAutosizerPageInfo received from a local main frame available
-  // to remote main frame renderers.
-  UpdateTextAutosizerPageInfo(blink.mojom.TextAutosizerPageInfo page_info);
 };
 
 // Implemented in Browser, this interface defines remote-main-frame-specific

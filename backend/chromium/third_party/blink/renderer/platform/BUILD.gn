@@ -67,30 +67,6 @@ blink_python_runner("runtime_enabled_features") {
   ]
 }
 
-blink_python_runner("runtime_feature_state_override_context") {
-  script = "../build/scripts/make_runtime_feature_state_override_context.py"
-
-  inputs = scripts_for_json5_files + [
-             "../build/scripts/make_runtime_features_utilities.py",
-             "../build/scripts/make_runtime_features.py",
-             "runtime_enabled_features.json5",
-             "runtime_enabled_features.override.json5",
-             "../build/scripts/templates/runtime_feature_state_override_context.h.tmpl",
-             "../build/scripts/templates/runtime_feature_state_override_context.cc.tmpl",
-           ]
-  outputs = [
-    "$blink_platform_output_dir/runtime_feature_state/runtime_feature_state_override_context.cc",
-    "$blink_platform_output_dir/runtime_feature_state/runtime_feature_state_override_context.h",
-  ]
-
-  args = [
-    rebase_path("runtime_enabled_features.json5", root_build_dir),
-    "--output_dir",
-    rebase_path("$blink_platform_output_dir/runtime_feature_state",
-                root_build_dir),
-  ]
-}
-
 blink_python_runner("color_data") {
   script = "../build/scripts/gperf.py"
 
@@ -155,12 +131,10 @@ group("make_platform_generated") {
     "//third_party/blink/renderer/*",
   ]
   public_deps = [
-    ":bindings_buildflags",
     ":character_data",
     ":color_data",
     ":font_family_names",
     ":runtime_enabled_features",
-    ":runtime_feature_state_override_context",
     "//third_party/blink/public:buildflags",
     "//third_party/blink/public/common:buildflags",
     "//third_party/blink/renderer/platform/heap:blink_heap_buildflags",
@@ -232,34 +206,6 @@ group("blink_platform_public_deps") {
     "//v8",
   ]
   public_configs = [ "//third_party/blink/renderer:features" ]
-}
-
-declare_args() {
-  runtime_call_stats_count_everything = false
-
-  # Enable TRACE_EVENT instrumentation for Blink bindings.
-  # Disabled by default as it increases binary size.
-  enable_blink_bindings_tracing = extended_tracing_enabled
-}
-
-# ZSTD compression support has a binary size cost, don't include it on
-# size-constrained platforms.
-#
-# TODO(lizeb): Android is not as much size-constrained on high-end ARM64
-# devices, enable this later there as well. But since this is an experiment,
-# gather data on other platforms first.
-_is_size_constrained_platform = is_fuchsia
-has_zstd_compression = !_is_size_constrained_platform
-
-buildflag_header("bindings_buildflags") {
-  header = "buildflags.h"
-  header_dir = "third_party/blink/renderer/platform/bindings"
-
-  flags = [
-    "RCS_COUNT_EVERYTHING=$runtime_call_stats_count_everything",
-    "BLINK_BINDINGS_TRACE_ENABLED=$enable_blink_bindings_tracing",
-    "HAS_ZSTD_COMPRESSION=$has_zstd_compression",
-  ]
 }
 
 config("blink_platform_implementation") {
@@ -353,7 +299,6 @@ component("platform") {
     "audio/cone_effect.cc",
     "audio/cone_effect.h",
     "audio/cpu/arm/vector_math_neon.h",
-    "audio/cpu/mips/vector_math_msa.h",
     "audio/cpu/x86/vector_math_avx.cc",
     "audio/cpu/x86/vector_math_avx.h",
     "audio/cpu/x86/vector_math_impl.h",
@@ -466,8 +411,6 @@ component("platform") {
     "bindings/parkable_string.h",
     "bindings/parkable_string_manager.cc",
     "bindings/parkable_string_manager.h",
-    "bindings/runtime_call_stats.cc",
-    "bindings/runtime_call_stats.h",
     "bindings/scoped_persistent.h",
     "bindings/script_forbidden_scope.cc",
     "bindings/script_forbidden_scope.h",
@@ -526,7 +469,6 @@ component("platform") {
     "context_lifecycle_notifier.h",
     "context_lifecycle_observer.cc",
     "context_lifecycle_observer.h",
-    "cpu/mips/common_macros_msa.h",
     "crypto.cc",
     "crypto.h",
     "crypto_result.h",
@@ -839,8 +781,6 @@ component("platform") {
     "graphics/canvas_2d_color_params.cc",
     "graphics/canvas_2d_color_params.h",
     "graphics/canvas_deferred_paint_record.h",
-    "graphics/canvas_hibernation_handler.cc",
-    "graphics/canvas_hibernation_handler.h",
     "graphics/canvas_non2d_snapshot_provider_bitmap.cc",
     "graphics/canvas_non2d_snapshot_provider_bitmap.h",
     "graphics/canvas_resource.cc",
@@ -879,8 +819,6 @@ component("platform") {
     "graphics/compositor_filter_operations.cc",
     "graphics/compositor_filter_operations.h",
     "graphics/cpu/arm/webgl_image_conversion_neon.h",
-    "graphics/cpu/loongarch64/webgl_image_conversion_lsx.h",
-    "graphics/cpu/mips/webgl_image_conversion_msa.h",
     "graphics/cpu/x86/webgl_image_conversion_sse.h",
     "graphics/crossfade_generated_image.cc",
     "graphics/crossfade_generated_image.h",
@@ -1347,10 +1285,6 @@ component("platform") {
     "peerconnection/video_codec_factory.h",
     "peerconnection/video_encoder_state_observer.h",
     "peerconnection/video_encoder_state_observer_impl.h",
-    "peerconnection/vsync_provider.cc",
-    "peerconnection/vsync_provider.h",
-    "peerconnection/vsync_tick_provider.cc",
-    "peerconnection/vsync_tick_provider.h",
     "peerconnection/webrtc_audio_sink.cc",
     "peerconnection/webrtc_audio_sink.h",
     "peerconnection/webrtc_decoding_info_handler.cc",
@@ -1545,10 +1479,6 @@ component("platform") {
     "widget/input/main_thread_event_queue_task.h",
     "widget/input/main_thread_event_queue_task_list.cc",
     "widget/input/main_thread_event_queue_task_list.h",
-    "widget/input/prediction/filter_factory.cc",
-    "widget/input/prediction/filter_factory.h",
-    "widget/input/prediction/predictor_factory.cc",
-    "widget/input/prediction/predictor_factory.h",
     "widget/input/scroll_predictor.cc",
     "widget/input/scroll_predictor.h",
     "widget/input/widget_base_input_handler.cc",
@@ -1568,8 +1498,7 @@ component("platform") {
   # Add in the generated files.
   sources += get_target_outputs(":character_data") +
              get_target_outputs(":color_data") +
-             get_target_outputs(":font_family_names") +
-             get_target_outputs(":runtime_feature_state_override_context")
+             get_target_outputs(":font_family_names")
 
   foreach(_output, get_target_outputs(":runtime_enabled_features")) {
     if (get_path_info(_output, "extension") != "pickle") {
@@ -1715,10 +1644,9 @@ component("platform") {
     "//third_party/icu",
     "//third_party/libgav1:libgav1_parser",
     "//third_party/libyuv",
-    "//third_party/one_euro_filter",
-    "//third_party/snappy",
     "//third_party/webrtc_overrides:webrtc_component",
-    "//third_party/zlib/google:compression_utils",
+    "//third_party/zstd:compress",
+    "//third_party/zstd:decompress",
     "//ui/base/cursor/mojom:cursor_type_blink",
     "//ui/base/prediction",
     "//ui/color",
@@ -1728,13 +1656,6 @@ component("platform") {
     "//ui/gfx/mojom",
     "//ui/native_theme",
   ]
-
-  if (has_zstd_compression) {
-    deps += [
-      "//third_party/zstd:compress",
-      "//third_party/zstd:decompress",
-    ]
-  }
 
   if (use_dawn) {
     sources += [

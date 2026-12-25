@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/core/workers/threaded_messaging_proxy_base.h"
 
-#include "base/feature_list.h"
 #include "base/synchronization/waitable_event.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/platform/task_type.h"
@@ -68,13 +67,7 @@ bool ThreadedMessagingProxyBase::InitializeWorkerThread(
   DCHECK(IsParentContextThread());
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  // This is used only if kWorkerThreadRespectTermRequest is enabled,
-  // and is dedicated worker.
-  WorkerGlobalScope* worker_scope = nullptr;
-  if (base::FeatureList::IsEnabled(
-          blink::features::kWorkerThreadRespectTermRequest)) {
-    worker_scope = DynamicTo<WorkerGlobalScope>(execution_context_.Get());
-  }
+  auto* worker_scope = DynamicTo<WorkerGlobalScope>(execution_context_.Get());
 
   // Quickly returns if the current thread has already been terminated.
   if (worker_scope && worker_scope->GetThread()->IsRequestedToTerminate()) {

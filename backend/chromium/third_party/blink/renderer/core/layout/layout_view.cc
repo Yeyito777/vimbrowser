@@ -72,7 +72,7 @@
 #include "ui/display/screen_info.h"
 #include "ui/gfx/geometry/quad_f.h"
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 #include "third_party/blink/renderer/platform/fonts/font_cache.h"
 #endif
 
@@ -431,10 +431,7 @@ bool LayoutView::MapToVisualRectInAncestorSpaceInternal(
     // scale + visual viewport location). The GeometryMapper viewport fast path
     // includes this transform; keep the slow path consistent.
     if (apply_viewport_transform &&
-        GetFrameView()->GetFrame().IsOutermostMainFrame() &&
-        base::FeatureList::IsEnabled(
-            blink::features::
-                kVisualRectMappingApplyLocalVisualViewportTransform)) {
+        GetFrameView()->GetFrame().IsOutermostMainFrame()) {
       // Convert from root-frame coordinates into visual-viewport coordinates.
       // This applies the visual viewport's location and page scale (pinch-zoom)
       // so viewport mapping remains consistent between the slow path and the
@@ -777,7 +774,7 @@ const LayoutBox& LayoutView::RootBox() const {
 
 void LayoutView::LayoutRoot() {
   NOT_DESTROYED();
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   // The font code in FontPlatformData does not have a direct connection to the
   // document, the frame or anything from which we could retrieve the device
   // scale factor. After using zoom for DSF, the GraphicsContext does only ever

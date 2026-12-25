@@ -17,11 +17,6 @@
 namespace blink {
 namespace scheduler {
 
-EventLoop::PauseMicrotasksHandle::~PauseMicrotasksHandle() {
-  CHECK_GT(loop_->microtasks_pause_count_, 0);
-  --loop_->microtasks_pause_count_;
-}
-
 EventLoop::EventLoop(Delegate* delegate,
                      v8::Isolate* isolate,
                      std::unique_ptr<v8::MicrotaskQueue> microtask_queue)
@@ -74,7 +69,7 @@ void EventLoop::RunEndOfMicrotaskCheckpointTasks() {
 }
 
 void EventLoop::PerformMicrotaskCheckpoint() {
-  if (AreMicrotasksPaused() || ScriptForbiddenScope::IsScriptForbidden()) {
+  if (ScriptForbiddenScope::IsScriptForbidden()) {
     return;
   }
 
@@ -107,10 +102,6 @@ void EventLoop::DetachScheduler(FrameOrWorkerScheduler* scheduler) {
 
 bool EventLoop::IsSchedulerAttachedForTest(FrameOrWorkerScheduler* scheduler) {
   return schedulers_.Contains(scheduler);
-}
-
-std::unique_ptr<EventLoop::PauseMicrotasksHandle> EventLoop::PauseMicrotasks() {
-  return base::WrapUnique(new PauseMicrotasksHandle(this));
 }
 
 // static

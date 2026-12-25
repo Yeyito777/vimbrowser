@@ -46,7 +46,6 @@ struct FrameLoadRequest;
 // A RemoteFrame is a frame that is possibly hosted outside this process.
 class CORE_EXPORT RemoteFrame final : public Frame,
                                       public ChildFrameCompositor,
-                                      public mojom::blink::RemoteMainFrame,
                                       public mojom::blink::RemoteFrame {
  public:
   // Returns the RemoteFrame for the given |frame_token|.
@@ -238,18 +237,6 @@ class CORE_EXPORT RemoteFrame final : public Frame,
 
   void SetOpener(Frame* opener) override;
 
-  // blink::mojom::RemoteMainFrame overrides:
-  //
-  // Use to transfer TextAutosizer state from the local main frame renderer to
-  // remote main frame renderers.
-  void UpdateTextAutosizerPageInfo(
-      mojom::blink::TextAutosizerPageInfoPtr page_info) override;
-
-  // Indicate that this frame was attached as a MainFrame.
-  void WasAttachedAsRemoteMainFrame(
-      mojo::PendingAssociatedReceiver<mojom::blink::RemoteMainFrame>
-          main_frame);
-
   RemoteFrameToken GetRemoteFrameToken() const {
     return GetFrameToken().GetAs<RemoteFrameToken>();
   }
@@ -318,8 +305,6 @@ class CORE_EXPORT RemoteFrame final : public Frame,
       remote_frame_host_remote_{nullptr};
   HeapMojoAssociatedReceiver<mojom::blink::RemoteFrame, RemoteFrame> receiver_{
       this, nullptr};
-  HeapMojoAssociatedReceiver<mojom::blink::RemoteMainFrame, RemoteFrame>
-      main_frame_receiver_{this, nullptr};
   scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
 };
 

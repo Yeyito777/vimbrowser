@@ -15,12 +15,9 @@ import "url/mojom/origin.mojom";
 import "url/mojom/url.mojom";
 
 // DEPRECATED. Consider using network::mojom::RequestDestination instead.
-// TODO(bokan): Consider renaming kMainFrame and kSubFrame to better reflect
-// embedded frame trees like fenced frames (e.g. kMainFrame to
-// kOutermostMainFrame and kSubFrame to kEmbeddedFrame?)
 enum ResourceType {
   kMainFrame = 0,  // top level page
-  kSubFrame = 1,  // frame or iframe (or fenced frame)
+  kSubFrame = 1,  // frame or iframe
   kStylesheet = 2,  // a CSS stylesheet
   kScript = 3,  // an external script
   kImage = 4,  // an image (jpg/gif/png/etc)
@@ -114,11 +111,6 @@ struct ResourceLoadInfo {
 
   // The timing info.
   network.mojom.LoadTimingInfo load_timing_info;
-
-  // The size of the response body before removing any content encodings.
-  // Does not include redirects or sub-requests issued at lower levels (range
-  // requests or auth). Does include bytes from the cache.
-  mojo_base.mojom.ByteCount raw_body_bytes;
 
   // The total amount of data received from network after SSL decoding and proxy
   // handling. Pertains only to the last request, i.e. reset on redirects, but

@@ -51,7 +51,6 @@ class SiteInstance;
 struct LoadCommittedDetails;
 
 #if BUILDFLAG(IS_ANDROID)
-class NavigationEntryScreenshotCache;
 #endif  // BUILDFLAG(IS_ANDROID)
 
 // NavigationControllerImpl is 1:1 with FrameTree. See comments on the base
@@ -154,7 +153,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
   // what this means.
   void CreateInitialEntry();
 
-
   // Starts a navigation in a newly created subframe as part of a history
   // navigation. Returns true if the history navigation could start, false
   // otherwise.  If this returns false, the caller should do a regular
@@ -182,7 +180,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
                                   soft_navigation_heuristics_task_id,
                               base::TimeTicks actual_navigation_start);
 
-
   // Called when a document requests a navigation through a
   // RenderFrameProxyHost.
   void NavigateFromFrameProxy(
@@ -208,9 +205,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
       bool started_by_ad,
       base::TimeTicks actual_navigation_start_time,
       base::TimeTicks navigation_start_time,
-      bool is_embedder_initiated_fenced_frame_navigation = false,
-      bool is_unfenced_top_navigation = false,
-      bool force_new_browsing_instance = false,
       bool is_container_initiated = false,
       bool has_rel_opener = false,
       net::StorageAccessApiStatus storage_access_api_status =
@@ -429,14 +423,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
   // API history entries as well.
   static bool ShouldProtectUrlInNavigationApi(
       network::mojom::ReferrerPolicy referrer_policy);
-
-  // Whether to maintain a session history with just one entry.
-  //
-  // This returns true for a page in preview mode and for fenced frames.
-  // Explainer:
-  // https://github.com/jeremyroman/alternate-loading-modes/blob/main/browsing-context.md#session-history)
-  bool ShouldMaintainTrivialSessionHistory(
-      const FrameTreeNode* frame_tree_node) const;
 
   // Called when the referrer policy changes. It updates whether to protect the
   // url in the navigation API.
@@ -701,8 +687,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
       base::TimeTicks actual_navigation_start_time,
       base::TimeTicks navigation_start_time,
       bool from_frame_proxy,
-      bool is_embedder_initiated_fenced_frame_navigation = false,
-      bool is_unfenced_top_navigation = false,
       bool is_container_initiated = false,
       net::StorageAccessApiStatus storage_access_api_status =
           net::StorageAccessApiStatus::kNone);
@@ -826,7 +810,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
   void InsertOrReplaceEntry(
       std::unique_ptr<NavigationEntryImpl> entry,
       bool replace,
-      bool is_in_fenced_frame_tree,
       ScopedDeferredNavigationStateChangeNotifier* deferred_notifier = nullptr);
 
   // Removes the entry at |index|, as long as it is not the current entry.
@@ -866,7 +849,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
   // should not be skipped on the back/forward UI. Returns nullopt if no such
   // entry exists.
   std::optional<int> GetIndexForGoForwardWithSkipping(int from_index);
-
 
   // History Manipulation intervention:
   // The previous document that started this navigation needs to be skipped in

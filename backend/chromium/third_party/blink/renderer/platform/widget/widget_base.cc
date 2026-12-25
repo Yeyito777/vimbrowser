@@ -289,10 +289,7 @@ void WidgetBase::Shutdown(bool delay_release) {
         base::SingleThreadTaskRunner::GetCurrentDefault();
     base::TimeDelta task_delay(base::Seconds(0));
     if (delay_release) {
-      CHECK(base::FeatureList::IsEnabled(
-          blink::features::kDelayLayerTreeViewDeletionOnLocalSwap));
-      task_delay =
-          features::kDelayLayerTreeViewDeletionOnLocalSwapTaskDelayParam.Get();
+      task_delay = base::Milliseconds(1000);
     }
     cleanup_runner->PostNonNestableDelayedTask(
         FROM_HERE,
@@ -344,8 +341,6 @@ void WidgetBase::DisconnectLayerTreeView(WidgetBase* new_widget,
     new_widget->layer_tree_view_ = std::move(layer_tree_view_);
     layer_tree_view_ = nullptr;
   } else if (delay_release) {
-    CHECK(base::FeatureList::IsEnabled(
-        blink::features::kDelayLayerTreeViewDeletionOnLocalSwap));
     // Detach the LayerTreeView now without attaching it to anything else. The
     // actual release of the LayerTreeView and its resources will happen later,
     // see also the task posted in `Shutdown()`.
@@ -671,8 +666,7 @@ void WidgetBase::RequestNewLayerTreeFrameSink(
   params.embedder_params->compositor_task_runner =
       Platform::Current()->CompositorThreadTaskRunner();
 
-  if (base::FeatureList::IsEnabled(features::kDirectCompositorThreadIpc) &&
-      params.embedder_params->compositor_task_runner) {
+  if (params.embedder_params->compositor_task_runner) {
     params.embedder_params->use_direct_client_receiver = true;
   }
 
@@ -1052,17 +1046,7 @@ void WidgetBase::ClearTextInputState() {
 }
 
 void WidgetBase::ShowVirtualKeyboardOnElementFocus() {
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_IOS_TVOS)
-  // On ChromeOS, virtual keyboard is triggered only when users leave the
-  // mouse button or the finger and a text input element is focused at that
-  // time. Focus event itself shouldn't trigger virtual keyboard.
-  // On tvOS, the system keyboard takes the entire screen, so we want to show
-  // it only when an input field is explicitly tapped rather than when an
-  // element is focused.
-  UpdateTextInputState();
-#else
   ShowVirtualKeyboard();
-#endif
 }
 
 void WidgetBase::ProcessTouchAction(cc::TouchAction touch_action) {
@@ -1186,10 +1170,6 @@ void WidgetBase::SetHidden(bool hidden) {
     FlushInputProcessedCallback();
 
   SetCompositorVisible(!is_hidden_);
-
-  if (widget_input_handler_manager_) {
-    widget_input_handler_manager_->SetHidden(is_hidden_);
-  }
 }
 
 ui::TextInputType WidgetBase::GetTextInputType() {
@@ -1384,24 +1364,12 @@ void WidgetBase::OnImeEventGuardFinish(ImeEventGuard* guard) {
   // are ignored. These must explicitly be updated once finished handling the
   // ime event.
   UpdateSelectionBounds();
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  if (guard->show_virtual_keyboard())
-    ShowVirtualKeyboard();
-  else
-    UpdateTextInputState();
-#endif
 }
 
 void WidgetBase::RequestAnimationAfterDelay(const base::TimeDelta& delay,
                                             bool urgent) {
   if (delay.is_zero()) {
-    // See the comment in MainThreadEventQueue::QueueEvent() explaining why we
-    // use "IsEligibleForThrottleMainFrameTo60Hz()".
-    bool urgent_for_input =
-        input_handler_.handling_input_event() &&
-        ::features::IsEligibleForThrottleMainFrameTo60Hz() &&
-        base::FeatureList::IsEnabled(features::kUrgentMainFrameForInput);
-    client_->ScheduleAnimation(urgent || urgent_for_input);
+    client_->ScheduleAnimation(urgent);
     return;
   }
 
@@ -1417,10 +1385,7 @@ void WidgetBase::RequestAnimationAfterDelay(const base::TimeDelta& delay,
 }
 
 void WidgetBase::RequestAnimationAfterDelayTimerFired(TimerBase*) {
-  bool urgent_for_input =
-      input_handler_.handling_input_event() &&
-      base::FeatureList::IsEnabled(features::kUrgentMainFrameForInput);
-  client_->ScheduleAnimation(/*urgent=*/urgent_for_input);
+  client_->ScheduleAnimation(/*urgent=*/false);
 }
 
 float WidgetBase::GetOriginalDeviceScaleFactor() const {
@@ -1567,8 +1532,7 @@ LCDTextPreference WidgetBase::ComputeLCDTextPreference() const {
   if (screen_infos_.current().device_scale_factor >= 1.5f) {
     return LCDTextPreference::kIgnored;
   }
-  if (command_line.HasSwitch(switches::kEnablePreferCompositingToLCDText) ||
-      base::FeatureList::IsEnabled(features::kPreferCompositingToLCDText)) {
+  if (command_line.HasSwitch(switches::kEnablePreferCompositingToLCDText)) {
     return LCDTextPreference::kWeaklyPreferred;
   }
   return LCDTextPreference::kStronglyPreferred;
@@ -1638,12 +1602,6 @@ std::optional<int> WidgetBase::GetMaxRenderBufferBounds() const {
   return Platform::Current()->IsGpuCompositingDisabled()
              ? max_render_buffer_bounds_sw_
              : max_render_buffer_bounds_gpu_;
-}
-
-void WidgetBase::OnDevToolsSessionConnectionChanged(bool attached) {
-  if (widget_input_handler_manager_) {
-    widget_input_handler_manager_->OnDevToolsSessionConnectionChanged(attached);
-  }
 }
 
 void WidgetBase::RequestBeginMainFrameNotExpected(bool requested) {

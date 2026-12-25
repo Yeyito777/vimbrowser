@@ -23,7 +23,6 @@
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
 #include "base/containers/span.h"
-#include "base/feature_list.h"
 #include "base/memory/raw_ref.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/notreached.h"
@@ -361,11 +360,7 @@ String LineJoinName(LineJoin join) {
 constexpr size_t kColorCacheMaxSize = 8;
 
 Canvas2DRecorderContext::Canvas2DRecorderContext(float effective_zoom)
-    : effective_zoom_(effective_zoom),
-      path2d_use_paint_cache_(
-          base::FeatureList::IsEnabled(features::kPath2DPaintCache)
-              ? UsePaintCache::kEnabled
-              : UsePaintCache::kDisabled) {
+    : effective_zoom_(effective_zoom) {
   state_stack_.push_back(MakeGarbageCollected<CanvasRenderingContext2DState>());
 }
 
@@ -1303,7 +1298,7 @@ void Canvas2DRecorderContext::fill(Path2D* dom_path,
 void Canvas2DRecorderContext::FillPathImpl(Path2D* dom_path,
                                            SkPathFillType winding_rule) {
   DrawPathInternal(*dom_path, CanvasRenderingContext2DState::kFillPaintType,
-                   winding_rule, path2d_use_paint_cache_);
+                   winding_rule, UsePaintCache::kDisabled);
 }
 
 void Canvas2DRecorderContext::stroke() {
@@ -1313,7 +1308,7 @@ void Canvas2DRecorderContext::stroke() {
 
 void Canvas2DRecorderContext::stroke(Path2D* dom_path) {
   DrawPathInternal(*dom_path, CanvasRenderingContext2DState::kStrokePaintType,
-                   SkPathFillType::kWinding, path2d_use_paint_cache_);
+                   SkPathFillType::kWinding, UsePaintCache::kDisabled);
 }
 
 void Canvas2DRecorderContext::fillRect(double x,
@@ -1438,7 +1433,7 @@ void Canvas2DRecorderContext::clip(const V8CanvasFillRule& winding_rule) {
 
 void Canvas2DRecorderContext::clip(Path2D* dom_path,
                                    const V8CanvasFillRule& winding_rule) {
-  ClipInternal(dom_path->GetPath(), winding_rule, path2d_use_paint_cache_);
+  ClipInternal(dom_path->GetPath(), winding_rule, UsePaintCache::kDisabled);
 }
 
 bool Canvas2DRecorderContext::isPointInPath(

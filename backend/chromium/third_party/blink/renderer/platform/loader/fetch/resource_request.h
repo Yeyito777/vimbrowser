@@ -471,9 +471,6 @@ class PLATFORM_EXPORT ResourceRequestHead {
   void SetClientDataHeader(const String& value) { client_data_header_ = value; }
   const String& GetClientDataHeader() const { return client_data_header_; }
 
-  void SetPurposeHeader(const String& value) { purpose_header_ = value; }
-  const String& GetPurposeHeader() const { return purpose_header_; }
-
   // A V8 stack id string describing where the request was initiated. DevTools
   // can use this to display the initiator call stack when debugging a process
   // that later intercepts the request, e.g., in a service worker fetch event
@@ -703,7 +700,6 @@ class PLATFORM_EXPORT ResourceRequestHead {
   String devtools_id_;
   String requested_with_header_;
   String client_data_header_;
-  String purpose_header_;
 
   std::optional<String> devtools_stack_id_;
 

@@ -48,12 +48,6 @@ constexpr double kDefaultMaxBackgroundThrottlingDelayInSeconds = 0;
 constexpr base::TimeDelta kThrottlingDelayAfterBackgrounding =
     base::Seconds(10);
 
-// The amount of time to wait before suspending shared timers, and loading
-// etc. after the renderer has been backgrounded. This is used only if
-// background suspension is enabled.
-constexpr base::TimeDelta kDefaultDelayForBackgroundTabFreezing =
-    base::Minutes(1);
-
 // Duration of a throttled wake up.
 constexpr base::TimeDelta kThrottledWakeUpDuration = base::Milliseconds(3);
 
@@ -62,7 +56,7 @@ constexpr base::TimeDelta kThrottledWakeUpDuration = base::Milliseconds(3);
 constexpr base::TimeDelta
     kTimeToInhibitIntensiveThrottlingOnTitleOrFaviconUpdate = base::Seconds(3);
 
-constexpr base::TimeDelta kDefaultDelayForTrackingIPCsPostedToCachedFrames =
+constexpr base::TimeDelta kDelayForTrackingIPCsPostedToCachedFrames =
     base::Seconds(15);
 
 // Values coming from the field trial config are interpreted as follows:
@@ -123,28 +117,6 @@ BackgroundThrottlingSettings GetBackgroundThrottlingSettings() {
   return settings;
 }
 
-base::TimeDelta GetDelayForBackgroundTabFreezing() {
-  static const base::FeatureParam<int> kDelayForBackgroundTabFreezingMillis{
-      &features::kStopInBackground, "DelayForBackgroundTabFreezingMills",
-      static_cast<int>(kDefaultDelayForBackgroundTabFreezing.InMilliseconds())};
-  return base::Milliseconds(kDelayForBackgroundTabFreezingMillis.Get());
-}
-
-base::TimeDelta GetTimeToDelayIPCTrackingWhileStoredInBackForwardCache() {
-  if (base::FeatureList::IsEnabled(
-          features::kLogUnexpectedIPCPostedToBackForwardCachedDocuments)) {
-    static const base::FeatureParam<int>
-        kDelayForLoggingUnexpectedIPCPostedToBckForwardCacheMillis{
-            &features::kLogUnexpectedIPCPostedToBackForwardCachedDocuments,
-            "delay_before_tracking_ms",
-            static_cast<int>(kDefaultDelayForTrackingIPCsPostedToCachedFrames
-                                 .InMilliseconds())};
-    return base::Milliseconds(
-        kDelayForLoggingUnexpectedIPCPostedToBckForwardCacheMillis.Get());
-  }
-  return kDefaultDelayForTrackingIPCsPostedToCachedFrames;
-}
-
 }  // namespace
 
 constexpr base::TimeDelta PageSchedulerImpl::kDefaultThrottledWakeUpInterval;
@@ -167,11 +139,7 @@ PageSchedulerImpl::PageSchedulerImpl(
       is_cpu_time_throttled_(false),
       are_wake_ups_intensively_throttled_(false),
       had_recent_title_or_favicon_update_(false),
-      delegate_(delegate),
-      delay_for_background_tab_freezing_(GetDelayForBackgroundTabFreezing()),
-      unimportant_timers_throttled_wake_up_interval_(base::Milliseconds(
-          features::kUnimportantFrameTimersThrottledWakeUpIntervalMills
-              .Get())) {
+      delegate_(delegate) {
   do_throttle_cpu_time_callback_.Reset(base::BindRepeating(
       &PageSchedulerImpl::DoThrottleCPUTime, base::Unretained(this)));
   do_intensively_throttle_wake_ups_callback_.Reset(
@@ -187,13 +155,10 @@ PageSchedulerImpl::PageSchedulerImpl(
 PageSchedulerImpl::~PageSchedulerImpl() {
   // TODO(alexclarke): Find out why we can't rely on the web view outliving the
   // frame.
-  {
-    PolicyUpdater policy_updater;
-    for (FrameSchedulerImpl* frame_scheduler : frame_schedulers_) {
-      frame_scheduler->OnPageSchedulerDeletion(policy_updater);
-    }
-    agent_group_scheduler_->RemovePageScheduler(this);
+  for (FrameSchedulerImpl* frame_scheduler : frame_schedulers_) {
+    frame_scheduler->OnPageSchedulerDeletion();
   }
+  agent_group_scheduler_->RemovePageScheduler(this);
 
   main_thread_scheduler_->RemovePageScheduler(this);
 }
@@ -215,7 +180,7 @@ void PageSchedulerImpl::SetPageVisible(bool page_visible) {
   page_visibility_changed_time_ = main_thread_scheduler_->NowTicks();
 
   for (FrameSchedulerImpl* frame_scheduler : frame_schedulers_) {
-    frame_scheduler->OnPageVisibilityChange(page_visibility_, policy_updater);
+    frame_scheduler->OnPageVisibilityChange(page_visibility_);
   }
 
   UpdatePolicyOnVisibilityChange(policy_updater);
@@ -244,12 +209,10 @@ void PageSchedulerImpl::SetPageFrozen(bool frozen) {
 
 void PageSchedulerImpl::SetPageFrozenImpl(
     bool frozen,
-    PolicyUpdater& policy_updater,
-    base::MemoryReductionTaskContext called_from) {
+    PolicyUpdater& policy_updater) {
   // Only pages owned by web views can be frozen.
   DCHECK(!frozen || IsOrdinary());
 
-  update_frozen_state_timer_.Stop();
   if (is_frozen_ == frozen)
     return;
   is_frozen_ = frozen;
@@ -259,7 +222,7 @@ void PageSchedulerImpl::SetPageFrozenImpl(
   }
   policy_updater.UpdatePagePolicy(this);
   if (frozen) {
-    main_thread_scheduler_->OnPageFrozen(called_from);
+    main_thread_scheduler_->OnPageFrozen();
     if (audio_state_ == AudioState::kRecentlyAudible) {
       // A recently audible page is being frozen before the audio silent timer
       // fired, which can happen if freezing from outside the scheduler (e.g.
@@ -302,15 +265,14 @@ void PageSchedulerImpl::SetPageBackForwardCached(
         *main_thread_scheduler_->ControlTaskRunner(), FROM_HERE,
         base::BindRepeating(&PageSchedulerImpl::SetUpIPCTaskDetection,
                             GetWeakPtr()),
-        GetTimeToDelayIPCTrackingWhileStoredInBackForwardCache());
+        kDelayForTrackingIPCsPostedToCachedFrames);
     // If the page is already frozen, the subsequent call to SetPageFrozen() is
     // a no-op and won't trigger a policy update. The update must be triggered
     // here to ensure policies are correctly updated for the BFCache state.
     // TODO(crbug.com/406420935): This policy update is needed for BFCache
     // eviction-triggering messages. The flag allows us to measure the
     // performance cost of introducing the update here.
-    if (base::FeatureList::IsEnabled(features::kBFCacheWithSharedWorker) &&
-        is_frozen_) {
+    if (is_frozen_) {
       const bool has_bfcache_runnable_queue = std::ranges::any_of(
           frame_schedulers_, [](const FrameSchedulerImpl* frame_scheduler) {
             return std::ranges::any_of(
@@ -370,10 +332,9 @@ void PageSchedulerImpl::RegisterFrameSchedulerImpl(
 std::unique_ptr<blink::FrameScheduler> PageSchedulerImpl::CreateFrameScheduler(
     FrameScheduler::Delegate* delegate,
     const LocalFrameToken& frame_token,
-    bool is_in_embedded_frame_tree,
     FrameScheduler::FrameType frame_type) {
   auto frame_scheduler = std::make_unique<FrameSchedulerImpl>(
-      this, delegate, frame_token, is_in_embedded_frame_tree, frame_type);
+      this, delegate, frame_token, frame_type);
   RegisterFrameSchedulerImpl(frame_scheduler.get());
   return frame_scheduler;
 }
@@ -491,7 +452,6 @@ bool PageSchedulerImpl::IsWaitingForMainFrameContentfulPaint() const {
   return std::ranges::any_of(
       frame_schedulers_, [](const FrameSchedulerImpl* fs) {
         return fs->IsWaitingForContentfulPaint() &&
-               !fs->IsInEmbeddedFrameTree() &&
                fs->GetFrameType() == FrameScheduler::FrameType::kMainFrame;
       });
 }
@@ -500,7 +460,6 @@ bool PageSchedulerImpl::IsWaitingForMainFrameMeaningfulPaint() const {
   return std::ranges::any_of(
       frame_schedulers_, [](const FrameSchedulerImpl* fs) {
         return fs->IsWaitingForMeaningfulPaint() &&
-               !fs->IsInEmbeddedFrameTree() &&
                fs->GetFrameType() == FrameScheduler::FrameType::kMainFrame;
       });
 }
@@ -517,13 +476,6 @@ void PageSchedulerImpl::WriteIntoTrace(perfetto::TracedValue context,
     dict.Add("cpu_time_budget_pool", [&](perfetto::TracedValue context) {
       cpu_time_budget_pool_->WriteIntoTrace(std::move(context), now);
     });
-  }
-  if (unimportant_wake_up_budget_pool_) {
-    dict.Add("unimportant_wake_up_budget_pool",
-             [&](perfetto::TracedValue context) {
-               unimportant_wake_up_budget_pool_->WriteIntoTrace(
-                   std::move(context), now);
-             });
   }
   if (hidden_wake_up_budget_pool_) {
     dict.Add("hidden_wake_up_budget_pool", [&](perfetto::TracedValue context) {
@@ -578,9 +530,6 @@ WakeUpBudgetPool* PageSchedulerImpl::GetWakeUpBudgetPool(
     case ThrottlingType::kNone: {
       return nullptr;
     }
-    case ThrottlingType::kForegroundUnimportant: {
-      return unimportant_wake_up_budget_pool_.get();
-    }
     case ThrottlingType::kBackground: {
       return hidden_wake_up_budget_pool_.get();
     }
@@ -633,9 +582,6 @@ void PageSchedulerImpl::MaybeInitializeWakeUpBudgetPools(
   if (HasWakeUpBudgetPools())
     return;
 
-  unimportant_wake_up_budget_pool_ = std::make_unique<WakeUpBudgetPool>(
-      "Page - Foreground Wake Up Throttling - Visible Unimportant & "
-      "Cross-Origin to Main Frame");
   hidden_wake_up_budget_pool_ = std::make_unique<WakeUpBudgetPool>(
       "Page - Hidden Wake Up Throttling - Hidden & Cross-Origin to Main "
       "Frame, Or Background Page");
@@ -759,8 +705,6 @@ void PageSchedulerImpl::UpdateWakeUpBudgetPools(base::LazyNow* lazy_now) {
   if (!same_origin_intensive_wake_up_budget_pool_)
     return;
 
-  unimportant_wake_up_budget_pool_->SetWakeUpInterval(
-      lazy_now->Now(), unimportant_timers_throttled_wake_up_interval_);
   hidden_wake_up_budget_pool_->SetWakeUpInterval(
       lazy_now->Now(), kDefaultThrottledWakeUpInterval);
   same_origin_intensive_wake_up_budget_pool_->SetWakeUpInterval(
@@ -805,81 +749,31 @@ bool PageSchedulerImpl::IsBackgrounded() const {
 
 bool PageSchedulerImpl::HasWakeUpBudgetPools() const {
   // All WakeUpBudgetPools should be initialized together.
-  DCHECK_EQ(!!unimportant_wake_up_budget_pool_, !!hidden_wake_up_budget_pool_);
-  DCHECK_EQ(!!unimportant_wake_up_budget_pool_,
+  DCHECK_EQ(!!hidden_wake_up_budget_pool_,
             !!same_origin_intensive_wake_up_budget_pool_);
-  DCHECK_EQ(!!unimportant_wake_up_budget_pool_,
+  DCHECK_EQ(!!hidden_wake_up_budget_pool_,
             !!cross_origin_intensive_wake_up_budget_pool_);
 
-  return !!unimportant_wake_up_budget_pool_;
+  return !!hidden_wake_up_budget_pool_;
 }
 
-void PageSchedulerImpl::UpdateFrozenState(
-    PolicyUpdater& policy_updater,
-    base::MemoryReductionTaskContext called_from) {
+void PageSchedulerImpl::UpdateFrozenState(PolicyUpdater& policy_updater) {
   // Only ordinary pages can be frozen.
   if (!IsOrdinary()) {
     CHECK(!IsFrozen());
     return;
   }
 
-  base::TimeTicks now = main_thread_scheduler_->NowTicks();
-
-  // `freeze_time` indicates when the page should be frozen. If Max(), the page
-  // is unfrozen immediately. Else if <= now, the page is frozen immediately.
-  // Else, a task is scheduled to freeze the page later.
-  base::TimeTicks freeze_time = base::TimeTicks::Max();
-
-  if (IsBackgrounded()) {
-    if (IsFrozen()) {
-      // Special case: A page can remain frozen even if less than
-      // `delay_for_backround_tab_freezing_` has elapsed since it was
-      // backgrounded. This can happen when the page is frozen via
-      // SetPageFrozen().
-      freeze_time = now;
-    } else if (base::FeatureList::IsEnabled(
-                   blink::features::kStopInBackground)) {
-      if (called_from == base::MemoryReductionTaskContext::kProactive) {
-        // Special case: Freeze now if the timer has been fast-forwarded to
-        // proactively reduce memory.
-        freeze_time = now;
-      } else {
-        freeze_time =
-            std::max(page_visibility_changed_time_, audio_state_changed_time_) +
-            delay_for_background_tab_freezing_;
-      }
-    }
+  // A page that was frozen via SetPageFrozen() stays frozen while it is
+  // backgrounded.
+  if (!IsBackgrounded()) {
+    SetPageFrozenImpl(/*frozen=*/false, policy_updater);
   }
-
-  if (freeze_time > now) {
-    SetPageFrozenImpl(/* frozen=*/false, policy_updater, called_from);
-    if (!freeze_time.is_max()) {
-      update_frozen_state_timer_.SetTaskRunner(
-          main_thread_scheduler_->ControlTaskRunner());
-      update_frozen_state_timer_.Start(
-          FROM_HERE, freeze_time - now,
-          base::BindOnce(
-              [](PageSchedulerImpl* page_scheduler,
-                 base::MemoryReductionTaskContext called_from) {
-                PolicyUpdater policy_updater;
-                page_scheduler->UpdateFrozenState(policy_updater, called_from);
-              },
-              base::Unretained(this)));
-    }
-  } else {
-    SetPageFrozenImpl(/* frozen=*/true, policy_updater, called_from);
-  }
-}
-
-void PageSchedulerImpl::UpdateFrozenState(PolicyUpdater& policy_updater) {
-  PageSchedulerImpl::UpdateFrozenState(
-      policy_updater, base::MemoryReductionTaskContext::kDelayExpired);
 }
 
 std::array<WakeUpBudgetPool*, PageSchedulerImpl::kNumWakeUpBudgetPools>
 PageSchedulerImpl::AllWakeUpBudgetPools() {
-  return {unimportant_wake_up_budget_pool_.get(),
-          hidden_wake_up_budget_pool_.get(),
+  return {hidden_wake_up_budget_pool_.get(),
           same_origin_intensive_wake_up_budget_pool_.get(),
           cross_origin_intensive_wake_up_budget_pool_.get()};
 }

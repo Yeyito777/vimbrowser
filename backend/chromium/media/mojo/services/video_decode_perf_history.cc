@@ -10,11 +10,9 @@
 #include "base/functional/callback.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/single_thread_task_runner.h"
-#include "media/base/media_switches.h"
 #include "media/base/video_codecs.h"
 #include "media/mojo/mojom/media_types.mojom.h"
 
@@ -22,46 +20,11 @@ namespace media {
 
 namespace {
 
-const double kMaxSmoothDroppedFramesPercentParamDefault = .05;
+// Decode capabilities will be described as "smooth" whenever the percentage
+// of dropped frames is less-than-or-equal-to this value.
+constexpr double kMaxSmoothDroppedFramesPercent = .05;
 
 }  // namespace
-
-const char VideoDecodePerfHistory::kMaxSmoothDroppedFramesPercentParamName[] =
-    "smooth_threshold";
-
-const char
-    VideoDecodePerfHistory::kEmeMaxSmoothDroppedFramesPercentParamName[] =
-        "eme_smooth_threshold";
-
-// static
-double VideoDecodePerfHistory::GetMaxSmoothDroppedFramesPercent(bool is_eme) {
-  double threshold = base::GetFieldTrialParamByFeatureAsDouble(
-      kMediaCapabilitiesWithParameters, kMaxSmoothDroppedFramesPercentParamName,
-      kMaxSmoothDroppedFramesPercentParamDefault);
-
-  // For EME, the precedence of overrides is:
-  // 1. EME specific override, |k*Eme*MaxSmoothDroppedFramesPercentParamName
-  // 2. Non-EME override, |kMaxSmoothDroppedFramesPercentParamName|
-  // 3. |kMaxSmoothDroppedFramesPercentParamDefault|
-  if (is_eme) {
-    threshold = base::GetFieldTrialParamByFeatureAsDouble(
-        kMediaCapabilitiesWithParameters,
-        kEmeMaxSmoothDroppedFramesPercentParamName, threshold);
-  }
-
-  return threshold;
-}
-
-// static
-base::FieldTrialParams VideoDecodePerfHistory::GetFieldTrialParams() {
-  base::FieldTrialParams actual_trial_params;
-
-  const bool result = base::GetFieldTrialParamsByFeature(
-      kMediaCapabilitiesWithParameters, &actual_trial_params);
-  DCHECK(result);
-
-  return actual_trial_params;
-}
 
 VideoDecodePerfHistory::VideoDecodePerfHistory(
     std::unique_ptr<VideoDecodeStatsDB> db)
@@ -178,8 +141,7 @@ void VideoDecodePerfHistory::AssessStats(
   *is_power_efficient =
       percent_power_efficient >= kMinPowerEfficientDecodedFramePercent;
 
-  *is_smooth = percent_dropped <=
-               GetMaxSmoothDroppedFramesPercent(!key.key_system.empty());
+  *is_smooth = percent_dropped <= kMaxSmoothDroppedFramesPercent;
 }
 
 void VideoDecodePerfHistory::OnGotStatsForRequest(

@@ -679,9 +679,7 @@ blink::StorageKey ServiceWorkerClient::CalculateStorageKeyForUpdateUrls(
   }
 
   // If we're in this case then we couldn't get the StorageKey from the RFH,
-  // which means we also can't get the storage partitioning status from
-  // RuntimeFeatureState(Read)Context. Using
-  // CreateFromOriginAndIsolationInfo() will create a key based on
+  // which means CreateFromOriginAndIsolationInfo() creates a key based on
   // net::features::kThirdPartyStoragePartitioning state.
   return blink::StorageKey::CreateFromOriginAndIsolationInfo(
       origin, isolation_info_from_handle);

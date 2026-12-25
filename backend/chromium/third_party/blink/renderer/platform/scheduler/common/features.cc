@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/platform/scheduler/common/features.h"
 
 #include "base/command_line.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/switches.h"
 
 namespace blink {
@@ -25,8 +24,7 @@ PolicyOverride GetIntensiveWakeUpThrottlingPolicyOverride() {
     return policy;
 
   // Otherwise, check the command-line. Only values of "0" and "1" are valid,
-  // anything else is ignored (and allows the base::Feature to control the
-  // feature). This slow path will only be hit once per renderer process.
+  // anything else is ignored. This slow path will only be hit once per renderer process.
   g_intensive_wake_up_throttling_policy_override_cached_ = true;
   std::string value =
       base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
@@ -55,57 +53,18 @@ bool IsIntensiveWakeUpThrottlingEnabled() {
   auto policy = GetIntensiveWakeUpThrottlingPolicyOverride();
   if (policy != PolicyOverride::kNoOverride)
     return policy == PolicyOverride::kForceEnable;
-  // Otherwise respect the base::Feature.
-  return base::FeatureList::IsEnabled(features::kIntensiveWakeUpThrottling);
+  return true;
 }
 
-// If a policy override is specified then stick to the published defaults so
-// that admins get consistent behaviour that clients can't override. Otherwise
-// use the base::FeatureParams.
-
+// If a policy override is specified then stick to the published default.
 base::TimeDelta GetIntensiveWakeUpThrottlingGracePeriod(bool loading) {
-  // Controls the time that elapses after a page is backgrounded before the
-  // throttling policy takes effect.
-  static const base::FeatureParam<int>
-      kIntensiveWakeUpThrottling_GracePeriodSeconds{
-          &features::kIntensiveWakeUpThrottling,
-          features::kIntensiveWakeUpThrottling_GracePeriodSeconds_Name,
-          kIntensiveWakeUpThrottling_GracePeriodSeconds_Default};
-
   int seconds = kIntensiveWakeUpThrottling_GracePeriodSeconds_Default;
-  if (GetIntensiveWakeUpThrottlingPolicyOverride() ==
-      PolicyOverride::kNoOverride) {
-    if (loading) {
-      seconds = kIntensiveWakeUpThrottling_GracePeriodSeconds.Get();
-    } else {
-      seconds = kIntensiveWakeUpThrottling_GracePeriodSecondsLoaded_Default;
-    }
+  if (!loading && GetIntensiveWakeUpThrottlingPolicyOverride() ==
+                      PolicyOverride::kNoOverride) {
+    seconds = kIntensiveWakeUpThrottling_GracePeriodSecondsLoaded_Default;
   }
   return base::Seconds(seconds);
 }
-
-// When enabled, renderer main will busy loop in user space when no further work
-// is scheduled before waiting in the kernel.
-BASE_FEATURE(kBusyLoopOnRendererMain,
-             "BusyLoopOnMainThread",
-#if BUILDFLAG(IS_ANDROID)
-             base::FEATURE_ENABLED_BY_DEFAULT
-#else   // BUILDFLAG(IS_ANDROID)
-             base::FEATURE_DISABLED_BY_DEFAULT
-#endif  // BUILDFLAG(IS_ANDROID)
-);
-
-// The maximum amount of time to busy loop when BusyLoopOnMainThread is enabled.
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kBusyLoopTime,
-                   &kBusyLoopOnRendererMain,
-                   "busy_loop_for",
-                   base::Milliseconds(2));
-
-// Prevent scaling BusyLoopOnMainThread to its maximum value during compositor
-// driven gestures.
-BASE_FEATURE(kBusyLoopLessWhenCompositorGesture,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 }  // namespace scheduler
 }  // namespace blink

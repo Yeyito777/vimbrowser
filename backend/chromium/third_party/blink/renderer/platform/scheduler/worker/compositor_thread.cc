@@ -23,10 +23,6 @@ CompositorThread::~CompositorThread() {
 void CompositorThread::InitializeThreadName() {
   DCHECK(GetTaskRunner()->RunsTasksInCurrentSequence());
 
-#if BUILDFLAG(IS_ANDROID)
-  base::PlatformThreadPriorityMonitor::Get().RegisterCurrentThread(
-      "Compositor");
-#endif  // BUILDFLAG(IS_ANDROID)
 }
 
 std::unique_ptr<NonMainThreadSchedulerBase>

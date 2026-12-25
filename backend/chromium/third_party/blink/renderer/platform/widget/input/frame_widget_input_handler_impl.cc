@@ -403,7 +403,6 @@ void FrameWidgetInputHandlerImpl::MoveCaret(const gfx::Point& point) {
       main_thread_frame_widget_input_handler_, point));
 }
 
-
 void FrameWidgetInputHandlerImpl::ExecuteCommandOnMainThread(
     base::WeakPtr<WidgetBase> widget,
     base::WeakPtr<mojom::blink::FrameWidgetInputHandler> handler,

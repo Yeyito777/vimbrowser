@@ -591,19 +591,6 @@ void CachedStorageArea::MaybeApplyNonLocalMutationForKey(
   key_queue_iter->value.front()->old_value = new_value;
 }
 
-// Controls whether we apply an artificial delay to priming the DOMStorage data.
-// There are 2 parameters that influence how long the delay is, `factor` and
-// `offset`. If the actual time taken is `time_to_prime` then the delay will be
-// `time_to_prime * factor + offset`.
-BASE_FEATURE(kDomStorageAblation, base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(double,
-                   kDomStorageAblationDelayFactor,
-                   &kDomStorageAblation,
-                   "factor",
-                   0);
-const base::FeatureParam<base::TimeDelta> kDomStorageAblationDelayOffset{
-    &kDomStorageAblation, "offset", base::Milliseconds(0)};
-
 void CachedStorageArea::EnsureLoaded() {
   if (map_)
     return;
@@ -637,14 +624,6 @@ void CachedStorageArea::EnsureLoaded() {
 
   base::TimeDelta time_to_prime = base::TimeTicks::Now() - before;
 
-  if (base::FeatureList::IsEnabled(kDomStorageAblation)) {
-    base::TimeDelta delay =
-        time_to_prime * kDomStorageAblationDelayFactor.Get() +
-        kDomStorageAblationDelayOffset.Get();
-    if (delay.is_positive()) {
-      base::PlatformThread::Sleep(delay);
-    }
-  }
 }
 
 CachedStorageArea::FormatOption CachedStorageArea::GetKeyFormat() const {

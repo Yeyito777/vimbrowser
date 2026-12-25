@@ -41,7 +41,6 @@
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/permission_result.h"
 #include "content/public/browser/render_frame_host.h"
-#include "content/public/browser/runtime_feature_state/runtime_feature_state_document_data.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/content_features.h"
@@ -54,7 +53,6 @@
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-shared.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/features_generated.h"
-#include "third_party/blink/public/common/runtime_feature_state/runtime_feature_state_read_context.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom-shared.h"
 #include "third_party/blink/public/mojom/devtools/inspector_issue.mojom.h"
@@ -277,16 +275,15 @@ void StorageAccessGrantPermissionContext::DecidePermission(
       url::Origin::Create(request_data->embedding_origin);
 
   if (rfh->GetLastCommittedOrigin().opaque() || rfh->IsCredentialless() ||
-      rfh->IsNestedWithinFencedFrame() ||
       rfh->IsSandboxed(
           network::mojom::WebSandboxFlags::kStorageAccessByUserActivation) ||
       rfh->GetStorageKey().ForbidsUnpartitionedStorageAccess()) {
     mojo::ReportBadMessage(
-        "requestStorageAccess: Must not be called by a fenced frame, iframe "
+        "requestStorageAccess: Must not be called by an iframe "
         "with an opaque origin, credentialless iframe, or sandboxed iframe");
     std::move(callback).Run(content::PermissionResult(
         blink::mojom::PermissionStatus::DENIED,
-        content::PermissionStatusSource::FENCED_FRAME));
+        content::PermissionStatusSource::UNSPECIFIED));
     return;
   }
 

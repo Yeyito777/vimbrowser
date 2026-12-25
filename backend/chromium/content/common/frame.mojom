@@ -28,7 +28,6 @@ import "third_party/blink/public/mojom/blob/blob_url_store.mojom";
 import "third_party/blink/public/mojom/browser_interface_broker.mojom";
 import "third_party/blink/public/mojom/commit_result/commit_result.mojom";
 import "third_party/blink/public/mojom/devtools/console_message.mojom";
-import "third_party/blink/public/mojom/fenced_frame/fenced_frame_config.mojom";
 import "third_party/blink/public/mojom/frame/frame_owner_properties.mojom";
 import "third_party/blink/public/mojom/frame/frame_policy.mojom";
 import "third_party/blink/public/mojom/frame/frame_replication_state.mojom";
@@ -60,20 +59,10 @@ import "url/mojom/origin.mojom";
 import "url/mojom/scheme_host_port.mojom";
 import "url/mojom/url.mojom";
 
-// A View (i.e. a "main frame") can be created for a few different cases, these
-// values are used to specify which it is.
-enum ViewWidgetType {
-  // A standard view that's the top-level widget in a frame hierarchy.
-  kTopLevel,
-  // A view used to render contents inside a <fencedframe> element.
-  kFencedFrame
-};
-
 // The type of the frame owner element for a child frame. In cross-process
 // frames, this would be the type of the HTMLFrameOwnerElement for the remote
 // child frame in the parent process. Note that only HTMLFrameOwnerElements for
-// which CreateChildFrame is used are included here. Other
-// HTMLFrameOwnerElements such as fenced frames do not use this.
+// which CreateChildFrame is used are included here.
 enum ChildFrameOwnerElementType {
   kIframe,
   kObject,
@@ -124,18 +113,6 @@ struct CreateViewParams {
   // Whether the window associated with this view was created by another window.
   bool window_was_opened_by_another_window;
 
-  // Indicates whether the view is a regular top-level widget or some other
-  // nested "main frame" widget type.
-  ViewWidgetType type;
-
-  // If the frame being created is a fenced frame, stores the mode the fenced
-  // frame is set to. For all other frame types (type != kFencedFrame), this
-  // value will always be set to kDefault. Frames embedded in fenced frames
-  // will also have this value set to kDefault.
-  // Used by fenced frames to determine various security restrictions such as
-  // top-level navigation/popups.
-  blink.mojom.DeprecatedFencedFrameMode fenced_frame_mode;
-
   // Endpoint for any messages that are broadcast to all views in a WebContents.
   pending_associated_receiver<blink.mojom.PageBroadcast> blink_page_broadcast;
 
@@ -144,9 +121,6 @@ struct CreateViewParams {
 
   // The ColorProviderColorMaps for this view.
   blink.mojom.ColorProviderColorMaps color_provider_colors;
-
-  // Indicates which browsing context group the page in this view belongs to.
-  mojo_base.mojom.UnguessableToken browsing_context_group_token;
 
   // A snapshot of the history information when this view was created.
   int32 history_index = -1;
@@ -222,7 +196,7 @@ struct CreateProvisionalLocalMainFrameParams {
 struct CreateRemoteMainFrameParams {
   blink.mojom.RemoteFrameToken token;
 
-  // The communication channels for the Remote/RemoteMainFrame in this view.
+  // The communication channels for the RemoteFrame in this view.
   blink.mojom.RemoteFrameInterfacesFromBrowser frame_interfaces;
   blink.mojom.RemoteMainFrameInterfaces main_frame_interfaces;
 };
@@ -330,10 +304,6 @@ struct CreateFrameParams {
   // request associated interfaces from its corresponding `RenderFrameHostImpl`.
   pending_associated_remote<blink.mojom.AssociatedInterfaceProvider>
       associated_interface_provider_remote;
-
-  // Set if this frame corresponds to the main frame for a non top-level
-  // FrameTree (GuestView, fenced frame etc.).
-  bool is_for_nested_main_frame;
 };
 
 struct SnapshotAccessibilityTreeParams {
@@ -653,9 +623,6 @@ struct CreateNewWindowReply {
   // response.
   blink.mojom.PolicyContainer policy_container;
 
-  // Indicates which browsing context group the page in this view belongs to.
-  mojo_base.mojom.UnguessableToken browsing_context_group_token;
-
   // The ColorProviderColorMaps for this view.
   blink.mojom.ColorProviderColorMaps color_provider_colors;
 
@@ -761,9 +728,7 @@ interface FrameHost {
       pending_remote<blink.mojom.BlobURLToken>? blob_url_token,
       pending_associated_remote<NavigationClient>? navigation_client,
       pending_remote<blink.mojom.NavigationStateKeepAliveHandle>?
-          initiator_navigation_state_keep_alive_handle,
-      pending_receiver<blink.mojom.NavigationResumeDeferredCommitListener>?
-          resume_deferred_commit_listener);
+          initiator_navigation_state_keep_alive_handle);
 
   // Sent when a subresource response has started.
   //
@@ -792,13 +757,6 @@ interface FrameHost {
   // Change the encoding name of the page in UI when the page has detected
   // proper encoding name. Sent for top-level frames.
   UpdateEncoding(string encoding_name);
-
-  // Updates information to determine whether a user gesture should carryover to
-  // future navigations. This is needed so navigations within a certain
-  // timeframe of a request initiated by a gesture will be treated as if they
-  // were initiated by a gesture too, otherwise the navigation may be blocked.
-  [EnableIf=is_android]
-  UpdateUserGestureCarryoverInfo();
 
   // Notifies the browser that this frame has new session history information.
   //

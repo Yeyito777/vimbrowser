@@ -1249,7 +1249,7 @@ void AXObject::SerializeBoundingBoxAttributes(ui::AXNodeData& dst) const {
 }
 
 static bool AXShouldIncludePageScaleFactorInRoot() {
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_MAC)
+#if !BUILDFLAG(IS_MAC)
   return true;
 #else
   return false;
@@ -1847,18 +1847,6 @@ void AXObject::SerializeOtherScreenReaderAttributes(
 }
 
 void AXObject::SerializeMathContent(ui::AXNodeData* node_data) const {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-  const Element* element = GetElement();
-  if (!element) {
-    return;
-  }
-  if (node_data->role == ax::mojom::blink::Role::kMath ||
-      node_data->role == ax::mojom::blink::Role::kMathMLMath) {
-    TruncateAndAddStringAttribute(
-        node_data, ax::mojom::blink::StringAttribute::kMathContent,
-        element->GetInnerHTMLString(), kMaxStaticTextLength);
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
 }
 
 void AXObject::SerializeScrollAttributes(ui::AXNodeData* node_data) const {

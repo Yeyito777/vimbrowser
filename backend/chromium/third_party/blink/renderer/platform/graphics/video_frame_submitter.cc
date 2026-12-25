@@ -40,16 +40,6 @@ namespace blink {
 
 namespace {
 
-// If enabled, every VideoFrameSubmitter will share a FrameSinkBundle with every
-// other VideoFrameSubmitter living on the same thread with the same parent
-// FrameSinkId. This is used to aggregate Viz communication and substantially
-// reduce IPC traffic when many VideoFrameSubmitters are active within a frame.
-BASE_FEATURE(kUseVideoFrameSinkBundle, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When VideoFrameSubmitter::ReclaimResources() is called in background,
-// trigger a clean of recycled video frames.
-BASE_FEATURE(kClearVideoFrameResourcesInBackground,
-             base::FEATURE_ENABLED_BY_DEFAULT);
 
 }  // namespace
 
@@ -482,8 +472,7 @@ void VideoFrameSubmitter::ReclaimResources(
 
   // We've already submitted an empty frame so post a delayed task to clear
   // frame resources.
-  if (!ShouldSubmit() && !last_frame_id_.has_value() &&
-      base::FeatureList::IsEnabled(kClearVideoFrameResourcesInBackground)) {
+  if (!ShouldSubmit() && !last_frame_id_.has_value()) {
     task_runner_->PostDelayedTask(
         FROM_HERE,
         base::BindOnce(&VideoFrameSubmitter::ClearFrameResources,
@@ -563,20 +552,13 @@ void VideoFrameSubmitter::StartSubmitting() {
   mojo::Remote<mojom::blink::EmbeddedFrameSinkProvider> provider;
   Platform::Current()->GetBrowserInterfaceBroker()->GetInterface(
       provider.BindNewPipeAndPassReceiver());
-  if (base::FeatureList::IsEnabled(kUseVideoFrameSinkBundle)) {
-    auto& bundle = VideoFrameSinkBundle::GetOrCreateSharedInstance(
-        frame_sink_id_.client_id());
-    auto weak_bundle = bundle.AddClient(frame_sink_id_, this, provider,
-                                        receiver_, remote_frame_sink_);
-    bundle_proxy_ = std::make_unique<FrameSinkBundleProxy>(
-        std::move(weak_bundle), frame_sink_id_);
-    compositor_frame_sink_ = bundle_proxy_.get();
-  } else {
-    provider->CreateCompositorFrameSink(
-        frame_sink_id_, receiver_.BindNewPipeAndPassRemote(),
-        remote_frame_sink_.BindNewPipeAndPassReceiver());
-    compositor_frame_sink_ = remote_frame_sink_.get();
-  }
+  auto& bundle = VideoFrameSinkBundle::GetOrCreateSharedInstance(
+      frame_sink_id_.client_id());
+  auto weak_bundle = bundle.AddClient(frame_sink_id_, this, provider,
+                                      receiver_, remote_frame_sink_);
+  bundle_proxy_ = std::make_unique<FrameSinkBundleProxy>(
+      std::move(weak_bundle), frame_sink_id_);
+  compositor_frame_sink_ = bundle_proxy_.get();
 
   if (!surface_embedder_.is_bound()) {
     provider->ConnectToEmbedder(frame_sink_id_,

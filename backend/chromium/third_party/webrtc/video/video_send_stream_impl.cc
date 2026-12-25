@@ -26,7 +26,6 @@
 #include "api/crypto/crypto_options.h"
 #include "api/environment/environment.h"
 #include "api/fec_controller.h"
-#include "api/metronome/metronome.h"
 #include "api/rtp_parameters.h"
 #include "api/rtp_sender_interface.h"
 #include "api/scoped_refptr.h"
@@ -304,7 +303,6 @@ std::unique_ptr<VideoStreamEncoderInterface> CreateVideoStreamEncoder(
     const VideoStreamEncoderSettings& encoder_settings,
     VideoStreamEncoder::BitrateAllocationCallbackType
         bitrate_allocation_callback_type,
-    Metronome* metronome,
     VideoEncoderFactory::EncoderSelectorInterface* encoder_selector) {
   std::unique_ptr<TaskQueueBase, TaskQueueDeleter> encoder_queue =
       env.task_queue_factory().CreateTaskQueue(
@@ -313,9 +311,7 @@ std::unique_ptr<VideoStreamEncoderInterface> CreateVideoStreamEncoder(
   return std::make_unique<VideoStreamEncoder>(
       env, num_cpu_cores, stats_proxy, encoder_settings,
       std::make_unique<OveruseFrameDetector>(env, stats_proxy),
-      FrameCadenceAdapterInterface::Create(
-          &env.clock(), encoder_queue_ptr, metronome,
-          /*worker_queue=*/TaskQueueBase::Current()),
+      FrameCadenceAdapterInterface::Create(&env.clock(), encoder_queue_ptr),
       std::move(encoder_queue), bitrate_allocation_callback_type,
       encoder_selector);
 }
@@ -336,7 +332,6 @@ VideoSendStreamImpl::VideoSendStreamImpl(
     int num_cpu_cores,
     RtcpRttStats* call_stats,
     RtpTransportControllerSendInterface* transport,
-    Metronome* metronome,
     BitrateAllocatorInterface* bitrate_allocator,
     SendDelayStats* send_delay_stats,
     VideoSendStream::Config config,
@@ -359,7 +354,6 @@ VideoSendStreamImpl::VideoSendStreamImpl(
                                       &stats_proxy_,
                                       config_.encoder_settings,
                                       GetBitrateAllocationCallbackType(config_),
-                                      metronome,
                                       config_.encoder_selector)),
       encoder_feedback_(
           env_,

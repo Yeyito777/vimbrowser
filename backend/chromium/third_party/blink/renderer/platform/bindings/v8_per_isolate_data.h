@@ -33,7 +33,6 @@
 #include "base/containers/span.h"
 #include "gin/public/gin_embedders.h"
 #include "gin/public/isolate_holder.h"
-#include "third_party/blink/renderer/platform/bindings/runtime_call_stats.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/heap/persistent.h"
 #include "third_party/blink/renderer/platform/platform_export.h"
@@ -130,8 +129,6 @@ class PLATFORM_EXPORT V8PerIsolateData final {
   v8::Isolate* GetIsolate() { return isolate_holder_.isolate(); }
 
   StringCache* GetStringCache() { return string_cache_.get(); }
-
-  RuntimeCallStats* GetRuntimeCallStats() { return &runtime_call_stats_; }
 
   bool IsHandlingRecursionLevelError() const {
     return is_handling_recursion_level_error_;
@@ -329,8 +326,6 @@ class PLATFORM_EXPORT V8PerIsolateData final {
   std::array<Persistent<UserData>,
              static_cast<size_t>(UserData::Key::kNumberOfKeys)>
       user_data_;
-
-  RuntimeCallStats runtime_call_stats_;
 
   Persistent<DOMWrapperWorld> main_world_;
 

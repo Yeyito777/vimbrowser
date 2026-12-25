@@ -12,7 +12,6 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/synchronization/waitable_event.h"
-#include "third_party/blink/public/mojom/loader/keep_alive_handle_factory.mojom-blink.h"
 #include "third_party/blink/public/platform/cross_variant_mojo_util.h"
 #include "third_party/blink/public/platform/web_common.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
@@ -55,7 +54,6 @@ class BLINK_PLATFORM_EXPORT URLLoaderFactory {
       const network::ResourceRequest& request,
       scoped_refptr<base::SingleThreadTaskRunner> freezable_task_runner,
       scoped_refptr<base::SingleThreadTaskRunner> unfreezable_task_runner,
-      mojo::PendingRemote<mojom::blink::KeepAliveHandle> keep_alive_handle,
       BackForwardCacheLoaderHelper* back_forward_cache_loader_helper,
       Vector<std::unique_ptr<URLLoaderThrottle>> throttles);
 

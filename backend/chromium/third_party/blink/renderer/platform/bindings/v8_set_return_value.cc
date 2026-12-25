@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/platform/bindings/v8_set_return_value.h"
 
-#include "third_party/blink/renderer/platform/bindings/runtime_call_stats.h"
 #include "third_party/blink/renderer/platform/bindings/v8_per_context_data.h"
 
 namespace blink {
@@ -63,8 +62,6 @@ v8::Local<v8::Value> GetExposedInterfaceObject(
     v8::Isolate* isolate,
     v8::Local<v8::Object> creation_context,
     const WrapperTypeInfo* wrapper_type_info) {
-  RUNTIME_CALL_TIMER_SCOPE_DISABLED_BY_DEFAULT(
-      isolate, "Blink_GetInterfaceObjectExposedOnGlobal");
   ScriptState* script_state =
       ScriptState::ForRelevantRealm(isolate, creation_context);
   if (!script_state->ContextIsValid())
@@ -77,8 +74,6 @@ v8::Local<v8::Value> GetExposedNamespaceObject(
     v8::Isolate* isolate,
     v8::Local<v8::Object> creation_context,
     const WrapperTypeInfo* wrapper_type_info) {
-  RUNTIME_CALL_TIMER_SCOPE_DISABLED_BY_DEFAULT(
-      isolate, "Blink_GetInterfaceObjectExposedOnGlobal");
   ScriptState* script_state =
       ScriptState::ForRelevantRealm(isolate, creation_context);
   if (!script_state->ContextIsValid())

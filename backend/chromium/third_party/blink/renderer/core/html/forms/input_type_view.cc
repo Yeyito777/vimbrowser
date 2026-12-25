@@ -77,9 +77,9 @@ void InputTypeView::DispatchSimulatedClickIfActive(KeyboardEvent& event) const {
 }
 
 void InputTypeView::AccessKeyAction(SimulatedClickCreationScope) {
-  GetElement().Focus(FocusParams(
-      SelectionBehaviorOnFocus::kReset, mojom::blink::FocusType::kNone, nullptr,
-      FocusOptions::Create(), FocusTrigger::kUserGesture));
+  GetElement().Focus(FocusParams(SelectionBehaviorOnFocus::kReset,
+                                 mojom::blink::FocusType::kNone, nullptr,
+                                 FocusOptions::Create()));
 }
 
 bool InputTypeView::ShouldSubmitImplicitly(const Event& event) {

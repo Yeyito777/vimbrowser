@@ -104,8 +104,6 @@ class CORE_EXPORT SharedWorker final
           connector_override);
   Member<MessagePort> port_;
   bool is_being_connected_;
-  FrameOrWorkerScheduler::SchedulingAffectingFeatureHandle
-      feature_handle_for_scheduler_;
 };
 
 }  // namespace blink

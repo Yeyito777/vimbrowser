@@ -17,7 +17,6 @@
 #include "base/check_deref.h"
 #include "base/command_line.h"
 #include "base/dcheck_is_on.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/functional/concurrent_closures.h"
@@ -99,7 +98,6 @@
 #include "content/public/browser/permission_descriptor_util.h"
 #include "content/public/browser/permission_result.h"
 #include "content/public/browser/private_aggregation_data_model.h"
-#include "content/public/browser/runtime_feature_state/runtime_feature_state_document_data.h"
 #include "content/public/browser/service_process_host.h"
 #include "content/public/browser/session_storage_usage_info.h"
 #include "content/public/browser/shared_cors_origin_access_list.h"
@@ -120,7 +118,6 @@
 #include "net/ssl/client_cert_store.h"
 #include "services/cert_verifier/public/mojom/cert_verifier_service_factory.mojom.h"
 #include "services/network/public/cpp/cors/origin_access_list.h"
-#include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/network/public/cpp/url_loader_factory_builder.h"
 #include "services/network/public/mojom/clear_data_filter.mojom.h"
@@ -1106,7 +1103,6 @@ void StoragePartitionImpl::Initialize(
   background_sync_context_->Init(service_worker_context_,
                                  *devtools_background_services_context_.get());
 
-
   broadcast_channel_service_ = std::make_unique<BroadcastChannelService>();
 
   shared_url_loader_factory_for_browser_process_ = std::make_unique<
@@ -1636,21 +1632,16 @@ void StoragePartitionImpl::OnLocalNetworkAccessPermissionRequired(
 
   // Compute the permission that we will check, if we end up checking for one.
   blink::PermissionType permission_type;
-  if (base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecksSplitPermissions)) {
-    switch (ip_address_space) {
-      case network::mojom::IPAddressSpace::kLocal:
-        permission_type = blink::PermissionType::LOCAL_NETWORK;
-        break;
-      case network::mojom::IPAddressSpace::kLoopback:
-        permission_type = blink::PermissionType::LOOPBACK_NETWORK;
-        break;
-      case network::mojom::IPAddressSpace::kPublic:
-      case network::mojom::IPAddressSpace::kUnknown:
-        NOTREACHED();
-    }
-  } else {
-    permission_type = blink::PermissionType::LOCAL_NETWORK_ACCESS;
+  switch (ip_address_space) {
+    case network::mojom::IPAddressSpace::kLocal:
+      permission_type = blink::PermissionType::LOCAL_NETWORK;
+      break;
+    case network::mojom::IPAddressSpace::kLoopback:
+      permission_type = blink::PermissionType::LOOPBACK_NETWORK;
+      break;
+    case network::mojom::IPAddressSpace::kPublic:
+    case network::mojom::IPAddressSpace::kUnknown:
+      NOTREACHED();
   }
 
   // Three different cases are handled here depending on the request context:
@@ -1685,16 +1676,11 @@ void StoragePartitionImpl::OnLocalNetworkAccessPermissionRequired(
       // For other types of navigation, we either default-allow or default-block
       // local network requests:
       //  - Primary main frame: default-allow.
-      //  - Fenced frame: default-block. (See crbug.com/409303581.)
       auto* request = context.navigation_or_document()->GetNavigationRequest();
       switch (request->GetNavigatingFrameType()) {
         case FrameType::kPrimaryMainFrame:
           std::move(callback).Run(
               network::mojom::LocalNetworkAccessResult::kGranted);
-          return;
-        case FrameType::kFencedFrameRoot:
-          std::move(callback).Run(
-              network::mojom::LocalNetworkAccessResult::kDenied);
           return;
         case FrameType::kSubframe:
           // Get the document that initiated the navigation. Can be nullptr if

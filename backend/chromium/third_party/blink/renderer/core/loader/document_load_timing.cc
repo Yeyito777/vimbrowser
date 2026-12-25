@@ -286,9 +286,8 @@ void DocumentLoadTiming::MarkRedirectEnd() {
 }
 
 void DocumentLoadTiming::MarkCommitNavigationEnd() {
-  commit_navigation_end_ = tick_clock_->NowTicks();
   TRACE_EVENT_MARK_WITH_TIMESTAMP1("blink.user_timing", "commitNavigationEnd",
-                                   commit_navigation_end_, "frame",
+                                   tick_clock_->NowTicks(), "frame",
                                    GetFrameIdForTracing(GetFrame()));
   NotifyDocumentTimingChanged();
 }

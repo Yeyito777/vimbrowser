@@ -80,11 +80,6 @@ interface Renderer {
       mojo_base.mojom.TimeDelta transport_rtt,
       double bandwidth_kbps);
 
-  // Tells the renderer to suspend/resume the webkit timers. Only for use on
-  // Android.
-  [EnableIf=is_android]
-  SetWebKitSharedTimersSuspended(bool suspend);
-
   // Tells the renderer about a scrollbar appearance change. Only for use on
   // OS X.
   [EnableIf=is_mac]

@@ -172,13 +172,6 @@ EInsideLink VisitedLinkState::DetermineLinkStateSlowCase(
           .is_credentialless) {
     return EInsideLink::kNotInsideLink;
   }
-  // In a partitioned :visited model, we don't want to display :visited-ness
-  // inside Fenced Frames or any frame which has a Fenced Frame in its
-  // FrameTree.
-  if (GetDocument().GetFrame()->IsInFencedFrameTree()) {
-    return EInsideLink::kNotInsideLink;
-  }
-
   // An empty attribute refers to the document itself which is always
   // visited. It is useful to check this explicitly so that visited
   // links can be tested in platform independent manner, without

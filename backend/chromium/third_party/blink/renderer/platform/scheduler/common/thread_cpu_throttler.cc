@@ -146,7 +146,7 @@ void ThreadCPUThrottler::ThrottlingThread::Throttle() {
 }
 
 void ThreadCPUThrottler::ThrottlingThread::Start() {
-#if defined(USE_SIGNALS) || BUILDFLAG(IS_WIN)
+#if defined(USE_SIGNALS)
 #if defined(USE_SIGNALS)
   InstallSignalHandler();
 #endif

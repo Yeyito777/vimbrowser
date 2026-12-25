@@ -37,6 +37,7 @@
 #include "base/containers/span.h"
 #include "base/numerics/safe_conversions.h"
 #include "build/build_config.h"
+#include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "third_party/blink/public/common/frame/frame_ad_evidence.h"
 #include "third_party/blink/public/common/origin_trials/trial_token.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
@@ -917,10 +918,6 @@ CreatePermissionsPolicyBlockLocator(
       reason =
           protocol::Page::PermissionsPolicyBlockReasonEnum::IframeAttribute;
       break;
-    case blink::PermissionsPolicyBlockReason::kInFencedFrameTree:
-      reason =
-          protocol::Page::PermissionsPolicyBlockReasonEnum::InFencedFrameTree;
-      break;
     case blink::PermissionsPolicyBlockReason::kInIsolatedApp:
       reason = protocol::Page::PermissionsPolicyBlockReasonEnum::InIsolatedApp;
       break;
@@ -1248,9 +1245,7 @@ void InspectorPageAgent::DidResizeMainFrame() {
   if (!inspected_frames_->Root()->IsOutermostMainFrame()) {
     return;
   }
-#if !BUILDFLAG(IS_ANDROID)
   PageLayoutInvalidated(true);
-#endif
   GetFrontend()->frameResized();
 }
 

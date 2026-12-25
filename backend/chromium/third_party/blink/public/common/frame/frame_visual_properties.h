@@ -21,22 +21,12 @@ struct BLINK_COMMON_EXPORT FrameVisualProperties {
 
   FrameVisualProperties& operator=(const FrameVisualProperties& other);
 
-  static double MaxChildFrameScreenRectMovement();
-  static int MinScreenRectStableTimeMs();
-
-  // MaxChildFrameScreenRectMovement and MinScreenRectStableTimeMs are
-  // initialized according to the field trial parameters, but once
-  // initialized, they will never be updated. This causes flaky failure
-  // of EventHandlerSimTest.DiscardEventsToRecentlyMovedIframe.
-  static void ResetForTesting();
-
-  // TODO(szager): These values override the above two values for frames that
-  // utilize IntersectionObserver V2 (i.e. occlusion detection). The purpose of
-  // this specialization is to preserve existing behavior while the above two
-  // parameters are experimentally dialed in.
+  // Input events for a cross-origin iframe that uses occlusion tracking
+  // (IntersectionObserver V2) are discarded when it moved more than this many
+  // DIPs (manhattan distance) in its embedding page within this time.
   // See kTargetFrameMovedRecentlyForIOv2 in web_input_event.h.
-  static int MaxChildFrameScreenRectMovementForIOv2();
-  static int MinScreenRectStableTimeMsForIOv2();
+  static constexpr int kMaxChildFrameScreenRectMovementForIOv2 = 30;
+  static constexpr int kMinScreenRectStableTimeMsForIOv2 = 500;
 
   // These fields are values from VisualProperties, see comments there for
   // descriptions. They exist here to propagate from each RenderWidget to its

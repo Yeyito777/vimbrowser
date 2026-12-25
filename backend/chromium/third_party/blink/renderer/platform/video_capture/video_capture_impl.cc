@@ -94,7 +94,7 @@ struct VideoCaptureImpl::BufferContext
             std::move(buffer_handle->get_shared_image_handle()));
         break;
       case VideoFrameBufferHandleType::kGpuMemoryBufferHandle:
-#if !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_WIN)
+#if !BUILDFLAG(IS_APPLE)
         // On macOS, an IOSurfaces passed as a GpuMemoryBufferHandle can be
         // used by both hardware and software paths.
         // https://crbug.com/1125879
@@ -502,7 +502,7 @@ bool VideoCaptureImpl::BindVideoFrameOnMediaTaskRunner(
 #if BUILDFLAG(IS_APPLE)
     usage |= gpu::SHARED_IMAGE_USAGE_MACOS_VIDEO_TOOLBOX;
 #endif
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
     // These SharedImages may be used for zero-copy of VideoFrames into WebGPU.
     usage |= gpu::SHARED_IMAGE_USAGE_WEBGPU_READ;
 #endif

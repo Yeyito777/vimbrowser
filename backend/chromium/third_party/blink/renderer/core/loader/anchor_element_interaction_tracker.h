@@ -23,8 +23,6 @@ class Document;
 class EventTarget;
 class PointerEvent;
 
-CORE_EXPORT BASE_DECLARE_FEATURE(kPreloadingNoSamePageFragmentAnchorTracking);
-
 // Bind the document's preloading interface on the first eligible interaction.
 // No state is needed for documents whose links the user never touches.
 class CORE_EXPORT AnchorElementInteractionTracker final

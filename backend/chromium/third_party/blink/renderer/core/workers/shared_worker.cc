@@ -33,7 +33,6 @@
 
 #include <optional>
 
-#include "base/feature_list.h"
 #include "build/buildflag.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "third_party/blink/public/common/blob/blob_utils.h"
@@ -64,9 +63,6 @@ namespace {
 
 void RecordSharedWorkerUsage(LocalDOMWindow* window) {
   UseCounter::Count(window, WebFeature::kSharedWorkerStart);
-#if BUILDFLAG(IS_ANDROID)
-  UseCounter::Count(window, WebFeature::kSharedWorkerStartOnAndroid);
-#endif
 
   if (window->IsCrossSiteSubframe())
     UseCounter::Count(window, WebFeature::kThirdPartySharedWorker);
@@ -78,11 +74,6 @@ SharedWorker::SharedWorker(ExecutionContext* context)
     : AbstractWorker(context),
       ActiveScriptWrappable<SharedWorker>({}),
       is_being_connected_(false) {
-  if (!base::FeatureList::IsEnabled(features::kBFCacheWithSharedWorker)) {
-    feature_handle_for_scheduler_ = context->GetScheduler()->RegisterFeature(
-        SchedulingPolicy::Feature::kSharedWorker,
-        {SchedulingPolicy::DisableBackForwardCache()});
-  }
 }
 SharedWorker* SharedWorker::Create(
     ExecutionContext* context,

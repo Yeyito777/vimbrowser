@@ -821,29 +821,6 @@ def bind_return_value(code_node, cg_context, overriding_args=None):
         SymbolNode("return_value", definition_constructor=create_definition))
 
 
-def _make_bindings_logging_id(cg_context):
-    assert isinstance(cg_context, CodeGenContext)
-
-    logging_id = "{}.{}".format(cg_context.class_like.identifier,
-                                cg_context.property_.identifier)
-    if cg_context.attribute_get:
-        logging_id = "{}.{}".format(logging_id, "get")
-    elif cg_context.attribute_set:
-        logging_id = "{}.{}".format(logging_id, "set")
-    elif (cg_context.constructor_group
-          and not cg_context.is_legacy_factory_function):
-        logging_id = "{}.{}".format(cg_context.class_like.identifier,
-                                    "constructor")
-    return logging_id
-
-
-def make_bindings_trace_event(cg_context):
-    assert isinstance(cg_context, CodeGenContext)
-
-    return TextNode("BLINK_BINDINGS_TRACE_EVENT(\"{}\");".format(
-        _make_bindings_logging_id(cg_context)))
-
-
 def make_check_argument_length(cg_context):
     assert isinstance(cg_context, CodeGenContext)
 
@@ -1422,39 +1399,6 @@ def make_return_value_cache_update_value(cg_context):
                         "(${v8_receiver}, ${info}.GetReturnValue().Get());")
 
 
-def make_runtime_call_timer_scope(cg_context, overriding_name=None):
-    assert isinstance(cg_context, CodeGenContext)
-    assert _is_none_or_str(overriding_name)
-
-    target = cg_context.logging_target
-
-    suffix = ""
-    if cg_context.attribute_get:
-        suffix = "_Getter"
-    elif cg_context.attribute_set:
-        suffix = "_Setter"
-    elif cg_context.exposed_construct:
-        suffix = "_ConstructorGetterCallback"
-
-    counter = (target and
-               target.extended_attributes.value_of("RuntimeCallStatsCounter"))
-    if counter:
-        macro_name = "RUNTIME_CALL_TIMER_SCOPE"
-        counter_name = "RuntimeCallStats::CounterId::k{}{}".format(
-            counter, suffix)
-    else:
-        macro_name = "RUNTIME_CALL_TIMER_SCOPE_DISABLED_BY_DEFAULT"
-        counter_name = "\"Blink_{}_{}{}\"".format(
-            blink_class_name(cg_context.class_like), overriding_name
-            or target.identifier, suffix)
-
-    return TextNode(
-        _format(
-            "{macro_name}(${info}.GetIsolate(), {counter_name});",
-            macro_name=macro_name,
-            counter_name=counter_name))
-
-
 def make_steps_of_ce_reactions(cg_context):
     assert isinstance(cg_context, CodeGenContext)
     assert (cg_context.attribute_set or cg_context.operation
@@ -1794,8 +1738,6 @@ def make_attribute_get_callback_def(cg_context, function_name):
         make_promise_return_context(cg_context),
         make_check_receiver(cg_context),
         EmptyNode(),
-        make_runtime_call_timer_scope(cg_context),
-        make_bindings_trace_event(cg_context),
         make_report_coop_access(cg_context),
         make_report_deprecate_as(cg_context),
         EmptyNode(),
@@ -1815,8 +1757,7 @@ def make_attribute_get_callback_def(cg_context, function_name):
         if any(key not in ("Affects", "CEReactions", "CrossOriginIsolated",
                            "DeprecateAs", "Exposed", "InjectionMitigated",
                            "IsolatedContext", "Measure", "MeasureAs",
-                           "Reflect", "RuntimeCallStatsCounter",
-                           "RuntimeEnabled", "SecureContext", "Unscopable")
+                           "Reflect", "RuntimeEnabled", "SecureContext", "Unscopable")
                for key in ext_attrs.keys()):
             return None
         if not (cg_context.interface
@@ -1976,8 +1917,6 @@ def make_attribute_set_callback_def(cg_context, function_name):
     body.extend([
         make_check_receiver(cg_context),
         EmptyNode(),
-        make_runtime_call_timer_scope(cg_context),
-        make_bindings_trace_event(cg_context),
         make_report_deprecate_as(cg_context),
         EmptyNode(),
     ])
@@ -2028,8 +1967,7 @@ EventListener* event_handler = JSEventHandler::CreateOrNull(
                          "Exposed", "InjectionMitigated", "IsolatedContext",
                          "Measure", "MeasureAs", "ReflectEmpty",
                          "ReflectInvalid", "ReflectMissing",
-                         "ReflectOnly", "RuntimeCallStatsCounter",
-                         "RuntimeEnabled", "SecureContext", "URL",
+                         "ReflectOnly", "RuntimeEnabled", "SecureContext", "URL",
                          "Unscopable"):
                 pass
             else:
@@ -2118,7 +2056,6 @@ def make_overload_dispatcher_function_def(cg_context, function_name):
 
     if cg_context.operation_group:
         body.append(make_promise_return_context(cg_context))
-        body.append(make_operation_entry(cg_context))
         body.append(EmptyNode())
         body.append(EmptyNode())
 
@@ -2135,8 +2072,6 @@ def make_constructor_entry(cg_context):
     assert isinstance(cg_context, CodeGenContext)
 
     return SequenceNode([
-        make_runtime_call_timer_scope(cg_context),
-        make_bindings_trace_event(cg_context),
         EmptyNode(),
         make_check_constructor_call(cg_context),
     ])
@@ -2246,8 +2181,6 @@ def make_exposed_construct_callback_def(cg_context, function_name):
         bridge=v8_bridge_class_name(cg_context.exposed_construct),
         tag=tag)
     body.extend([
-        make_runtime_call_timer_scope(cg_context),
-        make_bindings_trace_event(cg_context),
         make_report_deprecate_as(cg_context),
         EmptyNode(),
         TextNode(v8_set_return_value),
@@ -2265,8 +2198,6 @@ def make_legacy_factory_function_property_callback_def(cg_context,
     body = func_def.body
 
     body.extend([
-        make_runtime_call_timer_scope(cg_context),
-        make_bindings_trace_event(cg_context),
         make_report_deprecate_as(cg_context),
         EmptyNode(),
     ])
@@ -2523,15 +2454,6 @@ def make_no_alloc_direct_call_callback_def(cg_context, function_name,
     return func_def
 
 
-def make_operation_entry(cg_context):
-    assert isinstance(cg_context, CodeGenContext)
-
-    return SequenceNode([
-        make_runtime_call_timer_scope(cg_context),
-        make_bindings_trace_event(cg_context),
-    ])
-
-
 def make_operation_function_def(cg_context, function_name):
     assert isinstance(cg_context, CodeGenContext)
     assert isinstance(function_name, str)
@@ -2540,7 +2462,6 @@ def make_operation_function_def(cg_context, function_name):
     body = func_def.body
 
     if not cg_context.operation_group or len(cg_context.operation_group) == 1:
-        body.append(make_operation_entry(cg_context))
         body.append(make_promise_return_context(cg_context))
         body.append(EmptyNode())
 
@@ -2626,8 +2547,7 @@ def make_stringifier_callback_def(cg_context, function_name):
 
 
 def _make_interceptor_callback(cg_context, function_name, return_type,
-                               arg_decls, arg_names, class_name,
-                               runtime_call_timer_name):
+                               arg_decls, arg_names, class_name):
     assert isinstance(cg_context, CodeGenContext)
     assert isinstance(function_name, str)
     assert isinstance(arg_decls, (list, tuple))
@@ -2635,7 +2555,6 @@ def _make_interceptor_callback(cg_context, function_name, return_type,
     assert isinstance(arg_names, (list, tuple))
     assert all(isinstance(arg_name, str) for arg_name in arg_names)
     assert _is_none_or_str(class_name)
-    assert isinstance(runtime_call_timer_name, str)
 
     func_decl = CxxFuncDeclNode(name=function_name,
                                 arg_decls=arg_decls,
@@ -2644,15 +2563,13 @@ def _make_interceptor_callback(cg_context, function_name, return_type,
 
     func_def = _make_interceptor_callback_def(cg_context, function_name,
                                               return_type, arg_decls,
-                                              arg_names, class_name,
-                                              runtime_call_timer_name)
+                                              arg_names, class_name)
 
     return func_decl, func_def
 
 
 def _make_interceptor_callback_def(cg_context, function_name, return_type,
-                                   arg_decls, arg_names, class_name,
-                                   runtime_call_timer_name):
+                                   arg_decls, arg_names, class_name):
     assert isinstance(cg_context, CodeGenContext)
     assert isinstance(function_name, str)
     assert isinstance(arg_decls, (list, tuple))
@@ -2660,7 +2577,6 @@ def _make_interceptor_callback_def(cg_context, function_name, return_type,
     assert isinstance(arg_names, (list, tuple))
     assert all(isinstance(arg_name, str) for arg_name in arg_names)
     assert _is_none_or_str(class_name)
-    assert isinstance(runtime_call_timer_name, str)
 
     func_def = CxxFuncDefNode(name=function_name,
                               arg_decls=arg_decls,
@@ -2671,11 +2587,6 @@ def _make_interceptor_callback_def(cg_context, function_name, return_type,
     for arg_name in arg_names:
         body.add_template_var(arg_name, arg_name)
     bind_callback_local_vars(body, cg_context)
-
-    body.extend([
-        make_runtime_call_timer_scope(cg_context, runtime_call_timer_name),
-        EmptyNode(),
-    ])
 
     return func_def
 
@@ -2747,8 +2658,7 @@ def make_indexed_property_getter_callback(cg_context, function_name):
     func_decl, func_def = _make_interceptor_callback(cg_context, function_name,
                                                      return_type, arg_decls,
                                                      arg_names,
-                                                     cg_context.class_name,
-                                                     "IndexedPropertyGetter")
+                                                     cg_context.class_name)
     body = func_def.body
 
     if not cg_context.interface.indexed_and_named_properties.indexed_getter:
@@ -2790,8 +2700,7 @@ def make_indexed_property_setter_callback(cg_context, function_name):
     func_decl, func_def = _make_interceptor_callback(cg_context, function_name,
                                                      return_type, arg_decls,
                                                      arg_names,
-                                                     cg_context.class_name,
-                                                     "IndexedPropertySetter")
+                                                     cg_context.class_name)
     body = func_def.body
 
     if not cg_context.interface.indexed_and_named_properties.indexed_getter:
@@ -2861,8 +2770,7 @@ def make_indexed_property_deleter_callback(cg_context, function_name):
     func_decl, func_def = _make_interceptor_callback(cg_context, function_name,
                                                      return_type, arg_decls,
                                                      arg_names,
-                                                     cg_context.class_name,
-                                                     "IndexedPropertyDeleter")
+                                                     cg_context.class_name)
     body = func_def.body
 
     if not cg_context.interface.indexed_and_named_properties.indexed_getter:
@@ -2903,8 +2811,7 @@ def make_indexed_property_definer_callback(cg_context, function_name):
     func_decl, func_def = _make_interceptor_callback(cg_context, function_name,
                                                      return_type, arg_decls,
                                                      arg_names,
-                                                     cg_context.class_name,
-                                                     "IndexedPropertyDefiner")
+                                                     cg_context.class_name)
     body = func_def.body
 
     if not cg_context.interface.indexed_and_named_properties.indexed_getter:
@@ -2974,7 +2881,7 @@ def make_indexed_property_descriptor_callback(cg_context, function_name):
         cg_context, "Indexed", "Descriptor")
     func_decl, func_def = _make_interceptor_callback(
         cg_context, function_name, return_type, arg_decls, arg_names,
-        cg_context.class_name, "IndexedPropertyDescriptor")
+        cg_context.class_name)
     body = func_def.body
 
     if not cg_context.interface.indexed_and_named_properties.indexed_getter:
@@ -3034,7 +2941,7 @@ def make_indexed_property_enumerator_callback(cg_context, function_name):
         cg_context, "Indexed", "Enumerator")
     func_decl, func_def = _make_interceptor_callback(
         cg_context, function_name, return_type, arg_decls, arg_names,
-        cg_context.class_name, "IndexedPropertyEnumerator")
+        cg_context.class_name)
     body = func_def.body
 
     body.append(
@@ -3075,8 +2982,7 @@ def make_indexed_property_index_of_callback(cg_context, function_name):
     func_decl, func_def = _make_interceptor_callback(cg_context, function_name,
                                                      return_type, arg_decls,
                                                      arg_names,
-                                                     cg_context.class_name,
-                                                     "IndexedPropertyIndexOf")
+                                                     cg_context.class_name)
     body = func_def.body
     body.add_template_var(
         "v8_element_class",
@@ -3139,8 +3045,7 @@ def make_named_property_getter_callback(cg_context, function_name):
     func_decl, func_def = _make_interceptor_callback(cg_context, function_name,
                                                      return_type, arg_decls,
                                                      arg_names,
-                                                     cg_context.class_name,
-                                                     "NamedPropertyGetter")
+                                                     cg_context.class_name)
     body = func_def.body
 
     bind_return_value(
@@ -3225,8 +3130,7 @@ def make_named_property_setter_callback(cg_context, function_name):
     func_decl, func_def = _make_interceptor_callback(cg_context, function_name,
                                                      return_type, arg_decls,
                                                      arg_names,
-                                                     cg_context.class_name,
-                                                     "NamedPropertySetter")
+                                                     cg_context.class_name)
     body = func_def.body
 
     if not cg_context.named_property_setter:
@@ -3333,8 +3237,7 @@ def make_named_property_deleter_callback(cg_context, function_name):
     func_decl, func_def = _make_interceptor_callback(cg_context, function_name,
                                                      return_type, arg_decls,
                                                      arg_names,
-                                                     cg_context.class_name,
-                                                     "NamedPropertyDeleter")
+                                                     cg_context.class_name)
     body = func_def.body
 
     props = cg_context.interface.indexed_and_named_properties
@@ -3442,8 +3345,7 @@ def make_named_property_definer_callback(cg_context, function_name):
     func_decl, func_def = _make_interceptor_callback(cg_context, function_name,
                                                      return_type, arg_decls,
                                                      arg_names,
-                                                     cg_context.class_name,
-                                                     "NamedPropertyDefiner")
+                                                     cg_context.class_name)
     body = func_def.body
 
     throw_error_nodes = [
@@ -3546,7 +3448,7 @@ def make_named_property_descriptor_callback(cg_context, function_name):
         cg_context, "Named", "Descriptor")
     func_decl, func_def = _make_interceptor_callback(
         cg_context, function_name, return_type, arg_decls, arg_names,
-        cg_context.class_name, "NamedPropertyDescriptor")
+        cg_context.class_name)
     body = func_def.body
 
     if cg_context.class_like.identifier == "WindowProperties":
@@ -3641,8 +3543,7 @@ def make_named_property_query_callback(cg_context, function_name):
     func_decl, func_def = _make_interceptor_callback(cg_context, function_name,
                                                      return_type, arg_decls,
                                                      arg_names,
-                                                     cg_context.class_name,
-                                                     "NamedPropertyQuery")
+                                                     cg_context.class_name)
     body = func_def.body
 
     flags = []
@@ -3686,7 +3587,7 @@ def make_named_property_enumerator_callback(cg_context, function_name):
         cg_context, "Named", "Enumerator")
     func_decl, func_def = _make_interceptor_callback(
         cg_context, function_name, return_type, arg_decls, arg_names,
-        cg_context.class_name, "NamedPropertyEnumerator")
+        cg_context.class_name)
     body = func_def.body
 
     body.extend([
@@ -3785,9 +3686,7 @@ def make_cross_origin_throwing_callback(cg_context):
     func_def = _make_interceptor_callback_def(
         cg_context, "CrossOrigin{}{}Callback".format(named_or_indexed,
                                                      callback_type),
-        return_type, arg_decls, arg_names, None,
-        "CrossOriginProperty_{}Property{}".format(named_or_indexed,
-                                                  callback_type))
+        return_type, arg_decls, arg_names, None)
 
     func_def.body.extend([
         _make_throw_security_error(),
@@ -3804,8 +3703,7 @@ def make_cross_origin_indexed_getter_callback(cg_context, function_name):
     return_type, arg_decls, arg_names = _make_interceptor_callback_args(
         cg_context, "Indexed", "Getter")
     func_def = _make_interceptor_callback_def(
-        cg_context, function_name, return_type, arg_decls, arg_names, None,
-        "CrossOriginProperty_IndexedPropertyGetter")
+        cg_context, function_name, return_type, arg_decls, arg_names, None)
     body = func_def.body
 
     if cg_context.interface.identifier != "Window":
@@ -3838,8 +3736,7 @@ def make_cross_origin_indexed_descriptor_callback(cg_context, function_name):
     return_type, arg_decls, arg_names = _make_interceptor_callback_args(
         cg_context, "Indexed", "Descriptor")
     func_def = _make_interceptor_callback_def(
-        cg_context, function_name, return_type, arg_decls, arg_names, None,
-        "CrossOriginProperty_IndexedPropertyDescriptor")
+        cg_context, function_name, return_type, arg_decls, arg_names, None)
     body = func_def.body
 
     if cg_context.interface.identifier != "Window":
@@ -3881,8 +3778,7 @@ def make_cross_origin_indexed_enumerator_callback(cg_context, function_name):
     return_type, arg_decls, arg_names = _make_interceptor_callback_args(
         cg_context, "Indexed", "Enumerator")
     func_def = _make_interceptor_callback_def(
-        cg_context, function_name, return_type, arg_decls, arg_names, None,
-        "CrossOriginProperty_IndexedPropertyEnumerator")
+        cg_context, function_name, return_type, arg_decls, arg_names, None)
     body = func_def.body
 
     if cg_context.interface.identifier != "Window":
@@ -3906,8 +3802,7 @@ def make_cross_origin_named_getter_callback(cg_context, function_name):
     return_type, arg_decls, arg_names = _make_interceptor_callback_args(
         cg_context, "Named", "Getter")
     func_def = _make_interceptor_callback_def(
-        cg_context, function_name, return_type, arg_decls, arg_names, None,
-        "CrossOriginProperty_NamedPropertyGetter")
+        cg_context, function_name, return_type, arg_decls, arg_names, None)
     body = func_def.body
 
     string_case_body = []
@@ -3991,8 +3886,7 @@ def make_cross_origin_named_setter_callback(cg_context, function_name):
     return_type, arg_decls, arg_names = _make_interceptor_callback_args(
         cg_context, "Named", "Setter")
     func_def = _make_interceptor_callback_def(
-        cg_context, function_name, return_type, arg_decls, arg_names, None,
-        "CrossOriginProperty_NamedPropertySetter")
+        cg_context, function_name, return_type, arg_decls, arg_names, None)
     body = func_def.body
 
     string_case_body = []
@@ -4025,8 +3919,7 @@ def make_cross_origin_named_descriptor_callback(cg_context, function_name):
     return_type, arg_decls, arg_names = _make_interceptor_callback_args(
         cg_context, "Named", "Descriptor")
     func_def = _make_interceptor_callback_def(
-        cg_context, function_name, return_type, arg_decls, arg_names, None,
-        "CrossOriginProperty_NamedPropertyDescriptor")
+        cg_context, function_name, return_type, arg_decls, arg_names, None)
     body = func_def.body
 
     string_case_body = []
@@ -4124,8 +4017,7 @@ def make_cross_origin_named_query_callback(cg_context, function_name):
     return_type, arg_decls, arg_names = _make_interceptor_callback_args(
         cg_context, "Named", "Query")
     func_def = _make_interceptor_callback_def(
-        cg_context, function_name, return_type, arg_decls, arg_names, None,
-        "CrossOriginProperty_NamedPropertyQuery")
+        cg_context, function_name, return_type, arg_decls, arg_names, None)
     body = func_def.body
 
     string_case_body = []
@@ -4180,8 +4072,7 @@ def make_cross_origin_named_enumerator_callback(cg_context, function_name):
     return_type, arg_decls, arg_names = _make_interceptor_callback_args(
         cg_context, "Named", "Enumerator")
     func_def = _make_interceptor_callback_def(
-        cg_context, function_name, return_type, arg_decls, arg_names, None,
-        "CrossOriginProperty_NamedPropertyEnumerator")
+        cg_context, function_name, return_type, arg_decls, arg_names, None)
     body = func_def.body
 
     body.append(
@@ -7119,7 +7010,6 @@ def generate_class_like(class_like,
         "third_party/blink/renderer/bindings/core/v8/v8_set_return_value_for_core.h",
         "third_party/blink/renderer/platform/bindings/exception_messages.h",
         "third_party/blink/renderer/platform/bindings/idl_member_installer.h",
-        "third_party/blink/renderer/platform/bindings/runtime_call_stats.h",
         "third_party/blink/renderer/platform/bindings/v8_binding.h",
         "third_party/blink/public/mojom/origin_trials/origin_trial_feature.mojom-shared.h",
     ])

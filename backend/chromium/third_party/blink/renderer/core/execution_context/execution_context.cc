@@ -61,7 +61,6 @@
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/loader/fetch/code_cache_host.h"
 #include "third_party/blink/renderer/platform/loader/fetch/memory_cache.h"
-#include "third_party/blink/renderer/platform/runtime_feature_state/runtime_feature_state_override_context.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
 #include "third_party/blink/renderer/platform/weborigin/scheme_registry.h"
 #include "third_party/blink/renderer/platform/weborigin/security_policy.h"
@@ -69,9 +68,7 @@
 
 namespace blink {
 
-ExecutionContext::ExecutionContext(v8::Isolate* isolate,
-                                   Agent* agent,
-                                   bool is_window)
+ExecutionContext::ExecutionContext(v8::Isolate* isolate, Agent* agent)
     : isolate_(isolate),
       security_context_(this),
       agent_(agent),
@@ -80,15 +77,7 @@ ExecutionContext::ExecutionContext(v8::Isolate* isolate,
       lifecycle_state_(mojom::FrameLifecycleState::kRunning),
       csp_delegate_(MakeGarbageCollected<ExecutionContextCSPDelegate>(*this)),
       window_interaction_tokens_(0),
-      origin_trial_context_(MakeGarbageCollected<OriginTrialContext>(this)),
-      // RuntimeFeatureStateOverrideContext shouldn't attempt to communcate back
-      // to browser for ExecutionContexts that aren't windows.
-      // TODO(https://crbug.com/1410817): Add support for workers/non-frames.
-      runtime_feature_state_override_context_(
-          MakeGarbageCollected<RuntimeFeatureStateOverrideContext>(
-              this,
-              this,
-              /*send_runtime_features_to_browser=*/is_window)) {
+      origin_trial_context_(MakeGarbageCollected<OriginTrialContext>(this)) {
   DCHECK(agent_);
 }
 
@@ -221,15 +210,11 @@ bool ExecutionContext::SharedArrayBufferTransferAllowed() const {
 
   CHECK(origin);
 
-#if BUILDFLAG(IS_ANDROID)
-  return false;
-#else
   // On desktop, enable transfer for the reverse Origin Trial, or if enabled by
   // Enterprise Policy.
   return RuntimeEnabledFeatures::UnrestrictedSharedArrayBufferEnabled(this) ||
          RuntimeEnabledFeatures::
              SharedArrayBufferUnrestrictedAccessAllowedEnabled();
-#endif
 }
 
 bool ExecutionContext::CheckSharedArrayBufferTransferAllowedAndReport() {
@@ -536,7 +521,6 @@ void ExecutionContext::Trace(Visitor* visitor) const {
   visitor->Trace(csp_delegate_);
   visitor->Trace(origin_trial_context_);
   visitor->Trace(content_security_policy_);
-  visitor->Trace(runtime_feature_state_override_context_);
   MojoBindingContext::Trace(visitor);
   ConsoleLogger::Trace(visitor);
   Supplementable<ExecutionContext>::Trace(visitor);

@@ -37,11 +37,6 @@ class PLATFORM_EXPORT NonMainThreadTaskQueue
   struct QueueCreationParams {
     QueueCreationParams() = default;
 
-    QueueCreationParams SetCanBeThrottled(bool value) {
-      can_be_throttled = value;
-      return *this;
-    }
-
     QueueCreationParams SetWebSchedulingQueueType(
         std::optional<WebSchedulingQueueType> type) {
       web_scheduling_queue_type = type;
@@ -54,7 +49,6 @@ class PLATFORM_EXPORT NonMainThreadTaskQueue
       return *this;
     }
 
-    bool can_be_throttled = false;
     std::optional<WebSchedulingQueueType> web_scheduling_queue_type;
     std::optional<WebSchedulingPriority> web_scheduling_priority;
   };
@@ -73,17 +67,6 @@ class PLATFORM_EXPORT NonMainThreadTaskQueue
 
   scoped_refptr<base::SingleThreadTaskRunner> CreateTaskRunner(
       TaskType task_type);
-
-  bool IsThrottled() const { return throttler_->IsThrottled(); }
-
-  // Methods for setting and resetting budget pools for this task queue.
-  // Note that a task queue can be in multiple budget pools so a pool must
-  // be specified when removing.
-  void AddToBudgetPool(base::TimeTicks now, BudgetPool* pool);
-  void RemoveFromBudgetPool(base::TimeTicks now, BudgetPool* pool);
-
-  void IncreaseThrottleRefCount();
-  void DecreaseThrottleRefCount();
 
   void SetQueuePriority(TaskPriority priority) {
     task_queue_->SetQueuePriority(priority);
@@ -110,8 +93,6 @@ class PLATFORM_EXPORT NonMainThreadTaskQueue
 
   void SetWebSchedulingPriority(WebSchedulingPriority priority);
 
-  void OnTaskRunTimeReported(TaskQueue::TaskTiming* task_timing);
-
   // TODO(crbug.com/1143007): Improve MTTQ API surface so that we no longer
   // need to expose the raw pointer to the queue.
   TaskQueue* GetTaskQueue() { return task_queue_.get(); }
@@ -135,7 +116,6 @@ class PLATFORM_EXPORT NonMainThreadTaskQueue
       scoped_refptr<base::SingleThreadTaskRunner>);
 
   TaskQueue::Handle task_queue_;
-  std::optional<TaskQueueThrottler> throttler_;
 
   // Not owned.
   raw_ptr<NonMainThreadSchedulerBase> non_main_thread_scheduler_;

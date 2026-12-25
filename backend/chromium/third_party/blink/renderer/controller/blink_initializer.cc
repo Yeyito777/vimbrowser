@@ -50,7 +50,6 @@
 #include "third_party/blink/renderer/controller/dev_tools_frontend_impl.h"
 #include "third_party/blink/renderer/controller/javascript_call_stack_generator.h"
 #include "third_party/blink/renderer/controller/memory_coordinator/v8_heap_memory_signal_generator.h"
-#include "third_party/blink/renderer/controller/memory_saver_controller.h"
 #include "third_party/blink/renderer/controller/performance_manager/v8_detailed_memory_reporter_impl.h"
 #include "third_party/blink/renderer/core/animation/animation_clock.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -70,9 +69,6 @@
 
 
 // #if expression should match the one in InitializeCommon
-#if !defined(ARCH_CPU_X86_64) && !defined(ARCH_CPU_ARM64) && BUILDFLAG(IS_WIN)
-#include <windows.h>
-#endif
 
 namespace blink {
 
@@ -96,23 +92,6 @@ BlinkInitializer& GetBlinkInitializer() {
 
 void InitializeCommon(Platform* platform, mojo::BinderMap* binders) {
 // #if expression should match the one around #include <windows.h>
-#if !defined(ARCH_CPU_X86_64) && !defined(ARCH_CPU_ARM64) && BUILDFLAG(IS_WIN)
-  // Reserve address space on 32 bit Windows, to make it likelier that large
-  // array buffer allocations succeed.
-  BOOL is_wow_64 = -1;
-  if (!IsWow64Process(GetCurrentProcess(), &is_wow_64)) {
-    is_wow_64 = FALSE;
-  }
-  if (!is_wow_64) {
-    // Try to reserve as much address space as we reasonably can.
-    const size_t kMB = 1024 * 1024;
-    for (size_t size = 512 * kMB; size >= 32 * kMB; size -= 16 * kMB) {
-      if (partition_alloc::ReserveAddressSpace(size)) {
-        break;
-      }
-    }
-  }
-#endif  // !defined(ARCH_CPU_X86_64) && !defined(ARCH_CPU_ARM64) &&
         // BUILDFLAG(IS_WIN)
 
   // BlinkInitializer::Initialize() must be called before InitializeMainThread
@@ -235,7 +214,6 @@ void BlinkInitializer::RegisterInterfaces(mojo::BinderMap& binders) {
 }
 
 void BlinkInitializer::RegisterMemoryWatchers(Platform* platform) {
-  MemorySaverController::Initialize();
 }
 
 void BlinkInitializer::InitLocalFrame(LocalFrame& frame) const {

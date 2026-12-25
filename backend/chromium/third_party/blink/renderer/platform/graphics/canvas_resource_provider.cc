@@ -177,11 +177,6 @@ bool Canvas2DResourceProviderBitmap::WritePixels(const SkImageInfo& orig_info,
 
 BASE_FEATURE(kCanvas2DAutoFlushParams, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// When enabled, unused resources (ready to be recycled) are reclaimed after a
-// delay.
-BASE_FEATURE(kCanvas2DReclaimUnusedResources,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // The following parameters attempt to reach a compromise between not flushing
 // too often, and not accumulating an unreasonable backlog. Flushing too
 // often will hurt performance due to overhead costs. Accumulating large
@@ -373,7 +368,7 @@ void CanvasResourceProviderSharedImage::OnGpuChannelLost() {
 void CanvasResourceProviderSharedImage::RegisterUnusedResource(
     scoped_refptr<CanvasResourceSharedImage>&& resource) {
   CHECK(IsResourceUsable(resource.get()));
-  unused_resources_.emplace_back(base::TimeTicks::Now(), std::move(resource));
+  unused_resources_.push_back(std::move(resource));
 }
 
 scoped_refptr<CanvasResourceSharedImage>
@@ -398,7 +393,7 @@ CanvasResourceProviderSharedImage::NewOrRecycledResource() {
   }
 
   scoped_refptr<CanvasResourceSharedImage> resource =
-      std::move(unused_resources_.back().resource);
+      std::move(unused_resources_.back());
   unused_resources_.pop_back();
   DCHECK(resource->HasOneRef());
   return resource;
@@ -440,37 +435,7 @@ void CanvasResourceProviderSharedImage::RecycleResource(
   if (resource->HasOneRef() && resource_recycling_enabled_ &&
       !IsSingleBuffered() && IsResourceUsable(resource.get())) {
     RegisterUnusedResource(std::move(resource));
-    MaybePostUnusedResourcesReclaimTask();
   }
-}
-
-void CanvasResourceProviderSharedImage::MaybePostUnusedResourcesReclaimTask() {
-  if (!base::FeatureList::IsEnabled(kCanvas2DReclaimUnusedResources)) {
-    return;
-  }
-
-  if (resource_recycling_enabled_ && !IsSingleBuffered() &&
-      !unused_resources_reclaim_timer_.IsRunning() &&
-      !unused_resources_.empty()) {
-    unused_resources_reclaim_timer_.Start(
-        FROM_HERE, kUnusedResourceExpirationTime,
-        base::BindOnce(
-            &CanvasResourceProviderSharedImage::ClearOldUnusedResources,
-            base::Unretained(this)));
-  }
-}
-
-void CanvasResourceProviderSharedImage::ClearOldUnusedResources() {
-  EraseIf(unused_resources_, [](const UnusedResource& resource) {
-    return base::TimeTicks::Now() - resource.last_use >=
-           kUnusedResourceExpirationTime;
-  });
-  // May have destroyed resources above that contains shared images.
-  // ClientSharedImage destructor calls DestroySharedImage which in turn
-  // ensures that the deferred destroy request from above is flushed. Thus,
-  // SharedImageInterface::Flush in not needed here explicitly.
-
-  MaybePostUnusedResourcesReclaimTask();
 }
 
 bool CanvasResourceProviderSharedImage::ShouldReplaceTargetBuffer(
@@ -982,9 +947,7 @@ void CanvasResourceProviderSharedImage::OnMemoryDump(
 
   std::string cached_path = path + "/cached";
   for (const auto& unused_resource : unused_resources_) {
-    auto* resource_pointer =
-        static_cast<CanvasResourceSharedImage*>(unused_resource.resource.get());
-    resource_pointer->OnMemoryDump(pmd, cached_path);
+    unused_resource->OnMemoryDump(pmd, cached_path);
   }
 }
 

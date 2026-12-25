@@ -93,7 +93,6 @@ class PLATFORM_EXPORT FrameWidgetInputHandlerImpl
       WaitForPageScaleAnimationForTestingCallback callback) override;
   void MoveCaret(const gfx::Point& point) override;
 
-
  private:
   enum class UpdateState { kNone, kIsPasting, kIsSelectingRange };
 

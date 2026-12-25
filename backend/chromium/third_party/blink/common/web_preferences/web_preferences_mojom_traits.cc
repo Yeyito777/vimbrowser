@@ -131,7 +131,6 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->should_disable_external_popups = data.should_disable_external_popups();
 #endif  // BUILDFLAG(IS_MAC)
 
-
   return true;
 }
 

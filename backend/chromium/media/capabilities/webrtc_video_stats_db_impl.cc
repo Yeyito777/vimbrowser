@@ -13,12 +13,10 @@
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/sequence_checker.h"
 #include "base/strings/string_util.h"
 #include "base/time/default_clock.h"
 #include "components/leveldb_proto/public/proto_database_provider.h"
-#include "media/base/media_switches.h"
 #include "media/capabilities/webrtc_video_stats.pb.h"
 
 namespace media {

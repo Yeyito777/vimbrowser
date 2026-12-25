@@ -113,10 +113,6 @@ class MODULES_EXPORT BroadcastChannel final
       receiver_;
   HeapMojoAssociatedRemote<mojom::blink::BroadcastChannelClient> remote_client_;
 
-  // Notifies the scheduler that a broadcast channel is active.
-  FrameOrWorkerScheduler::SchedulingAffectingFeatureHandle
-      feature_handle_for_scheduler_;
-
   // When a BroadcastChannel is instantiated from a frame execution context,
   // `associated_remote_` holds the AssociatedRemote used to send
   // ConnectToChannel messages (with ordering preserved) to the

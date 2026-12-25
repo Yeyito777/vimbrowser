@@ -31,9 +31,6 @@ namespace blink::scheduler {
 
 namespace {
 
-BASE_FEATURE(kTaskAttributionClearStateOnNestedEventLoop,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 perfetto::protos::pbzero::BlinkTaskScope::TaskScopeType ToProtoEnum(
     TaskAttributionTracker::TaskScopeType type) {
   using ProtoType = perfetto::protos::pbzero::BlinkTaskScope::TaskScopeType;
@@ -113,29 +110,23 @@ std::unique_ptr<TaskAttributionTracker> TaskAttributionTrackerImpl::Create(
 TaskAttributionTrackerImpl::TaskAttributionTrackerImpl(v8::Isolate* isolate)
     : isolate_(isolate) {
   CHECK(isolate_);
-  if (base::FeatureList::IsEnabled(
-          features::kTaskAttributionTraceMicrotaskTaskState)) {
-    // Register a tracing state observer unless we're running in a test without
-    // a task runner. Also note that setting the promise hook must be done on
-    // the main thread, since otherwise the `isolate_` might not be the current
-    // isolate, so we need to use an async observer.
-    if (base::SingleThreadTaskRunner::HasCurrentDefault()) {
-      trace_event::AddTraceSessionObserver(this);
-    }
-    // If tracing was already enabled, we won't get a callback, so check if we
-    // need to register the promise hook.
-    if (IsTracingCategoryEnabled()) {
-      isolate_->SetPromiseHook(TaskAttributionPromiseHook);
-    }
+  // Register a tracing state observer unless we're running in a test without
+  // a task runner. Also note that setting the promise hook must be done on
+  // the main thread, since otherwise the `isolate_` might not be the current
+  // isolate, so we need to use an async observer.
+  if (base::SingleThreadTaskRunner::HasCurrentDefault()) {
+    trace_event::AddTraceSessionObserver(this);
+  }
+  // If tracing was already enabled, we won't get a callback, so check if we
+  // need to register the promise hook.
+  if (IsTracingCategoryEnabled()) {
+    isolate_->SetPromiseHook(TaskAttributionPromiseHook);
   }
 }
 
 TaskAttributionTrackerImpl::~TaskAttributionTrackerImpl() {
-  if (base::FeatureList::IsEnabled(
-          features::kTaskAttributionTraceMicrotaskTaskState)) {
-    // Note that it's safe to remove a non-existent observer.
-    trace_event::RemoveTraceSessionObserver(this);
-  }
+  // Note that it's safe to remove a non-existent observer.
+  trace_event::RemoveTraceSessionObserver(this);
 }
 
 scheduler::TaskAttributionInfo* TaskAttributionTrackerImpl::CurrentTaskState()
@@ -304,10 +295,6 @@ void TaskAttributionTrackerImpl::EndMicrotaskTrace() {
 }
 
 void TaskAttributionTrackerImpl::OnBeginNestedRunLoop() {
-  if (!base::FeatureList::IsEnabled(
-          kTaskAttributionClearStateOnNestedEventLoop)) {
-    return;
-  }
   auto* state = TaskAttributionTaskState::GetCurrent(isolate_);
   nested_event_loop_task_state_.emplace_back(state);
   if (state) {
@@ -316,10 +303,6 @@ void TaskAttributionTrackerImpl::OnBeginNestedRunLoop() {
 }
 
 void TaskAttributionTrackerImpl::OnExitNestedRunLoop() {
-  if (!base::FeatureList::IsEnabled(
-          kTaskAttributionClearStateOnNestedEventLoop)) {
-    return;
-  }
   CHECK_GT(nested_event_loop_task_state_.size(), 0u);
   TaskAttributionTaskState* state = nested_event_loop_task_state_.back().Get();
   nested_event_loop_task_state_.pop_back();

@@ -23,10 +23,6 @@ mojom_component("mojom") {
         cpp = "::device::GamepadButton"
       },
       {
-        mojom = "device.mojom.GamepadHand"
-        cpp = "::device::GamepadHand"
-      },
-      {
         mojom = "device.mojom.GamepadHapticActuator"
         cpp = "::device::GamepadHapticActuator"
         nullable_is_same_type = true
@@ -38,25 +34,6 @@ mojom_component("mojom") {
       {
         mojom = "device.mojom.GamepadMapping"
         cpp = "::device::GamepadMapping"
-      },
-      {
-        mojom = "device.mojom.GamepadPose"
-        cpp = "::device::GamepadPose"
-        nullable_is_same_type = true
-      },
-      {
-        mojom = "device.mojom.GamepadQuaternion"
-        cpp = "::device::GamepadQuaternion"
-        nullable_is_same_type = true
-      },
-      {
-        mojom = "device.mojom.GamepadTouch"
-        cpp = "::device::GamepadTouch"
-      },
-      {
-        mojom = "device.mojom.GamepadVector"
-        cpp = "::device::GamepadVector"
-        nullable_is_same_type = true
       },
     ]
     traits_headers = [ "//device/gamepad/public/cpp/gamepad_mojom_traits.h" ]

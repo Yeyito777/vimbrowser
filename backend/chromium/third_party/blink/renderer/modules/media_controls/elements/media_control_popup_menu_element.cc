@@ -155,8 +155,7 @@ void MediaControlPopupMenuElement::OnItemSelected() {
 void MediaControlPopupMenuElement::DefaultEventHandler(Event& event) {
   if (event.type() == event_type_names::kPointermove &&
       event.RawTarget() != this) {
-    To<Element>(event.RawTarget()->ToNode())
-        ->Focus(FocusParams(FocusTrigger::kUserGesture));
+    To<Element>(event.RawTarget()->ToNode())->Focus(FocusParams());
     last_focused_element_ = To<Element>(event.RawTarget()->ToNode());
   } else if (event.type() == event_type_names::kFocusout) {
     GetDocument()
@@ -179,9 +178,9 @@ void MediaControlPopupMenuElement::DefaultEventHandler(Event& event) {
     if (last_focused_element_) {
       FocusOptions* focus_options = FocusOptions::Create();
       focus_options->setPreventScroll(true);
-      last_focused_element_->Focus(FocusParams(
-          SelectionBehaviorOnFocus::kNone, mojom::blink::FocusType::kNone,
-          nullptr, focus_options, FocusTrigger::kUserGesture));
+      last_focused_element_->Focus(FocusParams(SelectionBehaviorOnFocus::kNone,
+                                               mojom::blink::FocusType::kNone,
+                                               nullptr, focus_options));
     }
   }
 
@@ -279,7 +278,7 @@ bool MediaControlPopupMenuElement::FocusListItemIfDisplayed(Node* node) {
 
   if (!element->InlineStyle() ||
       !element->InlineStyle()->HasProperty(CSSPropertyID::kDisplay)) {
-    element->Focus(FocusParams(FocusTrigger::kUserGesture));
+    element->Focus(FocusParams());
     last_focused_element_ = element;
     return true;
   }
@@ -320,14 +319,14 @@ void MediaControlPopupMenuElement::SelectPreviousItem() {
 
 void MediaControlPopupMenuElement::CloseFromKeyboard() {
   SetIsWanted(false);
-  PopupAnchor()->Focus(FocusParams(FocusTrigger::kUserGesture));
+  PopupAnchor()->Focus(FocusParams());
 }
 
 void MediaControlPopupMenuElement::FocusPopupAnchorIfOverflowClosed() {
   if (!GetMediaControls().OverflowMenuIsWanted() &&
       !GetMediaControls().PlaybackSpeedListIsWanted() &&
       !GetMediaControls().TextTrackListIsWanted()) {
-    PopupAnchor()->Focus(FocusParams(FocusTrigger::kUserGesture));
+    PopupAnchor()->Focus(FocusParams());
   }
 }
 

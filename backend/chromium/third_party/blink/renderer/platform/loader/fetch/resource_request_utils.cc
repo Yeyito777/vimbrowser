@@ -11,7 +11,6 @@
 #include "third_party/blink/renderer/platform/loader/fetch/fetch_client_settings_object.h"
 #include "third_party/blink/renderer/platform/loader/fetch/memory_cache.h"
 #include "third_party/blink/renderer/platform/loader/fetch/resource_fetcher.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/weborigin/referrer.h"
 #include "third_party/blink/renderer/platform/weborigin/security_policy.h"
 
@@ -173,18 +172,9 @@ void UpgradeResourceRequestForLoader(
       params.GetRenderBlockingBehavior());
 
   if (resource_type == ResourceType::kLinkPrefetch) {
-    // Add the "Purpose: prefetch" header to requests for prefetch.
-    // Depreciating Purpose prefetch header, see crbug.com/420724819.
-    if (!base::FeatureList::IsEnabled(
-            blink::features::kRemovePurposeHeaderForPrefetch)) {
-      resource_request.SetPurposeHeader(kSecPurposePrefetchHeaderValue);
-    }
-    if (base::FeatureList::IsEnabled(
-            blink::features::kSecPurposePrefetchHeaderRelPrefetch)) {
-      // Add the "Sec-Purpose: prefetch" header to requests for prefetch.
-      resource_request.SetHttpHeaderField(http_names::kSecPurpose,
-                                          AtomicString("prefetch"));
-    }
+    // Add the "Sec-Purpose: prefetch" header to requests for prefetch.
+    resource_request.SetHttpHeaderField(http_names::kSecPurpose,
+                                        AtomicString("prefetch"));
   }
 
   context.AddAdditionalRequestHeaders(resource_request);

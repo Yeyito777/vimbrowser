@@ -4,9 +4,6 @@
 
 #include "third_party/blink/public/web/blink.h"
 
-#include "base/command_line.h"
-#include "third_party/blink/public/common/switches.h"
-#include "third_party/blink/renderer/platform/bindings/runtime_call_stats.h"
 #include "third_party/blink/renderer/platform/scheduler/public/main_thread.h"
 #include "third_party/blink/renderer/platform/scheduler/public/main_thread_scheduler.h"
 #include "third_party/blink/renderer/platform/wtf/functional.h"
@@ -20,17 +17,11 @@ void LogStatsDuringShutdown() {
 
   // Give the V8 isolate a chance to dump internal stats useful for performance
   // evaluation and debugging.
-  const bool dump_call_stats =
-      base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kDumpRuntimeCallStats);
   Thread::MainThread()
       ->Scheduler()
       ->ToMainThreadScheduler()
       ->ForEachMainThreadIsolate([&](v8::Isolate* isolate) {
         isolate->DumpAndResetStats();
-        if (dump_call_stats) {
-          LogRuntimeCallStats(isolate);
-        }
       });
 }
 

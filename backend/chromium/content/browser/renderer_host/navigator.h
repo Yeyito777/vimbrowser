@@ -163,9 +163,6 @@ class CONTENT_EXPORT Navigator {
       bool started_by_ad,
       base::TimeTicks actual_navigation_start_time,
       base::TimeTicks navigation_start_time,
-      bool is_embedder_initiated_fenced_frame_navigation = false,
-      bool is_unfenced_top_navigation = false,
-      bool force_new_browsing_instance = false,
       bool is_container_initiated = false,
       bool has_rel_opener = false,
       net::StorageAccessApiStatus storage_access_api_status =
@@ -191,10 +188,7 @@ class CONTENT_EXPORT Navigator {
       mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
       scoped_refptr<PrefetchedSignedExchangeCache>
           prefetched_signed_exchange_cache,
-      int initiator_process_id,
-      mojo::PendingReceiver<
-          blink::mojom::NavigationResumeDeferredCommitListener>
-          deferred_commit_resume_listener);
+      int initiator_process_id);
 
   // Used to restart a navigation that was thought to be same-document in
   // cross-document mode.

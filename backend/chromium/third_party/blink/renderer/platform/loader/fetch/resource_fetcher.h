@@ -302,7 +302,7 @@ class PLATFORM_EXPORT ResourceFetcher
   static network::mojom::RequestDestination DetermineRequestDestination(
       ResourceType);
 
-  void UpdateImagePrioritiesAndSpeculativeDecodes();
+  void UpdateImagePriorities();
 
   void RemovePreload(Resource*);
 
@@ -366,8 +366,6 @@ class PLATFORM_EXPORT ResourceFetcher
   // For every image resource that was deferred, check to see if state has
   // changed such that the load should no longer be deferred.
   void ReloadImagesIfNotDeferred();
-
-  void StartSpeculativeImageDecodes();
 
   // Populates the provided request's permissions policy.
   void PopulateResourceRequestPermissionsPolicy(
@@ -561,7 +559,6 @@ class PLATFORM_EXPORT ResourceFetcher
   // performance optimizations and might still contain images which are actually
   // loaded.
   HeapHashSet<WeakMember<Resource>> not_loaded_image_resources_;
-  HeapHashSet<WeakMember<Resource>> speculative_decode_candidate_images_;
 
   HeapHashMap<PreloadKey, Member<Resource>> preloads_;
   HeapVector<Member<Resource>> matched_preloads_;
@@ -589,7 +586,6 @@ class PLATFORM_EXPORT ResourceFetcher
   base::WeakPtr<FrameOrWorkerScheduler> frame_or_worker_scheduler_;
 
   // Timeout timer for keepalive requests.
-  TaskHandle keepalive_loaders_task_handle_;
 
   uint32_t inflight_keepalive_bytes_ = 0;
 

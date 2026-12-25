@@ -167,26 +167,8 @@ void CopyToGpuMemoryBuffer(
   auto* sii = context_provider.SharedImageInterface();
   DCHECK(sii);
 
-  const bool use_async_copy =
-      base::FeatureList::IsEnabled(kUseCopyToGpuMemoryBufferAsync);
-  const auto mailbox = dst_frame->shared_image()->mailbox();
-  if (use_async_copy) {
-    auto copy_to_gmb_done_lambda = [](base::OnceClosure callback,
-                                      bool success) {
-      if (!success) {
-        DLOG(ERROR) << "CopyToGpuMemoryBufferAsync failed!";
-        base::debug::DumpWithoutCrashing();
-      }
-      std::move(callback).Run();
-    };
-
-    sii->CopyToGpuMemoryBufferAsync(
-        blit_done_sync_token, mailbox,
-        base::BindOnce(std::move(copy_to_gmb_done_lambda),
-                       std::move(callback)));
-  } else {
-    sii->CopyToGpuMemoryBuffer(blit_done_sync_token, mailbox);
-  }
+  sii->CopyToGpuMemoryBuffer(blit_done_sync_token,
+                             dst_frame->shared_image()->mailbox());
 
   // Synchronize RasterInterface with SharedImageInterface.
   auto copy_to_gmb_done_sync_token = sii->GenUnverifiedSyncToken();
@@ -204,21 +186,10 @@ void CopyToGpuMemoryBuffer(
   dst_frame->UpdateAcquireSyncToken(completion_sync_token);
   dst_frame->UpdateReleaseSyncToken(&simple_client);
 
-  // Do not use a query to track copy completion on Windows when using the new
-  // CopyToGpuMemoryBufferAsync API which performs an async copy that cannot be
-  // tracked using the command buffer.
-  if (!use_async_copy) {
-    // On Windows, shared memory CopyToGpuMemoryBuffer will do synchronization
-    // on its own. No need for GL_COMMANDS_COMPLETED_CHROMIUM QueryEXT.
-    SignalGpuCompletion(std::move(ctx_wrapper), GL_COMMANDS_ISSUED_CHROMIUM,
-                        std::move(callback));
-  }
+  SignalGpuCompletion(std::move(ctx_wrapper), GL_COMMANDS_ISSUED_CHROMIUM,
+                      std::move(callback));
 }
 }  // namespace
-
-BASE_FEATURE(kUseCopyToGpuMemoryBufferAsync,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
 
 std::optional<gpu::SyncToken>
 WebGraphicsContext3DVideoFramePool::CopyRGBATextureToVideoFrame(
@@ -350,8 +321,7 @@ bool WebGraphicsContext3DVideoFramePool::ConvertVideoFrame(
 // static
 bool WebGraphicsContext3DVideoFramePool::
     IsGpuMemoryBufferReadbackFromTextureEnabled() {
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
   return !base::CommandLine::ForCurrentProcess()->HasSwitch(
       switches::kGpuMemoryBufferReadbackFromTextureForceDisabledForDebugging);
 #else

@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/modules/webaudio/semi_realtime_audio_worklet_thread.h"
 
-#include "base/feature_list.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/core/workers/global_scope_creation_params.h"
 #include "third_party/blink/renderer/modules/webaudio/audio_worklet_global_scope.h"
@@ -40,14 +39,9 @@ SemiRealtimeAudioWorkletThread::SemiRealtimeAudioWorkletThread(
       ThreadCreationParams(ThreadType::kSemiRealtimeAudioWorkletThread);
 
   // Use a higher priority thread only when it is allowed by Finch.
-  if (base::FeatureList::IsEnabled(
-          features::kAudioWorkletThreadRealtimePriority)) {
-    // TODO(crbug.com/1022888): The worklet thread priority is always NORMAL on
-    // Linux and Chrome OS regardless of this thread priority setting.
-    params.base_thread_type = base::ThreadType::kPresentation;
-  } else {
-    params.base_thread_type = base::ThreadType::kDefault;
-  }
+  // TODO(crbug.com/1022888): The worklet thread priority is always NORMAL on
+  // Linux and Chrome OS regardless of this thread priority setting.
+  params.base_thread_type = base::ThreadType::kPresentation;
 
   if (++ref_count == 1) {
     EnsureSharedBackingThread(params);

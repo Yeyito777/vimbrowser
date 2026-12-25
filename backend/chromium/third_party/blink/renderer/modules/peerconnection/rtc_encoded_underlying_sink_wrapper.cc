@@ -40,8 +40,7 @@ void RTCEncodedUnderlyingSinkWrapper::CreateAudioUnderlyingSink(
       MakeGarbageCollected<RTCEncodedAudioUnderlyingSink>(
           script_state_, std::move(encoded_audio_transformer),
           /*detach_frame_data_on_write=*/true,
-          base::FeatureList::IsEnabled(
-              kWebRtcRtpScriptTransformerFrameRestrictions),
+          true,
           owner_id);
 }
 
@@ -55,8 +54,7 @@ void RTCEncodedUnderlyingSinkWrapper::CreateVideoUnderlyingSink(
       MakeGarbageCollected<RTCEncodedVideoUnderlyingSink>(
           script_state_, std::move(encoded_video_transformer),
           /*detach_frame_data_on_write=*/true,
-          base::FeatureList::IsEnabled(
-              kWebRtcRtpScriptTransformerFrameRestrictions),
+          true,
           owner_id);
 }
 

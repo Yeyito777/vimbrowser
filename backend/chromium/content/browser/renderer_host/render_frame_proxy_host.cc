@@ -307,12 +307,6 @@ RenderFrameProxyHost::GetAssociatedRemoteFrame() {
   return remote_frame_;
 }
 
-const mojo::AssociatedRemote<blink::mojom::RemoteMainFrame>&
-RenderFrameProxyHost::GetAssociatedRemoteMainFrame() {
-  DCHECK(remote_main_frame_.is_bound());
-  return remote_main_frame_;
-}
-
 void RenderFrameProxyHost::SetInheritedEffectiveTouchAction(
     cc::TouchAction touch_action) {
   cross_process_frame_connector_->OnSetInheritedEffectiveTouchAction(
@@ -679,10 +673,8 @@ void RenderFrameProxyHost::OpenURL(blink::mojom::OpenURLParamsPtr params) {
       std::move(params->source_location), params->user_gesture,
       params->is_form_submission, params->started_by_ad,
       params->actual_navigation_start, navigation_start_time,
-      /*is_embedder_initiated_fenced_frame_navigation=*/false,
-      /*is_unfenced_top_navigation=*/false,
-      /*force_new_browsing_instance=*/false, params->is_container_initiated,
-      params->has_rel_opener, params->storage_access_api_status);
+      params->is_container_initiated, params->has_rel_opener,
+      params->storage_access_api_status);
 }
 
 void RenderFrameProxyHost::UpdateViewportIntersection(
@@ -714,12 +706,6 @@ void RenderFrameProxyHost::AdvanceFocus(
                 target_rfh->GetSiteInstance()->group())
           : nullptr;
 
-  if (source_rfh && (source_rfh->HasTransientUserActivation() ||
-                     source_rfh->FocusSourceHasTransientUserActivation())) {
-    target_rfh->ActivateFocusSourceUserActivation();
-    source_rfh->DeactivateFocusSourceUserActivation();
-  }
-
   if (!target_rfh->IsRenderFrameLive()) {
     // Do not advance focus if target renderer is gone and continue
     // focus traversal in the source frame.
@@ -742,7 +728,6 @@ blink::mojom::RemoteMainFrameInterfacesPtr
 RenderFrameProxyHost::CreateAndBindRemoteMainFrameInterfaces() {
   auto params = blink::mojom::RemoteMainFrameInterfaces::New();
   BindRemoteMainFrameInterfaces(
-      params->main_frame.InitWithNewEndpointAndPassRemote(),
       params->main_frame_host.InitWithNewEndpointAndPassReceiver());
   return params;
 }
@@ -759,14 +744,10 @@ void RenderFrameProxyHost::BindRemoteFrameInterfaces(
 }
 
 void RenderFrameProxyHost::BindRemoteMainFrameInterfaces(
-    mojo::PendingAssociatedRemote<blink::mojom::RemoteMainFrame>
-        remote_main_frame,
     mojo::PendingAssociatedReceiver<blink::mojom::RemoteMainFrameHost>
         remote_main_frame_host_receiver) {
-  DCHECK(!remote_main_frame_.is_bound());
   DCHECK(!remote_main_frame_host_receiver_.is_bound());
 
-  remote_main_frame_.Bind(std::move(remote_main_frame));
   remote_main_frame_host_receiver_.Bind(
       std::move(remote_main_frame_host_receiver));
 }
@@ -774,7 +755,6 @@ void RenderFrameProxyHost::BindRemoteMainFrameInterfaces(
 void RenderFrameProxyHost::TearDownMojoConnection() {
   remote_frame_.reset();
   remote_frame_host_receiver_.reset();
-  remote_main_frame_.reset();
   remote_main_frame_host_receiver_.reset();
 }
 

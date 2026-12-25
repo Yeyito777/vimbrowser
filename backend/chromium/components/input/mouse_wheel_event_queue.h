@@ -41,7 +41,6 @@ class COMPONENT_EXPORT(INPUT) MouseWheelEventQueueClient {
       const blink::WebGestureEvent& event,
       const ui::LatencyInfo& latency_info) = 0;
   virtual bool IsWheelScrollInProgress() = 0;
-  virtual bool IsAutoscrollInProgress() = 0;
 };
 
 // A queue for throttling and coalescing mouse wheel events. This class tracks

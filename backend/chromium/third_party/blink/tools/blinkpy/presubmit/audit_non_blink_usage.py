@@ -1026,15 +1026,6 @@ _CONFIG = [
     },
     {
         'paths': [
-            'third_party/blink/renderer/bindings/core/v8/v8_gc_for_context_dispose.cc'
-        ],
-        'allowed': [
-            # For memory reduction histogram.
-            'base::ProcessMetrics',
-        ],
-    },
-    {
-        'paths': [
             'third_party/blink/renderer/bindings/core/v8/v8_initializer_win.cc',
         ],
         'allowed': [
@@ -2564,15 +2555,6 @@ _CONFIG = [
         ]
     },
     {
-        'paths': [
-            'third_party/blink/renderer/controller/blink_shutdown.cc',
-        ],
-        'allowed': [
-            'base::CommandLine',
-            'switches::kDumpRuntimeCallStats',
-        ]
-    },
-    {
         'paths':
         ['third_party/blink/renderer/bindings/core/v8/local_window_proxy.cc'],
         'allowed': [
@@ -2777,13 +2759,11 @@ _CONFIG = [
     {
         'paths': [
             'third_party/blink/common/client_hints/',
-            'third_party/blink/common/fenced_frame/',
             'third_party/blink/common/frame/',
             'third_party/blink/common/permissions/',
             'third_party/blink/common/permissions_policy/',
             'third_party/blink/common/use_counter/',
             'third_party/blink/public/common/client_hints/',
-            'third_party/blink/public/common/fenced_frame/',
             'third_party/blink/public/common/frame/',
             'third_party/blink/public/common/permissions/',
             'third_party/blink/public/common/permissions_policy/',

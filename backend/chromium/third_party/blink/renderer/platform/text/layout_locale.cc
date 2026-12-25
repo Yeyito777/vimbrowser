@@ -58,10 +58,6 @@ struct PerThreadData {
           IgnoringAsciiCaseHashTraits<AtomicString>>
       locale_map;
   raw_ptr<const LayoutLocale> default_locale = nullptr;
-  raw_ptr<const LayoutLocale> system_locale = nullptr;
-  raw_ptr<const LayoutLocale> default_locale_for_han = nullptr;
-  bool default_locale_for_han_computed = false;
-  String current_accept_languages;
 };
 
 PerThreadData& GetPerThreadData() {
@@ -157,56 +153,15 @@ static hb_language_t ToHarfbuzzLanguage(const AtomicString& locale) {
                                  static_cast<int>(locale_as_latin1.length()));
 }
 
-// SkFontMgr uses two/three-letter language code with an optional ISO 15924
-// four-letter script code, in POSIX style (with '-' as the separator,) such as
-// "zh-Hant" and "zh-Hans". See `fonts.xml`.
-static const char* ToSkFontMgrLocale(UScriptCode script) {
-  switch (script) {
-    case USCRIPT_KATAKANA_OR_HIRAGANA:
-      return "ja";
-    case USCRIPT_HANGUL:
-      return "ko";
-    case USCRIPT_SIMPLIFIED_HAN:
-      return "zh-Hans";
-    case USCRIPT_TRADITIONAL_HAN:
-      return "zh-Hant";
-    default:
-      return nullptr;
-  }
-}
-
-const char* LayoutLocale::LocaleForSkFontMgr() const {
-  if (!string_for_sk_font_mgr_.empty())
-    return string_for_sk_font_mgr_.c_str();
-
-  if (const char* sk_font_mgr_locale = ToSkFontMgrLocale(script_)) {
-    string_for_sk_font_mgr_ = sk_font_mgr_locale;
-    DCHECK(!string_for_sk_font_mgr_.empty());
-    return string_for_sk_font_mgr_.c_str();
-  }
-
-  const icu::Locale locale(Ascii().c_str());
-  const char* language = locale.getLanguage();
-  string_for_sk_font_mgr_ = language && *language ? language : "und";
-  const char* script = locale.getScript();
-  if (script && *script)
-    string_for_sk_font_mgr_ = string_for_sk_font_mgr_ + "-" + script;
-  DCHECK(!string_for_sk_font_mgr_.empty());
-  return string_for_sk_font_mgr_.c_str();
-}
-
 void LayoutLocale::ComputeScriptForHan() const {
   if (IsUnambiguousHanScript(script_)) {
     script_for_han_ = script_;
-    has_script_for_han_ = true;
     return;
   }
 
   script_for_han_ = ScriptCodeForHanFromSubtags(string_);
   if (script_for_han_ == USCRIPT_COMMON)
     script_for_han_ = USCRIPT_SIMPLIFIED_HAN;
-  else
-    has_script_for_han_ = true;
   DCHECK(IsUnambiguousHanScript(script_for_han_));
 }
 
@@ -214,52 +169,6 @@ UScriptCode LayoutLocale::GetScriptForHan() const {
   if (script_for_han_ == USCRIPT_COMMON)
     ComputeScriptForHan();
   return script_for_han_;
-}
-
-bool LayoutLocale::HasScriptForHan() const {
-  if (script_for_han_ == USCRIPT_COMMON)
-    ComputeScriptForHan();
-  return has_script_for_han_;
-}
-
-// static
-const LayoutLocale* LayoutLocale::LocaleForHan(
-    const LayoutLocale* content_locale) {
-  if (content_locale && content_locale->HasScriptForHan())
-    return content_locale;
-
-  PerThreadData& data = GetPerThreadData();
-  if (!data.default_locale_for_han_computed) [[unlikely]] {
-    // Use the first acceptLanguages that can disambiguate.
-    Vector<StringView> languages =
-        StringView(data.current_accept_languages).SplitSkippingEmpty(',');
-    for (const StringView& token : languages) {
-      const LayoutLocale* locale =
-          LayoutLocale::Get(token.StripWhiteSpace().ToAtomicString());
-      if (locale->HasScriptForHan()) {
-        data.default_locale_for_han = locale;
-        break;
-      }
-    }
-    if (!data.default_locale_for_han) {
-      const LayoutLocale& default_locale = GetDefault();
-      if (default_locale.HasScriptForHan())
-        data.default_locale_for_han = &default_locale;
-    }
-    if (!data.default_locale_for_han) {
-      const LayoutLocale& system_locale = GetSystem();
-      if (system_locale.HasScriptForHan())
-        data.default_locale_for_han = &system_locale;
-    }
-    data.default_locale_for_han_computed = true;
-  }
-  return data.default_locale_for_han;
-}
-
-const char* LayoutLocale::LocaleForHanForSkFontMgr() const {
-  const char* locale = ToSkFontMgrLocale(GetScriptForHan());
-  DCHECK(locale);
-  return locale;
 }
 
 bool LayoutLocale::IsMacrolanguageChineseSlow() const {
@@ -299,19 +208,6 @@ const LayoutLocale& LayoutLocale::GetDefault() {
         LayoutLocale::Get(!language.empty() ? language : AtomicString("en"));
   }
   return *data.default_locale;
-}
-
-// static
-const LayoutLocale& LayoutLocale::GetSystem() {
-  PerThreadData& data = GetPerThreadData();
-  if (!data.system_locale) [[unlikely]] {
-    // Platforms such as Windows can give more information than the default
-    // locale, such as "en-JP" for English speakers in Japan.
-    String name = icu::Locale::getDefault().getName();
-    data.system_locale =
-        LayoutLocale::Get(AtomicString(name.Replace('_', '-')));
-  }
-  return *data.system_locale;
 }
 
 scoped_refptr<LayoutLocale> LayoutLocale::CreateForTesting(
@@ -422,17 +318,6 @@ AtomicString LayoutLocale::LocaleWithBreakKeyword(
     return builder.ToAtomicString();
   }
   NOTREACHED();
-}
-
-// static
-void LayoutLocale::AcceptLanguagesChanged(const String& accept_languages) {
-  PerThreadData& data = GetPerThreadData();
-  if (data.current_accept_languages == accept_languages)
-    return;
-
-  data.current_accept_languages = accept_languages;
-  data.default_locale_for_han = nullptr;
-  data.default_locale_for_han_computed = false;
 }
 
 // static

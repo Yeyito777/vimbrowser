@@ -81,17 +81,6 @@ class MEDIA_MOJO_EXPORT WebrtcVideoPerfHistory
  private:
   friend class WebrtcVideoPerfHistoryTest;
 
-  // Threshold that is used when determining if the processing can be handled
-  // smoothly. A threshold of 1.0 means that the 99th percentile is allowed to
-  // the same a 1 s / `frames_per_second` and still considered smooth.
-  static float GetSmoothnessThreshold(bool is_decode);
-
-  // Threshold that determines how several entries are combined into a
-  // smoothness decision. A threshold of 0.5 means that 50% of the individual
-  // sessions should be assessed as smooth for the combined outcome to be
-  // smooth.
-  static float GetSmoothDecisionRatioThreshold();
-
   // Returns the estimated smoothness response for the specified `stats_entry`
   // at the rate given by `frames_per_second`.
   static bool PredictSmooth(

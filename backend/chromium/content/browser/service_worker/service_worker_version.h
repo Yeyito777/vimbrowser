@@ -652,10 +652,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   // this function returns false.
   bool IsWarmedUp() const;
 
-  blink::mojom::AncestorFrameType ancestor_frame_type() const {
-    return ancestor_frame_type_;
-  }
-
   // Used when loading an existing version. Sets ServiceWorkerResourceRecord to
   // |script_cache_map_|.
   void SetResources(
@@ -999,13 +995,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   // to check if the registration is already deleted or not.
   ServiceWorkerRegistration::Status registration_status_;
 
-  // A copy of ServiceWorkerRegistration::ancestor_frame_type(). Cached for the
-  // same reason as `navigation_preload_state_`: A live registration doesn't
-  // necessarily exist whenever there is a live version, but
-  // `ancestor_frame_type_` is needed to check if it was registered in fenced
-  // frame or not.
-  const blink::mojom::AncestorFrameType ancestor_frame_type_;
-
   // The client security state passed to the network URL loader factory used to
   // fetch service worker subresources.
   //
@@ -1089,7 +1078,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   // The host for this version's running service worker. |worker_host_| is
   // always valid as long as this version is running.
   std::unique_ptr<content::ServiceWorkerHost> worker_host_;
-
 
   // |controllee_map_| and |bfcached_controllee_map_| should not share the same
   // controllee.  ServiceWorkerClient in the controllee maps should be

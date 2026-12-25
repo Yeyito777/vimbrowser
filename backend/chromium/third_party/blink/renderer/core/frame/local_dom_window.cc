@@ -38,6 +38,7 @@
 #include "cc/input/snap_selection_strategy.h"
 #include "net/base/registry_controlled_domains/registry_controlled_domain.h"
 #include "net/storage_access_api/status.h"
+#include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/switches.h"
 #include "third_party/blink/public/mojom/devtools/inspector_issue.mojom-blink.h"
@@ -229,9 +230,7 @@ class LocalDOMWindow::NetworkStateObserver final
 
 LocalDOMWindow::LocalDOMWindow(LocalFrame& frame, WindowAgent* agent)
     : DOMWindow(frame),
-      ExecutionContext(agent->isolate(),
-                       agent,
-                       /*Same value as IsWindow(). is_window=*/true),
+      ExecutionContext(agent->isolate(), agent),
       script_controller_(MakeGarbageCollected<ScriptController>(
           *this,
           *static_cast<LocalWindowProxyManager*>(
@@ -318,8 +317,6 @@ TrustedTypePolicyFactory* LocalDOMWindow::GetTrustedTypesForWorld(
 bool LocalDOMWindow::IsCrossSiteSubframe() const {
   if (!GetFrame())
     return false;
-  if (GetFrame()->IsInFencedFrameTree())
-    return true;
   // It'd be nice to avoid the url::Origin temporaries, but that would require
   // exposing the net internal helper.
   // TODO: If the helper gets exposed, we could do this without any new
@@ -334,8 +331,6 @@ bool LocalDOMWindow::IsCrossSiteSubframe() const {
 bool LocalDOMWindow::IsCrossSiteSubframeIncludingScheme() const {
   if (!GetFrame())
     return false;
-  if (GetFrame()->IsInFencedFrameTree())
-    return true;
   return top()->GetFrame() &&
          !top()
               ->GetFrame()
@@ -1327,11 +1322,8 @@ void LocalDOMWindow::alert(ScriptState* script_state, const String& message) {
     GetFrameConsole()->AddMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::blink::ConsoleMessageSource::kSecurity,
         mojom::blink::ConsoleMessageLevel::kError,
-        GetFrame()->IsInFencedFrameTree()
-            ? "Ignored call to 'alert()'. The document is in a fenced frame "
-              "tree."
-            : "Ignored call to 'alert()'. The document is sandboxed, and the "
-              "'allow-modals' keyword is not set."));
+        "Ignored call to 'alert()'. The document is sandboxed, and the "
+        "'allow-modals' keyword is not set."));
     return;
   }
 
@@ -1360,11 +1352,8 @@ bool LocalDOMWindow::confirm(ScriptState* script_state, const String& message) {
     GetFrameConsole()->AddMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::blink::ConsoleMessageSource::kSecurity,
         mojom::blink::ConsoleMessageLevel::kError,
-        GetFrame()->IsInFencedFrameTree()
-            ? "Ignored call to 'confirm()'. The document is in a fenced frame "
-              "tree."
-            : "Ignored call to 'confirm()'. The document is sandboxed, and the "
-              "'allow-modals' keyword is not set."));
+        "Ignored call to 'confirm()'. The document is sandboxed, and the "
+        "'allow-modals' keyword is not set."));
     return false;
   }
 
@@ -1395,11 +1384,8 @@ String LocalDOMWindow::prompt(ScriptState* script_state,
     GetFrameConsole()->AddMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::blink::ConsoleMessageSource::kSecurity,
         mojom::blink::ConsoleMessageLevel::kError,
-        GetFrame()->IsInFencedFrameTree()
-            ? "Ignored call to 'prompt()'. The document is in a fenced frame "
-              "tree."
-            : "Ignored call to 'prompt()'. The document is sandboxed, and the "
-              "'allow-modals' keyword is not set."));
+        "Ignored call to 'prompt()'. The document is sandboxed, and the "
+        "'allow-modals' keyword is not set."));
     return String();
   }
 
@@ -1461,12 +1447,6 @@ int LocalDOMWindow::outerHeight() const {
 
   LocalFrame* frame = GetFrame();
 
-  // FencedFrames should return innerHeight to prevent passing
-  // arbitrary data through the window height.
-  if (frame->IsInFencedFrameTree()) {
-    return innerHeight();
-  }
-
   Page* page = frame->GetPage();
   if (!page)
     return 0;
@@ -1480,12 +1460,6 @@ int LocalDOMWindow::outerWidth() const {
     return 0;
 
   LocalFrame* frame = GetFrame();
-
-  // FencedFrames should return innerWidth to prevent passing
-  // arbitrary data through the window width.
-  if (frame->IsInFencedFrameTree()) {
-    return innerWidth();
-  }
 
   Page* page = frame->GetPage();
   if (!page)
@@ -2170,10 +2144,7 @@ DOMWindow* LocalDOMWindow::open(v8::Isolate* isolate,
   WebWindowFeatures window_features =
       GetWindowFeaturesFromString(features, entered_window);
 
-  // In fenced frames, we should always use `noopener`.
-  if (GetFrame()->IsInFencedFrameTree()) {
-    window_features.noopener = true;
-  } else if (completed_url.ProtocolIs("blob")) {
+  if (completed_url.ProtocolIs("blob")) {
     auto blob_url_site =
         BlinkSchemefulSite(SecurityOrigin::Create(completed_url));
     BlinkSchemefulSite top_level_site =
@@ -2237,14 +2208,6 @@ DOMWindow* LocalDOMWindow::open(v8::Isolate* isolate,
           WebFeature::kDOMWindowOpenPositioningFeaturesCrossScreen);
     }
   }
-
-#if BUILDFLAG(IS_ANDROID)
-  // Popup windows are handled just like new tabs on mobile today, but we might
-  // want to change that. https://crbug.com/1364321
-  if (window_features.is_popup) {
-    UseCounter::Count(*entered_window, WebFeature::kWindowOpenPopupOnMobile);
-  }
-#endif
 
   if (window_features.is_popup) {
     UseCounter::Count(*entered_window, WebFeature::kDOMWindowOpenPopup);
@@ -2425,10 +2388,6 @@ bool LocalDOMWindow::credentialless() const {
       ->GetPolicyContainer()
       ->GetPolicies()
       .is_credentialless;
-}
-
-bool LocalDOMWindow::IsInFencedFrame() const {
-  return GetFrame() && GetFrame()->IsInFencedFrameTree();
 }
 
 CrashReportContext* LocalDOMWindow::crashReport() {

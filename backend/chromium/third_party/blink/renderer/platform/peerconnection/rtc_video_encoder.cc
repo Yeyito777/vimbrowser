@@ -340,25 +340,6 @@ bool IsValidTemporalSVC(
 
 namespace blink {
 
-namespace features {
-
-// Enabled-by-default, except for Android where SW encoder for H264 and AV1 are
-// not available. The existence of this flag remains only for testing purposes.
-BASE_FEATURE(kForceSoftwareForLowResolutions,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Avoids large latencies to build up by dropping frames when the number of
-// frames that are sent to a hardware video encoder reaches a certain limit.
-// See b/298660336 for details.
-BASE_FEATURE(kVideoEncoderLimitsFramesInEncoder,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// When enabled, the encoder instance is preserved on Release() call.
-// Reinitialization of the encoder will reuse the instance with the new
-// resolution. See b/1466102 for details.
-BASE_FEATURE(kKeepEncoderInstanceOnRelease, base::FEATURE_ENABLED_BY_DEFAULT);
-}  // namespace features
-
 namespace {
 media::SVCInterLayerPredMode CopyFromWebRtcInterLayerPredMode(
     const webrtc::InterLayerPredMode inter_layer_pred) {
@@ -408,19 +389,6 @@ bool CreateSpatialLayersConfig(
         return false;
       }
       if (number_of_temporal_layers > 1) {
-        if (codec_settings.mode == webrtc::VideoCodecMode::kScreensharing) {
-          // This is a VP8 stream with screensharing using temporal layers for
-          // temporal scalability. Since this implementation does not yet
-          // implement temporal layers, fall back to software codec, if cfm and
-          // board is known to have a CPU that can handle it.
-          if (base::FeatureList::IsEnabled(
-                  features::kWebRtcScreenshareSwEncoding)) {
-            // TODO(sprang): Add support for temporal layers so we don't need
-            // fallback. See eg http://crbug.com/702017
-            DVLOG(1) << "Falling back to software encoder.";
-            return false;
-          }
-        }
         // Though there is no SVC in VP8 spec. We allocate 1 element in
         // spatial_layers for temporal layer encoding.
         return SetLayerConfigForTemporalScalability(
@@ -567,15 +535,6 @@ bool UseSoftwareForLowResolution(const webrtc::VideoCodecType codec,
   // suggests HW and SW are roughly on par in terms of quality.
   // go/vp9-hardware-encoder-visual-evaluation
 
-  // By default, Android is excluded from this logic because there are
-  // situations where a codec like H264 is available in HW but not SW in which
-  // case SW fallback would result in a change of codec, see
-  // https://crbug.com/1469318.
-  if (!base::FeatureList::IsEnabled(
-          features::kForceSoftwareForLowResolutions)) {
-    return false;
-  }
-
   // H.265 does not support SW fallback, so it is excluded from low resoloution
   // fallback.
   if (codec == webrtc::kVideoCodecH265) {
@@ -621,12 +580,6 @@ scoped_refptr<gpu::ClientSharedImage> CreateClientSharedImage(
 }
 
 }  // namespace
-
-namespace features {
-// Fallback from hardware encoder (if available) to software, for WebRTC
-// screensharing that uses temporal scalability.
-BASE_FEATURE(kWebRtcScreenshareSwEncoding, base::FEATURE_DISABLED_BY_DEFAULT);
-}  // namespace features
 
 // This private class of RTCVideoEncoder does the actual work of communicating
 // with a media::VideoEncodeAccelerator for handling video encoding. It can
@@ -1074,10 +1027,7 @@ void RTCVideoEncoder::Impl::Enqueue(FrameChunk frame_chunk) {
   // frames that are sent to a hardware video encoder reaches a certain limit.
   // `frames_in_encoder_count_` is reduced by `BitstreamBufferReady` when
   // the first spatial layer of a frame has been encoded.
-  // Killswitch: blink::features::VideoEncoderLimitsFramesInEncoder.
-  if (base::FeatureList::IsEnabled(
-          features::kVideoEncoderLimitsFramesInEncoder) &&
-      frames_in_encoder_count_ >= kMaxFramesInEncoder) {
+  if (frames_in_encoder_count_ >= kMaxFramesInEncoder) {
     DVLOG(1) << "VAE drops the input frame to reduce latency";
     base::AutoLock lock(lock_);
     if (encoded_image_callback_) {
@@ -2560,38 +2510,6 @@ int32_t RTCVideoEncoder::InitEncode(
     }
   }
 
-  // Check that |profile| supports |input_visible_size|.
-  if (base::FeatureList::IsEnabled(features::kWebRtcUseMinMaxVEADimensions)) {
-    const auto vea_supported_profiles =
-        gpu_factories_->GetVideoEncodeAcceleratorSupportedProfiles().value_or(
-            media::VideoEncodeAccelerator::SupportedProfiles());
-    auto it = std::find_if(
-        vea_supported_profiles.begin(), vea_supported_profiles.end(),
-        [this, &input_visible_size](
-            const media::VideoEncodeAccelerator::SupportedProfile&
-                vea_profile) {
-          return vea_profile.profile == profile_ &&
-                 (!vea_profile.is_software_codec ||
-                  media::MayHaveAndAllowSelectOSSoftwareEncoder(
-                      media::VideoCodecProfileToVideoCodec(
-                          vea_profile.profile))) &&
-                 input_visible_size.width() <=
-                     vea_profile.max_resolution.width() &&
-                 input_visible_size.height() <=
-                     vea_profile.max_resolution.height() &&
-                 input_visible_size.width() >=
-                     vea_profile.min_resolution.width() &&
-                 input_visible_size.height() >=
-                     vea_profile.min_resolution.height();
-        });
-
-    if (vea_supported_profiles.empty() || it == vea_supported_profiles.end()) {
-      LOG(ERROR) << "Requested dimensions (" << input_visible_size.ToString()
-                 << ") beyond accelerator limits.";
-      return WEBRTC_VIDEO_CODEC_FALLBACK_SOFTWARE;
-    }
-  }
-
   auto webrtc_content_type = webrtc::VideoContentType::UNSPECIFIED;
   auto vea_content_type =
       media::VideoEncodeAccelerator::Config::ContentType::kCamera;
@@ -2792,7 +2710,6 @@ void RTCVideoEncoder::UpdateEncoderInfo(
   base::AutoLock auto_lock(lock_);
 
   frame_size_change_supported_ =
-      base::FeatureList::IsEnabled(features::kKeepEncoderInstanceOnRelease) &&
       media_enc_info.supports_frame_size_change;
   encoder_info_.implementation_name = media_enc_info.implementation_name;
   encoder_info_.supports_native_handle = media_enc_info.supports_native_handle;

@@ -13,13 +13,15 @@
 #include "base/trace_event/trace_event.h"
 #include "chrome/browser/predictors/resource_prefetch_predictor_tables.h"
 #include "net/base/url_util.h"
-#include "third_party/blink/public/common/features.h"
 #include "url/gurl.h"
 #include "url/origin.h"
 
 namespace predictors {
 
 namespace {
+
+// First level paths longer than this are not learned.
+constexpr size_t kMaxFirstLevelPathLength = 15;
 
 constexpr std::string_view kLcppTableName = "lcp_critical_path_predictor";
 constexpr std::string_view kLcppTableNameInitiatorOrigin =
@@ -331,39 +333,13 @@ bool IsValidLcpElementLocatorHistogram(
   return true;
 }
 
-size_t GetLCPPMultipleKeyMaxPathLength() {
-  return blink::features::kLCPPMultipleKeyMaxPathLength.Get();
-}
-
 bool IsKeyLengthValidForMultipleKey(const std::string& host,
                                     const std::string& first_level_path) {
-  CHECK(base::FeatureList::IsEnabled(blink::features::kLCPPMultipleKey));
   // The key must not be longer than `kMaxStringLength`.
   // Note that we confirmed that url.host() is less than the limit in
   // `IsURLValidForLcpp()`.
   return host.length() + first_level_path.length() <=
          ResourcePrefetchPredictorTables::kMaxStringLength;
-}
-
-bool IsLcppMultipleKeyKeyStatEnabled() {
-  return base::FeatureList::IsEnabled(blink::features::kLCPPMultipleKey) &&
-         (blink::features::kLcppMultipleKeyType.Get() ==
-          blink::features::LcppMultipleKeyTypes::kLcppKeyStat);
-}
-
-std::string GetLCPPDatabaseKey(const GURL& url) {
-  CHECK(IsURLValidForLcpp(url));
-
-  if (!base::FeatureList::IsEnabled(blink::features::kLCPPMultipleKey) ||
-      IsLcppMultipleKeyKeyStatEnabled()) {
-    return url.GetHost();
-  }
-
-  const std::string first_level_path = GetFirstLevelPath(url);
-  if (!IsKeyLengthValidForMultipleKey(url.GetHost(), first_level_path)) {
-    return url.GetHost();
-  }
-  return url.GetHost() + first_level_path;
 }
 
 // Returns LcppStat from `data` for LcppMultipleKeyKeyStat.
@@ -374,7 +350,6 @@ LcppStat* TryToGetLcppStatForKeyStat(const LoadingPredictorConfig& config,
                                      const GURL& url,
                                      LcppData& data,
                                      bool& data_updated) {
-  CHECK(IsLcppMultipleKeyKeyStatEnabled());
 
   const std::string first_level_path = GetFirstLevelPath(url);
   if (first_level_path.empty() ||
@@ -399,15 +374,9 @@ bool EnsureTable(sql::Database* db, const std::string_view& table_name) {
                                          std::string(table_name).c_str())));
 }
 
-bool IsInitiatorOriginEnabled() {
-  return base::FeatureList::IsEnabled(blink::features::kLCPPInitiatorOrigin);
-}
-
 void DeleteTables(std::unique_ptr<LcppDataMap::DataTable> data_table,
                   std::unique_ptr<LcppDataMap::OriginTable> origin_table) {
-  if (IsInitiatorOriginEnabled()) {
-    origin_table.reset();
-  }
+  origin_table.reset();
   data_table.reset();
 }
 
@@ -487,7 +456,7 @@ std::string GetFirstLevelPath(const GURL& url) {
   }
   // Say path is "/foo/baz", find second '/' to cut out the first level path
   // "/foo".
-  const size_t max_path_length = GetLCPPMultipleKeyMaxPathLength();
+  constexpr size_t max_path_length = kMaxFirstLevelPathLength;
   // Say `max_path_length` is 6, create a string view "/abcdef". If 'f' is
   // slash, "/abcde" is the first level path but if 'f' is not, the path is
   // longer than `max_path_length`.
@@ -519,13 +488,11 @@ LcppDataMap::LcppDataMap(scoped_refptr<sqlite_proto::TableManager> manager,
           data_table_.get(),
           config.max_hosts_to_track_for_lcpp,
           base::Seconds(config.flush_data_to_disk_delay_seconds))) {
-  if (IsInitiatorOriginEnabled()) {
-    origin_table_ = std::make_unique<OriginTable>(
-        std::string(kLcppTableNameInitiatorOrigin));
-    origin_map_ = std::make_unique<OriginMap>(
-        manager, origin_table_.get(), config.max_hosts_to_track_for_lcpp,
-        base::Seconds(config.flush_data_to_disk_delay_seconds));
-  }
+  origin_table_ = std::make_unique<OriginTable>(
+      std::string(kLcppTableNameInitiatorOrigin));
+  origin_map_ = std::make_unique<OriginMap>(
+      manager, origin_table_.get(), config.max_hosts_to_track_for_lcpp,
+      base::Seconds(config.flush_data_to_disk_delay_seconds));
 }
 
 LcppDataMap::~LcppDataMap() {
@@ -538,27 +505,23 @@ LcppDataMap::~LcppDataMap() {
 
 void LcppDataMap::InitializeOnDBSequence() {
   data_map_->InitializeOnDBSequence();
-  if (IsInitiatorOriginEnabled()) {
-    origin_map_->InitializeOnDBSequence();
-    for (const auto& it : origin_map_->GetAllCached()) {
-      const std::string& key = it.first;
-      LcppOrigin lcpp_origin = it.second;
-      const bool is_canonicalized = CanonicalizeFrequencyData(
-          config_.lcpp_initiator_origin_max_histogram_buckets,
-          *lcpp_origin.mutable_key_frequency_stat(),
-          *lcpp_origin.mutable_origin_data_map());
-      if (is_canonicalized) {
-        needs_update_on_initialize_[key] = std::move(lcpp_origin);
-      }
+  origin_map_->InitializeOnDBSequence();
+  for (const auto& it : origin_map_->GetAllCached()) {
+    const std::string& key = it.first;
+    LcppOrigin lcpp_origin = it.second;
+    const bool is_canonicalized = CanonicalizeFrequencyData(
+        config_.lcpp_initiator_origin_max_histogram_buckets,
+        *lcpp_origin.mutable_key_frequency_stat(),
+        *lcpp_origin.mutable_origin_data_map());
+    if (is_canonicalized) {
+      needs_update_on_initialize_[key] = std::move(lcpp_origin);
     }
   }
 }
 
 void LcppDataMap::InitializeAfterDBInitialization() {
-  if (IsInitiatorOriginEnabled()) {
-    for (const auto& it : needs_update_on_initialize_) {
-      origin_map_->UpdateData(it.first, it.second);
-    }
+  for (const auto& it : needs_update_on_initialize_) {
+    origin_map_->UpdateData(it.first, it.second);
   }
   initialized_ = true;
 }
@@ -573,11 +536,11 @@ bool LcppDataMap::LearnLcpp(const std::optional<url::Origin>& initiator_origin,
   if (!IsURLValidForLcpp(url)) {
     return false;
   }
-  const std::string key = GetLCPPDatabaseKey(url);
+  const std::string key = url.GetHost();
   LcppData* lcpp_data;
   LcppData lcpp_data_body;
   LcppOrigin lcpp_origin;
-  const bool use_origin_map = IsInitiatorOriginEnabled() && initiator_origin;
+  const bool use_origin_map = initiator_origin.has_value();
   if (use_origin_map) {
     if (!IsValidInitiatorOrigin(*initiator_origin)) {
       return false;
@@ -606,15 +569,9 @@ bool LcppDataMap::LearnLcpp(const std::optional<url::Origin>& initiator_origin,
   }
   CHECK(lcpp_data);
 
-  if (!IsLcppMultipleKeyKeyStatEnabled()) {
-    lcpp_data->mutable_lcpp_key_stat()->Clear();
-  }
-
   bool data_updated = false;
   LcppStat* lcpp_stat =
-      IsLcppMultipleKeyKeyStatEnabled()
-          ? TryToGetLcppStatForKeyStat(config_, url, *lcpp_data, data_updated)
-          : lcpp_data->mutable_lcpp_stat();
+      TryToGetLcppStatForKeyStat(config_, url, *lcpp_data, data_updated);
   if (lcpp_stat) {
     if (!IsValidLcppStat(*lcpp_stat)) {
       lcpp_stat->Clear();
@@ -643,12 +600,12 @@ std::optional<LcppStat> LcppDataMap::GetLcppStat(
   if (!IsURLValidForLcpp(url)) {
     return std::nullopt;
   }
-  const std::string key = GetLCPPDatabaseKey(url);
+  const std::string key = url.GetHost();
 
   const LcppData* lcpp_data;
   LcppData lcpp_data_body;
   LcppOrigin lcpp_origin;
-  const bool use_origin_map = IsInitiatorOriginEnabled() && initiator_origin;
+  const bool use_origin_map = initiator_origin.has_value();
   if (use_origin_map) {
     if (!IsValidInitiatorOrigin(*initiator_origin)) {
       return std::nullopt;
@@ -670,20 +627,17 @@ std::optional<LcppStat> LcppDataMap::GetLcppStat(
   }
   CHECK(lcpp_data);
 
-  if (IsLcppMultipleKeyKeyStatEnabled()) {
-    const std::string first_level_path = GetFirstLevelPath(url);
-    if (first_level_path.empty() ||
-        !IsKeyLengthValidForMultipleKey(url.GetHost(), first_level_path)) {
-      return lcpp_data->lcpp_stat();
-    }
-    const auto& lcpp_stat_map = lcpp_data->lcpp_key_stat().lcpp_stat_map();
-    if (auto flp_stat = lcpp_stat_map.find(first_level_path);
-        flp_stat != lcpp_stat_map.end()) {
-      return flp_stat->second;
-    }
-    return std::nullopt;
+  const std::string first_level_path = GetFirstLevelPath(url);
+  if (first_level_path.empty() ||
+      !IsKeyLengthValidForMultipleKey(url.GetHost(), first_level_path)) {
+    return lcpp_data->lcpp_stat();
   }
-  return lcpp_data->lcpp_stat();
+  const auto& lcpp_stat_map = lcpp_data->lcpp_key_stat().lcpp_stat_map();
+  if (auto flp_stat = lcpp_stat_map.find(first_level_path);
+      flp_stat != lcpp_stat_map.end()) {
+    return flp_stat->second;
+  }
+  return std::nullopt;
 }
 
 void LcppDataMap::DeleteUrls(const std::vector<GURL>& urls) {
@@ -694,66 +648,55 @@ void LcppDataMap::DeleteUrls(const std::vector<GURL>& urls) {
       continue;
     }
 
-    const std::string key = GetLCPPDatabaseKey(url);
+    const std::string key = url.GetHost();
     keys_to_delete.emplace_back(key);
-    if (IsInitiatorOriginEnabled()) {
-      hosts_to_delete.push_back(url::Origin::Create(url).host());
-    }
+    hosts_to_delete.push_back(url::Origin::Create(url).host());
   }
   data_map_->DeleteData(keys_to_delete);
-  if (IsInitiatorOriginEnabled()) {
-    origin_map_->DeleteData(keys_to_delete);
-    // Delete LcppOrigin which `origin_data_map` has hosts in `host_to_delete`.
-    std::map<std::string, LcppOrigin> needs_update;
-    for (auto& key_value : origin_map_->GetAllCached()) {
-      LcppOrigin lcpp_origin = key_value.second;
-      bool updated = false;
-      for (const auto& host : hosts_to_delete) {
-        auto& origin_data_map = *lcpp_origin.mutable_origin_data_map();
-        bool origin_found = false;
-        if (auto it = origin_data_map.find(host); it != origin_data_map.end()) {
-          origin_data_map.erase(it);
-          updated = true;
-          origin_found = true;
-        }
-        auto& main_buckets =
-            *lcpp_origin.mutable_key_frequency_stat()->mutable_main_buckets();
-        bool bucket_found = false;
-        if (auto it = main_buckets.find(host); it != main_buckets.end()) {
-          main_buckets.erase(it);
-          bucket_found = true;
-        }
-        if (origin_found != bucket_found) {
-          LOG(ERROR) << "LcppOrigin for " << key_value.first << " is corrupted";
-        }
+  origin_map_->DeleteData(keys_to_delete);
+  // Delete LcppOrigin which `origin_data_map` has hosts in `host_to_delete`.
+  std::map<std::string, LcppOrigin> needs_update;
+  for (auto& key_value : origin_map_->GetAllCached()) {
+    LcppOrigin lcpp_origin = key_value.second;
+    bool updated = false;
+    for (const auto& host : hosts_to_delete) {
+      auto& origin_data_map = *lcpp_origin.mutable_origin_data_map();
+      bool origin_found = false;
+      if (auto it = origin_data_map.find(host); it != origin_data_map.end()) {
+        origin_data_map.erase(it);
+        updated = true;
+        origin_found = true;
       }
-      if (updated) {
-        needs_update[key_value.first] = lcpp_origin;
+      auto& main_buckets =
+          *lcpp_origin.mutable_key_frequency_stat()->mutable_main_buckets();
+      bool bucket_found = false;
+      if (auto it = main_buckets.find(host); it != main_buckets.end()) {
+        main_buckets.erase(it);
+        bucket_found = true;
+      }
+      if (origin_found != bucket_found) {
+        LOG(ERROR) << "LcppOrigin for " << key_value.first << " is corrupted";
       }
     }
-    for (const auto& it : needs_update) {
-      origin_map_->UpdateData(it.first, it.second);
+    if (updated) {
+      needs_update[key_value.first] = lcpp_origin;
     }
-    // The user asked for this deletion: do not wait for the timer.
-    origin_map_->FlushDataToDisk();
   }
+  for (const auto& it : needs_update) {
+    origin_map_->UpdateData(it.first, it.second);
+  }
+  // The user asked for this deletion: do not wait for the timer.
+  origin_map_->FlushDataToDisk();
 }
 
 void LcppDataMap::DeleteAllData() {
   data_map_->DeleteAllData();
-  if (IsInitiatorOriginEnabled()) {
-    origin_map_->DeleteAllData();
-  }
+  origin_map_->DeleteAllData();
 }
 
 bool LcppDataMap::CreateOrClearTablesIfNecessary(sql::Database* db) {
   const bool result = EnsureTable(db, kLcppTableName);
-  if (IsInitiatorOriginEnabled()) {
-    return result && EnsureTable(db, kLcppTableNameInitiatorOrigin);
-  }
-  return result && db->Execute(base::StringPrintf(
-                       "DROP TABLE IF EXISTS %s",
-                       std::string(kLcppTableNameInitiatorOrigin).c_str()));
+  return result && EnsureTable(db, kLcppTableNameInitiatorOrigin);
 }
 
 }  // namespace predictors

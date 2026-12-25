@@ -327,53 +327,19 @@ void TraceShouldSwapBrowsingInstanceResult(FrameTreeNodeId frame_tree_node_id,
       });
 }
 
-// This method tries to find a process for |new_instance| to reuse by starting
-// from |rfh|'s outermost main frame, and then iterating through all the
-// embedded fenced frame FrameTrees and trying to reuse their BrowsingInstance's
-// default process (if one is set). By setting a process for |new_instance|, it
-// is also setting its BrowsingInstance's default process, and as a result, it
-// gets these groups of BrowsingInstances to share the same default process.
-//
-// Note that it is possible for a fenced frame BrowsingInstance to get assigned
-// a default process first, before its embedder (for example: if the embedder
-// only had a frame at an isolated site, which embeds a fenced frame at a
-// non-isolated site). If we were to assign the embedder BrowsingInstance a
-// default process later (from the previous example, if the embedder added a
-// non-isolated iframe), we would iterate through the entire set of FrameTrees
-// and find and reuse the fenced frame BrowsingInstance's default process.
-//
-// TODO(crbug.com/40232875): There are certain scenarios where this won't work,
-// see bug for an example scenario/proposed fix.
-void ReuseDefaultProcessFromDifferentBrowsingInstanceIfPossible(
-    scoped_refptr<SiteInstanceImpl> new_instance,
+// Makes |new_instance| use the default process of the BrowsingInstance of
+// |rfh|'s outermost main frame, if there is one.
+void ReuseDefaultProcessOfOutermostMainFrameIfPossible(
+    SiteInstanceImpl* new_instance,
     RenderFrameHostImpl* rfh) {
   DCHECK(!new_instance->RequiresDedicatedProcess());
   DCHECK(!new_instance->HasProcess());
-  RenderFrameHostImpl* root = rfh->GetOutermostMainFrame();
-  root->ForEachRenderFrameHostImplWithAction(
-      [site_instance = std::move(new_instance),
-       root](RenderFrameHostImpl* rfhi) {
-        if (rfhi->GetParent())
-          return RenderFrameHost::FrameIterationAction::kContinue;
-
-        // Avoid traversing through any embedded pages that aren't fenced
-        // frames. Note that we use rfhi->GetParentOrOuterDocumentOrEmbedder()
-        // instead of rfhi->GetParentOrOuterDocument() to avoid traversing
-        // through guests.
-        if (rfhi != root && rfhi->GetParentOrOuterDocumentOrEmbedder() &&
-            !rfhi->IsNestedWithinFencedFrame())
-          return RenderFrameHost::FrameIterationAction::kSkipChildren;
-
-        if (RenderProcessHost* default_process =
-                rfhi->GetSiteInstance()
-                    ->GetDefaultProcessForBrowsingInstance()) {
-          site_instance->ReuseExistingProcessIfPossible(default_process);
-          if (site_instance->HasProcess())
-            return RenderFrameHost::FrameIterationAction::kStop;
-        }
-
-        return RenderFrameHost::FrameIterationAction::kContinue;
-      });
+  if (RenderProcessHost* default_process =
+          rfh->GetOutermostMainFrame()
+              ->GetSiteInstance()
+              ->GetDefaultProcessForBrowsingInstance()) {
+    new_instance->ReuseExistingProcessIfPossible(default_process);
+  }
 }
 
 // LINT.ThenChange(//tools/metrics/histograms/metadata/security/enums.xml:MainFrameProcessReuseBlockReason)
@@ -697,19 +663,12 @@ void RenderFrameHostManager::DidNavigateFrame(
     // happen on navigation commit which will delete any child frames.
     DCHECK(!frame_tree_node_->child_count());
 
-    if (!frame_tree_node_->parent()) {
-      // Policy updates for root node happens only when the frame is a fenced
-      // frame root.
-      // Note: SendFramePolicyUpdatesToProxies doesn't need to be invoked for
-      // MPArch fenced frames, because the root fenced frame must use a static
-      // policy not to introduce a communication channel.
-      CHECK(frame_tree_node_->IsFencedFrameRoot());
-    } else {
-      render_frame_host_->browsing_context_state()
-          ->SendFramePolicyUpdatesToProxies(
-              frame_tree_node_->parent()->GetSiteInstance()->group(),
-              frame_policy);
-    }
+    // The policy of a root node never changes.
+    CHECK(frame_tree_node_->parent());
+    render_frame_host_->browsing_context_state()
+        ->SendFramePolicyUpdatesToProxies(
+            frame_tree_node_->parent()->GetSiteInstance()->group(),
+            frame_policy);
   }
 }
 
@@ -1999,11 +1958,6 @@ void RenderFrameHostManager::CleanupSpeculativeRfhForRenderProcessGone() {
 void RenderFrameHostManager::UpdateUserActivationState(
     blink::mojom::UserActivationUpdateType update_type,
     blink::mojom::UserActivationNotificationType notification_type) {
-  // Don't propagate user activations out of fenced frame trees.
-  if (frame_tree_node_->frame_tree().root()->IsFencedFrameRoot()) {
-    return;
-  }
-
   for (const auto& pair :
        render_frame_host_->browsing_context_state()->proxy_hosts()) {
     RenderFrameProxyHost* proxy = pair.second.get();
@@ -2496,15 +2450,10 @@ RenderFrameHostManager::GetSiteInstanceForNavigation(
   // BrowserContext.
   DCHECK_EQ(new_instance->GetBrowserContext(), browser_context);
 
-  // If |new_instance| is a new SiteInstance for a subframe or a fenced frame
-  // that require a dedicated process, set its process reuse policy so that such
-  // subframes and fenced frames are consolidated into existing processes for
+  // If |new_instance| is a new SiteInstance for a subframe that
+  // requires a dedicated process, set its process reuse policy so that such
+  // subframes are consolidated into existing processes for
   // that site. Avoid aggressive process reuse for PDF content frames.
-  // TODO(crbug.com/40230422): The model described in fenced frames process
-  // isolation explainer is still in the design stage. Determining correctness
-  // here will also involve resolving on the FF process model plan (see
-  // https://github.com/WICG/fenced-
-  // frame/blob/master/explainer/process_isolation.md).
   if (!frame_tree_node_->IsOutermostMainFrame() &&
       !new_instance->HasProcess() && new_instance->RequiresDedicatedProcess() &&
       !new_instance->IsPdf()) {
@@ -2592,18 +2541,16 @@ RenderFrameHostManager::GetSiteInstanceForNavigation(
     }
   }
 
-  // We want fenced frame BrowsingInstances to share the same default
-  // process with their embedding BrowsingInstance. The code below forces
-  // SiteInstances in the embedder and fenced frame BrowsingInstances to
-  // share the same default process when they don't need a dedicated process.
+  // Subframes that don't need a dedicated process share the default process of
+  // the outermost main frame's BrowsingInstance.
   // With sites that do require a dedicated process, we reuse processes via the
   // subframe reuse policy (we set the reuse policy to
   // kReusePendingOrCommittedSiteSubframe).
   if (!current_frame_host()->IsOutermostMainFrame() &&
       !new_instance->HasProcess() &&
       !new_instance->RequiresDedicatedProcess()) {
-    ReuseDefaultProcessFromDifferentBrowsingInstanceIfPossible(
-        new_instance, current_frame_host());
+    ReuseDefaultProcessOfOutermostMainFrameIfPossible(new_instance.get(),
+                                                      current_frame_host());
   }
 
   return new_instance;
@@ -2630,14 +2577,6 @@ bool RenderFrameHostManager::InitializeMainRenderFrameForImmediateUse() {
     // case.
     render_frame_host_->ReinitializeDocumentAssociatedDataForReuseAfterCrash(
         /* passkey */ {});
-
-    // Since it's possible for the now reinitialized main frame to create new
-    // sub-frames/windows we need to also reinitialize the
-    // RuntimeFeatureStateDocumentData, since those new frames/windows will
-    // query it on their creation.
-
-    RuntimeFeatureStateDocumentData::CreateForCurrentDocument(
-        render_frame_host_.get(), blink::RuntimeFeatureStateContext());
   }
 
   if (!ReinitializeMainRenderFrame(render_frame_host_.get())) {
@@ -3137,7 +3076,6 @@ scoped_refptr<SiteInstanceImpl> RenderFrameHostManager::ConvertToSiteInstance(
   return SiteInstanceImpl::CreateForUrlInfo(
       GetNavigationController().GetBrowserContext(), dest_url_info,
       current_instance->GetSecurityPrincipal().IsGuest(),
-      current_instance->GetIsolationContext().is_fenced(),
       current_instance->IsFixedStoragePartition());
 }
 
@@ -4073,16 +4011,10 @@ void RenderFrameHostManager::CommitPending(
   // initialized for `pending_rfh` until later, after UnloadOldFrame(). See
   // https://crbug.com/346386726.
   //
-  // To prevent the cancellation from being used as a channel from fenced frames
-  // to the primary main frame, don't cancel modal dialogs for fenced frame
-  // navigations.
-  //
   // TODO(crbug.com/40791259): Update CancelModalDialogsForRenderManager to take
   // a RFH/RPH and only clear relevant dialogs instead of all dialogs in the
   // WebContents.
-  if (!pending_rfh->IsNestedWithinFencedFrame()) {
-    delegate_->CancelModalDialogsForRenderManager();
-  }
+  delegate_->CancelModalDialogsForRenderManager();
 
   // Swap in the new frame and make it active. Also ensure the FrameTree
   // stays in sync.
@@ -4663,15 +4595,6 @@ void RenderFrameHostManager::ExecutePageBroadcastMethod(
   if (render_frame_host_->GetSiteInstance()->group() != group_to_skip) {
     callback(render_frame_host_->render_view_host());
   }
-}
-
-void RenderFrameHostManager::ExecuteRemoteFramesBroadcastMethod(
-    RemoteFramesBroadcastMethodCallback callback,
-    SiteInstanceGroup* group_to_skip) {
-  DCHECK(!frame_tree_node_->parent());
-
-  render_frame_host_->browsing_context_state()
-      ->ExecuteRemoteFramesBroadcastMethod(callback, group_to_skip);
 }
 
 void RenderFrameHostManager::EnsureRenderFrameHostVisibilityConsistent() {

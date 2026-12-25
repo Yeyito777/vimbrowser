@@ -5,29 +5,14 @@
 #ifndef CONTENT_BROWSER_PRELOADING_SPECULATION_RULES_SPECULATION_RULES_UTIL_H_
 #define CONTENT_BROWSER_PRELOADING_SPECULATION_RULES_SPECULATION_RULES_UTIL_H_
 
-#include "base/feature_list.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom-shared.h"
 
 namespace content {
 
-// Distinguishes the given speculation eagerness should be treated as
-// "immediate" eagerness. Note that This means that non-`kImmediate` eagerness
-// may behaves as `kImmediate`.
+// Whether the candidate should be acted on without waiting for the user.
 inline constexpr bool IsImmediateSpeculationEagerness(
     blink::mojom::SpeculationEagerness eagerness) {
-  switch (eagerness) {
-    case blink::mojom::SpeculationEagerness::kImmediate:
-      return true;
-    // Historically, `kEager` behaves the same as `kImmediate`, but it is
-    // changed as ongoing improvements on `kEager` trigger strategies.
-    case blink::mojom::SpeculationEagerness::kEager:
-      return !base::FeatureList::IsEnabled(
-                 blink::features::kPreloadingEagerHoverHeuristics);
-    case blink::mojom::SpeculationEagerness::kModerate:
-    case blink::mojom::SpeculationEagerness::kConservative:
-      return false;
-  }
+  return eagerness == blink::mojom::SpeculationEagerness::kImmediate;
 }
 
 }  // namespace content

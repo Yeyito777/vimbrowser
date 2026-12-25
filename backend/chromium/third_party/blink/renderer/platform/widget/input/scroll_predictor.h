@@ -9,8 +9,7 @@
 
 #include "third_party/blink/public/mojom/input/gesture_event.mojom-blink.h"
 #include "third_party/blink/renderer/platform/widget/input/event_with_callback.h"
-#include "third_party/blink/renderer/platform/widget/input/prediction/filter_factory.h"
-#include "ui/base/prediction/input_predictor.h"
+#include "ui/base/prediction/linear_resampling.h"
 
 namespace blink {
 
@@ -24,8 +23,6 @@ class ScrollPredictorTest;
 // timestamp and delta_x/y to the VSync time.
 class PLATFORM_EXPORT ScrollPredictor {
  public:
-  // Select the predictor type from field trial params and initialize the
-  // predictor.
   explicit ScrollPredictor();
   ScrollPredictor(const ScrollPredictor&) = delete;
   ScrollPredictor& operator=(const ScrollPredictor&) = delete;
@@ -41,22 +38,17 @@ class PLATFORM_EXPORT ScrollPredictor {
   std::unique_ptr<EventWithCallback> ResampleScrollEvents(
       std::unique_ptr<EventWithCallback> event_with_callback,
       base::TimeTicks frame_time,
-      base::TimeDelta frame_interval,
       const WebInputEvent* next_event);
 
   // Resamples the current GestureScrollUpdate events at the given `frame_time`.
   std::unique_ptr<EventWithCallback> GenerateSyntheticScrollUpdate(
       base::TimeTicks frame_time,
-      base::TimeDelta frame_interval,
       mojom::blink::GestureDevice gesture_device,
       int modifiers);
 
-  bool HasPrediction(base::TimeTicks frame_time,
-                     base::TimeDelta frame_interval) const;
+  bool HasPrediction(base::TimeTicks frame_time) const;
 
   void UpdatePredictionForEventAfterSampleTime(const WebInputEvent& event);
-
-  base::TimeDelta ResampleLatency(base::TimeDelta frame_interval) const;
 
  private:
   friend class test::InputHandlerProxyEventQueueTest;
@@ -71,23 +63,11 @@ class PLATFORM_EXPORT ScrollPredictor {
 
   // Apply resampled deltaX/deltaY to gesture events.
   void ResampleEvent(base::TimeTicks frame_time,
-                     base::TimeDelta frame_interval,
                      WebInputEvent* event,
                      int64_t trace_id,
                      bool use_synthetic_predictor);
 
-  std::unique_ptr<ui::InputPredictor> predictor_;
-  // Predictor used specifically for generating synthetic scroll events to fill
-  // gaps between real input events (e.g., at VSync). This allows using a
-  // different prediction algorithm (like Kalman) for synthetic gap-filling
-  // while keeping the primary algorithm for real events.
-  std::unique_ptr<ui::InputPredictor> synthetic_predictor_;
-  std::unique_ptr<ui::InputFilter> filter_;
-
-  std::unique_ptr<FilterFactory> filter_factory_;
-
-  // Whether predicted scroll events should be filtered or not
-  bool filtering_enabled_ = false;
+  ui::LinearResampling predictor_;
 
   // Total scroll delta from original scroll update events, used for calculating
   // predictions. Reset on GestureScrollBegin.

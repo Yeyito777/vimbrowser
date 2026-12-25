@@ -139,10 +139,6 @@ class MediaStreamRemoteVideoSource::RemoteVideoSourceDelegate
   // Offset between NTP clock and WebRTC clock.
   const int64_t ntp_offset_;
 
-  // Determined from a feature flag; if set WebRTC won't forward an unspecified
-  // color space.
-  const bool ignore_unspecified_color_space_;
-
   // Called with true if frames where ever received here with screenshare
   // content type.
   base::OnceClosure has_seen_screencast_content_type_callback_;
@@ -160,9 +156,7 @@ MediaStreamRemoteVideoSource::RemoteVideoSourceDelegate::
       capture_version_callback_(std::move(capture_version_callback)),
       clock_(webrtc::Clock::GetRealTimeClock()),
       ntp_offset_(clock_->TimeInMilliseconds() -
-                  clock_->CurrentNtpInMilliseconds()),
-      ignore_unspecified_color_space_(base::FeatureList::IsEnabled(
-          features::kWebRtcIgnoreUnspecifiedColorSpace)) {}
+                  clock_->CurrentNtpInMilliseconds()) {}
 
 MediaStreamRemoteVideoSource::RemoteVideoSourceDelegate::
     ~RemoteVideoSourceDelegate() = default;
@@ -207,19 +201,9 @@ void MediaStreamRemoteVideoSource::RemoteVideoSourceDelegate::OnFrame(
         WebRtcToMediaVideoRotation(incoming_frame.rotation());
   }
 
-  // The third clause of the condition is controlled by the feature flag
-  // WebRtcIgnoreUnspecifiedColorSpace. If the feature is enabled we won't try
-  // to guess a color space if the webrtc::ColorSpace is unspecified. If the
-  // feature is disabled (default), an unspecified color space will get
-  // converted into a gfx::ColorSpace set to BT601.
-  if (!video_frame->ColorSpace().IsValid() && incoming_frame.color_space() &&
-      !(ignore_unspecified_color_space_ &&
-        incoming_frame.color_space()->primaries() ==
-            webrtc::ColorSpace::PrimaryID::kUnspecified &&
-        incoming_frame.color_space()->transfer() ==
-            webrtc::ColorSpace::TransferID::kUnspecified &&
-        incoming_frame.color_space()->matrix() ==
-            webrtc::ColorSpace::MatrixID::kUnspecified)) {
+  // An unspecified color space gets converted into a gfx::ColorSpace set to
+  // BT601.
+  if (!video_frame->ColorSpace().IsValid() && incoming_frame.color_space()) {
     gfx::ColorSpace color_space =
         WebRtcToGfxColorSpace(*incoming_frame.color_space());
     if (!color_space.IsValid()) {
@@ -429,10 +413,6 @@ void MediaStreamRemoteVideoSource::RequestKeyFrame() {
 base::WeakPtr<MediaStreamVideoSource>
 MediaStreamRemoteVideoSource::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
-}
-
-bool MediaStreamRemoteVideoSource::AllowsVideoThreadTypeOverride() const {
-  return true;
 }
 
 void MediaStreamRemoteVideoSource::SetHasSeenScreencastContentTypeCallback(

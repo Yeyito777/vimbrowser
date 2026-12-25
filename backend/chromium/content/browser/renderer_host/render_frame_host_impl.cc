@@ -30,7 +30,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory_coordinator/utils.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/no_destructor.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
@@ -78,7 +77,6 @@
 #include "content/browser/digital_credentials/digital_identity_request_impl.h"
 #include "content/browser/dom_storage/dom_storage_context_wrapper.h"
 #include "content/browser/download/data_url_blob_reader.h"
-#include "content/browser/fenced_frame/fenced_frame_config.h"
 #include "content/browser/file_system/file_system_manager_impl.h"
 #include "content/browser/file_system/file_system_url_loader_factory.h"
 #include "content/browser/file_system_access/file_system_access_manager_impl.h"
@@ -175,7 +173,6 @@
 #include "content/public/browser/permission_descriptor_util.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_widget_host_view.h"
-#include "content/public/browser/runtime_feature_state/runtime_feature_state_document_data.h"
 #include "content/public/browser/shared_cors_origin_access_list.h"
 #include "content/public/browser/site_isolation_policy.h"
 #include "content/public/browser/storage_partition.h"
@@ -232,8 +229,6 @@
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_registry.h"
 #include "third_party/blink/public/common/chrome_debug_urls.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/fenced_frame/fenced_frame_utils.h"
-#include "third_party/blink/public/common/frame/fenced_frame_sandbox_flags.h"
 #include "third_party/blink/public/common/frame/frame_owner_element_type.h"
 #include "third_party/blink/public/common/frame/frame_policy.h"
 #include "third_party/blink/public/common/loader/inter_process_time_ticks_converter.h"
@@ -244,7 +239,6 @@
 #include "third_party/blink/public/common/permissions/permission_utils.h"
 #include "third_party/blink/public/common/permissions_policy/document_policy.h"
 #include "third_party/blink/public/common/permissions_policy/policy_helper_public.h"
-#include "third_party/blink/public/common/runtime_feature_state/runtime_feature_state_context.h"
 #include "third_party/blink/public/common/scheduler/web_scheduler_tracked_feature.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
@@ -256,7 +250,6 @@
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
 #include "third_party/blink/public/mojom/frame/frame_owner_properties.mojom.h"
 #include "third_party/blink/public/mojom/frame/fullscreen.mojom.h"
-#include "third_party/blink/public/mojom/frame/text_autosizer_page_info.mojom.h"
 #include "third_party/blink/public/mojom/loader/local_resource_loader_config.mojom.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom.h"
 #include "third_party/blink/public/mojom/loader/transferrable_url_loader.mojom.h"
@@ -287,7 +280,6 @@
 #include "url/url_constants.h"
 
 #include "content/browser/host_zoom_map_impl.h"
-
 
 #if BUILDFLAG(IS_MAC)
 #include "content/browser/renderer_host/popup_menu_helper_mac.h"
@@ -374,7 +366,6 @@ static_assert(kSubframeProcessShutdownDelay + kUnloadTimeout <
               "The maximum process shutdown delay should not exceed the "
               "keepalive timeout. This has security implications, see "
               "https://crbug.com/1177674.");
-
 
 // The next value to use for the accessibility reset token.
 uint32_t g_accessibility_reset_token = 0;
@@ -726,89 +717,6 @@ CreateJavaScriptExecuteRequestForTestsCallback(
         }
       },
       std::move(callback));
-}
-
-bool ValidateUnfencedTopNavigation(
-    RenderFrameHostImpl* render_frame_host,
-    GURL& url,
-    int initiator_process_id,
-    const scoped_refptr<network::ResourceRequestBody>& post_body,
-    bool user_gesture) {
-  // Validate and modify `url` as needed.
-  render_frame_host->GetSiteInstance()->GetProcess()->FilterURL(
-      /*empty_allowed=*/false, &url);
-
-  if (!render_frame_host->IsNestedWithinFencedFrame() ||
-      render_frame_host->IsSandboxed(
-          network::mojom::WebSandboxFlags::kTopNavigationByUserActivation)) {
-    // If either of these conditions are true, then assume a compromised
-    // renderer.
-    bad_message::ReceivedBadMessage(
-        initiator_process_id,
-        bad_message::RFHI_UNFENCED_TOP_IPC_OUTSIDE_FENCED_FRAME);
-    return false;
-  }
-
-  // Perform checks that normally would be performed in
-  // `blink::CanNavigate` but that we skipped because the target
-  // frame wasn't available in the renderer.
-  // TODO(crbug.com/40053214): Change these checks to send a BadMessage
-  // when the renderer-side refactor is complete.
-
-  // Javascript URLs are not allowed, because they can be used to
-  // communicate from the fenced frame to the embedder.
-  // TODO(crbug.com/40221940): It does not seem possible to reach this code
-  // with an uncompromised renderer, because javascript URLs don't reach
-  // the same IPC; instead they run inside the fenced frame as _self.
-  // It also seems that Javascript URLs would be caught earlier in this
-  // particular code path by VerifyOpenURLParams().
-  // In this code's final IPC resting place after the factor, make sure
-  // to check whether this code is redundant.
-  if (url.SchemeIs(url::kJavaScriptScheme)) {
-    render_frame_host->AddMessageToConsole(
-        blink::mojom::ConsoleMessageLevel::kError,
-        "The frame attempting navigation must be in the same fenced "
-        "frame tree as the target if navigating to a javascript: url");
-    return false;
-  }
-
-  // Blob URLs are not allowed, because you should not be able to exfiltrate
-  // arbitrary amounts of information from a fenced frame.
-  if (url.SchemeIs(url::kBlobScheme)) {
-    render_frame_host->AddMessageToConsole(
-        blink::mojom::ConsoleMessageLevel::kError,
-        "_unfencedTop may not be used with a blob: url");
-    return false;
-  }
-
-  // POST requests are not allowed, because they are asynchronous and more
-  // difficult to account for in privacy budgets.
-  if (post_body) {
-    render_frame_host->AddMessageToConsole(
-        blink::mojom::ConsoleMessageLevel::kError,
-        "_unfencedTop may not be used to send POST requests");
-    return false;
-  }
-
-  // User activation is required, because fenced frames use the sandbox
-  // flag `allow-top-navigation-by-user-activation`.
-  // It would be better to instead check
-  // `render_frame_host->HasTransientUserActivation()`,
-  // but it has already been consumed at this point.
-  // TODO(crbug.com/40091540): use the browser's source of truth for user
-  // activation here (and elsewhere in this file) rather than trust the
-  // renderer.
-  if (!user_gesture) {
-    render_frame_host->AddMessageToConsole(
-        blink::mojom::ConsoleMessageLevel::kError,
-        "The frame attempting navigation of the top-level window is "
-        "sandboxed with the 'allow-top-navigation-by-user-activation' "
-        "flag, but has no user activation (aka gesture). See "
-        "https://www.chromestatus.com/feature/5629582019395584.");
-    return false;
-  }
-
-  return true;
 }
 
 bool IsOpenerSameOriginFrame(const RenderFrameHostImpl* opener) {
@@ -1298,17 +1206,12 @@ class PendingNavigation {
       opener_keep_alive_handle_;
   scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory_;
   mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client_;
-  mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-      deferred_commit_resume_listener_;
 
   PendingNavigation(
       blink::mojom::CommonNavigationParamsPtr common_params,
       blink::mojom::BeginNavigationParamsPtr begin_navigation_params,
       scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
       mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
-      mojo::PendingReceiver<
-          blink::mojom::NavigationResumeDeferredCommitListener>
-          deferred_commit_resume_listener,
       RenderFrameHostImpl* initiator_frame);
 };
 
@@ -1317,15 +1220,11 @@ PendingNavigation::PendingNavigation(
     blink::mojom::BeginNavigationParamsPtr begin_navigation_params,
     scoped_refptr<network::SharedURLLoaderFactory> blob_url_loader_factory,
     mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
-    mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-        deferred_commit_resume_listener,
     RenderFrameHostImpl* initiator_frame)
     : common_params_(std::move(common_params)),
       begin_navigation_params_(std::move(begin_navigation_params)),
       blob_url_loader_factory_(std::move(blob_url_loader_factory)),
-      navigation_client_(std::move(navigation_client)),
-      deferred_commit_resume_listener_(
-          std::move(deferred_commit_resume_listener)) {
+      navigation_client_(std::move(navigation_client)) {
   if (initiator_frame) {
     initiator_frame->IssueKeepAliveHandle(
         opener_keep_alive_handle_.BindNewPipeAndPassReceiver());
@@ -1592,45 +1491,6 @@ SiteInstanceImpl* RenderFrameHostImpl::GetSourceSiteInstanceFromFrameToken(
   return nullptr;
 }
 
-// static
-std::optional<bool> RenderFrameHostImpl::GetIsUntrustedNetworkDisabled(
-    const blink::LocalFrameToken* frame_token,
-    int initiator_process_id,
-    StoragePartitionImpl* storage_partition) {
-  CHECK(storage_partition);
-
-  if (!frame_token) {
-    return std::nullopt;
-  }
-
-  // Get the value directly from the RenderFrameHost if it's still alive.
-  RenderFrameHostImpl* initiator_rfh =
-      RenderFrameHostImpl::FromFrameToken(initiator_process_id, *frame_token);
-  if (initiator_rfh) {
-    return initiator_rfh->IsUntrustedNetworkDisabled();
-  }
-
-  // Otherwise get it from the NavigationStateKeepAlive stored in
-  // `storage_partition`.
-  NavigationStateKeepAlive* navigation_state =
-      storage_partition->GetNavigationStateKeepAlive(*frame_token);
-  if (navigation_state) {
-    // We're not aware of specific cases inside fenced frames where a navigation
-    // can occur that results in a NavigationStateKeepAlive outliving the
-    // associated RFH. For iframes, a top-level navigation from a form submit is
-    // what is typically used to test this case. However, in fenced frames,
-    // top-level (_unfencedTop) form submits are explicitly disallowed (target
-    // _blank is still allowed, but will not result in this code path being
-    // exercised). If we hit this point, log it so that we can learn more about
-    // cases that result in this code path being executed.
-    base::debug::DumpWithoutCrashing();
-    return navigation_state->is_untrusted_network_disabled();
-  }
-
-  // There is no untrusted network status for the given `frame_token`.
-  return std::nullopt;
-}
-
 RenderFrameHostImpl::RenderFrameHostImpl(
     SiteInstance* site_instance,
     scoped_refptr<RenderViewHostImpl> render_view_host,
@@ -1646,8 +1506,7 @@ RenderFrameHostImpl::RenderFrameHostImpl(
     LifecycleStateImpl lifecycle_state,
     scoped_refptr<BrowsingContextState> browsing_context_state,
     blink::FrameOwnerElementType frame_owner_element_type,
-    RenderFrameHostImpl* parent,
-    FencedFrameStatus fenced_frame_status)
+    RenderFrameHostImpl* parent)
     : render_view_host_(std::move(render_view_host)),
       delegate_(delegate),
       site_instance_(static_cast<SiteInstanceImpl*>(site_instance)),
@@ -1667,9 +1526,6 @@ RenderFrameHostImpl::RenderFrameHostImpl(
       frame_(std::move(frame_remote)),
       waiting_for_init_(renderer_initiated_creation_of_main_frame),
       frame_token_(frame_token),
-      keep_alive_handle_factory_(
-          agent_scheduling_group_->GetProcess(),
-          RenderProcessHostImpl::kKeepAliveHandleFactoryTimeout),
       subframe_unload_timeout_(kUnloadTimeout),
       media_device_id_salt_base_(CreateRandomMediaDeviceIDSalt()),
       document_associated_data_(std::in_place, *this, document_token),
@@ -1679,7 +1535,6 @@ RenderFrameHostImpl::RenderFrameHostImpl(
                               base::Unretained(this))),
       code_cache_host_receivers_(
           GetProcess()->GetStoragePartition()->GetGeneratedCodeCacheContext()),
-      fenced_frame_status_(fenced_frame_status),
       devtools_frame_token_(devtools_frame_token),
       base_auction_nonce_(base::Uuid::GenerateRandomV4()),
       tracing_track_(perfetto::NamedTrack::FromPointer(
@@ -1805,8 +1660,6 @@ RenderFrameHostImpl::RenderFrameHostImpl(
   soap_by_default_virtual_browsing_context_group_ =
       CrossOriginOpenerPolicyAccessReportManager::
           NextVirtualBrowsingContextGroup();
-
-
 
   SiteInstanceGroupId sig_id = site_instance_->group()->GetId();
   bool rfh_in_bfcache =
@@ -2273,30 +2126,6 @@ bool RenderFrameHostImpl::IsDescendantOfWithinFrameTree(
     }
   }
   return false;
-}
-
-bool RenderFrameHostImpl::IsFencedFrameRoot() const {
-  return fenced_frame_status_ == FencedFrameStatus::kFencedFrameRoot;
-}
-
-bool RenderFrameHostImpl::IsNestedWithinFencedFrame() const {
-  switch (fenced_frame_status_) {
-    case FencedFrameStatus::kNotNestedInFencedFrame:
-      return false;
-    case FencedFrameStatus::kFencedFrameRoot:
-      return true;
-    case FencedFrameStatus::kIframeNestedWithinFencedFrame:
-      return true;
-  }
-}
-
-bool RenderFrameHostImpl::IsUntrustedNetworkDisabled() const {
-  return frame_tree_node_->GetFencedFrameProperties(
-             FencedFramePropertiesNodeSource::kFrameTreeRoot) &&
-         frame_tree_node_
-             ->GetFencedFrameProperties(
-                 FencedFramePropertiesNodeSource::kFrameTreeRoot)
-             ->HasDisabledNetworkForCurrentFrameTree();
 }
 
 void RenderFrameHostImpl::ForEachRenderFrameHostWithAction(
@@ -3053,28 +2882,16 @@ void RenderFrameHostImpl::InitializePolicyContainerHost(
   if (parent_) {
     SetPolicyContainerHost(parent_->policy_container_host()->Clone());
   } else if (GetParentOrOuterDocument()) {
-    // In the MPArch implementation of FencedFrame, this RenderFrameHost's
-    // SiteInstance has been adjusted to match its parent. During navigations,
-    // COOP, COEP and DIP are used to determine the SiteInstance. It means that
-    // if SiteInstance has been inherited, COOP,COEP and DIP  must also be
-    // inherited to avoid creating inconsistencies. See:
-    // https://chromium-review.googlesource.com/c/chromium/src/+/3645368
-    //
     // TODO(crbug.com/40849161): What makes sense for GuestView?
     const PolicyContainerPolicies& parent_policies =
         GetParentOrOuterDocument()->policy_container_host()->policies();
 
     // Note: the full constructor is used, to force developers to make an
     // explicit decision when adding new fields to the PolicyContainer.
-    // The IP address space of fenced frame is set to `kPublic`.
-    // 1. This makes it subject to local network access checks, restricting
-    // its ability to access the private network.
-    // 2. The IP address space of the parent does not leak to the fenced frame.
     SetPolicyContainerHost(
         base::MakeRefCounted<PolicyContainerHost>(PolicyContainerPolicies(
             network::mojom::ReferrerPolicy::kDefault,
-            IsFencedFrameRoot() ? network::mojom::IPAddressSpace::kPublic
-                                : network::mojom::IPAddressSpace::kUnknown,
+            network::mojom::IPAddressSpace::kUnknown,
             /*allow_non_secure_local_network_access=*/false,
             /*is_web_secure_context=*/false,
             std::vector<network::mojom::ContentSecurityPolicyPtr>(),
@@ -3231,7 +3048,6 @@ void RenderFrameHostImpl::RenderProcessGone(
   must_be_replaced_for_crash_ = true;
   has_committed_any_navigation_ = false;
 
-
   // Ensure that future remote interface requests are associated with the new
   // process's channel.
   remote_associated_interfaces_.reset();
@@ -3310,9 +3126,6 @@ bool RenderFrameHostImpl::CreateRenderFrame(
       params->interface_broker.InitWithNewPipeAndPassReceiver());
 
   params->routing_id = routing_id_;
-  params->is_for_nested_main_frame =
-      is_main_frame() &&
-      render_view_host_->ViewWidgetType() != mojom::ViewWidgetType::kTopLevel;
   params->previous_frame_token = previous_frame_token;
   params->opener_frame_token = opener_frame_token;
   params->parent_frame_token = parent_frame_token;
@@ -3618,8 +3431,7 @@ void RenderFrameHostImpl::Init() {
         std::move(pending_navigation->begin_navigation_params_),
         std::move(pending_navigation->blob_url_loader_factory_),
         std::move(pending_navigation->navigation_client_),
-        EnsurePrefetchedSignedExchangeCache(), initiator_process_id,
-        std::move(pending_navigation->deferred_commit_resume_listener_));
+        EnsurePrefetchedSignedExchangeCache(), initiator_process_id);
     // DO NOT ADD CODE after this, as `this` might be deleted if an early
     // RenderFrameHost swap was performed when starting the navigation above.
   }
@@ -3925,8 +3737,7 @@ void RenderFrameHostImpl::DidNavigate(
 
   isolation_info_ = ComputeIsolationInfoInternal(
       GetLastCommittedOrigin(), isolation_info_.request_type(),
-      navigation_request->is_credentialless(),
-      navigation_request->ComputeFencedFrameNonce());
+      navigation_request->is_credentialless());
 
   if (lifecycle_state_ == LifecycleStateImpl::kActive) {
     // The NIK might have changed after the above call, so increment the count
@@ -4084,31 +3895,26 @@ void RenderFrameHostImpl::SetStorageKey(const blink::StorageKey& storage_key) {
 
 net::IsolationInfo RenderFrameHostImpl::ComputeIsolationInfoForNavigation(
     const GURL& destination) {
-  return ComputeIsolationInfoForNavigation(
-      destination, IsCredentialless(),
-      /*fenced_frame_nonce_for_navigation=*/std::nullopt);
+  return ComputeIsolationInfoForNavigation(destination, IsCredentialless());
 }
 
 net::IsolationInfo RenderFrameHostImpl::ComputeIsolationInfoForNavigation(
     const GURL& destination,
-    bool is_credentialless,
-    std::optional<base::UnguessableToken> fenced_frame_nonce_for_navigation) {
+    bool is_credentialless) {
   net::IsolationInfo::RequestType request_type =
       is_main_frame() ? net::IsolationInfo::RequestType::kMainFrame
                       : net::IsolationInfo::RequestType::kSubFrame;
   return ComputeIsolationInfoInternal(url::Origin::Create(destination),
-                                      request_type, is_credentialless,
-                                      fenced_frame_nonce_for_navigation);
+                                      request_type, is_credentialless);
 }
 
 net::IsolationInfo
 RenderFrameHostImpl::ComputeIsolationInfoForSubresourcesForPendingCommit(
     const url::Origin& main_world_origin,
-    bool is_credentialless,
-    std::optional<base::UnguessableToken> fenced_frame_nonce_for_navigation) {
-  return ComputeIsolationInfoInternal(
-      main_world_origin, net::IsolationInfo::RequestType::kOther,
-      is_credentialless, fenced_frame_nonce_for_navigation);
+    bool is_credentialless) {
+  return ComputeIsolationInfoInternal(main_world_origin,
+                                      net::IsolationInfo::RequestType::kOther,
+                                      is_credentialless);
 }
 
 net::SiteForCookies RenderFrameHostImpl::ComputeSiteForCookies() {
@@ -4118,8 +3924,7 @@ net::SiteForCookies RenderFrameHostImpl::ComputeSiteForCookies() {
 net::IsolationInfo RenderFrameHostImpl::ComputeIsolationInfoInternal(
     const url::Origin& frame_origin,
     net::IsolationInfo::RequestType request_type,
-    bool is_credentialless,
-    std::optional<base::UnguessableToken> fenced_frame_nonce_for_navigation) {
+    bool is_credentialless) {
   url::Origin top_frame_origin = ComputeTopFrameOrigin(frame_origin);
   net::SchemefulSite top_frame_site = net::SchemefulSite(top_frame_origin);
 
@@ -4165,8 +3970,7 @@ net::IsolationInfo RenderFrameHostImpl::ComputeIsolationInfoInternal(
     candidate_site_for_cookies = net::SiteForCookies(top_frame_site);
   }
 
-  std::optional<base::UnguessableToken> nonce =
-      ComputeNonce(is_credentialless, fenced_frame_nonce_for_navigation);
+  std::optional<base::UnguessableToken> nonce = ComputeNonce(is_credentialless);
   return net::IsolationInfo::Create(
       request_type, top_frame_origin, frame_origin, candidate_site_for_cookies,
       nonce, net::NetworkIsolationPartition::kGeneral,
@@ -4174,25 +3978,12 @@ net::IsolationInfo RenderFrameHostImpl::ComputeIsolationInfoInternal(
 }
 
 std::optional<base::UnguessableToken> RenderFrameHostImpl::ComputeNonce(
-    bool is_credentialless,
-    std::optional<base::UnguessableToken> fenced_frame_nonce_for_navigation) {
-  // If it's a credentialless frame tree, use its nonce even if it's within a
-  // fenced frame tree to maintain the guarantee that a credentialless frame
-  // tree has a unique nonce.
+    bool is_credentialless) {
   if (is_credentialless) {
     return GetPage().credentialless_iframes_nonce();
   }
 
-  // Otherwise, use the fenced frame nonce for this navigation.
-  // If this call is for a pending navigation, the fenced frame nonce should
-  // have been computed with `NavigationRequest::ComputeFencedFrameNonce()` and
-  // passed in `fenced_frame_nonce_for_navigation`. If there is no navigation
-  // associated with this call, then we get the nonce from this RFHI's
-  // FrameTreeNode with FrameTreeNode::GetFencedFrameNonce().
-  if (fenced_frame_nonce_for_navigation.has_value()) {
-    return fenced_frame_nonce_for_navigation;
-  }
-  return frame_tree_node_->GetFencedFrameNonce();
+  return std::nullopt;
 }
 
 bool RenderFrameHostImpl::IsThirdPartyStoragePartitioningEnabled(
@@ -4297,8 +4088,6 @@ blink::StorageKey RenderFrameHostImpl::CalculateStorageKey(
     ancestor_chain_bit = blink::mojom::AncestorChainBit::kCrossSite;
   }
 
-  // We want the RuntimeFeatureStateReadContext from the effective main frame
-  // (keeping in mind `ignore_top_level_extension`).
   bool is_third_party_storage_partitioning_allowed =
       IsThirdPartyStoragePartitioningEnabled(new_rfh_origin);
 
@@ -4363,8 +4152,7 @@ void RenderFrameHostImpl::SetOriginDependentStateOfNewFrame(
 
   isolation_info_ = ComputeIsolationInfoInternal(
       new_frame_origin, net::IsolationInfo::RequestType::kOther,
-      IsCredentialless(),
-      /*fenced_frame_nonce_for_navigation=*/std::nullopt);
+      IsCredentialless());
   if (lifecycle_state_ == LifecycleStateImpl::kActive) {
     // Increment the document count if the newly created RenderFrameHost is
     // active. Note that it's necessary to check if we're active, since
@@ -4389,25 +4177,6 @@ void RenderFrameHostImpl::SetOriginDependentStateOfNewFrame(
     frame_tree_node()->set_last_successful_origin(new_frame_origin);
   }
 
-  if (creator_frame) {
-    // If we're given a parent/opener frame, copy the
-    // RuntimeFeatureStateReadContext.
-    RuntimeFeatureStateDocumentData* rfs_document_data_from_creator =
-        RuntimeFeatureStateDocumentData::GetForCurrentDocument(creator_frame);
-    CHECK(rfs_document_data_from_creator);
-    RuntimeFeatureStateDocumentData::CreateForCurrentDocument(
-        this,
-        rfs_document_data_from_creator->runtime_feature_state_read_context());
-  } else {
-    // Otherwise create a RuntimeFeatureStateContext. We need to construct a
-    // RuntimeFeatureStateContext because its constructor initializes default
-    // values while the RuntimeFeatureStateReadContext's doesn't.
-    RuntimeFeatureStateDocumentData::CreateForCurrentDocument(
-        this, blink::RuntimeFeatureStateContext());
-  }
-
-  // For the StorageKey, we want the main frame's
-  // RuntimeFeatureStateReadContext.
   SetStorageKey(CalculateStorageKey(
       new_frame_origin, base::OptionalToPtr(isolation_info_.nonce())));
 
@@ -4489,8 +4258,7 @@ FrameTreeNode* RenderFrameHostImpl::AddChild(
 
   // When the child is added, it hasn't committed any navigation yet - its
   // initial empty document should inherit the origin (the origin may change
-  // after the first commit) and other state (such as the
-  // RuntimeFeatureStateReadContext) from its parent. See also
+  // after the first commit) and other state from its parent. See also
   // https://crbug.com/932067.
   child->current_frame_host()->SetOriginDependentStateOfNewFrame(
       this, std::move(sandbox_origin_token));
@@ -4681,65 +4449,6 @@ void RenderFrameHostImpl::DidFailLoadWithError(const GURL& url,
   delegate_->DidFailLoadWithError(this, validated_url, error_code);
 }
 
-bool RenderFrameHostImpl::TakingFocusWillCrossFencedBoundary(
-    RenderFrameHostImpl* focused_rfh) {
-  if (!focused_rfh) {
-    return false;
-  }
-
-  if (this == focused_rfh) {
-    return false;
-  }
-
-  if (frame_tree() == focused_rfh->frame_tree()) {
-    return false;
-  }
-
-  // We only care if the focus change is ENTERING a fenced frame. Focus is still
-  // allowed to be pulled out of a fenced frame. This is done because an outer
-  // frame should be allowed to re-gain focus from a child frame, and since
-  // gating focus in one direction is enough to prevent a communication channel
-  // from opening.
-  if (!IsNestedWithinFencedFrame()) {
-    return false;
-  }
-
-  return true;
-}
-
-bool RenderFrameHostImpl::VerifyFencedFrameFocusChange(
-    RenderFrameHostImpl* focused_rfh) {
-  if (GetOutermostMainFrameOrEmbedder()
-          ->GetRenderWidgetHost()
-          ->HasLostFocus()) {
-    ActivateFocusSourceUserActivation();
-    return true;
-  }
-
-  if (HasTransientUserActivation() || FocusSourceHasTransientUserActivation()) {
-    return true;
-  }
-
-  if (!TakingFocusWillCrossFencedBoundary(focused_rfh)) {
-    return true;
-  }
-
-  SCOPED_CRASH_KEY_BOOL("FencedFocus", "is_fenced_root", IsFencedFrameRoot());
-
-  // Information about the previously focused frame
-  SCOPED_CRASH_KEY_BOOL("FencedFocus", "current_in_fenced_tree",
-                        focused_rfh->IsNestedWithinFencedFrame());
-  SCOPED_CRASH_KEY_BOOL("FencedFocus", "current_is_fenced_root",
-                        focused_rfh->IsFencedFrameRoot());
-
-  // If none of the other cases were hit, disallow the focus change.
-  // TODO(crbug.com/40274134): We will later badmessage the renderer, but, for
-  // now, we will dump without crashing to monitor if any legitimate cases are
-  // reaching this point.
-  base::debug::DumpWithoutCrashing();
-  return false;
-}
-
 void RenderFrameHostImpl::DidFocusFrame() {
   TRACE_EVENT("navigation", "RenderFrameHostImpl::DidFocusFrame",
               ChromeTrackEvent::kRenderFrameHost, *this,
@@ -4753,9 +4462,6 @@ void RenderFrameHostImpl::DidFocusFrame() {
   DCHECK(owner_);  // See `owner_` invariants about `IsActive()`.
   owner_->SetFocusedFrame(GetSiteInstance()->group());
 
-
-  // The lost focus tracker is cleared out after a focus call.
-  GetOutermostMainFrameOrEmbedder()->GetRenderWidgetHost()->ResetLostFocus();
 }
 
 void RenderFrameHostImpl::DidCallFocus() {
@@ -5481,9 +5187,6 @@ bool RenderFrameHostImpl::AncestorsAllowSameSiteNoneCookiesOverride(
   const url::SchemeHostPort scheme_host_port =
       frame_origin.GetTupleOrPrecursorTupleIfOpaque();
 
-  // Use |parent_| (not `GetParentOrOuterDocument()`) when checking ancestor
-  // frames are same-site since the `allow-same-site-none-cookies` value is
-  // disallowed in Fenced Frame contexts.
   for (const RenderFrameHostImpl* frame = parent_; frame;
        frame = frame->parent_) {
     url::SchemeHostPort parent_scheme_host_port =
@@ -5503,7 +5206,6 @@ void RenderFrameHostImpl::OnKeepAliveRequestCreated(
     delegate_->OnKeepAliveRequestCreated(resource_request, this);
   }
 }
-
 
 void RenderFrameHostImpl::RunModalAlertDialog(
     const std::u16string& alert_message,
@@ -5557,9 +5259,9 @@ void RenderFrameHostImpl::RunJavaScriptDialog(
     JavaScriptDialogType dialog_type,
     bool disable_third_party_subframe_suppresion,
     JavaScriptDialogCallback ipc_response_callback) {
-  // Don't show the dialog if it's triggered on a non-active RenderFrameHost
-  // or is contained in a Fenced Frame.
-  if (!IsActive() || IsNestedWithinFencedFrame()) {
+  // Don't show the dialog if it's triggered on a non-active
+  // RenderFrameHost.
+  if (!IsActive()) {
     std::move(ipc_response_callback).Run(/*success=*/false, std::u16string());
     return;
   }
@@ -5582,9 +5284,9 @@ void RenderFrameHostImpl::RunBeforeUnloadConfirm(
   TRACE_EVENT1("navigation", "RenderFrameHostImpl::OnRunBeforeUnloadConfirm",
                "render_frame_host", this);
 
-  // Don't show the dialog if it's triggered on a non-active RenderFrameHost
-  // or is contained in a Fenced Frame.
-  if (!IsActive() || IsNestedWithinFencedFrame()) {
+  // Don't show the dialog if it's triggered on a non-active
+  // RenderFrameHost.
+  if (!IsActive()) {
     std::move(ipc_response_callback).Run(/*success=*/false);
     return;
   }
@@ -5651,12 +5353,6 @@ void RenderFrameHostImpl::RunBeforeUnloadConfirm(
 
 void RenderFrameHostImpl::MaybeStartOutermostMainFrameNavigation(
     const std::vector<GURL>& urls) {
-  static const bool kWarmUpEnabled = base::FeatureList::IsEnabled(
-      blink::features::kSpeculativeServiceWorkerWarmUp);
-  if (!kWarmUpEnabled) {
-    return;
-  }
-
   TRACE_EVENT0("navigation",
                "RenderFrameHostImpl::MaybeStartOutermostMainFrameNavigation");
 
@@ -5698,9 +5394,7 @@ void RenderFrameHostImpl::MaybeStartOutermostMainFrameNavigation(
     // cases where we have already started the service worker (e.g, Prerendering
     // or the previous navigation already started the service worker), but this
     // call does nothing if the service worker already started for the URL.
-    if (kWarmUpEnabled) {
-      context->WarmUpServiceWorker(filtered_url, key, base::DoNothing());
-    }
+    context->WarmUpServiceWorker(filtered_url, key, base::DoNothing());
   }
 }
 
@@ -5743,11 +5437,6 @@ void RenderFrameHostImpl::ContentsPreferredSizeChanged(
   }
 
   delegate_->UpdateWindowPreferredSize(this, pref_size);
-}
-
-void RenderFrameHostImpl::TextAutosizerPageInfoChanged(
-    blink::mojom::TextAutosizerPageInfoPtr page_info) {
-  GetPage().OnTextAutosizerPageInfoChanged(std::move(page_info));
 }
 
 void RenderFrameHostImpl::FocusPage() {
@@ -5825,20 +5514,12 @@ void RenderFrameHostImpl::ActivateUserActivation(
   GetMainFrame()->honor_sticky_activation_for_history_intervention_ = true;
 }
 
-void RenderFrameHostImpl::ActivateFocusSourceUserActivation() {
-  focus_source_user_activation_state_.Activate();
-}
-
 bool RenderFrameHostImpl::IsHistoryUserActivationActive() const {
   return history_user_activation_state_.IsActive();
 }
 
 void RenderFrameHostImpl::ConsumeHistoryUserActivation() {
   history_user_activation_state_.Consume();
-}
-
-void RenderFrameHostImpl::DeactivateFocusSourceUserActivation() {
-  focus_source_user_activation_state_.Deactivate();
 }
 
 bool RenderFrameHostImpl::HasStickyUserActivationForHistoryIntervention()
@@ -6088,10 +5769,6 @@ RenderFrameHostImpl::GetFrameTypeProto() const {
   if (GetPage().IsPrimary()) {
     return RFHProto::PRIMARY_MAIN_FRAME;
   }
-  if (IsFencedFrameRoot()) {
-    return RFHProto::FENCED_FRAME_ROOT;
-  }
-
   // It returns a different value from FrameTreeNode::GetFrameType() when
   // - `this` is a speculative RFH or
   // - `this` is not in a frame tree (e.g., IsInBackForwardCache() or
@@ -6382,10 +6059,6 @@ bool RenderFrameHostImpl::HasTransientUserActivation() {
   return user_activation_state_.IsActive();
 }
 
-bool RenderFrameHostImpl::FocusSourceHasTransientUserActivation() {
-  return focus_source_user_activation_state_.IsActive();
-}
-
 void RenderFrameHostImpl::NotifyUserActivation(
     blink::mojom::UserActivationNotificationType notification_type) {
   GetAssociatedLocalFrame()->NotifyUserActivation(notification_type);
@@ -6608,7 +6281,7 @@ void RenderFrameHostImpl::MainDocumentElementAvailable(
   // RenderFrameHosts. As most of the observers are interested only in taking
   // into account and can interact with or send IPCs to only the current
   // document in the primary main frame. Since the WebContents could be hosting
-  // more than one main frame (e.g., fenced frame, prerender pages or pending
+  // more than one main frame (e.g., prerender pages or pending
   // delete RFHs), return early for other cases.
   if (!IsInPrimaryMainFrame()) {
     return;
@@ -6658,7 +6331,6 @@ void RenderFrameHostImpl::SetVirtualKeyboardMode(
   }
   GetPage().SetVirtualKeyboardMode(mode);
 }
-
 
 void RenderFrameHostImpl::VisibilityChanged(
     blink::mojom::FrameVisibility visibility) {
@@ -6977,20 +6649,14 @@ bool RenderFrameHostImpl::IsInactiveAndDisallowActivation(uint64_t reason) {
 void RenderFrameHostImpl::EvictFromBackForwardCache(
     blink::mojom::RendererEvictionReason reason,
     blink::mojom::ScriptSourceLocationPtr source) {
-  if (base::FeatureList::IsEnabled(
-          blink::features::kCaptureJSExecutionLocation) &&
-      reason == blink::mojom::RendererEvictionReason::kJavaScriptExecution) {
+  if (reason == blink::mojom::RendererEvictionReason::kJavaScriptExecution) {
     if (source.is_null()) {
       mojo::ReportBadMessage(
           "Source location must be provided if it's JavaScript execution");
     }
-  } else {
-    // If `kCaptureJSExecutionLocation` is disabled, the renderer side will
-    // never capture source location for any reason.
-    if (!source.is_null()) {
-      mojo::ReportBadMessage(
-          "Source location must not be provided in this condition.");
-    }
+  } else if (!source.is_null()) {
+    mojo::ReportBadMessage(
+        "Source location must not be provided in this condition.");
   }
   // TODO(crbug.com/41485693): Use `source` to report the source location of
   // JavaScript execution.
@@ -7225,12 +6891,6 @@ void RenderFrameHostImpl::SuddenTerminationDisablerChanged(
   switch (disabler_type) {
     case blink::mojom::SuddenTerminationDisablerType::kBeforeUnloadHandler:
       DCHECK_NE(has_before_unload_handler_, present);
-      if (IsNestedWithinFencedFrame()) {
-        bad_message::ReceivedBadMessage(
-            GetProcess(),
-            bad_message::RFH_BEFOREUNLOAD_HANDLER_NOT_ALLOWED_IN_FENCED_FRAME);
-        return;
-      }
       has_before_unload_handler_ = present;
       break;
     case blink::mojom::SuddenTerminationDisablerType::kPageHideHandler:
@@ -7239,12 +6899,6 @@ void RenderFrameHostImpl::SuddenTerminationDisablerChanged(
       break;
     case blink::mojom::SuddenTerminationDisablerType::kUnloadHandler:
       DCHECK_NE(has_unload_handler_, present);
-      if (IsNestedWithinFencedFrame()) {
-        bad_message::ReceivedBadMessage(
-            GetProcess(),
-            bad_message::RFH_UNLOAD_HANDLER_NOT_ALLOWED_IN_FENCED_FRAME);
-        return;
-      }
       has_unload_handler_ = present;
       break;
     case blink::mojom::SuddenTerminationDisablerType::kVisibilityChangeHandler:
@@ -7678,73 +7332,6 @@ void RenderFrameHostImpl::OpenURL(blink::mojom::OpenURLParamsPtr params) {
     return;
   }
 
-  // If the flag `is_unfenced_top_navigation` is set, this is a special code
-  // path for MPArch fenced frames. The target frame doesn't have a handle
-  // inside the MPArch renderer process, so we need to set it here.
-  // TODO(crbug.com/40221940): Refactor _unfencedTop handling.
-  if (params->is_unfenced_top_navigation) {
-    GURL validated_params_url = params->url;
-
-    // Check that the IPC parameters are valid and that the navigation
-    // is allowed.
-    // TODO(crbug.com/40221940): When this handling is refactored into a
-    // separate IPC, make sure that the checks from VerifyOpenURLParams above
-    // are not unintentionally weakened.
-    if (!ValidateUnfencedTopNavigation(
-            this, validated_params_url, GetProcess()->GetDeprecatedID(),
-            params->post_body, params->user_gesture)) {
-      return;
-    }
-
-    TRACE_EVENT1("navigation", "RenderFrameHostImpl::OpenURL(_unfencedTop)",
-                 "url", validated_params_url.possibly_invalid_spec());
-
-    // There are some relevant parameter changes to note:
-    // Change the navigation target to the outermost frame.
-    RenderFrameHostImpl* target_frame = GetOutermostMainFrame();
-
-    // Change `should_replace_current_entry` to false.
-    // Fenced frames are enforced to have a history of length 1. Because the
-    // renderer thinks this navigation is to the fenced frame root, it sets
-    // `should_replace_current_entry` to true, but we do not want this
-    // restriction for navigations outside the fenced frame.
-    // TODO(crbug.com/40221940): Make sure that the browser doesn't rely on
-    // whether the renderer says we should replace the current entry, i.e.
-    // make sure there are no situations where we should actually replace the
-    // current entry but don't, due to this line.
-    bool should_replace_current_entry = false;
-
-    // TODO(crbug.com/40221940): Null out the initiator origin, frame token, and
-    // site instance.
-    // We use an opaque `initiator_origin` in order to avoid leaking
-    // information from the fenced frame to its embedder. (The navigation will
-    // be treated as cross-origin unconditionally.) We don't need to provide a
-    // `source_site_instance`.
-    // url::Origin initiator_origin;
-
-    // TODO(crbug.com/40193166): Resolve the discussion of download policy.
-    blink::NavigationDownloadPolicy download_policy;
-
-    target_frame->frame_tree_node()->navigator().NavigateFromFrameProxy(
-        target_frame, validated_params_url,
-        base::OptionalToPtr(params->initiator_frame_token),
-        GetProcess()->GetDeprecatedID(), params->initiator_origin,
-        params->initiator_base_url, GetSiteInstance(), content::Referrer(),
-        ui::PAGE_TRANSITION_LINK, should_replace_current_entry, download_policy,
-        "GET",
-        /*post_body=*/nullptr, params->extra_headers,
-        /*blob_url_loader_factory=*/nullptr,
-        network::mojom::SourceLocation::New(), params->user_gesture,
-        params->is_form_submission, params->started_by_ad,
-        params->actual_navigation_start,
-        /*navigation_start_time=*/base::TimeTicks::Now(),
-        /*is_embedder_initiated_fenced_frame_navigation=*/false,
-        /*is_unfenced_top_navigation=*/true,
-        /*force_new_browsing_instance=*/true, /*is_container_initiated=*/false,
-        params->has_rel_opener, params->storage_access_api_status);
-    return;
-  }
-
   TRACE_EVENT1("navigation", "RenderFrameHostImpl::OpenURL", "url",
                validated_url.possibly_invalid_spec());
 
@@ -7888,25 +7475,6 @@ void RenderFrameHostImpl::CreateNewWindow(
     return;
   }
 
-  // Fenced frames that have revoked network access can't open popups.
-  if (base::FeatureList::IsEnabled(
-          blink::features::kFencedFramesLocalUnpartitionedDataAccess)) {
-    const std::optional<FencedFrameProperties>&
-        initiator_fenced_frame_properties =
-            frame_tree_node()->GetFencedFrameProperties(
-                FencedFramePropertiesNodeSource::kFrameTreeRoot);
-    if (initiator_fenced_frame_properties.has_value() &&
-        initiator_fenced_frame_properties
-            ->HasDisabledNetworkForCurrentFrameTree()) {
-      AddMessageToConsole(
-          blink::mojom::ConsoleMessageLevel::kError,
-          "Popup creation is not allowed after the fenced frame's "
-          "network has been disabled.");
-      std::move(callback).Run(mojom::CreateNewWindowStatus::kBlocked, nullptr);
-      return;
-    }
-  }
-
   bool no_javascript_access = false;
   WindowCreatedCallback on_created;
 
@@ -7968,8 +7536,7 @@ void RenderFrameHostImpl::CreateNewWindow(
         dom_storage_context, params->session_storage_namespace_id);
   }
 
-  if (IsCredentialless() || IsNestedWithinFencedFrame() ||
-      CoopSuppressOpener(/*opener=*/this)) {
+  if (IsCredentialless() || CoopSuppressOpener(/*opener=*/this)) {
     params->opener_suppressed = true;
     // TODO(crbug.com/40679181) This should be applied to all
     // popups opened with noopener.
@@ -8088,7 +7655,6 @@ void RenderFrameHostImpl::CreateNewWindow(
       new_main_rfh->GetDevToolsFrameToken(), wait_for_debugger,
       new_main_rfh->GetDocumentToken(), std::move(sandbox_origin_token),
       new_main_rfh->policy_container_host()->CreatePolicyContainerForBlink(),
-      new_main_rfh->GetSiteInstance()->browsing_instance_token(),
       delegate_->GetColorProviderColorMaps(),
       /*widget_screen_rect=*/std::nullopt,
       /*window_screen_rect=*/std::nullopt);
@@ -8140,78 +7706,6 @@ void RenderFrameHostImpl::SendLegacyTechEvent(
       code_location->line, code_location->column, std::nullopt);
 }
 
-void RenderFrameHostImpl::CalculateUntrustedNetworkStatus() {
-  FrameTree::NodeRange node_range = frame_tree()->Nodes();
-  std::vector<FrameTreeNode*> subframe_nodes(std::next(node_range.begin()),
-                                             node_range.end());
-  std::ranges::reverse(subframe_nodes);
-  std::set<FrameTreeNodeId> nodes_not_eligible_for_network_cutoff;
-  // This loop traverses up the frame tree, determining if each fenced frame
-  // root node meets the criteria for network cutoff. We look at the most deeply
-  // nested nodes first since each node's network cutoff status is reliant on
-  // the network cutoff status of all its descendant fenced frame trees.
-  for (auto it : subframe_nodes) {
-    // If this is not a fenced frame root, we only need to check if there is
-    // any ongoing navigation.
-    if (!it->IsFencedFrameRoot()) {
-      if (it->HasNavigation() &&
-          it->current_frame_host()->IsNestedWithinFencedFrame()) {
-        // If iframe has an ongoing navigation, any of its ancestor fenced
-        // frames cannot resolve the promise returned by the disable untrusted
-        // network call.
-        nodes_not_eligible_for_network_cutoff.insert(
-            it->current_frame_host()
-                ->GetMainFrame()
-                ->frame_tree_node()
-                ->frame_tree_node_id());
-      }
-      continue;
-    }
-
-    std::optional<FencedFrameProperties>& properties =
-        it->GetFencedFrameProperties(
-            FencedFramePropertiesNodeSource::kFrameTreeRoot);
-    CHECK(properties.has_value());
-
-    // Avoid redundant processing if network has already been disabled for this
-    // FrameTreeNode and it does not have ongoing navigation.
-    if (properties->HasDisabledNetworkForCurrentAndDescendantFrameTrees() &&
-        !it->HasNavigation()) {
-      continue;
-    }
-
-    // `can_disable_network` being true means:
-    // 1. All descendant fenced frames have network access revoked.
-    // 2. All descendant fenced frames do not have ongoing navigations.
-    bool can_disable_network = !nodes_not_eligible_for_network_cutoff.contains(
-        it->frame_tree_node_id());
-
-    bool network_cutoff_ready =
-        can_disable_network &&
-        properties->HasDisabledNetworkForCurrentFrameTree();
-
-    if (network_cutoff_ready) {
-      properties->MarkDisabledNetworkForCurrentAndDescendantFrameTrees();
-    }
-
-    if ((!network_cutoff_ready || it->HasNavigation()) &&
-        it->GetParentOrOuterDocument() &&
-        it->GetParentOrOuterDocument()->IsNestedWithinFencedFrame()) {
-      // Check for ongoing navigations to prevent race conditions. If a parent
-      // fenced frame embeds a child nested fenced frame, and that child frame
-      // disables its network and then immediately is navigated by its parent,
-      // we can end up in a state where the parent thinks network is revoked for
-      // all its children, but network is still allowed in the child fenced
-      // frame.
-      nodes_not_eligible_for_network_cutoff.insert(
-          it->GetParentOrOuterDocument()
-              ->GetMainFrame()
-              ->frame_tree_node()
-              ->frame_tree_node_id());
-    }
-  }
-}
-
 RenderFrameHostImpl* RenderFrameHostImpl::GetBeforeUnloadInitiator() {
   for (RenderFrameHostImpl* frame = this; frame; frame = frame->GetParent()) {
     if (frame->is_waiting_for_beforeunload_completion_) {
@@ -8246,8 +7740,7 @@ void RenderFrameHostImpl::IssueKeepAliveHandle(
   GetStoragePartition()->RegisterKeepAliveHandle(
       std::move(receiver),
       base::WrapUnique(new NavigationStateKeepAlive(
-          GetFrameToken(), policy_container_host(), GetSiteInstance(),
-          IsUntrustedNetworkDisabled())));
+          GetFrameToken(), policy_container_host(), GetSiteInstance())));
 }
 
 void RenderFrameHostImpl::NotifyStorageAccessed(
@@ -8331,16 +7824,6 @@ void RenderFrameHostImpl::CreateNewPopupWidget(
   widget->RendererWidgetCreated(/*for_frame_widget=*/false);
 }
 
-void RenderFrameHostImpl::GetKeepAliveHandleFactory(
-    mojo::PendingReceiver<blink::mojom::KeepAliveHandleFactory> receiver) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (GetProcess()->AreRefCountsDisabled()) {
-    return;
-  }
-
-  keep_alive_handle_factory_.Bind(std::move(receiver));
-}
-
 void RenderFrameHostImpl::DidChangeSrcDoc(
     const blink::FrameToken& child_frame_token,
     const std::string& srcdoc_value) {
@@ -8370,9 +7853,7 @@ void RenderFrameHostImpl::BeginNavigation(
     mojo::PendingRemote<blink::mojom::BlobURLToken> blob_url_token,
     mojo::PendingAssociatedRemote<mojom::NavigationClient> navigation_client,
     mojo::PendingRemote<blink::mojom::NavigationStateKeepAliveHandle>
-        initiator_navigation_state_keep_alive_handle,
-    mojo::PendingReceiver<blink::mojom::NavigationResumeDeferredCommitListener>
-        deferred_commit_resume_listener) {
+        initiator_navigation_state_keep_alive_handle) {
   TRACE_EVENT("navigation", "RenderFrameHostImpl::BeginNavigation",
               ChromeTrackEvent::kRenderFrameHost, this, "url",
               unvalidated_common_params->url.possibly_invalid_spec());
@@ -8412,10 +7893,6 @@ void RenderFrameHostImpl::BeginNavigation(
   // BeginNavigation() should only be triggered when the navigation is
   // initiated by a document in the same process.
   int initiator_process_id = GetProcess()->GetDeprecatedID();
-  if (!VerifyNavigationInitiator(this, begin_params->initiator_frame_token,
-                                 initiator_process_id)) {
-    return;
-  }
 
   // Container-initiated navigations must come from the same process as the
   // parent.
@@ -8468,7 +7945,7 @@ void RenderFrameHostImpl::BeginNavigation(
     pending_navigate_ = std::make_unique<PendingNavigation>(
         std::move(validated_common_params), std::move(begin_params),
         std::move(blob_url_loader_factory), std::move(navigation_client),
-        std::move(deferred_commit_resume_listener), initiator_frame);
+        initiator_frame);
     return;
   }
 
@@ -8484,7 +7961,7 @@ void RenderFrameHostImpl::BeginNavigation(
       frame_tree_node(), std::move(validated_common_params),
       std::move(begin_params), std::move(blob_url_loader_factory),
       std::move(navigation_client), EnsurePrefetchedSignedExchangeCache(),
-      initiator_process_id, std::move(deferred_commit_resume_listener));
+      initiator_process_id);
 }
 
 void RenderFrameHostImpl::SubresourceResponseStarted(
@@ -8997,11 +8474,6 @@ bool RenderFrameHostImpl::CheckOrDispatchBeforeUnloadForSubtree(
     bool subframes_only,
     bool send_ipc,
     bool is_reload) {
-  // Beforeunload is not supported inside fenced frame trees.
-  if (IsFencedFrameRoot()) {
-    return false;
-  }
-
   bool found_beforeunload = false;
   bool run_beforeunload_for_legacy = false;
 
@@ -9596,7 +9068,6 @@ void RenderFrameHostImpl::CommitNavigation(
               file_factory_priority));
     }
 
-
     auto* partition = GetStoragePartition();
     non_network_factories.emplace(
         url::kFileSystemScheme,
@@ -9652,7 +9123,6 @@ void RenderFrameHostImpl::CommitNavigation(
   // subresource ULFs.
   DCHECK(is_same_document || !is_first_navigation || is_srcdoc ||
          subresource_loader_factories);
-
 
   if (commit_params->load_with_storage_access !=
       net::StorageAccessApiStatus::kNone) {
@@ -9737,9 +9207,7 @@ void RenderFrameHostImpl::CommitNavigation(
     // `subresource_proxying_loader_factory_for_renderer`.
     mojo::PendingRemote<network::mojom::URLLoaderFactory>
         keep_alive_loader_factory;
-    if (subresource_proxying_factory_bundle &&
-        base::FeatureList::IsEnabled(
-            blink::features::kKeepAliveInBrowserMigration)) {
+    if (subresource_proxying_factory_bundle) {
       // Set up URLLoaderFactory for keepalive using the same loader factories
       // `subresource_proxying_factory_bundle`.
       base::WeakPtr<KeepAliveURLLoaderService::FactoryContext> context =
@@ -10414,10 +9882,6 @@ bool RenderFrameHostImpl::IsInPrimaryMainFrame() {
   const bool is_in_primary_main_frame =
       frame_type == FrameType::kPrimaryMainFrame;
 
-  if (is_in_primary_main_frame) {
-    CHECK(!IsFencedFrameRoot());
-  }
-
   return is_in_primary_main_frame;
 }
 
@@ -10821,43 +10285,6 @@ void RenderFrameHostImpl::CopyAXTreeUpdate(const ui::AXTreeUpdate& snapshot,
 
 void RenderFrameHostImpl::ResetPermissionsPolicy(
     const network::ParsedPermissionsPolicy& header_policy) {
-  if (IsFencedFrameRoot()) {
-    const std::optional<FencedFrameProperties>& fenced_frame_properties =
-        frame_tree_node()->GetFencedFrameProperties();
-    if (!fenced_frame_properties) {
-      // Without fenced frame properties, there won't be a list of
-      // effective enabled permissions or information about the embedder's
-      // permissions policies, so we create a permissions policy with every
-      // permission disabled.
-      permissions_policy_ =
-          network::PermissionsPolicy::CreateFixedForFencedFrame(
-              last_committed_origin_, header_policy, {});
-    } else if (fenced_frame_properties->parent_permissions_info().has_value()) {
-      // Fenced frames with flexible permissions are allowed to inherit certain
-      // permissions from their parent's permissions policy.
-      const network::PermissionsPolicy* parent_policy =
-          GetParentOrOuterDocument()->GetPermissionsPolicy();
-      network::ParsedPermissionsPolicy container_policy =
-          browsing_context_state_->effective_frame_policy().container_policy;
-      permissions_policy_ =
-          network::PermissionsPolicy::CreateFlexibleForFencedFrame(
-              parent_policy, header_policy, container_policy,
-              last_committed_origin_);
-    } else {
-      // Fenced frames with fixed permissions have a list of required permission
-      // policies to load and can't be granted extra policies, so use the
-      // required policies instead of inheriting from its parent. Note that the
-      // parent policies must allow the required policies, which is checked
-      // separately in
-      // NavigationRequest::CheckPermissionsPoliciesForFencedFrames.
-      permissions_policy_ =
-          network::PermissionsPolicy::CreateFixedForFencedFrame(
-              last_committed_origin_, header_policy,
-              fenced_frame_properties->effective_enabled_permissions());
-    }
-    return;
-  }
-
   RenderFrameHostImpl* parent_frame_host = GetParent();
   const network::PermissionsPolicy* parent_policy =
       parent_frame_host ? parent_frame_host->GetPermissionsPolicy() : nullptr;
@@ -11194,8 +10621,7 @@ RenderFrameHostImpl::CreateNavigationRequestForSynchronousRendererCommit(
   CHECK(owner_);
 
   net::IsolationInfo isolation_info = ComputeIsolationInfoInternal(
-      origin, net::IsolationInfo::RequestType::kOther, IsCredentialless(),
-      /*fenced_frame_nonce_for_navigation=*/std::nullopt);
+      origin, net::IsolationInfo::RequestType::kOther, IsCredentialless());
 
   std::unique_ptr<CrossOriginEmbedderPolicyReporter> coep_reporter;
   std::unique_ptr<DocumentIsolationPolicyReporter> dip_reporter;
@@ -11293,7 +10719,6 @@ void RenderFrameHostImpl::SetLastCommittedSiteInfo(const UrlInfo& url_info) {
         browser_context, GetProcess(), last_committed_url_derived_site_info_);
   }
 }
-
 
 void RenderFrameHostImpl::ForEachImmediateLocalRoot(
     base::FunctionRef<void(RenderFrameHostImpl*)> func_ref) {
@@ -11773,10 +11198,8 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
     mojom::DidCommitSameDocumentNavigationParamsPtr same_document_params,
     const base::TimeTicks& did_commit_ipc_received_time) {
   const bool is_same_document_navigation = !!same_document_params;
-  // Sanity-check the page transition for frame type. Fenced Frames
-  // will set page transition to AUTO_SUBFRAME.
-  DCHECK_EQ(ui::PageTransitionIsMainFrame(params->transition),
-            !GetParent() && !IsFencedFrameRoot());
+  // Sanity-check the page transition for frame type.
+  DCHECK_EQ(ui::PageTransitionIsMainFrame(params->transition), !GetParent());
   // TODO(https://crbug.com/445585641): Make this enforceable on Android.
   if (navigation_request &&
       navigation_request->commit_params().navigation_token !=
@@ -12180,17 +11603,6 @@ void RenderFrameHostImpl::DidCommitNewDocument(
 
   navigation_id_ = navigation_request->GetNavigationId();
 
-  // When the embedder navigates a fenced frame root, the navigation
-  // stores a new set of fenced frame properties.
-  // (Embedder-initiated fenced frame root navigation  will necessarily create
-  // a new document.)
-  // This must be done before `ResetPermissionsPolicy()` below, which looks up
-  // the stored fenced frame properties.
-  if (navigation_request->GetFencedFrameProperties()) {
-    frame_tree_node()->set_fenced_frame_properties(
-        navigation_request->GetFencedFrameProperties());
-  }
-
   ResetPermissionsPolicy(params.permissions_policy_header);
 
   permissions_policy_header_ = params.permissions_policy_header;
@@ -12275,22 +11687,6 @@ void RenderFrameHostImpl::TakeNewDocumentPropertiesFromNavigation(
   // Store the required CSP (it will be used by the AncestorThrottle if
   // this frame embeds a subframe when that subframe navigates).
   required_csp_ = navigation_request->TakeRequiredCSP();
-
-  // After commit, the browser process's access of the features' state becomes
-  // read-only. (i.e. It can only get feature state, not set)
-  if (RuntimeFeatureStateDocumentData::GetForCurrentDocument(this)) {
-    // There ideally shouldn't be any existing DocumentData for this
-    // RenderFrameHost because we haven't finished committing yet. However,
-    // there might be if the renderer attempted to apply a header OT token
-    // (which isn't supported), when that occurs we create an empty, "dummy",
-    // DocumentData to avoid crashing. Now that the real DocumentData is ready
-    // we should delete the "dummy" DocumentData. See
-    // `OriginTrialStateHostImpl::ApplyFeatureDiffForOriginTrial()` for when the
-    // "dummy" is created.
-    RuntimeFeatureStateDocumentData::DeleteForCurrentDocument(this);
-  }
-  RuntimeFeatureStateDocumentData::CreateForCurrentDocument(
-      this, navigation_request->GetRuntimeFeatureStateContext());
 
   // TODO(crbug.com/40092527): Once we are able to compute the origin to
   // commit in the browser, `navigation_request->commit_params().storage_key`
@@ -12380,9 +11776,7 @@ void RenderFrameHostImpl::TakeNewDocumentPropertiesFromNavigation(
     base::flat_map<std::string, std::string> endpoints =
         navigation_request->response()
             ->parsed_headers->reporting_endpoints.value();
-    if (base::FeatureList::IsEnabled(
-            blink::features::kOverrideCrashReportingEndpoint) &&
-        endpoints.find(kCrashReportingGroupName) != endpoints.end()) {
+    if (endpoints.find(kCrashReportingGroupName) != endpoints.end()) {
       crash_reporting_group_ = kCrashReportingGroupName;
     }
     GetStoragePartition()->GetNetworkContext()->SetDocumentReportingEndpoints(
@@ -12481,13 +11875,10 @@ void RenderFrameHostImpl::MaybeGenerateCrashReport(
 
   // Construct the crash report.
   base::DictValue body;
-  if (base::FeatureList::IsEnabled(
-          blink::features::kCrashReportingAPIMoreContextData)) {
-    body.Set("is_top_level", IsOutermostMainFrame() ? true : false);
-    body.Set("visibility_state",
-             GetVisibilityState() == PageVisibilityState::kVisible ? "visible"
-                                                                   : "hidden");
-  }
+  body.Set("is_top_level", IsOutermostMainFrame() ? true : false);
+  body.Set("visibility_state",
+           GetVisibilityState() == PageVisibilityState::kVisible ? "visible"
+                                                                 : "hidden");
 
   // Read the key/value data from the document associated data shared memory
   // buffer that the renderer may have written to; parse it as JSON, and add it
@@ -12645,13 +12036,11 @@ void RenderFrameHostImpl::SendCommitNavigation(
       navigation_request->isolation_info_for_subresources()
           .network_isolation_key(),
       code_cache_storage_key);
-  if (base::FeatureList::IsEnabled(blink::features::kBackgroundResourceFetch)) {
-    CreateCodeCacheHostWithKeys(
-        code_cache_host_for_background.InitWithNewPipeAndPassReceiver(),
-        navigation_request->isolation_info_for_subresources()
-            .network_isolation_key(),
-        code_cache_storage_key);
-  }
+  CreateCodeCacheHostWithKeys(
+      code_cache_host_for_background.InitWithNewPipeAndPassReceiver(),
+      navigation_request->isolation_info_for_subresources()
+          .network_isolation_key(),
+      code_cache_storage_key);
 
   url::Origin origin_to_commit =
       navigation_request->GetOriginToCommit().value();
@@ -12714,19 +12103,6 @@ void RenderFrameHostImpl::SendCommitNavigation(
   not_restored_reasons_for_testing_ =
       commit_params->not_restored_reasons.Clone();
 
-  // If this commit is for a main frame in another browsing context group, warn
-  // the renderer that it should update the browsing context group information
-  // of the page if this frame successfully commits. Note that the
-  // Browsing Context Group Token in the params should only be populated at
-  // commit time, and only in the case of a swap.
-  CHECK(!commit_params->browsing_context_group_token.has_value());
-  if (is_main_frame() &&
-      navigation_request->browsing_context_group_swap().ShouldSwap()) {
-    commit_params->browsing_context_group_token =
-        GetSiteInstance()->browsing_instance_token();
-  }
-
-
   {
     auto scope = MakeUrgentMessageScopeIfNeeded();
     navigation_client->CommitNavigation(
@@ -12768,17 +12144,6 @@ void RenderFrameHostImpl::SendCommitFailedNavigation(
   UpdateOrDisableCompositorMetricRecorder();
   IncreaseCommitNavigationCounter();
 
-  // If this commit is for a main frame in another browsing context group, warn
-  // the renderer that it should update the browsing context group information
-  // of the page. Note that the Browsing Context Group Token in the params
-  // should only be populated at commit time, and only in the case of a swap.
-  CHECK(!commit_params->browsing_context_group_token.has_value());
-  if (is_main_frame() &&
-      navigation_request->browsing_context_group_swap().ShouldSwap()) {
-    commit_params->browsing_context_group_token =
-        GetSiteInstance()->browsing_instance_token();
-  }
-
   {
     auto scope = MakeUrgentMessageScopeIfNeeded();
     navigation_client->CommitFailedNavigation(
@@ -12801,7 +12166,6 @@ void RenderFrameHostImpl::DidCommitNavigation(
   DCHECK(params);
   TRACE_EVENT("navigation", "RenderFrameHostImpl::DidCommitNavigation",
               ChromeTrackEvent::kRenderFrameHost, this, "params", params);
-
 
   // BackForwardCacheImpl::CanStoreRenderFrameHost prevents placing the pages
   // with in-flight navigation requests in the back-forward cache and it's not
@@ -13467,25 +12831,7 @@ bool CalculateDidCreateNewEntry(NavigationRequest* request,
 ui::PageTransition CalculateTransition(
     NavigationRequest* request,
     RendererLoadType renderer_load_type,
-    const mojom::DidCommitProvisionalLoadParams& params,
-    bool is_in_fenced_frame_tree) {
-  if (is_in_fenced_frame_tree) {
-    // Navigations inside fenced frame trees do not add session history items
-    // and must be marked with PAGE_TRANSITION_AUTO_SUBFRAME. This is set
-    // regardless of the `is_main_frame` value since this is inside a fenced
-    // frame tree and should behave the same as iframes. Also preserve client
-    // redirects if they were set.
-    ui::PageTransition transition = ui::PAGE_TRANSITION_AUTO_SUBFRAME;
-    if (request->IsInMainFrame() && !request->DidEncounterError() &&
-        request->common_params().transition &
-            ui::PAGE_TRANSITION_CLIENT_REDIRECT) {
-      transition =
-          ui::PageTransitionFromInt(ui::PAGE_TRANSITION_AUTO_SUBFRAME |
-                                    ui::PAGE_TRANSITION_CLIENT_REDIRECT);
-    }
-
-    return transition;
-  }
+    const mojom::DidCommitProvisionalLoadParams& params) {
   if (request->IsSameDocument()) {
     return params.transition;
   }
@@ -13684,8 +13030,8 @@ void RenderFrameHostImpl::
           : CalculateDidCreateNewEntry(request, should_replace_current_entry,
                                        renderer_load_type);
 
-  const ui::PageTransition browser_transition = CalculateTransition(
-      request, renderer_load_type, params, IsNestedWithinFencedFrame());
+  const ui::PageTransition browser_transition =
+      CalculateTransition(request, renderer_load_type, params);
 
   const bool browser_history_list_was_cleared =
       request->commit_params().should_clear_history_list;
@@ -14136,7 +13482,6 @@ bool RenderFrameHostImpl::IsDOMContentLoaded() {
   return document_associated_data_->dom_content_loaded();
 }
 
-
 void RenderFrameHostImpl::CleanUpMediaStreams() {
   for (int i = 0; i < static_cast<int>(MediaStreamType::kCount); ++i) {
     while (media_stream_counts_[i] != 0) {
@@ -14398,21 +13743,6 @@ void RenderFrameHostImpl::SetLifecycleState(LifecycleStateImpl new_state) {
     }
   }
 
-  if (base::FeatureList::IsEnabled(blink::features::kFreezeSharedWorker)) {
-    // Notify the SharedWorkerService to potentially freeze or resume
-    // SharedWorkers associated with this frame.
-    if ((old_state == LifecycleStateImpl::kActive &&
-         new_state == LifecycleStateImpl::kInBackForwardCache) ||
-        (old_state == LifecycleStateImpl::kInBackForwardCache &&
-         new_state == LifecycleStateImpl::kActive)) {
-      SharedWorkerServiceImpl* service = static_cast<SharedWorkerServiceImpl*>(
-          GetStoragePartition()->GetSharedWorkerService());
-      if (service) {
-        service->OnClientStateChanged(this);
-      }
-    }
-  }
-
   if (!ShouldBoostRenderProcessForLoading(lifecycle_state_)) {
     MaybeResetBoostRenderProcessForLoading();
   }
@@ -14596,14 +13926,6 @@ void RenderFrameHostImpl::OnDidRunContentWithCertificateErrors() {
   if (lifecycle_state() != LifecycleStateImpl::kPendingCommit &&
       IsInactiveAndDisallowActivation(
           DisallowActivationReasonId::kCertificateErrors)) {
-    return;
-  }
-  // To update mixed content status in a fenced frame, we should call
-  // an outer frame's OnDidRunContentWithCertificateErrors.
-  // Otherwise, no update can be processed from fenced frames since they have
-  // their own NavigationController"
-  if (IsNestedWithinFencedFrame()) {
-    GetParentOrOuterDocument()->OnDidRunContentWithCertificateErrors();
     return;
   }
   frame_tree_->controller().ssl_manager()->DidRunContentWithCertErrors(

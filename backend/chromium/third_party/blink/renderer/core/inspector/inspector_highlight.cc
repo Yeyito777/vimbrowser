@@ -1644,8 +1644,6 @@ std::unique_ptr<protocol::DictionaryValue> BuildGridInfo(
     const InspectorGridHighlightConfig& grid_highlight_config,
     float scale,
     bool isPrimary) {
-  auto* layout_object = ContentLayoutBoxFromNode(element);
-
   return BuildGridInfoForGrid(element, grid_highlight_config, scale, isPrimary);
 }
 

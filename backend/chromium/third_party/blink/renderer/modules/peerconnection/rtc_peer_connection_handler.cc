@@ -825,14 +825,13 @@ bool RTCPeerConnectionHandler::Initialize(
   // Configure optional SRTP configurations enabled via the command line.
   webrtc::CryptoOptions crypto_options;
   crypto_options.srtp.enable_gcm_crypto_suites = true;
-  crypto_options.srtp.enable_encrypted_rtp_header_extensions =
-      base::FeatureList::IsEnabled(kWebRtcEncryptedRtpHeaderExtensions);
+  crypto_options.srtp.enable_encrypted_rtp_header_extensions = true;
   bool webrtc_post_quantum_key_agreement =
       LocalFrame::FromFrameToken(frame_->GetLocalFrameToken())
           ->GetPage()
           ->GetChromeClient()
           .GetWebRTCPostQuantumKeyAgreement()
-          .value_or(base::FeatureList::IsEnabled(features::kWebRtcPqcForDtls));
+          .value_or(false);
 
   if (webrtc_post_quantum_key_agreement) {
     crypto_options.ephemeral_key_exchange_cipher_groups.AddFirst(

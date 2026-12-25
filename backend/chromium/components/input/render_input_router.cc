@@ -237,10 +237,6 @@ bool RenderInputRouter::IsWheelScrollInProgress() {
       blink::WebGestureDevice::kTouchpad)];
 }
 
-bool RenderInputRouter::IsAutoscrollInProgress() {
-  return render_input_router_client_->IsAutoscrollInProgress();
-}
-
 void RenderInputRouter::SetMouseCapture(bool capture) {
   render_input_router_client_->SetMouseCapture(capture);
 }
@@ -313,7 +309,6 @@ blink::mojom::InputEventResultState RenderInputRouter::FilterInputEvent(
   if (!delegate_->IsInitializedAndNotDead()) {
     return blink::mojom::InputEventResultState::kUnknown;
   }
-
 
   return view_input_ ? view_input_->FilterInputEvent(event)
                      : blink::mojom::InputEventResultState::kNotConsumed;

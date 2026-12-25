@@ -66,68 +66,6 @@ struct TypeConverter<MultiCacheQueryOptionsPtr,
 
 namespace blink {
 
-// Controls whether we apply an artificial delay to priming the CacheStorage
-// data for all APIs. There are 2 parameters for each API that influence how
-// long the delay is, `factor` and `offset`. If the actual time taken is
-// `elapse` then the delay will be `elapse * factor + offset`.
-BASE_FEATURE(kCacheStorageAblation, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Controls the ablation delay time per each API call.
-BASE_FEATURE_PARAM(double,
-                   kCacheStorageAblationOpenFactor,
-                   &kCacheStorageAblation,
-                   "open_factor",
-                   0);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kCacheStorageAblationOpenOffset,
-                   &kCacheStorageAblation,
-                   "open_offset",
-                   base::Milliseconds(0));
-
-BASE_FEATURE_PARAM(double,
-                   kCacheStorageAblationHasFactor,
-                   &kCacheStorageAblation,
-                   "has_factor",
-                   0);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kCacheStorageAblationHasOffset,
-                   &kCacheStorageAblation,
-                   "has_offset",
-                   base::Milliseconds(0));
-
-BASE_FEATURE_PARAM(double,
-                   kCacheStorageAblationDeleteFactor,
-                   &kCacheStorageAblation,
-                   "delete_factor",
-                   0);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kCacheStorageAblationDeleteOffset,
-                   &kCacheStorageAblation,
-                   "delete_offset",
-                   base::Milliseconds(0));
-
-BASE_FEATURE_PARAM(double,
-                   kCacheStorageAblationMatchFactor,
-                   &kCacheStorageAblation,
-                   "match_factor",
-                   0);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kCacheStorageAblationMatchOffset,
-                   &kCacheStorageAblation,
-                   "match_offset",
-                   base::Milliseconds(0));
-
-BASE_FEATURE_PARAM(double,
-                   kCacheStorageAblationKeysFactor,
-                   &kCacheStorageAblation,
-                   "keys_factor",
-                   0);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kCacheStorageAblationKeysOffset,
-                   &kCacheStorageAblation,
-                   "keys_offset",
-                   base::Milliseconds(0));
-
 namespace {
 
 const char kSecurityErrorMessage[] =
@@ -222,69 +160,6 @@ void MatchComplete(int64_t trace_id,
       resolver->Resolve(Response::Create(resolver->GetScriptState(),
                                          *match_response->get_response()));
     }
-  }
-}
-
-int GetAblationFactor(std::string_view operation_name) {
-  if (operation_name == "Open") {
-    return kCacheStorageAblationOpenFactor.Get();
-  } else if (operation_name == "Has") {
-    return kCacheStorageAblationHasFactor.Get();
-  } else if (operation_name == "Delete") {
-    return kCacheStorageAblationDeleteFactor.Get();
-  } else if (operation_name == "Match") {
-    return kCacheStorageAblationMatchFactor.Get();
-  } else if (operation_name == "Keys") {
-    return kCacheStorageAblationKeysFactor.Get();
-  } else {
-    NOTREACHED();
-  }
-}
-
-base::TimeDelta GetAblationOffset(std::string_view operation_name) {
-  if (operation_name == "Open") {
-    return kCacheStorageAblationOpenOffset.Get();
-  } else if (operation_name == "Has") {
-    return kCacheStorageAblationHasOffset.Get();
-  } else if (operation_name == "Delete") {
-    return kCacheStorageAblationDeleteOffset.Get();
-  } else if (operation_name == "Match") {
-    return kCacheStorageAblationMatchOffset.Get();
-  } else if (operation_name == "Keys") {
-    return kCacheStorageAblationKeysOffset.Get();
-  } else {
-    NOTREACHED();
-  }
-}
-
-void ProcessCompletion(base::OnceCallback<void()> complete,
-                       base::TimeTicks start_time,
-                       ExecutionContext* context,
-                       const std::string& operation_name) {
-  // Run `complete` immediately if kCacheStorageAblation feature is disabled.
-  if (!base::FeatureList::IsEnabled(kCacheStorageAblation)) {
-    std::move(complete).Run();
-    return;
-  }
-
-  // Run `complete` with delay if kCacheStorageAblation feature is enabled to
-  // run the ablation test.
-  base::TimeDelta delay_to_schedule = (base::TimeTicks::Now() - start_time) *
-                                          GetAblationFactor(operation_name) +
-                                      GetAblationOffset(operation_name);
-
-  if (delay_to_schedule.is_positive()) {
-    context->GetTaskRunner(blink::TaskType::kMiscPlatformAPI)
-        ->PostDelayedTask(FROM_HERE,
-                          blink::BindOnce(
-                              [](base::TimeTicks start_time,
-                                 const std::string& operation_name) {
-                              },
-                              start_time, operation_name)
-                              .Then(std::move(complete)),
-                          delay_to_schedule);
-  } else {
-    std::move(complete).Run();
   }
 }
 
@@ -396,8 +271,7 @@ void CacheStorage::OpenImpl(const String& cache_name,
             auto complete = resolver->WrapCallbackInScriptScope(blink::BindOnce(
                 &OpenComplete, WrapPersistent(fetcher),
                 WrapPersistent(blob_client_list), trace_id, std::move(result)));
-            ProcessCompletion(std::move(complete), start_time,
-                              resolver->GetExecutionContext(), "Open");
+            std::move(complete).Run();
           },
           WrapPersistent(scoped_fetcher_.Get()),
           WrapPersistent(blob_client_list_.Get()), base::TimeTicks::Now(),
@@ -455,8 +329,7 @@ void CacheStorage::HasImpl(const String& cache_name,
 
             auto complete = resolver->WrapCallbackInScriptScope(
                 BindOnce(&HasComplete, result));
-            ProcessCompletion(std::move(complete), start_time,
-                              resolver->GetExecutionContext(), "Has");
+            std::move(complete).Run();
           },
           base::TimeTicks::Now(), trace_id)));
 }
@@ -513,8 +386,7 @@ void CacheStorage::DeleteImpl(const String& cache_name,
 
             auto complete = resolver->WrapCallbackInScriptScope(
                 BindOnce(&DeleteComplete, result));
-            ProcessCompletion(std::move(complete), start_time,
-                              resolver->GetExecutionContext(), "Delete");
+            std::move(complete).Run();
           },
           base::TimeTicks::Now(), trace_id)));
 }
@@ -574,8 +446,7 @@ void CacheStorage::KeysImpl(
                   resolver->Resolve(keys);
                 },
                 keys));
-            ProcessCompletion(std::move(complete), start_time,
-                              resolver->GetExecutionContext(), "Keys");
+            std::move(complete).Run();
           },
           base::TimeTicks::Now(), trace_id)));
 }
@@ -678,8 +549,7 @@ void CacheStorage::MatchImplHelper(
             auto complete = resolver->WrapCallbackInScriptScope(
                 blink::BindOnce(&MatchComplete, trace_id, std::move(result),
                                 WrapPersistent(self->blob_client_list_.Get())));
-            ProcessCompletion(std::move(complete), start_time,
-                              resolver->GetExecutionContext(), "Match");
+            std::move(complete).Run();
           },
           base::TimeTicks::Now(), WrapPersistent(options), trace_id,
           WrapPersistent(this))));

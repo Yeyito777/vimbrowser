@@ -21,7 +21,6 @@
 #include "third_party/blink/public/platform/web_graphics_context_3d_provider.h"
 #include "third_party/blink/public/platform/web_url.h"
 #include "third_party/blink/renderer/platform/graphics/gpu/webgraphics_shared_image_interface_provider_impl.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/main_thread.h"
 #include "third_party/blink/renderer/platform/scheduler/public/post_cross_thread_task.h"
 #include "third_party/blink/renderer/platform/wtf/bind_post_task.h"
@@ -355,12 +354,6 @@ bool SharedGpuContext::AllowSoftwareToAcceleratedCanvasUpgrade() {
                   gpu::DISABLE_SOFTWARE_TO_ACCELERATED_CANVAS_UPGRADE);
 }
 
-#if BUILDFLAG(IS_ANDROID)
-bool SharedGpuContext::MaySupportWebGLImageChromium() {
-  return ::features::IsAndroidSurfaceControlEnabled();
-}
-#endif  // BUILDFLAG(IS_ANDROID)
-
 bool SharedGpuContext::UseMappableSharedImagesForCanvas2D() {
   if (g_use_mappable_shared_images_for_canvas_2d_for_testing) {
     return g_use_mappable_shared_images_for_canvas_2d_for_testing.value();
@@ -423,20 +416,12 @@ bool SharedGpuContext::LowLatencyUsageSupportedForCanvas2D(
     return true;
   }
 
-#if BUILDFLAG(IS_ANDROID)
-  // Low-latency usage on Android is possible only with SurfaceControl.
-  if (!::features::IsAndroidSurfaceControlEnabled()) {
-    return false;
-  }
-#endif
-
   // NOTE: crbug.com/41435781 would need to be resolved in order to support
   // low-latency usage on Mac (currently setting the desynchronized attribute
   // on a canvas is a no-op on Mac). If/once that bug is resolved, determine
   // whether this method can then return true on Apple if
   // IsDelegatedCompositingEnabled() holds.
-  return base::FeatureList::IsEnabled(
-      features::kLowLatencyCanvas2dImageChromium);
+  return false;
 }
 
 bool SharedGpuContext::WebGLImageChromiumEnabled() {

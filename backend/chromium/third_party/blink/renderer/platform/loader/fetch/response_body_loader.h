@@ -114,10 +114,6 @@ class PLATFORM_EXPORT ResponseBodyLoader final
     return drained_as_datapipe_ || drained_as_bytes_consumer_;
   }
 
-  // Evicts the back-forward cache entry if the response body has already been
-  // passed and drained as bytes consumer.
-  void EvictFromBackForwardCacheIfDrainedAsBytesConsumer();
-
   void Trace(Visitor*) const override;
 
  private:

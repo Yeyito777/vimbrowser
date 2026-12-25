@@ -25,8 +25,6 @@ namespace scheduler {
 
 class WorkerSchedulerImpl;
 class WorkerSchedulerProxy;
-class WakeUpBudgetPool;
-class CPUTimeBudgetPool;
 
 class PLATFORM_EXPORT WorkerThreadScheduler : public NonMainThreadSchedulerBase,
                                               public ThreadScheduler,
@@ -88,13 +86,6 @@ class PLATFORM_EXPORT WorkerThreadScheduler : public NonMainThreadSchedulerBase,
   // task queues.
   scoped_refptr<NonMainThreadTaskQueue> ControlTaskQueue();
 
-  WakeUpBudgetPool* wake_up_budget_pool() const {
-    return wake_up_budget_pool_.get();
-  }
-  CPUTimeBudgetPool* cpu_time_budget_pool() const {
-    return cpu_time_budget_pool_.get();
-  }
-
  protected:
   // IdleHelper::Delegate implementation:
   bool CanEnterLongIdlePeriod(
@@ -102,11 +93,6 @@ class PLATFORM_EXPORT WorkerThreadScheduler : public NonMainThreadSchedulerBase,
       base::TimeDelta* next_long_idle_period_delay_out) override;
   void IsNotQuiescent() override {}
   void OnPendingTasksChanged(bool new_state) override {}
-
-  void CreateBudgetPools();
-
-  void SetCPUTimeBudgetPoolForTesting(
-      std::unique_ptr<CPUTimeBudgetPool> cpu_time_budget_pool);
 
   HashSet<WorkerSchedulerImpl*>& GetWorkerSchedulersForTesting();
 
@@ -129,15 +115,9 @@ class PLATFORM_EXPORT WorkerThreadScheduler : public NonMainThreadSchedulerBase,
   scoped_refptr<base::SingleThreadTaskRunner> compositor_task_runner_;
   SchedulingLifecycleState lifecycle_state_;
 
-  // This controller should be initialized before any TraceableVariables
-  // because they require one to initialize themselves.
-  TraceableVariableController traceable_variable_controller_;
-
   // Worker schedulers associated with this thread.
   HashSet<WorkerSchedulerImpl*> worker_schedulers_;
 
-  std::unique_ptr<WakeUpBudgetPool> wake_up_budget_pool_;
-  std::unique_ptr<CPUTimeBudgetPool> cpu_time_budget_pool_;
 };
 
 }  // namespace scheduler

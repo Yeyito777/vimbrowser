@@ -11,23 +11,16 @@
 #include "base/logging.h"
 #include "base/synchronization/lock.h"
 #include "base/threading/thread_restrictions.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/platform/disk_data_metadata.h"
 #include "third_party/blink/renderer/platform/wtf/std_lib_extras.h"
 #include "third_party/blink/renderer/platform/wtf/wtf.h"
 
 namespace {
-constexpr size_t kMB = 1024 * 1024;
 }
 
 namespace blink {
 
-DiskDataAllocator::DiskDataAllocator() {
-  if (features::kMaxDiskDataAllocatorCapacityMB.Get() > 0) {
-    has_capacity_limit_ = true;
-    max_capacity_ = features::kMaxDiskDataAllocatorCapacityMB.Get() * kMB;
-  }
-}
+DiskDataAllocator::DiskDataAllocator() = default;
 
 DiskDataAllocator::~DiskDataAllocator() = default;
 
@@ -119,9 +112,6 @@ std::unique_ptr<ReservedChunk> DiskDataAllocator::TryReserveChunk(size_t size) {
 
   DiskDataMetadata chosen_chunk = FindFreeChunk(size);
   if (chosen_chunk.start_offset() < 0) {
-    if (has_capacity_limit_ && file_tail_ + size > max_capacity_) {
-      return nullptr;
-    }
     chosen_chunk = {file_tail_, size};
     file_tail_ += size;
   }

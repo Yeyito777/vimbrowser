@@ -396,13 +396,6 @@ class KeepAliveURLLoaderService::KeepAliveURLLoaderFactories final
     DCHECK_CURRENTLY_ON(BrowserThread::UI);
     TRACE_EVENT("loading", "KeepAliveURLLoaderFactories::CreateLoaderAndStart",
                 "request_id", request_id);
-    if (!base::FeatureList::IsEnabled(
-            blink::features::kKeepAliveInBrowserMigration)) {
-      mojo::ReportBadMessage(
-          "Unexpected call to "
-          "KeepAliveURLLoaderFactories::CreateLoaderAndStart()");
-      return;
-    }
     if (resource_request.is_fetch_later_api) {
       mojo::ReportBadMessage(
           "Unexpected `resource_request.is_fetch_later_api` in "

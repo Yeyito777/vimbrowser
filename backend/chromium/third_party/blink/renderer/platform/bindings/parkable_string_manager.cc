@@ -160,9 +160,7 @@ bool ParkableStringManager::ShouldPark(const StringImpl& string) {
 
 // static
 base::TimeDelta ParkableStringManager::AgingInterval() {
-  return base::FeatureList::IsEnabled(features::kLessAggressiveParkableString)
-             ? kLessAggressiveAgingInterval
-             : kAgingInterval;
+  return kLessAggressiveAgingInterval;
 }
 
 scoped_refptr<ParkableStringImpl> ParkableStringManager::Add(
@@ -518,10 +516,6 @@ bool ParkableStringManager::IsPaused() const {
   DCHECK(IsMainThread());
   if (!CompressionEnabled()) {
     return true;
-  }
-
-  if (!base::FeatureList::IsEnabled(features::kLessAggressiveParkableString)) {
-    return false;
   }
 
   return !(backgrounded_ && (rail_mode_ != RAILMode::kLoad));

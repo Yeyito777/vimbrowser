@@ -101,18 +101,16 @@ class CONTENT_EXPORT BrowsingInstance final
   // top level origin.
   //
   // `is_guest` specifies whether this BrowsingInstance will
-  // be used in a <webview> guest; `is_fenced` specifies whether this
-  // BrowsingInstance is used inside a fenced frame.
+  // be used in a <webview> guest.
   // `is_fixed_storage_partition` indicates whether the current
   // StoragePartition will apply to future navigations. It must be set to true
-  // if `is_guest` is true. Note that `is_guest`, `is_fenced`, and
+  // if `is_guest` is true. Note that `is_guest` and
   // `is_fixed_storage_partition` cannot change over the lifetime of the
   // BrowsingInstance.
   explicit BrowsingInstance(
       BrowserContext* context,
       const WebExposedIsolationInfo& web_exposed_isolation_info,
       bool is_guest,
-      bool is_fenced,
       bool is_fixed_storage_partition);
 
   ~BrowsingInstance();
@@ -212,10 +210,6 @@ class CONTENT_EXPORT BrowsingInstance final
   // if the user later visits a page from this site, within this
   // BrowsingInstance.
   void UnregisterSiteInstance(SiteInstanceImpl* site_instance);
-
-  // Returns the token uniquely identifying this BrowsingInstance. See member
-  // declaration for more context.
-  base::UnguessableToken token() const { return token_; }
 
   // Tracks the number of WebContents currently in this BrowsingInstance.
   // Note: We also separately track the number of WebContents in the entire
@@ -335,14 +329,6 @@ class CONTENT_EXPORT BrowsingInstance final
   // TODO(crbug.com/40943418): We actually always want this behavior. Remove
   // this bit when we are ready.
   const bool is_fixed_storage_partition_;
-
-  // A token uniquely identifying this BrowsingInstance. This is used in case we
-  // need this information available in the renderer process, rather than
-  // sending an ID. Both IDs and Tokens are necessary, because some parts of the
-  // process model use the ordering of the IDs, that cannot be provided by
-  // tokens alone. Also note that IDs are defined in IsolationContext while
-  // tokens are more conveniently defined here.
-  const base::UnguessableToken token_ = base::UnguessableToken::Create();
 };
 
 }  // namespace content

@@ -61,7 +61,6 @@ mojom("mojom_platform") {
     "dom_storage/storage_area.mojom",
     "drag/drag.mojom",
     "favicon/favicon_url.mojom",
-    "fenced_frame/fenced_frame_config.mojom",
     "fetch/fetch_api_request.mojom",
     "fetch/fetch_api_response.mojom",
     "file/file_utilities.mojom",
@@ -102,8 +101,6 @@ mojom("mojom_platform") {
     "loader/content_security_notifier.mojom",
     "loader/fetch_client_settings_object.mojom",
     "loader/fetch_later.mojom",
-    "loader/keep_alive_handle.mojom",
-    "loader/keep_alive_handle_factory.mojom",
     "loader/local_resource_loader_config.mojom",
     "loader/mixed_content.mojom",
     "loader/referrer.mojom",
@@ -119,7 +116,6 @@ mojom("mojom_platform") {
     "manifest/manifest.mojom",
     "manifest/manifest_launch_handler.mojom",
     "manifest/manifest_manager.mojom",
-    "manifest/manifest_migration_behavior.mojom",
     "manifest/manifest_observer.mojom",
     "media/capture_handle_config.mojom",
     "media/renderer_audio_input_stream_factory.mojom",
@@ -169,7 +165,6 @@ mojom("mojom_platform") {
     "sensor/web_sensor_provider.mojom",
     "service_worker/controller_service_worker_mode.mojom",
     "service_worker/dispatch_fetch_event_params.mojom",
-    "service_worker/service_worker_ancestor_frame_type.mojom",
     "service_worker/service_worker_client.mojom",
     "service_worker/service_worker_container_type.mojom",
     "service_worker/service_worker_embedded_worker_status.mojom",
@@ -183,7 +178,6 @@ mojom("mojom_platform") {
     "service_worker/service_worker_state.mojom",
     "service_worker/service_worker_stream_handle.mojom",
     "service_worker/service_worker_worker_client.mojom",
-    "service_worker/service_worker_worker_client_registry.mojom",
     "site_engagement/site_engagement.mojom",
     "speculation_rules/speculation_rules.mojom",
     "timing/performance_mark_or_measure.mojom",
@@ -249,7 +243,6 @@ mojom("mojom_platform") {
     "//third_party/blink/public/mojom/fingerprinting_protection",
     "//third_party/blink/public/mojom/gpu",
     "//third_party/blink/public/mojom/origin_trials:origin_trial_feature",
-    "//third_party/blink/public/mojom/origin_trials:origin_trial_state",
     "//third_party/blink/public/mojom/quota",
     "//third_party/blink/public/mojom/service_worker:storage",
     "//third_party/blink/public/mojom/storage_key",
@@ -443,60 +436,6 @@ mojom("mojom_platform") {
     {
       types = [
         {
-          mojom = "blink.mojom.Opaque"
-          cpp = "::blink::FencedFrame::Opaque"
-        },
-        {
-          mojom = "blink.mojom.AdAuctionData"
-          cpp = "::blink::FencedFrame::AdAuctionData"
-        },
-        {
-          mojom = "blink.mojom.SharedStorageBudgetMetadata"
-          cpp = "::blink::FencedFrame::SharedStorageBudgetMetadata"
-        },
-        {
-          mojom = "blink.mojom.DeprecatedFencedFrameMode"
-          cpp = "::blink::FencedFrame::DeprecatedFencedFrameMode"
-        },
-        {
-          mojom = "blink.mojom.PotentiallyOpaqueURL"
-          cpp = "::blink::FencedFrame::RedactedFencedFrameProperty<GURL>"
-        },
-        {
-          mojom = "blink.mojom.PotentiallyOpaqueSize"
-          cpp = "::blink::FencedFrame::RedactedFencedFrameProperty<::gfx::Size>"
-        },
-        {
-          mojom = "blink.mojom.PotentiallyOpaqueBool"
-          cpp = "::blink::FencedFrame::RedactedFencedFrameProperty<bool>"
-        },
-        {
-          mojom = "blink.mojom.PotentiallyOpaqueAdAuctionData"
-          cpp = "::blink::FencedFrame::RedactedFencedFrameProperty<::blink::FencedFrame::AdAuctionData>"
-        },
-        {
-          mojom = "blink.mojom.PotentiallyOpaqueConfigVector"
-          cpp = "::blink::FencedFrame::RedactedFencedFrameProperty<std::vector<::blink::FencedFrame::RedactedFencedFrameConfig>>"
-        },
-        {
-          mojom = "blink.mojom.PotentiallyOpaqueSharedStorageBudgetMetadata"
-          cpp = "::blink::FencedFrame::RedactedFencedFrameProperty<::blink::FencedFrame::SharedStorageBudgetMetadata>"
-        },
-        {
-          mojom = "blink.mojom.FencedFrameConfig"
-          cpp = "::blink::FencedFrame::RedactedFencedFrameConfig"
-        },
-        {
-          mojom = "blink.mojom.FencedFrameProperties"
-          cpp = "::blink::FencedFrame::RedactedFencedFrameProperties"
-        },
-      ]
-      traits_headers = [ "//third_party/blink/public/common/fenced_frame/redacted_fenced_frame_config_mojom_traits.h" ]
-      traits_public_deps = [ "//third_party/blink/public/common:headers" ]
-    },
-    {
-      types = [
-        {
           mojom = "blink.mojom.SafeUrlPattern"
           cpp = "::blink::SafeUrlPattern"
         },
@@ -598,19 +537,10 @@ mojom("mojom_platform") {
       traits_headers = [ "//third_party/blink/public/common/fetch/fetch_api_request_headers_mojom_traits.h" ]
     },
     {
-      # Note: This Locale typemap is intentionally duplicated in both
-      # cpp_typemaps (for Chromium code) and blink_cpp_typemaps (for Blink
-      # renderer code). The Blink variant includes icu_locale_hash_traits.h
-      # to enable using icu::Locale as a WTF::HashMap key.
       types = [
         {
           mojom = "blink.mojom.DisplayOverrideItem"
           cpp = "::blink::Manifest::DisplayOverride"
-        },
-
-        {
-          mojom = "blink.mojom.Locale"
-          cpp = "::icu::Locale"
         },
 
         {
@@ -659,7 +589,6 @@ mojom("mojom_platform") {
           [ "//third_party/blink/common/manifest/manifest_mojom_traits.cc" ]
       traits_deps = [
         "//net",
-        "//third_party/icu",
         "//ui/gfx/geometry/mojom:mojom_traits",
         "//url",
       ]
@@ -760,22 +689,6 @@ mojom("mojom_platform") {
       ]
       traits_headers = [ "//third_party/blink/renderer/platform/blob/serialized_blob_mojom_traits.h" ]
     },
-    {
-      # Note: This Locale typemap is intentionally duplicated in both
-      # cpp_typemaps and blink_cpp_typemaps. The Blink variant includes
-      # icu_locale_hash_traits.h to enable using icu::Locale as a WTF::HashMap key.
-      types = [
-        {
-          mojom = "blink.mojom.Locale"
-          cpp = "::icu::Locale"
-        },
-      ]
-      traits_headers = [
-        "//third_party/blink/renderer/modules/manifest/icu_locale_hash_traits.h",
-        "//third_party/blink/public/common/manifest/manifest_mojom_traits.h",
-      ]
-      traits_public_deps = [ "//third_party/icu" ]
-    },
   ]
   cpp_typemaps += shared_cpp_typemaps
   blink_cpp_typemaps += shared_cpp_typemaps
@@ -824,7 +737,6 @@ mojom("mojom_core") {
     "frame/remote_frame.mojom",
     "frame/reporting_observer.mojom",
     "frame/sudden_termination_disabler_type.mojom",
-    "frame/text_autosizer_page_info.mojom",
     "frame/tree_scope_type.mojom",
     "frame/triggering_event_info.mojom",
     "frame/user_activation_notification_type.mojom",
@@ -892,7 +804,6 @@ mojom("mojom_core") {
     "//services/viz/public/mojom",
     "//skia/public/mojom",
     "//third_party/blink/public/mojom/fingerprinting_protection",
-    "//third_party/blink/public/mojom/runtime_feature_state",
     "//third_party/blink/public/mojom/service_worker:storage",
     "//third_party/blink/public/mojom/storage_key",
     "//ui/base/dragdrop/mojom",

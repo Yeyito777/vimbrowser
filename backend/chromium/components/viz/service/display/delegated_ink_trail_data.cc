@@ -56,7 +56,7 @@ void DelegatedInkTrailData::PredictPoints(
           ink_points_to_draw->back().timestamp() +
           base::Milliseconds(kMillisecondsIntoFuturePerPoint);
       std::unique_ptr<ui::InputPredictor::InputData> predicted_point =
-          predictor_->GeneratePrediction(timestamp, base::Seconds(0));
+          predictor_->GeneratePrediction(timestamp);
       ink_points_to_draw->emplace_back(
           predicted_point->pos, predicted_point->time_stamp, pointer_id_);
     }

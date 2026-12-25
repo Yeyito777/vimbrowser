@@ -92,11 +92,8 @@ void LocalNetworkAccessCompatPermissionContext::RequestPermission(
 
 // If something is looking for the local-network-access permission policy,
 // delegate to the local-network or loopback-network permission policy. This is
-// unlikely to be needed as when
-// network::features::kLocalNetworkAccessChecksSplitPermissions is enabled
-// (which is the only time this class should be used), local-network or
-// loopback-network should be checked in the Chromium implementation, but is
-// done 1) as a defense-in-depth measure, and 2) to ensure web-facing backward
+// unlikely to be needed as local-network or loopback-network should be checked
+// in the Chromium implementation, but is done 1) as a defense-in-depth measure, and 2) to ensure web-facing backward
 // compatibility so that the result of permission.query({name:
 // 'local-network-access'}) is mostly correctly feature-policy gated.
 //

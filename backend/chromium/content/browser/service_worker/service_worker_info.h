@@ -44,7 +44,6 @@ struct CONTENT_EXPORT ServiceWorkerVersionInfo
       int process_id,
       int thread_id,
       int devtools_agent_route_id,
-      blink::mojom::AncestorFrameType ancestor_frame_type,
       std::optional<std::string> router_rules);
   ServiceWorkerVersionInfo(const ServiceWorkerVersionInfo& other);
   ~ServiceWorkerVersionInfo() override;

@@ -52,30 +52,6 @@ std::optional<ResourceRequestBlockedReason> BaseFetchContext::CanRequest(
   return blocked_reason;
 }
 
-std::optional<ResourceRequestBlockedReason>
-BaseFetchContext::CanRequestBasedOnSubresourceFilterOnly(
-    ResourceType type,
-    const ResourceRequest& resource_request,
-    const KURL& url,
-    const ResourceLoaderOptions& options,
-    ReportingDisposition reporting_disposition,
-    base::optional_ref<const ResourceRequest::RedirectInfo> redirect_info)
-    const {
-  auto* subresource_filter = GetSubresourceFilter();
-  if (subresource_filter && !subresource_filter->AllowLoad(
-                                url, resource_request.GetRequestDestination(),
-                                reporting_disposition)) {
-    if (reporting_disposition == ReportingDisposition::kReport) {
-      DispatchDidBlockRequest(resource_request, options,
-                              ResourceRequestBlockedReason::kSubresourceFilter,
-                              type);
-    }
-    return ResourceRequestBlockedReason::kSubresourceFilter;
-  }
-
-  return std::nullopt;
-}
-
 std::optional<AdProvenance> BaseFetchContext::CalculateIfAdSubresource(
     const ResourceRequestHead& request,
     base::optional_ref<const KURL> alias_url,

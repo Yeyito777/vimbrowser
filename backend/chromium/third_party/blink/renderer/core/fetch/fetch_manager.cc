@@ -13,7 +13,6 @@
 #include <utility>
 
 #include "base/check.h"
-#include "base/feature_list.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/strcat.h"
 #include "base/task/single_thread_task_runner.h"
@@ -781,10 +780,6 @@ void FetchManager::Loader::DidFail(uint64_t identifier,
   std::optional<String> issue_summary;
   if (const auto& cors_error_status = error.CorsErrorStatus()) {
     issue_id = cors_error_status->issue_id;
-    if (base::FeatureList::IsEnabled(features::kDevToolsImprovedNetworkError)) {
-      issue_summary = cors::GetErrorStringForIssueSummary(
-          *cors_error_status, fetch_initiator_type_names::kFetch);
-    }
   }
   Failed(String(), nullptr,
          IdentifiersFactory::SubresourceRequestId(identifier), issue_id,
@@ -1166,8 +1161,7 @@ bool FetchLoaderBase::AddConsoleMessage(
     std::optional<base::UnguessableToken> issue_id) {
   if (execution_context_->IsContextDestroyed())
     return false;
-  if (!message.empty() &&
-      !base::FeatureList::IsEnabled(features::kDevToolsImprovedNetworkError)) {
+  if (!message.empty()) {
     // CORS issues are reported via network service instrumentation, with the
     // exception of early errors reported in FileIssueAndPerformNetworkError.
     // We suppress these console messages when the DevToolsImprovedNetworkError

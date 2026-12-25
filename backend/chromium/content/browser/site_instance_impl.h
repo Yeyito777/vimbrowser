@@ -64,16 +64,13 @@ class CONTENT_EXPORT SiteInstanceImpl final : public SiteInstance {
   // newly SiteInstance and BrowsingInstance is for a <webview> guest. This is
   // used in site-isolated guests to support cross-BrowsingInstance navigations
   // within a guest; when true, the guest's StoragePartition information must
-  // also be provided in `url_info`. `is_fenced` specifies if the
-  // BrowsingInstance is for a fenced frame, and is used to isolate them from
-  // non-fenced BrowsingInstances. `is_fixed_storage_partition` specifies if
+  // also be provided in `url_info`. `is_fixed_storage_partition` specifies if
   // the StoragePartition should be applied across navigation. It must be set
   // to true if `is_guest` is true.
   static scoped_refptr<SiteInstanceImpl> CreateForUrlInfo(
       BrowserContext* browser_context,
       const UrlInfo& url_info,
       bool is_guest,
-      bool is_fenced,
       bool is_fixed_storage_partition);
 
   // Creates a SiteInstance that will be use for a service worker.
@@ -92,14 +89,11 @@ class CONTENT_EXPORT SiteInstanceImpl final : public SiteInstance {
   //                       same process as the renderer for `url_info`.
   // `is_guest` - Set to true if the new SiteInstance is for a <webview>
   // guest.
-  // `is_fenced` - Set to true if the new SiteInstance is for a service worker
-  // initialized by a fenced frame.
   static scoped_refptr<SiteInstanceImpl> CreateForServiceWorker(
       BrowserContext* browser_context,
       const UrlInfo& url_info,
       bool can_reuse_process = false,
-      bool is_guest = false,
-      bool is_fenced = false);
+      bool is_guest = false);
 
   // Creates a SiteInstance for |url| in a new BrowsingInstance for testing
   // purposes. This works similarly to CreateForUrlInfo() but with default
@@ -431,13 +425,6 @@ class CONTENT_EXPORT SiteInstanceImpl final : public SiteInstance {
   // WebExposedIsolationInfo of this BrowsingInstance or the
   // is_cross_origin_isolated property of the AgentClusterKey::IsolationKey.
   bool IsCrossOriginIsolated() const;
-
-  // Returns the token uniquely identifying the BrowsingInstance this
-  // SiteInstance belongs to. Can safely be sent to the renderer unlike the
-  // BrowsingInstanceID.
-  base::UnguessableToken browsing_instance_token() const {
-    return browsing_instance_->token();
-  }
 
   // Finds an existing SiteInstance in this SiteInstance's BrowsingInstance that
   // matches this `url_info` but with the `is_sandboxed_` flag true. It's

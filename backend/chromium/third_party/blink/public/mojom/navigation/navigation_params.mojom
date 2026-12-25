@@ -19,7 +19,6 @@ import "services/network/public/mojom/web_client_hints_types.mojom";
 import "services/network/public/mojom/web_sandbox_flags.mojom";
 import "services/viz/public/mojom/compositing/local_surface_id.mojom";
 import "third_party/blink/public/mojom/back_forward_cache_not_restored_reasons.mojom";
-import "third_party/blink/public/mojom/fenced_frame/fenced_frame_config.mojom";
 import "third_party/blink/public/mojom/fetch/fetch_api_request.mojom";
 import "third_party/blink/public/mojom/frame/agent_cluster_key.mojom";
 import "third_party/blink/public/mojom/frame/frame_policy.mojom";
@@ -38,7 +37,6 @@ import "third_party/blink/public/mojom/page/page.mojom";
 import "third_party/blink/public/mojom/permissions/permission.mojom";
 import "third_party/blink/public/mojom/permissions/permission_status.mojom";
 import "services/network/public/mojom/permissions_policy/permissions_policy.mojom";
-import "third_party/blink/public/mojom/runtime_feature_state/runtime_feature.mojom";
 import "third_party/blink/public/mojom/storage_key/storage_key.mojom";
 import "third_party/blink/public/mojom/tokens/tokens.mojom";
 import "url/mojom/origin.mojom";
@@ -90,14 +88,6 @@ enum NavigationType {
 enum ForceHistoryPush {
   kYes,
   kNo,
-};
-
-// A per-navigation interface passed along with the BeginNavigation call, used
-// to listen to commit deferral initiated by the navigation API.
-interface NavigationResumeDeferredCommitListener {
-  // This is called by the navigation API after author-provided conditions are
-  // met.
-  ResumeDeferredCommit();
 };
 
 // Provided by the renderer ----------------------------------------------------
@@ -481,13 +471,6 @@ struct CommitNavigationParams {
   // Prefetched signed exchanges.
   array<blink.mojom.PrefetchedSignedExchangeInfo> prefetched_signed_exchanges;
 
-  // The real content of the data: URL. Only used in Android WebView for
-  // implementing LoadDataWithBaseUrl API method to circumvent the restriction
-  // on the GURL max length in the IPC layer. Short data: URLs can still be
-  // passed in the |CommonNavigationParams::url| field.
-  [EnableIf=is_android]
-  string data_url_as_string;
-
   // Whether this navigation was browser initiated.
   bool is_browser_initiated = false;
 
@@ -559,15 +542,6 @@ struct CommitNavigationParams {
   // the supplied base URL and history URL.
   bool is_load_data_with_base_url = false;
 
-  // Whether a CSPEE policy exists in any of the frame's ancestors or on the
-  // frame itself. Used to determine if an opaque-ads fenced frame is allowed to
-  // be created in the current context. See
-  // `NavigatorAuction::canLoadAdAuctionFencedFrame` for usage. At the moment,
-  // this is just sending CSPEE. But this can be expanded (and renamed) in the
-  // future if we need to send more information about whether a fenced frame can
-  // load from the browser.
-  bool ancestor_or_self_has_cspee = false;
-
   // Indicates how the response is served for this navigation. Observed from
   // `PerformanceNavigationTiming` APIs.
   network.mojom.NavigationDeliveryType navigation_delivery_type = kDefault;
@@ -585,16 +559,6 @@ struct CommitNavigationParams {
   // Used by SoftNavigationHeuristics to trace back the chain of events.
   TaskAttributionId? soft_navigation_heuristics_task_id;
 
-  // Maps the blink runtime-enabled features modified in the browser process to
-  // their new enabled/disabled status:
-  // <enum_representing_runtime_enabled_feature, enabled/disabled>
-  map<blink.mojom.RuntimeFeature, bool> modified_runtime_features;
-
-  // A collection of properties that determines the behavior of a fenced frame.
-  // Only non-null for embedder-initiated navigations of a fenced frame root,
-  // and urn navigations in iframes while they're supported.
-  FencedFrameProperties? fenced_frame_properties;
-
   // `not_restored_reasons` contains the reasons why this navigation is not
   // served from back/forward cache if applicable. This is only sent for
   // cross-document main frame history navigations.
@@ -603,13 +567,6 @@ struct CommitNavigationParams {
   // The StorageAccessApiStatus value that the target document of this
   // navigation should be loaded with.
   network.mojom.StorageAccessApiStatus load_with_storage_access = kNone;
-
-  // Indicates which browsing context group this frame belongs to. This starts
-  // as nullopt and is only set when we commit a main frame in another browsing
-  // context group. Same browsing context group navigations never set this
-  // because no update is required. Subframes navigations never set this,
-  // because they cannot change browsing context group.
-  mojo_base.mojom.UnguessableToken? browsing_context_group_token;
 
   // LCP Critical Path Predictor hint data available at navigation timing.
   blink.mojom.LCPCriticalPathPredictorNavigationTimeHint? lcpp_hint;

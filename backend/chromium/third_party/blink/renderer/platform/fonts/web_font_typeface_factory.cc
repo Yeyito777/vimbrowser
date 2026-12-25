@@ -13,7 +13,7 @@
 #include "third_party/skia/include/ports/SkTypeface_fontations.h"
 
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
 #endif
 
 
@@ -28,7 +28,7 @@ bool IsWin() {
 }
 
 bool IsFreeTypeSystemRasterizer() {
-#if !BUILDFLAG(IS_WIN) && !BUILDFLAG(IS_APPLE)
+#if !BUILDFLAG(IS_APPLE)
   return true;
 #else
   return false;
@@ -41,12 +41,12 @@ sk_sp<SkTypeface> MakeTypefaceDefaultFontMgr(sk_sp<SkData> data) {
   return skia::DefaultFontMgr()->makeFromData(data, 0);
 #endif
 
-#if !(BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE))
+#if !BUILDFLAG(IS_APPLE)
   return SkTypeface_Make_Fontations(data, SkFontArguments());
 #endif
 }
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
 sk_sp<SkTypeface> MakeTypefaceFallback(sk_sp<SkData> data) {
   return SkTypeface_Make_Fontations(data, SkFontArguments());
 }
@@ -106,7 +106,7 @@ bool WebFontTypefaceFactory::CreateTypeface(sk_sp<SkData> data,
   const FontInstantiator instantiator = {
       MakeTypefaceDefaultFontMgr,
       MakeTypefaceFontations,
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
       MakeTypefaceFallback,
 #endif
   };

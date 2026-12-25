@@ -93,17 +93,6 @@ void PostTaskWithLowPriorityUntilTimeout(
 
 namespace blink {
 
-void PostTaskWithLowPriorityUntilTimeoutForTesting(
-    const base::Location& from_here,
-    base::OnceClosure task,
-    base::TimeDelta timeout,
-    scoped_refptr<base::SingleThreadTaskRunner> lower_priority_task_runner,
-    scoped_refptr<base::SingleThreadTaskRunner> normal_priority_task_runner) {
-  PostTaskWithLowPriorityUntilTimeout(from_here, std::move(task), timeout,
-                                      std::move(lower_priority_task_runner),
-                                      std::move(normal_priority_task_runner));
-}
-
 ScriptRunner::ScriptRunner(Document* document)
     : document_(document),
       task_runner_(document->GetTaskRunner(TaskType::kNetworking)),
@@ -112,15 +101,13 @@ ScriptRunner::ScriptRunner(Document* document)
   DCHECK(document);
 }
 
-void ScriptRunner::QueueScriptForExecution(PendingScript* pending_script,
-                                           DelayReasons delay_reasons) {
+void ScriptRunner::QueueScriptForExecution(PendingScript* pending_script) {
   DCHECK(pending_script);
-  DCHECK(delay_reasons & static_cast<DelayReasons>(DelayReason::kLoad));
   document_->IncrementLoadEventDelayCount();
 
   switch (pending_script->GetSchedulingType()) {
     case ScriptSchedulingType::kAsync:
-      pending_async_scripts_.insert(pending_script, delay_reasons);
+      pending_async_scripts_.insert(pending_script);
       break;
 
     case ScriptSchedulingType::kInOrder:
@@ -135,78 +122,6 @@ void ScriptRunner::QueueScriptForExecution(PendingScript* pending_script,
   pending_script->WatchForLoad(this);
 }
 
-void ScriptRunner::AddDelayReason(DelayReason delay_reason) {
-  active_delay_reasons_ |= static_cast<DelayReasons>(delay_reason);
-}
-
-void ScriptRunner::RemoveDelayReason(DelayReason delay_reason) {
-  if (!IsActive(delay_reason)) {
-    return;
-  }
-  active_delay_reasons_ &= ~static_cast<DelayReasons>(delay_reason);
-
-  HeapVector<Member<PendingScript>> pending_async_scripts(
-      pending_async_scripts_.Keys());
-  for (PendingScript* pending_script : pending_async_scripts) {
-    RemoveDelayReasonFromScript(pending_script, delay_reason);
-  }
-}
-
-void ScriptRunner::RemoveDelayReasonFromScript(PendingScript* pending_script,
-                                               DelayReason delay_reason) {
-  // |pending_script| can be null when |RemoveDelayReasonFromScript()| is called
-  // via |PostDelayedTask()| below.
-  if (!pending_script)
-    return;
-
-  auto it = pending_async_scripts_.find(pending_script);
-
-  if (it == pending_async_scripts_.end())
-    return;
-
-  if (it->value &= ~static_cast<DelayReasons>(delay_reason)) {
-    // The delay must be less than a few seconds because some scripts times out
-    // otherwise. This is only applied to milestone based delay.
-    const base::TimeDelta delay_limit =
-        features::kDelayAsyncScriptExecutionDelayLimitParam.Get();
-    if (!delay_limit.is_zero() && delay_reason == DelayReason::kLoad &&
-        (it->value & static_cast<DelayReasons>(DelayReason::kMilestone))) {
-      // PostDelayedTask to limit the delay amount of DelayAsyncScriptExecution
-      // (see crbug/1340837). DelayReason::kMilestone is sent on
-      // loading-milestones such as LCP, first_paint, or finished_parsing.
-      // Once the script is completely loaded, even if the milestones delaying
-      // execution aren't removed, we eventually want to trigger
-      // script-execution anyway for compatibility reasons, since waiting too
-      // long for the milestones can cause compatibility issues.
-      // |pending_script| has to be wrapped by WrapWeakPersistent because the
-      // following delayed task should not persist a PendingScript.
-      task_runner_->PostDelayedTask(
-          FROM_HERE,
-          blink::BindOnce(&ScriptRunner::RemoveDelayReasonFromScript,
-                          WrapWeakPersistent(this),
-                          WrapWeakPersistent(pending_script),
-                          DelayReason::kMilestone),
-          delay_limit);
-    }
-    // Still to be delayed.
-    return;
-  }
-
-  // Script is really ready to evaluate.
-  pending_async_scripts_.erase(it);
-  base::OnceClosure task = blink::BindOnce(
-      &ScriptRunner::ExecuteAsyncPendingScript, WrapWeakPersistent(this),
-      WrapPersistent(pending_script), base::TimeTicks::Now());
-  if (pending_script->IsEligibleForLowPriorityAsyncScriptExecution()) {
-    PostTaskWithLowPriorityUntilTimeout(
-        FROM_HERE, std::move(task),
-        features::kTimeoutForLowPriorityAsyncScriptExecution.Get(),
-        low_priority_task_runner_, task_runner_);
-  } else {
-    task_runner_->PostTask(FROM_HERE, std::move(task));
-  }
-}
-
 void ScriptRunner::ExecuteAsyncPendingScript(
     PendingScript* pending_script,
     base::TimeTicks ready_to_evaluate_time) {
@@ -217,10 +132,22 @@ void ScriptRunner::PendingScriptFinished(PendingScript* pending_script) {
   pending_script->StopWatchingForLoad();
 
   switch (pending_script->GetSchedulingType()) {
-    case ScriptSchedulingType::kAsync:
+    case ScriptSchedulingType::kAsync: {
       CHECK(pending_async_scripts_.Contains(pending_script));
-      RemoveDelayReasonFromScript(pending_script, DelayReason::kLoad);
+      pending_async_scripts_.erase(pending_script);
+      base::OnceClosure task = blink::BindOnce(
+          &ScriptRunner::ExecuteAsyncPendingScript, WrapWeakPersistent(this),
+          WrapPersistent(pending_script), base::TimeTicks::Now());
+      if (pending_script->IsEligibleForLowPriorityAsyncScriptExecution()) {
+        PostTaskWithLowPriorityUntilTimeout(
+            FROM_HERE, std::move(task),
+            base::Seconds(1),
+            low_priority_task_runner_, task_runner_);
+      } else {
+        task_runner_->PostTask(FROM_HERE, std::move(task));
+      }
       break;
+    }
 
     case ScriptSchedulingType::kInOrder:
       while (!pending_in_order_scripts_.empty() &&

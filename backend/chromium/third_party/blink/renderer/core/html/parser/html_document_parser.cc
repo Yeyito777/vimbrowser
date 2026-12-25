@@ -52,7 +52,6 @@
 #include "third_party/blink/renderer/core/html/html_template_element.h"
 #include "third_party/blink/renderer/core/html/nesting_level_incrementer.h"
 #include "third_party/blink/renderer/core/html/parser/atomic_html_token.h"
-#include "third_party/blink/renderer/core/html/parser/background_html_scanner.h"
 #include "third_party/blink/renderer/core/html/parser/html_element_stack.h"
 #include "third_party/blink/renderer/core/html/parser/html_preload_scanner.h"
 #include "third_party/blink/renderer/core/html/parser/html_resource_preloader.h"
@@ -64,7 +63,6 @@
 #include "third_party/blink/renderer/core/loader/preload_helper.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/script/html_parser_script_runner.h"
-#include "third_party/blink/renderer/platform/bindings/runtime_call_stats.h"
 #include "third_party/blink/renderer/platform/heap/cross_thread_handle.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/heap/persistent.h"
@@ -96,94 +94,13 @@ class EndIfDelayedForbiddenScope;
 class ShouldCompleteScope;
 class AttemptToEndForbiddenScope;
 
-enum class FeatureResetMode {
-  kUseCached,
-  kResetForTesting,
-};
-
-bool ThreadedPreloadScannerEnabled(
-    FeatureResetMode reset_mode = FeatureResetMode::kUseCached) {
-  // Cache the feature value since checking for each parser regresses some micro
-  // benchmarks.
-  static bool kEnabled =
-      base::FeatureList::IsEnabled(features::kThreadedPreloadScanner);
-  if (reset_mode == FeatureResetMode::kResetForTesting) {
-    kEnabled = base::FeatureList::IsEnabled(features::kThreadedPreloadScanner);
-  }
-  return kEnabled;
-}
-
-bool PrecompileInlineScriptsEnabled(
-    FeatureResetMode reset_mode = FeatureResetMode::kUseCached) {
-  // Cache the feature value since checking for each parser regresses some micro
-  // benchmarks.
-  static bool kEnabled =
-      base::FeatureList::IsEnabled(features::kPrecompileInlineScripts);
-  if (reset_mode == FeatureResetMode::kResetForTesting) {
-    kEnabled = base::FeatureList::IsEnabled(features::kPrecompileInlineScripts);
-  }
-  return kEnabled;
-}
-
-NonMainThread* GetPreloadScannerThread() {
-  DCHECK(ThreadedPreloadScannerEnabled());
-
-  // The preload scanner relies on parsing CSS, which requires creating garbage
-  // collected objects. This means the thread the scanning runs on must be GC
-  // enabled.
-  DEFINE_STATIC_LOCAL(
-      std::unique_ptr<NonMainThread>, preload_scanner_thread,
-      (NonMainThread::CreateThread(
-          ThreadCreationParams(ThreadType::kPreloadScannerThread)
-              .SetSupportsGC(true))));
-  return preload_scanner_thread.get();
-}
-
-PreloadProcessingMode GetPreloadProcessingMode() {
-  if (!ThreadedPreloadScannerEnabled()) {
-    return PreloadProcessingMode::kNone;
-  }
-
-  static const base::FeatureParam<PreloadProcessingMode>::Option
-      kPreloadProcessingModeOptions[] = {
-          {PreloadProcessingMode::kNone, "none"},
-          {PreloadProcessingMode::kImmediate, "immediate"},
-          {PreloadProcessingMode::kYield, "yield"},
-      };
-
-  // Cache the value to avoid parsing the param string more than once.
-  static const PreloadProcessingMode kPreloadProcessingModeValue =
-      base::GetFieldTrialParamByFeatureAsEnum(
-          features::kThreadedPreloadScanner, "preload-processing-mode",
-          PreloadProcessingMode::kImmediate, kPreloadProcessingModeOptions);
-  return kPreloadProcessingModeValue;
-}
-
-bool BackgroundScanMainFrameOnly() {
-  static const base::FeatureParam<bool> kScanMainFrameOnlyParam{
-      &features::kThreadedPreloadScanner, "scan-main-frame-only", true};
-  // Cache the value to avoid parsing the param string more than once.
-  static const bool kScanMainFrameOnlyValue = kScanMainFrameOnlyParam.Get();
-  return kScanMainFrameOnlyValue;
-}
-
-bool IsPreloadScanningEnabled(Document* document) {
-  if (BackgroundScanMainFrameOnly() && !document->IsInOutermostMainFrame()) {
-    return false;
-  }
-  return document->GetSettings();
-}
 
 // These constants were chosen using experiment data from the field to
 // optimize Core Web Vitals metrics: https://web.dev/vitals/#core-web-vitals
 // Experiments were run on both Android and desktop to determine the values
 // that gave the best aggregate CWV pass rate.
 constexpr int kNumYieldsWithDefaultBudgetDefaultValue =
-#if BUILDFLAG(IS_ANDROID)
-    2
-#else
     6
-#endif
     ;
 
 // These constants were chosen using experiment data from the field to
@@ -191,11 +108,7 @@ constexpr int kNumYieldsWithDefaultBudgetDefaultValue =
 // Experiments were run on both Android and desktop to determine the values
 // that gave the best aggregate CWV pass rate.
 constexpr base::TimeDelta kLongParserBudgetDefaultValue =
-#if BUILDFLAG(IS_ANDROID)
-    base::Milliseconds(50)
-#else
     base::Milliseconds(500)
-#endif
     ;
 
 base::TimeDelta GetDefaultTimedBudget() {
@@ -301,39 +214,7 @@ HTMLDocumentParserState::HTMLDocumentParserState(
     int budget)
     : state_(DeferredParserState::kNotScheduled),
       mode_(mode),
-      preload_processing_mode_(GetPreloadProcessingMode()),
       budget_(budget) {}
-
-// Wrap pending preloads in a thread safe and ref-counted object since the
-// vector is added to from a background thread and taken from from the main
-// thread.
-class HTMLDocumentParser::PendingPreloads
-    : public ThreadSafeRefCounted<PendingPreloads> {
- public:
-  PendingPreloads() = default;
-
-  Vector<std::unique_ptr<PendingPreloadData>> Take() {
-    base::AutoLock auto_lock(lock_);
-    return std::move(preloads_);
-  }
-
-  // Returns the number of items pending preload after `preload_data` has been
-  // added.
-  size_t Add(std::unique_ptr<PendingPreloadData> preload_data) {
-    base::AutoLock auto_lock(lock_);
-    preloads_.push_back(std::move(preload_data));
-    return preloads_.size();
-  }
-
-  bool IsEmpty() {
-    base::AutoLock auto_lock(lock_);
-    return preloads_.empty();
-  }
-
- private:
-  base::Lock lock_;
-  Vector<std::unique_ptr<PendingPreloadData>> preloads_ GUARDED_BY(lock_);
-};
 
 HTMLDocumentParser::HTMLDocumentParser(HTMLDocument& document,
                                        ParserSynchronizationPolicy sync_policy,
@@ -399,16 +280,11 @@ HTMLDocumentParser::HTMLDocumentParser(Document& document,
            document.Url().IsLocalFile())
               ? kInfiniteTokenizationBudget
               : kDefaultMaxTokenizationBudget)),
-      pending_preloads_(base::MakeRefCounted<PendingPreloads>()),
       scheduler_(sync_policy == kAllowDeferredParsing
                      ? Thread::Current()->Scheduler()
                      : nullptr) {
   TRACE_EVENT("blink", "HTMLDocumentParser::HTMLDocumentParser",
               perfetto::Flow::FromPointer(this));
-  // Make sure the preload scanner thread will be ready when needed.
-  if (ThreadedPreloadScannerEnabled() && !task_runner_state_->IsSynchronous()) {
-    GetPreloadScannerThread();
-  }
 
   // Don't create preloader for parsing clipboard content.
   if (content_policy == kDisallowScriptingAndPluginContent) {
@@ -462,8 +338,6 @@ void HTMLDocumentParser::Detach() {
   // fast/dom/HTMLScriptElement/script-load-events.html we do.
   preload_scanner_.reset();
   insertion_preload_scanner_.reset();
-  background_script_scanner_.Reset();
-  background_scanner_.reset();
   tokenizer_.Reset();
 }
 
@@ -491,16 +365,6 @@ void HTMLDocumentParser::PrepareToStopParsing() {
     ShouldCompleteScope should_complete(task_runner_state_);
     EndIfDelayedForbiddenScope should_not_end_if_delayed(task_runner_state_);
     PumpTokenizerIfPossible();
-  }
-
-  if (base::FeatureList::IsEnabled(features::kDelayAsyncScriptExecution) &&
-      features::kDelayAsyncScriptExecutionWhenLcpFoundInHtml.Get()) {
-    // If kDelayAsyncScriptExecutionWhenLcpFoundInHtml flag is turned on, and an
-    // LCP element wasn't found during Preload scan, there is no need to delay
-    // async scripts further.
-    if (!GetDocument()->IsLcpElementFoundInHtml()) {
-      GetDocument()->ResumeAsyncScriptExecution();
-    }
   }
 
   if (IsStopped()) {
@@ -653,18 +517,11 @@ bool HTMLDocumentParser::PumpTokenizer() {
   base::TimeDelta timed_budget =
       GetTimedBudget(task_runner_state_->TimesYielded());
 
-  const bool should_process_preloading =
-      task_runner_state_->ShouldProcessPreloads();
   base::ElapsedTimer chunk_parsing_timer;
   base::TimeDelta elapsed_time;
   unsigned tokens_parsed = 0;
   base::TimeDelta time_executing_script;
-  v8::Isolate* isolate = GetDocument()->GetAgent().isolate();
   while (true) {
-    if (should_process_preloading) {
-      FlushPendingPreloads();
-    }
-
     const auto next_token_status = CanTakeNextToken(time_executing_script);
     if (next_token_status == kNoTokens) {
       // No tokens left to process in this pump, so break
@@ -679,17 +536,12 @@ bool HTMLDocumentParser::PumpTokenizer() {
       timed_budget = std::min(timed_budget, chunk_parsing_timer.Elapsed() +
                                                 GetDefaultTimedBudget());
     }
-    HTMLToken* token;
-    {
-      RUNTIME_CALL_TIMER_SCOPE(
-          isolate, RuntimeCallStats::CounterId::kHTMLTokenizerNextToken);
-      token = tokenizer_.NextToken(input_.Current());
-      if (!token) {
-        break;
-      }
-      budget--;
-      tokens_parsed++;
+    HTMLToken* token = tokenizer_.NextToken(input_.Current());
+    if (!token) {
+      break;
     }
+    budget--;
+    tokens_parsed++;
     AtomicHTMLToken atomic_html_token(*token);
     // Clear the HTMLToken in case ConstructTree() synchronously re-enters the
     // parser. This has to happen after creating AtomicHTMLToken as it needs
@@ -706,11 +558,6 @@ bool HTMLDocumentParser::PumpTokenizer() {
       should_yield = elapsed_time >= timed_budget;
       should_yield |= scheduler_->ShouldYieldForHighPriorityWork();
       should_yield &= task_runner_state_->HaveExitedHeader();
-      // Yield for preloads even if we haven't exited the header, since they
-      // should be dispatched as soon as possible.
-      if (task_runner_state_->ShouldYieldForPreloads()) {
-        should_yield |= HasPendingPreloads();
-      }
 
       if (should_yield) {
         break;
@@ -739,7 +586,7 @@ bool HTMLDocumentParser::PumpTokenizer() {
     return false;
   }
 
-  if (IsPaused() && preloader_ && !background_scanner_) {
+  if (IsPaused() && preloader_) {
     if (!preload_scanner_) {
       preload_scanner_ =
           CreatePreloadScanner(TokenPreloadScanner::ScannerType::kMainDocument);
@@ -867,9 +714,7 @@ void HTMLDocumentParser::Append(const String& input_source) {
 
   const SegmentedString source(input_source);
 
-  ScanInBackground(input_source);
-
-  if (!background_scanner_ && !preload_scanner_ && preloader_ &&
+  if (!preload_scanner_ && preloader_ &&
       GetDocument()->Url().IsValid() &&
       (!task_runner_state_->IsSynchronous() ||
        GetDocument()->IsPrefetchOnly() || IsPaused())) {
@@ -1141,20 +986,6 @@ void HTMLDocumentParser::NotifyScriptLoaded() {
   }
 }
 
-// static
-void HTMLDocumentParser::ResetCachedFeaturesForTesting() {
-  ThreadedPreloadScannerEnabled(FeatureResetMode::kResetForTesting);
-  PrecompileInlineScriptsEnabled(FeatureResetMode::kResetForTesting);
-}
-
-// static
-void HTMLDocumentParser::FlushPreloadScannerThreadForTesting() {
-  base::RunLoop run_loop;
-  GetPreloadScannerThread()->GetTaskRunner()->PostTask(FROM_HERE,
-                                                       run_loop.QuitClosure());
-  run_loop.Run();
-}
-
 void HTMLDocumentParser::ExecuteScriptsWaitingForResources() {
   TRACE_EVENT("blink", "HTMLDocumentParser::ExecuteScriptsWaitingForResources",
               perfetto::Flow::FromPointer(this));
@@ -1262,19 +1093,6 @@ void HTMLDocumentParser::DocumentElementAvailable() {
 
 std::unique_ptr<HTMLPreloadScanner> HTMLDocumentParser::CreatePreloadScanner(
     TokenPreloadScanner::ScannerType scanner_type) {
-#if DCHECK_IS_ON()
-  if (scanner_type == TokenPreloadScanner::ScannerType::kMainDocument) {
-    // A main document scanner should never be created if scanning is already
-    // happening in the background.
-    DCHECK(!background_scanner_);
-    // If background scanning is enabled, the main document scanner is used when
-    // the parser is paused, for prefetch documents, or if preload scanning is
-    // disabled in tests (HTMLPreloadScanner internally handles this setting).
-    DCHECK(!ThreadedPreloadScannerEnabled() || IsPaused() ||
-           GetDocument()->IsPrefetchOnly() ||
-           !IsPreloadScanningEnabled(GetDocument()));
-  }
-#endif
   return HTMLPreloadScanner::Create(*GetDocument(), options_, scanner_type);
 }
 
@@ -1329,44 +1147,7 @@ void HTMLDocumentParser::ProcessPreloadData(
 
   seen_csp_meta_tags_ += preload_data->csp_meta_tag_count;
   for (auto& request : preload_data->requests) {
-    // Check if this preload should be filtered before queueing it.
-    // This avoids queueing requests (e.g., in "html_only"
-    // kLightweightNoStatePrefetch mode) that the preloader would
-    // just discard later.
-    if (!HTMLResourcePreloader::ShouldPreload(
-            GetDocument(), request->GetResourceType(), request->IsPreconnect(),
-            request->DeferOption(), request->FetchPriorityHint())) {
-      continue;
-    }
-
     queued_preloads_.push_back(std::move(request));
-  }
-
-  if (base::FeatureList::IsEnabled(features::kDelayAsyncScriptExecution) &&
-      features::kDelayAsyncScriptExecutionWhenLcpFoundInHtml.Get()) {
-    // If LCP element is found during preload scanning of main document,
-    // start/continue delaying async script execution on the document until the
-    // configured  milestone.
-    Document* document = GetDocument();
-    LocalFrame* frame = document->GetFrame();
-    if (preload_data->has_located_potential_lcp_element && frame &&
-        frame->IsMainFrame()) {
-      document->SetLcpElementFoundInHtml(true);
-      document->DelayAsyncScriptExecution();
-    }
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kLowPriorityAsyncScriptExecution) &&
-      features::kLowPriorityAsyncScriptExecutionDisableWhenLcpNotInHtmlParam
-          .Get()) {
-    // Update main document whether LCP element was discovered in HTML.
-    Document* document = GetDocument();
-    LocalFrame* frame = document->GetFrame();
-    if (preload_data->has_located_potential_lcp_element && frame &&
-        frame->IsMainFrame()) {
-      document->SetLcpElementFoundInHtml(true);
-    }
   }
 
   MaybeFetchQueuedPreloads();
@@ -1384,146 +1165,10 @@ void HTMLDocumentParser::MaybeFetchQueuedPreloads() {
   preloader_->TakeAndPreload(queued_preloads_);
 }
 
-DocumentParser::BackgroundScanCallback
-HTMLDocumentParser::TakeBackgroundScanCallback() {
-  if (!background_scan_fn_) {
-    return BackgroundScanCallback();
-  }
-  return CrossThreadBindRepeating(std::move(background_scan_fn_), KURL());
-}
-
-void HTMLDocumentParser::ScanInBackground(const String& source) {
-  if (task_runner_state_->IsSynchronous() || !GetDocument()->Url().IsValid()) {
-    return;
-  }
-
-  if (ThreadedPreloadScannerEnabled() && preloader_ &&
-      // TODO(crbug.com/1329535): Support scanning prefetch documents in the
-      // background.
-      !GetDocument()->IsPrefetchOnly() &&
-      IsPreloadScanningEnabled(GetDocument())) {
-    // The background scanner should never be created if a main thread scanner
-    // is already available.
-    DCHECK(!preload_scanner_);
-    if (!background_scanner_) {
-      // See comment on NavigationBodyLoader::StartLoadingBodyInBackground() for
-      // details on how the preload scanner flow works when the body data is
-      // being loaded in the background.
-      background_scanner_ = HTMLPreloadScanner::CreateBackground(
-          this, options_, GetPreloadScannerThread()->GetTaskRunner(),
-          CrossThreadBindRepeating(
-              &HTMLDocumentParser::AddPreloadDataOnBackgroundThread,
-              MakeCrossThreadWeakHandle(this), this->pending_preloads_,
-              GetDocument()->GetTaskRunner(TaskType::kInternalLoading)));
-
-      background_scan_fn_ = CrossThreadBindRepeating(
-          [](base::WeakPtr<HTMLPreloadScanner> scanner,
-             scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-             const KURL& url, const String& data) {
-            PostCrossThreadTask(
-                *task_runner, FROM_HERE,
-                CrossThreadBindOnce(&HTMLPreloadScanner::ScanInBackground,
-                                    std::move(scanner), data, url));
-          },
-          background_scanner_->AsWeakPtr(),
-          GetPreloadScannerThread()->GetTaskRunner());
-    }
-
-    if (background_scan_fn_) {
-      background_scan_fn_.Run(GetDocument()->ValidBaseElementURL(), source);
-    }
-    return;
-  }
-
-  if (!PrecompileInlineScriptsEnabled()) {
-    return;
-  }
-
-  DCHECK(!background_scanner_);
-  if (!background_script_scanner_) {
-    background_script_scanner_ = BackgroundHTMLScanner::Create(options_, this);
-  }
-
-  if (background_script_scanner_) {
-    background_script_scanner_.AsyncCall(&BackgroundHTMLScanner::Scan)
-        .WithArgs(source);
-  }
-}
-
-// static
-void HTMLDocumentParser::AddPreloadDataOnBackgroundThread(
-    CrossThreadWeakHandle<HTMLDocumentParser> parser_handle,
-    scoped_refptr<PendingPreloads> pending_preloads,
-    scoped_refptr<base::SequencedTaskRunner> task_runner,
-    std::unique_ptr<PendingPreloadData> preload_data) {
-  DCHECK(!IsMainThread());
-
-  size_t num_pending_preloads = pending_preloads->Add(std::move(preload_data));
-
-  // Only post a task if the preload data was empty before we added this data.
-  // Otherwise, a task has already been posted and will consume the new data.
-  if (num_pending_preloads == 1) {
-    PostCrossThreadTask(
-        *task_runner, FROM_HERE,
-        CrossThreadBindOnce(
-            &HTMLDocumentParser::FlushPendingPreloads,
-            MakeUnwrappingCrossThreadWeakHandle(std::move(parser_handle))));
-  }
-}
-
-bool HTMLDocumentParser::HasPendingPreloads() {
-  return !pending_preloads_->IsEmpty();
-}
-
-void HTMLDocumentParser::FlushPendingPreloads() {
-  DCHECK(IsMainThread());
-  if (!ThreadedPreloadScannerEnabled()) {
-    return;
-  }
-
-  if (IsDetached() || !preloader_) {
-    return;
-  }
-
-  // Do this in a loop in case more preloads are added in the background.
-  Vector<std::unique_ptr<PendingPreloadData>> preload_data;
-  while (!(preload_data = pending_preloads_->Take()).empty()) {
-    for (auto& preload : preload_data) {
-      ProcessPreloadData(std::move(preload));
-    }
-  }
-}
-
 bool HTMLDocumentParser::ShouldPumpTokenizerNowForFinishAppend() const {
-  if (task_runner_state_->GetMode() !=
-          ParserSynchronizationPolicy::kAllowDeferredParsing ||
-      task_runner_state_->ShouldComplete()) {
-    return true;
-  }
-  if (!base::FeatureList::IsEnabled(features::kProcessHtmlDataImmediately)) {
-    return false;
-  }
-
-  // When a debugger is attached a nested message loop may be created during
-  // commit. Processing the data now can lead to unexpected states.
-  // TODO(https://crbug.com/1364695): see if this limitation can be removed.
-  if (auto* sink = probe::ToCoreProbeSink(GetDocument())) {
-    if (sink->HasAgentsGlobal(CoreProbeSink::kDevToolsSession)) {
-      return false;
-    }
-  }
-
-  if (GetDocument()->IsInOutermostMainFrame()) {
-    if (!features::kProcessHtmlDataImmediatelyMainFrame.Get()) {
-      return false;
-    }
-  } else if (!features::kProcessHtmlDataImmediatelyChildFrame.Get()) {
-    return false;
-  }
-
-  return did_pump_tokenizer_
-             ? features::kProcessHtmlDataImmediatelySubsequentChunks.Get()
-             : features::kProcessHtmlDataImmediatelyFirstChunk.Get();
+  return task_runner_state_->GetMode() !=
+             ParserSynchronizationPolicy::kAllowDeferredParsing ||
+         task_runner_state_->ShouldComplete();
 }
 
 ALWAYS_INLINE bool HTMLDocumentParser::ShouldCheckTimeBudget(

@@ -40,20 +40,6 @@
 namespace blink {
 namespace {
 
-InlineScriptStreamer* GetInlineScriptStreamer(const String& source,
-                                              Document& document) {
-  ScriptableDocumentParser* scriptable_parser =
-      document.GetScriptableDocumentParser();
-  if (!scriptable_parser) {
-    return nullptr;
-  }
-
-  // The inline script streamers are keyed by the full source text to make sure
-  // the script that was parsed in the background scanner exactly matches the
-  // script we want to compile here.
-  return scriptable_parser->TakeInlineScriptStreamer(source);
-}
-
 }  // namespace
 
 // <specdef href="https://html.spec.whatwg.org/C/#fetch-a-classic-script">
@@ -235,14 +221,10 @@ bool ClassicPendingScript::IsEligibleForLowPriorityAsyncScriptExecution()
     const {
   DCHECK_EQ(GetSchedulingType(), ScriptSchedulingType::kAsync);
 
-  static const bool feature_enabled =
-      base::FeatureList::IsEnabled(
-          features::kLowPriorityAsyncScriptExecution) &&
+  static const bool has_enough_memory =
       !base::SysInfo::IsLowEndDevice() &&
-      (base::SysInfo::AmountOfPhysicalMemory().InGiBF() >=
-       features::kMinimumPhysicalMemoryForLowPriorityAsyncScriptExecution
-           .Get());
-  if (!feature_enabled) {
+      base::SysInfo::AmountOfPhysicalMemory().InGiBF() >= 3.0;
+  if (!has_enough_memory) {
     return false;
   }
 
@@ -254,20 +236,15 @@ bool ClassicPendingScript::IsEligibleForLowPriorityAsyncScriptExecution()
 
   // Most LCP elements are provided by the main frame, and delaying subframe's
   // resources seems not to improve LCP.
-  const bool main_frame_only =
-      features::kLowPriorityAsyncScriptExecutionMainFrameOnlyParam.Get();
-  if (main_frame_only && !element_document->IsInOutermostMainFrame()) {
+  if (!element_document->IsInOutermostMainFrame()) {
     return false;
   }
 
-  const base::TimeDelta feature_limit =
-      features::kLowPriorityAsyncScriptExecutionFeatureLimitParam.Get();
-  if (!feature_limit.is_zero() &&
-      element_document->GetStartTime().Elapsed() > feature_limit) {
+  if (element_document->GetStartTime().Elapsed() > base::Seconds(3)) {
     return false;
   }
 
-  // Do not enable kLowPriorityAsyncScriptExecution on reload.
+  // Not on reload.
   // No specific reason to use element document here instead of context
   // document though.
   Document& top_document = element_document->TopDocument();
@@ -276,19 +253,8 @@ bool ClassicPendingScript::IsEligibleForLowPriorityAsyncScriptExecution()
     return false;
   }
 
-  const bool disable_when_lcp_not_in_html =
-      features::kLowPriorityAsyncScriptExecutionDisableWhenLcpNotInHtmlParam
-          .Get();
-  if (disable_when_lcp_not_in_html && !top_document.IsLcpElementFoundInHtml()) {
-    // If LCP element isn't found in main document HTML during preload scanning,
-    // disable delaying.
-    return false;
-  }
-
-  const bool cross_site_only =
-      features::kLowPriorityAsyncScriptExecutionCrossSiteOnlyParam.Get();
-  if (cross_site_only && GetResource() &&
-      element_document->GetExecutionContext()) {
+  // Same-site scripts are not delayed.
+  if (GetResource() && element_document->GetExecutionContext()) {
     scoped_refptr<const SecurityOrigin> url_origin =
         SecurityOrigin::Create(GetResource()->Url());
     if (url_origin->IsSameSiteWith(
@@ -309,64 +275,18 @@ bool ClassicPendingScript::IsEligibleForLowPriorityAsyncScriptExecution()
     return false;
   }
 
-  bool is_ad_resource =
-      GetResource() && GetResource()->GetResourceRequest().IsAdResource();
-  switch (features::kLowPriorityAsyncScriptExecutionTargetParam.Get()) {
-    case features::AsyncScriptExperimentalSchedulingTarget::kAds:
-      if (!is_ad_resource) {
-        return false;
-      }
-      break;
-    case features::AsyncScriptExperimentalSchedulingTarget::kNonAds:
-      if (is_ad_resource) {
-        return false;
-      }
-      break;
-    case features::AsyncScriptExperimentalSchedulingTarget::kBoth:
-      break;
-  }
-
-  const bool exclude_non_parser_inserted =
-      features::kLowPriorityAsyncScriptExecutionExcludeNonParserInsertedParam
-          .Get();
-  if (exclude_non_parser_inserted && !parser_inserted()) {
+  if (GetResource() && GetResource()->GetResourceRequest().IsAdResource()) {
     return false;
   }
 
-  const bool exclude_scripts_via_document_write =
-      features::kLowPriorityAsyncScriptExecutionExcludeDocumentWriteParam.Get();
-  if (exclude_scripts_via_document_write && is_in_document_write()) {
+  if (is_in_document_write()) {
     return false;
   }
 
-  const bool opt_out_low =
-      features::kLowPriorityAsyncScriptExecutionOptOutLowFetchPriorityHintParam
-          .Get();
-  const bool opt_out_auto =
-      features::kLowPriorityAsyncScriptExecutionOptOutAutoFetchPriorityHintParam
-          .Get();
-  const bool opt_out_high =
-      features::kLowPriorityAsyncScriptExecutionOptOutHighFetchPriorityHintParam
-          .Get();
-
-  if (GetResource()) {
-    switch (GetResource()->GetResourceRequest().GetFetchPriorityHint()) {
-      case mojom::blink::FetchPriorityHint::kLow:
-        if (opt_out_low) {
-          return false;
-        }
-        break;
-      case mojom::blink::FetchPriorityHint::kAuto:
-        if (opt_out_auto) {
-          return false;
-        }
-        break;
-      case mojom::blink::FetchPriorityHint::kHigh:
-        if (opt_out_high) {
-          return false;
-        }
-        break;
-    }
+  if (GetResource() &&
+      GetResource()->GetResourceRequest().GetFetchPriorityHint() ==
+          mojom::blink::FetchPriorityHint::kHigh) {
+    return false;
   }
 
   return true;
@@ -501,32 +421,15 @@ ClassicScript* ClassicPendingScript::GetSource() const {
 
   TRACE_EVENT0("blink", "ClassicPendingScript::GetSource");
   if (!is_external_) {
-    InlineScriptStreamer* streamer = nullptr;
-    // We only create an inline cache handler for html-embedded scripts, not
-    // for scripts produced by document.write, or not parser-inserted. This is
-    // because we expect those to be too dynamic to benefit from caching.
-    // TODO(leszeks): ScriptSourceLocationType was previously only used for UMA,
-    // so it's a bit of a layer violation to use it for affecting cache
-    // behaviour. We should decide whether it is ok for this parameter to be
-    // used for behavioural changes (and if yes, update its documentation), or
-    // otherwise trigger this behaviour differently.
-    Document* element_document = OriginalElementDocument();
-    if (source_location_type_ == ScriptSourceLocationType::kInline &&
-        element_document && element_document->IsActive()) {
-      streamer = GetInlineScriptStreamer(source_text_for_inline_script_,
-                                         *element_document);
-    }
-
     DCHECK(!GetResource());
+        GetSchedulingType(), /*can_use_streamer=*/false,
 
     return ClassicScript::Create(
         source_text_for_inline_script_,
         ClassicScript::StripFragmentIdentifier(source_url_for_inline_script_),
         base_url_for_inline_script_, options_, source_location_type_,
         SanitizeScriptErrors::kDoNotSanitize, nullptr, StartingPosition(),
-        streamer ? ScriptStreamer::NotStreamingReason::kInvalid
-                 : ScriptStreamer::NotStreamingReason::kInlineScript,
-        streamer);
+        ScriptStreamer::NotStreamingReason::kInlineScript);
   }
 
   DCHECK(classic_script_);

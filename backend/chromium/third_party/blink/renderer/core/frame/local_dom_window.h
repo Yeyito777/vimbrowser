@@ -477,9 +477,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   // Whether the window is credentialless or not.
   bool credentialless() const;
 
-  bool IsInFencedFrame() const override;
-
-
   CrashReportContext* crashReport();
 
   CloseWatcher::WatcherStack* closewatcher_stack() {
@@ -639,9 +636,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   // due to back-forward cache. This number gets reset when the frame gets out
   // of the back-forward cache.
   size_t total_bytes_buffered_while_in_back_forward_cache_ = 0;
-
-  // Collection of fenced frame APIs.
-  // https://github.com/shivanigithub/fenced-frame/issues/14
 
   Member<CrashReportContext> crash_report_storage_;
 

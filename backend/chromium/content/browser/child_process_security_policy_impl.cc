@@ -178,12 +178,6 @@ base::debug::CrashKeyString* GetCanAccessDataFailureReasonKey() {
   return crash_key;
 }
 
-base::debug::CrashKeyString* GetCanAccessDataKeepAliveDurationKey() {
-  static auto* keep_alive_duration_key = base::debug::AllocateCrashKeyString(
-      "keep_alive_duration", base::debug::CrashKeySize::Size256);
-  return keep_alive_duration_key;
-}
-
 base::debug::CrashKeyString* GetCanAccessDataShutdownDelayRefCountKey() {
   static auto* shutdown_delay_key = base::debug::AllocateCrashKeyString(
       "shutdown_delay_ref_count", base::debug::CrashKeySize::Size32);
@@ -213,7 +207,6 @@ void LogCanAccessDataForOriginCrashKeys(
     const std::string& killed_process_origin_lock,
     const std::string& requested_origin,
     const std::string& failure_reason,
-    const std::string& keep_alive_durations,
     const std::string& shutdown_delay_ref_count,
     const std::string& process_rfh_count,
     const std::string& committed_origin_list,
@@ -226,8 +219,6 @@ void LogCanAccessDataForOriginCrashKeys(
                                  requested_origin);
   base::debug::SetCrashKeyString(GetCanAccessDataFailureReasonKey(),
                                  failure_reason);
-  base::debug::SetCrashKeyString(GetCanAccessDataKeepAliveDurationKey(),
-                                 keep_alive_durations);
   base::debug::SetCrashKeyString(GetCanAccessDataShutdownDelayRefCountKey(),
                                  shutdown_delay_ref_count);
   base::debug::SetCrashKeyString(GetCanAccessDataProcessRFHCount(),
@@ -409,8 +400,7 @@ bool ChildProcessSecurityPolicyImpl::Handle::CanAccessDataForOrigin(
   if (!child_id_) {
     LogCanAccessDataForOriginCrashKeys(
         "(unknown)", "(unknown)", origin.GetDebugString(), "handle_not_valid",
-        "no_keep_alive_durations", "no shutdown delay ref count",
-        "no process rfh count", "(unknown)",
+        "no shutdown delay ref count", "no process rfh count", "(unknown)",
         AccessTypeToString(AccessType::kCanAccessDataForCommittedOrigin));
     return false;
   }
@@ -1043,7 +1033,7 @@ void ChildProcessSecurityPolicyImpl::AddForTesting(
   Add(child_id, browser_context);
   LockProcess(IsolationContext(
                   BrowsingInstanceId(1), browser_context,
-                  /*is_guest=*/false, /*is_fenced=*/false,
+                  /*is_guest=*/false,
                   OriginAgentClusterIsolationState::CreateForDefaultIsolation(
                       browser_context)),
               child_id,
@@ -2033,17 +2023,17 @@ bool ChildProcessSecurityPolicyImpl::PerformJailAndCitadelChecks(
     out_failure_reason +=
         base::StringPrintf("[BI=%d]", browsing_instance_id.GetUnsafeValue());
 
-    // Use the actual process lock's state to compute `is_guest` and `is_fenced`
-    // for the expected process lock's `isolation_context`. Guest status and
-    // fenced status doesn't currently influence the outcome of this access
-    // check, and even if it did, `url` wouldn't be sufficient to tell whether
-    // the request belongs solely to a guest (or non-guest) or fenced process.
-    // Note that a guest isn't allowed to access data outside of its own
-    // StoragePartition, but this is enforced by other means (e.g., resource
-    // access APIs can't name an alternate StoragePartition).
-    IsolationContext isolation_context(
-        browsing_instance_id, browser_context, actual_process_lock.is_guest(),
-        actual_process_lock.is_fenced(), default_isolation_state);
+    // Use the actual process lock's state to compute `is_guest` for
+    // the expected process lock's `isolation_context`. Guest status doesn't
+    // currently influence the outcome of this access check, and even if it did,
+    // `url` wouldn't be sufficient to tell whether the request belongs solely
+    // to a guest (or non-guest) process. Note that a guest isn't allowed to
+    // access data outside of its own StoragePartition, but this is enforced by
+    // other means (e.g., resource access APIs can't name an alternate
+    // StoragePartition).
+    IsolationContext isolation_context(browsing_instance_id, browser_context,
+                                       actual_process_lock.is_guest(),
+                                       default_isolation_state);
 
     // NOTE: If we're on the IO thread, the call to ProcessLock::Create() below
     // will return a ProcessLock with an (internally) identical site_url, one
@@ -2330,20 +2320,15 @@ bool ChildProcessSecurityPolicyImpl::CanAccessMaybeOpaqueOrigin(
     }
   }
 
-  // Record the duration of KeepAlive requests to include in the crash keys.
-  std::string keep_alive_durations;
   std::string shutdown_delay_ref_count;
   std::string process_rfh_count;
   if (BrowserThread::CurrentlyOn(BrowserThread::UI)) {
     if (auto* process = RenderProcessHostImpl::FromID(child_id)) {
-      keep_alive_durations = process->GetKeepAliveDurations();
       shutdown_delay_ref_count =
           base::NumberToString(process->GetShutdownDelayRefCount());
       process_rfh_count =
           base::NumberToString(process->GetRenderFrameHostCount());
     }
-  } else {
-    keep_alive_durations = "no durations available: on IO thread.";
   }
 
   // Returning false here will often result in a renderer kill.  Set some crash
@@ -2354,7 +2339,7 @@ bool ChildProcessSecurityPolicyImpl::CanAccessMaybeOpaqueOrigin(
       expected_process_lock.ToString(),
       GetKilledProcessOriginLock(security_state),
       url.DeprecatedGetOriginAsURL().spec(), failure_reason,
-      keep_alive_durations, shutdown_delay_ref_count, process_rfh_count,
+      shutdown_delay_ref_count, process_rfh_count,
       GetCommittedOriginsForCrashKey(security_state),
       AccessTypeToString(access_type));
   if (failure_reason == "no_security_state") {

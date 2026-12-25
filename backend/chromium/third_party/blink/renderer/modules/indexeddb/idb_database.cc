@@ -66,9 +66,6 @@ namespace blink {
 
 namespace {
 
-BASE_FEATURE(kIDBDatabaseExternalMemoryAccounting,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 }  // namespace
 
 const char IDBDatabase::kIndexDeletedErrorMessage[] =
@@ -117,19 +114,6 @@ IDBDatabase::IDBDatabase(
       database_remote_(context),
       scheduling_priority_(connection_priority),
       callbacks_receiver_(this, context) {
-  if (base::FeatureList::IsEnabled(kIDBDatabaseExternalMemoryAccounting)) {
-    if (v8::Isolate* isolate = v8::Isolate::TryGetCurrent()) {
-      // This object indirectly retains memory in the browser process via
-      // `database_remote_` (mostly internal Mojo structures for
-      // IndexedDBClientStateChecker, IDBDatabase, and DatabaseCallbacks). The
-      // size was derived empirically by measuring the browser process memory
-      // delta from retaining 100k connections in a renderer process.
-      constexpr base::ByteSize kExternalMemorySize = base::KiBU(90);
-      external_memory_accounter_.Increase(isolate,
-                                          kExternalMemorySize.InBytes());
-    }
-  }
-
   database_remote_.Bind(std::move(pending_database),
                         context->GetTaskRunner(TaskType::kDatabaseAccess));
   callbacks_receiver_.Bind(std::move(callbacks_receiver),
@@ -145,7 +129,6 @@ IDBDatabase::IDBDatabase(
 }
 
 IDBDatabase::~IDBDatabase() {
-  ClearExternalMemory();
 }
 
 void IDBDatabase::Trace(Visitor* visitor) const {
@@ -480,7 +463,6 @@ void IDBDatabase::CloseConnection() {
   DCHECK(transactions_.empty());
 
   if (database_remote_.is_bound()) {
-    ClearExternalMemory();
     database_remote_.reset();
   }
 
@@ -579,7 +561,6 @@ void IDBDatabase::ContextDestroyed() {
   // normal close() since that may wait on transactions which require a
   // round trip to the back-end to abort.
   if (database_remote_.is_bound()) {
-    ClearExternalMemory();
     database_remote_.reset();
   }
 }
@@ -783,12 +764,6 @@ void IDBDatabase::OnSchedulerLifecycleStateChanged(
   scheduling_priority_ = new_priority;
   if (database_remote_) {
     database_remote_->UpdatePriority(scheduling_priority_);
-  }
-}
-
-void IDBDatabase::ClearExternalMemory() {
-  if (v8::Isolate* isolate = v8::Isolate::TryGetCurrent()) {
-    external_memory_accounter_.Clear(isolate);
   }
 }
 

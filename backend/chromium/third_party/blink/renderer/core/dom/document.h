@@ -80,7 +80,6 @@
 #include "third_party/blink/renderer/core/dom/tree_scope.h"
 #include "third_party/blink/renderer/core/dom/user_action_element_set.h"
 #include "third_party/blink/renderer/core/editing/forward.h"
-#include "third_party/blink/renderer/core/frame/widget_creation_observer.h"
 #include "third_party/blink/renderer/core/html/forms/listed_element.h"
 #include "third_party/blink/renderer/core/html/parser/parser_synchronization_policy.h"
 #include "third_party/blink/renderer/platform/geometry/physical_offset.h"
@@ -246,7 +245,6 @@ class StyleEngine;
 class StylePropertyMapReadOnly;
 class StyleResolver;
 class Text;
-class TextAutosizer;
 class TransformSource;
 class TreeWalker;
 class TrustedHTML;
@@ -343,7 +341,6 @@ struct UnloadEventTimingInfo {
 class CORE_EXPORT Document : public ContainerNode,
                              public TreeScope,
                              public UseCounter,
-                             public WidgetCreationObserver,
                              public Supplementable<Document> {
   DEFINE_WRAPPERTYPEINFO();
 
@@ -1365,8 +1362,6 @@ class CORE_EXPORT Document : public ContainerNode,
   bool IsDNSPrefetchEnabled() const { return is_dns_prefetch_enabled_; }
   void ParseDNSPrefetchControlHeader(const String&);
 
-  void MarkFirstPaint();
-  void OnLargestContentfulPaintUpdated();
   void OnPrepareToStopParsing();
   void FinishedParsing();
 
@@ -1504,8 +1499,6 @@ class CORE_EXPORT Document : public ContainerNode,
   void InitDNSPrefetch();
 
   bool IsInDocumentWrite() const { return write_recursion_depth_ > 0; }
-
-  TextAutosizer* GetTextAutosizer();
 
   ScriptValue registerElement(ScriptState*,
                               const AtomicString& name,
@@ -1770,7 +1763,7 @@ class CORE_EXPORT Document : public ContainerNode,
     return slot_assignment_recalc_depth_ == 1;
   }
 
-  bool IsFocusAllowed(FocusTrigger trigger) const;
+  bool IsFocusAllowed() const;
 
   LazyLoadMediaObserver& EnsureLazyLoadMediaObserver();
 
@@ -1968,19 +1961,12 @@ class CORE_EXPORT Document : public ContainerNode,
                              SetHTMLOptions* options,
                              ExceptionState& exception_state);
 
-  // Delays execution of pending async scripts until a milestone is reached.
-  // Used in conjunction with kDelayAsyncScriptExecution experiment.
-  void DelayAsyncScriptExecution();
-  void ResumeAsyncScriptExecution();
-
   // This method should only be called when the document is top-level and it is
   // rendering static media like video or images.
   void SetOverrideSiteForCookiesForCSPMedia(bool value);
 
   // Flags to determine if LCPP ElementLocator matched during
   // HTML preload scanning.
-  void SetLcpElementFoundInHtml(bool found);
-  bool IsLcpElementFoundInHtml();
 
   // Adds/removes an element to the set of elements that need shadow tree
   // creation on the next layout.
@@ -2012,9 +1998,6 @@ class CORE_EXPORT Document : public ContainerNode,
     ~VisitedLinkPassKey() = default;
   };
   net::SchemefulSite GetCachedTopFrameSite(VisitedLinkPassKey);
-
-  // WidgetCreationObserver implementation
-  void OnLocalRootWidgetCreated() override;
 
   // https://dom.spec.whatwg.org/#effective-global-custom-element-registry
   // A document's effective global custom element registry is its own registry
@@ -2192,13 +2175,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   void ExecuteScriptsWaitingForResources();
   void ExecuteJavaScriptUrls();
-
-  enum class MilestoneForDelayedAsyncScript {
-    kFirstPaint,
-    kFinishedParsing,
-    kLcpCandidate,
-  };
-  void MaybeExecuteDelayedAsyncScripts(MilestoneForDelayedAsyncScript);
 
   void LoadEventDelayTimerFired(TimerBase*);
   void PluginLoadingTimerFired(TimerBase*);
@@ -2632,7 +2608,6 @@ class CORE_EXPORT Document : public ContainerNode,
   unsigned write_recursion_depth_ = 0;
 
   Member<ScriptedAnimationController> scripted_animation_controller_;
-  Member<TextAutosizer> text_autosizer_;
 
   void ElementDataCacheClearTimerFired(TimerBase*);
   HeapTaskRunnerTimer<Document> element_data_cache_clear_timer_;

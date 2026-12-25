@@ -220,7 +220,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       size_t page_count = 0,
       bool skip_unload_handlers = false,
       bool ignore_workers = false,
-      bool ignore_keep_alive = false,
       bool ignore_pending_reuse = false,
       bool use_outermost_main_frame_check = false) override;
   const base::Process& GetProcess() override;
@@ -256,7 +255,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   void BindReceiver(mojo::GenericPendingReceiver receiver) override;
   const base::TimeTicks& GetLastInitTime() override;
   base::Process::Priority GetPriority() const override;
-  std::string GetKeepAliveDurations() const override;
   size_t GetShutdownDelayRefCount() const override;
   int GetRenderFrameHostCount() const override;
   void RegisterRenderFrameHost(
@@ -362,31 +360,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   static void RegisterHost(int host_id, RenderProcessHost* host);
   static void UnregisterHost(int host_id);
 
-  // "Keep alive ref count" represents the number of the customers of this
-  // render process who wish the renderer process to be alive. While the ref
-  // count is positive, |this| object will keep the renderer process alive,
-  // unless DisableRefCounts() is called. |handle_id| is a unique identifier
-  // associated with each keep-alive request.
-  // TODO(wjmaclean): Remove |handle_id| once the causes behind
-  // https://crbug.com/1148542 are known.
-  //
-  // Here is the list of users:
-  //  - Keepalive request (if the KeepAliveRendererForKeepaliveRequests
-  //    feature is enabled):
-  //    When a fetch request with keepalive flag
-  //    (https://fetch.spec.whatwg.org/#request-keepalive-flag) specified is
-  //    pending, it wishes the renderer process to be kept alive.
-  //  - Unload handlers:
-  //    Keeps the process alive briefly to give subframe unload handlers a
-  //    chance to execute after their parent frame navigates or is detached.
-  //    See https://crbug.com/852204.
-  //  - Process reuse timer (experimental):
-  //    Keeps the process alive for a set period of time in case it can be
-  //    reused for the same site. See https://crbug.com/894253.
-  void IncrementKeepAliveRefCount(uint64_t handle_id_);
-  void DecrementKeepAliveRefCount(uint64_t handle_id_);
-
-  int keep_alive_ref_count() const { return keep_alive_ref_count_; }
   int worker_ref_count() const { return worker_ref_count_; }
 
   // See `navigation_state_keepalive_count_`.
@@ -515,6 +488,7 @@ class CONTENT_EXPORT RenderProcessHostImpl
   };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/browser/histograms.xml:SpareProcessMaybeTakeAction)
 
+    // kFetchKeepAlive = 5, no longer used
   // Gets the platform-specific limit. Used by GetMaxRendererProcessCount().
   static size_t GetPlatformMaxRendererProcessCount();
 
@@ -983,24 +957,20 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // swapping. See blink::DiskDataAllocator for uses.
   void ProvideSwapFileForRenderer();
 
-  // True when |keep_alive_ref_count_|, |worker_ref_count_|,
-  // |shutdown_delay_ref_count_|, and |pending_reuse_ref_count_| are all zero.
+  // True when |worker_ref_count_|, |shutdown_delay_ref_count_|,
+  // |pending_reuse_ref_count_| and |navigation_state_keepalive_count_| are all
+  // zero.
   bool AreAllRefCountsZero();
-
 
   mojo::OutgoingInvitation mojo_invitation_;
 
-  // These cover mutually-exclusive cases. While keep-alive is time-based,
-  // workers are not. Shutdown-delay is also time-based, but uses a different
-  // delay time. |pending_reuse_ref_count_| is not time-based and is used when
-  // the process needs to be kept alive because it will be reused soon.
+  // These cover mutually-exclusive cases. Shutdown-delay is time-based, workers
+  // are not. |pending_reuse_ref_count_| is not time-based and is used when the
+  // process needs to be kept alive because it will be reused soon.
   // Attached documents are tracked via |listeners_| below.
-  int keep_alive_ref_count_ = 0;
   int worker_ref_count_ = 0;
   int shutdown_delay_ref_count_ = 0;
   int pending_reuse_ref_count_ = 0;
-  // We track the start-time for each |handle_id|, for crashkey reporting.
-  base::flat_map<uint64_t, base::Time> keep_alive_start_times_;
 
   // Count of NavigationStateKeepAlives that depend on state tied to this
   // RenderProcessHost. This is related to SiteInstanceGroup::keep_alive_count_,
@@ -1011,8 +981,8 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // NavigationStateKeepAlives in other processes in the same StoragePartition.
   int navigation_state_keepalive_count_ = 0;
 
-  // Set in DisableRefCounts(). When true, |keep_alive_ref_count_| and
-  // |worker_ref_count_|, |shutdown_delay_ref_count_|, and
+  // Set in DisableRefCounts(). When true, |worker_ref_count_|,
+  // |shutdown_delay_ref_count_|, and
   // |pending_reuse_ref_count_| must no longer be modified.
   bool are_ref_counts_disabled_ = false;
 

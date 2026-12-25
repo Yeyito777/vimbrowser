@@ -110,7 +110,6 @@
 #include "third_party/blink/renderer/core/html/plugin_document.h"
 #include "third_party/blink/renderer/core/input/context_menu_allowed_scope.h"
 #include "third_party/blink/renderer/core/input/event_handler.h"
-#include "third_party/blink/renderer/core/input/touch_action_util.h"
 #include "third_party/blink/renderer/core/layout/hit_test_location.h"
 #include "third_party/blink/renderer/core/layout/hit_test_request.h"
 #include "third_party/blink/renderer/core/layout/layout_box.h"
@@ -165,7 +164,6 @@
 #include "ui/base/mojom/window_show_state.mojom-blink.h"
 #include "ui/gfx/geometry/mojom/geometry.mojom-forward.h"
 #include "ui/gfx/geometry/point_conversions.h"
-
 
 #if BUILDFLAG(IS_MAC)
 #include "third_party/blink/renderer/core/editing/substring_util.h"
@@ -234,13 +232,6 @@ viz::FrameSinkId GetRemoteFrameSinkId(const HitTestResult& result) {
   return remote_frame->GetFrameSinkId();
 }
 
-bool& InputDisabledPerBrowsingContextGroup(
-    const base::UnguessableToken& token) {
-  using BrowsingContextGroupMap = std::map<base::UnguessableToken, bool>;
-  DEFINE_STATIC_LOCAL(BrowsingContextGroupMap, values, ());
-  return values[token];
-}
-
 }  // namespace
 
 // WebFrameWidget ------------------------------------------------------------
@@ -248,29 +239,9 @@ bool& InputDisabledPerBrowsingContextGroup(
 bool WebFrameWidgetImpl::ignore_input_events_ = false;
 
 // static
-void WebFrameWidgetImpl::SetIgnoreInputEvents(
-    const base::UnguessableToken& browsing_context_group_token,
-    bool value) {
-  if (base::FeatureList::IsEnabled(
-          features::kPausePagesPerBrowsingContextGroup)) {
-    CHECK_NE(InputDisabledPerBrowsingContextGroup(browsing_context_group_token),
-             value);
-    InputDisabledPerBrowsingContextGroup(browsing_context_group_token) = value;
-  } else {
-    CHECK_NE(ignore_input_events_, value);
-    ignore_input_events_ = value;
-  }
-}
-
-// static
-bool WebFrameWidgetImpl::IgnoreInputEvents(
-    const base::UnguessableToken& browsing_context_group_token) {
-  if (base::FeatureList::IsEnabled(
-          features::kPausePagesPerBrowsingContextGroup)) {
-    return InputDisabledPerBrowsingContextGroup(browsing_context_group_token);
-  } else {
-    return ignore_input_events_;
-  }
+void WebFrameWidgetImpl::SetIgnoreInputEvents(bool value) {
+  CHECK_NE(ignore_input_events_, value);
+  ignore_input_events_ = value;
 }
 
 WebFrameWidgetImpl::WebFrameWidgetImpl(
@@ -288,7 +259,6 @@ WebFrameWidgetImpl::WebFrameWidgetImpl(
     bool hidden,
     bool never_composited,
     bool is_for_child_local_root,
-    bool is_for_nested_main_frame,
     bool is_for_scalable_page)
     : widget_base_(std::make_unique<WidgetBase>(
           /*widget_base_client=*/this,
@@ -297,15 +267,13 @@ WebFrameWidgetImpl::WebFrameWidgetImpl(
           task_runner,
           hidden,
           never_composited,
-          /*is_embedded=*/is_for_child_local_root || is_for_nested_main_frame,
+          /*is_embedded=*/is_for_child_local_root,
           is_for_scalable_page)),
       frame_sink_id_(frame_sink_id),
       input_target_receivers_(this, nullptr),
       is_for_child_local_root_(is_for_child_local_root),
       is_for_scalable_page_(is_for_scalable_page) {
   DCHECK(task_runner);
-  if (is_for_nested_main_frame)
-    main_data().is_for_nested_main_frame = is_for_nested_main_frame;
   frame_widget_host_.Bind(std::move(frame_widget_host), task_runner);
   receiver_.Bind(std::move(frame_widget), task_runner);
 }
@@ -326,10 +294,6 @@ void WebFrameWidgetImpl::BindLocalRoot(WebLocalFrame& local_root) {
         MakeGarbageCollected<AnimationFrameTimingMonitor>(
             *this, local_root_->GetFrame()->GetProbeSink());
   }
-}
-
-bool WebFrameWidgetImpl::ForTopMostMainFrame() const {
-  return ForMainFrame() && !main_data().is_for_nested_main_frame;
 }
 
 void WebFrameWidgetImpl::Close(DetachReason detach_reason) {
@@ -354,10 +318,7 @@ void WebFrameWidgetImpl::Close(DetachReason detach_reason) {
   // for LayerTreeView if we're closing because of a navigation. This is to
   // prevent delaying the navigation commit, as releasing the LayerTreeView
   // resources blocks on the compositor thread.
-  bool delay_release =
-      (base::FeatureList::IsEnabled(
-           blink::features::kDelayLayerTreeViewDeletionOnLocalSwap) &&
-       detach_reason == DetachReason::kNavigation);
+  bool delay_release = detach_reason == DetachReason::kNavigation;
   widget_base_->Shutdown(delay_release);
   widget_base_.reset();
   // These WeakPtrs must be invalidated for WidgetInputHandlerManager at the
@@ -1292,10 +1253,6 @@ bool WebFrameWidgetImpl::IsScrollGestureActive() const {
   return is_scroll_gesture_active_;
 }
 
-void WebFrameWidgetImpl::OnDevToolsSessionConnectionChanged(bool attached) {
-  widget_base_->OnDevToolsSessionConnectionChanged(attached);
-}
-
 WebInputMethodController*
 WebFrameWidgetImpl::GetActiveWebInputMethodController() const {
   WebLocalFrameImpl* local_frame =
@@ -1398,8 +1355,7 @@ void WebFrameWidgetImpl::DidObserveFirstScrollDelay(
 }
 
 bool WebFrameWidgetImpl::ShouldIgnoreInputEvents() {
-  CHECK(GetPage());
-  return IgnoreInputEvents(GetPage()->BrowsingContextGroupToken());
+  return ignore_input_events_;
 }
 
 std::unique_ptr<cc::LayerTreeFrameSink>
@@ -1542,8 +1498,6 @@ void WebFrameWidgetImpl::UpdateVisualProperties(
   // VisualProperties waterfall, instead of coming to each WebFrameWidgetImpl
   // independently.
   // https://developer.mozilla.org/en-US/docs/Web/CSS/@media/display-mode
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-#endif
   SetDisplayMode(visual_properties.display_mode);
   SetWindowShowState(visual_properties.window_show_state);
   SetResizable(visual_properties.resizable);
@@ -1599,7 +1553,7 @@ void WebFrameWidgetImpl::UpdateVisualProperties(
   // All non-top-level Widgets (child local-root frames, GuestViews,
   // etc.) propagate and consume the page scale factor as "external", meaning
   // that it comes from the top level widget's page scale.
-  if (!ForTopMostMainFrame()) {
+  if (!ForMainFrame()) {
     // The main frame controls the page scale factor, from blink. For other
     // frame widgets, the page scale from pinch zoom and compositing scale is
     // received from its parent as part of the visual properties here. While
@@ -1696,7 +1650,7 @@ void WebFrameWidgetImpl::ApplyVisualPropertiesSizing(
 
   virtual_keyboard_resize_height_device_px_ =
       visual_properties.virtual_keyboard_resize_height_device_px;
-  DCHECK(!virtual_keyboard_resize_height_device_px_ || ForTopMostMainFrame());
+  DCHECK(!virtual_keyboard_resize_height_device_px_ || ForMainFrame());
 
   if (ForMainFrame()) {
     if (!AutoResizeMode()) {
@@ -2336,7 +2290,7 @@ void WebFrameWidgetImpl::BeginCommitCompositorFrame() {
   }
   GetPage()->GetChromeClient().WillCommitCompositorFrame();
   probe::LayerTreePainted(LocalRootImpl()->GetFrame());
-  if (ForTopMostMainFrame()) {
+  if (ForMainFrame()) {
     Document* doc = local_root_->GetFrame()->GetDocument();
     bool tap_delay_enabled = doc->GetSettings()->GetViewportMetaEnabled() &&
                              !LayerTreeHost()->IsMobileOptimized();
@@ -3297,13 +3251,6 @@ float WebFrameWidgetImpl::TextZoomFactor() {
   return local_root_->GetFrame()->TextZoomFactor();
 }
 
-void WebFrameWidgetImpl::SetMainFrameOverlayColor(SkColor color) {
-  DCHECK(!local_root_->Parent());
-  DCHECK(local_root_->GetFrame()->IsMainFrame() &&
-         !local_root_->GetFrame()->IsInFencedFrameTree());
-  local_root_->GetFrame()->SetFrameColorOverlay(color);
-}
-
 void WebFrameWidgetImpl::AddEditCommandForNextKeyEvent(const WebString& name,
                                                        const WebString& value) {
   edit_commands_.push_back(mojom::blink::EditCommand::New(name, value));
@@ -3570,7 +3517,7 @@ void WebFrameWidgetImpl::ProcessTouchAction(WebTouchAction touch_action) {
 }
 
 void WebFrameWidgetImpl::DidHandleGestureEvent(const WebGestureEvent& event) {
-#if BUILDFLAG(IS_ANDROID) || defined(USE_AURA) || BUILDFLAG(IS_IOS)
+#if defined(USE_AURA)
   if (event.GetType() == WebInputEvent::Type::kGestureTap) {
     widget_base_->ShowVirtualKeyboard();
   } else if (event.GetType() == WebInputEvent::Type::kGestureLongPress) {
@@ -3679,7 +3626,6 @@ void WebFrameWidgetImpl::GetCompositionCharacterBoundsInWindow(
     bounds_in_dips->push_back(widget_base_->BlinkSpaceToEnclosedDIPs(rect));
   }
 }
-
 
 void WebFrameWidgetImpl::SetCompositionFromExistingText(
     int32_t start,
@@ -3977,7 +3923,6 @@ void WebFrameWidgetImpl::MoveCaret(const gfx::Point& point_in_dips) {
   focused_frame->MoveCaretSelection(
       widget_base_->DIPsToRoundedBlinkSpace(point_in_dips));
 }
-
 
 void WebFrameWidgetImpl::SelectAroundCaret(
     mojom::blink::SelectionGranularity granularity,
@@ -4513,7 +4458,7 @@ void WebFrameWidgetImpl::SetMayThrottleIfUndrawnFrames(
 }
 
 int WebFrameWidgetImpl::GetVirtualKeyboardResizeHeight() const {
-  DCHECK(!virtual_keyboard_resize_height_device_px_ || ForTopMostMainFrame());
+  DCHECK(!virtual_keyboard_resize_height_device_px_ || ForMainFrame());
   return virtual_keyboard_resize_height_device_px_;
 }
 
@@ -4537,15 +4482,6 @@ WebPlugin* WebFrameWidgetImpl::GetFocusedPluginContainer() {
 
 void WebFrameWidgetImpl::UpdateNavigationStateForCompositor(const KURL& url) {
   LayerTreeHost()->SetSourceURL(GURL(url));
-  PropagateHistorySequenceNumberToCompositor();
-}
-
-void WebFrameWidgetImpl::PropagateHistorySequenceNumberToCompositor() {
-  DocumentLoader* loader =
-      local_root_->GetFrame()->Loader().GetDocumentLoader();
-  CHECK(loader->GetHistoryItem());
-  LayerTreeHost()->SetPrimaryMainFrameItemSequenceNumber(
-      loader->GetHistoryItem()->ItemSequenceNumber());
 }
 
 bool WebFrameWidgetImpl::CanComposeInline() {

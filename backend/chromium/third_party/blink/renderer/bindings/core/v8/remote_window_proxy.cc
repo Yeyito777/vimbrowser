@@ -48,8 +48,7 @@ RemoteWindowProxy::RemoteWindowProxy(v8::Isolate* isolate,
                                      DOMWrapperWorld* world)
     : WindowProxy(isolate, frame, world) {}
 
-void RemoteWindowProxy::DisposeContext(Lifecycle next_status,
-                                       FrameReuseStatus) {
+void RemoteWindowProxy::DisposeContext(Lifecycle next_status) {
   DCHECK(next_status == Lifecycle::kV8MemoryIsForciblyPurged ||
          next_status == Lifecycle::kGlobalObjectIsDetached ||
          next_status == Lifecycle::kFrameIsDetached ||

@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/core/input/event_handling_util.h"
 
-#include "base/feature_list.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/input/web_mouse_event.h"
 #include "third_party/blink/renderer/core/dom/flat_tree_traversal.h"
@@ -113,16 +112,12 @@ bool ShouldDiscardEventTargetingFrame(const WebInputEvent& event,
   //   preventing mis-clicks. This behavior was added by:
   //   https://chromium-review.googlesource.com/c/chromium/src/+/1686824
   //
-  // - The feature flag kDiscardEventsToRecentlyMovedFrames expands this
-  //   behavior to all cross-origin iframes, regardless of whether they are
-  //   using IntersectionObserver V2.
-  //
   // There are two different mechanisms for tracking whether an iframe has moved
   // recently, for OOPIF and in-process iframes. For OOPIF's, frame movement is
   // tracked in the browser process using hit test data, and it's propagated in
   // event.GetModifiers(). For in-process iframes, frame movement is tracked
   // during lifecycle updates, in FrameView::UpdateViewportIntersection, and
-  // propagated via FrameView::RectInParentIsStable.
+  // propagated via FrameView::RectInParentIsStableForIOv2.
 
   bool should_discard = false;
   if (frame.IsCrossOriginToOutermostMainFrame()) {
@@ -131,11 +126,6 @@ bool ShouldDiscardEventTargetingFrame(const WebInputEvent& event,
           (event.GetModifiers() &
            WebInputEvent::kTargetFrameMovedRecentlyForIOv2) ||
           !frame.View()->RectInParentIsStableForIOv2(event.TimeStamp());
-    } else if (base::FeatureList::IsEnabled(
-                   features::kDiscardInputEventsToRecentlyMovedFrames)) {
-      should_discard =
-          (event.GetModifiers() & WebInputEvent::kTargetFrameMovedRecently) ||
-          !frame.View()->RectInParentIsStable(event.TimeStamp());
     }
   }
   if (should_discard) {

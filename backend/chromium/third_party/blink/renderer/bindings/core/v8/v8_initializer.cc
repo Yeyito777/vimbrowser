@@ -635,13 +635,9 @@ void ThrowRangeException(v8::Isolate* isolate, const char* message) {
   isolate->ThrowException(NewRangeException(isolate, message));
 }
 
-BASE_FEATURE(kWebAssemblyUnlimitedSyncCompilation,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 bool WasmModuleOverride(const v8::FunctionCallbackInfo<v8::Value>& args) {
   // Return false if we want the base behavior to proceed.
-  if (!IsMainThread() || args.Length() < 1 ||
-      base::FeatureList::IsEnabled(kWebAssemblyUnlimitedSyncCompilation)) {
+  if (!IsMainThread() || args.Length() < 1) {
     return false;
   }
   v8::Local<v8::Value> source = args[0];
@@ -666,8 +662,7 @@ bool WasmModuleOverride(const v8::FunctionCallbackInfo<v8::Value>& args) {
 
 bool WasmInstanceOverride(const v8::FunctionCallbackInfo<v8::Value>& args) {
   // Return false if we want the base behavior to proceed.
-  if (!IsMainThread() || args.Length() < 1 ||
-      base::FeatureList::IsEnabled(kWebAssemblyUnlimitedSyncCompilation)) {
+  if (!IsMainThread() || args.Length() < 1) {
     return false;
   }
   v8::Local<v8::Value> source = args[0];
@@ -1015,11 +1010,7 @@ v8::Isolate* V8Initializer::InitializeMainThread() {
 // reserved pages, followed by two guard pages, followed by the committed
 // memory for the stack, and the worker stack size need to be reduced
 // (https://crbug.com/1412239).
-#if defined(ARCH_CPU_32_BITS) && BUILDFLAG(IS_WIN)
-static const int kWorkerMaxStackSize = 492 * 1024;
-#else
 static const int kWorkerMaxStackSize = 500 * 1024;
-#endif
 
 void V8Initializer::InitializeWorker(v8::Isolate* isolate) {
   InitializeV8Common(isolate);

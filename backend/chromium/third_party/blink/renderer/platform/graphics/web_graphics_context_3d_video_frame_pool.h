@@ -34,8 +34,6 @@ class VideoFrame;
 
 namespace blink {
 
-PLATFORM_EXPORT BASE_DECLARE_FEATURE(kUseCopyToGpuMemoryBufferAsync);
-
 class WebGraphicsContext3DProviderWrapper;
 
 // A video frame pool that will use a WebGraphicsContext3D to do an accelerated

@@ -44,6 +44,7 @@
 #include "media/base/media_switches.h"
 #include "media/base/media_track.h"
 #include "services/media_session/public/mojom/media_session.mojom-blink.h"
+#include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/frame/user_activation_notification_type.mojom-shared.h"
@@ -139,9 +140,6 @@ using DocumentElementSetMap =
     HeapHashMap<WeakMember<Document>, Member<WeakMediaElementSet>>;
 
 namespace {
-
-// When enabled, CSS media queries are supported in <source> elements.
-BASE_FEATURE(kVideoSourceMediaQuerySupport, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // This enum is used to record histograms. Do not reorder.
 enum class MediaControlsShow {
@@ -2264,9 +2262,7 @@ bool HTMLMediaElement::SupportsSave() const {
     return false;
 
   // It is not useful to offer a save feature on local files.
-  if (url.IsLocalFile() ||
-      (base::FeatureList::IsEnabled(blink::features::kContentSchemeIsLocal) &&
-       url.ProtocolIs(url::kContentScheme))) {
+  if (url.IsLocalFile()) {
     return false;
   }
 
@@ -3282,8 +3278,7 @@ KURL HTMLMediaElement::SelectNextSourceChild(
     // 3. If candidate has a media attribute whose value does not match the
     // environment, then end the synchronous section, and jump down to the
     // failed with elements step below.
-    if (!source->MediaQueryMatches() &&
-        base::FeatureList::IsEnabled(kVideoSourceMediaQuerySupport)) {
+    if (!source->MediaQueryMatches()) {
       goto checkAgain;
     }
 
@@ -4312,9 +4307,8 @@ void HTMLMediaElement::AudioSourceProviderImpl::Wrap(
     web_audio_source_provider_->SetClient(nullptr);
 
   web_audio_source_provider_ = std::move(provider);
-  if (web_audio_source_provider_) {
+  if (web_audio_source_provider_)
     web_audio_source_provider_->SetClient(client_.Get());
-  }
 }
 
 void HTMLMediaElement::AudioSourceProviderImpl::SetClient(

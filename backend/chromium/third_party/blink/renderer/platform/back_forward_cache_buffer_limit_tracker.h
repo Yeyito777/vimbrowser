@@ -37,8 +37,6 @@ class PLATFORM_EXPORT BackForwardCacheBufferLimitTracker {
  private:
   BackForwardCacheBufferLimitTracker();
 
-  const size_t max_buffered_bytes_per_process_;
-
   base::Lock lock_;
 
   // The total bytes buffered by all network requests in frames or workers while

@@ -125,7 +125,6 @@
 #include "third_party/blink/public/mojom/mediastream/media_devices.mojom.h"
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
 #include "third_party/blink/public/mojom/notifications/notification_service.mojom.h"
-#include "third_party/blink/public/mojom/origin_trials/origin_trial_state_host.mojom.h"
 #include "third_party/blink/public/mojom/peerconnection/peer_connection_tracker.mojom.h"
 #include "third_party/blink/public/mojom/permissions/permission.mojom.h"
 #include "third_party/blink/public/mojom/picture_in_picture/picture_in_picture.mojom.h"
@@ -477,8 +476,8 @@ void BindFrameMedia(RenderFrameHost* host,
 
 // Registration must never capture a frame, renderer ID, document or origin.
 // Only the binding functions see the caller, after broker policy checks.
-void PopulateFrameBinders(bool allow_p2p,
-                          mojo::BinderMapWithContext<RenderFrameHost*>* map) {
+void PopulateFrameBinders(
+    mojo::BinderMapWithContext<RenderFrameHost*>* map) {
   // Register empty binders for interfaces not bound by content but requested
   // by blink.
   // This avoids renderer kills when no binder is found in the absence of the
@@ -550,12 +549,7 @@ void PopulateFrameBinders(bool allow_p2p,
           base::BindRepeating(&BlinkNotificationServiceImpl::Create)));
 
 #if BUILDFLAG(IS_P2P_ENABLED)
-  // WebRTC p2p connections are disallowed in fenced frames. Creation of
-  // RTCPeerConnection is already disabled in the renderer, so in theory this
-  // unbound interface should never present an issue.
-  if (allow_p2p) {
-    map->Add<network::mojom::P2PSocketManager>(&BindSocketManager);
-  }
+  map->Add<network::mojom::P2PSocketManager>(&BindSocketManager);
 #endif  // BUILDFLAG(IS_P2P_ENABLED)
 
   map->Add<blink::mojom::PeerConnectionTrackerHost>(
@@ -710,12 +704,6 @@ void PopulateFrameBinders(bool allow_p2p,
   map->Add<blink::mojom::SpeculationHost>(&SpeculationHostImpl::Bind);
   map->Add<blink::mojom::AnchorElementInteractionHost>(
       &AnchorElementInteractionHostImpl::Create);
-
-
-
-
-  map->Add<blink::mojom::OriginTrialStateHost>(
-      &OriginTrialStateHostImpl::Create);
   map->Add<blink::mojom::StorageAccessHandle>(&StorageAccessHandle::Create);
 
   // This should be last to allow overrides of any interface.
@@ -725,7 +713,7 @@ void PopulateFrameBinders(bool allow_p2p,
 }  // namespace
 
 struct FrameBinders::Registry final : base::RefCounted<Registry> {
-  explicit Registry(bool allow_p2p) { PopulateFrameBinders(allow_p2p, &map); }
+  Registry() { PopulateFrameBinders(&map); }
 
   mojo::BinderMapWithContext<RenderFrameHost*> map;
 
@@ -736,24 +724,15 @@ struct FrameBinders::Registry final : base::RefCounted<Registry> {
 
 FrameBinders::FrameBinders(RenderFrameHostImpl* host) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  // Fenced frames with unpartitioned local storage have a different
-  // capability set. Never make the first frame decide for the whole profile.
-  bool allow_p2p = false;
-#if BUILDFLAG(IS_P2P_ENABLED)
-  allow_p2p = !base::FeatureList::IsEnabled(
-                  blink::features::kFencedFramesLocalUnpartitionedDataAccess) ||
-              !host->IsNestedWithinFencedFrame();
-#endif
-  static constexpr char kKeys[] = {0, 1};
-  const void* key = &kKeys[allow_p2p ? 1 : 0];
+  static constexpr char kKey = 0;
   BrowserContext* context = host->GetBrowserContext();
   // Hold a reference in each broker as well. Profile teardown may explicitly
   // clear user data while a broker is still being destroyed.
   using Cache = base::UserDataAdapter<Registry>;
-  registry_ = Cache::Get(context, key);
+  registry_ = Cache::Get(context, &kKey);
   if (!registry_) {
-    registry_ = base::MakeRefCounted<Registry>(allow_p2p);
-    context->SetUserData(key, std::make_unique<Cache>(registry_.get()));
+    registry_ = base::MakeRefCounted<Registry>();
+    context->SetUserData(&kKey, std::make_unique<Cache>(registry_.get()));
   }
 }
 
