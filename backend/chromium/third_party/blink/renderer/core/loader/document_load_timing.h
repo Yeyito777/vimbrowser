@@ -152,7 +152,6 @@ class CORE_EXPORT DocumentLoadTiming final {
       const {
     return bfcache_restore_navigation_starts_;
   }
-  base::TimeTicks CommitNavigationEnd() const { return commit_navigation_end_; }
   base::TimeTicks ReferenceMonotonicTime() const {
     return reference_monotonic_time_;
   }
@@ -219,7 +218,6 @@ class CORE_EXPORT DocumentLoadTiming final {
   std::optional<std::tuple<AtomicString, base::TimeDelta>>
       custom_user_timing_mark_;
   base::TimeTicks navigation_start_;
-  base::TimeTicks commit_navigation_end_;
   Vector<base::TimeTicks> bfcache_restore_navigation_starts_;
 
   const base::Clock* clock_;

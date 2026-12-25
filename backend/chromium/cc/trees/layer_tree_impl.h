@@ -403,14 +403,6 @@ class CC_EXPORT LayerTreeImpl {
   void RequestNewLocalSurfaceId();
   bool TakeNewLocalSurfaceIdRequest();
 
-  void set_primary_main_frame_item_sequence_number(
-      int64_t item_sequence_number) {
-    primary_main_frame_item_sequence_number_ = item_sequence_number;
-  }
-  int64_t primary_main_frame_item_sequence_number() const {
-    return primary_main_frame_item_sequence_number_;
-  }
-
   void SetDeviceViewportRect(const gfx::Rect& device_viewport_rect);
 
   gfx::Rect GetDeviceViewport() const { return device_viewport_rect_; }
@@ -983,10 +975,6 @@ class CC_EXPORT LayerTreeImpl {
 
   // Document transition requests to be transferred to Viz.
   std::vector<std::unique_ptr<ViewTransitionRequest>> view_transition_requests_;
-
-  // See `CommitState::primary_main_frame_item_sequence_number`.
-  int64_t primary_main_frame_item_sequence_number_ =
-      RenderFrameMetadata::kInvalidItemSequenceNumber;
 
   // Used during PullPropertiesFrom().
   STACK_ALLOCATED_IGNORE("Correctness ensured by DiscardableImageMapUpdater")

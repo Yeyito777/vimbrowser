@@ -38,9 +38,6 @@ specific_include_rules = {
   "embedded_frame_sink_provider_impl_unittest\.cc": [
     "+components/viz/service",
   ],
-  "navigation_transitions/navigation_transition_utils\.cc": [
-    "+gpu/command_buffer/client/client_shared_image.h",
-  ],
   "render_frame_host_impl.cc": [
     "+components/webauthn/core/browser/remote_validation.h",
   ],
@@ -53,7 +50,6 @@ specific_include_rules = {
   ],
   "render_widget_host_view_aura_unittest\.cc": [
     "+ui/ozone/public/ozone_platform.h",
-    "+components/stylus_handwriting/win/features.h",
   ],
   "render_widget_host_view_aura\.cc": [
     "+ui/ozone/public/ozone_platform.h",

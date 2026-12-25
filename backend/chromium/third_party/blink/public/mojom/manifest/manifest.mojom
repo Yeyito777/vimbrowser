@@ -14,7 +14,6 @@ import "ui/gfx/geometry/mojom/geometry.mojom";
 import "url/mojom/origin.mojom";
 import "url/mojom/url.mojom";
 
-
 // The Manifest structure is an internal representation of the Manifest file
 // described in the "Manifest for Web Application" document:
 // http://w3c.github.io/manifest/
@@ -127,14 +126,6 @@ struct Manifest {
   // https://github.com/WICG/manifest-incubations/blob/gh-pages/translations-explainer.md
   // A mapping of locales to their translations.
   map<mojo_base.mojom.String16, ManifestTranslationItem> translations;
-
-  // TODO(b:340126786): Remove these obsolete fields.
-  // TODO(crbug.com/40222835): This field is non-standard and part of a Chrome
-  // experiment. See: https://github.com/w3c/manifest/issues/1045
-  // TODO(https://crbug.com/479448266): Use skia.mojom.SkColor possibly if these
-  // aren't yet removed.
-  uint32? dark_theme_color;
-  uint32? dark_background_color;
 
   // TODO(crbug.com/897314): This field is non-standard and part of a Chrome
   // experiment. See:
@@ -261,7 +252,6 @@ struct ManifestRelatedApplication {
   // |url| or |id| must be present.
   mojo_base.mojom.String16? id;
 };
-
 
 // Structure representing how a Web Share target fills query parameters of an
 // incoming share. These fields contain the names of the query parameters that

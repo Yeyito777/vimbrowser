@@ -301,12 +301,6 @@ void ExternalPopupMenu::GetPopupMenuInfo(
     }
 
     Element& item_element = *list_items[i];
-#if BUILDFLAG(IS_ANDROID)
-    // Separators get rendered as selectable options on android
-    if (IsA<HTMLHRElement>(item_element)) {
-      continue;
-    }
-#endif
     auto popup_item = mojom::blink::MenuItem::New();
     popup_item->label = owner_element.ItemText(item_element);
     popup_item->tool_tip = item_element.title();
@@ -323,8 +317,6 @@ void ExternalPopupMenu::GetPopupMenuInfo(
     const ComputedStyle* style = owner_element.ItemComputedStyle(item_element);
     CHECK(style) << "The ItemIsDisplayNone() further up should guard this";
     popup_item->text_direction = ToBaseTextDirection(style->Direction());
-    popup_item->has_text_direction_override =
-        IsOverride(style->GetUnicodeBidi());
     menu_items->push_back(std::move(popup_item));
   }
 
@@ -374,12 +366,6 @@ int ExternalPopupMenu::ToPopupMenuItemIndex(int external_popup_menu_item_index,
   for (wtf_size_t i = 0; i < items.size(); ++i) {
     if (owner_element.ItemIsDisplayNone(*items[i], /*ensure_style=*/true))
       continue;
-#if BUILDFLAG(IS_ANDROID)
-    // <hr> elements are not sent to the browser on android
-    if (IsA<HTMLHRElement>(*items[i])) {
-      continue;
-    }
-#endif
     if (index_tracker++ == external_popup_menu_item_index)
       return i;
   }
@@ -397,12 +383,6 @@ int ExternalPopupMenu::ToExternalPopupMenuItemIndex(
   for (wtf_size_t i = 0; i < items.size(); ++i) {
     if (owner_element.ItemIsDisplayNone(*items[i], /*ensure_style=*/true))
       continue;
-#if BUILDFLAG(IS_ANDROID)
-    // <hr> elements are not sent to the browser on android
-    if (IsA<HTMLHRElement>(*items[i])) {
-      continue;
-    }
-#endif
     if (popup_menu_item_index == static_cast<int>(i))
       return index_tracker;
     ++index_tracker;
