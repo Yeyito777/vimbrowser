@@ -18,14 +18,6 @@ class LatencyInfo;
 
 namespace input {
 
-class StylusInterface {
- public:
-  virtual ~StylusInterface() = default;
-
-  virtual bool ShouldInitiateStylusWriting() = 0;
-  virtual void NotifyHoverActionStylusWritable(bool stylus_writable) = 0;
-};
-
 class COMPONENT_EXPORT(INPUT) InputRouterClient {
  public:
   virtual ~InputRouterClient() = default;
@@ -102,8 +94,6 @@ class COMPONENT_EXPORT(INPUT) InputRouterClient {
   virtual void OnImeCompositionRangeChanged(
       const gfx::Range& range,
       const std::optional<std::vector<gfx::Rect>>& character_bounds) = 0;
-  virtual StylusInterface* GetStylusInterface() = 0;
-  virtual void OnStartStylusWriting() = 0;
 
   virtual void OnUnconfirmedTapConvertedToTap() = 0;
 

@@ -634,11 +634,4 @@ bool TouchEventManager::IsAnyTouchActive() const {
   return !touch_attribute_map_.empty();
 }
 
-Element* TouchEventManager::CurrentTouchDownElement() {
-  if (touch_attribute_map_.empty() || touch_attribute_map_.size() > 1)
-    return nullptr;
-  Node* touch_node = touch_attribute_map_.begin()->value->target_;
-  return touch_node ? DynamicTo<Element>(*touch_node) : nullptr;
-}
-
 }  // namespace blink

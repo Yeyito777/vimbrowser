@@ -253,12 +253,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   virtual void FocusedNodeChanged(bool is_editable_node,
                                   const gfx::Rect& node_bounds_in_screen) {}
 
-  // StylusInterface overrides
-  // Check if stylus writing can be started.
-  bool ShouldInitiateStylusWriting() override;
-  // Notify whether the hovered element action is stylus writable or not.
-  void NotifyHoverActionStylusWritable(bool stylus_writable) override {}
-
   // Invalidates the `viz::SurfaceAllocationGroup` of this View. Also
   // invalidates `viz::SurfaceId` of it. This should be used when no previous
   // frame drawn by this view is preferred as a fallback.
@@ -551,10 +545,6 @@ class CONTENT_EXPORT RenderWidgetHostViewBase
   display::ScreenInfos screen_infos_;
 
   float scale_override_for_capture_ = 1.0f;
-
-  // The area around an editable region where handwriting should still be
-  // possible.
-  int handwriting_radius_ = 0;
 
   // Indicates whether keyboard lock is active for this view.
   bool keyboard_locked_ = false;

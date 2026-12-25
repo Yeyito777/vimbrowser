@@ -67,9 +67,6 @@ class CORE_EXPORT TouchEventManager final
       Node* touch_node,
       TouchAction effective_touch_action);
 
-  // Return the touch down element of current touch sequence.
-  Element* CurrentTouchDownElement();
-
  private:
   // Class represending one touch point event with its coalesced events and
   // related attributes.

@@ -1237,14 +1237,15 @@ InputHandlerProxy::EventDisposition InputHandlerProxy::HitTestTouchEvent(
   *is_touching_scrolling_layer = false;
   EventDisposition result = DROP_EVENT;
 
-  // Note that the radius is mostly relevant in stylus handwriting scenarios.
+  constexpr unsigned int kPenHitTestRadius = 30;
+  // Only a pen has a radius.
   // For actions like swipe, we use the center point of the touch and ignore
   // nearby scrollers.
   const unsigned int hit_test_radius =
       (touch_event.touches_length == 1 &&
        (touch_event.touches[0].pointer_type ==
         WebPointerProperties::PointerType::kPen))
-          ? handwriting_radius_
+          ? kPenHitTestRadius
           : 0;
   for (size_t i = 0; i < touch_event.touches_length; ++i) {
     if (touch_event.touch_start_or_first_touch_move)
@@ -1784,13 +1785,6 @@ const cc::InputHandlerPointerResult InputHandlerProxy::HandlePointerUp(
     }
   }
   return pointer_result;
-}
-
-void InputHandlerProxy::SetHandwritingRadiusOnInputThread(
-    int handwriting_radius) {
-  if (handwriting_radius_ != handwriting_radius) {
-    handwriting_radius_ = handwriting_radius;
-  }
 }
 
 void InputHandlerProxy::SetDeferBeginMainFrame(

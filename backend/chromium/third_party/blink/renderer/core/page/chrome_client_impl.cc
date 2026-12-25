@@ -1126,17 +1126,6 @@ void ChromeClientImpl::SetTouchAction(LocalFrame* frame,
   widget->ProcessTouchAction(touch_action);
 }
 
-void ChromeClientImpl::SetPanAction(LocalFrame* frame,
-                                    mojom::blink::PanAction pan_action) {
-  DCHECK(frame);
-  WebLocalFrameImpl* web_frame = WebLocalFrameImpl::FromFrame(frame);
-  WebFrameWidgetImpl* widget = web_frame->LocalRootFrameWidget();
-  if (!widget)
-    return;
-
-  widget->SetPanAction(pan_action);
-}
-
 void ChromeClientImpl::ShowVirtualKeyboardOnElementFocus(LocalFrame& frame) {
   WebLocalFrameImpl::FromFrame(frame)
       ->LocalRootFrameWidget()
