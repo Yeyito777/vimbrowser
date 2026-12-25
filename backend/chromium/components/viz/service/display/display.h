@@ -103,14 +103,6 @@ class VIZ_SERVICE_EXPORT Display : public ContextLostObserver {
   // will fail to draw until SetLocalSurfaceId() is called.
   void InvalidateCurrentSurfaceId();
 
-  // Stop drawing until Resize() is called with a new size. If the display
-  // hasn't drawn a frame at the current size *and* it's possible to immediately
-  // draw then this will run DrawAndSwap() first.
-  //
-  // |no_pending_swaps_callback| will be run there are no more swaps pending and
-  // may be run immediately.
-  void DisableSwapUntilResize(base::OnceClosure no_pending_swaps_callback);
-
   // Sets the color matrix that will be used to transform the output of this
   // display. This is only supported for GPU compositing.
 
@@ -239,11 +231,6 @@ class VIZ_SERVICE_EXPORT Display : public ContextLostObserver {
       pending_presentation_group_timings_;
 
   bool disable_swap_until_resize_ = true;
-
-  // Callback that will be run after all pending swaps have acked.
-  base::OnceClosure no_pending_swaps_callback_;
-
-  int pending_swaps_ = 0;
 };
 
 }  // namespace viz

@@ -75,11 +75,6 @@ ColorTransform BlendForMinContrast(
 COMPONENT_EXPORT(COLOR)
 ColorTransform BlendTowardMaxContrast(ColorTransform transform, SkAlpha alpha);
 
-// A transform which computes the contrast of the result of |transform| against
-// the color with max contrast; then returns a color with that same contrast,
-// but against the opposite endpoint.
-COMPONENT_EXPORT(COLOR) ColorTransform ContrastInvert(ColorTransform transform);
-
 // A transform which returns the default icon color for the result of
 // |transform|.
 COMPONENT_EXPORT(COLOR)
@@ -94,11 +89,6 @@ COMPONENT_EXPORT(COLOR) ColorTransform FromTransformInput();
 // |transform|.
 COMPONENT_EXPORT(COLOR)
 ColorTransform GetColorWithMaxContrast(ColorTransform transform);
-
-// A transform which returns the end point color with min contrast against the
-// result of |transform|.
-COMPONENT_EXPORT(COLOR)
-ColorTransform GetEndpointColorWithMinContrast(ColorTransform transform);
 
 // A transform which returns the resulting paint color of the result of
 // |foreground_transform| over the result of |background_transform|.

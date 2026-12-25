@@ -18,7 +18,6 @@
 
 namespace gfx {
 
-class BoxF;
 struct DecomposedTransform;
 
 // Transform operations are a decomposed transformation matrix. It can be
@@ -47,8 +46,8 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) TransformOperations {
 
   // Given another set of transform operations and a progress in the range
   // [0, 1], returns a transformation matrix representing the intermediate
-  // value. If this->MatchesTypes(from), then each of the operations are
-  // blended separately and then combined. Otherwise, the two sets of
+  // value. If the types of the operations match, then each of the operations
+  // are blended separately and then combined. Otherwise, the two sets of
   // transforms are baked to matrices (using apply), and the matrices are
   // then decomposed and interpolated. For more information, see
   // http://www.w3.org/TR/2011/WD-css3-2d-transforms-20111215/#matrix-decomposition.

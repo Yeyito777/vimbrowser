@@ -150,11 +150,6 @@ GLTexturePassthroughImageRepresentation::GetTexturePassthrough() {
   return GetTexturePassthrough(0);
 }
 
-bool GLTexturePassthroughImageRepresentation::
-    NeedsSuspendAccessForDXGIKeyedMutex() const {
-  return false;
-}
-
 ///////////////////////////////////////////////////////////////////////////////
 // SkiaImageRepresentation
 

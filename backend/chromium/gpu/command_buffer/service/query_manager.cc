@@ -304,20 +304,6 @@ void QueryManager::StopTracking(QueryManager::Query* /* query */) {
   --query_count_;
 }
 
-GLenum QueryManager::AdjustTargetForEmulation(GLenum target) {
-  return target;
-}
-
-void QueryManager::BeginQueryHelper(GLenum target, GLuint id) {
-  target = AdjustTargetForEmulation(target);
-  glBeginQuery(target, id);
-}
-
-void QueryManager::EndQueryHelper(GLenum target) {
-  target = AdjustTargetForEmulation(target);
-  glEndQuery(target);
-}
-
 QueryManager::Query::Query(QueryManager* manager,
                            GLenum target,
                            scoped_refptr<gpu::Buffer> buffer,

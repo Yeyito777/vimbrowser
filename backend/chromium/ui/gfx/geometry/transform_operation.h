@@ -11,7 +11,6 @@
 #include "ui/gfx/geometry/transform.h"
 
 namespace gfx {
-class BoxF;
 
 struct COMPONENT_EXPORT(GEOMETRY_SKIA) TransformOperation {
   enum Type {

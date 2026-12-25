@@ -57,24 +57,6 @@ Window* ConsumerToWindow(ui::GestureConsumer* consumer) {
   return consumer ? static_cast<Window*>(consumer) : nullptr;
 }
 
-bool IsEventCandidateForHold(const ui::Event& event) {
-  if (event.type() == ui::EventType::kTouchMoved) {
-    return true;
-  }
-  if (event.type() == ui::EventType::kMouseDragged) {
-    return true;
-  }
-  if (event.type() == ui::EventType::kMouseExited) {
-    return false;
-  }
-  if (event.IsMouseWheelEvent() || event.IsScrollEvent()) {
-    return false;
-  }
-  if (event.IsMouseEvent() && (event.flags() & ui::EF_IS_SYNTHESIZED))
-    return true;
-  return false;
-}
-
 }  // namespace
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -103,13 +85,10 @@ ui::EventTargeter* WindowEventDispatcher::GetDefaultEventTargeter() {
 void WindowEventDispatcher::DispatchGestureEvent(
     ui::GestureConsumer* raw_input_consumer,
     ui::GestureEvent* event) {
-  DispatchDetails details = DispatchHeldEvents();
-  if (details.dispatcher_destroyed)
-    return;
   Window* target = ConsumerToWindow(raw_input_consumer);
   if (target) {
     event->ConvertLocationToTarget(window(), target);
-    details = DispatchEvent(target, event);
+    DispatchDetails details = DispatchEvent(target, event);
     if (details.dispatcher_destroyed)
       return;
   }
@@ -302,11 +281,6 @@ void WindowEventDispatcher::OnWindowHidden(Window* invisible,
   }
 }
 
-bool WindowEventDispatcher::is_dispatched_held_event(
-    const ui::Event& event) const {
-  return dispatching_held_event_ == &event;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // WindowEventDispatcher, aura::client::CaptureDelegate implementation:
 
@@ -391,10 +365,7 @@ void WindowEventDispatcher::OnEventProcessingStarted(ui::Event* event) {
     return;
   }
 
-  // The held events are already in |window()|'s coordinate system. So it is
-  // not necessary to apply the transform to convert from the host's
-  // coordinate system to |window()|'s coordinate system.
-  if (event->IsLocatedEvent() && !is_dispatched_held_event(*event)) {
+  if (event->IsLocatedEvent()) {
     TransformEventForDeviceScaleFactor(static_cast<ui::LocatedEvent*>(event));
   }
 }
@@ -411,25 +382,6 @@ ui::EventDispatchDetails WindowEventDispatcher::PreDispatchEvent(
     ui::Event* event) {
   Window* target_window = static_cast<Window*>(target);
   CHECK(window()->Contains(target_window));
-
-  WindowTracker target_window_tracker;
-  target_window_tracker.Add(target_window);
-  if (!dispatching_held_event_) {
-    bool can_be_held = IsEventCandidateForHold(*event);
-    if (!move_hold_count_ || !can_be_held) {
-      if (can_be_held)
-        held_move_event_.reset();
-      DispatchDetails details = DispatchHeldEvents();
-      if (details.dispatcher_destroyed || details.target_destroyed)
-        return details;
-    }
-  }
-  if (target_window_tracker.windows().empty()) {
-    // The event target is destroyed while processing the held event.
-    DispatchDetails details;
-    details.target_destroyed = true;
-    return details;
-  }
 
   DispatchDetails details;
   if (event->IsMouseEvent()) {
@@ -464,24 +416,18 @@ ui::EventDispatchDetails WindowEventDispatcher::PostDispatchEvent(
 #endif
 
   if (event.IsTouchEvent() && !details.target_destroyed) {
-    // Do not let 'held' touch events contribute to any gestures unless it is
-    // being dispatched.
-    if (is_dispatched_held_event(event) || !held_move_event_ ||
-        !held_move_event_->IsTouchEvent()) {
-      const ui::TouchEvent& touchevent = *event.AsTouchEvent();
+    const ui::TouchEvent& touchevent = *event.AsTouchEvent();
 
-      if (!touchevent.synchronous_handling_disabled()) {
-        Window* window = static_cast<Window*>(target);
-        auto event_result = touchevent.force_process_gesture()
-                                ? ui::ER_UNHANDLED
-                                : event.result();
-        ui::GestureRecognizer::Gestures gestures =
-            Env::GetInstance()->gesture_recognizer()->AckTouchEvent(
-                touchevent.unique_event_id(), event_result,
-                false /* is_source_touch_event_set_blocking */, window);
+    if (!touchevent.synchronous_handling_disabled()) {
+      Window* window = static_cast<Window*>(target);
+      auto event_result = touchevent.force_process_gesture() ? ui::ER_UNHANDLED
+                                                             : event.result();
+      ui::GestureRecognizer::Gestures gestures =
+          Env::GetInstance()->gesture_recognizer()->AckTouchEvent(
+              touchevent.unique_event_id(), event_result,
+              false /* is_source_touch_event_set_blocking */, window);
 
-        details = ProcessGestures(window, std::move(gestures));
-      }
+      details = ProcessGestures(window, std::move(gestures));
     }
   }
 
@@ -592,10 +538,6 @@ void WindowEventDispatcher::OnWindowBoundsChanged(
     TRACE_EVENT1("ui", "WindowEventDispatcher::OnWindowBoundsChanged(root)",
                  "size", new_bounds.size().ToString());
 
-    DispatchDetails details = DispatchHeldEvents();
-    if (details.dispatcher_destroyed)
-      return;
-
     synthesize_mouse_move_ = false;
   }
 
@@ -648,56 +590,6 @@ void WindowEventDispatcher::OnWindowInitialized(Window* window) {
 ////////////////////////////////////////////////////////////////////////////////
 // WindowEventDispatcher, private:
 
-ui::EventDispatchDetails WindowEventDispatcher::DispatchHeldEvents() {
-  if (!held_repostable_event_ && !held_move_event_) {
-    if (did_dispatch_held_move_event_callback_)
-      std::move(did_dispatch_held_move_event_callback_).Run();
-    return DispatchDetails();
-  }
-
-  CHECK(!dispatching_held_event_);
-
-  DispatchDetails dispatch_details;
-  if (held_repostable_event_) {
-    if (held_repostable_event_->type() == ui::EventType::kMousePressed ||
-        held_repostable_event_->type() == ui::EventType::kTouchPressed) {
-      std::unique_ptr<ui::LocatedEvent> event =
-          std::move(held_repostable_event_);
-      dispatching_held_event_ = event.get();
-      dispatch_details = OnEventFromSource(event.get());
-    } else {
-      // TODO(rbyers): GESTURE_TAP_DOWN not yet supported: crbug.com/170987.
-      NOTREACHED();
-    }
-    if (dispatch_details.dispatcher_destroyed)
-      return dispatch_details;
-  }
-
-  if (held_move_event_) {
-    // |held_move_event_| should be cleared here. Some event handler can
-    // create its own run loop on an event (e.g. WindowMove loop for
-    // tab-dragging), which means the other move events need to be processed
-    // before this OnEventFromSource() finishes. See also b/119260190.
-    std::unique_ptr<ui::LocatedEvent> event = std::move(held_move_event_);
-
-    // If a mouse move has been synthesized, the target location is suspect,
-    // so drop the held mouse event.
-    if (event->IsTouchEvent() ||
-        (event->IsMouseEvent() && !synthesize_mouse_move_)) {
-      dispatching_held_event_ = event.get();
-      dispatch_details = OnEventFromSource(event.get());
-    }
-  }
-
-  if (!dispatch_details.dispatcher_destroyed) {
-    dispatching_held_event_ = nullptr;
-    if (did_dispatch_held_move_event_callback_)
-      std::move(did_dispatch_held_move_event_callback_).Run();
-  }
-
-  return dispatch_details;
-}
-
 void WindowEventDispatcher::PostSynthesizeMouseMove(Window* window) {
   // No one should care where the real mouse is when this flag is on. So there
   // is no need to send a synthetic mouse move here.
@@ -712,7 +604,7 @@ void WindowEventDispatcher::PostSynthesizeMouseMove(Window* window) {
       FROM_HERE,
       base::BindOnce(
           base::IgnoreResult(&WindowEventDispatcher::SynthesizeMouseMoveEvent),
-          held_event_factory_.GetWeakPtr()));
+          weak_factory_.GetWeakPtr()));
 }
 
 void WindowEventDispatcher::SynthesizeMouseMoveAfterChangeToWindow(
@@ -769,8 +661,7 @@ DispatchDetails WindowEventDispatcher::PreDispatchLocatedEvent(
     flags |= ui::EF_IS_NON_CLIENT;
   event->SetFlags(flags);
 
-  if (!is_dispatched_held_event(*event) &&
-      (event->IsMouseEvent() || event->IsScrollEvent()) &&
+  if ((event->IsMouseEvent() || event->IsScrollEvent()) &&
       !(event->flags() & ui::EF_IS_SYNTHESIZED)) {
     synthesize_mouse_move_ = false;
   }
@@ -783,21 +674,6 @@ DispatchDetails WindowEventDispatcher::PreDispatchMouseEvent(
     ui::MouseEvent* event) {
   Env::GetInstance()->env_controller()->UpdateStateForMouseEvent(window(),
                                                                  *event);
-
-  if (IsEventCandidateForHold(*event) && !dispatching_held_event_) {
-    if (move_hold_count_) {
-      held_move_event_ = base::WrapUnique<ui::MouseEvent>(
-          event->Clone().release()->AsMouseEvent());
-      held_move_event_->ConvertLocationToTarget(target, window());
-      event->SetHandled();
-      return DispatchDetails();
-    } else {
-      // We may have a held event for a period between the time move_hold_count_
-      // fell to 0 and the DispatchHeldEvents executes. Since we're going to
-      // dispatch the new event directly below, we can reset the old one.
-      held_move_event_.reset();
-    }
-  }
 
   switch (event->type()) {
     case ui::EventType::kMouseExited:
@@ -892,15 +768,6 @@ DispatchDetails WindowEventDispatcher::PreDispatchPinchEvent(
 DispatchDetails WindowEventDispatcher::PreDispatchTouchEvent(
     Window* target,
     ui::TouchEvent* event) {
-  if (event->type() == ui::EventType::kTouchMoved && move_hold_count_ &&
-      !dispatching_held_event_) {
-    held_move_event_ = base::WrapUnique<ui::TouchEvent>(
-        event->Clone().release()->AsTouchEvent());
-    held_move_event_->ConvertLocationToTarget(target, window());
-    event->SetHandled();
-    return DispatchDetails();
-  }
-
   Env::GetInstance()->env_controller()->UpdateStateForTouchEvent(target,
                                                                  *event);
 

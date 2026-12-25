@@ -45,7 +45,6 @@ class CC_EXPORT TextureLayerImpl : public LayerImpl {
                    AppendQuadsData* append_quads_data) override;
   SimpleEnclosedRegion VisibleOpaqueRegion() const override;
   void ReleaseResources() override;
-  void OnPurgeMemory() override;
   gfx::ContentColorUsage GetContentColorUsage() const override;
   void SetBlendBackgroundColor(bool blend);
   void SetForceTextureToOpaque(bool opaque);

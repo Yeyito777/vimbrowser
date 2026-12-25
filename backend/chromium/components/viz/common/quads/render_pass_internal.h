@@ -92,14 +92,6 @@ class VIZ_COMMON_EXPORT RenderPassInternal {
   QuadList quad_list;
   SharedQuadStateList shared_quad_state_list;
 
-  template <typename RenderPassType>
-  static void CopyAllForTest(
-      const std::vector<std::unique_ptr<RenderPassType>>& in,
-      std::vector<std::unique_ptr<RenderPassType>>* out) {
-    for (const auto& source : in)
-      out->push_back(source->DeepCopy());
-  }
-
   void AsValueInto(base::trace_event::TracedValue* value,
                    const std::unordered_map<ResourceId, size_t>&
                        resource_id_to_index_map) const;

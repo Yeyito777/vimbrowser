@@ -6,8 +6,6 @@ component("geometry") {
   sources = [
     "axis_transform2d.cc",
     "axis_transform2d.h",
-    "box_f.cc",
-    "box_f.h",
     "clamp_float_geometry.h",
     "cubic_bezier.cc",
     "cubic_bezier.h",

@@ -1197,24 +1197,6 @@ void Layer::SetWheelEventRegion(Region wheel_event_region) {
   SetNeedsCommit();
 }
 
-RenderSurfaceReason Layer::GetRenderSurfaceReason() const {
-  if (!IsAttached())
-    return RenderSurfaceReason::kNone;
-  const PropertyTrees* property_trees = layer_tree_host()->property_trees();
-  DCHECK(!property_trees->needs_rebuild());
-  const EffectNode* effect_node =
-      property_trees->effect_tree().Node(this->effect_tree_index());
-
-  // Effect node can also be the effect node of an ancestor layer.
-  // Check if this effect node was created for this layer specifically.
-  if (!effect_node ||
-      (parent_.Read(*this) &&
-       this->effect_tree_index() == parent_.Read(*this)->effect_tree_index())) {
-    return RenderSurfaceReason::kNone;
-  }
-  return effect_node->render_surface_reason;
-}
-
 void Layer::SetTransformTreeIndex(int index) {
   DCHECK(IsPropertyChangeAllowed());
   if (transform_tree_index_.Read(*this) == index)

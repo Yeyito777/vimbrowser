@@ -996,18 +996,10 @@ RangeF TextRunHarfBuzz::GetGraphemeBounds(RenderTextHarfBuzz* render_text,
   Range chars;
   Range glyphs;
   GetClusterAt(text_index, &chars, &glyphs);
-  // Obscured glyphs are centered in their allotted space by adjusting their
-  // positions during shaping. Include the space preceding the glyph when
-  // calculating grapheme bounds.
-  const float half_obscured_spacing =
-      render_text->obscured() ? render_text->obscured_glyph_spacing() / 2.0f
-                              : 0.0f;
-  const float cluster_begin_x =
-      shape.positions[glyphs.start()].x() - half_obscured_spacing;
-  const float cluster_end_x =
-      glyphs.end() < shape.glyph_count
-          ? shape.positions[glyphs.end()].x() - half_obscured_spacing
-          : SkFloatToScalar(shape.width);
+  const float cluster_begin_x = shape.positions[glyphs.start()].x();
+  const float cluster_end_x = glyphs.end() < shape.glyph_count
+                                  ? shape.positions[glyphs.end()].x()
+                                  : SkFloatToScalar(shape.width);
   DCHECK_LE(cluster_begin_x, cluster_end_x);
 
   // A cluster consists of a number of code points and corresponds to a number
@@ -1176,13 +1168,11 @@ struct ShapeRunWithFontInput {
                         Range full_range,
                         bool obscured,
                         float glyph_width_for_test,
-                        int obscured_glyph_spacing,
                         bool subpixel_rendering_suppressed)
       : skia_face(font_params.skia_face),
         render_params(font_params.render_params),
         script(font_params.script),
         font_size(font_params.font_size),
-        obscured_glyph_spacing(obscured_glyph_spacing),
         glyph_width_for_test(glyph_width_for_test),
         is_rtl(font_params.is_rtl),
         obscured(obscured),
@@ -1220,7 +1210,6 @@ struct ShapeRunWithFontInput {
            script == other.script && is_rtl == other.is_rtl &&
            obscured == other.obscured &&
            glyph_width_for_test == other.glyph_width_for_test &&
-           obscured_glyph_spacing == other.obscured_glyph_spacing &&
            subpixel_rendering_suppressed == other.subpixel_rendering_suppressed;
   }
 
@@ -1234,7 +1223,6 @@ struct ShapeRunWithFontInput {
   FontRenderParams render_params;
   UScriptCode script;
   int font_size;
-  int obscured_glyph_spacing;
   float glyph_width_for_test;
   bool is_rtl;
   bool obscured;
@@ -1331,9 +1319,6 @@ void ShapeRunWithFont(const ShapeRunWithFontInput& in,
 
     SkScalar x_offset = HarfBuzzUnitsToSkiaScalar(positions[i].x_offset);
 
-    if (in.obscured)
-      // Place obscured glyphs in the middle of the allotted spacing.
-      x_offset += in.obscured_glyph_spacing / 2.0f;
     if (force_zero_offset)
       x_offset = 0;
     const SkScalar y_offset = HarfBuzzUnitsToSkiaScalar(positions[i].y_offset);
@@ -1344,9 +1329,6 @@ void ShapeRunWithFont(const ShapeRunWithFontInput& in,
     else if (positions[i].x_advance) {  // Leave zero-width glyphs alone.
       out->width += in.glyph_width_for_test;
     }
-
-    if (in.obscured)
-      out->width += in.obscured_glyph_spacing;
 
     // When subpixel positioning is not enabled, glyph width is rounded to avoid
     // fractional width. Disable this conversion when a glyph width is provided
@@ -2206,7 +2188,7 @@ void RenderTextHarfBuzz::ShapeRunsWithFont(
     bool found_in_cache = false;
     const internal::ShapeRunWithFontInput cache_key(
         text, font_params, run->range, obscured(), glyph_width_for_test_,
-        obscured_glyph_spacing(), subpixel_rendering_suppressed());
+        subpixel_rendering_suppressed());
     if (can_use_cache) {
       auto found = cache.get()->Get(cache_key);
       if (found != cache.get()->end()) {

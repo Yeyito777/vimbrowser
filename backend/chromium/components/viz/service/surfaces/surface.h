@@ -200,10 +200,6 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
   // active one via this API.
   void SetActiveFrameForViewTransition(CompositorFrame frame);
 
-  // Returns the currently pending frame. You must check where HasPendingFrame()
-  // returns true before calling this method.
-  const CompositorFrame& GetPendingFrame();
-
   // Returns a number that increments by 1 every time a new frame is enqueued.
   uint32_t GetActiveFrameIndex() const {
     return active_frame_data_ ? active_frame_data_->frame_index

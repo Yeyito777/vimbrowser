@@ -109,7 +109,6 @@ class CC_EXPORT LayerTreeImpl {
 
   void Shutdown();
   void ReleaseResources();
-  void OnPurgeMemory();
   void RecreateTileResources();
 
   // Methods called by the layer tree that pass-through or access LTHI.
@@ -146,7 +145,6 @@ class CC_EXPORT LayerTreeImpl {
   viz::BeginFrameArgs last_frame_begin_frame_args;
   const viz::BeginFrameArgs& CurrentBeginFrameArgs() const;
   void SetCreatedBeginFrameArgs(viz::BeginFrameArgs other);
-  base::TimeDelta CurrentBeginFrameInterval() const;
   std::unique_ptr<ScrollbarAnimationController>
   CreateScrollbarAnimationController(ElementId scroll_element_id,
                                      float initial_opacity);
@@ -181,7 +179,6 @@ class CC_EXPORT LayerTreeImpl {
   }
   const RenderSurfaceImpl* RootRenderSurface() const;
   bool LayerListIsEmpty() const;
-  void SetRootLayerForTesting(std::unique_ptr<LayerImpl>);
   void OnCanDrawStateChangedForTree();
   bool IsRootLayer(const LayerImpl* layer) const;
 
@@ -316,12 +313,6 @@ class CC_EXPORT LayerTreeImpl {
   // set.
   void SetViewportPropertyIds(const ViewportPropertyIds& ids);
 
-  const TransformNode* OverscrollElasticityTransformNode() const;
-  TransformNode* OverscrollElasticityTransformNode() {
-    return const_cast<TransformNode*>(
-        const_cast<const LayerTreeImpl*>(this)
-            ->OverscrollElasticityTransformNode());
-  }
   const TransformNode* PageScaleTransformNode() const;
   TransformNode* PageScaleTransformNode() {
     return const_cast<TransformNode*>(
@@ -342,7 +333,6 @@ class CC_EXPORT LayerTreeImpl {
     return const_cast<ScrollNode*>(
         const_cast<const LayerTreeImpl*>(this)->OuterViewportScrollNode());
   }
-  LayerImpl* InnerViewportScrollLayerForTesting() const;
   LayerImpl* OuterViewportScrollLayerForTesting() const;
 
   ScrollNode* CurrentlyScrollingNode();
@@ -735,10 +725,6 @@ class CC_EXPORT LayerTreeImpl {
   const std::vector<std::unique_ptr<ViewTransitionRequest>>&
   view_transition_requests() const {
     return view_transition_requests_;
-  }
-
-  void UpdateAllScrollbarGeometriesForTesting() {
-    UpdateAllScrollbarGeometries();
   }
 
   void SetViewTransitionContentRect(const viz::ViewTransitionElementResourceId&,

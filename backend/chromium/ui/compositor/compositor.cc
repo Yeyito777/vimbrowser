@@ -290,7 +290,6 @@ void Compositor::SetLayerTreeFrameSink(
   // Display properties are reset when the output surface is lost, so update it
   // to match the Compositor's.
   if (display_private_) {
-    disabled_swap_until_resize_ = false;
     display_private_->Resize(size());
     display_private_->SetDisplayVisible(host_->IsVisible());
     display_private_->SetDisplayColorSpaces(display_color_spaces_);
@@ -350,9 +349,8 @@ void Compositor::SetScaleAndSize(float scale,
                                    local_surface_id);
 
     root_cc_layer_->SetBounds(size_in_pixel);
-    if (display_private_ && (size_changed || disabled_swap_until_resize_)) {
+    if (display_private_ && size_changed) {
       display_private_->Resize(size_in_pixel);
-      disabled_swap_until_resize_ = false;
     }
   }
   if (device_scale_factor_changed) {

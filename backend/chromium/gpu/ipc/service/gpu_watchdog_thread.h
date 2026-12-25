@@ -135,9 +135,6 @@ class GPU_IPC_SERVICE_EXPORT GpuWatchdogThread
   void DeliberatelyTerminateToRecoverFromHang();
   void ContinueWithNextWatchdogTimeoutTask();
 
-  // It's 1 minute after the event.
-  bool WithinOneMinFromPowerResumed();
-
 #if BUILDFLAG(IS_LINUX)
   void UpdateActiveTTY();
 #endif

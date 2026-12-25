@@ -50,8 +50,6 @@ config("gfx_impl_define") {
 component("gfx") {
   sources = [
     "break_list.h",
-    "color_analysis.cc",
-    "color_analysis.h",
     "color_conversions.cc",
     "color_conversions.h",
     "decorated_text.cc",
@@ -137,7 +135,6 @@ component("gfx") {
     ":gfx_switches",
     ":memory_buffer_sources",
     ":native_ui_types_sources",
-    ":resize_image_dimensions",
     ":selection_bound_sources",
     "//base",
     "//skia",
@@ -342,12 +339,6 @@ component("animation_scale") {
   defines = [ "IS_ANIMATION_SCALE_IMPL" ]
 }
 
-# Depend on this to use image/resize_image_dimensions.h without pulling in
-# all of gfx.
-source_set("resize_image_dimensions") {
-  sources = [ "image/resize_image_dimensions.h" ]
-}
-
 # Depend on this to use native_ui_types.h without pulling in all of gfx.
 # The structure here allows native_ui_types to be part of the gfx component
 # in the component build, but be a separate source set in a static build.
@@ -525,12 +516,6 @@ component("gfx_switches") {
   defines = [ "GFX_SWITCHES_IMPLEMENTATION" ]
 
   deps = [ "//base" ]
-}
-
-fuzzer_test("color_analysis_fuzzer") {
-  sources = [ "color_analysis_fuzzer.cc" ]
-
-  deps = [ ":gfx" ]
 }
 
 fuzzer_test("render_text_fuzzer") {

@@ -70,18 +70,6 @@ gfx::GpuMemoryBufferHandle OzoneImageBacking::GetGpuMemoryBufferHandle() {
   return gfx::GpuMemoryBufferHandle(pixmap_->ExportHandle());
 }
 
-gfx::GpuMemoryBufferHandle
-OzoneImageBacking::GetSinglePlaneGpuMemoryBufferHandle(uint32_t index) {
-  gfx::NativePixmapHandle native_pixmap_handle = pixmap_->ExportHandle();
-  DCHECK(native_pixmap_handle.modifier == 0);
-  auto& planes = native_pixmap_handle.planes;
-  CHECK(!planes.empty());
-  DCHECK(index < planes.size());
-  planes[0] = std::move(planes[index]);
-  planes.resize(1);
-  return gfx::GpuMemoryBufferHandle(std::move(native_pixmap_handle));
-}
-
 #if BUILDFLAG(USE_DAWN)
 std::unique_ptr<DawnImageRepresentation> OzoneImageBacking::ProduceDawn(
     SharedImageManager* manager,

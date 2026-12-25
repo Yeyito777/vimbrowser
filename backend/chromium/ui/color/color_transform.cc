@@ -135,32 +135,6 @@ ColorTransform BlendTowardMaxContrast(ColorTransform transform, SkAlpha alpha) {
   return base::BindRepeating(generator, std::move(transform), alpha);
 }
 
-ColorTransform ContrastInvert(ColorTransform transform) {
-  const auto generator = [](ColorTransform transform, SkColor input_color,
-                            const ColorMixer& mixer) {
-    const SkColor foreground = transform.Run(input_color, mixer);
-    const SkColor far_endpoint =
-        color_utils::GetColorWithMaxContrast(foreground);
-    const SkColor near_endpoint =
-        color_utils::GetEndpointColorWithMinContrast(foreground);
-    const float contrast_ratio =
-        color_utils::GetContrastRatio(foreground, far_endpoint);
-    const SkColor result_color =
-        color_utils::BlendForMinContrast(foreground, near_endpoint,
-                                         std::nullopt, contrast_ratio)
-            .color;
-    DVLOG(2) << "ColorTransform ContrastInvert:" << " Input Color: "
-             << SkColorName(input_color)
-             << " Foreground: " << SkColorName(foreground)
-             << " Far End: " << SkColorName(far_endpoint)
-             << " Near End: " << SkColorName(near_endpoint)
-             << " Contrast Ratio: " << base::NumberToString(contrast_ratio)
-             << " Result Color: " << SkColorName(result_color);
-    return result_color;
-  };
-  return base::BindRepeating(generator, std::move(transform));
-}
-
 ColorTransform DeriveDefaultIconColor(ColorTransform transform) {
   const auto generator = [](ColorTransform transform, SkColor input_color,
                             const ColorMixer& mixer) {
@@ -193,21 +167,6 @@ ColorTransform GetColorWithMaxContrast(ColorTransform transform) {
         color_utils::GetColorWithMaxContrast(transform_color);
     DVLOG(2) << "ColorTransform GetColorWithMaxContrast:" << " Input Color: "
              << SkColorName(input_color)
-             << " Transform Color: " << SkColorName(transform_color)
-             << " Result Color: " << SkColorName(result_color);
-    return result_color;
-  };
-  return base::BindRepeating(generator, std::move(transform));
-}
-
-ColorTransform GetEndpointColorWithMinContrast(ColorTransform transform) {
-  const auto generator = [](ColorTransform transform, SkColor input_color,
-                            const ColorMixer& mixer) {
-    const SkColor transform_color = transform.Run(input_color, mixer);
-    const SkColor result_color =
-        color_utils::GetEndpointColorWithMinContrast(transform_color);
-    DVLOG(2) << "ColorTransform GetEndPointColorWithMinContrast:"
-             << " Input Color: " << SkColorName(input_color)
              << " Transform Color: " << SkColorName(transform_color)
              << " Result Color: " << SkColorName(result_color);
     return result_color;

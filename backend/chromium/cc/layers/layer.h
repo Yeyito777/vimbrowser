@@ -592,11 +592,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
     return GetBitFlag(kCacheRenderSurfaceFlagMask);
   }
 
-  // If the layer induces a render surface, this returns the cause for the
-  // render surface. If the layer does not induce a render surface, this returns
-  // kNone.
-  RenderSurfaceReason GetRenderSurfaceReason() const;
-
   // Set or get if the layer and its subtree will be drawn through an
   // intermediate texture, called a RenderSurface. This mimics the need
   // for a RenderSurface that is caused by compositing effects such as masks

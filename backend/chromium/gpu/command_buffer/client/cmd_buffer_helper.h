@@ -287,8 +287,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT CommandBufferHelper {
 
   CommandBuffer* command_buffer() const { return command_buffer_; }
 
-  scoped_refptr<Buffer> get_ring_buffer() const { return ring_buffer_; }
-
   uint32_t flush_generation() const { return flush_generation_; }
 
   void FreeRingBuffer();

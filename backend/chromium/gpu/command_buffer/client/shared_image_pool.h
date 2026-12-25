@@ -129,8 +129,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT SharedImagePoolBase {
  public:
   virtual ~SharedImagePoolBase();
 
-  size_t GetPoolSizeForTesting() const;
-
  protected:
   SharedImagePoolBase(
       const SharedImagePoolId& pool_id,

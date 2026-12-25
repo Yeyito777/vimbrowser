@@ -41,8 +41,6 @@ class VIZ_SERVICE_EXPORT SurfaceDependencyDeadline {
   // deadline set, then return std::nullopt.
   std::optional<base::TimeDelta> Cancel();
 
-  bool has_deadline() const { return deadline_.has_value(); }
-
   bool operator==(const SurfaceDependencyDeadline& other) const;
 
  private:

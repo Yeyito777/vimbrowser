@@ -183,17 +183,6 @@ class CC_EXPORT PictureLayerTiling {
 #endif  // DCHECK_IS_ON()
   }
 
-  // For testing functionality.
-  void CreateAllTilesForTesting() {
-    CreateAllTilesForTesting(tiling_data_.tiling_rect());
-  }
-  void CreateAllTilesForTesting(const gfx::Rect& rect_to_raster);
-  void SetTilePriorityRectsForTesting(const gfx::Rect& visible_rect,
-                                      const gfx::Rect& skewport_rect,
-                                      const gfx::Rect& soon_border_rect,
-                                      const gfx::Rect& eventually_rect,
-                                      bool evicts_tiles = false);
-
   using TileMap = std::unordered_map<TileIndex, std::unique_ptr<Tile>>;
 
   // Iterates over the tiles of a PictureLayerTiling. Order of iteration is not

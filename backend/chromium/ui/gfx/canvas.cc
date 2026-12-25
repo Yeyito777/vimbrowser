@@ -83,7 +83,6 @@ int Canvas::GetStringWidth(std::u16string_view text,
 }
 
 // static
-// static
 float Canvas::GetStringWidthF(std::u16string_view text,
                               const FontList& font_list) {
   if (text.empty()) {
