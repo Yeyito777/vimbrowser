@@ -222,9 +222,3 @@ if (current_toolchain == host_toolchain) {
     }
   }
 }
-
-fuzzer_test("brotli_fuzzer") {
-  sources = [ "fuzz/decode_fuzzer.c" ]
-  deps = [ ":dec" ]
-  libfuzzer_options = [ "max_len=1280" ]
-}

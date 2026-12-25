@@ -23,11 +23,3 @@ source_set("trace_to_json") {
   sources = [ "trace_to_json.h" ]
   deps = [ "../../base" ]
 }
-
-source_set("demangle") {
-  sources = [ "demangle.h" ]
-}
-
-source_set("trace_processor_shell") {
-  sources = [ "trace_processor_shell.h" ]
-}

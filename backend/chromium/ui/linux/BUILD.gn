@@ -14,7 +14,6 @@ component("linux_ui") {
     "device_scale_factor_observer.h",
     "linux_ui.h",
     "linux_ui_delegate.h",
-    "linux_ui_delegate_stub.h",
     "linux_ui_getter.h",
     "primary_paste_pref_observer.h",
   ]

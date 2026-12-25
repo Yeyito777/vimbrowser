@@ -185,7 +185,6 @@ source_set("headers") {
     "notifications/notification_mojom_traits.h",
     "notifications/notification_resources.h",
     "notifications/platform_notification_data.h",
-    "oom_intervention/oom_intervention_types.h",
     "origin_trials/origin_trial_policy.h",
     "origin_trials/origin_trial_public_key.h",
     "origin_trials/origin_trials.h",
@@ -306,19 +305,4 @@ source_set("headers") {
 
 proto_library("font_enumeration_table_proto") {
   sources = [ "font_access/font_enumeration_table.proto" ]
-}
-
-proto_library("storage_key_proto") {
-  proto_in_dir = "//"
-  sources = [ "storage_key/proto/storage_key.proto" ]
-}
-
-source_set("storage_key_proto_converter") {
-  sources = [
-    "storage_key/storage_key_proto_converter.cc",
-    "storage_key/storage_key_proto_converter.h",
-  ]
-  deps = [ ":common" ]
-
-  public_deps = [ ":storage_key_proto" ]
 }

@@ -81,23 +81,3 @@ devtools_entrypoint("worker_entrypoint") {
 
   visibility += devtools_entrypoints_visibility
 }
-
-devtools_foundation_module("unittests") {
-  testonly = true
-
-  sources = [
-    "CSSFormatter.test.ts",
-    "FormattedContentBuilder.test.ts",
-    "FormatterWorker.test.ts",
-    "HTMLFormatter.test.ts",
-    "JSONFormatter.test.ts",
-    "JavaScriptFormatter.test.ts",
-    "ScopeParser.test.ts",
-    "Substitute.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    ":formatter_actions",
-  ]
-}

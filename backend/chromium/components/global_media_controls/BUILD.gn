@@ -4,15 +4,7 @@
 
 component("global_media_controls") {
   public = [
-    "public/constants.h",
     "public/format_duration.h",
-    "public/media_dialog_delegate.h",
-    "public/media_item_manager.h",
-    "public/media_item_manager_observer.h",
-    "public/media_item_producer.h",
-    "public/media_item_ui.h",
-    "public/media_item_ui_observer.h",
-    "public/media_session_item_producer_observer.h",
     "public/views/media_progress_view.h",
   ]
 

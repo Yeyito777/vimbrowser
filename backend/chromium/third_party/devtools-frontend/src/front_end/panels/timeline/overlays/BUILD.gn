@@ -34,17 +34,3 @@ devtools_entrypoint("bundle") {
     "../../../ui/components/docs/*",
   ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "OverlaysImpl.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../core/sdk:bundle",
-    "../../../models/trace:bundle",
-    "../../../testing",
-    "../../../ui/components/render_coordinator:bundle",
-  ]
-}

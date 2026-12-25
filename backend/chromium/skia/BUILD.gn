@@ -197,7 +197,6 @@ component("skia") {
   sources = [
     # Chrome sources.
     "config/SkUserConfig.h",
-    "config/sk_ref_cnt_ext_debug.h",
     "config/sk_ref_cnt_ext_release.h",
     "ext/SkDiscardableMemory_chrome.cc",
     "ext/SkDiscardableMemory_chrome.h",
@@ -233,10 +232,7 @@ component("skia") {
       "ext/convolver_SSE2.h",
     ]
   } else if (current_cpu == "mipsel" && mips_dsp_rev >= 2) {
-    sources += [
-      "ext/convolver_mips_dspr2.cc",
-      "ext/convolver_mips_dspr2.h",
-    ]
+    sources += [ "ext/convolver_mips_dspr2.h" ]
   } else if (current_cpu == "arm" || current_cpu == "arm64" ||
              current_cpu == "arm64e") {
     sources += [
@@ -244,10 +240,7 @@ component("skia") {
       "ext/convolver_neon.h",
     ]
   } else if (current_cpu == "loong64") {
-    sources += [
-      "ext/convolver_LSX.cc",
-      "ext/convolver_LSX.h",
-    ]
+    sources += [ "ext/convolver_LSX.h" ]
   }
 
   # skia_core_public is included via public_deps instead as the path_bridge
@@ -815,33 +808,4 @@ if (skia_support_gpu) {
     }
     visibility = [ ":skia" ]
   }
-}
-
-# Font copies.
-if (is_apple) {
-  bundle_data("test_fonts_bundle_data") {
-    public_deps = [ "//third_party/test_fonts" ]
-
-    sources = [
-      "$root_out_dir/test_fonts/Ahem.ttf",
-      "ext/data/test_fonts/ChromiumAATTest.ttf",
-    ]
-
-    outputs = [ "{{bundle_resources_dir}}/{{source_file_part}}" ]
-  }
-}
-
-fuzzer_test("image_operations_resize_fuzzer") {
-  sources = [ "ext/image_operations_resize_fuzzer.cc" ]
-
-  deps = [
-    ":skia",
-    "//base",
-  ]
-
-  libfuzzer_options = [ "max_len=48" ]
-}
-
-group("fuzzers") {
-  deps = [ "//skia/tools/fuzzers" ]
 }

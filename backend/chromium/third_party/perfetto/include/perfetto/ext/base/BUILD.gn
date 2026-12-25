@@ -48,7 +48,6 @@ source_set("base") {
     "scoped_file.h",
     "scoped_mmap.h",
     "scoped_sched_boost.h",
-    "small_set.h",
     "small_vector.h",
     "status_macros.h",
     "status_or.h",
@@ -71,7 +70,6 @@ source_set("base") {
     "waitable_event.h",
     "watchdog.h",
     "watchdog_noop.h",
-    "watchdog_posix.h",
     "weak_ptr.h",
     "weak_runner.h",
   ]

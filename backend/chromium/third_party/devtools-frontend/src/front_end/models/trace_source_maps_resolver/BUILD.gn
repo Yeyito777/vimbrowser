@@ -4,7 +4,6 @@
 
 import("../../../scripts/build/ninja/devtools_entrypoint.gni")
 import("../../../scripts/build/ninja/devtools_module.gni")
-import("../../../scripts/build/typescript/typescript.gni")
 
 devtools_module("trace_source_maps_resolver") {
   sources = [ "SourceMapsResolver.ts" ]
@@ -30,21 +29,5 @@ devtools_entrypoint("bundle") {
     "../../panels/timeline/*",
     "../../testing/*",
     "../trace:bundle",
-  ]
-}
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [ "SourceMapsResolver.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../core/platform:bundle",
-    "../../core/sdk:bundle",
-    "../../testing",
-    "../bindings:bundle",
-    "../trace:bundle",
-    "../workspace:bundle",
   ]
 }

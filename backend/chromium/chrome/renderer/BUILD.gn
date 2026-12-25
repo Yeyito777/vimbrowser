@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//chrome/common/features.gni")
-import("//chrome/common/request_header_integrity/buildflags.gni")
 import("//content/public/common/features.gni")
 import("//media/media_options.gni")
 import("//pdf/features.gni")
@@ -60,7 +59,6 @@ static_library("renderer") {
     "chrome_render_frame_observer.h",
     "chrome_render_thread_observer.cc",
     "chrome_render_thread_observer.h",
-    "custom_menu_commands.h",
     "loadtimes_extension_bindings.cc",
     "loadtimes_extension_bindings.h",
     "media/flash_embed_rewrite.cc",
@@ -87,8 +85,7 @@ static_library("renderer") {
 
   defines = []
 
-  public_deps = [
-  ]
+  public_deps = []
 
   deps = [
     ":process_state",
@@ -170,10 +167,6 @@ static_library("renderer") {
     ]
   }
 
-  if (enable_request_header_integrity) {
-    deps += [ "//chrome/common/request_header_integrity" ]
-  }
-
   if (enable_widevine_cdm_component) {
     deps += [ "//third_party/widevine/cdm:headers" ]
   }
@@ -185,8 +178,7 @@ static_library("renderer") {
     ]
   }
 
-  sources += [
-  ]
+  sources += []
 
   deps += [
     "//components/crx_file",

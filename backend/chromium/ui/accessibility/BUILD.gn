@@ -5,7 +5,6 @@
 import("//build/config/linux/pkg_config.gni")
 import("//build/config/ui.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
-import("//testing/libfuzzer/fuzzer_test.gni")
 import("//testing/test.gni")
 import("//tools/json_schema_compiler/json_schema_api.gni")
 import("//ui/base/ui_features.gni")
@@ -79,8 +78,7 @@ component("ax_base") {
     "ax_updates_and_events.h",
   ]
 
-  sources += [
-  ]
+  sources += []
 
   configs += [
     "//build/config/compiler:wexit_time_destructors",
@@ -159,7 +157,6 @@ component("accessibility_internal") {
     "ax_tree_observer.h",
     "ax_tree_serializer.cc",
     "ax_tree_serializer.h",
-    "ax_tree_source_annotator.h",
     "ax_tree_update_util.cc",
     "ax_tree_update_util.h",
     "null_ax_action_target.cc",
@@ -181,30 +178,3 @@ component("accessibility_internal") {
   ]
 }
 
-fuzzer_test("ax_tree_fuzzer") {
-  sources = [ "ax_tree_fuzzer.cc" ]
-
-  deps = [ ":accessibility" ]
-}
-
-fuzzer_test("ax_table_fuzzer") {
-  sources = [ "ax_table_fuzzer.cc" ]
-
-  deps = [ ":accessibility" ]
-
-  seed_corpus = "fuzz_corpus"
-}
-
-fuzzer_test("ax_node_position_fuzzer") {
-  sources = [
-    "ax_node_position_fuzzer.cc",
-    "ax_tree_fuzzer_util.cc",
-    "ax_tree_fuzzer_util.h",
-  ]
-
-  deps = [
-    ":accessibility",
-    ":test_support",
-    "//base/test:test_support",
-  ]
-}

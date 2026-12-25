@@ -67,19 +67,3 @@ rtc_library("utils") {
     "text_pcap_packet_observer.h",
   ]
 }
-
-if (rtc_include_tests) {
-  rtc_library("dcsctp_public_unittests") {
-    testonly = true
-
-    deps = [
-      ":mocks",
-      ":types",
-      "../../../test:test_support",
-    ]
-    sources = [
-      "mock_dcsctp_socket_test.cc",
-      "types_test.cc",
-    ]
-  }
-}

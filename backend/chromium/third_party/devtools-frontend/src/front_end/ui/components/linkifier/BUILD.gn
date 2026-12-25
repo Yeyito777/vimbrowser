@@ -36,16 +36,3 @@ devtools_entrypoint("bundle") {
 
   visibility = default_components_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "LinkifierImpl.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../core/platform:bundle",
-    "../../../testing",
-    "../render_coordinator:bundle",
-  ]
-}

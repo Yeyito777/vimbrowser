@@ -72,7 +72,6 @@ component("ozone_base") {
     "public/surface_factory_ozone.h",
     "public/surface_ozone_canvas.cc",
     "public/surface_ozone_canvas.h",
-    "public/swap_completion_callback.h",
   ]
 
   defines = [ "IS_OZONE_BASE_IMPL" ]
@@ -213,20 +212,6 @@ action("generate_ozone_platform_list") {
       ] + ozone_platforms
 
   visibility += [ "//media:*" ]
-}
-
-source_set("ozone_gpu_test_support") {
-  visibility = []
-  visibility = [ "//components/viz/demo:viz_demo" ]
-
-  sources = [ "public/ozone_gpu_test_helper.cc" ]
-
-  public = [ "public/ozone_gpu_test_helper.h" ]
-
-  public_deps = [
-    ":platform",
-    "//base",
-  ]
 }
 
 action("generate_constructor_list") {

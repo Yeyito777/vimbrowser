@@ -63,11 +63,7 @@ perfetto_py_library("trace_processor_py_no_resolvers") {
     "perfetto/trace_processor/protos.py",
     "perfetto/trace_processor/shell.py",
   ]
-  data = [
-    "perfetto/trace_processor/trace_processor.descriptor",
-    "perfetto/trace_processor/metrics.descriptor",
-    "..:trace_processor_shell",
-  ]
+  data = [ "..:trace_processor_shell" ]
   deps = [
     ":common",
     ":trace_uri_resolver",
@@ -86,7 +82,6 @@ perfetto_py_library("trace_processor_py") {
 
 perfetto_py_library("trace_uri_resolver") {
   sources = [
-    "perfetto/trace_uri_resolver/__init__.py",
     "perfetto/trace_uri_resolver/path.py",
     "perfetto/trace_uri_resolver/registry.py",
     "perfetto/trace_uri_resolver/resolver.py",

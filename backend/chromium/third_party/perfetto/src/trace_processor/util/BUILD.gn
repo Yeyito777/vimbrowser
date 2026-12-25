@@ -22,10 +22,6 @@ import("../../../gn/perfetto_cc_proto_descriptor.gni")
 #
 # TODO(altimin): Move it to src/util and use it in console interceptor.
 
-source_set("stdlib") {
-  sources = [ "sql_modules.h" ]
-}
-
 source_set("bump_allocator") {
   sources = [
     "bump_allocator.cc",
@@ -102,23 +98,6 @@ source_set("protozero_to_text") {
   ]
 }
 
-source_set("protozero_to_json") {
-  sources = [
-    "protozero_to_json.cc",
-    "protozero_to_json.h",
-  ]
-  deps = [
-    ":descriptors",
-    ":json_serializer",
-    "../../../gn:default_deps",
-    "../../../protos/perfetto/common:zero",
-    "../../../protos/perfetto/trace/track_event:zero",
-    "../../base",
-    "../../protozero",
-    "../importers/proto:gen_cc_track_event_descriptor",
-  ]
-}
-
 source_set("interned_message_view") {
   sources = [ "interned_message_view.h" ]
   public_deps = [ "../../../include/perfetto/trace_processor" ]
@@ -168,30 +147,6 @@ source_set("proto_to_args_parser") {
   ]
 }
 
-source_set("zip_reader") {
-  sources = [
-    "streaming_line_reader.cc",
-    "streaming_line_reader.h",
-    "zip_reader.cc",
-    "zip_reader.h",
-  ]
-  deps = [
-    ":gzip",
-    ":trace_blob_view_reader",
-    "../../../gn:default_deps",
-    "../../../include/perfetto/trace_processor:storage",
-    "../../base",
-  ]
-  if (enable_perfetto_zlib) {
-    deps += [ "../../../gn:zlib" ]
-  }
-}
-
-source_set("galloping_search") {
-  sources = [ "galloping_search.h" ]
-  deps = [ "../../../gn:default_deps" ]
-}
-
 source_set("glob") {
   sources = [
     "glob.cc",
@@ -208,20 +163,6 @@ source_set("regex") {
   deps = [
     "../../../gn:default_deps",
     "../../base",
-  ]
-}
-
-source_set("sql_argument") {
-  sources = [
-    "sql_argument.cc",
-    "sql_argument.h",
-  ]
-  deps = [
-    "../../../gn:default_deps",
-    "../../../include/perfetto/base",
-    "../../../include/perfetto/ext/base",
-    "../../../include/perfetto/trace_processor",
-    "../containers",
   ]
 }
 
@@ -294,17 +235,6 @@ source_set("json_serializer") {
   ]
 }
 
-source_set("simple_json_serializer") {
-  sources = [
-    "simple_json_serializer.cc",
-    "simple_json_serializer.h",
-  ]
-  deps = [
-    ":json_serializer",
-    "../../../gn:default_deps",
-  ]
-}
-
 source_set("json_value") {
   sources = [
     "json_value.cc",
@@ -316,43 +246,6 @@ source_set("json_value") {
     "../../../gn:default_deps",
     "../../../include/perfetto/base",
     "../../../include/perfetto/ext/base",
-  ]
-}
-
-source_set("proto_profiler") {
-  sources = [
-    "proto_profiler.cc",
-    "proto_profiler.h",
-  ]
-  deps = [
-    ":descriptors",
-    "../../../gn:default_deps",
-    "../../../protos/perfetto/common:zero",
-    "../../../protos/third_party/pprof:zero",
-    "../../base",
-    "../../protozero",
-  ]
-}
-
-source_set("profile_builder") {
-  sources = [
-    "annotated_callsites.cc",
-    "annotated_callsites.h",
-    "profile_builder.cc",
-    "profile_builder.h",
-  ]
-  deps = [
-    "../../../gn:default_deps",
-    "../../../include/perfetto/ext/trace_processor:demangle",
-    "../../../include/perfetto/protozero",
-    "../../../protos/perfetto/trace_processor:zero",
-    "../../../protos/third_party/pprof:zero",
-    "../../base",
-    "../containers",
-    "../core/dataframe",
-    "../storage",
-    "../tables",
-    "../types",
   ]
 }
 
@@ -381,30 +274,4 @@ source_set("trace_type") {
     "../../protozero",
     "../importers/perf_text:perf_text_sample_line_parser",
   ]
-}
-
-source_set("tar_writer") {
-  sources = [
-    "tar_writer.cc",
-    "tar_writer.h",
-  ]
-  deps = [
-    "../../../gn:default_deps",
-    "../../../include/perfetto/base",
-    "../../../include/perfetto/ext/base",
-  ]
-}
-
-if (enable_perfetto_benchmarks) {
-  source_set("benchmarks") {
-    testonly = true
-    deps = [
-      ":glob",
-      "../../../gn:benchmark",
-      "../../../gn:default_deps",
-      "../../../gn:sqlite",
-      "../../base",
-    ]
-    sources = [ "glob_benchmark.cc" ]
-  }
 }

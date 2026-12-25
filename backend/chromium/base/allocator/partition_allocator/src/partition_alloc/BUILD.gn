@@ -214,7 +214,6 @@ component("raw_ptr") {
   public = [
     "pointers/instance_tracer.h",
     "pointers/raw_ptr.h",
-    "pointers/raw_ptr_cast.h",
     "pointers/raw_ptr_exclusion.h",
     "pointers/raw_ptr_noop_impl.h",
     "pointers/raw_ref.h",
@@ -224,20 +223,12 @@ component("raw_ptr") {
   configs += [ ":wexit_time_destructors" ]
 
   if (use_raw_ptr_backup_ref_impl) {
-    sources += [
-      "pointers/raw_ptr_backup_ref_impl.cc",
-      "pointers/raw_ptr_backup_ref_impl.h",
-    ]
   } else if (use_raw_ptr_hookable_impl) {
     sources += [
       "pointers/raw_ptr_hookable_impl.cc",
       "pointers/raw_ptr_hookable_impl.h",
     ]
   } else if (use_raw_ptr_asan_unowned_impl) {
-    sources += [
-      "pointers/raw_ptr_asan_unowned_impl.cc",
-      "pointers/raw_ptr_asan_unowned_impl.h",
-    ]
   } else {
     sources += [ "pointers/raw_ptr_noop_impl.h" ]
     sources += [ "pointers/empty.cc" ]
@@ -475,8 +466,6 @@ if (is_clang_or_gcc) {
     # contiguous pool hence limited to 64-bit systems.
     if (has_64_bit_pointers) {
       sources += [ "pool_offset_freelist.h" ]
-    } else {
-      sources += [ "encoded_next_freelist.h" ]
     }
 
     public_deps = [
@@ -549,7 +538,6 @@ if (is_clang_or_gcc) {
     sources = [
       "partition_alloc_base/atomic_ref_count.h",
       "partition_alloc_base/augmentations/compiler_specific.h",
-      "partition_alloc_base/bit_cast.h",
       "partition_alloc_base/bits.h",
       "partition_alloc_base/check.cc",
       "partition_alloc_base/check.h",
@@ -585,10 +573,8 @@ if (is_clang_or_gcc) {
       "partition_alloc_base/numerics/clamped_math.h",
       "partition_alloc_base/numerics/clamped_math_impl.h",
       "partition_alloc_base/numerics/safe_conversions.h",
-      "partition_alloc_base/numerics/safe_conversions_arm_impl.h",
       "partition_alloc_base/numerics/safe_conversions_impl.h",
       "partition_alloc_base/numerics/safe_math.h",
-      "partition_alloc_base/numerics/safe_math_arm_impl.h",
       "partition_alloc_base/numerics/safe_math_clang_gcc_impl.h",
       "partition_alloc_base/numerics/safe_math_shared_impl.h",
       "partition_alloc_base/posix/eintr_wrapper.h",
@@ -616,10 +602,6 @@ if (is_clang_or_gcc) {
       "partition_alloc_base/time/time_override.h",
       "partition_alloc_base/types/same_as_any.h",
       "partition_alloc_base/types/strong_alias.h",
-      "partition_alloc_base/win/win_handle_types.h",
-      "partition_alloc_base/win/win_handle_types_list.inc",
-      "partition_alloc_base/win/windows_handle_util.h",
-      "partition_alloc_base/win/windows_types.h",
     ]
     libs = []
 
@@ -760,12 +742,9 @@ if (is_clang_or_gcc) {
 
     if (is_apple) {
       shim_headers += [
-        "shim/allocator_shim_override_apple_default_zone.h",
         "shim/allocator_shim_override_apple_symbols.h",
-        "shim/early_zone_registration_utils_apple.h",
         "shim/allocator_interception_apple.h",
         "shim/malloc_zone_functions_apple.h",
-        "shim/allocator_shim_alloc_token_symbols_apple.h",
       ]
       shim_sources -= [ "shim/allocator_shim.cc" ]
       shim_sources += [
@@ -786,9 +765,7 @@ if (is_clang_or_gcc) {
     if (is_linux) {
       shim_headers += [
         "shim/allocator_shim_override_cpp_symbols.h",
-        "shim/allocator_shim_override_glibc_weak_symbols.h",
         "shim/allocator_shim_override_libc_symbols.h",
-        "shim/allocator_shim_alloc_token_symbols.h",
       ]
     }
 

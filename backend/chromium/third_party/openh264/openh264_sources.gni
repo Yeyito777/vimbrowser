@@ -67,23 +67,7 @@ openh264_common_sources_asm_x86 = [
   "//third_party/openh264/src/codec/common/x86/vaa.asm",
 ]
 
-openh264_common_sources_asm_arm = [
-  "//third_party/openh264/src/codec/common/arm/arm_arch_common_macro.S",
-  "//third_party/openh264/src/codec/common/arm/copy_mb_neon.S",
-  "//third_party/openh264/src/codec/common/arm/deblocking_neon.S",
-  "//third_party/openh264/src/codec/common/arm/expand_picture_neon.S",
-  "//third_party/openh264/src/codec/common/arm/intra_pred_common_neon.S",
-  "//third_party/openh264/src/codec/common/arm/mc_neon.S",
-]
-
-openh264_common_sources_asm_arm64 = [
-  "//third_party/openh264/src/codec/common/arm64/arm_arch64_common_macro.S",
-  "//third_party/openh264/src/codec/common/arm64/copy_mb_aarch64_neon.S",
-  "//third_party/openh264/src/codec/common/arm64/deblocking_aarch64_neon.S",
-  "//third_party/openh264/src/codec/common/arm64/expand_picture_aarch64_neon.S",
-  "//third_party/openh264/src/codec/common/arm64/intra_pred_common_aarch64_neon.S",
-  "//third_party/openh264/src/codec/common/arm64/mc_aarch64_neon.S",
-]
+openh264_common_sources_asm_arm = []
 
 # Processing
 openh264_processing_include_dirs = [
@@ -117,7 +101,6 @@ openh264_processing_sources = [
   "//third_party/openh264/src/codec/processing/src/common/common.h",
   "//third_party/openh264/src/codec/processing/src/common/memory.cpp",
   "//third_party/openh264/src/codec/processing/src/common/memory.h",
-  "//third_party/openh264/src/codec/processing/src/common/resource.h",
   "//third_party/openh264/src/codec/processing/src/common/typedef.h",
   "//third_party/openh264/src/codec/processing/src/common/util.h",
   "//third_party/openh264/src/codec/processing/src/complexityanalysis/ComplexityAnalysis.cpp",
@@ -148,19 +131,7 @@ openh264_processing_sources_asm_x86 = [
   "//third_party/openh264/src/codec/processing/src/x86/vaa.asm",
 ]
 
-openh264_processing_sources_asm_arm = [
-  "//third_party/openh264/src/codec/processing/src/arm/adaptive_quantization.S",
-  "//third_party/openh264/src/codec/processing/src/arm/down_sample_neon.S",
-  "//third_party/openh264/src/codec/processing/src/arm/pixel_sad_neon.S",
-  "//third_party/openh264/src/codec/processing/src/arm/vaa_calc_neon.S",
-]
-
-openh264_processing_sources_asm_arm64 = [
-  "//third_party/openh264/src/codec/processing/src/arm64/adaptive_quantization_aarch64_neon.S",
-  "//third_party/openh264/src/codec/processing/src/arm64/down_sample_aarch64_neon.S",
-  "//third_party/openh264/src/codec/processing/src/arm64/pixel_sad_aarch64_neon.S",
-  "//third_party/openh264/src/codec/processing/src/arm64/vaa_calc_aarch64_neon.S",
-]
+openh264_processing_sources_asm_arm = []
 
 # Decoder
 openh264_decoder_include_dirs = [
@@ -174,63 +145,6 @@ openh264_decoder_include_dirs = [
   "//third_party/openh264/src/codec/decoder/plus/inc",
   "//third_party/openh264/src/codec/decoder/plus/src",
   "//third_party/openh264/src/codec/processing/interface",
-]
-
-openh264_decoder_sources = [
-  "//third_party/openh264/src/codec/decoder/core/inc/au_parser.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/bit_stream.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/cabac_decoder.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/deblocking.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/dec_frame.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/dec_golomb.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/decode_mb_aux.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/decode_slice.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/decoder.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/decoder_context.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/decoder_core.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/error_code.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/error_concealment.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/fmo.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/get_intra_predictor.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/manage_dec_ref.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/mb_cache.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/memmgr_nal_unit.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/mv_pred.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/nal_prefix.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/nalu.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/parameter_sets.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/parse_mb_syn_cabac.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/parse_mb_syn_cavlc.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/pic_queue.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/picture.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/rec_mb.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/slice.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/vlc_decoder.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/wels_common_basis.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/wels_const.h",
-  "//third_party/openh264/src/codec/decoder/core/inc/wels_decoder_thread.h",
-  "//third_party/openh264/src/codec/decoder/core/src/au_parser.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/bit_stream.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/cabac_decoder.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/deblocking.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/decode_mb_aux.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/decode_slice.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/decoder.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/decoder_core.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/decoder_data_tables.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/error_concealment.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/fmo.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/get_intra_predictor.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/manage_dec_ref.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/memmgr_nal_unit.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/mv_pred.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/parse_mb_syn_cabac.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/parse_mb_syn_cavlc.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/pic_queue.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/rec_mb.cpp",
-  "//third_party/openh264/src/codec/decoder/core/src/wels_decoder_thread.cpp",
-  "//third_party/openh264/src/codec/decoder/plus/inc/welsDecoderExt.h",
-  "//third_party/openh264/src/codec/decoder/plus/src/welsDecoderExt.cpp",
 ]
 
 # Encoder
@@ -286,7 +200,6 @@ openh264_encoder_sources = [
   "//third_party/openh264/src/codec/encoder/core/inc/svc_mode_decision.h",
   "//third_party/openh264/src/codec/encoder/core/inc/svc_motion_estimate.h",
   "//third_party/openh264/src/codec/encoder/core/inc/svc_set_mb_syn.h",
-  "//third_party/openh264/src/codec/encoder/core/inc/svc_set_mb_syn_cavlc.h",
   "//third_party/openh264/src/codec/encoder/core/inc/vlc_encoder.h",
   "//third_party/openh264/src/codec/encoder/core/inc/wels_common_basis.h",
   "//third_party/openh264/src/codec/encoder/core/inc/wels_const.h",
@@ -345,20 +258,4 @@ openh264_encoder_sources_asm_x86 = [
   "//third_party/openh264/src/codec/encoder/core/x86/score.asm",
 ]
 
-openh264_encoder_sources_asm_arm = [
-  "//third_party/openh264/src/codec/encoder/core/arm/intra_pred_neon.S",
-  "//third_party/openh264/src/codec/encoder/core/arm/intra_pred_sad_3_opt_neon.S",
-  "//third_party/openh264/src/codec/encoder/core/arm/memory_neon.S",
-  "//third_party/openh264/src/codec/encoder/core/arm/pixel_neon.S",
-  "//third_party/openh264/src/codec/encoder/core/arm/reconstruct_neon.S",
-  "//third_party/openh264/src/codec/encoder/core/arm/svc_motion_estimation.S",
-]
-
-openh264_encoder_sources_asm_arm64 = [
-  "//third_party/openh264/src/codec/encoder/core/arm64/intra_pred_aarch64_neon.S",
-  "//third_party/openh264/src/codec/encoder/core/arm64/intra_pred_sad_3_opt_aarch64_neon.S",
-  "//third_party/openh264/src/codec/encoder/core/arm64/memory_aarch64_neon.S",
-  "//third_party/openh264/src/codec/encoder/core/arm64/pixel_aarch64_neon.S",
-  "//third_party/openh264/src/codec/encoder/core/arm64/reconstruct_aarch64_neon.S",
-  "//third_party/openh264/src/codec/encoder/core/arm64/svc_motion_estimation_aarch64_neon.S",
-]
+openh264_encoder_sources_asm_arm = []

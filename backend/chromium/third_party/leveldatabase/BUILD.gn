@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//testing/libfuzzer/fuzzer_test.gni")
 import("//testing/test.gni")
 
 defines = [ "LEVELDB_PLATFORM_CHROMIUM=1" ]
@@ -157,9 +156,4 @@ static_library("leveldb_static") {
     "//third_party/re2",
     "//third_party/snappy",
   ]
-}
-
-fuzzer_test("leveldb_put_get_delete_fuzzer") {
-  sources = [ "leveldb_put_get_delete_fuzzer.cc" ]
-  deps = [ ":leveldatabase" ]
 }

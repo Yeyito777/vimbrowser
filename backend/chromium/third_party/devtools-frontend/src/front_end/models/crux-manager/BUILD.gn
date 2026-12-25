@@ -31,15 +31,3 @@ devtools_entrypoint("bundle") {
     "../trace/*",
   ]
 }
-
-devtools_foundation_module("foundation_unittests") {
-  testonly = true
-
-  sources = [ "CrUXManager.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../core/sdk:bundle",
-    "../../testing",
-  ]
-}

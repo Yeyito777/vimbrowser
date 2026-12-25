@@ -345,7 +345,6 @@ icu18n_sources = [
   "source/i18n/uitercollationiterator.h",
   "source/i18n/ulocdata.cpp",
   "source/i18n/umsg.cpp",
-  "source/i18n/umsg_imp.h",
   "source/i18n/unesctrn.cpp",
   "source/i18n/unesctrn.h",
   "source/i18n/uni2name.cpp",
@@ -544,7 +543,6 @@ icuuc_sources = [
   "source/common/messagepattern.cpp",
   "source/common/mlbe.cpp",
   "source/common/mlbe.h",
-  "source/common/msvcres.h",
   "source/common/mutex.h",
   "source/common/norm2allmodes.h",
   "source/common/norm2_nfc_data.h",
@@ -695,7 +693,6 @@ icuuc_sources = [
   "source/common/uniset_props.cpp",
   "source/common/unisetspan.cpp",
   "source/common/unisetspan.h",
-  "source/common/unistrappender.h",
   "source/common/unistr_case.cpp",
   "source/common/unistr_case_locale.cpp",
   "source/common/unistr.cpp",
@@ -753,7 +750,6 @@ icuuc_sources = [
   "source/common/uvectr32.h",
   "source/common/uvectr64.cpp",
   "source/common/uvectr64.h",
-  "source/common/wintz.h",
   # COMMON_SRC_END
 ]
 
@@ -769,8 +765,6 @@ icuuc_public = [
   "source/common/unicode/casemap.h",
   "source/common/unicode/char16ptr.h",
   "source/common/unicode/chariter.h",
-  "source/common/unicode/dbbi.h",
-  "source/common/unicode/docmain.h",
   "source/common/unicode/dtintrv.h",
   "source/common/unicode/edits.h",
   "source/common/unicode/enumset.h",
@@ -847,7 +841,6 @@ icuuc_public = [
   "source/common/unicode/ustringtrie.h",
   "source/common/unicode/utext.h",
   "source/common/unicode/utf16.h",
-  "source/common/unicode/utf32.h",
   "source/common/unicode/utf8.h",
   "source/common/unicode/utf.h",
   "source/common/unicode/utf_old.h",

@@ -175,7 +175,6 @@ group("absl_full_deps") {
     # Banned because the LOG and CHECK macros conflict with Chrome's version of
     # those macros.
     "//third_party/abseil-cpp/absl/log",
-    "//third_party/abseil-cpp/absl/log:check",
   ]
 
   visibility = [

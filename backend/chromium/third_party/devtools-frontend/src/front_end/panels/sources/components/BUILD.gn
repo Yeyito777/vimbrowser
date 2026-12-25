@@ -48,21 +48,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_panels_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "HeadersView.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../core/common:bundle",
-    "../../../core/sdk:bundle",
-    "../../../models/bindings:bundle",
-    "../../../models/breakpoints:bundle",
-    "../../../models/workspace:bundle",
-    "../../../testing",
-    "../../../ui/components/render_coordinator:bundle",
-    "../../../ui/legacy:bundle",
-  ]
-}

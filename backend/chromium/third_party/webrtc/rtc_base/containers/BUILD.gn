@@ -9,11 +9,7 @@
 import("../../webrtc.gni")
 
 rtc_library("flat_containers_internal") {
-  sources = [
-    "flat_tree.h",
-    "invoke.h",
-    "move_only_int.h",
-  ]
+  sources = [ "flat_tree.h" ]
   deps = [
     "..:checks",
     "../system:no_unique_address",

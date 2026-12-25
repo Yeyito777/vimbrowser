@@ -5,7 +5,6 @@
 import("../../../scripts/build/ninja/devtools_entrypoint.gni")
 import("../../../scripts/build/ninja/devtools_module.gni")
 import("../../../scripts/build/ninja/devtools_pre_built.gni")
-import("../../../scripts/build/typescript/typescript.gni")
 import("../visibility.gni")
 
 devtools_module("issues_manager") {
@@ -315,52 +314,4 @@ devtools_entrypoint("bundle") {
   ]
 
   visibility += devtools_models_visibility
-}
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [
-    "CheckFormsIssuesTrigger.test.ts",
-    "IssuesManager.test.ts",
-    "SelectivePermissionsInterventionIssue.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../core/common:bundle",
-    "../../core/sdk:bundle",
-    "../../generated:protocol",
-    "../../testing",
-  ]
-}
-
-devtools_foundation_module("foundation_unittests") {
-  testonly = true
-
-  sources = [
-    "ConnectionAllowlistIssue.test.ts",
-    "DeprecationIssue.test.ts",
-    "ElementAccessibilityIssue.test.ts",
-    "FederatedAuthUserInfoRequestIssue.test.ts",
-    "GenericIssue.test.ts",
-    "Issue.test.ts",
-    "IssueAggregator.test.ts",
-    "IssueResolver.test.ts",
-    "MarkdownIssueDescription.test.ts",
-    "PermissionElementIssue.test.ts",
-    "PropertyRuleIssue.test.ts",
-    "RelatedIssue.test.ts",
-    "SRIMessageSignatureIssue.test.ts",
-    "SharedDictionaryIssue.test.ts",
-    "StylesheetLoadingIssue.test.ts",
-    "UnencodedDigestIssue.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../core/common:bundle",
-    "../../core/sdk:bundle",
-    "../../testing",
-  ]
 }

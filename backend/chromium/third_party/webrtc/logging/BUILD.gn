@@ -327,7 +327,6 @@ if (rtc_enable_protobuf) {
 if (rtc_enable_protobuf) {
   rtc_library("rtc_event_log_impl") {
     visibility = [
-      ":rtc_event_log_tests",
       "../api/rtc_event_log:rtc_event_log_factory",
     ]
     sources = [
@@ -361,11 +360,6 @@ if (rtc_enable_protobuf) {
 }
 
 if (rtc_enable_protobuf) {
-  proto_library("rtc_event_log_proto") {
-    visibility = [ "*" ]
-    sources = [ "rtc_event_log/rtc_event_log.proto" ]
-    proto_out_dir = "logging/rtc_event_log"
-  }
 
   proto_library("rtc_event_log2_proto") {
     visibility = [ "*" ]
@@ -373,173 +367,6 @@ if (rtc_enable_protobuf) {
     proto_out_dir = "logging/rtc_event_log"
   }
 
-  rtc_library("rtc_event_log_parser") {
-    visibility = [ "*" ]
-    sources = [
-      "rtc_event_log/rtc_event_log_parser.cc",
-      "rtc_event_log/rtc_event_log_parser.h",
-      "rtc_event_log/rtc_event_processor.cc",
-      "rtc_event_log/rtc_event_processor.h",
-      "rtc_event_log/rtc_event_processor_order.h",
-    ]
-
-    deps = [
-      ":dependency_descriptor_encoder_decoder",
-      ":ice_log",
-      ":rtc_event_audio",
-      ":rtc_event_bwe",
-      ":rtc_event_frame_events",
-      ":rtc_event_log2_proto",
-      ":rtc_event_log_blob_encoding",
-      ":rtc_event_log_delta_encoding",
-      ":rtc_event_log_impl_encoder",
-      ":rtc_event_log_proto",
-      ":rtc_event_number_encodings",
-      ":rtc_event_pacing",
-      ":rtc_event_rtp_rtcp",
-      ":rtc_event_video",
-      ":rtc_stream_config",
-      "../api:candidate",
-      "../api:dtls_transport_interface",
-      "../api:function_view",
-      "../api:rtp_headers",
-      "../api:rtp_parameters",
-      "../api/rtc_event_log",
-      "../api/transport:bandwidth_usage",
-      "../api/units:data_rate",
-      "../api/units:time_delta",
-      "../api/units:timestamp",
-      "../api/video:video_frame",
-      "../modules:module_api_public",
-      "../modules/audio_coding:audio_network_adaptor",
-      "../modules/rtp_rtcp:ntp_time_util",
-      "../modules/rtp_rtcp:rtp_rtcp_format",
-      "../rtc_base:checks",
-      "../rtc_base:copy_on_write_buffer",
-      "../rtc_base:logging",
-      "../rtc_base:protobuf_utils",
-      "../rtc_base:rtc_numerics",
-      "../rtc_base:safe_conversions",
-      "../rtc_base/system:file_wrapper",
-      "//third_party/abseil-cpp/absl/base:core_headers",
-      "//third_party/abseil-cpp/absl/memory",
-      "//third_party/abseil-cpp/absl/strings:string_view",
-    ]
-
-    # Normally public deps should not be used, but the proto must be included
-    # by all targets depending on rtc_event_log_parser.
-    public_deps +=  # no-presubmit-check TODO(webrtc:8603)
-        [ ":rtc_event_log_proto" ]
-  }
-
-  if (rtc_include_tests) {
-    rtc_library("rtc_event_log_tests") {
-      testonly = true
-      assert(rtc_enable_protobuf)
-      sources = [
-        "rtc_event_log/dependency_descriptor_encoder_decoder_unittest.cc",
-        "rtc_event_log/encoder/blob_encoding_unittest.cc",
-        "rtc_event_log/encoder/delta_encoding_unittest.cc",
-        "rtc_event_log/encoder/optional_blob_encoding_unittest.cc",
-        "rtc_event_log/encoder/rtc_event_log_encoder_common_unittest.cc",
-        "rtc_event_log/encoder/rtc_event_log_encoder_unittest.cc",
-        "rtc_event_log/rtc_event_log_impl_unittest.cc",
-        "rtc_event_log/rtc_event_log_unittest.cc",
-        "rtc_event_log/rtc_event_log_unittest_helper.cc",
-        "rtc_event_log/rtc_event_log_unittest_helper.h",
-        "rtc_event_log/rtc_event_processor_unittest.cc",
-      ]
-      deps = [
-        ":dependency_descriptor_encoder_decoder",
-        ":ice_log",
-        ":rtc_event_audio",
-        ":rtc_event_bwe",
-        ":rtc_event_frame_events",
-        ":rtc_event_log2_proto",
-        ":rtc_event_log2_proto_include",
-        ":rtc_event_log_api",
-        ":rtc_event_log_blob_encoding",
-        ":rtc_event_log_delta_encoding",
-        ":rtc_event_log_impl",
-        ":rtc_event_log_impl_encoder",
-        ":rtc_event_log_optional_blob_encoding",
-        ":rtc_event_log_parser",
-        ":rtc_event_log_proto",
-        ":rtc_event_number_encodings",
-        ":rtc_event_pacing",
-        ":rtc_event_rtp_rtcp",
-        ":rtc_event_video",
-        ":rtc_stream_config",
-        "../api:array_view",
-        "../api:candidate",
-        "../api:dtls_transport_interface",
-        "../api:field_trials",
-        "../api:field_trials_view",
-        "../api:libjingle_logging_api",
-        "../api:rtc_event_log_output_file",
-        "../api:rtp_headers",
-        "../api:rtp_parameters",
-        "../api/environment",
-        "../api/rtc_event_log",
-        "../api/rtc_event_log:rtc_event_log_factory",
-        "../api/transport:bandwidth_usage",
-        "../api/units:data_rate",
-        "../api/units:data_size",
-        "../api/units:time_delta",
-        "../api/units:timestamp",
-        "../api/video:video_frame",
-        "../call",
-        "../call:call_interfaces",
-        "../modules/audio_coding:audio_network_adaptor",
-        "../modules/rtp_rtcp:rtp_rtcp_format",
-        "../rtc_base:buffer",
-        "../rtc_base:checks",
-        "../rtc_base:logging",
-        "../rtc_base:random",
-        "../rtc_base:rtc_base_tests_utils",
-        "../rtc_base:safe_conversions",
-        "../rtc_base:timeutils",
-        "../system_wrappers",
-        "../test:create_test_environment",
-        "../test:create_test_field_trials",
-        "../test:fileutils",
-        "../test:near_matcher",
-        "../test:test_support",
-        "../test/logging:log_writer",
-        "../test/time_controller",
-        "//testing/gtest",
-        "//third_party/abseil-cpp/absl/algorithm:container",
-        "//third_party/abseil-cpp/absl/base:nullability",
-        "//third_party/abseil-cpp/absl/memory",
-        "//third_party/abseil-cpp/absl/strings:string_view",
-      ]
-    }
-
-    if (!build_with_chromium) {
-      rtc_executable("rtc_event_log_rtp_dump") {
-        testonly = true
-        sources = [ "rtc_event_log/rtc_event_log2rtp_dump.cc" ]
-        deps = [
-          ":rtc_event_log_parser",
-          ":rtc_event_rtp_rtcp",
-          "../api:array_view",
-          "../api:rtp_headers",
-          "../api/rtc_event_log",
-          "../modules/rtp_rtcp",
-          "../modules/rtp_rtcp:rtp_rtcp_format",
-          "../rtc_base:checks",
-          "../rtc_base:protobuf_utils",
-          "../rtc_base:stringutils",
-          "../test:rtp_test_utils",
-          "//third_party/abseil-cpp/absl/flags:flag",
-          "//third_party/abseil-cpp/absl/flags:parse",
-          "//third_party/abseil-cpp/absl/flags:usage",
-          "//third_party/abseil-cpp/absl/memory",
-          "//third_party/abseil-cpp/absl/strings",
-        ]
-      }
-    }
-  }
 }
 
 rtc_library("ice_log") {
@@ -569,17 +396,3 @@ rtc_library("ice_log") {
   ]
 }
 
-if (rtc_include_tests) {
-  rtc_library("mocks") {
-    testonly = true
-    sources = [
-      "rtc_event_log/mock/mock_rtc_event_log.cc",
-      "rtc_event_log/mock/mock_rtc_event_log.h",
-    ]
-    deps = [
-      "../api:libjingle_logging_api",
-      "../api/rtc_event_log",
-      "../test:test_support",
-    ]
-  }
-}

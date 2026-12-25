@@ -157,12 +157,3 @@ component("clipboard") {
     ]
   }
 }
-
-fuzzer_test("url_file_parser_fuzzer") {
-  sources = [ "url_file_parser_fuzzer.cc" ]
-  deps = [
-    ":url_file_parser",
-    "//base",
-  ]
-  seed_corpus = "test/url_file_parser_fuzzer_testcases"
-}

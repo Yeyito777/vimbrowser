@@ -64,19 +64,3 @@ devtools_entrypoint("meta") {
     "../../entrypoints/inspector:*",
   ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-  sources = [
-    "ReleaseNote.test.ts",
-    "ReleaseNoteView.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../core/common:bundle",
-    "../../core/platform:bundle",
-    "../../testing",
-    "../../ui/legacy:bundle",
-  ]
-}

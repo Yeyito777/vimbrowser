@@ -51,17 +51,8 @@ static_library("ui") {
     "webui/chrome_urls/chrome_urls_ui.h",
     "webui/chrome_web_ui_controller_factory.cc",
     "webui/chrome_web_ui_controller_factory.h",
-    "webui/components/components_handler.h",
-    "webui/components/components_ui.h",
-    "webui/crashes/crashes_ui.h",
-    "webui/engagement/site_engagement_ui.h",
-    "webui/fileicon_source.h",
-    "webui/interstitials/interstitial_ui.h",
     "webui/log_web_ui_url.cc",
     "webui/log_web_ui_url.h",
-    "webui/media/media_engagement_ui.h",
-    "webui/media/webrtc_logs_ui.h",
-    "webui/metrics_handler.h",
     "webui/net_export_ui.cc",
     "webui/net_export_ui.h",
     "webui/net_internals/net_internals_ui.cc",
@@ -394,12 +385,8 @@ static_library("ui") {
     "webui/chrome_content_browser_client_webui_part.h",
     "webui/chrome_web_contents_handler.cc",
     "webui/chrome_web_contents_handler.h",
-    "webui/downloads/downloads_list_tracker.h",
-    "webui/downloads/downloads_ui.h",
-    "webui/inspect/inspect_ui.h",
     "webui/new_tab_page/ntp_pref_names.cc",
     "webui/new_tab_page/ntp_pref_names.h",
-    "webui/policy_indicator_localized_strings_provider.h",
     "webui/theme_source.cc",
     "webui/theme_source.h",
   ]
@@ -534,7 +521,6 @@ static_library("ui") {
     ]
   }
 
-  sources += [ "frame/window_frame_util.h" ]
   deps += [
     "//chrome/browser/lifetime:termination_notification",
     "//chrome/browser/themes",

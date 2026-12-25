@@ -53,7 +53,6 @@ component("public") {
     "simple_download_manager_coordinator.h",
     "stream_handle_input_stream.h",
     "url_download_handler_factory.h",
-    "url_download_request_handle.h",
   ]
 
   configs += [

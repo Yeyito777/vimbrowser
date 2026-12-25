@@ -57,11 +57,6 @@ source_set("video") {
   }
 
   if (enable_libaom) {
-    sources += [
-      "av1_video_encoder.cc",
-      "av1_video_encoder.h",
-    ]
-
     public_deps += [ "//third_party/libaom" ]
   }
 

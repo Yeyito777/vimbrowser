@@ -6,13 +6,10 @@ import("//build/config/ozone.gni")
 
 component("webview") {
   sources = [
-    "simple_web_view.h",
-    "simple_web_view_dialog_delegate.h",
     "unhandled_keyboard_event_handler.cc",
     "unhandled_keyboard_event_handler.h",
     "web_contents_set_background_color.cc",
     "web_contents_set_background_color.h",
-    "web_dialog_view.h",
     "webview.cc",
     "webview.h",
     "webview_export.h",
@@ -55,8 +52,6 @@ component("webview") {
     if (use_ozone) {
       sources += [ "unhandled_keyboard_event_handler_ozone.cc" ]
       deps += [ "//ui/ozone" ]
-    } else {
-      sources += [ "unhandled_keyboard_event_handler_default.cc" ]
     }
   }
 }

@@ -12,8 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import("../../../../gn/test.gni")
-
 source_set("util") {
   sources = [
     "bit_vector.h",
@@ -28,17 +26,4 @@ source_set("util") {
     "../../../../gn:default_deps",
     "../../../base",
   ]
-}
-
-if (enable_perfetto_benchmarks) {
-  source_set("benchmarks") {
-    testonly = true
-    deps = [
-      ":util",
-      "../../../../gn:benchmark",
-      "../../../../gn:default_deps",
-      "../../../base",
-    ]
-    sources = [ "sort_benchmark.cc" ]
-  }
 }

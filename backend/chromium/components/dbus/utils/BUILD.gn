@@ -8,13 +8,11 @@ source_set("utils") {
     "//services/device/wake_lock/power_save_blocker",
   ]
   sources = [
-    "bind_weak_ptr_for_export_method.h",
     "call_method.cc",
     "call_method.h",
     "check_for_service_and_start.cc",
     "check_for_service_and_start.h",
     "connect_to_signal.h",
-    "export_method.h",
     "name_has_owner.cc",
     "name_has_owner.h",
     "read_message.h",

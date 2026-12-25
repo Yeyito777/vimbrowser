@@ -94,8 +94,6 @@ if (angle_build_all) {
       ":angle",
       ":angle_shader_translator",
       ":noop_target",
-      ":translator_fuzzer",
-      ":xxhash_fuzzer",
       "$angle_root/samples:angle_samples",
       "$angle_root/src/tests:angle_tests",
     ]
@@ -109,13 +107,6 @@ if (angle_build_all) {
     if (angle_build_mesa) {
       deps += [ "$angle_root/third_party/mesa" ]
     }
-  }
-}
-
-if (build_angle_end2end_tests_library) {
-  group("angle_end2end_tests_library") {
-    testonly = true
-    deps = [ "src/tests:angle_end2end_tests" ]
   }
 }
 
@@ -480,13 +471,6 @@ angle_source_set("xxhash") {
   }
 }
 
-if (angle_has_build) {
-  fuzzer_test("xxhash_fuzzer") {
-    sources = [ "src/common/third_party/xxhash/xxhash_fuzzer.cpp" ]
-    deps = [ ":xxhash" ]
-  }
-}
-
 template("angle_common_lib") {
   angle_static_library(target_name) {
     sources = invoker.sources
@@ -539,11 +523,8 @@ angle_common_lib("angle_common_shader_state") {
 
 angle_source_set("angle_capture_common") {
   sources = [
-    "src/common/frame_capture_binary_data.cpp",
     "src/common/frame_capture_binary_data.h",
-    "src/common/frame_capture_utils.cpp",
     "src/common/frame_capture_utils.h",
-    "src/common/frame_capture_utils_autogen.cpp",
     "src/common/frame_capture_utils_autogen.h",
   ]
 
@@ -760,17 +741,6 @@ angle_static_library("translator") {
   ]
 }
 
-angle_source_set("translator_fuzzer") {
-  sources = [ "src/compiler/fuzz/translator_fuzzer.cpp" ]
-
-  include_dirs = [
-    "include",
-    "src",
-  ]
-
-  deps = [ ":translator" ]
-}
-
 config("angle_program_version_id_config") {
   include_dirs = [ "$root_gen_dir/angle" ]
   visibility = [ ":angle_program_version_id" ]
@@ -932,27 +902,6 @@ angle_source_set("libANGLE_headers") {
   public_configs += [ ":libANGLE_config" ]
 }
 
-if ((is_win && angle_enable_gl) || angle_enable_d3d11 || angle_enable_d3d9) {
-  angle_source_set("angle_d3d_format_tables") {
-    sources = [
-      "src/libANGLE/renderer/dxgi_format_map.h",
-      "src/libANGLE/renderer/dxgi_format_map_autogen.cpp",
-      "src/libANGLE/renderer/dxgi_support_table.h",
-      "src/libANGLE/renderer/dxgi_support_table_autogen.cpp",
-    ]
-
-    if (!angle_is_winuwp) {
-      sources += [
-        "src/libANGLE/renderer/d3d_format.cpp",
-        "src/libANGLE/renderer/d3d_format.h",
-      ]
-    }
-
-    public_deps = [ ":libANGLE_headers" ]
-    configs += [ ":angle_backend_config" ]
-  }
-}
-
 # Vulkan gets mixed in later depending on secondary command buffer configs
 angle_source_set("libANGLE_no_vulkan") {
   sources = libangle_sources
@@ -1068,9 +1017,7 @@ angle_source_set("angle_frame_capture_mock") {
 angle_source_set("angle_gl_enum_utils") {
   deps = [ ":angle_common" ]
   sources = [
-    "src/common/gl_enum_utils.cpp",
     "src/common/gl_enum_utils.h",
-    "src/common/gl_enum_utils_autogen.cpp",
     "src/common/gl_enum_utils_autogen.h",
   ]
 }
@@ -1125,17 +1072,6 @@ if (angle_has_rapidjson) {
   config("angle_rapidjson_config") {
     defines = [ "ANGLE_HAS_RAPIDJSON" ]
   }
-  angle_source_set("angle_json_serializer") {
-    public_deps = [
-      ":angle_common",
-      "$angle_root/third_party/rapidjson",
-    ]
-    sources = [
-      "src/common/serializer/JsonSerializer.cpp",
-      "src/common/serializer/JsonSerializer.h",
-    ]
-    public_configs = [ ":angle_rapidjson_config" ]
-  }
 }
 
 assert(angle_has_frame_capture || !angle_with_capture_by_default)
@@ -1171,7 +1107,6 @@ template("libANGLE_template") {
       sources = libangle_capture_sources
 
       if (angle_has_rapidjson) {
-        public_deps += [ ":angle_json_serializer" ]
         sources += [ "src/libANGLE/capture/serialize.cpp" ]
       } else {
         sources += [ "src/libANGLE/capture/serialize_mock.cpp" ]
@@ -1332,24 +1267,6 @@ angle_static_library("libGLESv2_static") {
   public_deps = [ ":libGLESv2_thin_static" ]
 }
 
-angle_shared_library("libGLESv1_CM") {
-  sources = libglesv1_cm_sources
-  output_name = "libGLESv1_CM${angle_libs_suffix}"
-
-  configs += [
-    ":angle_gl_visibility_config",
-    ":debug_annotations_config",
-    ":gl_prototypes",
-  ]
-
-  defines = []
-
-  deps = [
-    ":includes",
-    ":libGLESv2",
-  ]
-}
-
 config("libEGL_egl_loader_config") {
   defines = [ "ANGLE_USE_EGL_LOADER" ]
 }
@@ -1442,32 +1359,6 @@ if (angle_standalone || build_with_chromium ||
       defines += [ "ANGLE_FEATURE_UTIL_LOG_VERBOSE" ]
     }
   }
-
-  angle_shared_library("libfeature_support") {
-    output_name = "libfeature_support${angle_libs_suffix}"
-
-    configs += [
-      ":angle_feature_support_config",
-      "${angle_jsoncpp_dir}:jsoncpp_config",
-    ]
-
-    if (is_apple && !is_component_build) {
-      ldflags = [
-        "-install_name",
-        "@rpath/${target_name}.dylib",
-      ]
-    }
-
-    sources = [
-      "src/feature_support_util/feature_support_util.cpp",
-      "src/feature_support_util/feature_support_util.h",
-    ]
-
-    deps = [
-      ":angle_gpu_info_util",
-      "${angle_jsoncpp_dir}:jsoncpp",
-    ]
-  }
 }
 
 if (angle_enable_cgl) {
@@ -1542,7 +1433,6 @@ if (install_prefix != "") {
 group("angle") {
   data_deps = [
     ":libEGL",
-    ":libGLESv1_CM",
     ":libGLESv2",
   ]
   if (angle_enable_vulkan) {

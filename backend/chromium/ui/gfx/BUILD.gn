@@ -96,7 +96,6 @@ component("gfx") {
     "overlay_transform_utils.h",
     "platform_font.cc",
     "platform_font.h",
-    "scrollbar_size.h",
     "selection_model.cc",
     "selection_model.h",
     "sequential_id_generator.cc",
@@ -206,7 +205,6 @@ component("gfx") {
       "native_ui_util_mac.mm",
       "platform_font_mac.h",
       "platform_font_mac.mm",
-      "scoped_cg_context_save_gstate_mac.h",
       "scoped_ns_graphics_context_save_gstate_mac.h",
       "scoped_ns_graphics_context_save_gstate_mac.mm",
     ]
@@ -509,26 +507,3 @@ component("gfx_switches") {
   deps = [ "//base" ]
 }
 
-fuzzer_test("render_text_fuzzer") {
-  sources = [ "render_text_fuzzer.cc" ]
-
-  deps = [
-    ":gfx",
-    "//base",
-    "//base/test:test_support",
-  ]
-
-  dict = "test/data/render_text/unicode_text_fuzzer.dict"
-}
-
-fuzzer_test("render_text_api_fuzzer") {
-  sources = [ "render_text_api_fuzzer.cc" ]
-
-  deps = [
-    ":gfx",
-    "//base",
-    "//base/test:test_support",
-  ]
-
-  dict = "test/data/render_text/unicode_text_fuzzer.dict"
-}

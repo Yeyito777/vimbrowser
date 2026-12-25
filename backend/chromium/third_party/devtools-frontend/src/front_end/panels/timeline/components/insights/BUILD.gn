@@ -81,23 +81,3 @@ devtools_entrypoint("bundle") {
     "..:*",
   ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "BaseInsightComponent.test.ts",
-    "CLSCulprits.test.ts",
-    "INPBreakdown.test.ts",
-    "NetworkDependencyTree.test.ts",
-    "NodeLink.test.ts",
-    "Table.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../../models/trace:bundle",
-    "../../../../testing",
-    "../../../../ui/components/render_coordinator:bundle",
-  ]
-}

@@ -40,8 +40,3 @@ perfetto_proto_library("stack_@TYPE@") {
   generate_descriptor = "stack.descriptor"
   descriptor_root_source = "stack.proto"
 }
-
-perfetto_proto_library("metrics_impl_@TYPE@") {
-  proto_generators = [ "zero" ]
-  sources = [ "metrics_impl.proto" ]
-}

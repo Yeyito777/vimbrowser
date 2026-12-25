@@ -7,10 +7,7 @@ import("//build/config/chrome_build.gni")
 
 # Facade for "//base/version_info"
 source_set("version_info") {
-  sources = [
-    "version_info.h",
-    "version_info_values.h",
-  ]
+  sources = [ "version_info.h" ]
   public_deps = [
     ":channel",
     ":generate_version_info",

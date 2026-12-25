@@ -43,61 +43,6 @@ dawn_json_generator("dawn_utils_gen") {
   ]
 }
 
-static_library("wgpu_utils") {
-  configs += [
-    "${dawn_root}/include/dawn:public",
-    "${dawn_root}/src/dawn/common:internal_config",
-    "${dawn_root}/src/tint:tint_public_config",
-  ]
-
-  sources = get_target_outputs(":dawn_utils_gen")
-  sources += [
-    "ComboRenderBundleEncoderDescriptor.cpp",
-    "ComboRenderBundleEncoderDescriptor.h",
-    "ComboRenderPipelineDescriptor.cpp",
-    "ComboRenderPipelineDescriptor.h",
-    "ScopedIgnoreValidationErrors.cpp",
-    "ScopedIgnoreValidationErrors.h",
-    "TextureUtils.cpp",
-    "TextureUtils.h",
-    "WGPUHelpers.cpp",
-    "WGPUHelpers.h",
-  ]
-
-  public_deps = [
-    "${dawn_root}:abseil",
-    "${dawn_root}/include/dawn:cpp_headers",
-    "${dawn_root}/src/dawn/common",
-  ]
-  deps = [ ":dawn_utils_gen" ]
-}
-
-static_library("test_utils") {
-  configs += [ "${dawn_root}/src/dawn/common:internal_config" ]
-
-  sources = [
-    "BinarySemaphore.cpp",
-    "BinarySemaphore.h",
-    "TerribleCommandBuffer.cpp",
-    "TerribleCommandBuffer.h",
-    "TestUtils.cpp",
-    "TestUtils.h",
-    "WireHelper.cpp",
-    "WireHelper.h",
-  ]
-
-  public_deps = [
-    ":wgpu_utils",
-    "${dawn_root}:abseil",
-    "${dawn_root}/include/dawn:cpp_headers",
-    "${dawn_root}/src/dawn:proc",
-    "${dawn_root}/src/dawn/common",
-    "${dawn_root}/src/dawn/native:headers",
-    "${dawn_root}/src/dawn/partition_alloc:raw_ptr",
-    "${dawn_root}/src/dawn/wire:static",
-  ]
-}
-
 static_library("system_utils") {
   configs += [ "${dawn_root}/src/dawn/common:internal_config" ]
 
@@ -119,9 +64,7 @@ static_library("system_utils") {
 
   frameworks = []
 
-  if (is_win && !dawn_is_winuwp) {
-    sources += [ "WindowsDebugLogger.cpp" ]
-  } else {
+  if (!(is_win && !dawn_is_winuwp)) {
     sources += [ "EmptyDebugLogger.cpp" ]
   }
 
@@ -138,7 +81,5 @@ static_library("system_utils") {
         []) {
       configs -= [ "//build/config/compiler:enable_arc" ]
     }
-  } else {
-    sources += [ "PosixTimer.cpp" ]
   }
 }

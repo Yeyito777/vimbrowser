@@ -71,18 +71,3 @@ devtools_entrypoint("meta") {
 
   visibility = [ "../../entrypoints/*" ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "JSONEditor.test.ts",
-    "ProtocolMonitor.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../models/text_utils:bundle",
-    "../../testing",
-  ]
-}

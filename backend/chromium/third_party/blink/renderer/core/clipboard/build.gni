@@ -22,10 +22,3 @@ blink_core_sources_clipboard = [
   "system_clipboard.cc",
   "system_clipboard.h",
 ]
-
-blink_core_tests_clipboard = [
-  "clipboard_utilities_test.cc",
-  "data_object_test.cc",
-  "data_transfer_test.cc",
-  "system_clipboard_test.cc",
-]

@@ -13,7 +13,6 @@
 # limitations under the License.
 
 import("../../../gn/perfetto_component.gni")
-import("../../../gn/test.gni")
 
 # Used by two static libs - trace_processor and libpprofbuilder, hence using
 # perfetto_component to turn this into a cc_library in bazel builds.
@@ -21,9 +20,6 @@ import("../../../gn/test.gni")
 # build to pass strict header checks.
 perfetto_component("containers") {
   public = [
-    "implicit_segment_forest.h",
-    "interval_intersector.h",
-    "interval_tree.h",
     "null_term_string_view.h",
     "string_pool.h",
   ]
@@ -34,17 +30,4 @@ perfetto_component("containers") {
     "../../../protos/perfetto/trace_processor:zero",
     "../../base",
   ]
-}
-
-if (enable_perfetto_benchmarks) {
-  source_set("benchmarks") {
-    testonly = true
-    deps = [
-      ":containers",
-      "../../../gn:benchmark",
-      "../../../gn:default_deps",
-      "../../base",
-    ]
-    sources = [ "string_pool_benchmark.cc" ]
-  }
 }

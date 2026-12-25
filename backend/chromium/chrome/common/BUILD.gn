@@ -19,16 +19,6 @@ import("//third_party/widevine/cdm/widevine.gni")
 
 assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 
-fuzzer_test("ini_parser_fuzzer") {
-  sources = [ "ini_parser_fuzzer.cc" ]
-  deps = [
-    "//base",
-  ]
-
-  # Large ini files can cause test cases to timeout
-  libfuzzer_options = [ "max_len=100000" ]
-}
-
 buildflag_header("buildflags") {
   header = "buildflags.h"
   flags = [
@@ -97,7 +87,6 @@ static_library("common_lib") {
     "pdf_util.h",
     "pref_names_util.cc",
     "pref_names_util.h",
-    "ref_counted_util.h",
     "secure_origin_allowlist.cc",
     "secure_origin_allowlist.h",
     "webui_url_utils.cc",
@@ -182,10 +171,6 @@ static_library("common_lib") {
     public_deps += [ "//components/cdm/common" ]
   }
 
-  # Non-Android.
-  sources += [
-    "media_galleries/metadata_types.h",
-  ]
 
   sources += [
     "process_singleton_lock_posix.cc",
@@ -213,7 +198,6 @@ static_library("common_lib") {
   }
 
   if (is_linux) {
-    sources += [ "auto_start_linux.h" ]
     deps += [ "//sandbox/linux:sandbox_services" ]
   }
 
@@ -325,7 +309,6 @@ static_library("constants") {
     "pref_font_script_names-inl.h",
     "pref_font_webkit_names.h",
     "pref_names.h",
-    "web_app_id_constants.h",
   ]
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 

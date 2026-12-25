@@ -195,7 +195,7 @@ static_library("simd") {
     # and x64 MSan builds for now.
   } else if (current_cpu == "x86") {
     deps += [ ":simd_asm" ]
-    sources = [ "simd/i386/jsimd.c" ]
+    sources = []
   } else if (current_cpu == "x64") {
     deps += [ ":simd_asm" ]
     sources = [ "simd/x86_64/jsimd.c" ]
@@ -219,10 +219,6 @@ static_library("simd") {
       "simd/arm/jquanti-neon.c",
     ]
     if (current_cpu == "arm") {
-      sources += [
-        "simd/arm/aarch32/jchuff-neon.c",
-        "simd/arm/aarch32/jsimd.c",
-      ]
     } else if (current_cpu == "arm64" || current_cpu == "arm64e") {
       sources += [
         "simd/arm/aarch64/jchuff-neon.c",

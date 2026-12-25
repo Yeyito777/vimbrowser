@@ -237,15 +237,6 @@ if (enable_pdf) {
       "//v8",
     ]
   }
-
-  fuzzer_test("pdf_dates_fuzzer") {
-    sources = [ "pdf_utils/dates_fuzzer.cc" ]
-
-    deps = [
-      ":internal",
-      "//base",
-    ]
-  }
 } else {
   # Dummy group when PDF support is disabled so targets can unconditionally
   # depend on it.

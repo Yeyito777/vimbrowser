@@ -53,22 +53,3 @@ devtools_entrypoint("impl") {
     "../bindings:unittests",
   ]
 }
-
-devtools_foundation_module("unittests") {
-  testonly = true
-
-  sources = [
-    "StackTrace.test.ts",
-    "StackTraceImpl.test.ts",
-    "StackTraceModel.test.ts",
-    "Trie.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    ":impl",
-    "../../core/sdk:bundle",
-    "../../generated",
-    "../../testing",
-  ]
-}

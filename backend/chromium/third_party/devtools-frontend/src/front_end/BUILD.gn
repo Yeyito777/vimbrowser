@@ -40,15 +40,8 @@ copy_to_gen_with_grd("color_tokens") {
   ]
 }
 
-copy_to_gen("integration_test_runner") {
-  sources = [ "integration_test_runner.html" ]
-}
-
 group("web_test_resources") {
-  public_deps = [
-    ":integration_test_runner",
-    "legacy_test_runner",
-  ]
+  public_deps = [ "legacy_test_runner" ]
   data_deps = public_deps
 }
 
@@ -110,7 +103,6 @@ copy_to_gen_with_grd("embedder-scripts") {
 
 group("unittests") {
   deps = [
-    ":foundation_unittests",
     "Images:optimize_images",
     "core/common:unittests",
     "core/dom_extension:unittests",
@@ -263,31 +255,6 @@ group("unittests") {
     "ui/lit:unittests",
     "ui/visual_logging:unittests",
   ]
-}
-
-group("foundation_unittests") {
-  deps = [
-    "core/common:foundation_unittests",
-    "core/i18n:foundation_unittests",
-    "core/platform:unittests",
-    "core/protocol_client:unittests",
-    "core/root:foundation_unittests",
-    "core/sdk:foundation_unittests",
-    "entrypoints/formatter_worker:unittests",
-    "foundation:unittests",
-    "models/crux-manager:foundation_unittests",
-    "models/formatter:unittests",
-    "models/issues_manager:foundation_unittests",
-    "models/stack_trace:unittests",
-  ]
-}
-
-generated_file("foundation_test_inputs") {
-  outputs = [ "$target_gen_dir/foundation_tests.txt" ]
-  data_keys = [ "tests" ]
-  rebase = target_gen_dir
-
-  deps = [ ":foundation_unittests" ]
 }
 
 generated_file("test_inputs") {

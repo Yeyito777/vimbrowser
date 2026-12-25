@@ -71,14 +71,3 @@ devtools_entrypoint("meta") {
 
   visibility = [ "../../entrypoints/*" ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "layer_viewer.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../testing",
-  ]
-}

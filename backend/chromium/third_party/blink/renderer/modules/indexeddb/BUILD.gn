@@ -23,7 +23,6 @@ blink_modules_sources("indexeddb") {
     "idb_cursor_with_value.h",
     "idb_database.cc",
     "idb_database.h",
-    "idb_database_error.h",
     "idb_event_dispatcher.cc",
     "idb_event_dispatcher.h",
     "idb_factory.cc",

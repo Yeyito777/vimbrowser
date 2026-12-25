@@ -472,53 +472,6 @@ template("generate_jni_impl") {
   }
 }
 
-# Declare a jni target
-#
-# This target generates the native jni bindings for a set of .java files.
-#
-# See third_party/jni_zero/jni_generator.py for more info about the
-# format of generating JNI bindings.
-#
-# Variables
-#   sources: list of .java files to generate jni for
-#   namespace: Specify the namespace for the generated header file.
-#   deps, public_deps: As normal
-#
-# Example
-#   # Target located in base/BUILD.gn.
-#   generate_jni("foo_jni") {
-#     # Generates gen/base/foo_jni/Foo_jni.h
-#     # To use: #include "base/foo_jni/Foo_jni.h"
-#     sources = [
-#       "android/java/src/org/chromium/foo/Foo.java",
-#       ...,
-#     ]
-#   }
-template("generate_jni") {
-  assert(
-      filter_exclude([ target_name ], [ "*jni*" ]) == [],
-      "generate_jni() targets must contain \"jni\" in their names (a \"_jni\" suffix is common). Found \"$target_name\"")
-  generate_jni_impl(target_name) {
-    forward_variables_from(invoker, "*", TESTONLY_AND_VISIBILITY)
-    forward_variables_from(invoker, TESTONLY_AND_VISIBILITY)
-
-    if (!defined(invoker.enable_definition_macros)) {
-      enable_definition_macros =
-          build_with_chromium &&
-          filter_include([ get_label_info(":$target_name", "dir") ],
-                         [ "//third_party/webrtc/*" ]) == []
-    }
-
-    # TODO(http://crbug.com/330720762): Change to False and migrate.
-    allow_private_called_by_natives = true
-    metadata = {
-      # keep as abspath as this is used by cronet team
-      # to convert JNI registration targets from GN to BP (GN2BP).
-      jni_source_files = get_path_info(sources, "abspath")
-    }
-  }
-}
-
 # Declare a jni target for a prebuilt jar
 #
 # This target generates the native jni bindings for a set of classes in a .jar.
@@ -688,14 +641,6 @@ template("native_with_jni") {
   }
 }
 
-# native_with_jni for shared libraries - see native_with_jni for details.
-template("shared_library_with_jni") {
-  native_with_jni(target_name) {
-    forward_variables_from(invoker, "*", TESTONLY_AND_VISIBILITY)
-    forward_variables_from(invoker, TESTONLY_AND_VISIBILITY)
-    target_type = "shared_library"
-  }
-}
 set_defaults("shared_library_with_jni") {
   configs = default_shared_library_configs
 }

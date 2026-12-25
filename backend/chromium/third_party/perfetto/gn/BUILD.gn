@@ -314,23 +314,6 @@ config("protobuf_gen_config") {
   }
 }
 
-# The Google C++ Benchmark library.
-# Only available in standalone builds.
-if (enable_perfetto_benchmarks) {
-  group("benchmark") {
-    testonly = true
-    public_deps = [ "//buildtools:benchmark" ]
-  }
-}
-
-# Libbacktrace, used for printing stack traces from crash handler, only in
-# standalone debug builds.
-if (perfetto_build_standalone && is_linux) {
-  group("libbacktrace") {
-    public_deps = [ "//buildtools:libbacktrace" ]
-  }
-}
-
 if (enable_perfetto_trace_processor_sqlite) {
   group("sqlite") {
     if (perfetto_root_path == "//") {
@@ -364,33 +347,6 @@ if (enable_perfetto_trace_processor_mac_instruments) {
   }
 }
 
-if (enable_perfetto_grpc) {
-  group("grpc") {
-    public_configs = [ "//buildtools:grpc_public_config" ]
-    public_deps = [ "//buildtools/grpc:grpc++" ]
-  }
-
-  group("cpp_httplib") {
-    public_deps = [ "//buildtools:cpp_httplib" ]
-  }
-}
-
-if (enable_perfetto_trace_processor_linenoise) {
-  # Used by the trace_processor_shell for REPL history.
-  # Only available in standalone builds.
-  group("linenoise") {
-    public_deps = [ "//buildtools:linenoise" ]
-  }
-}  # if (enable_perfetto_trace_processor_linenoise)
-
-# Only used by src/profiling in standalone and android builds.
-if (enable_perfetto_heapprofd || enable_perfetto_traced_perf) {
-  group("libunwindstack") {
-    public_configs = [ "//buildtools:libunwindstack_config" ]
-    public_deps = [ "//buildtools:libunwindstack" ]
-  }
-}
-
 # Used by src/profiling/perf for perf_regs.h.
 if (enable_perfetto_traced_perf) {
   group("bionic_kernel_uapi_headers") {
@@ -417,25 +373,11 @@ if (enable_perfetto_zlib) {
   }
 }
 
-if (enable_perfetto_llvm_demangle) {
-  group("llvm_demangle") {
-    public_deps = [ "//buildtools:llvm_demangle" ]
-  }
-}
-
 # Allows overriding platform-specific functionality used by base at a
 # build-system level. This allows e.g. different implementations of base
 # functions in Google3.
 group("base_platform") {
   public_deps = [ "../src/base:perfetto_base_default_platform" ]
-}
-
-# Used by fuzzers.
-if (enable_perfetto_fuzzers && use_libfuzzer) {
-  group("libfuzzer") {
-    assert(perfetto_root_path == "//")
-    public_deps = [ "//buildtools:libfuzzer" ]
-  }
 }
 
 # Python libraries which need to be installed on the system
@@ -447,11 +389,4 @@ perfetto_py_library("tp_vendor_py") {
 perfetto_py_library("tp_resolvers_py") {
 }
 perfetto_py_library("protobuf_py") {
-}
-
-if (enable_perfetto_etm_importer) {
-  group("open_csd") {
-    visibility = [ "//src/trace_processor/importers/etm" ]
-    public_deps = [ "//buildtools:open_csd" ]
-  }
 }

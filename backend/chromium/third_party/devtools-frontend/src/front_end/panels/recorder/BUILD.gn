@@ -79,20 +79,3 @@ devtools_entrypoint("meta") {
     "../../entrypoints/inspector:*",
   ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "RecorderController.test.ts",
-    "injected.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../testing",
-    "../../ui/components/render_coordinator:bundle",
-    "./components:bundle",
-    "./models:bundle",
-  ]
-}

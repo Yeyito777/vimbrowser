@@ -15,7 +15,6 @@ source_set("common") {
     "bitmap_cursor.h",
     "bitmap_cursor_factory.cc",
     "bitmap_cursor_factory.h",
-    "features.h",
     "gl_surface_egl_readback.cc",
     "gl_surface_egl_readback.h",
   ]

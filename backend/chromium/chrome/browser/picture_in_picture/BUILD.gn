@@ -23,7 +23,6 @@ source_set("picture_in_picture") {
   public_deps += [ "//components/webapps/isolated_web_apps:scheme" ]
 
   sources += [
-    "picture_in_picture_input_protector.h",
     "picture_in_picture_occlusion_observer.h",
     "picture_in_picture_occlusion_tracker.h",
     "picture_in_picture_occlusion_tracker_observer.h",

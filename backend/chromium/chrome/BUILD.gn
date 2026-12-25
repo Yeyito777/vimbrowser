@@ -108,7 +108,7 @@ if (!is_mac) {
     # Because the sources list varies so significantly per-platform, generally
     # each platform lists its own files rather than relying on filtering or
     # removing unused files.
-    sources = [ "app/chrome_exe_resource.h" ]
+    sources = []
     defines = []
     public_deps = []
     deps = [
@@ -121,15 +121,9 @@ if (!is_mac) {
       deps += [ "//components/webapps/isolated_web_apps:scheme" ]
     }
 
-    if (use_aura) {
-      # Non-Windows aura entrypoint.
-      sources += [ "app/chrome_exe_main_aura.cc" ]
-    }
 
     if (is_linux) {
       sources += [
-        "app/chrome_dll_resource.h",
-        "app/chrome_main.cc",
         "app/chrome_main_delegate.cc",
         "app/chrome_main_delegate.h",
       ]
@@ -144,7 +138,7 @@ if (!is_mac) {
       ]
 
       public_deps = [
-        ":xdg_mime",  # Needs to be public for installer to consume files.
+          # Needs to be public for installer to consume files.
         "//chrome/common:buildflags",
       ]
 
@@ -188,12 +182,6 @@ if (!is_mac) {
       "//third_party/widevine/cdm",
     ]
 
-    if (is_linux) {
-      sources += [
-        "app/chrome_main_linux.cc",
-        "app/chrome_main_linux.h",
-      ]
-    }
   }
 }
   # !is_android && !is_mac
@@ -211,13 +199,7 @@ if (is_mac) {
   }
 
   group("chrome") {
-    deps = [ ":chrome_app" ]
-
-    data_deps = [ ":chrome_app" ]
-
-    if (verify_dynamic_libraries) {
-      deps += [ ":verify_libraries_chrome_app" ]
-    }
+    deps = []
 
     if (is_chrome_branded && is_official_build) {
       deps += [
@@ -246,79 +228,6 @@ if (is_mac) {
       }
     } else {
       args += [ "--keystone=0" ]
-    }
-  }
-
-  mac_app_bundle("chrome_app") {
-    output_name = chrome_product_full_name
-
-    info_plist_target = ":chrome_app_plist"
-    extra_substitutions = [
-      "CHROMIUM_BUNDLE_ID=$chrome_mac_bundle_id",
-      "CHROMIUM_SHORT_NAME=$chrome_product_short_name",
-      "CHROMIUM_CREATOR=$chrome_mac_creator_code",
-    ]
-
-    sources = [ "app/chrome_exe_main_mac.cc" ]
-
-    configs += [ "//build/config/compiler:wexit_time_destructors" ]
-
-    deps = [
-      ":chrome_app_strings_bundle_data",
-      ":chrome_resources",
-      ":chrome_versioned_bundle_data",
-      "//base/allocator:early_zone_registration_apple",
-      "//build:branding_buildflags",
-      "//chrome/common:buildflags",
-      "//chrome/common:version_header",
-    ]
-
-    if (enable_updater) {
-      deps += [ ":chromium_updater_privileged_helper" ]
-    }
-
-    if (enable_stripping) {
-      # At link time, preserve the global symbols specified in the .exports
-      # file. All other global symbols will be marked as private. The default
-      # //build/config/apple:strip_all config will then remove the remaining
-      # local and debug symbols.
-      ldflags = [ "-Wl,-exported_symbols_list," +
-                  rebase_path("app/app.exports", root_build_dir) ]
-    }
-
-    if (is_component_build) {
-      # In a component build, the framework is directly linked to the
-      # executable because dlopen() and loading all the dependent dylibs
-      # is time-consuming, see https://crbug.com/1197495.
-      deps += [ ":chrome_framework+link" ]
-      ldflags = [ "-Wl,-rpath,@executable_path/../Frameworks" ]
-
-      # The Framework is packaged inside the .app bundle. But when using the
-      # component build, all the dependent shared libraries of :chrome_dll are
-      # not packaged within the framework. This data_deps line makes all of
-      # those dependent libraries runtime dependencies of the .app bundle.
-      # This is a bit of a hack, since GN deliberately terminates its search
-      # for runtime_deps at create_bundle nodes (https://crbug.com/1010347).
-      data_deps = [ ":chrome_framework" ]
-    }
-  }
-
-  if (verify_dynamic_libraries) {
-    action("verify_libraries_chrome_app") {
-      script = "//chrome/tools/build/mac/verify_dynamic_libraries.py"
-      inputs = [ "${root_out_dir}/${chrome_product_full_name}.app/Contents/MacOS/${chrome_product_full_name}" ]
-      outputs = [ "$target_out_dir/run_$target_name.stamp" ]
-      args = [
-        "--stamp",
-        rebase_path(outputs[0], root_out_dir),
-        "-B",
-        objdump_path,
-        "--image",
-        rebase_path(inputs[0], root_out_dir),
-        "--allow",
-        "/usr/lib/libSystem.B.dylib",
-      ]
-      deps = [ ":chrome_app" ]
     }
   }
 
@@ -383,75 +292,6 @@ if (is_mac) {
     outputs = [ "{{bundle_resources_dir}}/{{source_file_part}}" ]
   }
 
-  bundle_data("chrome_resources") {
-    sources = [
-      "$root_out_dir/$chrome_mac_bundle_id.manifest",
-      "browser/ui/cocoa/applescript/scripting.sdef",
-    ]
-    outputs = [ "{{bundle_resources_dir}}/{{source_file_part}}" ]
-    public_deps = [
-      ":chrome_app_icon",
-      ":chrome_app_strings",
-      ":chrome_asset_catalog",
-      "//components/policy:chrome_manifest_bundle",
-    ]
-  }
-
-  bundle_data("chrome_versioned_bundle_data") {
-    sources = [ "$root_out_dir/$chrome_framework_name.framework" ]
-    outputs = [ "{{bundle_contents_dir}}/Frameworks/{{source_file_part}}" ]
-    public_deps = [
-      # Before bundling the versioned app components, delete any existing
-      # versions.
-      ":clean_up_old_versions",
-
-      # verify_chrome_framework_order depends on :chrome_framework and, for
-      # non-component builds, will ensure the export symbol table is correct.
-      ":verify_chrome_framework_order",
-    ]
-
-    if (enable_widevine_cdm_host_verification) {
-      # The :chrome_framework_widevine_signature target copies into the
-      # :chrome_framework bundle. But because the signing file depends on the
-      # framework itself, that would cause a cyclical dependency. Instead,
-      # this dependency directly copies the file into the framework's
-      # resources directory.
-      public_deps += [ ":chrome_framework_widevine_signature" ]
-    }
-  }
-
-  if (enable_updater) {
-    bundle_data("chromium_updater_privileged_helper") {
-      sources = [ "$root_out_dir/$privileged_helper_name" ]
-      outputs = [
-        "{{bundle_contents_dir}}/Library/LaunchServices/{{source_file_part}}",
-      ]
-
-      public_deps = [ "//chrome/updater/mac:privileged_helper" ]
-    }
-  }
-
-  action("clean_up_old_versions") {
-    script = "//chrome/tools/build/mac/clean_up_old_versions.py"
-
-    _stamp_file = "$root_gen_dir/run_$target_name.stamp"
-
-    outputs = [ _stamp_file ]
-
-    _versions_dir = "$root_out_dir/$chrome_product_full_name.app/Contents/Frameworks/$chrome_framework_name.framework/Versions"
-
-    args = [
-      "--versions-dir",
-      rebase_path(_versions_dir, root_build_dir),
-      "--stamp",
-      rebase_path(_stamp_file, root_build_dir),
-      "--keep",
-      chrome_framework_version,
-      "--keep",
-      "Current",
-    ]
-  }
-
   tweak_info_plist("chrome_helper_plist") {
     info_plist = "app/helper-Info.plist"
     args = [
@@ -503,7 +343,6 @@ if (is_mac) {
       defines = [ "HELPER_EXECUTABLE" ]
 
       deps = [
-        "//base/allocator:early_zone_registration_apple",
         "//build:branding_buildflags",
         "//chrome/common:version_header",
         "//sandbox/mac:seatbelt",
@@ -674,45 +513,6 @@ if (is_mac) {
     }
   }
 
-  bundle_data("chrome_framework_resources") {
-    sources = [
-      "//ui/gl/resources/angle-metal/gpu_shader_cache.bin",
-
-      # This image is used to badge the lock icon in the
-      # authentication dialogs, such as those used for installation
-      # from disk image and Keystone promotion (if so enabled).  It
-      # needs to exist as a file on disk and not just something in a
-      # resource bundle because that's the interface that
-      # Authorization Services uses.  Also, Authorization Services
-      # can't deal with .icns files.
-      "$root_gen_dir/chrome/browser/mac/install.sh",
-      "app/theme/default_100_percent/$branding_path_component/product_logo_32.png",
-    ]
-
-    outputs = [ "{{bundle_resources_dir}}/{{source_file_part}}" ]
-
-    public_deps = [
-      ":packed_resources",
-      "//chrome/browser/mac:install",
-    ]
-
-    if (icu_use_data_file) {
-      sources += [ "$root_out_dir/icudtl.dat" ]
-      public_deps += [ "//third_party/icu:icudata" ]
-    }
-
-    if (v8_use_external_startup_data) {
-      public_deps += [ "//v8" ]
-      if (use_v8_context_snapshot) {
-        sources += [ "$root_out_dir/$v8_context_snapshot_filename" ]
-        public_deps += [ "//tools/v8_context_snapshot" ]
-      }
-      if (!use_v8_context_snapshot || include_both_v8_snapshots) {
-        sources += [ "$root_out_dir/snapshot_blob.bin" ]
-      }
-    }
-  }
-
   # Add the ANGLE .dylibs in the MODULE_DIR of Chromium.app
   if (!use_static_angle) {
     bundle_data("angle_binaries") {
@@ -830,8 +630,6 @@ if (is_mac) {
     ]
 
     sources = [
-      "app/chrome_dll_resource.h",
-      "app/chrome_main.cc",
       "app/chrome_main_delegate.cc",
       "app/chrome_main_delegate.h",
     ]
@@ -890,7 +688,6 @@ if (is_mac) {
 
     bundle_deps = [
       ":chrome_framework_helpers",
-      ":chrome_framework_resources",
       ":swiftshader_binaries",
       ":widevine_cdm_library",
       "//chrome/browser/resources/media/mei_preload:component_bundle",
@@ -1024,7 +821,6 @@ if (is_mac) {
              ]
 
       deps = [
-        ":chrome_app",
         ":chrome_framework",
         "//third_party/swiftshader/src/Vulkan:swiftshader_libvulkan",
         dump_syms,
@@ -1063,7 +859,6 @@ if (is_mac) {
       }
 
       deps = [
-        ":chrome_app",
         ":chrome_framework",
         "//third_party/swiftshader/src/Vulkan:swiftshader_libvulkan",
       ]
@@ -1125,27 +920,6 @@ group("dependencies") {
   }
 }
 
-copy("visual_elements_resources") {
-  sources = [
-    "//chrome/app/theme/$branding_path_component/win/tiles/Logo.png",
-    "//chrome/app/theme/$branding_path_component/win/tiles/SmallLogo.png",
-    "app/visual_elements_resources/chrome.VisualElementsManifest.xml",
-  ]
-
-  if (is_chrome_branded) {
-    sources += [
-      "//chrome/app/theme/$branding_path_component/win/tiles/LogoBeta.png",
-      "//chrome/app/theme/$branding_path_component/win/tiles/LogoCanary.png",
-      "//chrome/app/theme/$branding_path_component/win/tiles/LogoDev.png",
-      "//chrome/app/theme/$branding_path_component/win/tiles/SmallLogoBeta.png",
-      "//chrome/app/theme/$branding_path_component/win/tiles/SmallLogoCanary.png",
-      "//chrome/app/theme/$branding_path_component/win/tiles/SmallLogoDev.png",
-    ]
-  }
-
-  outputs = [ "$root_out_dir/{{source_file_part}}" ]
-}
-
 group("resources") {
   public_deps = [
     "//chrome/browser:resources",
@@ -1176,7 +950,7 @@ if (is_chrome_branded) {
       ]
     }
 
-    sources = [ "browser/resources/default_apps/external_extensions.json" ]
+    sources = []
 
     if (!is_mac) {
       outputs = [ "$root_out_dir/default_apps/{{source_file_part}}" ]
@@ -1305,23 +1079,6 @@ if (is_linux) {
     }
   }
 
-  # Copies some scripts and resources that are used for desktop integration.
-  copy("xdg_mime") {
-    sources = [
-      "//chrome/tools/build/linux/chrome-wrapper",
-      "//third_party/xdg-utils/scripts/xdg-mime",
-      "//third_party/xdg-utils/scripts/xdg-settings",
-    ]
-    if (is_linux) {
-      sources += [
-        "//chrome/app/theme/$branding_path_component/linux/product_logo_48.png",
-      ]
-    } else {
-      sources +=
-          [ "//chrome/app/theme/$branding_path_component/product_logo_48.png" ]
-    }
-    outputs = [ "$root_out_dir/{{source_file_part}}" ]
-  }
 }
 
 if (_cros_generate_embed_section_target) {

@@ -54,33 +54,6 @@ devtools_entrypoint("bundle") {
   visibility = default_components_visibility
 }
 
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "CodeBlock.test.ts",
-    "MarkdownImage.test.ts",
-    "MarkdownView.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../core/host:bundle",
-    "../../../core/i18n:bundle",
-    "../../../core/platform:bundle",
-    "../../../generated",
-    "../../../models/issues_manager:bundle",
-    "../../../testing",
-    "../../../third_party/marked:bundle",
-    "../../kit:bundle",
-    "../../legacy:bundle",
-    "../../lit:bundle",
-    "../render_coordinator:bundle",
-  ]
-
-  data_deps = [ "../../../models/issues_manager:descriptions" ]
-}
-
 component_doc("docs") {
   sources = [ "MarkdownView.docs.ts" ]
   deps = [

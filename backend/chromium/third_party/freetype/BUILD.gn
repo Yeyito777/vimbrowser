@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//build/config/cast.gni")
 import("//build/config/freetype/freetype.gni")
 import("//build/config/sanitizers/sanitizers.gni")
 import("//third_party/harfbuzz-ng/harfbuzz.gni")
@@ -118,23 +117,12 @@ component("freetype") {
       "HAVE_UNISTD_H",
       "HAVE_FCNTL_H",
     ]
-  } else {
-    sources += [ "src/src/base/ftsystem.c" ]
   }
 
   sources += [
     "src/src/cid/type1cid.c",
     "src/src/type1/type1.c",
   ]
-
-  if (is_linux || is_chromeos || is_cast_android) {
-    # Needed for content_shell on Linux and Chromecast, since fontconfig
-    # requires FT_Get_BDF_Property.
-
-    # Needed on Fedora whose libfreetype builds ftsynth.c containing
-    # FT_GlyphSlot_Embolden, which we need to replace in content_shell if
-    # we are linking against our own FreeType.
-  }
 
   defines += [ "FT2_BUILD_LIBRARY" ]
 

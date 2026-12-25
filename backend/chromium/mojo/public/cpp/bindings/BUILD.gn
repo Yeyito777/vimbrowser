@@ -69,7 +69,6 @@ component("bindings_base") {
     "lib/default_construct_tag_internal.h",
     "lib/handle_serialization.cc",
     "lib/handle_serialization.h",
-    "lib/has_send_validation_helper.h",
     "lib/hash_util.h",
     "lib/map_data_internal.h",
     "lib/map_serialization.h",
@@ -91,7 +90,6 @@ component("bindings_base") {
     "lib/scoped_interface_endpoint_handle.cc",
     "lib/send_message_helper.cc",
     "lib/send_message_helper.h",
-    "lib/send_validation.h",
     "lib/send_validation_type.h",
     "lib/serialization.h",
     "lib/serialization_forward.h",
@@ -190,7 +188,6 @@ component("bindings") {
     "lib/interface_ptr_state.cc",
     "lib/interface_ptr_state.h",
     "lib/interface_serialization.h",
-    "lib/interface_serialization_send_validation.h",
     "lib/message_dispatcher.cc",
     "lib/multiplex_router.cc",
     "lib/multiplex_router.h",
@@ -243,13 +240,6 @@ component("bindings") {
     "unique_ptr_impl_ref_traits.h",
     "unique_receiver_set.h",
   ]
-
-  if (enable_random_mojo_delays) {
-    sources += [
-      "lib/test_random_mojo_delays.cc",
-      "lib/test_random_mojo_delays.h",
-    ]
-  }
 
   if (enable_ipc_fuzzer) {
     sources += [

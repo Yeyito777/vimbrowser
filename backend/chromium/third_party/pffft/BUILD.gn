@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/arm.gni")
-import("//testing/libfuzzer/fuzzer_test.gni")
 import("//testing/test.gni")
 
 config("common_config") {
@@ -26,31 +25,6 @@ static_library("pffft") {
 }
 
 # Fuzzing.
-
-fuzzer_testdata_dir = "$target_gen_dir/testdata"
-
-action("generate_pffft_fuzzer_corpus") {
-  script = "generate_seed_corpus.py"
-  sources = [ "generate_seed_corpus.py" ]
-  args = [ rebase_path(fuzzer_testdata_dir, root_build_dir) ]
-  outputs = [ fuzzer_testdata_dir ]
-}
-
-fuzzer_test("pffft_complex_fuzzer") {
-  sources = [ "pffft_fuzzer.cc" ]
-  cflags = [ "-DTRANSFORM_COMPLEX" ]
-  deps = [ ":pffft" ]
-  seed_corpus = fuzzer_testdata_dir
-  seed_corpus_deps = [ ":generate_pffft_fuzzer_corpus" ]
-}
-
-fuzzer_test("pffft_real_fuzzer") {
-  sources = [ "pffft_fuzzer.cc" ]
-  cflags = [ "-DTRANSFORM_REAL" ]
-  deps = [ ":pffft" ]
-  seed_corpus = fuzzer_testdata_dir
-  seed_corpus_deps = [ ":generate_pffft_fuzzer_corpus" ]
-}
 
 # Unit tests and benchmark.
 

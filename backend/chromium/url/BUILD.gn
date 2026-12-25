@@ -3,12 +3,7 @@
 # found in the LICENSE file.
 
 import("//build/buildflag_header.gni")
-import("//testing/libfuzzer/fuzzer_test.gni")
-import("//testing/test.gni")
 import("features.gni")
-
-import("//build/config/cronet/config.gni")
-import("//third_party/jni_zero/jni_zero.gni")
 
 buildflag_header("buildflags") {
   header = "buildflags.h"
@@ -69,19 +64,6 @@ component("url") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
   if (is_robolectric) {
-    public_deps += [ ":url_jni_headers" ]
-    if (!is_cronet_build) {
-      sources += [
-        "android/gurl_android.cc",
-        "android/gurl_android.h",
-        "android/origin_android.cc",
-        "android/parsed_android.cc",
-        "android/parsed_android.h",
-      ]
-    }
-  }
-
-  if (is_robolectric) {
     # Make jni.h available.
     public_configs = [ "//third_party/jdk" ]
   }
@@ -101,36 +83,4 @@ component("url") {
       "//third_party/icu",
     ]
   }
-}
-
-if (is_robolectric) {
-  generate_jni("url_jni_headers") {
-    sources = [ "android/java/src/org/chromium/url/IDNStringUtil.java" ]
-    if (!is_cronet_build) {
-      sources += [
-        "android/java/src/org/chromium/url/GURL.java",
-        "android/java/src/org/chromium/url/Origin.java",
-        "android/java/src/org/chromium/url/Parsed.java",
-      ]
-    }
-  }
-}
-
-fuzzer_test("gurl_fuzzer") {
-  sources = [ "gurl_fuzzer.cc" ]
-  deps = [
-    ":url",
-    "//base",
-    "//base:i18n",
-  ]
-  dict = "gurl_fuzzer.dict"
-}
-
-fuzzer_test("url_canon_icu_fuzzer") {
-  sources = [ "url_canon_icu_fuzzer.cc" ]
-  deps = [
-    ":url",
-    ":url_test_support",
-    "//third_party/icu:icuuc",
-  ]
 }

@@ -87,13 +87,5 @@ source_set("geolocation") {
       "wifi_data_provider_mac.h",
       "wifi_data_provider_mac.mm",
     ]
-  } else {
-    # WifiDataProviderHandle declares a static factory method that is defined
-    # by the platform implementation. Platforms with no Wi-Fi data provider must
-    # include EmptyWifiDataProvider to provide this definition.
-    sources += [
-      "empty_wifi_data_provider.cc",
-      "empty_wifi_data_provider.h",
-    ]
   }
 }

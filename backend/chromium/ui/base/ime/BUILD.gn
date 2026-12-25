@@ -16,12 +16,10 @@ source_set("text_input_types") {
 component("ime_types") {
   output_name = "ui_base_ime_types"
   sources = [
-    "autocorrect_info.h",
     "composition_text.cc",
     "composition_text.h",
     "ime_text_span.cc",
     "ime_text_span.h",
-    "infolist_entry.h",
     "text_edit_commands.h",
   ]
 
@@ -40,9 +38,6 @@ component("ime_types") {
   ]
 
   if (use_ozone) {
-    sources += [
-      "character_composer.h",
-    ]
     deps += [
       "//ui/events",
       "//ui/events:dom_keycode_converter",
@@ -55,7 +50,6 @@ component("ime") {
   output_name = "ui_base_ime"
   sources = [
     "constants.h",
-    "events.h",
     "ime_key_event_dispatcher.h",
     "input_method.h",
     "input_method_base.cc",

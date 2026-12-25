@@ -20,7 +20,6 @@ target(_target_type, "atomic") {
   sources = [
     "src/lib/builtins/assembly.h",
     "src/lib/builtins/atomic.c",
-    "src/lib/builtins/int_endianness.h",
   ]
 
   if (_target_type == "shared_library") {

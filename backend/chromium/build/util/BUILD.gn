@@ -36,7 +36,6 @@ action("chromium_git_revision") {
 group("test_results") {
   data = [
     "//.vpython3",
-    "//build/util/lib/__init__.py",
     "//build/util/lib/results/",
   ]
 }
@@ -44,7 +43,6 @@ group("test_results") {
 group("proto") {
   data = [
     "//.vpython3",
-    "//build/util/lib/__init__.py",
     "//build/util/lib/proto/",
   ]
 }

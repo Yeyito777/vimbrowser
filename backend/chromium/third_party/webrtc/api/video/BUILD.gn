@@ -134,13 +134,6 @@ rtc_source_set("resolution") {
   deps = [ "../../rtc_base/system:rtc_export" ]
 }
 
-# TODO: bugs.webrtc.org/358039777 - Remove when safe.
-rtc_source_set("corruption_detection_filter_settings") {
-  visibility = [ "*" ]
-  sources = [ "corruption_detection_filter_settings.h" ]
-  deps = [ "corruption_detection:filter_settings" ]
-}
-
 rtc_library("encoded_image") {
   visibility = [ "*" ]
   sources = [
@@ -181,34 +174,6 @@ rtc_library("encoded_frame") {
     "../../modules/video_coding:video_codec_interface",
     "../units:timestamp",
     "corruption_detection:frame_instrumentation_data",
-  ]
-}
-
-rtc_library("rtp_video_frame_assembler") {
-  visibility = [ "*" ]
-  sources = [
-    "rtp_video_frame_assembler.cc",
-    "rtp_video_frame_assembler.h",
-  ]
-
-  deps = [
-    ":encoded_frame",
-    ":encoded_image",
-    ":video_frame_type",
-    ":video_rtp_headers",
-    "..:array_view",
-    "..:rtp_packet_info",
-    "..:scoped_refptr",
-    "../../modules/rtp_rtcp",
-    "../../modules/rtp_rtcp:rtp_rtcp_format",
-    "../../modules/rtp_rtcp:rtp_video_header",
-    "../../modules/video_coding",
-    "../../modules/video_coding:packet_buffer",
-    "../../rtc_base:checks",
-    "../../rtc_base:logging",
-    "../../rtc_base:rtc_numerics",
-    "../transport/rtp:dependency_descriptor",
-    "//third_party/abseil-cpp/absl/container:inlined_vector",
   ]
 }
 

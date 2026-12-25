@@ -6,7 +6,6 @@
 # the GYP file, but is always true for Chrome builds.
 
 import("//rlz/buildflags/buildflags.gni")
-import("//testing/test.gni")
 
 source_set("rlz_utils") {
   sources = [
@@ -37,7 +36,6 @@ if (enable_rlz_support) {
     sources = [
       "lib/crc8.cc",
       "lib/crc8.h",
-      "lib/machine_deal_win.h",
       "lib/machine_id.cc",
       "lib/machine_id.h",
       "lib/rlz_lib_clear.cc",
@@ -105,55 +103,5 @@ if (enable_rlz_support) {
 
   }
 
-  source_set("test_support") {
-    testonly = true
-    sources = [
-      "test/rlz_test_helpers.cc",
-      "test/rlz_test_helpers.h",
-    ]
-    public_deps = [
-      "//base",
-      "//base/test:test_support",
-      "//testing/gtest",
-    ]
-    deps = [
-      ":rlz_lib",
-      "//build:chromeos_buildflags",
-    ]
-  }
-
-  test("rlz_unittests") {
-    sources = [
-      "lib/crc32_unittest.cc",
-      "lib/crc8_unittest.cc",
-      "lib/financial_ping_test.cc",
-      "lib/lib_values_unittest.cc",
-      "lib/machine_id_unittest.cc",
-      "lib/rlz_lib_test.cc",
-      "lib/string_utils_unittest.cc",
-      "test/rlz_unittest_main.cc",
-    ]
-
-    deps = [
-      ":rlz_lib",
-      ":rlz_utils",
-      ":test_support",
-      "//base",
-      "//build:chromeos_buildflags",
-      "//mojo/core/embedder",
-      "//net:test_support",
-      "//services/network:test_support",
-      "//testing/gmock",
-      "//testing/gtest",
-      "//third_party/zlib",
-    ]
-  }
 }
 
-executable("rlz_id") {
-  sources = [ "examples/rlz_id.cc" ]
-  deps = [
-    ":rlz_lib",
-    "//build/win:default_exe_manifest",
-  ]
-}

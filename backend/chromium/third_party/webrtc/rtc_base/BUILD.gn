@@ -421,10 +421,7 @@ rtc_library("rtc_event") {
       "//base",  # Dependency on chromium's waitable_event.
     ]
   } else {
-    sources = [
-      "event.cc",
-      "event.h",
-    ]
+    sources = []
     deps = [
       ":checks",
       "../api/units:time_delta",
@@ -470,10 +467,7 @@ rtc_library("logging") {
     # allows GN to propagate the macro accordingly.
     public_configs = [ ":chromium_logging_config" ]
   } else {
-    sources = [
-      "logging.cc",
-      "logging.h",
-    ]
+    sources = []
     deps += [ "system:inline" ]
 
     if (is_mac) {
@@ -508,12 +502,6 @@ rtc_library("checks") {
 rtc_source_set("sanitizer") {
   sources = [ "sanitizer.h" ]
   deps = []
-}
-
-rtc_source_set("bounded_inline_vector") {
-  public = [ "bounded_inline_vector.h" ]
-  sources = [ "bounded_inline_vector_impl.h" ]
-  deps = [ ":checks" ]
 }
 
 rtc_source_set("divide_round") {
@@ -673,27 +661,6 @@ rtc_library("rtc_task_queue_stdlib") {
   ]
 }
 
-if (rtc_include_tests) {
-  rtc_library("task_queue_stdlib_unittest") {
-    testonly = true
-
-    sources = [ "task_queue_stdlib_unittest.cc" ]
-    deps = [
-      ":gunit_helpers",
-      ":logging",
-      ":rtc_event",
-      ":rtc_task_queue_stdlib",
-      ":threading",
-      "../api:field_trials_view",
-      "../api/task_queue",
-      "../api/task_queue:task_queue_test",
-      "../api/units:time_delta",
-      "../test:test_support",
-      "//third_party/abseil-cpp/absl/strings:string_view",
-    ]
-  }
-}
-
 rtc_library("weak_ptr") {
   sources = [
     "weak_ptr.cc",
@@ -710,11 +677,6 @@ rtc_library("weak_ptr") {
   ]
 }
 
-rtc_library("windowed_min_filter") {
-  sources = [ "numerics/windowed_min_filter.h" ]
-  deps = [ ":checks" ]
-}
-
 rtc_library("rtc_numerics") {
   sources = [
     "numerics/event_based_exponential_moving_average.cc",
@@ -726,7 +688,6 @@ rtc_library("rtc_numerics") {
     "numerics/moving_average.h",
     "numerics/moving_percentile_filter.h",
     "numerics/percentile_filter.h",
-    "numerics/rational.h",
     "numerics/running_statistics.h",
     "numerics/sequence_number_unwrapper.h",
     "numerics/sequence_number_util.h",
@@ -734,23 +695,6 @@ rtc_library("rtc_numerics") {
   deps = [
     ":checks",
     ":mod_ops",
-  ]
-}
-
-rtc_library("rtc_stats_counters") {
-  sources = [
-    "numerics/event_rate_counter.cc",
-    "numerics/event_rate_counter.h",
-    "numerics/sample_stats.cc",
-    "numerics/sample_stats.h",
-  ]
-  deps = [
-    ":checks",
-    "../api/numerics",
-    "../api/units:data_rate",
-    "../api/units:time_delta",
-    "../api/units:timestamp",
-    "../system_wrappers",
   ]
 }
 
@@ -901,18 +845,6 @@ rtc_library("socket") {
   ]
 }
 
-if (rtc_include_tests) {
-  rtc_library("mock_socket") {
-    sources = [ "mock_socket.h" ]
-    testonly = true
-    deps = [
-      ":socket",
-      ":socket_address",
-      "../test:test_support",
-    ]
-  }
-}
-
 rtc_library("network_constants") {
   visibility = [ "*" ]
   sources = [
@@ -928,22 +860,6 @@ rtc_library("rolling_accumulator") {
     ":checks",
     ":rtc_numerics",
   ]
-}
-
-if (!build_with_chromium) {
-  rtc_library("log_sinks") {
-    visibility = [ "*" ]
-    sources = [
-      "log_sinks.cc",
-      "log_sinks.h",
-    ]
-    deps = [
-      ":checks",
-      ":file_rotating_stream",
-      ":logging",
-      "//third_party/abseil-cpp/absl/strings:string_view",
-    ]
-  }
 }
 
 rtc_library("network") {
@@ -982,14 +898,6 @@ rtc_library("network") {
     "//third_party/abseil-cpp/absl/strings",
     "//third_party/abseil-cpp/absl/strings:string_view",
   ]
-}
-
-rtc_library("socket_address_pair") {
-  sources = [
-    "socket_address_pair.cc",
-    "socket_address_pair.h",
-  ]
-  deps = [ ":socket_address" ]
 }
 
 rtc_library("net_helper") {
@@ -1039,55 +947,6 @@ rtc_library("async_packet_socket") {
   ]
 }
 
-if (rtc_include_tests) {
-  rtc_library("async_packet_socket_unittest") {
-    testonly = true
-    sources = [ "async_packet_socket_unittest.cc" ]
-    deps = [
-      ":async_packet_socket",
-      ":gunit_helpers",
-      ":socket",
-      ":socket_address",
-      "../test:test_support",
-      "network:received_packet",
-    ]
-  }
-
-  rtc_library("async_udp_socket_unittest") {
-    testonly = true
-    sources = [ "async_udp_socket_unittest.cc" ]
-    deps = [
-      ":async_packet_socket",
-      ":gunit_helpers",
-      ":mock_socket",
-      ":rtc_base_tests_utils",
-      ":socket",
-      ":socket_address",
-      "../api/environment",
-      "../api/units:time_delta",
-      "../api/units:timestamp",
-      "../system_wrappers",
-      "../test:create_test_environment",
-      "../test:test_support",
-      "network:received_packet",
-      "//third_party/abseil-cpp/absl/memory",
-    ]
-  }
-  rtc_library("async_tcp_socket_unittest") {
-    testonly = true
-    sources = [ "async_tcp_socket_unittest.cc" ]
-    deps = [
-      ":async_packet_socket",
-      ":gunit_helpers",
-      ":net_helpers",
-      ":rtc_base_tests_utils",
-      ":socket",
-      "../test:create_test_environment",
-      "../test:test_support",
-    ]
-  }
-}
-
 rtc_library("mdns_responder_interface") {
   sources = [ "mdns_responder_interface.h" ]
   deps = [
@@ -1098,22 +957,6 @@ rtc_library("mdns_responder_interface") {
 
 rtc_library("dscp") {
   sources = [ "dscp.h" ]
-}
-
-rtc_library("file_rotating_stream") {
-  sources = [
-    "file_rotating_stream.cc",
-    "file_rotating_stream.h",
-  ]
-  deps = [
-    ":checks",
-    ":logging",
-    ":stringutils",
-    "system:file_wrapper",
-    "//third_party/abseil-cpp/absl/algorithm:container",
-    "//third_party/abseil-cpp/absl/strings",
-    "//third_party/abseil-cpp/absl/strings:string_view",
-  ]
 }
 
 rtc_library("data_rate_limiter") {
@@ -1290,12 +1133,6 @@ rtc_library("ssl") {
       "//third_party/boringssl",
     ]
   } else {
-    sources += [
-      "openssl_certificate.cc",
-      "openssl_certificate.h",
-      "openssl_identity.cc",
-      "openssl_identity.h",
-    ]
     deps += [ ":crypto_random" ]
 
     configs += [ "..:external_ssl_library" ]
@@ -1398,22 +1235,9 @@ if (!rtc_rusty_base64) {
   import("//build/config/rust.gni")
   import("//build/rust/rust_static_library.gni")
 
-  rust_static_library("base64_rust_bridge") {
-    allow_unsafe = true  # Needed for FFI with cxx crate.
-    crate_root = "base64.rs"
-    sources = [ "base64.rs" ]
-    cxx_bindings = [ "base64.rs" ]
-    deps = [ "//third_party/rust/base64/v0_22:lib" ]
-    visibility = [ ":base64" ]
-  }
-
   rtc_library("base64") {
-    sources = [
-      "base64.h",
-      "base64_rust.cc",
-    ]
+    sources = [ "base64.h" ]
     deps = [
-      ":base64_rust_bridge",
       "../api:array_view",
       "//build/rust:cxx_cppdeps",
       "//third_party/abseil-cpp/absl/strings:string_view",
@@ -1433,412 +1257,4 @@ rtc_library("cpu_info") {
     "system:arch",
     "system:unused",
   ]
-}
-
-if (rtc_include_tests) {
-  if (rtc_enable_google_benchmarks) {
-    rtc_library("base64_benchmark_temp") {
-      testonly = true
-      sources = [ "base64_benchmark.cc" ]
-      deps = [
-        ":base64",
-        "//third_party/google_benchmark",
-      ]
-    }
-  }
-  rtc_library("untyped_function_unittest") {
-    testonly = true
-    sources = [ "untyped_function_unittest.cc" ]
-    deps = [
-      ":untyped_function",
-      "../test:test_support",
-    ]
-  }
-
-  rtc_library("rtc_operations_chain_unittests") {
-    testonly = true
-
-    sources = [ "operations_chain_unittest.cc" ]
-    deps = [
-      ":checks",
-      ":gunit_helpers",
-      ":rtc_event",
-      ":rtc_operations_chain",
-      ":threading",
-      "../api:rtc_error_matchers",
-      "../api:scoped_refptr",
-      "../api/units:time_delta",
-      "../test:test_support",
-      "../test:wait_until",
-    ]
-  }
-
-  if (!build_with_chromium) {
-    rtc_library("rtc_base_nonparallel_tests") {
-      testonly = true
-
-      sources = [
-        "cpu_time_unittest.cc",
-        "file_rotating_stream_unittest.cc",
-        "null_socket_server_unittest.cc",
-        "physical_socket_server_unittest.cc",
-        "socket_address_unittest.cc",
-        "socket_unittest.cc",
-        "socket_unittest.h",
-      ]
-      deps = [
-        ":async_packet_socket",
-        ":buffer",
-        ":checks",
-        ":file_rotating_stream",
-        ":gunit_helpers",
-        ":ip_address",
-        ":logging",
-        ":net_helpers",
-        ":platform_thread",
-        ":rtc_base_tests_utils",
-        ":socket",
-        ":socket_address",
-        ":socket_factory",
-        ":testclient",
-        ":threading",
-        ":timeutils",
-        "../api:rtc_error_matchers",
-        "../api/environment",
-        "../api/transport:ecn_marking",
-        "../api/units:time_delta",
-        "../api/units:timestamp",
-        "../system_wrappers",
-        "../test:create_test_environment",
-        "../test:fileutils",
-        "../test:near_matcher",
-        "../test:run_loop",
-        "../test:test_support",
-        "../test:wait_until",
-        "system:file_wrapper",
-        "//testing/gtest",
-        "//third_party/abseil-cpp/absl/memory",
-        "//third_party/abseil-cpp/absl/strings:string_view",
-      ]
-    }
-
-    rtc_library("rtc_base_approved_unittests") {
-      testonly = true
-      sources = [
-        "base64_unittest.cc",
-        "bit_buffer_unittest.cc",
-        "bitrate_tracker_unittest.cc",
-        "bitstream_reader_unittest.cc",
-        "bounded_inline_vector_unittest.cc",
-        "buffer_queue_unittest.cc",
-        "buffer_unittest.cc",
-        "byte_buffer_unittest.cc",
-        "byte_order_unittest.cc",
-        "checks_unittest.cc",
-        "copy_on_write_buffer_unittest.cc",
-        "deprecated/recursive_critical_section_unittest.cc",
-        "event_tracer_unittest.cc",
-        "event_unittest.cc",
-        "frequency_tracker_unittest.cc",
-        "logging_unittest.cc",
-        "numerics/divide_round_unittest.cc",
-        "numerics/histogram_percentile_counter_unittest.cc",
-        "numerics/mod_ops_unittest.cc",
-        "numerics/moving_max_counter_unittest.cc",
-        "numerics/safe_compare_unittest.cc",
-        "numerics/safe_minmax_unittest.cc",
-        "numerics/sample_counter_unittest.cc",
-        "one_time_event_unittest.cc",
-        "platform_thread_unittest.cc",
-        "random_unittest.cc",
-        "rate_statistics_unittest.cc",
-        "rate_tracker_unittest.cc",
-        "ref_counted_object_unittest.cc",
-        "sanitizer_unittest.cc",
-        "string_encode_unittest.cc",
-        "string_to_number_unittest.cc",
-        "string_utils_unittest.cc",
-        "strings/str_join_unittest.cc",
-        "strings/string_builder_unittest.cc",
-        "strings/string_format_unittest.cc",
-        "strong_alias_unittest.cc",
-        "swap_queue_unittest.cc",
-        "thread_annotations_unittest.cc",
-        "time_utils_unittest.cc",
-        "timestamp_aligner_unittest.cc",
-        "virtual_socket_unittest.cc",
-        "zero_memory_unittest.cc",
-      ]
-      deps = [
-        ":async_packet_socket",
-        ":base64",
-        ":bit_buffer",
-        ":bitrate_tracker",
-        ":bitstream_reader",
-        ":bounded_inline_vector",
-        ":buffer",
-        ":buffer_queue",
-        ":byte_buffer",
-        ":byte_order",
-        ":checks",
-        ":copy_on_write_buffer",
-        ":criticalsection",
-        ":crypto_random",
-        ":divide_round",
-        ":event_tracer",
-        ":frequency_tracker",
-        ":gunit_helpers",
-        ":histogram_percentile_counter",
-        ":ip_address",
-        ":logging",
-        ":macromagic",
-        ":mod_ops",
-        ":moving_max_counter",
-        ":net_helpers",
-        ":one_time_event",
-        ":platform_thread",
-        ":random",
-        ":rate_statistics",
-        ":rate_tracker",
-        ":refcount",
-        ":rtc_base_tests_utils",
-        ":rtc_event",
-        ":rtc_numerics",
-        ":safe_compare",
-        ":safe_minmax",
-        ":sample_counter",
-        ":sanitizer",
-        ":socket",
-        ":socket_address",
-        ":ssl",
-        ":stringutils",
-        ":strong_alias",
-        ":swap_queue",
-        ":testclient",
-        ":threading",
-        ":timestamp_aligner",
-        ":timeutils",
-        ":zero_memory",
-        "../api:array_view",
-        "../api:make_ref_counted",
-        "../api:ref_count",
-        "../api:scoped_refptr",
-        "../api/environment",
-        "../api/numerics",
-        "../api/transport:ecn_marking",
-        "../api/units:data_rate",
-        "../api/units:data_size",
-        "../api/units:frequency",
-        "../api/units:time_delta",
-        "../api/units:timestamp",
-        "../system_wrappers",
-        "../test:create_test_environment",
-        "../test:fileutils",
-        "../test:test_support",
-        "../test/time_controller",
-        "containers:flat_map",
-        "containers:unittests",
-        "memory:unittests",
-        "network:received_packet",
-        "synchronization:mutex",
-        "task_utils:repeating_task",
-        "//third_party/abseil-cpp/absl/algorithm:container",
-        "//third_party/abseil-cpp/absl/base:core_headers",
-        "//third_party/abseil-cpp/absl/memory",
-        "//third_party/abseil-cpp/absl/numeric:bits",
-        "//third_party/abseil-cpp/absl/strings:string_view",
-      ]
-    }
-
-    rtc_library("rtc_task_queue_unittests") {
-      testonly = true
-
-      sources = [ "task_queue_unittest.cc" ]
-      deps = [
-        ":gunit_helpers",
-        ":rtc_base_tests_utils",
-        ":rtc_event",
-        ":task_queue_for_test",
-        ":timeutils",
-        "../api/task_queue",
-        "../api/units:time_delta",
-        "../test:test_support",
-        "//third_party/abseil-cpp/absl/memory",
-      ]
-    }
-
-    rtc_library("weak_ptr_unittests") {
-      testonly = true
-
-      sources = [ "weak_ptr_unittest.cc" ]
-      deps = [
-        ":gunit_helpers",
-        ":rtc_base_tests_utils",
-        ":rtc_event",
-        ":task_queue_for_test",
-        ":weak_ptr",
-        "../test:test_support",
-      ]
-    }
-
-    rtc_library("rtc_numerics_unittests") {
-      testonly = true
-
-      sources = [
-        "numerics/event_based_exponential_moving_average_unittest.cc",
-        "numerics/exp_filter_unittest.cc",
-        "numerics/moving_average_unittest.cc",
-        "numerics/moving_percentile_filter_unittest.cc",
-        "numerics/percentile_filter_unittest.cc",
-        "numerics/running_statistics_unittest.cc",
-        "numerics/sequence_number_unwrapper_unittest.cc",
-        "numerics/sequence_number_util_unittest.cc",
-        "numerics/windowed_min_filter_unittest.cc",
-      ]
-      deps = [
-        ":mod_ops",
-        ":rtc_numerics",
-        ":timeutils",
-        ":windowed_min_filter",
-        "../api/units:time_delta",
-        "../test:test_support",
-        "//testing/gtest",
-        "//third_party/abseil-cpp/absl/algorithm:container",
-      ]
-    }
-
-    rtc_library("rtc_json_unittests") {
-      testonly = true
-
-      sources = [ "strings/json_unittest.cc" ]
-      deps = [
-        ":gunit_helpers",
-        ":rtc_base_tests_utils",
-        ":rtc_json",
-        "../test:test_support",
-      ]
-    }
-
-    rtc_library("rtc_base_unittests") {
-      testonly = true
-      defines = []
-
-      sources = [
-        "crc32_unittest.cc",
-        "crypto_random_unittest.cc",
-        "data_rate_limiter_unittest.cc",
-        "denormal_disabler_unittest.cc",
-        "fake_clock_unittest.cc",
-        "ip_address_unittest.cc",
-        "memory_usage_unittest.cc",
-        "message_digest_unittest.cc",
-        "network_route_unittest.cc",
-        "network_unittest.cc",
-        "openssl_stream_adapter_unittest.cc",
-        "rolling_accumulator_unittest.cc",
-        "rtc_certificate_generator_unittest.cc",
-        "rtc_certificate_unittest.cc",
-        "rtp_to_ntp_estimator_unittest.cc",
-        "test_client_unittest.cc",
-        "thread_unittest.cc",
-        "unique_id_generator_unittest.cc",
-      ]
-      deps = [
-        ":async_packet_socket",
-        ":buffer",
-        ":buffer_queue",
-        ":byte_order",
-        ":checks",
-        ":crc32",
-        ":crypto_random",
-        ":data_rate_limiter",
-        ":denormal_disabler",
-        ":digest",
-        ":gunit_helpers",
-        ":ip_address",
-        ":logging",
-        ":macromagic",
-        ":net_helpers",
-        ":network",
-        ":network_constants",
-        ":network_route",
-        ":random",
-        ":refcount",
-        ":rolling_accumulator",
-        ":rtc_base_tests_utils",
-        ":rtc_certificate_generator",
-        ":rtc_event",
-        ":rtp_to_ntp_estimator",
-        ":safe_conversions",
-        ":socket",
-        ":socket_address",
-        ":socket_factory",
-        ":ssl",
-        ":ssl_adapter",
-        ":ssl_header",
-        ":stream",
-        ":stringutils",
-        ":testclient",
-        ":threading",
-        ":timeutils",
-        ":unique_id_generator",
-        "../api:array_view",
-        "../api:field_trials",
-        "../api:field_trials_view",
-        "../api:location",
-        "../api:make_ref_counted",
-        "../api:rtc_error_matchers",
-        "../api:scoped_refptr",
-        "../api:sequence_checker",
-        "../api/crypto:options",
-        "../api/environment",
-        "../api/environment:environment_factory",
-        "../api/task_queue",
-        "../api/task_queue:pending_task_safety_flag",
-        "../api/task_queue:task_queue_test",
-        "../api/units:time_delta",
-        "../api/units:timestamp",
-        "../system_wrappers",
-        "../test:create_test_environment",
-        "../test:create_test_field_trials",
-        "../test:fileutils",
-        "../test:rtc_expect_death",
-        "../test:run_loop",
-        "../test:test_support",
-        "../test:wait_until",
-        "memory:fifo_buffer",
-        "network:received_packet",
-        "synchronization:mutex",
-        "//testing/gtest",
-        "//third_party/abseil-cpp/absl/algorithm:container",
-        "//third_party/abseil-cpp/absl/functional:any_invocable",
-        "//third_party/abseil-cpp/absl/memory",
-        "//third_party/abseil-cpp/absl/strings",
-        "//third_party/abseil-cpp/absl/strings:string_view",
-      ]
-      if (rtc_enable_google_benchmarks) {
-        deps += [ "synchronization:synchronization_unittests" ]
-      }
-      if (is_posix || is_fuchsia || is_win) {
-        sources += [
-          "openssl_adapter_unittest.cc",
-          "openssl_session_cache_unittest.cc",
-          "openssl_utility_unittest.cc",
-          "ssl_adapter_unittest.cc",
-          "ssl_identity_unittest.cc",
-          "ssl_stream_adapter_unittest.cc",
-        ]
-        deps += [ ":callback_list" ]
-      }
-
-      if (build_with_chromium) {
-        include_dirs = [ "../../boringssl/src/include" ]
-      }
-      if (rtc_build_ssl) {
-        deps += [ "//third_party/boringssl" ]
-      } else {
-        configs += [ "..:external_ssl_library" ]
-      }
-    }
-  }
 }

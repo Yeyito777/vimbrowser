@@ -6,7 +6,6 @@ import("//build/buildflag_header.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
 import("//net/features.gni")
 import("//services/network/public/cpp/features.gni")
-import("//testing/libfuzzer/fuzzer_test.gni")
 import("//testing/test.gni")
 import("//third_party/blink/renderer/build/scripts/scripts.gni")  # TODO(crbug.com/397934758)
 
@@ -630,31 +629,4 @@ if (is_p2p_enabled) {
 mojom("test_interfaces") {
   sources = [ "network_traits_test_service.mojom" ]
   public_deps = [ "//services/network/public/mojom" ]
-}
-
-fuzzer_test("coop_fuzzer") {
-  sources = [ "cross_origin_opener_policy_parser_fuzzer.cc" ]
-  dict = "cross_origin_opener_policy.dict"
-  deps = [ ":cpp" ]
-}
-
-fuzzer_test("xfo_fuzzer") {
-  sources = [ "x_frame_options_parser_fuzzer.cc" ]
-  dict = "x_frame_options.dict"
-  deps = [ ":cpp" ]
-}
-
-fuzzer_test("cors_fuzzer") {
-  sources = [ "cors/cors_fuzzer.cc" ]
-  deps = [ ":cpp" ]
-  seed_corpus = "//services/network/public/cpp/cors/corpus"
-}
-
-fuzzer_test("client_hints_fuzzer") {
-  sources = [ "client_hints_fuzzer.cc" ]
-  deps = [
-    ":cpp",
-    "//base",
-    "//base:i18n",
-  ]
 }

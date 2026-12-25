@@ -2,7 +2,6 @@
 # Use of this source code is governed by an MIT-style license that can be
 # found in the LICENSE file or at https://opensource.org/licenses/MIT.
 
-import("//testing/libfuzzer/fuzzer_test.gni")
 import("//testing/test.gni")
 
 config("warnings") {
@@ -34,14 +33,5 @@ component("liburlpattern") {
     "tokenize.h",
     "utils.cc",
     "utils.h",
-  ]
-}
-
-fuzzer_test("liburlpattern_fuzzer") {
-  sources = [ "parse_fuzzer.cc" ]
-  deps = [
-    ":liburlpattern",
-    "//base",
-    "//third_party/abseil-cpp:absl",
   ]
 }

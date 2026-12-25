@@ -20,8 +20,6 @@ component("layout") {
     "keyboard_layout_engine.h",
     "keyboard_layout_engine_manager.cc",
     "keyboard_layout_engine_manager.h",
-    "no/no_keyboard_layout_engine.h",
-    "scoped_keyboard_layout_engine.h",
     "stub/stub_keyboard_layout_engine.cc",
     "stub/stub_keyboard_layout_engine.h",
   ]
@@ -36,13 +34,6 @@ component("layout") {
 
   if (use_xkbcommon) {
     configs += [ ":xkbcommon" ]
-
-    sources += [
-      "xkb/xkb_evdev_codes.h",
-      "xkb/xkb_key_code_converter.h",
-      "xkb/xkb_keyboard_layout_engine.h",
-      "xkb/xkb_modifier_converter.h",
-    ]
 
     deps += [ "//ui/events/keycodes:xkb" ]
   }

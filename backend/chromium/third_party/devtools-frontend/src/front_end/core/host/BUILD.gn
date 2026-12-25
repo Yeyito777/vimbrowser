@@ -32,17 +32,3 @@ devtools_entrypoint("bundle") {
 
   visibility = [ "*" ]
 }
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [
-    "DispatchHttpRequestClient.test.ts",
-    "GdpClient.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../testing",
-  ]
-}

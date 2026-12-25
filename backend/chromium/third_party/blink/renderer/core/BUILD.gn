@@ -3,9 +3,7 @@
 # found in the LICENSE file.
 
 import("//build/buildflag_header.gni")
-import("//build/config/arm.gni")
 import("//build/config/compiler/compiler.gni")
-import("//build/config/dcheck_always_on.gni")
 import("//build/config/python.gni")
 import("//build/config/ui.gni")
 import("//build/nocompile.gni")
@@ -17,7 +15,6 @@ import("//third_party/blink/renderer/bindings/bindings.gni")
 import("//third_party/blink/renderer/build/scripts/scripts.gni")
 import("//third_party/blink/renderer/config.gni")
 import("//third_party/blink/renderer/core/accessibility/build.gni")
-import("//third_party/blink/renderer/core/animation/build.gni")
 import("//third_party/blink/renderer/core/animation_frame/build.gni")
 import("//third_party/blink/renderer/core/annotation/build.gni")
 import("//third_party/blink/renderer/core/clipboard/build.gni")
@@ -60,8 +57,6 @@ import("//third_party/blink/renderer/core/preferences/build.gni")
 import("//third_party/blink/renderer/core/resize_observer/build.gni")
 import("//third_party/blink/renderer/core/sanitizer/build.gni")
 import("//third_party/blink/renderer/core/scheduler/build.gni")
-import(
-    "//third_party/blink/renderer/core/scheduler_integration_tests/build.gni")
 import("//third_party/blink/renderer/core/script/build.gni")
 import("//third_party/blink/renderer/core/scroll/build.gni")
 import("//third_party/blink/renderer/core/speculation_rules/build.gni")
@@ -1171,8 +1166,6 @@ target(core_generated_target_type, "core_generated") {
   cflags = []
   defines = []
 
-  if (is_debug || dcheck_always_on) {
-  }
 }
 
 # Generate a list of event handler attributes, for use by Trusted Types.
@@ -1197,62 +1190,7 @@ action("generate_eventhandler_names") {
   ]
 }
 
-# Fuzzer for blink::TextResourceDecoder.
-fuzzer_test("text_resource_decoder_fuzzer") {
-  sources = [
-    "html/parser/text_resource_decoder_for_fuzzing.h",
-    "html/parser/text_resource_decoder_fuzzer.cc",
-  ]
-  deps = [
-    ":core",
-    "../platform:blink_fuzzer_test_support",
-  ]
-}
-
 group("unit_tests_data") {
-  data = [
-    "//third_party/blink/web_tests/svg/animations/path-animation.svg",
-    "//third_party/blink/web_tests/svg/stroke/zero-length-path-linecap-rendering.svg",
-    "//third_party/blink/web_tests/svg/foreignObject/fixed-position.svg",
-    "//third_party/blink/web_tests/svg/clip-path/clip-in-mask.svg",
-  ]
-}
-
-# Fuzzer for blink::StyleSheetContents
-fuzzer_test("stylesheet_contents_fuzzer") {
-  sources = [ "css/style_sheet_contents_fuzzer.cc" ]
-  deps = [
-    ":core",
-    "../platform:blink_fuzzer_test_support",
-  ]
-  dict = "//third_party/blink/renderer/core/css/css.dict"
-  seed_corpus = "//third_party/blink/web_tests/fast/css/resources"
-  libfuzzer_options = [ "max_len=1024" ]
-}
-
-# Fuzzer for blink::CSSParserFastPaths
-fuzzer_test("css_parser_fast_paths_fuzzer") {
-  sources = [ "css/parser/css_parser_fast_paths_fuzzer.cc" ]
-  deps = [
-    ":core",
-    "../platform:blink_fuzzer_test_support",
-  ]
-  dict = "//third_party/blink/renderer/core/css/css.dict"
-  libfuzzer_options = [ "max_len=128" ]
-}
-
-# Fuzzer for blink::HTMLPreloadScanner.
-fuzzer_test("html_preload_scanner_fuzzer") {
-  sources = [
-    "html/parser/html_preload_scanner_fuzzer.cc",
-    "html/parser/text_resource_decoder_for_fuzzing.h",
-  ]
-  seed_corpus = "//third_party/blink/web_tests/fast/parser"
-  deps = [
-    ":core",
-    ":element_locator_proto",
-    "../platform:blink_fuzzer_test_support",
-  ]
 }
 
 css_properties("make_css_proto") {
@@ -1266,21 +1204,6 @@ css_properties("make_css_proto") {
     "$blink_core_output_dir/css/parser/css.proto",
     "$blink_core_output_dir/css/parser/css_proto_converter_generated.h",
   ]
-}
-
-fuzzer_test("css_parser_proto_fuzzer") {
-  sources = [
-    "css/parser/css_parser_proto_fuzzer.cc",
-    "css/parser/css_proto_converter.cc",
-    "css/parser/css_proto_converter.h",
-  ]
-  deps = [
-    ":core",
-    ":css_proto",
-    "//third_party/blink/renderer/platform:blink_fuzzer_test_support",
-    "//third_party/libprotobuf-mutator",
-  ]
-  dict = "//third_party/blink/renderer/core/css/css.dict"
 }
 
 proto_library("css_proto") {
@@ -1329,68 +1252,3 @@ action_foreach("element_locator_test_protobuf") {
   ]
 }
 
-fuzzer_test("blink_html_tokenizer_fuzzer") {
-  sources = [ "html/parser/html_tokenizer_fuzzer.cc" ]
-  deps = [
-    ":core",
-    "//third_party/blink/renderer/platform:blink_fuzzer_test_support",
-  ]
-}
-
-# Fuzzer for SVG path string parsing
-fuzzer_test("svg_path_parser_fuzzer") {
-  sources = [ "svg/svg_path_parser_fuzzer.cc" ]
-  deps = [
-    ":core",
-    "../platform:blink_fuzzer_test_support",
-  ]
-  dict = "//third_party/blink/renderer/core/svg/svg_path_parser.dict"
-  seed_corpus = "//third_party/blink/renderer/core/svg/svg_path_parser_corpus"
-}
-
-# Fuzzers for blink::PermissionsPolicyParser.
-fuzzer_test("feature_policy_fuzzer") {
-  sources = [ "permissions_policy/feature_policy_fuzzer.cc" ]
-  deps = [
-    "//third_party/blink/renderer/core",
-    "//third_party/blink/renderer/platform:blink_fuzzer_test_support",
-    "//third_party/icu",
-  ]
-  dict =
-      "//third_party/blink/renderer/core/permissions_policy/feature_policy.dict"
-  seed_corpus = "//third_party/blink/renderer/core/permissions_policy/feature_policy_corpus"
-}
-
-fuzzer_test("permissions_policy_attr_fuzzer") {
-  sources = [ "permissions_policy/permissions_policy_attr_fuzzer.cc" ]
-  deps = [
-    "//third_party/blink/renderer/core",
-    "//third_party/blink/renderer/platform:blink_fuzzer_test_support",
-    "//third_party/icu",
-  ]
-  dict =
-      "//third_party/blink/renderer/core/permissions_policy/feature_policy.dict"
-  seed_corpus = "//third_party/blink/renderer/core/permissions_policy/feature_policy_corpus"
-}
-
-fuzzer_test("document_policy_fuzzer") {
-  sources = [ "permissions_policy/document_policy_fuzzer.cc" ]
-  deps = [
-    "//third_party/blink/renderer/core",
-    "//third_party/blink/renderer/platform:blink_fuzzer_test_support",
-    "//third_party/icu",
-  ]
-  dict = "//third_party/blink/renderer/core/permissions_policy/document_policy.dict"
-  seed_corpus = "//third_party/blink/renderer/core/permissions_policy/document_policy_corpus"
-}
-
-fuzzer_test("permissions_policy_fuzzer") {
-  sources = [ "permissions_policy/permissions_policy_fuzzer.cc" ]
-  deps = [
-    "//third_party/blink/renderer/core",
-    "//third_party/blink/renderer/platform:blink_fuzzer_test_support",
-    "//third_party/icu",
-  ]
-  dict = "//third_party/blink/renderer/core/permissions_policy/permissions_policy.dict"
-  seed_corpus = "//third_party/blink/renderer/core/permissions_policy/permissions_policy_corpus"
-}

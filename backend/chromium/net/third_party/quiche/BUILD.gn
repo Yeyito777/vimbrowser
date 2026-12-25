@@ -64,7 +64,6 @@ component("quiche") {
               "overrides/quiche_platform_impl/quiche_server_stats_impl.h",
               "overrides/quiche_platform_impl/quiche_stack_trace_impl.cc",
               "overrides/quiche_platform_impl/quiche_stack_trace_impl.h",
-              "overrides/quiche_platform_impl/quiche_url_utils_impl.h",
               "src/quiche/common/platform/default/quiche_platform_impl/quiche_flags_impl.h",
               "src/quiche/common/platform/default/quiche_platform_impl/quiche_time_utils_impl.cc",
               "src/quiche/common/platform/default/quiche_platform_impl/quiche_time_utils_impl.h",
@@ -110,68 +109,4 @@ config("no_nonnull") {
 
 config("fuzzer_config") {
   include_dirs = [ "//third_party/fuzztest/src" ]
-}
-
-component("blind_sign_auth") {
-  sources = [
-    "src/quiche/blind_sign_auth/blind_sign_auth.cc",
-    "src/quiche/blind_sign_auth/blind_sign_auth.h",
-    "src/quiche/blind_sign_auth/blind_sign_auth_interface.h",
-    "src/quiche/blind_sign_auth/blind_sign_message_interface.h",
-    "src/quiche/blind_sign_auth/blind_sign_message_response.cc",
-    "src/quiche/blind_sign_auth/blind_sign_message_response.h",
-    "src/quiche/blind_sign_auth/blind_sign_tracing_hooks.h",
-    "src/quiche/blind_sign_auth/cached_blind_sign_auth.h",
-    "src/quiche/blind_sign_auth/direct_task_bundle.cc",
-    "src/quiche/blind_sign_auth/direct_task_bundle.h",
-  ]
-  configs += [ ":quiche_internal_config" ]
-  public_configs = [ ":quiche_config" ]
-
-  deps = [
-    ":quiche",
-    "//base",
-    "//third_party/abseil-cpp:absl",
-    "//third_party/anonymous_tokens:rsa_bssa_public_metadata_client",
-    "//third_party/boringssl",
-    "//url",
-  ]
-
-  public_deps = [
-    ":blind_sign_auth_proto",
-    "//third_party/anonymous_tokens:anonymous_tokens_rsa_bssa_client",
-    "//third_party/anonymous_tokens:crypto_utils",
-    "//third_party/anonymous_tokens:proto_utils",
-    "//third_party/anonymous_tokens:tokens_encodings",
-  ]
-
-  defines = [ "IS_QUICHE_IMPL" ]
-}
-
-# Do not depend on this target from outside the component. Depend on
-# :blind_sign_auth instead.
-proto_library("blind_sign_auth_proto") {
-  visibility = [
-    ":blind_sign_auth",
-    ":blind_sign_auth_test_support",
-    ":quiche",
-    ":quiche_tests",
-  ]
-
-  sources = protobuf_blind_sign_auth
-  cc_generator_options = "lite=true,dllexport_decl=COMPONENT_EXPORT(QUICHE):"
-  cc_include = "base/component_export.h"
-  component_build_force_source_set = true
-
-  proto_in_dir = "src"
-
-  link_public_deps = [ "//base" ]
-
-  deps = [ "//third_party/anonymous_tokens:anonymous_tokens_cc_proto" ]
-
-  import_dirs = [ "//third_party/anonymous_tokens/src/" ]
-
-  defines = [ "IS_QUICHE_IMPL" ]
-
-  extra_configs = [ "//build/config/compiler:wexit_time_destructors" ]
 }

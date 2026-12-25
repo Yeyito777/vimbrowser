@@ -10,14 +10,11 @@ component("devices") {
     "device_data_manager.h",
     "device_hotplug_event_observer.h",
     "events_devices_export.h",
-    "gamepad_device.h",
-    "haptic_touchpad_effects.h",
     "input_device.cc",
     "input_device.h",
     "input_device_event_observer.h",
     "keyboard_device.cc",
     "keyboard_device.h",
-    "microphone_mute_switch_monitor.h",
     "touch_device_transform.cc",
     "touch_device_transform.h",
     "touchpad_device.cc",
@@ -48,15 +45,4 @@ component("devices") {
     "//ui/gfx/geometry",
     "//ui/gfx/geometry:geometry_skia",
   ]
-}
-
-source_set("test_support") {
-  sources = [
-    "device_data_manager_test_api.cc",
-    "device_data_manager_test_api.h",
-  ]
-
-  deps = [ "//base" ]
-
-  public_deps = [ ":devices" ]
 }

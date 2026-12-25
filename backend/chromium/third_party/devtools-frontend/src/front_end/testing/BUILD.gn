@@ -97,16 +97,3 @@ ts_library("testing") {
     "../ui/visual_logging:testing",
   ]
 }
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [
-    "MockScopeChain.test.ts",
-    "MutationHelpers.test.ts",
-    "SnapshotTester.test.ts",
-    "SourceMapEncoder.test.ts",
-  ]
-
-  deps = [ ":testing" ]
-}

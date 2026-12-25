@@ -4,7 +4,6 @@
 
 import("../../../scripts/build/ninja/devtools_entrypoint.gni")
 import("../../../scripts/build/ninja/devtools_module.gni")
-import("../../../scripts/build/typescript/typescript.gni")
 import("../visibility.gni")
 
 devtools_module("workspace") {
@@ -89,24 +88,5 @@ devtools_entrypoint("meta") {
   visibility = [
     "../../../mcp/*",
     "../../entrypoints/*",
-  ]
-}
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [
-    "IgnoreListManager.test.ts",
-    "SearchConfig.test.ts",
-    "UISourceCode.test.ts",
-    "WorkspaceImpl.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../core/common:bundle",
-    "../../testing",
-    "../bindings:bundle",
-    "../persistence:bundle",
   ]
 }

@@ -274,37 +274,3 @@ source_set("common") {
 group("common_unittests_data") {
   data = [ "page_state/test_data/" ]
 }
-
-if (use_fuzzing_engine_with_lpm) {
-  fuzzer_test("storage_key_proto_fuzzer") {
-    sources = [ "storage_key/storage_key_proto_fuzzer.cc" ]
-    deps = [
-      ":common",
-      "//base/test:test_support",
-      "//third_party/blink/public/common:storage_key_proto",
-      "//third_party/blink/public/common:storage_key_proto_converter",
-      "//third_party/libprotobuf-mutator",
-    ]
-  }
-
-  fuzzer_test("storage_key_string_fuzzer") {
-    sources = [ "storage_key/storage_key_string_fuzzer.cc" ]
-    deps = [
-      ":common",
-      "//base/test:test_support",
-      "//third_party/blink/public/common",
-    ]
-    seed_corpus = "//third_party/blink/common/storage_key/storage_key_corpus"
-  }
-}
-
-if (enable_nocompile_tests) {
-  nocompile_source_set("blink_common_nocompile_tests") {
-    sources = [ "tokens/multi_token_nocompile.nc" ]
-
-    deps = [
-      "//base",
-      "//third_party/blink/public/common",
-    ]
-  }
-}

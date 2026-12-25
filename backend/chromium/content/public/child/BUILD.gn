@@ -21,9 +21,6 @@ source_set("child_sources") {
     "child_thread.h",
   ]
 
-  if (is_linux) {
-    sources += [ "font_integration_init.h" ]
-  }
 
   configs += [
     "//build/config/compiler:wexit_time_destructors",

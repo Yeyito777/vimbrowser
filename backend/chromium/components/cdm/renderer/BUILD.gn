@@ -16,8 +16,7 @@ static_library("renderer") {
     "//fuchsia_web/*",
   ]
 
-  sources = [
-  ]
+  sources = []
   deps = [
     "//base",
     "//components/cdm/common:buildflags",
@@ -43,10 +42,6 @@ static_library("renderer") {
   }
 
   if (enable_playready) {
-    sources += [
-      "playready_key_system_info.cc",
-      "playready_key_system_info.h",
-    ]
     deps += [ "//components/cdm/common" ]
   }
 }

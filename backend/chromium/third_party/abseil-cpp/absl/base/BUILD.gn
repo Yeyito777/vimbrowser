@@ -19,16 +19,6 @@ absl_source_set("errno_saver") {
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
 }
 
-absl_source_set("hardening") {
-  sources = [ "internal/hardening.cc" ]
-  public = [ "internal/hardening.h" ]
-  deps = [
-    ":config",
-    ":core_headers",
-  ]
-  visibility = [ "//third_party/abseil-cpp/absl/*" ]
-}
-
 absl_source_set("log_severity") {
   public = [ "log_severity.h" ]
   deps = [
@@ -77,11 +67,9 @@ absl_source_set("raw_logging_internal") {
 
 absl_source_set("spinlock_wait") {
   sources = [
-    "internal/spinlock_akaros.inc",
     "internal/spinlock_linux.inc",
     "internal/spinlock_posix.inc",
     "internal/spinlock_wait.cc",
-    "internal/spinlock_win32.inc",
   ]
   public = [ "internal/spinlock_wait.h" ]
   deps = [
@@ -217,11 +205,6 @@ absl_source_set("throw_delegate") {
   ]
 }
 
-absl_source_set("pretty_function") {
-  public = [ "internal/pretty_function.h" ]
-  visibility = [ "//third_party/abseil-cpp/absl/*" ]
-}
-
 absl_source_set("endian") {
   public = [
     "internal/endian.h",
@@ -260,16 +243,6 @@ absl_source_set("prefetch") {
   ]
 }
 
-absl_source_set("poison") {
-  public = [ "internal/poison.h" ]
-  sources = [ "internal/poison.cc" ]
-  deps = [
-    ":config",
-    ":core_headers",
-    ":malloc_internal",
-  ]
-}
-
 absl_source_set("iterator_traits_internal") {
   public = [ "internal/iterator_traits.h" ]
   visibility = [ "//third_party/abseil-cpp/absl/*" ]
@@ -285,11 +258,6 @@ absl_source_set("tracing_internal") {
     ":config",
     ":core_headers",
   ]
-}
-
-absl_source_set("iterator_traits_test_helper") {
-  public = [ "internal/iterator_traits_test_helper.h" ]
-  deps = [ ":config" ]
 }
 
 # low_level_alloc_test is not included because it has own main function.

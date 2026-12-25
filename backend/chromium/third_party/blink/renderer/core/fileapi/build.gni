@@ -30,9 +30,3 @@ blink_core_sources_fileapi = [
   "url_file_api.h",
   "url_registry.h",
 ]
-
-blink_core_tests_fileapi = [
-  "file_list_test.cc",
-  "file_test.cc",
-  "public_url_manager_test.cc",
-]

@@ -7,7 +7,6 @@ import("//media/media_options.gni")
 import("//third_party/blink/renderer/modules/modules.gni")
 import("//third_party/libaom/options.gni")
 import("//third_party/libgav1/options.gni")
-import("//third_party/libprotobuf-mutator/fuzzable_proto_library.gni")
 import("//third_party/protobuf/proto_library.gni")
 
 blink_modules_sources("webcodecs") {
@@ -34,7 +33,6 @@ blink_modules_sources("webcodecs") {
     "audio_encoder.h",
     "background_readback.cc",
     "background_readback.h",
-    "codec_config_eval.h",
     "codec_logger.cc",
     "codec_logger.h",
     "codec_pressure_gauge.cc",
@@ -123,9 +121,4 @@ blink_modules_sources("webcodecs") {
     deps += [ "//third_party/openh264:encoder" ]
   }
   public_deps = [ "//third_party/blink/renderer/modules/webaudio" ]
-}
-
-fuzzable_proto_library("fuzzer_protos") {
-  generate_python = true
-  sources = [ "fuzzer_inputs.proto" ]
 }

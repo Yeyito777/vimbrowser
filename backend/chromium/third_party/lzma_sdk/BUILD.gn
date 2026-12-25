@@ -78,9 +78,7 @@ static_library("lzma_sdk") {
     "C/7zCrc.c",
     "C/7zCrc.h",
     "C/7zCrcOpt.c",
-    "C/7zFile.h",
     "C/7zTypes.h",
-    "C/7zWindows.h",
     "C/Alloc.c",
     "C/Alloc.h",
     "C/Bra.c",
@@ -91,23 +89,13 @@ static_library("lzma_sdk") {
     "C/CpuArch.h",
     "C/Delta.c",
     "C/Delta.h",
-    "C/DllSecur.h",
-    "C/LzFind.h",
-    "C/LzHash.h",
     "C/Lzma2Dec.c",
     "C/Lzma2Dec.h",
-    "C/Lzma2Enc.h",
     "C/LzmaDec.c",
     "C/LzmaDec.h",
-    "C/LzmaEnc.h",
-    "C/LzmaLib.h",
     "C/Precomp.h",
     "C/RotateDefs.h",
   ]
-
-  if (enable_lzma_opt) {
-    sources += [ "Asm/x86/LzmaDecOpt.asm" ]
-  }
 
   configs -= [ "//build/config/compiler:chromium_code" ]
   configs += [
@@ -130,14 +118,9 @@ static_library("lzma_sdk_xz") {
     "C/XzCrc64.h",
     "C/XzCrc64Opt.c",
     "C/XzDec.c",
-    "C/XzEnc.h",
   ]
 
   if (enable_lzma_opt) {
-    sources += [
-      "Asm/x86/Sha256Opt.asm",
-      "Asm/x86/XzCrc64Opt.asm",
-    ]
     sources -= [
       "C/Sha256Opt.c",
       "C/XzCrc64Opt.c",

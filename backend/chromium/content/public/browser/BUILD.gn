@@ -76,7 +76,6 @@ source_set("browser_sources") {
     "commit_deferring_condition.h",
     "console_message.cc",
     "console_message.h",
-    "contacts_picker_properties.h",
     "content_browser_client.cc",
     "content_browser_client.h",
     "context_menu_params.cc",
@@ -103,7 +102,6 @@ source_set("browser_sources") {
     "devtools_frontend_host.h",
     "devtools_manager_delegate.cc",
     "devtools_manager_delegate.h",
-    "devtools_network_transaction_factory.h",
     "devtools_socket_factory.h",
     "disallow_activation_reason.h",
     "document_picture_in_picture_window_controller.h",
@@ -142,7 +140,6 @@ source_set("browser_sources") {
     "global_routing_id.h",
     "gpu_data_manager.h",
     "gpu_data_manager_observer.h",
-    "gpu_service_registry.h",
     "gpu_utils.cc",
     "gpu_utils.h",
     "host_zoom_map.h",
@@ -175,7 +172,6 @@ source_set("browser_sources") {
     "media_session_service.h",
     "media_stream_request.cc",
     "media_stream_request.h",
-    "message_port_provider.h",
     "mhtml_extra_parts.h",
     "navigation_controller.cc",
     "navigation_controller.h",
@@ -216,7 +212,6 @@ source_set("browser_sources") {
     "permission_status_subscription.cc",
     "permission_status_subscription.h",
     "picture_in_picture_window_controller.h",
-    "popup_menu.h",
     "preconnect_manager.h",
     "preconnect_request.cc",
     "preconnect_request.h",
@@ -225,7 +220,6 @@ source_set("browser_sources") {
     "preload_pipeline_info.h",
     "preloading.h",
     "preloading_trigger_type.h",
-    "presentation_receiver_flags.h",
     "process_allocation_context.cc",
     "process_allocation_context.h",
     "process_visibility_util.h",
@@ -287,7 +281,6 @@ source_set("browser_sources") {
     "ssl_host_state_delegate.h",
     "ssl_status.cc",
     "ssl_status.h",
-    "startup_helper.h",
     "storage_partition.h",
     "storage_partition_config.cc",
     "storage_partition_config.h",
@@ -302,7 +295,6 @@ source_set("browser_sources") {
     "url_loader_request_interceptor.cc",
     "url_loader_request_interceptor.h",
     "url_loader_throttles.h",
-    "user_level_memory_pressure_metrics.h",
     "video_capture_device_launcher.h",
     "video_capture_service.h",
     "video_picture_in_picture_window_controller.h",
@@ -343,7 +335,6 @@ source_set("browser_sources") {
     "webid/identity_request_dialog_controller.h",
     "webrtc_event_logger.cc",
     "webrtc_event_logger.h",
-    "websocket_handshake_request_info.h",
     "webui_config.cc",
     "webui_config.h",
     "webui_config_map.cc",
@@ -433,7 +424,6 @@ source_set("browser_sources") {
     ]
   }
 
-
   if (is_linux) {
     sources += [ "zygote_host/zygote_host_linux.h" ]
   }
@@ -444,9 +434,6 @@ source_set("browser_sources") {
     # Android provides its own native implementation of that API.
   ]
 
-  if (use_clang_profiling_inside_sandbox) {
-    sources += [ "profiling_utils.h" ]
-  }
 }
 
 proto_library("proto") {

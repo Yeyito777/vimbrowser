@@ -2,8 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//testing/libfuzzer/fuzzer_test.gni")
-
 component("cbor") {
   sources = [
     "constants.h",
@@ -21,14 +19,4 @@ component("cbor") {
   defines = [ "CBOR_IMPLEMENTATION" ]
 
   deps = [ "//base" ]
-}
-
-fuzzer_test("reader_fuzzer") {
-  sources = [ "reader_fuzzer.cc" ]
-  deps = [
-    ":cbor",
-    "//base",
-  ]
-  seed_corpus = "reader_fuzzer_corpus/"
-  libfuzzer_options = [ "max_len=65535" ]
 }

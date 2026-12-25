@@ -39,7 +39,6 @@ source_set("service_sources") {
     "async_api_interface.h",
     "blocking_sequence_runner.cc",
     "blocking_sequence_runner.h",
-    "command_buffer_direct.h",
     "command_buffer_service.cc",
     "command_buffer_service.h",
     "common_decoder.cc",
@@ -132,7 +131,6 @@ target(link_target_type, "gles2_sources") {
     "gr_cache_controller.h",
     "gr_shader_cache.cc",
     "gr_shader_cache.h",
-    "id_manager.h",
     "logger.cc",
     "logger.h",
     "memory_cache.cc",
@@ -326,20 +324,6 @@ target(link_target_type, "gles2_sources") {
       "//third_party/dawn/src/dawn/native",
       "//third_party/dawn/src/dawn/platform",
     ]
-    if (dawn_enable_opengles) {
-      sources += [
-        "shared_image/dawn_egl_image_representation.cc",
-        "shared_image/dawn_egl_image_representation.h",
-        "shared_image/dawn_gl_texture_representation.cc",
-        "shared_image/dawn_gl_texture_representation.h",
-      ]
-    }
-    if (use_ozone) {
-      sources += [
-        "shared_image/dawn_ozone_image_representation.cc",
-        "shared_image/dawn_ozone_image_representation.h",
-      ]
-    }
   }
 
   if (is_apple) {

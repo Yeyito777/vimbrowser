@@ -232,7 +232,6 @@ component("chromium_sqlite3") {
   if (is_apple) {
     frameworks = [ "CoreFoundation.framework" ]
     frameworks += [ "CoreServices.framework" ]
-  } else {
   }
 
   deps = [ "//third_party/icu" ]
@@ -249,20 +248,7 @@ component("chromium_sqlite3") {
 source_set("dev_sqlite3") {
   visibility = [ ":*" ]
 
-  public = [ "dev/sqlite3.h" ]
-
-  sources = [
-    "dev/sqlite3_shim.c",
-    "sqlite3_shim_fixups.h",
-    "src/amalgamation_dev/rename_exports.h",
-    "src/amalgamation_dev/sqlite3.h",
-  ]
-
-  inputs = [
-    # This file is #included into sqlite3_shim.c, which injects Chrome-specific
-    # definitions into the SQLite amalgamation code.
-    "src/amalgamation_dev/sqlite3.c",
-  ]
+  sources = [ "sqlite3_shim_fixups.h" ]
 
   cflags = []
   defines = []
@@ -305,7 +291,6 @@ source_set("dev_sqlite3") {
   if (is_apple) {
     frameworks = [ "CoreFoundation.framework" ]
     frameworks += [ "CoreServices.framework" ]
-  } else {
   }
 
   deps = [ "//third_party/icu" ]
@@ -332,141 +317,6 @@ group("sqlite_dev") {
   public_configs = [ ":dev_sqlite3_compile_options" ]
 }
 
-# Libfuzzer-based fuzzer test from SQLite source tree.
-fuzzer_test("sqlite3_ossfuzz_fuzzer") {
-  include_dirs = [ "." ]
-  sources = [ "src/test/ossfuzz.c" ]
-  deps = [ ":sqlite" ]
-  dict = "fuzz/sql.dict"
-}
-
-source_set("sqlite3_lpm_fuzzer_core") {
-  sources = [
-    "fuzz/disabled_queries_parser.cc",
-    "fuzz/disabled_queries_parser.h",
-    "fuzz/sql_run_queries.cc",
-    "fuzz/sql_run_queries.h",
-  ]
-  deps = [ ":sqlite" ]
-  public_deps = [ ":sqlite3_lpm_fuzzer_input" ]
-  configs += [
-    ":sqlite_warnings",
-    ":chromium_sqlite3_compile_options",
-  ]
-  all_dependent_configs = [
-    ":lpm_fuzzer_omit_non_websql",
-    ":chromium_sqlite3_compile_options",
-  ]
-}
-
-source_set("sql_query_proto_to_string") {
-  sources = [
-    "fuzz/sql_query_proto_to_string.cc",
-    "fuzz/sql_query_proto_to_string.h",
-  ]
-  deps = [
-    ":sqlite3_lpm_fuzzer_input",
-    "//base",
-  ]
-
-  # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
-  # enable the diagnostic by removing this line.
-  configs += [ "//build/config/compiler:no_exit_time_destructors" ]
-}
-
-# LPM-based fuzzer test.
-fuzzer_test("sqlite3_lpm_fuzzer") {
-  sources = [
-    "fuzz/sql_fuzzer.cc",
-    "fuzz/sql_query_proto_to_string.cc",
-    "fuzz/sql_query_proto_to_string.h",
-  ]
-  deps = [
-    ":sqlite3_lpm_fuzzer_core",
-    "//base",
-    "//third_party/libprotobuf-mutator",
-  ]
-  additional_configs = [ ":sqlite_warnings" ]
-  libfuzzer_options = [
-    "max_len=2111000",
-    "len_control=0",
-  ]
-  seed_corpus = "fuzz/lpm_fuzzer_seed_corpus/"
-}
-
-# FTS3-focused LPM-based fuzzer test.
-fuzzer_test("sqlite3_fts3_lpm_fuzzer") {
-  sources = [
-    "fuzz/sql_fuzzer.cc",
-    "fuzz/sql_query_proto_to_string.cc",
-    "fuzz/sql_query_proto_to_string.h",
-  ]
-  deps = [
-    ":sqlite3_lpm_fuzzer_core",
-    "//base",
-    "//third_party/libprotobuf-mutator",
-  ]
-  additional_configs = [
-    ":sqlite_warnings",
-    ":sqlite3_fts3_lpm_fuzzer_config",
-  ]
-  libfuzzer_options = [
-    "max_len=2111000",
-    "len_control=0",
-  ]
-}
-
-fuzzer_test("sqlite3_shadow_table_fuzzer") {
-  sources = [ "fuzz/shadow_table_fuzzer.cc" ]
-  deps = [ ":sqlite" ]
-  additional_configs = [ ":sqlite_warnings" ]
-}
-
-fuzzer_test("sqlite3_select_printf_lpm_fuzzer") {
-  sources = [
-    "fuzz/sql_printf_fuzzer.cc",
-    "fuzz/sql_query_proto_to_string.cc",
-    "fuzz/sql_query_proto_to_string.h",
-  ]
-  deps = [
-    ":sqlite3_lpm_fuzzer_core",
-    "//base",
-    "//third_party/libprotobuf-mutator",
-  ]
-  libfuzzer_options = [ "max_len=111000" ]
-}
-
-fuzzer_test("sqlite3_select_strftime_lpm_fuzzer") {
-  sources = [
-    "fuzz/sql_query_proto_to_string.cc",
-    "fuzz/sql_query_proto_to_string.h",
-    "fuzz/sql_strftime_fuzzer.cc",
-  ]
-  deps = [
-    ":sqlite3_lpm_fuzzer_core",
-    "//base",
-    "//third_party/libprotobuf-mutator",
-  ]
-  libfuzzer_options = [ "max_len=111000" ]
-}
-
-fuzzer_test("sqlite3_select_expr_lpm_fuzzer") {
-  sources = [
-    "fuzz/sql_expr_fuzzer.cc",
-    "fuzz/sql_query_proto_to_string.cc",
-    "fuzz/sql_query_proto_to_string.h",
-  ]
-  deps = [
-    ":sqlite3_lpm_fuzzer_core",
-    "//base",
-    "//third_party/libprotobuf-mutator",
-  ]
-  libfuzzer_options = [
-    "max_len=111000",
-    "len_control=0",
-  ]
-}
-
 config("sqlite3_fts3_lpm_fuzzer_config") {
   defines = [ "FUZZ_FTS3" ]
 }
@@ -478,44 +328,7 @@ config("lpm_fuzzer_omit_non_websql") {
   ]
 }
 
-proto_library("sqlite3_lpm_fuzzer_input") {
-  sources = [
-    "fuzz/icu_codes.proto",
-    "fuzz/sql_queries.proto",
-    "fuzz/sql_query_grammar.proto",
-  ]
-}
-
-# Generates a good corpus for the sqlite_lpm_fuzzer
-# Don't build this tool on Windows since it uses a POSIX-only API and because it
-# only needs to be used on devs' machines.
-if (use_fuzzing_engine && !is_win) {
-  executable("sqlite3_lpm_corpus_gen") {
-    sources = [
-      "fuzz/sql_generate_corpus.cc",
-      "fuzz/sql_query_proto_to_string.cc",
-      "fuzz/sql_query_proto_to_string.h",
-    ]
-    deps = [
-      ":sqlite3_lpm_fuzzer_core",
-      "//base",
-      "//third_party/protobuf:protobuf_full",
-    ]
-  }
-}
-
 config("sqlite3_dbfuzz2_config") {
   cflags = [ "-Wno-sign-compare" ]
   configs = [ ":sqlite_warnings" ]
-}
-
-# Upstream fuzzer that tests corrupted database files.
-if (use_fuzzing_engine) {
-  fuzzer_test("sqlite3_dbfuzz2_fuzzer") {
-    include_dirs = [ "." ]
-    sources = [ "src/test/dbfuzz2.c" ]
-    deps = [ ":sqlite" ]
-    additional_configs = [ ":sqlite3_dbfuzz2_config" ]
-    seed_corpus = "fuzz/db_corpus"
-  }
 }

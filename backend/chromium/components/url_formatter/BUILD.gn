@@ -49,7 +49,6 @@ static_library("url_formatter") {
     configs += [ "//third_party/jdk" ]
   }
   if (is_robolectric) {
-    sources += [ "url_formatter_android.cc" ]
     deps += [ "android:jni_headers" ]
   } else {
     # Used in elide_url.cc

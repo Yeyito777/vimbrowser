@@ -44,17 +44,3 @@ devtools_entrypoint("bundle") {
 
   visibility = [ "*" ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "SelectMenu.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../testing",
-    "../../lit:bundle",
-    "../dialogs:bundle",
-    "../render_coordinator:bundle",
-  ]
-}

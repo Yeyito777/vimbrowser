@@ -328,8 +328,6 @@ component("zlib") {
     } else if (use_arm_neon_optimizations) {
       deps += [ ":zlib_arm_crc32" ]
     }
-  } else {
-    sources += [ "inflate.c" ]
   }
 
   configs -= [ "//build/config/compiler:chromium_code" ]
@@ -372,17 +370,10 @@ static_library("minizip") {
   sources = [
     "contrib/minizip/ioapi.c",
     "contrib/minizip/ioapi.h",
-    "contrib/minizip/iowin32.c",
-    "contrib/minizip/iowin32.h",
     "contrib/minizip/unzip.c",
     "contrib/minizip/unzip.h",
     "contrib/minizip/zip.c",
     "contrib/minizip/zip.h",
-  ]
-
-  sources -= [
-    "contrib/minizip/iowin32.c",
-    "contrib/minizip/iowin32.h",
   ]
 
   if (is_apple) {

@@ -31,30 +31,6 @@ group("sandbox") {
   }
 }
 
-action("bpf_dsl_golden") {
-  script = "bpf_dsl/golden/generate.py"
-  inputs = [
-    "bpf_dsl/golden/i386/ArgSizePolicy.txt",
-    "bpf_dsl/golden/i386/BasicPolicy.txt",
-    "bpf_dsl/golden/i386/ElseIfPolicy.txt",
-    "bpf_dsl/golden/i386/MaskingPolicy.txt",
-    "bpf_dsl/golden/i386/MoreBooleanLogicPolicy.txt",
-    "bpf_dsl/golden/i386/NegativeConstantsPolicy.txt",
-    "bpf_dsl/golden/i386/SwitchPolicy.txt",
-    "bpf_dsl/golden/x86-64/ArgSizePolicy.txt",
-    "bpf_dsl/golden/x86-64/BasicPolicy.txt",
-    "bpf_dsl/golden/x86-64/BooleanLogicPolicy.txt",
-    "bpf_dsl/golden/x86-64/ElseIfPolicy.txt",
-    "bpf_dsl/golden/x86-64/MaskingPolicy.txt",
-    "bpf_dsl/golden/x86-64/MoreBooleanLogicPolicy.txt",
-    "bpf_dsl/golden/x86-64/NegativeConstantsPolicy.txt",
-    "bpf_dsl/golden/x86-64/SwitchPolicy.txt",
-  ]
-  outputs = [ "$target_gen_dir/bpf_dsl/golden/golden_files.h" ]
-  args =
-      rebase_path(outputs, root_build_dir) + rebase_path(inputs, root_build_dir)
-}
-
 component("seccomp_bpf") {
   sources = [
     "bpf_dsl/bpf_dsl.cc",
@@ -191,9 +167,6 @@ component("sandbox_services") {
 source_set("sandbox_services_headers") {
   sources = [
     "system_headers/arm64_linux_syscalls.h",
-    "system_headers/arm_linux_syscalls.h",
-    "system_headers/arm_linux_ucontext.h",
-    "system_headers/i386_linux_ucontext.h",
     "system_headers/linux_filter.h",
     "system_headers/linux_futex.h",
     "system_headers/linux_landlock.h",
@@ -205,9 +178,6 @@ source_set("sandbox_services_headers") {
     "system_headers/linux_stat.h",
     "system_headers/linux_syscalls.h",
     "system_headers/linux_time.h",
-    "system_headers/mips64_linux_syscalls.h",
-    "system_headers/mips_linux_syscalls.h",
-    "system_headers/x86_32_linux_syscalls.h",
     "system_headers/x86_64_linux_syscalls.h",
   ]
 }

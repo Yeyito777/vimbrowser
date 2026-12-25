@@ -49,8 +49,5 @@ source_set("power_save_blocker") {
       "CoreFoundation.framework",
       "IOKit.framework",
     ]
-  } else {
-    # Fuchsia and non-DBus Linux.
-    sources += [ "power_save_blocker_stub.cc" ]
   }
 }

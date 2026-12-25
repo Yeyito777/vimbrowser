@@ -48,17 +48,6 @@ devtools_entrypoint("bundle") {
   visibility += default_components_visibility
 }
 
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [ "Button.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../../testing",
-  ]
-}
-
 component_doc("docs") {
   sources = [ "Button.docs.ts" ]
   deps = [ ":bundle" ]

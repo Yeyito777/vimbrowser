@@ -4,7 +4,6 @@
 
 import("//media/gpu/args.gni")
 import("//media/media_options.gni")
-import("//mojo/public/tools/fuzzers/mojolpm.gni")
 import("//testing/test.gni")
 
 component("services") {
@@ -16,14 +15,12 @@ component("services") {
     "interface_factory_impl.cc",
     "interface_factory_impl.h",
     "media_mojo_export.h",
-    "media_resource_shim.h",
     "media_service.cc",
     "media_service.h",
     "media_service_factory.cc",
     "media_service_factory.h",
     "mojo_audio_decoder_service.h",
     "mojo_audio_encoder_service.h",
-    "mojo_audio_input_stream.h",
     "mojo_cdm_promise.cc",
     "mojo_cdm_promise.h",
     "mojo_cdm_service.cc",
@@ -32,7 +29,6 @@ component("services") {
     "mojo_cdm_service_context.h",
     "mojo_decryptor_service.cc",
     "mojo_decryptor_service.h",
-    "mojo_demuxer_stream_adapter.h",
     "mojo_media_client.cc",
     "mojo_media_client.h",
     "mojo_media_log.cc",
@@ -94,13 +90,6 @@ component("services") {
     sources += [ "gpu_mojo_media_client_stubs.cc" ]
   }
 
-  if (enable_media_drm_storage) {
-    sources += [
-      "mojo_media_drm_storage.cc",
-      "mojo_media_drm_storage.h",
-    ]
-  }
-
   if (enable_library_cdms) {
     sources += [
       "cdm_service.cc",
@@ -127,30 +116,4 @@ component("services") {
     ]
     deps += [ "//media/cdm:cdm_api" ]
   }
-}
-
-mojolpm_fuzzer_test("webrtc_video_perf_mojolpm_fuzzer") {
-  sources = [ "webrtc_video_perf_mojolpm_fuzzer.cc" ]
-
-  proto_source = "webrtc_video_perf_mojolpm_fuzzer.proto"
-  testcase_proto_kind = "media.fuzzing.webrtc_video_perf.proto.Testcase"
-
-  seed_corpus_sources = [
-    "webrtc_video_perf_fuzzer_seed_corpus/update_record_and_get_perf.textproto",
-  ]
-
-  proto_deps = [ "//third_party/blink/public/mojom:mojom_platform_mojolpm" ]
-
-  deps = [
-    ":services",
-    "//base",
-    "//base/test:test_support",
-    "//components/leveldb_proto:test_support",
-    "//media",
-    "//media/capabilities:webrtc_video_stats_proto",
-    "//media/mojo/mojom:mojom_mojolpm",
-    "//third_party/blink/public:blink",
-    "//third_party/blink/public/common",
-    "//third_party/libprotobuf-mutator",
-  ]
 }

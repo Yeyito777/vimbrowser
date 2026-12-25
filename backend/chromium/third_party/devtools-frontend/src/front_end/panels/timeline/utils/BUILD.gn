@@ -50,26 +50,3 @@ devtools_entrypoint("bundle") {
     "../../../models/trace/handlers/*",
   ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "EntryNodes.test.ts",
-    "Helpers.test.ts",
-    "IgnoreList.test.ts",
-    "ImageCache.test.ts",
-    "Treemap.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../core/platform:bundle",
-    "../../../core/root:bundle",
-    "../../../core/sdk:bundle",
-    "../../../models/bindings:bundle",
-    "../../../models/trace:bundle",
-    "../../../models/workspace:bundle",
-    "../../../testing",
-  ]
-}

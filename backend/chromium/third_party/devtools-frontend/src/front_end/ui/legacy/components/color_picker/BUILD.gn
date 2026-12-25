@@ -59,18 +59,3 @@ devtools_entrypoint("bundle") {
 
   visibility += devtools_ui_legacy_visibility
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "ColorFormatSpec.test.ts",
-    "Spectrum.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../../../testing",
-    "../../../legacy:bundle",
-  ]
-}

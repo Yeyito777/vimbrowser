@@ -178,11 +178,7 @@ if (build_with_chromium) {
   foreach(source, fuzz_sources) {
     fuzzer = get_path_info(source, "name")
     fuzzer_test("boringssl_${fuzzer}_fuzzer") {
-      sources = [
-        rebase_path(source, ".", "src"),
-        "src/ssl/test/fuzzer.h",
-        "src/ssl/test/fuzzer_tags.h",
-      ]
+      sources = [ rebase_path(source, ".", "src") ]
       additional_configs = [ ":internal_config" ]
       deps = [ ":boringssl" ]
       seed_corpus = "src/fuzz/${fuzzer}_corpus"

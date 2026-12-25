@@ -33,15 +33,3 @@ devtools_entrypoint("bundle") {
 
   visibility = [ "*" ]
 }
-
-devtools_foundation_module("unittests") {
-  testonly = true
-
-  sources = [ "InspectorBackend.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../generated",
-    "../../testing",
-  ]
-}

@@ -2,8 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//testing/libfuzzer/fuzzer_test.gni")
-
 group("policy_namespace") {
   public_deps = [ ":policy_namespace_internal" ]
 }
@@ -60,7 +58,6 @@ source_set("internal") {
     "policy_map.h",
     "policy_merger.cc",
     "policy_merger.h",
-    "policy_migrator.h",
     "policy_service.h",
     "policy_service_impl.cc",
     "policy_service_impl.h",
@@ -107,13 +104,6 @@ source_set("internal") {
     ]
   }
 
-  # Compile on Linux for fuzzer and since code is reused on Chrome OS.
-  if (is_linux) {
-    sources += [
-      "registry_dict.h",
-    ]
-  }
-
   if (is_apple) {
     sources += [
       "mac_util.cc",
@@ -145,10 +135,3 @@ source_set("common_constants") {
   ]
 }
 
-fuzzer_test("policy_schema_fuzzer") {
-  sources = [ "schema_fuzzer.cc" ]
-  deps = [
-    ":internal",
-    "//base",
-  ]
-}

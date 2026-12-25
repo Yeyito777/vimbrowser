@@ -30,24 +30,3 @@ rtc_library("rtc_stats") {
     "../rtc_base:stringutils",
   ]
 }
-
-if (rtc_include_tests && !build_with_chromium) {
-  rtc_test("rtc_stats_unittests") {
-    testonly = true
-    sources = [
-      "rtc_stats_report_unittest.cc",
-      "rtc_stats_unittest.cc",
-    ]
-
-    deps = [
-      ":rtc_stats",
-      "../api:rtc_stats_api",
-      "../api:scoped_refptr",
-      "../api/units:timestamp",
-      "../rtc_base:checks",
-      "../rtc_base:gunit_helpers",
-      "../rtc_base:rtc_json",
-      "../test:test_support",
-    ]
-  }
-}

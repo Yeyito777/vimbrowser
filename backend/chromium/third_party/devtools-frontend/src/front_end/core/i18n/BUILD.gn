@@ -111,31 +111,3 @@ devtools_pre_built("locales_js") {
 
   deps = [ ":generate_locales_js" ]
 }
-
-ts_library("unittests") {
-  testonly = true
-
-  sources = [ "i18nImpl.test.ts" ]
-
-  deps = [
-    ":bundle",
-    "../../testing",
-  ]
-}
-
-devtools_foundation_module("foundation_unittests") {
-  testonly = true
-
-  sources = [
-    "ByteUtilities.test.ts",
-    "DevToolsLocale.test.ts",
-    "NumberFormatter.test.ts",
-    "i18n.test.ts",
-    "time-utilities.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../testing",
-  ]
-}

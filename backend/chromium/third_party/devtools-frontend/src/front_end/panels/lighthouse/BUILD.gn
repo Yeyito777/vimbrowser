@@ -84,22 +84,3 @@ devtools_entrypoint("meta") {
 
   visibility = [ "../../entrypoints/*" ]
 }
-
-devtools_ui_module("unittests") {
-  testonly = true
-
-  sources = [
-    "LighthouseController.test.ts",
-    "LighthousePanel.test.ts",
-    "LighthouseProtocolService.test.ts",
-    "LighthouseReportRenderer.test.ts",
-    "LighthouseStartView.test.ts",
-    "LighthouseTimespanView.test.ts",
-    "RadioSetting.test.ts",
-  ]
-
-  deps = [
-    ":bundle",
-    "../../testing",
-  ]
-}

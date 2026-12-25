@@ -41,111 +41,6 @@ rtc_library("primitives") {
   ]
 }
 
-if (rtc_include_tests) {
-  rtc_library("desktop_capture_modules_tests") {
-    testonly = true
-
-    defines = []
-    sources = []
-    deps = [
-      ":desktop_capture",
-      "../../api:function_view",
-      "../../api:scoped_refptr",
-      "../../rtc_base:checks",
-      "../../rtc_base:logging",
-      "../../rtc_base:platform_thread",
-      "../../rtc_base:random",
-      "../../rtc_base:timeutils",
-    ]
-    if (rtc_desktop_capture_supported) {
-      deps += [
-        ":desktop_capture_mock",
-        ":primitives",
-        "../../api:array_view",
-        "../../rtc_base:base64",
-        "../../rtc_base:threading",
-        "../../test:test_support",
-      ]
-      sources += [
-        "screen_capturer_integration_test.cc",
-        "window_finder_unittest.cc",
-      ]
-
-      public_configs = [ ":x11_config" ]
-    }
-  }
-
-  rtc_library("desktop_capture_unittests") {
-    testonly = true
-
-    defines = []
-    sources = [
-      "blank_detector_desktop_capturer_wrapper_unittest.cc",
-      "cropped_desktop_frame_unittest.cc",
-      "desktop_and_cursor_composer_unittest.cc",
-      "desktop_capturer_differ_wrapper_unittest.cc",
-      "desktop_frame_rotation_unittest.cc",
-      "desktop_frame_unittest.cc",
-      "desktop_geometry_unittest.cc",
-      "desktop_region_unittest.cc",
-      "fallback_desktop_capturer_wrapper_unittest.cc",
-      "rgba_color_unittest.cc",
-      "test_utils.cc",
-      "test_utils.h",
-      "test_utils_unittest.cc",
-    ]
-
-    deps = [
-      ":desktop_capture",
-      ":desktop_capture_mock",
-      ":primitives",
-      "../../api:array_view",
-      "../../api/units:time_delta",
-      "../../api/units:timestamp",
-      "../../rtc_base:checks",
-      "../../rtc_base:logging",
-      "../../rtc_base:random",
-      "../../rtc_base:task_queue_for_test",
-      "../../rtc_base:threading",
-      "../../rtc_base:timeutils",
-      "../../system_wrappers",
-      "../../test:test_support",
-    ]
-
-    if (rtc_desktop_capture_supported) {
-      sources += [
-        "screen_capturer_helper_unittest.cc",
-        "screen_capturer_unittest.cc",
-        "window_capturer_unittest.cc",
-      ]
-      if (is_mac) {
-        sources += [ "screen_capturer_mac_unittest.cc" ]
-      }
-      deps += [
-        ":desktop_capture_mock",
-        "../../api:make_ref_counted",
-        "../../system_wrappers:metrics",
-      ]
-      public_configs = [ ":x11_config" ]
-    }
-  }
-
-  rtc_library("desktop_capture_mock") {
-    testonly = true
-
-    sources = [
-      "mock_desktop_capturer_callback.cc",
-      "mock_desktop_capturer_callback.h",
-    ]
-
-    deps = [
-      ":desktop_capture",
-      ":primitives",
-      "../../test:test_support",
-    ]
-  }
-}
-
 rtc_library("desktop_capture") {
   visibility = [ "*" ]
   defines = []
@@ -201,29 +96,12 @@ rtc_library("desktop_capture") {
     deps += [ ":desktop_capture_objc" ]
   }
 
-  if (build_with_mozilla) {
-    sources += [
-      "desktop_device_info.cc",
-      "desktop_device_info.h",
-    ]
-  }
   if (rtc_use_x11_extensions) {
     sources += [
       "mouse_cursor_monitor_linux.cc",
       "screen_capturer_linux.cc",
       "window_capturer_linux.cc",
     ]
-
-    if (build_with_mozilla && (is_linux || is_chromeos)) {
-      sources += [
-        "app_capturer_linux.cc",
-        "linux/x11/app_capturer_x11.cc",
-        "linux/x11/desktop_device_info_linux.cc",
-        "linux/x11/desktop_device_info_linux.h",
-        "linux/x11/shared_x_util.cc",
-        "linux/x11/shared_x_util.h",
-      ]
-    }
   }
 
   if (rtc_use_x11_extensions) {
