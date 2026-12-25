@@ -35,7 +35,7 @@ struct SwapResponse;
 }  // namespace gfx
 
 namespace viz {
-class OutputSurfaceClient;
+class Display;
 class OutputSurfaceFrame;
 class SkiaOutputSurface;
 
@@ -126,7 +126,7 @@ class VIZ_SERVICE_EXPORT OutputSurface {
   // Only useful for GPU backend.
   virtual gpu::SurfaceHandle GetSurfaceHandle() const;
 
-  virtual void BindToClient(OutputSurfaceClient* client) = 0;
+  virtual void BindToClient(Display* client) = 0;
 
   virtual void EnsureBackbuffer() = 0;
   virtual void DiscardBackbuffer() = 0;
@@ -145,7 +145,7 @@ class VIZ_SERVICE_EXPORT OutputSurface {
   virtual void Reshape(const ReshapeParams& params) = 0;
 
   // Swaps the current backbuffer to the screen. For successful swaps, the
-  // implementation must call OutputSurfaceClient::DidReceiveSwapBuffersAck()
+  // implementation must call Display::DidReceiveSwapBuffersAck()
   // after returning from this method in order to unblock the next frame.
   virtual void SwapBuffers(OutputSurfaceFrame frame) = 0;
 

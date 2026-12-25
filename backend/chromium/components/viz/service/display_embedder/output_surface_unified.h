@@ -31,7 +31,7 @@ class OutputSurfaceUnified : public OutputSurface {
   ~OutputSurfaceUnified() override;
 
   // OutputSurface implementation.
-  void BindToClient(OutputSurfaceClient* client) override {}
+  void BindToClient(Display* client) override {}
   void EnsureBackbuffer() override {}
   void DiscardBackbuffer() override {}
   void Reshape(const ReshapeParams& params) override {}

@@ -13,6 +13,7 @@
 #include "base/functional/bind.h"
 #include "base/notreached.h"
 #include "base/trace_event/trace_event.h"
+#include "cc/tiles/tile_manager.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 
 namespace cc {
@@ -122,7 +123,7 @@ CheckerImageTracker::ImageDecodeRequest::ImageDecodeRequest(
     : paint_image(std::move(paint_image)), type(type) {}
 
 CheckerImageTracker::CheckerImageTracker(ImageController* image_controller,
-                                         CheckerImageTrackerClient* client,
+                                         TileManager* client,
                                          bool enable_checker_imaging,
                                          size_t min_image_bytes_to_checker)
     : image_controller_(image_controller),

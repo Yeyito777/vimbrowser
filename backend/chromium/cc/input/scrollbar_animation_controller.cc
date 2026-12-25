@@ -10,6 +10,7 @@
 #include "base/functional/bind.h"
 #include "base/memory/ptr_util.h"
 #include "base/time/time.h"
+#include "cc/trees/layer_tree_host_impl.h"
 #include "cc/trees/layer_tree_impl.h"
 
 namespace cc {
@@ -17,7 +18,7 @@ namespace cc {
 std::unique_ptr<ScrollbarAnimationController>
 ScrollbarAnimationController::CreateScrollbarAnimationControllerAndroid(
     ElementId scroll_element_id,
-    ScrollbarAnimationControllerClient* client,
+    LayerTreeHostImpl* client,
     base::TimeDelta fade_delay,
     base::TimeDelta fade_duration,
     float initial_opacity) {
@@ -28,7 +29,7 @@ ScrollbarAnimationController::CreateScrollbarAnimationControllerAndroid(
 std::unique_ptr<ScrollbarAnimationController>
 ScrollbarAnimationController::CreateScrollbarAnimationControllerAuraOverlay(
     ElementId scroll_element_id,
-    ScrollbarAnimationControllerClient* client,
+    LayerTreeHostImpl* client,
     base::TimeDelta fade_delay,
     base::TimeDelta fade_duration,
     base::TimeDelta thinning_duration,
@@ -41,7 +42,7 @@ ScrollbarAnimationController::CreateScrollbarAnimationControllerAuraOverlay(
 
 ScrollbarAnimationController::ScrollbarAnimationController(
     ElementId scroll_element_id,
-    ScrollbarAnimationControllerClient* client,
+    LayerTreeHostImpl* client,
     base::TimeDelta fade_delay,
     base::TimeDelta fade_duration,
     float initial_opacity)
@@ -60,7 +61,7 @@ ScrollbarAnimationController::ScrollbarAnimationController(
 
 ScrollbarAnimationController::ScrollbarAnimationController(
     ElementId scroll_element_id,
-    ScrollbarAnimationControllerClient* client,
+    LayerTreeHostImpl* client,
     base::TimeDelta fade_delay,
     base::TimeDelta fade_duration,
     base::TimeDelta thinning_duration,

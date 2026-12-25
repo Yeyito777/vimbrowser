@@ -42,8 +42,7 @@ struct VIZ_SERVICE_EXPORT DrawAndSwapParams {
 };
 
 class VIZ_SERVICE_EXPORT DisplayScheduler
-    : public DisplayDamageTracker::Delegate,
-      public DynamicBeginFrameDeadlineOffsetSource {
+    : public DynamicBeginFrameDeadlineOffsetSource {
  public:
   DisplayScheduler(BeginFrameSource* begin_frame_source,
                    base::SingleThreadTaskRunner* task_runner,
@@ -64,10 +63,10 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
   void DidReceiveSwapBuffersAck();
   void OutputSurfaceLost();
 
-  // DisplayDamageTracker::Delegate implementation.
-  void OnDisplayDamaged(SurfaceId surface_id) override;
-  void OnRootFrameMissing(bool missing) override;
-  void OnPendingSurfacesChanged() override;
+  // Called by DisplayDamageTracker.
+  void OnDisplayDamaged(SurfaceId surface_id);
+  void OnRootFrameMissing(bool missing);
+  void OnPendingSurfacesChanged();
 
   void SetTickClockForTesting(const base::TickClock* tick_clock);
 

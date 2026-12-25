@@ -31,13 +31,12 @@ struct HitTestRegion;
 class VIZ_SERVICE_EXPORT HitTestAggregator {
  public:
   // |delegate| owns and outlives HitTestAggregator.
-  HitTestAggregator(
-      const HitTestManager* hit_test_manager,
-      HitTestAggregatorDelegate* delegate,
-      LatestLocalSurfaceIdLookupDelegate* local_surface_id_lookup_delegate,
-      const FrameSinkId& frame_sink_id,
-      uint32_t initial_region_size = 100,
-      uint32_t max_region_size = 100 * 100);
+  HitTestAggregator(const HitTestManager* hit_test_manager,
+                    HitTestAggregatorDelegate* delegate,
+                    Display* local_surface_id_lookup_delegate,
+                    const FrameSinkId& frame_sink_id,
+                    uint32_t initial_region_size = 100,
+                    uint32_t max_region_size = 100 * 100);
 
   HitTestAggregator(const HitTestAggregator&) = delete;
   HitTestAggregator& operator=(const HitTestAggregator&) = delete;
@@ -82,8 +81,7 @@ class VIZ_SERVICE_EXPORT HitTestAggregator {
 
   const raw_ptr<HitTestAggregatorDelegate> delegate_;
 
-  const raw_ptr<LatestLocalSurfaceIdLookupDelegate,
-                AcrossTasksDanglingUntriaged>
+  const raw_ptr<Display, AcrossTasksDanglingUntriaged>
       local_surface_id_lookup_delegate_;
 
   // This is the FrameSinkId for the corresponding root CompositorFrameSink.

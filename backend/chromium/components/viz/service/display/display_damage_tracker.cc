@@ -6,6 +6,7 @@
 
 #include "base/observer_list.h"
 #include "base/trace_event/trace_event.h"
+#include "components/viz/service/display/display_scheduler.h"
 #include "components/viz/service/display/surface_aggregator.h"
 #include "components/viz/service/surfaces/surface.h"
 #include "components/viz/service/surfaces/surface_manager.h"
@@ -44,7 +45,7 @@ void DisplayDamageTracker::SetDisplayBeginFrameSourceId(
   begin_frame_source_id_ = begin_frame_source_id;
 }
 
-void DisplayDamageTracker::SetDelegate(Delegate* delegate) {
+void DisplayDamageTracker::SetDelegate(DisplayScheduler* delegate) {
   delegate_ = delegate;
 }
 

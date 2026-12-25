@@ -41,7 +41,7 @@
 namespace viz {
 
 class FrameSinkManagerImpl;
-class LatestLocalSurfaceIdLookupDelegate;
+class Display;
 class Surface;
 class SurfaceManager;
 
@@ -103,8 +103,7 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
 
   // Viz hit-test setup is only called when |is_root_| is true (except on
   // android webview).
-  void SetUpHitTest(
-      LatestLocalSurfaceIdLookupDelegate* local_surface_id_lookup_delegate);
+  void SetUpHitTest(Display* local_surface_id_lookup_delegate);
 
   // This allows the FrameSinkManagerImpl to pass a BeginFrameSource to use.
   void SetBeginFrameSource(BeginFrameSource* begin_frame_source);
