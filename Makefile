@@ -42,7 +42,7 @@ source-distrib:
 
 mac-source-distrib:
 	cd backend/chromium/cef/tools && PATH="$(CURDIR)/backend/depot_tools:$$PATH" ./make_distrib.sh --ninja-build --arm64-build --minimal --allow-partial --no-archive --no-format --output-dir ../binary_distrib
-	CHROMIUM_BUILD_DIR=Release_GN_arm64 ./scripts/sync-chromium-cef-distrib.sh
+	./scripts/sync-chromium-cef-distrib.sh
 
 backend-dev:
 	./scripts/backend-dev-build.sh "$(abspath $(BUILD_DIR))" "$(CEF_ROOT)" "$(JOBS)"
