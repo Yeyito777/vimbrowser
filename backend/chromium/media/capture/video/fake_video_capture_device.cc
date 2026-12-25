@@ -83,9 +83,9 @@ PixelFormatMatchType DetermineFormatMatchType(
              : PixelFormatMatchType::INCOMPATIBLE;
 }
 
-VideoCaptureFormat
-FindClosestSupportedFormat(const VideoCaptureFormat &requested_format,
-                           const VideoCaptureFormats &supported_formats) {
+VideoCaptureFormat FindClosestSupportedFormat(
+    const VideoCaptureFormat& requested_format,
+    const VideoCaptureFormats& supported_formats) {
   DCHECK(!supported_formats.empty());
   int best_index = 0;
   PixelFormatMatchType best_format_match = PixelFormatMatchType::INCOMPATIBLE;
@@ -271,8 +271,8 @@ FrameDelivererFactory::FrameDelivererFactory(
 
 FrameDelivererFactory::~FrameDelivererFactory() = default;
 
-std::unique_ptr<FrameDeliverer>
-FrameDelivererFactory::CreateFrameDeliverer(const VideoCaptureFormat &format) {
+std::unique_ptr<FrameDeliverer> FrameDelivererFactory::CreateFrameDeliverer(
+    const VideoCaptureFormat& format) {
   PacmanFramePainter::Format painter_format;
   switch (format.pixel_format) {
     case PIXEL_FORMAT_I420:

@@ -549,62 +549,62 @@ bool UseSoftwareForLowResolution(const webrtc::VideoCodecType codec,
 // operations (presently the media thread).
 class RTCVideoEncoder::Impl : public media::VideoEncodeAccelerator::Client {
  public:
-   using UpdateEncoderInfoCallback =
-       base::RepeatingCallback<void(media::VideoEncoderInfo)>;
-   Impl(media::GpuVideoAcceleratorFactories *gpu_factories,
-        webrtc::VideoCodecType video_codec_type,
-        std::optional<webrtc::ScalabilityMode> scalability_mode,
-        webrtc::VideoContentType video_content_type,
-        UpdateEncoderInfoCallback update_encoder_info_callback,
-        base::RepeatingClosure execute_software_fallback,
-        base::WeakPtr<Impl> &weak_this_for_client);
+  using UpdateEncoderInfoCallback =
+      base::RepeatingCallback<void(media::VideoEncoderInfo)>;
+  Impl(media::GpuVideoAcceleratorFactories* gpu_factories,
+       webrtc::VideoCodecType video_codec_type,
+       std::optional<webrtc::ScalabilityMode> scalability_mode,
+       webrtc::VideoContentType video_content_type,
+       UpdateEncoderInfoCallback update_encoder_info_callback,
+       base::RepeatingClosure execute_software_fallback,
+       base::WeakPtr<Impl>& weak_this_for_client);
 
-   ~Impl() override;
-   Impl(const Impl &) = delete;
-   Impl &operator=(const Impl &) = delete;
+  ~Impl() override;
+  Impl(const Impl&) = delete;
+  Impl& operator=(const Impl&) = delete;
 
-   // Create the VEA and call Initialize() on it.  Called once per
-   // instantiation, and then the instance is bound forevermore to whichever
-   // thread made the call. RTCVideoEncoder expects to be able to call this
-   // function synchronously from its own thread, hence the |init_event|
-   // argument.
-   void CreateAndInitializeVEA(
-       const media::VideoEncodeAccelerator::Config &vea_config,
-       SignaledValue init_event);
+  // Create the VEA and call Initialize() on it.  Called once per
+  // instantiation, and then the instance is bound forevermore to whichever
+  // thread made the call. RTCVideoEncoder expects to be able to call this
+  // function synchronously from its own thread, hence the |init_event|
+  // argument.
+  void CreateAndInitializeVEA(
+      const media::VideoEncodeAccelerator::Config& vea_config,
+      SignaledValue init_event);
 
-   // Enqueue a frame from WebRTC for encoding. This function is called
-   // asynchronously from webrtc encoder thread. When the error is caused, it is
-   // reported by NotifyErrorStatus().
-   void Enqueue(FrameChunk frame_chunk);
+  // Enqueue a frame from WebRTC for encoding. This function is called
+  // asynchronously from webrtc encoder thread. When the error is caused, it is
+  // reported by NotifyErrorStatus().
+  void Enqueue(FrameChunk frame_chunk);
 
-   // Request encoding parameter change for the underlying encoder with
-   // additional size change. Requires the encoder to be in flushed state.
-   void RequestEncodingParametersChangeWithSizeChange(
-       const webrtc::VideoEncoder::RateControlParameters &parameters,
-       const gfx::Size &input_visible_size,
-       const media::VideoCodecProfile &profile,
-       const media::SVCInterLayerPredMode &inter_layer_pred,
-       const std::vector<media::VideoEncodeAccelerator::Config::SpatialLayer>
-           &spatial_layers,
-       SignaledValue event);
+  // Request encoding parameter change for the underlying encoder with
+  // additional size change. Requires the encoder to be in flushed state.
+  void RequestEncodingParametersChangeWithSizeChange(
+      const webrtc::VideoEncoder::RateControlParameters& parameters,
+      const gfx::Size& input_visible_size,
+      const media::VideoCodecProfile& profile,
+      const media::SVCInterLayerPredMode& inter_layer_pred,
+      const std::vector<media::VideoEncodeAccelerator::Config::SpatialLayer>&
+          spatial_layers,
+      SignaledValue event);
 
-   // Request encoding parameter change for the underlying encoder.
-   void RequestEncodingParametersChange(
-       const webrtc::VideoEncoder::RateControlParameters &parameters);
+  // Request encoding parameter change for the underlying encoder.
+  void RequestEncodingParametersChange(
+      const webrtc::VideoEncoder::RateControlParameters& parameters);
 
-   void RegisterEncodeCompleteCallback(webrtc::EncodedImageCallback *callback);
+  void RegisterEncodeCompleteCallback(webrtc::EncodedImageCallback* callback);
 
-   webrtc::VideoCodecType video_codec_type() const { return video_codec_type_; }
+  webrtc::VideoCodecType video_codec_type() const { return video_codec_type_; }
 
-   // media::VideoEncodeAccelerator::Client implementation.
-   void RequireBitstreamBuffers(unsigned int input_count,
-                                const gfx::Size &input_coded_size,
-                                size_t output_buffer_size) override;
-   void BitstreamBufferReady(
-       int32_t bitstream_buffer_id,
-       const media::BitstreamBufferMetadata &metadata) override;
-   void NotifyErrorStatus(const media::EncoderStatus &status) override;
-   void NotifyEncoderInfoChange(const media::VideoEncoderInfo &info) override;
+  // media::VideoEncodeAccelerator::Client implementation.
+  void RequireBitstreamBuffers(unsigned int input_count,
+                               const gfx::Size& input_coded_size,
+                               size_t output_buffer_size) override;
+  void BitstreamBufferReady(
+      int32_t bitstream_buffer_id,
+      const media::BitstreamBufferMetadata& metadata) override;
+  void NotifyErrorStatus(const media::EncoderStatus& status) override;
+  void NotifyEncoderInfoChange(const media::VideoEncoderInfo& info) override;
 
 #if BUILDFLAG(RTC_USE_H265)
   void SetH265ParameterSetsTrackerForTesting(
@@ -1735,7 +1735,7 @@ RTCVideoEncoder::Impl::CreateI420SharedMemoryFrameByLibyuv(
     webrtc::VideoFrameBuffer& frame_buffer) {
   CHECK(!input_buffers_free_.empty());
   const int index = input_buffers_free_.back();
-  auto &i420_shmem = input_buffers_[index];
+  auto& i420_shmem = input_buffers_[index];
   if (!i420_shmem) {
     const size_t input_frame_buffer_size = media::VideoFrame::AllocationSize(
         media::PIXEL_FORMAT_I420, input_frame_coded_size_);

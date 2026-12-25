@@ -95,8 +95,9 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   GpuChannelManagerDelegate* delegate() const { return delegate_; }
   GpuWatchdogThread* watchdog() const { return watchdog_; }
 
-  GpuChannel *EstablishChannel(const base::UnguessableToken &channel_token,
-                               int client_id, uint64_t client_tracing_id,
+  GpuChannel* EstablishChannel(const base::UnguessableToken& channel_token,
+                               int client_id,
+                               uint64_t client_tracing_id,
                                bool is_gpu_host);
 
   void SetChannelClientPid(int client_id, base::ProcessId client_pid);

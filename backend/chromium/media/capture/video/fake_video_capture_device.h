@@ -139,10 +139,10 @@ class FrameDelivererFactory {
                         const FakeDeviceState* device_state);
   ~FrameDelivererFactory();
 
-  std::unique_ptr<FrameDeliverer>
-  CreateFrameDeliverer(const VideoCaptureFormat &format);
+  std::unique_ptr<FrameDeliverer> CreateFrameDeliverer(
+      const VideoCaptureFormat& format);
 
-private:
+ private:
   const FakeVideoCaptureDevice::DeliveryMode delivery_mode_;
   raw_ptr<const FakeDeviceState> device_state_ = nullptr;
 };
