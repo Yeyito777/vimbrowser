@@ -44,9 +44,6 @@ void DebugRectHistory::SaveDebugRectsForCurrentFrame(
   if (debug_state.show_wheel_event_handler_rects) {
     SaveWheelEventHandlerRects(tree_impl);
   }
-  if (debug_state.show_scroll_event_handler_rects) {
-    SaveScrollEventHandlerRects(tree_impl);
-  }
   if (debug_state.show_main_thread_scroll_hit_test_rects) {
     SaveMainThreadScrollHitTestRects(tree_impl);
   }
@@ -192,18 +189,6 @@ void DebugRectHistory::SaveWheelEventHandlerRects(LayerTreeImpl* tree_impl) {
                                 MathUtil::MapEnclosingClippedRect(
                                     layer->ScreenSpaceTransform(), rect));
     }
-  }
-}
-
-void DebugRectHistory::SaveScrollEventHandlerRects(LayerTreeImpl* tree_impl) {
-  for (auto* layer : *tree_impl) {
-    if (!layer->layer_tree_impl()->have_scroll_event_handlers()) {
-      continue;
-    }
-    debug_rects_.emplace_back(
-        DebugRectType::kScrollEventHandler,
-        MathUtil::MapEnclosingClippedRect(layer->ScreenSpaceTransform(),
-                                          gfx::Rect(layer->bounds())));
   }
 }
 

@@ -169,7 +169,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   Layer* root_layer() { return root_layer_; }
   void SetRootLayer(Layer* root_layer);
 
-  bool animations_are_enabled() const { return animations_are_enabled_; }
   bool IsAnimating() const { return animation_started_; }
 
   cc::AnimationTimeline* GetAnimationTimeline() const;
@@ -495,7 +494,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   // Set in DisableSwapUntilResize and reset when a resize happens.
   bool disabled_swap_until_resize_ = false;
 
-  bool animations_are_enabled_ = true;
 
   // Set in AddAnimationObserver and cleared in BeginMainFrame when there are no
   // animation observers.

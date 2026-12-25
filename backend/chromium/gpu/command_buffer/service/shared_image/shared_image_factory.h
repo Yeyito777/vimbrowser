@@ -191,7 +191,6 @@ class GPU_GLES2_EXPORT SharedImageFactory {
 #endif
   gpu::GpuDriverBugWorkarounds workarounds_;
 
-  raw_ptr<SharedImageBackingFactory> backing_factory_for_testing_ = nullptr;
   base::WeakPtrFactory<SharedImageFactory> weak_ptr_factory_{this};
 };
 

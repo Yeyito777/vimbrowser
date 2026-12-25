@@ -383,7 +383,7 @@ void ResourcePool::OnResourceReleased(size_t unique_id,
 
   PoolResource* resource = busy_it->get();
   resource->set_state(PoolResource::kUnused);
-  if (lost || evict_busy_resources_when_unused_ || resource->avoid_reuse()) {
+  if (lost || resource->avoid_reuse()) {
     DeleteResource(std::move(*busy_it));
     busy_resources_.erase(busy_it);
     return;

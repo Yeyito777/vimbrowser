@@ -37,16 +37,12 @@ class COMPONENT_EXPORT(GFX) StringSlicer {
  public:
   // Warning: Retains `text` and `ellipsis`. The backing string must have a
   // longer lifetime than the StringSlicer.
-  //
-  // Note: if |elide_whitespace| is std::nullopt, the default whitespace
-  // elision strategy for the type of elision being done will be chosen.
-  // Defaults are to trim for beginning and end elision; no trimming for middle
+  // Whitespace is trimmed for beginning and end elision, not for middle
   // elision.
   StringSlicer(std::u16string_view text,
                std::u16string_view ellipsis,
                bool elide_in_middle,
-               bool elide_at_beginning,
-               std::optional<bool> elide_whitespace = std::nullopt);
+               bool elide_at_beginning);
 
   StringSlicer(const StringSlicer&) = delete;
   StringSlicer& operator=(const StringSlicer&) = delete;

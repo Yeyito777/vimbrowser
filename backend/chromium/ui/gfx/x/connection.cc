@@ -799,9 +799,6 @@ std::unique_ptr<FutureImpl> Connection::SendRequestImpl(
   if (generates_reply) {
     last_non_void_request_id_ = sequence;
   }
-  if (synchronous_) {
-    Sync();
-  }
 
   return std::make_unique<FutureImpl>(this, sequence, generates_reply,
                                       request_name_for_tracing);

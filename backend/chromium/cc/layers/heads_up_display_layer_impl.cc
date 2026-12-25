@@ -953,12 +953,6 @@ void HeadsUpDisplayLayerImpl::DrawDebugRects(
         stroke_width = DebugColors::WheelEventHandlerRectBorderWidth();
         label_text = "mousewheel event listener";
         break;
-      case DebugRectType::kScrollEventHandler:
-        stroke_color = DebugColors::ScrollEventHandlerRectBorderColor();
-        fill_color = DebugColors::ScrollEventHandlerRectFillColor();
-        stroke_width = DebugColors::ScrollEventHandlerRectBorderWidth();
-        label_text = "scroll event listener";
-        break;
       case DebugRectType::kMainThreadScrollHitTest:
         stroke_color = DebugColors::MainThreadScrollHitTestRectBorderColor();
         fill_color = DebugColors::MainThreadScrollHitTestRectFillColor();

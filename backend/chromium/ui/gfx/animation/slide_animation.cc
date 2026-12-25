@@ -4,8 +4,6 @@
 
 #include "ui/gfx/animation/slide_animation.h"
 
-#include <math.h>
-
 #include <algorithm>
 
 #include "ui/gfx/animation/animation_delegate.h"
@@ -43,7 +41,7 @@ base::TimeDelta SlideAnimation::GetDuration() {
   const double current_progress =
       direction_ == Direction::kShowing ? value_current_ : 1.0 - value_current_;
 
-  return slide_duration_ * (1 - pow(current_progress, dampening_value_));
+  return slide_duration_ * (1 - current_progress);
 }
 
 void SlideAnimation::BeginAnimating(Direction direction) {

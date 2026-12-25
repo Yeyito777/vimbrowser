@@ -540,7 +540,6 @@ class COMPONENT_EXPORT(X11) Connection final : public XProto,
       nullptr, nullptr};
   std::unique_ptr<XlibDisplay> xlib_display_;
 
-  bool synchronous_ = false;
   bool syncing_ = false;
 
   // Extension data.

@@ -1808,7 +1808,7 @@ void RenderTextHarfBuzz::DrawVisualText(internal::SkiaTextRenderer* renderer,
           renderer->DrawUnderline(start_x, origin.y(), end_x - start_x);
         if (run.font_params.strike)
           renderer->DrawStrike(start_x, origin.y(), end_x - start_x,
-                               strike_thickness_factor());
+                               kLineThicknessFactor);
       }
       preceding_segment_widths += SkFloatToScalar(segment.width());
     }
@@ -1902,7 +1902,7 @@ void RenderTextHarfBuzz::ItemizeAndShapeText(std::u16string_view text,
   // If we didn't successfully shape every run, break runs based on the resolved
   // typeface. This will ensure that missing glyphs are isolated to their own
   // runs, maximizing fallback opportunities.
-  if (!successfully_shaped_runs && !ignore_missing_glyph_breaks_for_test_) {
+  if (!successfully_shaped_runs) {
     if (BuildResolvedTypefaceBreakList(run_list)) {
       ItemizeAndShapeTextImpl(&commonized_run_map, text, run_list);
     }

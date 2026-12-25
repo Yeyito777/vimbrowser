@@ -37,7 +37,6 @@ class CC_DEBUG_EXPORT LayerTreeDebugState {
   bool show_screen_space_rects = false;
   bool show_touch_event_handler_rects = false;
   bool show_wheel_event_handler_rects = false;
-  bool show_scroll_event_handler_rects = false;
   bool show_main_thread_scroll_hit_test_rects = false;
   bool show_main_thread_scroll_repaint_rects = false;
   bool show_raster_inducing_scroll_rects = false;

@@ -306,7 +306,6 @@ class GPU_GLES2_EXPORT SharedContextState
 
   bool device_needs_reset_ = false;
   base::Time last_gl_check_graphics_reset_status_;
-  bool disable_check_reset_status_throttling_for_test_ = false;
 
   std::unique_ptr<raster::GrCacheController> gr_cache_controller_;
 
