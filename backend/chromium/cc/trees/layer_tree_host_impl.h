@@ -36,10 +36,13 @@
 #include "cc/metrics/frame_sorter.h"
 #include "cc/metrics/submit_info.h"
 #include "cc/paint/paint_worklet_job.h"
+#include "cc/paint/target_color_params.h"
 #include "cc/scheduler/begin_frame_tracker.h"
 #include "cc/scheduler/commit_earlyout_reason.h"
 #include "cc/scheduler/draw_result.h"
+#include "cc/tiles/raster_tile_priority_queue.h"
 #include "cc/tiles/tile_manager.h"
+#include "cc/tiles/tile_priority.h"
 #include "cc/trees/animated_paint_worklet_tracker.h"
 #include "cc/trees/frame_data.h"
 #include "cc/trees/image_animation_controller.h"
@@ -80,6 +83,7 @@ class BrowserControlsOffsetManager;
 class CompositorFrameReportingController;
 class RasterDarkModeFilter;
 class DebugRectHistory;
+class DisplayItemList;
 class EvictionTilePriorityQueue;
 class ImageAnimationController;
 class ImageDecodeCache;
@@ -93,7 +97,6 @@ class MemoryHistory;
 class MutatorEvents;
 class MutatorHost;
 class PageScaleAnimation;
-class RasterTilePriorityQueue;
 class RasterBufferProvider;
 class RenderFrameMetadataObserver;
 class RenderingStatsInstrumentation;
@@ -101,6 +104,7 @@ class ResourcePool;
 class SwapPromise;
 class SynchronousTaskGraphRunner;
 class TaskGraphRunner;
+class TilesWithResourceIterator;
 class UIResourceBitmap;
 class Viewport;
 

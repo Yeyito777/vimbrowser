@@ -47,6 +47,7 @@ namespace cc {
 
 enum class ActivelyScrollingType;
 class DebugRectHistory;
+class DisplayItemList;
 class ViewTransitionRequest;
 class GlobalStateThatImpactsTilePriority;
 class HeadsUpDisplayLayerImpl;
