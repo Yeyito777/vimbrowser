@@ -21,10 +21,6 @@ namespace user_prefs {
 class PrefRegistrySyncable;
 }
 
-// Gets the current country from the browser process. May be empty if the
-// browser process cannot supply the country.
-std::string GetCountry();
-
 // Register all prefs that will be used via the local state PrefService.
 void RegisterLocalState(PrefRegistrySimple* registry);
 
