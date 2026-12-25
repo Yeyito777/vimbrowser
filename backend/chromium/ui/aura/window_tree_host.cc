@@ -493,15 +493,14 @@ void WindowTreeHost::OnAcceleratedWidgetMadeVisible(bool value) {
   UpdateCompositorVisibility(value);
 }
 
-void WindowTreeHost::CreateCompositor(bool force_software_compositor,
-                                      size_t memory_limit_when_visible_mb) {
+void WindowTreeHost::CreateCompositor(bool force_software_compositor) {
   Env* env = Env::GetInstance();
   ui::ContextFactory* context_factory = env->context_factory();
   DCHECK(context_factory);
   compositor_ = std::make_unique<ui::Compositor>(
       context_factory->AllocateFrameSinkId(), context_factory,
       base::SingleThreadTaskRunner::GetCurrentDefault(),
-      force_software_compositor, memory_limit_when_visible_mb);
+      force_software_compositor);
   compositor_->AddObserver(this);
   if (!dispatcher()) {
     window()->Init(ui::LAYER_NOT_DRAWN);

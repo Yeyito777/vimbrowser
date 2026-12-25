@@ -501,17 +501,14 @@ wgpu::TextureAspect ToDawnTextureAspect(bool is_yuv_plane, int plane_index) {
 skgpu::graphite::TextureInfo GraphiteBackendTextureInfo(
     GrContextType gr_context_type,
     viz::SharedImageFormat format,
-    bool readonly,
     int plane_index,
     bool is_yuv_plane,
-    bool mipmapped,
-    bool supports_multiplanar_rendering,
-    bool supports_multiplanar_copy) {
+    bool mipmapped) {
   CHECK_EQ(gr_context_type, GrContextType::kGraphiteDawn);
   return skgpu::graphite::TextureInfos::MakeDawn(DawnBackendTextureInfo(
-      format, readonly, is_yuv_plane, plane_index,
-      /*array_slice=*/0, mipmapped, supports_multiplanar_rendering,
-      supports_multiplanar_copy));
+      format, /*readonly=*/false, is_yuv_plane, plane_index,
+      /*array_slice=*/0, mipmapped, /*supports_multiplanar_rendering=*/false,
+      /*supports_multiplanar_copy=*/false));
 }
 
 skgpu::graphite::TextureInfo GraphitePromiseTextureInfo(

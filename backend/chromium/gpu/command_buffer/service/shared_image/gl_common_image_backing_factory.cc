@@ -223,10 +223,9 @@ bool GLCommonImageBackingFactory::CanCreateTexture(
       }
 
       GLsizei bytes_required = 0;
-      if (!gles2::GetCompressedTexSizeInBytes(
-              /*function_name=*/nullptr, size.width(), size.height(),
-              /*depth=*/1, format_info.image_internal_format, &bytes_required,
-              /*error_state=*/nullptr)) {
+      if (!gles2::GetCompressedTexSizeInBytes(size.width(), size.height(),
+                                              format_info.image_internal_format,
+                                              &bytes_required)) {
         DVLOG(2) << "CreateSharedImage: Unable to compute required size for "
                     "initial texture upload.";
         return false;

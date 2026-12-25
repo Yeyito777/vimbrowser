@@ -67,7 +67,7 @@ WindowTreeHostPlatform::WindowTreeHostPlatform(
       widget_(gfx::kNullAcceleratedWidget),
       current_cursor_(ui::mojom::CursorType::kNull) {
   size_in_pixels_ = properties.bounds.size();
-  CreateCompositor(false, properties.compositor_memory_limit_mb);
+  CreateCompositor();
   CreateAndSetPlatformWindow(std::move(properties));
 }
 

@@ -161,19 +161,12 @@ SharedImageFormatToIOSurfacePixelFormat(viz::SharedImageFormat format,
 // Returns the graphite::TextureInfo for a given `format` and `plane_index`.
 // `is_yuv_plane` indicates if the texture corresponds to a plane of a
 // multi-planar image. `mipmapped` indicates if the texture has mipmaps.
-// `supports_multiplanar_rendering` indicates if the dawn texture supports
-// drawing to multiplanar render targets.
-// `supports_multiplanar_copy` indicates if the dawn backend supports copy
-// operations for multiplanar textures.
 GPU_GLES2_EXPORT skgpu::graphite::TextureInfo GraphiteBackendTextureInfo(
     GrContextType gr_context_type,
     viz::SharedImageFormat format,
-    bool readonly,
     int plane_index,
     bool is_yuv_plane,
-    bool mipmapped,
-    bool supports_multiplanar_rendering,
-    bool supports_multiplanar_copy);
+    bool mipmapped);
 
 GPU_GLES2_EXPORT skgpu::graphite::TextureInfo GraphitePromiseTextureInfo(
     GrContextType gr_context_type,

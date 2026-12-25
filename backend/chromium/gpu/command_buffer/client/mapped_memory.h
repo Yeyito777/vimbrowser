@@ -253,10 +253,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT ScopedMappedMemoryPtr {
 
   bool valid() const { return buffer_.data() != nullptr; }
 
-  void SetFlushAfterRelease(bool flush_after_release) {
-    flush_after_release_ = flush_after_release;
-  }
-
   uint32_t size() const { return buffer_.size(); }
 
   int32_t shm_id() const {
@@ -281,7 +277,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT ScopedMappedMemoryPtr {
   base::raw_span<uint8_t> buffer_;
   int32_t shm_id_ = 0;
   uint32_t shm_offset_ = 0;
-  bool flush_after_release_ = false;
   raw_ptr<CommandBufferHelper> helper_;
   raw_ptr<MappedMemoryManager> mapped_memory_manager_;
 };

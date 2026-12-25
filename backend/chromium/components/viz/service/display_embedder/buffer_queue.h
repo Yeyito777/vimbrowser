@@ -38,8 +38,7 @@ class VIZ_SERVICE_EXPORT BufferQueue {
   // specifies the number of buffers that will be allocated.
   BufferQueue(SkiaOutputSurface* skia_output_surface,
               gpu::SurfaceHandle surface_handle,
-              size_t number_of_buffers,
-              bool is_protected = false);
+              size_t number_of_buffers);
 
   BufferQueue(const BufferQueue&) = delete;
   BufferQueue& operator=(const BufferQueue&) = delete;
@@ -179,8 +178,6 @@ class VIZ_SERVICE_EXPORT BufferQueue {
   // don't allocate buffers when you normally would. They will be recreated on
   // demand the next time GetNextBuffer() is called.
   bool buffers_destroyed_ = false;
-  // Whether or not to allocate these buffers as protected buffers.
-  bool is_protected_ = false;
 };
 
 }  // namespace viz

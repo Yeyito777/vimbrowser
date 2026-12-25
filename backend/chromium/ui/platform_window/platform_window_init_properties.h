@@ -117,7 +117,6 @@ struct COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowInitProperties {
   bool inhibit_keyboard_shortcuts = false;
 #endif
 
-  size_t compositor_memory_limit_mb = 0;
 };
 
 }  // namespace ui

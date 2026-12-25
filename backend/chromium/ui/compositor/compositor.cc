@@ -69,8 +69,7 @@ namespace ui {
 Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
                        ui::ContextFactory* context_factory,
                        scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-                       bool force_software_compositor,
-                       size_t memory_limit_when_visible_mb)
+                       bool force_software_compositor)
     : context_factory_(context_factory),
       frame_sink_id_(frame_sink_id),
       task_runner_(task_runner),
@@ -168,9 +167,7 @@ Compositor::Compositor(const viz::FrameSinkId& frame_sink_id,
   settings.enable_elastic_overscroll_for_subscroll = true;
 #endif
 
-  settings.memory_policy.bytes_limit_when_visible =
-      (memory_limit_when_visible_mb > 0 ? memory_limit_when_visible_mb : 512) *
-      1024 * 1024;
+  settings.memory_policy.bytes_limit_when_visible = 512 * 1024 * 1024;
 
   settings.memory_policy.priority_cutoff_when_visible =
       gpu::MemoryAllocation::CUTOFF_ALLOW_NICE_TO_HAVE;

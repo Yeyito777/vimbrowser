@@ -323,7 +323,7 @@ void LayerAnimator::StopAnimatingProperty(
       break;
     // As was mentioned above, this sequence must be alive.
     DCHECK(running->is_sequence_alive());
-    FinishAnimation(running->sequence(), false);
+    FinishAnimation(running->sequence());
   }
 }
 
@@ -578,14 +578,10 @@ LayerAnimationSequence* LayerAnimator::RemoveAnimation(
   return to_return.release();
 }
 
-void LayerAnimator::FinishAnimation(
-    LayerAnimationSequence* sequence, bool abort) {
+void LayerAnimator::FinishAnimation(LayerAnimationSequence* sequence) {
   scoped_refptr<LayerAnimator> retain(this);
   std::unique_ptr<LayerAnimationSequence> removed(RemoveAnimation(sequence));
-  if (abort)
-    sequence->Abort(delegate());
-  else
-    ProgressAnimationToEnd(sequence);
+  ProgressAnimationToEnd(sequence);
   if (!delegate())
     return;
   ProcessQueue();

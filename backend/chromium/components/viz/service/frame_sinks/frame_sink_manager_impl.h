@@ -66,8 +66,7 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
  public:
   struct VIZ_SERVICE_EXPORT InitParams {
     explicit InitParams(
-        OutputSurfaceProviderImpl* output_surface_provider = nullptr,
-        GmbVideoFramePoolContextProviderImpl* gmb_context_provider = nullptr);
+        OutputSurfaceProviderImpl* output_surface_provider = nullptr);
     InitParams(InitParams&& other);
     ~InitParams();
     InitParams& operator=(InitParams&& other);
@@ -91,12 +90,10 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   CompositorFrameSinkImpl* GetFrameSinkImpl(const FrameSinkId& id);
   FrameSinkBundleImpl* GetFrameSinkBundle(const FrameSinkBundleId& id);
 
-  // Binds |this| as a FrameSinkManagerImpl for |receiver| on |task_runner|. On
-  // Mac |task_runner| will be the resize helper task runner. May only be called
-  // once.
+  // Binds |this| as a FrameSinkManagerImpl for |interface_receiver|. May only
+  // be called once.
   void BindAndSetClient(
       mojo::PendingReceiver<mojom::FrameSinkManager> interface_receiver,
-      scoped_refptr<base::SingleThreadTaskRunner> task_runner,
       mojo::PendingRemote<mojom::FrameSinkManagerClient> client,
       SharedImageInterfaceProvider* shared_image_interface_provider);
 
