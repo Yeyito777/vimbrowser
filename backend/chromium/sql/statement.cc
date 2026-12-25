@@ -21,7 +21,6 @@
 #include "base/location.h"
 #include "base/logging.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/sequence_checker.h"
 #include "base/strings/string_util.h"
@@ -29,7 +28,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "base/threading/scoped_blocking_call.h"
 #include "base/time/time.h"
-#include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "sql/database.h"
 #include "sql/sqlite_result_code.h"
@@ -118,12 +116,10 @@ SqliteResultCode Statement::StepInternal() {
   if (!CheckValid())
     return SqliteResultCode::kError;
 
-  base::ElapsedTimer timer;
-  if (!time_spent_stepping_) {
-    time_spent_stepping_ = base::TimeDelta();
+  if (!trace_event_open_) {
+    trace_event_open_ = true;
     TRACE_EVENT_BEGIN("sql", "Database::Statement",
-                      ref_->database()->GetTracingNamedTrack(),
-                      timer.start_time(), "statement",
+                      ref_->database()->GetTracingNamedTrack(), "statement",
                       GetSqlStatementStringForTracing(ref_->stmt()));
   }
 
@@ -132,35 +128,7 @@ SqliteResultCode Statement::StepInternal() {
 
   auto sqlite_result_code = ToSqliteResultCode(sqlite3_step(ref_->stmt()));
 
-  auto elapsed = timer.Elapsed();
-  ref_->database()->RecordTimingHistogram("Sql.Statement.StepTime.", elapsed);
-  *time_spent_stepping_ += elapsed;
-
   return CheckSqliteResultCode(sqlite_result_code);
-}
-
-void Statement::ReportQueryExecutionMetrics() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  // Retrieve and reset to zero the count of VM steps required to execute the
-  // query. The reported UMA metric can be used to identify expensive database
-  // based on their SQLite queries cost in VM steps.
-  const int kResetVMStepsToZero = 1;
-  const int vm_steps = sqlite3_stmt_status(
-      ref_->stmt(), SQLITE_STMTSTATUS_VM_STEP, kResetVMStepsToZero);
-  const Database* database = ref_->database();
-  if (vm_steps > 0 && !database->histogram_tag().empty()) {
-    const std::string histogram_name =
-        "Sql.Statement." + database->histogram_tag() + ".VMSteps";
-    base::UmaHistogramCounts10000(histogram_name, vm_steps);
-  }
-
-  if (time_spent_stepping_) {
-    TRACE_EVENT_END("sql", database->GetTracingNamedTrack(), "statement",
-                    GetSqlStatementStringForTracing(ref_->stmt()));
-    database->RecordTimingHistogram("Sql.Statement.ExecutionTime.",
-                                    *time_spent_stepping_);
-  }
 }
 
 bool Statement::Run() {
@@ -190,8 +158,11 @@ void Statement::Reset(bool clear_bound_vars) {
   std::optional<base::ScopedBlockingCall> scoped_blocking_call;
   ref_->InitScopedBlockingCall(FROM_HERE, &scoped_blocking_call);
   if (is_valid()) {
-    // Reports the execution cost for this SQL statement.
-    ReportQueryExecutionMetrics();
+    if (trace_event_open_) {
+      TRACE_EVENT_END("sql", ref_->database()->GetTracingNamedTrack(),
+                      "statement",
+                      GetSqlStatementStringForTracing(ref_->stmt()));
+    }
 
     ref_->Reset(clear_bound_vars);
   }
@@ -207,7 +178,7 @@ void Statement::Reset(bool clear_bound_vars) {
   step_called_ = false;
 #endif  // DCHECK_IS_ON()
 
-  time_spent_stepping_ = std::nullopt;
+  trace_event_open_ = false;
 }
 
 bool Statement::Succeeded() const {
@@ -461,18 +432,6 @@ void Statement::BindBlob(int param_index, base::span<const uint8_t> blob) {
   BindBlob(param_index, base::MakeRefCounted<base::RefCountedBytes>(blob));
 }
 
-void Statement::BindBlobForStreaming(int param_index, uint64_t size) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!is_valid()) {
-    return;
-  }
-
-  // SQLite param indexes start at 1.
-  CHECK_EQ(SQLITE_OK, sqlite3_bind_zeroblob(ref_->stmt(), param_index + 1,
-                                            base::checked_cast<int>(size)));
-}
-
 int Statement::ColumnCount() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
@@ -578,17 +537,6 @@ base::span<const uint8_t> Statement::ColumnBlob(int column_index) {
 
 std::string Statement::ColumnBlobAsString(int column_index) {
   return std::string(base::as_string_view(ColumnBlob(column_index)));
-}
-
-std::optional<std::u16string> Statement::ColumnBlobAsString16(
-    int column_index) {
-  base::span<const uint8_t> bytes = ColumnBlob(column_index);
-  if (bytes.size() % 2 != 0) {
-    return std::nullopt;
-  }
-  std::u16string result(bytes.size() / 2, 0);
-  base::as_writable_byte_span(result).copy_from_nonoverlapping(bytes);
-  return result;
 }
 
 std::vector<uint8_t> Statement::ColumnBlobAsVector(int column_index) {
