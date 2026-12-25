@@ -34,7 +34,6 @@ target(link_target_type, "child") {
     "child_thread_impl.h",
     "init_feature_list.cc",
     "init_feature_list.h",
-    "image_decoder_utils.cc",
     "runtime_features.cc",
     "runtime_features.h",
   ]

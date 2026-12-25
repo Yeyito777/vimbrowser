@@ -476,16 +476,18 @@ stack frames on both the main thread and a worker.
 The Linux source filter is derived from a full **unfiltered** build. Regenerate
 it after changing dependencies. A source file can supply a symbol to a build
 tool or to a separately shipped library even when the main framework never
-uses it. The scanner checks all of those links, including archives and
-static constructors. The resulting list applies only to this Linux target.
+uses it, and so can the engine's check programs. The scanner checks all of
+those links, including archives and static constructors. The resulting list applies only to this Linux target.
 
 ```sh
 out=Release_Sweep_x64
 CHROMIUM_BUILD_DIR="$out" CEF_TARGET=vimbrowser \
   GN_DEFINES="vimbrowser_drop_link_dead_sources=false vimbrowser_engine_pch=false" \
+  GN_ARGUMENTS=--root-pattern=//:vimbrowser_checks \
   scripts/build-chromium-cef.sh
+backend/depot_tools/autoninja -C "backend/chromium/out/$out" vimbrowser_checks
 python3 scripts/debloat-whole-link-reachability.py \
-  "backend/chromium/out/$out" vimbrowser --dump-dead /tmp/vb-unused.tsv \
+  "backend/chromium/out/$out" vimbrowser,vimbrowser_checks --dump-dead /tmp/vb-unused.tsv \
   --write-filter backend/chromium/build/config/vimbrowser_link_dead_sources.gni
 git diff -- backend/chromium/build/config/vimbrowser_link_dead_sources.gni
 ```

@@ -29,8 +29,6 @@ static_library("custom_handlers") {
   ]
 
   sources += [
-    "register_protocol_handler_permission_request.cc",
-    "register_protocol_handler_permission_request.h",
   ]
 
   deps += [

@@ -6,8 +6,6 @@ import("//third_party/blink/renderer/modules/modules.gni")
 
 blink_modules_sources("manifest") {
   sources = [
-    "image_resource_type_converters.cc",
-    "image_resource_type_converters.h",
     "manifest_change_notifier.cc",
     "manifest_change_notifier.h",
     "manifest_fetcher.cc",

@@ -24,7 +24,6 @@ component("sql") {
     "sql_memory_dump_provider.h",
     "sqlite_result_code.cc",
     "sqlite_result_code.h",
-    "sqlite_result_code_values.cc",
     "sqlite_result_code_values.h",
     "statement.cc",
     "statement.h",

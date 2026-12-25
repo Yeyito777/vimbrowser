@@ -100,7 +100,6 @@ cc_component("paint") {
     "skottie_frame_data.h",
     "skottie_frame_data_provider.h",
     "skottie_marker.h",
-    "skottie_resource_metadata.cc",
     "skottie_resource_metadata.h",
     "skottie_serialization_history.cc",
     "skottie_serialization_history.h",
@@ -123,6 +122,11 @@ cc_component("paint") {
     "transfer_cache_serialize_helper.cc",
     "transfer_cache_serialize_helper.h",
   ]
+
+  # Only the macOS framework links this.
+  if (is_mac) {
+    sources += [ "skottie_resource_metadata.cc" ]
+  }
 
   defines = [ "CC_PAINT_IMPLEMENTATION=1" ]
 

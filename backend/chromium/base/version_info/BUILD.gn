@@ -25,10 +25,6 @@ static_library("version_info") {
 }
 
 static_library("version_string") {
-  sources = [
-    "version_string.cc",
-    "version_string.h",
-  ]
 
   deps = [ ":version_info" ]
 

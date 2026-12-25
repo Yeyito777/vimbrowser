@@ -5,7 +5,6 @@
 import("//third_party/abseil-cpp/absl.gni")
 
 absl_source_set("graphcycles_internal") {
-  sources = [ "internal/graphcycles.cc" ]
   public = [ "internal/graphcycles.h" ]
   deps = [
     "//third_party/abseil-cpp/absl/base",
@@ -33,18 +32,12 @@ absl_source_set("kernel_timeout_internal") {
 
 absl_source_set("synchronization") {
   sources = [
-    "barrier.cc",
-    "blocking_counter.cc",
     "internal/create_thread_identity.cc",
     "internal/futex_waiter.cc",
     "internal/per_thread_sem.cc",
     "internal/pthread_waiter.cc",
-    "internal/sem_waiter.cc",
-    "internal/stdcpp_waiter.cc",
     "internal/waiter_base.cc",
-    "internal/win32_waiter.cc",
     "mutex.cc",
-    "notification.cc",
   ]
   public = [
     "barrier.h",

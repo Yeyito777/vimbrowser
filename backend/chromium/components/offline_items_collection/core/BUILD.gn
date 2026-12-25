@@ -5,21 +5,15 @@
 static_library("core") {
   sources = [
     "fail_state.h",
-    "filtered_offline_item_observer.cc",
-    "filtered_offline_item_observer.h",
     "launch_location.h",
-    "offline_content_provider.cc",
     "offline_content_provider.h",
-    "offline_item.cc",
     "offline_item.h",
     "offline_item_filter.h",
     "offline_item_state.h",
-    "open_params.cc",
     "open_params.h",
     "pending_state.h",
     "rename_result.h",
     "throttled_offline_content_provider.h",
-    "update_delta.cc",
     "update_delta.h",
   ]
 

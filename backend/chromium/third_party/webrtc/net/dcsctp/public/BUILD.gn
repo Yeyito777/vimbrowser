@@ -32,7 +32,6 @@ rtc_library("socket") {
     "//third_party/abseil-cpp/absl/strings:string_view",
   ]
   sources = [
-    "dcsctp_handover_state.cc",
     "dcsctp_handover_state.h",
     "dcsctp_socket.h",
     "packet_observer.h",

@@ -239,7 +239,6 @@ absl_source_set("proto") {
 }
 
 absl_source_set("fnmatch") {
-  sources = [ "fnmatch.cc" ]
   public = [ "fnmatch.h" ]
   deps = [
     "//third_party/abseil-cpp/absl/base:config",
@@ -248,7 +247,6 @@ absl_source_set("fnmatch") {
 }
 
 absl_source_set("vlog_config") {
-  sources = [ "vlog_config.cc" ]
   public = [ "vlog_config.h" ]
   visibility = [ "//third_party/abseil-cpp/absl/log/*" ]
   deps = [

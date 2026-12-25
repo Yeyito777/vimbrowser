@@ -44,8 +44,6 @@ source_set("clients") {
     "mojo_decoder_factory.h",
     "mojo_decryptor.cc",
     "mojo_decryptor.h",
-    "mojo_demuxer_stream_impl.cc",
-    "mojo_demuxer_stream_impl.h",
     "mojo_gpu_video_accelerator_factories.cc",
     "mojo_gpu_video_accelerator_factories.h",
     "mojo_media_log_service.cc",

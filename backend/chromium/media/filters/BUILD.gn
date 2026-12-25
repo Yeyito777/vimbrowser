@@ -48,14 +48,10 @@ source_set("filters") {
     "decrypting_audio_decoder.h",
     "decrypting_demuxer_stream.cc",
     "decrypting_demuxer_stream.h",
-    "decrypting_media_resource.cc",
-    "decrypting_media_resource.h",
     "decrypting_video_decoder.cc",
     "decrypting_video_decoder.h",
     "demuxer_manager.cc",
     "demuxer_manager.h",
-    "file_data_source.cc",
-    "file_data_source.h",
     "frame_processor.cc",
     "frame_processor.h",
     "memory_data_source.cc",
@@ -123,8 +119,6 @@ source_set("filters") {
     sources += [
       "audio_file_reader.cc",
       "audio_file_reader.h",
-      "audio_video_metadata_extractor.cc",
-      "audio_video_metadata_extractor.h",
       "blocking_url_protocol.cc",
       "blocking_url_protocol.h",
       "ffmpeg_audio_decoder.cc",
@@ -136,8 +130,6 @@ source_set("filters") {
       "ffmpeg_glue.h",
       "in_memory_url_protocol.cc",
       "in_memory_url_protocol.h",
-      "media_file_checker.cc",
-      "media_file_checker.h",
     ]
   }
 

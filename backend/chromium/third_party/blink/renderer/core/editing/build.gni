@@ -285,7 +285,6 @@ blink_core_sources_editing = [
   "state_machines/forward_grapheme_boundary_state_machine.h",
   "state_machines/state_machine_util.cc",
   "state_machines/state_machine_util.h",
-  "state_machines/text_segmentation_machine_state.cc",
   "state_machines/text_segmentation_machine_state.h",
   "text_affinity.cc",
   "text_affinity.h",

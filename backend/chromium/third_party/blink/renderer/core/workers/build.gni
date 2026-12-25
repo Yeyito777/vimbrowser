@@ -54,7 +54,6 @@ blink_core_sources_workers = [
   "worker_backing_thread_startup_data.h",
   "worker_classic_script_loader.cc",
   "worker_classic_script_loader.h",
-  "worker_clients.cc",
   "worker_clients.h",
   "worker_global_scope.cc",
   "worker_global_scope.h",

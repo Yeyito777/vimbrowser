@@ -62,7 +62,6 @@ rtc_library("time_delta") {
 rtc_library("frequency") {
   visibility = [ "*" ]
   sources = [
-    "frequency.cc",
     "frequency.h",
   ]
 

@@ -15,6 +15,5 @@ skia_xml_sources = [
   "$_src/xml/SkDOM.h",
   "$_src/xml/SkXMLParser.cpp",
   "$_src/xml/SkXMLParser.h",
-  "$_src/xml/SkXMLWriter.cpp",
   "$_src/xml/SkXMLWriter.h",
 ]

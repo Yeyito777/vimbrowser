@@ -170,7 +170,6 @@ rtc_library("desktop_capture") {
     "desktop_capturer.h",
     "desktop_capturer_differ_wrapper.cc",
     "desktop_capturer_differ_wrapper.h",
-    "desktop_frame_generator.cc",
     "desktop_frame_generator.h",
     "fake_desktop_capturer.cc",
     "fake_desktop_capturer.h",
@@ -181,12 +180,10 @@ rtc_library("desktop_capture") {
     "mouse_cursor.cc",
     "mouse_cursor.h",
     "mouse_cursor_monitor.h",
-    "rgba_color.cc",
     "rgba_color.h",
     "screen_capture_frame_queue.h",
     "screen_capturer_helper.cc",
     "screen_capturer_helper.h",
-    "window_finder.cc",
     "window_finder.h",
   ]
   if (is_mac) {

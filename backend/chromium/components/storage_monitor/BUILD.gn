@@ -6,17 +6,11 @@ import("//build/config/features.gni")
 
 component("storage_monitor") {
   sources = [
-    "media_storage_util.cc",
     "media_storage_util.h",
-    "removable_device_constants.cc",
     "removable_device_constants.h",
     "removable_storage_observer.h",
-    "storage_info.cc",
     "storage_info.h",
-    "storage_monitor.cc",
     "storage_monitor.h",
-    "transient_device_ids.cc",
-    "transient_device_ids.h",
   ]
 
   defines = [ "IS_STORAGE_MONITOR_IMPL" ]
@@ -41,12 +35,6 @@ component("storage_monitor") {
     ]
   } else if (is_linux) {
     if (use_udev) {
-      sources += [
-        "mtab_watcher_linux.cc",
-        "mtab_watcher_linux.h",
-        "storage_monitor_linux.cc",
-        "storage_monitor_linux.h",
-      ]
     } else {
       sources += [ "storage_monitor_dummy.cc" ]
     }
