@@ -11,10 +11,11 @@ import concurrent.futures
 import http.server
 import json
 import threading
+import time
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 
-from engine_harness import launch, until
+from engine_harness import MAC, launch, until
 
 PAGE = """<!doctype html><title>%s</title>
 <script>
@@ -22,8 +23,8 @@ PAGE = """<!doctype html><title>%s</title>
   addEventListener("keydown", event => keys.push(event.key), true);
 </script>
 <link rel=stylesheet href=%s>
-<body><button onclick="clicks++">button</button>
-<input><img src=%s></body>"""
+<body><button %s onclick="clicks++">button</button>
+<input %s><img src=%s></body>"""
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -52,10 +53,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 addEventListener("keydown", () => away.click());
                 new PerformanceObserver(() => document.title = "drawn").observe({{type: "paint", buffered: true}});
                 </script>''').encode()
+        if url.path == "/leaves":
+            # Goes to another page of its own while the user types.
+            data = f'''<!doctype html><title>leaves</title><input autofocus><script>
+                localStorage.keys = "";
+                addEventListener("keydown", event => {{
+                  localStorage.keys += event.key;
+                  if (++window.count == 3) location.href = "/slow?{url.query}";
+                }});
+                window.count = 0;
+                new PerformanceObserver(() => document.title = "drawn").observe({{type: "paint", buffered: true}});
+                </script>'''.encode()
         if url.path in ("/quick", "/slow", "/loading"):
             sheet = "/style" if url.path == "/slow" else "data:text/css,"
             image = "/image" if url.path == "/loading" else "data:,"
-            data = (PAGE % (url.path[1:] + url.query, sheet, image)).encode()
+            data = (PAGE % (url.path[1:] + url.query, sheet,
+                            *("autofocus" * (url.query == q) for q in ("confirm", "password")), image)).encode()
         self.send_header("Content-Type", kind)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(data)))
@@ -185,6 +198,56 @@ def refused(page, title):
     expect(page.last_key(), "", "keys the page got")
 
 
+def password(page):
+    """A page that goes on to its own next page gets each key once, as if it had stayed."""
+    page.arrive("drawn")
+    page.key("i", *"sec")
+    page.arrive("slowpassword")
+    if page.b.json("status")["mode"] != "INSERT":
+        page.key("i")
+    page.key(*"ret")
+    page.draw()
+    expect(page.last_key(), "ret", "keys the second page got")
+    expect(page.value("localStorage.keys"), "sec", "keys the first page got")
+
+
+def held(page, name):
+    """A key held since the page before must not press a button that nobody has seen."""
+    from Xlib import X, XK
+    from Xlib.ext import xtest
+    from engine_dialog import Input
+    from engine_popup_test import native_windows
+    page.arrive("drawn")
+    page.key("i")
+    with Input(page.b) as native, native_windows(page.b) as windows:
+        window = next(iter(windows()))
+        native.focus(window)
+        code = native.x.keysym_to_keycode(XK.string_to_keysym(name))
+        xtest.fake_input(native.x, X.KeyPress, code)
+        native.x.sync()
+        try:
+            # The page before leaves at the third press, so the server repeats the key by now.
+            page.arrive("slowconfirm")
+            expect(page.b.json("status")["mode"], "INSERT", "mode")
+            time.sleep(0.4)
+        finally:
+            xtest.fake_input(native.x, X.KeyRelease, code)
+            native.x.sync()
+    # A press of the same key that began on this page still counts, and shows that all before it is through.
+    page.key("a")
+    page.draw()
+    until(lambda: "a" in page.value("keys"), "a key typed on this page")
+    expect(page.value("[keys, clicks]"), [["a"], 0], "keys and clicks")
+
+
+def held_enter(page):
+    held(page, "Return")
+
+
+def held_space(page):
+    held(page, "space")
+
+
 def page_chooses(page):
     page.arrive("quick")
     page.b.js(page.tab, f"location.href = '{page.far}/slow'; 1")
@@ -220,7 +283,8 @@ def load_end(page):
 
 CASES = {"/slow": (start, escape, hints, other_address),
          "/quick": (typed_address, same_origin, page_chooses, redirect),
-         "/opener": (page_opens_tab,),
+         "/opener": (page_opens_tab,), "/leaves?password": (password,),
+         "/leaves?confirm": () if MAC else (held_enter, held_space),
          "/loading": (load_end,)}
 
 

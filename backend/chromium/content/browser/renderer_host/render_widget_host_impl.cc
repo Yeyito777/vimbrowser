@@ -1456,8 +1456,26 @@ void RenderWidgetHostImpl::DidNavigate() {
 
 void RenderWidgetHostImpl::KeepKeysUntilFirstFrame(bool keep) {
   keep_keys_ = keep;
+  keys_pressed_for_new_page_.clear();
   // What waited for the previous document goes with it.
   kept_keys_.clear();
+}
+
+bool RenderWidgetHostImpl::PressedForNewPage(
+    const input::NativeWebKeyboardEvent& key_event) {
+  if (key_event.GetModifiers() & WebInputEvent::kIsAutoRepeat) {
+    return false;
+  }
+  switch (key_event.GetType()) {
+    case WebInputEvent::Type::kChar:
+      // Follows its key press at once.
+      return !keys_pressed_for_new_page_.empty();
+    case WebInputEvent::Type::kKeyUp:
+      return keys_pressed_for_new_page_.erase(key_event.native_key_code);
+    default:
+      keys_pressed_for_new_page_.insert(key_event.native_key_code);
+      return true;
+  }
 }
 
 void RenderWidgetHostImpl::SendKeptKeys() {
@@ -1731,8 +1749,14 @@ void RenderWidgetHostImpl::ForwardKeyboardEventWithCommands(
   }
 #endif
   if (keep_key) {
-    kept_keys_.push_back(
-        {std::move(key_event_with_latency), std::move(commands)});
+    if (PressedForNewPage(key_event)) {
+      kept_keys_.push_back(
+          {std::move(key_event_with_latency), std::move(commands)});
+    } else {
+      OnKeyboardEventAck(key_event_with_latency,
+                         blink::mojom::InputEventResultSource::kBrowser,
+                         blink::mojom::InputEventResultState::kNoConsumerExists);
+    }
     return;
   }
 
