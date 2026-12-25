@@ -105,12 +105,6 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
   viz::GpuHostImpl* gpu_host() { return gpu_host_.get(); }
 
  private:
-  enum class GpuTerminationOrigin {
-    kUnknownOrigin = 0,
-    kOzoneWaylandProxy = 1,
-    kMax = 2,
-  };
-
   static bool ValidateHost(GpuProcessHost* host);
 
   // Increments |recent_crash_count_| by one. Before incrementing, remove one
@@ -159,11 +153,6 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
       mojo::PendingReceiver<
           discardable_memory::mojom::DiscardableSharedMemoryManager> receiver)
       override;
-  void BindInterface(const std::string& interface_name,
-                     mojo::ScopedMessagePipeHandle interface_pipe) override;
-#if BUILDFLAG(IS_OZONE)
-  void TerminateGpuProcess(const std::string& message) override;
-#endif
 
   bool LaunchGpuProcess();
 
@@ -197,9 +186,6 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
 
   // When the process was successfully launched.
   base::TimeTicks process_start_time_;
-
-  GpuTerminationOrigin termination_origin_ =
-      GpuTerminationOrigin::kUnknownOrigin;
 
   // Time Init started.  Used to log total GPU process startup time to UMA.
   base::TimeTicks init_start_time_;

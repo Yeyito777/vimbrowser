@@ -34,11 +34,6 @@
 #include "ui/accelerated_widget_mac/window_resize_helper_mac.h"
 #endif
 
-#if BUILDFLAG(IS_OZONE)
-#include "ui/ozone/public/gpu_platform_support_host.h"
-#include "ui/ozone/public/ozone_platform.h"
-#endif
-
 namespace viz {
 namespace {
 
@@ -84,13 +79,6 @@ FontRenderParams& GetFontRenderParams() {
   return *instance;
 }
 
-#if BUILDFLAG(IS_OZONE)
-bool IsHdrEnabledForGpuInfo(const gpu::GPUInfo& gpu_info) {
-  return gpu_info.skia_backend_type != gpu::SkiaBackendType::kUnknown &&
-         gpu_info.skia_backend_type != gpu::SkiaBackendType::kNone;
-}
-#endif
-
 }  // namespace
 
 GpuHostImpl::InitParams::InitParams() = default;
@@ -128,10 +116,6 @@ GpuHostImpl::GpuHostImpl(Delegate* delegate,
       std::move(discardable_manager_remote),
       use_shader_cache_shm_count_.CloneRegion());
   MaybeSendFontRenderParams();
-
-#if BUILDFLAG(IS_OZONE)
-  InitOzone();
-#endif  // BUILDFLAG(IS_OZONE)
 }
 
 GpuHostImpl::~GpuHostImpl() {
@@ -314,44 +298,12 @@ void GpuHostImpl::SendOutstandingReplies() {
   channel_requests_.clear();
 }
 
-void GpuHostImpl::BindInterface(const std::string& interface_name,
-                                mojo::ScopedMessagePipeHandle interface_pipe) {
-  delegate_->BindInterface(interface_name, std::move(interface_pipe));
-}
-
 mojom::GpuService* GpuHostImpl::gpu_service() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(gpu_service_remote_.is_bound());
   return gpu_service_remote_.get();
 }
 
-
-#if BUILDFLAG(IS_OZONE)
-
-void GpuHostImpl::InitOzone() {
-  // Ozone needs to send the primary DRM device to GPU service as early as
-  // possible to ensure the latter always has a valid device.
-  // https://crbug.com/608839
-  //
-  // The Ozone/Wayland requires mojo communication to be established to be
-  // functional with a separate gpu process. Thus, using the PlatformProperties,
-  // check if there is such a requirement.
-  auto interface_binder = base::BindRepeating(&GpuHostImpl::BindInterface,
-                                              weak_ptr_factory_.GetWeakPtr());
-  auto terminate_callback = base::BindOnce(&GpuHostImpl::TerminateGpuProcess,
-                                           weak_ptr_factory_.GetWeakPtr());
-
-  ui::OzonePlatform::GetInstance()
-      ->GetGpuPlatformSupportHost()
-      ->OnGpuServiceLaunched(params_.restart_id, interface_binder,
-                             std::move(terminate_callback));
-}
-
-void GpuHostImpl::TerminateGpuProcess(const std::string& message) {
-  delegate_->TerminateGpuProcess(message);
-}
-
-#endif  // BUILDFLAG(IS_OZONE)
 
 std::string GpuHostImpl::GetShaderPrefixKey() {
   if (shader_prefix_key_.empty()) {
@@ -393,12 +345,6 @@ void GpuHostImpl::OnChannelEstablished(
     const gpu::SharedImageCapabilities& shared_image_capabilities) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   TRACE_EVENT0("gpu", "GpuHostImpl::OnChannelEstablished");
-
-#if BUILDFLAG(IS_OZONE)
-  ui::OzonePlatform::GetInstance()
-      ->GetGpuPlatformSupportHost()
-      ->OnHdrEnabledChanged(IsHdrEnabledForGpuInfo(gpu_info));
-#endif  // BUILDFLAG(IS_OZONE)
 
   auto it = channel_requests_.find(client_id);
   if (it == channel_requests_.end())
@@ -531,11 +477,6 @@ void GpuHostImpl::GetIsolationKey(
 
 void GpuHostImpl::DidUpdateGPUInfo(const gpu::GPUInfo& gpu_info) {
   delegate_->DidUpdateGPUInfo(gpu_info);
-#if BUILDFLAG(IS_OZONE)
-  ui::OzonePlatform::GetInstance()
-      ->GetGpuPlatformSupportHost()
-      ->OnHdrEnabledChanged(IsHdrEnabledForGpuInfo(gpu_info));
-#endif  // BUILDFLAG(IS_OZONE)
 }
 
 

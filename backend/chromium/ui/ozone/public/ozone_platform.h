@@ -21,14 +21,6 @@
 #include "ui/platform_window/platform_window.h"
 #include "ui/platform_window/platform_window_delegate.h"
 
-namespace display {
-class NativeDisplayDelegate;
-}
-
-namespace mojo {
-class BinderMap;
-}  // namespace mojo
-
 namespace gl {
 class GLDisplayEglUtil;
 }
@@ -38,7 +30,6 @@ enum class DomCode : uint32_t;
 enum class PlatformKeyboardHookTypes;
 
 class CursorFactory;
-class GpuPlatformSupportHost;
 class ImeKeyEventDispatcher;
 class InputMethod;
 class InputController;
@@ -49,7 +40,6 @@ class PlatformMenuUtils;
 class PlatformScreen;
 class PlatformUtils;
 class SurfaceFactoryOzone;
-class SystemInputInjector;
 
 struct PlatformWindowInitProperties;
 
@@ -87,14 +77,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
     // Setting this to true indicates the the platform can do additional
     // initialization for the GpuMemoryBuffer framework.
     bool enable_native_gpu_memory_buffers = false;
-
-    // The direct VideoDecoder is disallowed on some particular SoC/platforms.
-    // This flag is a reflection of whatever the ChromeOS command line builder
-    // says. If false, overlay manager will not use synchronous pageflip
-    // testing with real buffer.
-    // TODO(fangzhoug): Some Chrome OS boards still use the legacy video
-    // decoder. Remove this once ChromeOSVideoDecoder is on everywhere.
-    bool allow_sync_and_real_buffer_page_flip_testing = false;
   };
 
   // Struct used to indicate platform properties.
@@ -134,12 +116,10 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
   // The browser process' initialization involves several steps -
   // PreEarlyInitialization, PostCreateMainMessageLoop, PostMainMessageLoopRun,
   // etc. In order to be consistent with that and allow platform specific
-  // initialization steps, the OzonePlatform has three methods - one static
+  // initialization steps, the OzonePlatform has two methods - one static
   // PreEarlyInitialization that is expected to do some early non-ui
-  // initialization (like error handlers that X11 sets), and two non-static
-  // methods - PostMainmessageLoopStart and PostMainMessageLoopRun. The latter
-  // two are supposed to be called on a post start and a post-run of the
-  // MessageLoop. Please note that this methods must be run on the browser' UI
+  // initialization (like error handlers that X11 sets), and one non-static
+  // PostCreateMainMessageLoop. These methods must be run on the browser' UI
   // thread.
   //
   // Creates OzonePlatform and does pre-early initialization (internally, sets
@@ -155,8 +135,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
   virtual void PostCreateMainMessageLoop(
       base::OnceCallback<void()> shutdown_cb,
       scoped_refptr<base::SingleThreadTaskRunner> user_input_task_runner);
-  // Resets the error handlers if set.
-  virtual void PostMainMessageLoopRun();
 
   // Initializes the subsystems/resources necessary for the UI process (e.g.
   // events) with additional properties to customize the ozone platform
@@ -179,12 +157,9 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
   // injected into the appropriate layer at startup. Subclasses should not
   // inject these objects themselves. Ownership is retained by OzonePlatform.
   virtual ui::SurfaceFactoryOzone* GetSurfaceFactoryOzone() = 0;
-  virtual ui::GpuPlatformSupportHost* GetGpuPlatformSupportHost() = 0;
   virtual std::unique_ptr<PlatformWindow> CreatePlatformWindow(
       PlatformWindowDelegate* delegate,
       PlatformWindowInitProperties properties) = 0;
-  virtual std::unique_ptr<display::NativeDisplayDelegate>
-  CreateNativeDisplayDelegate() = 0;
   // Creates a new PlatformScreen subclass from the factory subclass.
   virtual std::unique_ptr<PlatformScreen> CreateScreen() = 0;
   // This function must be called immediately after CreateScreen with the
@@ -211,10 +186,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
       std::optional<base::flat_set<DomCode>> dom_codes,
       gfx::AcceleratedWidget accelerated_widget);
 
-  // Returns true if the specified format is supported.
-  virtual bool IsNativePixmapConfigSupported(viz::SharedImageFormat format,
-                                             gfx::BufferUsage usage) const;
-
   // Whether the platform supports compositing windows with transparency.
   virtual bool IsWindowCompositingSupported() const = 0;
 
@@ -228,38 +199,8 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
   // UI and GPU may be different depending on availability of platform objects.
   virtual const PlatformRuntimeProperties& GetPlatformRuntimeProperties();
 
-  // Ozone platform implementations may also choose to expose mojo interfaces to
-  // internal functionality. Embedders wishing to take advantage of ozone mojo
-  // implementations must invoke AddInterfaces with a valid mojo::BinderMap
-  // pointer to export all Mojo interfaces defined within Ozone.
-  //
-  // Requests arriving before they can be immediately handled will be queued and
-  // executed later.
-  //
-  // A default do-nothing implementation is provided to permit platform
-  // implementations to opt out of implementing any Mojo interfaces.
-  virtual void AddInterfaces(mojo::BinderMap* binders);
-
-  // The GPU-specific portion of Ozone would typically run in a sandboxed
-  // process for additional security. Some startup might need to wait until
-  // after the sandbox has been configured.
-  // When the GPU is in a separate process, the embedder should call this method
-  // after it has configured (or failed to configure) the sandbox so that the
-  // GPU-side setup is completed. If the GPU is in-process, there is no
-  // sandboxing and the embedder should not call this method.
-  // A default do-nothing implementation is provided to permit platform
-  // implementations to ignore sandboxing and any associated launch ordering
-  // issues.
-  virtual void AfterSandboxEntry();
-
-  virtual void DumpState(std::ostream& out) const {}
-
  protected:
   bool has_initialized_gpu() const { return initialized_gpu_; }
-
-  bool single_process() const { return single_process_; }
-
-  static bool ShouldFailInitializeUIForTest();
 
  private:
   friend class OzonePlatformTest;
@@ -279,11 +220,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
   bool initialized_ui_ = false;
   bool initialized_gpu_ = false;
   bool prearly_initialized_ = false;
-
-  // This value is checked on multiple threads. Declaring it volatile makes
-  // modifications to |single_process_| visible by other threads. Mutex is not
-  // needed since it's set before other threads are started.
-  volatile bool single_process_ = false;
 };
 
 }  // namespace ui

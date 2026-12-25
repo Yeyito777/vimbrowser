@@ -201,9 +201,4 @@ X11SurfaceFactory::CreateNativePixmapFromHandle(
   return pixmap;
 }
 
-bool X11SurfaceFactory::IsFormatSupportedForTexturing(
-    viz::SharedImageFormat format) const {
-  return ui::GBMSupportX11::GetInstance()->CanCreateBufferForFormat(format);
-}
-
 }  // namespace ui

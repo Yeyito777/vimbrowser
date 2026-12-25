@@ -61,18 +61,4 @@ SurfaceFactoryOzone::CreateNativePixmapFromHandle(
   return nullptr;
 }
 
-bool SurfaceFactoryOzone::SupportsDrmModifiersFilter() const {
-  return false;
-}
-
-void SurfaceFactoryOzone::SetDrmModifiersFilter(
-    std::unique_ptr<DrmModifiersFilter> filter) {
-  NOTIMPLEMENTED();
-}
-
-bool SurfaceFactoryOzone::IsFormatSupportedForTexturing(
-    viz::SharedImageFormat format) const {
-  return false;
-}
-
 }  // namespace ui

@@ -21,14 +21,10 @@
 #include "ui/gfx/native_ui_types.h"
 #include "ui/gfx/overlay_transform.h"
 #include "ui/gl/gl_implementation.h"
-#include "ui/ozone/public/drm_modifiers_filter.h"
 #include "ui/ozone/public/gl_ozone.h"
 
 namespace gfx {
 class NativePixmap;
-}
-
-namespace gpu {
 }
 
 namespace ui {
@@ -112,31 +108,6 @@ class COMPONENT_EXPORT(OZONE_BASE) SurfaceFactoryOzone {
       gfx::Size size,
       viz::SharedImageFormat format,
       gfx::NativePixmapHandle handle);
-
-  // This callback can be used by implementations of this interface to query
-  // for a NativePixmap for the given NativePixmapHandle, instead of importing
-  // it via standard means. This happens if an external service is maintaining
-  // a separate mapping of NativePixmapHandles to NativePixmaps.
-  // If this callback returns non-nullptr, the returned NativePixmap should
-  // be used instead of the NativePixmap that would have been produced by the
-  // standard, implementation-specific NativePixmapHandle import mechanism.
-  using GetProtectedNativePixmapCallback =
-      base::RepeatingCallback<scoped_refptr<gfx::NativePixmap>(
-          const gfx::NativePixmapHandle& handle)>;
-
-  // Returns whether the platform supports an external filter on DRM modifiers.
-  virtual bool SupportsDrmModifiersFilter() const;
-
-  // Sets the filter that can remove modifiers incompatible with usage elsewhere
-  // in Chrome.
-  virtual void SetDrmModifiersFilter(
-      std::unique_ptr<DrmModifiersFilter> filter);
-
-  // Checks if the platform can allocate (and use for texturing) via
-  // CreateNativePixmap() the provided `format`. Checks should not be assumed to
-  // take a trivial amount of time.
-  virtual bool IsFormatSupportedForTexturing(
-      viz::SharedImageFormat format) const;
 
  protected:
   SurfaceFactoryOzone();

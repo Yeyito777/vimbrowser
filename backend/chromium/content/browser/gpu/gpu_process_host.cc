@@ -98,7 +98,6 @@
 #include "ui/latency/latency_info.h"
 
 #if BUILDFLAG(IS_OZONE)
-#include "ui/ozone/public/gpu_platform_support_host.h"
 #include "ui/ozone/public/ozone_platform.h"
 #include "ui/ozone/public/ozone_switches.h"
 #endif
@@ -218,11 +217,6 @@ void OnGpuProcessHostDestroyedOnUI(int host_id, const std::string& message) {
   DCHECK(BrowserThread::CurrentlyOn(BrowserThread::UI));
   GpuDataManagerImpl::GetInstance()->AddLogMessage(logging::LOGGING_ERROR,
                                                    "GpuProcessHost", message);
-#if BUILDFLAG(IS_OZONE)
-  ui::OzonePlatform::GetInstance()
-      ->GetGpuPlatformSupportHost()
-      ->OnChannelDestroyed(host_id);
-#endif
 }
 
 // NOTE: changes to this class need to be reviewed by the security team.
@@ -342,31 +336,6 @@ void GpuProcessHost::CallOnUI(
       location,
       base::BindOnce(&RunCallbackOnUI, force_create, std::move(callback)));
 }
-
-void GpuProcessHost::BindInterface(
-    const std::string& interface_name,
-    mojo::ScopedMessagePipeHandle interface_pipe) {
-  if (interface_name ==
-      discardable_memory::mojom::DiscardableSharedMemoryManager::Name_) {
-    BindDiscardableMemoryReceiver(
-        mojo::PendingReceiver<
-            discardable_memory::mojom::DiscardableSharedMemoryManager>(
-            std::move(interface_pipe)));
-    return;
-  }
-  process_->child_process()->BindReceiver(
-      mojo::GenericPendingReceiver(interface_name, std::move(interface_pipe)));
-}
-
-#if BUILDFLAG(IS_OZONE)
-void GpuProcessHost::TerminateGpuProcess(const std::string& message) {
-  // At the moment, this path is only used by Ozone/Wayland. Once others start
-  // to use this, start to distinguish the origin of termination. By default,
-  // it's unknown.
-  termination_origin_ = GpuTerminationOrigin::kOzoneWaylandProxy;
-  process_->TerminateOnBadMessageReceived(message);
-}
-#endif  // BUILDFLAG(IS_OZONE)
 
 // static
 GpuProcessHost* GpuProcessHost::FromID(int host_id) {
