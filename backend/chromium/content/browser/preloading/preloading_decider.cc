@@ -124,12 +124,8 @@ void PreloadingDecider::OnPointerHover(
   // to prefetch or prerender.
   constexpr bool fallback_to_preconnect = false;
   // Filter `kModerate` for the "eager" mouse hover to prevent false preloading.
-  EagernessSet eagerness_to_exclude;
-  if (base::FeatureList::IsEnabled(
-          blink::features::kPreloadingEagerHoverHeuristics)) {
-    eagerness_to_exclude = EagernessSet::All();
-    eagerness_to_exclude.Remove(target_eagerness);
-  }
+  EagernessSet eagerness_to_exclude = EagernessSet::All();
+  eagerness_to_exclude.Remove(target_eagerness);
   MaybeEnactCandidate(url, PointerTrigger::kHover, fallback_to_preconnect,
                       eagerness_to_exclude);
 }
@@ -494,10 +490,8 @@ bool PreloadingDecider::IsSuitableCandidate(
     case Eagerness::kConservative:
       return trigger == PointerTrigger::kDown;
     case Eagerness::kModerate:
-      return true;
     case Eagerness::kEager:
-      return base::FeatureList::IsEnabled(
-          blink::features::kPreloadingEagerHoverHeuristics);
+      return true;
     case Eagerness::kImmediate:
       return false;
   }
