@@ -419,8 +419,7 @@ bool SkiaOutputDeviceBufferQueue::Reshape(const ReshapeParams& params) {
   return true;
 }
 
-SkSurface* SkiaOutputDeviceBufferQueue::BeginPaint(
-    std::vector<GrBackendSemaphore>* end_semaphores) {
+SkSurface* SkiaOutputDeviceBufferQueue::BeginPaint() {
   NOTREACHED();
 }
 

@@ -109,10 +109,6 @@ class GPU_GLES2_EXPORT OzoneImageBacking final
   FRIEND_TEST_ALL_PREFIXES(OzoneImageBackingFactoryTest,
                            CorrectlyDestroysAndMarksContextLost);
 
-  void FlushAndSubmitIfNecessary(
-      std::vector<GrBackendSemaphore> signal_semaphores,
-      SharedContextState* const shared_context_state);
-
   bool BeginAccess(bool readonly,
                    AccessStream access_stream,
                    std::vector<gfx::GpuFenceHandle>* fences,

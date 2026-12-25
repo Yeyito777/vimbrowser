@@ -312,20 +312,15 @@ void ImageContextImpl::CreateFallbackImage(
 
 void ImageContextImpl::BeginAccessIfNecessary(
     gpu::SharedContextState* context_state,
-    gpu::SharedImageRepresentationFactory* representation_factory,
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores) {
-  if (!BeginAccessIfNecessaryInternal(context_state, representation_factory,
-                                      begin_semaphores, end_semaphores)) {
+    gpu::SharedImageRepresentationFactory* representation_factory) {
+  if (!BeginAccessIfNecessaryInternal(context_state, representation_factory)) {
     CreateFallbackImage(context_state);
   }
 }
 
 bool ImageContextImpl::BeginAccessIfNecessaryInternal(
     gpu::SharedContextState* context_state,
-    gpu::SharedImageRepresentationFactory* representation_factory,
-    std::vector<GrBackendSemaphore>* begin_semaphores,
-    std::vector<GrBackendSemaphore>* end_semaphores) {
+    gpu::SharedImageRepresentationFactory* representation_factory) {
   // Skip the context if it has been processed.
   if (representation_scoped_read_access_) {
     CHECK(owned_promise_image_textures_.empty());
@@ -378,8 +373,7 @@ bool ImageContextImpl::BeginAccessIfNecessaryInternal(
     representation_ = std::move(representation);
   }
 
-  representation_scoped_read_access_ =
-      representation_->BeginScopedReadAccess(begin_semaphores, end_semaphores);
+  representation_scoped_read_access_ = representation_->BeginScopedReadAccess();
   if (!representation_scoped_read_access_) {
     clear_image();
     representation_ = nullptr;

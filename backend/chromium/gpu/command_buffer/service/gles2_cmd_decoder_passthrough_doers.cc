@@ -29,7 +29,6 @@
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
-#include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 #include "ui/gl/gl_enums.h"
 #include "ui/gl/gl_utils.h"
