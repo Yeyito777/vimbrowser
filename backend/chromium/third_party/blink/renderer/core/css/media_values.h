@@ -90,7 +90,6 @@ class CORE_EXPORT MediaValues : public GarbageCollected<MediaValues>,
       const = 0;
   virtual mojom::blink::PreferredContrast GetPreferredContrast() const = 0;
   virtual bool PrefersReducedMotion() const = 0;
-  virtual bool PrefersReducedData() const = 0;
   virtual bool PrefersReducedTransparency() const = 0;
   virtual ForcedColors GetForcedColors() const = 0;
   virtual int GetHorizontalViewportSegments() const = 0;
@@ -247,7 +246,6 @@ class CORE_EXPORT MediaValues : public GarbageCollected<MediaValues>,
   static mojom::blink::PreferredContrast CalculatePreferredContrast(
       LocalFrame*);
   static bool CalculatePrefersReducedMotion(LocalFrame*);
-  static bool CalculatePrefersReducedData(LocalFrame*);
   static bool CalculatePrefersReducedTransparency(LocalFrame*);
   static ForcedColors CalculateForcedColors(LocalFrame*);
   static int CalculateHorizontalViewportSegments(LocalFrame*);

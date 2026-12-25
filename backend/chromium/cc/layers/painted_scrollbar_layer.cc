@@ -48,7 +48,6 @@ PaintedScrollbarLayer::PaintedScrollbarLayer(scoped_refptr<Scrollbar> scrollbar)
       jump_on_track_click_(scrollbar_.Read(*this)->JumpOnTrackClick()),
       supports_drag_snap_back_(scrollbar_.Read(*this)->SupportsDragSnapBack()),
       is_overlay_(scrollbar_.Read(*this)->IsOverlay()),
-      is_web_test_(scrollbar_.Read(*this)->IsRunningWebTest()),
       uses_nine_patch_track_and_buttons_(
           scrollbar_.Read(*this)->UsesNinePatchTrackAndButtonsResource()),
       uses_solid_color_thumb_(scrollbar_.Read(*this)->UsesSolidColorThumb()) {}
@@ -99,7 +98,6 @@ void PaintedScrollbarLayer::PushDirtyPropertiesTo(
     scrollbar_layer->SetScrollbarPaintedOpacity(painted_opacity_.Read(*this));
 
     scrollbar_layer->set_is_overlay_scrollbar(is_overlay_);
-    scrollbar_layer->set_is_web_test(is_web_test_);
 
     if (thumb_color_.Read(*this).has_value()) {
       scrollbar_layer->SetThumbColor(thumb_color_.Read(*this).value());

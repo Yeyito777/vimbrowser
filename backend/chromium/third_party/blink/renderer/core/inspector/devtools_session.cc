@@ -28,7 +28,6 @@
 #include "third_party/blink/renderer/platform/heap/cross_thread_handle.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/scheduler/public/post_cross_thread_task.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_copier_mojo.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_utf8_adaptor.h"
@@ -347,10 +346,6 @@ void DevToolsSession::SendProtocolResponse(int call_id,
   flushProtocolNotifications();
   if (v8_session_)
     v8_session_state_cbor_.Set(v8_session_->state());
-  // Make tests more predictable by flushing all sessions before sending
-  // protocol response in any of them.
-  if (WebTestSupport::IsRunningWebTest())
-    agent_->FlushProtocolNotifications();
 
   host_remote_->DispatchProtocolResponse(
       FinalizeMessage(std::move(message), call_id), call_id,

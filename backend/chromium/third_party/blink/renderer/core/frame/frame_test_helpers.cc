@@ -764,7 +764,6 @@ void WebViewHelper::InitializeWebView(
 
   // Color providers are required for painting, so we ensure they are not null
   // even in unittests.
-  web_view_->GetPage()->UpdateColorProvidersForTest();
 
   // If a test turned off this settings, opened WebViews should propagate that.
   if (opener) {

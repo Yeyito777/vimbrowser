@@ -366,7 +366,6 @@
 #include "third_party/blink/renderer/platform/scheduler/public/frame_or_worker_scheduler.h"
 #include "third_party/blink/renderer/platform/scheduler/public/post_cross_thread_task.h"
 #include "third_party/blink/renderer/platform/text/platform_locale.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "third_party/blink/renderer/platform/weborigin/origin_access_entry.h"
 #include "third_party/blink/renderer/platform/weborigin/scheme_registry.h"
 #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
@@ -8081,29 +8080,6 @@ TextAutosizer* Document::GetTextAutosizer() {
   if (!text_autosizer_)
     text_autosizer_ = MakeGarbageCollected<TextAutosizer>(this);
   return text_autosizer_.Get();
-}
-
-bool Document::SetPseudoStateForTesting(Element& element,
-                                        const String& pseudo,
-                                        bool matches) {
-  DCHECK(WebTestSupport::IsRunningWebTest());
-  auto& set = UserActionElements();
-  if (pseudo == ":focus") {
-    set.SetFocused(&element, matches);
-    element.PseudoStateChangedForTesting(CSSSelector::kPseudoFocus);
-  } else if (pseudo == ":focus-within") {
-    set.SetHasFocusWithin(&element, matches);
-    element.PseudoStateChangedForTesting(CSSSelector::kPseudoFocusWithin);
-  } else if (pseudo == ":active") {
-    set.SetActive(&element, matches);
-    element.PseudoStateChangedForTesting(CSSSelector::kPseudoActive);
-  } else if (pseudo == ":hover") {
-    set.SetHovered(&element, matches);
-    element.PseudoStateChangedForTesting(CSSSelector::kPseudoHover);
-  } else {
-    return false;
-  }
-  return true;
 }
 
 void Document::EnqueueAutofocusCandidate(Element& element) {

@@ -32,7 +32,6 @@
 #include "third_party/blink/renderer/core/style/computed_style.h"
 #include "third_party/blink/renderer/platform/data_resource_helper.h"
 #include "third_party/blink/renderer/platform/theme/web_theme_engine_helper.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 
 namespace blink {
 
@@ -58,13 +57,7 @@ String LayoutThemeMobile::ExtraDefaultStyleSheet() {
 }
 
 void LayoutThemeMobile::AdjustInnerSpinButtonStyle(
-    ComputedStyleBuilder& builder) const {
-  // Match Linux spin button style in web tests.
-  // FIXME: Consider removing the conditional if a future Android theme matches
-  // this.
-  if (WebTestSupport::IsRunningWebTest())
-    LayoutThemeDefault::AdjustInnerSpinButtonStyle(builder);
-}
+    ComputedStyleBuilder&) const {}
 
 Color LayoutThemeMobile::PlatformActiveSelectionForegroundColor(
     mojom::blink::ColorScheme color_scheme) const {

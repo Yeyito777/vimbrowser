@@ -98,7 +98,6 @@
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/text/platform_locale.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "third_party/blink/renderer/platform/wtf/text/strcat.h"
 #include "ui/gfx/geometry/size.h"
 
@@ -139,7 +138,6 @@ constexpr base::TimeDelta kDoubleTapDelay = base::Milliseconds(300);
 // If this value is changed, you need to change the corresponding value in
 // media_controls_impl_test.cc
 constexpr base::TimeDelta kTimeToShowVolumeSlider = base::Milliseconds(200);
-constexpr base::TimeDelta kTimeToShowVolumeSliderTest = base::Milliseconds(0);
 
 // The number of seconds to jump when double tapping.
 constexpr int kNumberOfSecondsToJump = 10;
@@ -2014,10 +2012,8 @@ void MediaControlsImpl::OpenVolumeSliderIfNecessary() {
       volume_slider_->OpenSlider();
       volume_control_container_->OpenContainer();
     } else {
-      volume_slider_wanted_timer_.StartOneShot(
-          WebTestSupport::IsRunningWebTest() ? kTimeToShowVolumeSliderTest
-                                             : kTimeToShowVolumeSlider,
-          FROM_HERE);
+      volume_slider_wanted_timer_.StartOneShot(kTimeToShowVolumeSlider,
+                                               FROM_HERE);
     }
   }
 }

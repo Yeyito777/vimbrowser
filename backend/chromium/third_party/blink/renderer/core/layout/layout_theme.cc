@@ -63,7 +63,6 @@
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/text/writing_mode.h"
 #include "third_party/blink/renderer/platform/theme/web_theme_engine_helper.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/color/color_provider.h"
@@ -564,16 +563,13 @@ void LayoutTheme::SetCaretBlinkInterval(base::TimeDelta interval) {
 }
 
 base::TimeDelta LayoutTheme::CaretBlinkInterval() const {
-  // Disable the blinking caret in web test mode, as it introduces
-  // a race condition for the pixel tests. http://b/1198440
-  return WebTestSupport::IsRunningWebTest() ? base::TimeDelta()
-                                            : caret_blink_interval_;
+  return caret_blink_interval_;
 }
 
 Color LayoutTheme::SystemColor(CSSValueID css_value_id,
                                mojom::blink::ColorScheme color_scheme,
                                const ui::ColorProvider* color_provider) const {
-  if (color_provider && !WebTestSupport::IsRunningWebTest()) {
+  if (color_provider) {
     return SystemColorFromColorProvider(css_value_id, color_scheme,
                                         color_provider);
   }

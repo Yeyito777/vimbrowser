@@ -7,7 +7,6 @@
 #include "build/build_config.h"
 #include "third_party/blink/renderer/platform/fonts/font_cache.h"
 #include "third_party/blink/renderer/platform/fonts/font_description.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "third_party/skia/include/core/SkFont.h"
 
 namespace blink {
@@ -103,10 +102,8 @@ void WebFontRenderStyle::ApplyToSkFont(SkFont* font) const {
     font->setEdging(SkFont::Edging::kAlias);
   }
 
-  // Force-enable subpixel positioning, except when full hinting is requested
-  // or when running web tests.
-  bool force_subpixel_positioning = !WebTestSupport::IsRunningWebTest() &&
-                                    sk_hint_style != SkFontHinting::kFull;
+  // Force-enable subpixel positioning, except when full hinting is requested.
+  bool force_subpixel_positioning = sk_hint_style != SkFontHinting::kFull;
 
   font->setSubpixel(force_subpixel_positioning || use_subpixel_positioning);
 

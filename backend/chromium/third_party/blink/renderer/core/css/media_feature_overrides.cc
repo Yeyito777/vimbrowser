@@ -71,14 +71,6 @@ std::optional<bool> MediaFeatureOverrides::ConvertPrefersReducedMotion(
   return value.Id() == CSSValueID::kReduce;
 }
 
-std::optional<bool> MediaFeatureOverrides::ConvertPrefersReducedData(
-    const MediaQueryExpValue& value) {
-  if (!value.IsValid()) {
-    return std::nullopt;
-  }
-  return value.Id() == CSSValueID::kReduce;
-}
-
 std::optional<bool> MediaFeatureOverrides::ConvertPrefersReducedTransparency(
     const MediaQueryExpValue& value) {
   if (!value.IsValid()) {
@@ -130,8 +122,6 @@ void MediaFeatureOverrides::SetOverride(const AtomicString& feature,
   } else if (feature ==
              media_feature_names::kPrefersReducedMotionMediaFeature) {
     prefers_reduced_motion_ = ConvertPrefersReducedMotion(value);
-  } else if (feature == media_feature_names::kPrefersReducedDataMediaFeature) {
-    prefers_reduced_data_ = ConvertPrefersReducedData(value);
   } else if (feature ==
              media_feature_names::kPrefersReducedTransparencyMediaFeature) {
     prefers_reduced_transparency_ = ConvertPrefersReducedTransparency(value);

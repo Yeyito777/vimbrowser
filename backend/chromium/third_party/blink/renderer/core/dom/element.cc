@@ -6208,10 +6208,6 @@ void Element::PseudoStateChanged(CSSSelector::PseudoType pseudo) {
   PseudoStateChanged(pseudo, AffectedByPseudoStateChange(pseudo, *this));
 }
 
-void Element::PseudoStateChangedForTesting(CSSSelector::PseudoType pseudo) {
-  PseudoStateChanged(pseudo, AffectedByPseudoStateChange());
-}
-
 void Element::PseudoStateChanged(
     CSSSelector::PseudoType pseudo,
     AffectedByPseudoStateChange&& affected_by_pseudo) {

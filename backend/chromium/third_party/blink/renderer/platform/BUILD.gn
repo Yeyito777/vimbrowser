@@ -1471,8 +1471,6 @@ component("platform") {
     "video_capture/video_capture_impl.h",
     "video_capture/video_capturer_source.cc",
     "video_capture/video_capturer_source.h",
-    "web_test_support.cc",
-    "web_test_support.h",
     "weborigin/known_ports.cc",
     "weborigin/known_ports.h",
     "weborigin/kurl.cc",

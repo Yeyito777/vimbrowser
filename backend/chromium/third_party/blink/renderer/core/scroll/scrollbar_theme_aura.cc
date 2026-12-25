@@ -41,7 +41,6 @@
 #include "third_party/blink/renderer/platform/graphics/graphics_context.h"
 #include "third_party/blink/renderer/platform/graphics/paint/drawing_recorder.h"
 #include "third_party/blink/renderer/platform/theme/web_theme_engine_helper.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "ui/gfx/geometry/point_conversions.h"
 
 namespace blink {
@@ -53,7 +52,6 @@ namespace {
 // but tens of testharness tests will fail without this on Windows.
 // TODO(crbug.com/953847): Adapt testharness tests to native themes and remove
 // this.
-constexpr int kScrollbarThicknessForWebTests = 15;
 
 // While the theme does not have specific values for scrollbar-width: thin
 // we just use a fixed 2/3 ratio of the default value.
@@ -134,11 +132,6 @@ int ScrollbarThemeAura::ScrollbarThickness(
     EScrollbarWidth scrollbar_width) const {
   if (scrollbar_width == EScrollbarWidth::kNone)
     return 0;
-
-  if (WebTestSupport::IsRunningWebTest()) {
-    return kScrollbarThicknessForWebTests * Proportion(scrollbar_width) *
-           scale_from_dip;
-  }
 
   // Horiz and Vert scrollbars are the same thickness.
   gfx::Size scrollbar_size =

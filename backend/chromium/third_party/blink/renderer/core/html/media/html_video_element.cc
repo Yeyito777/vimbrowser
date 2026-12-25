@@ -72,7 +72,6 @@
 #include "third_party/blink/renderer/platform/graphics/video_frame_image_util.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 
 namespace blink {
 
@@ -413,9 +412,7 @@ void HTMLVideoElement::DidEnterFullscreen() {
   }
 
   if (auto* wmp = GetWebMediaPlayer()) {
-    // FIXME: There is no embedder-side handling in web test mode.
-    if (!WebTestSupport::IsRunningWebTest())
-      wmp->EnteredFullscreen();
+    wmp->EnteredFullscreen();
     wmp->OnDisplayTypeChanged(GetDisplayType());
   }
 }

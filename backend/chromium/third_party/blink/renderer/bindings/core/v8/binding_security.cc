@@ -50,7 +50,6 @@
 #include "third_party/blink/renderer/core/html/text_document.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/web_test_support.h"
 #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
 
 namespace blink {
@@ -125,9 +124,7 @@ bool CanAccessWindow(const LocalDOMWindow* accessing_window,
                .GetCrossOriginIsolationKey() !=
            local_target_window->GetAgent()
                ->GetAgentClusterKey()
-               .GetCrossOriginIsolationKey()) ||
-          (WebTestSupport::IsRunningWebTest() &&
-           local_target_window->GetFrame()->PagePopupOwner()));
+               .GetCrossOriginIsolationKey()));
     }
     return false;
   }
