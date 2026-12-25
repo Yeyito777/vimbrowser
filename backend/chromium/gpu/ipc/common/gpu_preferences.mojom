@@ -9,15 +9,6 @@ module gpu.mojom;
 import "mojo/public/mojom/base/message_pump_type.mojom";
 
 
-// Corresponds to gpu::VulkanImplementationName.
-enum VulkanImplementationName {
-  kNone = 0,
-  kNative = 1,
-  kForcedNative = 2,
-  kSwiftshader = 3,
-  kLast = kSwiftshader,
-};
-
 // Corresponds to gpu::WebGPUAdapterName.
 enum WebGPUAdapterName {
   kDefault = 0,
@@ -38,7 +29,6 @@ enum WebGPUPowerPreference {
 enum GrContextType {
   kNone,
   kGL,  // Ganesh
-  kVulkan,  // Ganesh
   kGraphiteDawn,
 };
 
@@ -75,12 +65,6 @@ struct GpuPreferences {
   bool ignore_gpu_blocklist;
   bool watchdog_starts_backgrounded;
   GrContextType gr_context_type;
-  VulkanImplementationName use_vulkan;
-  bool enable_vulkan_protected_memory;
-  bool disable_vulkan_surface;
-  bool disable_vulkan_fallback_to_gl_for_testing;
-  uint32 vulkan_heap_memory_limit;
-  uint32 vulkan_sync_cpu_memory_limit;
   bool enable_gpu_benchmarking_extension;
   bool enable_webgpu;
   bool enable_unsafe_webgpu;

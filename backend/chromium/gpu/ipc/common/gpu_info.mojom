@@ -10,8 +10,6 @@ import "ui/gfx/geometry/mojom/geometry.mojom";
 import "ui/gl/mojom/gl_implementation.mojom";
 import "ui/gl/mojom/gpu_preference.mojom";
 
-[EnableIf=supports_vulkan]
-import "gpu/ipc/common/vulkan_info.mojom";
 
 // gpu::GPUInfo::GPUDevice
 struct GpuDevice {
@@ -32,7 +30,6 @@ enum SkiaBackendType {
   kUnknown,
   kNone,
   kGaneshGL,
-  kGaneshVulkan,
   kGraphiteDawnVulkan,
   kGraphiteDawnMetal,
   kGraphiteDawnOpenGLES,
@@ -143,10 +140,4 @@ struct GpuInfo {
 
   bool subpixel_font_rendering;
   uint32 visibility_callback_call_count;
-
-  [EnableIf=supports_vulkan]
-  bool hardware_supports_vulkan;
-
-  [EnableIf=supports_vulkan]
-  VulkanInfo? vulkan_info;
 };

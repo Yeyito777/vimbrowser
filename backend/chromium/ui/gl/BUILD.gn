@@ -7,15 +7,10 @@ import("//build/config/chrome_build.gni")
 import("//build/config/linux/pkg_config.gni")
 import("//build/config/ozone.gni")
 import("//build/config/ui.gni")
-import("//gpu/vulkan/features.gni")
 import("//testing/test.gni")
 import("//third_party/angle/gni/angle.gni")
 import("//third_party/dawn/scripts/dawn_features.gni")
 import("//ui/gl/features.gni")
-
-declare_args() {
-  use_webgpu_on_vulkan_via_gl_interop = enable_vulkan && is_linux && use_dawn
-}
 
 buildflag_header("buildflags") {
   header = "buildflags.h"
@@ -25,8 +20,6 @@ buildflag_header("buildflags") {
     "USE_DAWN=$use_dawn",
     "USE_OPENGL_APITRACE=$enable_opengl_apitrace",
     "ENABLE_VALIDATING_COMMAND_DECODER=$enable_validating_command_decoder",
-    "ENABLE_VULKAN=$enable_vulkan",
-    "USE_WEBGPU_ON_VULKAN_VIA_GL_INTEROP=$use_webgpu_on_vulkan_via_gl_interop",
   ]
 }
 
@@ -152,13 +145,6 @@ component("gl") {
     data_deps += [
       "//third_party/swiftshader/src/Vulkan:icd_file",
       "//third_party/swiftshader/src/Vulkan:swiftshader_libvulkan",
-    ]
-  }
-
-  if (enable_vulkan) {
-    sources += [
-      "gl_angle_util_vulkan.cc",
-      "gl_angle_util_vulkan.h",
     ]
   }
 

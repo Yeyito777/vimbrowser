@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/ui.gni")
-import("//gpu/vulkan/features.gni")
 import("//mojo/public/tools/bindings/mojom.gni")
 import("//ui/gl/features.gni")
 
@@ -93,17 +92,6 @@ source_set("surface_handle_type") {
   public = [ "surface_handle.h" ]
 
   public_deps = [ "//ui/gfx:native_ui_types" ]
-}
-
-source_set("vulkan_types") {
-  sources = [ "vulkan_types.h" ]
-  public_deps = [
-    ":export",
-    "//ui/gfx",
-  ]
-  all_dependent_configs =
-      [ "//third_party/vulkan-headers/src:vulkan_headers_config" ]
-  configs += [ "//gpu:gpu_implementation" ]
 }
 
 mojom("gpu_channel_mojom") {
@@ -206,7 +194,6 @@ mojom("interfaces") {
     "shared_image_metadata.mojom",
     "shared_image_pool_id.mojom",
     "sync_token.mojom",
-    "vulkan_ycbcr_info.mojom",
   ]
 
   public_deps = [
@@ -221,10 +208,6 @@ mojom("interfaces") {
     "//ui/gl/mojom",
   ]
   enabled_features = []
-  if (enable_vulkan) {
-    public_deps += [ ":vulkan_interface" ]
-    enabled_features += [ "supports_vulkan" ]
-  }
 
   cpp_typemaps = [
     {
@@ -420,16 +403,6 @@ mojom("interfaces") {
     },
     {
       types = [
-        {
-          mojom = "gpu.mojom.VulkanYCbCrInfo"
-          cpp = "::gpu::VulkanYCbCrInfo"
-          copyable_pass_by_value = true
-        },
-      ]
-      traits_headers = [ "vulkan_ycbcr_info_mojom_traits.h" ]
-    },
-    {
-      types = [
         # Each specific handle is declared here to ensure that nullable is set.
         {
           mojom = "gpu.mojom.GpuDiskCacheGlShaderHandle"
@@ -560,50 +533,6 @@ mojom("gpu_preferences_interface") {
   ]
 }
 
-if (enable_vulkan) {
-  mojom("vulkan_interface") {
-    webui_module_path = "/"
-    generate_legacy_js_bindings = true
-
-    sources = [
-      "vulkan_info.mojom",
-      "vulkan_types.mojom",
-    ]
-
-    public_deps = [ "//mojo/public/mojom/base" ]
-
-    js_generate_struct_deserializers = true
-
-    # This imports the |generated_vulkan_type_mappings| definition used below.
-    import("//gpu/ipc/common/generated_vulkan_type_mappings.gni")
-    cpp_typemaps = [
-      {
-        types = [
-          {
-            mojom = "gpu.mojom.VulkanPhysicalDeviceInfo"
-            cpp = "::gpu::VulkanPhysicalDeviceInfo"
-          },
-          {
-            mojom = "gpu.mojom.VulkanInfo"
-            cpp = "::gpu::VulkanInfo"
-          },
-        ]
-        traits_headers = [ "vulkan_info_mojom_traits.h" ]
-      },
-      {
-        types = generated_vulkan_type_mappings
-        traits_sources = [ "vulkan_types_mojom_traits.cc" ]
-        traits_headers = [ "vulkan_types_mojom_traits.h" ]
-        traits_public_deps = [ ":vulkan_types" ]
-      },
-    ]
-
-    export_class_attribute = "GPU_EXPORT"
-    export_header = "gpu/gpu_export.h"
-    cpp_configs = [ "//gpu:gpu_implementation" ]
-  }
-}
-
 source_set("mojom_traits") {
   # External dependents on these traits should depend on //gpu/ipc/common.
   visibility = [ ":*" ]
@@ -630,9 +559,6 @@ source_set("mojom_traits") {
     "//mojo/public/cpp/bindings",
     "//services/viz/public/mojom/compositing:shared_image_format",
   ]
-  if (enable_vulkan) {
-    public_deps += [ "//gpu/vulkan" ]
-  }
 
   configs += [ "//gpu:gpu_implementation" ]
 }

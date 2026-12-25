@@ -8,7 +8,6 @@
 #include <memory>
 
 #include "components/viz/common/resources/shared_image_format.h"
-#include "gpu/vulkan/buildflags.h"
 #include "ui/gfx/x/connection.h"
 #include "ui/gl/gl_surface.h"
 #include "ui/ozone/public/gl_ozone.h"
@@ -32,7 +31,6 @@ class X11SurfaceFactory : public SurfaceFactoryOzone {
       gfx::AcceleratedWidget widget) override;
   scoped_refptr<gfx::NativePixmap> CreateNativePixmap(
       gfx::AcceleratedWidget widget,
-      gpu::VulkanDeviceQueue* device_queue,
       gfx::Size size,
       viz::SharedImageFormat format,
       gfx::BufferUsage usage,

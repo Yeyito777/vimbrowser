@@ -15,7 +15,6 @@
 #include "gpu/config/gpu_preferences.h"
 #include "gpu/ipc/service/gpu_ipc_service_export.h"
 #include "gpu/ipc/service/gpu_watchdog_thread.h"
-#include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "ui/gfx/gpu_extra_info.h"
 
@@ -32,8 +31,6 @@ class GLSurface;
 }
 
 namespace gpu {
-
-class VulkanImplementation;
 
 class GPU_IPC_SERVICE_EXPORT GpuSandboxHelper {
  public:
@@ -87,17 +84,9 @@ class GPU_IPC_SERVICE_EXPORT GpuInit {
 #endif
   scoped_refptr<gl::GLSurface> TakeDefaultOffscreenSurface();
   bool init_successful() const { return init_successful_; }
-#if BUILDFLAG(ENABLE_VULKAN)
-  VulkanImplementation* vulkan_implementation() {
-    return vulkan_implementation_.get();
-  }
-#else
-  VulkanImplementation* vulkan_implementation() { return nullptr; }
-#endif
 
  private:
   bool InitializeDawn();
-  bool InitializeVulkan();
   void SetSkiaBackendType();
 
   raw_ptr<GpuSandboxHelper> sandbox_helper_ = nullptr;
@@ -122,10 +111,6 @@ class GPU_IPC_SERVICE_EXPORT GpuInit {
   gfx::GpuExtraInfo gpu_extra_info_;
 
   // The following data are collected by the info collection GPU process.
-
-#if BUILDFLAG(ENABLE_VULKAN)
-  std::unique_ptr<VulkanImplementation> vulkan_implementation_;
-#endif
 
   void SaveHardwareGpuInfoAndGpuFeatureInfo();
   void AdjustInfoToSwiftShader();

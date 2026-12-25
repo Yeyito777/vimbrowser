@@ -34,7 +34,6 @@
 #include "gpu/config/gpu_feature_type.h"
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/gpu_switches.h"
-#include "gpu/vulkan/buildflags.h"
 #include "media/base/media_switches.h"
 #include "media/media_buildflags.h"
 #include "skia/buildflags.h"
@@ -176,11 +175,6 @@ std::vector<GpuFeatureData> GetGpuFeatureData(
   features.emplace_back(
       "opengl", SafeGetFeatureStatus(gpu_feature_info,
                                      gpu::GPU_FEATURE_TYPE_ACCELERATED_GL));
-#if BUILDFLAG(ENABLE_VULKAN)
-  features.emplace_back(
-      "vulkan",
-      SafeGetFeatureStatus(gpu_feature_info, gpu::GPU_FEATURE_TYPE_VULKAN));
-#endif
   features.emplace_back(
       "multiple_raster_threads",
       GetFakeFeatureStatus(NumberOfRendererRasterThreads() > 1));
@@ -266,7 +260,6 @@ base::Value GetFeatureStatusImpl(GpuFeatureInfoType type) {
       }
       if (gpu_feature_data.name == "opengl" ||
           gpu_feature_data.name == "metal" ||
-          gpu_feature_data.name == "vulkan" ||
           gpu_feature_data.name == "skia_graphite" ||
           gpu_feature_data.name == "surface_control") {
         status += "_on";

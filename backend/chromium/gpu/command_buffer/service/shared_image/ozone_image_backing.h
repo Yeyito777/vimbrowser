@@ -33,7 +33,7 @@ class OzoneImageGLTexturesHolder;
 
 // Implementation of SharedImageBacking that uses a NativePixmap created via
 // an Ozone surface factory. The memory associated with the pixmap can be
-// aliased by both GL and Vulkan for use in rendering or compositing.
+// aliased by GL and WebGPU for use in rendering or compositing.
 class GPU_GLES2_EXPORT OzoneImageBacking final
     : public ClearTrackingSharedImageBacking,
       public gl::GLContext::GLContextObserver {
@@ -62,7 +62,7 @@ class GPU_GLES2_EXPORT OzoneImageBacking final
   bool UploadFromMemory(const std::vector<SkPixmap>& pixmaps) override;
   gfx::GpuMemoryBufferHandle GetGpuMemoryBufferHandle() override;
 
-  enum class AccessStream { kGL, kVulkan, kWebGPU, kLast };
+  enum class AccessStream { kGL, kWebGPU, kLast };
 
  protected:
 #if BUILDFLAG(USE_DAWN)
@@ -88,20 +88,11 @@ class GPU_GLES2_EXPORT OzoneImageBacking final
       MemoryTypeTracker* tracker,
       scoped_refptr<SharedContextState> context_state) override;
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  std::unique_ptr<VulkanImageRepresentation> ProduceVulkan(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker,
-      gpu::VulkanDeviceQueue* vulkan_device_queue,
-      gpu::VulkanImplementation& vulkan_impl,
-      bool needs_detiling) override;
-#endif
 
  private:
   friend class GLTexturePassthroughOzoneImageRepresentation;
   friend class DawnOzoneImageRepresentation;
   friend class SkiaVkOzoneImageRepresentation;
-  friend class VulkanOzoneImageRepresentation;
 
   FRIEND_TEST_ALL_PREFIXES(OzoneImageBackingFactoryTest,
                            UsesCacheForTextureHolders);

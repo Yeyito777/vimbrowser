@@ -78,8 +78,8 @@ base::OnceClosure MappableBufferNativePixmap::AllocateForTesting(
   scoped_refptr<gfx::NativePixmap> pixmap;
   pixmap = ui::OzonePlatform::GetInstance()
                ->GetSurfaceFactoryOzone()
-               ->CreateNativePixmap(gfx::kNullAcceleratedWidget, nullptr, size,
-                                    format, usage);
+               ->CreateNativePixmap(gfx::kNullAcceleratedWidget, size, format,
+                                    usage);
   if (!pixmap) {
     // https://crrev.com/c/5348599
     // In some format + usage combination the pixmap may be null. For example,

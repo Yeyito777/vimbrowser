@@ -23,7 +23,6 @@
 #include "base/time/time.h"
 #include "base/unguessable_token.h"
 #include "build/build_config.h"
-#include "components/viz/common/gpu/vulkan_context_provider.h"
 #include "gpu/command_buffer/common/constants.h"
 #include "gpu/command_buffer/common/context_result.h"
 #include "gpu/command_buffer/common/shm_count.h"
@@ -86,7 +85,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
       const GpuFeatureInfo& gpu_feature_info,
       GpuProcessShmCount* use_shader_cache_shm_count,
       scoped_refptr<gl::GLSurface> default_offscreen_surface,
-      viz::VulkanContextProvider* vulkan_context_provider = nullptr,
       DawnContextProvider* dawn_context_provider = nullptr,
       webgpu::DawnCachingInterfaceFactory* dawn_caching_interface_factory =
           nullptr);
@@ -224,11 +222,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   scoped_refptr<SharedContextState> shared_context_state_;
 
   raw_ptr<webgpu::DawnCachingInterfaceFactory> dawn_caching_interface_factory_;
-
-  // With --enable-vulkan, |vulkan_context_provider_| will be set from
-  // viz::GpuServiceImpl. The raster decoders will use it for rasterization if
-  // features::Vulkan is used.
-  raw_ptr<viz::VulkanContextProvider> vulkan_context_provider_ = nullptr;
 
   // With features::SkiaGraphite, |dawn_context_provider_| will be set from
   // viz::GpuServiceImpl. The raster decoders may use it for rasterization.

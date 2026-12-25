@@ -25,14 +25,6 @@ const size_t kDefaultMaxProgramCacheMemoryBytes = 6 * 1024 * 1024;
 
 GPU_CONFIG_EXPORT size_t GetDefaultGpuDiskCacheSize();
 
-enum class VulkanImplementationName : uint32_t {
-  kNone = 0,
-  kNative = 1,
-  kForcedNative = 2,  // Cannot be overridden by GPU blocklist.
-  kSwiftshader = 3,
-  kLast = kSwiftshader,
-};
-
 enum class WebGPUAdapterName : uint32_t {
   kDefault = 0,
   kOpenGLES = 2,
@@ -56,8 +48,7 @@ enum class WebGPUPowerPreference : uint32_t {
 
 enum class GrContextType : uint32_t {
   kNone,
-  kGL,      // Ganesh
-  kVulkan,  // Ganesh
+  kGL,  // Ganesh
   kGraphiteDawn,
 };
 
@@ -71,7 +62,7 @@ enum class SkiaBackendType {
   kUnknown = 0,
   kNone = 1,
   kGaneshGL = 2,
-  kGaneshVulkan = 3,
+  // kDeprecatedGaneshVulkan = 3,
   kGraphiteDawnVulkan = 4,
   kGraphiteDawnMetal = 5,
   //  kDeprecatedGraphiteMetal = 8,
@@ -184,32 +175,6 @@ struct GPU_CONFIG_EXPORT GpuPreferences {
   // Settings from //gpu/command_buffer/service/gpu_switches.h
   // The type of the GrContext or Graphite Context.
   GrContextType gr_context_type = GrContextType::kGL;
-
-  // Use Vulkan for rasterization and display compositing.
-  VulkanImplementationName use_vulkan = VulkanImplementationName::kNone;
-
-  // Enable WebGpu on vulkan via gl interop. Not serialized it is accessed only
-  // in the GPU process.
-  bool enable_webgpu_on_vk_via_gl_interop = false;
-
-  // Enable using vulkan protected memory.
-  bool enable_vulkan_protected_memory = false;
-
-  // Use vulkan VK_KHR_surface for presenting.
-  bool disable_vulkan_surface = false;
-
-  // If Vulkan initialization has failed, do not fallback to GL. This is for
-  // testing in order to detect regressions which crash Vulkan.
-  bool disable_vulkan_fallback_to_gl_for_testing = false;
-
-  // Heap memory limit for Vulkan. Allocations will fail when this limit is
-  // reached for a heap.
-  uint32_t vulkan_heap_memory_limit = 0u;
-
-  // Sync CPU memory limit for Vulkan. Submission of GPU work will be
-  // synchronize with the CPU in order to free released memory immediately
-  // when this limit is reached.
-  uint32_t vulkan_sync_cpu_memory_limit = 0u;
 
   // ===================================
   // Settings from //cc/base/switches.h

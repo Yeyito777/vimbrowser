@@ -54,8 +54,6 @@ std::string GrContextTypeToString(GrContextType type) {
       return "None";
     case GrContextType::kGL:
       return "GaneshGL";
-    case GrContextType::kVulkan:
-      return "GaneshVulkan";
     case GrContextType::kGraphiteDawn:
       return "GraphiteDawn";
   }
@@ -70,8 +68,6 @@ std::string SkiaBackendTypeToString(SkiaBackendType type) {
       return "None";
     case SkiaBackendType::kGaneshGL:
       return "GaneshGL";
-    case SkiaBackendType::kGaneshVulkan:
-      return "GaneshVulkan";
     case SkiaBackendType::kGraphiteDawnVulkan:
       return "GraphiteDawnVulkan";
     case SkiaBackendType::kGraphiteDawnMetal:

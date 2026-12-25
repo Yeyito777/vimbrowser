@@ -2,7 +2,6 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//gpu/vulkan/features.gni")
 import("//media/gpu/args.gni")
 import("//testing/test.gni")
 import("//third_party/protobuf/proto_library.gni")
@@ -116,15 +115,6 @@ source_set("common") {
     "//ui/gl",
   ]
 
-  if (enable_vulkan) {
-    sources += [
-      "vulkan_overlay_adaptor.h",
-    ]
-    deps += [
-      "//gpu/command_buffer/service:gles2",
-      "//gpu/vulkan/init",
-    ]
-  }
 }
 
 # Although fourcc is platform-agnostic; however, it is restricted by the above
@@ -222,30 +212,6 @@ if (use_v4l2_codec) {
       "//ui/gl",
       "//ui/gl:test_support",
     ]
-    if (enable_vulkan) {
-      deps += [ "//gpu/command_buffer/service:gles2" ]
-    }
   }
 }
 
-if (use_v4l2_codec && enable_vulkan) {
-  test("vulkan_overlay_adaptor_test") {
-    sources = [ "vulkan_overlay_adaptor_test.cc" ]
-    deps = [
-      ":chromeos",
-      ":perf_test_utils",
-      "//base/test:test_support",
-      "//gpu:test_support",
-      "//gpu/command_buffer/service:gles2",
-      "//media:test_support",
-      "//media/gpu:video_frame_mapper_common",
-      "//media/gpu/test:helpers",
-      "//media/gpu/test:video_test_environment",
-      "//testing/gtest",
-      "//testing/perf",
-      "//third_party/libyuv",
-      "//ui/gl",
-      "//ui/gl:test_support",
-    ]
-  }
-}
