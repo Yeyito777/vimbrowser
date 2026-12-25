@@ -582,7 +582,6 @@ class CC_EXPORT GpuImageDecodeCache
   int max_texture_size_ = 0;
   const PaintImage::GeneratorClientId generator_client_id_;
   SkYUVAPixmapInfo::SupportedDataTypes yuva_supported_data_types_;
-  const bool enable_clipped_image_scaling_;
 
   scoped_refptr<base::SequencedTaskRunner> task_runner_ = nullptr;
 

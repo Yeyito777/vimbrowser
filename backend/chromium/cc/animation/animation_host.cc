@@ -439,11 +439,6 @@ gfx::PointF AnimationHost::GetScrollOffsetForAnimation(
   return property_trees_->scroll_tree().current_scroll_offset(element_id);
 }
 
-void AnimationHost::SetScrollAnimationDurationForTesting(
-    base::TimeDelta duration) {
-  ScrollOffsetAnimationCurve::SetAnimationDurationForTesting(duration);
-}
-
 bool AnimationHost::NeedsTickAnimations() const {
   for (auto& animation : ticking_animations_.Read(*this)) {
     if (!animation->keyframe_effect()->awaiting_deletion()) {

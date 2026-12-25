@@ -6,7 +6,6 @@
 
 #include <inttypes.h>
 
-#include "base/command_line.h"
 #include "base/logging.h"
 #include "base/strings/stringprintf.h"
 #include "base/trace_event/memory_dump_manager.h"
@@ -15,7 +14,6 @@
 #include "gpu/command_buffer/service/feature_info.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "gpu/config/gpu_finch_features.h"
-#include "gpu/config/gpu_switches.h"
 #include "gpu/config/skia_limits.h"
 #include "third_party/skia/include/core/SkImage.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
@@ -82,10 +80,6 @@ GrContextOptions GetDefaultGrContextOptions() {
   // in a more granular way.  For OOPR-Canvas we want 8, but for other purposes,
   // a texture atlas with sample count of 4 would be sufficient
   options.fInternalMultisampleCount = 8;
-
-  options.fSuppressMipmapSupport =
-      base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kDisableMipmapGeneration);
 
   return options;
 }

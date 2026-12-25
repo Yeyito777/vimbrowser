@@ -51,7 +51,7 @@ class GPU_GLES2_EXPORT ServiceTransferCache
     uint32_t entry_id;
   };
 
-  explicit ServiceTransferCache(const GpuPreferences& preferences);
+  ServiceTransferCache();
 
   ServiceTransferCache(const ServiceTransferCache&) = delete;
   ServiceTransferCache& operator=(const ServiceTransferCache&) = delete;

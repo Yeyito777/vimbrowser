@@ -45,9 +45,6 @@ const char kDisablePartialRaster[] = "disable-partial-raster";
 const char kDisablePreferCompositingToLCDText[] =
     "disable-prefer-compositing-to-lcd-text";
 
-// Disables RGBA_4444 textures.
-const char kDisableRGBA4444Textures[] = "disable-rgba-4444-textures";
-
 // Disable rasterizer that writes directly to GPU memory associated with tiles.
 const char kDisableZeroCopy[] = "disable-zero-copy";
 
@@ -63,9 +60,6 @@ const char kEnableLeakDetectionHeapSnapshot[] =
 // Enable the creation of compositing layers when it would prevent LCD text.
 const char kEnablePreferCompositingToLCDText[] =
     "enable-prefer-compositing-to-lcd-text";
-
-// Enables RGBA_4444 textures.
-const char kEnableRGBA4444Textures[] = "enable-rgba-4444-textures";
 
 // Enables raster side dark mode for images.
 const char kEnableRasterSideDarkModeForImages[] =

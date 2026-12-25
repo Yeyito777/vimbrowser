@@ -23,18 +23,5 @@ const char kEnableGPUServiceLoggingGPU[]    = "enable-gpu-service-logging";
 // Enable logging of GPU driver debug messages.
 const char kEnableGPUDriverDebugLogging[] = "enable-gpu-driver-debug-logging";
 
-// Turn off gpu program caching
-const char kDisableGpuProgramCache[]        = "disable-gpu-program-cache";
-
-// Sets the maximum GPU memory to use for discardable caches.
-const char kForceGpuMemDiscardableLimitMb[] =
-    "force-gpu-mem-discardable-limit-mb";
-
-// Sets the maximum texture size in pixels.
-const char kForceMaxTextureSize[] = "force-max-texture-size";
-
-// Sets the maximum size of the in-memory gpu program cache, in kb
-const char kGpuProgramCacheSizeKb[]         = "gpu-program-cache-size-kb";
-
 
 }  // namespace switches

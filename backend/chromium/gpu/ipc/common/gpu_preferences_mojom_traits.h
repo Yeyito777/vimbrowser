@@ -180,9 +180,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
     out->enable_gpu_driver_debug_logging =
         prefs.enable_gpu_driver_debug_logging();
     out->disable_gpu_program_cache = prefs.disable_gpu_program_cache();
-    out->force_gpu_mem_discardable_limit_bytes =
-        prefs.force_gpu_mem_discardable_limit_bytes();
-    out->force_max_texture_size = prefs.force_max_texture_size();
     out->gpu_program_cache_size = prefs.gpu_program_cache_size();
     out->disable_gpu_shader_disk_cache = prefs.disable_gpu_shader_disk_cache();
     out->enable_gpu_service_logging = prefs.enable_gpu_service_logging();
@@ -269,13 +266,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
   }
   static bool disable_gpu_program_cache(const gpu::GpuPreferences& prefs) {
     return prefs.disable_gpu_program_cache;
-  }
-  static uint32_t force_gpu_mem_discardable_limit_bytes(
-      const gpu::GpuPreferences& prefs) {
-    return prefs.force_gpu_mem_discardable_limit_bytes;
-  }
-  static uint32_t force_max_texture_size(const gpu::GpuPreferences& prefs) {
-    return prefs.force_max_texture_size;
   }
   static uint32_t gpu_program_cache_size(const gpu::GpuPreferences& prefs) {
     return prefs.gpu_program_cache_size;

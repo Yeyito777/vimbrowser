@@ -225,13 +225,10 @@ static const char* const kSwitchNames[] = {
     switches::kDisableBreakpad,
     switches::kDisableGpuRasterization,
     switches::kDisableGLExtensions,
-    switches::kDisableMipmapGeneration,
     switches::kDisableSkiaRuntimeOpts,
     switches::kDRMVirtualConnectorIsExternal,
-    switches::kEnableGpuMainTimeKeeperMetrics,
     switches::kEnableGpuRasterization,
     switches::kEnableSkiaGraphite,
-    switches::kDoubleBufferCompositing,
     switches::kHeadless,
     switches::kEnableLowEndDeviceMode,
     switches::kDisableSkiaGraphite,
@@ -243,7 +240,6 @@ static const char* const kSwitchNames[] = {
     switches::kSkiaFontCacheLimitMb,
     switches::kSkiaGraphiteDawnBackend,
     switches::kSkiaResourceCacheLimitMb,
-    switches::kSuppressPerformanceLogs,
 #if BUILDFLAG(IS_MAC)
     sandbox::policy::switches::kEnableSandboxLogging,
     sandbox::policy::switches::kDisableMetalShaderCache,
@@ -573,7 +569,6 @@ GpuProcessHost::~GpuProcessHost() {
 
     message = "The GPU process ";
 
-    bool unexpected_exit = false;
     switch (info.status) {
       case base::TERMINATION_STATUS_NORMAL_TERMINATION:
         // Don't block offscreen contexts (and force page reload for webgl)
@@ -585,7 +580,6 @@ GpuProcessHost::~GpuProcessHost() {
       case base::TERMINATION_STATUS_ABNORMAL_TERMINATION:
         message +=
             "exited with code " + CrashExitCodeToString(info.exit_code) + ".";
-        unexpected_exit = true;
         break;
       case base::TERMINATION_STATUS_PROCESS_WAS_KILLED:
         UMA_HISTOGRAM_ENUMERATION("GPU.GPUProcessTerminationOrigin",
@@ -597,30 +591,21 @@ GpuProcessHost::~GpuProcessHost() {
         message +=
             "crashed! Exit code: " + CrashExitCodeToString(info.exit_code) +
             ".";
-        unexpected_exit = true;
         break;
       case base::TERMINATION_STATUS_STILL_RUNNING:
         message += "hasn't exited yet.";
         break;
       case base::TERMINATION_STATUS_LAUNCH_FAILED:
         message += "failed to start!";
-        unexpected_exit = true;
         break;
       case base::TERMINATION_STATUS_OOM:
         message += "died due to out of memory.";
-        unexpected_exit = true;
         break;
       case base::TERMINATION_STATUS_EVICTED_FOR_MEMORY:
         message += "evicted for memory.";
-        unexpected_exit = true;
         break;
       case base::TERMINATION_STATUS_MAX_ENUM:
         NOTREACHED();
-    }
-    if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-            switches::kForceBrowserCrashOnGpuCrash)) {
-      CHECK(!unexpected_exit)
-          << "Force Chrome to crash due to unexpected GPU process crash";
     }
     GetUIThreadTaskRunner({})->PostTask(
         FROM_HERE,
