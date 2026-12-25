@@ -150,6 +150,7 @@ shell_tests=(
   nested_css
   tokenizer
   svg_image
+  filter_chain
   mutation
   teardown
   text_breaking

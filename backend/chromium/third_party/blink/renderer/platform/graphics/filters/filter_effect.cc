@@ -23,6 +23,8 @@
 
 #include "third_party/blink/renderer/platform/graphics/filters/filter_effect.h"
 
+#include <algorithm>
+
 #include "base/types/optional_util.h"
 #include "third_party/blink/renderer/platform/graphics/filters/filter.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
@@ -44,6 +46,14 @@ FilterEffect::~FilterEffect() = default;
 void FilterEffect::Trace(Visitor* visitor) const {
   visitor->Trace(input_effects_);
   visitor->Trace(filter_);
+}
+
+void FilterEffect::UpdateChainLength() {
+  wtf_size_t longest_input = 0;
+  for (const auto& effect : input_effects_) {
+    longest_input = std::max(longest_input, effect->ChainLength());
+  }
+  chain_length_ = longest_input + 1;
 }
 
 gfx::RectF FilterEffect::AbsoluteBounds() const {
