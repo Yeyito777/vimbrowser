@@ -1037,7 +1037,7 @@ void ChildProcessSecurityPolicyImpl::AddForTesting(
   Add(child_id, browser_context);
   LockProcess(IsolationContext(
                   BrowsingInstanceId(1), browser_context,
-                  /*is_guest=*/false, /*is_fenced=*/false,
+                  /*is_guest=*/false,
                   OriginAgentClusterIsolationState::CreateForDefaultIsolation(
                       browser_context)),
               child_id,
@@ -2027,17 +2027,17 @@ bool ChildProcessSecurityPolicyImpl::PerformJailAndCitadelChecks(
     out_failure_reason +=
         base::StringPrintf("[BI=%d]", browsing_instance_id.GetUnsafeValue());
 
-    // Use the actual process lock's state to compute `is_guest` and `is_fenced`
-    // for the expected process lock's `isolation_context`. Guest status and
-    // fenced status doesn't currently influence the outcome of this access
-    // check, and even if it did, `url` wouldn't be sufficient to tell whether
-    // the request belongs solely to a guest (or non-guest) or fenced process.
-    // Note that a guest isn't allowed to access data outside of its own
-    // StoragePartition, but this is enforced by other means (e.g., resource
-    // access APIs can't name an alternate StoragePartition).
-    IsolationContext isolation_context(
-        browsing_instance_id, browser_context, actual_process_lock.is_guest(),
-        actual_process_lock.is_fenced(), default_isolation_state);
+    // Use the actual process lock's state to compute `is_guest` for
+    // the expected process lock's `isolation_context`. Guest status doesn't
+    // currently influence the outcome of this access check, and even if it did,
+    // `url` wouldn't be sufficient to tell whether the request belongs solely
+    // to a guest (or non-guest) process. Note that a guest isn't allowed to
+    // access data outside of its own StoragePartition, but this is enforced by
+    // other means (e.g., resource access APIs can't name an alternate
+    // StoragePartition).
+    IsolationContext isolation_context(browsing_instance_id, browser_context,
+                                       actual_process_lock.is_guest(),
+                                       default_isolation_state);
 
     // NOTE: If we're on the IO thread, the call to ProcessLock::Create() below
     // will return a ProcessLock with an (internally) identical site_url, one

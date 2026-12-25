@@ -260,7 +260,6 @@ ServiceWorkerVersion::ServiceWorkerVersion(
       scope_(registration->scope()),
       script_type_(script_type),
       registration_status_(registration->status()),
-      ancestor_frame_type_(registration->ancestor_frame_type()),
       context_(context),
       script_cache_map_(this, context),
       tick_clock_(base::DefaultTickClock::GetInstance()),
@@ -408,9 +407,7 @@ ServiceWorkerVersionInfo ServiceWorkerVersion::GetInfo() {
       navigation_preload_state_, script_url(), scope(), key(),
       registration_id(), version_id(), embedded_worker()->process_id(),
       embedded_worker()->thread_id(),
-      embedded_worker()->worker_devtools_agent_route_id(), ancestor_frame_type_,
-      ancestor_frame_type_, router_rules);
-      router_rules);
+      embedded_worker()->worker_devtools_agent_route_id(), router_rules);
   for (const auto& controllee : controllee_map_) {
     ServiceWorkerClient* service_worker_client = controllee.second.get();
     info.clients.emplace(service_worker_client->client_uuid(),
@@ -1084,7 +1081,7 @@ void ServiceWorkerVersion::InitializeGlobalScope() {
           std::move(registration)),
       worker_host_->container_host()->version_object_manager().CreateInfoToSend(
           this),
-      fetch_handler_existence(), ancestor_frame_type_, key_);
+      fetch_handler_existence(), key_);
 
   is_endpoint_ready_ = true;
 }

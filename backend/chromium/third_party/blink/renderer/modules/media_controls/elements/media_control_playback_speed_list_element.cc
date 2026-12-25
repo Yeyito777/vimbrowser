@@ -255,7 +255,7 @@ void MediaControlPlaybackSpeedListElement::CenterCheckedItem() {
   ScrollIntoViewOptions* options = ScrollIntoViewOptions::Create();
   options->setBlock(V8ScrollLogicalPosition::Enum::kCenter);
   checked_item_->scrollIntoViewWithOptions(options);
-  checked_item_->Focus(FocusParams(FocusTrigger::kUserGesture));
+  checked_item_->Focus(FocusParams());
 }
 
 void MediaControlPlaybackSpeedListElement::Trace(Visitor* visitor) const {

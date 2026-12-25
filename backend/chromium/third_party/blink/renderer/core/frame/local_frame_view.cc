@@ -2517,7 +2517,6 @@ bool LocalFrameView::RunPrePaintLifecyclePhase(
 
     frame_->GetPage()->GetValidationMessageClient().UpdatePrePaint();
     ForAllNonThrottledLocalFrameViews([](LocalFrameView& view) {
-      view.frame_->UpdateFrameColorOverlayPrePaint();
       view.frame_->CheckPositionAnchorsForCssVisibilityChanges();
     });
     if (auto* web_local_frame_impl = WebLocalFrameImpl::FromFrame(frame_))
@@ -2739,7 +2738,6 @@ void LocalFrameView::PaintTree(
     ForAllNonThrottledLocalFrameViews(
         [&graphics_context](LocalFrameView& view) {
           Hints::From(*view.frame_).PaintOverlay(graphics_context);
-          view.frame_->PaintFrameColorOverlay(graphics_context);
         });
 
     // Devtools overlays query the inspected page's paint data so this

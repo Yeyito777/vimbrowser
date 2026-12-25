@@ -525,7 +525,6 @@ ContentBrowserClient::GetGeolocationSystemPermissionManager() {
   return nullptr;
 }
 
-
 MediaObserver* ContentBrowserClient::GetMediaObserver() {
   return nullptr;
 }
@@ -617,7 +616,6 @@ std::unique_ptr<NavigationUIData> ContentBrowserClient::GetNavigationUIData(
     NavigationHandle* navigation_handle) {
   return nullptr;
 }
-
 
 std::vector<std::unique_ptr<blink::URLLoaderThrottle>>
 ContentBrowserClient::CreateURLLoaderThrottles(
@@ -712,7 +710,6 @@ base::DictValue ContentBrowserClient::GetNetLogConstants() {
   return base::DictValue();
 }
 
-
 bool ContentBrowserClient::AllowRenderingMhtmlOverHttp(
     NavigationUIData* navigation_ui_data) {
   return false;
@@ -744,7 +741,6 @@ bool ContentBrowserClient::HandleExternalProtocol(
     FrameTreeNodeId frame_tree_node_id,
     NavigationUIData* navigation_data,
     bool is_primary_main_frame,
-    bool is_in_fenced_frame_tree,
     network::mojom::WebSandboxFlags sandbox_flags,
     ui::PageTransition page_transition,
     bool has_user_gesture,
@@ -836,7 +832,6 @@ std::optional<base::TimeDelta>
 ContentBrowserClient::GetSpareRendererDelayForSiteURL(const GURL& site_url) {
   return std::nullopt;
 }
-
 
 ContentBrowserClient::PdfResponseAction ContentBrowserClient::HandlePdfResponse(
     NavigationHandle& navigation,

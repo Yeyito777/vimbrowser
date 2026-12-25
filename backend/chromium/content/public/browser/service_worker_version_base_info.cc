@@ -12,15 +12,13 @@ ServiceWorkerVersionBaseInfo::ServiceWorkerVersionBaseInfo(
     const blink::StorageKey& storage_key,
     int64_t registration_id,
     int64_t version_id,
-    int process_id,
-    blink::mojom::AncestorFrameType ancestor_frame_type)
+    int process_id)
     : script_url(script_url),
       scope(scope),
       storage_key(storage_key),
       registration_id(registration_id),
       version_id(version_id),
-      process_id(process_id),
-      ancestor_frame_type(ancestor_frame_type) {}
+      process_id(process_id) {}
 ServiceWorkerVersionBaseInfo::ServiceWorkerVersionBaseInfo(
     const ServiceWorkerVersionBaseInfo& other) = default;
 }  // namespace content

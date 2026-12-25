@@ -273,15 +273,6 @@ void BackgroundSyncManager::GetRegistrations(
     StatusAndRegistrationsCallback callback) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  // Enforce the fenced-frame restriction independently of blink::SyncManager.
-  scoped_refptr<ServiceWorkerRegistration> sw_registration =
-      service_worker_context_->GetLiveRegistration(sw_registration_id);
-  if (sw_registration && sw_registration->ancestor_frame_type() ==
-                             blink::mojom::AncestorFrameType::kFencedFrame) {
-    mojo::ReportBadMessage("Background Sync is not allowed in a fenced frame");
-    return;
-  }
-
   if (disabled_) {
     base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
         FROM_HERE,
@@ -488,13 +479,6 @@ void BackgroundSyncManager::RegisterCheckIfHasMainFrame(
       service_worker_context_->GetLiveRegistration(sw_registration_id);
   if (!sw_registration || !sw_registration->active_version()) {
     PostError(BACKGROUND_SYNC_STATUS_NO_SERVICE_WORKER, std::move(callback));
-    return;
-  }
-
-  // Enforce the fenced-frame restriction independently of blink::SyncManager.
-  if (sw_registration->ancestor_frame_type() ==
-      blink::mojom::AncestorFrameType::kFencedFrame) {
-    mojo::ReportBadMessage("Background Sync is not allowed in a fenced frame");
     return;
   }
 

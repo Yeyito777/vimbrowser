@@ -497,7 +497,6 @@ mojom("url_loader_base") {
     "service_worker_router_info.mojom",
     "source_type.mojom",
     "sri_message_signature.mojom",
-    "supports_loading_mode.mojom",
     "timing_allow_origin.mojom",
     "url_loader.mojom",
     "url_loader_completion_status.mojom",

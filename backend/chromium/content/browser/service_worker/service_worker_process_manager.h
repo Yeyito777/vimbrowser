@@ -14,7 +14,6 @@
 #include "content/common/content_export.h"
 #include "services/network/public/mojom/cross_origin_embedder_policy.mojom-forward.h"
 #include "third_party/blink/public/common/service_worker/service_worker_status_code.h"
-#include "third_party/blink/public/mojom/service_worker/service_worker_ancestor_frame_type.mojom.h"
 
 class GURL;
 
@@ -64,7 +63,6 @@ class CONTENT_EXPORT ServiceWorkerProcessManager {
       const GURL& script_url,
       network::mojom::CrossOriginEmbedderPolicyValue coep_value,
       bool can_use_existing_process,
-      blink::mojom::AncestorFrameType ancestor_frame_type,
       AllocatedProcessInfo* out_info);
 
   // Drops a reference to a process that was running a Service Worker, and its

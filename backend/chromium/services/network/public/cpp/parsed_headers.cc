@@ -22,16 +22,13 @@
 #include "services/network/public/cpp/cross_origin_opener_policy_parser.h"
 #include "services/network/public/cpp/document_isolation_policy_parser.h"
 #include "services/network/public/cpp/features.h"
-#include "services/network/public/cpp/fence_event_reporting_parser.h"
 #include "services/network/public/cpp/integrity_policy.h"
 #include "services/network/public/cpp/integrity_policy_parser.h"
 #include "services/network/public/cpp/link_header_parser.h"
 #include "services/network/public/cpp/no_vary_search_header_parser.h"
 #include "services/network/public/cpp/origin_agent_cluster_parser.h"
-#include "services/network/public/cpp/supports_loading_mode/supports_loading_mode_parser.h"
 #include "services/network/public/cpp/timing_allow_origin_parser.h"
 #include "services/network/public/cpp/x_frame_options_parser.h"
-#include "services/network/public/mojom/supports_loading_mode.mojom.h"
 
 namespace network {
 
@@ -105,24 +102,6 @@ mojom::ParsedHeadersPtr PopulateParsedHeaders(
         ParseTimingAllowOrigin(*timing_allow_origin_value);
   }
 
-  network::mojom::SupportsLoadingModePtr result =
-      network::ParseSupportsLoadingMode(*headers);
-  if (!result.is_null()) {
-    if (std::ranges::contains(
-            result->supported_modes,
-            network::mojom::LoadingMode::kCredentialedPrerender)) {
-      parsed_headers->supports_loading_mode.push_back(
-          network::mojom::LoadingMode::kCredentialedPrerender);
-    }
-
-    if (std::ranges::contains(
-            result->supported_modes,
-            network::mojom::LoadingMode::kPrerenderCrossOriginFrames)) {
-      parsed_headers->supports_loading_mode.push_back(
-          network::mojom::LoadingMode::kPrerenderCrossOriginFrames);
-    }
-  }
-
 #if BUILDFLAG(ENABLE_REPORTING)
   if (std::optional<std::string> reporting_endpoints =
           headers->GetNormalizedHeader("Reporting-Endpoints")) {
@@ -133,9 +112,6 @@ mojom::ParsedHeadersPtr PopulateParsedHeaders(
 
   // The code here only parses the No-Vary-Search header if it is present.
   parsed_headers->no_vary_search_with_parse_error = ParseNoVarySearch(*headers);
-
-  parsed_headers->allow_cross_origin_event_reporting =
-      ParseAllowCrossOriginEventReportingFromHeader(*headers);
 
   return parsed_headers;
 }

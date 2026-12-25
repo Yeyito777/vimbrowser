@@ -639,9 +639,6 @@ void Navigator::NavigateFromFrameProxy(
     bool started_by_ad,
     base::TimeTicks actual_navigation_start_time,
     base::TimeTicks navigation_start_time,
-    bool is_embedder_initiated_fenced_frame_navigation,
-    bool is_unfenced_top_navigation,
-    bool force_new_browsing_instance,
     bool is_container_initiated,
     bool has_rel_opener,
     net::StorageAccessApiStatus storage_access_api_status) {
@@ -685,10 +682,8 @@ void Navigator::NavigateFromFrameProxy(
       source_site_instance, referrer_to_use, page_transition,
       should_replace_current_entry, download_policy, method, post_body,
       extra_headers, std::move(source_location),
-      std::move(blob_url_loader_factory), is_form_submission,
-      has_user_gesture, started_by_ad, actual_navigation_start_time,
-      navigation_start_time, is_embedder_initiated_fenced_frame_navigation,
-      is_unfenced_top_navigation, force_new_browsing_instance,
+      std::move(blob_url_loader_factory), is_form_submission, has_user_gesture,
+      started_by_ad, actual_navigation_start_time, navigation_start_time,
       is_container_initiated, has_rel_opener, storage_access_api_status);
 }
 

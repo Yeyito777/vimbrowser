@@ -162,8 +162,6 @@ class CORE_EXPORT LocalFrameClient : public FrameClient {
       WebFrameLoadType,
       mojom::blink::ForceHistoryPush,
       bool is_client_redirect,
-      // TODO(crbug.com/1315802): Refactor _unfencedTop handling.
-      bool is_unfenced_top_navigation,
       mojom::blink::TriggeringEventInfo,
       network::mojom::CSPDisposition
           should_check_main_world_content_security_policy,
@@ -270,10 +268,7 @@ class CORE_EXPORT LocalFrameClient : public FrameClient {
   virtual AssociatedInterfaceProvider*
   GetRemoteNavigationAssociatedInterfaces() = 0;
 
-
   virtual void AbortClientNavigation(bool for_new_navigation) {}
-
-
 
   virtual scoped_refptr<network::SharedURLLoaderFactory>
   GetURLLoaderFactory() = 0;

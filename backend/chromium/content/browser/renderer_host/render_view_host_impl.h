@@ -273,8 +273,6 @@ class CONTENT_EXPORT RenderViewHostImpl
 
   base::SafeRef<RenderViewHostImpl> GetSafeRef();
 
-  mojom::ViewWidgetType ViewWidgetType();
-
   SiteInstanceGroup* site_instance_group() const {
     return &*site_instance_group_;
   }
@@ -350,8 +348,6 @@ class CONTENT_EXPORT RenderViewHostImpl
 
   // Routing ID for the main frame's RenderFrameHost.
   int main_frame_routing_id_;
-
-  std::optional<mojom::ViewWidgetType> view_widget_type_;
 
   // This controls the lifecycle change and notify the renderer.
   std::unique_ptr<PageLifecycleStateManager> page_lifecycle_state_manager_;

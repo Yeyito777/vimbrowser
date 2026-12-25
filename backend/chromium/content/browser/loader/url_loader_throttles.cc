@@ -45,9 +45,6 @@ CreateContentBrowserURLLoaderThrottles(
 
   ClientHintsControllerDelegate* client_hint_delegate =
       browser_context->GetClientHintsControllerDelegate();
-  // TODO(bokan): How to handle client hints in a fenced frame is still an open
-  // question, see:
-  // https://github.com/WICG/fenced-frame/blob/master/explainer/permission_document_policies.md#ua-client-hints-open-question
   if (net::HttpUtil::IsMethodSafe(request.method) &&
       request.is_outermost_main_frame && client_hint_delegate) {
     throttles.push_back(std::make_unique<CriticalClientHintsThrottle>(

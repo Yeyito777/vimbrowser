@@ -225,17 +225,12 @@ bool MixedContentChecker::ShouldBlockInternal(
   // If we're in strict mode, we'll automagically fail everything, and
   // intentionally skip the client/embedder checks in order to prevent degrading
   // the site's security UI.
-  // TODO(crbug.com/40220595): Instead of checking
-  // `node->IsInFencedFrameTree()`, set insecure_request_policy to block mixed
-  // content requests in a fenced frame tree and change
-  // `InWhichFrameIsContentMixed()` to not cross the frame tree boundary.
   bool block_all_mixed_content =
-      ((mixed_content_frame->frame_tree_node()
-            ->current_replication_state()
-            .insecure_request_policy &
-        blink::mojom::InsecureRequestPolicy::kBlockAllMixedContent) !=
-       blink::mojom::InsecureRequestPolicy::kLeaveInsecureRequestsAlone) ||
-      node->IsInFencedFrameTree();
+      (mixed_content_frame->frame_tree_node()
+           ->current_replication_state()
+           .insecure_request_policy &
+       blink::mojom::InsecureRequestPolicy::kBlockAllMixedContent) !=
+      blink::mojom::InsecureRequestPolicy::kLeaveInsecureRequestsAlone;
   const auto& prefs = mixed_content_frame->GetOrCreateWebPreferences();
   bool strict_mode =
       prefs.strict_mixed_content_checking || block_all_mixed_content;
@@ -341,8 +336,7 @@ bool MixedContentChecker::ShouldBlockInternal(
 RenderFrameHostImpl* MixedContentChecker::InWhichFrameIsContentMixed(
     FrameTreeNode* node,
     const GURL& url) {
-  // Main frame navigations cannot be mixed content. But, fenced frame
-  // navigations should be considered as well because it can be mixed content.
+  // Main frame navigations cannot be mixed content.
 
   // TODO(carlosk): except for form submissions which might be supported in the
   // future.

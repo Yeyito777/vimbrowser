@@ -418,7 +418,6 @@ bool ParseScheme(std::string_view scheme, mojom::CSPSource* csp_source) {
 
   csp_source->scheme = base::ToLowerASCII(scheme);
 
-
   return true;
 }
 
@@ -1476,16 +1475,10 @@ CSPCheckResult CheckContentSecurityPolicy(
     const GURL& url_before_redirects,
     bool has_followed_redirect,
     CSPContext* context,
-    const mojom::SourceLocationPtr& source_location,
-    bool is_opaque_fenced_frame) {
+    const mojom::SourceLocationPtr& source_location) {
   DCHECK(policy->self_origin);
 
-  if (is_opaque_fenced_frame &&
-      directive_name != CSPDirectiveName::FencedFrameSrc)
-    return CSPCheckResult::Blocked();
-
-  if (!is_opaque_fenced_frame &&
-      ShouldBypassContentSecurityPolicy(context, directive_name, url)) {
+  if (ShouldBypassContentSecurityPolicy(context, directive_name, url)) {
     return CSPCheckResult::Allowed();
   }
 
@@ -1498,20 +1491,17 @@ CSPCheckResult CheckContentSecurityPolicy(
       continue;
 
     const auto& source_list = directive->second;
-    CSPCheckResult result = CheckCSPSourceList(
-        directive_name, *source_list, url, *(policy->self_origin),
-        has_followed_redirect, is_opaque_fenced_frame);
+    CSPCheckResult result =
+        CheckCSPSourceList(directive_name, *source_list, url,
+                           *(policy->self_origin), has_followed_redirect);
 
     if (!result) {
-      ReportViolation(
-          context, policy, effective_directive_name, directive_name,
-          is_opaque_fenced_frame
-              ? GURL("urn:uuid")
-              : (directive_name == CSPDirectiveName::FrameSrc ||
-                         directive_name == CSPDirectiveName::FencedFrameSrc
-                     ? url
-                     : url_before_redirects),
-          source_location);
+      ReportViolation(context, policy, effective_directive_name, directive_name,
+                      directive_name == CSPDirectiveName::FrameSrc ||
+                              directive_name == CSPDirectiveName::FencedFrameSrc
+                          ? url
+                          : url_before_redirects,
+                      source_location);
     }
 
     return policy->header->type == mojom::ContentSecurityPolicyType::kReport

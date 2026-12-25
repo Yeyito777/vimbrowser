@@ -239,7 +239,6 @@
 #include "v8/include/v8-local-handle.h"
 #include "v8/include/v8-microtask-queue.h"
 
-
 using base::Time;
 using blink::ContextMenuData;
 using blink::WebContentDecryptionModule;
@@ -335,15 +334,7 @@ std::string TrimURL(const std::string& url) {
 ui::PageTransition GetTransitionType(ui::PageTransition default_transition,
                                      bool replaces_current_item,
                                      bool is_main_frame,
-                                     bool is_in_fenced_frame_tree,
                                      WebNavigationType navigation_type) {
-  if (is_in_fenced_frame_tree) {
-    // Navigations inside fenced frame trees do not add session history items
-    // and must be marked with PAGE_TRANSITION_AUTO_SUBFRAME. This is set
-    // regardless of the `is_main_frame` value since this is inside a fenced
-    // frame tree and should behave the same as iframes.
-    return ui::PAGE_TRANSITION_AUTO_SUBFRAME;
-  }
   if (replaces_current_item && !is_main_frame) {
     // Subframe navigations that don't add session history items must be
     // marked with AUTO_SUBFRAME. See also DidFailProvisionalLoad for how we
@@ -366,19 +357,18 @@ ui::PageTransition GetTransitionType(ui::PageTransition default_transition,
 // WebDocumentLoader. Used while loading subresources.
 ui::PageTransition GetTransitionType(blink::WebDocumentLoader* document_loader,
                                      NavigationState* navigation_state,
-                                     bool is_main_frame,
-                                     bool is_in_fenced_frame_tree) {
+                                     bool is_main_frame) {
   ui::PageTransition default_transition =
       navigation_state->IsForSynchronousCommit()
           ? ui::PAGE_TRANSITION_LINK
           : ui::PageTransitionFromInt(
                 navigation_state->common_params().transition);
-  if (!is_in_fenced_frame_tree && navigation_state->WasWithinSameDocument())
+  if (navigation_state->WasWithinSameDocument()) {
     return default_transition;
+  }
   return GetTransitionType(default_transition,
                            document_loader->ReplacesCurrentHistoryItem(),
-                           is_main_frame, is_in_fenced_frame_tree,
-                           document_loader->GetNavigationType());
+                           is_main_frame, document_loader->GetNavigationType());
 }
 
 // Ensure that the renderer does not send commit URLs to the browser process
@@ -460,7 +450,7 @@ bool MaybeGetOverriddenURL(WebDocumentLoader* document_loader, GURL* output) {
 
 // Returns false unless this is a top-level navigation.
 bool IsTopLevelNavigation(WebFrame* frame) {
-  return frame->Parent() == nullptr && !frame->View()->IsFencedFrameRoot();
+  return frame->Parent() == nullptr;
 }
 
 void FillNavigationParamsRequest(
@@ -947,14 +937,6 @@ void FillMiscNavigationParams(
             *entry_arrays->previous_entry);
   }
 
-  if (commit_params.fenced_frame_properties) {
-    navigation_params->fenced_frame_properties =
-        commit_params.fenced_frame_properties;
-  }
-
-  navigation_params->ancestor_or_self_has_cspee =
-      commit_params.ancestor_or_self_has_cspee;
-
   navigation_params->content_settings =
       std::move(commit_params.content_settings);
 
@@ -1026,15 +1008,10 @@ WindowOpenDisposition NavigationPolicyToDisposition(
 // create a widget.
 void InitializeFrameWidgetForFrame(
     WebLocalFrame& frame,
-    mojom::CreateFrameWidgetParamsPtr widget_params,
-    const bool is_for_nested_main_frame) {
+    mojom::CreateFrameWidgetParamsPtr widget_params) {
   CHECK(widget_params);
 
   const bool is_main_frame = !frame.Parent();
-  CHECK(is_main_frame || !is_for_nested_main_frame);
-
-  const bool is_for_scalable_page =
-      is_main_frame && !frame.View()->IsFencedFrameRoot();
 
   const auto frame_sink_id = viz::FrameSinkId(
       RenderThread::Get()->GetClientId(), widget_params->routing_id);
@@ -1042,7 +1019,7 @@ void InitializeFrameWidgetForFrame(
       std::move(widget_params->frame_widget_host),
       std::move(widget_params->frame_widget),
       std::move(widget_params->widget_host), std::move(widget_params->widget),
-      frame_sink_id, is_for_nested_main_frame, is_for_scalable_page,
+      frame_sink_id, /*is_for_scalable_page=*/is_main_frame,
       /*hidden=*/true);
 
   web_frame_widget->InitializeCompositing(
@@ -1333,13 +1310,12 @@ RenderFrameImpl* RenderFrameImpl::Create(
     mojo::PendingAssociatedReceiver<mojom::Frame> frame_receiver,
     mojo::PendingAssociatedRemote<blink::mojom::AssociatedInterfaceProvider>
         associated_interface_provider,
-    const base::UnguessableToken& devtools_frame_token,
-    bool is_for_nested_main_frame) {
+    const base::UnguessableToken& devtools_frame_token) {
   DCHECK(routing_id != IPC::mojom::kRoutingIdNone);
   CreateParams params(agent_scheduling_group, frame_token, routing_id,
                       std::move(frame_receiver),
                       std::move(associated_interface_provider),
-                      devtools_frame_token, is_for_nested_main_frame);
+                      devtools_frame_token);
 
   if (g_create_render_frame_impl)
     return g_create_render_frame_impl(std::move(params));
@@ -1352,8 +1328,6 @@ RenderFrameImpl* RenderFrameImpl::CreateMainFrame(
     AgentSchedulingGroup& agent_scheduling_group,
     blink::WebView* web_view,
     blink::WebFrame* opener,
-    bool is_for_nested_main_frame,
-    bool is_for_scalable_page,
     blink::mojom::FrameReplicationStatePtr replication_state,
     const base::UnguessableToken& devtools_frame_token,
     mojom::CreateLocalMainFrameParamsPtr params,
@@ -1365,7 +1339,7 @@ RenderFrameImpl* RenderFrameImpl::CreateMainFrame(
       agent_scheduling_group, params->frame_token, params->routing_id,
       std::move(params->frame),
       std::move(params->associated_interface_provider_remote),
-      devtools_frame_token, is_for_nested_main_frame);
+      devtools_frame_token);
 
   WebLocalFrame* web_frame = WebLocalFrame::CreateMainFrame(
       web_view, render_frame, render_frame->blink_interface_registry_.get(),
@@ -1392,7 +1366,7 @@ RenderFrameImpl* RenderFrameImpl::CreateMainFrame(
       std::move(params->widget_params->widget),
       viz::FrameSinkId(RenderThread::Get()->GetClientId(),
                        params->widget_params->routing_id),
-      is_for_nested_main_frame, is_for_scalable_page,
+      /*is_for_scalable_page=*/true,
       /*hidden=*/true);
   web_frame_widget->InitializeCompositing(
       params->widget_params->visual_properties.screen_infos,
@@ -1465,8 +1439,7 @@ void RenderFrameImpl::CreateFrame(
     blink::mojom::FrameOwnerPropertiesPtr frame_owner_properties,
     bool is_on_initial_empty_document,
     const blink::DocumentToken& document_token,
-    blink::mojom::PolicyContainerPtr policy_container,
-    bool is_for_nested_main_frame) {
+    blink::mojom::PolicyContainerPtr policy_container) {
   // TODO(danakj): Split this method into two pieces. The first block makes a
   // WebLocalFrame and collects the `blink::WebView` and RenderFrame for it. The
   // second block uses that to make a RenderWidget, if needed.
@@ -1506,7 +1479,7 @@ void RenderFrameImpl::CreateFrame(
     render_frame = RenderFrameImpl::Create(
         agent_scheduling_group, frame_token, routing_id,
         std::move(frame_receiver), std::move(associated_interface_provider),
-        devtools_frame_token, is_for_nested_main_frame);
+        devtools_frame_token);
     render_frame->unique_name_helper_.set_propagated_name(
         replicated_state->unique_name);
     WebFrame* opener = nullptr;
@@ -1553,7 +1526,7 @@ void RenderFrameImpl::CreateFrame(
     render_frame = RenderFrameImpl::Create(
         agent_scheduling_group, frame_token, routing_id,
         std::move(frame_receiver), std::move(associated_interface_provider),
-        devtools_frame_token, is_for_nested_main_frame);
+        devtools_frame_token);
     web_frame = blink::WebLocalFrame::CreateProvisional(
         render_frame, render_frame->blink_interface_registry_.get(),
         std::move(browser_interface_broker), frame_token, previous_web_frame,
@@ -1590,8 +1563,7 @@ void RenderFrameImpl::CreateFrame(
     DCHECK(widget_params);
     DCHECK_NE(widget_params->routing_id, IPC::mojom::kRoutingIdNone);
 
-    InitializeFrameWidgetForFrame(*web_frame, std::move(widget_params),
-                                  is_for_nested_main_frame);
+    InitializeFrameWidgetForFrame(*web_frame, std::move(widget_params));
 
     // Note that we do *not* call WebView's DidAttachLocalMainFrame() here yet
     // because this frame is provisional and not attached to the Page yet. We
@@ -1611,8 +1583,7 @@ void RenderFrameImpl::CreateFrame(
     // root, it implies there is some remote frame ancestor between this frame
     // and the main frame, thus its coordinate space etc is not known relative
     // to the main frame.
-    InitializeFrameWidgetForFrame(*web_frame, std::move(widget_params),
-                                  is_for_nested_main_frame);
+    InitializeFrameWidgetForFrame(*web_frame, std::move(widget_params));
   }
 
   if (!is_on_initial_empty_document) {
@@ -1660,15 +1631,13 @@ RenderFrameImpl::CreateParams::CreateParams(
     mojo::PendingAssociatedReceiver<mojom::Frame> frame_receiver,
     mojo::PendingAssociatedRemote<blink::mojom::AssociatedInterfaceProvider>
         associated_interface_provider,
-    const base::UnguessableToken& devtools_frame_token,
-    bool is_for_nested_main_frame)
+    const base::UnguessableToken& devtools_frame_token)
     : agent_scheduling_group(&agent_scheduling_group),
       frame_token(frame_token),
       routing_id(routing_id),
       frame_receiver(std::move(frame_receiver)),
       associated_interface_provider(std::move(associated_interface_provider)),
-      devtools_frame_token(devtools_frame_token),
-      is_for_nested_main_frame(is_for_nested_main_frame) {}
+      devtools_frame_token(devtools_frame_token) {}
 RenderFrameImpl::CreateParams::~CreateParams() = default;
 RenderFrameImpl::CreateParams::CreateParams(CreateParams&&) = default;
 RenderFrameImpl::CreateParams& RenderFrameImpl::CreateParams::operator=(
@@ -3242,8 +3211,7 @@ blink::WebLocalFrame* RenderFrameImpl::CreateChildFrame(
   RenderFrameImpl* child_render_frame = RenderFrameImpl::Create(
       *agent_scheduling_group_, frame_token, child_routing_id,
       std::move(pending_frame_receiver),
-      std::move(associated_interface_provider), devtools_frame_token,
-      /*is_for_nested_main_frame=*/false);
+      std::move(associated_interface_provider), devtools_frame_token);
   // An iframe with a real navigation usually replaces its initial empty
   // document without loading anything. Retain the bundle, not the parent
   // frame, so a later parent commit cannot change which document we inherit.
@@ -3469,9 +3437,8 @@ void RenderFrameImpl::DidCommitNavigation(
   if (media_permission_dispatcher_)
     media_permission_dispatcher_->OnNavigation();
 
-  ui::PageTransition transition =
-      GetTransitionType(frame_->GetDocumentLoader(), navigation_state,
-                        IsMainFrame(), GetWebView()->IsFencedFrameRoot());
+  ui::PageTransition transition = GetTransitionType(
+      frame_->GetDocumentLoader(), navigation_state, IsMainFrame());
 
   // TODO(crbug.com/40092527): Turn this into a DCHECK for origin equality when
   // the linked bug is fixed. Currently sometimes the browser and renderer
@@ -3530,8 +3497,7 @@ void RenderFrameImpl::DidCommitDocumentReplacementNavigation(
     observer.DidCreateNewDocument();
   auto navigation_state = NavigationState::CreateForSynchronousCommit();
   ui::PageTransition transition =
-      GetTransitionType(document_loader, navigation_state.get(), IsMainFrame(),
-                        GetWebView()->IsFencedFrameRoot());
+      GetTransitionType(document_loader, navigation_state.get(), IsMainFrame());
   NotifyObserversOfNavigationCommit(transition);
 }
 
@@ -3630,8 +3596,7 @@ void RenderFrameImpl::DidFinishSameDocumentNavigation(
   navigation_state->set_was_within_same_document(true);
 
   ui::PageTransition transition =
-      GetTransitionType(document_loader, navigation_state.get(), IsMainFrame(),
-                        GetWebView()->IsFencedFrameRoot());
+      GetTransitionType(document_loader, navigation_state.get(), IsMainFrame());
   auto same_document_params =
       mojom::DidCommitSameDocumentNavigationParams::New();
   same_document_params->same_document_navigation_type =
@@ -3950,8 +3915,7 @@ void RenderFrameImpl::FinalizeRequestInternal(
   auto* url_request_extra_data = static_cast<blink::WebURLRequestExtraData*>(
       request.GetURLRequestExtraData().get());
   url_request_extra_data->set_custom_user_agent(custom_user_agent);
-  url_request_extra_data->set_is_outermost_main_frame(IsMainFrame() &&
-                                                      !IsInFencedFrameTree());
+  url_request_extra_data->set_is_outermost_main_frame(IsMainFrame());
   url_request_extra_data->set_transition_type(transition_type);
   bool is_for_no_state_prefetch =
       GetContentClient()->renderer()->IsPrefetchOnly(this);
@@ -4144,10 +4108,6 @@ bool RenderFrameImpl::IsMainFrame() {
   return is_main_frame_;
 }
 
-bool RenderFrameImpl::IsInFencedFrameTree() const {
-  return GetWebFrame()->IsInFencedFrameTree();
-}
-
 bool RenderFrameImpl::IsHidden() {
   CHECK(GetWebFrame()->IsProvisional() || GetLocalRootWebFrameWidget())
       << "Only provisional frames are created with no widget";
@@ -4300,15 +4260,8 @@ RenderFrameImpl::MakeDidCommitProvisionalLoadParams(
         document_loader->GetWebResponse().MimeType().Utf8();
 
     params->transition = transition;
-    // Check that if we are in a fenced frame tree then we must have
-    // PAGE_TRANSITION_AUTO_SUBFRAME. Otherwise we are a main frame
-    // and should have valid main frame values.
-    if (GetWebView()->IsFencedFrameRoot()) {
-      DCHECK(ui::PageTransitionCoreTypeIs(params->transition,
-                                          ui::PAGE_TRANSITION_AUTO_SUBFRAME));
-    } else {
-      DCHECK(ui::PageTransitionIsMainFrame(params->transition));
-    }
+    // We are a main frame and should have valid main frame values.
+    DCHECK(ui::PageTransitionIsMainFrame(params->transition));
 
     // If the page contained a client redirect (meta refresh, document.loc...),
     // set the transition appropriately.
@@ -4712,13 +4665,6 @@ void RenderFrameImpl::BeginNavigation(
                      !url.SchemeIs(url::kDataScheme);
   DCHECK(!(use_archive && IsMainFrame()));
 
-
-  // TODO(crbug.com/40221940): Refactor _unfencedTop handling.
-  if (info->is_unfenced_top_navigation) {
-    OpenURL(std::move(info));
-    return;
-  }
-
   // If the browser is interested, then give it a chance to look at the request.
   if (IsTopLevelNavigation(frame_) &&
       GetWebView()
@@ -5089,7 +5035,6 @@ void RenderFrameImpl::OpenURL(std::unique_ptr<blink::WebNavigationInfo> info) {
       GetWebView()->HistoryBackListCount() +
           GetWebView()->HistoryForwardListCount() + 1;
   params->user_gesture = info->has_transient_user_activation;
-  params->is_unfenced_top_navigation = info->is_unfenced_top_navigation;
   params->initiator_navigation_state_keep_alive_handle =
       std::move(info->initiator_navigation_state_keep_alive_handle);
 
@@ -5342,7 +5287,7 @@ void RenderFrameImpl::BeginNavigationInternal(
   ui::PageTransition transition_type = GetTransitionType(
       ui::PAGE_TRANSITION_LINK,
       info->frame_load_type == WebFrameLoadType::kReplaceCurrentItem,
-      IsMainFrame(), GetWebView()->IsFencedFrameRoot(), info->navigation_type);
+      IsMainFrame(), info->navigation_type);
   if (info->is_client_redirect) {
     transition_type = ui::PageTransitionFromInt(
         transition_type | ui::PAGE_TRANSITION_CLIENT_REDIRECT);
@@ -5597,7 +5542,6 @@ void RenderFrameImpl::RegisterMojoInterfaces() {
           base::Unretained(render_accessibility_manager_.get())));
 
 }
-
 
 void RenderFrameImpl::BindMhtmlFileWriter(
     mojo::PendingAssociatedReceiver<mojom::MhtmlFileWriter> receiver) {

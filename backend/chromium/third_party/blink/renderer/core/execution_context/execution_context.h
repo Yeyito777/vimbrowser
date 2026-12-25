@@ -156,10 +156,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
   // sending or receiving a message) has happened.
   virtual void NotifyWebSocketActivity() {}
 
-  // TODO(crbug.com/1335924) Change this method to be pure-virtual and each
-  // derivative explicitly override it.
-  virtual bool IsInFencedFrame() const { return false; }
-
   virtual bool IsContextThread() const { return true; }
 
   virtual bool ShouldInstallV8Extensions() const { return false; }

@@ -108,7 +108,6 @@
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-blink.h"
 #include "third_party/blink/public/common/context_menu_data/context_menu_params_builder.h"
-#include "third_party/blink/public/common/frame/fenced_frame_sandbox_flags.h"
 #include "third_party/blink/public/common/page_state/page_state.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 #include "third_party/blink/public/mojom/browser_interface_broker.mojom-blink.h"
@@ -266,8 +265,6 @@
 #include "third_party/blink/renderer/platform/wtf/hash_map.h"
 #include "ui/gfx/geometry/size_conversions.h"
 
-
-
 namespace blink {
 
 namespace {
@@ -398,14 +395,12 @@ WebFrameWidget* WebLocalFrame::InitializeFrameWidget(
     CrossVariantMojoAssociatedReceiver<mojom::blink::WidgetInterfaceBase>
         mojo_widget,
     const viz::FrameSinkId& frame_sink_id,
-    bool is_for_nested_main_frame,
     bool is_for_scalable_page,
     bool hidden) {
   CreateFrameWidgetInternal(
       base::PassKey<WebLocalFrame>(), std::move(mojo_frame_widget_host),
       std::move(mojo_frame_widget), std::move(mojo_widget_host),
-      std::move(mojo_widget), frame_sink_id, is_for_nested_main_frame,
-      is_for_scalable_page, hidden);
+      std::move(mojo_widget), frame_sink_id, is_for_scalable_page, hidden);
   return FrameWidget();
 }
 
@@ -458,7 +453,6 @@ bool WebLocalFrameImpl::ConsumeTransientUserActivation(
 bool WebLocalFrameImpl::LastActivationWasRestricted() const {
   return GetFrame()->LastActivationWasRestricted();
 }
-
 
 WebLocalFrame* WebLocalFrame::FrameForContext(v8::Local<v8::Context> context) {
   return WebLocalFrameImpl::FromFrame(ToLocalFrameIfNotDetached(context));
@@ -1322,7 +1316,6 @@ void WebLocalFrameImpl::MoveCaretSelection(
   GetFrame()->Selection().MoveCaretSelection(point_in_contents);
 }
 
-
 bool WebLocalFrameImpl::SetEditableSelectionOffsets(int start, int end) {
   TRACE_EVENT0("blink", "WebLocalFrameImpl::setEditableSelectionOffsets");
   if (EditContext* edit_context =
@@ -1575,12 +1568,10 @@ WebLocalFrameImpl* WebLocalFrameImpl::CreateProvisional(
       frame_token);
   network::mojom::blink::WebSandboxFlags sandbox_flags =
       network::mojom::blink::WebSandboxFlags::kNone;
-  if (!previous_frame->Owner() || previous_frame->IsFencedFrameRoot()) {
+  if (!previous_frame->Owner()) {
     // Provisional main frames need to force sandbox flags.  This is necessary
     // to inherit sandbox flags when a sandboxed frame does a window.open()
     // which triggers a cross-process navigation.
-    // Fenced frames also need to force special initial sandbox flags that are
-    // passed via frame_policy.
     sandbox_flags = frame_policy.sandbox_flags;
   }
 
@@ -1772,20 +1763,12 @@ void WebLocalFrameImpl::InitializeCoreFrameInternal(
   // New documents are either:
   // 1. The initial empty document:
   //   a. In a new iframe.
-  //   b. In a new fencedframe.
-  //   c. In a new popup.
+  //   b. In a new popup.
   // 2. A document replacing the previous, one via a navigation.
   //
-  // 1.b. will get the special sandbox flags. See:
-  // https://docs.google.com/document/d/1RO4NkQk_XaEE7vuysM9LJilZYsoOhydfh93sOvrPQxU/edit
-  // For 1.c., this is used to define sandbox flags for
+  // For 1.b., this is used to define sandbox flags for
   // the initial empty document in a new popup.
   if (frame_->IsMainFrame()) {
-    DCHECK(!frame_->IsInFencedFrameTree() ||
-           ((sandbox_flags & blink::kFencedFrameForcedSandboxFlags) ==
-            blink::kFencedFrameForcedSandboxFlags))
-        << "An MPArch fencedframe must be configured with its forced sandbox "
-        << "flags:" << sandbox_flags;
     frame_->SetOpenerSandboxFlags(sandbox_flags);
   }
 
@@ -2035,12 +2018,6 @@ void WebLocalFrameImpl::SetEmbeddingToken(
   frame_->SetEmbeddingToken(embedding_token);
 }
 
-bool WebLocalFrameImpl::IsInFencedFrameTree() const {
-  bool result = frame_->IsInFencedFrameTree();
-  DCHECK(!result || blink::features::IsFencedFramesEnabled());
-  return result;
-}
-
 void WebLocalFrameImpl::SendPings(const WebURL& destination_url) {
   DCHECK(GetFrame());
   if (Node* node = ContextMenuNodeInner()) {
@@ -2261,16 +2238,11 @@ void WebLocalFrameImpl::CreateFrameWidgetInternal(
     CrossVariantMojoAssociatedReceiver<mojom::blink::WidgetInterfaceBase>
         mojo_widget,
     const viz::FrameSinkId& frame_sink_id,
-    bool is_for_nested_main_frame,
     bool is_for_scalable_page,
     bool hidden) {
   DCHECK(!frame_widget_);
   DCHECK(frame_->IsLocalRoot());
   bool is_for_child_local_root = Parent();
-
-  // Check that if this is for a child local root |is_for_nested_main_frame|
-  // is false.
-  DCHECK(!is_for_child_local_root || !is_for_nested_main_frame);
 
   bool never_composited = ViewImpl()->widgets_never_composited();
 
@@ -2286,7 +2258,7 @@ void WebLocalFrameImpl::CreateFrameWidgetInternal(
             std::move(mojo_widget),
             Scheduler()->GetAgentGroupScheduler()->DefaultTaskRunner(),
             frame_sink_id, hidden, never_composited, is_for_child_local_root,
-            is_for_nested_main_frame, is_for_scalable_page));
+            is_for_scalable_page));
   } else {
     frame_widget_ = MakeGarbageCollected<WebFrameWidgetImpl>(
         std::move(pass_key), std::move(mojo_frame_widget_host),
@@ -2294,7 +2266,7 @@ void WebLocalFrameImpl::CreateFrameWidgetInternal(
         std::move(mojo_widget),
         Scheduler()->GetAgentGroupScheduler()->DefaultTaskRunner(),
         frame_sink_id, hidden, never_composited, is_for_child_local_root,
-        is_for_nested_main_frame, is_for_scalable_page);
+        is_for_scalable_page);
   }
   frame_widget_->BindLocalRoot(*this);
 

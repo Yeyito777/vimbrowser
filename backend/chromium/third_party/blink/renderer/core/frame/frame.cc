@@ -206,7 +206,7 @@ bool Frame::IsMainFrame() const {
 }
 
 bool Frame::IsOutermostMainFrame() const {
-  return IsMainFrame() && !IsInFencedFrameTree();
+  return IsMainFrame();
 }
 
 bool Frame::IsCrossOriginToNearestMainFrame() const {
@@ -218,13 +218,11 @@ bool Frame::IsCrossOriginToNearestMainFrame() const {
 }
 
 bool Frame::IsCrossOriginToOutermostMainFrame() const {
-  return IsCrossOriginToNearestMainFrame() || IsInFencedFrameTree();
+  return IsCrossOriginToNearestMainFrame();
 }
 
 bool Frame::IsCrossOriginToParentOrOuterDocument() const {
   DCHECK(GetSecurityContext());
-  if (IsInFencedFrameTree())
-    return true;
   if (IsMainFrame())
     return false;
   Frame* parent = Tree().Parent();
@@ -412,35 +410,6 @@ void Frame::RenderFallbackContent() {
   // the fallback content should also dispatch an error event.
   To<HTMLObjectElement>(Owner())->RenderFallbackContent(
       HTMLObjectElement::ErrorEventPolicy::kDispatch);
-}
-
-bool Frame::IsInFencedFrameTree() const {
-  DCHECK(!IsDetached());
-  if (!features::IsFencedFramesEnabled())
-    return false;
-
-  return GetPage() && GetPage()->IsMainFrameFencedFrameRoot();
-}
-
-bool Frame::IsFencedFrameRoot() const {
-  DCHECK(!IsDetached());
-  if (!features::IsFencedFramesEnabled())
-    return false;
-
-  return IsInFencedFrameTree() && IsMainFrame();
-}
-
-std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-Frame::GetDeprecatedFencedFrameMode() const {
-  DCHECK(!IsDetached());
-
-  if (!features::IsFencedFramesEnabled())
-    return std::nullopt;
-
-  if (!IsInFencedFrameTree())
-    return std::nullopt;
-
-  return GetPage()->DeprecatedFencedFrameMode();
 }
 
 void Frame::SetOwner(FrameOwner* owner) {
@@ -698,22 +667,6 @@ Frame* Frame::Top() {
     parent = next_parent;
   }
   return parent;
-}
-
-bool Frame::AllowFocusWithoutUserActivation() {
-  if (!features::IsFencedFramesEnabled())
-    return true;
-
-  if (IsDetached()) {
-    return true;
-  }
-
-  if (!IsInFencedFrameTree())
-    return true;
-
-  // Inside a fenced frame tree, a frame can only request focus is its focus
-  // controller already has focus.
-  return GetPage()->GetFocusController().IsFocused();
 }
 
 bool Frame::Swap(WebLocalFrame* new_web_frame) {

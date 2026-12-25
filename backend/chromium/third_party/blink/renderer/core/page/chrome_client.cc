@@ -247,11 +247,8 @@ bool ChromeClient::Print(LocalFrame* frame) {
     frame->Console().AddMessage(MakeGarbageCollected<ConsoleMessage>(
         mojom::blink::ConsoleMessageSource::kSecurity,
         mojom::blink::ConsoleMessageLevel::kError,
-        frame->IsInFencedFrameTree()
-            ? "Ignored call to 'print()'. The document is in a fenced frame "
-              "tree."
-            : "Ignored call to 'print()'. The document is sandboxed, and the "
-              "'allow-modals' keyword is not set."));
+        "Ignored call to 'print()'. The document is sandboxed, and the "
+        "'allow-modals' keyword is not set."));
     return false;
   }
 

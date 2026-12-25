@@ -38,7 +38,6 @@ FeatureState FeatureStateForContext(RequestContext request_context) {
     case RequestContext::kSubresource:
     case RequestContext::kWorker:
     case RequestContext::kSubframeNavigation:
-    case RequestContext::kFencedFrameNavigation:
       return FeatureState::kEnabled;
 
     case RequestContext::kMainFrameNavigation:

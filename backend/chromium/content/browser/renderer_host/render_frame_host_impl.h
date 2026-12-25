@@ -66,7 +66,6 @@
 #include "content/browser/renderer_host/policy_container_host.h"
 #include "content/browser/renderer_host/render_widget_host_impl.h"
 #include "content/browser/renderer_host/transient_allow_popup.h"
-#include "content/browser/renderer_host/transient_focus_source_user_activation.h"
 #include "content/browser/security/coop/cross_origin_opener_policy_access_report_manager.h"
 #include "content/browser/security/coop/cross_origin_opener_policy_reporter.h"
 #include "content/browser/security/dip/document_isolation_policy_reporter.h"
@@ -180,7 +179,6 @@
 
 #if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
 #endif
-
 
 namespace blink {
 class AssociatedInterfaceRegistry;
@@ -376,15 +374,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       int initiator_process_id,
       StoragePartitionImpl* storage_partition);
 
-  // Get the IsUntrustedNetworkDisabled() result associated with `frame_token`.
-  // See RenderFrameHost::IsUntrustedNetworkDisabled() for more info. Returns
-  // nullopt if unable to find information on the associated frame, the boolean
-  // untrusted network status otherwise.
-  static std::optional<bool> GetIsUntrustedNetworkDisabled(
-      const blink::LocalFrameToken* frame_token,
-      int initiator_process_id,
-      StoragePartitionImpl* storage_partition);
-
   RenderFrameHostImpl(const RenderFrameHostImpl&) = delete;
   RenderFrameHostImpl& operator=(const RenderFrameHostImpl&) = delete;
 
@@ -412,8 +401,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   bool IsInPrimaryMainFrame() override;
   RenderFrameHostImpl* GetOutermostMainFrame() override;
   RenderFrameHostImpl* GetOutermostMainFrameOrEmbedder() override;
-  bool IsFencedFrameRoot() const override;
-  bool IsNestedWithinFencedFrame() const override;
   void ForEachRenderFrameHostWithAction(
       base::FunctionRef<FrameIterationAction(RenderFrameHost*)> on_frame)
       override;
@@ -488,7 +475,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   bool IsSandboxed(network::mojom::WebSandboxFlags flags) override;
   blink::FrameOwnerElementType GetFrameOwnerElementType() override;
   bool HasTransientUserActivation() override;
-  bool FocusSourceHasTransientUserActivation();
   void NotifyUserActivation(
       blink::mojom::UserActivationNotificationType notification_type) override;
   bool Reload() override;
@@ -506,7 +492,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void EnableMojoJsBindings(
       content::mojom::ExtraMojoJsFeaturesPtr features) override;
   bool ShouldChangeRenderFrameHostOnSameSiteNavigation() const override;
-  bool IsUntrustedNetworkDisabled() const override;
   bool HasPolicyContainerHost() const override;
   const network::CrossOriginEmbedderPolicy& GetCrossOriginEmbedderPolicy()
       const override;
@@ -894,13 +879,9 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // `is_credentialless` to true if the navigation will be loaded as a
   // credentialless document (note that the navigation might be committing a
   // credentialless document even if the document currently loaded in this RFH
-  // is not credentialless, and vice versa). Populate
-  // `fenced_frame_nonce_for_navigation` with
-  // `NavigationRequest::ComputeFencedFrameNonce()`.
-  net::IsolationInfo ComputeIsolationInfoForNavigation(
-      const GURL& destination,
-      bool is_credentialless,
-      std::optional<base::UnguessableToken> fenced_frame_nonce_for_navigation);
+  // is not credentialless, and vice versa).
+  net::IsolationInfo ComputeIsolationInfoForNavigation(const GURL& destination,
+                                                       bool is_credentialless);
 
   // Computes the IsolationInfo for this frame to |destination|.
   net::IsolationInfo ComputeIsolationInfoForNavigation(const GURL& destination);
@@ -909,12 +890,9 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // |main_world_origin_for_url_loader_factory| is committed to this frame. The
   // boolean `is_credentialless` specifies whether this frame will commit an
   // credentialless document.
-  // Populate `fenced_frame_nonce_for_navigation` with
-  // `NavigationRequest::ComputeFencedFrameNonce()`.
   net::IsolationInfo ComputeIsolationInfoForSubresourcesForPendingCommit(
       const url::Origin& main_world_origin_for_url_loader_factory,
-      bool is_credentialless,
-      std::optional<base::UnguessableToken> fenced_frame_nonce_for_navigation);
+      bool is_credentialless);
 
   // Computes site_for_cookies for this frame. A non-empty result denotes which
   // domains are considered first-party to the top-level site when resources are
@@ -1162,11 +1140,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
     // RenderFrameHost can also be created in this state for an empty document
     // in a FrameTreeNode (e.g initializing root and child in an empty
     // primary FrameTree).
-    //
-    // Note that this state is also used for nested pages e.g., the
-    // RenderFrameHosts in <fencedframe> elements, as these nested contexts do
-    // not get their own lifecycle state. A RenderFrameHost can tell if it is in
-    // a <fencedframe> however, by checking its `FrameTree`'s type.
     kActive,
 
     // This state corresponds to when RenderFrameHost is stored in
@@ -1266,7 +1239,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Get the accessibility mode from the delegate and Send a message to the
   // renderer process to change the accessibility mode.
   void UpdateAccessibilityMode();
-
 
   // Request a one-time snapshot of the accessibility tree without changing
   // the accessibility mode.
@@ -1464,7 +1436,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void BindDevToolsAgent(
       mojo::PendingAssociatedRemote<blink::mojom::DevToolsAgentHost> host,
       mojo::PendingAssociatedReceiver<blink::mojom::DevToolsAgent> receiver);
-
 
   // Propagates the visibility state along the immediate local roots by calling
   // RenderWidgetHostViewChildFrame::Show()/Hide(). Calling this on a pending
@@ -1670,8 +1641,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   void GetFileSystemAccessManager(
       mojo::PendingReceiver<blink::mojom::FileSystemAccessManager> receiver);
-
-
 
   void CreateLockManager(
       mojo::PendingReceiver<blink::mojom::LockManager> receiver);
@@ -1888,8 +1857,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       base::FunctionRef<FrameIterationAction(RenderFrameHostImpl*)> on_frame);
   void ForEachRenderFrameHostImplIncludingSpeculative(
       base::FunctionRef<void(RenderFrameHostImpl*)> on_frame);
-
-
 
   base::WeakPtr<RenderFrameHostImpl> GetWeakPtr();
   base::SafeRef<RenderFrameHostImpl> GetSafeRef() const;
@@ -2251,11 +2218,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   CreateSubresourceLoaderFactoriesForInitialEmptyDocument();
 
   // Computes the nonce to be used for isolation info and storage key.
-  // For navigations, populate `fenced_frame_nonce_for_navigation` with
-  // `NavigationRequest::ComputeFencedFrameNonce()`.
-  std::optional<base::UnguessableToken> ComputeNonce(
-      bool is_credentialless,
-      std::optional<base::UnguessableToken> fenced_frame_nonce_for_navigation);
+  std::optional<base::UnguessableToken> ComputeNonce(bool is_credentialless);
 
   // Return the frame immediately preceding this RenderFrameHost in its parent's
   // children, or nullptr if there is no such node.
@@ -2309,7 +2272,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   float GetPageScaleFactor() const;
 
-
   using JavaScriptResultAndTypeCallback =
       base::OnceCallback<void(blink::mojom::JavaScriptExecutionResultType,
                               base::Value)>;
@@ -2356,12 +2318,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // caller pass it or through `owner_`.
   bool is_initial_empty_document() const;
 
-  enum class FencedFrameStatus {
-    kNotNestedInFencedFrame,
-    kFencedFrameRoot,
-    kIframeNestedWithinFencedFrame
-  };
-
   // See comment on the member declaration.
   const base::UnguessableToken& devtools_frame_token() const {
     return devtools_frame_token_;
@@ -2380,11 +2336,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // frames, not directly from the renderer.
   bool IsHistoryUserActivationActive() const;
   void ConsumeHistoryUserActivation();
-
-  // Sets/resets a temporary UA state used to verify focus transfers that cross
-  // a fenced frame boundary.
-  void ActivateFocusSourceUserActivation();
-  void DeactivateFocusSourceUserActivation();
 
   // Computes user activation status for history intervention based on the
   // actual sticky activation and
@@ -2445,18 +2396,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       mojo::PendingAssociatedReceiver<blink::mojom::FileBackedBlobFactory>
           receiver);
 
-  // Determine if a focus change coming from the renderer was allowed to happen.
-  // This only checks focus calls that crosses a fenced frame boundary. It will
-  // badmessage the renderer that made the focus call if it deems the focus
-  // should've been disallowed. Returns true is the focus change is allowed,
-  // false if it is disallowed.
-  bool VerifyFencedFrameFocusChange(RenderFrameHostImpl* focused_rfh);
-
-  // Returns whether moving focus into this RFH will cross a fenced frame
-  // boundary. A focus is only considered to cross a boundary if it is moving
-  // into a fenced frame, not out of a fenced frame.
-  bool TakingFocusWillCrossFencedBoundary(RenderFrameHostImpl* focused_rfh);
-
   // Record back/forward cache disabling reason. When adding a disabling
   // feature, you should normally call
   // `OnBackForwardCacheDisablingFeatureUsed()` or
@@ -2473,13 +2412,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Main frame: RenderWidgetHost is owned by the RenderViewHost.
   // Subframe: RenderWidgetHost is owned by this RenderFrameHost.
   RenderWidgetHostImpl* GetLocalRenderWidgetHost() const;
-
-  // Determine what frames in the frame tree have their network revoked. If this
-  // function determines the network has been revoked for a frame, it will mark
-  // the relevant FencedFrameProperties as having its network cut off. Network
-  // revocation can only happen when network access has been disabled for this
-  // fenced frame tree as well as for all of its descendant fenced frame trees.
-  void CalculateUntrustedNetworkStatus();
 
   // Find the frame that triggered the beforeunload handler to run in this
   // frame, which might be the frame itself or its ancestor.  This will
@@ -2528,8 +2460,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
       LifecycleStateImpl lifecycle_state,
       scoped_refptr<BrowsingContextState> browsing_context_state,
       blink::FrameOwnerElementType frame_owner_element_type,
-      RenderFrameHostImpl* parent,
-      FencedFrameStatus fenced_frame_status);
+      RenderFrameHostImpl* parent);
 
   // The SendCommit* functions below are wrappers for commit calls
   // made to mojom::NavigationClient.
@@ -2778,22 +2709,18 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // subresources, |frame_origin| is the value of |last_committed_origin_|. The
   // boolean `credentialless` specifies whether this resource should be loaded
   // with the restrictions of a credentialless iframe.
-  //
-  // For navigations, populate `fenced_frame_nonce_for_navigation` with
-  // `NavigationRequest::ComputeFencedFrameNonce()`.
   net::IsolationInfo ComputeIsolationInfoInternal(
       const url::Origin& frame_origin,
       net::IsolationInfo::RequestType request_type,
-      bool is_credentialless,
-      std::optional<base::UnguessableToken> fenced_frame_nonce_for_navigation);
+      bool is_credentialless);
 
   // Returns whether or not this RenderFrameHost is a descendant of |ancestor|.
   // This is equivalent to check that |ancestor| is reached by iterating on
   // GetParent().
   // This is a strict relationship, a RenderFrameHost is never an ancestor of
   // itself.
-  // This does not consider inner frame trees (i.e. not accounting for fenced
-  // frames or GuestView).
+  // This does not consider inner frame trees (i.e. not accounting for
+  // GuestView).
   bool IsDescendantOfWithinFrameTree(RenderFrameHostImpl* ancestor);
 
   // mojom::FrameHost:
@@ -2851,7 +2778,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       const std::string& name,
       mojo::PendingAssociatedReceiver<blink::mojom::AssociatedInterface>
           receiver) override;
-
 
   friend class RenderAccessibilityHost;
   void HandleAXEvents(
@@ -3475,7 +3401,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // IPCs is enabled and this is a main frame on a visible page.
   std::optional<mojo::UrgentMessageScope> MakeUrgentMessageScopeIfNeeded();
 
-
   // Notifies the RenderProcessHost instance that this frame no longer has any
   // media stream. Called when this render frame is deleted or when the process
   // is gone.
@@ -3836,7 +3761,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // GeolocationService which provides Geolocation.
   std::unique_ptr<GeolocationServiceImpl> geolocation_service_;
 
-
   std::unique_ptr<blink::AssociatedInterfaceRegistry> associated_registry_;
 
   // The object managing the accessibility tree for this frame.
@@ -4195,7 +4119,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // (crbug/351953350).
   bool boost_render_process_for_loading_ = false;
 
-
   // Reset immediately before a RenderFrameHost is reused for hosting a new
   // document.
   //
@@ -4262,7 +4185,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // TODO(crbug.com/40615943): Remove this warning after the RD ships.
   CookieAccessObservers cookie_observers_;
 
-
   // The browsing context's required CSP as defined by
   // https://w3c.github.io/webappsec-cspee/#required-csp,
   // stored when the frame commits the navigation.
@@ -4306,11 +4228,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // commits.
   base::flat_map<std::string, std::string> reporting_endpoints_;
 
-  // This indicates whether `this` is not nested in a fenced frame, or `this` is
-  // associated with a fenced frame root, or `this` is associated with an iframe
-  // nested within a fenced frame.
-  const FencedFrameStatus fenced_frame_status_;
-
   // Manages a transient affordance for this frame or subframes to open a popup.
   TransientAllowPopup transient_allow_popup_;
 
@@ -4331,13 +4248,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // activation and the honor_sticky_activation_for_history_intervention_ bit
   // below).
   blink::HistoryUserActivationState history_user_activation_state_;
-
-  // Manages a transient state tracking mechanism for this frame to verify focus
-  // transfer across a fenced frame boundary. This is essentially tracking focus
-  // capability. When focus is transferred to a new frame, this state is also
-  // passed to the new frame. This can be passed to multiple frames as part of a
-  // single focus event if a frame doesn't have any focusable elements.
-  TransientFocusSourceUserActivation focus_source_user_activation_state_;
 
   // For the history manipulation intervention, main frames track whether to
   // honor the sticky user activation for creating non-skippable
@@ -4433,7 +4343,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // the destruction of the document. See the comments of the
   // `cookie_change_listener_` in `NavigationRequest`.
   std::unique_ptr<CookieChangeListener> cookie_change_listener_;
-
 
   // The base auction nonce used to generate all auction nonces returned by
   // `navigator.createAuctionNonce`. This base auction nonce is generated here

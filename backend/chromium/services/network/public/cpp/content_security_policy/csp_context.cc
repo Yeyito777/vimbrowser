@@ -41,14 +41,13 @@ CSPCheckResult CSPContext::IsAllowedByCsp(
     const GURL& url_before_redirects,
     bool has_followed_redirect,
     const mojom::SourceLocationPtr& source_location,
-    CheckCSPDisposition check_csp_disposition,
-    bool is_opaque_fenced_frame) {
+    CheckCSPDisposition check_csp_disposition) {
   CSPCheckResult result = CSPCheckResult::Allowed();
   for (const auto& policy : policies) {
     if (ShouldCheckPolicy(policy, check_csp_disposition)) {
       result &= CheckContentSecurityPolicy(
           policy, directive_name, url, url_before_redirects,
-          has_followed_redirect, this, source_location, is_opaque_fenced_frame);
+          has_followed_redirect, this, source_location);
     }
   }
 

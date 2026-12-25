@@ -108,14 +108,6 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
     return MakeGarbageCollected<Event>(type, initializer);
   }
 
-  // Creates event objects for use with fenced frames. Because timestamps are
-  // a potential privacy leak from the frame to its embedder, clamp all of them
-  // to the epoch.
-  static Event* CreateFenced(const AtomicString& type) {
-    return MakeGarbageCollected<Event>(type, Bubbles::kYes, Cancelable::kYes,
-                                       base::TimeTicks::UnixEpoch());
-  }
-
   Event();
   Event(const AtomicString& type,
         Bubbles,
@@ -149,7 +141,6 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
   // Web exposed target of the event. Can't be a pseudo-element.
   EventTarget* target() const;
   void SetTarget(EventTarget*);
-
 
   // This is the target that the event was dispatched to, without any
   // retargeting. Can be a pseudo-element. Shouldn't we web exposed.

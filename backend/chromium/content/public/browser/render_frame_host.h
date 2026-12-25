@@ -294,30 +294,18 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   virtual RenderFrameHost* GetParent() const = 0;
 
   // Returns the document owning the frame this RenderFrameHost is located
-  // in, which will either be a parent (for <iframe>s) or outer document (for
-  // <fencedframe>). This will return the outer document in cases
-  // of fenced frames but will not cross a browsing session boundary
+  // in, which will either be a parent (for <iframe>s) or an outer
+  // document. This will not cross a browsing session boundary
   // (ie. it will not escape a GuestView). See
   // `RenderFrameHost::GetParentOrOuterDocumentOrEmbedder` for the
   // version of this API that will cross a browsing session boundary.
   // This method typically will be used for permissions and policy decisions
   // based on checking origins.
-  // Example:
-  //  A
-  //   B (iframe)
-  //   C (fenced frame - placeholder frame)
-  //    C* (main frame in fenced frame).
-  //
-  //  C* GetParent returns null.
-  //  C* GetParentOrOuterDocument returns A.
-  //  C GetParent & GetParentOrOuterDocument returns A.
-  //  B GetParent & GetParentOrOuterDocument returns A.
-  //  A GetParent & GetParentOrOuterDocument returns nullptr.
   virtual RenderFrameHost* GetParentOrOuterDocument() const = 0;
 
   // Returns the document owning the frame this RenderFrameHost is located
-  // in, which will either be a parent (for <iframe>s) or outer document (for
-  // <fencedframe>, or an embedder (e.g. GuestViews)). See
+  // in, which will either be a parent (for <iframe>s), an outer document or
+  // an embedder (e.g. GuestViews). See
   // `RenderFrameHost::GetParentOrOuterDocument` for the version of this API
   // that does not cross a browsing session boundary (ie. Not escaping a
   // GuestView). This method typically will be used for input, compositing, and
@@ -352,8 +340,8 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   virtual bool IsInPrimaryMainFrame() = 0;
 
   // Returns the topmost ancestor RenderFrameHost of this RenderFrameHost. This
-  // includes any parents (in the case of subframes) and any outer documents
-  // (e.g. fenced frame owners), but does not traverse out of GuestViews.
+  // includes any parents (in the case of subframes) and any outer documents,
+  // but does not traverse out of GuestViews.
   // This can be used instead of GetMainFrame in cases where we want to escape
   // inner pages. See also GetParentOrOuterDocument for more details on the
   // distinction of "parents" and "outer documents."
@@ -364,7 +352,7 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   virtual RenderFrameHost* GetOutermostMainFrame() = 0;
 
   // Returns the topmost ancestor RenderFrameHost. This includes any parents (in
-  // the case of subframes), any outer documents (e.g. fenced frame owners), and
+  // the case of subframes), any outer documents, and
   // any GuestViews. See also GetOutermostMainFrame which does not escape
   // GuestViews and GetParentOrOuterDocumentOrEmbedder for more details.
   // Note that this may be different from getting the WebContents' primary main
@@ -372,45 +360,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // will return the cached/prerendered page's main RenderFrameHost.
   // See docs/frame_trees.md for more details.
   virtual RenderFrameHost* GetOutermostMainFrameOrEmbedder() = 0;
-
-  // Fenced frames (meta-bug https://crbug.com/1111084):
-  // Returns true if this document is the root of a fenced frame tree.
-  //
-  // In particular, this always returns false for frames loaded inside a
-  // <fencedframe> element, if the frame is not the top-level <fencedframe>
-  // itself. That is, this will return false for all <iframes> nested under a
-  // <fencedframe>.
-  virtual bool IsFencedFrameRoot() const = 0;
-
-  // Fenced frames (meta-bug https://crbug.com/1111084):
-  // Returns true if `this` was loaded in a <fencedframe> element directly or if
-  // one of `this` ancestors was loaded in a <fencedframe> element.
-  virtual bool IsNestedWithinFencedFrame() const = 0;
-
-  // Check if the frame has untrusted network access disabled.
-  //
-  // A Fenced frame can disable untrusted network access for itself and the
-  // descendant iframes in the fenced frame tree by calling the fenced frame API
-  // `window.fence.disableUntrustedNetwork()`. After this API is invoked, no
-  // untrusted network requests are allowed in the fenced frame tree, i.e. in
-  // the root fenced frame and all of its descendant iframes. This includes:
-  // * Subresources requests.
-  // * Navigation requests.
-  // * Event level reporting.
-  // * Any other network channels, for example, WebSocket, web workers, etc.
-  //
-  // Fenced frames will get access to cross-site information, for example,
-  // shared storage API after the untrusted network access is disabled.
-  //
-  // Note: An example of a trusted network request is the aggregation report
-  // sent by Private Aggregation API. Because the report is privacy preserving,
-  // it is allowed from the fenced frame after the untrusted network access is
-  // disabled. Additional trusted network communications, such as to a secure
-  // trusted execution environment, may be added in the future.
-  //
-  // See
-  // https://github.com/WICG/fenced-frame/blob/master/explainer/fenced_frames_with_local_unpartitioned_data_access.md.
-  virtual bool IsUntrustedNetworkDisabled() const = 0;
 
   // |ForEachRenderFrameHost| traverses this RenderFrameHost and all of its
   // descendants, including frames in any inner frame trees (such as guest

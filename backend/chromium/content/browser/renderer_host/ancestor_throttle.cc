@@ -47,14 +47,6 @@ bool HeadersContainFrameAncestorsCSP(
       });
 }
 
-// From a RenderFrameHost |frame|, return its parent. This does not escape
-// nested WebContents. This returns nullptr for the top-level document and
-// fenced frame roots.
-RenderFrameHostImpl* GetParentForFrameAncestors(RenderFrameHostImpl* frame) {
-  return frame->IsFencedFrameRoot() ? nullptr
-                                    : frame->GetParentOrOuterDocument();
-}
-
 }  // namespace
 
 // static
@@ -229,8 +221,9 @@ AncestorThrottle::CheckResult AncestorThrottle::EvaluateXFrameOptions(
       // Block the request when any ancestor is not same-origin.
       // We enforce XFrameOptions in the outer documents, but not for
       // embedders/GuestViews.
-      RenderFrameHostImpl* parent = GetParentForFrameAncestors(
-          request->frame_tree_node()->current_frame_host());
+      RenderFrameHostImpl* parent = request->frame_tree_node()
+                                        ->current_frame_host()
+                                        ->GetParentOrOuterDocument();
       url::Origin current_origin =
           url::Origin::Create(navigation_handle()->GetURL());
       while (parent) {
@@ -240,7 +233,7 @@ AncestorThrottle::CheckResult AncestorThrottle::EvaluateXFrameOptions(
             ConsoleErrorXFrameOptions(disposition);
           return CheckResult::BLOCK;
         }
-        parent = GetParentForFrameAncestors(parent);
+        parent = parent->GetParentOrOuterDocument();
       }
       return CheckResult::PROCEED;
     }
@@ -264,14 +257,15 @@ AncestorThrottle::CheckResult AncestorThrottle::EvaluateEmbeddingOptIn(
   if (request->response()->parsed_headers->xfo ==
           network::mojom::XFrameOptionsValue::kNone &&
       !HeadersContainFrameAncestorsCSP(request->response()->parsed_headers)) {
-    RenderFrameHostImpl* parent = GetParentForFrameAncestors(
-        request->frame_tree_node()->current_frame_host());
+    RenderFrameHostImpl* parent = request->frame_tree_node()
+                                      ->current_frame_host()
+                                      ->GetParentOrOuterDocument();
     while (parent) {
       if (!parent->GetLastCommittedOrigin().IsSameOriginWith(
               navigation_handle()->GetURL())) {
         return CheckResult::PROCEED;
       }
-      parent = GetParentForFrameAncestors(parent);
+      parent = parent->GetParentOrOuterDocument();
     }
   }
   return CheckResult::PROCEED;
@@ -286,10 +280,10 @@ AncestorThrottle::CheckResult AncestorThrottle::EvaluateFrameAncestors(
   auto empty_source_location = network::mojom::SourceLocation::New();
 
   // Check CSP frame-ancestors against every parent. We enforce frame-ancestors
-  // in the outer documents (except for fenced frames), but not for embedders or GuestViews.
-  RenderFrameHostImpl* parent = GetParentForFrameAncestors(
-      static_cast<RenderFrameHostImpl*>(
-          navigation_handle()->GetRenderFrameHost()));
+  // in the outer documents, but not for embedders or GuestViews.
+  RenderFrameHostImpl* parent = static_cast<RenderFrameHostImpl*>(
+                                    navigation_handle()->GetRenderFrameHost())
+                                    ->GetParentOrOuterDocument();
 
   while (parent) {
     // CSP violations (if any) are reported via the disallowed ancestor of the
@@ -304,12 +298,11 @@ AncestorThrottle::CheckResult AncestorThrottle::EvaluateFrameAncestors(
             parent->GetLastCommittedOrigin().GetURL(),
             GURL(),  // url_before_redirects is ignored for frame-ancestors
             navigation_handle()->WasServerRedirect(), empty_source_location,
-            network::CSPContext::CheckCSPDisposition::CHECK_ALL_CSP,
-            /*is_opaque_fenced_frame=*/false);
+            network::CSPContext::CheckCSPDisposition::CHECK_ALL_CSP);
     if (!result) {
       return CheckResult::BLOCK;
     }
-    parent = GetParentForFrameAncestors(parent);
+    parent = parent->GetParentOrOuterDocument();
   }
 
   return CheckResult::PROCEED;

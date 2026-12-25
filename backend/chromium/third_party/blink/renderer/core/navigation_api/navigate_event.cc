@@ -277,15 +277,6 @@ void NavigateEvent::Redirect(const String& url_string,
     return;
   }
 
-  if (options->history() == V8NavigationHistoryBehavior::Enum::kPush &&
-      DomWindow()->GetFrame()->ShouldMaintainTrivialSessionHistory()) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kNotSupportedError,
-        "redirect() may not override the history behavior when navigating in a "
-        "trivial session history context");
-    return;
-  }
-
   if (options->hasState()) {
     scoped_refptr<SerializedScriptValue> serialized_state =
         SerializedScriptValue::Serialize(
@@ -580,7 +571,7 @@ void NavigateEvent::PotentiallyResetTheFocus() {
   }
 
   if (Element* focus_delegate = document->GetAutofocusDelegate()) {
-    focus_delegate->Focus(FocusParams(FocusTrigger::kUserGesture));
+    focus_delegate->Focus(FocusParams());
   } else {
     document->ClearFocusedElement();
     document->SetSequentialFocusNavigationStartingPoint(nullptr);

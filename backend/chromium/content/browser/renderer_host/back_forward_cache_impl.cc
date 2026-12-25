@@ -177,12 +177,6 @@ constexpr base::TimeDelta kCacheControlNoStoreTTL = base::Minutes(3);
 
 bool IsSameOriginForTreeResult(RenderFrameHostImpl* rfh,
                                const url::Origin& main_document_origin) {
-  // Treat any frame inside a fenced frame as cross origin so we don't leak
-  // any information.
-  if (rfh->IsNestedWithinFencedFrame()) {
-    return false;
-  }
-
   return rfh->GetLastCommittedOrigin().IsSameOriginWith(main_document_origin);
 }
 
@@ -412,7 +406,7 @@ BackForwardCacheImpl::PopulateReasonsForPage(
   std::unique_ptr<BackForwardCacheCanStoreTreeResult> result_tree;
   if (!rfh->IsInPrimaryMainFrame() && !main_frame_in_bfcache) {
     // When |rfh| is not the primary main frame and is not the bfcache main
-    // frame, e.g. when |rfh| is prerendering, fenced frame root or is not the
+    // frame, e.g. when |rfh| is prerendering or is not the
     // main frame, we can reach this block.
     // We do not need to check the subframes' reasons because callers that reach
     // here only care about whether can_store is true or false, not about the

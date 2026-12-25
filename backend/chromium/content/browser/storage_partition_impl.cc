@@ -1124,7 +1124,6 @@ void StoragePartitionImpl::Initialize(
   background_sync_context_->Init(service_worker_context_,
                                  *devtools_background_services_context_.get());
 
-
   broadcast_channel_service_ = std::make_unique<BroadcastChannelService>();
 
   shared_url_loader_factory_for_browser_process_ = std::make_unique<
@@ -1703,16 +1702,11 @@ void StoragePartitionImpl::OnLocalNetworkAccessPermissionRequired(
       // For other types of navigation, we either default-allow or default-block
       // local network requests:
       //  - Primary main frame: default-allow.
-      //  - Fenced frame: default-block. (See crbug.com/409303581.)
       auto* request = context.navigation_or_document()->GetNavigationRequest();
       switch (request->GetNavigatingFrameType()) {
         case FrameType::kPrimaryMainFrame:
           std::move(callback).Run(
               network::mojom::LocalNetworkAccessResult::kGranted);
-          return;
-        case FrameType::kFencedFrameRoot:
-          std::move(callback).Run(
-              network::mojom::LocalNetworkAccessResult::kDenied);
           return;
         case FrameType::kSubframe:
           // Get the document that initiated the navigation. Can be nullptr if

@@ -149,7 +149,6 @@ class CORE_EXPORT WebFrameWidgetImpl
       bool hidden,
       bool never_composited,
       bool is_for_child_local_root,
-      bool is_for_nested_main_frame,
       bool is_for_scalable_page);
   ~WebFrameWidgetImpl() override;
 
@@ -167,12 +166,6 @@ class CORE_EXPORT WebFrameWidgetImpl
                               bool ignore_clipping) const;
 
   virtual void BindLocalRoot(WebLocalFrame&);
-
-  // If this widget is for the top most main frame. This is different than
-  // |ForMainFrame| because |ForMainFrame| could return true but this method
-  // returns false. If this widget is a MainFrame widget embedded in another
-  // widget, for example embedding a <webview>.
-  bool ForTopMostMainFrame() const;
 
   // Returns true if this widget is for a local root that is a child frame,
   // false otherwise.
@@ -346,7 +339,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void WaitForDebuggerWhenShown() override;
   void SetTextZoomFactor(float text_zoom_factor) override;
   float TextZoomFactor() override;
-  void SetMainFrameOverlayColor(SkColor) override;
   void AddEditCommandForNextKeyEvent(const WebString& name,
                                      const WebString& value) override;
   void ClearEditCommands() override;
@@ -835,7 +827,6 @@ class CORE_EXPORT WebFrameWidgetImpl
       WaitForPageScaleAnimationForTestingCallback callback) override;
   void MoveCaret(const gfx::Point& point_in_dips) override;
 
-
   void SelectAroundCaret(mojom::blink::SelectionGranularity granularity,
                          bool should_show_handle,
                          bool should_show_context_menu,
@@ -954,7 +945,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   // Let latched scroller know to unpin its selected scroll-marker.
   void NotifyLatchedScrollMarkerGroup(
       const cc::CompositorCommitData& commit_data);
-
 
   // A copy of the web drop data object we received from the browser.
   Member<DataObject> current_drag_data_;
@@ -1112,10 +1102,6 @@ class CORE_EXPORT WebFrameWidgetImpl
     bool should_dispatch_first_visually_non_empty_layout = false;
     // Last background color sent to the browser. Only set for main frames.
     std::optional<SkColor> last_background_color;
-    // This bit is used to tell if this is a nested widget (an "inner web
-    // contents") like a <webview>. If false, the widget is the top level
-    // widget.
-    bool is_for_nested_main_frame = false;
   } main_frame_data_;
 
   MainFrameData& main_data() {

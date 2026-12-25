@@ -163,9 +163,6 @@ class CONTENT_EXPORT Navigator {
       bool started_by_ad,
       base::TimeTicks actual_navigation_start_time,
       base::TimeTicks navigation_start_time,
-      bool is_embedder_initiated_fenced_frame_navigation = false,
-      bool is_unfenced_top_navigation = false,
-      bool force_new_browsing_instance = false,
       bool is_container_initiated = false,
       bool has_rel_opener = false,
       net::StorageAccessApiStatus storage_access_api_status =

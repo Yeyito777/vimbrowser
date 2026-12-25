@@ -15,13 +15,6 @@ using blink::mojom::RequestDigitalIdentityStatus;
 
 namespace content {
 
-namespace {
-
-constexpr char kFencedFrameError[] =
-    "DigitalIdentityRequest should not be allowed in fenced frame trees.";
-
-}  // namespace
-
 // static
 void DigitalIdentityRequestImpl::CreateInstance(
     RenderFrameHost& host,
@@ -44,10 +37,6 @@ void DigitalIdentityRequestImpl::Get(
         digital_credential_requests,
     GetCallback callback) {
   RequestDigitalIdentityStatus status = RequestDigitalIdentityStatus::kError;
-  if (render_frame_host().IsNestedWithinFencedFrame()) {
-    mojo::ReportBadMessage(kFencedFrameError);
-    return;
-  }
   if (digital_credential_requests.empty()) {
     status = RequestDigitalIdentityStatus::kErrorNoRequests;
   }
@@ -60,10 +49,6 @@ void DigitalIdentityRequestImpl::Create(
         digital_credential_requests,
     CreateCallback callback) {
   RequestDigitalIdentityStatus status = RequestDigitalIdentityStatus::kError;
-  if (render_frame_host().IsNestedWithinFencedFrame()) {
-    mojo::ReportBadMessage(kFencedFrameError);
-    return;
-  }
   if (digital_credential_requests.empty()) {
     status = RequestDigitalIdentityStatus::kErrorNoRequests;
   }

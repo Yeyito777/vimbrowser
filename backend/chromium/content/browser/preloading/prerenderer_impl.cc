@@ -76,15 +76,6 @@ bool PrerendererImpl::MaybePrerender(
 
   auto& rfhi = static_cast<RenderFrameHostImpl&>(render_frame_host_.get());
 
-  // Prerendering is not allowed in fenced frames.
-  if (rfhi.IsNestedWithinFencedFrame()) {
-    rfhi.AddMessageToConsole(
-        blink::mojom::ConsoleMessageLevel::kWarning,
-        "The SpeculationRules API does not support prerendering in fenced "
-        "frames.");
-    return false;
-  }
-
   const bool is_target_blank = IsTargetBlank(*candidate);
   if (!attempted_.emplace(candidate->url, is_target_blank).second) {
     return false;

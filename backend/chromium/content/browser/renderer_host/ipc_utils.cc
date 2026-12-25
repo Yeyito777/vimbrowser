@@ -248,12 +248,6 @@ bool VerifyOpenURLParams(RenderFrameHostImpl* current_rfh,
     }
   }
 
-  // Verify that the initiator frame can navigate `current_rfh`.
-  if (!VerifyNavigationInitiator(current_rfh, params->initiator_frame_token,
-                                 process_id)) {
-    return false;
-  }
-
   if (params->is_container_initiated) {
     if (!current_rfh->GetParent() ||
         (current_rfh->GetParent()->GetFrameToken() !=
@@ -352,65 +346,6 @@ bool VerifyCreateNewWindowParams(const RenderFrameHostImpl& current_rfh,
     bad_message::ReceivedBadMessage(process,
                                     bad_message::ILLEGAL_UPLOAD_PARAMS);
     return false;
-  }
-
-  return true;
-}
-
-bool VerifyNavigationInitiator(
-    RenderFrameHostImpl* current_rfh,
-    const std::optional<blink::LocalFrameToken>& initiator_frame_token,
-    int initiator_process_id) {
-  // Verify that a frame inside a fenced frame cannot navigate its ancestors,
-  // unless the frame being navigated is the outermost main frame.
-  if (current_rfh->IsOutermostMainFrame())
-    return true;
-
-  if (!initiator_frame_token)
-    return true;
-
-  RenderFrameHostImpl* initiator_render_frame_host =
-      RenderFrameHostImpl::FromFrameToken(initiator_process_id,
-                                          initiator_frame_token.value());
-  if (!initiator_render_frame_host)
-    return true;
-
-  // Verify that a frame cannot navigate a frame with a different fenced frame
-  // nonce, unless the navigating frame is a fenced frame root and its owner
-  // frame has the same fenced frame nonce as the initiator frame (e.g. in a
-  // A(A1,A2(FF)) setup, A, A1, and A2 are all allowed to navigate FF).
-  std::optional<base::UnguessableToken> initiator_fenced_frame_nonce =
-      initiator_render_frame_host->frame_tree_node()->GetFencedFrameNonce();
-  if (initiator_fenced_frame_nonce !=
-      current_rfh->frame_tree_node()->GetFencedFrameNonce()) {
-    if (!current_rfh->IsFencedFrameRoot() ||
-        current_rfh->frame_tree_node()
-                ->GetParentOrOuterDocument()
-                ->frame_tree_node()
-                ->GetFencedFrameNonce() != initiator_fenced_frame_nonce) {
-      mojo::ReportBadMessage(
-          "The fenced frame nonces of initiator and current frame don't match, "
-          "nor is the current frame a fenced frame root whose owner frame has "
-          "the same fenced frame nonce as the initiator frame.");
-      return false;
-    }
-  }
-
-  if (!initiator_render_frame_host->IsNestedWithinFencedFrame())
-    return true;
-
-  FrameTreeNode* node = initiator_render_frame_host->frame_tree_node();
-  if (node == current_rfh->frame_tree_node())
-    return true;
-
-  while (node) {
-    node = node->parent() ? node->parent()->frame_tree_node() : nullptr;
-
-    if (node == current_rfh->frame_tree_node()) {
-      mojo::ReportBadMessage(
-          "A frame in a fenced frame tree cannot navigate an ancestor frame.");
-      return false;
-    }
   }
 
   return true;

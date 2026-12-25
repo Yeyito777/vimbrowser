@@ -189,13 +189,11 @@
 #include "ui/base/ui_base_features.h"
 #include "ui/gfx/geometry/skia_conversions.h"
 
-
 #if !BUILDFLAG(IS_MAC)
 #include "skia/ext/legacy_display_globals.h"
 #include "third_party/blink/public/platform/web_font_render_style.h"
 #include "ui/gfx/font_render_params.h"
 #endif
-
 
 // Get rid of WTF's pow define so we can use std::pow.
 #undef pow
@@ -399,8 +397,6 @@ void ForEachFrameWidgetControlledByView(
 WebView* WebView::Create(
     WebViewClient* client,
     bool is_hidden,
-    std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-        fenced_frame_mode,
     bool compositing_enabled,
     bool widgets_never_composited,
     WebView* opener,
@@ -416,18 +412,15 @@ WebView* WebView::Create(
       client,
       is_hidden ? mojom::blink::PageVisibilityState::kHidden
                 : mojom::blink::PageVisibilityState::kVisible,
-      fenced_frame_mode, compositing_enabled, widgets_never_composited,
-      To<WebViewImpl>(opener), std::move(page_handle), agent_group_scheduler,
-      session_storage_namespace_id,
-      std::move(page_base_background_color),
+      compositing_enabled, widgets_never_composited, To<WebViewImpl>(opener),
+      std::move(page_handle), agent_group_scheduler,
+      session_storage_namespace_id, std::move(page_base_background_color),
       color_provider_colors, history_index, history_length);
 }
 
 WebViewImpl* WebViewImpl::Create(
     WebViewClient* client,
     mojom::blink::PageVisibilityState visibility,
-    std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-        fenced_frame_mode,
     bool compositing_enabled,
     bool widgets_never_composited,
     WebViewImpl* opener,
@@ -439,12 +432,10 @@ WebViewImpl* WebViewImpl::Create(
     int32_t history_index,
     int32_t history_length) {
   return new WebViewImpl(
-      client, visibility, fenced_frame_mode, compositing_enabled,
-      widgets_never_composited, opener,
+      client, visibility, compositing_enabled, widgets_never_composited, opener,
       std::move(page_handle), agent_group_scheduler,
       session_storage_namespace_id, std::move(page_base_background_color),
-      color_provider_colors, history_index,
-      history_length);
+      color_provider_colors, history_index, history_length);
 }
 
 size_t WebView::GetWebViewCount() {
@@ -497,8 +488,6 @@ void WebViewImpl::CloseWindow() {
 WebViewImpl::WebViewImpl(
     WebViewClient* client,
     mojom::blink::PageVisibilityState visibility,
-    std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-        fenced_frame_mode,
     bool does_composite,
     bool widgets_never_composited,
     WebViewImpl* opener,
@@ -546,15 +535,6 @@ WebViewImpl::WebViewImpl(
       *page_, session_storage_namespace_id_);
 
   SetVisibilityState(visibility, /*is_initial_state=*/true);
-
-  if (fenced_frame_mode && features::IsFencedFramesEnabled()) {
-    page_->SetIsMainFrameFencedFrameRoot();
-    page_->SetDeprecatedFencedFrameMode(*fenced_frame_mode);
-  } else {
-    // `fenced_frame_mode` should only be set if creating an MPArch
-    // fenced frame.
-    DCHECK(!fenced_frame_mode);
-  }
 
   // When not compositing, keep the Page in the loop so that it will paint all
   // content into the root layer, as multiple layers can only be used when
@@ -1488,8 +1468,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   // ChromeClient::tabsToLinks which is part of the glue code.
   web_view_impl->SetTabsToLinks(prefs.tabs_to_links);
 
-  DCHECK(!(web_view_impl->IsFencedFrameRoot() &&
-           prefs.allow_running_insecure_content));
   settings->SetAllowRunningOfInsecureContent(
       prefs.allow_running_insecure_content);
   settings->SetDisableReadingFromCanvas(prefs.disable_reading_from_canvas);
@@ -1588,7 +1566,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   web_view_impl->SetMaximumLegibleScale(
       prefs.default_maximum_page_scale_factor);
 #endif
-
 
   RuntimeEnabledFeatures::SetTranslateServiceEnabled(
       prefs.translate_service_available);
@@ -1858,7 +1835,6 @@ void WebViewImpl::FinishScrollFocusedEditableIntoView(
     const gfx::RectF& caret_rect_in_root_frame,
     mojom::blink::ScrollIntoViewParamsPtr params) {
   DCHECK(MainFrameImpl());
-  DCHECK(!IsFencedFrameRoot());
   DCHECK(!caret_rect_in_root_frame.IsEmpty());
   DCHECK(params->for_focused_editable);
 
@@ -3069,7 +3045,6 @@ void WebViewImpl::UpdateRendererPreferences(
   SetExplicitlyAllowedPorts(
       renderer_preferences_.explicitly_allowed_network_ports);
 
-
   ViewSourceLineWrappingPreference::Set(
       renderer_preferences_.view_source_line_wrap_enabled);
 
@@ -3125,26 +3100,6 @@ const web_pref::WebPreferences& WebViewImpl::GetWebPreferences() {
 void WebViewImpl::UpdateWebPreferences(
     const blink::web_pref::WebPreferences& preferences) {
   web_preferences_ = preferences;
-
-  if (IsFencedFrameRoot()) {
-    // The main frame of a fenced frame should not behave like a top level
-    // frame in terms of viewport behavior. i.e. It shouldn't allow zooming,
-    // either explicitly or to fit content, and it should not interpret the
-    // viewport <meta> tag. Text autosizing is disabled since it is only
-    // determined by the outermost page and having the outermost page pass
-    // it into the fenced frame can create a communication channel.
-    web_preferences_.viewport_enabled = false;
-    web_preferences_.viewport_meta_enabled = false;
-    web_preferences_.default_minimum_page_scale_factor = 1.f;
-    web_preferences_.default_maximum_page_scale_factor = 1.f;
-    web_preferences_.shrinks_viewport_contents_to_fit = false;
-    web_preferences_.main_frame_resizes_are_orientation_changes = false;
-    web_preferences_.text_autosizing_enabled = false;
-
-    // Insecure content should not be allowed in a fenced frame.
-    web_preferences_.allow_running_insecure_content = false;
-
-  }
 
   if (MainFrameImpl()) {
     MainFrameImpl()->FrameWidgetImpl()->SetPrefersReducedMotion(
@@ -3521,10 +3476,6 @@ void WebViewImpl::SetDeviceColorSpaceForTesting(
 const SessionStorageNamespaceId& WebViewImpl::GetSessionStorageNamespaceId() {
   CHECK(!session_storage_namespace_id_.empty());
   return session_storage_namespace_id_;
-}
-
-bool WebViewImpl::IsFencedFrameRoot() const {
-  return GetPage()->IsMainFrameFencedFrameRoot();
 }
 
 void WebViewImpl::SetSupportsDraggableRegions(bool supports_draggable_regions) {

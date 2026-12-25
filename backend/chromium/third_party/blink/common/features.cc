@@ -24,17 +24,6 @@ namespace blink::features {
 // Block all MIDI access with the MIDI_SYSEX permission
 BASE_FEATURE(kBlockMidiByDefault, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enables URN URLs like those produced by Protected Audience auctions to be
-// displayed by iframes (instead of requiring fenced frames).
-BASE_FEATURE(kAllowURNsInIframes, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// A console warning is shown when the opaque url returned from Protected
-// Audience/selectUrl is used to navigate an iframe. Since fenced frames are not
-// going to be enforced for these APIs in the short-medium term, disabling this
-// warning for now.
-BASE_FEATURE(kDisplayWarningDeprecateURNIframesUseFencedFrames,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Enable legacy `dpr` client hint.
 BASE_FEATURE(kClientHintsDPR_DEPRECATED, base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -69,19 +58,6 @@ BASE_FEATURE(kDropInputEventsWhilePaintHolding,
 // Prevents an opener from being returned when a BlobURL is cross-site to the
 // window's top-level site.
 BASE_FEATURE(kEnforceNoopenerOnBlobURLNavigation,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enable the <fencedframe> element; see crbug.com/1123606. Note that enabling
-// this feature does not automatically expose this element to the web, it only
-// allows the element to be enabled by the runtime enabled feature, for origin
-// trials.
-// vimbrowser: Privacy Sandbox web APIs are removed.
-BASE_FEATURE(kFencedFrames, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enables a bug fix that allows a 'src' allowlist in the |allow| parameter of a
-// <fencedframe> or <iframe> loaded with a FencedFrameConfig to behave as
-// expected. See: https://crbug.com/349080952
-BASE_FEATURE(kFencedFramesSrcPermissionsPolicy,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kFileSystemUrlNavigation, base::FEATURE_DISABLED_BY_DEFAULT);
@@ -160,22 +136,6 @@ BASE_FEATURE(kUACHOverrideBlank, base::FEATURE_DISABLED_BY_DEFAULT);
 BASE_FEATURE(kWebRtcHideLocalIpsWithMdns, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // ---------------------------------------------------------------------------
-// Helper functions for querying feature status. Please define any features or
-// constants for features in the section above.
-
-bool IsAllowURNsInIframeEnabled() {
-  return base::FeatureList::IsEnabled(blink::features::kAllowURNsInIframes);
-}
-
-bool DisplayWarningDeprecateURNIframesUseFencedFrames() {
-  return base::FeatureList::IsEnabled(
-      blink::features::kDisplayWarningDeprecateURNIframesUseFencedFrames);
-}
-
-bool IsFencedFramesEnabled() {
-  return base::FeatureList::IsEnabled(blink::features::kFencedFrames);
-}
-
 // DO NOT ADD NEW FEATURES HERE.
 //
 // The section above is for helper functions for querying feature status. The

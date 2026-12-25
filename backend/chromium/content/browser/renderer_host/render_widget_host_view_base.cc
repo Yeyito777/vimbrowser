@@ -281,7 +281,6 @@ void RenderWidgetHostViewBase::CopyFromSurface(
       content::CopyFromSurfaceError::kNotImplemented));
 }
 
-
 std::unique_ptr<viz::ClientFrameSinkVideoCapturer>
 RenderWidgetHostViewBase::CreateVideoCapturer() {
   std::unique_ptr<viz::ClientFrameSinkVideoCapturer> video_capturer =
@@ -644,11 +643,6 @@ void RenderWidgetHostViewBase::ProcessMouseEvent(
   if (!host())
     return;
 
-  // Ensure the event is not routed to a prerendered page.
-  if (host()->frame_tree() && host()->frame_tree()->is_prerendering()) {
-    NOTREACHED();
-  }
-
   PreProcessMouseEvent(event);
   host()->ForwardMouseEventWithLatencyInfo(event, latency);
 }
@@ -659,11 +653,6 @@ void RenderWidgetHostViewBase::ProcessMouseWheelEvent(
   if (!host())
     return;
 
-  // Ensure the event is not routed to a prerendered page.
-  if (host()->frame_tree() && host()->frame_tree()->is_prerendering()) {
-    NOTREACHED();
-  }
-
   host()->ForwardWheelEventWithLatencyInfo(event, latency);
 }
 
@@ -672,11 +661,6 @@ void RenderWidgetHostViewBase::ProcessTouchEvent(
     const ui::LatencyInfo& latency) {
   if (!host())
     return;
-
-  // Ensure the event is not routed to a prerendered page.
-  if (host()->frame_tree() && host()->frame_tree()->is_prerendering()) {
-    NOTREACHED();
-  }
 
   PreProcessTouchEvent(event);
   host()->GetRenderInputRouter()->ForwardTouchEventWithLatencyInfo(event,
@@ -688,11 +672,6 @@ void RenderWidgetHostViewBase::ProcessGestureEvent(
     const ui::LatencyInfo& latency) {
   if (!host())
     return;
-
-  // Ensure the event is not routed to a prerendered page.
-  if (host()->frame_tree() && host()->frame_tree()->is_prerendering()) {
-    NOTREACHED();
-  }
 
   host()->GetRenderInputRouter()->ForwardGestureEventWithLatencyInfo(event,
                                                                      latency);

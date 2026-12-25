@@ -225,8 +225,6 @@ struct OpenURLParams;
 struct Referrer;
 struct ServiceWorkerVersionBaseInfo;
 
-
-
 // Embedder API (or SPI) for participating in browser logic, to be implemented
 // by the client of the content browser. See ChromeContentBrowserClient for the
 // principal implementation. The methods are assumed to be called on the UI
@@ -861,7 +859,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual device::GeolocationSystemPermissionManager*
   GetGeolocationSystemPermissionManager();
 
-
   // Allows the embedder to provide settings that determine if generated code
   // can be cached and the amount of disk space used for caching generated code.
   virtual GeneratedCodeCacheSettings GetGeneratedCodeCacheSettings(
@@ -1110,7 +1107,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       int child_process_id,
       content::PosixFileDescriptorInfo* mappings) {}
 #endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) || BUILDFLAG(IS_FUCHSIA)
-
 
   // Allows the embedder to register one or more URLLoaderThrottles for a
   // browser-initiated request. These include navigation requests and requests
@@ -1418,7 +1414,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // convention is to put new constants under a subdict at the key "clientInfo".
   virtual base::DictValue GetNetLogConstants();
 
-
   // Called on IO or UI thread to determine whether or not to allow load and
   // render MHTML page from http/https URLs.
   virtual bool AllowRenderingMhtmlOverHttp(
@@ -1502,7 +1497,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       FrameTreeNodeId frame_tree_node_id,
       NavigationUIData* navigation_data,
       bool is_primary_main_frame,
-      bool is_in_fenced_frame_tree,
       network::mojom::WebSandboxFlags sandbox_flags,
       ui::PageTransition page_transition,
       bool has_user_gesture,
@@ -1517,7 +1511,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       FrameTreeNodeId frame_tree_node_id,
       NavigationUIData* navigation_data,
       bool is_primary_main_frame,
-      bool is_in_fenced_frame_tree,
       network::mojom::WebSandboxFlags sandbox_flags,
       const network::ResourceRequest& request,
       const std::optional<url::Origin>& initiating_origin,
@@ -1690,7 +1683,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       const ui::ClipboardMetadata& metadata,
       const ClipboardPasteData& data,
       IsClipboardCopyAllowedCallback callback);
-
 
   // Returns true when a context (e.g., iframe) whose URL is |url| should
   // inherit the parent COEP value implicitly, similar to "blob:"

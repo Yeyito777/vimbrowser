@@ -17,6 +17,7 @@
 #include "build/build_config.h"
 #include "media/audio/audio_device_description.h"
 #include "media/base/output_device_info.h"
+#include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/mediastream/media_devices.h"

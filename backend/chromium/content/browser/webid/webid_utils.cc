@@ -65,10 +65,6 @@ void SetIdpSigninStatus(content::BrowserContext* context,
   }
   // Make sure we're same-origin with our ancestors.
   if (frame_tree_node) {
-    if (frame_tree_node->IsInFencedFrameTree()) {
-      return;
-    }
-
     if (!IsSameSiteWithAncestors(origin, frame_tree_node->parent())) {
       return;
     }

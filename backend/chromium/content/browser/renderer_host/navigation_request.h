@@ -25,7 +25,6 @@
 #include "base/timer/timer.h"
 #include "base/unguessable_token.h"
 #include "build/build_config.h"
-#include "content/browser/fenced_frame/fenced_frame_config.h"
 #include "content/browser/loader/keep_alive_url_loader_service.h"
 #include "content/browser/loader/navigation_url_loader_delegate.h"
 #include "content/browser/loader/subresource_proxying_url_loader_service.h"
@@ -206,9 +205,7 @@ class CONTENT_EXPORT NavigationRequest
   };
 
   // Creates a request for either a browser-initiated navigation or a
-  // renderer-initiated navigation. Returns nullptr if the navigation could not
-  // be started, such as when network access has been revoked (see
-  // RenderFrameHost::IsUntrustedNetworkDisabled()).  Normally,
+  // renderer-initiated navigation. Normally,
   // renderer-initiated navigations use CreateRendererInitiated(), but some
   // legacy renderer-initiated navigation paths, such as OpenURL, are stuck
   // using this path instead; these cases specify `browser_initiated` as false.
@@ -236,7 +233,6 @@ class CONTENT_EXPORT NavigationRequest
       bool started_with_transient_activation,
       bool started_by_ad,
       bool is_pdf,
-      bool is_embedder_initiated_fenced_frame_navigation = false,
       bool is_container_initiated = false,
       bool has_rel_opener = false,
       net::StorageAccessApiStatus storage_access_api_status =
@@ -308,7 +304,6 @@ class CONTENT_EXPORT NavigationRequest
   bool IsInMainFrame() const override;
   bool IsInPrimaryMainFrame() const override;
   bool IsInOutermostMainFrame() const override;
-  bool IsInFencedFrameTree() const override;
   FrameType GetNavigatingFrameType() const override;
   bool IsRendererInitiated() override;
   bool IsSameOrigin() override;
@@ -842,24 +837,6 @@ class CONTENT_EXPORT NavigationRequest
 
   base::WeakPtr<NavigationRequest> GetWeakPtr();
 
-  const std::optional<FencedFrameProperties>& GetFencedFrameProperties() const {
-    return fenced_frame_properties_;
-  }
-
-  // Compute and return the `FencedFrameProperties` that this
-  // `NavigationRequest` acts under, i.e. the properties attached to this
-  // `NavigationRequest` if present.
-  // Otherwise, returns the fenced frame properties associated with the given
-  // source. See `FrameTreeNode::GetFencedFrameProperties()` on how fenced
-  // frame properties are obtained for different sources.
-  // TODO(crbug.com/40060657): Once navigation support for urn::uuid in iframes
-  // is deprecated, remove the parameter `node_source`.
-  const std::optional<FencedFrameProperties>& ComputeFencedFrameProperties(
-      FencedFramePropertiesNodeSource node_source =
-          FencedFramePropertiesNodeSource::kClosestAncestor) const;
-
-  const std::optional<base::UnguessableToken> ComputeFencedFrameNonce() const;
-
   void RenderFallbackContentForObjectTag();
 
   void set_same_document_metrics_token(base::UnguessableToken token) {
@@ -1047,7 +1024,6 @@ class CONTENT_EXPORT NavigationRequest
     CHECK(HasWebUI());
     return std::move(web_ui_);
   }
-
 
   enum ErrorPageProcess {
     kNotErrorPage,
@@ -1411,8 +1387,7 @@ class CONTENT_EXPORT NavigationRequest
           rfh_restored_from_back_forward_cache,
       int initiator_process_id,
       bool was_opener_suppressed,
-      bool is_pdf,
-      bool is_embedder_initiated_fenced_frame_navigation = false);
+      bool is_pdf);
 
   // Called from BeginNavigation().
   void BeginNavigationImpl();
@@ -1542,11 +1517,10 @@ class CONTENT_EXPORT NavigationRequest
       network::mojom::CSPDirectiveName directive,
       bool has_followed_redirect,
       bool url_upgraded_after_redirect,
-      bool is_opaque_fenced_frame,
       network::CSPContext::CheckCSPDisposition disposition);
 
   // Checks if CSP allows the navigation. This will check the frame-src and
-  // fenced-frame-src directives. Returns net::OK if the checks
+  // directives. Returns net::OK if the checks
   // pass, and net::ERR_ABORTED or net::ERR_BLOCKED_BY_CSP depending on which
   // checks fail.
   net::Error CheckCSPDirectives(
@@ -1809,17 +1783,6 @@ class CONTENT_EXPORT NavigationRequest
   // of its documents. COOP:kSameOriginPlusCoep is incompatible with COEP:kNone.
   // If they aren't, this emits a crash report.
   void CoopCoepSanityCheck();
-
-  // Checks that, given an origin to be committed, all of the permissions
-  // policies that a fenced frame requires to be enabled are enabled. If not, it
-  // logs a console message and returns false.
-  bool CheckPermissionsPoliciesForFencedFrames(const url::Origin&);
-
-  // Helper function that determines if a given required permissions policy
-  // feature is properly enabled for a given origin to be committed.
-  bool IsFencedFrameRequiredPolicyFeatureAllowed(
-      const url::Origin&,
-      const network::mojom::PermissionsPolicyFeature feature);
 
   // Returns the user-agent override, or an empty string if one isn't set.
   std::string GetUserAgentOverride();
@@ -2471,31 +2434,6 @@ class CONTENT_EXPORT NavigationRequest
   // Android, this can only be true when a PDF NativePage is created for
   // a main frame navigation.
   bool is_pdf_ = false;
-
-  // Indicates that this navigation is an embedder-initiated navigation of a
-  // fenced frame root. That is to say, the navigation is caused by a `src`
-  // attribute mutation on the <fencedframe> element, which cannot be performed
-  // from inside the fenced frame tree.
-  // TODO(crbug.com/40202462): Make this `const` again once ShadowDOM is gone.
-  bool is_embedder_initiated_fenced_frame_navigation_ = false;
-
-  // On every embedder-initiated navigation of a fenced frame, i.e.
-  // `is_embedder_initiated_fenced_frame_navigation_`, we reinitialize
-  // the fenced frame properties with the default `FencedFrameProperties(url)`
-  // constructor, which gives the fenced frame a fresh partition nonce.
-  //
-  // For certain actions related to the pending `NavigationRequest` (rather
-  // than the existing fenced frame document), e.g. partitioned network
-  // requests for the pending navigation, we use the pending
-  // `FencedFrameProperties`.
-  //
-  // If the navigation commits, this new set of fenced frame properties will be
-  // stored in the fenced frame root FrameTreeNode in
-  // `NavigationRequest::DidCommitNavigation`.
-  //
-  // If the navigation doesn't commit (e.g. an HTTP 204 response), the fenced
-  // frame properties will not be stored in the fenced frame root.
-  std::optional<FencedFrameProperties> fenced_frame_properties_;
 
   // This navigation request should swap browsing instances as part of a test
   // reset.

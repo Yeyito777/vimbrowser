@@ -42,7 +42,7 @@ ProcessLock ProcessLock::CreateAllowAnySite(
       web_exposed_isolation_level, /*is_guest=*/false,
       /*does_site_request_dedicated_process_for_coop=*/false,
       /*is_jit_disabled=*/false, /*are_v8_optimizations_disabled=*/false,
-      /*is_pdf=*/false, /*is_fenced=*/false, browser_context_id));
+      /*is_pdf=*/false, browser_context_id));
 }
 
 // static
@@ -241,9 +241,6 @@ std::string ProcessLock::ToString() const {
 
     if (is_guest())
       ret += " guest";
-
-    if (is_fenced())
-      ret += " fenced";
 
     if (GetWebExposedIsolationInfo().is_isolated()) {
       ret += " cross-origin-isolated";

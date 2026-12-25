@@ -86,7 +86,6 @@ class CONTENT_EXPORT RenderFrameProxyHost
       public blink::mojom::RemoteFrameHost,
       public blink::mojom::RemoteMainFrameHost {
  public:
-    // Called when RemoteFrame/RemoteMainFrameHost mojo channels are bound to a
   static RenderFrameProxyHost* FromID(int process_id, int routing_id);
   static RenderFrameProxyHost* FromFrameToken(
       int process_id,

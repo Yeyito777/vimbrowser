@@ -46,8 +46,6 @@ void AddInitialUrlToPreconnectPrediction(
 }
 
 void MaybeWarmUpServiceWorker(const GURL& url, Profile* profile) {
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kSpeculativeServiceWorkerWarmUp)) {
   if (!profile) {
     return;
   }

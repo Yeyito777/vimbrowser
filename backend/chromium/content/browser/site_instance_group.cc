@@ -147,7 +147,6 @@ SiteInstanceGroup* SiteInstanceGroup::CreateForTesting(
       new BrowsingInstance(browser_context,
                            WebExposedIsolationInfo::CreateNonIsolated(),
                            /*is_guest=*/false,
-                           /*is_fenced=*/false,
                            /*is_fixed_storage_partition=*/false),
       process);
 }

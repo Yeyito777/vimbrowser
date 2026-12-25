@@ -182,8 +182,6 @@ class CONTENT_EXPORT RenderFrameImpl
       AgentSchedulingGroup& agent_scheduling_group,
       blink::WebView* web_view,
       blink::WebFrame* opener,
-      bool is_for_nested_main_frame,
-      bool is_for_scalable_page,
       blink::mojom::FrameReplicationStatePtr replication_state,
       const base::UnguessableToken& devtools_frame_token,
       mojom::CreateLocalMainFrameParamsPtr params,
@@ -236,8 +234,7 @@ class CONTENT_EXPORT RenderFrameImpl
       blink::mojom::FrameOwnerPropertiesPtr frame_owner_properties,
       bool is_on_initial_empty_document,
       const blink::DocumentToken& document_token,
-      blink::mojom::PolicyContainerPtr policy_container,
-      bool is_for_nested_main_frame);
+      blink::mojom::PolicyContainerPtr policy_container);
 
   // Just like RenderFrame::FromWebFrame but returns the implementation.
   static RenderFrameImpl* FromWebFrame(blink::WebFrame* web_frame);
@@ -251,8 +248,7 @@ class CONTENT_EXPORT RenderFrameImpl
         mojo::PendingAssociatedReceiver<mojom::Frame> frame_receiver,
         mojo::PendingAssociatedRemote<blink::mojom::AssociatedInterfaceProvider>
             associated_interface_provider,
-        const base::UnguessableToken& devtools_frame_token,
-        bool is_for_nested_main_frame);
+        const base::UnguessableToken& devtools_frame_token);
     ~CreateParams();
 
     CreateParams(CreateParams&&);
@@ -265,7 +261,6 @@ class CONTENT_EXPORT RenderFrameImpl
     mojo::PendingAssociatedRemote<blink::mojom::AssociatedInterfaceProvider>
         associated_interface_provider;
     base::UnguessableToken devtools_frame_token;
-    bool is_for_nested_main_frame;
   };
 
   using CreateRenderFrameImplFunction = RenderFrameImpl* (*)(CreateParams);
@@ -320,7 +315,6 @@ class CONTENT_EXPORT RenderFrameImpl
   void ShowVirtualKeyboard() override;
   void ExecuteJavaScript(const std::u16string& javascript) override;
   bool IsMainFrame() override;
-  bool IsInFencedFrameTree() const override;
   bool IsHidden() override;
   void BindLocalInterface(
       const std::string& interface_name,
@@ -596,7 +590,6 @@ class CONTENT_EXPORT RenderFrameImpl
   void BindMhtmlFileWriter(
       mojo::PendingAssociatedReceiver<mojom::MhtmlFileWriter> receiver);
 
-
   // Binds to the autoplay configuration service in the browser.
   void BindAutoplayConfiguration(
       mojo::PendingAssociatedReceiver<blink::mojom::AutoplayConfigurationClient>
@@ -706,8 +699,7 @@ class CONTENT_EXPORT RenderFrameImpl
       mojo::PendingAssociatedReceiver<mojom::Frame> frame_receiver,
       mojo::PendingAssociatedRemote<blink::mojom::AssociatedInterfaceProvider>
           associated_interface_provider,
-      const base::UnguessableToken& devtools_frame_token,
-      bool is_for_nested_main_frame);
+      const base::UnguessableToken& devtools_frame_token);
 
   // Functions to add and remove observers for this object.
   void AddObserver(RenderFrameObserver* observer);
@@ -879,7 +871,6 @@ class CONTENT_EXPORT RenderFrameImpl
   GURL GetLoadingUrl() const;
 
   void RegisterMojoInterfaces();
-
 
   // Build DidCommitProvisionalLoadParams based on the frame internal state.
   mojom::DidCommitProvisionalLoadParamsPtr MakeDidCommitProvisionalLoadParams(

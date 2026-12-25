@@ -27,13 +27,6 @@ bool CheckGenericSecurityRequirementsForCredentialsContainerRequest(
   // The API is not exposed in non-secure context.
   SECURITY_CHECK(window->IsSecureContext());
 
-  if (window->GetFrame()->IsInFencedFrameTree()) {
-    resolver->Reject(MakeGarbageCollected<DOMException>(
-        DOMExceptionCode::kNotAllowedError,
-        "The credential operation is not allowed in a fenced frame tree."));
-    return false;
-  }
-
   return true;
 }
 

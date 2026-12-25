@@ -614,7 +614,7 @@ bool HTMLTextAreaElement::IsValidValue(const String& candidate) const {
 }
 
 void HTMLTextAreaElement::AccessKeyAction(SimulatedClickCreationScope) {
-  Focus(FocusParams(FocusTrigger::kUserGesture));
+  Focus(FocusParams());
 }
 
 void HTMLTextAreaElement::setCols(unsigned cols) {

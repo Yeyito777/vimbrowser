@@ -48,8 +48,6 @@ class COMPONENT_EXPORT(NETWORK_CPP_WEB_PLATFORM) CSPContext {
   // doesn't match ws or wss, and |allowed_if_wildcard_does_not_match_ftp|
   // assumes
   // '*' doesn't match ftp. These two are only for logging purposes.
-  // Note that when |is_opaque_fenced_frame| is true only https scheme source
-  // will be matched and |url| might be disregarded.
   CSPCheckResult IsAllowedByCsp(
       const std::vector<mojom::ContentSecurityPolicyPtr>& policies,
       mojom::CSPDirectiveName directive_name,
@@ -57,8 +55,7 @@ class COMPONENT_EXPORT(NETWORK_CPP_WEB_PLATFORM) CSPContext {
       const GURL& url_before_redirects,
       bool has_followed_redirect,
       const mojom::SourceLocationPtr& source_location,
-      CheckCSPDisposition check_csp_disposition,
-      bool is_opaque_fenced_frame);
+      CheckCSPDisposition check_csp_disposition);
 
   // Called when IsAllowedByCsp return false. Implementer of CSPContext must
   // display an error message and send reports using |violation|.

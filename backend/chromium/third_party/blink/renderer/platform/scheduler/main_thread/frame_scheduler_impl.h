@@ -76,7 +76,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   FrameSchedulerImpl(PageSchedulerImpl* page_scheduler,
                      FrameScheduler::Delegate* delegate,
                      const LocalFrameToken& frame_token,
-                     bool is_in_embedded_frame_tree,
                      FrameScheduler::FrameType frame_type);
   FrameSchedulerImpl(const FrameSchedulerImpl&) = delete;
   FrameSchedulerImpl& operator=(const FrameSchedulerImpl&) = delete;
@@ -96,8 +95,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
 
   void SetIsAdFrame(bool is_ad_frame) override;
   bool IsAdFrame() const override;
-
-  bool IsInEmbeddedFrameTree() const override;
 
   void TraceUrlChange(const String& url) override;
   void OnTaskCompleted(TaskQueue::TaskTiming*);
@@ -196,7 +193,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
                      PageSchedulerImpl* parent_page_scheduler,
                      FrameScheduler::Delegate* delegate,
                      const LocalFrameToken& frame_token,
-                     bool is_in_embedded_frame_tree,
                      FrameScheduler::FrameType frame_type);
 
   // This will construct a subframe that is not linked to any main thread or
@@ -275,10 +271,6 @@ class PLATFORM_EXPORT FrameSchedulerImpl : public FrameScheduler,
   static MainThreadTaskQueue::QueueTraits InputBlockingQueueTraits();
 
   const FrameScheduler::FrameType frame_type_;
-
-  // Whether this scheduler is created for a frame that is contained
-  // inside an embedded frame tree. See /docs/frame_trees.md.
-  const bool is_in_embedded_frame_tree_;
 
   bool is_ad_frame_ = false;
 

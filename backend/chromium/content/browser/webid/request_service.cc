@@ -456,9 +456,6 @@ void RequestService::SetIdpSigninStatus(
     SetIdpSigninStatusCallback callback) {
   auto scoped_closure = base::ScopedClosureRunner(std::move(callback));
 
-  if (render_frame_host().IsNestedWithinFencedFrame()) {
-    return;
-  }
   // We only allow setting the IDP signin status when the subresource is loaded
   // from the same site as the document, and the document is same site with
   // all ancestors. This is to protect from an RP embedding a tracker resource
@@ -1049,7 +1046,6 @@ void RequestService::OnAccountSelected(const GURL& idp_config_url,
   IdpNetworkRequestManager::ContinueOnCallback continue_on = base::BindOnce(
       &RequestService::OnContinueOnResponseReceived,
       weak_ptr_factory_.GetWeakPtr(), idp_info.provider->Clone());
-
 
   std::vector<std::string> disclosure_shown_for;
   if (!is_sign_in) {
@@ -1981,11 +1977,6 @@ bool RequestService::ShouldTerminateRequest(
     ReportBadMessage(
         "Conditional mediation is not supported when both autofill and "
         "delegation are disabled.");
-    return true;
-  }
-
-  if (render_frame_host().IsNestedWithinFencedFrame()) {
-    ReportBadMessage("FedCM should not be allowed in fenced frame trees.");
     return true;
   }
 

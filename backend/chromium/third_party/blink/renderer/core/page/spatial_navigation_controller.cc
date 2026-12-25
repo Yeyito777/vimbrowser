@@ -388,8 +388,7 @@ void SpatialNavigationController::MoveInterestTo(Node* next_node) {
 
   element->Focus(FocusParams(SelectionBehaviorOnFocus::kReset,
                              mojom::blink::FocusType::kSpatialNavigation,
-                             nullptr, FocusOptions::Create(),
-                             FocusTrigger::kUserGesture));
+                             nullptr, FocusOptions::Create()));
   // The focused element could be changed due to elm.focus() on focus handlers.
   // So we need to update the current focused element before DispatchMouseMove.
   // This is tested in snav-applies-hover-with-focused.html.

@@ -545,16 +545,10 @@ void ServiceWorkerContextCore::RegisterServiceWorker(
     return;
   }
 
-  auto* render_frame_host = RenderFrameHostImpl::FromID(requesting_frame_id);
-  const blink::mojom::AncestorFrameType ancestor_frame_type =
-      render_frame_host && render_frame_host->IsNestedWithinFencedFrame()
-          ? blink::mojom::AncestorFrameType::kFencedFrame
-          : blink::mojom::AncestorFrameType::kNormalFrame;
-
   was_service_worker_registered_ = true;
   job_coordinator_->Register(
       script_url, options, key, std::move(outside_fetch_client_settings_object),
-      requesting_frame_id, ancestor_frame_type,
+      requesting_frame_id,
       base::BindOnce(&ServiceWorkerContextCore::RegistrationComplete,
                      AsWeakPtr(), options.scope, key, std::move(callback)),
       policy_container_policies);
@@ -696,7 +690,6 @@ void ServiceWorkerContextCore::AddWarmUpRequest(
     const blink::StorageKey& key,
     ServiceWorkerContext::WarmUpServiceWorkerCallback callback) {
   // The queue length of the navigation candidate URLs.
-  constexpr size_t kRequestQueueLength = 100;
   constexpr size_t kRequestQueueLength = 100;
 
   // Erase redundant warm-up requests.

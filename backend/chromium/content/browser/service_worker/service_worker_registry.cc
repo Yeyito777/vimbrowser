@@ -236,7 +236,6 @@ ServiceWorkerRegistry::~ServiceWorkerRegistry() = default;
 void ServiceWorkerRegistry::CreateNewRegistration(
     blink::mojom::ServiceWorkerRegistrationOptions options,
     const blink::StorageKey& key,
-    blink::mojom::AncestorFrameType ancestor_frame_type,
     NewRegistrationCallback callback) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
@@ -248,20 +247,19 @@ void ServiceWorkerRegistry::CreateNewRegistration(
         base::BindOnce(
             &ServiceWorkerRegistry::CreateNewRegistrationWithBucketInfo,
             weak_factory_.GetWeakPtr(), std::move(options), key,
-            ancestor_frame_type, std::move(callback)));
+            std::move(callback)));
   } else {
     CreateInvokerAndStartRemoteCall(
         &storage::mojom::ServiceWorkerStorageControl::GetNewRegistrationId,
         base::BindOnce(&ServiceWorkerRegistry::DidGetNewRegistrationId,
                        weak_factory_.GetWeakPtr(), std::move(options), key,
-                       ancestor_frame_type, std::move(callback)));
+                       std::move(callback)));
   }
 }
 
 void ServiceWorkerRegistry::CreateNewRegistrationWithBucketInfo(
     blink::mojom::ServiceWorkerRegistrationOptions options,
     const blink::StorageKey& key,
-    blink::mojom::AncestorFrameType ancestor_frame_type,
     NewRegistrationCallback callback,
     storage::QuotaErrorOr<storage::BucketInfo> result) {
   // Return nullptr if `UpdateOrCreateBucket` fails.
@@ -273,7 +271,7 @@ void ServiceWorkerRegistry::CreateNewRegistrationWithBucketInfo(
       &storage::mojom::ServiceWorkerStorageControl::GetNewRegistrationId,
       base::BindOnce(&ServiceWorkerRegistry::DidGetNewRegistrationId,
                      weak_factory_.GetWeakPtr(), std::move(options), key,
-                     ancestor_frame_type, std::move(callback)));
+                     std::move(callback)));
 }
 
 void ServiceWorkerRegistry::CreateNewVersion(
@@ -572,7 +570,6 @@ void ServiceWorkerRegistry::StoreRegistration(
   data->script_response_time = version->GetInfo().script_response_time;
   for (const blink::mojom::WebFeature feature : version->used_features())
     data->used_features.push_back(feature);
-  data->ancestor_frame_type = registration->ancestor_frame_type();
   if (version->router_evaluator()) {
     data->router_rules = version->router_evaluator()->rules();
   }
@@ -1153,8 +1150,7 @@ ServiceWorkerRegistry::GetOrCreateRegistration(
   blink::mojom::ServiceWorkerRegistrationOptions options(
       data.scope, data.script_type, data.update_via_cache);
   registration = ServiceWorkerRegistration::Create(
-      options, data.key, data.registration_id, context_->AsWeakPtr(),
-      data.ancestor_frame_type);
+      options, data.key, data.registration_id, context_->AsWeakPtr());
   registration->SetStored();
   registration->set_resources_total_size(data.resources_total_size);
   registration->set_last_update_check(data.last_update_check);
@@ -1799,7 +1795,6 @@ void ServiceWorkerRegistry::DidGetUserDataForAllRegistrations(
 void ServiceWorkerRegistry::DidGetNewRegistrationId(
     blink::mojom::ServiceWorkerRegistrationOptions options,
     const blink::StorageKey& key,
-    blink::mojom::AncestorFrameType ancestor_frame_type,
     NewRegistrationCallback callback,
     int64_t registration_id) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -1808,8 +1803,7 @@ void ServiceWorkerRegistry::DidGetNewRegistrationId(
     return;
   }
   std::move(callback).Run(ServiceWorkerRegistration::Create(
-      std::move(options), key, registration_id, context_->AsWeakPtr(),
-      ancestor_frame_type));
+      std::move(options), key, registration_id, context_->AsWeakPtr()));
 }
 
 void ServiceWorkerRegistry::DidGetNewVersionId(

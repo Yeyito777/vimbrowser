@@ -86,11 +86,8 @@ class WebContentsDevToolsAgentHost::AutoAttacher
     if (rfhi->IsInBackForwardCache())
       return;
     FrameTreeNode* ftn = rfhi->frame_tree_node();
-    // We're interested only in main frames, with the exception of fenced frames
-    // that are reported as regular subframes via FrameAutoAttacher.
+    // We're interested only in main frames.
     if (!ftn->IsMainFrame())
-      return;
-    if (ftn->IsFencedFrameRoot())
       return;
 
     hosts.insert(RenderFrameDevToolsAgentHost::GetOrCreateFor(ftn));

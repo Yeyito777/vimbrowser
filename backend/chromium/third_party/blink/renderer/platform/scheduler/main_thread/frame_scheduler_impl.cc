@@ -89,13 +89,11 @@ void UpdatePriority(MainThreadTaskQueue* task_queue) {
 FrameSchedulerImpl::FrameSchedulerImpl(PageSchedulerImpl* parent_page_scheduler,
                                        FrameScheduler::Delegate* delegate,
                                        const LocalFrameToken& frame_token,
-                                       bool is_in_embedded_frame_tree,
                                        FrameScheduler::FrameType frame_type)
     : FrameSchedulerImpl(parent_page_scheduler->GetMainThreadScheduler(),
                          parent_page_scheduler,
                          delegate,
                          frame_token,
-                         is_in_embedded_frame_tree,
                          frame_type) {}
 
 FrameSchedulerImpl::FrameSchedulerImpl(
@@ -103,10 +101,8 @@ FrameSchedulerImpl::FrameSchedulerImpl(
     PageSchedulerImpl* parent_page_scheduler,
     FrameScheduler::Delegate* delegate,
     const LocalFrameToken& frame_token,
-    bool is_in_embedded_frame_tree,
     FrameScheduler::FrameType frame_type)
     : frame_type_(frame_type),
-      is_in_embedded_frame_tree_(is_in_embedded_frame_tree),
       tracing_track_(
           GetLocalFrameTracingTrack(frame_token,
                                     frame_type == FrameType::kMainFrame)),
@@ -202,7 +198,6 @@ FrameSchedulerImpl::FrameSchedulerImpl()
                          /*parent_page_scheduler=*/nullptr,
                          /*delegate=*/nullptr,
                          LocalFrameToken(),
-                         /*is_in_embedded_frame_tree=*/false,
                          FrameType::kSubframe) {}
 
 FrameSchedulerImpl::~FrameSchedulerImpl() {
@@ -313,10 +308,6 @@ void FrameSchedulerImpl::SetIsAdFrame(bool is_ad_frame) {
 
 bool FrameSchedulerImpl::IsAdFrame() const {
   return is_ad_frame_;
-}
-
-bool FrameSchedulerImpl::IsInEmbeddedFrameTree() const {
-  return is_in_embedded_frame_tree_;
 }
 
 bool FrameSchedulerImpl::IsCrossOriginToNearestMainFrame() const {
@@ -553,15 +544,13 @@ blink::PageScheduler* FrameSchedulerImpl::GetPageScheduler() const {
 
 void FrameSchedulerImpl::DidStartProvisionalLoad() {
   main_thread_scheduler_->DidStartProvisionalLoad(
-      frame_type_ == FrameScheduler::FrameType::kMainFrame &&
-      !is_in_embedded_frame_tree_);
+      frame_type_ == FrameScheduler::FrameType::kMainFrame);
 }
 
 void FrameSchedulerImpl::DidCommitProvisionalLoad(
     bool is_web_history_inert_commit,
     NavigationType navigation_type) {
-  bool is_outermost_main_frame =
-      GetFrameType() == FrameType::kMainFrame && !is_in_embedded_frame_tree_;
+  bool is_outermost_main_frame = GetFrameType() == FrameType::kMainFrame;
   bool is_same_document = navigation_type == NavigationType::kSameDocument;
 
   if (!is_same_document) {
@@ -860,8 +849,7 @@ void FrameSchedulerImpl::OnMainFrameInteractive() {
 void FrameSchedulerImpl::OnFirstMeaningfulPaint() {
   waiting_for_meaningful_paint_ = false;
 
-  if (GetFrameType() != FrameScheduler::FrameType::kMainFrame ||
-      is_in_embedded_frame_tree_) {
+  if (GetFrameType() != FrameScheduler::FrameType::kMainFrame) {
     return;
   }
 

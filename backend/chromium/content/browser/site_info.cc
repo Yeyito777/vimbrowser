@@ -149,7 +149,6 @@ bool CheckShouldDisableV8Optimization(
 SiteInfo SiteInfo::CreateForErrorPage(
     const StoragePartitionConfig storage_partition_config,
     bool is_guest,
-    bool is_fenced,
     const WebExposedIsolationInfo& web_exposed_isolation_info,
     WebExposedIsolationLevel web_exposed_isolation_level,
     const std::optional<AgentClusterKey::CrossOriginIsolationKey>&
@@ -173,7 +172,7 @@ SiteInfo SiteInfo::CreateForErrorPage(
       web_exposed_isolation_level, is_guest,
       false /* does_site_request_dedicated_process_for_coop */,
       false /* is_jit_disabled */, false /* are_v8_optimizations_disabled */,
-      false /* is_pdf */, is_fenced, browser_context_id);
+      false /* is_pdf */, browser_context_id);
 }
 
 // static
@@ -213,8 +212,7 @@ SiteInfo SiteInfo::CreateForDefaultSiteInstance(
                   web_exposed_isolation_level, isolation_context.is_guest(),
                   /*does_site_request_dedicated_process_for_coop=*/false,
                   is_jit_disabled, are_v8_optimizations_disabled,
-                  /*is_pdf=*/false, isolation_context.is_fenced(),
-                  browser_context->UniqueId());
+                  /*is_pdf=*/false, browser_context->UniqueId());
 }
 
 // static
@@ -313,8 +311,7 @@ SiteInfo SiteInfo::Create(const IsolationContext& isolation_context,
   if (url_info.url.SchemeIs(kChromeErrorScheme)) {
     return CreateForErrorPage(
         storage_partition_config.value(),
-        /*is_guest=*/isolation_context.is_guest(),
-        /*is_fenced=*/isolation_context.is_fenced(), web_exposed_isolation_info,
+        /*is_guest=*/isolation_context.is_guest(), web_exposed_isolation_info,
         web_exposed_isolation_level, url_info.cross_origin_isolation_key,
         isolation_context.browser_context()->UniqueId());
   }
@@ -331,7 +328,6 @@ SiteInfo SiteInfo::Create(const IsolationContext& isolation_context,
                   isolation_context.is_guest(),
                   does_site_request_dedicated_process_for_coop, is_jitless,
                   are_v8_optimizations_disabled, url_info.is_pdf,
-                  isolation_context.is_fenced(),
                   isolation_context.browser_context()->UniqueId());
 }
 
@@ -353,7 +349,6 @@ SiteInfo::SiteInfo(const AgentClusterKey& agent_cluster_key,
                    bool is_jit_disabled,
                    bool are_v8_optimizations_disabled,
                    bool is_pdf,
-                   bool is_fenced,
                    const std::string& browser_context_id)
     : site_url_(site_url),
       agent_cluster_key_(agent_cluster_key),
@@ -368,7 +363,6 @@ SiteInfo::SiteInfo(const AgentClusterKey& agent_cluster_key,
       is_jit_disabled_(is_jit_disabled),
       are_v8_optimizations_disabled_(are_v8_optimizations_disabled),
       is_pdf_(is_pdf),
-      is_fenced_(is_fenced),
       browser_context_id_(browser_context_id) {
   DCHECK(is_sandboxed_ ||
          unique_sandbox_id_ == UrlInfo::kInvalidUniqueSandboxId);
@@ -393,7 +387,6 @@ SiteInfo::SiteInfo(BrowserContext* browser_context)
                /*is_jit_disabled=*/false,
                /*are_v8_optimizations_disabled=*/false,
                /*is_pdf=*/false,
-               /*is_fenced=*/false,
                browser_context->UniqueId()) {}
 
 // static
@@ -404,14 +397,14 @@ auto SiteInfo::MakeSecurityPrincipalKey(const SiteInfo& site_info) {
   // site-isolated due to COOP should still share a SiteInstance with other
   // same-site frames in the BrowsingInstance, even if those frames lack the
   // COOP isolation request.
-  return std::tie(
-      site_info.site_url_.possibly_invalid_spec(), site_info.is_sandboxed_,
-      site_info.unique_sandbox_id_, site_info.storage_partition_config_,
-      site_info.web_exposed_isolation_info_,
-      site_info.web_exposed_isolation_level_, site_info.is_guest_,
-      site_info.is_jit_disabled_, site_info.are_v8_optimizations_disabled_,
-      site_info.is_pdf_, site_info.is_fenced_, site_info.agent_cluster_key_,
-      site_info.browser_context_id_);
+  return std::tie(site_info.site_url_.possibly_invalid_spec(),
+                  site_info.is_sandboxed_, site_info.unique_sandbox_id_,
+                  site_info.storage_partition_config_,
+                  site_info.web_exposed_isolation_info_,
+                  site_info.web_exposed_isolation_level_, site_info.is_guest_,
+                  site_info.is_jit_disabled_,
+                  site_info.are_v8_optimizations_disabled_, site_info.is_pdf_,
+                  site_info.agent_cluster_key_, site_info.browser_context_id_);
 }
 
 const StoragePartitionConfig& SiteInfo::GetStoragePartitionConfig() const {
@@ -450,10 +443,10 @@ SiteInfo SiteInfo::GetNonOriginKeyedEquivalentForMetrics(
     // SiteInfo.
     GURL process_lock_url;
     if (policy->GetMatchingProcessIsolatedOrigin(
-            IsolationContext(
-                BrowsingInstanceId(0), isolation_context.browser_context(),
-                isolation_context.is_guest(), isolation_context.is_fenced(),
-                isolation_context.default_isolation_state()),
+            IsolationContext(BrowsingInstanceId(0),
+                             isolation_context.browser_context(),
+                             isolation_context.is_guest(),
+                             isolation_context.default_isolation_state()),
             agent_cluster_key_.GetOrigin(),
             false /* origin_requests_isolation */, &result_origin)) {
       process_lock_url = result_origin.GetURL();
@@ -506,7 +499,7 @@ bool SiteInfo::IsExactMatch(const SiteInfo& other) const {
           other.does_site_request_dedicated_process_for_coop_ &&
       is_jit_disabled_ == other.is_jit_disabled_ &&
       are_v8_optimizations_disabled_ == other.are_v8_optimizations_disabled_ &&
-      is_pdf_ == other.is_pdf_ && is_fenced_ == other.is_fenced_ &&
+      is_pdf_ == other.is_pdf_ &&
       agent_cluster_key_ == other.agent_cluster_key_ &&
       browser_context_id_ == other.browser_context_id_;
 
@@ -532,7 +525,7 @@ auto SiteInfo::MakeProcessLockComparisonKey() const {
   // (presumably).
   return std::tie(is_sandboxed_, unique_sandbox_id_, is_pdf_, is_guest_,
                   web_exposed_isolation_info_, web_exposed_isolation_level_,
-                  storage_partition_config_, is_fenced_, agent_cluster_key_,
+                  storage_partition_config_, agent_cluster_key_,
                   browser_context_id_);
 }
 
@@ -628,10 +621,6 @@ std::string SiteInfo::GetDebugString() const {
     if (storage_partition_config_.in_memory()) {
       debug_string += ", in-memory";
     }
-  }
-
-  if (is_fenced_) {
-    debug_string += ", is_fenced";
   }
 
   if (agent_cluster_key_.GetCrossOriginIsolationKey().has_value()) {
@@ -747,7 +736,6 @@ void SiteInfo::WriteIntoTrace(perfetto::TracedValue context) const {
                                        : url::Origin());
   dict.Add("is_sandboxed", is_sandboxed_);
   dict.Add("is_guest", is_guest_);
-  dict.Add("is_fenced", is_fenced_);
 }
 
 bool SiteInfo::is_error_page() const {

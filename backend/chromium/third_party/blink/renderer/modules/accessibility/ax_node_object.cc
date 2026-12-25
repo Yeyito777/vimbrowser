@@ -6323,7 +6323,7 @@ bool AXNodeObject::OnNativeFocusAction() {
   }
 #endif
 
-  element->Focus(FocusParams(FocusTrigger::kUserGesture));
+  element->Focus(FocusParams());
 
   // Calling NotifyUserActivation here allows the browser to activate features
   // that need user activation, such as showing an autofill suggestion.

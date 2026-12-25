@@ -53,13 +53,6 @@ bool AllowedToPropagateToParent(
   if (params->for_focused_editable)
     return true;
 
-  // TODO(bokan): For now, we'll do the safe thing and just block all other
-  // types of scrollIntoView from propagating out of a fenced frame but we may
-  // need to loosen this if we find other critical use cases.
-  // https://crbug.com/1324816.
-  if (from_frame.IsFencedFrameRoot())
-    return false;
-
   if (!params->cross_origin_boundaries) {
     Frame* parent_frame = from_frame.Tree().Parent();
     if (parent_frame &&
@@ -196,11 +189,7 @@ BubblingScrollResult PerformBubblingScrollIntoViewWithResult(
     // this scroll-into-view is for focusing an editable. We do this so
     // that we can allow a smooth "scroll and zoom" animation to do the final
     // scroll in cases like scrolling a focused editable box into view.
-    // TODO(bokan): Ensure a fenced frame doesn't get a global root scroller
-    // and then remove the !IsInFencedFrameTree condition.
-    // https://crbug.com/1314858
-    if (!current_box->GetFrame()->IsInFencedFrameTree() &&
-        params->for_focused_editable && current_box->IsGlobalRootScroller()) {
+    if (params->for_focused_editable && current_box->IsGlobalRootScroller()) {
       break;
     }
 

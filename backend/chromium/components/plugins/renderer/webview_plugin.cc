@@ -252,7 +252,6 @@ WebViewPlugin::WebViewHelper::WebViewHelper(
   web_view_ = WebView::Create(
       /*client=*/this,
       /*is_hidden=*/false,
-      /*fenced_frame_mode=*/std::nullopt,
       /*compositing_enabled=*/false,
       /*widgets_never_composited=*/false,
       /*opener=*/nullptr, mojo::NullAssociatedReceiver(),

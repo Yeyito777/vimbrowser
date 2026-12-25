@@ -31,11 +31,10 @@ enum class ErrorNavigationTrigger {
   // Caused by the Credentialed subresource check blocked.
   kCredentialedSubresourceBlocked,
 
-  // Caused by the permission policy of fenced frames being blocked.
-  kFencedFramesPermissionPolicyBlocked,
+  // kFencedFramesPermissionPolicyBlocked = 5 was removed.
 
   // Caused by the content decoder data pipe creation failing.
-  kContentDecoderDataPipeCreationFailed,
+  kContentDecoderDataPipeCreationFailed = 6,
 
   // The response should not be rendered (e.g. a download).
   kShouldNotRenderResponse,

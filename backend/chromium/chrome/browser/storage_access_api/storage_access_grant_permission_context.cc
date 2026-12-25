@@ -285,7 +285,6 @@ void StorageAccessGrantPermissionContext::DecidePermission(
       url::Origin::Create(request_data->embedding_origin);
 
   if (rfh->GetLastCommittedOrigin().opaque() || rfh->IsCredentialless() ||
-      rfh->IsNestedWithinFencedFrame() ||
       rfh->IsSandboxed(
           network::mojom::WebSandboxFlags::kStorageAccessByUserActivation) ||
       rfh->GetStorageKey().ForbidsUnpartitionedStorageAccess()) {
@@ -295,11 +294,11 @@ void StorageAccessGrantPermissionContext::DecidePermission(
     RecordOutcomeSample(RequestOutcome::kDeniedByPrerequisites,
                         requesting_site);
     mojo::ReportBadMessage(
-        "requestStorageAccess: Must not be called by a fenced frame, iframe "
+        "requestStorageAccess: Must not be called by an iframe "
         "with an opaque origin, credentialless iframe, or sandboxed iframe");
     std::move(callback).Run(content::PermissionResult(
         blink::mojom::PermissionStatus::DENIED,
-        content::PermissionStatusSource::FENCED_FRAME));
+        content::PermissionStatusSource::UNSPECIFIED));
     return;
   }
 

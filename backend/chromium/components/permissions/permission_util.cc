@@ -490,7 +490,6 @@ bool PermissionUtil::CanPermissionRequestIgnoreStatus(
     case content::PermissionStatusSource::KILL_SWITCH:
     case content::PermissionStatusSource::ACTOR_OVERRIDE:
     case content::PermissionStatusSource::FEATURE_POLICY:
-    case content::PermissionStatusSource::FENCED_FRAME:
     case content::PermissionStatusSource::INSECURE_ORIGIN:
     case content::PermissionStatusSource::VIRTUAL_URL_DIFFERENT_ORIGIN:
     case content::PermissionStatusSource::HEURISTIC_GRANT:

@@ -53,21 +53,18 @@ class CONTENT_EXPORT SiteInfo : public SecurityPrincipal {
   // Helper to create a SiteInfo that will be used for an error page.  This is
   // used only when error page isolation is enabled.  Note that when site
   // isolation for guests is enabled, an error page SiteInfo may also be
-  // associated with a guest. Similarly, when process isolation for fenced
-  // frames is enabled, error pages inside fenced frames will be isolated from
-  // embedders.
+  // associated with a guest.
   //
   // `web_exposed_isolation_info` and `cross_origin_isolation_key` describe the
   // isolation state of the error page. Top-level error pages use a non-isolated
   // WebExposedIsolationInfo and CrossOriginIsolationKey, while subframes and
-  // embedded content (including fenced frames, protals, etc.) will inherit the
+  // embedded content will inherit the
   // WebExposedIsolationInfo value from their embedder and may inherit the
   // CrossOriginIsolationKey (depending on whether cross-origin isolation was
   // enabled by COOP+COEP or DIP).
   static SiteInfo CreateForErrorPage(
       const StoragePartitionConfig storage_partition_config,
       bool is_guest,
-      bool is_fenced,
       const WebExposedIsolationInfo& web_exposed_isolation_info,
       WebExposedIsolationLevel web_exposed_isolation_level,
       const std::optional<AgentClusterKey::CrossOriginIsolationKey>&
@@ -189,7 +186,6 @@ class CONTENT_EXPORT SiteInfo : public SecurityPrincipal {
            bool is_jit_disabled,
            bool are_v8_optimizations_disabled,
            bool is_pdf,
-           bool is_fenced,
            const std::string& browser_context_id);
   SiteInfo() = delete;
   SiteInfo(const SiteInfo& rhs);
@@ -325,7 +321,6 @@ class CONTENT_EXPORT SiteInfo : public SecurityPrincipal {
     return are_v8_optimizations_disabled_;
   }
   bool is_pdf() const { return is_pdf_; }
-  bool is_fenced() const { return is_fenced_; }
 
   // See comments on `does_site_request_dedicated_process_for_coop_` for more
   // details.
@@ -498,13 +493,6 @@ class CONTENT_EXPORT SiteInfo : public SecurityPrincipal {
 
   // Indicates that this SiteInfo is for PDF content.
   bool is_pdf_ = false;
-
-  // Indicates that this SiteInfo is for content inside a fenced frame. We use
-  // just a bool as opposed to a GUID here in order to group same-origin fenced
-  // frames together. See more details around fenced frame process isolation
-  // here:
-  // https://github.com/WICG/fenced-frame/blob/master/explainer/process_isolation.md.
-  bool is_fenced_ = false;
 
   // Unique id of the BrowserContext. SiteInfos associated with different
   // BrowserContexts should be considered distinct security principals.

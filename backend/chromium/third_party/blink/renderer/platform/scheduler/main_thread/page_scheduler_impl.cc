@@ -336,10 +336,9 @@ void PageSchedulerImpl::RegisterFrameSchedulerImpl(
 std::unique_ptr<blink::FrameScheduler> PageSchedulerImpl::CreateFrameScheduler(
     FrameScheduler::Delegate* delegate,
     const LocalFrameToken& frame_token,
-    bool is_in_embedded_frame_tree,
     FrameScheduler::FrameType frame_type) {
   auto frame_scheduler = std::make_unique<FrameSchedulerImpl>(
-      this, delegate, frame_token, is_in_embedded_frame_tree, frame_type);
+      this, delegate, frame_token, frame_type);
   RegisterFrameSchedulerImpl(frame_scheduler.get());
   return frame_scheduler;
 }
@@ -457,7 +456,6 @@ bool PageSchedulerImpl::IsWaitingForMainFrameContentfulPaint() const {
   return std::ranges::any_of(
       frame_schedulers_, [](const FrameSchedulerImpl* fs) {
         return fs->IsWaitingForContentfulPaint() &&
-               !fs->IsInEmbeddedFrameTree() &&
                fs->GetFrameType() == FrameScheduler::FrameType::kMainFrame;
       });
 }
@@ -466,7 +464,6 @@ bool PageSchedulerImpl::IsWaitingForMainFrameMeaningfulPaint() const {
   return std::ranges::any_of(
       frame_schedulers_, [](const FrameSchedulerImpl* fs) {
         return fs->IsWaitingForMeaningfulPaint() &&
-               !fs->IsInEmbeddedFrameTree() &&
                fs->GetFrameType() == FrameScheduler::FrameType::kMainFrame;
       });
 }

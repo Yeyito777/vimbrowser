@@ -122,8 +122,7 @@ bool CheckContentSecurityPolicyForPreload(
 
       if (!network::CheckCSPSourceList(directive, *it->second, link->href,
                                        *(policy->self_origin),
-                                       /*has_followed_redirect=*/false,
-                                       /*is_opaque_fenced_frame=*/false)) {
+                                       /*has_followed_redirect=*/false)) {
         // TODO(crbug.com/40218207): Report CSP violation once the final
         // response is received.
         return false;

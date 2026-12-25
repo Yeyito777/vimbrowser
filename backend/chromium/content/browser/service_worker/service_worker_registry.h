@@ -23,7 +23,6 @@
 #include "content/common/content_export.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "storage/browser/quota/storage_policy_observer.h"
-#include "third_party/blink/public/mojom/service_worker/service_worker_ancestor_frame_type.mojom.h"
 
 namespace blink {
 class StorageKey;
@@ -113,7 +112,6 @@ class CONTENT_EXPORT ServiceWorkerRegistry {
   void CreateNewRegistration(
       blink::mojom::ServiceWorkerRegistrationOptions options,
       const blink::StorageKey& key,
-      blink::mojom::AncestorFrameType ancestor_frame_type,
       NewRegistrationCallback callback);
 
   // Create a new instance of ServiceWorkerVersion which is associated with the
@@ -332,7 +330,6 @@ class CONTENT_EXPORT ServiceWorkerRegistry {
   void CreateNewRegistrationWithBucketInfo(
       blink::mojom::ServiceWorkerRegistrationOptions options,
       const blink::StorageKey& key,
-      blink::mojom::AncestorFrameType ancestor_frame_type,
       NewRegistrationCallback callback,
       storage::QuotaErrorOr<storage::BucketInfo> result);
 
@@ -438,7 +435,6 @@ class CONTENT_EXPORT ServiceWorkerRegistry {
   void DidGetNewRegistrationId(
       blink::mojom::ServiceWorkerRegistrationOptions options,
       const blink::StorageKey& key,
-      blink::mojom::AncestorFrameType ancestor_frame_type,
       NewRegistrationCallback callback,
       int64_t registration_id);
 

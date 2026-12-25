@@ -230,7 +230,6 @@ enum class CrashRepHandlingOutcome {
 };
 // LINT.ThenChange(//tools/metrics/histograms/enums.xml:CrashRepHandlingOutcome)
 
-
 using LifecycleState = RenderFrameHost::LifecycleState;
 using LifecycleStateImpl = RenderFrameHostImpl::LifecycleStateImpl;
 
@@ -366,7 +365,6 @@ base::flat_set<WebContentsImpl*> GetAllOpeningWebContents(
   }
   return result;
 }
-
 
 // Store a set of fullscreen WebContents and metadata for the browser context.
 // Storing this information on the browser context is done for two reasons. One,
@@ -797,7 +795,6 @@ class WebContentsImpl::WebContentsDestructionObserver
   raw_ptr<WebContentsImpl> owner_;
 };
 
-
 // WebContentsObserverList -----------------------------------------------------
 WebContentsImpl::WebContentsObserverList::WebContentsObserverList() = default;
 WebContentsImpl::WebContentsObserverList::~WebContentsObserverList() = default;
@@ -869,7 +866,6 @@ class WebContentsOfBrowserContext : public base::SupportsUserData::Data {
     }
     SCOPED_CRASH_KEY_STRING256("shutdown", "web_contents/owner", owner);
 
-
     NOTREACHED()
         << "BrowserContext is getting destroyed without first closing all "
         << "WebContents (for more info see https://crbug.com/1376879#c44); "
@@ -924,8 +920,7 @@ WebContentsImpl::WebContentsImpl(BrowserContext* browser_context)
                           this,
                           this,
                           this,
-                          this,
-                          FrameTree::Type::kPrimary),
+                          this),
       primary_main_frame_process_status_(
           base::TERMINATION_STATUS_STILL_RUNNING),
       primary_main_frame_process_error_code_(0),
@@ -1032,7 +1027,6 @@ WebContentsImpl::~WebContentsImpl() {
   }
 
   observers_.NotifyObservers(&WebContentsObserver::WebContentsDestroyed);
-
 
   observers_.NotifyObservers(&WebContentsObserver::ResetWebContents);
   SetDelegate(nullptr);
@@ -1349,7 +1343,6 @@ std::vector<RenderFrameHostImpl*> WebContentsImpl::GetOutermostMainFrames() {
   return result;
 }
 
-
 void WebContentsImpl::ExecutePageBroadcastMethod(
     PageBroadcastMethodCallback callback) {
   OPTIONAL_TRACE_EVENT0("content",
@@ -1555,7 +1548,6 @@ void WebContentsImpl::RequestAXTreeSnapshot(AXTreeSnapshotCallback callback,
           case AXTreeSnapshotPolicy::kSameOriginDirectDescendants:
             if (GetPrimaryMainFrame()->GetSiteInstance() !=
                     rfh->GetSiteInstance() ||
-                rfh->IsFencedFrameRoot() ||
                 !GetPrimaryMainFrame()
                      ->GetLastCommittedOrigin()
                      .IsSameOriginWith(rfh->GetLastCommittedOrigin())) {
@@ -1710,7 +1702,6 @@ bool WebContentsImpl::ShouldOverrideUserAgentForRendererInitiatedNavigation() {
   return should_override_user_agent_in_new_tabs_;
 }
 
-
 const std::u16string& WebContentsImpl::GetTitle() {
   WebUI* our_web_ui =
       GetRenderManager()->speculative_frame_host()
@@ -1832,7 +1823,6 @@ WebContentsImpl::GetCaptureHandleConfig() {
 bool WebContentsImpl::IsBeingCaptured() {
   return visible_capturer_count_ + hidden_capturer_count_ > 0;
 }
-
 
 bool WebContentsImpl::IsAudioMuted() {
   return audio_stream_factory_ && audio_stream_factory_->IsMuted();
@@ -2106,7 +2096,6 @@ WebContentsImpl::GetPictureInPictureOptions() const {
   return picture_in_picture_options_;
 }
 
-
 void WebContentsImpl::WasOccluded() {
   TRACE_EVENT0("content", "WebContentsImpl::WasOccluded");
   UpdateVisibilityAndNotifyPageAndView(Visibility::OCCLUDED);
@@ -2262,8 +2251,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
 
   prefs.viewport_enabled = command_line.HasSwitch(switches::kEnableViewport);
 
-
-
   if (GetController().GetVisibleEntry() &&
       GetController().GetVisibleEntry()->GetIsOverridingUserAgent()) {
     prefs.viewport_meta_enabled = false;
@@ -2275,8 +2262,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
   if (is_spatial_navigation_disabled_) {
     prefs.spatial_navigation_enabled = false;
   }
-
-
 
   prefs.disable_reading_from_canvas =
       command_line.HasSwitch(switches::kDisableReadingFromCanvas);
@@ -3186,7 +3171,6 @@ void WebContentsImpl::UpdateVisibilityAndNotifyPageAndView(
   }
 }
 
-
 bool WebContentsImpl::IsFullscreen() {
   return delegate_ && delegate_->IsFullscreenForTabOrPending(this);
 }
@@ -3202,14 +3186,6 @@ void WebContentsImpl::RequestToLockPointer(
     bool last_unlocked_by_target) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::RequestPointerLock",
                         "render_widget_host", render_widget_host);
-  if (render_widget_host->frame_tree()->is_fenced_frame()) {
-    // The renderer should have checked and disallowed the request for fenced
-    // frames in PointerLockController and dispatched pointerlockerror. Ignore
-    // the request and mark it as bad if it didn't happen for some reason.
-    ReceivedBadMessage(render_widget_host->GetProcess(),
-                       bad_message::WCI_REQUEST_LOCK_MOUSE_FENCED_FRAME);
-    return;
-  }
   if (pointer_lock_widget_) {
     render_widget_host->GotResponseToPointerLockRequest(
         blink::mojom::PointerLockResult::kAlreadyLocked);
@@ -4126,24 +4102,10 @@ WebContents* WebContentsImpl::OpenURL(
       // node within this WebContents. Note: this WebContents could be hosting
       // multiple frame trees so it's not enough to check against
       // this->primary_frame_tree_. Check against page_delegate(), which is
-      // always a WebContentsImpl, while delegate() may be implemented by
-      // something else such as for fenced frame trees.
+      // always a WebContentsImpl.
       FrameTree& frame_tree = frame_tree_node->frame_tree();
       CHECK_EQ(frame_tree.page_delegate(), this);
 
-      // Fenced frame navigations are hidden from embedders. If the navigation
-      // is targeting a frame in a fenced frame tree, we shouldn't run that
-      // navigation through the embedder delegate. Embedder implementations of
-      // `WebContentsDelegate::OpenURLFromTab` assume that the primary
-      // frame tree Navigation controller should be used for navigating.
-      // Instead, we just navigate directly on the relevant frame
-      // tree.
-      if (frame_tree_node->IsInFencedFrameTree()) {
-        DCHECK_EQ(params.disposition, WindowOpenDisposition::CURRENT_TAB);
-        frame_tree.controller().LoadURLWithParams(
-            NavigationController::LoadURLParams(params));
-        return this;
-      }
     } else {
       // If the node doesn't exist it was probably removed from its frame tree.
       // In that case, abort since continuing would navigate the root frame.
@@ -4663,7 +4625,6 @@ WebContents* WebContentsImpl::GetFirstWebContentsInLiveOriginalOpenerChain() {
                     : nullptr;
 }
 
-
 int WebContentsImpl::DownloadImageFromAxNode(const ui::AXTreeID tree_id,
                                              const ui::AXNodeID node_id,
                                              const gfx::Size& preferred_size,
@@ -5159,7 +5120,6 @@ void WebContentsImpl::NotifyNavigationStateChangedFromController(
   NotifyNavigationStateChanged(changed_flags);
 }
 
-
 input::TouchEmulator* WebContentsImpl::GetTouchEmulator(
     bool create_if_necessary) {
   CHECK(rwh_input_event_router_);
@@ -5190,7 +5150,6 @@ void WebContentsImpl::DidNavigateMainFramePreCommit(
   if (!is_primary_mainframe) {
     return;
   }
-
 
   if (navigation_is_within_page) {
     return;
@@ -5298,18 +5257,8 @@ void WebContentsImpl::DidNavigateAnyFramePostCommit(
   // we want to guard the dialog cancellations below.
   const bool is_active = render_frame_host->IsActive();
 
-  // If we navigate off the active non-fenced frame page, close all JavaScript
-  // dialogs. We do not cancel the dialogs for fenced frames because it can be
-  // used as a communication channel. Please see also:
-  // RenderFrameHostManager::UnloadOldFrame in
-  // content/browser/renderer_host/render_frame_host_manager.cc
-  //
-  // TODO(crbug.com/40215909): Note that fenced frames cannot open modal dialogs
-  // so this only affects dialogs outside the fenced frame tree. If this is ever
-  // changed then the navigation should be deferred till the dialog from within
-  // the fenced frame is open.
-  if (is_active && !render_frame_host->IsNestedWithinFencedFrame() &&
-      !details.is_same_document) {
+  // If we navigate off the active page, close all JavaScript dialogs.
+  if (is_active && !details.is_same_document) {
     CancelActiveAndPendingDialogs();
   }
 
@@ -5592,7 +5541,6 @@ blink::ColorProviderColorMaps WebContentsImpl::GetColorProviderColorMaps()
           forced_colors_source->GetColorMode(), forced_colors)};
 }
 
-
 void WebContentsImpl::DOMContentLoaded(RenderFrameHostImpl* render_frame_host) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::DOMContentLoaded",
                         "render_frame_host", render_frame_host);
@@ -5749,7 +5697,6 @@ void WebContentsImpl::OnServiceWorkerAccessed(
       &WebContentsObserver::OnServiceWorkerAccessed;
   observers_.NotifyObservers(func, navigation, scope, allowed);
 }
-
 
 void WebContentsImpl::UpdateFaviconURL(
     RenderFrameHostImpl* source,
@@ -6303,10 +6250,7 @@ double WebContentsImpl::GetPendingZoomLevel(RenderWidgetHostImpl* rwh) {
     // shouldn't be a problem if the URL from the `rfh` is used. Note that
     // subframes get their zoom updates asynchronously from the main frame, so
     // it's possible to get here in a race condition for a page that is no
-    // longer visible. For example, it's possible to get here on Android in the
-    // tests FencedFrameParameterizedBrowserTest.NavigateUnfencedTopAndGoBack
-    // and All/FencedFrameAutomaticBeaconBrowserTest.MessageExceedsLengthLimit/
-    // fencedframe.
+    // longer visible.
     url = rfh->GetLastCommittedURL();
   } else if (!rfh->GetParent()) {
     // Only use the pending entry if `rfh` is a main frame, otherwise the
@@ -6711,8 +6655,6 @@ bool WebContentsImpl::MaybeCopyContentAreaAsBitmap(
   return GetDelegate()->MaybeCopyContentAreaAsBitmap(std::move(callback));
 }
 
-
-
 void WebContentsImpl::DidReceiveUserActivation(
     RenderFrameHostImpl* render_frame_host) {
   OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::DidReceiveUserActivation",
@@ -6755,7 +6697,7 @@ void WebContentsImpl::DocumentOnLoadCompleted(
   DCHECK(render_frame_host->is_main_frame());
   if (!render_frame_host->IsOutermostMainFrame()) {
     // If this main frame isn't an outermost main frame but an embedded
-    // main frame then return. i.e. a fenced frame.
+    // main frame then return.
     return;
   }
 
@@ -6763,8 +6705,8 @@ void WebContentsImpl::DocumentOnLoadCompleted(
     // Don't dispatch DocumentOnLoadCompletedInPrimaryMainFrame for non-primary
     // main frames. As most of the observers are interested only in the onload
     // completion of the current document in the primary main frame. Since the
-    // WebContents could be hosting more than one main frame (e.g., fenced
-    // frames or pending delete RFHs), return early for other cases.
+    // WebContents could be hosting more than one main frame (e.g., pending
+    // delete RFHs), return early for other cases.
     ShowInsecureLocalhostWarningIfNeeded(render_frame_host->GetPage());
     observers_.NotifyObservers(
         &WebContentsObserver::DocumentOnLoadCompletedInPrimaryMainFrame);
@@ -6863,16 +6805,6 @@ void WebContentsImpl::SetFocusedFrame(FrameTreeNode* node,
   OPTIONAL_TRACE_EVENT2("content", "WebContentsImpl::SetFocusedFrame",
                         "frame_tree_node", node, "source_site_instance_group",
                         source);
-
-  if (FrameTreeNode* focused_node = primary_frame_tree_.GetFocusedFrame()) {
-    RenderFrameHostImpl* focused_rfh = focused_node->current_frame_host();
-    // This is only enforced for focus changes that cross a fenced frame
-    // boundary.
-    if (!node->current_frame_host()->VerifyFencedFrameFocusChange(
-            focused_rfh)) {
-      return;
-    }
-  }
 
   RenderFrameHostImpl::UpdateAXFocusDeferScope focus_defer_scope(
       *node->current_frame_host()->GetOutermostMainFrameOrEmbedder());
@@ -7424,7 +7356,6 @@ void WebContentsImpl::SetSpatialNavigationDisabled(bool disabled) {
   NotifyPreferencesChanged();
 }
 
-
 PictureInPictureResult WebContentsImpl::EnterPictureInPicture() {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::EnterPictureInPicture");
   return delegate_ ? delegate_->EnterPictureInPicture(this)
@@ -7456,7 +7387,6 @@ WebContentsImpl::CaptureTarget WebContentsImpl::GetCaptureTarget() {
   return CaptureTarget{.sink_id = base_view->GetFrameSinkId(),
                        .view = host_view->GetNativeView()};
 }
-
 
 bool WebContentsImpl::SetDeviceEmulationSize(const gfx::Size& new_size) {
   OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::SetDeviceEmulationSize");
@@ -7949,7 +7879,6 @@ void WebContentsImpl::NotifyPageBecamePrimary(PageImpl& page) {
 
   DCHECK_EQ(&page, &GetPrimaryPage());
 
-
   // Sync draggable regions.
   SetSupportsDraggableRegions(supports_draggable_regions_);
 
@@ -7965,7 +7894,6 @@ void WebContentsImpl::RenderFrameHostStateChanged(
                        "WebContentsImpl::RenderFrameHostStateChanged",
                        "render_frame_host", render_frame_host, "old_state",
                        old_state, "new_state", new_state);
-
 
   observers_.NotifyObservers(&WebContentsObserver::RenderFrameHostStateChanged,
                              render_frame_host, old_state, new_state);
@@ -8099,6 +8027,5 @@ ui::mojom::VirtualKeyboardMode WebContentsImpl::GetVirtualKeyboardMode() const {
       ->GetPage()
       .virtual_keyboard_mode();
 }
-
 
 }  // namespace content
