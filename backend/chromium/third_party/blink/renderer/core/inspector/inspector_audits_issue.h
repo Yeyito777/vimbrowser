@@ -155,17 +155,6 @@ class CORE_EXPORT AuditsIssue {
       SourceLocation* source_location,
       std::optional<base::UnguessableToken> issue_id);
 
-  static protocol::Audits::GenericIssueErrorType
-  GenericIssueErrorTypeToProtocol(
-      mojom::blink::GenericIssueErrorType error_type);
-
-  static void ReportGenericIssue(LocalFrame* frame,
-                                 mojom::blink::GenericIssueErrorType error_type,
-                                 int violating_node_id);
-  static void ReportGenericIssue(LocalFrame* frame,
-                                 mojom::blink::GenericIssueErrorType error_type,
-                                 int violating_node_id,
-                                 const String& violating_node_attribute);
   static void ReportPartitioningBlobURLIssue(
       LocalDOMWindow* window,
       String blob_url,
@@ -197,15 +186,6 @@ class CORE_EXPORT AuditsIssue {
       DOMNodeId node_id,
       ElementAccessibilityIssueReason issue_reason,
       bool has_disallowed_attributes);
-
-  static void ReportUserReidentificationResourceBlockedIssue(
-      LocalFrame* frame,
-      std::optional<std::string> devtools_request_id,
-      const KURL& affected_request_url);
-
-  static void ReportUserReidentificationCanvasNoisedIssue(
-      SourceLocation* source_location,
-      ExecutionContext* execution_context);
 
   static void ReportPermissionElementIssue(
       ExecutionContext* execution_context,

@@ -7,6 +7,7 @@
 #include "base/unguessable_token.h"
 #include "services/network/public/mojom/blocked_by_response_reason.mojom-blink.h"
 #include "third_party/blink/public/mojom/devtools/inspector_issue.mojom-blink.h"
+#include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
 #include "third_party/blink/renderer/bindings/core/v8/capture_source_location.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_security_policy_violation_event_init.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -115,67 +116,6 @@ protocol::Network::CorsError RendererCorsIssueCodeToProtocol(
   }
 }
 }  // namespace
-
-protocol::Audits::GenericIssueErrorType
-AuditsIssue::GenericIssueErrorTypeToProtocol(
-    mojom::blink::GenericIssueErrorType error_type) {
-  switch (error_type) {
-    case mojom::blink::GenericIssueErrorType::kFormLabelForNameError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::FormLabelForNameError;
-    case mojom::blink::GenericIssueErrorType::kFormDuplicateIdForInputError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormDuplicateIdForInputError;
-    case mojom::blink::GenericIssueErrorType::kFormInputWithNoLabelError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormInputWithNoLabelError;
-    case mojom::blink::GenericIssueErrorType::
-        kFormAutocompleteAttributeEmptyError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormAutocompleteAttributeEmptyError;
-    case mojom::blink::GenericIssueErrorType::
-        kFormEmptyIdAndNameAttributesForInputError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormEmptyIdAndNameAttributesForInputError;
-    case mojom::blink::GenericIssueErrorType::
-        kFormAriaLabelledByToNonExistingIdError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormAriaLabelledByToNonExistingIdError;
-    case mojom::blink::GenericIssueErrorType::
-        kFormInputAssignedAutocompleteValueToIdOrNameAttributeError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormInputAssignedAutocompleteValueToIdOrNameAttributeError;
-    case mojom::blink::GenericIssueErrorType::
-        kFormLabelHasNeitherForNorNestedInputError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormLabelHasNeitherForNorNestedInputError;
-    case mojom::blink::GenericIssueErrorType::
-        kFormLabelForMatchesNonExistingIdError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormLabelForMatchesNonExistingIdError;
-    case mojom::blink::GenericIssueErrorType::
-        kFormInputHasWrongButWellIntendedAutocompleteValueError:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          FormInputHasWrongButWellIntendedAutocompleteValueError;
-    case mojom::blink::GenericIssueErrorType::kResponseWasBlockedByORB:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          ResponseWasBlockedByORB;
-    case mojom::blink::GenericIssueErrorType::kNavigationEntryMarkedSkippable:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          NavigationEntryMarkedSkippable;
-    case mojom::blink::GenericIssueErrorType::
-        kAutofillAndManualTextPolicyControlledFeaturesInfo:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          AutofillAndManualTextPolicyControlledFeaturesInfo;
-    case mojom::blink::GenericIssueErrorType::
-        kAutofillPolicyControlledFeatureInfo:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          AutofillPolicyControlledFeatureInfo;
-    case mojom::blink::GenericIssueErrorType::
-        kManualTextPolicyControlledFeatureInfo:
-      return protocol::Audits::GenericIssueErrorTypeEnum::
-          ManualTextPolicyControlledFeatureInfo;
-  }
-}
 
 void AuditsIssue::ReportCorsIssue(
     ExecutionContext* execution_context,
@@ -564,51 +504,6 @@ void AuditsIssue::ReportMixedContentIssue(
   frame->DomWindow()->AddInspectorIssue(AuditsIssue(std::move(issue)));
 }
 
-void AuditsIssue::ReportGenericIssue(
-    LocalFrame* frame,
-    mojom::blink::GenericIssueErrorType error_type,
-    int violating_node_id) {
-  auto audits_issue_details =
-      protocol::Audits::GenericIssueDetails::create()
-          .setErrorType(GenericIssueErrorTypeToProtocol(error_type))
-          .setViolatingNodeId(violating_node_id)
-          .build();
-
-  auto issue =
-      protocol::Audits::InspectorIssue::create()
-          .setCode(protocol::Audits::InspectorIssueCodeEnum::GenericIssue)
-          .setDetails(
-              protocol::Audits::InspectorIssueDetails::create()
-                  .setGenericIssueDetails(std::move(audits_issue_details))
-                  .build())
-          .build();
-
-  frame->DomWindow()->AddInspectorIssue(AuditsIssue(std::move(issue)));
-}
-
-void AuditsIssue::ReportGenericIssue(
-    LocalFrame* frame,
-    mojom::blink::GenericIssueErrorType error_type,
-    int violating_node_id,
-    const String& violating_node_attribute) {
-  auto audits_issue_details =
-      protocol::Audits::GenericIssueDetails::create()
-          .setErrorType(GenericIssueErrorTypeToProtocol(error_type))
-          .setViolatingNodeId(violating_node_id)
-          .setViolatingNodeAttribute(violating_node_attribute)
-          .build();
-
-  auto issue =
-      protocol::Audits::InspectorIssue::create()
-          .setCode(protocol::Audits::InspectorIssueCodeEnum::GenericIssue)
-          .setDetails(
-              protocol::Audits::InspectorIssueDetails::create()
-                  .setGenericIssueDetails(std::move(audits_issue_details))
-                  .build())
-          .build();
-
-  frame->DomWindow()->AddInspectorIssue(AuditsIssue(std::move(issue)));
-}
 void AuditsIssue::ReportPartitioningBlobURLIssue(
     LocalDOMWindow* window,
     String blob_url,
@@ -822,65 +717,6 @@ void AuditsIssue::ReportElementAccessibilityIssue(
 
   document->GetExecutionContext()->AddInspectorIssue(
       AuditsIssue(std::move(issue)));
-}
-
-// static
-void AuditsIssue::ReportUserReidentificationResourceBlockedIssue(
-    LocalFrame* frame,
-    std::optional<std::string> devtools_request_id,
-    const KURL& affected_request_url) {
-  auto reidentification_issue_details =
-      protocol::Audits::UserReidentificationIssueDetails::create()
-          .setType(protocol::Audits::UserReidentificationIssueTypeEnum::
-                       BlockedSubresource)
-          .setRequest(
-              protocol::Audits::AffectedRequest::create()
-                  .setRequestId(devtools_request_id.has_value()
-                                    ? String(devtools_request_id.value())
-                                    : String())
-                  .setUrl(affected_request_url)
-                  .build())
-          .build();
-
-  auto protocol_issue_details =
-      protocol::Audits::InspectorIssueDetails::create()
-          .setUserReidentificationIssueDetails(
-              std::move(reidentification_issue_details))
-          .build();
-
-  auto issue = protocol::Audits::InspectorIssue::create()
-                   .setCode(protocol::Audits::InspectorIssueCodeEnum::
-                                UserReidentificationIssue)
-                   .setDetails(std::move(protocol_issue_details))
-                   .build();
-
-  frame->DomWindow()->AddInspectorIssue(AuditsIssue(std::move(issue)));
-}
-
-// static
-void AuditsIssue::ReportUserReidentificationCanvasNoisedIssue(
-    SourceLocation* source_location,
-    ExecutionContext* execution_context) {
-  auto reidentification_issue_details =
-      protocol::Audits::UserReidentificationIssueDetails::create()
-          .setType(protocol::Audits::UserReidentificationIssueTypeEnum::
-                       NoisedCanvasReadback)
-          .setSourceCodeLocation(CreateProtocolLocation(*source_location))
-          .build();
-
-  auto protocol_issue_details =
-      protocol::Audits::InspectorIssueDetails::create()
-          .setUserReidentificationIssueDetails(
-              std::move(reidentification_issue_details))
-          .build();
-
-  auto issue = protocol::Audits::InspectorIssue::create()
-                   .setCode(protocol::Audits::InspectorIssueCodeEnum::
-                                UserReidentificationIssue)
-                   .setDetails(std::move(protocol_issue_details))
-                   .build();
-
-  execution_context->AddInspectorIssue(AuditsIssue(std::move(issue)));
 }
 
 // static
