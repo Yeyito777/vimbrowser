@@ -6,7 +6,6 @@
 
 #include "base/containers/span.h"
 #include "services/network/public/cpp/header_util.h"
-#include "services/network/public/cpp/record_ontransfersizeupdate_utils.h"
 #include "services/network/public/mojom/early_hints.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "third_party/blink/public/common/loader/referrer_utils.h"

@@ -11,7 +11,6 @@
 #include <string_view>
 
 #include "base/files/file_path.h"
-#include "components/soda/pref_names.h"
 #include "components/strings/grit/components_strings.h"
 
 class PrefService;

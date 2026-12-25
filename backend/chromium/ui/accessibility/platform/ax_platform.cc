@@ -5,7 +5,6 @@
 #include "ui/accessibility/platform/ax_platform.h"
 
 #include "base/check_op.h"
-#include "ui/accessibility/accessibility_features.h"
 #include "ui/accessibility/platform/ax_mode_observer.h"
 
 

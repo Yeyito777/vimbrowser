@@ -1349,7 +1349,6 @@ static_library("browser") {
   sources += [
     "enterprise/signin/enterprise_signin_prefs.cc",
     "enterprise/signin/enterprise_signin_prefs.h",
-    "enterprise/signin/managed_profile_required_navigation_throttle.h",
   ]
   deps += [
     "//components/themes:policy",
@@ -1724,7 +1723,6 @@ source_set("primitives") {
   ]
   deps = [ "//chrome/common:buildflags" ]
 
-  sources += [ "ui/chrome_web_modal_dialog_manager_delegate.h" ]
   public_deps += [ "//components/web_modal" ]
 }
 

@@ -7,7 +7,6 @@ static_library("core") {
     "core_favicon_service.cc",
     "core_favicon_service.h",
     "fallback_url_util.cc",
-    "fallback_url_util.h",
     "favicon_client.h",
     "favicon_driver.cc",
     "favicon_driver.h",

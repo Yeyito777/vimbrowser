@@ -5,7 +5,6 @@
 blink_core_sources_exported = [
   "web_agent_cluster_key.cc",
   "web_blob.cc",
-  "web_console_message.cc",
   "web_custom_element.cc",
   "web_dev_tools_agent_impl.cc",
   "web_dev_tools_agent_impl.h",
@@ -20,7 +19,6 @@ blink_core_sources_exported = [
   "web_image.cc",
   "web_input_method_controller_impl.cc",
   "web_input_method_controller_impl.h",
-  "web_isolated_world_info.cc",
   "web_label_element.cc",
   "web_navigation_params.cc",
   "web_node.cc",

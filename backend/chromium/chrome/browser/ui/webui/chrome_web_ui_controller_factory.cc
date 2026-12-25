@@ -38,7 +38,6 @@
 #include "content/public/common/url_utils.h"
 #include "crypto/crypto_buildflags.h"
 #include "media/media_buildflags.h"
-#include "ui/accessibility/accessibility_features.h"
 #include "ui/base/resource/resource_bundle.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/gfx/favicon_size.h"
@@ -48,7 +47,6 @@
 
 #include "base/memory/ref_counted_memory.h"
 #include "base/memory/scoped_refptr.h"
-#include "chrome/browser/ui/ui_features.h"
 #include "media/base/media_switches.h"
 
 #if BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)

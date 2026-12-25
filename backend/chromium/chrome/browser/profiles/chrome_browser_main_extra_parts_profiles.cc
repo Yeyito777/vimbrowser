@@ -26,7 +26,6 @@
 #include "chrome/browser/first_party_sets/first_party_sets_policy_service_factory.h"
 #include "chrome/browser/font_pref_change_notifier_factory.h"
 #include "chrome/browser/history/history_service_factory.h"
-#include "chrome/browser/language/accept_languages_service_factory.h"
 #include "chrome/browser/language/url_language_histogram_factory.h"
 #include "chrome/browser/login_detection/login_detection_keyed_service_factory.h"
 #include "chrome/browser/lookalikes/lookalike_url_service_factory.h"
@@ -51,7 +50,6 @@
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/find_bar/find_bar_state_factory.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
-#include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/webid/federated_identity_api_permission_context_factory.h"
 #include "chrome/browser/webid/federated_identity_auto_reauthn_permission_context_factory.h"
 #include "chrome/browser/webid/federated_identity_permission_context_factory.h"
@@ -75,10 +73,8 @@
 // Per-platform #include blocks, in alphabetical order.
 
 #include "chrome/browser/prefs/persistent_renderer_prefs_manager_factory.h"
-#include "ui/accessibility/accessibility_features.h"
 
 
-#include "chrome/browser/enterprise/idle/idle_service_factory.h"
 
 
 #include "device/fido/public/features.h"

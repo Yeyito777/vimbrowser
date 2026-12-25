@@ -114,7 +114,6 @@ component("base") {
     "class_property.cc",
     "class_property.h",
     "default_style.h",
-    "device_form_factor.h",
     "dragdrop/drop_target_event.cc",
     "dragdrop/drop_target_event.h",
     "dragdrop/os_exchange_data.cc",
@@ -180,7 +179,6 @@ component("base") {
 
   # Only the macOS framework links this.
   if (is_mac) {
-    sources += [ "device_form_factor_desktop.cc" ]
   }
 
   libs = []

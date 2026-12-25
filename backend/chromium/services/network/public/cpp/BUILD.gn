@@ -109,7 +109,6 @@ component("cpp") {
     "origin_agent_cluster_parser.h",
     "parsed_headers.cc",
     "parsed_headers.h",
-    "record_ontransfersizeupdate_utils.h",
     "request_destination.cc",
     "request_destination.h",
     "request_mode.cc",

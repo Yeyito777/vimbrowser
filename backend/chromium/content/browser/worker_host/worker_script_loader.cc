@@ -14,7 +14,6 @@
 #include "content/public/browser/browser_thread.h"
 #include "net/base/load_timing_info.h"
 #include "net/url_request/redirect_util.h"
-#include "services/network/public/cpp/record_ontransfersizeupdate_utils.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 #include "services/network/public/cpp/url_loader_completion_status.h"
 #include "services/network/public/mojom/early_hints.mojom.h"

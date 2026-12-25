@@ -10,7 +10,6 @@
 #include "base/feature_list.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/ui/ui_features.h"
 #include "chrome/common/pref_names.h"
 #include "components/policy/core/common/management/management_service.h"
 #include "components/prefs/pref_service.h"

@@ -4,7 +4,6 @@
 
 static_library("browser") {
   sources = [
-    "accept_languages_service.h",
     "language_prefs.cc",
     "language_prefs.h",
     "language_usage_metrics.cc",

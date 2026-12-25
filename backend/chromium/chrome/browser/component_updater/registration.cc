@@ -28,7 +28,6 @@
 #include "components/component_updater/installer_policies/safety_tips_component_installer.h"
 #include "device/vr/buildflags/buildflags.h"
 #include "third_party/widevine/cdm/buildflags.h"
-#include "ui/accessibility/accessibility_features.h"
 
 
 #if BUILDFLAG(ENABLE_MEDIA_FOUNDATION_WIDEVINE_CDM)

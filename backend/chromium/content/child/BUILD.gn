@@ -37,7 +37,6 @@ target(link_target_type, "child") {
     "image_decoder_utils.cc",
     "runtime_features.cc",
     "runtime_features.h",
-    "scoped_child_process_reference.h",
   ]
 
   configs += [ "//build/config:precompiled_headers" ]

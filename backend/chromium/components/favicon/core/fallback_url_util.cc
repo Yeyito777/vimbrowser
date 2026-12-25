@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "components/favicon/core/fallback_url_util.h"
 
 #include "base/i18n/break_iterator.h"
 #include "base/i18n/case_conversion.h"

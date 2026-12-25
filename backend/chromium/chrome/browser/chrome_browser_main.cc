@@ -107,7 +107,6 @@
 #include <Security/Security.h>
 
 #include "ui/display/screen.h"
-#include "chrome/browser/ui/ui_features.h"
 
 #if defined(ARCH_CPU_X86_64)
 #include "base/mac/mac_util.h"

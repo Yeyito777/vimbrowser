@@ -37,7 +37,6 @@
 #include "third_party/blink/renderer/core/html/track/text_track_cue_list.h"
 #include "third_party/blink/renderer/core/html/track/text_track_list.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
-#include "ui/accessibility/accessibility_features.h"
 
 namespace blink {
 
