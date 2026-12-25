@@ -89,7 +89,6 @@ class WebMouseEvent;
 }  // namespace blink
 
 namespace cc {
-struct BrowserControlsOffsetTagModifications;
 }  // namespace cc
 
 namespace gfx {
@@ -860,13 +859,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   SiteInstanceGroup* GetSiteInstanceGroup();
 
 
-  // Updates the browser controls by directly IPCing onto the compositor thread.
-  void UpdateBrowserControlsState(
-      cc::BrowserControlsState constraints,
-      cc::BrowserControlsState current,
-      bool animate,
-      const std::optional<cc::BrowserControlsOffsetTagModifications>&
-          offset_tag_modifications);
 
   void StartDragging(blink::mojom::DragDataPtr drag_data,
                      const url::Origin& source_origin,

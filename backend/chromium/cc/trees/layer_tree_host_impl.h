@@ -26,12 +26,9 @@
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
-#include "base/types/optional_ref.h"
 #include "cc/base/delayed_unique_notifier.h"
 #include "cc/cc_export.h"
 #include "cc/input/actively_scrolling_type.h"
-#include "cc/input/browser_controls_offset_manager_client.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/input/input_handler.h"
 #include "cc/input/scrollbar_animation_controller.h"
 #include "cc/layers/layer_collections.h"
@@ -112,7 +109,6 @@ class Viewport;
 // state.
 class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
                                     public LayerTreeFrameSinkClient,
-                                    public BrowserControlsOffsetManagerClient,
                                     public ScrollbarAnimationControllerClient,
                                     public MutatorHostClient,
                                     public ImageAnimationController::Client,
@@ -173,22 +169,16 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
                                float page_scale,
                                base::TimeDelta duration);
 
-  // BrowserControlsOffsetManagerClient implementation.
-  float TopControlsHeight() const override;
-  float TopControlsMinHeight() const override;
-  float BottomControlsHeight() const override;
-  float BottomControlsMinHeight() const override;
-  void SetCurrentBrowserControlsShownRatio(float top_ratio,
-                                           float bottom_ratio) override;
-  float CurrentTopControlsShownRatio() const override;
-  float CurrentBottomControlsShownRatio() const override;
-  gfx::PointF ViewportScrollOffset() const override;
-  void DidChangeBrowserControlsPosition() override;
+  // Called by BrowserControlsOffsetManager.
+  float TopControlsHeight() const;
+  void SetCurrentTopControlsShownRatio(float ratio);
+  float CurrentTopControlsShownRatio() const;
+  gfx::PointF ViewportScrollOffset() const;
+  void DidChangeBrowserControlsPosition();
   void DidObserveScrollDelay(int source_frame_number,
                              base::TimeDelta scroll_delay,
                              base::TimeTicks scroll_timestamp);
-  bool OnlyExpandTopControlsAtPageTop() const override;
-  bool HaveRootScrollNode() const override;
+  bool HaveRootScrollNode() const;
   void SetNeedsCommit() override;
 
   // ImageAnimationController::Client implementation.
@@ -274,12 +264,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   LayerTreeHostImpl& GetImplDeprecated() override;
   const LayerTreeHostImpl& GetImplDeprecated() const override;
   void SetDeferBeginMainFrame(bool defer_begin_main_frame) const override;
-  void UpdateBrowserControlsState(
-      BrowserControlsState constraints,
-      BrowserControlsState current,
-      bool animate,
-      base::optional_ref<const BrowserControlsOffsetTagModifications>
-          offset_tag_modifications) override;
   bool HasScrollLinkedAnimation(ElementId for_scroller) const override;
 
   void DetachInputDelegateAndRenderFrameObserver();

@@ -17,10 +17,8 @@
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/trace_id_helper.h"
 #include "base/trace_event/traced_value.h"
-#include "base/types/optional_ref.h"
 #include "cc/base/completion_event.h"
 #include "cc/base/devtools_instrumentation.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/paint/paint_worklet_layer_painter.h"
 #include "cc/resources/ui_resource_manager.h"
 #include "cc/scheduler/commit_earlyout_reason.h"
@@ -809,20 +807,6 @@ void ProxyMain::ReleaseLayerTreeFrameSink() {
       base::BindOnce(&ProxyImpl::ReleaseLayerTreeFrameSinkOnImpl,
                      base::Unretained(proxy_impl_.get()), &completion));
   completion.Wait();
-}
-
-void ProxyMain::UpdateBrowserControlsState(
-    BrowserControlsState constraints,
-    BrowserControlsState current,
-    bool animate,
-    base::optional_ref<const BrowserControlsOffsetTagModifications>
-        offset_tag_modifications) {
-  DCHECK(IsMainThread());
-  ImplThreadTaskRunner()->PostTask(
-      FROM_HERE,
-      base::BindOnce(&ProxyImpl::UpdateBrowserControlsStateOnImpl,
-                     base::Unretained(proxy_impl_.get()), constraints, current,
-                     animate, offset_tag_modifications));
 }
 
 void ProxyMain::MaybeIdleMainThread() {

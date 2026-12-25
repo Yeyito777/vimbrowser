@@ -10,7 +10,6 @@
 
 #include "base/time/time.h"
 #include "cc/cc_export.h"
-#include "cc/input/browser_controls_state.h"
 #include "cc/trees/paint_holding_commit_trigger.h"
 #include "cc/trees/paint_holding_reason.h"
 #include "cc/trees/property_tree.h"
@@ -42,16 +41,8 @@ struct ApplyViewportChangesArgs {
   bool is_pinch_gesture_active;
 
   // How much the top controls have been shown or hidden. The ratio runs
-  // between a set min-height (default 0) and 1 (full-shown). This is additive.
+  // between 0 and 1 (full-shown). This is additive.
   float top_controls_delta;
-
-  // How much the bottom controls have been shown or hidden. The ratio runs
-  // between a set min-height (default 0) and 1 (full-shown). This is additive.
-  float bottom_controls_delta;
-
-  // Whether the browser controls have been locked to fully hidden or shown or
-  // whether they can be freely moved.
-  BrowserControlsState browser_controls_constraint;
 
   // Set to true when a scroll gesture being handled on the compositor has
   // ended.

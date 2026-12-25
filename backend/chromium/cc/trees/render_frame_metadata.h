@@ -103,11 +103,6 @@ class CC_EXPORT RenderFrameMetadata {
   // Used for testing propagation of page scale factor to sub-frame renderers.
   float external_page_scale_factor = 1.f;
 
-  // Used to position the location top bar and page content, whose precise
-  // position is computed by the renderer compositor.
-  float top_controls_height = 0.f;
-  float top_controls_shown_ratio = 0.f;
-
   // Indicates a change in the vertical scroll direction of the root layer since
   // the last drawn render frame. If no change occurred, this value is |kNull|.
   // Note that if a scroll in a given direction occurs, the scroll is completed,

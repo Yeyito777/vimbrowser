@@ -42,8 +42,6 @@
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "cc/base/switches.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
-#include "cc/trees/browser_controls_params.h"
 #include "cc/trees/render_frame_metadata.h"
 #include "components/input/dispatch_to_renderer_callback.h"
 #include "components/input/input_constants.h"
@@ -1014,27 +1012,6 @@ blink::VisualProperties RenderWidgetHostImpl::GetVisualProperties() {
   visual_properties.zoom_level = delegate_->GetPendingZoomLevel(this);
   visual_properties.css_zoom_factor = view_->GetCSSZoomFactor();
 
-  RenderViewHostDelegateView* rvh_delegate_view = delegate_->GetDelegateView();
-  CHECK(rvh_delegate_view);
-
-  visual_properties.browser_controls_params.browser_controls_shrink_blink_size =
-      rvh_delegate_view->DoBrowserControlsShrinkRendererSize();
-  visual_properties.browser_controls_params
-      .animate_browser_controls_height_changes =
-      rvh_delegate_view->ShouldAnimateBrowserControlsHeightChanges();
-  visual_properties.browser_controls_params
-      .only_expand_top_controls_at_page_top =
-      rvh_delegate_view->OnlyExpandTopControlsAtPageTop();
-
-  visual_properties.browser_controls_params.top_controls_height =
-      rvh_delegate_view->GetTopControlsHeight();
-  visual_properties.browser_controls_params.top_controls_min_height =
-      rvh_delegate_view->GetTopControlsMinHeight();
-  visual_properties.browser_controls_params.bottom_controls_height =
-      rvh_delegate_view->GetBottomControlsHeight();
-  visual_properties.browser_controls_params.bottom_controls_min_height =
-      rvh_delegate_view->GetBottomControlsMinHeight();
-
   visual_properties.auto_resize_enabled = auto_resize_enabled_;
   visual_properties.min_size_for_auto_resize = min_size_for_auto_resize_;
   visual_properties.max_size_for_auto_resize = max_size_for_auto_resize_;
@@ -1134,15 +1111,9 @@ blink::VisualProperties RenderWidgetHostImpl::GetVisualProperties() {
   if (is_topmost_widget) {
     std::optional<DisplayFeature> display_feature = view_->GetDisplayFeature();
     if (display_feature) {
-      int top_controls_height =
-          visual_properties.browser_controls_params
-                  .browser_controls_shrink_blink_size
-              ? visual_properties.browser_controls_params.top_controls_height
-              : visual_properties.browser_controls_params
-                    .top_controls_min_height;
       visual_properties.root_widget_viewport_segments =
-          display_feature->ComputeViewportSegments(
-              viewport_dips, top_controls_height * dip_scale);
+          display_feature->ComputeViewportSegments(viewport_dips,
+                                                   /*root_view_offset=*/0);
     } else {
       visual_properties.root_widget_viewport_segments = {
           gfx::Rect(viewport_dips)};
@@ -2674,16 +2645,6 @@ SiteInstanceGroup* RenderWidgetHostImpl::GetSiteInstanceGroup() {
   return site_instance_group_.get();
 }
 
-void RenderWidgetHostImpl::UpdateBrowserControlsState(
-    cc::BrowserControlsState constraints,
-    cc::BrowserControlsState current,
-    bool animate,
-    const std::optional<cc::BrowserControlsOffsetTagModifications>&
-        offset_tag_modifications) {
-  GetWidgetInputHandler()->UpdateBrowserControlsState(
-      constraints, current, animate, offset_tag_modifications);
-}
-
 void RenderWidgetHostImpl::StartDragging(
     blink::mojom::DragDataPtr drag_data,
     const url::Origin& source_origin,
@@ -2851,8 +2812,6 @@ bool RenderWidgetHostImpl::StoredVisualPropertiesNeedsUpdate(
          old_visual_properties->window_show_state !=
              new_visual_properties.window_show_state ||
          old_visual_properties->resizable != new_visual_properties.resizable ||
-         old_visual_properties->browser_controls_params !=
-             new_visual_properties.browser_controls_params ||
          old_visual_properties->visible_viewport_size_device_px !=
              new_visual_properties.visible_viewport_size_device_px ||
          old_visual_properties->capture_sequence_number !=

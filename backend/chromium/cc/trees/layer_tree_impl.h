@@ -24,7 +24,6 @@
 #include "cc/layers/layer_impl.h"
 #include "cc/layers/layer_list_iterator.h"
 #include "cc/resources/ui_resource_client.h"
-#include "cc/trees/browser_controls_params.h"
 #include "cc/trees/layer_tree_host.h"
 #include "cc/trees/layer_tree_host_impl.h"
 #include "cc/trees/property_tree.h"
@@ -98,12 +97,10 @@ class LayerTreeLifecycle {
 
 class CC_EXPORT LayerTreeImpl {
  public:
-  LayerTreeImpl(
-      LayerTreeHostImpl& host_impl,
-      viz::BeginFrameArgs begin_frame_args,
-      scoped_refptr<SyncedScale> page_scale_factor,
-      scoped_refptr<SyncedBrowserControls> top_controls_shown_ratio,
-      scoped_refptr<SyncedBrowserControls> bottom_controls_shown_ratio);
+  LayerTreeImpl(LayerTreeHostImpl& host_impl,
+                viz::BeginFrameArgs begin_frame_args,
+                scoped_refptr<SyncedScale> page_scale_factor,
+                scoped_refptr<SyncedBrowserControls> top_controls_shown_ratio);
   LayerTreeImpl(const LayerTreeImpl&) = delete;
   virtual ~LayerTreeImpl();
 
@@ -452,12 +449,6 @@ class CC_EXPORT LayerTreeImpl {
   const SyncedBrowserControls* top_controls_shown_ratio() const {
     return top_controls_shown_ratio_.get();
   }
-  SyncedBrowserControls* bottom_controls_shown_ratio() {
-    return bottom_controls_shown_ratio_.get();
-  }
-  const SyncedBrowserControls* bottom_controls_shown_ratio() const {
-    return bottom_controls_shown_ratio_.get();
-  }
 
   // Updates draw properties and render surface layer list, as well as tile
   // priorities. Returns false if it was unable to update.  Updating lcd
@@ -633,43 +624,13 @@ class CC_EXPORT LayerTreeImpl {
   // the viewport.
   void GetViewportSelection(viz::Selection<gfx::SelectionBound>* selection);
 
-  const BrowserControlsParams& browser_controls_params() const {
-    return browser_controls_params_;
-  }
-
-  bool browser_controls_shrink_blink_size() const {
-    return browser_controls_params_.browser_controls_shrink_blink_size;
-  }
-  bool SetCurrentBrowserControlsShownRatio(float top_ratio, float bottom_ratio);
+  bool SetCurrentTopControlsShownRatio(float ratio);
   float CurrentTopControlsShownRatio() const {
     return top_controls_shown_ratio_->Current(IsActiveTree());
   }
-  float CurrentBottomControlsShownRatio() const {
-    return bottom_controls_shown_ratio_->Current(IsActiveTree());
-  }
-  void SetBrowserControlsParams(const BrowserControlsParams& params);
-  float top_controls_height() const {
-    return browser_controls_params_.top_controls_height;
-  }
-  float top_controls_min_height() const {
-    return browser_controls_params_.top_controls_min_height;
-  }
-  void PushBrowserControlsFromMainThread(float top_controls_shown_ratio,
-                                         float bottom_controls_shown_ratio);
-
-  void SetMaxSafeAreaInsetBottom(float max_safe_area_inset_bottom);
-  float max_safe_area_inset_bottom() const {
-    return max_safe_area_inset_bottom_;
-  }
-  float bottom_controls_height() const {
-    return browser_controls_params_.bottom_controls_height;
-  }
-  float bottom_controls_min_height() const {
-    return browser_controls_params_.bottom_controls_min_height;
-  }
-  bool only_expand_top_controls_at_page_top() const {
-    return browser_controls_params_.only_expand_top_controls_at_page_top;
-  }
+  void SetTopControlsHeight(float height);
+  float top_controls_height() const { return top_controls_height_; }
+  void PushTopControlsFromMainThread(float top_controls_shown_ratio);
 
   void set_overscroll_behavior(const OverscrollBehavior& behavior);
   OverscrollBehavior overscroll_behavior() const {
@@ -820,10 +781,8 @@ class CC_EXPORT LayerTreeImpl {
   bool SetPageScaleFactorLimits(float min_page_scale_factor,
                                 float max_page_scale_factor);
   void DidUpdatePageScale();
-  void PushBrowserControls(const float* top_controls_shown_ratio,
-                           const float* bottom_controls_shown_ratio);
+  void PushTopControls(const float* top_controls_shown_ratio);
   bool ClampTopControlsShownRatio();
-  bool ClampBottomControlsShownRatio();
 
  private:
   friend class LayerTreeHost;
@@ -899,11 +858,6 @@ class CC_EXPORT LayerTreeImpl {
 
   gfx::Rect device_viewport_rect_;
 
-  // Used for supporting dynamic safe area insets in the Clank Edge-to-Edge
-  // bottom bar feature(go/cc-dynamic-sai) This is originally passed down from
-  // browser for the display cutout. It has been scaled to the size of physical
-  // pixels.
-  float max_safe_area_inset_bottom_ = 0;
 
   // TODO(wangxianzhu): Combine layers_ and layer_list_ when we remove
   // support of mask layers.
@@ -957,14 +911,13 @@ class CC_EXPORT LayerTreeImpl {
   std::array<EventListenerProperties, kEventListenerClassCount>
       event_listener_properties_;
 
-  BrowserControlsParams browser_controls_params_;
+  float top_controls_height_ = 0.f;
 
   OverscrollBehavior overscroll_behavior_;
 
   // The amount that the browser controls are shown from 0 (hidden) to 1 (fully
   // shown).
   scoped_refptr<SyncedBrowserControls> top_controls_shown_ratio_;
-  scoped_refptr<SyncedBrowserControls> bottom_controls_shown_ratio_;
 
   std::unique_ptr<PendingPageScaleAnimation> pending_page_scale_animation_;
 

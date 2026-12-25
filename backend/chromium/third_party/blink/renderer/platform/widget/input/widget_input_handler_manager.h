@@ -13,7 +13,6 @@
 #include "base/types/optional_ref.h"
 #include "base/types/pass_key.h"
 #include "build/build_config.h"
-#include "cc/input/browser_controls_state.h"
 #include "cc/trees/paint_holding_reason.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
@@ -155,12 +154,6 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
 
   void ClearClient();
 
-  void UpdateBrowserControlsState(
-      cc::BrowserControlsState constraints,
-      cc::BrowserControlsState current,
-      bool animate,
-      base::optional_ref<const cc::BrowserControlsOffsetTagModifications>
-          offset_tag_modifications);
 
   MainThreadEventQueue* input_event_queue() { return input_event_queue_.get(); }
 

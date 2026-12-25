@@ -1119,12 +1119,7 @@ void WebViewImpl::UpdateICBAndResizeViewport(
   // controls hide so that the ICB will always be the same size as the
   // viewport with the browser controls shown.
   gfx::Size icb_size = size_;
-  if (GetBrowserControls().PermittedState() ==
-          cc::BrowserControlsState::kBoth &&
-      !GetBrowserControls().ShrinkViewport()) {
-    icb_size.Enlarge(0, -(GetBrowserControls().TotalHeight() -
-                          GetBrowserControls().TotalMinHeight()));
-  }
+  icb_size.Enlarge(0, -GetBrowserControls().TopHeight());
 
   GetPageScaleConstraintsSet().DidChangeInitialContainingBlockSize(icb_size);
 
@@ -1148,26 +1143,6 @@ void WebViewImpl::UpdateICBAndResizeViewport(
   GetPage()->GetVisualViewport().ClampToBoundaries();
 }
 
-void WebViewImpl::UpdateBrowserControlsConstraint(
-    cc::BrowserControlsState constraint) {
-  cc::BrowserControlsState old_permitted_state =
-      GetBrowserControls().PermittedState();
-
-  GetBrowserControls().UpdateConstraintsAndState(
-      constraint, cc::BrowserControlsState::kBoth);
-
-  // If the controls are going from a locked hidden to unlocked state, or vice
-  // versa, the ICB size needs to change but we can't rely on getting a
-  // WebViewImpl::resize since the top controls shown state may not have
-  // changed.
-  if ((old_permitted_state == cc::BrowserControlsState::kHidden &&
-       constraint == cc::BrowserControlsState::kBoth) ||
-      (old_permitted_state == cc::BrowserControlsState::kBoth &&
-       constraint == cc::BrowserControlsState::kHidden)) {
-    UpdateICBAndResizeViewport(GetPage()->GetVisualViewport().Size());
-  }
-}
-
 void WebViewImpl::DidUpdateBrowserControls() {
   // BrowserControls are a feature whereby the browser can introduce an
   // interactable element [e.g. search box] that grows/shrinks in height as the
@@ -1187,9 +1162,8 @@ void WebViewImpl::DidUpdateBrowserControls() {
     return;
 
   WebFrameWidgetImpl* widget = main_frame->LocalRootFrameWidget();
-  widget->SetBrowserControlsShownRatio(GetBrowserControls().TopShownRatio(),
-                                       GetBrowserControls().BottomShownRatio());
-  widget->SetBrowserControlsParams(GetBrowserControls().Params());
+  widget->SetTopControlsShownRatio(GetBrowserControls().TopShownRatio());
+  widget->SetTopControlsHeight(GetBrowserControls().TopHeight());
 
   VisualViewport& visual_viewport = GetPage()->GetVisualViewport();
   DCHECK(visual_viewport.IsActiveViewport());
@@ -1203,19 +1177,8 @@ void WebViewImpl::DidUpdateBrowserControls() {
     ResizeViewportAnchor::ResizeScope resize_scope(*resize_viewport_anchor_);
 
     visual_viewport.SetBrowserControlsAdjustment(
-        GetBrowserControls().UnreportedSizeAdjustment());
+        -GetBrowserControls().ContentOffset());
   }
-}
-
-void WebViewImpl::DidUpdateMaxSafeAreaInsets(
-    const gfx::InsetsF& max_safe_area_insets) {
-  WebLocalFrameImpl* main_frame = MainFrameImpl();
-  if (!main_frame || !main_frame->IsOutermostMainFrame()) {
-    return;
-  }
-
-  WebFrameWidgetImpl* widget = main_frame->LocalRootFrameWidget();
-  widget->SetMaxSafeAreaInsets(max_safe_area_insets);
 }
 
 BrowserControls& WebViewImpl::GetBrowserControls() {
@@ -1223,16 +1186,11 @@ BrowserControls& WebViewImpl::GetBrowserControls() {
 }
 
 void WebViewImpl::ResizeViewWhileAnchored(
-    cc::BrowserControlsParams params,
+    float top_controls_height,
     const gfx::Size& visible_viewport_size) {
   DCHECK(MainFrameImpl());
 
-  bool old_viewport_shrink = GetBrowserControls().ShrinkViewport();
-
-  GetBrowserControls().SetParams(params);
-
-  if (old_viewport_shrink != GetBrowserControls().ShrinkViewport())
-    MainFrameImpl()->GetFrameView()->DynamicViewportUnitsChanged();
+  GetBrowserControls().SetTopHeight(top_controls_height);
 
   {
     // Avoids unnecessary invalidations while various bits of state in
@@ -1257,22 +1215,9 @@ void WebViewImpl::ResizeViewWhileAnchored(
 }
 
 void WebViewImpl::ResizeWithBrowserControls(
-    const gfx::Size& new_size,
-    float top_controls_height,
-    float bottom_controls_height,
-    bool browser_controls_shrink_layout) {
-  ResizeWithBrowserControls(
-      new_size, new_size,
-      {top_controls_height, GetBrowserControls().TopMinHeight(),
-       bottom_controls_height, GetBrowserControls().BottomMinHeight(),
-       GetBrowserControls().AnimateHeightChanges(),
-       browser_controls_shrink_layout});
-}
-
-void WebViewImpl::ResizeWithBrowserControls(
     const gfx::Size& main_frame_widget_size,
     const gfx::Size& visible_viewport_size,
-    cc::BrowserControlsParams browser_controls_params) {
+    float top_controls_height) {
   if (should_auto_resize_) {
     // When auto-resizing only the viewport size comes from the browser, while
     // the widget size is determined in the renderer.
@@ -1282,8 +1227,9 @@ void WebViewImpl::ResizeWithBrowserControls(
 
   if (size_ == main_frame_widget_size &&
       GetPage()->GetVisualViewport().Size() == visible_viewport_size &&
-      GetBrowserControls().Params() == browser_controls_params)
+      GetBrowserControls().TopHeight() == top_controls_height) {
     return;
+  }
 
   if (GetPage()->MainFrame() && !GetPage()->MainFrame()->IsLocalFrame()) {
     // Viewport resize for a remote main frame does not require any
@@ -1293,7 +1239,7 @@ void WebViewImpl::ResizeWithBrowserControls(
     size_ = main_frame_widget_size;
     GetPageScaleConstraintsSet().DidChangeInitialContainingBlockSize(size_);
     GetPage()->GetVisualViewport().SetSize(size_);
-    GetPage()->GetBrowserControls().SetParams(browser_controls_params);
+    GetPage()->GetBrowserControls().SetTopHeight(top_controls_height);
     return;
   }
 
@@ -1317,18 +1263,18 @@ void WebViewImpl::ResizeWithBrowserControls(
   if (!main_frame->IsOutermostMainFrame()) {
     // Anchoring should not be performed from embedded frames as anchoring
     // should only be performed when the size/orientation is user controlled.
-    ResizeViewWhileAnchored(browser_controls_params, visible_viewport_size);
+    ResizeViewWhileAnchored(top_controls_height, visible_viewport_size);
   } else if (is_rotation) {
     gfx::PointF viewport_anchor_coords(viewportAnchorCoordX,
                                        viewportAnchorCoordY);
     RotationViewportAnchor anchor(*view, visual_viewport,
                                   viewport_anchor_coords,
                                   GetPageScaleConstraintsSet());
-    ResizeViewWhileAnchored(browser_controls_params, visible_viewport_size);
+    ResizeViewWhileAnchored(top_controls_height, visible_viewport_size);
   } else {
     DCHECK(visual_viewport.IsActiveViewport());
     ResizeViewportAnchor::ResizeScope resize_scope(*resize_viewport_anchor_);
-    ResizeViewWhileAnchored(browser_controls_params, visible_viewport_size);
+    ResizeViewWhileAnchored(top_controls_height, visible_viewport_size);
   }
 
   // TODO(bokan): This will send a resize event even if the innerHeight on the
@@ -1343,9 +1289,8 @@ void WebViewImpl::Resize(const gfx::Size& new_size) {
   if (should_auto_resize_ || size_ == new_size)
     return;
 
-  ResizeWithBrowserControls(new_size, GetBrowserControls().TopHeight(),
-                            GetBrowserControls().BottomHeight(),
-                            GetBrowserControls().ShrinkViewport());
+  ResizeWithBrowserControls(new_size, new_size,
+                            GetBrowserControls().TopHeight());
 }
 
 void WebViewImpl::SetScreenOrientationOverrideForTesting(
@@ -3443,9 +3388,8 @@ void WebViewImpl::ApplyViewportChanges(const ApplyViewportChangesArgs& args) {
   gfx::PointF visual_viewport_offset = visual_viewport.VisibleRect().origin();
   visual_viewport_offset.Offset(args.inner_delta.x(), args.inner_delta.y());
 
-  GetBrowserControls().SetShownRatio(
-      GetBrowserControls().TopShownRatio() + args.top_controls_delta,
-      GetBrowserControls().BottomShownRatio() + args.bottom_controls_delta);
+  GetBrowserControls().SetShownRatio(GetBrowserControls().TopShownRatio() +
+                                     args.top_controls_delta);
 
   SetPageScaleFactorAndLocation(PageScaleFactor() * args.page_scale_delta,
                                 args.is_pinch_gesture_active,
@@ -3456,7 +3400,6 @@ void WebViewImpl::ApplyViewportChanges(const ApplyViewportChangesArgs& args) {
   }
 
   elastic_overscroll_ += args.elastic_overscroll_delta;
-  UpdateBrowserControlsConstraint(args.browser_controls_constraint);
 
   if (args.scroll_gesture_did_end) {
     // TODO(https://crbug.com/1160652): Figure out if MainFrameImpl is null.

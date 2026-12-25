@@ -125,28 +125,6 @@ WebSchedulerTrackedFeatures GetDisallowedForCacheControlNoStoreFeatures() {
               kJsNetworkRequestReceivedCacheControlNoStoreResource};
 }
 
-void RestoreBrowserControlsState(RenderFrameHostImpl* cached_rfh) {
-  auto* current_rfh =
-      cached_rfh->frame_tree_node()->render_manager()->current_frame_host();
-
-  DCHECK_NE(current_rfh, cached_rfh);
-
-  float prev_top_controls_shown_ratio = current_rfh->GetRenderWidgetHost()
-                                            ->render_frame_metadata_provider()
-                                            ->LastRenderFrameMetadata()
-                                            .top_controls_shown_ratio;
-  if (prev_top_controls_shown_ratio < 1) {
-    // Make sure the state in the restored renderer matches the current one.
-    // If we currently aren't showing the controls let the cached renderer
-    // know, so that it then reacts correctly to the SHOW controls message
-    // that might follow during DidCommitNavigation.
-    cached_rfh->GetPage().UpdateBrowserControlsState(
-        cc::BrowserControlsState::kBoth, cc::BrowserControlsState::kHidden,
-        // Do not animate as we want this to happen "instantaneously"
-        false, std::nullopt);
-  }
-}
-
 void RequestRecordTimeToVisible(RenderFrameHostImpl* rfh,
                                 base::TimeTicks navigation_start) {
   // Make sure we record only when the frame is not in hidden state to avoid
@@ -908,8 +886,6 @@ std::unique_ptr<BackForwardCacheImpl::Entry> BackForwardCacheImpl::RestoreEntry(
   entry->SetPageRestoreParams(std::move(page_restore_params));
   RequestRecordTimeToVisible(entry->render_frame_host(), start_time);
   entry->render_frame_host()->WillLeaveBackForwardCache();
-
-  RestoreBrowserControlsState(entry->render_frame_host());
 
   return entry;
 }

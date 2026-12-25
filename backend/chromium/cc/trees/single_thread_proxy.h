@@ -13,8 +13,6 @@
 #include "base/containers/flat_set.h"
 #include "base/memory/raw_ptr.h"
 #include "base/time/time.h"
-#include "base/types/optional_ref.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/scheduler/scheduler.h"
 #include "cc/trees/layer_tree_host_impl.h"
 #include "cc/trees/layer_tree_host_impl_client.h"
@@ -88,12 +86,6 @@ class CC_EXPORT SingleThreadProxy : public Proxy,
                                    base::OnceClosure callback) override;
   double GetAverageThroughput() const override;
 
-  void UpdateBrowserControlsState(
-      BrowserControlsState constraints,
-      BrowserControlsState current,
-      bool animate,
-      base::optional_ref<const BrowserControlsOffsetTagModifications>
-          offset_tag_modifications) override;
 
   // SchedulerClient implementation
   bool WillBeginImplFrame(const viz::BeginFrameArgs& args) override;

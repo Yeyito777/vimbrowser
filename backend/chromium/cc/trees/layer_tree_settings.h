@@ -50,8 +50,6 @@ class CC_EXPORT LayerTreeSettings {
   bool scrollbar_flash_when_mouse_enter = false;
   base::TimeDelta scroll_animation_duration_for_testing;
   bool layers_always_allowed_lcd_text = false;
-  float top_controls_show_threshold = 0.5f;
-  float top_controls_hide_threshold = 0.5f;
   gfx::Size default_tile_size;
   gfx::Size max_untiled_layer_size;
   // If set, indicates the largest tile size we will use for GPU Raster. If not

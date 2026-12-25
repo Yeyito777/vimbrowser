@@ -21,7 +21,6 @@ component("shared_mojom_traits") {
 
 mojom("mojom") {
   sources = [
-    "browser_controls_state.mojom",
     "overscroll_behavior.mojom",
     "render_frame_metadata.mojom",
     "touch_action.mojom",
@@ -29,7 +28,6 @@ mojom("mojom") {
   ]
 
   public_deps = [
-    ":mojom_browser_controls",
     "//mojo/public/mojom/base",
     "//services/viz/public/mojom",
     "//skia/public/mojom",
@@ -41,16 +39,6 @@ mojom("mojom") {
   export_header_blink = "third_party/blink/public/platform/web_common.h"
 
   shared_typemap = [
-    {
-      types = [
-        {
-          mojom = "cc.mojom.BrowserControlsState"
-          cpp = "::cc::BrowserControlsState"
-        },
-      ]
-      traits_headers = [ "//cc/ipc/cc_param_traits_macros.h" ]
-      traits_public_deps = [ "//cc/ipc" ]
-    },
     {
       types = [
         {
@@ -95,50 +83,6 @@ mojom("mojom") {
 
   cpp_typemaps = shared_typemap
   blink_cpp_typemaps = shared_typemap
-
-  deps = [ "//services/viz/public/mojom:surfaces" ]
-}
-
-mojom("mojom_browser_controls") {
-  sources = [
-    "browser_controls_offset_tag_modifications.mojom",
-    "browser_controls_offset_tags.mojom",
-    "browser_controls_params.mojom",
-  ]
-
-  export_class_attribute_blink = "BLINK_PLATFORM_EXPORT"
-  export_define_blink = "BLINK_PLATFORM_IMPLEMENTATION=1"
-  export_header_blink = "third_party/blink/public/platform/web_common.h"
-
-  shared_typemaps = [
-    {
-      types = [
-        {
-          mojom = "cc.mojom.BrowserControlsOffsetTagModifications"
-          cpp = "::cc::BrowserControlsOffsetTagModifications"
-        },
-        {
-          mojom = "cc.mojom.BrowserControlsOffsetTags"
-          cpp = "::cc::BrowserControlsOffsetTags"
-        },
-      ]
-      traits_headers = [
-        "//cc/mojom/browser_controls_offset_tag_modifications_mojom_traits.h",
-      ]
-      traits_public_deps = [ "//components/viz/common" ]
-    },
-    {
-      types = [
-        {
-          mojom = "cc.mojom.BrowserControlsParams"
-          cpp = "::cc::BrowserControlsParams"
-        },
-      ]
-      traits_headers = [ "browser_controls_params_mojom_traits.h" ]
-    },
-  ]
-  cpp_typemaps = shared_typemaps
-  blink_cpp_typemaps = shared_typemaps
 
   deps = [ "//services/viz/public/mojom:surfaces" ]
 }
