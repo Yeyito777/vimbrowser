@@ -1626,10 +1626,8 @@ void UpdatePageScaleFactor(PropertyTrees* property_trees,
   property_trees->transform_tree_mutable().set_needs_update(true);
 }
 
-void CalculateDrawProperties(
-    LayerTreeImpl* layer_tree_impl,
-    RenderSurfaceList* output_render_surface_list,
-    LayerImplList* output_update_layer_list_for_testing) {
+void CalculateDrawProperties(LayerTreeImpl* layer_tree_impl,
+                             RenderSurfaceList* output_render_surface_list) {
   output_render_surface_list->clear();
 
   LayerImplList visible_layer_list;
@@ -1676,9 +1674,6 @@ void CalculateDrawProperties(
   // CalculateDrawProperties.
   DCHECK(property_trees->effect_tree().GetRenderSurface(
       kContentsRootPropertyNodeId));
-
-  if (output_update_layer_list_for_testing)
-    *output_update_layer_list_for_testing = std::move(visible_layer_list);
 }
 
 bool RasterScalesApproximatelyEqual(gfx::Vector2dF scale1,

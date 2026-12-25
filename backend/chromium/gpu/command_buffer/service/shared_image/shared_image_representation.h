@@ -363,17 +363,12 @@ class GPU_GLES2_EXPORT SkiaImageRepresentation
     // Creates an SkImage from BackendTexture for single planar formats or if
     // format prefers external sampler. Creates an SkImage from
     // YUVABackendTexture for multiplanar formats.
-    virtual sk_sp<SkImage> CreateSkImage(
-        SharedContextState* context_state,
-        SkImages::TextureReleaseProc texture_release_proc = nullptr,
-        SkImages::ReleaseContext release_context = nullptr) = 0;
+    virtual sk_sp<SkImage> CreateSkImage(SharedContextState* context_state) = 0;
     // Creates an SkImage for the given `plane_index` for
     // multiplanar formats.
     virtual sk_sp<SkImage> CreateSkImageForPlane(
         int plane_index,
-        SharedContextState* context_state,
-        SkImages::TextureReleaseProc texture_release_proc = nullptr,
-        SkImages::ReleaseContext release_context = nullptr) = 0;
+        SharedContextState* context_state) = 0;
 
    protected:
     ScopedReadAccess(
@@ -457,17 +452,12 @@ class GPU_GLES2_EXPORT SkiaGaneshImageRepresentation
     // Creates an SkImage from GrBackendTexture for single planar formats or if
     // format prefers external sampler. Creates an SkImage from
     // GrYUVABackendTexture for multiplanar formats.
-    sk_sp<SkImage> CreateSkImage(
-        SharedContextState* context_state,
-        SkImages::TextureReleaseProc texture_release_proc = nullptr,
-        SkImages::ReleaseContext release_context = nullptr) override;
+    sk_sp<SkImage> CreateSkImage(SharedContextState* context_state) override;
     // Creates an SkImage for the given `plane_index` from GrBackendTexture for
     // multiplanar formats.
     sk_sp<SkImage> CreateSkImageForPlane(
         int plane_index,
-        SharedContextState* context_state,
-        SkImages::TextureReleaseProc texture_release_proc = nullptr,
-        SkImages::ReleaseContext release_context = nullptr) override;
+        SharedContextState* context_state) override;
   };
 
   SkiaGaneshImageRepresentation(GrDirectContext* gr_context,
@@ -550,17 +540,12 @@ class GPU_GLES2_EXPORT SkiaGraphiteImageRepresentation
     // Creates an SkImage from BackendTexture for single planar formats or if
     // format prefers external sampler. Creates an SkImage from
     // YUVABackendTexture for multiplanar formats.
-    sk_sp<SkImage> CreateSkImage(
-        SharedContextState* context_state,
-        SkImages::TextureReleaseProc texture_release_proc = nullptr,
-        SkImages::ReleaseContext release_context = nullptr) override;
+    sk_sp<SkImage> CreateSkImage(SharedContextState* context_state) override;
     // Creates an SkImage for the given `plane_index` from BackendTexture for
     // multiplanar formats.
     sk_sp<SkImage> CreateSkImageForPlane(
         int plane_index,
-        SharedContextState* context_state,
-        SkImages::TextureReleaseProc texture_release_proc = nullptr,
-        SkImages::ReleaseContext release_context = nullptr) override;
+        SharedContextState* context_state) override;
   };
 
   SkiaGraphiteImageRepresentation(SharedImageManager* manager,

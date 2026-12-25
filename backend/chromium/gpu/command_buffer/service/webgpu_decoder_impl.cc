@@ -607,7 +607,7 @@ class WebGPUDecoderImpl final : public WebGPUDecoder {
                            shared_context_state_->graphite_shared_context(),
                            shared_context_state_->gpu_main_graphite_recorder(),
                            sk_image.get(), sk_image->imageInfo(), dst_pointer,
-                           bytes_per_row, 0, 0)) {
+                           bytes_per_row)) {
           DLOG(ERROR) << "Failed to read from SkImage";
           success = false;
         }

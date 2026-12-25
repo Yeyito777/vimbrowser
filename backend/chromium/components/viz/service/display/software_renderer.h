@@ -93,7 +93,6 @@ class VIZ_SERVICE_EXPORT SoftwareRenderer : public DirectRenderer {
   sk_sp<SkImage> ApplyImageFilter(SkImageFilter* filter,
                                   const AggregatedRenderPassDrawQuad* quad,
                                   const SkBitmap& to_filter,
-                                  bool offset_expanded_bounds,
                                   SkIRect* auto_bounds) const;
   // Applies filter to backdrop_bitmap. Available_backdrop is a rectangle
   // representing the captured backdrop area, while output_rect represents the

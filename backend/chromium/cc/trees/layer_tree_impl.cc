@@ -940,8 +940,7 @@ void LayerTreeImpl::PushPropertiesTo(LayerTreeImpl* target_tree) {
     target_tree->clear_delegated_ink_metadata();
   }
 
-  for (auto& request : TakeViewTransitionRequests(
-           /*should_set_needs_update_draw_properties=*/true)) {
+  for (auto& request : TakeViewTransitionRequests()) {
     target_tree->AddViewTransitionRequest(std::move(request));
   }
 
@@ -1515,8 +1514,7 @@ const ScrollNode* LayerTreeImpl::OuterViewportScrollNode() const {
 
 bool LayerTreeImpl::UpdateDrawProperties(
     bool update_tiles,
-    bool update_image_animation_controller,
-    LayerImplList* output_update_layer_list_for_testing) {
+    bool update_image_animation_controller) {
   if (!needs_update_draw_properties_)
     return true;
 
@@ -1547,8 +1545,7 @@ bool LayerTreeImpl::UpdateDrawProperties(
     // We verify visible rect calculations whenever we verify clip tree
     // calculations except when this function is explicitly passed a flag asking
     // us to skip it.
-    draw_property_utils::CalculateDrawProperties(
-        this, &render_surface_list_, output_update_layer_list_for_testing);
+    draw_property_utils::CalculateDrawProperties(this, &render_surface_list_);
   }
 
   TRACE_EVENT2("cc,benchmark", "LayerTreeImpl::UpdateDrawProperties::Occlusion",
@@ -2878,9 +2875,8 @@ void LayerTreeImpl::AddViewTransitionRequest(
 }
 
 std::vector<std::unique_ptr<ViewTransitionRequest>>
-LayerTreeImpl::TakeViewTransitionRequests(
-    bool should_set_needs_update_draw_properties) {
-  if (HasViewTransitionRequests() && should_set_needs_update_draw_properties) {
+LayerTreeImpl::TakeViewTransitionRequests() {
+  if (HasViewTransitionRequests()) {
     set_needs_update_draw_properties();
   }
   return std::move(view_transition_requests_);

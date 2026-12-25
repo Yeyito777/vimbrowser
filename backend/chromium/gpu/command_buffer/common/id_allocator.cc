@@ -8,7 +8,6 @@
 
 #include <stdint.h>
 
-#include <limits>
 #include "base/check.h"
 
 namespace gpu {
@@ -24,38 +23,31 @@ IdAllocator::IdAllocator() {
 IdAllocator::~IdAllocator() = default;
 
 ResourceId IdAllocator::AllocateID() {
-  return AllocateIDRange(1u);
-}
-
-ResourceId IdAllocator::AllocateIDRange(uint32_t range) {
-  DCHECK(range > 0u);
-
   ResourceIdRangeMap::iterator current = used_ids_.begin();
   ResourceIdRangeMap::iterator next = current;
 
   while (++next != used_ids_.end()) {
-    if (next->first - current->second > range) {
+    if (next->first - current->second > 1u) {
       break;
     }
     current = next;
   }
 
-  ResourceId first_id = current->second + 1u;
-  ResourceId last_id = first_id + range - 1u;
+  ResourceId id = current->second + 1u;
 
-  if (first_id == 0u || last_id < first_id) {
+  if (id == 0u) {
     return kInvalidResource;
   }
 
-  current->second = last_id;
+  current->second = id;
 
-  if (next != used_ids_.end() && next->first - 1u == last_id) {
+  if (next != used_ids_.end() && next->first - 1u == id) {
     // Merge with next range.
     current->second = next->second;
     used_ids_.erase(next);
   }
 
-  return first_id;
+  return id;
 }
 
 bool IdAllocator::MarkAsUsed(ResourceId id) {
@@ -96,50 +88,29 @@ bool IdAllocator::MarkAsUsed(ResourceId id) {
 }
 
 void IdAllocator::FreeID(ResourceId id) {
-  FreeIDRange(id, 1u);
-}
-
-void IdAllocator::FreeIDRange(ResourceId first_id, uint32_t range) {
   static_assert(kInvalidResource == 0u, "kInvalidResource must be 0");
 
-  if (range == 0u || (first_id == 0u && range == 1u)) {
+  if (id == 0u) {
     return;
   }
 
-  if (first_id == 0u) {
-    first_id++;
-    range--;
+  ResourceIdRangeMap::iterator current = used_ids_.lower_bound(id);
+  if (current == used_ids_.end() || current->first > id) {
+    --current;
   }
 
-  ResourceId last_id = first_id + range - 1u;
-  if (last_id < first_id) {
-    last_id = std::numeric_limits<ResourceId>::max();
+  const ResourceId last_existing_id = current->second;
+  if (last_existing_id < id) {
+    return;
   }
 
-  while (true) {
-    ResourceIdRangeMap::iterator current = used_ids_.lower_bound(last_id);
-    if (current == used_ids_.end() || current->first > last_id) {
-      --current;
-    }
-
-    if (current->second < first_id) {
-      return;
-    }
-
-    if (current->first >= first_id) {
-      ResourceId last_existing_id = current->second;
-      used_ids_.erase(current);
-      if (last_id < last_existing_id) {
-        used_ids_.insert(std::make_pair(last_id + 1u, last_existing_id));
-      }
-    } else if (current->second <= last_id) {
-      current->second = first_id - 1u;
-    } else {
-      DCHECK(current->first < first_id && current->second > last_id);
-      ResourceId last_existing_id = current->second;
-      current->second = first_id - 1u;
-      used_ids_.insert(std::make_pair(last_id + 1u, last_existing_id));
-    }
+  if (current->first == id) {
+    used_ids_.erase(current);
+  } else {
+    current->second = id - 1u;
+  }
+  if (id < last_existing_id) {
+    used_ids_.insert(std::make_pair(id + 1u, last_existing_id));
   }
 }
 

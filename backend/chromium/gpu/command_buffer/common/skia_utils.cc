@@ -9,7 +9,6 @@
 #include "base/compiler_specific.h"
 #include "base/memory/raw_ptr.h"
 #include "base/strings/stringprintf.h"
-#include "base/trace_event/memory_dump_manager.h"
 #include "base/trace_event/process_memory_dump.h"
 #include "build/build_config.h"
 #include "third_party/skia/include/core/SkTraceMemoryDump.h"
@@ -26,12 +25,8 @@ class SkiaGpuTraceMemoryDump : public SkTraceMemoryDump {
  public:
   // This should never outlive the provided ProcessMemoryDump, as it should
   // always be scoped to a single OnMemoryDump funciton call.
-  SkiaGpuTraceMemoryDump(base::trace_event::ProcessMemoryDump* pmd,
-                         std::optional<uint64_t> share_group_tracing_guid)
-      : pmd_(pmd),
-        share_group_tracing_guid_(share_group_tracing_guid),
-        tracing_process_id_(base::trace_event::MemoryDumpManager::GetInstance()
-                                ->GetTracingProcessId()) {}
+  explicit SkiaGpuTraceMemoryDump(base::trace_event::ProcessMemoryDump* pmd)
+      : pmd_(pmd) {}
 
   SkiaGpuTraceMemoryDump(const SkiaGpuTraceMemoryDump&) = delete;
   SkiaGpuTraceMemoryDump& operator=(const SkiaGpuTraceMemoryDump&) = delete;
@@ -61,36 +56,16 @@ class SkiaGpuTraceMemoryDump : public SkTraceMemoryDump {
     uint32_t gl_id = UNSAFE_TODO(
         std::strtoul(backing_object_id, nullptr /* str_end */, 10 /* base */));
 
-    // Constants used by SkiaGpuTraceMemoryDump to identify different memory
-    // types.
+    // Used by SkiaGpuTraceMemoryDump to identify the memory type.
     const char* kGLTextureBackingType = "gl_texture";
-    const char* kGLBufferBackingType = "gl_buffer";
-    const char* kGLRenderbufferBackingType = "gl_renderbuffer";
 
-    // Populated in if statements below.
+    // Populated in the if statement below.
     base::trace_event::MemoryAllocatorDumpGuid guid;
 
-    if (share_group_tracing_guid_) {
-      // If we have a |share_group_tracing_guid_|, we are in a render process
-      // and need to create client texture GUIDs for aliasing with the GPU
-      // process.
-      if (UNSAFE_TODO(strcmp(backing_type, kGLTextureBackingType)) == 0) {
-        guid = gl::GetGLTextureClientGUIDForTracing(*share_group_tracing_guid_,
-                                                    gl_id);
-      } else if (UNSAFE_TODO(strcmp(backing_type, kGLBufferBackingType)) == 0) {
-        guid = gl::GetGLBufferGUIDForTracing(tracing_process_id_, gl_id);
-      } else if (UNSAFE_TODO(
-                     strcmp(backing_type, kGLRenderbufferBackingType)) == 0) {
-        guid = gl::GetGLRenderbufferGUIDForTracing(tracing_process_id_, gl_id);
-      }
-    } else {
-      // If we do not have a |share_group_tracing_guid_|, we are in the GPU
-      // process, being used for OOP-R. We need to create Raster dumps for
-      // aliasing with the transfer cache. Note that this is currently only
-      // needed for textures (not buffers or renderbuffers).
-      if (UNSAFE_TODO(strcmp(backing_type, kGLTextureBackingType)) == 0) {
-        guid = gl::GetGLTextureRasterGUIDForTracing(gl_id);
-      }
+    // Create Raster dumps for aliasing with the transfer cache. Note that this
+    // is currently only needed for textures (not buffers or renderbuffers).
+    if (UNSAFE_TODO(strcmp(backing_type, kGLTextureBackingType)) == 0) {
+      guid = gl::GetGLTextureRasterGUIDForTracing(gl_id);
     }
 
     if (!guid.empty()) {
@@ -133,16 +108,13 @@ class SkiaGpuTraceMemoryDump : public SkTraceMemoryDump {
   }
 
   raw_ptr<base::trace_event::ProcessMemoryDump> pmd_;
-  std::optional<uint64_t> share_group_tracing_guid_;
-  uint64_t tracing_process_id_;
 };
 
 }  // namespace
 
 void DumpGrMemoryStatistics(const GrDirectContext* context,
-                            base::trace_event::ProcessMemoryDump* pmd,
-                            std::optional<uint64_t> tracing_guid) {
-  SkiaGpuTraceMemoryDump trace_memory_dump(pmd, tracing_guid);
+                            base::trace_event::ProcessMemoryDump* pmd) {
+  SkiaGpuTraceMemoryDump trace_memory_dump(pmd);
   context->dumpMemoryStatistics(&trace_memory_dump);
 }
 

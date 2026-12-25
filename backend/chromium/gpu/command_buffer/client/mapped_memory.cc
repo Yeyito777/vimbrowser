@@ -205,9 +205,7 @@ void ScopedMappedMemoryPtr::Release() {
     shm_id_ = 0;
     shm_offset_ = 0;
 
-    if (flush_after_release_) {
-      helper_->CommandBufferHelper::Flush();
-    }
+    helper_->CommandBufferHelper::Flush();
   }
 }
 

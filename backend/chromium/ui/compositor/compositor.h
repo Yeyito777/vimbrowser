@@ -137,8 +137,7 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   Compositor(const viz::FrameSinkId& frame_sink_id,
              ui::ContextFactory* context_factory,
              scoped_refptr<base::SingleThreadTaskRunner> task_runner,
-             bool force_software_compositor = false,
-             size_t memory_limit_when_visible_mb = 0);
+             bool force_software_compositor = false);
 
   Compositor(const Compositor&) = delete;
   Compositor& operator=(const Compositor&) = delete;

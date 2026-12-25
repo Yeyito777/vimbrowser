@@ -460,7 +460,7 @@ void SoftwareRenderer::DrawRenderPassQuad(
       // possible (e.g. when there's no origin offset). See crbug.com/308201.
       filter_image = ApplyImageFilter(
           image_filter.get(), quad, source_bitmap ? *source_bitmap : SkBitmap(),
-          /*offset_expanded_bounds=*/true, &result_rect);
+          &result_rect);
       if (result_rect.isEmpty()) {
         return;
       }
@@ -680,19 +680,12 @@ bool SoftwareRenderer::ShouldApplyBackdropFilters(
 }
 
 // Applies |filter| to |to_filter| bitmap. |result_rect| will be filled with the
-// automatically-computed destination bounds. If |offset_expanded_bounds| is
-// true, the bitmap will be offset for any pixel-moving filters. This function
-// is called for both filters and backdrop_filters. The difference between those
-// two paths is that the filter path wants to offset to the expanded bounds
-// (including border for pixel moving filters) when drawing the bitmap into the
-// canvas, while the backdrop filter path needs to keep the origin unmoved (at
-// quad->rect origin) so that it gets put in the right spot relative to the
-// underlying backdrop.
+// automatically-computed destination bounds. The bitmap is offset to the
+// expanded bounds (including border for pixel moving filters).
 sk_sp<SkImage> SoftwareRenderer::ApplyImageFilter(
     SkImageFilter* filter,
     const AggregatedRenderPassDrawQuad* quad,
     const SkBitmap& to_filter,
-    bool offset_expanded_bounds,
     SkIRect* result_rect) const {
   DCHECK(result_rect);
   if (!filter)
@@ -704,9 +697,6 @@ sk_sp<SkImage> SoftwareRenderer::ApplyImageFilter(
   *result_rect =
       filter->filterBounds(gfx::RectToSkIRect(quad->rect), local_matrix,
                            SkImageFilter::kForward_MapDirection);
-  gfx::Point canvas_offset =
-      offset_expanded_bounds ? gfx::Point(result_rect->x(), result_rect->y())
-                             : quad->rect.origin();
   SkImageInfo dst_info =
       SkImageInfo::MakeN32Premul(result_rect->width(), result_rect->height());
   sk_sp<SkSurface> surface = SkSurfaces::Raster(dst_info);
@@ -717,7 +707,7 @@ sk_sp<SkImage> SoftwareRenderer::ApplyImageFilter(
   // Treat subnormal float values as zero for performance.
   cc::ScopedSubnormalFloatDisabler disabler;
   paint.setImageFilter(filter->makeWithLocalMatrix(local_matrix));
-  surface->getCanvas()->translate(-canvas_offset.x(), -canvas_offset.y());
+  surface->getCanvas()->translate(-result_rect->x(), -result_rect->y());
   if (!to_filter.drawsNothing()) {
     surface->getCanvas()->drawImage(to_filter.asImage(), quad->rect.x(),
                                     quad->rect.y(), SkSamplingOptions(),

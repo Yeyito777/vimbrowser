@@ -35,19 +35,11 @@ class GPU_COMMAND_BUFFER_COMMON_EXPORT IdAllocator {
   // Allocates a new resource ID.
   ResourceId AllocateID();
 
-  // Allocates |range| amount of contiguous ids.
-  // Returns the first id to |first_id| or |kInvalidResource| if
-  // allocation failed.
-  ResourceId AllocateIDRange(uint32_t range);
-
   // Marks an id as used. Returns false if id was already used.
   bool MarkAsUsed(ResourceId id);
 
   // Frees a resource ID.
   void FreeID(ResourceId id);
-
-  // Frees a |range| amount of contiguous ids, starting from |first_id|.
-  void FreeIDRange(ResourceId first_id, uint32_t range);
 
   // Checks whether or not a resource ID is in use.
   bool InUse(ResourceId id) const;

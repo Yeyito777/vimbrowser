@@ -123,8 +123,7 @@ class VIZ_HOST_EXPORT HostFrameSinkManager
   // should wait on frame sync destruction before destroying the platform
   // window.
   void CreateRootCompositorFrameSink(
-      mojom::RootCompositorFrameSinkParamsPtr params,
-      bool maybe_wait_on_destruction = true);
+      mojom::RootCompositorFrameSinkParamsPtr params);
 
   // Creates a connection from a client to viz, using |request| and |client|,
   // that allows the client to submit CompositorFrames. When no longer needed,

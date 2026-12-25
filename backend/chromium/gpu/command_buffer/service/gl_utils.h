@@ -40,7 +40,6 @@ struct GLCapabilities;
 
 namespace gles2 {
 
-class ErrorState;
 class FeatureInfo;
 class Logger;
 
@@ -86,13 +85,10 @@ bool ValidContextLostReason(GLenum reason);
 error::ContextLostReason GetContextLostReasonFromResetStatus(
     GLenum reset_status);
 
-bool GetCompressedTexSizeInBytes(const char* function_name,
-                                 GLsizei width,
+bool GetCompressedTexSizeInBytes(GLsizei width,
                                  GLsizei height,
-                                 GLsizei depth,
                                  GLenum format,
-                                 GLsizei* size_in_bytes,
-                                 ErrorState* error_state);
+                                 GLsizei* size_in_bytes);
 
 bool ValidateCompressedTexDimensions(GLenum target,
                                      GLint level,

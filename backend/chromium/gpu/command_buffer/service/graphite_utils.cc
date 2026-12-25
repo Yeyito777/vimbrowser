@@ -29,38 +29,6 @@ void OnReadPixelsDone(
   context->finished = true;
 }
 
-// Synchronously read pixels from a graphite image.
-template <typename T>
-bool GraphiteReadPixelsSyncImpl(GraphiteSharedContext* context,
-                                skgpu::graphite::Recorder* recorder,
-                                T* imageOrSurface,
-                                const SkImageInfo& dst_info,
-                                void* dst_pointer,
-                                size_t dst_bytes_per_row,
-                                int src_x,
-                                int src_y) {
-  GraphiteFlush(context, recorder);
-
-  ReadPixelsContext read_context;
-  const SkIRect src_rect =
-      SkIRect::MakeXYWH(src_x, src_x, dst_info.width(), dst_info.height());
-
-  context->asyncRescaleAndReadPixelsAndSubmit(
-      imageOrSurface, dst_info, src_rect, SkImage::RescaleGamma::kSrc,
-      SkImage::RescaleMode::kRepeatedLinear, base::BindOnce(&OnReadPixelsDone),
-      &read_context);
-
-  CHECK(read_context.finished);
-
-  if (!read_context.async_result) {
-    return false;
-  }
-
-  SkPixmap pixmap(dst_info, read_context.async_result->data(0),
-                  read_context.async_result->rowBytes(0));
-  return pixmap.readPixels(dst_info, dst_pointer, dst_bytes_per_row);
-}
-
 }  // namespace
 
 void GraphiteFlush(GraphiteSharedContext* context,
@@ -82,25 +50,26 @@ bool GraphiteReadPixelsSync(GraphiteSharedContext* context,
                             SkImage* image,
                             const SkImageInfo& dst_info,
                             void* dst_pointer,
-                            size_t dst_bytes_per_row,
-                            int src_x,
-                            int src_y) {
-  return GraphiteReadPixelsSyncImpl(context, recorder, image, dst_info,
-                                    dst_pointer, dst_bytes_per_row, src_x,
-                                    src_y);
-}
+                            size_t dst_bytes_per_row) {
+  GraphiteFlush(context, recorder);
 
-bool GraphiteReadPixelsSync(GraphiteSharedContext* context,
-                            skgpu::graphite::Recorder* recorder,
-                            SkSurface* surface,
-                            const SkImageInfo& dst_info,
-                            void* dst_pointer,
-                            size_t dst_bytes_per_row,
-                            int src_x,
-                            int src_y) {
-  return GraphiteReadPixelsSyncImpl(context, recorder, surface, dst_info,
-                                    dst_pointer, dst_bytes_per_row, src_x,
-                                    src_y);
+  ReadPixelsContext read_context;
+  const SkIRect src_rect = SkIRect::MakeWH(dst_info.width(), dst_info.height());
+
+  context->asyncRescaleAndReadPixelsAndSubmit(
+      image, dst_info, src_rect, SkImage::RescaleGamma::kSrc,
+      SkImage::RescaleMode::kRepeatedLinear, base::BindOnce(&OnReadPixelsDone),
+      &read_context);
+
+  CHECK(read_context.finished);
+
+  if (!read_context.async_result) {
+    return false;
+  }
+
+  SkPixmap pixmap(dst_info, read_context.async_result->data(0),
+                  read_context.async_result->rowBytes(0));
+  return pixmap.readPixels(dst_info, dst_pointer, dst_bytes_per_row);
 }
 
 }  // namespace gpu

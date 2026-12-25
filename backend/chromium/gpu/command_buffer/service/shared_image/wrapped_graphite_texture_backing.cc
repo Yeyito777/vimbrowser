@@ -185,10 +185,8 @@ bool WrappedGraphiteTextureBacking::Initialize() {
     // textures, not planes of a multi-planar YUV texture.
     constexpr bool is_yuv_plane = false;
     skgpu::graphite::TextureInfo texture_info = gpu::GraphiteBackendTextureInfo(
-        context_state_->gr_context_type(), format(), /*readonly=*/false, plane,
-        is_yuv_plane, mipmapped,
-        /*supports_multiplanar_rendering=*/false,
-        /*supports_multiplanar_copy=*/false);
+        context_state_->gr_context_type(), format(), plane, is_yuv_plane,
+        mipmapped);
     auto sk_size = gfx::SizeToSkISize(format().GetPlaneSize(plane, size()));
     auto texture = recorder()->createBackendTexture(sk_size, texture_info);
     if (!texture.isValid()) {
@@ -210,11 +208,9 @@ bool WrappedGraphiteTextureBacking::InitializeWithData(
   CHECK(pixels.data());
 
   skgpu::graphite::TextureInfo texture_info = gpu::GraphiteBackendTextureInfo(
-      context_state_->gr_context_type(), format(), /*readonly=*/false,
-      /*plane_index=*/0, /*is_yuv_plane=*/false,
-      /*mipmapped=*/false,
-      /*supports_multiplanar_rendering=*/false,
-      /*supports_multiplanar_copy=*/false);
+      context_state_->gr_context_type(), format(), /*plane_index=*/0,
+      /*is_yuv_plane=*/false,
+      /*mipmapped=*/false);
   skgpu::graphite::BackendTexture texture = recorder()->createBackendTexture(
       gfx::SizeToSkISize(size()), texture_info);
   if (!texture.isValid()) {
