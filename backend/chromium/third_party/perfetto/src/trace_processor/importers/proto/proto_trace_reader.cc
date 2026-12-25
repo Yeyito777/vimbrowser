@@ -20,12 +20,9 @@
 #include <cinttypes>
 #include <cstddef>
 #include <cstdint>
-#include <map>
 #include <memory>
-#include <numeric>
 #include <optional>
 #include <string>
-#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -65,7 +62,6 @@
 #include "protos/perfetto/trace/clock_snapshot.pbzero.h"
 #include "protos/perfetto/trace/extension_descriptor.pbzero.h"
 #include "protos/perfetto/trace/perfetto/tracing_service_event.pbzero.h"
-#include "protos/perfetto/trace/remote_clock_sync.pbzero.h"
 #include "protos/perfetto/trace/trace.pbzero.h"
 #include "protos/perfetto/trace/trace_packet.pbzero.h"
 
@@ -153,7 +149,6 @@ class InlineSchedWakingSink
 ProtoTraceReader::ProtoTraceReader(TraceProcessorContext* ctx)
     : context_(ctx),
       parser_(std::make_unique<ProtoTraceParserImpl>(ctx, &module_context_)),
-      protovm_(ctx),
       skipped_packet_key_id_(ctx->storage->InternString("skipped_packet")),
       invalid_incremental_state_key_id_(
           ctx->storage->InternString("invalid_incremental_state")),
@@ -263,19 +258,6 @@ base::Status ProtoTraceReader::ParsePacket(TraceBlobView packet) {
   PERFETTO_DCHECK(decoder.has_machine_id() ==
                   (context_->machine_id() != MachineId(kDefaultMachineId)));
 
-  // Execute ProtoVM logic right after the "machine ID fork" as detailed in
-  // go/perfetto-proto-vm.
-  if (decoder.has_trace_provenance()) {
-    protovm_.ProcessTraceProvenancePacket(decoder.trace_provenance());
-  } else if (decoder.has_protovms()) {
-    protovm_.ProcessProtoVmsPacket(decoder.protovms(), packet);
-  } else if (auto new_packet = protovm_.TryProcessPatch(decoder, packet);
-             new_packet) {
-    packet = std::move(*new_packet);
-    decoder =
-        protos::pbzero::TracePacket::Decoder(packet.data(), packet.length());
-  }
-
   uint32_t seq_id = decoder.trusted_packet_sequence_id();
   auto [scoped_state, inserted] = sequence_state_.Insert(seq_id, {});
   if (decoder.has_trusted_packet_sequence_id()) {
@@ -315,11 +297,6 @@ base::Status ProtoTraceReader::ParsePacket(TraceBlobView packet) {
 
   if (decoder.has_trace_stats()) {
     ParseTraceStats(decoder.trace_stats());
-  }
-
-  if (decoder.has_remote_clock_sync()) {
-    PERFETTO_DCHECK(context_->machine_id() != MachineId(kDefaultMachineId));
-    return ParseRemoteClockSync(decoder.remote_clock_sync());
   }
 
   if (decoder.has_service_event()) {
@@ -482,9 +459,7 @@ void ProtoTraceReader::ParseTraceConfig(protozero::ConstBytes blob) {
   using Config = protos::pbzero::TraceConfig;
   Config::Decoder trace_config(blob);
   if (trace_config.write_into_file()) {
-    if (!trace_config.flush_period_ms()) {
-      context_->storage->IncrementStats(stats::config_write_into_file_no_flush);
-    }
+    context_->storage->IncrementStats(stats::config_write_into_file_no_flush);
     int i = 0;
     for (auto it = trace_config.buffers(); it; ++it, ++i) {
       Config::BufferConfig::Decoder buf(*it);
@@ -693,125 +668,6 @@ base::Status ProtoTraceReader::ParseClockSnapshot(ConstBytes blob,
   return base::OkStatus();
 }
 
-base::Status ProtoTraceReader::ParseRemoteClockSync(ConstBytes blob) {
-  protos::pbzero::RemoteClockSync::Decoder evt(blob);
-
-  std::vector<SyncClockSnapshots> sync_clock_snapshots;
-  // Decode the RemoteClockSync message into a struct for calculating offsets.
-  for (auto it = evt.synced_clocks(); it; ++it) {
-    sync_clock_snapshots.emplace_back();
-    auto& sync_clocks = sync_clock_snapshots.back();
-
-    protos::pbzero::RemoteClockSync::SyncedClocks::Decoder synced_clocks(*it);
-    protos::pbzero::ClockSnapshot::ClockSnapshot::Decoder host_clocks(
-        synced_clocks.host_clocks());
-    for (auto clock_it = host_clocks.clocks(); clock_it; clock_it++) {
-      protos::pbzero::ClockSnapshot::ClockSnapshot::Clock::Decoder clock(
-          *clock_it);
-      sync_clocks[clock.clock_id()].first = clock.timestamp();
-    }
-
-    std::vector<ClockTracker::ClockTimestamp> clock_timestamps;
-    protos::pbzero::ClockSnapshot::ClockSnapshot::Decoder client_clocks(
-        synced_clocks.client_clocks());
-    for (auto clock_it = client_clocks.clocks(); clock_it; clock_it++) {
-      protos::pbzero::ClockSnapshot::ClockSnapshot::Clock::Decoder clock(
-          *clock_it);
-      sync_clocks[clock.clock_id()].second = clock.timestamp();
-      clock_timestamps.emplace_back(ClockId::Machine(clock.clock_id()),
-                                    clock.timestamp(), 1, false);
-    }
-
-    // In addition for calculating clock offsets, client clock snapshots are
-    // also added to clock tracker to emulate tracing service taking periodical
-    // clock snapshots. This builds a clock conversion path from a local trace
-    // time (e.g. Chrome trace time) to client builtin clock (CLOCK_MONOTONIC)
-    // which can be converted to host trace time (CLOCK_BOOTTIME).
-    context_->clock_tracker->AddSnapshot(clock_timestamps);
-  }
-
-  // Calculate clock offsets and report to the ClockTracker.
-  auto clock_offsets = CalculateClockOffsets(sync_clock_snapshots);
-  for (auto it = clock_offsets.GetIterator(); it; ++it) {
-    context_->clock_tracker->SetRemoteClockOffset(it.key(), it.value());
-  }
-  return base::OkStatus();
-}
-
-base::FlatHashMap<ClockTracker::ClockId /*Clock Id*/, int64_t /*Offset*/>
-ProtoTraceReader::CalculateClockOffsets(
-    std::vector<SyncClockSnapshots>& sync_clock_snapshots) {
-  base::FlatHashMap<ClockTracker::ClockId, int64_t /*Offset*/> clock_offsets;
-
-  // The RemoteClockSync message contains a sequence of |synced_clocks|
-  // messages. Each |synced_clocks| message contains pairs of ClockSnapshots
-  // taken on both the client and host sides.
-  //
-  // The "synced_clocks" messages are emitted periodically. A single round of
-  // data collection involves four snapshots:
-  //   1. Client snapshot
-  //   2. Host snapshot (triggered by client's IPC message)
-  //   3. Client snapshot (triggered by host's IPC message)
-  //   4. Host snapshot
-  //
-  // These four snapshots are used to estimate the clock offset between the
-  // client and host for each default clock domain present in the ClockSnapshot.
-  std::map<uint32_t, std::vector<int64_t>> raw_clock_offsets;
-  // Remote clock syncs happen in an interval of 30 sec. 2 adjacent clock
-  // snapshots belong to the same round if they happen within 30 secs.
-  constexpr uint64_t clock_sync_interval_ns = 30lu * 1000000000;
-  for (size_t i = 1; i < sync_clock_snapshots.size(); i++) {
-    // Synced clocks are taken by client snapshot -> host snapshot.
-    auto& ping_clocks = sync_clock_snapshots[i - 1];
-    auto& update_clocks = sync_clock_snapshots[i];
-
-    auto ping_client =
-        ping_clocks[protos::pbzero::BuiltinClock::BUILTIN_CLOCK_BOOTTIME]
-            .second;
-    auto update_client =
-        update_clocks[protos::pbzero::BuiltinClock::BUILTIN_CLOCK_BOOTTIME]
-            .second;
-    // |ping_clocks| and |update_clocks| belong to 2 different rounds of remote
-    // clock sync rounds.
-    if (update_client - ping_client >= clock_sync_interval_ns)
-      continue;
-
-    for (auto it = ping_clocks.GetIterator(); it; ++it) {
-      const auto clock_id = it.key();
-      const auto [t1h, t1c] = it.value();
-      const auto [t2h, t2c] = update_clocks[clock_id];
-
-      if (!t1h || !t1c || !t2h || !t2c)
-        continue;
-
-      int64_t offset1 =
-          (static_cast<int64_t>(t1c + t2c) / 2) - static_cast<int64_t>(t1h);
-      int64_t offset2 =
-          static_cast<int64_t>(t2c) - (static_cast<int64_t>(t1h + t2h) / 2);
-
-      // Clock values are taken in the order of t1c, t1h, t2c, t2h. Offset
-      // calculation requires at least 3 timestamps as a round trip. We have 4,
-      // which can be treated as 2 round trips:
-      //   1. t1c, t1h, t2c as the round trip initiated by the client. Offset 1
-      //      = (t1c + t2c) / 2 - t1h
-      //   2. t1h, t2c, t2h as the round trip initiated by the host. Offset 2 =
-      //      t2c - (t1h + t2h) / 2
-      raw_clock_offsets[clock_id].push_back(offset1);
-      raw_clock_offsets[clock_id].push_back(offset2);
-    }
-
-    // Use the average of estimated clock offsets in the clock tracker.
-    for (const auto& [clock_id, offsets] : raw_clock_offsets) {
-      int64_t avg_offset =
-          std::accumulate(offsets.begin(), offsets.end(), 0LL) /
-          static_cast<int64_t>(offsets.size());
-      clock_offsets[ClockId::Machine(clock_id)] = avg_offset;
-    }
-  }
-
-  return clock_offsets;
-}
-
 std::optional<StringId> ProtoTraceReader::GetBuiltinClockNameOrNull(
     int64_t clock_id) {
   switch (clock_id) {
@@ -905,25 +761,6 @@ void ProtoTraceReader::ParseTraceStats(ConstBytes blob) {
   storage->SetStats(stats::traced_flushes_failed,
                     static_cast<int64_t>(evt.flushes_failed()));
 
-  if (evt.has_filter_stats()) {
-    protos::pbzero::TraceStats::FilterStats::Decoder fstat(evt.filter_stats());
-    storage->SetStats(stats::filter_errors,
-                      static_cast<int64_t>(fstat.errors()));
-    storage->SetStats(stats::filter_input_bytes,
-                      static_cast<int64_t>(fstat.input_bytes()));
-    storage->SetStats(stats::filter_input_packets,
-                      static_cast<int64_t>(fstat.input_packets()));
-    storage->SetStats(stats::filter_output_bytes,
-                      static_cast<int64_t>(fstat.output_bytes()));
-    storage->SetStats(stats::filter_time_taken_ns,
-                      static_cast<int64_t>(fstat.time_taken_ns()));
-    for (auto [i, it] = std::tuple{0, fstat.bytes_discarded_per_buffer()}; it;
-         ++it, ++i) {
-      storage->SetIndexedStats(stats::traced_buf_bytes_filtered_out, i,
-                               static_cast<int64_t>(*it));
-    }
-  }
-
   switch (evt.final_flush_outcome()) {
     case protos::pbzero::TraceStats::FINAL_FLUSH_SUCCEEDED:
       storage->IncrementStats(stats::traced_final_flush_succeeded, 1);
@@ -978,28 +815,6 @@ void ProtoTraceReader::ParseTraceStats(ConstBytes blob) {
     storage->SetIndexedStats(
         stats::traced_buf_trace_writer_packet_loss, buf_num,
         static_cast<int64_t>(buf.trace_writer_packet_loss()));
-    if (buf.has_shadow_buffer_stats()) {
-      protos::pbzero::TraceStats::BufferStats::ShadowBufferStats::Decoder sbs(
-          buf.shadow_buffer_stats());
-      storage->SetIndexedStats(stats::traced_buf_v2s_packets_seen, buf_num,
-                               static_cast<int64_t>(sbs.packets_seen()));
-      storage->SetIndexedStats(stats::traced_buf_v2s_packets_in_both, buf_num,
-                               static_cast<int64_t>(sbs.packets_in_both()));
-      storage->SetIndexedStats(stats::traced_buf_v2s_packets_only_v1, buf_num,
-                               static_cast<int64_t>(sbs.packets_only_v1()));
-      storage->SetIndexedStats(stats::traced_buf_v2s_packets_only_v2, buf_num,
-                               static_cast<int64_t>(sbs.packets_only_v2()));
-      storage->SetIndexedStats(stats::traced_buf_v2s_patches_attempted, buf_num,
-                               static_cast<int64_t>(sbs.patches_attempted()));
-      storage->SetIndexedStats(
-          stats::traced_buf_v2s_v1_patches_succeeded, buf_num,
-          static_cast<int64_t>(sbs.v1_patches_succeeded()));
-      storage->SetIndexedStats(
-          stats::traced_buf_v2s_v2_patches_succeeded, buf_num,
-          static_cast<int64_t>(sbs.v2_patches_succeeded()));
-      storage->SetIndexedStats(stats::traced_buf_v2s_stats_version, buf_num,
-                               static_cast<uint32_t>(sbs.stats_version()));
-    }
   }
 
   struct BufStats {
