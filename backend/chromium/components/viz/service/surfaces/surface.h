@@ -24,13 +24,13 @@
 #include "base/time/time.h"
 #include "components/viz/common/frame_sinks/copy_output_request.h"
 #include "components/viz/common/quads/compositor_frame.h"
+#include "components/viz/common/resources/returned_resource.h"
 #include "components/viz/common/surfaces/frame_sink_id.h"
 #include "components/viz/common/surfaces/surface_info.h"
 #include "components/viz/common/view_transition_element_resource_id.h"
 #include "components/viz/service/frame_sinks/frame_sink_observer.h"
 #include "components/viz/service/surfaces/frame_index_constants.h"
 #include "components/viz/service/surfaces/pending_copy_output_request.h"
-#include "components/viz/service/surfaces/surface_client.h"
 #include "components/viz/service/surfaces/surface_dependency_deadline.h"
 #include "components/viz/service/viz_service_export.h"
 #include "ui/gfx/geometry/size.h"
@@ -46,6 +46,7 @@ class LatencyInfo;
 
 namespace viz {
 
+class CompositorFrameSinkSupport;
 class CopyOutputRequest;
 class SurfaceAllocationGroup;
 class SurfaceManager;
@@ -85,7 +86,7 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
  public:
   class PresentationHelper {
    public:
-    PresentationHelper(base::WeakPtr<SurfaceClient> surface_client,
+    PresentationHelper(base::WeakPtr<CompositorFrameSinkSupport> surface_client,
                        uint32_t frame_token);
 
     PresentationHelper(const PresentationHelper&) = delete;
@@ -98,7 +99,7 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
                     const gfx::PresentationFeedback& feedback);
 
    private:
-    base::WeakPtr<SurfaceClient> surface_client_;
+    base::WeakPtr<CompositorFrameSinkSupport> surface_client_;
     const uint32_t frame_token_;
   };
 
@@ -122,7 +123,7 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
   Surface(const SurfaceInfo& surface_info,
           SurfaceManager* surface_manager,
           SurfaceAllocationGroup* allocation_group,
-          base::WeakPtr<SurfaceClient> surface_client);
+          base::WeakPtr<CompositorFrameSinkSupport> surface_client);
 
   Surface(const Surface&) = delete;
   Surface& operator=(const Surface&) = delete;
@@ -147,7 +148,7 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
     return surface_info_.device_scale_factor();
   }
 
-  base::WeakPtr<SurfaceClient> client() { return surface_client_; }
+  base::WeakPtr<CompositorFrameSinkSupport> client() { return surface_client_; }
 
   bool has_deadline() const { return deadline_ && deadline_->has_deadline(); }
 
@@ -298,7 +299,7 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
     ~FrameData();
     FrameData& operator=(FrameData&& other);
 
-    void SendAckIfNeeded(SurfaceClient* client);
+    void SendAckIfNeeded(CompositorFrameSinkSupport* client);
 
     CompositorFrame frame;
     uint32_t frame_index;
@@ -356,7 +357,7 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
   const SurfaceInfo surface_info_;
   SurfaceId previous_frame_surface_id_;
   const raw_ptr<SurfaceManager> surface_manager_;
-  base::WeakPtr<SurfaceClient> surface_client_;
+  base::WeakPtr<CompositorFrameSinkSupport> surface_client_;
   std::unique_ptr<SurfaceDependencyDeadline> deadline_;
 
   std::optional<FrameData> pending_frame_data_;

@@ -40,14 +40,14 @@ class VIZ_CLIENT_EXPORT FrameEvictorClient {
 
 // Keeps track of the visibility state of a child and notifies when the parent
 // needs to drop its surface.
-class VIZ_CLIENT_EXPORT FrameEvictor : public FrameEvictionManagerClient {
+class VIZ_CLIENT_EXPORT FrameEvictor {
  public:
   explicit FrameEvictor(FrameEvictorClient* client);
 
   FrameEvictor(const FrameEvictor&) = delete;
   FrameEvictor& operator=(const FrameEvictor&) = delete;
 
-  ~FrameEvictor() override;
+  ~FrameEvictor();
 
   // Called when the parent allocates a new LocalSurfaceId for this child and
   // embeds it.
@@ -67,10 +67,10 @@ class VIZ_CLIENT_EXPORT FrameEvictor : public FrameEvictionManagerClient {
   // Returns an ordered collection of `SurfaceIds` that should be evicted.
   std::vector<SurfaceId> CollectSurfaceIdsForEviction() const;
 
- private:
-  // FrameEvictionManagerClient implementation.
-  void EvictCurrentFrame() override;
+  // Called by FrameEvictionManager.
+  void EvictCurrentFrame();
 
+ private:
   raw_ptr<FrameEvictorClient> client_;
   bool has_surface_ = false;
   bool visible_ = false;

@@ -36,7 +36,6 @@
 #include "components/viz/service/hit_test/hit_test_aggregator_delegate.h"
 #include "components/viz/service/hit_test/hit_test_manager.h"
 #include "components/viz/service/surfaces/surface_manager.h"
-#include "components/viz/service/surfaces/surface_manager_delegate.h"
 #include "components/viz/service/surfaces/surface_observer.h"
 #include "components/viz/service/viz_service_export.h"
 #include "gpu/ipc/common/surface_handle.h"
@@ -65,8 +64,7 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
     : public SurfaceObserver,
       public FrameSinkVideoCapturerManager,
       public mojom::FrameSinkManager,
-      public HitTestAggregatorDelegate,
-      public SurfaceManagerDelegate {
+      public HitTestAggregatorDelegate {
  public:
   struct VIZ_SERVICE_EXPORT InitParams {
     explicit InitParams(
@@ -158,16 +156,16 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
       const FrameSinkId& frame_sink_id,
       const std::vector<AggregatedHitTestRegion>& hit_test_data) override;
 
-  // SurfaceManagerDelegate implementation:
+  // Called by SurfaceManager.
   std::string_view GetFrameSinkDebugLabel(
-      const FrameSinkId& frame_sink_id) const override;
-  void AggregatedFrameSinksChanged() override;
-  void AddObserver(FrameSinkObserver* obs) override;
-  void RemoveObserver(FrameSinkObserver* obs) override;
+      const FrameSinkId& frame_sink_id) const;
+  void AggregatedFrameSinksChanged();
+  void AddObserver(FrameSinkObserver* obs);
+  void RemoveObserver(FrameSinkObserver* obs);
   // Check if `transition_token_to_animation_manager_` contains entry for
   // `transition_token`.
   bool HasViewTransitionToken(
-      const blink::ViewTransitionToken& transition_token) override;
+      const blink::ViewTransitionToken& transition_token);
 
   // Registers `token` for a same-document view transition. This is used for
   // synchronizing activation of the new frame with the completion of the

@@ -15,22 +15,7 @@
 #include "components/viz/service/viz_service_export.h"
 
 namespace viz {
-class SurfaceResourceHolderClient;
-
-// ReservedResourceDelegate is an interface for tracking the lifetime of
-// resources. Code which submits resources that are managed fully on the viz
-// side (with resource IDs >= kVizReservedRangeStartId) should implement this.
-class ReservedResourceDelegate {
- public:
-  virtual ~ReservedResourceDelegate();
-
-  virtual void ReceiveFromChild(
-      const std::vector<TransferableResource>& resources) = 0;
-  virtual void RefResources(
-      const std::vector<TransferableResource>& resources) = 0;
-  virtual void UnrefResources(
-      const std::vector<ReturnedResourceViz>& resources) = 0;
-};
+class CompositorFrameSinkSupport;
 
 // A SurfaceResourceHolder manages the lifetime of resources submitted by a
 // particular SurfaceFactory. Each resource is held by the service until
@@ -38,7 +23,7 @@ class ReservedResourceDelegate {
 // resource providers.
 class VIZ_SERVICE_EXPORT SurfaceResourceHolder {
  public:
-  explicit SurfaceResourceHolder(SurfaceResourceHolderClient* client);
+  explicit SurfaceResourceHolder(CompositorFrameSinkSupport* client);
 
   SurfaceResourceHolder(const SurfaceResourceHolder&) = delete;
   SurfaceResourceHolder& operator=(const SurfaceResourceHolder&) = delete;
@@ -51,7 +36,7 @@ class VIZ_SERVICE_EXPORT SurfaceResourceHolder {
   void UnrefResources(std::vector<ReturnedResourceViz> resources);
 
  private:
-  raw_ptr<SurfaceResourceHolderClient> client_;
+  raw_ptr<CompositorFrameSinkSupport> client_;
 
   struct ResourceRefs {
     ResourceRefs();

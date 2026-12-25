@@ -23,6 +23,7 @@
 
 namespace viz {
 
+class Display;
 struct BeginFrameAck;
 
 // |frame_time| is the the start of the VSync interval of this frame.
@@ -40,14 +41,6 @@ struct VIZ_SERVICE_EXPORT DrawAndSwapParams {
   base::TimeTicks expected_display_time;
 };
 
-class VIZ_SERVICE_EXPORT DisplaySchedulerClient {
- public:
-  virtual ~DisplaySchedulerClient() = default;
-
-  virtual bool DrawAndSwap(const DrawAndSwapParams& params) = 0;
-  virtual void DidFinishFrame(const BeginFrameAck& ack) = 0;
-};
-
 class VIZ_SERVICE_EXPORT DisplayScheduler
     : public DisplayDamageTracker::Delegate,
       public DynamicBeginFrameDeadlineOffsetSource {
@@ -62,7 +55,7 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
 
   ~DisplayScheduler() override;
 
-  void SetClient(DisplaySchedulerClient* client);
+  void SetClient(Display* client);
   void SetDamageTracker(DisplayDamageTracker* damage_tracker);
   void SetVisible(bool visible);
   void ForceImmediateSwapIfPossible();
@@ -135,7 +128,7 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
   // Updates |has_pending_surfaces_| and returns whether its value changed.
   bool UpdateHasPendingSurfaces();
 
-  raw_ptr<DisplaySchedulerClient> client_ = nullptr;
+  raw_ptr<Display> client_ = nullptr;
   raw_ptr<DisplayDamageTracker> damage_tracker_ = nullptr;
 
   std::unique_ptr<BeginFrameObserver> begin_frame_observer_;

@@ -63,8 +63,7 @@ class OcclusionCuller;
 // A Display produces a surface that can be used to draw to a physical display
 // (OutputSurface). The client is responsible for creating and sizing the
 // surface IDs used to draw into the display and deciding when to draw.
-class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
-                                   public OutputSurfaceClient,
+class VIZ_SERVICE_EXPORT Display : public OutputSurfaceClient,
                                    public ContextLostObserver,
                                    public LatestLocalSurfaceIdLookupDelegate,
                                    public SoftwareOutputDeviceClient {
@@ -123,9 +122,9 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
 
   const SurfaceId& CurrentSurfaceId() const;
 
-  // DisplaySchedulerClient implementation.
-  bool DrawAndSwap(const DrawAndSwapParams& params) override;
-  void DidFinishFrame(const BeginFrameAck& ack) override;
+  // Called by DisplayScheduler.
+  bool DrawAndSwap(const DrawAndSwapParams& params);
+  void DidFinishFrame(const BeginFrameAck& ack);
 
   // OutputSurfaceClient implementation.
   void DidReceiveSwapBuffersAck(

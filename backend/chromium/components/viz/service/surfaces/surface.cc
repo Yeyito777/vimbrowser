@@ -26,9 +26,9 @@
 #include "components/viz/common/resources/returned_resource.h"
 #include "components/viz/common/resources/transferable_resource.h"
 #include "components/viz/common/surfaces/parent_local_surface_id_allocator.h"
+#include "components/viz/service/frame_sinks/compositor_frame_sink_support.h"
 #include "components/viz/service/surfaces/referenced_surface_tracker.h"
 #include "components/viz/service/surfaces/surface_allocation_group.h"
-#include "components/viz/service/surfaces/surface_client.h"
 #include "components/viz/service/surfaces/surface_manager.h"
 #include "components/viz/service/viz_service_export.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
@@ -89,7 +89,7 @@ std::string FrameActivationReasonToString(
 }  // namespace
 
 Surface::PresentationHelper::PresentationHelper(
-    base::WeakPtr<SurfaceClient> surface_client,
+    base::WeakPtr<CompositorFrameSinkSupport> surface_client,
     uint32_t frame_token)
     : surface_client_(std::move(surface_client)), frame_token_(frame_token) {}
 
@@ -116,7 +116,7 @@ void Surface::PresentationHelper::DidPresent(
 Surface::Surface(const SurfaceInfo& surface_info,
                  SurfaceManager* surface_manager,
                  SurfaceAllocationGroup* allocation_group,
-                 base::WeakPtr<SurfaceClient> surface_client)
+                 base::WeakPtr<CompositorFrameSinkSupport> surface_client)
     : surface_info_(surface_info),
       surface_manager_(surface_manager),
       surface_client_(std::move(surface_client)),
@@ -448,7 +448,7 @@ Surface::FrameData& Surface::FrameData::operator=(FrameData&& other) = default;
 
 Surface::FrameData::~FrameData() = default;
 
-void Surface::FrameData::SendAckIfNeeded(SurfaceClient* client) {
+void Surface::FrameData::SendAckIfNeeded(CompositorFrameSinkSupport* client) {
   if (!frame_acked) {
     frame_acked = true;
     if (client)
