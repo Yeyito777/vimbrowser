@@ -72,9 +72,8 @@ AsyncLayerTreeFrameSink::AsyncLayerTreeFrameSink(
       synthetic_begin_frame_source_(
           std::move(params->synthetic_begin_frame_source)),
       pipes_(std::move(params->pipes)),
-      wants_animate_only_begin_frames_(params->wants_animate_only_begin_frames),
-      use_begin_frame_presentation_feedback_(
-          params->use_begin_frame_presentation_feedback) {
+      wants_animate_only_begin_frames_(
+          params->wants_animate_only_begin_frames) {
   DETACH_FROM_THREAD(thread_checker_);
 }
 
@@ -297,15 +296,6 @@ void AsyncLayerTreeFrameSink::OnBeginFrame(
   }
 
   timing_details_.insert(timing_details.begin(), timing_details.end());
-
-  for (const auto& pair : timing_details) {
-    if (synthetic_begin_frame_source_ &&
-        use_begin_frame_presentation_feedback_) {
-      const auto& feedback = pair.second.presentation_feedback;
-      synthetic_begin_frame_source_->OnUpdateVSyncParameters(feedback.timestamp,
-                                                             feedback.interval);
-    }
-  }
 
   if (!needs_begin_frames_) {
     // We had a race with SetNeedsBeginFrame(false) and still need to let the

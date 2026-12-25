@@ -758,7 +758,7 @@ void LayerTreeHost::SetDebugState(const LayerTreeDebugState& new_debug_state) {
 
 void LayerTreeHost::ApplyPageScaleDeltaFromImplSide(float page_scale_delta) {
   DCHECK(IsMainThread());
-  DCHECK(syncing_deltas_for_test_ || CommitRequested());
+  DCHECK(CommitRequested());
   if (page_scale_delta == 1.f)
     return;
   float page_scale =
@@ -1548,7 +1548,7 @@ void LayerTreeHost::AddLayerShouldPushProperties(Layer* layer) {
 }
 
 void LayerTreeHost::SetPageScaleFromImplSide(float page_scale) {
-  DCHECK(syncing_deltas_for_test_ || CommitRequested());
+  DCHECK(CommitRequested());
   // We should never process non-unit page_scale_delta for an OOPIF subframe.
   // TODO(wjmaclean): Remove this check as a pre-condition to closing the bug.
   // https://crbug.com/845097
@@ -1565,7 +1565,7 @@ void LayerTreeHost::SetPageScaleFromImplSide(float page_scale) {
 
 void LayerTreeHost::SetElasticOverscrollFromImplSide(
     gfx::Vector2dF elastic_overscroll) {
-  DCHECK(syncing_deltas_for_test_ || CommitRequested());
+  DCHECK(CommitRequested());
   pending_commit_state()->elastic_overscroll = elastic_overscroll;
 }
 

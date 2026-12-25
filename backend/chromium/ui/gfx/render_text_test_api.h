@@ -115,12 +115,6 @@ class RenderTextTestApi {
     render_text_->set_glyph_height_for_test(test_height);
   }
 
-  static gfx::Rect ExpandToBeVerticallySymmetric(
-      const gfx::Rect& rect,
-      const gfx::Rect& display_rect) {
-    return RenderText::ExpandToBeVerticallySymmetric(rect, display_rect);
-  }
-
   static void MergeIntersectingRects(std::vector<Rect>& rects) {
     RenderText::MergeIntersectingRects(rects);
   }

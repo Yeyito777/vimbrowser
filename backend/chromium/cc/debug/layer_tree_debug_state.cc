@@ -30,7 +30,6 @@ bool LayerTreeDebugState::ShowDebugRects() const {
   return show_paint_rects || show_property_changed_rects ||
          show_surface_damage_rects || show_screen_space_rects ||
          show_touch_event_handler_rects || show_wheel_event_handler_rects ||
-         show_scroll_event_handler_rects ||
          show_main_thread_scroll_hit_test_rects ||
          show_main_thread_scroll_repaint_rects ||
          show_raster_inducing_scroll_rects ||

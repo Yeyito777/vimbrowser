@@ -50,27 +50,17 @@ namespace gfx {
 namespace {
 
 
-bool GetDefaultWhitespaceElision(bool elide_in_middle,
-                                 bool elide_at_beginning) {
-  return elide_at_beginning || !elide_in_middle;
-}
-
 }  // namespace
 
 StringSlicer::StringSlicer(std::u16string_view text,
                            std::u16string_view ellipsis,
                            bool elide_in_middle,
-                           bool elide_at_beginning,
-                           std::optional<bool> elide_whitespace)
+                           bool elide_at_beginning)
     : text_(text),
       ellipsis_(ellipsis),
       elide_in_middle_(elide_in_middle),
       elide_at_beginning_(elide_at_beginning),
-      elide_whitespace_(elide_whitespace
-                            ? *elide_whitespace
-                            : GetDefaultWhitespaceElision(elide_in_middle,
-                                                          elide_at_beginning)) {
-}
+      elide_whitespace_(elide_at_beginning || !elide_in_middle) {}
 
 std::u16string StringSlicer::CutString(size_t length,
                                        bool insert_ellipsis) const {

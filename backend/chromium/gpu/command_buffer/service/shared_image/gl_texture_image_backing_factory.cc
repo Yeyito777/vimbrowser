@@ -116,9 +116,8 @@ bool GLTextureImageBackingFactory::IsSupported(
   // This is not beneficial on iOS. The main purpose of this is a multi-gpu
   // support.
   if (!support_all_metal_usages_) {
-    if ((gl::GetGLImplementation() == gl::kGLImplementationEGLANGLE &&
-         gl::GetANGLEImplementation() == gl::ANGLEImplementation::kMetal) ||
-        emulate_using_angle_metal_for_testing_) {
+    if (gl::GetGLImplementation() == gl::kGLImplementationEGLANGLE &&
+        gl::GetANGLEImplementation() == gl::ANGLEImplementation::kMetal) {
       // GLES2 usage is not allowed, as WebGL might be on a different
       // GPU than raster/composite.
       SharedImageUsageSet metal_invalid_usages =

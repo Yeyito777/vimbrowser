@@ -516,12 +516,6 @@ void ProxyImpl::PostDelayedAnimationTaskOnImplThread(base::OnceClosure task,
 void ProxyImpl::DidActivateSyncTree() {
   TRACE_EVENT0("cc", "ProxyImpl::DidActivateSyncTreeOnImplThread");
   DCHECK(IsImplThread());
-
-  if (activation_completion_event_) {
-    TRACE_EVENT_INSTANT0("cc", "ReleaseCommitbyActivation",
-                         TRACE_EVENT_SCOPE_THREAD);
-    activation_completion_event_ = nullptr;
-  }
 }
 
 void ProxyImpl::DidPrepareTiles() {
@@ -689,15 +683,6 @@ void ProxyImpl::ScheduledActionCommit() {
   if (data_for_commit_->commit_timestamps)
     data_for_commit_->commit_timestamps->finish = finish_time;
   data_for_commit_->commit_completion_event->SetFinishTime(finish_time);
-
-  if (commit_state->commit_waits_for_activation) {
-    // For some layer types in impl-side painting, the commit is held until the
-    // sync tree is activated.  It's also possible that the sync tree has
-    // already activated if there was no work to be done.
-    TRACE_EVENT_INSTANT0("cc", "HoldCommit", TRACE_EVENT_SCOPE_THREAD);
-    activation_completion_event_ =
-        std::move(data_for_commit_->commit_completion_event);
-  }
 
   data_for_commit_.reset();
 }

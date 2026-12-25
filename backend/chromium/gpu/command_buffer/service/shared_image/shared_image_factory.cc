@@ -600,9 +600,6 @@ SharedImageBackingFactory* SharedImageFactory::GetFactoryByUsage(
     const gfx::Size& size,
     base::span<const uint8_t> pixel_data,
     gfx::GpuMemoryBufferType gmb_type) {
-  if (backing_factory_for_testing_)
-    return backing_factory_for_testing_;
-
   bool share_between_threads = IsSharedBetweenThreads(usage);
   for (auto& factory : factories_) {
     if (factory->CanCreateSharedImage(SharedImageUsageSet(usage), format, size,

@@ -273,11 +273,7 @@ void SyncPointClientState::EnsureFenceSyncReleased(uint64_t release,
          release < client_fence_sync_release_)) {
       static constexpr char error_message[] =
           "Client attempted to release a fence sync that has been released.";
-      if (!sync_point_manager_->suppress_fatal_log_for_testing()) {
-        LOG(DFATAL) << error_message;
-      } else {
-        LOG(ERROR) << error_message;
-      }
+      LOG(DFATAL) << error_message;
     }
 
     client_fence_sync_release_ = release;

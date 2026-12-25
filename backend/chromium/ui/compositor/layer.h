@@ -717,14 +717,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   // the source layer are propagated to this mirror layer.
   bool sync_bounds_with_source_ = false;
 
-  // If true, and this is a destination mirror layer, changes in the source
-  // layer's visibility are propagated to this mirror layer.
-  bool sync_visibility_with_source_ = true;
-
-  // If true, and this is a destination mirror layer, changes in the rounded
-  // corners of the source layer are propagated to this mirror layer.
-  bool sync_rounded_corners_with_source_ = true;
-
   gfx::Rect bounds_;
 
   std::unique_ptr<SubpixelPositionOffsetCache> subpixel_position_offset_;

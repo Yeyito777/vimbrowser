@@ -246,15 +246,6 @@ SkColor4f DebugColors::WheelEventHandlerRectFillColor() {
   return {189.0f / 255.0f, 209.0f / 255.0f, 57.0f / 255.0f, 30.0f / 255.0f};
 }
 
-// Scroll-event-handler rects in teal.
-SkColor4f DebugColors::ScrollEventHandlerRectBorderColor() {
-  return {24.0f / 255.0f, 167.0f / 255.0f, 181.0f / 255.0f, 1.0f};
-}
-int DebugColors::ScrollEventHandlerRectBorderWidth() { return 2; }
-SkColor4f DebugColors::ScrollEventHandlerRectFillColor() {
-  return {24.0f / 255.0f, 167.0f / 255.0f, 181.0f / 255.0f, 30.0f / 255.0f};
-}
-
 // Main-thread scroll hit-test rects in orange.
 SkColor4f DebugColors::MainThreadScrollHitTestRectBorderColor() {
   return {238.0f / 255.0f, 163.0f / 255.0f, 59.0f / 255.0f, 1.0f};
