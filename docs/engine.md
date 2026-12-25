@@ -484,7 +484,9 @@ The Linux source filter is derived from a full **unfiltered** build. Regenerate
 it after changing dependencies. A source file can supply a symbol to a build
 tool or to a separately shipped library even when the main framework never
 uses it, and so can the engine's check programs. The scanner checks all of
-those links, including archives and static constructors. The resulting list applies only to this Linux target.
+those links, including archives and static constructors. The file has a shared
+list and one for each CPU, and the script updates those of the CPU that `$out`
+was built for. The arm64 list comes from a build without the check programs.
 
 ```sh
 out=Release_Sweep_x64
