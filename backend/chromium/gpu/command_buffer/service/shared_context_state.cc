@@ -278,7 +278,6 @@ bool SharedContextState::IsGraphiteDawnVulkan() const {
 }
 
 bool SharedContextState::InitializeSkia(
-    const GpuPreferences& gpu_preferences,
     const GpuDriverBugWorkarounds& workarounds,
     gpu::raster::GrShaderCache* gr_cache,
     GpuProcessShmCount* use_shader_cache_shm_count,
@@ -292,8 +291,7 @@ bool SharedContextState::InitializeSkia(
 
   if (gr_context_type_ == GrContextType::kGraphiteDawn) {
 #if BUILDFLAG(SKIA_USE_DAWN)
-    return InitializeGraphite(gpu_preferences, workarounds,
-                              use_shader_cache_shm_count);
+    return InitializeGraphite(workarounds, use_shader_cache_shm_count);
 #else
     // The caller handles this by exiting the GPU process.
     LOG(ERROR) << "Skia Graphite is not available in this build.";
@@ -301,12 +299,11 @@ bool SharedContextState::InitializeSkia(
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
   }
 
-  return InitializeGanesh(gpu_preferences, workarounds, gr_cache,
-                          use_shader_cache_shm_count, progress_reporter);
+  return InitializeGanesh(workarounds, gr_cache, use_shader_cache_shm_count,
+                          progress_reporter);
 }
 
 bool SharedContextState::InitializeGanesh(
-    const GpuPreferences& gpu_preferences,
     const GpuDriverBugWorkarounds& workarounds,
     gpu::raster::GrShaderCache* gr_cache,
     GpuProcessShmCount* use_shader_cache_shm_count,
@@ -333,8 +330,6 @@ bool SharedContextState::InitializeGanesh(
   options.fReduceOpsTaskSplitting = GrContextOptions::Enable::kNo;
   options.fPersistentCache = gr_cache;
   options.fShaderErrorHandler = this;
-  if (gpu_preferences.force_max_texture_size)
-    options.fMaxTextureSizeOverride = gpu_preferences.force_max_texture_size;
 
   CHECK_EQ(gr_context_type_, GrContextType::kGL);
   DCHECK(context_->IsCurrent(nullptr));
@@ -373,14 +368,13 @@ bool SharedContextState::InitializeGanesh(
   }
 
   gr_context_->setResourceCacheLimit(max_resource_cache_bytes);
-  transfer_cache_ = std::make_unique<ServiceTransferCache>(gpu_preferences);
+  transfer_cache_ = std::make_unique<ServiceTransferCache>();
   gr_cache_controller_ = std::make_unique<raster::GrCacheController>(this);
   return true;
 }
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 bool SharedContextState::InitializeGraphite(
-    const GpuPreferences& gpu_preferences,
     const GpuDriverBugWorkarounds& workarounds,
     GpuProcessShmCount* use_shader_cache_shm_count) {
   const skgpu::graphite::ContextOptions context_options =
@@ -431,7 +425,7 @@ bool SharedContextState::InitializeGraphite(
       max_viz_compositor_image_provider_cache_bytes,
       /*require_ordered_recordings=*/false);
 
-  transfer_cache_ = std::make_unique<ServiceTransferCache>(gpu_preferences);
+  transfer_cache_ = std::make_unique<ServiceTransferCache>();
   return true;
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)

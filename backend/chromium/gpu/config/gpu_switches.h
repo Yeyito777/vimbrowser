@@ -10,7 +10,6 @@
 namespace switches {
 
 GPU_CONFIG_EXPORT extern const char kDisableGpuRasterization[];
-GPU_CONFIG_EXPORT extern const char kDisableMipmapGeneration[];
 GPU_CONFIG_EXPORT extern const char kEnableGpuRasterization[];
 GPU_CONFIG_EXPORT extern const char kGpuPreferences[];
 GPU_CONFIG_EXPORT extern const char kIgnoreGpuBlocklist[];
@@ -24,7 +23,6 @@ GPU_CONFIG_EXPORT extern const char kUseWebGPUPowerPreference[];
 GPU_CONFIG_EXPORT extern const char kForceWebGPUCompat[];
 GPU_CONFIG_EXPORT extern const char kEnableDawnFeatures[];
 GPU_CONFIG_EXPORT extern const char kDisableDawnFeatures[];
-GPU_CONFIG_EXPORT extern const char kForceBrowserCrashOnGpuCrash[];
 GPU_CONFIG_EXPORT extern const char kGpuWatchdogTimeoutSeconds[];
 GPU_CONFIG_EXPORT extern const char kSkiaGraphiteDawnBackend[];
 GPU_CONFIG_EXPORT extern const char kSkiaGraphiteDawnBackendMetal[];
@@ -33,8 +31,6 @@ GPU_CONFIG_EXPORT extern const char kSkiaGraphiteDawnBackendSwiftshader[];
 GPU_CONFIG_EXPORT extern const char kSkiaGraphiteDawnBackendVulkan[];
 GPU_CONFIG_EXPORT extern const char kDisableSkiaGraphite[];
 GPU_CONFIG_EXPORT extern const char kEnableSkiaGraphite[];
-GPU_CONFIG_EXPORT extern const char kEnableGpuMainTimeKeeperMetrics[];
-GPU_CONFIG_EXPORT extern const char kSuppressPerformanceLogs[];
 
 }  // namespace switches
 

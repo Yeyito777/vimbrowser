@@ -38,7 +38,6 @@ class GPU_GLES2_EXPORT Logger {
 
   void LogMessage(const char* filename, int line, const std::string& msg);
   const std::string& GetLogPrefix() const;
-  bool SuppressPerformanceLogs() const;
 
  private:
   // Uses the current marker to add information to logs.
@@ -49,7 +48,6 @@ class GPU_GLES2_EXPORT Logger {
   int log_message_count_;
   bool log_synthesized_gl_errors_;
   bool disable_gl_error_limit_;
-  bool suppress_performance_logs_;
 };
 
 }  // namespace gles2

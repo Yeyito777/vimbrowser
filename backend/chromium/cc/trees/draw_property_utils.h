@@ -102,14 +102,6 @@ bool CC_EXPORT RasterScalesApproximatelyEqual(gfx::Vector2dF scale1,
 std::optional<gfx::Vector2dF> CC_EXPORT
 PixelAlignmentOffset(const gfx::Transform& screen_space_transform,
                      const gfx::Transform& original_draw_transform);
-
-#if DCHECK_IS_ON()
-// Checks and logs if double background blur exists in any layers. Returns
-// true if no double background blur is detected, false otherwise.
-bool CC_EXPORT
-LogDoubleBackgroundBlur(const LayerTreeImpl& layer_tree_impl,
-                        const RenderSurfaceList& render_surface_list);
-#endif
 }  // namespace draw_property_utils
 }  // namespace cc
 
