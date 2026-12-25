@@ -528,9 +528,6 @@ def GetConfigArgs(args, is_debug, cpu):
   add_args = {}
 
   if GetArgValue(args, 'is_official_build'):
-    # Disable Chromium field trials in official builds.
-    add_args['disable_fieldtrial_testing_config'] = True
-
     # Cannot create is_official_build=true is_debug=true builds.
     # This restriction is enforced in //build/config/BUILDCONFIG.gn.
     # Instead, our "official Debug" build is a Release build with dchecks and

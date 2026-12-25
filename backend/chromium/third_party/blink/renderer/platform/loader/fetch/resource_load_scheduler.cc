@@ -8,9 +8,7 @@
 #include <memory>
 #include <string>
 
-#include "base/metrics/field_trial_params.h"
 #include "base/numerics/safe_conversions.h"
-#include "base/strings/string_number_conversions.h"
 #include "base/time/default_clock.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom-blink.h"
@@ -26,9 +24,6 @@ namespace blink {
 
 namespace {
 
-constexpr char kRendererSideResourceScheduler[] =
-    "RendererSideResourceScheduler";
-
 // Used in the tight mode (see the header file for details).
 constexpr size_t kTightLimitForRendererSideResourceScheduler = 2u;
 // The number of medium-priority requests to allow in tight-mode independent of
@@ -36,34 +31,6 @@ constexpr size_t kTightLimitForRendererSideResourceScheduler = 2u;
 constexpr size_t kTightMediumLimitForRendererSideResourceScheduler = 2u;
 // Used in the normal mode (see the header file for details).
 constexpr size_t kLimitForRendererSideResourceScheduler = 1024u;
-
-constexpr char kTightLimitForRendererSideResourceSchedulerName[] =
-    "tight_limit";
-constexpr char kLimitForRendererSideResourceSchedulerName[] = "limit";
-constexpr char kTightMediumLimitForRendererSideResourceSchedulerName[] =
-    "tight_medium_limit";
-
-uint32_t GetFieldTrialUint32Param(const char* trial_name,
-                                  const char* parameter_name,
-                                  uint32_t default_param) {
-  base::FieldTrialParams trial_params;
-  bool result = base::GetFieldTrialParams(trial_name, &trial_params);
-  if (!result) {
-    return default_param;
-  }
-
-  const auto& found = trial_params.find(parameter_name);
-  if (found == trial_params.end()) {
-    return default_param;
-  }
-
-  uint32_t param;
-  if (!base::StringToUint(found->second, &param)) {
-    return default_param;
-  }
-
-  return param;
-}
 
 }  // namespace
 
@@ -87,18 +54,9 @@ ResourceLoadScheduler::ResourceLoadScheduler(
     return;
   }
 
-  normal_outstanding_limit_ =
-      GetFieldTrialUint32Param(kRendererSideResourceScheduler,
-                               kLimitForRendererSideResourceSchedulerName,
-                               kLimitForRendererSideResourceScheduler);
-  tight_outstanding_limit_ =
-      GetFieldTrialUint32Param(kRendererSideResourceScheduler,
-                               kTightLimitForRendererSideResourceSchedulerName,
-                               kTightLimitForRendererSideResourceScheduler);
-  tight_medium_limit_ = GetFieldTrialUint32Param(
-      kRendererSideResourceScheduler,
-      kTightMediumLimitForRendererSideResourceSchedulerName,
-      kTightMediumLimitForRendererSideResourceScheduler);
+  normal_outstanding_limit_ = kLimitForRendererSideResourceScheduler;
+  tight_outstanding_limit_ = kTightLimitForRendererSideResourceScheduler;
+  tight_medium_limit_ = kTightMediumLimitForRendererSideResourceScheduler;
 
   scheduler_observer_handle_ = frame_or_worker_scheduler->AddLifecycleObserver(
       FrameScheduler::ObserverType::kLoader,

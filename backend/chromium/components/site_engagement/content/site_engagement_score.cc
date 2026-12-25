@@ -9,9 +9,6 @@
 #include <cmath>
 #include <utility>
 
-#include "base/metrics/field_trial_params.h"
-#include "base/no_destructor.h"
-#include "base/strings/string_number_conversions.h"
 #include "base/time/clock.h"
 #include "base/time/time.h"
 #include "base/values.h"
@@ -67,121 +64,68 @@ const char SiteEngagementScore::kLastEngagementTimeKey[] = "lastEngagementTime";
 const char SiteEngagementScore::kLastShortcutLaunchTimeKey[] =
     "lastShortcutLaunchTime";
 
-// static
-SiteEngagementScore::ParamValues& SiteEngagementScore::GetParamValues() {
-  static base::NoDestructor<ParamValues> param_values([]() {
-    SiteEngagementScore::ParamValues param_values;
-    param_values[MAX_POINTS_PER_DAY] = {"max_points_per_day", 15};
-    param_values[DECAY_PERIOD_IN_HOURS] = {"decay_period_in_hours", 2};
-    param_values[DECAY_POINTS] = {"decay_points", 0};
-    param_values[DECAY_PROPORTION] = {"decay_proportion", 0.984};
-    param_values[SCORE_CLEANUP_THRESHOLD] = {"score_cleanup_threshold", 0.5};
-    param_values[NAVIGATION_POINTS] = {"navigation_points", 1.5};
-    param_values[USER_INPUT_POINTS] = {"user_input_points", 0.6};
-    param_values[VISIBLE_MEDIA_POINTS] = {"visible_media_playing_points", 0.06};
-    param_values[HIDDEN_MEDIA_POINTS] = {"hidden_media_playing_points", 0.01};
-    param_values[WEB_APP_INSTALLED_POINTS] = {"web_app_installed_points", 5};
-    param_values[FIRST_DAILY_ENGAGEMENT] = {"first_daily_engagement_points",
-                                            1.5};
-    param_values[BOOTSTRAP_POINTS] = {"bootstrap_points", 24};
-    param_values[MEDIUM_ENGAGEMENT_BOUNDARY] = {"medium_engagement_boundary",
-                                                15};
-    param_values[HIGH_ENGAGEMENT_BOUNDARY] = {"high_engagement_boundary", 50};
-    param_values[MAX_DECAYS_PER_SCORE] = {"max_decays_per_score", 4};
-    param_values[LAST_ENGAGEMENT_GRACE_PERIOD_IN_HOURS] = {
-        "last_engagement_grace_period_in_hours", 1};
-    param_values[NOTIFICATION_INTERACTION_POINTS] = {
-        "notification_interaction_points", 1};
-    return param_values;
-  }());
-  return *param_values;
-}
-
 double SiteEngagementScore::GetMaxPointsPerDay() {
-  return GetParamValues()[MAX_POINTS_PER_DAY].second;
+  return 15;
 }
 
 double SiteEngagementScore::GetDecayPeriodInHours() {
-  return GetParamValues()[DECAY_PERIOD_IN_HOURS].second;
+  return 2;
 }
 
 double SiteEngagementScore::GetDecayPoints() {
-  return GetParamValues()[DECAY_POINTS].second;
+  return 0;
 }
 
 double SiteEngagementScore::GetDecayProportion() {
-  return GetParamValues()[DECAY_PROPORTION].second;
+  return 0.984;
 }
 
 double SiteEngagementScore::GetScoreCleanupThreshold() {
-  return GetParamValues()[SCORE_CLEANUP_THRESHOLD].second;
+  return 0.5;
 }
 
 double SiteEngagementScore::GetNavigationPoints() {
-  return GetParamValues()[NAVIGATION_POINTS].second;
+  return 1.5;
 }
 
 double SiteEngagementScore::GetUserInputPoints() {
-  return GetParamValues()[USER_INPUT_POINTS].second;
+  return 0.6;
 }
 
 double SiteEngagementScore::GetVisibleMediaPoints() {
-  return GetParamValues()[VISIBLE_MEDIA_POINTS].second;
+  return 0.06;
 }
 
 double SiteEngagementScore::GetHiddenMediaPoints() {
-  return GetParamValues()[HIDDEN_MEDIA_POINTS].second;
+  return 0.01;
 }
 
 double SiteEngagementScore::GetWebAppInstalledPoints() {
-  return GetParamValues()[WEB_APP_INSTALLED_POINTS].second;
+  return 5;
 }
 
 double SiteEngagementScore::GetFirstDailyEngagementPoints() {
-  return GetParamValues()[FIRST_DAILY_ENGAGEMENT].second;
+  return 1.5;
 }
 
 double SiteEngagementScore::GetBootstrapPoints() {
-  return GetParamValues()[BOOTSTRAP_POINTS].second;
+  return 24;
 }
 
 double SiteEngagementScore::GetMediumEngagementBoundary() {
-  return GetParamValues()[MEDIUM_ENGAGEMENT_BOUNDARY].second;
+  return 15;
 }
 
 double SiteEngagementScore::GetHighEngagementBoundary() {
-  return GetParamValues()[HIGH_ENGAGEMENT_BOUNDARY].second;
+  return 50;
 }
 
 double SiteEngagementScore::GetMaxDecaysPerScore() {
-  return GetParamValues()[MAX_DECAYS_PER_SCORE].second;
+  return 4;
 }
 
 double SiteEngagementScore::GetLastEngagementGracePeriodInHours() {
-  return GetParamValues()[LAST_ENGAGEMENT_GRACE_PERIOD_IN_HOURS].second;
-}
-
-// static
-void SiteEngagementScore::UpdateFromVariations(const char* param_name) {
-  std::array<double, MAX_VARIATION> param_vals;
-
-  for (int i = 0; i < MAX_VARIATION; ++i) {
-    std::string param_string =
-        base::GetFieldTrialParamValue(param_name, GetParamValues()[i].first);
-
-    // Bail out if we didn't get a param string for the key, or if we couldn't
-    // convert the param string to a double, or if we get a negative value.
-    if (param_string.empty() ||
-        !base::StringToDouble(param_string, &param_vals[i]) ||
-        param_vals[i] < 0) {
-      return;
-    }
-  }
-
-  // Once we're sure everything is valid, assign the variation to the param
-  // values array.
-  for (int i = 0; i < MAX_VARIATION; ++i)
-    SiteEngagementScore::GetParamValues()[i].second = param_vals[i];
+  return 1;
 }
 
 SiteEngagementScore::SiteEngagementScore(base::Clock* clock,

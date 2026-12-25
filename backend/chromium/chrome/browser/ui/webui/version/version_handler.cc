@@ -8,19 +8,14 @@
 
 #include <string>
 
-#include "base/base64.h"
 #include "base/command_line.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
-#include "base/metrics/field_trial.h"
 #include "base/task/thread_pool.h"
 #include "base/threading/scoped_blocking_call.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/grit/generated_resources.h"
 #include "components/strings/grit/components_strings.h"
-#include "components/variations/active_field_trials.h"
-#include "components/variations/variations_command_line.h"
-#include "components/webui/version/version_handler_helper.h"
 #include "components/webui/version/version_ui_constants.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/web_contents.h"
@@ -88,10 +83,6 @@ void VersionHandler::RegisterMessages() {
       base::BindRepeating(&VersionHandler::HandleRequestVersionInfo,
                           base::Unretained(this)));
   web_ui()->RegisterMessageCallback(
-      version_ui::kRequestVariationInfo,
-      base::BindRepeating(&VersionHandler::HandleRequestVariationInfo,
-                          base::Unretained(this)));
-  web_ui()->RegisterMessageCallback(
       version_ui::kRequestPathInfo,
       base::BindRepeating(&VersionHandler::HandleRequestPathInfo,
                           base::Unretained(this)));
@@ -105,30 +96,6 @@ void VersionHandler::HandleRequestVersionInfo(const base::ListValue& args) {
   // could be made to work more like this base class, using
   // |ResolveJavascriptCallback| instead of |CallJavascriptFunction|.
   AllowJavascript();
-}
-
-void VersionHandler::HandleRequestVariationInfo(const base::ListValue& args) {
-  AllowJavascript();
-
-  CHECK_EQ(2U, args.size());
-  const std::string& callback_id = args[0].GetString();
-  const bool return_raw_variations_cmd = args[1].GetBool();
-
-  base::DictValue response;
-  response.Set(version_ui::kKeyVariationsList, version_ui::GetVariationsList());
-  if (return_raw_variations_cmd) {
-    response.Set(version_ui::kKeyVariationsCmd,
-                 version_ui::GetVariationsCommandLine());
-  } else {
-    std::string content;
-    bool success =
-        variations::VariationsCommandLine::GetForCurrentProcess().WriteToString(
-            &content);
-    if (success) {
-      response.Set(version_ui::kKeyVariationsCmd, base::Base64Encode(content));
-    }
-  }
-  ResolveJavascriptCallback(base::Value(callback_id), response);
 }
 
 void VersionHandler::HandleRequestPathInfo(const base::ListValue& args) {

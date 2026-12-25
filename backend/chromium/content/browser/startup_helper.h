@@ -5,15 +5,12 @@
 #ifndef CONTENT_BROWSER_STARTUP_HELPER_H_
 #define CONTENT_BROWSER_STARTUP_HELPER_H_
 
-#include "base/metrics/field_trial.h"
 #include "content/common/content_export.h"
 
 namespace content {
 
-// Setups fields trials and the FeatureList, and returns the unique pointer of
-// the field trials.
-std::unique_ptr<base::FieldTrialList> CONTENT_EXPORT
-SetUpFieldTrialsAndFeatureList();
+// Installs the FeatureList, unless the embedder has already done it.
+void CONTENT_EXPORT SetUpFeatureList();
 
 // Starts the ThreadPool.
 void CONTENT_EXPORT StartBrowserThreadPool();

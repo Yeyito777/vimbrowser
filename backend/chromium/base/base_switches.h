@@ -35,30 +35,6 @@ inline constexpr char kEnableFeatures[] = "enable-features";
 // Force low-end device mode when set.
 inline constexpr char kEnableLowEndDeviceMode[] = "enable-low-end-device-mode";
 
-// Configure the background threadpool field trial.
-inline constexpr char kBackgroundThreadPoolFieldTrial[] =
-    "background-thread-pool-field-trial";
-
-// Handle to the shared memory segment containing field trial state that is to
-// be shared between processes. The argument to this switch is made of segments
-// separated by commas:
-// - The platform-specific handle id for the shared memory as a string.
-// - (Windows only) i=inherited by duplication or p=child must open parent.
-// - The high 64 bits of the shared memory block GUID.
-// - The low 64 bits of the shared memory block GUID.
-// - The size of the shared memory segment as a string.
-inline constexpr char kFieldTrialHandle[] = "field-trial-handle";
-
-// This option can be used to force field trials when testing changes locally.
-// The argument is a list of name and value pairs, separated by slashes. If a
-// trial name is prefixed with an asterisk, that trial will start activated.
-// For example, the following argument defines two trials, with the second one
-// activated: "GoogleNow/Enable/*MaterialDesignNTP/Default/" This option can
-// also be used by the browser process to send the list of trials to a
-// non-browser process, using the same format. See
-// FieldTrialList::CreateTrialsFromString() in field_trial.h for details.
-inline constexpr char kForceFieldTrials[] = "force-fieldtrials";
-
 // Generates full memory crash dump.
 inline constexpr char kFullMemoryCrashReport[] = "full-memory-crash-report";
 
@@ -126,9 +102,6 @@ inline constexpr char kVModule[] = "vmodule";
 
 // Will wait for 60 seconds for a debugger to come to attach to the process.
 inline constexpr char kWaitForDebugger[] = "wait-for-debugger";
-
-// See flag_descriptions.cc for more details.
-inline constexpr char kEnableBenchmarking[] = "enable-benchmarking";
 
 
 #if BUILDFLAG(IS_LINUX)

@@ -8,7 +8,6 @@
 
 #include "base/command_line.h"
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
 
 namespace {
 // This flag significantly shortens the delay between WebContentsObserver events

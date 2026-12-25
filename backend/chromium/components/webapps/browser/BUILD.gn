@@ -39,7 +39,6 @@ source_set("browser") {
     "//components/security_state/content",
     "//components/security_state/core",
     "//components/site_engagement/content",
-    "//components/variations",
     "//components/webapps/common",
     "//content/public/browser",
     "//content/public/common",

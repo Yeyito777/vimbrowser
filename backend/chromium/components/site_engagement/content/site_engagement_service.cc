@@ -11,7 +11,7 @@
 
 #include "base/functional/bind.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/field_trial.h"
+#include "base/notreached.h"
 #include "base/observer_list.h"
 #include "base/strings/string_util.h"
 #include "base/task/thread_pool.h"
@@ -49,9 +49,6 @@
 namespace site_engagement {
 
 namespace {
-
-// Global bool to ensure we only update the parameters from variations once.
-bool g_updated_from_variations = false;
 
 SiteEngagementService::ServiceProvider* g_service_provider = nullptr;
 
@@ -175,8 +172,6 @@ bool IsEngagementNavigation(ui::PageTransition transition) {
 
 }  // namespace
 
-const char SiteEngagementService::kEngagementParams[] = "SiteEngagement";
-
 // static
 void SiteEngagementService::RegisterProfilePrefs(PrefRegistrySimple* registry) {
   registry->RegisterInt64Pref(prefs::kSiteEngagementLastUpdateTime, 0,
@@ -202,14 +197,6 @@ void SiteEngagementService::ClearServiceProvider(ServiceProvider* provider) {
   DCHECK(provider);
   DCHECK_EQ(provider, g_service_provider);
   g_service_provider = nullptr;
-}
-
-// static
-bool SiteEngagementService::IsEnabled() {
-  const std::string group_name =
-      base::FieldTrialList::FindFullName(kEngagementParams);
-  return !base::StartsWith(group_name, "Disabled",
-                           base::CompareCase::SENSITIVE);
 }
 
 // static
@@ -253,11 +240,6 @@ SiteEngagementService::SiteEngagementService(content::BrowserContext* context)
       ->PostTask(FROM_HERE,
                  base::BindOnce(&SiteEngagementService::AfterStartupTask,
                                 weak_factory_.GetWeakPtr()));
-
-  if (!g_updated_from_variations) {
-    SiteEngagementScore::UpdateFromVariations(kEngagementParams);
-    g_updated_from_variations = true;
-  }
 }
 
 SiteEngagementService::~SiteEngagementService() {

@@ -2,12 +2,10 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "components/variations/variations_request_scheduler_mobile.h"
 
 #include "base/command_line.h"
 #include "components/prefs/pref_service.h"
 #include "components/variations/pref_names.h"
-#include "components/variations/variations_switches.h"
 
 namespace variations {
 

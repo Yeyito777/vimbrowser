@@ -398,12 +398,10 @@ int Zygote::ForkWithRealPid(const std::string& process_type,
       DLOG(ERROR) << "Failed to find kMojoIPCChannel in FD mapping";
       return -1;
     }
-    int field_trial_fd = LookUpFd(fd_mapping, kFieldTrialDescriptor);
     std::vector<int> fds;
     fds.reserve(ZygoteForkDelegate::kNumPassedFDs);
     fds.push_back(mojo_channel_fd);   // kBrowserFDIndex
     fds.push_back(pid_oracle.get());  // kPIDOracleFDIndex
-    fds.push_back(field_trial_fd);    // kFieldTrialFDIndex
     pid = helper->Fork(process_type, args, fds, /*channel_id=*/std::string());
 
     // Helpers should never return in the child process.

@@ -6,7 +6,6 @@
 
 #include <set>
 
-#include "base/metrics/field_trial_params.h"
 #include "content/renderer/render_frame_impl.h"
 #include "third_party/blink/public/web/web_ax_object.h"
 #include "third_party/blink/public/web/web_frame.h"

@@ -5,6 +5,7 @@
 #include "content/renderer/renderer_blink_platform_impl.h"
 
 #include <algorithm>
+#include <limits>
 #include <memory>
 #include <string_view>
 #include <utility>
@@ -18,7 +19,7 @@
 #include "base/lazy_instance.h"
 #include "base/location.h"
 #include "base/logging.h"
-#include "base/metrics/field_trial.h"
+#include "base/notreached.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/strings/pattern.h"
 #include "base/strings/string_number_conversions.h"

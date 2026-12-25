@@ -10,12 +10,9 @@ namespace version_ui {
 
 // Message handlers.
 const char kRequestVersionInfo[] = "requestVersionInfo";
-const char kRequestVariationInfo[] = "requestVariationInfo";
 const char kRequestPathInfo[] = "requestPathInfo";
 
 // Named keys used in message handler responses.
-const char kKeyVariationsList[] = "variationsList";
-const char kKeyVariationsCmd[] = "variationsCmd";
 const char kKeyExecPath[] = "execPath";
 const char kKeyProfilePath[] = "profilePath";
 
@@ -43,12 +40,6 @@ const char kSanitizer[] = "sanitizer";
 const char kTitle[] = "title";
 const char kUserAgent[] = "useragent";
 const char kUserAgentName[] = "user_agent_name";
-const char kVariationsCmdName[] = "variations_cmd_name";
-const char kCopyVariationsLabel[] = "copy_variations_label";
-const char kCopyVariationsNotice[] = "copy_variations_notice";
-const char kVariationsName[] = "variations_name";
-const char kVariationsSeed[] = "variations_seed";
-const char kVariationsSeedName[] = "variations_seed_name";
 const char kVersion[] = "version";
 const char kVersionSuffix[] = "version_suffix";
 const char kVersionModifier[] = "version_modifier";

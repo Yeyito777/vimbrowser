@@ -30,7 +30,6 @@ source_set("hid") {
   public_deps = [ "//services/device/public/cpp:device_features" ]
 
   deps = [
-    "//components/variations",
     "//services/device/public/mojom",
     "//services/service_manager/public/cpp",
   ]

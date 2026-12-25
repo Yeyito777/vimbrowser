@@ -10,16 +10,7 @@
 
 #include "base/memory/raw_span.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/field_trial.h"
 #include "base/test/mock_entropy_provider.h"
-#include "components/variations/active_field_trials.h"
-#include "components/variations/client_filterable_state.h"
-#include "components/variations/entropy_provider.h"
-#include "components/variations/field_trial_config/fieldtrial_testing_config.h"
-#include "components/variations/proto/variations_seed.pb.h"
-#include "components/variations/seed_reader_writer.h"
-#include "components/variations/synthetic_trial_registry.h"
-#include "components/variations/variations_associated_data.h"
 
 class PrefService;
 

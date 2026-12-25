@@ -4,16 +4,19 @@
 
 #include "services/tracing/public/cpp/perfetto/metadata_data_source.h"
 
+#include <vector>
+
 #include "base/command_line.h"
+#include "base/functional/bind.h"
 #include "base/i18n/time_formatting.h"
 #include "base/json/json_writer.h"
+#include "base/notreached.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/system/sys_info.h"
 #include "base/time/time_override.h"
 #include "base/trace_event/common/trace_event_common.h"
 #include "base/tracing/trace_time.h"
-#include "components/variations/active_field_trials.h"
 #include "services/tracing/public/mojom/perfetto_service.mojom.h"
 #include "third_party/icu/source/i18n/unicode/timezone.h"
 #include "third_party/perfetto/protos/perfetto/common/data_source_descriptor.gen.h"
@@ -145,21 +148,7 @@ void MetadataDataSource::WriteMetadata(
     auto packet = ctx.NewTracePacket();
     packet->set_timestamp(now);
     packet->set_timestamp_clock_id(base::tracing::kTraceClockId);
-    auto* chrome_metadata = packet->set_chrome_metadata();
-
-
-    // Do not include low anonymity field trials, to prevent them from being
-    // included in chrometto reports.
-    std::vector<variations::ActiveGroupId> active_group_ids;
-    variations::GetFieldTrialActiveGroupIds(std::string_view(),
-                                            &active_group_ids);
-
-    for (const auto& active_group_id : active_group_ids) {
-      perfetto::protos::pbzero::ChromeMetadataPacket::FinchHash* finch_hash =
-          chrome_metadata->add_field_trial_hashes();
-      finch_hash->set_name(active_group_id.name);
-      finch_hash->set_group(active_group_id.group);
-    }
+    packet->set_chrome_metadata();
     packet->Finalize();
     ctx.Flush();
   });

@@ -11,7 +11,6 @@
 #include "base/dcheck_is_on.h"
 #include "base/feature_list.h"
 #include "base/files/file_util.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/no_destructor.h"
 #include "base/process/internal_linux.h"
 #include "base/process/process.h"

@@ -117,12 +117,9 @@ void TabHelpers::AttachTabHelpers(WebContents* web_contents) {
   RecentlyAudibleHelper::CreateForWebContents(web_contents);
 
   SafetyTipWebContentsObserver::CreateForWebContents(web_contents);
-  if (site_engagement::SiteEngagementService::IsEnabled()) {
-    site_engagement::SiteEngagementService::Helper::CreateForWebContents(
-        web_contents,
-        prerender::NoStatePrefetchManagerFactory::GetForBrowserContext(
-            profile));
-  }
+  site_engagement::SiteEngagementService::Helper::CreateForWebContents(
+      web_contents,
+      prerender::NoStatePrefetchManagerFactory::GetForBrowserContext(profile));
   SoundContentSettingObserver::CreateForWebContents(web_contents);
   StorageAccessAPITabHelper::CreateForWebContents(
       web_contents, StorageAccessAPIServiceFactory::GetForBrowserContext(

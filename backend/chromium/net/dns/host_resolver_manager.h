@@ -501,9 +501,6 @@ class NET_EXPORT HostResolverManager
   // Any resolver flags that should be added to a request by default.
   HostResolverFlags additional_resolver_flags_ = 0;
 
-  // Allow fallback to HostResolverSystemTask if DnsTask fails.
-  bool allow_fallback_to_systemtask_ = true;
-
   // Shared tick clock, overridden for testing.
   raw_ptr<const base::TickClock> tick_clock_;
 

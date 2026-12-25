@@ -28,73 +28,6 @@ namespace site_engagement {
 
 class SiteEngagementScore {
  public:
-  // The parameters which can be varied via field trial.
-  enum Variation {
-    // The maximum number of points that can be accrued in one day.
-    MAX_POINTS_PER_DAY = 0,
-
-    // The period over which site engagement decays.
-    DECAY_PERIOD_IN_HOURS,
-
-    // The number of points to decay per period.
-    DECAY_POINTS,
-
-    // The proportion [0-1] which the current engagement value is multiplied by
-    // at each decay period, before subtracting DECAY_POINTS.
-    DECAY_PROPORTION,
-
-    // A score will be erased from the engagement system if it's less than this
-    // value.
-    SCORE_CLEANUP_THRESHOLD,
-
-    // The number of points given for navigations.
-    NAVIGATION_POINTS,
-
-    // The number of points given for user input.
-    USER_INPUT_POINTS,
-
-    // The number of points given for media playing. Initially calibrated such
-    // that at least 30 minutes of foreground media would be required to allow a
-    // site to reach the daily engagement maximum.
-    VISIBLE_MEDIA_POINTS,
-    HIDDEN_MEDIA_POINTS,
-
-    // The number of points added to engagement when a site is launched from
-    // homescreen or added as a bookmark app. This bonus will apply for ten days
-    // following a launch; each new launch resets the ten days.
-    WEB_APP_INSTALLED_POINTS,
-
-    // The number of points given for the first engagement event of the day for
-    // each site.
-    FIRST_DAILY_ENGAGEMENT,
-
-    // The number of points that the engagement service must accumulate to be
-    // considered 'useful'.
-    BOOTSTRAP_POINTS,
-
-    // The boundaries between low/medium and medium/high engagement as returned
-    // by GetEngagementLevel().
-    MEDIUM_ENGAGEMENT_BOUNDARY,
-    HIGH_ENGAGEMENT_BOUNDARY,
-
-    // The maximum number of decays that a SiteEngagementScore can incur before
-    // entering a grace period. MAX_DECAYS_PER_SCORE * DECAY_PERIOD_IN_DAYS is
-    // the max decay period, i.e. the maximum duration permitted for
-    // (clock_->Now() - score.last_engagement_time()).
-    MAX_DECAYS_PER_SCORE,
-
-    // If a SiteEngagamentScore has not been accessed or updated for a period
-    // longer than the max decay period + LAST_ENGAGEMENT_GRACE_PERIOD_IN_HOURS
-    // (see above), its last engagement time will be reset to be max decay
-    // period prior to clock_->Now().
-    LAST_ENGAGEMENT_GRACE_PERIOD_IN_HOURS,
-
-    // The number of points given for interacting with a displayed notification.
-    NOTIFICATION_INTERACTION_POINTS,
-
-    MAX_VARIATION
-  };
-
   // The maximum number of points that are allowed.
   static const double kMaxPoints;
 
@@ -114,9 +47,6 @@ class SiteEngagementScore {
   static double GetHighEngagementBoundary();
   static double GetMaxDecaysPerScore();
   static double GetLastEngagementGracePeriodInHours();
-
-  // Update the default engagement settings via variations.
-  static void UpdateFromVariations(const char* param_name);
 
   // The SiteEngagementScore does not take ownership of |clock|. It is the
   // responsibility of the caller to make sure |clock| outlives this
@@ -176,11 +106,6 @@ class SiteEngagementScore {
   FRIEND_TEST_ALL_PREFIXES(SiteEngagementScoreTest, Reset);
   friend class SiteEngagementScoreTest;
   friend class SiteEngagementServiceTest;
-
-  using ParamValues = std::array<std::pair<std::string, double>, MAX_VARIATION>;
-
-  // Array holding the values corresponding to each item in Variation array.
-  static ParamValues& GetParamValues();
 
   // Keys used in the content settings dictionary.
   static const char kRawScoreKey[];

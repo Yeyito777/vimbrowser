@@ -12,11 +12,8 @@ namespace version_ui {
 // Message handlers.
 // Must match the constants used in the resource files.
 extern const char kRequestVersionInfo[];
-extern const char kRequestVariationInfo[];
 extern const char kRequestPathInfo[];
 
-extern const char kKeyVariationsList[];
-extern const char kKeyVariationsCmd[];
 extern const char kKeyExecPath[];
 extern const char kKeyProfilePath[];
 
@@ -45,12 +42,6 @@ extern const char kSanitizer[];
 extern const char kTitle[];
 extern const char kUserAgent[];
 extern const char kUserAgentName[];
-extern const char kVariationsCmdName[];
-extern const char kCopyVariationsLabel[];
-extern const char kCopyVariationsNotice[];
-extern const char kVariationsName[];
-extern const char kVariationsSeed[];
-extern const char kVariationsSeedName[];
 extern const char kVersion[];
 extern const char kVersionSuffix[];
 extern const char kVersionModifier[];

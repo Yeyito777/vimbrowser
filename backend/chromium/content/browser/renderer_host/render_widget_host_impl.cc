@@ -4,6 +4,7 @@
 
 #include "content/browser/renderer_host/render_widget_host_impl.h"
 
+#include <limits>
 #include <math.h>
 
 #include <algorithm>
@@ -27,7 +28,6 @@
 #include "base/location.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/safety_checks.h"
-#include "base/metrics/field_trial.h"
 #include "base/observer_list.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/utf_string_conversions.h"

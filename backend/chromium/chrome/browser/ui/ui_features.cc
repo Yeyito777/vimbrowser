@@ -5,7 +5,6 @@
 #include "chrome/browser/ui/ui_features.h"
 
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"

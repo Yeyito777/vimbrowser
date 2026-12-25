@@ -14,7 +14,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/location.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/notreached.h"
 #include "base/values.h"
 #include "build/build_config.h"

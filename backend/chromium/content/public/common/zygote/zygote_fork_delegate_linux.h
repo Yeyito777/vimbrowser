@@ -59,9 +59,6 @@ class ZygoteForkDelegate {
     // The child process is required to write to the socket after
     // successfully forking.
     kPIDOracleFDIndex,
-    // A descriptor for a read-only shared memory region that can be mapped and
-    // used to initialize a base::FieldTrialList.
-    kFieldTrialFDIndex,
 
     // Number of FDs in the vector passed to Fork().
     kNumPassedFDs

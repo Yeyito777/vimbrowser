@@ -4,6 +4,7 @@
 
 #include "third_party/blink/renderer/modules/media_capabilities/media_capabilities.h"
 
+#include <map>
 #include <memory>
 #include <optional>
 #include <sstream>

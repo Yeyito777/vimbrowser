@@ -19,7 +19,7 @@
 #include "base/functional/callback_helpers.h"
 #include "base/location.h"
 #include "base/memory/ref_counted.h"
-#include "base/metrics/field_trial_params.h"
+#include "base/notreached.h"
 #include "base/observer_list.h"
 #include "base/strings/string_view_util.h"
 #include "base/strings/utf_string_conversions.h"

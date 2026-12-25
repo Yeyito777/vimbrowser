@@ -31,10 +31,6 @@ class VersionHandler : public content::WebUIMessageHandler {
   // below messages using |cr.sendWithPromise|.
   virtual void HandleRequestVersionInfo(const base::ListValue& args);
 
-  // Callback for the "requestVariationInfo" message. This resolves immediately
-  // with variations list as well as command variations if requested.
-  virtual void HandleRequestVariationInfo(const base::ListValue& args);
-
   // Callback for the "requestPathInfo" message. This resolves asynchronously
   // with |OnGotFilePaths|.
   virtual void HandleRequestPathInfo(const base::ListValue& args);

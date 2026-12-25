@@ -1123,7 +1123,6 @@ group("dependencies") {
     "//chrome/renderer",
     "//chrome/utility",
     "//components/devtools/devtools_pipe",
-    "//components/variations/service",
     "//components/webui/about",
     "//content/public/child",
     "//services/tracing/public/cpp",

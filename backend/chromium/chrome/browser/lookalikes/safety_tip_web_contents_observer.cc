@@ -8,7 +8,7 @@
 #include <string>
 #include <utility>
 
-#include "base/metrics/field_trial_params.h"
+#include "base/functional/bind.h"
 #include "build/build_config.h"
 #include "chrome/browser/lookalikes/lookalike_url_service.h"
 #include "chrome/browser/lookalikes/lookalike_url_service_factory.h"

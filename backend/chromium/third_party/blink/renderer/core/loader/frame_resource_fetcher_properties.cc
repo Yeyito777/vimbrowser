@@ -4,7 +4,7 @@
 
 #include "third_party/blink/renderer/core/loader/frame_resource_fetcher_properties.h"
 
-#include "base/metrics/field_trial_params.h"
+#include "base/feature_list.h"
 #include "third_party/blink/public/platform/modules/service_worker/web_service_worker_network_provider.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"

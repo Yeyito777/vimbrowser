@@ -18,7 +18,6 @@ inline constexpr char kNetInfoSpdyStatus[] = "spdyStatus";
 inline constexpr char kNetInfoAltSvcMappings[] = "altSvcMappings";
 inline constexpr char kNetInfoHTTPCache[] = "httpCacheInfo";
 inline constexpr char kNetInfoReporting[] = "reportingInfo";
-inline constexpr char kNetInfoFieldTrials[] = "activeFieldTrialGroups";
 
 }  // namespace net
 

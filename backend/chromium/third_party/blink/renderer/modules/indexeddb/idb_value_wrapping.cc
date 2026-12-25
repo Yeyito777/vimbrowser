@@ -10,7 +10,6 @@
 
 #include "base/compiler_specific.h"
 #include "base/containers/span.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/numerics/safe_conversions.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/indexeddb/indexeddb.mojom-blink.h"

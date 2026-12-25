@@ -6,6 +6,7 @@
 
 #include "base/feature_list.h"
 #include "base/json/values_util.h"
+#include "base/notreached.h"
 #include "base/system/sys_info.h"
 #include "base/time/time.h"
 #include "build/build_config.h"

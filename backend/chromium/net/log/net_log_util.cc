@@ -11,7 +11,6 @@
 
 #include "base/check_op.h"
 #include "base/feature_list.h"
-#include "base/metrics/field_trial.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
@@ -122,19 +121,9 @@ bool RequestCreatedBefore(const URLRequest* request1,
   return request1->net_log().source().id < request2->net_log().source().id;
 }
 
-base::Value GetActiveFieldTrialList() {
-  base::FieldTrial::ActiveGroups active_groups;
-  base::FieldTrialList::GetActiveFieldTrialGroups(&active_groups);
-  base::ListValue field_trial_groups;
-  for (const auto& group : active_groups) {
-    field_trial_groups.Append(group.trial_name + ":" + group.group_name);
-  }
-  return base::Value(std::move(field_trial_groups));
-}
-
 }  // namespace
 
-base::DictValue GetNetConstants(NetConstantsRequestMode request_mode) {
+base::DictValue GetNetConstants() {
   base::DictValue constants_dict;
 
   // Version of the file format.
@@ -326,14 +315,6 @@ base::DictValue GetNetConstants(NetConstantsRequestMode request_mode) {
   // value for compatibility.
   constants_dict.Set("clientInfo", base::DictValue());
 
-  if (request_mode == NetConstantsRequestMode::kTracing) {
-    return constants_dict;
-  }
-
-  // Add a list of field experiments active at the start of the capture.
-  // Additional trials may be enabled later in the browser session.
-  constants_dict.Set(kNetInfoFieldTrials, GetActiveFieldTrialList());
-
   return constants_dict;
 }
 
@@ -469,10 +450,6 @@ NET_EXPORT base::DictValue GetNetInfo(URLRequestContext* context) {
                       base::DictValue().Set("reportingEnabled", false));
 #endif  // BUILDFLAG(ENABLE_REPORTING)
   }
-
-  // Log currently-active field trials. New trials may have been enabled since
-  // the start of this browser session (crbug.com/1133396).
-  net_info_dict.Set(kNetInfoFieldTrials, GetActiveFieldTrialList());
 
   return net_info_dict;
 }

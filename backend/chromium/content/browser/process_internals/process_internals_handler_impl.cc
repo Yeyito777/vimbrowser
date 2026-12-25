@@ -151,8 +151,6 @@ std::string IsolatedOriginSourceToString(IsolatedOriginSource source) {
       return "Built-in";
     case IsolatedOriginSource::COMMAND_LINE:
       return "Command line";
-    case IsolatedOriginSource::FIELD_TRIAL:
-      return "Field trial";
     case IsolatedOriginSource::POLICY:
       return "Device policy";
     case IsolatedOriginSource::TEST:
@@ -266,8 +264,7 @@ void ProcessInternalsHandlerImpl::GetGloballyIsolatedOrigins(
   // chrome://process-internals.
   for (IsolatedOriginSource source :
        {IsolatedOriginSource::BUILT_IN, IsolatedOriginSource::COMMAND_LINE,
-        IsolatedOriginSource::FIELD_TRIAL, IsolatedOriginSource::POLICY,
-        IsolatedOriginSource::TEST}) {
+        IsolatedOriginSource::POLICY, IsolatedOriginSource::TEST}) {
     for (const auto& origin : policy->GetIsolatedOrigins(source)) {
       auto info = ::mojom::IsolatedOriginInfo::New();
       info->origin = origin.Serialize();

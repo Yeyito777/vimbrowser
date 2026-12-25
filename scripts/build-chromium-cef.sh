@@ -42,7 +42,6 @@ write_gn_args() {
   cat <<'EOF'
 blink_heap_inside_shared_library=true
 clang_use_chrome_plugins=false
-disable_fieldtrial_testing_config=true
 enable_backup_ref_ptr_support=false
 enable_downgrade_processing=false
 enable_resource_allowlist_generation=false

@@ -4,7 +4,7 @@
 
 #include "components/assist_ranker/predictor_config_definitions.h"
 
-#include "base/metrics/field_trial_params.h"
+#include "base/feature_list.h"
 #include "build/build_config.h"
 #include "components/assist_ranker/base_predictor.h"
 

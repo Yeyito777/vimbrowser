@@ -18,9 +18,6 @@ enum class PermissionStatusSource {
   // The reason for the status is not specified.
   UNSPECIFIED,
 
-  // The status is the result of being blocked by the permissions kill switch.
-  KILL_SWITCH,
-
   // The status is the result of being blocked due to the user dismissing a
   // permission prompt multiple times.
   MULTIPLE_DISMISSALS,

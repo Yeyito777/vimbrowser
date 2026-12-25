@@ -5,13 +5,14 @@
 #include "content/browser/child_process_launcher_helper.h"
 
 #include <optional>
+#include <string>
 
 #include "base/base_switches.h"
 #include "base/command_line.h"
+#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/memory/shared_memory_switch.h"
-#include "base/metrics/field_trial.h"
 #include "base/no_destructor.h"
 #include "base/process/launch.h"
 #include "base/strings/string_number_conversions.h"
@@ -54,16 +55,20 @@ void TransferSharedMemorySwitchDescriptor(
 #endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
 }
 
-// Launch children with the browser's resolved feature overrides.
-void PassFeatureOverrides(
-    base::CommandLine& command_line,
-    base::LaunchOptions* launch_options,
-    [[maybe_unused]] FileMappedForLaunch* files_to_register) {
-  base::shared_memory::SharedMemorySwitch shared_memory_switch(
-      switches::kFieldTrialHandle, 'fldt', kFieldTrialDescriptor);
-  base::FieldTrialList::PopulateLaunchOptionsWithFieldTrialState(
-      &shared_memory_switch, &command_line, launch_options);
-  TransferSharedMemorySwitchDescriptor(shared_memory_switch, files_to_register);
+// Launch children with the browser's resolved feature overrides, including
+// platform defaults added after parsing flags.
+void PassFeatureOverrides(base::CommandLine& command_line) {
+  std::string enabled;
+  std::string disabled;
+  base::FeatureList::GetInstance()->GetFeatureOverrides(&enabled, &disabled);
+  command_line.RemoveSwitch(switches::kEnableFeatures);
+  command_line.RemoveSwitch(switches::kDisableFeatures);
+  if (!enabled.empty()) {
+    command_line.AppendSwitchASCII(switches::kEnableFeatures, enabled);
+  }
+  if (!disabled.empty()) {
+    command_line.AppendSwitchASCII(switches::kDisableFeatures, disabled);
+  }
 }
 
 void PassStartupTracingConfigSharedMemoryHandle(
@@ -227,7 +232,7 @@ void ChildProcessLauncherHelper::LaunchOnLauncherThread() {
     }
   }
 
-  PassFeatureOverrides(*command_line(), options_ptr, files_to_register.get());
+  PassFeatureOverrides(*command_line());
   PassStartupTracingConfigSharedMemoryHandle(
       tracing_config_memory_region_ ? &tracing_config_memory_region_->data
                                     : nullptr,

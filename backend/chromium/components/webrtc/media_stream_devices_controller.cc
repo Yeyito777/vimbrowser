@@ -352,13 +352,6 @@ ContentSetting MediaStreamDevicesController::GetContentSetting(
     return CONTENT_SETTING_BLOCK;
   }
 
-  // Don't request if the kill switch is on.
-  if (PermissionIsBlockedForReason(
-          permission, content::PermissionStatusSource::KILL_SWITCH)) {
-    *denial_reason = blink::mojom::MediaStreamRequestResult::KILL_SWITCH_ON;
-    return CONTENT_SETTING_BLOCK;
-  }
-
   return CONTENT_SETTING_ASK;
 }
 

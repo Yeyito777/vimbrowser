@@ -14,13 +14,13 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "base/base_export.h"
 #include "base/byte_count.h"
 #include "base/byte_size.h"
 #include "base/functional/callback_forward.h"
 #include "base/gtest_prod_util.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
 
@@ -230,8 +230,6 @@ class BASE_EXPORT SysInfo {
   //   true when the physical memory of the device is 4gb or 6gb and
   //             the feature: kPartialLowEndModeOnMidEndDevices() is enabled.
   static bool IsLowEndDeviceOrPartialLowEndModeEnabled();
-  static bool IsLowEndDeviceOrPartialLowEndModeEnabled(
-      const FeatureParam<bool>& param_for_exclusion);
 
 #if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
   // Returns true for Android devices whose memory is X GB, considering

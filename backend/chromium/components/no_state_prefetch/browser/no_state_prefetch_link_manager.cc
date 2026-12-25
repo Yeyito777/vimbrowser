@@ -12,7 +12,7 @@
 #include <string>
 #include <utility>
 
-#include "base/metrics/field_trial.h"
+#include "base/notreached.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_contents.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_handle.h"
 #include "components/no_state_prefetch/browser/no_state_prefetch_manager.h"

@@ -7,6 +7,7 @@
 #include <atomic>
 
 #include "base/command_line.h"
+#include "base/notreached.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/switches.h"
 

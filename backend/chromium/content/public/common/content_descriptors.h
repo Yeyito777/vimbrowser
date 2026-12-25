@@ -13,7 +13,6 @@ enum {
   kCrashDumpSignal,
   kSandboxIPCChannel,  // https://chromium.googlesource.com/chromium/src/+/main/docs/linux/sandbox_ipc.md
   kMojoIPCChannel,
-  kFieldTrialDescriptor,
 
 #if BUILDFLAG(IS_ANDROID)
   kAndroidPropertyDescriptor,

@@ -23,50 +23,6 @@ import {addWebUiListener} from 'chrome://resources/js/cr.js';
 
 
 /**
- * Truncate string if it's too long to show.
- * @param str The original string.
- * @returns If |str| length is less or equal than 60, return |str|.
- * Otherwise return the truncated |str|, appended with '...' in the end.
- */
-function truncateString(str: string): string {
-  // 60 is a magic number which show nicely on the page.
-  const maxLength = 60;
-  if (str.length <= maxLength) {
-    return str;
-  }
-  return str.substring(0, maxLength) + '...';
-}
-
-/**
- * Promise resolution handler for variations list and command line equivalent.
- */
-function handleVariationInfo(
-    {variationsList, variationsCmd}:
-        {variationsList: string[], variationsCmd: string}) {
-  getRequiredElement('variations-section').hidden = !variationsList.length;
-  for (const item of variationsList) {
-    getRequiredElement('variations-list')
-        .appendChild(document.createTextNode(item));
-    getRequiredElement('variations-list')
-        .appendChild(document.createElement('br'));
-  }
-
-  const includeVariationsCmd = location.search.includes('show-variations-cmd');
-  if (variationsCmd !== '') {
-    getRequiredElement('variations-cmd-section').hidden = false;
-    getRequiredElement('copy-variations-to-clipboard').hidden =
-        includeVariationsCmd;
-    if (includeVariationsCmd) {
-      getRequiredElement('variations-cmd').textContent = variationsCmd;
-    } else {
-      getRequiredElement('variations-cmd').textContent =
-          truncateString(variationsCmd);
-      getRequiredElement('variations-cmd').dataset['value'] = variationsCmd;
-    }
-  }
-}
-
-/**
  * Promise resolution handler for the executable and profile paths to display.
  * @param execPath The executable path to display.
  * @param profilePath The profile path to display.
@@ -141,13 +97,6 @@ async function copyVersionToClipboard() {
   announceCopy('copy_notice');
 }
 
-async function copyVariationsToClipboard() {
-  const cmdLine =
-      getRequiredElement('variations-cmd').dataset['value'] as string;
-  await navigator.clipboard.writeText(cmdLine);
-  announceCopy('copy_variations_notice');
-}
-
 /**
  * Announce the copy action when screen reader is on.
  * @param id The id string for the notice.
@@ -187,14 +136,7 @@ function initialize() {
   // </if>
 
   chrome.send('requestVersionInfo');
-  const includeVariationsCmd = location.search.includes('show-variations-cmd');
-  sendWithPromise('requestVariationInfo', includeVariationsCmd)
-      .then(handleVariationInfo);
   sendWithPromise('requestPathInfo').then(handlePathInfo);
-
-  if (getRequiredElement('variations-seed').textContent !== '') {
-    getRequiredElement('variations-seed-section').hidden = false;
-  }
 
   if (getRequiredElement('sanitizer').textContent !== '') {
     getRequiredElement('sanitizer-section').hidden = false;
@@ -202,9 +144,6 @@ function initialize() {
 
   getRequiredElement('copy-to-clipboard')
       .addEventListener('click', copyVersionToClipboard);
-
-  getRequiredElement('copy-variations-to-clipboard')
-      .addEventListener('click', copyVariationsToClipboard);
 }
 
 document.addEventListener('DOMContentLoaded', initialize);

@@ -218,7 +218,6 @@ component("base") {
     "export_template.h",
     "feature_list.cc",
     "feature_list.h",
-    "feature_visitor.h",
     "features.cc",
     "features.h",
     "file_version_info.h",
@@ -371,14 +370,6 @@ component("base") {
     "message_loop/work_id_provider.h",
     "metrics/crc32.cc",
     "metrics/crc32.h",
-    "metrics/field_trial.cc",
-    "metrics/field_trial.h",
-    "metrics/field_trial_list_including_low_anonymity.cc",
-    "metrics/field_trial_list_including_low_anonymity.h",
-    "metrics/field_trial_param_associator.cc",
-    "metrics/field_trial_param_associator.h",
-    "metrics/field_trial_params.cc",
-    "metrics/field_trial_params.h",
     "metrics/metrics_hashes.cc",
     "metrics/metrics_hashes.h",
     "no_destructor.h",
@@ -916,7 +907,6 @@ component("base") {
     ":cfi_buildflags",
     ":clang_profiling_buildflags",
     ":debugging_buildflags",
-    ":feature_list_buildflags",
     ":ios_cronet_buildflags",
     ":power_monitor_buildflags",
     ":protected_memory_buildflags",
@@ -1722,12 +1712,6 @@ buildflag_header("debugging_buildflags") {
   ]
 }
 
-buildflag_header("feature_list_buildflags") {
-  header = "feature_list_buildflags.h"
-
-  flags = [ "ENABLE_BANNED_BASE_FEATURE_PREFIX=false" ]
-}
-
 # Build flags for ProtectedMemory
 buildflag_header("protected_memory_buildflags") {
   header = "protected_memory_buildflags.h"
@@ -2050,7 +2034,6 @@ if (enable_nocompile_tests) {
       "memory/shared_memory_mapping_nocompile.nc",
       "memory/structured_shared_memory_nocompile.nc",
       "memory/weak_ptr_nocompile.nc",
-      "metrics/field_trial_params_nocompile.nc",
       "no_destructor_nocompile.nc",
       "observer_list_nocompile.nc",
       "run_loop_nocompile.nc",

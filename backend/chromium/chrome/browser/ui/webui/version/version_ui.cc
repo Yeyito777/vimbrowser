@@ -34,7 +34,6 @@
 #include "components/strings/grit/components_branded_strings.h"
 #include "components/strings/grit/components_strings.h"
 #include "components/version_info/version_info.h"
-#include "components/webui/version/version_handler_helper.h"
 #include "components/webui/version/version_ui_constants.h"
 #include "content/public/browser/url_data_source.h"
 #include "content/public/browser/web_ui.h"
@@ -77,12 +76,6 @@ void CreateAndAddVersionUIDataSource(Profile* profile) {
       {version_ui::kProfilePathName, IDS_VERSION_UI_PROFILE_PATH},
       {version_ui::kModulePathName, IDS_VERSION_UI_MODULE_PATH},
       {version_ui::kUserDataPathName, IDS_VERSION_UI_USER_DATA_PATH},
-      {version_ui::kVariationsName, IDS_VERSION_UI_VARIATIONS},
-      {version_ui::kVariationsCmdName, IDS_VERSION_UI_VARIATIONS_CMD},
-      {version_ui::kCopyVariationsLabel, IDS_VERSION_UI_COPY_VARIATIONS_LABEL},
-      {version_ui::kCopyVariationsNotice,
-       IDS_VERSION_UI_COPY_VARIATIONS_NOTICE},
-      {version_ui::kVariationsSeedName, IDS_VERSION_UI_VARIATIONS_SEED_NAME},
       {version_ui::kOSName, IDS_VERSION_UI_OS},
   };
   html_source->AddLocalizedStrings(kStrings);
@@ -220,7 +213,6 @@ void VersionUI::AddVersionDetailStrings(content::WebUIDataSource* html_source) {
 #endif  // BUILDFLAG(IS_MAC)
 
 
-  html_source->AddString(version_ui::kVariationsSeed, std::string());
   html_source->AddString(version_ui::kSanitizer,
                          version_info::GetSanitizerList());
 }

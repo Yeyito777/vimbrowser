@@ -60,6 +60,7 @@ extern const char kDiskCacheSize[];
 #if BUILDFLAG(IS_MAC)
 #endif
 extern const char kEnableAutoReload[];
+extern const char kEnableBenchmarkingApi[];
 extern const char kEnableNetBenchmarking[];
 extern const char kEnablePotentiallyAnnoyingSecurityFeatures[];
 extern const char kExplicitlyAllowedPorts[];

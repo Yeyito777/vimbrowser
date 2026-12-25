@@ -15,7 +15,6 @@
 #include <optional>
 
 #include "base/containers/span.h"
-#include "components/variations/proto/study.pb.h"
 
 struct FieldTrialTestingExperimentParams {
   const char* const key;
