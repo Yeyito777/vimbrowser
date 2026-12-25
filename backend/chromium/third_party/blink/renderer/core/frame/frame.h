@@ -36,7 +36,6 @@
 #include "base/unguessable_token.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-blink.h"
-#include "third_party/blink/public/common/fenced_frame/redacted_fenced_frame_config.h"
 #include "third_party/blink/public/common/frame/frame_ad_evidence.h"
 #include "third_party/blink/public/common/frame/user_activation_state.h"
 #include "third_party/blink/public/common/frame/user_activation_update_source.h"
@@ -149,7 +148,6 @@ class CORE_EXPORT Frame : public GarbageCollected<Frame> {
   // Returns true if this frame is the top-level main frame (associated with
   // the root Document in a WebContents). See content::Page for detailed
   // documentation.
-  // This is false for main frames created for fenced-frames.
   bool IsOutermostMainFrame() const;
 
   // Returns true if and only if:
@@ -171,9 +169,7 @@ class CORE_EXPORT Frame : public GarbageCollected<Frame> {
   // - this frame is an embedded frame (i.e., a subframe or embedded main frame)
   // - it is cross-origin to the outermost main frame.
   //
-  // The notes for |IsCrossOriginToNearestMainFrame| apply here, but it's also
-  // important to note that any frame in a fenced frame tree is considered
-  // cross-origin with respect to the outermost main frame.
+  // The notes for |IsCrossOriginToNearestMainFrame| apply here.
   bool IsCrossOriginToOutermostMainFrame() const;
 
   // Returns true if this frame is a subframe and is cross-origin to the parent
@@ -216,14 +212,6 @@ class CORE_EXPORT Frame : public GarbageCollected<Frame> {
   // blink, you probably want Document::loadEventFinished() instead.
   void SetIsLoading(bool is_loading) { is_loading_ = is_loading; }
   bool IsLoading() const { return is_loading_; }
-
-  // Determines if the frame should be allowed to pull focus without receiving
-  // user activation. A frame cannot pull focus without user activation if
-  // doing so would cross a fenced frame boundary.
-  // Note: the only time focus can be pulled across a fence without the target
-  // frame having user activation is in the case of tab-focusing. In that case,
-  // this function is not called and focus is blanket allowed.
-  bool AllowFocusWithoutUserActivation();
 
   // Tells the frame to check whether its load has completed, based on the state
   // of its subframes, etc.
@@ -428,21 +416,6 @@ class CORE_EXPORT Frame : public GarbageCollected<Frame> {
     DCHECK_NE(!!provisional_frame, !!provisional_frame_);
     provisional_frame_ = provisional_frame;
   }
-
-  // Returns false if fenced frames are disabled. Returns true if the
-  // feature is enabled and if `this` or any of its ancestor nodes is a
-  // fenced frame. Returns the value of Page::IsMainFrameFencedFrameRoot.
-  bool IsInFencedFrameTree() const;
-
-  // Returns false if fenced frames are disabled. Otherwise, returns true if
-  // this frame is the main frame of a fenced frame tree.
-  bool IsFencedFrameRoot() const;
-
-  // Returns the mode set on the fenced frame if the frame is inside a fenced
-  // frame tree. Otherwise returns `std::nullopt`. This should not be called
-  // on a detached frame.
-  std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-  GetDeprecatedFencedFrameMode() const;
 
   // Iterates through the frame owner's ancestor nodes and adjusts the offset.
   void AdjustOffsetByAncestorFrames(gfx::Point* origin_point);

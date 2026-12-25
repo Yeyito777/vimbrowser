@@ -74,8 +74,9 @@ void FrameOverlay::UpdatePrePaint() {
 
 gfx::Size FrameOverlay::Size() const {
   gfx::Size size = frame_->GetPage()->GetVisualViewport().Size();
-  if (!frame_->IsMainFrame() || frame_->IsInFencedFrameTree())
+  if (!frame_->IsMainFrame()) {
     size.SetToMax(frame_->View()->Size());
+  }
   return size;
 }
 
@@ -98,7 +99,7 @@ void FrameOverlay::Paint(GraphicsContext& context) const {
 
 PropertyTreeState FrameOverlay::DefaultPropertyTreeState() const {
   auto state = PropertyTreeState::Root();
-  if (frame_->IsMainFrame() && !frame_->IsInFencedFrameTree()) {
+  if (frame_->IsMainFrame()) {
     if (const auto* device_emulation = frame_->GetPage()
                                            ->GetVisualViewport()
                                            .GetDeviceEmulationTransformNode())

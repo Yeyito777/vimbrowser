@@ -160,9 +160,6 @@ blink::WebView* AgentSchedulingGroup::CreateWebView(
 
   blink::WebView* web_view = blink::WebView::Create(
       new SelfOwnedWebViewClient(), params->hidden,
-      params->type == mojom::ViewWidgetType::kFencedFrame
-          ? std::make_optional(params->fenced_frame_mode)
-          : std::nullopt,
       /*compositing_enabled=*/true, params->never_composited,
       opener_frame ? opener_frame->View() : nullptr,
       std::move(params->blink_page_broadcast), agent_group_scheduler(),
@@ -172,9 +169,6 @@ blink::WebView* AgentSchedulingGroup::CreateWebView(
 
   web_view->SetRendererPreferences(params->renderer_preferences);
   web_view->SetWebPreferences(params->web_preferences);
-
-  const bool is_for_nested_main_frame =
-      params->type != mojom::ViewWidgetType::kTopLevel;
 
   switch (params->main_frame->which()) {
     case mojom::CreateMainFrameUnion::Tag::kRemoteParams: {
@@ -190,10 +184,7 @@ blink::WebView* AgentSchedulingGroup::CreateWebView(
     }
     case mojom::CreateMainFrameUnion::Tag::kLocalParams: {
       RenderFrameImpl::CreateMainFrame(
-          *this, web_view, opener_frame, is_for_nested_main_frame,
-          /*is_for_scalable_page=*/params->type !=
-              mojom::ViewWidgetType::kFencedFrame,
-          std::move(params->replication_state),
+          *this, web_view, opener_frame, std::move(params->replication_state),
           params->devtools_main_frame_token,
           std::move(params->main_frame->get_local_params()), base_url);
       break;
@@ -277,7 +268,7 @@ blink::WebView* AgentSchedulingGroup::CreateWebView(
           /*frame_owner_properties=*/nullptr,
           local_params->is_on_initial_empty_document,
           local_params->document_token,
-          std::move(local_params->policy_container), is_for_nested_main_frame);
+          std::move(local_params->policy_container));
       break;
     }
   }
@@ -306,7 +297,7 @@ void AgentSchedulingGroup::CreateFrame(mojom::CreateFrameParamsPtr params) {
       std::move(params->widget_params),
       std::move(params->frame_owner_properties),
       params->is_on_initial_empty_document, params->document_token,
-      std::move(params->policy_container), params->is_for_nested_main_frame);
+      std::move(params->policy_container));
 }
 
 void AgentSchedulingGroup::BindAssociatedInterfaces(

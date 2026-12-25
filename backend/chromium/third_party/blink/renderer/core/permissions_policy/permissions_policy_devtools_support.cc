@@ -21,15 +21,6 @@ std::optional<PermissionsPolicyBlockLocator> TracePermissionsPolicyBlockSource(
   if (current_policy->IsFeatureEnabled(feature))
     return std::nullopt;
 
-  // All permissions are disabled by default for fenced frames, irrespective of
-  // headers (see PermissionsPolicy::CreateFixedForFencedFrame).
-  if (frame->IsInFencedFrameTree()) {
-    return PermissionsPolicyBlockLocator{
-        IdentifiersFactory::FrameId(frame),
-        PermissionsPolicyBlockReason::kInFencedFrameTree,
-    };
-  }
-
   Frame* current_frame = frame;
   Frame* child_frame = nullptr;
 

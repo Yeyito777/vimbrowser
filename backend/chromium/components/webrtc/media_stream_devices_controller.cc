@@ -25,7 +25,6 @@
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
 #include "third_party/blink/public/mojom/permissions/permission_status.mojom-shared.h"
 
-
 using blink::MediaStreamDevices;
 
 namespace webrtc {
@@ -98,12 +97,8 @@ void MediaStreamDevicesController::RequestPermissions(
     if (permission_result.status == blink::mojom::PermissionStatus::DENIED) {
       controller->denial_reason_ = blink::mojom::MediaStreamRequestResult::
           PERMISSION_DENIED_BY_CONTROLLER;
-      // If `rfh` is a fenced frame, it will have no permission policy as well.
-      controller->RunCallback(
-          permission_result.source ==
-              content::PermissionStatusSource::FEATURE_POLICY ||
-          permission_result.source ==
-              content::PermissionStatusSource::FENCED_FRAME);
+      controller->RunCallback(permission_result.source ==
+                              content::PermissionStatusSource::FEATURE_POLICY);
       return;
     }
 
@@ -120,12 +115,8 @@ void MediaStreamDevicesController::RequestPermissions(
     if (permission_result.status == blink::mojom::PermissionStatus::DENIED) {
       controller->denial_reason_ = blink::mojom::MediaStreamRequestResult::
           PERMISSION_DENIED_BY_CONTROLLER;
-      // If `rfh` is a fenced frame, it will have no permission policy as well.
-      controller->RunCallback(
-          permission_result.source ==
-              content::PermissionStatusSource::FEATURE_POLICY ||
-          permission_result.source ==
-              content::PermissionStatusSource::FENCED_FRAME);
+      controller->RunCallback(permission_result.source ==
+                              content::PermissionStatusSource::FEATURE_POLICY);
       return;
     }
 
@@ -361,7 +352,6 @@ ContentSetting MediaStreamDevicesController::GetContentSetting(
     return CONTENT_SETTING_BLOCK;
   }
 
-
   // Don't request if the kill switch is on.
   if (PermissionIsBlockedForReason(
           permission, content::PermissionStatusSource::KILL_SWITCH)) {
@@ -371,7 +361,6 @@ ContentSetting MediaStreamDevicesController::GetContentSetting(
 
   return CONTENT_SETTING_ASK;
 }
-
 
 bool MediaStreamDevicesController::PermissionIsBlockedForReason(
     blink::PermissionType permission,

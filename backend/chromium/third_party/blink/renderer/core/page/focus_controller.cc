@@ -287,7 +287,6 @@ const Element* InclusiveAncestorOpenPopoverWithInvoker(const Element* element) {
   return nullptr;
 }
 
-
 // A reading-flow item scope owner is a reading-flow item that is not a scope
 // owner by other definitions.
 bool IsReadingFlowItemScopeOwner(const ContainerNode* node) {
@@ -1563,11 +1562,6 @@ void FocusController::SetFocused(bool focused) {
   if (!IsEmulatingFocus())
     FocusHasChanged();
 
-  // If the page has completely lost focus ensure we clear the focused
-  // frame.
-  if (!is_focused_ && page_->IsMainFrameFencedFrameRoot()) {
-    SetFocusedFrame(nullptr);
-  }
 }
 
 void FocusController::SetFocusEmulationEnabled(bool enabled,
@@ -1654,7 +1648,7 @@ bool FocusController::AdvanceFocusAcrossFrames(
   // If we are shifting focus from a child frame to its parent, the
   // child frame has no more focusable elements, and we should continue
   // looking for focusable elements in the parent, starting from the element
-  // of the child frame. This applies both to fencedframes and iframes.
+  // of the child frame.
   Element* start_candidate = DynamicTo<HTMLFrameOwnerElement>(from->Owner());
   if (start_candidate && start_candidate->GetDocument().GetFrame() == to) {
     start = start_candidate;
@@ -1706,8 +1700,7 @@ bool FocusController::AdvanceFocusInDocumentOrder(
       current->IsKeyboardFocusableSlow()) {
     SetFocusedFrame(document->GetFrame());
     current->Focus(FocusParams(SelectionBehaviorOnFocus::kReset, type,
-                               source_capabilities, FocusOptions::Create(),
-                               FocusTrigger::kUserGesture));
+                               source_capabilities, FocusOptions::Create()));
     return true;
   }
 
@@ -1731,8 +1724,7 @@ bool FocusController::AdvanceFocusInDocumentOrder(
 
     // We didn't find an element to focus, so we should try to pass focus to
     // Chrome.
-    if ((!initial_focus || document->GetFrame()->IsFencedFrameRoot()) &&
-        page_->GetChromeClient().CanTakeFocus(type)) {
+    if (!initial_focus && page_->GetChromeClient().CanTakeFocus(type)) {
       document->ClearFocusedElement();
       document->SetSequentialFocusNavigationStartingPoint(nullptr);
       SetFocusedFrame(nullptr);
@@ -1810,8 +1802,7 @@ bool FocusController::AdvanceFocusInDocumentOrder(
   Frame* new_frame = new_document.GetFrame();
   SetFocusedFrame(new_frame);
   element->Focus(FocusParams(SelectionBehaviorOnFocus::kReset, type,
-                             source_capabilities, FocusOptions::Create(),
-                             FocusTrigger::kUserGesture));
+                             source_capabilities, FocusOptions::Create()));
   return true;
 }
 

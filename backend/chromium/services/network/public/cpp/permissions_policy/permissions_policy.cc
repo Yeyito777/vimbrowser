@@ -11,7 +11,6 @@
 #include "base/no_destructor.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/permissions_policy/client_hints_permissions_policy_mapping.h"
-#include "services/network/public/cpp/permissions_policy/fenced_frame_permissions_policies.h"
 #include "services/network/public/cpp/permissions_policy/origin_with_possible_wildcards.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_features.h"
@@ -511,68 +510,6 @@ PermissionsPolicy::PermissionsPolicy(
       feature_list_(feature_list) {}
 
 PermissionsPolicy::~PermissionsPolicy() = default;
-
-// static
-std::unique_ptr<PermissionsPolicy>
-PermissionsPolicy::CreateFlexibleForFencedFrame(
-    const PermissionsPolicy* parent_policy,
-    const network::ParsedPermissionsPolicy& header_policy,
-    const network::ParsedPermissionsPolicy& container_policy,
-    const url::Origin& subframe_origin) {
-  return CreateFlexibleForFencedFrame(
-      parent_policy, header_policy, container_policy, subframe_origin,
-      network::GetPermissionsPolicyFeatureList(subframe_origin));
-}
-
-// static
-std::unique_ptr<PermissionsPolicy>
-PermissionsPolicy::CreateFlexibleForFencedFrame(
-    const PermissionsPolicy* parent_policy,
-    const network::ParsedPermissionsPolicy& header_policy,
-    const network::ParsedPermissionsPolicy& container_policy,
-    const url::Origin& subframe_origin,
-    const network::PermissionsPolicyFeatureList& features) {
-  network::PermissionsPolicyFeaturesBitset inherited_policies;
-  for (const auto& [feature, default_value] : features) {
-    if (std::ranges::contains(network::kFencedFrameAllowedFeatures, feature) &&
-        InheritedValueForFeature(subframe_origin, parent_policy,
-                                 {feature, default_value}, container_policy)) {
-      inherited_policies.Add(feature);
-    }
-  }
-  return base::WrapUnique(new PermissionsPolicy(
-      subframe_origin, CreateAllowlistsAndReportingEndpoints(header_policy),
-      std::move(inherited_policies), features));
-}
-
-// static
-std::unique_ptr<PermissionsPolicy> PermissionsPolicy::CreateFixedForFencedFrame(
-    const url::Origin& origin,
-    const network::ParsedPermissionsPolicy& header_policy,
-    base::span<const network::mojom::PermissionsPolicyFeature>
-        effective_enabled_permissions) {
-  return CreateFixedForFencedFrame(
-      origin, header_policy, network::GetPermissionsPolicyFeatureList(origin),
-      effective_enabled_permissions);
-}
-
-// static
-std::unique_ptr<PermissionsPolicy> PermissionsPolicy::CreateFixedForFencedFrame(
-    const url::Origin& origin,
-    const network::ParsedPermissionsPolicy& header_policy,
-    const network::PermissionsPolicyFeatureList& features,
-    base::span<const network::mojom::PermissionsPolicyFeature>
-        effective_enabled_permissions) {
-  network::PermissionsPolicyFeaturesBitset inherited_policies;
-  for (const network::mojom::PermissionsPolicyFeature feature :
-       effective_enabled_permissions) {
-    inherited_policies.Add(feature);
-  }
-
-  return base::WrapUnique(new PermissionsPolicy(
-      origin, CreateAllowlistsAndReportingEndpoints(header_policy),
-      std::move(inherited_policies), features));
-}
 
 // static
 std::unique_ptr<PermissionsPolicy> PermissionsPolicy::CreateFromParentPolicy(

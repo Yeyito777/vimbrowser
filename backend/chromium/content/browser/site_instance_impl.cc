@@ -124,8 +124,7 @@ scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::Create(
   DCHECK(browser_context);
   return base::WrapRefCounted(new SiteInstanceImpl(new BrowsingInstance(
       browser_context, WebExposedIsolationInfo::CreateNonIsolated(),
-      /*is_guest=*/false, /*is_fenced=*/false,
-      /*is_fixed_storage_partition=*/false)));
+      /*is_guest=*/false, /*is_fixed_storage_partition=*/false)));
 }
 
 // static
@@ -133,7 +132,6 @@ scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForUrlInfo(
     BrowserContext* browser_context,
     const UrlInfo& url_info,
     bool is_guest,
-    bool is_fenced,
     bool is_fixed_storage_partition) {
   TRACE_EVENT("navigation", "SiteInstanceImpl::CreateForUrlInfo", "url_info",
               url_info);
@@ -147,7 +145,7 @@ scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForUrlInfo(
       new BrowsingInstance(browser_context,
                            url_info.web_exposed_isolation_info.value_or(
                                WebExposedIsolationInfo::CreateNonIsolated()),
-                           is_guest, is_fenced, is_fixed_storage_partition));
+                           is_guest, is_fixed_storage_partition));
 
   // Note: The |allow_default_instance| value used here MUST match the value
   // used in DoesSiteForURLMatch().
@@ -160,8 +158,7 @@ scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForServiceWorker(
     BrowserContext* browser_context,
     const UrlInfo& url_info,
     bool can_reuse_process,
-    bool is_guest,
-    bool is_fenced) {
+    bool is_guest) {
   DCHECK(!url_info.url.SchemeIs(kChromeErrorScheme));
   DCHECK(url_info.storage_partition_config.has_value());
 
@@ -173,10 +170,9 @@ scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForServiceWorker(
       browser_context,
       url_info.web_exposed_isolation_info.value_or(
           WebExposedIsolationInfo::CreateNonIsolated()),
-      is_guest, is_fenced,
-      // It should be safe to just default this to true since the
-      // BrowsingInstance is not shared with frames, and there are no
-      // navigations happening in service workers.
+      is_guest,  // It should be safe to just default this to true since the
+                 // BrowsingInstance is not shared with frames, and there are no
+                 // navigations happening in service workers.
       /*is_fixed_storage_partition=*/true));
 
   // We do NOT want to allow the default site instance here because workers
@@ -216,7 +212,7 @@ SiteInstanceImpl::CreateForFixedStoragePartition(
       browser_context,
       UrlInfo(UrlInfoInit(url).WithStoragePartitionConfig(partition_config)),
       /*is_guest=*/false,
-      /*is_fenced=*/false, /*is_fixed_storage_partition=*/true);
+      /*is_fixed_storage_partition=*/true);
 }
 
 // static
@@ -227,7 +223,6 @@ scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForTesting(
   return SiteInstanceImpl::CreateForUrlInfo(
       browser_context, UrlInfo::CreateForTesting(url),
       /*is_guest=*/false,
-      /*is_fenced=*/false,
       /*is_fixed_storage_partition=*/false);
 }
 
@@ -917,7 +912,7 @@ scoped_refptr<SiteInstanceImpl> SiteInstanceImpl::CreateForURL(
   DCHECK(browser_context);
   return SiteInstanceImpl::CreateForUrlInfo(
       browser_context, UrlInfo(UrlInfoInit(url)), /*is_guest=*/false,
-      /*is_fenced=*/false, /*is_fixed_storage_partition=*/false);
+      /*is_fixed_storage_partition=*/false);
 }
 
 // static

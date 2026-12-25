@@ -531,9 +531,9 @@ WebInputEventResult MouseEventManager::HandleMouseFocus(
       }
       // Use FocusType::kMouse instead of FocusType::kForward
       // in order to prevent :focus-visible from being set
-      delegated_target->Focus(FocusParams(
-          SelectionBehaviorOnFocus::kReset, mojom::blink::FocusType::kMouse,
-          nullptr, FocusOptions::Create(), FocusTrigger::kUserGesture));
+      delegated_target->Focus(FocusParams(SelectionBehaviorOnFocus::kReset,
+                                          mojom::blink::FocusType::kMouse,
+                                          nullptr, FocusOptions::Create()));
       // If the delegated target is a text control element such as input text,
       // the event is handled.
       if (delegated_target->IsTextControl()) {

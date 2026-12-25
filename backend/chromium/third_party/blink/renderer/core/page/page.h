@@ -31,7 +31,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "base/types/pass_key.h"
 #include "net/cookies/site_for_cookies.h"
-#include "third_party/blink/public/common/fenced_frame/redacted_fenced_frame_config.h"
 #include "third_party/blink/public/common/fingerprinting_protection/noise_token.h"
 #include "third_party/blink/public/common/metrics/document_update_reason.h"
 #include "third_party/blink/public/common/page/color_provider_color_maps.h"
@@ -413,19 +412,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   // Fully invalidate paint of all local frames in this page.
   void InvalidatePaint();
 
-  // Should be invoked when the main frame of this frame tree is a fenced frame.
-  void SetIsMainFrameFencedFrameRoot();
-  // Returns if the main frame of this frame tree is a fenced frame.
-  bool IsMainFrameFencedFrameRoot() const;
-
-  void SetDeprecatedFencedFrameMode(
-      blink::FencedFrame::DeprecatedFencedFrameMode mode) {
-    fenced_frame_mode_ = mode;
-  }
-  blink::FencedFrame::DeprecatedFencedFrameMode DeprecatedFencedFrameMode() {
-    return fenced_frame_mode_;
-  }
-
   // Called on a new Page, passing an old Page as the parameter, when doing a
   // LocalFrame <-> LocalFrame swap when committing a navigation, to ensure that
   // e.g. the close task will still be processed after the swap, the list of
@@ -573,15 +559,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   VisionDeficiency vision_deficiency_ = VisionDeficiency::kNoVisionDeficiency;
 
   int32_t autoplay_flags_;
-
-  // Whether the the Page's main document is a Fenced Frame document. This is
-  // only set for the MPArch implementation and is true when the corresponding
-  // browser side FrameTree has the FrameTree::Type of kFencedFrame.
-  bool is_fenced_frame_tree_ = false;
-
-  // This tracks the mode that the fenced frame is set to.
-  blink::FencedFrame::DeprecatedFencedFrameMode fenced_frame_mode_ =
-      blink::FencedFrame::DeprecatedFencedFrameMode::kDefault;
 
   WebScopedVirtualTimePauser history_navigation_virtual_time_pauser_;
 

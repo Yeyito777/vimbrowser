@@ -653,7 +653,7 @@ void TextFieldInputType::UpdateView() {
 }
 
 void TextFieldInputType::FocusAndSelectSpinButtonOwner() {
-  GetElement().Focus(FocusParams(FocusTrigger::kUserGesture));
+  GetElement().Focus(FocusParams());
   GetElement().SetSelectionRange(0, std::numeric_limits<int>::max());
 }
 

@@ -603,7 +603,6 @@ void RenderFrameDevToolsAgentHost::DestroyOnRenderFrameGone() {
   Release();
 }
 
-
 void RenderFrameDevToolsAgentHost::ChangeFrameHostAndObservedProcess(
     RenderFrameHostImpl* frame_host) {
   if (frame_host_)
@@ -732,8 +731,6 @@ bool RenderFrameDevToolsAgentHost::CanAccessOpener() {
 std::string RenderFrameDevToolsAgentHost::GetType() {
   if (IsChildFrame())
     return kTypeFrame;
-  if (frame_tree_node_ && frame_tree_node_->IsFencedFrameRoot())
-    return kTypeFrame;
   DevToolsManager* manager = DevToolsManager::GetInstance();
   if (manager->delegate() && web_contents()) {
     std::string type = manager->delegate()->GetTargetType(web_contents());
@@ -839,23 +836,11 @@ protocol::TargetAutoAttacher* RenderFrameDevToolsAgentHost::auto_attacher() {
 namespace {
 
 constexpr char kSubtypeDisconnected[] = "disconnected";
-constexpr char kSubtypeFenced[] = "fenced";
 
 }  // namespace
 
 std::string RenderFrameDevToolsAgentHost::GetSubtype() {
-  if (!frame_tree_node_)
-    return kSubtypeDisconnected;
-
-  switch (frame_tree_node_->GetFrameType()) {
-    case FrameType::kPrimaryMainFrame:
-    // TODO(caseq): figure out what's best to return for subframes in a tree
-    // other than primary.
-    case FrameType::kSubframe:
-      return "";
-    case FrameType::kFencedFrameRoot:
-      return kSubtypeFenced;
-  }
+  return frame_tree_node_ ? "" : kSubtypeDisconnected;
 }
 
 RenderProcessHost* RenderFrameDevToolsAgentHost::GetProcessHost() {

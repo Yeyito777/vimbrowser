@@ -123,8 +123,6 @@ class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
       WebFrameLoadType,
       mojom::blink::ForceHistoryPush,
       bool is_client_redirect,
-      // TODO(crbug.com/1315802): Refactor _unfencedTop handling.
-      bool is_unfenced_top_navigation,
       mojom::blink::TriggeringEventInfo,
       network::mojom::CSPDisposition should_bypass_main_world_csp,
       mojo::PendingRemote<mojom::blink::BlobURLToken>,
@@ -187,10 +185,7 @@ class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
 
   KURL OverrideFlashEmbedWithHTML(const KURL&) override;
 
-
   void AbortClientNavigation(bool for_new_navigation) override;
-
-
 
   scoped_refptr<network::SharedURLLoaderFactory> GetURLLoaderFactory() override;
   std::unique_ptr<URLLoader> CreateURLLoaderForTesting() override;

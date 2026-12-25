@@ -131,7 +131,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebFrame* FindFrameByName(const WebString& name) override;
   void SetEmbeddingToken(
       const base::UnguessableToken& embedding_token) override;
-  bool IsInFencedFrameTree() const override;
   void SendPings(const WebURL& destination_url) override;
   void StartReload(WebFrameLoadType) override;
   void ClearActiveFindMatchForTesting() override;
@@ -228,7 +227,6 @@ class CORE_EXPORT WebLocalFrameImpl final
       const gfx::Point& extent,
       WebFrame::TextGranularity = kCharacterGranularity) override;
   void MoveCaretSelection(const gfx::Point&) override;
-
 
   bool SetEditableSelectionOffsets(int start, int end) override;
   bool SetCompositionFromExistingText(
@@ -548,7 +546,6 @@ class CORE_EXPORT WebLocalFrameImpl final
       CrossVariantMojoAssociatedReceiver<mojom::blink::WidgetInterfaceBase>
           mojo_widget,
       const viz::FrameSinkId& frame_sink_id,
-      bool is_for_nested_main_frame,
       bool is_for_scalable_page,
       bool hidden) override;
 
@@ -609,8 +606,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   InterfaceRegistry* interface_registry_;
 
   WebInputMethodControllerImpl input_method_controller_;
-
-
 
   mojom::BackForwardCacheNotRestoredReasonsPtr not_restored_reasons_;
 

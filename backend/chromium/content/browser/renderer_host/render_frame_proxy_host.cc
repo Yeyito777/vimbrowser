@@ -699,10 +699,8 @@ void RenderFrameProxyHost::OpenURL(blink::mojom::OpenURLParamsPtr params) {
       std::move(params->source_location), params->user_gesture,
       params->is_form_submission, params->started_by_ad,
       params->actual_navigation_start, navigation_start_time,
-      /*is_embedder_initiated_fenced_frame_navigation=*/false,
-      /*is_unfenced_top_navigation=*/false,
-      /*force_new_browsing_instance=*/false, params->is_container_initiated,
-      params->has_rel_opener, params->storage_access_api_status);
+      params->is_container_initiated, params->has_rel_opener,
+      params->storage_access_api_status);
 }
 
 void RenderFrameProxyHost::UpdateViewportIntersection(
@@ -733,12 +731,6 @@ void RenderFrameProxyHost::AdvanceFocus(
           ? source_rfh->browsing_context_state()->GetRenderFrameProxyHost(
                 target_rfh->GetSiteInstance()->group())
           : nullptr;
-
-  if (source_rfh && (source_rfh->HasTransientUserActivation() ||
-                     source_rfh->FocusSourceHasTransientUserActivation())) {
-    target_rfh->ActivateFocusSourceUserActivation();
-    source_rfh->DeactivateFocusSourceUserActivation();
-  }
 
   if (!target_rfh->IsRenderFrameLive()) {
     // Do not advance focus if target renderer is gone and continue

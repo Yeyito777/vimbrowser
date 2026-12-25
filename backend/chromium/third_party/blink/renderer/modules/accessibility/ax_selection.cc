@@ -386,7 +386,7 @@ bool AXSelection::Select(const AXSelectionBehavior selection_behavior) {
     // TextControl::SetSelectionRange deliberately does not set focus. But if
     // we're updating the selection, the text control should be focused.
     ScheduleSelectEvent(text_control);
-    text_control.Focus(FocusParams(FocusTrigger::kUserGesture));
+    text_control.Focus(FocusParams());
     return true;
   }
 

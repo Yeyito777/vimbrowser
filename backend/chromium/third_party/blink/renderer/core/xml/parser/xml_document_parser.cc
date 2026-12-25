@@ -121,8 +121,9 @@ static inline bool HasNoStyleInformation(Document* document) {
   if (!document->GetFrame() || !document->GetFrame()->GetPage())
     return false;
 
-  if (!document->IsInMainFrame() || document->GetFrame()->IsInFencedFrameTree())
+  if (!document->IsInMainFrame()) {
     return false;  // This document has style information from a parent.
+  }
 
   if (SVGImage::IsInSVGImage(document))
     return false;

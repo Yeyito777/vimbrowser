@@ -80,7 +80,6 @@ ServiceWorkerProcessManager::AllocateWorkerProcess(
     const GURL& script_url,
     network::mojom::CrossOriginEmbedderPolicyValue coep_value,
     bool can_use_existing_process,
-    blink::mojom::AncestorFrameType ancestor_frame_type,
     AllocatedProcessInfo* out_info) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
@@ -127,7 +126,7 @@ ServiceWorkerProcessManager::AllocateWorkerProcess(
   scoped_refptr<SiteInstanceImpl> site_instance =
       SiteInstanceImpl::CreateForServiceWorker(
           storage_partition_->browser_context(), std::move(url_info),
-          can_use_existing_process, is_guest, /*is_fenced=*/false);
+          can_use_existing_process, is_guest);
 
   // Get the process from the SiteInstance.
   RenderProcessHost* rph =

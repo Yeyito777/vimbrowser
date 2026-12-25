@@ -41,14 +41,6 @@ ScriptPromise<IDLUndefined> SyncManager::registerFunction(
     return EmptyPromise();
   }
 
-  ExecutionContext* execution_context = ExecutionContext::From(script_state);
-  if (execution_context->IsInFencedFrame()) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kNotAllowedError,
-        "Background Sync is not allowed in fenced frames.");
-    return EmptyPromise();
-  }
-
   auto* resolver = MakeGarbageCollected<ScriptPromiseResolver<IDLUndefined>>(
       script_state, exception_state.GetContext());
   auto promise = resolver->Promise();
@@ -67,14 +59,6 @@ ScriptPromise<IDLUndefined> SyncManager::registerFunction(
 
 ScriptPromise<IDLSequence<IDLString>> SyncManager::getTags(
     ScriptState* script_state) {
-  ExecutionContext* execution_context = ExecutionContext::From(script_state);
-  if (execution_context->IsInFencedFrame()) {
-    return ScriptPromise<IDLSequence<IDLString>>::RejectWithDOMException(
-        script_state, MakeGarbageCollected<DOMException>(
-                          DOMExceptionCode::kNotAllowedError,
-                          "Background Sync is not allowed in fenced frames."));
-  }
-
   auto* resolver =
       MakeGarbageCollected<ScriptPromiseResolver<IDLSequence<IDLString>>>(
           script_state);

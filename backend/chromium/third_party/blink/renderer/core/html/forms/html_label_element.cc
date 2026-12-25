@@ -301,8 +301,7 @@ void HTMLLabelElement::Focus(const FocusParams& params) {
   // To match other browsers, always restore previous selection.
   if (HTMLElement* element = Control()) {
     element->Focus(FocusParams(SelectionBehaviorOnFocus::kRestore, params.type,
-                               params.source_capabilities, params.options,
-                               params.focus_trigger));
+                               params.source_capabilities, params.options));
   }
 }
 

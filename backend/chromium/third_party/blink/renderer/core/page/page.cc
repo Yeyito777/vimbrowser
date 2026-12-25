@@ -1025,14 +1025,6 @@ void Page::SettingsChanged(ChangeType change_type) {
       break;
     case ChangeType::kPlugins:
       break;
-    case ChangeType::kHighlightAds: {
-      for (Frame* frame = MainFrame(); frame;
-           frame = frame->Tree().TraverseNext()) {
-        if (auto* local_frame = DynamicTo<LocalFrame>(frame))
-          local_frame->UpdateAdHighlight();
-      }
-      break;
-    }
     case ChangeType::kPaint: {
       InvalidatePaint();
       break;
@@ -1165,7 +1157,6 @@ void Page::DidCommitLoad(LocalFrame* frame) {
   // TODO(crbug/1357763): Properly apply the settings when the local frame
   // becomes the main frame of the page (i.e. when the navigation is
   // committed).
-  frame->UpdateAdHighlight();
   GetLinkHighlight().ResetForPageNavigation();
 }
 
@@ -1314,14 +1305,6 @@ void Page::ClearAutoplayFlags() {
 
 int32_t Page::AutoplayFlags() const {
   return autoplay_flags_;
-}
-
-void Page::SetIsMainFrameFencedFrameRoot() {
-  is_fenced_frame_tree_ = true;
-}
-
-bool Page::IsMainFrameFencedFrameRoot() const {
-  return is_fenced_frame_tree_;
 }
 
 void Page::SetMediaFeatureOverride(const AtomicString& media_feature,

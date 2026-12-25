@@ -175,7 +175,6 @@ void ResetWheelAndTouchEventHandlerProperties(LocalFrame& frame) {
 
 bool IsCompositedOutermostMainFrame(WebLocalFrameImpl* web_frame) {
   return web_frame->GetFrame()->IsMainFrame() &&
-         !web_frame->IsInFencedFrameTree() &&
          web_frame->ViewImpl()->does_composite();
 }
 
@@ -513,7 +512,6 @@ void LocalFrameClientImpl::BeginNavigation(
     WebFrameLoadType frame_load_type,
     mojom::blink::ForceHistoryPush force_history_push,
     bool is_client_redirect,
-    bool is_unfenced_top_navigation,
     mojom::blink::TriggeringEventInfo triggering_event_info,
     network::mojom::CSPDisposition
         should_check_main_world_content_security_policy,
@@ -544,7 +542,6 @@ void LocalFrameClientImpl::BeginNavigation(
   navigation_info->navigation_type = type;
   navigation_info->navigation_policy = static_cast<WebNavigationPolicy>(policy);
   navigation_info->has_transient_user_activation = request.HasUserGesture();
-  navigation_info->is_unfenced_top_navigation = is_unfenced_top_navigation;
   navigation_info->frame_load_type = frame_load_type;
   navigation_info->is_client_redirect = is_client_redirect;
   navigation_info->triggering_event_info = triggering_event_info;

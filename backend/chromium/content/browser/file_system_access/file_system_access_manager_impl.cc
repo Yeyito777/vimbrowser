@@ -74,7 +74,6 @@
 #include "url/gurl.h"
 #include "url/origin.h"
 
-
 namespace content {
 
 using blink::mojom::FileSystemAccessStatus;
@@ -85,7 +84,6 @@ using storage::FileSystemContext;
 using HandleType = FileSystemAccessPermissionContext::HandleType;
 
 namespace {
-
 
 void ShowFilePickerOnUIThread(
     FileSystemAccessPermissionContext* permission_context,
@@ -117,15 +115,6 @@ void ShowFilePickerOnUIThread(
     return;
   }
 
-  if (rfh->IsNestedWithinFencedFrame()) {
-    std::move(callback).Run(
-        file_system_access_error::FromStatus(
-            FileSystemAccessStatus::kPermissionDenied,
-            "Fenced frames are not allowed to show a file picker."),
-        {});
-    return;
-  }
-
   url::Origin embedding_origin = outermost_rfh->GetLastCommittedOrigin();
   if (embedding_origin != requesting_origin &&
       !GetContentClient()->IsFilePickerAllowedForCrossOriginSubframe(
@@ -149,7 +138,6 @@ void ShowFilePickerOnUIThread(
                       return;
                     });
   }
-
 
   FileSystemChooser::ScopedObjects scoped_objects(
       // Drop fullscreen mode so that the user sees the URL bar.

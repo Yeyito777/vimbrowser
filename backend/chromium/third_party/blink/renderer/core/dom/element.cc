@@ -7571,7 +7571,7 @@ void Element::Focus(const FocusParams& params) {
     return;
   }
 
-  if (!GetDocument().IsFocusAllowed(params.focus_trigger)) {
+  if (!GetDocument().IsFocusAllowed()) {
     return;
   }
 
@@ -7589,32 +7589,6 @@ void Element::Focus(const FocusParams& params) {
     return;
   }
 
-  FocusOptions* focus_options = nullptr;
-  bool should_consume_user_activation = false;
-  if (params.focus_trigger == FocusTrigger::kScript) {
-    LocalFrame& frame = *GetDocument().GetFrame();
-    if (!frame.AllowFocusWithoutUserActivation() &&
-        !LocalFrame::HasTransientUserActivation(&frame)) {
-      return;
-    }
-
-    // Fenced frame focusing should not auto-scroll, since that behavior can
-    // be observed by an embedder.
-    if (frame.IsInFencedFrameTree()) {
-      focus_options = FocusOptions::Create();
-      focus_options->setPreventScroll(true);
-    }
-
-    // Wait to consume user activation until after the focus takes place.
-    if (!frame.AllowFocusWithoutUserActivation()) {
-      should_consume_user_activation = true;
-    }
-  }
-
-  FocusParams params_to_use = FocusParams(
-      params.selection_behavior, params.type, params.source_capabilities,
-      focus_options ? focus_options : params.options, params.focus_trigger);
-
   // Ensure we have clean style (including forced display locks).
   GetDocument().UpdateStyleAndLayoutTreeForElement(
       this, DocumentUpdateReason::kFocus);
@@ -7628,7 +7602,7 @@ void Element::Focus(const FocusParams& params) {
       // because we can't change |this| in a member function.
       new_focus_target->Focus(FocusParams(
           SelectionBehaviorOnFocus::kReset, mojom::blink::FocusType::kForward,
-          /*capabilities=*/nullptr, params_to_use.options));
+          /*capabilities=*/nullptr, params.options));
     }
     // 2. If new focus target is null, then:
     //  2.1. If no fallback target was specified, then return.
@@ -7637,13 +7611,12 @@ void Element::Focus(const FocusParams& params) {
   // If a script called focus(), then the type would be kScript. This means
   // we are activating because of a script action (kScriptFocus). Otherwise,
   // this is a user activation (kUserFocus).
-  ActivateDisplayLockIfNeeded(params_to_use.type ==
-                                      mojom::blink::FocusType::kScript
+  ActivateDisplayLockIfNeeded(params.type == mojom::blink::FocusType::kScript
                                   ? DisplayLockActivationReason::kScriptFocus
                                   : DisplayLockActivationReason::kUserFocus);
 
   if (!GetDocument().GetPage()->GetFocusController().SetFocusedElement(
-          this, GetDocument().GetFrame(), params_to_use)) {
+          this, GetDocument().GetFrame(), params)) {
     return;
   }
 
@@ -7660,14 +7633,6 @@ void Element::Focus(const FocusParams& params) {
 
   }
 
-  if (should_consume_user_activation) {
-    // Fenced frames should consume user activation when attempting to pull
-    // focus across a fenced boundary into itself.
-    // TODO(crbug.com/848778) Right now the browser can't verify that the
-    // renderer properly consumed user activation. When user activation code is
-    // migrated to the browser, move this logic to the browser as well.
-    LocalFrame::ConsumeTransientUserActivation(GetDocument().GetFrame());
-  }
 }
 
 void Element::SetFocused(bool now_focused, mojom::blink::FocusType focus_type) {

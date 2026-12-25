@@ -1728,7 +1728,7 @@ protocol::Response InspectorDOMAgent::focus(std::optional<int> node_id,
   element->GetDocument().UpdateStyleAndLayout(DocumentUpdateReason::kInspector);
   if (!element->IsFocusable())
     return protocol::Response::ServerError("Element is not focusable");
-  element->Focus(FocusParams(FocusTrigger::kUserGesture));
+  element->Focus(FocusParams());
   return protocol::Response::Success();
 }
 

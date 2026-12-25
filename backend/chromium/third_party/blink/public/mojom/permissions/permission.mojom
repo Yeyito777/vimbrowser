@@ -105,7 +105,7 @@ interface EmbeddedPermissionControlClient {
   // the browser process, to indicate if the capability element is allowed to
   // be created or not. If the capability element is allowed to be created, the
   // callback will be invoked with the status of the respective permissions.
-  // If the capability element is NOT allowed (i.e. in fenced frames) the
+  // If the capability element is NOT allowed the
   // capability element object will clean up itself.
   OnEmbeddedPermissionControlRegistered(bool allow,
                                         array<PermissionStatus>? statuses);

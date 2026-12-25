@@ -394,7 +394,6 @@ gfx::Size RenderWidgetHostViewChildFrame::GetCompositorViewportPixelSize() {
   return gfx::Size();
 }
 
-
 RenderWidgetHostViewBase* RenderWidgetHostViewChildFrame::GetRootView() {
   return frame_connector_ ? frame_connector_->GetRootRenderWidgetHostView()
                           : nullptr;
@@ -539,8 +538,7 @@ void RenderWidgetHostViewChildFrame::UpdateViewportIntersection(
     // Do not send |visual_properties| to main frames.
     DCHECK(!visual_properties.has_value() || !host()->owner_delegate());
 
-    bool is_fenced_frame = host()->frame_tree()->is_fenced_frame();
-    if (!host()->owner_delegate() || is_fenced_frame) {
+    if (!host()->owner_delegate()) {
       host()->GetAssociatedFrameWidget()->SetViewportIntersection(
           intersection_state.Clone(), visual_properties);
     }

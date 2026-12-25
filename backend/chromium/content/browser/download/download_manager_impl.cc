@@ -1421,11 +1421,9 @@ void DownloadManagerImpl::BeginDownloadInternal(
 
   bool content_initiated = params->content_initiated();
   if (rfh && content_initiated) {
-    // Cancel downloads from non-active documents (e.g prerendered, bfcached) or
-    // fenced frames.
+    // Cancel downloads from non-active documents (e.g prerendered, bfcached).
     if (rfh->IsInactiveAndDisallowActivation(
-            DisallowActivationReasonId::kBeginDownload) ||
-        rfh->IsNestedWithinFencedFrame()) {
+            DisallowActivationReasonId::kBeginDownload)) {
       DropDownload();
       return;
     }

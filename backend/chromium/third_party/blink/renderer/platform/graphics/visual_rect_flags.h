@@ -35,7 +35,7 @@ enum VisualRectFlags : unsigned int {
   //
   // NOTE: This is guaranteed to provide a correct value only if the iframe is
   // onscreen. This is because we don't sync scroll updates from the main
-  // frame's root scroller. See kSkipUnnecessaryRemoteFrameGeometryPropagation.
+  // frame's root scroller.
   kVisualRectApplyRemoteViewportTransform = 1 << 5,
 
   // Skip all ancestor clips, including the viewport clip. Callers that need to

@@ -686,17 +686,6 @@ void DOMWindow::focus(v8::Isolate* isolate) {
   if (!page)
     return;
 
-  bool allow_focus_without_user_activation =
-      frame->AllowFocusWithoutUserActivation();
-
-  if (!allow_focus_without_user_activation &&
-      !frame->HasTransientUserActivation()) {
-    // Disallow script focus that crosses a fenced frame boundary on a
-    // frame that doesn't have transient user activation. Note: all calls to
-    // DOMWindow::focus come from JavaScript calls in the web platform
-    return;
-  }
-
   RecordWindowProxyAccessMetrics(
       mojom::blink::WindowProxyAccessType::kFocus);
 
@@ -752,21 +741,13 @@ void DOMWindow::focus(v8::Isolate* isolate) {
     // We are depending on user activation twice since IsFocusAllowed() will
     // check for activation. This should be addressed in
     // https://crbug.com/959815.
-    if (!local_frame->GetDocument()->IsFocusAllowed(FocusTrigger::kScript)) {
+    if (!local_frame->GetDocument()->IsFocusAllowed()) {
       return;
     }
   }
 
   page->GetFocusController().FocusDocumentView(GetFrame(),
                                                true /* notifyEmbedder */);
-
-  // TODO(crbug.com/1458985) Remove the IsInFencedFrameTree condition once
-  // fenced frames are enabled by default.
-  if (!allow_focus_without_user_activation && frame->IsInFencedFrameTree()) {
-    // Fenced frames should consume user activation when attempting to pull
-    // focus across a fenced boundary into itself.
-    LocalFrame::ConsumeTransientUserActivation(DynamicTo<LocalFrame>(frame));
-  }
 
   // When the focus comes from the document picture-in-picture frame, we consume
   // a user gesture from the picture-in-picture frame.
@@ -809,7 +790,6 @@ void DOMWindow::InstallCoopAccessMonitor(
       MakeGarbageCollected<CoopAccessMonitor>(execution_context);
 
   DCHECK(accessing_frame->IsMainFrame());
-  DCHECK(!accessing_frame->IsInFencedFrameTree());
   monitor->report_type = coop_reporter_params->report_type;
   monitor->accessing_main_frame = accessing_frame->GetLocalFrameToken();
   monitor->endpoint_defined = coop_reporter_params->endpoint_defined;
@@ -878,11 +858,10 @@ void DOMWindow::ReportCoopAccess(const char* property_name) {
     return;
 
   // We returned early if accessing_frame->IsCrossOriginToOutermostMainFrame()
-  // was true. This means we are not in a fenced frame and that the nearest main
-  // frame is same-origin. This generally implies accessing_frame->Tree().Top()
-  // to be a LocalFrame. On rare occasions same-origin frames in a page might
-  // not share a process. This block speculatively returns early to avoid
-  // crashing.
+  // was true. This means the main frame is same-origin. This generally implies
+  // accessing_frame->Tree().Top() to be a LocalFrame. On rare occasions
+  // same-origin frames in a page might not share a process. This block
+  // speculatively returns early to avoid crashing.
   // TODO(https://crbug.com/1183571): Check if crashes are still happening and
   // remove this block.
   if (!accessing_frame->Tree().Top().IsLocalFrame()) {

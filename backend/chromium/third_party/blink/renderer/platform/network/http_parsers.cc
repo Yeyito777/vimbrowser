@@ -56,7 +56,6 @@
 #include "services/network/public/mojom/no_vary_search.mojom-blink.h"
 #include "services/network/public/mojom/parsed_headers.mojom-blink.h"
 #include "services/network/public/mojom/sri_message_signature.mojom-blink.h"
-#include "services/network/public/mojom/supports_loading_mode.mojom-blink.h"
 #include "services/network/public/mojom/timing_allow_origin.mojom-blink.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/mime_util/mime_util.h"
@@ -106,10 +105,6 @@ blink::CSPDirectiveName ConvertToBlink(CSPDirectiveName name) {
 // by both the non-Blink Mojo variant and the Blink Mojo variant.
 blink::WebClientHintsType ConvertToBlink(WebClientHintsType in) {
   return in;
-}
-
-blink::LoadingMode ConvertToBlink(LoadingMode in) {
-  return static_cast<blink::LoadingMode>(in);
 }
 
 // ===== Converters for other basic Blink types =====
@@ -378,15 +373,13 @@ blink::ParsedHeadersPtr ConvertToBlink(const ParsedHeadersPtr& in) {
           : std::nullopt,
       in->client_hints_ignored_due_to_clear_site_data_header, in->xfo,
       ConvertToBlink(in->link_headers), ConvertToBlink(in->timing_allow_origin),
-      ConvertToBlink(in->supports_loading_mode),
       in->reporting_endpoints.has_value()
           ? std::make_optional(ConvertToBlink(in->reporting_endpoints.value()))
           : std::nullopt,
       in->cookie_indices.has_value()
           ? std::make_optional(ConvertToBlink(in->cookie_indices.value()))
           : std::nullopt,
-      ConvertToBlink(in->no_vary_search_with_parse_error),
-      in->allow_cross_origin_event_reporting);
+      ConvertToBlink(in->no_vary_search_with_parse_error));
 }
 
 }  // namespace mojom

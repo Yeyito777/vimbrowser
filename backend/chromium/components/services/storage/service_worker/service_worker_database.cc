@@ -30,7 +30,6 @@
 #include "services/network/public/mojom/web_sandbox_flags.mojom-shared.h"
 #include "third_party/blink/public/common/service_worker/service_worker_router_rule.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
-#include "third_party/blink/public/mojom/service_worker/service_worker_ancestor_frame_type.mojom.h"
 #include "third_party/leveldatabase/env_chromium.h"
 #include "third_party/leveldatabase/leveldb_chrome.h"
 #include "third_party/leveldatabase/src/include/leveldb/db.h"
@@ -2736,25 +2735,6 @@ ServiceWorkerDatabase::Status ServiceWorkerDatabase::ParseRegistrationData(
         data.cross_origin_embedder_policy_report_only_reporting_endpoint();
   }
 
-  if (data.has_ancestor_frame_type()) {
-    if (!ServiceWorkerRegistrationData_AncestorFrameType_IsValid(
-            data.ancestor_frame_type())) {
-      DLOG(ERROR) << "Ancestor frame type '" << data.ancestor_frame_type()
-                  << "' is not valid.";
-      return Status::kErrorCorrupted;
-    }
-    switch (data.ancestor_frame_type()) {
-      case ServiceWorkerRegistrationData::NORMAL_FRAME:
-        (*out)->ancestor_frame_type =
-            blink::mojom::AncestorFrameType::kNormalFrame;
-        break;
-      case ServiceWorkerRegistrationData::FENCED_FRAME:
-        (*out)->ancestor_frame_type =
-            blink::mojom::AncestorFrameType::kFencedFrame;
-        break;
-    }
-  }
-
   // There was a bug fixed in M141 where extension service workers had the wrong
   // IP address space assigned (crbug.com/435246545). However, extensions that
   // had service workers previously installed before the fix were persisted to
@@ -3045,15 +3025,6 @@ void ServiceWorkerDatabase::WriteRegistrationDataInBatch(
       static_cast<
           ServiceWorkerRegistrationData_ServiceWorkerUpdateViaCacheType>(
           registration.update_via_cache));
-
-  switch (registration.ancestor_frame_type) {
-    case blink::mojom::AncestorFrameType::kNormalFrame:
-      data.set_ancestor_frame_type(ServiceWorkerRegistrationData::NORMAL_FRAME);
-      break;
-    case blink::mojom::AncestorFrameType::kFencedFrame:
-      data.set_ancestor_frame_type(ServiceWorkerRegistrationData::FENCED_FRAME);
-      break;
-  }
 
   if (registration.policy_container_policies) {
     data.set_cross_origin_embedder_policy_value(

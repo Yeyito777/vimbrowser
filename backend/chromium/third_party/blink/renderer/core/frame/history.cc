@@ -211,11 +211,6 @@ void History::go(ScriptState* script_state,
   if (!frame->navigation_rate_limiter().CanProceed())
     return;
 
-  // TODO(crbug.com/1262022): Remove this condition when Fenced Frames
-  // transition to MPArch completely.
-  if (frame->IsInFencedFrameTree())
-    return;
-
   if (delta) {
     // Set up propagating the current task state to the navigation commit.
     std::optional<scheduler::TaskAttributionId> task_state_id;
@@ -249,18 +244,6 @@ void History::pushState(ScriptState* script_state,
   v8::Isolate* isolate = script_state->GetIsolate();
   WebFrameLoadType load_type = WebFrameLoadType::kStandard;
   if (LocalDOMWindow* window = DomWindow()) {
-    DCHECK(window->GetFrame());
-    if (window->GetFrame()->ShouldMaintainTrivialSessionHistory()) {
-      window->AddConsoleMessage(
-          MakeGarbageCollected<ConsoleMessage>(
-              mojom::blink::ConsoleMessageSource::kJavaScript,
-              mojom::blink::ConsoleMessageLevel::kWarning,
-              "Use of history.pushState in a trivial session history context, "
-              "which maintains only one session history entry, is treated as "
-              "history.replaceState."),
-          /* discard_duplicates */ true);
-      load_type = WebFrameLoadType::kReplaceCurrentItem;
-    }
   }
 
   scoped_refptr<SerializedScriptValue> serialized_data =

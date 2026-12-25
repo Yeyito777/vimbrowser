@@ -208,9 +208,6 @@
     // https://github.com/WICG/anonymous-iframe
     readonly attribute boolean credentialless;
 
-    // Collection of fenced frame APIs
-    // https://github.com/shivanigithub/fenced-frame/issues/14
-
     // See
     // https://github.com/WICG/crash-reporting/blob/gh-pages/crashStorage-explainer.md.
     [RuntimeEnabled=CrashReportingStorageAPI] readonly attribute CrashReportContext? crashReport;

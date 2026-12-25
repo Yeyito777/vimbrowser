@@ -57,7 +57,6 @@ ServiceWorkerRegisterJob::ServiceWorkerRegisterJob(
     blink::mojom::FetchClientSettingsObjectPtr
         outside_fetch_client_settings_object,
     const GlobalRenderFrameHostId& requesting_frame_id,
-    blink::mojom::AncestorFrameType ancestor_frame_type,
     PolicyContainerPolicies policy_container_policies)
     : context_(context),
       job_type_(REGISTRATION_JOB),
@@ -75,7 +74,6 @@ ServiceWorkerRegisterJob::ServiceWorkerRegisterJob(
       skip_script_comparison_(false),
       promise_resolved_status_(blink::ServiceWorkerStatusCode::kOk),
       requesting_frame_id_(requesting_frame_id),
-      ancestor_frame_type_(ancestor_frame_type),
       creator_policy_container_policies_(std::move(policy_container_policies)) {
   CHECK(context_);
   CHECK(outside_fetch_client_settings_object_);
@@ -101,8 +99,7 @@ ServiceWorkerRegisterJob::ServiceWorkerRegisterJob(
       should_uninstall_on_failure_(false),
       force_bypass_cache_(force_bypass_cache),
       skip_script_comparison_(skip_script_comparison),
-      promise_resolved_status_(blink::ServiceWorkerStatusCode::kOk),
-      ancestor_frame_type_(registration->ancestor_frame_type()) {
+      promise_resolved_status_(blink::ServiceWorkerStatusCode::kOk) {
   CHECK(context_);
   CHECK(outside_fetch_client_settings_object_);
   CHECK(outside_fetch_client_settings_object_->policy_container_policies);
@@ -423,7 +420,7 @@ void ServiceWorkerRegisterJob::RegisterAndContinue() {
   blink::mojom::ServiceWorkerRegistrationOptions options(
       scope_, worker_script_type_, update_via_cache_);
   context_->registry().CreateNewRegistration(
-      options, key_, ancestor_frame_type_,
+      options, key_,
       base::BindOnce(&ServiceWorkerRegisterJob::ContinueWithNewRegistration,
                      weak_factory_.GetWeakPtr()));
 }

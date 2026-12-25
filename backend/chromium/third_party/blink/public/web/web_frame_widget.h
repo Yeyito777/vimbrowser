@@ -186,10 +186,6 @@ class WebFrameWidget : public WebWidget {
   // is scaled up and < 1.0 is scaled down.
   virtual float TextZoomFactor() = 0;
 
-  // Overlay this frame with a solid color. Only valid for the main frame's
-  // widget.
-  virtual void SetMainFrameOverlayColor(SkColor) = 0;
-
   // Add an edit command to be processed as the default action if the next
   // keyboard event is unhandled.
   virtual void AddEditCommandForNextKeyEvent(const WebString& name,
@@ -296,7 +292,6 @@ using CreateWebFrameWidgetCallback = base::RepeatingCallback<WebFrameWidget*(
     bool hidden,
     bool never_composited,
     bool is_for_child_local_root,
-    bool is_for_nested_main_frame,
     bool is_for_scalable_page)>;
 // Allows tests to inject their own type of WebFrameWidget in order to
 // override methods of the WebFrameWidgetImpl.

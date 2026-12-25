@@ -34,7 +34,6 @@
 #include <optional>
 
 #include "third_party/blink/public/common/dom_storage/session_storage_namespace_id.h"
-#include "third_party/blink/public/common/fenced_frame/redacted_fenced_frame_config.h"
 #include "third_party/blink/public/common/fingerprinting_protection/noise_token.h"
 #include "third_party/blink/public/common/renderer_preferences/renderer_preferences.h"
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
@@ -105,7 +104,6 @@ class BLINK_EXPORT WebView {
   //
   // clients may be null, but should both be null or not together.
   // |is_hidden| defines the initial visibility of the page.
-  // [is_fenced_frame] defines whether the page is for a fenced frame.
   // |compositing_enabled| dictates whether accelerated compositing should be
   // enabled for the page. It must be false if no clients are provided, or if a
   // LayerTreeView will not be set for the WebWidget.
@@ -133,8 +131,6 @@ class BLINK_EXPORT WebView {
   static WebView* Create(
       WebViewClient*,
       bool is_hidden,
-      std::optional<blink::FencedFrame::DeprecatedFencedFrameMode>
-          fenced_frame_mode,
       bool compositing_enabled,
       bool widgets_never_composited,
       WebView* opener,
@@ -443,14 +439,10 @@ class BLINK_EXPORT WebView {
   virtual int32_t HistoryBackListCount() const = 0;
   virtual int32_t HistoryForwardListCount() const = 0;
 
-  // Returns whether this WebView represents a fenced frame root or not.
-  virtual bool IsFencedFrameRoot() const = 0;
-
   // Misc -------------------------------------------------------------
 
   // Returns the number of live WebView instances in this process.
   static size_t GetWebViewCount();
-
 
   // Sets whether to allow the use of JavaScript moveTo/By() and resizeTo/By()
   // (without user activation) with Document picture-in-picture popups.
