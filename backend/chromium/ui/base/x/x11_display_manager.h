@@ -11,18 +11,14 @@
 #include "base/cancelable_callback.h"
 #include "base/component_export.h"
 #include "base/memory/raw_ptr.h"
-#include "ui/base/x/x11_workspace_handler.h"
 #include "ui/display/display.h"
 #include "ui/display/display_change_notifier.h"
 #include "ui/gfx/geometry/point.h"
+#include "ui/gfx/x/connection.h"
 #include "ui/gfx/x/event.h"
-
-namespace views {
-class DesktopScreenX11Test;
-}
+#include "ui/gfx/x/xproto.h"
 
 namespace ui {
-class X11ScreenOzoneTest;
 
 ////////////////////////////////////////////////////////////////////////////////
 // XDisplayManager class
@@ -38,8 +34,7 @@ class X11ScreenOzoneTest;
 // and feed |XDisplayManager| with |x11::Event|s.
 //
 // All bounds and size values are assumed to be expressed in pixels.
-class COMPONENT_EXPORT(UI_BASE_X) XDisplayManager
-    : public X11WorkspaceHandler::Delegate {
+class COMPONENT_EXPORT(UI_BASE_X) XDisplayManager {
  public:
   class Delegate;
 
@@ -48,7 +43,7 @@ class COMPONENT_EXPORT(UI_BASE_X) XDisplayManager
   XDisplayManager(const XDisplayManager&) = delete;
   XDisplayManager& operator=(const XDisplayManager&) = delete;
 
-  ~XDisplayManager() override;
+  ~XDisplayManager();
 
   void Init();
   bool IsXrandrAvailable() const;
@@ -63,15 +58,9 @@ class COMPONENT_EXPORT(UI_BASE_X) XDisplayManager
   const std::vector<display::Display>& displays() const { return displays_; }
 
  private:
-  friend class ui::X11ScreenOzoneTest;
-  friend class views::DesktopScreenX11Test;
-
   void SetDisplayList(std::vector<display::Display> displays,
                       size_t primary_display_index);
   void FetchDisplayList();
-
-  // X11WorkspaceHandler override:
-  void OnCurrentWorkspaceChanged(const std::string& new_workspace) override;
 
   const raw_ptr<Delegate> delegate_;
   std::vector<display::Display> displays_;
@@ -84,7 +73,8 @@ class COMPONENT_EXPORT(UI_BASE_X) XDisplayManager
   // The task which fetches/updates display list info asynchronously.
   base::CancelableOnceClosure update_task_;
 
-  X11WorkspaceHandler workspace_handler_;
+  // Selects the root window property changes OnEvent() looks at.
+  x11::ScopedEventSelector x_root_window_events_;
 };
 
 class COMPONENT_EXPORT(UI_BASE_X) XDisplayManager::Delegate {
