@@ -4,6 +4,8 @@
 
 #include "mojo/core/broker_host.h"
 
+#include <fcntl.h>
+
 #include <algorithm>
 #include <array>
 #include <utility>
@@ -38,9 +40,21 @@ BrokerHost::~BrokerHost() {
   }
 }
 
-void BrokerHost::OnBufferRequest(uint32_t num_bytes) {
-  base::subtle::PlatformSharedMemoryRegion region =
-      base::subtle::PlatformSharedMemoryRegion::CreateWritable(num_bytes);
+void BrokerHost::OnBufferRequest(uint32_t num_bytes, bool unsafe) {
+  using Region = base::subtle::PlatformSharedMemoryRegion;
+  Region region = unsafe ? Region::CreateUnsafe(num_bytes)
+                         : Region::CreateWritable(num_bytes);
+
+#if BUILDFLAG(IS_LINUX)
+  if (unsafe && region.IsValid()) {
+    // The client gets a descriptor of memory that other processes map. Where
+    // the memory can be sealed, fix its size, or the client could take pages
+    // away from the others, and refuse more seals, or it could make mapping it
+    // fail. A file in /dev/shm can't be sealed by anyone: this does nothing.
+    fcntl(region.GetPlatformHandle().fd, F_ADD_SEALS,
+          F_SEAL_SEAL | F_SEAL_SHRINK | F_SEAL_GROW);
+  }
+#endif
 
   std::vector<PlatformHandle> handles;
   handles.reserve(2);
@@ -49,8 +63,10 @@ void BrokerHost::OnBufferRequest(uint32_t num_bytes) {
     ExtractPlatformHandlesFromSharedMemoryRegionHandle(
         region.PassPlatformHandle(), &h[0], &h[1]);
     handles.emplace_back(std::move(h[0]));
-    DCHECK(h[1].is_valid());
-    handles.emplace_back(std::move(h[1]));
+    DCHECK_EQ(h[1].is_valid(), !unsafe);
+    if (!unsafe) {
+      handles.emplace_back(std::move(h[1]));
+    }
   }
 
   BufferResponseData* response;
@@ -86,7 +102,7 @@ void BrokerHost::OnChannelMessage(
           sizeof(BrokerMessageHeader) + sizeof(BufferRequestData)) {
         const BufferRequestData* request =
             reinterpret_cast<const BufferRequestData*>(UNSAFE_TODO(header + 1));
-        OnBufferRequest(request->size);
+        OnBufferRequest(request->size, request->unsafe != 0);
       }
       break;
 

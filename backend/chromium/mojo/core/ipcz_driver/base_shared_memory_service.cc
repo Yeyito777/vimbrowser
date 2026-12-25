@@ -106,7 +106,9 @@ Broker* g_client = nullptr;
 #endif  // SHARED_MEMORY_SERVICE_REQUIRED()
 
 base::WritableSharedMemoryRegion CreateWritableSharedMemoryRegion(size_t size) {
-  return BaseSharedMemoryService::CreateWritableRegion(size);
+  return base::WritableSharedMemoryRegion::Deserialize(
+      BaseSharedMemoryService::CreateRegion(
+          base::subtle::PlatformSharedMemoryRegion::Mode::kWritable, size));
 }
 
 base::MappedReadOnlyRegion CreateReadOnlySharedMemoryRegion(
@@ -124,13 +126,9 @@ base::MappedReadOnlyRegion CreateReadOnlySharedMemoryRegion(
 }
 
 base::UnsafeSharedMemoryRegion CreateUnsafeSharedMemoryRegion(size_t size) {
-  auto writable_region = CreateWritableSharedMemoryRegion(size);
-  if (!writable_region.IsValid()) {
-    return {};
-  }
-
-  return base::WritableSharedMemoryRegion::ConvertToUnsafe(
-      std::move(writable_region));
+  return base::UnsafeSharedMemoryRegion::Deserialize(
+      BaseSharedMemoryService::CreateRegion(
+          base::subtle::PlatformSharedMemoryRegion::Mode::kUnsafe, size));
 }
 
 }  // namespace
@@ -168,13 +166,14 @@ void BaseSharedMemoryService::InstallHooks() {
 }
 
 // static
-base::WritableSharedMemoryRegion BaseSharedMemoryService::CreateWritableRegion(
+base::subtle::PlatformSharedMemoryRegion BaseSharedMemoryService::CreateRegion(
+    base::subtle::PlatformSharedMemoryRegion::Mode mode,
     size_t size) {
 #if SHARED_MEMORY_SERVICE_REQUIRED()
   if (!g_client) {
     return {};
   }
-  return g_client->GetWritableSharedMemoryRegion(size);
+  return g_client->GetSharedMemoryRegion(mode, size);
 #else
   // The shared memory service is not needed on other platforms, so this method
   // should never be called.

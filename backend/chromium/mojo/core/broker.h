@@ -5,7 +5,7 @@
 #ifndef MOJO_CORE_BROKER_H_
 #define MOJO_CORE_BROKER_H_
 
-#include "base/memory/writable_shared_memory_region.h"
+#include "base/memory/platform_shared_memory_region.h"
 #include "base/synchronization/lock.h"
 #include "mojo/public/cpp/platform/platform_handle.h"
 
@@ -24,7 +24,9 @@ class Broker {
   ~Broker();
 
   // Request a shared buffer from the broker process. Blocks the current thread.
-  base::WritableSharedMemoryRegion GetWritableSharedMemoryRegion(
+  // `mode` is kWritable or kUnsafe.
+  base::subtle::PlatformSharedMemoryRegion GetSharedMemoryRegion(
+      base::subtle::PlatformSharedMemoryRegion::Mode mode,
       size_t num_bytes);
 
  private:
