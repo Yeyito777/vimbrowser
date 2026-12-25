@@ -214,7 +214,8 @@ void TextFieldInputType::HandleKeydownEvent(KeyboardEvent& event) {
   ChromeClient* chrome_client = GetChromeClient();
   if (chrome_client &&
       (key == keywords::kArrowDown || key == keywords::kArrowUp) &&
-      chrome_client->EnsureDataListPopup().OpenFromKey(GetElement())) {
+      chrome_client->EnsureDataListPopup().OpenFromKey(
+          GetElement(), key == keywords::kArrowDown)) {
     event.SetDefaultHandled();
   }
 }

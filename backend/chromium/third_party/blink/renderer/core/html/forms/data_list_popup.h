@@ -36,7 +36,7 @@ class CORE_EXPORT DataListPopup final
   // A click, the arrow in the field, or showPicker().
   void Open(HTMLInputElement&);
   // Up or Down in a field without a list. Returns whether the list came up.
-  bool OpenFromKey(HTMLInputElement&);
+  bool OpenFromKey(HTMLInputElement&, bool is_down);
   // The user changed the text.
   void FieldEdited(HTMLInputElement&);
   void OptionsChanged(HTMLInputElement&);
@@ -54,7 +54,7 @@ class CORE_EXPORT DataListPopup final
 
   // Shows, updates or hides the list for what the field holds now.
   void Refresh(HTMLInputElement&);
-  void RefreshAfterEdit(HTMLInputElement*);
+  void RefreshAfterEdit();
   void RefreshOptions();
   void Select(int index);
   void Accept(wtf_size_t index);
@@ -86,6 +86,8 @@ class CORE_EXPORT DataListPopup final
   Vector<Item> items_;
   int selected_ = -1;
   gfx::PointF scroll_position_;
+  // A field whose last edit the list does not show yet.
+  Member<HTMLInputElement> edited_;
   bool refresh_pending_ = false;
   bool keep_session_ = false;
 };

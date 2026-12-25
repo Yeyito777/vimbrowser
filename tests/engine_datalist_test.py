@@ -596,6 +596,49 @@ def held(binary, shots):
         assert f.value("many") == f"entry {count - 1}"
 
 
+def busy(binary, shots):
+    """Keys that wait while a slow page handles the edit before them."""
+    cases = (  # Keys before, keys at once, the text after them, and its list.
+        ("a", ("p", "Down"), "ap", ["*apple", "apricot", "grape"]),
+        ("a", ("p", "Down", "Return"), "apple", None),
+        ("", ("a", "Down"), "a", ["*apple", "apricot", "banana", "grape"]),
+        ("", ("a", "Down", "Down", "Return"), "apricot", None),
+    )
+    with fields(binary) as f:
+        f.js("""$('text').oninput = () => {
+            for (const end = performance.now() + window.slow; performance.now() < end;); }; 1""")
+        for before, keys, text, entries in cases:
+            f.js("window.slow = 0; $('text').value = ''; 1")
+            f.insert("text")
+            if before:
+                f.keys(before)
+                f.is_open(f"a list before {keys}")
+            f.js("window.slow = 400; 1")
+            f.log()
+            for key in keys:
+                f.native.press(f.window, key)
+            time.sleep(1)
+            until(lambda: f.value("text") == text, f"{text!r} after {keys}", 5)
+            if entries:
+                f.shows(*entries, why=f"{entries} after {keys}")
+            else:
+                f.closed(f"no list after {keys}")
+            assert "submit" not in (seen := f.log()), (keys, seen)
+            f.leave_field()
+
+        # What was selected before the edit is not taken.
+        f.js("window.slow = 0; $('text').value = ''; 1")
+        f.insert("text")
+        f.keys("a", "Down")
+        f.shows("*apple", "apricot", "banana", "grape")
+        f.js("window.slow = 400; 1")
+        f.log()
+        for key in ("p", "Return"):
+            f.native.press(f.window, key)
+        until(lambda: "submit" in f.log(), "Return belongs to the page after an edit")
+        assert f.value("text") == "ap", f.value("text")
+
+
 def composing(binary, shots):
     """Keys that belong to an input method are not the list's."""
     with fields(binary) as f:
@@ -752,7 +795,7 @@ def looks(binary, shots):
                 f.native.shot().save(shots / f"zoom-{zoom}.png")
 
 
-CHECKS = (keyboard, mouse, shell, live, kinds, held, composing, frames, leaving, looks)
+CHECKS = (keyboard, mouse, shell, live, kinds, held, busy, composing, frames, leaving, looks)
 
 
 def main():
