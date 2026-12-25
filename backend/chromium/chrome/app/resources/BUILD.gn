@@ -21,6 +21,5 @@ grit_strings("platform_locale_settings") {
 
   defines = chrome_grit_defines
   outputs = [ "grit/platform_locale_settings.h" ]
-  locales = locales_with_pseudolocales
   output_dir = "$root_gen_dir/chrome"
 }

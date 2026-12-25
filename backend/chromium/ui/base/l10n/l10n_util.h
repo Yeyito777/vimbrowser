@@ -28,23 +28,10 @@ namespace l10n_util {
 // Takes normalized locale as `locale`. Returns language part (before '-').
 COMPONENT_EXPORT(UI_BASE) std::string_view GetLanguage(std::string_view locale);
 
-enum class CheckLocaleMode {
-  // Checks that the localization data is present on disk. It is the default,
-  // but potentially costly.
-  kVerifyLocalizationDataExists,
-  // Checks that the locale is in the list of known locales. It may lead to
-  // false positives on platforms where localization is downloaded on-demand
-  // - i.e., Android and iOS. See the `kPlatformLocales` documentation in
-  // l10n_util.cc for more information.
-  kUseKnownLocalesList,
-};
-
 // Translates a generic locale name to one of the locally defined ones or
 // `std::nullopt` if the resolution is unsuccessful.
 COMPONENT_EXPORT(UI_BASE)
-std::optional<std::string> CheckAndResolveLocale(
-    std::string_view locale,
-    CheckLocaleMode mode = CheckLocaleMode::kVerifyLocalizationDataExists);
+std::optional<std::string> CheckAndResolveLocale(std::string_view locale);
 
 // This method is responsible for determining the locale as defined below. In
 // nearly all cases you shouldn't call this, rather use GetApplicationLocale
@@ -156,10 +143,6 @@ std::u16string GetStringFUTF16(int message_id,
 // message_formatter_unittest.cc also has more examples of plural formatting.
 COMPONENT_EXPORT(UI_BASE)
 std::u16string GetPluralStringFUTF16(int message_id, int number);
-
-// Returns a vector of untranslated locale codes usable for accept-languages.
-COMPONENT_EXPORT(UI_BASE)
-void GetAcceptLanguages(std::vector<std::string>* locale_codes);
 
 }  // namespace l10n_util
 

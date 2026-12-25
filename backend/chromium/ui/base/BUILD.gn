@@ -80,7 +80,6 @@ buildflag_header("buildflags") {
     "HAS_PLATFORM_ACCESSIBILITY_SUPPORT=$has_platform_accessibility_support",
     "USE_GTK=$use_gtk",
     "USE_QT=$use_qt",
-    "ENABLE_PSEUDOLOCALES=$enable_pseudolocales",
   ]
 }
 
@@ -309,7 +308,6 @@ component("base") {
   ]
 
   deps = [
-    ":locales_list",
     "//base",
     "//base:base_static",
     "//base:i18n",
@@ -486,28 +484,6 @@ if (is_linux) {
   source_set("wm_role_names") {
     sources = [ "wm_role_names_linux.h" ]
   }
-}
-
-# Same as locales, but includes "en" on Apple platforms.
-# Apple platforms use "en" instead of "en-US" (see the definition of
-# |locales_as_apple_outputs| in locales.gni). However, we still want to keep
-# "en-US" in the list as the |ResourceBundle::GetLocaleFilePath| implementations
-# in ui/base/resource/resource_bundle_{mac,ios}.mm return a valid path for
-# "en-US" (as they internally rewrite it as "en" instead).
-locales_for_platform_list = supported_platform_locales
-if (is_apple) {
-  locales_for_platform_list += [ "en" ]
-}
-
-action("locales_list_gen") {
-  script = "//tools/l10n/generate_locales_list.py"
-  outputs = [ "$root_gen_dir/ui/base/l10n/l10n_util_locales_list.inc" ]
-  args = rebase_path(outputs, root_build_dir) + locales_for_platform_list
-}
-
-source_set("locales_list") {
-  deps = [ ":locales_list_gen" ]
-  sources = [ "$root_gen_dir/ui/base/l10n/l10n_util_locales_list.inc" ]
 }
 
 buildflag_header("ozone_buildflags") {

@@ -186,7 +186,6 @@ enable_ipc_fuzzer=false
 angle_has_frame_capture=false
 v8_wasm_random_fuzzers=false
 is_unsafe_developer_build=false
-enable_pseudolocales=false
 enable_nocompile_tests=false
 # Aggressive pass (owner-approved: keep vimbrowser + its Chromium patches,
 # cut the rest). Chrome product features vimbrowser does not use: WebXR/VR,

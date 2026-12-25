@@ -14,7 +14,6 @@
 #include "base/check_op.h"
 #include "base/command_line.h"
 #include "base/compiler_specific.h"
-#include "base/containers/fixed_flat_set.h"
 #include "base/containers/span.h"
 #include "base/i18n/file_util_icu.h"
 #include "base/i18n/message_formatter.h"
@@ -33,7 +32,6 @@
 #include "build/build_config.h"
 #include "third_party/icu/source/common/unicode/rbbi.h"
 #include "third_party/icu/source/common/unicode/uloc.h"
-#include "ui/base/buildflags.h"
 #include "ui/base/l10n/l10n_util_collator.h"
 #include "ui/base/resource/resource_bundle.h"
 #include "ui/base/ui_base_paths.h"
@@ -47,234 +45,7 @@
 
 namespace {
 
-constexpr auto kAcceptLanguageList = base::MakeFixedFlatSet<std::string_view>({
-    "af",  // Afrikaans
-    "ak",  // Twi
-    "am",  // Amharic
-    "an",  // Aragonese
-    "ar",  // Arabic
-#if BUILDFLAG(ENABLE_PSEUDOLOCALES)
-    "ar-XB",           // RTL Pseudolocale
-#endif                 // BUILDFLAG(ENABLE_PSEUDOLOCALES)
-    "as",              // Assamese
-    "ast",             // Asturian
-    "ay",              // Aymara
-    "az",              // Azerbaijani
-    "be",              // Belarusian
-    "bg",              // Bulgarian
-    "bho",             // Bhojpuri
-    "bm",              // Bambara
-    "bn",              // Bengali
-    "br",              // Breton
-    "bs",              // Bosnian
-    "ca",              // Catalan
-    "ceb",             // Cebuano
-    "chr",             // Cherokee
-    "ckb",             // Kurdish (Arabic),  Sorani
-    "co",              // Corsican
-    "cs",              // Czech
-    "cy",              // Welsh
-    "da",              // Danish
-    "de",              // German
-    "de-AT",           // German (Austria)
-    "de-CH",           // German (Switzerland)
-    "de-DE",           // German (Germany)
-    "de-LI",           // German (Liechtenstein)
-    "doi",             // Dogri
-    "dv",              // Dhivehi
-    "ee",              // Ewe
-    "el",              // Greek
-    "en",              // English
-    "en-AU",           // English (Australia)
-    "en-CA",           // English (Canada)
-    "en-GB",           // English (UK)
-    "en-GB-oxendict",  // English (UK, OED spelling)
-    "en-IE",           // English (Ireland)
-    "en-IN",           // English (India)
-    "en-NZ",           // English (New Zealand)
-    "en-US",           // English (US)
-#if BUILDFLAG(ENABLE_PSEUDOLOCALES)
-    "en-XA",  // Long strings Pseudolocale
-#endif        // BUILDFLAG(ENABLE_PSEUDOLOCALES)
-    "en-ZA",  // English (South Africa)
-    "eo",     // Esperanto
-    "es",     // Spanish
-    "es-419",    // Spanish (Latin America)
-    "es-AR",     // Spanish (Argentina)
-    "es-CL",     // Spanish (Chile)
-    "es-CO",     // Spanish (Colombia)
-    "es-CR",     // Spanish (Costa Rica)
-    "es-ES",     // Spanish (Spain)
-    "es-HN",     // Spanish (Honduras)
-    "es-MX",     // Spanish (Mexico)
-    "es-PE",     // Spanish (Peru)
-    "es-US",     // Spanish (US)
-    "es-UY",     // Spanish (Uruguay)
-    "es-VE",     // Spanish (Venezuela)
-    "et",        // Estonian
-    "eu",        // Basque
-    "fa",        // Persian
-    "fi",        // Finnish
-    "fil",       // Filipino
-    "fo",        // Faroese
-    "fr",        // French
-    "fr-CA",     // French (Canada)
-    "fr-CH",     // French (Switzerland)
-    "fr-FR",     // French (France)
-    "fy",        // Frisian
-    "ga",        // Irish
-    "gd",        // Scots Gaelic
-    "gl",        // Galician
-    "gn",        // Guarani
-    "gu",        // Gujarati
-    "ha",        // Hausa
-    "haw",       // Hawaiian
-    "he",        // Hebrew
-    "hi",        // Hindi
-    "hmn",       // Hmong
-    "hr",        // Croatian
-    "ht",        // Haitian Creole
-    "hu",        // Hungarian
-    "hy",        // Armenian
-    "ia",        // Interlingua
-    "id",        // Indonesian
-    "ig",        // Igbo
-    "ilo",       // Ilocano
-    "is",        // Icelandic
-    "it",        // Italian
-    "it-CH",     // Italian (Switzerland)
-    "it-IT",     // Italian (Italy)
-    "ja",        // Japanese
-    "jv",        // Javanese
-    "ka",        // Georgian
-    "kk",        // Kazakh
-    "km",        // Cambodian
-    "kn",        // Kannada
-    "ko",        // Korean
-    "kok",       // Konkani
-    "kri",       // Krio
-    "ku",        // Kurdish
-    "ky",        // Kyrgyz
-    "la",        // Latin
-    "lb",        // Luxembourgish
-    "lg",        // Luganda
-    "ln",        // Lingala
-    "lo",        // Laothian
-    "lt",        // Lithuanian
-    "lus",       // Mizo
-    "lv",        // Latvian
-    "mai",       // Maithili
-    "mg",        // Malagasy
-    "mi",        // Maori
-    "mk",        // Macedonian
-    "ml",        // Malayalam
-    "mn",        // Mongolian
-    "mni-Mtei",  // Manipuri (Meitei Mayek)
-    "mo",        // Moldavian
-    "mr",        // Marathi
-    "ms",        // Malay
-    "mt",        // Maltese
-    "my",        // Burmese
-    "nb",        // Norwegian (Bokmal)
-    "ne",        // Nepali
-    "nl",        // Dutch
-    "nn",        // Norwegian (Nynorsk)
-    "no",        // Norwegian
-    "nso",       // Sepedi
-    "ny",        // Nyanja
-    "oc",        // Occitan
-    "om",        // Oromo
-    "or",        // Odia (Oriya)
-    "pa",        // Punjabi
-    "pl",        // Polish
-    "ps",        // Pashto
-    "pt",        // Portuguese
-    "pt-BR",     // Portuguese (Brazil)
-    "pt-PT",     // Portuguese (Portugal)
-    "qu",        // Quechua
-    "rm",        // Romansh
-    "ro",        // Romanian
-    "ru",        // Russian
-    "rw",        // Kinyarwanda
-    "sa",        // Sanskrit
-    "sd",        // Sindhi
-    "sh",        // Serbo-Croatian
-    "si",        // Sinhalese
-    "sk",        // Slovak
-    "sl",        // Slovenian
-    "sm",        // Samoan
-    "sn",        // Shona
-    "so",        // Somali
-    "sq",        // Albanian
-    "sr",        // Serbian
-    "st",        // Sesotho
-    "su",        // Sundanese
-    "sv",        // Swedish
-    "sw",        // Swahili
-    "ta",        // Tamil
-    "te",        // Telugu
-    "tg",        // Tajik
-    "th",        // Thai
-    "ti",        // Tigrinya
-    "tk",        // Turkmen
-    "tn",        // Tswana
-    "to",        // Tonga
-    "tr",        // Turkish
-    "ts",        // Tsonga
-    "tt",        // Tatar
-    "tw",        // Twi
-    "ug",        // Uyghur
-    "uk",        // Ukrainian
-    "ur",        // Urdu
-    "uz",        // Uzbek
-    "vi",        // Vietnamese
-    "wa",        // Walloon
-    "wo",        // Wolof
-    "xh",        // Xhosa
-    "yi",        // Yiddish
-    "yo",        // Yoruba
-    "zh",        // Chinese
-    "zh-CN",     // Chinese (China)
-    "zh-HK",     // Chinese (Hong Kong)
-    "zh-TW",     // Chinese (Taiwan)
-    "zu",        // Zulu
-});
-
-// The list of locales that expected on the current platform, generated from the
-// `locales` variable in GN (defined in build/config/locales.gni). This is
-// equivalently the list of locales that we expect to have translation strings
-// for on the current platform. Guaranteed to be in sorted order and guaranteed
-// to have no duplicates.
-//
-// Note that this could have false positives at runtime on Android and iOS:
-// - On Android, locale files are dynamically shipped in app bundles which are
-//   only downloaded when needed - so the |locales| variable does not accurately
-//   reflect the UI strings that are currently available on disk.
-//   See the comment at the top of `LoadLocaleResources` in
-//   ui/base/resource/resource_bundle_android.cc for more information.
-// - On iOS, some locales aren't shipped (`ios_unsupported_locales`) as they are
-//   not supported by the operating system. These locales are included in this
-//   variable.
-//
-// To avoid false positives on these platforms, use
-// ui::ResourceBundle::LocaleDataPakExists() to check whether the locales exist
-// on disk instead (requires I/O).
-constexpr auto kPlatformLocales = base::MakeFixedFlatSet<std::string_view>({
-#define PLATFORM_LOCALE(locale) #locale,
-// The below is generated by tools/l10n/generate_locales_list.py, which is
-// run in the //ui/base:locales_list_gen build rule.
-#include "ui/base/l10n/l10n_util_locales_list.inc"
-#undef PLATFORM_LOCALE
-});
-
-// If `perform_io` is false, this will not perform any I/O but may return false
-// positives on Android and iOS. See the `kPlatformLocales` documentation for
-// more information.
-bool HasStringsForLocale(std::string_view locale,
-                         l10n_util::CheckLocaleMode mode) {
-  if (mode == l10n_util::CheckLocaleMode::kUseKnownLocalesList) {
-    return kPlatformLocales.contains(locale);
-  }
+bool HasStringsForLocale(std::string_view locale) {
   // If locale has any illegal characters in it, we don't want to try to
   // load it because it may be pointing outside the locale data file directory.
   if (!base::i18n::IsFilenameLegal(base::ASCIIToUTF16(locale)))
@@ -308,9 +79,8 @@ std::string_view GetLanguage(std::string_view locale) {
 
 // TODO(jshin): revamp this function completely to use a more systematic
 // and generic locale fallback based on ICU/CLDR.
-std::optional<std::string> CheckAndResolveLocale(std::string_view locale,
-                                                 CheckLocaleMode mode) {
-  if (HasStringsForLocale(locale, mode)) {
+std::optional<std::string> CheckAndResolveLocale(std::string_view locale) {
+  if (HasStringsForLocale(locale)) {
     return std::optional<std::string>(locale);
   }
 
@@ -361,7 +131,7 @@ std::optional<std::string> CheckAndResolveLocale(std::string_view locale,
         tmp_locale.append("-GB");
       }
     }
-    if (HasStringsForLocale(tmp_locale, mode)) {
+    if (HasStringsForLocale(tmp_locale)) {
       return tmp_locale;
     }
   }
@@ -377,7 +147,7 @@ std::optional<std::string> CheckAndResolveLocale(std::string_view locale,
   };
   for (const auto& alias : kAliasMap) {
     if (base::EqualsCaseInsensitiveASCII(lang, alias.source)) {
-      if (HasStringsForLocale(alias.dest, mode)) {
+      if (HasStringsForLocale(alias.dest)) {
         return std::optional<std::string>(alias.dest);
       }
     }
@@ -425,8 +195,7 @@ std::string GetApplicationLocaleInternal(std::string_view pref_locale) {
 
   // Fallback on en-US.
   const std::string fallback_locale("en-US");
-  if (HasStringsForLocale(fallback_locale,
-                          CheckLocaleMode::kVerifyLocalizationDataExists)) {
+  if (HasStringsForLocale(fallback_locale)) {
     return fallback_locale;
   }
 
@@ -585,12 +354,6 @@ std::u16string GetStringFUTF16(int message_id,
 std::u16string GetPluralStringFUTF16(int message_id, int number) {
   return base::i18n::MessageFormatter::FormatWithNumberedArgs(
       GetStringUTF16(message_id), number);
-}
-
-void GetAcceptLanguages(std::vector<std::string>* locale_codes) {
-  for (std::string_view accept_language : kAcceptLanguageList) {
-    locale_codes->emplace_back(accept_language);
-  }
 }
 
 }  // namespace l10n_util

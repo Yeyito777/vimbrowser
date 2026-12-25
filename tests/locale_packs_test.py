@@ -17,19 +17,15 @@ GN = shutil.which("gn") or ROOT / "backend/depot_tools/gn"
 NINJA = shutil.which("ninja") or CHROMIUM / "third_party/ninja/ninja"
 CONTROLS = ("VIMBROWSER_KEEP_LOCALES", "VIMBROWSER_PRUNE_LOCALES", "GN_DEFINES", "GN_ARGUMENTS")
 GENDERS = ("", "_FEMININE", "_MASCULINE", "_NEUTER")
-LISTS = "only_pak_locales platform_pak_locales supported_platform_locales".split()
+LISTS = "only_pak_locales platform_pak_locales".split()
 
-# One real string target, repacked for each locale as //chrome does. It also
-# names its own locales, as //cef:cef_strings does.
+# One real string target, repacked for each locale as //chrome does.
 PROJECT = """
 import("//tools/grit/repack.gni")
 grit_strings("strings") {
   source = "ui/strings/app_locale_settings.grd"
   outputs = [ "grit/app_locale_settings.h" ]
   output_prefix = "app_locale_settings_"
-  if (only_pak_locales != []) {
-    locales = supported_platform_locales
-  }
   resource_ids = ""
 }
 repack_locales("packs") {
@@ -127,7 +123,7 @@ class LocalePacks(unittest.TestCase):
             (tree / name).parent.mkdir(parents=True, exist_ok=True)
             (tree / name).symlink_to(CHROMIUM / name)
         cls.tree = tree
-        cls.everything = cls.gn("all", "enable_pseudolocales=false\n")["supported_platform_locales"]
+        cls.everything = cls.gn("all", "")["platform_pak_locales"]
 
     @classmethod
     def script(cls, name, *args, system="Linux", **settings):
@@ -157,8 +153,6 @@ class LocalePacks(unittest.TestCase):
                 got = self.gn(name, self.script("build-chromium-cef.sh", "--print-args", **settings))
                 built = got["platform_pak_locales"]
                 self.assertEqual(built, self.everything if expected == "all" else expected)
-                # What the browser knows about is not narrowed.
-                self.assertEqual(got["supported_platform_locales"], self.everything)
                 if "GN_DEFINES" in settings:
                     continue
                 # Packaging must find every pack it would keep from a full build.
@@ -185,7 +179,7 @@ class LocalePacks(unittest.TestCase):
                 ("templates full", "", self.everything),
                 ("templates mac", "is_mac=true", self.everything)):
             with self.subTest(name):
-                self.gn(name, "enable_pseudolocales=false\n" + args)
+                self.gn(name, args)
                 out = self.tree / "out" / name.replace(" ", "_")
                 run = subprocess.run([NINJA, "-C", out, "-j8", "default"], text=True,
                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

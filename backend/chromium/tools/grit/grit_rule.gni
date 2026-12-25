@@ -372,7 +372,8 @@ template("grit") {
   }
 }
 
-# This wraps grit(), generating outputs from locales, prefix, and translate_genders.
+# This wraps grit(), generating outputs from the locales in locales.gni, prefix,
+# and translate_genders.
 #
 # The "grit_flags" optional parameter will be passed into "grit" after appending
 # "--translate-genders" (if applicable), and the "outputs" optional parameter
@@ -391,12 +392,8 @@ template("grit") {
 #       verify at build time that this list is correct and will fail if there
 #       is a mismatch between the outputs specified by the .grd file and the
 #       outputs list here. Extra outputs will be added before passing it through
-#       to grit(), according to |output_prefix|, |locales|, and whether the
-#       |translate_genders| gn arg is set.
-#
-#   locales (optional - defaults to all_chrome_locales)
-#       List of locales for translations. The |only_pak_locales| gn arg, if set,
-#       replaces it.
+#       to grit(), according to |output_prefix|, |platform_pak_locales|, and
+#       whether the |translate_genders| gn arg is set.
 #
 #   output_prefix (optional - defaults to "${target_name}_")
 #       String designating the prefix of the output filenames. The locales and
@@ -419,7 +416,6 @@ template("grit") {
 #     #   outputs = [ "foo_strings.h", "foo_strings_af.pak",
 #     #     "foo_strings_af_FEMININE.pak", "foo_strings_af_MASCULINE.pak",
 #     #     "foo_strings_af_NEUTER.pak", "foo_strings_am.pak", ... ]
-#     locales = locales_with_pseudolocales
 #     output_prefix = "foo_strings_"
 #
 #     # grit_flags will automatically be expanded to include
@@ -438,15 +434,7 @@ template("grit_strings") {
     _grit_flags += [ "--translate-genders" ]
   }
 
-  if (defined(invoker.locales)) {
-    _locales = invoker.locales
-  } else {
-    _locales = all_chrome_locales
-  }
-
   if (only_pak_locales != []) {
-    _locales = []
-    _locales = only_pak_locales
     _grit_flags += [ "--pak-locales=" + string_join(",", only_pak_locales) ]
   }
 
@@ -461,7 +449,7 @@ template("grit_strings") {
   } else {
     _outputs = []
   }
-  foreach(locale, _locales) {
+  foreach(locale, platform_pak_locales) {
     foreach(_gender_suffix, gender_suffixes) {
       _outputs += [ "${_output_prefix}${locale}${_gender_suffix}.pak" ]
     }
@@ -473,7 +461,6 @@ template("grit_strings") {
                            "*",
                            TESTONLY_AND_VISIBILITY + [
                                  "grit_flags",
-                                 "locales",
                                  "output_prefix",
                                  "outputs",
                                ])

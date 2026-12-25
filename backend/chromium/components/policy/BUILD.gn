@@ -5,10 +5,6 @@
 import("//build/toolchain/toolchain.gni")
 import("//components/policy/resources/policy_templates.gni")
 import("//components/policy/tools/generate_policy_source.gni")
-import("//tools/grit/grit_rule.gni")
-
-# The zip file is grabbed from the Windows build right now.
-gen_policy_templates_zip = is_win
 
 if (is_mac) {
   import("//build/util/branding.gni")
@@ -49,8 +45,6 @@ generate_policy_source("policy_code_generate") {
   chunking = true
 }
 
-policy_templates_grd_file = "resources/policy_templates.build.grd"
-
 # Generates a single policy_templates.json with a real JSON format.
 action("generate_policy_templates") {
   script = "resources/policy_templates.py"
@@ -64,21 +58,6 @@ action("generate_policy_templates") {
     rebase_path(policy_templates_generated_json_path, root_build_dir),
     "--depfile",
     rebase_path(policy_templates_deps_file, root_build_dir),
-  ]
-}
-
-# Translates policy_templates.json into various languages.
-grit("translate_policy_templates") {
-  deps = [ ":generate_policy_templates" ]
-  source = policy_templates_grd_file
-  inputs = [ policy_templates_generated_json_path ]
-  output_dir = "$root_gen_dir/chrome"
-  outputs = policy_templates_translation_outputs
-  grit_flags = [
-    "-E",
-    "root_gen_dir=" + rebase_path(root_gen_dir, root_build_dir),
-    "-E",
-    "root_src_dir=" + rebase_path("//", root_build_dir),
   ]
 }
 
@@ -96,13 +75,4 @@ static_library("generated") {
     "//components/policy/core/common:common_constants",
   ]
   deps = [ "//build:branding_buildflags" ]
-}
-
-if (gen_policy_templates_zip) {
-  version_path = "$policy_templates_base_dir/VERSION"
-
-  copy("add_version") {
-    sources = [ "//chrome/VERSION" ]
-    outputs = [ version_path ]
-  }
 }

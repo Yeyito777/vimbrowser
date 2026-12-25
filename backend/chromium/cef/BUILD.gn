@@ -762,7 +762,6 @@ if (is_mac) {
 grit_strings("cef_strings") {
   source = "libcef/resources/cef_strings.grd"
   outputs = [ "grit/cef_strings.h" ]
-  locales = platform_pak_locales + [ "fake-bidi" ]
 }
 
 # Included in resources.pak via //chrome/chrome_paks.gni.

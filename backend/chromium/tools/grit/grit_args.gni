@@ -34,8 +34,6 @@ _grit_defines = [
 
   # Mac wants Title Case strings.
   "use_titlecase=${is_mac}",
-
-  "enable_pseudolocales=${enable_pseudolocales}",
 ]
 
 # Must match `enable_hidpi` in ui/base/ui_features.gni.

@@ -101,16 +101,6 @@
   "components/components_strings.grd": {
     "messages": [7080],
   },
-  # components/policy/resources/policy_templates.grd and
-  # components/policy/resources/policy_templates.build.grd must share the same
-  # id because they are based on the same structure, however they are used in
-  # different pipelines.
-  "components/policy/resources/policy_templates.grd": {
-    "structures": [7180],
-  },
-  "components/policy/resources/policy_templates.build.grd": {
-    "structures": [7180],
-  },
   "components/resources/components_resources.grd": {
     "META": {"join": 2},
     "includes": [7220],
