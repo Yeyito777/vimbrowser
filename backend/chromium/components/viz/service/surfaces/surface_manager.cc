@@ -22,10 +22,10 @@
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/surfaces/parent_local_surface_id_allocator.h"
 #include "components/viz/common/surfaces/surface_info.h"
+#include "components/viz/service/frame_sinks/compositor_frame_sink_support.h"
+#include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
 #include "components/viz/service/surfaces/surface.h"
 #include "components/viz/service/surfaces/surface_allocation_group.h"
-#include "components/viz/service/surfaces/surface_client.h"
-#include "components/viz/service/surfaces/surface_manager_delegate.h"
 
 #if DCHECK_IS_ON()
 #include <sstream>
@@ -52,7 +52,7 @@ constexpr uint64_t kInteractionCooldownFrames = 3;
 }  // namespace
 
 SurfaceManager::SurfaceManager(
-    SurfaceManagerDelegate* delegate,
+    FrameSinkManagerImpl* delegate,
     std::optional<uint32_t> activation_deadline_in_frames)
     : delegate_(delegate),
       activation_deadline_in_frames_(activation_deadline_in_frames),
@@ -97,7 +97,7 @@ void SurfaceManager::SetTickClockForTesting(const base::TickClock* tick_clock) {
 }
 
 base::expected<Surface*, std::string> SurfaceManager::CreateSurface(
-    base::WeakPtr<SurfaceClient> surface_client,
+    base::WeakPtr<CompositorFrameSinkSupport> surface_client,
     const SurfaceInfo& surface_info) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(surface_info.is_valid());

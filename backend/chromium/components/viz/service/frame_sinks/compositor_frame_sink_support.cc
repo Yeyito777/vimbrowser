@@ -360,7 +360,7 @@ void CompositorFrameSinkSupport::OnSurfacePresented(
 void CompositorFrameSinkSupport::RefResources(
     const std::vector<TransferableResource>& resources) {
   ForAllReservedResourceDelegates(
-      [&resources](ReservedResourceDelegate& delegate) {
+      [&resources](SurfaceAnimationManager& delegate) {
         delegate.RefResources(resources);
       });
 
@@ -369,11 +369,11 @@ void CompositorFrameSinkSupport::RefResources(
 
 void CompositorFrameSinkSupport::UnrefResources(
     std::vector<ReturnedResourceViz> resources) {
-  // `ReservedResourceDelegate` allocates ResourceIds in a different range
+  // `SurfaceAnimationManager` allocates ResourceIds in a different range
   // than the client so it can process returned resources before
   // |surface_resource_holder_|.
   ForAllReservedResourceDelegates(
-      [&resources](ReservedResourceDelegate& delegate) {
+      [&resources](SurfaceAnimationManager& delegate) {
         delegate.UnrefResources(resources);
       });
 
@@ -406,7 +406,7 @@ void CompositorFrameSinkSupport::DoReturnResources(
 void CompositorFrameSinkSupport::ReceiveFromChild(
     const std::vector<TransferableResource>& resources) {
   ForAllReservedResourceDelegates(
-      [&resources](ReservedResourceDelegate& delegate) {
+      [&resources](SurfaceAnimationManager& delegate) {
         delegate.ReceiveFromChild(resources);
       });
 
@@ -1492,7 +1492,7 @@ void CompositorFrameSinkSupport::ScheduleSelfDestruction() {
 }
 
 void CompositorFrameSinkSupport::ForAllReservedResourceDelegates(
-    base::FunctionRef<void(ReservedResourceDelegate&)> func) {
+    base::FunctionRef<void(SurfaceAnimationManager&)> func) {
   for (auto& it : view_transition_token_to_animation_manager_) {
     func(*it.second);
   }

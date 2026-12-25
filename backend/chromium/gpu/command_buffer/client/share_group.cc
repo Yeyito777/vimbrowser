@@ -239,17 +239,6 @@ class NonReusedIdHandler : public IdHandlerInterface {
   GLuint last_id_ GUARDED_BY(lock_);
 };
 
-class RangeIdHandler : public RangeIdHandlerInterface {
- public:
-  RangeIdHandler() = default;
-
-  void FreeContext(GLES2Implementation* gl_impl) override {}
-
- private:
-  base::Lock lock_;
-  IdAllocator id_allocator_ GUARDED_BY(lock_);
-};
-
 ShareGroup::ShareGroup(uint64_t tracing_guid) : tracing_guid_(tracing_guid) {
   for (int i = 0;
        i < static_cast<int>(SharedIdNamespaces::kNumSharedIdNamespaces); ++i) {
@@ -261,9 +250,6 @@ ShareGroup::ShareGroup(uint64_t tracing_guid) : tracing_guid_(tracing_guid) {
   }
 
   program_info_manager_ = std::make_unique<ProgramInfoManager>();
-  for (auto& range_id_handler : range_id_handlers_) {
-    range_id_handler = std::make_unique<RangeIdHandler>();
-  }
 }
 
 void ShareGroup::Lose() {

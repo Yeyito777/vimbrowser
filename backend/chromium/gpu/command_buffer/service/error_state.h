@@ -10,6 +10,7 @@
 #include <stdint.h>
 
 #include "base/compiler_specific.h"
+#include "base/memory/raw_ptr.h"
 #include "gpu/gpu_gles2_export.h"
 
 namespace gpu {
@@ -48,42 +49,48 @@ class GPU_GLES2_EXPORT ErrorStateClient {
 
 class GPU_GLES2_EXPORT ErrorState {
  public:
+  ErrorState(ErrorStateClient* client, Logger* logger);
+
   ErrorState(const ErrorState&) = delete;
   ErrorState& operator=(const ErrorState&) = delete;
 
-  virtual ~ErrorState();
+  ~ErrorState();
 
-  static ErrorState* Create(ErrorStateClient* client, Logger* logger);
+  uint32_t GetGLError();
 
-  virtual uint32_t GetGLError() = 0;
-
-  virtual void SetGLError(
-      const char* filename,
-      int line,
-      unsigned int error,
-      const char* function_name,
-      const char* msg) = 0;
-  virtual void SetGLErrorInvalidEnum(
-      const char* filename,
-      int line,
-      const char* function_name,
-      unsigned int value,
-      const char* label) = 0;
+  void SetGLError(const char* filename,
+                  int line,
+                  unsigned int error,
+                  const char* function_name,
+                  const char* msg);
+  void SetGLErrorInvalidEnum(const char* filename,
+                             int line,
+                             const char* function_name,
+                             unsigned int value,
+                             const char* label);
 
   // Copies the real GL errors to the wrapper. This is so we can
   // make sure there are no native GL errors before calling some GL function
   // so that on return we know any error generated was for that specific
   // command.
-  virtual void CopyRealGLErrorsToWrapper(
-      const char* filename, int line, const char* function_name) = 0;
+  void CopyRealGLErrorsToWrapper(const char* filename,
+                                 int line,
+                                 const char* function_name);
 
   // Clear all real GL errors. This is to prevent the client from seeing any
   // errors caused by GL calls that it was not responsible for issuing.
-  virtual void ClearRealGLErrors(
-      const char* filename, int line, const char* function_name) = 0;
+  void ClearRealGLErrors(const char* filename,
+                         int line,
+                         const char* function_name);
 
- protected:
-  ErrorState();
+ private:
+  uint32_t GetErrorHandleContextLoss();
+
+  // Current GL error bits.
+  uint32_t error_bits_ = 0;
+
+  raw_ptr<ErrorStateClient> client_;
+  raw_ptr<Logger> logger_;
 };
 
 }  // namespace gles2

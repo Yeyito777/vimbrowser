@@ -7,18 +7,15 @@
 #include <utility>
 
 #include "base/check.h"
-#include "components/viz/service/frame_sinks/surface_resource_holder_client.h"
+#include "components/viz/service/frame_sinks/compositor_frame_sink_support.h"
 
 namespace viz {
-
-ReservedResourceDelegate::~ReservedResourceDelegate() = default;
 
 SurfaceResourceHolder::ResourceRefs::ResourceRefs() = default;
 
 SurfaceResourceHolder::ResourceRefs::~ResourceRefs() = default;
 
-SurfaceResourceHolder::SurfaceResourceHolder(
-    SurfaceResourceHolderClient* client)
+SurfaceResourceHolder::SurfaceResourceHolder(CompositorFrameSinkSupport* client)
     : client_(client) {}
 
 SurfaceResourceHolder::~SurfaceResourceHolder() = default;
