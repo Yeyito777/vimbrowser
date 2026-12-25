@@ -22,19 +22,12 @@ enum class NavigationDownloadType {
   // The navigation was initiated on a x-origin opener.
   kOpenerCrossOrigin = 2,
 
-  // The navigation was initiated from or occurred in an ad frame without user
-  // activation.
-  kAdFrameNoGesture = 3,
-
-  // The navigation was initiated from or occurred in an ad frame.
-  kAdFrame = 4,
-
   // The navigation was initiated from or occurred in an iframe with
   // |network::mojom::WebSandboxFlags::kDownloads| flag set.
-  kSandbox = 5,
+  kSandbox = 3,
 
   // The navigation was initiated without user activation.
-  kNoGesture = 6,
+  kNoGesture = 4,
 
   kMaxValue = kNoGesture
 };
@@ -66,8 +59,7 @@ struct BLINK_COMMON_EXPORT NavigationDownloadPolicy {
   void ApplyDownloadFramePolicy(bool is_opener_navigation,
                                 bool has_gesture,
                                 bool openee_can_access_opener_origin,
-                                bool has_download_sandbox_flag,
-                                bool from_ad);
+                                bool has_download_sandbox_flag);
 
   // An alias of a bitset of navigation types.
   using NavigationDownloadTypes =

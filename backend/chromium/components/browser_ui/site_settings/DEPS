@@ -11,7 +11,6 @@ include_rules = [
   "+components/prefs/android",
   "+components/safe_browsing/android",
   "+components/site_isolation/site_isolation_policy.h",
-  "+components/subresource_filter/android",
   "+components/url_formatter/android",
   "+components/user_prefs",
   "+content/public/android/java/src/org/chromium/content_public",

@@ -18,7 +18,6 @@
 #include "third_party/blink/public/platform/cross_variant_mojo_util.h"
 #include "third_party/blink/public/platform/modules/service_worker/web_service_worker_provider.h"
 #include "third_party/blink/public/platform/resource_load_info_notifier_wrapper.h"
-#include "third_party/blink/public/platform/web_document_subresource_filter.h"
 #include "third_party/blink/public/platform/web_security_origin.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/public/platform/web_url.h"
@@ -35,7 +34,6 @@ class SiteForCookies;
 namespace blink {
 
 class AcceptLanguagesWatcher;
-class WebDocumentSubresourceFilter;
 class URLLoaderFactory;
 class WebURLRequest;
 class URLLoaderThrottle;
@@ -118,14 +116,6 @@ class WebWorkerFetchContext : public base::RefCounted<WebWorkerFetchContext> {
   // top-frame origin of the page that created the worker. For a shared worker
   // or a service worker this is unset.
   virtual std::optional<WebSecurityOrigin> TopFrameOrigin() const = 0;
-
-  // Creates a WebDocumentSubresourceFilter on the worker thread using the
-  // WebDocumentSubresourceFilter::Builder which is set on the main thread.
-  // This method should only be called once.
-  virtual std::unique_ptr<WebDocumentSubresourceFilter>
-  TakeSubresourceFilter() {
-    return nullptr;
-  }
 
   // Creates a WebSocketHandshakeThrottle on the worker thread. |task_runner| is
   // used for internal IPC handling of the throttle, and must be bound to the

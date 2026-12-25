@@ -71,12 +71,6 @@ class NullImageResourceInfo final
 
   void LoadDeferredImage(ResourceFetcher* fetcher) override {}
 
-  const std::optional<AdProvenance>& GetAdProvenance() const override {
-    static const base::NoDestructor<std::optional<AdProvenance>>
-        kNullProvenance;
-    return *kNullProvenance;
-  }
-
   const HashSet<String>* GetUnsupportedImageMimeTypes() const override {
     return nullptr;
   }
@@ -699,11 +693,6 @@ std::optional<ResourceError> ImageResourceContent::GetResourceError() const {
 
 void ImageResourceContent::LoadDeferredImage(ResourceFetcher* fetcher) {
   info_->LoadDeferredImage(fetcher);
-}
-
-const std::optional<AdProvenance>& ImageResourceContent::GetAdProvenance()
-    const {
-  return info_->GetAdProvenance();
 }
 
 void ImageResourceContent::RecordDecodedImageType(UseCounter* use_counter) {

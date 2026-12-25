@@ -443,8 +443,6 @@ String BuildBlockedReason(ResourceRequestBlockedReason reason) {
       return protocol::Network::BlockedReasonEnum::Inspector;
     case ResourceRequestBlockedReason::kIntegrity:
       return protocol::Network::BlockedReasonEnum::Integrity;
-    case ResourceRequestBlockedReason::kSubresourceFilter:
-      return protocol::Network::BlockedReasonEnum::SubresourceFilter;
     case ResourceRequestBlockedReason::kContentType:
       return protocol::Network::BlockedReasonEnum::ContentType;
     case ResourceRequestBlockedReason::kOther:
@@ -1016,9 +1014,6 @@ BuildObjectForResourceRequest(const ResourceRequest& request,
   }
   if (has_post_data) {
     result->setHasPostData(true);
-  }
-  if (request.IsAdResource()) {
-    result->setIsAdRelated(true);
   }
   return result;
 }

@@ -23,10 +23,6 @@ class BLINK_COMMON_EXPORT
       const blink::NavigationDownloadPolicy::NavigationDownloadTypes& types);
   static bool opener_cross_origin(
       const blink::NavigationDownloadPolicy::NavigationDownloadTypes& types);
-  static bool ad_frame_no_gesture(
-      const blink::NavigationDownloadPolicy::NavigationDownloadTypes& types);
-  static bool ad_frame(
-      const blink::NavigationDownloadPolicy::NavigationDownloadTypes& types);
   static bool sandbox(
       const blink::NavigationDownloadPolicy::NavigationDownloadTypes& types);
   static bool no_gesture(

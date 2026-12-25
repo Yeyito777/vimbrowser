@@ -21,7 +21,6 @@
 #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-shared.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-shared.h"
 #include "third_party/blink/public/common/context_menu_data/untrustworthy_context_menu_params.h"
-#include "third_party/blink/public/common/frame/frame_ad_evidence.h"
 #include "third_party/blink/public/common/frame/user_activation_update_source.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "third_party/blink/public/mojom/back_forward_cache_not_restored_reasons.mojom-forward.h"
@@ -646,28 +645,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
       const = 0;
   virtual WebPerformanceMetricsForNestedContexts
   PerformanceMetricsForNestedContexts() const = 0;
-
-  // Ad Tagging ---------------------------------------------------------
-
-  // True if the frame is thought (heuristically) to be created for
-  // advertising purposes.
-  bool IsAdFrame() const override = 0;
-
-  // See blink::LocalFrame::SetAdEvidence()
-  virtual void SetAdEvidence(const blink::FrameAdEvidence& ad_evidence) = 0;
-
-  // See blink::LocalFrame::AdEvidence()
-  virtual const std::optional<blink::FrameAdEvidence>& AdEvidence() = 0;
-
-  // This is used to check if a script tagged as an ad is currently on the v8
-  // stack. This is the same method used to compute the below bit which will
-  // persist.
-  virtual bool IsAdScriptInStack() const = 0;
-
-  // True iff a script tagged as an ad was on the v8 stack when the frame was
-  // created. This is not currently propagated when a frame navigates
-  // cross-origin.
-  virtual bool IsFrameCreatedByAdScript() = 0;
 
   // User activation -----------------------------------------------------------
 

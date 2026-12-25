@@ -27,7 +27,7 @@ mojom::URLRequestDevToolsInfoPtr ExtractDevToolsInfo(
     const ResourceRequest& request) {
   return network::mojom::URLRequestDevToolsInfo::New(
       request.method, request.url, request.priority, request.referrer_policy,
-      request.has_user_gesture, request.resource_type, request.is_ad_tagged);
+      request.has_user_gesture, request.resource_type);
 }
 
 }  // namespace network

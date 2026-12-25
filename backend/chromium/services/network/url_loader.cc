@@ -2071,7 +2071,7 @@ bool URLLoader::ShouldForceIgnoreSiteForCookies(
 }
 
 bool URLLoader::ShouldSendTransferSizeUpdated() const {
-  return devtools_request_id() || url_request_->ad_tagged();
+  return devtools_request_id().has_value();
 }
 
 bool URLLoader::ShouldSetLoadWithStorageAccess() const {

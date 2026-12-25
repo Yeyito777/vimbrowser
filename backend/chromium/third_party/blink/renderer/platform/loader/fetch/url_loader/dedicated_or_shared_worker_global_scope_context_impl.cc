@@ -404,14 +404,6 @@ DedicatedOrSharedWorkerGlobalScopeContextImpl::TopFrameOrigin() const {
   return top_frame_origin_;
 }
 
-std::unique_ptr<WebDocumentSubresourceFilter>
-DedicatedOrSharedWorkerGlobalScopeContextImpl::TakeSubresourceFilter() {
-  if (!subresource_filter_builder_) {
-    return nullptr;
-  }
-  return std::move(subresource_filter_builder_)->Build();
-}
-
 std::unique_ptr<WebSocketHandshakeThrottle>
 DedicatedOrSharedWorkerGlobalScopeContextImpl::CreateWebSocketHandshakeThrottle(
     scoped_refptr<base::SingleThreadTaskRunner> task_runner) {

@@ -146,9 +146,6 @@ FontResource& CSSFontFaceSrcValue::Fetch(ExecutionContext* context,
         ReferrerUtils::MojoReferrerPolicyResolveDefault(
             referrer.referrer_policy));
     resource_request.SetReferrerString(referrer.referrer);
-    if (url_data.IsAdRelated()) {
-      resource_request.SetIsAdResource();
-    }
     ResourceLoaderOptions options(world_);
     options.initiator_info.name = fetch_initiator_type_names::kCSS;
     if (referrer.referrer != Referrer::ClientReferrerString()) {

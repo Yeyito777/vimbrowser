@@ -36,7 +36,6 @@
 #include "base/unguessable_token.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
 #include "services/network/public/mojom/web_sandbox_flags.mojom-blink.h"
-#include "third_party/blink/public/common/frame/frame_ad_evidence.h"
 #include "third_party/blink/public/common/frame/user_activation_state.h"
 #include "third_party/blink/public/common/frame/user_activation_update_source.h"
 #include "third_party/blink/public/common/permissions_policy/document_policy_features.h"
@@ -265,10 +264,6 @@ class CORE_EXPORT Frame : public GarbageCollected<Frame> {
   bool IsDetached() const {
     return lifecycle_.GetState() == FrameLifecycle::kDetached;
   }
-
-  // Whether the frame is considered to be an ad frame by Ad Tagging. Returns
-  // true for both root and child ad frames.
-  virtual bool IsAdFrame() const = 0;
 
   // Called to make a frame inert or non-inert. A frame is inert when there
   // is a modal dialog displayed within an ancestor frame, and this frame

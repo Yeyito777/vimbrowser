@@ -276,10 +276,6 @@ bool ClassicPendingScript::IsEligibleForLowPriorityAsyncScriptExecution()
     return false;
   }
 
-  if (GetResource() && GetResource()->GetResourceRequest().IsAdResource()) {
-    return false;
-  }
-
   if (is_in_document_write()) {
     return false;
   }

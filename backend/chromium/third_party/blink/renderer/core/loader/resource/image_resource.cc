@@ -239,10 +239,6 @@ class ImageResource::ImageResourceInfoImpl final
     }
   }
 
-  const std::optional<AdProvenance>& GetAdProvenance() const override {
-    return resource_->GetResourceRequest().GetAdProvenance();
-  }
-
   const HashSet<String>* GetUnsupportedImageMimeTypes() const override {
     if (!resource_->Options().unsupported_image_mime_types)
       return nullptr;

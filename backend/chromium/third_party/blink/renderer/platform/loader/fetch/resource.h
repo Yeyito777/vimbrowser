@@ -444,9 +444,6 @@ class PLATFORM_EXPORT Resource : public GarbageCollected<Resource>,
   // The caller owns the |clock| which must outlive the Resource.
   static void SetClockForTesting(const base::Clock* clock);
 
-  // Sets the ResourceRequest to be tagged as an ad.
-  void SetIsAdResource(AdProvenance ad_provenance);
-
   void DidRemoveClientOrObserver();
 
   void SetIsPreloadedByEarlyHints() { is_preloaded_by_early_hints_ = true; }

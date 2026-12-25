@@ -32,7 +32,6 @@
 #include "third_party/blink/renderer/core/loader/modulescript/module_script_creation_params.h"
 #include "third_party/blink/renderer/core/loader/modulescript/module_script_fetch_request.h"
 #include "third_party/blink/renderer/core/loader/resource_load_observer_for_worker.h"
-#include "third_party/blink/renderer/core/loader/subresource_filter.h"
 #include "third_party/blink/renderer/core/loader/worker_fetch_context.h"
 #include "third_party/blink/renderer/core/loader/worker_resource_fetcher_properties.h"
 #include "third_party/blink/renderer/core/loader/worker_resource_timing_notifier_impl.h"
@@ -262,14 +261,7 @@ void WorkerOrWorkletGlobalScope::InitializeWebFetchContextIfNeeded() {
   if (!web_worker_fetch_context_)
     return;
 
-  DCHECK(!subresource_filter_);
   web_worker_fetch_context_->InitializeOnWorkerThread(navigator());
-  std::unique_ptr<blink::WebDocumentSubresourceFilter> web_filter =
-      web_worker_fetch_context_->TakeSubresourceFilter();
-  if (web_filter) {
-    subresource_filter_ =
-        MakeGarbageCollected<SubresourceFilter>(this, std::move(web_filter));
-  }
 }
 
 ResourceFetcher* WorkerOrWorkletGlobalScope::Fetcher() {
@@ -308,8 +300,8 @@ ResourceFetcher* WorkerOrWorkletGlobalScope::CreateFetcherInternal(
                 *this, fetch_client_settings_object,
                 web_worker_fetch_context_));
     auto* worker_fetch_context = MakeGarbageCollected<WorkerFetchContext>(
-        properties, *this, web_worker_fetch_context_, subresource_filter_,
-        content_security_policy, resource_timing_notifier);
+        properties, *this, web_worker_fetch_context_, content_security_policy,
+        resource_timing_notifier);
     ResourceFetcherInit init(
         properties, worker_fetch_context, GetTaskRunner(TaskType::kNetworking),
         GetTaskRunner(TaskType::kNetworkingUnfreezable),
@@ -531,7 +523,6 @@ void WorkerOrWorkletGlobalScope::OnConsoleApiMessage(
 void WorkerOrWorkletGlobalScope::Trace(Visitor* visitor) const {
   visitor->Trace(inside_settings_resource_fetcher_);
   visitor->Trace(resource_fetchers_);
-  visitor->Trace(subresource_filter_);
   visitor->Trace(script_controller_);
   EventTarget::Trace(visitor);
   ExecutionContext::Trace(visitor);

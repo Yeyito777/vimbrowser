@@ -378,10 +378,6 @@ std::optional<WebString> WebURLRequest::GetSuggestedFilename() const {
       resource_request_->GetSuggestedFilename().value());
 }
 
-bool WebURLRequest::IsAdResource() const {
-  return resource_request_->IsAdResource();
-}
-
 void WebURLRequest::SetUpgradeIfInsecure(bool upgrade_if_insecure) {
   resource_request_->SetUpgradeIfInsecure(upgrade_if_insecure);
 }

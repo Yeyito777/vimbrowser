@@ -46,14 +46,6 @@ bool ShouldInterveneDownloadByFramePolicy(LocalFrame* frame) {
   if (!has_gesture) {
     UseCounter::Count(document, WebFeature::kDownloadWithoutUserGesture);
   }
-  if (frame->IsAdFrame()) {
-    UseCounter::Count(document, WebFeature::kDownloadInAdFrame);
-    if (!has_gesture) {
-      UseCounter::Count(document,
-                        WebFeature::kDownloadInAdFrameWithoutUserGesture);
-      should_intervene_download = true;
-    }
-  }
   if (frame->DomWindow()->IsSandboxed(
           network::mojom::blink::WebSandboxFlags::kDownloads)) {
     UseCounter::Count(document, WebFeature::kDownloadInSandbox);

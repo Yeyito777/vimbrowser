@@ -30,14 +30,12 @@ namespace blink {
 CSSUrlData::CSSUrlData(const AtomicString& unresolved_url,
                        const KURL& resolved_url,
                        const Referrer& referrer,
-                       bool is_from_origin_clean_style_sheet,
-                       bool is_ad_related)
+                       bool is_from_origin_clean_style_sheet)
     : relative_url_(unresolved_url),
       absolute_url_(resolved_url.GetString()),
       referrer_(referrer),
       is_local_(unresolved_url.starts_with('#')),
       is_from_origin_clean_style_sheet_(is_from_origin_clean_style_sheet),
-      is_ad_related_(is_ad_related),
       potentially_dangling_markup_(resolved_url.PotentiallyDanglingMarkup()) {}
 
 CSSUrlData::CSSUrlData(base::PassKey<CSSUrlData>,
@@ -45,7 +43,6 @@ CSSUrlData::CSSUrlData(base::PassKey<CSSUrlData>,
                        const AtomicString& resolved_url,
                        const Referrer& referrer,
                        bool is_from_origin_clean_style_sheet,
-                       bool is_ad_related,
                        bool is_local,
                        bool potentially_dangling_markup)
     : relative_url_(unresolved_url),
@@ -53,15 +50,13 @@ CSSUrlData::CSSUrlData(base::PassKey<CSSUrlData>,
       referrer_(referrer),
       is_local_(is_local),
       is_from_origin_clean_style_sheet_(is_from_origin_clean_style_sheet),
-      is_ad_related_(is_ad_related),
       potentially_dangling_markup_(potentially_dangling_markup) {}
 
 CSSUrlData::CSSUrlData(const AtomicString& resolved_url)
     : CSSUrlData(resolved_url,
                  KURL(resolved_url),
                  Referrer(),
-                 /*is_from_origin_clean_style_sheet=*/true,
-                 /*is_ad_related=*/false) {}
+                 /*is_from_origin_clean_style_sheet=*/true) {}
 
 KURL CSSUrlData::ResolveUrl(const Document& document) const {
   if (!potentially_dangling_markup_) {
@@ -104,7 +99,7 @@ const CSSUrlData* CSSUrlData::MakeComputed() const {
   }
   return MakeGarbageCollected<CSSUrlData>(
       base::PassKey<CSSUrlData>(), absolute_url_, absolute_url_, Referrer(),
-      is_from_origin_clean_style_sheet_, is_ad_related_, is_local_,
+      is_from_origin_clean_style_sheet_, is_local_,
       potentially_dangling_markup_);
 }
 
@@ -117,13 +112,13 @@ const CSSUrlData* CSSUrlData::MakeResolved(const KURL& base_url,
                                 ? KURL(base_url, relative_url_, charset)
                                 : KURL(base_url, relative_url_);
   if (is_local_) {
-    return MakeGarbageCollected<CSSUrlData>(
-        relative_url_, resolved_url, Referrer(),
-        is_from_origin_clean_style_sheet_, is_ad_related_);
+    return MakeGarbageCollected<CSSUrlData>(relative_url_, resolved_url,
+                                            Referrer(),
+                                            is_from_origin_clean_style_sheet_);
   }
   return MakeGarbageCollected<CSSUrlData>(
       AtomicString(resolved_url.GetString()), resolved_url, Referrer(),
-      is_from_origin_clean_style_sheet_, is_ad_related_);
+      is_from_origin_clean_style_sheet_);
 }
 
 const CSSUrlData* CSSUrlData::MakeResolvedIfDanglingMarkup(
@@ -131,15 +126,15 @@ const CSSUrlData* CSSUrlData::MakeResolvedIfDanglingMarkup(
   if (!potentially_dangling_markup_) {
     return this;
   }
-  return MakeGarbageCollected<CSSUrlData>(
-      relative_url_, ResolveUrl(document), referrer_,
-      is_from_origin_clean_style_sheet_, is_ad_related_);
+  return MakeGarbageCollected<CSSUrlData>(relative_url_, ResolveUrl(document),
+                                          referrer_,
+                                          is_from_origin_clean_style_sheet_);
 }
 
 const CSSUrlData* CSSUrlData::MakeWithoutReferrer() const {
-  return MakeGarbageCollected<CSSUrlData>(
-      relative_url_, KURL(absolute_url_), Referrer(),
-      is_from_origin_clean_style_sheet_, is_ad_related_);
+  return MakeGarbageCollected<CSSUrlData>(relative_url_, KURL(absolute_url_),
+                                          Referrer(),
+                                          is_from_origin_clean_style_sheet_);
 }
 
 bool CSSUrlData::IsLocal(const Document& document) const {

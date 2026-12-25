@@ -482,7 +482,6 @@ void ConfigureUrlRequest(const ResourceRequest& request,
   url_request.SetReferrer(request.referrer.GetAsReferrer().spec());
   url_request.set_referrer_policy(request.referrer_policy);
   url_request.set_upgrade_if_insecure(request.upgrade_if_insecure);
-  url_request.set_ad_tagged(request.is_ad_tagged);
 
   auto isolation_info = GetIsolationInfo(
       factory_params.isolation_info,

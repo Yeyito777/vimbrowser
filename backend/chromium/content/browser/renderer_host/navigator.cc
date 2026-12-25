@@ -193,8 +193,7 @@ void Navigator::DidNavigate(
     RenderFrameHostImpl* render_frame_host,
     const mojom::DidCommitProvisionalLoadParams& params,
     std::unique_ptr<NavigationRequest> navigation_request,
-    bool was_within_same_document,
-    bool caused_by_ad) {
+    bool was_within_same_document) {
   DCHECK(navigation_request);
   FrameTreeNode* frame_tree_node = render_frame_host->frame_tree_node();
   FrameTree& frame_tree = frame_tree_node->frame_tree();
@@ -373,7 +372,7 @@ void Navigator::DidNavigate(
   bool did_navigate = controller_.RendererDidNavigate(
       render_frame_host, params, &details, was_within_same_document,
       was_on_initial_empty_document,
-      previous_document_history_intervention_activation, caused_by_ad,
+      previous_document_history_intervention_activation,
       navigation_request.get());
   if (!was_within_same_document) {
     base::UmaHistogramTimes(
@@ -636,7 +635,6 @@ void Navigator::NavigateFromFrameProxy(
     network::mojom::SourceLocationPtr source_location,
     bool has_user_gesture,
     bool is_form_submission,
-    bool started_by_ad,
     base::TimeTicks actual_navigation_start_time,
     base::TimeTicks navigation_start_time,
     bool is_container_initiated,
@@ -683,7 +681,7 @@ void Navigator::NavigateFromFrameProxy(
       should_replace_current_entry, download_policy, method, post_body,
       extra_headers, std::move(source_location),
       std::move(blob_url_loader_factory), is_form_submission, has_user_gesture,
-      started_by_ad, actual_navigation_start_time, navigation_start_time,
+      actual_navigation_start_time, navigation_start_time,
       is_container_initiated, has_rel_opener, storage_access_api_status);
 }
 
