@@ -858,10 +858,10 @@ base::TimeDelta ChunkDemuxer::GetHighestPresentationTimestamp(
   return itr->second->GetHighestPresentationTimestamp();
 }
 
-void ChunkDemuxer::OnTracksChanged(DemuxerStream::Type track_type,
-                                   std::optional<MediaTrack::Id> track_id,
-                                   base::TimeDelta curr_time,
-                                   TrackChangeCB change_completed_cb) {
+void ChunkDemuxer::OnSelectedVideoTrackChanged(
+    std::optional<MediaTrack::Id> track_id,
+    base::TimeDelta curr_time,
+    TrackChangeCB change_completed_cb) {
   base::AutoLock auto_lock(lock_);
 
   ChunkDemuxerStream* enabled_stream = nullptr;
@@ -869,7 +869,7 @@ void ChunkDemuxer::OnTracksChanged(DemuxerStream::Type track_type,
     auto it = track_id_to_demux_stream_map_.find(*track_id);
     if (it != track_id_to_demux_stream_map_.end()) {
       DCHECK(it->second);
-      DCHECK_EQ(track_type, it->second->type());
+      DCHECK_EQ(DemuxerStream::VIDEO, it->second->type());
       it->second->SetEnabled(true, curr_time);
       enabled_stream = it->second;
     } else {
@@ -878,8 +878,7 @@ void ChunkDemuxer::OnTracksChanged(DemuxerStream::Type track_type,
     }
   }
 
-  bool is_audio = track_type == DemuxerStream::AUDIO;
-  for (const auto& stream : is_audio ? audio_streams_ : video_streams_) {
+  for (const auto& stream : video_streams_) {
     if (stream && stream.get() != enabled_stream) {
       stream->SetEnabled(false, curr_time);
     }

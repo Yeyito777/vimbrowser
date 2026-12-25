@@ -303,10 +303,9 @@ class MEDIA_EXPORT ChunkDemuxer : public Demuxer {
   // buffered, returns base::TimeDelta().
   base::TimeDelta GetHighestPresentationTimestamp(const std::string& id) const;
 
-  void OnTracksChanged(DemuxerStream::Type track_type,
-                       std::optional<MediaTrack::Id> track_id,
-                       base::TimeDelta curr_time,
-                       TrackChangeCB change_completed_cb) override;
+  void OnSelectedVideoTrackChanged(std::optional<MediaTrack::Id> track_id,
+                                   base::TimeDelta curr_time,
+                                   TrackChangeCB change_completed_cb) override;
 
   void SetPlaybackRate(double rate) override {}
 

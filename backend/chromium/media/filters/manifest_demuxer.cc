@@ -261,7 +261,6 @@ int64_t ManifestDemuxer::GetMemoryUsage() const {
 }
 
 void ManifestDemuxer::OnChunkDemuxerTracksChangeComplete(
-    DemuxerStream::Type type,
     std::optional<MediaTrack::Id> track_id,
     TrackChangeCB change_completed_cb,
     DemuxerStream* stream) {
@@ -275,36 +274,26 @@ void ManifestDemuxer::OnChunkDemuxerTracksChangeComplete(
 
   DCHECK(stream);
 
-  if (type == DemuxerStream::AUDIO) {
-    impl_->SelectAudioTrack(*track_id);
-  } else if (type == DemuxerStream::VIDEO) {
-    impl_->SelectVideoTrack(*track_id);
-  } else {
-    NOTREACHED();
-  }
+  impl_->SelectVideoTrack(*track_id);
 
   std::move(change_completed_cb).Run(streams_.at(stream).get());
 }
 
-void ManifestDemuxer::OnTracksChanged(DemuxerStream::Type track_type,
-                                      std::optional<MediaTrack::Id> track_id,
-                                      base::TimeDelta curr_time,
-                                      TrackChangeCB change_completed_cb) {
+void ManifestDemuxer::OnSelectedVideoTrackChanged(
+    std::optional<MediaTrack::Id> track_id,
+    base::TimeDelta curr_time,
+    TrackChangeCB change_completed_cb) {
   DCHECK(media_task_runner_->RunsTasksInCurrentSequence());
   std::optional<MediaTrack::Id> chunk_demuxer_track = std::nullopt;
   if (track_id.has_value()) {
-    if (track_type == DemuxerStream::AUDIO) {
-      chunk_demuxer_track = internal_audio_track_id_;
-    } else if (track_type == DemuxerStream::VIDEO) {
-      chunk_demuxer_track = internal_video_track_id_;
-    }
+    chunk_demuxer_track = internal_video_track_id_;
   }
 
-  chunk_demuxer_->OnTracksChanged(
-      track_type, std::move(chunk_demuxer_track), curr_time,
+  chunk_demuxer_->OnSelectedVideoTrackChanged(
+      std::move(chunk_demuxer_track), curr_time,
       base::BindOnce(&ManifestDemuxer::OnChunkDemuxerTracksChangeComplete,
-                     weak_factory_.GetWeakPtr(), track_type,
-                     std::move(track_id), std::move(change_completed_cb)));
+                     weak_factory_.GetWeakPtr(), std::move(track_id),
+                     std::move(change_completed_cb)));
 }
 
 void ManifestDemuxer::SetPlaybackRate(double rate) {
@@ -620,12 +609,8 @@ void ManifestDemuxer::OnChunkDemuxerTracksChanged(
     std::string role,
     std::unique_ptr<MediaTracks> tracks) {
   for (const auto& track : tracks->tracks()) {
-    if (track->enabled()) {
-      if (track->type() == MediaTrack::Type::kVideo) {
-        internal_video_track_id_ = track->track_id();
-      } else if (track->type() == MediaTrack::Type::kAudio) {
-        internal_audio_track_id_ = track->track_id();
-      }
+    if (track->enabled() && track->type() == MediaTrack::Type::kVideo) {
+      internal_video_track_id_ = track->track_id();
     }
   }
 }

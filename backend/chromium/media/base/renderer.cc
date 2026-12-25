@@ -15,9 +15,9 @@ void Renderer::SetCdm(CdmContext* cdm_context, CdmAttachedCB cdm_attached_cb) {
   std::move(cdm_attached_cb).Run(false);
 }
 
-void Renderer::OnTracksChanged(DemuxerStream::Type track_type,
-                               DemuxerStream* enabled_track,
-                               base::OnceClosure change_completed_cb) {
+void Renderer::OnSelectedVideoTrackChanged(
+    DemuxerStream* selected_track,
+    base::OnceClosure change_completed_cb) {
   DLOG(WARNING) << "Track changes are not supported.";
   std::move(change_completed_cb).Run();
 }

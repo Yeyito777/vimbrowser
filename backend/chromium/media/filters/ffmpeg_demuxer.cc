@@ -1608,10 +1608,10 @@ void FFmpegDemuxer::OnTrackChangeSeekComplete(
   std::move(cb).Run();
 }
 
-void FFmpegDemuxer::OnTracksChanged(DemuxerStream::Type track_type,
-                                    std::optional<MediaTrack::Id> track_id,
-                                    base::TimeDelta curr_time,
-                                    TrackChangeCB change_completed_cb) {
+void FFmpegDemuxer::OnSelectedVideoTrackChanged(
+    std::optional<MediaTrack::Id> track_id,
+    base::TimeDelta curr_time,
+    TrackChangeCB change_completed_cb) {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
 
   bool seek_after_changing_tracks = false;
@@ -1623,7 +1623,7 @@ void FFmpegDemuxer::OnTracksChanged(DemuxerStream::Type track_type,
     auto it = track_id_to_demux_stream_map_.find(*track_id);
     if (it != track_id_to_demux_stream_map_.end()) {
       FFmpegDemuxerStream* stream = it->second;
-      DCHECK_EQ(track_type, stream->type());
+      DCHECK_EQ(DemuxerStream::VIDEO, stream->type());
       if (!stream->IsEnabled()) {
         stream_to_flush = stream;
         seek_after_changing_tracks = true;
@@ -1634,7 +1634,8 @@ void FFmpegDemuxer::OnTracksChanged(DemuxerStream::Type track_type,
   }
 
   for (const auto& s : streams_) {
-    if (s && s->type() == track_type && s.get() != response && s->IsEnabled()) {
+    if (s && s->type() == DemuxerStream::VIDEO && s.get() != response &&
+        s->IsEnabled()) {
       seek_after_changing_tracks = true;
       s->SetEnabled(false, curr_time);
     }

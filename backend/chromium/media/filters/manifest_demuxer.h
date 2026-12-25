@@ -169,7 +169,6 @@ class MEDIA_EXPORT ManifestDemuxer : public Demuxer, ManifestDemuxerEngineHost {
 
     // Handle track changes. Only one audio or video track is allowed to be
     // enabled at once.
-    virtual void SelectAudioTrack(const MediaTrack::Id&) = 0;
     virtual void SelectVideoTrack(const MediaTrack::Id&) = 0;
 
     // ManifestDemuxer always provides at most 1 stream for each stream type,
@@ -208,10 +207,9 @@ class MEDIA_EXPORT ManifestDemuxer : public Demuxer, ManifestDemuxerEngineHost {
   int64_t GetMemoryUsage() const override;
   void SetPlaybackRate(double rate) override;
 
-  void OnTracksChanged(DemuxerStream::Type track_type,
-                       std::optional<MediaTrack::Id> track_id,
-                       base::TimeDelta curr_time,
-                       TrackChangeCB change_completed_cb) override;
+  void OnSelectedVideoTrackChanged(std::optional<MediaTrack::Id> track_id,
+                                   base::TimeDelta curr_time,
+                                   TrackChangeCB change_completed_cb) override;
 
   // `ManifestDemuxerEngineHost` implementation
   bool AddRole(std::string_view role, RelaxedParserSupportedType mime) override;
@@ -280,7 +278,6 @@ class MEDIA_EXPORT ManifestDemuxer : public Demuxer, ManifestDemuxerEngineHost {
   };
 
   void OnChunkDemuxerTracksChangeComplete(
-      DemuxerStream::Type type,
       std::optional<MediaTrack::Id> track_id,
       TrackChangeCB change_completed_cb,
       DemuxerStream* stream);
@@ -358,7 +355,6 @@ class MEDIA_EXPORT ManifestDemuxer : public Demuxer, ManifestDemuxerEngineHost {
   bool has_pending_event_ = false;
 
   std::optional<MediaTrack::Id> internal_video_track_id_;
-  std::optional<MediaTrack::Id> internal_audio_track_id_;
 
   // A pending "next event" callback, which can be canceled in the case of a
   // seek or a playback rate change.
