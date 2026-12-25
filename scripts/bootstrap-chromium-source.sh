@@ -182,6 +182,8 @@ EOF
     -ensure-file - <<'EOF'
 infra/3pp/tools/rollup_libs/${platform} version:3@4.22.4
 EOF
+  # Rollup loads the library from node_modules, where this step of DevTools puts it.
+  (cd "${devtools_rollup%/third_party/*}" && python3 scripts/deps/sync_rollup_libs.py)
   gclient runhooks
   if [[ "${VIMBROWSER_ENGINE_RELEASE:-0}" != "0" ]]; then
     "${repo_dir}/scripts/fetch-pgo-profile.py"
