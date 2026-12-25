@@ -119,14 +119,19 @@ class Page:
         self.drawn()
 
     def key(self, *names):
+        mode = None
         for name in names:
             mode = self.b.json("key", name)["mode"]
         return mode
 
-    def last_key(self):
-        """All keys sent before this one have arrived or never will."""
+    def type(self, keys):
         if self.b.json("status")["mode"] != "INSERT":
             self.key("i")
+        self.key(*keys)
+
+    def last_key(self):
+        """All keys sent before this one have arrived or never will."""
+        self.type("")
         until(lambda: self.key("z") and "z" in self.value("keys"), "a key after the first frame")
         keys = self.value("keys")
         return "".join(keys[:keys.index("z")])
@@ -138,42 +143,43 @@ def expect(got, wanted, what):
 
 def start(page):
     page.arrive("slow")
-    page.key("i", *"hello")
+    page.type("hello")
     page.draw()
     expect(page.last_key(), "hello", "keys the page got")
 
 
 def escape(page):
     page.arrive("slow")
-    page.key("i", *"ab")
+    page.type("ab")
     expect(page.key("escape", "escape"), "WEBSITE", "mode")
     page.draw()
-    expect(page.last_key(), "ab", "keys the page got")
+    # The second one is for the page.
+    expect(page.last_key(), "abEscape", "keys the page got")
 
 
 def hints(page):
     page.arrive("slow")
     expect(page.key("f"), "HINT", "mode")
-    page.key("s")
+    page.key("a")  # the button
     page.draw()
     until(lambda: page.value("clicks") == 1, "the hint's click")
     until(lambda: page.b.json("status")["mode"] == "WEBSITE", "the end of the hints")
 
 
 def typed_address(page):
-    page.arrive("quick")
+    used(page)
     page.b.json("open", str(page.tab), page.far + "/slow")
     page.arrive("slow")
-    page.key("i", *"hello")
+    page.type("hello")
     page.draw()
     expect(page.last_key(), "hello", "keys the page got")
 
 
 def same_origin(page):
-    page.arrive("quick")
+    used(page)
     page.b.js(page.tab, "location.href = '/slow'; 1")
     page.arrive("slow")
-    page.key("i", *"hello")
+    page.type("hello")
     page.draw()
     expect(page.last_key(), "hello", "keys the page got")
 
@@ -181,17 +187,17 @@ def same_origin(page):
 def other_address(page):
     """What was typed for one page is not for the next."""
     page.arrive("slow")
-    page.key("i", *"hello")
+    page.type("hello")
     page.b.json("open", str(page.tab), page.near + "/slow?2")
     page.arrive("slow2")
-    page.key(*"new")
+    page.type("new")
     page.draw()
     expect(page.last_key(), "new", "keys the page got")
 
 
 def refused(page, title):
     page.arrive(title)
-    page.key("i", *"hello")
+    page.type("hello")
     page.key("escape", "escape")
     expect(page.key("f"), "WEBSITE", "mode without hints")
     page.draw()
@@ -201,11 +207,9 @@ def refused(page, title):
 def password(page):
     """A page that goes on to its own next page gets each key once, as if it had stayed."""
     page.arrive("drawn")
-    page.key("i", *"sec")
+    page.type("sec")
     page.arrive("slowpassword")
-    if page.b.json("status")["mode"] != "INSERT":
-        page.key("i")
-    page.key(*"ret")
+    page.type("ret")
     page.draw()
     expect(page.last_key(), "ret", "keys the second page got")
     expect(page.value("localStorage.keys"), "sec", "keys the first page got")
@@ -248,8 +252,16 @@ def held_space(page):
     held(page, "space")
 
 
-def page_chooses(page):
+def used(page):
+    """Chromium only holds the old page on the screen, and drops input, if the user has used it."""
     page.arrive("quick")
+    page.drawn()
+    page.key("i", "u")
+    until(lambda: page.value("keys") == ["u"], "a key on the page before")
+
+
+def page_chooses(page):
+    used(page)
     page.b.js(page.tab, f"location.href = '{page.far}/slow'; 1")
     refused(page, "slow")
 
@@ -263,7 +275,7 @@ def page_opens_tab(page):
 
 
 def redirect(page):
-    page.arrive("quick")
+    used(page)
     page.b.json("open", str(page.tab), page.near + "/redirect")
     refused(page, "slowredirected")
 
@@ -277,7 +289,7 @@ def load_end(page):
     until(lambda: page.value("document.readyState") == "complete", "load")
     until(lambda: not any(tab["loading"] for tab in page.b.json("tabs")["tabs"]), "load")
     expect(page.b.json("status")["mode"], "HINT", "mode after the load")
-    page.key("s")
+    page.key("a")  # the button
     until(lambda: page.value("clicks") == 1, "the hint's click")
 
 
