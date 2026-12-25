@@ -1877,8 +1877,7 @@ void NavigationControllerImpl::CreateInitialEntry() {
       NavigationEntryImpl::UpdatePolicy::kUpdate, true /* is_new_entry */,
       nullptr /* commit_details */);
 
-  InsertOrReplaceEntry(std::move(new_entry), false /* replace_entry */,
-                       false /* was_post_commit_error */);
+  InsertOrReplaceEntry(std::move(new_entry), false /* replace_entry */);
 }
 
 void NavigationControllerImpl::RendererDidNavigateToNewEntry(
