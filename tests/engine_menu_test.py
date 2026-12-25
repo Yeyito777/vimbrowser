@@ -23,7 +23,7 @@ import urllib.request
 from PIL import ImageChops
 import websocket
 from Xlib import X
-from Xlib.error import BadWindow
+from Xlib.error import BadDrawable, BadWindow
 from Xlib.ext import xtest
 
 from engine_dialog import Input, active_page
@@ -56,7 +56,7 @@ class Menus:
                     box = self.native.bounds(w.id)
                     if box[2] - box[0] > 40 and box[3] - box[1] > 20:
                         found.append(box)
-            except BadWindow:
+            except (BadDrawable, BadWindow):  # The first one from its geometry.
                 continue  # Closed while enumerating.
         return found
 
