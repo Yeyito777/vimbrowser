@@ -4,7 +4,6 @@
 
 #include "device/gamepad/dualshock4_controller.h"
 
-#include <algorithm>
 #include <array>
 
 #include "base/compiler_specific.h"
@@ -19,7 +18,6 @@ namespace device {
 
 namespace {
 // Report IDs.
-constexpr uint8_t kReportId01 = 0x01;
 constexpr uint8_t kReportId05 = 0x05;
 constexpr uint8_t kReportId11 = 0x11;
 
@@ -27,10 +25,6 @@ constexpr uint8_t kReportId11 = 0x11;
 const uint8_t kRumbleMagnitudeMax = 0xff;
 const float kAxisMax = 255.0f;
 const float kDpadMax = 7.0f;
-
-// Dualshock 4 touchpad absolute dimension.
-constexpr uint16_t kTouchDimensionX = 1920;
-constexpr uint16_t kTouchDimensionY = 942;
 
 struct PACKED_OBJ ControllerData {
   uint8_t axis_left_x;
@@ -72,39 +66,10 @@ struct PACKED_OBJ ControllerData {
 static_assert(sizeof(ControllerData) == 30,
               "ControllerData has incorrect size");
 
-struct TouchData {
-  uint8_t id : 7;
-  bool is_invalid : 1;
-  uint8_t data[3];
-};
-
-static_assert(sizeof(TouchData) == 4, "TouchPadData has incorrect size");
-
-struct TouchPadData {
-  uint8_t touch_data_timestamp;
-  std::array<TouchData, 2> touch;
-};
-
-static_assert(sizeof(TouchPadData) == 9, "TouchPadData has incorrect size");
-
-struct Dualshock4InputReportUsb {
-  ControllerData controller_data;
-  uint8_t padding1[2];
-  uint8_t touches_count;
-  TouchPadData touches[3];
-  uint8_t padding2[4];
-};
-
-static_assert(sizeof(Dualshock4InputReportUsb) == 64,
-              "Dualshock4InputReportUsb has incorrect size");
-
 struct PACKED_OBJ Dualshock4InputReportBluetooth {
   uint8_t padding1[2];
   ControllerData controller_data;
-  uint8_t padding2[2];
-  uint8_t touches_count;
-  TouchPadData touches[4];
-  uint8_t padding3[2];
+  uint8_t padding2[41];  // includes the touchpad data
   uint32_t crc32;
 };
 
@@ -134,64 +99,6 @@ static float NormalizeAxis(uint8_t value) {
 // the range [-1.0,+1.0]. The null input value returns +9/7 (about 1.29).
 static float NormalizeDpad(uint8_t value) {
   return (2.0f * value / kDpadMax) - 1.0f;
-}
-
-// Scales the Dualshock4 touch absolute coordinates to a float in within the
-// range [-1.0,+1.0].
-float NormalizeTouch(uint32_t value, uint32_t min, uint32_t max) {
-  DCHECK_LT(min, max);
-
-  uint32_t clamped_value = std::min(max, std::max(min, value));
-  return (2.0f * (clamped_value - min) / static_cast<float>(max - min)) - 1.0f;
-}
-
-// Reads the 12 bits coordinates given by `ds4_touch_data` into `touch`
-// position.
-void ReadTouchCoordinates(base::span<const uint8_t> ds4_touch_data_span,
-                          GamepadTouch& touch) {
-  uint16_t touch_data_x_axis =
-      ((ds4_touch_data_span[1] & 0x0f) << 8) | ds4_touch_data_span[0];
-  uint16_t touch_data_y_axis =
-      (ds4_touch_data_span[2] << 4) | ((ds4_touch_data_span[1] & 0xf0) >> 4);
-
-  touch.x = NormalizeTouch(touch_data_x_axis, 0, (kTouchDimensionX - 1));
-  touch.y = NormalizeTouch(touch_data_y_axis, 0, (kTouchDimensionY - 1));
-  touch.surface_width = kTouchDimensionX;
-  touch.surface_height = kTouchDimensionY;
-  touch.has_surface_dimensions = true;
-}
-
-// Reads the touchpad information given by `touchpad_data` and `touches_count`
-// into `pad`.
-// TODO(crbug.com/40155307): Make a member of Dualshock4Controller
-template <typename Transform>
-void ProcessTouchData(base::span<const TouchPadData> touchpad_data,
-                      Transform& id_transform,
-                      std::optional<uint32_t>& initial_touch_id,
-                      Gamepad* pad) {
-  pad->touch_events_length = 0;
-  auto& touches = pad->touch_events;
-
-  for (const auto& touchpad_data_entry : touchpad_data) {
-    auto [touch_id_0, touch_id_1] = id_transform(
-        touchpad_data_entry.touch[0].id, touchpad_data_entry.touch[1].id);
-    // 2 touches per touch pad data entry
-    for (auto j = 0u; j < 2; ++j) {
-      auto& raw_touch = touchpad_data_entry.touch[j];
-
-      if (!raw_touch.is_invalid) {
-        if (!initial_touch_id.has_value()) {
-          initial_touch_id = j == 0 ? touch_id_0 : touch_id_1;
-        }
-        auto& touch = touches[pad->touch_events_length++];
-        touch.touch_id =
-            (j == 0 ? touch_id_0 : touch_id_1) - initial_touch_id.value();
-        touch.surface_id = 0;
-        // x and y coordinates stored in 3 bytes (12bits each)
-        ReadTouchCoordinates(raw_touch.data, touch);
-      }
-    }
-  }
 }
 
 // Reads the Axis and button information given by |controller_data| into
@@ -232,26 +139,6 @@ void ProcessAxisButtonData(const ControllerData& controller_data,
 
 }  // namespace
 
-template <typename ExtendedType, typename BaseType>
-ExtendedType
-Dualshock4Controller::ExtendedCounter<ExtendedType, BaseType>::operator()(
-    BaseType num,
-    ExtendedCounter const* other) {
-  if (other && prefix < other->prefix && last != num) {
-    last = kLastMax;
-    ++prefix;
-  }
-
-  auto pre = prefix;
-  if (num == last && num == 127) {
-    pre -= 1;
-  } else if (num == 127) {
-    ++prefix;
-  }
-  last = num;
-  return (pre << 7) | num;
-}
-
 Dualshock4Controller::Dualshock4Controller(GamepadId gamepad_id,
                                            GamepadBusType bus_type,
                                            std::unique_ptr<HidWriter> writer)
@@ -274,51 +161,19 @@ void Dualshock4Controller::DoShutdown() {
 
 bool Dualshock4Controller::ProcessInputReport(uint8_t report_id,
                                               base::span<const uint8_t> report,
-                                              Gamepad* pad,
-                                              bool ignore_button_axis,
-                                              bool is_multitouch_enabled) {
+                                              Gamepad* pad) {
   DCHECK(pad);
 
-  const ControllerData* controller_data = nullptr;
-  base::span<const TouchPadData> touches_span;
-  uint8_t touches_count = 0;
-
-  auto set_controller_and_touch_data =
-      [&controller_data, &touches_span, &touches_count,
-       is_multitouch_enabled](const auto& data) {
-        controller_data = &data->controller_data;
-        if (is_multitouch_enabled) {
-          touches_span = base::span(data->touches);
-          touches_count = data->touches_count;
-        }
-      };
-
-  if (bus_type_ == GAMEPAD_BUS_USB &&
-      report_id == kReportId01 /*USB feature report*/ &&
-      report.size_bytes() >= sizeof(Dualshock4InputReportUsb) &&
-      is_multitouch_enabled) {
-    const auto* data =
-        reinterpret_cast<const Dualshock4InputReportUsb*>(report.data());
-    set_controller_and_touch_data(data);
-  } else if (report_id == kReportId11 /*Bluetooth feature report*/ &&
-             report.size_bytes() >= sizeof(Dualshock4InputReportBluetooth)) {
-    const auto* data =
-        reinterpret_cast<const Dualshock4InputReportBluetooth*>(report.data());
-    set_controller_and_touch_data(data);
-  } else {
+  // Only the Bluetooth feature report is read here. Over USB, the report
+  // descriptor specifies the usages of the inputs.
+  if (report_id != kReportId11 ||
+      report.size_bytes() < sizeof(Dualshock4InputReportBluetooth)) {
     return false;
   }
 
-  if (!ignore_button_axis) {
-    ProcessAxisButtonData(*controller_data, pad);
-  }
-
-  if (is_multitouch_enabled) {
-    pad->supports_touch_events_ = true;
-    ProcessTouchData(touches_span.first(touches_count), transform_touch_id_,
-                     initial_touch_id_, pad);
-  }
-
+  const auto* data =
+      reinterpret_cast<const Dualshock4InputReportBluetooth*>(report.data());
+  ProcessAxisButtonData(data->controller_data, pad);
   pad->timestamp = GamepadDataFetcher::CurrentTimeInMicroseconds();
   return true;
 }

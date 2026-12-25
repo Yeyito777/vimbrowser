@@ -53,16 +53,6 @@ enum class GamepadHapticsResult {
   kNotSupported = 4
 };
 
-struct GamepadTouch {
-  uint32_t touch_id = 0;
-  uint8_t surface_id = 0;
-  bool has_surface_dimensions = false;
-  float x = 0.0f;
-  float y = 0.0f;
-  uint32_t surface_width;
-  uint32_t surface_height;
-};
-
 class GamepadHapticActuator {
  public:
   static constexpr double kMaxEffectDurationMillis = 5000.0;
@@ -79,34 +69,7 @@ class GamepadEffectParameters {
   double weak_magnitude = 0.0;
 };
 
-class GamepadVector {
- public:
-  bool not_null = false;
-  float x = 0.f, y = 0.f, z = 0.f;
-};
-
-class GamepadQuaternion {
- public:
-  bool not_null = false;
-  float x = 0.f, y = 0.f, z = 0.f, w = 0.f;
-};
-
-class GamepadPose {
- public:
-  bool not_null = false;
-
-  bool has_orientation = false;
-  bool has_position = false;
-
-  GamepadQuaternion orientation;
-  GamepadVector position;
-  GamepadVector angular_velocity;
-  GamepadVector linear_velocity;
-  GamepadVector angular_acceleration;
-  GamepadVector linear_acceleration;
-};
-
-enum class GamepadMapping { kNone = 0, kStandard = 1, kXrStandard = 2 };
+enum class GamepadMapping { kNone = 0, kStandard = 1 };
 
 enum class GamepadHand { kNone = 0, kLeft = 1, kRight = 2 };
 
@@ -123,7 +86,6 @@ class GamepadImpl {
   static constexpr size_t kIdLengthCap = 128;
   static constexpr size_t kAxesLengthCap = 16;
   static constexpr size_t kButtonsLengthCap = 32;
-  static constexpr size_t kTouchEventsLengthCap = 8;
 
   // If src is too long, then the contents of id will be truncated to
   // kIdLengthCap-1. id will be null-terminated and any extra space in the
@@ -164,26 +126,10 @@ class GamepadImpl {
   // Button states
   std::array<GamepadButton, kButtonsLengthCap> buttons = {};
 
-  // Number of valid entries in the touch_events array.
-  uint32_t touch_events_length = 0;
-
-  // Touch events states
-  bool supports_touch_events_ = false;
-
-  std::array<GamepadTouch, kTouchEventsLengthCap> touch_events = {};
-
   GamepadHapticActuator vibration_actuator;
 
   // Mapping type
   GamepadMapping mapping = GamepadMapping::kNone;
-
-  GamepadPose pose;
-
-  GamepadHand hand;
-
-  unsigned display_id = 0;
-
-  bool is_xr = false;
 };
 
 using Gamepad = GamepadImpl<void>;

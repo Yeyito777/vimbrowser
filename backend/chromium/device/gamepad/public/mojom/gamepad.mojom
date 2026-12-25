@@ -6,19 +6,6 @@ module device.mojom;
 
 import "mojo/public/mojom/base/shared_memory.mojom";
 
-struct GamepadQuaternion {
-  float x;
-  float y;
-  float z;
-  float w;
-};
-
-struct GamepadVector {
-  float x;
-  float y;
-  float z;
-};
-
 struct GamepadButton {
   bool pressed;
   bool touched;
@@ -27,33 +14,7 @@ struct GamepadButton {
 
 enum GamepadMapping {
   GamepadMappingNone = 0,
-  GamepadMappingStandard = 1,
-  GamepadMappingXRStandard = 2
-};
-
-struct GamepadTouch {
-  uint32 touch_id;
-  uint8 surface_id;
-  double x;
-  double y;
-  uint32 surface_height;
-  uint32 surface_width;
-  bool has_surface_dimensions;
-};
-
-struct GamepadPose {
-  GamepadQuaternion? orientation;
-  GamepadVector? position;
-  GamepadVector? angular_velocity;
-  GamepadVector? linear_velocity;
-  GamepadVector? angular_acceleration;
-  GamepadVector? linear_acceleration;
-};
-
-enum GamepadHand {
-  GamepadHandNone = 0,
-  GamepadHandLeft = 1,
-  GamepadHandRight = 2
+  GamepadMappingStandard = 1
 };
 
 enum GamepadHapticActuatorType {
@@ -79,10 +40,6 @@ struct Gamepad {
   array<GamepadButton> buttons;
   GamepadHapticActuator? vibration_actuator;
   GamepadMapping mapping;
-  GamepadPose? pose;
-  GamepadHand hand;
-  array<GamepadTouch> touch_events;
-  uint32 display_id;
 };
 
 interface GamepadObserver {
