@@ -39,14 +39,11 @@
 #include "content/public/browser/generated_code_cache_settings.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/login_delegate.h"
-#include "content/public/browser/process_selection_deferring_condition.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/storage_partition_config.h"
 #include "content/public/browser/window_created_callback.h"
-#include "content/public/common/alternative_error_page_override_info.mojom-forward.h"
 #include "content/public/common/page_visibility_state.h"
 #include "content/public/common/window_container_type.mojom-forward.h"
-#include "media/base/picture_in_picture_events_info.h"
 #include "mojo/public/cpp/bindings/generic_pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
@@ -56,8 +53,8 @@
 #include "net/base/schemeful_site.h"
 #include "net/cookies/cookie_partition_key.h"
 #include "net/cookies/cookie_setting_override.h"
+#include "net/http/http_request_headers.h"
 #include "services/cert_verifier/public/mojom/cert_verifier_service_factory.mojom-forward.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/cross_origin_embedder_policy.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "services/network/public/mojom/ip_address_space.mojom-forward.h"
@@ -125,7 +122,6 @@ class URLLoaderThrottle;
 
 namespace device {
 class GeolocationSystemPermissionManager;
-class LocationProvider;
 }  // namespace device
 
 namespace gfx {
@@ -213,7 +209,6 @@ class NavigationThrottle;
 class NavigationThrottleRegistry;
 class NavigationUIData;
 class PrefetchServiceDelegate;
-class ProcessSelectionUserData;
 class RenderFrameHost;
 class RenderProcessHost;
 class ServiceWorkerContext;
@@ -898,12 +893,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       content::BrowserContext* browser_context,
       content::WebContents* web_contents);
 
-  // Allows the embedder to override the LocationProvider implementation.
-  // Return nullptr to indicate the default one for the platform should be
-  // created. This is used by Qt, see
-  // https://bugs.chromium.org/p/chromium/issues/detail?id=725057#c7
-  virtual std::unique_ptr<device::LocationProvider>
-  OverrideSystemLocationProvider();
 
   // Returns a SharedURLLoaderFactory attached to the system network context.
   // Must be called on the UI thread. The default implementation returns
@@ -1176,13 +1165,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual void CreateThrottlesForNavigation(
       NavigationThrottleRegistry& registry);
 
-  // Allows the embedder to register one or more
-  // `ProcessSelectionDeferringCondition` for the navigation indicated by
-  // `navigation_handle`.
-  virtual std::vector<std::unique_ptr<ProcessSelectionDeferringCondition>>
-  CreateProcessSelectionDeferringConditionsForNavigation(
-      NavigationHandle& navigation_handle);
-
   // Called at the start of the navigation to get opaque data the embedder
   // wants to see passed to the corresponding URLRequest on the IO thread.
   virtual std::unique_ptr<NavigationUIData> GetNavigationUIData(
@@ -1403,10 +1385,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // |navigation_id| is valid iff |type| is |kNavigation|. It corresponds to the
   // Navigation ID returned by NavigationHandle::GetNavigationId().
   //
-  // |ukm_source_id| can be used to record UKM events associated with the
-  // page or worker this URLLoaderFactory is intended for (it may be
-  // ukm::kInvalidSourceIdObj if there is no such ID available).
-  //
   // |factory_builder| is used to add interceptors for requests for the
   // URLLoaderFactory.
   //
@@ -1450,7 +1428,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       const url::Origin& request_initiator,
       const net::IsolationInfo& isolation_info,
       std::optional<int64_t> navigation_id,
-      ukm::SourceIdObj ukm_source_id,
       network::URLLoaderFactoryBuilder& factory_builder,
       mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>*
           header_client,
@@ -1652,11 +1629,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual base::ScopedClosureRunner MaybeGetScopedPictureInPictureTucker(
       WebContents* web_contents);
 
-  // Returns information related to auto picture in picture. The auto picture in
-  // picture reason is recorded in metrics.
-  virtual media::PictureInPictureEventsInfo::AutoPipInfo GetAutoPipInfo(
-      const WebContents& web_contents) const;
-
   // Registers the watcher to observe updates in RendererPreferences.
   virtual void RegisterRendererPreferenceWatcher(
       BrowserContext* browser_context,
@@ -1856,11 +1828,8 @@ class CONTENT_EXPORT ContentBrowserClient {
   // AreV8OptimizationsEnabledForSite() only controls the enabled-state of v8's
   // "higher tier" optimizers, leaving the basic JIT compiler and the wasm JIT
   // compiler unaffected.
-  virtual bool AreV8OptimizationsEnabledForSite(
-      BrowserContext* browser_context,
-      const std::optional<base::SafeRef<ProcessSelectionUserData>>&
-          process_selection_user_data,
-      const GURL& site_url);
+  virtual bool AreV8OptimizationsEnabledForSite(BrowserContext* browser_context,
+                                                const GURL& site_url);
 
   // Returns the Origin Trials Settings. If the embedder does not support Origin
   // Trials, the method will return a null
@@ -1945,17 +1914,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // embedder to call content::FirstPartySetsHandler::SetPublicFirstPartySets.
   virtual bool WillProvidePublicFirstPartySets();
 
-  // This returns a dictionary that an embedder can use to pass data from the
-  // browser to the renderer for error pages.
-  // The |error_code| is the network error as specified in
-  // `net/base/net_error_list.h`. Information is returned in a struct. Default
-  // implementation returns nullptr.
-  virtual mojom::AlternativeErrorPageOverrideInfoPtr
-  GetAlternativeErrorPageOverrideInfo(
-      const GURL& url,
-      content::RenderFrameHost* render_frame_host,
-      content::BrowserContext* browser_context,
-      int32_t error_code);
 
   // Returns true if a given filesystem: `url` navigation is allowed (i.e.
   // originates from a Chrome App). Returns false for all other

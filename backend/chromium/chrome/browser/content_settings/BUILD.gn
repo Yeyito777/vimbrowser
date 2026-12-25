@@ -33,7 +33,6 @@ source_set("content_settings") {
   deps = []
 
   allow_circular_includes_from = []
-  deps += [ "//components/content_settings/browser/ui" ]
 }
 
 source_set("impl") {
@@ -58,16 +57,12 @@ source_set("impl") {
     "//chrome/browser/picture_in_picture",
     "//chrome/browser/profiles",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/site_protection",
-    "//chrome/browser/site_protection:utils",
     "//chrome/browser/ui/tabs:utils",
     "//components/content_settings/browser",
-    "//components/content_settings/browser/ui",
     "//components/content_settings/core/browser",
     "//components/content_settings/core/browser:cookie_settings",
     "//components/pref_registry",
     "//components/supervised_user/core/browser",
-    "//services/metrics/public/cpp:ukm_builders",
     "//ui/webui",
   ]
   deps += []
