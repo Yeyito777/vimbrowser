@@ -24,11 +24,10 @@ class SharedWorkerClient final : public mojom::blink::SharedWorkerClient {
 
   // mojom::blink::SharedWorkerClient overrides.
   void OnCreated(mojom::SharedWorkerCreationContextType) override;
-  void OnConnected(const Vector<mojom::WebFeature>& features_used) override;
+  void OnConnected() override;
   void OnScriptLoadFailed(const String& error_message) override;
   void OnReportException(
       mojom::blink::SharedWorkerExceptionDetailsPtr details) override;
-  void OnFeatureUsed(mojom::WebFeature feature) override;
 
  private:
   Persistent<SharedWorker> worker_;

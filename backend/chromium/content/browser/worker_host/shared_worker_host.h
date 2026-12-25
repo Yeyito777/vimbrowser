@@ -7,7 +7,6 @@
 
 #include <list>
 #include <memory>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -259,7 +258,6 @@ class CONTENT_EXPORT SharedWorkerHost
   void OnScriptLoadFailed(const std::string& error_message) override;
   void OnReportException(
       blink::mojom::SharedWorkerExceptionDetailsPtr details) override;
-  void OnFeatureUsed(blink::mojom::WebFeature feature) override;
 
   // RenderProcessHostObserver methods:
   void RenderProcessHostDestroyed(RenderProcessHost* host) override;
@@ -310,9 +308,6 @@ class CONTENT_EXPORT SharedWorkerHost
   int next_connection_request_id_;
 
   std::unique_ptr<ScopedDevToolsHandle> devtools_handle_;
-
-  // This is the set of features that this worker has used.
-  std::set<blink::mojom::WebFeature> used_features_;
 
   std::unique_ptr<SharedWorkerContentSettingsProxyImpl> content_settings_;
 

@@ -56,7 +56,6 @@
 #include "third_party/blink/public/common/renderer_preferences/renderer_preferences.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom.h"
 #include "third_party/blink/public/mojom/renderer_preference_watcher.mojom.h"
-#include "third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom.h"
 #include "third_party/blink/public/mojom/worker/shared_worker_exception_details.mojom.h"
 #include "third_party/blink/public/mojom/worker/shared_worker_info.mojom.h"
 #include "third_party/blink/public/mojom/worker/worker_content_settings_proxy.mojom.h"
@@ -713,8 +712,7 @@ void SharedWorkerHost::OnConnected(int connection_request_id) {
     if (info.connection_request_id != connection_request_id) {
       continue;
     }
-    info.client->OnConnected(std::vector<blink::mojom::WebFeature>(
-        used_features_.begin(), used_features_.end()));
+    info.client->OnConnected();
     return;
   }
 }
@@ -745,17 +743,6 @@ void SharedWorkerHost::OnReportException(
     blink::mojom::SharedWorkerExceptionDetailsPtr details) {
   for (const ClientInfo& info : clients_) {
     info.client->OnReportException(details.Clone());
-  }
-}
-
-void SharedWorkerHost::OnFeatureUsed(blink::mojom::WebFeature feature) {
-  // Avoid reporting a feature more than once, and enable any new clients to
-  // observe features that were historically used.
-  if (!used_features_.insert(feature).second) {
-    return;
-  }
-  for (const ClientInfo& info : clients_) {
-    info.client->OnFeatureUsed(feature);
   }
 }
 
