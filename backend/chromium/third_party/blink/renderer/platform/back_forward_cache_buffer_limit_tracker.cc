@@ -13,7 +13,7 @@ namespace {
 
 // Maximum number of bytes that can be buffered in total (per-process) by all
 // network requests in one renderer process while in back-forward cache.
-constexpr size_t kDefaultMaxBufferedBodyBytesPerProcess = 1024 * 1000;
+constexpr size_t kMaxBufferedBodyBytesPerProcess = 1024 * 1000;
 
 }  // namespace
 
@@ -25,10 +25,8 @@ BackForwardCacheBufferLimitTracker& BackForwardCacheBufferLimitTracker::Get() {
   return instance;
 }
 
-BackForwardCacheBufferLimitTracker::BackForwardCacheBufferLimitTracker()
-    : max_buffered_bytes_per_process_(GetLoadingTasksUnfreezableParamAsInt(
-          "max_buffered_bytes_per_process",
-          kDefaultMaxBufferedBodyBytesPerProcess)) {}
+BackForwardCacheBufferLimitTracker::BackForwardCacheBufferLimitTracker() =
+    default;
 
 void BackForwardCacheBufferLimitTracker::DidBufferBytes(size_t num_bytes) {
   base::AutoLock lock(lock_);
@@ -52,7 +50,7 @@ void BackForwardCacheBufferLimitTracker::
 
 bool BackForwardCacheBufferLimitTracker::IsUnderPerProcessBufferLimit() {
   base::AutoLock lock(lock_);
-  return total_bytes_buffered_ <= max_buffered_bytes_per_process_;
+  return total_bytes_buffered_ <= kMaxBufferedBodyBytesPerProcess;
 }
 
 size_t BackForwardCacheBufferLimitTracker::total_bytes_buffered_for_testing() {

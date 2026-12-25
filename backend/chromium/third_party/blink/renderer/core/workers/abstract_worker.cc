@@ -73,17 +73,6 @@ KURL AbstractWorker::ResolveURL(ExecutionContext* execution_context,
   }
 
   ContentSecurityPolicy* csp = execution_context->GetContentSecurityPolicy();
-  if (csp &&
-      !base::FeatureList::IsEnabled(features::kNoThrowForCSPBlockedWorker)) {
-    if (!csp->AllowWorkerContextFromSource(script_url)) {
-      UseCounter::Count(execution_context,
-                        WebFeature::kCSPBlockedWorkerCreation);
-      exception_state.ThrowSecurityError(
-          StrCat({"Access to the script at '", script_url.ElidedString(),
-                  "' is denied by the document's Content Security Policy."}));
-      return KURL();
-    }
-  }
 
   return script_url;
 }
@@ -91,8 +80,7 @@ KURL AbstractWorker::ResolveURL(ExecutionContext* execution_context,
 bool AbstractWorker::CheckAllowedByCSPForNoThrow(const KURL& script_url) {
   ContentSecurityPolicy* csp =
       GetExecutionContext()->GetContentSecurityPolicy();
-  if (csp &&
-      base::FeatureList::IsEnabled(features::kNoThrowForCSPBlockedWorker)) {
+  if (csp) {
     if (!csp->AllowWorkerContextFromSource(script_url)) {
       UseCounter::Count(GetExecutionContext(),
                         WebFeature::kCSPBlockedWorkerCreation);

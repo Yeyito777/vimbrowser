@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <utility>
 
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
 #include "base/metrics/histogram_functions.h"
@@ -886,10 +885,6 @@ void SharedWorkerHost::AddClient(
   info.client.set_disconnect_handler(base::BindOnce(
       &SharedWorkerHost::OnClientConnectionLost, weak_factory_.GetWeakPtr()));
 
-  if (base::FeatureList::IsEnabled(blink::features::kFreezeSharedWorker)) {
-    // Re-evaluate the worker status upon acquiring a new client.
-    OnClientStateChanged();
-  }
   worker_->Connect(info.connection_request_id, port.ReleaseHandle());
 
   // Notify that a new client was added now.
@@ -915,13 +910,6 @@ void SharedWorkerHost::PruneNonExistentClients() {
       ++it;
     }
   }
-  // The worker will be destroyed if there are no clients left.
-  if (!clients_.empty() &&
-      base::FeatureList::IsEnabled(blink::features::kFreezeSharedWorker)) {
-    // Freeze the worker if we pruned the last active client, leaving only
-    // BFCached clients.
-    OnClientStateChanged();
-  }
 }
 
 bool SharedWorkerHost::HasClients() const {
@@ -936,14 +924,6 @@ bool SharedWorkerHost::ContainsClient(
       clients_.begin(), clients_.end(), [&](const ClientInfo& info) {
         return info.render_frame_host_id == client_render_frame_host_id;
       });
-}
-
-bool SharedWorkerHost::HasActiveClients() const {
-  return std::ranges::any_of(clients_, [](const auto& client_info) {
-    RenderFrameHostImpl* rfh =
-        RenderFrameHostImpl::FromID(client_info.render_frame_host_id);
-    return rfh && rfh->IsActive();
-  });
 }
 
 bool SharedWorkerHost::EvictBFCachedClientsIfLastActive(
@@ -972,45 +952,6 @@ bool SharedWorkerHost::EvictBFCachedClientsIfLastActive(
   return true;
 }
 
-void SharedWorkerHost::OnClientStateChanged() {
-  bool has_active_client = HasActiveClients();
-
-  // Resume if there is an active client, or freeze if there are none.
-  if (is_frozen_ && has_active_client) {
-    worker_->Resume();
-    is_frozen_ = false;
-  } else if (!is_frozen_ && !has_active_client) {
-    if (instance_.extended_lifetime()) {
-      // If the worker has extended lifetime, it will be frozen after a delay
-      // if there are no active clients.
-      base::SingleThreadTaskRunner::GetCurrentDefault()->PostDelayedTask(
-          FROM_HERE,
-          base::BindOnce(&SharedWorkerHost::FreezeIfNoActiveClient,
-                         weak_factory_.GetWeakPtr()),
-          kSharedWorkerDestructionDelay);
-      return;
-    }
-    worker_->Freeze();
-    is_frozen_ = true;
-  }
-}
-
-void SharedWorkerHost::FreezeIfNoActiveClient() {
-  if (clients_.empty()) {
-    RecordDestructionSource(SharedWorkerHostDestructionSource::kNoClients);
-    Destruct();
-    return;
-  }
-  if (HasActiveClients()) {
-    // Cancel the freeze if a client became active during the delay.
-    return;
-  }
-  if (!is_frozen_) {
-    worker_->Freeze();
-    is_frozen_ = true;
-  }
-}
-
 const base::UnguessableToken& SharedWorkerHost::GetDevToolsToken() const {
   return devtools_handle_->dev_tools_token();
 }
@@ -1024,12 +965,6 @@ void SharedWorkerHost::OnClientConnectionLost() {
       clients_.erase(it);
       break;
     }
-  }
-  if (!clients_.empty() &&
-      base::FeatureList::IsEnabled(blink::features::kFreezeSharedWorker)) {
-    // The disconnected client might have been the last active one. Re-evaluate
-    // the freeze state to freeze the worker if no active clients remain.
-    OnClientStateChanged();
   }
   if (instance_.extended_lifetime()) {
     if (!clients_.empty()) {  // Early return.

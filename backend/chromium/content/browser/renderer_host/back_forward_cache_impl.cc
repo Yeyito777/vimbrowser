@@ -275,12 +275,6 @@ constexpr base::TimeDelta kCacheControlNoStoreTTL = base::Minutes(3);
 
 bool IsSameOriginForTreeResult(RenderFrameHostImpl* rfh,
                                const url::Origin& main_document_origin) {
-  // Treat any frame inside a fenced frame as cross origin so we don't leak
-  // any information.
-  if (rfh->IsNestedWithinFencedFrame()) {
-    return false;
-  }
-
   return rfh->GetLastCommittedOrigin().IsSameOriginWith(main_document_origin);
 }
 
@@ -562,7 +556,7 @@ BackForwardCacheImpl::PopulateReasonsForPage(
   std::unique_ptr<BackForwardCacheCanStoreTreeResult> result_tree;
   if (!rfh->IsInPrimaryMainFrame() && !main_frame_in_bfcache) {
     // When |rfh| is not the primary main frame and is not the bfcache main
-    // frame, e.g. when |rfh| is prerendering, fenced frame root or is not the
+    // frame, e.g. when |rfh| is prerendering or is not the
     // main frame, we can reach this block.
     // We do not need to check the subframes' reasons because callers that reach
     // here only care about whether can_store is true or false, not about the
@@ -852,23 +846,20 @@ void BackForwardCacheImpl::NotRestoredReasonBuilder::
     }
   }
 
-  if (base::FeatureList::IsEnabled(blink::features::kBFCacheWithSharedWorker) &&
-      !base::FeatureList::IsEnabled(blink::features::kFreezeSharedWorker)) {
-    // If this frame is a client of a Shared Worker and all other clients are in
-    // this frame's frame-tree, block this frame from entering BFCache. Also,
-    // other clients of the same worker that are already in BFCache will be
-    // evicted.
-    // TODO(crbug.com/406420935): Freeze the worker instead of blocking BFCache.
+  // If this frame is a client of a Shared Worker and all other clients are in
+  // this frame's frame-tree, block this frame from entering BFCache. Also,
+  // other clients of the same worker that are already in BFCache will be
+  // evicted.
+  // TODO(crbug.com/406420935): Freeze the worker instead of blocking BFCache.
 
-    // If rfh is already in BFCache then we are evicting it and there is no need
-    // to check if it's the last active client.
-    if (!rfh->IsInBackForwardCache()) {
-      SharedWorkerServiceImpl* service = static_cast<SharedWorkerServiceImpl*>(
-          rfh->GetStoragePartition()->GetSharedWorkerService());
-      if (service && service->EvictBFCachedClientsIfLastActive(rfh)) {
-        result.No(BackForwardCacheMetrics::NotRestoredReason::
-                      kSharedWorkerWithNoActiveClient);
-      }
+  // If rfh is already in BFCache then we are evicting it and there is no need
+  // to check if it's the last active client.
+  if (!rfh->IsInBackForwardCache()) {
+    SharedWorkerServiceImpl* service = static_cast<SharedWorkerServiceImpl*>(
+        rfh->GetStoragePartition()->GetSharedWorkerService());
+    if (service && service->EvictBFCachedClientsIfLastActive(rfh)) {
+      result.No(BackForwardCacheMetrics::NotRestoredReason::
+                    kSharedWorkerWithNoActiveClient);
     }
   }
 }
