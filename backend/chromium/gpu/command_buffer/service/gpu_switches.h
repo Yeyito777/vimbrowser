@@ -19,11 +19,6 @@ GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char
     kEnableGPUServiceLoggingGPU[];
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char
     kEnableGPUDriverDebugLogging[];
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kDisableGpuProgramCache[];
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char
-    kForceGpuMemDiscardableLimitMb[];
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kForceMaxTextureSize[];
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kGpuProgramCacheSizeKb[];
 
 }  // namespace switches
 

@@ -48,7 +48,6 @@ class CC_EXPORT LayerTreeSettings {
   bool scrollbar_flash_once_after_scroll_update = false;
   bool scrollbar_flash_once_visible_on_viewport = false;
   bool scrollbar_flash_when_mouse_enter = false;
-  base::TimeDelta scroll_animation_duration_for_testing;
   bool layers_always_allowed_lcd_text = false;
   gfx::Size default_tile_size;
   gfx::Size max_untiled_layer_size;
@@ -135,8 +134,6 @@ class CC_EXPORT LayerTreeSettings {
   bool use_painted_device_scale_factor = false;
 
 #if DCHECK_IS_ON()
-  // Whether to check if any double blur exists.
-  bool log_on_ui_double_background_blur = false;
 #endif
 
   // Whether it is a LayerTree for ui.

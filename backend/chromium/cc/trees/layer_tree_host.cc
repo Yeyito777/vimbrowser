@@ -576,11 +576,6 @@ LayerTreeHost::CreateLayerTreeHostImplInternal(
   std::unique_ptr<MutatorHost> mutator_host_impl =
       mutator_host->CreateImplInstance();
 
-  if (!settings.scroll_animation_duration_for_testing.is_zero()) {
-    mutator_host->SetScrollAnimationDurationForTesting(  // IN-TEST
-        settings.scroll_animation_duration_for_testing);
-  }
-
   std::unique_ptr<LayerTreeHostImpl> host_impl = LayerTreeHostImpl::Create(
       settings, client, task_runner_provider, rendering_stats_instrumentation,
       task_graph_runner, std::move(mutator_host_impl), dark_mode_filter, id,

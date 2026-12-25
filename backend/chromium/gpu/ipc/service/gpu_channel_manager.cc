@@ -537,7 +537,7 @@ scoped_refptr<SharedContextState> GpuChannelManager::GetSharedContextState(
   }
 
   if (!shared_context_state->InitializeSkia(
-          gpu_preferences_, gpu_driver_bug_workarounds_, gr_shader_cache(),
+          gpu_driver_bug_workarounds_, gr_shader_cache(),
           use_shader_cache_shm_count_, watchdog_)) {
     LOG(ERROR) << "ContextResult::kFatalFailure: Failed to initialize Skia for "
                   "SharedContextState";

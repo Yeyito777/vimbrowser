@@ -292,18 +292,6 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
 
   InitializeScrollbarFadeAndDelay(settings);
 
-  if (cmd.HasSwitch(::switches::kCCScrollAnimationDurationForTesting)) {
-    const int kMinScrollAnimationDuration = 0;
-    const int kMaxScrollAnimationDuration = INT_MAX;
-    int duration;
-    if (switch_value_as_int(cmd,
-                            ::switches::kCCScrollAnimationDurationForTesting,
-                            kMinScrollAnimationDuration,
-                            kMaxScrollAnimationDuration, &duration)) {
-      settings.scroll_animation_duration_for_testing = base::Seconds(duration);
-    }
-  }
-
   const bool using_low_memory_policy = base::SysInfo::IsLowEndDevice();
 
   settings.enable_fluent_scrollbar = ui::IsFluentScrollbarEnabled();
@@ -325,7 +313,6 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
 
   if (using_low_memory_policy) {
     // RGBA_4444 textures are only enabled:
-    //  - If the user hasn't explicitly disabled them
     //  - If system ram is <= 512MB (1GB devices are sometimes low-end).
     //  - If we are not running in a WebView, where 4444 isn't supported.
     //  - If we are not using vulkan, since some GPU drivers don't support
@@ -334,8 +321,7 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
     //  support RGBA_4444 formats.
     // TODO(crbug.com/398868042): Instead of Graphite/Vulkan feature checks, add
     // appropriate shared image capability and check for its support.
-    if (!cmd.HasSwitch(switches::kDisableRGBA4444Textures) &&
-        base::SysInfo::AmountOfPhysicalMemory().InMiB() <= 512 &&
+    if (base::SysInfo::AmountOfPhysicalMemory().InMiB() <= 512 &&
         !::features::IsSkiaGraphiteEnabled(
             base::CommandLine::ForCurrentProcess())) {
       settings.use_rgba_4444 = true;
@@ -345,11 +331,6 @@ cc::LayerTreeSettings GenerateLayerTreeSettings(
       // being always set for RGBA4444.
       settings.max_gpu_raster_tile_size = gfx::Size(512, 256);
     }
-  }
-
-  if (cmd.HasSwitch(switches::kEnableRGBA4444Textures) &&
-      !cmd.HasSwitch(switches::kDisableRGBA4444Textures)) {
-    settings.use_rgba_4444 = true;
   }
 
   settings.max_staging_buffer_usage_in_bytes = 32 * 1024 * 1024;  // 32MB

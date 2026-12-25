@@ -9,7 +9,6 @@
 
 #include "base/command_line.h"
 #include "base/logging.h"
-#include "base/strings/string_number_conversions.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
 #include "build/build_config.h"
@@ -29,16 +28,6 @@ namespace gpu {
 namespace gles2 {
 
 namespace {
-
-bool GetUintFromSwitch(const base::CommandLine* command_line,
-                       std::string_view switch_string,
-                       uint32_t* value) {
-  if (!command_line->HasSwitch(switch_string)) {
-    return false;
-  }
-  std::string switch_value(command_line->GetSwitchValueASCII(switch_string));
-  return base::StringToUint(switch_value, value);
-}
 
 WebGPUAdapterName ParseWebGPUAdapterName(
     const base::CommandLine* command_line) {
@@ -157,17 +146,6 @@ GpuPreferences ParseGpuPreferences(const base::CommandLine* command_line) {
       command_line->HasSwitch(switches::kEnableGPUDriverDebugLogging);
   gpu_preferences.disable_gpu_program_cache =
       !features::IsShaderDiskCacheEnabled(command_line);
-  if (GetUintFromSwitch(
-          command_line, switches::kForceGpuMemDiscardableLimitMb,
-          &gpu_preferences.force_gpu_mem_discardable_limit_bytes)) {
-    gpu_preferences.force_gpu_mem_discardable_limit_bytes *= 1024 * 1024;
-  }
-  GetUintFromSwitch(command_line, switches::kForceMaxTextureSize,
-                    &gpu_preferences.force_max_texture_size);
-  if (GetUintFromSwitch(command_line, switches::kGpuProgramCacheSizeKb,
-                        &gpu_preferences.gpu_program_cache_size)) {
-    gpu_preferences.gpu_program_cache_size *= 1024;
-  }
   gpu_preferences.disable_gpu_shader_disk_cache =
       command_line->HasSwitch(switches::kDisableGpuShaderDiskCache);
   gpu_preferences.enable_gpu_service_logging =

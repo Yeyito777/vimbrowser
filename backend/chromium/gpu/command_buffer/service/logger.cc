@@ -6,11 +6,9 @@
 
 #include <inttypes.h>
 
-#include "base/command_line.h"
 #include "base/logging.h"
 #include "base/strings/stringprintf.h"
 #include "gpu/command_buffer/common/debug_marker_manager.h"
-#include "gpu/command_buffer/service/gpu_switches.h"
 
 namespace gpu {
 namespace gles2 {
@@ -26,9 +24,6 @@ Logger::Logger(const DebugMarkerManager* debug_marker_manager,
   this_in_hex_ =
       base::StringPrintf("GroupMarkerNotSet(crbug.com/242999)!:%" PRIXPTR,
                          reinterpret_cast<uintptr_t>(this));
-  suppress_performance_logs_ =
-      base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kSuppressPerformanceLogs);
 }
 
 Logger::~Logger() = default;
@@ -58,10 +53,6 @@ void Logger::LogMessage(
 const std::string& Logger::GetLogPrefix() const {
   const std::string& prefix(debug_marker_manager_->GetMarker());
   return prefix.empty() ? this_in_hex_ : prefix;
-}
-
-bool Logger::SuppressPerformanceLogs() const {
-  return suppress_performance_logs_;
 }
 
 }  // namespace gles2

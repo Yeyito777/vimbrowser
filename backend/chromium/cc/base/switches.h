@@ -22,13 +22,9 @@ CC_BASE_EXPORT extern const char kDisableMainFrameBeforeActivation[];
 CC_BASE_EXPORT extern const char kEnableMainFrameBeforeActivation[];
 CC_BASE_EXPORT extern const char kDisableCheckerImaging[];
 CC_BASE_EXPORT extern const char kSlowDownRasterScaleFactor[];
-CC_BASE_EXPORT extern const char kStrictLayerPropertyChangeChecking[];
 
 // Switches for both the renderer and ui compositors.
 CC_BASE_EXPORT extern const char kEnableGpuBenchmarking[];
-
-// Switches for LayerTreeHost.
-CC_BASE_EXPORT extern const char kDisableLayerTreeHostMemoryPressure[];
 
 // Switches for raster.
 CC_BASE_EXPORT extern const char kNumRasterThreads[];
@@ -47,7 +43,6 @@ CC_BASE_EXPORT extern const char kUIShowSurfaceDamageRects[];
 CC_BASE_EXPORT extern const char kShowScreenSpaceRects[];
 CC_BASE_EXPORT extern const char kUIShowScreenSpaceRects[];
 #if DCHECK_IS_ON()
-CC_BASE_EXPORT extern const char kLogOnUIDoubleBackgroundBlur[];
 #endif
 
 // Parameters for kUIShowCompositedLayerBorders.
@@ -55,12 +50,6 @@ CC_BASE_EXPORT extern const char kCompositedRenderPassBorders[];
 CC_BASE_EXPORT extern const char kCompositedSurfaceBorders[];
 CC_BASE_EXPORT extern const char kCompositedLayerBorders[];
 
-CC_BASE_EXPORT extern const char kEnableClippedImageScaling[];
-
-// Test related.
-CC_BASE_EXPORT extern const char kCCLayerTreeTestNoTimeout[];
-CC_BASE_EXPORT extern const char kCCLayerTreeTestLongTimeout[];
-CC_BASE_EXPORT extern const char kCCScrollAnimationDurationForTesting[];
 
 }  // namespace switches
 
