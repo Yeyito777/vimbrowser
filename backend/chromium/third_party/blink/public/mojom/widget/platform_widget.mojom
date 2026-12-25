@@ -73,15 +73,12 @@ interface WidgetHost {
       pending_remote<viz.mojom.CompositorFrameSinkClient>
           compositor_frame_sink_client);
 
-  // Register compositor RenderFrameMetadataObserver and client.
-  // This call will be made in conjunction with calling CreateFrameSink.
-  // The renderer compositor will invoke the RenderFrameMetadataObserver
-  // apis when it produces a frame that changes the metadata.
+  // Registers the client that the renderer compositor notifies when it produces
+  // a frame that changes the metadata. This call will be made in conjunction
+  // with calling CreateFrameSink.
   RegisterRenderFrameMetadataObserver(
       pending_receiver<cc.mojom.RenderFrameMetadataObserverClient>
-        render_frame_metadata_observer_client_receiver,
-      pending_remote<cc.mojom.RenderFrameMetadataObserver>
-        render_frame_metadata_observer);
+        render_frame_metadata_observer_client_receiver);
 };
 
 // Implemented in Blink, this interface defines widget-specific methods that
@@ -100,7 +97,6 @@ interface Widget {
   // TODO(danakj): These should be part of UpdateVisualProperties.
   UpdateScreenRects(gfx.mojom.Rect widget_screen_rect,
                     gfx.mojom.Rect window_screen_rect) => ();
-
 
   // Informs the widget that it was hidden. This allows it to reduce its
   // resource utilization, and will cancel any pending

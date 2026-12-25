@@ -1103,9 +1103,7 @@ void TestWebFrameWidgetHost::CreateFrameSink(
 
 void TestWebFrameWidgetHost::RegisterRenderFrameMetadataObserver(
     mojo::PendingReceiver<cc::mojom::blink::RenderFrameMetadataObserverClient>
-        render_frame_metadata_observer_client_receiver,
-    mojo::PendingRemote<cc::mojom::blink::RenderFrameMetadataObserver>
-        render_frame_metadata_observer) {}
+        render_frame_metadata_observer_client_receiver) {}
 
 void TestWebFrameWidgetHost::AnimateDoubleTapZoomInMainFrame(
     const gfx::Point& tap_point,

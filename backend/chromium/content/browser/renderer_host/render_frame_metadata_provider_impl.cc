@@ -8,7 +8,6 @@
 #include "base/functional/bind.h"
 #include "base/observer_list.h"
 #include "base/task/single_thread_task_runner.h"
-#include "build/build_config.h"
 #include "content/browser/renderer_host/frame_token_message_queue.h"
 
 namespace content {
@@ -33,38 +32,11 @@ void RenderFrameMetadataProviderImpl::RemoveObserver(Observer* observer) {
 
 void RenderFrameMetadataProviderImpl::Bind(
     mojo::PendingReceiver<cc::mojom::RenderFrameMetadataObserverClient>
-        client_receiver,
-    mojo::PendingRemote<cc::mojom::RenderFrameMetadataObserver> observer) {
-  render_frame_metadata_observer_remote_.reset();
-  render_frame_metadata_observer_remote_.Bind(std::move(observer));
+        client_receiver) {
   render_frame_metadata_observer_client_receiver_.reset();
   render_frame_metadata_observer_client_receiver_.Bind(
       std::move(client_receiver), task_runner_);
-
-  // Reset on disconnect so that pending state will be correctly stored and
-  // later forwarded in the case of a renderer crash.
-  render_frame_metadata_observer_remote_.reset_on_disconnect();
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  if (pending_root_scroll_offset_update_frequency_.has_value()) {
-    UpdateRootScrollOffsetUpdateFrequency(
-        *pending_root_scroll_offset_update_frequency_);
-    pending_root_scroll_offset_update_frequency_.reset();
-  }
-#endif
 }
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-void RenderFrameMetadataProviderImpl::UpdateRootScrollOffsetUpdateFrequency(
-    cc::mojom::RootScrollOffsetUpdateFrequency frequency) {
-  if (!render_frame_metadata_observer_remote_) {
-    pending_root_scroll_offset_update_frequency_ = frequency;
-    return;
-  }
-
-  render_frame_metadata_observer_remote_->UpdateRootScrollOffsetUpdateFrequency(
-      frequency);
-}
-#endif
 
 const cc::RenderFrameMetadata&
 RenderFrameMetadataProviderImpl::LastRenderFrameMetadata() {
@@ -125,13 +97,5 @@ void RenderFrameMetadataProviderImpl::OnRenderFrameMetadataChanged(
                          OnRenderFrameMetadataChangedAfterActivation,
                      weak_factory_.GetWeakPtr(), std::move(metadata)));
 }
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-void RenderFrameMetadataProviderImpl::OnRootScrollOffsetChanged(
-    const gfx::PointF& root_scroll_offset) {
-  for (Observer& observer : observers_)
-    observer.OnRootScrollOffsetChanged(root_scroll_offset);
-}
-#endif
 
 }  // namespace content

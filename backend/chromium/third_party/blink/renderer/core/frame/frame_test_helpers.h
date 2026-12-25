@@ -196,9 +196,7 @@ class TestWebFrameWidgetHost : public mojom::blink::WidgetHost,
           compositor_frame_sink_client) override;
   void RegisterRenderFrameMetadataObserver(
       mojo::PendingReceiver<cc::mojom::blink::RenderFrameMetadataObserverClient>
-          render_frame_metadata_observer_client_receiver,
-      mojo::PendingRemote<cc::mojom::blink::RenderFrameMetadataObserver>
-          render_frame_metadata_observer) override;
+          render_frame_metadata_observer_client_receiver) override;
 
   // blink::mojom::FrameWidgetHost overrides.
   void AnimateDoubleTapZoomInMainFrame(const gfx::Point& tap_point,

@@ -206,9 +206,7 @@ class WebViewPlugin : public blink::WebPlugin, public blink::WebViewObserver {
         mojo::PendingRemote<viz::mojom::CompositorFrameSinkClient>) override {}
     void RegisterRenderFrameMetadataObserver(
         mojo::PendingReceiver<cc::mojom::RenderFrameMetadataObserverClient>
-            render_frame_metadata_observer_client_receiver,
-        mojo::PendingRemote<cc::mojom::RenderFrameMetadataObserver>
-            render_frame_metadata_observer) override {}
+            render_frame_metadata_observer_client_receiver) override {}
 
     // This function sets the "title" attribute to the text value passed by
     // parameter on the container's element, if possible.

@@ -146,7 +146,6 @@
 #include "ui/gfx/skbitmap_operations.h"
 #include "ui/snapshot/snapshot.h"
 
-
 #if BUILDFLAG(IS_MAC)
 #include "content/browser/renderer_host/input/fling_scheduler_mac.h"
 #include "services/device/public/mojom/wake_lock_provider.mojom.h"
@@ -962,7 +961,6 @@ void RenderWidgetHostImpl::CancelSuccessfulPresentationTimeRequest() {
   CHECK(!pending_show_params_);
   blink_widget_->CancelSuccessfulPresentationTimeRequest();
 }
-
 
 blink::VisualProperties RenderWidgetHostImpl::GetInitialVisualProperties() {
   blink::VisualProperties initial_props = GetVisualProperties();
@@ -3423,12 +3421,9 @@ void RenderWidgetHostImpl::MaybeDispatchBufferedFrameSinkRequest() {
 
 void RenderWidgetHostImpl::RegisterRenderFrameMetadataObserver(
     mojo::PendingReceiver<cc::mojom::RenderFrameMetadataObserverClient>
-        render_frame_metadata_observer_client_receiver,
-    mojo::PendingRemote<cc::mojom::RenderFrameMetadataObserver>
-        render_frame_metadata_observer) {
+        render_frame_metadata_observer_client_receiver) {
   render_frame_metadata_provider_.Bind(
-      std::move(render_frame_metadata_observer_client_receiver),
-      std::move(render_frame_metadata_observer));
+      std::move(render_frame_metadata_observer_client_receiver));
 }
 
 bool RenderWidgetHostImpl::HasGestureStopped() {
