@@ -126,10 +126,9 @@ class CORE_EXPORT HTMLImageElement
 
   HTMLFormElement* formOwner() const override;
   void FormRemovedFromTree(const Node& form_root);
-  virtual void EnsureCollapsedOrFallbackContent();
+  virtual void EnsureFallbackContent();
   virtual void EnsureFallbackForGeneratedContent();
   virtual void EnsurePrimaryContent();
-  bool IsCollapsed() const;
 
   void SetAutoSizesUsecounter();
 
@@ -194,10 +193,6 @@ class CORE_EXPORT HTMLImageElement
     // Showing a broken image icon and 'alt' text, if any. Corresponds to the
     // `current request` being in the `broken` state.
     kFallbackContent,
-    // No layout object. Corresponds to the `current request` being in the
-    // `broken` state when the resource load failed with an error that has the
-    // |shouldCollapseInitiator| flag set.
-    kCollapsed
   };
 
   void DidMoveToNewDocument(Document& old_document) override;

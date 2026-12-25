@@ -42,9 +42,9 @@ void ChildProcessLauncherHelper::BeforeLaunchOnClientThread() {
 std::unique_ptr<FileMappedForLaunch>
 ChildProcessLauncherHelper::GetFilesToMap() {
   DCHECK(CurrentlyOnProcessLauncherTaskRunner());
-  return CreateDefaultPosixFilesToMap(
-      child_process_id(), mojo_channel_->remote_endpoint(),
-      file_data_->files_to_preload, GetProcessType(), command_line());
+  return CreateDefaultPosixFilesToMap(mojo_channel_->remote_endpoint(),
+                                      file_data_->files_to_preload,
+                                      GetProcessType(), command_line());
 }
 
 bool ChildProcessLauncherHelper::IsUsingLaunchOptions() {

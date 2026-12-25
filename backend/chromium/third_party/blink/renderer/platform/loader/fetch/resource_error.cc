@@ -114,7 +114,6 @@ ResourceError::ResourceError(const WebURLError& error)
       is_access_check_(error.is_web_security_violation()),
       has_copy_in_cache_(error.has_copy_in_cache()),
       cors_error_status_(error.cors_error_status()),
-      should_collapse_inititator_(error.should_collapse_initiator()),
       blocked_by_response_reason_(error.blocked_by_response_reason()) {
   DCHECK_NE(error_code_, 0);
   InitializeDescription();
@@ -134,10 +133,7 @@ ResourceError::operator WebURLError() const {
       error_code_, extended_error_code_, resolve_error_info_, has_copy_in_cache,
       is_access_check_ ? WebURLError::IsWebSecurityViolation::kTrue
                        : WebURLError::IsWebSecurityViolation::kFalse,
-      failing_url_,
-      should_collapse_inititator_
-          ? WebURLError::ShouldCollapseInitiator::kTrue
-          : WebURLError::ShouldCollapseInitiator::kFalse);
+      failing_url_);
 }
 
 bool ResourceError::Compare(const ResourceError& a, const ResourceError& b) {
@@ -163,9 +159,6 @@ bool ResourceError::Compare(const ResourceError& a, const ResourceError& b) {
     return false;
 
   if (a.resolve_error_info_ != b.resolve_error_info_)
-    return false;
-
-  if (a.should_collapse_inititator_ != b.should_collapse_inititator_)
     return false;
 
   return true;

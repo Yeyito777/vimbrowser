@@ -468,22 +468,17 @@ LayoutObject* HTMLImageElement::CreateLayoutObject(const ComputedStyle& style) {
       return LayoutObject::CreateObject(this, style);
   }
 
-  switch (layout_disposition_) {
-    case LayoutDisposition::kFallbackContent:
-      return LayoutObject::CreateBlockFlowOrListItem(this, style);
-    case LayoutDisposition::kPrimaryContent: {
-      LayoutImage* image = MakeGarbageCollected<LayoutImage>(this);
-      image->SetImageResource(MakeGarbageCollected<LayoutImageResource>());
-      image->SetImageDevicePixelRatio(image_device_pixel_ratio_);
-      if (base::FeatureList::IsEnabled(features::kSpeculativeImageDecodes)) {
-        GetDocument().View()->RegisterForLifecycleNotifications(this);
-      }
-      return image;
-    }
-    case LayoutDisposition::kCollapsed:  // Falls through.
-    default:
-      NOTREACHED();
+  if (layout_disposition_ == LayoutDisposition::kFallbackContent) {
+    return LayoutObject::CreateBlockFlowOrListItem(this, style);
   }
+
+  LayoutImage* image = MakeGarbageCollected<LayoutImage>(this);
+  image->SetImageResource(MakeGarbageCollected<LayoutImageResource>());
+  image->SetImageDevicePixelRatio(image_device_pixel_ratio_);
+  if (base::FeatureList::IsEnabled(features::kSpeculativeImageDecodes)) {
+    GetDocument().View()->RegisterForLifecycleNotifications(this);
+  }
+  return image;
 }
 
 void HTMLImageElement::AttachLayoutTree(AttachContext& context) {
@@ -937,7 +932,7 @@ void HTMLImageElement::SelectSourceURL(
   if (GetImageLoader().ImageIsPotentiallyAvailable())
     EnsurePrimaryContent();
   else
-    EnsureCollapsedOrFallbackContent();
+    EnsureFallbackContent();
 }
 
 void HTMLImageElement::StartLoadingImageDocument(
@@ -964,24 +959,15 @@ void HTMLImageElement::EnsureFallbackForGeneratedContent() {
                        true /* force_reattach */);
 }
 
-void HTMLImageElement::EnsureCollapsedOrFallbackContent() {
+void HTMLImageElement::EnsureFallbackContent() {
   if (is_fallback_image_)
     return;
 
-  ImageResourceContent* image_content = GetImageLoader().GetContent();
-  std::optional<ResourceError> error =
-      image_content ? image_content->GetResourceError() : std::nullopt;
-  SetLayoutDisposition(error && error->ShouldCollapseInitiator()
-                           ? LayoutDisposition::kCollapsed
-                           : LayoutDisposition::kFallbackContent);
+  SetLayoutDisposition(LayoutDisposition::kFallbackContent);
 }
 
 void HTMLImageElement::EnsurePrimaryContent() {
   SetLayoutDisposition(LayoutDisposition::kPrimaryContent);
-}
-
-bool HTMLImageElement::IsCollapsed() const {
-  return layout_disposition_ == LayoutDisposition::kCollapsed;
 }
 
 void HTMLImageElement::SetAutoSizesUsecounter() {

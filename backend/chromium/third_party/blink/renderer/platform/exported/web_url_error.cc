@@ -25,10 +25,7 @@ WebURLError CreateInternal(const network::URLLoaderCompletionStatus& status,
 
   return WebURLError(status.error_code, status.extended_error_code,
                      status.resolve_error_info, has_copy_in_cache,
-                     WebURLError::IsWebSecurityViolation::kFalse, url,
-                     status.should_collapse_initiator
-                         ? WebURLError::ShouldCollapseInitiator::kTrue
-                         : WebURLError::ShouldCollapseInitiator::kFalse);
+                     WebURLError::IsWebSecurityViolation::kFalse, url);
 }
 
 }  // namespace
@@ -51,17 +48,14 @@ WebURLError::WebURLError(int reason,
                          net::ResolveErrorInfo resolve_error_info,
                          HasCopyInCache has_copy_in_cache,
                          IsWebSecurityViolation is_web_security_violation,
-                         const WebURL& url,
-                         ShouldCollapseInitiator should_collapse_initiator)
+                         const WebURL& url)
     : reason_(reason),
       extended_reason_(extended_reason),
       resolve_error_info_(resolve_error_info),
       has_copy_in_cache_(has_copy_in_cache == HasCopyInCache::kTrue),
       is_web_security_violation_(is_web_security_violation ==
                                  IsWebSecurityViolation::kTrue),
-      url_(url),
-      should_collapse_initiator_(should_collapse_initiator ==
-                                 ShouldCollapseInitiator::kTrue) {
+      url_(url) {
   DCHECK_NE(reason_, 0);
 }
 

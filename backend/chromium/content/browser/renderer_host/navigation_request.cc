@@ -1884,8 +1884,7 @@ void NavigationRequest::BeginNavigation() {
       StartNavigation();
       OnRequestFailedInternal(
           network::URLLoaderCompletionStatus(net::ERR_BLOCKED_BY_CSP),
-          false /*skip_throttles*/, std::nullopt /*error_page_content*/,
-          false /*collapse_frame*/);
+          false /*skip_throttles*/, std::nullopt /*error_page_content*/);
       // DO NOT ADD CODE after this. The previous call to
       // OnRequestFailedInternal has destroyed the NavigationRequest.
       return;
@@ -1911,8 +1910,7 @@ void NavigationRequest::BeginNavigation() {
       StartNavigation();
       OnRequestFailedInternal(
           network::URLLoaderCompletionStatus(net::ERR_INVALID_URL),
-          false /* skip_throttles */, std::nullopt /* error_page_content*/,
-          false /* collapse_frame */);
+          false /* skip_throttles */, std::nullopt /* error_page_content*/);
       // DO NOT ADD CODE after this. The previous call to
       // OnRequestFailedInternal has destroyed the NavigationRequest.
       return;
@@ -1993,8 +1991,7 @@ void NavigationRequest::BeginNavigationImpl() {
     StartNavigation();
     OnRequestFailedInternal(network::URLLoaderCompletionStatus(net_error),
                             false /* skip_throttles */,
-                            std::nullopt /* error_page_content */,
-                            false /* collapse_frame */);
+                            std::nullopt /* error_page_content */);
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
     return;
@@ -2010,8 +2007,7 @@ void NavigationRequest::BeginNavigationImpl() {
     error_navigation_trigger_ =
         ErrorNavigationTrigger::kCredentialedSubresourceBlocked;
     OnRequestFailedInternal(completion_status, false /* skip_throttles  */,
-                            std::nullopt /* error_page_content */,
-                            false /* collapse_frame */);
+                            std::nullopt /* error_page_content */);
 
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
@@ -2046,8 +2042,7 @@ void NavigationRequest::BeginNavigationImpl() {
   if (CheckAboutSrcDoc() == AboutSrcDocCheckResult::BLOCK_REQUEST) {
     OnRequestFailedInternal(
         network::URLLoaderCompletionStatus(net::ERR_INVALID_URL),
-        true /* skip_throttles */, std::nullopt /* error_page_content*/,
-        false /* collapse_frame */);
+        true /* skip_throttles */, std::nullopt /* error_page_content*/);
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
     return;
@@ -2107,8 +2102,7 @@ void NavigationRequest::BeginNavigationImpl() {
                                     network::mojom::BlockedByResponseReason::
                                         kCoepFrameResourceNeedsCoepHeader),
                                 false /* skip_throttles */,
-                                std::nullopt /* error_page_content */,
-                                false /* collapse_frame */);
+                                std::nullopt /* error_page_content */);
         return;
         // DO NOT ADD CODE after this. The previous call to
         // OnRequestFailedInternal has destroyed the NavigationRequest.
@@ -2608,8 +2602,7 @@ void NavigationRequest::OnRequestRedirected(
         network::URLLoaderCompletionStatus(net::ERR_ABORTED);
     error_navigation_trigger_ = ErrorNavigationTrigger::kRedirectNotAllowed;
     OnRequestFailedInternal(completion_status, false /* skip_throttles */,
-                            std::nullopt /* error_page_content */,
-                            false /* collapse_frame */);
+                            std::nullopt /* error_page_content */);
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
     return;
@@ -2638,8 +2631,7 @@ void NavigationRequest::OnRequestRedirected(
     // the javascript URL redirect case above, though ideally it would use
     // net::ERR_UNSAFE_REDIRECT and an error page. See https://crbug.com/941653.
     OnRequestFailedInternal(completion_status, false /* skip_throttles */,
-                            std::nullopt /* error_page_content */,
-                            false /* collapse_frame */);
+                            std::nullopt /* error_page_content */);
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
     return;
@@ -2651,8 +2643,7 @@ void NavigationRequest::OnRequestRedirected(
   if (coop_requires_blocking) {
     OnRequestFailedInternal(
         network::URLLoaderCompletionStatus(*coop_requires_blocking),
-        false /* skip_throttles */, std::nullopt /* error_page_content */,
-        false /* collapse_frame */);
+        false /* skip_throttles */, std::nullopt /* error_page_content */);
     // DO NOT ADD CODE after this. The previous call to
     // OnRequestFailedInternal has destroyed the NavigationRequest.
     return;
@@ -2667,8 +2658,7 @@ void NavigationRequest::OnRequestRedirected(
   if (coep_requires_blocking) {
     OnRequestFailedInternal(
         network::URLLoaderCompletionStatus(*coep_requires_blocking),
-        false /* skip_throttles */, std::nullopt /* error_page_content */,
-        false /* collapse_frame */);
+        false /* skip_throttles */, std::nullopt /* error_page_content */);
     // DO NOT ADD CODE after this. The previous call to
     // OnRequestFailedInternal has destroyed the NavigationRequest.
     return;
@@ -2745,9 +2735,9 @@ void NavigationRequest::OnRequestRedirected(
                                  redirect_info.insecure_scheme_was_upgraded,
                                  false /* is_response_check */);
   if (net_error != net::OK) {
-    OnRequestFailedInternal(
-        network::URLLoaderCompletionStatus(net_error), false /*skip_throttles*/,
-        std::nullopt /*error_page_content*/, false /*collapse_frame*/);
+    OnRequestFailedInternal(network::URLLoaderCompletionStatus(net_error),
+                            false /*skip_throttles*/,
+                            std::nullopt /*error_page_content*/);
 
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
@@ -2761,8 +2751,7 @@ void NavigationRequest::OnRequestRedirected(
     error_navigation_trigger_ =
         ErrorNavigationTrigger::kCredentialedSubresourceBlocked;
     OnRequestFailedInternal(completion_status, false /*skip_throttles*/,
-                            std::nullopt /*error_page_content*/,
-                            false /*collapse_frame*/);
+                            std::nullopt /*error_page_content*/);
 
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
@@ -3477,8 +3466,7 @@ void NavigationRequest::OnResponseStarted(
       CSPEmbeddedEnforcementResult::BLOCK_RESPONSE) {
     OnRequestFailedInternal(
         network::URLLoaderCompletionStatus(net::ERR_BLOCKED_BY_CSP),
-        true /* skip_throttles */, std::nullopt /* error_page_content*/,
-        false /* collapse_frame */);
+        true /* skip_throttles */, std::nullopt /* error_page_content*/);
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
     return;
@@ -3499,8 +3487,7 @@ void NavigationRequest::OnResponseStarted(
       // of a download.
       OnRequestFailedInternal(
           network::URLLoaderCompletionStatus(*coop_requires_blocking),
-          false /* skip_throttles */, std::nullopt /* error_page_content */,
-          false /* collapse_frame */);
+          false /* skip_throttles */, std::nullopt /* error_page_content */);
       // DO NOT ADD CODE after this. The previous call to
       // OnRequestFailedInternal has destroyed the NavigationRequest.
       return;
@@ -3607,8 +3594,7 @@ void NavigationRequest::OnResponseStarted(
   if (is_mhtml_archive && !IsInMainFrame()) {
     OnRequestFailedInternal(
         network::URLLoaderCompletionStatus(net::ERR_BLOCKED_BY_RESPONSE),
-        false /* skip_throttles */, std::nullopt /* error_page_contnet */,
-        false /* collapse_frame */);
+        false /* skip_throttles */, std::nullopt /* error_page_contnet */);
     // DO NOT ADD CODE after this. The previous call to
     // OnRequestFailedInternal has destroyed the NavigationRequest.
     return;
@@ -3619,8 +3605,7 @@ void NavigationRequest::OnResponseStarted(
   if (coep_requires_blocking) {
     OnRequestFailedInternal(
         network::URLLoaderCompletionStatus(*coep_requires_blocking),
-        false /* skip_throttles */, std::nullopt /* error_page_content */,
-        false /* collapse_frame */);
+        false /* skip_throttles */, std::nullopt /* error_page_content */);
     // DO NOT ADD CODE after this. The previous call to
     // OnRequestFailedInternal has destroyed the NavigationRequest.
     return;
@@ -3640,8 +3625,7 @@ void NavigationRequest::OnResponseStarted(
         ErrorNavigationTrigger::kFencedFrameEmbedderInitiatedNavigation;
     OnRequestFailedInternal(completion_status,
                             /*skip_throttles=*/false,
-                            /*error_page_content=*/std::nullopt,
-                            /*collapse_frame=*/false);
+                            /*error_page_content=*/std::nullopt);
     // DO NOT ADD CODE after this. The previous call to
     // OnRequestFailedInternal has destroyed the NavigationRequest.
     return;
@@ -3664,8 +3648,7 @@ void NavigationRequest::OnResponseStarted(
         "to load the fenced frame root and its nested iframes.");
     OnRequestFailedInternal(
         network::URLLoaderCompletionStatus(net::ERR_BLOCKED_BY_RESPONSE),
-        false /* skip_throttles */, std::nullopt /* error_page_content */,
-        false /* collapse_frame */);
+        false /* skip_throttles */, std::nullopt /* error_page_content */);
     // DO NOT ADD CODE after this. The previous call to
     // OnRequestFailedInternal has destroyed the NavigationRequest.
     return;
@@ -3679,8 +3662,7 @@ void NavigationRequest::OnResponseStarted(
                                 network::mojom::BlockedByResponseReason::
                                     kCoepFrameResourceNeedsCoepHeader),
                             false /* skip_throttles */,
-                            std::nullopt /* error_page_content */,
-                            false /* collapse_frame */);
+                            std::nullopt /* error_page_content */);
     // DO NOT ADD CODE after this. The previous call to
     // OnRequestFailedInternal has destroyed the NavigationRequest.
     return;
@@ -3935,8 +3917,7 @@ void NavigationRequest::SelectFrameHostForOnResponseStarted(
   if (IsFailedDownload(is_download, response_head_->headers.get())) {
     OnRequestFailedInternal(
         network::URLLoaderCompletionStatus(net::ERR_INVALID_RESPONSE),
-        false /* skip_throttles */, std::nullopt /* error_page_content */,
-        false /* collapse_frame */);
+        false /* skip_throttles */, std::nullopt /* error_page_content */);
 
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
@@ -3950,8 +3931,7 @@ void NavigationRequest::SelectFrameHostForOnResponseStarted(
   if (net_error != net::OK) {
     OnRequestFailedInternal(network::URLLoaderCompletionStatus(net_error),
                             false /* skip_throttles */,
-                            std::nullopt /* error_page_content */,
-                            false /* collapse_frame */);
+                            std::nullopt /* error_page_content */);
 
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
@@ -3965,8 +3945,7 @@ void NavigationRequest::SelectFrameHostForOnResponseStarted(
     error_navigation_trigger_ =
         ErrorNavigationTrigger::kFencedFramesPermissionPolicyBlocked;
     OnRequestFailedInternal(completion_status, false /*skip_throttles*/,
-                            std::nullopt /*error_page_content*/,
-                            false /*collapse_frame*/);
+                            std::nullopt /*error_page_content*/);
     // DO NOT ADD CODE after this. The previous call to
     // OnRequestFailedInternal has destroyed the NavigationRequest.
     return;
@@ -3980,9 +3959,8 @@ void NavigationRequest::OnRequestFailed(
     const network::URLLoaderCompletionStatus& status) {
   DCHECK_NE(status.error_code, net::OK);
 
-  OnRequestFailedInternal(
-      status, false /* skip_throttles */, std::nullopt /* error_page_content */,
-      status.should_collapse_initiator /* collapse_frame */);
+  OnRequestFailedInternal(status, false /* skip_throttles */,
+                          std::nullopt /* error_page_content */);
 }
 
 std::optional<NavigationEarlyHintsManagerParams>
@@ -4068,8 +4046,7 @@ NavigationRequest::CreateNavigationEarlyHintsManagerParams(
 void NavigationRequest::OnRequestFailedInternal(
     const network::URLLoaderCompletionStatus& status,
     bool skip_throttles,
-    const std::optional<std::string>& error_page_content,
-    bool collapse_frame) {
+    const std::optional<std::string>& error_page_content) {
   TRACE_EVENT("navigation", "NavigationRequest::OnRequestFailedInternal",
               perfetto::Flow::FromPointer(this));
   CheckStateTransition(WILL_FAIL_REQUEST);
@@ -4121,11 +4098,6 @@ void NavigationRequest::OnRequestFailedInternal(
 
   if (MaybeCancelFailedNavigation())
     return;
-
-  if (collapse_frame) {
-    DCHECK_EQ(net::ERR_BLOCKED_BY_CLIENT, status.error_code);
-    frame_tree_node_->SetCollapsed(true);
-  }
 
   is_mhtml_or_subframe_ = false;
   // TODO(crbug.com/40736932): Apparently, error pages inherit sandbox
@@ -4297,8 +4269,7 @@ void NavigationRequest::OnStartChecksComplete(
   // Abort the request if needed. This will destroy the NavigationRequest.
   if (result.action() == NavigationThrottle::CANCEL_AND_IGNORE ||
       result.action() == NavigationThrottle::CANCEL ||
-      result.action() == NavigationThrottle::BLOCK_REQUEST ||
-      result.action() == NavigationThrottle::BLOCK_REQUEST_AND_COLLAPSE) {
+      result.action() == NavigationThrottle::BLOCK_REQUEST) {
 #if DCHECK_IS_ON()
     if (result.action() == NavigationThrottle::BLOCK_REQUEST) {
       DCHECK(net::IsRequestBlockedError(result.net_error_code()));
@@ -4307,9 +4278,6 @@ void NavigationRequest::OnStartChecksComplete(
       DCHECK_EQ(result.net_error_code(), net::ERR_ABORTED);
     }
 #endif
-
-    bool collapse_frame =
-        result.action() == NavigationThrottle::BLOCK_REQUEST_AND_COLLAPSE;
 
     // If the start checks completed synchronously, which could happen if there
     // is no onbeforeunload handler or if a NavigationThrottle cancelled it,
@@ -4329,8 +4297,7 @@ void NavigationRequest::OnStartChecksComplete(
         FROM_HERE,
         base::BindOnce(&NavigationRequest::OnRequestFailedInternal,
                        weak_factory_.GetWeakPtr(), std::move(completion_status),
-                       true /* skip_throttles */, result.error_page_content(),
-                       collapse_frame));
+                       true /* skip_throttles */, result.error_page_content()));
 
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
@@ -4551,9 +4518,6 @@ void NavigationRequest::OnRedirectChecksComplete(
   DCHECK(result.action() != NavigationThrottle::BLOCK_RESPONSE);
   DCHECK(!IsPageActivation());
 
-  bool collapse_frame =
-      result.action() == NavigationThrottle::BLOCK_REQUEST_AND_COLLAPSE;
-
   // Abort the request if needed. This will destroy the NavigationRequest.
   if (result.action() == NavigationThrottle::CANCEL_AND_IGNORE ||
       result.action() == NavigationThrottle::CANCEL) {
@@ -4566,15 +4530,14 @@ void NavigationRequest::OnRedirectChecksComplete(
         ErrorNavigationTrigger::kNavigationThrottleCancel;
     OnRequestFailedInternal(std::move(completion_status),
                             true /* skip_throttles */,
-                            result.error_page_content(), collapse_frame);
+                            result.error_page_content());
 
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
     return;
   }
 
-  if (result.action() == NavigationThrottle::BLOCK_REQUEST ||
-      result.action() == NavigationThrottle::BLOCK_REQUEST_AND_COLLAPSE) {
+  if (result.action() == NavigationThrottle::BLOCK_REQUEST) {
     DCHECK(net::IsRequestBlockedError(result.net_error_code()));
     auto completion_status =
         network::URLLoaderCompletionStatus(result.net_error_code());
@@ -4584,7 +4547,7 @@ void NavigationRequest::OnRedirectChecksComplete(
     }
     OnRequestFailedInternal(
         network::URLLoaderCompletionStatus(result.net_error_code()),
-        true /* skip_throttles */, result.error_page_content(), collapse_frame);
+        true /* skip_throttles */, result.error_page_content());
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
     return;
@@ -4750,8 +4713,7 @@ void NavigationRequest::OnWillProcessResponseChecksComplete(
       error_navigation_trigger_ =
           ErrorNavigationTrigger::kShouldNotRenderResponse;
       OnRequestFailedInternal(completion_status, false /*skip_throttles*/,
-                              std::nullopt /*error_page_content*/,
-                              false /*collapse_frame*/);
+                              std::nullopt /*error_page_content*/);
       // DO NOT ADD CODE after this. The previous call to OnRequestFailed has
       // destroyed the NavigationRequest.
       return;
@@ -4789,8 +4751,7 @@ void NavigationRequest::OnWillProcessResponseChecksComplete(
           base::BindOnce(&NavigationRequest::OnRequestFailedInternal,
                          weak_factory_.GetWeakPtr(), completion_status,
                          false /* skip_throttles */,
-                         std::nullopt /* error_page_content */,
-                         false /* collapse_frame */));
+                         std::nullopt /* error_page_content */));
       // Unlike the other early returns, intentionally skip calling
       // `OnRequestFailedInternal()`. This allows the response body drainer to
       // track the lifetime of `this` and skip the remaining work if `this` is
@@ -4814,8 +4775,7 @@ void NavigationRequest::OnWillProcessResponseChecksComplete(
       error_navigation_trigger_ =
           ErrorNavigationTrigger::kShouldNotRenderResponse;
       OnRequestFailedInternal(completion_status, true /* skip_throttles */,
-                              std::nullopt /* error_page_content */,
-                              false /* collapse_frame */);
+                              std::nullopt /* error_page_content */);
 
       // DO NOT ADD CODE after this. The previous call to
       // OnRequestFailedInternal has destroyed the NavigationRequest.
@@ -4829,8 +4789,7 @@ void NavigationRequest::OnWillProcessResponseChecksComplete(
     error_navigation_trigger_ =
         ErrorNavigationTrigger::kNavigationThrottleCancel;
     OnRequestFailedInternal(completion_status, true /* skip_throttles */,
-                            result.error_page_content(),
-                            false /* collapse_frame */);
+                            result.error_page_content());
 
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
@@ -4841,8 +4800,7 @@ void NavigationRequest::OnWillProcessResponseChecksComplete(
     DCHECK_EQ(net::ERR_BLOCKED_BY_RESPONSE, result.net_error_code());
     OnRequestFailedInternal(
         network::URLLoaderCompletionStatus(result.net_error_code()),
-        true /* skip_throttles */, result.error_page_content(),
-        false /* collapse_frame */);
+        true /* skip_throttles */, result.error_page_content());
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
     return;
@@ -4864,8 +4822,7 @@ void NavigationRequest::OnWillCommitWithoutUrlLoaderChecksComplete(
   if (result.action() == NavigationThrottle::CANCEL_AND_IGNORE) {
     OnRequestFailedInternal(
         network::URLLoaderCompletionStatus(result.net_error_code()),
-        /*skip_throttles=*/true, result.error_page_content(),
-        /*collapse_frame=*/false);
+        /*skip_throttles=*/true, result.error_page_content());
 
     // DO NOT ADD CODE after this. The previous call to OnRequestFailedInternal
     // has destroyed the NavigationRequest.
@@ -6245,7 +6202,6 @@ void NavigationRequest::OnWillProcessResponseProcessed(
     NavigationThrottle::ThrottleCheckResult result) {
   DCHECK_EQ(WILL_PROCESS_RESPONSE, state_);
   DCHECK_NE(NavigationThrottle::BLOCK_REQUEST, result.action());
-  DCHECK_NE(NavigationThrottle::BLOCK_REQUEST_AND_COLLAPSE, result.action());
   DCHECK(processing_navigation_throttle_);
   base::WeakPtr<NavigationRequest> this_ptr(weak_factory_.GetWeakPtr());
   processing_navigation_throttle_ = false;
@@ -6355,10 +6311,8 @@ void NavigationRequest::CancelDeferredNavigationInternal(
   DCHECK(result.action() == NavigationThrottle::CANCEL_AND_IGNORE ||
          result.action() == NavigationThrottle::CANCEL ||
          result.action() == NavigationThrottle::BLOCK_RESPONSE ||
-         result.action() == NavigationThrottle::BLOCK_REQUEST ||
-         result.action() == NavigationThrottle::BLOCK_REQUEST_AND_COLLAPSE);
-  DCHECK((result.action() != NavigationThrottle::BLOCK_REQUEST_AND_COLLAPSE &&
-          result.action() != NavigationThrottle::BLOCK_REQUEST) ||
+         result.action() == NavigationThrottle::BLOCK_REQUEST);
+  DCHECK(result.action() != NavigationThrottle::BLOCK_REQUEST ||
          state_ == WILL_START_REQUEST || state_ == WILL_REDIRECT_REQUEST);
 
   EnterChildTraceEvent("CancelDeferredNavigation", this);
@@ -6621,18 +6575,6 @@ void NavigationRequest::DidCommitNavigation(
       << "Only subframe navigations can get here without changing the "
       << "NavigationEntry";
   subframe_entry_committed_ = navigation_entry_committed;
-
-  // For successful navigations, ensure the frame owner element is no longer
-  // collapsed as a result of a prior navigation.
-  if (state_ != DID_COMMIT_ERROR_PAGE &&
-      (!frame_tree_node()->IsMainFrame() ||
-       frame_tree_node()->IsFencedFrameRoot())) {
-    // The last committed load in collapsed frames will be an error page with
-    // |kUnreachableWebDataURL|. Same-document navigation should not be
-    // possible.
-    DCHECK(!IsSameDocument() || !frame_tree_node()->is_collapsed());
-    frame_tree_node()->SetCollapsed(false);
-  }
 
   if (service_worker_handle_ &&
       service_worker_handle_->service_worker_client()) {
@@ -7633,11 +7575,6 @@ const std::optional<url::Origin>& NavigationRequest::GetInitiatorOrigin() {
 
 const std::optional<GURL>& NavigationRequest::GetInitiatorBaseUrl() {
   return common_params().initiator_base_url;
-}
-
-const std::vector<std::string>& NavigationRequest::GetDnsAliases() {
-  static const base::NoDestructor<std::vector<std::string>> emptyvector_result;
-  return response_head_ ? response_head_->dns_aliases : *emptyvector_result;
 }
 
 NavigationEntry* NavigationRequest::GetNavigationEntry() const {

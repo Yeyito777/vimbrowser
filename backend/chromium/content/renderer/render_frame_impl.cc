@@ -2658,8 +2658,7 @@ void RenderFrameImpl::CommitFailedNavigation(
       error_code, extended_error_code, resolve_error_info,
       has_stale_copy_in_cache ? WebURLError::HasCopyInCache::kTrue
                               : WebURLError::HasCopyInCache::kFalse,
-      WebURLError::IsWebSecurityViolation::kFalse, common_params->url,
-      WebURLError::ShouldCollapseInitiator::kFalse);
+      WebURLError::IsWebSecurityViolation::kFalse, common_params->url);
 
   // Since the URL will be set to kUnreachableWebDataURL, use default content
   // settings.

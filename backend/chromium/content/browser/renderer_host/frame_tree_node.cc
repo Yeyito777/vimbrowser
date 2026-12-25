@@ -330,15 +330,6 @@ void FrameTreeNode::SetOriginalOpener(FrameTreeNode* opener) {
   }
 }
 
-void FrameTreeNode::SetCollapsed(bool collapsed) {
-  DCHECK(!IsMainFrame() || IsFencedFrameRoot());
-  if (is_collapsed_ == collapsed)
-    return;
-
-  is_collapsed_ = collapsed;
-  render_manager_.OnDidChangeCollapsedState(collapsed);
-}
-
 void FrameTreeNode::SetPendingFramePolicy(blink::FramePolicy frame_policy) {
   // Inside of a fenced frame, the sandbox flags should not be able to change
   // from its initial value. If the flags change, we have to assume the change

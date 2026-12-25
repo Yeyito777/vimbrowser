@@ -12,7 +12,6 @@
 #include "base/files/file.h"
 #include "base/files/memory_mapped_file.h"
 #include "base/files/scoped_file.h"
-#include "content/public/common/child_process_id.h"
 
 namespace base {
 class CommandLine;
@@ -33,7 +32,6 @@ class PosixFileDescriptorInfo;
 namespace internal {
 
 std::unique_ptr<PosixFileDescriptorInfo> CreateDefaultPosixFilesToMap(
-    ChildProcessId child_process_id,
     const mojo::PlatformChannelEndpoint& mojo_channel_remote_endpoint,
     const std::map<std::string, std::variant<base::FilePath, base::ScopedFD>>&
         files_to_preload,

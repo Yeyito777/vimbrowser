@@ -68,8 +68,6 @@ class CORE_EXPORT HTMLIFrameElement : public HTMLFrameElementBase,
   void setSrcdoc(const V8UnionStringOrTrustedHTML*, ExceptionState&);
 
  private:
-  void SetCollapsed(bool) override;
-
   void ParseAttribute(const AttributeModificationParams&) override;
   bool IsPresentationAttribute(const QualifiedName&) const override;
   void CollectStyleForPresentationAttribute(
@@ -103,7 +101,6 @@ class CORE_EXPORT HTMLIFrameElement : public HTMLFrameElementBase,
   AtomicString src_;
   bool allow_fullscreen_;
   bool allow_payment_request_;
-  bool collapsed_by_client_;
   bool credentialless_ = false;
   Member<HTMLIFrameElementSandbox> sandbox_;
   Member<DOMFeaturePolicy> policy_;

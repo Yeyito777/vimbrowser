@@ -1102,16 +1102,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual std::unique_ptr<NavigationUIData> GetNavigationUIData(
       NavigationHandle* navigation_handle);
 
-  // Populates |mappings| with all files that need to be mapped before launching
-  // a child process.
-#if (BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)) || BUILDFLAG(IS_FUCHSIA)
-  virtual void GetAdditionalMappedFilesForChildProcess(
-      const base::CommandLine& command_line,
-      int child_process_id,
-      content::PosixFileDescriptorInfo* mappings) {}
-#endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) || BUILDFLAG(IS_FUCHSIA)
-
-
   // Allows the embedder to register one or more URLLoaderThrottles for a
   // browser-initiated request. These include navigation requests and requests
   // for web worker scripts.

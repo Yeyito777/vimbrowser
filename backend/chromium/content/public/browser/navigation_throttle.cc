@@ -22,7 +22,6 @@ net::Error DefaultNetErrorCode(NavigationThrottle::ThrottleAction action) {
     case NavigationThrottle::CANCEL_AND_IGNORE:
       return net::ERR_ABORTED;
     case NavigationThrottle::BLOCK_REQUEST:
-    case NavigationThrottle::BLOCK_REQUEST_AND_COLLAPSE:
       return net::ERR_BLOCKED_BY_CLIENT;
     case NavigationThrottle::BLOCK_RESPONSE:
       return net::ERR_BLOCKED_BY_RESPONSE;

@@ -207,20 +207,6 @@ class CONTENT_EXPORT FrameTreeNode : public RenderFrameHostOwner {
     return is_on_initial_empty_document_;
   }
 
-  // Returns whether the frame's owner element in the parent document is
-  // collapsed, that is, removed from the layout as if it did not exist, as per
-  // request by the embedder (of the content/ layer).
-  bool is_collapsed() const { return is_collapsed_; }
-
-  // Sets whether to collapse the frame's owner element in the parent document,
-  // that is, to remove it from the layout as if it did not exist, as per
-  // request by the embedder (of the content/ layer). Cannot be called for main
-  // frames.
-  //
-  // This only has an effect for <iframe> owner elements, and is a no-op when
-  // called on sub-frames hosted in <frame>, <object>, and <embed> elements.
-  void SetCollapsed(bool collapsed);
-
   // Returns the origin of the last committed page in this frame.
   // WARNING: To get the last committed origin for a particular
   // RenderFrameHost, use RenderFrameHost::GetLastCommittedOrigin() instead,
@@ -784,9 +770,6 @@ class CONTENT_EXPORT FrameTreeNode : public RenderFrameHostOwner {
   // TODO(alexmos): Consider updating this at CommitNavigation() time as well to
   // match the has_committed_any_navigation() behavior.
   bool is_on_initial_empty_document_ = true;
-
-  // Whether the frame's owner element in the parent document is collapsed.
-  bool is_collapsed_ = false;
 
   // The type of frame owner for this frame. This is only relevant for non-main
   // frames.

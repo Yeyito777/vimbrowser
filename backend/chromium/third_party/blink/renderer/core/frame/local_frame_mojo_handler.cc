@@ -743,11 +743,6 @@ void LocalFrameMojoHandler::StopLoading() {
     client->OnStopLoading();
 }
 
-void LocalFrameMojoHandler::Collapse(bool collapsed) {
-  FrameOwner* owner = frame_->Owner();
-  To<HTMLFrameOwnerElement>(owner)->SetCollapsed(collapsed);
-}
-
 void LocalFrameMojoHandler::EnableViewSourceMode() {
   DCHECK(frame_->IsOutermostMainFrame());
   frame_->SetInViewSourceMode(true);

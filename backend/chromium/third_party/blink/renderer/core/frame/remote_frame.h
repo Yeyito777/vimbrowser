@@ -177,7 +177,6 @@ class CORE_EXPORT RemoteFrame final : public Frame,
   void SetReplicatedName(const String& name,
                          const String& unique_name) override;
   void DispatchLoadEventForFrameOwner() override;
-  void Collapse(bool collapsed) final;
   void Focus() override;
   void SetHadStickyUserActivationBeforeNavigation(bool value) override;
   void SetNeedsOcclusionTracking(bool needs_tracking) override;

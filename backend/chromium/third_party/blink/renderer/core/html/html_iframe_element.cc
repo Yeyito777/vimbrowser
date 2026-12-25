@@ -77,7 +77,6 @@ String ConvertToReportValue(const AtomicString& value) {
 
 HTMLIFrameElement::HTMLIFrameElement(Document& document)
     : HTMLFrameElementBase(html_names::kIFrameTag, document),
-      collapsed_by_client_(false),
       sandbox_(MakeGarbageCollected<HTMLIFrameElementSandbox>(this)),
       referrer_policy_(network::mojom::ReferrerPolicy::kDefault) {}
 
@@ -97,22 +96,6 @@ const AttrNameToTrustedType& HTMLIFrameElement::GetCheckedAttributeTypes()
       ({{"srcdoc", std::pair{SpecificTrustedType::kHTML,
                              trusted_types_names::kHTMLIFrameElement}}}));
   return attribute_map;
-}
-
-void HTMLIFrameElement::SetCollapsed(bool collapse) {
-  if (collapsed_by_client_ == collapse) {
-    return;
-  }
-
-  collapsed_by_client_ = collapse;
-
-  // This is always called in response to an IPC, so should not happen in the
-  // middle of a style recalc.
-  DCHECK(!GetDocument().InStyleRecalc());
-
-  // Trigger style recalc to trigger layout tree re-attachment.
-  SetNeedsStyleRecalc(kLocalStyleChange, StyleChangeReasonForTracing::Create(
-                                             style_change_reason::kFrame));
 }
 
 DOMTokenList* HTMLIFrameElement::sandbox() const {
@@ -448,8 +431,7 @@ network::ParsedPermissionsPolicy HTMLIFrameElement::ConstructContainerPolicy()
 }
 
 bool HTMLIFrameElement::LayoutObjectIsNeeded(const DisplayStyle& style) const {
-  return ContentFrame() && !collapsed_by_client_ &&
-         HTMLElement::LayoutObjectIsNeeded(style);
+  return ContentFrame() && HTMLElement::LayoutObjectIsNeeded(style);
 }
 
 LayoutObject* HTMLIFrameElement::CreateLayoutObject(const ComputedStyle&) {

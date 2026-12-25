@@ -513,8 +513,8 @@ void StyleAdjuster::AdjustStyleForHTMLElement(ComputedStyleBuilder& builder,
     return;
   }
 
-  if (auto* image = DynamicTo<HTMLImageElement>(element)) {
-    if (image->IsCollapsed() || builder.Display() == EDisplay::kContents) {
+  if (IsA<HTMLImageElement>(element)) {
+    if (builder.Display() == EDisplay::kContents) {
       builder.SetDisplay(EDisplay::kNone);
     }
     return;
