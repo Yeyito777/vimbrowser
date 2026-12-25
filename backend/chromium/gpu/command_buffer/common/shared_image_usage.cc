@@ -14,9 +14,10 @@ namespace gpu {
 
 bool IsValidClientUsage(SharedImageUsageSet usage) {
   const uint32_t usage_as_int = uint32_t(usage);
-  // Do not accept the reserved bits of the retired shared tensor API.
-  constexpr uint32_t kReserved =
-      (1u << 21) | (1u << 23) | (1u << 26) | (1u << 27);
+  // Do not accept the bits of retired usages.
+  constexpr uint32_t kReserved = (1u << 7) | (1u << 14) | (1u << 15) |
+                                 (1u << 21) | (1u << 22) | (1u << 23) |
+                                 (1u << 26) | (1u << 27);
   constexpr uint32_t kClientMask = ((LAST_CLIENT_USAGE << 1) - 1) & ~kReserved;
   return usage_as_int && !(usage_as_int & ~kClientMask);
 }
@@ -39,19 +40,15 @@ std::string CreateLabelForSharedImageUsage(SharedImageUsageSet usage) {
       {SHARED_IMAGE_USAGE_SCANOUT, "Scanout"},
       {SHARED_IMAGE_USAGE_WEBGPU_READ, "WebgpuRead"},
       {SHARED_IMAGE_USAGE_CONCURRENT_READ_WRITE, "ConcurrentReadWrite"},
-      {SHARED_IMAGE_USAGE_VIDEO_DECODE, "VideoDecode"},
       {SHARED_IMAGE_USAGE_WEBGPU_SWAP_CHAIN_TEXTURE, "WebgpuSwapChainTexture"},
       {SHARED_IMAGE_USAGE_MACOS_VIDEO_TOOLBOX, "MacosVideoToolbox"},
       {SHARED_IMAGE_USAGE_CPU_WRITE_ONLY, "CpuWriteOnly"},
       {SHARED_IMAGE_USAGE_HIGH_PERFORMANCE_GPU, "HighPerformanceGpu"},
       {SHARED_IMAGE_USAGE_CPU_UPLOAD, "CpuUpload"},
-      {SHARED_IMAGE_USAGE_SCANOUT_DCOMP_SURFACE, "ScanoutDCompSurface"},
-      {SHARED_IMAGE_USAGE_SCANOUT_DXGI_SWAP_CHAIN, "ScanoutDxgiSwapChain"},
       {SHARED_IMAGE_USAGE_WEBGPU_STORAGE_TEXTURE, "WebgpuStorageTexture"},
       {SHARED_IMAGE_USAGE_GLES2_WRITE, "Gles2Write"},
       {SHARED_IMAGE_USAGE_RASTER_WRITE, "RasterWrite"},
       {SHARED_IMAGE_USAGE_WEBGPU_WRITE, "WebgpuWrite"},
-      {SHARED_IMAGE_USAGE_CPU_ONLY_READ_WRITE, "CpuOnlyReadWrite"},
       {SHARED_IMAGE_USAGE_RASTER_COPY_SOURCE, "RasterCopySource"},
       {SHARED_IMAGE_USAGE_CPU_READ, "CpuRead"},
       {SHARED_IMAGE_USAGE_VIDEO_ENCODE_ACCELERATOR, "VideoEncodeAccelerator"},
