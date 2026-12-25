@@ -178,8 +178,6 @@ DedicatedOrSharedWorkerGlobalScopeContextImpl::
             preference_watcher_receiver,
         mojo::PendingReceiver<mojom::blink::ServiceWorkerWorkerClient>
             service_worker_client_receiver,
-        mojo::PendingRemote<mojom::blink::ServiceWorkerWorkerClientRegistry>
-            pending_service_worker_worker_client_registry,
         CrossVariantMojoRemote<mojom::ServiceWorkerContainerHostInterfaceBase>
             service_worker_container_host,
         std::unique_ptr<network::PendingSharedURLLoaderFactory>
@@ -198,8 +196,6 @@ DedicatedOrSharedWorkerGlobalScopeContextImpl::
             service_worker_provider_context)
     : service_worker_client_receiver_(
           std::move(service_worker_client_receiver)),
-      pending_service_worker_worker_client_registry_(
-          std::move(pending_service_worker_worker_client_registry)),
       pending_loader_factory_(std::move(pending_loader_factory)),
       pending_fallback_factory_(std::move(pending_fallback_factory)),
       service_worker_container_host_(std::move(service_worker_container_host)),
@@ -234,20 +230,12 @@ DedicatedOrSharedWorkerGlobalScopeContextImpl::CloneForNestedWorker(
   if (!service_worker_provider_context) {
     return CloneForNestedWorkerInternal(
         /*service_worker_client_receiver=*/mojo::NullReceiver(),
-        /*service_worker_worker_client_registry=*/mojo::NullRemote(),
         /*container_host=*/
         CrossVariantMojoRemote<
             mojom::ServiceWorkerContainerHostInterfaceBase>(),
         std::move(pending_loader_factory), std::move(pending_fallback_factory),
         std::move(pending_subresource_loader_updater), std::move(task_runner));
   }
-
-  mojo::PendingRemote<mojom::blink::ServiceWorkerWorkerClientRegistry>
-      service_worker_worker_client_registry;
-  service_worker_provider_context
-      ->BindServiceWorkerWorkerClientRegistryReceiver(
-          service_worker_worker_client_registry
-              .InitWithNewPipeAndPassReceiver());
 
   mojo::PendingRemote<mojom::blink::ServiceWorkerWorkerClient> worker_client;
   mojo::PendingReceiver<mojom::blink::ServiceWorkerWorkerClient>
@@ -263,7 +251,6 @@ DedicatedOrSharedWorkerGlobalScopeContextImpl::CloneForNestedWorker(
   scoped_refptr<DedicatedOrSharedWorkerGlobalScopeContextImpl> new_context =
       CloneForNestedWorkerInternal(
           std::move(service_worker_client_receiver),
-          std::move(service_worker_worker_client_registry),
           std::move(service_worker_container_host),
           std::move(pending_loader_factory),
           std::move(pending_fallback_factory),
@@ -315,11 +302,6 @@ void DedicatedOrSharedWorkerGlobalScopeContextImpl::InitializeOnWorkerThread(
 
   if (service_worker_client_receiver_.is_valid()) {
     receiver_.Bind(std::move(service_worker_client_receiver_));
-  }
-
-  if (pending_service_worker_worker_client_registry_) {
-    service_worker_worker_client_registry_.Bind(
-        std::move(pending_service_worker_worker_client_registry_));
   }
 
   if (preference_watcher_pending_receiver_.is_valid()) {
@@ -500,8 +482,6 @@ scoped_refptr<DedicatedOrSharedWorkerGlobalScopeContextImpl>
 DedicatedOrSharedWorkerGlobalScopeContextImpl::CloneForNestedWorkerInternal(
     mojo::PendingReceiver<mojom::blink::ServiceWorkerWorkerClient>
         service_worker_client_receiver,
-    mojo::PendingRemote<mojom::blink::ServiceWorkerWorkerClientRegistry>
-        service_worker_worker_client_registry,
     CrossVariantMojoRemote<mojom::ServiceWorkerContainerHostInterfaceBase>
         service_worker_container_host,
     std::unique_ptr<network::PendingSharedURLLoaderFactory>
@@ -525,7 +505,6 @@ DedicatedOrSharedWorkerGlobalScopeContextImpl::CloneForNestedWorkerInternal(
           renderer_preferences_,
           preference_watcher.InitWithNewPipeAndPassReceiver(),
           std::move(service_worker_client_receiver),
-          std::move(service_worker_worker_client_registry),
           std::move(service_worker_container_host),
           std::move(pending_loader_factory),
           std::move(pending_fallback_factory),
@@ -644,16 +623,11 @@ WebDedicatedOrSharedWorkerGlobalScopeContext::Create(
         pending_resource_load_info_notifier) {
   mojo::PendingReceiver<mojom::blink::ServiceWorkerWorkerClient>
       service_worker_client_receiver;
-  mojo::PendingRemote<mojom::blink::ServiceWorkerWorkerClientRegistry>
-      service_worker_worker_client_registry;
   CrossVariantMojoRemote<mojom::ServiceWorkerContainerHostInterfaceBase>
       service_worker_container_host;
   // Some sandboxed iframes are not allowed to use service worker so don't have
   // a real service worker provider, so the provider context is null.
   if (provider_context) {
-    provider_context->BindServiceWorkerWorkerClientRegistryReceiver(
-        service_worker_worker_client_registry.InitWithNewPipeAndPassReceiver());
-
     mojo::PendingRemote<mojom::blink::ServiceWorkerWorkerClient> worker_client;
     service_worker_client_receiver =
         worker_client.InitWithNewPipeAndPassReceiver();
@@ -675,7 +649,6 @@ WebDedicatedOrSharedWorkerGlobalScopeContext::Create(
           base::AdoptRef(new DedicatedOrSharedWorkerGlobalScopeContextImpl(
               renderer_preferences, std::move(watcher_receiver),
               std::move(service_worker_client_receiver),
-              std::move(service_worker_worker_client_registry),
               std::move(service_worker_container_host),
               std::move(pending_loader_factory),
               std::move(pending_fallback_factory),

@@ -30,11 +30,6 @@ class WebServiceWorkerProviderContext
       CrossVariantMojoRemote<mojom::ServiceWorkerWorkerClientInterfaceBase>
           pending_client) = 0;
 
-  // Binds a new ServiceWorkerWorkerClientRegistry endpoint.
-  virtual void BindServiceWorkerWorkerClientRegistryReceiver(
-      CrossVariantMojoReceiver<
-          mojom::ServiceWorkerWorkerClientRegistryInterfaceBase> receiver) = 0;
-
   // Returns a remote to this context's container host. This can return null
   // after OnNetworkProviderDestroyed() is called (in which case |this| will be
   // destroyed soon).

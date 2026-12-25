@@ -39,8 +39,7 @@ std::string ComputeUrlEncodedTokenPostData(
     const RpMode& rp_mode,
     const std::optional<std::vector<std::string>>& fields,
     const std::vector<std::string>& disclosure_shown_for,
-    const std::string& params_json,
-    const std::optional<std::string>& type) {
+    const std::string& params_json) {
   std::string query;
   if (!client_id.empty()) {
     query +=

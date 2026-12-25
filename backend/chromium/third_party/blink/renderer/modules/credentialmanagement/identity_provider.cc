@@ -31,7 +31,6 @@ namespace blink {
 
 namespace {
 
-using mojom::blink::RegisterIdpStatus;
 using mojom::blink::RequestUserInfoStatus;
 
 void OnRequestUserInfo(

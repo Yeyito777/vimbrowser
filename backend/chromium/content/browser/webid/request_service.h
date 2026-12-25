@@ -120,8 +120,6 @@ class CONTENT_EXPORT RequestService
       blink::mojom::IdpSigninStatus status,
       const std::optional<::blink::common::webid::LoginStatusOptions>& options,
       SetIdpSigninStatusCallback) override;
-  void RegisterIdP(const ::GURL& idp, RegisterIdPCallback) override;
-  void UnregisterIdP(const ::GURL& idp, UnregisterIdPCallback) override;
 
   void CloseModalDialogView() override;
   void PreventSilentAccess(PreventSilentAccessCallback callback) override;

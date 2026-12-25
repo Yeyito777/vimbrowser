@@ -52,22 +52,19 @@ ConfigFetcher::ConfigFetcher(RenderFrameHost& render_frame_host,
 
 ConfigFetcher::~ConfigFetcher() = default;
 
-void ConfigFetcher::Start(const std::vector<FetchRequest>& requested_providers,
+void ConfigFetcher::Start(const std::vector<GURL>& requested_providers,
                           int icon_ideal_size,
                           int icon_minimum_size,
                           RequesterCallback callback) {
   callback_ = std::move(callback);
 
-  for (const auto& request : requested_providers) {
+  for (const GURL& config_url : requested_providers) {
     FetchResult fetch_result;
-    fetch_result.identity_provider_config_url =
-        request.identity_provider_config_url;
-    fetch_result.force_skip_well_known_enforcement =
-        request.force_skip_well_known_enforcement;
+    fetch_result.identity_provider_config_url = config_url;
     fetch_results_.push_back(std::move(fetch_result));
 
-    pending_well_known_fetches_.insert(request.identity_provider_config_url);
-    pending_config_fetches_.insert(request.identity_provider_config_url);
+    pending_well_known_fetches_.insert(config_url);
+    pending_config_fetches_.insert(config_url);
   }
 
   // In a separate loop to avoid invalidating references when adding elements to
@@ -352,10 +349,6 @@ void ConfigFetcher::RunCallbackIfDone() {
 
 bool ConfigFetcher::ShouldSkipWellKnownEnforcementForIdp(
     const FetchResult& fetch_result) {
-  if (fetch_result.force_skip_well_known_enforcement) {
-    return true;
-  }
-
   // Skip if RP and IDP are same-site.
   return net::SchemefulSite::IsSameSite(
       render_frame_host_->GetLastCommittedOrigin(),

@@ -59,7 +59,6 @@ using base::Value;
 using blink::mojom::FederatedAuthRequestResult;
 using blink::mojom::IdentityProviderConfig;
 using blink::mojom::IdentityProviderRequestOptionsPtr;
-using blink::mojom::RegisterIdpStatus;
 using blink::mojom::RequestTokenStatus;
 using blink::mojom::RequestUserInfoStatus;
 using FederatedApiPermissionStatus =
@@ -470,16 +469,6 @@ void RequestService::SetIdpSigninStatus(
       idp_origin, status == blink::mojom::IdpSigninStatus::kSignedIn);
 }
 
-void RequestService::RegisterIdP(const GURL& idp,
-                                 RegisterIdPCallback callback) {
-  std::move(callback).Run(RegisterIdpStatus::kErrorFeatureDisabled);
-}
-
-void RequestService::UnregisterIdP(const GURL& idp,
-                                   UnregisterIdPCallback callback) {
-  std::move(callback).Run(false);
-}
-
 void RequestService::OnIdpSigninStatusReceived(
     const url::Origin& idp_config_origin,
     bool idp_signin_status) {
@@ -515,12 +504,8 @@ void RequestService::FetchEndpointsForIdps(
   fetch_data_ = FetchData();
   fetch_data_.pending_idps = std::move(pending_idps);
 
-  std::vector<ConfigFetcher::FetchRequest> idps;
   for (const auto& idp : idp_config_urls) {
-    auto idp_get = token_request_get_infos_.find(idp);
-    CHECK(idp_get != token_request_get_infos_.end());
-    idps.emplace_back(
-        idp, idp_get->second.provider->config->from_idp_registration_api);
+    CHECK(token_request_get_infos_.contains(idp));
   }
 
   fedcm_accounts_fetcher_ = std::make_unique<AccountsFetcher>(
@@ -531,7 +516,8 @@ void RequestService::FetchEndpointsForIdps(
       base::BindOnce(&RequestService::OnAccountsResultsReceived,
                      weak_ptr_factory_.GetWeakPtr()));
   fedcm_accounts_fetcher_->FetchEndpointsForIdps(
-      idps, token_request_get_infos_, GetEmbeddingOrigin(),
+      std::vector<GURL>(idp_config_urls.begin(), idp_config_urls.end()),
+      token_request_get_infos_, GetEmbeddingOrigin(),
       base::BindRepeating(&RequestService::FilterAccounts,
                           weak_ptr_factory_.GetWeakPtr()));
 }
@@ -1061,8 +1047,7 @@ void RequestService::OnAccountSelected(const GURL& idp_config_url,
       idp_info.provider->nonce, account_id,
       identity_selection_type_ != kExplicit, rp_mode_,
       idp_info.provider->fields, disclosure_shown_for,
-      idp_info.provider->params_json.value_or(""),
-      idp_info.provider->config->type);
+      idp_info.provider->params_json.value_or(""));
 
   network_manager_->SendTokenRequest(
       idp_info.endpoints.token, account_id_, query,
